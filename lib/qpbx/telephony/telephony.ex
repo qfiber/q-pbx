@@ -56,6 +56,7 @@ defmodule QPBX.Telephony do
   defdelegate list_prompts(scope), to: QPBX.Telephony.Prompts, as: :list
   defdelegate upload_prompt(scope, name, audio, actor), to: QPBX.Telephony.Prompts, as: :upload
   defdelegate delete_prompt(scope, id, actor), to: QPBX.Telephony.Prompts, as: :delete
+  defdelegate set_hold_music(scope, prompt_id, actor), to: QPBX.Telephony.Prompts
   defdelegate prompt_audio(scope, id), to: QPBX.Telephony.Prompts, as: :audio
   defdelegate system_prompts(), to: QPBX.Telephony.Prompts, as: :system
   defdelegate system_prompt?(path), to: QPBX.Telephony.Prompts, as: :system?

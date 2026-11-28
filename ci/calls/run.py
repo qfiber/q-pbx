@@ -136,8 +136,25 @@ def call(ip, port, user, to, domain, password=None, talk_ms=1000, audio=False):
     return codes[-1] if codes else f"none (sipp exit {exit_code(out)})"
 
 
+def played(sound):
+    """How often FreeSWITCH has played `sound` (its log)."""
+    out = ssh(f"sudo grep -c 'playback({sound})' /var/log/freeswitch/freeswitch.log || true").stdout
+    return int(out.strip() or 0)
+
+
+def call_keys(to, keys, slow=False):
+    """A carrier call that presses `keys` once answered (one, two or three of them)."""
+    v = {"to": to, "domain": "127.0.0.1"} | {f"k{i + 1}": k for i, k in enumerate(keys)}
+    out = ssh(sipp(f"call_carrier_keys{len(keys)}{'slow' if slow else ''}_audio", "127.0.0.71", 5090, "carrier", v, "", 60)).stdout
+    log = ssh(f"cat {WORK}/carrier-127.0.0.71.log 2>/dev/null; rm -f {WORK}/carrier-127.0.0.71.log").stdout
+    codes = re.findall(r"RESULT (\d{3})", log)
+    return codes[-1] if codes else f"none (sipp exit {exit_code(out)})"
+
+
 ssh(f"mkdir -p {WORK}")
-for f in ("register.xml", "answer.xml", "refuse.xml", "call_phone.xml", "call_phone_audio.xml", "call_carrier.xml"):
+for f in ("register.xml", "answer.xml", "refuse.xml", "call_phone.xml", "call_phone_audio.xml", "call_carrier.xml",
+          "call_carrier_keys1_audio.xml", "call_carrier_keys2_audio.xml", "call_carrier_keys3_audio.xml",
+          "call_carrier_keys3slow_audio.xml"):
     subprocess.run(SSH + [f"cat > {WORK}/{f}"], input=open(os.path.join(HERE, "scenarios", f)).read(), text=True, check=True)
 
 CLEANUP = '''
@@ -358,6 +375,75 @@ IO.puts("JSON{{}}")
     time.sleep(1)
     r = call("127.0.0.71", 5090, "carrier", "0" + DID[4:], "127.0.0.1")
     check("time condition: closed, the number goes to the closed destination (hung up)", r not in ("200", "") and not r.startswith("none"), r)
+
+    # IVR (through the API): key 1 rings 102, key 2 opens a menu whose key 1 rings 102 too, and
+    # with direct dial 105 typed rings 105. Each call is answered by the menu, so the proof is
+    # the phone that rings.
+    st, sub = api("POST", "/v1/ivrs", {"name": "Sales menu", "system_prompt": "ivr/ivr-thank_you.wav",
+                                       "invalid_system_prompt": "ivr/ivr-im_sorry.wav",
+                                       "options": [{"key": "1", "type": "extension", "id": ids.get("102")}]})
+    st2, main = api("POST", "/v1/ivrs", {
+        "name": "Main", "system_prompt": "ivr/ivr-thank_you_for_calling.wav", "direct_dial": True, "timeout_seconds": 5,
+        "options": [{"key": "1", "type": "extension", "id": ids.get("102")},
+                    {"key": "2", "type": "ivr", "id": (sub or {}).get("data", {}).get("id")}],
+        "timeout_type": "hangup"})
+    check("API: two IVR menus are created, one inside the other", st == 201 and st2 == 201, f"{st}, {st2}")
+    app(f'''
+t = QPBX.Core.get_tenant!("{S['ta']}")
+s = QPBX.Core.scope_for(hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t)))
+did = Enum.find(QPBX.Core.list_dids(s), &(&1.number == "{DID}"))
+{{:ok, _}} = QPBX.Core.set_did_destination(s, did, %{{destination_type: "ivr", destination_id: "{(main or {}).get("data", {}).get("id")}"}}, {{:system, "ci"}})
+IO.puts("JSON{{}}")
+''')
+    time.sleep(1)
+    for keys, slow, phone, ip, label in [
+            (["1"], False, "a102", "127.0.0.82", "key 1 rings 102"),
+            (["2", "1"], False, "a102", "127.0.0.82", "key 2 opens the inner menu, its key 1 rings 102"),
+            (["2", "9", "1"], True, "a102", "127.0.0.82", "a wrong key in the inner menu replays the inner menu; its key 1 rings 102"),
+            (["1", "0", "5"], False, "a105", "127.0.0.85", "105 typed rings 105 (direct dial)")]:
+        sorry = played("ivr/ivr-im_sorry.wav")
+        a = answer(ip, 5061, phone, timeout=30)
+        time.sleep(1)
+        r = call_keys("0" + DID[4:], keys, slow=slow)
+        e = done(a)
+        # The wrong key must have been heard as one: the inner menu's own message played once.
+        heard = played("ivr/ivr-im_sorry.wav") - sorry
+        ok = r == "200" and e == 0 and heard == (1 if slow else 0)
+        check(f"IVR: {label}", ok, f"{r}, answer exit {e}, wrong-key message played {heard}")
+
+    # Hold music: a prompt marked for it; the menu connects with music. Mid-call, the caller's
+    # channel has the music exported for hold and as the sound while the next phone rang.
+    app(f'''
+t = QPBX.Core.get_tenant!("{S['ta']}")
+u = hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t))
+s = QPBX.Core.scope_for(u)
+wav = <<"RIFF", 16_036::little-32, "WAVE", "fmt ", 16::little-32, 1::little-16, 1::little-16, 8000::little-32, 16_000::little-32, 2::little-16, 16::little-16, "data", 16_000::little-32>> <> :binary.copy(<<0>>, 16_000)
+{{:ok, p}} = QPBX.Telephony.upload_prompt(s, "Hold", wav, u)
+:ok = QPBX.Telephony.set_hold_music(s, p.id, u)
+main = Enum.find(QPBX.Core.list_ivrs(s), &(&1.name == "Main"))
+{{:ok, _}} = QPBX.Core.update_ivr(s, main, %{{connect_with: "music"}}, {{:system, "ci"}})
+IO.puts("JSON{{}}")
+''')
+    time.sleep(1)
+    import threading
+    got = {}
+    a = answer("127.0.0.82", 5061, "a102", timeout=30)
+    time.sleep(1)
+    th = threading.Thread(target=lambda: got.update(r=call_keys("0" + DID[4:], ["1"])))
+    th.start()
+    time.sleep(9)
+    vars_ = app('''
+alias QPBX.Telephony.ESL.Connection
+{:ok, list} = Connection.api("show channels as json")
+rows = (Jason.decode!(list)["rows"] || [])
+row = Enum.find(rows, &(&1["cid_num"] == "carrier"))
+get = fn v -> with {:ok, out} <- Connection.api("uuid_getvar #{row["uuid"]} #{v}"), do: String.trim(out) end
+IO.puts("JSON" <> Jason.encode!(%{hold: get.("hold_music"), ring: get.("transfer_ringback")}))
+''')
+    th.join()
+    e = done(a)
+    ok = got.get("r") == "200" and e == 0 and "hold-" in str(vars_.get("hold")) and vars_.get("hold") == vars_.get("ring")
+    check("hold music: the menu connects with it, and it is set for hold", ok, f"{got.get('r')}, answer exit {e}, {vars_}")
 
     # Call records of all of the above, in tenant A.
     time.sleep(6)

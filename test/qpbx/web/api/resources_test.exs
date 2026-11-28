@@ -545,6 +545,40 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert {204, nil} = api(k, :delete, "/v1/ring-groups/#{id}")
     end
 
+    test "IVR menus: options, a nested menu, change, delete", %{tok: k} do
+      {201, %{"data" => %{"id" => sub}}} = api(k, :post, "/v1/ivrs", %{name: "Sales"})
+
+      body = %{
+        name: "Main",
+        system_prompt: "ivr/ivr-thank_you_for_calling.wav",
+        options: [%{key: "1", type: "ivr", id: sub}, %{key: "0", type: "hangup"}]
+      }
+
+      assert {201, %{"data" => %{"id" => id, "options" => [%{"key" => "1"}, %{"key" => "0"}]}}} =
+               api(k, :post, "/v1/ivrs", body)
+
+      assert {200, %{"data" => %{"direct_dial" => true, "options" => []}}} =
+               api(k, :patch, "/v1/ivrs/#{id}", %{direct_dial: true, options: []})
+
+      assert {422, _} =
+               api(k, :post, "/v1/ivrs", %{
+                 name: "X",
+                 options: [%{key: "1", type: "hangup"}, %{key: "1", type: "hangup"}]
+               })
+
+      assert {200, %{"data" => %{"connect_with" => "music"}}} =
+               api(k, :patch, "/v1/ivrs/#{id}", %{
+                 connect_with: "music",
+                 invalid_system_prompt: "ivr/ivr-im_sorry.wav"
+               })
+
+      assert {204, nil} = api(k, :put, "/v1/prompts/hold-music", %{prompt_id: nil})
+      assert {404, _} = api(k, :put, "/v1/prompts/hold-music", %{prompt_id: Ecto.UUID.generate()})
+      assert {400, _} = api(k, :put, "/v1/prompts/hold-music", %{prompt_id: 5})
+      assert {200, %{"data" => [_, _]}} = api(k, :get, "/v1/ivrs")
+      assert {204, nil} = api(k, :delete, "/v1/ivrs/#{id}")
+    end
+
     test "time conditions and holidays: rules, override, delete", %{tok: k} do
       body = %{
         name: "Office",

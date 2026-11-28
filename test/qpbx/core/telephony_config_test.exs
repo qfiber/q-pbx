@@ -296,7 +296,7 @@ defmodule QPBX.Core.TelephonyConfigTest do
                Core.set_did_destination(scope, did, %{destination_type: "hangup"}, @actor)
 
       assert {:error, cs} =
-               Core.set_did_destination(scope, did, %{destination_type: "ivr"}, @actor)
+               Core.set_did_destination(scope, did, %{destination_type: "queue"}, @actor)
 
       assert errors_on(cs)[:destination_type]
       assert_raise Ecto.NoResultsError, fn -> Core.get_did!(other, did.id) end

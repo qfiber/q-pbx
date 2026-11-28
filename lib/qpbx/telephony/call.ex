@@ -10,7 +10,18 @@ defmodule QPBX.Telephony.Call do
 
   @max_redirects 3
   require Logger
-  alias QPBX.Telephony.{Cache, Calls, Cdrs, Router, Voicemail, VoicemailFlow}
+
+  alias QPBX.Telephony.{
+    Cache,
+    Calls,
+    Cdrs,
+    Destinations,
+    IvrFlow,
+    Router,
+    Voicemail,
+    VoicemailFlow
+  }
+
   alias QPBX.Telephony.Call.Events
   alias QPBX.Telephony.ESL.Connection
   import QPBX.Telephony.Call.Lamps, only: [lamp: 6, caller_lamp: 2, lamps_off: 1]
@@ -20,6 +31,10 @@ defmodule QPBX.Telephony.Call do
 
   def start_link(event),
     do: GenServer.start_link(__MODULE__, event, name: Calls.via(event["Unique-ID"]))
+
+  # An answered call (after an IVR) hears this while the next phone rings: Israel's ring
+  # tone, 400 Hz, one second on, three off.
+  @ring_tone "%(1000,3000,400)"
 
   @impl true
   def init(event) do
@@ -53,6 +68,10 @@ defmodule QPBX.Telephony.Call do
       talking: nil,
       # Voicemail (leaving a message or the mailbox menu): QPBX.Telephony.VoicemailFlow state.
       vm: nil,
+      # An IVR menu playing: QPBX.Telephony.IvrFlow state.
+      ivr: nil,
+      # The tenant's hold music file (looked up on the first dial; false: none).
+      hold: nil,
       # call.* events (QPBX.Telephony.Call.Events): direction, the current dial rings,
       # extensions rung, connected to someone.
       direction: nil,
@@ -115,6 +134,13 @@ defmodule QPBX.Telephony.Call do
   end
 
   @impl true
+  def handle_info({:event, "CHANNEL_EXECUTE_COMPLETE", e}, %{ivr: ivr, pending: id} = s)
+      when ivr != nil and id != nil do
+    if e["Application-UUID"] == id,
+      do: {:noreply, ivr_next(e, %{s | pending: nil})},
+      else: {:noreply, s}
+  end
+
   def handle_info({:event, "CHANNEL_EXECUTE_COMPLETE", e}, %{vm: vm, pending: id} = s)
       when vm != nil and id != nil do
     if e["Application-UUID"] == id do
@@ -194,6 +220,7 @@ defmodule QPBX.Telephony.Call do
 
   def handle_info({:event, "CHANNEL_HANGUP_COMPLETE", e}, s) do
     if s.vm, do: VoicemailFlow.hangup(s.vm, e)
+    if s.ivr, do: IvrFlow.cleanup(s.ivr)
     {:stop, :normal, s |> Events.ended(e) |> stop_talking() |> lamps_off()}
   end
 
@@ -228,6 +255,45 @@ defmodule QPBX.Telephony.Call do
       Logger.error("call #{s.call.uuid}: rerouting failed: #{Exception.message(e)}")
       %{op: :reject, cause: "NORMAL_TEMPORARY_FAILURE"}
   end
+
+  defp ivr_next(e, %{ivr: ivr, action: a} = s) do
+    tenant = Cache.tenant(s.tenant_id)
+
+    case IvrFlow.next(e, ivr, tenant) do
+      {:apps, apps, ivr} ->
+        flow(apps, %{s | ivr: ivr})
+
+      {:route, dest, hops} ->
+        IvrFlow.cleanup(ivr)
+        s = hold_music(s)
+        tone = if ivr.ivr.connect_with == "music" && s.hold, do: s.hold, else: @ring_tone
+        Connection.execute(s.call.uuid, "set", "transfer_ringback=#{tone}", Ecto.UUID.generate())
+        ctx = Map.put(base_ctx(), :tenant, tenant)
+        run(Destinations.route(dest, a.caller, ctx, hops, a.shown), %{s | ivr: nil})
+    end
+  rescue
+    err ->
+      Logger.error("call #{s.call.uuid}: IVR failed: #{Exception.message(err)}")
+      run(%{op: :reject, cause: "NORMAL_TEMPORARY_FAILURE"}, %{s | ivr: nil})
+  end
+
+  # Callers on hold hear the tenant's hold music (both legs: either side may hold).
+  defp hold_music(%{hold: nil, tenant_id: tid} = s) when is_binary(tid) do
+    case QPBX.Telephony.Prompts.hold_file(tid) do
+      nil ->
+        %{s | hold: false}
+
+      path ->
+        Connection.execute(s.call.uuid, "export", "hold_music=#{path}", Ecto.UUID.generate())
+        %{s | hold: path}
+    end
+  rescue
+    e ->
+      Logger.error("call #{s.call.uuid}: hold music lookup failed: #{Exception.message(e)}")
+      %{s | hold: false}
+  end
+
+  defp hold_music(s), do: s
 
   defp base_ctx, do: %{platform: Cache.platform(), dids: Cache.dids(), in_use: Calls.in_use()}
 
@@ -314,6 +380,12 @@ defmodule QPBX.Telephony.Call do
     %{s | action: nil}
   end
 
+  # An IVR menu: plays, collects keys, then routes (ivr_next/2).
+  defp run(%{op: :ivr} = a, s) do
+    {apps, ivr} = IvrFlow.start(a, s.tenant_id)
+    flow(apps, %{s | ivr: ivr, action: a})
+  end
+
   # A dial to a carrier passes call admission first (once per destination number).
   defp run(%{op: :dial, trunk_call: %{} = meta} = action, s) do
     # A call to a carrier is outbound in its CDR, also when admission refuses it.
@@ -364,6 +436,7 @@ defmodule QPBX.Telephony.Call do
 
     uuid = s.call.uuid
     id = Ecto.UUID.generate()
+    s = hold_music(s)
     Connection.execute(uuid, "set", "call_timeout=#{action.timeout}", Ecto.UUID.generate())
 
     case Connection.execute(uuid, "bridge", action.dial, id) do

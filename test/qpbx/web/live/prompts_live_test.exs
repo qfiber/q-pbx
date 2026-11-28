@@ -45,6 +45,11 @@ defmodule QPBX.Web.PromptsLiveTest do
     assert response(get(conn, ~p"/app/prompts/#{p.id}/audio"), 200) == @wav
     assert response(get(conn, ~p"/app/prompts/system?path=../../etc/passwd"), 404)
 
+    assert view |> element("#hold-#{p.id}") |> render_click() =~ "Music on hold"
+    assert [%{hold_music: true}] = Telephony.list_prompts(Core.scope_for(admin))
+    view |> element("#unhold-#{p.id}") |> render_click()
+    assert [%{hold_music: false}] = Telephony.list_prompts(Core.scope_for(admin))
+
     view |> element("#delete-#{p.id}") |> render_click()
     assert Telephony.list_prompts(Core.scope_for(admin)) == []
   end

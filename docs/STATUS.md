@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-3 done; next task 4-4. Phases 1 to 3 done.
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-4 done; next task 4-5. Phases 1 to 3 done.
 **Last updated:** 2026-11-28
 
 ## Phase 1 goal
@@ -40,6 +40,22 @@ not as empty stubs now. `notify` starts in phase 1 with only the setup-link mail
 Kamailio gets its real config.
 
 ## Done
+
+- 4-4 IVR (done, 2026-11-28): `/app/ivrs` and `/v1/ivrs`. A greeting (an uploaded prompt or
+  a system one), keys 0-9, * and # to any destination, menus inside menus (a wrong key replays
+  the menu it was pressed in), direct dial to extensions, how long to wait and how many times
+  the menu plays; no key or a wrong key plays it again (a wrong key first hears the menu's own
+  wrong-key message), then the call goes to the timeout or wrong-key destination, or hears
+  goodbye. Music on hold: one of the tenant's prompts, marked on the prompts page
+  (`PUT /v1/prompts/hold-music`), played to callers on hold and, when a menu asks for it, while
+  a key's destination rings (else a ring tone; an answered caller heard silence before).
+  FreeSWITCH now takes key presses as SIP INFO too (`liberal-dtmf`). 16 new tests (426 in
+  all). Lab: the SIPp suite 29/29 with six new checks (two menus through the API; key 1;
+  a nested menu; a wrong key in it replays it, its message heard once; direct dial; the hold
+  music set on the live call for hold and while connecting). Not yet checked in the lab:
+  nothing pressed through the last try (unit tests only; SIPp sends audio for 7 s at a time),
+  and a phone pressing hold to hear the music (the variable is checked, not the sound): try it
+  on the Grandstream.
 
 - 4-3 Time conditions and holidays (done, 2026-11-28): `/app/time-conditions`,
   `/app/holidays`, `/v1/time-conditions` (with `POST .../override`) and `/v1/holidays`. Weekly
@@ -692,7 +708,7 @@ Kamailio gets its real config.
 
 ## In progress
 
-- 4-4 IVR (next).
+- 4-5 Feature codes (next).
   (Meow end to end) waits for call control (2-5).
 
 ## Next

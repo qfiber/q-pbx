@@ -18,20 +18,23 @@ defmodule QPBX.Web.DestinationFields do
   attr :extensions, :list, default: []
   attr :ring_groups, :list, default: []
   attr :time_conditions, :list, default: []
+  attr :ivrs, :list, default: []
   attr :nowhere, :string, default: nil, doc: "the label for no destination"
 
   def fields(assigns) do
-    p = assigns.prefix
+    # An empty prefix: plain type, id and number fields (an IVR option).
+    name = fn part ->
+      String.to_existing_atom(
+        if assigns.prefix == "", do: part, else: "#{assigns.prefix}_#{part}"
+      )
+    end
 
     assigns =
       assign(assigns,
-        t: String.to_existing_atom(p <> "_type"),
-        i: String.to_existing_atom(p <> "_id"),
-        n: String.to_existing_atom(p <> "_number"),
-        type:
-          assigns.form
-          |> Phoenix.HTML.Form.input_value(String.to_existing_atom(p <> "_type"))
-          |> to_string()
+        t: name.("type"),
+        i: name.("id"),
+        n: name.("number"),
+        type: assigns.form |> Phoenix.HTML.Form.input_value(name.("type")) |> to_string()
       )
 
     ~H"""
@@ -40,7 +43,7 @@ defmodule QPBX.Web.DestinationFields do
       type="select"
       label={@label}
       options={[
-        {@nowhere || gettext("Nowhere (refused)"), ""} | kinds(@ring_groups, @time_conditions)
+        {@nowhere || gettext("Nowhere (refused)"), ""} | kinds(@ring_groups, @time_conditions, @ivrs)
       ]}
     />
     <.input
@@ -68,6 +71,14 @@ defmodule QPBX.Web.DestinationFields do
       options={Enum.map(@time_conditions, &{&1.name, &1.id})}
     />
     <.input
+      :if={@type == "ivr"}
+      field={@form[@i]}
+      type="select"
+      label={gettext("IVR menu")}
+      prompt={gettext("Choose")}
+      options={Enum.map(@ivrs, &{&1.name, &1.id})}
+    />
+    <.input
       :if={@type == "external"}
       field={@form[@n]}
       label={gettext("Outside number")}
@@ -76,12 +87,13 @@ defmodule QPBX.Web.DestinationFields do
     """
   end
 
-  defp kinds(ring_groups, time_conditions) do
+  defp kinds(ring_groups, time_conditions, ivrs) do
     [
       {gettext("An extension"), "extension"},
       {gettext("Straight to an extension's voicemail"), "voicemail"},
       ring_groups != [] && {gettext("A ring group"), "ring_group"},
       time_conditions != [] && {gettext("A time condition"), "time_condition"},
+      ivrs != [] && {gettext("An IVR menu"), "ivr"},
       {gettext("An outside number"), "external"},
       {gettext("Hang up"), "hangup"}
     ]

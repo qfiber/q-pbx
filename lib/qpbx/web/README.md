@@ -26,6 +26,10 @@ plans and `/platform/plans/:id` to edit one, firewall, trunks, numbers, numberin
 `/app/numbers` (each number's destination: the form shows the fields of the kind picked),
 `/app/ring-groups`, `/app/ring-groups/new`, `/app/ring-groups/:id` (members in order, added
 and removed with `members_sort`/`members_drop`; each member's own ring time),
+`/app/ivrs`, `/app/ivrs/new`, `/app/ivrs/:id` (the greeting and the wrong-key message each as
+one select of the tenant's and the system prompts, keys with the shared destination picker,
+ring tone or hold music while connecting), the prompts page's "Use as hold music"
+(`PUT /v1/prompts/hold-music`),
 `/app/time-conditions` (open or closed now, "Close now" and "Back to the schedule"),
 `/app/time-conditions/new`, `/app/time-conditions/:id` (open hours, holidays, code, the two
 destinations), `/app/holidays`,
@@ -167,7 +171,7 @@ pages of 25, a search box when given `search`, an empty box with `empty`, `focus
 the page holding a just-saved row; the table keeps the component's id; row events still go
 to the page). Call records keep their server paging. `QPBX.Web.DestinationFields.fields/1`
 is the destination picker (a kind, then only its field) for any form with
-`<prefix>_type/_id/_number` fields; the form's change event must redraw it. The audit log (`QPBX.Web.AuditTable`,
+`<prefix>_type/_id/_number` fields (prefix `""`: plain `type`, `id`, `number`, as IVR keys); the form's change event must redraw it. The audit log (`QPBX.Web.AuditTable`,
 the latest 300 entries in a `PagedTable`, searchable) reads as sentences: who, what they did
 (one phrase per action), to what, with the changed values as tags (ids left out); names come
 from the entry's stored labels when the account or tenant is gone.

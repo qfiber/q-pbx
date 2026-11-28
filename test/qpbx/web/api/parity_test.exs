@@ -20,6 +20,10 @@ defmodule QPBX.Web.Api.ParityTest do
   }
 
   @parity %{
+    "tenant/ivrs_live" => %{
+      "save" => "POST /v1/ivrs",
+      "delete" => "DELETE /v1/ivrs/:id"
+    },
     "tenant/time_conditions_live" => %{
       "save" => "POST /v1/time-conditions",
       "override" => "POST /v1/time-conditions/:id/override",
@@ -35,6 +39,7 @@ defmodule QPBX.Web.Api.ParityTest do
     },
     "tenant/prompts_live" => %{
       "upload" => "POST /v1/prompts",
+      "hold" => "PUT /v1/prompts/hold-music",
       "delete" => "DELETE /v1/prompts/:id"
     },
     "platform/settings_live" => %{

@@ -92,7 +92,8 @@ defmodule QPBX.Telephony.RouterTest do
         dids: dids,
         ring_groups: Keyword.get(opts, :ring_groups, []),
         time_conditions: Keyword.get(opts, :time_conditions, []),
-        holidays: Keyword.get(opts, :holidays, [])
+        holidays: Keyword.get(opts, :holidays, []),
+        ivrs: Keyword.get(opts, :ivrs, [])
       },
       platform: %{
         trunks:
@@ -399,6 +400,18 @@ defmodule QPBX.Telephony.RouterTest do
       # No closed destination: refused.
       assert %{op: :reject} =
                inbound(tc_ctx(office(closed_type: nil, closed_id: nil), ~N[2026-11-29 16:30:00]))
+    end
+
+    test "a number to an IVR: the menu op with the caller and the number to show" do
+      menu = %QPBX.Core.Ivr{id: "ivr-main", options: []}
+
+      ctx =
+        ctx(
+          ivrs: [menu],
+          dids: [did("+97221234567", destination_type: "ivr", destination_id: "ivr-main")]
+        )
+
+      assert %{op: :ivr, ivr: ^menu, hops: _, caller: %{number: _}} = inbound(ctx)
     end
 
     test "*28<code> from a phone toggles the condition; an unknown code is unallocated" do

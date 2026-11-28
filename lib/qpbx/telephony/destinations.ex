@@ -63,6 +63,17 @@ defmodule QPBX.Telephony.Destinations do
       else: Router.reject("UNALLOCATED_NUMBER")
   end
 
+  # A menu: the call process plays it and routes the key pressed (`QPBX.Telephony.IvrFlow`).
+  def route(%{type: "ivr", id: id}, caller, %{tenant: t}, hops, shown) do
+    ivr = Enum.find(Map.get(t, :ivrs, []), &(&1.id == id))
+
+    cond do
+      is_nil(ivr) -> Router.reject("UNALLOCATED_NUMBER")
+      hops >= Router.max_hops() -> Router.reject("NO_ANSWER")
+      true -> %{op: :ivr, ivr: ivr, caller: caller, hops: hops, shown: shown}
+    end
+  end
+
   def route(%{type: "hangup"}, _caller, _ctx, _hops, _shown), do: Router.reject("NORMAL_CLEARING")
   def route(_dest, _caller, _ctx, _hops, _shown), do: Router.reject("UNALLOCATED_NUMBER")
 

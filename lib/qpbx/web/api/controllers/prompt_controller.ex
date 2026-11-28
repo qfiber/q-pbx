@@ -29,6 +29,18 @@ defmodule QPBX.Web.Api.PromptController do
   def operation(:delete),
     do: op("Prompts", "Remove a recording", "write", :tenant, response: nil)
 
+  def operation(:hold_music),
+    do:
+      op("Prompts", "Choose the music on hold (prompt_id null: none)", "write", :tenant,
+        body: %{
+          "x-name": "HoldMusicInput",
+          type: "object",
+          required: ["prompt_id"],
+          properties: %{prompt_id: %{type: ["string", "null"], format: "uuid"}}
+        },
+        response: nil
+      )
+
   def operation(:system),
     do:
       op(
@@ -40,6 +52,21 @@ defmodule QPBX.Web.Api.PromptController do
       )
 
   def index(conn, params), do: paged(conn, Telephony.list_prompts(scope(conn)), params)
+
+  def hold_music(conn, params) do
+    case params["prompt_id"] do
+      id when is_nil(id) or is_binary(id) ->
+        with {:ok, _} <- cast_id(id),
+             :ok <- Telephony.set_hold_music(scope(conn), id, conn.assigns.api_key),
+             do: send_resp(conn, 204, "")
+
+      _ ->
+        reply(conn, {:error, {:bad_request, "prompt_id must be a prompt's id or null."}})
+    end
+  end
+
+  defp cast_id(nil), do: {:ok, nil}
+  defp cast_id(id), do: with(:error <- Ecto.UUID.cast(id), do: {:error, :not_found})
 
   def create(conn, %{"name" => name}) when is_binary(name) and name != "" do
     case read_body(conn, length: 5_000_001) do

@@ -19,6 +19,7 @@ defmodule QPBX.Web.Tenant.TimeConditionsLive do
      |> assign(
        extensions: Core.list_extensions(scope),
        ring_groups: Core.list_ring_groups(scope),
+       ivrs: Core.list_ivrs(scope),
        timezone: Core.my_tenant(scope).timezone,
        saved_id: nil
      )
@@ -346,6 +347,7 @@ defmodule QPBX.Web.Tenant.TimeConditionsLive do
                   label={gettext("When open")}
                   extensions={@extensions}
                   ring_groups={@ring_groups}
+                  ivrs={@ivrs}
                 />
               </div>
               <div>
@@ -355,6 +357,7 @@ defmodule QPBX.Web.Tenant.TimeConditionsLive do
                   label={gettext("When closed")}
                   extensions={@extensions}
                   ring_groups={@ring_groups}
+                  ivrs={@ivrs}
                 />
               </div>
             </div>

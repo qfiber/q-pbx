@@ -36,6 +36,8 @@ defmodule QPBX.Core do
       RingGroup.Member,
       TimeCondition,
       TimeCondition.Rule,
+      Ivr,
+      Ivr.Option,
       Holiday,
       Encrypted.Binary
     ]
@@ -72,6 +74,15 @@ defmodule QPBX.Core do
   defdelegate create_ring_group(scope, attrs, actor), to: QPBX.Core.RingGroups, as: :create
   defdelegate update_ring_group(scope, group, attrs, actor), to: QPBX.Core.RingGroups, as: :update
   defdelegate delete_ring_group(scope, group, actor), to: QPBX.Core.RingGroups, as: :delete
+
+  ## IVR menus (QPBX.Core.Ivrs)
+
+  defdelegate list_ivrs(scope), to: QPBX.Core.Ivrs, as: :list
+  defdelegate get_ivr!(scope, id), to: QPBX.Core.Ivrs, as: :get!
+  defdelegate change_ivr(ivr \\ %QPBX.Core.Ivr{}, attrs \\ %{}), to: QPBX.Core.Ivrs, as: :change
+  defdelegate create_ivr(scope, attrs, actor), to: QPBX.Core.Ivrs, as: :create
+  defdelegate update_ivr(scope, ivr, attrs, actor), to: QPBX.Core.Ivrs, as: :update
+  defdelegate delete_ivr(scope, ivr, actor), to: QPBX.Core.Ivrs, as: :delete
 
   ## Time conditions and holidays (QPBX.Core.TimeConditions)
 

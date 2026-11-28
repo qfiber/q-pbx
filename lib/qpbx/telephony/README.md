@@ -105,6 +105,26 @@ first trunk, and each step's riskiest outside number goes to admission (`trunk_c
 group's `no_answer` destination, or refused (`NO_ANSWER`). Phones dial a group by its number
 like an extension.
 
+**IVR (`IvrFlow`, 4-4):** `Destinations` turns an `ivr` destination into `%{op: :ivr}` (with the
+caller, hops and the number to show); the call process runs `IvrFlow` like voicemail: answer,
+then `play_and_get_digits` with the greeting (one try per attempt, no terminator so `#` can be
+a key; up to 6 digits with direct dial, ending 2 s after the last key; variable
+`qpbx_ivr<attempt>`). A key with an option routes its destination with hops from 0; direct
+dial rings the extension typed; nothing pressed, or a wrong key (the menu's wrong-key message,
+else "that was an invalid entry"), plays the same menu again up to `attempts` (a nested menu
+replays itself), then the `timeout_*` or `invalid_*` destination (hops + 1),
+or goodbye. A tenant prompt is decrypted into the temporary folder for the menu and removed
+when it ends or the caller hangs up; a system prompt not on the offered list plays silence.
+Routing on from a menu sets `transfer_ringback` (the answered caller would hear silence): a
+ring tone (Israel's, 400 Hz, 1 s on, 3 s off) or, with `connect_with: music`, the hold music.
+
+**Hold music (4-4):** a tenant marks one prompt (`set_hold_music/3`, `prompts.hold_music`, one
+per tenant by a partial unique index). `Prompts.hold_file/1` keeps one plain copy in the
+private temporary folder (`hold-<id>.<format>`, written under a unique name and renamed),
+removed when the prompt is unmarked or deleted. The call process exports `hold_music` on its
+first dial, so whichever side holds, the other hears it. FreeSWITCH takes key presses in every
+form (`liberal-dtmf`: RFC 2833, SIP INFO, in-band).
+
 **Time conditions (4-3):** `Destinations` sends a `time_condition` to its open or closed
 destination by `QPBX.Core.time_condition_open?/4` with the tenant's time zone and holidays from
 the snapshot (`ctx.now` when given, for tests; else the clock). `*28<code>` from a phone plans

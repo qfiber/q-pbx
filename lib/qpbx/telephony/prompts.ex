@@ -85,9 +85,81 @@ defmodule QPBX.Telephony.Prompts do
     with %Prompt{} = p <- get(scope, id) || {:error, :not_found},
          {:ok, _} <- Scope.run(scope, fn -> remove(p, actor) end) do
       Storage.delete(p.file_key)
+      drop_hold_copy(p)
       {:ok, p}
     end
   end
+
+  @doc """
+  Makes a prompt the tenant's music on hold (nil: none). Played to callers on hold, and while
+  an IVR connects a call when the menu asks for music.
+  """
+  def set_hold_music(%Scope{kind: :tenant} = scope, id, actor) do
+    with :ok <- if(is_nil(id) or get(scope, id), do: :ok, else: {:error, :not_found}),
+         {:ok, old} <- Scope.run(scope, fn -> mark_hold(scope.tenant_id, id, actor) end) do
+      Enum.each(old, &drop_hold_copy/1)
+      :ok
+    end
+  end
+
+  # Returns the prompts that were the hold music (their plain copies go).
+  defp mark_hold(tid, id, actor) do
+    Repo.transaction(fn ->
+      held = from(p in Prompt, where: p.tenant_id == ^tid and p.hold_music)
+      old = Repo.all(held)
+      Repo.update_all(held, set: [hold_music: false])
+
+      if id,
+        do:
+          Repo.update_all(from(p in Prompt, where: p.id == ^id and p.tenant_id == ^tid),
+            set: [hold_music: true]
+          )
+
+      QPBX.Core.audit(actor, "prompt.hold_music", nil, %{prompt_id: id})
+      old
+    end)
+  end
+
+  @doc """
+  The tenant's hold music as a file FreeSWITCH can play, or nil. Every caller hears the same
+  recording, so one plain copy is kept in the private temporary folder (`hold-<id>.<format>`)
+  while the prompt is the hold music; it goes when the prompt is unmarked or deleted.
+  """
+  def hold_file(tid) do
+    scope = %Scope{kind: :tenant, tenant_id: tid}
+
+    case Scope.run(scope, fn ->
+           Repo.one(from p in Prompt, where: p.tenant_id == ^tid and p.hold_music)
+         end) do
+      nil -> nil
+      p -> hold_copy(p)
+    end
+  end
+
+  # sobelow_skip ["Traversal.FileModule"]
+  # The path is ours: the configured temporary folder, the prompt's UUID and a stored format.
+  defp hold_copy(p) do
+    path = hold_path(p)
+
+    if File.exists?(path) do
+      path
+    else
+      case Storage.get(p.file_key) do
+        {:ok, plain} ->
+          File.mkdir_p!(Storage.temp_dir())
+          part = "#{path}.#{System.unique_integer([:positive])}"
+          File.write!(part, plain)
+          File.rename!(part, path)
+          path
+
+        _ ->
+          nil
+      end
+    end
+  end
+
+  defp drop_hold_copy(p), do: Storage.discard(hold_path(p))
+  defp hold_path(p), do: Path.join(Storage.temp_dir(), "hold-#{p.id}.#{p.format}")
 
   defp remove(p, actor) do
     Repo.transaction(fn ->

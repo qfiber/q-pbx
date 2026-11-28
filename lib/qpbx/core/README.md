@@ -86,8 +86,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `change_did_destination/2`.
 - Destinations (`QPBX.Core.Destination`): where a call can go, kept as three fields on the
   record that points (`<prefix>_type`, `_id`, `_number`). `types/0` (`extension`, `voicemail`
-  straight to an extension's mailbox, `ring_group`, `time_condition`, `external` E.164,
-  `hangup`; IVRs and fax boxes join with their tasks), `validate/3` (the kind, the tenant's own
+  straight to an extension's mailbox, `ring_group`, `time_condition`, `ivr`, `external`
+  E.164, `hangup`; fax boxes join with their task), `validate/3` (the kind, the tenant's own
   record, E.164, unused fields cleared). An empty type means nowhere: refused.
 - Ring groups (tenant scope, `QPBX.Core.RingGroup`): `list_ring_groups/1`,
   `get_ring_group!/2`, `change_ring_group/2`, `create_ring_group/3`, `update_ring_group/4`,
@@ -98,6 +98,16 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   optional `number`. Extensions and ring groups share the short numbers (`Dialable`): a number
   taken by one is refused for the other. Audit `ring_group.create/update/delete`;
   `ConfigChanged` kind `ring_groups`.
+- IVR menus (tenant scope, `QPBX.Core.Ivr`): `list_ivrs/1`, `get_ivr!/2`, `change_ivr/2`,
+  `create_ivr/3` (up to the plan's `max_ivrs`), `update_ivr/4`, `delete_ivr/3`. A greeting
+  (`prompt_id`, a tenant prompt, or `system_prompt`, a system prompt's path, not both; Core
+  does not check either: Telephony plays only the tenant's own prompt and the offered system
+  ones), `options` an embedded list of `key` (`0`-`9`, `*`, `#`, each once) and a destination
+  (another IVR nests a menu; a list given replaces the saved one), `direct_dial`,
+  `timeout_seconds` (1 to 30), `attempts` (1 to 5, times the menu plays), a wrong-key message
+  (`invalid_prompt_id` or `invalid_system_prompt`, like the greeting), `connect_with` (`ring`
+  or `music`), `timeout_*` and `invalid_*` destinations.
+  Audit `ivr.create/update/delete`; `ConfigChanged` kind `ivrs`.
 - Time conditions and holidays (tenant scope, `QPBX.Core.TimeCondition`, `QPBX.Core.Holiday`):
   `list_time_conditions/1`, `get_time_condition!/2`, `change_time_condition/2`,
   `create_time_condition/3`, `update_time_condition/4`, `set_time_condition_override/4`

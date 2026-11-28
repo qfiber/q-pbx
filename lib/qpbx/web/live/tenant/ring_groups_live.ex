@@ -18,6 +18,7 @@ defmodule QPBX.Web.Tenant.RingGroupsLive do
        extensions: Core.list_extensions(scope),
        groups: Core.list_ring_groups(scope),
        time_conditions: Core.list_time_conditions(scope),
+       ivrs: Core.list_ivrs(scope),
        saved_id: nil
      )}
   end
@@ -298,6 +299,7 @@ defmodule QPBX.Web.Tenant.RingGroupsLive do
                 extensions={@extensions}
                 ring_groups={Enum.reject(@groups, &(&1.id == @group.id))}
                 time_conditions={@time_conditions}
+                ivrs={@ivrs}
               />
             </div>
           </.section>

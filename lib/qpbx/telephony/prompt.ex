@@ -11,6 +11,8 @@ defmodule QPBX.Telephony.Prompt do
     field :file_key, :string, redact: true
     field :format, :string
     field :size, :integer
+    # The tenant's music on hold (one prompt at most).
+    field :hold_music, :boolean, default: false
     timestamps(type: :utc_datetime)
   end
 

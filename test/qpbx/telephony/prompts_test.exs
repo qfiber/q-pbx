@@ -2,6 +2,7 @@ defmodule QPBX.Telephony.PromptsTest do
   use QPBX.DataCase, async: true
   import QPBX.Fixtures
   alias QPBX.{Core, Telephony}
+  alias QPBX.Telephony.Prompts
 
   @wav <<"RIFF", 36::little-32, "WAVE", "fmt ", 16::little-32, 1::little-16, 1::little-16,
          8000::little-32, 16_000::little-32, 2::little-16, 16::little-16, "data", 0::little-32>>
@@ -36,6 +37,34 @@ defmodule QPBX.Telephony.PromptsTest do
 
     assert {:ok, _} = Telephony.delete_prompt(scope, id, admin)
     assert Telephony.list_prompts(scope) == []
+  end
+
+  test "music on hold: one prompt at most; one playable copy that goes when it stops", %{
+    scope: scope,
+    admin: admin
+  } do
+    {:ok, a} = Telephony.upload_prompt(scope, "Jazz", @wav, admin)
+    {:ok, b} = Telephony.upload_prompt(scope, "Piano", @wav, admin)
+    assert Prompts.hold_file(scope.tenant_id) == nil
+
+    assert :ok = Telephony.set_hold_music(scope, a.id, admin)
+    path = Prompts.hold_file(scope.tenant_id)
+    assert File.read!(path) == @wav
+    assert path =~ "hold-#{a.id}.wav"
+
+    assert :ok = Telephony.set_hold_music(scope, b.id, admin)
+    refute File.exists?(path)
+
+    assert [%{name: "Jazz", hold_music: false}, %{name: "Piano", hold_music: true}] =
+             Telephony.list_prompts(scope)
+
+    path = Prompts.hold_file(scope.tenant_id)
+    {:ok, _} = Telephony.delete_prompt(scope, b.id, admin)
+    refute File.exists?(path)
+    assert Prompts.hold_file(scope.tenant_id) == nil
+
+    other = Core.scope_for(user_fixture(tenant_fixture(), "tenant_admin"))
+    assert {:error, :not_found} = Telephony.set_hold_music(other, a.id, admin)
   end
 
   test "the system prompts offered are a fixed list, and only those count as system prompts" do

@@ -2,6 +2,31 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-11-28: IVR (4-4)
+
+- **The menu runs in the call process** (`IvrFlow`, like voicemail), not as FreeSWITCH's
+  `ivr` application with generated XML: a key then goes through the same Elixir routing as
+  everything else, and a change applies on the next call with no reload.
+- **Attempts are counted by us**, one `play_and_get_digits` try each, so a timeout and a
+  wrong key can go to different destinations. No terminator key, so `#` and `*` can be
+  options; typed extension numbers end two seconds after the last key.
+- **Keys are an embedded list on the menu**, like ring group members (see 4-2).
+- **A key press starts the hop count again** (a person chose it, so menus can link back to
+  each other); timeouts and wrong keys add a hop, so a menu that sends unanswered calls to
+  itself stops after the router's limit.
+- **The greeting is one tenant prompt or one offered system prompt.** Rejected: chaining
+  several prompts per menu (one recording does the job; not asked for).
+- **Hold music is one of the tenant's prompts**, marked on the prompts page; no music ships
+  with the server (the FreeSWITCH music packages are not installed, and their licence and size
+  are not worth it when every business uploads its own). A menu can connect callers with it
+  instead of a ring tone.
+- **The hold music is kept decrypted** in the private temporary folder (one copy per tenant,
+  removed when it stops being the hold music): every caller hears it, possibly many at once,
+  so decrypting it per call would cost more than it protects. Voicemail stays decrypted only
+  while it plays.
+- **FreeSWITCH accepts key presses in every form** (`liberal-dtmf`): carriers and some phones
+  send SIP INFO instead of RFC 2833 events, and the menu must hear them all.
+
 ## 2026-11-28: Time conditions and holidays (4-3)
 
 - **One holiday list per tenant**, which each time condition follows or ignores

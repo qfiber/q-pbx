@@ -157,6 +157,7 @@ defmodule QPBX.Web.Router do
     delete "/extensions/:extension_id/mailbox", VoicemailController, :delete_mailbox
     get "/prompts", PromptController, :index
     get "/prompts/system", PromptController, :system
+    put "/prompts/hold-music", PromptController, :hold_music
     post "/prompts", PromptController, :create
     get "/prompts/:id/audio", PromptController, :audio
     delete "/prompts/:id", PromptController, :delete
@@ -173,6 +174,11 @@ defmodule QPBX.Web.Router do
     delete "/users/:id", UserController, :delete
     post "/users/:id/setup-link", UserController, :setup_link
     post "/users/:id/sign-out", UserController, :sign_out
+    get "/ivrs", IvrController, :index
+    post "/ivrs", IvrController, :create
+    get "/ivrs/:id", IvrController, :show
+    patch "/ivrs/:id", IvrController, :update
+    delete "/ivrs/:id", IvrController, :delete
     get "/time-conditions", TimeConditionController, :index
     post "/time-conditions", TimeConditionController, :create
     get "/time-conditions/:id", TimeConditionController, :show
@@ -296,6 +302,9 @@ defmodule QPBX.Web.Router do
       live "/audit", AuditLive, :index
       live "/numbers", NumbersLive, :index
       live "/prompts", PromptsLive, :index
+      live "/ivrs", IvrsLive, :index
+      live "/ivrs/new", IvrsLive, :new
+      live "/ivrs/:id", IvrsLive, :edit
       live "/time-conditions", TimeConditionsLive, :index
       live "/time-conditions/new", TimeConditionsLive, :new
       live "/time-conditions/:id", TimeConditionsLive, :edit

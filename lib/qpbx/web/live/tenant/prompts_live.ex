@@ -61,6 +61,13 @@ defmodule QPBX.Web.Tenant.PromptsLive do
     end
   end
 
+  # One prompt at most is the tenant's music on hold ("" stops using one).
+  def handle_event("hold", %{"id" => id}, socket) do
+    %{current_scope: scope, current_account: actor} = socket.assigns
+    :ok = Telephony.set_hold_music(scope, if(id == "", do: nil, else: id), actor)
+    {:noreply, load(socket)}
+  end
+
   defp error_text({:error, :not_audio}), do: gettext("That file is not WAV or MP3 audio.")
   defp error_text({:error, :too_large}), do: gettext("The file is larger than 5 MB.")
 
@@ -86,7 +93,7 @@ defmodule QPBX.Web.Tenant.PromptsLive do
         {gettext("Prompts")}
         <:subtitle>
           {gettext(
-            "Recordings your menus and groups play to callers. Upload your own, or use the system prompts."
+            "Recordings your menus play to callers, and the music callers hear on hold. Upload your own, or use the system prompts."
           )}
         </:subtitle>
       </.header>
@@ -101,6 +108,7 @@ defmodule QPBX.Web.Tenant.PromptsLive do
       >
         <:col :let={p} label={gettext("Name")}>
           <span class="font-medium">{p.name}</span>
+          <.chip :if={p.hold_music} tone={:accent}>{gettext("Music on hold")}</.chip>
           <span class="block text-xs text-muted">
             {String.upcase(p.format)} · {Float.round(p.size / 1_000_000, 1)} MB
           </span>
@@ -110,6 +118,24 @@ defmodule QPBX.Web.Tenant.PromptsLive do
           </audio>
         </:col>
         <:action :let={p}>
+          <.link
+            :if={!p.hold_music}
+            phx-click="hold"
+            phx-value-id={p.id}
+            id={"hold-#{p.id}"}
+            class="btn btn-ghost btn-xs"
+          >
+            <.icon name="hero-musical-note" class="size-4" /> {gettext("Use as hold music")}
+          </.link>
+          <.link
+            :if={p.hold_music}
+            phx-click="hold"
+            phx-value-id=""
+            id={"unhold-#{p.id}"}
+            class="btn btn-ghost btn-xs"
+          >
+            <.icon name="hero-x-mark" class="size-4" /> {gettext("Stop using as hold music")}
+          </.link>
           <.link
             phx-click="delete"
             phx-value-id={p.id}
