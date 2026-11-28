@@ -194,7 +194,7 @@ msgstr "الحد الأقصى لطوابير الانتظار"
 msgid "Mobile"
 msgstr "جوال"
 
-#: lib/qpbx/web/live/account/account_live.ex:216
+#: lib/qpbx/web/live/account/account_live.ex:221
 #: lib/qpbx/web/live/account/api_keys_live.ex:125
 #: lib/qpbx/web/live/platform/admins_live.ex:110
 #: lib/qpbx/web/live/platform/admins_live.ex:178
@@ -257,7 +257,7 @@ msgid "Outbound minutes per month"
 msgstr "الدقائق الصادرة في الشهر"
 
 #: lib/qpbx/web/controllers/auth_html.ex:30
-#: lib/qpbx/web/live/account/account_live.ex:229
+#: lib/qpbx/web/live/account/account_live.ex:234
 #: lib/qpbx/web/live/platform/settings_live.ex:146
 #: lib/qpbx/web/live/tenant/extension_live.ex:175
 #, elixir-autogen, elixir-format
@@ -415,12 +415,12 @@ msgstr "تفعيل المصادقة الثنائية"
 
 #: lib/qpbx/web/controllers/auth_html.ex:50
 #: lib/qpbx/web/controllers/totp_controller.ex:31
-#: lib/qpbx/web/live/account/account_live.ex:264
+#: lib/qpbx/web/live/account/account_live.ex:269
 #, elixir-autogen, elixir-format
 msgid "Two-factor authentication"
 msgstr "المصادقة الثنائية"
 
-#: lib/qpbx/web/live/account/account_live.ex:124
+#: lib/qpbx/web/live/account/account_live.ex:129
 #: lib/qpbx/web/live/tenant/home_live.ex:110
 #, elixir-autogen, elixir-format
 msgid "Two-factor authentication is off."
@@ -607,42 +607,42 @@ msgstr "أبلغت آخر مزامنة مع nftables عن أخطاء. افحص �
 msgid "This is the last management IP. Add another one first, so nobody is locked out."
 msgstr "هذا آخر عنوان إدارة. أضف عنوانًا آخر أولًا حتى لا يُحرم أحد من الوصول."
 
-#: lib/qpbx/web/live/account/account_live.ex:391
+#: lib/qpbx/web/live/account/account_live.ex:468
 #, elixir-autogen, elixir-format
 msgid "Browser"
 msgstr "المتصفح"
 
-#: lib/qpbx/web/live/account/account_live.ex:405
+#: lib/qpbx/web/live/account/account_live.ex:482
 #, elixir-autogen, elixir-format
 msgid "Last active"
 msgstr "آخر نشاط"
 
-#: lib/qpbx/web/live/account/account_live.ex:152
+#: lib/qpbx/web/live/account/account_live.ex:157
 #, elixir-autogen, elixir-format
 msgid "Session ended."
 msgstr "انتهت الجلسة."
 
-#: lib/qpbx/web/live/account/account_live.ex:380
+#: lib/qpbx/web/live/account/account_live.ex:457
 #, elixir-autogen, elixir-format
 msgid "Sessions end after %{minutes} minutes without activity and 12 hours after login."
 msgstr "تنتهي الجلسات بعد %{minutes} دقيقة دون نشاط، وبعد 12 ساعة من تسجيل الدخول."
 
-#: lib/qpbx/web/live/account/account_live.ex:418
+#: lib/qpbx/web/live/account/account_live.ex:495
 #, elixir-autogen, elixir-format
 msgid "Sign out"
 msgstr "تسجيل الخروج"
 
-#: lib/qpbx/web/live/account/account_live.ex:386
+#: lib/qpbx/web/live/account/account_live.ex:463
 #, elixir-autogen, elixir-format
 msgid "Sign out everywhere else"
 msgstr "تسجيل الخروج من كل الأماكن الأخرى"
 
-#: lib/qpbx/web/live/account/account_live.ex:402
+#: lib/qpbx/web/live/account/account_live.ex:479
 #, elixir-autogen, elixir-format
 msgid "Signed in"
 msgstr "تاريخ الدخول"
 
-#: lib/qpbx/web/live/account/account_live.ex:161
+#: lib/qpbx/web/live/account/account_live.ex:166
 #, elixir-autogen, elixir-format
 msgid "Signed out of %{count} other sessions."
 msgstr "تم تسجيل الخروج من %{count} جلسات أخرى."
@@ -652,7 +652,7 @@ msgstr "تم تسجيل الخروج من %{count} جلسات أخرى."
 msgid "Stay signed in"
 msgstr "البقاء متصلًا"
 
-#: lib/qpbx/web/live/account/account_live.ex:409
+#: lib/qpbx/web/live/account/account_live.ex:486
 #, elixir-autogen, elixir-format
 msgid "This browser"
 msgstr "هذا المتصفح"
@@ -667,7 +667,7 @@ msgstr "سيتم تسجيل خروجك قريبًا بسبب عدم النشاط
 msgid "Your session has ended. Please log in again."
 msgstr "انتهت جلستك. يرجى تسجيل الدخول مرة أخرى."
 
-#: lib/qpbx/web/live/account/account_live.ex:378
+#: lib/qpbx/web/live/account/account_live.ex:455
 #, elixir-autogen, elixir-format
 msgid "Your sessions"
 msgstr "جلساتك"
@@ -830,7 +830,9 @@ msgstr "تُقبل المكالمات من أي عنوان. المكالمات �
 msgid "Calls go to"
 msgstr "تذهب المكالمات إلى"
 
-#: lib/qpbx/web/live/account/account_live.ex:323
+#: lib/qpbx/web/live/account/account_live.ex:329
+#: lib/qpbx/web/live/account/account_live.ex:390
+#: lib/qpbx/web/live/account/account_live.ex:446
 #: lib/qpbx/web/live/platform/plans_live.ex:235
 #: lib/qpbx/web/live/tenant/routes_live.ex:239
 #, elixir-autogen, elixir-format
@@ -1174,7 +1176,7 @@ msgstr "البادئة الوطنية (مثلًا 0)"
 msgid "New extension"
 msgstr "تحويلة جديدة"
 
-#: lib/qpbx/web/live/account/account_live.ex:246
+#: lib/qpbx/web/live/account/account_live.ex:251
 #: lib/qpbx/web/live/tenant/extension_live.ex:215
 #, elixir-autogen, elixir-format
 msgid "New password"
@@ -1270,7 +1272,7 @@ msgstr "يمكن كتابة الأرقام بالطريقة المحلية، م�
 msgid "Office IPs"
 msgstr "عناوين IP للمكاتب"
 
-#: lib/qpbx/web/live/account/account_live.ex:266
+#: lib/qpbx/web/live/account/account_live.ex:286
 #: lib/qpbx/web/live/account/alerts_live.ex:413
 #: lib/qpbx/web/live/platform/admins_live.ex:120
 #: lib/qpbx/web/live/tenant/extensions_live.ex:99
@@ -1391,7 +1393,7 @@ msgstr "تُجرَّب المسارات بدءًا من أدنى ترتيب. ا�
 msgid "SIP user"
 msgstr "مستخدم SIP"
 
-#: lib/qpbx/web/live/account/account_live.ex:224
+#: lib/qpbx/web/live/account/account_live.ex:229
 #: lib/qpbx/web/live/account/alerts_live.ex:530
 #: lib/qpbx/web/live/account/notifications_live.ex:294
 #: lib/qpbx/web/live/platform/emails_live.ex:207
@@ -2602,7 +2604,7 @@ msgstr "سر جديد"
 msgid "Not found."
 msgstr "غير موجود."
 
-#: lib/qpbx/web/live/account/account_live.ex:267
+#: lib/qpbx/web/live/account/account_live.ex:287
 #: lib/qpbx/web/live/account/alerts_live.ex:413
 #: lib/qpbx/web/live/tenant/webhook_live.ex:134
 #: lib/qpbx/web/live/tenant/webhooks_live.ex:98
@@ -2653,14 +2655,15 @@ msgstr "أُرسل مرة أخرى."
 msgid "Time"
 msgstr "الوقت"
 
-#: lib/qpbx/web/live/account/account_live.ex:370
+#: lib/qpbx/web/live/account/account_live.ex:421
+#: lib/qpbx/web/live/account/account_live.ex:443
 #: lib/qpbx/web/live/account/alerts_live.ex:423
 #: lib/qpbx/web/live/tenant/webhook_live.ex:142
 #, elixir-autogen, elixir-format
 msgid "Turn off"
 msgstr "إيقاف"
 
-#: lib/qpbx/web/live/account/account_live.ex:330
+#: lib/qpbx/web/live/account/account_live.ex:289
 #: lib/qpbx/web/live/account/alerts_live.ex:423
 #: lib/qpbx/web/live/tenant/webhook_live.ex:142
 #, elixir-autogen, elixir-format
@@ -5598,17 +5601,6 @@ msgstr "الإصدار (commit) الذي بُني منه هذا الخادم"
 msgid "Source code"
 msgstr "الشيفرة المصدرية"
 
-#: lib/qpbx/web/live/account/account_live.ex:269
-#, elixir-autogen, elixir-format
-msgid "1 recovery code left"
-msgid_plural "%{count} recovery codes left"
-msgstr[0] "لم يتبقَّ أي رمز استرداد"
-msgstr[1] "تبقّى رمز استرداد واحد"
-msgstr[2] "تبقّى رمزا استرداد"
-msgstr[3] "تبقّت %{count} رموز استرداد"
-msgstr[4] "تبقّى %{count} رمز استرداد"
-msgstr[5] "تبقّى %{count} رمز استرداد"
-
 #: lib/qpbx/web/live/platform/admins_live.ex:53
 #: lib/qpbx/web/live/platform/tenant_live.ex:113
 #: lib/qpbx/web/live/tenant/users_live.ex:105
@@ -5616,12 +5608,12 @@ msgstr[5] "تبقّى %{count} رمز استرداد"
 msgid "2FA of %{email} cleared: they set it up again at their next sign-in."
 msgstr "تم مسح المصادقة الثنائية لـ %{email}: سيُعدّه من جديد عند تسجيل الدخول التالي."
 
-#: lib/qpbx/web/live/account/account_live.ex:231
+#: lib/qpbx/web/live/account/account_live.ex:236
 #, elixir-autogen, elixir-format
 msgid "At least 12 characters. Your other sessions are signed out."
 msgstr "12 حرفًا على الأقل. يتم تسجيل خروج جلساتك الأخرى."
 
-#: lib/qpbx/web/live/account/account_live.ex:260
+#: lib/qpbx/web/live/account/account_live.ex:265
 #, elixir-autogen, elixir-format
 msgid "Change password"
 msgstr "تغيير كلمة المرور"
@@ -5633,12 +5625,12 @@ msgstr "تغيير كلمة المرور"
 msgid "Clear the 2FA of %{email}? They set it up again at their next sign-in, and their sessions end."
 msgstr "مسح المصادقة الثنائية لـ %{email}؟ سيُعدّه من جديد عند تسجيل الدخول التالي، وتنتهي جلساته."
 
-#: lib/qpbx/web/live/account/account_live.ex:315
+#: lib/qpbx/web/live/account/account_live.ex:320
 #, elixir-autogen, elixir-format
 msgid "Code from the app"
 msgstr "الرمز من التطبيق"
 
-#: lib/qpbx/web/live/account/account_live.ex:322
+#: lib/qpbx/web/live/account/account_live.ex:327
 #, elixir-autogen, elixir-format
 msgid "Confirm"
 msgstr "تأكيد"
@@ -5648,23 +5640,15 @@ msgstr "تأكيد"
 msgid "Continue"
 msgstr "متابعة"
 
-#: lib/qpbx/web/live/account/account_live.ex:238
-#: lib/qpbx/web/live/account/account_live.ex:308
+#: lib/qpbx/web/live/account/account_live.ex:243
+#: lib/qpbx/web/live/account/account_live.ex:313
+#: lib/qpbx/web/live/account/account_live.ex:382
+#: lib/qpbx/web/live/account/account_live.ex:436
 #, elixir-autogen, elixir-format
 msgid "Current password"
 msgstr "كلمة المرور الحالية"
 
-#: lib/qpbx/web/live/account/account_live.ex:343
-#, elixir-autogen, elixir-format
-msgid "Current password, for new recovery codes"
-msgstr "كلمة المرور الحالية، لرموز استرداد جديدة"
-
-#: lib/qpbx/web/live/account/account_live.ex:363
-#, elixir-autogen, elixir-format
-msgid "Current password, to turn 2FA off"
-msgstr "كلمة المرور الحالية، لإيقاف المصادقة الثنائية"
-
-#: lib/qpbx/web/live/account/account_live.ex:208
+#: lib/qpbx/web/live/account/account_live.ex:213
 #, elixir-autogen, elixir-format
 msgid "Forgot your password? An administrator sends you a new setup link."
 msgstr "نسيت كلمة المرور؟ يرسل لك المسؤول رابط إعداد جديدًا."
@@ -5679,7 +5663,7 @@ msgstr "حفظت هذه الرموز في مكان آمن."
 msgid "If you lose your phone, each code signs you in once instead of the 6-digit code. They are shown only now."
 msgstr "إذا فقدت هاتفك، فكل رمز يُدخلك مرة واحدة بدل الرمز المكوّن من 6 أرقام. تُعرض الآن فقط."
 
-#: lib/qpbx/web/live/account/account_live.ex:220
+#: lib/qpbx/web/live/account/account_live.ex:225
 #, elixir-autogen, elixir-format
 msgid "Language (the portal and your emails)"
 msgstr "اللغة (البوابة ورسائل بريدك)"
@@ -5689,29 +5673,29 @@ msgstr "اللغة (البوابة ورسائل بريدك)"
 msgid "Lost your phone? Enter one of your recovery codes instead."
 msgstr "فقدت هاتفك؟ أدخل أحد رموز الاسترداد بدلًا من ذلك."
 
-#: lib/qpbx/web/live/account/account_live.ex:330
+#: lib/qpbx/web/live/account/account_live.ex:289
 #, elixir-autogen, elixir-format
 msgid "Move to a new phone"
 msgstr "النقل إلى هاتف جديد"
 
 #: lib/qpbx/web/components/layouts.ex:184
 #: lib/qpbx/web/live/account/account_live.ex:16
-#: lib/qpbx/web/live/account/account_live.ex:205
+#: lib/qpbx/web/live/account/account_live.ex:210
 #, elixir-autogen, elixir-format
 msgid "My account"
 msgstr "حسابي"
 
-#: lib/qpbx/web/live/account/account_live.ex:254
+#: lib/qpbx/web/live/account/account_live.ex:259
 #, elixir-autogen, elixir-format
 msgid "New password again"
 msgstr "كلمة المرور الجديدة مرة أخرى"
 
-#: lib/qpbx/web/live/account/account_live.ex:349
+#: lib/qpbx/web/live/account/account_live.ex:367
 #, elixir-autogen, elixir-format
 msgid "New recovery codes"
 msgstr "رموز استرداد جديدة"
 
-#: lib/qpbx/web/live/account/account_live.ex:139
+#: lib/qpbx/web/live/account/account_live.ex:144
 #, elixir-autogen, elixir-format
 msgid "New recovery codes. The old ones no longer work."
 msgstr "رموز استرداد جديدة. الرموز القديمة لم تعد تعمل."
@@ -5721,7 +5705,7 @@ msgstr "رموز استرداد جديدة. الرموز القديمة لم ت�
 msgid "Password changed. Your other sessions were signed out."
 msgstr "تم تغيير كلمة المرور. تم تسجيل خروج جلساتك الأخرى."
 
-#: lib/qpbx/web/live/account/account_live.ex:213
+#: lib/qpbx/web/live/account/account_live.ex:218
 #, elixir-autogen, elixir-format
 msgid "Profile"
 msgstr "الملف الشخصي"
@@ -5742,47 +5726,88 @@ msgstr "إعادة ضبط المصادقة الثنائية"
 msgid "Save your recovery codes"
 msgstr "احفظ رموز الاسترداد"
 
-#: lib/qpbx/web/live/account/account_live.ex:291
+#: lib/qpbx/web/live/account/account_live.ex:296
 #, elixir-autogen, elixir-format
 msgid "Scan this code with the authenticator app on your phone, then enter the 6-digit code it shows."
 msgstr "امسح هذا الرمز بتطبيق المصادقة على هاتفك، ثم أدخل الرمز المكوّن من 6 أرقام الذي يظهر."
 
-#: lib/qpbx/web/live/account/account_live.ex:369
-#, elixir-autogen, elixir-format
-msgid "Turn off two-factor authentication?"
-msgstr "إيقاف المصادقة الثنائية؟"
-
-#: lib/qpbx/web/live/account/account_live.ex:108
+#: lib/qpbx/web/live/account/account_live.ex:113
 #, elixir-autogen, elixir-format
 msgid "Two-factor authentication is set up on this phone."
 msgstr "تم إعداد المصادقة الثنائية على هذا الهاتف."
 
-#: lib/qpbx/web/live/account/account_live.ex:284
-#, elixir-autogen, elixir-format
-msgid "Your recovery codes: save them now, they are shown only once."
-msgstr "رموز الاسترداد الخاصة بك: احفظها الآن، فهي تُعرض مرة واحدة فقط."
-
-#: lib/qpbx/web/live/account/account_live.ex:171
+#: lib/qpbx/web/live/account/account_live.ex:176
 #, elixir-autogen, elixir-format
 msgid "administrators must keep 2FA on"
 msgstr "يجب على المسؤولين إبقاء المصادقة الثنائية مفعّلًا"
 
-#: lib/qpbx/web/live/account/account_live.ex:172
+#: lib/qpbx/web/live/account/account_live.ex:177
 #, elixir-autogen, elixir-format
 msgid "could not be changed"
 msgstr "تعذّر التغيير"
 
-#: lib/qpbx/web/live/account/account_live.ex:169
+#: lib/qpbx/web/live/account/account_live.ex:174
 #, elixir-autogen, elixir-format
 msgid "is not correct"
 msgstr "غير صحيحة"
 
-#: lib/qpbx/web/live/account/account_live.ex:170
+#: lib/qpbx/web/live/account/account_live.ex:175
 #, elixir-autogen, elixir-format
 msgid "is not valid; try the next one"
 msgstr "غير صالح؛ جرّب الرمز التالي"
 
+#: lib/qpbx/web/live/account/account_live.ex:344
+#, elixir-autogen, elixir-format
+msgid "1 code left, each signs you in once without your phone."
+msgid_plural "%{count} codes left, each signs you in once without your phone."
+msgstr[0] "لم يتبقَّ أي رمز."
+msgstr[1] "تبقّى رمز واحد، يُدخلك مرة واحدة بدون هاتفك."
+msgstr[2] "تبقّى رمزان، كل منهما يُدخلك مرة واحدة بدون هاتفك."
+msgstr[3] "تبقّت %{count} رموز، كل منها يُدخلك مرة واحدة بدون هاتفك."
+msgstr[4] "تبقّى %{count} رمزًا، كل منها يُدخلك مرة واحدة بدون هاتفك."
+msgstr[5] "تبقّى %{count} رمز، كل منها يُدخلك مرة واحدة بدون هاتفك."
+
+#: lib/qpbx/web/live/account/account_live.ex:280
+#, elixir-autogen, elixir-format
+msgid "A 6-digit code from your phone at every sign-in."
+msgstr "رمز من 6 أرقام من هاتفك عند كل تسجيل دخول."
+
 #: lib/qpbx/web/live/account/account_live.ex:277
 #, elixir-autogen, elixir-format
-msgid "You have no recovery codes: without your phone you could not sign in. Make new ones below and keep them somewhere safe."
-msgstr "ليس لديك رموز استرداد: بدون هاتفك لن تتمكن من تسجيل الدخول. أنشئ رموزًا جديدة أدناه واحفظها في مكان آمن."
+msgid "Authenticator app"
+msgstr "تطبيق المصادقة"
+
+#: lib/qpbx/web/live/account/account_live.ex:388
+#, elixir-autogen, elixir-format
+msgid "Make new codes"
+msgstr "إنشاء رموز جديدة"
+
+#: lib/qpbx/web/live/account/account_live.ex:356
+#, elixir-autogen, elixir-format
+msgid "None left: without your phone you could not sign in."
+msgstr "لم يتبقَّ أي رمز: بدون هاتفك لن تتمكن من تسجيل الدخول."
+
+#: lib/qpbx/web/live/account/account_live.ex:281
+#, elixir-autogen, elixir-format
+msgid "Off: your password alone signs you in."
+msgstr "متوقف: كلمة المرور وحدها تُدخلك."
+
+#: lib/qpbx/web/live/account/account_live.ex:342
+#, elixir-autogen, elixir-format
+msgid "Recovery codes"
+msgstr "رموز الاسترداد"
+
+#: lib/qpbx/web/live/account/account_live.ex:396
+#, elixir-autogen, elixir-format
+msgid "Save these now: they are shown only once. The old codes no longer work."
+msgstr "احفظها الآن: تُعرض مرة واحدة فقط. الرموز القديمة لم تعد تعمل."
+
+#: lib/qpbx/web/live/account/account_live.ex:408
+#, elixir-autogen, elixir-format
+msgid "Turn off two-factor authentication"
+msgstr "إيقاف المصادقة الثنائية"
+
+#: lib/qpbx/web/live/account/account_live.ex:410
+#, elixir-autogen, elixir-format
+msgid "Your password alone will sign you in."
+msgstr "ستُدخلك كلمة المرور وحدها."

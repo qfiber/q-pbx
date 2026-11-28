@@ -80,7 +80,7 @@ defmodule QPBX.Web.AccountLiveTest do
 
     codes = Regex.scan(~r|<li>([a-z2-9]{5}-[a-z2-9]{5})</li>|, html, capture: :all_but_first)
     assert length(codes) == 10
-    assert html =~ "10 recovery codes left"
+    assert html =~ "10 codes left"
 
     # Later, without the phone.
     conn = post(build_conn(), ~p"/login", login: %{email: user.email, password: password()})
@@ -107,8 +107,18 @@ defmodule QPBX.Web.AccountLiveTest do
     {:ok, view, html} = live(conn, ~p"/app/account")
     assert html =~ ~s(id="no-codes")
 
+    view |> element("#new-codes-button") |> render_click()
     html = view |> form("#check-form", check: %{current_password: password()}) |> render_submit()
     refute html =~ ~s(id="no-codes")
-    assert html =~ "10 recovery codes left"
+    assert html =~ "10 codes left"
+
+    # A tenant user may turn it off, after the password.
+    view |> element("#disable-totp-button") |> render_click()
+
+    html =
+      view |> form("#disable-form", check: %{current_password: password()}) |> render_submit()
+
+    assert html =~ "Two-factor authentication is off."
+    refute Core.totp_enabled?(Core.get_user(user.id))
   end
 end

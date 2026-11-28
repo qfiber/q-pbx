@@ -13,7 +13,7 @@ defmodule QPBX.Web.Account.AccountLive do
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(page_title: gettext("My account"), totp: nil, codes: nil)
+     |> assign(page_title: gettext("My account"), totp: nil, codes: nil, confirm: nil)
      |> forms()
      |> load()}
   end
@@ -85,11 +85,16 @@ defmodule QPBX.Web.Account.AccountLive do
        assign(socket,
          totp: Core.new_totp_secret(),
          codes: nil,
+         confirm: nil,
          check_form: to_form(%{}, as: :check)
        )}
 
+  # An action that needs the current password: its small form opens in its row.
+  def handle_event("ask", %{"for" => what}, socket) when what in ["new_codes", "disable"],
+    do: {:noreply, assign(socket, confirm: what, totp: nil, check_form: to_form(%{}, as: :check))}
+
   def handle_event("cancel", _params, socket),
-    do: {:noreply, assign(socket, totp: nil, check_form: to_form(%{}, as: :check))}
+    do: {:noreply, assign(socket, totp: nil, confirm: nil, check_form: to_form(%{}, as: :check))}
 
   def handle_event("confirm_totp", %{"check" => c}, socket) do
     a = socket.assigns.current_account
@@ -104,7 +109,7 @@ defmodule QPBX.Web.Account.AccountLive do
       {:ok, a, codes} ->
         {:noreply,
          socket
-         |> assign(current_account: a, totp: nil, codes: codes)
+         |> assign(current_account: a, totp: nil, codes: codes, confirm: nil)
          |> put_flash(:info, gettext("Two-factor authentication is set up on this phone."))
          |> load()}
 
@@ -120,7 +125,7 @@ defmodule QPBX.Web.Account.AccountLive do
       {:ok, a} ->
         {:noreply,
          socket
-         |> assign(current_account: a, codes: nil)
+         |> assign(current_account: a, codes: nil, confirm: nil)
          |> put_flash(:info, gettext("Two-factor authentication is off."))
          |> forms()
          |> load()}
@@ -135,7 +140,7 @@ defmodule QPBX.Web.Account.AccountLive do
       {:ok, a, codes} ->
         {:noreply,
          socket
-         |> assign(current_account: a, codes: codes)
+         |> assign(current_account: a, codes: codes, confirm: nil)
          |> put_flash(:info, gettext("New recovery codes. The old ones no longer work."))
          |> forms()}
 
@@ -262,114 +267,186 @@ defmodule QPBX.Web.Account.AccountLive do
         </.section>
 
         <.section title={gettext("Two-factor authentication")} icon="hero-shield-check">
-          <div class="flex flex-wrap items-center gap-2" id="totp-status">
-            <.chip :if={@totp_on} tone={:ok}>{gettext("On")}</.chip>
-            <.chip :if={!@totp_on} tone={:warm}>{gettext("Off")}</.chip>
-            <span :if={@totp_on and @left > 0} class="text-sm text-muted">
-              {ngettext("1 recovery code left", "%{count} recovery codes left", @left)}
-            </span>
-          </div>
-          <p
-            :if={@totp_on and @left == 0 and !@codes}
-            class="alert alert-warning text-sm"
-            id="no-codes"
-          >
-            {gettext(
-              "You have no recovery codes: without your phone you could not sign in. Make new ones below and keep them somewhere safe."
-            )}
-          </p>
-
-          <div :if={@codes} class="space-y-2" id="new-codes">
-            <p class="font-semibold">
-              {gettext("Your recovery codes: save them now, they are shown only once.")}
-            </p>
-            <.recovery_codes codes={@codes} />
-          </div>
-
-          <div :if={@totp} class="space-y-3" id="totp-new">
-            <p class="text-sm">
-              {gettext(
-                "Scan this code with the authenticator app on your phone, then enter the 6-digit code it shows."
-              )}
-            </p>
-            <div class="flex flex-wrap items-center gap-4">
-              <div class="bg-white p-2 rounded" aria-hidden="true">
-                {Phoenix.HTML.raw(qr(@totp, @current_account))}
+          <div class="rounded-[10px] border border-hairline divide-y divide-base-300" id="totp-rows">
+            <%!-- The authenticator app --%>
+            <div class="p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <.icon name="hero-device-phone-mobile" class="size-5 text-muted shrink-0" />
+                  <div>
+                    <p class="font-medium">{gettext("Authenticator app")}</p>
+                    <p class="text-sm text-muted">
+                      {if @totp_on,
+                        do: gettext("A 6-digit code from your phone at every sign-in."),
+                        else: gettext("Off: your password alone signs you in.")}
+                    </p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2" id="totp-status">
+                  <.chip :if={@totp_on} tone={:ok}>{gettext("On")}</.chip>
+                  <.chip :if={!@totp_on} tone={:warm}>{gettext("Off")}</.chip>
+                  <.button :if={!@totp} phx-click="start_totp" id="start-totp" class="btn-sm">
+                    {if @totp_on, do: gettext("Move to a new phone"), else: gettext("Turn on")}
+                  </.button>
+                </div>
               </div>
-              <code class="font-mono text-sm" dir="ltr" id="totp-secret">
-                {Base.encode32(@totp, padding: false)}
-              </code>
+
+              <div :if={@totp} class="space-y-3 pt-1" id="totp-new">
+                <p class="text-sm">
+                  {gettext(
+                    "Scan this code with the authenticator app on your phone, then enter the 6-digit code it shows."
+                  )}
+                </p>
+                <div class="flex flex-wrap items-center gap-4">
+                  <div class="bg-white p-2 rounded" aria-hidden="true">
+                    {Phoenix.HTML.raw(qr(@totp, @current_account))}
+                  </div>
+                  <code class="font-mono text-sm" dir="ltr" id="totp-secret">
+                    {Base.encode32(@totp, padding: false)}
+                  </code>
+                </div>
+                <.form for={@check_form} id="totp-form" phx-submit="confirm_totp">
+                  <div class="grid sm:grid-cols-2 gap-x-4">
+                    <.input
+                      field={@check_form[:current_password]}
+                      type="password"
+                      label={gettext("Current password")}
+                      autocomplete="current-password"
+                      value=""
+                      required
+                    />
+                    <.input
+                      field={@check_form[:code]}
+                      label={gettext("Code from the app")}
+                      inputmode="numeric"
+                      autocomplete="one-time-code"
+                      required
+                    />
+                  </div>
+                  <div class="flex gap-2">
+                    <.button variant="primary" class="btn-sm">{gettext("Confirm")}</.button>
+                    <.button type="button" phx-click="cancel" class="btn-sm">
+                      {gettext("Cancel")}
+                    </.button>
+                  </div>
+                </.form>
+              </div>
             </div>
-            <.form for={@check_form} id="totp-form" phx-submit="confirm_totp">
-              <div class="grid sm:grid-cols-2 gap-x-4">
-                <.input
-                  field={@check_form[:current_password]}
-                  type="password"
-                  label={gettext("Current password")}
-                  autocomplete="current-password"
-                  value=""
-                  required
-                />
-                <.input
-                  field={@check_form[:code]}
-                  label={gettext("Code from the app")}
-                  inputmode="numeric"
-                  autocomplete="one-time-code"
-                  required
-                />
-              </div>
-              <div class="flex gap-2">
-                <.button variant="primary">{gettext("Confirm")}</.button>
-                <.button type="button" phx-click="cancel">{gettext("Cancel")}</.button>
-              </div>
-            </.form>
-          </div>
 
-          <div :if={!@totp} class="space-y-4 pt-2">
-            <.button phx-click="start_totp" id="start-totp">
-              {if @totp_on, do: gettext("Move to a new phone"), else: gettext("Turn on")}
-            </.button>
-            <.form
-              :if={@totp_on}
-              for={@check_form}
-              id="check-form"
-              phx-submit="new_codes"
-              class="space-y-2"
-            >
-              <div class="max-w-sm">
-                <.input
-                  field={@check_form[:current_password]}
-                  type="password"
-                  label={gettext("Current password, for new recovery codes")}
-                  autocomplete="current-password"
-                  value=""
-                  required
-                />
+            <%!-- Recovery codes --%>
+            <div :if={@totp_on} class="p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <.icon name="hero-key" class="size-5 text-muted shrink-0" />
+                  <div>
+                    <p class="font-medium">{gettext("Recovery codes")}</p>
+                    <p :if={@left > 0} class="text-sm text-muted">
+                      {ngettext(
+                        "1 code left, each signs you in once without your phone.",
+                        "%{count} codes left, each signs you in once without your phone.",
+                        @left
+                      )}
+                    </p>
+                    <p
+                      :if={@left == 0}
+                      class="text-sm text-warm-ink flex items-center gap-1"
+                      id="no-codes"
+                    >
+                      <.icon name="hero-exclamation-triangle" class="size-4" />
+                      {gettext("None left: without your phone you could not sign in.")}
+                    </p>
+                  </div>
+                </div>
+                <.button
+                  :if={@confirm != "new_codes"}
+                  phx-click="ask"
+                  phx-value-for="new_codes"
+                  id="new-codes-button"
+                  class="btn-sm"
+                >
+                  {gettext("New recovery codes")}
+                </.button>
               </div>
-              <.button id="new-codes-button">{gettext("New recovery codes")}</.button>
-            </.form>
-            <.form
-              :if={@totp_on and @optional}
-              for={@check_form}
-              id="disable-form"
-              phx-submit="disable_totp"
-              class="space-y-2"
-            >
-              <div class="max-w-sm">
-                <.input
-                  field={@check_form[:current_password]}
-                  id="disable_current_password"
-                  type="password"
-                  label={gettext("Current password, to turn 2FA off")}
-                  autocomplete="current-password"
-                  value=""
-                  required
-                />
+
+              <.form
+                :if={@confirm == "new_codes"}
+                for={@check_form}
+                id="check-form"
+                phx-submit="new_codes"
+                class="flex flex-wrap items-end gap-2"
+              >
+                <div class="w-full sm:w-72">
+                  <.input
+                    field={@check_form[:current_password]}
+                    type="password"
+                    label={gettext("Current password")}
+                    autocomplete="current-password"
+                    value=""
+                    required
+                  />
+                </div>
+                <.button variant="primary" class="btn-sm mb-2">{gettext("Make new codes")}</.button>
+                <.button type="button" phx-click="cancel" class="btn-sm mb-2">
+                  {gettext("Cancel")}
+                </.button>
+              </.form>
+
+              <div :if={@codes} class="space-y-2" id="new-codes">
+                <p class="text-sm font-medium">
+                  {gettext("Save these now: they are shown only once. The old codes no longer work.")}
+                </p>
+                <.recovery_codes codes={@codes} />
               </div>
-              <.button id="disable-totp" data-confirm={gettext("Turn off two-factor authentication?")}>
-                {gettext("Turn off")}
-              </.button>
-            </.form>
+            </div>
+
+            <%!-- Off: tenant users only --%>
+            <div :if={@totp_on and @optional} class="p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <.icon name="hero-no-symbol" class="size-5 text-muted shrink-0" />
+                  <div>
+                    <p class="font-medium">{gettext("Turn off two-factor authentication")}</p>
+                    <p class="text-sm text-muted">
+                      {gettext("Your password alone will sign you in.")}
+                    </p>
+                  </div>
+                </div>
+                <.button
+                  :if={@confirm != "disable"}
+                  phx-click="ask"
+                  phx-value-for="disable"
+                  id="disable-totp-button"
+                  class="btn-sm btn-ghost text-error"
+                >
+                  {gettext("Turn off")}
+                </.button>
+              </div>
+              <.form
+                :if={@confirm == "disable"}
+                for={@check_form}
+                id="disable-form"
+                phx-submit="disable_totp"
+                class="flex flex-wrap items-end gap-2"
+              >
+                <div class="w-full sm:w-72">
+                  <.input
+                    field={@check_form[:current_password]}
+                    id="disable_current_password"
+                    type="password"
+                    label={gettext("Current password")}
+                    autocomplete="current-password"
+                    value=""
+                    required
+                  />
+                </div>
+                <.button id="disable-totp" class="btn-sm mb-2 btn-error">
+                  {gettext("Turn off")}
+                </.button>
+                <.button type="button" phx-click="cancel" class="btn-sm mb-2">
+                  {gettext("Cancel")}
+                </.button>
+              </.form>
+            </div>
           </div>
         </.section>
       </section>
