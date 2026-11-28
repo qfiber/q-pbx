@@ -85,12 +85,14 @@ defmodule QPBX.Telephony.RouterTest do
 
     %{
       tenant: %{
-        tenant: %{id: "t1", sip_domain: @domain},
+        tenant: %{id: "t1", sip_domain: @domain, timezone: "Asia/Jerusalem"},
         rule: NumberRule.israel_default(),
         extensions: exts,
         routes: Keyword.get(opts, :routes, [route(["partner", "cellcom"], prefixes: ["+972"])]),
         dids: dids,
-        ring_groups: Keyword.get(opts, :ring_groups, [])
+        ring_groups: Keyword.get(opts, :ring_groups, []),
+        time_conditions: Keyword.get(opts, :time_conditions, []),
+        holidays: Keyword.get(opts, :holidays, [])
       },
       platform: %{
         trunks:
@@ -103,7 +105,8 @@ defmodule QPBX.Telephony.RouterTest do
         default_rule: NumberRule.israel_default()
       },
       dids: Map.new(dids, &{&1.number, &1}),
-      in_use: Keyword.get(opts, :in_use, MapSet.new())
+      in_use: Keyword.get(opts, :in_use, MapSet.new()),
+      now: Keyword.get(opts, :now)
     }
   end
 
@@ -320,6 +323,89 @@ defmodule QPBX.Telephony.RouterTest do
     test "the tenant's own number stays inside" do
       a = from_phone("02-123-4567", ctx())
       assert a.dial =~ "102-desk@"
+    end
+  end
+
+  describe "time conditions" do
+    defp office(opts \\ []) do
+      struct(
+        QPBX.Core.TimeCondition,
+        Keyword.merge(
+          [
+            id: "tc-office",
+            code: 1,
+            use_holidays: true,
+            override: nil,
+            rules: [
+              %QPBX.Core.TimeCondition.Rule{days: [7, 1, 2, 3, 4], from: "09:00", to: "17:00"}
+            ],
+            open_type: "extension",
+            open_id: "ext-102",
+            closed_type: "voicemail",
+            closed_id: "ext-102"
+          ],
+          opts
+        )
+      )
+    end
+
+    defp inbound(ctx) do
+      {:tenant_needed, "t1", did, caller} =
+        Router.plan(
+          %{
+            source: :trunk,
+            trunk_id: "partner",
+            destination: "+97221234567",
+            caller: "0501234567"
+          },
+          ctx
+        )
+
+      Router.plan_did(did, caller, ctx)
+    end
+
+    defp tc_ctx(tc, now, opts \\ []),
+      do:
+        ctx(
+          Keyword.merge(
+            [
+              time_conditions: [tc],
+              now: DateTime.from_naive!(now, "Etc/UTC"),
+              dids: [
+                did("+97221234567", destination_type: "time_condition", destination_id: tc.id)
+              ]
+            ],
+            opts
+          )
+        )
+
+    test "a number through a condition: open rings 102, closed goes to its voicemail" do
+      # Sunday 09:30 and 18:30 in Jerusalem.
+      assert %{op: :dial, ext_id: "ext-102"} = inbound(tc_ctx(office(), ~N[2026-11-29 07:30:00]))
+
+      assert %{op: :voicemail, ext_id: "ext-102"} =
+               inbound(tc_ctx(office(), ~N[2026-11-29 16:30:00]))
+
+      assert %{op: :voicemail} =
+               inbound(
+                 tc_ctx(office(), ~N[2026-11-29 07:30:00],
+                   holidays: [%{starts_on: ~D[2026-11-29], ends_on: ~D[2026-11-29]}]
+                 )
+               )
+
+      assert %{op: :voicemail} =
+               inbound(tc_ctx(office(override: "closed"), ~N[2026-11-29 07:30:00]))
+
+      # No closed destination: refused.
+      assert %{op: :reject} =
+               inbound(tc_ctx(office(closed_type: nil, closed_id: nil), ~N[2026-11-29 16:30:00]))
+    end
+
+    test "*28<code> from a phone toggles the condition; an unknown code is unallocated" do
+      ctx = ctx(time_conditions: [office()])
+      assert %{op: :toggle_time_condition, code: 1} = from_phone("*281", ctx)
+      assert %{op: :reject, cause: "UNALLOCATED_NUMBER"} = from_phone("*282", ctx)
+      assert %{op: :reject, cause: "UNALLOCATED_NUMBER"} = from_phone("*28x", ctx)
     end
   end
 

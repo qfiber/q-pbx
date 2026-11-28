@@ -103,7 +103,14 @@ the cache clears). An extension member rings its phones only (no forwarding or v
 not disturb, gone or without phones it is skipped); an outside member goes through its route's
 first trunk, and each step's riskiest outside number goes to admission (`trunk_call`). Then the
 group's `no_answer` destination, or refused (`NO_ANSWER`). Phones dial a group by its number
-like an extension. Numbers reach it as `%Did{}` structs from the cache:
+like an extension.
+
+**Time conditions (4-3):** `Destinations` sends a `time_condition` to its open or closed
+destination by `QPBX.Core.time_condition_open?/4` with the tenant's time zone and holidays from
+the snapshot (`ctx.now` when given, for tests; else the clock). `*28<code>` from a phone plans
+`%{op: :toggle_time_condition}`: the call process switches it through Core (audited as the
+phone), answers, says "enabled" (closed now) or "disabled" (back to the schedule) and hangs up;
+an unknown code is `UNALLOCATED_NUMBER`. Numbers reach it as `%Did{}` structs from the cache:
 read fields with `Map.get`, not `[]`.
 
 **Voicemail (`Voicemail`, `VoicemailFlow`, 2-7):** one mailbox per extension (`mailboxes`:

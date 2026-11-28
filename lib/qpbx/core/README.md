@@ -86,8 +86,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `change_did_destination/2`.
 - Destinations (`QPBX.Core.Destination`): where a call can go, kept as three fields on the
   record that points (`<prefix>_type`, `_id`, `_number`). `types/0` (`extension`, `voicemail`
-  straight to an extension's mailbox, `ring_group`, `external` E.164, `hangup`; IVRs, time
-  conditions and fax boxes join with their tasks), `validate/3` (the kind, the tenant's own
+  straight to an extension's mailbox, `ring_group`, `time_condition`, `external` E.164,
+  `hangup`; IVRs and fax boxes join with their tasks), `validate/3` (the kind, the tenant's own
   record, E.164, unused fields cleared). An empty type means nowhere: refused.
 - Ring groups (tenant scope, `QPBX.Core.RingGroup`): `list_ring_groups/1`,
   `get_ring_group!/2`, `change_ring_group/2`, `create_ring_group/3`, `update_ring_group/4`,
@@ -98,6 +98,18 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   optional `number`. Extensions and ring groups share the short numbers (`Dialable`): a number
   taken by one is refused for the other. Audit `ring_group.create/update/delete`;
   `ConfigChanged` kind `ring_groups`.
+- Time conditions and holidays (tenant scope, `QPBX.Core.TimeCondition`, `QPBX.Core.Holiday`):
+  `list_time_conditions/1`, `get_time_condition!/2`, `change_time_condition/2`,
+  `create_time_condition/3`, `update_time_condition/4`, `set_time_condition_override/4`
+  (`"closed"`, `"open"`, nil for the schedule), `toggle_time_condition/3` (by `code`: closed now
+  on, or back to the schedule), `delete_time_condition/3`; `list_holidays/1`,
+  `change_holiday/1`, `create_holiday/3` (`ends_on` defaults to `starts_on`),
+  `delete_holiday/3`. `rules` an embedded list of `days` (1 Monday to 7 Sunday), `from`, `to`
+  (HH:MM; `to` at or before `from` ends the next day); a list given replaces the saved one.
+  `time_condition_open?/4` (condition, holidays, now in UTC, time zone) is pure: the override,
+  then holidays (local dates, when `use_holidays`), then the rules in local time. Audit
+  `time_condition.create/update/override/delete`, `holiday.create/delete`; `ConfigChanged`
+  kind `time_conditions`.
 - Outbound routes (tenant scope): `list_routes/1`, `get_route!/2`, `change_route/2`,
   `create_route/3`, `update_route/4`, `delete_route/3`; `trunk_ids` is the failover order.
 - Numbering: `number_rule/1` (tenant override, else platform default, else Israel),

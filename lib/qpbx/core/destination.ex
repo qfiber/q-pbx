@@ -6,21 +6,21 @@ defmodule QPBX.Core.Destination do
   this extension" stays a plain query.
 
   Kinds: `extension` (ring it, with its own forwarding and voicemail), `voicemail` (straight to
-  an extension's mailbox), `ring_group`, `external` (an outside number, E.164), `hangup`. IVRs,
-  time conditions and fax boxes join with their tasks. An empty type means nowhere: the call
+  an extension's mailbox), `ring_group`, `time_condition`, `external` (an outside number,
+  E.164), `hangup`. IVRs and fax boxes join with their tasks. An empty type means nowhere: the call
   is refused.
   """
   import Ecto.Changeset
   import Ecto.Query
-  alias QPBX.Core.{E164, Extension, RingGroup}
+  alias QPBX.Core.{E164, Extension, RingGroup, TimeCondition}
   alias QPBX.Repo
 
-  @types ~w(extension voicemail ring_group external hangup)
+  @types ~w(extension voicemail ring_group time_condition external hangup)
 
   def types, do: @types
 
   @doc "Kinds that point at a record by id (the rest use a number, or nothing)."
-  def by_id?(type), do: type in ~w(extension voicemail ring_group)
+  def by_id?(type), do: type in ~w(extension voicemail ring_group time_condition)
 
   @doc """
   Validates and tidies a destination held in `fields` (`type:`, `id:`, `number:`; the defaults
@@ -39,6 +39,9 @@ defmodule QPBX.Core.Destination do
 
       "ring_group" ->
         cs |> validate_required([i]) |> put_change(n, nil) |> own(RingGroup, i, tenant_id)
+
+      "time_condition" ->
+        cs |> validate_required([i]) |> put_change(n, nil) |> own(TimeCondition, i, tenant_id)
 
       "external" ->
         cs |> validate_required([n]) |> E164.validate(n) |> put_change(i, nil)

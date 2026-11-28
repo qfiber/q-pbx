@@ -173,6 +173,15 @@ defmodule QPBX.Web.Router do
     delete "/users/:id", UserController, :delete
     post "/users/:id/setup-link", UserController, :setup_link
     post "/users/:id/sign-out", UserController, :sign_out
+    get "/time-conditions", TimeConditionController, :index
+    post "/time-conditions", TimeConditionController, :create
+    get "/time-conditions/:id", TimeConditionController, :show
+    patch "/time-conditions/:id", TimeConditionController, :update
+    post "/time-conditions/:id/override", TimeConditionController, :override
+    delete "/time-conditions/:id", TimeConditionController, :delete
+    get "/holidays", TimeConditionController, :holidays
+    post "/holidays", TimeConditionController, :create_holiday
+    delete "/holidays/:id", TimeConditionController, :delete_holiday
     get "/ring-groups", RingGroupController, :index
     post "/ring-groups", RingGroupController, :create
     get "/ring-groups/:id", RingGroupController, :show
@@ -287,6 +296,10 @@ defmodule QPBX.Web.Router do
       live "/audit", AuditLive, :index
       live "/numbers", NumbersLive, :index
       live "/prompts", PromptsLive, :index
+      live "/time-conditions", TimeConditionsLive, :index
+      live "/time-conditions/new", TimeConditionsLive, :new
+      live "/time-conditions/:id", TimeConditionsLive, :edit
+      live "/holidays", HolidaysLive, :index
       live "/ring-groups", RingGroupsLive, :index
       live "/ring-groups/new", RingGroupsLive, :new
       live "/ring-groups/:id", RingGroupsLive, :edit

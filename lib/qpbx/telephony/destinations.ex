@@ -24,6 +24,31 @@ defmodule QPBX.Telephony.Destinations do
     end
   end
 
+  # Open or closed now (the context's `now`, else the clock) in the tenant's time zone.
+  def route(%{type: "time_condition", id: id}, caller, %{tenant: t} = ctx, hops, shown) do
+    with true <- hops < Router.max_hops(),
+         %{} = tc <- Enum.find(Map.get(t, :time_conditions, []), &(&1.id == id)) do
+      now = Map.get(ctx, :now) || DateTime.utc_now()
+      open = QPBX.Core.time_condition_open?(tc, Map.get(t, :holidays, []), now, t.tenant.timezone)
+
+      dest =
+        if open,
+          do: %{type: tc.open_type, id: tc.open_id, number: tc.open_number},
+          else: %{type: tc.closed_type, id: tc.closed_id, number: tc.closed_number}
+
+      route(
+        dest,
+        caller,
+        ctx,
+        hops + 1,
+        shown
+      )
+    else
+      false -> Router.reject("NO_ANSWER")
+      nil -> Router.reject("UNALLOCATED_NUMBER")
+    end
+  end
+
   def route(%{type: "ring_group", id: id}, caller, %{tenant: t} = ctx, hops, _shown) do
     case Enum.find(Map.get(t, :ring_groups, []), &(&1.id == id)) do
       nil -> Router.reject("UNALLOCATED_NUMBER")

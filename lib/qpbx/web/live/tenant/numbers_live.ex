@@ -15,7 +15,8 @@ defmodule QPBX.Web.Tenant.NumbersLive do
        page_title: gettext("Numbers"),
        rule: Core.number_rule(scope),
        extensions: Core.list_extensions(scope),
-       ring_groups: Core.list_ring_groups(scope)
+       ring_groups: Core.list_ring_groups(scope),
+       time_conditions: Core.list_time_conditions(scope)
      )
      |> load()}
   end
@@ -137,6 +138,7 @@ defmodule QPBX.Web.Tenant.NumbersLive do
               label={gettext("Calls go to")}
               extensions={@extensions}
               ring_groups={@ring_groups}
+              time_conditions={@time_conditions}
             />
             <.button variant="primary" class="mb-2">{gettext("Save")}</.button>
           </div>

@@ -5,7 +5,7 @@ defmodule QPBX.Web.Api.Schemas do
   fields and the names in `@hidden`. Loaded has-many and has-one associations are nested;
   belongs-to ones appear as their `_id`.
   """
-  alias QPBX.Core.{ApiKey, Device, OutboundRoute, RingGroup, User}
+  alias QPBX.Core.{ApiKey, Device, OutboundRoute, RingGroup, TimeCondition, User}
 
   @hidden ~w(hashed_password password totp_secret totp_last_used_at token_hash ha1 pin pin_hash
              file_key recording_key push_token expires_in fingerprint)a
@@ -37,6 +37,30 @@ defmodule QPBX.Web.Api.Schemas do
         }
       },
       strategy: %{type: "string", enum: RingGroup.strategies()}
+    },
+    TimeCondition => %{
+      rules: %{
+        type: "array",
+        description: "open hours, in the tenant's time zone",
+        items: %{
+          type: "object",
+          required: ["days", "from", "to"],
+          properties: %{
+            days: %{
+              type: "array",
+              items: %{type: "integer", minimum: 1, maximum: 7},
+              description: "1 Monday to 7 Sunday"
+            },
+            from: %{type: "string", example: "09:00"},
+            to: %{
+              type: "string",
+              example: "17:00",
+              description: "at or before from: ends the next day"
+            }
+          }
+        }
+      },
+      override: %{type: ["string", "null"], enum: ["closed", "open", nil]}
     },
     OutboundRoute => %{
       trunk_ids: %{

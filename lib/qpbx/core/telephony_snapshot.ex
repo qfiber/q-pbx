@@ -10,12 +10,14 @@ defmodule QPBX.Core.TelephonySnapshot do
     Did,
     EmergencyRoute,
     Extension,
+    Holiday,
     NumberClass,
     NumberRule,
     OutboundRoute,
     RingGroup,
     Scope,
     Tenant,
+    TimeCondition,
     Trunk
   }
 
@@ -50,7 +52,9 @@ defmodule QPBX.Core.TelephonySnapshot do
               )
               |> Enum.map(&%{&1 | trunk_ids: Enum.map(&1.route_trunks, fn rt -> rt.trunk_id end)}),
             dids: Repo.all(from d in Did, where: d.tenant_id == ^tenant_id),
-            ring_groups: Repo.all(from g in RingGroup, where: g.tenant_id == ^tenant_id)
+            ring_groups: Repo.all(from g in RingGroup, where: g.tenant_id == ^tenant_id),
+            time_conditions: Repo.all(from c in TimeCondition, where: c.tenant_id == ^tenant_id),
+            holidays: Repo.all(from h in Holiday, where: h.tenant_id == ^tenant_id)
           }
         end)
     end

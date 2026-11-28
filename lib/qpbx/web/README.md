@@ -26,6 +26,9 @@ plans and `/platform/plans/:id` to edit one, firewall, trunks, numbers, numberin
 `/app/numbers` (each number's destination: the form shows the fields of the kind picked),
 `/app/ring-groups`, `/app/ring-groups/new`, `/app/ring-groups/:id` (members in order, added
 and removed with `members_sort`/`members_drop`; each member's own ring time),
+`/app/time-conditions` (open or closed now, "Close now" and "Back to the schedule"),
+`/app/time-conditions/new`, `/app/time-conditions/:id` (open hours, holidays, code, the two
+destinations), `/app/holidays`,
 `/app/prompts` (the prompt library: upload, listen, remove; the system prompts; audio at
 `/app/prompts/:id/audio` and `/app/prompts/system?path=`, tenant admins only), `/app/routes`,
 `/app/office-ips`, `/app/number-format`,

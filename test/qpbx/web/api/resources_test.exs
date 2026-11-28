@@ -545,6 +545,33 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert {204, nil} = api(k, :delete, "/v1/ring-groups/#{id}")
     end
 
+    test "time conditions and holidays: rules, override, delete", %{tok: k} do
+      body = %{
+        name: "Office",
+        code: 3,
+        rules: [%{days: [7, 1, 2, 3, 4], from: "09:00", to: "17:00"}],
+        closed_type: "hangup"
+      }
+
+      assert {201, %{"data" => %{"id" => id, "rules" => [%{"days" => [7, 1, 2, 3, 4]}]}}} =
+               api(k, :post, "/v1/time-conditions", body)
+
+      assert {200, %{"data" => %{"override" => "closed"}}} =
+               api(k, :post, "/v1/time-conditions/#{id}/override", %{override: "closed"})
+
+      assert {200, %{"data" => %{"override" => nil}}} =
+               api(k, :post, "/v1/time-conditions/#{id}/override", %{override: nil})
+
+      assert {400, _} = api(k, :post, "/v1/time-conditions/#{id}/override", %{override: "maybe"})
+
+      assert {201, %{"data" => %{"id" => hid, "ends_on" => "2026-12-25"}}} =
+               api(k, :post, "/v1/holidays", %{name: "Office party", starts_on: "2026-12-25"})
+
+      assert {200, %{"data" => [_]}} = api(k, :get, "/v1/holidays")
+      assert {204, nil} = api(k, :delete, "/v1/holidays/#{hid}")
+      assert {204, nil} = api(k, :delete, "/v1/time-conditions/#{id}")
+    end
+
     test "office IPs: add, list, remove; another tenant's is not found", %{tok: k} do
       assert {201, %{"data" => %{"id" => id, "scope" => "sip", "kind" => "allow"}}} =
                api(k, :post, "/v1/office-ips", %{

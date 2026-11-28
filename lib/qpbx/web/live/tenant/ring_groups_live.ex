@@ -17,6 +17,7 @@ defmodule QPBX.Web.Tenant.RingGroupsLive do
      assign(socket,
        extensions: Core.list_extensions(scope),
        groups: Core.list_ring_groups(scope),
+       time_conditions: Core.list_time_conditions(scope),
        saved_id: nil
      )}
   end
@@ -296,6 +297,7 @@ defmodule QPBX.Web.Tenant.RingGroupsLive do
                 nowhere={gettext("Nowhere (the call ends)")}
                 extensions={@extensions}
                 ring_groups={Enum.reject(@groups, &(&1.id == @group.id))}
+                time_conditions={@time_conditions}
               />
             </div>
           </.section>

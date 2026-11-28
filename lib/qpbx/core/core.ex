@@ -34,6 +34,9 @@ defmodule QPBX.Core do
       PlatformSettings,
       RingGroup,
       RingGroup.Member,
+      TimeCondition,
+      TimeCondition.Rule,
+      Holiday,
       Encrypted.Binary
     ]
 
@@ -69,6 +72,29 @@ defmodule QPBX.Core do
   defdelegate create_ring_group(scope, attrs, actor), to: QPBX.Core.RingGroups, as: :create
   defdelegate update_ring_group(scope, group, attrs, actor), to: QPBX.Core.RingGroups, as: :update
   defdelegate delete_ring_group(scope, group, actor), to: QPBX.Core.RingGroups, as: :delete
+
+  ## Time conditions and holidays (QPBX.Core.TimeConditions)
+
+  alias QPBX.Core.TimeConditions, as: TC
+  defdelegate list_time_conditions(scope), to: TC, as: :list
+  defdelegate get_time_condition!(scope, id), to: TC, as: :get!
+
+  defdelegate change_time_condition(tc \\ %QPBX.Core.TimeCondition{}, attrs \\ %{}),
+    to: TC,
+    as: :change
+
+  defdelegate create_time_condition(scope, attrs, actor), to: TC, as: :create
+  defdelegate update_time_condition(scope, tc, attrs, actor), to: TC, as: :update
+  defdelegate set_time_condition_override(scope, tc, override, actor), to: TC, as: :set_override
+  defdelegate toggle_time_condition(scope, code, actor), to: TC, as: :toggle
+  defdelegate delete_time_condition(scope, tc, actor), to: TC, as: :delete
+  defdelegate list_holidays(scope), to: TC
+  defdelegate change_holiday(attrs \\ %{}), to: TC
+  defdelegate create_holiday(scope, attrs, actor), to: TC
+  defdelegate delete_holiday(scope, id, actor), to: TC
+
+  @doc "Whether a time condition is open at `now` (UTC) in `tz`, given the tenant's holidays."
+  defdelegate time_condition_open?(tc, holidays, now, tz), to: QPBX.Core.TimeCondition, as: :open?
 
   ## Platform settings (outgoing email, the sign-in human check)
 

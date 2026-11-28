@@ -8,7 +8,8 @@ defmodule QPBX.Telephony.Router do
     * `%{op: :reject, cause: freeswitch_cause}`
     * `%{op: :voicemail, ext_id, ext_number, reason: :busy | :unavailable, otherwise: action}`
       the extension's mailbox takes a message (`otherwise` when it has none);
-    * `%{op: :voicemail_menu}` the caller's own mailbox (`*97`).
+    * `%{op: :voicemail_menu}` the caller's own mailbox (`*97`);
+    * `%{op: :toggle_time_condition, code: n}` "closed now" on or off (`*28<code>`).
 
   Covered: phone to extension (all its devices ring), phone to an outside number (outbound
   route, trunks in failover order, caller ID per trunk), emergency numbers, carrier to a
@@ -22,6 +23,8 @@ defmodule QPBX.Telephony.Router do
   # A diagnostic feature code ahead of phase 4's full set: answers, plays a prompt, echoes.
   @echo "*43"
   @voicemail "*97"
+  # *28<code>: a time condition's "closed now" on and off.
+  @toggle "*28"
   # Where FreeSWITCH reaches phones and carriers: always through Kamailio.
   @edge "sip:127.0.0.1:5060"
 
@@ -76,6 +79,13 @@ defmodule QPBX.Telephony.Router do
   # A destination inside a tenant: the echo test, an extension, or a number.
   defp plan_target(@echo, _caller, _ctx), do: echo()
   defp plan_target(@voicemail, _caller, _ctx), do: %{op: :voicemail_menu}
+
+  defp plan_target(@toggle <> code, _caller, %{tenant: t}) do
+    with {n, ""} <- Integer.parse(code),
+         %{} <- Enum.find(Map.get(t, :time_conditions, []), &(&1.code == n)),
+         do: %{op: :toggle_time_condition, code: n},
+         else: (_ -> reject("UNALLOCATED_NUMBER"))
+  end
 
   defp plan_target(target, caller, %{tenant: t} = ctx) do
     case extension(t, target) || ring_group(t, target) do

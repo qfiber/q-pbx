@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-2 done; next task 4-3. Phases 1 to 3 done.
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-3 done; next task 4-4. Phases 1 to 3 done.
 **Last updated:** 2026-11-28
 
 ## Phase 1 goal
@@ -40,6 +40,17 @@ not as empty stubs now. `notify` starts in phase 1 with only the setup-link mail
 Kamailio gets its real config.
 
 ## Done
+
+- 4-3 Time conditions and holidays (done, 2026-11-28): `/app/time-conditions`,
+  `/app/holidays`, `/v1/time-conditions` (with `POST .../override`) and `/v1/holidays`. Weekly
+  open hours in the tenant's time zone (a range past midnight ends the next day), one holiday
+  list per tenant that each condition follows or ignores, an open and a closed destination,
+  and a "closed now" switch in the portal, the API and from a phone (`*28<code>`, which says
+  "enabled" or "disabled"). Numbers, ring groups and other destinations can point at a
+  condition. 14 new tests (410 in all), including time zones, the October clock change,
+  overnight ranges and holidays by local date. Lab: the SIPp suite 23/23 with four new checks
+  (a condition made through the API; open, the number reaches the open destination; `*285`
+  from a phone closes it; closed, the number is refused as set).
 
 - 4-2 Ring groups (done, 2026-11-28): `/app/ring-groups` and `/v1/ring-groups`. All at once,
   one after another, or taking turns (round robin); a ring time for the group and, optionally,
@@ -681,7 +692,7 @@ Kamailio gets its real config.
 
 ## In progress
 
-- 4-3 Time conditions and holidays (next).
+- 4-4 IVR (next).
   (Meow end to end) waits for call control (2-5).
 
 ## Next

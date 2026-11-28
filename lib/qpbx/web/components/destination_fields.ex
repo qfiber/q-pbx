@@ -1,7 +1,7 @@
 defmodule QPBX.Web.DestinationFields do
   @moduledoc """
   The destination picker (`QPBX.Core.Destination`) for any form: a kind, then only the field
-  that kind needs (an extension, a ring group, or a number to dial). Used by numbers and ring
+  that kind needs (an extension, a ring group, a time condition, or a number to dial). Used by numbers and ring
   groups; IVRs and time conditions reuse it. The form's change event must redraw it.
   """
   use Phoenix.Component
@@ -17,6 +17,7 @@ defmodule QPBX.Web.DestinationFields do
   attr :label, :string, required: true
   attr :extensions, :list, default: []
   attr :ring_groups, :list, default: []
+  attr :time_conditions, :list, default: []
   attr :nowhere, :string, default: nil, doc: "the label for no destination"
 
   def fields(assigns) do
@@ -38,7 +39,9 @@ defmodule QPBX.Web.DestinationFields do
       field={@form[@t]}
       type="select"
       label={@label}
-      options={[{@nowhere || gettext("Nowhere (refused)"), ""} | kinds(@ring_groups)]}
+      options={[
+        {@nowhere || gettext("Nowhere (refused)"), ""} | kinds(@ring_groups, @time_conditions)
+      ]}
     />
     <.input
       :if={@type in ~w(extension voicemail)}
@@ -57,6 +60,14 @@ defmodule QPBX.Web.DestinationFields do
       options={Enum.map(@ring_groups, &{&1.name, &1.id})}
     />
     <.input
+      :if={@type == "time_condition"}
+      field={@form[@i]}
+      type="select"
+      label={gettext("Time condition")}
+      prompt={gettext("Choose")}
+      options={Enum.map(@time_conditions, &{&1.name, &1.id})}
+    />
+    <.input
       :if={@type == "external"}
       field={@form[@n]}
       label={gettext("Outside number")}
@@ -65,11 +76,12 @@ defmodule QPBX.Web.DestinationFields do
     """
   end
 
-  defp kinds(ring_groups) do
+  defp kinds(ring_groups, time_conditions) do
     [
       {gettext("An extension"), "extension"},
       {gettext("Straight to an extension's voicemail"), "voicemail"},
       ring_groups != [] && {gettext("A ring group"), "ring_group"},
+      time_conditions != [] && {gettext("A time condition"), "time_condition"},
       {gettext("An outside number"), "external"},
       {gettext("Hang up"), "hangup"}
     ]

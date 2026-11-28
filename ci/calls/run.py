@@ -334,6 +334,31 @@ IO.puts("JSON{{}}")
     r = call("127.0.0.71", 5090, "carrier", "0" + DID[4:], "127.0.0.1", talk_ms=2000)
     check("ring group: a number pointed at it, nobody answers, the voicemail answers", r == "200", r)
 
+    # Time conditions (through the API): open all week (00:00 to 00:00 runs round the clock) to
+    # 103's voicemail, closed hangs up. *285 from a phone closes it; the number is then refused.
+    st, tc = api("POST", "/v1/time-conditions", {
+        "name": "Office", "code": 5, "rules": [{"days": [1, 2, 3, 4, 5, 6, 7], "from": "00:00", "to": "00:00"}],
+        "open_type": "voicemail", "open_id": ids.get("103"), "closed_type": "hangup"})
+    tcid = (tc or {}).get("data", {}).get("id")
+    check("API: a time condition is created", st == 201, st)
+    app(f'''
+t = QPBX.Core.get_tenant!("{S['ta']}")
+s = QPBX.Core.scope_for(hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t)))
+did = Enum.find(QPBX.Core.list_dids(s), &(&1.number == "{DID}"))
+{{:ok, _}} = QPBX.Core.set_did_destination(s, did, %{{destination_type: "time_condition", destination_id: "{tcid}"}}, {{:system, "ci"}})
+IO.puts("JSON{{}}")
+''')
+    time.sleep(1)
+    r = call("127.0.0.71", 5090, "carrier", "0" + DID[4:], "127.0.0.1", talk_ms=2000)
+    check("time condition: open, the number goes to the open destination (voicemail answers)", r == "200", r)
+    r = call("127.0.0.81", 5062, "101", "*285", A, S["pwa"]["101"], talk_ms=2000)
+    st, now = api("GET", f"/v1/time-conditions/{tcid}")
+    check("time condition: *285 from a phone closes it now", r == "200" and (now or {}).get("data", {}).get("override") == "closed",
+          f"{r}, {(now or {}).get('data', {}).get('override')}")
+    time.sleep(1)
+    r = call("127.0.0.71", 5090, "carrier", "0" + DID[4:], "127.0.0.1")
+    check("time condition: closed, the number goes to the closed destination (hung up)", r not in ("200", "") and not r.startswith("none"), r)
+
     # Call records of all of the above, in tenant A.
     time.sleep(6)
     cdrs = app(f'''

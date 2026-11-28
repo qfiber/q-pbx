@@ -291,6 +291,29 @@ defmodule QPBX.Telephony.Call do
     end
   end
 
+  # *28<code>: switches the time condition, then says which way ("enabled": closed now).
+  defp run(%{op: :toggle_time_condition, code: code}, s) do
+    scope = %QPBX.Core.Scope{kind: :tenant, tenant_id: s.tenant_id}
+    who = {:system, "phone #{s.caller_ext && s.caller_ext.number} (*28#{code})"}
+
+    prompt =
+      case QPBX.Core.toggle_time_condition(scope, code, who) do
+        {:ok, %{override: nil}} -> "ivr/ivr-disabled.wav"
+        {:ok, _} -> "ivr/ivr-enabled.wav"
+        _ -> "ivr/ivr-no_route_destination.wav"
+      end
+
+    for {app, arg} <- [
+          {"answer", ""},
+          {"sleep", "500"},
+          {"playback", prompt},
+          {"hangup", "NORMAL_CLEARING"}
+        ],
+        do: Connection.execute(s.call.uuid, app, arg, Ecto.UUID.generate())
+
+    %{s | action: nil}
+  end
+
   # A dial to a carrier passes call admission first (once per destination number).
   defp run(%{op: :dial, trunk_call: %{} = meta} = action, s) do
     # A call to a carrier is outbound in its CDR, also when admission refuses it.

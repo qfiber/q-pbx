@@ -20,6 +20,15 @@ defmodule QPBX.Web.Api.ParityTest do
   }
 
   @parity %{
+    "tenant/time_conditions_live" => %{
+      "save" => "POST /v1/time-conditions",
+      "override" => "POST /v1/time-conditions/:id/override",
+      "delete" => "DELETE /v1/time-conditions/:id"
+    },
+    "tenant/holidays_live" => %{
+      "add" => "POST /v1/holidays",
+      "delete" => "DELETE /v1/holidays/:id"
+    },
     "tenant/ring_groups_live" => %{
       "save" => "POST /v1/ring-groups",
       "delete" => "DELETE /v1/ring-groups/:id"

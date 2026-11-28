@@ -355,6 +355,8 @@ defmodule QPBX.Web.Layouts do
          [
            {gettext("Numbers"), ~p"/app/numbers", "nav-numbers", "hero-hashtag"},
            {gettext("Ring groups"), ~p"/app/ring-groups", "nav-ring-groups", "hero-user-group"},
+           {gettext("Time conditions"), ~p"/app/time-conditions", "nav-time-conditions",
+            "hero-clock"},
            {gettext("Prompts"), ~p"/app/prompts", "nav-prompts", "hero-speaker-wave"},
            {gettext("Outbound routes"), ~p"/app/routes", "nav-routes", "hero-arrows-right-left"},
            {gettext("Number format"), ~p"/app/number-format", "nav-number-format",

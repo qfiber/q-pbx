@@ -2,6 +2,21 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-11-28: Time conditions and holidays (4-3)
+
+- **One holiday list per tenant**, which each time condition follows or ignores
+  (`use_holidays`). Rejected: several named holiday calendars per tenant (a calendar picker
+  and a join for a need no tenant has shown; a second list can come later without changing
+  how a holiday is stored).
+- **Weekly rules are embedded in the condition** (days, from, to; a `to` at or before `from`
+  runs past midnight into the next day), not a `schedules` table: they are read whole on
+  every call and never shared.
+- **Times are local wall-clock times** in the tenant's time zone, evaluated per call with the
+  time zone database, so daylight saving needs nothing.
+- **The override is a field on the condition** (closed, open, or the schedule), switched in the
+  portal, the API, or from a phone with `*28<code>`; the phone code only toggles "closed now"
+  and back, the common case. Rejected: a timed override ("closed until 14:00"), not asked for.
+
 ## 2026-11-28: Ring groups (4-2)
 
 - **Members are an ordered embedded list** on the group (`members` jsonb), not a join table:
