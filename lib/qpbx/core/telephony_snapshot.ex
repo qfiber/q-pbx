@@ -13,6 +13,7 @@ defmodule QPBX.Core.TelephonySnapshot do
     NumberClass,
     NumberRule,
     OutboundRoute,
+    RingGroup,
     Scope,
     Tenant,
     Trunk
@@ -48,7 +49,8 @@ defmodule QPBX.Core.TelephonySnapshot do
                   preload: :route_trunks
               )
               |> Enum.map(&%{&1 | trunk_ids: Enum.map(&1.route_trunks, fn rt -> rt.trunk_id end)}),
-            dids: Repo.all(from d in Did, where: d.tenant_id == ^tenant_id)
+            dids: Repo.all(from d in Did, where: d.tenant_id == ^tenant_id),
+            ring_groups: Repo.all(from g in RingGroup, where: g.tenant_id == ^tenant_id)
           }
         end)
     end

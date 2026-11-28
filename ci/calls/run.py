@@ -307,6 +307,33 @@ IO.puts("JSON{{}}")
     r = call("127.0.0.71", 5090, "carrier", "0" + DID[4:], "127.0.0.1")
     check("inbound: the number set to hang up is not answered", r not in ("200", "") and not r.startswith("none"), r)
 
+    # Ring groups (through the API): one after another; 103 has no phone (skipped), 105
+    # refuses (busy), 102 answers. Nobody answering: the group's voicemail answers.
+    st, ext103 = api("GET", "/v1/extensions")
+    ids = {e["number"]: e["id"] for e in (ext103 or {}).get("data", [])}
+    st, rg = api("POST", "/v1/ring-groups", {
+        "name": "Sales", "number": "600", "strategy": "sequential", "ring_seconds": 5,
+        "members": [{"type": "extension", "extension_id": ids.get(n)} for n in ("103", "105", "102")],
+        "no_answer_type": "voicemail", "no_answer_id": ids.get("103")})
+    check("API: a ring group is created", st == 201, st)
+    time.sleep(1)
+    a105, a102 = answer("127.0.0.85", 5061, "a105", code=503, timeout=15), answer("127.0.0.82", 5061, "a102", timeout=15)
+    time.sleep(1)
+    r = call("127.0.0.81", 5062, "101", "600", A, S["pwa"]["101"])
+    e105, e102 = done(a105), done(a102)
+    check("ring group: 105 is busy, the next member 102 answers", r == "200" and e105 == 0 and e102 == 0, f"{r}, answer exits {e105}, {e102}")
+    gid = (rg or {}).get("data", {}).get("id")
+    app(f'''
+t = QPBX.Core.get_tenant!("{S['ta']}")
+s = QPBX.Core.scope_for(hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t)))
+did = Enum.find(QPBX.Core.list_dids(s), &(&1.number == "{DID}"))
+{{:ok, _}} = QPBX.Core.set_did_destination(s, did, %{{destination_type: "ring_group", destination_id: "{gid}"}}, {{:system, "ci"}})
+IO.puts("JSON{{}}")
+''')
+    time.sleep(1)
+    r = call("127.0.0.71", 5090, "carrier", "0" + DID[4:], "127.0.0.1", talk_ms=2000)
+    check("ring group: a number pointed at it, nobody answers, the voicemail answers", r == "200", r)
+
     # Call records of all of the above, in tenant A.
     time.sleep(6)
     cdrs = app(f'''

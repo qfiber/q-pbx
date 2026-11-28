@@ -93,7 +93,17 @@ clears the attempts that caused it. Settings and blocks: Platform > Fraud protec
 **Destinations (`Destinations`):** `route/5` sends a call to a `QPBX.Core.Destination`
 (extension: rung with its forwarding and voicemail; voicemail: its mailbox; external: out
 showing the called number; hangup: refused normally); numbers (DIDs) and calls to the
-tenant's own numbers go through it. Numbers reach it as `%Did{}` structs from the cache:
+tenant's own numbers go through it; `ring_group` goes to `RingGroups`.
+
+**Ring groups (`RingGroups`, 4-2):** a group (from the tenant snapshot's `ring_groups`) becomes
+a chain of dial actions: `all` one dial with every member's legs for the group's time;
+`sequential` one dial per member, the next on no answer, busy or failure; `round_robin` the same
+starting one member further each call (`Cache.next_turn/1`, an ETS counter that starts over when
+the cache clears). An extension member rings its phones only (no forwarding or voicemail; on do
+not disturb, gone or without phones it is skipped); an outside member goes through its route's
+first trunk, and each step's riskiest outside number goes to admission (`trunk_call`). Then the
+group's `no_answer` destination, or refused (`NO_ANSWER`). Phones dial a group by its number
+like an extension. Numbers reach it as `%Did{}` structs from the cache:
 read fields with `Map.get`, not `[]`.
 
 **Voicemail (`Voicemail`, `VoicemailFlow`, 2-7):** one mailbox per extension (`mailboxes`:

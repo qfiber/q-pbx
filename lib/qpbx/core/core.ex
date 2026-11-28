@@ -32,6 +32,8 @@ defmodule QPBX.Core do
       Numbers,
       ApiKey,
       PlatformSettings,
+      RingGroup,
+      RingGroup.Member,
       Encrypted.Binary
     ]
 
@@ -54,6 +56,19 @@ defmodule QPBX.Core do
     save(:update, Plan.changeset(plan, attrs), "plan.update", actor)
     |> QPBX.Core.Changes.announce(nil, "plans")
   end
+
+  ## Ring groups (QPBX.Core.RingGroups)
+
+  defdelegate list_ring_groups(scope), to: QPBX.Core.RingGroups, as: :list
+  defdelegate get_ring_group!(scope, id), to: QPBX.Core.RingGroups, as: :get!
+
+  defdelegate change_ring_group(group \\ %QPBX.Core.RingGroup{}, attrs \\ %{}),
+    to: QPBX.Core.RingGroups,
+    as: :change
+
+  defdelegate create_ring_group(scope, attrs, actor), to: QPBX.Core.RingGroups, as: :create
+  defdelegate update_ring_group(scope, group, attrs, actor), to: QPBX.Core.RingGroups, as: :update
+  defdelegate delete_ring_group(scope, group, actor), to: QPBX.Core.RingGroups, as: :delete
 
   ## Platform settings (outgoing email, the sign-in human check)
 

@@ -20,6 +20,10 @@ defmodule QPBX.Web.Api.ParityTest do
   }
 
   @parity %{
+    "tenant/ring_groups_live" => %{
+      "save" => "POST /v1/ring-groups",
+      "delete" => "DELETE /v1/ring-groups/:id"
+    },
     "tenant/prompts_live" => %{
       "upload" => "POST /v1/prompts",
       "delete" => "DELETE /v1/prompts/:id"

@@ -24,6 +24,8 @@ link and sign out everywhere, another tenant admin), `/platform/admins`, `/platf
 plans and `/platform/plans/:id` to edit one, firewall, trunks, numbers, numbering, protection, fraud); tenant LiveViews under
 `/app`. The tenant configuration pages (`/app/extensions`, `/app/extensions/:id`,
 `/app/numbers` (each number's destination: the form shows the fields of the kind picked),
+`/app/ring-groups`, `/app/ring-groups/new`, `/app/ring-groups/:id` (members in order, added
+and removed with `members_sort`/`members_drop`; each member's own ring time),
 `/app/prompts` (the prompt library: upload, listen, remove; the system prompts; audio at
 `/app/prompts/:id/audio` and `/app/prompts/system?path=`, tenant admins only), `/app/routes`,
 `/app/office-ips`, `/app/number-format`,
@@ -160,7 +162,9 @@ form card. Without an account `Layouts.app` is a plain page (the alert acknowled
 `state_tone/1`, `direction_icon/1`. Every list is `QPBX.Web.PagedTable` (a LiveComponent:
 pages of 25, a search box when given `search`, an empty box with `empty`, `focus` to open on
 the page holding a just-saved row; the table keeps the component's id; row events still go
-to the page). Call records keep their server paging. The audit log (`QPBX.Web.AuditTable`,
+to the page). Call records keep their server paging. `QPBX.Web.DestinationFields.fields/1`
+is the destination picker (a kind, then only its field) for any form with
+`<prefix>_type/_id/_number` fields; the form's change event must redraw it. The audit log (`QPBX.Web.AuditTable`,
 the latest 300 entries in a `PagedTable`, searchable) reads as sentences: who, what they did
 (one phrase per action), to what, with the changed values as tags (ids left out); names come
 from the entry's stored labels when the account or tenant is gone.

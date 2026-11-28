@@ -6,21 +6,21 @@ defmodule QPBX.Core.Destination do
   this extension" stays a plain query.
 
   Kinds: `extension` (ring it, with its own forwarding and voicemail), `voicemail` (straight to
-  an extension's mailbox), `external` (an outside number, E.164), `hangup`. Ring groups, IVRs,
+  an extension's mailbox), `ring_group`, `external` (an outside number, E.164), `hangup`. IVRs,
   time conditions and fax boxes join with their tasks. An empty type means nowhere: the call
   is refused.
   """
   import Ecto.Changeset
   import Ecto.Query
-  alias QPBX.Core.{E164, Extension}
+  alias QPBX.Core.{E164, Extension, RingGroup}
   alias QPBX.Repo
 
-  @types ~w(extension voicemail external hangup)
+  @types ~w(extension voicemail ring_group external hangup)
 
   def types, do: @types
 
   @doc "Kinds that point at a record by id (the rest use a number, or nothing)."
-  def by_id?(type), do: type in ~w(extension voicemail)
+  def by_id?(type), do: type in ~w(extension voicemail ring_group)
 
   @doc """
   Validates and tidies a destination held in `fields` (`type:`, `id:`, `number:`; the defaults
@@ -35,7 +35,10 @@ defmodule QPBX.Core.Destination do
 
     case get_field(cs, t) do
       type when type in ~w(extension voicemail) ->
-        cs |> validate_required([i]) |> put_change(n, nil) |> own_extension(i, tenant_id)
+        cs |> validate_required([i]) |> put_change(n, nil) |> own(Extension, i, tenant_id)
+
+      "ring_group" ->
+        cs |> validate_required([i]) |> put_change(n, nil) |> own(RingGroup, i, tenant_id)
 
       "external" ->
         cs |> validate_required([n]) |> E164.validate(n) |> put_change(i, nil)
@@ -45,12 +48,11 @@ defmodule QPBX.Core.Destination do
     end
   end
 
-  defp own_extension(cs, field, tid) do
+  defp own(cs, schema, field, tid) do
     id = get_field(cs, field)
 
-    if is_nil(id) or
-         Repo.exists?(from e in Extension, where: e.id == ^id and e.tenant_id == ^tid),
-       do: cs,
-       else: add_error(cs, field, "not an extension of this tenant")
+    if is_nil(id) or Repo.exists?(from r in schema, where: r.id == ^id and r.tenant_id == ^tid),
+      do: cs,
+      else: add_error(cs, field, "is not this tenant's")
   end
 end

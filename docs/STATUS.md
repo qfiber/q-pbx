@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-1 done; next task 4-2. Phases 1 to 3 done.
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-2 done; next task 4-3. Phases 1 to 3 done.
 **Last updated:** 2026-11-28
 
 ## Phase 1 goal
@@ -40,6 +40,17 @@ not as empty stubs now. `notify` starts in phase 1 with only the setup-link mail
 Kamailio gets its real config.
 
 ## Done
+
+- 4-2 Ring groups (done, 2026-11-28): `/app/ring-groups` and `/v1/ring-groups`. All at once,
+  one after another, or taking turns (round robin); a ring time for the group and, optionally,
+  per member; members are extensions (their phones; skipped on do not disturb) or outside
+  numbers (out through the routes, checked by call admission); where the call goes when nobody
+  answers (any destination, or refused). Phones dial a group by its number; extensions and
+  groups share the short numbers. Numbers and other destinations can point at a group; the
+  destination picker is now one shared component (`QPBX.Web.DestinationFields`). 13 new tests
+  (396 in all). Lab: the SIPp suite 19/19 with three new checks (a group made through the API;
+  one after another, the busy member skipped and the next answering; a number pointed at the
+  group, nobody answering, its voicemail answering); the portal check 15/15.
 
 - 4-1 Destinations and prompts (done, 2026-11-28): one destination kind for wherever a call
   goes (`QPBX.Core.Destination`: extension, straight to an extension's voicemail, an outside
@@ -670,7 +681,7 @@ Kamailio gets its real config.
 
 ## In progress
 
-- 4-2 Ring groups (next).
+- 4-3 Time conditions and holidays (next).
   (Meow end to end) waits for call control (2-5).
 
 ## Next

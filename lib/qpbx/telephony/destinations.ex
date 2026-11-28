@@ -1,7 +1,8 @@
 defmodule QPBX.Telephony.Destinations do
   @moduledoc """
   Sends a call to a destination (`QPBX.Core.Destination`): an extension (with its own
-  forwarding and voicemail), straight to an extension's mailbox, an outside number, or hang up.
+  forwarding and voicemail), straight to an extension's mailbox, a ring group
+  (`QPBX.Telephony.RingGroups`), an outside number, or hang up.
   Returns the call process's next action, like the rest of `QPBX.Telephony.Router`. An unknown
   or missing destination refuses the call (unallocated number).
   """
@@ -20,6 +21,13 @@ defmodule QPBX.Telephony.Destinations do
       nil -> Router.reject("UNALLOCATED_NUMBER")
       ext when type == "extension" -> Router.ring_extension(ext, caller, ctx, hops)
       ext -> Router.voicemail(ext, :unavailable, Router.reject("NO_ANSWER"))
+    end
+  end
+
+  def route(%{type: "ring_group", id: id}, caller, %{tenant: t} = ctx, hops, _shown) do
+    case Enum.find(Map.get(t, :ring_groups, []), &(&1.id == id)) do
+      nil -> Router.reject("UNALLOCATED_NUMBER")
+      group -> QPBX.Telephony.RingGroups.route(group, caller, ctx, hops)
     end
   end
 

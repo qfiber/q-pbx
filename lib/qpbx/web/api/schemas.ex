@@ -5,7 +5,7 @@ defmodule QPBX.Web.Api.Schemas do
   fields and the names in `@hidden`. Loaded has-many and has-one associations are nested;
   belongs-to ones appear as their `_id`.
   """
-  alias QPBX.Core.{ApiKey, Device, OutboundRoute, User}
+  alias QPBX.Core.{ApiKey, Device, OutboundRoute, RingGroup, User}
 
   @hidden ~w(hashed_password password totp_secret totp_last_used_at token_hash ha1 pin pin_hash
              file_key recording_key push_token expires_in fingerprint)a
@@ -21,6 +21,23 @@ defmodule QPBX.Web.Api.Schemas do
     Device => %{sip_username: %{type: ["string", "null"]}},
     User => %{role: %{type: "string", enum: ["tenant_admin", "tenant_user"]}},
     ApiKey => %{kind: %{type: "string", enum: ["tenant", "platform"]}},
+    RingGroup => %{
+      members: %{
+        type: "array",
+        description: "ring order",
+        items: %{
+          type: "object",
+          required: ["type"],
+          properties: %{
+            type: %{type: "string", enum: ["extension", "external"]},
+            extension_id: %{type: ["string", "null"], format: "uuid"},
+            number: %{type: ["string", "null"], description: "E.164"},
+            ring_seconds: %{type: ["integer", "null"], description: "this member's ring time"}
+          }
+        }
+      },
+      strategy: %{type: "string", enum: RingGroup.strategies()}
+    },
     OutboundRoute => %{
       trunk_ids: %{
         type: "array",

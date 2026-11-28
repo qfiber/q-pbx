@@ -1,0 +1,106 @@
+defmodule QPBX.Telephony.RingGroups do
+  @moduledoc """
+  Rings a ring group (`QPBX.Core.RingGroup`), as the call process's next action:
+
+    * `all`: every member at once for `ring_seconds`;
+    * `sequential`: each member in order for `ring_seconds`, the next when one does not
+      answer, is busy or fails;
+    * `round_robin`: like `sequential`, starting with the next member each call (the turn is
+      kept in the call-control cache, so it starts over after a configuration change).
+
+  An extension member rings its phones (not its forwarding or voicemail; one on do not
+  disturb is skipped); an outside member goes out through its route's first trunk, and call
+  admission checks the riskiest outside number of each step. When nobody answers, the call
+  goes to the group's `no_answer` destination, or is refused.
+  """
+  alias QPBX.Telephony.{Cache, Destinations, Router}
+
+  def route(group, caller, %{tenant: t} = ctx, hops) do
+    if hops >= Router.max_hops() do
+      Router.reject("NO_ANSWER")
+    else
+      final = no_answer(group, caller, ctx, hops)
+      members = for m <- group.members, step = step(m, caller, ctx, t), do: step
+
+      case group.strategy do
+        "all" ->
+          ring(
+            Enum.flat_map(members, & &1.legs),
+            Enum.flat_map(members, & &1.outside),
+            group.ring_seconds,
+            caller,
+            ctx,
+            final
+          )
+
+        "round_robin" ->
+          members |> rotate(Cache.next_turn(group.id)) |> chain(group, caller, ctx, final)
+
+        _ ->
+          chain(members, group, caller, ctx, final)
+      end
+    end
+  end
+
+  defp no_answer(%{no_answer_type: nil}, _caller, _ctx, _hops), do: Router.reject("NO_ANSWER")
+
+  defp no_answer(g, caller, ctx, hops),
+    do:
+      Destinations.route(
+        %{type: g.no_answer_type, id: g.no_answer_id, number: g.no_answer_number},
+        caller,
+        ctx,
+        hops + 1
+      )
+
+  # A member's legs, or nil when it cannot be rung (gone, on do not disturb, no phones).
+  defp step(%{type: "extension", extension_id: id} = m, _caller, _ctx, t) do
+    with %{dnd: false} = ext <- Enum.find(t.extensions, &(&1.id == id)),
+         [_ | _] = legs <- Router.device_legs(ext, t),
+         do: %{legs: legs, outside: [], seconds: m.ring_seconds},
+         else: (_ -> nil)
+  end
+
+  defp step(%{type: "external", number: n} = m, caller, ctx, _t) do
+    case Router.outside_leg(n, caller, ctx) do
+      [] -> nil
+      legs -> %{legs: legs, outside: [n], seconds: m.ring_seconds}
+    end
+  end
+
+  defp step(_member, _caller, _ctx, _t), do: nil
+
+  defp chain([], _group, _caller, _ctx, final), do: final
+
+  defp chain([m | rest], group, caller, ctx, final),
+    do:
+      ring(
+        m.legs,
+        m.outside,
+        m.seconds || group.ring_seconds,
+        caller,
+        ctx,
+        chain(rest, group, caller, ctx, final)
+      )
+
+  defp ring([], _outside, _seconds, _caller, _ctx, next), do: next
+
+  defp ring(legs, outside, seconds, caller, ctx, next) do
+    %{
+      op: :dial,
+      dial: Router.globals(caller) <> Enum.join(legs, ","),
+      timeout: seconds,
+      trunk_call: Router.outside_meta(outside, ctx),
+      busy: next,
+      no_answer: next,
+      failed: next
+    }
+  end
+
+  defp rotate([], _turn), do: []
+
+  defp rotate(members, turn) do
+    {a, b} = Enum.split(members, rem(turn, length(members)))
+    b ++ a
+  end
+end

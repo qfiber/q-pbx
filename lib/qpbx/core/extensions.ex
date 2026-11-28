@@ -6,7 +6,7 @@ defmodule QPBX.Core.Extensions do
   is empty) whose password is returned once.
   """
   import Ecto.Query
-  alias QPBX.Core.{Audit, Changes, Device, Extension, Scope, SipCredentials, Tenant}
+  alias QPBX.Core.{Audit, Changes, Device, Dialable, Extension, Scope, SipCredentials, Tenant}
   alias QPBX.Repo
 
   def list(%Scope{kind: :tenant, tenant_id: tid} = scope) do
@@ -36,7 +36,11 @@ defmodule QPBX.Core.Extensions do
   def create(%Scope{kind: :tenant, tenant_id: tid} = scope, attrs, actor) do
     Scope.run(scope, fn ->
       tenant = Repo.one!(from t in Tenant, where: t.id == ^tid, lock: "FOR UPDATE")
-      cs = Extension.changeset(%Extension{tenant_id: tid}, attrs)
+
+      cs =
+        %Extension{tenant_id: tid}
+        |> Extension.changeset(attrs)
+        |> Dialable.free(tid, :number, :extension)
 
       with :ok <- within_limit(tenant, cs) do
         Changes.insert(cs, actor, "extension.create")
@@ -52,7 +56,10 @@ defmodule QPBX.Core.Extensions do
         actor
       ) do
     Scope.run(scope, fn ->
-      ext |> Extension.changeset(attrs) |> Changes.update(actor, "extension.update")
+      ext
+      |> Extension.changeset(attrs)
+      |> Dialable.free(tid, :number, :extension)
+      |> Changes.update(actor, "extension.update")
     end)
     |> changed(tid, "extensions")
   end

@@ -173,6 +173,11 @@ defmodule QPBX.Web.Router do
     delete "/users/:id", UserController, :delete
     post "/users/:id/setup-link", UserController, :setup_link
     post "/users/:id/sign-out", UserController, :sign_out
+    get "/ring-groups", RingGroupController, :index
+    post "/ring-groups", RingGroupController, :create
+    get "/ring-groups/:id", RingGroupController, :show
+    patch "/ring-groups/:id", RingGroupController, :update
+    delete "/ring-groups/:id", RingGroupController, :delete
     get "/routes", RouteController, :index
     post "/routes", RouteController, :create
     get "/routes/:id", RouteController, :show
@@ -282,6 +287,9 @@ defmodule QPBX.Web.Router do
       live "/audit", AuditLive, :index
       live "/numbers", NumbersLive, :index
       live "/prompts", PromptsLive, :index
+      live "/ring-groups", RingGroupsLive, :index
+      live "/ring-groups/new", RingGroupsLive, :new
+      live "/ring-groups/:id", RingGroupsLive, :edit
       live "/routes", RoutesLive, :index
       live "/office-ips", OfficeIpsLive, :index
       live "/number-format", NumberFormatLive, :index

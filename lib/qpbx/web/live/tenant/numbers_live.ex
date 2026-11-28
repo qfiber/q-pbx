@@ -14,7 +14,8 @@ defmodule QPBX.Web.Tenant.NumbersLive do
      |> assign(
        page_title: gettext("Numbers"),
        rule: Core.number_rule(scope),
-       extensions: Core.list_extensions(scope)
+       extensions: Core.list_extensions(scope),
+       ring_groups: Core.list_ring_groups(scope)
      )
      |> load()}
   end
@@ -131,32 +132,12 @@ defmodule QPBX.Web.Tenant.NumbersLive do
           id={"did-form-#{did.id}"}
         >
           <div class="grid sm:grid-cols-[1fr_1fr_1fr_auto] gap-x-4 items-end">
-            <.input
-              field={@forms[did.id][:destination_type]}
-              type="select"
+            <QPBX.Web.DestinationFields.fields
+              form={@forms[did.id]}
               label={gettext("Calls go to")}
-              options={[
-                {gettext("Nowhere (refused)"), ""},
-                {gettext("An extension"), "extension"},
-                {gettext("Straight to an extension's voicemail"), "voicemail"},
-                {gettext("An outside number"), "external"},
-                {gettext("Hang up"), "hangup"}
-              ]}
+              extensions={@extensions}
+              ring_groups={@ring_groups}
             />
-            <.input
-              :if={type(@forms[did.id]) in ~w(extension voicemail)}
-              field={@forms[did.id][:destination_id]}
-              type="select"
-              label={gettext("Extension")}
-              options={[{"—", ""} | Enum.map(@extensions, &{"#{&1.number} #{&1.name}", &1.id})]}
-            />
-            <.input
-              :if={type(@forms[did.id]) == "external"}
-              field={@forms[did.id][:destination_number]}
-              label={gettext("Outside number")}
-              dir="ltr"
-            />
-            <div :if={type(@forms[did.id]) not in ~w(extension voicemail external)}></div>
             <.button variant="primary" class="mb-2">{gettext("Save")}</.button>
           </div>
         </.form>
@@ -164,6 +145,4 @@ defmodule QPBX.Web.Tenant.NumbersLive do
     </Layouts.app>
     """
   end
-
-  defp type(form), do: Phoenix.HTML.Form.input_value(form, :destination_type) |> to_string()
 end

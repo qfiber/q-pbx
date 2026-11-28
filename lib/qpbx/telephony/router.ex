@@ -78,7 +78,10 @@ defmodule QPBX.Telephony.Router do
   defp plan_target(@voicemail, _caller, _ctx), do: %{op: :voicemail_menu}
 
   defp plan_target(target, caller, %{tenant: t} = ctx) do
-    case extension(t, target) do
+    case extension(t, target) || ring_group(t, target) do
+      %QPBX.Core.RingGroup{} = group ->
+        QPBX.Telephony.RingGroups.route(group, caller, ctx, 0)
+
       %{} = ext ->
         ring_extension(ext, caller, ctx, 0)
 
@@ -358,25 +361,32 @@ defmodule QPBX.Telephony.Router do
   @risk ~w(local mobile international premium)
 
   # Follow-me rings outside numbers too: admission checks the riskiest of them (nil: none).
-  defp follow_me_meta(ext, %{tenant: t} = ctx) do
-    outside =
-      for n <- ext.follow_me_numbers, is_nil(extension(t, n)), String.starts_with?(n, "+"), do: n
+  defp follow_me_meta(ext, %{tenant: t} = ctx),
+    do:
+      outside_meta(
+        for(
+          n <- ext.follow_me_numbers,
+          is_nil(extension(t, n)),
+          String.starts_with?(n, "+"),
+          do: n
+        ),
+        ctx
+      )
 
-    case outside do
-      [] ->
-        nil
+  @doc false
+  # Outside numbers rung at once (follow-me, a ring group): admission checks the riskiest.
+  def outside_meta([], _ctx), do: nil
 
-      numbers ->
-        numbers
-        |> Enum.map(
-          &%{
-            e164: &1,
-            class: Numbers.classify(&1, t.rule, ctx.platform.classes),
-            emergency: false
-          }
-        )
-        |> Enum.max_by(&Enum.find_index(@risk, fn c -> c == &1.class end))
-    end
+  def outside_meta(numbers, %{tenant: t} = ctx) do
+    numbers
+    |> Enum.map(
+      &%{
+        e164: &1,
+        class: Numbers.classify(&1, t.rule, ctx.platform.classes),
+        emergency: false
+      }
+    )
+    |> Enum.max_by(&Enum.find_index(@risk, fn c -> c == &1.class end))
   end
 
   defp follow_me_dial(ext, caller, %{tenant: t} = ctx) do
@@ -384,14 +394,15 @@ defmodule QPBX.Telephony.Router do
       Enum.flat_map(ext.follow_me_numbers, fn n ->
         case extension(t, n) do
           %{} = other -> device_legs(other, t)
-          nil -> follow_me_outside(n, caller, ctx)
+          nil -> outside_leg(n, caller, ctx)
         end
       end)
 
     if legs == [], do: nil, else: globals(caller) <> Enum.join(legs, ",")
   end
 
-  defp device_legs(ext, t) do
+  @doc false
+  def device_legs(ext, t) do
     for d <- ext.devices,
         do:
           leg(
@@ -400,7 +411,9 @@ defmodule QPBX.Telephony.Router do
           )
   end
 
-  defp follow_me_outside(number, caller, %{tenant: t} = ctx) do
+  @doc false
+  # An outside number rung with others: through the first trunk of its route.
+  def outside_leg(number, caller, %{tenant: t} = ctx) do
     with %{} = route <- Numbers.select_route(number, t.routes),
          [id | _] <- route.trunk_ids,
          %{enabled: true} = trunk <- ctx.platform.trunks[id] do
@@ -456,7 +469,11 @@ defmodule QPBX.Telephony.Router do
     end)
   end
 
-  defp extension(t, number), do: Enum.find(t.extensions, &(&1.number == number))
+  @doc false
+  def extension(t, number), do: Enum.find(t.extensions, &(&1.number == number))
+
+  defp ring_group(t, number),
+    do: number && Enum.find(Map.get(t, :ring_groups, []), &(&1.number == number))
 
   defp outside_caller_id(ext, t), do: ext.external_caller_id || first_did(t)
 
@@ -468,7 +485,8 @@ defmodule QPBX.Telephony.Router do
   end
 
   # Caller ID for the legs to phones; the call's own a-leg variables are set by the call process.
-  defp globals(caller) do
+  @doc false
+  def globals(caller) do
     vars = %{
       "origination_caller_id_number" => caller.number,
       "origination_caller_id_name" => caller.name || caller.number

@@ -25,6 +25,10 @@ defmodule QPBX.Telephony.Cache do
   @doc "Drops everything (the next call reloads)."
   def clear, do: :ets.delete_all_objects(@table)
 
+  @doc "A ring group's next turn (0, 1, 2...), for round robin; starts over when the cache clears."
+  def next_turn(group_id),
+    do: :ets.update_counter(@table, {:turn, group_id}, 1, {{:turn, group_id}, -1})
+
   defp fetch(key, load) do
     case :ets.lookup(@table, key) do
       [{^key, value}] ->

@@ -2,6 +2,20 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-11-28: Ring groups (4-2)
+
+- **Members are an ordered embedded list** on the group (`members` jsonb), not a join table:
+  the order is the ring order, a member can be an outside number with no record of its own,
+  and a list sent replaces the saved one. Rejected: a `ring_group_members` table (an extra
+  table, ordering and cleanup for a list read whole on every call). The tenant check on
+  extension members is done in code on save; a deleted extension is skipped when ringing.
+- **An extension member rings its phones only**, not its forwarding, follow-me or voicemail:
+  the group decides what happens when nobody answers. Do not disturb skips the member.
+- **Round robin's turn lives in the call-control cache** (an ETS counter per group), so it
+  starts over on a configuration change or restart. Rejected: a database counter (a write on
+  every call for a fairness detail nobody would notice resetting).
+- **Extensions and ring groups share the short numbers**, checked on save of either.
+
 ## 2026-11-28: Destinations and prompts (4-1)
 
 - **A destination is three fields on the record that points** (`<prefix>_type`, `_id`,

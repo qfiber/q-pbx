@@ -515,6 +515,36 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert {204, nil} = api(k, :delete, "/v1/routes/#{id}")
     end
 
+    test "ring groups: members in order, change, delete", %{tok: k} do
+      {201, %{"data" => %{"id" => ext}}} =
+        api(k, :post, "/v1/extensions", %{number: "101", name: "Dana"})
+
+      body = %{
+        name: "Sales",
+        number: "600",
+        strategy: "sequential",
+        members: [
+          %{type: "external", number: "+972501234567"},
+          %{type: "extension", extension_id: ext}
+        ],
+        no_answer_type: "voicemail",
+        no_answer_id: ext
+      }
+
+      assert {201, %{"data" => %{"id" => id, "members" => [%{"number" => "+972501234567"}, _]}}} =
+               api(k, :post, "/v1/ring-groups", body)
+
+      assert {200, %{"data" => %{"strategy" => "all", "members" => [%{"extension_id" => ^ext}]}}} =
+               api(k, :patch, "/v1/ring-groups/#{id}", %{
+                 strategy: "all",
+                 members: [%{type: "extension", extension_id: ext}]
+               })
+
+      assert {422, _} = api(k, :post, "/v1/ring-groups", %{name: "Clash", number: "101"})
+      assert {200, %{"data" => [_]}} = api(k, :get, "/v1/ring-groups")
+      assert {204, nil} = api(k, :delete, "/v1/ring-groups/#{id}")
+    end
+
     test "office IPs: add, list, remove; another tenant's is not found", %{tok: k} do
       assert {201, %{"data" => %{"id" => id, "scope" => "sip", "kind" => "allow"}}} =
                api(k, :post, "/v1/office-ips", %{

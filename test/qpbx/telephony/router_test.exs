@@ -1,6 +1,6 @@
 defmodule QPBX.Telephony.RouterTest do
   use ExUnit.Case, async: true
-  alias QPBX.Core.{NumberRule, OutboundRoute}
+  alias QPBX.Core.{NumberRule, OutboundRoute, RingGroup}
   alias QPBX.Telephony.Router
 
   @domain "acme.pbx.test"
@@ -89,7 +89,8 @@ defmodule QPBX.Telephony.RouterTest do
         rule: NumberRule.israel_default(),
         extensions: exts,
         routes: Keyword.get(opts, :routes, [route(["partner", "cellcom"], prefixes: ["+972"])]),
-        dids: dids
+        dids: dids,
+        ring_groups: Keyword.get(opts, :ring_groups, [])
       },
       platform: %{
         trunks:
@@ -104,6 +105,31 @@ defmodule QPBX.Telephony.RouterTest do
       dids: Map.new(dids, &{&1.number, &1}),
       in_use: Keyword.get(opts, :in_use, MapSet.new())
     }
+  end
+
+  defp group(strategy, members, opts \\ []) do
+    struct(
+      RingGroup,
+      Keyword.merge(
+        [
+          id: "rg-#{strategy}",
+          name: "Sales",
+          number: "600",
+          strategy: strategy,
+          ring_seconds: 15,
+          members:
+            for(
+              m <- members,
+              do:
+                if(String.starts_with?(m, "+"),
+                  do: %RingGroup.Member{type: "external", number: m},
+                  else: %RingGroup.Member{type: "extension", extension_id: "ext-#{m}"}
+                )
+            )
+        ],
+        opts
+      )
+    )
   end
 
   defp from_phone(dest, ctx \\ ctx()),
@@ -294,6 +320,96 @@ defmodule QPBX.Telephony.RouterTest do
     test "the tenant's own number stays inside" do
       a = from_phone("02-123-4567", ctx())
       assert a.dial =~ "102-desk@"
+    end
+  end
+
+  describe "ring groups" do
+    defp group_ctx(g, opts \\ []),
+      do:
+        ctx(
+          Keyword.merge(
+            [
+              extensions: [ext("101"), ext("102"), ext("103"), ext("104", dnd: true)],
+              ring_groups: [g]
+            ],
+            opts
+          )
+        )
+
+    test "ring all: every member's phones at once for the group's time; an outside member through a trunk" do
+      g = group("all", ["102", "103", "+972501234567"])
+      a = from_phone("600", group_ctx(g))
+      assert %{op: :dial, timeout: 15, trunk_call: %{e164: "+972501234567"}} = a
+      assert a.dial =~ "102-desk@" and a.dial =~ "103-desk@"
+      assert a.dial =~ "sofia/qpbx/+972501234567@"
+      assert %{op: :reject, cause: "NO_ANSWER"} = a.no_answer
+    end
+
+    test "one after another: each member in order, then where nobody answers goes" do
+      g =
+        group("sequential", ["102", "103"],
+          no_answer_type: "voicemail",
+          no_answer_id: "ext-102"
+        )
+
+      a = from_phone("600", group_ctx(g))
+      assert a.dial =~ "102-desk@" and not (a.dial =~ "103-desk@")
+      assert walk(a, [:no_answer]).dial =~ "103-desk@"
+      assert walk(a, [:no_answer]).timeout == 15
+      assert walk(a, [:busy]).dial =~ "103-desk@"
+      assert %{op: :voicemail, ext_id: "ext-102"} = walk(a, [:no_answer, :no_answer])
+    end
+
+    test "a member's own ring time wins, one after another" do
+      g = %{
+        group("sequential", ["102", "103"])
+        | members: [
+            %RingGroup.Member{type: "extension", extension_id: "ext-102", ring_seconds: 7},
+            %RingGroup.Member{type: "extension", extension_id: "ext-103"}
+          ]
+      }
+
+      a = from_phone("600", group_ctx(g))
+      assert a.timeout == 7
+      assert walk(a, [:no_answer]).timeout == 15
+    end
+
+    test "round robin starts with the next member each call" do
+      g = group("round_robin", ["101", "102", "103"], id: "rg-#{System.unique_integer()}")
+      firsts = for _ <- 1..4, do: from_phone("600", group_ctx(g)).dial
+
+      assert Enum.map(firsts, &Regex.run(~r/(10\d)-desk@/, &1, capture: :all_but_first)) ==
+               [["101"], ["102"], ["103"], ["101"]]
+    end
+
+    test "members on do not disturb, gone or without phones are skipped; none left: no answer" do
+      g = group("all", ["104", "999", "103"])
+      a = from_phone("600", group_ctx(g))
+      assert a.dial =~ "103-desk@" and not (a.dial =~ "104-desk@")
+
+      empty = group("all", ["104"], no_answer_type: "hangup")
+      assert %{op: :reject, cause: "NORMAL_CLEARING"} = from_phone("600", group_ctx(empty))
+    end
+
+    test "a number pointed at a ring group rings it" do
+      g = group("all", ["102", "103"], id: "rg-sales")
+      dids = [did("+97221234567", destination_type: "ring_group", destination_id: "rg-sales")]
+
+      a =
+        case Router.plan(
+               %{
+                 source: :trunk,
+                 trunk_id: "partner",
+                 destination: "+97221234567",
+                 caller: "0501234567"
+               },
+               group_ctx(g, dids: dids)
+             ) do
+          {:tenant_needed, "t1", did, caller} ->
+            Router.plan_did(did, caller, group_ctx(g, dids: dids))
+        end
+
+      assert a.dial =~ "102-desk@" and a.dial =~ "103-desk@"
     end
   end
 
