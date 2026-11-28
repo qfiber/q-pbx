@@ -161,6 +161,13 @@ script); `app.js` marks the current page. A form placed on a page, in a page-lev
 in that section's box is drawn as a card (`.page > form` and the rules beside it in
 `app.css`; search boxes excluded). `Layouts.auth`: the sign-in pages, a night panel beside the
 form card. Without an account `Layouts.app` is a plain page (the alert acknowledge page).
+`/platform/emails` (platform admins only): each email's subject and text per language with a
+preview (`/v1/email-templates`, platform keys). The top bar's language menu (`#language-menu`, a focus dropdown with no script) lists every
+configured language in its own script. `Layouts.credit/1` ("Q-PBX by" the qFiber logo, linked
+to q-pbx.org, the commit built, from `QPBX.Web.BuildInfo` and linked to GitHub, and the source
+code link the AGPL asks for) sits at the bottom of
+the sidebar and under the sign-in card; `QPBX.Web.Logo.qfiber/1` draws
+`priv/static/images/qfiber.svg` inline in the logo colour. Emails carry no credit.
 
 **Shared pieces (use these, not page-made markup):** `QPBX.Web.UI`, imported on every page:
 `avatar` (letter tile), `chip` (coloured label; tones `:brand`, `:accent`, `:warm`, `:ok`,

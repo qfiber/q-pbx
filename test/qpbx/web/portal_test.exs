@@ -6,6 +6,7 @@ defmodule QPBX.Web.PortalTest do
   import QPBX.Fixtures
   alias QPBX.Core
   alias QPBX.Telephony.Cache
+  alias QPBX.Web.BuildInfo
 
   defp enable_totp(account) do
     secret = Core.new_totp_secret()
@@ -268,6 +269,24 @@ defmodule QPBX.Web.PortalTest do
     conn = put(conn, path, account: %{password: password(), password_confirmation: password()})
     assert redirected_to(conn) == ~p"/2fa/setup"
     assert get(build_conn(), path) |> redirected_to() == ~p"/login"
+  end
+
+  test "the language menu lists every language in its own script; the credit and source link show",
+       %{conn: conn} do
+    html = conn |> get(~p"/login") |> html_response(200)
+    assert html =~ ~s(id="language-menu")
+
+    for %{code: code, name: name} <- Application.fetch_env!(:qpbx, :locales) do
+      assert html =~ ~s(id="locale-#{code}")
+      assert html =~ name
+    end
+
+    assert html =~ ~s(aria-current="true")
+    assert html =~ ~s(href="https://q-pbx.org")
+    assert html =~ ~s(href="https://github.com/qfiber/q-pbx")
+    assert html =~ ~s(href="#{BuildInfo.commit_url()}")
+    assert html =~ BuildInfo.revision()
+    assert html =~ ~s(aria-label="qFiber")
   end
 
   test "the language switch only redirects to same-site paths", %{conn: conn} do

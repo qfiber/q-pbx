@@ -6,7 +6,7 @@ defmodule QPBX.Notify.VoicemailEmail do
   use Oban.Worker, queue: :notify, max_attempts: 10
   use Gettext, backend: QPBX.Notify.Gettext
   import Swoosh.Email
-  alias QPBX.Notify.Mail
+  alias QPBX.Notify.{EmailTemplates, Mail}
 
   @impl Oban.Worker
   def perform(%Oban.Job{args: args}) do
@@ -28,23 +28,20 @@ defmodule QPBX.Notify.VoicemailEmail do
   end
 
   defp message(a) do
-    caller = caller(a)
-
-    text =
-      gettext(
-        "Extension %{extension} has a new message from %{caller}, %{seconds} seconds long, left at %{at} (UTC).",
+    m =
+      EmailTemplates.render("voicemail", a["locale"], %{
         extension: a["extension"],
-        caller: caller,
+        caller: caller(a),
         seconds: a["duration"],
         at: a["at"]
-      )
+      })
 
     new()
     |> to(a["email"])
     |> from(Mail.sender())
-    |> subject(gettext("New voicemail from %{caller}", caller: caller))
-    |> text_body(text <> "\n")
-    |> html_body("<p>#{text |> Phoenix.HTML.html_escape() |> Phoenix.HTML.safe_to_string()}</p>")
+    |> subject(m.subject)
+    |> text_body(m.text)
+    |> html_body(m.html)
   end
 
   defp caller(%{"caller" => number, "caller_name" => name})

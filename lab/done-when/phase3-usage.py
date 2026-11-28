@@ -149,7 +149,9 @@ try:
         for n in rx(f"ls {MAILDIR} 2>/dev/null").split():
             rcpt, _, rest = rx(f"cat {MAILDIR}/{n}").partition("\n")
             msg = email.message_from_string(rest)
-            body = msg.get_payload(decode=True) or b""
+            # Emails have a text and an HTML part: read the text one.
+            part = next((p for p in msg.walk() if p.get_content_type() == "text/plain"), msg)
+            body = part.get_payload(decode=True) or b""
             out.append({"to": rcpt.split(": ", 1)[1], "subject": str(email.header.make_header(email.header.decode_header(msg["Subject"]))), "body": body.decode(errors="replace")})
         return [m for m in out if m["to"] == S["email"]]
     mails = wait(inbox, 30)

@@ -42,6 +42,10 @@ defmodule QPBX.Web.Api.ParityTest do
       "hold" => "PUT /v1/prompts/hold-music",
       "delete" => "DELETE /v1/prompts/:id"
     },
+    "platform/emails_live" => %{
+      "save" => "PUT /v1/email-templates/:kind/:locale",
+      "reset" => "DELETE /v1/email-templates/:kind/:locale"
+    },
     "platform/settings_live" => %{
       "save_email" => "PATCH /v1/platform-settings",
       "save_captcha" => "PATCH /v1/platform-settings",

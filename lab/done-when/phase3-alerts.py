@@ -69,7 +69,9 @@ def mails():
         raw = rx(f"cat {MAILDIR}/{n}")
         rcpt, _, rest = raw.partition("\n")
         msg = email.message_from_string(rest)
-        body = msg.get_payload(decode=True)
+        # Emails have a text and an HTML part: read the text one.
+        part = next((p for p in msg.walk() if p.get_content_type() == "text/plain"), msg)
+        body = part.get_payload(decode=True)
         out.append({"to": rcpt.split(": ", 1)[1], "subject": str(email.header.make_header(email.header.decode_header(msg["Subject"]))), "body": (body or b"").decode(errors="replace")})
     rx(f"rm -f {MAILDIR}/*")
     return out

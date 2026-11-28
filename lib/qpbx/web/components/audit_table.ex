@@ -157,6 +157,8 @@ defmodule QPBX.Web.AuditTable do
   defp what("prompt.create"), do: gettext("uploaded the prompt")
   defp what("prompt.delete"), do: gettext("removed the prompt")
   defp what("prompt.hold_music"), do: gettext("changed the music on hold")
+  defp what("email_template.update"), do: gettext("reworded an email")
+  defp what("email_template.reset"), do: gettext("put an email back to the built-in text")
   defp what("ivr.create"), do: gettext("created the IVR menu")
   defp what("ivr.update"), do: gettext("changed the IVR menu")
   defp what("ivr.delete"), do: gettext("deleted the IVR menu")

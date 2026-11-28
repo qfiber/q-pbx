@@ -2,6 +2,31 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-11-28: Editable emails
+
+- **Platform admins reword the emails, tenant admins do not**: one wording for the whole
+  platform, per language. Rejected: per-tenant texts (not asked for; the platform's operator
+  speaks for the service).
+- **Plain text with `{placeholders}`**, the HTML part made from it. Rejected: editable HTML or
+  a template language (escaping and broken markup become the admin's problem, and a template
+  language can run more than it should). Unknown placeholders and missing required ones (the
+  setup link's `{url}`) are refused on save.
+- **Only changed texts are stored**; the rest come from the translations, so a new language
+  or a corrected translation reaches every email nobody reworded.
+
+## 2026-11-28: Language menu and the maker's credit
+
+- **Languages are a dropdown** in the top bar and on the sign-in pages, each language written
+  in its own script, so a community-added language needs no layout change. Rejected: one
+  button per language (fine for two, unusable at ten).
+- **The credit ("Q-PBX by qFiber", linked to q-pbx.org) is always shown**, at the bottom of the
+  sidebar and under the sign-in card, beside the version and a link to the source code. The
+  source link answers AGPL-3.0 section 13 (users over a network are offered the source).
+  Emails carry no credit: they go to the tenants' own people and customers.
+- **The build is named by its commit** (the short id, linked to GitHub; "-modified" when built
+  from uncommitted changes) until there are release numbers. The package build reads it on the
+  host (`.git` is not copied into the build container) and passes `QPBX_REVISION`.
+
 ## 2026-11-28: IVR (4-4)
 
 - **The menu runs in the call process** (`IvrFlow`, like voicemail), not as FreeSWITCH's

@@ -101,6 +101,29 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert {404, _} = api(k, :post, "/v1/tenants/#{t.id}/users/#{u["id"]}/sign-out")
     end
 
+    test "emails: list, reword, refuse a broken one, back to built-in; tenant keys get nothing",
+         %{
+           ptok: k,
+           tok: tk
+         } do
+      assert {200, %{"data" => list}} = api(k, :get, "/v1/email-templates")
+      assert Enum.any?(list, &(&1["kind"] == "setup_link" and &1["required"] == ["url"]))
+
+      assert {200, %{"data" => %{"edited" => true, "subject" => "Hi"}}} =
+               api(k, :put, "/v1/email-templates/voicemail/en", %{
+                 subject: "Hi",
+                 body: "From {caller}"
+               })
+
+      assert {422, _} =
+               api(k, :put, "/v1/email-templates/setup_link/en", %{subject: "Hi", body: "no link"})
+
+      assert {404, _} = api(k, :put, "/v1/email-templates/nope/en", %{subject: "Hi", body: "x"})
+      assert {204, nil} = api(k, :delete, "/v1/email-templates/voicemail/en")
+      assert {status, _} = api(tk, :get, "/v1/email-templates")
+      assert status in [401, 403]
+    end
+
     test "plans: list, create, get, change", %{ptok: k} do
       assert {201, %{"data" => %{"id" => id}}} =
                api(k, :post, "/v1/plans", %{name: "Gold#{unique()}", max_extensions: 5})

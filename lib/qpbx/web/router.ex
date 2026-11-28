@@ -130,6 +130,9 @@ defmodule QPBX.Web.Router do
     get "/platform-settings", SettingsController, :show
     patch "/platform-settings", SettingsController, :update
     post "/platform-settings/test-email", SettingsController, :test_email
+    get "/email-templates", EmailTemplateController, :index
+    put "/email-templates/:kind/:locale", EmailTemplateController, :update
+    delete "/email-templates/:kind/:locale", EmailTemplateController, :delete
     get "/platform-admins", AdminController, :index
     post "/platform-admins", AdminController, :create
     post "/platform-admins/:id/setup-link", AdminController, :setup_link
@@ -252,6 +255,7 @@ defmodule QPBX.Web.Router do
       live "/", DashboardLive, :index
       live "/health", HealthLive, :index
       live "/settings", SettingsLive, :index
+      live "/emails", EmailsLive, :index
       live "/tenants", TenantsLive, :index
       live "/tenants/new", TenantsLive, :new
       live "/tenants/:id", TenantLive, :show

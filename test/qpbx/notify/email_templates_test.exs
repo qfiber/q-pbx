@@ -1,0 +1,77 @@
+defmodule QPBX.Notify.EmailTemplatesTest do
+  use QPBX.DataCase, async: true
+  alias QPBX.Notify.{EmailTemplates, SetupLinkEmail}
+
+  @actor {:system, "test"}
+
+  test "built-in texts, translated, with the placeholders in braces" do
+    assert %{subject: "Set up your Q-PBX account", body: body} =
+             EmailTemplates.get("setup_link", "en")
+
+    assert body =~ "Hello {name}," and body =~ "\n\n{url}\n\n"
+    assert %{body: ar} = EmailTemplates.get("setup_link", "ar")
+    assert ar =~ "{url}" and ar != body
+
+    for kind <- EmailTemplates.kinds(), locale <- ~w(en ar) do
+      %{subject: s, body: b} = EmailTemplates.get(kind, locale)
+      used = for [_, k] <- Regex.scan(~r/\{(\w+)\}/, s <> b), uniq: true, do: k
+
+      assert used -- EmailTemplates.placeholders(kind) == [],
+             "#{kind} #{locale}: #{inspect(used)}"
+    end
+  end
+
+  test "a reworded email is sent as written, per language; reset brings the built-in back" do
+    assert {:ok, _} =
+             EmailTemplates.save(
+               "setup_link",
+               "en",
+               %{subject: "Welcome to Acme Phones", body: "Hi {name}!\n\nStart here: {url}"},
+               @actor
+             )
+
+    email = SetupLinkEmail.build("a@x.test", "Dana <D>", "en", "https://p.test/setup/t")
+    assert email.subject == "Welcome to Acme Phones"
+    assert email.text_body == "Hi Dana <D>!\n\nStart here: https://p.test/setup/t\n"
+    assert email.html_body =~ "Hi Dana &lt;D&gt;!"
+    assert email.html_body =~ ~s(<a href="https://p.test/setup/t">)
+
+    # Arabic is untouched.
+    assert SetupLinkEmail.build("a@x.test", "D", "ar", "https://p.test/s").html_body =~
+             ~s(dir="rtl")
+
+    assert [%{edited: true}] =
+             Enum.filter(EmailTemplates.list(), &(&1.kind == "setup_link" and &1.locale == "en"))
+
+    :ok = EmailTemplates.reset("setup_link", "en", @actor)
+
+    assert SetupLinkEmail.build("a@x.test", "D", "en", "https://p.test/s").subject ==
+             "Set up your Q-PBX account"
+  end
+
+  test "unknown placeholders, a missing required one, a two-line subject are refused" do
+    assert {:error, cs} =
+             EmailTemplates.save("setup_link", "en", %{subject: "Hi", body: "Hi {name}"}, @actor)
+
+    assert "must contain {url}" in errors_on(cs).body
+
+    assert {:error, cs} =
+             EmailTemplates.save(
+               "voicemail",
+               "en",
+               %{subject: "VM", body: "From {caler}"},
+               @actor
+             )
+
+    assert "unknown placeholder: {caler}" in errors_on(cs).body
+
+    assert {:error, cs} = EmailTemplates.save("test", "en", %{subject: "a\nb", body: "x"}, @actor)
+    assert errors_on(cs)[:subject]
+
+    assert {:error, :not_found} =
+             EmailTemplates.save("test", "xx", %{subject: "a", body: "b"}, @actor)
+
+    assert {:error, :not_found} =
+             EmailTemplates.save("nope", "en", %{subject: "a", body: "b"}, @actor)
+  end
+end

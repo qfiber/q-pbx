@@ -62,25 +62,36 @@ defmodule QPBX.Notify do
   plain words (the settings page shows it).
   """
   def send_test_email(to, locale \\ "en") when is_binary(to) do
+    m = QPBX.Notify.EmailTemplates.render("test", locale, %{})
+
     email =
-      Gettext.with_locale(QPBX.Notify.Gettext, locale, fn ->
-        Swoosh.Email.new(
-          to: to,
-          from: Mail.sender(),
-          subject: dgettext("default", "Q-PBX test email"),
-          text_body:
-            dgettext(
-              "default",
-              "This is a test email from Q-PBX. Email from this server works."
-            )
-        )
-      end)
+      Swoosh.Email.new(
+        to: to,
+        from: Mail.sender(),
+        subject: m.subject,
+        text_body: m.text,
+        html_body: m.html
+      )
 
     case Mail.deliver(email) do
       {:ok, _} -> :ok
       {:error, reason} -> {:error, QPBX.Notify.AlertEmail.readable(reason)}
     end
   end
+
+  ## Email texts (QPBX.Notify.EmailTemplates): platform admins reword them per language
+
+  alias QPBX.Notify.EmailTemplates
+  defdelegate email_kinds(), to: EmailTemplates, as: :kinds
+  defdelegate email_placeholders(kind), to: EmailTemplates, as: :placeholders
+  defdelegate email_required(kind), to: EmailTemplates, as: :required
+  defdelegate list_email_templates(), to: EmailTemplates, as: :list
+  defdelegate email_template(kind, locale), to: EmailTemplates, as: :get
+  defdelegate change_email_template(kind, locale, attrs \\ %{}), to: EmailTemplates, as: :change
+  defdelegate save_email_template(kind, locale, attrs, actor), to: EmailTemplates, as: :save
+  defdelegate reset_email_template(kind, locale, actor), to: EmailTemplates, as: :reset
+  defdelegate render_email(kind, locale, values), to: EmailTemplates, as: :render
+  defdelegate email_sample(kind), to: EmailTemplates, as: :sample
 
   ## Alerts (QPBX.Notify.Alerts) and the service around them (QPBX.Notify.Inbox)
 

@@ -17,6 +17,10 @@ engine=$(command -v podman || command -v docker)
 sounds=$(sed -n 's/^VERSION=//p' "$root/packaging/sounds/build.sh")
 skip_sounds=0
 [[ -f $out/qpbx-sounds_${sounds}_all.deb ]] && skip_sounds=1
-"$engine" run --rm -e QPBX_SKIP_SOUNDS=$skip_sounds -v "$src:/src:ro,Z" -v "$dst:/out:Z" "$image" \
+# The commit built (shown in the portal's footer, linked to GitHub); "-modified" when the
+# checkout has uncommitted changes.
+revision=$(git -C "$root" rev-parse --short=7 HEAD 2>/dev/null || echo unknown)
+[[ -n $(git -C "$root" status --porcelain 2>/dev/null) ]] && revision="$revision-modified"
+"$engine" run --rm -e QPBX_SKIP_SOUNDS=$skip_sounds -e QPBX_REVISION="$revision" -v "$src:/src:ro,Z" -v "$dst:/out:Z" "$image" \
   bash /src/packaging/app/build.sh
 cp "$dst"/*.deb "$out/"

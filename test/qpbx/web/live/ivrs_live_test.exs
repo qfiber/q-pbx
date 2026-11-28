@@ -29,6 +29,8 @@ defmodule QPBX.Web.IvrsLiveTest do
   } do
     {:ok, view, html} = live(conn, ~p"/app/ivrs/new")
     assert html =~ "Thank you for calling"
+    # Every signed-in page carries the maker's credit and the source link in the sidebar.
+    assert html =~ ~s(id="credit-qfiber") and html =~ ~s(id="credit-source")
 
     html = render_change(view, "validate", %{"ivr" => %{"options_sort" => ["new"]}})
     assert html =~ "ivr[options][0][key]"

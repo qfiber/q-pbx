@@ -4,6 +4,7 @@ defmodule QPBX.Web.Layouts do
   used by your application.
   """
   use QPBX.Web, :html
+  alias QPBX.Web.BuildInfo
 
   # Embed all files in layouts/* within this module.
   # The default root.html.heex file contains the HTML
@@ -50,6 +51,9 @@ defmodule QPBX.Web.Layouts do
       <main class="px-4 py-10 sm:px-6">
         <div class="mx-auto max-w-3xl space-y-4">{render_slot(@inner_block)}</div>
       </main>
+      <footer class="px-4 pb-6 flex justify-center">
+        <.credit class="justify-center text-muted" />
+      </footer>
     </div>
     <.flash_group flash={@flash} />
     """
@@ -183,6 +187,7 @@ defmodule QPBX.Web.Layouts do
         <.icon name="hero-arrow-right-start-on-rectangle" class="side-icon rtl:rotate-180" />
         <span>{gettext("Log out")}</span>
       </.link>
+      <.credit stacked class="px-3 pt-3 text-on-night-muted" />
     </div>
     """
   end
@@ -191,17 +196,112 @@ defmodule QPBX.Web.Layouts do
 
   defp top_tools(assigns) do
     ~H"""
-    <.link
-      :for={{name, code} <- QPBX.Web.Locale.options()}
-      :if={code != @locale}
-      href={~p"/locale/#{code}"}
-      lang={code}
-      class="btn btn-ghost btn-sm"
-      id={"locale-#{code}"}
-    >
-      {name}
-    </.link>
+    <.language_menu locale={@locale} />
     <.theme_toggle />
+    """
+  end
+
+  attr :locale, :string, default: "en"
+
+  # Every installed language, each in its own script: a menu that opens on focus (click, tap or
+  # keyboard) and closes when focus leaves, with no script.
+  defp language_menu(assigns) do
+    ~H"""
+    <div :if={length(QPBX.Web.Locale.options()) > 1} class="dropdown dropdown-end" id="language-menu">
+      <div
+        tabindex="0"
+        role="button"
+        class="btn btn-ghost btn-sm gap-1"
+        aria-label={gettext("Language")}
+        aria-haspopup="menu"
+      >
+        <.icon name="hero-language" class="size-4" />
+        <span lang={@locale}>{QPBX.Web.Locale.name(@locale)}</span>
+        <.icon name="hero-chevron-down" class="size-3 opacity-60" />
+      </div>
+      <ul
+        tabindex="0"
+        role="menu"
+        class="dropdown-content menu z-50 mt-1 w-48 max-h-80 overflow-y-auto flex-nowrap rounded-[10px] border border-hairline bg-base-100 p-1 shadow-card"
+      >
+        <li :for={{name, code} <- QPBX.Web.Locale.options()} role="none">
+          <a
+            href={~p"/locale/#{code}"}
+            lang={code}
+            role="menuitem"
+            id={"locale-#{code}"}
+            aria-current={code == @locale && "true"}
+            class={["justify-between", code == @locale && "font-semibold"]}
+          >
+            {name}
+            <.icon :if={code == @locale} name="hero-check" class="size-4 text-primary" />
+          </a>
+        </li>
+      </ul>
+    </div>
+    """
+  end
+
+  @doc """
+  The maker's credit, the commit built (`QPBX.Web.BuildInfo`) and the source code link (AGPL-3.0, section 13: people using the platform
+  over the network are offered its source). `class` sets its colour for the background.
+  """
+  attr :class, :string, default: nil
+  attr :stacked, :boolean, default: false, doc: "two lines (the sidebar)"
+
+  def credit(assigns) do
+    assigns =
+      assign(assigns,
+        revision: BuildInfo.revision(),
+        commit_url: BuildInfo.commit_url()
+      )
+
+    ~H"""
+    <div
+      class={[
+        "flex text-xs gap-x-2 gap-y-1.5",
+        if(@stacked, do: "flex-col items-start", else: "flex-wrap items-center"),
+        @class
+      ]}
+      id="credit"
+    >
+      <a
+        href="https://q-pbx.org"
+        target="_blank"
+        rel="noopener"
+        class="inline-flex items-center gap-2 whitespace-nowrap hover:opacity-80"
+        id="credit-qfiber"
+      >
+        <span>{gettext("Q-PBX by")}</span>
+        <QPBX.Web.Logo.qfiber class="h-5 w-auto" />
+      </a>
+      <span :if={!@stacked} aria-hidden="true">·</span>
+      <span class="inline-flex items-center gap-2 whitespace-nowrap">
+        <a
+          :if={@commit_url}
+          href={@commit_url}
+          target="_blank"
+          rel="noopener"
+          dir="ltr"
+          class="font-mono underline-offset-2 hover:underline"
+          id="credit-revision"
+          title={gettext("The commit this server was built from")}
+        >
+          {@revision}
+        </a>
+        <span :if={!@commit_url} dir="ltr" class="font-mono">{@revision}</span>
+        <span aria-hidden="true">·</span>
+        <a
+          href="https://github.com/qfiber/q-pbx"
+          target="_blank"
+          rel="noopener"
+          class="underline-offset-2 hover:underline"
+          id="credit-source"
+        >
+          {if @stacked, do: gettext("Source code"), else: gettext("Source code (AGPL-3.0)")}
+        </a>
+      </span>
+    </div>
     """
   end
 
@@ -268,8 +368,10 @@ defmodule QPBX.Web.Layouts do
               )}
             </li>
             <li class="flex items-center gap-1.5 rounded-[6px] bg-white/8 border border-white/10 px-2.5 py-1">
-              <.icon name="hero-language" class="size-4 text-accent-bright" />{gettext(
-                "English and Arabic"
+              <.icon name="hero-language" class="size-4 text-accent-bright" />{ngettext(
+                "1 language",
+                "%{count} languages",
+                length(QPBX.Web.Locale.options())
               )}
             </li>
           </ul>
@@ -285,6 +387,9 @@ defmodule QPBX.Web.Layouts do
             {render_slot(@inner_block)}
           </div>
         </div>
+        <footer class="px-4 pb-6 flex justify-center">
+          <.credit class="justify-center text-muted" />
+        </footer>
       </section>
     </div>
     <.flash_group flash={@flash} />
@@ -324,6 +429,7 @@ defmodule QPBX.Web.Layouts do
       {gettext("Administration"),
        [
          {gettext("Settings"), ~p"/platform/settings", "nav-settings", "hero-cog-6-tooth"},
+         {gettext("Emails"), ~p"/platform/emails", "nav-emails", "hero-envelope"},
          {gettext("Platform admins"), ~p"/platform/admins", "nav-admins", "hero-user-group"},
          {gettext("API keys"), ~p"/platform/api-keys", "nav-api-keys", "hero-key"},
          {gettext("Notifications"), ~p"/platform/notifications", "nav-notifications", "hero-bell"}

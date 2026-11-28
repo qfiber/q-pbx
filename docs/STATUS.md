@@ -41,6 +41,14 @@ Kamailio gets its real config.
 
 ## Done
 
+- Language menu, credit, editable emails (2026-11-28, from review): the top bar's languages are a
+  dropdown, each in its own script (ready for community languages); "Q-PBX by qFiber"
+  (q-pbx.org), the version and the source code link (AGPL-3.0 section 13) at the bottom of the
+  sidebar and under the sign-in card, with the commit the server was built from (linked to
+  GitHub) instead of a version number; platform admins reword every email per language at
+  Administration > Emails (`/v1/email-templates`) with a preview, or put it back; emails carry
+  no credit.
+
 - 4-4 IVR (done, 2026-11-28): `/app/ivrs` and `/v1/ivrs`. A greeting (an uploaded prompt or
   a system one), keys 0-9, * and # to any destination, menus inside menus (a wrong key replays
   the menu it was pressed in), direct dial to extensions, how long to wait and how many times

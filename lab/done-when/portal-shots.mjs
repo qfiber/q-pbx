@@ -68,6 +68,10 @@ try {
   await anon.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]);
   await anon.goto(`${base}/login`, { waitUntil: "networkidle0" });
   for (const size of ["desktop", "phone"]) for (const theme of ["light", "dark"]) await shot(anon, "login", size, theme);
+  // The language menu, open (it opens on focus).
+  await anon.setViewport({ width: 1440, height: 900 });
+  await anon.focus("#language-menu [role=button]");
+  await anon.screenshot({ path: `${out}/login-language-menu-desktop-light.png` });
   await anon.goto(`${base}/locale/ar`, { waitUntil: "networkidle0" });
   await anon.goto(`${base}/login`, { waitUntil: "networkidle0" });
   await shot(anon, "login-ar", "desktop", "light");

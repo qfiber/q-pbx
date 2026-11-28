@@ -11,7 +11,7 @@ defmodule QPBX.Notify.AlertEmail do
   import Swoosh.Email
   require Ecto.Query
   alias QPBX.Notify.Alerts.{Alert, Notification}
-  alias QPBX.Notify.Mail
+  alias QPBX.Notify.{EmailTemplates, Mail}
   alias QPBX.Repo
 
   @impl Oban.Worker
@@ -93,46 +93,34 @@ defmodule QPBX.Notify.AlertEmail do
       )
 
   @doc false
+  # Called inside the recipient's language (Gettext.with_locale): the template and the severity
+  # words follow it.
   def build(n, alert, token) do
-    {subject, lines} = text(n.event, alert)
-    link = portal_url() <> "/alerts/ack/" <> n.id <> "." <> token
+    locale = Gettext.get_locale(QPBX.Notify.Gettext)
 
-    lines =
-      if n.event in ["raised", "repeated"] and alert.state == "open",
-        do: lines ++ ["", gettext("Acknowledge: %{link}", link: link)],
-        else: lines
+    values = %{
+      severity: severity(alert.severity),
+      title: alert.title,
+      message: alert.message,
+      count: alert.repeats,
+      since: alert.notified_at && Calendar.strftime(alert.notified_at, "%H:%M"),
+      acknowledge_url: portal_url() <> "/alerts/ack/" <> n.id <> "." <> token,
+      portal_url: portal_url()
+    }
+
+    m = EmailTemplates.render(kind(n.event), locale, values)
 
     new()
     |> to(n.address)
     |> from(Mail.sender())
-    |> subject(subject)
-    |> text_body(
-      Enum.join(
-        lines ++
-          ["", gettext("Your notification settings are in the portal: %{url}", url: portal_url())],
-        "\n"
-      )
-    )
+    |> subject(m.subject)
+    |> text_body(m.text)
+    |> html_body(m.html)
   end
 
-  defp text("resolved", a),
-    do:
-      {gettext("Back to normal: %{title}", title: a.title),
-       [gettext("This alert is resolved: %{title}", title: a.title)]}
-
-  defp text("repeated", a),
-    do:
-      {"[#{severity(a.severity)}] #{a.title}",
-       [
-         a.message,
-         "",
-         gettext("%{count} more since %{time} (UTC).",
-           count: a.repeats,
-           time: Calendar.strftime(a.notified_at, "%H:%M")
-         )
-       ]}
-
-  defp text(_, a), do: {"[#{severity(a.severity)}] #{a.title}", [a.message]}
+  defp kind("resolved"), do: "alert_resolved"
+  defp kind("repeated"), do: "alert_repeated"
+  defp kind(_), do: "alert_raised"
 
   defp severity("critical"), do: gettext("Critical")
   defp severity("warning"), do: gettext("Warning")

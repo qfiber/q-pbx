@@ -8,6 +8,17 @@ preferences, the delivery log. Mobile push joins in phase 4; alert sources in 3-
 `deliver_voicemail(vm)` (worker `VoicemailEmail`; the job holds the storage key, never the
 audio, decrypted while the email is built). Queue `notify`.
 
+**Email texts** (`QPBX.Notify.EmailTemplates`, platform table `email_templates`): every email
+(`email_kinds/0`: `setup_link`, `voicemail`, `alert_raised`, `alert_repeated`,
+`alert_resolved`, `test`) is a subject and plain text with placeholders in braces
+(`email_placeholders/1`; `email_required/1` must stay, e.g. the setup link's `{url}`). A
+platform admin rewords one per language (`save_email_template/4`, audit
+`email_template.update`; refused with unknown or missing placeholders, a subject on more than
+one line) or puts it back (`reset_email_template/3`, `email_template.reset`). Unreworded ones
+are the built-in text, translated (`email_template/2` gives the one in use;
+`list_email_templates/0` all). `render_email/3` fills it in and makes the HTML part from the
+text (escaped, paragraphs, links clickable, the language's direction). Emails carry no credit.
+
 **Alerts** (`QPBX.Notify.Alerts`; tables `alerts`, `alert_rules`, `notification_preferences`,
 `alert_channels`, `notifications`, all but `alert_rules` under row-level security):
 - `raise_alert(%{kind, key, title, message, tenant_id?, user_id?, data?, category?,
