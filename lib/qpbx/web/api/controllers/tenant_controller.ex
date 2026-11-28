@@ -69,6 +69,12 @@ defmodule QPBX.Web.Api.TenantController do
   def operation(:sign_out),
     do: op("Tenants", "End every session of a tenant user", "admin", :platform, response: nil)
 
+  def operation(:reset_2fa),
+    do:
+      op("Tenants", "Clear a tenant user's 2FA and recovery codes", "admin", :platform,
+        response: nil
+      )
+
   def index(conn, params), do: paged(conn, Core.list_tenants(), params)
   def show(conn, %{"id" => id}), do: data(conn, Core.get_tenant!(id))
 
@@ -124,6 +130,9 @@ defmodule QPBX.Web.Api.TenantController do
 
   def sign_out(conn, params),
     do: with_user(conn, params, &Core.revoke_sessions(&1, conn.assigns.api_key))
+
+  def reset_2fa(conn, params),
+    do: with_user(conn, params, &Core.reset_totp(&1, conn.assigns.api_key))
 
   defp with_user(conn, %{"tenant_id" => tid, "id" => id}, fun) do
     case Enum.find(

@@ -55,13 +55,17 @@ defmodule QPBX.Web.AuthHTML do
         <.input
           field={@form[:code]}
           label={gettext("Code")}
-          inputmode="numeric"
           autocomplete="one-time-code"
-          pattern="[0-9 ]*"
+          autocapitalize="off"
+          spellcheck="false"
+          dir="ltr"
           required
         />
         <.button variant="primary" class="w-full">{gettext("Verify")}</.button>
       </.form>
+      <p class="text-sm text-muted">
+        {gettext("Lost your phone? Enter one of your recovery codes instead.")}
+      </p>
     </Layouts.auth>
     """
   end
@@ -97,6 +101,36 @@ defmodule QPBX.Web.AuthHTML do
       </.form>
       <.form :if={@can_skip?} for={%{}} action={~p"/2fa/skip"} id="totp-skip-form">
         <.button variant="ghost" class="w-full">{gettext("Not now")}</.button>
+      </.form>
+    </Layouts.auth>
+    """
+  end
+
+  @doc "Right after 2FA was set up: the recovery codes, shown once."
+  def recovery(assigns) do
+    ~H"""
+    <Layouts.auth flash={@flash} locale={@locale}>
+      <.header>
+        {gettext("Save your recovery codes")}
+        <:subtitle>
+          {gettext(
+            "If you lose your phone, each code signs you in once instead of the 6-digit code. They are shown only now."
+          )}
+        </:subtitle>
+      </.header>
+      <.recovery_codes codes={@codes} />
+      <.form for={%{}} as={:recovery} action={~p"/2fa/recovery"} id="recovery-form" class="space-y-4">
+        <label class="label cursor-pointer gap-2 whitespace-normal">
+          <input
+            type="checkbox"
+            name="recovery[saved]"
+            value="true"
+            required
+            class="checkbox checkbox-sm"
+          />
+          {gettext("I have saved these codes somewhere safe.")}
+        </label>
+        <.button variant="primary" class="w-full">{gettext("Continue")}</.button>
       </.form>
     </Layouts.auth>
     """

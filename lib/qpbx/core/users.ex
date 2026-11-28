@@ -91,6 +91,12 @@ defmodule QPBX.Core.Users do
     end
   end
 
+  @doc "Clears a user's 2FA and recovery codes (a lost phone); they set it up again."
+  def reset_totp(%Scope{kind: :tenant} = scope, user_id, actor) do
+    with %User{} = user <- get(scope, user_id) || {:error, :not_found},
+         do: QPBX.Core.OwnAccount.reset_totp(user, actor)
+  end
+
   def sign_out(%Scope{kind: :tenant} = scope, user_id, actor) do
     with %User{} = user <- get(scope, user_id) || {:error, :not_found},
          do: Sessions.revoke_all(user, actor)

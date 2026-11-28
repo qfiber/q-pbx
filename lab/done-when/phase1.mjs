@@ -5,7 +5,7 @@
 // Usage: node phase1.mjs <vm-ip>   (domain pbx.lab.test, SSH key from lab/create-vm.sh)
 import puppeteer from "puppeteer-core";
 import { mkdirSync } from "node:fs";
-import { fill, nextWindow, reporter, sshTo, submit, totp } from "./lib.mjs";
+import { fill, nextWindow, reporter, sshTo, submit, totp, savedRecoveryCodes } from "./lib.mjs";
 import { dropPlatformAdmins } from "./lib.mjs";
 
 const vm = process.argv[2] ?? "192.168.10.25";
@@ -36,6 +36,7 @@ async function completeSetup(page, url, label) {
   await page.screenshot({ path: `${shots}/${label}-2fa-setup.png` });
   await fill(page, { "totp[code]": totp(secret) });
   await submit(page, "#totp-setup-form");
+  await savedRecoveryCodes(page);
   return secret;
 }
 

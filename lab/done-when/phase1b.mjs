@@ -6,7 +6,7 @@ import puppeteer from "puppeteer-core";
 import { spawn } from "node:child_process";
 import { connect } from "node:net";
 import { mkdirSync } from "node:fs";
-import { fill, lab, nextWindow, reporter, sleep, sshArgs, sshTo, submit, totp } from "./lib.mjs";
+import { fill, lab, nextWindow, reporter, sleep, sshArgs, sshTo, submit, totp, savedRecoveryCodes } from "./lib.mjs";
 import { dropPlatformAdmins } from "./lib.mjs";
 
 const vm = process.argv[2] ?? "192.168.10.25";
@@ -87,6 +87,7 @@ try {
   const secret = await pa.$eval("#totp-secret", (e) => e.textContent.trim());
   await fill(pa, { "totp[code]": totp(secret) });
   await submit(pa, "#totp-setup-form");
+  await savedRecoveryCodes(pa);
   check("browser solved the proof of work; account set up with 2FA", new URL(pa.url()).pathname === "/platform", pa.url());
 
   // Revocation from the portal: B signs out every other session, A's open page closes.

@@ -17,10 +17,11 @@ tenant certificate is checked too, and one near expiry, i.e. a failing renewal, 
 when a run failed or none ran, warning when the last success is over 26 h old); a check with no
 config reports `not_configured` and does not count.
 
-**Portal routes:** `/login`, `/platform/login`, `/2fa`, `/2fa/setup`, `/2fa/skip`,
+**Portal routes:** `/login`, `/platform/login`, `/2fa` (a recovery code works too),
+`/2fa/setup` (then the recovery codes, shown once; `/2fa/recovery` goes on), `/2fa/skip`,
 `/setup/:token`, `/locale/:locale`, `/logout`; platform LiveViews under `/platform`
 (`/platform` the dashboard, `/platform/tenants` the list, new tenant, `/platform/tenants/:id` (edit, limit overrides, users with new setup
-link and sign out everywhere, another tenant admin), `/platform/admins`, `/platform/audit`,
+link, reset 2FA and sign out everywhere, another tenant admin), `/platform/admins`, `/platform/audit`,
 plans and `/platform/plans/:id` to edit one, firewall, trunks, numbers, numbering, protection, fraud); tenant LiveViews under
 `/app`. The tenant configuration pages (`/app/extensions`, `/app/extensions/:id`,
 `/app/numbers` (each number's destination: the form shows the fields of the kind picked),
@@ -161,7 +162,11 @@ script); `app.js` marks the current page. A form placed on a page, in a page-lev
 in that section's box is drawn as a card (`.page > form` and the rules beside it in
 `app.css`; search boxes excluded). `Layouts.auth`: the sign-in pages, a night panel beside the
 form card. Without an account `Layouts.app` is a plain page (the alert acknowledge page).
-`/platform/emails` (platform admins only): each email's subject and text per language with a
+`/app/account` and `/platform/account` (`QPBX.Web.Account.AccountLive`, everyone): name and
+language, password, 2FA (a new phone, on, off for tenant users), recovery codes, sessions.
+"Reset 2FA" sits beside "New setup link" on the users and admins lists
+(`POST /v1/users/:id/reset-2fa`, `/v1/tenants/:tenant_id/users/:id/reset-2fa`,
+`/v1/platform-admins/:id/reset-2fa`). `/platform/emails` (platform admins only): each email's subject and text per language with a
 preview (`/v1/email-templates`, platform keys). The top bar's language menu (`#language-menu`, a focus dropdown with no script) lists every
 configured language in its own script. `Layouts.credit/1` ("Q-PBX by" the qFiber logo, linked
 to q-pbx.org, the commit built, from `QPBX.Web.BuildInfo` and linked to GitHub, and the source

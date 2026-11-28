@@ -2,6 +2,19 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-11-28: My account and recovery codes
+
+- **Everyone has a "My account" page**: name and language, password, 2FA (a new phone; on;
+  off only for tenant users, admins must keep it), recovery codes, sessions. Credential changes
+  ask for the current password and end the other sessions, keeping the one in use.
+- **No self-service password reset** (decided with the product owner): a forgotten password is
+  a new setup link from an admin. Rejected: an emailed reset link (one more way in for an
+  attacker who controls someone's mailbox).
+- **Ten recovery codes, handed over when 2FA is set up** (at sign-in, on a new phone, on
+  request), shown once and stored as SHA-256: each holds 50 random bits, so a slow hash adds
+  nothing. A code is typed where the 6-digit code goes and works once. Admins can still clear
+  someone's 2FA ("Reset 2FA") when both phone and codes are gone.
+
 ## 2026-11-28: Editable emails
 
 - **Platform admins reword the emails, tenant admins do not**: one wording for the whole

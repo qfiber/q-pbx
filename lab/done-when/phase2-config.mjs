@@ -5,7 +5,7 @@
 import puppeteer from "puppeteer-core";
 import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
-import { fill, reporter, sleep, sshTo, submit, totp } from "./lib.mjs";
+import { fill, reporter, sleep, sshTo, submit, totp, savedRecoveryCodes } from "./lib.mjs";
 import { dropPlatformAdmins } from "./lib.mjs";
 
 const vm = process.argv[2] ?? "192.168.10.25";
@@ -41,6 +41,7 @@ async function completeSetup(page, url) {
   const secret = await page.$eval("#totp-secret", (e) => e.textContent.trim());
   await fill(page, { "totp[code]": totp(secret) });
   await submit(page, "#totp-setup-form");
+  await savedRecoveryCodes(page);
 }
 
 const text = (page, sel) => page.$eval(sel, (e) => e.textContent);

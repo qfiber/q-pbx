@@ -43,6 +43,23 @@ defmodule QPBX.Web.Platform.AdminsLive do
     end
   end
 
+  def handle_event("reset_2fa", %{"id" => id}, socket) do
+    with %{} = admin <- Core.get_platform_admin(id),
+         {:ok, _} <- Core.reset_totp(admin, socket.assigns.current_account) do
+      {:noreply,
+       socket
+       |> put_flash(
+         :info,
+         gettext("2FA of %{email} cleared: they set it up again at their next sign-in.",
+           email: admin.email
+         )
+       )
+       |> assign(admins: Core.list_platform_admins())}
+    else
+      _ -> {:noreply, socket}
+    end
+  end
+
   def handle_event("sign_out", %{"id" => id}, socket) do
     with %{} = admin <- Core.get_platform_admin(id),
          {:ok, n} <- Core.revoke_sessions(admin, socket.assigns.current_account) do
@@ -103,6 +120,24 @@ defmodule QPBX.Web.Platform.AdminsLive do
           <.chip :if={Core.totp_enabled?(a)} tone={:ok}>{gettext("On")}</.chip>
           <.chip :if={!Core.totp_enabled?(a)} tone={:warm}>{gettext("Not set up yet")}</.chip>
         </:col>
+        <:action :let={a}>
+          <.link
+            :if={Core.totp_enabled?(a)}
+            phx-click="reset_2fa"
+            phx-value-id={a.id}
+            id={"reset-2fa-#{a.id}"}
+            class="btn btn-ghost btn-xs"
+            title={gettext("Reset 2FA")}
+            data-confirm={
+              gettext(
+                "Clear the 2FA of %{email}? They set it up again at their next sign-in, and their sessions end.",
+                email: a.email
+              )
+            }
+          >
+            <.icon name="hero-device-phone-mobile" class="size-4" /> {gettext("Reset 2FA")}
+          </.link>
+        </:action>
         <:action :let={a}>
           <.link
             phx-click="setup_link"

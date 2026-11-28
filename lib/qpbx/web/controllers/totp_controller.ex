@@ -47,7 +47,13 @@ defmodule QPBX.Web.TotpController do
 
     case Core.enable_totp(conn.assigns.pending, secret, code) do
       {:ok, account} ->
-        conn |> delete_session(:totp_secret) |> Auth.log_in(account)
+        # The recovery codes come before the portal; they are shown this once.
+        {:ok, _account, codes} = Core.first_recovery_codes(account)
+
+        conn
+        |> delete_session(:totp_secret)
+        |> put_session(:recovery_shown, account.id)
+        |> render(:recovery, codes: codes, page_title: gettext("Save your recovery codes"))
 
       {:error, _} ->
         code_failed(
@@ -55,6 +61,15 @@ defmodule QPBX.Web.TotpController do
           &render_setup(&1, secret, gettext("That code is not valid. Try the next one."))
         )
     end
+  end
+
+  @doc "After the recovery codes were shown (and only then): into the portal."
+  def recovered(conn, _params) do
+    account = conn.assigns.pending
+
+    if get_session(conn, :recovery_shown) == account.id and Core.totp_enabled?(account),
+      do: conn |> delete_session(:recovery_shown) |> Auth.log_in(account),
+      else: redirect(conn, to: ~p"/2fa")
   end
 
   @doc "Tenant users may skip enrolment; platform admins and tenant admins may not."

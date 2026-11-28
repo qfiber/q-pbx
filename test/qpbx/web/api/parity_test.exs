@@ -14,7 +14,9 @@ defmodule QPBX.Web.Api.ParityTest do
 
   # A signed-in person's own sessions: an API key is not a person.
   @personal %{
-    "account/sessions_live" => ~w(revoke revoke_others),
+    "account/account_live" =>
+      ~w(revoke revoke_others save_profile save_password start_totp confirm_totp disable_totp
+         new_codes),
     # A person's own bell and settings: an API key is not a person.
     "account/notifications_live" => ~w(read read_all save_settings)
   }
@@ -60,7 +62,8 @@ defmodule QPBX.Web.Api.ParityTest do
     "platform/admins_live" => %{
       "add" => "POST /v1/platform-admins",
       "setup_link" => "POST /v1/platform-admins/:id/setup-link",
-      "sign_out" => "POST /v1/platform-admins/:id/sign-out"
+      "sign_out" => "POST /v1/platform-admins/:id/sign-out",
+      "reset_2fa" => "POST /v1/platform-admins/:id/reset-2fa"
     },
     "platform/audit_live" => %{"filter" => "GET /v1/audit"},
     "account/notifications_live" => %{"acknowledge" => "POST /v1/alerts/:id/acknowledge"},
@@ -103,7 +106,8 @@ defmodule QPBX.Web.Api.ParityTest do
       "save" => "PATCH /v1/tenants/:id",
       "add_admin" => "POST /v1/tenants/:tenant_id/users",
       "setup_link" => "POST /v1/tenants/:tenant_id/users/:id/setup-link",
-      "sign_out" => "POST /v1/tenants/:tenant_id/users/:id/sign-out"
+      "sign_out" => "POST /v1/tenants/:tenant_id/users/:id/sign-out",
+      "reset_2fa" => "POST /v1/tenants/:tenant_id/users/:id/reset-2fa"
     },
     "platform/tenants_live" => %{"save" => "POST /v1/tenants"},
     "platform/trunks_live" => %{
@@ -149,6 +153,7 @@ defmodule QPBX.Web.Api.ParityTest do
       "set_role" => "PATCH /v1/users/:id",
       "setup_link" => "POST /v1/users/:id/setup-link",
       "sign_out" => "POST /v1/users/:id/sign-out",
+      "reset_2fa" => "POST /v1/users/:id/reset-2fa",
       "delete" => "DELETE /v1/users/:id"
     },
     "tenant/webhooks_live" => %{"save" => "POST /v1/webhooks"},

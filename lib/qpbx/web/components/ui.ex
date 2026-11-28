@@ -158,4 +158,19 @@ defmodule QPBX.Web.UI do
     </div>
     """
   end
+
+  @doc "Recovery codes, shown once (sign-in after 2FA setup, My account)."
+  attr :codes, :list, required: true
+
+  def recovery_codes(assigns) do
+    ~H"""
+    <ol
+      id="recovery-codes"
+      dir="ltr"
+      class="grid grid-cols-2 gap-x-6 gap-y-1.5 rounded-[10px] border border-hairline bg-base-200 p-4 font-mono text-sm list-decimal list-inside"
+    >
+      <li :for={c <- @codes}>{c}</li>
+    </ol>
+    """
+  end
 end

@@ -38,7 +38,18 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `authenticate_user/2`, `change_user/1`, `change_platform_admin/1`, `change_password/2`.
 - Setup links: `setup_token/1`, `account_from_setup_token/1`, `complete_setup/2`.
 - TOTP: `new_totp_secret/0`, `totp_uri/2`, `totp_enabled?/1`, `requires_totp?/1` (platform and tenant admins always), `totp_optional?/1`,
-  `enable_totp/3`, `verify_totp/2`.
+  `enable_totp/3`, `verify_totp/2` (a recovery code works in place of the 6-digit code once;
+  audit `account.recovery_code_used`).
+- My account (`QPBX.Core.OwnAccount`; each credential change asks for the current password,
+  ends the account's other sessions but keeps `keep`, the one in use, and is audited):
+  `update_my_profile/3` (name, language), `change_my_password/4`, `set_my_totp/5` (on, or a
+  new phone; returns new recovery codes), `disable_my_totp/3` (tenant users only),
+  `new_recovery_codes/2`, `first_recovery_codes/1` (right after enrolment at sign-in),
+  `recovery_codes_left/1`. Admins: `reset_totp/2` (any account; platform admins) and
+  `reset_user_totp/3` (a tenant's own users) clear 2FA and the codes and end every session.
+  No self-service password reset: an admin sends a setup link. Recovery codes
+  (`QPBX.Core.RecoveryCodes`): ten, `xxxxx-xxxxx` from a 31-letter alphabet with the strong
+  random generator, stored as SHA-256 in `recovery_codes`, shown once.
 - API keys (`QPBX.Core.ApiKeys`; tenant scope: the tenant's keys, platform scope: keys with no
   tenant): `list_api_keys/1`, `change_api_key/1`, `create_api_key/3` (`name`, `scopes` from
   `ApiKey.scopes/0` (read, write, calls, fax, admin), `expires_in` 30/90/365 or "never";
@@ -51,7 +62,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   an unfinished claim given up after a minute.
 - Sessions: `create_session/2`, `fetch_session/2` (`touch: false` for checks that are not
   activity), `list_sessions/1`, `revoke_session/3`, `revoke_sessions/3` (`except:`),
-  `end_session/1`, `session_idle_timeout/0`. Password and 2FA changes revoke all sessions.
+  `end_session/1`, `session_idle_timeout/0`. A setup link and 2FA set up at sign-in revoke all
+  sessions; changes on My account keep the session in use.
   `QPBX.Core.SessionSweeper` ends idle/expired sessions every 30 s.
 - Login limits: `login_check/1`, `login_failed/3` (IP, optional account, `:password` or
   `:totp`), `login_succeeded/1` (`QPBX.Core.LoginGuard`; never locks accounts). Publishes
@@ -160,6 +172,6 @@ write, after its commit). **Events consumed:** none.
 - `Scope.run/2` runs in a transaction for both scope kinds; `{:error, _}` from the function
   rolls back. Platform rows (`tenant_id` NULL: shared trunks, unassigned DIDs, the default
   number rule) are invisible inside a tenant scope, so reads of them happen outside it.
-- Audit entries drop `password`, `hashed_password`, `totp_secret`, `ha1` and `push_token`; add new secret fields to
+- Audit entries drop `password`, `hashed_password`, `totp_secret`, `recovery_codes`, `ha1` and `push_token`; add new secret fields to
   `@secret_fields` in `audit.ex`.
 - Plan limit names are `QPBX.Core.Plan.limits/0`; overrides are validated against it. every non-platform table carries `tenant_id`; queries are tenant-scoped.

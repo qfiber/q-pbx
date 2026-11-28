@@ -4,7 +4,7 @@
 // usage: node lab/done-when/portal-shots.mjs <vm-ip> [out-dir]   (default ~/.local/share/qpbx-lab/work/shots)
 import puppeteer from "puppeteer-core";
 import { mkdirSync } from "node:fs";
-import { fill, lab, sshTo, submit, totp } from "./lib.mjs";
+import { fill, lab, sshTo, submit, totp, savedRecoveryCodes } from "./lib.mjs";
 
 const vm = process.argv[2] ?? "192.168.10.25";
 const out = process.argv[3] ?? `${lab}/work/shots`;
@@ -54,6 +54,7 @@ async function signIn(link) {
   const secret = await page.$eval("#totp-secret", (e) => e.textContent.trim());
   await fill(page, { "totp[code]": totp(secret) });
   await submit(page, "#totp-setup-form");
+  await savedRecoveryCodes(page);
   return page;
 }
 
@@ -92,7 +93,7 @@ try {
   }
 
   const user = await signIn(userLink);
-  for (const path of ["/app", "/app/extensions", "/app/users", "/app/me", "/app/routes", "/app/calls", "/app/api-keys"]) {
+  for (const path of ["/app", "/app/extensions", "/app/users", "/app/me", "/app/routes", "/app/calls", "/app/api-keys", "/app/account"]) {
     await user.goto(base + path, { waitUntil: "networkidle0" });
     const name = "tenant" + path.replace("/app", "").replace(/\//g, "-");
     await shot(user, name, "desktop", "light");

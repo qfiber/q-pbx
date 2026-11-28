@@ -2,7 +2,7 @@ defmodule QPBX.Core.Accounts do
   @moduledoc "Platform admins and tenant users: creation, login, setup links and TOTP."
   import Ecto.Query
   alias Ecto.Multi
-  alias QPBX.Core.{Audit, Credentials, PlatformAdmin, Tenant, User, UserRole}
+  alias QPBX.Core.{Audit, Credentials, PlatformAdmin, RecoveryCodes, Tenant, User, UserRole}
   alias QPBX.Repo
 
   @setup_salt "account setup"
@@ -178,16 +178,40 @@ defmodule QPBX.Core.Accounts do
     end
   end
 
-  @doc "Checks a code and records its use, so the same code cannot be replayed."
+  @doc """
+  Checks a code and records its use, so the same code cannot be replayed. A recovery code
+  (`QPBX.Core.RecoveryCodes`) works in its place once.
+  """
   def verify_totp(%{totp_secret: secret} = account, code) when is_binary(secret) do
-    if valid_code?(secret, code, account.totp_last_used_at) do
-      account |> Ecto.Changeset.change(totp_last_used_at: now()) |> Repo.update()
-    else
-      {:error, :invalid_code}
+    cond do
+      valid_code?(secret, code, account.totp_last_used_at) ->
+        account |> Ecto.Changeset.change(totp_last_used_at: now()) |> Repo.update()
+
+      is_binary(code) and RecoveryCodes.shaped?(code) ->
+        use_recovery_code(account, code)
+
+      true ->
+        {:error, :invalid_code}
     end
   end
 
   def verify_totp(_, _), do: {:error, :invalid_code}
+
+  defp use_recovery_code(account, code) do
+    case RecoveryCodes.take(account.recovery_codes || [], code) do
+      {:ok, rest} ->
+        Multi.new()
+        |> Multi.update(:account, Ecto.Changeset.change(account, recovery_codes: rest))
+        |> Audit.add(account, "account.recovery_code_used", :account, %{left: length(rest)})
+        |> Audit.commit(:account)
+
+      :error ->
+        {:error, :invalid_code}
+    end
+  end
+
+  @doc false
+  def valid_totp_code?(secret, code, since), do: valid_code?(secret, code, since)
 
   defp valid_code?(secret, code, since) when is_binary(code) do
     code = String.replace(code, ~r/\s/, "")

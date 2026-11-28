@@ -180,8 +180,8 @@ defmodule QPBX.Web.Layouts do
         </div>
       </div>
       <.link navigate={account_path(@current_account)} class="side-link" id="account">
-        <.icon name="hero-lock-closed" class="side-icon" />
-        <span>{gettext("Sign-in and sessions")}</span>
+        <.icon name="hero-user-circle" class="side-icon" />
+        <span>{gettext("My account")}</span>
       </.link>
       <.link href={~p"/logout"} method="delete" class="side-link" id="logout">
         <.icon name="hero-arrow-right-start-on-rectangle" class="side-icon rtl:rotate-180" />

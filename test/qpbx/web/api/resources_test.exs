@@ -538,6 +538,24 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert {204, nil} = api(k, :delete, "/v1/routes/#{id}")
     end
 
+    test "users: reset 2FA (a lost phone), never another tenant's user", %{tok: k} do
+      {201, %{"data" => %{"id" => id}}} =
+        api(k, :post, "/v1/users", %{
+          email: "lost#{unique()}@x.test",
+          name: "Lost",
+          role: "tenant_user"
+        })
+
+      user = Core.get_user(id)
+      secret = Core.new_totp_secret()
+      {:ok, _} = Core.enable_totp(user, secret, totp_code(secret))
+      assert {204, nil} = api(k, :post, "/v1/users/#{id}/reset-2fa")
+      refute Core.totp_enabled?(Core.get_user(id))
+
+      other = user_fixture(tenant_fixture(), "tenant_user")
+      assert {404, _} = api(k, :post, "/v1/users/#{other.id}/reset-2fa")
+    end
+
     test "ring groups: members in order, change, delete", %{tok: k} do
       {201, %{"data" => %{"id" => ext}}} =
         api(k, :post, "/v1/extensions", %{number: "101", name: "Dana"})

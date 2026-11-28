@@ -49,6 +49,12 @@ defmodule QPBX.Web.Api.UserController do
   def operation(:sign_out),
     do: op("Users", "End every session of a user", "admin", :tenant, response: nil)
 
+  def operation(:reset_2fa),
+    do:
+      op("Users", "Clear a user's 2FA and recovery codes (a lost phone)", "admin", :tenant,
+        response: nil
+      )
+
   def index(conn, params), do: paged(conn, Core.list_tenant_users(scope(conn)), params)
 
   def create(conn, params) do
@@ -85,6 +91,9 @@ defmodule QPBX.Web.Api.UserController do
 
   def sign_out(conn, %{"id" => id}),
     do: reply(conn, Core.sign_out_user(scope(conn), id, actor(conn)), 204)
+
+  def reset_2fa(conn, %{"id" => id}),
+    do: reply(conn, Core.reset_user_totp(scope(conn), id, actor(conn)), 204)
 
   defp maybe(params, key, fun) do
     case Map.fetch(params, key) do

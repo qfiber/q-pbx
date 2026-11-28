@@ -41,6 +41,12 @@ Kamailio gets its real config.
 
 ## Done
 
+- My account and recovery codes (2026-11-28, from review): a "My account" page for everyone
+  (name and language, password, 2FA on a new phone, on, or off for tenant users, recovery codes,
+  sessions); ten recovery codes handed over when 2FA is set up, each signing in once in place
+  of the 6-digit code; "Reset 2FA" for admins next to "New setup link" (portal and API).
+  Password resets stay with admins (a setup link); there is no self-service reset.
+
 - Language menu, credit, editable emails (2026-11-28, from review): the top bar's languages are a
   dropdown, each in its own script (ready for community languages); "Q-PBX by qFiber"
   (q-pbx.org), the version and the source code link (AGPL-3.0 section 13) at the bottom of the

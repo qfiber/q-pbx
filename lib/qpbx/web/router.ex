@@ -98,6 +98,7 @@ defmodule QPBX.Web.Router do
     post "/tenants/:tenant_id/users", TenantController, :add_admin
     post "/tenants/:tenant_id/users/:id/setup-link", TenantController, :setup_link
     post "/tenants/:tenant_id/users/:id/sign-out", TenantController, :sign_out
+    post "/tenants/:tenant_id/users/:id/reset-2fa", TenantController, :reset_2fa
     get "/plans", PlanController, :index
     post "/plans", PlanController, :create
     get "/plans/:id", PlanController, :show
@@ -137,6 +138,7 @@ defmodule QPBX.Web.Router do
     post "/platform-admins", AdminController, :create
     post "/platform-admins/:id/setup-link", AdminController, :setup_link
     post "/platform-admins/:id/sign-out", AdminController, :sign_out
+    post "/platform-admins/:id/reset-2fa", AdminController, :reset_2fa
 
     # Both kinds: a platform key sees the platform's, a tenant key its own
     get "/numbers", NumberController, :index
@@ -177,6 +179,7 @@ defmodule QPBX.Web.Router do
     delete "/users/:id", UserController, :delete
     post "/users/:id/setup-link", UserController, :setup_link
     post "/users/:id/sign-out", UserController, :sign_out
+    post "/users/:id/reset-2fa", UserController, :reset_2fa
     get "/ivrs", IvrController, :index
     post "/ivrs", IvrController, :create
     get "/ivrs/:id", IvrController, :show
@@ -239,6 +242,7 @@ defmodule QPBX.Web.Router do
     get "/2fa/setup", TotpController, :setup
     post "/2fa/setup", TotpController, :enable
     post "/2fa/skip", TotpController, :skip
+    post "/2fa/recovery", TotpController, :recovered
 
     get "/setup/:token", SetupController, :show
     put "/setup/:token", SetupController, :update
@@ -275,7 +279,7 @@ defmodule QPBX.Web.Router do
 
       # Shared page: full module name, not the surrounding scope's alias.
       scope "/", alias: false do
-        live "/account", QPBX.Web.Account.SessionsLive, :index, as: :platform_account
+        live "/account", QPBX.Web.Account.AccountLive, :index, as: :platform_account
         live "/api-keys", QPBX.Web.Account.ApiKeysLive, :index, as: :platform_api_keys
 
         live "/notifications", QPBX.Web.Account.NotificationsLive, :index,
@@ -334,7 +338,7 @@ defmodule QPBX.Web.Router do
 
       # Shared page: full module name, not the surrounding scope's alias.
       scope "/", alias: false do
-        live "/account", QPBX.Web.Account.SessionsLive, :index, as: :tenant_account
+        live "/account", QPBX.Web.Account.AccountLive, :index, as: :tenant_account
 
         live "/notifications", QPBX.Web.Account.NotificationsLive, :index,
           as: :tenant_notifications

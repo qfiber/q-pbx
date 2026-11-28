@@ -95,6 +95,24 @@ defmodule QPBX.Web.Tenant.UsersLive do
     end
   end
 
+  def handle_event("reset_2fa", %{"id" => id}, socket) do
+    case Core.reset_user_totp(socket.assigns.current_scope, id, socket.assigns.current_account) do
+      {:ok, user} ->
+        {:noreply,
+         socket
+         |> put_flash(
+           :info,
+           gettext("2FA of %{email} cleared: they set it up again at their next sign-in.",
+             email: user.email
+           )
+         )
+         |> load()}
+
+      _ ->
+        {:noreply, socket}
+    end
+  end
+
   def handle_event("sign_out", %{"id" => id}, socket) do
     case Core.sign_out_user(socket.assigns.current_scope, id, socket.assigns.current_account) do
       {:ok, n} ->
@@ -180,6 +198,24 @@ defmodule QPBX.Web.Tenant.UsersLive do
             </select>
           </form>
         </:col>
+        <:action :let={u}>
+          <.link
+            :if={Core.totp_enabled?(u)}
+            phx-click="reset_2fa"
+            phx-value-id={u.id}
+            id={"reset-2fa-#{u.id}"}
+            class="btn btn-ghost btn-xs"
+            title={gettext("Reset 2FA")}
+            data-confirm={
+              gettext(
+                "Clear the 2FA of %{email}? They set it up again at their next sign-in, and their sessions end.",
+                email: u.email
+              )
+            }
+          >
+            <.icon name="hero-device-phone-mobile" class="size-4" /> {gettext("Reset 2FA")}
+          </.link>
+        </:action>
         <:action :let={u}>
           <.link
             phx-click="setup_link"

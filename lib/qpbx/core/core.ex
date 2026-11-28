@@ -230,6 +230,22 @@ defmodule QPBX.Core do
   defdelegate enable_totp(account, secret, code), to: Accounts
   defdelegate verify_totp(account, code), to: Accounts
 
+  ## My account (QPBX.Core.OwnAccount)
+
+  alias QPBX.Core.OwnAccount
+  defdelegate update_my_profile(account, attrs, actor), to: OwnAccount, as: :update_profile
+
+  defdelegate change_my_password(account, current, attrs, keep),
+    to: OwnAccount,
+    as: :change_password
+
+  defdelegate set_my_totp(account, current, secret, code, keep), to: OwnAccount, as: :set_totp
+  defdelegate disable_my_totp(account, current, keep), to: OwnAccount, as: :disable_totp
+  defdelegate new_recovery_codes(account, current), to: OwnAccount
+  defdelegate first_recovery_codes(account), to: OwnAccount
+  defdelegate recovery_codes_left(account), to: OwnAccount
+  defdelegate reset_totp(account, actor), to: OwnAccount
+
   ## A tenant's users (tenant admins; see QPBX.Core.Users)
 
   defdelegate list_tenant_users(scope), to: QPBX.Core.Users, as: :list
@@ -244,6 +260,7 @@ defmodule QPBX.Core do
 
   @doc "A tenant admin issues a new setup link for one of the tenant's users: `{:ok, user, token}`."
   defdelegate user_setup_link(scope, user_id, actor), to: QPBX.Core.Users, as: :setup_link
+  defdelegate reset_user_totp(scope, user_id, actor), to: QPBX.Core.Users, as: :reset_totp
 
   @doc "A tenant admin ends every session of one of the tenant's users: `{:ok, count}`."
   defdelegate sign_out_user(scope, user_id, actor), to: QPBX.Core.Users, as: :sign_out

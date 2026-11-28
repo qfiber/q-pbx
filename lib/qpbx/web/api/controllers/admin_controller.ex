@@ -34,6 +34,12 @@ defmodule QPBX.Web.Api.AdminController do
         response: nil
       )
 
+  def operation(:reset_2fa),
+    do:
+      op("Platform admins", "Clear a platform admin's 2FA and recovery codes", "admin", :platform,
+        response: nil
+      )
+
   def index(conn, params), do: paged(conn, Core.list_platform_admins(), params)
 
   def create(conn, params) do
@@ -48,6 +54,9 @@ defmodule QPBX.Web.Api.AdminController do
 
   def sign_out(conn, %{"id" => id}),
     do: with_admin(id, &reply(conn, Core.revoke_sessions(&1, conn.assigns.api_key), 204))
+
+  def reset_2fa(conn, %{"id" => id}),
+    do: with_admin(id, &reply(conn, Core.reset_totp(&1, conn.assigns.api_key), 204))
 
   defp with_admin(id, fun) do
     case Ecto.UUID.cast(id) do

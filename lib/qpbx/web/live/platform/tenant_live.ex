@@ -103,6 +103,23 @@ defmodule QPBX.Web.Platform.TenantLive do
     end
   end
 
+  def handle_event("reset_2fa", %{"id" => id}, socket) do
+    with %User{} = user <- Enum.find(socket.assigns.users, &(&1.id == id)),
+         {:ok, _} <- Core.reset_totp(user, socket.assigns.current_account) do
+      {:noreply,
+       socket
+       |> put_flash(
+         :info,
+         gettext("2FA of %{email} cleared: they set it up again at their next sign-in.",
+           email: user.email
+         )
+       )
+       |> assign(users: Core.list_users(%Core.Scope{kind: :platform}, socket.assigns.tenant))}
+    else
+      _ -> {:noreply, socket}
+    end
+  end
+
   def handle_event("sign_out", %{"id" => id}, socket) do
     with %User{} = user <- Enum.find(socket.assigns.users, &(&1.id == id)),
          {:ok, n} <- Core.revoke_sessions(user, socket.assigns.current_account) do
@@ -235,6 +252,24 @@ defmodule QPBX.Web.Platform.TenantLive do
             {role_label(User.role(u))}
           </.chip>
         </:col>
+        <:action :let={u}>
+          <.link
+            :if={Core.totp_enabled?(u)}
+            phx-click="reset_2fa"
+            phx-value-id={u.id}
+            id={"reset-2fa-#{u.id}"}
+            class="btn btn-ghost btn-xs"
+            title={gettext("Reset 2FA")}
+            data-confirm={
+              gettext(
+                "Clear the 2FA of %{email}? They set it up again at their next sign-in, and their sessions end.",
+                email: u.email
+              )
+            }
+          >
+            <.icon name="hero-device-phone-mobile" class="size-4" /> {gettext("Reset 2FA")}
+          </.link>
+        </:action>
         <:action :let={u}>
           <.link
             phx-click="setup_link"

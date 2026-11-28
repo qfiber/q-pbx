@@ -197,6 +197,11 @@ defmodule QPBX.Web.PortalTest do
         [secret32] = Regex.run(~r{id="totp-secret">([A-Z2-7]+)<}, page, capture: :all_but_first)
         secret = Base.decode32!(secret32, padding: false)
         conn = post(recycle(conn), ~p"/2fa/setup", totp: %{code: totp_code(secret, -1)})
+        # The recovery codes are shown once, before the portal.
+        page = html_response(conn, 200)
+        codes = Regex.scan(~r|<li>([a-z2-9]{5}-[a-z2-9]{5})</li>|, page, capture: :all_but_first)
+        assert length(codes) == 10
+        conn = post(recycle(conn), ~p"/2fa/recovery", recovery: %{saved: "true"})
         assert redirected_to(conn) == ~p"/app"
 
         # Later: log out, choose the language, log in with password and 2FA.

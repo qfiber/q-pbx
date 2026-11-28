@@ -29,6 +29,13 @@ export async function submit(page, form) {
   await Promise.all([page.waitForNavigation({ waitUntil: "networkidle0", timeout: 60000 }).catch(() => {}), page.click(`${form} button[type=submit], ${form} button`)]);
 }
 
+// After 2FA setup the recovery codes are shown once: confirm they are saved and go on.
+export async function savedRecoveryCodes(page) {
+  if (!(await page.$("#recovery-form"))) return;
+  await page.click('#recovery-form input[name="recovery[saved]"]');
+  await submit(page, "#recovery-form");
+}
+
 export async function fill(page, values) {
   for (const [name, value] of Object.entries(values)) {
     const el = await page.$(`[name="${name}"]`);
