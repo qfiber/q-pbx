@@ -1,0 +1,116 @@
+defmodule QPBX.Telephony.Features do
+  @moduledoc """
+  Feature codes dialled from a phone (`QPBX.Core.FeatureCodes`, the tenant's codes in the
+  snapshot), turned into the call process's next action:
+
+    * `voicemail` the caller's mailbox; `echo` the echo test;
+    * `dnd_on`, `dnd_off`, `dnd_toggle`; `forward_*_on<number>` and `forward_*_off`:
+      `%{op: :feature, change: {field, value}}` on the calling extension (the number after the
+      code is an extension or a number to dial, kept E.164);
+    * `pickup_any` and `pickup<extension>`: `%{op: :pickup, ext_id: id | nil}`;
+    * `office_closed<code>`: a time condition's "closed now".
+
+  Not a feature code: nil. A code with a wrong suffix: refused as unallocated.
+  """
+  alias QPBX.Core.Numbers
+  alias QPBX.Telephony.Router
+
+  @fields %{
+    "forward_all" => :forward_always,
+    "forward_busy" => :forward_busy,
+    "forward_no_answer" => :forward_no_answer
+  }
+
+  def plan(target, %{} = t) do
+    codes = Map.get(t, :feature_codes) || QPBX.Core.feature_code_defaults()
+
+    # Longest code first: a suffix code never shadows a longer exact one.
+    codes
+    |> Enum.sort_by(fn {_, c} -> -String.length(c) end)
+    |> Enum.find_value(fn {name, code} -> match(name, code, target) end)
+    |> case do
+      nil -> nil
+      {name, rest} -> action(name, rest, t)
+    end
+  end
+
+  defp match(name, code, target) do
+    cond do
+      target == code and not QPBX.Core.feature_code_suffix?(name) ->
+        {name, ""}
+
+      QPBX.Core.feature_code_suffix?(name) and String.starts_with?(target, code) and
+          target != code ->
+        {name, String.replace_prefix(target, code, "")}
+
+      # A suffix code alone (*72 without a number).
+      target == code ->
+        {name, ""}
+
+      true ->
+        nil
+    end
+  end
+
+  defp action("voicemail", _, _), do: %{op: :voicemail_menu}
+  defp action("echo", _, _), do: Router.echo()
+  defp action("dnd_on", _, _), do: %{op: :feature, change: {:dnd, true}}
+  defp action("dnd_off", _, _), do: %{op: :feature, change: {:dnd, false}}
+  defp action("dnd_toggle", _, _), do: %{op: :feature, change: {:dnd, :toggle}}
+
+  defp action("forward_" <> _ = name, rest, t) do
+    {kind, onoff} = split(name)
+    field = Map.fetch!(@fields, kind)
+
+    case {onoff, rest} do
+      {"off", _} ->
+        %{op: :feature, change: {field, nil}}
+
+      {"on", rest} ->
+        case target(rest, t) do
+          nil -> Router.reject("UNALLOCATED_NUMBER")
+          to -> %{op: :feature, change: {field, to}}
+        end
+    end
+  end
+
+  defp action("pickup_any", _, _), do: %{op: :pickup, ext_id: nil}
+
+  defp action("pickup", rest, t) do
+    case Router.extension(t, rest) do
+      %{id: id} -> %{op: :pickup, ext_id: id}
+      nil -> Router.reject("UNALLOCATED_NUMBER")
+    end
+  end
+
+  defp action("office_closed", rest, t) do
+    with {n, ""} <- Integer.parse(rest),
+         %{} <- Enum.find(Map.get(t, :time_conditions, []), &(&1.code == n)),
+         do: %{op: :toggle_time_condition, code: n},
+         else: (_ -> Router.reject("UNALLOCATED_NUMBER"))
+  end
+
+  defp action(_, _, _), do: nil
+
+  # "forward_busy_on" -> {"forward_busy", "on"}
+  defp split(name) do
+    [onoff | rest] = name |> String.split("_") |> Enum.reverse()
+    {rest |> Enum.reverse() |> Enum.join("_"), onoff}
+  end
+
+  # Where to forward: one of the tenant's extensions, or an outside number (E.164).
+  defp target("", _t), do: nil
+
+  defp target(digits, t) do
+    cond do
+      Router.extension(t, digits) ->
+        digits
+
+      match?({:ok, _}, Numbers.to_e164(digits, t.rule)) ->
+        elem(Numbers.to_e164(digits, t.rule), 1)
+
+      true ->
+        nil
+    end
+  end
+end

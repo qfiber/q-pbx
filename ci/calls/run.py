@@ -74,9 +74,9 @@ def register(ip, port, user, password, domain):
 def answer(ip, port, name, code=200, timeout=30):
     """Starts an answering SIPp in the background (it answers, or refuses with 503, one call
     and stops); `done/1` says whether it did."""
-    scenario = "answer" if code == 200 else "refuse"
+    scenario = {200: "answer", 180: "ring"}.get(code, "refuse")
     p = subprocess.Popen(SSH + [sipp(scenario, ip, port, name, {}, "", timeout, calls=0)], stdout=subprocess.PIPE, text=True)
-    p.qpbx = (name, ip, "ANSWERED" if code == 200 else "REFUSED")
+    p.qpbx = (name, ip, {200: "ANSWERED", 180: "CANCELLED"}.get(code, "REFUSED"))
     return p
 
 
@@ -152,7 +152,7 @@ def call_keys(to, keys, slow=False):
 
 
 ssh(f"mkdir -p {WORK}")
-for f in ("register.xml", "answer.xml", "refuse.xml", "call_phone.xml", "call_phone_audio.xml", "call_carrier.xml",
+for f in ("register.xml", "answer.xml", "refuse.xml", "ring.xml", "call_phone.xml", "call_phone_audio.xml", "call_carrier.xml",
           "call_carrier_keys1_audio.xml", "call_carrier_keys2_audio.xml", "call_carrier_keys3_audio.xml",
           "call_carrier_keys3slow_audio.xml"):
     subprocess.run(SSH + [f"cat > {WORK}/{f}"], input=open(os.path.join(HERE, "scenarios", f)).read(), text=True, check=True)
@@ -444,6 +444,46 @@ IO.puts("JSON" <> Jason.encode!(%{hold: get.("hold_music"), ring: get.("transfer
     e = done(a)
     ok = got.get("r") == "200" and e == 0 and "hold-" in str(vars_.get("hold")) and vars_.get("hold") == vars_.get("ring")
     check("hold music: the menu connects with it, and it is set for hold", ok, f"{got.get('r')}, answer exit {e}, {vars_}")
+
+    # Feature codes from 101's phone: do not disturb on and off, forwarding on and off, each
+    # said back and saved on the extension.
+    def ext101():
+        st, body = api("GET", "/v1/extensions")
+        return next((e for e in (body or {}).get("data", []) if e["number"] == "101"), {})
+
+    r1 = call("127.0.0.81", 5062, "101", "*78", A, S["pwa"]["101"], talk_ms=2000)
+    on = ext101().get("dnd")
+    r2 = call("127.0.0.81", 5062, "101", "*79", A, S["pwa"]["101"], talk_ms=2000)
+    off = ext101().get("dnd")
+    check("feature codes: *78 and *79 turn do not disturb on and off", (r1, r2, on, off) == ("200", "200", True, False), f"{r1}, {r2}, {on}, {off}")
+    r1 = call("127.0.0.81", 5062, "101", "*720501234567", A, S["pwa"]["101"], talk_ms=2000)
+    fwd = ext101().get("forward_always")
+    r2 = call("127.0.0.81", 5062, "101", "*73", A, S["pwa"]["101"], talk_ms=2000)
+    check("feature codes: *72 with a number forwards all calls, *73 stops", r1 == "200" and fwd == "+972501234567" and ext101().get("forward_always") is None and r2 == "200", f"{r1}, {fwd}, {r2}")
+
+    # Pickup: the number rings 102, which never answers; 101 dials **102 and gets the call.
+    app(f'''
+t = QPBX.Core.get_tenant!("{S['ta']}")
+s = QPBX.Core.scope_for(hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t)))
+did = Enum.find(QPBX.Core.list_dids(s), &(&1.number == "{DID}"))
+e102 = Enum.find(QPBX.Core.list_extensions(s), &(&1.number == "102"))
+{{:ok, _}} = QPBX.Core.update_extension(s, e102, %{{no_answer_seconds: 20}}, {{:system, "ci"}})
+{{:ok, _}} = QPBX.Core.set_did_destination(s, did, %{{destination_type: "extension", destination_id: e102.id}}, {{:system, "ci"}})
+IO.puts("JSON{{}}")
+''')
+    time.sleep(1)
+    import threading
+    for code, label in [("**102", "**102 picks up the call ringing 102"), ("*8", "*8 picks up a call ringing any extension")]:
+        ring = answer("127.0.0.82", 5061, "a102", code=180, timeout=30)
+        time.sleep(1)
+        got = {}
+        th = threading.Thread(target=lambda: got.update(r=call("127.0.0.71", 5090, "carrier", "0" + DID[4:], "127.0.0.1", talk_ms=8000)))
+        th.start()
+        time.sleep(3)
+        r = call("127.0.0.81", 5062, "101", code, A, S["pwa"]["101"], talk_ms=3000)
+        th.join()
+        e = done(ring)
+        check(f"pickup: {label}", r == "200" and got.get("r") == "200" and e == 0, f"picker {r}, caller {got.get('r')}, ringing phone cancelled {e == 0}")
 
     # Call records of all of the above, in tenant A.
     time.sleep(6)

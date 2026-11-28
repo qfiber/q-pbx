@@ -27,6 +27,7 @@ plans and `/platform/plans/:id` to edit one, firewall, trunks, numbers, numberin
 `/app/numbers` (each number's destination: the form shows the fields of the kind picked),
 `/app/ring-groups`, `/app/ring-groups/new`, `/app/ring-groups/:id` (members in order, added
 and removed with `members_sort`/`members_drop`; each member's own ring time),
+`/app/feature-codes` (each code, its default beside a changed one; `/v1/feature-codes`),
 `/app/ivrs`, `/app/ivrs/new`, `/app/ivrs/:id` (the greeting and the wrong-key message each as
 one select of the tenant's and the system prompts, keys with the shared destination picker,
 ring tone or hold music while connecting), the prompts page's "Use as hold music"

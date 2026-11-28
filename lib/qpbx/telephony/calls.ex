@@ -55,6 +55,29 @@ defmodule QPBX.Telephony.Calls do
 
   def summary(_), do: nil
 
+  @doc """
+  Claims a call that is ringing (not answered) in `tenant_id`: ringing extension `ext_id`, or
+  any extension when nil. The call gives itself up (`QPBX.Telephony.Call`) and returns its
+  channel to intercept: `{:ok, uuid}` or `:none`.
+  """
+  # shortcut: asks each live call in turn; index ringing calls by tenant if a node carries
+  # thousands of calls at once.
+  def claim_ringing(tenant_id, ext_id, except) do
+    @registry
+    |> Registry.select([{{:"$1", :"$2", :_}, [], [{{:"$1", :"$2"}}]}])
+    |> Enum.reject(fn {uuid, _} -> uuid == except end)
+    |> Enum.find_value(:none, fn {_, pid} ->
+      try do
+        case GenServer.call(pid, {:claim, tenant_id, ext_id}, 1_000) do
+          {:ok, uuid} -> {:ok, uuid}
+          _ -> nil
+        end
+      catch
+        :exit, _ -> nil
+      end
+    end)
+  end
+
   @doc "Summaries of every live call on this node."
   def summaries do
     @registry

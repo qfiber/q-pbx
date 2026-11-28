@@ -75,6 +75,14 @@ defmodule QPBX.Core do
   defdelegate update_ring_group(scope, group, attrs, actor), to: QPBX.Core.RingGroups, as: :update
   defdelegate delete_ring_group(scope, group, actor), to: QPBX.Core.RingGroups, as: :delete
 
+  ## Feature codes (QPBX.Core.FeatureCodes)
+
+  defdelegate feature_codes(scope), to: QPBX.Core.FeatureCodes, as: :codes
+  defdelegate feature_code_defaults(), to: QPBX.Core.FeatureCodes, as: :defaults
+  defdelegate feature_code_names(), to: QPBX.Core.FeatureCodes, as: :names
+  defdelegate feature_code_suffix?(name), to: QPBX.Core.FeatureCodes, as: :suffix?
+  defdelegate save_feature_codes(scope, codes, actor), to: QPBX.Core.FeatureCodes, as: :save
+
   ## IVR menus (QPBX.Core.Ivrs)
 
   defdelegate list_ivrs(scope), to: QPBX.Core.Ivrs, as: :list

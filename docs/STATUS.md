@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-4 done; next task 4-5. Phases 1 to 3 done.
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-5 done; next task 4-6. Phases 1 to 3 done.
 **Last updated:** 2026-11-28
 
 ## Phase 1 goal
@@ -40,6 +40,15 @@ not as empty stubs now. `notify` starts in phase 1 with only the setup-link mail
 Kamailio gets its real config.
 
 ## Done
+
+- 4-5 Feature codes (done, 2026-11-28): `/app/feature-codes` and `/v1/feature-codes`. FreePBX's
+  defaults, editable per tenant: voicemail `*97`, echo `*43`, do not disturb `*78`/`*79`/`*76`,
+  forwarding all `*72<number>`/`*73`, busy `*90`/`*91`, no answer `*52`/`*53`, pickup `*8` (any
+  ringing extension) and `**<extension>`, the office-closed switch `*28<code>`. Lab: the SIPp
+  suite 33/33 with four new checks (do not disturb on and off, forwarding on and off, said back
+  and saved; a carrier call ringing 102 picked up by 101 with `**102` and with `*8`, the ringing
+  phone cancelled, the call ending cleanly when the picker hangs up). Park and retrieve move to
+  4-6, recording on demand to 4-7.
 
 - My account and recovery codes (2026-11-28, from review): a "My account" page for everyone
   (name and language, password, 2FA on a new phone, on, or off for tenant users, recovery codes,
@@ -731,7 +740,7 @@ Kamailio gets its real config.
 
 ## In progress
 
-- 4-5 Feature codes (next).
+- 4-6 Call parking (next).
   (Meow end to end) waits for call control (2-5).
 
 ## Next

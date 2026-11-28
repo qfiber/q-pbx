@@ -556,6 +556,15 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert {404, _} = api(k, :post, "/v1/users/#{other.id}/reset-2fa")
     end
 
+    test "feature codes: read, change, a clash refused", %{tok: k} do
+      assert {200, %{"data" => %{"dnd_on" => "*78"}}} = api(k, :get, "/v1/feature-codes")
+
+      assert {200, %{"data" => %{"dnd_on" => "*21"}}} =
+               api(k, :put, "/v1/feature-codes", %{dnd_on: "*21"})
+
+      assert {400, _} = api(k, :put, "/v1/feature-codes", %{dnd_off: "*2"})
+    end
+
     test "ring groups: members in order, change, delete", %{tok: k} do
       {201, %{"data" => %{"id" => ext}}} =
         api(k, :post, "/v1/extensions", %{number: "101", name: "Dana"})

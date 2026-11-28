@@ -180,6 +180,8 @@ defmodule QPBX.Web.Router do
     post "/users/:id/setup-link", UserController, :setup_link
     post "/users/:id/sign-out", UserController, :sign_out
     post "/users/:id/reset-2fa", UserController, :reset_2fa
+    get "/feature-codes", FeatureCodeController, :show
+    put "/feature-codes", FeatureCodeController, :update
     get "/ivrs", IvrController, :index
     post "/ivrs", IvrController, :create
     get "/ivrs/:id", IvrController, :show
@@ -310,6 +312,7 @@ defmodule QPBX.Web.Router do
       live "/audit", AuditLive, :index
       live "/numbers", NumbersLive, :index
       live "/prompts", PromptsLive, :index
+      live "/feature-codes", FeatureCodesLive, :index
       live "/ivrs", IvrsLive, :index
       live "/ivrs/new", IvrsLive, :new
       live "/ivrs/:id", IvrsLive, :edit

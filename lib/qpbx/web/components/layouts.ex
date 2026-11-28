@@ -465,6 +465,8 @@ defmodule QPBX.Web.Layouts do
            {gettext("Time conditions"), ~p"/app/time-conditions", "nav-time-conditions",
             "hero-clock"},
            {gettext("Prompts"), ~p"/app/prompts", "nav-prompts", "hero-speaker-wave"},
+           {gettext("Feature codes"), ~p"/app/feature-codes", "nav-feature-codes",
+            "hero-hashtag"},
            {gettext("Outbound routes"), ~p"/app/routes", "nav-routes", "hero-arrows-right-left"},
            {gettext("Number format"), ~p"/app/number-format", "nav-number-format",
             "hero-adjustments-horizontal"}

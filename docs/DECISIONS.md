@@ -2,6 +2,19 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-11-28: Feature codes (4-5)
+
+- **FreePBX's default codes** (`*97`, `*78`/`*79`/`*76`, `*72`/`*73`, `*90`/`*91`, `*52`/`*53`,
+  `*8`, `**`), so phones and habits carry over from the system Q-PBX replaces; each tenant can
+  change any of them, and only the changes are stored.
+- **A code may not begin another**: a phone dials digits with no end mark, so `*7` beside
+  `*72` could never be told apart.
+- **Forwarding codes take the number after the code** (`*72<number>`). Rejected: asking for it
+  with a prompt (more steps for a call that is usually dialled from a phone's speed key).
+- **Pickup takes the caller's channel with FreeSWITCH's `intercept`**, after the ringing call
+  has given itself up, so its no-answer step never runs. Park and retrieve come with call
+  parking (4-6), recording on demand with recording (4-7).
+
 ## 2026-11-28: My account and recovery codes
 
 - **Everyone has a "My account" page**: name and language, password, 2FA (a new phone; on;

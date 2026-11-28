@@ -110,6 +110,12 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   optional `number`. Extensions and ring groups share the short numbers (`Dialable`): a number
   taken by one is refused for the other. Audit `ring_group.create/update/delete`;
   `ConfigChanged` kind `ring_groups`.
+- Feature codes (tenant scope, `QPBX.Core.FeatureCodes`, table `feature_codes` holding only a
+  tenant's changes): `feature_codes/1` (name => code, defaults merged), `feature_code_defaults/0`,
+  `feature_code_names/0`, `feature_code_suffix?/1` (takes digits after it),
+  `save_feature_codes/3` (`{:ok, codes}` or `{:error, %{name => message}}`: `*` or `#` then digits
+  or `*`, 2 to 6 characters, none the start of another; an empty one is the default). Audit
+  `feature_codes.update`; `ConfigChanged` kind `feature_codes`; the snapshot carries them.
 - IVR menus (tenant scope, `QPBX.Core.Ivr`): `list_ivrs/1`, `get_ivr!/2`, `change_ivr/2`,
   `create_ivr/3` (up to the plan's `max_ivrs`), `update_ivr/4`, `delete_ivr/3`. A greeting
   (`prompt_id`, a tenant prompt, or `system_prompt`, a system prompt's path, not both; Core

@@ -72,6 +72,9 @@ defmodule QPBX.Telephony.Call do
       ivr: nil,
       # The tenant's hold music file (looked up on the first dial; false: none).
       hold: nil,
+      # Another phone picked this call up while it rang (feature code): the ringing ends
+      # without its no-answer step, and the call ends with that conversation.
+      picked: false,
       # call.* events (QPBX.Telephony.Call.Events): direction, the current dial rings,
       # extensions rung, connected to someone.
       direction: nil,
@@ -116,6 +119,18 @@ defmodule QPBX.Telephony.Call do
   end
 
   @doc false
+  # Calls.claim_ringing/3: a phone picks this call up while an extension rings for it.
+  @impl true
+  def handle_call({:claim, tid, ext_id}, _from, s) do
+    if pickable?(s, tid, ext_id) do
+      Logger.info("call #{s.call.uuid}: picked up while ringing")
+      {:reply, {:ok, s.call.uuid}, s |> leave_current() |> Map.put(:picked, true)}
+    else
+      {:reply, :no, s}
+    end
+  end
+
+  @doc false
   # Calls.summary/1: what the live-calls API shows.
   @impl true
   def handle_call(:summary, _from, s) do
@@ -149,6 +164,18 @@ defmodule QPBX.Telephony.Call do
     else
       {:noreply, s}
     end
+  end
+
+  # Picked up: the interrupted ringing is not a no-answer.
+  def handle_info({:event, "CHANNEL_EXECUTE_COMPLETE", e}, %{picked: true, pending: id} = s)
+      when id != nil do
+    if e["Application-UUID"] == id, do: {:noreply, %{s | pending: nil}}, else: {:noreply, s}
+  end
+
+  # Picked up, then that conversation ended: so does the call.
+  def handle_info({:event, "CHANNEL_UNBRIDGE", _e}, %{picked: true} = s) do
+    Connection.hangup(s.call.uuid, "NORMAL_CLEARING")
+    {:noreply, s}
   end
 
   def handle_info({:event, "CHANNEL_EXECUTE_COMPLETE", e}, %{pending: id, action: action} = s)
@@ -360,7 +387,7 @@ defmodule QPBX.Telephony.Call do
   # *28<code>: switches the time condition, then says which way ("enabled": closed now).
   defp run(%{op: :toggle_time_condition, code: code}, s) do
     scope = %QPBX.Core.Scope{kind: :tenant, tenant_id: s.tenant_id}
-    who = {:system, "phone #{s.caller_ext && s.caller_ext.number} (*28#{code})"}
+    who = {:system, "phone #{s.caller_ext && s.caller_ext.number} (office closed, #{code})"}
 
     prompt =
       case QPBX.Core.toggle_time_condition(scope, code, who) do
@@ -369,21 +396,46 @@ defmodule QPBX.Telephony.Call do
         _ -> "ivr/ivr-no_route_destination.wav"
       end
 
-    for {app, arg} <- [
-          {"answer", ""},
-          {"sleep", "500"},
-          {"playback", prompt},
-          {"hangup", "NORMAL_CLEARING"}
-        ],
-        do: Connection.execute(s.call.uuid, app, arg, Ecto.UUID.generate())
-
-    %{s | action: nil}
+    say(prompt, s)
   end
 
   # An IVR menu: plays, collects keys, then routes (ivr_next/2).
   defp run(%{op: :ivr} = a, s) do
     {apps, ivr} = IvrFlow.start(a, s.tenant_id)
     flow(apps, %{s | ivr: ivr, action: a})
+  end
+
+  # A feature code changing the calling extension (do not disturb, forwarding): said back.
+  defp run(%{op: :feature, change: {field, value}}, %{caller_ext: %{id: ext_id}} = s) do
+    scope = %QPBX.Core.Scope{kind: :tenant, tenant_id: s.tenant_id}
+    who = {:system, "phone #{s.caller_ext.number} (feature code)"}
+
+    prompt =
+      with %{} = ext <- QPBX.Core.get_extension!(scope, ext_id),
+           value = if(value == :toggle, do: not ext.dnd, else: value),
+           {:ok, _} <- QPBX.Core.update_extension(scope, ext, %{field => value}, who) do
+        if value in [nil, false], do: "ivr/ivr-disabled.wav", else: "ivr/ivr-enabled.wav"
+      else
+        _ -> "ivr/ivr-no_route_destination.wav"
+      end
+
+    say(prompt, s)
+  end
+
+  defp run(%{op: :feature}, s), do: run(%{op: :reject, cause: "CALL_REJECTED"}, s)
+
+  # A feature code picking up a ringing call: this channel takes the caller's (intercept).
+  defp run(%{op: :pickup, ext_id: ext_id}, s) do
+    case Calls.claim_ringing(s.tenant_id, ext_id, s.call.uuid) do
+      {:ok, uuid} ->
+        for {app, arg} <- [{"answer", ""}, {"intercept", uuid}],
+            do: Connection.execute(s.call.uuid, app, arg, Ecto.UUID.generate())
+
+        %{s | action: nil}
+
+      :none ->
+        run(%{op: :reject, cause: "UNALLOCATED_NUMBER"}, s)
+    end
   end
 
   # A dial to a carrier passes call admission first (once per destination number).
@@ -401,6 +453,31 @@ defmodule QPBX.Telephony.Call do
   end
 
   defp run(%{op: :dial} = action, s), do: dial(action, s)
+
+  # Answers, says one prompt (a feature code's result) and hangs up.
+  defp say(prompt, s) do
+    for {app, arg} <- [
+          {"answer", ""},
+          {"sleep", "500"},
+          {"playback", prompt},
+          {"hangup", "NORMAL_CLEARING"}
+        ],
+        do: Connection.execute(s.call.uuid, app, arg, Ecto.UUID.generate())
+
+    %{s | action: nil}
+  end
+
+  # Ringing (a dial under way, not answered) for that extension, or any, in that tenant; never
+  # a call out to a carrier.
+  defp pickable?(%{tenant_id: tid, answered: false, picked: false, pending: p} = s, tid, ext_id)
+       when p != nil do
+    action = s.action || %{}
+
+    action[:op] == :dial and is_nil(action[:trunk_call]) and
+      (is_nil(ext_id) or action[:ext_id] == ext_id)
+  end
+
+  defp pickable?(_s, _tid, _ext_id), do: false
 
   defp mailbox(nil, _ext_id), do: nil
 

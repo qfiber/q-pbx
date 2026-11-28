@@ -8,8 +8,9 @@ defmodule QPBX.Telephony.Router do
     * `%{op: :reject, cause: freeswitch_cause}`
     * `%{op: :voicemail, ext_id, ext_number, reason: :busy | :unavailable, otherwise: action}`
       the extension's mailbox takes a message (`otherwise` when it has none);
-    * `%{op: :voicemail_menu}` the caller's own mailbox (`*97`);
-    * `%{op: :toggle_time_condition, code: n}` "closed now" on or off (`*28<code>`).
+    * feature codes (`QPBX.Telephony.Features`, the tenant's codes): `%{op: :voicemail_menu}`,
+      `%{op: :feature, change: {field, value}}`, `%{op: :pickup, ext_id}`,
+      `%{op: :toggle_time_condition, code: n}`, the echo test.
 
   Covered: phone to extension (all its devices ring), phone to an outside number (outbound
   route, trunks in failover order, caller ID per trunk), emergency numbers, carrier to a
@@ -20,11 +21,6 @@ defmodule QPBX.Telephony.Router do
   alias QPBX.Telephony.Destinations
 
   @max_hops 5
-  # A diagnostic feature code ahead of phase 4's full set: answers, plays a prompt, echoes.
-  @echo "*43"
-  @voicemail "*97"
-  # *28<code>: a time condition's "closed now" on and off.
-  @toggle "*28"
   # Where FreeSWITCH reaches phones and carriers: always through Kamailio.
   @edge "sip:127.0.0.1:5060"
 
@@ -76,18 +72,15 @@ defmodule QPBX.Telephony.Router do
 
   def transfer(_call, _target, _ctx), do: reject("CALL_REJECTED")
 
-  # A destination inside a tenant: the echo test, an extension, or a number.
-  defp plan_target(@echo, _caller, _ctx), do: echo()
-  defp plan_target(@voicemail, _caller, _ctx), do: %{op: :voicemail_menu}
-
-  defp plan_target(@toggle <> code, _caller, %{tenant: t}) do
-    with {n, ""} <- Integer.parse(code),
-         %{} <- Enum.find(Map.get(t, :time_conditions, []), &(&1.code == n)),
-         do: %{op: :toggle_time_condition, code: n},
-         else: (_ -> reject("UNALLOCATED_NUMBER"))
+  # A destination inside a tenant: a feature code, an extension, a ring group, or a number.
+  defp plan_target(target, caller, %{tenant: t} = ctx) do
+    case QPBX.Telephony.Features.plan(target, t) do
+      nil -> plan_dialled(target, caller, ctx)
+      action -> action
+    end
   end
 
-  defp plan_target(target, caller, %{tenant: t} = ctx) do
+  defp plan_dialled(target, caller, %{tenant: t} = ctx) do
     case extension(t, target) || ring_group(t, target) do
       %QPBX.Core.RingGroup{} = group ->
         QPBX.Telephony.RingGroups.route(group, caller, ctx, 0)
@@ -106,7 +99,8 @@ defmodule QPBX.Telephony.Router do
   # The echo test: a FreeSWITCH loopback channel that plays a short tone prompt, then echoes
   # (QPBX.Telephony.Dialplan serves it to loopback channels only). Bridged like any answered
   # call, so transfers to and from it work.
-  defp echo do
+  @doc false
+  def echo do
     %{
       op: :dial,
       dial: "loopback/#{QPBX.Telephony.Dialplan.echo_destination()}/public/XML",

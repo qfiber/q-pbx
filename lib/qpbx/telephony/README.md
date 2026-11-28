@@ -125,6 +125,17 @@ removed when the prompt is unmarked or deleted. The call process exports `hold_m
 first dial, so whichever side holds, the other hears it. FreeSWITCH takes key presses in every
 form (`liberal-dtmf`: RFC 2833, SIP INFO, in-band).
 
+**Feature codes (`Features`, 4-5):** the router asks `Features.plan/2` first, with the tenant's
+codes from the snapshot (`feature_codes`, defaults from `QPBX.Core.FeatureCodes`): voicemail,
+echo, do not disturb on/off/toggle, forwarding on (with an extension or a number, kept E.164)
+and off for all, busy and no answer; the call process saves the change on the calling
+extension (audited as the phone) and says "enabled" or "disabled". Pickup: `pickup<ext>` or
+`pickup_any` asks `Calls.claim_ringing/3` for a call of the tenant ringing that extension (or
+any; a dial to a carrier is never picked up); the ringing call marks itself `picked` (its
+interrupted bridge is no no-answer; the end of the new conversation hangs it up) and returns
+its channel, which the picker answers and `intercept`s. Ring groups are picked up with
+`pickup_any` only (their dial has no single extension).
+
 **Time conditions (4-3):** `Destinations` sends a `time_condition` to its open or closed
 destination by `QPBX.Core.time_condition_open?/4` with the tenant's time zone and holidays from
 the snapshot (`ctx.now` when given, for tests; else the clock). `*28<code>` from a phone plans

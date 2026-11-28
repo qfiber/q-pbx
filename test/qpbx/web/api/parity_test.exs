@@ -22,6 +22,7 @@ defmodule QPBX.Web.Api.ParityTest do
   }
 
   @parity %{
+    "tenant/feature_codes_live" => %{"save" => "PUT /v1/feature-codes"},
     "tenant/ivrs_live" => %{
       "save" => "POST /v1/ivrs",
       "delete" => "DELETE /v1/ivrs/:id"
