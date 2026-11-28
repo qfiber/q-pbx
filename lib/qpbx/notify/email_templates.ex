@@ -2,8 +2,8 @@ defmodule QPBX.Notify.EmailTemplates do
   @moduledoc """
   The emails the platform sends, as templates a platform admin can reword per language: a
   subject and a plain text with placeholders in braces (`{name}`). A kind nobody reworded uses
-  the built-in text, translated (`default/2`). The HTML part is made from the text: escaped,
-  paragraphs by blank lines, links clickable, right to left for such languages.
+  the built-in text, translated (`default/2`). The HTML part puts the text in the branded
+  layout (`QPBX.Notify.EmailLayout`): logo, paragraphs, buttons, footer, the alert's colour.
 
   Kinds (`kinds/0`) and their placeholders (`placeholders/1`; `required/1` must stay):
   `setup_link`, `voicemail`, `alert_raised`, `alert_repeated`, `alert_resolved`, `test`.
@@ -94,21 +94,55 @@ defmodule QPBX.Notify.EmailTemplates do
 
   @doc """
   The email for `kind` in `locale` with `values` (placeholder name => text):
-  `%{subject, text, html}`. A placeholder with no value stays as written.
+  `%{subject, text, html}`. A placeholder with no value stays as written. The HTML is the
+  branded layout (`QPBX.Notify.EmailLayout`). Options: `:tone` (an alert's colour), `:logo_src`
+  (the portal's preview; emails carry the logo inside), `:template` (`%{subject, body}` to
+  render instead of the saved one: the preview of unsaved words), `:heading` (the title in
+  the email, else the subject) and `:badge` (a label above it, e.g. an alert's severity).
   """
-  # sobelow_skip ["XSS.HTML"]
-  # An email body, not a page: the text is escaped in html/2; dir is "ltr" or "rtl" from config.
-  def render(kind, locale, values) do
-    %{subject: subject, body: body} = get(kind, locale)
+  def render(kind, locale, values, opts \\ []) do
+    %{subject: subject, body: body} = opts[:template] || get(kind, locale)
     values = Map.new(values, fn {k, v} -> {to_string(k), to_string(v || "")} end)
     text = fill(body, values)
 
-    %{
-      subject: fill(subject, values),
-      text: text <> "\n",
-      html: html(text, dir(locale))
-    }
+    layout =
+      Gettext.with_locale(QPBX.Notify.Gettext, locale, fn ->
+        [
+          dir: dir(locale),
+          tone: opts[:tone] || tone(kind),
+          button: button(kind),
+          footer: footer(kind),
+          logo_src: opts[:logo_src]
+        ]
+      end)
+
+    subject = fill(subject, values)
+    layout = layout ++ [heading: opts[:heading] || subject, badge: opts[:badge]]
+
+    %{subject: subject, text: text <> "\n", html: QPBX.Notify.EmailLayout.html(text, layout)}
   end
+
+  defp tone("alert_resolved"), do: :ok
+  defp tone("alert_" <> _), do: :warning
+  defp tone(_), do: nil
+
+  # The label of a link that stands alone in the text.
+  defp button("setup_link"), do: gettext("Set up your account")
+  defp button("voicemail"), do: gettext("Listen in the portal")
+  defp button(_), do: gettext("Open the portal")
+
+  defp footer(kind), do: [why(kind), portal()]
+
+  defp why("setup_link"),
+    do: gettext("You get this email because an account was created for you.")
+
+  defp why("voicemail"),
+    do: gettext("You get this email because your mailbox sends new messages here.")
+
+  defp why("test"), do: gettext("Sent from the platform's settings page to check outgoing email.")
+  defp why(_), do: gettext("You get this email because of your notification settings.")
+
+  defp portal, do: Application.get_env(:qpbx, :portal_url, "http://localhost:4000")
 
   @doc "Example values for the preview."
   def sample(kind) do
@@ -132,24 +166,6 @@ defmodule QPBX.Notify.EmailTemplates do
 
   defp fill(template, values),
     do: Regex.replace(~r/\{(\w+)\}/, template, fn whole, key -> Map.get(values, key, whole) end)
-
-  defp html(text, dir) do
-    paragraphs =
-      text
-      |> String.split(~r/\n\s*\n/, trim: true)
-      |> Enum.map_join("", fn p ->
-        inner =
-          p
-          |> Phoenix.HTML.html_escape()
-          |> Phoenix.HTML.safe_to_string()
-          |> String.replace(~r{https?://[^\s<]+}, &~s(<a href="#{&1}">#{&1}</a>))
-          |> String.replace("\n", "<br>")
-
-        "<p>" <> inner <> "</p>"
-      end)
-
-    ~s(<div dir="#{dir}">#{paragraphs}</div>)
-  end
 
   defp check_placeholders(cs, kind) do
     text = "#{Ecto.Changeset.get_field(cs, :subject)} #{Ecto.Changeset.get_field(cs, :body)}"

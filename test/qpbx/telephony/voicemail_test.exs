@@ -67,7 +67,9 @@ defmodule QPBX.Telephony.VoicemailTest do
 
     assert_email_sent(fn email ->
       assert email.subject =~ "New voicemail from Bob (0501234567)"
-      assert [%{filename: "voicemail.mp3", data: @mp3}] = email.attachments
+      # The audio, beside the logo the layout carries inside the email.
+      assert [%{filename: "voicemail.mp3", data: @mp3}] =
+               Enum.filter(email.attachments, &(&1.type == :attachment))
     end)
 
     {:ok, _} = Telephony.save_voicemail(scope, v.id, user)

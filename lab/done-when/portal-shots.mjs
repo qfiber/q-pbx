@@ -78,9 +78,9 @@ try {
   await shot(anon, "login-ar", "desktop", "light");
 
   const admin = await signIn(adminLink);
-  for (const path of ["/platform", "/platform/health", "/platform/tenants", "/platform/tenants/new", `/platform/tenants/${S.tenant}`, "/platform/numbers", "/platform/numbering", "/platform/trunks", "/platform/plans", "/platform/admins", "/platform/protection", "/platform/alerts", "/platform/audit", "/platform/settings"]) {
+  for (const path of ["/platform", "/platform/health", "/platform/tenants", "/platform/tenants/new", `/platform/tenants/${S.tenant}`, "/platform/numbers", "/platform/numbering", "/platform/trunks", "/platform/plans", "/platform/admins", "/platform/protection", "/platform/alerts", "/platform/audit", "/platform/settings", "/platform/emails?kind=alert_raised&locale=en"]) {
     await admin.goto(base + path, { waitUntil: "networkidle0" });
-    const name = "platform" + path.replace("/platform", "").replace(S.tenant, "one").replace(/\//g, "-");
+    const name = "platform" + path.replace(/\?.*$/, "").replace("/platform", "").replace(S.tenant, "one").replace(/\//g, "-");
     await shot(admin, name, "desktop", "light");
   }
   await shot(admin, "platform-plans", "desktop", "dark");

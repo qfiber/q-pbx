@@ -108,15 +108,24 @@ defmodule QPBX.Notify.AlertEmail do
       portal_url: portal_url()
     }
 
-    m = EmailTemplates.render(kind(n.event), locale, values)
+    m =
+      EmailTemplates.render(kind(n.event), locale, values,
+        tone: tone(n.event, alert.severity),
+        heading: alert.title,
+        badge: if(n.event == "resolved", do: gettext("Back to normal"), else: values.severity)
+      )
 
     new()
     |> to(n.address)
     |> from(Mail.sender())
     |> subject(m.subject)
-    |> text_body(m.text)
-    |> html_body(m.html)
+    |> Mail.body(m)
   end
+
+  defp tone("resolved", _), do: :ok
+  defp tone(_, "critical"), do: :danger
+  defp tone(_, "warning"), do: :warning
+  defp tone(_, _), do: :info
 
   defp kind("resolved"), do: "alert_resolved"
   defp kind("repeated"), do: "alert_repeated"

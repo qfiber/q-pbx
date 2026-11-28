@@ -64,14 +64,7 @@ defmodule QPBX.Notify do
   def send_test_email(to, locale \\ "en") when is_binary(to) do
     m = QPBX.Notify.EmailTemplates.render("test", locale, %{})
 
-    email =
-      Swoosh.Email.new(
-        to: to,
-        from: Mail.sender(),
-        subject: m.subject,
-        text_body: m.text,
-        html_body: m.html
-      )
+    email = Swoosh.Email.new(to: to, from: Mail.sender(), subject: m.subject) |> Mail.body(m)
 
     case Mail.deliver(email) do
       {:ok, _} -> :ok
@@ -90,7 +83,7 @@ defmodule QPBX.Notify do
   defdelegate change_email_template(kind, locale, attrs \\ %{}), to: EmailTemplates, as: :change
   defdelegate save_email_template(kind, locale, attrs, actor), to: EmailTemplates, as: :save
   defdelegate reset_email_template(kind, locale, actor), to: EmailTemplates, as: :reset
-  defdelegate render_email(kind, locale, values), to: EmailTemplates, as: :render
+  defdelegate render_email(kind, locale, values, opts \\ []), to: EmailTemplates, as: :render
   defdelegate email_sample(kind), to: EmailTemplates, as: :sample
 
   ## Alerts (QPBX.Notify.Alerts) and the service around them (QPBX.Notify.Inbox)

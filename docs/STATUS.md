@@ -46,6 +46,11 @@ Kamailio gets its real config.
   sessions); ten recovery codes handed over when 2FA is set up, each signing in once in place
   of the 6-digit code; "Reset 2FA" for admins next to "New setup link" (portal and API).
   Password resets stay with admins (a setup link); there is no self-service reset.
+  Accounts that set up 2FA before recovery codes existed see a warning to make some.
+- Branded HTML emails (2026-11-28, from review): every email has the Q-PBX logo on the brand
+  colour, a heading (an alert's title under its severity, in its colour), the text, one
+  button for its main link, and a footer saying why the person gets it; right to left in
+  Arabic; plain text beside it. The emails page previews the real HTML as you type.
 
 - Language menu, credit, editable emails (2026-11-28, from review): the top bar's languages are a
   dropdown, each in its own script (ready for community languages); "Q-PBX by qFiber"

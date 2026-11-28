@@ -34,7 +34,9 @@ defmodule QPBX.Notify.EmailTemplatesTest do
     assert email.subject == "Welcome to Acme Phones"
     assert email.text_body == "Hi Dana <D>!\n\nStart here: https://p.test/setup/t\n"
     assert email.html_body =~ "Hi Dana &lt;D&gt;!"
-    assert email.html_body =~ ~s(<a href="https://p.test/setup/t">)
+    # "Short label: link" is a button with that label.
+    assert email.html_body =~ ~r{<a href="https://p.test/setup/t"[^>]*>Start here</a>}
+    assert [%{type: :inline, cid: "qpbx-logo", content_type: "image/png"}] = email.attachments
 
     # Arabic is untouched.
     assert SetupLinkEmail.build("a@x.test", "D", "ar", "https://p.test/s").html_body =~
@@ -73,5 +75,29 @@ defmodule QPBX.Notify.EmailTemplatesTest do
 
     assert {:error, :not_found} =
              EmailTemplates.save("nope", "en", %{subject: "a", body: "b"}, @actor)
+  end
+
+  test "the branded layout: logo, a button for a lone link, the alert colour, right to left, escaped" do
+    m = EmailTemplates.render("setup_link", "en", %{name: "<script>", url: "https://p.test/s"})
+    assert m.html =~ ~s(src="cid:qpbx-logo")
+    assert m.html =~ ~r{<a href="https://p.test/s"[^>]*>Set up your account</a>}
+    assert m.html =~ "&lt;script&gt;" and not (m.html =~ "<script>")
+    assert m.html =~ "an account was created for you"
+    refute m.html =~ "qFiber"
+
+    alert =
+      EmailTemplates.render("alert_raised", "ar", %{title: "T", message: "M"}, tone: :danger)
+
+    assert alert.html =~ ~s(dir="rtl") and alert.html =~ "#d64545"
+
+    # A long sentence ending in a link stays a sentence, its link clickable.
+    resolved =
+      EmailTemplates.render("alert_resolved", "en", %{title: "T", portal_url: "https://p.test"})
+
+    assert resolved.html =~
+             ~s(Your notification settings are in the portal: <a href="https://p.test")
+
+    preview = EmailTemplates.render("test", "en", %{}, logo_src: "/images/email-logo.png")
+    assert preview.html =~ ~s(src="/images/email-logo.png")
   end
 end

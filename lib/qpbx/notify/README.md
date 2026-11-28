@@ -16,8 +16,12 @@ platform admin rewords one per language (`save_email_template/4`, audit
 `email_template.update`; refused with unknown or missing placeholders, a subject on more than
 one line) or puts it back (`reset_email_template/3`, `email_template.reset`). Unreworded ones
 are the built-in text, translated (`email_template/2` gives the one in use;
-`list_email_templates/0` all). `render_email/3` fills it in and makes the HTML part from the
-text (escaped, paragraphs, links clickable, the language's direction). Emails carry no credit.
+`list_email_templates/0` all). `render_email/4` fills it in; the HTML part is the branded
+layout (`QPBX.Notify.EmailLayout`: tables and inline styles; the logo, a PNG sent inside the
+email as `cid:qpbx-logo` by `Mail.body/2`; a heading, the subject or an alert's title under its
+severity; a colour strip for alerts; the first link alone on a line, or after a short
+"Label:", as a button; a footer with why the person gets it and the portal's address; the
+language's direction). Emails carry no credit.
 
 **Alerts** (`QPBX.Notify.Alerts`; tables `alerts`, `alert_rules`, `notification_preferences`,
 `alert_channels`, `notifications`, all but `alert_rules` under row-level security):

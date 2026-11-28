@@ -40,8 +40,7 @@ defmodule QPBX.Notify.VoicemailEmail do
     |> to(a["email"])
     |> from(Mail.sender())
     |> subject(m.subject)
-    |> text_body(m.text)
-    |> html_body(m.html)
+    |> Mail.body(m)
   end
 
   defp caller(%{"caller" => number, "caller_name" => name})

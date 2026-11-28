@@ -26,6 +26,10 @@ Newest first. Each entry: date, what, why, alternatives rejected.
   setup link's `{url}`) are refused on save.
 - **Only changed texts are stored**; the rest come from the translations, so a new language
   or a corrected translation reaches every email nobody reworded.
+- **One branded HTML layout for every email**, around the editable text: tables and inline
+  styles (what email programs render), the logo as a PNG inside the email (remote images are
+  blocked by default and SVG is not shown), one button (the first link that stands alone or
+  after a short "Label:"), the alert's colour and severity. Admins edit words, never markup.
 
 ## 2026-11-28: Language menu and the maker's credit
 

@@ -119,7 +119,7 @@ msgid "International"
 msgstr ""
 
 #: lib/qpbx/web/components/layouts.ex:215
-#: lib/qpbx/web/live/platform/emails_live.ex:163
+#: lib/qpbx/web/live/platform/emails_live.ex:173
 #: lib/qpbx/web/live/platform/tenant_live.ex:189
 #: lib/qpbx/web/live/platform/tenants_live.ex:140
 #: lib/qpbx/web/live/platform/tenants_live.ex:197
@@ -607,12 +607,12 @@ msgstr ""
 msgid "This is the last management IP. Add another one first, so nobody is locked out."
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:382
+#: lib/qpbx/web/live/account/account_live.ex:391
 #, elixir-autogen, elixir-format
 msgid "Browser"
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:396
+#: lib/qpbx/web/live/account/account_live.ex:405
 #, elixir-autogen, elixir-format
 msgid "Last active"
 msgstr ""
@@ -622,22 +622,22 @@ msgstr ""
 msgid "Session ended."
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:371
+#: lib/qpbx/web/live/account/account_live.ex:380
 #, elixir-autogen, elixir-format
 msgid "Sessions end after %{minutes} minutes without activity and 12 hours after login."
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:409
+#: lib/qpbx/web/live/account/account_live.ex:418
 #, elixir-autogen, elixir-format
 msgid "Sign out"
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:377
+#: lib/qpbx/web/live/account/account_live.ex:386
 #, elixir-autogen, elixir-format
 msgid "Sign out everywhere else"
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:393
+#: lib/qpbx/web/live/account/account_live.ex:402
 #, elixir-autogen, elixir-format
 msgid "Signed in"
 msgstr ""
@@ -652,7 +652,7 @@ msgstr ""
 msgid "Stay signed in"
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:400
+#: lib/qpbx/web/live/account/account_live.ex:409
 #, elixir-autogen, elixir-format
 msgid "This browser"
 msgstr ""
@@ -667,7 +667,7 @@ msgstr ""
 msgid "Your session has ended. Please log in again."
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:369
+#: lib/qpbx/web/live/account/account_live.ex:378
 #, elixir-autogen, elixir-format
 msgid "Your sessions"
 msgstr ""
@@ -830,7 +830,7 @@ msgstr ""
 msgid "Calls go to"
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:314
+#: lib/qpbx/web/live/account/account_live.ex:323
 #: lib/qpbx/web/live/platform/plans_live.ex:235
 #: lib/qpbx/web/live/tenant/routes_live.ex:239
 #, elixir-autogen, elixir-format
@@ -1394,7 +1394,7 @@ msgstr ""
 #: lib/qpbx/web/live/account/account_live.ex:224
 #: lib/qpbx/web/live/account/alerts_live.ex:530
 #: lib/qpbx/web/live/account/notifications_live.ex:294
-#: lib/qpbx/web/live/platform/emails_live.ex:197
+#: lib/qpbx/web/live/platform/emails_live.ex:207
 #: lib/qpbx/web/live/platform/fraud_live.ex:105
 #: lib/qpbx/web/live/platform/numbering_live.ex:177
 #: lib/qpbx/web/live/platform/protection_live.ex:122
@@ -2649,14 +2649,14 @@ msgstr ""
 msgid "Time"
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:361
+#: lib/qpbx/web/live/account/account_live.ex:370
 #: lib/qpbx/web/live/account/alerts_live.ex:423
 #: lib/qpbx/web/live/tenant/webhook_live.ex:142
 #, elixir-autogen, elixir-format
 msgid "Turn off"
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:321
+#: lib/qpbx/web/live/account/account_live.ex:330
 #: lib/qpbx/web/live/account/alerts_live.ex:423
 #: lib/qpbx/web/live/tenant/webhook_live.ex:142
 #, elixir-autogen, elixir-format
@@ -3268,7 +3268,7 @@ msgstr ""
 msgid "My latest calls"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/emails_live.ex:98
+#: lib/qpbx/web/live/platform/emails_live.ex:106
 #: lib/qpbx/web/live/tenant/home_live.ex:175
 #: lib/qpbx/web/live/tenant/home_live.ex:247
 #, elixir-autogen, elixir-format
@@ -5431,120 +5431,121 @@ msgstr ""
 msgid "Source code (AGPL-3.0)"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/emails_live.ex:184
+#: lib/qpbx/web/live/platform/emails_live.ex:194
 #, elixir-autogen, elixir-format
 msgid "(* must stay)"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/emails_live.ex:97
+#: lib/qpbx/web/live/platform/emails_live.ex:105
 #, elixir-autogen, elixir-format
 msgid "Account setup link"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/emails_live.ex:99
+#: lib/qpbx/web/live/platform/emails_live.ex:107
 #, elixir-autogen, elixir-format
 msgid "Alert raised"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/emails_live.ex:100
+#: lib/qpbx/web/live/platform/emails_live.ex:108
 #, elixir-autogen, elixir-format
 msgid "Alert repeated"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/emails_live.ex:101
+#: lib/qpbx/web/live/platform/emails_live.ex:109
 #, elixir-autogen, elixir-format
 msgid "Alert resolved"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/emails_live.ex:195
+#: lib/qpbx/web/live/platform/emails_live.ex:205
 #, elixir-autogen, elixir-format
 msgid "Back to the built-in text"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/emails_live.ex:92
+#: lib/qpbx/web/live/platform/emails_live.ex:100
 #, elixir-autogen, elixir-format
 msgid "Back to the built-in text."
 msgstr ""
 
 #: lib/qpbx/web/components/layouts.ex:432
 #: lib/qpbx/web/live/platform/emails_live.ex:16
-#: lib/qpbx/web/live/platform/emails_live.ex:125
-#: lib/qpbx/web/live/platform/emails_live.ex:136
+#: lib/qpbx/web/live/platform/emails_live.ex:135
+#: lib/qpbx/web/live/platform/emails_live.ex:146
 #, elixir-autogen, elixir-format
 msgid "Emails"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/emails_live.ex:193
+#: lib/qpbx/web/live/platform/emails_live.ex:203
 #, elixir-autogen, elixir-format
 msgid "Go back to the built-in text for this language?"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/emails_live.ex:180
+#: lib/qpbx/web/live/platform/emails_live.ex:190
 #, elixir-autogen, elixir-format
 msgid "Placeholders:"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/emails_live.ex:206
+#: lib/qpbx/web/live/platform/emails_live.ex:213
 #, elixir-autogen, elixir-format
 msgid "Preview, with example values"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/emails_live.ex:149
+#: lib/qpbx/web/live/platform/emails_live.ex:159
 #, elixir-autogen, elixir-format
 msgid "Reworded: %{languages}"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/emails_live.ex:76
+#: lib/qpbx/web/live/platform/emails_live.ex:84
 #, elixir-autogen, elixir-format
 msgid "Saved. The next %{email} email uses it."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/emails_live.ex:109
+#: lib/qpbx/web/live/platform/emails_live.ex:117
 #, elixir-autogen, elixir-format
 msgid "Sent by “Send a test email” on the settings page."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/emails_live.ex:104
+#: lib/qpbx/web/live/platform/emails_live.ex:112
 #, elixir-autogen, elixir-format
 msgid "Sent to a new user to choose a password and set up 2FA."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/emails_live.ex:105
+#: lib/qpbx/web/live/platform/emails_live.ex:113
 #, elixir-autogen, elixir-format
 msgid "Sent when a mailbox with an email address gets a message."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/emails_live.ex:108
+#: lib/qpbx/web/live/platform/emails_live.ex:116
 #, elixir-autogen, elixir-format
 msgid "Sent when an alert is back to normal."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/emails_live.ex:106
+#: lib/qpbx/web/live/platform/emails_live.ex:114
 #, elixir-autogen, elixir-format
 msgid "Sent when an alert starts."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/emails_live.ex:107
+#: lib/qpbx/web/live/platform/emails_live.ex:115
 #, elixir-autogen, elixir-format
 msgid "Sent when an open alert happens again."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/emails_live.ex:170
+#: lib/qpbx/web/live/platform/emails_live.ex:180
+#: lib/qpbx/web/live/platform/emails_live.ex:216
 #, elixir-autogen, elixir-format
 msgid "Subject"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/emails_live.ex:102
+#: lib/qpbx/web/live/platform/emails_live.ex:110
 #, elixir-autogen, elixir-format
 msgid "Test email"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/emails_live.ex:175
+#: lib/qpbx/web/live/platform/emails_live.ex:185
 #, elixir-autogen, elixir-format
 msgid "Text"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/emails_live.ex:127
+#: lib/qpbx/web/live/platform/emails_live.ex:137
 #, elixir-autogen, elixir-format
 msgid "The words of the emails the platform sends, in each language. Untouched ones use the built-in text."
 msgstr ""
@@ -5600,12 +5601,12 @@ msgstr ""
 msgid "Clear the 2FA of %{email}? They set it up again at their next sign-in, and their sessions end."
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:306
+#: lib/qpbx/web/live/account/account_live.ex:315
 #, elixir-autogen, elixir-format
 msgid "Code from the app"
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:313
+#: lib/qpbx/web/live/account/account_live.ex:322
 #, elixir-autogen, elixir-format
 msgid "Confirm"
 msgstr ""
@@ -5616,17 +5617,17 @@ msgid "Continue"
 msgstr ""
 
 #: lib/qpbx/web/live/account/account_live.ex:238
-#: lib/qpbx/web/live/account/account_live.ex:299
+#: lib/qpbx/web/live/account/account_live.ex:308
 #, elixir-autogen, elixir-format
 msgid "Current password"
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:334
+#: lib/qpbx/web/live/account/account_live.ex:343
 #, elixir-autogen, elixir-format
 msgid "Current password, for new recovery codes"
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:354
+#: lib/qpbx/web/live/account/account_live.ex:363
 #, elixir-autogen, elixir-format
 msgid "Current password, to turn 2FA off"
 msgstr ""
@@ -5656,7 +5657,7 @@ msgstr ""
 msgid "Lost your phone? Enter one of your recovery codes instead."
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:321
+#: lib/qpbx/web/live/account/account_live.ex:330
 #, elixir-autogen, elixir-format
 msgid "Move to a new phone"
 msgstr ""
@@ -5673,7 +5674,7 @@ msgstr ""
 msgid "New password again"
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:340
+#: lib/qpbx/web/live/account/account_live.ex:349
 #, elixir-autogen, elixir-format
 msgid "New recovery codes"
 msgstr ""
@@ -5709,12 +5710,12 @@ msgstr ""
 msgid "Save your recovery codes"
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:282
+#: lib/qpbx/web/live/account/account_live.ex:291
 #, elixir-autogen, elixir-format
 msgid "Scan this code with the authenticator app on your phone, then enter the 6-digit code it shows."
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:360
+#: lib/qpbx/web/live/account/account_live.ex:369
 #, elixir-autogen, elixir-format
 msgid "Turn off two-factor authentication?"
 msgstr ""
@@ -5724,7 +5725,7 @@ msgstr ""
 msgid "Two-factor authentication is set up on this phone."
 msgstr ""
 
-#: lib/qpbx/web/live/account/account_live.ex:275
+#: lib/qpbx/web/live/account/account_live.ex:284
 #, elixir-autogen, elixir-format
 msgid "Your recovery codes: save them now, they are shown only once."
 msgstr ""
@@ -5747,4 +5748,9 @@ msgstr ""
 #: lib/qpbx/web/live/account/account_live.ex:170
 #, elixir-autogen, elixir-format
 msgid "is not valid; try the next one"
+msgstr ""
+
+#: lib/qpbx/web/live/account/account_live.ex:277
+#, elixir-autogen, elixir-format
+msgid "You have no recovery codes: without your phone you could not sign in. Make new ones below and keep them somewhere safe."
 msgstr ""

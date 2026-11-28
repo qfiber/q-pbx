@@ -10,6 +10,23 @@ defmodule QPBX.Notify.Mail do
   @doc "Delivers `email` through the configured SMTP server."
   def deliver(email), do: Mailer.deliver(email, smtp(QPBX.Core.platform_settings()))
 
+  @doc "A rendered email (`EmailTemplates.render/4`) as the message's parts, the logo inside."
+  def body(email, %{text: text, html: html}) do
+    {logo, cid} = QPBX.Notify.EmailLayout.logo()
+
+    email
+    |> Swoosh.Email.text_body(text)
+    |> Swoosh.Email.html_body(html)
+    |> Swoosh.Email.attachment(
+      Swoosh.Attachment.new({:data, logo},
+        filename: "logo.png",
+        content_type: "image/png",
+        type: :inline,
+        cid: cid
+      )
+    )
+  end
+
   @doc "The installation's email settings (Ansible), shown as what an empty field falls back to."
   def installation do
     c = Application.get_env(:qpbx, Mailer, [])

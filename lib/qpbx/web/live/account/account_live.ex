@@ -209,7 +209,7 @@ defmodule QPBX.Web.Account.AccountLive do
         </:subtitle>
       </.header>
 
-      <section class="rounded-[12px] border border-hairline bg-base-100 shadow-card px-5 sm:px-6 divide-y divide-base-300">
+      <section class="rounded-[12px] border border-hairline bg-base-100 shadow-card p-5 sm:p-6 divide-y divide-base-300">
         <.section title={gettext("Profile")} icon="hero-user-circle">
           <.form for={@profile_form} id="profile-form" phx-submit="save_profile">
             <div class="grid sm:grid-cols-2 gap-x-4">
@@ -265,10 +265,19 @@ defmodule QPBX.Web.Account.AccountLive do
           <div class="flex flex-wrap items-center gap-2" id="totp-status">
             <.chip :if={@totp_on} tone={:ok}>{gettext("On")}</.chip>
             <.chip :if={!@totp_on} tone={:warm}>{gettext("Off")}</.chip>
-            <span :if={@totp_on} class="text-sm text-muted">
+            <span :if={@totp_on and @left > 0} class="text-sm text-muted">
               {ngettext("1 recovery code left", "%{count} recovery codes left", @left)}
             </span>
           </div>
+          <p
+            :if={@totp_on and @left == 0 and !@codes}
+            class="alert alert-warning text-sm"
+            id="no-codes"
+          >
+            {gettext(
+              "You have no recovery codes: without your phone you could not sign in. Make new ones below and keep them somewhere safe."
+            )}
+          </p>
 
           <div :if={@codes} class="space-y-2" id="new-codes">
             <p class="font-semibold">

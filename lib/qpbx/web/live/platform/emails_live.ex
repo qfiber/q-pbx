@@ -40,17 +40,25 @@ defmodule QPBX.Web.Platform.EmailsLive do
     )
   end
 
-  # The preview renders what is typed, with example values.
+  # The preview renders what is typed, with example values, as the email will look.
   defp preview(kind, locale, cs) do
-    fill = fn text ->
-      Regex.replace(~r/\{(\w+)\}/, text || "", fn whole, k ->
-        Map.get(Notify.email_sample(kind), k, whole)
-      end)
-    end
+    template = %{
+      subject: Ecto.Changeset.get_field(cs, :subject) || "",
+      body: Ecto.Changeset.get_field(cs, :body) || ""
+    }
+
+    m =
+      Notify.render_email(kind, locale, Notify.email_sample(kind),
+        template: template,
+        logo_src: ~p"/images/email-logo.png",
+        tone: if(String.starts_with?(kind, "alert_") and kind != "alert_resolved", do: :warning),
+        heading: if(String.starts_with?(kind, "alert_"), do: Notify.email_sample(kind)["title"]),
+        badge: if(String.starts_with?(kind, "alert_"), do: Notify.email_sample(kind)["severity"])
+      )
 
     %{
-      subject: fill.(Ecto.Changeset.get_field(cs, :subject)),
-      body: fill.(Ecto.Changeset.get_field(cs, :body)),
+      subject: m.subject,
+      html: m.html,
       dir: Enum.find_value(Locale.all(), "ltr", &(&1.code == locale && &1.dir))
     }
   end
@@ -112,6 +120,8 @@ defmodule QPBX.Web.Platform.EmailsLive do
     do: for(t <- templates, t.kind == kind and t.edited, do: Locale.name(t.locale))
 
   @impl true
+  # sobelow_skip ["XSS.Raw"]
+  # The preview is the email's HTML from QPBX.Notify.EmailLayout, which escapes every text.
   def render(assigns) do
     ~H"""
     <Layouts.app
@@ -198,15 +208,17 @@ defmodule QPBX.Web.Platform.EmailsLive do
             </.form_actions>
           </.form>
 
-          <section
-            class="rounded-[12px] border border-hairline bg-base-100 p-5 space-y-3"
-            id="preview"
-          >
+          <section class="space-y-2" id="preview">
             <h3 class="text-sm font-semibold text-muted">
               {gettext("Preview, with example values")}
             </h3>
-            <p class="font-semibold" dir={@preview.dir}>{@preview.subject}</p>
-            <div class="whitespace-pre-line text-sm" dir={@preview.dir}>{@preview.body}</div>
+            <p class="text-sm" dir={@preview.dir}>
+              <span class="text-muted">{gettext("Subject")}:</span>
+              <span class="font-semibold">{@preview.subject}</span>
+            </p>
+            <div class="rounded-[12px] overflow-hidden border border-hairline">
+              {raw(@preview.html)}
+            </div>
           </section>
         </div>
       </div>
