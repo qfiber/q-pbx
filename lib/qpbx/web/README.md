@@ -170,7 +170,8 @@ form card. Without an account `Layouts.app` is a plain page (the alert acknowled
 pages of 25, a search box when given `search`, an empty box with `empty`, `focus` to open on
 the page holding a just-saved row; the table keeps the component's id; row events still go
 to the page). Call records keep their server paging. `QPBX.Web.DestinationFields.fields/1`
-is the destination picker (a kind, then only its field) for any form with
+is the destination picker (every kind, then only its field; a kind with nothing to pick yet
+says so and links to where one is made) for any form with
 `<prefix>_type/_id/_number` fields (prefix `""`: plain `type`, `id`, `number`, as IVR keys); the form's change event must redraw it. The audit log (`QPBX.Web.AuditTable`,
 the latest 300 entries in a `PagedTable`, searchable) reads as sentences: who, what they did
 (one phrase per action), to what, with the changed values as tags (ids left out); names come

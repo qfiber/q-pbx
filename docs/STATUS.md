@@ -55,7 +55,9 @@ Kamailio gets its real config.
   music set on the live call for hold and while connecting). Not yet checked in the lab:
   nothing pressed through the last try (unit tests only; SIPp sends audio for 7 s at a time),
   and a phone pressing hold to hear the music (the variable is checked, not the sound): try it
-  on the Grandstream.
+  on the Grandstream. After review: the destination picker offers every kind even when there
+  is nothing of it yet (before, "An IVR menu" was hidden on a tenant with one menu), and says
+  so with a link to create one.
 
 - 4-3 Time conditions and holidays (done, 2026-11-28): `/app/time-conditions`,
   `/app/holidays`, `/v1/time-conditions` (with `POST .../override`) and `/v1/holidays`. Weekly

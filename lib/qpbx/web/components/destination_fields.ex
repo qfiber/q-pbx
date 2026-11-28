@@ -1,12 +1,14 @@
 defmodule QPBX.Web.DestinationFields do
   @moduledoc """
-  The destination picker (`QPBX.Core.Destination`) for any form: a kind, then only the field
-  that kind needs (an extension, a ring group, a time condition, or a number to dial). Used by numbers and ring
-  groups; IVRs and time conditions reuse it. The form's change event must redraw it.
+  The destination picker (`QPBX.Core.Destination`) for any form: every kind, then only the
+  field that kind needs (an extension, a ring group, a time condition, an IVR menu, or a number
+  to dial). A kind with nothing to pick yet says so and links to where one is made. Used by
+  numbers, ring groups, time conditions and IVR menus; the form's change event must redraw it.
   """
   use Phoenix.Component
   use Gettext, backend: QPBX.Web.Gettext
-  import QPBX.Web.CoreComponents, only: [input: 1]
+  use QPBX.Web, :verified_routes
+  import QPBX.Web.CoreComponents, only: [input: 1, translate_error: 1]
 
   attr :form, :any, required: true
 
@@ -37,47 +39,39 @@ defmodule QPBX.Web.DestinationFields do
         type: assigns.form |> Phoenix.HTML.Form.input_value(name.("type")) |> to_string()
       )
 
+    assigns = assign(assigns, picker: picker(assigns))
+
     ~H"""
     <.input
       field={@form[@t]}
       type="select"
       label={@label}
-      options={[
-        {@nowhere || gettext("Nowhere (refused)"), ""} | kinds(@ring_groups, @time_conditions, @ivrs)
-      ]}
+      options={[{@nowhere || gettext("Nowhere (refused)"), ""} | kinds()]}
     />
-    <.input
-      :if={@type in ~w(extension voicemail)}
-      field={@form[@i]}
-      type="select"
-      label={gettext("Extension")}
-      prompt={gettext("Choose")}
-      options={Enum.map(@extensions, &{"#{&1.number} #{&1.name}", &1.id})}
-    />
-    <.input
-      :if={@type == "ring_group"}
-      field={@form[@i]}
-      type="select"
-      label={gettext("Ring group")}
-      prompt={gettext("Choose")}
-      options={Enum.map(@ring_groups, &{&1.name, &1.id})}
-    />
-    <.input
-      :if={@type == "time_condition"}
-      field={@form[@i]}
-      type="select"
-      label={gettext("Time condition")}
-      prompt={gettext("Choose")}
-      options={Enum.map(@time_conditions, &{&1.name, &1.id})}
-    />
-    <.input
-      :if={@type == "ivr"}
-      field={@form[@i]}
-      type="select"
-      label={gettext("IVR menu")}
-      prompt={gettext("Choose")}
-      options={Enum.map(@ivrs, &{&1.name, &1.id})}
-    />
+    <%= if @picker do %>
+      <% {label, records, empty, create} = @picker %>
+      <.input
+        :if={records != []}
+        field={@form[@i]}
+        type="select"
+        label={label}
+        prompt={gettext("Choose")}
+        options={records}
+      />
+      <div :if={records == []} class="fieldset mb-2">
+        <span class="label mb-1">{label}</span>
+        <p class="text-sm text-base-content/70">
+          {empty}
+          <.link navigate={create} class="link link-primary">{gettext("Create one")}</.link>
+        </p>
+        <p
+          :for={msg <- Enum.map(@form[@i].errors, &translate_error/1)}
+          class="text-error text-sm"
+        >
+          {msg}
+        </p>
+      </div>
+    <% end %>
     <.input
       :if={@type == "external"}
       field={@form[@n]}
@@ -87,16 +81,39 @@ defmodule QPBX.Web.DestinationFields do
     """
   end
 
-  defp kinds(ring_groups, time_conditions, ivrs) do
+  # The record list for kinds that point at one: label, options, what to say when there are
+  # none yet (every kind is always offered, so callers learn what exists), where to make one.
+  defp picker(%{type: type} = a) when type in ~w(extension voicemail),
+    do:
+      {gettext("Extension"), Enum.map(a.extensions, &{"#{&1.number} #{&1.name}", &1.id}),
+       gettext("No extensions yet."), ~p"/app/extensions"}
+
+  defp picker(%{type: "ring_group"} = a),
+    do:
+      {gettext("Ring group"), Enum.map(a.ring_groups, &{&1.name, &1.id}),
+       gettext("No ring groups yet."), ~p"/app/ring-groups/new"}
+
+  defp picker(%{type: "time_condition"} = a),
+    do:
+      {gettext("Time condition"), Enum.map(a.time_conditions, &{&1.name, &1.id}),
+       gettext("No time conditions yet."), ~p"/app/time-conditions/new"}
+
+  defp picker(%{type: "ivr"} = a),
+    do:
+      {gettext("IVR menu"), Enum.map(a.ivrs, &{&1.name, &1.id}),
+       gettext("No other IVR menu yet."), ~p"/app/ivrs/new"}
+
+  defp picker(_), do: nil
+
+  defp kinds do
     [
       {gettext("An extension"), "extension"},
       {gettext("Straight to an extension's voicemail"), "voicemail"},
-      ring_groups != [] && {gettext("A ring group"), "ring_group"},
-      time_conditions != [] && {gettext("A time condition"), "time_condition"},
-      ivrs != [] && {gettext("An IVR menu"), "ivr"},
+      {gettext("A ring group"), "ring_group"},
+      {gettext("A time condition"), "time_condition"},
+      {gettext("An IVR menu"), "ivr"},
       {gettext("An outside number"), "external"},
       {gettext("Hang up"), "hangup"}
     ]
-    |> Enum.filter(& &1)
   end
 end

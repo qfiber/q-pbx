@@ -296,7 +296,11 @@ defmodule QPBX.Web.Tenant.IvrsLive do
           <.section
             title={gettext("Keys")}
             icon="hero-hashtag"
-            hint={gettext("Another IVR menu as the destination makes a menu inside this one.")}
+            hint={
+              gettext(
+                "For a menu inside this one, create that menu first, then choose “An IVR menu” for a key."
+              )
+            }
           >
             <p
               :for={msg <- Enum.map(@form[:options].errors, &translate_error/1)}

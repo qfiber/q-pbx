@@ -563,7 +563,7 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/extension_live.ex:226
 #: lib/qpbx/web/live/tenant/holidays_live.ex:104
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:210
-#: lib/qpbx/web/live/tenant/ivrs_live.ex:332
+#: lib/qpbx/web/live/tenant/ivrs_live.ex:336
 #: lib/qpbx/web/live/tenant/mailbox_live.ex:171
 #: lib/qpbx/web/live/tenant/office_ips_live.ex:100
 #: lib/qpbx/web/live/tenant/prompts_live.ex:146
@@ -745,13 +745,13 @@ msgstr ""
 msgid "All trunks"
 msgstr ""
 
-#: lib/qpbx/web/components/destination_fields.ex:92
+#: lib/qpbx/web/components/destination_fields.ex:110
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:242
 #, elixir-autogen, elixir-format
 msgid "An extension"
 msgstr ""
 
-#: lib/qpbx/web/components/destination_fields.ex:97
+#: lib/qpbx/web/components/destination_fields.ex:115
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:243
 #, elixir-autogen, elixir-format
 msgid "An outside number"
@@ -836,10 +836,7 @@ msgstr ""
 msgid "Carrier trunk"
 msgstr ""
 
-#: lib/qpbx/web/components/destination_fields.ex:54
-#: lib/qpbx/web/components/destination_fields.ex:62
-#: lib/qpbx/web/components/destination_fields.ex:70
-#: lib/qpbx/web/components/destination_fields.ex:78
+#: lib/qpbx/web/components/destination_fields.ex:58
 #: lib/qpbx/web/live/platform/dids_live.ex:145
 #: lib/qpbx/web/live/platform/numbering_live.ex:296
 #: lib/qpbx/web/live/platform/trunks_live.ex:170
@@ -1009,7 +1006,7 @@ msgstr ""
 msgid "Enabled"
 msgstr ""
 
-#: lib/qpbx/web/components/destination_fields.ex:53
+#: lib/qpbx/web/components/destination_fields.ex:88
 #: lib/qpbx/web/live/tenant/extensions_live.ex:77
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:250
 #: lib/qpbx/web/live/tenant/users_live.ex:175
@@ -1292,7 +1289,7 @@ msgstr ""
 msgid "Outside caller ID (one of your numbers)"
 msgstr ""
 
-#: lib/qpbx/web/components/destination_fields.ex:84
+#: lib/qpbx/web/components/destination_fields.ex:78
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:257
 #, elixir-autogen, elixir-format
 msgid "Outside number"
@@ -1396,7 +1393,7 @@ msgstr ""
 #: lib/qpbx/web/live/platform/tenant_live.ex:223
 #: lib/qpbx/web/live/platform/trunks_live.ex:290
 #: lib/qpbx/web/live/tenant/extension_live.ex:326
-#: lib/qpbx/web/live/tenant/ivrs_live.ex:387
+#: lib/qpbx/web/live/tenant/ivrs_live.ex:391
 #: lib/qpbx/web/live/tenant/mailbox_live.ex:142
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:327
 #: lib/qpbx/web/live/tenant/number_format_live.ex:106
@@ -4646,7 +4643,7 @@ msgstr ""
 msgid "Goodbye"
 msgstr ""
 
-#: lib/qpbx/web/components/destination_fields.ex:98
+#: lib/qpbx/web/components/destination_fields.ex:116
 #, elixir-autogen, elixir-format
 msgid "Hang up"
 msgstr ""
@@ -4676,7 +4673,7 @@ msgstr ""
 msgid "No recordings yet. Upload the first one below."
 msgstr ""
 
-#: lib/qpbx/web/components/destination_fields.ex:46
+#: lib/qpbx/web/components/destination_fields.ex:49
 #, elixir-autogen, elixir-format
 msgid "Nowhere (refused)"
 msgstr ""
@@ -4732,7 +4729,7 @@ msgstr ""
 msgid "Stay on the line, your call will be answered shortly"
 msgstr ""
 
-#: lib/qpbx/web/components/destination_fields.ex:93
+#: lib/qpbx/web/components/destination_fields.ex:111
 #, elixir-autogen, elixir-format
 msgid "Straight to an extension's voicemail"
 msgstr ""
@@ -4828,7 +4825,7 @@ msgid_plural "%{count} members"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/qpbx/web/components/destination_fields.ex:94
+#: lib/qpbx/web/components/destination_fields.ex:112
 #, elixir-autogen, elixir-format
 msgid "A ring group"
 msgstr ""
@@ -4870,6 +4867,7 @@ msgstr ""
 msgid "New ring group"
 msgstr ""
 
+#: lib/qpbx/web/components/destination_fields.ex:94
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:143
 #, elixir-autogen, elixir-format
 msgid "No ring groups yet."
@@ -4895,7 +4893,7 @@ msgstr ""
 msgid "Ring for (seconds; each member, unless all at once)"
 msgstr ""
 
-#: lib/qpbx/web/components/destination_fields.ex:61
+#: lib/qpbx/web/components/destination_fields.ex:93
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:147
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:197
 #, elixir-autogen, elixir-format
@@ -4969,7 +4967,7 @@ msgstr ""
 msgid "(set by hand)"
 msgstr ""
 
-#: lib/qpbx/web/components/destination_fields.ex:95
+#: lib/qpbx/web/components/destination_fields.ex:113
 #, elixir-autogen, elixir-format
 msgid "A time condition"
 msgstr ""
@@ -5073,6 +5071,7 @@ msgstr ""
 msgid "No holidays yet."
 msgstr ""
 
+#: lib/qpbx/web/components/destination_fields.ex:99
 #: lib/qpbx/web/live/tenant/time_conditions_live.ex:173
 #, elixir-autogen, elixir-format
 msgid "No time conditions yet."
@@ -5133,7 +5132,7 @@ msgstr ""
 msgid "Thu"
 msgstr ""
 
-#: lib/qpbx/web/components/destination_fields.ex:69
+#: lib/qpbx/web/components/destination_fields.ex:98
 #: lib/qpbx/web/live/tenant/time_conditions_live.ex:177
 #: lib/qpbx/web/live/tenant/time_conditions_live.ex:247
 #, elixir-autogen, elixir-format
@@ -5208,7 +5207,7 @@ msgstr ""
 msgid "A greeting, then callers press a key to choose where to go."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/ivrs_live.ex:345
+#: lib/qpbx/web/live/tenant/ivrs_live.ex:349
 #, elixir-autogen, elixir-format
 msgid "Add a key"
 msgstr ""
@@ -5218,14 +5217,9 @@ msgstr ""
 msgid "All IVR menus"
 msgstr ""
 
-#: lib/qpbx/web/components/destination_fields.ex:96
+#: lib/qpbx/web/components/destination_fields.ex:114
 #, elixir-autogen, elixir-format
 msgid "An IVR menu"
-msgstr ""
-
-#: lib/qpbx/web/live/tenant/ivrs_live.ex:299
-#, elixir-autogen, elixir-format
-msgid "Another IVR menu as the destination makes a menu inside this one."
 msgstr ""
 
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:291
@@ -5238,12 +5232,12 @@ msgstr ""
 msgid "Direct dial"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/ivrs_live.ex:319
+#: lib/qpbx/web/live/tenant/ivrs_live.ex:323
 #, elixir-autogen, elixir-format
 msgid "Goes to"
 msgstr ""
 
-#: lib/qpbx/web/components/destination_fields.ex:77
+#: lib/qpbx/web/components/destination_fields.ex:103
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:193
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:244
 #, elixir-autogen, elixir-format
@@ -5257,7 +5251,7 @@ msgstr ""
 msgid "IVR menus"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/ivrs_live.ex:313
+#: lib/qpbx/web/live/tenant/ivrs_live.ex:317
 #, elixir-autogen, elixir-format
 msgid "Key"
 msgstr ""
@@ -5279,7 +5273,7 @@ msgstr ""
 msgid "No IVR menus yet."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/ivrs_live.ex:363
+#: lib/qpbx/web/live/tenant/ivrs_live.ex:367
 #, elixir-autogen, elixir-format
 msgid "No key pressed"
 msgstr ""
@@ -5289,8 +5283,8 @@ msgstr ""
 msgid "None (silence)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/ivrs_live.ex:364
-#: lib/qpbx/web/live/tenant/ivrs_live.ex:376
+#: lib/qpbx/web/live/tenant/ivrs_live.ex:368
+#: lib/qpbx/web/live/tenant/ivrs_live.ex:380
 #, elixir-autogen, elixir-format
 msgid "Say goodbye and hang up"
 msgstr ""
@@ -5305,12 +5299,12 @@ msgstr ""
 msgid "Wait for a key (seconds)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/ivrs_live.ex:350
+#: lib/qpbx/web/live/tenant/ivrs_live.ex:354
 #, elixir-autogen, elixir-format
 msgid "When nothing works"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/ivrs_live.ex:375
+#: lib/qpbx/web/live/tenant/ivrs_live.ex:379
 #, elixir-autogen, elixir-format
 msgid "Wrong keys"
 msgstr ""
@@ -5345,7 +5339,7 @@ msgstr ""
 msgid "Music on hold"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/ivrs_live.ex:353
+#: lib/qpbx/web/live/tenant/ivrs_live.ex:357
 #, elixir-autogen, elixir-format
 msgid "No key, or a wrong key: the menu plays again (a wrong key hears the wrong-key message first). After the last time, the call goes here."
 msgstr ""
@@ -5393,4 +5387,24 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:262
 #, elixir-autogen, elixir-format
 msgid "“That was an invalid entry” (built in)"
+msgstr ""
+
+#: lib/qpbx/web/components/destination_fields.ex:65
+#, elixir-autogen, elixir-format
+msgid "Create one"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/ivrs_live.ex:300
+#, elixir-autogen, elixir-format
+msgid "For a menu inside this one, create that menu first, then choose “An IVR menu” for a key."
+msgstr ""
+
+#: lib/qpbx/web/components/destination_fields.ex:89
+#, elixir-autogen, elixir-format
+msgid "No extensions yet."
+msgstr ""
+
+#: lib/qpbx/web/components/destination_fields.ex:104
+#, elixir-autogen, elixir-format
+msgid "No other IVR menu yet."
 msgstr ""

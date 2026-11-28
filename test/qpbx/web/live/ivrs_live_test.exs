@@ -71,6 +71,30 @@ defmodule QPBX.Web.IvrsLiveTest do
     assert view |> element("#delete-#{main.id}") |> render_click() =~ "Main removed."
   end
 
+  test "every kind is offered; one with nothing to pick says so and links to make one", %{
+    conn: conn,
+    s: s,
+    sub: sub
+  } do
+    # Editing the only menu: no other menu exists to point at.
+    {:ok, _} = Core.delete_ivr(s, sub, {:system, "test"})
+    {:ok, main} = Core.create_ivr(s, %{name: "Only"}, {:system, "test"})
+
+    {:ok, view, _} = live(conn, ~p"/app/ivrs/#{main.id}")
+
+    html =
+      render_change(view, "validate", %{
+        "ivr" => %{
+          "options_sort" => ["0"],
+          "options" => %{"0" => %{"key" => "1", "type" => "ivr"}}
+        }
+      })
+
+    assert html =~ "A ring group" and html =~ "A time condition" and html =~ "An IVR menu"
+    assert html =~ "No other IVR menu yet."
+    assert html =~ ~s(href="/app/ivrs/new")
+  end
+
   test "the same key twice is refused", %{conn: conn} do
     {:ok, view, _} = live(conn, ~p"/app/ivrs/new")
 
