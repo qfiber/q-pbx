@@ -27,7 +27,9 @@ plans and `/platform/plans/:id` to edit one, firewall, trunks, numbers, numberin
 `/app/numbers` (each number's destination: the form shows the fields of the kind picked),
 `/app/ring-groups`, `/app/ring-groups/new`, `/app/ring-groups/:id` (members in order, added
 and removed with `members_sort`/`members_drop`; each member's own ring time),
-`/app/recordings` (everyone: recordings to play and download, admins also remove them and set
+Form errors are translated in the "errors" domain: every message a changeset or a check writes
+is listed in `QPBX.Web.ErrorMessages` (a test scans the code for missing ones); a message that
+varies uses bindings (`{"clashes with %{code}", code: c}`). `/app/recordings` (everyone: recordings to play and download, admins also remove them and set
 the rules; `?id=` opens on one; audio at `/app/recordings/:id/audio`; `/v1/recordings`,
 `/v1/recording-rules`, `POST /v1/calls/:id/recording`; the call history links each recorded
 call), `/app/parking` (the calls parked now, kept up to date from call events, and the settings;

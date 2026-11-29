@@ -131,7 +131,8 @@ settled (only with the plan's `recording` feature; route rules from `trunk_call.
 `on_demand` binds `*1` on both sides before the bridge (`bind_meta_app` to a CUSTOM
 `qpbx::record` event, which the event socket subscribes to; one press reaches both bindings,
 so a second toggle within 2 s is ignored), and `Telephony.record_call/4` (the API) does the
-same. When the call ends, each stretch recorded is stored once FreeSWITCH has finished writing
+same; after each start `uuid_buglist` must show the recording attached, else it is started
+once more and the reply logged. When the call ends, each stretch recorded is stored once FreeSWITCH has finished writing
 it (its size stops changing): encrypted (`recordings` area), `recordings` row with the call's
 `call_id`, `RecordingReady`, then the plan's `recording_storage_gb` enforced (oldest first).
 Under 1 KB (a call with no audio) is not kept. Admins see all recordings, a user those of

@@ -57,8 +57,14 @@ Kamailio gets its real config.
   "say it, then hang up" sequences now wait, `event-lock`); a call to an extension with no
   phone online and no voicemail now hears "not available and does not have voicemail" instead
   of silence; an extension can no longer forward to itself (a loop that ended in "no route").
-  Known: the project's own form error messages (such as "is not this tenant's") are not
-  translated yet; they show in English in Arabic.
+- Form error messages in every language (2026-11-29): the project's own validation messages
+  ("is not this tenant's", "clashes with *72", ...) were shown in English in Arabic; all 61 are
+  now listed in `QPBX.Web.ErrorMessages` and translated, and a test fails when a message in the
+  code is missing there (varying parts are bindings such as `%{code}`, never built strings).
+  Recording also checks, after each start, that FreeSWITCH attached it to the call, tries again
+  once and logs what FreeSWITCH said when not (the case seen once in 4-7, not reproduced in ten
+  controlled tries). Both went into the 4-7 commit by mistake, before their own checks; checked
+  afterwards: the full gate, and the lab's call suite.
 
 - 4-6 Call parking (done, 2026-11-29): `/app/parking` (the calls parked now, live, and the
   settings) and `/v1/parking`, `/v1/parking/calls`; webhooks `call.parked` and
