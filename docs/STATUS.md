@@ -47,9 +47,8 @@ Kamailio gets its real config.
   to take the call; after 45 seconds it rings whoever parked it; the parked caller hears the hold
   music; each slot's lamp lights for phone keys watching it. Lab: the SIPp suite 36/36 with three
   new checks (a call transferred to 70 parked in 71 by 102 and taken by 101 dialling 71, the slot
-  free again; one left in 72 rings 102 after the timeout). Still to see on the Grandstream: a key
-  watching slot 71 lighting. The lab now runs at 192.168.10.26 (backup .85): the workstation
-  restarted and DHCP moved both.
+  free again; one left in 72 rings 102 after the timeout). Not checked yet on a desk phone: a key
+  watching a slot lighting.
 
 - 4-5 Feature codes (done, 2026-11-28): `/app/feature-codes` and `/v1/feature-codes`. FreePBX's
   defaults, editable per tenant: voicemail `*97`, echo `*43`, do not disturb `*78`/`*79`/`*76`,
@@ -431,7 +430,7 @@ Kamailio gets its real config.
   and sign out everywhere on the tenant Users page. The old standalone SIP credential API
   (`create_sip_credential` and friends) is used by nothing but its tests since devices took
   over; left as is. Lab: a "Demo Company" tenant with three extensions, a voicemail and three
-  logins (kept on the workstation in `~/.local/share/qpbx-lab/demo-logins.txt`). 251 tests.
+  logins (kept outside the repository). 251 tests.
 - Fixed (2026-11-27): in production the theme script (`theme-<digest>.js`) answered 404, so the
   light/dark choice was not applied before the page drew: `Plug.Static`'s list of allowed
   names did not cover the fingerprinted copy. Note for the lab: the portal answers live

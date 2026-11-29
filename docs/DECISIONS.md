@@ -12,8 +12,6 @@ Newest first. Each entry: date, what, why, alternatives rejected.
   watch 71 lights with no extra configuration.
 - **Parking numbers share the short-number space** with extensions and ring groups, checked
   both ways, while parking is on.
-- **The lab moved to new addresses** (the PBX 192.168.10.26, the backup .85) after the
-  workstation restarted and the home router's DHCP handed out new ones; the inventory follows.
 
 ## 2026-11-28: Feature codes (4-5)
 
