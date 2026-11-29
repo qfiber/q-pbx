@@ -1,7 +1,7 @@
 defmodule QPBX.Core.Dialable do
   @moduledoc """
-  Short numbers a phone can dial inside a tenant: extensions and ring groups share one space,
-  so a number belongs to one of them only.
+  Short numbers a phone can dial inside a tenant: extensions, ring groups and call parking's
+  numbers share one space, so a number belongs to one of them only.
   """
   import Ecto.Query
   alias QPBX.Core.{Extension, RingGroup}
@@ -25,8 +25,18 @@ defmodule QPBX.Core.Dialable do
   end
 
   defp taken?(:extension, tid, number),
-    do: Repo.exists?(from g in RingGroup, where: g.tenant_id == ^tid and g.number == ^number)
+    do:
+      parking?(tid, number) or
+        Repo.exists?(from g in RingGroup, where: g.tenant_id == ^tid and g.number == ^number)
 
   defp taken?(:ring_group, tid, number),
-    do: Repo.exists?(from e in Extension, where: e.tenant_id == ^tid and e.number == ^number)
+    do:
+      parking?(tid, number) or
+        Repo.exists?(from e in Extension, where: e.tenant_id == ^tid and e.number == ^number)
+
+  # Call parking's number and slots (`QPBX.Core.Parking`), while parking is on.
+  defp parking?(tid, number) do
+    lot = QPBX.Core.Parking.of(tid)
+    lot.enabled and number in QPBX.Core.ParkingLot.numbers(lot)
+  end
 end

@@ -110,6 +110,12 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   optional `number`. Extensions and ring groups share the short numbers (`Dialable`): a number
   taken by one is refused for the other. Audit `ring_group.create/update/delete`;
   `ConfigChanged` kind `ring_groups`.
+- Call parking (tenant scope, `QPBX.Core.Parking`, `QPBX.Core.ParkingLot`, one row per tenant,
+  defaults until saved: number 70, slots 71 to 78, 45 seconds): `parking/1`,
+  `change_parking/2`, `save_parking/3` (the park number not a slot; none of its numbers an
+  extension's or a ring group's), `parking_slots/1`. `Dialable` keeps extensions and ring groups
+  off parking's numbers while parking is on. Audit `parking.update`; `ConfigChanged` kind
+  `parking`; the snapshot carries it.
 - Feature codes (tenant scope, `QPBX.Core.FeatureCodes`, table `feature_codes` holding only a
   tenant's changes): `feature_codes/1` (name => code, defaults merged), `feature_code_defaults/0`,
   `feature_code_names/0`, `feature_code_suffix?/1` (takes digits after it),

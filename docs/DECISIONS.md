@@ -2,6 +2,19 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-11-29: Call parking (4-6)
+
+- **FreePBX's layout**: transfer to 70 for the first free slot, to 71-78 for a given one; dial
+  the slot to take the call; back to whoever parked it after 45 seconds. All per tenant.
+- **The parked call holds its slot itself** (a registry key owned by its process), so a slot
+  can never outlive the call; no table of parked calls to clean up after a crash.
+- **The slot's lamp is the slot number's presence** (`71@domain`), so any phone key set to
+  watch 71 lights with no extra configuration.
+- **Parking numbers share the short-number space** with extensions and ring groups, checked
+  both ways, while parking is on.
+- **The lab moved to new addresses** (the PBX 192.168.10.26, the backup .85) after the
+  workstation restarted and the home router's DHCP handed out new ones; the inventory follows.
+
 ## 2026-11-28: Feature codes (4-5)
 
 - **FreePBX's default codes** (`*97`, `*78`/`*79`/`*76`, `*72`/`*73`, `*90`/`*91`, `*52`/`*53`,

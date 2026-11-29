@@ -93,7 +93,8 @@ defmodule QPBX.Telephony.RouterTest do
         ring_groups: Keyword.get(opts, :ring_groups, []),
         time_conditions: Keyword.get(opts, :time_conditions, []),
         holidays: Keyword.get(opts, :holidays, []),
-        ivrs: Keyword.get(opts, :ivrs, [])
+        ivrs: Keyword.get(opts, :ivrs, []),
+        parking: Keyword.get(opts, :parking, %QPBX.Core.ParkingLot{})
       },
       platform: %{
         trunks:
@@ -419,6 +420,23 @@ defmodule QPBX.Telephony.RouterTest do
       assert %{op: :toggle_time_condition, code: 1} = from_phone("*281", ctx)
       assert %{op: :reject, cause: "UNALLOCATED_NUMBER"} = from_phone("*282", ctx)
       assert %{op: :reject, cause: "UNALLOCATED_NUMBER"} = from_phone("*28x", ctx)
+    end
+  end
+
+  describe "call parking" do
+    test "a transfer to 70 parks in the first free slot, to 72 in that slot; dialling 72 takes it" do
+      call = %{source: :device, auth_user: "101-desk", destination: "102"}
+      assert %{op: :park, slot: nil, slots: ["71" | _]} = Router.transfer(call, "70", ctx())
+      assert %{op: :park, slot: "72"} = Router.transfer(call, "72", ctx())
+      assert %{op: :retrieve, slot: "72"} = from_phone("72")
+      # The park number itself is only for transfers; past the last slot is not parking.
+      assert %{op: :reject} = from_phone("70")
+      refute match?(%{op: :park}, Router.transfer(call, "79", ctx()))
+    end
+
+    test "parking off: the numbers are not taken" do
+      lot = %QPBX.Core.ParkingLot{enabled: false}
+      refute match?(%{op: :retrieve}, from_phone("72", ctx(parking: lot)))
     end
   end
 

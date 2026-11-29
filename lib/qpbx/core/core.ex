@@ -38,6 +38,7 @@ defmodule QPBX.Core do
       TimeCondition.Rule,
       Ivr,
       Ivr.Option,
+      ParkingLot,
       Holiday,
       Encrypted.Binary
     ]
@@ -74,6 +75,13 @@ defmodule QPBX.Core do
   defdelegate create_ring_group(scope, attrs, actor), to: QPBX.Core.RingGroups, as: :create
   defdelegate update_ring_group(scope, group, attrs, actor), to: QPBX.Core.RingGroups, as: :update
   defdelegate delete_ring_group(scope, group, actor), to: QPBX.Core.RingGroups, as: :delete
+
+  ## Call parking (QPBX.Core.Parking)
+
+  defdelegate parking(scope), to: QPBX.Core.Parking, as: :get
+  defdelegate change_parking(lot, attrs \\ %{}), to: QPBX.Core.Parking, as: :change
+  defdelegate save_parking(scope, attrs, actor), to: QPBX.Core.Parking, as: :save
+  defdelegate parking_slots(lot), to: QPBX.Core.ParkingLot, as: :slot_numbers
 
   ## Feature codes (QPBX.Core.FeatureCodes)
 

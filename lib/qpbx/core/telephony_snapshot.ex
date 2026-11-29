@@ -57,7 +57,8 @@ defmodule QPBX.Core.TelephonySnapshot do
             time_conditions: Repo.all(from c in TimeCondition, where: c.tenant_id == ^tenant_id),
             holidays: Repo.all(from h in Holiday, where: h.tenant_id == ^tenant_id),
             ivrs: Repo.all(from i in Ivr, where: i.tenant_id == ^tenant_id),
-            feature_codes: QPBX.Core.FeatureCodes.codes_of(tenant_id)
+            feature_codes: QPBX.Core.FeatureCodes.codes_of(tenant_id),
+            parking: QPBX.Core.Parking.of(tenant_id)
           }
         end)
     end

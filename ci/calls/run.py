@@ -192,7 +192,7 @@ end
 e102 = Enum.find(Core.list_extensions(sa), &(&1.number == "102"))
 {{:ok, did}} = Core.create_did(p, %{{number: "{DID}", trunk_id: t1.id, tenant_id: ta.id}}, a)
 {{:ok, _}} = Core.set_did_destination(sa, Core.get_did!(sa, did.id), %{{destination_type: "extension", destination_id: e102.id}}, a)
-{{:ok, _, key}} = Core.create_api_key(sa, %{{name: "sipp", scopes: ["read", "write", "admin"]}}, a)
+{{:ok, _, key}} = Core.create_api_key(sa, %{{name: "sipp", scopes: ["read", "write", "admin", "calls"]}}, a)
 host = QPBX.Web.Endpoint.config(:url)[:host]
 IO.puts("JSON" <> Jason.encode!(%{{da: ta.sip_domain, db: tb.sip_domain, ta: ta.id, pwa: pwa, pwb: pwb, key: key, host: host}}))
 ''')
@@ -484,6 +484,40 @@ IO.puts("JSON{{}}")
         th.join()
         e = done(ring)
         check(f"pickup: {label}", r == "200" and got.get("r") == "200" and e == 0, f"picker {r}, caller {got.get('r')}, ringing phone cancelled {e == 0}")
+
+    # Call parking: a carrier call answered by 102 is transferred to 70 (the API's transfer, as a
+    # phone's would) and lands in slot 71; 101 dials 71 and takes it. A second one parked in 72
+    # is not taken: after the timeout it rings 102 again.
+    st, _ = api("PATCH", "/v1/parking", {"timeout_seconds": 12})
+
+    def park(to, picker=None):
+        a = answer("127.0.0.82", 5061, "a102", timeout=40)
+        time.sleep(1)
+        got = {}
+        th = threading.Thread(target=lambda: got.update(r=call("127.0.0.71", 5090, "carrier", "0" + DID[4:], "127.0.0.1", talk_ms=30000)))
+        th.start()
+        time.sleep(3)
+        _, live = api("GET", "/v1/calls/live")
+        cid = next((c["call_id"] for c in (live or {}).get("data", []) if c.get("answered")), None)
+        st, _ = api("POST", f"/v1/calls/{cid}/transfer", {"to": to})
+        e = done(a)
+        time.sleep(1)
+        _, parked = api("GET", "/v1/parking/calls")
+        return th, got, st, e, (parked or {}).get("data", [])
+
+    th, got, st, e, parked = park("70")
+    check("parking: a call transferred to 70 waits in slot 71, parked by 102", st == 204 and e == 0 and [(p["slot"], p["parker"]) for p in parked] == [("71", "102")], f"{st}, 102 released {e == 0}, {parked}")
+    r = call("127.0.0.81", 5062, "101", "71", A, S["pwa"]["101"], talk_ms=3000)
+    _, left = api("GET", "/v1/parking/calls")
+    th.join()
+    check("parking: 101 dials 71 and takes the call; the slot is free again", r == "200" and got.get("r") == "200" and (left or {}).get("data") == [], f"{r}, caller {got.get('r')}, {left}")
+
+    th, got, st, e, parked = park("72")
+    back = answer("127.0.0.82", 5061, "a102", timeout=40)
+    t0 = time.time()
+    e2 = done(back)
+    th.join()
+    check("parking: not taken from 72, it rings 102 again after the timeout", st == 204 and [p["slot"] for p in parked] == ["72"] and e2 == 0, f"{st}, {parked}, 102 rang again {e2 == 0} after {time.time() - t0:.0f} s")
 
     # Call records of all of the above, in tenant A.
     time.sleep(6)

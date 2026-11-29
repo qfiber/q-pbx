@@ -37,6 +37,16 @@ defmodule QPBX.Telephony.Call.Events do
     %{s | answered: true}
   end
 
+  def parked(s, slot) do
+    publish(s, "parked", %{slot: slot})
+    s
+  end
+
+  def retrieved(s, slot) do
+    publish(s, "retrieved", %{slot: slot})
+    s
+  end
+
   def transferred(s, to) do
     publish(s, "transferred", %{to: to, target: target(s.action)})
     s

@@ -17,6 +17,7 @@ defmodule QPBX.Telephony.Call do
     Cdrs,
     Destinations,
     IvrFlow,
+    Parked,
     Router,
     Voicemail,
     VoicemailFlow
@@ -75,6 +76,8 @@ defmodule QPBX.Telephony.Call do
       # Another phone picked this call up while it rang (feature code): the ringing ends
       # without its no-answer step, and the call ends with that conversation.
       picked: false,
+      # Parked (call parking): %{slot, parker, timer}; QPBX.Telephony.Parked holds the slot.
+      parked: nil,
       # call.* events (QPBX.Telephony.Call.Events): direction, the current dial rings,
       # extensions rung, connected to someone.
       direction: nil,
@@ -131,6 +134,24 @@ defmodule QPBX.Telephony.Call do
   end
 
   @doc false
+  # A phone dialled this call's slot: it gives itself up (no timeout, no slot, no lamp) and
+  # returns its channel for the phone to intercept.
+  @impl true
+  def handle_call(:unpark, _from, %{parked: %{slot: slot} = p} = s) do
+    Process.cancel_timer(p.timer)
+    Parked.release(s.tenant_id, slot)
+
+    s =
+      s
+      |> lamp(slot, p.domain, s.call.caller, "recipient", "terminated")
+      |> Events.retrieved(slot)
+
+    {:reply, {:ok, s.call.uuid}, %{s | parked: nil, picked: true}}
+  end
+
+  def handle_call(:unpark, _from, s), do: {:reply, :no, s}
+
+  @doc false
   # Calls.summary/1: what the live-calls API shows.
   @impl true
   def handle_call(:summary, _from, s) do
@@ -165,6 +186,22 @@ defmodule QPBX.Telephony.Call do
       {:noreply, s}
     end
   end
+
+  # Parked too long: back to the extension that parked it (its usual no-answer steps follow).
+  def handle_info(:park_timeout, %{parked: %{slot: slot} = p} = s) do
+    Parked.release(s.tenant_id, slot)
+    Logger.info("call #{s.call.uuid}: not taken from slot #{slot}; back to #{p.parker}")
+    s = lamp(s, slot, p.domain, s.call.caller, "recipient", "terminated")
+    Connection.api("uuid_break #{s.call.uuid} all")
+    s = %{s | parked: nil, pending: nil}
+
+    case p.parker do
+      nil -> {:noreply, run(%{op: :reject, cause: "NO_ANSWER"}, s)}
+      number -> {:noreply, run(reroute(s, number), s)}
+    end
+  end
+
+  def handle_info(:park_timeout, s), do: {:noreply, s}
 
   # Picked up: the interrupted ringing is not a no-answer.
   def handle_info({:event, "CHANNEL_EXECUTE_COMPLETE", e}, %{picked: true, pending: id} = s)
@@ -438,6 +475,52 @@ defmodule QPBX.Telephony.Call do
     end
   end
 
+  # Parked (a transfer to the park number or a slot): hold music in a slot, its lamp lit, a
+  # timer back to whoever parked it (the extension this call was connected to).
+  defp run(%{op: :park, slot: slot, slots: slots, lot: lot}, s) do
+    parker = (s.action || %{})[:ext_number]
+    domain = (s.action || %{})[:domain] || tenant_domain(s.tenant_id)
+    info = %{caller: s.call.caller, parker: parker, since: DateTime.utc_now()}
+
+    case Parked.claim(s.tenant_id, slot, slots, info) do
+      {:ok, slot} ->
+        Logger.info("call #{s.call.uuid}: parked in #{slot} by #{parker}")
+        s = hold_music(s)
+        sound = s.hold || "tone_stream://%(200,9800,440);loops=-1"
+        id = Ecto.UUID.generate()
+        Connection.execute(s.call.uuid, "endless_playback", sound, id)
+        timer = Process.send_after(self(), :park_timeout, lot.timeout_seconds * 1000)
+
+        %{
+          s
+          | pending: id,
+            action: %{op: :park},
+            parked: %{slot: slot, parker: parker, timer: timer, domain: domain}
+        }
+        |> lamp(slot, domain, s.call.caller, "recipient", "confirmed")
+        |> Events.parked(slot)
+
+      _full_or_taken when is_binary(parker) ->
+        run(reroute(s, parker), s)
+
+      _ ->
+        run(%{op: :reject, cause: "NORMAL_TEMPORARY_FAILURE"}, s)
+    end
+  end
+
+  # A phone dialled a slot: it takes the parked call (intercept).
+  defp run(%{op: :retrieve, slot: slot}, s) do
+    with pid when is_pid(pid) <- Parked.holder(s.tenant_id, slot),
+         {:ok, uuid} <- safe_unpark(pid) do
+      for {app, arg} <- [{"answer", ""}, {"intercept", uuid}],
+          do: Connection.execute(s.call.uuid, app, arg, Ecto.UUID.generate())
+
+      %{s | action: nil}
+    else
+      _ -> run(%{op: :reject, cause: "UNALLOCATED_NUMBER"}, s)
+    end
+  end
+
   # A dial to a carrier passes call admission first (once per destination number).
   defp run(%{op: :dial, trunk_call: %{} = meta} = action, s) do
     # A call to a carrier is outbound in its CDR, also when admission refuses it.
@@ -478,6 +561,19 @@ defmodule QPBX.Telephony.Call do
   end
 
   defp pickable?(_s, _tid, _ext_id), do: false
+
+  defp safe_unpark(pid) do
+    GenServer.call(pid, :unpark, 2_000)
+  catch
+    :exit, _ -> :no
+  end
+
+  defp tenant_domain(tid) do
+    case Cache.tenant(tid) do
+      %{tenant: %{sip_domain: d}} -> d
+      _ -> nil
+    end
+  end
 
   defp mailbox(nil, _ext_id), do: nil
 

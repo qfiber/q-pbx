@@ -95,6 +95,11 @@ defmodule QPBX.Telephony do
   @doc "Rings the extension, then calls `to` from it: `{:ok, call_id}`."
   defdelegate originate(scope, extension_id, to, actor), to: QPBX.Telephony.ClickToCall
   defdelegate list_live_calls(scope), to: QPBX.Telephony.ClickToCall, as: :list
+
+  @doc "The tenant's parked calls: `[%{slot, caller, parker, since}]` (call parking)."
+  def parked_calls(%QPBX.Core.Scope{kind: :tenant, tenant_id: tid}),
+    do: QPBX.Telephony.Parked.list(tid)
+
   defdelegate hangup_call(scope, call_id, actor), to: QPBX.Telephony.ClickToCall, as: :hangup
 
   defdelegate transfer_call(scope, call_id, to, actor),
@@ -110,6 +115,7 @@ defmodule QPBX.Telephony do
       [
         {Registry, keys: :unique, name: QPBX.Telephony.Registry},
         {Registry, keys: :duplicate, name: QPBX.Telephony.InUse},
+        {Registry, keys: :unique, name: QPBX.Telephony.ParkSlots},
         # Call admission's concurrency counts (joined by call processes).
         {Registry, keys: :duplicate, name: QPBX.Telephony.Active},
         QPBX.Telephony.Fraud,

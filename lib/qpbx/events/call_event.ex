@@ -7,6 +7,7 @@ defmodule QPBX.Events.CallEvent do
   - `ringing`: the target is ringing (`target`)
   - `answered`: connected to the target (`target`)
   - `transferred`: moved to a new destination (`target`; `to` is the new number)
+  - `parked`: parked in `slot` (call parking); `retrieved`: taken back from `slot`
   - `ended`: hung up (`disposition` answered, voicemail, busy, no_answer or failed; `cause`,
     `duration` and `billsec` in seconds)
   - `missed`: ended without being answered while it rang extensions (`extension_ids`), after
@@ -16,7 +17,7 @@ defmodule QPBX.Events.CallEvent do
   `%{type: "extension", extension_id, number}`, `%{type: "external", number}` (E.164) or
   `%{type: "other"}`. `extension_id` is the calling extension, when a phone called. Version 1.
   """
-  @types ~w(started ringing answered transferred ended missed)
+  @types ~w(started ringing answered transferred parked retrieved ended missed)
 
   @enforce_keys [:type, :tenant_id, :call_id, :at]
   defstruct version: 1,
@@ -36,6 +37,7 @@ defmodule QPBX.Events.CallEvent do
             duration: nil,
             billsec: nil,
             extension_ids: [],
+            slot: nil,
             at: nil
 
   def types, do: @types

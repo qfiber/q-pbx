@@ -556,6 +556,16 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert {404, _} = api(k, :post, "/v1/users/#{other.id}/reset-2fa")
     end
 
+    test "call parking: settings, the parked calls", %{tok: k} do
+      assert {200, %{"data" => %{"number" => "70", "slots" => 8}}} = api(k, :get, "/v1/parking")
+
+      assert {200, %{"data" => %{"timeout_seconds" => 30}}} =
+               api(k, :patch, "/v1/parking", %{timeout_seconds: 30})
+
+      assert {422, _} = api(k, :patch, "/v1/parking", %{number: "72"})
+      assert {200, %{"data" => []}} = api(k, :get, "/v1/parking/calls")
+    end
+
     test "feature codes: read, change, a clash refused", %{tok: k} do
       assert {200, %{"data" => %{"dnd_on" => "*78"}}} = api(k, :get, "/v1/feature-codes")
 

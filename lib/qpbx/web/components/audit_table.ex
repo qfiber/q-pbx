@@ -160,6 +160,7 @@ defmodule QPBX.Web.AuditTable do
   defp what("email_template.update"), do: gettext("reworded an email")
   defp what("email_template.reset"), do: gettext("put an email back to the built-in text")
   defp what("feature_codes.update"), do: gettext("changed the feature codes")
+  defp what("parking.update"), do: gettext("changed call parking")
   defp what("ivr.create"), do: gettext("created the IVR menu")
   defp what("ivr.update"), do: gettext("changed the IVR menu")
   defp what("ivr.delete"), do: gettext("deleted the IVR menu")

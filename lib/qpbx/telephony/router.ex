@@ -65,10 +65,10 @@ defmodule QPBX.Telephony.Router do
   call stays within the number's tenant.
   """
   def transfer(%{source: :device} = call, target, ctx),
-    do: plan(%{call | destination: target}, ctx)
+    do: plan(%{call | destination: target}, Map.put(ctx, :transfer, true))
 
   def transfer(%{source: :trunk} = call, target, %{tenant: t} = ctx) when not is_nil(t),
-    do: plan_target(target, caller_from(call.caller, t.rule), ctx)
+    do: plan_target(target, caller_from(call.caller, t.rule), Map.put(ctx, :transfer, true))
 
   def transfer(_call, _target, _ctx), do: reject("CALL_REJECTED")
 
@@ -81,6 +81,35 @@ defmodule QPBX.Telephony.Router do
   end
 
   defp plan_dialled(target, caller, %{tenant: t} = ctx) do
+    case parking(t, target, ctx[:transfer]) do
+      nil -> plan_number(target, caller, ctx)
+      action -> action
+    end
+  end
+
+  # Call parking (QPBX.Telephony.Parked): a call transferred to the park number takes the first
+  # free slot, to a slot that slot; a phone dialling a slot takes the call parked there.
+  defp parking(t, target, transfer) do
+    case Map.get(t, :parking) do
+      %{enabled: true} = lot -> park_or_take(lot, QPBX.Core.parking_slots(lot), target, transfer)
+      _ -> nil
+    end
+  end
+
+  defp park_or_take(%{number: target} = lot, slots, target, true),
+    do: %{op: :park, slot: nil, slots: slots, lot: lot}
+
+  defp park_or_take(%{number: target}, _slots, target, _dialled), do: reject("UNALLOCATED_NUMBER")
+
+  defp park_or_take(lot, slots, target, transfer) do
+    cond do
+      target not in slots -> nil
+      transfer -> %{op: :park, slot: target, slots: slots, lot: lot}
+      true -> %{op: :retrieve, slot: target}
+    end
+  end
+
+  defp plan_number(target, caller, %{tenant: t} = ctx) do
     case extension(t, target) || ring_group(t, target) do
       %QPBX.Core.RingGroup{} = group ->
         QPBX.Telephony.RingGroups.route(group, caller, ctx, 0)

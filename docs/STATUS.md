@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-5 done; next task 4-6. Phases 1 to 3 done.
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-6 done; next task 4-7. Phases 1 to 3 done.
 **Last updated:** 2026-11-28
 
 ## Phase 1 goal
@@ -40,6 +40,16 @@ not as empty stubs now. `notify` starts in phase 1 with only the setup-link mail
 Kamailio gets its real config.
 
 ## Done
+
+- 4-6 Call parking (done, 2026-11-29): `/app/parking` (the calls parked now, live, and the
+  settings) and `/v1/parking`, `/v1/parking/calls`; webhooks `call.parked` and
+  `call.retrieved`. Transfer to 70 (first free slot) or straight to a slot (71-78); dial the slot
+  to take the call; after 45 seconds it rings whoever parked it; the parked caller hears the hold
+  music; each slot's lamp lights for phone keys watching it. Lab: the SIPp suite 36/36 with three
+  new checks (a call transferred to 70 parked in 71 by 102 and taken by 101 dialling 71, the slot
+  free again; one left in 72 rings 102 after the timeout). Still to see on the Grandstream: a key
+  watching slot 71 lighting. The lab now runs at 192.168.10.26 (backup .85): the workstation
+  restarted and DHCP moved both.
 
 - 4-5 Feature codes (done, 2026-11-28): `/app/feature-codes` and `/v1/feature-codes`. FreePBX's
   defaults, editable per tenant: voicemail `*97`, echo `*43`, do not disturb `*78`/`*79`/`*76`,
@@ -740,7 +750,7 @@ Kamailio gets its real config.
 
 ## In progress
 
-- 4-6 Call parking (next).
+- 4-7 Recording (next).
   (Meow end to end) waits for call control (2-5).
 
 ## Next

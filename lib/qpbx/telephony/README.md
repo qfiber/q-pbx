@@ -125,6 +125,17 @@ removed when the prompt is unmarked or deleted. The call process exports `hold_m
 first dial, so whichever side holds, the other hears it. FreeSWITCH takes key presses in every
 form (`liberal-dtmf`: RFC 2833, SIP INFO, in-band).
 
+**Call parking (`Parked`, 4-6):** the router (with `ctx.transfer` set by `transfer/3`) turns a
+transfer to the tenant's park number into `%{op: :park, slot: nil}` (the first free slot), a
+transfer to a slot into `%{op: :park, slot: s}`, and a phone dialling a slot into
+`%{op: :retrieve}`. The parked call's own process holds its slot in the `ParkSlots` registry
+(`{tenant_id, slot}`, freed when it ends), plays the hold music (`endless_playback`; a soft
+beep without one), lights the slot's lamp (`slot@domain`, so a phone key watching the slot
+shows it), publishes `call.parked` and starts the timeout. Retrieving: the slot's process
+releases it (lamp off, `call.retrieved`, `picked`) and the phone `intercept`s it. Not taken in
+time: back to the extension it was connected to (`reroute/2`, its usual no-answer steps after);
+no slot free: straight back. `Telephony.parked_calls/1` lists them (portal, API).
+
 **Feature codes (`Features`, 4-5):** the router asks `Features.plan/2` first, with the tenant's
 codes from the snapshot (`feature_codes`, defaults from `QPBX.Core.FeatureCodes`): voicemail,
 echo, do not disturb on/off/toggle, forwarding on (with an extension or a number, kept E.164)
