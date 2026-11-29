@@ -25,6 +25,36 @@ import {LiveSocket} from "phoenix_live_view"
 import {hooks as colocatedHooks} from "phoenix-colocated/qpbx"
 import topbar from "../vendor/topbar"
 
+// Call-flow editor: drag a palette item (data-dest) onto a branch (data-slot); the server
+// saves it ("assign"). Clicking works too (server events pick/place), for touch and keyboard.
+const FlowDnD = {
+  mounted() {
+    this.el.addEventListener("dragstart", e => {
+      const item = e.target.closest("[data-dest]")
+      if (!item) return
+      e.dataTransfer.setData("text/plain", item.dataset.dest)
+      e.dataTransfer.effectAllowed = "copy"
+    })
+    const slotOf = e => e.target.closest("[data-slot]")
+    this.el.addEventListener("dragover", e => {
+      const slot = slotOf(e)
+      if (!slot) return
+      e.preventDefault()
+      slot.classList.add("flow-drop-over")
+    })
+    this.el.addEventListener("dragleave", e => slotOf(e)?.classList.remove("flow-drop-over"))
+    this.el.addEventListener("drop", e => {
+      const slot = slotOf(e)
+      if (!slot) return
+      e.preventDefault()
+      e.stopPropagation()
+      slot.classList.remove("flow-drop-over")
+      const dest = e.dataTransfer.getData("text/plain")
+      if (dest) this.pushEvent("assign", {slot: slot.dataset.slot, dest})
+    })
+  }
+}
+
 // Idle warning: the server ends a session after data-idle-ms without activity. User input on
 // the page counts as activity and is reported at most once a minute ("keepalive"), so the
 // server and this timer agree. The warning shows two minutes before the end.
@@ -93,7 +123,7 @@ const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
-  hooks: {...colocatedHooks, IdleWarning},
+  hooks: {...colocatedHooks, IdleWarning, FlowDnD},
 })
 
 // Show progress bar on live navigation and form submits

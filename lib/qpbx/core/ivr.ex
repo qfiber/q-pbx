@@ -66,11 +66,12 @@ defmodule QPBX.Core.Ivr do
   def keys, do: @keys
 
   def changeset(ivr, attrs) do
-    # Options given are the whole list (not merged with the saved ones).
-    ivr =
-      if Enum.any?([:options | ~w(options options_sort options_drop)], &Map.has_key?(attrs, &1)),
-        do: %{ivr | options: []},
-        else: ivr
+    # Options given are the whole list (not merged with the saved ones). An empty list is
+    # cast against the saved options, so that removing the last key is a change.
+    given =
+      Enum.find_value([:options | ~w(options options_sort options_drop)], &Map.get(attrs, &1))
+
+    ivr = if given in [nil, []], do: ivr, else: %{ivr | options: []}
 
     ivr
     |> cast(

@@ -2,6 +2,18 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-11-29: Call-flow editor (4-8)
+
+What: a number's routing drawn as a tree of HTML boxes (LiveView), edited by dragging a palette
+item onto a branch (native HTML drag and drop, one small hook) or by clicking the item and then
+the branch. No graph library: the routing is a tree from the number, so nested lists with CSS
+connector lines show it, work right to left, on phones and with a screen reader. Records already
+on the path are drawn once ("back to"), so loops end. Changes call the existing Core updates
+(number destination, time condition, IVR, ring group), so the forms' checks, audit and cache
+refresh apply. Rejected: a free-form canvas (a JavaScript graph library, positions to store;
+it belongs to phase 8's flow builder, which can replace this page); drag only (no touch or
+keyboard). Outside numbers are typed in the forms: there is nothing to drag.
+
 ## 2026-11-29: Recording (4-7)
 
 - **Rules for the company, an extension or a route; the most specific wins** (the extension

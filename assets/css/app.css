@@ -222,3 +222,10 @@
 [data-phx-session], [data-phx-teleported-src] { display: contents }
 
 /* This file is for your main application CSS */
+
+/* Call-flow tree: each branch hangs from a line on its start side (works in RTL). */
+.flow-branches { margin-inline-start: 1.1rem; padding-inline-start: 1.1rem; border-inline-start: 2px solid var(--color-base-300); margin-top: 0.6rem; display: grid; gap: 0.9rem; }
+.flow-branch { position: relative; }
+.flow-branch::before { content: ""; position: absolute; inset-inline-start: -1.1rem; top: 0.55rem; width: 0.9rem; border-top: 2px solid var(--color-base-300); }
+.flow-drop-ready:not(:has(.flow-node)) { border-color: var(--color-primary); }
+.flow-drop-over { outline: 2px dashed var(--color-primary); outline-offset: 3px; }

@@ -119,6 +119,14 @@ defmodule QPBX.Web.Tenant.NumbersLive do
             {Numbers.display(did.number, @rule)}
           </span>
           <.chip :if={did.alias_of_id} tone={:warm}>{gettext("Backup number")}</.chip>
+          <.link
+            :if={!did.alias_of_id}
+            navigate={~p"/app/numbers/#{did.id}/flow"}
+            class="btn btn-ghost btn-sm ms-auto"
+            id={"flow-#{did.id}"}
+          >
+            <.icon name="hero-share" class="size-4" /> {gettext("Call flow")}
+          </.link>
         </div>
         <p :if={did.alias_of_id} class="text-sm text-muted">
           {gettext(

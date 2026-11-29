@@ -321,6 +321,7 @@ defmodule QPBX.Web.Router do
       live "/users", UsersLive, :index
       live "/audit", AuditLive, :index
       live "/numbers", NumbersLive, :index
+      live "/numbers/:id/flow", CallFlowLive, :show
       live "/prompts", PromptsLive, :index
       live "/feature-codes", FeatureCodesLive, :index
       live "/parking", ParkingLive, :index

@@ -21,7 +21,22 @@ defmodule QPBX.Web.Api.ParityTest do
     "account/notifications_live" => ~w(read read_all save_settings)
   }
 
+  # The call-flow editor changes a number, a time condition, an IVR or a ring group,
+  # depending on the branch.
+  @flow [
+    "PUT /v1/numbers/:id/destination",
+    "PATCH /v1/time-conditions/:id",
+    "PATCH /v1/ivrs/:id",
+    "PATCH /v1/ring-groups/:id"
+  ]
+
   @parity %{
+    "tenant/call_flow_live" => %{
+      "search" => "GET /v1/extensions",
+      "assign" => @flow,
+      "place" => @flow,
+      "clear" => @flow
+    },
     "tenant/feature_codes_live" => %{"save" => "PUT /v1/feature-codes"},
     "tenant/parking_live" => %{"save" => "PATCH /v1/parking"},
     "tenant/recordings_live" => %{

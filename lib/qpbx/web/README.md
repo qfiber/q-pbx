@@ -25,6 +25,8 @@ link, reset 2FA and sign out everywhere, another tenant admin), `/platform/admin
 plans and `/platform/plans/:id` to edit one, firewall, trunks, numbers, numbering, protection, fraud); tenant LiveViews under
 `/app`. The tenant configuration pages (`/app/extensions`, `/app/extensions/:id`,
 `/app/numbers` (each number's destination: the form shows the fields of the kind picked),
+`/app/numbers/:id/flow` (the call-flow editor: `QPBX.Web.CallFlow` builds the tree and applies
+a change through Core; hook `FlowDnD` in `assets/js/app.js` sends drops as `assign`),
 `/app/ring-groups`, `/app/ring-groups/new`, `/app/ring-groups/:id` (members in order, added
 and removed with `members_sort`/`members_drop`; each member's own ring time),
 Form errors are translated in the "errors" domain: every message a changeset or a check writes

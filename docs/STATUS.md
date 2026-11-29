@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-7 done; next task 4-8. Phases 1 to 3 done.
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-8 done; next task 4-9. Phases 1 to 3 done.
 **Last updated:** 2026-11-28
 
 ## Phase 1 goal
@@ -41,6 +41,15 @@ Kamailio gets its real config.
 
 ## Done
 
+- 4-8 Visual call-flow editor (done, 2026-11-29): `/app/numbers/:id/flow` (a "Call flow" link on
+  each number) draws the number's routing as a tree: time conditions (open, closed), IVR menus
+  (each key, "add a key", no key, wrong keys), ring groups (members, nobody answers), down to
+  extensions, voicemail, outside numbers or hang up; a menu already on the way is shown as
+  "back to", not again. A palette (searchable) lists every place a call can go: drag an item
+  onto a branch, or click it and then the branch (touch, keyboard); a branch's × sends it
+  nowhere (an IVR key is removed); each box links to its form. Changes go through the same Core
+  functions and checks as the forms (`QPBX.Web.CallFlow`). Fixed on the way: removing an IVR's
+  last key was ignored (the form and the API). Outside numbers are set in the forms.
 - 4-7 Recording (done, 2026-11-29): `/app/recordings` (everyone: play and download; admins also
   remove and set the rules), `/v1/recordings`, `/v1/recording-rules`,
   `POST /v1/calls/:id/recording`; webhook `recording.ready`; the call history links each
@@ -774,7 +783,7 @@ Kamailio gets its real config.
 
 ## In progress
 
-- 4-8 Visual call-flow editor (next).
+- 4-9 Fax receiving (next).
   (Meow end to end) waits for call control (2-5).
 
 ## Next
