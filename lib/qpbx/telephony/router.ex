@@ -195,7 +195,9 @@ defmodule QPBX.Telephony.Router do
         meta = %{
           e164: e164,
           class: Numbers.classify(e164, t.rule, ctx.platform.classes),
-          emergency: false
+          emergency: false,
+          # Recording rules per route (QPBX.Core.RecordingPolicies).
+          route_id: route.id
         }
 
         if trunks == [],

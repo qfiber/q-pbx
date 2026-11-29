@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-6 done; next task 4-7. Phases 1 to 3 done.
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-7 done; next task 4-8. Phases 1 to 3 done.
 **Last updated:** 2026-11-28
 
 ## Phase 1 goal
@@ -40,6 +40,25 @@ not as empty stubs now. `notify` starts in phase 1 with only the setup-link mail
 Kamailio gets its real config.
 
 ## Done
+
+- 4-7 Recording (done, 2026-11-29): `/app/recordings` (everyone: play and download; admins also
+  remove and set the rules), `/v1/recordings`, `/v1/recording-rules`,
+  `POST /v1/calls/:id/recording`; webhook `recording.ready`; the call history links each
+  recorded call. Always, never or on demand (`*1` during the call, or the API) for the company,
+  an extension or a route, the most specific winning; only with the plan's `recording`
+  feature; MP3, encrypted; the oldest removed past the plan's storage. Lab: the SIPp suite 39/39
+  with three new checks (always: a real call stored as an 11 s MP3 and played through the API;
+  `*1` pressed by the caller; the API on a live call). Found on the way and fixed: the file was
+  read before FreeSWITCH finished writing it; `*1` raised an event of the wrong kind, reached both
+  sides' bindings (start then stop at once), and ran seconds late unless inline. Seen once, not
+  explained: a recording started through the API in the same instant the caller pressed a key
+  left no file.
+  Also from phone tests on the same day: feature-code prompts were cut off by the hangup (the
+  "say it, then hang up" sequences now wait, `event-lock`); a call to an extension with no
+  phone online and no voicemail now hears "not available and does not have voicemail" instead
+  of silence; an extension can no longer forward to itself (a loop that ended in "no route").
+  Known: the project's own form error messages (such as "is not this tenant's") are not
+  translated yet; they show in English in Arabic.
 
 - 4-6 Call parking (done, 2026-11-29): `/app/parking` (the calls parked now, live, and the
   settings) and `/v1/parking`, `/v1/parking/calls`; webhooks `call.parked` and
@@ -749,7 +768,7 @@ Kamailio gets its real config.
 
 ## In progress
 
-- 4-7 Recording (next).
+- 4-8 Visual call-flow editor (next).
   (Meow end to end) waits for call control (2-5).
 
 ## Next

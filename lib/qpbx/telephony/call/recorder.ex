@@ -1,0 +1,193 @@
+defmodule QPBX.Telephony.Call.Recorder do
+  @moduledoc """
+  Recording on a call (`QPBX.Core.RecordingPolicies`), for the call process. When a dial
+  starts, the rule for it is settled (the extension called, the calling one, the route, the
+  tenant; only with the plan's `recording` feature): `always` records from the moment the call
+  is connected; `on_demand` binds `*1` on both sides (FreeSWITCH `bind_meta_app`, which must be
+  set before the bridge) to a CUSTOM `qpbx::record` event that starts or stops it; the API does
+  the same. Each stretch recorded is one MP3 file in the private temporary folder, stored by
+  `QPBX.Telephony.Recordings.store/2` when the call ends.
+
+  State in the call: `rec: %{mode, bound, current: nil | %{path, started_at}, done: [...]}`.
+  """
+  require Logger
+  alias QPBX.Storage
+  alias QPBX.Telephony.{Cache, Recordings}
+  alias QPBX.Telephony.ESL.Connection
+
+  @doc "Before a dial: the rule for it, and *1 bound when it is on demand."
+  def prepare(%{tenant_id: tid} = s, action) when is_binary(tid) do
+    rec = s.rec || %{mode: nil, bound: false, current: nil, done: []}
+    rec = %{rec | mode: mode(tid, s, action)}
+
+    rec =
+      if rec.mode == "on_demand" and not rec.bound do
+        # "i": run at once (inline); otherwise FreeSWITCH queues it until the bridge lets go,
+        # seconds later.
+        for {listen, respond} <- [{"a", "si"}, {"b", "oi"}],
+            do:
+              Connection.execute(
+                s.call.uuid,
+                "bind_meta_app",
+                # A CUSTOM event (without Event-Name the subclass is not one).
+                "1 #{listen} #{respond} event::Event-Name=CUSTOM,Event-Subclass=qpbx::record",
+                Ecto.UUID.generate()
+              )
+
+        %{rec | bound: true}
+      else
+        rec
+      end
+
+    %{s | rec: rec}
+  end
+
+  def prepare(s, _action), do: s
+
+  @doc "Connected: an `always` call starts recording."
+  def connected(%{rec: %{mode: "always", current: nil}} = s), do: start(s)
+  def connected(s), do: s
+
+  @doc """
+  *1 or the API: starts or stops (on demand only; `always` cannot be stopped). A press reaches
+  both sides' bindings (the keys pass through the bridge), so a second toggle within two
+  seconds of the last is the same press and ignored.
+  """
+  def toggle(%{rec: %{mode: "on_demand"} = rec} = s) do
+    now = System.monotonic_time(:millisecond)
+
+    # Monotonic time can be negative: no earlier toggle is nil, not a number.
+    last = Map.get(rec, :toggled)
+
+    if last && now - last < 2_000 do
+      s
+    else
+      s = %{s | rec: Map.put(rec, :toggled, now)}
+      if rec.current, do: stop(s), else: start(s)
+    end
+  end
+
+  def toggle(s), do: s
+
+  # sobelow_skip ["Traversal.FileModule"]
+  # The folder is the configured temporary one; the file name a fresh UUID.
+  def start(%{rec: %{current: nil} = rec} = s) do
+    path = Path.join(Storage.temp_dir(), "call-#{Ecto.UUID.generate()}.mp3")
+    File.mkdir_p!(Storage.temp_dir())
+
+    case record(s.call.uuid, path, 2) do
+      :ok ->
+        Logger.info("call #{s.call.uuid}: recording")
+        %{s | rec: %{rec | current: %{path: path, started_at: DateTime.utc_now()}}}
+
+      {:error, why} ->
+        Logger.error("call #{s.call.uuid}: recording did not start: #{inspect(why)}")
+        s
+    end
+  end
+
+  def start(s), do: s
+
+  # uuid_record, then a check that the recording is attached to the call (FreeSWITCH lists it
+  # among the channel's media bugs). Once a start was accepted but nothing was ever written;
+  # this tries again and logs what FreeSWITCH said.
+  defp record(uuid, path, tries) do
+    with {:ok, "+OK" <> _} <- Connection.api("uuid_record #{uuid} start #{path}"),
+         {:ok, bugs} <- Connection.api("uuid_buglist #{uuid}"),
+         true <- String.contains?(bugs, path) || {:missing, bugs} do
+      :ok
+    else
+      {:missing, bugs} when tries > 1 ->
+        Logger.warning(
+          "call #{uuid}: recording accepted but not attached, again: #{inspect(bugs)}"
+        )
+
+        record(uuid, path, tries - 1)
+
+      other ->
+        {:error, other}
+    end
+  end
+
+  def stop(%{rec: %{current: %{path: path} = cur} = rec} = s) do
+    Connection.api("uuid_record #{s.call.uuid} stop #{path}")
+    %{s | rec: %{rec | current: nil, done: [cur | rec.done]}}
+  end
+
+  def stop(s), do: s
+
+  def recording?(%{rec: %{current: %{}}}), do: true
+  def recording?(_), do: false
+
+  @doc "The call ended: every stretch recorded is stored (in the background)."
+  def finish(%{rec: %{} = rec} = s) do
+    parts = if rec.current, do: [rec.current | rec.done], else: rec.done
+
+    if parts != [] do
+      info = %{
+        tenant_id: s.tenant_id,
+        call_id: s.call.uuid,
+        direction: s.direction,
+        from: s.call.caller,
+        to: s.call.destination,
+        extension_ids:
+          Enum.uniq(Enum.reject([s.caller_ext && s.caller_ext.id | s.rung], &is_nil/1)),
+        format: "mp3"
+      }
+
+      Task.start(fn -> Enum.each(Enum.reverse(parts), &keep(&1, info)) end)
+    end
+
+    s
+  end
+
+  def finish(s), do: s
+
+  defp keep(part, info) do
+    written(part.path)
+
+    case Recordings.store(part.path, Map.put(info, :started_at, part.started_at)) do
+      {:ok, _} -> :ok
+      other -> Logger.warning("call #{info.call_id}: recording not kept: #{inspect(other)}")
+    end
+  end
+
+  # FreeSWITCH encodes and closes the MP3 as the call hangs up, a little after the call process
+  # hears of it: wait until the file has stopped growing (at most about 30 s).
+  # sobelow_skip ["Traversal.FileModule"]
+  # The path is ours: the temporary folder and a fresh UUID (start/1).
+  defp written(path, last \\ -1, tries \\ 60) do
+    size =
+      case File.stat(path) do
+        {:ok, %{size: s}} -> s
+        _ -> -1
+      end
+
+    if tries == 0 or (size > 0 and size == last) do
+      :ok
+    else
+      Process.sleep(500)
+      written(path, size, tries - 1)
+    end
+  end
+
+  # The rule for this dial; "never" without the plan's recording feature.
+  defp mode(tid, s, action) do
+    case Cache.tenant(tid) do
+      %{tenant: tenant, recording: policies} ->
+        if QPBX.Core.plan_feature?(tenant, "recording") do
+          QPBX.Core.recording_mode_for(
+            policies,
+            action[:ext_id],
+            s.caller_ext && s.caller_ext.id,
+            get_in(action, [:trunk_call, :route_id])
+          )
+        else
+          "never"
+        end
+
+      _ ->
+        "never"
+    end
+  end
+end

@@ -19,6 +19,7 @@ defmodule QPBX.Telephony do
       Admission,
       Cdr,
       Prompt,
+      Recording,
       Voicemail.Mailbox,
       Voicemail.Message,
       Voicemail.Greeting
@@ -105,6 +106,18 @@ defmodule QPBX.Telephony do
   defdelegate transfer_call(scope, call_id, to, actor),
     to: QPBX.Telephony.ClickToCall,
     as: :transfer
+
+  defdelegate record_call(scope, call_id, want, actor),
+    to: QPBX.Telephony.ClickToCall,
+    as: :record
+
+  ## Recordings (QPBX.Telephony.Recordings)
+
+  defdelegate list_recordings(scope), to: QPBX.Telephony.Recordings, as: :list
+  defdelegate get_recording(scope, id), to: QPBX.Telephony.Recordings, as: :get
+  defdelegate recording_audio(scope, id), to: QPBX.Telephony.Recordings, as: :audio
+  defdelegate delete_recording(scope, id, actor), to: QPBX.Telephony.Recordings, as: :delete
+  defdelegate recordings_for_calls(scope, call_ids), to: QPBX.Telephony.Recordings, as: :for_calls
 
   @doc "The supervision tree of call control (started by the application)."
   def child_spec(_) do

@@ -47,7 +47,7 @@ defmodule QPBX.Core.FeatureCodes do
 
   @doc """
   Sets the tenant's codes (`%{name => code}`; a code equal to the default, or empty, goes back
-  to the default). `{:ok, codes}` or `{:error, %{name => message}}`.
+  to the default). `{:ok, codes}` or `{:error, %{name => {message, bindings}}}`.
   """
   def save(%Scope{kind: :tenant, tenant_id: tid} = scope, changes, actor) do
     current = codes(scope)
@@ -101,20 +101,23 @@ defmodule QPBX.Core.FeatureCodes do
     end)
   end
 
-  @doc "What is wrong with a set of codes: `%{name => message}`, empty when none."
+  @doc """
+  What is wrong with a set of codes: `%{name => {message, bindings}}` (translated like changeset
+  errors), empty when none.
+  """
   def problems(codes) do
     Enum.reduce(codes, %{}, fn {n, c}, acc ->
       others = Enum.reject(codes, fn {o, _} -> o == n end)
 
       cond do
         not Regex.match?(~r/\A[*#][0-9*]{1,5}\z/, c) ->
-          Map.put(acc, n, "must be * or # then digits or *, 2 to 6 characters")
+          Map.put(acc, n, {"must be * or # then digits or *, 2 to 6 characters", []})
 
         clash =
             Enum.find(others, fn {_, oc} ->
               String.starts_with?(oc, c) or String.starts_with?(c, oc)
             end) ->
-          Map.put(acc, n, "clashes with #{elem(clash, 1)}")
+          Map.put(acc, n, {"clashes with %{code}", [code: elem(clash, 1)]})
 
         true ->
           acc

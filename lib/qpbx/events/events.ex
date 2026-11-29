@@ -24,6 +24,7 @@ defmodule QPBX.Events do
       LimitReached,
       VoicemailReceived,
       VoicemailChanged,
+      RecordingReady,
       EdgeAlert,
       FirewallChanged,
       SessionsRevoked,

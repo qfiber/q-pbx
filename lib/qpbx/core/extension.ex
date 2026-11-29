@@ -39,6 +39,7 @@ defmodule QPBX.Core.Extension do
     |> E164.validate_target(:forward_always)
     |> E164.validate_target(:forward_busy)
     |> E164.validate_target(:forward_no_answer)
+    |> not_itself(~w(forward_always forward_busy forward_no_answer)a)
     |> E164.validate_targets(:follow_me_numbers)
     |> validate_number(:no_answer_seconds,
       greater_than_or_equal_to: 5,
@@ -46,5 +47,16 @@ defmodule QPBX.Core.Extension do
     )
     |> validate_length(:follow_me_numbers, max: 5)
     |> unique_constraint([:tenant_id, :number], error_key: :number)
+  end
+
+  # Forwarding an extension to itself would loop until the call is dropped.
+  defp not_itself(cs, fields) do
+    number = get_field(cs, :number)
+
+    Enum.reduce(fields, cs, fn f, acc ->
+      if number && get_field(acc, f) == number,
+        do: add_error(acc, f, "cannot be the extension itself"),
+        else: acc
+    end)
   end
 end

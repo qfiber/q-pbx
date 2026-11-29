@@ -455,7 +455,8 @@ defmodule QPBX.Web.Layouts do
             "hero-phone-arrow-up-right"},
            {gettext("Users"), ~p"/app/users", "nav-users", "hero-users"},
            {gettext("Voicemail"), ~p"/app/voicemail", "nav-voicemail", "hero-inbox"},
-           {gettext("Calls"), ~p"/app/calls", "nav-calls", "hero-clock"}
+           {gettext("Calls"), ~p"/app/calls", "nav-calls", "hero-clock"},
+           {gettext("Recordings"), ~p"/app/recordings", "nav-recordings", "hero-microphone"}
          ]},
         {gettext("Routing"),
          [
@@ -486,7 +487,14 @@ defmodule QPBX.Web.Layouts do
          ]}
       ]
     else
-      [mine]
+      # A user: their own recordings too.
+      {title, links} = mine
+
+      [
+        {title,
+         links ++
+           [{gettext("Recordings"), ~p"/app/recordings", "nav-recordings", "hero-microphone"}]}
+      ]
     end
   end
 

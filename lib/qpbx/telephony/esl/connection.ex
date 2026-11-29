@@ -11,8 +11,10 @@ defmodule QPBX.Telephony.ESL.Connection do
   alias QPBX.Telephony.ESL.Frame
 
   # CHANNEL_PROGRESS(_MEDIA): the far end rings (call.ringing).
+  # CUSTOM qpbx::record: *1 pressed during a call that records on demand (Call.Recorder).
   @events ~w(CHANNEL_PARK CHANNEL_ANSWER CHANNEL_BRIDGE CHANNEL_UNBRIDGE CHANNEL_EXECUTE_COMPLETE
-             CHANNEL_HANGUP_COMPLETE CHANNEL_PROGRESS CHANNEL_PROGRESS_MEDIA BACKGROUND_JOB)
+             CHANNEL_HANGUP_COMPLETE CHANNEL_PROGRESS CHANNEL_PROGRESS_MEDIA BACKGROUND_JOB
+             CUSTOM qpbx::record)
   @timeout 5_000
 
   def start_link(opts), do: GenServer.start_link(__MODULE__, opts, name: __MODULE__)
@@ -24,12 +26,17 @@ defmodule QPBX.Telephony.ESL.Connection do
   def bgapi(command), do: call({:send, Frame.command("bgapi " <> command)})
 
   @doc "Runs a dialplan application on a channel (async); the result arrives as CHANNEL_EXECUTE_COMPLETE with Application-UUID = `event_uuid`."
-  def execute(uuid, app, arg, event_uuid) do
-    headers = [
-      {"call-command", "execute"},
-      {"execute-app-name", app},
-      {"Event-UUID", event_uuid}
-    ]
+  def execute(uuid, app, arg, event_uuid, opts \\ []) do
+    # `lock: true` (FreeSWITCH event-lock): this application waits for the ones sent before it
+    # to finish. Needed for a fixed sequence such as prompt then hangup, which would otherwise
+    # hang up at once; not for applications that something must be able to interrupt
+    # (recording a message, hold music while parked).
+    headers =
+      [
+        {"call-command", "execute"},
+        {"execute-app-name", app},
+        {"Event-UUID", event_uuid}
+      ] ++ if(opts[:lock], do: [{"event-lock", "true"}], else: [])
 
     # The argument goes as a body: no length or character limits of a header line.
     arg = arg || ""

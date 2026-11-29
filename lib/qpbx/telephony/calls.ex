@@ -78,6 +78,16 @@ defmodule QPBX.Telephony.Calls do
     end)
   end
 
+  @doc "Starts or stops recording a live call (on demand): `{:ok, recording?}` or `:none`."
+  def record(call_id, want) do
+    case Registry.lookup(@registry, call_id) do
+      [{pid, _}] -> GenServer.call(pid, {:record, want}, 2_000)
+      [] -> :none
+    end
+  catch
+    :exit, _ -> :none
+  end
+
   @doc "Summaries of every live call on this node."
   def summaries do
     @registry

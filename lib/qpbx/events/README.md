@@ -26,6 +26,7 @@
 | `QPBX.Events.LoginAlert` | `logins` | 1 | `kind` (new_ip, failed_2fa, account_failures, ip_blocked), `account_type`, `account_id`, `tenant_id`, `ip`, `detail`, `at` | `QPBX.Core` (sessions, login limits) |
 | `QPBX.Events.WebhookDeadLettered` | `webhooks` | 1 | `tenant_id`, `endpoint_id`, `delivery_id`, `event_type`, `url`, `at` | `QPBX.Integrations` (a delivery given up after 24 hours) |
 | `QPBX.Events.LimitReached` | `limits` | 1 | `tenant_id`, `limit`, `detail`, `at` | `QPBX.Telephony` (a call refused by admission) |
+| `QPBX.Events.RecordingReady` | `recordings` | 1 | `tenant_id`, `recording_id`, `call_id`, `from`, `to`, `duration`, `at` | `QPBX.Telephony` (a recording was stored) |
 | `QPBX.Events.VoicemailReceived` | `voicemail` | 1 | `tenant_id`, `voicemail_id`, `extension_id`, `caller_number`, `caller_name`, `duration`, `at` | `QPBX.Telephony` (a message was left) |
 | `QPBX.Events.VoicemailChanged` | `mwi` | 1 | `tenant_id`, `extension_id`, `new`, `saved`, `at` | `QPBX.Telephony` (a mailbox's counts changed) |
 | `QPBX.Events.FraudAlert` | `fraud` | 1 | `tenant_id`, `rule`, `detail`, `blocked`, `at` | `QPBX.Telephony` (a velocity rule fired) |

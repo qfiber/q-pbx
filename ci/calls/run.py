@@ -169,7 +169,7 @@ for pl <- Core.list_plans(), String.starts_with?(pl.name, "sipp-"), do: QPBX.Rep
 '''
 
 S = app(CLEANUP + f'''
-{{:ok, plan}} = Core.create_plan(%{{name: "sipp-{RUN}", outbound_minutes_per_month: 1, usage_thresholds: [50]}}, a)
+{{:ok, plan}} = Core.create_plan(%{{name: "sipp-{RUN}", outbound_minutes_per_month: 1, usage_thresholds: [50], features: %{{"recording" => true}}}}, a)
 {{:ok, t1}} = Core.create_trunk(p, %{{name: "sipp-T1-{RUN}", auth_mode: "ip", addresses: [%{{host: "127.0.0.71", port: 5090}}]}}, a)
 {{:ok, t2}} = Core.create_trunk(p, %{{name: "sipp-T2-{RUN}", auth_mode: "ip", addresses: [%{{host: "127.0.0.72", port: 5090}}]}}, a)
 {{:ok, _}} = Core.create_number_class(p, %{{prefix: "+97259", class: "premium", note: "sipp"}}, a)
@@ -518,6 +518,68 @@ IO.puts("JSON{{}}")
     e2 = done(back)
     th.join()
     check("parking: not taken from 72, it rings 102 again after the timeout", st == 204 and [p["slot"] for p in parked] == ["72"] and e2 == 0, f"{st}, {parked}, 102 rang again {e2 == 0} after {time.time() - t0:.0f} s")
+
+    # Recording: "always" for the company; a carrier call answered by 102 leaves an MP3 recording,
+    # listed and playable through the API. Then "on demand": *1 pressed by the caller starts one,
+    # and the API starts one on another call.
+    def recordings():
+        _, body = api("GET", "/v1/recordings")
+        return (body or {}).get("data", [])
+
+    def audio_head(rid):
+        out = ssh(f"curl -sk --resolve {S['host']}:443:127.0.0.1 -H 'authorization: Bearer {S['key']}' "
+                  f"https://{S['host']}/v1/recordings/{rid}/audio | head -c 3 | od -An -tx1").stdout
+        return out.split()
+
+    def wait_count(n, secs=20):
+        for _ in range(secs):
+            got = recordings()
+            if len(got) >= n:
+                return got
+            time.sleep(1)
+        return recordings()
+
+    # The suite has run long enough for 102's registration to expire: register it again.
+    register("127.0.0.82", 5061, "102", S["pwa"]["102"], A)
+    st, _ = api("PUT", "/v1/recording-rules", {"target_type": "tenant", "mode": "always"})
+    # The caller sends audio (a call with no audio at all leaves nothing to record); "#" is just
+    # a key the number ignores.
+    a = answer("127.0.0.82", 5061, "a102", timeout=40)
+    time.sleep(1)
+    r = call_keys("0" + DID[4:], ["#"])
+    done(a)
+    got = wait_count(1)
+    head = audio_head(got[0]["id"]) if got else []
+    mp3 = head[:3] == ["49", "44", "33"] or head[:1] == ["ff"]
+    check("recording: always, a call answered by 102 is recorded as MP3 and listed",
+          st == 200 and r == "200" and len(got) == 1 and got[0]["duration"] >= 8 and got[0]["size"] > 4096 and mp3,
+          f"{st}, {r}, {[(g['duration'], g['size']) for g in got]}, head {head}")
+
+    api("PUT", "/v1/recording-rules", {"target_type": "tenant", "mode": "on_demand"})
+    time.sleep(1)
+    a = answer("127.0.0.82", 5061, "a102", timeout=40)
+    time.sleep(1)
+    r = call_keys("0" + DID[4:], ["*", "1", "5"])
+    done(a)
+    got = wait_count(2)
+    check("recording: on demand, *1 pressed during the call starts one", r == "200" and len(got) == 2, f"{r}, {len(got)} recordings")
+
+    a = answer("127.0.0.82", 5061, "a102", timeout=40)
+    time.sleep(1)
+    res = {}
+    th = threading.Thread(target=lambda: res.update(r=call_keys("0" + DID[4:], ["#"])))
+    th.start()
+    # After the caller's key (3 s in), not at the same moment.
+    time.sleep(5)
+    _, live = api("GET", "/v1/calls/live")
+    cid = next((c["call_id"] for c in (live or {}).get("data", []) if c.get("answered")), None)
+    st, body = api("POST", f"/v1/calls/{cid}/recording", {"action": "start"})
+    th.join()
+    done(a)
+    got = wait_count(3)
+    check("recording: on demand, the API starts one on a live call", st == 200 and (body or {}).get("data", {}).get("recording") is True and len(got) == 3,
+          f"{st}, {body}, {len(got)} recordings")
+    api("PUT", "/v1/recording-rules", {"target_type": "tenant", "mode": "never"})
 
     # Call records of all of the above, in tenant A.
     time.sleep(6)

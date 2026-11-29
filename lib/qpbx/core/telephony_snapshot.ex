@@ -58,7 +58,8 @@ defmodule QPBX.Core.TelephonySnapshot do
             holidays: Repo.all(from h in Holiday, where: h.tenant_id == ^tenant_id),
             ivrs: Repo.all(from i in Ivr, where: i.tenant_id == ^tenant_id),
             feature_codes: QPBX.Core.FeatureCodes.codes_of(tenant_id),
-            parking: QPBX.Core.Parking.of(tenant_id)
+            parking: QPBX.Core.Parking.of(tenant_id),
+            recording: QPBX.Core.RecordingPolicies.of(tenant_id)
           }
         end)
     end

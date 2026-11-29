@@ -218,6 +218,12 @@ defmodule QPBX.Web.Router do
     get "/calls/live", LiveCallController, :index
     post "/calls/:id/hangup", LiveCallController, :hangup
     post "/calls/:id/transfer", LiveCallController, :transfer
+    post "/calls/:id/recording", RecordingController, :record
+    get "/recordings", RecordingController, :index
+    get "/recordings/:id/audio", RecordingController, :audio
+    delete "/recordings/:id", RecordingController, :delete
+    get "/recording-rules", RecordingController, :rules
+    put "/recording-rules", RecordingController, :set_rule
     get "/usage/daily", CallController, :usage
     get "/webhooks", WebhookController, :index
     post "/webhooks", WebhookController, :create
@@ -303,6 +309,7 @@ defmodule QPBX.Web.Router do
     # Prompt audio for the prompts page (tenant admins, checked in the controller).
     get "/prompts/system", QPBX.Web.PromptController, :system, alias: false
     get "/prompts/:id/audio", QPBX.Web.PromptController, :audio, alias: false
+    get "/recordings/:id/audio", QPBX.Web.RecordingController, :audio, alias: false
     get "/calls/export", QPBX.Web.CallsController, :export, alias: false
 
     live_session :tenant_admin, on_mount: {QPBX.Web.Auth, :tenant_admin} do
@@ -342,6 +349,7 @@ defmodule QPBX.Web.Router do
     live_session :tenant_user, on_mount: {QPBX.Web.Auth, :tenant_user} do
       live "/", HomeLive, :index
       live "/me", MyExtensionLive, :index
+      live "/recordings", RecordingsLive, :index
 
       # Shared page: full module name, not the surrounding scope's alias.
       scope "/", alias: false do

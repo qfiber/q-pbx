@@ -84,7 +84,7 @@ defmodule QPBX.Web.Tenant.FeatureCodesLive do
                 <div class="min-w-0">
                   <p class="text-sm">{label(n)}</p>
                   <p :if={@errors[n]} class="text-error text-sm">
-                    {translate_error({@errors[n], []})}
+                    {translate_error(@errors[n])}
                   </p>
                 </div>
                 <div class="flex items-center gap-2">

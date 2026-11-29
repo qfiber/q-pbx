@@ -2,6 +2,19 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-11-29: Recording (4-7)
+
+- **Rules for the company, an extension or a route; the most specific wins** (the extension
+  called, then the calling one, then the route, then the company). Queues join with 5-2.
+- **MP3 written by FreeSWITCH (`uuid_record`), stored encrypted after the call.** Rejected:
+  Opus (no FreeSWITCH file writer for it here; MP3 plays everywhere and voicemail already uses it).
+- **On demand is `*1` during the call** (FreePBX's in-call key) or the API; `always` cannot be
+  stopped from a phone.
+- **The plan's `recording_storage_gb` is kept by removing the oldest recordings**, as the spec
+  says; no separate retention days.
+- **The caller is told when an extension has no phone online and no voicemail** (early media,
+  then refused as before), instead of silence.
+
 ## 2026-11-29: Call parking (4-6)
 
 - **FreePBX's layout**: transfer to 70 for the first free slot, to 71-78 for a given one; dial

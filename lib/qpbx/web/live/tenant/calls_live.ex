@@ -29,13 +29,24 @@ defmodule QPBX.Web.Tenant.CallsLive do
         offset: (page - 1) * @page
       )
 
+    more = length(rows) > @page
+    rows = Enum.take(rows, @page)
+
+    recs =
+      Telephony.recordings_for_calls(socket.assigns.current_scope, Enum.map(rows, & &1.call_uuid))
+
     {:noreply,
      assign(socket,
        filters: filters,
        form: to_form(filters, as: :f),
        page: page,
-       more: length(rows) > @page,
-       rows: rows |> Enum.take(@page) |> Enum.map(&Map.put(&1, :local, local(&1.started_at, tz)))
+       more: more,
+       rows:
+         Enum.map(rows, fn r ->
+           r
+           |> Map.put(:local, local(r.started_at, tz))
+           |> Map.put(:recording_id, recs[r.call_uuid])
+         end)
      )}
   rescue
     ArgumentError -> {:noreply, push_patch(socket, to: ~p"/app/calls")}
@@ -139,6 +150,16 @@ defmodule QPBX.Web.Tenant.CallsLive do
         </:col>
         <:col :let={c} label={gettext("Talk time")}>
           <span class="tabular-nums">{duration(c.billsec)}</span>
+        </:col>
+        <:col :let={c} label={gettext("Recording")}>
+          <.link
+            :if={c.recording_id}
+            navigate={~p"/app/recordings?#{%{id: c.recording_id}}"}
+            class="btn btn-ghost btn-xs"
+            id={"rec-#{c.id}"}
+          >
+            <.icon name="hero-microphone" class="size-4" /> {gettext("Listen")}
+          </.link>
         </:col>
       </.table>
       <div :if={@page > 1 or @more} class="join">

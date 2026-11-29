@@ -556,6 +556,25 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert {404, _} = api(k, :post, "/v1/users/#{other.id}/reset-2fa")
     end
 
+    test "recordings: rules set and read, an empty list, a live call to record not found", %{
+      tok: k
+    } do
+      assert {200, %{"data" => %{"tenant" => "never"}}} = api(k, :get, "/v1/recording-rules")
+
+      assert {200, %{"data" => %{"tenant" => "on_demand"}}} =
+               api(k, :put, "/v1/recording-rules", %{target_type: "tenant", mode: "on_demand"})
+
+      assert {422, _} =
+               api(k, :put, "/v1/recording-rules", %{target_type: "tenant", mode: "sometimes"})
+
+      assert {200, %{"data" => []}} = api(k, :get, "/v1/recordings")
+      assert {404, _} = api(k, :get, "/v1/recordings/#{Ecto.UUID.generate()}/audio")
+
+      # Starting and stopping takes the "calls" scope, which this key lacks.
+      assert {403, _} =
+               api(k, :post, "/v1/calls/#{Ecto.UUID.generate()}/recording", %{action: "start"})
+    end
+
     test "call parking: settings, the parked calls", %{tok: k} do
       assert {200, %{"data" => %{"number" => "70", "slots" => 8}}} = api(k, :get, "/v1/parking")
 

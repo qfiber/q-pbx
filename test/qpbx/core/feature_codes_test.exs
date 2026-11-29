@@ -21,12 +21,12 @@ defmodule QPBX.Core.FeatureCodesTest do
     s = Core.scope_for(user_fixture(tenant_fixture(), "tenant_admin"))
     assert {:error, %{"dnd_on" => _}} = Core.save_feature_codes(s, %{"dnd_on" => "78"}, @actor)
 
-    assert {:error, %{"dnd_on" => "clashes with *7" <> _} = only} =
+    assert {:error, %{"dnd_on" => {"clashes with %{code}", [code: "*7" <> _]}} = only} =
              Core.save_feature_codes(s, %{"dnd_on" => "*7"}, @actor)
 
     assert map_size(only) == 1
 
     assert {:error, errors} = Core.save_feature_codes(s, %{"dnd_on" => "*97"}, @actor)
-    assert errors["dnd_on"] =~ "clashes"
+    assert {"clashes with %{code}", _} = errors["dnd_on"]
   end
 end

@@ -8,20 +8,28 @@ defmodule QPBX.Integrations.Webhooks.Event do
     CallEvent,
     ExtensionRegistration,
     LimitReached,
+    RecordingReady,
     UsageThresholdReached,
     VoicemailReceived
   }
 
   @types for(t <- CallEvent.types(), do: "call." <> t) ++
-           ~w(extension.registered extension.unregistered voicemail.received limit.reached
-              usage.threshold_reached)
+           ~w(extension.registered extension.unregistered voicemail.received recording.ready
+              limit.reached usage.threshold_reached)
 
   @doc "The event types an endpoint can subscribe to (the ones Q-PBX emits so far)."
   def types, do: @types
 
   @doc "The bus events webhooks are made from."
   def sources,
-    do: [CallEvent, ExtensionRegistration, VoicemailReceived, LimitReached, UsageThresholdReached]
+    do: [
+      CallEvent,
+      ExtensionRegistration,
+      VoicemailReceived,
+      RecordingReady,
+      LimitReached,
+      UsageThresholdReached
+    ]
 
   @doc "`{type, tenant_id, data}` for a bus event, or nil when no webhook carries it."
   def from(%CallEvent{type: t} = e), do: {"call." <> t, e.tenant_id, data(e, [:type])}
@@ -30,6 +38,7 @@ defmodule QPBX.Integrations.Webhooks.Event do
     do: {"extension." <> t, e.tenant_id, data(e, [:type])}
 
   def from(%VoicemailReceived{} = e), do: {"voicemail.received", e.tenant_id, data(e, [])}
+  def from(%RecordingReady{} = e), do: {"recording.ready", e.tenant_id, data(e, [])}
   def from(%LimitReached{} = e), do: {"limit.reached", e.tenant_id, data(e, [])}
 
   def from(%UsageThresholdReached{} = e),

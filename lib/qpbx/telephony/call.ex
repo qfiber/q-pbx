@@ -23,7 +23,7 @@ defmodule QPBX.Telephony.Call do
     VoicemailFlow
   }
 
-  alias QPBX.Telephony.Call.Events
+  alias QPBX.Telephony.Call.{Events, Recorder}
   alias QPBX.Telephony.ESL.Connection
   import QPBX.Telephony.Call.Lamps, only: [lamp: 6, caller_lamp: 2, lamps_off: 1]
 
@@ -78,6 +78,8 @@ defmodule QPBX.Telephony.Call do
       picked: false,
       # Parked (call parking): %{slot, parker, timer}; QPBX.Telephony.Parked holds the slot.
       parked: nil,
+      # Recording (QPBX.Telephony.Call.Recorder): its rule, what is being recorded.
+      rec: nil,
       # call.* events (QPBX.Telephony.Call.Events): direction, the current dial rings,
       # extensions rung, connected to someone.
       direction: nil,
@@ -152,6 +154,20 @@ defmodule QPBX.Telephony.Call do
   def handle_call(:unpark, _from, s), do: {:reply, :no, s}
 
   @doc false
+  # The API starts or stops recording (on demand only); `{:ok, recording?}`.
+  @impl true
+  def handle_call({:record, want}, _from, s) when want in [:start, :stop] do
+    s =
+      case {want, Recorder.recording?(s), s.rec} do
+        {:start, false, %{mode: "on_demand"}} -> Recorder.toggle(s)
+        {:stop, true, %{mode: "on_demand"}} -> Recorder.toggle(s)
+        _ -> s
+      end
+
+    {:reply, {:ok, Recorder.recording?(s)}, s}
+  end
+
+  @doc false
   # Calls.summary/1: what the live-calls API shows.
   @impl true
   def handle_call(:summary, _from, s) do
@@ -163,6 +179,7 @@ defmodule QPBX.Telephony.Call do
       to: s.call.destination,
       extension_id: s.caller_ext && s.caller_ext.id,
       answered: s.answered,
+      recording: Recorder.recording?(s),
       started_at: s.started_at
     }
 
@@ -263,7 +280,7 @@ defmodule QPBX.Telephony.Call do
         %{action: %{trunk_call: %{emergency: false} = meta}} = s
       ) do
     s = Events.answered(%{s | talking: {meta, DateTime.utc_now()}})
-    {:noreply, caller_lamp(s, "confirmed")}
+    {:noreply, s |> caller_lamp("confirmed") |> Recorder.connected()}
   end
 
   def handle_info({:event, "CHANNEL_BRIDGE", _e}, %{action: %{ext_id: ext_id} = a} = s)
@@ -275,16 +292,22 @@ defmodule QPBX.Telephony.Call do
       |> Events.answered()
       |> lamp(a.ext_number, a.domain, s.call.caller, "recipient", "confirmed")
       |> caller_lamp("confirmed")
+      |> Recorder.connected()
 
     {:noreply, s}
   end
 
   def handle_info({:event, "CHANNEL_BRIDGE", _e}, s),
-    do: {:noreply, s |> Events.answered() |> caller_lamp("confirmed")}
+    do: {:noreply, s |> Events.answered() |> caller_lamp("confirmed") |> Recorder.connected()}
+
+  # *1 during a call recorded on demand.
+  def handle_info({:event, "CUSTOM", %{"Event-Subclass" => "qpbx::record"}}, s),
+    do: {:noreply, Recorder.toggle(s)}
 
   def handle_info({:event, "CHANNEL_HANGUP_COMPLETE", e}, s) do
     if s.vm, do: VoicemailFlow.hangup(s.vm, e)
     if s.ivr, do: IvrFlow.cleanup(s.ivr)
+    s = Recorder.finish(s)
     {:stop, :normal, s |> Events.ended(e) |> stop_talking() |> lamps_off()}
   end
 
@@ -390,6 +413,10 @@ defmodule QPBX.Telephony.Call do
   # The extension's mailbox takes a message; without one the call ends as it would have.
   defp run(%{op: :voicemail} = a, s) do
     case mailbox(s.tenant_id, a.ext_id) do
+      # No mailbox and nowhere else to go: the caller is told, then refused as before.
+      nil when is_map_key(a, :otherwise) and a.otherwise.op == :reject ->
+        say_unanswered("voicemail/vm-not_available_no_voicemail.wav", a.otherwise.cause, s)
+
       nil ->
         run(a.otherwise, s)
 
@@ -453,7 +480,8 @@ defmodule QPBX.Telephony.Call do
            {:ok, _} <- QPBX.Core.update_extension(scope, ext, %{field => value}, who) do
         if value in [nil, false], do: "ivr/ivr-disabled.wav", else: "ivr/ivr-enabled.wav"
       else
-        _ -> "ivr/ivr-no_route_destination.wav"
+        # Refused (forwarding to itself, a number it may not use): an invalid entry.
+        _ -> "ivr/ivr-that_was_an_invalid_entry.wav"
       end
 
     say(prompt, s)
@@ -537,6 +565,20 @@ defmodule QPBX.Telephony.Call do
 
   defp run(%{op: :dial} = action, s), do: dial(action, s)
 
+  # A message as early media (not answered: no call record as answered, no charge to an outside
+  # caller), then the call is refused with `cause`.
+  defp say_unanswered(prompt, cause, s) do
+    for {app, arg} <- [
+          {"pre_answer", ""},
+          {"sleep", "500"},
+          {"playback", prompt},
+          {"hangup", cause}
+        ],
+        do: Connection.execute(s.call.uuid, app, arg, Ecto.UUID.generate(), lock: true)
+
+    %{s | action: nil}
+  end
+
   # Answers, says one prompt (a feature code's result) and hangs up.
   defp say(prompt, s) do
     for {app, arg} <- [
@@ -545,7 +587,7 @@ defmodule QPBX.Telephony.Call do
           {"playback", prompt},
           {"hangup", "NORMAL_CLEARING"}
         ],
-        do: Connection.execute(s.call.uuid, app, arg, Ecto.UUID.generate())
+        do: Connection.execute(s.call.uuid, app, arg, Ecto.UUID.generate(), lock: true)
 
     %{s | action: nil}
   end
@@ -609,7 +651,7 @@ defmodule QPBX.Telephony.Call do
 
     uuid = s.call.uuid
     id = Ecto.UUID.generate()
-    s = hold_music(s)
+    s = s |> hold_music() |> Recorder.prepare(action)
     Connection.execute(uuid, "set", "call_timeout=#{action.timeout}", Ecto.UUID.generate())
 
     case Connection.execute(uuid, "bridge", action.dial, id) do

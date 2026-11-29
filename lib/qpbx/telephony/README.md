@@ -125,6 +125,25 @@ removed when the prompt is unmarked or deleted. The call process exports `hold_m
 first dial, so whichever side holds, the other hears it. FreeSWITCH takes key presses in every
 form (`liberal-dtmf`: RFC 2833, SIP INFO, in-band).
 
+**Recording (`Call.Recorder`, `Recordings`, 4-7):** when a dial starts, the rule for it is
+settled (only with the plan's `recording` feature; route rules from `trunk_call.route_id`).
+`always` starts `uuid_record` (MP3, the private temporary folder) when the call is connected;
+`on_demand` binds `*1` on both sides before the bridge (`bind_meta_app` to a CUSTOM
+`qpbx::record` event, which the event socket subscribes to; one press reaches both bindings,
+so a second toggle within 2 s is ignored), and `Telephony.record_call/4` (the API) does the
+same. When the call ends, each stretch recorded is stored once FreeSWITCH has finished writing
+it (its size stops changing): encrypted (`recordings` area), `recordings` row with the call's
+`call_id`, `RecordingReady`, then the plan's `recording_storage_gb` enforced (oldest first).
+Under 1 KB (a call with no audio) is not kept. Admins see all recordings, a user those of
+calls their extension was on; call records link to them (`recordings_for_calls/2`).
+
+**Prompts and hang-ups:** a fixed "say it, then hang up" sequence (feature codes, the
+office-closed switch, "not available") is sent with FreeSWITCH's `event-lock`
+(`Connection.execute/5`, `lock: true`), so the hangup waits for the prompt; nothing that must
+be interruptible (recording a message, parked hold music) uses it. An extension with no mailbox
+and nowhere else to go tells the caller "not available and does not have voicemail" as early
+media, then refuses the call as before (not answered, not charged).
+
 **Call parking (`Parked`, 4-6):** the router (with `ctx.transfer` set by `transfer/3`) turns a
 transfer to the tenant's park number into `%{op: :park, slot: nil}` (the first free slot), a
 transfer to a slot into `%{op: :park, slot: s}`, and a phone dialling a slot into

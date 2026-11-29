@@ -95,6 +95,26 @@ defmodule QPBX.Telephony.ClickToCall do
     end
   end
 
+  @doc """
+  Starts or stops recording a live call of the tenant whose rule is "on demand":
+  `{:ok, %{recording: boolean}}`, or an error.
+  """
+  def record(%Scope{kind: :tenant} = scope, call_id, want, actor) when want in [:start, :stop] do
+    with {:ok, call} <- live(scope, call_id),
+         {:ok, on} <- Calls.record(call.call_id, want) do
+      Core.audit(actor, "call.record", nil, %{
+        tenant_id: call.tenant_id,
+        call_id: call.call_id,
+        recording: on
+      })
+
+      {:ok, %{recording: on}}
+    else
+      :none -> {:error, :not_found}
+      error -> error
+    end
+  end
+
   defp live(%Scope{tenant_id: tid}, call_id) do
     case Calls.summary(call_id) do
       %{tenant_id: ^tid} = call -> {:ok, call}

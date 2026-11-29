@@ -76,6 +76,23 @@ defmodule QPBX.Core do
   defdelegate update_ring_group(scope, group, attrs, actor), to: QPBX.Core.RingGroups, as: :update
   defdelegate delete_ring_group(scope, group, actor), to: QPBX.Core.RingGroups, as: :delete
 
+  @doc "Whether a tenant's plan includes a feature (`QPBX.Core.Plan.features/0`); needs the plan loaded."
+  def plan_feature?(%Tenant{plan: %Plan{features: f}}, name), do: (f || %{})[name] == true
+  def plan_feature?(_, _), do: false
+
+  ## Recording rules (QPBX.Core.RecordingPolicies)
+
+  defdelegate recording_policies(scope), to: QPBX.Core.RecordingPolicies, as: :get
+  defdelegate recording_modes(), to: QPBX.Core.RecordingPolicies, as: :modes
+
+  defdelegate set_recording_policy(scope, type, target_id, mode, actor),
+    to: QPBX.Core.RecordingPolicies,
+    as: :set
+
+  defdelegate recording_mode_for(policies, called_ext, calling_ext, route_id),
+    to: QPBX.Core.RecordingPolicies,
+    as: :mode_for
+
   ## Call parking (QPBX.Core.Parking)
 
   defdelegate parking(scope), to: QPBX.Core.Parking, as: :get

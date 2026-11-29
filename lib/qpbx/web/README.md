@@ -27,7 +27,10 @@ plans and `/platform/plans/:id` to edit one, firewall, trunks, numbers, numberin
 `/app/numbers` (each number's destination: the form shows the fields of the kind picked),
 `/app/ring-groups`, `/app/ring-groups/new`, `/app/ring-groups/:id` (members in order, added
 and removed with `members_sort`/`members_drop`; each member's own ring time),
-`/app/parking` (the calls parked now, kept up to date from call events, and the settings;
+`/app/recordings` (everyone: recordings to play and download, admins also remove them and set
+the rules; `?id=` opens on one; audio at `/app/recordings/:id/audio`; `/v1/recordings`,
+`/v1/recording-rules`, `POST /v1/calls/:id/recording`; the call history links each recorded
+call), `/app/parking` (the calls parked now, kept up to date from call events, and the settings;
 `/v1/parking`, `/v1/parking/calls`), `/app/feature-codes` (each code, its default beside a changed one; `/v1/feature-codes`),
 `/app/ivrs`, `/app/ivrs/new`, `/app/ivrs/:id` (the greeting and the wrong-key message each as
 one select of the tenant's and the system prompts, keys with the shared destination picker,

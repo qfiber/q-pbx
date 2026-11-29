@@ -198,7 +198,14 @@ defmodule QPBX.Telephony.ESLTest do
       assert %{app: "bridge", event_uuid: id} = recv_sendmsg(fs, "call-miss")
       event(fs, %{"Event-Name" => "CHANNEL_PROGRESS", "Unique-ID" => "call-miss"})
       complete(fs, "call-miss", id, "NO_ANSWER")
-      assert %{command: "hangup", cause: "NO_ANSWER"} = recv_sendmsg(fs, "call-miss")
+      # No mailbox: the caller hears "not available" (early media), then the call is refused.
+      assert %{app: "pre_answer"} = recv_sendmsg(fs, "call-miss")
+      assert %{app: "sleep"} = recv_sendmsg(fs, "call-miss")
+
+      assert %{app: "playback", arg: "voicemail/vm-not_available_no_voicemail.wav"} =
+               recv_sendmsg(fs, "call-miss")
+
+      assert %{app: "hangup", arg: "NO_ANSWER"} = recv_sendmsg(fs, "call-miss")
 
       event(fs, %{
         "Event-Name" => "CHANNEL_HANGUP_COMPLETE",

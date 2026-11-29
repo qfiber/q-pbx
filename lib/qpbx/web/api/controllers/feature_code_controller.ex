@@ -37,12 +37,14 @@ defmodule QPBX.Web.Api.FeatureCodeController do
         data(conn, codes)
 
       {:error, errors} ->
-        reply(
-          conn,
-          {:error, {:bad_request, Enum.map_join(errors, "; ", fn {n, m} -> "#{n} #{m}" end)}}
-        )
+        reply(conn, {:error, {:bad_request, Enum.map_join(errors, "; ", &problem/1)}})
     end
   end
 
   defp scope(conn), do: conn.assigns.current_scope
+
+  defp problem({name, {msg, opts}}),
+    do:
+      "#{name} " <>
+        Enum.reduce(opts, msg, fn {k, v}, m -> String.replace(m, "%{#{k}}", to_string(v)) end)
 end
