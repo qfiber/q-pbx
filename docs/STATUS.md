@@ -981,6 +981,11 @@ Later, on the cloud server: the push gateway keys (from the Meow production serv
 ones; the adapter is built and tested against a fake gateway first), the real carrier, the
 first tenant and its FreePBX backup (4-16's real run, 4-21).
 
+Requested 2026-12-01, to schedule (with 4-13 fax sending or right after): an extension's call
+type, audio only, fax only or mixed. Fax only: every call to it is received as a fax (no
+detection, the reliable path for a number dedicated to fax). Mixed: answered as voice, a fax
+tone detected switches the call to fax (the spec's fax-detect). Audio only: as today.
+
 ## Phase 3 task breakdown (approved 2026-11-27)
 
 From `docs/SPEC.md`, phase 3: `/v1` REST with OpenAPI, API keys, event bus, signed webhooks
