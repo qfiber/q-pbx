@@ -253,6 +253,7 @@ A plan is a named set of limits. The platform admin assigns one plan per tenant 
 | Recording and fax storage (GB) | Upload jobs; oldest-first retention when over |
 | Outbound minutes or spend per day/month | Call admission (see Security) |
 | Allowed destination classes | Outbound routing (local, mobile, international, premium) |
+| SIP trace retention (days) | Troubleshooting: how long a call's SIP messages and a device's registration history are kept |
 | API rate limit | API gateway plug |
 | Feature flags (fax, CRM, flow builder, recording) | Everywhere the feature is reachable |
 
@@ -277,6 +278,7 @@ These are the call features Q-PBX will have. Queues, conferencing and paging com
   - **Backup numbers for incoming calls:** a DID can have alias numbers from other carriers that route exactly like it. Incoming failover between carriers needs the number's own carrier to forward calls to such a backup number when Q-PBX does not answer ("forward on unreachable"); another carrier cannot receive calls for a number it does not hold. The portal documents this per DID.
 - **Outbound routes:** pattern-based on E.164, ordered trunk failover, prefix strip/add, per-route destination class.
   - **Failover between carriers:** when the first carrier is down or rejects the call (for example Partner offline), the call goes out through the next carrier on the route (for example Cellcom), still showing the tenant's number where that carrier allows it (see caller ID per trunk).
+- **Dial rules ("who can call what"):** so easy a person who fears computers can do it. Patterns are written the way people dial (`052XXXXXXX`, `1800XXXXXX`, `00.`; `X` any digit, `[2-9]` a range, `.` anything after), with a legend and live examples of what a pattern matches; they are converted with the tenant's number rule, so the local and E.164 forms are the same rule. A rule allows or blocks, for everyone, a permission group (for example "Reception: local and mobile only") or one extension; the most specific target wins, then the most exact pattern, so order never matters. One-click presets (block international, block premium, mobiles only; emergency numbers are always allowed). A "try a number" box answers in one sentence with the same code that decides real calls ("101 calling 0521234567: allowed by 'Mobiles', out on route Israel via trunk Bezeq"). A blocked caller hears a clear message; the call record and the audit log name the rule. The platform's premium block stays above tenant rules. Portal and API. Later: rules by time of day, a PIN to override, spend per user.
 - **Emergency routes:** a generic route type that bypasses spend limits and always uses a configured trunk. The operator sets the numbers for their country.
 - **Codecs:** G.711 a/u, G.722, Opus. G.729 optional.
 
@@ -306,6 +308,17 @@ These are the call features Q-PBX will have. Queues, conferencing and paging com
 **Feature codes**
 
 A default set (voicemail, DND toggle, forwarding, call pickup, park/retrieve, queue login/logout, recording on demand), editable per tenant.
+
+**Troubleshooting (first-class)**
+
+The hardest part of running a PBX is diagnosing one-way audio, failed registrations and calls that drop for no visible reason. Q-PBX shows it plainly:
+
+- **Capture:** Kamailio copies every SIP message (phones and carriers) to the Elixir app over HEP on the loopback; messages are stored per call, linked to the call record, with passwords and authorization headers removed, and kept for the plan's SIP trace retention. At hangup FreeSWITCH's per-leg media facts are kept with them: packets in and out, loss and jitter, the address the SDP announced against where audio really came from, codecs, media timeout.
+- **A call's diagnosis page** (from the call list): the SIP ladder (phone, Q-PBX, carrier) as a timeline, each message openable; the audio summary per direction; and "what happened" hints in plain language from a rule set that grows over time, for example "no audio reached the PBX from 101's phone: its router or firewall blocks outgoing audio; turn off SIP ALG", "the phone never confirmed the answer (ACK), so the call dropped after 32 seconds: typically NAT or SIP ALG", the meaning of a carrier's refusal (403, 404, 486, 488, 503).
+- **Registration history per device:** successes and failures with the reason (wrong password, unknown user or domain, banned after failed logins, keep-alives missing) and a hint.
+- **Calls with problems:** a filter for one-way audio, short drops and failures; export of a trace as text or pcap for a carrier.
+- **Who sees it:** tenant admins for their own calls and devices (the platform's internal addresses hidden), platform admins for everything; not ordinary users.
+- Later: a live trace of one device, call quality (MOS) alerts, audio in the pcap, a link to share a trace with support.
 
 **Busy lamps and indicators**
 
@@ -646,6 +659,7 @@ Version 1.0 is phases 1 to 4 and ends with one real tenant migrated from FreePBX
 4. **Routing, recording, basic fax, Meow and migration (the 1.0 release)**
    - IVR, time conditions, holidays, ring groups, feature codes, parking, recording policies and file storage.
    - Visual drag-and-drop call-flow editor for each DID's routing (the canvas the phase 8 flow builder extends).
+   - Dial rules ("who can call what") and troubleshooting (SIP ladder, plain-language hints, registration history), both first-class.
    - Fax boxes, fax-to-email, sending from the portal and API, T.38 modes per trunk.
    - Meow: QR login and mobile wake-up through the push gateway adapter.
    - FreePBX 17 importer: extensions, DIDs, ring groups, IVRs, voicemail boxes and greetings.

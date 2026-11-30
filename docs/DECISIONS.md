@@ -2,6 +2,22 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-11-30: Dial rules and troubleshooting added to phase 4 (4-9 to 4-11)
+
+What: two features made first-class and placed in 1.0, before fax: dial rules written the way
+people dial (`052XXXXXXX`) with allow or block per everyone, permission group or extension and a
+"try a number" box; and troubleshooting: every SIP message captured (Kamailio `siptrace` over HEP
+to the app), a call's SIP ladder with FreeSWITCH's media facts and plain-language hints, and a
+registration history per device. Why: diagnosing one-way audio, failed registrations and
+dropped calls is the hardest part of running a PBX, and allowing or blocking numbers is hard in
+FreeSWITCH; both decide whether operators switch. Before the first real tenant goes live,
+because that is when they are needed. Who sees traces: tenant admins (own calls, platform
+addresses hidden) and platform admins. Retention: a plan setting (days). Rejected: a separate
+capture server (Homer) as a requirement (one more service to run; HEP keeps the door open to
+one later); after 1.0 (go-live needs it); traces for every user (SIP shows addresses and
+numbers of others). Enhancements (time-of-day rules, PIN override, live device trace, MOS
+alerts, audio in the pcap) come later.
+
 ## 2026-11-29: Call-flow editor (4-8)
 
 What: a number's routing drawn as a tree of HTML boxes (LiveView), edited by dragging a palette
