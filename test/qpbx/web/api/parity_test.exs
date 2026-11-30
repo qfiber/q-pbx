@@ -202,7 +202,11 @@ defmodule QPBX.Web.Api.ParityTest do
   }
 
   # The portal's own downloads have API equivalents too.
-  @downloads ["GET /v1/calls/export", "POST /v1/voicemails/:id/audio-link"]
+  @downloads [
+    "GET /v1/calls/export",
+    "POST /v1/voicemails/:id/audio-link",
+    "GET /v1/calls/:id/trace"
+  ]
 
   defp routes do
     for r <- Phoenix.Router.routes(QPBX.Web.Router),

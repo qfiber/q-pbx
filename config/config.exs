@@ -63,7 +63,8 @@ config :qpbx, Oban,
     {Oban.Plugins.Cron,
      crontab: [
        {"17 3 * * *", QPBX.Integrations.Webhooks.Prune},
-       {"0 6 1 * *", QPBX.Telephony.UsageAlerts.Summary}
+       {"0 6 1 * *", QPBX.Telephony.UsageAlerts.Summary},
+       {"23 * * * *", QPBX.Telephony.Trace.Prune}
      ]}
   ]
 

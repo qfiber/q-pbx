@@ -51,6 +51,39 @@ defmodule QPBX.Telephony.Cdrs do
 
   def from_json(_), do: :skip
 
+  # What the leg's media and signalling did (troubleshooting): FreeSWITCH's RTP counters, the
+  # codecs, the address the other side announced in its SDP against the one audio came from,
+  # and how the SIP side ended. Strings, as FreeSWITCH gives them; nil when there are none.
+  @fact_keys ~w(read_codec write_codec remote_media_ip remote_media_port remote_audio_media_flow
+                local_media_ip local_media_port sip_hangup_disposition sip_term_status
+                sip_invite_failure_status sip_invite_failure_phrase sip_received_ip
+                sip_received_port sip_network_ip sip_network_port hangup_cause
+                last_bridge_hangup_cause rtp_use_codec_name)
+
+  defp facts(v) do
+    sdp = v["switch_r_sdp"] || ""
+
+    announced =
+      %{
+        "sdp_ip" => capture(~r/^c=IN IP[46] (\S+)/m, sdp),
+        "sdp_port" => capture(~r/^m=audio (\d+)/m, sdp)
+      }
+
+    v
+    |> Enum.filter(fn {k, _} -> k in @fact_keys or String.starts_with?(k, "rtp_audio_") end)
+    |> Map.new()
+    |> Map.merge(announced)
+    |> Map.reject(fn {_, val} -> val in [nil, ""] end)
+    |> then(&if(&1 == %{}, do: nil, else: &1))
+  end
+
+  defp capture(re, text) do
+    case Regex.run(re, text) do
+      [_, x] -> x
+      _ -> nil
+    end
+  end
+
   defp row(v) do
     leg = if v["direction"] == "outbound", do: "b", else: "a"
     now = DateTime.truncate(DateTime.utc_now(), :second)
@@ -76,6 +109,8 @@ defmodule QPBX.Telephony.Cdrs do
       billsec: billsec,
       hangup_cause: v["hangup_cause"],
       note: v["qpbx_note"],
+      sip_call_id: v["sip_call_id"],
+      facts: facts(v),
       disposition: disposition(answered, billsec, v["hangup_cause"])
     }
   end

@@ -30,7 +30,19 @@ for {n, name} <- [{"101", "Reception"}, {"102", "Dr. Cohen"}, {"103", "Billing"}
 [e101 | _] = QPBX.Core.list_extensions(s)
 {:ok, g} = QPBX.Core.create_dial_group(s, %{name: "Managers", extension_ids: [e101.id]}, a)
 {:ok, _} = QPBX.Core.create_dial_rule(s, %{target_type: "group", target_id: g.id, pattern: "00.", action: "allow", name: "Abroad"}, a)
-IO.puts("JSON" <> Jason.encode!(%{email: u.email, tenant: t.id}))`);
+# A finished call with its SIP messages, for the diagnosis page (as Kamailio would mirror them).
+call = Ecto.UUID.generate()
+alias QPBX.Telephony.{Cdrs, Trace}
+leg = fn uuid, l, sip, extra -> Cdrs.from_json(%{"variables" => Map.merge(%{"uuid" => uuid, "call_uuid" => call, "originating_leg_uuid" => (l == "b" && call) || nil, "direction" => (l == "b" && "outbound") || "inbound", "qpbx_tenant" => t.id, "qpbx_caller" => "101", "qpbx_destination" => "102", "qpbx_direction" => "internal", "sip_call_id" => sip, "start_epoch" => "#{System.os_time(:second) - 60}", "answer_epoch" => "#{System.os_time(:second) - 55}", "end_epoch" => "#{System.os_time(:second) - 5}", "billsec" => "50", "hangup_cause" => "NORMAL_CLEARING", "read_codec" => "PCMA", "rtp_audio_in_media_packet_count" => "2480", "rtp_audio_in_flaw_total" => "12", "rtp_audio_in_mos" => "4.31", "rtp_audio_in_jitter_max_variance" => "3.2", "rtp_audio_out_media_packet_count" => "2500"}, extra)}) end
+Cdrs.insert_batch([leg.(call, "a", "shots-a-${run}@192.0.2.10", %{"switch_r_sdp" => "c=IN IP4 192.168.1.20\r\nm=audio 4000 RTP/AVP 8\r\n", "remote_media_ip" => "192.0.2.10", "remote_media_port" => "4000"}), leg.(Ecto.UUID.generate(), "b", "shots-b-${run}@q", %{"rtp_audio_in_media_packet_count" => "0"})], %{t.id => t.timezone})
+d = t.sip_domain
+msg = fn first, cid -> "#{first}\r\nVia: SIP/2.0/UDP 192.0.2.10:5060;branch=z9hG4bK1\r\nFrom: <sip:101@#{d}>;tag=1\r\nTo: <sip:102@#{d}>\r\nCall-ID: #{cid}\r\nCSeq: 1 INVITE\r\nContent-Length: 0\r\n\r\n" end
+ph = {{192, 0, 2, 10}, 5060}; ph2 = {{192, 0, 2, 20}, 5060}; edge = {{127, 0, 0, 1}, 5060}
+t0 = DateTime.utc_now() |> DateTime.add(-60)
+for {src, dst, first, cid, ms} <- [{ph, edge, "INVITE sip:102@#{d} SIP/2.0", "shots-a-${run}@192.0.2.10", 0}, {edge, ph, "SIP/2.0 100 Trying", "shots-a-${run}@192.0.2.10", 4}, {edge, ph2, "INVITE sip:102@#{d} SIP/2.0", "shots-b-${run}@q", 21}, {ph2, edge, "SIP/2.0 180 Ringing", "shots-b-${run}@q", 160}, {edge, ph, "SIP/2.0 180 Ringing", "shots-a-${run}@192.0.2.10", 162}, {ph2, edge, "SIP/2.0 200 OK", "shots-b-${run}@q", 4900}, {edge, ph, "SIP/2.0 200 OK", "shots-a-${run}@192.0.2.10", 4903}, {ph, edge, "ACK sip:102@#{d} SIP/2.0", "shots-a-${run}@192.0.2.10", 4950}, {ph, edge, "BYE sip:102@#{d} SIP/2.0", "shots-a-${run}@192.0.2.10", 55000}, {edge, ph, "SIP/2.0 200 OK", "shots-a-${run}@192.0.2.10", 55010}],
+    do: Trace.Collector.ingest(Trace.Hep.encode(%{src: src, dst: dst, at: DateTime.add(t0, ms, :millisecond), payload: msg.(first, cid)}))
+Trace.Collector.flush()
+IO.puts("JSON" <> Jason.encode!(%{email: u.email, tenant: t.id, call: call}))`);
 const adminLink = ssh(`sudo /usr/local/sbin/qpbx eval 'QPBX.Release.create_platform_admin("shots-${run}@${domain}", "Sam Ops")'`).trim().split("\n").pop();
 const userLink = ssh(`sudo /usr/local/sbin/qpbx eval 'QPBX.Release.setup_link("${S.email}")'`).trim().split("\n").pop();
 
@@ -97,7 +109,7 @@ try {
   }
 
   const user = await signIn(userLink);
-  for (const path of ["/app", "/app/extensions", "/app/users", "/app/me", "/app/routes", "/app/dial-rules", "/app/calls", "/app/api-keys", "/app/account"]) {
+  for (const path of ["/app", "/app/extensions", "/app/users", "/app/me", "/app/routes", "/app/dial-rules", "/app/calls", `/app/calls/${S.call}`, "/app/api-keys", "/app/account"]) {
     await user.goto(base + path, { waitUntil: "networkidle0" });
     const name = "tenant" + path.replace("/app", "").replace(/\//g, "-");
     await shot(user, name, "desktop", "light");

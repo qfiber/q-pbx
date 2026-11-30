@@ -108,6 +108,15 @@ defmodule QPBX.Telephony do
     as: :transfer
 
   @doc """
+  A call's SIP trace and audio (`QPBX.Telephony.Traces`): the ladder for the scope's view
+  (tenant: its side of Q-PBX; platform: everything), or nil.
+  """
+  defdelegate call_trace(scope, call_uuid), to: QPBX.Telephony.Traces, as: :for_call
+  defdelegate call_trace_text(trace), to: QPBX.Telephony.Traces, as: :to_text
+  defdelegate call_trace_pcap(trace), to: QPBX.Telephony.Traces, as: :to_pcap
+  defdelegate leg_audio(leg), to: QPBX.Telephony.Traces, as: :audio
+
+  @doc """
   "Try a number": what would happen if an extension (`ext_id`, or nil for the tenant's own
   routing) dialled `dialed` (`QPBX.Telephony.DialCheck`).
   """
@@ -141,7 +150,17 @@ defmodule QPBX.Telephony do
         QPBX.Telephony.Fraud,
         {DynamicSupervisor, name: QPBX.Telephony.CallSupervisor, strategy: :one_for_one},
         QPBX.Telephony.Cache
-      ] ++ if(esl?, do: [Connection, QPBX.Telephony.CdrImporter], else: [])
+      ] ++
+        if(esl?,
+          do: [
+            Connection,
+            QPBX.Telephony.CdrImporter,
+            # Kamailio's SIP messages (siptrace, HEP), for troubleshooting.
+            {QPBX.Telephony.Trace.Collector,
+             Application.get_env(:qpbx, QPBX.Telephony.Trace.Collector, [])}
+          ],
+          else: []
+        )
 
     %{
       id: __MODULE__,

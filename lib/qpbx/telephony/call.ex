@@ -49,7 +49,8 @@ defmodule QPBX.Telephony.Call do
       trunk_id: event["variable_sip_h_X-QPBX-Trunk"],
       destination: event["variable_qpbx_destination"] || event["Caller-Destination-Number"] || "",
       caller: event["Caller-Caller-ID-Number"],
-      caller_name: event["Caller-Caller-ID-Name"]
+      caller_name: event["Caller-Caller-ID-Name"],
+      sip_call_id: event["variable_sip_call_id"]
     }
 
     state = %{
@@ -96,6 +97,8 @@ defmodule QPBX.Telephony.Call do
   def handle_continue(:route, %{call: call} = s) do
     {action, tenant_id} = decide(call)
     s = %{s | tenant_id: tenant_id}
+    # Its SIP messages are this tenant's (a carrier's call finds its tenant only here).
+    QPBX.Telephony.Trace.Collector.claim(call.sip_call_id, tenant_id)
     Logger.info("call #{call.uuid}: #{call.source} #{call.caller} -> #{call.destination}")
 
     caller_ext =

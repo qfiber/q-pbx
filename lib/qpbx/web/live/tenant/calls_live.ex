@@ -161,6 +161,13 @@ defmodule QPBX.Web.Tenant.CallsLive do
           >
             <.icon name="hero-microphone" class="size-4" /> {gettext("Listen")}
           </.link>
+          <.link
+            navigate={~p"/app/calls/#{c.call_uuid}"}
+            class="btn btn-ghost btn-xs"
+            id={"diag-#{c.id}"}
+          >
+            <.icon name="hero-wrench-screwdriver" class="size-4" /> {gettext("Diagnose")}
+          </.link>
         </:col>
       </.table>
       <div :if={@page > 1 or @more} class="join">

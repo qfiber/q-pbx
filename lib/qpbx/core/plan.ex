@@ -15,7 +15,8 @@ defmodule QPBX.Core.Plan do
   @limits ~w(max_extensions max_concurrent_calls_inbound max_concurrent_calls_outbound
              max_concurrent_calls_total max_concurrent_calls_per_extension max_queues max_ivrs
              max_conferences recording_storage_gb fax_storage_gb outbound_minutes_per_day
-             outbound_minutes_per_month api_rate_limit_per_minute)a ++ @class_minutes
+             outbound_minutes_per_month api_rate_limit_per_minute sip_trace_days)a ++
+            @class_minutes
   @features ~w(fax crm flow_builder recording)
 
   @primary_key {:id, :binary_id, autogenerate: true}

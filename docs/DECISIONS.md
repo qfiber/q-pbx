@@ -2,6 +2,22 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-11-30: SIP capture and the call ladder (4-10)
+
+What: Kamailio mirrors every SIP message as HEP3 (`siptrace`, `trace_mode` 1, no script changes)
+to a collector in the app on the loopback; the app keeps `INVITE` dialogs and `REGISTER` only,
+for the tenant a Call-ID belongs to, with digest secrets removed; FreeSWITCH's per-leg media
+counters come from its call records. A call's page draws the ladder; tenants see their side of
+Q-PBX (no FreeSWITCH hop, internal addresses masked), platform admins everything. Why: Kamailio
+sits on both sides of FreeSWITCH, so one capture point sees phone, Q-PBX and carrier; HEP is the
+standard (a Homer server can take the same feed later); attributing before storing means
+strangers and scanners leave nothing, so a flood cannot fill the database. Rejected: Homer as a
+required service (one more thing to run); sofia's own capture in FreeSWITCH (it misses the
+phone and carrier side); storing everything and filtering at read time (unbounded under
+attack); tcpdump of RTP (audio is out of scope; counters say enough for now). TCP and TLS
+messages are written as UDP in the pcap: the SIP is what matters. Retention is a plan limit
+(`sip_trace_days`, 7 when not set).
+
 ## 2026-11-30: Dial rules (4-9)
 
 What: patterns in the dialling form (FreePBX's `X`, `N`, `Z`, `[..]`, `.`), compiled into E.164

@@ -74,6 +74,16 @@ loadmodule "presence_dialoginfo.so"
 loadmodule "presence_mwi.so"
 loadmodule "pua_json.so"
 loadmodule "http_async_client.so"
+loadmodule "siptrace.so"
+
+# Troubleshooting: every SIP message received or sent, mirrored as HEP3 to the app's collector
+# on the loopback (QPBX.Telephony.Trace.Collector). Lost when the app is down; never blocks.
+modparam("siptrace", "duplicate_uri", "sip:127.0.0.1:{{ qpbx_hep_port }}")
+modparam("siptrace", "hep_mode_on", 1)
+modparam("siptrace", "hep_version", 3)
+modparam("siptrace", "trace_to_database", 0)
+modparam("siptrace", "trace_on", 1)
+modparam("siptrace", "trace_mode", 1)
 
 modparam("tls", "config", "/etc/kamailio/tls.cfg")
 modparam("jsonrpcs", "transport", 1)

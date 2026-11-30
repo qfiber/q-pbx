@@ -31,6 +31,30 @@ defmodule QPBX.Web.Api.CallController do
         response: {:binary, "text/csv"}
       )
 
+  def operation(:trace),
+    do:
+      op(
+        "Calls",
+        "A call's diagnosis: its legs with their audio, the parties and every SIP message (format json, text or pcap)",
+        "read",
+        :tenant,
+        params: [
+          query("format", "json (default), text or pcap", %{
+            type: "string",
+            enum: ~w(json text pcap)
+          })
+        ],
+        response: %{
+          type: "object",
+          properties: %{
+            call_id: %{type: "string", format: "uuid"},
+            legs: %{type: "array", items: %{type: "object"}},
+            parties: %{type: "array", items: %{type: "object"}},
+            messages: %{type: "array", items: %{type: "object"}}
+          }
+        }
+      )
+
   def operation(:usage),
     do:
       op("Calls", "Daily totals per direction, newest first", "read", :tenant,
@@ -48,6 +72,64 @@ defmodule QPBX.Web.Api.CallController do
              }
            }}
       )
+
+  # sobelow_skip ["XSS.ContentType", "XSS.SendResp"]
+  # The content type is fixed per format, never from the request.
+  def trace(conn, %{"id" => id} = params) do
+    case Telephony.call_trace(conn.assigns.current_scope, id) do
+      nil ->
+        {:error, :not_found}
+
+      tr ->
+        case params["format"] do
+          "pcap" ->
+            conn
+            |> put_resp_content_type("application/vnd.tcpdump.pcap", nil)
+            |> send_resp(200, Telephony.call_trace_pcap(tr))
+
+          "text" ->
+            conn
+            |> put_resp_content_type("text/plain")
+            |> send_resp(200, Telephony.call_trace_text(tr))
+
+          _ ->
+            json(conn, %{data: render_trace(tr)})
+        end
+    end
+  end
+
+  defp render_trace(tr) do
+    %{
+      call_id: tr.call_id,
+      legs:
+        for(
+          leg <- tr.legs,
+          do: Map.put(Schemas.render(leg), :audio, Telephony.leg_audio(leg))
+        ),
+      parties:
+        for(
+          lane <- tr.lanes,
+          do: %{
+            kind: lane.kind,
+            name: QPBX.Web.CallTraceParts.lane_label(lane),
+            address: lane[:address]
+          }
+        ),
+      messages:
+        for(
+          r <- tr.rows,
+          do: %{
+            at: r.at,
+            offset_ms: r.offset_ms,
+            from: r.from,
+            to: r.to,
+            label: r.label,
+            proto: r.message.proto,
+            text: r.text
+          }
+        )
+    }
+  end
 
   def index(conn, params) do
     case Page.keyset(params) do

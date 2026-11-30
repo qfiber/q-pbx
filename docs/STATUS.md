@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-9 done; next task 4-10 (SIP capture and ladder). Phases 1 to 3 done.
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-10 done; next task 4-11 (hints and registrations). Phases 1 to 3 done.
 **Last updated:** 2026-11-28
 
 ## Phase 1 goal
@@ -41,6 +41,16 @@ Kamailio gets its real config.
 
 ## Done
 
+- 4-10 SIP capture and ladder (done, 2026-11-30): every call has a diagnosis page (Calls >
+  Diagnose, `/app/calls/:id`; platform admins `/platform/calls/:id` by call id): what each leg's
+  audio did in plain numbers (packets received and sent, loss, jitter, MOS, codec, the address
+  the phone announced against where its audio came from, "No audio arrived from this side"),
+  and the SIP ladder (a column per party: the phone or carrier, Q-PBX, FreeSWITCH for platform
+  admins; a row per message, timed from the first; each opens to the full message). Text and
+  pcap downloads; `GET /v1/calls/:id/trace` (json, text, pcap). Kamailio mirrors SIP as HEP3 to
+  the app on the loopback; only messages of a tenant's calls and registrations are kept,
+  digest secrets removed, for the plan's `SIP traces kept (days)` (7 when empty). Plain-language
+  hints and the registration history come in 4-11.
 - 4-9 Dial rules (done, 2026-11-30): "Who can call what" (`/app/dial-rules`, Routing menu).
   Rules allow or block numbers written the way people dial (`052XXXXXXX`, `00.`, `0[2-4]X.`;
   live examples of what a pattern matches, a legend, mistakes explained in words), for
@@ -802,7 +812,7 @@ Kamailio gets its real config.
 
 ## In progress
 
-- 4-10 SIP capture and ladder (next).
+- 4-11 Hints and registrations (next).
   (Meow end to end) waits for call control (2-5).
 
 ## Next

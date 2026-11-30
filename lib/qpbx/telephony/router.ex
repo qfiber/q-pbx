@@ -145,7 +145,12 @@ defmodule QPBX.Telephony.Router do
   defp emergency_call(route, caller, ctx) do
     case ctx.platform.trunks[route.trunk_id] do
       %{enabled: true} = trunk ->
-        meta = %{e164: route.number, class: "emergency", emergency: true}
+        meta = %{
+          e164: route.number,
+          class: "emergency",
+          emergency: true,
+          tenant_id: ctx[:tenant] && ctx.tenant.tenant.id
+        }
 
         trunk_dial(
           [{trunk, route.number}],
@@ -232,7 +237,8 @@ defmodule QPBX.Telephony.Router do
           class: Numbers.classify(e164, t.rule, ctx.platform.classes),
           emergency: false,
           # Recording rules per route (QPBX.Core.RecordingPolicies).
-          route_id: route.id
+          route_id: route.id,
+          tenant_id: t.tenant.id
         }
 
         if trunks == [],
@@ -249,6 +255,8 @@ defmodule QPBX.Telephony.Router do
     # The name is the number too: never an internal name or login towards a carrier.
     vars = %{
       "sip_h_X-QPBX-Trunk-Edge" => trunk.edge_id,
+      # For the SIP trace (QPBX.Telephony.Trace.Collector); Kamailio removes it.
+      "sip_h_X-QPBX-Tenant" => meta[:tenant_id],
       "origination_caller_id_number" => shown,
       "origination_caller_id_name" => shown,
       # For the CDR of this leg.
@@ -525,6 +533,7 @@ defmodule QPBX.Telephony.Router do
         leg(
           %{
             "sip_h_X-QPBX-Trunk-Edge" => trunk.edge_id,
+            "sip_h_X-QPBX-Tenant" => t.tenant.id,
             "origination_caller_id_number" => cid,
             "qpbx_trunk_id" => trunk.id,
             "qpbx_direction" => "outbound",

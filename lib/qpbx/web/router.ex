@@ -228,6 +228,7 @@ defmodule QPBX.Web.Router do
     post "/calls/:id/hangup", LiveCallController, :hangup
     post "/calls/:id/transfer", LiveCallController, :transfer
     post "/calls/:id/recording", RecordingController, :record
+    get "/calls/:id/trace", CallController, :trace
     get "/recordings", RecordingController, :index
     get "/recordings/:id/audio", RecordingController, :audio
     delete "/recordings/:id", RecordingController, :delete
@@ -275,6 +276,8 @@ defmodule QPBX.Web.Router do
   scope "/platform", QPBX.Web.Platform do
     pipe_through [:browser, :require_platform_admin]
 
+    get "/calls/:id/trace", QPBX.Web.TraceController, :download, alias: false
+
     live_session :platform_admin, on_mount: {QPBX.Web.Auth, :platform_admin} do
       live "/", DashboardLive, :index
       live "/health", HealthLive, :index
@@ -306,6 +309,8 @@ defmodule QPBX.Web.Router do
           as: :platform_notifications
 
         live "/alerts", QPBX.Web.Account.AlertsLive, :index, as: :platform_alerts
+        live "/calls", QPBX.Web.CallTraceLive, :index, as: :platform_calls
+        live "/calls/:id", QPBX.Web.CallTraceLive, :show, as: :platform_call
       end
     end
   end
@@ -320,6 +325,7 @@ defmodule QPBX.Web.Router do
     get "/prompts/:id/audio", QPBX.Web.PromptController, :audio, alias: false
     get "/recordings/:id/audio", QPBX.Web.RecordingController, :audio, alias: false
     get "/calls/export", QPBX.Web.CallsController, :export, alias: false
+    get "/calls/:id/trace", QPBX.Web.TraceController, :download, alias: false
 
     live_session :tenant_admin, on_mount: {QPBX.Web.Auth, :tenant_admin} do
       live "/extensions", ExtensionsLive, :index
@@ -327,6 +333,11 @@ defmodule QPBX.Web.Router do
       live "/extensions/:id/voicemail", MailboxLive, :show
       live "/voicemail", VoicemailLive, :index
       live "/calls", CallsLive, :index
+
+      scope "/", alias: false do
+        live "/calls/:id", QPBX.Web.CallTraceLive, :show, as: :tenant_call
+      end
+
       live "/users", UsersLive, :index
       live "/audit", AuditLive, :index
       live "/numbers", NumbersLive, :index

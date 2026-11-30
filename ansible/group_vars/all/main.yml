@@ -9,6 +9,8 @@ qpbx_sip_host: "sip.{{ qpbx_domain }}"
 qpbx_service_ipv4: "{{ ansible_default_ipv4.address }}"
 # A link-local address (fe80::, all a host without public IPv6 may have) cannot be a service IP.
 qpbx_service_ipv6: "{{ '' if (ansible_default_ipv6.address | default('fe80')).startswith('fe80') else ansible_default_ipv6.address }}"
+# Kamailio mirrors SIP messages here (HEP, loopback only) for the app's troubleshooting view.
+qpbx_hep_port: 9060
 
 # SSH and the firewall seed. Must include the address Ansible connects from.
 qpbx_management_ips: []

@@ -19,6 +19,22 @@ event socket.
    carrier failure (503, timeout, out of order) moves to the next trunk; busy and no answer are
    final. Answered: when the bridge ends the call ends.
 
+**SIP traces (troubleshooting):** Kamailio's `siptrace` mirrors every SIP message it receives
+or sends as HEP3 to `Trace.Collector` (UDP, 127.0.0.1:`QPBX_HEP_PORT`, default 9060; started
+with the event socket). It keeps call and registration messages (`INVITE` dialogs, `REGISTER`;
+not `OPTIONS`, `SUBSCRIBE`, `NOTIFY`), attributes each Call-ID to a tenant (Q-PBX's
+`X-QPBX-Tenant` header, which the router also puts on the legs FreeSWITCH places and Kamailio
+removes before anything leaves; a tenant's SIP domain; or `claim/2` by the call process, for
+calls from shared trunks), drops Call-IDs no tenant takes within 30 seconds, caps what waits,
+removes digest secrets and `X-QPBX-*` headers (`Trace.Sip.redact/1`) and writes in batches
+(table `sip_messages`). Call records gain the leg's `sip_call_id` and `facts` (FreeSWITCH's
+`rtp_audio_*` counters, codecs, the SDP's announced address against `remote_media_ip`, how the
+SIP side ended). `call_trace/2` (`Traces`): the legs, their messages, the ladder (lanes: the
+outside parties, Q-PBX, and FreeSWITCH for platform admins; the tenant view leaves out
+Q-PBX-to-FreeSWITCH messages and masks internal addresses; `QPBX_SERVICE_IPS` tells Q-PBX's own
+addresses); `leg_audio/1`; `call_trace_text/1`, `call_trace_pcap/1`. `Trace.Prune` (Oban,
+hourly) keeps the plan's `sip_trace_days` (7 when not set).
+
 **Routing (`Router`, pure):** phone to extension (all its devices, through Kamailio with
 `sip_route_uri`); extension features: forward always, do not disturb (busy), call waiting off
 (busy while on a call), forward on busy, forward on no answer (after `no_answer_seconds`),

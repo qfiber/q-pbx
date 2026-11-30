@@ -616,6 +616,24 @@ IO.puts("JSON" <> Jason.encode!(Enum.map(rows, &[&1.direction, &1.disposition, &
     check("call records: internal, outbound, refused and inbound calls are there", all(w in pairs for w in want) and len(cdrs) >= 5, str(pairs))
     check("call records: the blocked call names its dial rule", any(c[2] == "dial rule: sipp-02" for c in cdrs), str([c for c in cdrs if c[2]]))
 finally:
+
+    # Troubleshooting: the SIP ladder and audio of an answered call between two phones (4-10):
+    # 101 calls 102 (the first call of the run; one with two legs).
+    _, recs = api("GET", "/v1/calls?direction=internal&disposition=answered&extension=102")
+    cid = next((c["call_uuid"] for c in (recs or {}).get("data", []) if c["caller_number"] == "101" and c["destination"] == "102"), None)
+    _, tr = api("GET", f"/v1/calls/{cid}/trace")
+    tr = (tr or {}).get("data") or {}
+    labels = [m["label"] for m in tr.get("messages", [])]
+    names = [p["name"] for p in tr.get("parties", [])]
+    audio = [l.get("audio") for l in tr.get("legs", [])]
+    check("trace: an answered call's SIP ladder (INVITE ... 200 OK ... BYE) between the phones and Q-PBX",
+          "INVITE" in labels and any(l.startswith("200") for l in labels) and "BYE" in labels and "Q-PBX" in names and len(names) >= 3,
+          f"{len(labels)} messages, parties {names}")
+    check("trace: each leg's media facts (codec, packet counts) are kept", audio and all(a and a.get("codec") for a in audio), json.dumps(audio)[:400])
+    # Binary: only its status and its first bytes (the pcap magic number).
+    out = ssh(f"curl -sk --resolve {S['host']}:443:127.0.0.1 -H 'authorization: Bearer {S['key']}' "
+              f"https://{S['host']}/v1/calls/{cid}/trace?format=pcap | head -c 4 | od -An -tx1").stdout.split()
+    check("trace: the pcap download", out == ["d4", "c3", "b2", "a1"] or out == ["a1", "b2", "c3", "d4"], str(out))
     app(CLEANUP + '\nIO.puts("JSON{}")')
     ssh(f"pkill -f 'http_receiver.py 8443'; rm -rf {WORK}")
 

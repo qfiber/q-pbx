@@ -84,6 +84,14 @@ if config_env() == :prod do
     # FreeSWITCH's JSON CDR spool (mod_json_cdr), imported and emptied by CdrImporter.
     cdr_spool: System.get_env("QPBX_CDR_SPOOL", "/var/lib/qpbx/cdr-spool")
 
+  # SIP traces: Kamailio's HEP on this port (127.0.0.1); the addresses Kamailio listens on, to
+  # tell Q-PBX's side of a message from a phone's or a carrier's.
+  config :qpbx, QPBX.Telephony.Trace.Collector,
+    port: String.to_integer(System.get_env("QPBX_HEP_PORT", "9060"))
+
+  config :qpbx, QPBX.Telephony.Traces,
+    service_ips: String.split(System.get_env("QPBX_SERVICE_IPS", ""), ",", trim: true)
+
   config :qpbx, :mail_from, {"Q-PBX", System.fetch_env!("QPBX_MAIL_FROM")}
 
   # Username and password only when set: the adapter rejects a nil username, and a local
