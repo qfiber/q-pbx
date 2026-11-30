@@ -31,7 +31,13 @@ a change through Core; hook `FlowDnD` in `assets/js/app.js` sends drops as `assi
 and removed with `members_sort`/`members_drop`; each member's own ring time),
 Form errors are translated in the "errors" domain: every message a changeset or a check writes
 is listed in `QPBX.Web.ErrorMessages` (a test scans the code for missing ones); a message that
-varies uses bindings (`{"clashes with %{code}", code: c}`). `/app/extensions/:id/registrations` (each device's registration state and attempts with what
+varies uses bindings (`{"clashes with %{code}", code: c}`). `/app/fax-boxes` (`/new`, `/:id`: name, email recipients one a line, the users who see its
+faxes, retention; which numbers point at it; a notice when the plan has no fax), `/app/faxes`
+(the inbox, admins and users: newest first, sender number and station id, box, pages, result,
+view or download the PDF from `FaxController` `/app/faxes/:id/document`; admins remove;
+updated live on `FaxReceived`); "A fax box" in the destination picker and the call-flow
+editor; API `/v1/fax-boxes` and `/v1/faxes` (`/:id/document`, `DELETE`),
+`/app/extensions/:id/registrations` (each device's registration state and attempts with what
 to do; a "no answer" checked against the bans; `GET /v1/extensions/:id/registrations`), the
 call history's "Only calls with a problem" filter (`problems=1` in the API and the CSV),
 `/app/calls/:id` and `/platform/calls`, `/platform/calls/:id` (a call's diagnosis, "What

@@ -56,7 +56,7 @@ config :qpbx, QPBX.Web.Captcha, provider: :pow
 config :qpbx, Oban,
   engine: Oban.Engines.Basic,
   repo: QPBX.Repo,
-  queues: [notify: 5, webhooks: 10, calls: 5],
+  queues: [notify: 5, webhooks: 10, calls: 5, fax: 2],
   # Completed jobs (which carry setup links) are deleted after a day.
   plugins: [
     {Oban.Plugins.Pruner, max_age: 86_400},
@@ -64,7 +64,8 @@ config :qpbx, Oban,
      crontab: [
        {"17 3 * * *", QPBX.Integrations.Webhooks.Prune},
        {"0 6 1 * *", QPBX.Telephony.UsageAlerts.Summary},
-       {"23 * * * *", QPBX.Telephony.Trace.Prune}
+       {"23 * * * *", QPBX.Telephony.Trace.Prune},
+       {"41 2 * * *", QPBX.Fax.Prune}
      ]}
   ]
 

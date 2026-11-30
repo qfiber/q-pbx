@@ -55,7 +55,7 @@ its public API module or its events. No module touches another module's tables o
 | `qpbx_events` | `lib/qpbx/events/` | `QPBX.Events` | Event bus: typed, versioned event structs on Phoenix.PubSub |
 | `qpbx_telephony` | `lib/qpbx/telephony/` | `QPBX.Telephony` | `mod_xml_curl` handler, event socket, call processes, call admission |
 | `qpbx_edge` | `lib/qpbx/edge/` | `QPBX.Edge` | Kamailio integration: domains, credentials, bans, push wake-up, NAT state (started in phase 2) |
-| `qpbx_fax` | `lib/qpbx/fax/` | `QPBX.Fax` | Fax boxes, send/receive jobs, document conversion |
+| `qpbx_fax` | `lib/qpbx/fax/` | `QPBX.Fax` | Faxes received and sent, their jobs, document conversion (fax boxes are Core routing objects) |
 | `qpbx_storage` | `lib/qpbx/storage/` | `QPBX.Storage` | `Storage` behaviour, local and S3 backends |
 | `qpbx_notify` | `lib/qpbx/notify/` | `QPBX.Notify` | Alerts, notifications, preferences, email, push |
 | `qpbx_integrations` | `lib/qpbx/integrations/` | `QPBX.Integrations` | Webhooks, flows, CRM adapters |
@@ -96,7 +96,8 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 | `node lab/done-when/phase2-config.mjs <vm-ip>` | 2-2 lab check: telephony pages end to end, device registration |
 | `lab/done-when/phase2-admission.py <vm-ip>` | 2-6 lab check: call admission and fraud protection with real calls |
 | `ci/calls/test.sh` | Call tests: a fresh Debian 12 systemd container (podman), the playbook into it (`ansible/inventories/ci`), then the SIPp suite (calls, the API, signed webhooks, a usage alert); needs the packages in `out/` (about 5 minutes) |
-| `ci/calls/run.py debian@<vm-ip> -i <key>` | The SIPp suite alone against any installed server (needs `sip-tester` there); `--only hints,trace` runs those sections (and what they need) |
+| `cd ansible && ansible-playbook fax-peer.yml` | Lab only: the fax peer, a second FreeSWITCH on the backup VM that sends and receives test faxes (group `qpbx_fax_peer`) |
+| `ci/calls/run.py debian@<vm-ip> -i <key>` | The SIPp suite alone against any installed server (needs `sip-tester` there); `--only hints,trace` runs those sections (and what they need); `QPBX_CALLS_FAX_PEER=debian@<backup-ip>` adds the fax section |
 | `QPBX_LAB_NAME=qpbx-backup lab/create-vm.sh` | The lab's backup target (a second VM; group `qpbx_backup` in the lab inventory) |
 | `cd ansible && ansible-playbook restore.yml -e qpbx_restore_confirm=yes` | Rebuild the inventory's server from its backups (a fresh machine; `-e qpbx_restore_target_time=...` for a point in time) |
 | `lab/done-when/phase2.py <vm-ip> <host-ip>` | Phase 2 done-when: every phase 2 lab check, then the spec's five conditions (add `MEOW_TEST=… MEOW_HOME=…` for the Meow client) |

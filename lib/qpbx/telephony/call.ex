@@ -23,7 +23,7 @@ defmodule QPBX.Telephony.Call do
     VoicemailFlow
   }
 
-  alias QPBX.Telephony.Call.{Events, Recorder}
+  alias QPBX.Telephony.Call.{Events, FaxCall, Recorder}
   alias QPBX.Telephony.ESL.Connection
   import QPBX.Telephony.Call.Lamps, only: [lamp: 6, caller_lamp: 2, lamps_off: 1]
 
@@ -81,6 +81,8 @@ defmodule QPBX.Telephony.Call do
       parked: nil,
       # Recording (QPBX.Telephony.Call.Recorder): its rule, what is being recorded.
       rec: nil,
+      # Receiving a fax (QPBX.Telephony.Call.FaxCall): %{box_id, number, path, at, done}.
+      fax: nil,
       # call.* events (QPBX.Telephony.Call.Events): direction, the current dial rings,
       # extensions rung, connected to someone.
       direction: nil,
@@ -197,6 +199,18 @@ defmodule QPBX.Telephony.Call do
       else: {:noreply, s}
   end
 
+  # The fax is in (or the sender gave up): handed to QPBX.Fax, then the call ends.
+  def handle_info({:event, "CHANNEL_EXECUTE_COMPLETE", e}, %{fax: %{} = fax, pending: id} = s)
+      when id != nil do
+    if e["Application-UUID"] == id do
+      s = %{s | fax: FaxCall.finish(fax, e, s), pending: nil}
+      Connection.hangup(s.call.uuid, "NORMAL_CLEARING")
+      {:noreply, s}
+    else
+      {:noreply, s}
+    end
+  end
+
   def handle_info({:event, "CHANNEL_EXECUTE_COMPLETE", e}, %{vm: vm, pending: id} = s)
       when vm != nil and id != nil do
     if e["Application-UUID"] == id do
@@ -310,6 +324,8 @@ defmodule QPBX.Telephony.Call do
   def handle_info({:event, "CHANNEL_HANGUP_COMPLETE", e}, s) do
     if s.vm, do: VoicemailFlow.hangup(s.vm, e)
     if s.ivr, do: IvrFlow.cleanup(s.ivr)
+    # Hung up while the fax came in: what arrived is kept.
+    if s.fax, do: FaxCall.finish(s.fax, e, s)
     s = Recorder.finish(s)
     {:stop, :normal, s |> Events.ended(e) |> stop_talking() |> lamps_off()}
   end
@@ -488,6 +504,11 @@ defmodule QPBX.Telephony.Call do
   end
 
   # An IVR menu: plays, collects keys, then routes (ivr_next/2).
+  defp run(%{op: :fax} = a, s) do
+    {apps, fax} = FaxCall.start(a, s)
+    flow(apps, %{s | fax: fax, action: a})
+  end
+
   defp run(%{op: :ivr} = a, s) do
     {apps, ivr} = IvrFlow.start(a, s.tenant_id)
     flow(apps, %{s | ivr: ivr, action: a})

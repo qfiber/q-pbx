@@ -6,7 +6,7 @@ defmodule QPBX.Telephony do
   `lib/qpbx/telephony/README.md`.
   """
   use Boundary,
-    deps: [QPBX.Repo, QPBX.Core, QPBX.Events, QPBX.Storage, QPBX.Notify],
+    deps: [QPBX.Repo, QPBX.Core, QPBX.Events, QPBX.Storage, QPBX.Notify, QPBX.Fax],
     exports: [
       Router,
       Dialplan,

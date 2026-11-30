@@ -1,6 +1,6 @@
 # Storage (`QPBX.Storage`)
 
-**Purpose:** every media file (voicemail now; recordings, faxes and prompts later), encrypted
+**Purpose:** every media file (voicemail, recordings, faxes, prompts), encrypted
 at rest. Each file gets its own random data key (AES-256-GCM); the data key is wrapped by the
 master key (`QPBX.Core.Vault`, local key or AWS KMS) and kept in the file's header, so a table
 stores only the file key. Plain audio exists only briefly in the temporary folder.

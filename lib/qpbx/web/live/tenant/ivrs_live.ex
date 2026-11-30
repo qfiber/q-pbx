@@ -24,7 +24,7 @@ defmodule QPBX.Web.Tenant.IvrsLive do
        prompts: Telephony.list_prompts(scope),
        saved_id: nil
      )
-     |> assign(ivrs: Core.list_ivrs(scope))}
+     |> assign(ivrs: Core.list_ivrs(scope), fax_boxes: Core.list_fax_boxes(scope))}
   end
 
   @impl true
@@ -90,7 +90,11 @@ defmodule QPBX.Web.Tenant.IvrsLive do
         {:noreply,
          socket
          |> put_flash(:info, gettext("%{name} saved.", name: saved.name))
-         |> assign(ivrs: Core.list_ivrs(scope), saved_id: saved.id)
+         |> assign(
+           ivrs: Core.list_ivrs(scope),
+           fax_boxes: Core.list_fax_boxes(scope),
+           saved_id: saved.id
+         )
          |> push_patch(to: ~p"/app/ivrs")}
 
       {:error, %Ecto.Changeset{} = cs} ->
@@ -106,7 +110,7 @@ defmodule QPBX.Web.Tenant.IvrsLive do
     {:noreply,
      socket
      |> put_flash(:info, gettext("%{name} removed.", name: ivr.name))
-     |> assign(ivrs: Core.list_ivrs(scope))
+     |> assign(ivrs: Core.list_ivrs(scope), fax_boxes: Core.list_fax_boxes(scope))
      |> push_patch(to: ~p"/app/ivrs")}
   end
 

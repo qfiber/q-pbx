@@ -456,12 +456,14 @@ defmodule QPBX.Web.Layouts do
            {gettext("Users"), ~p"/app/users", "nav-users", "hero-users"},
            {gettext("Voicemail"), ~p"/app/voicemail", "nav-voicemail", "hero-inbox"},
            {gettext("Calls"), ~p"/app/calls", "nav-calls", "hero-clock"},
-           {gettext("Recordings"), ~p"/app/recordings", "nav-recordings", "hero-microphone"}
+           {gettext("Recordings"), ~p"/app/recordings", "nav-recordings", "hero-microphone"},
+           {gettext("Faxes"), ~p"/app/faxes", "nav-faxes", "hero-document-text"}
          ]},
         {gettext("Routing"),
          [
            {gettext("Numbers"), ~p"/app/numbers", "nav-numbers", "hero-hashtag"},
            {gettext("IVR menus"), ~p"/app/ivrs", "nav-ivrs", "hero-squares-2x2"},
+           {gettext("Fax boxes"), ~p"/app/fax-boxes", "nav-fax-boxes", "hero-printer"},
            {gettext("Ring groups"), ~p"/app/ring-groups", "nav-ring-groups", "hero-user-group"},
            {gettext("Time conditions"), ~p"/app/time-conditions", "nav-time-conditions",
             "hero-clock"},
@@ -495,7 +497,10 @@ defmodule QPBX.Web.Layouts do
       [
         {title,
          links ++
-           [{gettext("Recordings"), ~p"/app/recordings", "nav-recordings", "hero-microphone"}]}
+           [
+             {gettext("Recordings"), ~p"/app/recordings", "nav-recordings", "hero-microphone"},
+             {gettext("Faxes"), ~p"/app/faxes", "nav-faxes", "hero-document-text"}
+           ]}
       ]
     end
   end

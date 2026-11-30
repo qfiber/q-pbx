@@ -104,6 +104,7 @@ defmodule QPBX.Web.Platform.EmailsLive do
 
   defp label("setup_link"), do: gettext("Account setup link")
   defp label("voicemail"), do: gettext("New voicemail")
+  defp label("fax_received"), do: gettext("New fax")
   defp label("alert_raised"), do: gettext("Alert raised")
   defp label("alert_repeated"), do: gettext("Alert repeated")
   defp label("alert_resolved"), do: gettext("Alert resolved")
@@ -111,6 +112,7 @@ defmodule QPBX.Web.Platform.EmailsLive do
 
   defp hint("setup_link"), do: gettext("Sent to a new user to choose a password and set up 2FA.")
   defp hint("voicemail"), do: gettext("Sent when a mailbox with an email address gets a message.")
+  defp hint("fax_received"), do: gettext("Sent to a fax box's recipients with each fax as a PDF.")
   defp hint("alert_raised"), do: gettext("Sent when an alert starts.")
   defp hint("alert_repeated"), do: gettext("Sent when an open alert happens again.")
   defp hint("alert_resolved"), do: gettext("Sent when an alert is back to normal.")

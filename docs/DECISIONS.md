@@ -2,6 +2,28 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-01: Fax receiving (4-12)
+
+What: the fax box is a routing object in Core (a destination like an IVR, checked like one);
+the new Fax area keeps the faxes, the receive job and conversion. A call to a fax box is
+answered and received with `rxfax` by the call process; the job turns the TIFF into a PDF with
+`tiff2pdf` in its own OS process under time and memory limits, stores it encrypted, logs it,
+emails it to the box's recipients and announces `fax.received`. The proof in the lab is a
+second FreeSWITCH on the backup VM (the fax peer, lab only) faxing a number through Kamailio as a
+carrier would; it will also receive what 4-13 sends.
+Why: Core must check that a destination is the tenant's and cannot read another area's tables
+(the user chose Core over a run-time indirection); converting in a separate limited process
+keeps a broken file from harming the app; a second FreeSWITCH through the real edge is the only fax
+path testable without a fax machine (one FreeSWITCH faxing itself through two of its own SIP
+profiles was tried first and dropped: test-only paths inside the product, and it hid the real
+cause below). The SIP profile now sets `rtp-timer-name=soft`: without a media timer this build
+reads audio only when a packet arrives, so anything that waits for the far end to speak first
+stalls. Rejected: the box in the Fax area with a pluggable
+destination check (around the boundary); converting in the app process (one bad file could
+take memory); ghostscript for TIFF to PDF (tiff2pdf keeps the pages as they came; ghostscript is
+for sending). Email-to-fax is planned in the spec, phase 7 (Postfix, SPF/DKIM with DMARC, the
+fax box's allowed senders, limits, the same sending job).
+
 ## 2026-11-30: Hints and registrations (4-11)
 
 What: hints are rules over what the trace and the media counters already hold, returned as

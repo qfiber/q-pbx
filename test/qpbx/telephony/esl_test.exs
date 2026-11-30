@@ -1,5 +1,6 @@
 defmodule QPBX.Telephony.ESLTest do
   use QPBX.DataCase, async: false
+  use Oban.Testing, repo: QPBX.Repo
   import QPBX.Fixtures
   alias QPBX.Core
   alias QPBX.Telephony.{Cache, Call}
@@ -533,6 +534,83 @@ defmodule QPBX.Telephony.ESLTest do
       })
 
       assert %{command: "hangup", cause: "CALL_REJECTED"} = recv_sendmsg(fs, "call-2")
+    end
+
+    test "a carrier call to a fax box: answered, received with rxfax, handed to QPBX.Fax; no fax in the plan: refused",
+         %{fs: fs, tenant: tenant} do
+      scope = Core.scope_for(user_fixture(tenant, "tenant_admin"))
+      {:ok, box} = Core.create_fax_box(scope, %{name: "Accounts"}, @actor)
+      p = %Core.Scope{kind: :platform}
+
+      {:ok, trunk} =
+        Core.create_trunk(
+          p,
+          %{name: "F", auth_mode: "ip", addresses: [%{host: "192.0.2.81"}]},
+          @actor
+        )
+
+      {:ok, did} =
+        Core.create_did(
+          p,
+          %{number: "+97239990002", trunk_id: trunk.id, tenant_id: tenant.id},
+          @actor
+        )
+
+      {:ok, _} =
+        Core.set_did_destination(
+          scope,
+          Core.get_did!(scope, did.id),
+          %{destination_type: "fax_box", destination_id: box.id},
+          @actor
+        )
+
+      carrier_call = fn uuid ->
+        park(fs, uuid, %{
+          "variable_sip_h_X-QPBX-Source" => "trunk",
+          "variable_sip_h_X-QPBX-Trunk" => trunk.id,
+          "Caller-Destination-Number" => "+97239990002",
+          "Caller-Caller-ID-Number" => "+97221234567",
+          "variable_sip_call_id" => "fax-#{uuid}"
+        })
+      end
+
+      # The plan has no fax.
+      carrier_call.("fax-0")
+      assert %{command: "hangup", cause: "FACILITY_NOT_SUBSCRIBED"} = recv_sendmsg(fs, "fax-0")
+
+      {:ok, _} =
+        Core.update_plan(Core.get_plan!(tenant.plan_id), %{features: %{"fax" => true}}, @actor)
+
+      Cache.clear()
+      carrier_call.("fax-1")
+      assert %{app: "answer"} = recv_sendmsg(fs, "fax-1")
+      assert %{app: "set", arg: "fax_enable_t38=true"} = recv_sendmsg(fs, "fax-1")
+      assert %{app: "set", arg: "fax_ident=+97239990002"} = recv_sendmsg(fs, "fax-1")
+      assert %{app: "rxfax", arg: path, event_uuid: id} = recv_sendmsg(fs, "fax-1")
+      assert path =~ ~r/fax-.*\.tif$/
+
+      event(fs, %{
+        "Event-Name" => "CHANNEL_EXECUTE_COMPLETE",
+        "Unique-ID" => "fax-1",
+        "Application" => "rxfax",
+        "Application-UUID" => id,
+        "variable_fax_success" => "1",
+        "variable_fax_result_text" => "OK",
+        "variable_fax_document_transferred_pages" => "2",
+        "variable_fax_remote_station_id" => "ACME"
+      })
+
+      assert %{command: "hangup", cause: "NORMAL_CLEARING"} = recv_sendmsg(fs, "fax-1")
+
+      assert_enqueued(
+        worker: QPBX.Fax.ReceiveJob,
+        args: %{
+          box_id: box.id,
+          caller: "+97221234567",
+          number: "+97239990002",
+          vars: %{"fax_document_transferred_pages" => "2", "fax_remote_station_id" => "ACME"}
+        }
+      )
     end
 
     test "a carrier call to an unknown number is refused", %{fs: fs} do

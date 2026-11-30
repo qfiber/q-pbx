@@ -200,6 +200,15 @@ defmodule QPBX.Web.Router do
     get "/holidays", TimeConditionController, :holidays
     post "/holidays", TimeConditionController, :create_holiday
     delete "/holidays/:id", TimeConditionController, :delete_holiday
+    get "/fax-boxes", FaxController, :boxes
+    post "/fax-boxes", FaxController, :create_box
+    get "/fax-boxes/:id", FaxController, :box
+    patch "/fax-boxes/:id", FaxController, :update_box
+    delete "/fax-boxes/:id", FaxController, :delete_box
+    get "/faxes", FaxController, :index
+    get "/faxes/:id", FaxController, :show
+    get "/faxes/:id/document", FaxController, :document
+    delete "/faxes/:id", FaxController, :delete
     get "/dial-rules", DialRuleController, :index
     post "/dial-rules", DialRuleController, :create
     post "/dial-rules/check", DialRuleController, :check
@@ -325,6 +334,7 @@ defmodule QPBX.Web.Router do
     get "/prompts/system", QPBX.Web.PromptController, :system, alias: false
     get "/prompts/:id/audio", QPBX.Web.PromptController, :audio, alias: false
     get "/recordings/:id/audio", QPBX.Web.RecordingController, :audio, alias: false
+    get "/faxes/:id/document", QPBX.Web.FaxController, :document, alias: false
     get "/calls/export", QPBX.Web.CallsController, :export, alias: false
     get "/calls/:id/trace", QPBX.Web.TraceController, :download, alias: false
 
@@ -333,6 +343,9 @@ defmodule QPBX.Web.Router do
       live "/extensions/:id", ExtensionLive, :show
       live "/extensions/:id/voicemail", MailboxLive, :show
       live "/extensions/:id/registrations", RegistrationsLive, :show
+      live "/fax-boxes", FaxBoxesLive, :index
+      live "/fax-boxes/new", FaxBoxesLive, :new
+      live "/fax-boxes/:id", FaxBoxesLive, :edit
       live "/voicemail", VoicemailLive, :index
       live "/calls", CallsLive, :index
 
@@ -374,6 +387,7 @@ defmodule QPBX.Web.Router do
       live "/", HomeLive, :index
       live "/me", MyExtensionLive, :index
       live "/recordings", RecordingsLive, :index
+      live "/faxes", FaxesLive, :index
 
       # Shared page: full module name, not the surrounding scope's alias.
       scope "/", alias: false do

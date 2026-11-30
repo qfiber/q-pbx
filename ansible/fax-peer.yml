@@ -1,0 +1,6 @@
+# Lab and CI only: the fax peer (roles/fax_peer) on the hosts of group qpbx_fax_peer.
+- name: Fax peer
+  hosts: qpbx_fax_peer
+  become: true
+  roles:
+    - fax_peer

@@ -24,7 +24,7 @@ Package: qpbx
 Version: $version
 Architecture: amd64
 Maintainer: qFiber <ops@qfiber.co.il>
-Depends: libc6, libssl3, libncurses6, libstdc++6, zlib1g, coreutils
+Depends: libc6, libssl3, libncurses6, libstdc++6, zlib1g, coreutils, util-linux, libtiff-tools, ghostscript
 Description: Q-PBX control plane
  Elixir/Phoenix release of the Q-PBX control plane (portal, API, health endpoint).
 CTL

@@ -1,0 +1,2 @@
+# The Q-PBX server this peer talks to (its trunk calls come from there).
+fax_peer_server_ip: "{{ hostvars[groups['qpbx'][0]].ansible_host }}"

@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-11 done; next task 4-12 (fax receiving). Phases 1 to 3 done.
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-12 done; next task 4-13 (fax sending). Phases 1 to 3 done.
 **Last updated:** 2026-11-28
 
 ## Phase 1 goal
@@ -40,6 +40,29 @@ not as empty stubs now. `notify` starts in phase 1 with only the setup-link mail
 Kamailio gets its real config.
 
 ## Done
+
+- 4-12 Fax receiving (done, 2026-12-01): fax boxes (Routing > Fax boxes: name, who gets each
+  fax by email, which users see its faxes besides admins, how long they are kept) as a
+  destination anywhere a call can go (numbers, IVR keys, time conditions, ring groups' no
+  answer, the call-flow editor). A call to one is answered and received (`rxfax`; T.38 followed
+  when the sender asks); the fax becomes a PDF (`tiff2pdf` in a limited process), is stored
+  encrypted, logged (sender number and station id, pages, duration, result; a failed fax with
+  its reason), emailed to the recipients with the PDF attached (editable template "New fax"),
+  and announced (`fax.received` webhook). The fax inbox (Team > Faxes, also for users a box
+  names) lists them live, opens and downloads the PDF; admins remove them. Retention per box
+  and the plan's fax storage (oldest documents first). API: `/v1/fax-boxes`, `/v1/faxes`. The
+  plan must include fax. Lab: a second FreeSWITCH on the backup VM (the fax peer,
+  `ansible/fax-peer.yml`, lab only) faxes 2 pages to a number through Kamailio as a carrier;
+  received in 20 s with ECM, kept as PDF, its email queued. CI cannot reach a fax peer yet (the
+  fax section reports SKIP there); fax both ways in CI is 4-18. Email-to-fax is planned for
+  phase 7 (the spec has the plan).
+  Found and fixed on the way, affecting every call: FreeSWITCH's SIP profile had no media
+  timer (`rtp-timer-name`), and this build then reads audio only when a packet arrives, so
+  prompts, digit timers and fax waited for the far end to send first (the silent test caller
+  that held a message for minutes in 4-9, the IVR timers that needed audio in 4-4). Two
+  FreeSWITCH instances faxing each other exchanged no audio at all until it was set. Also: the
+  call suite's section helper was shadowed by a check's variable (`want`), which broke CI's full
+  run of 4-11 (renamed); the platform's trace view crashed on a leg without a tenant (fixed).
 
 - 4-11 Hints and registrations (done, 2026-11-30): a call's diagnosis starts with "What
   happened" in plain language, most serious first, saying what to do: no audio reached Q-PBX
@@ -833,7 +856,7 @@ Kamailio gets its real config.
 
 ## In progress
 
-- 4-12 Fax receiving (next).
+- 4-13 Fax sending (next).
   (Meow end to end) waits for call control (2-5).
 
 ## Next

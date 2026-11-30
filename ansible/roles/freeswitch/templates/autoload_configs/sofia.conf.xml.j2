@@ -17,6 +17,10 @@
         <param name="rtp-timeout-sec" value="300"/>
         <param name="rtp-hold-timeout-sec" value="1800"/>
         <param name="disable-register" value="true"/>
+        <!-- Media paced by a timer: without it this build reads RTP only when a packet arrives,
+             so prompts, fax and digit timers wait for the far end to send audio first (a quiet
+             caller, a fax machine waiting for our tone, another FreeSWITCH). -->
+        <param name="rtp-timer-name" value="soft"/>
         <!-- Send FreeSWITCH's own SDP. sofia-sip's offer/answer engine rejects the audio
              stream (m=audio 0) when a phone offers SRTP as a=crypto on RTP/AVP, because
              FreeSWITCH answers RTP/SAVP; with it off, Meow and phones get working SRTP. -->

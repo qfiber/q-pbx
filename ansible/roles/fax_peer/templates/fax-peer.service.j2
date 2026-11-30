@@ -1,0 +1,21 @@
+# {{ ansible_managed }}
+[Unit]
+Description=FreeSWITCH fax peer (Q-PBX lab and CI tests only)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=fax-peer
+Group=fax-peer
+ExecStart=/opt/qpbx-freeswitch/bin/freeswitch -nonat -nf -nc -conf /etc/fax-peer -log /var/log/fax-peer -db /var/lib/fax-peer/db -run /run/fax-peer -storage /var/lib/fax-peer
+RuntimeDirectory=fax-peer
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/fax-peer /var/log/fax-peer
+
+[Install]
+WantedBy=multi-user.target

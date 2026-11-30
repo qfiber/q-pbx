@@ -74,6 +74,20 @@ defmodule QPBX.Telephony.Destinations do
     end
   end
 
+  # A fax box: received as a fax (QPBX.Fax), when the plan includes fax.
+  def route(%{type: "fax_box", id: id}, _caller, %{tenant: t}, _hops, shown) do
+    cond do
+      is_nil(Enum.find(Map.get(t, :fax_boxes, []), &(&1.id == id))) ->
+        Router.reject("UNALLOCATED_NUMBER")
+
+      not QPBX.Core.plan_feature?(t.tenant, "fax") ->
+        Router.reject("FACILITY_NOT_SUBSCRIBED")
+
+      true ->
+        %{op: :fax, box_id: id, number: shown}
+    end
+  end
+
   def route(%{type: "hangup"}, _caller, _ctx, _hops, _shown), do: Router.reject("NORMAL_CLEARING")
   def route(_dest, _caller, _ctx, _hops, _shown), do: Router.reject("UNALLOCATED_NUMBER")
 

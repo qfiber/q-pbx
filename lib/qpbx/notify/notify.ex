@@ -54,6 +54,31 @@ defmodule QPBX.Notify do
     |> Oban.insert()
   end
 
+  @doc """
+  Queues the email of a received fax to each recipient. `fax`: emails, locale, box, sender,
+  pages, at (DateTime), fax_id, file_key (the PDF in storage).
+  """
+  def deliver_fax(%{emails: emails} = fax) do
+    at = fax.at |> DateTime.truncate(:second) |> DateTime.to_iso8601()
+
+    jobs =
+      for email <- emails,
+          do:
+            QPBX.Notify.FaxEmail.new(%{
+              email: email,
+              locale: fax.locale,
+              box: fax.box,
+              sender: fax.sender,
+              pages: fax.pages,
+              at: at,
+              fax_id: fax.fax_id,
+              file_key: fax.file_key
+            })
+
+    Oban.insert_all(jobs)
+    :ok
+  end
+
   @doc "The installation's email settings (host, port, username, from), the portal's fallback."
   defdelegate installation_email(), to: QPBX.Notify.Mail, as: :installation
 

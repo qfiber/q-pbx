@@ -17,7 +17,8 @@ defmodule QPBX.Web.Tenant.NumbersLive do
        extensions: Core.list_extensions(scope),
        ring_groups: Core.list_ring_groups(scope),
        time_conditions: Core.list_time_conditions(scope),
-       ivrs: Core.list_ivrs(scope)
+       ivrs: Core.list_ivrs(scope),
+       fax_boxes: Core.list_fax_boxes(scope)
      )
      |> load()}
   end
@@ -149,6 +150,7 @@ defmodule QPBX.Web.Tenant.NumbersLive do
               ring_groups={@ring_groups}
               time_conditions={@time_conditions}
               ivrs={@ivrs}
+              fax_boxes={@fax_boxes}
             />
             <.button variant="primary" class="mb-2">{gettext("Save")}</.button>
           </div>

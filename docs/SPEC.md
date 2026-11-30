@@ -121,7 +121,7 @@ One Mix project in `qfiber/q-pbx`, with one top-level module per area under `lib
 | `qpbx_events` | The event bus: typed, versioned event structs on Phoenix.PubSub |
 | `qpbx_telephony` | FreeSWITCH: `mod_xml_curl` handler, event socket, call processes, call admission |
 | `qpbx_edge` | Kamailio integration: domains, bans, push wake-up through the configured push provider, NAT state |
-| `qpbx_fax` | Fax boxes, send and receive jobs, document conversion |
+| `qpbx_fax` | Faxes received and sent, send and receive jobs, document conversion (the fax box itself is a routing object in `qpbx_core`, a destination like an IVR) |
 | `qpbx_storage` | The `Storage` behaviour with local and S3 backends |
 | `qpbx_notify` | Alerts, notifications, preferences, email, push |
 | `qpbx_integrations` | Webhooks, flows, CRM adapters |
@@ -673,6 +673,28 @@ Version 1.0 is phases 1 to 4 and ends with one real tenant migrated from FreePBX
    - *Done when:* a queue with agents, overflow and wait announcements works and its stats match the CDRs.
 7. **Email-to-fax and fax extras**
    - Inbound SMTP with sender checks, cover pages, DOCX conversion in its sandbox.
+   - Plan (2026-12-01), built on 4-13's sending so a fax by email and one from the portal share
+     the same job, conversion, retries, limits and report:
+     - Mail is received by Postfix on the server (TLS, queueing, size and rate limits, proven
+       code), only for the fax domain (`fax.<tenant domain>`, MX in DNS), and handed to the
+       app locally (LMTP on the loopback). No home-made SMTP server.
+     - Addresses: `<number>@fax.<tenant domain>` (the number to send to, in the tenant's dialling
+       format or E.164) and an optional per-box address that sends to a fixed number.
+     - The sender is proven before anything is sent: on the fax box's allowed list (addresses
+       or whole domains) and passing SPF or DKIM with DMARC alignment (Postfix's OpenDKIM and
+       OpenDMARC filters; the verdict reaches the app in a header it trusts only from the
+       loopback). For mail systems without DMARC, an optional box PIN in the subject. Anything
+       else is refused at SMTP time with a clear reason, logged, and repeated refusals raise a
+       security alert.
+     - Limits: message size (10 MB default), pages per fax, faxes per hour per sender and per
+       box; faxes count against the same dial rules, destination classes and spend limits as
+       calls.
+     - Attachments: PDF and images (DOCX through LibreOffice in its sandbox); the body as an
+       optional cover page. Unsupported or broken files are refused with a reply saying why.
+     - The sender gets a confirmation email with the transmission report (sent, pages, or why
+       not and after how many tries), as portal sending does.
+     - Lab proof: the backup VM sends real mail (signed and unsigned, allowed, forged and
+       oversized) through the lab's DNS; only the genuine ones go out as faxes.
    - *Done when:* an allowed sender's PDF is faxed and a forged sender is rejected.
 8. **Flows, CRM and alert extras**
    - Visual flow builder and runner, first CRM adapter, chat alert formats, digests, escalation.

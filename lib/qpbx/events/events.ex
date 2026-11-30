@@ -25,6 +25,7 @@ defmodule QPBX.Events do
       VoicemailReceived,
       VoicemailChanged,
       RecordingReady,
+      FaxReceived,
       EdgeAlert,
       FirewallChanged,
       SessionsRevoked,

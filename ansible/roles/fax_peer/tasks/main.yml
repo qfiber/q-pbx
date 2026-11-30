@@ -1,0 +1,88 @@
+# Lab and CI only: a separate FreeSWITCH acting as a fax "carrier" for Q-PBX, to prove fax
+# receiving (it sends with txfax to a Q-PBX number) and sending (it answers Q-PBX's faxes with
+# rxfax into /var/lib/fax-peer/in). Never part of site.yml.
+- name: User
+  ansible.builtin.user:
+    name: fax-peer
+    system: true
+    shell: /usr/sbin/nologin
+    home: /var/lib/fax-peer
+    create_home: false
+
+- name: Folders
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: fax-peer
+    group: fax-peer
+    mode: "0755"
+  loop: [/var/lib/fax-peer, /var/lib/fax-peer/in, /var/lib/fax-peer/out, /var/lib/fax-peer/db, /var/log/fax-peer]
+
+- name: Package cache folder
+  ansible.builtin.file:
+    path: /var/cache/qpbx
+    state: directory
+    mode: "0755"
+
+- name: Copy the FreeSWITCH package
+  ansible.builtin.copy:
+    src: "{{ qpbx_freeswitch_deb }}"
+    dest: /var/cache/qpbx/
+    mode: "0644"
+
+- name: Install FreeSWITCH and ghostscript (test faxes)
+  ansible.builtin.apt:
+    deb: "/var/cache/qpbx/{{ qpbx_freeswitch_deb | basename }}"
+  notify: Restart fax-peer
+
+- name: Ghostscript and libtiff tools
+  ansible.builtin.apt:
+    name: [ghostscript, libtiff-tools]
+
+- name: Config folder
+  ansible.builtin.file:
+    path: /etc/fax-peer
+    state: directory
+    owner: root
+    group: fax-peer
+    mode: "0750"
+
+- name: Event socket password (localhost only; kept on this machine)
+  ansible.builtin.shell:
+    cmd: |
+      set -o pipefail
+      umask 027
+      head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' > /etc/fax-peer/esl-password
+      chgrp fax-peer /etc/fax-peer/esl-password
+    executable: /bin/bash
+    creates: /etc/fax-peer/esl-password
+
+- name: Read the password
+  ansible.builtin.slurp:
+    src: /etc/fax-peer/esl-password
+  register: fax_peer_esl
+
+- name: Config
+  ansible.builtin.template:
+    src: freeswitch.xml.j2
+    dest: /etc/fax-peer/freeswitch.xml
+    owner: root
+    group: fax-peer
+    mode: "0640"
+  vars:
+    fax_peer_esl_password: "{{ fax_peer_esl.content | b64decode | trim }}"
+  notify: Restart fax-peer
+
+- name: Unit
+  ansible.builtin.template:
+    src: fax-peer.service.j2
+    dest: /etc/systemd/system/fax-peer.service
+    mode: "0644"
+  notify: Restart fax-peer
+
+- name: Running
+  ansible.builtin.systemd:
+    name: fax-peer
+    state: started
+    enabled: true
+    daemon_reload: true

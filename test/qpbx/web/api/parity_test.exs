@@ -31,6 +31,11 @@ defmodule QPBX.Web.Api.ParityTest do
   ]
 
   @parity %{
+    "tenant/fax_boxes_live" => %{
+      "save" => ["POST /v1/fax-boxes", "PATCH /v1/fax-boxes/:id"],
+      "delete" => "DELETE /v1/fax-boxes/:id"
+    },
+    "tenant/faxes_live" => %{"delete" => "DELETE /v1/faxes/:id"},
     "tenant/dial_rules_live" => %{
       "add" => "POST /v1/dial-rules",
       "delete" => "DELETE /v1/dial-rules/:id",
@@ -205,7 +210,8 @@ defmodule QPBX.Web.Api.ParityTest do
   @downloads [
     "GET /v1/calls/export",
     "POST /v1/voicemails/:id/audio-link",
-    "GET /v1/calls/:id/trace"
+    "GET /v1/calls/:id/trace",
+    "GET /v1/faxes/:id/document"
   ]
 
   defp routes do

@@ -1,0 +1,5 @@
+- name: Restart fax-peer
+  ansible.builtin.systemd:
+    name: fax-peer
+    state: restarted
+    daemon_reload: true

@@ -58,13 +58,9 @@ defmodule QPBX.Telephony.Traces do
     end)
   end
 
-  defp messages(%Scope{kind: :platform}, [leg | _], ids) do
-    Repo.all(
-      from m in SipMessage,
-        where: m.tenant_id == ^leg.tenant_id and m.call_id in ^ids,
-        order_by: m.at
-    )
-  end
+  # Platform admins see every tenant's: the call's Call-IDs are enough (a leg may have no tenant).
+  defp messages(%Scope{kind: :platform}, _legs, ids),
+    do: Repo.all(from m in SipMessage, where: m.call_id in ^ids, order_by: m.at)
 
   ## The ladder
 

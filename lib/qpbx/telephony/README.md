@@ -35,6 +35,14 @@ Q-PBX-to-FreeSWITCH messages and masks internal addresses; `QPBX_SERVICE_IPS` te
 addresses); `leg_audio/1`; `call_trace_text/1`, `call_trace_pcap/1`. `Trace.Prune` (Oban,
 hourly) keeps the plan's `sip_trace_days` (7 when not set).
 
+**Fax (receiving):** a destination `fax_box` routes to `%{op: :fax}` (the box must exist and the
+plan include `fax`, else `FACILITY_NOT_SUBSCRIBED`). `Call.FaxCall`: answer, `fax_enable_t38`
+(a sender switching to T.38 is followed; trunk modes come with sending), `fax_ident` set to the
+number dialled, `rxfax` into the temporary folder; when it completes, or the caller hangs up,
+the `fax_*` variables and the file go to `QPBX.Fax.received/1` once, and the call ends. Media
+runs on a timer (`rtp-timer-name=soft` on the SIP profile): without it FreeSWITCH reads audio only
+when a packet arrives, and a fax, a prompt or a digit timer waits for the far end to speak first.
+
 **Hints (`Diagnosis`, pure):** `call_hints/1` turns a trace into `%{level, key, party, args}`
 (problem, warning, info): one-way audio, no audio at all, behind NAT (corrected), poor audio
 (loss from `rtp_audio_in_flaw_total`, MOS), no ACK (`RECOVERY_ON_TIMER_EXPIRE`: the 32-second

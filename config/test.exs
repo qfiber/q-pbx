@@ -48,6 +48,9 @@ config :phoenix,
 
 config :qpbx, Oban, testing: :manual
 
+# Fax documents: no tiff2pdf in tests.
+config :qpbx, QPBX.Fax, converter: QPBX.Fax.FakeConverter
+
 # Checks run on demand in tests, not on a timer.
 config :qpbx, QPBX.Web.Health, interval: :timer.hours(24)
 config :qpbx, :health_token, "test-health-token-0123456789"

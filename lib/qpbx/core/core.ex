@@ -42,6 +42,7 @@ defmodule QPBX.Core do
       Holiday,
       DialRule,
       DialGroup,
+      FaxBox,
       DialPattern,
       Encrypted.Binary
     ]
@@ -84,6 +85,18 @@ defmodule QPBX.Core do
   def plan_feature?(_, _), do: false
 
   ## Recording rules (QPBX.Core.RecordingPolicies)
+
+  ## Fax boxes
+
+  alias QPBX.Core.FaxBoxes
+  defdelegate list_fax_boxes(scope), to: FaxBoxes, as: :list
+  defdelegate get_fax_box!(scope, id), to: FaxBoxes, as: :get!
+  defdelegate change_fax_box(box \\ %QPBX.Core.FaxBox{}, attrs \\ %{}), to: FaxBoxes, as: :change
+  defdelegate create_fax_box(scope, attrs, actor), to: FaxBoxes, as: :create
+  defdelegate update_fax_box(scope, box, attrs, actor), to: FaxBoxes, as: :update
+  defdelegate delete_fax_box(scope, box, actor), to: FaxBoxes, as: :delete
+  defdelegate visible_fax_boxes(scope, user), to: FaxBoxes, as: :visible
+  defdelegate fax_box_of(tenant_id, id), to: FaxBoxes, as: :of
 
   ## Dial rules (who can call what)
 
@@ -192,6 +205,9 @@ defmodule QPBX.Core do
 
   def list_tenants, do: Repo.all(from t in Tenant, order_by: t.name, preload: :plan)
   def get_tenant!(id), do: Tenant |> Repo.get!(id) |> Repo.preload(:plan)
+
+  @doc "A tenant with its plan, or nil (background jobs: it may have been removed)."
+  def get_tenant(id), do: Tenant |> Repo.get(id) |> Repo.preload(:plan)
 
   def change_tenant(%Tenant{} = tenant \\ %Tenant{}, attrs \\ %{}),
     do: Tenant.changeset(tenant, attrs, sip_base_domain())

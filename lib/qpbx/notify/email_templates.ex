@@ -6,18 +6,20 @@ defmodule QPBX.Notify.EmailTemplates do
   layout (`QPBX.Notify.EmailLayout`): logo, paragraphs, buttons, footer, the alert's colour.
 
   Kinds (`kinds/0`) and their placeholders (`placeholders/1`; `required/1` must stay):
-  `setup_link`, `voicemail`, `alert_raised`, `alert_repeated`, `alert_resolved`, `test`.
+  `setup_link`, `voicemail`, `fax_received`, `alert_raised`, `alert_repeated`, `alert_resolved`,
+  `test`.
   """
   use Gettext, backend: QPBX.Notify.Gettext
   import Ecto.Query
   alias QPBX.Notify.EmailTemplate
   alias QPBX.Repo
 
-  @kinds ~w(setup_link voicemail alert_raised alert_repeated alert_resolved test)
+  @kinds ~w(setup_link voicemail fax_received alert_raised alert_repeated alert_resolved test)
 
   @placeholders %{
     "setup_link" => ~w(name url),
     "voicemail" => ~w(extension caller seconds at),
+    "fax_received" => ~w(box sender pages at),
     "alert_raised" => ~w(severity title message acknowledge_url portal_url),
     "alert_repeated" => ~w(severity title message count since acknowledge_url portal_url),
     "alert_resolved" => ~w(title portal_url),
@@ -129,6 +131,7 @@ defmodule QPBX.Notify.EmailTemplates do
   # The label of a link that stands alone in the text.
   defp button("setup_link"), do: gettext("Set up your account")
   defp button("voicemail"), do: gettext("Listen in the portal")
+  defp button("fax_received"), do: gettext("See it in the portal")
   defp button(_), do: gettext("Open the portal")
 
   defp footer(kind), do: [why(kind), portal()]
@@ -138,6 +141,9 @@ defmodule QPBX.Notify.EmailTemplates do
 
   defp why("voicemail"),
     do: gettext("You get this email because your mailbox sends new messages here.")
+
+  defp why("fax_received"),
+    do: gettext("You get this email because a fax box sends its faxes here.")
 
   defp why("test"), do: gettext("Sent from the platform's settings page to check outgoing email.")
   defp why(_), do: gettext("You get this email because of your notification settings.")
@@ -152,6 +158,9 @@ defmodule QPBX.Notify.EmailTemplates do
       "extension" => "101",
       "caller" => "Noa (+972501234567)",
       "seconds" => "23",
+      "box" => gettext("Accounts"),
+      "sender" => "+97221234567",
+      "pages" => "3",
       "at" => "2026-11-28 09:15",
       "severity" => gettext("Warning"),
       "title" => gettext("Trunk not answering"),
@@ -231,6 +240,21 @@ defmodule QPBX.Notify.EmailTemplates do
           extension: "{extension}",
           caller: "{caller}",
           seconds: "{seconds}",
+          at: "{at}"
+        )
+    }
+  end
+
+  defp builtin("fax_received") do
+    %{
+      subject:
+        gettext("New fax from %{sender}, %{pages} pages", sender: "{sender}", pages: "{pages}"),
+      body:
+        gettext(
+          "Fax box %{box} received a fax from %{sender}: %{pages} pages, at %{at} (UTC). The fax is attached as a PDF.",
+          box: "{box}",
+          sender: "{sender}",
+          pages: "{pages}",
           at: "{at}"
         )
     }

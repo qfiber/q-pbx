@@ -14,7 +14,7 @@ CA the server trusts; ci/calls/test.sh makes them): signed call and usage webhoo
 
 usage: run.py <ssh destination> [ssh options...] [--only section,section]
   sections: basic outbound dialrules inbound ringgroups timeconditions ivr features parking
-            recording records hints trace (what a section needs runs too; registration always)
+            recording records hints trace fax (what a section needs runs too; registration always)
   CI:  run.py debian@127.0.0.1 -p 2222 -i KEY -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
 """
 import hashlib, hmac, json, os, re, shlex, subprocess, sys, time
@@ -27,7 +27,7 @@ if "--only" in ARGS:
     ONLY = ARGS[i + 1]
     del ARGS[i:i + 2]
 SECTIONS = ["basic", "outbound", "dialrules", "inbound", "ringgroups", "timeconditions", "ivr", "features",
-            "parking", "recording", "records", "hints", "trace"]
+            "parking", "recording", "records", "hints", "trace", "fax"]
 NEEDS = {"hints": ["outbound"], "records": ["basic", "outbound", "dialrules", "inbound"], "trace": ["basic"]}
 SELECTED = set(ONLY.split(",")) if ONLY else set(SECTIONS)
 unknown = SELECTED - set(SECTIONS)
@@ -37,7 +37,7 @@ for name in list(SELECTED):
     SELECTED |= set(NEEDS.get(name, []))
 
 
-def want(name):
+def section_on(name):
     return name in SELECTED
 
 
@@ -47,6 +47,8 @@ RUN = format(int(time.time()), "x")
 DID = "+9723" + str(int(time.time()))[-7:]
 WORK = f"/tmp/qpbx-sipp-{RUN}"
 RECEIVER = os.environ.get("QPBX_CALLS_RECEIVER")
+# Lab: the fax peer (ansible/fax-peer.yml), an ssh destination such as debian@192.168.10.84.
+FAX_PEER = os.environ.get("QPBX_CALLS_FAX_PEER")
 HOOK = "https://127.0.0.90:8443/hook"
 results = []
 
@@ -194,7 +196,7 @@ for pl <- Core.list_plans(), String.starts_with?(pl.name, "sipp-"), do: QPBX.Rep
 '''
 
 S = app(CLEANUP + f'''
-{{:ok, plan}} = Core.create_plan(%{{name: "sipp-{RUN}", outbound_minutes_per_month: 1, usage_thresholds: [50], features: %{{"recording" => true}}}}, a)
+{{:ok, plan}} = Core.create_plan(%{{name: "sipp-{RUN}", outbound_minutes_per_month: 1, usage_thresholds: [50], features: %{{"recording" => true, "fax" => true}}}}, a)
 {{:ok, t1}} = Core.create_trunk(p, %{{name: "sipp-T1-{RUN}", auth_mode: "ip", addresses: [%{{host: "127.0.0.71", port: 5090}}]}}, a)
 {{:ok, t2}} = Core.create_trunk(p, %{{name: "sipp-T2-{RUN}", auth_mode: "ip", addresses: [%{{host: "127.0.0.72", port: 5090}}]}}, a)
 {{:ok, _}} = Core.create_number_class(p, %{{prefix: "+97259", class: "premium", note: "sipp"}}, a)
@@ -244,7 +246,7 @@ try:
     # Two tenants, the same extension numbers: each call stays in its tenant.
     for ip, user, dom, pw in [("127.0.0.82", "102", A, S["pwa"]["102"]), ("127.0.0.83", "102", B, S["pwb"]["102"])]:
         register(ip, 5061, user, pw, dom)
-    if want("basic"):
+    if section_on("basic"):
         a102, b102 = answer("127.0.0.82", 5061, "a102", timeout=12), answer("127.0.0.83", 5061, "b102", timeout=12)
         time.sleep(1)
         r = call("127.0.0.81", 5062, "101", "102", A, S["pwa"]["101"])
@@ -277,7 +279,7 @@ try:
             check("webhooks: call.answered and call.ended arrive, signed", {"call.answered", "call.ended"} <= {t for t, _ in calls} and all(ok for _, _, ok in got),
                   ", ".join(sorted({t for t, _, _ in got})))
 
-    if want("outbound"):
+    if section_on("outbound"):
         # Outbound: the first carrier fails (503), the second answers. Kamailio pings carriers
         # (OPTIONS every 20 s) and marked them down while nothing listened; wait until both are up.
         c1, c2 = answer("127.0.0.71", 5090, "carrier1", code=503, timeout=90), answer("127.0.0.72", 5090, "carrier2", timeout=90)
@@ -314,7 +316,7 @@ try:
         r = call("127.0.0.81", 5062, "101", "0591234567", A, S["pwa"]["101"])
         check("a premium number is refused (403) and never reaches a carrier", r == "403" and done(c1) != 0, r)
 
-    if want("dialrules"):
+    if section_on("dialrules"):
         # Dial rules: everyone may not call 02 numbers; 101's own, more exact rule allows 0276543XX.
         st, _ = api("POST", "/v1/dial-rules", {"pattern": "02XXXXXXX", "action": "block", "name": "sipp-02"})
         c1 = answer("127.0.0.71", 5090, "carrier1", timeout=6)
@@ -336,7 +338,7 @@ try:
         for rule in rules["data"]:
             api("DELETE", f"/v1/dial-rules/{rule['id']}")
 
-    if want("inbound"):
+    if section_on("inbound"):
         # Inbound: the carrier calls the number; tenant A's 102 answers.
         a102 = answer("127.0.0.82", 5061, "a102", timeout=12)
         time.sleep(1)
@@ -374,7 +376,7 @@ try:
         r = call("127.0.0.71", 5090, "carrier", "0" + DID[4:], "127.0.0.1")
         check("inbound: the number set to hang up is not answered", r not in ("200", "") and not r.startswith("none"), r)
 
-    if want("ringgroups"):
+    if section_on("ringgroups"):
         # Ring groups (through the API): one after another; 103 has no phone (skipped), 105
         # refuses (busy), 102 answers. Nobody answering: the group's voicemail answers.
         st, ext103 = api("GET", "/v1/extensions")
@@ -402,7 +404,7 @@ try:
         r = call("127.0.0.71", 5090, "carrier", "0" + DID[4:], "127.0.0.1", talk_ms=2000)
         check("ring group: a number pointed at it, nobody answers, the voicemail answers", r == "200", r)
 
-    if want("timeconditions"):
+    if section_on("timeconditions"):
         # Time conditions (through the API): open all week (00:00 to 00:00 runs round the clock) to
         # 103's voicemail, closed hangs up. *285 from a phone closes it; the number is then refused.
         st, tc = api("POST", "/v1/time-conditions", {
@@ -428,7 +430,7 @@ try:
         r = call("127.0.0.71", 5090, "carrier", "0" + DID[4:], "127.0.0.1")
         check("time condition: closed, the number goes to the closed destination (hung up)", r not in ("200", "") and not r.startswith("none"), r)
 
-    if want("ivr"):
+    if section_on("ivr"):
         # IVR (through the API): key 1 rings 102, key 2 opens a menu whose key 1 rings 102 too, and
         # with direct dial 105 typed rings 105. Each call is answered by the menu, so the proof is
         # the phone that rings.
@@ -498,7 +500,7 @@ try:
         ok = got.get("r") == "200" and e == 0 and "hold-" in str(vars_.get("hold")) and vars_.get("hold") == vars_.get("ring")
         check("hold music: the menu connects with it, and it is set for hold", ok, f"{got.get('r')}, answer exit {e}, {vars_}")
 
-    if want("features"):
+    if section_on("features"):
         # Feature codes from 101's phone: do not disturb on and off, forwarding on and off, each
         # said back and saved on the extension.
         def ext101():
@@ -539,7 +541,7 @@ try:
             e = done(ring)
             check(f"pickup: {label}", r == "200" and got.get("r") == "200" and e == 0, f"picker {r}, caller {got.get('r')}, ringing phone cancelled {e == 0}")
 
-    if want("parking"):
+    if section_on("parking"):
         # Call parking: a carrier call answered by 102 is transferred to 70 (the API's transfer, as a
         # phone's would) and lands in slot 71; 101 dials 71 and takes it. A second one parked in 72
         # is not taken: after the timeout it rings 102 again.
@@ -574,7 +576,7 @@ try:
         th.join()
         check("parking: not taken from 72, it rings 102 again after the timeout", st == 204 and [p["slot"] for p in parked] == ["72"] and e2 == 0, f"{st}, {parked}, 102 rang again {e2 == 0} after {time.time() - t0:.0f} s")
 
-    if want("recording"):
+    if section_on("recording"):
         # Recording: "always" for the company; a carrier call answered by 102 leaves an MP3 recording,
         # listed and playable through the API. Then "on demand": *1 pressed by the caller starts one,
         # and the API starts one on another call.
@@ -637,7 +639,7 @@ try:
               f"{st}, {body}, {len(got)} recordings")
         api("PUT", "/v1/recording-rules", {"target_type": "tenant", "mode": "never"})
 
-    if want("records"):
+    if section_on("records"):
         # Call records of all of the above, in tenant A.
         time.sleep(6)
         cdrs = app(f'''
@@ -651,7 +653,7 @@ try:
         check("call records: internal, outbound, refused and inbound calls are there", all(w in pairs for w in want) and len(cdrs) >= 5, str(pairs))
         check("call records: the blocked call names its dial rule", any(c[2] == "dial rule: sipp-02" for c in cdrs), str([c for c in cdrs if c[2]]))
 
-    if want("hints"):
+    if section_on("hints"):
         # Troubleshooting hints (4-11), each case made for real.
         def hints_of(cid, want=None, wait=15):
             """A call's hints; with `want`, waited for (each leg's record arrives on its own)."""
@@ -715,7 +717,7 @@ try:
         check("registrations: 101's history shows the wrong password and the successful logins",
               "wrong_password" in reg_results and "registered" in reg_results, str(reg_results[:12]))
 
-    if want("trace"):
+    if section_on("trace"):
         # Troubleshooting: the SIP ladder and audio of an answered call between two phones (4-10):
         # 101 calls 102 (the first call of the run; one with two legs).
         _, recs = api("GET", "/v1/calls?direction=internal&disposition=answered&extension=102")
@@ -733,6 +735,60 @@ try:
         out = ssh(f"curl -sk --resolve {S['host']}:443:127.0.0.1 -H 'authorization: Bearer {S['key']}' "
                   f"https://{S['host']}/v1/calls/{cid}/trace?format=pcap | head -c 4 | od -An -tx1").stdout.split()
         check("trace: the pcap download", out == ["d4", "c3", "b2", "a1"] or out == ["a1", "b2", "c3", "d4"], str(out))
+
+    if section_on("fax") and not FAX_PEER:
+        print("SKIP  fax (no QPBX_CALLS_FAX_PEER)")
+    elif section_on("fax"):
+        # Fax receiving (4-12): the fax peer (another FreeSWITCH, ansible/fax-peer.yml) sends a
+        # 2-page fax with txfax to the number, as a carrier; the fax box receives it (rxfax),
+        # keeps it as PDF and queues its email.
+        peer_ip = FAX_PEER.split("@")[-1]
+        server_ip = ARGS[0].split("@")[-1]
+
+        def peer(cmd):
+            return subprocess.run(["ssh", "-o", "IdentitiesOnly=yes", *ARGS[1:], FAX_PEER, cmd], capture_output=True, text=True)
+
+        app(f'''
+{{:ok, _}} = QPBX.Core.create_trunk(%QPBX.Core.Scope{{kind: :platform}}, %{{name: "sipp-PEER-{RUN}", auth_mode: "ip", addresses: [%{{host: "{peer_ip}", port: 5060}}]}}, {{:system, "ci"}})
+IO.puts("JSON{{}}")
+''')
+        time.sleep(8)  # Kamailio reloads trunks
+        st, box = api("POST", "/v1/fax-boxes", {"name": f"sipp-{RUN}", "email_recipients": ["fax@example.test"]})
+        box_id = ((box or {}).get("data") or {}).get("id")
+        _, nums = api("GET", "/v1/numbers")
+        did_id = next(n["id"] for n in nums["data"] if n["number"] == DID)
+        st2, _ = api("PUT", f"/v1/numbers/{did_id}/destination", {"destination_type": "fax_box", "destination_id": box_id})
+        tif = f"/var/lib/fax-peer/out/sipp-{RUN}.tif"
+        ps = "/Helvetica findfont 36 scalefont setfont 72 700 moveto (Q-PBX fax test page 1) show showpage " \
+             "72 700 moveto (Q-PBX fax test page 2) show showpage"
+        peer(f"sudo -u fax-peer gs -q -dNOPAUSE -dBATCH -sDEVICE=tiffg3 -r204x196 -sPAPERSIZE=a4 -sOutputFile={tif} -c {shlex.quote(ps)}")
+        dial = (f"originate {{origination_caller_id_number=+97221234567,fax_ident=+97221234567,fax_header=Q-PBX-test}}"
+                f"sofia/peer/{'0' + DID[4:]}@{server_ip}:5060 &txfax({tif})")
+        esl = ('import socket,sys\n'
+               'pw=open("/etc/fax-peer/esl-password").read().strip()\n'
+               's=socket.create_connection(("127.0.0.1",8021),5); s.recv(4096)\n'
+               's.sendall(("auth "+pw+"\\n\\n").encode()); s.recv(4096)\n'
+               's.sendall(("bgapi "+sys.argv[1]+"\\n\\n").encode()); print(s.recv(4096).decode())\n')
+        sent = peer(f"sudo python3 -c {shlex.quote(esl)} {shlex.quote(dial)}").stdout.strip().replace("\n", " ")
+        got = {}
+        for _ in range(150):
+            _, faxes = api("GET", "/v1/faxes")
+            got = ((faxes or {}).get("data") or [{}])[0]
+            if got.get("status"):
+                break
+            time.sleep(1)
+        peer(f"sudo rm -f {tif}")
+        check("fax: a 2-page fax from a carrier (the fax peer) is received into the fax box",
+              st == 201 and st2 == 200 and got.get("status") == "received" and got.get("pages") == 2 and got.get("fax_box_id") == box_id,
+              f"{st}, {st2}, {got}, sent {sent}")
+        out = ssh(f"curl -sk --resolve {S['host']}:443:127.0.0.1 -H 'authorization: Bearer {S['key']}' "
+                  f"https://{S['host']}/v1/faxes/{got.get('id')}/document | head -c 5").stdout
+        queued = app(f'''
+import Ecto.Query
+n = QPBX.Repo.aggregate(from(j in Oban.Job, where: j.worker == "QPBX.Notify.FaxEmail" and fragment("?->>'fax_id' = ?", j.args, ^"{got.get('id')}")), :count)
+IO.puts("JSON" <> Jason.encode!(n))
+''')
+        check("fax: kept as a PDF, and its email to the box's recipient is queued", out == "%PDF-" and queued == 1, f"{out!r}, {queued} email jobs")
 
 finally:
     app(CLEANUP + '\nIO.puts("JSON{}")')

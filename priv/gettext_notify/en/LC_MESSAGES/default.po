@@ -11,32 +11,32 @@ msgstr ""
 "Language: en\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: lib/qpbx/notify/email_templates.ex:214
+#: lib/qpbx/notify/email_templates.ex:223
 #, elixir-autogen, elixir-format
 msgid "An account was created for you on Q-PBX. Open this link to choose your password and set up two-factor authentication:"
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:213
+#: lib/qpbx/notify/email_templates.ex:222
 #, elixir-autogen, elixir-format
 msgid "Hello %{name},"
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:209
+#: lib/qpbx/notify/email_templates.ex:218
 #, elixir-autogen, elixir-format
 msgid "Set up your Q-PBX account"
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:218
+#: lib/qpbx/notify/email_templates.ex:227
 #, elixir-autogen, elixir-format
 msgid "The link works once and expires in 48 hours."
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:229
+#: lib/qpbx/notify/email_templates.ex:238
 #, elixir-autogen, elixir-format
 msgid "Extension %{extension} has a new message from %{caller}, %{seconds} seconds long, left at %{at} (UTC)."
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:227
+#: lib/qpbx/notify/email_templates.ex:236
 #, elixir-autogen, elixir-format
 msgid "New voicemail from %{caller}"
 msgstr ""
@@ -47,17 +47,17 @@ msgstr ""
 msgid "an unknown caller"
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:253
+#: lib/qpbx/notify/email_templates.ex:277
 #, elixir-autogen, elixir-format
 msgid "%{count} more since %{time} (UTC)."
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:276
+#: lib/qpbx/notify/email_templates.ex:300
 #, elixir-autogen, elixir-format
 msgid "Acknowledge: %{link}"
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:264
+#: lib/qpbx/notify/email_templates.ex:288
 #, elixir-autogen, elixir-format
 msgid "Back to normal: %{title}"
 msgstr ""
@@ -72,73 +72,73 @@ msgstr ""
 msgid "Info"
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:265
+#: lib/qpbx/notify/email_templates.ex:289
 #, elixir-autogen, elixir-format
 msgid "This alert is resolved: %{title}"
 msgstr ""
 
 #: lib/qpbx/notify/alert_email.ex:135
-#: lib/qpbx/notify/email_templates.ex:156
+#: lib/qpbx/notify/email_templates.ex:165
 #, elixir-autogen, elixir-format
 msgid "Warning"
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:279
+#: lib/qpbx/notify/email_templates.ex:303
 #, elixir-autogen, elixir-format
 msgid "Your notification settings are in the portal: %{url}"
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:271
+#: lib/qpbx/notify/email_templates.ex:295
 #, elixir-autogen, elixir-format
 msgid "Q-PBX test email"
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:272
+#: lib/qpbx/notify/email_templates.ex:296
 #, elixir-autogen, elixir-format
 msgid "This is a test email from Q-PBX. Email from this server works."
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:158
+#: lib/qpbx/notify/email_templates.ex:167
 #, elixir-autogen, elixir-format
 msgid "The carrier has not answered for 5 minutes."
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:157
+#: lib/qpbx/notify/email_templates.ex:166
 #, elixir-autogen, elixir-format
 msgid "Trunk not answering"
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:131
+#: lib/qpbx/notify/email_templates.ex:133
 #, elixir-autogen, elixir-format
 msgid "Listen in the portal"
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:132
+#: lib/qpbx/notify/email_templates.ex:135
 #, elixir-autogen, elixir-format
 msgid "Open the portal"
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:142
+#: lib/qpbx/notify/email_templates.ex:148
 #, elixir-autogen, elixir-format
 msgid "Sent from the platform's settings page to check outgoing email."
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:130
+#: lib/qpbx/notify/email_templates.ex:132
 #, elixir-autogen, elixir-format
 msgid "Set up your account"
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:137
+#: lib/qpbx/notify/email_templates.ex:140
 #, elixir-autogen, elixir-format
 msgid "You get this email because an account was created for you."
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:143
+#: lib/qpbx/notify/email_templates.ex:149
 #, elixir-autogen, elixir-format
 msgid "You get this email because of your notification settings."
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:140
+#: lib/qpbx/notify/email_templates.ex:143
 #, elixir-autogen, elixir-format
 msgid "You get this email because your mailbox sends new messages here."
 msgstr ""
@@ -146,4 +146,29 @@ msgstr ""
 #: lib/qpbx/notify/alert_email.ex:115
 #, elixir-autogen, elixir-format
 msgid "Back to normal"
+msgstr ""
+
+#: lib/qpbx/notify/email_templates.ex:161
+#, elixir-autogen, elixir-format
+msgid "Accounts"
+msgstr ""
+
+#: lib/qpbx/notify/email_templates.ex:253
+#, elixir-autogen, elixir-format
+msgid "Fax box %{box} received a fax from %{sender}: %{pages} pages, at %{at} (UTC). The fax is attached as a PDF."
+msgstr ""
+
+#: lib/qpbx/notify/email_templates.ex:251
+#, elixir-autogen, elixir-format
+msgid "New fax from %{sender}, %{pages} pages"
+msgstr ""
+
+#: lib/qpbx/notify/email_templates.ex:134
+#, elixir-autogen, elixir-format
+msgid "See it in the portal"
+msgstr ""
+
+#: lib/qpbx/notify/email_templates.ex:146
+#, elixir-autogen, elixir-format
+msgid "You get this email because a fax box sends its faxes here."
 msgstr ""
