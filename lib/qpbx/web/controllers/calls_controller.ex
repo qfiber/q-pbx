@@ -8,7 +8,7 @@ defmodule QPBX.Web.CallsController do
 
   def export(conn, params) do
     if User.role(conn.assigns.current_account) == "tenant_admin" do
-      filters = Map.take(params, ~w(from to number direction disposition leg))
+      filters = Map.take(params, ~w(from to number direction disposition leg problems))
 
       send_csv(
         conn,

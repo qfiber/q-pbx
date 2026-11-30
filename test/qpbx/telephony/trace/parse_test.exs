@@ -46,6 +46,7 @@ defmodule QPBX.Telephony.Trace.ParseTest do
              cseq: "2",
              cseq_method: "INVITE",
              hosts: ["acme.pbx.test", "acme.pbx.test", "acme.pbx.test"],
+             from_user: "101",
              tenant: "t-1"
            } = Sip.parse(@invite)
 

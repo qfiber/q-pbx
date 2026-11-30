@@ -90,12 +90,13 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 | `packaging/freeswitch/build-in-container.sh` | FreeSWITCH `.deb` into `out/` (Debian 12, about 10 minutes) |
 | `lab/create-vm.sh` | Local Debian 12 lab VM (libvirt, bridged to `br0`; `QPBX_LAB_NET=network=default` for NAT) |
 | `cd ansible && ansible-playbook site.yml` | Install or update the server in the inventory (lab by default) |
+| `cd ansible && ansible-playbook site.yml --tags app` | Update only the app (its package and settings); also `kamailio`, `freeswitch` |
 | `lab/acme/pebble.sh <vm-ip>` | Local test ACME server (Pebble) with DNS, to test the certificate modes |
 | `node lab/done-when/phase1b.mjs <vm-ip>` | Phase 1b security checks in the lab (needs `qpbx_session_idle_timeout=60`) |
 | `node lab/done-when/phase2-config.mjs <vm-ip>` | 2-2 lab check: telephony pages end to end, device registration |
 | `lab/done-when/phase2-admission.py <vm-ip>` | 2-6 lab check: call admission and fraud protection with real calls |
 | `ci/calls/test.sh` | Call tests: a fresh Debian 12 systemd container (podman), the playbook into it (`ansible/inventories/ci`), then the SIPp suite (calls, the API, signed webhooks, a usage alert); needs the packages in `out/` (about 5 minutes) |
-| `ci/calls/run.py debian@<vm-ip> -i <key>` | The SIPp suite alone against any installed server (needs `sip-tester` there) |
+| `ci/calls/run.py debian@<vm-ip> -i <key>` | The SIPp suite alone against any installed server (needs `sip-tester` there); `--only hints,trace` runs those sections (and what they need) |
 | `QPBX_LAB_NAME=qpbx-backup lab/create-vm.sh` | The lab's backup target (a second VM; group `qpbx_backup` in the lab inventory) |
 | `cd ansible && ansible-playbook restore.yml -e qpbx_restore_confirm=yes` | Rebuild the inventory's server from its backups (a fresh machine; `-e qpbx_restore_target_time=...` for a point in time) |
 | `lab/done-when/phase2.py <vm-ip> <host-ip>` | Phase 2 done-when: every phase 2 lab check, then the spec's five conditions (add `MEOW_TEST=… MEOW_HOME=…` for the Meow client) |
@@ -131,6 +132,9 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 Each area's public API module lives inside its folder (`lib/qpbx/core/core.ex` defines
 `QPBX.Core`) and declares its boundary with `use Boundary, deps: [...], exports: [...]`.
 `QPBX.Repo` is its own boundary; each area queries only its own tables through it.
+
+In the lab, a task runs the suite sections it touches (`--only`) after a deploy limited to what
+changed (`--tags`); the whole suite runs at the end of each phase, and CI runs it on every push.
 
 ## Coding rules
 

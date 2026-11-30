@@ -35,6 +35,19 @@ Q-PBX-to-FreeSWITCH messages and masks internal addresses; `QPBX_SERVICE_IPS` te
 addresses); `leg_audio/1`; `call_trace_text/1`, `call_trace_pcap/1`. `Trace.Prune` (Oban,
 hourly) keeps the plan's `sip_trace_days` (7 when not set).
 
+**Hints (`Diagnosis`, pure):** `call_hints/1` turns a trace into `%{level, key, party, args}`
+(problem, warning, info): one-way audio, no audio at all, behind NAT (corrected), poor audio
+(loss from `rtp_audio_in_flaw_total`, MOS), no ACK (`RECOVERY_ON_TIMER_EXPIRE`: the 32-second
+drop), media timeout, refusals by an outside party by SIP code (a carrier's refusal that the
+next trunk recovered is a warning; Q-PBX's own 401/407 challenge is not a refusal), a party
+that never answered, a password never sent or wrong, a dial rule. Keys, not sentences: the
+portal words them. `device_registrations/2` (by login; messages carry their `from_user`):
+attempts newest first (`registered`, `unregistered`, `wrong_password`, `unknown_device`,
+`forbidden`, `rate_limited`, `{refused, code, reason}`, `no_answer`; Q-PBX's first challenge
+folded in) and the state (`registered` until, `expired` when not renewed, `failing`,
+`unregistered`, `unknown`). Call records filter `problems` ("1"): a leg failed, ended by a
+media timeout or an unconfirmed answer, or answered without any audio.
+
 **Routing (`Router`, pure):** phone to extension (all its devices, through Kamailio with
 `sip_route_uri`); extension features: forward always, do not disturb (busy), call waiting off
 (busy while on a call), forward on busy, forward on no answer (after `no_answer_seconds`),

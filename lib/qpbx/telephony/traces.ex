@@ -12,7 +12,7 @@ defmodule QPBX.Telephony.Traces do
   import Ecto.Query
   alias QPBX.Core.Scope
   alias QPBX.Repo
-  alias QPBX.Telephony.{Cache, Cdr}
+  alias QPBX.Telephony.{Cache, Cdr, Diagnosis}
   alias QPBX.Telephony.Trace.{Pcap, SipMessage}
 
   @freeswitch "127.0.0.1:5080"
@@ -107,7 +107,7 @@ defmodule QPBX.Telephony.Traces do
         }
       end
 
-    %{lanes: lanes, rows: rows, messages: shown}
+    %{lanes: lanes, rows: rows, messages: shown, roles: roles}
   end
 
   # Q-PBX's own addresses: the loopback and the service addresses Kamailio listens on.
@@ -293,6 +293,36 @@ defmodule QPBX.Telephony.Traces do
 
   @doc "The trace as a pcap file (raw IP, each message one UDP packet), for Wireshark or a carrier."
   def to_pcap(%{rows: rows}), do: Pcap.build(Enum.map(rows, &{&1.message, &1.text}))
+
+  ## Registrations
+
+  @doc """
+  A device's registration history (`QPBX.Telephony.Diagnosis.registrations/2`) from the
+  REGISTER messages kept for its login: `%{attempts, state}`, newest attempts first (at most
+  `limit`).
+  """
+  def registrations(%Scope{kind: :tenant, tenant_id: tid} = scope, username, limit \\ 50) do
+    messages =
+      Scope.run(scope, fn ->
+        Repo.all(
+          from m in SipMessage,
+            where:
+              m.tenant_id == ^tid and m.from_user == ^username and
+                (m.method == "REGISTER" or m.cseq_method == "REGISTER"),
+            order_by: [desc: m.at],
+            limit: ^(limit * 4)
+        )
+      end)
+
+    known =
+      case Cache.tenant(tid) do
+        %{extensions: exts} -> for e <- exts, d <- e.devices, do: d.sip_credential.username
+        _ -> []
+      end
+
+    attempts = messages |> Diagnosis.registrations(known) |> Enum.take(limit)
+    %{attempts: attempts, state: Diagnosis.registration_state(attempts, DateTime.utc_now())}
+  end
 
   ## Retention
 

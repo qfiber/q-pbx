@@ -33,7 +33,7 @@
   notify: Restart kamailio
 
 - name: Secrets
-  ansible.builtin.include_role:
+  ansible.builtin.import_role:
     name: qpbx_app
     tasks_from: secrets
 

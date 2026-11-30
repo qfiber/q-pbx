@@ -19,7 +19,7 @@ defmodule QPBX.Web.Tenant.CallsLive do
 
   @impl true
   def handle_params(params, _uri, socket) do
-    filters = Map.take(params, ~w(from to number direction disposition leg))
+    filters = Map.take(params, ~w(from to number direction disposition leg problems))
     page = max(String.to_integer(params["page"] || "1"), 1)
     tz = socket.assigns.current_account.tenant.timezone
 
@@ -111,6 +111,12 @@ defmodule QPBX.Web.Tenant.CallsLive do
             type="select"
             label={gettext("Show")}
             options={[{gettext("One row per call"), "a"}, {gettext("Every leg"), "all"}]}
+          />
+          <.input
+            field={@form[:problems]}
+            type="select"
+            label={gettext("Problems")}
+            options={[{gettext("All calls"), ""}, {gettext("Only calls with a problem"), "1"}]}
           />
         </div>
         <.form_actions>

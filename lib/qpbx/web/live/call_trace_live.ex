@@ -123,6 +123,8 @@ defmodule QPBX.Web.CallTraceLive do
           </span>
         </section>
 
+        <QPBX.Web.DiagnosisText.hints hints={QPBX.Telephony.call_hints(@trace)} />
+
         <div class="grid lg:grid-cols-2 gap-4">
           <CallTraceParts.leg_card
             :for={leg <- @trace.legs}

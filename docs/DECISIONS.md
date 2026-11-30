@@ -2,6 +2,16 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-11-30: Hints and registrations (4-11)
+
+What: hints are rules over what the trace and the media counters already hold, returned as
+keys with values; the portal words them (so they translate and can be improved without touching
+call control). A device's registration history is read from the same captured messages, by the
+From user. Why: one source of truth for the ladder, the hints and the history; plain rules are
+easy to test and to grow (each new case: a rule, a sentence, a test). Rejected: a separate
+registration log written by Kamailio (a second source that can disagree), free-text hints in
+Telephony (untranslatable), an AI summary (not predictable; maybe later as an extra).
+
 ## 2026-11-30: SIP capture and the call ladder (4-10)
 
 What: Kamailio mirrors every SIP message as HEP3 (`siptrace`, `trace_mode` 1, no script changes)

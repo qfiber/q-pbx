@@ -13,6 +13,7 @@ defmodule QPBX.Telephony.Trace.SipMessage do
     field :method, :string
     field :status, :integer
     field :cseq_method, :string
+    field :from_user, :string
     field :payload, :binary
   end
 end

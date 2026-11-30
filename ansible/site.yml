@@ -7,16 +7,21 @@
       ansible.builtin.assert:
         that: ansible_distribution == "Debian" and ansible_distribution_major_version == "12"
         fail_msg: Q-PBX targets Debian 12.
+  # Tags limit a deploy to what changed: --tags app (the app's package and settings),
+  # kamailio, freeswitch; no tags: everything (a new server, or the end of a phase).
   roles:
     - hardening
     - nftables
     - postgres
     - storage
     - certificates
-    - freeswitch
+    - role: freeswitch
+      tags: [freeswitch]
     # The app's migrations create the views Kamailio loads at start-up.
-    - qpbx_app
-    - kamailio
+    - role: qpbx_app
+      tags: [app]
+    - role: kamailio
+      tags: [kamailio]
     - nginx
     - monitoring
   post_tasks:

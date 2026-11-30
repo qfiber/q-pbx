@@ -7,7 +7,7 @@ defmodule QPBX.Telephony.Trace.Sip do
   """
 
   @doc """
-  `%{method, status, reason, call_id, cseq, cseq_method, hosts, tenant}` or `:error`
+  `%{method, status, reason, call_id, cseq, cseq_method, hosts, from_user, tenant}` or `:error`
   (`method` nil for a response, `status` nil for a request).
   """
   def parse(payload) when is_binary(payload) do
@@ -25,6 +25,7 @@ defmodule QPBX.Telephony.Trace.Sip do
         cseq_method: cseq_method,
         hosts:
           Enum.reject([line[:ruri_host], host(headers["from"]), host(headers["to"])], &is_nil/1),
+        from_user: user(headers["from"]),
         tenant: headers["x-qpbx-tenant"]
       })
       |> Map.delete(:ruri_host)
@@ -74,6 +75,16 @@ defmodule QPBX.Telephony.Trace.Sip do
     case String.split(value, " ", trim: true) do
       [n, method] -> {n, method}
       _ -> {value, nil}
+    end
+  end
+
+  # The user part of a SIP URI (a device's login in its From).
+  defp user(nil), do: nil
+
+  defp user(value) do
+    case Regex.run(~r/sips?:([^@;>\s:]+)@/i, value) do
+      [_, u] -> String.slice(URI.decode(u), 0, 100)
+      _ -> nil
     end
   end
 

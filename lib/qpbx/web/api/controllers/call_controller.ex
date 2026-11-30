@@ -4,7 +4,7 @@ defmodule QPBX.Web.Api.CallController do
   alias QPBX.Telephony
   alias QPBX.Telephony.Cdr
 
-  @filters ~w(from to number direction disposition leg extension)
+  @filters ~w(from to number direction disposition leg extension problems)
 
   defp filter_params,
     do: [
@@ -14,7 +14,12 @@ defmodule QPBX.Web.Api.CallController do
       query("direction", "", %{type: "string", enum: Telephony.cdr_directions()}),
       query("disposition", "", %{type: "string", enum: ~w(answered busy no_answer failed)}),
       query("leg", "a (one row per call, default) or all", %{type: "string", enum: ~w(a all)}),
-      query("extension", "one extension's calls (its number)")
+      query("extension", "one extension's calls (its number)"),
+      query(
+        "problems",
+        "1: only calls with a problem (a leg failed, ended by a media timeout or an unconfirmed answer, or answered without any audio)",
+        %{type: "string", enum: ["1"]}
+      )
     ]
 
   def operation(:index),
@@ -48,6 +53,12 @@ defmodule QPBX.Web.Api.CallController do
           type: "object",
           properties: %{
             call_id: %{type: "string", format: "uuid"},
+            hints: %{
+              type: "array",
+              description:
+                "What went wrong, most serious first: level problem, warning or info; key; a plain-language explanation",
+              items: %{type: "object"}
+            },
             legs: %{type: "array", items: %{type: "object"}},
             parties: %{type: "array", items: %{type: "object"}},
             messages: %{type: "array", items: %{type: "object"}}
@@ -101,6 +112,16 @@ defmodule QPBX.Web.Api.CallController do
   defp render_trace(tr) do
     %{
       call_id: tr.call_id,
+      hints:
+        for(
+          h <- Telephony.call_hints(tr),
+          do: %{
+            level: h.level,
+            key: h.key,
+            explanation:
+              QPBX.Web.DiagnosisText.text(h) |> String.replace(~r/[\x{2068}\x{2069}]/u, "")
+          }
+        ),
       legs:
         for(
           leg <- tr.legs,

@@ -47,6 +47,8 @@ defmodule QPBX.Web.CallTraceLiveTest do
             "sip_call_id" => "leg-a",
             "start_epoch" => "1795800000",
             "end_epoch" => "1795800010",
+            "answer_epoch" => "1795800001",
+            "billsec" => "9",
             "hangup_cause" => "NORMAL_CLEARING",
             "rtp_audio_in_media_packet_count" => "0",
             "rtp_audio_out_media_packet_count" => "480",
@@ -75,6 +77,11 @@ defmodule QPBX.Web.CallTraceLiveTest do
     )
 
     Collector.ingest(packet(edge, phone, "SIP/2.0 200 OK", 800, t.sip_domain))
+
+    Collector.ingest(
+      packet(phone, edge, "ACK sip:0521234567@#{t.sip_domain} SIP/2.0", 850, t.sip_domain)
+    )
+
     Collector.flush()
     %{t: t, uuid: uuid}
   end
@@ -92,6 +99,8 @@ defmodule QPBX.Web.CallTraceLiveTest do
     assert html =~ "Phone 101" and html =~ "Q-PBX" and not (html =~ "FreeSWITCH")
     assert html =~ "INVITE" and html =~ "200 OK" and html =~ "+0.800"
     assert html =~ "No audio arrived from this side."
+    # The hint: one-way audio from the phone, in words.
+    assert html =~ "No audio reached Q-PBX from Phone"
     refute html =~ "127.0.0.1"
     assert has_element?(view, "#download-pcap")
 
@@ -135,7 +144,8 @@ defmodule QPBX.Web.CallTraceLiveTest do
     assert %{
              "data" => %{
                "parties" => [%{"name" => "Phone 101"}, %{"name" => "Q-PBX"}],
-               "messages" => [_, _],
+               "messages" => [_, _, _],
+               "hints" => [%{"key" => "one_way", "level" => "problem"}],
                "legs" => [%{"audio" => %{"codec" => "PCMA"}}]
              }
            } =
@@ -143,5 +153,95 @@ defmodule QPBX.Web.CallTraceLiveTest do
 
     assert conn |> get("/v1/calls/#{uuid}/trace?format=text") |> response(200) =~ "INVITE"
     assert conn |> get("/v1/calls/#{Ecto.UUID.generate()}/trace") |> json_response(404)
+  end
+
+  test "calls with a problem: the filter finds this one, not a clean call", %{
+    conn: conn,
+    t: t,
+    uuid: uuid
+  } do
+    clean = Ecto.UUID.generate()
+
+    Cdrs.insert_batch(
+      [
+        Cdrs.from_json(%{
+          "variables" => %{
+            "uuid" => clean,
+            "call_uuid" => clean,
+            "qpbx_tenant" => t.id,
+            "start_epoch" => "1795800100",
+            "answer_epoch" => "1795800101",
+            "end_epoch" => "1795800110",
+            "billsec" => "9",
+            "hangup_cause" => "NORMAL_CLEARING",
+            "rtp_audio_in_media_packet_count" => "450"
+          }
+        })
+      ],
+      %{t.id => t.timezone}
+    )
+
+    {conn, _} = signed_in(conn, user_fixture(t, "tenant_admin"), ~p"/login")
+    {:ok, _, html} = live(conn, ~p"/app/calls?#{%{problems: "1"}}")
+    assert html =~ uuid and not (html =~ clean)
+  end
+
+  test "registration history: a wrong password, then registered; the API says the same", %{
+    conn: conn,
+    t: t
+  } do
+    s = Core.scope_for(user_fixture(t, "tenant_admin"))
+    {:ok, ext} = Core.create_extension(s, %{number: "101", name: "Dana"}, {:system, "t"})
+    {:ok, _, _} = Core.add_device(s, ext, %{label: "desk", kind: "desk_phone"}, {:system, "t"})
+    ext = Core.get_extension!(s, ext.id)
+    [d] = ext.devices
+    user = d.sip_credential.username
+    QPBX.Telephony.Cache.clear()
+
+    reg = fn cseq, first, sec, extra ->
+      Hep.encode(%{
+        src: {{198, 51, 100, 7}, 5060},
+        dst: {{203, 0, 113, 5}, 5060},
+        at: DateTime.add(DateTime.utc_now(), sec - 120),
+        payload:
+          "#{first}\r\nFrom: <sip:#{user}@#{t.sip_domain}>;tag=1\r\nTo: <sip:#{user}@#{t.sip_domain}>\r\n" <>
+            "Call-ID: reg-1\r\nCSeq: #{cseq} REGISTER\r\nUser-Agent: Grandstream GXP2170\r\n#{extra}\r\n"
+      })
+    end
+
+    auth = ~s(Authorization: Digest username="#{user}", realm="x", response="r"\r\n)
+
+    for p <- [
+          reg.(1, "REGISTER sip:#{t.sip_domain} SIP/2.0", 0, auth),
+          reg.(1, "SIP/2.0 401 Unauthorized", 0, ""),
+          reg.(2, "REGISTER sip:#{t.sip_domain} SIP/2.0", 10, auth),
+          reg.(2, "SIP/2.0 200 OK", 10, "Contact: <sip:x@198.51.100.7>;expires=3600\r\n")
+        ],
+        do: Collector.ingest(p)
+
+    Collector.flush()
+
+    {conn, _} = signed_in(conn, user_fixture(t, "tenant_admin"), ~p"/login")
+    {:ok, _, html} = live(conn, ~p"/app/extensions/#{ext.id}")
+    assert html =~ "Registration history"
+    {:ok, _, html} = live(conn, ~p"/app/extensions/#{ext.id}/registrations")
+
+    assert html =~ "Registered until" and html =~ "Wrong password" and
+             html =~ "Grandstream GXP2170"
+
+    {:ok, _, token} = Core.create_api_key(s, %{name: "k", scopes: ["read"]}, {:system, "t"})
+
+    assert %{
+             "data" => [
+               %{
+                 "state" => %{"state" => "registered"},
+                 "attempts" => [%{"result" => "registered"}, %{"result" => "wrong_password"}]
+               }
+             ]
+           } =
+             build_conn()
+             |> put_req_header("authorization", "Bearer " <> token)
+             |> get("/v1/extensions/#{ext.id}/registrations")
+             |> json_response(200)
   end
 end

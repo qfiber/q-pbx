@@ -12,12 +12,36 @@ voicemail, the call records of all of it, and the usage alert the outbound call 
 With QPBX_CALLS_RECEIVER (a folder with receiver.pem and receiver.key for 127.0.0.90, whose
 CA the server trusts; ci/calls/test.sh makes them): signed call and usage webhooks.
 
-usage: run.py <ssh destination> [ssh options...]
+usage: run.py <ssh destination> [ssh options...] [--only section,section]
+  sections: basic outbound dialrules inbound ringgroups timeconditions ivr features parking
+            recording records hints trace (what a section needs runs too; registration always)
   CI:  run.py debian@127.0.0.1 -p 2222 -i KEY -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
 """
 import hashlib, hmac, json, os, re, shlex, subprocess, sys, time
 
-SSH = ["ssh", "-o", "IdentitiesOnly=yes", *sys.argv[2:], sys.argv[1]]
+# --only a,b: run only those sections (and what they need); default: everything.
+ARGS = sys.argv[1:]
+ONLY = os.environ.get("QPBX_CALLS_ONLY", "")
+if "--only" in ARGS:
+    i = ARGS.index("--only")
+    ONLY = ARGS[i + 1]
+    del ARGS[i:i + 2]
+SECTIONS = ["basic", "outbound", "dialrules", "inbound", "ringgroups", "timeconditions", "ivr", "features",
+            "parking", "recording", "records", "hints", "trace"]
+NEEDS = {"hints": ["outbound"], "records": ["basic", "outbound", "dialrules", "inbound"], "trace": ["basic"]}
+SELECTED = set(ONLY.split(",")) if ONLY else set(SECTIONS)
+unknown = SELECTED - set(SECTIONS)
+if unknown:
+    raise SystemExit(f"unknown sections: {', '.join(sorted(unknown))} (known: {', '.join(SECTIONS)})")
+for name in list(SELECTED):
+    SELECTED |= set(NEEDS.get(name, []))
+
+
+def want(name):
+    return name in SELECTED
+
+
+SSH = ["ssh", "-o", "IdentitiesOnly=yes", *ARGS[1:], ARGS[0]]
 HERE = os.path.dirname(os.path.abspath(__file__))
 RUN = format(int(time.time()), "x")
 DID = "+9723" + str(int(time.time()))[-7:]
@@ -97,7 +121,7 @@ def api(method, path, body=None):
     host = S["host"]
     data = f"-d {shlex.quote(json.dumps(body))}" if body is not None else ""
     out = ssh(f"curl -sk --resolve {host}:443:127.0.0.1 -X {method} -H 'authorization: Bearer {S['key']}' "
-              f"-H 'content-type: application/json' {data} -w '\n%{{http_code}}' https://{host}{path}").stdout
+              f"-H 'content-type: application/json' {data} -w '\n%{{http_code}}' {shlex.quote(f'https://{host}{path}')}").stdout
     body, _, status = out.rpartition("\n")
     try:
         return int(status), json.loads(body) if body else None
@@ -153,7 +177,7 @@ def call_keys(to, keys, slow=False):
 
 
 ssh(f"mkdir -p {WORK}")
-for f in ("register.xml", "answer.xml", "refuse.xml", "ring.xml", "call_phone.xml", "call_phone_audio.xml", "call_carrier.xml",
+for f in ("register.xml", "answer.xml", "refuse.xml", "ring.xml", "call_phone.xml", "call_phone_audio.xml", "call_carrier.xml", "call_phone_noack.xml",
           "call_carrier_keys1_audio.xml", "call_carrier_keys2_audio.xml", "call_carrier_keys3_audio.xml",
           "call_carrier_keys3slow_audio.xml"):
     subprocess.run(SSH + [f"cat > {WORK}/{f}"], input=open(os.path.join(HERE, "scenarios", f)).read(), text=True, check=True)
@@ -220,420 +244,497 @@ try:
     # Two tenants, the same extension numbers: each call stays in its tenant.
     for ip, user, dom, pw in [("127.0.0.82", "102", A, S["pwa"]["102"]), ("127.0.0.83", "102", B, S["pwb"]["102"])]:
         register(ip, 5061, user, pw, dom)
-    a102, b102 = answer("127.0.0.82", 5061, "a102", timeout=12), answer("127.0.0.83", 5061, "b102", timeout=12)
-    time.sleep(1)
-    r = call("127.0.0.81", 5062, "101", "102", A, S["pwa"]["101"])
-    check("tenant A: 101 calls 102, answered", r == "200", r)
-    ea, eb = done(a102), done(b102)
-    check("…by tenant A's 102 only", ea == 0 and eb != 0, f"answer exits {ea}, {eb}")
-    register("127.0.0.84", 5061, "101", S["pwb"]["101"], B)
-    a102, b102 = answer("127.0.0.82", 5061, "a102", timeout=12), answer("127.0.0.83", 5061, "b102", timeout=12)
-    time.sleep(1)
-    r = call("127.0.0.84", 5062, "101", "102", B, S["pwb"]["101"])
-    ea, eb = done(a102), done(b102)
-    check("tenant B: 101 calls 102, answered by tenant B's 102 only", r == "200" and eb == 0 and ea != 0, f"{r}, answer exits {ea}, {eb}")
-
-    # An extension and its phone added through the API ring at once: no reload, no restart.
-    st, ext = api("POST", "/v1/extensions", {"number": "105", "name": "From the API"})
-    st2, dev = api("POST", f"/v1/extensions/{(ext or {}).get('data', {}).get('id')}/devices", {"label": "", "kind": "softphone"})
-    pw = (dev or {}).get("sip_password", "")
-    check("API: extension 105 and a phone for it created", st == 201 and st2 == 201 and pw, f"{st}, {st2}")
-    time.sleep(2)
-    reg = register("127.0.0.85", 5061, "105", pw, A)
-    a105 = answer("127.0.0.85", 5061, "a105", timeout=12)
-    time.sleep(1)
-    r = call("127.0.0.81", 5062, "101", "105", A, S["pwa"]["101"])
-    e = done(a105)
-    check("…it registers and 101's call to it is answered", reg == 0 and r == "200" and e == 0, f"register {reg}, {r}, answer exit {e}")
-
-    if RECEIVER:
-        got = hooks(["call.answered", "call.ended"])
-        calls = [(t, d) for t, d, ok in got if t.startswith("call.") and ok]
-        check("webhooks: call.answered and call.ended arrive, signed", {"call.answered", "call.ended"} <= {t for t, _ in calls} and all(ok for _, _, ok in got),
-              ", ".join(sorted({t for t, _, _ in got})))
-
-    # Outbound: the first carrier fails (503), the second answers. Kamailio pings carriers
-    # (OPTIONS every 20 s) and marked them down while nothing listened; wait until both are up.
-    c1, c2 = answer("127.0.0.71", 5090, "carrier1", code=503, timeout=90), answer("127.0.0.72", 5090, "carrier2", timeout=90)
-    up = carriers_up(["127.0.0.71", "127.0.0.72"])
-    check("Kamailio sees both carriers up (OPTIONS answered)", up, "" if up else "still down after 70 s")
-    # 32 seconds: past 50% of the plan's 1 outbound minute a month (the usage alert below).
-    r = call("127.0.0.81", 5062, "101", "02-765-4321", A, S["pwa"]["101"], talk_ms=32000)
-    e1, e2 = done(c1), done(c2)
-    ok = r == "200" and e1 == 0 and e2 == 0
-    check("outbound: carrier 1 refuses (503), carrier 2 answers", ok, f"{r}, carrier exits {e1}, {e2}")
-    if not ok:
-        print("   carrier 1:", messages("carrier1", "127.0.0.71"), "\n   carrier 2:", messages("carrier2", "127.0.0.72"),
-              "\n   caller:", messages("101", "127.0.0.81"))
-
-    # The usage alert that call crossed: minutes used and left.
-    alerts = []
-    for _ in range(10):
-        alerts = app(f'''
-t = QPBX.Core.get_tenant!("{S['ta']}")
-u = hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t))
-IO.puts("JSON" <> Jason.encode!(for a <- QPBX.Notify.list_alerts(QPBX.Core.scope_for(u)), a.kind == "usage_threshold", do: a.message))
-''')
-        if alerts:
-            break
+    if want("basic"):
+        a102, b102 = answer("127.0.0.82", 5061, "a102", timeout=12), answer("127.0.0.83", 5061, "b102", timeout=12)
         time.sleep(1)
-    check("usage: the call crossed 50% of the monthly minutes, the tenant has the alert", alerts and "(50%)" in alerts[0] and "left" in alerts[0], alerts[0] if alerts else "none")
-    if RECEIVER:
-        u = [(d, ok) for t, d, ok in hooks(["usage.threshold_reached"]) if t == "usage.threshold_reached"]
-        check("webhooks: usage.threshold_reached arrives, signed, with the minutes", u and u[0][1] and u[0][0].get("percent") == 50 and u[0][0].get("allowed") == 1,
-              str(u[0][0]) if u else "none")
-
-    # Call admission: a premium (high-cost) number is barred, no carrier sees it.
-    c1 = answer("127.0.0.71", 5090, "carrier1", timeout=6)
-    r = call("127.0.0.81", 5062, "101", "0591234567", A, S["pwa"]["101"])
-    check("a premium number is refused (403) and never reaches a carrier", r == "403" and done(c1) != 0, r)
-
-    # Dial rules: everyone may not call 02 numbers; 101's own, more exact rule allows 0276543XX.
-    st, _ = api("POST", "/v1/dial-rules", {"pattern": "02XXXXXXX", "action": "block", "name": "sipp-02"})
-    c1 = answer("127.0.0.71", 5090, "carrier1", timeout=6)
-    # The audio caller, like a phone: the refusal's message plays as early media first.
-    r = call("127.0.0.81", 5062, "101", "02-765-4321", A, S["pwa"]["101"], audio=True)
-    check("dial rules: a blocked number is refused (403) and never reaches a carrier", st == 201 and r == "403" and done(c1) != 0, f"{st}, {r}")
-    _, exts = api("GET", "/v1/extensions")
-    e101 = next(e["id"] for e in exts["data"] if e["number"] == "101")
-    st, _ = api("POST", "/v1/dial-rules", {"pattern": "0276543XX", "action": "allow", "target_type": "extension", "target_id": e101})
-    _, chk = api("POST", "/v1/dial-rules/check", {"number": "027654321", "extension": "101"})
-    c1, c2 = answer("127.0.0.71", 5090, "carrier1", code=503, timeout=90), answer("127.0.0.72", 5090, "carrier2", timeout=90)
-    carriers_up(["127.0.0.71", "127.0.0.72"])
-    r = call("127.0.0.81", 5062, "101", "027654321", A, S["pwa"]["101"])
-    done(c1), done(c2)
-    v = (chk or {}).get("data", {})
-    check("dial rules: 101's own allow rule lets it out; the check says so", st == 201 and r == "200" and v.get("level") == "extension" and v.get("result") == "allowed",
-          f"{st}, {r}, {v.get('explanation')}")
-    _, rules = api("GET", "/v1/dial-rules")
-    for rule in rules["data"]:
-        api("DELETE", f"/v1/dial-rules/{rule['id']}")
-
-    # Inbound: the carrier calls the number; tenant A's 102 answers.
-    a102 = answer("127.0.0.82", 5061, "a102", timeout=12)
-    time.sleep(1)
-    r = call("127.0.0.71", 5090, "carrier", "0" + DID[4:], "127.0.0.1")
-    ea = done(a102)
-    check("inbound: a carrier call to the number rings tenant A's 102", r == "200" and ea == 0, f"{r}, answer exit {ea}")
-
-
-    # Voicemail: 103 has a mailbox and no phone; the caller talks for a few seconds.
-    r = call("127.0.0.81", 5062, "101", "103", A, S["pwa"]["101"], talk_ms=12000, audio=True)
-    time.sleep(3)
-    vm = app(f'''
-t = QPBX.Core.get_tenant!("{S['ta']}")
-u = hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t))
-IO.puts("JSON" <> Jason.encode!(Enum.map(QPBX.Telephony.list_voicemails(QPBX.Core.scope_for(u)), fn {{v, _}} -> v.duration end)))
-''')
-    check("voicemail: the mailbox answers and keeps the message", r == "200" and len(vm) == 1 and vm[0] >= 1, f"{r}, {vm}")
-
-    # Other destinations for the number: straight to 103's voicemail (answered), then hang up.
-    def point(dest):
-        app(f'''
-t = QPBX.Core.get_tenant!("{S['ta']}")
-s = QPBX.Core.scope_for(hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t)))
-did = Enum.find(QPBX.Core.list_dids(s), &(&1.number == "{DID}"))
-e103 = Enum.find(QPBX.Core.list_extensions(s), &(&1.number == "103"))
-{{:ok, _}} = QPBX.Core.set_did_destination(s, did, %{{destination_type: "{dest}", destination_id: e103.id}}, {{:system, "ci"}})
-IO.puts("JSON{{}}")
-''')
+        r = call("127.0.0.81", 5062, "101", "102", A, S["pwa"]["101"])
+        check("tenant A: 101 calls 102, answered", r == "200", r)
+        ea, eb = done(a102), done(b102)
+        check("…by tenant A's 102 only", ea == 0 and eb != 0, f"answer exits {ea}, {eb}")
+        register("127.0.0.84", 5061, "101", S["pwb"]["101"], B)
+        a102, b102 = answer("127.0.0.82", 5061, "a102", timeout=12), answer("127.0.0.83", 5061, "b102", timeout=12)
         time.sleep(1)
+        r = call("127.0.0.84", 5062, "101", "102", B, S["pwb"]["101"])
+        ea, eb = done(a102), done(b102)
+        check("tenant B: 101 calls 102, answered by tenant B's 102 only", r == "200" and eb == 0 and ea != 0, f"{r}, answer exits {ea}, {eb}")
 
-    point("voicemail")
-    r = call("127.0.0.71", 5090, "carrier", "0" + DID[4:], "127.0.0.1", talk_ms=2000)
-    check("inbound: the number straight to 103's voicemail is answered", r == "200", r)
-    point("hangup")
-    r = call("127.0.0.71", 5090, "carrier", "0" + DID[4:], "127.0.0.1")
-    check("inbound: the number set to hang up is not answered", r not in ("200", "") and not r.startswith("none"), r)
-
-    # Ring groups (through the API): one after another; 103 has no phone (skipped), 105
-    # refuses (busy), 102 answers. Nobody answering: the group's voicemail answers.
-    st, ext103 = api("GET", "/v1/extensions")
-    ids = {e["number"]: e["id"] for e in (ext103 or {}).get("data", [])}
-    st, rg = api("POST", "/v1/ring-groups", {
-        "name": "Sales", "number": "600", "strategy": "sequential", "ring_seconds": 5,
-        "members": [{"type": "extension", "extension_id": ids.get(n)} for n in ("103", "105", "102")],
-        "no_answer_type": "voicemail", "no_answer_id": ids.get("103")})
-    check("API: a ring group is created", st == 201, st)
-    time.sleep(1)
-    a105, a102 = answer("127.0.0.85", 5061, "a105", code=503, timeout=15), answer("127.0.0.82", 5061, "a102", timeout=15)
-    time.sleep(1)
-    r = call("127.0.0.81", 5062, "101", "600", A, S["pwa"]["101"])
-    e105, e102 = done(a105), done(a102)
-    check("ring group: 105 is busy, the next member 102 answers", r == "200" and e105 == 0 and e102 == 0, f"{r}, answer exits {e105}, {e102}")
-    gid = (rg or {}).get("data", {}).get("id")
-    app(f'''
-t = QPBX.Core.get_tenant!("{S['ta']}")
-s = QPBX.Core.scope_for(hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t)))
-did = Enum.find(QPBX.Core.list_dids(s), &(&1.number == "{DID}"))
-{{:ok, _}} = QPBX.Core.set_did_destination(s, did, %{{destination_type: "ring_group", destination_id: "{gid}"}}, {{:system, "ci"}})
-IO.puts("JSON{{}}")
-''')
-    time.sleep(1)
-    r = call("127.0.0.71", 5090, "carrier", "0" + DID[4:], "127.0.0.1", talk_ms=2000)
-    check("ring group: a number pointed at it, nobody answers, the voicemail answers", r == "200", r)
-
-    # Time conditions (through the API): open all week (00:00 to 00:00 runs round the clock) to
-    # 103's voicemail, closed hangs up. *285 from a phone closes it; the number is then refused.
-    st, tc = api("POST", "/v1/time-conditions", {
-        "name": "Office", "code": 5, "rules": [{"days": [1, 2, 3, 4, 5, 6, 7], "from": "00:00", "to": "00:00"}],
-        "open_type": "voicemail", "open_id": ids.get("103"), "closed_type": "hangup"})
-    tcid = (tc or {}).get("data", {}).get("id")
-    check("API: a time condition is created", st == 201, st)
-    app(f'''
-t = QPBX.Core.get_tenant!("{S['ta']}")
-s = QPBX.Core.scope_for(hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t)))
-did = Enum.find(QPBX.Core.list_dids(s), &(&1.number == "{DID}"))
-{{:ok, _}} = QPBX.Core.set_did_destination(s, did, %{{destination_type: "time_condition", destination_id: "{tcid}"}}, {{:system, "ci"}})
-IO.puts("JSON{{}}")
-''')
-    time.sleep(1)
-    r = call("127.0.0.71", 5090, "carrier", "0" + DID[4:], "127.0.0.1", talk_ms=2000)
-    check("time condition: open, the number goes to the open destination (voicemail answers)", r == "200", r)
-    r = call("127.0.0.81", 5062, "101", "*285", A, S["pwa"]["101"], talk_ms=2000)
-    st, now = api("GET", f"/v1/time-conditions/{tcid}")
-    check("time condition: *285 from a phone closes it now", r == "200" and (now or {}).get("data", {}).get("override") == "closed",
-          f"{r}, {(now or {}).get('data', {}).get('override')}")
-    time.sleep(1)
-    r = call("127.0.0.71", 5090, "carrier", "0" + DID[4:], "127.0.0.1")
-    check("time condition: closed, the number goes to the closed destination (hung up)", r not in ("200", "") and not r.startswith("none"), r)
-
-    # IVR (through the API): key 1 rings 102, key 2 opens a menu whose key 1 rings 102 too, and
-    # with direct dial 105 typed rings 105. Each call is answered by the menu, so the proof is
-    # the phone that rings.
-    st, sub = api("POST", "/v1/ivrs", {"name": "Sales menu", "system_prompt": "ivr/ivr-thank_you.wav",
-                                       "invalid_system_prompt": "ivr/ivr-im_sorry.wav",
-                                       "options": [{"key": "1", "type": "extension", "id": ids.get("102")}]})
-    st2, main = api("POST", "/v1/ivrs", {
-        "name": "Main", "system_prompt": "ivr/ivr-thank_you_for_calling.wav", "direct_dial": True, "timeout_seconds": 5,
-        "options": [{"key": "1", "type": "extension", "id": ids.get("102")},
-                    {"key": "2", "type": "ivr", "id": (sub or {}).get("data", {}).get("id")}],
-        "timeout_type": "hangup"})
-    check("API: two IVR menus are created, one inside the other", st == 201 and st2 == 201, f"{st}, {st2}")
-    app(f'''
-t = QPBX.Core.get_tenant!("{S['ta']}")
-s = QPBX.Core.scope_for(hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t)))
-did = Enum.find(QPBX.Core.list_dids(s), &(&1.number == "{DID}"))
-{{:ok, _}} = QPBX.Core.set_did_destination(s, did, %{{destination_type: "ivr", destination_id: "{(main or {}).get("data", {}).get("id")}"}}, {{:system, "ci"}})
-IO.puts("JSON{{}}")
-''')
-    time.sleep(1)
-    for keys, slow, phone, ip, label in [
-            (["1"], False, "a102", "127.0.0.82", "key 1 rings 102"),
-            (["2", "1"], False, "a102", "127.0.0.82", "key 2 opens the inner menu, its key 1 rings 102"),
-            (["2", "9", "1"], True, "a102", "127.0.0.82", "a wrong key in the inner menu replays the inner menu; its key 1 rings 102"),
-            (["1", "0", "5"], False, "a105", "127.0.0.85", "105 typed rings 105 (direct dial)")]:
-        sorry = played("ivr/ivr-im_sorry.wav")
-        a = answer(ip, 5061, phone, timeout=30)
+        # An extension and its phone added through the API ring at once: no reload, no restart.
+        st, ext = api("POST", "/v1/extensions", {"number": "105", "name": "From the API"})
+        st2, dev = api("POST", f"/v1/extensions/{(ext or {}).get('data', {}).get('id')}/devices", {"label": "", "kind": "softphone"})
+        pw = (dev or {}).get("sip_password", "")
+        check("API: extension 105 and a phone for it created", st == 201 and st2 == 201 and pw, f"{st}, {st2}")
+        time.sleep(2)
+        reg = register("127.0.0.85", 5061, "105", pw, A)
+        a105 = answer("127.0.0.85", 5061, "a105", timeout=12)
         time.sleep(1)
-        r = call_keys("0" + DID[4:], keys, slow=slow)
-        e = done(a)
-        # The wrong key must have been heard as one: the inner menu's own message played once.
-        heard = played("ivr/ivr-im_sorry.wav") - sorry
-        ok = r == "200" and e == 0 and heard == (1 if slow else 0)
-        check(f"IVR: {label}", ok, f"{r}, answer exit {e}, wrong-key message played {heard}")
+        r = call("127.0.0.81", 5062, "101", "105", A, S["pwa"]["101"])
+        e = done(a105)
+        check("…it registers and 101's call to it is answered", reg == 0 and r == "200" and e == 0, f"register {reg}, {r}, answer exit {e}")
 
-    # Hold music: a prompt marked for it; the menu connects with music. Mid-call, the caller's
-    # channel has the music exported for hold and as the sound while the next phone rang.
-    app(f'''
-t = QPBX.Core.get_tenant!("{S['ta']}")
-u = hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t))
-s = QPBX.Core.scope_for(u)
-wav = <<"RIFF", 16_036::little-32, "WAVE", "fmt ", 16::little-32, 1::little-16, 1::little-16, 8000::little-32, 16_000::little-32, 2::little-16, 16::little-16, "data", 16_000::little-32>> <> :binary.copy(<<0>>, 16_000)
-{{:ok, p}} = QPBX.Telephony.upload_prompt(s, "Hold", wav, u)
-:ok = QPBX.Telephony.set_hold_music(s, p.id, u)
-main = Enum.find(QPBX.Core.list_ivrs(s), &(&1.name == "Main"))
-{{:ok, _}} = QPBX.Core.update_ivr(s, main, %{{connect_with: "music"}}, {{:system, "ci"}})
-IO.puts("JSON{{}}")
-''')
-    time.sleep(1)
-    import threading
-    got = {}
-    a = answer("127.0.0.82", 5061, "a102", timeout=30)
-    time.sleep(1)
-    th = threading.Thread(target=lambda: got.update(r=call_keys("0" + DID[4:], ["1"])))
-    th.start()
-    time.sleep(9)
-    vars_ = app('''
-alias QPBX.Telephony.ESL.Connection
-{:ok, list} = Connection.api("show channels as json")
-rows = (Jason.decode!(list)["rows"] || [])
-row = Enum.find(rows, &(&1["cid_num"] == "carrier"))
-get = fn v -> with {:ok, out} <- Connection.api("uuid_getvar #{row["uuid"]} #{v}"), do: String.trim(out) end
-IO.puts("JSON" <> Jason.encode!(%{hold: get.("hold_music"), ring: get.("transfer_ringback")}))
-''')
-    th.join()
-    e = done(a)
-    ok = got.get("r") == "200" and e == 0 and "hold-" in str(vars_.get("hold")) and vars_.get("hold") == vars_.get("ring")
-    check("hold music: the menu connects with it, and it is set for hold", ok, f"{got.get('r')}, answer exit {e}, {vars_}")
+        if RECEIVER:
+            got = hooks(["call.answered", "call.ended"])
+            calls = [(t, d) for t, d, ok in got if t.startswith("call.") and ok]
+            check("webhooks: call.answered and call.ended arrive, signed", {"call.answered", "call.ended"} <= {t for t, _ in calls} and all(ok for _, _, ok in got),
+                  ", ".join(sorted({t for t, _, _ in got})))
 
-    # Feature codes from 101's phone: do not disturb on and off, forwarding on and off, each
-    # said back and saved on the extension.
-    def ext101():
-        st, body = api("GET", "/v1/extensions")
-        return next((e for e in (body or {}).get("data", []) if e["number"] == "101"), {})
+    if want("outbound"):
+        # Outbound: the first carrier fails (503), the second answers. Kamailio pings carriers
+        # (OPTIONS every 20 s) and marked them down while nothing listened; wait until both are up.
+        c1, c2 = answer("127.0.0.71", 5090, "carrier1", code=503, timeout=90), answer("127.0.0.72", 5090, "carrier2", timeout=90)
+        up = carriers_up(["127.0.0.71", "127.0.0.72"])
+        check("Kamailio sees both carriers up (OPTIONS answered)", up, "" if up else "still down after 70 s")
+        # 32 seconds: past 50% of the plan's 1 outbound minute a month (the usage alert below).
+        r = call("127.0.0.81", 5062, "101", "02-765-4321", A, S["pwa"]["101"], talk_ms=32000)
+        e1, e2 = done(c1), done(c2)
+        ok = r == "200" and e1 == 0 and e2 == 0
+        check("outbound: carrier 1 refuses (503), carrier 2 answers", ok, f"{r}, carrier exits {e1}, {e2}")
+        if not ok:
+            print("   carrier 1:", messages("carrier1", "127.0.0.71"), "\n   carrier 2:", messages("carrier2", "127.0.0.72"),
+                  "\n   caller:", messages("101", "127.0.0.81"))
 
-    r1 = call("127.0.0.81", 5062, "101", "*78", A, S["pwa"]["101"], talk_ms=2000)
-    on = ext101().get("dnd")
-    r2 = call("127.0.0.81", 5062, "101", "*79", A, S["pwa"]["101"], talk_ms=2000)
-    off = ext101().get("dnd")
-    check("feature codes: *78 and *79 turn do not disturb on and off", (r1, r2, on, off) == ("200", "200", True, False), f"{r1}, {r2}, {on}, {off}")
-    r1 = call("127.0.0.81", 5062, "101", "*720501234567", A, S["pwa"]["101"], talk_ms=2000)
-    fwd = ext101().get("forward_always")
-    r2 = call("127.0.0.81", 5062, "101", "*73", A, S["pwa"]["101"], talk_ms=2000)
-    check("feature codes: *72 with a number forwards all calls, *73 stops", r1 == "200" and fwd == "+972501234567" and ext101().get("forward_always") is None and r2 == "200", f"{r1}, {fwd}, {r2}")
+        # The usage alert that call crossed: minutes used and left.
+        alerts = []
+        for _ in range(10):
+            alerts = app(f'''
+    t = QPBX.Core.get_tenant!("{S['ta']}")
+    u = hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t))
+    IO.puts("JSON" <> Jason.encode!(for a <- QPBX.Notify.list_alerts(QPBX.Core.scope_for(u)), a.kind == "usage_threshold", do: a.message))
+    ''')
+            if alerts:
+                break
+            time.sleep(1)
+        check("usage: the call crossed 50% of the monthly minutes, the tenant has the alert", alerts and "(50%)" in alerts[0] and "left" in alerts[0], alerts[0] if alerts else "none")
+        if RECEIVER:
+            u = [(d, ok) for t, d, ok in hooks(["usage.threshold_reached"]) if t == "usage.threshold_reached"]
+            check("webhooks: usage.threshold_reached arrives, signed, with the minutes", u and u[0][1] and u[0][0].get("percent") == 50 and u[0][0].get("allowed") == 1,
+                  str(u[0][0]) if u else "none")
 
-    # Pickup: the number rings 102, which never answers; 101 dials **102 and gets the call.
-    app(f'''
-t = QPBX.Core.get_tenant!("{S['ta']}")
-s = QPBX.Core.scope_for(hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t)))
-did = Enum.find(QPBX.Core.list_dids(s), &(&1.number == "{DID}"))
-e102 = Enum.find(QPBX.Core.list_extensions(s), &(&1.number == "102"))
-{{:ok, _}} = QPBX.Core.update_extension(s, e102, %{{no_answer_seconds: 20}}, {{:system, "ci"}})
-{{:ok, _}} = QPBX.Core.set_did_destination(s, did, %{{destination_type: "extension", destination_id: e102.id}}, {{:system, "ci"}})
-IO.puts("JSON{{}}")
-''')
-    time.sleep(1)
-    import threading
-    for code, label in [("**102", "**102 picks up the call ringing 102"), ("*8", "*8 picks up a call ringing any extension")]:
-        ring = answer("127.0.0.82", 5061, "a102", code=180, timeout=30)
+        # Call admission: a premium (high-cost) number is barred, no carrier sees it.
+        c1 = answer("127.0.0.71", 5090, "carrier1", timeout=6)
+        r = call("127.0.0.81", 5062, "101", "0591234567", A, S["pwa"]["101"])
+        check("a premium number is refused (403) and never reaches a carrier", r == "403" and done(c1) != 0, r)
+
+    if want("dialrules"):
+        # Dial rules: everyone may not call 02 numbers; 101's own, more exact rule allows 0276543XX.
+        st, _ = api("POST", "/v1/dial-rules", {"pattern": "02XXXXXXX", "action": "block", "name": "sipp-02"})
+        c1 = answer("127.0.0.71", 5090, "carrier1", timeout=6)
+        # The audio caller, like a phone: the refusal's message plays as early media first.
+        r = call("127.0.0.81", 5062, "101", "02-765-4321", A, S["pwa"]["101"], audio=True)
+        check("dial rules: a blocked number is refused (403) and never reaches a carrier", st == 201 and r == "403" and done(c1) != 0, f"{st}, {r}")
+        _, exts = api("GET", "/v1/extensions")
+        e101 = next(e["id"] for e in exts["data"] if e["number"] == "101")
+        st, _ = api("POST", "/v1/dial-rules", {"pattern": "0276543XX", "action": "allow", "target_type": "extension", "target_id": e101})
+        _, chk = api("POST", "/v1/dial-rules/check", {"number": "027654321", "extension": "101"})
+        c1, c2 = answer("127.0.0.71", 5090, "carrier1", code=503, timeout=90), answer("127.0.0.72", 5090, "carrier2", timeout=90)
+        carriers_up(["127.0.0.71", "127.0.0.72"])
+        r = call("127.0.0.81", 5062, "101", "027654321", A, S["pwa"]["101"])
+        done(c1), done(c2)
+        v = (chk or {}).get("data", {})
+        check("dial rules: 101's own allow rule lets it out; the check says so", st == 201 and r == "200" and v.get("level") == "extension" and v.get("result") == "allowed",
+              f"{st}, {r}, {v.get('explanation')}")
+        _, rules = api("GET", "/v1/dial-rules")
+        for rule in rules["data"]:
+            api("DELETE", f"/v1/dial-rules/{rule['id']}")
+
+    if want("inbound"):
+        # Inbound: the carrier calls the number; tenant A's 102 answers.
+        a102 = answer("127.0.0.82", 5061, "a102", timeout=12)
         time.sleep(1)
-        got = {}
-        th = threading.Thread(target=lambda: got.update(r=call("127.0.0.71", 5090, "carrier", "0" + DID[4:], "127.0.0.1", talk_ms=8000)))
-        th.start()
+        r = call("127.0.0.71", 5090, "carrier", "0" + DID[4:], "127.0.0.1")
+        ea = done(a102)
+        check("inbound: a carrier call to the number rings tenant A's 102", r == "200" and ea == 0, f"{r}, answer exit {ea}")
+
+
+        # Voicemail: 103 has a mailbox and no phone; the caller talks for a few seconds.
+        r = call("127.0.0.81", 5062, "101", "103", A, S["pwa"]["101"], talk_ms=12000, audio=True)
         time.sleep(3)
-        r = call("127.0.0.81", 5062, "101", code, A, S["pwa"]["101"], talk_ms=3000)
+        vm = app(f'''
+    t = QPBX.Core.get_tenant!("{S['ta']}")
+    u = hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t))
+    IO.puts("JSON" <> Jason.encode!(Enum.map(QPBX.Telephony.list_voicemails(QPBX.Core.scope_for(u)), fn {{v, _}} -> v.duration end)))
+    ''')
+        check("voicemail: the mailbox answers and keeps the message", r == "200" and len(vm) == 1 and vm[0] >= 1, f"{r}, {vm}")
+
+        # Other destinations for the number: straight to 103's voicemail (answered), then hang up.
+        def point(dest):
+            app(f'''
+    t = QPBX.Core.get_tenant!("{S['ta']}")
+    s = QPBX.Core.scope_for(hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t)))
+    did = Enum.find(QPBX.Core.list_dids(s), &(&1.number == "{DID}"))
+    e103 = Enum.find(QPBX.Core.list_extensions(s), &(&1.number == "103"))
+    {{:ok, _}} = QPBX.Core.set_did_destination(s, did, %{{destination_type: "{dest}", destination_id: e103.id}}, {{:system, "ci"}})
+    IO.puts("JSON{{}}")
+    ''')
+            time.sleep(1)
+
+        point("voicemail")
+        r = call("127.0.0.71", 5090, "carrier", "0" + DID[4:], "127.0.0.1", talk_ms=2000)
+        check("inbound: the number straight to 103's voicemail is answered", r == "200", r)
+        point("hangup")
+        r = call("127.0.0.71", 5090, "carrier", "0" + DID[4:], "127.0.0.1")
+        check("inbound: the number set to hang up is not answered", r not in ("200", "") and not r.startswith("none"), r)
+
+    if want("ringgroups"):
+        # Ring groups (through the API): one after another; 103 has no phone (skipped), 105
+        # refuses (busy), 102 answers. Nobody answering: the group's voicemail answers.
+        st, ext103 = api("GET", "/v1/extensions")
+        ids = {e["number"]: e["id"] for e in (ext103 or {}).get("data", [])}
+        st, rg = api("POST", "/v1/ring-groups", {
+            "name": "Sales", "number": "600", "strategy": "sequential", "ring_seconds": 5,
+            "members": [{"type": "extension", "extension_id": ids.get(n)} for n in ("103", "105", "102")],
+            "no_answer_type": "voicemail", "no_answer_id": ids.get("103")})
+        check("API: a ring group is created", st == 201, st)
+        time.sleep(1)
+        a105, a102 = answer("127.0.0.85", 5061, "a105", code=503, timeout=15), answer("127.0.0.82", 5061, "a102", timeout=15)
+        time.sleep(1)
+        r = call("127.0.0.81", 5062, "101", "600", A, S["pwa"]["101"])
+        e105, e102 = done(a105), done(a102)
+        check("ring group: 105 is busy, the next member 102 answers", r == "200" and e105 == 0 and e102 == 0, f"{r}, answer exits {e105}, {e102}")
+        gid = (rg or {}).get("data", {}).get("id")
+        app(f'''
+    t = QPBX.Core.get_tenant!("{S['ta']}")
+    s = QPBX.Core.scope_for(hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t)))
+    did = Enum.find(QPBX.Core.list_dids(s), &(&1.number == "{DID}"))
+    {{:ok, _}} = QPBX.Core.set_did_destination(s, did, %{{destination_type: "ring_group", destination_id: "{gid}"}}, {{:system, "ci"}})
+    IO.puts("JSON{{}}")
+    ''')
+        time.sleep(1)
+        r = call("127.0.0.71", 5090, "carrier", "0" + DID[4:], "127.0.0.1", talk_ms=2000)
+        check("ring group: a number pointed at it, nobody answers, the voicemail answers", r == "200", r)
+
+    if want("timeconditions"):
+        # Time conditions (through the API): open all week (00:00 to 00:00 runs round the clock) to
+        # 103's voicemail, closed hangs up. *285 from a phone closes it; the number is then refused.
+        st, tc = api("POST", "/v1/time-conditions", {
+            "name": "Office", "code": 5, "rules": [{"days": [1, 2, 3, 4, 5, 6, 7], "from": "00:00", "to": "00:00"}],
+            "open_type": "voicemail", "open_id": ids.get("103"), "closed_type": "hangup"})
+        tcid = (tc or {}).get("data", {}).get("id")
+        check("API: a time condition is created", st == 201, st)
+        app(f'''
+    t = QPBX.Core.get_tenant!("{S['ta']}")
+    s = QPBX.Core.scope_for(hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t)))
+    did = Enum.find(QPBX.Core.list_dids(s), &(&1.number == "{DID}"))
+    {{:ok, _}} = QPBX.Core.set_did_destination(s, did, %{{destination_type: "time_condition", destination_id: "{tcid}"}}, {{:system, "ci"}})
+    IO.puts("JSON{{}}")
+    ''')
+        time.sleep(1)
+        r = call("127.0.0.71", 5090, "carrier", "0" + DID[4:], "127.0.0.1", talk_ms=2000)
+        check("time condition: open, the number goes to the open destination (voicemail answers)", r == "200", r)
+        r = call("127.0.0.81", 5062, "101", "*285", A, S["pwa"]["101"], talk_ms=2000)
+        st, now = api("GET", f"/v1/time-conditions/{tcid}")
+        check("time condition: *285 from a phone closes it now", r == "200" and (now or {}).get("data", {}).get("override") == "closed",
+              f"{r}, {(now or {}).get('data', {}).get('override')}")
+        time.sleep(1)
+        r = call("127.0.0.71", 5090, "carrier", "0" + DID[4:], "127.0.0.1")
+        check("time condition: closed, the number goes to the closed destination (hung up)", r not in ("200", "") and not r.startswith("none"), r)
+
+    if want("ivr"):
+        # IVR (through the API): key 1 rings 102, key 2 opens a menu whose key 1 rings 102 too, and
+        # with direct dial 105 typed rings 105. Each call is answered by the menu, so the proof is
+        # the phone that rings.
+        st, sub = api("POST", "/v1/ivrs", {"name": "Sales menu", "system_prompt": "ivr/ivr-thank_you.wav",
+                                           "invalid_system_prompt": "ivr/ivr-im_sorry.wav",
+                                           "options": [{"key": "1", "type": "extension", "id": ids.get("102")}]})
+        st2, main = api("POST", "/v1/ivrs", {
+            "name": "Main", "system_prompt": "ivr/ivr-thank_you_for_calling.wav", "direct_dial": True, "timeout_seconds": 5,
+            "options": [{"key": "1", "type": "extension", "id": ids.get("102")},
+                        {"key": "2", "type": "ivr", "id": (sub or {}).get("data", {}).get("id")}],
+            "timeout_type": "hangup"})
+        check("API: two IVR menus are created, one inside the other", st == 201 and st2 == 201, f"{st}, {st2}")
+        app(f'''
+    t = QPBX.Core.get_tenant!("{S['ta']}")
+    s = QPBX.Core.scope_for(hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t)))
+    did = Enum.find(QPBX.Core.list_dids(s), &(&1.number == "{DID}"))
+    {{:ok, _}} = QPBX.Core.set_did_destination(s, did, %{{destination_type: "ivr", destination_id: "{(main or {}).get("data", {}).get("id")}"}}, {{:system, "ci"}})
+    IO.puts("JSON{{}}")
+    ''')
+        time.sleep(1)
+        for keys, slow, phone, ip, label in [
+                (["1"], False, "a102", "127.0.0.82", "key 1 rings 102"),
+                (["2", "1"], False, "a102", "127.0.0.82", "key 2 opens the inner menu, its key 1 rings 102"),
+                (["2", "9", "1"], True, "a102", "127.0.0.82", "a wrong key in the inner menu replays the inner menu; its key 1 rings 102"),
+                (["1", "0", "5"], False, "a105", "127.0.0.85", "105 typed rings 105 (direct dial)")]:
+            sorry = played("ivr/ivr-im_sorry.wav")
+            a = answer(ip, 5061, phone, timeout=30)
+            time.sleep(1)
+            r = call_keys("0" + DID[4:], keys, slow=slow)
+            e = done(a)
+            # The wrong key must have been heard as one: the inner menu's own message played once.
+            heard = played("ivr/ivr-im_sorry.wav") - sorry
+            ok = r == "200" and e == 0 and heard == (1 if slow else 0)
+            check(f"IVR: {label}", ok, f"{r}, answer exit {e}, wrong-key message played {heard}")
+
+        # Hold music: a prompt marked for it; the menu connects with music. Mid-call, the caller's
+        # channel has the music exported for hold and as the sound while the next phone rang.
+        app(f'''
+    t = QPBX.Core.get_tenant!("{S['ta']}")
+    u = hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t))
+    s = QPBX.Core.scope_for(u)
+    wav = <<"RIFF", 16_036::little-32, "WAVE", "fmt ", 16::little-32, 1::little-16, 1::little-16, 8000::little-32, 16_000::little-32, 2::little-16, 16::little-16, "data", 16_000::little-32>> <> :binary.copy(<<0>>, 16_000)
+    {{:ok, p}} = QPBX.Telephony.upload_prompt(s, "Hold", wav, u)
+    :ok = QPBX.Telephony.set_hold_music(s, p.id, u)
+    main = Enum.find(QPBX.Core.list_ivrs(s), &(&1.name == "Main"))
+    {{:ok, _}} = QPBX.Core.update_ivr(s, main, %{{connect_with: "music"}}, {{:system, "ci"}})
+    IO.puts("JSON{{}}")
+    ''')
+        time.sleep(1)
+        import threading
+        got = {}
+        a = answer("127.0.0.82", 5061, "a102", timeout=30)
+        time.sleep(1)
+        th = threading.Thread(target=lambda: got.update(r=call_keys("0" + DID[4:], ["1"])))
+        th.start()
+        time.sleep(9)
+        vars_ = app('''
+    alias QPBX.Telephony.ESL.Connection
+    {:ok, list} = Connection.api("show channels as json")
+    rows = (Jason.decode!(list)["rows"] || [])
+    row = Enum.find(rows, &(&1["cid_num"] == "carrier"))
+    get = fn v -> with {:ok, out} <- Connection.api("uuid_getvar #{row["uuid"]} #{v}"), do: String.trim(out) end
+    IO.puts("JSON" <> Jason.encode!(%{hold: get.("hold_music"), ring: get.("transfer_ringback")}))
+    ''')
         th.join()
-        e = done(ring)
-        check(f"pickup: {label}", r == "200" and got.get("r") == "200" and e == 0, f"picker {r}, caller {got.get('r')}, ringing phone cancelled {e == 0}")
+        e = done(a)
+        ok = got.get("r") == "200" and e == 0 and "hold-" in str(vars_.get("hold")) and vars_.get("hold") == vars_.get("ring")
+        check("hold music: the menu connects with it, and it is set for hold", ok, f"{got.get('r')}, answer exit {e}, {vars_}")
 
-    # Call parking: a carrier call answered by 102 is transferred to 70 (the API's transfer, as a
-    # phone's would) and lands in slot 71; 101 dials 71 and takes it. A second one parked in 72
-    # is not taken: after the timeout it rings 102 again.
-    st, _ = api("PATCH", "/v1/parking", {"timeout_seconds": 12})
+    if want("features"):
+        # Feature codes from 101's phone: do not disturb on and off, forwarding on and off, each
+        # said back and saved on the extension.
+        def ext101():
+            st, body = api("GET", "/v1/extensions")
+            return next((e for e in (body or {}).get("data", []) if e["number"] == "101"), {})
 
-    def park(to, picker=None):
+        r1 = call("127.0.0.81", 5062, "101", "*78", A, S["pwa"]["101"], talk_ms=2000)
+        on = ext101().get("dnd")
+        r2 = call("127.0.0.81", 5062, "101", "*79", A, S["pwa"]["101"], talk_ms=2000)
+        off = ext101().get("dnd")
+        check("feature codes: *78 and *79 turn do not disturb on and off", (r1, r2, on, off) == ("200", "200", True, False), f"{r1}, {r2}, {on}, {off}")
+        r1 = call("127.0.0.81", 5062, "101", "*720501234567", A, S["pwa"]["101"], talk_ms=2000)
+        fwd = ext101().get("forward_always")
+        r2 = call("127.0.0.81", 5062, "101", "*73", A, S["pwa"]["101"], talk_ms=2000)
+        check("feature codes: *72 with a number forwards all calls, *73 stops", r1 == "200" and fwd == "+972501234567" and ext101().get("forward_always") is None and r2 == "200", f"{r1}, {fwd}, {r2}")
+
+        # Pickup: the number rings 102, which never answers; 101 dials **102 and gets the call.
+        app(f'''
+    t = QPBX.Core.get_tenant!("{S['ta']}")
+    s = QPBX.Core.scope_for(hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t)))
+    did = Enum.find(QPBX.Core.list_dids(s), &(&1.number == "{DID}"))
+    e102 = Enum.find(QPBX.Core.list_extensions(s), &(&1.number == "102"))
+    {{:ok, _}} = QPBX.Core.update_extension(s, e102, %{{no_answer_seconds: 20}}, {{:system, "ci"}})
+    {{:ok, _}} = QPBX.Core.set_did_destination(s, did, %{{destination_type: "extension", destination_id: e102.id}}, {{:system, "ci"}})
+    IO.puts("JSON{{}}")
+    ''')
+        time.sleep(1)
+        import threading
+        for code, label in [("**102", "**102 picks up the call ringing 102"), ("*8", "*8 picks up a call ringing any extension")]:
+            ring = answer("127.0.0.82", 5061, "a102", code=180, timeout=30)
+            time.sleep(1)
+            got = {}
+            th = threading.Thread(target=lambda: got.update(r=call("127.0.0.71", 5090, "carrier", "0" + DID[4:], "127.0.0.1", talk_ms=8000)))
+            th.start()
+            time.sleep(3)
+            r = call("127.0.0.81", 5062, "101", code, A, S["pwa"]["101"], talk_ms=3000)
+            th.join()
+            e = done(ring)
+            check(f"pickup: {label}", r == "200" and got.get("r") == "200" and e == 0, f"picker {r}, caller {got.get('r')}, ringing phone cancelled {e == 0}")
+
+    if want("parking"):
+        # Call parking: a carrier call answered by 102 is transferred to 70 (the API's transfer, as a
+        # phone's would) and lands in slot 71; 101 dials 71 and takes it. A second one parked in 72
+        # is not taken: after the timeout it rings 102 again.
+        st, _ = api("PATCH", "/v1/parking", {"timeout_seconds": 12})
+
+        def park(to, picker=None):
+            a = answer("127.0.0.82", 5061, "a102", timeout=40)
+            time.sleep(1)
+            got = {}
+            th = threading.Thread(target=lambda: got.update(r=call("127.0.0.71", 5090, "carrier", "0" + DID[4:], "127.0.0.1", talk_ms=30000)))
+            th.start()
+            time.sleep(3)
+            _, live = api("GET", "/v1/calls/live")
+            cid = next((c["call_id"] for c in (live or {}).get("data", []) if c.get("answered")), None)
+            st, _ = api("POST", f"/v1/calls/{cid}/transfer", {"to": to})
+            e = done(a)
+            time.sleep(1)
+            _, parked = api("GET", "/v1/parking/calls")
+            return th, got, st, e, (parked or {}).get("data", [])
+
+        th, got, st, e, parked = park("70")
+        check("parking: a call transferred to 70 waits in slot 71, parked by 102", st == 204 and e == 0 and [(p["slot"], p["parker"]) for p in parked] == [("71", "102")], f"{st}, 102 released {e == 0}, {parked}")
+        r = call("127.0.0.81", 5062, "101", "71", A, S["pwa"]["101"], talk_ms=3000)
+        _, left = api("GET", "/v1/parking/calls")
+        th.join()
+        check("parking: 101 dials 71 and takes the call; the slot is free again", r == "200" and got.get("r") == "200" and (left or {}).get("data") == [], f"{r}, caller {got.get('r')}, {left}")
+
+        th, got, st, e, parked = park("72")
+        back = answer("127.0.0.82", 5061, "a102", timeout=40)
+        t0 = time.time()
+        e2 = done(back)
+        th.join()
+        check("parking: not taken from 72, it rings 102 again after the timeout", st == 204 and [p["slot"] for p in parked] == ["72"] and e2 == 0, f"{st}, {parked}, 102 rang again {e2 == 0} after {time.time() - t0:.0f} s")
+
+    if want("recording"):
+        # Recording: "always" for the company; a carrier call answered by 102 leaves an MP3 recording,
+        # listed and playable through the API. Then "on demand": *1 pressed by the caller starts one,
+        # and the API starts one on another call.
+        def recordings():
+            _, body = api("GET", "/v1/recordings")
+            return (body or {}).get("data", [])
+
+        def audio_head(rid):
+            out = ssh(f"curl -sk --resolve {S['host']}:443:127.0.0.1 -H 'authorization: Bearer {S['key']}' "
+                      f"https://{S['host']}/v1/recordings/{rid}/audio | head -c 3 | od -An -tx1").stdout
+            return out.split()
+
+        def wait_count(n, secs=20):
+            for _ in range(secs):
+                got = recordings()
+                if len(got) >= n:
+                    return got
+                time.sleep(1)
+            return recordings()
+
+        # The suite has run long enough for 102's registration to expire: register it again.
+        register("127.0.0.82", 5061, "102", S["pwa"]["102"], A)
+        st, _ = api("PUT", "/v1/recording-rules", {"target_type": "tenant", "mode": "always"})
+        # The caller sends audio (a call with no audio at all leaves nothing to record); "#" is just
+        # a key the number ignores.
         a = answer("127.0.0.82", 5061, "a102", timeout=40)
         time.sleep(1)
-        got = {}
-        th = threading.Thread(target=lambda: got.update(r=call("127.0.0.71", 5090, "carrier", "0" + DID[4:], "127.0.0.1", talk_ms=30000)))
+        r = call_keys("0" + DID[4:], ["#"])
+        done(a)
+        got = wait_count(1)
+        head = audio_head(got[0]["id"]) if got else []
+        mp3 = head[:3] == ["49", "44", "33"] or head[:1] == ["ff"]
+        check("recording: always, a call answered by 102 is recorded as MP3 and listed",
+              st == 200 and r == "200" and len(got) == 1 and got[0]["duration"] >= 8 and got[0]["size"] > 4096 and mp3,
+              f"{st}, {r}, {[(g['duration'], g['size']) for g in got]}, head {head}")
+
+        api("PUT", "/v1/recording-rules", {"target_type": "tenant", "mode": "on_demand"})
+        time.sleep(1)
+        a = answer("127.0.0.82", 5061, "a102", timeout=40)
+        time.sleep(1)
+        r = call_keys("0" + DID[4:], ["*", "1", "5"])
+        done(a)
+        got = wait_count(2)
+        check("recording: on demand, *1 pressed during the call starts one", r == "200" and len(got) == 2, f"{r}, {len(got)} recordings")
+
+        a = answer("127.0.0.82", 5061, "a102", timeout=40)
+        time.sleep(1)
+        res = {}
+        th = threading.Thread(target=lambda: res.update(r=call_keys("0" + DID[4:], ["#"])))
         th.start()
-        time.sleep(3)
+        # After the caller's key (3 s in), not at the same moment.
+        time.sleep(5)
         _, live = api("GET", "/v1/calls/live")
         cid = next((c["call_id"] for c in (live or {}).get("data", []) if c.get("answered")), None)
-        st, _ = api("POST", f"/v1/calls/{cid}/transfer", {"to": to})
-        e = done(a)
+        st, body = api("POST", f"/v1/calls/{cid}/recording", {"action": "start"})
+        th.join()
+        done(a)
+        got = wait_count(3)
+        check("recording: on demand, the API starts one on a live call", st == 200 and (body or {}).get("data", {}).get("recording") is True and len(got) == 3,
+              f"{st}, {body}, {len(got)} recordings")
+        api("PUT", "/v1/recording-rules", {"target_type": "tenant", "mode": "never"})
+
+    if want("records"):
+        # Call records of all of the above, in tenant A.
+        time.sleep(6)
+        cdrs = app(f'''
+    t = QPBX.Core.get_tenant!("{S['ta']}")
+    u = hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t))
+    rows = QPBX.Telephony.search_cdrs(QPBX.Core.scope_for(u), %{{}}, t.timezone, limit: 50)
+    IO.puts("JSON" <> Jason.encode!(Enum.map(rows, &[&1.direction, &1.disposition, &1.note])))
+    ''')
+        want = [["internal", "answered"], ["outbound", "answered"], ["outbound", "failed"], ["inbound", "answered"]]
+        pairs = [c[:2] for c in cdrs]
+        check("call records: internal, outbound, refused and inbound calls are there", all(w in pairs for w in want) and len(cdrs) >= 5, str(pairs))
+        check("call records: the blocked call names its dial rule", any(c[2] == "dial rule: sipp-02" for c in cdrs), str([c for c in cdrs if c[2]]))
+
+    if want("hints"):
+        # Troubleshooting hints (4-11), each case made for real.
+        def hints_of(cid, want=None, wait=15):
+            """A call's hints; with `want`, waited for (each leg's record arrives on its own)."""
+            for _ in range(wait):
+                _, tr = api("GET", f"/v1/calls/{cid}/trace")
+                h = [(x["level"], x["key"]) for x in ((tr or {}).get("data") or {}).get("hints", [])]
+                if want is None or want in h:
+                    return h
+                time.sleep(1)
+            return h
+
+        def newest(query, wait=15):
+            """The newest matching call's id (call records arrive a few seconds after a call)."""
+            for _ in range(wait):
+                _, recs = api("GET", "/v1/calls?" + query)
+                cid = ((recs or {}).get("data") or [{}])[0].get("call_uuid")
+                if cid:
+                    return cid
+                time.sleep(1)
+            return None
+
+        def ladder_of(cid):
+            _, tr = api("GET", f"/v1/calls/{cid}/trace")
+            return [f"{m['from']}->{m['to']} {m['label']}" for m in ((tr or {}).get("data") or {}).get("messages", [])]
+
+        # One-way audio: the carrier's caller sends audio, 102 answers and sends none.
+        register("127.0.0.82", 5061, "102", S["pwa"]["102"], A)
+        a = answer("127.0.0.82", 5061, "a102", timeout=40)
         time.sleep(1)
-        _, parked = api("GET", "/v1/parking/calls")
-        return th, got, st, e, (parked or {}).get("data", [])
+        r = call_keys("0" + DID[4:], ["#"])
+        done(a)
+        time.sleep(6)
+        h = hints_of(newest("direction=inbound&disposition=answered"))
+        check("hints: one-way audio (102 sent none) is explained", r == "200" and ("problem", "one_way") in h, f"{r}, {h}")
 
-    th, got, st, e, parked = park("70")
-    check("parking: a call transferred to 70 waits in slot 71, parked by 102", st == 204 and e == 0 and [(p["slot"], p["parker"]) for p in parked] == [("71", "102")], f"{st}, 102 released {e == 0}, {parked}")
-    r = call("127.0.0.81", 5062, "101", "71", A, S["pwa"]["101"], talk_ms=3000)
-    _, left = api("GET", "/v1/parking/calls")
-    th.join()
-    check("parking: 101 dials 71 and takes the call; the slot is free again", r == "200" and got.get("r") == "200" and (left or {}).get("data") == [], f"{r}, caller {got.get('r')}, {left}")
+        # The answer never confirmed: 101 calls 102 and never sends the ACK; FreeSWITCH gives up.
+        a = answer("127.0.0.82", 5061, "a102", timeout=60)
+        time.sleep(1)
+        out = ssh(sipp("call_phone_noack", "127.0.0.81", 5062, "101", {"to": "102", "domain": A},
+                       f"-au 101 -ap {shlex.quote(S['pwa']['101'])} -nd", 20)).stdout
+        done(a)
+        time.sleep(40)
+        cid = newest("direction=internal&extension=102")
+        h = hints_of(cid)
+        _, probs = api("GET", "/v1/calls?problems=1")
+        flagged = cid in [c["call_uuid"] for c in (probs or {}).get("data", [])]
+        check("hints: no ACK, the 32-second drop, is explained; the call is among the calls with problems",
+              ("problem", "no_ack") in h and flagged, f"{h}, flagged {flagged}, sipp exit {exit_code(out)}, ladder {ladder_of(cid)}")
 
-    th, got, st, e, parked = park("72")
-    back = answer("127.0.0.82", 5061, "a102", timeout=40)
-    t0 = time.time()
-    e2 = done(back)
-    th.join()
-    check("parking: not taken from 72, it rings 102 again after the timeout", st == 204 and [p["slot"] for p in parked] == ["72"] and e2 == 0, f"{st}, {parked}, 102 rang again {e2 == 0} after {time.time() - t0:.0f} s")
+        # The carrier that refused with 503 before the next one answered (the failover call above).
+        cid = newest("direction=outbound&disposition=answered")
+        h = hints_of(cid, ("warning", "refused_server"))
+        check("hints: the first carrier's 503, recovered by the next trunk", ("warning", "refused_server") in h,
+              f"{h}, call {cid}, ladder {ladder_of(cid)}")
 
-    # Recording: "always" for the company; a carrier call answered by 102 leaves an MP3 recording,
-    # listed and playable through the API. Then "on demand": *1 pressed by the caller starts one,
-    # and the API starts one on another call.
-    def recordings():
-        _, body = api("GET", "/v1/recordings")
-        return (body or {}).get("data", [])
+        # The wrong password tried at the start, in 101's registration history.
+        _, exts = api("GET", "/v1/extensions")
+        e101 = next(e["id"] for e in exts["data"] if e["number"] == "101")
+        _, regs = api("GET", f"/v1/extensions/{e101}/registrations")
+        reg_results = [a["result"] for d in (regs or {}).get("data", []) for a in d["attempts"]]
+        check("registrations: 101's history shows the wrong password and the successful logins",
+              "wrong_password" in reg_results and "registered" in reg_results, str(reg_results[:12]))
 
-    def audio_head(rid):
+    if want("trace"):
+        # Troubleshooting: the SIP ladder and audio of an answered call between two phones (4-10):
+        # 101 calls 102 (the first call of the run; one with two legs).
+        _, recs = api("GET", "/v1/calls?direction=internal&disposition=answered&extension=102")
+        cid = next((c["call_uuid"] for c in (recs or {}).get("data", []) if c["caller_number"] == "101" and c["destination"] == "102"), None)
+        _, tr = api("GET", f"/v1/calls/{cid}/trace")
+        tr = (tr or {}).get("data") or {}
+        labels = [m["label"] for m in tr.get("messages", [])]
+        names = [p["name"] for p in tr.get("parties", [])]
+        audio = [l.get("audio") for l in tr.get("legs", [])]
+        check("trace: an answered call's SIP ladder (INVITE ... 200 OK ... BYE) between the phones and Q-PBX",
+              "INVITE" in labels and any(l.startswith("200") for l in labels) and "BYE" in labels and "Q-PBX" in names and len(names) >= 3,
+              f"{len(labels)} messages, parties {names}")
+        check("trace: each leg's media facts (codec, packet counts) are kept", audio and all(a and a.get("codec") for a in audio), json.dumps(audio)[:400])
+        # Binary: only its status and its first bytes (the pcap magic number).
         out = ssh(f"curl -sk --resolve {S['host']}:443:127.0.0.1 -H 'authorization: Bearer {S['key']}' "
-                  f"https://{S['host']}/v1/recordings/{rid}/audio | head -c 3 | od -An -tx1").stdout
-        return out.split()
+                  f"https://{S['host']}/v1/calls/{cid}/trace?format=pcap | head -c 4 | od -An -tx1").stdout.split()
+        check("trace: the pcap download", out == ["d4", "c3", "b2", "a1"] or out == ["a1", "b2", "c3", "d4"], str(out))
 
-    def wait_count(n, secs=20):
-        for _ in range(secs):
-            got = recordings()
-            if len(got) >= n:
-                return got
-            time.sleep(1)
-        return recordings()
-
-    # The suite has run long enough for 102's registration to expire: register it again.
-    register("127.0.0.82", 5061, "102", S["pwa"]["102"], A)
-    st, _ = api("PUT", "/v1/recording-rules", {"target_type": "tenant", "mode": "always"})
-    # The caller sends audio (a call with no audio at all leaves nothing to record); "#" is just
-    # a key the number ignores.
-    a = answer("127.0.0.82", 5061, "a102", timeout=40)
-    time.sleep(1)
-    r = call_keys("0" + DID[4:], ["#"])
-    done(a)
-    got = wait_count(1)
-    head = audio_head(got[0]["id"]) if got else []
-    mp3 = head[:3] == ["49", "44", "33"] or head[:1] == ["ff"]
-    check("recording: always, a call answered by 102 is recorded as MP3 and listed",
-          st == 200 and r == "200" and len(got) == 1 and got[0]["duration"] >= 8 and got[0]["size"] > 4096 and mp3,
-          f"{st}, {r}, {[(g['duration'], g['size']) for g in got]}, head {head}")
-
-    api("PUT", "/v1/recording-rules", {"target_type": "tenant", "mode": "on_demand"})
-    time.sleep(1)
-    a = answer("127.0.0.82", 5061, "a102", timeout=40)
-    time.sleep(1)
-    r = call_keys("0" + DID[4:], ["*", "1", "5"])
-    done(a)
-    got = wait_count(2)
-    check("recording: on demand, *1 pressed during the call starts one", r == "200" and len(got) == 2, f"{r}, {len(got)} recordings")
-
-    a = answer("127.0.0.82", 5061, "a102", timeout=40)
-    time.sleep(1)
-    res = {}
-    th = threading.Thread(target=lambda: res.update(r=call_keys("0" + DID[4:], ["#"])))
-    th.start()
-    # After the caller's key (3 s in), not at the same moment.
-    time.sleep(5)
-    _, live = api("GET", "/v1/calls/live")
-    cid = next((c["call_id"] for c in (live or {}).get("data", []) if c.get("answered")), None)
-    st, body = api("POST", f"/v1/calls/{cid}/recording", {"action": "start"})
-    th.join()
-    done(a)
-    got = wait_count(3)
-    check("recording: on demand, the API starts one on a live call", st == 200 and (body or {}).get("data", {}).get("recording") is True and len(got) == 3,
-          f"{st}, {body}, {len(got)} recordings")
-    api("PUT", "/v1/recording-rules", {"target_type": "tenant", "mode": "never"})
-
-    # Call records of all of the above, in tenant A.
-    time.sleep(6)
-    cdrs = app(f'''
-t = QPBX.Core.get_tenant!("{S['ta']}")
-u = hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t))
-rows = QPBX.Telephony.search_cdrs(QPBX.Core.scope_for(u), %{{}}, t.timezone, limit: 50)
-IO.puts("JSON" <> Jason.encode!(Enum.map(rows, &[&1.direction, &1.disposition, &1.note])))
-''')
-    want = [["internal", "answered"], ["outbound", "answered"], ["outbound", "failed"], ["inbound", "answered"]]
-    pairs = [c[:2] for c in cdrs]
-    check("call records: internal, outbound, refused and inbound calls are there", all(w in pairs for w in want) and len(cdrs) >= 5, str(pairs))
-    check("call records: the blocked call names its dial rule", any(c[2] == "dial rule: sipp-02" for c in cdrs), str([c for c in cdrs if c[2]]))
 finally:
-
-    # Troubleshooting: the SIP ladder and audio of an answered call between two phones (4-10):
-    # 101 calls 102 (the first call of the run; one with two legs).
-    _, recs = api("GET", "/v1/calls?direction=internal&disposition=answered&extension=102")
-    cid = next((c["call_uuid"] for c in (recs or {}).get("data", []) if c["caller_number"] == "101" and c["destination"] == "102"), None)
-    _, tr = api("GET", f"/v1/calls/{cid}/trace")
-    tr = (tr or {}).get("data") or {}
-    labels = [m["label"] for m in tr.get("messages", [])]
-    names = [p["name"] for p in tr.get("parties", [])]
-    audio = [l.get("audio") for l in tr.get("legs", [])]
-    check("trace: an answered call's SIP ladder (INVITE ... 200 OK ... BYE) between the phones and Q-PBX",
-          "INVITE" in labels and any(l.startswith("200") for l in labels) and "BYE" in labels and "Q-PBX" in names and len(names) >= 3,
-          f"{len(labels)} messages, parties {names}")
-    check("trace: each leg's media facts (codec, packet counts) are kept", audio and all(a and a.get("codec") for a in audio), json.dumps(audio)[:400])
-    # Binary: only its status and its first bytes (the pcap magic number).
-    out = ssh(f"curl -sk --resolve {S['host']}:443:127.0.0.1 -H 'authorization: Bearer {S['key']}' "
-              f"https://{S['host']}/v1/calls/{cid}/trace?format=pcap | head -c 4 | od -An -tx1").stdout.split()
-    check("trace: the pcap download", out == ["d4", "c3", "b2", "a1"] or out == ["a1", "b2", "c3", "d4"], str(out))
     app(CLEANUP + '\nIO.puts("JSON{}")')
     ssh(f"pkill -f 'http_receiver.py 8443'; rm -rf {WORK}")
 

@@ -256,7 +256,7 @@ defmodule QPBX.Telephony.Cdrs do
   end
 
   defp query(tid, f, tz, opts) do
-    filtered = filters(from(c in Cdr, where: c.tenant_id == ^tid), f, tz)
+    filtered = filters(from(c in Cdr, as: :cdr, where: c.tenant_id == ^tid), f, tz)
 
     base =
       case f["extension"] do
@@ -308,6 +308,8 @@ defmodule QPBX.Telephony.Cdrs do
         do: where(q, [c], c.disposition == ^f["disposition"]),
         else: q
 
+    q = if f["problems"] in ["1", "true", true], do: problems(q), else: q
+
     case digits(f["number"]) do
       "" ->
         q
@@ -316,6 +318,26 @@ defmodule QPBX.Telephony.Cdrs do
         like = "%" <> n <> "%"
         where(q, [c], like(c.caller_number, ^like) or like(c.destination, ^like))
     end
+  end
+
+  # Calls with a problem (troubleshooting): a leg that failed, ended by a media timeout or an
+  # answer never confirmed, or was answered but received no audio at all.
+  @problem_causes ~w(MEDIA_TIMEOUT RECOVERY_ON_TIMER_EXPIRE INCOMPATIBLE_DESTINATION
+                     NETWORK_OUT_OF_ORDER DESTINATION_OUT_OF_ORDER)
+
+  defp problems(q) do
+    where(
+      q,
+      [c],
+      exists(
+        from o in Cdr,
+          where:
+            o.tenant_id == parent_as(:cdr).tenant_id and o.call_uuid == parent_as(:cdr).call_uuid and
+              (o.disposition == "failed" or o.hangup_cause in ^@problem_causes or
+                 (o.billsec > 2 and
+                    fragment("(?->>'rtp_audio_in_media_packet_count') = '0'", o.facts)))
+      )
+    )
   end
 
   # Only digits, + and *: never LIKE wildcards from the user.

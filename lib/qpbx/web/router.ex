@@ -152,6 +152,7 @@ defmodule QPBX.Web.Router do
     get "/extensions", ExtensionController, :index
     post "/extensions", ExtensionController, :create
     get "/extensions/:id", ExtensionController, :show
+    get "/extensions/:id/registrations", ExtensionController, :registrations
     patch "/extensions/:id", ExtensionController, :update
     delete "/extensions/:id", ExtensionController, :delete
     post "/extensions/:extension_id/devices", ExtensionController, :add_device
@@ -331,6 +332,7 @@ defmodule QPBX.Web.Router do
       live "/extensions", ExtensionsLive, :index
       live "/extensions/:id", ExtensionLive, :show
       live "/extensions/:id/voicemail", MailboxLive, :show
+      live "/extensions/:id/registrations", RegistrationsLive, :show
       live "/voicemail", VoicemailLive, :index
       live "/calls", CallsLive, :index
 

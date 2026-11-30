@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-10 done; next task 4-11 (hints and registrations). Phases 1 to 3 done.
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-11 done; next task 4-12 (fax receiving). Phases 1 to 3 done.
 **Last updated:** 2026-11-28
 
 ## Phase 1 goal
@@ -41,6 +41,27 @@ Kamailio gets its real config.
 
 ## Done
 
+- 4-11 Hints and registrations (done, 2026-11-30): a call's diagnosis starts with "What
+  happened" in plain language, most serious first, saying what to do: no audio reached Q-PBX
+  from a phone (turn off SIP ALG; it announced a private address), no audio either way, behind
+  NAT and corrected (nothing to do), poor audio (loss, MOS), the answer never confirmed (the
+  32-second drop: NAT or SIP ALG), audio stopped, a carrier's or phone's refusal by its code
+  (404, 480, 486, 488 codecs, 403, 401/407 trunk login, 5xx; "the call then went out through
+  the next trunk" when failover saved it), a party that never answered, a password never sent
+  or wrong, a dial rule; "Nothing unusual" otherwise. Each device has a registration history
+  (Extension > Registration history): its state ("Registered until", "Not registered since: the
+  device stopped renewing", "the last attempt failed") and attempts with address, phone model
+  and result (registered, wrong password, unknown login, refused, rate limited, no answer:
+  "banned" when the address is). The call history filters "Only calls with a problem". API:
+  `hints` in `/v1/calls/:id/trace`, `/v1/extensions/:id/registrations`, `problems=1`. Lab: each
+  case made with SIPp (one-way audio, no ACK, a carrier's 503 before failover, a wrong password)
+  shows its hint. Testing changed with it: the call suite runs by sections (`--only`; the whole
+  suite at the end of a phase and in CI) and a deploy can be limited (`--tags app`), a fix-and-
+  retest round about 4 minutes instead of 30. Found on the way, in the suite itself: its API
+  helper passed URLs to the shell unquoted, so a query's parameters after the first `&` were
+  dropped (checks with several filters tested less than they said); a new check had reused the
+  name of the results list, hiding two failures; and the 4-10 checks had landed in the cleanup
+  block. All three fixed.
 - 4-10 SIP capture and ladder (done, 2026-11-30): every call has a diagnosis page (Calls >
   Diagnose, `/app/calls/:id`; platform admins `/platform/calls/:id` by call id): what each leg's
   audio did in plain numbers (packets received and sent, loss, jitter, MOS, codec, the address
@@ -812,7 +833,7 @@ Kamailio gets its real config.
 
 ## In progress
 
-- 4-11 Hints and registrations (next).
+- 4-12 Fax receiving (next).
   (Meow end to end) waits for call control (2-5).
 
 ## Next

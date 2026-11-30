@@ -31,7 +31,12 @@ a change through Core; hook `FlowDnD` in `assets/js/app.js` sends drops as `assi
 and removed with `members_sort`/`members_drop`; each member's own ring time),
 Form errors are translated in the "errors" domain: every message a changeset or a check writes
 is listed in `QPBX.Web.ErrorMessages` (a test scans the code for missing ones); a message that
-varies uses bindings (`{"clashes with %{code}", code: c}`). `/app/calls/:id` and `/platform/calls`, `/platform/calls/:id` (a call's diagnosis,
+varies uses bindings (`{"clashes with %{code}", code: c}`). `/app/extensions/:id/registrations` (each device's registration state and attempts with what
+to do; a "no answer" checked against the bans; `GET /v1/extensions/:id/registrations`), the
+call history's "Only calls with a problem" filter (`problems=1` in the API and the CSV),
+`/app/calls/:id` and `/platform/calls`, `/platform/calls/:id` (a call's diagnosis, "What
+happened" first (`DiagnosisText` words each hint; the API's trace has `hints` with an
+`explanation`),
 `CallTraceLive` with `CallTraceParts`: the leg's audio in plain numbers, the SIP ladder (a
 column per party, each row opens to the message), text and pcap downloads from
 `TraceController` (`/app/calls/:id/trace`, `/platform/calls/:id/trace`); the call history has

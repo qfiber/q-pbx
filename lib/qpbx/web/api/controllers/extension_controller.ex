@@ -21,6 +21,16 @@ defmodule QPBX.Web.Api.ExtensionController do
 
   def operation(:show), do: op("Extensions", "Get an extension", "read", :tenant, response: @ext)
 
+  def operation(:registrations),
+    do:
+      op(
+        "Extensions",
+        "Each device's registration state and recent attempts (result: registered, unregistered, wrong_password, unknown_device, forbidden, rate_limited, refused, no_answer)",
+        "read",
+        :tenant,
+        response: {:list, %{type: "object"}}
+      )
+
   def operation(:create),
     do:
       op("Extensions", "Create an extension", "write", :tenant,
@@ -70,6 +80,43 @@ defmodule QPBX.Web.Api.ExtensionController do
 
   # Another tenant's id is simply not found (tenant filter and row-level security).
   def show(conn, %{"id" => id}), do: data(conn, Core.get_extension!(scope(conn), id))
+
+  def registrations(conn, %{"id" => id}) do
+    ext = Core.get_extension!(scope(conn), id)
+
+    json(conn, %{
+      data:
+        for d <- ext.devices do
+          username = d.sip_credential.username
+
+          %{attempts: attempts, state: state} =
+            QPBX.Telephony.device_registrations(scope(conn), username)
+
+          %{
+            device_id: d.id,
+            username: username,
+            state: state,
+            attempts:
+              for a <- attempts do
+                {result, code} =
+                  case a.result do
+                    {:refused, c, _} -> {:refused, c}
+                    r -> {r, nil}
+                  end
+
+                %{
+                  at: a.at,
+                  from: a.from,
+                  user_agent: a.user_agent,
+                  result: result,
+                  status: code,
+                  expires: a.expires
+                }
+              end
+          }
+        end
+    })
+  end
 
   def create(conn, params) do
     with {:ok, ext} <- Core.create_extension(scope(conn), params, actor(conn)),

@@ -116,6 +116,12 @@ defmodule QPBX.Telephony do
   defdelegate call_trace_pcap(trace), to: QPBX.Telephony.Traces, as: :to_pcap
   defdelegate leg_audio(leg), to: QPBX.Telephony.Traces, as: :audio
 
+  @doc "Plain-language hints for a call's trace (`QPBX.Telephony.Diagnosis.call/1`)."
+  defdelegate call_hints(trace), to: QPBX.Telephony.Diagnosis, as: :call
+
+  @doc "A device's registration history and state, by its login (`QPBX.Telephony.Traces`)."
+  defdelegate device_registrations(scope, username), to: QPBX.Telephony.Traces, as: :registrations
+
   @doc """
   "Try a number": what would happen if an extension (`ext_id`, or nil for the tenant's own
   routing) dialled `dialed` (`QPBX.Telephony.DialCheck`).

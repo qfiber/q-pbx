@@ -110,6 +110,7 @@ defmodule QPBX.Telephony.Trace.Collector do
       method: sip.method,
       status: sip.status,
       cseq_method: sip.cseq_method,
+      from_user: sip.from_user,
       payload: Sip.redact(hep.payload)
     }
   end

@@ -186,6 +186,14 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
         hint={gettext("Each device has its own SIP login; all of them ring together.")}
       >
         <div class="space-y-4">
+          <.link
+            :if={@ext.devices != []}
+            navigate={~p"/app/extensions/#{@ext.id}/registrations"}
+            class="btn btn-ghost btn-sm"
+            id="registrations-link"
+          >
+            <.icon name="hero-signal" class="size-4" /> {gettext("Registration history")}
+          </.link>
           <.live_component
             module={PagedTable}
             id="devices"
