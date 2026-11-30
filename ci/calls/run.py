@@ -6,7 +6,8 @@ phones from carriers by source address as it does in production. Setup and check
 
 Covers: registration (right and wrong password), a call between extensions, two tenants with
 the same extension numbers, an extension added through the API ringing at once, an outbound
-call with carrier failover, a barred destination, an inbound call to a number (DID),
+call with carrier failover, a barred destination, dial rules (blocked, then allowed by an
+extension's own rule), an inbound call to a number (DID),
 voicemail, the call records of all of it, and the usage alert the outbound call crosses.
 With QPBX_CALLS_RECEIVER (a folder with receiver.pem and receiver.key for 127.0.0.90, whose
 CA the server trusts; ci/calls/test.sh makes them): signed call and usage webhooks.
@@ -286,6 +287,27 @@ IO.puts("JSON" <> Jason.encode!(for a <- QPBX.Notify.list_alerts(QPBX.Core.scope
     c1 = answer("127.0.0.71", 5090, "carrier1", timeout=6)
     r = call("127.0.0.81", 5062, "101", "0591234567", A, S["pwa"]["101"])
     check("a premium number is refused (403) and never reaches a carrier", r == "403" and done(c1) != 0, r)
+
+    # Dial rules: everyone may not call 02 numbers; 101's own, more exact rule allows 0276543XX.
+    st, _ = api("POST", "/v1/dial-rules", {"pattern": "02XXXXXXX", "action": "block", "name": "sipp-02"})
+    c1 = answer("127.0.0.71", 5090, "carrier1", timeout=6)
+    # The audio caller, like a phone: the refusal's message plays as early media first.
+    r = call("127.0.0.81", 5062, "101", "02-765-4321", A, S["pwa"]["101"], audio=True)
+    check("dial rules: a blocked number is refused (403) and never reaches a carrier", st == 201 and r == "403" and done(c1) != 0, f"{st}, {r}")
+    _, exts = api("GET", "/v1/extensions")
+    e101 = next(e["id"] for e in exts["data"] if e["number"] == "101")
+    st, _ = api("POST", "/v1/dial-rules", {"pattern": "0276543XX", "action": "allow", "target_type": "extension", "target_id": e101})
+    _, chk = api("POST", "/v1/dial-rules/check", {"number": "027654321", "extension": "101"})
+    c1, c2 = answer("127.0.0.71", 5090, "carrier1", code=503, timeout=90), answer("127.0.0.72", 5090, "carrier2", timeout=90)
+    carriers_up(["127.0.0.71", "127.0.0.72"])
+    r = call("127.0.0.81", 5062, "101", "027654321", A, S["pwa"]["101"])
+    done(c1), done(c2)
+    v = (chk or {}).get("data", {})
+    check("dial rules: 101's own allow rule lets it out; the check says so", st == 201 and r == "200" and v.get("level") == "extension" and v.get("result") == "allowed",
+          f"{st}, {r}, {v.get('explanation')}")
+    _, rules = api("GET", "/v1/dial-rules")
+    for rule in rules["data"]:
+        api("DELETE", f"/v1/dial-rules/{rule['id']}")
 
     # Inbound: the carrier calls the number; tenant A's 102 answers.
     a102 = answer("127.0.0.82", 5061, "a102", timeout=12)
@@ -587,10 +609,12 @@ IO.puts("JSON{{}}")
 t = QPBX.Core.get_tenant!("{S['ta']}")
 u = hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t))
 rows = QPBX.Telephony.search_cdrs(QPBX.Core.scope_for(u), %{{}}, t.timezone, limit: 50)
-IO.puts("JSON" <> Jason.encode!(Enum.map(rows, &[&1.direction, &1.disposition])))
+IO.puts("JSON" <> Jason.encode!(Enum.map(rows, &[&1.direction, &1.disposition, &1.note])))
 ''')
     want = [["internal", "answered"], ["outbound", "answered"], ["outbound", "failed"], ["inbound", "answered"]]
-    check("call records: internal, outbound, refused and inbound calls are there", all(w in cdrs for w in want) and len(cdrs) >= 5, str(cdrs))
+    pairs = [c[:2] for c in cdrs]
+    check("call records: internal, outbound, refused and inbound calls are there", all(w in pairs for w in want) and len(cdrs) >= 5, str(pairs))
+    check("call records: the blocked call names its dial rule", any(c[2] == "dial rule: sipp-02" for c in cdrs), str([c for c in cdrs if c[2]]))
 finally:
     app(CLEANUP + '\nIO.puts("JSON{}")')
     ssh(f"pkill -f 'http_receiver.py 8443'; rm -rf {WORK}")

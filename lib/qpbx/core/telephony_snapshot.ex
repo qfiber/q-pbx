@@ -34,10 +34,13 @@ defmodule QPBX.Core.TelephonySnapshot do
         scope = %Scope{kind: :tenant, tenant_id: tenant_id}
 
         Scope.run(scope, fn ->
+          rule = QPBX.Core.number_rule(scope)
+
           %{
             tenant: Repo.preload(tenant, :plan),
             limits: QPBX.Core.effective_limits(tenant),
-            rule: QPBX.Core.number_rule(scope),
+            rule: rule,
+            dial_rules: QPBX.Core.DialRules.of(tenant_id, rule),
             extensions:
               Repo.all(
                 from e in Extension,

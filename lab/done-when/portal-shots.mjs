@@ -26,6 +26,10 @@ a = {:system, "lab"}
 s = QPBX.Core.scope_for(u)
 for {n, name} <- [{"101", "Reception"}, {"102", "Dr. Cohen"}, {"103", "Billing"}, {"104", "Lab"}],
     do: {:ok, _} = QPBX.Core.create_extension(s, %{number: n, name: name}, a)
+{:ok, _} = QPBX.Core.apply_dial_preset(s, "mobiles_only", "tenant", nil, %{outside: "All outside numbers", mobiles: "Mobiles"}, a)
+[e101 | _] = QPBX.Core.list_extensions(s)
+{:ok, g} = QPBX.Core.create_dial_group(s, %{name: "Managers", extension_ids: [e101.id]}, a)
+{:ok, _} = QPBX.Core.create_dial_rule(s, %{target_type: "group", target_id: g.id, pattern: "00.", action: "allow", name: "Abroad"}, a)
 IO.puts("JSON" <> Jason.encode!(%{email: u.email, tenant: t.id}))`);
 const adminLink = ssh(`sudo /usr/local/sbin/qpbx eval 'QPBX.Release.create_platform_admin("shots-${run}@${domain}", "Sam Ops")'`).trim().split("\n").pop();
 const userLink = ssh(`sudo /usr/local/sbin/qpbx eval 'QPBX.Release.setup_link("${S.email}")'`).trim().split("\n").pop();
@@ -93,7 +97,7 @@ try {
   }
 
   const user = await signIn(userLink);
-  for (const path of ["/app", "/app/extensions", "/app/users", "/app/me", "/app/routes", "/app/calls", "/app/api-keys", "/app/account"]) {
+  for (const path of ["/app", "/app/extensions", "/app/users", "/app/me", "/app/routes", "/app/dial-rules", "/app/calls", "/app/api-keys", "/app/account"]) {
     await user.goto(base + path, { waitUntil: "networkidle0" });
     const name = "tenant" + path.replace("/app", "").replace(/\//g, "-");
     await shot(user, name, "desktop", "light");
@@ -106,6 +110,8 @@ try {
   await user.goto(`${base}/locale/ar`, { waitUntil: "networkidle0" });
   await user.goto(`${base}/app/extensions`, { waitUntil: "networkidle0" });
   await shot(user, "tenant-extensions-ar", "desktop", "light");
+  await user.goto(`${base}/app/dial-rules`, { waitUntil: "networkidle0" });
+  await shot(user, "tenant-dial-rules-ar", "desktop", "light");
   console.log(out);
 } finally {
   await browser.close();

@@ -40,6 +40,9 @@ defmodule QPBX.Core do
       Ivr.Option,
       ParkingLot,
       Holiday,
+      DialRule,
+      DialGroup,
+      DialPattern,
       Encrypted.Binary
     ]
 
@@ -81,6 +84,29 @@ defmodule QPBX.Core do
   def plan_feature?(_, _), do: false
 
   ## Recording rules (QPBX.Core.RecordingPolicies)
+
+  ## Dial rules (who can call what)
+
+  alias QPBX.Core.DialRules
+  defdelegate list_dial_rules(scope), to: DialRules, as: :list_rules
+  defdelegate list_dial_groups(scope), to: DialRules, as: :list_groups
+  defdelegate get_dial_rule!(scope, id), to: DialRules, as: :get_rule!
+  defdelegate get_dial_group!(scope, id), to: DialRules, as: :get_group!
+  defdelegate change_dial_rule(rule, attrs, number_rule), to: DialRules, as: :change_rule
+  defdelegate change_dial_group(group, attrs \\ %{}), to: DialRules, as: :change_group
+  defdelegate create_dial_rule(scope, attrs, actor), to: DialRules, as: :create_rule
+  defdelegate update_dial_rule(scope, rule, attrs, actor), to: DialRules, as: :update_rule
+  defdelegate delete_dial_rule(scope, rule, actor), to: DialRules, as: :delete_rule
+  defdelegate create_dial_group(scope, attrs, actor), to: DialRules, as: :create_group
+  defdelegate update_dial_group(scope, group, attrs, actor), to: DialRules, as: :update_group
+  defdelegate delete_dial_group(scope, group, actor), to: DialRules, as: :delete_group
+  defdelegate dial_presets(number_rule), to: DialRules, as: :presets
+
+  defdelegate apply_dial_preset(scope, key, target_type, target_id, names, actor),
+    to: DialRules,
+    as: :apply_preset
+
+  defdelegate dial_decision(compiled, ext_id, e164), to: DialRules, as: :decide
 
   defdelegate recording_policies(scope), to: QPBX.Core.RecordingPolicies, as: :get
   defdelegate recording_modes(), to: QPBX.Core.RecordingPolicies, as: :modes

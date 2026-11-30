@@ -27,7 +27,19 @@ an outside number: the tenant's number rule to E.164, the tenant's own numbers s
 else the first matching outbound route, its trunks in order with `X-QPBX-Trunk-Edge` (Kamailio
 fails over across a trunk's addresses), the number rewritten for the carrier, caller ID per
 trunk (the extension's outside caller ID or the tenant's first number; `own_number` trunks
-their own; the name is the number). Emergency numbers: their platform trunk. Carrier to a
+their own; the name is the number). Dial rules (`Router.allowed/2`, `QPBX.Core.DialRules`) are
+decided for the extension placing the call (`ctx.by`): the phone dialling, or the extension
+whose forwarding or follow-me sends a call out; calls the tenant's routing sends out (a ring
+group, a number's destination, an IVR, a carrier call transferred) follow the rules for
+everyone. A blocked dial is refused with `OUTGOING_CALL_BARRED` after `ivr-not_have_permission`
+as early media, the call record's `note` is `dial rule: <name or pattern>` and the audit log
+has `call.blocked`; a blocked forward is not taken (the call goes on as without it, to
+voicemail), a blocked follow-me or ring-group number is left out. A forward that cannot be
+taken (blocked, a wrong target, too many hops) goes to voicemail. A message played before a
+call ends (`say/2`, `say_unanswered/3`) starts with `sched_hangup +20`: `sleep` and `playback`
+are paced by the caller's audio, so a phone that sends none would otherwise hold the call. "Try a number":
+`explain_dial/3` (`DialCheck`) answers with the same functions on the same snapshot.
+Emergency numbers: their platform trunk. Carrier to a
 number: the DID in any form (E.164, without +, national), backup numbers as their main
 number, a tenant's own trunk only for its numbers; destination extension or an outside number
 (shown with the called number); the caller shown nationally.

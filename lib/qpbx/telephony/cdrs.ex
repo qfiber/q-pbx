@@ -75,6 +75,7 @@ defmodule QPBX.Telephony.Cdrs do
       duration: int(v["duration"]),
       billsec: billsec,
       hangup_cause: v["hangup_cause"],
+      note: v["qpbx_note"],
       disposition: disposition(answered, billsec, v["hangup_cause"])
     }
   end

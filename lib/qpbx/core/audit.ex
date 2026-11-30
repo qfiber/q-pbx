@@ -60,7 +60,7 @@ defmodule QPBX.Core.Audit do
     do: label("#{n} #{name}")
 
   def target_label(target) do
-    ~w(email name number cidr prefix url label username)a
+    ~w(email name number cidr prefix pattern url label username)a
     |> Enum.find_value(&(Map.get(target, &1) |> nonblank()))
     |> label()
   end

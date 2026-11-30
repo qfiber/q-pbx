@@ -117,6 +117,22 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   extension called, the calling one, the route, the company), `recording_modes/0`.
   `plan_feature?/2` (a tenant with its plan loaded). Audit `recording_policy.update`;
   `ConfigChanged` kind `recording`; the snapshot carries them.
+- Dial rules, who can call what (tenant scope, `QPBX.Core.DialRules`, tables `dial_rules` and
+  `dial_groups`): patterns written the way people dial (`QPBX.Core.DialPattern`: digits, `X`,
+  `N` 2-9, `Z` 1-9, `[2-4]`, a final `.`; separators ignored; a pattern starts with `+`, an
+  international prefix (abroad: the home country excluded unless its code is written), the
+  national prefix, or a local number when the rule has an area code), compiled with the
+  tenant's number rule so `052XXXXXXX` and `+97252XXXXXXX` are one rule.
+  `list_dial_rules/1`, `create_dial_rule/3` (`target_type` `tenant`, `group` or `extension`
+  with `target_id`; `action` `allow` or `block`; optional `name`), `update_dial_rule/4`,
+  `delete_dial_rule/3`; permission groups `list_dial_groups/1`, `create_dial_group/3`,
+  `update_dial_group/4` (`extension_ids` replace the list; an extension joining leaves its other
+  group), `delete_dial_group/3` (with its rules); `dial_presets/1` and `apply_dial_preset/6`
+  (names given in the user's language); `dial_decision/3` (pure, on the snapshot's compiled
+  rules: the extension's own rules, then its group's, then everyone's; at the first level with
+  a match the most exact pattern (`DialPattern.specificity/1`), a block over an equal allow; no
+  match: allowed). Audit `dial_rule.create/update/delete`, `dial_group.create/update/delete`;
+  `ConfigChanged` kind `dial_rules`; the snapshot carries them compiled (`dial_rules`).
 - Call parking (tenant scope, `QPBX.Core.Parking`, `QPBX.Core.ParkingLot`, one row per tenant,
   defaults until saved: number 70, slots 71 to 78, 45 seconds): `parking/1`,
   `change_parking/2`, `save_parking/3` (the park number not a slot; none of its numbers an

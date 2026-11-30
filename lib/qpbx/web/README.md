@@ -31,7 +31,11 @@ a change through Core; hook `FlowDnD` in `assets/js/app.js` sends drops as `assi
 and removed with `members_sort`/`members_drop`; each member's own ring time),
 Form errors are translated in the "errors" domain: every message a changeset or a check writes
 is listed in `QPBX.Web.ErrorMessages` (a test scans the code for missing ones); a message that
-varies uses bindings (`{"clashes with %{code}", code: c}`). `/app/recordings` (everyone: recordings to play and download, admins also remove them and set
+varies uses bindings (`{"clashes with %{code}", code: c}`). `/app/dial-rules` (who can call what: try a number, a rule with live examples of what its
+pattern matches, presets, permission groups and their extensions; rules listed by who they are
+for, the most exact first; parts in `DialRulesParts`; `/v1/dial-rules`, `/v1/dial-groups`,
+`POST /v1/dial-rules/check` with a plain-language `explanation`; a blocked call's note in the
+call history and the CSV), `/app/recordings` (everyone: recordings to play and download, admins also remove them and set
 the rules; `?id=` opens on one; audio at `/app/recordings/:id/audio`; `/v1/recordings`,
 `/v1/recording-rules`, `POST /v1/calls/:id/recording`; the call history links each recorded
 call), `/app/parking` (the calls parked now, kept up to date from call events, and the settings;

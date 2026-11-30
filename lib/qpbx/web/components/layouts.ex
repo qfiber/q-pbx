@@ -470,6 +470,8 @@ defmodule QPBX.Web.Layouts do
            {gettext("Feature codes"), ~p"/app/feature-codes", "nav-feature-codes",
             "hero-hashtag"},
            {gettext("Outbound routes"), ~p"/app/routes", "nav-routes", "hero-arrows-right-left"},
+           {gettext("Who can call what"), ~p"/app/dial-rules", "nav-dial-rules",
+            "hero-no-symbol"},
            {gettext("Number format"), ~p"/app/number-format", "nav-number-format",
             "hero-adjustments-horizontal"}
          ]},

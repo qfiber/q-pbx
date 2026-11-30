@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-8 done; next task 4-9 (dial rules). Phases 1 to 3 done.
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-9 done; next task 4-10 (SIP capture and ladder). Phases 1 to 3 done.
 **Last updated:** 2026-11-28
 
 ## Phase 1 goal
@@ -41,6 +41,25 @@ Kamailio gets its real config.
 
 ## Done
 
+- 4-9 Dial rules (done, 2026-11-30): "Who can call what" (`/app/dial-rules`, Routing menu).
+  Rules allow or block numbers written the way people dial (`052XXXXXXX`, `00.`, `0[2-4]X.`;
+  live examples of what a pattern matches, a legend, mistakes explained in words), for
+  everyone, a permission group or one extension; the most specific wins, then the most exact
+  pattern, so order never matters. Presets (block abroad, block all outside numbers, mobiles
+  only for Israeli numbering). "Try a number" answers in one sentence ("0521234567: allowed by
+  the group's rule “Mobiles”. It goes out on the route Israel through Bezeq.") from the same
+  code and snapshot as a real call. Every path to a carrier is checked: dialling, click-to-call,
+  the extension's own forwarding and follow-me (so `*72` cannot get round a block), ring groups
+  and number destinations (everyone's rules). A blocked caller hears "you do not have
+  permission" (early media) and gets 403; the call record and the audit log name the rule.
+  API: `/v1/dial-rules`, `/v1/dial-groups`, `POST /v1/dial-rules/check`. Changed on the way: a
+  forward that cannot be taken now goes to voicemail instead of ending the call; a message
+  played before ending a call (a refusal, "not available", a feature code's answer) ends it
+  within 20 seconds even when the phone sends no audio (FreeSWITCH paces the message by the
+  caller's audio; a test caller without audio held the call for minutes). Lab: a
+  blocked number refused without reaching a carrier, then allowed by 101's own rule. Later:
+  rules by time of day, a PIN to override, spend per user. Known: a carrier call that an
+  extension transfers out follows everyone's rules, not that extension's.
 - 4-8 Visual call-flow editor (done, 2026-11-29): `/app/numbers/:id/flow` (a "Call flow" link on
   each number) draws the number's routing as a tree: time conditions (open, closed), IVR menus
   (each key, "add a key", no key, wrong keys), ring groups (members, nobody answers), down to
@@ -783,7 +802,7 @@ Kamailio gets its real config.
 
 ## In progress
 
-- 4-9 Dial rules (next).
+- 4-10 SIP capture and ladder (next).
   (Meow end to end) waits for call control (2-5).
 
 ## Next

@@ -31,6 +31,16 @@ defmodule QPBX.Web.Api.ParityTest do
   ]
 
   @parity %{
+    "tenant/dial_rules_live" => %{
+      "add" => "POST /v1/dial-rules",
+      "delete" => "DELETE /v1/dial-rules/:id",
+      # A preset adds rules.
+      "preset" => "POST /v1/dial-rules",
+      "try" => "POST /v1/dial-rules/check",
+      "add_group" => "POST /v1/dial-groups",
+      "member" => "PATCH /v1/dial-groups/:id",
+      "delete_group" => "DELETE /v1/dial-groups/:id"
+    },
     "tenant/call_flow_live" => %{
       "search" => "GET /v1/extensions",
       "assign" => @flow,

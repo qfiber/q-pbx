@@ -199,6 +199,8 @@ defmodule QPBX.Telephony.ESLTest do
       event(fs, %{"Event-Name" => "CHANNEL_PROGRESS", "Unique-ID" => "call-miss"})
       complete(fs, "call-miss", id, "NO_ANSWER")
       # No mailbox: the caller hears "not available" (early media), then the call is refused.
+      # Whatever the caller's audio does, the call ends in 20 seconds.
+      assert %{app: "sched_hangup", arg: "+20 NO_ANSWER"} = recv_sendmsg(fs, "call-miss")
       assert %{app: "pre_answer"} = recv_sendmsg(fs, "call-miss")
       assert %{app: "sleep"} = recv_sendmsg(fs, "call-miss")
 

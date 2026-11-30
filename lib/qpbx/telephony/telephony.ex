@@ -107,6 +107,13 @@ defmodule QPBX.Telephony do
     to: QPBX.Telephony.ClickToCall,
     as: :transfer
 
+  @doc """
+  "Try a number": what would happen if an extension (`ext_id`, or nil for the tenant's own
+  routing) dialled `dialed` (`QPBX.Telephony.DialCheck`).
+  """
+  def explain_dial(%QPBX.Core.Scope{kind: :tenant, tenant_id: tid}, ext_id, dialed),
+    do: QPBX.Telephony.DialCheck.explain(tid, ext_id, dialed)
+
   defdelegate record_call(scope, call_id, want, actor),
     to: QPBX.Telephony.ClickToCall,
     as: :record

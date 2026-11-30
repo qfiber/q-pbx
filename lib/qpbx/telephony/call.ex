@@ -405,6 +405,27 @@ defmodule QPBX.Telephony.Call do
 
   ## Doing
 
+  # Refused by Q-PBX for a reason the caller is told (a dial rule): the call record keeps it.
+  defp run(%{op: :reject, say: prompt, cause: cause} = a, s) do
+    Connection.execute(s.call.uuid, "set", "qpbx_note=#{a.note}", Ecto.UUID.generate())
+
+    if rule = a[:dial_rule] do
+      QPBX.Core.audit(
+        {:system, "dial rules"},
+        "call.blocked",
+        %QPBX.Core.Tenant{id: s.tenant_id},
+        %{
+          number: s.call.destination,
+          from: s.caller_ext && s.caller_ext.number,
+          rule: rule.name || rule.pattern,
+          rule_id: rule.id
+        }
+      )
+    end
+
+    say_unanswered(prompt, cause, s)
+  end
+
   defp run(%{op: :reject, cause: cause}, s) do
     Connection.hangup(s.call.uuid, cause)
     %{s | action: nil}
@@ -568,7 +589,10 @@ defmodule QPBX.Telephony.Call do
   # A message as early media (not answered: no call record as answered, no charge to an outside
   # caller), then the call is refused with `cause`.
   defp say_unanswered(prompt, cause, s) do
+    # sleep and playback are paced by the caller's audio: a phone that sends none would hold
+    # the call; it ends after 20 seconds whatever happens.
     for {app, arg} <- [
+          {"sched_hangup", "+20 #{cause}"},
           {"pre_answer", ""},
           {"sleep", "500"},
           {"playback", prompt},
@@ -582,6 +606,7 @@ defmodule QPBX.Telephony.Call do
   # Answers, says one prompt (a feature code's result) and hangs up.
   defp say(prompt, s) do
     for {app, arg} <- [
+          {"sched_hangup", "+20 NORMAL_CLEARING"},
           {"answer", ""},
           {"sleep", "500"},
           {"playback", prompt},

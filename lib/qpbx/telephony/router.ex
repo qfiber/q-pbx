@@ -51,6 +51,8 @@ defmodule QPBX.Telephony.Router do
 
   defp from_device(call, from, %{tenant: t} = ctx) do
     dialed = call.destination
+    # Dial rules are decided for the extension that places a call (`by`).
+    ctx = Map.put(ctx, :by, from.id)
     caller = %{number: from.number, name: from.name, external: outside_caller_id(from, t)}
 
     case Enum.find(ctx.platform.emergency, &(&1.number == dialed)) do
@@ -112,7 +114,7 @@ defmodule QPBX.Telephony.Router do
   defp plan_number(target, caller, %{tenant: t} = ctx) do
     case extension(t, target) || ring_group(t, target) do
       %QPBX.Core.RingGroup{} = group ->
-        QPBX.Telephony.RingGroups.route(group, caller, ctx, 0)
+        QPBX.Telephony.RingGroups.route(group, caller, company(ctx), 0)
 
       %{} = ext ->
         ring_extension(ext, caller, ctx, 0)
@@ -166,7 +168,7 @@ defmodule QPBX.Telephony.Router do
         Destinations.route(
           Destinations.of_did(main),
           %{caller | number: caller.external || caller.number},
-          ctx,
+          company(ctx),
           hops,
           Map.get(main, :number)
         )
@@ -177,7 +179,40 @@ defmodule QPBX.Telephony.Router do
   end
 
   @doc false
-  def outbound(e164, caller, %{tenant: t} = ctx) do
+  def outbound(e164, caller, ctx) do
+    case allowed(e164, ctx) do
+      :ok -> routed(e164, caller, ctx)
+      {:blocked, rule} -> blocked(rule)
+    end
+  end
+
+  # Calls the tenant's routing places (a ring group, a number's destination, an IVR) follow
+  # the dial rules for everyone.
+  defp company(ctx), do: Map.delete(ctx, :by)
+
+  @doc """
+  The dial rules for a number placed by `ctx[:by]` (an extension id, or nil): `:ok` or
+  `{:blocked, rule}` (`QPBX.Core.DialRules`).
+  """
+  def allowed(e164, %{tenant: t} = ctx) do
+    case QPBX.Core.dial_decision(Map.get(t, :dial_rules), ctx[:by], e164) do
+      {:block, rule, _level} -> {:blocked, rule}
+      _ -> :ok
+    end
+  end
+
+  # The caller hears that it is not allowed; the call record names the rule.
+  defp blocked(rule) do
+    %{
+      op: :reject,
+      cause: "OUTGOING_CALL_BARRED",
+      say: "ivr/ivr-not_have_permission.wav",
+      note: "dial rule: " <> (rule.name || rule.pattern),
+      dial_rule: rule
+    }
+  end
+
+  defp routed(e164, caller, %{tenant: t} = ctx) do
     case Numbers.select_route(e164, t.routes) do
       nil ->
         reject("NO_ROUTE_DESTINATION")
@@ -294,6 +329,9 @@ defmodule QPBX.Telephony.Router do
     do: reject("NO_ROUTE_DESTINATION")
 
   def ring_extension(ext, caller, %{tenant: t} = ctx, hops) do
+    # Its forwarding and follow-me go out on its behalf.
+    ctx = Map.put(ctx, :by, ext.id)
+
     cond do
       ext.forward_always ->
         forward(ext.forward_always, caller, ctx, hops + 1, reject("NO_ROUTE_DESTINATION"))
@@ -336,7 +374,14 @@ defmodule QPBX.Telephony.Router do
   defp after_no_answer(ext, caller, ctx, hops) do
     final =
       if ext.forward_no_answer,
-        do: forward(ext.forward_no_answer, caller, ctx, hops + 1, reject("NO_ANSWER")),
+        do:
+          forward(
+            ext.forward_no_answer,
+            caller,
+            ctx,
+            hops + 1,
+            voicemail(ext, :unavailable, reject("NO_ANSWER"))
+          ),
         else: voicemail(ext, :unavailable, reject("NO_ANSWER"))
 
     if ext.follow_me_enabled and ext.follow_me_numbers != [] do
@@ -362,7 +407,14 @@ defmodule QPBX.Telephony.Router do
 
   defp on_busy(ext, caller, ctx, hops) do
     if ext.forward_busy,
-      do: forward(ext.forward_busy, caller, ctx, hops + 1, reject("USER_BUSY")),
+      do:
+        forward(
+          ext.forward_busy,
+          caller,
+          ctx,
+          hops + 1,
+          voicemail(ext, :busy, reject("USER_BUSY"))
+        ),
       else: voicemail(ext, :busy, reject("USER_BUSY"))
   end
 
@@ -377,7 +429,11 @@ defmodule QPBX.Telephony.Router do
 
       String.starts_with?(target, "+") ->
         # Out to the carrier: the tenant's number is shown (carriers refuse foreign caller IDs).
-        outbound(target, %{caller | external: caller.external || first_did(t)}, ctx)
+        # A forward the dial rules block is not taken: the call goes on as if there were none.
+        case outbound(target, %{caller | external: caller.external || first_did(t)}, ctx) do
+          %{dial_rule: _} -> otherwise
+          action -> action
+        end
 
       true ->
         otherwise
@@ -413,6 +469,13 @@ defmodule QPBX.Telephony.Router do
   def outside_meta([], _ctx), do: nil
 
   def outside_meta(numbers, %{tenant: t} = ctx) do
+    case Enum.filter(numbers, &(allowed(&1, ctx) == :ok)) do
+      [] -> nil
+      allowed -> riskiest(allowed, t, ctx)
+    end
+  end
+
+  defp riskiest(numbers, t, ctx) do
     numbers
     |> Enum.map(
       &%{
@@ -449,7 +512,8 @@ defmodule QPBX.Telephony.Router do
   @doc false
   # An outside number rung with others: through the first trunk of its route.
   def outside_leg(number, caller, %{tenant: t} = ctx) do
-    with %{} = route <- Numbers.select_route(number, t.routes),
+    with :ok <- allowed(number, ctx),
+         %{} = route <- Numbers.select_route(number, t.routes),
          [id | _] <- route.trunk_ids,
          %{enabled: true} = trunk <- ctx.platform.trunks[id] do
       cid =

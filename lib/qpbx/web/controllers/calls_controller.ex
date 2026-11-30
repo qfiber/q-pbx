@@ -4,7 +4,7 @@ defmodule QPBX.Web.CallsController do
   alias QPBX.Core.User
 
   @header ~w(started_at answered_at ended_at direction leg caller_number caller_name destination
-             disposition hangup_cause duration billsec call_uuid)a
+             disposition hangup_cause note duration billsec call_uuid)a
 
   def export(conn, params) do
     if User.role(conn.assigns.current_account) == "tenant_admin" do

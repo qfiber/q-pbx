@@ -26,8 +26,8 @@ msgstr "الإجراءات"
 msgid "Allowed destination classes"
 msgstr "فئات الوجهات المسموح بها"
 
-#: lib/qpbx/web/components/layouts.ex:542
-#: lib/qpbx/web/components/layouts.ex:554
+#: lib/qpbx/web/components/layouts.ex:544
+#: lib/qpbx/web/components/layouts.ex:556
 #, elixir-autogen, elixir-format
 msgid "Attempting to reconnect"
 msgstr "جارٍ محاولة إعادة الاتصال"
@@ -304,7 +304,7 @@ msgid "Premium"
 msgstr "خدمات مميزة"
 
 #: lib/qpbx/web/live/platform/plans_live.ex:321
-#: lib/qpbx/web/live/tenant/calls_live.ex:154
+#: lib/qpbx/web/live/tenant/calls_live.ex:155
 #, elixir-autogen, elixir-format
 msgid "Recording"
 msgstr "التسجيل"
@@ -361,7 +361,7 @@ msgstr "إعداد حسابك"
 msgid "Setup link for %{email} (also emailed). It works once and expires in 48 hours:"
 msgstr "رابط الإعداد لـ %{email} (أُرسل بالبريد أيضًا). يعمل مرة واحدة وتنتهي صلاحيته خلال 48 ساعة:"
 
-#: lib/qpbx/web/components/layouts.ex:549
+#: lib/qpbx/web/components/layouts.ex:551
 #, elixir-autogen, elixir-format
 msgid "Something went wrong!"
 msgstr "حدث خطأ ما!"
@@ -444,7 +444,7 @@ msgstr "غير محدود"
 msgid "Verify"
 msgstr "تحقّق"
 
-#: lib/qpbx/web/components/layouts.ex:537
+#: lib/qpbx/web/components/layouts.ex:539
 #, elixir-autogen, elixir-format
 msgid "We can't find the internet"
 msgstr "تعذّر الاتصال بالإنترنت"
@@ -991,8 +991,8 @@ msgid "Each extension rings all of its devices. Each device has its own SIP logi
 msgstr "كل تحويلة ترنّ على جميع أجهزتها. لكل جهاز حساب SIP خاص به."
 
 #: lib/qpbx/web/live/platform/plans_live.ex:144
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:269
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:272
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:274
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:277
 #: lib/qpbx/web/live/tenant/routes_live.ex:154
 #, elixir-autogen, elixir-format
 msgid "Edit"
@@ -1051,6 +1051,7 @@ msgstr "تم حذف التحويلة %{number}."
 #: lib/qpbx/web/components/layouts.ex:454
 #: lib/qpbx/web/live/platform/plans_live.ex:119
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:101
+#: lib/qpbx/web/live/tenant/dial_rules_live.ex:183
 #: lib/qpbx/web/live/tenant/extensions_live.ex:10
 #: lib/qpbx/web/live/tenant/extensions_live.ex:62
 #, elixir-autogen, elixir-format
@@ -1236,7 +1237,7 @@ msgstr "الرقم"
 msgid "Number (e.g. 100)"
 msgstr "الرقم (مثلًا 100)"
 
-#: lib/qpbx/web/components/layouts.ex:473
+#: lib/qpbx/web/components/layouts.ex:475
 #: lib/qpbx/web/live/tenant/number_format_live.ex:8
 #: lib/qpbx/web/live/tenant/number_format_live.ex:65
 #, elixir-autogen, elixir-format
@@ -1260,6 +1261,7 @@ msgstr "الترقيم"
 #: lib/qpbx/web/live/platform/dashboard_live.ex:147
 #: lib/qpbx/web/live/platform/dids_live.ex:14
 #: lib/qpbx/web/live/platform/dids_live.ex:85
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:220
 #: lib/qpbx/web/live/tenant/home_live.ex:191
 #: lib/qpbx/web/live/tenant/numbers_live.ex:15
 #: lib/qpbx/web/live/tenant/numbers_live.ex:92
@@ -1273,7 +1275,7 @@ msgstr "الأرقام"
 msgid "Numbers can be typed the local way, for example 02-123-4567."
 msgstr "يمكن كتابة الأرقام بالطريقة المحلية، مثلًا 02-123-4567."
 
-#: lib/qpbx/web/components/layouts.ex:479
+#: lib/qpbx/web/components/layouts.ex:481
 #: lib/qpbx/web/live/tenant/office_ips_live.ex:14
 #: lib/qpbx/web/live/tenant/office_ips_live.ex:75
 #, elixir-autogen, elixir-format
@@ -1800,7 +1802,7 @@ msgstr "إرفاق التسجيل الصوتي بالبريد"
 msgid "Back to the extension"
 msgstr "العودة إلى التحويلة"
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:212
+#: lib/qpbx/web/live/tenant/calls_live.ex:213
 #: lib/qpbx/web/live/tenant/mailbox_live.ex:207
 #, elixir-autogen, elixir-format
 msgid "Busy"
@@ -1867,7 +1869,7 @@ msgstr "مسموعة"
 msgid "Length"
 msgstr "المدة"
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:161
+#: lib/qpbx/web/live/tenant/calls_live.ex:162
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:207
 #: lib/qpbx/web/live/tenant/prompts_live.ex:116
 #: lib/qpbx/web/live/tenant/prompts_live.ex:190
@@ -2003,8 +2005,8 @@ msgstr "الوقت"
 msgid "Without a greeting callers hear a standard one with the extension number. A temporary greeting, while it exists, is played instead of the others."
 msgstr "بدون تحية يسمع المتصلون تحية قياسية برقم التحويلة. التحية المؤقتة، ما دامت موجودة، تُشغَّل بدلًا من غيرها."
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:195
-#: lib/qpbx/web/live/tenant/calls_live.ex:211
+#: lib/qpbx/web/live/tenant/calls_live.ex:196
+#: lib/qpbx/web/live/tenant/calls_live.ex:212
 #, elixir-autogen, elixir-format
 msgid "Answered"
 msgstr "تم الرد"
@@ -2012,19 +2014,19 @@ msgstr "تم الرد"
 #: lib/qpbx/web/components/layouts.ex:458
 #: lib/qpbx/web/live/tenant/calls_live.ex:15
 #: lib/qpbx/web/live/tenant/calls_live.ex:79
-#: lib/qpbx/web/live/tenant/calls_live.ex:194
+#: lib/qpbx/web/live/tenant/calls_live.ex:195
 #, elixir-autogen, elixir-format
 msgid "Calls"
 msgstr "المكالمات"
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:190
+#: lib/qpbx/web/live/tenant/calls_live.ex:191
 #, elixir-autogen, elixir-format
 msgid "Day"
 msgstr "اليوم"
 
 #: lib/qpbx/web/live/tenant/calls_live.ex:98
 #: lib/qpbx/web/live/tenant/calls_live.ex:143
-#: lib/qpbx/web/live/tenant/calls_live.ex:191
+#: lib/qpbx/web/live/tenant/calls_live.ex:192
 #, elixir-autogen, elixir-format
 msgid "Direction"
 msgstr "الاتجاه"
@@ -2044,27 +2046,27 @@ msgstr "كل الأطراف"
 msgid "Export CSV"
 msgstr "تصدير CSV"
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:214
+#: lib/qpbx/web/live/tenant/calls_live.ex:215
 #, elixir-autogen, elixir-format
 msgid "Failed"
 msgstr "فشلت"
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:207
+#: lib/qpbx/web/live/tenant/calls_live.ex:208
 #, elixir-autogen, elixir-format
 msgid "Inbound"
 msgstr "واردة"
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:209
+#: lib/qpbx/web/live/tenant/calls_live.ex:210
 #, elixir-autogen, elixir-format
 msgid "Internal"
 msgstr "داخلية"
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:183
+#: lib/qpbx/web/live/tenant/calls_live.ex:184
 #, elixir-autogen, elixir-format
 msgid "Last 14 days"
 msgstr "آخر 14 يومًا"
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:171
+#: lib/qpbx/web/live/tenant/calls_live.ex:172
 #, elixir-autogen, elixir-format
 msgid "Newer"
 msgstr "أحدث"
@@ -2074,7 +2076,7 @@ msgstr "أحدث"
 msgid "No calls found."
 msgstr "لم يتم العثور على مكالمات."
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:188
+#: lib/qpbx/web/live/tenant/calls_live.ex:189
 #: lib/qpbx/web/live/tenant/home_live.ex:205
 #: lib/qpbx/web/live/tenant/home_live.ex:268
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:241
@@ -2082,7 +2084,7 @@ msgstr "لم يتم العثور على مكالمات."
 msgid "No calls yet."
 msgstr "لا توجد مكالمات بعد."
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:213
+#: lib/qpbx/web/live/tenant/calls_live.ex:214
 #, elixir-autogen, elixir-format
 msgid "Not answered"
 msgstr "لم يتم الرد"
@@ -2092,7 +2094,7 @@ msgstr "لم يتم الرد"
 msgid "Number contains"
 msgstr "الرقم يحتوي على"
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:179
+#: lib/qpbx/web/live/tenant/calls_live.ex:180
 #, elixir-autogen, elixir-format
 msgid "Older"
 msgstr "أقدم"
@@ -2102,7 +2104,7 @@ msgstr "أقدم"
 msgid "One row per call"
 msgstr "سطر واحد لكل مكالمة"
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:208
+#: lib/qpbx/web/live/tenant/calls_live.ex:209
 #, elixir-autogen, elixir-format
 msgid "Outbound"
 msgstr "صادرة"
@@ -2125,8 +2127,8 @@ msgstr "بحث"
 msgid "Show"
 msgstr "عرض"
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:151
-#: lib/qpbx/web/live/tenant/calls_live.ex:198
+#: lib/qpbx/web/live/tenant/calls_live.ex:152
+#: lib/qpbx/web/live/tenant/calls_live.ex:199
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:247
 #, elixir-autogen, elixir-format
 msgid "Talk time"
@@ -2276,7 +2278,7 @@ msgid "All tenants"
 msgstr "كل المستأجرين"
 
 #: lib/qpbx/web/components/layouts.ex:427
-#: lib/qpbx/web/components/layouts.ex:480
+#: lib/qpbx/web/components/layouts.ex:482
 #: lib/qpbx/web/live/platform/audit_live.ex:13
 #: lib/qpbx/web/live/platform/audit_live.ex:54
 #: lib/qpbx/web/live/tenant/audit_live.ex:14
@@ -2392,7 +2394,7 @@ msgstr[4] "%{count} يومًا"
 msgstr[5] "%{count} يوم"
 
 #: lib/qpbx/web/api/controllers/spec_controller.ex:12
-#: lib/qpbx/web/components/layouts.ex:486
+#: lib/qpbx/web/components/layouts.ex:488
 #: lib/qpbx/web/live/account/api_keys_live.ex:94
 #, elixir-autogen, elixir-format
 msgid "API explorer"
@@ -2405,7 +2407,7 @@ msgid "API key"
 msgstr "مفتاح الواجهة البرمجية"
 
 #: lib/qpbx/web/components/layouts.ex:434
-#: lib/qpbx/web/components/layouts.ex:485
+#: lib/qpbx/web/components/layouts.ex:487
 #: lib/qpbx/web/live/account/api_keys_live.ex:15
 #: lib/qpbx/web/live/account/api_keys_live.ex:89
 #, elixir-autogen, elixir-format
@@ -2706,7 +2708,7 @@ msgstr "تمت إضافة خطاف الويب."
 msgid "Webhook removed."
 msgstr "تمت إزالة خطاف الويب."
 
-#: lib/qpbx/web/components/layouts.ex:484
+#: lib/qpbx/web/components/layouts.ex:486
 #: lib/qpbx/web/live/tenant/webhooks_live.ex:14
 #: lib/qpbx/web/live/tenant/webhooks_live.ex:69
 #, elixir-autogen, elixir-format
@@ -2804,7 +2806,7 @@ msgid "Alertmanager"
 msgstr "Alertmanager"
 
 #: lib/qpbx/web/components/layouts.ex:426
-#: lib/qpbx/web/components/layouts.ex:478
+#: lib/qpbx/web/components/layouts.ex:480
 #: lib/qpbx/web/live/account/alerts_live.ex:21
 #: lib/qpbx/web/live/account/alerts_live.ex:208
 #, elixir-autogen, elixir-format
@@ -2994,7 +2996,7 @@ msgid "Resolved."
 msgstr "تم الحل."
 
 #: lib/qpbx/web/components/layouts.ex:415
-#: lib/qpbx/web/components/layouts.ex:476
+#: lib/qpbx/web/components/layouts.ex:478
 #: lib/qpbx/web/live/account/notifications_live.ex:115
 #, elixir-autogen, elixir-format
 msgid "Security"
@@ -3253,7 +3255,7 @@ msgstr "مرحبًا، %{name}"
 msgid "Instant changes"
 msgstr "تغييرات فورية"
 
-#: lib/qpbx/web/components/layouts.ex:482
+#: lib/qpbx/web/components/layouts.ex:484
 #, elixir-autogen, elixir-format
 msgid "Integrations"
 msgstr "التكاملات"
@@ -4693,7 +4695,7 @@ msgstr "أعطه اسمًا غير مستخدم بعد."
 msgid "Goodbye"
 msgstr "مع السلامة"
 
-#: lib/qpbx/web/call_flow.ex:164
+#: lib/qpbx/web/call_flow.ex:157
 #: lib/qpbx/web/components/destination_fields.ex:116
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:117
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:162
@@ -4996,7 +4998,7 @@ msgstr "بالتناوب"
 msgid "The call goes to"
 msgstr "تذهب المكالمة إلى"
 
-#: lib/qpbx/web/call_flow.ex:134
+#: lib/qpbx/web/call_flow.ex:98
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:292
 #, elixir-autogen, elixir-format
 msgid "When nobody answers"
@@ -5272,7 +5274,7 @@ msgstr "بدّل الشرط الزمني يدويًا"
 msgid "A greeting, then callers press a key to choose where to go."
 msgstr "ترحيب، ثم يضغط المتصلون مفتاحًا لاختيار وجهتهم."
 
-#: lib/qpbx/web/call_flow.ex:96
+#: lib/qpbx/web/call_flow.ex:122
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:349
 #, elixir-autogen, elixir-format
 msgid "Add a key"
@@ -5341,7 +5343,7 @@ msgstr "قائمة رد آلي جديدة"
 msgid "No IVR menus yet."
 msgstr "لا توجد قوائم رد آلي بعد."
 
-#: lib/qpbx/web/call_flow.ex:109
+#: lib/qpbx/web/call_flow.ex:133
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:367
 #, elixir-autogen, elixir-format
 msgid "No key pressed"
@@ -5373,7 +5375,7 @@ msgstr "انتظار المفتاح (بالثواني)"
 msgid "When nothing works"
 msgstr "عندما لا ينجح شيء"
 
-#: lib/qpbx/web/call_flow.ex:114
+#: lib/qpbx/web/call_flow.ex:134
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:379
 #, elixir-autogen, elixir-format
 msgid "Wrong keys"
@@ -6085,7 +6087,7 @@ msgid "Recording rule saved."
 msgstr "تم حفظ قاعدة التسجيل."
 
 #: lib/qpbx/web/components/layouts.ex:459
-#: lib/qpbx/web/components/layouts.ex:496
+#: lib/qpbx/web/components/layouts.ex:498
 #: lib/qpbx/web/live/tenant/recordings_live.ex:20
 #: lib/qpbx/web/live/tenant/recordings_live.ex:103
 #, elixir-autogen, elixir-format
@@ -6142,9 +6144,9 @@ msgstr "أزال تسجيلًا"
 msgid "started or stopped recording a call"
 msgstr "بدأ أو أوقف تسجيل مكالمة"
 
-#: lib/qpbx/web/call_flow.ex:147
-#: lib/qpbx/web/call_flow.ex:167
-#: lib/qpbx/web/call_flow.ex:169
+#: lib/qpbx/web/call_flow.ex:140
+#: lib/qpbx/web/call_flow.ex:160
+#: lib/qpbx/web/call_flow.ex:168
 #, elixir-autogen, elixir-format
 msgid "(removed)"
 msgstr "(محذوف)"
@@ -6166,17 +6168,17 @@ msgstr "عودة إلى"
 msgid "Call flow"
 msgstr "مسار المكالمة"
 
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:310
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:315
 #, elixir-autogen, elixir-format
 msgid "Drop here to add a key"
 msgstr "أفلت هنا لإضافة مفتاح"
 
-#: lib/qpbx/web/call_flow.ex:88
+#: lib/qpbx/web/call_flow.ex:117
 #, elixir-autogen, elixir-format
 msgid "Key %{key}"
 msgstr "المفتاح %{key}"
 
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:311
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:316
 #, elixir-autogen, elixir-format
 msgid "Nowhere yet: drop or click to choose"
 msgstr "لا وجهة بعد: أفلت عنصرًا أو انقر للاختيار"
@@ -6186,18 +6188,18 @@ msgstr "لا وجهة بعد: أفلت عنصرًا أو انقر للاختيا
 msgid "Other"
 msgstr "أخرى"
 
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:290
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:295
 #, elixir-autogen, elixir-format
 msgid "Remove this branch?"
 msgstr "إزالة هذا الفرع؟"
 
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:276
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:281
 #, elixir-autogen, elixir-format
 msgid "Rings: %{members}"
 msgstr "يرن على: %{members}"
 
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:289
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:293
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:294
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:298
 #, elixir-autogen, elixir-format
 msgid "Send nowhere"
 msgstr "بلا وجهة"
@@ -6207,12 +6209,12 @@ msgstr "بلا وجهة"
 msgid "That branch is not known."
 msgstr "هذا الفرع غير معروف."
 
-#: lib/qpbx/web/call_flow.ex:268
+#: lib/qpbx/web/call_flow.ex:253
 #, elixir-autogen, elixir-format
 msgid "That change was refused."
 msgstr "تم رفض هذا التغيير."
 
-#: lib/qpbx/web/call_flow.ex:158
+#: lib/qpbx/web/call_flow.ex:151
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:109
 #, elixir-autogen, elixir-format
 msgid "Voicemail of %{ext}"
@@ -6223,7 +6225,7 @@ msgstr "البريد الصوتي لـ %{ext}"
 msgid "Where calls to this number go. Drag an item onto a branch, or click it and then the branch."
 msgstr "إلى أين تذهب المكالمات الواردة إلى هذا الرقم. اسحب عنصرًا إلى فرع، أو انقر عليه ثم على الفرع."
 
-#: lib/qpbx/web/call_flow.ex:246
+#: lib/qpbx/web/call_flow.ex:231
 #, elixir-autogen, elixir-format
 msgid "every key is used"
 msgstr "كل المفاتيح مستخدمة"
@@ -6232,3 +6234,351 @@ msgstr "كل المفاتيح مستخدمة"
 #, elixir-autogen, elixir-format
 msgid "Pick an item from the list first, or drag it here."
 msgstr "اختر عنصرًا من القائمة أولًا، أو اسحبه إلى هنا."
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:102
+#, elixir-autogen, elixir-format
+msgid "%{number} is an emergency number: always allowed."
+msgstr "%{number} رقم طوارئ: مسموح دائمًا."
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:106
+#, elixir-autogen, elixir-format
+msgid "%{number} is inside the company (an extension, a ring group or a feature code): dial rules do not apply."
+msgstr "%{number} داخل الشركة (تحويلة أو مجموعة رنين أو رمز ميزة): لا تنطبق قواعد الاتصال."
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:116
+#, elixir-autogen, elixir-format
+msgid "%{number} is one of the company's own numbers: the call stays inside."
+msgstr "%{number} أحد أرقام الشركة: تبقى المكالمة في الداخل."
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:132
+#, elixir-autogen, elixir-format
+msgid "%{number}: allowed (%{why}), but no outbound route carries it. Add one under Outbound routes."
+msgstr "%{number}: مسموح (%{why})، لكن لا يوجد مسار صادر يحمله. أضف مسارًا في المسارات الصادرة."
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:140
+#, elixir-autogen, elixir-format
+msgid "%{number}: allowed (%{why}). It goes out on the route %{route} through %{trunks}."
+msgstr "%{number}: مسموح (%{why}). يخرج عبر المسار %{route} من خلال %{trunks}."
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:121
+#, elixir-autogen, elixir-format
+msgid "%{number}: blocked by %{rule}."
+msgstr "%{number}: محظور بواسطة %{rule}."
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:125
+#, elixir-autogen, elixir-format
+msgid "%{number}: not allowed by the plan (%{class} numbers)."
+msgstr "%{number}: غير مسموح في الباقة (أرقام %{class})."
+
+#: lib/qpbx/web/live/tenant/dial_rules_live.ex:96
+#, elixir-autogen, elixir-format
+msgid "1 rule added."
+msgid_plural "%{count} rules added."
+msgstr[0] "أُضيفت %{count} قاعدة."
+msgstr[1] "أُضيفت قاعدة واحدة."
+msgstr[2] "أُضيفت قاعدتان."
+msgstr[3] "أُضيفت %{count} قواعد."
+msgstr[4] "أُضيفت %{count} قاعدة."
+msgstr[5] "أُضيفت %{count} قاعدة."
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:175
+#, elixir-autogen, elixir-format
+msgid "Add a rule"
+msgstr "إضافة قاعدة"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:359
+#, elixir-autogen, elixir-format
+msgid "Add an extension…"
+msgstr "إضافة تحويلة…"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:308
+#, elixir-autogen, elixir-format
+msgid "Add the group"
+msgstr "إضافة المجموعة"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:259
+#, elixir-autogen, elixir-format
+msgid "Add the rule"
+msgstr "إضافة القاعدة"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:15
+#, elixir-autogen, elixir-format
+msgid "All outside numbers"
+msgstr "كل الأرقام الخارجية"
+
+#: lib/qpbx/web/live/tenant/dial_rules_live.ex:210
+#, elixir-autogen, elixir-format
+msgid "Allow or block numbers, written the way you dial them. Emergency numbers are always allowed."
+msgstr "اسمح بالأرقام أو احظرها، مكتوبة كما تطلبها. أرقام الطوارئ مسموحة دائمًا."
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:192
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:379
+#, elixir-autogen, elixir-format
+msgid "Allowed"
+msgstr "مسموح"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:20
+#, elixir-autogen, elixir-format
+msgid "Block all outside numbers"
+msgstr "حظر كل الأرقام الخارجية"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:19
+#, elixir-autogen, elixir-format
+msgid "Block calls abroad"
+msgstr "حظر المكالمات إلى الخارج"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:192
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:379
+#, elixir-autogen, elixir-format
+msgid "Blocked"
+msgstr "محظور"
+
+#: lib/qpbx/web/live/tenant/calls_live.ex:221
+#, elixir-autogen, elixir-format
+msgid "Blocked by the dial rule %{rule}"
+msgstr "محظورة بقاعدة الاتصال %{rule}"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:14
+#, elixir-autogen, elixir-format
+msgid "Calls abroad"
+msgstr "المكالمات إلى الخارج"
+
+#: lib/qpbx/web/live/tenant/dial_rules_live.ex:177
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:412
+#, elixir-autogen, elixir-format
+msgid "Everyone"
+msgstr "الجميع"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:416
+#, elixir-autogen, elixir-format
+msgid "Extension %{number} %{name}"
+msgstr "التحويلة %{number} %{name}"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:184
+#, elixir-autogen, elixir-format
+msgid "For"
+msgstr "لـ"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:296
+#, elixir-autogen, elixir-format
+msgid "Give several extensions the same rules, for example Reception: local numbers and mobiles only."
+msgstr "امنح عدة تحويلات القواعد نفسها، مثل الاستقبال: الأرقام المحلية والجوالات فقط."
+
+#: lib/qpbx/web/live/tenant/dial_rules_live.ex:122
+#, elixir-autogen, elixir-format
+msgid "Group %{name} added. Add its extensions and its rules."
+msgstr "أُضيفت المجموعة %{name}. أضف تحويلاتها وقواعدها."
+
+#: lib/qpbx/web/live/tenant/dial_rules_live.ex:158
+#, elixir-autogen, elixir-format
+msgid "Group %{name} removed with its rules."
+msgstr "أُزيلت المجموعة %{name} مع قواعدها."
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:413
+#, elixir-autogen, elixir-format
+msgid "Group: %{name}"
+msgstr "المجموعة: %{name}"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:232
+#, elixir-autogen, elixir-format
+msgid "Matches numbers like %{examples}."
+msgstr "يطابق أرقامًا مثل %{examples}."
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:16
+#, elixir-autogen, elixir-format
+msgid "Mobiles"
+msgstr "الجوالات"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:21
+#, elixir-autogen, elixir-format
+msgid "Mobiles only"
+msgstr "الجوالات فقط"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:256
+#, elixir-autogen, elixir-format
+msgid "Name (optional)"
+msgstr "الاسم (اختياري)"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:304
+#, elixir-autogen, elixir-format
+msgid "New group"
+msgstr "مجموعة جديدة"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:370
+#, elixir-autogen, elixir-format
+msgid "No rules of its own yet: add them above, for this group."
+msgstr "لا قواعد خاصة بها بعد: أضفها في الأعلى لهذه المجموعة."
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:369
+#, elixir-autogen, elixir-format
+msgid "No rules: every number is allowed (within the plan)."
+msgstr "لا قواعد: كل الأرقام مسموحة (ضمن الباقة)."
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:55
+#, elixir-autogen, elixir-format
+msgid "Number dialled"
+msgstr "الرقم المطلوب"
+
+#: lib/qpbx/web/live/tenant/dial_rules_live.ex:180
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:293
+#, elixir-autogen, elixir-format
+msgid "Permission groups"
+msgstr "مجموعات الصلاحيات"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:261
+#, elixir-autogen, elixir-format
+msgid "Quick start:"
+msgstr "بداية سريعة:"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:339
+#, elixir-autogen, elixir-format
+msgid "Remove the group"
+msgstr "إزالة المجموعة"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:392
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:395
+#, elixir-autogen, elixir-format
+msgid "Remove the rule"
+msgstr "إزالة القاعدة"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:336
+#, elixir-autogen, elixir-format
+msgid "Remove this group and its rules?"
+msgstr "إزالة هذه المجموعة وقواعدها؟"
+
+#: lib/qpbx/web/live/tenant/dial_rules_live.ex:69
+#, elixir-autogen, elixir-format
+msgid "Rule added. It applies to the next call."
+msgstr "أُضيفت القاعدة. تُطبق على المكالمة التالية."
+
+#: lib/qpbx/web/live/tenant/dial_rules_live.ex:82
+#, elixir-autogen, elixir-format
+msgid "Rule removed."
+msgstr "أُزيلت القاعدة."
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:351
+#, elixir-autogen, elixir-format
+msgid "Take out of the group"
+msgstr "إخراج من المجموعة"
+
+#: lib/qpbx/web/live/tenant/dial_rules_live.ex:148
+#, elixir-autogen, elixir-format
+msgid "That extension could not be added."
+msgstr "تعذرت إضافة هذه التحويلة."
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:112
+#, elixir-autogen, elixir-format
+msgid "That is not a number that can be dialled from here."
+msgstr "هذا ليس رقمًا يمكن طلبه من هنا."
+
+#: lib/qpbx/web/live/tenant/dial_rules_live.ex:101
+#, elixir-autogen, elixir-format
+msgid "That preset could not be added."
+msgstr "تعذرت إضافة هذا الإعداد الجاهز."
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:43
+#, elixir-autogen, elixir-format
+msgid "The company (a menu, a ring group)"
+msgstr "الشركة (قائمة أو مجموعة رنين)"
+
+#: lib/qpbx/web/live/tenant/dial_rules_live.ex:237
+#, elixir-autogen, elixir-format
+msgid "The most specific rule wins: an extension's own rules first, then its group's, then everyone's; among those, the most exact pattern. No rule: allowed."
+msgstr "تفوز القاعدة الأكثر تحديدًا: قواعد التحويلة نفسها أولًا، ثم قواعد مجموعتها، ثم قواعد الجميع؛ ومن بينها النمط الأدق. بلا قاعدة: مسموح."
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:188
+#, elixir-autogen, elixir-format
+msgid "These numbers are"
+msgstr "هذه الأرقام"
+
+#: lib/qpbx/web/live/tenant/dial_rules_live.ex:91
+#, elixir-autogen, elixir-format
+msgid "Those rules are already there."
+msgstr "هذه القواعد موجودة بالفعل."
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:36
+#, elixir-autogen, elixir-format
+msgid "Try a number"
+msgstr "جرّب رقمًا"
+
+#: lib/qpbx/web/components/layouts.ex:473
+#: lib/qpbx/web/live/tenant/dial_rules_live.ex:21
+#: lib/qpbx/web/live/tenant/dial_rules_live.ex:208
+#, elixir-autogen, elixir-format
+msgid "Who can call what"
+msgstr "من يتصل بماذا"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:40
+#, elixir-autogen, elixir-format
+msgid "Who is calling"
+msgstr "من المتصل"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:148
+#, elixir-autogen, elixir-format
+msgid "by %{rule}"
+msgstr "بواسطة %{rule}"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:432
+#, elixir-autogen, elixir-format
+msgid "e.g. %{examples}"
+msgstr "مثل %{examples}"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:257
+#, elixir-autogen, elixir-format
+msgid "e.g. Mobiles"
+msgstr "مثل الجوالات"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:305
+#, elixir-autogen, elixir-format
+msgid "e.g. Reception"
+msgstr "مثل الاستقبال"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:147
+#, elixir-autogen, elixir-format
+msgid "no rule matches it"
+msgstr "لا تطابقه أي قاعدة"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:155
+#, elixir-autogen, elixir-format
+msgid "the group's rule %{name}"
+msgstr "قاعدة المجموعة %{name}"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:156
+#, elixir-autogen, elixir-format
+msgid "the rule for everyone %{name}"
+msgstr "القاعدة للجميع %{name}"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:154
+#, elixir-autogen, elixir-format
+msgid "this extension's rule %{name}"
+msgstr "قاعدة هذه التحويلة %{name}"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:282
+#, elixir-autogen, elixir-format
+msgid "1 to 9"
+msgstr "من 1 إلى 9"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:281
+#, elixir-autogen, elixir-format
+msgid "2 to 9"
+msgstr "من 2 إلى 9"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:249
+#, elixir-autogen, elixir-format
+msgid "For example %{mobiles} is every mobile number, %{abroad} every number abroad."
+msgstr "مثلًا %{mobiles} كل أرقام الجوال، و%{abroad} كل الأرقام في الخارج."
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:280
+#, elixir-autogen, elixir-format
+msgid "any digit"
+msgstr "أي رقم"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:284
+#, elixir-autogen, elixir-format
+msgid "at the end: anything after"
+msgstr "في النهاية: أي شيء بعدها"
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:283
+#, elixir-autogen, elixir-format
+msgid "one of those digits"
+msgstr "أحد هذه الأرقام"

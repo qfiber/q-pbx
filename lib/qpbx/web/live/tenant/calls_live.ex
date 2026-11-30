@@ -147,6 +147,7 @@ defmodule QPBX.Web.Tenant.CallsLive do
           <.chip tone={if c.disposition == "answered", do: :ok, else: :warm}>
             {outcome(c.disposition)}
           </.chip>
+          <p :if={note(c.note)} class="text-xs text-muted mt-1" dir="auto">{note(c.note)}</p>
         </:col>
         <:col :let={c} label={gettext("Talk time")}>
           <span class="tabular-nums">{duration(c.billsec)}</span>
@@ -215,4 +216,8 @@ defmodule QPBX.Web.Tenant.CallsLive do
 
   defp duration(s),
     do: "#{div(s, 60)}:#{s |> rem(60) |> Integer.to_string() |> String.pad_leading(2, "0")}"
+
+  # Why Q-PBX ended a call (QPBX.Telephony.Cdr's note).
+  defp note("dial rule: " <> rule), do: gettext("Blocked by the dial rule %{rule}", rule: rule)
+  defp note(_), do: nil
 end

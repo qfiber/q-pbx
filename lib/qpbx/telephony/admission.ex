@@ -79,15 +79,20 @@ defmodule QPBX.Telephony.Admission do
   end
 
   defp class_allowed(tid, class, plan) do
+    if class_allowed?(class, plan),
+      do: :ok,
+      else: refuse(tid, :destination_class, "OUTGOING_CALL_BARRED", class)
+  end
+
+  @doc "Whether the plan allows calls to a destination class (no side effects)."
+  def class_allowed?(class, plan) do
     allowed =
       case plan && plan.allowed_destination_classes do
         list when is_list(list) and list != [] -> list
         _ -> @default_classes
       end
 
-    if class in allowed,
-      do: :ok,
-      else: refuse(tid, :destination_class, "OUTGOING_CALL_BARRED", class)
+    class in allowed
   end
 
   defp not_blocked(tid, true),

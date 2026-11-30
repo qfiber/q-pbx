@@ -637,4 +637,98 @@ defmodule QPBX.Telephony.RouterTest do
     a = from_phone("102", ctx)
     assert a.dial =~ "origination_caller_id_name=Evilx,"
   end
+
+  describe "dial rules" do
+    # Rules as the snapshot carries them (QPBX.Core.DialRules.of/2).
+    defp with_rules(ctx, rules, members \\ %{}) do
+      compiled =
+        for {type, target, pattern, action} <- rules do
+          {:ok, p} = QPBX.Core.DialPattern.compile(pattern, NumberRule.israel_default())
+
+          %{
+            id: pattern,
+            name: nil,
+            pattern: pattern,
+            action: action,
+            target_type: type,
+            target_id: target,
+            compiled: p
+          }
+        end
+
+      by = fn t ->
+        compiled |> Enum.filter(&(&1.target_type == t)) |> Enum.group_by(& &1.target_id)
+      end
+
+      put_in(ctx, [:tenant, :dial_rules], %{
+        tenant: Enum.filter(compiled, &(&1.target_type == "tenant")),
+        groups: by.("group"),
+        extensions: by.("extension"),
+        members: members
+      })
+    end
+
+    test "a blocked number is refused with a message and the rule; allowed ones route" do
+      ctx =
+        with_rules(ctx(), [
+          {"tenant", nil, "+.", "block"},
+          {"tenant", nil, "05XXXXXXXX", "allow"}
+        ])
+
+      assert %{op: :reject, cause: "OUTGOING_CALL_BARRED", say: _, note: "dial rule: +."} =
+               from_phone("031234567", ctx)
+
+      assert %{op: :dial, trunk_call: %{e164: "+972521234567"}} = from_phone("0521234567", ctx)
+      # Emergency numbers never reach the rules.
+      assert %{op: :dial, trunk_call: %{emergency: true}} = from_phone("100", ctx)
+      # Extensions are not numbers outside.
+      assert %{op: :dial, ext_id: "ext-102"} = from_phone("102", ctx)
+    end
+
+    test "an extension's own rule and its group's come before everyone's" do
+      rules = [
+        {"tenant", nil, "+.", "block"},
+        {"group", "g1", "03XXXXXXX", "allow"},
+        {"extension", "ext-101", "0312345XX", "block"}
+      ]
+
+      ctx = with_rules(ctx(), rules, %{"ext-101" => "g1"})
+      assert %{op: :dial} = from_phone("039999999", ctx)
+      assert %{op: :reject, note: "dial rule: 0312345XX"} = from_phone("031234567", ctx)
+      assert %{op: :reject} = from_phone("0521234567", ctx)
+    end
+
+    test "forwarding cannot get round them: a blocked forward is not taken" do
+      exts = [ext("101"), ext("102", forward_always: "+441234567890")]
+      ctx = with_rules(ctx(extensions: exts), [{"extension", "ext-102", "00.", "block"}])
+      # 102's own rules decide its forward, whoever calls: the call goes on as if none.
+      assert %{op: :reject, cause: "NO_ROUTE_DESTINATION"} = from_phone("102", ctx)
+      refute Map.has_key?(from_phone("102", ctx), :say)
+
+      exts = [ext("101"), ext("102", forward_no_answer: "+441234567890")]
+      ctx = with_rules(ctx(extensions: exts), [{"extension", "ext-102", "00.", "block"}])
+      assert %{op: :voicemail} = walk(from_phone("102", ctx), [:no_answer])
+    end
+
+    test "follow-me rings only the numbers allowed" do
+      exts = [
+        ext("101"),
+        ext("102", follow_me_enabled: true, follow_me_numbers: ["+441234567890", "+972521234567"])
+      ]
+
+      ctx = with_rules(ctx(extensions: exts), [{"extension", "ext-102", "00.", "block"}])
+      a = walk(from_phone("102", ctx), [:no_answer])
+      assert a.dial =~ "+972521234567" and not (a.dial =~ "+441234567890")
+      assert %{e164: "+972521234567"} = a.trunk_call
+    end
+
+    test "a ring group (the tenant's routing) follows everyone's rules, not the caller's" do
+      ctx =
+        ctx(ring_groups: [group("all", ["+972521234567", "+441234567890"])])
+        |> with_rules([{"extension", "ext-101", "+.", "block"}, {"tenant", nil, "00.", "block"}])
+
+      a = from_phone("600", ctx)
+      assert a.dial =~ "+972521234567" and not (a.dial =~ "+441234567890")
+    end
+  end
 end

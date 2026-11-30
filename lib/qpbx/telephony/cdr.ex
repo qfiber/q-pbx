@@ -20,6 +20,7 @@ defmodule QPBX.Telephony.Cdr do
     field :duration, :integer
     field :billsec, :integer
     field :hangup_cause, :string
+    field :note, :string
     field :disposition, :string
     field :recording_key, :string
     field :inserted_at, :utc_datetime, read_after_writes: true

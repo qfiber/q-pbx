@@ -836,4 +836,53 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert {200, %{"data" => _}} = api(k, :get, "/v1/usage/daily?days=7")
     end
   end
+
+  describe "dial rules" do
+    test "rules and groups through the API; the check says what would happen", %{tok: k, scope: s} do
+      {:ok, ext} = Core.create_extension(s, %{number: "101", name: "A"}, @actor)
+
+      assert {201, %{"data" => %{"id" => id, "pattern" => "+.", "action" => "block"}}} =
+               api(k, :post, "/v1/dial-rules", %{pattern: "+.", action: "block"})
+
+      assert {201, %{"data" => %{"id" => gid}}} =
+               api(k, :post, "/v1/dial-groups", %{name: "Managers", extension_ids: [ext.id]})
+
+      assert {201, _} =
+               api(k, :post, "/v1/dial-rules", %{
+                 pattern: "00.",
+                 action: "allow",
+                 target_type: "group",
+                 target_id: gid,
+                 name: "Abroad"
+               })
+
+      assert {422, %{"error" => %{"details" => %{"pattern" => [msg]}}}} =
+               api(k, :post, "/v1/dial-rules", %{pattern: "52X", action: "block"})
+
+      assert msg =~ "start with 0"
+      assert {200, %{"data" => [_, _]}} = api(k, :get, "/v1/dial-rules")
+      assert {200, %{"data" => [%{"extension_ids" => [_]}]}} = api(k, :get, "/v1/dial-groups")
+
+      Telephony.Cache.clear()
+
+      assert {200, %{"data" => %{"result" => "blocked", "level" => "tenant", "explanation" => e}}} =
+               api(k, :post, "/v1/dial-rules/check", %{number: "031234567"})
+
+      assert e =~ "blocked by the rule for everyone"
+
+      assert {200,
+              %{"data" => %{"result" => r, "rule" => %{"name" => "Abroad"}, "level" => "group"}}} =
+               api(k, :post, "/v1/dial-rules/check", %{number: "00442012345678", extension: "101"})
+
+      assert r in ["allowed", "no_route", "class_refused"]
+      assert {400, _} = api(k, :post, "/v1/dial-rules/check", %{number: "1", extension: "999"})
+
+      assert {200, %{"data" => %{"action" => "allow"}}} =
+               api(k, :patch, "/v1/dial-rules/#{id}", %{action: "allow"})
+
+      assert {204, nil} = api(k, :delete, "/v1/dial-rules/#{id}")
+      assert {204, nil} = api(k, :delete, "/v1/dial-groups/#{gid}")
+      assert {200, %{"data" => []}} = api(k, :get, "/v1/dial-rules")
+    end
+  end
 end

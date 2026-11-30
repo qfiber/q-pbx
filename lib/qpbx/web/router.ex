@@ -199,6 +199,15 @@ defmodule QPBX.Web.Router do
     get "/holidays", TimeConditionController, :holidays
     post "/holidays", TimeConditionController, :create_holiday
     delete "/holidays/:id", TimeConditionController, :delete_holiday
+    get "/dial-rules", DialRuleController, :index
+    post "/dial-rules", DialRuleController, :create
+    post "/dial-rules/check", DialRuleController, :check
+    patch "/dial-rules/:id", DialRuleController, :update
+    delete "/dial-rules/:id", DialRuleController, :delete
+    get "/dial-groups", DialRuleController, :groups
+    post "/dial-groups", DialRuleController, :create_group
+    patch "/dial-groups/:id", DialRuleController, :update_group
+    delete "/dial-groups/:id", DialRuleController, :delete_group
     get "/ring-groups", RingGroupController, :index
     post "/ring-groups", RingGroupController, :create
     get "/ring-groups/:id", RingGroupController, :show
@@ -322,6 +331,7 @@ defmodule QPBX.Web.Router do
       live "/audit", AuditLive, :index
       live "/numbers", NumbersLive, :index
       live "/numbers/:id/flow", CallFlowLive, :show
+      live "/dial-rules", DialRulesLive, :index
       live "/prompts", PromptsLive, :index
       live "/feature-codes", FeatureCodesLive, :index
       live "/parking", ParkingLive, :index

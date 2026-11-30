@@ -2,6 +2,21 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-11-30: Dial rules (4-9)
+
+What: patterns in the dialling form (FreePBX's `X`, `N`, `Z`, `[..]`, `.`), compiled into E.164
+with the tenant's number rule; levels extension, permission group, everyone; at the first level
+with a match the most exact pattern wins, a block over an equally exact allow; no match:
+allowed (the plan's classes and limits still apply). A pattern written with the international
+prefix means "abroad" (the home country excluded unless its code follows), so `00.` does not
+also block local numbers. Rules are decided for the extension placing the call, including its
+own forwards and follow-me; the tenant's routing (ring groups, number destinations, IVRs)
+follows everyone's rules. An extension is in at most one group. Why: one model a non-technical
+person can predict without ordering rules; checking every path to a carrier closes the classic
+bypass (forward your own phone abroad). Rejected: ordered rule lists (first match wins; hard to
+predict), regular expressions, matching the digits as dialled (forwards and the API use E.164),
+groups as a field of the extension (kept with the group so the page shows them together).
+
 ## 2026-11-30: Dial rules and troubleshooting added to phase 4 (4-9 to 4-11)
 
 What: two features made first-class and placed in 1.0, before fax: dial rules written the way
