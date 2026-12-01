@@ -1,0 +1,195 @@
+defmodule QPBX.Web.Platform.TenantImportLive do
+  @moduledoc """
+  Platform admin: importing a FreePBX backup into a tenant (`/platform/tenants/:id/import`,
+  `QPBX.Migration`). The backup (`.tar.gz` from FreePBX's Backup module, up to 200 MB) is
+  uploaded and checked at once: a dry run lists what carries over, item by item, with notes.
+  "Import" then does it (the same steps); the report shows what was done, new SIP passwords and
+  voicemail PINs included (shown once). The uploaded file is deleted when the page closes.
+  """
+  use QPBX.Web, :live_view
+  alias QPBX.Core
+
+  @impl true
+  def mount(%{"id" => id}, _session, socket) do
+    tenant = Core.get_tenant!(id)
+
+    {:ok,
+     socket
+     |> assign(
+       page_title: gettext("Import from FreePBX"),
+       tenant: tenant,
+       path: nil,
+       report: nil,
+       done: false,
+       error: nil
+     )
+     |> allow_upload(:backup, accept: ~w(.gz), max_entries: 1, max_file_size: 200_000_000)}
+  end
+
+  @impl true
+  def terminate(_reason, socket), do: drop(socket)
+
+  # sobelow_skip ["Traversal.FileModule"]
+  # The path is the copy this page made (a fresh name in the temporary folder).
+  defp drop(%{assigns: %{path: p}}) when is_binary(p), do: File.rm(p)
+  defp drop(_), do: :ok
+
+  defp scope(socket), do: %Core.Scope{kind: :tenant, tenant_id: socket.assigns.tenant.id}
+
+  @impl true
+  def handle_event("validate", _, socket), do: {:noreply, socket}
+
+  # sobelow_skip ["Traversal.FileModule"]
+  # The source is LiveView's upload file; the copy a fresh name in the temporary folder.
+  def handle_event("check", _, socket) do
+    drop(socket)
+
+    paths =
+      consume_uploaded_entries(socket, :backup, fn %{path: path}, _entry ->
+        copy = Path.join(System.tmp_dir!(), "freepbx-#{Ecto.UUID.generate()}.tar.gz")
+        File.cp!(path, copy)
+        {:ok, copy}
+      end)
+
+    case paths do
+      [path] ->
+        case QPBX.Migration.freepbx_dry_run(scope(socket), path) do
+          {:ok, report} ->
+            {:noreply, assign(socket, path: path, report: report, done: false, error: nil)}
+
+          {:error, reason} ->
+            File.rm(path)
+            {:noreply, assign(socket, path: nil, report: nil, error: reason)}
+        end
+
+      [] ->
+        {:noreply, assign(socket, error: :no_file)}
+    end
+  end
+
+  def handle_event("import", _, %{assigns: %{path: path}} = socket) when is_binary(path) do
+    case QPBX.Migration.freepbx_import(scope(socket), path, socket.assigns.current_account) do
+      {:ok, report} ->
+        drop(socket)
+
+        {:noreply,
+         socket
+         |> put_flash(:info, gettext("Imported. Check the notes below."))
+         |> assign(path: nil, report: report, done: true)}
+
+      {:error, reason} ->
+        {:noreply, assign(socket, error: reason)}
+    end
+  end
+
+  def handle_event("import", _, socket), do: {:noreply, socket}
+
+  defp status_label(:new), do: gettext("New")
+  defp status_label(:exists), do: gettext("Already here")
+  defp status_label(:partial), do: gettext("With notes")
+  defp status_label(:skipped), do: gettext("Not carried over")
+
+  defp status_tone(:new), do: :ok
+  defp status_tone(:exists), do: :plain
+  defp status_tone(:partial), do: :warm
+  defp status_tone(:skipped), do: :danger
+
+  defp kind_label(:prompt), do: gettext("Recording")
+  defp kind_label(:extension), do: gettext("Extension")
+  defp kind_label(:ring_group), do: gettext("Ring group")
+  defp kind_label(:ivr), do: gettext("IVR menu")
+  defp kind_label(:time_condition), do: gettext("Time condition")
+  defp kind_label(:did), do: gettext("Number")
+
+  defp error_text(:no_file), do: gettext("Choose the backup file first.")
+
+  defp error_text(:not_a_backup),
+    do: gettext("That is not a FreePBX backup (no Core module data in it).")
+
+  defp error_text({:too_large, _}), do: gettext("A file in the backup is too large to import.")
+  defp error_text(_), do: gettext("The backup could not be read.")
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <Layouts.app
+      flash={@flash}
+      locale={@locale}
+      current_account={@current_account}
+      unread={assigns[:unread]}
+      idle_timeout={@idle_timeout}
+    >
+      <.header>
+        {gettext("Import from FreePBX")}
+        <:subtitle>
+          {gettext(
+            "Into %{tenant}: extensions with their phones' passwords, voicemail boxes and greetings, ring groups, IVR menus with their recordings, time conditions, and where the company's numbers go. Nothing is written until you press Import; what already exists is left as it is.",
+            tenant: @tenant.name
+          )}
+        </:subtitle>
+        <:actions>
+          <.link navigate={~p"/platform/tenants/#{@tenant.id}"} class="btn btn-ghost btn-sm">
+            <.icon name="hero-arrow-left" class="size-4 rtl:rotate-180" /> {@tenant.name}
+          </.link>
+        </:actions>
+      </.header>
+
+      <form
+        :if={!@done}
+        id="upload-form"
+        phx-change="validate"
+        phx-submit="check"
+        class="rounded-[12px] border border-hairline bg-base-100 shadow-card p-5 space-y-3 max-w-2xl mb-6"
+      >
+        <p class="text-sm text-muted">
+          {gettext(
+            "The backup made by FreePBX's Backup module (a .tar.gz, up to 200 MB). Call records in it are not read."
+          )}
+        </p>
+        <.live_file_input upload={@uploads.backup} class="file-input w-full" />
+        <p :for={e <- @uploads.backup.entries} class="text-xs text-muted">
+          {e.client_name} · {e.progress}%
+        </p>
+        <.button variant="primary" phx-disable-with={gettext("Reading...")}>
+          {gettext("Check the backup")}
+        </.button>
+        <p :if={@error} id="import-error" class="text-sm text-error">{error_text(@error)}</p>
+      </form>
+
+      <div :if={@report} id="report" class="space-y-3">
+        <div class="flex items-center gap-3">
+          <h2 class="font-semibold">
+            {if @done, do: gettext("What was imported"), else: gettext("What the import would do")}
+          </h2>
+          <.button
+            :if={!@done}
+            id="do-import"
+            variant="primary"
+            phx-click="import"
+            phx-disable-with={gettext("Importing...")}
+            data-confirm={gettext("Import into %{tenant} now?", tenant: @tenant.name)}
+          >
+            {gettext("Import")}
+          </.button>
+        </div>
+        <div class="overflow-x-auto rounded-[12px] border border-hairline bg-base-100">
+          <table class="table table-sm">
+            <tbody>
+              <tr :for={i <- @report.items} id={"item-#{i.kind}-#{i.name}"}>
+                <td class="whitespace-nowrap text-muted">{kind_label(i.kind)}</td>
+                <td class="font-medium" dir="auto">{i.name}</td>
+                <td>
+                  <.chip tone={status_tone(i.status)}>{status_label(i.status)}</.chip>
+                </td>
+                <td class="text-sm" dir="ltr">
+                  <p :for={n <- i.notes}>{n}</p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </Layouts.app>
+    """
+  end
+end

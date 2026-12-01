@@ -61,6 +61,7 @@ its public API module or its events. No module touches another module's tables o
 | `qpbx_integrations` | `lib/qpbx/integrations/` | `QPBX.Integrations` | Webhooks, flows, CRM adapters |
 | `qpbx_provisioning` | `lib/qpbx/provisioning/` | `QPBX.Provisioning` | Device templates, HTTPS provisioning |
 | `qpbx_firewall` | `lib/qpbx/firewall/` | `QPBX.Firewall` | Allow/block lists, nftables and Kamailio sync |
+| `qpbx_migration` | `lib/qpbx/migration/` | `QPBX.Migration` | Importing a tenant from another PBX (FreePBX 15-17 backups) through Core's and Telephony's public functions |
 | `qpbx_web` | `lib/qpbx/web/` | `QPBX.Web` | Phoenix: LiveView portal, REST API, health endpoint |
 
 The firewall helper `qpbx-fwd` is a separate Go program in `fwd/` (see `fwd/README.md`).
@@ -83,6 +84,7 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 | `mix precommit` | Compile with warnings as errors, format, Credo strict, tests |
 | `mix run -e 'QPBX.Release.create_platform_admin("you@example.com", "You")'` | Dev: first platform admin; prints its setup link (prod: `bin/qpbx eval '...'`) |
 | `mix dialyzer` | Dialyzer (PLT cached in `priv/plts/`) |
+| `bin/qpbx rpc 'QPBX.Release.freepbx_import("slug", "/path/backup.tar.gz")'` (on a server) | Dry run of a FreePBX backup into a tenant; add `, true` to import (also on the tenant's platform page) |
 | `scripts/check_boundary_enforced.sh` | Proves a cross-boundary reference fails the build |
 | `cd fwd && go test ./...` | `qpbx-fwd` unit tests |
 | `fwd/integration_test.sh` | `qpbx-fwd` against real nftables in a Debian 12 container |

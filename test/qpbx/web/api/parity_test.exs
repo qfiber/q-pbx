@@ -36,6 +36,10 @@ defmodule QPBX.Web.Api.ParityTest do
       "delete" => "DELETE /v1/fax-boxes/:id"
     },
     "tenant/faxes_live" => %{"delete" => "DELETE /v1/faxes/:id", "send" => "POST /v1/faxes"},
+    "platform/tenant_import_live" => %{
+      "check" => "POST /v1/tenants/:id/freepbx-import",
+      "import" => "POST /v1/tenants/:id/freepbx-import"
+    },
     "tenant/mobile_push_live" => %{
       "save" => "PATCH /v1/push-settings",
       "remove_token" => "PATCH /v1/push-settings",

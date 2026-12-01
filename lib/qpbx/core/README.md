@@ -33,6 +33,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   saved with (`push_token_host`), `wait_seconds` 3-30, `ringback`; an empty token keeps the
   saved one, nil removes it; audit `push_settings.update` without the token; `ConfigChanged` kind
   `push_settings`).
+- Audit entries take their tenant from the target, else the actor, else the details'
+  `tenant_id` (a platform admin or a system job acting in a tenant).
 - Accounts for the portal: `list_platform_admins/0`, `issue_setup_link/2` (audited token; the
   CLI's `setup_link` uses it too), `account_emails/2` (names for the audit log; with a tenant
   id only its users), `list_my_audit_logs/2` (a tenant's own, under row-level security),
@@ -95,7 +97,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   rings as audio again).
 - Devices: `change_device/1`, `add_device/4` (own SIP login `<extension>-<label>`, or the
   extension number itself when the label is empty (one such device per extension); returns the
-  password once), `delete_device/3`, `reset_device_password/3`.
+  password once; `password` in the attributes (8 to 128 printable characters) is used instead of
+  a generated one: a migration keeps the old PBX's), `delete_device/3`, `reset_device_password/3`.
 - Trunks (platform scope: shared carriers; tenant scope: its own): `list_trunks/1`,
   `trunk_choices/1` (own and platform trunks for a tenant's routes), `get_trunk!/2`,
   `change_trunk/2`, `create_trunk/3`, `update_trunk/4`, `delete_trunk/3`,

@@ -118,7 +118,12 @@ defmodule QPBX.Core.Extensions do
         with {:ok, _} <- Ecto.Changeset.apply_action(cs, :insert),
              label = Ecto.Changeset.get_field(cs, :label),
              {:ok, cred, password} <-
-               SipCredentials.insert(tid, %{username: Device.username(ext.number, label)}, actor)
+               SipCredentials.insert(
+                 tid,
+                 %{username: Device.username(ext.number, label)},
+                 actor,
+                 given_password(attrs)
+               )
                |> label_taken(cs),
              {:ok, device} <-
                cs |> Ecto.Changeset.put_change(:sip_credential_id, cred.id) |> Repo.insert() do
@@ -136,6 +141,13 @@ defmodule QPBX.Core.Extensions do
     end
 
     result
+  end
+
+  # A password brought along (a migration keeps the old PBX's, so phones need no new one): used
+  # when it is 8 to 128 printable characters without spaces; otherwise one is generated.
+  defp given_password(attrs) do
+    p = attrs[:password] || attrs["password"]
+    if is_binary(p) and String.match?(p, ~r/\A[\x21-\x7e]{8,128}\z/), do: p
   end
 
   def delete_device(%Scope{kind: :tenant, tenant_id: tid} = scope, device_id, actor) do

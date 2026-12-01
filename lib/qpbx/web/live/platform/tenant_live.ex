@@ -164,9 +164,18 @@ defmodule QPBX.Web.Platform.TenantLive do
             </p>
           </div>
         </div>
-        <.link navigate={~p"/platform/tenants"} class="btn btn-ghost btn-sm">
-          <.icon name="hero-arrow-left" class="size-4 rtl:rotate-180" /> {gettext("All tenants")}
-        </.link>
+        <div class="flex gap-2">
+          <.link
+            navigate={~p"/platform/tenants/#{@tenant.id}/import"}
+            class="btn btn-ghost btn-sm"
+            id="import-link"
+          >
+            <.icon name="hero-arrow-down-tray" class="size-4" /> {gettext("Import from FreePBX")}
+          </.link>
+          <.link navigate={~p"/platform/tenants"} class="btn btn-ghost btn-sm">
+            <.icon name="hero-arrow-left" class="size-4 rtl:rotate-180" /> {gettext("All tenants")}
+          </.link>
+        </div>
       </header>
 
       <.setup_link link={@setup_link} />

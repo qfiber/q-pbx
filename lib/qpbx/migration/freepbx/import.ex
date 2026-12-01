@@ -1,0 +1,146 @@
+defmodule QPBX.Migration.FreePBX.Import do
+  @moduledoc """
+  Carries a parsed FreePBX backup (`QPBX.Migration.FreePBX.Parse`) into a tenant, through Core's
+  and Telephony's public functions only. `run(scope, model, actor, apply?)`: with `apply?`
+  false nothing is written and the report says what would happen (the dry run); with true the
+  same steps are taken. The result is `%{items: [item]}` in the order of the steps, each
+  `%{kind, name, status, notes, id}`: status `:new` (created, or would be), `:exists` (already
+  there by number or name: left as it is, and used for destinations), `:partial` (created with
+  something left out, said in the notes), `:skipped` (not carried over, said why).
+
+  Steps: recordings used by IVRs and extensions with their devices, mailboxes and greetings
+  (`Import.Extensions`); ring groups, IVRs and time conditions without destinations
+  (`Import.Routing`); then their destinations and the tenant's numbers (`Import.Wiring`).
+  This module keeps the run's state and the helpers the steps share.
+  """
+  alias QPBX.Core
+  alias QPBX.Migration.FreePBX.Import.{Extensions, Routing, Wiring}
+
+  def run(scope, model, actor, apply?) do
+    %{
+      scope: scope,
+      actor: actor,
+      apply: apply?,
+      rule: Core.number_rule(scope),
+      items: [],
+      # FreePBX reference => Q-PBX id (`:planned` in a dry run).
+      ids: %{extension: %{}, ring_group: %{}, ivr: %{}, time_condition: %{}, prompt: %{}},
+      # Ids this run created (only those get destinations).
+      created: [],
+      model: model
+    }
+    |> Extensions.prompts()
+    |> Extensions.extensions()
+    |> Routing.ring_groups()
+    |> Routing.ivrs()
+    |> Routing.time_conditions()
+    |> Wiring.destinations()
+    |> Wiring.dids()
+    |> then(&%{items: Enum.reverse(&1.items)})
+  end
+
+  ## Shared by the steps
+
+  @doc false
+  # Creates through `fun` (or plans it in a dry run) and reports it.
+  def create(st, kind, ref, label, fun, notes \\ [])
+
+  def create(%{apply: false} = st, kind, ref, label, _fun, notes),
+    do: st |> put_id(kind, ref, :planned) |> item(kind, label, status(notes), notes)
+
+  def create(st, kind, ref, label, fun, notes) do
+    case fun.() do
+      {:ok, rec} ->
+        %{put_id(st, kind, ref, rec.id) | created: [rec.id | st.created]}
+        |> item(kind, label, status(notes), notes, rec.id)
+
+      {:error, reason} ->
+        item(st, kind, label, :skipped, [errors(reason)])
+    end
+  end
+
+  @doc false
+  def exists(st, kind, ref, id, label),
+    do: st |> put_id(kind, ref, id) |> item(kind, label, :exists, [])
+
+  @doc false
+  def put_id(st, kind, ref, id), do: %{st | ids: Map.update!(st.ids, kind, &Map.put(&1, ref, id))}
+
+  @doc false
+  def item(st, kind, name, status, notes, id \\ nil),
+    do: %{
+      st
+      | items: [%{kind: kind, name: name, status: status, notes: notes, id: id} | st.items]
+    }
+
+  @doc false
+  # Notes found later (destinations) join the item of that record.
+  def annotate(st, id, notes) do
+    items =
+      Enum.map(st.items, fn
+        %{id: ^id} = i -> %{i | notes: i.notes ++ notes, status: :partial}
+        i -> i
+      end)
+
+    %{st | items: items}
+  end
+
+  # Notes that only say what was copied do not make an item partial.
+  @plain ~w(voicemail greetings greeting)
+
+  @doc false
+  def status(notes) do
+    if Enum.all?(notes, fn n -> Enum.any?(@plain, &String.starts_with?(n, &1)) end),
+      do: :new,
+      else: :partial
+  end
+
+  @doc false
+  def real(:planned), do: nil
+  def real(id), do: id
+
+  @doc false
+  # As dialled, else as carriers often deliver a national number (without its prefix: FreePBX
+  # keeps DIDs the way the carrier sent them), else as an international one without the +.
+  def to_e164(n, rule) do
+    n = String.replace(to_string(n), ~r/[\s\-().]/, "")
+
+    [n, (rule.national_prefix || "") <> n, "+" <> n]
+    |> Enum.uniq()
+    |> Enum.find_value(:error, &ok_or_nil(Core.Numbers.to_e164(&1, rule)))
+  end
+
+  defp ok_or_nil({:ok, _} = ok), do: ok
+  defp ok_or_nil(_), do: nil
+
+  @doc false
+  def e164(nil, _rule, _what), do: {nil, []}
+
+  def e164(n, rule, what) do
+    case to_e164(n, rule) do
+      {:ok, e} -> {e, []}
+      :error -> {nil, ["#{what} #{n} is not a phone number: left out"]}
+    end
+  end
+
+  @doc false
+  def numbers(list, rule, what) do
+    Enum.reduce(list, {[], []}, fn n, {acc, notes} ->
+      case e164(n, rule, what) do
+        {nil, note} -> {acc, notes ++ note}
+        {e, _} -> {acc ++ [e], notes}
+      end
+    end)
+  end
+
+  @doc false
+  def errors(%Ecto.Changeset{} = cs) do
+    cs
+    |> Ecto.Changeset.traverse_errors(fn {msg, opts} ->
+      Enum.reduce(opts, msg, fn {k, v}, acc -> String.replace(acc, "%{#{k}}", inspect(v)) end)
+    end)
+    |> Enum.map_join("; ", fn {k, v} -> "#{k} #{inspect(v)}" end)
+  end
+
+  def errors(other), do: inspect(other)
+end

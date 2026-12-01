@@ -27,6 +27,7 @@ defmodule QPBX.Web do
       QPBX.Telephony,
       QPBX.Fax,
       QPBX.Integrations,
+      QPBX.Migration,
       QPBX.Events,
       QPBX.Repo
     ],

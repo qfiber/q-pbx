@@ -7,7 +7,9 @@ defmodule QPBX.Release do
       bin/qpbx eval 'QPBX.Release.create_platform_admin("ops@example.com", "Ops")'
       bin/qpbx eval 'QPBX.Release.setup_link("user@example.com")'
   """
-  use Boundary, top_level?: true, deps: [QPBX.Repo, QPBX.Core, QPBX.Firewall, QPBX.Web]
+  use Boundary,
+    top_level?: true,
+    deps: [QPBX.Repo, QPBX.Core, QPBX.Firewall, QPBX.Web, QPBX.Migration]
 
   @app :qpbx
   @actor {:system, "cli"}
@@ -162,4 +164,44 @@ defmodule QPBX.Release do
   end
 
   defp load, do: Application.load(@app)
+
+  @doc """
+  Imports a FreePBX backup into the tenant with `slug` (`QPBX.Migration`), printing what carries
+  over; with `apply` false (the default) it only says what would happen. Run it in the running
+  app, which stores the audio and tells call control: `bin/qpbx rpc
+  'QPBX.Release.freepbx_import("acme", "/var/lib/qpbx/import/backup.tar.gz")'`, then again with
+  `, true`. The file must be readable by the app's user.
+  """
+  def freepbx_import(slug, path, apply \\ false) do
+    case Enum.find(QPBX.Core.list_tenants(), &(&1.slug == slug)) do
+      nil ->
+        IO.puts("No tenant #{slug}.")
+
+      t ->
+        print_import(
+          slug,
+          run_import(%QPBX.Core.Scope{kind: :tenant, tenant_id: t.id}, path, apply),
+          apply
+        )
+    end
+
+    :ok
+  end
+
+  defp run_import(scope, path, true), do: QPBX.Migration.freepbx_import(scope, path, @actor)
+  defp run_import(scope, path, _), do: QPBX.Migration.freepbx_dry_run(scope, path)
+
+  defp print_import(_slug, {:error, reason}, _apply),
+    do: IO.puts("Not a FreePBX backup this importer can read: #{inspect(reason)}")
+
+  defp print_import(slug, {:ok, %{items: items}}, apply) do
+    IO.puts(
+      if apply, do: "Imported into #{slug}:", else: "Dry run for #{slug} (nothing written):"
+    )
+
+    for i <- items do
+      IO.puts("  #{i.status}  #{i.kind}  #{i.name}")
+      Enum.each(i.notes, &IO.puts("      " <> &1))
+    end
+  end
 end

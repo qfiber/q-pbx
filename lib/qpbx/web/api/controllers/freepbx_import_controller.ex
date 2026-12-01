@@ -1,0 +1,89 @@
+defmodule QPBX.Web.Api.FreePBXImportController do
+  @moduledoc """
+  Importing a FreePBX backup into a tenant (platform keys, `QPBX.Migration`): the backup is the
+  body (`application/gzip`, up to 200 MB); `?apply=true` imports, without it a dry run.
+  """
+  use QPBX.Web, :api_controller
+  alias QPBX.Core
+
+  @item %{
+    type: "object",
+    properties: %{
+      kind: %{type: "string", enum: ~w(prompt extension ring_group ivr time_condition did)},
+      name: %{type: "string"},
+      status: %{type: "string", enum: ~w(new exists partial skipped)},
+      notes: %{type: "array", items: %{type: "string"}}
+    }
+  }
+
+  def operation(:create),
+    do:
+      op(
+        "Tenants",
+        "Import a FreePBX 15-17 backup (the body) into the tenant: a dry run, or with apply=true the import; the report item by item",
+        "admin",
+        :platform,
+        params: [
+          query("apply", "true to import; otherwise nothing is written", %{type: "boolean"})
+        ],
+        body: {:binary, ["application/gzip"]},
+        response: %{
+          "x-name": "FreePBXImport",
+          type: "object",
+          properties: %{items: %{type: "array", items: @item}}
+        }
+      )
+
+  # sobelow_skip ["Traversal.FileModule"]
+  # The body goes to a fresh name in the temporary folder, deleted after.
+  def create(conn, %{"id" => id} = params) do
+    tenant = Core.get_tenant!(id)
+    scope = %Core.Scope{kind: :tenant, tenant_id: tenant.id}
+    path = Path.join(System.tmp_dir!(), "freepbx-#{Ecto.UUID.generate()}.tar.gz")
+
+    try do
+      with {:ok, conn} <- body_to(conn, path),
+           {:ok, report} <-
+             run(params["apply"] in ["true", true], scope, path, conn.assigns.api_key) do
+        data(conn, %{
+          items: Enum.map(report.items, &Map.take(&1, [:kind, :name, :status, :notes]))
+        })
+      else
+        {:error, :too_large, conn} ->
+          reply(conn, {:error, :too_large})
+
+        {:error, reason} ->
+          reply(
+            conn,
+            {:error,
+             {:bad_request, "not a FreePBX backup this importer reads: #{inspect(reason)}"}}
+          )
+      end
+    after
+      File.rm(path)
+    end
+  end
+
+  defp run(true, scope, path, actor), do: QPBX.Migration.freepbx_import(scope, path, actor)
+  defp run(false, scope, path, _actor), do: QPBX.Migration.freepbx_dry_run(scope, path)
+
+  # sobelow_skip ["Traversal.FileModule"]
+  # The path is the fresh temporary name create/2 chose.
+  defp body_to(conn, path, written \\ 0) do
+    case read_body(conn, length: 1_000_000) do
+      {:ok, chunk, conn} ->
+        File.write!(path, chunk, [:append])
+        {:ok, conn}
+
+      {:more, chunk, conn} when written + byte_size(chunk) <= 200_000_000 ->
+        File.write!(path, chunk, [:append])
+        body_to(conn, path, written + byte_size(chunk))
+
+      {:more, _, conn} ->
+        {:error, :too_large, conn}
+
+      {:error, _} ->
+        {:error, :unreadable}
+    end
+  end
+end

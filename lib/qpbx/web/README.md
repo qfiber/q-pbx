@@ -265,6 +265,12 @@ IPs exempt). `QPBX.Web.Captcha` (`provider/0`, `verify/2`, `widget/1`) with `Pow
 `Captcha.config/0` is the installation's settings with the platform settings page's on top
 (read at each check; if the settings cannot be read, the installation's alone).
 
+**FreePBX import:** `/platform/tenants/:id/import` (`Platform.TenantImportLive`, linked from the
+tenant's page): upload a backup (`.tar.gz`, up to 200 MB; copied to the temporary folder,
+deleted when the page closes or after the import), the dry run's report item by item, then
+Import; API `POST /v1/tenants/:id/freepbx-import` (the body; `?apply=true` imports) through
+`QPBX.Migration`.
+
 **Platform settings:** `/platform/settings` (`Platform.SettingsLive`, Administration):
 outgoing email with a test email, and the sign-in check with the proof-of-work strength
 (presets from 30,000 to 1,500,000 numbers searched; measured in Chrome at about 250,000 tries a

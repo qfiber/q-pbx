@@ -94,6 +94,7 @@ defmodule QPBX.Web.Router do
     post "/tenants", TenantController, :create
     get "/tenants/:id", TenantController, :show
     patch "/tenants/:id", TenantController, :update
+    post "/tenants/:id/freepbx-import", FreePBXImportController, :create
     get "/tenants/:tenant_id/users", TenantController, :users
     post "/tenants/:tenant_id/users", TenantController, :add_admin
     post "/tenants/:tenant_id/users/:id/setup-link", TenantController, :setup_link
@@ -305,6 +306,7 @@ defmodule QPBX.Web.Router do
       live "/tenants", TenantsLive, :index
       live "/tenants/new", TenantsLive, :new
       live "/tenants/:id", TenantLive, :show
+      live "/tenants/:id/import", TenantImportLive, :show
       live "/admins", AdminsLive, :index
       live "/audit", AuditLive, :index
       live "/plans", PlansLive, :index

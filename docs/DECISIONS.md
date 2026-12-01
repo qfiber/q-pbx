@@ -2,6 +2,21 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-01: FreePBX importer (4-18)
+
+What: a new area, `QPBX.Migration`, reads FreePBX's own backup format (its Backup module's
+`.tar.gz`: per-module JSON plus SQL dumps and files) and creates the tenant's configuration
+through Core's and Telephony's public functions, with a dry run first. Devices keep FreePBX's
+SIP secrets. The backup gets in by a platform admin's upload (200 MB), the API, or a release
+command through `rpc` for anything larger.
+Why: a backup is what a FreePBX admin can always make, with no access to the FreePBX database;
+reading it in memory (only the needed entries) keeps archive paths off the disk; going through
+public functions keeps every check (limits, row-level security, destinations) and every
+announcement. Keeping the secrets means phones need only the new server and domain, which is
+what makes a migration day short (the user's choice). Rejected: the importer inside Web (import
+logic in the web layer), reading FreePBX's MySQL directly (needs access to the old server's
+database), new passwords for every phone.
+
 ## 2026-12-01: Mobile wake-up as the FreePBX module does it (4-17)
 
 What: Q-PBX works with the Meow apps exactly as the FreePBX Meow Push module does, with nothing

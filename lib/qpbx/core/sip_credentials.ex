@@ -62,8 +62,8 @@ defmodule QPBX.Core.SipCredentials do
   @doc false
   # For Core callers that create a credential inside their own transaction (devices); they
   # call announce/1 after the commit.
-  def insert(tenant_id, attrs, actor) do
-    password = SipCredential.generate_password()
+  def insert(tenant_id, attrs, actor, password \\ nil) do
+    password = password || SipCredential.generate_password()
     cs = SipCredential.changeset(%SipCredential{tenant_id: tenant_id}, attrs)
     username = Ecto.Changeset.get_field(cs, :username)
 

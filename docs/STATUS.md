@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-17 done; next task 4-18 (FreePBX importer). Phases 1 to 3 done.
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-18 done; next task 4-19 (hardening). Phases 1 to 3 done.
 **Last updated:** 2026-12-01
 
 ## Phase 1 goal
@@ -40,6 +40,27 @@ not as empty stubs now. `notify` starts in phase 1 with only the setup-link mail
 Kamailio gets its real config.
 
 ## Done
+
+- 4-18 FreePBX importer (done, 2026-12-01): a new area, `QPBX.Migration` (the user's choice),
+  reads a FreePBX 15-17 backup (`.tar.gz` from its Backup module) without unpacking it and
+  carries into a tenant: extensions with one device each, keeping FreePBX's SIP secret (login =
+  the extension number, so phones need only the new server and domain), voicemail boxes (PIN,
+  email, attach) and greetings, ring groups, IVR menus with their recordings, time conditions
+  (hours and weekdays), and the destinations of the tenant's numbers. A dry run first, item by
+  item (new, already here, with notes, not carried over, and why); then the import, which can be
+  run again (it skips what exists). From the tenant's platform page (upload up to 200 MB), the
+  API (`POST /v1/tenants/:id/freepbx-import`) and on the server (`QPBX.Release.freepbx_import/3`
+  through `bin/qpbx rpc`). Checked against the production FreePBX 17.0.33 backup (copied to a
+  private folder, never into the repository): 4 extensions with their secrets, the ring group
+  (a member that no longer exists left out), the IVR with its recording, the main number to the
+  ring group; the second number reported as not on this server yet. That backup showed that
+  FreePBX keeps DIDs as the carrier sends them (a national number without its 0): the importer
+  reads that form too. Tests use a made-up backup in the same layout covering mailboxes, weak
+  PINs, greetings, IVR keys, time conditions, outside ring group members and unsupported
+  destinations. Found on the way: voicemail's audit entries failed under row-level security
+  when the actor was not a tenant user (a platform admin); audit entries now take the tenant
+  from their details as well. Not imported: queues, announcements, custom destinations, call
+  recording rules, FreePBX portal users (reported, or to invite).
 
 - 4-17 Meow, mobile wake-up (done, 2026-12-01; redesigned at the user's request: as the FreePBX
   Meow Push module does it, nothing of Meow built in, no QR login, no RFC 8599, no relay
@@ -935,7 +956,7 @@ Kamailio gets its real config.
 
 ## In progress
 
-- 4-18 FreePBX importer (next).
+- 4-19 Hardening (next).
   (Meow end to end) waits for call control (2-5).
 
 ## Next

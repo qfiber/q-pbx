@@ -30,7 +30,9 @@ defmodule QPBX.Core.Audit do
 
   def entry(actor, action, target, changes) do
     {actor_type, actor_id} = actor_ref(actor)
-    tenant_id = tenant_of(target) || tenant_of(actor)
+    # The target's tenant, else the actor's, else the one the details name (a platform admin
+    # or a system job acting in a tenant).
+    tenant_id = tenant_of(target) || tenant_of(actor) || tenant_of(changes)
 
     %AuditLog{
       tenant_id: tenant_id,
