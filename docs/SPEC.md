@@ -632,7 +632,7 @@ The model is organized into Phoenix contexts; every table except the platform on
 
 ## Build phases and acceptance criteria
 
-Version 1.0 is phases 1 to 4 and ends with one real tenant migrated from FreePBX and running in production. Phases 5 to 11 are built one at a time after that. A phase is done only when its criteria pass on the lab setup (one Debian 12 server with the full stack, a Grandstream phone, an HT8xx with a fax machine, Meow on desktop and mobile, and one real carrier trunk) and its automated call tests pass in CI.
+Version 1.0 is phases 1 to 4 and ends with one real tenant migrated from FreePBX and running in production. Phases 5 to 12 are built one at a time after that. A phase is done only when its criteria pass on the lab setup (one Debian 12 server with the full stack, a Grandstream phone, an HT8xx with a fax machine, Meow on desktop and mobile, and one real carrier trunk) and its automated call tests pass in CI.
 
 **Automated call testing**
 
@@ -709,6 +709,13 @@ Version 1.0 is phases 1 to 4 and ends with one real tenant migrated from FreePBX
    - Rates per destination (the rate table also allows money-based fraud caps), charges per client from the CDRs: the DIDs each client holds, their external (billable) minutes, recurring fees; invoices with call details, generated and emailed automatically each period.
    - *Done when:* to be defined with the spec.
 
+12. **AI integrations** (after 1.0; decided 2026-12-01, not needed for 1.0)
+   - Let AI agents work with a tenant's PBX through what Q-PBX already exposes, in three steps, in this order:
+     1. An MCP server over the `/v1` API: tools to find calls and their paths, fetch recordings and voicemail, read and change IVRs and routing, place and control calls; authenticated by a tenant API key (only that tenant, only its scopes), read-only keys by default and a separate key for changes.
+     2. Transcription of recordings and voicemail, so agents analyse text (the open question below: a local model or an external service, chosen per tenant because recordings are private).
+     3. Live audio: FreeSWITCH streams a call's audio as it happens (an audio fork to a WebSocket) to streaming transcription, for live analysis; with consent and caller notice decided first.
+   - *Done when:* to be defined with the design.
+
 The order after 1.0 can change with what paying tenants ask for first. Direct APNs/FCM push and custom tenant domains are built when an operator needs them.
 
 ## Open questions and deferred items
@@ -719,7 +726,7 @@ The order after 1.0 can change with what paying tenants ask for first. Direct AP
 - [ ] Which client migrates first? (The importer targets FreePBX 17, the version in production.)
 - [ ] Push gateway as a paid service: the pricing model (per operator, per device or per push), to be decided later. The gateway serves only qFiber today; support for other operators (keys, metering, rate limits) is built later, before it is sold.
 - [x] Should outside contributors sign a contributor agreement, so qFiber can also offer Q-PBX under commercial terms next to the AGPL? **Yes (2026-11-27):** AGPL-3.0 plus a CLA (`CLA.md`), so qFiber can dual-license.
-- [ ] Does voicemail and call transcription belong in a later phase, and should it run on a local model or an external service?
+- [ ] Voicemail and call transcription: phase 12 (AI integrations). Should it run on a local model or an external service?
 - [ ] Do tenants need their own branding (logo and colours on the portal)?
 - [ ] Which CRM adapter comes first in phase 8: HubSpot, Zoho or Odoo?
 

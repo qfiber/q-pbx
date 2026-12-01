@@ -12,8 +12,12 @@ API. It uses FreeSWITCH for media and fax and Kamailio at the SIP edge. Everythi
 code in Elixir and Phoenix, backed by PostgreSQL. We built it to replace FreePBX in our own
 cloud PBX service, and we publish it under the AGPL.
 
-> Q-PBX is under active development and is not ready for production yet. Version 1.0 ends
-> with a real customer moved over from FreePBX.
+> **Pre-alpha.** Q-PBX is not complete in any way, shape or form. Features are missing, things
+> change from one commit to the next, and there is no upgrade path between versions yet. Try it
+> on a server you can throw away; do not use it for real phone service. Version 1.0 ends with a
+> real customer moved over from FreePBX.
+>
+> To try it: [install it on Debian 12](docs/INSTALL.md).
 
 ## Why another PBX
 
@@ -56,8 +60,20 @@ cloud PBX service, and we publish it under the AGPL.
 - Trunks with IP or registration auth and several addresses each, with failover between
   carriers
 - DIDs, outbound routes by number pattern, and emergency routes
+- IVR menus, time conditions and holidays, ring groups, call parking, feature codes
+- A drag-and-drop call-flow editor for each number
+- Call recording (rules per tenant, route or extension), encrypted at rest
+- Dial rules (who can call what) and incoming call rules (who can call in), with "try a
+  number" checks
 - Voicemail with email delivery and message lights, busy lamps (BLF), and call records
 - Call admission and fraud protection
+- Troubleshooting: each call's SIP ladder (and pcap), audio quality, and hints in plain
+  language
+- Fax: fax boxes, receiving to PDF and email, sending from the portal and API, T.38 per trunk;
+  extensions for voice only, fax only, or both (fax tone detection)
+- Mobile app wake-up by push, compatible with the Meow apps (as the FreePBX module does it)
+- A FreePBX 15-17 importer (extensions keep their passwords, voicemail, IVRs, ring groups,
+  time conditions, numbers)
 
 **API and events**
 - `/v1` REST API with OpenAPI docs, an in-browser explorer, scoped API keys, idempotency and
@@ -75,10 +91,7 @@ cloud PBX service, and we publish it under the AGPL.
 ## What's next
 
 **Version 1.0**
-- IVR, time conditions and holidays, ring groups, parking, feature codes, call recording
-- A drag-and-drop editor for each number's call flow
-- Fax: fax boxes, fax-to-email, sending from the portal and API, T.38 per trunk
-- Mobile push wake-up for the softphone app, and a FreePBX 17 importer
+- More automated call tests in CI, the remaining fixes, and the first real customer moved over
 
 **After 1.0** (the order may change)
 - Grandstream auto-provisioning
@@ -88,9 +101,11 @@ cloud PBX service, and we publish it under the AGPL.
 - High availability (active/standby)
 - A reseller tier
 - Billing
+- AI integrations (an MCP server over the API, transcription, live audio)
 
 ## Documentation
 
+- [`docs/INSTALL.md`](docs/INSTALL.md): installing a server on Debian 12
 - [`docs/SPEC.md`](docs/SPEC.md): the full product spec
 - [`docs/STATUS.md`](docs/STATUS.md): progress, task by task
 - [`docs/DEVELOPING.md`](docs/DEVELOPING.md): architecture, commands, running it locally,

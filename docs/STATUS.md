@@ -981,6 +981,10 @@ Kamailio gets its real config.
 
 ## In progress
 
+- Install guide (2026-12-01, at the user's request): `docs/INSTALL.md` (a Debian 12 server
+  with Ansible, from packages built here; marked pre-alpha) and an example inventory
+  (`ansible/inventories/example/`); the README says pre-alpha and lists what is built.
+
 - 4-20 Call tests in CI (next).
   (Meow end to end) waits for call control (2-5).
 
@@ -1266,6 +1270,9 @@ Money-based caps (with a rate table per prefix) only later, if operators ask.
 None. Answers are recorded in `docs/DECISIONS.md` (2026-11-27).
 
 ## Open questions for later phases
+
+- AI integrations (decided 2026-12-01, after 1.0): an MCP server over the API, then transcription,
+  then live audio; phase 12 in the spec.
 
 - Push relay (meow-ui): a `notification` request (`lib/qpbx/notify/README.md`, "Push gateway
   protocol") and the app showing it, before notification pushes are switched on. Wake-ups need

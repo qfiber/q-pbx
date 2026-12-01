@@ -1,0 +1,26 @@
+# Settings for the example server (docs/INSTALL.md); every other setting has a default in
+# ansible/group_vars/all/main.yml. Secrets go in vault.yml (next to this file), encrypted with ansible-vault.
+
+# The portal is portal.<domain>, phones use sip.<domain>, and each tenant's SIP domain is
+# <tenant>.<domain>: point a wildcard DNS record (*.<domain>) at the server.
+qpbx_domain: pbx.example.com
+
+# Addresses allowed to reach SSH and the admin ports; must include the machine running Ansible,
+# or the playbook stops before touching the firewall.
+qpbx_management_ips: ["198.51.100.7/32"]
+
+# Certificates: wildcard (Let's Encrypt over DNS-01, covers every tenant domain; needs your DNS
+# provider's API), per_host (HTTP-01, portal and sip names only) or selfsigned (tests only).
+qpbx_cert_mode: wildcard
+qpbx_acme_email: admin@example.com
+qpbx_acme_dns_provider: dns_cf          # an acme.sh DNS plugin; credentials in vault.yml
+
+# Outgoing email (setup links, alerts, voicemail); also editable later in the portal.
+qpbx_mail_from: noreply@pbx.example.com
+qpbx_smtp_host: smtp.example.com
+qpbx_smtp_port: 587
+qpbx_smtp_username: pbx@example.com
+
+# Nightly encrypted backups to an SFTP server (optional).
+qpbx_backup_enabled: false
+# qpbx_backup_host: backup.example.com

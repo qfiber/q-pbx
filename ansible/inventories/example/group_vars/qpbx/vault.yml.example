@@ -1,0 +1,6 @@
+# Secrets for the example server. Copy to vault.yml next to this file, fill in, then encrypt:
+#   ansible-vault encrypt ansible/inventories/<name>/group_vars/qpbx/vault.yml
+# and run the playbook with --ask-vault-pass.
+qpbx_smtp_password: ""
+qpbx_acme_dns_env: {CF_Token: "", CF_Zone_ID: ""}   # for dns_cf (Cloudflare)
+# qpbx_backup_password: ""                           # restic; keep a copy off the server too
