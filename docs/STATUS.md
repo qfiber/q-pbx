@@ -54,7 +54,7 @@ Kamailio gets its real config.
   plan must include fax. Lab: a second FreeSWITCH on the backup VM (the fax peer,
   `ansible/fax-peer.yml`, lab only) faxes 2 pages to a number through Kamailio as a carrier;
   received in 20 s with ECM, kept as PDF, its email queued. CI cannot reach a fax peer yet (the
-  fax section reports SKIP there); fax both ways in CI is 4-18. Email-to-fax is planned for
+  fax section reports SKIP there); fax both ways in CI is 4-20. Email-to-fax is planned for
   phase 7 (the spec has the plan).
   Found and fixed on the way, affecting every call: FreeSWITCH's SIP profile had no media
   timer (`rtp-timer-name`), and this build then reads audio only when a packet arrives, so
@@ -962,14 +962,16 @@ FreePBX has run in production for two weeks without a critical alert.
 | 4-11 | Hints and registrations | The plain-language hint rules (one-way audio, no ACK, carrier refusals, codec mismatch, media timeout, NAT corrected); registration history per device with reasons; the "calls with problems" filter | A test per hint; lab: each case produced with SIPp shows its hint |
 | 4-12 | Fax receiving | Fax boxes; `rxfax` to PDF, stored and logged; fax-to-email; a fax inbox in the portal and API; `fax.received` | Tests; lab fax |
 | 4-13 | Fax sending | PDF or images uploaded (portal, API, explorer), converted in a separate limited OS process, sent with `txfax`, retries, a report; `fax.sent` and `fax.failed`; pages against the plan; T.38 modes per trunk and ECM | Tests; lab faxes both ways |
-| 4-14 | Push | The `Push` behaviour with the push gateway adapter (from Meow's existing integration), notification pushes, its setting on the settings page | Tests with a fake gateway |
-| 4-15 | Meow | QR login from the portal; RFC 8599 push parameters on REGISTER; Kamailio holds an INVITE, wakes the app through the gateway and delivers the call once it registers | Lab: Meow killed on a phone rings within 3 s |
-| 4-16 | FreePBX 17 importer | Extensions, DIDs, ring groups, IVRs, voicemail boxes and greetings; a dry run that reports what carries over, then the import | Tests against a sample FreePBX backup |
-| 4-17 | Hardening and capacity | AppArmor in enforce mode; a load test that confirms the sizing (100+ concurrent calls); call quality alerts from RTCP if cheap | Lab numbers recorded |
-| 4-18 | Call tests in CI | SIPp for IVR digits, ring groups, time conditions, recording, and fax both ways (FreeSWITCH to FreeSWITCH) | CI green |
-| 4-19 | Leftovers | Whatever phase 4 turns up | — |
-| 4-20 | Done-when in the lab | The full call path, 20 faxes each way, the Meow wake-up timed | Results recorded here |
-| 4-21 | Go-live | The first real tenant imported and run in production for two weeks | Two weeks without a critical alert |
+| 4-14 | Extension call types | An extension is audio only, fax only (every call received as a fax, no detection: a number dedicated to fax) or mixed (answered as voice, a fax tone detected switches to fax) | Tests; lab: a fax-only extension and a mixed one receive the fax peer's fax |
+| 4-15 | Incoming call rules | Who may call in: allow, block or send elsewhere (voicemail, an IVR, any destination) by the caller, for the whole company or one number; patterns as in dial rules plus private/anonymous and no caller ID; "allow only these"; a "try a caller" check; blocked calls in the call history with the rule; portal and API | Tests; SIPp: allowed, blocked, anonymous |
+| 4-16 | Push | The `Push` behaviour with the push gateway adapter (from Meow's existing integration), notification pushes, its setting on the settings page | Tests with a fake gateway |
+| 4-17 | Meow | QR login from the portal; RFC 8599 push parameters on REGISTER; Kamailio holds an INVITE, wakes the app through the gateway and delivers the call once it registers | Lab: Meow killed on a phone rings within 3 s |
+| 4-18 | FreePBX 17 importer | Extensions, DIDs, ring groups, IVRs, voicemail boxes and greetings; a dry run that reports what carries over, then the import | Tests against a sample FreePBX backup |
+| 4-19 | Hardening and capacity | AppArmor in enforce mode; a load test that confirms the sizing (100+ concurrent calls); call quality alerts from RTCP if cheap | Lab numbers recorded |
+| 4-20 | Call tests in CI | SIPp for IVR digits, ring groups, time conditions, recording, and fax both ways (FreeSWITCH to FreeSWITCH) | CI green |
+| 4-21 | Leftovers | Whatever phase 4 turns up | — |
+| 4-22 | Done-when in the lab | The full call path, 20 faxes each way, the Meow wake-up timed | Results recorded here |
+| 4-23 | Go-live | The first real tenant imported and run in production for two weeks | Two weeks without a critical alert |
 
 Decisions with the approval (2026-11-28): no text-to-speech (uploaded prompts and the system
 prompts only; spec changed); order: calls (4-1 to 4-8), then dial rules and troubleshooting (4-9 to 4-11, added
@@ -979,12 +981,10 @@ machine, so the 20 faxes run FreeSWITCH to FreeSWITCH in the lab and with a real
 or carrier on the cloud server; no real carrier until the cloud server (carriers lock by IP).
 Later, on the cloud server: the push gateway keys (from the Meow production server, or new
 ones; the adapter is built and tested against a fake gateway first), the real carrier, the
-first tenant and its FreePBX backup (4-16's real run, 4-21).
+first tenant and its FreePBX backup (4-18's real run, 4-23).
 
-Requested 2026-12-01, to schedule (with 4-13 fax sending or right after): an extension's call
-type, audio only, fax only or mixed. Fax only: every call to it is received as a fax (no
-detection, the reliable path for a number dedicated to fax). Mixed: answered as voice, a fax
-tone detected switches the call to fax (the spec's fax-detect). Audio only: as today.
+Added 2026-12-01 at the user's request: 4-14 extension call types and 4-15 incoming call rules
+(the later tasks moved by two).
 
 ## Phase 3 task breakdown (approved 2026-11-27)
 
