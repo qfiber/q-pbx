@@ -2,6 +2,20 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-01: An automated installer and guarded upgrades, before go-live (4-22, 4-23)
+
+What: installing becomes one command on the server that asks its questions, checks the answers
+and installs everything; upgrading becomes `qpbx upgrade` with guards, a backup right before,
+health checks after and automatic rollback; automatic updates are optional. Both come before
+go-live, so the first real tenant's server is upgraded this way from the start.
+Why: installing today needs a workstation with Ansible, built packages and a hand-written
+inventory, which only developers can do; upgrades are a playbook run with no rollback. The
+installer runs the same Ansible roles against the server itself, so there stays one way to build
+a server (the roles are already tested in the lab and CI). Rejected: a separate shell installer
+that duplicates the roles (two install paths drifting apart); automatic updates on by default
+(a PBX upgrading itself in a busy hour; the operator chooses); rollback of packages only (a
+migration that ran would leave the database ahead of the code).
+
 ## 2026-12-01: Debian 13 before go-live (4-20)
 
 What: the platform moves from Debian 12 to Debian 13 as the next task, before the CI call
@@ -136,7 +150,7 @@ the outbound path keeps dial rules and fraud limits from being bypassed by fax. 
 retries per tenant (boxes for different carriers want different patience); a CDR per try
 (double counting in call history next to the fax log); JPEG and PNG now (ghostscript reads
 them only through a PostScript helper that `-dSAFER` restricts; ImageMagick is a large attack
-surface; left for 4-22).
+surface; left for 4-24).
 
 ## 2026-12-01: Fax receiving (4-12)
 

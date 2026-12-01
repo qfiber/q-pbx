@@ -40,7 +40,7 @@ Version 1.0 is deliberately small, and it goes live with one real tenant before 
 | SIP edge | Kamailio |
 | Control plane | Elixir, Phoenix, LiveView, Oban; one Mix project with enforced module boundaries |
 | Database | PostgreSQL |
-| Hosting | qFiber's own servers and IP space; Debian 12, native install with Ansible |
+| Hosting | qFiber's own servers and IP space; Debian 12 (Debian 13 before go-live), native install with an automated installer (Ansible underneath) |
 | Reliability | Single server first, active/standby later |
 | Scale target | Under 500 extensions in version 1, designed to grow |
 | Portal languages | English and Arabic (full RTL) |
@@ -150,6 +150,17 @@ Version 1 runs on a single Debian 12 server, installed natively with Ansible and
 - **Packages built in CI:** a FreeSWITCH package with only the modules Q-PBX uses (sofia, xml\_curl, event\_socket, spandsp, conference, callcenter, opus), and the Elixir app as a `mix release` package. Built once, installed the same everywhere.
 - **systemd units** for every service, logs in journald.
 - **Docker:** not used in production. Used in CI for integration tests, and later for a one-command demo with the open source release.
+
+**Installer and upgrades** (decided 2026-12-01, before go-live: tasks 4-22 and 4-23)
+
+Installing and upgrading must be fully automated: no manual steps, no workstation needed.
+
+- **Releases:** every release is published with its packages (FreeSWITCH, the app, `qpbx-fwd`, the voice prompts) and the Ansible roles, signed; the installer and the upgrade check the signature before using anything.
+- **Installer:** one command on a fresh server (`curl ... | sh`, or the script downloaded and run). It checks the machine (OS version, CPU, memory, disk, public address, ports free), asks for what it needs (the domain, the administrator's email, the certificate mode and, for wildcard certificates, the DNS provider and its token, email (SMTP) settings, optional backups), checks the answers before going on (DNS points at this server, the token works, SMTP answers), and then installs everything by itself: it runs the same Ansible roles against the server itself (so there is one install path to maintain), creates the first administrator and prints the portal address and the setup link. Questions can also come from a file or flags, for unattended installs. Interrupted, it can be run again and continues.
+- **`qpbx upgrade`:** upgrades the server to the latest release (or a given one). Guards before it starts: enough disk space, every service healthy, no backup failure, the release signed and compatible with the current version (no skipping a release that needs a step in between); a fresh backup of the database and the configuration taken right before. During: waits for calls to end or a set time (configurable: drain, or a maintenance window), then installs. After: the health checks (services up, the portal answers, a SIP OPTIONS check, FreeSWITCH reachable, the database migrations done) must pass within a set time.
+- **Automatic rollback:** if any step or health check after the upgrade fails, the previous packages are put back and, if database migrations ran, the database is restored from the backup taken before; the server is left on the version it had, and an alert says what failed. Old packages are kept for that. `qpbx rollback` does the same by hand.
+- **Automatic updates (optional):** off, notify only (an alert when a release is available), security releases only, or all releases; at a chosen time (a maintenance window), through the same `qpbx upgrade` with its guards and rollback. Set in the installer and later in the portal (Administration).
+- **`qpbx status`** shows the version, the last upgrade and its result, and whether a release is available.
 
 **Certificates**
 
