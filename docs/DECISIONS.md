@@ -2,6 +2,18 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-01: Debian 13 before go-live (4-20)
+
+What: the platform moves from Debian 12 to Debian 13 as the next task, before the CI call
+tests and go-live; FreeSWITCH moves to a newer version that uses PCRE2.
+Why: Debian 12's regular security support has ended (long-term support only), Debian 13 is the
+stable release, and moving before the first real tenant avoids upgrading a live server. A trial
+build on Debian 13 (2026-12-01) built sofia-sip, spandsp and libshout (with GCC 14's new pointer
+errors kept as warnings) and stopped at FreeSWITCH 1.10.12's configure, which requires PCRE 1,
+gone from Debian 13. Rejected: bundling PCRE 1 into our FreeSWITCH package (keeps the tested
+version but carries an unmaintained library; the user chose the newer FreeSWITCH); staying on
+Debian 12 until after go-live.
+
 ## 2026-12-01: Hardening and capacity (4-19)
 
 What: AppArmor enforces every Q-PBX service's profile; rules added from what complain mode
@@ -124,7 +136,7 @@ the outbound path keeps dial rules and fraud limits from being bypassed by fax. 
 retries per tenant (boxes for different carriers want different patience); a CDR per try
 (double counting in call history next to the fax log); JPEG and PNG now (ghostscript reads
 them only through a PostScript helper that `-dSAFER` restricts; ImageMagick is a large attack
-surface; left for 4-21).
+surface; left for 4-22).
 
 ## 2026-12-01: Fax receiving (4-12)
 

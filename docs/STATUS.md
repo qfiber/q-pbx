@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-19 done; next task 4-20 (call tests in CI). Phases 1 to 3 done.
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-19 done; next task 4-20 (Debian 13). Phases 1 to 3 done.
 **Last updated:** 2026-12-01
 
 ## Phase 1 goal
@@ -163,7 +163,7 @@ Kamailio gets its real config.
   announced (`fax.sent` or `fax.failed` webhooks, `FaxSent` event). Plans can cap the fax pages
   sent per month. The inbox shows both directions and each fax's state (waiting, trying again,
   sent, failed). Lab: a 2-page PDF through the API reached the fax peer with 2 pages in 23 s,
-  ECM. Not done: JPEG and PNG documents (4-21); a retry after a real busy or no answer was
+  ECM. Not done: JPEG and PNG documents (4-22); a retry after a real busy or no answer was
   tested with the fake FreeSWITCH only.
 
 - 4-12 Fax receiving (done, 2026-12-01): fax boxes (Routing > Fax boxes: name, who gets each
@@ -179,7 +179,7 @@ Kamailio gets its real config.
   plan must include fax. Lab: a second FreeSWITCH on the backup VM (the fax peer,
   `ansible/fax-peer.yml`, lab only) faxes 2 pages to a number through Kamailio as a carrier;
   received in 20 s with ECM, kept as PDF, its email queued. CI cannot reach a fax peer yet (the
-  fax section reports SKIP there); fax both ways in CI is 4-20. Email-to-fax is planned for
+  fax section reports SKIP there); fax both ways in CI is 4-21. Email-to-fax is planned for
   phase 7 (the spec has the plan).
   Found and fixed on the way, affecting every call: FreeSWITCH's SIP profile had no media
   timer (`rtp-timer-name`), and this build then reads audio only when a packet arrives, so
@@ -985,7 +985,7 @@ Kamailio gets its real config.
   with Ansible, from packages built here; marked pre-alpha) and an example inventory
   (`ansible/inventories/example/`); the README says pre-alpha and lists what is built.
 
-- 4-20 Call tests in CI (next).
+- 4-20 Debian 13 (next; to start 2026-12-02).
   (Meow end to end) waits for call control (2-5).
 
 ## Next
@@ -1097,10 +1097,11 @@ FreePBX has run in production for two weeks without a critical alert.
 | 4-17 | Meow | Mobile wake-up as the FreePBX Meow Push module does it (each tenant's relay token, the wake-up, the wait for the app to register, `X-Meow-Push`, the cancel); no QR login or RFC 8599 (user, 2026-12-01) | Tests; SIPp as the app with a stand-in gateway; a real phone with the user |
 | 4-18 | FreePBX 17 importer | Extensions, DIDs, ring groups, IVRs, voicemail boxes and greetings; a dry run that reports what carries over, then the import | Tests against a sample FreePBX backup |
 | 4-19 | Hardening and capacity | AppArmor in enforce mode; a load test that confirms the sizing (100+ concurrent calls); call quality alerts from RTCP if cheap | Lab numbers recorded |
-| 4-20 | Call tests in CI | SIPp for IVR digits, ring groups, time conditions, recording, and fax both ways (FreeSWITCH to FreeSWITCH) | CI green |
-| 4-21 | Leftovers | Whatever phase 4 turns up; JPEG and PNG documents for fax sending (to discuss with the user first); one export of calls and faxes together (sent faxes have no call record; to discuss first) | — |
-| 4-22 | Done-when in the lab | The full call path, 20 faxes each way, the Meow wake-up timed | Results recorded here |
-| 4-23 | Go-live | The first real tenant imported and run in production for two weeks | Two weeks without a critical alert |
+| 4-20 | Debian 13 | Move the platform from Debian 12 to Debian 13 before go-live: a newer FreeSWITCH that uses PCRE2 (Debian 13 has no PCRE 1; the user's choice over bundling PCRE 1), built with GCC 14; Kamailio 6.0's config; PostgreSQL 17; the app built on Debian 13; Ansible (the release check, AppArmor profiles, roles), the CI container, the lab VM image, the install guide | Full call suite on a Debian 13 lab server; CI green |
+| 4-21 | Call tests in CI | SIPp for IVR digits, ring groups, time conditions, recording, and fax both ways (FreeSWITCH to FreeSWITCH) | CI green |
+| 4-22 | Leftovers | Whatever phase 4 turns up; JPEG and PNG documents for fax sending (to discuss with the user first); one export of calls and faxes together (sent faxes have no call record; to discuss first) | — |
+| 4-23 | Done-when in the lab | The full call path, 20 faxes each way, the Meow wake-up timed | Results recorded here |
+| 4-24 | Go-live | The first real tenant imported and run in production for two weeks | Two weeks without a critical alert |
 
 Decisions with the approval (2026-11-28): no text-to-speech (uploaded prompts and the system
 prompts only; spec changed); order: calls (4-1 to 4-8), then dial rules and troubleshooting (4-9 to 4-11, added
@@ -1110,7 +1111,7 @@ machine, so the 20 faxes run FreeSWITCH to FreeSWITCH in the lab and with a real
 or carrier on the cloud server; no real carrier until the cloud server (carriers lock by IP).
 Later, on the cloud server: the push gateway keys (from the Meow production server, or new
 ones; the adapter is built and tested against a fake gateway first), the real carrier, the
-first tenant and its FreePBX backup (4-18's real run, 4-23).
+first tenant and its FreePBX backup (4-18's real run, 4-24).
 
 Added 2026-12-01 at the user's request: 4-14 extension call types and 4-15 incoming call rules
 (the later tasks moved by two).
@@ -1271,6 +1272,7 @@ None. Answers are recorded in `docs/DECISIONS.md` (2026-11-27).
 
 ## Open questions for later phases
 
+- Added 2026-12-01 at the user's request: 4-20 Debian 13 (the later tasks moved by one).
 - AI integrations (decided 2026-12-01, after 1.0): an MCP server over the API, then transcription,
   then live audio; phase 12 in the spec.
 
