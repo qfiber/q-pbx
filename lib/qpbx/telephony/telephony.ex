@@ -135,6 +135,13 @@ defmodule QPBX.Telephony do
   def explain_dial(%QPBX.Core.Scope{kind: :tenant, tenant_id: tid}, ext_id, dialed),
     do: QPBX.Telephony.DialCheck.explain(tid, ext_id, dialed)
 
+  @doc """
+  What the incoming call rules would do with `caller` (as typed; empty or "private": no caller
+  ID) calling the tenant's number `did_id` (nil: the company's rules) (`QPBX.Telephony.InboundCheck`).
+  """
+  def explain_inbound(%QPBX.Core.Scope{kind: :tenant, tenant_id: tid}, did_id, caller),
+    do: QPBX.Telephony.InboundCheck.explain(tid, did_id, caller)
+
   defdelegate record_call(scope, call_id, want, actor),
     to: QPBX.Telephony.ClickToCall,
     as: :record

@@ -2,6 +2,22 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-01: Incoming call rules (4-15)
+
+What: rules on calls from outside, for the company or one number, by caller pattern (the dial
+rules' syntax), private callers or everyone else; allow, block (refused, 603, no message) or
+send to any destination. The most exact pattern decides across the number's and the company's
+rules, then the private rule, then everyone else. "Allow only these" is an "everyone else:
+block" rule, offered as a quick button, not a separate mode. A caller that is withheld, missing
+or not a number counts as private.
+Why: one ordering by exactness means a company-wide block on a nuisance number holds even on a
+number whose own rules send everyone else to voicemail, which is what people expect; reusing
+the dial-rule patterns and destinations keeps one way of writing numbers and one destination
+picker. Rejected: levels where the first level with any match decides (as dial rules do for
+extensions and groups: here a number's catch-all would swallow the company's blocks); a block
+with a message (it tells a nuisance caller the number works; "send" to an IVR or a message does
+that when wanted); a separate allow-only switch (the rule says the same and shows in the list).
+
 ## 2026-12-01: Extension call types (4-14)
 
 What: an extension has a call type (voice only, fax only, voice and fax) and a fax box its

@@ -289,7 +289,7 @@ defmodule QPBX.Telephony.Router do
          # A tenant's own trunk delivers only that tenant's numbers.
          true <- is_nil(trunk.tenant_id) or trunk.tenant_id == did.tenant_id,
          %{tenant_id: tid} = main when not is_nil(tid) <- main_did(did, ctx) do
-      {:tenant_needed, tid, main, caller_from(call.caller, rule)}
+      {:tenant_needed, tid, main, caller_from(call.caller, rule, Map.get(call, :private, false))}
     else
       _ -> reject("UNALLOCATED_NUMBER")
     end
@@ -299,8 +299,34 @@ defmodule QPBX.Telephony.Router do
   Second step for calls from carriers, once the DID's tenant snapshot is loaded (`plan/2`
   returned `{:tenant_needed, tenant_id, did, caller}`).
   """
-  def plan_did(did, caller, ctx),
-    do: Destinations.route(Destinations.of_did(did), caller, ctx, 0, Map.get(did, :number))
+  def plan_did(did, caller, %{tenant: t} = ctx) do
+    to_did = fn ->
+      Destinations.route(Destinations.of_did(did), caller, ctx, 0, Map.get(did, :number))
+    end
+
+    case QPBX.Core.inbound_decision(
+           Map.get(t, :inbound_rules),
+           did.id,
+           Map.get(caller, :inbound, :private)
+         ) do
+      nil ->
+        to_did.()
+
+      %{action: "allow"} ->
+        to_did.()
+
+      %{action: "block"} = r ->
+        %{op: :note, note: inbound_note(r), next: reject("CALL_REJECTED")}
+
+      %{action: "send"} = r ->
+        %{op: :note, note: inbound_note(r), next: send_to(r, caller, ctx, did)}
+    end
+  end
+
+  defp inbound_note(r), do: "incoming rule: " <> (r.name || r.pattern || r.match)
+
+  defp send_to(r, caller, ctx, did),
+    do: Destinations.route(r.destination, caller, ctx, 0, Map.get(did, :number))
 
   defp find_did(dest, rule, dids) do
     digits = String.trim_leading(dest, "+")
@@ -316,17 +342,26 @@ defmodule QPBX.Telephony.Router do
   defp main_did(%{alias_of_id: id}, ctx),
     do: Enum.find_value(ctx.dids, fn {_n, d} -> d.id == id && d end)
 
-  # How a carrier's caller shows on phones: the national form at home.
-  defp caller_from(nil, _rule), do: %{number: "anonymous", name: nil, external: nil}
+  # How a carrier's caller shows on phones: the national form at home. `inbound`: who the
+  # incoming call rules see (the E.164 number, or :private when withheld or not a number).
+  defp caller_from(number, rule, private \\ false)
 
-  defp caller_from(number, rule) do
-    shown =
-      case Numbers.to_e164(number, rule) do
-        {:ok, e164} -> Numbers.display(e164, rule)
-        :error -> number
-      end
+  defp caller_from(nil, _rule, _private),
+    do: %{number: "anonymous", name: nil, external: nil, inbound: :private}
 
-    %{number: shown, name: nil, external: nil}
+  defp caller_from(number, rule, private) do
+    case Numbers.to_e164(number, rule) do
+      {:ok, e164} ->
+        %{
+          number: Numbers.display(e164, rule),
+          name: nil,
+          external: nil,
+          inbound: if(private, do: :private, else: e164)
+        }
+
+      :error ->
+        %{number: number, name: nil, external: nil, inbound: :private}
+    end
   end
 
   ## Extensions and their features

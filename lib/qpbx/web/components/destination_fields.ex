@@ -111,7 +111,8 @@ defmodule QPBX.Web.DestinationFields do
 
   defp picker(_), do: nil
 
-  defp kinds do
+  @doc "The destination kinds with their labels, for a select or to name a kind."
+  def kinds do
     [
       {gettext("An extension"), "extension"},
       {gettext("Straight to an extension's voicemail"), "voicemail"},

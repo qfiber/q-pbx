@@ -55,7 +55,11 @@ a Diagnose link per call; `GET /v1/calls/:id/trace` with `format` json, text or 
 pattern matches, presets, permission groups and their extensions; rules listed by who they are
 for, the most exact first; parts in `DialRulesParts`; `/v1/dial-rules`, `/v1/dial-groups`,
 `POST /v1/dial-rules/check` with a plain-language `explanation`; a blocked call's note in the
-call history and the CSV), `/app/recordings` (everyone: recordings to play and download, admins also remove them and set
+call history and the CSV), `/app/incoming-rules` (who can call in: try a caller, a rule for the
+company or one number (these numbers, private callers, everyone else; let in, blocked or sent
+elsewhere with the destination picker), quick buttons "let in only the callers listed" and
+"block private callers"; rules listed by number in the order they decide; parts in
+`IncomingRulesParts`; `/v1/incoming-rules`, `POST /v1/incoming-rules/check`), `/app/recordings` (everyone: recordings to play and download, admins also remove them and set
 the rules; `?id=` opens on one; audio at `/app/recordings/:id/audio`; `/v1/recordings`,
 `/v1/recording-rules`, `POST /v1/calls/:id/recording`; the call history links each recorded
 call), `/app/parking` (the calls parked now, kept up to date from call events, and the settings;

@@ -41,6 +41,7 @@ defmodule QPBX.Core.TelephonySnapshot do
             limits: QPBX.Core.effective_limits(tenant),
             rule: rule,
             dial_rules: QPBX.Core.DialRules.of(tenant_id, rule),
+            inbound_rules: QPBX.Core.InboundRules.of(tenant_id, rule),
             extensions:
               Repo.all(
                 from e in Extension,

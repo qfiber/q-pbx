@@ -49,6 +49,8 @@ defmodule QPBX.Telephony.Call do
       trunk_id: event["variable_sip_h_X-QPBX-Trunk"],
       destination: event["variable_qpbx_destination"] || event["Caller-Destination-Number"] || "",
       caller: event["Caller-Caller-ID-Number"],
+      # The carrier marked the caller private (Privacy: id): the number is not to be shown.
+      private: event["Caller-Privacy-Hide-Number"] == "true",
       caller_name: event["Caller-Caller-ID-Name"],
       sip_call_id: event["variable_sip_call_id"]
     }
@@ -437,6 +439,12 @@ defmodule QPBX.Telephony.Call do
   end
 
   ## Doing
+
+  # Q-PBX decided something about the call (an incoming call rule): the call record keeps it.
+  defp run(%{op: :note, note: note, next: next}, s) do
+    Connection.execute(s.call.uuid, "set", "qpbx_note=#{note}", Ecto.UUID.generate())
+    run(next, s)
+  end
 
   # Refused by Q-PBX for a reason the caller is told (a dial rule): the call record keeps it.
   defp run(%{op: :reject, say: prompt, cause: cause} = a, s) do

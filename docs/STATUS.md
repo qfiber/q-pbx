@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-14 done; next task 4-15 (incoming call rules). Phases 1 to 3 done.
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-15 done; next task 4-16 (push). Phases 1 to 3 done.
 **Last updated:** 2026-12-01
 
 ## Phase 1 goal
@@ -40,6 +40,20 @@ not as empty stubs now. `notify` starts in phase 1 with only the setup-link mail
 Kamailio gets its real config.
 
 ## Done
+
+- 4-15 Incoming call rules (done, 2026-12-01): Routing > Who can call in. Calls from outside
+  are let in, blocked or sent elsewhere (any destination: voicemail, an IVR, hang up...) by
+  who is calling, for the whole company or one number: callers by a pattern written as in the
+  dial rules, private callers (withheld, no caller ID, or not a number), or everyone else. The
+  most exact pattern wins (the number's own rule before the company's), then the private rule,
+  then everyone else; no rule: let in. Quick buttons: "let in only the callers listed" (everyone
+  else blocked) and "block private callers". "Try a caller" answers in a sentence with the
+  rule. A blocked caller is refused (603) without a message; blocked and sent calls carry the
+  rule in the call history. API `/v1/incoming-rules`, `POST /v1/incoming-rules/check`. Lab
+  (call suite section `incoming`, real SIP): an allowed caller answered, the blocked one
+  refused (603), a private one sent to hang up, both rules in the call records. Also fixed in
+  the suite: the time-condition and IVR sections relied on the ring-group section for the
+  extension ids (they failed when run alone).
 
 - 4-14 Extension call types (done, 2026-12-01): an extension takes voice only (as before), fax
   only or voice and fax (Extensions > an extension > "Calls it takes", shown when the plan
@@ -886,7 +900,7 @@ Kamailio gets its real config.
 
 ## In progress
 
-- 4-15 Incoming call rules (next).
+- 4-16 Push (next).
   (Meow end to end) waits for call control (2-5).
 
 ## Next

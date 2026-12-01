@@ -95,6 +95,12 @@ taken (blocked, a wrong target, too many hops) goes to voicemail. A message play
 call ends (`say/2`, `say_unanswered/3`) starts with `sched_hangup +20`: `sleep` and `playback`
 are paced by the caller's audio, so a phone that sends none would otherwise hold the call. "Try a number":
 `explain_dial/3` (`DialCheck`) answers with the same functions on the same snapshot.
+Incoming call rules: `Router.plan_did` asks `QPBX.Core.inbound_decision/3` before the number's
+destination. The caller is `:private` when the carrier withheld it (`Caller-Privacy-Hide-Number`,
+from Privacy: id), sent none, or sent something that is not a number ("anonymous"); else its
+E.164. Block: `%{op: :note}` (the call record's `note` `incoming rule: <name, pattern or
+match>`) then `CALL_REJECTED` (SIP 603), no message; send: the note, then the rule's
+destination. "Try a caller": `explain_inbound/3` (`InboundCheck`), the same decision.
 Emergency numbers: their platform trunk. Carrier to a
 number: the DID in any form (E.164, without +, national), backup numbers as their main
 number, a tenant's own trunk only for its numbers; destination extension or an outside number

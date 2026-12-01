@@ -474,6 +474,8 @@ defmodule QPBX.Web.Layouts do
            {gettext("Outbound routes"), ~p"/app/routes", "nav-routes", "hero-arrows-right-left"},
            {gettext("Who can call what"), ~p"/app/dial-rules", "nav-dial-rules",
             "hero-no-symbol"},
+           {gettext("Who can call in"), ~p"/app/incoming-rules", "nav-incoming-rules",
+            "hero-shield-check"},
            {gettext("Number format"), ~p"/app/number-format", "nav-number-format",
             "hero-adjustments-horizontal"}
          ]},

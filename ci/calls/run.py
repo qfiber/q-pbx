@@ -26,7 +26,7 @@ if "--only" in ARGS:
     i = ARGS.index("--only")
     ONLY = ARGS[i + 1]
     del ARGS[i:i + 2]
-SECTIONS = ["basic", "outbound", "dialrules", "inbound", "ringgroups", "timeconditions", "ivr", "features",
+SECTIONS = ["basic", "outbound", "dialrules", "inbound", "incoming", "ringgroups", "timeconditions", "ivr", "features",
             "parking", "recording", "records", "hints", "trace", "fax"]
 NEEDS = {"hints": ["outbound"], "records": ["basic", "outbound", "dialrules", "inbound"], "trace": ["basic"]}
 SELECTED = set(ONLY.split(",")) if ONLY else set(SECTIONS)
@@ -376,11 +376,54 @@ try:
         r = call("127.0.0.71", 5090, "carrier", "0" + DID[4:], "127.0.0.1")
         check("inbound: the number set to hang up is not answered", r not in ("200", "") and not r.startswith("none"), r)
 
+    if section_on("incoming"):
+        # Incoming call rules (4-15), through the API: the number goes to 103's mailbox (answers);
+        # the company blocks one caller; the number sends private callers to "hang up". The
+        # caller's number is SIPp's From user.
+        app(f'''
+t = QPBX.Core.get_tenant!("{S['ta']}")
+s = QPBX.Core.scope_for(hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t)))
+did = Enum.find(QPBX.Core.list_dids(s), &(&1.number == "{DID}"))
+e103 = Enum.find(QPBX.Core.list_extensions(s), &(&1.number == "103"))
+{{:ok, _}} = QPBX.Core.set_did_destination(s, did, %{{destination_type: "voicemail", destination_id: e103.id}}, {{:system, "ci"}})
+IO.puts("JSON{{}}")
+''')
+        _, nums = api("GET", "/v1/numbers")
+        did_id = next(n["id"] for n in nums["data"] if n["number"] == DID)
+        st1, _ = api("POST", "/v1/incoming-rules", {"match": "number", "pattern": "0501234567", "action": "block", "name": "sipp-spam"})
+        st2, _ = api("POST", "/v1/incoming-rules", {"did_id": did_id, "match": "private", "action": "send", "destination_type": "hangup"})
+        _, v = api("POST", "/v1/incoming-rules/check", {"caller": "050-123-4567", "number": DID})
+        v = (v or {}).get("data", {})
+        time.sleep(2)
+        to = "0" + DID[4:]
+        allowed = call("127.0.0.71", 5090, "0521112222", to, "127.0.0.1", talk_ms=2000)
+        blocked = call("127.0.0.71", 5090, "0501234567", to, "127.0.0.1")
+        private = call("127.0.0.71", 5090, "anonymous", to, "127.0.0.1")
+        check("incoming rules: an allowed caller reaches the number's destination (answered)", st1 == 201 and st2 == 201 and allowed == "200", f"{st1}, {st2}, {allowed}")
+        check("incoming rules: the blocked caller is refused; the check names the rule",
+              blocked not in ("200", "") and not blocked.startswith("none") and v.get("result") == "blocked" and "sipp-spam" in v.get("explanation", ""),
+              f"{blocked}, {v}")
+        check("incoming rules: a private caller is sent to hang up, not answered", private not in ("200", "") and not private.startswith("none"), private)
+        time.sleep(4)
+        notes = app(f'''
+t = QPBX.Core.get_tenant!("{S['ta']}")
+u = hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t))
+rows = QPBX.Telephony.search_cdrs(QPBX.Core.scope_for(u), %{{}}, t.timezone, limit: 20)
+IO.puts("JSON" <> Jason.encode!(for r <- rows, r.note, do: r.note))
+''')
+        check("incoming rules: the call records name the rules that decided",
+              "incoming rule: sipp-spam" in notes and "incoming rule: private" in notes, str(notes))
+        _, rules = api("GET", "/v1/incoming-rules")
+        for rule in (rules or {}).get("data", []):
+            api("DELETE", f"/v1/incoming-rules/{rule['id']}")
+
+    # Tenant A's extensions by number (ring groups, time conditions and IVRs point at them).
+    _, exts = api("GET", "/v1/extensions")
+    ids = {e["number"]: e["id"] for e in (exts or {}).get("data", [])}
+
     if section_on("ringgroups"):
         # Ring groups (through the API): one after another; 103 has no phone (skipped), 105
         # refuses (busy), 102 answers. Nobody answering: the group's voicemail answers.
-        st, ext103 = api("GET", "/v1/extensions")
-        ids = {e["number"]: e["id"] for e in (ext103 or {}).get("data", [])}
         st, rg = api("POST", "/v1/ring-groups", {
             "name": "Sales", "number": "600", "strategy": "sequential", "ring_seconds": 5,
             "members": [{"type": "extension", "extension_id": ids.get(n)} for n in ("103", "105", "102")],

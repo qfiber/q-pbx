@@ -710,6 +710,102 @@ defmodule QPBX.Telephony.ESLTest do
       assert cs.errors[:fax_box_id]
     end
 
+    test "incoming call rules: a blocked caller is refused with the rule noted; a private one sent elsewhere; others ring",
+         %{fs: fs, tenant: t} do
+      scope = Core.scope_for(user_fixture(t, "tenant_admin"))
+      p = %Core.Scope{kind: :platform}
+
+      {:ok, trunk} =
+        Core.create_trunk(
+          p,
+          %{name: "In", auth_mode: "ip", addresses: [%{host: "192.0.2.61"}]},
+          @actor
+        )
+
+      {:ok, did} =
+        Core.create_did(p, %{number: "+97239990004", trunk_id: trunk.id, tenant_id: t.id}, @actor)
+
+      e101 = Enum.find(Core.list_extensions(scope), &(&1.number == "101"))
+      e102 = Enum.find(Core.list_extensions(scope), &(&1.number == "102"))
+
+      {:ok, _} =
+        Core.set_did_destination(
+          scope,
+          Core.get_did!(scope, did.id),
+          %{destination_type: "extension", destination_id: e101.id},
+          @actor
+        )
+
+      {:ok, _} =
+        Core.create_inbound_rule(
+          scope,
+          %{match: "number", pattern: "0501234567", action: "block", name: "Spammer"},
+          @actor
+        )
+
+      {:ok, _} =
+        Core.create_inbound_rule(
+          scope,
+          %{
+            did_id: did.id,
+            match: "private",
+            action: "send",
+            destination_type: "extension",
+            destination_id: e102.id
+          },
+          @actor
+        )
+
+      Cache.clear()
+
+      carrier = fn uuid, caller, extra ->
+        park(
+          fs,
+          uuid,
+          Map.merge(
+            %{
+              "variable_sip_h_X-QPBX-Source" => "trunk",
+              "variable_sip_h_X-QPBX-Trunk" => trunk.id,
+              "Caller-Destination-Number" => "+97239990004",
+              "Caller-Caller-ID-Number" => caller
+            },
+            extra
+          )
+        )
+      end
+
+      carrier.("in-1", "+972501234567", %{})
+      assert %{command: "hangup", cause: "CALL_REJECTED"} = recv_sendmsg(fs, "in-1")
+      assert "set qpbx_note=incoming rule: Spammer" in Process.get(:cdr_tags)
+
+      # Withheld by the carrier (Privacy: id), or no number at all: private.
+      for {uuid, caller, extra} <- [
+            {"in-2", "+972521112222", %{"Caller-Privacy-Hide-Number" => "true"}},
+            {"in-3", "anonymous", %{}}
+          ] do
+        carrier.(uuid, caller, extra)
+        assert %{app: "set", arg: "call_timeout=20"} = recv_sendmsg(fs, uuid)
+        assert "set qpbx_note=incoming rule: private" in Process.get(:cdr_tags)
+        Process.delete(:cdr_tags)
+        assert %{app: "bridge", arg: dial} = recv_sendmsg(fs, uuid)
+        assert dial =~ "102-desk@"
+      end
+
+      carrier.("in-4", "+972521112222", %{})
+      assert %{app: "set", arg: "call_timeout=20"} = recv_sendmsg(fs, "in-4")
+      assert %{app: "bridge", arg: dial} = recv_sendmsg(fs, "in-4")
+      assert dial =~ "101-desk@"
+
+      assert %{result: :blocked, rule: %{name: "Spammer"}} =
+               QPBX.Telephony.explain_inbound(scope, did.id, "050-123-4567")
+
+      assert %{result: :sent, caller: :private} =
+               QPBX.Telephony.explain_inbound(scope, did.id, "")
+
+      assert %{result: :allowed, rule: nil} = QPBX.Telephony.explain_inbound(scope, nil, "")
+      assert %{result: :invalid} = QPBX.Telephony.explain_inbound(scope, nil, "abc")
+    end
+
     test "sending a fax: the route's first carrier fails, the next one takes it; txfax's result is the fax's",
          %{fs: fs, tenant: tenant} do
       {:ok, _} =

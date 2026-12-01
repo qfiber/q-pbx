@@ -36,6 +36,13 @@ defmodule QPBX.Web.Api.ParityTest do
       "delete" => "DELETE /v1/fax-boxes/:id"
     },
     "tenant/faxes_live" => %{"delete" => "DELETE /v1/faxes/:id", "send" => "POST /v1/faxes"},
+    "tenant/incoming_rules_live" => %{
+      "add" => "POST /v1/incoming-rules",
+      "delete" => "DELETE /v1/incoming-rules/:id",
+      # A quick button adds a rule.
+      "quick" => "POST /v1/incoming-rules",
+      "try" => "POST /v1/incoming-rules/check"
+    },
     "tenant/dial_rules_live" => %{
       "add" => "POST /v1/dial-rules",
       "delete" => "DELETE /v1/dial-rules/:id",

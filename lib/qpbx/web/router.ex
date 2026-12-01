@@ -215,6 +215,11 @@ defmodule QPBX.Web.Router do
     post "/dial-rules/check", DialRuleController, :check
     patch "/dial-rules/:id", DialRuleController, :update
     delete "/dial-rules/:id", DialRuleController, :delete
+    get "/incoming-rules", IncomingRuleController, :index
+    post "/incoming-rules", IncomingRuleController, :create
+    post "/incoming-rules/check", IncomingRuleController, :check
+    patch "/incoming-rules/:id", IncomingRuleController, :update
+    delete "/incoming-rules/:id", IncomingRuleController, :delete
     get "/dial-groups", DialRuleController, :groups
     post "/dial-groups", DialRuleController, :create_group
     patch "/dial-groups/:id", DialRuleController, :update_group
@@ -359,6 +364,7 @@ defmodule QPBX.Web.Router do
       live "/numbers", NumbersLive, :index
       live "/numbers/:id/flow", CallFlowLive, :show
       live "/dial-rules", DialRulesLive, :index
+      live "/incoming-rules", IncomingRulesLive, :index
       live "/prompts", PromptsLive, :index
       live "/feature-codes", FeatureCodesLive, :index
       live "/parking", ParkingLive, :index

@@ -143,6 +143,16 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   a match the most exact pattern (`DialPattern.specificity/1`), a block over an equal allow; no
   match: allowed). Audit `dial_rule.create/update/delete`, `dial_group.create/update/delete`;
   `ConfigChanged` kind `dial_rules`; the snapshot carries them compiled (`dial_rules`).
+- Incoming call rules, who can call in (tenant scope, `QPBX.Core.InboundRules`, table
+  `inbound_rules`): `list_inbound_rules/1`, `get_inbound_rule!/2`, `change_inbound_rule/3`,
+  `create_inbound_rule/3`, `update_inbound_rule/4`, `delete_inbound_rule/3`. A rule is for the
+  company (`did_id` nil) or one of its numbers (deleted with it), matches `number` (a
+  `DialPattern`), `private` or `everyone` (one of each per place), and `allow`s, `block`s or
+  `send`s to a destination (`Destination` fields, checked like a number's). `inbound_decision/3`
+  (pure, on the snapshot's `inbound_rules`; caller `:private` or E.164): the most exact pattern
+  across the number's and the company's rules (the number's on a tie, then a block), else the
+  private rule for a private caller, else the everyone rule (the number's first); nil: allowed.
+  Audit `inbound_rule.create/update/delete`; `ConfigChanged` kind `inbound_rules`.
 - Call parking (tenant scope, `QPBX.Core.Parking`, `QPBX.Core.ParkingLot`, one row per tenant,
   defaults until saved: number 70, slots 71 to 78, 45 seconds): `parking/1`,
   `change_parking/2`, `save_parking/3` (the park number not a slot; none of its numbers an

@@ -41,6 +41,7 @@ defmodule QPBX.Core do
       ParkingLot,
       Holiday,
       DialRule,
+      InboundRule,
       DialGroup,
       FaxBox,
       DialPattern,
@@ -120,6 +121,16 @@ defmodule QPBX.Core do
     as: :apply_preset
 
   defdelegate dial_decision(compiled, ext_id, e164), to: DialRules, as: :decide
+
+  # Who may call in (QPBX.Core.InboundRules).
+  alias QPBX.Core.InboundRules
+  defdelegate list_inbound_rules(scope), to: InboundRules, as: :list
+  defdelegate get_inbound_rule!(scope, id), to: InboundRules, as: :get!
+  defdelegate change_inbound_rule(rule, attrs, number_rule), to: InboundRules, as: :change
+  defdelegate create_inbound_rule(scope, attrs, actor), to: InboundRules, as: :create
+  defdelegate update_inbound_rule(scope, rule, attrs, actor), to: InboundRules, as: :update
+  defdelegate delete_inbound_rule(scope, rule, actor), to: InboundRules, as: :delete
+  defdelegate inbound_decision(rules, did_id, caller), to: InboundRules, as: :decide
 
   defdelegate recording_policies(scope), to: QPBX.Core.RecordingPolicies, as: :get
   defdelegate recording_modes(), to: QPBX.Core.RecordingPolicies, as: :modes
