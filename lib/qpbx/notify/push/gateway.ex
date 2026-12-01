@@ -4,12 +4,13 @@ defmodule QPBX.Notify.Push.Gateway do
   `Authorization: Bearer <token>`; the gateway holds the APNs and FCM keys and the phones'
   push tokens (each phone registers its SIP domain and extension with it).
 
-  Requests (every one names the tenant's SIP domain, so one token can serve many tenants):
+  Requests, as the FreePBX Meow Push module sends them (the token names the tenant's SIP
+  domain, so no domain is sent):
 
-    * wake: `{extension, sipDomain, callToken, callerNumber, callerName?}`
-    * cancel: `{extension, sipDomain, callToken, cancel}` (`answered_elsewhere`, `caller_gone`,
-      `timeout`)
-    * notification: `{extension, sipDomain, notification: {id, kind, title, body}}`
+    * wake: `{extension, callToken, callerNumber, callerName?}`
+    * cancel: `{extension, callToken, cancel}` (`answered_elsewhere`, `caller_gone`, `timeout`)
+    * notification (not in the relay yet; sent only when notification pushes are switched on):
+      `{extension, notification: {id, kind, title, body}}`
 
   Answer 202 `{sent, failed, removed}`. Values are filtered to what the gateway accepts
   (extension `[A-Za-z0-9._+*-]{1,64}`, call token `[A-Za-z0-9-]{8,64}`, caller number at most 64
@@ -24,7 +25,6 @@ defmodule QPBX.Notify.Push.Gateway do
   def wake(config, w) do
     %{
       extension: extension(w.extension),
-      sipDomain: w.domain,
       callToken: w.call_token,
       callerNumber: caller_number(w[:caller_number]),
       callerName: text(w[:caller_name], 128)
@@ -37,12 +37,7 @@ defmodule QPBX.Notify.Push.Gateway do
   @impl true
   def cancel(config, c) do
     case post(
-           %{
-             extension: extension(c.extension),
-             sipDomain: c.domain,
-             callToken: c.call_token,
-             cancel: c.reason
-           },
+           %{extension: extension(c.extension), callToken: c.call_token, cancel: c.reason},
            config
          ) do
       {:ok, %{status: s}} when s in 200..299 -> :ok
@@ -54,7 +49,6 @@ defmodule QPBX.Notify.Push.Gateway do
   def notify(config, n) do
     %{
       extension: extension(n.extension),
-      sipDomain: n.domain,
       notification: %{id: n.id, kind: n.kind, title: text(n.title, 120), body: text(n.body, 500)}
     }
     |> post(config)

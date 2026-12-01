@@ -42,6 +42,7 @@ defmodule QPBX.Core do
       Holiday,
       DialRule,
       InboundRule,
+      PushSettings,
       DialGroup,
       FaxBox,
       DialPattern,
@@ -50,7 +51,9 @@ defmodule QPBX.Core do
 
   import Ecto.Query
   alias Ecto.Multi
-  alias QPBX.Core.{Accounts, Audit, AuditLog, Plan, Tenant}
+
+  alias QPBX.Core.{Accounts, Audit, AuditLog, Plan, PlatformSettings, Tenant}
+
   alias QPBX.Repo
 
   ## Plans
@@ -132,6 +135,14 @@ defmodule QPBX.Core do
   defdelegate delete_inbound_rule(scope, rule, actor), to: InboundRules, as: :delete
   defdelegate inbound_decision(rules, did_id, caller), to: InboundRules, as: :decide
 
+  ## Mobile wake-up (QPBX.Core.MobilePush)
+
+  alias QPBX.Core.MobilePush
+  defdelegate push_settings(scope), to: MobilePush, as: :get
+  defdelegate push_settings_of(tenant_id), to: MobilePush, as: :of
+  defdelegate change_push_settings(settings, attrs \\ %{}), to: MobilePush, as: :change
+  defdelegate put_push_settings(scope, attrs, actor), to: MobilePush, as: :put
+
   defdelegate recording_policies(scope), to: QPBX.Core.RecordingPolicies, as: :get
   defdelegate recording_modes(), to: QPBX.Core.RecordingPolicies, as: :modes
 
@@ -193,10 +204,10 @@ defmodule QPBX.Core do
   ## Platform settings (outgoing email, the sign-in human check)
 
   @doc "The platform's settings row; empty fields fall back to the installation's values."
-  def platform_settings, do: Repo.get!(QPBX.Core.PlatformSettings, true)
+  def platform_settings, do: Repo.get!(PlatformSettings, true)
 
   def change_platform_settings(settings \\ platform_settings(), attrs \\ %{}),
-    do: QPBX.Core.PlatformSettings.changeset(settings, attrs)
+    do: PlatformSettings.changeset(settings, attrs)
 
   @doc "Saves platform settings (audited, passwords and secrets left out of the audit)."
   def update_platform_settings(attrs, actor) do

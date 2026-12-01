@@ -26,8 +26,13 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   10,000 to 2,000,000 numbers searched); an empty field falls back to the
   installation's value, an empty password or secret keeps the saved one. Push:
   `push_provider` (`gateway` or `none`), `push_url` (https, no query or login; nil:
-  `PlatformSettings.default_push_url/0`, qFiber's gateway), `push_token` (encrypted; dropped when
-  the URL's host changes without a new token), `push_notifications` (off by default).
+  `PlatformSettings.default_push_url/0`, qFiber's gateway; `push_url/1`, `push_host/1`),
+  `push_notifications` (off by default). Tenants' tokens: `push_settings/1`,
+  `push_settings_of/1` (jobs), `change_push_settings/2`, `put_push_settings/3` (`QPBX.Core.MobilePush`; schema `QPBX.Core.PushSettings`,
+  table `push_settings` under RLS: `push_token` encrypted, bound to the gateway host it was
+  saved with (`push_token_host`), `wait_seconds` 3-30, `ringback`; an empty token keeps the
+  saved one, nil removes it; audit `push_settings.update` without the token; `ConfigChanged` kind
+  `push_settings`).
 - Accounts for the portal: `list_platform_admins/0`, `issue_setup_link/2` (audited token; the
   CLI's `setup_link` uses it too), `account_emails/2` (names for the audit log; with a tenant
   id only its users), `list_my_audit_logs/2` (a tenant's own, under row-level security),
@@ -84,7 +89,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
 - Extensions (tenant scope): `list_extensions/1`, `get_extension!/2`, `change_extension/2`,
   `create_extension/3` (checks `max_extensions` under a lock on the tenant row),
   `update_extension/4`, `delete_extension/3` (removes its devices and their SIP logins).
-  `call_type` (`Extension.call_types/0`: `audio`, `fax`, `mixed`) with `fax_box_id` (needed
+  `push_wake` (wake a mobile app before ringing, `QPBX.Telephony.PushWake`); `call_type`
+  (`Extension.call_types/0`: `audio`, `fax`, `mixed`) with `fax_box_id` (needed
   for fax and mixed, must be the tenant's; deleting the box clears it, and the extension
   rings as audio again).
 - Devices: `change_device/1`, `add_device/4` (own SIP login `<extension>-<label>`, or the

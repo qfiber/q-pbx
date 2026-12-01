@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-16 done; next task 4-17 (Meow). Phases 1 to 3 done.
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-17 done; next task 4-18 (FreePBX importer). Phases 1 to 3 done.
 **Last updated:** 2026-12-01
 
 ## Phase 1 goal
@@ -41,6 +41,30 @@ Kamailio gets its real config.
 
 ## Done
 
+- 4-17 Meow, mobile wake-up (done, 2026-12-01; redesigned at the user's request: as the FreePBX
+  Meow Push module does it, nothing of Meow built in, no QR login, no RFC 8599, no relay
+  changes). Routing > Mobile app: the company's own relay token (made in the Meow licence portal
+  for its SIP domain; write-only, shown by its first 8 characters, sent only to the gateway host
+  it was saved for), the wait (3 to 30 s, 10 by default), ringing while it waits, "Check with the
+  gateway", and the extensions to wake (also a switch on each extension's page; API
+  `/v1/push-settings`, an extension's `push_wake`). A call to such an extension: the wake-up
+  (call token `qpbx-<call id>`, the caller; at most 6 a minute per extension), ringing to the
+  caller, the dial at once with `X-Meow-Push` (an open app rings now); a dial that reaches no
+  phone waits for the extension to register and dials again; nothing in time: the cancel
+  (`timeout`) and the no-answer steps; the caller hanging up: the cancel (`caller_gone`).
+  Kamailio now reports renewals to call control too (a woken app often keeps its contact), and a
+  phone behind NAT over TCP/TLS whose connection is gone fails at once instead of being
+  connected to. The platform setting keeps the provider, the gateway's address and notification
+  pushes (the platform token of 4-16 is gone, and so is `sipDomain` in the requests: each
+  tenant's token names its domain, as on FreePBX). Lab (call suite section `push`, the HTTPS
+  receiver as the gateway, SIPp as the app): the wake-up 0.7 s after the call with the tenant's
+  token; the first dial finds no contact; the app registers 1.7 s later (1 s of it the test's
+  own pause); the call rings it with the same token and is answered. Still to do with a real
+  phone: a closed Meow app on Android and iOS through the real relay (needs a tenant token from
+  the licence portal); a stale TLS contact (a killed app) is covered by the Kamailio change but
+  was not reproduced in the lab (SIPp phones use UDP). Ring groups ring members' phones directly,
+  without the wake-up.
+
 - 4-16 Push (done, 2026-12-01): mobile push behind one behaviour (`QPBX.Notify.Push`), the
   provider a platform setting (Administration > Settings > Mobile push: off or a push gateway,
   its address (empty: qFiber's), the token, write-only and dropped when the address moves to
@@ -49,11 +73,8 @@ Kamailio gets its real config.
   and adds the tenant's SIP domain to every request and a notification request; filtered to the
   relay's character sets, 3 s at most, a breaker after 5 failures in a row. Notification pushes:
   a person's third channel, for users with an extension, missed calls, voicemail and warnings,
-  when switched on. Tests against a fake HTTPS gateway. Needs on the relay side (meow-ui, not
-  in this repository) before phones are woken: `sipDomain` on wake and cancel (it narrows the
-  phones to the tenant's domain; without it a token serving several tenants would wake every
-  tenant's extension of that number) and the `notification` request. The Meow app then shows
-  notification pushes.
+  when switched on. Tests against a fake HTTPS gateway. (Changed in 4-17: no platform token and
+  no `sipDomain`; each tenant has its own token.)
 
 - 4-15 Incoming call rules (done, 2026-12-01): Routing > Who can call in. Calls from outside
   are let in, blocked or sent elsewhere (any destination: voicemail, an IVR, hang up...) by
@@ -914,7 +935,7 @@ Kamailio gets its real config.
 
 ## In progress
 
-- 4-17 Meow (next). Waits on the relay changes listed under 4-16 for its lab test.
+- 4-18 FreePBX importer (next).
   (Meow end to end) waits for call control (2-5).
 
 ## Next
@@ -1023,7 +1044,7 @@ FreePBX has run in production for two weeks without a critical alert.
 | 4-14 | Extension call types | An extension is audio only, fax only (every call received as a fax, no detection: a number dedicated to fax) or mixed (answered as voice, a fax tone detected switches to fax) | Tests; lab: a fax-only extension and a mixed one receive the fax peer's fax |
 | 4-15 | Incoming call rules | Who may call in: allow, block or send elsewhere (voicemail, an IVR, any destination) by the caller, for the whole company or one number; patterns as in dial rules plus private/anonymous and no caller ID; "allow only these"; a "try a caller" check; blocked calls in the call history with the rule; portal and API | Tests; SIPp: allowed, blocked, anonymous |
 | 4-16 | Push | The `Push` behaviour with the push gateway adapter (from Meow's existing integration), notification pushes, its setting on the settings page | Tests with a fake gateway |
-| 4-17 | Meow | QR login from the portal; RFC 8599 push parameters on REGISTER; Kamailio holds an INVITE, wakes the app through the gateway and delivers the call once it registers | Lab: Meow killed on a phone rings within 3 s |
+| 4-17 | Meow | Mobile wake-up as the FreePBX Meow Push module does it (each tenant's relay token, the wake-up, the wait for the app to register, `X-Meow-Push`, the cancel); no QR login or RFC 8599 (user, 2026-12-01) | Tests; SIPp as the app with a stand-in gateway; a real phone with the user |
 | 4-18 | FreePBX 17 importer | Extensions, DIDs, ring groups, IVRs, voicemail boxes and greetings; a dry run that reports what carries over, then the import | Tests against a sample FreePBX backup |
 | 4-19 | Hardening and capacity | AppArmor in enforce mode; a load test that confirms the sizing (100+ concurrent calls); call quality alerts from RTCP if cheap | Lab numbers recorded |
 | 4-20 | Call tests in CI | SIPp for IVR digits, ring groups, time conditions, recording, and fax both ways (FreeSWITCH to FreeSWITCH) | CI green |
@@ -1200,9 +1221,9 @@ None. Answers are recorded in `docs/DECISIONS.md` (2026-11-27).
 
 ## Open questions for later phases
 
-- Push relay (meow-ui): accept `sipDomain` on wake and cancel, and a `notification` request
-  (`lib/qpbx/notify/README.md`, "Push gateway protocol"); decided 2026-12-01, to be done on the
-  relay before 4-17's lab test.
+- Push relay (meow-ui): a `notification` request (`lib/qpbx/notify/README.md`, "Push gateway
+  protocol") and the app showing it, before notification pushes are switched on. Wake-ups need
+  no relay change (each tenant's own token, as on FreePBX; decided 2026-12-01).
 
 - Voice prompts: FreeSWITCH's "Callie" English set; packagers (including FreeSWITCH's own
   spec file) list it as MPL. To confirm before the first public release.

@@ -512,11 +512,14 @@ route[REGISTER] {
     sl_reply_error();
     exit;
   }
-  # Only real changes reach the app (a renewal, code 2, does not): 1 a new contact, 3 removed.
-  if ($var(saved) == 1 || $var(saved) == 3) {
+  # Every change reaches the app: 1 a new contact, 3 removed, 2 a renewal ("refreshed": no
+  # event there, but a call waiting for a woken mobile app dials it at once).
+  if ($var(saved) >= 1 && $var(saved) <= 3) {
     $var(rep_event) = "unregistered";
     if ($var(saved) == 1) {
       $var(rep_event) = "registered";
+    } else if ($var(saved) == 2) {
+      $var(rep_event) = "refreshed";
     }
     $var(rep_aor) = $tU + "@" + $td;
     $var(rep_contact) = $si + ":" + $sp;
@@ -755,6 +758,11 @@ route[NATMANAGE] {
 }
 
 branch_route[MANAGE_BRANCH] {
+  # A phone behind NAT over TCP or TLS is reached only on the connection it opened: when that
+  # is gone (a closed mobile app), fail at once instead of trying to connect to it.
+  if (is_method("INVITE") && isbflagset(FLB_NATB)) {
+    set_forward_no_connect();
+  }
   route(NATMANAGE);
 }
 

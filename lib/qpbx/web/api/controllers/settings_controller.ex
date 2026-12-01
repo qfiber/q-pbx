@@ -1,7 +1,7 @@
 defmodule QPBX.Web.Api.SettingsController do
   @moduledoc """
-  Platform settings (platform keys): outgoing email, the sign-in human check and push; a test
-  email, a push gateway check.
+  Platform settings (platform keys): outgoing email, the sign-in human check and push (the
+  provider and the gateway's address; tenants have their own tokens); a test email.
   Passwords and secrets can be set but are never returned.
   """
   use QPBX.Web, :api_controller
@@ -38,16 +38,6 @@ defmodule QPBX.Web.Api.SettingsController do
         response: nil
       )
 
-  def operation(:test_push),
-    do:
-      op(
-        "Settings",
-        "Check the saved push settings with the gateway now (nothing is pushed)",
-        "admin",
-        :platform,
-        response: nil
-      )
-
   def show(conn, _), do: data(conn, Core.platform_settings())
 
   def update(conn, params),
@@ -61,12 +51,4 @@ defmodule QPBX.Web.Api.SettingsController do
   end
 
   def test_email(conn, _), do: reply(conn, {:error, {:bad_request, "to is required"}})
-
-  def test_push(conn, _) do
-    case Notify.push_test() do
-      :ok -> send_resp(conn, 204, "")
-      {:error, :off} -> reply(conn, {:error, {:bad_request, "push is not set up"}})
-      {:error, reason} -> reply(conn, {:error, {:bad_gateway, reason}})
-    end
-  end
 end

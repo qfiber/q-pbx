@@ -1,5 +1,5 @@
 defmodule QPBX.Notify.PushTest do
-  @moduledoc "Push through a fake HTTPS gateway: wake, cancel, notifications, the check, the breaker, the settings."
+  @moduledoc "Push through a fake HTTPS gateway with a tenant's own token: wake, cancel, notifications, the check, the breaker, the settings."
   use QPBX.DataCase, async: false
   use Oban.Testing, repo: QPBX.Repo
   import QPBX.Fixtures
@@ -70,23 +70,21 @@ defmodule QPBX.Notify.PushTest do
     end)
 
     url = "https://127.0.0.1:#{port}/api/v1/push/notify"
-
-    {:ok, _} =
-      Core.update_platform_settings(
-        %{push_provider: "gateway", push_url: url, push_token: "meow_pbx_test"},
-        @actor
-      )
-
-    %{url: url}
+    {:ok, _} = Core.update_platform_settings(%{push_provider: "gateway", push_url: url}, @actor)
+    t = tenant_fixture()
+    admin = user_fixture(t, "tenant_admin")
+    scope = Core.scope_for(admin)
+    {:ok, _} = Core.put_push_settings(scope, %{push_token: "meow_pbx_test"}, @actor)
+    %{t: t, admin: admin, scope: scope}
   end
 
   defp answer(status, body \\ ""),
     do: :ets.insert(:qpbx_push_gateway, {:test, self(), status, body})
 
-  test "wake: the tenant's domain, the token, values filtered to what the gateway takes" do
+  test "wake: the tenant's own token, no domain (as the FreePBX module), values filtered", %{t: t} do
     assert {:ok, %{sent: 1}} =
              Notify.push_wake(%{
-               domain: "acme.pbx.test",
+               tenant_id: t.id,
                extension: "101",
                call_token: "qpbx-0123456789",
                caller_number: "052-111\n2222<x>",
@@ -98,45 +96,32 @@ defmodule QPBX.Notify.PushTest do
 
     assert body == %{
              "extension" => "101",
-             "sipDomain" => "acme.pbx.test",
              "callToken" => "qpbx-0123456789",
              "callerNumber" => "052-1112222x",
              "callerName" => "Dana "
            }
   end
 
-  test "cancel; notifications only when switched on; the check" do
+  test "cancel; notifications only when switched on; the check", %{t: t} do
     assert :ok =
              Notify.push_cancel(%{
-               domain: "acme.pbx.test",
+               tenant_id: t.id,
                extension: "101",
                call_token: "qpbx-0123456789",
                reason: "caller_gone"
              })
 
-    assert_receive {:pushed, _, _, %{"cancel" => "caller_gone", "sipDomain" => "acme.pbx.test"}}
+    assert_receive {:pushed, _, _,
+                    %{
+                      "extension" => "101",
+                      "callToken" => "qpbx-0123456789",
+                      "cancel" => "caller_gone"
+                    }}
 
-    assert {:error, :off} =
-             Push.notify(%{
-               domain: "d",
-               extension: "101",
-               id: "n1",
-               kind: "voicemail",
-               title: "t",
-               body: "b"
-             })
-
+    n = %{tenant_id: t.id, extension: "101", id: "n1", kind: "voicemail", title: "t", body: "b"}
+    assert {:error, :off} = Push.notify(n)
     {:ok, _} = Core.update_platform_settings(%{push_notifications: true}, @actor)
-
-    assert {:ok, _} =
-             Push.notify(%{
-               domain: "d",
-               extension: "101",
-               id: "n1",
-               kind: "voicemail",
-               title: "t",
-               body: "b"
-             })
+    assert {:ok, _} = Push.notify(n)
 
     assert_receive {:pushed, _, _,
                     %{
@@ -149,15 +134,14 @@ defmodule QPBX.Notify.PushTest do
                     }}
 
     answer(400)
-    assert :ok = Notify.push_test()
-    assert_receive {:pushed, _, _, %{}}
+    assert :ok = Notify.push_test(t.id)
     answer(401)
-    assert {:error, "the gateway refused the token" <> _} = Notify.push_test()
+    assert {:error, "the gateway refused the token" <> _} = Notify.push_test(t.id)
   end
 
-  test "five failures in a row pause push for a while" do
+  test "five failures in a row pause push for a while", %{t: t} do
     answer(500)
-    w = %{domain: "d", extension: "101", call_token: "qpbx-0123456789"}
+    w = %{tenant_id: t.id, extension: "101", call_token: "qpbx-0123456789"}
     for _ <- 1..5, do: assert({:error, {:status, 500}} = Notify.push_wake(w))
     assert {:error, :paused} = Notify.push_wake(w)
     Push.Breaker.reset()
@@ -165,28 +149,35 @@ defmodule QPBX.Notify.PushTest do
     assert {:ok, %{sent: 0}} = Notify.push_wake(w)
   end
 
-  test "settings: https only; another host drops the token; off is off", %{url: url} do
+  test "a token goes only to the gateway host it was saved for; https only; off is off", %{
+    t: t,
+    scope: scope
+  } do
     assert {:error, cs} = Core.update_platform_settings(%{push_url: "http://gw.test/x"}, @actor)
     assert cs.errors[:push_url]
-
-    {:ok, s} =
-      Core.update_platform_settings(%{push_url: url <> "?x"}, @actor)
-      |> then(fn _ -> {:ok, Core.platform_settings()} end)
-
-    assert s.push_token == "meow_pbx_test"
-    {:ok, s} = Core.update_platform_settings(%{push_url: "https://other.test/notify"}, @actor)
-    assert s.push_token == nil
+    assert Notify.push_ready?(t.id)
+    {:ok, _} = Core.update_platform_settings(%{push_url: "https://other.test/notify"}, @actor)
+    refute Notify.push_ready?(t.id)
+    w = %{tenant_id: t.id, extension: "1", call_token: "qpbx-0123456789"}
+    assert {:error, :no_token} = Notify.push_wake(w)
+    {:ok, _} = Core.put_push_settings(scope, %{push_token: "meow_pbx_other"}, @actor)
+    assert Notify.push_ready?(t.id)
     {:ok, _} = Core.update_platform_settings(%{push_provider: "none"}, @actor)
-
-    assert {:error, :off} =
-             Notify.push_wake(%{domain: "d", extension: "1", call_token: "qpbx-0123456789"})
+    assert {:error, :off} = Notify.push_wake(w)
+    {:ok, _} = Core.update_platform_settings(%{push_provider: "gateway"}, @actor)
+    refute Notify.push_ready?(tenant_fixture().id)
+    # An empty token keeps the saved one; nil removes it.
+    {:ok, _} = Core.put_push_settings(scope, %{push_token: "", wait_seconds: 5}, @actor)
+    assert %{push_token: "meow_pbx_other", wait_seconds: 5} = Core.push_settings(scope)
+    {:ok, _} = Core.put_push_settings(scope, %{push_token: nil}, @actor)
+    refute Notify.push_ready?(t.id)
+    assert {:error, cs} = Core.put_push_settings(scope, %{wait_seconds: 60}, @actor)
+    assert cs.errors[:wait_seconds]
   end
 
-  test "a voicemail alert is pushed to the extension of its user; none without an extension" do
+  test "a voicemail alert is pushed to the extension of its user; none without an extension",
+       %{t: t, admin: admin, scope: scope} do
     {:ok, _} = Core.update_platform_settings(%{push_notifications: true}, @actor)
-    t = tenant_fixture()
-    admin = user_fixture(t, "tenant_admin")
-    scope = Core.scope_for(admin)
     {:ok, ext} = Core.create_extension(scope, %{number: "101", name: "Dana"}, @actor)
 
     {:ok, dana} =
@@ -217,7 +208,7 @@ defmodule QPBX.Notify.PushTest do
       })
 
     assert [job] = all_enqueued(worker: QPBX.Notify.PushNotification)
-    assert job.args["extension"] == "101" and job.args["domain"] == t.sip_domain
+    assert job.args["extension"] == "101"
     assert :ok = perform_job(QPBX.Notify.PushNotification, job.args)
 
     assert_receive {:pushed, _, _,

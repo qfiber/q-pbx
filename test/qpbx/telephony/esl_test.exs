@@ -806,6 +806,85 @@ defmodule QPBX.Telephony.ESLTest do
       assert %{result: :invalid} = QPBX.Telephony.explain_inbound(scope, nil, "abc")
     end
 
+    test "a mobile app extension: woken, dialled at once with the token; never reached, it waits for the phone to register and dials again; timeout and hang-up cancel",
+         %{fs: fs, tenant: t} do
+      Application.put_env(:qpbx, :push_gateway, QPBX.Notify.Push.FakeGateway)
+      Application.put_env(:qpbx, :push_test_pid, self())
+
+      on_exit(fn ->
+        Application.delete_env(:qpbx, :push_gateway)
+        Application.delete_env(:qpbx, :push_test_pid)
+      end)
+
+      QPBX.Telephony.PushWake.reset_rate()
+      {:ok, _} = Core.update_platform_settings(%{push_provider: "gateway"}, @actor)
+      scope = Core.scope_for(user_fixture(t, "tenant_admin"))
+
+      {:ok, _} =
+        Core.put_push_settings(scope, %{push_token: "meow_pbx_t", wait_seconds: 3}, @actor)
+
+      e102 = Enum.find(Core.list_extensions(scope), &(&1.number == "102"))
+      {:ok, _} = Core.update_extension(scope, e102, %{push_wake: true}, @actor)
+      Cache.clear()
+
+      call = fn uuid ->
+        park(fs, uuid, %{
+          "variable_sip_h_X-QPBX-Source" => "device",
+          "variable_sip_h_X-QPBX-Tenant" => t.id,
+          "variable_sip_h_X-QPBX-Auth-User" => "101-desk",
+          "Caller-Destination-Number" => "102",
+          "Caller-Caller-ID-Number" => "101-desk"
+        })
+
+        assert %{app: "ring_ready"} = recv_sendmsg(fs, uuid)
+        assert %{app: "set", arg: "call_timeout=20"} = recv_sendmsg(fs, uuid)
+        assert %{app: "bridge", arg: dial, event_uuid: id} = recv_sendmsg(fs, uuid)
+        assert dial =~ "sip_h_X-Meow-Push=qpbx-#{uuid}" and dial =~ "102-desk@"
+        # ring_ready rings the caller's own channel, as FreeSWITCH reports it: not the phone.
+        event(fs, %{"Event-Name" => "CHANNEL_PROGRESS", "Unique-ID" => uuid})
+        assert_receive {:push, :wake, %{tenant_id: tid, extension: "102", call_token: token}}
+        assert tid == t.id and token == "qpbx-" <> uuid
+        id
+      end
+
+      # Never reached (no contact), then the woken phone registers: dialled again, answered.
+      id = call.("pw-1")
+      complete(fs, "pw-1", id, "USER_NOT_REGISTERED")
+      Process.sleep(100)
+      QPBX.Telephony.registration_seen(t.id, e102.id)
+      assert %{app: "set", arg: "call_timeout=20"} = recv_sendmsg(fs, "pw-1")
+      assert %{app: "bridge", arg: dial, event_uuid: id2} = recv_sendmsg(fs, "pw-1")
+      assert dial =~ "sip_h_X-Meow-Push=qpbx-pw-1"
+      complete(fs, "pw-1", id2, "SUCCESS")
+      assert %{command: "hangup"} = recv_sendmsg(fs, "pw-1")
+      refute_received {:push, :cancel, _}
+
+      # Nothing registers within the wait: cancelled (timeout), then the no-answer steps.
+      id = call.("pw-2")
+      complete(fs, "pw-2", id, "USER_NOT_REGISTERED")
+      assert_receive {:push, :cancel, %{reason: "timeout", call_token: "qpbx-pw-2"}}, 4_000
+      # 102's no-answer step (no mailbox: "not available", then the call ends).
+      assert %{app: "sched_hangup", arg: "+20 NO_ANSWER"} = recv_sendmsg(fs, "pw-2")
+
+      for app <- ~w(pre_answer sleep playback),
+          do: assert(%{app: ^app} = recv_sendmsg(fs, "pw-2"))
+
+      assert %{command: "execute", app: "hangup"} = recv_sendmsg(fs, "pw-2")
+
+      # The caller hangs up while it waits: cancelled (caller_gone).
+      id = call.("pw-3")
+      complete(fs, "pw-3", id, "USER_NOT_REGISTERED")
+      Process.sleep(100)
+
+      event(fs, %{
+        "Event-Name" => "CHANNEL_HANGUP_COMPLETE",
+        "Unique-ID" => "pw-3",
+        "Hangup-Cause" => "NORMAL_CLEARING"
+      })
+
+      assert_receive {:push, :cancel, %{reason: "caller_gone", call_token: "qpbx-pw-3"}}
+    end
+
     test "sending a fax: the route's first carrier fails, the next one takes it; txfax's result is the fax's",
          %{fs: fs, tenant: tenant} do
       {:ok, _} =

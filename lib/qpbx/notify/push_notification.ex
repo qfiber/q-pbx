@@ -22,7 +22,7 @@ defmodule QPBX.Notify.PushNotification do
          %Alert{} = alert <- Repo.get(Alert, n.alert_id) do
       result =
         Push.notify(%{
-          domain: args["domain"],
+          tenant_id: n.tenant_id,
           extension: args["extension"],
           id: n.id,
           kind: alert.kind,
@@ -41,8 +41,8 @@ defmodule QPBX.Notify.PushNotification do
     :ok
   end
 
-  # Off since it was queued, or paused: nothing to retry.
-  defp record(n, {:error, reason}, _last?) when reason in [:off, :paused] do
+  # Off or no token since it was queued, or paused: nothing to retry.
+  defp record(n, {:error, reason}, _last?) when reason in [:off, :no_token, :paused] do
     mark(n, "skipped", %{"at" => DateTime.utc_now(), "result" => to_string(reason)})
     :ok
   end

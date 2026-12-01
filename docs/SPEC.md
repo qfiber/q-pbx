@@ -380,9 +380,9 @@ Provisioning arrives in phase 5. Until then, phones are pointed at Q-PBX by hand
 
 - Meow, qFiber's existing softphone, is the official app for Q-PBX. Q-PBX does not build its own mobile app.
 - Meow stays a separate, proprietary product. It talks to Q-PBX only over SIP and the public API, so the AGPL license of Q-PBX does not touch it.
-- Login by QR code from the portal, so users never type SIP credentials.
 - Q-PBX supports what Meow already uses: TLS and SRTP, Opus, busy lamps, call parking and the voicemail indicator.
-- Mobile wake-up: a sleeping app holds no registration. Kamailio receives the INVITE, holds it, asks the installation's push provider to wake the device, and delivers the call once the app has registered (RFC 8599 push parameters).
+- Mobile wake-up (decided 2026-12-01): Q-PBX works with Meow the way the FreePBX Meow Push module does, with nothing of Meow built in. An extension switched to "wake the mobile app" gets a wake-up request to the push gateway on every incoming call (with a call token), the caller hears ringing, the call is dialled at once (an open app rings now), and a dial that reaches no phone waits for the woken app to register, then rings it with `X-Meow-Push: <token>`; nothing in time, the extension's no-answer steps. Each tenant pastes its own relay token, made in the Meow licence portal for its SIP domain, as a FreePBX customer does.
+- Not planned for now: login by QR code from the portal, RFC 8599 push parameters on REGISTER, Kamailio holding the INVITE.
 
 **Push providers**
 
@@ -661,7 +661,7 @@ Version 1.0 is phases 1 to 4 and ends with one real tenant migrated from FreePBX
    - Visual drag-and-drop call-flow editor for each DID's routing (the canvas the phase 8 flow builder extends).
    - Dial rules ("who can call what") and troubleshooting (SIP ladder, plain-language hints, registration history), both first-class.
    - Fax boxes, fax-to-email, sending from the portal and API, T.38 modes per trunk.
-   - Meow: QR login and mobile wake-up through the push gateway adapter.
+   - Meow: mobile wake-up through the push gateway adapter, as the FreePBX Meow Push module does it.
    - FreePBX 17 importer: extensions, DIDs, ring groups, IVRs, voicemail boxes and greetings.
    - AppArmor profiles moved to enforce mode; load test.
    - *Done when:* a full call path (DID, time condition, IVR, ring group, recording) works and appears correctly in CDRs and webhooks, 20 consecutive 5-page faxes each way succeed, a Meow mobile app killed in the background rings within 3 seconds, and one real tenant imported from FreePBX has run in production for two weeks without a critical alert.

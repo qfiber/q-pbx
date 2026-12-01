@@ -476,6 +476,8 @@ defmodule QPBX.Web.Layouts do
             "hero-no-symbol"},
            {gettext("Who can call in"), ~p"/app/incoming-rules", "nav-incoming-rules",
             "hero-shield-check"},
+           {gettext("Mobile app"), ~p"/app/mobile-push", "nav-mobile-push",
+            "hero-device-phone-mobile"},
            {gettext("Number format"), ~p"/app/number-format", "nav-number-format",
             "hero-adjustments-horizontal"}
          ]},

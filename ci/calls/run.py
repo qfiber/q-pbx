@@ -14,10 +14,10 @@ CA the server trusts; ci/calls/test.sh makes them): signed call and usage webhoo
 
 usage: run.py <ssh destination> [ssh options...] [--only section,section]
   sections: basic outbound dialrules inbound ringgroups timeconditions ivr features parking
-            recording records hints trace fax (what a section needs runs too; registration always)
+            recording records hints trace fax push (what a section needs runs too; registration always)
   CI:  run.py debian@127.0.0.1 -p 2222 -i KEY -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
 """
-import hashlib, hmac, json, os, re, shlex, subprocess, sys, time
+import hashlib, hmac, json, os, re, shlex, subprocess, sys, threading, time
 
 # --only a,b: run only those sections (and what they need); default: everything.
 ARGS = sys.argv[1:]
@@ -27,7 +27,7 @@ if "--only" in ARGS:
     ONLY = ARGS[i + 1]
     del ARGS[i:i + 2]
 SECTIONS = ["basic", "outbound", "dialrules", "inbound", "incoming", "ringgroups", "timeconditions", "ivr", "features",
-            "parking", "recording", "records", "hints", "trace", "fax"]
+            "parking", "recording", "records", "hints", "trace", "fax", "push"]
 NEEDS = {"hints": ["outbound"], "records": ["basic", "outbound", "dialrules", "inbound"], "trace": ["basic"]}
 SELECTED = set(ONLY.split(",")) if ONLY else set(SECTIONS)
 unknown = SELECTED - set(SECTIONS)
@@ -179,7 +179,7 @@ def call_keys(to, keys, slow=False):
 
 
 ssh(f"mkdir -p {WORK}")
-for f in ("register.xml", "answer.xml", "refuse.xml", "ring.xml", "call_phone.xml", "call_phone_audio.xml", "call_carrier.xml", "call_phone_noack.xml",
+for f in ("register.xml", "register_wait.xml", "answer.xml", "refuse.xml", "ring.xml", "call_phone.xml", "call_phone_audio.xml", "call_carrier.xml", "call_phone_noack.xml",
           "call_carrier_keys1_audio.xml", "call_carrier_keys2_audio.xml", "call_carrier_keys3_audio.xml",
           "call_carrier_keys3slow_audio.xml"):
     subprocess.run(SSH + [f"cat > {WORK}/{f}"], input=open(os.path.join(HERE, "scenarios", f)).read(), text=True, check=True)
@@ -899,6 +899,59 @@ IO.puts("JSON{{}}")
         check("fax: a mixed extension hears the fax tone and receives the fax (2 pages)",
               st == 200 and got.get("status") == "received" and got.get("pages") == 2,
               f"{st}, {got}")
+
+    if section_on("push") and not RECEIVER:
+        print("SKIP  push (no QPBX_CALLS_RECEIVER)")
+    elif section_on("push"):
+        # Waking a mobile app (4-17, as the FreePBX Meow Push module): extension 160 has an app
+        # and no phone registered. The HTTPS receiver stands in for the push gateway. A call to
+        # 160: the wake-up goes out with the tenant's token, the first dial finds no contact
+        # (480), the "app" registers (SIPp, its INVITE answered by -oocsf), and the call rings it
+        # with X-Meow-Push.
+        pw160 = app(f'''
+a = {{:system, "ci"}}
+{{:ok, _}} = QPBX.Core.update_platform_settings(%{{push_provider: "gateway", push_url: "https://127.0.0.90:8443/push"}}, a)
+t = QPBX.Core.get_tenant!("{S['ta']}")
+s = QPBX.Core.scope_for(hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t)))
+{{:ok, _}} = QPBX.Core.put_push_settings(s, %{{push_token: "meow_pbx_ci", wait_seconds: 10}}, a)
+{{:ok, e}} = QPBX.Core.create_extension(s, %{{number: "160", name: "App", push_wake: true}}, a)
+{{:ok, _, pw}} = QPBX.Core.add_device(s, e, %{{label: "", kind: "softphone"}}, a)
+IO.puts("JSON" <> Jason.encode!(pw))
+''')
+        seen_url = f"curl -s --cacert {WORK}/ca.pem https://127.0.0.90:8443/_seen"
+        ssh(seen_url)
+        time.sleep(2)
+        out = {}
+        caller = threading.Thread(target=lambda: out.update(r=call("127.0.0.81", 5062, "101", "160", A, S["pwa"]["101"], talk_ms=1000)))
+        started = time.time()
+        caller.start()
+        wakes = []
+        for _ in range(20):
+            wakes = [r for r in json.loads(ssh(seen_url).stdout or "[]") if r["path"] == "/push"]
+            if wakes:
+                break
+            time.sleep(0.25)
+        woken_after = time.time() - started
+        time.sleep(1)  # the app takes a moment to start
+        phone = subprocess.Popen(SSH + [sipp("register_wait", "127.0.0.86", 5061, "160", {"domain": A},
+                                              f"-au 160 -ap {shlex.quote(pw160)} -oocsf answer.xml", 30)],
+                                 stdout=subprocess.PIPE, text=True)
+        phone.qpbx = ("160", "127.0.0.86", "ANSWERED")
+        caller.join(60)
+        answered = done(phone)
+        token = ssh(f"grep -o 'X-Meow-Push: qpbx-[0-9a-f-]*' {WORK}/160-127.0.0.86.msg | head -1").stdout.strip()
+        wake = json.loads(wakes[0]["body"]) if wakes else {}
+        auth = {k.lower(): v for k, v in (wakes[0]["headers"] if wakes else {}).items()}.get("authorization")
+        check("push: a call to an app extension sends the wake-up with the tenant's token and a call token",
+              wake.get("extension") == "160" and wake.get("callToken", "").startswith("qpbx-") and auth == "Bearer meow_pbx_ci"
+              and "sipDomain" not in wake and woken_after < 3, f"{wake}, {auth}, after {woken_after:.1f} s")
+        check("push: the app registers while the call waits; it rings with X-Meow-Push and answers",
+              out.get("r") == "200" and answered == 0 and token == "X-Meow-Push: " + wake.get("callToken", "?"),
+              f"{out.get('r')}, answer exit {answered}, {token!r}")
+        app(f'''
+{{:ok, _}} = QPBX.Core.update_platform_settings(%{{push_provider: "none"}}, {{:system, "ci"}})
+IO.puts("JSON{{}}")
+''')
 
 finally:
     app(CLEANUP + '\nIO.puts("JSON{}")')

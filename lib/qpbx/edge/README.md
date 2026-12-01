@@ -58,7 +58,11 @@ dashboards. A trunk the monitor reported down that is deleted or disabled is rep
 
 **Events emitted:** `EdgeAlert`, `EdgeBanned` (every new ban: ip, port, reason; `domain` for
 failed logins, from Kamailio's reason "auth failures <domain>"), `ExtensionRegistration`,
-`TrunkStatusChanged`.
+`TrunkStatusChanged`. Registration reports: `registered`, `unregistered`, `expired` become
+`ExtensionRegistration`; `refreshed` (a renewal, Kamailio's `save` code 2) is no event, and it
+and `registered` call `QPBX.Telephony.registration_seen/2` (a call waiting for a woken mobile
+app dials it). Phones behind NAT over TCP/TLS get `set_forward_no_connect()` on INVITEs: a gone
+connection (a closed app) fails at once.
 
 **Trunk monitor (`QPBX.Edge.TrunkMonitor`, every 15 s):** an IP trunk is down when no address
 of its dispatcher set is active (`dispatcher.list` FLAGS starting with A), a registration

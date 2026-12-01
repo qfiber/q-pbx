@@ -2,6 +2,29 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-01: Mobile wake-up as the FreePBX module does it (4-17)
+
+What: Q-PBX works with the Meow apps exactly as the FreePBX Meow Push module does, with nothing
+of Meow built in: an extension switched to "wake the mobile app" gets a wake-up through the
+relay on every incoming call, the caller hears ringing, the dial goes at once with
+`X-Meow-Push`, and a dial that reached no phone waits for the extension to register and dials
+again; nothing in time, the cancel and the no-answer steps. Each tenant pastes its own relay
+token (made in the licence portal for its SIP domain), so Q-PBX sends the relay exactly what
+FreePBX sends. This replaces 4-16's platform token and `sipDomain`, and drops QR login, RFC 8599
+and Kamailio holding the INVITE from the plan (the user, 2026-12-01: "make it compatible, but
+not implement Meow into this system").
+Why: the relay already chooses phones by the token's owner and domains, so a token per tenant
+needs no relay change and keeps tenants apart; the module's behaviour is proven with real
+phones. Dialling first and waiting only when the dial reached no phone is the module's
+"CHANUNAVAIL, then the new contact" with Kamailio's 480 standing in, and it rings an open app at
+once. Two Kamailio changes make it quick: renewals are reported to call control (a woken app
+may keep its contact, which Kamailio otherwise reports to no one), and a NATed TCP/TLS phone's
+gone connection fails at once (a closed app's contact). Rejected: polling Kamailio's location
+from call control (call control cannot depend on the edge, and it adds a round trip every
+250 ms); waiting before every dial (an open app would ring late); the relay change for
+`sipDomain` (not needed with tenant tokens); a status page as the module has (the call's log
+lines and the check cover it for now).
+
 ## 2026-12-01: Push (4-16)
 
 What: push lives in Notify behind one behaviour; the provider (push gateway or none) is a

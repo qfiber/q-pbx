@@ -11,7 +11,7 @@ defmodule QPBX.Web.Platform.SettingsLive do
 
   @email_fields ~w(smtp_host smtp_port smtp_username smtp_password mail_from)
   @captcha_fields ~w(captcha_provider captcha_site_key captcha_secret pow_max_number)
-  @push_fields ~w(push_provider push_url push_token push_notifications)
+  @push_fields ~w(push_provider push_url push_notifications)
 
   # Strength presets: numbers a browser searches, and the average time on a computer measured
   # at about 125,000 tries a second (quoted conservatively; phones are slower).
@@ -32,8 +32,7 @@ defmodule QPBX.Web.Platform.SettingsLive do
        installation: QPBX.Notify.installation_email(),
        captcha_default: Application.get_env(:qpbx, QPBX.Web.Captcha, [])[:provider] || :pow,
        test_to: socket.assigns.current_account.email,
-       test_result: nil,
-       push_result: nil
+       test_result: nil
      )
      |> load()}
   end
@@ -61,9 +60,6 @@ defmodule QPBX.Web.Platform.SettingsLive do
 
   def handle_event("save_push", %{"push" => p}, socket),
     do: save(socket, Map.take(p, @push_fields), :push_form, :push)
-
-  def handle_event("test_push", _, socket),
-    do: {:noreply, assign(socket, push_result: QPBX.Notify.push_test())}
 
   def handle_event("save_email", %{"email" => p}, socket),
     do: save(socket, Map.take(p, @email_fields), :email_form, :email)
@@ -292,7 +288,7 @@ defmodule QPBX.Web.Platform.SettingsLive do
           icon="hero-device-phone-mobile"
           hint={
             gettext(
-              "Wakes the Meow app on a phone for an incoming call, through a push gateway that holds the app's push keys (qFiber's by default)."
+              "Wakes a mobile app (Meow) for an incoming call, the way the FreePBX Meow Push module does, through a push gateway that holds the app's push keys (qFiber's by default)."
             )
           }
         >
@@ -305,29 +301,17 @@ defmodule QPBX.Web.Platform.SettingsLive do
             />
           </div>
           <div :if={to_string(@push_form[:push_provider].value) == "gateway"} id="push-gateway">
-            <div class="grid sm:grid-cols-2 gap-x-4">
+            <div class="max-w-xl">
               <.input
                 field={@push_form[:push_url]}
                 label={gettext("Gateway address (empty: qFiber's)")}
                 placeholder={PlatformSettings.default_push_url()}
                 dir="ltr"
               />
-              <.input
-                field={@push_form[:push_token]}
-                type="password"
-                value=""
-                label={
-                  if @settings.push_token,
-                    do: gettext("Token (saved; empty keeps it)"),
-                    else: gettext("Token")
-                }
-                autocomplete="new-password"
-                dir="ltr"
-              />
             </div>
             <p class="text-xs text-muted -mt-1 mb-2">
               {gettext(
-                "The token goes only to the address it was saved with: changing the address to another server removes it."
+                "Each company pastes its own token (made for its SIP domain) on its Mobile app page. A token is sent only to the gateway it was saved for: changing the address to another server makes every company paste theirs again."
               )}
             </p>
             <.input
@@ -342,34 +326,13 @@ defmodule QPBX.Web.Platform.SettingsLive do
         </.section>
         <.form_actions>
           <.button variant="primary" id="save-push">{gettext("Save")}</.button>
-          <.button
-            :if={@settings.push_provider == "gateway"}
-            type="button"
-            phx-click="test_push"
-            id="test-push"
-            class="btn btn-ghost"
-            phx-disable-with={gettext("Checking...")}
-          >
-            {gettext("Check with the gateway")}
-          </.button>
         </.form_actions>
-        <p :if={@push_result == :ok} id="push-ok" class="text-sm text-success">
-          <.icon name="hero-check-circle" class="size-4" />
-          {gettext("The gateway accepted the token. Nothing was pushed.")}
-        </p>
-        <p :if={match?({:error, _}, @push_result)} id="push-error" class="text-sm text-error">
-          <.icon name="hero-exclamation-triangle" class="size-4" />
-          {gettext("Not accepted: %{reason}", reason: push_reason(elem(@push_result, 1)))}
-        </p>
       </.form>
     </Layouts.app>
     """
   end
 
   defp strengths, do: @strengths
-
-  defp push_reason(:off), do: gettext("push is off")
-  defp push_reason(reason) when is_binary(reason), do: reason
 
   # Proof of work is in use when chosen here, or when nothing is chosen and the installation's is.
   defp pow?(form, default) do

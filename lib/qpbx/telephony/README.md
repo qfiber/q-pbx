@@ -52,6 +52,19 @@ playback completes it stops detection and reads `qpbx_fax_tone` (`tone_heard?/1`
 the usual steps (the caller keeps hearing ringing). No fax box, a deleted one or no fax in the
 plan: audio. Ring groups ring members' phones directly, whatever their call type.
 
+**Mobile wake-up** (`PushWake`, as the FreePBX Meow Push module): `Router.ring_devices` marks
+the dial of a `push_wake` extension (`push: %{ext_id, number}`); the call process
+(`PushWake.prepare/2`, when `QPBX.Notify.push_ready?/1`) sends the wake-up in the background
+(call token `qpbx-<call uuid>`; at most 6 a minute per extension, an ETS table the `PushWake`
+process owns), `ring_ready` when the tenant's `ringback` is on, and puts
+`sip_h_X-Meow-Push=<token>` in the dial's globals. The dial goes at once. Its result
+(`dialled/2`, by the originate disposition, not by ringing: `ring_ready` rings the caller's own
+channel) says whether it reached a phone; one that did not waits in the call process for
+`registration_seen/2` (registry `PushWaiters`, `{tenant_id, extension_id}`; Edge calls it on
+every REGISTER, renewals too) up to `wait_seconds` from the wake-up, then dials once more.
+Cancels (`timeout`, `caller_gone`) only when the wake-up woke something (or its answer has not
+come yet). Ring groups dial members' phones directly: no wake-up there.
+
 **Fax (sending):** `send_fax(fax_id)` queues `FaxSend` (Oban queue `fax`, one try per job):
 `QPBX.Fax.prepare/1` makes the TIFF, `FaxDial` routes the number like a call
 (`Router.outbound`: dial rules, the route, its trunks; each dial carries `trunk_id`), admits it

@@ -131,7 +131,6 @@ defmodule QPBX.Web.Router do
     get "/platform-settings", SettingsController, :show
     patch "/platform-settings", SettingsController, :update
     post "/platform-settings/test-email", SettingsController, :test_email
-    post "/platform-settings/test-push", SettingsController, :test_push
     get "/email-templates", EmailTemplateController, :index
     put "/email-templates/:kind/:locale", EmailTemplateController, :update
     delete "/email-templates/:kind/:locale", EmailTemplateController, :delete
@@ -216,6 +215,9 @@ defmodule QPBX.Web.Router do
     post "/dial-rules/check", DialRuleController, :check
     patch "/dial-rules/:id", DialRuleController, :update
     delete "/dial-rules/:id", DialRuleController, :delete
+    get "/push-settings", PushSettingsController, :show
+    patch "/push-settings", PushSettingsController, :update
+    post "/push-settings/check", PushSettingsController, :check
     get "/incoming-rules", IncomingRuleController, :index
     post "/incoming-rules", IncomingRuleController, :create
     post "/incoming-rules/check", IncomingRuleController, :check
@@ -366,6 +368,7 @@ defmodule QPBX.Web.Router do
       live "/numbers/:id/flow", CallFlowLive, :show
       live "/dial-rules", DialRulesLive, :index
       live "/incoming-rules", IncomingRulesLive, :index
+      live "/mobile-push", MobilePushLive, :index
       live "/prompts", PromptsLive, :index
       live "/feature-codes", FeatureCodesLive, :index
       live "/parking", ParkingLive, :index

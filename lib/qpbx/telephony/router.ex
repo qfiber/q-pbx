@@ -428,6 +428,8 @@ defmodule QPBX.Telephony.Router do
           ext_id: ext.id,
           ext_number: ext.number,
           domain: t.tenant.sip_domain,
+          # A mobile app to wake first (QPBX.Telephony.PushWake).
+          push: Map.get(ext, :push_wake) && %{ext_id: ext.id, number: ext.number},
           busy: on_busy(ext, caller, ctx, hops),
           no_answer: no_answer,
           failed: no_answer

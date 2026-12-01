@@ -10,6 +10,9 @@ defmodule QPBX.Edge.RegistrationEvents do
   alias QPBX.Events.ExtensionRegistration
 
   @kinds %{
+    # A renewal (the same contact again): no event, only call control is told (a call may be
+    # waiting for a woken phone, QPBX.Telephony.PushWake).
+    "refreshed" => {nil, nil},
     "registered" => {"registered", nil},
     "unregistered" => {"unregistered", "unregister"},
     "expired" => {"unregistered", "expired"}
@@ -23,23 +26,31 @@ defmodule QPBX.Edge.RegistrationEvents do
     with [device, domain] <- String.split(aor, "@", parts: 2),
          [number | _] <- String.split(device, "-", parts: 2),
          %{} = ext <- Core.extension_at(String.downcase(domain), number) do
-      Events.publish(%ExtensionRegistration{
-        type: type,
-        reason: reason,
-        tenant_id: ext.tenant_id,
-        extension_id: ext.extension_id,
-        extension: ext.number,
-        device: device,
-        contact: text(params["contact"]),
-        user_agent: params |> Map.get("ua_hex") |> unhex() |> text(),
-        at: DateTime.utc_now()
-      })
+      if type in [nil, "registered"],
+        do: QPBX.Telephony.registration_seen(ext.tenant_id, ext.extension_id)
+
+      if type, do: publish(type, reason, ext, device, params)
+      :ok
     else
       _ -> {:error, :unknown}
     end
   end
 
   def report(_), do: {:error, :unknown}
+
+  defp publish(type, reason, ext, device, params) do
+    Events.publish(%ExtensionRegistration{
+      type: type,
+      reason: reason,
+      tenant_id: ext.tenant_id,
+      extension_id: ext.extension_id,
+      extension: ext.number,
+      device: device,
+      contact: text(params["contact"]),
+      user_agent: params |> Map.get("ua_hex") |> unhex() |> text(),
+      at: DateTime.utc_now()
+    })
+  end
 
   # Kamailio sends the user agent hex-encoded, so nothing a phone sends there breaks the JSON.
   defp unhex(hex) when is_binary(hex) do

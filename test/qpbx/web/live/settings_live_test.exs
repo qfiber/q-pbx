@@ -149,45 +149,22 @@ defmodule QPBX.Web.SettingsLiveTest do
            |> response(204)
   end
 
-  test "push: the gateway's fields when chosen; the token kept and never shown; the check says why",
+  test "push: off or the gateway's address and notification pushes; no token here (each company has its own)",
        %{conn: conn} do
     {:ok, view, html} = live(conn, ~p"/platform/settings")
     assert html =~ "Mobile push"
     refute has_element?(view, "#push-gateway")
-
     view |> form("#push-form", push: %{push_provider: "gateway"}) |> render_change()
     assert has_element?(view, "#push-gateway")
+    refute render(view) =~ "push_token"
 
     view
     |> form("#push-form",
-      push: %{
-        push_provider: "gateway",
-        push_url: "",
-        push_token: "meow_pbx_secret",
-        push_notifications: "false"
-      }
+      push: %{push_provider: "gateway", push_url: "", push_notifications: "true"}
     )
     |> render_submit()
 
-    s = Core.platform_settings()
-
-    assert s.push_provider == "gateway" and s.push_token == "meow_pbx_secret" and
-             s.push_url == nil
-
-    {:ok, view, html} = live(conn, ~p"/platform/settings")
-    refute html =~ "meow_pbx_secret"
-    assert html =~ "Token (saved; empty keeps it)"
-
-    # The default gateway is not reachable from tests: the check says so in words.
-    old = Application.get_env(:qpbx, QPBX.Integrations)
-
-    Application.put_env(
-      :qpbx,
-      QPBX.Integrations,
-      (old || []) ++ [resolver: fn _ -> {:error, :nxdomain} end]
-    )
-
-    on_exit(fn -> Application.put_env(:qpbx, QPBX.Integrations, old || []) end)
-    assert view |> element("#test-push") |> render_click() =~ "Not accepted: no answer"
+    assert %{push_provider: "gateway", push_url: nil, push_notifications: true} =
+             Core.platform_settings()
   end
 end

@@ -24,13 +24,15 @@ defmodule QPBX.Core.Extension do
     # phones ring.
     field :call_type, :string, default: "audio"
     field :fax_box_id, :binary_id
+    # Wake a mobile app (Meow) with a push before ringing (QPBX.Core.PushSettings has the token).
+    field :push_wake, :boolean, default: false
     has_many :devices, QPBX.Core.Device
     timestamps(type: :utc_datetime)
   end
 
   @fields ~w(number name external_caller_id dnd call_waiting forward_always forward_busy
              forward_no_answer no_answer_seconds follow_me_enabled follow_me_numbers call_type
-             fax_box_id)a
+             fax_box_id push_wake)a
   @call_types ~w(audio fax mixed)
 
   def call_types, do: @call_types

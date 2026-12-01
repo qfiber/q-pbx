@@ -271,9 +271,12 @@ outgoing email with a test email, and the sign-in check with the proof-of-work s
 second on a fast desktop, the labels quote half that); the API is `GET/PATCH
 /v1/platform-settings` and `POST /v1/platform-settings/test-email` (502 with the reason when
 the mail server refuses). Mobile push: off or a push gateway (its address, empty for qFiber's;
-the token, write-only; notification pushes on or off) and "Check with the gateway"
-(`QPBX.Notify.push_test/0`); API `POST /v1/platform-settings/test-push` (204, 400 when off,
-502 with the reason).
+notification pushes on or off). Tenants: `/app/mobile-push` (`MobilePushLive`: the company's
+relay token, write-only, its first 8 characters shown, "saved for another gateway" when the
+address moved; the wait, ringback, "Check with the gateway", a switch per extension; also on
+the extension page); API `GET/PATCH /v1/push-settings` (`token_prefix`, `token_usable`,
+`wait_seconds`, `ringback`), `POST /v1/push-settings/check` (204, 400 off or no token, 502
+with the reason).
 
 **Content-Security-Policy:** `QPBX.Web.CSP` (browser pipeline). No inline scripts: put JS in
 `assets/js` or `priv/static`. A new outside script host goes into its provider entry.

@@ -61,27 +61,30 @@ language's direction). Emails carry no credit.
 - Every notification (one recipient, one channel, one event) is a row: status pending, sent,
   failed, dead, bounced, skipped; attempts logged.
 
-**Push** (`QPBX.Notify.Push`, a behaviour; the provider is a platform setting): `gateway`
-(`Push.Gateway`) or `none`. Public: `push_enabled?/0`, `push_wake/1` (`%{domain, extension,
-call_token, caller_number, caller_name}` → `{:ok, %{sent, failed, removed}}`), `push_cancel/1`
-(`%{domain, extension, call_token, reason}`, reasons `answered_elsewhere`, `caller_gone`,
-`timeout`), `push_test/0` (`:ok` or `{:error, plain words | :off}`). Errors `:off`, `:paused`
-(`Push.Breaker`: 5 failures in a row pause requests for 30 s), `{:status, code}`, the HTTP
-client's. Notification pushes are a person's third channel (`push`, in `Catalogue.default_channels/0`):
-only users with an extension, only when an alert is raised, only personal notices (missed
-call, voicemail) and warning or critical alerts (`Catalogue.person_push?/2`), only when
-`push_notifications` is on; a `push` notification row (address `<extension>@<domain>`) and
-the `PushNotification` job (queue `notify`, 3 attempts; `skipped` when push was switched off
-or is paused).
+**Push** (`QPBX.Notify.Push`, a behaviour; the provider and the gateway's address are platform
+settings): `gateway` (`Push.Gateway`, the Meow relay's protocol) or `none`. As with the FreePBX
+Meow Push module, each tenant is its own PBX to the relay: its own token
+(`QPBX.Core.PushSettings`, made in the Meow licence portal for its SIP domain), sent only to the
+gateway host it was saved for. Public: `push_enabled?/0`, `push_ready?/1` (a tenant can wake
+phones), `push_wake/1` (`%{tenant_id, extension, call_token, caller_number, caller_name}` →
+`{:ok, %{sent, failed, removed}}`), `push_cancel/1` (`%{tenant_id, extension, call_token,
+reason}`, reasons `answered_elsewhere`, `caller_gone`, `timeout`), `push_test/1` (a tenant's
+token: `:ok` or `{:error, plain words | :off | :no_token}`). Errors `:off`, `:no_token`,
+`:paused` (`Push.Breaker`: 5 failures in a row pause requests for 30 s), `{:status, code}`, the
+HTTP client's. Notification pushes are a person's third channel (`push`, in
+`Catalogue.default_channels/0`): only users with an extension of a tenant with a token, only
+when an alert is raised, only personal notices (missed call, voicemail) and warning or critical
+alerts (`Catalogue.person_push?/2`), only when `push_notifications` is on; a `push` notification
+row (address `<extension>@<domain>`) and the `PushNotification` job (queue `notify`, 3
+attempts; `skipped` when push was switched off, has no token or is paused).
 
 **Push gateway protocol** (what `Push.Gateway` sends; the gateway is a separate service):
-`POST <url>`, `Authorization: Bearer <token>`, JSON, 3 s at most, no redirects. Wake
-`{extension, sipDomain, callToken, callerNumber, callerName?}`; cancel `{extension,
-sipDomain, callToken, cancel}`; notification `{extension, sipDomain, notification: {id, kind,
-title, body}}` (title at most 120, body 500 characters). The answer: 202 `{sent, failed,
-removed}`. The check posts `{}`: 400 means the token was accepted. `sipDomain` names the
-tenant, so one token can serve every tenant of an installation. Values are filtered to the
-gateway's character sets (`Push.Gateway` moduledoc).
+`POST <url>`, `Authorization: Bearer <tenant's token>`, JSON, 3 s at most, no redirects. Wake
+`{extension, callToken, callerNumber, callerName?}`; cancel `{extension, callToken, cancel}`
+(as the FreePBX module sends them); notification `{extension, notification: {id, kind, title,
+body}}` (title at most 120, body 500 characters; not in the relay yet). The answer: 202 `{sent,
+failed, removed}`. The check posts `{}`: 400 means the token was accepted. Values are filtered
+to the gateway's character sets (`Push.Gateway` moduledoc).
 
 **Sending email:** every email goes through `QPBX.Notify.Mail` (`deliver/1`, `sender/0`): the
 SMTP server and sender saved on the platform settings page, else the installation's, read at
@@ -115,9 +118,9 @@ logger handler, counts crash reports per kind of process; 3 within 5 minutes rai
 recorded resolved. Audience `:account`: the person in the alert's data (users or platform
 admins).
 
-**Gotchas (push):** the gateway must accept `sipDomain` on wake and cancel and the
-`notification` request; until it does, a strict gateway refuses them (400) and the phones are
-not woken. The wake-up itself (Kamailio holding the INVITE) is 4-17.
+**Gotchas (push):** the relay does not take the `notification` request yet: keep
+`push_notifications` off until it and the app do. Call control does the wake-up itself
+(`QPBX.Telephony.PushWake`).
 
 **Events emitted:** `AlertChanged` (raised, repeated, acknowledged, resolved),
 `NotificationsChanged` (a person's portal list changed: the bell). **Consumed:** none yet

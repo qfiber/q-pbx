@@ -66,6 +66,20 @@ defmodule QPBX.Web.KamailioControllerTest do
                     %ExtensionRegistration{type: "unregistered", reason: "expired", device: "101"}}
   end
 
+  test "a renewal reaches calls waiting for a woken phone, with no event", %{
+    conn: conn,
+    t: t,
+    ext: ext
+  } do
+    # A call process waiting for the extension (QPBX.Telephony.PushWake).
+    Registry.register(QPBX.Telephony.PushWaiters, {t.id, ext.id}, nil)
+    assert report(conn, %{event: "refreshed", aor: "101-app@#{t.sip_domain}"}).status == 204
+    assert_receive :push_registered
+    refute_receive {:event, %ExtensionRegistration{}}, 50
+    assert report(conn, %{event: "registered", aor: "101@#{t.sip_domain}"}).status == 204
+    assert_receive :push_registered
+  end
+
   test "unknown extensions and bad reports are refused without an event", %{conn: conn, t: t} do
     assert report(conn, %{event: "registered", aor: "999@#{t.sip_domain}"}).status == 422
     assert report(conn, %{event: "registered", aor: "101@other.example"}).status == 422

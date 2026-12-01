@@ -1,8 +1,8 @@
 defmodule QPBX.Core.PlatformSettings do
   @moduledoc """
   The platform's settings changed in the portal (one row): outgoing email, the human check
-  on the sign-in pages and push (the provider, the gateway's address and token, notification
-  pushes). A field left empty falls back to the installation's value (Ansible);
+  on the sign-in pages and push (the provider, the gateway's address, notification pushes;
+  each tenant has its own token, `QPBX.Core.PushSettings`). A field left empty falls back to the installation's value (Ansible);
   passwords and secrets are encrypted and never shown again.
   """
   use Ecto.Schema
@@ -25,7 +25,6 @@ defmodule QPBX.Core.PlatformSettings do
     field :pow_max_number, :integer
     field :push_provider, :string
     field :push_url, :string
-    field :push_token, QPBX.Core.Encrypted.Binary, redact: true
     field :push_notifications, :boolean, default: false
     timestamps(type: :utc_datetime)
   end
@@ -35,6 +34,10 @@ defmodule QPBX.Core.PlatformSettings do
 
   @doc "The push gateway used when no address is saved (qFiber's)."
   def default_push_url, do: "https://meow.qfiber.co.il/api/v1/push/notify"
+
+  @doc "The gateway's address in use (the saved one, else the default) and its host."
+  def push_url(%__MODULE__{push_url: url}), do: url || default_push_url()
+  def push_host(%__MODULE__{} = s), do: URI.parse(push_url(s)).host
 
   @doc """
   An empty password or secret keeps the stored one (they are never shown, so a form sends
@@ -46,7 +49,7 @@ defmodule QPBX.Core.PlatformSettings do
     settings
     |> cast(attrs, ~w(smtp_host smtp_port smtp_username smtp_password mail_from
                       captcha_provider captcha_site_key captcha_secret pow_max_number
-                      push_provider push_url push_token push_notifications)a, empty_values: [""])
+                      push_provider push_url push_notifications)a, empty_values: [""])
     |> update_change(:smtp_host, &(&1 && String.trim(&1)))
     |> validate_number(:smtp_port, greater_than: 0, less_than: 65_536)
     |> validate_format(:smtp_host, ~r/^[A-Za-z0-9.-]+$/)
@@ -62,8 +65,6 @@ defmodule QPBX.Core.PlatformSettings do
     |> validate_inclusion(:push_provider, @push_providers)
     |> update_change(:push_url, &(&1 && String.trim(&1)))
     |> validate_change(:push_url, &https_url/2)
-    |> validate_length(:push_token, max: 500)
-    |> token_follows_host(settings)
   end
 
   defp https_url(:push_url, url) do
@@ -74,17 +75,6 @@ defmodule QPBX.Core.PlatformSettings do
       _ ->
         [push_url: "must be an https address without a query or a login"]
     end
-  end
-
-  # A token goes only to the gateway it was saved for: another host drops it (else a typed
-  # address would receive it), unless a new token comes with it.
-  defp token_follows_host(cs, settings) do
-    host = fn url -> URI.parse(url || default_push_url()).host end
-    {old, new} = {host.(settings.push_url), host.(get_field(cs, :push_url))}
-
-    if changed?(cs, :push_url) and old != new and not changed?(cs, :push_token),
-      do: put_change(cs, :push_token, nil),
-      else: cs
   end
 
   # An outside service needs its site key and secret (saved now or before).
@@ -107,7 +97,7 @@ defmodule QPBX.Core.PlatformSettings do
   end
 
   defp drop_blank_secrets(attrs) do
-    Enum.reduce(~w(smtp_password captcha_secret push_token), attrs, fn k, acc ->
+    Enum.reduce(~w(smtp_password captcha_secret), attrs, fn k, acc ->
       if acc[k] == "", do: Map.delete(acc, k), else: acc
     end)
   end

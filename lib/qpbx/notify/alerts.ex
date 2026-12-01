@@ -19,7 +19,7 @@ defmodule QPBX.Notify.Alerts do
   alias QPBX.Core
   alias QPBX.Events
   alias QPBX.Events.{AlertChanged, NotificationsChanged}
-  alias QPBX.Notify.{AlertEmail, AlertWebhook, Catalogue}
+  alias QPBX.Notify.{AlertEmail, AlertWebhook, Catalogue, Push, PushNotification}
   alias QPBX.Notify.Alerts.{Alert, Channel, Notification, Preference, Rule}
   alias QPBX.Repo
 
@@ -309,7 +309,7 @@ defmodule QPBX.Notify.Alerts do
   # The Meow app on the person's phone: a user with an extension, when the alert is raised and
   # notification pushes are on.
   defp notify_person(alert, "raised", %{type: "user"} = person, "push") do
-    with true <- QPBX.Notify.Push.notifications?(),
+    with true <- Push.notifications?() and Push.ready?(person.tenant_id),
          {domain, extension} <- push_target(person) do
       n =
         insert(%Notification{
@@ -323,13 +323,7 @@ defmodule QPBX.Notify.Alerts do
         })
 
       {:ok, _} =
-        Oban.insert(
-          QPBX.Notify.PushNotification.new(%{
-            "notification_id" => n.id,
-            "domain" => domain,
-            "extension" => extension
-          })
-        )
+        Oban.insert(PushNotification.new(%{"notification_id" => n.id, "extension" => extension}))
     end
   end
 

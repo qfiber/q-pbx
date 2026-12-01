@@ -36,6 +36,12 @@ defmodule QPBX.Web.Api.ParityTest do
       "delete" => "DELETE /v1/fax-boxes/:id"
     },
     "tenant/faxes_live" => %{"delete" => "DELETE /v1/faxes/:id", "send" => "POST /v1/faxes"},
+    "tenant/mobile_push_live" => %{
+      "save" => "PATCH /v1/push-settings",
+      "remove_token" => "PATCH /v1/push-settings",
+      "check" => "POST /v1/push-settings/check",
+      "switch" => "PATCH /v1/extensions/:id"
+    },
     "tenant/incoming_rules_live" => %{
       "add" => "POST /v1/incoming-rules",
       "delete" => "DELETE /v1/incoming-rules/:id",
@@ -97,8 +103,7 @@ defmodule QPBX.Web.Api.ParityTest do
       "reset_email" => "PATCH /v1/platform-settings",
       "reset_captcha" => "PATCH /v1/platform-settings",
       "test_email" => "POST /v1/platform-settings/test-email",
-      "save_push" => "PATCH /v1/platform-settings",
-      "test_push" => "POST /v1/platform-settings/test-push"
+      "save_push" => "PATCH /v1/platform-settings"
     },
     "account/api_keys_live" => %{
       "save" => "POST /v1/api-keys",

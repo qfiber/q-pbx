@@ -18,6 +18,7 @@ defmodule QPBX.Telephony.Call do
     Destinations,
     IvrFlow,
     Parked,
+    PushWake,
     Router,
     Voicemail,
     VoicemailFlow
@@ -87,6 +88,8 @@ defmodule QPBX.Telephony.Call do
       fax: nil,
       # Listening for a fax tone (a mixed extension): the fax and the usual steps.
       detect: nil,
+      # Waking a mobile app first (QPBX.Telephony.PushWake).
+      push: nil,
       # call.* events (QPBX.Telephony.Call.Events): direction, the current dial rings,
       # extensions rung, connected to someone.
       direction: nil,
@@ -237,6 +240,23 @@ defmodule QPBX.Telephony.Call do
     end
   end
 
+  # A woken phone registered, or its wait ran out (QPBX.Telephony.PushWake).
+  def handle_info(:push_registered, s) do
+    case PushWake.registered(s) do
+      {:redial, s} -> {:noreply, dial(s.action, s)}
+      {:noted, s} -> {:noreply, s}
+    end
+  end
+
+  def handle_info(:push_timeout, s) do
+    case PushWake.timeout(s) do
+      {:go_on, outcome, s} -> {:noreply, after_dial(outcome, s.action, s)}
+      nil -> {:noreply, s}
+    end
+  end
+
+  def handle_info({:push_woke, result}, s), do: {:noreply, PushWake.woke(s, result)}
+
   # Parked too long: back to the extension that parked it (its usual no-answer steps follow).
   def handle_info(:park_timeout, %{parked: %{slot: slot} = p} = s) do
     Parked.release(s.tenant_id, slot)
@@ -283,7 +303,8 @@ defmodule QPBX.Telephony.Call do
         {:noreply, run(reroute(s, target), s)}
 
       true ->
-        {:noreply, after_dial(outcome(e), action, stop_talking(%{s | pending: nil}))}
+        s = PushWake.dialled(%{s | pending: nil}, e)
+        {:noreply, after_dial(outcome(e), action, stop_talking(s))}
     end
   end
 
@@ -342,7 +363,7 @@ defmodule QPBX.Telephony.Call do
     if s.ivr, do: IvrFlow.cleanup(s.ivr)
     # Hung up while the fax came in: what arrived is kept.
     if s.fax, do: FaxCall.finish(s.fax, e, s)
-    s = Recorder.finish(s)
+    s = s |> Recorder.finish() |> PushWake.hangup()
     {:stop, :normal, s |> Events.ended(e) |> stop_talking() |> lamps_off()}
   end
 
@@ -724,6 +745,7 @@ defmodule QPBX.Telephony.Call do
         do: lamp(s, action.ext_number, action.domain, s.call.caller, "recipient", "early"),
         else: s
 
+    {action, s} = PushWake.prepare(action, s)
     uuid = s.call.uuid
     id = Ecto.UUID.generate()
     s = s |> hold_music() |> Recorder.prepare(action)
@@ -736,6 +758,15 @@ defmodule QPBX.Telephony.Call do
       {:error, reason} ->
         Logger.error("call #{uuid}: bridge not started: #{inspect(reason)}")
         run(action.failed, s)
+    end
+  end
+
+  # A push extension's dial: it may wait for the woken phone and dial again.
+  defp after_dial(outcome, action, %{push: %{}} = s) do
+    case PushWake.after_dial(outcome, s) do
+      {:go_on, s} -> after_dial(outcome, action, s)
+      {:redial, s} -> dial(action, s)
+      {:wait, s} -> %{s | action: action}
     end
   end
 

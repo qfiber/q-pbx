@@ -21,7 +21,8 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
        secret: nil,
        # Call types (audio, fax, mixed) are offered when the plan includes fax.
        fax?: Core.plan_feature?(Core.get_tenant(ext.tenant_id), "fax"),
-       fax_boxes: Core.list_fax_boxes(socket.assigns.current_scope)
+       fax_boxes: Core.list_fax_boxes(socket.assigns.current_scope),
+       push?: QPBX.Notify.push_enabled?()
      )
      |> assign(
        form: ext_form(Core.change_extension(ext)),
@@ -281,6 +282,12 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
             <div class="flex flex-wrap gap-x-8">
               <.input field={@form[:dnd]} type="checkbox" label={gettext("Do not disturb")} />
               <.input field={@form[:call_waiting]} type="checkbox" label={gettext("Call waiting")} />
+              <.input
+                :if={@push?}
+                field={@form[:push_wake]}
+                type="checkbox"
+                label={gettext("Wake the mobile app (Meow) before ringing")}
+              />
             </div>
           </.section>
           <.section
