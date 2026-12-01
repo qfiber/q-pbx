@@ -165,7 +165,7 @@
   register: seed
   changed_when: "'added' in seed.stdout"
 
-- name: AppArmor profile (complain mode)
+- name: AppArmor profile (enforced)
   ansible.builtin.template:
     src: apparmor.j2
     dest: /etc/apparmor.d/qpbx-app

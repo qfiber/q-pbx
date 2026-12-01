@@ -37,6 +37,7 @@ defmodule QPBX.Notify.Catalogue do
     "limit_reached" => {"usage", "critical", [:tenant_admins]},
     "usage_summary" => {"usage", "info", [:tenant_admins]},
     "device_offline" => {"operations", "warning", [:tenant_admins]},
+    "poor_call_quality" => {"health", "warning", [:tenant_admins]},
     "webhook_dead" => {"operations", "warning", [:tenant_admins]},
     "missed_call" => {"personal", "info", [:user]},
     "voicemail" => {"personal", "info", [:user]}

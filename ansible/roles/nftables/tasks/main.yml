@@ -75,7 +75,7 @@
     state: started
     daemon_reload: true
 
-- name: AppArmor profile (complain mode)
+- name: AppArmor profile (enforced)
   ansible.builtin.template:
     src: apparmor.j2
     dest: /etc/apparmor.d/qpbx-fwd

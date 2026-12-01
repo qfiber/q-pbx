@@ -1,9 +1,10 @@
 # {{ ansible_managed }}
-# Complain mode during lab phases; enforced in phase 4. May run only nft.
+# Enforced (4-19); what it needed beyond this came from complain mode's log on the lab.
+# May run only nft.
 abi <abi/3.0>,
 include <tunables/global>
 
-profile qpbx-fwd /usr/sbin/qpbx-fwd flags=(complain) {
+profile qpbx-fwd /usr/sbin/qpbx-fwd {
   include <abstractions/base>
   capability net_admin,
   network unix,

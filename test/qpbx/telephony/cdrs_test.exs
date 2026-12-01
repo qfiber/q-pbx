@@ -110,6 +110,27 @@ defmodule QPBX.Telephony.CdrsTest do
     assert :skip = Cdrs.from_json(leg(%{"uuid" => "not-a-uuid"}))
   end
 
+  test "a leg with poor audio is announced; good audio and no audio are not", %{dir: dir, t: t} do
+    QPBX.Events.subscribe(QPBX.Events.CallQuality)
+
+    audio = fn mos, lost ->
+      %{
+        "rtp_audio_in_media_packet_count" => "3000",
+        "rtp_audio_in_mos" => mos,
+        "rtp_audio_in_flaw_total" => lost
+      }
+    end
+
+    poor = Ecto.UUID.generate()
+    spool(dir, "#{poor}.cdr.json", a_leg(t, poor, audio.("3.1", "40")))
+    spool(dir, "good.cdr.json", a_leg(t, Ecto.UUID.generate(), audio.("4.5", "0")))
+    spool(dir, "none.cdr.json", a_leg(t, Ecto.UUID.generate()))
+    assert CdrImporter.run(dir) == 3
+    assert_receive {:event, %QPBX.Events.CallQuality{call_id: ^poor, mos: 3.1, leg: "a"} = e}
+    assert e.tenant_id == t.id
+    refute_receive {:event, %QPBX.Events.CallQuality{}}, 50
+  end
+
   test "the importer stores a batch, deletes the files, keeps young and broken ones; re-import is harmless",
        %{dir: dir, t: t, scope: scope} do
     u1 = Ecto.UUID.generate()

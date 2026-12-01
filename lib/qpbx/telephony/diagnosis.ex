@@ -84,8 +84,15 @@ defmodule QPBX.Telephony.Diagnosis do
 
   defp nat(_, _), do: nil
 
-  defp poor(%{in: %{packets: p, loss_pct: loss, mos: mos}}, party) when is_integer(p) and p > 0 do
-    if (loss || 0) >= 3.0 or (mos || 5) < 3.6,
+  @doc "Whether a leg's audio (`QPBX.Telephony.Traces.audio/1`) was poor: loss 3% or more, or MOS under 3.6."
+  def poor_audio?(%{in: %{packets: p, loss_pct: loss, mos: mos}}) when is_integer(p) and p > 0,
+    do: (loss || 0) >= 3.0 or (mos || 5) < 3.6
+
+  def poor_audio?(_), do: false
+
+  defp poor(%{in: %{packets: p, loss_pct: loss, mos: mos}} = a, party)
+       when is_integer(p) and p > 0 do
+    if poor_audio?(a),
       do: hint(:warning, :poor_audio, party, %{loss: loss, mos: mos})
   end
 

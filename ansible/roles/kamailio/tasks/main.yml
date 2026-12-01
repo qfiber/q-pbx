@@ -94,7 +94,7 @@
     enabled: true
     state: started
 
-- name: AppArmor profile (complain mode)
+- name: AppArmor profile (enforced)
   ansible.builtin.template:
     src: apparmor.j2
     dest: /etc/apparmor.d/qpbx-kamailio

@@ -1,13 +1,16 @@
 # {{ ansible_managed }}
-# Complain mode during lab phases; enforced in phase 4. Reads its config, writes runtime files,
+# Enforced (4-19); what it needed beyond this came from complain mode's log on the lab.
+# Reads its config, writes runtime files,
 # runs nothing else.
 abi <abi/3.0>,
 include <tunables/global>
 
-profile qpbx-kamailio /usr/sbin/kamailio flags=(complain) {
+profile qpbx-kamailio /usr/sbin/kamailio {
   include <abstractions/base>
   include <abstractions/nameservice>
   include <abstractions/openssl>
+  # Reading certificates owned by another user (as root when the config is checked).
+  capability dac_read_search,
   network inet,
   network inet6,
   network unix,
@@ -16,7 +19,17 @@ profile qpbx-kamailio /usr/sbin/kamailio flags=(complain) {
   /usr/lib/x86_64-linux-gnu/kamailio/** mr,
   /etc/kamailio/** r,
   {{ qpbx_tls_dir }}/* r,
+  # Each tenant domain's certificate (TLS by domain).
+  {{ qpbx_tls_dir }}/tenants/ r,
+  {{ qpbx_tls_dir }}/tenants/** r,
+  # GSSAPI's mechanisms, which the TLS library looks for.
+  /etc/gss/mech.d/ r,
+  /etc/gss/mech.d/* r,
+  /run/kamailio/ rw,
   /run/kamailio/** rwk,
+  # Ansible checks a new config with `kamailio -c` (this profile applies) from its temporary folder.
+  /home/*/.ansible/tmp/** r,
+  /root/.ansible/tmp/** r,
   /tmp/** rw,
   @{PROC}/** r,
 }

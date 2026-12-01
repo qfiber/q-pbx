@@ -112,7 +112,9 @@ disk, certificate, backups, job backlog; ok again resolves), `TrunkStatusChanged
 critical at 100% with "emergency numbers still work"), `LimitReached`, `UsageSummary`,
 `WebhookDeadLettered`, `CallEvent` missed and `VoicemailReceived` (to the user of the
 extension), `ExtensionRegistration` (a device unregistered for `offline_minutes`, default 15,
-raises `device_offline`; registered again resolves). Crash loops: `QPBX.Notify.CrashWatch`, a
+raises `device_offline`; registered again resolves), `CallQuality` (3 poor legs of a tenant's
+calls within 15 minutes raise `poor_call_quality` for its admins, health, warning; later ones are
+its repeats). Crash loops: `QPBX.Notify.CrashWatch`, a
 logger handler, counts crash reports per kind of process; 3 within 5 minutes raise
 `crash_loop`. Notices (`Catalogue.notice?/1`: logins, usage, missed calls, voicemail) are
 recorded resolved. Audience `:account`: the person in the alert's data (users or platform

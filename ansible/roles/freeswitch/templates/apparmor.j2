@@ -1,10 +1,11 @@
 # {{ ansible_managed }}
-# Complain mode during lab phases; enforced in phase 4. No exec rules: FreeSWITCH may not run
+# Enforced (4-19); what it needed beyond this came from complain mode's log on the lab.
+# No exec rules: FreeSWITCH may not run
 # other programs (closes the `system` dialplan path to a shell).
 abi <abi/3.0>,
 include <tunables/global>
 
-profile qpbx-freeswitch /opt/qpbx-freeswitch/bin/freeswitch flags=(complain) {
+profile qpbx-freeswitch /opt/qpbx-freeswitch/bin/freeswitch {
   include <abstractions/base>
   include <abstractions/nameservice>
   include <abstractions/openssl>
@@ -27,6 +28,8 @@ profile qpbx-freeswitch /opt/qpbx-freeswitch/bin/freeswitch flags=(complain) {
   /usr/share/qpbx/sounds/** r,
   # Plain media handed to and from the app (voicemail being recorded or played), tmpfs.
   /run/qpbx-media/** rwk,
+  # mod_xml_curl's answers, in the service's private /tmp.
+  owner /tmp/*.tmp.xml rw,
   @{PROC}/** r,
   /sys/devices/system/cpu/** r,
 }

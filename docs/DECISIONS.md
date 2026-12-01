@@ -2,6 +2,23 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-01: Hardening and capacity (4-19)
+
+What: AppArmor enforces every Q-PBX service's profile; rules added from what complain mode
+logged on the lab, each commented; the fax converters run inside the app's profile. IP trunks'
+carriers skip Kamailio's flood and rate limits. A load tool runs bridged calls from a second
+machine and reads the quality back from the call records. Poor audio (the hints' rule) becomes a
+`CallQuality` event, and three in 15 minutes an alert for the tenant's admins.
+Why: complain mode's log covered the real paths (calls, fax, push, imports) over weeks, so the
+profiles are tight and proven; NoNewPrivileges forbids switching to a child profile at exec, and
+dropping NoNewPrivileges for that would weaken more than a narrower converter profile gains;
+carriers deliver many calls from one address, and limiting them turns a busy hour into
+refused calls (the operator could allowlist them by hand, and would learn it the hard way); one
+poor call is noise, a few in a quarter of an hour is a trunk or network problem worth a look.
+Rejected: a converter child profile (refused under NoNewPrivileges); limits per carrier (no
+data yet to set them); an alert per poor call; RTCP-XR or a separate quality probe (FreeSWITCH's
+counters already give MOS and loss per leg).
+
 ## 2026-12-01: FreePBX importer (4-18)
 
 What: a new area, `QPBX.Migration`, reads FreePBX's own backup format (its Backup module's

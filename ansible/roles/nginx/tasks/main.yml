@@ -109,7 +109,7 @@
     mode: "0750"
   loop: [/var/log/nginx, /var/lib/nginx]
 
-- name: AppArmor profile (complain mode)
+- name: AppArmor profile (enforced)
   ansible.builtin.template:
     src: apparmor.j2
     dest: /etc/apparmor.d/qpbx-nginx

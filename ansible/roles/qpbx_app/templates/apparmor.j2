@@ -1,22 +1,43 @@
 # {{ ansible_managed }}
-# Complain mode during lab phases; enforced in phase 4. The app may run only its own runtime
-# helpers and `df` (health check); document converters get their own profiles when fax arrives.
+# Enforced (4-19); what it needed beyond this came from complain mode's log on the lab. The app
+# may run only its own runtime helpers, `df` (health check) and the fax converters (`timeout`,
+# `prlimit`, `tiff2pdf`, `tiffinfo`, `gs`), which inherit this profile: the service has
+# NoNewPrivileges, under which a switch to another profile is refused.
 abi <abi/3.0>,
 include <tunables/global>
 
-profile qpbx-app /opt/qpbx/erts-*/bin/beam.smp flags=(complain) {
+profile qpbx-app /opt/qpbx/erts-*/bin/beam.smp {
   include <abstractions/base>
   include <abstractions/nameservice>
   include <abstractions/openssl>
+  include <abstractions/fonts>
   network inet,
   network inet6,
   network unix,
   network netlink raw,
   /opt/qpbx/** mrix,
   /usr/bin/df ix,
+  /usr/bin/timeout mrix,
+  /usr/bin/prlimit mrix,
+  /usr/bin/tiff2pdf mrix,
+  /usr/bin/tiffinfo mrix,
+  /usr/bin/gs mrix,
+  /usr/share/ghostscript/** r,
+  /etc/ghostscript/** r,
+  /var/lib/ghostscript/** r,
+  /usr/share/color/** r,
+  /usr/share/poppler/** r,
+  /etc/papersize r,
+  # The system prompts (the prompt library lists and plays them).
+  /usr/share/qpbx/sounds/** r,
   /etc/qpbx/qpbx.env r,
   /etc/qpbx/master-key.kms r,
   {{ qpbx_tls_dir }}/fullchain.pem r,
+  # Certificate expiry (health): the platform's and each tenant domain's.
+  {{ qpbx_tls_dir }}/tenants/ r,
+  {{ qpbx_tls_dir }}/tenants/*/fullchain.pem r,
+  # Extra certificate authorities for outbound requests (qpbx_outbound_ca_pem).
+  /etc/qpbx/outbound-ca.pem r,
   # df (health check) opens the folders it reports on.
   / r,
   {{ qpbx_data_dir }}/ r,

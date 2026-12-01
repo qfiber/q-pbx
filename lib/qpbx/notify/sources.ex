@@ -26,6 +26,7 @@ defmodule QPBX.Notify.Sources do
 
   alias QPBX.Events.{
     CallEvent,
+    CallQuality,
     EdgeAlert,
     EdgeBanned,
     ExtensionRegistration,
@@ -58,10 +59,15 @@ defmodule QPBX.Notify.Sources do
     WebhookDeadLettered,
     CallEvent,
     VoicemailReceived,
-    ExtensionRegistration
+    ExtensionRegistration,
+    CallQuality
   ]
   @crash_window 5 * 60
   @crash_count 3
+  # Poor audio: an alert when 3 legs of a tenant's calls were poor within 15 minutes (one bad
+  # call is not news); repeats are grouped as alerts are.
+  @poor_window 15 * 60
+  @poor_count 3
 
   def start_link(opts), do: GenServer.start_link(__MODULE__, opts, name: __MODULE__)
 
@@ -74,11 +80,13 @@ defmodule QPBX.Notify.Sources do
   def init(_) do
     for s <- @sources, do: Events.subscribe(s)
     QPBX.Notify.CrashWatch.install()
-    {:ok, %{offline: %{}, crashes: %{}}}
+    {:ok, %{offline: %{}, crashes: %{}, poor: %{}}}
   end
 
   @impl true
   def handle_info({:event, %ExtensionRegistration{} = e}, s), do: {:noreply, registration(e, s)}
+
+  def handle_info({:event, %CallQuality{} = e}, s), do: {:noreply, call_quality(e, s)}
 
   def handle_info({:event, event}, s) do
     run(actions(event))
@@ -88,6 +96,29 @@ defmodule QPBX.Notify.Sources do
   def handle_info({:offline, key, attrs}, s) do
     if Map.has_key?(s.offline, key), do: run([{:raise, attrs}])
     {:noreply, %{s | offline: Map.delete(s.offline, key)}}
+  end
+
+  defp call_quality(%CallQuality{tenant_id: tid} = e, s) do
+    now = System.monotonic_time(:second)
+    times = Enum.filter([now | s.poor[tid] || []], &(now - &1 < @poor_window))
+
+    if length(times) >= @poor_count do
+      run([
+        {:raise,
+         %{
+           kind: "poor_call_quality",
+           key: "call_quality:#{tid}",
+           tenant_id: tid,
+           title: "Poor call audio",
+           message:
+             "#{length(times)} call legs had poor audio within 15 minutes (the last: MOS #{e.mos || "?"}, #{e.loss_pct || 0}% lost). " <>
+               "Each call's trace says where: Calls, then the call.",
+           data: %{call_id: e.call_id, trunk_id: e.trunk_id, mos: e.mos, loss_pct: e.loss_pct}
+         }}
+      ])
+    end
+
+    %{s | poor: Map.put(s.poor, tid, times)}
   end
 
   @impl true

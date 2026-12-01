@@ -283,7 +283,9 @@ come from the `qpbx-sounds` package (FreeSWITCH's English "Callie" set, `sound_p
 spool (`mod_json_cdr`, `/var/lib/qpbx/cdr-spool`); `CdrImporter` (with the event socket, so
 production only) reads files at least 2 s old every 2 s, up to 500 a round, stores them in one
 batch (`cdrs`, one row per leg, unique by leg UUID, so a re-import is harmless) and deletes
-them. While the app or Postgres is down the files wait: the spool is the queue. Unreadable
+them, then publishes `CallQuality` for each leg whose audio was poor (`Diagnosis.poor_audio?/1`,
+the hints' rule, on FreeSWITCH's RTP and RTCP counters). While the app or Postgres is down the
+files wait: the spool is the queue. Unreadable
 files move to `bad/`. Loopback legs (echo test) are skipped; a leg whose tenant no longer
 exists is kept without one. The call process tags the a-leg when routing starts (`export
 qpbx_tenant`, `qpbx_caller`, `qpbx_direction`; `set qpbx_destination`; `qpbx_direction=outbound`

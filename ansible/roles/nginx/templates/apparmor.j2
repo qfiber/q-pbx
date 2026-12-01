@@ -1,15 +1,20 @@
 # {{ ansible_managed }}
-# Complain mode during lab phases; enforced in phase 4. nginx runs nothing else.
+# Enforced (4-19); what it needed beyond this came from complain mode's log on the lab.
+# nginx runs nothing else.
 abi <abi/3.0>,
 include <tunables/global>
 
-profile qpbx-nginx /usr/sbin/nginx flags=(complain) {
+profile qpbx-nginx /usr/sbin/nginx {
   include <abstractions/base>
   include <abstractions/nameservice>
   include <abstractions/openssl>
   capability net_bind_service,
   capability setuid,
   capability setgid,
+  # The master process (root) reads certificates and prepares worker folders.
+  capability dac_override,
+  capability dac_read_search,
+  capability chown,
   network inet,
   network inet6,
   network unix,

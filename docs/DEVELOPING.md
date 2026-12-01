@@ -125,6 +125,7 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 | `node lab/done-when/phase4-flow.mjs <vm-ip>` | 4-8 lab check: the call-flow editor in Chrome (the tree, drag and drop, click to place, clearing a branch, Arabic, no CSP violations; screenshots into `~/.local/share/qpbx-lab/work/flow`) |
 | `node lab/done-when/portal-shots.mjs <vm-ip>` | Portal screenshots for design review (desktop and phone, light and dark, English and Arabic) into `~/.local/share/qpbx-lab/work/shots` |
 | `lab/tools/sip_register.py <ip> <user> <domain> <password>` | Test a SIP registration against the lab |
+| `lab/load/load.py <vm-ip> <backup-ip> [--calls 120] [--rate 4] [--seconds 90]` | Load test: that many concurrent bridged calls with two-way G.711 audio from SIPp on the backup VM (a throwaway tenant, removed after); CPU, memory and call quality |
 | `cd ansible && ansible-lint` | Lint the playbook and roles |
 | `scripts/check_module_docs.sh <base>` | Fails if an area's public API module changed without its `README.md` |
 | `mix sobelow --config` | Security scan (CI fails on any finding) |

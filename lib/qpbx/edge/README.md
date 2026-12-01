@@ -17,7 +17,8 @@ something changes. Configuration: `ansible/roles/kamailio/templates/kamailio.cfg
 | htable `ipban` | `kamailio.ipban` | stored bans with their expiry, loaded at Kamailio start (`edge_bans`) |
 
 **Protection (2-4), in Kamailio:** for every request from outside, the platform SIP allowlist
-skips all checks; banned addresses (`ipban`: `<ip>` or `<ip>|<port>`) are dropped silently;
+and IP trunks' carriers (their addresses, as routing recognises them; since 4-19) skip all
+checks; banned addresses (`ipban`: `<ip>` or `<ip>|<port>`) are dropped silently;
 scanner user agents and floods (requests per address in 2-second buckets) ban the whole
 address; REGISTER and INVITE are limited
 per address and port per minute (503 over the limit, a ban at three times); failed logins

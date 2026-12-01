@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-18 done; next task 4-19 (hardening). Phases 1 to 3 done.
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-19 done; next task 4-20 (call tests in CI). Phases 1 to 3 done.
 **Last updated:** 2026-12-01
 
 ## Phase 1 goal
@@ -40,6 +40,31 @@ not as empty stubs now. `notify` starts in phase 1 with only the setup-link mail
 Kamailio gets its real config.
 
 ## Done
+
+- 4-19 Hardening and capacity (done, 2026-12-01):
+  - AppArmor in enforce mode for the app, FreeSWITCH, Kamailio, nginx and qpbx-fwd. What
+    complain mode logged on the lab over five boots was added, each with its reason (tenant
+    certificates for the expiry check and TLS by domain, the outbound CA file, the system prompts,
+    the fax converters, FreeSWITCH's xml_curl files in its private /tmp, GSSAPI's folder, Ansible's
+    `kamailio -c` check, nginx's master capabilities). The converters (`timeout`, `prlimit`,
+    `tiff2pdf`, `tiffinfo`, `gs`) inherit the app's profile: the services run with
+    NoNewPrivileges, under which a switch to their own profile is refused. With enforce on, the
+    whole call suite passed on the lab (63 of 63: fax both ways, push, webhooks, IVRs, recording);
+    the kernel refused one read (`/etc/papersize`, by ghostscript), now allowed. CI cannot check
+    this (its container has no AppArmor).
+  - Kamailio: IP trunks' carriers (their addresses, as routing recognises them) skip the flood and
+    per-minute limits, as the platform allowlist does: a busy carrier sends many INVITEs from one
+    address and was limited to 30 a minute, then banned.
+  - Load test (`lab/load/load.py`; the lab server: 4 vCPU (i5-13600), 4 GB): SIPp on the backup VM
+    as a carrier at both ends, every call two legs through Kamailio and FreeSWITCH with G.711 audio
+    both ways. 120 concurrent calls for 90 s (240 calls): all answered; the server 90-98% idle,
+    FreeSWITCH 10-20% of one core, about 900 MB used; MOS 4.5 on all 480 legs, no loss. 300
+    concurrent (540 calls, 60 s): all answered; 75-90% idle, FreeSWITCH under 50% of one core; MOS
+    4.49 at worst, loss 0.5% at most. The spec's sizing (8 vCPU, 16 GB for 100+) holds with room;
+    not measured: Opus transcoding, recording and fax under load, TLS/SRTP phones.
+  - Call quality alerts: each stored leg with poor audio (loss 3% or more, or MOS under 3.6, the
+    hints' rule, from FreeSWITCH's RTP and RTCP counters) is announced (`CallQuality`); 3 within 15
+    minutes for a tenant raise "Poor call audio" for its admins (repeats grouped).
 
 - 4-18 FreePBX importer (done, 2026-12-01): a new area, `QPBX.Migration` (the user's choice),
   reads a FreePBX 15-17 backup (`.tar.gz` from its Backup module) without unpacking it and
@@ -956,7 +981,7 @@ Kamailio gets its real config.
 
 ## In progress
 
-- 4-19 Hardening (next).
+- 4-20 Call tests in CI (next).
   (Meow end to end) waits for call control (2-5).
 
 ## Next

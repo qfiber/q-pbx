@@ -65,6 +65,7 @@ defmodule QPBX.Telephony.CdrImporter do
     timezones = for %{tenant_id: t} <- rows, t != nil, into: %{}, do: {t, timezone(t)}
     n = Cdrs.insert_batch(rows, timezones)
     Enum.each(done, &File.rm/1)
+    Enum.each(rows, &quality/1)
     n
   end
 
@@ -93,4 +94,23 @@ defmodule QPBX.Telephony.CdrImporter do
   end
 
   defp spool, do: Application.get_env(:qpbx, QPBX.Telephony, [])[:cdr_spool]
+
+  # A leg with poor audio is announced (alerts, webhooks); legs without media say nothing.
+  defp quality(%{tenant_id: tid, facts: facts} = row) when is_binary(tid) and is_map(facts) do
+    audio = QPBX.Telephony.Traces.audio(%{facts: facts})
+
+    if QPBX.Telephony.Diagnosis.poor_audio?(audio) do
+      QPBX.Events.publish(%QPBX.Events.CallQuality{
+        tenant_id: tid,
+        call_id: row[:call_uuid],
+        leg: row[:leg],
+        trunk_id: row[:trunk_id],
+        mos: audio.in.mos,
+        loss_pct: audio.in.loss_pct,
+        at: DateTime.utc_now()
+      })
+    end
+  end
+
+  defp quality(_row), do: :ok
 end
