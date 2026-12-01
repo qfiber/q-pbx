@@ -24,7 +24,10 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   secret). Outgoing email (SMTP host, port, login, encrypted password, sender) and the sign-in
   check (provider, site key, encrypted secret, proof-of-work strength `pow_max_number`,
   10,000 to 2,000,000 numbers searched); an empty field falls back to the
-  installation's value, an empty password or secret keeps the saved one.
+  installation's value, an empty password or secret keeps the saved one. Push:
+  `push_provider` (`gateway` or `none`), `push_url` (https, no query or login; nil:
+  `PlatformSettings.default_push_url/0`, qFiber's gateway), `push_token` (encrypted; dropped when
+  the URL's host changes without a new token), `push_notifications` (off by default).
 - Accounts for the portal: `list_platform_admins/0`, `issue_setup_link/2` (audited token; the
   CLI's `setup_link` uses it too), `account_emails/2` (names for the audit log; with a tenant
   id only its users), `list_my_audit_logs/2` (a tenant's own, under row-level security),

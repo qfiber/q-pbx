@@ -270,7 +270,10 @@ outgoing email with a test email, and the sign-in check with the proof-of-work s
 (presets from 30,000 to 1,500,000 numbers searched; measured in Chrome at about 250,000 tries a
 second on a fast desktop, the labels quote half that); the API is `GET/PATCH
 /v1/platform-settings` and `POST /v1/platform-settings/test-email` (502 with the reason when
-the mail server refuses).
+the mail server refuses). Mobile push: off or a push gateway (its address, empty for qFiber's;
+the token, write-only; notification pushes on or off) and "Check with the gateway"
+(`QPBX.Notify.push_test/0`); API `POST /v1/platform-settings/test-push` (204, 400 when off,
+502 with the reason).
 
 **Content-Security-Policy:** `QPBX.Web.CSP` (browser pipeline). No inline scripts: put JS in
 `assets/js` or `priv/static`. A new outside script host goes into its provider entry.

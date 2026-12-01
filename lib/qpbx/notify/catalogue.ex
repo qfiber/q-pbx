@@ -52,12 +52,23 @@ defmodule QPBX.Notify.Catalogue do
   def kind(kind), do: Map.fetch!(@kinds, kind)
 
   @doc """
-  A person's channels when they chose none: the portal and email. A person's email carries
+  A person's channels when they chose none: the portal, email and push (push reaches only a
+  user with an extension, when notification pushes are on). A person's email carries
   warning and critical alerts, and usage reports at any severity (a threshold crossed, the
   monthly summary: what the email is for); other info stays in the portal. Shared recipients
   choose their own minimum severity.
   """
-  def default_channels, do: ~w(portal email)
+  def default_channels, do: ~w(portal email push)
+
+  @doc "Every channel a person can choose."
+  def person_channels, do: ~w(portal email push)
+
+  @doc """
+  True when a person's push channel carries this alert: personal notices (missed calls,
+  voicemail) and warning and critical alerts; the rest stays in the portal.
+  """
+  def person_push?(kind, severity),
+    do: severity in ~w(critical warning) or kind in ~w(missed_call voicemail)
 
   @doc "True when a person's email channel carries this alert (its kind and severity)."
   def person_email?(kind, severity),

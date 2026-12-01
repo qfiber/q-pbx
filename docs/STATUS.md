@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-15 done; next task 4-16 (push). Phases 1 to 3 done.
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-16 done; next task 4-17 (Meow). Phases 1 to 3 done.
 **Last updated:** 2026-12-01
 
 ## Phase 1 goal
@@ -40,6 +40,20 @@ not as empty stubs now. `notify` starts in phase 1 with only the setup-link mail
 Kamailio gets its real config.
 
 ## Done
+
+- 4-16 Push (done, 2026-12-01): mobile push behind one behaviour (`QPBX.Notify.Push`), the
+  provider a platform setting (Administration > Settings > Mobile push: off or a push gateway,
+  its address (empty: qFiber's), the token, write-only and dropped when the address moves to
+  another server, notification pushes on or off, "Check with the gateway"). The gateway adapter
+  follows the Meow relay's protocol (wake with the call token and caller, cancel with a reason)
+  and adds the tenant's SIP domain to every request and a notification request; filtered to the
+  relay's character sets, 3 s at most, a breaker after 5 failures in a row. Notification pushes:
+  a person's third channel, for users with an extension, missed calls, voicemail and warnings,
+  when switched on. Tests against a fake HTTPS gateway. Needs on the relay side (meow-ui, not
+  in this repository) before phones are woken: `sipDomain` on wake and cancel (it narrows the
+  phones to the tenant's domain; without it a token serving several tenants would wake every
+  tenant's extension of that number) and the `notification` request. The Meow app then shows
+  notification pushes.
 
 - 4-15 Incoming call rules (done, 2026-12-01): Routing > Who can call in. Calls from outside
   are let in, blocked or sent elsewhere (any destination: voicemail, an IVR, hang up...) by
@@ -900,7 +914,7 @@ Kamailio gets its real config.
 
 ## In progress
 
-- 4-16 Push (next).
+- 4-17 Meow (next). Waits on the relay changes listed under 4-16 for its lab test.
   (Meow end to end) waits for call control (2-5).
 
 ## Next
@@ -1185,6 +1199,10 @@ Money-based caps (with a rate table per prefix) only later, if operators ask.
 None. Answers are recorded in `docs/DECISIONS.md` (2026-11-27).
 
 ## Open questions for later phases
+
+- Push relay (meow-ui): accept `sipDomain` on wake and cancel, and a `notification` request
+  (`lib/qpbx/notify/README.md`, "Push gateway protocol"); decided 2026-12-01, to be done on the
+  relay before 4-17's lab test.
 
 - Voice prompts: FreeSWITCH's "Callie" English set; packagers (including FreeSWITCH's own
   spec file) list it as MPL. To confirm before the first public release.

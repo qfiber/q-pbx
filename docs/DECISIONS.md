@@ -2,6 +2,23 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-01: Push (4-16)
+
+What: push lives in Notify behind one behaviour; the provider (push gateway or none) is a
+platform setting with the gateway's address (qFiber's by default) and a write-only token. The
+gateway client speaks the Meow relay's existing protocol and adds two things the relay will
+accept: `sipDomain` on every request, and a `notification` request (id, kind, title, body).
+Notification pushes are a third channel next to portal and email, for users with an extension,
+off until switched on. A breaker pauses push for 30 s after 5 failures in a row.
+Why: the relay chooses phones by extension within the token's domains, so on a multi-tenant
+installation one token would wake every tenant's extension 101 without the domain (the user
+chose to add `sipDomain` to the relay over one token per tenant); the relay has no notification
+type yet, so Q-PBX defines it and keeps it off until the relay and the app take it. The token
+follows its host so a typed address cannot receive it (as the FreePBX module does). Rejected:
+one relay token per tenant (a token to make and manage per customer); building notification
+pushes later (the format would be decided without the server side in mind); a general HTTP
+client for the gateway (the outbound client's checks apply: HTTPS, public addresses, limits).
+
 ## 2026-12-01: Incoming call rules (4-15)
 
 What: rules on calls from outside, for the company or one number, by caller pattern (the dial

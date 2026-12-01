@@ -54,7 +54,7 @@ end
 
 defmodule QPBX.Notify.Alerts.Preference do
   @moduledoc """
-  A person's choices: channels (`portal`, `email`) per category, and quiet hours (local hours,
+  A person's choices: channels (`portal`, `email`, `push`) per category, and quiet hours (local hours,
   start to end; critical alerts ignore them).
   """
   use Ecto.Schema
@@ -87,7 +87,7 @@ defmodule QPBX.Notify.Alerts.Preference do
         is_map(channels) and
           Enum.all?(channels, fn {cat, list} ->
             cat in Catalogue.categories() and is_list(list) and
-              list -- ~w(portal email) == []
+              list -- Catalogue.person_channels() == []
           end)
 
       if ok, do: [], else: [channels: "has an unknown category or channel"]

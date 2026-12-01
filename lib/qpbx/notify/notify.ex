@@ -106,6 +106,23 @@ defmodule QPBX.Notify do
     :ok
   end
 
+  ## Push (QPBX.Notify.Push)
+
+  @doc "Whether mobile push is set up (a provider other than none)."
+  defdelegate push_enabled?, to: QPBX.Notify.Push, as: :enabled?
+
+  @doc """
+  Wakes an extension's phones for a call: `%{domain, extension, call_token, caller_number,
+  caller_name}`; `{:ok, %{sent, failed, removed}}` or `{:error, reason}` (`:off`, `:paused`).
+  """
+  defdelegate push_wake(wake), to: QPBX.Notify.Push, as: :wake
+
+  @doc "Stops a wake-up before the call reached the phone: `%{domain, extension, call_token, reason}`."
+  defdelegate push_cancel(cancel), to: QPBX.Notify.Push, as: :cancel
+
+  @doc "Checks the saved push settings with the provider: `:ok` or `{:error, plain words | :off}`."
+  defdelegate push_test, to: QPBX.Notify.Push, as: :test
+
   @doc "The installation's email settings (host, port, username, from), the portal's fallback."
   defdelegate installation_email(), to: QPBX.Notify.Mail, as: :installation
 

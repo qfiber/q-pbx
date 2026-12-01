@@ -22,6 +22,7 @@ defmodule QPBX.Web.ErrorMessages do
       dgettext_noop("errors", "cannot be the extension itself"),
       dgettext_noop("errors", "choose the fax box its faxes go to"),
       dgettext_noop("errors", "choose where the calls go"),
+      dgettext_noop("errors", "must be an https address without a query or a login"),
       dgettext_noop("errors", "there is already a rule for these callers here"),
       dgettext_noop("errors", "is not one of this company's fax boxes"),
       dgettext_noop("errors", "cannot change after the tenant is created"),

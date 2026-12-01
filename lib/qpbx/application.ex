@@ -39,6 +39,7 @@ defmodule QPBX.Application do
       # Off in tests too: they call QPBX.Integrations.Webhooks.dispatch/1 directly.
       Application.get_env(:qpbx, :edge_workers, true) && QPBX.Integrations.Webhooks.Dispatcher,
       Application.get_env(:qpbx, :edge_workers, true) && QPBX.Notify.Sources,
+      QPBX.Notify.Push.Breaker,
       QPBX.Web.Health,
       QPBX.Web.SessionReaper,
       QPBX.Web.Captcha.PowStore,

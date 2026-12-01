@@ -2,7 +2,7 @@
 
 **Purpose:** account emails (setup link, new voicemail) and the notification service: alerts,
 who hears of them and how (portal bell, email, shared recipients, alert webhooks),
-preferences, the delivery log. Mobile push joins in phase 4; alert sources in 3-9.
+preferences, the delivery log; mobile push.
 
 **Account emails:** `deliver_setup_link(account, url)` (worker `SetupLinkEmail`) and
 `deliver_voicemail(vm)` (worker `VoicemailEmail`; the job holds the storage key, never the
@@ -61,6 +61,28 @@ language's direction). Emails carry no credit.
 - Every notification (one recipient, one channel, one event) is a row: status pending, sent,
   failed, dead, bounced, skipped; attempts logged.
 
+**Push** (`QPBX.Notify.Push`, a behaviour; the provider is a platform setting): `gateway`
+(`Push.Gateway`) or `none`. Public: `push_enabled?/0`, `push_wake/1` (`%{domain, extension,
+call_token, caller_number, caller_name}` → `{:ok, %{sent, failed, removed}}`), `push_cancel/1`
+(`%{domain, extension, call_token, reason}`, reasons `answered_elsewhere`, `caller_gone`,
+`timeout`), `push_test/0` (`:ok` or `{:error, plain words | :off}`). Errors `:off`, `:paused`
+(`Push.Breaker`: 5 failures in a row pause requests for 30 s), `{:status, code}`, the HTTP
+client's. Notification pushes are a person's third channel (`push`, in `Catalogue.default_channels/0`):
+only users with an extension, only when an alert is raised, only personal notices (missed
+call, voicemail) and warning or critical alerts (`Catalogue.person_push?/2`), only when
+`push_notifications` is on; a `push` notification row (address `<extension>@<domain>`) and
+the `PushNotification` job (queue `notify`, 3 attempts; `skipped` when push was switched off
+or is paused).
+
+**Push gateway protocol** (what `Push.Gateway` sends; the gateway is a separate service):
+`POST <url>`, `Authorization: Bearer <token>`, JSON, 3 s at most, no redirects. Wake
+`{extension, sipDomain, callToken, callerNumber, callerName?}`; cancel `{extension,
+sipDomain, callToken, cancel}`; notification `{extension, sipDomain, notification: {id, kind,
+title, body}}` (title at most 120, body 500 characters). The answer: 202 `{sent, failed,
+removed}`. The check posts `{}`: 400 means the token was accepted. `sipDomain` names the
+tenant, so one token can serve every tenant of an installation. Values are filtered to the
+gateway's character sets (`Push.Gateway` moduledoc).
+
 **Sending email:** every email goes through `QPBX.Notify.Mail` (`deliver/1`, `sender/0`): the
 SMTP server and sender saved on the platform settings page, else the installation's, read at
 each send. `send_test_email/2` sends one now and returns `:ok` or `{:error, plain words}`;
@@ -92,6 +114,10 @@ logger handler, counts crash reports per kind of process; 3 within 5 minutes rai
 `crash_loop`. Notices (`Catalogue.notice?/1`: logins, usage, missed calls, voicemail) are
 recorded resolved. Audience `:account`: the person in the alert's data (users or platform
 admins).
+
+**Gotchas (push):** the gateway must accept `sipDomain` on wake and cancel and the
+`notification` request; until it does, a strict gateway refuses them (400) and the phones are
+not woken. The wake-up itself (Kamailio holding the INVITE) is 4-17.
 
 **Events emitted:** `AlertChanged` (raised, repeated, acknowledged, resolved),
 `NotificationsChanged` (a person's portal list changed: the bell). **Consumed:** none yet

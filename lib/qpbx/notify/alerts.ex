@@ -251,7 +251,13 @@ defmodule QPBX.Notify.Alerts do
     defaults = Catalogue.default_channels()
     chosen = (pref && Map.get(pref.channels, alert.category)) || defaults
     chosen = if mandatory, do: Enum.uniq(chosen ++ defaults), else: chosen
-    if Catalogue.person_email?(alert.kind, alert.severity), do: chosen, else: chosen -- ["email"]
+
+    chosen =
+      if Catalogue.person_email?(alert.kind, alert.severity),
+        do: chosen,
+        else: chosen -- ["email"]
+
+    if Catalogue.person_push?(alert.kind, alert.severity), do: chosen, else: chosen -- ["push"]
   end
 
   defp shared(%Alert{tenant_id: tid} = alert) do
@@ -300,7 +306,46 @@ defmodule QPBX.Notify.Alerts do
     end
   end
 
+  # The Meow app on the person's phone: a user with an extension, when the alert is raised and
+  # notification pushes are on.
+  defp notify_person(alert, "raised", %{type: "user"} = person, "push") do
+    with true <- QPBX.Notify.Push.notifications?(),
+         {domain, extension} <- push_target(person) do
+      n =
+        insert(%Notification{
+          tenant_id: person.tenant_id,
+          alert_id: alert.id,
+          event: "raised",
+          channel: "push",
+          account_type: "user",
+          account_id: person.id,
+          address: extension <> "@" <> domain
+        })
+
+      {:ok, _} =
+        Oban.insert(
+          QPBX.Notify.PushNotification.new(%{
+            "notification_id" => n.id,
+            "domain" => domain,
+            "extension" => extension
+          })
+        )
+    end
+  end
+
   defp notify_person(_, _, _, _), do: :ok
+
+  defp push_target(%{id: id, tenant_id: tid}) do
+    with %{extension_id: ext_id} = user when is_binary(ext_id) <- Core.get_user(id),
+         %{sip_domain: domain} <- Core.get_tenant(tid) do
+      ext = Core.get_extension!(Core.scope_for(user), ext_id)
+      {domain, ext.number}
+    else
+      _ -> nil
+    end
+  rescue
+    Ecto.NoResultsError -> nil
+  end
 
   defp notify_channel(alert, event, %Channel{kind: "email"} = ch) do
     base = %Notification{

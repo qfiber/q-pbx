@@ -131,6 +131,7 @@ defmodule QPBX.Web.Router do
     get "/platform-settings", SettingsController, :show
     patch "/platform-settings", SettingsController, :update
     post "/platform-settings/test-email", SettingsController, :test_email
+    post "/platform-settings/test-push", SettingsController, :test_push
     get "/email-templates", EmailTemplateController, :index
     put "/email-templates/:kind/:locale", EmailTemplateController, :update
     delete "/email-templates/:kind/:locale", EmailTemplateController, :delete
