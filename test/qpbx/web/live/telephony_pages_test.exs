@@ -57,6 +57,31 @@ defmodule QPBX.Web.TelephonyPagesTest do
       refute html =~ password
     end
 
+    test "call types: shown when the plan has fax; a fax box is needed", %{
+      conn: conn,
+      scope: scope
+    } do
+      {:ok, ext} = Core.create_extension(scope, %{number: "105", name: "Fax"}, @actor)
+      {:ok, _, html} = live(conn, ~p"/app/extensions/#{ext.id}")
+      refute html =~ "Calls it takes"
+
+      t = Core.get_tenant(scope.tenant_id)
+      {:ok, _} = Core.update_plan(t.plan, %{features: %{"fax" => true}}, @actor)
+      {:ok, box} = Core.create_fax_box(scope, %{name: "Desk fax"}, @actor)
+      {:ok, view, html} = live(conn, ~p"/app/extensions/#{ext.id}")
+      assert html =~ "Calls it takes" and html =~ "Desk fax"
+
+      assert view |> form("#extension-form", extension: %{call_type: "fax"}) |> render_submit() =~
+               "choose the fax box its faxes go to"
+
+      view
+      |> form("#extension-form", extension: %{call_type: "mixed", fax_box_id: box.id})
+      |> render_submit()
+
+      assert %{call_type: "mixed", fax_box_id: id} = Core.get_extension!(scope, ext.id)
+      assert id == box.id
+    end
+
     test "call features accept local number formats", %{conn: conn, scope: scope} do
       {:ok, ext} = Core.create_extension(scope, %{number: "102", name: "Sales"}, @actor)
       {:ok, view, _} = live(conn, ~p"/app/extensions/#{ext.id}")

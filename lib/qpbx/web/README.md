@@ -23,7 +23,8 @@ config reports `not_configured` and does not count.
 (`/platform` the dashboard, `/platform/tenants` the list, new tenant, `/platform/tenants/:id` (edit, limit overrides, users with new setup
 link, reset 2FA and sign out everywhere, another tenant admin), `/platform/admins`, `/platform/audit`,
 plans and `/platform/plans/:id` to edit one, firewall, trunks, numbers, numbering, protection, fraud); tenant LiveViews under
-`/app`. The tenant configuration pages (`/app/extensions`, `/app/extensions/:id`,
+`/app`. The tenant configuration pages (`/app/extensions`, `/app/extensions/:id` (with "Calls
+it takes": voice only, fax only, voice and fax, and the fax box, when the plan includes fax),
 `/app/numbers` (each number's destination: the form shows the fields of the kind picked),
 `/app/numbers/:id/flow` (the call-flow editor: `QPBX.Web.CallFlow` builds the tree and applies
 a change through Core; hook `FlowDnD` in `assets/js/app.js` sends drops as `assign`),

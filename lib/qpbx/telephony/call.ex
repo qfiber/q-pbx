@@ -83,6 +83,8 @@ defmodule QPBX.Telephony.Call do
       rec: nil,
       # Receiving a fax (QPBX.Telephony.Call.FaxCall): %{box_id, number, path, at, done}.
       fax: nil,
+      # Listening for a fax tone (a mixed extension): the fax and the usual steps.
+      detect: nil,
       # call.* events (QPBX.Telephony.Call.Events): direction, the current dial rings,
       # extensions rung, connected to someone.
       direction: nil,
@@ -197,6 +199,18 @@ defmodule QPBX.Telephony.Call do
     if e["Application-UUID"] == id,
       do: {:noreply, ivr_next(e, %{s | pending: nil})},
       else: {:noreply, s}
+  end
+
+  # The listening window is over: a fax tone heard makes it a fax, else the usual steps.
+  def handle_info({:event, "CHANNEL_EXECUTE_COMPLETE", e}, %{detect: %{} = d, pending: id} = s)
+      when id != nil do
+    if e["Application-UUID"] == id do
+      heard = FaxCall.tone_heard?(s.call.uuid)
+      Logger.info("call #{s.call.uuid}: #{if heard, do: "fax tone heard", else: "no fax tone"}")
+      {:noreply, run(if(heard, do: d.fax, else: d.otherwise), %{s | detect: nil, pending: nil})}
+    else
+      {:noreply, s}
+    end
   end
 
   # The fax is in (or the sender gave up): handed to QPBX.Fax, then the call ends.
@@ -508,6 +522,10 @@ defmodule QPBX.Telephony.Call do
     {apps, fax} = FaxCall.start(a, s)
     flow(apps, %{s | fax: fax, action: a})
   end
+
+  # A mixed extension: listens for a fax tone first (QPBX.Telephony.Call.FaxCall).
+  defp run(%{op: :fax_detect} = a, s),
+    do: flow(FaxCall.detect(@ring_tone), %{s | detect: a, action: a})
 
   defp run(%{op: :ivr} = a, s) do
     {apps, ivr} = IvrFlow.start(a, s.tenant_id)

@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-13 done; next task 4-14 (extension call types). Phases 1 to 3 done.
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-14 done; next task 4-15 (incoming call rules). Phases 1 to 3 done.
 **Last updated:** 2026-12-01
 
 ## Phase 1 goal
@@ -40,6 +40,19 @@ not as empty stubs now. `notify` starts in phase 1 with only the setup-link mail
 Kamailio gets its real config.
 
 ## Done
+
+- 4-14 Extension call types (done, 2026-12-01): an extension takes voice only (as before), fax
+  only or voice and fax (Extensions > an extension > "Calls it takes", shown when the plan
+  includes fax; API `call_type`, `fax_box_id`). Fax only: every call to it is received as a fax
+  into the chosen fax box, without listening first and without ringing phones (forwarding and
+  do not disturb do not apply). Voice and fax: the call is answered with ringing while
+  FreeSWITCH listens 6 seconds for a calling fax machine's tone; heard, it becomes a fax into
+  the box; otherwise the phones ring as usual (the caller keeps hearing ringing; the call
+  counts as answered from the start). No box (deleted) or no fax in the plan: voice only. Lab:
+  the fax peer's 2-page fax to a number pointing at a fax-only extension and then at a mixed
+  one: both received, the mixed one after "fax tone heard". A voice call to a mixed extension
+  (no tone, the phones ring) was tested with the fake FreeSWITCH only. Ring groups ring their
+  members' phones whatever the call type.
 
 - 4-13 Fax sending (done, 2026-12-01): Team > Faxes has "Send a fax" (a fax box to send from,
   the number as dialled, a PDF or TIFF up to 20 MB); the API takes the same as
@@ -873,7 +886,7 @@ Kamailio gets its real config.
 
 ## In progress
 
-- 4-14 Extension call types (next).
+- 4-15 Incoming call rules (next).
   (Meow end to end) waits for call control (2-5).
 
 ## Next
@@ -986,7 +999,7 @@ FreePBX has run in production for two weeks without a critical alert.
 | 4-18 | FreePBX 17 importer | Extensions, DIDs, ring groups, IVRs, voicemail boxes and greetings; a dry run that reports what carries over, then the import | Tests against a sample FreePBX backup |
 | 4-19 | Hardening and capacity | AppArmor in enforce mode; a load test that confirms the sizing (100+ concurrent calls); call quality alerts from RTCP if cheap | Lab numbers recorded |
 | 4-20 | Call tests in CI | SIPp for IVR digits, ring groups, time conditions, recording, and fax both ways (FreeSWITCH to FreeSWITCH) | CI green |
-| 4-21 | Leftovers | Whatever phase 4 turns up; JPEG and PNG documents for fax sending | — |
+| 4-21 | Leftovers | Whatever phase 4 turns up; JPEG and PNG documents for fax sending (to discuss with the user first); one export of calls and faxes together (sent faxes have no call record; to discuss first) | — |
 | 4-22 | Done-when in the lab | The full call path, 20 faxes each way, the Meow wake-up timed | Results recorded here |
 | 4-23 | Go-live | The first real tenant imported and run in production for two weeks | Two weeks without a critical alert |
 

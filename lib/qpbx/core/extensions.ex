@@ -41,6 +41,7 @@ defmodule QPBX.Core.Extensions do
         %Extension{tenant_id: tid}
         |> Extension.changeset(attrs)
         |> Dialable.free(tid, :number, :extension)
+        |> own_fax_box(tid)
 
       with :ok <- within_limit(tenant, cs) do
         Changes.insert(cs, actor, "extension.create")
@@ -59,9 +60,24 @@ defmodule QPBX.Core.Extensions do
       ext
       |> Extension.changeset(attrs)
       |> Dialable.free(tid, :number, :extension)
+      |> own_fax_box(tid)
       |> Changes.update(actor, "extension.update")
     end)
     |> changed(tid, "extensions")
+  end
+
+  # The fax box must be the tenant's.
+  defp own_fax_box(cs, tid) do
+    case Ecto.Changeset.get_change(cs, :fax_box_id) do
+      nil ->
+        cs
+
+      id ->
+        if Repo.exists?(from b in QPBX.Core.FaxBox, where: b.id == ^id and b.tenant_id == ^tid),
+          do: cs,
+          else:
+            Ecto.Changeset.add_error(cs, :fax_box_id, "is not one of this company's fax boxes")
+    end
   end
 
   @doc "Deletes the extension, its devices and their SIP logins."

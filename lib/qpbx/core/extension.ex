@@ -19,12 +19,21 @@ defmodule QPBX.Core.Extension do
     field :no_answer_seconds, :integer, default: 20
     field :follow_me_enabled, :boolean, default: false
     field :follow_me_numbers, {:array, :string}, default: []
+    # audio: its phones ring; fax: every call is received as a fax into fax_box_id, no phone
+    # rings; mixed: answered, a fax tone heard in the first seconds makes it a fax, else its
+    # phones ring.
+    field :call_type, :string, default: "audio"
+    field :fax_box_id, :binary_id
     has_many :devices, QPBX.Core.Device
     timestamps(type: :utc_datetime)
   end
 
   @fields ~w(number name external_caller_id dnd call_waiting forward_always forward_busy
-             forward_no_answer no_answer_seconds follow_me_enabled follow_me_numbers)a
+             forward_no_answer no_answer_seconds follow_me_enabled follow_me_numbers call_type
+             fax_box_id)a
+  @call_types ~w(audio fax mixed)
+
+  def call_types, do: @call_types
 
   def changeset(ext, attrs) do
     ext
@@ -46,7 +55,15 @@ defmodule QPBX.Core.Extension do
       less_than_or_equal_to: 120
     )
     |> validate_length(:follow_me_numbers, max: 5)
+    |> validate_inclusion(:call_type, @call_types)
+    |> fax_box_needed()
     |> unique_constraint([:tenant_id, :number], error_key: :number)
+  end
+
+  defp fax_box_needed(cs) do
+    if get_field(cs, :call_type) in ~w(fax mixed) and is_nil(get_field(cs, :fax_box_id)),
+      do: add_error(cs, :fax_box_id, "choose the fax box its faxes go to"),
+      else: cs
   end
 
   # Forwarding an extension to itself would loop until the call is dropped.

@@ -616,6 +616,100 @@ defmodule QPBX.Telephony.ESLTest do
       )
     end
 
+    test "call types: a fax extension takes the call as a fax; a mixed one listens first (tone: fax, none: rings)",
+         %{fs: fs, tenant: t} do
+      {:ok, _} =
+        Core.update_plan(Core.get_plan!(t.plan_id), %{features: %{"fax" => true}}, @actor)
+
+      scope = Core.scope_for(user_fixture(t, "tenant_admin"))
+      {:ok, box} = Core.create_fax_box(scope, %{name: "Desk fax"}, @actor)
+      e102 = Enum.find(Core.list_extensions(scope), &(&1.number == "102"))
+
+      call = fn uuid ->
+        park(fs, uuid, %{
+          "variable_sip_h_X-QPBX-Source" => "device",
+          "variable_sip_h_X-QPBX-Tenant" => t.id,
+          "variable_sip_h_X-QPBX-Auth-User" => "101-desk",
+          "Caller-Destination-Number" => "102",
+          "Caller-Caller-ID-Number" => "101-desk"
+        })
+      end
+
+      # Fax only: no phone rings, received into the box as the extension's number.
+      {:ok, _} =
+        Core.update_extension(scope, e102, %{call_type: "fax", fax_box_id: box.id}, @actor)
+
+      Cache.clear()
+      call.("ct-1")
+      assert %{app: "answer"} = recv_sendmsg(fs, "ct-1")
+      for _ <- 1..3, do: assert(%{app: "set"} = recv_sendmsg(fs, "ct-1"))
+      assert %{app: "set", arg: "fax_ident=102"} = recv_sendmsg(fs, "ct-1")
+      assert %{app: "rxfax"} = recv_sendmsg(fs, "ct-1")
+
+      # Mixed: answered, ringing while listening; then whatever was heard.
+      {:ok, _} =
+        Core.update_extension(
+          scope,
+          Core.get_extension!(scope, e102.id),
+          %{call_type: "mixed"},
+          @actor
+        )
+
+      Cache.clear()
+
+      listen = fn uuid, heard ->
+        call.(uuid)
+        assert %{app: "answer"} = recv_sendmsg(fs, uuid)
+        assert %{app: "set", arg: "transfer_ringback=" <> _} = recv_sendmsg(fs, uuid)
+
+        assert %{app: "spandsp_start_fax_detect", arg: "set qpbx_fax_tone=true 10"} =
+                 recv_sendmsg(fs, uuid)
+
+        assert %{app: "playback", arg: "tone_stream://" <> _, event_uuid: id} =
+                 recv_sendmsg(fs, uuid)
+
+        event(fs, %{
+          "Event-Name" => "CHANNEL_EXECUTE_COMPLETE",
+          "Unique-ID" => uuid,
+          "Application" => "playback",
+          "Application-UUID" => id
+        })
+
+        assert %{app: "spandsp_stop_fax_detect"} = recv_sendmsg(fs, uuid)
+
+        assert "api uuid_getvar " <> ^uuid <> " qpbx_fax_tone" =
+                 recv_command(fs, Process.delete(:fs_rest) || "")
+
+        body = if heard, do: "true", else: "_undef_"
+
+        send_frame(
+          fs,
+          "Content-Type: api/response\nContent-Length: #{byte_size(body)}\n\n#{body}"
+        )
+      end
+
+      listen.("ct-2", true)
+      assert %{app: "answer"} = recv_sendmsg(fs, "ct-2")
+      for _ <- 1..4, do: assert(%{app: "set"} = recv_sendmsg(fs, "ct-2"))
+      assert %{app: "rxfax"} = recv_sendmsg(fs, "ct-2")
+
+      listen.("ct-3", false)
+      assert %{app: "set", arg: "call_timeout=20"} = recv_sendmsg(fs, "ct-3")
+      assert %{app: "bridge", arg: dial} = recv_sendmsg(fs, "ct-3")
+      assert dial =~ "sofia/qpbx/102-desk@#{t.sip_domain}"
+
+      # The box must be the tenant's, and there must be one.
+      assert {:error, cs} =
+               Core.update_extension(scope, e102, %{call_type: "fax", fax_box_id: nil}, @actor)
+
+      assert cs.errors[:fax_box_id]
+
+      assert {:error, cs} =
+               Core.update_extension(scope, e102, %{fax_box_id: Ecto.UUID.generate()}, @actor)
+
+      assert cs.errors[:fax_box_id]
+    end
+
     test "sending a fax: the route's first carrier fails, the next one takes it; txfax's result is the fax's",
          %{fs: fs, tenant: tenant} do
       {:ok, _} =

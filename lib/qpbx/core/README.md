@@ -81,6 +81,9 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
 - Extensions (tenant scope): `list_extensions/1`, `get_extension!/2`, `change_extension/2`,
   `create_extension/3` (checks `max_extensions` under a lock on the tenant row),
   `update_extension/4`, `delete_extension/3` (removes its devices and their SIP logins).
+  `call_type` (`Extension.call_types/0`: `audio`, `fax`, `mixed`) with `fax_box_id` (needed
+  for fax and mixed, must be the tenant's; deleting the box clears it, and the extension
+  rings as audio again).
 - Devices: `change_device/1`, `add_device/4` (own SIP login `<extension>-<label>`, or the
   extension number itself when the label is empty (one such device per extension); returns the
   password once), `delete_device/3`, `reset_device_password/3`.

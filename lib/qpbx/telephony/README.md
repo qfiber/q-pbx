@@ -43,6 +43,15 @@ the `fax_*` variables and the file go to `QPBX.Fax.received/1` once, and the cal
 runs on a timer (`rtp-timer-name=soft` on the SIP profile): without it FreeSWITCH reads audio only
 when a packet arrives, and a fax, a prompt or a digit timer waits for the far end to speak first.
 
+**Extension call types:** `Router.ring_extension` looks at the extension's `call_type` first:
+`fax` routes to its fax box like a `fax_box` destination (forwarding, DND and phones play no
+part); `mixed` returns `%{op: :fax_detect, fax, otherwise}` (`otherwise` the usual ringing).
+The call process (`Call.FaxCall.detect/1`) answers, sets `transfer_ringback`, starts
+`spandsp_start_fax_detect set qpbx_fax_tone=true 10` and plays 6 seconds of ringing; when the
+playback completes it stops detection and reads `qpbx_fax_tone` (`tone_heard?/1`): the fax, or
+the usual steps (the caller keeps hearing ringing). No fax box, a deleted one or no fax in the
+plan: audio. Ring groups ring members' phones directly, whatever their call type.
+
 **Fax (sending):** `send_fax(fax_id)` queues `FaxSend` (Oban queue `fax`, one try per job):
 `QPBX.Fax.prepare/1` makes the TIFF, `FaxDial` routes the number like a call
 (`Router.outbound`: dial rules, the route, its trunks; each dial carries `trunk_id`), admits it

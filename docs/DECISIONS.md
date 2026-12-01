@@ -2,6 +2,22 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-01: Extension call types (4-14)
+
+What: an extension has a call type (voice only, fax only, voice and fax) and a fax box its
+faxes go to; a fax extension receives every call as a fax with no listening; a mixed one is
+answered, the caller hears ringing for 6 seconds while mod_spandsp listens for the calling
+tone (CNG), then the fax or the usual ringing. Without a box or fax in the plan it behaves as
+voice only.
+Why: a calling fax machine beeps every 3.5 s from the moment it is answered, so a short window
+before the phones ring is reliable and simple (one decision point, read back from a channel
+variable), and a dedicated fax extension skips even that. The faxes land in a fax box so
+recipients, retention and the inbox work as for numbers. Rejected: listening while the phones
+ring (stopping a bridge being set up when the tone comes is fragile, and a tone after a person
+answered would cut the call); a fax machine on an ATA as the meaning of "fax only" (that is a
+voice extension with a device today and works already); its own fax settings per extension
+(the box has them).
+
 ## 2026-12-01: Fax sending (4-13)
 
 What: the Fax area owns what a sent fax is (checks, the stored original, the TIFF, the outcome

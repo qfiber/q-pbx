@@ -8,6 +8,7 @@ defmodule QPBX.Telephony.Call.FaxCall do
   """
   require Logger
   alias QPBX.Storage
+  alias QPBX.Telephony.ESL.Connection
 
   @vars ~w(fax_success fax_result_code fax_result_text fax_document_transferred_pages
            fax_document_total_pages fax_remote_station_id fax_ecm_used fax_transfer_rate)
@@ -37,6 +38,31 @@ defmodule QPBX.Telephony.Call.FaxCall do
 
     {apps,
      %{box_id: box, number: number, path: path, at: System.monotonic_time(:second), done: false}}
+  end
+
+  @doc """
+  Listening for a fax (a mixed extension): answered, the caller hears `ring_tone` for 6
+  seconds (a full ring and a short one) while mod_spandsp listens for a calling fax machine's
+  tone (CNG, every 3.5 s once answered); a tone heard sets `qpbx_fax_tone`. Ringing later in
+  the call keeps the same tone (`transfer_ringback`, the call being answered).
+  """
+  def detect(ring_tone) do
+    [
+      {"answer", ""},
+      {"set", "transfer_ringback=#{ring_tone}"},
+      {"spandsp_start_fax_detect", "set qpbx_fax_tone=true 10"},
+      {"playback", "tone_stream://#{ring_tone};%(1000,1000,400)"}
+    ]
+  end
+
+  @doc "After the window: stops listening; whether a fax tone was heard."
+  def tone_heard?(uuid) do
+    Connection.execute(uuid, "spandsp_stop_fax_detect", "", Ecto.UUID.generate())
+
+    case Connection.api("uuid_getvar #{uuid} qpbx_fax_tone") do
+      {:ok, v} when is_binary(v) -> String.trim(v) == "true"
+      _ -> false
+    end
   end
 
   @doc "Hands what arrived to QPBX.Fax (once) and returns the state."

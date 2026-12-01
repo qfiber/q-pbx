@@ -18,7 +18,10 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
      |> assign(
        page_title: gettext("Extension %{number}", number: ext.number),
        ext: ext,
-       secret: nil
+       secret: nil,
+       # Call types (audio, fax, mixed) are offered when the plan includes fax.
+       fax?: Core.plan_feature?(Core.get_tenant(ext.tenant_id), "fax"),
+       fax_boxes: Core.list_fax_boxes(socket.assigns.current_scope)
      )
      |> assign(
        form: ext_form(Core.change_extension(ext)),
@@ -278,6 +281,36 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
             <div class="flex flex-wrap gap-x-8">
               <.input field={@form[:dnd]} type="checkbox" label={gettext("Do not disturb")} />
               <.input field={@form[:call_waiting]} type="checkbox" label={gettext("Call waiting")} />
+            </div>
+          </.section>
+          <.section
+            :if={@fax?}
+            title={gettext("Calls it takes")}
+            icon="hero-printer"
+            hint={
+              gettext(
+                "Fax only: every call is received as a fax into the fax box, and no phone rings. Voice and fax: the call is answered with ringing, and a fax machine heard in the first seconds makes it a fax; otherwise the phones ring."
+              )
+            }
+          >
+            <div class="grid sm:grid-cols-2 gap-x-4">
+              <.input
+                field={@form[:call_type]}
+                type="select"
+                label={gettext("Calls")}
+                options={[
+                  {gettext("Voice only"), "audio"},
+                  {gettext("Fax only"), "fax"},
+                  {gettext("Voice and fax"), "mixed"}
+                ]}
+              />
+              <.input
+                field={@form[:fax_box_id]}
+                type="select"
+                label={gettext("Faxes go to the fax box")}
+                prompt={gettext("None")}
+                options={Enum.map(@fax_boxes, &{&1.name, &1.id})}
+              />
             </div>
           </.section>
           <.section

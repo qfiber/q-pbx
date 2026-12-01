@@ -338,7 +338,27 @@ defmodule QPBX.Telephony.Router do
   def ring_extension(_ext, _caller, _ctx, hops) when hops >= @max_hops,
     do: reject("NO_ROUTE_DESTINATION")
 
-  def ring_extension(ext, caller, %{tenant: t} = ctx, hops) do
+  def ring_extension(ext, caller, ctx, hops) do
+    # Its call type (4-14): a fax extension takes every call as a fax; a mixed one listens for a
+    # fax tone first. No fax box (deleted) or no fax in the plan: an audio extension.
+    case {Map.get(ext, :call_type, "audio"), fax_of(ext, caller, ctx, hops)} do
+      {"fax", %{op: :fax} = fax} ->
+        fax
+
+      {"mixed", %{op: :fax} = fax} ->
+        %{op: :fax_detect, fax: fax, otherwise: ring_audio(ext, caller, ctx, hops)}
+
+      _ ->
+        ring_audio(ext, caller, ctx, hops)
+    end
+  end
+
+  defp fax_of(%{fax_box_id: id} = ext, caller, ctx, hops) when is_binary(id),
+    do: Destinations.route(%{type: "fax_box", id: id}, caller, ctx, hops, ext.number)
+
+  defp fax_of(_ext, _caller, _ctx, _hops), do: nil
+
+  defp ring_audio(ext, caller, %{tenant: t} = ctx, hops) do
     # Its forwarding and follow-me go out on its behalf.
     ctx = Map.put(ctx, :by, ext.id)
 

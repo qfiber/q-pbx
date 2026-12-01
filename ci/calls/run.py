@@ -825,6 +825,38 @@ IO.puts("JSON{{}}")
               f"{out[:200]!r}, {sent}, peer got {new} ({pages} pages)")
         peer("sudo sh -c 'rm -f /var/lib/fax-peer/in/*'")
 
+        # Extension call types (4-14): the number goes to an extension without phones; fax only
+        # takes the peer's fax without listening, mixed hears its tone in the first seconds.
+        def peer_fax(name):
+            _, before = api("GET", "/v1/faxes?status=received")
+            seen = {f["id"] for f in (before or {}).get("data", [])}
+            tif = f"/var/lib/fax-peer/out/{name}.tif"
+            peer(f"sudo -u fax-peer gs -q -dNOPAUSE -dBATCH -sDEVICE=tiffg3 -r204x196 -sPAPERSIZE=a4 -sOutputFile={tif} -c {shlex.quote(ps)}")
+            d = dial.replace(f"sipp-{RUN}.tif", f"{name}.tif")
+            peer(f"sudo python3 -c {shlex.quote(esl)} {shlex.quote(d)}")
+            new = {}
+            for _ in range(90):
+                _, r = api("GET", "/v1/faxes")
+                new = next((f for f in (r or {}).get("data", []) if f["direction"] == "in" and f["id"] not in seen and f.get("status")), {})
+                if new:
+                    break
+                time.sleep(1)
+            peer(f"sudo rm -f {tif}")
+            return new
+
+        st, ext = api("POST", "/v1/extensions", {"number": "150", "name": "Fax line", "call_type": "fax", "fax_box_id": box_id})
+        ext_id = ((ext or {}).get("data") or {}).get("id")
+        st2, _ = api("PUT", f"/v1/numbers/{did_id}/destination", {"destination_type": "extension", "destination_id": ext_id})
+        got = peer_fax(f"ext-fax-{RUN}")
+        check("fax: a fax-only extension receives the peer's fax into its box (2 pages)",
+              st == 201 and st2 == 200 and got.get("status") == "received" and got.get("pages") == 2 and got.get("fax_box_id") == box_id,
+              f"{st}, {st2}, {got}")
+        st, _ = api("PATCH", f"/v1/extensions/{ext_id}", {"call_type": "mixed"})
+        got = peer_fax(f"ext-mixed-{RUN}")
+        check("fax: a mixed extension hears the fax tone and receives the fax (2 pages)",
+              st == 200 and got.get("status") == "received" and got.get("pages") == 2,
+              f"{st}, {got}")
+
 finally:
     app(CLEANUP + '\nIO.puts("JSON{}")')
     ssh(f"pkill -f 'http_receiver.py 8443'; rm -rf {WORK}")
