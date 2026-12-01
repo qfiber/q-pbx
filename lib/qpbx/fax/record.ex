@@ -21,6 +21,11 @@ defmodule QPBX.Fax.Record do
     field :size, :integer
     field :call_id, :binary_id
     field :received_at, :utc_datetime
+    field :attempts, :integer, default: 0
+    field :original_key, :string, redact: true
+    field :filename, :string
+    field :sent_by, :string
+    field :report_email, :string, redact: true
     timestamps(type: :utc_datetime)
   end
 end

@@ -153,6 +153,18 @@ defmodule QPBX.Web.Tenant.FaxBoxesLive do
             label={gettext("Email each fax to (one address a line)")}
             errors={Enum.map(@form[:email_recipients].errors, &translate_error/1)}
           />
+          <div class="grid sm:grid-cols-2 gap-x-4">
+            <.input
+              field={@form[:retry_attempts]}
+              type="number"
+              label={gettext("Tries when sending")}
+            />
+            <.input
+              field={@form[:retry_minutes]}
+              type="number"
+              label={gettext("Minutes between tries")}
+            />
+          </div>
           <.input
             field={@form[:retention_days]}
             type="number"

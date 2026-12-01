@@ -116,6 +116,12 @@ defmodule QPBX.Telephony do
   defdelegate call_trace_pcap(trace), to: QPBX.Telephony.Traces, as: :to_pcap
   defdelegate leg_audio(leg), to: QPBX.Telephony.Traces, as: :audio
 
+  @doc """
+  Sends a fax `QPBX.Fax.submit/4` accepted: its first try is queued (`QPBX.Telephony.FaxSend`);
+  later tries follow the fax box's retries.
+  """
+  defdelegate send_fax(fax_id), to: QPBX.Telephony.FaxSend, as: :queue
+
   @doc "Plain-language hints for a call's trace (`QPBX.Telephony.Diagnosis.call/1`)."
   defdelegate call_hints(trace), to: QPBX.Telephony.Diagnosis, as: :call
 

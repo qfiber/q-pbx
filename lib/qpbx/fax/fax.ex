@@ -22,6 +22,13 @@ defmodule QPBX.Fax do
     fax |> Map.put(:fax_id, Ecto.UUID.generate()) |> ReceiveJob.new() |> Oban.insert()
   end
 
+  ## Sending (QPBX.Fax.Sending; call control places the call)
+
+  defdelegate submit(scope, attrs, actor, opts \\ []), to: QPBX.Fax.Sending
+  defdelegate prepare(fax_id), to: QPBX.Fax.Sending
+  defdelegate outcome(fax_id, result), to: QPBX.Fax.Sending
+  defdelegate document_kind(bytes), to: QPBX.Fax.Sending, as: :kind
+
   @doc """
   The faxes a viewer may see, newest first: `:tenant` (an API key) and an admin every one, a
   user those of the boxes that name them. `filters`: `box` (a fax box id), `status`.
@@ -53,7 +60,9 @@ defmodule QPBX.Fax do
         do: where(q, [x], x.fax_box_id == ^f["box"]),
         else: q
 
-    if f["status"] in ~w(received failed), do: where(q, [x], x.status == ^f["status"]), else: q
+    if f["status"] in ~w(received sent queued failed),
+      do: where(q, [x], x.status == ^f["status"]),
+      else: q
   end
 
   @doc "One fax the user may see, or nil."

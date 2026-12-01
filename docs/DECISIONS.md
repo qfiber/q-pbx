@@ -2,6 +2,26 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-01: Fax sending (4-13)
+
+What: the Fax area owns what a sent fax is (checks, the stored original, the TIFF, the outcome
+and its retries, the report); call control owns the call: an Oban job per try that originates
+`txfax` and follows the channel's events itself, rather than a parked call process. The number
+goes the same way an outbound call does (dial rules, route, trunks with failover, admission,
+minutes). The trunk's existing `fax_mode` and `ecm` now apply to both directions. Retries are
+set per fax box (tries, minutes apart); busy, no answer and failures are retried, refusals (dial
+rule, plan, route) are final. The report goes to whoever sent the fax (the portal user or none
+for an API key, which has webhooks); the box's recipients get received faxes only. Plans can cap
+sent pages per month (`fax_pages_per_month`), checked before each try. No call record is written
+for a sent fax; the fax log is its record.
+Why: a fax send has no caller leg to park, so the call process's machinery (features, transfers)
+would be dead weight, while the job gives retries and survival across restarts for free; reusing
+the outbound path keeps dial rules and fraud limits from being bypassed by fax. Rejected:
+retries per tenant (boxes for different carriers want different patience); a CDR per try
+(double counting in call history next to the fax log); JPEG and PNG now (ghostscript reads
+them only through a PostScript helper that `-dSAFER` restricts; ImageMagick is a large attack
+surface; left for 4-21).
+
 ## 2026-12-01: Fax receiving (4-12)
 
 What: the fax box is a routing object in Core (a destination like an IVR, checked like one);

@@ -91,8 +91,8 @@ defmodule QPBX.Web.Api.EventChannelTest do
 
     {:ok, socket} = connect(EventSocket, %{}, connect_info: %{auth_token: token})
 
-    assert {:error, %{reason: "unknown_types", types: ["fax.sent"]}} =
-             join(socket, EventChannel, "events", %{"types" => ["fax.sent", "call.ended"]})
+    assert {:error, %{reason: "unknown_types", types: ["sms.sent"]}} =
+             join(socket, EventChannel, "events", %{"types" => ["sms.sent", "call.ended"]})
 
     assert {:error, %{reason: "bad_types"}} =
              join(socket, EventChannel, "events", %{"types" => []})

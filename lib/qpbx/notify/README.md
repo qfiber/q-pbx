@@ -8,7 +8,9 @@ preferences, the delivery log. Mobile push joins in phase 4; alert sources in 3-
 `deliver_voicemail(vm)` (worker `VoicemailEmail`; the job holds the storage key, never the
 audio, decrypted while the email is built), `deliver_fax(fax)` (worker `FaxEmail`, one job per
 recipient, the PDF attached the same way; template kind `fax_received`, placeholders `box`,
-`sender`, `pages`, `at`). Queue `notify`.
+`sender`, `pages`, `at`), `deliver_fax_report(report)` (worker `FaxReportEmail`, to whoever sent
+a fax; kind `fax_report`, placeholders `to`, `status` (sent / not sent, in the email's
+language), `pages`, `attempts`, `reason`, `at`). Queue `notify`.
 
 **Email texts** (`QPBX.Notify.EmailTemplates`, platform table `email_templates`): every email
 (`email_kinds/0`: `setup_link`, `voicemail`, `alert_raised`, `alert_repeated`,

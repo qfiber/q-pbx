@@ -206,6 +206,7 @@ defmodule QPBX.Web.Router do
     patch "/fax-boxes/:id", FaxController, :update_box
     delete "/fax-boxes/:id", FaxController, :delete_box
     get "/faxes", FaxController, :index
+    post "/faxes", FaxController, :create
     get "/faxes/:id", FaxController, :show
     get "/faxes/:id/document", FaxController, :document
     delete "/faxes/:id", FaxController, :delete

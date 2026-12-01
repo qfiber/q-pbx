@@ -49,6 +49,24 @@ defmodule QPBX.Web.Api.FaxController do
 
   def operation(:show), do: op("Fax", "Get a fax", "read", :tenant, response: @fax)
 
+  def operation(:create),
+    do:
+      op(
+        "Fax",
+        "Send a fax: the document (PDF or TIFF, up to 20 MB) is the body; the number and the fax box in the query. Retried as the box says; fax.sent or fax.failed tells the end.",
+        "write",
+        :tenant,
+        params: [
+          query("to", "the number, as dialled or E.164", %{type: "string"}),
+          query("fax_box_id", "the fax box it is sent from (its number is the caller ID)", %{
+            type: "string"
+          })
+        ],
+        body: {:binary, ["application/pdf", "image/tiff"]},
+        status: 201,
+        response: @fax
+      )
+
   def operation(:document),
     do:
       op("Fax", "A fax's document (PDF)", "read", :tenant, response: {:binary, "application/pdf"})
@@ -85,6 +103,43 @@ defmodule QPBX.Web.Api.FaxController do
         QPBX.Fax.list(scope(conn), :tenant, Map.take(params, ~w(box status)), limit: 10_000),
         params
       )
+
+  def create(conn, params) do
+    case read_body(conn, length: 20_000_001) do
+      {:ok, doc, conn} ->
+        attrs = %{
+          "to" => params["to"],
+          "fax_box_id" => params["fax_box_id"],
+          "document" => doc,
+          "filename" => "api"
+        }
+
+        key = conn.assigns.api_key
+
+        case QPBX.Fax.submit(scope(conn), attrs, key, sent_by: "API key #{key.name}") do
+          {:ok, f} ->
+            QPBX.Telephony.send_fax(f.id)
+            data(conn, f, 201)
+
+          {:error, reason} when reason in [:fax_box, :number, :document_type, :no_fax] ->
+            reply(conn, {:error, {:bad_request, problem(reason)}})
+
+          {:error, :too_large} ->
+            reply(conn, {:error, :too_large})
+        end
+
+      {:more, _, conn} ->
+        reply(conn, {:error, :too_large})
+
+      {:error, _} ->
+        reply(conn, {:error, {:bad_request, "The document could not be read."}})
+    end
+  end
+
+  defp problem(:fax_box), do: "fax_box_id: not one of this tenant's fax boxes"
+  defp problem(:number), do: "to: not a number this tenant can dial"
+  defp problem(:document_type), do: "the body must be a PDF or a TIFF"
+  defp problem(:no_fax), do: "the tenant's plan does not include fax"
 
   def show(conn, %{"id" => id}), do: reply(conn, QPBX.Fax.get(scope(conn), :tenant, id))
 

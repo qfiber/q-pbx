@@ -270,6 +270,8 @@ defmodule QPBX.Telephony.Router do
       dial: leg(vars, "sofia/qpbx/#{number}@127.0.0.1:5060"),
       timeout: 60,
       trunk_call: meta,
+      # Its trunk's own settings (a fax's T.38 mode and ECM).
+      trunk_id: trunk.id,
       busy: reject("USER_BUSY"),
       no_answer: reject("NO_ANSWER"),
       failed: trunk_dial(rest, cid, last, meta)

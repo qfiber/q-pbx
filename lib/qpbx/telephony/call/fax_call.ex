@@ -20,10 +20,15 @@ defmodule QPBX.Telephony.Call.FaxCall do
     path = Path.join(Storage.temp_dir(), "fax-#{Ecto.UUID.generate()}.tif")
     ident = number |> to_string() |> String.replace(~r/[^0-9+]/, "") |> String.slice(0, 20)
 
+    trunk = s.call.trunk_id && QPBX.Telephony.Cache.platform().trunks[s.call.trunk_id]
+
     apps = [
       {"answer", ""},
-      # A sender that switches to T.38 is followed; G.711 otherwise (trunk modes: 4-13).
-      {"set", "fax_enable_t38=true"},
+      # The trunk's fax settings: T.38 when the sender switches to it (or asked for, mode t38;
+      # never with g711), ECM.
+      {"set", "fax_enable_t38=#{(trunk && trunk.fax_mode) != "g711"}"},
+      {"set", "fax_enable_t38_request=#{(trunk && trunk.fax_mode) == "t38"}"},
+      {"set", "fax_use_ecm=#{if trunk, do: trunk.ecm, else: true}"},
       {"set", "fax_ident=#{ident}"},
       {"rxfax", path}
     ]

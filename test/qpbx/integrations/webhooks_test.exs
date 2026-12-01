@@ -153,7 +153,7 @@ defmodule QPBX.Integrations.WebhooksTest do
     assert %{event_types: ["pick at least one event"]} = errors_on(cs)
 
     assert {:error, cs} =
-             Integrations.create_webhook(scope, %{url: url, event_types: ["fax.sent"]}, @actor)
+             Integrations.create_webhook(scope, %{url: url, event_types: ["sms.sent"]}, @actor)
 
     assert %{event_types: [_]} = errors_on(cs)
 

@@ -10,7 +10,7 @@ defmodule QPBX.Web.Api.ParityTest do
   # the health checks run now; their results are at /health/details for code).
   @ui_only ~w(validate validate_class validate_emergency validate_device validate_greeting
               validate_channel validate_email validate_captcha dismiss hide_secret edit cancel
-              open refresh filter check pick)
+              open refresh filter check pick compose validate_send)
 
   # A signed-in person's own sessions: an API key is not a person.
   @personal %{
@@ -35,7 +35,7 @@ defmodule QPBX.Web.Api.ParityTest do
       "save" => ["POST /v1/fax-boxes", "PATCH /v1/fax-boxes/:id"],
       "delete" => "DELETE /v1/fax-boxes/:id"
     },
-    "tenant/faxes_live" => %{"delete" => "DELETE /v1/faxes/:id"},
+    "tenant/faxes_live" => %{"delete" => "DELETE /v1/faxes/:id", "send" => "POST /v1/faxes"},
     "tenant/dial_rules_live" => %{
       "add" => "POST /v1/dial-rules",
       "delete" => "DELETE /v1/dial-rules/:id",

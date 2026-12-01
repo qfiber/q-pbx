@@ -79,6 +79,33 @@ defmodule QPBX.Notify do
     :ok
   end
 
+  @doc """
+  Queues the report of a sent fax to whoever sent it. `report`: email, locale, to, status
+  ("sent" or "failed"), pages, attempts, reason, at (DateTime). The status is said in the
+  email's language.
+  """
+  def deliver_fax_report(%{email: email} = r) when is_binary(email) do
+    status =
+      Gettext.with_locale(QPBX.Notify.Gettext, r.locale, fn ->
+        if r.status == "sent", do: gettext("sent"), else: gettext("not sent")
+      end)
+
+    %{
+      email: email,
+      locale: r.locale,
+      to: r.to,
+      status: status,
+      pages: r.pages,
+      attempts: r.attempts,
+      reason: r.reason || "",
+      at: r.at |> DateTime.truncate(:second) |> DateTime.to_iso8601()
+    }
+    |> QPBX.Notify.FaxReportEmail.new()
+    |> Oban.insert()
+
+    :ok
+  end
+
   @doc "The installation's email settings (host, port, username, from), the portal's fallback."
   defdelegate installation_email(), to: QPBX.Notify.Mail, as: :installation
 

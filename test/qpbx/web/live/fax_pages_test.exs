@@ -115,4 +115,63 @@ defmodule QPBX.Web.FaxPagesTest do
     assert api.() |> delete("/v1/faxes/#{fid}") |> response(204)
     assert api.() |> delete("/v1/fax-boxes/#{id}") |> response(204)
   end
+
+  test "sending: the form queues the fax and its first try; refusals in words; the API", %{
+    conn: conn
+  } do
+    t = tenant_fixture()
+    {:ok, _} = Core.update_plan(Core.get_plan!(t.plan_id), %{features: %{"fax" => true}}, @actor)
+    {conn, admin} = signed_in(conn, user_fixture(t, "tenant_admin"))
+    s = Core.scope_for(admin)
+    {:ok, box} = Core.create_fax_box(s, %{name: "Out"}, @actor)
+
+    {:ok, view, _} = live(conn, ~p"/app/faxes")
+    view |> element("#compose") |> render_click()
+
+    doc =
+      file_input(view, "#send-form", :document, [
+        %{name: "letter.pdf", content: "%PDF-1.4 page", type: "application/pdf"}
+      ])
+
+    render_upload(doc, "letter.pdf")
+    html = view |> form("#send-form", send: %{box: box.id, to: "0521234567"}) |> render_submit()
+    assert html =~ "Fax to +972521234567 queued"
+
+    assert [%{direction: "out", status: "queued", filename: "letter.pdf", report_email: email}] =
+             QPBX.Fax.list(s, admin)
+
+    assert email == admin.email
+    assert_enqueued(worker: QPBX.Telephony.FaxSend)
+
+    view |> element("#compose") |> render_click()
+
+    doc =
+      file_input(view, "#send-form", :document, [
+        %{name: "x.pdf", content: "not a pdf", type: "application/pdf"}
+      ])
+
+    render_upload(doc, "x.pdf")
+
+    assert view |> form("#send-form", send: %{box: box.id, to: "0521234567"}) |> render_submit() =~
+             "Only PDF and TIFF"
+
+    {:ok, _, token} = Core.create_api_key(s, %{name: "k", scopes: ~w(read write)}, @actor)
+
+    resp =
+      build_conn()
+      |> put_req_header("authorization", "Bearer " <> token)
+      |> put_req_header("content-type", "application/pdf")
+      |> post("/v1/faxes?to=0521234567&fax_box_id=#{box.id}", "%PDF-1.4 page")
+
+    assert %{"data" => %{"status" => "queued", "remote_number" => "+972521234567"}} =
+             json_response(resp, 201)
+
+    bad =
+      build_conn()
+      |> put_req_header("authorization", "Bearer " <> token)
+      |> put_req_header("content-type", "application/pdf")
+      |> post("/v1/faxes?to=12&fax_box_id=#{box.id}", "%PDF-1.4")
+
+    assert json_response(bad, 400)
+  end
 end

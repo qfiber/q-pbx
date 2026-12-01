@@ -1,7 +1,7 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-12 done; next task 4-13 (fax sending). Phases 1 to 3 done.
-**Last updated:** 2026-11-28
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-13 done; next task 4-14 (extension call types). Phases 1 to 3 done.
+**Last updated:** 2026-12-01
 
 ## Phase 1 goal
 
@@ -40,6 +40,23 @@ not as empty stubs now. `notify` starts in phase 1 with only the setup-link mail
 Kamailio gets its real config.
 
 ## Done
+
+- 4-13 Fax sending (done, 2026-12-01): Team > Faxes has "Send a fax" (a fax box to send from,
+  the number as dialled, a PDF or TIFF up to 20 MB); the API takes the same as
+  `POST /v1/faxes?to=…&fax_box_id=…` with the document as the body. The fax is logged as
+  queued and sent by a job (queue `fax`): the document becomes a fax TIFF (ghostscript at
+  204x196, A4, in a limited process), the number goes the way a call would (dial rules, the
+  route, its trunks in order with failover, call admission, minutes), the box's number is the
+  caller ID and fax ident, and `txfax` sends it with the trunk's fax settings (T.38 mode t38,
+  t38_passthrough or g711, and ECM; now also used when receiving). Busy, no answer and failures
+  are tried again as the box says (tries, minutes between; 3 every 5 minutes by default);
+  refusals (a dial rule, the plan) are final. The end is logged (pages, remote station,
+  duration, result), emailed to whoever sent it (editable template "Fax sent or not") and
+  announced (`fax.sent` or `fax.failed` webhooks, `FaxSent` event). Plans can cap the fax pages
+  sent per month. The inbox shows both directions and each fax's state (waiting, trying again,
+  sent, failed). Lab: a 2-page PDF through the API reached the fax peer with 2 pages in 23 s,
+  ECM. Not done: JPEG and PNG documents (4-21); a retry after a real busy or no answer was
+  tested with the fake FreeSWITCH only.
 
 - 4-12 Fax receiving (done, 2026-12-01): fax boxes (Routing > Fax boxes: name, who gets each
   fax by email, which users see its faxes besides admins, how long they are kept) as a
@@ -856,7 +873,7 @@ Kamailio gets its real config.
 
 ## In progress
 
-- 4-13 Fax sending (next).
+- 4-14 Extension call types (next).
   (Meow end to end) waits for call control (2-5).
 
 ## Next
@@ -961,7 +978,7 @@ FreePBX has run in production for two weeks without a critical alert.
 | 4-10 | SIP capture and ladder | Kamailio `siptrace` over HEP to an Elixir listener on the loopback; messages stored per call with secrets removed, kept per the plan's retention; FreeSWITCH media facts per leg at hangup; the call's diagnosis page with the ladder and the audio summary; text and pcap export | Tests (HEP parsing, redaction, retention, isolation); lab: a real call's ladder |
 | 4-11 | Hints and registrations | The plain-language hint rules (one-way audio, no ACK, carrier refusals, codec mismatch, media timeout, NAT corrected); registration history per device with reasons; the "calls with problems" filter | A test per hint; lab: each case produced with SIPp shows its hint |
 | 4-12 | Fax receiving | Fax boxes; `rxfax` to PDF, stored and logged; fax-to-email; a fax inbox in the portal and API; `fax.received` | Tests; lab fax |
-| 4-13 | Fax sending | PDF or images uploaded (portal, API, explorer), converted in a separate limited OS process, sent with `txfax`, retries, a report; `fax.sent` and `fax.failed`; pages against the plan; T.38 modes per trunk and ECM | Tests; lab faxes both ways |
+| 4-13 | Fax sending | PDF or TIFF uploaded (portal, API, explorer), converted in a separate limited OS process, sent with `txfax`, retries, a report; `fax.sent` and `fax.failed`; pages against the plan; T.38 modes per trunk and ECM | Tests; lab faxes both ways |
 | 4-14 | Extension call types | An extension is audio only, fax only (every call received as a fax, no detection: a number dedicated to fax) or mixed (answered as voice, a fax tone detected switches to fax) | Tests; lab: a fax-only extension and a mixed one receive the fax peer's fax |
 | 4-15 | Incoming call rules | Who may call in: allow, block or send elsewhere (voicemail, an IVR, any destination) by the caller, for the whole company or one number; patterns as in dial rules plus private/anonymous and no caller ID; "allow only these"; a "try a caller" check; blocked calls in the call history with the rule; portal and API | Tests; SIPp: allowed, blocked, anonymous |
 | 4-16 | Push | The `Push` behaviour with the push gateway adapter (from Meow's existing integration), notification pushes, its setting on the settings page | Tests with a fake gateway |
@@ -969,7 +986,7 @@ FreePBX has run in production for two weeks without a critical alert.
 | 4-18 | FreePBX 17 importer | Extensions, DIDs, ring groups, IVRs, voicemail boxes and greetings; a dry run that reports what carries over, then the import | Tests against a sample FreePBX backup |
 | 4-19 | Hardening and capacity | AppArmor in enforce mode; a load test that confirms the sizing (100+ concurrent calls); call quality alerts from RTCP if cheap | Lab numbers recorded |
 | 4-20 | Call tests in CI | SIPp for IVR digits, ring groups, time conditions, recording, and fax both ways (FreeSWITCH to FreeSWITCH) | CI green |
-| 4-21 | Leftovers | Whatever phase 4 turns up | — |
+| 4-21 | Leftovers | Whatever phase 4 turns up; JPEG and PNG documents for fax sending | — |
 | 4-22 | Done-when in the lab | The full call path, 20 faxes each way, the Meow wake-up timed | Results recorded here |
 | 4-23 | Go-live | The first real tenant imported and run in production for two weeks | Two weeks without a critical alert |
 

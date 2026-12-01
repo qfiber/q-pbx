@@ -15,12 +15,18 @@ defmodule QPBX.Core.FaxBox do
     field :email_recipients, {:array, :string}, default: []
     field :user_ids, {:array, :binary_id}, default: []
     field :retention_days, :integer
+    field :retry_attempts, :integer, default: 3
+    field :retry_minutes, :integer, default: 5
     timestamps(type: :utc_datetime)
   end
 
   def changeset(box, attrs) do
     box
-    |> cast(attrs, [:name, :email_recipients, :user_ids, :retention_days], empty_values: [""])
+    |> cast(
+      attrs,
+      [:name, :email_recipients, :user_ids, :retention_days, :retry_attempts, :retry_minutes],
+      empty_values: [""]
+    )
     |> update_change(:name, &String.trim/1)
     |> update_change(:email_recipients, &tidy/1)
     |> update_change(:user_ids, &Enum.uniq/1)
@@ -33,6 +39,8 @@ defmodule QPBX.Core.FaxBox do
         else: [email_recipients: "must be valid email addresses"]
     end)
     |> validate_number(:retention_days, greater_than_or_equal_to: 1, less_than_or_equal_to: 3650)
+    |> validate_number(:retry_attempts, greater_than_or_equal_to: 1, less_than_or_equal_to: 10)
+    |> validate_number(:retry_minutes, greater_than_or_equal_to: 1, less_than_or_equal_to: 120)
     |> unique_constraint(:name,
       name: :fax_boxes_tenant_id_name_index,
       message: "is already in use"

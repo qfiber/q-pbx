@@ -585,6 +585,9 @@ defmodule QPBX.Telephony.ESLTest do
       carrier_call.("fax-1")
       assert %{app: "answer"} = recv_sendmsg(fs, "fax-1")
       assert %{app: "set", arg: "fax_enable_t38=true"} = recv_sendmsg(fs, "fax-1")
+      # The trunk's fax settings (mode t38 by default: T.38 asked for; ECM on).
+      assert %{app: "set", arg: "fax_enable_t38_request=true"} = recv_sendmsg(fs, "fax-1")
+      assert %{app: "set", arg: "fax_use_ecm=true"} = recv_sendmsg(fs, "fax-1")
       assert %{app: "set", arg: "fax_ident=+97239990002"} = recv_sendmsg(fs, "fax-1")
       assert %{app: "rxfax", arg: path, event_uuid: id} = recv_sendmsg(fs, "fax-1")
       assert path =~ ~r/fax-.*\.tif$/
@@ -611,6 +614,121 @@ defmodule QPBX.Telephony.ESLTest do
           vars: %{"fax_document_transferred_pages" => "2", "fax_remote_station_id" => "ACME"}
         }
       )
+    end
+
+    test "sending a fax: the route's first carrier fails, the next one takes it; txfax's result is the fax's",
+         %{fs: fs, tenant: tenant} do
+      {:ok, _} =
+        Core.update_plan(Core.get_plan!(tenant.plan_id), %{features: %{"fax" => true}}, @actor)
+
+      scope = Core.scope_for(user_fixture(tenant, "tenant_admin"))
+      p = %Core.Scope{kind: :platform}
+
+      {:ok, t1} =
+        Core.create_trunk(
+          p,
+          %{name: "A", auth_mode: "ip", addresses: [%{host: "192.0.2.91"}]},
+          @actor
+        )
+
+      {:ok, t2} =
+        Core.create_trunk(
+          p,
+          %{
+            name: "B",
+            auth_mode: "ip",
+            fax_mode: "g711",
+            ecm: false,
+            addresses: [%{host: "192.0.2.92"}]
+          },
+          @actor
+        )
+
+      {:ok, _} =
+        Core.create_route(
+          scope,
+          %{
+            name: "IL",
+            prefixes: ["+972"],
+            destination_class: "local",
+            trunk_ids: [t1.id, t2.id]
+          },
+          @actor
+        )
+
+      {:ok, box} = Core.create_fax_box(scope, %{name: "Out"}, @actor)
+
+      {:ok, did} =
+        Core.create_did(
+          p,
+          %{number: "+97239990003", trunk_id: t1.id, tenant_id: tenant.id},
+          @actor
+        )
+
+      {:ok, _} =
+        Core.set_did_destination(
+          scope,
+          Core.get_did!(scope, did.id),
+          %{destination_type: "fax_box", destination_id: box.id},
+          @actor
+        )
+
+      Cache.clear()
+
+      {:ok, f} =
+        QPBX.Fax.submit(
+          scope,
+          %{"to" => "0521234567", "fax_box_id" => box.id, "document" => "%PDF page"},
+          @actor
+        )
+
+      task = Task.async(fn -> perform_job(QPBX.Telephony.FaxSend, %{"fax_id" => f.id}) end)
+
+      place = fn ->
+        cmd = recv_command(fs, Process.delete(:fs_rest) || "")
+        send_frame(fs, "Content-Type: command/reply\nReply-Text: +OK Job-UUID: j\n\n")
+        [_, uuid] = Regex.run(~r/origination_uuid=([0-9a-f-]+)/, cmd)
+        {cmd, uuid}
+      end
+
+      # Trunk A (mode t38, ECM): its carrier fails.
+      {cmd, u1} = place.()
+      assert cmd =~ "fax_enable_t38_request=true" and cmd =~ "fax_use_ecm=true"
+      assert cmd =~ "fax_ident=+97239990003" and cmd =~ "sofia/qpbx/+972521234567@127.0.0.1:5060"
+      assert cmd =~ ~r/&txfax\(.*\.tif\)$/
+
+      event(fs, %{
+        "Event-Name" => "CHANNEL_HANGUP_COMPLETE",
+        "Unique-ID" => u1,
+        "Hangup-Cause" => "NORMAL_TEMPORARY_FAILURE"
+      })
+
+      # Trunk B (mode g711, no ECM): answered, the fax goes.
+      {cmd, u2} = place.()
+      assert cmd =~ "fax_enable_t38=false" and cmd =~ "fax_use_ecm=false"
+      event(fs, %{"Event-Name" => "CHANNEL_ANSWER", "Unique-ID" => u2})
+
+      event(fs, %{
+        "Event-Name" => "CHANNEL_EXECUTE_COMPLETE",
+        "Unique-ID" => u2,
+        "Application" => "txfax",
+        "variable_fax_success" => "1",
+        "variable_fax_result_text" => "OK",
+        "variable_fax_document_transferred_pages" => "1",
+        "variable_fax_remote_station_id" => "FAR"
+      })
+
+      event(fs, %{
+        "Event-Name" => "CHANNEL_HANGUP_COMPLETE",
+        "Unique-ID" => u2,
+        "Hangup-Cause" => "NORMAL_CLEARING",
+        "variable_billsec" => "35"
+      })
+
+      assert :ok = Task.await(task, 10_000)
+
+      assert %{status: "sent", pages: 1, remote_station: "FAR", attempts: 1, duration: 35} =
+               QPBX.Repo.get!(QPBX.Fax.Record, f.id)
     end
 
     test "a carrier call to an unknown number is refused", %{fs: fs} do

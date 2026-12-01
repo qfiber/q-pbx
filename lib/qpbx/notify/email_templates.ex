@@ -6,7 +6,7 @@ defmodule QPBX.Notify.EmailTemplates do
   layout (`QPBX.Notify.EmailLayout`): logo, paragraphs, buttons, footer, the alert's colour.
 
   Kinds (`kinds/0`) and their placeholders (`placeholders/1`; `required/1` must stay):
-  `setup_link`, `voicemail`, `fax_received`, `alert_raised`, `alert_repeated`, `alert_resolved`,
+  `setup_link`, `voicemail`, `fax_received`, `fax_report`, `alert_raised`, `alert_repeated`, `alert_resolved`,
   `test`.
   """
   use Gettext, backend: QPBX.Notify.Gettext
@@ -14,12 +14,14 @@ defmodule QPBX.Notify.EmailTemplates do
   alias QPBX.Notify.EmailTemplate
   alias QPBX.Repo
 
-  @kinds ~w(setup_link voicemail fax_received alert_raised alert_repeated alert_resolved test)
+  @kinds ~w(setup_link voicemail fax_received fax_report alert_raised alert_repeated
+             alert_resolved test)
 
   @placeholders %{
     "setup_link" => ~w(name url),
     "voicemail" => ~w(extension caller seconds at),
     "fax_received" => ~w(box sender pages at),
+    "fax_report" => ~w(to status pages attempts reason at),
     "alert_raised" => ~w(severity title message acknowledge_url portal_url),
     "alert_repeated" => ~w(severity title message count since acknowledge_url portal_url),
     "alert_resolved" => ~w(title portal_url),
@@ -142,6 +144,9 @@ defmodule QPBX.Notify.EmailTemplates do
   defp why("voicemail"),
     do: gettext("You get this email because your mailbox sends new messages here.")
 
+  defp why("fax_report"),
+    do: gettext("You get this email because you sent this fax.")
+
   defp why("fax_received"),
     do: gettext("You get this email because a fax box sends its faxes here.")
 
@@ -161,6 +166,10 @@ defmodule QPBX.Notify.EmailTemplates do
       "box" => gettext("Accounts"),
       "sender" => "+97221234567",
       "pages" => "3",
+      "to" => "+97221234567",
+      "status" => gettext("sent"),
+      "attempts" => "1",
+      "reason" => "OK",
       "at" => "2026-11-28 09:15",
       "severity" => gettext("Warning"),
       "title" => gettext("Trunk not answering"),
@@ -256,6 +265,22 @@ defmodule QPBX.Notify.EmailTemplates do
           sender: "{sender}",
           pages: "{pages}",
           at: "{at}"
+        )
+    }
+  end
+
+  defp builtin("fax_report") do
+    %{
+      subject: gettext("Your fax to %{to}: %{status}", to: "{to}", status: "{status}"),
+      body:
+        gettext(
+          "Your fax to %{to}: %{status}. Pages: %{pages}. Tries: %{attempts}. Last try at %{at} (UTC). The far end said: %{reason}.",
+          to: "{to}",
+          status: "{status}",
+          pages: "{pages}",
+          attempts: "{attempts}",
+          at: "{at}",
+          reason: "{reason}"
         )
     }
   end

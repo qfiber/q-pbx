@@ -790,6 +790,41 @@ IO.puts("JSON" <> Jason.encode!(n))
 ''')
         check("fax: kept as a PDF, and its email to the box's recipient is queued", out == "%PDF-" and queued == 1, f"{out!r}, {queued} email jobs")
 
+        # Fax sending (4-13): a 2-page PDF through the API from the fax box to a number routed to
+        # the fax peer (a route before the catch-all); the peer receives 2 pages (rxfax).
+        app(f'''
+p = %QPBX.Core.Scope{{kind: :platform}}
+a = {{:system, "ci"}}
+peer = Enum.find(QPBX.Core.list_trunks(p), &(&1.name == "sipp-PEER-{RUN}"))
+t = QPBX.Core.get_tenant("{S['ta']}")
+{{:ok, _}} = QPBX.Core.update_plan(QPBX.Core.get_plan!(t.plan_id), %{{outbound_minutes_per_month: 1000}}, a)
+sa = %QPBX.Core.Scope{{kind: :tenant, tenant_id: t.id}}
+{{:ok, _}} = QPBX.Core.create_route(sa, %{{name: "fax-peer", prefixes: ["+9723999"], position: -1, destination_class: "local", trunk_ids: [peer.id]}}, a)
+IO.puts("JSON{{}}")
+''')
+        before = set(peer("sudo ls /var/lib/fax-peer/in").stdout.split())
+        ps = "/Helvetica findfont 36 scalefont setfont 72 700 moveto (Q-PBX sent page 1) show showpage " \
+             "72 700 moveto (Q-PBX sent page 2) show showpage"
+        ssh(f"gs -q -dNOPAUSE -dBATCH -sDEVICE=pdfwrite -sOutputFile={WORK}/send.pdf -c {shlex.quote(ps)}")
+        host = S["host"]
+        sent_url = f"https://{host}/v1/faxes?to=039990077&fax_box_id={box_id}"
+        out = ssh(f"curl -sk --resolve {host}:443:127.0.0.1 -X POST -H 'authorization: Bearer {S['key']}' "
+                  f"-H 'content-type: application/pdf' --data-binary @{WORK}/send.pdf {shlex.quote(sent_url)}").stdout
+        fax_id = ((json.loads(out or "{}")).get("data") or {}).get("id")
+        sent = {}
+        for _ in range(180):
+            _, r = api("GET", f"/v1/faxes/{fax_id}")
+            sent = (r or {}).get("data") or {}
+            if sent.get("status") in ("sent", "failed"):
+                break
+            time.sleep(1)
+        new = sorted(set(peer("sudo ls /var/lib/fax-peer/in").stdout.split()) - before)
+        pages = peer(f"sudo tiffinfo /var/lib/fax-peer/in/{new[-1]} 2>/dev/null | grep -c 'TIFF Directory'").stdout.strip() if new else "0"
+        check("fax: a 2-page PDF sent through the API reaches the far fax machine (the fax peer) with 2 pages",
+              sent.get("status") == "sent" and sent.get("pages") == 2 and sent.get("remote_number") == "+97239990077" and pages == "2",
+              f"{out[:200]!r}, {sent}, peer got {new} ({pages} pages)")
+        peer("sudo sh -c 'rm -f /var/lib/fax-peer/in/*'")
+
 finally:
     app(CLEANUP + '\nIO.puts("JSON{}")')
     ssh(f"pkill -f 'http_receiver.py 8443'; rm -rf {WORK}")

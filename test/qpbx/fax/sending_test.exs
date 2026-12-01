@@ -1,0 +1,111 @@
+defmodule QPBX.Fax.SendingTest do
+  @moduledoc "Sending, the fax area's side: submit, prepare, outcomes, retries, the report, the page limit."
+  use QPBX.DataCase, async: false
+  use Oban.Testing, repo: QPBX.Repo
+  import QPBX.Fixtures
+  alias QPBX.{Core, Events, Fax}
+  alias QPBX.Events.FaxSent
+
+  @actor {:system, "test"}
+  @pdf "%PDF-1.4 page one, page two"
+
+  setup do
+    t = tenant_fixture()
+    {:ok, _} = Core.update_plan(Core.get_plan!(t.plan_id), %{features: %{"fax" => true}}, @actor)
+    s = Core.scope_for(user_fixture(t, "tenant_admin"))
+
+    {:ok, box} =
+      Core.create_fax_box(s, %{name: "Accounts", retry_attempts: 2, retry_minutes: 3}, @actor)
+
+    %{t: t, s: s, box: box}
+  end
+
+  defp submit(c, extra \\ %{}, opts \\ [report_email: "dana@acme.test", sent_by: "Dana"]) do
+    Fax.submit(
+      c.s,
+      Map.merge(
+        %{
+          "to" => "0521234567",
+          "fax_box_id" => c.box.id,
+          "document" => @pdf,
+          "filename" => "x.pdf"
+        },
+        extra
+      ),
+      @actor,
+      opts
+    )
+  end
+
+  test "submit: the number in E.164, the document kept, queued; refusals", c do
+    assert {:ok, f} = submit(c)
+    assert %{direction: "out", status: "queued", remote_number: "+972521234567", attempts: 0} = f
+    assert {:ok, @pdf} = QPBX.Storage.get(f.original_key)
+
+    assert {:error, :number} = submit(c, %{"to" => "12"})
+    assert {:error, :document_type} = submit(c, %{"document" => "GIF89a"})
+    assert {:error, :fax_box} = submit(c, %{"fax_box_id" => Ecto.UUID.generate()})
+    assert {:ok, _} = submit(c, %{"document" => <<"II*", 0, "tiff">>})
+
+    {:ok, _} = Core.update_plan(Core.get_plan!(c.t.plan_id), %{features: %{}}, @actor)
+    assert {:error, :no_fax} = submit(c)
+  end
+
+  test "prepare: the TIFF and its pages; the plan's monthly pages are a limit", c do
+    {:ok, f} = submit(c)
+    assert {:ok, %{pages: 2, to: "+972521234567", path: path}} = Fax.prepare(f.id)
+    assert File.exists?(path)
+    File.rm(path)
+
+    {:ok, _} = Core.update_plan(Core.get_plan!(c.t.plan_id), %{fax_pages_per_month: 3}, @actor)
+    assert :done = Fax.outcome(f.id, %{status: :sent, pages: 2})
+    {:ok, f2} = submit(c)
+    assert {:error, :page_limit} = Fax.prepare(f2.id)
+  end
+
+  test "outcomes: busy is tried again after the box's interval, then failed with a report; sent ends it",
+       c do
+    Events.subscribe(FaxSent)
+    {:ok, f} = submit(c)
+    assert {:retry, 180} = Fax.outcome(f.id, %{status: :busy, result_text: "USER_BUSY"})
+    assert %{status: "queued", attempts: 1} = QPBX.Repo.get!(Fax.Record, f.id)
+    assert :done = Fax.outcome(f.id, %{status: :busy, result_text: "USER_BUSY"})
+
+    assert %{status: "failed", attempts: 2, result_text: "USER_BUSY"} =
+             QPBX.Repo.get!(Fax.Record, f.id)
+
+    assert_receive {:event, %FaxSent{status: "failed", attempts: 2}}
+
+    assert_enqueued(
+      worker: QPBX.Notify.FaxReportEmail,
+      args: %{email: "dana@acme.test", status: "not sent", attempts: 2}
+    )
+
+    {:ok, g} = submit(c)
+
+    assert :done =
+             Fax.outcome(g.id, %{
+               status: :sent,
+               pages: 2,
+               result_text: "OK",
+               remote_station: "FAR"
+             })
+
+    assert %{status: "sent", pages: 2, remote_station: "FAR"} = QPBX.Repo.get!(Fax.Record, g.id)
+    assert_receive {:event, %FaxSent{status: "sent"}}
+
+    # Refused for good (a dial rule): no retry whatever the tries left.
+    {:ok, h} = submit(c, %{}, [])
+    assert :done = Fax.outcome(h.id, %{status: :refused, result_text: "dial rule: Abroad"})
+    assert %{status: "failed"} = QPBX.Repo.get!(Fax.Record, h.id)
+  end
+
+  test "the report email: subject and text", c do
+    {:ok, f} = submit(c)
+    Fax.outcome(f.id, %{status: :sent, pages: 2, result_text: "OK"})
+    [job] = all_enqueued(worker: QPBX.Notify.FaxReportEmail)
+    email = QPBX.Notify.FaxReportEmail.build(job.args)
+    assert email.subject == "Your fax to +972521234567: sent"
+    assert email.text_body =~ "Pages: 2. Tries: 1."
+  end
+end

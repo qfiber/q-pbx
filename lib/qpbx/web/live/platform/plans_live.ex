@@ -283,6 +283,7 @@ defmodule QPBX.Web.Platform.PlansLive do
   def limit_label(:max_ivrs), do: gettext("Max IVRs")
   def limit_label(:max_conferences), do: gettext("Max conferences")
   def limit_label(:recording_storage_gb), do: gettext("Recording storage (GB)")
+  def limit_label(:fax_pages_per_month), do: gettext("Fax pages sent per month")
   def limit_label(:sip_trace_days), do: gettext("SIP traces kept (days; empty: 7)")
   def limit_label(:fax_storage_gb), do: gettext("Fax storage (GB)")
   def limit_label(:outbound_minutes_per_day), do: gettext("Outbound minutes per day")

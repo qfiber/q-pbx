@@ -36,12 +36,22 @@ addresses); `leg_audio/1`; `call_trace_text/1`, `call_trace_pcap/1`. `Trace.Prun
 hourly) keeps the plan's `sip_trace_days` (7 when not set).
 
 **Fax (receiving):** a destination `fax_box` routes to `%{op: :fax}` (the box must exist and the
-plan include `fax`, else `FACILITY_NOT_SUBSCRIBED`). `Call.FaxCall`: answer, `fax_enable_t38`
-(a sender switching to T.38 is followed; trunk modes come with sending), `fax_ident` set to the
-number dialled, `rxfax` into the temporary folder; when it completes, or the caller hangs up,
+plan include `fax`, else `FACILITY_NOT_SUBSCRIBED`). `Call.FaxCall`: answer, the trunk's fax settings
+(`fax_mode` t38: T.38 asked for; t38_passthrough: followed when the sender switches; g711: never;
+`ecm`), `fax_ident` set to the number dialled, `rxfax` into the temporary folder; when it completes, or the caller hangs up,
 the `fax_*` variables and the file go to `QPBX.Fax.received/1` once, and the call ends. Media
 runs on a timer (`rtp-timer-name=soft` on the SIP profile): without it FreeSWITCH reads audio only
 when a packet arrives, and a fax, a prompt or a digit timer waits for the far end to speak first.
+
+**Fax (sending):** `send_fax(fax_id)` queues `FaxSend` (Oban queue `fax`, one try per job):
+`QPBX.Fax.prepare/1` makes the TIFF, `FaxDial` routes the number like a call
+(`Router.outbound`: dial rules, the route, its trunks; each dial carries `trunk_id`), admits it
+(`Admission.admit_outbound`, left after), and per carrier `originate`s `&txfax(tiff)` with
+`origination_uuid` registered in `QPBX.Telephony.Registry` to follow its events, the box's
+number as `fax_ident`, the trunk's fax settings; a carrier failure moves to the next trunk,
+busy and no answer end the try, 20 minutes at most. Billed seconds go to `Usage`. The result
+goes to `QPBX.Fax.outcome/2`; `{:retry, s}` schedules the next job. No call record (CDR) is
+written for a sent fax; the fax log is its record.
 
 **Hints (`Diagnosis`, pure):** `call_hints/1` turns a trace into `%{level, key, party, args}`
 (problem, warning, info): one-way audio, no audio at all, behind NAT (corrected), poor audio
