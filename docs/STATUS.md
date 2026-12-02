@@ -1020,8 +1020,9 @@ Kamailio gets its real config.
   link for the existing one) and prints the setup link. Answers in `/etc/qpbx-install` (root
   only); a rerun repairs (lab: `changed=0`). Backups switch on once the backup server accepts
   the printed key. `packaging/release/build-bundle.sh` builds and signs the bundle; the Packages
-  workflow publishes a release on a `v*` tag (secret `QPBX_RELEASE_SIGNING_KEY`, public key
-  `packaging/release/qpbx-release.asc`, neither made yet: needed before the first release). The
+  workflow publishes a release on a `v*` tag, signed with the release key (ed25519, fingerprint
+  8DC6F48693964D8C14672784E5D8CE0F9410ABFA, expires 2029-12-01; public half
+  `packaging/release/qpbx-release.asc`, private half in the secret `QPBX_RELEASE_SIGNING_KEY`). The
   firewall check takes `qpbx_controller_ip` (the installer passes the SSH session's address).
   Lab: a fresh VM installed by the script alone in 3 minutes, the setup link opened, a tampered
   bundle and a missing key refused, then the call suite: 53 checks passed (webhooks and push
