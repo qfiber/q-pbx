@@ -5,121 +5,97 @@
   </picture>
 </p>
 
-# Q-PBX
+<p align="center">
+  A multi-tenant cloud PBX with fax built in, and an API for everything.<br>
+  <a href="docs/INSTALL.md">Install</a> ·
+  <a href="docs/STATUS.md">Status</a> ·
+  <a href="docs/SPEC.md">Spec</a> ·
+  <a href="docs/DEVELOPING.md">Developing</a>
+</p>
 
-Q-PBX is a multi-tenant cloud PBX with fax built in. Every feature can be driven through its
-API. It uses FreeSWITCH for media and fax and Kamailio at the SIP edge. Everything else is new
-code in Elixir and Phoenix, backed by PostgreSQL. We built it to replace FreePBX in our own
-cloud PBX service, and we publish it under the AGPL.
+---
 
-> **Pre-alpha.** Q-PBX is not complete in any way, shape or form. Features are missing, things
-> change from one commit to the next, and there is no upgrade path between versions yet. Try it
-> on a server you can throw away; do not use it for real phone service. Version 1.0 ends with a
-> real customer moved over from FreePBX.
->
-> To try it: [install it on Debian 13](docs/INSTALL.md).
+We wrote Q-PBX to replace FreePBX in qFiber's own cloud PBX service. FreeSWITCH carries the
+media and fax, Kamailio sits at the SIP edge, and an Elixir/Phoenix control plane with
+PostgreSQL drives both. You run it on your own Debian 13 server.
 
-## Why another PBX
+> [!WARNING]
+> **Pre-alpha.** Features are missing and things change between commits. Use a server you can
+> throw away, not real phone service. Version 1.0 ships once a real customer has run on it for
+> two weeks after moving over from FreePBX.
 
-- **New code, no legacy.** There are no generated config files, no PHP modules and no dialplan
-  that grew over twenty years. FreeSWITCH holds no tenant config: it asks the control plane for
-  everything, and the control plane answers from memory.
-- **Changes apply instantly.** Save an extension, a route or a trunk and the next call uses it.
-  There is no "Apply config" button, no reload, and no dropped calls.
-- **Built on Elixir.** Every call runs in its own lightweight process. When one call fails,
-  that call ends and the rest carry on. The runtime was made for telephone switches, and it
-  handles many calls at once without trouble.
-- **Multi-tenant from day one.** Tenants are separated at the SIP edge, in FreeSWITCH and in
-  the database, where row-level security backs up every query. Two tenants can both have
-  extension 101.
-- **API first.** Everything you can do in the portal, you can also do with the REST API, and
-  both share one permission check. You also get signed webhooks, a live event stream and
-  click-to-call.
-- **Secure by default.** All SIP goes through Kamailio, which bans brute force and scanners and
-  rate-limits floods. FreeSWITCH listens only on localhost. Admins sign in with 2FA, secrets
-  are encrypted (the master key can live in AWS KMS), and the firewall is default deny.
-  Outbound requests (webhooks) are HTTPS only and never go to internal addresses.
-- **Fraud limits built in.** You can cap concurrent calls, minutes and destination classes, and
-  sudden bursts of calls get blocked. Emergency numbers always go through.
-- **Private.** You run it on your own server. Voicemail is encrypted at rest, and nothing is
-  sent anywhere you did not configure.
-- **Easy to run.** It installs natively on Debian 13 with Ansible and systemd, without Docker.
-  Nightly backups are encrypted, and a tested restore rebuilds a server.
+## Requirements
 
-## What works today
+| | |
+| --- | --- |
+| OS | **Debian 13 (trixie)**, amd64, a fresh install |
+| Server | 4 vCPU and 4 GB RAM to try it; 8 vCPU and 16 GB for real use |
+| Network | A public IP, a domain with a wildcard record (`*.pbx.example.com`) |
+| Ports | TCP 80, 443 · SIP UDP/TCP 5060, TLS 5061 · RTP UDP 16384–32768 |
+| Email | An SMTP account (setup links, alerts, voicemail) |
 
-**Platform and portal**
-- Tenants, plans and per-tenant limits, users and roles, 2FA, and an audit log
-- Portal in English and Arabic (full right-to-left)
-- Firewall allow and block lists, enforced in nftables and Kamailio
-- Health checks, automatic certificates (wildcard or per hostname), nightly encrypted backups
-  with point-in-time restore
+## Install
+
+Until the first release is published, you build the packages and run the Ansible playbook
+from your workstation. [`docs/INSTALL.md`](docs/INSTALL.md) walks through it in about 20
+minutes.
+
+From the first release on, you run one command on the server:
+
+```sh
+curl -fsSLO https://github.com/qfiber/q-pbx/releases/latest/download/install.sh
+sudo bash install.sh
+```
+
+It asks for your domain, email and certificate mode, checks DNS and SMTP, verifies the
+release signature and prints your admin setup link. `sudo qpbx upgrade` updates the server later
+and rolls itself back if a health check fails.
+
+## Features
 
 **Calling**
-- Extensions with several devices, forwarding, DND, call waiting and follow-me
-- Trunks with IP or registration auth and several addresses each, with failover between
-  carriers
-- DIDs, outbound routes by number pattern, and emergency routes
+- Extensions with several devices, forwarding, follow-me, DND, call waiting
 - IVR menus, time conditions and holidays, ring groups, call parking, feature codes
 - A drag-and-drop call-flow editor for each number
-- Call recording (rules per tenant, route or extension), encrypted at rest
-- Dial rules (who can call what) and incoming call rules (who can call in), with "try a
-  number" checks
-- Voicemail with email delivery and message lights, busy lamps (BLF), and call records
-- Call admission and fraud protection
-- Troubleshooting: each call's SIP ladder (and pcap), audio quality, and hints in plain
-  language
-- Fax: fax boxes, receiving to PDF and email, sending from the portal and API, T.38 per trunk;
-  extensions for voice only, fax only, or both (fax tone detection)
-- Mobile app wake-up by push, compatible with the Meow apps (as the FreePBX module does it)
-- A FreePBX 15-17 importer (extensions keep their passwords, voicemail, IVRs, ring groups,
-  time conditions, numbers)
+- Trunks by IP or registration, carrier failover, outbound routes, emergency routes
+- Recording per tenant, route or extension, encrypted at rest
+- Voicemail to email, message lights, busy lamps (BLF)
+- Dial rules (who may call what) and incoming rules (who may call in)
 
-**API and events**
-- `/v1` REST API with OpenAPI docs, an in-browser explorer, scoped API keys, idempotency and
-  rate limits
-- Signed webhooks with retries, a delivery log and resend
-- WebSocket event stream; click-to-call, transfer and hang up through the API
+**Fax**
+- Fax boxes: received faxes land as PDF in the portal and by email
+- Send PDF, TIFF or phone photos from the portal or the API; T.38 per trunk
+- Extensions can take voice, fax or both, with fax-tone detection
 
-**Alerts and notifications**
-- Alerts by email, by webhook (generic or Alertmanager format) and in the portal, with
-  preferences, quiet hours and grouping of repeats
-- Alerts for brute force and SIP attacks, logins from a new address, services and trunks going
-  down, disk, certificates and backups, usage thresholds, phones going offline, and missed
-  calls and voicemail
+**Multi-tenant and safe**
+- Tenants separated in Kamailio, FreeSWITCH and PostgreSQL (row-level security); two tenants
+  can both have extension 101
+- Plans with limits on calls, minutes and destinations; fraud bursts get blocked, emergency
+  calls go through
+- Kamailio bans brute force and scanners, FreeSWITCH listens on localhost only
+- 2FA for admins, encrypted secrets (master key optionally in AWS KMS), default-deny firewall
 
-## What's next
+**API and integrations**
+- `/v1` REST API with OpenAPI docs and an in-browser explorer
+- Signed webhooks with retries, a live event stream, click-to-call
+- Alerts by email, webhook (also Alertmanager format) and in the portal
+- Push wake-up for the Meow mobile apps, compatible with the FreePBX module
 
-**Version 1.0**
-- More automated call tests in CI, the remaining fixes, and the first real customer moved over
+**Running it**
+- Changes apply on the next call: no reload, no "apply config" button
+- Per-call troubleshooting: the SIP ladder, pcap export, audio quality, hints in plain words
+- Nightly encrypted backups with point-in-time restore
+- Imports a tenant from a FreePBX 15–17 backup, SIP passwords included
+- Portal in English and Arabic (right-to-left)
 
-**After 1.0** (the order may change)
-- Grandstream auto-provisioning
-- Queues, conferencing and paging
-- Email-to-fax
-- A flow builder, CRM integrations and more alert channels
-- High availability (active/standby)
-- A reseller tier
-- Billing
-- AI integrations (an MCP server over the API, transcription, live audio)
+## Coming after 1.0
 
-## Documentation
-
-- [`docs/INSTALL.md`](docs/INSTALL.md): installing a server on Debian 13
-- [`docs/SPEC.md`](docs/SPEC.md): the full product spec
-- [`docs/STATUS.md`](docs/STATUS.md): progress, task by task
-- [`docs/DEVELOPING.md`](docs/DEVELOPING.md): architecture, commands, running it locally,
-  installing a server
-- [`docs/DECISIONS.md`](docs/DECISIONS.md): design decisions and why we made them
+Grandstream auto-provisioning, queues and conferencing, email-to-fax, a flow builder and CRM
+links, active/standby failover, resellers, billing, single sign-on, and AI integrations.
+[`docs/STATUS.md`](docs/STATUS.md) tracks the plan task by task.
 
 ## License
 
-Copyright (C) 2026 qFiber.
-
-Q-PBX is free software: you can redistribute it and/or modify it under the terms of the GNU
-Affero General Public License version 3 as published by the Free Software Foundation (see
-`LICENSE`). If you run a modified version for users over a network, you must offer them its
-source code.
-
-qFiber also offers Q-PBX under commercial terms. Contributions require the Contributor License
-Agreement in `CLA.md`; see `CONTRIBUTING.md`.
+Copyright (C) 2026 qFiber. Licensed under the [GNU AGPL v3](LICENSE): if you run a modified
+version for users over a network, you must offer them its source. qFiber also offers commercial
+terms. Contributors sign the [CLA](CLA.md); see [CONTRIBUTING.md](CONTRIBUTING.md).
