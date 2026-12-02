@@ -1,4 +1,4 @@
-# Installing Q-PBX on Debian 12
+# Installing Q-PBX on Debian 13
 
 > **Pre-alpha.** Q-PBX is not complete in any way, shape or form. Features are missing, things
 > change from one commit to the next, there is no upgrade path between versions yet, and nothing
@@ -11,7 +11,7 @@ there is no Docker on the server.
 
 ## What you need
 
-- **A server** with a fresh Debian 12 (amd64), nothing else installed: 4 vCPU and 4 GB of RAM
+- **A server** with a fresh Debian 13 (amd64), nothing else installed: 4 vCPU and 4 GB of RAM
   to try it (8 vCPU and 16 GB for real use), a public IP address, and SSH as a user with sudo.
 - **A domain** for the server, for example `pbx.example.com`, with DNS records pointing at the
   server's address for the domain itself and for `*.pbx.example.com` (a wildcard). The portal
@@ -37,7 +37,7 @@ packaging/app/build-in-container.sh          # the app, qpbx-fwd and the voice p
 ls out/                                      # four .deb files
 ```
 
-Both scripts build inside a clean Debian 12 container and leave the packages in `out/`.
+Both scripts build inside a clean Debian 13 container and leave the packages in `out/`.
 Alternatively, download the packages of a commit from the repository's **Actions** page
 (workflow "Packages", artifacts at the bottom of a run) into `out/`.
 
@@ -119,7 +119,7 @@ Set `qpbx_backup_enabled: true`, `qpbx_backup_host` (an SFTP server) and `qpbx_b
 (in the vault). Every night the database (with continuous WAL archiving, so a restore reaches
 any point in time) and the files are backed up, encrypted. Keep the backup password somewhere
 off the server too: a restore needs it. To rebuild a server from its backups, point the inventory
-at a fresh Debian 12 machine and run `ansible-playbook -i inventories/mypbx restore.yml -e
+at a fresh Debian 13 machine and run `ansible-playbook -i inventories/mypbx restore.yml -e
 qpbx_restore_confirm=yes`.
 
 ## More

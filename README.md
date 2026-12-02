@@ -17,7 +17,7 @@ cloud PBX service, and we publish it under the AGPL.
 > on a server you can throw away; do not use it for real phone service. Version 1.0 ends with a
 > real customer moved over from FreePBX.
 >
-> To try it: [install it on Debian 12](docs/INSTALL.md).
+> To try it: [install it on Debian 13](docs/INSTALL.md).
 
 ## Why another PBX
 
@@ -43,7 +43,7 @@ cloud PBX service, and we publish it under the AGPL.
   sudden bursts of calls get blocked. Emergency numbers always go through.
 - **Private.** You run it on your own server. Voicemail is encrypted at rest, and nothing is
   sent anywhere you did not configure.
-- **Easy to run.** It installs natively on Debian 12 with Ansible and systemd, without Docker.
+- **Easy to run.** It installs natively on Debian 13 with Ansible and systemd, without Docker.
   Nightly backups are encrypted, and a tested restore rebuilds a server.
 
 ## What works today
@@ -105,7 +105,7 @@ cloud PBX service, and we publish it under the AGPL.
 
 ## Documentation
 
-- [`docs/INSTALL.md`](docs/INSTALL.md): installing a server on Debian 12
+- [`docs/INSTALL.md`](docs/INSTALL.md): installing a server on Debian 13
 - [`docs/SPEC.md`](docs/SPEC.md): the full product spec
 - [`docs/STATUS.md`](docs/STATUS.md): progress, task by task
 - [`docs/DEVELOPING.md`](docs/DEVELOPING.md): architecture, commands, running it locally,

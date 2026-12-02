@@ -3,10 +3,10 @@
   hosts: qpbx
   become: true
   pre_tasks:
-    - name: Debian 12 only
+    - name: Debian 13 only
       ansible.builtin.assert:
-        that: ansible_distribution == "Debian" and ansible_distribution_major_version == "12"
-        fail_msg: Q-PBX targets Debian 12.
+        that: ansible_distribution == "Debian" and ansible_distribution_major_version == "13"
+        fail_msg: Q-PBX targets Debian 13.
   # Tags limit a deploy to what changed: --tags app (the app's package and settings),
   # kamailio, freeswitch; no tags: everything (a new server, or the end of a phase).
   roles:

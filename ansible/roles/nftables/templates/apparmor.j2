@@ -12,6 +12,8 @@ profile qpbx-fwd /usr/sbin/qpbx-fwd {
   /usr/sbin/qpbx-fwd mr,
   /usr/sbin/nft ix,
   /etc/iproute2/** r,
+  # Debian 13 keeps iproute2's defaults here.
+  /usr/share/iproute2/** r,
   @{PROC}/sys/net/core/somaxconn r,
   /sys/kernel/mm/transparent_hugepage/hpage_pmd_size r,
   /run/qpbx-fwd/** rw,

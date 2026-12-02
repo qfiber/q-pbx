@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-19 done; next task 4-20 (Debian 13). Phases 1 to 3 done.
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-20 done; next task 4-21 (call tests in CI). Phases 1 to 3 done.
 **Last updated:** 2026-12-01
 
 ## Phase 1 goal
@@ -985,7 +985,21 @@ Kamailio gets its real config.
   with Ansible, from packages built here; marked pre-alpha) and an example inventory
   (`ansible/inventories/example/`); the README says pre-alpha and lists what is built.
 
-- 4-20 Debian 13 (next; to start 2026-12-02).
+- 4-20 Debian 13 (done, 2026-12-02): the platform runs on Debian 13. FreeSWITCH 1.11.4 (PCRE2;
+  sofia-sip 1.13.19, spandsp 3.1.1; an important security release, and FreeSWITCH's own CI is on
+  Debian 13) builds with no compiler workarounds; the app is built on Debian 13 with the same
+  Erlang 28.4.1; Kamailio 6.0 and PostgreSQL 17 come from Debian itself (the two outside
+  repositories are gone; the PostgreSQL version is one setting, `qpbx_pg_version`). The CI
+  images, the qpbx-fwd test, the lab VM script, the install guide and the docs say Debian 13.
+  Lab: a fresh Debian 13 VM installed by the playbook (backups included: pgBackRest with
+  PostgreSQL 17), then the whole call suite passed (56 checks, then fax both ways and push after
+  the workstation slept: 10 more; the fax peer stays on Debian 12 with FreeSWITCH 1.10.12, so
+  faxes cross versions). Found on the way: `qpbx eval` crashed when run from a folder its user
+  cannot read (Debian 13 home folders are private; the wrapper changes to the app's folder);
+  AppArmor needed Debian 13's paths (`/usr/share/iproute2`, `/etc/paperspecs`) and fontconfig's
+  lock links; after that, no refusal in a fax run. The Debian 12 lab server is kept shut off.
+
+- 4-21 Call tests in CI (next).
   (Meow end to end) waits for call control (2-5).
 
 ## Next

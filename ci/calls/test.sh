@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Call tests end to end: a fresh Debian 12 systemd container, the real playbook against it
+# Call tests end to end: a fresh Debian 13 systemd container, the real playbook against it
 # (inventory ansible/inventories/ci, packages from out/), then the SIPp tests (run.py).
 # Needs podman, ansible-core with the collections in ansible/requirements.yml, and the
 # packages in out/ (app, qpbx-fwd, qpbx-sounds, qpbx-freeswitch).
@@ -38,7 +38,7 @@ if [[ $status == 0 ]]; then
 fi
 if [[ $status != 0 ]]; then
   mkdir -p "$here/logs"
-  for unit in qpbx kamailio freeswitch nginx postgresql@16-main qpbx-fwd; do
+  for unit in qpbx kamailio freeswitch nginx postgresql@17-main qpbx-fwd; do
     podman exec "$name" journalctl -u "$unit" --no-pager > "$here/logs/$unit.log" 2>&1 || true
   done
   echo "Logs in ci/calls/logs/"

@@ -79,7 +79,7 @@ t0 = time.time()
 vm = subprocess.run([f"{ROOT}/lab/create-vm.sh"], env=env, capture_output=True, text=True)
 ip = (vm.stdout.strip().splitlines() or [""])[-1]
 vm_secs = time.time() - t0
-check("a fresh Debian 12 VM", re.match(r"^\d+\.\d+\.\d+\.\d+$", ip), f"{ip} in {vm_secs:.0f} s")
+check("a fresh Debian 13 VM", re.match(r"^\d+\.\d+\.\d+\.\d+$", ip), f"{ip} in {vm_secs:.0f} s")
 
 inv = tempfile.mkdtemp(prefix="qpbx-restore-inv-")
 os.symlink(f"{ROOT}/ansible/inventories/lab/group_vars", f"{inv}/group_vars")

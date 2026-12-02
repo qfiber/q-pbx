@@ -28,6 +28,7 @@ profile qpbx-app /opt/qpbx/erts-*/bin/beam.smp {
   /usr/share/color/** r,
   /usr/share/poppler/** r,
   /etc/papersize r,
+  /etc/paperspecs r,
   # The system prompts (the prompt library lists and plays them).
   /usr/share/qpbx/sounds/** r,
   /etc/qpbx/qpbx.env r,
@@ -42,6 +43,8 @@ profile qpbx-app /opt/qpbx/erts-*/bin/beam.smp {
   / r,
   {{ qpbx_data_dir }}/ r,
   {{ qpbx_data_dir }}/** rwk,
+  # Fontconfig (ghostscript) locks its cache by hard links.
+  owner {{ qpbx_data_dir }}/.cache/** l,
   /run/qpbx/** rwk,
   /run/qpbx-media/** rwk,
   /run/qpbx-fwd/fwd.sock rw,

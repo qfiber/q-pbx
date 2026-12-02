@@ -2,6 +2,17 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-02: Debian 13 done with Debian's own Kamailio and PostgreSQL (4-20)
+
+What: FreeSWITCH 1.11.4 (the newest release, PCRE2), and Kamailio 6.0 and PostgreSQL 17 from
+Debian 13's own packages instead of the Kamailio and PostgreSQL project repositories.
+Why: Debian 13 ships exactly the Kamailio series we used (6.0) and a newer PostgreSQL than the
+16 we took from outside; Debian's packages get Debian's security updates through the same
+channel as the rest of the system, and two outside repositories (and their keys) are gone.
+FreeSWITCH 1.11.4 is a security release and the first series FreeSWITCH builds on Debian 13.
+Rejected: keeping the outside repositories (newer point releases, but a second update source to
+trust and watch); PostgreSQL 16 from outside on Debian 13.
+
 ## 2026-12-01: An automated installer and guarded upgrades, before go-live (4-22, 4-23)
 
 What: installing becomes one command on the server that asks its questions, checks the answers

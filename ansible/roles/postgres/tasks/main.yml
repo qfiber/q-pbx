@@ -3,27 +3,27 @@
 
 - name: Listen on localhost only
   ansible.builtin.lineinfile:
-    path: /etc/postgresql/16/main/postgresql.conf
+    path: /etc/postgresql/{{ qpbx_pg_version }}/main/postgresql.conf
     regexp: "^#?listen_addresses"
     line: "listen_addresses = 'localhost'"
   notify: Restart postgresql
 
 - name: Unit drop-in folder
   ansible.builtin.file:
-    path: /etc/systemd/system/postgresql@16-main.service.d
+    path: /etc/systemd/system/postgresql@{{ qpbx_pg_version }}-main.service.d
     state: directory
     mode: "0755"
 
 - name: Hardening drop-in
   ansible.builtin.template:
     src: hardening.conf.j2
-    dest: /etc/systemd/system/postgresql@16-main.service.d/qpbx.conf
+    dest: /etc/systemd/system/postgresql@{{ qpbx_pg_version }}-main.service.d/qpbx.conf
     mode: "0644"
   register: postgres_hardening
 
 - name: Apply hardening now (the database must be up for the next tasks)
   ansible.builtin.systemd:
-    name: postgresql@16-main
+    name: postgresql@{{ qpbx_pg_version }}-main
     state: restarted
     daemon_reload: true
   when: postgres_hardening.changed  # noqa: no-handler
@@ -126,7 +126,7 @@
 - name: Client authentication (scram on localhost only, for the Q-PBX roles)
   ansible.builtin.template:
     src: pg_hba.conf.j2
-    dest: /etc/postgresql/16/main/pg_hba.conf
+    dest: /etc/postgresql/{{ qpbx_pg_version }}/main/pg_hba.conf
     owner: postgres
     group: postgres
     mode: "0640"

@@ -24,7 +24,7 @@ state format (a bare map of sets) is still read.
 **Flags:** `-socket`, `-table` (default `inet qpbx`), `-sets`, `-state`, `-nft`, `-mode`.
 
 **Tests:** `go test ./...` (unit, fake nft); `./integration_test.sh` (real nftables in a
-Debian 12 container with `CAP_NET_ADMIN`; needs podman or docker).
+Debian 13 container with `CAP_NET_ADMIN`; needs podman or docker).
 
 **Gotchas:** the base ruleset (tables, chains, set definitions) is owned by the Ansible
 `nftables` role; this helper never creates or deletes sets. Sets must be `flags interval`; sets that receive

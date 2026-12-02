@@ -1,7 +1,7 @@
 # {{ ansible_managed }}
 [Unit]
 Description=Q-PBX backup (db)
-After=network-online.target postgresql@16-main.service
+After=network-online.target postgresql@{{ qpbx_pg_version }}-main.service
 Wants=network-online.target
 
 [Service]

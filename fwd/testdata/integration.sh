@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs inside a Debian 12 container with CAP_NET_ADMIN (see ../integration_test.sh).
+# Runs inside a Debian 13 container with CAP_NET_ADMIN (see ../integration_test.sh).
 set -euo pipefail
 apt-get -qq update >/dev/null && apt-get -qq install -y nftables netcat-openbsd >/dev/null
 fail() { echo "FAIL: $*"; exit 1; }

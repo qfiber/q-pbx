@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds the Q-PBX app (mix release) and qpbx-fwd as Debian 12 packages. Runs inside the
-# hexpm/elixir Debian bookworm image so the bundled Erlang runtime matches Debian 12's libraries.
+# Builds the Q-PBX app (mix release) and qpbx-fwd as Debian 13 packages. Runs inside the
+# hexpm/elixir Debian trixie image so the bundled Erlang runtime matches Debian 13's libraries.
 # Output: /out/qpbx_<version>_amd64.deb and /out/qpbx-fwd_<version>_amd64.deb
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive MIX_ENV=prod

@@ -83,6 +83,9 @@
       . /etc/qpbx/qpbx.env
       set +a
       export HOME={{ qpbx_data_dir }} RELEASE_TMP=/tmp
+      # The runtime needs to read its working folder; the caller's (a home folder, 0700 on
+      # Debian 13) may be closed to qpbx.
+      cd {{ qpbx_data_dir }}
       exec runuser -u qpbx -- /opt/qpbx/bin/qpbx "$@"
 
 - name: Wrap the current master key with KMS (the key itself does not change)

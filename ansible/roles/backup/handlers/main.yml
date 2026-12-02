@@ -1,4 +1,4 @@
 - name: Restart postgresql
   ansible.builtin.systemd:
-    name: postgresql@16-main
+    name: postgresql@{{ qpbx_pg_version }}-main
     state: restarted

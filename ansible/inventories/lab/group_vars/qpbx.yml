@@ -1,18 +1,21 @@
 qpbx_domain: pbx.lab.test
-# The lab host on the LAN (the VM is bridged to br0); set to your own machine.
-qpbx_management_ips: ["192.168.10.236/32"]
+# The lab LAN (the VM is bridged to br0): the workstation's own address changes with DHCP.
+qpbx_management_ips: ["192.168.10.0/24"]
 qpbx_cert_mode: selfsigned
 qpbx_mail_from: noreply@pbx.lab.test
 # Mail goes to the lab's catcher on the backup VM (lab/tools/smtp_sink.py, started by the
 # checks that read mail); between checks nothing listens there and mail is retried.
-qpbx_smtp_host: 192.168.10.84
+qpbx_smtp_host: 192.168.10.85
 qpbx_smtp_port: 2525
 # Backups to the second lab VM. The password stays on this machine, outside the repository
 # (lab/create-vm.sh does not make it; see docs/DEVELOPING.md).
 # The lab's test receivers run on the backup VM, over HTTPS with a certificate from the lab's
 # own CA (lab/tools/lab-ca.sh; kept outside the repository).
-qpbx_outbound_allow_cidrs: ["192.168.10.84/32"]
+qpbx_outbound_allow_cidrs: ["192.168.10.85/32"]
 qpbx_outbound_ca_pem: "{{ lookup('ansible.builtin.file', lookup('ansible.builtin.env', 'HOME') ~ '/.local/share/qpbx-lab/lab-ca/ca.pem') }}"
 qpbx_backup_enabled: true
-qpbx_backup_host: 192.168.10.84
+qpbx_backup_host: 192.168.10.85
+# The Debian 13 lab server (4-20) backs up under its own name: the Debian 12 one's database
+# backups (PostgreSQL 16) stay apart.
+qpbx_backup_name: pbx.lab.test-deb13
 qpbx_backup_password: "{{ lookup('ansible.builtin.file', lookup('ansible.builtin.env', 'HOME') ~ '/.local/share/qpbx-lab/backup-password') }}"

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Builds the Q-PBX FreeSWITCH package for Debian 12 from public sources, with only the
-# modules in modules.conf. Runs inside a debian:12 container (see build-in-container.sh).
+# Builds the Q-PBX FreeSWITCH package for Debian 13 from public sources, with only the
+# modules in modules.conf. Runs inside a debian:13 container (see build-in-container.sh).
 # Output: /out/qpbx-freeswitch_<version>_amd64.deb
 set -euo pipefail
-FS_VERSION=${FS_VERSION:-v1.10.12}
-SOFIA_VERSION=${SOFIA_VERSION:-v1.13.17}
+FS_VERSION=${FS_VERSION:-v1.11.4}
+SOFIA_VERSION=${SOFIA_VERSION:-v1.13.19}
 BCG729_MOD_REF=${BCG729_MOD_REF:-4203247dee4719545005ec7ab9ea536fc83df1d8}  # xadhoom/mod_bcg729
-SPANDSP_REF=${SPANDSP_REF:-0d2e6ac65e0e8f53d652665a743015a88bf048d4}  # newer spandsp breaks mod_spandsp in 1.10.12
+SPANDSP_REF=${SPANDSP_REF:-v3.1.1}  # FreeSWITCH 1.11 needs spandsp 3.1.1 or newer
 # libshout for mod_shout (MP3), built without Theora: Debian's libshout3 pulls in libtheora,
 # which brings cairo and X11 into FreeSWITCH. Checksum as published by Xiph.
 SHOUT_VERSION=${SHOUT_VERSION:-2.4.6}
@@ -20,7 +20,7 @@ step() { echo "== $*"; "$@" > /tmp/step.log 2>&1 || { grep -n -E "error:|Error [
 step apt-get -qq update
 step apt-get -qq install -y --no-install-recommends build-essential autoconf automake libtool libtool-bin pkg-config \
   git ca-certificates curl cmake yasm uuid-dev zlib1g-dev libjpeg-dev libsqlite3-dev libcurl4-openssl-dev \
-  libpcre3-dev libspeex-dev libspeexdsp-dev libldns-dev libedit-dev libtiff-dev libopus-dev libsndfile1-dev \
+  libpcre2-dev libnatpmp-dev libminiupnpc-dev libspeex-dev libspeexdsp-dev libldns-dev libedit-dev libtiff-dev libopus-dev libsndfile1-dev \
   libssl-dev liblua5.2-dev \
   libopusenc-dev libopusfile-dev libogg-dev libvorbis-dev libmp3lame-dev libmpg123-dev libbcg729-dev
 
@@ -71,7 +71,7 @@ find $stage$PREFIX/lib -name '*.la' -delete
 strip --strip-unneeded $stage$PREFIX/bin/* $stage$PREFIX/lib/*.so* $stage$PREFIX/lib/freeswitch/mod/*.so 2>/dev/null || true
 
 # Runtime dependencies: the Debian packages that own the shared libraries we link against.
-# Debian 12 merges /usr: ldd may print /lib/... while dpkg records /usr/lib/... (or the reverse).
+# Debian merges /usr: ldd may print /lib/... while dpkg records /usr/lib/... (or the reverse).
 owner() {
   local f=$1 alt
   case $f in /usr/*) alt=${f#/usr} ;; *) alt=/usr$f ;; esac

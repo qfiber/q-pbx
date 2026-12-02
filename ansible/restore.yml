@@ -1,4 +1,4 @@
-# Rebuilds a Q-PBX server from its backups on a fresh Debian 12 machine (the inventory's qpbx
+# Rebuilds a Q-PBX server from its backups on a fresh Debian 13 machine (the inventory's qpbx
 # host, which may have a new address):
 #   1. a new backup key, authorized on the target;
 #   2. restic brings back /etc/qpbx (the secrets file, the KMS key file) and the data folder
@@ -74,7 +74,7 @@
 
     - name: Database stopped
       ansible.builtin.systemd:
-        name: postgresql@16-main
+        name: postgresql@{{ qpbx_pg_version }}-main
         state: stopped
 
     - name: Database from the repository
@@ -85,7 +85,7 @@
 
     - name: Database started (replays the archived WAL, then accepts writes)
       ansible.builtin.systemd:
-        name: postgresql@16-main
+        name: postgresql@{{ qpbx_pg_version }}-main
         state: started
 
     - name: Recovery finished

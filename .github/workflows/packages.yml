@@ -1,6 +1,6 @@
 name: Packages
 
-# Debian 12 packages: the app and qpbx-fwd on every push to main; FreeSWITCH when its
+# Debian 13 packages: the app and qpbx-fwd on every push to main; FreeSWITCH when its
 # packaging changes, on tags, or by hand (it takes about 10 minutes).
 on:
   push:

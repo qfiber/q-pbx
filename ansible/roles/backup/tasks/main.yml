@@ -25,7 +25,7 @@
 
 - name: WAL archiving to the repository
   ansible.builtin.copy:
-    dest: /etc/postgresql/16/main/conf.d/qpbx-archive.conf
+    dest: /etc/postgresql/{{ qpbx_pg_version }}/main/conf.d/qpbx-archive.conf
     content: |
       # Managed by Ansible (Q-PBX).
       archive_mode = on

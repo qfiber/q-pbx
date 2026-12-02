@@ -65,6 +65,8 @@ qpbx_smtp_username: ""
 qpbx_smtp_password: ""
 
 qpbx_data_dir: /var/lib/qpbx
+# PostgreSQL: Debian's own (17 in Debian 13).
+qpbx_pg_version: "17"
 # Backups (roles backup and backup_target): pgBackRest (database, encrypted, point in time)
 # and restic (/etc/qpbx with the secrets file, and the data folder) over SFTP to another
 # server. The backup password must also be kept off the server (Ansible Vault): without it

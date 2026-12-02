@@ -40,7 +40,7 @@ Version 1.0 is deliberately small, and it goes live with one real tenant before 
 | SIP edge | Kamailio |
 | Control plane | Elixir, Phoenix, LiveView, Oban; one Mix project with enforced module boundaries |
 | Database | PostgreSQL |
-| Hosting | qFiber's own servers and IP space; Debian 12 (Debian 13 before go-live), native install with an automated installer (Ansible underneath) |
+| Hosting | qFiber's own servers and IP space; Debian 13, native install with an automated installer (Ansible underneath) |
 | Reliability | Single server first, active/standby later |
 | Scale target | Under 500 extensions in version 1, designed to grow |
 | Portal languages | English and Arabic (full RTL) |
@@ -141,11 +141,11 @@ The names in the table are labels. For example, `qpbx_fax` lives in `lib/qpbx/fa
 
 ## Deployment
 
-Version 1 runs on a single Debian 12 server, installed natively with Ansible and systemd, no Docker. It is laid out so a second server and a witness can be added later without changing any phone, trunk or customer setting.
+Version 1 runs on a single Debian 13 server, installed natively with Ansible and systemd, no Docker. It is laid out so a second server and a witness can be added later without changing any phone, trunk or customer setting.
 
 **Install method**
 
-- **OS:** Debian 12, the best-supported platform for FreeSWITCH.
+- **OS:** Debian 13 (moved from Debian 12 on 2026-12-02; FreeSWITCH's own CI targets it from 1.11).
 - **Ansible roles:** `kamailio`, `freeswitch`, `qpbx_app`, `nginx`, `certificates`, `postgres`, `storage`, `nftables`, `hardening`, `monitoring`. One playbook builds a full server; the inventory lists one host in every group.
 - **Packages built in CI:** a FreeSWITCH package with only the modules Q-PBX uses (sofia, xml\_curl, event\_socket, spandsp, conference, callcenter, opus), and the Elixir app as a `mix release` package. Built once, installed the same everywhere.
 - **systemd units** for every service, logs in journald.
@@ -177,13 +177,12 @@ Installing and upgrading must be fully automated: no manual steps, no workstatio
 | FreeSWITCH | SIP on 127.0.0.1 only; RTP on the service IP | Never reachable by SIP from outside |
 | nginx | 80 and 443 | TLS for the portal, API and provisioning, ACME challenges, real client IP from a trusted CDN header, optional ModSecurity; runs without root |
 | Elixir app | 127.0.0.1:4000 behind nginx | Portal, API, provisioning, health endpoint, `mod_xml_curl` on localhost |
-| PostgreSQL 16 | localhost | Plain install, no Patroni yet |
+| PostgreSQL 17 (Debian's) | localhost | Plain install, no Patroni yet |
 | File storage | Local NVMe folder | Recordings, voicemail, faxes, prompts |
 
 - **Service IP and DNS:** a dedicated second IP on the server and a name such as `sip.pbx.qfiber.co.il`. Phones, carriers and provisioning all use it; it becomes the floating IP when HA is added.
 - **Dual-stack IPv4 and IPv6** everywhere a client connects: the service IP has an IPv4 and an IPv6 address (with A and AAAA records), and Kamailio, RTP, the portal, the API, provisioning and the firewall all handle both. FreeSWITCH bridges between the families, so a phone on IPv6 can call a carrier that is IPv4-only. Each trunk uses the address family its carrier supports.
 - **Public IP directly on the server,** no NAT in front.
-- **Operating system:** Debian 12 today; moving to Debian 13 with a newer FreeSWITCH (PCRE2) before go-live (decided 2026-12-01).
 - **Rough sizing** (to confirm with load tests): 8 vCPU, 16 GB RAM, NVMe SSD sized for recording retention. Comfortably 100+ concurrent calls with some Opus transcoding and fax. Measured 2026-12-01 on 4 vCPU and 4 GB: 300 concurrent G.711 calls through Kamailio and FreeSWITCH left the server 75% idle at worst (Opus transcoding, recording and fax under load not measured yet).
 
 **File storage**
@@ -217,7 +216,7 @@ Installing and upgrading must be fully automated: no manual steps, no workstatio
 
 **Host hardening**
 
-- **AppArmor** (enabled by default on Debian 12) with custom profiles written for Q-PBX, run in complain mode during lab phases and then enforced:
+- **AppArmor** (enabled by default on Debian) with custom profiles written for Q-PBX, run in complain mode during lab phases and then enforced:
   - FreeSWITCH: read its config, write only recording and fax spool folders, no running other programs (blocks the `system` dialplan app path to a shell).
   - Kamailio: read config, write runtime files, no exec.
   - Document converters (Ghostscript now, LibreOffice when DOCX is added): each in its own strict profile, no network, temp folder only, CPU time and memory limits, because they process files from strangers.
@@ -644,7 +643,7 @@ The model is organized into Phoenix contexts; every table except the platform on
 
 ## Build phases and acceptance criteria
 
-Version 1.0 is phases 1 to 4 and ends with one real tenant migrated from FreePBX and running in production. Phases 5 to 12 are built one at a time after that. A phase is done only when its criteria pass on the lab setup (one Debian 12 server with the full stack, a Grandstream phone, an HT8xx with a fax machine, Meow on desktop and mobile, and one real carrier trunk) and its automated call tests pass in CI.
+Version 1.0 is phases 1 to 4 and ends with one real tenant migrated from FreePBX and running in production. Phases 5 to 12 are built one at a time after that. A phase is done only when its criteria pass on the lab setup (one Debian 13 server with the full stack, a Grandstream phone, an HT8xx with a fax machine, Meow on desktop and mobile, and one real carrier trunk) and its automated call tests pass in CI.
 
 **Automated call testing**
 

@@ -1,6 +1,6 @@
-# A Debian 12 "server" for the call tests in CI: systemd, SSH and sudo, so the real Ansible
+# A Debian 13 "server" for the call tests in CI: systemd, SSH and sudo, so the real Ansible
 # playbook installs Q-PBX into it exactly as on a VM (inventory ansible/inventories/ci).
-FROM docker.io/library/debian:12
+FROM docker.io/library/debian:13
 ENV container=docker
 RUN apt-get update -qq \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \

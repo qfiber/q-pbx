@@ -39,7 +39,7 @@ CI flags a public API change to a module that arrives without a change to that m
   run as separate OS processes with limits.
 - Multi-tenancy: every non-platform row has `tenant_id`; UUID primary keys; isolation at
   Kamailio, FreeSWITCH contexts and Postgres (tenant-scoped queries plus RLS as safety net).
-- Deployment: Debian 12, native install with Ansible and systemd. No Docker in production
+- Deployment: Debian 13, native install with Ansible and systemd. No Docker in production
   (Docker only in CI and a later demo). Single server first, active/standby later with no
   phone, trunk or customer config changes.
 
@@ -70,8 +70,8 @@ Each module folder has its own `README.md`: purpose, public API, events emitted 
 
 ## Commands
 
-Toolchain: see `.tool-versions` (Elixir 1.18.4 / OTP 28). Dev Postgres 16:
-`podman run -d --name qpbx-pg -e POSTGRES_PASSWORD=postgres -p 5432:5432 docker.io/library/postgres:16`,
+Toolchain: see `.tool-versions` (Elixir 1.18.4 / OTP 28). Dev Postgres 17:
+`podman run -d --name qpbx-pg -e POSTGRES_PASSWORD=postgres -p 5432:5432 docker.io/library/postgres:17`,
 then `podman exec qpbx-pg psql -U postgres -c "create role qpbx login password 'qpbx' createdb"`
 (the app's DB user must not be a superuser, or row-level security is bypassed). Production
 uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development uses one.
@@ -87,17 +87,17 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 | `bin/qpbx rpc 'QPBX.Release.freepbx_import("slug", "/path/backup.tar.gz")'` (on a server) | Dry run of a FreePBX backup into a tenant; add `, true` to import (also on the tenant's platform page) |
 | `scripts/check_boundary_enforced.sh` | Proves a cross-boundary reference fails the build |
 | `cd fwd && go test ./...` | `qpbx-fwd` unit tests |
-| `fwd/integration_test.sh` | `qpbx-fwd` against real nftables in a Debian 12 container |
-| `packaging/app/build-in-container.sh` | App, `qpbx-fwd` and `qpbx-sounds` (English voice prompts) `.deb` packages into `out/` (Debian 12 image) |
-| `packaging/freeswitch/build-in-container.sh` | FreeSWITCH `.deb` into `out/` (Debian 12, about 10 minutes) |
-| `lab/create-vm.sh` | Local Debian 12 lab VM (libvirt, bridged to `br0`; `QPBX_LAB_NET=network=default` for NAT) |
+| `fwd/integration_test.sh` | `qpbx-fwd` against real nftables in a Debian 13 container |
+| `packaging/app/build-in-container.sh` | App, `qpbx-fwd` and `qpbx-sounds` (English voice prompts) `.deb` packages into `out/` (Debian 13 image) |
+| `packaging/freeswitch/build-in-container.sh` | FreeSWITCH `.deb` into `out/` (Debian 13, FreeSWITCH 1.11, about 10 minutes) |
+| `lab/create-vm.sh` | Local Debian 13 lab VM (libvirt, bridged to `br0`; `QPBX_LAB_NET=network=default` for NAT) |
 | `cd ansible && ansible-playbook site.yml` | Install or update the server in the inventory (lab by default) |
 | `cd ansible && ansible-playbook site.yml --tags app` | Update only the app (its package and settings); also `kamailio`, `freeswitch` |
 | `lab/acme/pebble.sh <vm-ip>` | Local test ACME server (Pebble) with DNS, to test the certificate modes |
 | `node lab/done-when/phase1b.mjs <vm-ip>` | Phase 1b security checks in the lab (needs `qpbx_session_idle_timeout=60`) |
 | `node lab/done-when/phase2-config.mjs <vm-ip>` | 2-2 lab check: telephony pages end to end, device registration |
 | `lab/done-when/phase2-admission.py <vm-ip>` | 2-6 lab check: call admission and fraud protection with real calls |
-| `ci/calls/test.sh` | Call tests: a fresh Debian 12 systemd container (podman), the playbook into it (`ansible/inventories/ci`), then the SIPp suite (calls, the API, signed webhooks, a usage alert); needs the packages in `out/` (about 5 minutes) |
+| `ci/calls/test.sh` | Call tests: a fresh Debian 13 systemd container (podman), the playbook into it (`ansible/inventories/ci`), then the SIPp suite (calls, the API, signed webhooks, a usage alert); needs the packages in `out/` (about 5 minutes) |
 | `cd ansible && ansible-playbook fax-peer.yml` | Lab only: the fax peer, a second FreeSWITCH on the backup VM that sends and receives test faxes (group `qpbx_fax_peer`) |
 | `ci/calls/run.py debian@<vm-ip> -i <key>` | The SIPp suite alone against any installed server (needs `sip-tester` there); `--only hints,trace` runs those sections (and what they need); `QPBX_CALLS_FAX_PEER=debian@<backup-ip>` adds the fax section |
 | `QPBX_LAB_NAME=qpbx-backup lab/create-vm.sh` | The lab's backup target (a second VM; group `qpbx_backup` in the lab inventory) |
@@ -149,7 +149,7 @@ changed (`--tags`); the whole suite runs at the end of each phase, and CI runs i
 - Numbers stored in E.164. Secrets encrypted with Cloak, key outside the database.
 - Outbound requests to tenant-chosen addresses: HTTPS only by default, no private, loopback or
   link-local targets (checked after DNS resolution and on every redirect), size and time limits.
-- Target Debian 12. No Docker in production.
+- Target Debian 13. No Docker in production.
 
 ## CI
 
@@ -192,7 +192,7 @@ the server as well: a restore needs it to get the secrets file back, and the dat
 cipher is in that file. Every night pgBackRest backs up the database (WAL is archived all the
 time, so a restore reaches the latest state or any point in between) and restic backs up
 `/etc/qpbx` and the data folder; `/health/details` shows how old the last backups are. To
-rebuild a server: point the inventory at a fresh Debian 12 machine and run `restore.yml` (see
+rebuild a server: point the inventory at a fresh Debian 13 machine and run `restore.yml` (see
 Commands). The lab keeps its backup password in `~/.local/share/qpbx-lab/backup-password`
 (create it with a random value before the first run).
 
