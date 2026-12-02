@@ -7,7 +7,11 @@ name: Call tests
 on:
   push:
     branches: [main]
+    # Changes to Markdown only (the plan, spec, status, READMEs) need no build or tests.
+    paths-ignore: ["**/*.md"]
   pull_request:
+    # Changes to Markdown only (the plan, spec, status, READMEs) need no build or tests.
+    paths-ignore: ["**/*.md"]
 
 permissions:
   contents: read

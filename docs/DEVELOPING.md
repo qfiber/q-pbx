@@ -97,7 +97,7 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 | `node lab/done-when/phase1b.mjs <vm-ip>` | Phase 1b security checks in the lab (needs `qpbx_session_idle_timeout=60`) |
 | `node lab/done-when/phase2-config.mjs <vm-ip>` | 2-2 lab check: telephony pages end to end, device registration |
 | `lab/done-when/phase2-admission.py <vm-ip>` | 2-6 lab check: call admission and fraud protection with real calls |
-| `ci/calls/test.sh` | Call tests: a fresh Debian 13 systemd container (podman), the playbook into it (`ansible/inventories/ci`), then the SIPp suite (calls, the API, signed webhooks, a usage alert); needs the packages in `out/` (about 5 minutes) |
+| `ci/calls/test.sh` | Call tests: a fresh Debian 13 systemd container (podman), the playbook into it (`ansible/inventories/ci`), a second container as the fax peer (`fax-peer.yml`) on the same container network, then the whole SIPp suite, fax both ways included; needs the packages in `out/` (about 15 minutes) |
 | `cd ansible && ansible-playbook fax-peer.yml` | Lab only: the fax peer, a second FreeSWITCH on the backup VM that sends and receives test faxes (group `qpbx_fax_peer`) |
 | `ci/calls/run.py debian@<vm-ip> -i <key>` | The SIPp suite alone against any installed server (needs `sip-tester` there); `--only hints,trace` runs those sections (and what they need); `QPBX_CALLS_FAX_PEER=debian@<backup-ip>` adds the fax section |
 | `QPBX_LAB_NAME=qpbx-backup lab/create-vm.sh` | The lab's backup target (a second VM; group `qpbx_backup` in the lab inventory) |
@@ -156,7 +156,8 @@ changed (`--tags`); the whole suite runs at the end of each phase, and CI runs i
 GitHub Actions: `.github/workflows/ci.yml` runs every check above on pushes and pull requests;
 `.github/workflows/packages.yml` builds the `.deb` packages as downloadable artifacts;
 `.github/workflows/calls.yml` runs the call tests (`ci/calls/test.sh`) with the packages built
-from the commit (FreeSWITCH from a cache keyed on `packaging/freeswitch/`).
+from the commit (FreeSWITCH from a cache keyed on `packaging/freeswitch/`). A push that changes
+only Markdown files (plan, spec, status, READMEs) runs none of them.
 
 ## Server install (Ansible)
 

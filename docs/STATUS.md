@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-20 done; next task 4-21 (call tests in CI). Phases 1 to 3 done.
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-21 done; next task 4-22 (installer). Phases 1 to 3 done.
 **Last updated:** 2026-12-01
 
 ## Phase 1 goal
@@ -999,7 +999,18 @@ Kamailio gets its real config.
   AppArmor needed Debian 13's paths (`/usr/share/iproute2`, `/etc/paperspecs`) and fontconfig's
   lock links; after that, no refusal in a fax run. The Debian 12 lab server is kept shut off.
 
-- 4-21 Call tests in CI (next).
+- 4-21 Call tests in CI (done, 2026-12-02): CI already ran the IVR, ring group, time condition,
+  recording and the other sections; fax was the one it skipped. `ci/calls/test.sh` now starts a
+  second container from the same image as the fax peer (`fax-peer.yml`, inventory group
+  `qpbx_fax_peer` in `ansible/inventories/ci`), both on their own container network; SIP flows
+  between the containers' addresses while SSH goes through mapped ports (`run.py` takes the
+  peer's and the server's SIP addresses and the peer's SSH options apart:
+  `QPBX_CALLS_FAX_PEER_IP`, `QPBX_CALLS_SERVER_IP`, `QPBX_CALLS_FAX_PEER_SSH`; the fax peer role
+  `fax_peer_ip`). Local run of the CI script: 63 checks, none skipped, faxes both ways. Also: a
+  push that changes only Markdown files no longer runs CI, the packages or the call tests (a plan
+  edit had cost a full call-test run).
+
+- 4-22 Installer (next).
   (Meow end to end) waits for call control (2-5).
 
 ## Next

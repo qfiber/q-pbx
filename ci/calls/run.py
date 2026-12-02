@@ -49,6 +49,11 @@ WORK = f"/tmp/qpbx-sipp-{RUN}"
 RECEIVER = os.environ.get("QPBX_CALLS_RECEIVER")
 # Lab: the fax peer (ansible/fax-peer.yml), an ssh destination such as debian@192.168.10.84.
 FAX_PEER = os.environ.get("QPBX_CALLS_FAX_PEER")
+# CI: the peer's and the server's SIP addresses (their containers'), and the peer's own SSH
+# options; by default the SSH destinations' addresses and the server's SSH options.
+FAX_PEER_IP = os.environ.get("QPBX_CALLS_FAX_PEER_IP")
+FAX_PEER_SSH = os.environ.get("QPBX_CALLS_FAX_PEER_SSH")
+SERVER_SIP_IP = os.environ.get("QPBX_CALLS_SERVER_IP")
 HOOK = "https://127.0.0.90:8443/hook"
 results = []
 
@@ -785,11 +790,12 @@ IO.puts("JSON" <> Jason.encode!(for r <- rows, r.note, do: r.note))
         # Fax receiving (4-12): the fax peer (another FreeSWITCH, ansible/fax-peer.yml) sends a
         # 2-page fax with txfax to the number, as a carrier; the fax box receives it (rxfax),
         # keeps it as PDF and queues its email.
-        peer_ip = FAX_PEER.split("@")[-1]
-        server_ip = ARGS[0].split("@")[-1]
+        peer_ip = FAX_PEER_IP or FAX_PEER.split("@")[-1]
+        server_ip = SERVER_SIP_IP or ARGS[0].split("@")[-1]
+        peer_ssh = shlex.split(FAX_PEER_SSH) if FAX_PEER_SSH else ARGS[1:]
 
         def peer(cmd):
-            return subprocess.run(["ssh", "-o", "IdentitiesOnly=yes", *ARGS[1:], FAX_PEER, cmd], capture_output=True, text=True)
+            return subprocess.run(["ssh", "-o", "IdentitiesOnly=yes", *peer_ssh, FAX_PEER, cmd], capture_output=True, text=True)
 
         app(f'''
 {{:ok, _}} = QPBX.Core.create_trunk(%QPBX.Core.Scope{{kind: :platform}}, %{{name: "sipp-PEER-{RUN}", auth_mode: "ip", addresses: [%{{host: "{peer_ip}", port: 5060}}]}}, {{:system, "ci"}})
