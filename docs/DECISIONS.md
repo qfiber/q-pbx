@@ -2,6 +2,22 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-02: The installer's release bundle and signature (4-22)
+
+What: a release is one bundle (`qpbx-bundle.tar.gz`: the four packages, the playbook and roles,
+and the Ansible collections) with a detached OpenPGP signature, plus `install.sh`, which carries
+the release's public key. The installer installs Debian's own `ansible-core` and runs the bundle's
+`site.yml` against the server itself (local connection). Answers are kept in
+`/etc/qpbx-install/answers.env` (root only) so a rerun asks nothing and repairs. Backups switch
+on only once the backup server accepts this server's key (the installer prints the key; the next
+run switches them on).
+Why: one signature over everything the installer runs, checked with `gpgv` before anything is
+unpacked; the collections are inside so the server downloads nothing unsigned (no Ansible
+Galaxy at install time); the roles stay the one way to build a server. Rejected: an APT
+repository (signed packages, but the playbook and its collections would still need their own
+channel and signature); `curl | bash` without a signature check; switching backups on before the
+key is authorized (the first backup would fail and raise an alert on a fresh install).
+
 ## 2026-12-02: Debian 13 done with Debian's own Kamailio and PostgreSQL (4-20)
 
 What: FreeSWITCH 1.11.4 (the newest release, PCRE2), and Kamailio 6.0 and PostgreSQL 17 from

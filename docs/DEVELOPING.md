@@ -89,6 +89,8 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 | `cd fwd && go test ./...` | `qpbx-fwd` unit tests |
 | `fwd/integration_test.sh` | `qpbx-fwd` against real nftables in a Debian 13 container |
 | `packaging/app/build-in-container.sh` | App, `qpbx-fwd` and `qpbx-sounds` (English voice prompts) `.deb` packages into `out/` (Debian 13 image) |
+| `packaging/release/build-bundle.sh <version> [gpg key]` | The release bundle from `out/` (packages, playbook, collections), signed, and `install.sh` with the release key, into `out/release/` |
+| `sudo bash install.sh [--answers FILE] [--yes] [--bundle FILE --key FILE]` (on a server) | Installs Q-PBX on a fresh Debian 13 server from a release; run again to repair |
 | `packaging/freeswitch/build-in-container.sh` | FreeSWITCH `.deb` into `out/` (Debian 13, FreeSWITCH 1.11, about 10 minutes) |
 | `lab/create-vm.sh` | Local Debian 13 lab VM (libvirt, bridged to `br0`; `QPBX_LAB_NET=network=default` for NAT) |
 | `cd ansible && ansible-playbook site.yml` | Install or update the server in the inventory (lab by default) |

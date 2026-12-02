@@ -61,3 +61,38 @@ jobs:
           name: qpbx-freeswitch-deb
           path: out/*.deb
           if-no-files-found: error
+
+  # A tag v*: the release the installer (packaging/release/install.sh) installs from. The
+  # bundle (packages, playbook, collections) is signed with the release key, whose public half
+  # is packaging/release/qpbx-release.asc and goes into the published install.sh.
+  release:
+    if: github.ref_type == 'tag'
+    needs: [app, freeswitch]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - run: pip install ansible-core
+      - name: Release key
+        env:
+          KEY: ${{ secrets.QPBX_RELEASE_SIGNING_KEY }}
+        run: |
+          test -n "$KEY" || { echo "secret QPBX_RELEASE_SIGNING_KEY is not set" >&2; exit 1; }
+          echo "$KEY" | gpg --batch --import
+      - run: |
+          fpr=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/ {print $10; exit}')
+          packaging/release/build-bundle.sh "${{ github.ref_name }}" "$fpr"
+      # The installer refuses a bundle its own key does not verify: check it here first.
+      - run: |
+          gpg --dearmor < packaging/release/qpbx-release.asc > "$RUNNER_TEMP/release.gpg"
+          gpgv --keyring "$RUNNER_TEMP/release.gpg" out/release/qpbx-bundle.tar.gz.sig out/release/qpbx-bundle.tar.gz
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" --prerelease --title "${{ github.ref_name }}" \
+            --notes "Install: see docs/INSTALL.md" out/release/*

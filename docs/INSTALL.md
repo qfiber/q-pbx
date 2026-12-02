@@ -1,18 +1,18 @@
 # Installing Q-PBX on Debian 13
 
 > **Pre-alpha.** Q-PBX is not complete in any way, shape or form. Features are missing, things
-> change from one commit to the next, there is no upgrade path between versions yet, and nothing
+> change from one commit to the next, there is no upgrade command yet, and nothing
 > here has been hardened by real-world use. Install it to try it, test it and give feedback, on a
 > server you can throw away. Do not use it for real phone service.
 
-This guide installs one Q-PBX server: Kamailio, FreeSWITCH, PostgreSQL, nginx and the Q-PBX app,
-from packages built from this repository, with Ansible. Everything runs natively under systemd;
-there is no Docker on the server.
+This guide installs one Q-PBX server: Kamailio, FreeSWITCH, PostgreSQL, nginx and the Q-PBX app.
+Everything runs natively under systemd; there is no Docker on the server.
 
 ## What you need
 
-- **A server** with a fresh Debian 13 (amd64), nothing else installed: 4 vCPU and 4 GB of RAM
-  to try it (8 vCPU and 16 GB for real use), a public IP address, and SSH as a user with sudo.
+- **A server** with a fresh Debian 13 (amd64), nothing else installed: 4 vCPU, 4 GB of RAM and
+  15 GB of free disk to try it (8 vCPU and 16 GB for real use), a public IP address, and SSH as a
+  user with sudo.
 - **A domain** for the server, for example `pbx.example.com`, with DNS records pointing at the
   server's address for the domain itself and for `*.pbx.example.com` (a wildcard). The portal
   is `portal.pbx.example.com`, phones use `sip.pbx.example.com`, and each tenant gets its own SIP
@@ -20,72 +20,62 @@ there is no Docker on the server.
 - **Open ports** at your provider (Q-PBX manages the server's own firewall): TCP 80 and 443
   (portal and certificates), UDP and TCP 5060 and TCP 5061 (SIP), UDP 16384-32768 (audio), and
   SSH from your own address.
-- **A workstation** (Linux or macOS) with `git`, `ansible` (ansible-core; tested with 2.22) and `podman` or
-  `docker`, to build the packages and run the installation.
 - **An SMTP account** for outgoing email (account setup links, alerts, voicemail).
 - For certificates covering every tenant domain: a DNS provider that
   [acme.sh](https://github.com/acmesh-official/acme.sh/wiki/dnsapi) supports (Cloudflare, Route 53
   and many others), with an API token.
+- Optional, for backups: an SFTP server.
 
-## 1. Get the code and build the packages
+## 1. Install
 
-```sh
-git clone https://github.com/qfiber/q-pbx.git
-cd q-pbx
-packaging/freeswitch/build-in-container.sh   # FreeSWITCH, about 10 minutes
-packaging/app/build-in-container.sh          # the app, qpbx-fwd and the voice prompts
-ls out/                                      # four .deb files
-```
-
-Both scripts build inside a clean Debian 13 container and leave the packages in `out/`.
-Alternatively, download the packages of a commit from the repository's **Actions** page
-(workflow "Packages", artifacts at the bottom of a run) into `out/`.
-
-## 2. Describe your server
+No release is published yet: until the first one, install [from source](#from-source-developers).
+Once there is one, on the server:
 
 ```sh
-cp -r ansible/inventories/example ansible/inventories/mypbx
+curl -fsSLO https://github.com/qfiber/q-pbx/releases/latest/download/install.sh
+sudo bash install.sh
 ```
 
-- `ansible/inventories/mypbx/hosts.yml`: the server's address and SSH user.
-- `ansible/inventories/mypbx/group_vars/qpbx/main.yml`: your domain, your own address in
-  `qpbx_management_ips` (the playbook stops if the machine running it is not listed, so you
-  cannot lock yourself out), the certificate mode, and email. Every other setting has a default
-  in `ansible/group_vars/all/main.yml`.
-- Secrets: copy `vault.yml.example` to `vault.yml` in the same folder, fill it in, and encrypt
-  it:
-
-  ```sh
-  ansible-vault encrypt ansible/inventories/mypbx/group_vars/qpbx/vault.yml
-  ```
+The installer checks the machine, then asks for the domain, your email (the first
+administrator), the addresses allowed to reach SSH (yours is suggested), the certificate mode,
+the mail server and, if you want them, backups. It checks the answers (DNS, the DNS provider's
+token, the mail server), downloads the release, checks its signature, and installs everything.
+It takes 10 to 20 minutes and ends with a setup link.
 
 Certificate modes: `wildcard` (Let's Encrypt over DNS, covers every tenant domain; needs your
-DNS provider's plugin and token), `per_host` (Let's Encrypt over HTTP, only the portal and SIP
-names) or `selfsigned` (for a test server only; phones and browsers will warn).
+DNS provider's acme.sh plugin and token), `per_host` (Let's Encrypt over HTTP, only the portal and
+SIP names) or `selfsigned` (for a test server only; phones and browsers will warn).
 
-## 3. Install
+The answers are kept in `/etc/qpbx-install/answers.env` (readable by root only). If the
+installer stops, fix the cause and run it again: it asks nothing it already knows, and running
+it on an installed server repairs it without changing anything that is right.
 
-```sh
-cd ansible
-ansible-galaxy collection install -r requirements.yml
-ansible-playbook -i inventories/mypbx site.yml --ask-vault-pass
-```
-
-The first run takes 10 to 20 minutes. It hardens the server (firewall, AppArmor, automatic
-security updates), installs PostgreSQL, FreeSWITCH, Kamailio, nginx and the app, gets the
-certificates and starts everything. Running it again is safe: it only changes what differs.
-
-## 4. Create the first administrator
+Without questions (for automation), put the answers in a file and pass it:
 
 ```sh
-ssh debian@203.0.113.10 \
-  "sudo qpbx eval 'QPBX.Release.create_platform_admin(\"you@example.com\", \"Your Name\")'"
+sudo bash install.sh --answers my-answers.env --yes
 ```
 
-It prints a setup link. Open it, choose a password and set up two-factor authentication (an
-authenticator app). You are now a platform administrator at `https://portal.pbx.example.com/platform`.
+with `KEY=value` lines: `QPBX_DOMAIN`, `QPBX_ADMIN_EMAIL`, `QPBX_ADMIN_NAME`,
+`QPBX_MANAGEMENT_IPS` (comma separated), `QPBX_CERT_MODE`, `QPBX_ACME_EMAIL`,
+`QPBX_ACME_DNS_PROVIDER` and `QPBX_ACME_DNS_ENV` (wildcard), `QPBX_SMTP_HOST`, `QPBX_SMTP_PORT`,
+`QPBX_SMTP_USERNAME`, `QPBX_SMTP_PASSWORD`, `QPBX_MAIL_FROM`, `QPBX_BACKUP_HOST`. `--version
+v0.1.0` installs a given release instead of the latest.
 
-## 5. First steps in the portal
+**Backups:** with a backup server, the installer prints this server's SSH key and a backup
+password. Keep the password somewhere off the server (a restore needs it), let the backup
+server's SFTP account `qpbx-backup` log in with the key, then run the installer again: it
+switches backups on. Every night the database (with continuous WAL archiving, so a restore
+reaches any point in time) and the files are backed up, encrypted.
+
+## 2. Set up your account
+
+Open the setup link the installer printed (valid for 24 hours), choose a password and set up
+two-factor authentication (an authenticator app). You are now a platform administrator at
+`https://portal.pbx.example.com/platform`. Lost the link? Run the installer again: it prints a
+new one.
+
+## 3. First steps in the portal
 
 1. **Plans** (Administration): a plan sets what a tenant may do (extensions, concurrent calls,
    destinations, minutes, fax, recording).
@@ -104,23 +94,37 @@ OpenAPI document at `/v1/openapi.json`); API keys are made in the portal.
 
 ## Updating
 
-Pull the new code, build the packages again (step 1), then run the playbook again:
+Pre-alpha: there is no upgrade command yet (it is the next task). To update, run the newest
+release's installer again on the server; it keeps your answers. Database migrations run on their
+own. An update can still break things: keep backups.
+
+## From source (developers)
+
+Instead of a release, you can build the packages and run the Ansible playbook from a
+workstation (Linux or macOS with `git`, `ansible-core` and `podman` or `docker`):
 
 ```sh
-ansible-playbook -i inventories/mypbx site.yml --ask-vault-pass
+git clone https://github.com/qfiber/q-pbx.git && cd q-pbx
+packaging/freeswitch/build-in-container.sh   # FreeSWITCH, about 10 minutes
+packaging/app/build-in-container.sh          # the app, qpbx-fwd and the voice prompts
+cp -r ansible/inventories/example ansible/inventories/mypbx
 ```
 
-Database migrations run on their own. In pre-alpha, an update can still break things: keep
-backups.
+Set the server's address and SSH user in `ansible/inventories/mypbx/hosts.yml`, the settings in
+`group_vars/qpbx/main.yml` (your own address must be in `qpbx_management_ips`, or the playbook
+stops before touching the firewall), and the secrets in `group_vars/qpbx/vault.yml` (from
+`vault.yml.example`, encrypted with `ansible-vault encrypt`). Then:
 
-## Backups
+```sh
+cd ansible
+ansible-galaxy collection install -r requirements.yml
+ansible-playbook -i inventories/mypbx site.yml --ask-vault-pass
+ssh debian@203.0.113.10 \
+  "sudo qpbx eval 'QPBX.Release.create_platform_admin(\"you@example.com\", \"Your Name\")'"
+```
 
-Set `qpbx_backup_enabled: true`, `qpbx_backup_host` (an SFTP server) and `qpbx_backup_password`
-(in the vault). Every night the database (with continuous WAL archiving, so a restore reaches
-any point in time) and the files are backed up, encrypted. Keep the backup password somewhere
-off the server too: a restore needs it. To rebuild a server from its backups, point the inventory
-at a fresh Debian 13 machine and run `ansible-playbook -i inventories/mypbx restore.yml -e
-qpbx_restore_confirm=yes`.
+To rebuild a server from its backups, point the inventory at a fresh Debian 13 machine and run
+`ansible-playbook -i inventories/mypbx restore.yml -e qpbx_restore_confirm=yes`.
 
 ## More
 

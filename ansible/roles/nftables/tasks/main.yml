@@ -15,7 +15,9 @@
       qpbx_management_ips must list valid addresses including {{ controller_ip }},
       or applying the firewall would cut this SSH session.
   vars:
-    controller_ip: "{{ nftables_ssh_client.stdout }}"
+    # The installer runs Ansible on the server itself (under sudo, no SSH_CLIENT): it passes the
+    # address of the person's SSH session, or the first management IP from a console.
+    controller_ip: "{{ qpbx_controller_ip | default(nftables_ssh_client.stdout, true) }}"
 
 - name: Packages
   ansible.builtin.apt:

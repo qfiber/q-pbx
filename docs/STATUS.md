@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-21 done; next task 4-22 (installer). Phases 1 to 3 done.
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-22 done; next task 4-23 (upgrades). Phases 1 to 3 done.
 **Last updated:** 2026-12-01
 
 ## Phase 1 goal
@@ -1010,7 +1010,24 @@ Kamailio gets its real config.
   push that changes only Markdown files no longer runs CI, the packages or the call tests (a plan
   edit had cost a full call-test run).
 
-- 4-22 Installer (next).
+- 4-22 Installer (done, 2026-12-02): `packaging/release/install.sh` on a fresh Debian 13 server
+  checks the machine (Debian 13, amd64, 4 GB, 15 GB free, ports free), asks for the domain,
+  administrator, management addresses (the SSH session's address suggested), certificate mode
+  (and the DNS provider for wildcard), email and backups, or reads them from `--answers FILE`
+  (`--yes` asks nothing); checks the answers (DNS of portal, sip and a wildcard name, the
+  Cloudflare token, the mail server); downloads the release bundle and checks its signature with
+  `gpgv`; runs the bundle's playbook against itself; creates the first administrator (or a new
+  link for the existing one) and prints the setup link. Answers in `/etc/qpbx-install` (root
+  only); a rerun repairs (lab: `changed=0`). Backups switch on once the backup server accepts
+  the printed key. `packaging/release/build-bundle.sh` builds and signs the bundle; the Packages
+  workflow publishes a release on a `v*` tag (secret `QPBX_RELEASE_SIGNING_KEY`, public key
+  `packaging/release/qpbx-release.asc`, neither made yet: needed before the first release). The
+  firewall check takes `qpbx_controller_ip` (the installer passes the SSH session's address).
+  Lab: a fresh VM installed by the script alone in 3 minutes, the setup link opened, a tampered
+  bundle and a missing key refused, then the call suite: 53 checks passed (webhooks and push
+  need a receiver the server trusts, fax a peer: covered by CI and the lab server).
+
+- 4-23 Upgrades (next).
   (Meow end to end) waits for call control (2-5).
 
 ## Next
