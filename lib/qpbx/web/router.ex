@@ -243,6 +243,7 @@ defmodule QPBX.Web.Router do
     delete "/office-ips/:id", FirewallController, :delete_office_ip
     get "/calls", CallController, :index
     get "/calls/export", CallController, :export
+    get "/history/export", CallController, :history
     post "/calls", LiveCallController, :create
     get "/calls/live", LiveCallController, :index
     post "/calls/:id/hangup", LiveCallController, :hangup
@@ -347,6 +348,7 @@ defmodule QPBX.Web.Router do
     get "/recordings/:id/audio", QPBX.Web.RecordingController, :audio, alias: false
     get "/faxes/:id/document", QPBX.Web.FaxController, :document, alias: false
     get "/calls/export", QPBX.Web.CallsController, :export, alias: false
+    get "/history/export", QPBX.Web.HistoryController, :export, alias: false
     get "/calls/:id/trace", QPBX.Web.TraceController, :download, alias: false
 
     live_session :tenant_admin, on_mount: {QPBX.Web.Auth, :tenant_admin} do

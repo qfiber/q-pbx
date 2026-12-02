@@ -1,7 +1,8 @@
 # {{ ansible_managed }}
 # Enforced (4-19); what it needed beyond this came from complain mode's log on the lab. The app
 # may run only its own runtime helpers, `df` (health check) and the fax converters (`timeout`,
-# `prlimit`, `tiff2pdf`, `tiffinfo`, `gs`), which inherit this profile: the service has
+# `prlimit`, `tiff2pdf`, `tiffinfo`, `gs`, and python3 with Pillow for images to send), which
+# inherit this profile: the service has
 # NoNewPrivileges, under which a switch to another profile is refused.
 abi <abi/3.0>,
 include <tunables/global>
@@ -22,6 +23,11 @@ profile qpbx-app /opt/qpbx/erts-*/bin/beam.smp {
   /usr/bin/tiff2pdf mrix,
   /usr/bin/tiffinfo mrix,
   /usr/bin/gs mrix,
+  # Images to send as a fax (priv/fax/images_to_pdf.py, Pillow).
+  /usr/bin/python3* mrix,
+  /usr/lib/python3*/** mr,
+  /usr/lib/python3/dist-packages/** mr,
+  /etc/python3*/** r,
   /usr/share/ghostscript/** r,
   /etc/ghostscript/** r,
   /var/lib/ghostscript/** r,

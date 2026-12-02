@@ -116,6 +116,32 @@ defmodule QPBX.Web.FaxPagesTest do
     assert api.() |> delete("/v1/fax-boxes/#{id}") |> response(204)
   end
 
+  # Several images at once: Sending's tests and the lab (LiveViewTest's upload client stops on
+  # a second entry).
+  test "sending an image: a JPEG becomes a one-page fax", %{conn: conn} do
+    t = tenant_fixture()
+    {:ok, _} = Core.update_plan(Core.get_plan!(t.plan_id), %{features: %{"fax" => true}}, @actor)
+    {conn, admin} = signed_in(conn, user_fixture(t, "tenant_admin"))
+    s = Core.scope_for(admin)
+    {:ok, box} = Core.create_fax_box(s, %{name: "Out"}, @actor)
+
+    {:ok, view, _} = live(conn, ~p"/app/faxes")
+    view |> element("#compose") |> render_click()
+
+    imgs =
+      file_input(view, "#send-form", :document, [
+        %{name: "p1.jpg", content: <<0xFF, 0xD8, 0xFF, "one">>, type: "image/jpeg"}
+      ])
+
+    render_upload(imgs, "p1.jpg")
+
+    assert view |> form("#send-form", send: %{box: box.id, to: "0521234567"}) |> render_submit() =~
+             "queued"
+
+    assert [%{filename: "p1.jpg", original_key: key}] = QPBX.Fax.list(s, admin)
+    assert {:ok, "%PDF-1.4 images page "} = QPBX.Storage.get(key)
+  end
+
   test "sending: the form queues the fax and its first try; refusals in words; the API", %{
     conn: conn
   } do
@@ -153,7 +179,7 @@ defmodule QPBX.Web.FaxPagesTest do
     render_upload(doc, "x.pdf")
 
     assert view |> form("#send-form", send: %{box: box.id, to: "0521234567"}) |> render_submit() =~
-             "Only PDF and TIFF"
+             "up to 20 JPEG or PNG images"
 
     {:ok, _, token} = Core.create_api_key(s, %{name: "k", scopes: ~w(read write)}, @actor)
 

@@ -107,27 +107,33 @@ defmodule QPBX.Web.Health do
         told = acc.told[name]
 
         cond do
+          # The first status after a start: ok is news only to an alert raised before the
+          # restart, which nothing would resolve otherwise (the alert sources resolve it, if open).
           is_nil(told) and status == :ok ->
+            publish(name, status, nil, detail)
             %{acc | told: Map.put(acc.told, name, status)}
 
           told == status ->
             %{acc | pending: Map.delete(acc.pending, name)}
 
           match?({^status, _}, acc.pending[name]) ->
-            QPBX.Events.publish(%QPBX.Events.HealthChanged{
-              component: to_string(name),
-              status: to_string(status),
-              previous: told && to_string(told),
-              detail: detail,
-              at: DateTime.utc_now()
-            })
-
+            publish(name, status, told, detail)
             %{acc | told: Map.put(acc.told, name, status), pending: Map.delete(acc.pending, name)}
 
           true ->
             %{acc | pending: Map.put(acc.pending, name, {status, 1})}
         end
     end)
+  end
+
+  defp publish(name, status, told, detail) do
+    QPBX.Events.publish(%QPBX.Events.HealthChanged{
+      component: to_string(name),
+      status: to_string(status),
+      previous: told && to_string(told),
+      detail: detail,
+      at: DateTime.utc_now()
+    })
   end
 
   defp config, do: Application.get_env(:qpbx, __MODULE__, [])

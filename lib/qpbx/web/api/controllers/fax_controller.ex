@@ -53,7 +53,7 @@ defmodule QPBX.Web.Api.FaxController do
     do:
       op(
         "Fax",
-        "Send a fax: the document (PDF or TIFF, up to 20 MB) is the body; the number and the fax box in the query. Retried as the box says; fax.sent or fax.failed tells the end.",
+        "Send a fax: the document (PDF, TIFF, or a JPEG or PNG image as one page; up to 20 MB) is the body; the number and the fax box in the query. Retried as the box says; fax.sent or fax.failed tells the end.",
         "write",
         :tenant,
         params: [
@@ -62,7 +62,7 @@ defmodule QPBX.Web.Api.FaxController do
             type: "string"
           })
         ],
-        body: {:binary, ["application/pdf", "image/tiff"]},
+        body: {:binary, ["application/pdf", "image/tiff", "image/jpeg", "image/png"]},
         status: 201,
         response: @fax
       )
@@ -138,7 +138,10 @@ defmodule QPBX.Web.Api.FaxController do
 
   defp problem(:fax_box), do: "fax_box_id: not one of this tenant's fax boxes"
   defp problem(:number), do: "to: not a number this tenant can dial"
-  defp problem(:document_type), do: "the body must be a PDF or a TIFF"
+
+  defp problem(:document_type),
+    do: "the body must be a PDF, a TIFF, a JPEG or a PNG that can be read"
+
   defp problem(:no_fax), do: "the tenant's plan does not include fax"
 
   def show(conn, %{"id" => id}), do: reply(conn, QPBX.Fax.get(scope(conn), :tenant, id))

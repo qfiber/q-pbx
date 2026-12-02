@@ -16,8 +16,10 @@ arrives.
   Filters `box`, `status` (received, sent, queued, failed).
 - Sending (`QPBX.Fax.Sending`; call control places the call, `QPBX.Telephony.send_fax/1`):
   `submit(scope, attrs, actor, opts)`: `"to"` (to E.164 by the tenant's rules), `"fax_box_id"`
-  (its first number is the caller ID), `"document"` (PDF or TIFF by its first bytes, up to 20
-  MB), `"filename"`; opts `sent_by`, `report_email`. Stores the original encrypted, logs the fax
+  (its first number is the caller ID), `"document"` (PDF, TIFF, JPEG or PNG by its first bytes,
+  up to 20 MB) or `"documents"` (up to 20 JPEG or PNG images, 20 MB in all; a mix with a PDF or
+  TIFF is refused), `"filename"`; images are made one PDF at once (a page each,
+  `Converter.images_to_pdf/1`), which is what is stored; opts `sent_by`, `report_email`. Stores the original encrypted, logs the fax
   `direction: "out"`, `status: "queued"`, audits `fax.send`. Errors `:fax_box`, `:number`,
   `:document_type`, `:too_large`, `:no_fax` (the plan). `prepare(fax_id)` before each try:
   the fax TIFF in the temporary folder with its pages, or `{:error, :page_limit}` (the plan's
@@ -25,7 +27,9 @@ arrives.
   result)` after each try: `:sent`, or `:busy`/`:no_answer`/`:failed` tried again while the
   box's `retry_attempts` last (`{:retry, seconds}`, `retry_minutes` apart), or `:refused`
   (final); at the end the report to `report_email` (`QPBX.Notify.deliver_fax_report/1`) and
-  `FaxSent`. `document_kind/1`.
+  `FaxSent`. `document_kind/1` (`:pdf`, `:tiff`, `:image`).
+- `list/4` filters: `box`, `status`, `after` and `before` (`DateTime`s; the combined calls and
+  faxes export uses them).
 - `get/3`, `document/3` (the PDF, decrypted), `delete/3` (audited `fax.delete`).
 - `enforce_quota/1` (the plan's `fax_storage_gb`: oldest documents go, records stay),
   `prune/0` (daily, `Prune`: each box's `retention_days`).
@@ -33,7 +37,10 @@ arrives.
 **Receive job:** `Converter.tiff_to_pdf/1` (behaviour; production `Converter.Tiff2Pdf`:
 `tiff2pdf` from libtiff-tools under `timeout 120` and `prlimit --as=512M`, its own OS process;
 tests a fake; `to_fax_tiff/2` for sending: ghostscript `-dSAFER` to TIFF G3 204x196 A4 under
-1 GB, a TIFF made a PDF first, pages counted with `tiffinfo`) → `QPBX.Storage.put("faxes", pdf)` → `Record` (table `faxes`: status
+1 GB, a TIFF made a PDF first, pages counted with `tiffinfo`; `images_to_pdf/1`: Pillow
+(`python3 -I priv/fax/images_to_pdf.py`, package `python3-pil`) under the same limits: each
+image upright by its EXIF orientation, a landscape one turned to portrait, transparency on
+white, grey (Ghostscript dithers it at fax resolution), at most 50 megapixels) → `QPBX.Storage.put("faxes", pdf)` → `Record` (table `faxes`: status
 `received` or `failed`, remote number and station id, local number, pages, duration, result
 code and text, ECM) → `QPBX.Notify.deliver_fax/1` to the box's recipients (received ones only)
 → `FaxReceived` event (webhook `fax.received`). A call that brought no page is logged as

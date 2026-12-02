@@ -36,6 +36,20 @@ defmodule QPBX.Web.Api.CallController do
         response: {:binary, "text/csv"}
       )
 
+  def operation(:history),
+    do:
+      op(
+        "Calls",
+        "Calls and faxes (received and sent) as one CSV, oldest first: a row each, type call or fax",
+        "read",
+        :tenant,
+        params: [
+          query("from", "first day (the tenant's time zone)", %{type: "string", format: "date"}),
+          query("to", "last day", %{type: "string", format: "date"})
+        ],
+        response: {:binary, "text/csv"}
+      )
+
   def operation(:trace),
     do:
       op(
@@ -177,6 +191,9 @@ defmodule QPBX.Web.Api.CallController do
         filters(params),
         tz(conn)
       )
+
+  def history(conn, params),
+    do: QPBX.Web.HistoryController.send_csv(conn, conn.assigns.current_scope, params, tz(conn))
 
   def usage(conn, params) do
     days =

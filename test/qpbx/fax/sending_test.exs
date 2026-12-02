@@ -51,6 +51,27 @@ defmodule QPBX.Fax.SendingTest do
     assert {:error, :no_fax} = submit(c)
   end
 
+  test "images: JPEG and PNG become one PDF, a page each; a mix or a broken image is refused",
+       c do
+    jpeg = <<0xFF, 0xD8, 0xFF, 0xE0, "photo">>
+    png = <<0x89, "PNG\r\n", 0x1A, "\n", "scan">>
+
+    assert {:ok, f} = submit(c, %{"documents" => [jpeg, png, jpeg]})
+    assert {:ok, "%PDF" <> _ = pdf} = QPBX.Storage.get(f.original_key)
+    assert {:ok, %{pages: 3, path: path}} = Fax.prepare(f.id)
+    File.rm(path)
+    assert pdf =~ "images"
+
+    assert {:ok, _} = submit(c, %{"document" => png})
+    assert {:error, :document_type} = submit(c, %{"documents" => [jpeg, @pdf]})
+    assert {:error, :document_type} = submit(c, %{"documents" => [jpeg <> "broken"]})
+    assert {:error, :document_type} = submit(c, %{"documents" => List.duplicate(png, 21)})
+    assert {:error, :document_type} = submit(c, %{"documents" => []})
+
+    big = <<0xFF, 0xD8, 0xFF>> <> :binary.copy("x", 11 * 1024 * 1024)
+    assert {:error, :too_large} = submit(c, %{"documents" => [big, big]})
+  end
+
   test "prepare: the TIFF and its pages; the plan's monthly pages are a limit", c do
     {:ok, f} = submit(c)
     assert {:ok, %{pages: 2, to: "+972521234567", path: path}} = Fax.prepare(f.id)

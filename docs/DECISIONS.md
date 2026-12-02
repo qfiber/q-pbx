@@ -2,6 +2,19 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-02: Fax images and the combined calls and faxes export (4-24)
+
+What: JPEG and PNG are accepted for sending and made one PDF at submit (a page per image) by
+Pillow in a separate limited process; the PDF is what is stored and sent. One CSV of calls and
+faxes (`/app/history/export`, `/v1/history/export`), a row per call's a-leg and per fax, merged
+by time; faxes do not become call records.
+Why (the user chose both): phone photos need their EXIF orientation and landscape pages turned,
+which Pillow does and Ghostscript does not; converting at submit keeps the rest of sending (one
+stored PDF, the page count, retries) unchanged. The export answers "everything that happened"
+without changing call counts or minutes. Rejected: ImageMagick (its history of decoder bugs);
+`img2pdf` (no turning landscape images); faxes as call records (they would count as calls and
+minutes in usage and reports).
+
 ## 2026-12-02: Upgrades replay the release's playbook; rollback restores a dump (4-23)
 
 What: `qpbx upgrade` (a root script shipped by the app role, `/usr/local/sbin/qpbx-upgrade`)

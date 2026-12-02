@@ -306,7 +306,7 @@ msgstr ""
 
 #: lib/qpbx/web/live/platform/plans_live.ex:323
 #: lib/qpbx/web/live/platform/tenant_import_live.ex:97
-#: lib/qpbx/web/live/tenant/calls_live.ex:161
+#: lib/qpbx/web/live/tenant/calls_live.ex:168
 #, elixir-autogen, elixir-format
 msgid "Recording"
 msgstr ""
@@ -501,8 +501,8 @@ msgstr ""
 
 #: lib/qpbx/web/live/platform/audit_live.ex:15
 #: lib/qpbx/web/live/platform/firewall_live.ex:167
-#: lib/qpbx/web/live/tenant/calls_live.ex:99
 #: lib/qpbx/web/live/tenant/calls_live.ex:106
+#: lib/qpbx/web/live/tenant/calls_live.ex:113
 #, elixir-autogen, elixir-format
 msgid "All"
 msgstr ""
@@ -840,7 +840,7 @@ msgstr ""
 #: lib/qpbx/web/live/account/account_live.ex:446
 #: lib/qpbx/web/live/platform/plans_live.ex:235
 #: lib/qpbx/web/live/tenant/fax_boxes_live.ex:189
-#: lib/qpbx/web/live/tenant/faxes_live.ex:219
+#: lib/qpbx/web/live/tenant/faxes_live.ex:232
 #: lib/qpbx/web/live/tenant/routes_live.ex:239
 #, elixir-autogen, elixir-format
 msgid "Cancel"
@@ -1239,7 +1239,7 @@ msgstr ""
 #: lib/qpbx/web/live/platform/numbering_live.ex:262
 #: lib/qpbx/web/live/platform/tenant_import_live.ex:102
 #: lib/qpbx/web/live/tenant/extensions_live.ex:109
-#: lib/qpbx/web/live/tenant/faxes_live.ex:249
+#: lib/qpbx/web/live/tenant/faxes_live.ex:262
 #, elixir-autogen, elixir-format
 msgid "Number"
 msgstr ""
@@ -1819,7 +1819,7 @@ msgstr ""
 msgid "Back to the extension"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:226
+#: lib/qpbx/web/live/tenant/calls_live.ex:233
 #: lib/qpbx/web/live/tenant/mailbox_live.ex:207
 #, elixir-autogen, elixir-format
 msgid "Busy"
@@ -1846,7 +1846,7 @@ msgstr ""
 msgid "Email new messages to (optional)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:92
+#: lib/qpbx/web/live/tenant/calls_live.ex:99
 #: lib/qpbx/web/live/tenant/incoming_rules_parts.ex:139
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:197
 #: lib/qpbx/web/live/tenant/registrations_live.ex:82
@@ -1888,7 +1888,7 @@ msgstr ""
 msgid "Length"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:168
+#: lib/qpbx/web/live/tenant/calls_live.ex:175
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:207
 #: lib/qpbx/web/live/tenant/prompts_live.ex:116
 #: lib/qpbx/web/live/tenant/prompts_live.ex:190
@@ -2015,7 +2015,7 @@ msgid "Voicemail on"
 msgstr ""
 
 #: lib/qpbx/web/components/audit_table.ex:24
-#: lib/qpbx/web/live/tenant/faxes_live.ex:248
+#: lib/qpbx/web/live/tenant/faxes_live.ex:261
 #: lib/qpbx/web/live/tenant/registrations_live.ex:81
 #: lib/qpbx/web/live/tenant/voicemail_live.ex:83
 #, elixir-autogen, elixir-format
@@ -2027,8 +2027,8 @@ msgstr ""
 msgid "Without a greeting callers hear a standard one with the extension number. A temporary greeting, while it exists, is played instead of the others."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:209
-#: lib/qpbx/web/live/tenant/calls_live.ex:225
+#: lib/qpbx/web/live/tenant/calls_live.ex:216
+#: lib/qpbx/web/live/tenant/calls_live.ex:232
 #, elixir-autogen, elixir-format
 msgid "Answered"
 msgstr ""
@@ -2036,20 +2036,20 @@ msgstr ""
 #: lib/qpbx/web/components/layouts.ex:458
 #: lib/qpbx/web/live/tenant/calls_live.ex:15
 #: lib/qpbx/web/live/tenant/calls_live.ex:79
-#: lib/qpbx/web/live/tenant/calls_live.ex:208
+#: lib/qpbx/web/live/tenant/calls_live.ex:215
 #: lib/qpbx/web/live/tenant/extension_live.ex:307
 #, elixir-autogen, elixir-format
 msgid "Calls"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:204
+#: lib/qpbx/web/live/tenant/calls_live.ex:211
 #, elixir-autogen, elixir-format
 msgid "Day"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:98
-#: lib/qpbx/web/live/tenant/calls_live.ex:149
-#: lib/qpbx/web/live/tenant/calls_live.ex:205
+#: lib/qpbx/web/live/tenant/calls_live.ex:105
+#: lib/qpbx/web/live/tenant/calls_live.ex:156
+#: lib/qpbx/web/live/tenant/calls_live.ex:212
 #, elixir-autogen, elixir-format
 msgid "Direction"
 msgstr ""
@@ -2059,7 +2059,7 @@ msgstr ""
 msgid "Every call of your company. Times are in your company's time zone."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:113
+#: lib/qpbx/web/live/tenant/calls_live.ex:120
 #, elixir-autogen, elixir-format
 msgid "Every leg"
 msgstr ""
@@ -2069,39 +2069,39 @@ msgstr ""
 msgid "Export CSV"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:228
-#: lib/qpbx/web/live/tenant/faxes_live.ex:135
-#: lib/qpbx/web/live/tenant/faxes_live.ex:234
+#: lib/qpbx/web/live/tenant/calls_live.ex:235
+#: lib/qpbx/web/live/tenant/faxes_live.ex:148
+#: lib/qpbx/web/live/tenant/faxes_live.ex:247
 #, elixir-autogen, elixir-format
 msgid "Failed"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:221
+#: lib/qpbx/web/live/tenant/calls_live.ex:228
 #, elixir-autogen, elixir-format
 msgid "Inbound"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:223
+#: lib/qpbx/web/live/tenant/calls_live.ex:230
 #, elixir-autogen, elixir-format
 msgid "Internal"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:197
+#: lib/qpbx/web/live/tenant/calls_live.ex:204
 #, elixir-autogen, elixir-format
 msgid "Last 14 days"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:185
+#: lib/qpbx/web/live/tenant/calls_live.ex:192
 #, elixir-autogen, elixir-format
 msgid "Newer"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:135
+#: lib/qpbx/web/live/tenant/calls_live.ex:142
 #, elixir-autogen, elixir-format
 msgid "No calls found."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:202
+#: lib/qpbx/web/live/tenant/calls_live.ex:209
 #: lib/qpbx/web/live/tenant/home_live.ex:205
 #: lib/qpbx/web/live/tenant/home_live.ex:268
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:241
@@ -2109,57 +2109,57 @@ msgstr ""
 msgid "No calls yet."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:227
+#: lib/qpbx/web/live/tenant/calls_live.ex:234
 #, elixir-autogen, elixir-format
 msgid "Not answered"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:94
+#: lib/qpbx/web/live/tenant/calls_live.ex:101
 #, elixir-autogen, elixir-format
 msgid "Number contains"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:193
+#: lib/qpbx/web/live/tenant/calls_live.ex:200
 #, elixir-autogen, elixir-format
 msgid "Older"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:113
+#: lib/qpbx/web/live/tenant/calls_live.ex:120
 #, elixir-autogen, elixir-format
 msgid "One row per call"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:222
+#: lib/qpbx/web/live/tenant/calls_live.ex:229
 #, elixir-autogen, elixir-format
 msgid "Outbound"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:105
-#: lib/qpbx/web/live/tenant/calls_live.ex:152
+#: lib/qpbx/web/live/tenant/calls_live.ex:112
+#: lib/qpbx/web/live/tenant/calls_live.ex:159
 #, elixir-autogen, elixir-format
 msgid "Outcome"
 msgstr ""
 
 #: lib/qpbx/web/components/paged_table.ex:31
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:205
-#: lib/qpbx/web/live/tenant/calls_live.ex:124
+#: lib/qpbx/web/live/tenant/calls_live.ex:131
 #, elixir-autogen, elixir-format
 msgid "Search"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:112
+#: lib/qpbx/web/live/tenant/calls_live.ex:119
 #, elixir-autogen, elixir-format
 msgid "Show"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:158
-#: lib/qpbx/web/live/tenant/calls_live.ex:212
+#: lib/qpbx/web/live/tenant/calls_live.ex:165
+#: lib/qpbx/web/live/tenant/calls_live.ex:219
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:247
 #, elixir-autogen, elixir-format
 msgid "Talk time"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:93
+#: lib/qpbx/web/live/tenant/calls_live.ex:100
 #: lib/qpbx/web/live/tenant/time_conditions_live.ex:317
 #, elixir-autogen, elixir-format
 msgid "To"
@@ -2545,7 +2545,7 @@ msgid "Scopes"
 msgstr ""
 
 #: lib/qpbx/web/api/controllers/spec_html.ex:11
-#: lib/qpbx/web/live/tenant/faxes_live.ex:218
+#: lib/qpbx/web/live/tenant/faxes_live.ex:231
 #, elixir-autogen, elixir-format
 msgid "Send"
 msgstr ""
@@ -2740,7 +2740,7 @@ msgstr ""
 msgid "Webhooks"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:138
+#: lib/qpbx/web/live/tenant/calls_live.ex:145
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:180
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:243
 #: lib/qpbx/web/live/tenant/recordings_live.ex:129
@@ -3039,7 +3039,7 @@ msgid "Send test"
 msgstr ""
 
 #: lib/qpbx/web/live/account/alerts_live.ex:189
-#: lib/qpbx/web/live/tenant/faxes_live.ex:129
+#: lib/qpbx/web/live/tenant/faxes_live.ex:142
 #, elixir-autogen, elixir-format
 msgid "Sent"
 msgstr ""
@@ -3175,7 +3175,7 @@ msgid "All alerts"
 msgstr ""
 
 #: lib/qpbx/web/live/call_trace_live.ex:67
-#: lib/qpbx/web/live/tenant/calls_live.ex:119
+#: lib/qpbx/web/live/tenant/calls_live.ex:126
 #: lib/qpbx/web/live/tenant/home_live.ex:201
 #, elixir-autogen, elixir-format
 msgid "All calls"
@@ -3541,7 +3541,7 @@ msgid "OK"
 msgstr ""
 
 #: lib/qpbx/web/live/platform/health_live.ex:70
-#: lib/qpbx/web/live/tenant/faxes_live.ex:252
+#: lib/qpbx/web/live/tenant/faxes_live.ex:265
 #: lib/qpbx/web/live/tenant/registrations_live.ex:83
 #, elixir-autogen, elixir-format
 msgid "Result"
@@ -3712,7 +3712,7 @@ msgid "Next page"
 msgstr ""
 
 #: lib/qpbx/web/components/pager.ex:63
-#: lib/qpbx/web/live/tenant/faxes_live.ex:251
+#: lib/qpbx/web/live/tenant/faxes_live.ex:264
 #, elixir-autogen, elixir-format
 msgid "Pages"
 msgstr ""
@@ -6343,7 +6343,7 @@ msgstr ""
 msgid "Blocked"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:234
+#: lib/qpbx/web/live/tenant/calls_live.ex:241
 #, elixir-autogen, elixir-format
 msgid "Blocked by the dial rule %{rule}"
 msgstr ""
@@ -6663,7 +6663,7 @@ msgstr ""
 msgid "Codec %{codec}"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:175
+#: lib/qpbx/web/live/tenant/calls_live.ex:182
 #, elixir-autogen, elixir-format
 msgid "Diagnose"
 msgstr ""
@@ -6863,12 +6863,12 @@ msgstr ""
 msgid "Nothing unusual was found in this call."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:119
+#: lib/qpbx/web/live/tenant/calls_live.ex:126
 #, elixir-autogen, elixir-format
 msgid "Only calls with a problem"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:118
+#: lib/qpbx/web/live/tenant/calls_live.ex:125
 #, elixir-autogen, elixir-format
 msgid "Problems"
 msgstr ""
@@ -7013,7 +7013,7 @@ msgstr ""
 msgid "A fax box (received as a fax)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/faxes_live.ex:225
+#: lib/qpbx/web/live/tenant/faxes_live.ex:238
 #, elixir-autogen, elixir-format
 msgid "All fax boxes"
 msgstr ""
@@ -7026,7 +7026,7 @@ msgstr ""
 #: lib/qpbx/web/components/destination_fields.ex:109
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:162
 #: lib/qpbx/web/live/tenant/fax_boxes_live.ex:146
-#: lib/qpbx/web/live/tenant/faxes_live.ex:250
+#: lib/qpbx/web/live/tenant/faxes_live.ex:263
 #, elixir-autogen, elixir-format
 msgid "Fax box"
 msgstr ""
@@ -7045,12 +7045,12 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:117
 #: lib/qpbx/web/live/tenant/fax_boxes_live.ex:19
 #: lib/qpbx/web/live/tenant/fax_boxes_live.ex:117
-#: lib/qpbx/web/live/tenant/faxes_live.ex:177
+#: lib/qpbx/web/live/tenant/faxes_live.ex:190
 #, elixir-autogen, elixir-format
 msgid "Fax boxes"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/faxes_live.ex:95
+#: lib/qpbx/web/live/tenant/faxes_live.ex:102
 #, elixir-autogen, elixir-format
 msgid "Fax removed."
 msgstr ""
@@ -7058,12 +7058,12 @@ msgstr ""
 #: lib/qpbx/web/components/layouts.ex:460
 #: lib/qpbx/web/components/layouts.ex:506
 #: lib/qpbx/web/live/tenant/faxes_live.ex:29
-#: lib/qpbx/web/live/tenant/faxes_live.ex:162
+#: lib/qpbx/web/live/tenant/faxes_live.ex:175
 #, elixir-autogen, elixir-format
 msgid "Faxes"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/faxes_live.ex:164
+#: lib/qpbx/web/live/tenant/faxes_live.ex:177
 #, elixir-autogen, elixir-format
 msgid "Faxes your fax boxes received. Each one is also emailed to the box's recipients."
 msgstr ""
@@ -7089,7 +7089,7 @@ msgstr ""
 msgid "No fax boxes yet."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/faxes_live.ex:239
+#: lib/qpbx/web/live/tenant/faxes_live.ex:252
 #, elixir-autogen, elixir-format
 msgid "No faxes yet."
 msgstr ""
@@ -7109,8 +7109,8 @@ msgstr ""
 msgid "Point a number at a fax box: its faxes arrive here as PDF, by email and in the fax inbox."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/faxes_live.ex:128
-#: lib/qpbx/web/live/tenant/faxes_live.ex:231
+#: lib/qpbx/web/live/tenant/faxes_live.ex:141
+#: lib/qpbx/web/live/tenant/faxes_live.ex:244
 #, elixir-autogen, elixir-format
 msgid "Received"
 msgstr ""
@@ -7120,7 +7120,7 @@ msgstr ""
 msgid "Remove fax box %{name}? Numbers pointing here will refuse calls."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/faxes_live.ex:308
+#: lib/qpbx/web/live/tenant/faxes_live.ex:321
 #, elixir-autogen, elixir-format
 msgid "Remove this fax?"
 msgstr ""
@@ -7130,12 +7130,12 @@ msgstr ""
 msgid "Sent to a fax box's recipients with each fax as a PDF."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/faxes_live.ex:96
+#: lib/qpbx/web/live/tenant/faxes_live.ex:103
 #, elixir-autogen, elixir-format
 msgid "That fax could not be removed."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/faxes_live.ex:293
+#: lib/qpbx/web/live/tenant/faxes_live.ex:306
 #, elixir-autogen, elixir-format
 msgid "View"
 msgstr ""
@@ -7165,22 +7165,12 @@ msgstr ""
 msgid "not emailed"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/faxes_live.ex:84
-#, elixir-autogen, elixir-format
-msgid "Choose a PDF or TIFF document to send."
-msgstr ""
-
-#: lib/qpbx/web/live/tenant/faxes_live.ex:102
+#: lib/qpbx/web/live/tenant/faxes_live.ex:109
 #, elixir-autogen, elixir-format
 msgid "Choose a fax box to send from."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/faxes_live.ex:212
-#, elixir-autogen, elixir-format
-msgid "Document (PDF or TIFF, up to 20 MB)"
-msgstr ""
-
-#: lib/qpbx/web/live/tenant/faxes_live.ex:229
+#: lib/qpbx/web/live/tenant/faxes_live.ex:242
 #, elixir-autogen, elixir-format
 msgid "Every fax"
 msgstr ""
@@ -7195,12 +7185,12 @@ msgstr ""
 msgid "Fax sent or not"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/faxes_live.ex:75
+#: lib/qpbx/web/live/tenant/faxes_live.ex:81
 #, elixir-autogen, elixir-format
 msgid "Fax to %{to} queued. You get an email when it is sent."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/faxes_live.ex:193
+#: lib/qpbx/web/live/tenant/faxes_live.ex:206
 #, elixir-autogen, elixir-format
 msgid "From the fax box"
 msgstr ""
@@ -7210,12 +7200,7 @@ msgstr ""
 msgid "Minutes between tries"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/faxes_live.ex:104
-#, elixir-autogen, elixir-format
-msgid "Only PDF and TIFF documents can be sent."
-msgstr ""
-
-#: lib/qpbx/web/live/tenant/faxes_live.ex:174
+#: lib/qpbx/web/live/tenant/faxes_live.ex:187
 #, elixir-autogen, elixir-format
 msgid "Send a fax"
 msgstr ""
@@ -7225,22 +7210,22 @@ msgstr ""
 msgid "Sent to whoever sent a fax: whether it went, and why not."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/faxes_live.ex:103
+#: lib/qpbx/web/live/tenant/faxes_live.ex:110
 #, elixir-autogen, elixir-format
 msgid "That is not a number this company can dial."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/faxes_live.ex:105
+#: lib/qpbx/web/live/tenant/faxes_live.ex:118
 #, elixir-autogen, elixir-format
 msgid "The document is larger than 20 MB."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/faxes_live.ex:107
+#: lib/qpbx/web/live/tenant/faxes_live.ex:120
 #, elixir-autogen, elixir-format
 msgid "The fax could not be queued."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/faxes_live.ex:199
+#: lib/qpbx/web/live/tenant/faxes_live.ex:212
 #, elixir-autogen, elixir-format
 msgid "To the number"
 msgstr ""
@@ -7250,17 +7235,17 @@ msgstr ""
 msgid "Tries when sending"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/faxes_live.ex:133
+#: lib/qpbx/web/live/tenant/faxes_live.ex:146
 #, elixir-autogen, elixir-format
 msgid "Trying again (%{n} tries)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/faxes_live.ex:130
+#: lib/qpbx/web/live/tenant/faxes_live.ex:143
 #, elixir-autogen, elixir-format
 msgid "Waiting to send"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/faxes_live.ex:106
+#: lib/qpbx/web/live/tenant/faxes_live.ex:119
 #, elixir-autogen, elixir-format
 msgid "Your plan does not include fax."
 msgstr ""
@@ -7747,4 +7732,24 @@ msgstr ""
 #: lib/qpbx/web/live/platform/settings_live.ex:296
 #, elixir-autogen, elixir-format
 msgid "Updates"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/calls_live.ex:92
+#, elixir-autogen, elixir-format
+msgid "Calls and faxes (CSV)"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/faxes_live.ex:91
+#, elixir-autogen, elixir-format
+msgid "Choose a document (PDF or TIFF) or images to send."
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/faxes_live.ex:225
+#, elixir-autogen, elixir-format
+msgid "Document (PDF or TIFF), or images (JPEG or PNG, a page each); up to 20 MB"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/faxes_live.ex:114
+#, elixir-autogen, elixir-format
+msgid "Send one PDF or TIFF document, or up to 20 JPEG or PNG images (a page each), that can be read."
 msgstr ""

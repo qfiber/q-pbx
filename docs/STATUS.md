@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-23 done; next task 4-24 (leftovers). Phases 1 to 3 done.
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-24 done; next task 4-25 (done-when). Phases 1 to 3 done.
 **Last updated:** 2026-12-01
 
 ## Phase 1 goal
@@ -1053,7 +1053,28 @@ Kamailio gets its real config.
   database before restoring it: now restore first, swap after), and systemd's start limit
   (5 in 5 minutes) hit by an upgrade and its rollback (cleared before each playbook run).
 
-- 4-24 Leftovers (next).
+- 4-24 Leftovers (done, 2026-12-02), both items as agreed with the user:
+  - Fax images: JPEG and PNG can be sent (portal: up to 20 images at once, one fax, a page
+    each; API: a JPEG or PNG body is one page). Made one PDF at submit by Pillow
+    (`priv/fax/images_to_pdf.py`, package `python3-pil`, in its own limited process under the
+    app's AppArmor profile): upright by EXIF, landscape turned to portrait, transparency on
+    white, grey, then Ghostscript dithers it like any PDF. A mix with a PDF or TIFF, more than
+    20 images or an unreadable one is refused.
+  - Calls and faxes together: `GET /app/history/export` (a button on the Calls page, with its
+    days) and `GET /v1/history/export`: one CSV, oldest first, a row per call (its a-leg) and
+    per fax received or sent (`time,type,direction,from,to,duration,pages,result,id`).
+  - The known bug from 4-23 fixed: a health alert raised before an app restart now closes on
+    the first good check after it (the health checker publishes its first "ok"), and a
+    PostgreSQL restart (the install, backups switched on) is no longer a crash loop (pooled
+    database connections are not counted; a database that stays down is still its own alert).
+  Lab (the Debian 13 lab server, app deployed): the fax section 9/9 with a landscape JPEG sent
+  through the API reaching the fax peer as one page, and the combined CSV holding today's calls
+  and faxes in order; basic calls 7/7; a Kamailio `service_down` alert open since 2026-11-29
+  closed by the first check after the deploy. Several images at once in the portal: tested
+  against Sending and in a LiveView test with one image (LiveView's test upload client stops on
+  a second file), not in a browser.
+
+- 4-25 Done-when (next).
   (Meow end to end) waits for call control (2-5).
 
 ## Next
@@ -1361,10 +1382,6 @@ None. Answers are recorded in `docs/DECISIONS.md` (2026-11-27).
   prefix list (see "Planned features").
 
 ## Known bugs
-
-- A fresh install leaves two open alerts from the first start: `crash_loop` (the app's
-  database connections before PostgreSQL accepts them) and `service_down` for Kamailio, which
-  stays open although Kamailio is healthy a minute later. Seen in the 4-23 lab; fix in 4-24.
 
 - Kamailio logged one parse error on Meow's TLS connection (`bad header field [INVITE ...`)
   during the first Meow run, alongside FreeSWITCH's 488 refusals; not seen again after the

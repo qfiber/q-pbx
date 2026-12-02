@@ -20,8 +20,8 @@ defmodule QPBX.Web.Tenant.FaxesLive do
     {:ok,
      socket
      |> allow_upload(:document,
-       accept: ~w(.pdf .tif .tiff),
-       max_entries: 1,
+       accept: ~w(.pdf .tif .tiff .jpg .jpeg .png),
+       max_entries: 20,
        max_file_size: 20_000_000
      )
      |> assign(
@@ -52,20 +52,26 @@ defmodule QPBX.Web.Tenant.FaxesLive do
   def handle_event("send", %{"send" => p}, socket) do
     %{current_scope: scope, current_account: user} = socket.assigns
 
-    results =
+    # One document, or several images that become one fax (a page each, in the order chosen).
+    files =
       consume_uploaded_entries(socket, :document, fn %{path: path}, entry ->
+        {:ok, {File.read!(path), entry.client_name}}
+      end)
+
+    result =
+      if files != [] do
         attrs = %{
           "to" => p["to"],
           "fax_box_id" => p["box"],
-          "document" => File.read!(path),
-          "filename" => entry.client_name
+          "documents" => Enum.map(files, &elem(&1, 0)),
+          "filename" => files |> hd() |> elem(1)
         }
 
-        {:ok, QPBX.Fax.submit(scope, attrs, user, sent_by: user.name, report_email: user.email)}
-      end)
+        QPBX.Fax.submit(scope, attrs, user, sent_by: user.name, report_email: user.email)
+      end
 
-    case results do
-      [{:ok, f}] ->
+    case result do
+      {:ok, f} ->
         QPBX.Telephony.send_fax(f.id)
 
         {:noreply,
@@ -77,11 +83,12 @@ defmodule QPBX.Web.Tenant.FaxesLive do
          |> assign(sending: false)
          |> load()}
 
-      [{:error, reason}] ->
+      {:error, reason} ->
         {:noreply, put_flash(socket, :error, refusal(reason))}
 
-      [] ->
-        {:noreply, put_flash(socket, :error, gettext("Choose a PDF or TIFF document to send."))}
+      nil ->
+        {:noreply,
+         put_flash(socket, :error, gettext("Choose a document (PDF or TIFF) or images to send."))}
     end
   end
 
@@ -101,7 +108,13 @@ defmodule QPBX.Web.Tenant.FaxesLive do
 
   defp refusal(:fax_box), do: gettext("Choose a fax box to send from.")
   defp refusal(:number), do: gettext("That is not a number this company can dial.")
-  defp refusal(:document_type), do: gettext("Only PDF and TIFF documents can be sent.")
+
+  defp refusal(:document_type),
+    do:
+      gettext(
+        "Send one PDF or TIFF document, or up to 20 JPEG or PNG images (a page each), that can be read."
+      )
+
   defp refusal(:too_large), do: gettext("The document is larger than 20 MB.")
   defp refusal(:no_fax), do: gettext("Your plan does not include fax.")
   defp refusal(_), do: gettext("The fax could not be queued.")
@@ -209,7 +222,7 @@ defmodule QPBX.Web.Tenant.FaxesLive do
         </div>
         <div>
           <span class="block mb-1 text-sm text-muted">
-            {gettext("Document (PDF or TIFF, up to 20 MB)")}
+            {gettext("Document (PDF or TIFF), or images (JPEG or PNG, a page each); up to 20 MB")}
           </span>
           <.live_file_input upload={@uploads.document} class="file-input w-full" />
           <p :for={e <- @uploads.document.entries} class="text-xs text-muted mt-1">{e.client_name}</p>

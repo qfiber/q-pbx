@@ -95,6 +95,60 @@ defmodule QPBX.Web.CallsPagesTest do
     assert only_header =~ "started_at"
   end
 
+  test "calls and faxes in one CSV, oldest first; days; only for tenant admins", %{
+    conn: conn,
+    t: t
+  } do
+    actor = {:system, "test"}
+    {:ok, _} = Core.update_plan(Core.get_plan!(t.plan_id), %{features: %{"fax" => true}}, actor)
+    s = Core.scope_for(user_fixture(t, "tenant_admin"))
+    {:ok, box} = Core.create_fax_box(s, %{name: "Out"}, actor)
+
+    # A fax received before the calls, one sent (queued now) after them.
+    QPBX.Repo.insert!(%QPBX.Fax.Record{
+      tenant_id: t.id,
+      fax_box_id: box.id,
+      direction: "in",
+      status: "received",
+      remote_number: "+97239998888",
+      pages: 3,
+      duration: 61,
+      received_at: DateTime.utc_now() |> DateTime.add(-200) |> DateTime.truncate(:second)
+    })
+
+    {:ok, _} =
+      QPBX.Fax.submit(
+        s,
+        %{"to" => "0521234567", "fax_box_id" => box.id, "document" => "%PDF-1.4 page"},
+        actor
+      )
+
+    {:ok, view, _} = live(conn, ~p"/app/calls")
+    assert has_element?(view, "#export-history")
+
+    resp = get(conn, ~p"/app/history/export")
+    assert get_resp_header(resp, "content-type") |> hd() =~ "text/csv"
+    [header | rows] = String.split(resp.resp_body, "\r\n", trim: true)
+    assert header == "time,type,direction,from,to,duration,pages,result,id"
+
+    assert [
+             "fax,in,+97239998888,,61,3,received",
+             "call,outbound,101,+972501234567,70,,answered",
+             "call,internal,101,103,70,,no_answer",
+             "fax,out,,+972521234567,,0,queued"
+           ] = Enum.map(rows, &(&1 |> String.split(",") |> Enum.slice(1, 7) |> Enum.join(",")))
+
+    tomorrow = Date.utc_today() |> Date.add(2) |> Date.to_iso8601()
+
+    assert [_header] =
+             String.split(get(conn, "/app/history/export?from=#{tomorrow}").resp_body, "\r\n",
+               trim: true
+             )
+
+    user = user_fixture(t, "tenant_user")
+    assert get(signed_in(build_conn(), user), ~p"/app/history/export").status == 404
+  end
+
   test "CSV cells" do
     assert CallsController.cell("+972501234567") == "+972501234567"
     assert CallsController.cell("-1") == "-1"

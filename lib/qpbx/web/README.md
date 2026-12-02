@@ -113,7 +113,7 @@ them. A device's SIP password is shown once, after creation or reset.
   (+ `blocks`), `platform-admins`; either kind: `me`, `api-keys` (admin), `audit`,
   `numbers` (read), `number-format`; tenant `extensions` (+ `devices`, `mailbox`,
   `greetings`), `voicemails` (+ `audio-link`), `users` (admin), `routes`, `office-ips`,
-  `calls` (+ `export` CSV; `POST /v1/calls` click-to-call, `calls/live`, `calls/:id/hangup`,
+  `calls` (+ `export` CSV; `history/export`, calls and faxes in one CSV; `POST /v1/calls` click-to-call, `calls/live`, `calls/:id/hangup`,
   `calls/:id/transfer`: the `calls` scope), `usage/daily`, `webhooks` (admin: + `rotate-secret`,
   `deliveries`; `webhook-deliveries/:id`, `/resend`). Numbers are E.164 in the API (no local formats).
   A device's SIP password and a new key's token are in the creating response only; setup
@@ -178,6 +178,11 @@ no-store`. Deleting an extension deletes its mailbox (files included) first.
 **Call records export:** `GET /app/calls/export` (`CallsController`, tenant admins; the same
 filters as the Calls page; `send_csv/4` is shared with the API's export): CSV streamed in chunks; a cell starting with `=`, `+`, `-` or `@`
 that is not a plain number gets a leading `'` (no spreadsheet formulas from caller names).
+**Calls and faxes together:** `GET /app/history/export` (`HistoryController`, tenant admins;
+`send_csv/4` shared with the API's `GET /v1/history/export`): one CSV, oldest first, columns
+`time,type,direction,from,to,duration,pages,result,id`, a row per call (its a-leg) and per fax
+received or sent (sent faxes have no call record); filters `from` and `to` (days, the
+tenant's time zone). Linked from the Calls page with its days.
 
 **Kamailio:** `POST /internal/kamailio/registration` (`KamailioController`): loopback only and
 `X-QPBX-Secret` equal to `QPBX.Edge.event_secret/0` (refused while unset); hands the report

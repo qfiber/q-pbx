@@ -31,7 +31,8 @@ defmodule QPBX.Fax do
 
   @doc """
   The faxes a viewer may see, newest first: `:tenant` (an API key) and an admin every one, a
-  user those of the boxes that name them. `filters`: `box` (a fax box id), `status`.
+  user those of the boxes that name them. `filters`: `box` (a fax box id), `status`, `after`
+  and `before` (`DateTime`s: received or queued from `after`, before `before`).
   """
   def list(%Scope{kind: :tenant, tenant_id: tid} = scope, viewer, filters \\ %{}, opts \\ []) do
     admin = viewer == :tenant or QPBX.Core.User.role(viewer) == "tenant_admin"
@@ -60,9 +61,15 @@ defmodule QPBX.Fax do
         do: where(q, [x], x.fax_box_id == ^f["box"]),
         else: q
 
-    if f["status"] in ~w(received sent queued failed),
-      do: where(q, [x], x.status == ^f["status"]),
-      else: q
+    q =
+      if f["status"] in ~w(received sent queued failed),
+        do: where(q, [x], x.status == ^f["status"]),
+        else: q
+
+    q =
+      if match?(%DateTime{}, f["after"]), do: where(q, [x], x.received_at >= ^f["after"]), else: q
+
+    if match?(%DateTime{}, f["before"]), do: where(q, [x], x.received_at < ^f["before"]), else: q
   end
 
   @doc "One fax the user may see, or nil."

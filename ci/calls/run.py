@@ -857,20 +857,36 @@ IO.puts("JSON{{}}")
         ssh(f"gs -q -dNOPAUSE -dBATCH -sDEVICE=pdfwrite -sOutputFile={WORK}/send.pdf -c {shlex.quote(ps)}")
         host = S["host"]
         sent_url = f"https://{host}/v1/faxes?to=039990077&fax_box_id={box_id}"
-        out = ssh(f"curl -sk --resolve {host}:443:127.0.0.1 -X POST -H 'authorization: Bearer {S['key']}' "
-                  f"-H 'content-type: application/pdf' --data-binary @{WORK}/send.pdf {shlex.quote(sent_url)}").stdout
-        fax_id = ((json.loads(out or "{}")).get("data") or {}).get("id")
-        sent = {}
-        for _ in range(180):
-            _, r = api("GET", f"/v1/faxes/{fax_id}")
-            sent = (r or {}).get("data") or {}
-            if sent.get("status") in ("sent", "failed"):
-                break
-            time.sleep(1)
-        new = sorted(set(peer("sudo ls /var/lib/fax-peer/in").stdout.split()) - before)
-        pages = peer(f"sudo tiffinfo /var/lib/fax-peer/in/{new[-1]} 2>/dev/null | grep -c 'TIFF Directory'").stdout.strip() if new else "0"
+
+        def send_fax(path, ctype):
+            # Through the API to the peer; the record and the pages the peer got.
+            before = set(peer("sudo ls /var/lib/fax-peer/in").stdout.split())
+            out = ssh(f"curl -sk --resolve {host}:443:127.0.0.1 -X POST -H 'authorization: Bearer {S['key']}' "
+                      f"-H 'content-type: {ctype}' --data-binary @{path} {shlex.quote(sent_url)}").stdout
+            fax_id = ((json.loads(out or "{}")).get("data") or {}).get("id")
+            sent = {}
+            for _ in range(180):
+                _, r = api("GET", f"/v1/faxes/{fax_id}")
+                sent = (r or {}).get("data") or {}
+                if sent.get("status") in ("sent", "failed"):
+                    break
+                time.sleep(1)
+            new = sorted(set(peer("sudo ls /var/lib/fax-peer/in").stdout.split()) - before)
+            pages = peer(f"sudo tiffinfo /var/lib/fax-peer/in/{new[-1]} 2>/dev/null | grep -c 'TIFF Directory'").stdout.strip() if new else "0"
+            return out, sent, new, pages
+
+        out, sent, new, pages = send_fax(f"{WORK}/send.pdf", "application/pdf")
         check("fax: a 2-page PDF sent through the API reaches the far fax machine (the fax peer) with 2 pages",
               sent.get("status") == "sent" and sent.get("pages") == 2 and sent.get("remote_number") == "+97239990077" and pages == "2",
+              f"{out[:200]!r}, {sent}, peer got {new} ({pages} pages)")
+
+        # Images (4-24): a landscape JPEG photo becomes one portrait page (Pillow on the server,
+        # under the app's AppArmor profile).
+        photo = "/Helvetica findfont 48 scalefont setfont 60 300 moveto (Q-PBX photo, landscape) show showpage"
+        ssh(f"gs -q -dNOPAUSE -dBATCH -sDEVICE=jpeg -r100 -g1100x700 -sOutputFile={WORK}/photo.jpg -c {shlex.quote(photo)}")
+        out, sent, new, pages = send_fax(f"{WORK}/photo.jpg", "image/jpeg")
+        check("fax: a JPEG photo sent through the API reaches the fax peer as one page",
+              sent.get("status") == "sent" and sent.get("pages") == 1 and pages == "1",
               f"{out[:200]!r}, {sent}, peer got {new} ({pages} pages)")
         peer("sudo sh -c 'rm -f /var/lib/fax-peer/in/*'")
 
@@ -905,6 +921,18 @@ IO.puts("JSON{{}}")
         check("fax: a mixed extension hears the fax tone and receives the fax (2 pages)",
               st == 200 and got.get("status") == "received" and got.get("pages") == 2,
               f"{st}, {got}")
+
+        # One CSV of calls and faxes (4-24): today's sent faxes and calls are in it, oldest first.
+        today = time.strftime("%Y-%m-%d")
+        csv = ssh(f"curl -sk --resolve {host}:443:127.0.0.1 -H 'authorization: Bearer {S['key']}' "
+                  f"'https://{host}/v1/history/export?from={today}&to={today}'").stdout
+        rows = [r.split(",") for r in csv.strip().splitlines()[1:]]
+        times = [r[0] for r in rows]
+        check("history: calls and faxes in one CSV, oldest first (sent faxes included)",
+              csv.startswith("time,type,direction") and any(r[1:3] == ["fax", "out"] for r in rows)
+              and any(r[1:3] == ["fax", "in"] for r in rows) and any(r[1] == "call" for r in rows)
+              and times == sorted(times),
+              f"{len(rows)} rows: {csv[:300]!r}")
 
     if section_on("push") and not RECEIVER:
         print("SKIP  push (no QPBX_CALLS_RECEIVER)")

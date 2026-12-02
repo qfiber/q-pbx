@@ -84,6 +84,13 @@ defmodule QPBX.Web.Tenant.CallsLive do
           <.link href={~p"/app/calls/export?#{@filters}"} class="btn" id="export-csv">
             <.icon name="hero-arrow-down-tray" class="size-4" /> {gettext("Export CSV")}
           </.link>
+          <.link
+            href={~p"/app/history/export?#{Map.take(@filters, ~w(from to))}"}
+            class="btn"
+            id="export-history"
+          >
+            <.icon name="hero-arrow-down-tray" class="size-4" /> {gettext("Calls and faxes (CSV)")}
+          </.link>
         </:actions>
       </.header>
 

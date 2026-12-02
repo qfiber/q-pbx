@@ -9,6 +9,14 @@ defmodule QPBX.Fax.FakeConverter do
       else: {:ok, "%PDF-1.4 fake of " <> File.read!(path)}
   end
 
+  # A "PDF" with one "page" word per image; an image whose bytes say "broken" fails.
+  @impl true
+  def images_to_pdf(paths) do
+    if Enum.any?(paths, &(File.read!(&1) =~ "broken")),
+      do: {:error, :broken},
+      else: {:ok, "%PDF-1.4 images " <> String.duplicate("page ", length(paths))}
+  end
+
   # The "TIFF" is the document's bytes; its pages are the number of "page" words in it (1 at least).
   @impl true
   def to_fax_tiff(path, _kind) do

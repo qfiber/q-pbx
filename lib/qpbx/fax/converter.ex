@@ -9,7 +9,11 @@ defmodule QPBX.Fax.Converter do
   @callback to_fax_tiff(path :: String.t(), kind :: :pdf | :tiff) ::
               {:ok, String.t(), pos_integer()} | {:error, term()}
 
+  @doc "Images (JPEG, PNG) as one PDF, one page each, upright and portrait: `{:ok, pdf_bytes}`."
+  @callback images_to_pdf(paths :: [String.t()]) :: {:ok, binary()} | {:error, term()}
+
   def tiff_to_pdf(path), do: impl().tiff_to_pdf(path)
+  def images_to_pdf(paths), do: impl().images_to_pdf(paths)
   def to_fax_tiff(path, kind), do: impl().to_fax_tiff(path, kind)
 
   defp impl, do: Application.get_env(:qpbx, QPBX.Fax, [])[:converter] || __MODULE__.Tiff2Pdf
@@ -20,7 +24,8 @@ defmodule QPBX.Fax.Converter.Tiff2Pdf do
   The real converters, each in its own OS process with limits (`timeout`, `prlimit`), so a
   broken or hostile file cannot take the app down: `tiff2pdf` (libtiff-tools) for received
   faxes; ghostscript (`-dSAFER`) for documents to send, at fax resolution (204x196, A4, the
-  page fitted), a TIFF first made a PDF by `tiff2pdf`; pages counted with `tiffinfo`.
+  page fitted), a TIFF first made a PDF by `tiff2pdf`; pages counted with `tiffinfo`; images
+  made a PDF by `priv/fax/images_to_pdf.py` (Pillow: EXIF orientation, portrait, grey).
   """
   @behaviour QPBX.Fax.Converter
 
@@ -83,6 +88,22 @@ defmodule QPBX.Fax.Converter.Tiff2Pdf do
       _ ->
         File.rm(tiff)
         {:error, :no_pages}
+    end
+  end
+
+  @impl true
+  # sobelow_skip ["Traversal.FileModule", "CI.System"]
+  def images_to_pdf(paths) do
+    pdf = Path.join(Path.dirname(hd(paths)), "images-#{System.unique_integer([:positive])}.pdf")
+    script = Application.app_dir(:qpbx, "priv/fax/images_to_pdf.py")
+
+    try do
+      case limited(@memory, ["python3", "-I", script, pdf | paths]) do
+        {_, 0} -> File.read(pdf)
+        {out, code} -> {:error, {:images_to_pdf, code, String.slice(out, 0, 300)}}
+      end
+    after
+      File.rm(pdf)
     end
   end
 

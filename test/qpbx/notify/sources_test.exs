@@ -203,6 +203,11 @@ defmodule QPBX.Notify.SourcesTest do
       Events.subscribe(HealthChanged)
       s = %{told: %{}, pending: %{}}
       s = Health.changes(s, %{freeswitch: %{status: :ok, detail: "up"}})
+      # The first ok after a start is published (it resolves an alert from before the restart).
+      assert_receive {:event,
+                      %HealthChanged{component: "freeswitch", status: "ok", previous: nil}}
+
+      s = Health.changes(s, %{freeswitch: %{status: :ok, detail: "up"}})
       s = Health.changes(s, %{freeswitch: %{status: :error, detail: "down"}})
       refute_receive {:event, %HealthChanged{}}, 50
       s = Health.changes(s, %{freeswitch: %{status: :error, detail: "down"}})
@@ -263,6 +268,24 @@ defmodule QPBX.Notify.SourcesTest do
 
       assert %{tenant_id: tid} = alert("trunk:tr2")
       assert tid == t.id
+    end
+
+    test "an alert raised before a restart is resolved by the first ok after it" do
+      run(%HealthChanged{component: "kamailio", status: "error", detail: "refused", at: @now})
+      assert %{state: "open"} = alert("health:kamailio")
+      Events.subscribe(HealthChanged)
+      _ = Health.changes(%{told: %{}, pending: %{}}, %{kamailio: %{status: :ok, detail: "up"}})
+      assert_receive {:event, %HealthChanged{status: "ok"} = e}
+      run(e)
+      assert %{state: "resolved"} = alert("health:kamailio")
+    end
+
+    test "database connections dropped by a PostgreSQL restart are not a crash loop" do
+      start_supervised!(Sources)
+      crash = %{meta: %{crash_reason: :closed, initial_call: {DBConnection.Connection, :init, 1}}}
+      for _ <- 1..5, do: QPBX.Notify.CrashWatch.log(crash, %{})
+      :sys.get_state(Sources)
+      refute alert("crash:DBConnection.Connection")
     end
 
     test "three crashes of one kind of process within 5 minutes: a crash loop" do

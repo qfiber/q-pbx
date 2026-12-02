@@ -18,19 +18,17 @@ defmodule QPBX.Fax.Sending do
 
   @doc """
   Queues a fax. `attrs`: `"to"` (as dialled or E.164), `"fax_box_id"` (sent from that box: its
-  number is the caller ID), `"document"` (PDF or TIFF bytes), `"filename"`. `opts`: `sent_by`
+  number is the caller ID), `"document"` (PDF, TIFF, JPEG or PNG bytes) or `"documents"` (up to
+  20 images, one page each), `"filename"`. Images are made one PDF here, which is what is kept. `opts`: `sent_by`
   (a label for the log), `report_email` (where the report goes; nil: none).
   `{:ok, record}` or `{:error, reason}` (`:fax_box`, `:number`, `:document_type`, `:too_large`,
   `:no_fax`).
   """
   def submit(%Scope{kind: :tenant, tenant_id: tid} = scope, attrs, actor, opts \\ []) do
-    doc = attrs["document"]
-
     with {:ok, box} <- box(scope, attrs["fax_box_id"]),
          true <- fax_plan?(tid) || {:error, :no_fax},
          {:ok, to} <- number(scope, attrs["to"]),
-         {:ok, _kind} <- kind(doc),
-         true <- byte_size(doc) <= @max_bytes || {:error, :too_large},
+         {:ok, doc} <- document(attrs["documents"] || [attrs["document"]]),
          {:ok, key} <- QPBX.Storage.put("faxes", doc) do
       record =
         Repo.insert!(%Record{
@@ -71,10 +69,60 @@ defmodule QPBX.Fax.Sending do
 
   defp number(_, _), do: {:error, :number}
 
-  @doc "`{:ok, :pdf | :tiff}` by the document's first bytes, or `{:error, :document_type}`."
+  @max_images 20
+
+  # One PDF or TIFF as it is, or images (JPEG, PNG) made one PDF; a mix is refused.
+  defp document(docs) when is_list(docs) and docs != [] do
+    with true <- Enum.all?(docs, &is_binary/1) || {:error, :document_type},
+         true <-
+           docs |> Enum.map(&byte_size/1) |> Enum.sum() <= @max_bytes || {:error, :too_large} do
+      case Enum.map(docs, &kind/1) do
+        [{:ok, k}] when k in [:pdf, :tiff] -> {:ok, hd(docs)}
+        kinds when length(kinds) <= @max_images -> images(docs, kinds)
+        _ -> {:error, :document_type}
+      end
+    end
+  end
+
+  defp document(_), do: {:error, :document_type}
+
+  # sobelow_skip ["Traversal.FileModule"]
+  # The paths are ours: the temporary folder and fresh names.
+  defp images(docs, kinds) do
+    if Enum.all?(kinds, &(&1 == {:ok, :image})) do
+      dir = QPBX.Storage.temp_dir()
+      File.mkdir_p!(dir)
+      run = System.unique_integer([:positive])
+
+      paths =
+        for {doc, i} <- Enum.with_index(docs) do
+          path = Path.join(dir, "image-#{run}-#{i}")
+          File.write!(path, doc)
+          path
+        end
+
+      try do
+        case Converter.images_to_pdf(paths) do
+          {:ok, pdf} -> {:ok, pdf}
+          {:error, _} -> {:error, :document_type}
+        end
+      after
+        Enum.each(paths, &File.rm/1)
+      end
+    else
+      {:error, :document_type}
+    end
+  end
+
+  @doc """
+  `{:ok, :pdf | :tiff | :image}` by the document's first bytes (an image is a JPEG or a PNG),
+  or `{:error, :document_type}`.
+  """
   def kind("%PDF" <> _), do: {:ok, :pdf}
   def kind(<<"II*", 0, _::binary>>), do: {:ok, :tiff}
   def kind(<<"MM", 0, "*", _::binary>>), do: {:ok, :tiff}
+  def kind(<<0xFF, 0xD8, 0xFF, _::binary>>), do: {:ok, :image}
+  def kind(<<0x89, "PNG\r\n", 0x1A, "\n", _::binary>>), do: {:ok, :image}
   def kind(_), do: {:error, :document_type}
 
   # The box's number (the first number pointing at it), shown to the far end as the caller.
