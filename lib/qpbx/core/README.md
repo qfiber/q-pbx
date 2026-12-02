@@ -27,7 +27,9 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   installation's value, an empty password or secret keeps the saved one. Push:
   `push_provider` (`gateway` or `none`), `push_url` (https, no query or login; nil:
   `PlatformSettings.default_push_url/0`, qFiber's gateway; `push_url/1`, `push_host/1`),
-  `push_notifications` (off by default). Tenants' tokens: `push_settings/1`,
+  `push_notifications` (off by default). Automatic updates (read by `qpbx upgrade`'s hourly
+  timer): `auto_update` (`off`, `notify`, `security`, `all`; off by default, the installer
+  sets the answer it was given) and `auto_update_hour` (0-23, server time; default 3). Tenants' tokens: `push_settings/1`,
   `push_settings_of/1` (jobs), `change_push_settings/2`, `put_push_settings/3` (`QPBX.Core.MobilePush`; schema `QPBX.Core.PushSettings`,
   table `push_settings` under RLS: `push_token` encrypted, bound to the gateway host it was
   saved with (`push_token_host`), `wait_seconds` 3-30, `ringback`; an empty token keeps the

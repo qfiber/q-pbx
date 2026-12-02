@@ -167,4 +167,15 @@ defmodule QPBX.Web.SettingsLiveTest do
     assert %{push_provider: "gateway", push_url: nil, push_notifications: true} =
              Core.platform_settings()
   end
+
+  test "updates: automatic updates and their hour", %{conn: conn} do
+    {:ok, view, html} = live(conn, ~p"/platform/settings")
+    assert html =~ "Automatic updates"
+
+    view
+    |> form("#update-form", update: %{auto_update: "all", auto_update_hour: "2"})
+    |> render_submit()
+
+    assert %{auto_update: "all", auto_update_hour: 2} = Core.platform_settings()
+  end
 end

@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-22 done; next task 4-23 (upgrades). Phases 1 to 3 done.
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-23 done; next task 4-24 (leftovers). Phases 1 to 3 done.
 **Last updated:** 2026-12-01
 
 ## Phase 1 goal
@@ -1028,7 +1028,32 @@ Kamailio gets its real config.
   bundle and a missing key refused, then the call suite: 53 checks passed (webhooks and push
   need a receiver the server trusts, fax a peer: covered by CI and the lab server).
 
-- 4-23 Upgrades (next).
+- 4-23 Upgrades (done, 2026-12-02): `qpbx upgrade`, `qpbx rollback`, `qpbx status` (the app
+  role's `/usr/local/sbin/qpbx-upgrade`, on servers set up by the installer). Guards: 3 GB free
+  on the watched disks, the database, FreeSWITCH and Kamailio healthy, backups not failing, the
+  signature against the key saved at install, `UPGRADE_FROM` (no skipping a release that needs
+  a step in between). Then a `pg_dump` and `/etc/qpbx` saved, calls drained (`--drain`, 10
+  minutes), the new release's playbook with the saved variables, health checks within 5
+  minutes (services, the portal's health through nginx, SIP OPTIONS, FreeSWITCH, migrations).
+  A failure rolls back: the dump restored into a new database and swapped in by name in one
+  transaction only once it worked (the upgraded one kept as `qpbx_failed_<time>`), the previous
+  release's playbook (downgrades allowed), an `upgrade_failed` alert; a later upgrade that
+  passes resolves it. Automatic updates: an hourly timer, the mode (off, notify, security, all)
+  and hour in the portal (Settings > Updates, also `PATCH /v1/platform-settings`) and asked by
+  the installer. Releases: `[security]` in the tag message marks a security release;
+  `packaging/release/upgrade-from`; published as normal releases (GitHub's latest skips
+  pre-releases). Fixed on the way: the installer's Debian check replaced its `VERSION`
+  (os-release sets one), so a download from GitHub would have asked for "13 (trixie)".
+  Lab, a fresh VM installed by the installer at v0.1.0 from a local release source: upgrade
+  to v0.1.1 in 40 s (a new app package); v0.1.2 built with an extra migration and a broken
+  health check: failed, database restored (migration back, its table gone), v0.1.1 back and
+  healthy, calls pass, the alert raised; automatic updates set to all: nothing outside the
+  hour, v0.1.3 installed inside it, calls pass. The lab run also caught: `check_migrations`
+  needing the owner role, the dump unreadable by postgres (the first version dropped the
+  database before restoring it: now restore first, swap after), and systemd's start limit
+  (5 in 5 minutes) hit by an upgrade and its rollback (cleared before each playbook run).
+
+- 4-24 Leftovers (next).
   (Meow end to end) waits for call control (2-5).
 
 ## Next
@@ -1336,6 +1361,10 @@ None. Answers are recorded in `docs/DECISIONS.md` (2026-11-27).
   prefix list (see "Planned features").
 
 ## Known bugs
+
+- A fresh install leaves two open alerts from the first start: `crash_loop` (the app's
+  database connections before PostgreSQL accepts them) and `service_down` for Kamailio, which
+  stays open although Kamailio is healthy a minute later. Seen in the 4-23 lab; fix in 4-24.
 
 - Kamailio logged one parse error on Meow's TLS connection (`bad header field [INVITE ...`)
   during the first Meow run, alongside FreeSWITCH's 488 refusals; not seen again after the

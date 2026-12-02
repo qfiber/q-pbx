@@ -1,7 +1,7 @@
 defmodule QPBX.Core.PlatformSettings do
   @moduledoc """
   The platform's settings changed in the portal (one row): outgoing email, the human check
-  on the sign-in pages and push (the provider, the gateway's address, notification pushes;
+  on the sign-in pages, automatic updates and push (the provider, the gateway's address, notification pushes;
   each tenant has its own token, `QPBX.Core.PushSettings`). A field left empty falls back to the installation's value (Ansible);
   passwords and secrets are encrypted and never shown again.
   """
@@ -10,6 +10,7 @@ defmodule QPBX.Core.PlatformSettings do
 
   @captcha_providers ~w(pow turnstile friendly_captcha captcha_eu none)
   @push_providers ~w(gateway none)
+  @auto_updates ~w(off notify security all)
 
   @primary_key {:id, :boolean, autogenerate: false}
   schema "platform_settings" do
@@ -26,11 +27,15 @@ defmodule QPBX.Core.PlatformSettings do
     field :push_provider, :string
     field :push_url, :string
     field :push_notifications, :boolean, default: false
+    # Automatic updates (`qpbx upgrade`'s hourly timer reads them) and their hour, server time.
+    field :auto_update, :string, default: "off"
+    field :auto_update_hour, :integer, default: 3
     timestamps(type: :utc_datetime)
   end
 
   def captcha_providers, do: @captcha_providers
   def push_providers, do: @push_providers
+  def auto_updates, do: @auto_updates
 
   @doc "The push gateway used when no address is saved (qFiber's)."
   def default_push_url, do: "https://meow.qfiber.co.il/api/v1/push/notify"
@@ -49,7 +54,8 @@ defmodule QPBX.Core.PlatformSettings do
     settings
     |> cast(attrs, ~w(smtp_host smtp_port smtp_username smtp_password mail_from
                       captcha_provider captcha_site_key captcha_secret pow_max_number
-                      push_provider push_url push_notifications)a, empty_values: [""])
+                      push_provider push_url push_notifications auto_update
+                      auto_update_hour)a, empty_values: [""])
     |> update_change(:smtp_host, &(&1 && String.trim(&1)))
     |> validate_number(:smtp_port, greater_than: 0, less_than: 65_536)
     |> validate_format(:smtp_host, ~r/^[A-Za-z0-9.-]+$/)
@@ -63,6 +69,8 @@ defmodule QPBX.Core.PlatformSettings do
     )
     |> validate_service_keys()
     |> validate_inclusion(:push_provider, @push_providers)
+    |> validate_inclusion(:auto_update, @auto_updates)
+    |> validate_number(:auto_update_hour, greater_than_or_equal_to: 0, less_than_or_equal_to: 23)
     |> update_change(:push_url, &(&1 && String.trim(&1)))
     |> validate_change(:push_url, &https_url/2)
   end

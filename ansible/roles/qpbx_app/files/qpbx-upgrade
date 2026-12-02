@@ -1,0 +1,411 @@
+#!/usr/bin/env bash
+# Upgrades of a server set up by the installer (packaging/release/install.sh); `qpbx upgrade`,
+# `qpbx rollback` and `qpbx status` run this (as root).
+#
+#   qpbx upgrade [--version TAG] [--bundle FILE] [--drain MINUTES] [--yes]
+#   qpbx rollback [--yes]       back to the version before the last upgrade
+#   qpbx status                 version, last upgrade and its result, the newest release
+#   qpbx-upgrade auto           the hourly timer: automatic updates (portal: Settings > Updates)
+#
+# An upgrade: guards (disk, health, backups, the signature against the key saved at install,
+# the release can be reached from this version), a database dump and /etc/qpbx copied, calls
+# drained (or --drain minutes, default 10), the new release's playbook, then health checks
+# (services, the portal through nginx, a SIP OPTIONS answer, FreeSWITCH, migrations) within 5
+# minutes. Any failure after the guards rolls back: the database restored if migrations ran,
+# the previous release's playbook run again, and an `upgrade_failed` alert.
+set -euo pipefail
+
+REPO=qfiber/q-pbx
+STATE=/etc/qpbx-install
+WORK=/var/lib/qpbx-upgrade
+RELEASES=/opt/qpbx-install
+HEALTH_WAIT=${QPBX_HEALTH_WAIT:-300}
+LOG=$WORK/upgrade.log
+ROLLBACK_FAILED=""
+
+# Messages go to stderr: functions print their results on stdout.
+say() { printf '%s %s\n' "$(date '+%F %T')" "$*" | tee -a "$LOG" >&2; }
+die() { say "error: $*"; exit 1; }
+
+[[ $(id -u) == 0 ]] || { echo "run as root (sudo qpbx $*)" >&2; exit 1; }
+[[ -f $STATE/version && -f $STATE/vars.json ]] || {
+  [[ ${1:-} == auto ]] && exit 0  # the timer on a server built from a workstation
+  echo "this server was not set up by the installer: upgrade it with the Ansible playbook" >&2
+  exit 1
+}
+mkdir -p "$WORK/snapshots" && chmod 700 "$WORK"
+lock() {
+  exec 9> /run/qpbx-upgrade.lock
+  flock -n 9 || { echo "an upgrade is already running" >&2; exit 1; }
+}
+
+current() { cat "$STATE/version"; }
+newer() { [[ $1 != "$2" && $(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -1) == "$1" ]]; }
+json() { python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(eval(sys.argv[2]))" "$@"; }
+domain=$(json "$STATE/vars.json" 'd["qpbx_domain"]')
+
+# A release source other than GitHub (tests): $STATE/source holds a base URL with `latest`
+# (the newest tag) and `<tag>/qpbx-bundle.tar.gz` and its `.sig`.
+source_url() { [[ -f $STATE/source ]] && cat "$STATE/source"; }
+latest_tag() {
+  local src tag
+  src=$(source_url) || true
+  if [[ -n $src ]]; then
+    tag=$(curl -fsS --max-time 20 "$src/latest")
+  else
+    tag=$(curl -fsS --max-time 20 -o /dev/null -w '%{redirect_url}' "https://github.com/$REPO/releases/latest" | sed -n 's|.*/releases/tag/||p')
+  fi
+  [[ $tag =~ ^v[0-9][0-9A-Za-z.+-]*$ ]] && echo "$tag"
+}
+fetch() { # fetch TAG FILE DEST
+  local src
+  src=$(source_url) || true
+  if [[ -n $src ]]; then
+    curl -fsS --max-time 600 -o "$3" "$src/$1/$2"
+  else
+    curl -fsSL --max-time 600 -o "$3" "https://github.com/$REPO/releases/download/$1/$2"
+  fi
+}
+
+record() { # record RESULT FROM TO REASON
+  python3 - "$WORK/state.json" "$@" <<'PY'
+import json, sys, time
+path, result, frm, to, reason = sys.argv[1:]
+try: s = json.load(open(path))
+except Exception: s = {}
+s["last"] = {"result": result, "from": frm, "to": to, "reason": reason, "at": time.strftime("%Y-%m-%d %H:%M:%S %Z")}
+if result == "upgraded": s["previous"] = frm
+if result == "rolled back by hand": s.pop("previous", None)
+json.dump(s, open(path, "w"), indent=1)
+PY
+}
+
+# The running app (rpc); quiet when it is down (the alert then waits for the next check).
+app_rpc() { /usr/local/sbin/qpbx rpc "$1" >/dev/null 2>&1 || say "could not tell the app: $1"; }
+# A text for an Elixir string in app_rpc.
+quote() { local t=${1//\\/}; echo "${t//\"/\'}"; }
+
+## Getting and checking a release
+
+verify() { # verify DIR: the bundle in DIR against the key saved at install
+  gpgv --keyring "$STATE/release-key.gpg" "$1/qpbx-bundle.tar.gz.sig" "$1/qpbx-bundle.tar.gz" >/dev/null 2>&1
+}
+
+unpack() { # unpack DIR -> prints the release folder
+  local tmp
+  tmp=$(mktemp -d "$WORK/unpack.XXXX")
+  tar xzf "$1/qpbx-bundle.tar.gz" -C "$tmp"
+  local rel version
+  rel=$(ls -d "$tmp"/qpbx-*/ | head -1)
+  version=$(cat "$rel/VERSION")
+  if [[ $version != "$(current)" ]]; then
+    rm -rf "${RELEASES:?}/$version"
+    mv "$rel" "$RELEASES/$version"
+  fi
+  rm -rf "$tmp"
+  echo "$version"
+}
+
+download() { # download TAG|"" BUNDLE|"" -> prints the version, unpacked under $RELEASES
+  local tag=$1 bundle=$2 dl=$WORK/download
+  rm -rf "$dl" && mkdir -p "$dl"
+  if [[ -n $bundle ]]; then
+    cp "$bundle" "$dl/qpbx-bundle.tar.gz" && cp "$bundle.sig" "$dl/qpbx-bundle.tar.gz.sig" || die "no signature $bundle.sig"
+  else
+    fetch "$tag" qpbx-bundle.tar.gz "$dl/qpbx-bundle.tar.gz" || die "could not download $tag"
+    fetch "$tag" qpbx-bundle.tar.gz.sig "$dl/qpbx-bundle.tar.gz.sig" || die "$tag has no signature"
+  fi
+  verify "$dl" || die "the release's signature does not match: not installing"
+  unpack "$dl"
+}
+
+## Health
+
+health_json() { # through nginx: proves the portal answers
+  local token
+  token=$(sed -n 's/^QPBX_HEALTH_TOKEN=//p' /etc/qpbx/qpbx.env)
+  curl -sk --max-time 10 -H "Authorization: Bearer $token" \
+    --resolve "portal.$domain:443:127.0.0.1" "https://portal.$domain/health/details"
+}
+
+# Every critical component ok (a trunk or a certificate warning does not stop an upgrade).
+critical_ok() {
+  health_json | python3 -c '
+import json, sys
+c = json.load(sys.stdin).get("components", {})
+bad = [k for k in ("postgres", "freeswitch", "kamailio") if c.get(k, {}).get("status") != "ok"]
+sys.exit(1 if bad else 0)' 2>/dev/null
+}
+
+backups_ok() {
+  health_json | python3 -c '
+import json, sys
+c = json.load(sys.stdin).get("components", {})
+sys.exit(1 if c.get("backups", {}).get("status") == "error" else 0)' 2>/dev/null
+}
+
+sip_ok() {
+  local ip
+  ip=$(ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')
+  python3 - "$ip" <<'PY'
+import socket, sys, uuid
+ip = sys.argv[1]
+s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+s.settimeout(3)
+s.bind((ip, 0))
+port = s.getsockname()[1]
+call = uuid.uuid4().hex
+msg = (f"OPTIONS sip:{ip} SIP/2.0\r\nVia: SIP/2.0/UDP {ip}:{port};branch=z9hG4bK{call[:12]};rport\r\n"
+       f"Max-Forwards: 70\r\nFrom: <sip:upgrade@{ip}>;tag={call[:8]}\r\nTo: <sip:{ip}>\r\n"
+       f"Call-ID: {call}\r\nCSeq: 1 OPTIONS\r\nContent-Length: 0\r\n\r\n")
+s.sendto(msg.encode(), (ip, 5060))
+sys.exit(0 if s.recv(2048).startswith(b"SIP/2.0 ") else 1)
+PY
+}
+
+fs_password() { sed -n 's/.*name="password" value="\([^"]*\)".*/\1/p' /etc/freeswitch/autoload_configs/event_socket.conf.xml; }
+fs() { /opt/qpbx-freeswitch/bin/fs_cli -p "$(fs_password)" -x "$1" 2>/dev/null; }
+active_calls() { fs "show calls count" | sed -n 's/^\([0-9]*\) total.*/\1/p'; }
+
+healthy() { # the checks after an upgrade, each one named on failure
+  local u
+  for u in postgresql qpbx kamailio freeswitch nginx qpbx-fwd; do
+    systemctl is-active -q "$u" || { echo "service $u is not running"; return 1; }
+  done
+  critical_ok || { echo "the portal's health check fails (database, FreeSWITCH or Kamailio)"; return 1; }
+  sip_ok || { echo "Kamailio does not answer SIP OPTIONS"; return 1; }
+  fs status | grep -q "UP" || { echo "FreeSWITCH does not answer"; return 1; }
+  /usr/local/sbin/qpbx eval 'QPBX.Release.check_migrations()' >/dev/null 2>&1 || { echo "database migrations are not done"; return 1; }
+}
+
+wait_healthy() { # within HEALTH_WAIT seconds; prints the last failure
+  local until=$((SECONDS + HEALTH_WAIT)) why=""
+  while ((SECONDS < until)); do
+    why=$(healthy) && return 0
+    sleep 10
+  done
+  echo "$why"
+  return 1
+}
+
+## Changing versions
+
+migration_version() {
+  runuser -u postgres -- psql -d qpbx -tAc "select coalesce(max(version), 0) from schema_migrations" 2>/dev/null | tr -d ' '
+}
+
+snapshot() { # snapshot FROM -> prints its folder
+  local dir
+  dir=$WORK/snapshots/$(date +%Y%m%d-%H%M%S)-$1
+  mkdir -p "$dir"
+  runuser -u postgres -- pg_dump -Fc qpbx > "$dir/db.dump"
+  tar czf "$dir/etc-qpbx.tar.gz" -C / etc/qpbx
+  migration_version > "$dir/migration"
+  echo "$1" > "$dir/from"
+  # The three newest snapshots are kept.
+  ls -d "$WORK"/snapshots/*/ | sort | head -n -3 | xargs -r rm -rf
+  echo "$dir"
+}
+
+pg() { runuser -u postgres -- "$@"; }
+
+# restore_db SNAPSHOT: the database as it was before the upgrade. Restored into a new database
+# first; only once that worked are the two swapped by name, so a failed restore leaves the
+# current one in place. The upgraded one is kept as qpbx_failed_<time> for a look.
+restore_db() {
+  local dump=$1/db.dump keep
+  keep=qpbx_failed_$(date +%Y%m%d%H%M%S)
+  pg dropdb --if-exists qpbx_restore || return 1
+  pg createdb -O qpbx_owner qpbx_restore || return 1
+  # Read by root (the snapshot folder is root's) and given to pg_restore on its input.
+  pg pg_restore -d qpbx_restore --exit-on-error < "$dump" || { say "the dump did not restore"; return 1; }
+  systemctl stop qpbx
+  # No new connections (Kamailio reconnects by itself), then the open ones closed, then swapped.
+  pg psql -q -c "alter database qpbx allow_connections false" \
+    -c "select pg_terminate_backend(pid) from pg_stat_activity where datname = 'qpbx' and pid <> pg_backend_pid()" >/dev/null || return 1
+  # One transaction: both names change, or neither.
+  if ! pg psql -q -1 -c "alter database qpbx rename to $keep" -c "alter database qpbx_restore rename to qpbx"; then
+    pg psql -q -c "alter database qpbx allow_connections true"
+    return 1
+  fi
+  say "the upgraded database is kept as $keep (drop it when done: sudo -u postgres dropdb $keep)"
+  tar xzf "$1/etc-qpbx.tar.gz" -C /
+}
+
+playbook() { # playbook VERSION: that release's playbook with the saved answers
+  local dir=$RELEASES/$1
+  [[ -f $dir/ansible/site.yml ]] || { say "release $1 is not on this server"; return 1; }
+  # Starts made on purpose here are not a crash loop: clear the units' start limit (5 in 5 min).
+  systemctl reset-failed qpbx kamailio freeswitch nginx qpbx-fwd 2>/dev/null || true
+  (cd "$dir/ansible" && ANSIBLE_CONFIG=$dir/ansible/ansible.cfg ANSIBLE_COLLECTIONS_PATH=$dir/collections \
+    ANSIBLE_DEPRECATION_WARNINGS=False ansible-playbook -i "$STATE/inventory.yml" site.yml -e "@$STATE/vars.json") \
+    >> "$LOG" 2>&1
+}
+
+# Back to FROM with the snapshot taken before leaving it (the database only if it changed).
+roll_back() { # roll_back FROM SNAPSHOT
+  local from=$1 snap=$2
+  if [[ $(migration_version) != "$(cat "$snap/migration")" ]]; then
+    say "migrations ran: restoring the database from before the upgrade"
+    if ! restore_db "$snap"; then
+      # Old code on the newer schema would be worse: stay on the new version, say so loudly.
+      systemctl start qpbx || true
+      ROLLBACK_FAILED="the database could not be restored, so the server stays on the new version; the snapshot is $snap"
+      say "$ROLLBACK_FAILED"
+      return 1
+    fi
+  fi
+  say "putting $from back"
+  playbook "$from" || say "the playbook of $from failed too: see $LOG"
+  echo "$from" > "$STATE/version"
+  local why
+  why=$(wait_healthy) && say "$from is back and healthy" || say "after the rollback: $why"
+}
+
+upgrade() {
+  local tag="" bundle="" drain=10 yes=0 auto=0
+  while [[ $# -gt 0 ]]; do
+    case $1 in
+      --version) tag=$2; shift 2 ;;
+      --bundle) bundle=$2; shift 2 ;;
+      --drain) drain=$2; shift 2 ;;
+      --yes) yes=1; shift ;;
+      --auto) auto=1; yes=1; shift ;;
+      *) die "unknown option $1" ;;
+    esac
+  done
+  local from
+  from=$(current)
+
+  if [[ -z $bundle && -z $tag ]]; then
+    tag=$(latest_tag) || die "could not find the newest release"
+  fi
+  if [[ -n $tag ]] && ! newer "$tag" "$from"; then
+    say "already on $from (newest: $tag)"
+    return 0
+  fi
+
+  say "upgrade from $from: checking"
+  local free
+  # The disks the health check watches (/ and the data folder).
+  for path in $(sed -n 's/^QPBX_HEALTH_DISK_PATHS=//p' /etc/qpbx/qpbx.env | tr -d '"'); do
+    free=$(df -Pm "$path" | awk 'NR==2 {print $4}')
+    ((free > 3000)) || die "only $free MB free on $path (3 GB needed)"
+  done
+  critical_ok || die "the server is not healthy now (database, FreeSWITCH or Kamailio): fix it first"
+  backups_ok || die "backups are failing: fix them first (a rollback may need them)"
+
+  local to
+  to=$(download "$tag" "$bundle")
+  newer "$to" "$from" || die "$to is not newer than $from"
+  local need
+  need=$(cat "$RELEASES/$to/UPGRADE_FROM" 2>/dev/null || echo v0.0.0)
+  [[ $(printf '%s\n%s\n' "$need" "$from" | sort -V | head -1) == "$need" ]] \
+    || die "$to needs $need or newer first: upgrade to $need, then to $to"
+  if [[ $auto == 1 && ${AUTO_SECURITY_ONLY:-0} == 1 && ! -f $RELEASES/$to/SECURITY ]]; then
+    say "$to is not a security release: telling the administrators only"
+    app_rpc "QPBX.Release.upgrade_alert(\"release_available\", \"$to\", \"Automatic updates install security releases only: run qpbx upgrade on the server to install it.\")"
+    return 0
+  fi
+  if [[ $yes != 1 ]]; then
+    read -r -p "Upgrade $from to $to? [y/N] " a
+    [[ $a == y || $a == Y ]] || exit 0
+  fi
+
+  local snap
+  snap=$(snapshot "$from")
+  say "snapshot $snap"
+
+  local until=$((SECONDS + drain * 60)) n
+  while n=$(active_calls) && [[ ${n:-0} -gt 0 ]] && ((SECONDS < until)); do
+    say "waiting for $n calls to end"
+    sleep 15
+  done
+
+  say "installing $to"
+  local why=""
+  if ! playbook "$to"; then
+    why="the playbook of $to failed"
+  else
+    echo "$to" > "$STATE/version"
+    why=$(wait_healthy) || true
+  fi
+  if [[ -z $why ]]; then
+    record upgraded "$from" "$to" ""
+    app_rpc "QPBX.Release.upgrade_done(\"$to\")"
+    say "upgraded to $to"
+    # Kept: the new release and the one before it (a later rollback needs its packages).
+    for d in "$RELEASES"/*/; do
+      [[ $d == "$RELEASES/$to/" || $d == "$RELEASES/$from/" ]] || rm -rf "$d"
+    done
+    return 0
+  fi
+  say "failed: $why"
+  if roll_back "$from" "$snap"; then
+    record "rolled back" "$from" "$to" "$why"
+    app_rpc "QPBX.Release.upgrade_alert(\"upgrade_failed\", \"$to\", \"$(quote "$why"). The server is back on $from.\")"
+  else
+    record "rollback failed" "$from" "$to" "$why; $ROLLBACK_FAILED"
+    app_rpc "QPBX.Release.upgrade_alert(\"upgrade_failed\", \"$to\", \"$(quote "$why"). The rollback failed: $(quote "$ROLLBACK_FAILED").\")"
+  fi
+  return 1
+}
+
+rollback() {
+  local prev snap
+  prev=$(json "$WORK/state.json" 'd.get("previous", "")' 2>/dev/null) || true
+  [[ -n $prev ]] || die "no upgrade to roll back"
+  snap=$(ls -d "$WORK"/snapshots/*-"$prev"/ 2>/dev/null | sort | tail -1)
+  [[ -n $snap ]] || die "no snapshot from $prev"
+  if [[ ${1:-} != --yes ]]; then
+    read -r -p "Roll $(current) back to $prev (the database as it was before the upgrade, if it changed)? [y/N] " a
+    [[ $a == y || $a == Y ]] || exit 0
+  fi
+  local from
+  from=$(current)
+  roll_back "$prev" "${snap%/}" || { record "rollback failed" "$from" "$prev" "$ROLLBACK_FAILED"; exit 1; }
+  record "rolled back by hand" "$from" "$prev" ""
+}
+
+status() {
+  echo "Version:        $(current)"
+  if [[ -f $WORK/state.json ]]; then
+    json "$WORK/state.json" '"Last upgrade:   %s, %s to %s%s (%s)" % (d["last"]["result"], d["last"]["from"], d["last"]["to"], ": " + d["last"]["reason"] if d["last"]["reason"] else "", d["last"]["at"])' 2>/dev/null || true
+  else
+    echo "Last upgrade:   none"
+  fi
+  local latest
+  if latest=$(latest_tag 2>/dev/null) && [[ -n $latest ]]; then
+    if newer "$latest" "$(current)"; then echo "Newest release: $latest (qpbx upgrade installs it)"; else echo "Newest release: $latest (installed)"; fi
+  else
+    echo "Newest release: could not be checked"
+  fi
+  local auto
+  auto=$(/usr/local/sbin/qpbx eval 'QPBX.Release.auto_update()' 2>/dev/null | tail -1) || true
+  [[ -n $auto ]] && echo "Automatic:      ${auto% *} at ${auto#* }:00 (server time; portal: Settings > Updates)"
+}
+
+auto() {
+  local setting mode hour latest
+  setting=$(/usr/local/sbin/qpbx eval 'QPBX.Release.auto_update()' 2>/dev/null | tail -1) || exit 0
+  mode=${setting% *} hour=${setting#* }
+  [[ $mode != off ]] || exit 0
+  [[ $((10#$(date +%H))) == "$hour" ]] || exit 0
+  latest=$(latest_tag) || exit 0
+  newer "$latest" "$(current)" || exit 0
+  case $mode in
+    notify) app_rpc "QPBX.Release.upgrade_alert(\"release_available\", \"$latest\", \"Run qpbx upgrade on the server to install it.\")" ;;
+    security) AUTO_SECURITY_ONLY=1 upgrade --version "$latest" --auto ;;
+    all) upgrade --version "$latest" --auto ;;
+  esac
+}
+
+cmd=${1:-status}
+shift || true
+case $cmd in
+  upgrade) lock; upgrade "$@" ;;
+  rollback) lock; rollback "$@" ;;
+  status) status ;;
+  auto) lock; auto ;;
+  *) echo "usage: qpbx upgrade|rollback|status" >&2; exit 2 ;;
+esac

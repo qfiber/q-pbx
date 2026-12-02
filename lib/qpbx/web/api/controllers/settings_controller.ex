@@ -1,6 +1,7 @@
 defmodule QPBX.Web.Api.SettingsController do
   @moduledoc """
-  Platform settings (platform keys): outgoing email, the sign-in human check and push (the
+  Platform settings (platform keys): outgoing email, the sign-in human check, automatic
+  updates (`auto_update`: off, notify, security, all; `auto_update_hour`) and push (the
   provider and the gateway's address; tenants have their own tokens); a test email.
   Passwords and secrets can be set but are never returned.
   """

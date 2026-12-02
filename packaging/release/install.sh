@@ -17,12 +17,15 @@
 #   --version TAG    install that release (default: the latest)
 #   --bundle FILE    install from a downloaded bundle instead of GitHub (with FILE.sig next to it)
 #   --key FILE       trust this public key (armored) instead of the release key (tests, forks)
+#   --source URL     releases from URL instead of GitHub (tests): URL/latest holds the newest
+#                    tag, URL/<tag>/ the bundle and its .sig; qpbx upgrade uses it too
 #
 # Answers: QPBX_DOMAIN, QPBX_ADMIN_EMAIL, QPBX_ADMIN_NAME, QPBX_MANAGEMENT_IPS (comma separated),
 # QPBX_CERT_MODE (per_host, wildcard, selfsigned), QPBX_ACME_EMAIL, QPBX_ACME_DNS_PROVIDER and
 # QPBX_ACME_DNS_ENV (wildcard: e.g. dns_cf and "CF_Token=... CF_Zone_ID=..."), QPBX_SMTP_HOST,
 # QPBX_SMTP_PORT, QPBX_SMTP_USERNAME, QPBX_SMTP_PASSWORD, QPBX_MAIL_FROM, QPBX_BACKUP_HOST and
-# QPBX_BACKUP_PASSWORD (optional).
+# QPBX_BACKUP_PASSWORD (optional), QPBX_AUTO_UPDATES (off, notify, security, all) and
+# QPBX_UPDATE_HOUR (0-23, server time; both changed later in the portal).
 set -euo pipefail
 
 REPO=qfiber/q-pbx
@@ -31,6 +34,7 @@ ANSWERS=$STATE/answers.env
 VERSION=latest
 BUNDLE=""
 KEY_FILE=""
+SOURCE=""
 YES=0
 GIVEN=""
 
@@ -50,6 +54,7 @@ while [[ $# -gt 0 ]]; do
     --version) VERSION=$2; shift 2 ;;
     --bundle) BUNDLE=$2; shift 2 ;;
     --key) KEY_FILE=$2; shift 2 ;;
+    --source) SOURCE=${2%/}; shift 2 ;;
     -h | --help) sed -n '2,27p' "$0"; exit 0 ;;
     *) die "unknown option $1 (see --help)" ;;
   esac
@@ -97,8 +102,9 @@ ask() {
 ## 1. The machine
 
 say "Checking this server"
-. /etc/os-release
-[[ ${ID:-} == debian && ${VERSION_ID:-} == 13 ]] || die "Q-PBX needs Debian 13 (this is ${PRETTY_NAME:-unknown})"
+# In a subshell: os-release sets VERSION, which would replace the release to install.
+os=$(. /etc/os-release && echo "${ID:-}-${VERSION_ID:-} ${PRETTY_NAME:-unknown}")
+[[ ${os%% *} == debian-13 ]] || die "Q-PBX needs Debian 13 (this is ${os#* })"
 [[ $(dpkg --print-architecture) == amd64 ]] || die "Q-PBX needs an amd64 machine"
 cpus=$(nproc)
 mem=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
@@ -150,6 +156,10 @@ if [[ -n ${A[QPBX_BACKUP_HOST]} && -z ${A[QPBX_BACKUP_PASSWORD]:-} ]]; then
   A[QPBX_BACKUP_PASSWORD]=$(head -c 24 /dev/urandom | base64 | tr -d '/+=')
   echo "  Backup password (keep a copy OFF this server; a restore needs it): ${A[QPBX_BACKUP_PASSWORD]}"
 fi
+ask QPBX_AUTO_UPDATES "Automatic updates: off, notify (an alert when a release is out), security (install security releases), all" "notify"
+[[ ${A[QPBX_AUTO_UPDATES]} =~ ^(off|notify|security|all)$ ]] || die "automatic updates: off, notify, security or all"
+ask QPBX_UPDATE_HOUR "Hour for automatic updates (0-23, server time)" "3"
+[[ ${A[QPBX_UPDATE_HOUR]} =~ ^([0-9]|1[0-9]|2[0-3])$ ]] || die "the hour is 0 to 23"
 save
 echo "  Answers saved in $ANSWERS (root only)."
 
@@ -193,7 +203,12 @@ if [[ -n $BUNDLE ]]; then
   cp "$BUNDLE" "$work/qpbx-bundle.tar.gz"
   cp "$BUNDLE.sig" "$work/qpbx-bundle.tar.gz.sig" || die "no signature $BUNDLE.sig"
 else
-  if [[ $VERSION == latest ]]; then
+  [[ -n $SOURCE ]] || SOURCE=$(cat "$STATE/source" 2>/dev/null || true)
+  if [[ -n $SOURCE ]]; then
+    echo "$SOURCE" > "$STATE/source"
+    [[ $VERSION != latest ]] || VERSION=$(curl -fsS "$SOURCE/latest") || die "could not reach $SOURCE"
+    base="$SOURCE/$VERSION"
+  elif [[ $VERSION == latest ]]; then
     base="https://github.com/$REPO/releases/latest/download"
   else
     base="https://github.com/$REPO/releases/download/$VERSION"
@@ -211,6 +226,8 @@ gpg --batch --dearmor < <(echo "$key") > "$work/key.gpg" 2>/dev/null || die "the
 gpgv --keyring "$work/key.gpg" "$work/qpbx-bundle.tar.gz.sig" "$work/qpbx-bundle.tar.gz" 2>/dev/null \
   || die "the release's signature does not match: not installing"
 echo "  Signature checked"
+# qpbx upgrade checks every later release against this key.
+cp "$work/key.gpg" "$STATE/release-key.gpg"
 tar xzf "$work/qpbx-bundle.tar.gz" -C "$work"
 release=$(ls -d "$work"/qpbx-*/ | head -1)
 version=$(cat "$release/VERSION")
@@ -278,13 +295,22 @@ backup_ready() {
   echo ls | timeout 15 sftp -q -b - -i /etc/qpbx-backup/id_ed25519 -o BatchMode=yes \
     -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile="$STATE/backup_known_hosts" "qpbx-backup@$host" >/dev/null 2>&1
 }
-# The extra variables that switch backups on (an array: the JSON holds spaces).
-backup_vars() {
-  python3 -c 'import json,sys; print(json.dumps({"qpbx_backup_enabled": True, "qpbx_backup_host": sys.argv[1], "qpbx_backup_password": sys.argv[2]}))' \
-    "${A[QPBX_BACKUP_HOST]}" "${A[QPBX_BACKUP_PASSWORD]}"
+# Backups on in the saved variables (qpbx upgrade runs the playbook with them too).
+backups_into_vars() {
+  python3 - "$STATE/vars.json" "${A[QPBX_BACKUP_HOST]}" "${A[QPBX_BACKUP_PASSWORD]}" <<'PY'
+import json, sys
+path, host, password = sys.argv[1:]
+v = json.load(open(path))
+v.update(qpbx_backup_enabled=True, qpbx_backup_host=host, qpbx_backup_password=password)
+json.dump(v, open(path, "w"))
+PY
 }
 
-if backup_ready; then run_playbook -e "$(backup_vars)"; else run_playbook; fi
+first_install=1
+[[ -f $STATE/version ]] && first_install=0
+backup_ready && backups_into_vars
+run_playbook
+echo "$version" > "$STATE/version"
 backups_on=0
 if [[ -n ${A[QPBX_BACKUP_HOST]} ]]; then
   if [[ ! -f /etc/qpbx-backup/id_ed25519 ]]; then
@@ -293,7 +319,7 @@ if [[ -n ${A[QPBX_BACKUP_HOST]} ]]; then
     chown postgres:postgres /etc/qpbx-backup/id_ed25519 && chmod 600 /etc/qpbx-backup/id_ed25519
   fi
   if backup_ready; then
-    grep -q 'qpbx-backup-db' <(systemctl list-timers --all 2>/dev/null) || { say "Switching backups on"; run_playbook -e "$(backup_vars)"; }
+    grep -q 'qpbx-backup-db' <(systemctl list-timers --all 2>/dev/null) || { say "Switching backups on"; backups_into_vars; run_playbook; }
     backups_on=1
   fi
 fi
@@ -305,6 +331,9 @@ email=${A[QPBX_ADMIN_EMAIL]}
 link=$(qpbx eval "QPBX.Release.setup_link(\"$email\")" 2>/dev/null | tail -1) \
   || link=$(qpbx eval "QPBX.Release.create_platform_admin(\"$email\", \"${A[QPBX_ADMIN_NAME]}\")" | tail -1)
 
+# Automatic updates: the answer on the first install; later the portal's setting wins.
+[[ $first_install == 1 ]] && qpbx eval "QPBX.Release.set_auto_update(\"${A[QPBX_AUTO_UPDATES]}\", ${A[QPBX_UPDATE_HOUR]})" >/dev/null
+
 say "Q-PBX $version is installed"
 cat <<DONE
   Portal:      https://portal.$domain/platform
@@ -312,6 +341,7 @@ cat <<DONE
     $link
   Phones:      sip.$domain (UDP and TCP 5060, TLS 5061)
   Answers:     $ANSWERS (keep it private; run this installer again with the same answers to repair)
+  Updates:     qpbx upgrade (qpbx status shows the version and the newest release)
 DONE
 if [[ $backups_on == 1 ]]; then
   echo "  Backups:     nightly to ${A[QPBX_BACKUP_HOST]}; keep the backup password off this server"

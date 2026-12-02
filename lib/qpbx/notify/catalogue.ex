@@ -12,7 +12,7 @@ defmodule QPBX.Notify.Catalogue do
   """
   @notices ~w(login_new_ip failed_2fa usage_threshold usage_summary missed_call voicemail)
   @conditions ~w(service_down queue_backlog trunk_down disk backup_failed certificate_expiring
-                 device_offline failover)
+                 device_offline failover upgrade_failed release_available)
   @categories ~w(security health usage operations personal)
   @severities ~w(info warning critical)
 
@@ -32,6 +32,8 @@ defmodule QPBX.Notify.Catalogue do
     "call_quality" => {"health", "warning", [:platform_admins]},
     "disk" => {"health", "warning", [:platform_admins]},
     "backup_failed" => {"health", "warning", [:platform_admins]},
+    "upgrade_failed" => {"health", "critical", [:platform_admins]},
+    "release_available" => {"operations", "info", [:platform_admins]},
     "certificate_expiring" => {"health", "warning", [:platform_admins]},
     "usage_threshold" => {"usage", "info", [:tenant_admins]},
     "limit_reached" => {"usage", "critical", [:tenant_admins]},

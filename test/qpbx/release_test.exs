@@ -41,4 +41,29 @@ defmodule QPBX.ReleaseTest do
     assert capture_io(fn -> QPBX.Release.revoke_sessions(user.email) end) =~ "ended 2 sessions"
     assert QPBX.Core.list_sessions(user) == []
   end
+
+  test "auto updates: set by the installer, printed for the upgrade timer; a bad value fails" do
+    QPBX.Release.set_auto_update("security", 4)
+    assert capture_io(fn -> QPBX.Release.auto_update() end) == "security 4\n"
+
+    assert {:error, cs} =
+             QPBX.Core.update_platform_settings(%{auto_update: "sometimes"}, {:system, "t"})
+
+    assert cs.errors[:auto_update]
+  end
+
+  test "upgrade alerts: a failed upgrade and a new release raise; a passed upgrade resolves them" do
+    scope = QPBX.Core.scope_for(platform_admin_fixture())
+    QPBX.Release.upgrade_alert("upgrade_failed", "v0.2.0", "the portal did not answer")
+    QPBX.Release.upgrade_alert("release_available", "v0.2.0", "qpbx upgrade installs it")
+    open = QPBX.Notify.list_alerts(scope, %{"state" => "open"})
+    assert Enum.map(open, & &1.kind) |> Enum.sort() == ["release_available", "upgrade_failed"]
+    assert Enum.find(open, &(&1.kind == "upgrade_failed")).severity == "critical"
+    QPBX.Release.upgrade_done("v0.2.0")
+    assert QPBX.Notify.list_alerts(scope, %{"state" => "open"}) == []
+  end
+
+  test "check_migrations passes when every migration is applied" do
+    assert QPBX.Release.check_migrations() in [nil, :ok]
+  end
 end

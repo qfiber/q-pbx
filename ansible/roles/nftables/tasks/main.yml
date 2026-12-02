@@ -61,6 +61,8 @@
 - name: Install package
   ansible.builtin.apt:
     deb: "/var/cache/qpbx/{{ qpbx_fwd_deb | basename }}"
+    # qpbx rollback installs the previous release's older package.
+    allow_downgrade: true
   notify: Restart qpbx-fwd
 
 - name: Unit for qpbx-fwd

@@ -35,6 +35,8 @@
 - name: Install package
   ansible.builtin.apt:
     deb: "/var/cache/qpbx/{{ qpbx_freeswitch_deb | basename }}"
+    # qpbx rollback installs the previous release's older package.
+    allow_downgrade: true
   notify: Restart freeswitch
 
 - name: Copy voice prompts package
@@ -46,6 +48,8 @@
 - name: Install voice prompts
   ansible.builtin.apt:
     deb: "/var/cache/qpbx/{{ qpbx_sounds_deb | basename }}"
+    # qpbx rollback installs the previous release's older package.
+    allow_downgrade: true
 
 - name: Config folders
   ansible.builtin.file:

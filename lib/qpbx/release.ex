@@ -9,7 +9,7 @@ defmodule QPBX.Release do
   """
   use Boundary,
     top_level?: true,
-    deps: [QPBX.Repo, QPBX.Core, QPBX.Firewall, QPBX.Web, QPBX.Migration]
+    deps: [QPBX.Repo, QPBX.Core, QPBX.Firewall, QPBX.Web, QPBX.Migration, QPBX.Notify]
 
   @app :qpbx
   @actor {:system, "cli"}
@@ -20,13 +20,7 @@ defmodule QPBX.Release do
   """
   def migrate do
     load()
-
-    # Only this short-lived migration process connects as the owner; with_repo/3 does not take
-    # connection options, so the repo's configuration is changed here.
-    if url = System.get_env("MIGRATION_DATABASE_URL") do
-      config = Application.get_env(@app, QPBX.Repo, [])
-      Application.put_env(@app, QPBX.Repo, Keyword.put(config, :url, url))
-    end
+    as_owner()
 
     for repo <- Application.fetch_env!(@app, :ecto_repos),
         do: {:ok, _, _} = Ecto.Migrator.with_repo(repo, &Ecto.Migrator.run(&1, :up, all: true))
@@ -109,6 +103,78 @@ defmodule QPBX.Release do
     end)
   end
 
+  ## Upgrades (`qpbx upgrade`, `qpbx-upgrade` in the app role)
+
+  @doc "Prints the automatic update setting and its hour: `all 3`."
+  def auto_update do
+    with_db(fn ->
+      s = QPBX.Core.platform_settings()
+      IO.puts("#{s.auto_update} #{s.auto_update_hour}")
+    end)
+  end
+
+  @doc "Sets automatic updates (`off`, `notify`, `security`, `all`) and their hour (the installer)."
+  def set_auto_update(mode, hour) do
+    with_db(fn ->
+      case QPBX.Core.update_platform_settings(
+             %{auto_update: mode, auto_update_hour: hour},
+             @actor
+           ) do
+        {:ok, _} -> :ok
+        {:error, cs} -> fail(inspect(cs.errors))
+      end
+    end)
+  end
+
+  @doc "Fails (exit 1) while a database migration is not applied (the upgrade's health check)."
+  def check_migrations do
+    load()
+    # Reading the migrations creates their table if missing: only the owner may.
+    as_owner()
+
+    {:ok, pending, _} =
+      Ecto.Migrator.with_repo(QPBX.Repo, fn repo ->
+        repo |> Ecto.Migrator.migrations() |> Enum.count(fn {state, _, _} -> state != :up end)
+      end)
+
+    if pending > 0, do: fail("#{pending} migrations not applied")
+  end
+
+  @doc """
+  In the running app (`qpbx rpc`): an upgrade failed and was rolled back (`upgrade_failed`,
+  `release_available` is notice that `version` is out). `qpbx rpc 'QPBX.Release.upgrade_alert(...)'`.
+  """
+  def upgrade_alert("upgrade_failed", version, message) do
+    {:ok, _} =
+      QPBX.Notify.raise_alert(%{
+        kind: "upgrade_failed",
+        key: "upgrade_failed",
+        title: "Upgrade to #{version} failed and was rolled back",
+        message: message
+      })
+
+    :ok
+  end
+
+  def upgrade_alert("release_available", version, message) do
+    {:ok, _} =
+      QPBX.Notify.raise_alert(%{
+        kind: "release_available",
+        key: "release_available:" <> version,
+        title: "Q-PBX #{version} is available",
+        message: message
+      })
+
+    :ok
+  end
+
+  @doc "In the running app: an upgrade to `version` passed; resolves the upgrade alerts."
+  def upgrade_done(version) do
+    QPBX.Notify.resolve_alert_key(nil, "upgrade_failed")
+    QPBX.Notify.resolve_alert_key(nil, "release_available:" <> version)
+    :ok
+  end
+
   @doc "Prints every tenant SIP domain, one per line (for per-hostname certificates)."
   def list_sip_domains do
     with_db(fn -> Enum.each(QPBX.Core.list_tenants(), &IO.puts(&1.sip_domain)) end)
@@ -164,6 +230,15 @@ defmodule QPBX.Release do
   end
 
   defp load, do: Application.load(@app)
+
+  # Only this short-lived process connects as the schema owner; with_repo/3 does not take
+  # connection options, so the repo's configuration is changed here.
+  defp as_owner do
+    if url = System.get_env("MIGRATION_DATABASE_URL") do
+      config = Application.get_env(@app, QPBX.Repo, [])
+      Application.put_env(@app, QPBX.Repo, Keyword.put(config, :url, url))
+    end
+  end
 
   @doc """
   Imports a FreePBX backup into the tenant with `slug` (`QPBX.Migration`), printing what carries

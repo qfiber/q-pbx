@@ -1,7 +1,8 @@
 defmodule QPBX.Web.Platform.SettingsLive do
   @moduledoc """
   Platform admin: the server's settings that used to need Ansible. Outgoing email (SMTP server,
-  login, sender) with a test email, and the human check on the sign-in pages. An empty field
+  login, sender) with a test email, the human check on the sign-in pages, automatic updates
+  (`qpbx upgrade`'s timer reads them) and mobile push. An empty field
   uses the installation's value (shown as its hint); passwords and secrets are never shown,
   and an empty one keeps what is saved. Changes apply at once.
   """
@@ -12,6 +13,7 @@ defmodule QPBX.Web.Platform.SettingsLive do
   @email_fields ~w(smtp_host smtp_port smtp_username smtp_password mail_from)
   @captcha_fields ~w(captcha_provider captcha_site_key captcha_secret pow_max_number)
   @push_fields ~w(push_provider push_url push_notifications)
+  @update_fields ~w(auto_update auto_update_hour)
 
   # Strength presets: numbers a browser searches, and the average time on a computer measured
   # at about 125,000 tries a second (quoted conservatively; phones are slower).
@@ -44,7 +46,8 @@ defmodule QPBX.Web.Platform.SettingsLive do
       settings: s,
       email_form: to_form(Core.change_platform_settings(s), as: :email),
       captcha_form: to_form(Core.change_platform_settings(s), as: :captcha),
-      push_form: to_form(Core.change_platform_settings(s), as: :push)
+      push_form: to_form(Core.change_platform_settings(s), as: :push),
+      update_form: to_form(Core.change_platform_settings(s), as: :update)
     )
   end
 
@@ -57,6 +60,12 @@ defmodule QPBX.Web.Platform.SettingsLive do
 
   def handle_event("validate_push", %{"push" => p}, socket),
     do: {:noreply, assign(socket, push_form: form(socket, p, @push_fields, :push))}
+
+  def handle_event("validate_update", %{"update" => p}, socket),
+    do: {:noreply, assign(socket, update_form: form(socket, p, @update_fields, :update))}
+
+  def handle_event("save_update", %{"update" => p}, socket),
+    do: save(socket, Map.take(p, @update_fields), :update_form, :update)
 
   def handle_event("save_push", %{"push" => p}, socket),
     do: save(socket, Map.take(p, @push_fields), :push_form, :push)
@@ -279,6 +288,41 @@ defmodule QPBX.Web.Platform.SettingsLive do
           >
             {gettext("Use the installation's settings")}
           </.button>
+        </.form_actions>
+      </.form>
+
+      <.form for={@update_form} id="update-form" phx-change="validate_update" phx-submit="save_update">
+        <.section
+          title={gettext("Updates")}
+          icon="hero-arrow-path"
+          hint={
+            gettext(
+              "New releases are installed by qpbx upgrade on the server: it checks the server and the release first, waits for calls to end, and puts the previous version back (and the database, if it changed) when anything fails after it, with an alert. Automatic updates run it at the chosen hour."
+            )
+          }
+        >
+          <div class="grid gap-4 sm:grid-cols-2 max-w-xl">
+            <.input
+              field={@update_form[:auto_update]}
+              type="select"
+              label={gettext("Automatic updates")}
+              options={[
+                {gettext("Off"), "off"},
+                {gettext("Only tell me (an alert)"), "notify"},
+                {gettext("Security releases only"), "security"},
+                {gettext("Every release"), "all"}
+              ]}
+            />
+            <.input
+              field={@update_form[:auto_update_hour]}
+              type="select"
+              label={gettext("At (server time)")}
+              options={for h <- 0..23, do: {String.pad_leading("#{h}", 2, "0") <> ":00", h}}
+            />
+          </div>
+        </.section>
+        <.form_actions>
+          <.button variant="primary" id="save-update">{gettext("Save")}</.button>
         </.form_actions>
       </.form>
 

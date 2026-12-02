@@ -3,6 +3,9 @@
 # each), the Ansible playbook and roles, and the Ansible collections they need (so the server
 # downloads nothing else); then signs it when a key is given.
 #   packaging/release/build-bundle.sh <version> [gpg key id]
+# QPBX_SECURITY=1 marks a security release (automatic updates set to "security" install it).
+# packaging/release/upgrade-from: the oldest version that can upgrade straight to this one
+# (raise it when a release needs a step in between; qpbx upgrade refuses to skip it).
 # Output in out/release/: qpbx-bundle.tar.gz, its .sig (detached, binary) and install.sh.
 set -euo pipefail
 version=${1:?version, e.g. v0.1.0}
@@ -29,6 +32,8 @@ for c in community/postgresql ansible/posix ansible/utils; do
   [[ -d $b/collections/ansible_collections/$c ]] || { echo "collection $c missing from the bundle" >&2; exit 1; }
 done
 echo "$version" > "$b/VERSION"
+cp "$root/packaging/release/upgrade-from" "$b/UPGRADE_FROM"
+[[ ${QPBX_SECURITY:-0} == 1 ]] && touch "$b/SECURITY"
 
 tar czf "$dest/qpbx-bundle.tar.gz" -C "$work" "qpbx-$version"
 # The installer carries the release's public key (packaging/release/qpbx-release.asc).

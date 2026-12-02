@@ -1,7 +1,7 @@
 # Installing Q-PBX on Debian 13
 
 > **Pre-alpha.** Q-PBX is not complete in any way, shape or form. Features are missing, things
-> change from one commit to the next, there is no upgrade command yet, and nothing
+> change from one commit to the next, upgrades can still break things, and nothing
 > here has been hardened by real-world use. Install it to try it, test it and give feedback, on a
 > server you can throw away. Do not use it for real phone service.
 
@@ -59,7 +59,8 @@ sudo bash install.sh --answers my-answers.env --yes
 with `KEY=value` lines: `QPBX_DOMAIN`, `QPBX_ADMIN_EMAIL`, `QPBX_ADMIN_NAME`,
 `QPBX_MANAGEMENT_IPS` (comma separated), `QPBX_CERT_MODE`, `QPBX_ACME_EMAIL`,
 `QPBX_ACME_DNS_PROVIDER` and `QPBX_ACME_DNS_ENV` (wildcard), `QPBX_SMTP_HOST`, `QPBX_SMTP_PORT`,
-`QPBX_SMTP_USERNAME`, `QPBX_SMTP_PASSWORD`, `QPBX_MAIL_FROM`, `QPBX_BACKUP_HOST`. `--version
+`QPBX_SMTP_USERNAME`, `QPBX_SMTP_PASSWORD`, `QPBX_MAIL_FROM`, `QPBX_BACKUP_HOST`,
+`QPBX_AUTO_UPDATES` (`off`, `notify`, `security`, `all`) and `QPBX_UPDATE_HOUR`. `--version
 v0.1.0` installs a given release instead of the latest.
 
 **Backups:** with a backup server, the installer prints this server's SSH key and a backup
@@ -94,9 +95,27 @@ OpenAPI document at `/v1/openapi.json`); API keys are made in the portal.
 
 ## Updating
 
-Pre-alpha: there is no upgrade command yet (it is the next task). To update, run the newest
-release's installer again on the server; it keeps your answers. Database migrations run on their
-own. An update can still break things: keep backups.
+On the server:
+
+```sh
+sudo qpbx status     # the version, the last upgrade and its result, the newest release
+sudo qpbx upgrade    # to the newest release (--version v0.2.0 for a given one)
+```
+
+Before it starts, `qpbx upgrade` checks the disk space, that the database, FreeSWITCH and
+Kamailio are healthy, that backups are not failing, the release's signature and that the
+release can be reached straight from your version (it says which one to install first if not).
+It saves the database and `/etc/qpbx`, waits up to 10 minutes for calls to end (`--drain
+MINUTES`), installs, and checks that everything works (services, the portal, SIP, FreeSWITCH,
+the database). If anything fails, it puts the previous version back (and the database as it
+was, if it changed), and the platform administrators get an alert. `sudo qpbx rollback` goes
+back to the version before the last upgrade by hand.
+
+**Automatic updates** (asked by the installer, changed in the portal under Administration >
+Settings > Updates): off, notify (an alert when a release is out), security releases only, or
+every release, at a chosen hour. They run the same `qpbx upgrade` with its checks and rollback.
+
+Pre-alpha: an update can still break things. Keep backups.
 
 ## From source (developers)
 

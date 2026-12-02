@@ -43,6 +43,8 @@
 - name: Install package
   ansible.builtin.apt:
     deb: "/var/cache/qpbx/{{ qpbx_app_deb | basename }}"
+    # qpbx rollback installs the previous release's older package.
+    allow_downgrade: true
   notify: Restart qpbx
 
 - name: Extra certificate authorities for outbound requests (webhooks)
@@ -79,6 +81,10 @@
     content: |
       #!/bin/sh
       # Usage: qpbx eval 'QPBX.Release.setup_link("someone@example.com")'
+      # qpbx upgrade | rollback | status: qpbx-upgrade (servers set up by the installer).
+      case "$1" in
+        upgrade | rollback | status) exec /usr/local/sbin/qpbx-upgrade "$@" ;;
+      esac
       set -a
       . /etc/qpbx/qpbx.env
       set +a
@@ -87,6 +93,45 @@
       # Debian 13) may be closed to qpbx.
       cd {{ qpbx_data_dir }}
       exec runuser -u qpbx -- /opt/qpbx/bin/qpbx "$@"
+
+- name: Upgrade command (qpbx upgrade, rollback, status)
+  ansible.builtin.copy:
+    src: qpbx-upgrade
+    dest: /usr/local/sbin/qpbx-upgrade
+    mode: "0750"
+
+- name: Automatic updates (hourly; the portal's setting decides what happens)
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item.name }}"
+    mode: "0644"
+    content: "{{ item.content }}"
+  loop:
+    - name: qpbx-auto-upgrade.service
+      content: |
+        [Unit]
+        Description=Q-PBX automatic updates (qpbx upgrade)
+        After=qpbx.service
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/local/sbin/qpbx-upgrade auto
+    - name: qpbx-auto-upgrade.timer
+      content: |
+        [Unit]
+        Description=Q-PBX automatic updates, hourly
+        [Timer]
+        OnCalendar=*-*-* *:05:00
+        Persistent=false
+        [Install]
+        WantedBy=timers.target
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Automatic updates timer on
+  ansible.builtin.systemd_service:
+    name: qpbx-auto-upgrade.timer
+    enabled: true
+    state: started
+    daemon_reload: true
 
 - name: Wrap the current master key with KMS (the key itself does not change)
   ansible.builtin.command:

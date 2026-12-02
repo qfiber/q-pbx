@@ -2,6 +2,29 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-02: Upgrades replay the release's playbook; rollback restores a dump (4-23)
+
+What: `qpbx upgrade` (a root script shipped by the app role, `/usr/local/sbin/qpbx-upgrade`)
+upgrades by running the new release's own playbook with the installer's saved variables, and
+rolls back by running the previous release's playbook (kept in `/opt/qpbx-install/<version>`;
+the package tasks allow downgrades). The database is saved with `pg_dump` right before and
+restored (dropped, recreated, `pg_restore`) only when the highest migration changed. Health
+after: services, the portal's health details through nginx (the critical components only),
+a SIP OPTIONS answer, FreeSWITCH, migrations, within 5 minutes. Automatic updates: an hourly
+timer; the mode and hour are platform settings (portal), the installer's answer the first
+value. Security releases: an annotated tag whose message says `[security]`; the oldest
+version that can upgrade straight to a release: `packaging/release/upgrade-from`. Releases
+are published as normal releases, not pre-releases (GitHub's "latest" skips pre-releases).
+Why: the playbook already makes a server match a release exactly, configuration included, so
+the same path upgrades, downgrades and repairs. A dump taken seconds before is the exact state
+to go back to, needs no backup server, and restores in seconds at this size; pgBackRest stays
+for disasters. Only the critical components gate an upgrade, so a carrier that is down does
+not block one. Rejected: apt upgrades of the packages alone (the configuration would not
+follow, and a rollback would leave new configuration with old code); restoring through
+pgBackRest point-in-time recovery (needs backups configured and takes the whole cluster back);
+a rollback that keeps new migrations (old code on a newer schema); the update mode in a file on
+the server (the portal must be able to change it).
+
 ## 2026-12-02: The installer's release bundle and signature (4-22)
 
 What: a release is one bundle (`qpbx-bundle.tar.gz`: the four packages, the playbook and roles,

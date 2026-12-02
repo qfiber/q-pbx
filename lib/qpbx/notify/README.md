@@ -34,8 +34,12 @@ language's direction). Emails carry no credit.
   alert with the same key (per tenant, or platform) is the same alert: the repeat is counted
   (`count`), and recipients hear of repeats at most every 15 minutes ("37 more since 14:02"),
   and not at all once it is acknowledged, or for a condition (`Catalogue.condition?/1`: trunk
-  down, service down, phone offline, disk, certificate, backups, job backlog), which is the
-  same state seen again (after a restart, say), not news.
+  down, service down, phone offline, disk, certificate, backups, job backlog, a failed upgrade,
+  a release available), which is the same state seen again (after a restart, say), not news.
+  Upgrades (`qpbx upgrade`, through `QPBX.Release`): `upgrade_failed` (critical, key
+  `upgrade_failed`) when an upgrade was rolled back, `release_available` (info, key
+  `release_available:<version>`) from automatic updates set to notify or security; an upgrade
+  that passes resolves both.
   `resolve_alert_key(tenant_id, key)`: the problem went away.
 - States: open, acknowledged, resolved. Acknowledging tells webhooks only; resolving tells
   everyone told of the alert ("back to normal").
