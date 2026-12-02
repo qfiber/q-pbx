@@ -643,7 +643,7 @@ The model is organized into Phoenix contexts; every table except the platform on
 
 ## Build phases and acceptance criteria
 
-Version 1.0 is phases 1 to 4 and ends with one real tenant migrated from FreePBX and running in production. Phases 5 to 12 are built one at a time after that. A phase is done only when its criteria pass on the lab setup (one Debian 13 server with the full stack, a Grandstream phone, an HT8xx with a fax machine, Meow on desktop and mobile, and one real carrier trunk) and its automated call tests pass in CI.
+Version 1.0 is phases 1 to 4 and ends with one real tenant migrated from FreePBX and running in production. Phases 5 to 13 are built one at a time after that. A phase is done only when its criteria pass on the lab setup (one Debian 13 server with the full stack, a Grandstream phone, an HT8xx with a fax machine, Meow on desktop and mobile, and one real carrier trunk) and its automated call tests pass in CI.
 
 **Automated call testing**
 
@@ -725,6 +725,12 @@ Version 1.0 is phases 1 to 4 and ends with one real tenant migrated from FreePBX
      1. An MCP server over the `/v1` API: tools to find calls and their paths, fetch recordings and voicemail, read and change IVRs and routing, place and control calls; authenticated by a tenant API key (only that tenant, only its scopes), read-only keys by default and a separate key for changes.
      2. Transcription of recordings and voicemail, so agents analyse text (the open question below: a local model or an external service, chosen per tenant because recordings are private).
      3. Live audio: FreeSWITCH streams a call's audio as it happens (an audio fork to a WebSocket) to streaming transcription, for live analysis; with consent and caller notice decided first.
+   - *Done when:* to be defined with the design.
+
+13. **Enterprise identity** (after 1.0; decided 2026-12-02)
+   - Single sign-on with OpenID Connect, set per tenant (Microsoft Entra ID, Active Directory through ADFS, Google, Okta, Keycloak): the tenant's allowed email domains, directory groups mapped to Q-PBX roles, accounts created on first sign-in. Two-factor authentication moves to the identity provider for those accounts; local accounts keep Q-PBX's own. A local platform administrator always works (when a provider is down).
+   - User provisioning with SCIM 2.0: the directory creates, updates and disables users (and optionally their extensions); disabling someone revokes their sessions at once.
+   - SAML and direct LDAP to a domain controller only when a customer asks (Entra ID and ADFS speak OpenID Connect; LDAP from a hosted PBX needs a tunnel into each customer's network).
    - *Done when:* to be defined with the design.
 
 The order after 1.0 can change with what paying tenants ask for first. Direct APNs/FCM push and custom tenant domains are built when an operator needs them.

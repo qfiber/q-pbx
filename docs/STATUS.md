@@ -1291,6 +1291,8 @@ None. Answers are recorded in `docs/DECISIONS.md` (2026-11-27).
 - Added 2026-12-01 at the user's request: 4-20 Debian 13 (the later tasks moved by one); 4-22
   installer and 4-23 upgrades with automatic rollback and optional automatic updates (the later
   tasks moved by two more).
+- Enterprise identity (decided 2026-12-02, after 1.0): single sign-on (OpenID Connect, per tenant)
+  and SCIM provisioning; phase 13 in the spec.
 - AI integrations (decided 2026-12-01, after 1.0): an MCP server over the API, then transcription,
   then live audio; phase 12 in the spec.
 
