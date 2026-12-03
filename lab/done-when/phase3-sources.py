@@ -11,32 +11,29 @@
 
 usage: phase3-sources.py <vm-ip>   (takes about five minutes)
 """
-import json, os, re, shlex, ssl, subprocess, sys, time, urllib.error, urllib.request
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
+import qpbx_lab as lab  # noqa: E402
+from qpbx_lab import RUN, check, results  # noqa: E402
 
 VM = sys.argv[1]
-LAB = os.path.expanduser("~/.local/share/qpbx-lab")
 HERE = os.path.dirname(os.path.abspath(__file__))
-SSH = ["ssh", "-o", "IdentitiesOnly=yes", "-i", f"{LAB}/id_ed25519", "-o", f"UserKnownHostsFile={LAB}/known_hosts", f"debian@{VM}"]
+SSH = lab.ssh_to(VM)
 BASE = "https://portal.pbx.lab.test"
-RUN = format(int(time.time()), "x")
+lab.point_lab_names_at(VM)  # no hosts file needed
 SLUG = f"src-{RUN}"
-CTX = ssl.create_default_context()
-CTX.check_hostname, CTX.verify_mode = False, ssl.CERT_NONE  # the portal's self-signed lab certificate
-results = []
-
-
-def check(name, ok, detail=""):
-    ok = bool(ok)
-    results.append(ok)
-    print(f"{'PASS' if ok else 'FAIL'}  {name}" + (f"  ({detail})" if detail else ""), flush=True)
+CTX = lab.insecure_tls()
 
 
 def app(code):
-    p = subprocess.run(SSH + ["sudo /usr/local/sbin/qpbx rpc " + shlex.quote(code)], capture_output=True, text=True)
-    m = re.search(r"JSON(.*)$", p.stdout, re.M)
-    if not m:
-        raise SystemExit("app call failed:\n" + p.stdout + p.stderr)
-    return json.loads(m.group(1))
+    return lab.app(SSH, code)
 
 
 def api(key, method, path, body=None):

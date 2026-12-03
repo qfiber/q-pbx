@@ -10,12 +10,13 @@
 # with lab/tools/static-ip.sh and rerun the installer there, which reconfigures it).
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-LAB=~/.local/share/qpbx-lab
+# shellcheck source=SCRIPTDIR/../lib/lab.sh
+. "$(dirname "$0")/../lib/lab.sh"
 NAME=qpbx-template
 IP=${QPBX_TEMPLATE_IP:-192.168.10.240}
 DOMAIN=tpl.lab.test
 export LIBVIRT_DEFAULT_URI=qemu:///system
-K=(-o IdentitiesOnly=yes -i "$LAB/id_ed25519" -o UserKnownHostsFile="$LAB/known_hosts" -o StrictHostKeyChecking=accept-new)
+K=("${LAB_SSH[@]}" -o StrictHostKeyChecking=accept-new)
 
 wait_ssh() {
   for _ in $(seq 90); do ssh "${K[@]}" -o ConnectTimeout=2 "debian@$IP" true 2>/dev/null && return 0; sleep 2; done
@@ -32,6 +33,7 @@ case ${1:-} in
     wait_ssh
     scp -q "${K[@]}" "$bundle"/{install.sh,qpbx-bundle.tar.gz,qpbx-bundle.tar.gz.sig} "debian@$IP:/tmp/"
     scp -q "${K[@]}" "$key" "debian@$IP:/tmp/release.asc"
+    # shellcheck disable=SC2087 # the answers are filled in here, on purpose
     ssh "${K[@]}" "debian@$IP" "cat > /tmp/answers.env" <<ANS
 QPBX_DOMAIN="$DOMAIN"
 QPBX_ADMIN_EMAIL="admin@$DOMAIN"

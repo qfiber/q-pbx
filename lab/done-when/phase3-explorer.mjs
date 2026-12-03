@@ -7,13 +7,13 @@ import puppeteer from "puppeteer-core";
 import { writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { reporter, sshTo } from "./lib.mjs";
+import { reporter, rpcVia, sshTo } from "./lib.mjs";
 
 const vm = process.argv[2];
 const ssh = sshTo(vm);
 const { check, done } = reporter();
 const run = Date.now().toString(36);
-const rpc = (code) => JSON.parse(ssh(`sudo /usr/local/sbin/qpbx rpc '${code.replace(/'/g, "'\\''")}'`).match(/JSON(.*)$/m)[1]);
+const rpc = rpcVia(ssh);
 const cleanup = `for t <- QPBX.Core.list_tenants(), String.starts_with?(t.slug, "apix-"), do: QPBX.Repo.delete!(t)`;
 
 const { token, wtoken, ext } = rpc(`${cleanup}

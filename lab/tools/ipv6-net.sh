@@ -9,14 +9,15 @@
 #                                                    when no VM uses it any more
 set -euo pipefail
 export LIBVIRT_DEFAULT_URI=qemu:///system
-LAB=~/.local/share/qpbx-lab
+# shellcheck source=SCRIPTDIR/../lib/lab.sh
+. "$(dirname "$0")/../lib/lab.sh"
 NET=qpbx-v6
 PREFIX=fd51:7b0
 action=${1:?up|down} vm=${2:?vm name} ip4=${3:?vm IPv4}
 ip6="$PREFIX::${ip4##*.}"
 # The card's address is fixed per VM, so its netplan file finds it again.
 mac=$(printf '52:54:00:6b:00:%02x' "${ip4##*.}")
-SSH=(ssh -o IdentitiesOnly=yes -i "$LAB/id_ed25519" -o UserKnownHostsFile="$LAB/known_hosts" "debian@$ip4")
+SSH=(ssh "${LAB_SSH[@]}" "debian@$ip4")
 
 case $action in
   up)

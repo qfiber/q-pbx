@@ -9,10 +9,16 @@ spec's four conditions with the checks behind each.
 
 usage: phase3.py <vm-ip> <receiver-vm-ip>   (about 20 minutes)
 """
-import os, re, subprocess, sys, time
+import os
+import re
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
+from qpbx_lab import LAB  # noqa: E402
 
 VM, RX = sys.argv[1], sys.argv[2]
-LAB = os.path.expanduser("~/.local/share/qpbx-lab")
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 

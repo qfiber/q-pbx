@@ -12,36 +12,32 @@ end unless KEEP=1.
 
 usage: phase2-restore.py <lab-vm-ip>
 """
-import hashlib, json, os, re, shlex, subprocess, sys, tempfile, time
+import hashlib
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
+import qpbx_lab as lab  # noqa: E402
+from qpbx_lab import LAB, RUN, check, results  # noqa: E402
 
 SRC = sys.argv[1]
-LAB = os.path.expanduser("~/.local/share/qpbx-lab")
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-RUN = format(int(time.time()), "x")
-results = []
-
-
-def check(name, ok, detail=""):
-    ok = bool(ok)
-    results.append(ok)
-    print(f"{'PASS' if ok else 'FAIL'}  {name}" + (f"  ({detail})" if detail else ""), flush=True)
 
 
 def ssh_args(ip):
-    return ["ssh", "-o", "IdentitiesOnly=yes", "-i", f"{LAB}/id_ed25519", "-o", f"UserKnownHostsFile={LAB}/known_hosts",
-            "-o", "StrictHostKeyChecking=accept-new", f"debian@{ip}"]
+    return lab.ssh_to(ip, accept_new=True)
 
 
 def ssh(ip, cmd):
-    return subprocess.run(ssh_args(ip) + [cmd], capture_output=True, text=True)
+    return lab.run(lab.ssh_to(ip, accept_new=True), cmd)
 
 
 def app(ip, code):
-    p = ssh(ip, "sudo /usr/local/sbin/qpbx rpc " + shlex.quote(code))
-    m = re.search(r"JSON(.*)$", p.stdout, re.M)
-    if not m:
-        raise SystemExit("app call failed:\n" + p.stdout + p.stderr)
-    return json.loads(m.group(1))
+    return lab.app(lab.ssh_to(ip, accept_new=True), code)
 
 
 AUDIO_HEX = hashlib.sha256(RUN.encode()).hexdigest() * 40  # known bytes, as hex
@@ -91,7 +87,7 @@ play = subprocess.run(["ansible-playbook", "-i", inv, "restore.yml", "-e", "qpbx
                       cwd=f"{ROOT}/ansible", capture_output=True, text=True, env=dict(os.environ, ANSIBLE_DEPRECATION_WARNINGS="False"))
 restore_secs = time.time() - t0
 open(f"{LAB}/work/restore-play.log", "w").write(play.stdout + play.stderr)
-recap = [l for l in play.stdout.splitlines() if "ok=" in l]
+recap = [ln for ln in play.stdout.splitlines() if "ok=" in ln]
 check("restore.yml onto the fresh VM", play.returncode == 0, f"{restore_secs / 60:.1f} min; " + " | ".join(recap))
 
 # 3. The restored server.
@@ -118,10 +114,10 @@ finally:
         ssh("192.168.10.84", f"sudo sed -i '\\|{pub[1]}|d' /etc/ssh/qpbx-backup.authorized_keys")
     if os.environ.get("KEEP") != "1":
         subprocess.run([f"{ROOT}/lab/create-vm.sh", "destroy"], env=env, capture_output=True)
-    app(SRC, f'''
+    app(SRC, '''
 for t <- QPBX.Core.list_tenants(), String.starts_with?(t.slug, "restore-"), do: QPBX.Repo.delete!(t)
 for p <- QPBX.Core.list_plans(), String.starts_with?(p.name, "restore-"), do: QPBX.Repo.delete!(p)
-IO.puts("JSON{{}}")''')
+IO.puts("JSON{}")''')
 
 failed = results.count(False)
 print(f"\n{len(results) - failed} passed, {failed} failed.")

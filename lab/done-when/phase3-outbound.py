@@ -8,21 +8,23 @@ refused, and so is a redirect from the receiver to an inside address.
 
 usage: phase3-outbound.py <vm-ip> <receiver-vm-ip>
 """
-import json, os, re, shlex, subprocess, sys, time
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
+import qpbx_lab as lab  # noqa: E402
+from qpbx_lab import LAB, check, results  # noqa: E402
 
 VM, RX = sys.argv[1], sys.argv[2]
-LAB = os.path.expanduser("~/.local/share/qpbx-lab")
 HERE = os.path.dirname(os.path.abspath(__file__))
-SSH = ["ssh", "-o", "IdentitiesOnly=yes", "-i", f"{LAB}/id_ed25519", "-o", f"UserKnownHostsFile={LAB}/known_hosts"]
+SSH = lab.SSH_OPTS
 PORT = 18443
 CA = os.path.join(LAB, "lab-ca")
-results = []
-
-
-def check(name, ok, detail=""):
-    ok = bool(ok)
-    results.append(ok)
-    print(f"{'PASS' if ok else 'FAIL'}  {name}" + (f"  ({detail})" if detail else ""), flush=True)
 
 
 def fetch(method, url):

@@ -34,15 +34,15 @@ for lib in sofia-sip spandsp; do
   cd $src/$lib
   step ./bootstrap.sh
   step ./configure --prefix=$PREFIX
-  step make -j$JOBS
+  step make -j"$JOBS"
   step make install
 done
 cd $src
 step curl -fsSL -o libshout.tar.gz "https://downloads.xiph.org/releases/libshout/libshout-$SHOUT_VERSION.tar.gz"
 echo "$SHOUT_SHA256  libshout.tar.gz" | sha256sum -c --quiet
-tar xzf libshout.tar.gz && cd libshout-$SHOUT_VERSION
+tar xzf libshout.tar.gz && cd "libshout-$SHOUT_VERSION"
 step ./configure --prefix=$PREFIX --disable-theora --disable-examples --disable-tools
-step make -j$JOBS
+step make -j"$JOBS"
 step make install
 cd $src
 export PKG_CONFIG_PATH=$PREFIX/lib/pkgconfig LD_LIBRARY_PATH=$PREFIX/lib
@@ -56,7 +56,7 @@ step ./configure --prefix=$PREFIX --disable-libvpx --disable-libyuv --without-pn
   --with-rundir=/run/freeswitch --with-logfiledir=/var/log/freeswitch --with-dbdir=/var/lib/freeswitch/db \
   --with-storagedir=/var/lib/freeswitch/storage --with-recordingsdir=/var/lib/qpbx/recordings \
   LDFLAGS="-Wl,-rpath,$PREFIX/lib"
-step make -j$JOBS
+step make -j"$JOBS"
 stage=/stage && rm -rf $stage
 step make install DESTDIR=$stage
 cp -a $PREFIX/lib/libsofia-sip-ua* $PREFIX/lib/libspandsp* $PREFIX/lib/libshout* $stage$PREFIX/lib/
@@ -94,6 +94,6 @@ Depends: libc6, $deps
 Description: FreeSWITCH for Q-PBX
  FreeSWITCH $ver with sofia-sip $SOFIA_VERSION and spandsp, built with only the modules Q-PBX uses.
 CTL
-dpkg-deb --build --root-owner-group $stage /out/qpbx-freeswitch_${ver}_amd64.deb >/dev/null
+dpkg-deb --build --root-owner-group "$stage" "/out/qpbx-freeswitch_${ver}_amd64.deb" >/dev/null
 echo "built /out/qpbx-freeswitch_${ver}_amd64.deb"
-dpkg-deb -I /out/qpbx-freeswitch_${ver}_amd64.deb | grep Depends
+dpkg-deb -I "/out/qpbx-freeswitch_${ver}_amd64.deb" | grep Depends

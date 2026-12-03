@@ -3,7 +3,13 @@
 one call on its own connection (SIPp's TLS client fails the handshake on Debian 13).
 Prints "REGISTERED <code>" and, when a call came and was answered and hung up, "ANSWERED".
 usage: sip_tls_phone.py <server-ip> <user> <domain> <password> [seconds-to-wait]"""
-import hashlib, random, re, socket, ssl, sys, time
+import hashlib
+import random
+import re
+import socket
+import ssl
+import sys
+import time
 
 server, user, domain, password = sys.argv[1:5]
 wait = float(sys.argv[5]) if len(sys.argv) > 5 else 20

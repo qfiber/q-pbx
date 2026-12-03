@@ -8,43 +8,29 @@ empty afterwards.
 
 usage: phase2-cdrs.py <vm-ip>
 """
-import json, os, re, shlex, subprocess, sys, time
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
+import qpbx_lab as lab  # noqa: E402
+from qpbx_lab import RUN, check, results  # noqa: E402
 
 VM = sys.argv[1]
-LAB = os.path.expanduser("~/.local/share/qpbx-lab")
-SSH = ["ssh", "-o", "IdentitiesOnly=yes", "-i", f"{LAB}/id_ed25519", "-o", f"UserKnownHostsFile={LAB}/known_hosts", f"debian@{VM}"]
-RUN = format(int(time.time()), "x")
+SSH = lab.ssh_to(VM)
 SLUG = f"cdr-{RUN}"
 DID = "+9723" + str(int(time.time()))[-7:]
-results = []
-
-
-def check(name, ok, detail=""):
-    ok = bool(ok)
-    results.append(ok)
-    print(f"{'PASS' if ok else 'FAIL'}  {name}" + (f"  ({detail})" if detail else ""), flush=True)
 
 
 def ssh(cmd):
-    return subprocess.run(SSH + [cmd], capture_output=True, text=True).stdout
+    return lab.run(SSH, cmd).stdout
 
 
 def app(code):
-    p = subprocess.run(SSH + ["sudo /usr/local/sbin/qpbx rpc " + shlex.quote(code)], capture_output=True, text=True)
-    m = re.search(r"JSON(.*)$", p.stdout, re.M)
-    if not m:
-        raise SystemExit("app call failed:\n" + p.stdout + p.stderr)
-    return json.loads(m.group(1))
+    return lab.app(SSH, code)
 
 
-subprocess.run(SSH + ["cat > /tmp/qpbx-sipua.py"], input=open(os.path.join(os.path.dirname(__file__), "..", "tools", "sipua_daemon.py")).read(), text=True)
-ua = subprocess.Popen(SSH + ["python3 -u /tmp/qpbx-sipua.py"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
-
-
-def do(**cmd):
-    ua.stdin.write(json.dumps(cmd) + "\n")
-    ua.stdin.flush()
-    return json.loads(ua.stdout.readline())
+do, ua = lab.sipua(SSH)
 
 
 def call(frm, to, talk=0, **kw):

@@ -9,12 +9,12 @@ url=https://files.freeswitch.org/releases/sounds/freeswitch-sounds-en-us-callie-
 work=$(mktemp -d) && trap 'rm -rf "$work"' EXIT
 curl -fsSL -o "$work/sounds.tar.gz" "$url"
 echo "$SHA256  $work/sounds.tar.gz" | sha256sum -c --quiet
-stage=$work/stage && mkdir -p $stage/usr/share/qpbx/sounds $stage/DEBIAN
-tar -xzf "$work/sounds.tar.gz" -C $stage/usr/share/qpbx/sounds
+stage=$work/stage && mkdir -p "$stage/usr/share/qpbx/sounds" "$stage/DEBIAN"
+tar -xzf "$work/sounds.tar.gz" -C "$stage/usr/share/qpbx/sounds"
 # Only what Q-PBX plays: voicemail, digits, IVR words, tones and misc words.
-find $stage/usr/share/qpbx/sounds/en/us/callie -mindepth 1 -maxdepth 1 -type d \
+find "$stage/usr/share/qpbx/sounds/en/us/callie" -mindepth 1 -maxdepth 1 -type d \
   ! -name voicemail ! -name digits ! -name ivr ! -name misc ! -name time -exec rm -rf {} +
-cat > $stage/DEBIAN/control <<CTL
+cat > "$stage/DEBIAN/control" <<CTL
 Package: qpbx-sounds
 Version: $VERSION
 Architecture: all
@@ -22,4 +22,4 @@ Maintainer: qFiber <ops@qfiber.co.il>
 Description: English voice prompts for Q-PBX
  The FreeSWITCH "Callie" English prompts (8 kHz) used by voicemail and IVRs.
 CTL
-dpkg-deb --build --root-owner-group $stage /out/qpbx-sounds_${VERSION}_all.deb >/dev/null
+dpkg-deb --build --root-owner-group "$stage" "/out/qpbx-sounds_${VERSION}_all.deb" >/dev/null

@@ -9,25 +9,28 @@ and the peer must hold a 5-page TIFF for it. One failure fails the condition.
 
 usage: phase4-fax.py <vm-ip> <fax-peer-ip> [count]   (about 40 minutes for 20 each way)
 """
-import json, os, re, shlex, ssl, subprocess, sys, tempfile, time, urllib.error, urllib.request
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
+import qpbx_lab as lab  # noqa: E402
+from qpbx_lab import RUN, check, results  # noqa: E402
 
 VM, PEER = sys.argv[1], sys.argv[2]
 COUNT = int(sys.argv[3]) if len(sys.argv) > 3 else 20
-LAB = os.path.expanduser("~/.local/share/qpbx-lab")
-SSH = ["ssh", "-o", "IdentitiesOnly=yes", "-i", f"{LAB}/id_ed25519", "-o", f"UserKnownHostsFile={LAB}/known_hosts"]
+SSH = lab.SSH_OPTS
 BASE = f"https://{VM}"
-RUN = format(int(time.time()), "x")
 SLUG = f"fax4-{RUN}"
 DID = "+97239876500"
-CTX = ssl.create_default_context()
-CTX.check_hostname, CTX.verify_mode = False, ssl.CERT_NONE  # the portal's self-signed lab certificate
-results = []
-
-
-def check(name, ok, detail=""):
-    ok = bool(ok)
-    results.append(ok)
-    print(f"{'PASS' if ok else 'FAIL'}  {name}" + (f"  ({detail})" if detail else ""), flush=True)
+CTX = lab.insecure_tls()
 
 
 def on(host, cmd):

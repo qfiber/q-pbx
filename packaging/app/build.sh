@@ -28,7 +28,7 @@ Depends: libc6, libssl3, libncurses6, libstdc++6, zlib1g, coreutils, util-linux,
 Description: Q-PBX control plane
  Elixir/Phoenix release of the Q-PBX control plane (portal, API, health endpoint).
 CTL
-dpkg-deb --build --root-owner-group $stage /out/qpbx_${version}_amd64.deb >/dev/null
+dpkg-deb --build --root-owner-group "$stage" "/out/qpbx_${version}_amd64.deb" >/dev/null
 
 # qpbx-fwd: static Go binary.
 curl -fsSL https://go.dev/dl/go1.24.13.linux-amd64.tar.gz | tar -C /usr/local -xz
@@ -44,7 +44,7 @@ Depends: nftables
 Description: Q-PBX firewall helper
  Applies Q-PBX allow and block lists to named nftables sets; the only Q-PBX part with CAP_NET_ADMIN.
 CTL
-dpkg-deb --build --root-owner-group $fstage /out/qpbx-fwd_${version}_amd64.deb >/dev/null
+dpkg-deb --build --root-owner-group "$fstage" "/out/qpbx-fwd_${version}_amd64.deb" >/dev/null
 
 # Voice prompts (a separate package: they change rarely).
 # The prompts change only with their pinned version: skipped when out/ already has it.

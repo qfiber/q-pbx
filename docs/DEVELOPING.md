@@ -146,6 +146,7 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 | `scripts/check_module_docs.sh <base>` | Fails if an area's public API module changed without its `README.md` |
 | `mix sobelow --config` | Security scan (CI fails on any finding) |
 | `scripts/check_translations.sh` | Fails on fuzzy or missing translations |
+| `pipx run ruff check .` / `pipx run --spec shellcheck-py shellcheck -x $(git ls-files '*.sh')` | Lint the Python and shell scripts (CI runs both); lab scripts share `lab/lib/qpbx_lab.py`, `lab/done-when/lib.mjs` and `lab/lib/lab.sh` |
 | `scripts/test/module_docs_test.sh` | Tests for the module-doc check |
 
 

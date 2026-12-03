@@ -1,0 +1,92 @@
+"""Shared helpers for the lab and CI scripts (lab/done-when, lab/tools, lab/load, ci/calls).
+
+A script imports it with:
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
+    import qpbx_lab as lab
+
+`via` below is an ssh command prefix that ends with the host (`lab.ssh_to(ip)`, or CI's own).
+"""
+import hashlib
+import json
+import os
+import re
+import shlex
+import socket
+import ssl
+import subprocess
+import time
+
+LAB = os.path.expanduser("~/.local/share/qpbx-lab")
+SSH_OPTS = ["ssh", "-o", "IdentitiesOnly=yes", "-i", f"{LAB}/id_ed25519", "-o", f"UserKnownHostsFile={LAB}/known_hosts"]
+RUN = format(int(time.time()), "x")
+TOOLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools")
+results = []
+
+
+def ssh_to(ip, accept_new=False):
+    """The ssh prefix for the lab user on `ip`; `accept_new` for a server just built."""
+    extra = ["-o", "StrictHostKeyChecking=accept-new"] if accept_new else []
+    return SSH_OPTS + extra + [f"debian@{ip}"]
+
+
+def check(name, ok, detail=""):
+    """One check's result, printed as PASS or FAIL and kept in `results`."""
+    ok = bool(ok)
+    results.append(ok)
+    print(f"{'PASS' if ok else 'FAIL'}  {name}" + (f"  ({detail})" if detail else ""), flush=True)
+
+
+def run(via, cmd, stdin=None, **kw):
+    """A shell command on the server: the CompletedProcess (text). `stdin` or `input=` feeds it."""
+    kw.setdefault("input", stdin)
+    return subprocess.run(via + [cmd], capture_output=True, text=True, **kw)
+
+
+def app(via, code):
+    """Elixir `code` in the running app (`qpbx rpc`); it prints `JSON<value>`, which is returned."""
+    p = run(via, "sudo /usr/local/sbin/qpbx rpc " + shlex.quote(code))
+    m = re.search(r"JSON(.*)$", p.stdout + "\n" + p.stderr, re.M)
+    if not m:
+        raise SystemExit("app call failed:\n" + p.stdout + p.stderr)
+    return json.loads(m.group(1))
+
+
+def sipua(via):
+    """Starts lab/tools/sipua_daemon.py on the server: `(do, process)`, `do(**cmd)` one command,
+    one reply; close the process's stdin and terminate it when done."""
+    with open(os.path.join(TOOLS, "sipua_daemon.py")) as f:
+        subprocess.run(via + ["cat > /tmp/qpbx-sipua.py"], input=f.read(), text=True)
+    ua = subprocess.Popen(via + ["python3 -u /tmp/qpbx-sipua.py"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+
+    def do(**cmd):
+        ua.stdin.write(json.dumps(cmd) + "\n")
+        ua.stdin.flush()
+        return json.loads(ua.stdout.readline())
+
+    return do, ua
+
+
+def insecure_tls():
+    """A TLS context that skips verification: the lab's self-signed certificates."""
+    ctx = ssl.create_default_context()
+    ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE
+    return ctx
+
+
+def point_lab_names_at(ip, suffix="pbx.lab.test"):
+    """Resolves `*.pbx.lab.test` to `ip` in this process (no hosts file needed; TLS keeps the name)."""
+    real = socket.getaddrinfo
+
+    def getaddrinfo(host, *a, **k):
+        return real(ip if str(host).endswith(suffix) else host, *a, **k)
+
+    socket.getaddrinfo = getaddrinfo
+
+
+def md5(text):
+    return hashlib.md5(text.encode()).hexdigest()
+
+
+def digest(user, realm, password, method, uri, nonce):
+    """A SIP digest response (MD5, no qop)."""
+    return md5(f"{md5(f'{user}:{realm}:{password}')}:{nonce}:{md5(f'{method}:{uri}')}")

@@ -2,7 +2,7 @@
 # Proves the boundary check fails the build: compiles once with a forbidden
 # reference (core -> web) and expects failure, then once clean and expects success.
 set -u
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 probe=lib/qpbx/core/zz_boundary_probe.ex
 trap 'rm -f "$probe"' EXIT
 cat > "$probe" <<'PROBE'

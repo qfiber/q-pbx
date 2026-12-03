@@ -14,10 +14,17 @@ server, and prints the spec's conditions with the checks behind each.
 usage: phase4.py <vm-ip> <backup-vm-ip>   (the backup VM is the fax peer and the webhook
        receiver; about 50 minutes)
 """
-import os, re, shutil, subprocess, sys, time
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
+from qpbx_lab import LAB  # noqa: E402
 
 VM, BACKUP = sys.argv[1], sys.argv[2]
-LAB = os.path.expanduser("~/.local/share/qpbx-lab")
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 

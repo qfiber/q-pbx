@@ -5,7 +5,11 @@ echo of what it got and keeps the requests; GET /_seen returns and clears them.
 
 usage: http_receiver.py <port> [<cert.pem> <key.pem>]   (with a certificate: HTTPS)
 """
-import json, ssl, sys, time, urllib.parse
+import json
+import ssl
+import sys
+import time
+import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 seen = []

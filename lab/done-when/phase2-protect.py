@@ -9,30 +9,29 @@ the block sets instead.
 
 usage: phase2-protect.py <vm-ip>
 """
-import json, os, re, shlex, subprocess, sys, time
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
+import qpbx_lab as lab  # noqa: E402
+from qpbx_lab import check, results  # noqa: E402
 
 VM = sys.argv[1]
-LAB = os.path.expanduser("~/.local/share/qpbx-lab")
-SSH = ["ssh", "-o", "IdentitiesOnly=yes", "-i", f"{LAB}/id_ed25519", "-o", f"UserKnownHostsFile={LAB}/known_hosts", f"debian@{VM}"]
-results = []
+SSH = lab.ssh_to(VM)
 TEST_IPS = [f"127.0.0.{i}" for i in range(2, 10)]
 
 
-def check(name, ok, detail=""):
-    results.append(ok)
-    print(f"{'PASS' if ok else 'FAIL'}  {name}" + (f"  ({detail})" if detail else ""), flush=True)
-
-
 def ssh(cmd, stdin=None):
-    return subprocess.run(SSH + [cmd], input=stdin, capture_output=True, text=True).stdout
+    return lab.run(SSH, cmd, stdin).stdout
 
 
 def app(code):
-    out = ssh("sudo /usr/local/sbin/qpbx rpc " + shlex.quote(code))
-    m = re.search(r"JSON(.*)$", out, re.M)
-    if not m:
-        raise SystemExit("app call failed:\n" + out)
-    return json.loads(m.group(1))
+    return lab.app(SSH, code)
 
 
 def kamailio(method, *params):

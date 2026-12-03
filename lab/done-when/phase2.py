@@ -12,10 +12,16 @@ usage: phase2.py <vm-ip> <host-ip>
   MEOW_TEST=/path/to/baresip_engine_live MEOW_HOME=<scratch folder> adds the Meow client's live
   test (busy lamps and the voicemail light on a real softphone), run with that scratch home.
 """
-import os, re, subprocess, sys, time
+import os
+import re
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
+from qpbx_lab import LAB  # noqa: E402
 
 VM, HOST = sys.argv[1], sys.argv[2]
-LAB = os.path.expanduser("~/.local/share/qpbx-lab")
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 

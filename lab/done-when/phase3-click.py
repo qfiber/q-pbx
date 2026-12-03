@@ -8,32 +8,28 @@ does not allow (international) is refused by call admission after 101 answers.
 
 usage: phase3-click.py <vm-ip>
 """
-import json, os, re, shlex, ssl, subprocess, sys, time, urllib.error, urllib.request
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
+import qpbx_lab as lab  # noqa: E402
+from qpbx_lab import RUN, check, results  # noqa: E402
 
 VM = sys.argv[1]
-LAB = os.path.expanduser("~/.local/share/qpbx-lab")
 HERE = os.path.dirname(os.path.abspath(__file__))
-SSH = ["ssh", "-o", "IdentitiesOnly=yes", "-i", f"{LAB}/id_ed25519", "-o", f"UserKnownHostsFile={LAB}/known_hosts", f"debian@{VM}"]
+SSH = lab.ssh_to(VM)
 BASE = "https://portal.pbx.lab.test"
-RUN = format(int(time.time()), "x")
+lab.point_lab_names_at(VM)  # no hosts file needed
 SLUG = f"cc-{RUN}"
-CTX = ssl.create_default_context()
-CTX.check_hostname, CTX.verify_mode = False, ssl.CERT_NONE  # the portal's self-signed lab certificate
-results = []
-
-
-def check(name, ok, detail=""):
-    ok = bool(ok)
-    results.append(ok)
-    print(f"{'PASS' if ok else 'FAIL'}  {name}" + (f"  ({detail})" if detail else ""), flush=True)
+CTX = lab.insecure_tls()
 
 
 def app(code):
-    p = subprocess.run(SSH + ["sudo /usr/local/sbin/qpbx rpc " + shlex.quote(code)], capture_output=True, text=True)
-    m = re.search(r"JSON(.*)$", p.stdout, re.M)
-    if not m:
-        raise SystemExit("app call failed:\n" + p.stdout + p.stderr)
-    return json.loads(m.group(1))
+    return lab.app(SSH, code)
 
 
 def api(method, path, body=None):
@@ -49,11 +45,11 @@ def api(method, path, body=None):
         return e.code, json.loads(raw) if raw else None
 
 
-CLEANUP = f'''
+CLEANUP = '''
 alias QPBX.Core
-p = %Core.Scope{{kind: :platform}}
+p = %Core.Scope{kind: :platform}
 for t <- Core.list_tenants(), String.starts_with?(t.slug, "cc-"), do: QPBX.Repo.delete!(t)
-for tr <- Core.list_trunks(p), String.starts_with?(tr.name, "cc-"), do: Core.delete_trunk(p, tr, {{:system, "lab"}})
+for tr <- Core.list_trunks(p), String.starts_with?(tr.name, "cc-"), do: Core.delete_trunk(p, tr, {:system, "lab"})
 for pl <- Core.list_plans(), String.starts_with?(pl.name, "cc-"), do: QPBX.Repo.delete!(pl)
 '''
 
@@ -75,14 +71,7 @@ end
 IO.puts("JSON" <> Jason.encode!(%{{domain: t.sip_domain, ext: ext, key: key}}))
 ''')
 
-subprocess.run(SSH + ["cat > /tmp/qpbx-sipua.py"], input=open(os.path.join(HERE, "..", "tools", "sipua_daemon.py")).read(), text=True)
-ua = subprocess.Popen(SSH + ["python3 -u /tmp/qpbx-sipua.py"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
-
-
-def do(**cmd):
-    ua.stdin.write(json.dumps(cmd) + "\n")
-    ua.stdin.flush()
-    return json.loads(ua.stdout.readline())
+do, ua = lab.sipua(SSH)
 
 
 def froms(name):

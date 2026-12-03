@@ -9,7 +9,7 @@
 // company's login answers; here the platform and company live pages still connect. The entry
 // removed: open to all again.
 import puppeteer from "puppeteer-core";
-import { fill, reporter, sshTo, submit, totp, savedRecoveryCodes, dropPlatformAdmins } from "./lib.mjs";
+import { dropPlatformAdmins, reporter, rpcVia, setUpAccount, sshTo } from "./lib.mjs";
 
 const vm = process.argv[2] ?? "192.168.10.31";
 const domain = "pbx.lab.test";
@@ -17,7 +17,7 @@ const run = Date.now().toString(36);
 const slug = `adm-${run}`;
 const password = "adm-password-" + run;
 const ssh = sshTo(vm);
-const rpc = (code) => JSON.parse(ssh(`sudo /usr/local/sbin/qpbx rpc '${code.replace(/'/g, "'\\''")}'`).match(/JSON(.*)$/m)[1]);
+const rpc = rpcVia(ssh);
 const { check, done } = reporter();
 const cleanup = `
 for t <- QPBX.Core.list_tenants(), String.starts_with?(t.slug, "adm-"), do: QPBX.Repo.delete!(t)
@@ -42,17 +42,7 @@ const browser = await puppeteer.launch({
   args: [`--host-resolver-rules=MAP *.${domain} ${vm}`, "--ignore-certificate-errors"],
 });
 
-async function signIn(link, base) {
-  const page = await (await browser.createBrowserContext()).newPage();
-  await page.goto(link.replace(/^https?:\/\/[^/]+/, base), { waitUntil: "networkidle0" });
-  await fill(page, { "account[password]": password, "account[password_confirmation]": password });
-  await submit(page, "#setup-form");
-  const secret = await page.$eval("#totp-secret", (e) => e.textContent.trim());
-  await fill(page, { "totp[code]": totp(secret) });
-  await submit(page, "#totp-setup-form");
-  await savedRecoveryCodes(page);
-  return page;
-}
+const signIn = (link, base) => setUpAccount(browser, link, base, password);
 
 // The live page joined its socket: LiveView marks the main element phx-connected.
 async function connected(page, url) {

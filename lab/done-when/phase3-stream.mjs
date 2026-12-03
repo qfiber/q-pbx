@@ -6,14 +6,14 @@
 import { execFileSync, spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { readFileSync } from "node:fs";
-import { reporter, sleep, sshArgs, sshTo } from "./lib.mjs";
+import { reporter, rpcVia, sleep, sshArgs, sshTo } from "./lib.mjs";
 
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0"; // the lab portal's self-signed certificate
 const vm = process.argv[2];
 const ssh = sshTo(vm);
 const { check, done } = reporter();
 const run = Date.now().toString(36);
-const rpc = (code) => JSON.parse(ssh(`sudo /usr/local/sbin/qpbx rpc '${code.replace(/'/g, "'\\''")}'`).match(/JSON(.*)$/m)[1]);
+const rpc = rpcVia(ssh);
 const cleanup = `for t <- QPBX.Core.list_tenants(), String.starts_with?(t.slug, "st-"), do: QPBX.Repo.delete!(t)`;
 
 const S = rpc(`${cleanup}

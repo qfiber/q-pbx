@@ -46,7 +46,6 @@ lock() {
 current() { cat "$STATE/version"; }
 newer() { [[ $1 != "$2" && $(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -1) == "$1" ]]; }
 json() { python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(eval(sys.argv[2]))" "$@"; }
-domain=$(json "$STATE/vars.json" 'd["qpbx_domain"]')
 portal=$(json "$STATE/vars.json" 'd.get("qpbx_portal_host") or "portal." + d["qpbx_domain"]')
 
 # A release source other than GitHub (tests): $STATE/source holds a base URL with `latest`
@@ -101,6 +100,7 @@ unpack() { # unpack DIR -> prints the release folder
   tmp=$(mktemp -d "$WORK/unpack.XXXX")
   tar xzf "$1/qpbx-bundle.tar.gz" -C "$tmp"
   local rel version
+  # shellcheck disable=SC2012 # one folder we just unpacked
   rel=$(ls -d "$tmp"/qpbx-*/ | head -1)
   version=$(cat "$rel/VERSION")
   if [[ $version != "$(current)" ]]; then
@@ -115,6 +115,7 @@ download() { # download TAG|"" BUNDLE|"" -> prints the version, unpacked under $
   local tag=$1 bundle=$2 dl=$WORK/download
   rm -rf "$dl" && mkdir -p "$dl"
   if [[ -n $bundle ]]; then
+    # shellcheck disable=SC2015 # either copy failing is the same error
     cp "$bundle" "$dl/qpbx-bundle.tar.gz" && cp "$bundle.sig" "$dl/qpbx-bundle.tar.gz.sig" || die "no signature $bundle.sig"
   else
     fetch "$tag" qpbx-bundle.tar.gz "$dl/qpbx-bundle.tar.gz" || die "could not download $tag"
@@ -208,6 +209,7 @@ snapshot() { # snapshot FROM -> prints its folder
   migration_version > "$dir/migration"
   echo "$1" > "$dir/from"
   # The three newest snapshots are kept.
+  # shellcheck disable=SC2012 # our own dated folders
   ls -d "$WORK"/snapshots/*/ | sort | head -n -3 | xargs -r rm -rf
   echo "$dir"
 }
@@ -265,6 +267,7 @@ roll_back() { # roll_back FROM SNAPSHOT
   playbook "$from" || say "the playbook of $from failed too: see $LOG"
   echo "$from" > "$STATE/version"
   local why
+  # shellcheck disable=SC2015 # say does not fail
   why=$(wait_healthy) && say "$from is back and healthy" || say "after the rollback: $why"
 }
 
@@ -361,6 +364,7 @@ rollback() {
   local prev snap
   prev=$(json "$WORK/state.json" 'd.get("previous", "")' 2>/dev/null) || true
   [[ -n $prev ]] || die "no upgrade to roll back"
+  # shellcheck disable=SC2012 # our own dated folders
   snap=$(ls -d "$WORK"/snapshots/*-"$prev"/ 2>/dev/null | sort | tail -1)
   [[ -n $snap ]] || die "no snapshot from $prev"
   if [[ ${1:-} != --yes ]]; then
@@ -395,6 +399,7 @@ restore() {
   playbook "$(current)" restore.yml -e qpbx_restore_confirm=yes -e qpbx_restore_overwrite=yes \
     ${time:+-e "{\"qpbx_restore_target_time\": \"$time\"}"} || die "the restore stopped: see $LOG"
   local why
+  # shellcheck disable=SC2015 # say does not fail
   why=$(wait_healthy) && say "restored and healthy" || die "restored, but: $why"
 }
 

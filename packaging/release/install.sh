@@ -123,6 +123,7 @@ ask() {
 
 say "Checking this server"
 # In a subshell: os-release sets VERSION, which would replace the release to install.
+# shellcheck disable=SC1091 # the server's own file
 os=$(. /etc/os-release && echo "${ID:-}-${VERSION_ID:-} ${PRETTY_NAME:-unknown}")
 [[ ${os%% *} == debian-13 ]] || die "Q-PBX needs Debian 13 (this is ${os#* })"
 [[ $(dpkg --print-architecture) == amd64 ]] || die "Q-PBX needs an amd64 machine"
@@ -229,6 +230,7 @@ for name in "$portal" "$sip" "check-$RANDOM.$domain"; do
     die "$name does not resolve: point $portal, $sip and *.$domain at this server first"
   fi
   if ! grep -qxF -f <(echo "$ips") <(echo "$mine"); then
+    # shellcheck disable=SC2086,SC2116 # echo folds the lists onto one line
     warn "$name points at $(echo $ips) and this server has $(echo $mine): fine behind NAT, wrong otherwise"
   fi
 done
@@ -275,6 +277,7 @@ else
   [[ -n $SOURCE ]] || SOURCE=$(cat "$STATE/source" 2>/dev/null || true)
   if [[ -n $SOURCE ]]; then
     echo "$SOURCE" > "$STATE/source"
+    # shellcheck disable=SC2031 # the VERSION set in a subshell is /etc/os-release's, not ours
     [[ $VERSION != latest ]] || VERSION=$(curl -fsS "$SOURCE/latest") || die "could not reach $SOURCE"
     base="$SOURCE/$VERSION"
   elif [[ $VERSION == latest ]]; then
@@ -298,6 +301,7 @@ echo "  Signature checked"
 # qpbx upgrade checks every later release against this key.
 cp "$work/key.gpg" "$STATE/release-key.gpg"
 tar xzf "$work/qpbx-bundle.tar.gz" -C "$work"
+# shellcheck disable=SC2012 # one folder we just unpacked
 release=$(ls -d "$work"/qpbx-*/ | head -1)
 version=$(cat "$release/VERSION")
 dir=/opt/qpbx-install/$version

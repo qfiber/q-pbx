@@ -70,8 +70,8 @@ function name: the same logic often hides under another name.
 
 - New logic lands with tests. Tests use the helpers in `test/support`; a helper written in a
   second test file moves there.
-- Lab scripts import the shared lab helper (`lab/done-when/lib.mjs`, and for Python the shared
-  module in the roadmap) instead of copying `ssh`, `app` or `check`.
+- Lab scripts import the shared lab helpers (section 3) instead of copying `ssh`, `app` or
+  `check`. Tools copied alone to a server (`lab/tools/sipua_daemon.py`) stay self-contained.
 
 ### Before every commit
 
@@ -150,6 +150,12 @@ here in the same change.
 `api_token_fixture`, `totp_enabled`, `totp_code`), fakes for the firewall helper, push,
 fax conversion and certificates.
 
+**Lab and CI scripts**: Python `lab/lib/qpbx_lab.py` (`LAB`, `RUN`, `check` and `results`,
+`ssh_to`, `run`, `app`, `sipua`, `insecure_tls`, `point_lab_names_at` for `*.pbx.lab.test`
+without a hosts file, `md5`, `digest`); Node `lab/done-when/lib.mjs` (`sshTo`, `rpcVia`,
+`reporter`, `fill`, `submit`, `totp`, `setUpAccount`, `shot`, `sleep`); shell `lab/lib/lab.sh`
+(`LAB`, `LAB_SSH`).
+
 ## 4. How it is checked
 
 | Check | Where | State |
@@ -158,7 +164,7 @@ fax conversion and certificates.
 | Credo `DuplicatedCode` (copied code, `lib/` and `test/`) | CI | On |
 | `gofmt`, `go vet` | CI | On |
 | ansible-lint | CI | On, default profile; `production` is roadmap item 7 |
-| ruff (Python), ShellCheck (shell) | CI | Roadmap item 6 |
+| ruff (Python, `ruff.toml`), ShellCheck (shell) | CI | On |
 | File size over 400 lines | review | By hand |
 
 ## 5. Cleanup roadmap
@@ -196,15 +202,17 @@ its tests; tick it off here when it lands.
    them; strict parsing would change which inputs count as addresses), the push URL check
    (Core's own rule: no query, no login) and `Diagnosis`'s private-address test (a NAT
    question, not the outbound blocklist).
-6. [ ] **Scripts:**
-   - A shared Python module `lab/lib/qpbx_lab.py` (`check`, `app`, `ssh`, `api`, `wait`, SIP
-     digest, `sipp`), replacing 24 copies of `check`, 23 of `app` and 11 of `ssh`; `ci/calls/run.py`
-     uses it too.
-   - `rpc`, `shot` and `signIn` into `lib.mjs`.
-   - A `lab/lib/lab.sh` for the ssh options and retry loops.
-   - ruff and ShellCheck in CI.
-   - Six phase 3 scripts reach `portal.pbx.lab.test` by name, which needs a hosts file; the
-     shared module should take the server's address and send the name as `Host`.
+6. [x] **Scripts** (2026-12-03): `lab/lib/qpbx_lab.py` replaces 24 copies of `check`, 22 of
+   `app`, 11 of `ssh`, 10 of the SIP agent's start and 11 TLS contexts in the lab and CI
+   scripts; the six phase 3 scripts reach `*.pbx.lab.test` without a hosts file
+   (`point_lab_names_at`). `lib.mjs` gets `rpcVia`, `shot` and `setUpAccount`; `lab/lib/lab.sh`
+   the lab's ssh options. ruff (`ruff.toml`: pyflakes and pycodestyle errors) and ShellCheck run
+   in CI; every finding fixed or marked with its reason (`install.sh` and `qpbx-upgrade`: only
+   comments and one unused line). Lab sample: phaseD-delete 7/7, phase2-calls 29/29,
+   phase3-webhooks 10/10, phase4-csv 12/12, the call suite's hints 10/10, admin pages 11/11,
+   portal screenshots. Not shared on purpose: `sipua_daemon.py` and the SIP tools (copied alone
+   to servers), the wait loops (each waits for something else), fax's `app` (its own ssh
+   retry), `static-ip.sh` (plain `sh`, no arrays).
 7. [ ] **Ansible:**
    - Check and fix the two "Restart postgresql" handlers (roles `backup` and `postgres`) that
      share a name but restart different units; only one of them runs.

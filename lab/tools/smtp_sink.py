@@ -5,7 +5,12 @@ smtpd).
 
 usage: smtp_sink.py <port> <dir>
 """
-import asyncore, os, smtpd, sys, time, warnings
+import asyncore
+import os
+import smtpd
+import sys
+import time
+import warnings
 
 warnings.filterwarnings("ignore", category=DeprecationWarning)
 PORT, DIR = int(sys.argv[1]), sys.argv[2]

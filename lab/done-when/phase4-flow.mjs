@@ -5,7 +5,7 @@
 // usage: node lab/done-when/phase4-flow.mjs <vm-ip> [out-dir]   (default ~/.local/share/qpbx-lab/work/flow)
 import puppeteer from "puppeteer-core";
 import { mkdirSync } from "node:fs";
-import { fill, lab, sshTo, submit, totp, savedRecoveryCodes, reporter, sleep } from "./lib.mjs";
+import { fill, lab, sshTo, submit, totp, savedRecoveryCodes, reporter, shot, sleep } from "./lib.mjs";
 
 const vm = process.argv[2];
 const out = process.argv[3] ?? `${lab}/work/flow`;
@@ -55,13 +55,7 @@ const browser = await puppeteer.launch({
   args: [`--host-resolver-rules=MAP *.${domain} ${vm}`, "--ignore-certificate-errors"],
 });
 const sizes = { desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } };
-async function shot(page, name, size, theme) {
-  await page.setViewport(sizes[size]);
-  await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
-  await sleep(300);
-  const rtl = await page.evaluate(() => document.documentElement.dir === "rtl");
-  await page.screenshot({ path: `${out}/flow-${name}-${size}-${theme}.png`, fullPage: size === "desktop" && !rtl });
-}
+const snap = (page, name, size, theme) => shot(page, `${out}/flow-${name}-${size}-${theme}.png`, sizes[size], theme, size === "desktop");
 
 let code = 1;
 try {
@@ -81,7 +75,7 @@ try {
   await page.waitForSelector("#flow-tree");
   const text = (await page.$eval("#flow-tree", (e) => e.innerText)).replace(/[\u2068\u2069]/g, "");
   check("the tree: time condition, IVR keys, ring group, a menu back to itself", ["Office hours", "Main menu", "Key 1", "Front desk", "Rings: 101 Reception, 102 Dr. Cohen", "Back to"].every((t) => text.includes(t)), text.split("\n").length + " lines");
-  for (const size of ["desktop", "phone"]) for (const theme of ["light", "dark"]) await shot(page, "tree", size, theme);
+  for (const size of ["desktop", "phone"]) for (const theme of ["light", "dark"]) await snap(page, "tree", size, theme);
   await page.setViewport(sizes.desktop);
 
   // Drag 103 onto "add a key" (real mouse drag; Chrome fires the HTML drag events).
@@ -117,13 +111,13 @@ try {
   await sleep(1000);
   st = state();
   check("clear: key 9 removed", !st.keys.some(([k]) => k === "9"), JSON.stringify(st.keys));
-  await shot(page, "edited", "desktop", "light");
+  await snap(page, "edited", "desktop", "light");
 
   await page.goto(`${base}/locale/ar`, { waitUntil: "networkidle0" });
   await page.goto(`${base}/app/numbers/${S.did}/flow`, { waitUntil: "networkidle0" });
   check("Arabic: the page is translated and right to left", await page.evaluate(() => document.documentElement.dir === "rtl" && document.body.innerText.includes("مسار المكالمة")));
-  await shot(page, "ar", "desktop", "light");
-  await shot(page, "ar", "phone", "dark");
+  await snap(page, "ar", "desktop", "light");
+  await snap(page, "ar", "phone", "dark");
   check("no CSP violations", csp.length === 0, csp.join(" | "));
   code = done(out);
 } finally {

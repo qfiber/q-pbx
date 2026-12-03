@@ -17,29 +17,30 @@ B is destroyed at the end unless KEEP=1.
 
 usage: phase4-s3-restore.py <backup-vm-ip> <bundle-dir> <release-public-key.asc>
 """
-import hashlib, json, os, re, shlex, subprocess, sys, time
+import hashlib
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
+import qpbx_lab as lab  # noqa: E402
+from qpbx_lab import LAB, RUN, check, results  # noqa: E402
 
 BACKUP, BUNDLE, PUBKEY = sys.argv[1:4]
-LAB = os.path.expanduser("~/.local/share/qpbx-lab")
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-RUN = format(int(time.time()), "x")
 DOMAIN = f"s3{RUN}.lab.test"  # also this run's folder in the bucket
-results = []
-
-
-def check(name, ok, detail=""):
-    ok = bool(ok)
-    results.append(ok)
-    print(f"{'PASS' if ok else 'FAIL'}  {name}" + (f"  ({detail})" if detail else ""), flush=True)
 
 
 def ssh_args(ip):
-    return ["ssh", "-o", "IdentitiesOnly=yes", "-i", f"{LAB}/id_ed25519", "-o", f"UserKnownHostsFile={LAB}/known_hosts",
-            "-o", "StrictHostKeyChecking=accept-new", f"debian@{ip}"]
+    return lab.ssh_to(ip, accept_new=True)
 
 
 def ssh(ip, cmd, timeout=None):
-    return subprocess.run(ssh_args(ip) + [cmd], capture_output=True, text=True, timeout=timeout)
+    return lab.run(lab.ssh_to(ip, accept_new=True), cmd, timeout=timeout)
 
 
 def scp(ip, src, dest):
@@ -48,11 +49,7 @@ def scp(ip, src, dest):
 
 
 def app(ip, code):
-    p = ssh(ip, "sudo /usr/local/sbin/qpbx rpc " + shlex.quote(code))
-    m = re.search(r"JSON(.*)$", p.stdout, re.M)
-    if not m:
-        raise SystemExit("app call failed:\n" + p.stdout + p.stderr)
-    return json.loads(m.group(1))
+    return lab.app(lab.ssh_to(ip, accept_new=True), code)
 
 
 def vm(name, action=""):
@@ -77,7 +74,7 @@ def installer(ip, *args):
 
 
 # The answers a person keeps off the server.
-s3 = dict(l.strip().split("=", 1) for l in open(f"{LAB}/s3.env") if "=" in l)
+s3 = dict(ln.strip().split("=", 1) for ln in open(f"{LAB}/s3.env") if "=" in ln)
 ANSWERS = f"{LAB}/work/s3-answers-{RUN}.env"
 with open(ANSWERS, "w") as f:
     os.chmod(ANSWERS, 0o600)
@@ -120,11 +117,12 @@ IO.puts("JSON" <> Jason.encode!(%{{tenant: t.id, domain: t.sip_domain, password:
 ''')
     r = ssh(a_ip, "sudo /usr/local/sbin/qpbx-backup files >/dev/null 2>&1; echo $?")
     check("server A: a files backup with the voicemail", r.stdout.strip() == "0")
-    ext = lambda n, ip=a_ip: app(ip, f'''
-t = QPBX.Core.get_tenant!("{src['tenant']}")
-s = QPBX.Core.scope_for(hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t)))
-{{:ok, _}} = QPBX.Core.create_extension(s, %{{number: "{n}", name: "Ext {n}"}}, {{:system, "lab"}})
-IO.puts("JSON" <> Jason.encode!(DateTime.utc_now()))''')
+    def ext(n, ip=a_ip):
+        return app(ip, f'''
+    t = QPBX.Core.get_tenant!("{src['tenant']}")
+    s = QPBX.Core.scope_for(hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t)))
+    {{:ok, _}} = QPBX.Core.create_extension(s, %{{number: "{n}", name: "Ext {n}"}}, {{:system, "lab"}})
+    IO.puts("JSON" <> Jason.encode!(DateTime.utc_now()))''')
     ext("102")
     time.sleep(2)
     T = app(a_ip, 'IO.puts("JSON" <> Jason.encode!(DateTime.utc_now() |> DateTime.truncate(:second) |> Calendar.strftime("%Y-%m-%d %H:%M:%S+00")))')
@@ -162,7 +160,7 @@ IO.puts("JSON" <> Jason.encode!(%{{exts: s |> QPBX.Core.list_extensions() |> Enu
     ssh(b_ip, "sudo DEBIAN_FRONTEND=noninteractive apt-get -qq install -y sip-tester >/dev/null 2>&1")
     calls = subprocess.run(["python3", f"{ROOT}/ci/calls/run.py", f"debian@{b_ip}", "-i", f"{LAB}/id_ed25519", "--only", "basic"],
                            capture_output=True, text=True, timeout=900)
-    tail = [l for l in calls.stdout.splitlines() if " passed," in l]
+    tail = [ln for ln in calls.stdout.splitlines() if " passed," in ln]
     check("server B: real calls work (the call suite's basic section)", calls.returncode == 0, tail[-1] if tail else calls.stdout[-300:])
 
     # 4. Point in time, in place.

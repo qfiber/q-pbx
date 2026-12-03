@@ -91,3 +91,16 @@ jobs:
       - run: ansible-galaxy collection install -r ansible/requirements.yml
       - run: ansible-lint
         working-directory: ansible
+
+  scripts:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ruff==0.17.6 shellcheck-py==0.11.0.1
+      - name: Python (lab and CI scripts; ruff.toml)
+        run: ruff check .
+      - name: Shell
+        run: shellcheck -x $(git ls-files '*.sh') lab/lib/lab.sh ansible/roles/qpbx_app/files/qpbx-upgrade

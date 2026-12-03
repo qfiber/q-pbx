@@ -65,3 +65,31 @@ export function dropPlatformAdmins(ssh, prefix) {
   const code = `for a <- QPBX.Repo.all(QPBX.Core.PlatformAdmin), String.starts_with?(a.email, "${prefix}"), do: QPBX.Repo.delete!(a)`;
   ssh(`sudo /usr/local/sbin/qpbx rpc '${code}'`);
 }
+
+// Elixir `code` in the running app over `ssh` (a `sshTo(vm)`); the value it prints after `JSON`.
+export const rpcVia = (ssh) => (code) =>
+  JSON.parse(ssh(`sudo /usr/local/sbin/qpbx rpc '${code.replace(/'/g, "'\\''")}'`).match(/JSON(.*)$/m)[1]);
+
+// A screenshot in `theme` at `viewport`; full page when asked, except right-to-left pages
+// (headless Chrome shifts those): the window only.
+export async function shot(page, path, viewport, theme, full) {
+  await page.setViewport(viewport);
+  await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+  await sleep(300);
+  const rtl = await page.evaluate(() => document.documentElement.dir === "rtl");
+  await page.screenshot({ path, fullPage: full && !rtl });
+}
+
+// A new account's setup link opened in its own browser context: password, two-factor set up,
+// recovery codes saved. The signed-in page.
+export async function setUpAccount(browser, link, base, password) {
+  const page = await (await browser.createBrowserContext()).newPage();
+  await page.goto(link.replace(/^https?:\/\/[^/]+/, base), { waitUntil: "networkidle0" });
+  await fill(page, { "account[password]": password, "account[password_confirmation]": password });
+  await submit(page, "#setup-form");
+  const secret = await page.$eval("#totp-secret", (e) => e.textContent.trim());
+  await fill(page, { "totp[code]": totp(secret) });
+  await submit(page, "#totp-setup-form");
+  await savedRecoveryCodes(page);
+  return page;
+}

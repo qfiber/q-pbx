@@ -2,7 +2,11 @@
 """Lab tool: REGISTER over UDP with digest auth; prints the final response line.
 usage: sip_register.py <server-ip> <user> <domain> <password> [<auth-user>]
 <auth-user> lets a test authenticate as one user while registering another."""
-import hashlib, random, re, socket, sys
+import hashlib
+import random
+import re
+import socket
+import sys
 
 server, user, domain, password = sys.argv[1:5]
 auth_user = sys.argv[5] if len(sys.argv) > 5 else user

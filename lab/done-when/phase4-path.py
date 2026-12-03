@@ -12,34 +12,32 @@ call, signed, in order).
 
 usage: phase4-path.py <vm-ip> <receiver-vm-ip>
 """
-import hashlib, hmac, json, os, re, shlex, ssl, subprocess, sys, time, urllib.error, urllib.request
+import hashlib
+import hmac
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
+import qpbx_lab as lab  # noqa: E402
+from qpbx_lab import LAB, RUN, check, results  # noqa: E402
 
 VM, RX = sys.argv[1], sys.argv[2]
-LAB = os.path.expanduser("~/.local/share/qpbx-lab")
 HERE = os.path.dirname(os.path.abspath(__file__))
-SSH = ["ssh", "-o", "IdentitiesOnly=yes", "-i", f"{LAB}/id_ed25519", "-o", f"UserKnownHostsFile={LAB}/known_hosts"]
+SSH = lab.SSH_OPTS
 BASE = f"https://{VM}"  # the portal by address, its name in Host (no /etc/hosts entry needed)
 PORT = 18444
-RUN = format(int(time.time()), "x")
 SLUG = f"path-{RUN}"
 DID = "+97239876543"
-CTX = ssl.create_default_context()
-CTX.check_hostname, CTX.verify_mode = False, ssl.CERT_NONE  # the portal's self-signed lab certificate
-results = []
-
-
-def check(name, ok, detail=""):
-    ok = bool(ok)
-    results.append(ok)
-    print(f"{'PASS' if ok else 'FAIL'}  {name}" + (f"  ({detail})" if detail else ""), flush=True)
+CTX = lab.insecure_tls()
 
 
 def app(code):
-    p = subprocess.run(SSH + [f"debian@{VM}", "sudo /usr/local/sbin/qpbx rpc " + shlex.quote(code)], capture_output=True, text=True)
-    m = re.search(r"JSON(.*)$", p.stdout, re.M)
-    if not m:
-        raise SystemExit("app call failed:\n" + p.stdout + p.stderr)
-    return json.loads(m.group(1))
+    return lab.app(lab.ssh_to(VM), code)
 
 
 def api(method, path, body=None, raw=False):
@@ -55,13 +53,13 @@ def api(method, path, body=None, raw=False):
         return e.code, json.loads(e.read() or b"null")
 
 
-CLEANUP = f'''
-p = %QPBX.Core.Scope{{kind: :platform}}
+CLEANUP = '''
+p = %QPBX.Core.Scope{kind: :platform}
 for t <- QPBX.Core.list_tenants(), String.starts_with?(t.slug, "path-") do
-  for d <- QPBX.Core.list_dids(p), d.tenant_id == t.id, do: QPBX.Core.delete_did(p, d, {{:system, "lab"}})
+  for d <- QPBX.Core.list_dids(p), d.tenant_id == t.id, do: QPBX.Core.delete_did(p, d, {:system, "lab"})
   QPBX.Repo.delete!(t)
 end
-for tr <- QPBX.Core.list_trunks(p), String.starts_with?(tr.name, "path-"), do: QPBX.Core.delete_trunk(p, tr, {{:system, "lab"}})
+for tr <- QPBX.Core.list_trunks(p), String.starts_with?(tr.name, "path-"), do: QPBX.Core.delete_trunk(p, tr, {:system, "lab"})
 '''
 
 S = app(CLEANUP + f'''
@@ -89,14 +87,7 @@ for name, src in [("qpbx-receiver.py", os.path.join(HERE, "..", "tools", "http_r
                   ("qpbx-receiver.pem", f"{LAB}/lab-ca/receiver.pem"), ("qpbx-receiver.key", f"{LAB}/lab-ca/receiver.key")]:
     subprocess.run(SSH + [f"debian@{RX}", f"umask 077; cat > /tmp/{name}"], input=open(src).read(), text=True)
 rx = subprocess.Popen(SSH + [f"debian@{RX}", f"exec python3 -u /tmp/qpbx-receiver.py {PORT} /tmp/qpbx-receiver.pem /tmp/qpbx-receiver.key"])
-subprocess.run(SSH + [f"debian@{VM}", "cat > /tmp/qpbx-sipua.py"], input=open(os.path.join(HERE, "..", "tools", "sipua_daemon.py")).read(), text=True)
-ua = subprocess.Popen(SSH + [f"debian@{VM}", "python3 -u /tmp/qpbx-sipua.py"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
-
-
-def do(**cmd):
-    ua.stdin.write(json.dumps(cmd) + "\n")
-    ua.stdin.flush()
-    return json.loads(ua.stdout.readline())
+do, ua = lab.sipua(lab.ssh_to(VM))
 
 
 def seen_hooks():

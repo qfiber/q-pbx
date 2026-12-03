@@ -7,7 +7,7 @@ check() { # name expected_exit actual_exit
   if [ "$2" = "$3" ]; then pass=$((pass+1)); else echo "FAIL: $1 (expected $2, got $3)"; fail=$((fail+1)); fi
 }
 repo() {
-  d=$(mktemp -d); cd "$d"; git init -q -b main; git config user.email t@t; git config user.name t
+  d=$(mktemp -d); cd "$d" || exit 1; git init -q -b main; git config user.email t@t; git config user.name t
   mkdir -p lib/qpbx/fax; echo d > lib/qpbx/fax/README.md; echo a > lib/qpbx/fax/fax.ex
   git add -A; git commit -qm init; git checkout -qb f
 }

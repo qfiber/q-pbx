@@ -10,23 +10,29 @@ shows what Kamailio hands FreeSWITCH.
 
 usage: phase2-edge.py <vm-ip> <this-host-ip>
 """
-import hashlib, json, os, random, re, shlex, socket, subprocess, sys, threading, time
+import hashlib
+import json
+import os
+import random
+import re
+import shlex
+import socket
+import subprocess
+import sys
+import threading
+import time
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
+import qpbx_lab as lab  # noqa: E402
+from qpbx_lab import RUN, check, results  # noqa: E402
 
 VM, HOST = sys.argv[1], sys.argv[2]
-LAB = os.path.expanduser("~/.local/share/qpbx-lab")
-SSH = ["ssh", "-o", "IdentitiesOnly=yes", "-i", f"{LAB}/id_ed25519", "-o", f"UserKnownHostsFile={LAB}/known_hosts", f"debian@{VM}"]
-RUN = format(int(time.time()), "x")
+SSH = lab.ssh_to(VM)
 CARRIER_USER, CARRIER_PASS = "acct" + RUN, "carrier-pass-" + RUN
-results = []
-
-
-def check(name, ok, detail=""):
-    results.append(ok)
-    print(f"{'PASS' if ok else 'FAIL'}  {name}" + (f"  ({detail})" if detail else ""), flush=True)
 
 
 def ssh(cmd):
-    return subprocess.run(SSH + [cmd], capture_output=True, text=True).stdout
+    return lab.run(SSH, cmd).stdout
 
 
 def rpc_app(code):
@@ -48,8 +54,10 @@ def fs(cmd):
                f"/opt/qpbx-freeswitch/bin/fs_cli -p \"$P\" -x {json.dumps(cmd)}")
 
 
-md5 = lambda s: hashlib.md5(s.encode()).hexdigest()
-branch = lambda: "z9hG4bK" + format(random.getrandbits(48), "x")
+def md5(s):
+    return hashlib.md5(s.encode()).hexdigest()
+def branch():
+    return "z9hG4bK" + format(random.getrandbits(48), "x")
 
 
 def header(msg, name):
@@ -353,7 +361,8 @@ ok = wait(lambda: "198.51.100.77" in json.dumps(kamailio("permissions.addressDum
 check("a tenant office IP reaches Kamailio's allow list", ok)
 
 # TLS: the tenant certificate by SNI, the main one otherwise.
-cert = lambda name: subprocess.run(["sh", "-c", f"openssl s_client -connect {VM}:5061 -servername {name} </dev/null 2>/dev/null | openssl x509 -noout -subject -ext subjectAltName"], capture_output=True, text=True).stdout
+def cert(name):
+    return subprocess.run(["sh", "-c", f"openssl s_client -connect {VM}:5061 -servername {name} </dev/null 2>/dev/null | openssl x509 -noout -subject -ext subjectAltName"], capture_output=True, text=True).stdout
 with_cert = ssh("sudo sh -c 'for d in /etc/qpbx/tls/tenants/*/; do test -s $d/fullchain.pem && basename $d && break; done'").strip()
 if with_cert:
     check("TLS on 5061 serves a tenant's own certificate by SNI", with_cert in cert(with_cert), cert(with_cert).replace("\n", " "))

@@ -17,6 +17,7 @@ trap 'rm -rf "$work"' EXIT
 b=$work/qpbx-$version
 mkdir -p "$b/out" "$dest"
 
+# shellcheck disable=SC2012,SC2086 # $1 is a glob to expand; the names are our own packages
 newest() { ls "$root"/out/$1 2>/dev/null | sort | tail -1; }
 for pattern in 'qpbx_*_amd64.deb' 'qpbx-fwd_*_amd64.deb' 'qpbx-sounds_*_all.deb' 'qpbx-freeswitch_*_amd64.deb'; do
   f=$(newest "$pattern")

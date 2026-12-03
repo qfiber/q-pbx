@@ -12,10 +12,17 @@ plays a G.711 sample in a loop, which needs root on the generator). The server i
 audio quality (MOS, loss) FreeSWITCH measured. The tenant, its plan and trunks are removed after.
 Installs sip-tester on the generator when it is missing.
 """
-import json, os, shlex, subprocess, sys, threading, time
+import json
+import os
+import shlex
+import subprocess
+import sys
+import threading
+import time
 
 args = sys.argv[1:]
-opt = lambda name, default: (args[args.index(name) + 1] if name in args else default)
+def opt(name, default):
+    return (args[args.index(name) + 1] if name in args else default)
 SERVER, GEN = args[0], args[1]
 CALLS, RATE, SECONDS = int(opt("--calls", 120)), float(opt("--rate", 4)), int(opt("--seconds", 90))
 KEY = opt("--key", os.path.expanduser("~/.local/share/qpbx-lab/id_ed25519"))
@@ -30,7 +37,7 @@ def on(host, cmd, timeout=None):
 
 def app(code):
     out = on(SERVER, "sudo /usr/local/sbin/qpbx rpc " + shlex.quote(code))
-    line = [l for l in out.splitlines() if l.startswith("JSON")]
+    line = [ln for ln in out.splitlines() if ln.startswith("JSON")]
     return json.loads(line[-1][4:]) if line else out
 
 

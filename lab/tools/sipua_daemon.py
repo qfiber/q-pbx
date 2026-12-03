@@ -20,11 +20,23 @@ Commands:
   {"cmd": "audio", "dialog": ID, "seconds": S}   sends a 400 Hz tone (PCMU) on an answered call
   {"cmd": "dtmf", "dialog": ID, "digits": "12#"} sends keypad digits (RFC 4733 telephone-events)
 """
-import hashlib, json, math, queue, random, re, socket, struct, sys, threading, time
+import hashlib
+import json
+import math
+import queue
+import random
+import re
+import socket
+import struct
+import sys
+import threading
+import time
 
 KAMAILIO = ("127.0.0.1", 5060)
-md5 = lambda s: hashlib.md5(s.encode()).hexdigest()
-rnd = lambda bits=32: format(random.getrandbits(bits), "x")
+def md5(s):
+    return hashlib.md5(s.encode()).hexdigest()
+def rnd(bits=32):
+    return format(random.getrandbits(bits), "x")
 endpoints, dialogs, media = {}, {}, {}
 
 
@@ -146,7 +158,7 @@ class Endpoint(threading.Thread):
         if ";tag=" in (hdr(msg, "To") or ""):  # re-INVITE inside a dialog
             self.reply(msg, addr, 200, "OK", f"Contact: <sip:{self.name}@{self.ip}:{self.port}>\r\n", sdp(self.ip, self.rtp.getsockname()[1]))
             return
-        self.seen.append({"ruri": msg.split(" ")[1], "from": hdr(msg, "From"), "headers": [l for l in msg.split("\r\n") if l.startswith("X-")],
+        self.seen.append({"ruri": msg.split(" ")[1], "from": hdr(msg, "From"), "headers": [ln for ln in msg.split("\r\n") if ln.startswith("X-")],
                           "pai": hdr(msg, "P-Asserted-Identity")})
         self.reply(msg, addr, 100, "Trying")
         if self.mode == "busy":
@@ -217,7 +229,7 @@ class Endpoint(threading.Thread):
         if not r:
             return {"status": "timeout"}
         code = r.split(" ")[1]
-        self.last_answer = "\r\n".join(l for l in r.split("\r\n") if l.startswith(("m=", "a=rtpmap", "a=crypto")))
+        self.last_answer = "\r\n".join(ln for ln in r.split("\r\n") if ln.startswith(("m=", "a=rtpmap", "a=crypto")))
         if code != "200":
             self.ack_negative(r, uri, call_id, tag, branch)
             return {"status": code}

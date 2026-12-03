@@ -9,27 +9,24 @@ unassigned, and the audit log names the company.
 
 usage: phaseD-delete.py <vm-ip>
 """
-import json, os, re, shlex, subprocess, sys, time
+import os
+import shlex
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
+import qpbx_lab as lab  # noqa: E402
+from qpbx_lab import check, results  # noqa: E402
 
 VM = sys.argv[1]
-LAB = os.path.expanduser("~/.local/share/qpbx-lab")
-SSH = ["ssh", "-o", "IdentitiesOnly=yes", "-i", f"{LAB}/id_ed25519", "-o", f"UserKnownHostsFile={LAB}/known_hosts", f"debian@{VM}"]
+SSH = lab.ssh_to(VM)
 HERE = os.path.dirname(os.path.abspath(__file__))
 SLUG = f"del-{int(time.time()):x}"
-results = []
-
-
-def check(name, ok, detail=""):
-    results.append(bool(ok))
-    print(f"{'PASS' if ok else 'FAIL'}  {name}" + (f"  ({detail})" if detail else ""), flush=True)
 
 
 def app(code):
-    p = subprocess.run(SSH + ["sudo /usr/local/sbin/qpbx rpc " + shlex.quote(code)], capture_output=True, text=True)
-    m = re.search(r"JSON(.*)$", p.stdout, re.M)
-    if not m:
-        raise SystemExit("app call failed:\n" + p.stdout + p.stderr)
-    return json.loads(m.group(1))
+    return lab.app(SSH, code)
 
 
 def on_disk(keys):

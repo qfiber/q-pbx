@@ -7,9 +7,10 @@
 #   lab/tools/s3-store.sh <backup-vm-ip>
 set -euo pipefail
 ip=${1:?backup VM address}
-LAB=~/.local/share/qpbx-lab
+# shellcheck source=SCRIPTDIR/../lib/lab.sh
+. "$(dirname "$0")/../lib/lab.sh"
 IMAGE=docker.io/dxflrs/garage:v1.1.0
-SSH=(ssh -o IdentitiesOnly=yes -i "$LAB/id_ed25519" -o UserKnownHostsFile="$LAB/known_hosts" "debian@$ip")
+SSH=(ssh "${LAB_SSH[@]}" "debian@$ip")
 [[ -f $LAB/lab-ca/receiver.pem ]] || { echo "no lab certificate: run lab/tools/lab-ca.sh first" >&2; exit 1; }
 
 "${SSH[@]}" "sudo mkdir -p /etc/garage-lab && sudo tee /etc/garage-lab/cert.pem >/dev/null" < "$LAB/lab-ca/receiver.pem"

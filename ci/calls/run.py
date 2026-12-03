@@ -17,7 +17,20 @@ usage: run.py <ssh destination> [ssh options...] [--only section,section]
             recording records hints trace fax push (what a section needs runs too; registration always)
   CI:  run.py debian@127.0.0.1 -p 2222 -i KEY -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
 """
-import hashlib, hmac, json, os, re, shlex, subprocess, sys, threading, time
+import hashlib
+import hmac
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+import threading
+import time
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "lab", "lib"))
+import qpbx_lab as lab  # noqa: E402
+from qpbx_lab import RUN, check, results  # noqa: E402
 
 # --only a,b: run only those sections (and what they need); default: everything.
 ARGS = sys.argv[1:]
@@ -43,7 +56,6 @@ def section_on(name):
 
 SSH = ["ssh", "-o", "IdentitiesOnly=yes", *ARGS[1:], ARGS[0]]
 HERE = os.path.dirname(os.path.abspath(__file__))
-RUN = format(int(time.time()), "x")
 DID = "+9723" + str(int(time.time()))[-7:]
 WORK = f"/tmp/qpbx-sipp-{RUN}"
 RECEIVER = os.environ.get("QPBX_CALLS_RECEIVER")
@@ -55,25 +67,14 @@ FAX_PEER_IP = os.environ.get("QPBX_CALLS_FAX_PEER_IP")
 FAX_PEER_SSH = os.environ.get("QPBX_CALLS_FAX_PEER_SSH")
 SERVER_SIP_IP = os.environ.get("QPBX_CALLS_SERVER_IP")
 HOOK = "https://127.0.0.90:8443/hook"
-results = []
-
-
-def check(name, ok, detail=""):
-    ok = bool(ok)
-    results.append(ok)
-    print(f"{'PASS' if ok else 'FAIL'}  {name}" + (f"  ({detail})" if detail else ""), flush=True)
 
 
 def ssh(cmd, **kw):
-    return subprocess.run(SSH + [cmd], capture_output=True, text=True, **kw)
+    return lab.run(SSH, cmd, **kw)
 
 
 def app(code):
-    p = ssh("sudo /usr/local/sbin/qpbx rpc " + shlex.quote(code))
-    m = re.search(r"JSON(.*)$", p.stdout, re.M)
-    if not m:
-        raise SystemExit("app call failed:\n" + p.stdout + p.stderr)
-    return json.loads(m.group(1))
+    return lab.app(SSH, code)
 
 
 def sipp(scenario, ip, port, service, sets=None, extra="", timeout=30, calls=1):
@@ -784,9 +785,9 @@ IO.puts("JSON" <> Jason.encode!(for r <- rows, r.note, do: r.note))
         tr = (tr or {}).get("data") or {}
         labels = [m["label"] for m in tr.get("messages", [])]
         names = [p["name"] for p in tr.get("parties", [])]
-        audio = [l.get("audio") for l in tr.get("legs", [])]
+        audio = [ln.get("audio") for ln in tr.get("legs", [])]
         check("trace: an answered call's SIP ladder (INVITE ... 200 OK ... BYE) between the phones and Q-PBX",
-              "INVITE" in labels and any(l.startswith("200") for l in labels) and "BYE" in labels and "Q-PBX" in names and len(names) >= 3,
+              "INVITE" in labels and any(ln.startswith("200") for ln in labels) and "BYE" in labels and "Q-PBX" in names and len(names) >= 3,
               f"{len(labels)} messages, parties {names}")
         check("trace: each leg's media facts (codec, packet counts) are kept", audio and all(a and a.get("codec") for a in audio), json.dumps(audio)[:400])
         # Binary: only its status and its first bytes (the pcap magic number).
@@ -992,9 +993,9 @@ IO.puts("JSON" <> Jason.encode!(pw))
         check("push: the app registers while the call waits; it rings with X-Meow-Push and answers",
               out.get("r") == "200" and answered == 0 and token == "X-Meow-Push: " + wake.get("callToken", "?"),
               f"{out.get('r')}, answer exit {answered}, {token!r}")
-        app(f'''
-{{:ok, _}} = QPBX.Core.update_platform_settings(%{{push_provider: "none"}}, {{:system, "ci"}})
-IO.puts("JSON{{}}")
+        app('''
+{:ok, _} = QPBX.Core.update_platform_settings(%{push_provider: "none"}, {:system, "ci"})
+IO.puts("JSON{}")
 ''')
 
 finally:

@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 """Spike subscriber (lab only): SUBSCRIBE with digest auth, then print every NOTIFY body.
 usage: subscribe.py <server-ip> <user> <password> <target-user> <event> <seconds>"""
-import hashlib, random, re, socket, sys, time
+import hashlib
+import random
+import re
+import socket
+import sys
+import time
 
 server, user, password, target, event, seconds = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5], float(sys.argv[6])
 domain = "pbx.lab.test"

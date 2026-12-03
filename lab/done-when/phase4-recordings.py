@@ -11,31 +11,27 @@ disk, the rest kept. Removed at the end.
 
 usage: phase4-recordings.py <vm-ip>
 """
-import json, os, re, shlex, ssl, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
+import qpbx_lab as lab  # noqa: E402
+from qpbx_lab import RUN, check, results  # noqa: E402
 
 VM = sys.argv[1]
-LAB = os.path.expanduser("~/.local/share/qpbx-lab")
-SSH = ["ssh", "-o", "IdentitiesOnly=yes", "-i", f"{LAB}/id_ed25519", "-o", f"UserKnownHostsFile={LAB}/known_hosts"]
+SSH = lab.SSH_OPTS
 BASE = f"https://{VM}"
-RUN = format(int(time.time()), "x")
 SLUG = f"rec-{RUN}"
-CTX = ssl.create_default_context()
-CTX.check_hostname, CTX.verify_mode = False, ssl.CERT_NONE  # the lab's self-signed certificate
-results = []
-
-
-def check(name, ok, detail=""):
-    ok = bool(ok)
-    results.append(ok)
-    print(f"{'PASS' if ok else 'FAIL'}  {name}" + (f"  ({detail})" if detail else ""), flush=True)
+CTX = lab.insecure_tls()
 
 
 def app(code):
-    p = subprocess.run(SSH + [f"debian@{VM}", "sudo /usr/local/sbin/qpbx rpc " + shlex.quote(code)], capture_output=True, text=True)
-    m = re.search(r"JSON(.*)$", p.stdout, re.M)
-    if not m:
-        raise SystemExit("app call failed:\n" + p.stdout + p.stderr)
-    return json.loads(m.group(1))
+    return lab.app(lab.ssh_to(VM), code)
 
 
 def api(method, path, body=None):
@@ -93,7 +89,8 @@ IO.puts("JSON" <> Jason.encode!(%{{key: key, files: keys, tid: t.id}}))
 
 try:
     today = time.strftime("%Y-%m-%d", time.gmtime())
-    day = lambda ago: time.strftime("%Y-%m-%d", time.gmtime(time.time() - ago * 86400))
+    def day(ago):
+        return time.strftime("%Y-%m-%d", time.gmtime(time.time() - ago * 86400))
     check("all six listed, newest first", found() and len(found()) == 6)
     check("days: from 12 days ago to today", found(after=day(12), before=today) ==
           sorted(["+972501234567>201", "201>+97239990001", "201>202"]))
@@ -112,9 +109,10 @@ try:
     st, r = api("PUT", "/v1/recording-retention", {"days": 30})
     check("30 days set", st == 200 and r["data"]["in_force"] == 30)
 
-    on_disk = lambda: app(f'''
-keys = {json.dumps(S["files"])}
-IO.puts("JSON" <> Jason.encode!(Enum.map(keys, fn k -> match?({{:ok, _}}, QPBX.Storage.get(k)) end)))''')
+    def on_disk():
+        return app(f'''
+    keys = {json.dumps(S["files"])}
+    IO.puts("JSON" <> Jason.encode!(Enum.map(keys, fn k -> match?({{:ok, _}}, QPBX.Storage.get(k)) end)))''')
     check("the six files are in storage", on_disk() == [True] * 6)
 
     cron = app('IO.puts("JSON" <> Jason.encode!(Enum.any?(Oban.config().plugins, fn {m, o} when m in [Oban.Cron, Oban.Plugins.Cron] -> Enum.any?(o[:crontab], &(elem(&1, 1) == QPBX.Telephony.Recordings.Prune)); _ -> false end)))')

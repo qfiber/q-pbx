@@ -23,38 +23,35 @@ throwaway company with extensions 101 (IPv6, UDP), 102 (IPv4), 103 (IPv6, TCP), 
 
 usage: phaseD-ipv6.py <vm-ip> <vm-ipv6>
 """
-import json, os, re, shlex, subprocess, sys, time
+import os
+import re
+import shlex
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
+import qpbx_lab as lab  # noqa: E402
+from qpbx_lab import RUN, check, results  # noqa: E402
 
 VM, V6 = sys.argv[1], sys.argv[2]
-LAB = os.path.expanduser("~/.local/share/qpbx-lab")
-SSH = ["ssh", "-o", "IdentitiesOnly=yes", "-i", f"{LAB}/id_ed25519", "-o", f"UserKnownHostsFile={LAB}/known_hosts", f"debian@{VM}"]
+SSH = lab.ssh_to(VM)
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCEN = os.path.join(HERE, "..", "..", "ci", "calls", "scenarios")
-RUN = format(int(time.time()), "x")
 SLUG = f"v6-{RUN}"
 WORK = f"/tmp/qpbx-v6-{RUN}"
 V4 = "127.0.0.82"
 PREFIX = V6.rsplit(":", 1)[0]
 CARRIER, REGISTRAR = f"{PREFIX}:71", f"{PREFIX}:72"
 DID = f"+97239{int(time.time()) % 1000000:06d}"
-results = []
-
-
-def check(name, ok, detail=""):
-    results.append(bool(ok))
-    print(f"{'PASS' if ok else 'FAIL'}  {name}" + (f"  ({detail})" if detail else ""), flush=True)
 
 
 def ssh(cmd, **kw):
-    return subprocess.run(SSH + [cmd], capture_output=True, text=True, **kw)
+    return lab.run(SSH, cmd, **kw)
 
 
 def app(code):
-    p = ssh("sudo /usr/local/sbin/qpbx rpc " + shlex.quote(code))
-    m = re.search(r"JSON(.*)$", p.stdout, re.M)
-    if not m:
-        raise SystemExit("app call failed:\n" + p.stdout + p.stderr)
-    return json.loads(m.group(1))
+    return lab.app(SSH, code)
 
 
 def sipp(scenario, ip, port, service, sets=None, extra="", timeout=30, calls=1, media_port=None, transport="u1"):
@@ -101,8 +98,8 @@ def packets(cap, host, port):
     """IPv6 audio packets to and from host.port seen by tcpdump."""
     cap.terminate()
     lines = cap.communicate()[0].splitlines()
-    to = sum(1 for l in lines if re.search(rf"> {re.escape(host)}\.{port}:", l))
-    frm = sum(1 for l in lines if re.search(rf" {re.escape(host)}\.{port} >", l))
+    to = sum(1 for ln in lines if re.search(rf"> {re.escape(host)}\.{port}:", ln))
+    frm = sum(1 for ln in lines if re.search(rf" {re.escape(host)}\.{port} >", ln))
     return to, frm
 
 
@@ -115,10 +112,10 @@ def call(caller, user, to, port, transport="u1", audio=True, media_port=8000, do
     return result(service, port)
 
 
-CLEANUP = f'''
-for t <- QPBX.Core.list_tenants(), String.starts_with?(t.slug, "v6-"), do: QPBX.Telephony.delete_tenant(t, {{:system, "lab"}})
-p = %QPBX.Core.Scope{{kind: :platform}}
-for t <- QPBX.Core.list_trunks(p), String.starts_with?(t.name, "v6-"), do: QPBX.Core.delete_trunk(p, t, {{:system, "lab"}})
+CLEANUP = '''
+for t <- QPBX.Core.list_tenants(), String.starts_with?(t.slug, "v6-"), do: QPBX.Telephony.delete_tenant(t, {:system, "lab"})
+p = %QPBX.Core.Scope{kind: :platform}
+for t <- QPBX.Core.list_trunks(p), String.starts_with?(t.name, "v6-"), do: QPBX.Core.delete_trunk(p, t, {:system, "lab"})
 '''
 
 ssh(f"mkdir -p {WORK}")
