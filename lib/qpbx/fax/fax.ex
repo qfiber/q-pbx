@@ -47,7 +47,21 @@ defmodule QPBX.Fax do
   user those of the boxes that name them. `filters`: `box` (a fax box id), `status`, `after`
   and `before` (`DateTime`s: received or queued from `after`, before `before`).
   """
-  def list(%Scope{kind: :tenant, tenant_id: tid} = scope, viewer, filters \\ %{}, opts \\ []) do
+  def list(%Scope{} = scope, viewer, filters \\ %{}, opts \\ []) do
+    q = visible(scope, viewer)
+
+    Scope.run(scope, fn ->
+      q
+      |> order_by([f], desc: f.received_at, desc: f.id)
+      |> filter(filters)
+      |> limit(^Keyword.get(opts, :limit, 50))
+      |> offset(^Keyword.get(opts, :offset, 0))
+      |> Repo.all()
+    end)
+  end
+
+  # The faxes `viewer` may see (see list/4), as a query.
+  defp visible(%Scope{kind: :tenant, tenant_id: tid} = scope, viewer) do
     admin = viewer == :tenant or QPBX.Core.User.role(viewer) == "tenant_admin"
 
     boxes =
@@ -55,14 +69,7 @@ defmodule QPBX.Fax do
         do: Enum.map(QPBX.Core.list_fax_boxes(scope), & &1.id),
         else: Enum.map(QPBX.Core.visible_fax_boxes(scope, viewer), & &1.id)
 
-    Scope.run(scope, fn ->
-      from(f in Record, where: f.tenant_id == ^tid, order_by: [desc: f.received_at, desc: f.id])
-      |> seen_by(boxes, admin)
-      |> filter(filters)
-      |> limit(^Keyword.get(opts, :limit, 50))
-      |> offset(^Keyword.get(opts, :offset, 0))
-      |> Repo.all()
-    end)
+    from(f in Record, where: f.tenant_id == ^tid) |> seen_by(boxes, admin)
   end
 
   defp seen_by(q, boxes, true), do: where(q, [f], f.fax_box_id in ^boxes or is_nil(f.fax_box_id))
@@ -88,8 +95,12 @@ defmodule QPBX.Fax do
   @doc "One fax the user may see, or nil."
   def get(%Scope{} = scope, user, id) do
     case Ecto.UUID.cast(id) do
-      {:ok, id} -> scope |> list(user, %{}, limit: 1_000_000) |> Enum.find(&(&1.id == id))
-      :error -> nil
+      {:ok, id} ->
+        q = where(visible(scope, user), id: ^id)
+        Scope.run(scope, fn -> Repo.one(q) end)
+
+      :error ->
+        nil
     end
   end
 
