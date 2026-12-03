@@ -1298,6 +1298,7 @@ FreePBX has run in production for two weeks without a critical alert.
 | 4-27 | Recordings: retention and search | Retention days per tenant (and plan maximum), a daily prune; search by date, number, extension and direction in the portal and API | Tests; lab |
 | 4-28 | Backups to S3 and `qpbx restore` | S3-compatible storage as a backup target beside SFTP (pgBackRest and restic both speak S3), asked by the installer; `qpbx restore` rebuilds a fresh server from its backups (latest or a point in time) | Lab: back up to an S3-compatible store, restore onto a fresh VM, calls work |
 | 4-29 | Go-live | The first real tenant moved over and run in production for two weeks | Two weeks without a critical alert |
+| 4-30 | Call records to syslog | Each finished call (and fax) as one structured line to a remote syslog server (RFC 5424 over UDP, TCP or TLS; JSON in the message), set in the platform settings, with a test button; the same through the API; for incident response and SIEMs (asked in the replies to the announcement) | Tests; lab: a call's record arrives at a syslog receiver |
 
 Decisions with the approval (2026-11-28): no text-to-speech (uploaded prompts and the system
 prompts only; spec changed); order: calls (4-1 to 4-8), then dial rules and troubleshooting (4-9 to 4-11, added
