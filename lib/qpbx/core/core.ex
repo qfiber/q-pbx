@@ -348,6 +348,7 @@ defmodule QPBX.Core do
   defdelegate get_platform_admin(id), to: Accounts
   defdelegate get_user(id), to: Accounts
   defdelegate find_account_by_email(email), to: Accounts
+  defdelegate find_account_by_email(email, kind), to: Accounts
   defdelegate authenticate_platform_admin(email, password), to: Accounts
   defdelegate authenticate_user(email, password), to: Accounts
   defdelegate setup_token(account), to: Accounts
@@ -364,6 +365,9 @@ defmodule QPBX.Core do
   defdelegate totp_optional?(account), to: Accounts
   defdelegate enable_totp(account, secret, code), to: Accounts
   defdelegate verify_totp(account, code), to: Accounts
+
+  @doc "True for text shaped like a recovery code (not a 6-digit code)."
+  defdelegate recovery_code?(text), to: QPBX.Core.RecoveryCodes, as: :shaped?
 
   ## My account (QPBX.Core.OwnAccount)
 
@@ -440,7 +444,8 @@ defmodule QPBX.Core do
     to: QPBX.Core.LoginGuard,
     as: :failure
 
-  defdelegate login_succeeded(ip), to: QPBX.Core.LoginGuard, as: :success
+  defdelegate login_succeeded(ip, account \\ nil), to: QPBX.Core.LoginGuard, as: :success
+  defdelegate login_totp_check(account), to: QPBX.Core.LoginGuard, as: :totp_check
 
   ## Audit log
 

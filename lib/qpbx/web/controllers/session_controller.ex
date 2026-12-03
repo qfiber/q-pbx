@@ -15,11 +15,19 @@ defmodule QPBX.Web.SessionController do
           conn |> LoginProtection.succeeded() |> Auth.after_password(account)
 
         :error ->
-          fail(conn, Core.find_account_by_email(email), gettext("Wrong email or password."))
+          wrong_password(conn, email)
       end
     else
       fail(conn, nil, gettext("The automatic check did not pass. Please try again."))
     end
+  end
+
+  # Counted against an account of the kind this page signs in only.
+  defp wrong_password(conn, email) do
+    kind = if audience(conn) == :platform, do: :platform_admin, else: :user
+    account = Core.find_account_by_email(email, kind)
+    Auth.login_failed(conn, account, :password)
+    fail(conn, account, gettext("Wrong email or password."))
   end
 
   defp authenticate(:platform, email, password),

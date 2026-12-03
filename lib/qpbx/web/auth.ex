@@ -13,7 +13,7 @@ defmodule QPBX.Web.Auth do
   import Plug.Conn
   import Phoenix.Controller
   alias QPBX.Core
-  alias QPBX.Core.{PlatformAdmin, User}
+  alias QPBX.Core.{IP, PlatformAdmin, User}
   alias QPBX.Web.Locale
 
   @pending_max_age 300
@@ -45,9 +45,14 @@ defmodule QPBX.Web.Auth do
     |> redirect(to: ~p"/2fa/setup")
   end
 
-  def log_in(conn, account) do
-    meta = %{ip: QPBX.Core.IP.to_string(conn.remote_ip), user_agent: user_agent(conn)}
+  @doc """
+  Starts the account's session and writes the audit entry `account.login` (IP, browser and
+  `method`, the second step used: `"totp"`, `"recovery"` or `"none"`).
+  """
+  def log_in(conn, account, method \\ "none") do
+    meta = %{ip: IP.to_string(conn.remote_ip), user_agent: user_agent(conn)}
     {token, session} = Core.create_session(account, meta)
+    {:ok, _} = Core.audit(account, "account.login", account, Map.put(meta, :method, method))
 
     conn
     |> delete_session(:pending)
@@ -66,7 +71,23 @@ defmodule QPBX.Web.Auth do
   @doc "Topic every LiveView of one session listens on; a broadcast there disconnects them."
   def socket_id(session_id), do: "sessions:" <> session_id
 
-  defp user_agent(conn), do: conn |> get_req_header("user-agent") |> List.first()
+  @doc """
+  Writes the audit entry `account.login_failed` for a wrong password or code (`kind`
+  `:password` or `:totp`); `account` is nil when the email matched none. What was typed is
+  never written.
+  """
+  def login_failed(conn, account, kind) do
+    meta = %{ip: IP.to_string(conn.remote_ip), user_agent: user_agent(conn), kind: kind}
+    {:ok, _} = Core.audit({:system, "login"}, "account.login_failed", account, meta)
+    conn
+  end
+
+  defp user_agent(conn),
+    do:
+      conn
+      |> get_req_header("user-agent")
+      |> List.first()
+      |> then(&(&1 && String.slice(&1, 0, 255)))
 
   # New session id; keep a language chosen in this browser, else the account's or tenant's.
   defp restart(conn, account) do

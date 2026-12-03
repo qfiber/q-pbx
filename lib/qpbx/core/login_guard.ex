@@ -1,9 +1,11 @@
 defmodule QPBX.Core.LoginGuard do
   @moduledoc """
-  Failed-login limits per client IP: 5 failures block the IP for 1 hour; 5 more after that
-  block it for 24 hours. Strikes are forgotten after 24 hours without a failure. Accounts are
-  never locked: every 5th failure on one account writes an audit entry and raises a brute-force
-  alert (`LoginAlert`), as does a blocked IP. Counters live in the database, so they hold
+  Failed-login limits per client IP (an IPv6 client counts by its /64, which one client
+  usually holds whole): 5 failures block the IP for 1 hour; 5 more after that block it for 24
+  hours. Strikes are forgotten after 24 hours without a failure. Passwords are never locked
+  per account: every 5th failure on one account writes an audit entry and raises a brute-force
+  alert (`LoginAlert`), as does a blocked IP. The 2FA step is limited per account: 10 wrong
+  codes refuse it for 15 minutes (`totp_check/1`). Counters live in the database, so they hold
   across restarts and across servers.
   """
   import Ecto.Query
@@ -15,6 +17,8 @@ defmodule QPBX.Core.LoginGuard do
   @first_block 3600
   @next_block 24 * 3600
   @forget_after 24 * 3600
+  @totp_limit 10
+  @totp_block 15 * 60
 
   defmodule Failure do
     @moduledoc false
@@ -46,7 +50,7 @@ defmodule QPBX.Core.LoginGuard do
   """
   def failure(ip, account \\ nil, kind \\ :password) do
     if account, do: count_account(account)
-    if account && kind == :totp, do: alert("failed_2fa", ip, account)
+    if account && kind == :totp, do: count_totp(account, ip)
 
     {:ok, result} = Repo.transaction(fn -> record(ip_key(ip), now()) end)
     result
@@ -85,10 +89,46 @@ defmodule QPBX.Core.LoginGuard do
 
   defp maybe_block(f, _now), do: f
 
-  @doc "A successful login from `ip`: its failure count starts over (strikes stay until they expire)."
-  def success(ip) do
+  @doc """
+  A successful login from `ip`: its failure count starts over (strikes stay until they expire);
+  with `account` (after its 2FA step), so does the account's count of wrong codes.
+  """
+  def success(ip, account \\ nil) do
     Repo.update_all(from(x in Failure, where: x.key == ^ip_key(ip)), set: [failures: 0])
+    if account, do: Repo.delete_all(from(x in Failure, where: x.key == ^totp_key(account)))
     :ok
+  end
+
+  @doc "`:ok`, or `{:blocked, until}` while the account's 2FA step is refused (too many wrong codes)."
+  def totp_check(account) do
+    case Repo.get(Failure, totp_key(account)) do
+      %Failure{blocked_until: %DateTime{} = until} ->
+        if future?(until), do: {:blocked, until}, else: :ok
+
+      _ ->
+        :ok
+    end
+  end
+
+  defp count_totp(account, ip) do
+    alert("failed_2fa", ip, account)
+    key = totp_key(account)
+
+    {:ok, _} =
+      Repo.transaction(fn ->
+        f =
+          Repo.one(from(x in Failure, where: x.key == ^key, lock: "FOR UPDATE")) ||
+            %Failure{key: key}
+
+        f = %{f | failures: f.failures + 1, last_failure_at: now()}
+
+        f =
+          if f.failures >= @totp_limit,
+            do: %{f | failures: 0, blocked_until: DateTime.add(now(), @totp_block)},
+            else: f
+
+        Repo.insert!(f, on_conflict: :replace_all, conflict_target: :key)
+      end)
   end
 
   @doc "Removes counters with no failure for 48 hours and no active block."
@@ -103,7 +143,7 @@ defmodule QPBX.Core.LoginGuard do
   end
 
   defp count_account(account) do
-    key = "account:#{account.__struct__ |> Module.split() |> List.last()}:#{account.id}"
+    key = "account:" <> account_ref(account)
     now = now()
 
     {_, [f]} =
@@ -141,8 +181,29 @@ defmodule QPBX.Core.LoginGuard do
     })
   end
 
+  defp account_ref(account),
+    do: "#{account.__struct__ |> Module.split() |> List.last()}:#{account.id}"
+
+  defp totp_key(account), do: "totp:" <> account_ref(account)
+
+  # IPv4 by address (an IPv4-mapped IPv6 address as its IPv4 one), IPv6 by its /64.
+  defp ip_key({0, 0, 0, 0, 0, 0xFFFF, ab, cd}),
+    do: ip_key({div(ab, 256), rem(ab, 256), div(cd, 256), rem(cd, 256)})
+
+  defp ip_key(ip) when tuple_size(ip) == 8 do
+    {:ok, net, _, _} = IP.parse_cidr(IP.to_string(ip) <> "/64")
+    "ip:" <> net
+  end
+
   defp ip_key(ip) when is_tuple(ip), do: "ip:" <> IP.to_string(ip)
-  defp ip_key(ip) when is_binary(ip), do: "ip:" <> ip
+
+  defp ip_key(ip) when is_binary(ip) do
+    case IP.parse(ip) do
+      {:ok, tuple} -> ip_key(tuple)
+      :error -> "ip:" <> ip
+    end
+  end
+
   defp future?(at), do: DateTime.compare(at, DateTime.utc_now()) == :gt
   defp now, do: DateTime.utc_now() |> DateTime.truncate(:second)
 end

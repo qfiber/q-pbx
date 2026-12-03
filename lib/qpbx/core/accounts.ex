@@ -76,6 +76,14 @@ defmodule QPBX.Core.Accounts do
       Repo.get_by(User, email: email) |> Repo.preload([:user_role, :tenant])
   end
 
+  @doc "The account of one kind (`:platform_admin` or `:user`) with this email, or nil."
+  def find_account_by_email(email, kind) when is_binary(email) do
+    schema = if kind == :platform_admin, do: PlatformAdmin, else: User
+    Repo.get_by(schema, email: String.trim(email))
+  end
+
+  def find_account_by_email(_email, _kind), do: nil
+
   def list_users(%Tenant{id: tenant_id}),
     do:
       Repo.all(
@@ -99,16 +107,26 @@ defmodule QPBX.Core.Accounts do
 
   defp authenticate(_, _, _), do: :error
 
-  ## Setup links (one-time: the token stops working once the password changes)
+  ## Setup links (one-time: the token stops working once the password changes, or once a newer
+  ## link is issued)
 
-  def setup_token(account) do
-    Plug.Crypto.sign(secret(), @setup_salt, {kind(account), account.id, fingerprint(account)})
+  @doc "A new setup link token for `account`; every earlier one stops working."
+  def setup_token(%schema{} = account) do
+    {1, [n]} =
+      Repo.update_all(
+        from(a in schema, where: a.id == ^account.id, select: a.setup_link_counter),
+        inc: [setup_link_counter: 1]
+      )
+
+    Plug.Crypto.sign(secret(), @setup_salt, {kind(account), account.id, fingerprint(account), n})
   end
 
   def account_from_setup_token(token) when is_binary(token) do
-    with {:ok, {kind, id, fp}} <-
+    with {:ok, payload} <-
            Plug.Crypto.verify(secret(), @setup_salt, token, max_age: @setup_max_age),
+         {kind, id, fp, n} <- with_counter(payload),
          %{} = account <- load(kind, id),
+         true <- n == account.setup_link_counter,
          true <- Plug.Crypto.secure_compare(fp, fingerprint(account)) do
       {:ok, account}
     else
@@ -117,6 +135,11 @@ defmodule QPBX.Core.Accounts do
   end
 
   def account_from_setup_token(_), do: :error
+
+  # Links issued before the counter existed count as number 0 (valid until a new one is issued).
+  defp with_counter({kind, id, fp}), do: {kind, id, fp, 0}
+  defp with_counter({_kind, _id, _fp, n} = payload) when is_integer(n), do: payload
+  defp with_counter(_), do: :error
 
   def change_password(account, attrs \\ %{}), do: Credentials.password_changeset(account, attrs)
 
@@ -193,7 +216,7 @@ defmodule QPBX.Core.Accounts do
   def verify_totp(%{totp_secret: secret} = account, code) when is_binary(secret) do
     cond do
       valid_code?(secret, code, account.totp_last_used_at) ->
-        account |> Ecto.Changeset.change(totp_last_used_at: now()) |> Repo.update()
+        mark_code_used(account)
 
       is_binary(code) and RecoveryCodes.shaped?(code) ->
         use_recovery_code(account, code)
@@ -205,16 +228,52 @@ defmodule QPBX.Core.Accounts do
 
   def verify_totp(_, _), do: {:error, :invalid_code}
 
-  defp use_recovery_code(account, code) do
-    case RecoveryCodes.take(account.recovery_codes || [], code) do
-      {:ok, rest} ->
-        Multi.new()
-        |> Multi.update(:account, Ecto.Changeset.change(account, recovery_codes: rest))
-        |> Audit.add(account, "account.recovery_code_used", :account, %{left: length(rest)})
-        |> Audit.commit(:account)
+  # Written only if no other request used a code since this one read the account, so two
+  # requests with the same code cannot both pass.
+  defp mark_code_used(%schema{id: id, totp_last_used_at: last} = account) do
+    now = now()
+    query = from(a in schema, where: a.id == ^id)
 
-      :error ->
-        {:error, :invalid_code}
+    query =
+      if last,
+        do: where(query, [a], a.totp_last_used_at == ^last),
+        else: where(query, [a], is_nil(a.totp_last_used_at))
+
+    case Repo.update_all(query, set: [totp_last_used_at: now]) do
+      {1, _} -> {:ok, %{account | totp_last_used_at: now}}
+      _ -> {:error, :invalid_code}
+    end
+  end
+
+  # The code is removed only if it is still stored (one request wins), in the same transaction
+  # as its audit entry.
+  defp use_recovery_code(%schema{id: id} = account, code) do
+    with {:ok, found} <- RecoveryCodes.find(account.recovery_codes || [], code),
+         {:ok, rest} <- Repo.transaction(fn -> take_code(schema, id, found, account) end) do
+      {:ok, %{account | recovery_codes: rest}}
+    else
+      _ -> {:error, :invalid_code}
+    end
+  end
+
+  defp take_code(schema, id, found, account) do
+    query =
+      from a in schema,
+        where: a.id == ^id and ^found in a.recovery_codes,
+        select: a.recovery_codes,
+        update: [set: [recovery_codes: fragment("array_remove(?, ?)", a.recovery_codes, ^found)]]
+
+    case Repo.update_all(query, []) do
+      {1, [rest]} ->
+        {:ok, _} =
+          Repo.insert(
+            Audit.entry(account, "account.recovery_code_used", account, %{left: length(rest)})
+          )
+
+        rest
+
+      _ ->
+        Repo.rollback(:used)
     end
   end
 

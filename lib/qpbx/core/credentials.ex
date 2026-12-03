@@ -17,8 +17,10 @@ defmodule QPBX.Core.Credentials do
       field :locale, :string
       field :totp_secret, QPBX.Core.Encrypted.Binary, redact: true
       field :totp_last_used_at, :utc_datetime
-      # Single-use 2FA recovery codes, as SHA-256 (QPBX.Core.RecoveryCodes).
+      # Single-use 2FA recovery codes, salted hashes (QPBX.Core.RecoveryCodes).
       field :recovery_codes, {:array, :string}, default: [], redact: true
+      # Raised by every setup link issued: only the newest link works.
+      field :setup_link_counter, :integer, default: 0
       # Addresses of the last logins (newest first, at most 10).
       field :login_ips, {:array, :string}, default: []
     end

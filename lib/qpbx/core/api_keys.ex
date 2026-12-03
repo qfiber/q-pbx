@@ -31,6 +31,7 @@ defmodule QPBX.Core.ApiKeys do
         token_hash: hash(token)
       }
       |> ApiKey.changeset(attrs)
+      |> within_creator(actor)
 
     Scope.run(scope, fn ->
       with {:ok, key} <- Repo.insert(cs) do
@@ -46,6 +47,23 @@ defmodule QPBX.Core.ApiKeys do
       error -> error
     end
   end
+
+  # A key made by another key gets no scope beyond its maker's, and expires no later than it
+  # (a later expiry is cut to the maker's).
+  defp within_creator(%{valid?: true} = cs, %ApiKey{} = creator) do
+    expires = Ecto.Changeset.get_field(cs, :expires_at)
+
+    cs =
+      Ecto.Changeset.validate_subset(cs, :scopes, creator.scopes,
+        message: "cannot go beyond the scopes of the key making it"
+      )
+
+    if creator.expires_at && (is_nil(expires) or DateTime.after?(expires, creator.expires_at)),
+      do: Ecto.Changeset.put_change(cs, :expires_at, creator.expires_at),
+      else: cs
+  end
+
+  defp within_creator(cs, _actor), do: cs
 
   @doc "Revokes (deletes) one of the scope's keys; its open event streams close at once."
   def revoke(%Scope{} = scope, id, actor) do

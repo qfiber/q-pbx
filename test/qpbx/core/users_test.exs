@@ -14,6 +14,15 @@ defmodule QPBX.Core.UsersTest do
     %{t: t, admin: admin, scope: scope, e101: e101, e102: e102}
   end
 
+  test "a role change ends the user's sessions", %{scope: scope, t: t} do
+    user = user_fixture(t, "tenant_user")
+    {token, _} = Core.create_session(user)
+    {:ok, _} = Core.set_user_role(scope, user.id, "tenant_user", @actor)
+    assert {:ok, _, _} = Core.fetch_session(token)
+    {:ok, _} = Core.set_user_role(scope, user.id, "tenant_admin", @actor)
+    assert :error = Core.fetch_session(token)
+  end
+
   test "invite with an extension; an extension moves from one user to another", %{
     scope: scope,
     admin: admin,

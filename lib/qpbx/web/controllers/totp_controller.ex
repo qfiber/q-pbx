@@ -1,10 +1,10 @@
 defmodule QPBX.Web.TotpController do
   use QPBX.Web, :controller
   alias QPBX.Core
-  alias QPBX.Web.Auth
+  alias QPBX.Web.{Auth, LoginProtection}
 
   plug :put_view, QPBX.Web.AuthHTML
-  plug QPBX.Web.LoginProtection
+  plug LoginProtection
   plug :require_pending
   # With 2FA already on, the password alone must not replace or skip it: only the code step.
   plug :not_enrolled when action in [:setup, :enable, :skip]
@@ -16,7 +16,8 @@ defmodule QPBX.Web.TotpController do
   def verify(conn, %{"totp" => %{"code" => code}}) do
     case Core.verify_totp(conn.assigns.pending, code) do
       {:ok, account} ->
-        Auth.log_in(conn, account)
+        method = if Core.recovery_code?(code), do: "recovery", else: "totp"
+        conn |> LoginProtection.succeeded(account) |> Auth.log_in(account, method)
 
       {:error, _} ->
         code_failed(
@@ -70,7 +71,7 @@ defmodule QPBX.Web.TotpController do
     account = conn.assigns.pending
 
     if get_session(conn, :recovery_shown) == account.id and Core.totp_enabled?(account),
-      do: conn |> delete_session(:recovery_shown) |> Auth.log_in(account),
+      do: conn |> delete_session(:recovery_shown) |> Auth.log_in(account, "totp"),
       else: redirect(conn, to: ~p"/2fa")
   end
 
@@ -98,9 +99,15 @@ defmodule QPBX.Web.TotpController do
   end
 
   defp code_failed(conn, render) do
-    case QPBX.Web.LoginProtection.failed(conn, conn.assigns.pending, :totp) do
-      {:halt, conn} -> conn
-      {:cont, conn} -> render.(conn)
+    account = conn.assigns.pending
+    Auth.login_failed(conn, account, :totp)
+
+    case LoginProtection.failed(conn, account, :totp) do
+      {:halt, conn} ->
+        conn
+
+      {:cont, conn} ->
+        if Core.login_totp_check(account) == :ok, do: render.(conn), else: locked_out(conn)
     end
   end
 
@@ -113,7 +120,9 @@ defmodule QPBX.Web.TotpController do
         |> halt()
 
       account ->
-        assign(conn, :pending, account)
+        if Core.login_totp_check(account) == :ok,
+          do: assign(conn, :pending, account),
+          else: conn |> locked_out() |> halt()
     end
   end
 
@@ -121,5 +130,13 @@ defmodule QPBX.Web.TotpController do
     if Core.totp_enabled?(conn.assigns.pending),
       do: conn |> redirect(to: ~p"/2fa") |> halt(),
       else: conn
+  end
+
+  # Too many wrong codes for this account: the pending login ends; it waits 15 minutes.
+  defp locked_out(conn) do
+    conn
+    |> delete_session(:pending)
+    |> put_flash(:error, gettext("Too many wrong codes. Try again in 15 minutes."))
+    |> redirect(to: ~p"/login")
   end
 end

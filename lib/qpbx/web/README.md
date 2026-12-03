@@ -265,7 +265,14 @@ at compile time) in the theme's colour (`.qpbx-logo` in `app.css`).
 **Auth (`QPBX.Web.Auth`):** the cookie holds `session_token` (checked in the database on every
 request, LiveView event and every 30 s) and `live_socket_id` (`sessions:<id>`);
 `QPBX.Web.SessionReaper` broadcasts "disconnect" there when Core announces revoked sessions.
-`pending` holds an account between password and TOTP for 5 minutes. Pages pass
+`pending` holds an account between password and TOTP for 5 minutes. The cookie is signed and
+encrypted (`encryption_salt` in the endpoint). `log_in/3` writes the audit entry
+`account.login` (IP, browser, `method`: `totp`, `recovery` or `none`) and `login_failed/3`
+`account.login_failed` for a wrong password or code (`kind`; no account when the email matched
+none; what was typed is never written). A failed login looks up only the kind of account its
+page signs in (`/login` users, `/platform/login` platform admins). When an account's 2FA step
+is refused (10 wrong codes), its pending login ends and `/2fa` sends it back to the login
+page. Pages pass
 `idle_timeout={@idle_timeout}` to `Layouts.app` for the idle warning (JS hook `IdleWarning`).
 
 **Events emitted:** none (an API key's changes are audited by Core). **Events consumed:**
@@ -287,7 +294,7 @@ that would shut them out is refused (`admin_lockout`). An open page keeps workin
 list changes until it reconnects.
 
 **Login protection:** `QPBX.Web.LoginProtection` (plug on login, 2FA and setup controllers:
-429 for blocked IPs, `failed/2`, `succeeded/1`, `human?/2`, `captcha_assigns/1`). Every form
+429 for blocked IPs, `failed/3`, `succeeded/2`, `human?/2`, `captcha_assigns/1`). Every form
 gets the human check; addresses in a platform `login` firewall entry are never blocked by the
 limits. `QPBX.Web.Captcha` (`provider/0`, `verify/2`, `widget/1`) with `Pow`, `Turnstile`,
 `FriendlyCaptcha`, `CaptchaEU`; `Captcha.PowStore` remembers used challenges (per node).
