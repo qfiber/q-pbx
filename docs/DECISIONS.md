@@ -2,17 +2,15 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
-## 2026-12-03: The hardening leaves root login alone and advises instead
+## 2026-12-03: The deploy does not touch SSH; the installer advises
 
-What: the hardening no longer sets `PermitRootLogin no`; the installer, run as root, ends with
-advice to make an admin account with sudo and a key, then switch root login off. Password login
-is switched off only when some account already has an SSH key.
-Why: on some hosting providers root is the only account; the first production install
-locked the owner out of SSH (recovered through the provider's console). Taking away the only
-way in is worse than the risk it closes; the owner decides, told how.
-Rejected: key-only root kept only in root sessions (still decides for the owner, and a later run
-from another session would lock out again); making an admin account during install (a new login
-to learn and keys to copy).
+What: the hardening no longer writes any SSH setting. The installer ends with advice when SSH
+accepts passwords or root logins: keys only, and an admin account with sudo instead of root.
+Why: on some hosting providers root is the only account, and the first production install
+locked the owner out of SSH (recovered through the provider's console). The owner's way in is
+theirs to change, told how. The user's decision.
+Rejected: switching off root or passwords only in some cases (still decides for the owner; a
+later run from another session could lock out again).
 
 ## 2026-12-03: Backups to S3-compatible storage; restore from the installer and qpbx restore (4-28)
 

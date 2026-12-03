@@ -448,11 +448,16 @@ cat <<DONE
   Answers:     $ANSWERS (keep it private; run this installer again with the same answers to repair)
   Updates:     qpbx upgrade (qpbx status shows the version and the newest release)
 DONE
-if [[ -z ${SUDO_USER:-} || ${SUDO_USER:-} == root ]] && ! grep -qs '^PermitRootLogin no' /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf; then
+# SSH is left as it is; advice where it is weaker than it could be.
+ssh_conf=$(sshd -T 2>/dev/null || true)
+if grep -qi '^passwordauthentication yes' <<< "$ssh_conf"; then
+  echo "  Advice:      SSH accepts passwords. Once your key works, turn them off: put"
+  echo "               \"PasswordAuthentication no\" in /etc/ssh/sshd_config.d/10-owner.conf, systemctl reload ssh"
+fi
+if grep -qi '^permitrootlogin yes' <<< "$ssh_conf"; then
   echo "  Advice:      SSH lets root log in. Safer: an admin account with sudo and your key"
-  echo "               (adduser NAME; usermod -aG sudo NAME; copy ~/.ssh/authorized_keys to it),"
-  echo "               log in as it once, then add \"PermitRootLogin no\" to /etc/ssh/sshd_config.d/qpbx.conf"
-  echo "               and run: systemctl reload ssh"
+  echo "               (adduser NAME; usermod -aG sudo NAME; copy /root/.ssh/authorized_keys to it),"
+  echo "               then \"PermitRootLogin no\" in the same file. Keep a way in before you switch it off."
 fi
 where=${A[QPBX_BACKUP_HOST]:-}
 [[ ${A[QPBX_BACKUP_TYPE]} == s3 ]] && where="s3://${A[QPBX_BACKUP_S3_BUCKET]}/$domain at ${A[QPBX_BACKUP_S3_ENDPOINT]}"
