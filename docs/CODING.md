@@ -224,9 +224,14 @@ its tests; tick it off here when it lands.
    drop-ins (tuned per service: ports below 1024 for nginx, JIT for PostgreSQL, shared memory
    for Kamailio) and the AppArmor task and handler (four lines each, and a shared one would
    pass template paths between roles).
-8. [ ] **Split the large files**, each along its own sections: `telephony/call.ex` (850),
-   `telephony/router.ex` (741), `core/core.ex` (639), `layouts.ex` (608), `notify/sources.ex`
-   (607), `alerts_live.ex` (588), `account_live.ex` (502), `settings_live.ex` (465),
-   `notify/alerts.ex` (462), `telephony/cdrs.ex` (416), `ivrs_live.ex` (401).
+8. [x] **Large files** (2026-12-03), split along their own sections with no behaviour change:
+   the call process (`Call` 850 to 235: `Call.Channel`, `Call.Routing`, `Call.Steps`,
+   `Call.Features`), `Router` (741 to 370: `Router.Carrier`, `Router.Extensions`,
+   `Router.Helpers`), `Cdrs` (`Cdrs.Search`), `Notify.Sources` (607 to 197: `Sources.Security`,
+   `.Health`, `.Usage`, `.Personal`), `Notify.Alerts` (`Alerts.Delivery`), `Layouts`
+   (`Layouts.Nav`), and the account, alerts and settings pages (`*_parts.ex`). Over 400 on
+   purpose: `core.ex` (the Core facade, one module by the boundary rules), `core_components.ex`
+   (generated), `web/router.ex` (the route list) and `dial_rules_parts.ex` (440, already a parts
+   file).
 9. [ ] **Security audit** against ASVS 5.0 level 2, after the cleanup, so the audit reads the
    code in its final shape.
