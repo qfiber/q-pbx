@@ -27,12 +27,17 @@ defmodule QPBX.Edge.Registrations do
   1000 + edge id (`kamailio.address`). A name that does not resolve adds nothing (its calls are
   refused until it does). Returns `:changed` or `:same`.
   """
-  @spec refresh_sources([%Trunk{}]) :: :changed | :same
+  @spec refresh_sources([struct()]) :: :changed | :same
   def refresh_sources(trunks \\ Core.registration_trunks()) do
     desired =
-      MapSet.new(for t <- trunks, a <- t.addresses, ip <- resolve(a.host), do: {t.edge_id, ip})
+      MapSet.new(
+        for t <- trunks,
+            a <- t.addresses,
+            ip <- resolve(a.host),
+            do: %{edge_id: t.edge_id, ip: ip}
+      )
 
-    current = MapSet.new(Repo.all(from r in @sources, select: {r.edge_id, r.ip}))
+    current = MapSet.new(Repo.all(from r in @sources, select: %{edge_id: r.edge_id, ip: r.ip}))
 
     if MapSet.equal?(desired, current) do
       :same
@@ -40,10 +45,7 @@ defmodule QPBX.Edge.Registrations do
       Repo.transaction(fn ->
         Repo.delete_all(@sources)
 
-        Repo.insert_all(
-          @sources,
-          Enum.map(desired, fn {edge, ip} -> %{edge_id: edge, ip: ip} end)
-        )
+        Repo.insert_all(@sources, MapSet.to_list(desired))
       end)
 
       :changed
