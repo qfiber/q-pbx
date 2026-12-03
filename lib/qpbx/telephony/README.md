@@ -208,6 +208,11 @@ when it ends or the caller hangs up; a system prompt not on the offered list pla
 Routing on from a menu sets `transfer_ringback` (the answered caller would hear silence): a
 ring tone (Israel's, 400 Hz, 1 s on, 3 s off) or, with `connect_with: music`, the hold music.
 
+**Music while a group rings:** a ring group's `caller_hears` (`ringing`, `music`): its own dial
+steps carry `music: true` and the call sets `ringback` and `transfer_ringback` to the hold music
+file (when the tenant has one), so the caller hears it instead of ringing. The FreePBX import
+maps the group's "Ring" setting (a music class name means music).
+
 **Hold music (4-4):** a tenant marks one prompt (`set_hold_music/3`, `prompts.hold_music`, one
 per tenant by a partial unique index). `Prompts.hold_file/1` keeps one plain copy in the
 private temporary folder (`hold-<id>.<format>`, written under a unique name and renamed),

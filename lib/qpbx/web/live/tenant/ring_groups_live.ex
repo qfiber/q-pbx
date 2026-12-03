@@ -217,6 +217,15 @@ defmodule QPBX.Web.Tenant.RingGroupsLive do
                 max="300"
                 label={gettext("Ring for (seconds; each member, unless all at once)")}
               />
+              <.input
+                field={@form[:caller_hears]}
+                type="select"
+                label={gettext("Callers hear while it rings")}
+                options={[
+                  {gettext("Ringing"), "ringing"},
+                  {gettext("The hold music (chosen on the Prompts page)"), "music"}
+                ]}
+              />
             </div>
           </.section>
 

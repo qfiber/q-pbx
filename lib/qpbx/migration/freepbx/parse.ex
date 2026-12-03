@@ -146,6 +146,7 @@ defmodule QPBX.Migration.FreePBX.Parse do
         number: to_string(g["grpnum"]),
         name: blank(g["description"]) || "Ring group #{g["grpnum"]}",
         strategy: g["strategy"],
+        ringing: blank(g["ringing"]),
         ring_seconds: int(g["grptime"]),
         members: g["grplist"] |> to_string() |> String.split("-", trim: true),
         no_answer: dest(g["postdest"])

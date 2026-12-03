@@ -20,6 +20,8 @@ defmodule QPBX.Telephony.RingGroups do
       Router.reject("NO_ANSWER")
     else
       final = no_answer(group, caller, ctx, hops)
+      # The group's own steps play the hold music to the caller (not its no-answer destination).
+      ctx = Map.put(ctx, :group_music, Map.get(group, :caller_hears) == "music")
       members = for m <- group.members, step = step(m, caller, ctx, t), do: step
 
       case group.strategy do
@@ -95,6 +97,7 @@ defmodule QPBX.Telephony.RingGroups do
       dial: Router.globals(caller) <> Enum.join(legs, ","),
       timeout: seconds,
       ring_exts: exts,
+      music: ctx[:group_music] == true,
       trunk_call: Router.outside_meta(outside, ctx),
       busy: next,
       no_answer: next,

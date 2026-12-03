@@ -48,6 +48,8 @@ defmodule QPBX.Migration.FreePBX.Import.Routing do
       number: g.number,
       strategy: @strategies[g.strategy] || "all",
       ring_seconds: (g.ring_seconds || 20) |> max(5) |> min(300),
+      # FreePBX's "Ring" is ringing; a music class name plays music instead.
+      caller_hears: if(g.ringing in [nil, "", "Ring"], do: "ringing", else: "music"),
       members: members
     }
 

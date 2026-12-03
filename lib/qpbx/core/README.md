@@ -120,7 +120,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   record, E.164, unused fields cleared). An empty type means nowhere: refused.
 - Ring groups (tenant scope, `QPBX.Core.RingGroup`): `list_ring_groups/1`,
   `get_ring_group!/2`, `change_ring_group/2`, `create_ring_group/3`, `update_ring_group/4`,
-  `delete_ring_group/3`. `strategy` `all`, `sequential` or `round_robin`; `ring_seconds` (5 to
+  `delete_ring_group/3`. `caller_hears` `ringing` or `music` (the tenant's hold music while it
+  rings). `strategy` `all`, `sequential` or `round_robin`; `ring_seconds` (5 to
   300) for the group or, one after another, each member (a member's own `ring_seconds` wins);
   `members` an ordered embedded list (`extension` with the tenant's `extension_id`, or
   `external` E.164), and a list given replaces the saved one; `no_answer_*` a destination;

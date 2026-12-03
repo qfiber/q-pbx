@@ -488,6 +488,20 @@ defmodule QPBX.Telephony.RouterTest do
       assert a.ring_exts == %{"102" => "ext-102", "103" => "ext-103"}
     end
 
+    test "music while it rings: the group's own steps play it, not where nobody answers goes" do
+      g =
+        group("sequential", ["102", "103"],
+          caller_hears: "music",
+          no_answer_type: "extension",
+          no_answer_id: "ext-101"
+        )
+
+      a = from_phone("600", group_ctx(g))
+      assert a.music and walk(a, [:no_answer]).music
+      refute Map.get(walk(a, [:no_answer, :no_answer]), :music)
+      refute from_phone("600", group_ctx(group("all", ["102"]))).music
+    end
+
     test "one after another: each member in order, then where nobody answers goes" do
       g =
         group("sequential", ["102", "103"],

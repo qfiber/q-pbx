@@ -58,6 +58,8 @@ defmodule QPBX.Core.RingGroup do
     field :number, :string
     field :strategy, :string, default: "all"
     field :ring_seconds, :integer, default: 20
+    # ringing, or music: the tenant's hold music while the group rings (ringing without one).
+    field :caller_hears, :string, default: "ringing"
     embeds_many :members, Member, on_replace: :delete
     field :no_answer_type, :string
     field :no_answer_id, :binary_id
@@ -83,6 +85,7 @@ defmodule QPBX.Core.RingGroup do
         :number,
         :strategy,
         :ring_seconds,
+        :caller_hears,
         :no_answer_type,
         :no_answer_id,
         :no_answer_number
@@ -97,6 +100,7 @@ defmodule QPBX.Core.RingGroup do
     |> validate_required([:name, :strategy, :ring_seconds])
     |> validate_length(:name, max: 80)
     |> validate_inclusion(:strategy, @strategies)
+    |> validate_inclusion(:caller_hears, ~w(ringing music))
     |> validate_number(:ring_seconds, greater_than_or_equal_to: 5, less_than_or_equal_to: 300)
     |> validate_format(:number, ~r/\A[1-9]\d{1,5}\z/,
       message: "must be 2 to 6 digits, not starting with 0"

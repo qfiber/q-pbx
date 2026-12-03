@@ -111,7 +111,7 @@ msgstr "أول مسؤول للمستأجر"
 msgid "Flow builder"
 msgstr "منشئ التدفقات"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:330
+#: lib/qpbx/web/live/platform/numbering_live.ex:331
 #: lib/qpbx/web/live/platform/plans_live.ex:321
 #: lib/qpbx/web/live/tenant/routes_live.ex:254
 #, elixir-autogen, elixir-format
@@ -133,7 +133,7 @@ msgstr "اللغة"
 msgid "Leave a limit empty for unlimited."
 msgstr "اترك الحد فارغًا ليكون غير محدود."
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:328
+#: lib/qpbx/web/live/platform/numbering_live.ex:329
 #: lib/qpbx/web/live/platform/plans_live.ex:319
 #: lib/qpbx/web/live/tenant/routes_live.ex:252
 #, elixir-autogen, elixir-format
@@ -187,7 +187,7 @@ msgstr "الحد الأقصى للتحويلات الداخلية"
 msgid "Max queues"
 msgstr "الحد الأقصى لطوابير الانتظار"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:329
+#: lib/qpbx/web/live/platform/numbering_live.ex:330
 #: lib/qpbx/web/live/platform/plans_live.ex:320
 #: lib/qpbx/web/live/tenant/routes_live.ex:253
 #, elixir-autogen, elixir-format
@@ -297,7 +297,7 @@ msgstr "تسجيل دخول مسؤول المنصة"
 msgid "Please log in again."
 msgstr "يرجى تسجيل الدخول مرة أخرى."
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:331
+#: lib/qpbx/web/live/platform/numbering_live.ex:332
 #: lib/qpbx/web/live/platform/plans_live.ex:322
 #: lib/qpbx/web/live/tenant/routes_live.ex:255
 #, elixir-autogen, elixir-format
@@ -476,8 +476,8 @@ msgstr "تمت إزالة %{cidr}."
 #: lib/qpbx/web/live/platform/admins_live.ex:180
 #: lib/qpbx/web/live/platform/dids_live.ex:169
 #: lib/qpbx/web/live/platform/firewall_live.ex:159
-#: lib/qpbx/web/live/platform/numbering_live.ex:257
-#: lib/qpbx/web/live/platform/numbering_live.ex:318
+#: lib/qpbx/web/live/platform/numbering_live.ex:258
+#: lib/qpbx/web/live/platform/numbering_live.ex:319
 #: lib/qpbx/web/live/platform/tenant_live.ex:327
 #: lib/qpbx/web/live/tenant/holidays_live.ex:78
 #: lib/qpbx/web/live/tenant/office_ips_live.ex:118
@@ -566,8 +566,8 @@ msgstr "السبب"
 #: lib/qpbx/web/live/account/alerts_live.ex:434
 #: lib/qpbx/web/live/platform/dids_live.ex:131
 #: lib/qpbx/web/live/platform/firewall_live.ex:125
-#: lib/qpbx/web/live/platform/numbering_live.ex:232
-#: lib/qpbx/web/live/platform/numbering_live.ex:293
+#: lib/qpbx/web/live/platform/numbering_live.ex:233
+#: lib/qpbx/web/live/platform/numbering_live.ex:294
 #: lib/qpbx/web/live/platform/trunks_live.ex:218
 #: lib/qpbx/web/live/tenant/extension_live.ex:238
 #: lib/qpbx/web/live/tenant/holidays_live.ex:104
@@ -578,7 +578,7 @@ msgstr "السبب"
 #: lib/qpbx/web/live/tenant/prompts_live.ex:146
 #: lib/qpbx/web/live/tenant/recordings_live.ex:249
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:170
-#: lib/qpbx/web/live/tenant/ring_groups_live.ex:276
+#: lib/qpbx/web/live/tenant/ring_groups_live.ex:285
 #: lib/qpbx/web/live/tenant/time_conditions_live.ex:217
 #: lib/qpbx/web/live/tenant/time_conditions_live.ex:325
 #: lib/qpbx/web/live/tenant/users_live.ex:258
@@ -704,7 +704,7 @@ msgid "%{name} (shared carrier)"
 msgstr "%{name} (مزوّد مشترك)"
 
 #: lib/qpbx/web/live/platform/dids_live.ex:37
-#: lib/qpbx/web/live/platform/numbering_live.ex:111
+#: lib/qpbx/web/live/platform/numbering_live.ex:112
 #, elixir-autogen, elixir-format
 msgid "%{number} added."
 msgstr "تمت إضافة %{number}."
@@ -719,7 +719,7 @@ msgstr "تمت إزالة %{number}."
 msgid "%{number} saved."
 msgstr "تم حفظ %{number}."
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:79
+#: lib/qpbx/web/live/platform/numbering_live.ex:80
 #, elixir-autogen, elixir-format
 msgid "%{prefix} added."
 msgstr "تمت إضافة %{prefix}."
@@ -755,13 +755,13 @@ msgid "All trunks"
 msgstr "كل الخطوط"
 
 #: lib/qpbx/web/components/destination_fields.ex:117
-#: lib/qpbx/web/live/tenant/ring_groups_live.ex:243
+#: lib/qpbx/web/live/tenant/ring_groups_live.ex:252
 #, elixir-autogen, elixir-format
 msgid "An extension"
 msgstr "تحويلة"
 
 #: lib/qpbx/web/components/destination_fields.ex:123
-#: lib/qpbx/web/live/tenant/ring_groups_live.ex:244
+#: lib/qpbx/web/live/tenant/ring_groups_live.ex:253
 #, elixir-autogen, elixir-format
 msgid "An outside number"
 msgstr "رقم خارجي"
@@ -771,12 +771,12 @@ msgstr "رقم خارجي"
 msgid "Analog adapter (ATA)"
 msgstr "محوّل تناظري (ATA)"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:178
+#: lib/qpbx/web/live/platform/numbering_live.ex:179
 #, elixir-autogen, elixir-format
 msgid "Area code (optional)"
 msgstr "رمز المنطقة (اختياري)"
 
-#: lib/qpbx/web/live/tenant/number_format_live.ex:106
+#: lib/qpbx/web/live/tenant/number_format_live.ex:107
 #, elixir-autogen, elixir-format
 msgid "Area code for short local numbers (optional, e.g. 2)"
 msgstr "رمز المنطقة للأرقام المحلية القصيرة (اختياري، مثلًا 2)"
@@ -787,7 +787,7 @@ msgstr "رمز المنطقة للأرقام المحلية القصيرة (اخ
 msgid "Authentication"
 msgstr "المصادقة"
 
-#: lib/qpbx/web/live/tenant/number_format_live.ex:57
+#: lib/qpbx/web/live/tenant/number_format_live.ex:58
 #, elixir-autogen, elixir-format
 msgid "Back to the platform's default."
 msgstr "تمت العودة إلى الإعداد الافتراضي للمنصة."
@@ -853,16 +853,16 @@ msgstr "خط المزوّد"
 
 #: lib/qpbx/web/components/destination_fields.ex:59
 #: lib/qpbx/web/live/platform/dids_live.ex:150
-#: lib/qpbx/web/live/platform/numbering_live.ex:314
+#: lib/qpbx/web/live/platform/numbering_live.ex:315
 #: lib/qpbx/web/live/platform/trunks_live.ex:170
-#: lib/qpbx/web/live/tenant/ring_groups_live.ex:241
-#: lib/qpbx/web/live/tenant/ring_groups_live.ex:252
+#: lib/qpbx/web/live/tenant/ring_groups_live.ex:250
+#: lib/qpbx/web/live/tenant/ring_groups_live.ex:261
 #, elixir-autogen, elixir-format
 msgid "Choose"
 msgstr "اختر"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:219
-#: lib/qpbx/web/live/platform/numbering_live.ex:252
+#: lib/qpbx/web/live/platform/numbering_live.ex:220
+#: lib/qpbx/web/live/platform/numbering_live.ex:253
 #: lib/qpbx/web/live/tenant/routes_live.ex:142
 #, elixir-autogen, elixir-format
 msgid "Class"
@@ -878,12 +878,12 @@ msgstr "الترميزات"
 msgid "Copy this password now. It is shown only once."
 msgstr "انسخ كلمة المرور هذه الآن. فهي تُعرض مرة واحدة فقط."
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:159
+#: lib/qpbx/web/live/platform/numbering_live.ex:160
 #, elixir-autogen, elixir-format
 msgid "Country code"
 msgstr "رمز الدولة"
 
-#: lib/qpbx/web/live/tenant/number_format_live.ex:87
+#: lib/qpbx/web/live/tenant/number_format_live.ex:88
 #, elixir-autogen, elixir-format
 msgid "Country code (e.g. 972)"
 msgstr "رمز الدولة (مثلًا 972)"
@@ -893,7 +893,7 @@ msgstr "رمز الدولة (مثلًا 972)"
 msgid "Create"
 msgstr "إنشاء"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:152
+#: lib/qpbx/web/live/platform/numbering_live.ex:153
 #, elixir-autogen, elixir-format
 msgid "Default number format"
 msgstr "تنسيق الأرقام الافتراضي"
@@ -952,7 +952,7 @@ msgstr "هاتف مكتبي"
 msgid "Destination class"
 msgstr "فئة الوجهة"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:199
+#: lib/qpbx/web/live/platform/numbering_live.ex:200
 #, elixir-autogen, elixir-format
 msgid "Destination classes"
 msgstr "فئات الوجهات"
@@ -1008,12 +1008,12 @@ msgstr "تعديل"
 msgid "Edit route"
 msgstr "تعديل المسار"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:268
+#: lib/qpbx/web/live/platform/numbering_live.ex:269
 #, elixir-autogen, elixir-format
 msgid "Emergency numbers always go out through their trunk and skip spend and minute limits."
 msgstr "أرقام الطوارئ تخرج دائمًا عبر خطها ولا تخضع لحدود الإنفاق والدقائق."
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:265
+#: lib/qpbx/web/live/platform/numbering_live.ex:266
 #, elixir-autogen, elixir-format
 msgid "Emergency routes"
 msgstr "مسارات الطوارئ"
@@ -1031,7 +1031,7 @@ msgstr "مفعّل"
 #: lib/qpbx/web/live/tenant/extensions_live.ex:82
 #: lib/qpbx/web/live/tenant/recordings_live.ex:182
 #: lib/qpbx/web/live/tenant/registrations_live.ex:55
-#: lib/qpbx/web/live/tenant/ring_groups_live.ex:251
+#: lib/qpbx/web/live/tenant/ring_groups_live.ex:260
 #: lib/qpbx/web/live/tenant/users_live.ex:193
 #: lib/qpbx/web/live/tenant/users_live.ex:285
 #: lib/qpbx/web/live/tenant/voicemail_live.ex:76
@@ -1109,7 +1109,7 @@ msgstr "التحويل عند عدم الرد إلى"
 msgid "G.711 passthrough"
 msgstr "تمرير G.711"
 
-#: lib/qpbx/web/live/tenant/number_format_live.ex:131
+#: lib/qpbx/web/live/tenant/number_format_live.ex:132
 #, elixir-autogen, elixir-format
 msgid "Go back to the platform's default?"
 msgstr "العودة إلى الإعداد الافتراضي للمنصة؟"
@@ -1124,12 +1124,12 @@ msgstr "عنوان IP أو نطاق صغير"
 msgid "IP or host name"
 msgstr "عنوان IP أو اسم المضيف"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:172
+#: lib/qpbx/web/live/platform/numbering_live.ex:173
 #, elixir-autogen, elixir-format
 msgid "International prefixes"
 msgstr "البادئات الدولية"
 
-#: lib/qpbx/web/live/tenant/number_format_live.ex:100
+#: lib/qpbx/web/live/tenant/number_format_live.ex:101
 #, elixir-autogen, elixir-format
 msgid "International prefixes, comma-separated (e.g. 00, 012, 013)"
 msgstr "البادئات الدولية، مفصولة بفواصل (مثلًا 00، 012، 013)"
@@ -1182,12 +1182,12 @@ msgstr "الطراز (اختياري)"
 msgid "Must show its own number"
 msgstr "يجب أن يُظهر رقمه الخاص"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:165
+#: lib/qpbx/web/live/platform/numbering_live.ex:166
 #, elixir-autogen, elixir-format
 msgid "National prefix"
 msgstr "البادئة الوطنية"
 
-#: lib/qpbx/web/live/tenant/number_format_live.ex:93
+#: lib/qpbx/web/live/tenant/number_format_live.ex:94
 #, elixir-autogen, elixir-format
 msgid "National prefix (e.g. 0)"
 msgstr "البادئة الوطنية (مثلًا 0)"
@@ -1230,15 +1230,15 @@ msgstr "لا توجد أرقام بعد."
 msgid "Not assigned"
 msgstr "غير مخصّص"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:224
-#: lib/qpbx/web/live/platform/numbering_live.ex:255
+#: lib/qpbx/web/live/platform/numbering_live.ex:225
+#: lib/qpbx/web/live/platform/numbering_live.ex:256
 #, elixir-autogen, elixir-format
 msgid "Note"
 msgstr "ملاحظة"
 
 #: lib/qpbx/web/live/platform/dids_live.ex:103
 #: lib/qpbx/web/live/platform/dids_live.ex:145
-#: lib/qpbx/web/live/platform/numbering_live.ex:280
+#: lib/qpbx/web/live/platform/numbering_live.ex:281
 #: lib/qpbx/web/live/platform/tenant_import_live.ex:102
 #: lib/qpbx/web/live/tenant/extensions_live.ex:114
 #: lib/qpbx/web/live/tenant/faxes_live.ex:262
@@ -1247,14 +1247,14 @@ msgstr "ملاحظة"
 msgid "Number"
 msgstr "الرقم"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:306
+#: lib/qpbx/web/live/platform/numbering_live.ex:307
 #, elixir-autogen, elixir-format
 msgid "Number (e.g. 100)"
 msgstr "الرقم (مثلًا 100)"
 
 #: lib/qpbx/web/components/layouts.ex:481
-#: lib/qpbx/web/live/tenant/number_format_live.ex:8
-#: lib/qpbx/web/live/tenant/number_format_live.ex:71
+#: lib/qpbx/web/live/tenant/number_format_live.ex:9
+#: lib/qpbx/web/live/tenant/number_format_live.ex:72
 #, elixir-autogen, elixir-format
 msgid "Number format"
 msgstr "تنسيق الأرقام"
@@ -1265,8 +1265,8 @@ msgid "Number prefixes in E.164, comma-separated (e.g. +972, +9725); empty for a
 msgstr "بادئات الأرقام بصيغة E.164، مفصولة بفواصل (مثلًا +972، +9725)؛ اتركها فارغة لكل الأرقام"
 
 #: lib/qpbx/web/components/layouts.ex:413
-#: lib/qpbx/web/live/platform/numbering_live.ex:14
-#: lib/qpbx/web/live/platform/numbering_live.ex:144
+#: lib/qpbx/web/live/platform/numbering_live.ex:15
+#: lib/qpbx/web/live/platform/numbering_live.ex:145
 #, elixir-autogen, elixir-format
 msgid "Numbering"
 msgstr "الترقيم"
@@ -1329,7 +1329,7 @@ msgstr "هوية المتصل الخارجية (أحد أرقامك)"
 
 #: lib/qpbx/web/components/destination_fields.ex:79
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:166
-#: lib/qpbx/web/live/tenant/ring_groups_live.ex:258
+#: lib/qpbx/web/live/tenant/ring_groups_live.ex:267
 #, elixir-autogen, elixir-format
 msgid "Outside number"
 msgstr "الرقم الخارجي"
@@ -1346,12 +1346,12 @@ msgstr "المنفذ"
 msgid "Position"
 msgstr "الترتيب"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:216
+#: lib/qpbx/web/live/platform/numbering_live.ex:217
 #, elixir-autogen, elixir-format
 msgid "Prefix"
 msgstr "البادئة"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:245
+#: lib/qpbx/web/live/platform/numbering_live.ex:246
 #, elixir-autogen, elixir-format
 msgid "Prefix (e.g. +9725)"
 msgstr "البادئة (مثلًا +9725)"
@@ -1427,7 +1427,7 @@ msgstr "مستخدم SIP"
 #: lib/qpbx/web/live/account/notifications_live.ex:296
 #: lib/qpbx/web/live/platform/emails_live.ex:214
 #: lib/qpbx/web/live/platform/fraud_live.ex:105
-#: lib/qpbx/web/live/platform/numbering_live.ex:195
+#: lib/qpbx/web/live/platform/numbering_live.ex:196
 #: lib/qpbx/web/live/platform/protection_live.ex:122
 #: lib/qpbx/web/live/platform/settings_live.ex:180
 #: lib/qpbx/web/live/platform/settings_live.ex:281
@@ -1442,11 +1442,11 @@ msgstr "مستخدم SIP"
 #: lib/qpbx/web/live/tenant/mailbox_live.ex:142
 #: lib/qpbx/web/live/tenant/mobile_push_live.ex:159
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:327
-#: lib/qpbx/web/live/tenant/number_format_live.ex:124
+#: lib/qpbx/web/live/tenant/number_format_live.ex:125
 #: lib/qpbx/web/live/tenant/numbers_live.ex:160
 #: lib/qpbx/web/live/tenant/parking_live.ex:128
 #: lib/qpbx/web/live/tenant/recordings_live.ex:317
-#: lib/qpbx/web/live/tenant/ring_groups_live.ex:310
+#: lib/qpbx/web/live/tenant/ring_groups_live.ex:319
 #: lib/qpbx/web/live/tenant/routes_live.ex:237
 #: lib/qpbx/web/live/tenant/time_conditions_live.ex:370
 #: lib/qpbx/web/live/tenant/webhook_live.ex:168
@@ -1460,13 +1460,13 @@ msgstr "حفظ"
 #: lib/qpbx/web/live/account/notifications_live.ex:100
 #: lib/qpbx/web/live/platform/dids_live.ex:60
 #: lib/qpbx/web/live/platform/fraud_live.ex:29
-#: lib/qpbx/web/live/platform/numbering_live.ex:63
+#: lib/qpbx/web/live/platform/numbering_live.ex:64
 #: lib/qpbx/web/live/platform/tenant_live.ex:75
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:67
 #: lib/qpbx/web/live/tenant/extension_live.ex:50
 #: lib/qpbx/web/live/tenant/mailbox_live.ex:39
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:90
-#: lib/qpbx/web/live/tenant/number_format_live.ex:48
+#: lib/qpbx/web/live/tenant/number_format_live.ex:49
 #: lib/qpbx/web/live/tenant/users_live.ex:135
 #: lib/qpbx/web/live/tenant/webhook_live.ex:56
 #, elixir-autogen, elixir-format
@@ -1509,17 +1509,17 @@ msgstr "T.38 عبر re-INVITE"
 msgid "Tenant"
 msgstr "المستأجر"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:154
+#: lib/qpbx/web/live/platform/numbering_live.ex:155
 #, elixir-autogen, elixir-format
 msgid "Tenants use this unless they set their own."
 msgstr "يستخدم المستأجرون هذا ما لم يضبطوا إعدادهم الخاص."
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:202
+#: lib/qpbx/web/live/platform/numbering_live.ex:203
 #, elixir-autogen, elixir-format
 msgid "The longest matching prefix decides. Numbers matching none are local at home and international abroad. Premium prefixes form the high-cost list: blocked unless the plan allows premium."
 msgstr "البادئة الأطول المطابقة هي التي تحدد. الأرقام التي لا تطابق أيًّا منها محلية داخل البلد ودولية خارجه. البادئات المميّزة تشكّل قائمة الأرقام مرتفعة التكلفة: محظورة ما لم تسمح الخطة بالفئة المميّزة."
 
-#: lib/qpbx/web/live/tenant/number_format_live.ex:75
+#: lib/qpbx/web/live/tenant/number_format_live.ex:76
 #, elixir-autogen, elixir-format
 msgid "The platform's default. Saving makes your own copy."
 msgstr "الإعداد الافتراضي للمنصة. الحفظ ينشئ نسخة خاصة بك."
@@ -1530,8 +1530,8 @@ msgid "Transport"
 msgstr "النقل"
 
 #: lib/qpbx/web/live/platform/dids_live.ex:109
-#: lib/qpbx/web/live/platform/numbering_live.ex:283
-#: lib/qpbx/web/live/platform/numbering_live.ex:313
+#: lib/qpbx/web/live/platform/numbering_live.ex:284
+#: lib/qpbx/web/live/platform/numbering_live.ex:314
 #, elixir-autogen, elixir-format
 msgid "Trunk"
 msgstr "الخط"
@@ -1565,7 +1565,7 @@ msgstr "الخطوط"
 msgid "Trunks in order"
 msgstr "الخطوط بالترتيب"
 
-#: lib/qpbx/web/live/tenant/number_format_live.ex:133
+#: lib/qpbx/web/live/tenant/number_format_live.ex:134
 #, elixir-autogen, elixir-format
 msgid "Use the platform default"
 msgstr "استخدام الإعداد الافتراضي للمنصة"
@@ -1580,7 +1580,7 @@ msgstr "نعم"
 msgid "Your offices' public IP addresses. Phones there are never blocked automatically."
 msgstr "عناوين IP العامة لمكاتبك. الهواتف هناك لا تُحظر تلقائيًا أبدًا."
 
-#: lib/qpbx/web/live/tenant/number_format_live.ex:74
+#: lib/qpbx/web/live/tenant/number_format_live.ex:75
 #, elixir-autogen, elixir-format
 msgid "Your own settings."
 msgstr "إعداداتك الخاصة."
@@ -3844,12 +3844,12 @@ msgstr "الإغراق والمعدلات"
 msgid "Forwarding"
 msgstr "التحويل"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:146
+#: lib/qpbx/web/live/platform/numbering_live.ex:147
 #, elixir-autogen, elixir-format
 msgid "How numbers are written, what kind of destination each is, and emergency calls."
 msgstr "كيف تُكتب الأرقام، ونوع وجهة كل منها، ومكالمات الطوارئ."
 
-#: lib/qpbx/web/live/tenant/number_format_live.ex:80
+#: lib/qpbx/web/live/tenant/number_format_live.ex:81
 #, elixir-autogen, elixir-format
 msgid "How your numbers are written"
 msgstr "كيف تُكتب أرقامك"
@@ -3879,7 +3879,7 @@ msgstr "لا توجد تنبيهات. كل شيء على ما يرام."
 msgid "No devices yet. Add one below."
 msgstr "لا توجد أجهزة بعد. أضف جهازًا أدناه."
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:278
+#: lib/qpbx/web/live/platform/numbering_live.ex:279
 #, elixir-autogen, elixir-format
 msgid "No emergency numbers yet."
 msgstr "لا توجد أرقام طوارئ بعد."
@@ -3909,7 +3909,7 @@ msgstr "لا توجد أرقام بعد. أضف الأول أدناه."
 msgid "No office addresses yet."
 msgstr "لا توجد عناوين مكاتب بعد."
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:214
+#: lib/qpbx/web/live/platform/numbering_live.ex:215
 #, elixir-autogen, elixir-format
 msgid "No prefixes yet."
 msgstr "لا توجد بادئات بعد."
@@ -4041,7 +4041,7 @@ msgstr "ابحث في الإشعارات"
 msgid "Search plans"
 msgstr "ابحث في الخطط"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:213
+#: lib/qpbx/web/live/platform/numbering_live.ex:214
 #, elixir-autogen, elixir-format
 msgid "Search prefixes"
 msgstr "ابحث في البادئات"
@@ -4070,7 +4070,7 @@ msgstr "تُجرَّب بهذا الترتيب: التالي عندما يفشل
 msgid "Up"
 msgstr "يعمل"
 
-#: lib/qpbx/web/live/tenant/number_format_live.ex:82
+#: lib/qpbx/web/live/tenant/number_format_live.ex:83
 #, elixir-autogen, elixir-format
 msgid "Used to read numbers typed the local way, like 02-123-4567."
 msgstr "تُستخدم لقراءة الأرقام المكتوبة بالطريقة المحلية، مثل 02-123-4567."
@@ -4938,12 +4938,12 @@ msgstr[5] "%{count} عضو"
 msgid "A ring group"
 msgstr "مجموعة رنين"
 
-#: lib/qpbx/web/live/tenant/ring_groups_live.ex:289
+#: lib/qpbx/web/live/tenant/ring_groups_live.ex:298
 #, elixir-autogen, elixir-format
 msgid "Add a member"
 msgstr "إضافة عضو"
 
-#: lib/qpbx/web/live/tenant/ring_groups_live.ex:317
+#: lib/qpbx/web/live/tenant/ring_groups_live.ex:326
 #, elixir-autogen, elixir-format
 msgid "All at once"
 msgstr "الكل معًا"
@@ -4958,13 +4958,13 @@ msgstr "كل مجموعات الرنين"
 msgid "How it rings"
 msgstr "طريقة الرنين"
 
-#: lib/qpbx/web/live/tenant/ring_groups_live.ex:240
+#: lib/qpbx/web/live/tenant/ring_groups_live.ex:249
 #, elixir-autogen, elixir-format
 msgid "Member"
 msgstr "العضو"
 
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:159
-#: lib/qpbx/web/live/tenant/ring_groups_live.ex:224
+#: lib/qpbx/web/live/tenant/ring_groups_live.ex:233
 #, elixir-autogen, elixir-format
 msgid "Members"
 msgstr "الأعضاء"
@@ -4981,7 +4981,7 @@ msgstr "مجموعة رنين جديدة"
 msgid "No ring groups yet."
 msgstr "لا توجد مجموعات رنين بعد."
 
-#: lib/qpbx/web/live/tenant/ring_groups_live.ex:299
+#: lib/qpbx/web/live/tenant/ring_groups_live.ex:308
 #, elixir-autogen, elixir-format
 msgid "Nowhere (the call ends)"
 msgstr "لا مكان (تنتهي المكالمة)"
@@ -4991,7 +4991,7 @@ msgstr "لا مكان (تنتهي المكالمة)"
 msgid "Number phones dial (optional)"
 msgstr "الرقم الذي تطلبه الهواتف (اختياري)"
 
-#: lib/qpbx/web/live/tenant/ring_groups_live.ex:318
+#: lib/qpbx/web/live/tenant/ring_groups_live.ex:327
 #, elixir-autogen, elixir-format
 msgid "One after another"
 msgstr "واحدًا تلو الآخر"
@@ -5023,7 +5023,7 @@ msgstr "مجموعات الرنين"
 msgid "Rings"
 msgstr "الرنين"
 
-#: lib/qpbx/web/live/tenant/ring_groups_live.ex:226
+#: lib/qpbx/web/live/tenant/ring_groups_live.ex:235
 #, elixir-autogen, elixir-format
 msgid "Rung in this order. An outside number goes out through your routes."
 msgstr "يرن الأعضاء بهذا الترتيب. الرقم الخارجي يُتصل به عبر مساراتك."
@@ -5038,18 +5038,18 @@ msgstr "البحث في مجموعات الرنين"
 msgid "Several phones or numbers rung for one call."
 msgstr "عدة هواتف أو أرقام ترن لمكالمة واحدة."
 
-#: lib/qpbx/web/live/tenant/ring_groups_live.ex:319
+#: lib/qpbx/web/live/tenant/ring_groups_live.ex:328
 #, elixir-autogen, elixir-format
 msgid "Taking turns"
 msgstr "بالتناوب"
 
-#: lib/qpbx/web/live/tenant/ring_groups_live.ex:298
+#: lib/qpbx/web/live/tenant/ring_groups_live.ex:307
 #, elixir-autogen, elixir-format
 msgid "The call goes to"
 msgstr "تذهب المكالمة إلى"
 
 #: lib/qpbx/web/call_flow.ex:99
-#: lib/qpbx/web/live/tenant/ring_groups_live.ex:293
+#: lib/qpbx/web/live/tenant/ring_groups_live.ex:302
 #, elixir-autogen, elixir-format
 msgid "When nobody answers"
 msgstr "عندما لا يرد أحد"
@@ -5069,7 +5069,7 @@ msgstr "أنشأ مجموعة الرنين"
 msgid "deleted the ring group"
 msgstr "حذف مجموعة الرنين"
 
-#: lib/qpbx/web/live/tenant/ring_groups_live.ex:266
+#: lib/qpbx/web/live/tenant/ring_groups_live.ex:275
 #, elixir-autogen, elixir-format
 msgid "Seconds"
 msgstr "الثواني"
@@ -7981,8 +7981,23 @@ msgstr "حُفظت مدة الاحتفاظ."
 msgid "days"
 msgstr "يومًا"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:186
-#: lib/qpbx/web/live/tenant/number_format_live.ex:114
+#: lib/qpbx/web/live/platform/numbering_live.ex:187
+#: lib/qpbx/web/live/tenant/number_format_live.ex:115
 #, elixir-autogen, elixir-format
 msgid "Special numbers, sent to the carrier as dialled (X: any digit, e.g. 1XX, *XXXX, 1700XXXXXX)"
 msgstr "أرقام خاصة تُرسل إلى المزوّد كما تُطلب (X: أي رقم، مثل 1XX و*XXXX و1700XXXXXX)"
+
+#: lib/qpbx/web/live/tenant/ring_groups_live.ex:223
+#, elixir-autogen, elixir-format
+msgid "Callers hear while it rings"
+msgstr "ما يسمعه المتصل أثناء الرنين"
+
+#: lib/qpbx/web/live/tenant/ring_groups_live.ex:225
+#, elixir-autogen, elixir-format
+msgid "Ringing"
+msgstr "رنين"
+
+#: lib/qpbx/web/live/tenant/ring_groups_live.ex:226
+#, elixir-autogen, elixir-format
+msgid "The hold music (chosen on the Prompts page)"
+msgstr "موسيقى الانتظار (تُختار في صفحة الرسائل الصوتية)"

@@ -425,6 +425,19 @@ defmodule QPBX.Telephony.Call do
       run(%{op: :reject, cause: "NORMAL_TEMPORARY_FAILURE"}, %{s | ivr: nil})
   end
 
+  # A ring group set to music: the caller hears the hold music instead of ringing, as early
+  # media before an answer (ringback) or after one (transfer_ringback, e.g. after an IVR).
+  # shortcut: a later step that is not the group's (its no-answer destination) keeps the music;
+  # unset ringback per step if that ever matters.
+  defp music_while_ringing(%{music: true}, %{hold: path} = s) when is_binary(path) do
+    for var <- ~w(ringback transfer_ringback),
+        do: Connection.execute(s.call.uuid, "set", "#{var}=#{path}", Ecto.UUID.generate())
+
+    :ok
+  end
+
+  defp music_while_ringing(_action, _s), do: :ok
+
   # Callers on hold hear the tenant's hold music (both legs: either side may hold).
   defp hold_music(%{hold: nil, tenant_id: tid} = s) when is_binary(tid) do
     case QPBX.Telephony.Prompts.hold_file(tid) do
@@ -755,6 +768,7 @@ defmodule QPBX.Telephony.Call do
     id = Ecto.UUID.generate()
     s = s |> hold_music() |> Recorder.prepare(action)
     Connection.execute(uuid, "set", "call_timeout=#{action.timeout}", Ecto.UUID.generate())
+    music_while_ringing(action, s)
 
     case Connection.execute(uuid, "bridge", action.dial, id) do
       {:ok, _} ->
