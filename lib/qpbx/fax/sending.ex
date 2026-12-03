@@ -25,7 +25,7 @@ defmodule QPBX.Fax.Sending do
   `:no_fax`).
   """
   def submit(%Scope{kind: :tenant, tenant_id: tid} = scope, attrs, actor, opts \\ []) do
-    with {:ok, box} <- box(scope, attrs["fax_box_id"]),
+    with {:ok, box} <- box(scope, attrs["fax_box_id"], actor),
          true <- fax_plan?(tid) || {:error, :no_fax},
          {:ok, to} <- number(scope, attrs["to"]),
          {:ok, doc} <- document(attrs["documents"] || [attrs["document"]]),
@@ -50,13 +50,22 @@ defmodule QPBX.Fax.Sending do
     end
   end
 
-  defp box(scope, id) when is_binary(id) do
+  # A tenant user sends only from the boxes their faxes page shows them (admins: every box);
+  # an API key or the system from any box of the tenant.
+  defp box(scope, id, %Core.User{} = user) when is_binary(id) do
+    case Enum.find(Core.visible_fax_boxes(scope, user), &(&1.id == id)) do
+      nil -> {:error, :fax_box}
+      box -> {:ok, box}
+    end
+  end
+
+  defp box(scope, id, _actor) when is_binary(id) do
     {:ok, Core.get_fax_box!(scope, id)}
   rescue
     _ -> {:error, :fax_box}
   end
 
-  defp box(_, _), do: {:error, :fax_box}
+  defp box(_, _, _), do: {:error, :fax_box}
 
   defp fax_plan?(tid), do: Core.plan_feature?(Core.get_tenant(tid), "fax")
 

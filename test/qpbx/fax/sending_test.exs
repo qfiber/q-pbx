@@ -51,6 +51,22 @@ defmodule QPBX.Fax.SendingTest do
     assert {:error, :no_fax} = submit(c)
   end
 
+  test "a tenant user sends only from the boxes that name them; an admin from any", c do
+    user = user_fixture(c.t, "tenant_user")
+    admin = user_fixture(c.t, "tenant_admin")
+
+    {:ok, theirs} =
+      Core.create_fax_box(c.s, %{name: "Theirs", user_ids: [user.id]}, @actor)
+
+    attrs = fn box -> %{"to" => "0521234567", "fax_box_id" => box.id, "document" => @pdf} end
+    us = Core.scope_for(user)
+
+    assert {:error, :fax_box} = Fax.submit(us, attrs.(c.box), user)
+    assert {:ok, %{fax_box_id: id}} = Fax.submit(us, attrs.(theirs), user)
+    assert id == theirs.id
+    assert {:ok, _} = Fax.submit(Core.scope_for(admin), attrs.(c.box), admin)
+  end
+
   test "images: JPEG and PNG become one PDF, a page each; a mix or a broken image is refused",
        c do
     jpeg = <<0xFF, 0xD8, 0xFF, 0xE0, "photo">>
