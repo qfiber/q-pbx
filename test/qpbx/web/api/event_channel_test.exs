@@ -11,11 +11,6 @@ defmodule QPBX.Web.Api.EventChannelTest do
   @endpoint QPBX.Web.Endpoint
   @actor {:system, "test"}
 
-  defp key(scope, scopes \\ ["read"]) do
-    {:ok, key, token} = Core.create_api_key(scope, %{name: "stream", scopes: scopes}, @actor)
-    {key, token}
-  end
-
   defp stream(token, types \\ nil) do
     {:ok, socket} = connect(EventSocket, %{}, connect_info: %{auth_token: token})
 
@@ -46,7 +41,7 @@ defmodule QPBX.Web.Api.EventChannelTest do
     t: t,
     scope: scope
   } do
-    {_, token} = key(scope)
+    {_, token} = api_key_fixture(scope)
     {:ok, %{types: types}, _socket} = stream(token)
     assert "call.started" in types and "extension.registered" in types
 
@@ -74,7 +69,7 @@ defmodule QPBX.Web.Api.EventChannelTest do
   end
 
   test "filtered by event type; unknown types refused", %{t: t, scope: scope} do
-    {_, token} = key(scope)
+    {_, token} = api_key_fixture(scope)
     {:ok, _, _} = stream(token, ["extension.registered"])
     Events.publish(call(t.id, "started"))
 
@@ -121,12 +116,12 @@ defmodule QPBX.Web.Api.EventChannelTest do
   } do
     assert :error = connect(EventSocket, %{}, connect_info: %{})
     assert :error = connect(EventSocket, %{}, connect_info: %{auth_token: "qpbx_wrong"})
-    {_, calls_only} = key(scope, ["calls"])
+    {_, calls_only} = api_key_fixture(scope, ["calls"])
     assert :error = connect(EventSocket, %{}, connect_info: %{auth_token: calls_only})
-    {_, platform} = key(Core.scope_for(platform_admin_fixture()))
+    {_, platform} = api_key_fixture(Core.scope_for(platform_admin_fixture()))
     assert :error = connect(EventSocket, %{}, connect_info: %{auth_token: platform})
 
-    {k, expired} = key(scope)
+    {k, expired} = api_key_fixture(scope)
 
     QPBX.Repo.update_all(from(x in Core.ApiKey, where: x.id == ^k.id),
       set: [expires_at: ~U[2020-01-01 00:00:00Z]]
@@ -138,14 +133,14 @@ defmodule QPBX.Web.Api.EventChannelTest do
   test "revoking the key closes its streams at once; an expired key ends at the next check", %{
     scope: scope
   } do
-    {k, token} = key(scope)
+    {k, token} = api_key_fixture(scope)
     {:ok, socket} = connect(EventSocket, %{}, connect_info: %{auth_token: token})
     assert EventSocket.id(socket) == "api_key_socket:" <> k.id
     @endpoint.subscribe(EventSocket.id(socket))
     {:ok, _} = Core.revoke_api_key(scope, k.id, @actor)
     assert_receive %Phoenix.Socket.Broadcast{event: "disconnect", topic: "api_key_socket:" <> _}
 
-    {k2, token2} = key(scope)
+    {k2, token2} = api_key_fixture(scope)
     {:ok, _, socket2} = stream(token2)
     Process.unlink(socket2.channel_pid)
     ref = Process.monitor(socket2.channel_pid)

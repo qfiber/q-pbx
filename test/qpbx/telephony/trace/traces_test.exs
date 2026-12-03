@@ -20,7 +20,7 @@ defmodule QPBX.Telephony.TracesTest do
     %{t: t, scope: Core.scope_for(user_fixture(t, "tenant_admin"))}
   end
 
-  defp sip(first, call_id, extra \\ "") do
+  defp sip(first, call_id, extra) do
     "#{first}\r\nVia: SIP/2.0/UDP x\r\nFrom: <sip:101@#{extra}>;tag=1\r\nTo: <sip:0521234567@#{extra}>\r\n" <>
       "Call-ID: #{call_id}\r\nCSeq: 1 INVITE\r\n" <>
       ~s(Proxy-Authorization: Digest username="101", response="secret"\r\n) <>

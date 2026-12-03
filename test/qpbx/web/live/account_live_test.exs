@@ -87,7 +87,7 @@ defmodule QPBX.Web.AccountLiveTest do
   end
 
   test "2FA set up before recovery codes existed: a warning to make some", %{
-    conn: conn,
+    conn: _conn,
     user: user
   } do
     secret = Core.new_totp_secret()

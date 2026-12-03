@@ -15,7 +15,7 @@ defmodule QPBX.Web.MobilePushLiveTest do
     s = Core.scope_for(admin)
     {:ok, ext} = Core.create_extension(s, %{number: "101", name: "Dana"}, @actor)
 
-    {:ok, view, html} = live(conn, ~p"/app/mobile-push")
+    {:ok, _view, html} = live(conn, ~p"/app/mobile-push")
     assert html =~ "Push is off on this server"
     {:ok, _} = Core.update_platform_settings(%{push_provider: "gateway"}, @actor)
     {:ok, view, html} = live(conn, ~p"/app/mobile-push")

@@ -5,13 +5,7 @@ defmodule QPBX.Web.Platform.FirewallLiveTest do
 
   setup %{conn: conn} do
     QPBX.FakeHelper.reset()
-    admin = platform_admin_fixture()
-    secret = QPBX.Core.new_totp_secret()
-    {:ok, admin} = QPBX.Core.enable_totp(admin, secret, totp_code(secret, -1))
-    QPBX.Repo.update!(Ecto.Changeset.change(admin, totp_last_used_at: ~U[2000-01-01 00:00:00Z]))
-    conn = post(conn, ~p"/platform/login", login: %{email: admin.email, password: password()})
-    conn = post(recycle(conn), ~p"/2fa", totp: %{code: totp_code(secret)})
-    {:ok, conn: recycle(conn)}
+    {:ok, conn: signed_in_conn(conn, platform_admin_fixture())}
   end
 
   test "an allowlist entry added in the portal reaches the helper", %{conn: conn} do

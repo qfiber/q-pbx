@@ -986,7 +986,8 @@ Kamailio gets its real config.
   finds nothing; the number format form (`NumberRuleFields`), the setup-link step
   (`LiveHelpers`) and the tests' sign-in (`ConnCase.signed_in/3`, `Fixtures.totp_enabled/1`)
   are one copy each. The platform's number format page now shows the tenant page's longer
-  labels. Next: roadmap item 2.
+  labels. Item 2 done: a signed-in tenant admin setup and API key fixtures in `test/support`;
+  CI and `mix precommit` run the tests with warnings as errors. Next: roadmap item 3 (portal).
 
 - Sizing (done, 2026-12-03, before 4-26): measured on 1 vCPU / 1 GB (Debian 13, no swap). The
   installer works (peak 742 MB), the call suite passes 52/53 (one recording check slower than

@@ -43,7 +43,7 @@ defmodule QPBX.Telephony.RouterTest do
     )
   end
 
-  defp route(trunk_ids, opts \\ []) do
+  defp route(trunk_ids, opts) do
     struct(
       OutboundRoute,
       Keyword.merge(

@@ -8,11 +8,7 @@ defmodule QPBX.Web.PromptsLiveTest do
   @wav <<"RIFF", 36::little-32, "WAVE", "fmt ", 16::little-32, 1::little-16, 1::little-16,
          8000::little-32, 16_000::little-32, 2::little-16, 16::little-16, "data", 0::little-32>>
 
-  setup %{conn: conn} do
-    t = tenant_fixture()
-    {conn, admin} = signed_in(conn, user_fixture(t, "tenant_admin"))
-    %{conn: conn, admin: admin, t: t}
-  end
+  setup :sign_in_tenant_admin
 
   test "upload a recording, listen to it, remove it; the system prompts are listed", %{
     conn: conn,
@@ -46,7 +42,7 @@ defmodule QPBX.Web.PromptsLiveTest do
     assert Telephony.list_prompts(Core.scope_for(admin)) == []
   end
 
-  test "a tenant user cannot fetch prompt audio", %{conn: conn, t: t, admin: admin} do
+  test "a tenant user cannot fetch prompt audio", %{conn: conn, tenant: t, admin: admin} do
     {:ok, p} = Telephony.upload_prompt(Core.scope_for(admin), "Hours", @wav, admin)
     {user_conn, _} = signed_in(Phoenix.ConnTest.build_conn(), user_fixture(t, "tenant_user"))
     assert response(get(user_conn, ~p"/app/prompts/#{p.id}/audio"), 404)

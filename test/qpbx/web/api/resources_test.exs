@@ -8,11 +8,6 @@ defmodule QPBX.Web.Api.ResourcesTest do
   @actor {:system, "test"}
   @mp3 <<"ID3", 4, 0, 0, 0, 0, 0, 0>> <> :binary.copy(<<9>>, 64)
 
-  defp key(scope, scopes) do
-    {:ok, _, token} = Core.create_api_key(scope, %{name: "k", scopes: scopes}, @actor)
-    token
-  end
-
   # {status, decoded body (nil when empty)}
   defp api(token, method, path, body \\ nil) do
     conn =
@@ -45,8 +40,8 @@ defmodule QPBX.Web.Api.ResourcesTest do
     %{
       t: t,
       scope: scope,
-      ptok: key(plat, ~w(read write admin)),
-      tok: key(scope, ~w(read write admin)),
+      ptok: api_token_fixture(plat, ~w(read write admin)),
+      tok: api_token_fixture(scope, ~w(read write admin)),
       plat: plat
     }
   end
@@ -302,7 +297,9 @@ defmodule QPBX.Web.Api.ResourcesTest do
 
       assert {422, _} = api(k, :post, "/v1/alerts/test", %{category: "weather"})
 
-      other = key(Core.scope_for(user_fixture(tenant_fixture())), ~w(read write admin))
+      other =
+        api_token_fixture(Core.scope_for(user_fixture(tenant_fixture())), ~w(read write admin))
+
       assert {404, _} = api(other, :get, "/v1/alerts/#{id}")
       assert {404, _} = api(other, :post, "/v1/notifications/#{email["id"]}/resend")
       assert {200, %{"data" => platform_view}} = api(pk, :get, "/v1/alerts")
@@ -341,14 +338,15 @@ defmodule QPBX.Web.Api.ResourcesTest do
 
       assert {404, _} = api(other, :delete, "/v1/alert-channels/#{cid}")
       assert {204, nil} = api(k, :delete, "/v1/alert-channels/#{cid}")
-      assert {403, _} = api(key(scope, ~w(read write)), :get, "/v1/alert-channels")
+      assert {403, _} = api(api_token_fixture(scope, ~w(read write)), :get, "/v1/alert-channels")
 
       assert {403, _} = api(k, :put, "/v1/alert-rules", %{categories: ["security"]})
 
       assert {200, %{"data" => ["security"]}} =
                api(pk, :put, "/v1/alert-rules", %{categories: ["security"]})
 
-      assert {200, %{"data" => ["security"]}} = api(key(plat, ["read"]), :get, "/v1/alert-rules")
+      assert {200, %{"data" => ["security"]}} =
+               api(api_token_fixture(plat, ["read"]), :get, "/v1/alert-rules")
     end
 
     test "platform admins: list, add, setup link, sign out; needs the admin scope", %{
@@ -364,7 +362,7 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert {204, nil} = api(k, :post, "/v1/platform-admins/#{id}/setup-link")
       assert {204, nil} = api(k, :post, "/v1/platform-admins/#{id}/sign-out")
       assert {404, _} = api(k, :post, "/v1/platform-admins/#{Ecto.UUID.generate()}/sign-out")
-      assert {403, _} = api(key(plat, ~w(read write)), :get, "/v1/platform-admins")
+      assert {403, _} = api(api_token_fixture(plat, ~w(read write)), :get, "/v1/platform-admins")
     end
 
     test "audit log pages by cursor; a tenant key sees only its own", %{
@@ -397,7 +395,7 @@ defmodule QPBX.Web.Api.ResourcesTest do
       refute inspect(keys) =~ token
       assert {204, nil} = api(tk, :delete, "/v1/api-keys/#{id}")
       assert {401, _} = api(token, :get, "/v1/me")
-      assert {403, _} = api(key(scope, ~w(read write)), :get, "/v1/api-keys")
+      assert {403, _} = api(api_token_fixture(scope, ~w(read write)), :get, "/v1/api-keys")
     end
   end
 
@@ -707,7 +705,7 @@ defmodule QPBX.Web.Api.ResourcesTest do
                })
 
       assert {200, %{"data" => [_]}} = api(k, :get, "/v1/office-ips")
-      other = key(Core.scope_for(user_fixture(tenant_fixture())), ~w(read write))
+      other = api_token_fixture(Core.scope_for(user_fixture(tenant_fixture())), ~w(read write))
       assert {404, _} = api(other, :delete, "/v1/office-ips/#{id}")
       assert {204, nil} = api(k, :delete, "/v1/office-ips/#{id}")
     end
@@ -776,17 +774,19 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert {201, %{"data" => %{"event_type" => "call.started"}}} =
                api(k, :post, "/v1/webhook-deliveries/#{did}/resend")
 
-      other = key(Core.scope_for(user_fixture(tenant_fixture())), ~w(read write admin))
+      other =
+        api_token_fixture(Core.scope_for(user_fixture(tenant_fixture())), ~w(read write admin))
+
       assert {404, _} = api(other, :get, "/v1/webhooks/#{id}")
       assert {404, _} = api(other, :post, "/v1/webhook-deliveries/#{did}/resend")
-      assert {403, _} = api(key(scope, ~w(read write)), :get, "/v1/webhooks")
+      assert {403, _} = api(api_token_fixture(scope, ~w(read write)), :get, "/v1/webhooks")
       assert {204, nil} = api(k, :delete, "/v1/webhooks/#{id}")
     end
 
     test "live calls: click-to-call checks before anything rings; list, hang up and transfer need a live call",
          %{tok: k, scope: scope} do
       {:ok, ext} = Core.create_extension(scope, %{number: "101", name: "Dana"}, @actor)
-      calls = key(scope, ["calls"])
+      calls = api_token_fixture(scope, ["calls"])
 
       assert {403, %{"error" => %{"code" => "missing_scope"}}} =
                api(k, :post, "/v1/calls", %{extension_id: ext.id, to: "102"})

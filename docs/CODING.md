@@ -136,15 +136,17 @@ here in the same change.
 | An email job | the `queue: :notify` worker pattern (`notify/voicemail_email.ex`) |
 
 **Tests** (`test/support/`): `DataCase` (`errors_on/1`), `ConnCase` (`signed_in/3` returns
-`{conn, account}` signed in with two-factor, `signed_in_conn/3` only the conn), `Fixtures`
-(`tenant_fixture`, `user_fixture`, `platform_admin_fixture`, `totp_enabled`, `totp_code`), fakes for the firewall helper, push,
+`{conn, account}` signed in with two-factor, `signed_in_conn/3` only the conn;
+`setup :sign_in_tenant_admin` gives `%{conn, tenant, admin, scope}`), `Fixtures`
+(`tenant_fixture`, `user_fixture`, `platform_admin_fixture`, `api_key_fixture` and
+`api_token_fixture`, `totp_enabled`, `totp_code`), fakes for the firewall helper, push,
 fax conversion and certificates.
 
 ## 4. How it is checked
 
 | Check | Where | State |
 | --- | --- | --- |
-| `mix format`, warnings as errors, Credo strict, Sobelow, Dialyzer, boundaries | CI | On |
+| `mix format`, warnings as errors (code and tests), Credo strict, Sobelow, Dialyzer, boundaries | CI | On |
 | Credo `DuplicatedCode` (copied code, `lib/` and `test/`) | CI | On |
 | `gofmt`, `go vet` | CI | On |
 | ansible-lint | CI | On, default profile; `production` is roadmap item 7 |
@@ -159,8 +161,10 @@ its tests; tick it off here when it lands.
 1. [x] **Switch on Credo `DuplicatedCode`** and fix what it finds (2026-12-03): the number
    format form and the setup-link step shared; one `signed_in/3` in `ConnCase` for the 27
    test copies, `totp_enabled/1` in `Fixtures` for four more.
-2. [ ] **Tests:** a `setup [:sign_in_tenant_admin]`; `api_key_fixture/3` and
-   `extension_fixture/2` in `Fixtures`.
+2. [x] **Tests** (2026-12-03): `setup :sign_in_tenant_admin`, `api_key_fixture/3` for four
+   copied key helpers, the last copied sign-in; tests now fail on compiler warnings (seven
+   fixed). Not done on purpose: an `extension_fixture` and a shared `@actor`, since each is
+   one call to Core's public API or one value, not copied logic.
 3. [ ] **Portal:**
    - `Layouts.app` takes the shared assigns instead of five attributes repeated in 56 pages.
    - One local-time and duration formatter (9 copies of `shift_zone` + `strftime`).

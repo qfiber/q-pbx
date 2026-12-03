@@ -72,6 +72,17 @@ defmodule QPBX.Fixtures do
     {QPBX.Repo.update!(change), secret}
   end
 
+  @doc "An API key for `scope`: `{key, token}`."
+  def api_key_fixture(scope, scopes \\ ["read"], attrs \\ %{}) do
+    {:ok, key, token} =
+      QPBX.Core.create_api_key(scope, Map.merge(%{name: "k", scopes: scopes}, attrs), @actor)
+
+    {key, token}
+  end
+
+  @doc "`api_key_fixture/3` when only the token is needed."
+  def api_token_fixture(scope, scopes), do: scope |> api_key_fixture(scopes) |> elem(1)
+
   @doc "A valid TOTP code for `secret` in the given 30 s window offset."
   def totp_code(secret, offset \\ 0),
     do: NimbleTOTP.verification_code(secret, time: System.os_time(:second) + offset * 30)

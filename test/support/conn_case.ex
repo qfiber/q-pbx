@@ -32,7 +32,10 @@ defmodule QPBX.Web.ConnCase do
   end
 
   import Phoenix.ConnTest
-  import QPBX.Fixtures, only: [password: 0, totp_code: 1, totp_enabled: 1]
+
+  import QPBX.Fixtures,
+    only: [password: 0, tenant_fixture: 0, totp_code: 1, totp_enabled: 1, user_fixture: 2]
+
   use QPBX.Web, :verified_routes
   @endpoint QPBX.Web.Endpoint
 
@@ -51,6 +54,13 @@ defmodule QPBX.Web.ConnCase do
   @doc "`signed_in/3` when only the conn is needed."
   def signed_in_conn(conn, account, login_path \\ nil),
     do: conn |> signed_in(account, login_path) |> elem(0)
+
+  @doc "Setup: a new tenant and its admin, signed in: `%{conn, tenant, admin, scope}`."
+  def sign_in_tenant_admin(%{conn: conn}) do
+    tenant = tenant_fixture()
+    {conn, admin} = signed_in(conn, user_fixture(tenant, "tenant_admin"))
+    %{conn: conn, tenant: tenant, admin: admin, scope: QPBX.Core.scope_for(admin)}
+  end
 
   defp login_path(%QPBX.Core.PlatformAdmin{}), do: ~p"/platform/login"
   defp login_path(_account), do: ~p"/login"

@@ -2,15 +2,13 @@ defmodule QPBX.Web.RingGroupsLiveTest do
   @moduledoc "The ring groups pages: create with members, edit, remove."
   use QPBX.Web.ConnCase, async: true
   import Phoenix.LiveViewTest
-  import QPBX.Fixtures
   alias QPBX.Core
 
-  setup %{conn: conn} do
-    t = tenant_fixture()
-    {conn, admin} = signed_in(conn, user_fixture(t, "tenant_admin"))
-    s = Core.scope_for(admin)
+  setup :sign_in_tenant_admin
+
+  setup %{scope: s} do
     {:ok, ext} = Core.create_extension(s, %{number: "101", name: "Dana"}, {:system, "test"})
-    %{conn: conn, s: s, ext: ext}
+    %{s: s, ext: ext}
   end
 
   test "a new group with an extension and an outside number typed the local way", %{

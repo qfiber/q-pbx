@@ -3,7 +3,7 @@ defmodule QPBX.Web.EmailsLiveTest do
   use QPBX.Web.ConnCase, async: true
   import Phoenix.LiveViewTest
   import QPBX.Fixtures
-  alias QPBX.{Core, Notify}
+  alias QPBX.Notify
 
   test "reword the setup email in Arabic with a preview; English untouched; back to the built-in",
        %{conn: conn} do

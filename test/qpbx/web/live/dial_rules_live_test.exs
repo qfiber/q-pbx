@@ -2,17 +2,15 @@ defmodule QPBX.Web.DialRulesLiveTest do
   @moduledoc "Who can call what: a rule with its live examples, presets, groups, try a number."
   use QPBX.Web.ConnCase, async: false
   import Phoenix.LiveViewTest
-  import QPBX.Fixtures
   alias QPBX.Core
 
   @actor {:system, "t"}
 
-  setup %{conn: conn} do
-    t = tenant_fixture()
-    {conn, admin} = signed_in(conn, user_fixture(t, "tenant_admin"))
-    s = Core.scope_for(admin)
+  setup :sign_in_tenant_admin
+
+  setup %{scope: s} do
     {:ok, ext} = Core.create_extension(s, %{number: "101", name: "Dana"}, @actor)
-    %{conn: conn, s: s, ext: ext}
+    %{s: s, ext: ext}
   end
 
   test "a rule: examples while typing, mistakes explained, added and removed", %{conn: conn, s: s} do

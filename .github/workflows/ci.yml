@@ -55,7 +55,7 @@ jobs:
         run: mix sobelow --config
       - name: Boundary violations fail the build
         run: scripts/check_boundary_enforced.sh
-      - run: mix test
+      - run: mix test --warnings-as-errors
       - name: Module README updated with its public API
         if: github.event_name == 'pull_request'
         run: scripts/check_module_docs.sh "origin/${{ github.base_ref }}"

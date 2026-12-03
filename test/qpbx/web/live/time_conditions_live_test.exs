@@ -2,14 +2,13 @@ defmodule QPBX.Web.TimeConditionsLiveTest do
   @moduledoc "The time conditions and holidays pages."
   use QPBX.Web.ConnCase, async: true
   import Phoenix.LiveViewTest
-  import QPBX.Fixtures
   alias QPBX.Core
 
-  setup %{conn: conn} do
-    {conn, admin} = signed_in(conn, user_fixture(tenant_fixture(), "tenant_admin"))
-    s = Core.scope_for(admin)
+  setup :sign_in_tenant_admin
+
+  setup %{scope: s} do
     {:ok, ext} = Core.create_extension(s, %{number: "101", name: "Dana"}, {:system, "test"})
-    %{conn: conn, s: s, ext: ext}
+    %{s: s, ext: ext}
   end
 
   test "create with hours and destinations; close now and back; remove", %{

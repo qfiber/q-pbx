@@ -6,13 +6,6 @@ defmodule QPBX.Web.ApiTest do
 
   @actor {:system, "test"}
 
-  defp key(scope, scopes, attrs \\ %{}) do
-    {:ok, key, token} =
-      Core.create_api_key(scope, Map.merge(%{name: "k", scopes: scopes}, attrs), @actor)
-
-    {key, token}
-  end
-
   defp with_key(conn, token),
     do:
       conn
@@ -23,7 +16,7 @@ defmodule QPBX.Web.ApiTest do
     t = tenant_fixture()
     scope = Core.scope_for(user_fixture(t))
     {:ok, e101} = Core.create_extension(scope, %{number: "101", name: "Dana"}, @actor)
-    {_, token} = key(scope, ~w(read write))
+    {_, token} = api_key_fixture(scope, ~w(read write))
     %{t: t, scope: scope, e101: e101, token: token}
   end
 
@@ -38,7 +31,7 @@ defmodule QPBX.Web.ApiTest do
       assert %{"error" => %{"code" => "unauthorized"}} =
                conn |> with_key("qpbx_wrong") |> get(~p"/v1/me") |> json_response(401)
 
-      {key, token} = key(scope, ["read"])
+      {key, token} = api_key_fixture(scope, ["read"])
 
       QPBX.Repo.update_all(
         from(k in Core.ApiKey, where: k.id == ^key.id),
@@ -50,7 +43,7 @@ defmodule QPBX.Web.ApiTest do
     end
 
     test "a revoked key stops at once", %{conn: conn, scope: scope} do
-      {key, token} = key(scope, ["read"])
+      {key, token} = api_key_fixture(scope, ["read"])
       assert conn |> with_key(token) |> get(~p"/v1/me") |> json_response(200)
       {:ok, _} = Core.revoke_api_key(scope, key.id, @actor)
       assert conn |> with_key(token) |> get(~p"/v1/me") |> json_response(401)
@@ -69,7 +62,7 @@ defmodule QPBX.Web.ApiTest do
 
   describe "scopes and audience" do
     test "a read-only key cannot write", %{conn: conn, scope: scope} do
-      {_, token} = key(scope, ["read"])
+      {_, token} = api_key_fixture(scope, ["read"])
 
       assert %{
                "error" => %{
@@ -86,7 +79,7 @@ defmodule QPBX.Web.ApiTest do
     end
 
     test "a key without read cannot list", %{conn: conn, scope: scope} do
-      {_, token} = key(scope, ["calls"])
+      {_, token} = api_key_fixture(scope, ["calls"])
       assert conn |> with_key(token) |> get(~p"/v1/extensions") |> json_response(403)
     end
 
@@ -94,7 +87,7 @@ defmodule QPBX.Web.ApiTest do
       assert %{"error" => %{"code" => "wrong_key_kind"}} =
                conn |> with_key(token) |> get(~p"/v1/tenants") |> json_response(403)
 
-      {_, plat} = key(Core.scope_for(platform_admin_fixture()), ["read"])
+      {_, plat} = api_key_fixture(Core.scope_for(platform_admin_fixture()), ["read"])
 
       assert %{"error" => %{"code" => "wrong_key_kind"}} =
                conn |> with_key(plat) |> get(~p"/v1/extensions") |> json_response(403)
@@ -110,7 +103,7 @@ defmodule QPBX.Web.ApiTest do
     test "another tenant's key gets nothing of this tenant", %{conn: conn, e101: e101} do
       other = Core.scope_for(user_fixture(tenant_fixture()))
       {:ok, _} = Core.create_extension(other, %{number: "101", name: "Other"}, @actor)
-      {_, theirs} = key(other, ["read"])
+      {_, theirs} = api_key_fixture(other, ["read"])
 
       assert %{"data" => [%{"name" => "Other"}]} =
                conn |> with_key(theirs) |> get(~p"/v1/extensions") |> json_response(200)
@@ -209,7 +202,7 @@ defmodule QPBX.Web.ApiTest do
 
     test "the plan's rate limit answers 429 with retry-after", %{conn: conn} do
       t = tenant_fixture(plan_id: plan_fixture(%{api_rate_limit_per_minute: 2}).id)
-      {_, token} = key(Core.scope_for(user_fixture(t)), ["read"])
+      {_, token} = api_key_fixture(Core.scope_for(user_fixture(t)), ["read"])
       first = conn |> with_key(token) |> get(~p"/v1/me")
       assert get_resp_header(first, "x-ratelimit-limit") == ["2"]
       assert get_resp_header(first, "x-ratelimit-remaining") == ["1"]

@@ -6,11 +6,6 @@ defmodule QPBX.Web.Api.CSVImportTest do
 
   @actor {:system, "test"}
 
-  defp key(scope, scopes) do
-    {:ok, _, token} = Core.create_api_key(scope, %{name: "k", scopes: scopes}, @actor)
-    token
-  end
-
   defp call(token, method, path, body \\ nil) do
     conn =
       build_conn()
@@ -28,7 +23,13 @@ defmodule QPBX.Web.Api.CSVImportTest do
     t = tenant_fixture()
     scope = Core.scope_for(user_fixture(t))
     plat = Core.scope_for(platform_admin_fixture())
-    %{t: t, scope: scope, tok: key(scope, ~w(read write)), ptok: key(plat, ~w(read write))}
+
+    %{
+      t: t,
+      scope: scope,
+      tok: api_token_fixture(scope, ~w(read write)),
+      ptok: api_token_fixture(plat, ~w(read write))
+    }
   end
 
   test "extensions: the template, a dry run, the import", %{tok: k, scope: scope} do
@@ -63,7 +64,7 @@ defmodule QPBX.Web.Api.CSVImportTest do
 
     assert msg =~ "number"
 
-    ro = key(scope, ~w(read))
+    ro = api_token_fixture(scope, ~w(read))
     assert call(ro, :post, "/v1/extensions/import", "number,name\n1,A\n").status == 403
   end
 
