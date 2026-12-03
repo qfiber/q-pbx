@@ -1,0 +1,194 @@
+# Coding standard
+
+How code is written in Q-PBX. Read it before any change, together with `DEVELOPING.md`.
+The first part names the published guides we follow; the second adds our own rules; the
+third lists where the shared pieces live, so new code uses them instead of writing them again.
+The last part is the cleanup roadmap: what in the current code does not meet this yet.
+
+## 1. Guides we follow
+
+Where a guide and this file disagree, this file wins. Where two guides disagree, the one for
+the language wins over the general one.
+
+| Area | Guide | What we take from it |
+| --- | --- | --- |
+| Elixir | [Anti-patterns](https://hexdocs.pm/elixir/what-anti-patterns.html) (code, design, process, meta-programming) | All of it. Review against it. |
+| Elixir | [Naming conventions](https://hexdocs.pm/elixir/naming-conventions.html) | `foo!` raises, `foo` returns `{:ok, _}`/`{:error, _}`, `foo?` returns a boolean, `get`/`fetch`/`fetch!` |
+| Elixir | [Library guidelines](https://hexdocs.pm/elixir/library-guidelines.html), [community style guide](https://github.com/christopheradams/elixir_style_guide) | Module layout and attribute order, one module per file, pipes, `@doc`/`@spec` on public functions |
+| Phoenix | [Contexts](https://hexdocs.pm/phoenix/contexts.html), [Phoenix.Component](https://hexdocs.pm/phoenix_live_view/Phoenix.Component.html) | Callers use context functions only; shared markup is a function component with declared `attr`/`slot` |
+| Go (`fwd/`) | [Effective Go](https://go.dev/doc/effective_go), [Go Code Review Comments](https://go.dev/wiki/CodeReviewComments), [Google Go style](https://google.github.io/styleguide/go/) | gofmt, handle every error, early returns, small interfaces where used |
+| Python (lab, CI) | [PEP 8](https://peps.python.org/pep-0008/), checked by [ruff](https://docs.astral.sh/ruff/) | Imports at the top, snake_case, no bare `except:` |
+| Shell | [Google Shell Style Guide](https://google.github.io/styleguide/shellguide.html), checked by [ShellCheck](https://www.shellcheck.net/) | `set -euo pipefail`, quote every expansion, past ~100 lines rewrite in Python |
+| Ansible | [Tips and tricks](https://docs.ansible.com/ansible/latest/tips_tricks/ansible_tips_tricks.html), [ansible-lint](https://ansible.readthedocs.io/projects/lint/profiles/) `production` profile | Name every task, FQCN modules, explicit `state:` |
+| Review | [Google: what to look for in a code review](https://google.github.io/eng-practices/review/reviewer/looking-for.html) | Design, no over-engineering, complexity, tests, names, consistency, docs |
+| Security | [OWASP ASVS 5.0](https://asvs.owasp.org/), level 2; [OWASP Cheat Sheets](https://cheatsheetseries.owasp.org/) | The bar for the security audit and for any auth, session, input or outbound-request code |
+
+## 2. Our rules
+
+### Reuse before writing
+
+Before writing a function, look for it, in this order, and take the first that fits:
+
+1. The shared pieces in section 3.
+2. Another module's public API (`QPBX.<Area>`), never its internals.
+3. Elixir, OTP, Phoenix or an installed dependency.
+4. Only then new code, in the place section 3 says that kind of code lives.
+
+Search with the words the code would use (`grep -rn "shift_zone\|strftime" lib/`), not only by
+function name: the same logic often hides under another name.
+
+### One copy
+
+- The second time the same logic is needed, move it to its shared home and point both callers
+  at it, in the same change. Do not leave the first copy for later.
+- "The same logic" means the same rule or the same steps, even with different names or a
+  slightly different shape. A changed regex anchor between two copies is a bug waiting.
+- Two pieces of code that look alike but change for different reasons stay separate (for
+  example two forms that today have the same fields but belong to different features).
+- The fix for a bug in shared code goes in the shared code, once. Grep every caller first.
+
+### Shape
+
+- A module file past ~400 lines, or a function past ~30 lines, gets split along its own
+  sections. Generated files (`core_components.ex`) are exempt.
+- One module, one job. A LiveView with two features on one page moves the second into a
+  LiveComponent or a `*_parts.ex` module.
+- No option, setting, wrapper or abstraction nobody asked for. No "for later" code.
+- Comments say why, not what. A known limit gets `shortcut: <the limit>, <when to fix>`.
+
+### Boundaries and data
+
+- Each area uses other areas through `QPBX.<Area>` and events only (`boundary` enforces it).
+- Tenant-facing code passes `QPBX.Core.Scope`; Core runs it under `Scope.run/2` and still
+  filters by `tenant_id`.
+- Audited writes go through `Core.Changes`; ownership checks through the shared check
+  (section 3), not a fresh `Repo.exists?`.
+- Errors are `{:error, reason}` with an atom or a changeset. Validation messages use bindings
+  (`"is %{n} long"`, `n: 5`), never interpolation, and are listed in `QPBX.Web.ErrorMessages`.
+
+### Tests
+
+- New logic lands with tests. Tests use the helpers in `test/support`; a helper written in a
+  second test file moves there.
+- Lab scripts import the shared lab helper (`lab/done-when/lib.mjs`, and for Python the shared
+  module in the roadmap) instead of copying `ssh`, `app` or `check`.
+
+### Before every commit
+
+- [ ] Searched for an existing helper before writing a new one.
+- [ ] No logic copied from another file; anything needed twice moved to its shared home.
+- [ ] No file grew past ~400 lines without a split.
+- [ ] Names follow the Elixir conventions; public functions have `@doc` and `@spec`.
+- [ ] Tests added; `mix precommit` passes.
+- [ ] Docs updated: `STATUS.md`, the module `README.md` if its API changed, `DECISIONS.md` if a
+      choice was made, and section 3 here if a new shared piece was added.
+
+## 3. Where shared things live
+
+Paths are under `lib/qpbx/` unless they start elsewhere. When you add a shared piece, add it
+here in the same change.
+
+**Portal markup** (all imported by `use QPBX.Web, :html`)
+
+| Need | Use |
+| --- | --- |
+| Page shell, flash, theme, language | `Layouts.app/1`, `Layouts.auth/1` (`web/components/layouts.ex`) |
+| Buttons, inputs, header, table, list, icon, changeset errors | `CoreComponents` (`web/components/core_components.ex`), `translate_error/1` |
+| Chips, avatars, sections, field groups, form actions, colours for a state | `UI` (`web/components/ui.ex`): `tone/1`, `severity_tone/1`, `state_tone/1`, `event_label/1`. New `*_tone`/`*_label` mappings go here. |
+| A list with search and pages | `PagedTable` (live component), `Pager` |
+| "Where calls go" picker | `DestinationFields.fields/1` |
+| Plan limit inputs | `PlanFields.limits/1` |
+| Audit log table | `AuditTable.audit_table/1` |
+| Dashboard tiles and meters | `Dashboard` (`stat`, `meter`, `panel`) |
+| Typed phone numbers to E.164, comma lists | `QPBX.Web.NumberInput.normalize/3`, `split/1` |
+| Who is signed in, page access | `on_mount` in `web/auth.ex` (`:tenant_admin`, `:tenant_user`, `:platform_admin`) |
+| Setup links | `QPBX.Web.send_setup_link/2` |
+| Client address | `QPBX.Web.RealIp.client_ip/2` |
+
+**REST API** (imported by `use QPBX.Web, :api_controller`)
+
+| Need | Use |
+| --- | --- |
+| Reply from a Core result (200/201/204/404/422) | `Api.Helpers.reply/3`, `data/3`, `paged/4` |
+| Errors | `Api.Fallback` (return the error tuple), `Api.Error.send/5` for anything else |
+| Pages and cursors | `Api.Page` |
+| OpenAPI | `Api.Schemas`, `Helpers.op/5`, `query/3` |
+
+**Core and the rest**
+
+| Need | Use |
+| --- | --- |
+| Tenant transaction under RLS | `Core.Scope.run/2` |
+| Audited insert, update, delete; announce a change | `Core.Changes` |
+| Audit entry by hand | `Core.Audit` |
+| Phone numbers: check, convert, classify | `Core.E164`, `Core.Numbers` |
+| Extension or group number free in the tenant | `Core.Dialable.free/4` |
+| A destination is valid and the tenant's | `Core.Destination.validate/3` |
+| HTTP to an address a tenant chose | `Integrations.OutboundHTTP.request/3`, `check_destination/1` |
+| Address public or private, CIDR | `Firewall.CIDR` (`parse/1`, `contains?/2`), `Integrations.Address` |
+| Kamailio | `Edge.rpc/2`, `Edge.reload/1` |
+| FreeSWITCH commands | `Telephony.Esl.Connection.api/1`, `bgapi/1` |
+| Files (encrypted) | `QPBX.Storage` |
+| Events | `QPBX.Events.publish/1`, `subscribe/1`; one versioned struct per event |
+| A nightly prune | an Oban cron worker whose `perform` calls the context's `prune/0` (`fax/prune.ex`) |
+| An email job | the `queue: :notify` worker pattern (`notify/voicemail_email.ex`) |
+
+**Tests** (`test/support/`): `DataCase` (`errors_on/1`), `ConnCase`, `Fixtures` (`tenant_fixture`,
+`user_fixture`, `platform_admin_fixture`, `totp_code`), fakes for the firewall helper, push,
+fax conversion and certificates.
+
+## 4. How it is checked
+
+| Check | Where | State |
+| --- | --- | --- |
+| `mix format`, warnings as errors, Credo strict, Sobelow, Dialyzer, boundaries | CI | On |
+| Credo `DuplicatedCode` (copied code, `lib/` and `test/`) | CI | Roadmap item 1 |
+| `gofmt`, `go vet` | CI | On |
+| ansible-lint | CI | On, default profile; `production` is roadmap item 7 |
+| ruff (Python), ShellCheck (shell) | CI | Roadmap item 6 |
+| File size over 400 lines | review | By hand |
+
+## 5. Cleanup roadmap
+
+Found by a survey of the code on 2026-12-03, ordered by payoff. Each item is one change with
+its tests; tick it off here when it lands.
+
+1. [ ] **Switch on Credo `DuplicatedCode`** and fix what it finds: 2 pairs in `lib/`, 23 in tests.
+2. [ ] **Tests:** one `signed_in/3` in `ConnCase` (27 copies today) and a
+   `setup [:sign_in_tenant_admin]`; `api_key_fixture/3` and `extension_fixture/2` in `Fixtures`.
+3. [ ] **Portal:**
+   - `Layouts.app` takes the shared assigns instead of five attributes repeated in 56 pages.
+   - One local-time and duration formatter (9 copies of `shift_zone` + `strftime`).
+   - A `LiveHelpers` import for the save and delete handlers (34 assign matches, 21 delete
+     handlers, 37 error forms, blank-to-nil).
+   - Tone and label mappings copied between pages move into `UI`.
+   - The shared `link_sent` and number-rule form (the two Credo pairs).
+4. [ ] **Core:**
+   - One ownership check (7 copies of `Repo.exists?` by tenant).
+   - Audited writes in `dial_rules`, `inbound_rules` and three others go through `Core.Changes`.
+   - One number-regex check in `Dialable`; one email check (4 regexes with different anchors).
+5. [ ] **Network and API:**
+   - One CIDR implementation (`Integrations.Address` and `Firewall.CIDR` do the same math).
+   - `CIDR.parse_ip/1` for the 7 ad-hoc `:inet.parse_*` calls.
+   - `OutboundHTTP.validate_url/2` for the 3 https checks and 2 error mappings.
+   - `scope/1`, `actor/1`, keyset paging and `bad_request/1` into `Api.Helpers` (21 controllers).
+   - Fax channel variables in one place (`fax_dial.ex`, `call/fax_call.ex`).
+6. [ ] **Scripts:**
+   - A shared Python module `lab/lib/qpbx_lab.py` (`check`, `app`, `ssh`, `api`, `wait`, SIP
+     digest, `sipp`), replacing 24 copies of `check`, 23 of `app` and 11 of `ssh`; `ci/calls/run.py`
+     uses it too.
+   - `rpc`, `shot` and `signIn` into `lib.mjs`.
+   - A `lab/lib/lab.sh` for the ssh options and retry loops.
+   - ruff and ShellCheck in CI.
+7. [ ] **Ansible:**
+   - Check and fix the two "Restart postgresql" handlers (roles `backup` and `postgres`) that
+     share a name but restart different units; only one of them runs.
+   - Shared task files for installing a `.deb`, loading an AppArmor profile and the systemd
+     hardening drop-in (each repeated in 3 to 5 roles).
+   - ansible-lint `production` profile.
+8. [ ] **Split the large files**, each along its own sections: `telephony/call.ex` (850),
+   `telephony/router.ex` (741), `core/core.ex` (639), `layouts.ex` (608), `notify/sources.ex`
+   (607), `alerts_live.ex` (588), `account_live.ex` (502), `settings_live.ex` (465),
+   `notify/alerts.ex` (462), `telephony/cdrs.ex` (416), `ivrs_live.ex` (401).
+9. [ ] **Security audit** against ASVS 5.0 level 2, after the cleanup, so the audit reads the
+   code in its final shape.

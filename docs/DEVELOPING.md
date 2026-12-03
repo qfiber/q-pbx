@@ -158,6 +158,9 @@ changed (`--tags`); the whole suite runs at the end of each phase, and CI runs i
 
 ## Coding rules
 
+The full standard, the list of shared pieces to reuse and the cleanup roadmap are in
+`docs/CODING.md`. Read it before writing code.
+
 - `mix format`, Credo (strict) and Dialyzer run in CI; boundary violations fail the build.
 - External systems sit behind behaviours (storage, CRM, push, email) so adapters can be swapped and tested alone.
 - Every module has its own tests and telemetry events.
