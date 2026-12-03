@@ -70,4 +70,12 @@ defmodule QPBX.Telephony.Trace.ParseTest do
     assert r =~ ~s(username="101-desk") and r =~ ~s(realm="acme.pbx.test")
     assert String.ends_with?(r, "\r\n\r\nv=0\n")
   end
+
+  test "redaction: SRTP keys in the SDP are replaced, the rest of the line stays" do
+    key = "WVNfX19zZW1jdGwgKCkgewkyMjA7fQp9CnVubGVz"
+    body = "v=0\r\na=crypto:1 AES_CM_128_HMAC_SHA1_80 inline:#{key}|2^20|1:4\r\n"
+    r = Sip.redact("INVITE sip:1@x SIP/2.0\r\nCall-ID: c\r\n\r\n" <> body)
+    refute r =~ key
+    assert r =~ "a=crypto:1 AES_CM_128_HMAC_SHA1_80 inline:…|2^20|1:4\r\n"
+  end
 end

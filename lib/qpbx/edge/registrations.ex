@@ -3,22 +3,70 @@ defmodule QPBX.Edge.Registrations do
   Keeps Kamailio's remote registrations (uac) equal to the enabled registration trunks. The
   password is decrypted only here and sent over the localhost JSON-RPC socket, never stored in
   a database view. Kamailio registers as the trunk id (`l_uuid`), so a carrier's INVITE to
-  that user identifies the trunk. Runs on every trunk change and every minute, which also
-  restores the records after a Kamailio restart.
+  that user identifies the trunk, together with its source address (`refresh_sources/1`). Runs
+  on every trunk change and every minute, which also restores the records after a Kamailio
+  restart and follows the carriers' DNS.
   """
+  import Ecto.Query
   alias QPBX.Core
   alias QPBX.Core.Trunk
   alias QPBX.Edge
+  alias QPBX.Repo
 
   @expires 300
+  @sources "edge_registrar_addresses"
 
   @doc "Adds, replaces and removes records until Kamailio matches the database."
   def sync do
     if Edge.config()[:jsonrpc_url], do: reconcile(), else: :ok
   end
 
+  @doc """
+  Stores the addresses each registration trunk's carrier may call from: every address of the
+  trunk, host names resolved (IPv4 and IPv6). Kamailio reads them as permissions group
+  1000 + edge id (`kamailio.address`). A name that does not resolve adds nothing (its calls are
+  refused until it does). Returns `:changed` or `:same`.
+  """
+  @spec refresh_sources([struct()]) :: :changed | :same
+  def refresh_sources(trunks \\ Core.registration_trunks()) do
+    desired =
+      MapSet.new(
+        for t <- trunks,
+            a <- t.addresses,
+            ip <- resolve(a.host),
+            do: %{edge_id: t.edge_id, ip: ip}
+      )
+
+    current = MapSet.new(Repo.all(from r in @sources, select: %{edge_id: r.edge_id, ip: r.ip}))
+
+    if MapSet.equal?(desired, current) do
+      :same
+    else
+      Repo.transaction(fn ->
+        Repo.delete_all(@sources)
+
+        Repo.insert_all(@sources, MapSet.to_list(desired))
+      end)
+
+      :changed
+    end
+  end
+
+  defp resolve(host) do
+    name = String.to_charlist(host)
+
+    for fam <- [:inet, :inet6],
+        {:ok, ips} <- [:inet.getaddrs(name, fam, 2_000)],
+        ip <- ips,
+        uniq: true,
+        do: QPBX.Core.IP.to_string(ip)
+  end
+
+  defp sync_sources,
+    do: if(refresh_sources() == :changed, do: Edge.reload_allowlist(), else: :ok)
+
   defp reconcile do
-    with {:ok, dump} <- Edge.rpc("uac.reg_dump") do
+    with {:ok, dump} <- Edge.rpc("uac.reg_dump"), :ok <- sync_sources() do
       current = Map.new(List.wrap(dump), &{&1["l_uuid"], &1})
       desired = Map.new(Core.registration_trunks(), &{&1.id, record(&1)})
       adds = for {id, rec} <- desired, not same?(current[id], rec), do: add(rec)

@@ -26,7 +26,7 @@ not `OPTIONS`, `SUBSCRIBE`, `NOTIFY`), attributes each Call-ID to a tenant (Q-PB
 `X-QPBX-Tenant` header, which the router also puts on the legs FreeSWITCH places and Kamailio
 removes before anything leaves; a tenant's SIP domain; or `claim/2` by the call process, for
 calls from shared trunks), drops Call-IDs no tenant takes within 30 seconds, caps what waits,
-removes digest secrets and `X-QPBX-*` headers (`Trace.Sip.redact/1`) and writes in batches
+removes digest secrets, SDP SRTP keys (`inline:`) and `X-QPBX-*` headers (`Trace.Sip.redact/1`) and writes in batches
 (table `sip_messages`). Call records gain the leg's `sip_call_id` and `facts` (FreeSWITCH's
 `rtp_audio_*` counters, codecs, the SDP's announced address against `remote_media_ip`, how the
 SIP side ended). `call_trace/2` (`Traces`): the legs, their messages, the ladder (lanes: the
@@ -172,7 +172,8 @@ caller's channel back into the dialplan: the call process sees FreeSWITCH's
 `transfer_history` grow on the finished bridge and the next `CHANNEL_PARK` carries the new
 destination, which `Router.transfer/3` routes with the same caller (a carrier call stays in
 its number's tenant). Attended transfers (REFER with Replaces) are done by FreeSWITCH
-itself. A 302 from the far end is followed (`sip_redirect_contact_user_0`), up to 3 times.
+itself. A 302 from a phone is followed (`sip_redirect_contact_user_0`), up to 3 times; a dial
+that rang a carrier (any `X-QPBX-Trunk-Edge` leg) ignores it and takes its failure branch.
 
 **Call admission (`Admission`, 2-6):** when a call starts, the tenant's total and inbound
 concurrent caps and the calling extension's own cap; before every bridge to a carrier (each
@@ -370,6 +371,9 @@ period end, the run-out at the month's daily average). `UsageAlerts.Summary` (Ob
 `VoicemailChanged`.
 
 **Gotchas:**
+- Every tenant text that enters a dial string or a channel variable (extension and caller
+  names, rule names in `qpbx_note`) goes through `Router.Helpers.fs_text/1`: FreeSWITCH splits
+  dial strings on `|` and `:_:` before it reads the `{}`/`[]` variables, and expands `${...}`.
 - Without `continue_on_fail=true` FreeSWITCH hangs up the caller after a failed bridge, so
   no failover or forwarding could follow.
 - An extension is "on a call" from `CHANNEL_BRIDGE` until its call process ends;

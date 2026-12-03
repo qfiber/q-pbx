@@ -18,7 +18,8 @@ arrives.
   Filters `box`, `status` (received, sent, queued, failed).
 - Sending (`QPBX.Fax.Sending`; call control places the call, `QPBX.Telephony.send_fax/1`):
   `submit(scope, attrs, actor, opts)`: `"to"` (to E.164 by the tenant's rules), `"fax_box_id"`
-  (its first number is the caller ID), `"document"` (PDF, TIFF, JPEG or PNG by its first bytes,
+  (its first number is the caller ID; an actor that is a tenant user may use only the boxes
+  `QPBX.Core.visible_fax_boxes/2` gives them, else `:fax_box`), `"document"` (PDF, TIFF, JPEG or PNG by its first bytes,
   up to 20 MB) or `"documents"` (up to 20 JPEG or PNG images, 20 MB in all; a mix with a PDF or
   TIFF is refused), `"filename"`; images are made one PDF at once (a page each,
   `Converter.images_to_pdf/1`), which is what is stored; opts `sent_by`, `report_email`. Stores the original encrypted, logs the fax

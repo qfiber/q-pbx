@@ -157,6 +157,10 @@ defmodule QPBX.FaxTest do
     [theirs] = Fax.list(c.s, c.admin, %{"box" => c.box.id})
     assert {:ok, _} = Fax.document(user_scope, c.user, mine.id)
     assert {:error, :not_found} = Fax.document(user_scope, c.user, theirs.id)
+    assert %{id: id} = Fax.get(user_scope, c.user, mine.id)
+    assert id == mine.id
+    assert Fax.get(user_scope, c.user, theirs.id) == nil
+    assert Fax.get(user_scope, c.user, "not-an-id") == nil
 
     stranger = Core.scope_for(user_fixture(tenant_fixture(), "tenant_admin"))
     assert [] = Fax.list(stranger, user_fixture(tenant_fixture(), "tenant_admin"))

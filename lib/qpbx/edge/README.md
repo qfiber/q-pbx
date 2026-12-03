@@ -11,7 +11,7 @@ something changes. Configuration: `ansible/roles/kamailio/templates/kamailio.cfg
 | htable `credentials` | `kamailio.credentials` | `user@domain` -> HA1 |
 | htable `trunks` | `kamailio.trunks` | edge id -> `trunk id;tenant id;auth mode;registrar URI`, and `reg:<trunk id>` -> edge id |
 | dispatcher | `kamailio.dispatcher` | IP trunks: set = trunk edge id, one destination per address |
-| permissions | `kamailio.address` | SIP allow lists: group 1 platform, group 2 tenant office IPs (tag = tenant) |
+| permissions | `kamailio.address` | SIP allow lists: group 1 platform, group 2 tenant office IPs (tag = tenant); group 1000 + edge id: a registration trunk's carrier addresses (`edge_registrar_addresses`) |
 | uac | `kamailio.uacreg` (always empty) | registration trunks: records pushed over JSON-RPC |
 | htable `settings` | `kamailio.settings` | protection thresholds from the admin panel (`edge_settings`) |
 | htable `ipban` | `kamailio.ipban` | stored bans with their expiry, loaded at Kamailio start (`edge_bans`) |
@@ -23,13 +23,17 @@ scanner user agents and floods (requests per address in 2-second buckets) ban th
 address; REGISTER and INVITE are limited
 per address and port per minute (503 over the limit, a ban at three times); failed logins
 (wrong password, unknown user, someone else's user) ban the address and port, and many of
-them the whole address. Tenant office IPs skip flood detection, get three times the
-per-phone failure limit, and are never banned as a whole: `edgealert` flags them instead.
+them the whole address. Tenant office IPs, for requests to their own tenant only (the From
+domain, the To domain for REGISTER, maps to the entry's tag through `peer_tag_avp`), skip flood
+detection, get three times the per-phone failure limit, and are never banned as a whole:
+`edgealert` flags them instead. To any other tenant an office IP is an ordinary address. One
+address in two tenants' lists counts for the first entry only (the module returns one tag).
 Thresholds are set in the admin panel (Platform > SIP protection; `edge_settings`, one row)
 and applied live. `QPBX.Edge.Bans` (every 5 s) stores every new ban in `edge_bans` (so a
 restarted Kamailio loads it back, expiry included), carries whole-address bans to
 `QPBX.Firewall.ban/4` (nftables, with a timeout), raises `EdgeAlert` for flagged office IPs,
-and lifts Kamailio bans of addresses that turned out to be allowed. Counters stay in memory
+and lifts Kamailio bans of addresses that turned out to be allowed (an office IP's
+whole-address ban only when the failed logins were for its own tenant). Counters stay in memory
 (windows of 2 s to 15 min).
 
 **Busy lamps, presence, voicemail lights (2-0b):** Kamailio's presence server (in memory)
@@ -44,7 +48,8 @@ once when Kamailio restarted (its start time moved).
 `ConfigChanged` "edge_settings"), `list_bans/0`, `lift_ban/2` (Kamailio, database and the
 automatic firewall block; audited); `rpc/2` (any Kamailio JSON-RPC method), `reload/1`
 ("credentials", "domains", "trunks", "settings"), `reload_trunks/0` (trunks htable and dispatcher), `reload_allowlist/0`;
-`registration_report/1`, `event_secret/0`; `QPBX.Edge.Registrations` (`sync/0`, `record/1`); `QPBX.Edge.Reloader` and `QPBX.Edge.Bans`
+`registration_report/1`, `event_secret/0`; `QPBX.Edge.Registrations` (`sync/0`, `record/1`,
+`refresh_sources/1`); `QPBX.Edge.Reloader` and `QPBX.Edge.Bans`
 (started by the application, not in tests: `config :qpbx, :edge_workers`).
 
 **Events consumed:** `SipCredentialsChanged` (credentials), `TenantsChanged` (domains),
@@ -95,7 +100,12 @@ register again within seconds (`registered` again). A phone that never comes bac
   trunk: its addresses by priority, next address after 4 s or a 408/5xx; registration trunk:
   its registrar, answering 401/407 with the registration's credentials); else to the phone
   registered as the R-URI (`user@tenant-domain`).
-- From a registration trunk's carrier: R-URI user = the trunk id Kamailio registered as.
+- From a registration trunk's carrier: R-URI user = the trunk id Kamailio registered as, and
+  the source address one of the trunk's addresses (`allow_source_address` group 1000 + edge
+  id). `Registrations.refresh_sources/1` resolves the trunk's hosts (IPv4 and IPv6) into
+  `edge_registrar_addresses` on every sync (each trunk change and every minute) and reloads
+  the allow lists when they change. From any other address the INVITE is an ordinary one
+  (unknown From domain: 403; else a digest challenge).
 - IPv6 carriers: an IP trunk's IPv6 addresses go to the dispatcher in brackets (Kamailio sends
   from its IPv6 socket); calls arriving over IPv6 go to FreeSWITCH's IPv6 profile. A
   registration trunk at an IPv6 registrar is added with `socket` and `contact_addr` set to the

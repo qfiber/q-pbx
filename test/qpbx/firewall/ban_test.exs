@@ -37,7 +37,7 @@ defmodule QPBX.Firewall.BanTest do
     settle()
   end
 
-  test "never bans the platform SIP allowlist or a tenant office IP; a permanent block stays" do
+  test "never bans the platform SIP allowlist or a tenant's office IP for that tenant; a permanent block stays" do
     {:ok, _} =
       Firewall.create_entry(
         %{
@@ -66,7 +66,16 @@ defmodule QPBX.Firewall.BanTest do
       )
 
     assert {:ok, :allowlisted} = Firewall.ban("198.51.100.7", "flood", 600, @actor)
-    assert {:ok, :office_ip} = Firewall.ban("192.0.2.3", "flood", 600, @actor)
+    assert {:ok, :office_ip} = Firewall.ban("192.0.2.3", "flood", 600, @actor, tenant.id)
+    # The office IP of one tenant is no exemption for another, nor for an unknown tenant; and
+    # tenant office IPs never reach the nftables allow sets (a platform block applies to them).
+    other = QPBX.Fixtures.tenant_fixture()
+    refute Firewall.office_ip?({192, 0, 2, 3}, other.id)
+    assert {:ok, %{kind: "block"}} = Firewall.ban("192.0.2.4", "flood", 600, @actor, other.id)
+    assert {:ok, %{kind: "block"}} = Firewall.ban("192.0.2.5", "flood", 600, @actor)
+    desired = Sets.desired(Firewall.list_entries())
+    assert desired["allow_sip_v4"] == ["198.51.100.0/24"]
+    assert "192.0.2.4" in desired["block_sip_v4"]
 
     {:ok, _} =
       Firewall.create_entry(

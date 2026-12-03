@@ -12,6 +12,7 @@ defmodule QPBX.Telephony.Call.Steps do
   import QPBX.Telephony.Call.Lamps, only: [lamp: 6]
   import QPBX.Telephony.Call.Limits, only: [admit_outbound: 2, limit_duration: 2, safe_tenant: 1]
   import QPBX.Telephony.Call.Routing, only: [base_ctx: 0]
+  import QPBX.Telephony.Router.Helpers, only: [fs_text: 1]
 
   # An answered call (after an IVR) hears this while the next phone rings: Israel's ring
   # tone, 400 Hz, one second on, three off.
@@ -22,13 +23,13 @@ defmodule QPBX.Telephony.Call.Steps do
 
   # Q-PBX decided something about the call (an incoming call rule): the call record keeps it.
   def run(%{op: :note, note: note, next: next}, s) do
-    Connection.execute(s.call.uuid, "set", "qpbx_note=#{note}", Ecto.UUID.generate())
+    Connection.execute(s.call.uuid, "set", "qpbx_note=#{fs_text(note)}", Ecto.UUID.generate())
     run(next, s)
   end
 
   # Refused by Q-PBX for a reason the caller is told (a dial rule): the call record keeps it.
   def run(%{op: :reject, say: prompt, cause: cause} = a, s) do
-    Connection.execute(s.call.uuid, "set", "qpbx_note=#{a.note}", Ecto.UUID.generate())
+    Connection.execute(s.call.uuid, "set", "qpbx_note=#{fs_text(a.note)}", Ecto.UUID.generate())
 
     if rule = a[:dial_rule] do
       QPBX.Core.audit(

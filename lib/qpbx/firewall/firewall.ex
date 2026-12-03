@@ -53,17 +53,20 @@ defmodule QPBX.Firewall do
 
   @doc """
   Blocks SIP from one address for `seconds` (automatic bans from the edge). Never blocks an
-  address on the platform SIP allowlist or a tenant office IP: returns `{:ok, :allowlisted}` or
-  `{:ok, :office_ip}` instead. Extends an existing ban. Broadcasts `FirewallChanged`.
+  address on the platform SIP allowlist, nor an office IP of `office_tenant_id` (the tenant the
+  failed logins were for, when known): returns `{:ok, :allowlisted}` or `{:ok, :office_ip}`
+  instead. Another tenant's office IP is blocked like any address. Extends an existing ban.
+  Broadcasts `FirewallChanged`.
   """
-  def ban(ip, reason, seconds, actor) when is_binary(ip) and seconds > 0 do
+  def ban(ip, reason, seconds, actor, office_tenant_id \\ nil)
+      when is_binary(ip) and seconds > 0 do
     with {:ok, tuple} <- IP.parse(ip),
          {:ok, canonical, _fam, _len} <- IP.parse_cidr(ip) do
       cond do
         allowlisted?(tuple, "sip") ->
           {:ok, :allowlisted}
 
-        office_ip?(tuple) ->
+        office_ip?(tuple, office_tenant_id) ->
           {:ok, :office_ip}
 
         true ->
@@ -93,10 +96,15 @@ defmodule QPBX.Firewall do
   defp until(seconds),
     do: DateTime.utc_now() |> DateTime.add(seconds) |> DateTime.truncate(:second)
 
-  @doc "Whether `ip` is inside a tenant's office IP entry."
-  def office_ip?(ip) when is_tuple(ip) do
+  @doc "Whether `ip` is inside an office IP entry of the tenant `tenant_id` (nil: never)."
+  def office_ip?(_ip, nil), do: false
+
+  def office_ip?(ip, tenant_id) when is_tuple(ip) do
     Store.active_entries()
-    |> Enum.any?(&(&1.level == "tenant" and &1.kind == "allow" and IP.in_cidr?(ip, &1.cidr)))
+    |> Enum.any?(
+      &(&1.level == "tenant" and &1.tenant_id == tenant_id and &1.kind == "allow" and
+          IP.in_cidr?(ip, &1.cidr))
+    )
   end
 
   @doc "Reconciles this node now; returns `%{at, errors, skipped}`."

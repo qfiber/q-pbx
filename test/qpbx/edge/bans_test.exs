@@ -104,6 +104,7 @@ defmodule QPBX.Edge.BansTest do
   test "bans of allowed addresses are lifted in Kamailio and never reach the firewall" do
     actor = {:system, "test"}
     tenant = QPBX.Fixtures.tenant_fixture()
+    other = QPBX.Fixtures.tenant_fixture()
 
     {:ok, _} =
       QPBX.Firewall.create_entry(
@@ -137,12 +138,20 @@ defmodule QPBX.Edge.BansTest do
       %{"method" => method, "params" => params} = Jason.decode!(body)
       send(test, {:rpc, method, params})
 
+      own = "auth failures " <> tenant.sip_domain
+
       items =
         if params == ["ipban"],
           do:
             for(
-              k <- ["198.51.100.7", "192.0.2.3", "192.0.2.3|5060", "203.0.113.60"],
-              do: %{"name" => k, "value" => "flood"}
+              {k, v} <- [
+                {"198.51.100.7", "flood"},
+                {"192.0.2.3", own},
+                {"192.0.2.3|5060", own},
+                {"192.0.2.4", "auth failures " <> other.sip_domain},
+                {"203.0.113.60", "flood"}
+              ],
+              do: %{"name" => k, "value" => v}
             ),
           else: []
 
@@ -153,7 +162,9 @@ defmodule QPBX.Edge.BansTest do
     assert_received {:rpc, "htable.delete", ["ipban", "198.51.100.7"]}
     assert_received {:rpc, "htable.delete", ["ipban", "192.0.2.3"]}
     refute_received {:rpc, "htable.delete", ["ipban", "192.0.2.3|5060"]}
-    assert [%{cidr: "203.0.113.60"}] = blocks()
+    # An office IP banned for another tenant's logins stays banned, in the firewall too.
+    refute_received {:rpc, "htable.delete", ["ipban", "192.0.2.4"]}
+    assert ["192.0.2.4", "203.0.113.60"] = blocks() |> Enum.map(& &1.cidr) |> Enum.sort()
     _ = QPBX.Firewall.sync_status()
   end
 

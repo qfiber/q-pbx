@@ -161,12 +161,15 @@ modparam("dispatcher", "ds_dns_mode", 5)
 modparam("dispatcher", "setid_pvname", "$avp(ds_setid)")
 modparam("dispatcher", "attrs_pvname", "$avp(ds_attrs)")
 
-# Allow lists (permissions "address" view): group 1 platform, group 2 tenant office IPs.
+# Allow lists (permissions "address" view): group 1 platform, group 2 tenant office IPs
+# (tag = tenant id); group 1000 + edge id: a registration trunk's carrier addresses.
 # Used by edge protection (2-4); loaded and reloaded here.
 modparam("permissions", "db_url", DBURL)
 modparam("permissions", "address_table", "address")
 modparam("permissions", "db_mode", 1)
 modparam("permissions", "load_backends", 1)
+# The tag (tenant id) of the matched row: an office IP counts for its own tenant only.
+modparam("permissions", "peer_tag_avp", "$avp(office_tenant)")
 
 # Registration trunks: Kamailio registers to the carrier. Records (with the password) come
 # from the app over JSON-RPC (uac.reg_add); the database view only starts the feature.
@@ -257,8 +260,19 @@ route[PROTECT] {
   if (allow_source_address("1") || ds_is_from_list("-1", "3")) {
     return;
   }
+  # A tenant's office IP is exempt only for requests to that tenant: the domain that names the
+  # tenant and is the digest realm (REGISTER: To; else From) must map to the entry's tag.
+  # shortcut: one address in two tenants' office lists counts for the first entry only (the
+  # permissions module returns one tag); a per-tenant group would lift it.
   if (allow_source_address("2")) {
-    $var(office) = 1;
+    if (is_method("REGISTER")) {
+      $var(dom) = $td;
+    } else {
+      $var(dom) = $fd;
+    }
+    if ($sht(domains=>$var(dom)) != $null && $sht(domains=>$var(dom)) == $avp(office_tenant)) {
+      $var(office) = 1;
+    }
   }
   if ($sht(ipban=>$si) != $null || $sht(ipban=>$si|$sp) != $null) {
     drop;
@@ -566,12 +580,17 @@ route[REG_REPORT_REPLY] {
 }
 
 # A new call from outside: a registration trunk's carrier (the R-URI user is the trunk id
-# Kamailio registered as), an IP trunk's carrier (by source address), else a phone that must
+# Kamailio registered as, and the source is one of the trunk's addresses: permissions group
+# 1000 + edge id), an IP trunk's carrier (by source address), else a phone that must
 # authenticate.
 route[INVITE] {
   if ($rU != $null && $sht(trunks=>reg:$rU) != $null) {
     $var(edge) = $sht(trunks=>reg:$rU);
-    route(FROM_TRUNK);
+    $var(grp) = 1000 + $(var(edge){s.int});
+    if (allow_source_address("$var(grp)")) {
+      route(FROM_TRUNK);
+    }
+    xlog("L_WARN", "edge: INVITE for registration trunk $var(edge) from $si, not its carrier\n");
   }
   if (ds_is_from_list("-1", "3")) {
     $var(edge) = $avp(ds_setid);
