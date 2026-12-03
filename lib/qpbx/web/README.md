@@ -279,6 +279,16 @@ deleted when the page closes or after the import), the dry run's report item by 
 Import; API `POST /v1/tenants/:id/freepbx-import` (the body; `?apply=true` imports) through
 `QPBX.Migration`.
 
+**CSV import:** `QPBX.Web.CSVImportLive`, one page for three imports, each linked by an "Import
+from CSV" button on its list page: `/app/extensions/import` (live action `:extensions`),
+`/app/numbers/import` and `/platform/numbers/import` (`:numbers`; the columns follow the
+session's scope). The template downloads from a `data:` link (no route); the file (up to 2 MB,
+read into memory, never written to disk by the page) is checked at once (the dry run, row by
+row), kept in the page's state, and imported by Import. API: `POST /v1/extensions/import`
+(tenant keys) and `POST /v1/numbers/import` (either kind), the CSV as the body (`text/csv`,
+`?apply=true` imports), and `GET /v1/extensions/import-template`, `GET
+/v1/numbers/import-template` (`Api.CSVImportController`).
+
 **Platform settings:** `/platform/settings` (`Platform.SettingsLive`, Administration):
 outgoing email with a test email, and the sign-in check with the proof-of-work strength
 (presets from 30,000 to 1,500,000 numbers searched; measured in Chrome at about 250,000 tries a

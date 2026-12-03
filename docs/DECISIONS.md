@@ -2,6 +2,23 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-03: CSV import of extensions and numbers (4-26)
+
+What: bulk import from CSV in the migration area, beside the FreePBX importer and with its
+report. Extensions take their call features (the user chose these over a core set); numbers
+come in two forms, the user's choice of both: the platform's (number, trunk, company,
+destination) and a tenant's (number, destination). Existing rows are left as they are; a row
+with a value that does not fit is not imported at all, with the line and the reason. Made-up
+SIP passwords and voicemail PINs are shown once in the report.
+Why: setting up a company of 100 phones one form at a time is slow; the replies to the
+announcement asked for it and it was added to the plan. Whole-row refusal keeps an import predictable: a half-made
+extension is harder to find and fix than a row the report names. Checking every value with
+the same changesets in the dry run means the dry run tells the truth.
+Rejected: a CSV library (a small RFC 4180 reader covers spreadsheets' output, quotes and
+semicolons included); updating existing extensions from the file (an import that overwrites
+is easy to run by mistake; editing stays in the portal and the API); storing the uploaded file
+(it lives in the page's memory and is gone with it).
+
 ## 2026-12-03: Minimum server 1 vCPU and 1 GB, measured
 
 What: the stated minimum is 1 vCPU and 1 GB of RAM, with 2 vCPU and 2 GB or more for real use.

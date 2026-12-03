@@ -63,6 +63,11 @@ defmodule QPBX.Web.Tenant.ExtensionsLive do
         <:subtitle>
           {gettext("Each extension rings all of its devices. Each device has its own SIP login.")}
         </:subtitle>
+        <:actions>
+          <.link navigate={~p"/app/extensions/import"} class="btn btn-sm" id="csv-import">
+            <.icon name="hero-arrow-up-tray" class="size-4" /> {gettext("Import from CSV")}
+          </.link>
+        </:actions>
       </.header>
 
       <.live_component

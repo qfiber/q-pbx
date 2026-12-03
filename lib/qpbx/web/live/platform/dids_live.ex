@@ -86,6 +86,11 @@ defmodule QPBX.Web.Platform.DidsLive do
         <:subtitle>
           {gettext("Phone numbers held at carriers, and the tenant each one rings.")}
         </:subtitle>
+        <:actions>
+          <.link navigate={~p"/platform/numbers/import"} class="btn btn-sm" id="csv-import">
+            <.icon name="hero-arrow-up-tray" class="size-4" /> {gettext("Import from CSV")}
+          </.link>
+        </:actions>
       </.header>
       <.live_component
         module={PagedTable}

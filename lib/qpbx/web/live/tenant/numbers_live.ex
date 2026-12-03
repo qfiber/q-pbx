@@ -96,6 +96,11 @@ defmodule QPBX.Web.Tenant.NumbersLive do
             "Your phone numbers and where their calls go. The platform adds and removes numbers."
           )}
         </:subtitle>
+        <:actions>
+          <.link navigate={~p"/app/numbers/import"} class="btn btn-sm" id="csv-import">
+            <.icon name="hero-arrow-up-tray" class="size-4" /> {gettext("Import from CSV")}
+          </.link>
+        </:actions>
       </.header>
 
       <div

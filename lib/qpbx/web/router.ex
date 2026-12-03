@@ -143,6 +143,8 @@ defmodule QPBX.Web.Router do
 
     # Both kinds: a platform key sees the platform's, a tenant key its own
     get "/numbers", NumberController, :index
+    get "/numbers/import-template", CSVImportController, :numbers_template
+    post "/numbers/import", CSVImportController, :numbers
     get "/numbers/:id", NumberController, :show
     get "/number-format", NumberingController, :format
     put "/number-format", NumberingController, :put_format
@@ -152,6 +154,8 @@ defmodule QPBX.Web.Router do
     put "/numbers/:id/destination", NumberController, :destination
     get "/extensions", ExtensionController, :index
     post "/extensions", ExtensionController, :create
+    get "/extensions/import-template", CSVImportController, :extensions_template
+    post "/extensions/import", CSVImportController, :extensions
     get "/extensions/:id", ExtensionController, :show
     get "/extensions/:id/registrations", ExtensionController, :registrations
     patch "/extensions/:id", ExtensionController, :update
@@ -318,6 +322,11 @@ defmodule QPBX.Web.Router do
       live "/trunks/new", TrunksLive, :new
       live "/trunks/:id", TrunksLive, :edit
       live "/numbers", DidsLive, :index
+
+      scope "/", alias: false do
+        live "/numbers/import", QPBX.Web.CSVImportLive, :numbers, as: :platform_numbers_import
+      end
+
       live "/numbering", NumberingLive, :index
       live "/protection", ProtectionLive, :index
       live "/fraud", FraudLive, :index
@@ -353,6 +362,14 @@ defmodule QPBX.Web.Router do
 
     live_session :tenant_admin, on_mount: {QPBX.Web.Auth, :tenant_admin} do
       live "/extensions", ExtensionsLive, :index
+
+      scope "/", alias: false do
+        live "/extensions/import", QPBX.Web.CSVImportLive, :extensions,
+          as: :tenant_extensions_import
+
+        live "/numbers/import", QPBX.Web.CSVImportLive, :numbers, as: :tenant_numbers_import
+      end
+
       live "/extensions/:id", ExtensionLive, :show
       live "/extensions/:id/voicemail", MailboxLive, :show
       live "/extensions/:id/registrations", RegistrationsLive, :show

@@ -1,7 +1,8 @@
 # Migration (`QPBX.Migration`)
 
-**Purpose:** bringing a tenant over from another PBX. Today FreePBX 15 to 17, from a backup made
-by its Backup module. Only through Core's and Telephony's public functions; no tables of its own.
+**Purpose:** bringing a tenant over from another PBX (FreePBX 15 to 17, from a backup made by its
+Backup module), and bulk imports from CSV files people fill in (extensions, numbers). Only
+through Core's and Telephony's public functions; no tables of its own.
 
 **Public API:**
 - `freepbx_dry_run(scope, path)`: what importing the backup at `path` into the scope's tenant
@@ -11,6 +12,37 @@ by its Backup module. Only through Core's and Telephony's public functions; no t
   `extension`, `ring_group`, `ivr`, `time_condition`, `did`; status `new`, `exists`, `partial`,
   `skipped`; notes in plain English) or `{:error, reason}` (`:not_a_backup`, `{:too_large,
   name}`, `{:unreadable, text}`, an archive error).
+
+- `csv_template(kind, scope)` / `csv_columns(kind, scope)`: a file to fill in (header and
+  example rows) and its columns; `kind` is `:extensions` (a tenant's) or `:numbers` (the
+  platform's columns with a platform scope, a tenant's with a tenant scope).
+- `csv_dry_run(kind, scope, text)` / `csv_import(kind, scope, text, actor)`: the same report
+  shape (item kinds `extension`, `did`, and `file` for columns the import does not take) or
+  `{:error, reason}`: `:empty`, `:too_large` (2 MB), `:too_many_rows` (2,000), `:not_utf8`,
+  `:unclosed_quote`, `:missing_number_column`.
+
+**CSV (`QPBX.Migration.CSV`):**
+- `CSV.parse/1`: RFC 4180 quoting, CRLF or LF, a byte-order mark, `;` as the separator when the
+  header has no comma (spreadsheets in many countries); column names lowercased, spaces as `_`;
+  blank rows skipped; each row keeps its line number for the report.
+- `CSV.Extensions`: `number, name, caller_id, sip_password, mac, voicemail, voicemail_pin,
+  voicemail_email, call_waiting, dnd, ring_seconds, forward_always, forward_busy,
+  forward_no_answer, follow_me, call_type, fax_box`. Each row: the extension, one desk phone
+  (login = the extension number; the password given when Core takes it, else a new one in the
+  notes; the MAC kept for provisioning) and, with `voicemail` yes, a mailbox (the PIN given, or
+  a new one in the notes; one refused as weak is replaced). Empty cells keep the defaults; yes
+  or no as yes/no/true/false/1/0; phone numbers as the tenant dials them (made E.164);
+  forwarding and follow-me take an extension number or a phone number (follow-me numbers
+  separated by spaces or `;`, given ones switch follow-me on); `fax_box` by name. Every value
+  is checked (with the extension's own changeset) before anything is written, so the dry run
+  and the import refuse the same rows, with the line and the reason.
+- `CSV.Numbers`: platform `number, trunk, company, destination_type, destination` (the trunk by
+  name, the company by slug or name, empty keeps the number with the platform; a number already
+  here for the same company only gets its destination, one held elsewhere is refused); tenant
+  `number, destination_type, destination` (the tenant's own numbers). `destination_type` is a
+  destination kind or `none`; `destination` is an extension's number, a ring group's number or
+  name, an IVR's, time condition's or fax box's name, or an outside number.
+- A number or extension on two lines: the second is refused. Rows already here are `exists`.
 
 **How (`QPBX.Migration.FreePBX`):**
 - `Backup.read/1`: lists the `.tar.gz` and reads only what it uses into memory (no path from
@@ -42,11 +74,13 @@ by its Backup module. Only through Core's and Telephony's public functions; no t
 
 **Callers:** the platform page `/platform/tenants/:id/import`, `POST
 /v1/tenants/:id/freepbx-import` (platform keys), and `QPBX.Release.freepbx_import/3` (through
-`bin/qpbx rpc` on the server).
+`bin/qpbx rpc` on the server). CSV: `QPBX.Web.CSVImportLive` (`/app/extensions/import`,
+`/app/numbers/import`, `/platform/numbers/import`), `POST /v1/extensions/import`, `POST
+/v1/numbers/import` and their `GET .../import-template`.
 
 **Events emitted:** none of its own (Core and Telephony announce what they create).
 **Consumed:** none.
 
 **Gotchas:** notes are plain English (a platform admin's tool). New SIP passwords and voicemail
-PINs appear in the report once; they are not stored anywhere else. FreePBX users (portal
+PINs appear in the report once; they are not stored anywhere else (in the CSV import too). FreePBX users (portal
 accounts) are not imported: invite them. The importer does not change what already exists.

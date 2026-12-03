@@ -1,7 +1,7 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-25 done; next task 4-26 (bulk CSV import). Phases 1 to 3 done.
-**Last updated:** 2026-12-01
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-26 done; next task 4-27 (recording retention and search). Phases 1 to 3 done.
+**Last updated:** 2026-12-03
 
 ## Phase 1 goal
 
@@ -1114,7 +1114,27 @@ Kamailio gets its real config.
   - Real email through an outside mail service (lab only): every email kind in English and
     Arabic reached the user, checked by the user; the lab went back to its mail catcher after.
 
-- 4-26 Bulk CSV import (next).
+- 4-26 Bulk CSV import (done, 2026-12-03): extensions and numbers from CSV files people fill in
+  (`QPBX.Migration.csv_*`, the FreePBX importer's report shape). Extensions (a tenant's): number,
+  name, caller ID, SIP password (else made up, shown once), MAC, voicemail with PIN (else made
+  up) and email, call waiting, DND, ring time, the three forwards, follow-me numbers, call type
+  and fax box; one desk phone each, login = the extension number. Numbers: the platform's
+  columns (number, trunk, company, destination) add them to a trunk and a company; a tenant's
+  (number, destination) point its own. A template to download, a dry run row by row (every
+  value checked with the same changesets, so the dry run and the import refuse the same rows,
+  with the line and why), then the import; existing rows left as they are, duplicates and
+  unknown columns reported. The reader takes quotes, CRLF, a byte-order mark and spreadsheets'
+  semicolons; refuses files not in UTF-8 (saying how to save them), over 2 MB or 2,000 rows.
+  Portal: one page (`CSVImportLive`) behind "Import from CSV" on Extensions, Numbers and the
+  platform's Numbers; API `POST /v1/extensions/import`, `POST /v1/numbers/import` (the CSV as
+  the body, `?apply=true` imports) and their `GET .../import-template`. Tests: the reader, both
+  imports, the API, the page; Arabic done. Lab (`lab/done-when/phase4-csv.py <vm>`, 12/12): 100
+  extensions from one CSV through the API (dry run writes nothing; import in 2.6 s; a second run
+  leaves them), all 100 phones register with the imported passwords (given and made up) and the
+  server sees 100; the platform imports 10 numbers pointed at extensions and a ring group, the
+  tenant repoints 5 to voicemail.
+
+- 4-27 Recording retention and search (next).
   (Meow end to end) waits for call control (2-5).
 
 ## Next
