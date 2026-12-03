@@ -885,6 +885,66 @@ defmodule QPBX.Telephony.ESLTest do
       assert_receive {:push, :cancel, %{reason: "caller_gone", call_token: "qpbx-pw-3"}}
     end
 
+    test "a ring group with a mobile app member: woken, the step waits for it, then dials once (also when it never registers)",
+         %{fs: fs, tenant: t} do
+      Application.put_env(:qpbx, :push_gateway, QPBX.Notify.Push.FakeGateway)
+      Application.put_env(:qpbx, :push_test_pid, self())
+
+      on_exit(fn ->
+        Application.delete_env(:qpbx, :push_gateway)
+        Application.delete_env(:qpbx, :push_test_pid)
+      end)
+
+      QPBX.Telephony.PushWake.reset_rate()
+      {:ok, _} = Core.update_platform_settings(%{push_provider: "gateway"}, @actor)
+      scope = Core.scope_for(user_fixture(t, "tenant_admin"))
+
+      {:ok, _} =
+        Core.put_push_settings(scope, %{push_token: "meow_pbx_t", wait_seconds: 3}, @actor)
+
+      e102 = Enum.find(Core.list_extensions(scope), &(&1.number == "102"))
+      {:ok, _} = Core.update_extension(scope, e102, %{push_wake: true}, @actor)
+
+      {:ok, _} =
+        Core.create_ring_group(
+          scope,
+          %{name: "G", number: "600", members: [%{type: "extension", extension_id: e102.id}]},
+          @actor
+        )
+
+      Cache.clear()
+
+      call = fn uuid ->
+        park(fs, uuid, %{
+          "variable_sip_h_X-QPBX-Source" => "device",
+          "variable_sip_h_X-QPBX-Tenant" => t.id,
+          "variable_sip_h_X-QPBX-Auth-User" => "101-desk",
+          "Caller-Destination-Number" => "600",
+          "Caller-Caller-ID-Number" => "101-desk"
+        })
+
+        assert %{app: "ring_ready"} = recv_sendmsg(fs, uuid)
+        assert_receive {:push, :wake, %{extension: "102", call_token: token}}
+        assert token == "qpbx-" <> uuid
+      end
+
+      # The woken phone registers: the step dials, with the token.
+      call.("pg-1")
+      Process.sleep(100)
+      QPBX.Telephony.registration_seen(t.id, e102.id)
+      assert %{app: "set", arg: "call_timeout=" <> _} = recv_sendmsg(fs, "pg-1")
+      assert %{app: "bridge", arg: dial} = recv_sendmsg(fs, "pg-1")
+      assert dial =~ "sip_h_X-Meow-Push=qpbx-pg-1" and dial =~ "102-desk@"
+
+      # Nothing registers within the wait: cancelled, then dialled once, not woken again.
+      call.("pg-2")
+      assert_receive {:push, :cancel, %{reason: "timeout", call_token: "qpbx-pg-2"}}, 4_000
+      assert %{app: "set", arg: "call_timeout=" <> _} = recv_sendmsg(fs, "pg-2")
+      assert %{app: "bridge", arg: dial} = recv_sendmsg(fs, "pg-2")
+      assert dial =~ "102-desk@"
+      refute_receive {:push, :wake, _}, 500
+    end
+
     test "sending a fax: the route's first carrier fails, the next one takes it; txfax's result is the fax's",
          %{fs: fs, tenant: tenant} do
       {:ok, _} =

@@ -178,7 +178,7 @@ defmodule QPBX.Telephony.PushWake do
   def registered(%{push: %{waiting: :group, timer: t}} = s) do
     Process.cancel_timer(t)
     Logger.info("call #{s.call.uuid}: a woken member registered after #{now() - s.push.at} ms")
-    {:redial, done(s)}
+    {:redial, s |> done() |> woken_once()}
   end
 
   def registered(%{push: %{waiting: o, timer: t}} = s) when o != nil do
@@ -198,7 +198,7 @@ defmodule QPBX.Telephony.PushWake do
   # A ring group's held step: no woken member in time; the others ring now.
   def timeout(%{push: %{waiting: :group}} = s) do
     Logger.info("call #{s.call.uuid}: woken members #{s.push.extension} did not register in time")
-    {:redial, done(cancel(s, "timeout"))}
+    {:redial, s |> cancel("timeout") |> done() |> woken_once()}
   end
 
   def timeout(%{push: %{waiting: o}} = s) when o != nil do
@@ -265,6 +265,9 @@ defmodule QPBX.Telephony.PushWake do
 
     %{s | push: nil}
   end
+
+  # The held step dials now: its members were woken once, not again.
+  defp woken_once(%{action: %{} = a} = s), do: %{s | action: %{a | push_members: []}}
 
   defp put(%{push: p} = s, kv), do: %{s | push: Enum.into(kv, p)}
   defp left(p), do: p.wait_ms - (now() - p.at)
