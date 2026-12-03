@@ -2,8 +2,8 @@ defmodule QPBX.Telephony.Trace.Sip do
   @moduledoc """
   Just enough SIP for the trace (`QPBX.Telephony.Trace.Collector`): a message's first line,
   Call-ID, CSeq, the hosts it names (request URI, From, To) and Q-PBX's tenant header; and
-  `redact/1`, which removes what must not be stored (digest responses, nonces, Q-PBX's own
-  headers). Pure.
+  `redact/1`, which removes what must not be stored (digest responses, nonces, SRTP keys,
+  Q-PBX's own headers). Pure.
   """
 
   @doc """
@@ -101,7 +101,8 @@ defmodule QPBX.Telephony.Trace.Sip do
   @doc """
   The message as it is stored: digest `response`, `nonce`, `cnonce` and `opaque` values
   replaced in Authorization and Proxy-Authorization (the user name, realm and URI stay: they
-  explain a refused login), challenges' nonces too, and `X-QPBX-*` headers removed.
+  explain a refused login), challenges' nonces too, `X-QPBX-*` headers removed, and SDES keys
+  in the body (`a=crypto:... inline:<key>`) replaced.
   """
   def redact(payload) do
     {head, body} =
@@ -116,7 +117,9 @@ defmodule QPBX.Telephony.Trace.Sip do
       |> Enum.reject(&String.match?(&1, ~r/\AX-QPBX-/i))
       |> Enum.map_join("\r\n", &redact_line/1)
 
-    if body, do: head <> "\r\n\r\n" <> body, else: head
+    if body,
+      do: head <> "\r\n\r\n" <> Regex.replace(~r/\binline:[A-Za-z0-9+\/=]+/i, body, "inline:…"),
+      else: head
   end
 
   defp redact_line(line) do

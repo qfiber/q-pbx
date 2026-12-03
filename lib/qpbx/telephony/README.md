@@ -26,7 +26,7 @@ not `OPTIONS`, `SUBSCRIBE`, `NOTIFY`), attributes each Call-ID to a tenant (Q-PB
 `X-QPBX-Tenant` header, which the router also puts on the legs FreeSWITCH places and Kamailio
 removes before anything leaves; a tenant's SIP domain; or `claim/2` by the call process, for
 calls from shared trunks), drops Call-IDs no tenant takes within 30 seconds, caps what waits,
-removes digest secrets and `X-QPBX-*` headers (`Trace.Sip.redact/1`) and writes in batches
+removes digest secrets, SDP SRTP keys (`inline:`) and `X-QPBX-*` headers (`Trace.Sip.redact/1`) and writes in batches
 (table `sip_messages`). Call records gain the leg's `sip_call_id` and `facts` (FreeSWITCH's
 `rtp_audio_*` counters, codecs, the SDP's announced address against `remote_media_ip`, how the
 SIP side ended). `call_trace/2` (`Traces`): the legs, their messages, the ladder (lanes: the
