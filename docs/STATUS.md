@@ -1020,7 +1020,7 @@ Kamailio gets its real config.
   edit had cost a full call-test run).
 
 - 4-22 Installer (done, 2026-12-02): `packaging/release/install.sh` on a fresh Debian 13 server
-  checks the machine (Debian 13, amd64, 4 GB, 15 GB free, ports free), asks for the domain,
+  checks the machine (Debian 13, amd64, 1 GB of memory, 15 GB free, ports free), asks for the domain,
   administrator, management addresses (the SSH session's address suggested), certificate mode
   (and the DNS provider for wildcard), email and backups, or reads them from `--answers FILE`
   (`--yes` asks nothing); checks the answers (DNS of portal, sip and a wildcard name, the
