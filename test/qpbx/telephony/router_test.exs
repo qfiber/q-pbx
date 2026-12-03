@@ -35,6 +35,7 @@ defmodule QPBX.Telephony.RouterTest do
         edge_id: edge,
         enabled: true,
         caller_id_mode: "tenant_numbers",
+        codecs: ["PCMA", "PCMU"],
         default_caller_id: nil,
         tenant_id: nil
       },
@@ -227,6 +228,8 @@ defmodule QPBX.Telephony.RouterTest do
 
       assert a.dial =~ "sip_h_X-QPBX-Trunk-Edge=1"
       assert a.dial =~ "origination_caller_id_number=+97221234567"
+      # Only the carrier's codecs, whatever the calling phone negotiated.
+      assert a.dial =~ "absolute_codec_string=^^:PCMA:PCMU,"
       assert a.dial =~ "sofia/qpbx/+972501234567@127.0.0.1:5060"
     end
 

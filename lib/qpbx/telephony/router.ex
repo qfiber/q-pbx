@@ -259,6 +259,10 @@ defmodule QPBX.Telephony.Router do
       "sip_h_X-QPBX-Tenant" => meta[:tenant_id],
       "origination_caller_id_number" => shown,
       "origination_caller_id_name" => shown,
+      # The carrier's codecs only: otherwise FreeSWITCH offers the one the caller's phone
+      # settled on (Opus from a softphone), and a G.711-only carrier answers 488.
+      # FreeSWITCH's list form (^^:a:b): a comma would end the variable in the dial string.
+      "absolute_codec_string" => "^^:" <> Enum.join(trunk.codecs, ":"),
       # For the CDR of this leg.
       "qpbx_trunk_id" => trunk.id,
       "qpbx_direction" => "outbound",
