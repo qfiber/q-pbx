@@ -38,6 +38,8 @@ defmodule QPBX.Application do
       QPBX.Telephony,
       # Off in tests too: they call QPBX.Integrations.Webhooks.dispatch/1 directly.
       Application.get_env(:qpbx, :edge_workers, true) && QPBX.Integrations.Webhooks.Dispatcher,
+      # Call and fax records to syslog (off unless set in the platform settings).
+      Application.get_env(:qpbx, :edge_workers, true) && QPBX.Integrations.Syslog,
       Application.get_env(:qpbx, :edge_workers, true) && QPBX.Notify.Sources,
       QPBX.Notify.Push.Breaker,
       QPBX.Web.Health,

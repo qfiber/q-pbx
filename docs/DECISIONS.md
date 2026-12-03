@@ -2,6 +2,19 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-03: Call records to syslog (4-30)
+
+What: one RFC 5424 line per stored call and per fax, the record as JSON, to a syslog server
+set by the platform (UDP, TCP or TLS). Calls are sent when their record is stored (a new
+event, `CallRecorded`), not when the call ends: the record is what an investigator needs and
+what the portal and exports show, so the line and the database agree.
+Why: asked in the replies to the announcement by people in incident response; syslog reaches
+every SIEM without a receiver to build (webhooks need one).
+Rejected: one line per leg (an investigator wants the call; the legs are in the portal and the
+API); a per-tenant syslog target (tenants send to their own tools with webhooks already;
+platform-wide logging is the operator's); a file on disk (journald and log shipping already
+exist for files, and a file outlives retention rules).
+
 ## 2026-12-03: The deploy does not touch SSH; the installer advises
 
 What: the hardening no longer writes any SSH setting. The installer ends with advice when SSH

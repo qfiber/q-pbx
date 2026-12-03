@@ -70,3 +70,14 @@ row-level security):
 - HTTP/1.1 only, one connection per request (no pool): these are low-volume calls.
 - Webhook deliveries run in parallel, so they can arrive out of order (and a retry arrives
   later than newer events): receivers order by `created_at` and drop repeats by `id`.
+
+**Call records to syslog (4-30, `QPBX.Integrations.Syslog`):** subscribes to `CallRecorded`,
+`FaxReceived` and `FaxSent`; when the platform settings switch it on (`syslog_enabled`,
+`syslog_host`, `syslog_port`, `syslog_transport` udp/tcp/tls), sends one RFC 5424 line per
+record: `<134>1 <time> <base domain> qpbx - call|fax - {json}` (local0.info; the JSON has the
+tenant id, slug and name, the numbers, times, durations, result). TCP and TLS keep one
+connection with RFC 6587 octet-counting frames; TLS verifies the server against the system's
+authorities. While the server cannot be reached up to 1000 lines wait in the process
+(oldest dropped first), retried every 10 s. `syslog_test/1` sends a test line with fresh
+settings (the Settings page and `POST /v1/platform-settings/test-syslog`). Gotcha: on a
+cluster every node would send each record (one sender to elect then).

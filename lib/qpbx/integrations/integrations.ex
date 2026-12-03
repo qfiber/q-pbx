@@ -27,6 +27,12 @@ defmodule QPBX.Integrations do
   """
   defdelegate event_message(event), to: Webhooks.Event, as: :message
 
+  @doc """
+  Sends one test line to the syslog server in `settings` (`QPBX.Core.PlatformSettings`):
+  `:ok` or `{:error, reason}`.
+  """
+  defdelegate syslog_test(settings), to: QPBX.Integrations.Syslog, as: :test
+
   @doc "The bus event modules webhooks and the event stream carry."
   defdelegate event_sources(), to: Webhooks.Event, as: :sources
 

@@ -2,7 +2,8 @@ defmodule QPBX.Web.Platform.SettingsLive do
   @moduledoc """
   Platform admin: the server's settings that used to need Ansible. Outgoing email (SMTP server,
   login, sender) with a test email, the human check on the sign-in pages, automatic updates
-  (`qpbx upgrade`'s timer reads them) and mobile push. An empty field
+  (`qpbx upgrade`'s timer reads them), mobile push, and call and fax records to a syslog server
+  (with a test line). An empty field
   uses the installation's value (shown as its hint); passwords and secrets are never shown,
   and an empty one keeps what is saved. Changes apply at once.
   """
@@ -14,6 +15,7 @@ defmodule QPBX.Web.Platform.SettingsLive do
   @captcha_fields ~w(captcha_provider captcha_site_key captcha_secret pow_max_number)
   @push_fields ~w(push_provider push_url push_notifications)
   @update_fields ~w(auto_update auto_update_hour)
+  @syslog_fields ~w(syslog_enabled syslog_host syslog_port syslog_transport)
 
   # Strength presets: numbers a browser searches, and the average time on a computer measured
   # at about 125,000 tries a second (quoted conservatively; phones are slower).
@@ -34,7 +36,8 @@ defmodule QPBX.Web.Platform.SettingsLive do
        installation: QPBX.Notify.installation_email(),
        captcha_default: Application.get_env(:qpbx, QPBX.Web.Captcha, [])[:provider] || :pow,
        test_to: socket.assigns.current_account.email,
-       test_result: nil
+       test_result: nil,
+       syslog_result: nil
      )
      |> load()}
   end
@@ -47,7 +50,8 @@ defmodule QPBX.Web.Platform.SettingsLive do
       email_form: to_form(Core.change_platform_settings(s), as: :email),
       captcha_form: to_form(Core.change_platform_settings(s), as: :captcha),
       push_form: to_form(Core.change_platform_settings(s), as: :push),
-      update_form: to_form(Core.change_platform_settings(s), as: :update)
+      update_form: to_form(Core.change_platform_settings(s), as: :update),
+      syslog_form: to_form(Core.change_platform_settings(s), as: :syslog)
     )
   end
 
@@ -63,6 +67,18 @@ defmodule QPBX.Web.Platform.SettingsLive do
 
   def handle_event("validate_update", %{"update" => p}, socket),
     do: {:noreply, assign(socket, update_form: form(socket, p, @update_fields, :update))}
+
+  def handle_event("validate_syslog", %{"syslog" => p}, socket),
+    do: {:noreply, assign(socket, syslog_form: form(socket, p, @syslog_fields, :syslog))}
+
+  def handle_event("save_syslog", %{"syslog" => p}, socket),
+    do: save(socket, Map.take(p, @syslog_fields), :syslog_form, :syslog)
+
+  # A test line to the server as saved.
+  def handle_event("test_syslog", _, socket) do
+    result = QPBX.Integrations.syslog_test(Core.platform_settings())
+    {:noreply, assign(socket, syslog_result: result)}
+  end
 
   def handle_event("save_update", %{"update" => p}, socket),
     do: save(socket, Map.take(p, @update_fields), :update_form, :update)
@@ -324,6 +340,53 @@ defmodule QPBX.Web.Platform.SettingsLive do
         <.form_actions>
           <.button variant="primary" id="save-update">{gettext("Save")}</.button>
         </.form_actions>
+      </.form>
+
+      <.form for={@syslog_form} id="syslog-form" phx-change="validate_syslog" phx-submit="save_syslog">
+        <.section
+          title={gettext("Call records to syslog")}
+          icon="hero-document-text"
+          hint={
+            gettext(
+              "Sends every finished call and every fax of every company, one line each (RFC 5424, the record as JSON), to your log server or SIEM. Lines wait here while the server cannot be reached."
+            )
+          }
+        >
+          <.input
+            field={@syslog_form[:syslog_enabled]}
+            type="checkbox"
+            label={gettext("Send call and fax records")}
+          />
+          <div class="grid gap-4 sm:grid-cols-3 max-w-2xl">
+            <.input field={@syslog_form[:syslog_host]} label={gettext("Server")} dir="ltr" />
+            <.input
+              field={@syslog_form[:syslog_transport]}
+              type="select"
+              label={gettext("Transport")}
+              options={[{"UDP", "udp"}, {"TCP", "tcp"}, {gettext("TLS (encrypted)"), "tls"}]}
+            />
+            <.input
+              field={@syslog_form[:syslog_port]}
+              type="number"
+              label={gettext("Port (empty: 514, or 6514 for TLS)")}
+              dir="ltr"
+            />
+          </div>
+        </.section>
+        <.form_actions>
+          <.button variant="primary" id="save-syslog">{gettext("Save")}</.button>
+          <.button type="button" id="test-syslog" phx-click="test_syslog">
+            {gettext("Send a test line")}
+          </.button>
+        </.form_actions>
+        <p :if={@syslog_result == :ok} id="syslog-ok" class="mt-4 text-sm text-success">
+          <.icon name="hero-check-circle" class="size-4" />
+          {gettext("Sent. Look for a line with message id test from qpbx.")}
+        </p>
+        <p :if={match?({:error, _}, @syslog_result)} id="syslog-error" class="mt-4 text-sm text-error">
+          <.icon name="hero-exclamation-triangle" class="size-4" />
+          {gettext("Not sent: %{reason}", reason: elem(@syslog_result, 1))}
+        </p>
       </.form>
 
       <.form for={@push_form} id="push-form" phx-change="validate_push" phx-submit="save_push">

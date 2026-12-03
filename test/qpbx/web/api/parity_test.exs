@@ -9,7 +9,7 @@ defmodule QPBX.Web.Api.ParityTest do
   # Page events that only change the form on screen, or read again what is shown (`check`:
   # the health checks run now; their results are at /health/details for code).
   @ui_only ~w(validate validate_class validate_emergency validate_device validate_greeting
-              validate_channel validate_email validate_captcha validate_push validate_update dismiss hide_secret edit cancel
+              validate_channel validate_email validate_captcha validate_push validate_update validate_syslog dismiss hide_secret edit cancel
               open refresh filter check pick compose validate_send)
 
   # A signed-in person's own sessions: an API key is not a person.
@@ -109,7 +109,9 @@ defmodule QPBX.Web.Api.ParityTest do
       "reset_captcha" => "PATCH /v1/platform-settings",
       "test_email" => "POST /v1/platform-settings/test-email",
       "save_push" => "PATCH /v1/platform-settings",
-      "save_update" => "PATCH /v1/platform-settings"
+      "save_update" => "PATCH /v1/platform-settings",
+      "save_syslog" => "PATCH /v1/platform-settings",
+      "test_syslog" => "POST /v1/platform-settings/test-syslog"
     },
     "account/api_keys_live" => %{
       "save" => "POST /v1/api-keys",

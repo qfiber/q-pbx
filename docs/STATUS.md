@@ -1167,6 +1167,15 @@ Kamailio gets its real config.
   (the 2-10 restore check covers calls after a restore); the full run is
   `lab/done-when/phase4-s3-restore.py`.
 
+- 4-30 Call records to syslog (done, 2026-12-03): every stored call (`CallRecorded`, a new
+  event from the CDR importer, its a-leg once) and every fax received or sent go as one RFC 5424
+  line each (local0.info, app qpbx, message id call or fax, the record as JSON with the tenant)
+  to the server in the platform settings: UDP, TCP (RFC 6587 framing) or TLS (the system's
+  authorities), one connection kept, up to 1000 lines waiting while it is away, retried every
+  10 s. Settings page section with a test line; `POST /v1/platform-settings/test-syslog`.
+  Tests: the line, UDP from a real event, TCP framing and a refused connection, the settings,
+  the page and the API, the event after a stored batch (and not for a re-import).
+
 - 4-29 Go-live (in progress, 2026-12-03): the production server is a fresh Debian 13 VPS (2
   vCPU, 2 GB). The FreePBX backup served three companies; `only` on the FreePBX import takes
   each one's part (extensions, ring groups, numbers). Waiting on: the wildcard DNS record, the

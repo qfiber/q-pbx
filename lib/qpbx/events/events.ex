@@ -27,6 +27,7 @@ defmodule QPBX.Events do
       RecordingReady,
       FaxReceived,
       FaxSent,
+      CallRecorded,
       CallQuality,
       EdgeAlert,
       FirewallChanged,

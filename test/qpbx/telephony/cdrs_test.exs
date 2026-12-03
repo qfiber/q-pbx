@@ -189,7 +189,15 @@ defmodule QPBX.Telephony.CdrsTest do
         Cdrs.from_json(a_leg(t, Ecto.UUID.generate(), vars))
       end
 
+    QPBX.Events.subscribe(QPBX.Events.CallRecorded)
     Cdrs.insert_batch(rows, %{t.id => t.timezone})
+    # Each new call is announced once stored (its a-leg).
+    assert_receive {:event, %QPBX.Events.CallRecorded{destination: "0501112222", tenant_id: tid}}
+    assert tid == t.id
+    assert_receive {:event, %QPBX.Events.CallRecorded{hangup_cause: "NO_ANSWER"}}
+    # Stored again: nothing new, nothing announced.
+    Cdrs.insert_batch(rows, %{t.id => t.timezone})
+    refute_receive {:event, %QPBX.Events.CallRecorded{}}, 200
     tz = t.timezone
     # 1795800000 = 2026-11-27 14:40 UTC; 1795880000 = 2026-11-28 12:53 UTC.
     assert [_] = Cdrs.search(scope, %{"from" => "2026-11-28", "to" => "2026-11-28"}, tz)

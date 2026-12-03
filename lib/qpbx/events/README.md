@@ -43,3 +43,8 @@ filled by `publish/1` (a new UUID), so webhooks and the event stream name each e
 
 **Gotchas:** bump `version` and keep old fields when an event's shape changes; webhooks
 (phase 3) will expose these structs.
+
+- `CallRecorded` (topic `call_records`, v1): a call's record was stored (its a-leg, once, after
+  the CDR importer's transaction): tenant, call id, direction, caller, destination, trunk,
+  times, duration, talk seconds, result, hangup cause, note. Published by
+  `QPBX.Telephony.Cdrs.insert_batch/2`; consumed by `QPBX.Integrations.Syslog`.

@@ -168,26 +168,69 @@ defmodule QPBX.Telephony.Cdrs do
     end
   end
 
+  @record_fields [
+    :tenant_id,
+    :leg,
+    :call_uuid,
+    :direction,
+    :caller_number,
+    :caller_name,
+    :destination,
+    :trunk_id,
+    :started_at,
+    :answered_at,
+    :ended_at,
+    :duration,
+    :billsec,
+    :disposition,
+    :hangup_cause,
+    :note
+  ]
+
   @doc """
-  Stores a batch (legs already stored are skipped, so a re-import is harmless) and rolls the new
-  a-legs up into `usage_daily`. `timezones`: tenant id => time zone. Returns the number stored.
+  Stores a batch (legs already stored are skipped, so a re-import is harmless), rolls the new
+  a-legs up into `usage_daily` and, once stored, announces each new call (`CallRecorded`).
+  `timezones`: tenant id => time zone. Returns the number stored.
   """
   def insert_batch([], _timezones), do: 0
 
   def insert_batch(rows, timezones) do
-    Repo.transaction(fn ->
-      {n, inserted} =
-        Repo.insert_all(Cdr, rows,
-          on_conflict: :nothing,
-          conflict_target: :leg_uuid,
-          returning: [:tenant_id, :leg, :direction, :started_at, :billsec, :disposition]
-        )
+    {:ok, {n, calls}} =
+      Repo.transaction(fn ->
+        {n, inserted} =
+          Repo.insert_all(Cdr, rows,
+            on_conflict: :nothing,
+            conflict_target: :leg_uuid,
+            returning: @record_fields
+          )
 
-      for %{leg: "a", tenant_id: tid} = c <- inserted, tid != nil, do: roll_up(c, timezones[tid])
+        calls = for %{leg: "a", tenant_id: tid} = c <- inserted, tid != nil, do: c
+        Enum.each(calls, &roll_up(&1, timezones[&1.tenant_id]))
+        {n, calls}
+      end)
 
-      n
-    end)
-    |> then(fn {:ok, n} -> n end)
+    Enum.each(calls, &announce/1)
+    n
+  end
+
+  defp announce(c) do
+    QPBX.Events.publish(%QPBX.Events.CallRecorded{
+      tenant_id: c.tenant_id,
+      call_id: c.call_uuid,
+      direction: c.direction,
+      caller_number: c.caller_number,
+      caller_name: c.caller_name,
+      destination: c.destination,
+      trunk_id: c.trunk_id,
+      started_at: c.started_at,
+      answered_at: c.answered_at,
+      ended_at: c.ended_at,
+      duration: c.duration,
+      billsec: c.billsec,
+      disposition: c.disposition,
+      hangup_cause: c.hangup_cause,
+      note: c.note
+    })
   end
 
   defp roll_up(c, timezone) do

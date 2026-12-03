@@ -180,4 +180,41 @@ defmodule QPBX.Web.SettingsLiveTest do
 
     assert %{auto_update: "all", auto_update_hour: 2} = Core.platform_settings()
   end
+
+  test "syslog: saved, a test line from the page and the API; a host is needed", %{
+    conn: conn,
+    admin: admin
+  } do
+    {:ok, sock} = :gen_udp.open(0, [:binary, active: true, ip: {127, 0, 0, 1}])
+    {:ok, port} = :inet.port(sock)
+    {:ok, view, html} = live(conn, ~p"/platform/settings")
+    assert html =~ "Call records to syslog"
+
+    html =
+      view
+      |> form("#syslog-form", syslog: %{syslog_enabled: "true", syslog_host: ""})
+      |> render_submit()
+
+    assert html =~ "can&#39;t be blank"
+
+    view
+    |> form("#syslog-form",
+      syslog: %{syslog_enabled: "true", syslog_host: "127.0.0.1", syslog_port: "#{port}"}
+    )
+    |> render_submit()
+
+    assert %{syslog_enabled: true, syslog_host: "127.0.0.1"} = Core.platform_settings()
+    assert view |> element("#test-syslog") |> render_click() =~ "Sent."
+    assert_receive {:udp, ^sock, _, _, line}, 2_000
+    assert line =~ "qpbx - test - "
+
+    {:ok, _, key} =
+      Core.create_api_key(Core.scope_for(admin), %{name: "s", scopes: ["read", "admin"]}, admin)
+
+    conn =
+      conn |> recycle() |> put_req_header("authorization", "Bearer " <> key)
+
+    assert conn |> post(~p"/v1/platform-settings/test-syslog") |> response(204)
+    assert_receive {:udp, ^sock, _, _, _}, 2_000
+  end
 end

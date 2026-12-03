@@ -39,6 +39,16 @@ defmodule QPBX.Web.Api.SettingsController do
         response: nil
       )
 
+  def operation(:test_syslog),
+    do:
+      op(
+        "Settings",
+        "Send a test line to the syslog server in the current settings (204, or 502 with the reason)",
+        "admin",
+        :platform,
+        response: nil
+      )
+
   def show(conn, _), do: data(conn, Core.platform_settings())
 
   def update(conn, params),
@@ -52,4 +62,11 @@ defmodule QPBX.Web.Api.SettingsController do
   end
 
   def test_email(conn, _), do: reply(conn, {:error, {:bad_request, "to is required"}})
+
+  def test_syslog(conn, _) do
+    case QPBX.Integrations.syslog_test(Core.platform_settings()) do
+      :ok -> send_resp(conn, 204, "")
+      {:error, reason} -> reply(conn, {:error, {:bad_gateway, reason}})
+    end
+  end
 end

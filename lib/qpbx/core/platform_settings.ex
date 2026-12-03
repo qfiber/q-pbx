@@ -11,6 +11,7 @@ defmodule QPBX.Core.PlatformSettings do
   @captcha_providers ~w(pow turnstile friendly_captcha captcha_eu none)
   @push_providers ~w(gateway none)
   @auto_updates ~w(off notify security all)
+  @syslog_transports ~w(udp tcp tls)
 
   @primary_key {:id, :boolean, autogenerate: false}
   schema "platform_settings" do
@@ -30,12 +31,24 @@ defmodule QPBX.Core.PlatformSettings do
     # Automatic updates (`qpbx upgrade`'s hourly timer reads them) and their hour, server time.
     field :auto_update, :string, default: "off"
     field :auto_update_hour, :integer, default: 3
+    # Call and fax records to a syslog server (QPBX.Integrations.Syslog); the port defaults to
+    # 514 (UDP, TCP) or 6514 (TLS).
+    field :syslog_enabled, :boolean, default: false
+    field :syslog_host, :string
+    field :syslog_port, :integer
+    field :syslog_transport, :string, default: "udp"
     timestamps(type: :utc_datetime)
   end
 
   def captcha_providers, do: @captcha_providers
   def push_providers, do: @push_providers
   def auto_updates, do: @auto_updates
+  def syslog_transports, do: @syslog_transports
+
+  @doc "The syslog server's port in use: the saved one, else the transport's usual one."
+  def syslog_port(%__MODULE__{syslog_port: p}) when is_integer(p), do: p
+  def syslog_port(%__MODULE__{syslog_transport: "tls"}), do: 6514
+  def syslog_port(%__MODULE__{}), do: 514
 
   @doc "The push gateway used when no address is saved (qFiber's)."
   def default_push_url, do: "https://meow.qfiber.co.il/api/v1/push/notify"
@@ -55,7 +68,8 @@ defmodule QPBX.Core.PlatformSettings do
     |> cast(attrs, ~w(smtp_host smtp_port smtp_username smtp_password mail_from
                       captcha_provider captcha_site_key captcha_secret pow_max_number
                       push_provider push_url push_notifications auto_update
-                      auto_update_hour)a, empty_values: [""])
+                      auto_update_hour syslog_enabled syslog_host syslog_port
+                      syslog_transport)a, empty_values: [""])
     |> update_change(:smtp_host, &(&1 && String.trim(&1)))
     |> validate_number(:smtp_port, greater_than: 0, less_than: 65_536)
     |> validate_format(:smtp_host, ~r/^[A-Za-z0-9.-]+$/)
@@ -71,6 +85,13 @@ defmodule QPBX.Core.PlatformSettings do
     |> validate_inclusion(:push_provider, @push_providers)
     |> validate_inclusion(:auto_update, @auto_updates)
     |> validate_number(:auto_update_hour, greater_than_or_equal_to: 0, less_than_or_equal_to: 23)
+    |> update_change(:syslog_host, &(&1 && String.trim(&1)))
+    |> validate_format(:syslog_host, ~r/^[A-Za-z0-9.:-]+$/, message: "a host name or an address")
+    |> validate_number(:syslog_port, greater_than: 0, less_than: 65_536)
+    |> validate_inclusion(:syslog_transport, @syslog_transports)
+    |> then(fn cs ->
+      if get_field(cs, :syslog_enabled), do: validate_required(cs, [:syslog_host]), else: cs
+    end)
     |> update_change(:push_url, &(&1 && String.trim(&1)))
     |> validate_change(:push_url, &https_url/2)
   end
