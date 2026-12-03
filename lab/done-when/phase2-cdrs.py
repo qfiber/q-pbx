@@ -115,7 +115,7 @@ try:
     waiting = ssh("sudo find /var/lib/qpbx/cdr-spool -maxdepth 1 -name '*.cdr.json' | wc -l").strip()
     ssh("sudo systemctl start qpbx")
     for _ in range(30):
-        if ssh("curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4000/health") == "200":
+        if ssh("sudo curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:4000/health") == "200":
             break
         time.sleep(2)
     time.sleep(6)

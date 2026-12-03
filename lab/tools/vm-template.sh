@@ -62,7 +62,7 @@ ANS
     virt-clone --original $NAME --name "$clone" --auto-clone --mac "$mac" --check mac_in_use=off >/dev/null
     virsh start "$clone" >/dev/null
     wait_ssh
-    for _ in $(seq 60); do ssh "${K[@]}" "debian@$IP" "curl -sf http://127.0.0.1:4000/health" >/dev/null 2>&1 && break; sleep 2; done
+    for _ in $(seq 60); do ssh "${K[@]}" "debian@$IP" "sudo curl -sf http://127.0.0.1:4000/health" >/dev/null 2>&1 && break; sleep 2; done
     echo "$IP"
     ;;
   drop)

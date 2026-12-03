@@ -86,8 +86,9 @@ PY
 
 # The running app (rpc); quiet when it is down (the alert then waits for the next check).
 app_rpc() { /usr/local/sbin/qpbx rpc "$1" >/dev/null 2>&1 || say "could not tell the app: $1"; }
-# A text for an Elixir string in app_rpc.
-quote() { local t=${1//\\/}; echo "${t//\"/\'}"; }
+# A text as an Elixir expression for app_rpc, base64 inside the code so nothing in it (quotes,
+# #{...}) is read as code. (rpc code runs in the app, which cannot see our environment.)
+str() { printf 'Base.decode64!("%s")' "$(printf '%s' "$1" | base64 -w0)"; }
 
 ## Getting and checking a release
 
@@ -313,7 +314,7 @@ upgrade() {
     || die "$to needs $need or newer first: upgrade to $need, then to $to"
   if [[ $auto == 1 && ${AUTO_SECURITY_ONLY:-0} == 1 && ! -f $RELEASES/$to/SECURITY ]]; then
     say "$to is not a security release: telling the administrators only"
-    app_rpc "QPBX.Release.upgrade_alert(\"release_available\", \"$to\", \"Automatic updates install security releases only: run qpbx upgrade on the server to install it.\")"
+    app_rpc "QPBX.Release.upgrade_alert(\"release_available\", $(str "$to"), \"Automatic updates install security releases only: run qpbx upgrade on the server to install it.\")"
     return 0
   fi
   if [[ $yes != 1 ]]; then
@@ -341,7 +342,7 @@ upgrade() {
   fi
   if [[ -z $why ]]; then
     record upgraded "$from" "$to" ""
-    app_rpc "QPBX.Release.upgrade_done(\"$to\")"
+    app_rpc "QPBX.Release.upgrade_done($(str "$to"))"
     say "upgraded to $to"
     # Kept: the new release and the one before it (a later rollback needs its packages).
     for d in "$RELEASES"/*/; do
@@ -352,10 +353,10 @@ upgrade() {
   say "failed: $why"
   if roll_back "$from" "$snap"; then
     record "rolled back" "$from" "$to" "$why"
-    app_rpc "QPBX.Release.upgrade_alert(\"upgrade_failed\", \"$to\", \"$(quote "$why"). The server is back on $from.\")"
+    app_rpc "QPBX.Release.upgrade_alert(\"upgrade_failed\", $(str "$to"), $(str "$why. The server is back on $from."))"
   else
     record "rollback failed" "$from" "$to" "$why; $ROLLBACK_FAILED"
-    app_rpc "QPBX.Release.upgrade_alert(\"upgrade_failed\", \"$to\", \"$(quote "$why"). The rollback failed: $(quote "$ROLLBACK_FAILED").\")"
+    app_rpc "QPBX.Release.upgrade_alert(\"upgrade_failed\", $(str "$to"), $(str "$why. The rollback failed: $ROLLBACK_FAILED."))"
   fi
   return 1
 }
@@ -430,7 +431,7 @@ auto() {
   latest=$(latest_tag) || exit 0
   newer "$latest" "$(current)" || exit 0
   case $mode in
-    notify) app_rpc "QPBX.Release.upgrade_alert(\"release_available\", \"$latest\", \"Run qpbx upgrade on the server to install it.\")" ;;
+    notify) app_rpc "QPBX.Release.upgrade_alert(\"release_available\", $(str "$latest"), \"Run qpbx upgrade on the server to install it.\")" ;;
     security) AUTO_SECURITY_ONLY=1 upgrade --version "$latest" --auto ;;
     all) upgrade --version "$latest" --auto ;;
   esac

@@ -137,7 +137,7 @@ curl -sk $R -o /dev/null -w "%{http_code}\\n" $U
 sudo -u postgres psql -qAt qpbx -c "delete from login_failures where key = 'ip:127.0.0.1'" >/dev/null
 echo "== db"
 P=$(sudo python3 -c 'import json;print(json.load(open("/etc/qpbx/secrets.json"))["db_password"])')
-for q in "update audit_logs set action = action" "delete from audit_logs" "create table t (i int)"; do PGPASSWORD=$P psql -h 127.0.0.1 -U qpbx -d qpbx -qAt -c "$q" 2>&1 | head -1; done
+for q in "update audit_logs set action = action" "delete from audit_logs" "create table t (i int)"; do sudo env PGPASSWORD=$P psql -h 127.0.0.1 -U qpbx -d qpbx -qAt -c "$q" 2>&1 | head -1; done
 echo "== root"
 ps -eo user,comm --no-headers | awk '$1=="root"{print $2}' | sort -u | grep -v -E '^(kworker|ksoftirq|migration|rcu|cpuhp|idle_inject|kthreadd|kdevtmpfs|khungtask|oom_reaper|writeback|kcompactd|ksmd|khugepaged|kintegrityd|kblockd|blkcg|edac|devfreq|watchdog|kswapd|kthrotld|acpi|ipv6|mld|scsi|jbd2|ext4|irq|ata|zswap|kauditd|cryptd|psimon|pool|inet_frag|kstrp|mm_percpu|netns|nvme|slub|quota|card|hwrng|charger|tpm|ecryptfs|dmcrypt)' | tr '\\n' ' '; echo
 echo "== apparmor"

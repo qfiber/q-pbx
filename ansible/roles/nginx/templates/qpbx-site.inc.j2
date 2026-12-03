@@ -2,12 +2,17 @@
 # The portal and API behind every HTTPS name: the main server and each tenant domain with its
 # own certificate (/etc/nginx/qpbx-tenants.d/, written by qpbx-tls-reload).
   ssl_protocols TLSv1.2 TLSv1.3;
+  # TLS 1.2: forward secrecy and authenticated encryption only (TLS 1.3 has nothing else).
+  ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
   ssl_prefer_server_ciphers off;
   ssl_session_cache shared:SSL:10m;
   ssl_session_tickets off;
 
   add_header Strict-Transport-Security "max-age=63072000" always;
-  client_max_body_size {{ qpbx_nginx_max_body }};
+  # Small bodies everywhere; the uploads below get what the app accepts, plus a little.
+  # (Uploads in the portal go over its WebSocket, in small pieces.)
+  client_max_body_size 1m;
+  limit_conn qpbx_conn 100;
 
 {% if qpbx_nginx_modsecurity %}
   modsecurity on;
@@ -21,16 +26,43 @@
     return 404;
   }
 
+  proxy_http_version 1.1;
+  proxy_set_header Host $host;
+  # Overwrite, never append: the app trusts X-Real-IP from localhost only.
+  proxy_set_header X-Real-IP $remote_addr;
+  proxy_set_header X-Forwarded-For $remote_addr;
+  proxy_set_header X-Forwarded-Proto https;
+  proxy_set_header Upgrade $http_upgrade;
+  proxy_set_header Connection $connection_upgrade;
+  # LiveView keeps a WebSocket open.
+  proxy_read_timeout 3600s;
+
   location / {
     proxy_pass http://127.0.0.1:4000;
-    proxy_http_version 1.1;
-    proxy_set_header Host $host;
-    # Overwrite, never append: the app trusts X-Real-IP from localhost only.
-    proxy_set_header X-Real-IP $remote_addr;
-    proxy_set_header X-Forwarded-For $remote_addr;
-    proxy_set_header X-Forwarded-Proto https;
-    proxy_set_header Upgrade $http_upgrade;
-    proxy_set_header Connection $connection_upgrade;
-    # LiveView keeps a WebSocket open.
-    proxy_read_timeout 3600s;
+  }
+
+  # Sign-in, two-factor and account setup forms.
+  location ~ ^/(login|platform/login|2fa|setup/) {
+    limit_req zone=qpbx_signin burst=10 nodelay;
+    proxy_pass http://127.0.0.1:4000;
+  }
+
+  # API uploads (the app's limit in brackets): a fax to send (20 MB), prompts and voicemail
+  # greetings (5 MB), CSV imports (2 MB), a FreePBX backup (200 MB, passed on as it arrives).
+  location = /v1/faxes {
+    client_max_body_size 21m;
+    proxy_pass http://127.0.0.1:4000;
+  }
+  location ~ ^/v1/(prompts$|extensions/[^/]+/greetings/) {
+    client_max_body_size 6m;
+    proxy_pass http://127.0.0.1:4000;
+  }
+  location ~ ^/v1/(numbers|extensions)/import$ {
+    client_max_body_size 3m;
+    proxy_pass http://127.0.0.1:4000;
+  }
+  location ~ ^/v1/tenants/[^/]+/freepbx-import$ {
+    client_max_body_size 201m;
+    proxy_request_buffering off;
+    proxy_pass http://127.0.0.1:4000;
   }

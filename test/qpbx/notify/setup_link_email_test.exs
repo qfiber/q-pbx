@@ -36,5 +36,11 @@ defmodule QPBX.Notify.SetupLinkEmailTest do
       queue: :notify,
       args: %{"email" => "b@x.test", "locale" => "en"}
     )
+
+    [job] = all_enqueued(worker: SetupLinkEmail)
+    refute Map.has_key?(job.args, "url")
+    refute inspect(job.args) =~ "p.test"
+    assert :ok = perform_job(SetupLinkEmail, job.args)
+    assert_email_sent(fn email -> assert email.text_body =~ "https://p.test/s" end)
   end
 end

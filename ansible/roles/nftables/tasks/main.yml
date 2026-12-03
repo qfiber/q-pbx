@@ -33,12 +33,7 @@
     create_home: false
 
 - name: Base ruleset
-  ansible.builtin.template:
-    src: nftables.conf.j2
-    dest: /etc/nftables.conf
-    mode: "0644"
-    validate: nft -c -f %s
-  notify: Reload nftables
+  ansible.builtin.import_tasks: ruleset.yml
 
 - name: Nftables enabled
   ansible.builtin.systemd:

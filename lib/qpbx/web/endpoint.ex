@@ -60,7 +60,7 @@ defmodule QPBX.Web.Endpoint do
   # Real client IP from nginx (trusted only from localhost); before logging and sessions.
   plug QPBX.Web.RealIP
   plug Plug.RequestId
-  plug Plug.Telemetry, event_prefix: [:phoenix, :endpoint]
+  plug Plug.Telemetry, event_prefix: [:phoenix, :endpoint], log: {__MODULE__, :log_level, []}
 
   plug Plug.Parsers,
     parsers: [:urlencoded, :multipart, :json],
@@ -71,4 +71,13 @@ defmodule QPBX.Web.Endpoint do
   plug Plug.Head
   plug Plug.Session, @session_options
   plug QPBX.Web.Router
+
+  @doc """
+  The request log's level: none for one-time links (account setup, alert acknowledgement,
+  voicemail audio), whose token is in the path. (Their parameters are filtered anyway.)
+  """
+  def log_level(%Plug.Conn{path_info: ["setup", _ | _]}), do: false
+  def log_level(%Plug.Conn{path_info: ["alerts", "ack", _ | _]}), do: false
+  def log_level(%Plug.Conn{path_info: ["v1", "voicemail-audio", _ | _]}), do: false
+  def log_level(%Plug.Conn{}), do: :info
 end

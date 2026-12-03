@@ -38,9 +38,12 @@ arrives.
   `prune/0` (daily, `Prune`: each box's `retention_days`).
 
 **Receive job:** `Converter.tiff_to_pdf/1` (behaviour; production `Converter.Tiff2Pdf`:
-`tiff2pdf` from libtiff-tools under `timeout 120` and `prlimit --as=512M`, its own OS process;
-tests a fake; `to_fax_tiff/2` for sending: ghostscript `-dSAFER` to TIFF G3 204x196 A4 under
-1 GB, a TIFF made a PDF first, pages counted with `tiffinfo`; `images_to_pdf/1`: Pillow
+`tiff2pdf` from libtiff-tools under `timeout 120` and `prlimit` (`--as=512M`, `--fsize=200M`,
+`--nproc=1`: no child processes), its own OS process, and on a server in the AppArmor sandbox
+`qpbx-convert` stacked on the app's profile (no network; of the app's files only the fax files
+in `/run/qpbx-media`; `TMPDIR` set there); tests a fake; `to_fax_tiff/2` for sending:
+ghostscript `-dSAFER` to TIFF G3 204x196 A4 under 1 GB, at most 100 pages (more:
+`{:error, :too_many_pages}`), a TIFF made a PDF first, pages counted with `tiffinfo`; `images_to_pdf/1`: Pillow
 (`python3 -I priv/fax/images_to_pdf.py`, package `python3-pil`) under the same limits: each
 image upright by its EXIF orientation, a landscape one turned to portrait, transparency on
 white, grey (Ghostscript dithers it at fax resolution), at most 50 megapixels) → `QPBX.Storage.put("faxes", pdf)` → `Record` (table `faxes`: status

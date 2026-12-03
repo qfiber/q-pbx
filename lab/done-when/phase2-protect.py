@@ -36,7 +36,7 @@ def app(code):
 
 def kamailio(method, *params):
     body = json.dumps({"jsonrpc": "2.0", "method": method, "params": list(params), "id": 1})
-    return json.loads(ssh(f"curl -s -d {shlex.quote(body)} http://127.0.0.1:5071/RPC") or "{}")
+    return json.loads(ssh(f"sudo curl -s -d {shlex.quote(body)} http://127.0.0.1:5071/RPC") or "{}")
 
 
 # Sends SIP from a given source address and port, prints one status per request ("-" = no answer).

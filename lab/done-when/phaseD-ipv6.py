@@ -157,7 +157,7 @@ try:
     dom = S["domain"]
     prof = app(f'IO.puts("JSON" <> Jason.encode!([QPBX.Telephony.DeviceFamilies.profile("101", "{dom}"), QPBX.Telephony.DeviceFamilies.profile("102", "{dom}")]))')
     check("call control dials 101 through the IPv6 profile, 102 through IPv4", prof == ["qpbx6", "qpbx"], prof)
-    ssh("sudo systemctl restart qpbx; for i in $(seq 60); do curl -sf http://127.0.0.1:4000/health >/dev/null && break; sleep 1; done; sleep 4")
+    ssh("sudo systemctl restart qpbx; for i in $(seq 60); do sudo curl -sf http://127.0.0.1:4000/health >/dev/null && break; sleep 1; done; sleep 4")
     prof = app(f'IO.puts("JSON" <> Jason.encode!(QPBX.Telephony.DeviceFamilies.profile("101", "{dom}")))')
     check("after the app restarts, still the IPv6 profile for 101", prof == "qpbx6", prof)
 

@@ -235,7 +235,28 @@ nginx (`ansible/roles/nginx`) terminates TLS and proxies to the app on 127.0.0.1
 CDN set `qpbx_cdn` (`cloudflare`, `imperva` with `qpbx_cdn_ranges`, or `custom` with
 `qpbx_cdn_ip_header` and `qpbx_cdn_ranges`). `qpbx_nginx_modsecurity: true` loads ModSecurity
 in detection-only mode; put rules in `/etc/nginx/qpbx-modsecurity.d/*.conf` and other nginx
-additions in `/etc/nginx/qpbx.d/*.conf`.
+additions in `/etc/nginx/qpbx.d/*.conf`. Request bodies are 1 MB at most, except the API's
+uploads (`/v1/faxes` 21 MB, prompts and greetings 6 MB, CSV imports 3 MB, a FreePBX backup
+201 MB passed straight to the app); portal uploads go over the WebSocket. Bodies that do not fit
+in memory are buffered under `/var/lib/nginx`. Clients get 15 s for headers and between body
+reads, at most 100 connections from one address, and the sign-in forms (`/login`,
+`/platform/login`, `/2fa`, `/setup/`) 10 POST or PUT a minute after a burst of 10 (429 past
+that). The access log has the `qpbx` format: one-time links (`/setup/`, `/alerts/ack/`,
+`/v1/voicemail-audio/`) without their token, in the request and the referrer. TLS 1.2 uses
+ECDHE with AES-GCM or ChaCha20 only (Kamailio's server side too).
+
+## Local services
+
+The app (4000), Kamailio's JSON-RPC (5071), FreeSWITCH's SIP (5080, 5082) and event socket
+(8021), PostgreSQL (5432) and the app's HEP port listen on localhost only, and the firewall's
+`output` chain (`nftables` role) lets only the accounts that use each one connect: root, `qpbx`,
+`www-data`, `kamailio`, `freeswitch`, `postgres`. On the server, call them as root (`sudo curl
+http://127.0.0.1:4000/health`). The app's database migrations run before it starts as
+`qpbx migrate` (root, `ExecStartPre=+`), the only command that reads the schema owner's password
+(`/etc/qpbx/migrate.env`, root-only); the running app never has it. The fax converters run in
+the AppArmor profile `qpbx-convert` stacked on the app's (`lib/qpbx/fax/README.md`). Erlang
+distribution (`qpbx rpc`) and epmd listen on 127.0.0.1 only (node `qpbx@127.0.0.1`,
+`rel/env.sh.eex`).
 
 ## Master key in AWS KMS
 

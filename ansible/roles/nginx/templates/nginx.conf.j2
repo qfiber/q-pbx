@@ -18,9 +18,35 @@ http {
   sendfile on;
   tcp_nopush on;
   server_tokens off;
-  access_log /var/log/nginx/access.log;
-  # Request bodies and proxied responses are buffered in memory (tmpfs), not on disk.
-  client_body_temp_path /run/nginx/body;
-  proxy_temp_path /run/nginx/proxy;
+  # One-time links (account setup, alert acknowledgement, voicemail audio) are logged without
+  # their token, in the request and in the referrer of the requests their page makes.
+  map $request_uri $qpbx_log_uri {
+    "~^(?<qpbx_uri_keep>/(setup|alerts/ack|v1/voicemail-audio)/)" "${qpbx_uri_keep}-";
+    default $request_uri;
+  }
+  map $http_referer $qpbx_log_referer {
+    "~^(?<qpbx_ref_keep>[^?#]*?/(setup|alerts/ack|v1/voicemail-audio)/)" "${qpbx_ref_keep}-";
+    default $http_referer;
+  }
+  log_format qpbx '$remote_addr - $remote_user [$time_local] "$request_method $qpbx_log_uri $server_protocol" '
+                  '$status $body_bytes_sent "$qpbx_log_referer" "$http_user_agent"';
+  access_log /var/log/nginx/access.log qpbx;
+  # Request bodies and proxied responses too large for memory go to disk, not to /run (RAM).
+  client_body_temp_path /var/lib/nginx/body;
+  proxy_temp_path /var/lib/nginx/proxy;
+  # Slow clients do not hold connections: 15 s to send the headers, and between body reads.
+  client_header_timeout 15s;
+  client_body_timeout 15s;
+  # Sign-in forms (sent with POST or PUT): 10 a minute from one address after a burst of 10;
+  # the app counts failed logins on top. And at most 100 connections from one address.
+  map $request_method $qpbx_signin_key {
+    POST $binary_remote_addr;
+    PUT $binary_remote_addr;
+    default "";
+  }
+  limit_req_zone $qpbx_signin_key zone=qpbx_signin:10m rate=10r/m;
+  limit_conn_zone $binary_remote_addr zone=qpbx_conn:10m;
+  limit_req_status 429;
+  limit_conn_status 429;
   include /etc/nginx/sites-enabled/*;
 }

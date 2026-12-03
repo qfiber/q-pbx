@@ -20,14 +20,14 @@ defmodule QPBX.Notify do
 
   @doc """
   Queues the setup-link email (Oban queue `notify`). `account` needs `email`, `name` and
-  `locale` (nil falls back to English).
+  `locale` (nil falls back to English). The link is stored in the job encrypted.
   """
   def deliver_setup_link(%{email: email, name: name} = account, url) when is_binary(url) do
     %{
       "email" => email,
       "name" => name,
       "locale" => Map.get(account, :locale) || "en",
-      "url" => url
+      "sealed_url" => SetupLinkEmail.seal(url)
     }
     |> SetupLinkEmail.new()
     |> Oban.insert()
