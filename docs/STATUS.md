@@ -1192,7 +1192,10 @@ FreePBX has run in production for two weeks without a critical alert.
 | 4-23 | Upgrades | `qpbx upgrade` (latest or a given release): guards (disk, health, backups, signature, compatible version), a backup right before, drain or a maintenance window, health checks after; automatic rollback (packages and, if migrations ran, the database) with an alert; `qpbx rollback`, `qpbx status`; optional automatic updates (off, notify, security only, all; a maintenance window) set in the installer and the portal | Lab: an upgrade that passes, one made to fail after migrations (rolled back, calls work, alert raised), an automatic update in its window |
 | 4-24 | Leftovers | Whatever phase 4 turns up; JPEG and PNG documents for fax sending (to discuss with the user first); one export of calls and faxes together (sent faxes have no call record; to discuss first) | — |
 | 4-25 | Done-when in the lab | The full call path, 20 faxes each way, the Meow wake-up timed | Results recorded here |
-| 4-26 | Go-live | The first real tenant imported and run in production for two weeks | Two weeks without a critical alert |
+| 4-26 | Bulk CSV import | Extensions (with their phones and voicemail) and numbers from CSV: a template to download, a dry run that lists every row's result, then the import; portal and API | Tests; lab: 100 extensions imported, phones register |
+| 4-27 | Recordings: retention and search | Retention days per tenant (and plan maximum), a daily prune; search by date, number, extension and direction in the portal and API | Tests; lab |
+| 4-28 | Backups to S3 and `qpbx restore` | S3-compatible storage as a backup target beside SFTP (pgBackRest and restic both speak S3), asked by the installer; `qpbx restore` rebuilds a fresh server from its backups (latest or a point in time) | Lab: back up to an S3-compatible store, restore onto a fresh VM, calls work |
+| 4-29 | Go-live | The first real tenant moved over and run in production for two weeks | Two weeks without a critical alert |
 
 Decisions with the approval (2026-11-28): no text-to-speech (uploaded prompts and the system
 prompts only; spec changed); order: calls (4-1 to 4-8), then dial rules and troubleshooting (4-9 to 4-11, added
@@ -1206,6 +1209,12 @@ first tenant and its FreePBX backup (4-18's real run, 4-26).
 
 Added 2026-12-01 at the user's request: 4-14 extension call types and 4-15 incoming call rules
 (the later tasks moved by two).
+
+Added 2026-12-03 at the user's request, from the Reddit replies: 4-26 bulk CSV import, 4-27
+recording retention and search, 4-28 backups to S3 and `qpbx restore` (go-live moved to 4-29);
+after 1.0: call paths and reports (phase 14), white-label branding (with the reseller tier),
+MCP safety rules (phase 12), high availability across two sites instead of a floating IP
+(phase 9), Alcatel and Yealink provisioning after Grandstream (phase 5); siphon-pbx to look at.
 
 ## Phase 3 task breakdown (approved 2026-11-27)
 

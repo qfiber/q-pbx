@@ -2,6 +2,21 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-03: Plan additions from the Reddit replies; high availability across two sites
+
+What: before go-live, bulk CSV import (4-26), recording retention and search (4-27), and
+backups to S3-compatible storage with `qpbx restore` (4-28). After 1.0: the call's path on each
+call record and reports for managers (phase 14, right after provisioning), white-label
+branding with the reseller tier, MCP safety rules (read-only first; trunks, routes, dial rules,
+international destinations, limits and recording rules always need a person's confirmation),
+Alcatel and Yealink provisioning after Grandstream. High availability becomes a standby server
+in another location, reached through DNS SRV and both addresses at the carriers.
+Why (the user chose them): installers and MSPs said migrations, recordings and backups decide
+adoption; a call's path answers "what happened to this call" without logs; an AI agent with
+write access is one bad prompt away from toll fraud. Two sites survive a building, provider or
+network outage, which a floating IP inside one site does not. Rejected: keepalived with a
+floating IP (one site only); more phone brands now (no users with them yet).
+
 ## 2026-12-02: Fax images and the combined calls and faxes export (4-24)
 
 What: JPEG and PNG are accepted for sending and made one PDF at submit (a page per image) by

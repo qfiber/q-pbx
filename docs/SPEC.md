@@ -12,7 +12,7 @@ Q-PBX is a new, API-first, multi-tenant cloud PBX with full fax support, built o
 - Every feature is reachable through a public REST API and emits webhook events.
 - One platform serves many tenants with hard isolation and per-tenant limits.
 - Fax is a first-class feature, not an add-on.
-- Starts on one server with tested backups, and grows to active/standby failover without any client changes.
+- Starts on one server with tested backups, and grows to a standby server in a second location that takes over when the first fails.
 
 **Non-goals for version 1**
 
@@ -27,8 +27,8 @@ Q-PBX is a new, API-first, multi-tenant cloud PBX with full fax support, built o
 
 Version 1.0 is deliberately small, and it goes live with one real tenant before anything else is built.
 
-- **In 1.0:** tenants and plans, core calling, voicemail, CDRs, busy lamps and voicemail indicators, IVR, time conditions, ring groups, recording, the API and webhooks, notifications (email, generic webhook, in-portal, push), usage alerts, fraud limits, basic fax (fax-to-email, sending from the portal and API), Meow integration, and a FreePBX importer.
-- **After 1.0, in this order:** Grandstream provisioning, queues, conferencing and paging, email-to-fax, the flow builder, the first CRM adapter, extra alert channels and escalation, high availability.
+- **In 1.0:** tenants and plans, core calling, voicemail, CDRs, busy lamps and voicemail indicators, IVR, time conditions, ring groups, recording, the API and webhooks, notifications (email, generic webhook, in-portal, push), usage alerts, fraud limits, basic fax (fax-to-email, sending from the portal and API), Meow integration, a FreePBX importer, bulk CSV import of extensions (with their phones) and numbers, recording retention and search, and backups to SFTP or S3-compatible storage with a one-command restore.
+- **After 1.0, in this order:** Grandstream provisioning (other brands as users bring them: Alcatel and Yealink next), the call's path on each call record and reports, queues, conferencing and paging, email-to-fax, the flow builder, the first CRM adapter, extra alert channels and escalation, high availability across two sites, the reseller tier with white-label branding.
 
 **Decisions locked in**
 
@@ -41,7 +41,7 @@ Version 1.0 is deliberately small, and it goes live with one real tenant before 
 | Control plane | Elixir, Phoenix, LiveView, Oban; one Mix project with enforced module boundaries |
 | Database | PostgreSQL |
 | Hosting | qFiber's own servers and IP space; Debian 13, native install with an automated installer (Ansible underneath) |
-| Reliability | Single server first, active/standby later |
+| Reliability | Single server first, then a standby server in another location (two sites, no floating IP; decided 2026-12-03) |
 | Scale target | Under 500 extensions in version 1, designed to grow |
 | Portal languages | English and Arabic (full RTL) |
 | First phone brand | Grandstream |
@@ -77,13 +77,16 @@ All SIP traffic enters through Kamailio. Media and fax run on FreeSWITCH, which 
   - Presentities are keyed by the tenant's SIP domain; Kamailio accepts a SUBSCRIBE only for the subscriber's own domain, so one tenant never sees another's lamps. Park slots are presentities like extensions.
   - Still to prove: the same lamps on a Grandstream phone (when one is available) and in Meow through a real call (2-0b, once call control exists). With two Kamailio nodes (HA) the presence state is shared over DMQ.
 
-**High availability (after the single-server phase)**
+**High availability (after the single-server phase): two sites** (decided 2026-12-03, replacing the floating IP; the details are designed before phase 9)
 
-- **Kamailio:** two nodes sharing a floating IP via keepalived, with registrations replicated over DMQ so the standby already knows every phone.
-- **FreeSWITCH:** an active and a standby node. On failover, calls in progress drop and new calls work on the standby within 30 seconds. The nodes are interchangeable because their config comes from Elixir.
-- **Elixir:** two clustered BEAM nodes (libcluster). Oban jobs live in Postgres, so a webhook or fax job is never lost.
-- **PostgreSQL:** Patroni with etcd and a synchronous replica.
-- **File storage:** the S3 backend, or the local folder replicated to the second server.
+- **Two full servers in two locations** (different data centres or providers), each with Kamailio, FreeSWITCH, the app and PostgreSQL, plus a small witness in a third place so the database can elect a leader. A failure of one building, provider or network leaves the other site serving.
+- **Phones and the app** reach both sites through DNS: `sip.<domain>` has SRV records for the active site first and the standby second, and provisioning sets both servers on phones that support a failover server. Registrations are replicated over DMQ so the standby already knows every phone.
+- **Carriers** get both sites' addresses as primary and secondary (most carriers support this); inbound calls arrive at whichever site answers.
+- **FreeSWITCH:** calls in progress drop on failover; new calls work on the standby site within 60 seconds. The nodes are interchangeable because their config comes from the app.
+- **Elixir:** the two sites' nodes clustered; Oban jobs live in PostgreSQL, so a webhook or fax job is never lost.
+- **PostgreSQL:** Patroni with etcd (the witness is the third vote), streaming replication between the sites.
+- **File storage:** the S3 backend, or the folder replicated to the other site.
+- Rejected: a floating IP with keepalived (it works only inside one site and one network, so a site or provider outage takes both servers down).
 
 **Why it is fast**
 
@@ -180,7 +183,7 @@ Installing and upgrading must be fully automated: no manual steps, no workstatio
 | PostgreSQL 17 (Debian's) | localhost | Plain install, no Patroni yet |
 | File storage | Local NVMe folder | Recordings, voicemail, faxes, prompts |
 
-- **Service IP and DNS:** a dedicated second IP on the server and a name such as `sip.pbx.qfiber.co.il`. Phones, carriers and provisioning all use it; it becomes the floating IP when HA is added.
+- **Service IP and DNS:** a dedicated second IP on the server and a name such as `sip.pbx.qfiber.co.il`. Phones, carriers and provisioning all use it; with high availability, the name points at both sites (SRV records) and carriers get both addresses.
 - **Dual-stack IPv4 and IPv6** everywhere a client connects: the service IP has an IPv4 and an IPv6 address (with A and AAAA records), and Kamailio, RTP, the portal, the API, provisioning and the firewall all handle both. FreeSWITCH bridges between the families, so a phone on IPv6 can call a carrier that is IPv4-only. Each trunk uses the address family its carrier supports.
 - **Public IP directly on the server,** no NAT in front.
 - **Rough sizing** (to confirm with load tests): 8 vCPU, 16 GB RAM, NVMe SSD sized for recording retention. Comfortably 100+ concurrent calls with some Opus transcoding and fax. Measured 2026-12-01 on 4 vCPU and 4 GB: 300 concurrent G.711 calls through Kamailio and FreeSWITCH left the server 75% idle at worst (Opus transcoding, recording and fax under load not measured yet).
@@ -228,11 +231,11 @@ Installing and upgrading must be fully automated: no manual steps, no workstatio
 
 **Growth path to HA**
 
-1. Add a second server and stream a PostgreSQL replica to it; enable Patroni with etcd, using a small VM as the third vote.
-2. Add keepalived; the service IP becomes the floating IP.
-3. Cluster a second Elixir node and add a standby FreeSWITCH node; move file storage to the S3 backend or replicate the folder.
+1. Add a second server in another location and stream a PostgreSQL replica to it; enable Patroni with etcd, using a small VM in a third place as the witness.
+2. Publish SRV records for both sites under `sip.<domain>`; give carriers the second site's address; provisioning sets the failover server on phones.
+3. Cluster the second site's app node and its FreeSWITCH; move file storage to the S3 backend or replicate the folder.
 
-No phone, trunk or customer configuration changes at any step.
+Phones that use the SRV name (and provisioned ones) need no change; a carrier adds the second address once.
 
 ## Multi-tenancy, plans and limits
 
@@ -678,6 +681,7 @@ Version 1.0 is phases 1 to 4 and ends with one real tenant migrated from FreePBX
    - *Done when:* a full call path (DID, time condition, IVR, ring group, recording) works and appears correctly in CDRs and webhooks, 20 consecutive 5-page faxes each way succeed, a Meow mobile app killed in the background rings within 3 seconds, and one real tenant imported from FreePBX has run in production for two weeks without a critical alert.
 5. **Grandstream provisioning**
    - Device templates, HTTPS provisioning, GDMS zero-touch, HT8xx fax templates, QR provisioning for third-party apps.
+   - Other brands as users bring their phones: Alcatel and Yealink next (Yealink RPS zero-touch), then Fanvil and Polycom (decided 2026-12-03).
    - *Done when:* a factory-reset Grandstream phone provisions itself with no manual steps.
 6. **Queues, conferencing and paging**
    - ACD queues with agents, wallboard and stats; conference rooms; paging and intercom.
@@ -710,11 +714,12 @@ Version 1.0 is phases 1 to 4 and ends with one real tenant migrated from FreePBX
 8. **Flows, CRM and alert extras**
    - Visual flow builder and runner, first CRM adapter, chat alert formats, digests, escalation.
    - *Done when:* the example flows run end to end and a CRM logs a call with its recording link.
-9. **High availability**
-   - Second server and witness, Patroni, keepalived, S3 file storage, Prometheus.
-   - *Done when:* stopping the active server restores service on the standby within 30 seconds with no change on any phone or trunk.
+9. **High availability across two sites**
+   - A second server in another location and a witness, Patroni, DNS SRV for phones, both addresses at the carriers, S3 file storage, Prometheus (see "High availability").
+   - *Done when:* stopping the active site restores service on the other site within 60 seconds, with no change on any phone set up for two sites or any trunk.
 10. **Reseller tier**
    - A reseller level between the platform and tenants: the platform admin creates resellers, a reseller manages its own tenants and their users, and the platform admin keeps access to everything. Design to be written and approved before this phase starts.
+   - White-label branding (added 2026-12-03): the platform, a reseller or a tenant sets its own logo, colours, portal name and email sender; tenants see their reseller's brand (or the platform's).
    - *Done when:* to be defined with the design.
 11. **Billing and invoicing** (after 1.0; spec to be written and approved first)
    - Rates per destination (the rate table also allows money-based fraud caps), charges per client from the CDRs: the DIDs each client holds, their external (billable) minutes, recurring fees; invoices with call details, generated and emailed automatically each period.
@@ -723,6 +728,7 @@ Version 1.0 is phases 1 to 4 and ends with one real tenant migrated from FreePBX
 12. **AI integrations** (after 1.0; decided 2026-12-01, not needed for 1.0)
    - Let AI agents work with a tenant's PBX through what Q-PBX already exposes, in three steps, in this order:
      1. An MCP server over the `/v1` API: tools to find calls and their paths, fetch recordings and voicemail, read and change IVRs and routing, place and control calls; authenticated by a tenant API key (only that tenant, only its scopes), read-only keys by default and a separate key for changes.
+        Safety rules (2026-12-03): it ships read-only first, built around the call diagnosis ("why did this call have no audio"). Write tools come later, and a set of changes always waits for a person to confirm in the portal, whatever the key allows: trunks, outbound routes, dial rules, international and premium destinations, limits and fraud settings, recording and incoming-call rules. Every change an agent makes is audited as the agent's, and the platform level is never reachable.
      2. Transcription of recordings and voicemail, so agents analyse text (the open question below: a local model or an external service, chosen per tenant because recordings are private).
      3. Live audio: FreeSWITCH streams a call's audio as it happens (an audio fork to a WebSocket) to streaming transcription, for live analysis; with consent and caller notice decided first.
    - *Done when:* to be defined with the design.
@@ -733,11 +739,18 @@ Version 1.0 is phases 1 to 4 and ends with one real tenant migrated from FreePBX
    - SAML and direct LDAP to a domain controller only when a customer asks (Entra ID and ADFS speak OpenID Connect; LDAP from a hosted PBX needs a tunnel into each customer's network).
    - *Done when:* to be defined with the design.
 
+14. **Call paths and reports** (after 1.0, right after provisioning; decided 2026-12-03)
+   - The call's path on each call record: the steps it took from the number to who answered (time condition and which branch, IVR and the key pressed, ring group and who rang, transfer, voicemail, the recording), next to its SIP ladder, from the call events.
+   - Reports for managers, readable without training: calls in and out over time, answered and missed, busiest hours, per extension, ring group and number, talk time; filters, charts and CSV.
+   - *Done when:* to be defined with the design.
+
 The order after 1.0 can change with what paying tenants ask for first. Direct APNs/FCM push and custom tenant domains are built when an operator needs them.
 
 ## Open questions and deferred items
 
 **Open questions**
+
+- Look at siphon-pbx (suggested on Reddit, 2026-12-03) for how it shows and edits call flows, and take what we missed.
 
 - [ ] Which SIP carriers will Q-PBX use first, and which of them support T.38? This sets the default fax mode per trunk.
 - [ ] Which client migrates first? (The importer targets FreePBX 17, the version in production.)

@@ -15,14 +15,16 @@
 
 ---
 
-We wrote Q-PBX to replace FreePBX in qFiber's own cloud PBX service. FreeSWITCH carries the
-media and fax, Kamailio sits at the SIP edge, and an Elixir/Phoenix control plane with
-PostgreSQL drives both. You run it on your own Debian 13 server.
+Most PBX systems make you fight them: config spread over dozens of pages, a reload after every
+change, and troubleshooting that ends with a pcap and a guess. Q-PBX aims to be free, secure
+and easy to run, on a small server that doesn't cost much.
+
+FreeSWITCH carries the media and fax, Kamailio sits at the SIP edge, and an Elixir/Phoenix
+control plane with PostgreSQL drives both. You run it on your own Debian 13 server.
 
 > [!WARNING]
 > **Pre-alpha.** Features are missing and things change between commits. Use a server you can
-> throw away, not real phone service. Version 1.0 ships once a real customer has run on it for
-> two weeks after moving over from FreePBX.
+> throw away, not real phone service.
 
 ## Requirements
 
@@ -90,8 +92,11 @@ and rolls itself back if a health check fails.
 
 ## Coming after 1.0
 
-Grandstream auto-provisioning, queues and conferencing, email-to-fax, a flow builder and CRM
-links, active/standby failover, resellers, billing, single sign-on, and AI integrations.
+Before 1.0: bulk CSV import, recording retention and search, and backups to S3-compatible
+storage with a one-command restore. After it: phone auto-provisioning (Grandstream first), each
+call's path on its record and reports, queues and conferencing, email-to-fax, a flow builder
+and CRM links, failover to a standby server in another location, resellers with white-label
+branding, billing, single sign-on, and AI integrations.
 [`docs/STATUS.md`](docs/STATUS.md) tracks the plan task by task.
 
 ## License
