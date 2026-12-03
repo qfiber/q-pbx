@@ -98,11 +98,19 @@ defmodule QPBX.Telephony.RingGroups do
       timeout: seconds,
       ring_exts: exts,
       music: ctx[:group_music] == true,
+      # Members whose mobile app is woken first (QPBX.Telephony.PushWake.prepare/2).
+      push_members: push_members(exts, ctx),
       trunk_call: Router.outside_meta(outside, ctx),
       busy: next,
       no_answer: next,
       failed: next
     }
+  end
+
+  defp push_members(exts, %{tenant: t}) do
+    for {number, id} <- exts,
+        %{push_wake: true} <- [Enum.find(t.extensions, &(&1.id == id))],
+        do: %{ext_id: id, number: number}
   end
 
   defp rotate([], _turn), do: []

@@ -253,6 +253,7 @@ defmodule QPBX.Telephony.Call do
 
   def handle_info(:push_timeout, s) do
     case PushWake.timeout(s) do
+      {:redial, s} -> {:noreply, dial(s.action, s)}
       {:go_on, outcome, s} -> {:noreply, after_dial(outcome, s.action, s)}
       nil -> {:noreply, s}
     end
@@ -763,7 +764,14 @@ defmodule QPBX.Telephony.Call do
         do: lamp(s, action.ext_number, action.domain, s.call.caller, "recipient", "early"),
         else: s
 
-    {action, s} = PushWake.prepare(action, s)
+    case PushWake.prepare(action, s) do
+      # A ring group waking its members' apps: the dial waits for one (or the wait's end).
+      {:hold, action, s} -> %{s | action: action}
+      {action, s} -> bridge(action, s)
+    end
+  end
+
+  defp bridge(action, s) do
     uuid = s.call.uuid
     id = Ecto.UUID.generate()
     s = s |> hold_music() |> Recorder.prepare(action)

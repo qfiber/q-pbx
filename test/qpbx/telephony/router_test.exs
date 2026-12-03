@@ -502,6 +502,13 @@ defmodule QPBX.Telephony.RouterTest do
       refute from_phone("600", group_ctx(group("all", ["102"]))).music
     end
 
+    test "members whose mobile app wakes by push are named on the group's step" do
+      g = group("all", ["102", "103"])
+      ctx = group_ctx(g, extensions: [ext("101"), ext("102", push_wake: true), ext("103")])
+      assert from_phone("600", ctx).push_members == [%{ext_id: "ext-102", number: "102"}]
+      assert from_phone("600", group_ctx(g)).push_members == []
+    end
+
     test "one after another: each member in order, then where nobody answers goes" do
       g =
         group("sequential", ["102", "103"],

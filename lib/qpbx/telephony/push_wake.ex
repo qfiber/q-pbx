@@ -86,6 +86,48 @@ defmodule QPBX.Telephony.PushWake do
     end
   end
 
+  # A ring group's step with members whose app wakes by push: all of them are woken, and the
+  # whole step waits (`{:hold, action, s}`) until one registers or the tenant's wait runs out,
+  # then dials once (a woken phone cannot join a dial already running). The caller hears
+  # ringing (or the group's music) meanwhile.
+  def prepare(
+        %{push_members: [_ | _] = members} = action,
+        %{push: nil, tenant_id: tid} = s
+      )
+      when is_binary(tid) do
+    if Notify.push_ready?(tid) do
+      settings = QPBX.Core.push_settings_of(tid)
+      token = "qpbx-" <> s.call.uuid
+      for m <- members, do: Registry.register(@waiters, {tid, m.ext_id}, nil)
+      woken = for m <- members, allow?(m.ext_id), do: wake(tid, m.number, token, s.call)
+
+      if settings.ringback,
+        do: Connection.execute(s.call.uuid, "ring_ready", "", Ecto.UUID.generate())
+
+      p = %{
+        token: token,
+        tenant_id: tid,
+        ext_id: nil,
+        group: members,
+        extension: Enum.map_join(members, ", ", & &1.number),
+        wait_ms: settings.wait_seconds * 1000,
+        at: now(),
+        woke: if(woken == [], do: false, else: :unknown),
+        registered: false,
+        redialed: false,
+        reached: false,
+        waiting: :group,
+        timer: Process.send_after(self(), :push_timeout, settings.wait_seconds * 1000)
+      }
+
+      {:hold,
+       %{action | dial: String.replace_prefix(action.dial, "{", "{sip_h_X-Meow-Push=#{token},")},
+       %{s | push: p}}
+    else
+      {action, s}
+    end
+  end
+
   def prepare(action, s), do: {action, s}
 
   # What a dial that reached no phone ends with: Kamailio's 480 (no contact), a contact whose
@@ -132,6 +174,13 @@ defmodule QPBX.Telephony.PushWake do
   end
 
   @doc "The extension registered: `{:redial, s}` when the call waits for it, else `{:noted, s}`."
+  # A ring group's held step: the first woken member is in, the step dials (push done).
+  def registered(%{push: %{waiting: :group, timer: t}} = s) do
+    Process.cancel_timer(t)
+    Logger.info("call #{s.call.uuid}: a woken member registered after #{now() - s.push.at} ms")
+    {:redial, done(s)}
+  end
+
   def registered(%{push: %{waiting: o, timer: t}} = s) when o != nil do
     Process.cancel_timer(t)
 
@@ -146,6 +195,12 @@ defmodule QPBX.Telephony.PushWake do
   def registered(s), do: {:noted, s}
 
   @doc "The wait ran out: `{:go_on, outcome, s}` (the dial's outcome, for the usual next step), or nil."
+  # A ring group's held step: no woken member in time; the others ring now.
+  def timeout(%{push: %{waiting: :group}} = s) do
+    Logger.info("call #{s.call.uuid}: woken members #{s.push.extension} did not register in time")
+    {:redial, done(cancel(s, "timeout"))}
+  end
+
   def timeout(%{push: %{waiting: o}} = s) when o != nil do
     Logger.info("call #{s.call.uuid}: #{s.push.extension} did not register in time")
     {:go_on, o, done(cancel(s, "timeout"))}
@@ -204,7 +259,10 @@ defmodule QPBX.Telephony.PushWake do
   end
 
   defp done(%{push: %{} = p} = s) do
-    Registry.unregister(@waiters, {p.tenant_id, p.ext_id})
+    for ext_id <- [p.ext_id | Enum.map(Map.get(p, :group, []), & &1.ext_id)],
+        ext_id != nil,
+        do: Registry.unregister(@waiters, {p.tenant_id, ext_id})
+
     %{s | push: nil}
   end
 
