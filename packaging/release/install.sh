@@ -31,7 +31,8 @@
 # QPBX_SMTP_PORT, QPBX_SMTP_USERNAME, QPBX_SMTP_PASSWORD, QPBX_MAIL_FROM, QPBX_BACKUP_TYPE (none,
 # sftp, s3), QPBX_BACKUP_HOST (sftp), QPBX_BACKUP_S3_ENDPOINT (host[:port]), QPBX_BACKUP_S3_BUCKET,
 # QPBX_BACKUP_S3_REGION, QPBX_BACKUP_S3_ACCESS_KEY, QPBX_BACKUP_S3_SECRET_KEY,
-# QPBX_BACKUP_S3_PATH_STYLE (yes, no), QPBX_BACKUP_S3_CA_FILE (a store with its own certificate
+# QPBX_BACKUP_S3_PATH_STYLE (yes, no), QPBX_BACKUP_LOCK_DAYS (s3: days the provider's lock rules
+# keep backups from deletion; 0 none), QPBX_BACKUP_S3_CA_FILE (a store with its own certificate
 # authority; never asked), QPBX_BACKUP_PASSWORD (made up when empty), QPBX_AUTO_UPDATES (off,
 # notify, security, all), QPBX_UPDATE_HOUR (0-23, server time; both changed later in the
 # portal) and QPBX_SERVICE_IP (never asked: an extra address of this server that SIP and audio
@@ -191,7 +192,8 @@ case ${A[QPBX_BACKUP_TYPE]} in
     ask QPBX_BACKUP_S3_REGION "Its region" "us-east-1"
     ask QPBX_BACKUP_S3_ACCESS_KEY "Access key"
     ask QPBX_BACKUP_S3_SECRET_KEY "Secret key" "" secret
-    ask QPBX_BACKUP_S3_PATH_STYLE "Bucket in the path (yes for MinIO, Garage or an address; no for AWS and most providers)" "no" ;;
+    ask QPBX_BACKUP_S3_PATH_STYLE "Bucket in the path (yes for MinIO, Garage or an address; no for AWS and most providers)" "no"
+    ask QPBX_BACKUP_LOCK_DAYS "Days the storage keeps backups from deletion (set as lock rules at the provider; 0: none; at most 21)" "14" ;;
   *) die "backups: none, sftp or s3" ;;
 esac
 if [[ ${A[QPBX_BACKUP_TYPE]} != none && -z ${A[QPBX_BACKUP_PASSWORD]:-} ]]; then
@@ -402,7 +404,8 @@ if a["QPBX_BACKUP_TYPE"] == "s3":
              qpbx_backup_s3_bucket=a["QPBX_BACKUP_S3_BUCKET"], qpbx_backup_s3_region=a.get("QPBX_BACKUP_S3_REGION") or "us-east-1",
              qpbx_backup_s3_access_key=a["QPBX_BACKUP_S3_ACCESS_KEY"], qpbx_backup_s3_secret_key=a["QPBX_BACKUP_S3_SECRET_KEY"],
              qpbx_backup_s3_uri_style="path" if a.get("QPBX_BACKUP_S3_PATH_STYLE", "no").lower() in ("yes", "y", "true") else "host",
-             qpbx_backup_s3_ca_pem=open(ca).read() if ca else "")
+             qpbx_backup_s3_ca_pem=open(ca).read() if ca else "",
+             qpbx_backup_lock_days=int(a.get("QPBX_BACKUP_LOCK_DAYS") or 0))
 else:
     v.update(qpbx_backup_host=a["QPBX_BACKUP_HOST"])
 json.dump(v, open(path, "w"))
@@ -479,6 +482,13 @@ where=${A[QPBX_BACKUP_HOST]:-}
 if [[ $backups_on == 1 ]]; then
   echo "  Backups:     nightly to $where; keep a copy of $ANSWERS off this server (it holds the"
   echo "               backup password): with it, install.sh --restore rebuilds this server"
+  lock=${A[QPBX_BACKUP_LOCK_DAYS]:-0}
+  if [[ ${A[QPBX_BACKUP_TYPE]} == s3 && $lock != 0 ]]; then
+    echo "  Lock rules:  at the provider, keep these from deletion for $lock days (in bucket ${A[QPBX_BACKUP_S3_BUCKET]}):"
+    for prefix in pgbackrest/backup/qpbx/2 pgbackrest/archive/qpbx/1 restic/data/ restic/snapshots/ restic/keys/; do
+      echo "                 $domain/$prefix"
+    done
+  fi
 elif [[ ${A[QPBX_BACKUP_TYPE]} == sftp ]]; then
   echo "  Backups:     NOT on yet."
   not_authorized ": it switches them on"

@@ -16,9 +16,12 @@ run() {
       fi
       runuser -u postgres -- pgbackrest --stanza=qpbx --type=$type backup ;;
     files)
+      # With a lock: every snapshot of the lock period kept, and only data no snapshot uses any
+      # more removed (never repacked), which is always older than the lock.
       restic backup --tag qpbx /etc/qpbx {{ qpbx_data_dir }} &&
         restic forget --tag qpbx --prune \
-          --keep-daily {{ qpbx_backup_keep_daily }} --keep-weekly {{ qpbx_backup_keep_weekly }} --keep-monthly {{ qpbx_backup_keep_monthly }} ;;
+          --keep-daily {{ qpbx_backup_keep_daily }} --keep-weekly {{ qpbx_backup_keep_weekly }} --keep-monthly {{ qpbx_backup_keep_monthly }}{% if qpbx_backup_lock_days | int > 0 %} \
+          --keep-within {{ qpbx_backup_lock_days }}d --max-unused unlimited{% endif %} ;;
     *) echo "usage: qpbx-backup db|files" >&2; return 2 ;;
   esac
 }

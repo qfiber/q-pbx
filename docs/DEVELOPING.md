@@ -206,7 +206,13 @@ Vault) and the target. S3-compatible storage: `qpbx_backup_type: s3`, `qpbx_back
 (host), `_port` (443), `_bucket` (it must exist; this installation writes under
 `<bucket>/<qpbx_backup_name>/`), `_region`, `_access_key` and `_secret_key` (Vault),
 `_uri_style` (`host`, or `path` for MinIO, Garage or an address) and `_ca_pem` (a store with its
-own certificate authority). SFTP (`qpbx_backup_type: sftp`, the default): `qpbx_backup_host`;
+own certificate authority). Backups the server cannot delete: set lock rules at the provider
+(Cloudflare R2 bucket locks, or S3 Object Lock) and `qpbx_backup_lock_days` to their length (at
+most `(qpbx_backup_keep_full - 1) * 7`); the nightly cleanup then never deletes anything younger.
+Lock these prefixes under `<bucket>/<qpbx_backup_name>/`: `pgbackrest/backup/qpbx/2` (backup
+sets), `pgbackrest/archive/qpbx/1` (WAL), `restic/data/`, `restic/snapshots/`, `restic/keys/`;
+not the info and index files the tools rewrite on every run. The installer asks for it with S3
+and prints these. SFTP (`qpbx_backup_type: sftp`, the default): `qpbx_backup_host`;
 when it is in group `qpbx_backup`, the `backup_target` role sets up a chrooted SFTP-only account
 and authorizes the server's key, otherwise authorize `/etc/qpbx-backup/id_ed25519.pub` there by
 hand. Keep that password somewhere off

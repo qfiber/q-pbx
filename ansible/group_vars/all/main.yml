@@ -98,6 +98,10 @@ qpbx_backup_s3_ca_pem: ""                  # a certificate authority for a store
 qpbx_backup_db_time: "*-*-* 01:30:00"       # daily; full on Sundays (and the first time), else differential
 qpbx_backup_files_time: "*-*-* 02:30:00"
 qpbx_backup_keep_full: 4                   # pgBackRest full backups kept (with their WAL)
+# Days the storage refuses to delete backups (S3 bucket lock rules or object lock, set at the
+# provider): the nightly cleanup then never deletes anything younger, so a stolen server key
+# cannot destroy the latest backups. 0: no lock. Must fit inside the full backups kept.
+qpbx_backup_lock_days: 0
 qpbx_backup_keep_daily: 7                  # restic snapshots kept
 qpbx_backup_keep_weekly: 4
 qpbx_backup_keep_monthly: 6

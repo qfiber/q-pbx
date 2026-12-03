@@ -14,6 +14,18 @@
       Set qpbx_backup_password (16 characters or more, in Ansible Vault) and the target: sftp needs
       qpbx_backup_host; s3 needs qpbx_backup_s3_endpoint, _bucket, _access_key and _secret_key.
 
+# pgBackRest deletes a full backup (and its WAL) only when it is older than the newest
+# qpbx_backup_keep_full - 1 weekly ones: at least (keep_full - 1) weeks old.
+- name: The lock fits inside what is kept
+  ansible.builtin.assert:
+    that:
+      - qpbx_backup_lock_days | int >= 0
+      - qpbx_backup_lock_days | int <= (qpbx_backup_keep_full | int - 1) * 7
+    fail_msg: >-
+      qpbx_backup_lock_days ({{ qpbx_backup_lock_days }}) must be at most
+      {{ (qpbx_backup_keep_full | int - 1) * 7 }} days with qpbx_backup_keep_full {{ qpbx_backup_keep_full }}:
+      the cleanup would try to delete locked backups.
+
 - name: Key
   ansible.builtin.include_tasks: key.yml
 

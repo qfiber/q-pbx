@@ -2,6 +2,19 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-03: Backups the server cannot delete: the provider's lock, cleanup kept clear of it
+
+What: for S3 targets, the provider's lock rules (Cloudflare R2 bucket locks; S3 Object Lock
+elsewhere) on the backup data's prefixes, and `qpbx_backup_lock_days` so the nightly cleanup
+never deletes anything younger than the lock: restic keeps every snapshot of the period and
+removes only data no snapshot uses (no repacking); pgBackRest only expires backups older than
+the full backups kept, so the lock must fit inside them (checked).
+Why: R2 tokens that can write can also delete, so the key on the server cannot be made
+append-only; a lock at the storage holds whatever key asks. The info and index files both tools
+rewrite on every run stay outside the lock (they are rebuilt from the data if lost).
+Rejected: a delete-less key (R2 has none); a pgBackRest repository host and restic
+rest-server --append-only (a second server to run; kept for SFTP targets).
+
 ## 2026-12-03: Work with the image's UFW, not around it
 
 What: when a server runs UFW (some providers' Debian images enable it, allowing SSH only), the
