@@ -3,7 +3,7 @@ defmodule QPBX.Telephony.ESLTest do
   use Oban.Testing, repo: QPBX.Repo
   import QPBX.Fixtures
   alias QPBX.Core
-  alias QPBX.Telephony.{Cache, Call}
+  alias QPBX.Telephony.{Cache, Call, PushWake}
   alias QPBX.Telephony.ESL.{Connection, Frame}
 
   @actor {:system, "test"}
@@ -816,7 +816,7 @@ defmodule QPBX.Telephony.ESLTest do
         Application.delete_env(:qpbx, :push_test_pid)
       end)
 
-      QPBX.Telephony.PushWake.reset_rate()
+      PushWake.reset_rate()
       {:ok, _} = Core.update_platform_settings(%{push_provider: "gateway"}, @actor)
       scope = Core.scope_for(user_fixture(t, "tenant_admin"))
 
@@ -895,7 +895,7 @@ defmodule QPBX.Telephony.ESLTest do
         Application.delete_env(:qpbx, :push_test_pid)
       end)
 
-      QPBX.Telephony.PushWake.reset_rate()
+      PushWake.reset_rate()
       {:ok, _} = Core.update_platform_settings(%{push_provider: "gateway"}, @actor)
       scope = Core.scope_for(user_fixture(t, "tenant_admin"))
 
