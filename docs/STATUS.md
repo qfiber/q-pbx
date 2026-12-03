@@ -981,12 +981,14 @@ Kamailio gets its real config.
 
 ## In progress
 
-- Sizing (2026-12-03, before 4-26): measuring the real minimum on 1 vCPU / 1 GB. So far the
+- Sizing (done, 2026-12-03, before 4-26): measured on 1 vCPU / 1 GB (Debian 13, no swap). The
   installer works (peak 742 MB), the call suite passes 52/53 (one recording check slower than
-  its wait under load), 5 five-page faxes in all arrive; the first fax out failed (queued, never
-  sent) and is being looked into. Load tests at 30, 60 and 100 calls follow. The README, the
-  install guide, the spec's sizing line and the installer's memory check (a test value of 900 MB
-  is in the working tree, not committed) get the measured numbers when this finishes.
+  its wait under load; passes alone), 5 five-page faxes each way all arrive (35 s in, 43 s out,
+  289 MB still available), and 30, 60 and 100 concurrent calls are all answered with MOS 4.5 and
+  no loss (CPU 73% idle at worst, 808 MB used at 100 calls). The README, the install guide and
+  the spec state 1 vCPU / 1 GB at least and 2 vCPU / 2 GB for real use; the installer refuses
+  under 1 GB and warns under 2 CPUs or 2 GB. The load script reads the server's core count and
+  the lab's known_hosts.
 
 - Install guide (2026-12-01, at the user's request): `docs/INSTALL.md` (a Debian 12 server
   with Ansible, from packages built here; marked pre-alpha) and an example inventory

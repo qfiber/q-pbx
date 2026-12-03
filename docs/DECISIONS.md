@@ -2,6 +2,19 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-03: Minimum server 1 vCPU and 1 GB, measured
+
+What: the stated minimum is 1 vCPU and 1 GB of RAM, with 2 vCPU and 2 GB or more for real use.
+The installer refuses under 1 GB (it used to refuse under 4 GB) and warns under 2 CPUs or 2 GB.
+Why: measured on a 1 vCPU / 1 GB Debian 13 VM with no swap: the installer (peak 742 MB), the
+call suite, 5 five-page faxes each way, and 30, 60 and 100 concurrent G.711 calls (all
+answered, MOS 4.5, no loss; CPU 73% idle at worst; 808 MB of 967 used at 100 calls). The old
+figures (4/4 to try, 8/16 for real use) were guesses that kept small offices away. 2 GB is
+recommended because 1 GB leaves about 160 MB free at 100 calls, and backups, upgrade snapshots,
+document conversion and recordings need room on top.
+Rejected: keeping 4 GB as the floor (not supported by the measurement); stating 1 GB as enough
+for real use (too little headroom for the jobs above).
+
 ## 2026-12-03: Alert words per reader, isolated values, local times in emails (4-25)
 
 What: an alert keeps its untranslated sentences and values (`data.i18n`) beside its English

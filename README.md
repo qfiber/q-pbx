@@ -31,7 +31,7 @@ control plane with PostgreSQL drives both. You run it on your own Debian 13 serv
 | | |
 | --- | --- |
 | OS | **Debian 13 (trixie)**, amd64, a fresh install |
-| Server | 4 vCPU and 4 GB RAM to try it; 8 vCPU and 16 GB for real use |
+| Server | 1 vCPU and 1 GB RAM at least (tested with 100 calls at once); 2 vCPU and 2 GB or more for real use |
 | Network | A public IP, a domain with a wildcard record (`*.pbx.example.com`) |
 | Ports | TCP 80, 443 · SIP UDP/TCP 5060, TLS 5061 · RTP UDP 16384–32768 |
 | Email | An SMTP account (setup links, alerts, voicemail) |

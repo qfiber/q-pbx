@@ -19,7 +19,8 @@ opt = lambda name, default: (args[args.index(name) + 1] if name in args else def
 SERVER, GEN = args[0], args[1]
 CALLS, RATE, SECONDS = int(opt("--calls", 120)), float(opt("--rate", 4)), int(opt("--seconds", 90))
 KEY = opt("--key", os.path.expanduser("~/.local/share/qpbx-lab/id_ed25519"))
-SSH = ["ssh", "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes", "-i", KEY]
+SSH = ["ssh", "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes", "-i", KEY,
+       "-o", f"UserKnownHostsFile={os.path.dirname(KEY)}/known_hosts"]
 DID, OUT = "+97239990100", "+97239990101"
 
 
@@ -211,7 +212,8 @@ def main():
         s = dict(zip(header, values))
         print(f"\nCalls: {s.get('SuccessfulCall(C)')} successful, {s.get('FailedCall(C)')} failed of {total} in {elapsed:.0f} s")
     print("SIPp errors (lines, first ones):", err.strip().replace("\n", " | ")[:400])
-    print("\nSamples (CPU idle % of 4 cores; % of one core: FreeSWITCH, Kamailio, app, nginx; call processes; load; MB used):")
+    cores = on(SERVER, "nproc").strip()
+    print(f"\nSamples (CPU idle % of {cores} cores; % of one core: FreeSWITCH, Kamailio, app, nginx; call processes; load; MB used):")
     for r in rows:
         c = r["cpu"]
         print(f"  idle {r['idle']:>5}  fs {c.get('freeswitch', '0'):>6}  kam {c.get('kamailio', '0'):>6}  "
@@ -224,7 +226,7 @@ def main():
     if busy:
         idle = [float(r["idle"]) for r in busy]
         fs = [float(r["cpu"].get("freeswitch", 0)) for r in busy]
-        print(f"At the peak: CPU idle {min(idle):.0f}-{max(idle):.0f}% of 4 cores; FreeSWITCH {max(fs):.0f}% of one core at most")
+        print(f"At the peak: CPU idle {min(idle):.0f}-{max(idle):.0f}% of {cores} cores; FreeSWITCH {max(fs):.0f}% of one core at most")
     print(f"Call records: {q}")
     app(CLEANUP)
     on(GEN, f"rm -rf {work}")

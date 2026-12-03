@@ -10,8 +10,8 @@ Everything runs natively under systemd; there is no Docker on the server.
 
 ## What you need
 
-- **A server** with a fresh Debian 13 (amd64), nothing else installed: 4 vCPU, 4 GB of RAM and
-  15 GB of free disk to try it (8 vCPU and 16 GB for real use), a public IP address, and SSH as a
+- **A server** with a fresh Debian 13 (amd64), nothing else installed: 1 vCPU, 1 GB of RAM and
+  15 GB of free disk at least (2 vCPU and 2 GB or more for real use), a public IP address, and SSH as a
   user with sudo.
 - **A domain** for the server, for example `pbx.example.com`, with DNS records pointing at the
   server's address for the domain itself and for `*.pbx.example.com` (a wildcard). The portal

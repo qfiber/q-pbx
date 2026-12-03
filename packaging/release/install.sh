@@ -110,9 +110,9 @@ cpus=$(nproc)
 mem=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
 disk=$(df -Pm / | awk 'NR==2 {print $4}')
 echo "  $cpus CPUs, $mem MB of memory, $((disk / 1024)) GB free on /"
-[[ $mem -ge 3500 ]] || die "at least 4 GB of memory are needed"
+[[ $mem -ge 900 ]] || die "at least 1 GB of memory is needed"
 [[ $disk -ge 15000 ]] || die "at least 15 GB of free disk are needed"
-[[ $cpus -ge 4 ]] || warn "4 CPUs or more are recommended"
+[[ $mem -ge 1800 && $cpus -ge 2 ]] || warn "2 CPUs and 2 GB of memory or more are recommended for real use"
 if ! systemctl is-active -q qpbx 2>/dev/null; then
   for port in 80 443 5060 5061; do
     ss -Hltnu "( sport = :$port )" | grep -q . && die "port $port is already in use: Q-PBX needs a server of its own"
