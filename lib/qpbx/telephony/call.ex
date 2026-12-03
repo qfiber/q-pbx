@@ -3,8 +3,8 @@ defmodule QPBX.Telephony.Call do
   One call: started when FreeSWITCH parks it, asks `Router` what to do, and walks the action
   tree over the event socket (bridge, then the busy / no answer / failed branch). Follows a
   transfer (FreeSWITCH re-parks the channel with a new destination after a REFER) and a 302
-  redirect (up to 3 times) by routing the new destination with the same caller. Ends when
-  the channel hangs up. A crash here ends this call only.
+  redirect from a phone (up to 3 times; never from a carrier) by routing the new destination
+  with the same caller. Ends when the channel hangs up. A crash here ends this call only.
   """
   use GenServer, restart: :temporary
 

@@ -170,7 +170,8 @@ caller's channel back into the dialplan: the call process sees FreeSWITCH's
 `transfer_history` grow on the finished bridge and the next `CHANNEL_PARK` carries the new
 destination, which `Router.transfer/3` routes with the same caller (a carrier call stays in
 its number's tenant). Attended transfers (REFER with Replaces) are done by FreeSWITCH
-itself. A 302 from the far end is followed (`sip_redirect_contact_user_0`), up to 3 times.
+itself. A 302 from a phone is followed (`sip_redirect_contact_user_0`), up to 3 times; a dial
+that rang a carrier (any `X-QPBX-Trunk-Edge` leg) ignores it and takes its failure branch.
 
 **Call admission (`Admission`, 2-6):** when a call starts, the tenant's total and inbound
 concurrent caps and the calling extension's own cap; before every bridge to a carrier (each

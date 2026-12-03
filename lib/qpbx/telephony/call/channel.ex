@@ -15,7 +15,7 @@ defmodule QPBX.Telephony.Call.Channel do
   import QPBX.Telephony.Call.Limits, only: [stop_talking: 1]
 
   import QPBX.Telephony.Call.Routing,
-    only: [reroute: 2, leave_current: 1, transferred?: 2, redirect_target: 1]
+    only: [reroute: 2, leave_current: 1, transferred?: 2, redirect_target: 2]
 
   import QPBX.Telephony.Call.Steps, only: [run: 2, dial: 2, after_dial: 3, flow: 2, ivr_next: 2]
 
@@ -123,7 +123,7 @@ defmodule QPBX.Telephony.Call.Channel do
         {:noreply, %{s | transfer_history: e["variable_transfer_history"]}}
 
       # The far end answered 302: route the new destination for the same caller.
-      (target = redirect_target(e)) && Call.outcome(e) != :answered &&
+      (target = redirect_target(e, action)) && Call.outcome(e) != :answered &&
           s.redirects < @max_redirects ->
         Logger.info("call #{s.call.uuid}: redirected to #{target}")
         s = s |> leave_current() |> Map.merge(%{pending: nil, redirects: s.redirects + 1})

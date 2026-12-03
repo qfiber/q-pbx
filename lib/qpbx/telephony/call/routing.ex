@@ -54,11 +54,20 @@ defmodule QPBX.Telephony.Call.Routing do
   def transferred?(nil, _seen), do: false
   def transferred?(history, seen), do: history != seen
 
-  @doc "The user a 302 redirected to, or nil."
-  def redirect_target(e) do
+  @doc """
+  The user a 302 redirected to, or nil. Followed only when `action` rang no carrier: a
+  carrier's redirect would otherwise reach the tenant's extensions and feature codes, and which
+  leg of a mixed dial answered 302 is not known, so it ends that dial like any failure.
+  """
+  def redirect_target(e, action) do
     case e["variable_sip_redirect_contact_user_0"] do
-      user when is_binary(user) and user != "" -> user
+      user when is_binary(user) and user != "" -> if carrier_legs?(action), do: nil, else: user
       _ -> nil
     end
   end
+
+  defp carrier_legs?(%{dial: dial}) when is_binary(dial),
+    do: String.contains?(dial, "X-QPBX-Trunk-Edge")
+
+  defp carrier_legs?(_action), do: false
 end
