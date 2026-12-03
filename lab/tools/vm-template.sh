@@ -67,7 +67,8 @@ ANS
     clone=${2:?clone name}
     [[ $clone != "$NAME" ]] || { echo "that is the template" >&2; exit 1; }
     virsh destroy "$clone" 2>/dev/null || true
-    virsh undefine "$clone" --remove-all-storage >/dev/null
+    # Only the clone's own disk: it may share others with the template.
+    virsh undefine "$clone" --storage vda >/dev/null
     ;;
   *) sed -n '2,11p' "$0"; exit 2 ;;
 esac
