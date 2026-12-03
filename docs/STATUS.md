@@ -1417,7 +1417,7 @@ part of the spec's numbered phases; it runs when scheduled.
 | D-4 | IPv6 end to end | Kamailio and nftables are templated for dual stack; the lab LAN has no IPv6, so it was never exercised |
 | D-5 | ~~S3 backup targets~~ | Done in 4-28 (2026-12-03) |
 | D-6 | Append-only backup target | Today the server's key could delete its own backups; use restic rest-server `--append-only` and a pgBackRest repository host |
-| D-7 | Deleting a tenant | No portal action yet; deleting one by hand leaves its encrypted media files on disk (rows cascade, files do not) |
+| D-7 | ~~Deleting a tenant~~ | Done 2026-12-03: the company page (its slug typed) and `DELETE /v1/tenants/:id?confirm=<slug>`; `QPBX.Telephony.delete_tenant/2` reads the stored files' keys (prompts, voicemail, greetings, recordings, faxes), deletes the tenant (rows cascade, numbers back to the platform unassigned, audited), then the files; Kamailio drops its domain and logins at once. Tests: rows, files, the number, Kamailio's view, the audit, the API and page confirmations |
 | D-8 | Voice prompt license | The "Callie" English prompts are listed as MPL by packagers; confirm before a public release, or record our own |
 | D-9 | Voicemail email delivery | The lab has no mail server: the email is built and checked, never delivered; test with a real SMTP relay |
 | D-10 | Runtime validation messages | Messages built at runtime (for example "unknown feature x") are not translated |

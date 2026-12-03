@@ -95,6 +95,7 @@ defmodule QPBX.Web.Router do
     post "/tenants", TenantController, :create
     get "/tenants/:id", TenantController, :show
     patch "/tenants/:id", TenantController, :update
+    delete "/tenants/:id", TenantController, :delete
     post "/tenants/:id/freepbx-import", FreePBXImportController, :create
     get "/tenants/:tenant_id/users", TenantController, :users
     post "/tenants/:tenant_id/users", TenantController, :add_admin

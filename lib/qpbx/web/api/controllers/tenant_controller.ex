@@ -48,6 +48,17 @@ defmodule QPBX.Web.Api.TenantController do
         response: @tenant
       )
 
+  def operation(:delete),
+    do:
+      op(
+        "Tenants",
+        "Delete a tenant with everything of it (users, extensions, recordings, voicemail, faxes); its numbers go back to the platform. Cannot be undone.",
+        "admin",
+        :platform,
+        params: [query("confirm", "The tenant's slug, to confirm", %{type: "string"})],
+        response: nil
+      )
+
   def operation(:users),
     do:
       op("Tenants", "A tenant's users", "admin", :platform,
@@ -112,6 +123,14 @@ defmodule QPBX.Web.Api.TenantController do
           conn.assigns.api_key
         )
       )
+
+  def delete(conn, %{"id" => id} = params) do
+    tenant = Core.get_tenant!(id)
+
+    if params["confirm"] == tenant.slug,
+      do: reply(conn, QPBX.Telephony.delete_tenant(tenant, conn.assigns.api_key), 204),
+      else: {:error, {:bad_request, "Set confirm to the tenant's slug to delete it."}}
+  end
 
   def users(conn, %{"tenant_id" => id} = params),
     do: paged(conn, Core.list_users(%Core.Scope{kind: :platform}, Core.get_tenant!(id)), params)

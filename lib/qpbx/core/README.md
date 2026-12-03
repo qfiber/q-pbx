@@ -46,7 +46,11 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
 - Plans: `list_plans/0`, `get_plan!/1`, `change_plan/2`, `create_plan/2`, `update_plan/3`
   (announces `ConfigChanged` "plans", so call control uses the new limits at once).
 - Tenants: `list_tenants/0`, `get_tenant!/1`, `change_tenant/2`, `create_tenant/2`, `update_tenant/3`,
-  `create_tenant_with_admin/3` (tenant and first tenant admin in one transaction).
+  `create_tenant_with_admin/3` (tenant and first tenant admin in one transaction),
+  `delete_tenant/2` (its rows cascade, its numbers return to the platform unassigned, its audit
+  entries stay without the tenant; audited `tenant.delete` as a platform action; announces
+  `TenantsChanged` and `SipCredentialsChanged`; stored files are not touched: callers use
+  `QPBX.Telephony.delete_tenant/2`).
 - Accounts: `create_platform_admin/2`, `create_user/4` (role `tenant_admin` | `tenant_user`),
   `get_platform_admin/1`, `get_user/1`, `find_account_by_email/1`, `list_users/1`, `authenticate_platform_admin/2`,
   `authenticate_user/2`, `change_user/1`, `change_platform_admin/1`, `change_password/2`.

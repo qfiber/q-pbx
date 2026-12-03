@@ -2,7 +2,7 @@ defmodule QPBX.Web.Platform.TenantLive do
   @moduledoc """
   Platform admin: one tenant. Its name, plan, time zone and language; limit overrides (empty:
   the plan's value); its users, with a new setup link or sign out everywhere for each; another
-  tenant admin.
+  tenant admin; deleting it (its slug typed to confirm; `QPBX.Telephony.delete_tenant/2`).
   """
   use QPBX.Web, :live_view
   alias QPBX.Core
@@ -126,6 +126,25 @@ defmodule QPBX.Web.Platform.TenantLive do
       {:noreply, put_flash(socket, :info, gettext("Signed out of %{count} sessions.", count: n))}
     else
       _ -> {:noreply, socket}
+    end
+  end
+
+  def handle_event("delete", %{"delete" => %{"confirm" => typed}}, socket) do
+    tenant = socket.assigns.tenant
+
+    if String.trim(typed) == tenant.slug do
+      {:ok, _, %{files: n}} = QPBX.Telephony.delete_tenant(tenant, socket.assigns.current_account)
+
+      {:noreply,
+       socket
+       |> put_flash(
+         :info,
+         gettext("%{name} deleted, with %{count} stored files.", name: tenant.name, count: n)
+       )
+       |> push_navigate(to: ~p"/platform/tenants")}
+    else
+      {:noreply,
+       put_flash(socket, :error, gettext("Type %{slug} exactly to delete.", slug: tenant.slug))}
     end
   end
 
@@ -325,6 +344,32 @@ defmodule QPBX.Web.Platform.TenantLive do
               required
             />
             <.button variant="primary" class="mb-2">{gettext("Add")}</.button>
+          </div>
+        </.section>
+      </.form>
+
+      <.form for={%{}} as={:delete} id="tenant-delete-form" phx-submit="delete">
+        <.section
+          title={gettext("Delete this company")}
+          icon="hero-trash"
+          hint={
+            gettext(
+              "Removes its users, extensions, settings, recordings, voicemail and faxes for good. Its numbers go back to the platform, unassigned. Type %{slug} to confirm.",
+              slug: @tenant.slug
+            )
+          }
+        >
+          <div class="grid sm:grid-cols-[1fr_auto] gap-x-4 items-end">
+            <.input
+              name="delete[confirm]"
+              value=""
+              label={gettext("Company address name")}
+              dir="ltr"
+              autocomplete="off"
+            />
+            <button type="submit" class="btn btn-error mb-2" id="tenant-delete">
+              {gettext("Delete for good")}
+            </button>
           </div>
         </.section>
       </.form>

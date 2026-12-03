@@ -58,6 +58,12 @@ defmodule QPBX.Telephony do
   defdelegate upload_prompt(scope, name, audio, actor), to: QPBX.Telephony.Prompts, as: :upload
   defdelegate delete_prompt(scope, id, actor), to: QPBX.Telephony.Prompts, as: :delete
   defdelegate set_hold_music(scope, prompt_id, actor), to: QPBX.Telephony.Prompts
+
+  @doc """
+  Deletes a tenant and its stored files (prompts, voicemail, recordings, faxes): `{:ok,
+  tenant, %{files: removed}}`. See `QPBX.Telephony.TenantRemoval`.
+  """
+  defdelegate delete_tenant(tenant, actor), to: QPBX.Telephony.TenantRemoval, as: :delete
   defdelegate prompt_audio(scope, id), to: QPBX.Telephony.Prompts, as: :audio
   defdelegate system_prompts(), to: QPBX.Telephony.Prompts, as: :system
   defdelegate system_prompt?(path), to: QPBX.Telephony.Prompts, as: :system?

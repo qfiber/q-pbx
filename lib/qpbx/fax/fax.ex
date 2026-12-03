@@ -22,6 +22,19 @@ defmodule QPBX.Fax do
     fax |> Map.put(:fax_id, Ecto.UUID.generate()) |> ReceiveJob.new() |> Oban.insert()
   end
 
+  @doc "Every stored file of a tenant's faxes (documents and the originals sent), for its removal."
+  def tenant_file_keys(tenant_id) do
+    Scope.run(%Scope{kind: :tenant, tenant_id: tenant_id}, fn ->
+      Repo.all(
+        from f in Record,
+          where: f.tenant_id == ^tenant_id,
+          select: [f.storage_key, f.original_key]
+      )
+    end)
+    |> List.flatten()
+    |> Enum.reject(&is_nil/1)
+  end
+
   ## Sending (QPBX.Fax.Sending; call control places the call)
 
   defdelegate submit(scope, attrs, actor, opts \\ []), to: QPBX.Fax.Sending

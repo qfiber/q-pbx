@@ -253,6 +253,33 @@ defmodule QPBX.Core do
     |> tenant_changed()
   end
 
+  @doc """
+  Deletes a tenant and everything of it (its rows cascade; its numbers go back to the
+  platform, unassigned; its audit entries stay, without the tenant). Audited as a platform
+  action; Kamailio and the call cache drop its domain and logins at once. Its stored files are
+  not touched here: `QPBX.Telephony.delete_tenant/2` takes them too.
+  """
+  def delete_tenant(%Tenant{} = tenant, actor) do
+    # The entry first: it names the tenant, and the delete then clears that link as for the
+    # tenant's other entries.
+    Multi.new()
+    |> Multi.insert(
+      :audit,
+      Audit.entry(actor, "tenant.delete", tenant, %{name: tenant.name, slug: tenant.slug})
+    )
+    |> Multi.delete(:record, tenant)
+    |> Audit.commit(:record)
+    |> case do
+      {:ok, t} ->
+        announce_tenant(t.id)
+        QPBX.Core.SipCredentials.announce(t.id)
+        {:ok, t}
+
+      error ->
+        error
+    end
+  end
+
   # Kamailio learns new tenant domains through this event (QPBX.Edge). Inside an outer
   # transaction the row is not visible yet, so the caller announces after its commit.
   defp tenant_changed({:ok, %Tenant{id: id}} = ok) do

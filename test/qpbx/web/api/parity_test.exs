@@ -165,7 +165,8 @@ defmodule QPBX.Web.Api.ParityTest do
       "add_admin" => "POST /v1/tenants/:tenant_id/users",
       "setup_link" => "POST /v1/tenants/:tenant_id/users/:id/setup-link",
       "sign_out" => "POST /v1/tenants/:tenant_id/users/:id/sign-out",
-      "reset_2fa" => "POST /v1/tenants/:tenant_id/users/:id/reset-2fa"
+      "reset_2fa" => "POST /v1/tenants/:tenant_id/users/:id/reset-2fa",
+      "delete" => "DELETE /v1/tenants/:id"
     },
     "platform/tenants_live" => %{"save" => "POST /v1/tenants"},
     "platform/trunks_live" => %{

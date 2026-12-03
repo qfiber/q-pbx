@@ -141,7 +141,10 @@ oldest first, inside a transaction), `usage_daily/2`, `cdr_directions/0`; voicem
 `delete_voicemail/4` (a last `ext_id` limits each to one extension's mailbox: a tenant user's own), `greetings/2`, `greeting_kinds/0`, `put_greeting/5` (MP3 or WAV by
 content, up to 5 MB), `delete_greeting/4`; `voicemail_counts/1` (`%{extension_id => {new,
 saved}}`, for the voicemail lights); the prompt library (`Prompts`, `Prompt`):
-`list_prompts/1`, `upload_prompt/4` (WAV or MP3 as uploaded, up to 5 MB, encrypted, names
+`delete_tenant/2` (`TenantRemoval`: the tenant's stored files, prompts, voicemail messages and
+greetings, recordings and faxes, collected first, the tenant deleted through Core, then the
+files; `{:ok, tenant, %{files: removed}}`; a plain hold-music copy in the temp folder stays until
+a reboot); `list_prompts/1`, `upload_prompt/4` (WAV or MP3 as uploaded, up to 5 MB, encrypted, names
 unique per tenant), `delete_prompt/3`, `prompt_audio/2`, `system_prompts/0` (a curated list of
 the installed English prompts, by path; the full set also holds joke prompts, so only these
 are offered), `system_prompt?/1`;

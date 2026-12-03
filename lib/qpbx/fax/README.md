@@ -7,6 +7,8 @@ routing object in Core (`QPBX.Core.FaxBox`, a destination like an IVR); this are
 arrives.
 
 **Public API:**
+- `tenant_file_keys/1`: every stored file of a tenant's faxes (documents and originals), for
+  `QPBX.Telephony.delete_tenant/2`.
 - `received/1` (call control, `QPBX.Telephony.Call.FaxCall`, when `rxfax` ends or the caller
   hangs up): tenant_id, box_id, path (the TIFF in the private temporary folder, or nil),
   caller, number, call_id, duration and FreeSWITCH's `fax_*` variables. Queues `ReceiveJob`

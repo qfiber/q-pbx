@@ -21,7 +21,8 @@ config reports `not_configured` and does not count.
 `/2fa/setup` (then the recovery codes, shown once; `/2fa/recovery` goes on), `/2fa/skip`,
 `/setup/:token`, `/locale/:locale`, `/logout`; platform LiveViews under `/platform`
 (`/platform` the dashboard, `/platform/tenants` the list, new tenant, `/platform/tenants/:id` (edit, limit overrides, users with new setup
-link, reset 2FA and sign out everywhere, another tenant admin), `/platform/admins`, `/platform/audit`,
+link, reset 2FA and sign out everywhere, another tenant admin, delete it with its slug typed;
+`DELETE /v1/tenants/:id?confirm=<slug>` the same), `/platform/admins`, `/platform/audit`,
 plans and `/platform/plans/:id` to edit one, firewall, trunks, numbers, numbering, protection, fraud); tenant LiveViews under
 `/app`. The tenant configuration pages (`/app/extensions`, `/app/extensions/:id` (with "Calls
 it takes": voice only, fax only, voice and fax, and the fax box, when the plan includes fax),
