@@ -8050,12 +8050,11 @@ msgstr "يحذف مستخدميها وتحويلاتها وإعداداتها و
 msgid "Type %{slug} exactly to delete."
 msgstr "اكتب %{slug} كما هو تمامًا للحذف."
 
-<<<<<<< HEAD
 #: lib/qpbx/web/components/number_rule_fields.ex:73
 #, elixir-autogen, elixir-format
 msgid "Special numbers (set by the platform): %{list}"
 msgstr "الأرقام الخاصة (تحددها المنصة): %{list}"
-=======
+
 #: lib/qpbx/web/live/platform/firewall_live.ex:99
 #, elixir-autogen, elixir-format
 msgid "Allowed addresses always win over blocks. SSH is open only to management IPs (allow, scope SSH or all). Once one address is allowed for Admin pages, the platform administration answers only addresses allowed for Admin pages or All. Sign-in limits: allowed addresses are never blocked after failed sign-ins (they still pass the human check)."
@@ -8070,4 +8069,3 @@ msgstr "حدود تسجيل الدخول"
 #, elixir-autogen, elixir-format
 msgid "Sign-in limits: skipped"
 msgstr "حدود تسجيل الدخول: مُتجاوَزة"
->>>>>>> worktree-agent-ad4e68a454bf91f64
