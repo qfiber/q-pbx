@@ -50,7 +50,18 @@ defmodule QPBX.Core.TenantsTest do
     test "slug must be one DNS label and unique" do
       plan = plan_fixture()
 
-      for bad <- ["Acme", "-acme", "acme-", "a.b", "a_b", String.duplicate("a", 64)] do
+      # Also the names the platform uses under its base domain (www, portal, sip...).
+      for bad <- [
+            "Acme",
+            "-acme",
+            "acme-",
+            "a.b",
+            "a_b",
+            String.duplicate("a", 64),
+            "www",
+            "portal",
+            "sip"
+          ] do
         assert {:error, cs} =
                  create_tenant(%{
                    name: "x",

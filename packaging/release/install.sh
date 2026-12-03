@@ -222,6 +222,10 @@ for name in "portal.$domain" "sip.$domain" "check-$RANDOM.$domain"; do
     warn "$name points at $(echo $ips) and this server has $(echo $mine): fine behind NAT, wrong otherwise"
   fi
 done
+# The base domain itself: on this server, or a website elsewhere (then the certificate leaves it out).
+bare_here=0
+grep -qxF -f <(dig +short A "$domain" | grep -E '^[0-9.]+$' || true) <(echo "$mine"; echo "${A[QPBX_SERVICE_IP]:-}") && bare_here=1
+[[ $bare_here == 1 ]] || echo "  $domain itself points elsewhere (a website?): the certificate covers portal.$domain and sip.$domain"
 if [[ ${A[QPBX_CERT_MODE]} == wildcard && ${A[QPBX_ACME_DNS_PROVIDER]} == dns_cf ]]; then
   token=$(sed -n 's/.*CF_Token=\([^ ]*\).*/\1/p' <<< "${A[QPBX_ACME_DNS_ENV]}")
   curl -fsS -H "Authorization: Bearer $token" https://api.cloudflare.com/client/v4/user/tokens/verify \
@@ -296,7 +300,7 @@ say "Installing (10 to 20 minutes)"
 # The addresses this server has SSH sessions from: the firewall check needs one of them inside
 # the management addresses (no session cut); none (a console) is fine.
 peers=$( { who -m 2>/dev/null | sed -n 's/.*(\([0-9.]*\)).*/\1/p'; ss -Htn state established '( sport = :22 )' | awk '{sub(":[0-9]+$","",$4); print $4}'; } | sort -u | tr '\n' ' ')
-QPBX_SSH_PEERS=$peers python3 - "$STATE/vars.json" "$ANSWERS" <<'PY'
+QPBX_BARE_HERE=$bare_here QPBX_SSH_PEERS=$peers python3 - "$STATE/vars.json" "$ANSWERS" <<'PY'
 import ipaddress, json, os, sys, re
 a = {}
 for line in open(sys.argv[2]):
@@ -313,6 +317,7 @@ v = {
 }
 if a.get("QPBX_SERVICE_IP"):
     v["qpbx_service_ipv4"] = a["QPBX_SERVICE_IP"]
+v["qpbx_cert_bare_domain"] = os.environ.get("QPBX_BARE_HERE") == "1"
 if a["QPBX_CERT_MODE"] == "wildcard":
     v["qpbx_acme_dns_provider"] = a["QPBX_ACME_DNS_PROVIDER"]
     v["qpbx_acme_dns_env"] = dict(p.split("=", 1) for p in a.get("QPBX_ACME_DNS_ENV", "").split() if "=" in p)

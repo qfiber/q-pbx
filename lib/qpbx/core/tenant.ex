@@ -21,6 +21,13 @@ defmodule QPBX.Core.Tenant do
     timestamps(type: :utc_datetime)
   end
 
+  # Names the platform uses under its base domain, or that people expect to be the domain
+  # owner's (the base domain may also be a website's): never a tenant's.
+  @reserved ~w(www portal sip provisioning pbx api admin mail smtp imap pop webmail mx ns ns1 ns2
+               ftp vpn autodiscover autoconfig status docs help support billing)
+
+  def reserved_slugs, do: @reserved
+
   def changeset(tenant, attrs, base_domain) do
     tenant
     |> cast(attrs, [
@@ -39,6 +46,7 @@ defmodule QPBX.Core.Tenant do
     |> validate_format(:slug, ~r/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/,
       message: "lowercase letters, digits and dashes, not starting or ending with a dash"
     )
+    |> validate_exclusion(:slug, @reserved, message: "is used by the platform; choose another")
     |> validate_inclusion(:locale, QPBX.Core.locales())
     |> validate_change(:timezone, &validate_timezone/2)
     |> validate_change(:limit_overrides, &validate_overrides/2)

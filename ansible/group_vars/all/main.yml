@@ -4,6 +4,9 @@
 qpbx_domain: pbx.example.com
 qpbx_portal_host: "portal.{{ qpbx_domain }}"
 qpbx_sip_host: "sip.{{ qpbx_domain }}"
+# Whether the base domain itself points at this server (false when it is a website elsewhere:
+# the per_host certificate then leaves it out; the installer sets it from DNS).
+qpbx_cert_bare_domain: true
 
 # Service IPs (dual-stack). Default: the host's primary addresses. Empty IPv6 = IPv4 only.
 qpbx_service_ipv4: "{{ ansible_default_ipv4.address }}"
