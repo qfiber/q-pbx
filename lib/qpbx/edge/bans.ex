@@ -92,16 +92,17 @@ defmodule QPBX.Edge.Bans do
 
   # A ban placed before Kamailio learned that the address is allowed (the allow list reloads a
   # few seconds after a change) is lifted: every ban on the platform SIP allowlist, and the
-  # whole-address ban of an office IP (its per-phone bans stay).
+  # whole-address ban of an office IP for failed logins to its own tenant (its per-phone bans
+  # stay). An office IP banned for another tenant's logins stays banned.
   defp lift_allowed(bans) do
-    Enum.reject(bans, fn {key, _reason} ->
+    Enum.reject(bans, fn {key, reason} ->
       [ip | port] = String.split(key, "|")
 
       lift? =
         case QPBX.Core.IP.parse(ip) do
           {:ok, tuple} ->
             QPBX.Firewall.allowlisted?(tuple, "sip") or
-              (port == [] and QPBX.Firewall.office_ip?(tuple))
+              (port == [] and QPBX.Firewall.office_ip?(tuple, tenant_of(reason)))
 
           _ ->
             false
@@ -116,8 +117,12 @@ defmodule QPBX.Edge.Bans do
     end)
   end
 
+  # Kamailio names the tenant whose logins failed in the reason ("auth failures <domain>").
+  defp tenant_of("auth failures " <> domain), do: QPBX.Core.tenant_id_for_domain(domain)
+  defp tenant_of(_reason), do: nil
+
   defp push(ip, reason, seconds) do
-    case QPBX.Firewall.ban(ip, reason, seconds, @actor) do
+    case QPBX.Firewall.ban(ip, reason, seconds, @actor, tenant_of(reason)) do
       {:ok, %{expires_at: until}} ->
         Logger.warning("edge: #{ip} blocked in the firewall until #{until} (#{reason})")
 

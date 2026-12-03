@@ -5,7 +5,9 @@ defmodule QPBX.Firewall.Sets do
 
   The base ruleset (Ansible `nftables` role) gives these sets their meaning:
   SSH is accepted only from `allow_ssh_*`; for SIP and HTTPS, `allow_*` is accepted before
-  `block_*` is dropped, so the allowlist always wins.
+  `block_*` is dropped, so the platform allowlist always wins. Tenant office IPs stay out of
+  the sets: they matter only to Kamailio (for their own tenant), and a platform block applies
+  to them.
   """
   alias QPBX.Firewall.Entry
 
@@ -26,6 +28,7 @@ defmodule QPBX.Firewall.Sets do
     empty = Map.new(all(), fn {name, _} -> {name, []} end)
 
     entries
+    |> Enum.reject(&(&1.level == "tenant"))
     |> Enum.flat_map(fn e ->
       for s <- scopes_of(e.scope), do: {"#{e.kind}_#{s}_#{e.family}", e.cidr}
     end)

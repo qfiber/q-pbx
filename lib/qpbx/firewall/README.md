@@ -14,10 +14,12 @@ SIP allow entries through a view (below).
 - `admin_allowed?(ip_tuple)`: may this address reach the platform administration (pages,
   login, platform API keys); see admin entries below
 - `allowlisted?(ip_tuple, scope)`: on the platform allowlist for that scope (or "all")
-- `ban(ip, reason, seconds, actor)`: automatic SIP block (`reason` "auto: ..."), extended by
-  later bans, never shortened; `{:ok, :allowlisted}` / `{:ok, :office_ip}` when the address is
-  allowed (never banned); `{:error, :invalid_address}`. Broadcasts `FirewallChanged`.
-- `office_ip?(ip_tuple)`: inside a tenant office IP entry
+- `ban(ip, reason, seconds, actor, office_tenant_id \\ nil)`: automatic SIP block (`reason`
+  "auto: ..."), extended by later bans, never shortened; `{:ok, :allowlisted}` on the platform
+  SIP allowlist, `{:ok, :office_ip}` inside an office IP entry of `office_tenant_id` (the tenant
+  whose logins failed); another tenant's office IP is blocked like any address;
+  `{:error, :invalid_address}`. Broadcasts `FirewallChanged`.
+- `office_ip?(ip_tuple, tenant_id)`: inside an office IP entry of that tenant (nil: false)
 - `unban(ip, actor)`: removes the automatic SIP block of an address (manual entries stay)
 - `sync_now/0`, `sync_status/0` (`%{at, errors, skipped}`), `helper_sets_flag/0`
 
@@ -35,7 +37,8 @@ it. Removing the last admin allow entry opens the administration to all again.
 **Sets:** `<kind>_<scope>_<v4|v6>`: 12 sets, listed by `QPBX.Firewall.Sets.all/0`. Scope
 `all` fills the ssh, sip and https sets; scope `admin` fills none. Meaning comes from the base ruleset (Ansible
 `nftables` role): SSH accepted only from `allow_ssh_*`; SIP/HTTPS `allow_*` accepted before
-`block_*` dropped (the allowlist wins).
+`block_*` dropped (the platform allowlist wins). Tenant entries stay out of the sets: they act
+only in Kamailio, for their own tenant, and a platform block applies to an office IP too.
 
 **Sync (`QPBX.Firewall.Sync`, one per node):** on every `FirewallChanged` event (cluster-wide
 PubSub) and every 60 s, replaces all 12 sets with the database's active entries. Expiring
@@ -52,7 +55,9 @@ socket: path, reconcile_interval: ms, reconcile_on_start: bool`.
 
 **Kamailio:** SIP allow entries (scope `sip` or `all`, not expired) are also a view,
 `kamailio.address`, for Kamailio's permissions module (group 1 platform, group 2 tenant
-office IPs); `QPBX.Edge` reloads it on `FirewallChanged` and every minute.
+office IPs with tag = tenant id; the view also carries the edge area's registration-trunk
+carrier addresses as groups 1000 + edge id); `QPBX.Edge` reloads it on `FirewallChanged` and
+every minute.
 
 **Gotchas:** the app never runs `nft`. Seed management IPs on install with
 `QPBX.Release.seed_management_ips/1`. Tests that create entries must wait for

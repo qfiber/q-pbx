@@ -214,6 +214,64 @@ defmodule QPBX.EdgeTest do
     assert rec["contact_addr"] == "[2001:db8::1]:5060"
   end
 
+  test "a registration trunk's addresses are its carrier's sources in Kamailio's address view",
+       %{platform: p} do
+    {:ok, trunk} =
+      Core.create_trunk(
+        p,
+        %{
+          name: "R",
+          auth_mode: "registration",
+          username: "acct",
+          password: "s3cret",
+          addresses: [%{host: "192.0.2.77"}, %{host: "unresolvable.invalid", priority: 2}]
+        },
+        @actor
+      )
+
+    {:ok, v6} =
+      Core.create_trunk(
+        p,
+        %{
+          name: "R6",
+          auth_mode: "registration",
+          username: "acct",
+          password: "s3cret",
+          addresses: [%{host: "2001:db8::50"}]
+        },
+        @actor
+      )
+
+    {:ok, _ip} =
+      Core.create_trunk(
+        p,
+        %{name: "I", auth_mode: "ip", addresses: [%{host: "192.0.2.9"}]},
+        @actor
+      )
+
+    kamailio([])
+    assert :ok = Registrations.sync()
+    assert_received {:rpc, "permissions.addressReload", []}
+
+    %{rows: rows} =
+      QPBX.Repo.query!(
+        "SELECT grp, ip_addr, mask FROM kamailio.address WHERE grp > 2 ORDER BY ip_addr"
+      )
+
+    assert rows == [
+             [1000 + trunk.edge_id, "192.0.2.77", 32],
+             [1000 + v6.edge_id, "2001:db8::50", 128]
+           ]
+
+    # Nothing changed: no reload. A disabled trunk leaves the view.
+    assert :ok = Registrations.sync()
+    refute_received {:rpc, "permissions.addressReload", []}
+    {:ok, _} = Core.update_trunk(p, trunk, %{enabled: false}, @actor)
+
+    assert %{rows: [["2001:db8::50"]]} =
+             QPBX.Repo.query!("SELECT ip_addr FROM kamailio.address WHERE grp > 2")
+  end
+
   test "without a configured Kamailio nothing is sent" do
     Application.put_env(:qpbx, QPBX.Edge, [])
     assert :ok = QPBX.Edge.reload("domains")
