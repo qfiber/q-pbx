@@ -5,6 +5,7 @@ defmodule QPBX.Web.Layouts do
   """
   use QPBX.Web, :html
   alias QPBX.Web.BuildInfo
+  alias QPBX.Web.Layouts.Nav
 
   # Embed all files in layouts/* within this module.
   # The default root.html.heex file contains the HTML
@@ -46,7 +47,7 @@ defmodule QPBX.Web.Layouts do
           <QPBX.Web.Logo.logo class="h-6 w-auto" />
         </a>
         <div class="flex-1" />
-        <.top_tools locale={@locale} />
+        <Nav.top_tools locale={@locale} />
       </header>
       <main class="px-4 py-10 sm:px-6">
         <div class="mx-auto max-w-3xl space-y-4">{render_slot(@inner_block)}</div>
@@ -60,7 +61,7 @@ defmodule QPBX.Web.Layouts do
   end
 
   def app(assigns) do
-    assigns = assign(assigns, :groups, nav_groups(assigns.current_account))
+    assigns = assign(assigns, :groups, Nav.nav_groups(assigns.current_account))
 
     ~H"""
     <div class="min-h-screen bg-base-200">
@@ -76,7 +77,7 @@ defmodule QPBX.Web.Layouts do
         "on-night fixed inset-y-0 start-0 z-40 flex flex-col w-72 bg-gradient-to-b from-night to-night-2 text-on-night",
         "transition-transform -translate-x-full rtl:translate-x-full peer-checked:translate-x-0! lg:translate-x-0!"
       ]}>
-        <.sidebar groups={@groups} current_account={@current_account} />
+        <Nav.sidebar groups={@groups} current_account={@current_account} />
       </aside>
       <div class="lg:ps-72 flex flex-col min-h-screen min-w-0">
         <header class="sticky top-0 z-20 flex items-center gap-2 h-14 px-4 sm:px-6 lg:px-10 bg-base-100/90 backdrop-blur border-b border-hairline">
@@ -88,13 +89,13 @@ defmodule QPBX.Web.Layouts do
           >
             <.icon name="hero-bars-3" class="size-5" />
           </label>
-          <a href={home(@current_account)} class="lg:hidden shrink-0" aria-label="Q-PBX">
+          <a href={Nav.home(@current_account)} class="lg:hidden shrink-0" aria-label="Q-PBX">
             <QPBX.Web.Logo.logo class="h-6 w-auto" />
           </a>
           <div class="flex-1" />
           <.link
             :if={@unread}
-            navigate={notifications_path(@current_account)}
+            navigate={Nav.notifications_path(@current_account)}
             class="btn btn-ghost btn-sm btn-square indicator"
             id="bell"
             aria-label={gettext("Notifications")}
@@ -108,7 +109,7 @@ defmodule QPBX.Web.Layouts do
               {@unread}
             </span>
           </.link>
-          <.top_tools locale={@locale} />
+          <Nav.top_tools locale={@locale} />
         </header>
 
         <main class="flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
@@ -131,113 +132,6 @@ defmodule QPBX.Web.Layouts do
         <span>{gettext("You will be signed out soon because of inactivity.")}</span>
         <button class="btn btn-sm" data-keepalive>{gettext("Stay signed in")}</button>
       </div>
-    </div>
-    """
-  end
-
-  attr :groups, :list, required: true
-  attr :current_account, :map, required: true
-
-  defp sidebar(assigns) do
-    ~H"""
-    <a
-      href={home(@current_account)}
-      class="block px-6 pt-6 pb-5"
-      id="home-logo"
-      aria-label="Q-PBX"
-    >
-      <QPBX.Web.Logo.logo class="h-8 w-auto" />
-    </a>
-    <nav
-      id="side-nav"
-      class="flex-1 overflow-y-auto px-3 pb-6 space-y-5"
-      aria-label={gettext("Main")}
-    >
-      <div :for={{title, links} <- @groups}>
-        <p class="px-3 mb-1.5 text-[0.7rem] font-semibold uppercase tracking-wider text-on-night-muted/70">
-          {title}
-        </p>
-        <.link
-          :for={{label, path, id, icon} <- links}
-          navigate={path}
-          id={id}
-          class="side-link"
-          data-exact={path in [~p"/app", ~p"/platform"]}
-        >
-          <.icon name={icon} class="side-icon" />
-          <span>{label}</span>
-        </.link>
-      </div>
-    </nav>
-    <div class="border-t border-white/10 p-3 space-y-1">
-      <div class="flex items-center gap-3 px-3 py-2">
-        <div class="size-9 shrink-0 rounded-full bg-accent-bright/20 text-accent-bright grid place-items-center font-semibold">
-          {initial(@current_account)}
-        </div>
-        <div class="min-w-0">
-          <p class="text-sm font-semibold truncate">{@current_account.name}</p>
-          <p class="text-xs text-on-night-muted truncate" dir="ltr">{@current_account.email}</p>
-        </div>
-      </div>
-      <.link navigate={account_path(@current_account)} class="side-link" id="account">
-        <.icon name="hero-user-circle" class="side-icon" />
-        <span>{gettext("My account")}</span>
-      </.link>
-      <.link href={~p"/logout"} method="delete" class="side-link" id="logout">
-        <.icon name="hero-arrow-right-start-on-rectangle" class="side-icon rtl:rotate-180" />
-        <span>{gettext("Log out")}</span>
-      </.link>
-      <.credit stacked class="px-3 pt-3 text-on-night-muted" />
-    </div>
-    """
-  end
-
-  attr :locale, :string, default: "en"
-
-  defp top_tools(assigns) do
-    ~H"""
-    <.language_menu locale={@locale} />
-    <.theme_toggle />
-    """
-  end
-
-  attr :locale, :string, default: "en"
-
-  # Every installed language, each in its own script: a menu that opens on focus (click, tap or
-  # keyboard) and closes when focus leaves, with no script.
-  defp language_menu(assigns) do
-    ~H"""
-    <div :if={length(QPBX.Web.Locale.options()) > 1} class="dropdown dropdown-end" id="language-menu">
-      <div
-        tabindex="0"
-        role="button"
-        class="btn btn-ghost btn-sm gap-1"
-        aria-label={gettext("Language")}
-        aria-haspopup="menu"
-      >
-        <.icon name="hero-language" class="size-4" />
-        <span lang={@locale}>{QPBX.Web.Locale.name(@locale)}</span>
-        <.icon name="hero-chevron-down" class="size-3 opacity-60" />
-      </div>
-      <ul
-        tabindex="0"
-        role="menu"
-        class="dropdown-content menu z-50 mt-1 w-48 max-h-80 overflow-y-auto flex-nowrap rounded-[10px] border border-hairline bg-base-100 p-1 shadow-card"
-      >
-        <li :for={{name, code} <- QPBX.Web.Locale.options()} role="none">
-          <a
-            href={~p"/locale/#{code}"}
-            lang={code}
-            role="menuitem"
-            id={"locale-#{code}"}
-            aria-current={code == @locale && "true"}
-            class={["justify-between", code == @locale && "font-semibold"]}
-          >
-            {name}
-            <.icon :if={code == @locale} name="hero-check" class="size-4 text-primary" />
-          </a>
-        </li>
-      </ul>
     </div>
     """
   end
@@ -380,7 +274,7 @@ defmodule QPBX.Web.Layouts do
 
       <section class="flex flex-col">
         <div class="flex justify-end items-center gap-2 p-4">
-          <.top_tools locale={@locale} />
+          <Nav.top_tools locale={@locale} />
         </div>
         <div class="flex-1 grid place-items-center px-4 pb-12">
           <div class="w-full max-w-md rounded-[12px] border border-hairline bg-base-100 shadow-card p-6 sm:p-8 space-y-5">
@@ -395,136 +289,6 @@ defmodule QPBX.Web.Layouts do
     <.flash_group flash={@flash} />
     """
   end
-
-  # The sidebar: pages grouped by what people come to do.
-  defp nav_groups(%QPBX.Core.PlatformAdmin{}) do
-    [
-      {gettext("Overview"),
-       [{gettext("Dashboard"), ~p"/platform", "nav-dashboard", "hero-squares-2x2"}]},
-      {gettext("Customers"),
-       [
-         {gettext("Tenants"), ~p"/platform/tenants", "nav-tenants", "hero-building-office-2"},
-         {gettext("Plans"), ~p"/platform/plans", "nav-plans", "hero-rectangle-stack"}
-       ]},
-      {gettext("Telephony"),
-       [
-         {gettext("Trunks"), ~p"/platform/trunks", "nav-trunks", "hero-server-stack"},
-         {gettext("Numbers"), ~p"/platform/numbers", "nav-dids", "hero-hashtag"},
-         {gettext("Numbering"), ~p"/platform/numbering", "nav-numbering", "hero-globe-alt"}
-       ]},
-      {gettext("Security"),
-       [
-         {gettext("SIP protection"), ~p"/platform/protection", "nav-protection",
-          "hero-shield-check"},
-         {gettext("Fraud protection"), ~p"/platform/fraud", "nav-fraud",
-          "hero-shield-exclamation"},
-         {gettext("Firewall"), ~p"/platform/firewall", "nav-firewall", "hero-fire"}
-       ]},
-      {gettext("Monitoring"),
-       [
-         {gettext("Server health"), ~p"/platform/health", "nav-health", "hero-heart"},
-         {gettext("Alerts"), ~p"/platform/alerts", "nav-alerts", "hero-bell-alert"},
-         {gettext("Audit log"), ~p"/platform/audit", "nav-audit", "hero-document-text"}
-       ]},
-      {gettext("Administration"),
-       [
-         {gettext("Settings"), ~p"/platform/settings", "nav-settings", "hero-cog-6-tooth"},
-         {gettext("Emails"), ~p"/platform/emails", "nav-emails", "hero-envelope"},
-         {gettext("Platform admins"), ~p"/platform/admins", "nav-admins", "hero-user-group"},
-         {gettext("API keys"), ~p"/platform/api-keys", "nav-api-keys", "hero-key"},
-         {gettext("Notifications"), ~p"/platform/notifications", "nav-notifications", "hero-bell"}
-       ]}
-    ]
-  end
-
-  defp nav_groups(%QPBX.Core.User{} = user) do
-    mine =
-      {gettext("Me"),
-       [
-         {gettext("Dashboard"), ~p"/app", "nav-home", "hero-squares-2x2"},
-         {gettext("My extension"), ~p"/app/me", "nav-me", "hero-phone"},
-         {gettext("Notifications"), ~p"/app/notifications", "nav-notifications", "hero-bell"}
-       ]}
-
-    if tenant_admin?(user) do
-      [
-        mine,
-        {gettext("Team"),
-         [
-           {gettext("Extensions"), ~p"/app/extensions", "nav-extensions",
-            "hero-phone-arrow-up-right"},
-           {gettext("Users"), ~p"/app/users", "nav-users", "hero-users"},
-           {gettext("Voicemail"), ~p"/app/voicemail", "nav-voicemail", "hero-inbox"},
-           {gettext("Calls"), ~p"/app/calls", "nav-calls", "hero-clock"},
-           {gettext("Recordings"), ~p"/app/recordings", "nav-recordings", "hero-microphone"},
-           {gettext("Faxes"), ~p"/app/faxes", "nav-faxes", "hero-document-text"}
-         ]},
-        {gettext("Routing"),
-         [
-           {gettext("Numbers"), ~p"/app/numbers", "nav-numbers", "hero-hashtag"},
-           {gettext("IVR menus"), ~p"/app/ivrs", "nav-ivrs", "hero-squares-2x2"},
-           {gettext("Fax boxes"), ~p"/app/fax-boxes", "nav-fax-boxes", "hero-printer"},
-           {gettext("Ring groups"), ~p"/app/ring-groups", "nav-ring-groups", "hero-user-group"},
-           {gettext("Time conditions"), ~p"/app/time-conditions", "nav-time-conditions",
-            "hero-clock"},
-           {gettext("Prompts"), ~p"/app/prompts", "nav-prompts", "hero-speaker-wave"},
-           {gettext("Call parking"), ~p"/app/parking", "nav-parking", "hero-pause-circle"},
-           {gettext("Feature codes"), ~p"/app/feature-codes", "nav-feature-codes",
-            "hero-hashtag"},
-           {gettext("Outbound routes"), ~p"/app/routes", "nav-routes", "hero-arrows-right-left"},
-           {gettext("Who can call what"), ~p"/app/dial-rules", "nav-dial-rules",
-            "hero-no-symbol"},
-           {gettext("Who can call in"), ~p"/app/incoming-rules", "nav-incoming-rules",
-            "hero-shield-check"},
-           {gettext("Mobile app"), ~p"/app/mobile-push", "nav-mobile-push",
-            "hero-device-phone-mobile"},
-           {gettext("Number format"), ~p"/app/number-format", "nav-number-format",
-            "hero-adjustments-horizontal"}
-         ]},
-        {gettext("Security"),
-         [
-           {gettext("Alerts"), ~p"/app/alerts", "nav-alerts", "hero-bell-alert"},
-           {gettext("Office IPs"), ~p"/app/office-ips", "nav-office-ips", "hero-building-office"},
-           {gettext("Audit log"), ~p"/app/audit", "nav-tenant-audit", "hero-document-text"}
-         ]},
-        {gettext("Integrations"),
-         [
-           {gettext("Webhooks"), ~p"/app/webhooks", "nav-webhooks", "hero-bolt"},
-           {gettext("API keys"), ~p"/app/api-keys", "nav-api-keys", "hero-key"},
-           {gettext("API explorer"), ~p"/v1/docs", "nav-api-docs", "hero-code-bracket"}
-         ]}
-      ]
-    else
-      # A user: their own recordings too.
-      {title, links} = mine
-
-      [
-        {title,
-         links ++
-           [
-             {gettext("Recordings"), ~p"/app/recordings", "nav-recordings", "hero-microphone"},
-             {gettext("Faxes"), ~p"/app/faxes", "nav-faxes", "hero-document-text"}
-           ]}
-      ]
-    end
-  end
-
-  defp initial(%{name: name}) when is_binary(name) and name != "",
-    do: name |> String.first() |> String.upcase()
-
-  defp initial(_), do: "?"
-
-  defp tenant_admin?(%QPBX.Core.User{} = user), do: QPBX.Core.User.role(user) == "tenant_admin"
-
-  defp notifications_path(%QPBX.Core.PlatformAdmin{}), do: ~p"/platform/notifications"
-  defp notifications_path(_), do: ~p"/app/notifications"
-
-  defp account_path(%QPBX.Core.PlatformAdmin{}), do: ~p"/platform/account"
-  defp account_path(_), do: ~p"/app/account"
-
-  defp home(%QPBX.Core.PlatformAdmin{}), do: ~p"/platform"
-  defp home(%QPBX.Core.User{}), do: ~p"/app"
-  defp home(_), do: ~p"/login"
 
   @doc """
   Shows the flash group with standard titles and content.

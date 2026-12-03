@@ -208,12 +208,14 @@ Tailwind colours. Fonts: IBM Plex Sans, Vazirmatn for Arabic (`priv/static/fonts
 `Layouts.app`: a night sidebar with the pages grouped by task (platform: overview, customers,
 telephony, security, monitoring, administration; tenant: me, team, routing, security,
 integrations), fixed on the reading-start side and sliding in on phones (a checkbox, no
-script); `app.js` marks the current page. A form placed on a page, in a page-level section or
+script; the sidebar, its page groups and the top tools are in `Layouts.Nav`); `app.js` marks
+the current page. A form placed on a page, in a page-level section or
 in that section's box is drawn as a card (`.page > form` and the rules beside it in
 `app.css`; search boxes excluded). `Layouts.auth`: the sign-in pages, a night panel beside the
 form card. Without an account `Layouts.app` is a plain page (the alert acknowledge page).
 `/app/account` and `/platform/account` (`QPBX.Web.Account.AccountLive`, everyone): name and
-language, password, 2FA (a new phone, on, off for tenant users), recovery codes, sessions.
+language, password, 2FA (a new phone, on, off for tenant users; drawn by `Account.AccountParts`),
+recovery codes, sessions.
 "Reset 2FA" sits beside "New setup link" on the users and admins lists
 (`POST /v1/users/:id/reset-2fa`, `/v1/tenants/:tenant_id/users/:id/reset-2fa`,
 `/v1/platform-admins/:id/reset-2fa`). `/platform/emails` (platform admins only): each email's subject and text per language with a
