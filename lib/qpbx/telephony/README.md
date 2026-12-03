@@ -79,7 +79,8 @@ come yet). Ring groups dial members' phones directly: no wake-up there.
 (`Router.outbound`: dial rules, the route, its trunks; each dial carries `trunk_id`), admits it
 (`Admission.admit_outbound`, left after), and per carrier `originate`s `&txfax(tiff)` with
 `origination_uuid` registered in `QPBX.Telephony.Registry` to follow its events, the box's
-number as `fax_ident`, the trunk's fax settings; a carrier failure moves to the next trunk,
+number as `fax_ident`, the trunk's fax settings (`QPBX.Telephony.FaxVars`, shared with
+received faxes); a carrier failure moves to the next trunk,
 busy and no answer end the try, 20 minutes at most. Billed seconds go to `Usage`. The result
 goes to `QPBX.Fax.outcome/2`; `{:retry, s}` schedules the next job. No call record (CDR) is
 written for a sent fax; the fax log is its record.

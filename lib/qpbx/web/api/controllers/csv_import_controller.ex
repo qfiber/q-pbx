@@ -109,7 +109,4 @@ defmodule QPBX.Web.Api.CSVImportController do
     do: "the first row must name the columns, number among them"
 
   defp message(_), do: "the file could not be read"
-
-  defp scope(conn), do: conn.assigns.current_scope
-  defp actor(conn), do: conn.assigns.api_key
 end

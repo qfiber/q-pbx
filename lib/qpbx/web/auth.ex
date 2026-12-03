@@ -46,7 +46,7 @@ defmodule QPBX.Web.Auth do
   end
 
   def log_in(conn, account) do
-    meta = %{ip: conn.remote_ip |> :inet.ntoa() |> to_string(), user_agent: user_agent(conn)}
+    meta = %{ip: QPBX.Core.IP.to_string(conn.remote_ip), user_agent: user_agent(conn)}
     {token, session} = Core.create_session(account, meta)
 
     conn

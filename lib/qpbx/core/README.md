@@ -7,7 +7,7 @@
 `SipCredential`, `Extension`, `Device`, `Trunk`, `TrunkAddress`, `Did`, `OutboundRoute`,
 `EmergencyRoute`, `NumberRule`, `NumberClass`, `ApiKey`; `Vault`, `Encrypted.Binary` (the
 Cloak field type, for other areas' encrypted columns), `Scope`, `KeyProvider`; `Numbers` and
-`Formats`).
+`Formats`, `IP`).
 Every changing function takes an `actor` (`%PlatformAdmin{}`, `%User{}`, `%ApiKey{}` or `{:system, name}`)
 and writes an audit entry in the same transaction. Each entry keeps names as they were
 (`actor_label` "Name (email)" or the API key's name, `target_label` the record's own name,
@@ -234,6 +234,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   extension_id, number}`, for `QPBX.Edge`'s registration reports).
 - `QPBX.Core.Numbers` (pure): `to_e164/2`, `display/2`, `classify/3`, `select_route/2`,
   `carrier_number/2`.
+- `QPBX.Core.IP`: IP addresses for every area: `parse/1` (strict), `address?/1`,
+  `to_string/1`, `parse_cidr/1` (canonical prefix), `in_cidr?/2`, `in_range?/2`.
 - `QPBX.Core.Formats`: the one email check (`email?/1`, `validate_email/3`) and the one short
   number check (2 to 6 digits, not starting with 0: `short_number?/1`,
   `validate_short_number/2`) for every area.

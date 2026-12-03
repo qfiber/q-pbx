@@ -60,7 +60,7 @@ defmodule QPBX.Web.Api.ProtectionController do
   def update(conn, params), do: reply(conn, Edge.update_settings(params, conn.assigns.api_key))
 
   # Bans are keyed by address and expire within hours: one list, no pages.
-  def bans(conn, _), do: json(conn, %{data: Schemas.render(Edge.list_bans()), next_cursor: nil})
+  def bans(conn, _), do: whole_list(conn, Edge.list_bans())
 
   def lift(conn, %{"key" => key}), do: reply(conn, Edge.lift_ban(key, conn.assigns.api_key))
   def fraud(conn, _), do: data(conn, Telephony.fraud_settings())

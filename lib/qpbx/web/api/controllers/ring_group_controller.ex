@@ -58,7 +58,4 @@ defmodule QPBX.Web.Api.RingGroupController do
         Core.delete_ring_group(scope(conn), Core.get_ring_group!(scope(conn), id), actor(conn)),
         204
       )
-
-  defp scope(conn), do: conn.assigns.current_scope
-  defp actor(conn), do: conn.assigns.api_key
 end

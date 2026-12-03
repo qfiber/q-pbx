@@ -108,6 +108,4 @@ defmodule QPBX.Web.Api.UserController do
   defp set_role(_, _, _), do: {:error, :unknown_role}
 
   defp find(conn, id), do: Enum.find(Core.list_tenant_users(scope(conn)), &(&1.id == id))
-  defp scope(conn), do: conn.assigns.current_scope
-  defp actor(conn), do: conn.assigns.api_key
 end

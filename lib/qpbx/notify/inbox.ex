@@ -210,27 +210,11 @@ defmodule QPBX.Notify.Inbox do
   end
 
   # A webhook's address is checked like event webhooks' (HTTPS, a public address).
-  defp check_url(%Ecto.Changeset{valid?: true, changes: %{address: url}} = cs) do
-    if Ecto.Changeset.get_field(cs, :kind) == "webhook" do
-      case QPBX.Integrations.check_destination(url) do
-        :ok ->
-          cs
-
-        {:error, {:blocked_address, _}} ->
-          Ecto.Changeset.add_error(cs, :address, "points to an internal address")
-
-        {:error, :nxdomain} ->
-          Ecto.Changeset.add_error(cs, :address, "has a host name that does not resolve")
-
-        {:error, _} ->
-          Ecto.Changeset.add_error(cs, :address, "is not a valid URL")
-      end
-    else
-      cs
-    end
+  defp check_url(cs) do
+    if Ecto.Changeset.get_field(cs, :kind) == "webhook",
+      do: QPBX.Integrations.validate_destination(cs, :address),
+      else: cs
   end
-
-  defp check_url(cs), do: cs
 
   ## Delivery log
 

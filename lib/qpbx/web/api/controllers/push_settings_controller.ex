@@ -85,6 +85,4 @@ defmodule QPBX.Web.Api.PushSettingsController do
       wait_seconds: s.wait_seconds,
       ringback: s.ringback
     }
-
-  defp scope(conn), do: conn.assigns.current_scope
 end

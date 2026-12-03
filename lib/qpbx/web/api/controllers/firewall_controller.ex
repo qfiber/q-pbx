@@ -76,7 +76,7 @@ defmodule QPBX.Web.Api.FirewallController do
     do:
       paged(
         conn,
-        Firewall.list_entries(level: "tenant", tenant_id: conn.assigns.current_scope.tenant_id),
+        Firewall.list_entries(level: "tenant", tenant_id: scope(conn).tenant_id),
         params
       )
 
@@ -86,7 +86,7 @@ defmodule QPBX.Web.Api.FirewallController do
       |> Map.take(~w(cidr reason))
       |> Map.merge(%{
         "level" => "tenant",
-        "tenant_id" => conn.assigns.current_scope.tenant_id,
+        "tenant_id" => scope(conn).tenant_id,
         "kind" => "allow",
         "scope" => "sip"
       })
@@ -99,7 +99,7 @@ defmodule QPBX.Web.Api.FirewallController do
       remove(
         conn,
         id,
-        &(&1.level == "tenant" and &1.tenant_id == conn.assigns.current_scope.tenant_id)
+        &(&1.level == "tenant" and &1.tenant_id == scope(conn).tenant_id)
       )
 
   # Platform changes guard the caller's own admin access; office IPs do not touch it.

@@ -50,4 +50,31 @@ defmodule QPBX.Web.Api.Helpers do
   @doc "Spec parameter for a query filter."
   def query(name, description, schema \\ %{type: "string"}),
     do: %{name: name, in: "query", description: description, schema: schema}
+
+  @doc """
+  A large collection paged in the database, newest first (`QPBX.Web.Api.Page.keyset/1`):
+  `fetch.(limit_plus_one, before)` returns the rows; `at` is their time field.
+  """
+  def keyset_paged(conn, params, at, fetch) do
+    with {:ok, limit, before} <- params |> Page.keyset() |> bad_request() do
+      {page, next} = fetch.(limit + 1, before) |> Page.next(limit, at)
+      Phoenix.Controller.json(conn, %{data: Schemas.render(page), next_cursor: next})
+    end
+  end
+
+  @doc "A list returned whole: the usual list body with no next page."
+  def whole_list(conn, items),
+    do: Phoenix.Controller.json(conn, %{data: Schemas.render(items), next_cursor: nil})
+
+  @doc "The request's scope (from its API key)."
+  def scope(conn), do: conn.assigns.current_scope
+
+  @doc "Who acts: the request's API key."
+  def actor(conn), do: conn.assigns.api_key
+
+  @doc "A text error from Core (a bad filter or cursor) as a 400; anything else passes through."
+  def bad_request({:error, message}) when is_binary(message),
+    do: {:error, {:bad_request, message}}
+
+  def bad_request(other), do: other
 end

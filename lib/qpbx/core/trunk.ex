@@ -90,7 +90,7 @@ defmodule QPBX.Core.Trunk do
   end
 
   defp family(host) do
-    case :inet.parse_strict_address(String.to_charlist(host)) do
+    case QPBX.Core.IP.parse(host) do
       {:ok, {_, _, _, _, _, _, _, _}} -> :v6
       _ -> :v4
     end

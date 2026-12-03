@@ -136,7 +136,4 @@ defmodule QPBX.Web.Api.IncomingRuleController do
     }
     |> Map.reject(fn {_, val} -> is_nil(val) end)
   end
-
-  defp scope(conn), do: conn.assigns.current_scope
-  defp actor(conn), do: conn.assigns.api_key
 end

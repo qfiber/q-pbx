@@ -5,7 +5,7 @@ defmodule QPBX.Firewall.Entry do
   """
   use Ecto.Schema
   import Ecto.Changeset
-  alias QPBX.Firewall.CIDR
+  alias QPBX.Core.IP
 
   @scopes ~w(ssh sip https all admin)
   @kinds ~w(allow block)
@@ -54,7 +54,7 @@ defmodule QPBX.Firewall.Entry do
         cs
 
       text ->
-        case CIDR.parse(text) do
+        case IP.parse_cidr(text) do
           {:ok, canonical, fam, len} ->
             cs
             |> put_change(:cidr, canonical)

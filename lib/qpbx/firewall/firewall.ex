@@ -5,9 +5,10 @@ defmodule QPBX.Firewall do
   """
   use Boundary, deps: [QPBX.Repo, QPBX.Core, QPBX.Events], exports: [Entry, Sync]
 
+  alias QPBX.Core.IP
   alias QPBX.Events
   alias QPBX.Events.FirewallChanged
-  alias QPBX.Firewall.{AdminAccess, CIDR, Entry, Sets, Store, Sync}
+  alias QPBX.Firewall.{AdminAccess, Entry, Sets, Store, Sync}
 
   defdelegate list_entries(opts \\ []), to: Store, as: :list
   defdelegate get_entry!(id), to: Store, as: :get!
@@ -43,7 +44,7 @@ defmodule QPBX.Firewall do
     Store.active_entries()
     |> Enum.any?(fn e ->
       e.level == "platform" and e.kind == "allow" and e.scope in [scope, "all"] and
-        CIDR.contains?(e.cidr, ip)
+        IP.in_cidr?(ip, e.cidr)
     end)
   end
 
@@ -53,8 +54,8 @@ defmodule QPBX.Firewall do
   `{:ok, :office_ip}` instead. Extends an existing ban. Broadcasts `FirewallChanged`.
   """
   def ban(ip, reason, seconds, actor) when is_binary(ip) and seconds > 0 do
-    with {:ok, tuple} <- :inet.parse_strict_address(String.to_charlist(ip)),
-         {:ok, canonical, _fam, _len} <- CIDR.parse(ip) do
+    with {:ok, tuple} <- IP.parse(ip),
+         {:ok, canonical, _fam, _len} <- IP.parse_cidr(ip) do
       cond do
         allowlisted?(tuple, "sip") ->
           {:ok, :allowlisted}
@@ -74,7 +75,7 @@ defmodule QPBX.Firewall do
 
   @doc "Removes the automatic SIP block of an address (a lifted ban); manual entries stay."
   def unban(ip, actor) when is_binary(ip) do
-    with {:ok, canonical, _, _} <- CIDR.parse(ip) do
+    with {:ok, canonical, _, _} <- IP.parse_cidr(ip) do
       deleted =
         for e <- Store.list(level: "platform"),
             e.kind == "block" and e.scope == "sip" and e.cidr == canonical and
@@ -92,7 +93,7 @@ defmodule QPBX.Firewall do
   @doc "Whether `ip` is inside a tenant's office IP entry."
   def office_ip?(ip) when is_tuple(ip) do
     Store.active_entries()
-    |> Enum.any?(&(&1.level == "tenant" and &1.kind == "allow" and CIDR.contains?(&1.cidr, ip)))
+    |> Enum.any?(&(&1.level == "tenant" and &1.kind == "allow" and IP.in_cidr?(ip, &1.cidr)))
   end
 
   @doc "Reconciles this node now; returns `%{at, errors, skipped}`."

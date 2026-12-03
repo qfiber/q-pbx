@@ -95,7 +95,4 @@ defmodule QPBX.Web.Api.NumberController do
           actor(conn)
         )
       )
-
-  defp scope(conn), do: conn.assigns.current_scope
-  defp actor(conn), do: conn.assigns.api_key
 end

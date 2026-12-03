@@ -101,7 +101,7 @@ defmodule QPBX.Web.Api.CallController do
   # sobelow_skip ["XSS.ContentType", "XSS.SendResp"]
   # The content type is fixed per format, never from the request.
   def trace(conn, %{"id" => id} = params) do
-    case Telephony.call_trace(conn.assigns.current_scope, id) do
+    case Telephony.call_trace(scope(conn), id) do
       nil ->
         {:error, :not_found}
 
@@ -167,33 +167,22 @@ defmodule QPBX.Web.Api.CallController do
   end
 
   def index(conn, params) do
-    case Page.keyset(params) do
-      {:ok, limit, before} ->
-        rows =
-          Telephony.search_cdrs(conn.assigns.current_scope, filters(params), tz(conn),
-            limit: limit + 1,
-            before: before
-          )
-
-        {page, next} = Page.next(rows, limit, :started_at)
-        json(conn, %{data: Schemas.render(page), next_cursor: next})
-
-      {:error, message} ->
-        {:error, {:bad_request, message}}
-    end
+    keyset_paged(conn, params, :started_at, fn limit, before ->
+      Telephony.search_cdrs(scope(conn), filters(params), tz(conn), limit: limit, before: before)
+    end)
   end
 
   def export(conn, params),
     do:
       QPBX.Web.CallsController.send_csv(
         conn,
-        conn.assigns.current_scope,
+        scope(conn),
         filters(params),
         tz(conn)
       )
 
   def history(conn, params),
-    do: QPBX.Web.HistoryController.send_csv(conn, conn.assigns.current_scope, params, tz(conn))
+    do: QPBX.Web.HistoryController.send_csv(conn, scope(conn), params, tz(conn))
 
   def usage(conn, params) do
     days =
@@ -202,7 +191,7 @@ defmodule QPBX.Web.Api.CallController do
         _ -> 31
       end
 
-    json(conn, %{data: Telephony.usage_daily(conn.assigns.current_scope, days), next_cursor: nil})
+    whole_list(conn, Telephony.usage_daily(scope(conn), days))
   end
 
   defp filters(params), do: Map.take(params, @filters)

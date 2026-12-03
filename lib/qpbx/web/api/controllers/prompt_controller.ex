@@ -103,11 +103,5 @@ defmodule QPBX.Web.Api.PromptController do
     do: reply(conn, Telephony.delete_prompt(scope(conn), id, conn.assigns.api_key), 204)
 
   def system(conn, _),
-    do:
-      json(conn, %{
-        data: for({path, _} <- Telephony.system_prompts(), do: %{path: path}),
-        next_cursor: nil
-      })
-
-  defp scope(conn), do: conn.assigns.current_scope
+    do: whole_list(conn, for({path, _} <- Telephony.system_prompts(), do: %{path: path}))
 end

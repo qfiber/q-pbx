@@ -5,7 +5,7 @@ defmodule QPBX.Firewall.AdminAccess do
   with one, only addresses inside an admin or `all` allow entry. Admin block entries refuse an
   address either way; an allow entry wins over a block, as everywhere in the firewall.
   """
-  alias QPBX.Firewall.CIDR
+  alias QPBX.Core.IP
 
   @spec allowed?(:inet.ip_address(), [map()]) :: boolean()
   def allowed?(ip, entries) do
@@ -23,6 +23,6 @@ defmodule QPBX.Firewall.AdminAccess do
     do:
       Enum.any?(
         entries,
-        &(&1.kind == kind and &1.scope in scopes and CIDR.contains?(&1.cidr, ip))
+        &(&1.kind == kind and &1.scope in scopes and IP.in_cidr?(ip, &1.cidr))
       )
 end

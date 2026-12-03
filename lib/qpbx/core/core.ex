@@ -31,6 +31,7 @@ defmodule QPBX.Core do
       NumberClass,
       Numbers,
       Formats,
+      IP,
       ApiKey,
       PlatformSettings,
       RingGroup,

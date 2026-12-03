@@ -9,6 +9,7 @@ defmodule QPBX.Integrations.Webhooks do
   alias Ecto.Multi
   alias QPBX.Core
   alias QPBX.Core.Scope
+  alias QPBX.Integrations.OutboundHTTP
   alias QPBX.Integrations.Webhooks.{Delivery, Endpoint, Event, Signature, Worker}
   alias QPBX.Repo
 
@@ -41,7 +42,7 @@ defmodule QPBX.Integrations.Webhooks do
     cs =
       %Endpoint{tenant_id: tid, secret: secret}
       |> Endpoint.changeset(attrs)
-      |> Endpoint.check_destination()
+      |> OutboundHTTP.validate_destination(:url)
 
     Scope.run(scope, fn ->
       with {:ok, e} <- Repo.insert(cs) do
@@ -59,7 +60,7 @@ defmodule QPBX.Integrations.Webhooks do
         actor
       ) do
     Scope.run(scope, fn ->
-      cs = e |> Endpoint.changeset(attrs) |> Endpoint.check_destination()
+      cs = e |> Endpoint.changeset(attrs) |> OutboundHTTP.validate_destination(:url)
 
       with {:ok, e} <- Repo.update(cs) do
         audit(actor, "webhook.update", e, cs.changes)

@@ -32,17 +32,4 @@ defmodule QPBX.Integrations.Webhooks.Endpoint do
     |> validate_subset(:event_types, QPBX.Integrations.Webhooks.Event.types())
     |> validate_format(:url, ~r{\Ahttps://}i, message: "must start with https://")
   end
-
-  @doc "On saving: the URL's host must be a public address now (checked again on every delivery)."
-  def check_destination(%Ecto.Changeset{valid?: true, changes: %{url: url}} = cs) do
-    case QPBX.Integrations.OutboundHTTP.check_destination(url) do
-      :ok -> cs
-      {:error, {:blocked_address, _}} -> add_error(cs, :url, "points to an internal address")
-      {:error, :nxdomain} -> add_error(cs, :url, "has a host name that does not resolve")
-      {:error, :https_required} -> add_error(cs, :url, "must start with https://")
-      {:error, _} -> add_error(cs, :url, "is not a valid URL")
-    end
-  end
-
-  def check_destination(cs), do: cs
 end

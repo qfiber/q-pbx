@@ -9,6 +9,7 @@ defmodule QPBX.Telephony.Call.FaxCall do
   require Logger
   alias QPBX.Storage
   alias QPBX.Telephony.ESL.Connection
+  alias QPBX.Telephony.FaxVars
 
   @vars ~w(fax_success fax_result_code fax_result_text fax_document_transferred_pages
            fax_document_total_pages fax_remote_station_id fax_ecm_used fax_transfer_rate)
@@ -19,20 +20,14 @@ defmodule QPBX.Telephony.Call.FaxCall do
   def start(%{box_id: box, number: number}, s) do
     File.mkdir_p!(Storage.temp_dir())
     path = Path.join(Storage.temp_dir(), "fax-#{Ecto.UUID.generate()}.tif")
-    ident = number |> to_string() |> String.replace(~r/[^0-9+]/, "") |> String.slice(0, 20)
 
     trunk = s.call.trunk_id && QPBX.Telephony.Cache.platform().trunks[s.call.trunk_id]
 
-    apps = [
-      {"answer", ""},
-      # The trunk's fax settings: T.38 when the sender switches to it (or asked for, mode t38;
-      # never with g711), ECM.
-      {"set", "fax_enable_t38=#{(trunk && trunk.fax_mode) != "g711"}"},
-      {"set", "fax_enable_t38_request=#{(trunk && trunk.fax_mode) == "t38"}"},
-      {"set", "fax_use_ecm=#{if trunk, do: trunk.ecm, else: true}"},
-      {"set", "fax_ident=#{ident}"},
-      {"rxfax", path}
-    ]
+    sets =
+      for var <- FaxVars.for_trunk(trunk) ++ ["fax_ident=#{FaxVars.ident(number)}"],
+          do: {"set", var}
+
+    apps = [{"answer", ""}] ++ sets ++ [{"rxfax", path}]
 
     Logger.info("call #{s.call.uuid}: receiving a fax for box #{box}")
 

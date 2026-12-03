@@ -8,8 +8,10 @@ client and webhooks (flows and CRM adapters come later).
 `:https_required`, `{:blocked_address, ip}`, `:nxdomain`, `:timeout`, `:too_large`,
 `:too_many_redirects`, `{:connect, reason}`, `{:http, reason}`). Options: `headers`, `body`,
 `timeout` (whole exchange, default 10 s), `connect_timeout` (5 s), `max_body` (1 MB),
-`max_redirects` (3). Exported: `QPBX.Integrations.Address` (`public?/1`, `allowed?/2`,
-`in_cidr?/2`).
+`max_redirects` (3). `check_destination/1` checks a URL without sending;
+`validate_destination/2` does it for a changeset field (webhook endpoints, alert webhooks) and
+turns a refusal into the field's error. Exported: `QPBX.Integrations.Address` (`public?/1`,
+`allowed?/2`, `in_cidr?/2`; the range math is `QPBX.Core.IP`'s).
 
 **What it guarantees:**
 - HTTPS only, always (no setting turns plain HTTP on); no credentials in the URL.

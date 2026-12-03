@@ -112,7 +112,8 @@ them. A device's SIP password is shown once, after creation or reset.
   associations nest (`extras/1` adds a few derived values: a device's SIP username, a user's
   role, a route's trunk ids).
 - Controllers use `QPBX.Web.Api.Helpers` (`op/5` one-line descriptions, `data/3`, `paged/3`,
-  `reply/3`, `query/3`). Each calls the same public functions the portal page does.
+  `reply/3`, `query/3`, `keyset_paged/4` for call records, the audit log and deliveries,
+  `whole_list/2`, `scope/1`, `actor/1`, `bad_request/1`). Each calls the same public functions the portal page does.
 - Routes (`router.ex`, one `/v1` scope behind the key pipeline): platform `tenants` (with
   users, setup links, sign-out), `plans`, `trunks`, `numbers` (add, assign, remove),
   `number-classes`, `emergency-routes`, `firewall`, `protection` (+ `bans`), `fraud`

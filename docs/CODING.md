@@ -114,6 +114,8 @@ here in the same change.
 | Need | Use |
 | --- | --- |
 | Reply from a Core result (200/201/204/404/422) | `Api.Helpers.reply/3`, `data/3`, `paged/4` |
+| A list paged in the database; a list returned whole | `Api.Helpers.keyset_paged/4`, `whole_list/2` |
+| The request's scope and actor; a text error as 400 | `Api.Helpers.scope/1`, `actor/1`, `bad_request/1` |
 | Errors | `Api.Fallback` (return the error tuple), `Api.Error.send/5` for anything else |
 | Pages and cursors | `Api.Page` |
 | OpenAPI | `Api.Schemas`, `Helpers.op/5`, `query/3` |
@@ -130,8 +132,10 @@ here in the same change.
 | Phone numbers: check, convert, classify | `Core.E164`, `Core.Numbers` |
 | Extension or group number free in the tenant | `Core.Dialable.free/4` |
 | A destination is valid and the tenant's | `Core.Destination.validate/3` |
-| HTTP to an address a tenant chose | `Integrations.OutboundHTTP.request/3`, `check_destination/1` |
-| Address public or private, CIDR | `Firewall.CIDR` (`parse/1`, `contains?/2`), `Integrations.Address` |
+| HTTP to an address a tenant chose | `Integrations.OutboundHTTP.request/3`; saving one: `Integrations.validate_destination/2` |
+| IP addresses and prefixes (parse, text, ranges) | `Core.IP` |
+| Address public (outbound requests) | `Integrations.Address` |
+| Fax variables (T.38, ECM, station id) | `Telephony.FaxVars` |
 | Kamailio | `Edge.rpc/2`, `Edge.reload/1` |
 | FreeSWITCH commands | `Telephony.Esl.Connection.api/1`, `bgapi/1` |
 | Files (encrypted) | `QPBX.Storage` |
@@ -182,12 +186,16 @@ its tests; tick it off here when it lands.
    checks. Not changed on purpose: the audited writes in `own_account` (a transaction that keeps
    secrets out of the log), `sessions` (no line when nothing ended) and `webhooks` (outside
    Core, through `Core.audit/4`); the two checks in `Dialable` (a number taken, not ownership).
-5. [ ] **Network and API:**
-   - One CIDR implementation (`Integrations.Address` and `Firewall.CIDR` do the same math).
-   - `CIDR.parse_ip/1` for the 7 ad-hoc `:inet.parse_*` calls.
-   - `OutboundHTTP.validate_url/2` for the 3 https checks and 2 error mappings.
-   - `scope/1`, `actor/1`, keyset paging and `bad_request/1` into `Api.Helpers` (21 controllers).
-   - Fax channel variables in one place (`fax_dial.ex`, `call/fax_call.ex`).
+5. [x] **Network and API** (2026-12-03): `Core.IP` replaces `Firewall.CIDR` and the range math
+   in `Integrations.Address`, and parses or prints addresses in 9 more places;
+   `Integrations.validate_destination/2` for the two URL checks on save; `Api.Helpers` gets
+   `scope/1`, `actor/1`, `bad_request/1` (22 controllers), `keyset_paged/4` (3) and
+   `whole_list/2` (8); `Telephony.FaxVars` for faxes sent and received (the station id now cut
+   to 20 characters both ways). Lab: webhooks 10/10, fax 9/9, admin pages 11/11. Not changed
+   on purpose: the three loose `:inet.parse_address` calls (the outbound request check among
+   them; strict parsing would change which inputs count as addresses), the push URL check
+   (Core's own rule: no query, no login) and `Diagnosis`'s private-address test (a NAT
+   question, not the outbound blocklist).
 6. [ ] **Scripts:**
    - A shared Python module `lab/lib/qpbx_lab.py` (`check`, `app`, `ssh`, `api`, `wait`, SIP
      digest, `sipp`), replacing 24 copies of `check`, 23 of `app` and 11 of `ssh`; `ci/calls/run.py`
@@ -195,6 +203,8 @@ its tests; tick it off here when it lands.
    - `rpc`, `shot` and `signIn` into `lib.mjs`.
    - A `lab/lib/lab.sh` for the ssh options and retry loops.
    - ruff and ShellCheck in CI.
+   - Six phase 3 scripts reach `portal.pbx.lab.test` by name, which needs a hosts file; the
+     shared module should take the server's address and send the name as `Host`.
 7. [ ] **Ansible:**
    - Check and fix the two "Restart postgresql" handlers (roles `backup` and `postgres`) that
      share a name but restart different units; only one of them runs.

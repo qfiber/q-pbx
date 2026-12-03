@@ -5,7 +5,7 @@ defmodule QPBX.Integrations.Address do
   and documentation ranges, and every IPv6 form that carries an IPv4 address (mapped,
   compatible, NAT64, 6to4, Teredo), so no form of an inside address gets through.
   """
-  import Bitwise
+  alias QPBX.Core.IP
 
   @v4 [
     {{0, 0, 0, 0}, 8},
@@ -53,38 +53,7 @@ defmodule QPBX.Integrations.Address do
   def public?({_, _, _, _, _, _, _, _} = ip), do: not Enum.any?(@v6, &in_range?(ip, &1))
 
   @doc ~s[`"10.0.0.0/8"` or `"2001:db8::1"` (one address) contains `ip`; malformed: false.]
-  def in_cidr?(ip, cidr) when is_binary(cidr) do
-    {addr, len} =
-      case String.split(cidr, "/", parts: 2) do
-        [a, l] -> {a, Integer.parse(l)}
-        [a] -> {a, :all}
-      end
+  def in_cidr?(ip, cidr) when is_binary(cidr), do: IP.in_cidr?(ip, cidr)
 
-    with {:ok, net} <- :inet.parse_strict_address(String.to_charlist(addr)),
-         len when is_integer(len) <- prefix(len, net) do
-      in_range?(ip, {net, len})
-    else
-      _ -> false
-    end
-  end
-
-  defp prefix(:all, net), do: bits(net)
-  defp prefix({n, ""}, net) when n >= 0, do: if(n <= bits(net), do: n)
-  defp prefix(_, _), do: nil
-
-  defp in_range?(ip, {net, len}) when tuple_size(ip) == tuple_size(net) do
-    size = bits(ip)
-    mask = (1 <<< size) - (1 <<< (size - len))
-    band(int(ip), mask) == band(int(net), mask)
-  end
-
-  defp in_range?(_, _), do: false
-
-  defp bits(ip) when tuple_size(ip) == 4, do: 32
-  defp bits(_), do: 128
-
-  defp int({a, b, c, d}), do: (a <<< 24) + (b <<< 16) + (c <<< 8) + d
-
-  defp int(ip) when tuple_size(ip) == 8,
-    do: ip |> Tuple.to_list() |> Enum.reduce(0, &((&2 <<< 16) + &1))
+  defp in_range?(ip, range), do: IP.in_range?(ip, range)
 end

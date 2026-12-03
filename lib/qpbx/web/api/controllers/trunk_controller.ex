@@ -68,6 +68,4 @@ defmodule QPBX.Web.Api.TrunkController do
         Core.delete_trunk(scope(conn), Core.get_trunk!(scope(conn), id), conn.assigns.api_key),
         204
       )
-
-  defp scope(conn), do: conn.assigns.current_scope
 end

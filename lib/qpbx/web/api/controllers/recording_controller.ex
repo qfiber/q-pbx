@@ -192,6 +192,4 @@ defmodule QPBX.Web.Api.RecordingController do
 
   def record(conn, _),
     do: reply(conn, {:error, {:bad_request, ~s(action must be "start" or "stop")}})
-
-  defp scope(conn), do: conn.assigns.current_scope
 end

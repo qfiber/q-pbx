@@ -106,7 +106,7 @@ defmodule QPBX.Web.Api.VoicemailController do
 
   def greetings(conn, %{"extension_id" => id}) do
     kinds = Telephony.greetings(scope(conn), ext!(conn, id))
-    json(conn, %{data: Schemas.render(kinds), next_cursor: nil})
+    whole_list(conn, kinds)
   end
 
   def put_greeting(conn, %{"extension_id" => id, "kind" => kind}) do
@@ -160,6 +160,4 @@ defmodule QPBX.Web.Api.VoicemailController do
   def link_age, do: @link_age
 
   defp ext!(conn, id), do: Core.get_extension!(scope(conn), id).id
-  defp scope(conn), do: conn.assigns.current_scope
-  defp actor(conn), do: conn.assigns.api_key
 end

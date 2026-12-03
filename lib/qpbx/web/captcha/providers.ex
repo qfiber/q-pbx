@@ -12,7 +12,7 @@ defmodule QPBX.Web.Captcha.Turnstile do
         form: [
           secret: Captcha.config()[:secret],
           response: token,
-          remoteip: :inet.ntoa(ip) |> to_string()
+          remoteip: QPBX.Core.IP.to_string(ip)
         ]
       ],
       &(&1["success"] == true)

@@ -158,7 +158,4 @@ defmodule QPBX.Web.Api.FaxController do
 
   def delete(conn, %{"id" => id}),
     do: reply(conn, QPBX.Fax.delete(scope(conn), id, actor(conn)), 204)
-
-  defp scope(conn), do: conn.assigns.current_scope
-  defp actor(conn), do: conn.assigns.api_key
 end

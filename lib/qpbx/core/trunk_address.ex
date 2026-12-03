@@ -33,7 +33,7 @@ defmodule QPBX.Core.TrunkAddress do
   end
 
   defp validate_host(:host, host) do
-    ip? = match?({:ok, _}, :inet.parse_strict_address(String.to_charlist(host)))
+    ip? = QPBX.Core.IP.address?(host)
 
     name? =
       Regex.match?(

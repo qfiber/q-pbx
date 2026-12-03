@@ -994,7 +994,9 @@ Kamailio gets its real config.
   done: `Core.Owned` (ownership of typed ids), rules audited through `Core.Changes` (an update's
   entry now lists what changed), `Core.Formats` (email, short numbers; the email checks that
   accepted a trailing newline are gone, and the remaining forms say "must be a valid email").
-  Next: roadmap item 5 (network and API).
+  Item 5 done: `Core.IP` (one parser and range check), `Integrations.validate_destination/2`,
+  shared API controller helpers, `Telephony.FaxVars`; lab: webhooks, fax both ways and admin
+  pages pass. Next: roadmap item 6 (scripts).
 
 - Sizing (done, 2026-12-03, before 4-26): measured on 1 vCPU / 1 GB (Debian 13, no swap). The
   installer works (peak 742 MB), the call suite passes 52/53 (one recording check slower than

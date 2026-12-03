@@ -19,21 +19,15 @@ defmodule QPBX.Web.Api.AuditController do
       )
 
   def index(conn, params) do
-    with {:ok, limit, before} <- Page.keyset(params) |> bad_request() do
-      rows =
-        case conn.assigns.current_scope do
-          %{kind: :tenant} = scope ->
-            Core.list_my_audit_logs(scope, limit + 1, before)
+    keyset_paged(conn, params, :inserted_at, fn limit, before ->
+      case scope(conn) do
+        %{kind: :tenant} = scope ->
+          Core.list_my_audit_logs(scope, limit, before)
 
-          _ ->
-            Core.list_audit_logs(
-              [limit: limit + 1, before: before] ++ tenant(params["tenant_id"])
-            )
-        end
-
-      {page, next} = Page.next(rows, limit, :inserted_at)
-      json(conn, %{data: Schemas.render(page), next_cursor: next})
-    end
+        _ ->
+          Core.list_audit_logs([limit: limit, before: before] ++ tenant(params["tenant_id"]))
+      end
+    end)
   end
 
   defp tenant(nil), do: []
@@ -44,9 +38,4 @@ defmodule QPBX.Web.Api.AuditController do
       :error -> [tenant_id: Ecto.UUID.generate()]
     end
   end
-
-  defp bad_request({:error, message}) when is_binary(message),
-    do: {:error, {:bad_request, message}}
-
-  defp bad_request(ok), do: ok
 end

@@ -130,13 +130,10 @@ defmodule QPBX.Web.Api.AlertController do
 
   def index(conn, params),
     do:
-      json(conn, %{
-        data:
-          Schemas.render(
-            Notify.list_alerts(scope(conn), Map.take(params, ~w(state category severity)), 200)
-          ),
-        next_cursor: nil
-      })
+      whole_list(
+        conn,
+        Notify.list_alerts(scope(conn), Map.take(params, ~w(state category severity)), 200)
+      )
 
   def show(conn, %{"id" => id}) do
     case Notify.get_alert(scope(conn), id) do
@@ -157,10 +154,7 @@ defmodule QPBX.Web.Api.AlertController do
         {:error, :not_found}
 
       _ ->
-        json(conn, %{
-          data: Schemas.render(Notify.list_alert_deliveries(scope(conn), id)),
-          next_cursor: nil
-        })
+        whole_list(conn, Notify.list_alert_deliveries(scope(conn), id))
     end
   end
 
@@ -176,11 +170,7 @@ defmodule QPBX.Web.Api.AlertController do
   def test(_conn, _), do: {:error, {:bad_request, "category is required"}}
 
   def channels(conn, _),
-    do:
-      json(conn, %{
-        data: Schemas.render(Notify.list_alert_channels(scope(conn))),
-        next_cursor: nil
-      })
+    do: whole_list(conn, Notify.list_alert_channels(scope(conn)))
 
   def create_channel(conn, params) do
     with {:ok, ch, secret} <- Notify.create_alert_channel(scope(conn), params, actor(conn)),
@@ -208,7 +198,4 @@ defmodule QPBX.Web.Api.AlertController do
   end
 
   def put_rules(_conn, _), do: {:error, {:bad_request, "categories must be a list"}}
-
-  defp scope(conn), do: conn.assigns.current_scope
-  defp actor(conn), do: conn.assigns.api_key
 end

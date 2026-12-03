@@ -4,7 +4,7 @@ defmodule QPBX.FirewallTest do
   import QPBX.Fixtures
   alias QPBX.Core.AuditLog
   alias QPBX.Firewall
-  alias QPBX.Firewall.{CIDR, Sets, Sync}
+  alias QPBX.Firewall.{Sets, Sync}
 
   @actor {:system, "test"}
 
@@ -29,40 +29,6 @@ defmodule QPBX.FirewallTest do
       )
 
     e
-  end
-
-  describe "CIDR.parse/1" do
-    test "canonicalizes addresses and prefixes" do
-      assert {:ok, "203.0.113.7", :v4, 32} = CIDR.parse("203.0.113.7")
-      assert {:ok, "10.0.0.0/8", :v4, 8} = CIDR.parse("10.1.2.3/8")
-      assert {:ok, "2001:db8::/32", :v6, 32} = CIDR.parse("2001:DB8:1::5/32")
-      assert {:ok, "2001:db8::1", :v6, 128} = CIDR.parse(" 2001:db8::1 ")
-    end
-
-    test "contains?/2 checks membership, per family" do
-      assert CIDR.contains?("198.51.100.0/24", {198, 51, 100, 77})
-      refute CIDR.contains?("198.51.100.0/24", {198, 51, 101, 1})
-      assert CIDR.contains?("2001:db8::/32", {0x2001, 0xDB8, 1, 0, 0, 0, 0, 1})
-      refute CIDR.contains?("2001:db8::/32", {198, 51, 100, 1})
-      assert CIDR.contains?("203.0.113.7", {203, 0, 113, 7})
-      refute CIDR.contains?("garbage", {203, 0, 113, 7})
-    end
-
-    test "refuses everything else" do
-      for bad <- [
-            "",
-            "1.2.3",
-            "999.1.1.1",
-            "1.2.3.4/33",
-            "1.2.3.4/x",
-            "1.2.3.4/8/8",
-            "fe80::1%eth0",
-            "host.example",
-            "1.2.3.4; drop"
-          ] do
-        assert CIDR.parse(bad) == :error, bad
-      end
-    end
   end
 
   describe "entries" do

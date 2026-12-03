@@ -117,11 +117,9 @@ defmodule QPBX.Web.Api.WebhookController do
 
   def deliveries(conn, %{"id" => id} = params) do
     with_endpoint(conn, id, fn e ->
-      with {:ok, limit, before} <- Page.keyset(params) |> bad_request() do
-        rows = Integrations.list_webhook_deliveries(scope(conn), e, limit + 1, before)
-        {page, next} = Page.next(rows, limit, :inserted_at)
-        json(conn, %{data: Schemas.render(page), next_cursor: next})
-      end
+      keyset_paged(conn, params, :inserted_at, fn limit, before ->
+        Integrations.list_webhook_deliveries(scope(conn), e, limit, before)
+      end)
     end)
   end
 
@@ -145,12 +143,4 @@ defmodule QPBX.Web.Api.WebhookController do
       e -> fun.(e)
     end
   end
-
-  defp bad_request({:error, message}) when is_binary(message),
-    do: {:error, {:bad_request, message}}
-
-  defp bad_request(ok), do: ok
-
-  defp scope(conn), do: conn.assigns.current_scope
-  defp actor(conn), do: conn.assigns.api_key
 end

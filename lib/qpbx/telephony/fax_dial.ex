@@ -8,7 +8,7 @@ defmodule QPBX.Telephony.FaxDial do
   answer end the try. Returns the result for `QPBX.Fax.outcome/2`.
   """
   require Logger
-  alias QPBX.Telephony.{Admission, Cache, Router, Usage}
+  alias QPBX.Telephony.{Admission, Cache, FaxVars, Router, Usage}
   alias QPBX.Telephony.ESL.Connection
 
   @registry QPBX.Telephony.Registry
@@ -65,16 +65,15 @@ defmodule QPBX.Telephony.FaxDial do
 
     trunk = platform.trunks[action[:trunk_id]] || %{fax_mode: "t38", ecm: true}
 
+    ident = FaxVars.ident(fax.from)
+
     vars =
       Enum.join(
         [
           "origination_uuid=#{uuid}",
           "ignore_early_media=true",
-          "fax_ident=#{ident(fax.from)}",
-          "fax_header=#{ident(fax.from)}",
-          "fax_use_ecm=#{trunk.ecm}",
-          "fax_enable_t38=#{trunk.fax_mode != "g711"}",
-          "fax_enable_t38_request=#{trunk.fax_mode == "t38"}"
+          "fax_ident=#{ident}",
+          "fax_header=#{ident}" | FaxVars.for_trunk(trunk)
         ],
         ","
       )
@@ -95,9 +94,6 @@ defmodule QPBX.Telephony.FaxDial do
       _ -> Map.delete(result, :carrier_failure)
     end
   end
-
-  defp ident(nil), do: ""
-  defp ident(number), do: String.replace(number, ~r/[^0-9+]/, "")
 
   defp follow(uuid, st, started) do
     left = @max_ms - (System.monotonic_time(:millisecond) - started)

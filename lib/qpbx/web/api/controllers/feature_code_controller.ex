@@ -41,8 +41,6 @@ defmodule QPBX.Web.Api.FeatureCodeController do
     end
   end
 
-  defp scope(conn), do: conn.assigns.current_scope
-
   defp problem({name, {msg, opts}}),
     do:
       "#{name} " <>

@@ -98,7 +98,7 @@ defmodule QPBX.Edge.Bans do
       [ip | port] = String.split(key, "|")
 
       lift? =
-        case :inet.parse_strict_address(String.to_charlist(ip)) do
+        case QPBX.Core.IP.parse(ip) do
           {:ok, tuple} ->
             QPBX.Firewall.allowlisted?(tuple, "sip") or
               (port == [] and QPBX.Firewall.office_ip?(tuple))

@@ -21,7 +21,7 @@ defmodule QPBX.Web.RealIP do
   def client_ip(peer, headers) do
     with true <- loopback?(peer),
          [value] <- for({"x-real-ip", v} <- headers, do: v),
-         {:ok, ip} <- :inet.parse_strict_address(String.to_charlist(String.trim(value))) do
+         {:ok, ip} <- QPBX.Core.IP.parse(value) do
       ip
     else
       _ -> peer

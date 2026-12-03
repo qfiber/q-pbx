@@ -67,7 +67,7 @@ defmodule QPBX.Web.Api.LiveCallController do
 
   def create(conn, %{"extension_id" => ext_id, "to" => to}) do
     with {:ok, call_id} <-
-           Telephony.originate(conn.assigns.current_scope, ext_id, to, conn.assigns.api_key),
+           Telephony.originate(scope(conn), ext_id, to, conn.assigns.api_key),
          do: conn |> put_status(202) |> json(%{data: %{call_id: call_id}})
   end
 
@@ -75,21 +75,19 @@ defmodule QPBX.Web.Api.LiveCallController do
 
   def index(conn, _),
     do:
-      json(conn, %{
-        data:
-          Telephony.list_live_calls(conn.assigns.current_scope)
-          |> Enum.map(&Map.delete(&1, :tenant_id)),
-        next_cursor: nil
-      })
+      whole_list(
+        conn,
+        conn |> scope() |> Telephony.list_live_calls() |> Enum.map(&Map.delete(&1, :tenant_id))
+      )
 
   def hangup(conn, %{"id" => id}),
-    do: reply(conn, Telephony.hangup_call(conn.assigns.current_scope, id, conn.assigns.api_key))
+    do: reply(conn, Telephony.hangup_call(scope(conn), id, conn.assigns.api_key))
 
   def transfer(conn, %{"id" => id, "to" => to}),
     do:
       reply(
         conn,
-        Telephony.transfer_call(conn.assigns.current_scope, id, to, conn.assigns.api_key)
+        Telephony.transfer_call(scope(conn), id, to, conn.assigns.api_key)
       )
 
   def transfer(_conn, _), do: {:error, {:bad_request, "to is required"}}

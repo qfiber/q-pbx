@@ -70,6 +70,33 @@ defmodule QPBX.Integrations.OutboundHTTP do
          do: :ok
   end
 
+  @doc """
+  For saving a URL a tenant typed: when `field` changed, `check_destination/1` on it, its
+  refusal as the field's error. Every request checks again.
+  """
+  def validate_destination(%Ecto.Changeset{valid?: true} = cs, field) do
+    case Ecto.Changeset.get_change(cs, field) do
+      nil -> cs
+      url -> url |> check_destination() |> destination_error(cs, field)
+    end
+  end
+
+  def validate_destination(cs, _field), do: cs
+
+  defp destination_error(:ok, cs, _field), do: cs
+
+  defp destination_error({:error, reason}, cs, field) do
+    message =
+      case reason do
+        {:blocked_address, _} -> "points to an internal address"
+        :nxdomain -> "has a host name that does not resolve"
+        :https_required -> "must start with https://"
+        _ -> "is not a valid URL"
+      end
+
+    Ecto.Changeset.add_error(cs, field, message)
+  end
+
   defp follow(method, url, headers, body, opts, deadline, hops) do
     with {:ok, uri} <- check_url(url),
          {:ok, ip} <- resolve(uri.host, opts, deadline),
@@ -124,7 +151,7 @@ defmodule QPBX.Integrations.OutboundHTTP do
       {:ok, [first | _] = ips} ->
         case Enum.reject(ips, &Address.allowed?(&1, opts[:allow_cidrs] || [])) do
           [] -> {:ok, first}
-          [bad | _] -> {:error, {:blocked_address, bad |> :inet.ntoa() |> to_string()}}
+          [bad | _] -> {:error, {:blocked_address, QPBX.Core.IP.to_string(bad)}}
         end
 
       error ->

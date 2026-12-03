@@ -134,7 +134,4 @@ defmodule QPBX.Web.Api.TimeConditionController do
 
   def delete_holiday(conn, %{"id" => id}),
     do: reply(conn, Core.delete_holiday(scope(conn), id, actor(conn)), 204)
-
-  defp scope(conn), do: conn.assigns.current_scope
-  defp actor(conn), do: conn.assigns.api_key
 end

@@ -8,7 +8,7 @@ defmodule QPBX.Core.LoginGuard do
   """
   import Ecto.Query
   require Logger
-  alias QPBX.Core.Audit
+  alias QPBX.Core.{Audit, IP}
   alias QPBX.Repo
 
   @limit 5
@@ -130,7 +130,7 @@ defmodule QPBX.Core.LoginGuard do
   defp alert(kind, ip, account, detail \\ nil) do
     QPBX.Events.publish(%QPBX.Events.LoginAlert{
       kind: kind,
-      ip: if(is_tuple(ip), do: ip |> :inet.ntoa() |> to_string(), else: ip),
+      ip: IP.to_string(ip),
       account_type:
         account &&
           if(match?(%QPBX.Core.PlatformAdmin{}, account), do: "platform_admin", else: "user"),
@@ -141,7 +141,7 @@ defmodule QPBX.Core.LoginGuard do
     })
   end
 
-  defp ip_key(ip) when is_tuple(ip), do: "ip:" <> (ip |> :inet.ntoa() |> to_string())
+  defp ip_key(ip) when is_tuple(ip), do: "ip:" <> IP.to_string(ip)
   defp ip_key(ip) when is_binary(ip), do: "ip:" <> ip
   defp future?(at), do: DateTime.compare(at, DateTime.utc_now()) == :gt
   defp now, do: DateTime.utc_now() |> DateTime.truncate(:second)
