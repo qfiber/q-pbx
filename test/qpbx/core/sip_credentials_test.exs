@@ -12,12 +12,22 @@ defmodule QPBX.Core.SipCredentialsTest do
     %{tenant: tenant, scope: Core.scope_for(user_fixture(tenant, "tenant_admin"))}
   end
 
-  test "creating a credential returns a generated password once and stores only HA1", %{
+  # A login as devices make them: an extension's device, named after the extension number.
+  defp login(scope, number) do
+    {:ok, e} = Core.create_extension(scope, %{number: number, name: "E#{number}"}, @actor)
+    {:ok, d, password} = Core.add_device(scope, e, %{label: "", kind: "softphone"}, @actor)
+    {d, d.sip_credential, password}
+  end
+
+  defp logins(scope),
+    do: Core.list_extensions(scope) |> Enum.flat_map(&Core.get_extension!(scope, &1.id).devices)
+
+  test "a device's login gets a generated password once; only HA1 is stored", %{
     tenant: t,
     scope: scope
   } do
     QPBX.Events.subscribe(SipCredentialsChanged)
-    assert {:ok, cred, password} = Core.create_sip_credential(scope, %{username: "101"}, @actor)
+    {_, cred, password} = login(scope, "101")
     assert String.length(password) == 24
     assert password =~ ~r/\A[A-HJ-NP-Za-km-z2-9]+\z/
 
@@ -32,25 +42,22 @@ defmodule QPBX.Core.SipCredentialsTest do
     assert tid == t.id
   end
 
-  test "the same username in two tenants; unique within a tenant", %{scope: scope} do
+  test "the same login in two tenants", %{scope: scope} do
     other = Core.scope_for(user_fixture(tenant_fixture(), "tenant_admin"))
-    assert {:ok, _, _} = Core.create_sip_credential(scope, %{username: "101"}, @actor)
-    assert {:ok, _, _} = Core.create_sip_credential(other, %{username: "101"}, @actor)
-    assert {:error, cs} = Core.create_sip_credential(scope, %{username: "101"}, @actor)
-    assert errors_on(cs)[:username]
-    assert {:error, cs} = Core.create_sip_credential(scope, %{username: "bad name"}, @actor)
-    assert errors_on(cs)[:username]
+    {_, a, _} = login(scope, "101")
+    {_, b, _} = login(other, "101")
+    assert a.username == b.username
   end
 
   test "a reset changes the hash; delete removes it; the audit log never holds hashes", %{
     scope: scope
   } do
-    {:ok, cred, old} = Core.create_sip_credential(scope, %{username: "102"}, @actor)
-    {:ok, reset, new} = Core.reset_sip_password(scope, cred.id, @actor)
+    {d, cred, old} = login(scope, "102")
+    {:ok, _, new} = Core.reset_device_password(scope, d.id, @actor)
     refute old == new
-    refute reset.ha1 == cred.ha1
-    {:ok, _} = Core.delete_sip_credential(scope, cred.id, @actor)
-    assert Core.list_sip_credentials(scope) == []
+    refute Repo.get!(SipCredential, cred.id).ha1 == cred.ha1
+    {:ok, _} = Core.delete_device(scope, d.id, @actor)
+    assert logins(scope) == [] and Repo.all(SipCredential) == []
     for a <- Repo.all(QPBX.Core.AuditLog), do: refute(Map.has_key?(a.changes, "ha1"))
   end
 
@@ -58,8 +65,8 @@ defmodule QPBX.Core.SipCredentialsTest do
     tenant: t,
     scope: scope
   } do
-    {:ok, cred, _} = Core.create_sip_credential(scope, %{username: "103"}, @actor)
-    {:ok, off, _} = Core.create_sip_credential(scope, %{username: "104"}, @actor)
+    {_, cred, _} = login(scope, "103")
+    {_, off, _} = login(scope, "104")
     Repo.update!(Ecto.Changeset.change(off, enabled: false))
 
     %{rows: rows} =

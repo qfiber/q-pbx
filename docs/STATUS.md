@@ -1413,15 +1413,15 @@ part of the spec's numbered phases; it runs when scheduled.
 | --- | --- | --- |
 | D-1 | Real Grandstream phone test | Deferred: busy lamps, voicemail light, transfers and audio on a desk phone, with the server logs watched |
 | D-2 | ~~Portal design pass~~ | Moved to 3-13 (after phase 3) |
-| D-3 | Real carrier | Carriers are simulated in the lab; test a real one (registration and IP) on a public server |
+| D-3 | ~~Real carrier~~ | Done 2026-12-03 at go-live: an IP-authenticated carrier in production, calls both ways (two fixes found: the trunk's codecs only, the route's strip count). A registration-based carrier is still untested with a real one |
 | D-4 | IPv6 end to end | Kamailio and nftables are templated for dual stack; the lab LAN has no IPv6, so it was never exercised |
-| D-5 | S3 backup targets | Only SFTP is built and tested; pgBackRest and restic both support S3 (Garage, Hetzner, Backblaze) |
+| D-5 | ~~S3 backup targets~~ | Done in 4-28 (2026-12-03) |
 | D-6 | Append-only backup target | Today the server's key could delete its own backups; use restic rest-server `--append-only` and a pgBackRest repository host |
 | D-7 | Deleting a tenant | No portal action yet; deleting one by hand leaves its encrypted media files on disk (rows cascade, files do not) |
 | D-8 | Voice prompt license | The "Callie" English prompts are listed as MPL by packagers; confirm before a public release, or record our own |
 | D-9 | Voicemail email delivery | The lab has no mail server: the email is built and checked, never delivered; test with a real SMTP relay |
 | D-10 | Runtime validation messages | Messages built at runtime (for example "unknown feature x") are not translated |
-| D-11 | Unused SIP credential API | `create_sip_credential` and friends are used only by their tests since devices took over; remove them |
+| D-11 | ~~Unused SIP credential API~~ | Done 2026-12-03: `list_sip_credentials`, `create_sip_credential`, `reset_sip_password` and `delete_sip_credential` removed; their tests (hash only, two tenants, reset and delete, Kamailio's views) now go through devices |
 | D-12 | Per-tenant SMTP | The spec lists it for 1.0; deferred until a tenant asks (decided 2026-11-27) |
 
 ## Phase 2 task breakdown (proposed 2026-11-27)

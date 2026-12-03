@@ -103,7 +103,7 @@ defmodule QPBX.Core.TelephonyConfigTest do
       assert {:ok, _, new} = Core.reset_device_password(scope, d.id, @actor)
       refute new == password
       {:ok, _} = Core.delete_device(scope, d.id, @actor)
-      assert Core.list_sip_credentials(scope) == []
+      assert Repo.all(QPBX.Core.SipCredential) == []
     end
 
     test "one device may log in as the extension number itself", %{t: t, scope: scope} do
@@ -122,7 +122,7 @@ defmodule QPBX.Core.TelephonyConfigTest do
       {:ok, _, _} = Core.add_device(scope, e, %{label: "a", kind: "softphone"}, @actor)
       {:ok, _, _} = Core.add_device(scope, e, %{label: "b", kind: "mobile"}, @actor)
       {:ok, _} = Core.delete_extension(scope, e, @actor)
-      assert Core.list_sip_credentials(scope) == []
+      assert Repo.all(QPBX.Core.SipCredential) == []
     end
   end
 

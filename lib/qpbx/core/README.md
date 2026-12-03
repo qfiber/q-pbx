@@ -89,8 +89,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   80, 90, 100).
 - Audit: `audit/4` (for changes made by other areas), `list_audit_logs/1` (`limit`, `tenant_id`,
   `before: {inserted_at, id}` for keyset paging), `list_my_audit_logs/3` (scope, limit, before).
-- SIP credentials: `list_sip_credentials/1`, `create_sip_credential/3` (returns the password
-  once), `reset_sip_password/3`, `delete_sip_credential/3` (tenant scope); each announces
+- SIP credentials: one per device, made, reset and removed through the device functions
+  below (`QPBX.Core.SipCredentials` inside Core); each change announces
   `SipCredentialsChanged`. Tenant creation and updates announce `TenantsChanged` (after commit).
 - Extensions (tenant scope): `list_extensions/1`, `get_extension!/2`, `change_extension/2`,
   `create_extension/3` (checks `max_extensions` under a lock on the tenant row),

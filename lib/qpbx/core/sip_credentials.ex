@@ -1,7 +1,7 @@
 defmodule QPBX.Core.SipCredentials do
   @moduledoc """
-  SIP digest credentials: created and reset with a generated password returned once, stored
-  as HA1 only. Every change is audited and announced (`SipCredentialsChanged`) after its
+  SIP digest credentials, one per device (`QPBX.Core.Extensions` creates and removes them):
+  created and reset with a generated password returned once, stored as HA1 only. Every change is audited and announced (`SipCredentialsChanged`) after its
   commit, so Kamailio reloads its in-memory copy at once.
   """
   import Ecto.Query
@@ -9,20 +9,6 @@ defmodule QPBX.Core.SipCredentials do
   alias QPBX.Events
   alias QPBX.Events.SipCredentialsChanged
   alias QPBX.Repo
-
-  def list(%Scope{kind: :tenant, tenant_id: tid} = scope),
-    do:
-      Scope.run(scope, fn ->
-        Repo.all(from c in SipCredential, where: c.tenant_id == ^tid, order_by: c.username)
-      end)
-
-  @doc "Creates a credential. Returns `{:ok, credential, password}`; the password is not kept."
-  def create(%Scope{kind: :tenant, tenant_id: tid} = scope, attrs, actor) do
-    with {:ok, cred, password} <- Scope.run(scope, fn -> insert(tid, attrs, actor) end) do
-      announce(tid)
-      {:ok, cred, password}
-    end
-  end
 
   @doc "A new password for an existing credential; the old one stops working at once."
   def reset_password(%Scope{kind: :tenant, tenant_id: tid} = scope, id, actor) do
@@ -44,19 +30,6 @@ defmodule QPBX.Core.SipCredentials do
 
     announce(tid)
     {:ok, cred, password}
-  end
-
-  def delete(%Scope{kind: :tenant, tenant_id: tid} = scope, id, actor) do
-    cred =
-      Scope.run(scope, fn ->
-        remove(
-          Repo.one!(from c in SipCredential, where: c.id == ^id and c.tenant_id == ^tid),
-          actor
-        )
-      end)
-
-    announce(tid)
-    {:ok, cred}
   end
 
   @doc false

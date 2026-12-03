@@ -482,20 +482,6 @@ defmodule QPBX.Core do
   def list_my_sessions(%Scope{account: account} = scope),
     do: Scope.run(scope, fn -> QPBX.Core.Sessions.list(account) end)
 
-  ## SIP credentials (see QPBX.Core.SipCredentials)
-
-  defdelegate list_sip_credentials(scope), to: QPBX.Core.SipCredentials, as: :list
-
-  defdelegate create_sip_credential(scope, attrs, actor),
-    to: QPBX.Core.SipCredentials,
-    as: :create
-
-  defdelegate reset_sip_password(scope, id, actor),
-    to: QPBX.Core.SipCredentials,
-    as: :reset_password
-
-  defdelegate delete_sip_credential(scope, id, actor), to: QPBX.Core.SipCredentials, as: :delete
-
   ## Telephony configuration (every write announces ConfigChanged after its commit)
 
   alias QPBX.Core.{Dids, Extensions, Numbering, Routes, Trunks}
