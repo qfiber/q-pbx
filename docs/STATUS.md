@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-28 done; next task 4-29 (go-live). Phases 1 to 3 done.
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03, the two weeks running. Phases 1 to 3 done.
 **Last updated:** 2026-12-03
 
 ## Phase 1 goal
