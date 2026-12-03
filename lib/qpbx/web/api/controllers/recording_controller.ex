@@ -1,7 +1,8 @@
 defmodule QPBX.Web.Api.RecordingController do
   @moduledoc """
-  Call recordings (tenant keys): list, audio, delete; the rules for when calls are recorded;
-  start and stop recording a live call whose rule is "on demand".
+  Call recordings (tenant keys): list (with filters), audio, delete; the rules for when calls
+  are recorded; how long they are kept; start and stop recording a live call whose rule is "on
+  demand".
   """
   use QPBX.Web, :api_controller
   alias QPBX.{Core, Telephony}
@@ -23,11 +24,61 @@ defmodule QPBX.Web.Api.RecordingController do
     }
   }
 
+  @retention %{
+    "x-name": "RecordingRetention",
+    type: "object",
+    properties: %{
+      days: %{type: ["integer", "null"], description: "the company's choice; null: the plan's"},
+      max: %{type: ["integer", "null"], description: "the plan's most; null: no limit"},
+      in_force: %{type: ["integer", "null"], description: "kept this many days; null: no limit"}
+    }
+  }
+
   def operation(:index),
     do:
-      op("Recordings", "Recorded calls, newest first", "read", :tenant,
-        params: Page.params(),
+      op(
+        "Recordings",
+        "Recorded calls, newest first (at most 1000; narrow with the filters)",
+        "read",
+        :tenant,
+        params:
+          Page.params() ++
+            [
+              query("after", "from this day (YYYY-MM-DD, the company's time zone)", %{
+                type: "string",
+                format: "date"
+              }),
+              query("before", "up to and including this day", %{type: "string", format: "date"}),
+              query(
+                "number",
+                "part of the caller's or called number, or as the company dials it"
+              ),
+              query("extension", "an extension's number: calls it was on"),
+              query("direction", "inbound, outbound or internal", %{
+                type: "string",
+                enum: Telephony.recording_directions()
+              })
+            ],
         response: {:list, @recording}
+      )
+
+  def operation(:retention),
+    do: op("Recordings", "How long recordings are kept", "read", :tenant, response: @retention)
+
+  def operation(:set_retention),
+    do:
+      op(
+        "Recordings",
+        "Set how long recordings are kept (days 1 to the plan's most; null: the plan's). Older ones are removed in the daily prune",
+        "admin",
+        :tenant,
+        body: %{
+          "x-name": "RecordingRetentionInput",
+          type: "object",
+          required: ["days"],
+          properties: %{days: %{type: ["integer", "null"]}}
+        },
+        response: @retention
       )
 
   def operation(:audio),
@@ -74,8 +125,21 @@ defmodule QPBX.Web.Api.RecordingController do
         response: %{type: "object", properties: %{recording: %{type: "boolean"}}}
       )
 
-  def index(conn, params),
-    do: paged(conn, Telephony.list_recordings(scope(conn)), params, order: :given)
+  def index(conn, params) do
+    case Telephony.list_recordings(scope(conn), params) do
+      {:error, message} -> reply(conn, {:error, {:bad_request, message}})
+      list -> paged(conn, list, params, order: :given)
+    end
+  end
+
+  def retention(conn, _), do: data(conn, Core.recording_retention(scope(conn)))
+
+  def set_retention(conn, params),
+    do:
+      reply(
+        conn,
+        Core.set_recording_retention(scope(conn), params["days"], conn.assigns.api_key)
+      )
 
   def audio(conn, %{"id" => id}) do
     with {:ok, _} <- Ecto.UUID.cast(id),

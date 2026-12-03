@@ -645,6 +645,16 @@ IO.puts("JSON" <> Jason.encode!(for r <- rows, r.note, do: r.note))
                 time.sleep(1)
             return recordings()
 
+        # The number rings 102 (an earlier section may have pointed it elsewhere; run alone with
+        # --only, nothing points it back).
+        app(f'''
+    t = QPBX.Core.get_tenant!("{S['ta']}")
+    s = QPBX.Core.scope_for(hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t)))
+    did = Enum.find(QPBX.Core.list_dids(s), &(&1.number == "{DID}"))
+    e102 = Enum.find(QPBX.Core.list_extensions(s), &(&1.number == "102"))
+    {{:ok, _}} = QPBX.Core.set_did_destination(s, did, %{{destination_type: "extension", destination_id: e102.id}}, {{:system, "ci"}})
+    IO.puts("JSON{{}}")
+    ''')
         # The suite has run long enough for 102's registration to expire: register it again.
         register("127.0.0.82", 5061, "102", S["pwa"]["102"], A)
         st, _ = api("PUT", "/v1/recording-rules", {"target_type": "tenant", "mode": "always"})

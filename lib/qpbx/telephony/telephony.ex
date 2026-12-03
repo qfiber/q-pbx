@@ -151,7 +151,8 @@ defmodule QPBX.Telephony do
 
   ## Recordings (QPBX.Telephony.Recordings)
 
-  defdelegate list_recordings(scope), to: QPBX.Telephony.Recordings, as: :list
+  defdelegate list_recordings(scope, filters \\ %{}), to: QPBX.Telephony.Recordings, as: :list
+  defdelegate recording_directions(), to: QPBX.Telephony.Recordings.Filters, as: :directions
   defdelegate get_recording(scope, id), to: QPBX.Telephony.Recordings, as: :get
   defdelegate recording_audio(scope, id), to: QPBX.Telephony.Recordings, as: :audio
   defdelegate delete_recording(scope, id, actor), to: QPBX.Telephony.Recordings, as: :delete

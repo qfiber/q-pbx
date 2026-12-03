@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-26 done; next task 4-27 (recording retention and search). Phases 1 to 3 done.
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-27 done; next task 4-28 (backups to S3-compatible storage and `qpbx restore`). Phases 1 to 3 done.
 **Last updated:** 2026-12-03
 
 ## Phase 1 goal
@@ -1134,7 +1134,25 @@ Kamailio gets its real config.
   server sees 100; the platform imports 10 numbers pointed at extensions and a ring group, the
   tenant repoints 5 to voicemail.
 
-- 4-27 Recording retention and search (next).
+- 4-27 Recording retention and search (done, 2026-12-03): the plan limit
+  `recording_retention_days` (the most, overridable per tenant) and the tenant's own choice
+  within it (`Core.RecordingRetention`; empty on both: no time limit, the plan's storage still
+  applies); a daily prune at 02:53 (`Recordings.Prune`, Oban cron) removes older recordings,
+  rows then files. Search on the server: from and to days in the tenant's time zone, a number
+  (as typed or as the tenant dials it, finding the stored E.164), an extension, a direction;
+  newest first, up to 1000 (the list was the newest 300 before, searched in the browser).
+  Portal: a filter bar on Recordings and a "How long recordings are kept" section for admins;
+  the plan form has the new limit. API: the filters on `GET /v1/recordings` (400 for one that
+  does not fit), `GET`/`PUT /v1/recording-retention`. Tests: filters, retention, the prune, the
+  API, the page; Arabic done. Lab (`lab/done-when/phase4-recordings.py <vm>`, 15/15): six
+  recordings stored as call control stores them over 90 days; each filter through nginx; a
+  retention past the plan's refused, 30 days set; the prune job (the cron entry checked) removes
+  the three older ones, their files gone from storage, the rest kept. The call suite's
+  recording section (real calls, MP3, on demand by `*1` and by the API) passes in the lab, now
+  also alone (`--only recording`: it points the number at 102 itself; before, it relied on the
+  features section having done it).
+
+- 4-28 Backups to S3-compatible storage and `qpbx restore` (next).
   (Meow end to end) waits for call control (2-5).
 
 ## Next

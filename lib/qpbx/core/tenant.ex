@@ -15,6 +15,8 @@ defmodule QPBX.Core.Tenant do
     field :limit_overrides, :map, default: %{}
     # nil: the plan's usage thresholds.
     field :usage_thresholds, {:array, :integer}
+    # nil: the plan's recording retention (`QPBX.Core.RecordingRetention`).
+    field :recording_retention_days, :integer
     belongs_to :plan, Plan
     timestamps(type: :utc_datetime)
   end

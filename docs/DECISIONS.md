@@ -2,6 +2,23 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-03: Recording retention as a plan maximum with a tenant choice; search on the server (4-27)
+
+What: the plan carries the most days recordings are kept (a limit like the others, so the
+platform can override it per tenant); the tenant may choose fewer. Nothing set means no time
+limit (the storage quota still trims the oldest). A daily job removes older recordings, rows
+first in one transaction, then files. The recordings list is filtered in the database (days in
+the tenant's zone, number, extension, direction) instead of searching the newest 300 in the
+browser.
+Why: a reseller sells retention as part of a plan, and a company may be required to keep less
+(privacy rules) but should not get more than it pays for. Removing rows before files means a
+failure leaves at most an orphan file (space), never a listed recording without audio. A
+search over only the newest 300 could not find older calls, which is what retention makes
+people look for.
+Rejected: a retention per extension (no one asked; the company's rule is the policy that
+matters legally); deleting from storage first (a crash in between would list recordings that
+no longer play).
+
 ## 2026-12-03: CSV import of extensions and numbers (4-26)
 
 What: bulk import from CSV in the migration area, beside the FreePBX importer and with its

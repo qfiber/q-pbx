@@ -259,6 +259,8 @@ defmodule QPBX.Web.Router do
     delete "/recordings/:id", RecordingController, :delete
     get "/recording-rules", RecordingController, :rules
     put "/recording-rules", RecordingController, :set_rule
+    get "/recording-retention", RecordingController, :retention
+    put "/recording-retention", RecordingController, :set_retention
     get "/usage/daily", CallController, :usage
     get "/webhooks", WebhookController, :index
     post "/webhooks", WebhookController, :create

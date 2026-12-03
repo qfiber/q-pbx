@@ -10,6 +10,7 @@ defmodule QPBX.Web.ErrorMessages do
 
   def messages do
     [
+      dgettext_noop("errors", "1 to %{number} days"),
       dgettext_noop("errors", "1 to 3 digits, e.g. 972"),
       dgettext_noop("errors", "12 hex digits"),
       dgettext_noop("errors", "2 to 6 digits"),

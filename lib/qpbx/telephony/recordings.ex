@@ -2,8 +2,10 @@ defmodule QPBX.Telephony.Recordings do
   @moduledoc """
   Call recordings: stored encrypted (`QPBX.Storage`, area `recordings`) when a recorded call
   ends, linked to its call by `call_id`, announced with `RecordingReady` (`recording.ready`).
-  Kept within the plan's `recording_storage_gb`: past it, the oldest go first. Tenant admins
-  see every recording of the tenant; a user sees those of calls their extension was on.
+  Kept within the plan's `recording_storage_gb`: past it, the oldest go first; and for the
+  tenant's retention days (`QPBX.Core.RecordingRetention`), pruned daily (`prune/0`). Tenant
+  admins see every recording of the tenant; a user sees those of calls their extension was on.
+  Lists take filters (`list/2`).
   """
   import Ecto.Query
   require Logger
@@ -11,6 +13,7 @@ defmodule QPBX.Telephony.Recordings do
   alias QPBX.Core.Scope
   alias QPBX.Events.RecordingReady
   alias QPBX.Telephony.Recording
+  alias QPBX.Telephony.Recordings.Filters
 
   @doc """
   Stores a finished recording (`path`, a plain file in the temporary folder, removed here).
@@ -58,16 +61,27 @@ defmodule QPBX.Telephony.Recordings do
     File.rm(path)
   end
 
-  @doc "Newest first; a tenant user sees the calls of their own extension only."
-  def list(%Scope{kind: :tenant, tenant_id: tid} = scope, limit \\ 300) do
-    Scope.run(scope, fn ->
-      Recording
-      |> where([r], r.tenant_id == ^tid)
-      |> mine(scope)
-      |> order_by([r], desc: r.started_at)
-      |> limit(^limit)
-      |> Repo.all()
-    end)
+  @max 1000
+
+  @doc """
+  Newest first, at most #{@max}; a tenant user sees the calls of their own extension only.
+  Filters (string keys, empty ones ignored): `after` and `before` (dates, `YYYY-MM-DD`, in the
+  tenant's time zone, both days included), `number` (part of the caller's or the called number,
+  also as the tenant dials it), `extension` (an extension's number: calls it was on),
+  `direction` (`inbound`, `outbound`, `internal`). `{:error, message}` for a filter that does
+  not fit.
+  """
+  def list(%Scope{kind: :tenant, tenant_id: tid} = scope, filters \\ %{}) do
+    with {:ok, query} <- Filters.apply(Recording, scope, filters) do
+      Scope.run(scope, fn ->
+        query
+        |> where([r], r.tenant_id == ^tid)
+        |> mine(scope)
+        |> order_by([r], desc: r.started_at)
+        |> limit(@max)
+        |> Repo.all()
+      end)
+    end
   end
 
   def get(%Scope{kind: :tenant, tenant_id: tid} = scope, id) do
@@ -161,5 +175,31 @@ defmodule QPBX.Telephony.Recordings do
         Logger.info("recordings: tenant #{tid} over its storage, #{length(gone)} oldest removed")
 
     :ok
+  end
+
+  @doc "Daily: each tenant's recordings older than its retention days go, files included."
+  def prune do
+    for t <- Core.list_tenants(),
+        days = Core.recording_retention_days(t),
+        is_integer(days),
+        reduce: 0 do
+      n ->
+        cutoff = DateTime.add(DateTime.utc_now(), -days * 86_400)
+
+        # The rows go in one transaction; their files after (a file left behind is only space).
+        {:ok, gone} =
+          Core.with_tenant(t.id, fn ->
+            q = from r in Recording, where: r.tenant_id == ^t.id and r.started_at < ^cutoff
+            {_, keys} = Repo.delete_all(select(q, [r], r.file_key))
+            keys
+          end)
+
+        Enum.each(gone, &Storage.delete/1)
+
+        if gone != [],
+          do: Logger.info("recordings: tenant #{t.id}, #{length(gone)} past #{days} days removed")
+
+        n + length(gone)
+    end
   end
 end

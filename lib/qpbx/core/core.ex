@@ -145,6 +145,15 @@ defmodule QPBX.Core do
 
   defdelegate recording_policies(scope), to: QPBX.Core.RecordingPolicies, as: :get
   defdelegate recording_modes(), to: QPBX.Core.RecordingPolicies, as: :modes
+  defdelegate recording_retention(scope), to: QPBX.Core.RecordingRetention, as: :get
+
+  defdelegate set_recording_retention(scope, days, actor),
+    to: QPBX.Core.RecordingRetention,
+    as: :set
+
+  @doc false
+  # The days in force for a tenant (Telephony's daily prune).
+  def recording_retention_days(%Tenant{} = t), do: QPBX.Core.RecordingRetention.of(t).in_force
 
   defdelegate set_recording_policy(scope, type, target_id, mode, actor),
     to: QPBX.Core.RecordingPolicies,

@@ -570,6 +570,19 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert {200, %{"data" => []}} = api(k, :get, "/v1/recordings")
       assert {404, _} = api(k, :get, "/v1/recordings/#{Ecto.UUID.generate()}/audio")
 
+      assert {200, %{"data" => []}} =
+               api(k, :get, "/v1/recordings?after=2026-12-01&number=050&direction=inbound")
+
+      assert {400, _} = api(k, :get, "/v1/recordings?direction=sideways")
+
+      assert {200, %{"data" => %{"days" => nil, "max" => nil, "in_force" => nil}}} =
+               api(k, :get, "/v1/recording-retention")
+
+      assert {200, %{"data" => %{"days" => 60, "in_force" => 60}}} =
+               api(k, :put, "/v1/recording-retention", %{days: 60})
+
+      assert {422, _} = api(k, :put, "/v1/recording-retention", %{days: 0})
+
       # Starting and stopping takes the "calls" scope, which this key lacks.
       assert {403, _} =
                api(k, :post, "/v1/calls/#{Ecto.UUID.generate()}/recording", %{action: "start"})

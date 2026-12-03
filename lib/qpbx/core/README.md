@@ -134,6 +134,12 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   extension called, the calling one, the route, the company), `recording_modes/0`.
   `plan_feature?/2` (a tenant with its plan loaded). Audit `recording_policy.update`;
   `ConfigChanged` kind `recording`; the snapshot carries them.
+- Recording retention (`QPBX.Core.RecordingRetention`, 4-27): the plan limit
+  `recording_retention_days` (the most; overridable per tenant in `limit_overrides`) and the
+  tenant's own `tenants.recording_retention_days` (fewer, or nil for the plan's).
+  `recording_retention/1` (`%{days, max, in_force}`), `set_recording_retention/3` (1 to the
+  most, else 3650; nil; audit `tenant.recording_retention`), `recording_retention_days/1` (the
+  days in force for a tenant, nil: no time limit; Telephony's daily prune reads it).
 - Fax boxes (tenant scope, `QPBX.Core.FaxBoxes`, table `fax_boxes`): a routing object and a
   destination kind (`fax_box`, `Destination`) like an IVR; `list_fax_boxes/1`,
   `get_fax_box!/2`, `create_fax_box/3`, `update_fax_box/4`, `delete_fax_box/3` (name, email

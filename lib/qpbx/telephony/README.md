@@ -227,6 +227,13 @@ it (its size stops changing): encrypted (`recordings` area), `recordings` row wi
 `call_id`, `RecordingReady`, then the plan's `recording_storage_gb` enforced (oldest first).
 Under 1 KB (a call with no audio) is not kept. Admins see all recordings, a user those of
 calls their extension was on; call records link to them (`recordings_for_calls/2`).
+`list_recordings(scope, filters)` (4-27; `Recordings.Filters`): `after`/`before` (days in the
+tenant's zone, both included), `number` (in `from` or `to`, as typed or made E.164 with the
+tenant's numbering), `extension` (a number: calls it was on, `extension_ids`), `direction`
+(`recording_directions/0`); newest first, at most 1000; `{:error, message}` for a filter that
+does not fit; other keys (paging) ignored. Retention: `Recordings.prune/0`, daily at 02:53 by
+`Recordings.Prune` (Oban cron, `calls` queue), removes each tenant's recordings older than
+`Core.recording_retention_days/1` (rows in one tenant transaction, then the files).
 
 **Prompts and hang-ups:** a fixed "say it, then hang up" sequence (feature codes, the
 office-closed switch, "not available") is sent with FreeSWITCH's `event-lock`

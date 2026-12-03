@@ -60,7 +60,7 @@ and rolls itself back if a health check fails.
 - IVR menus, time conditions and holidays, ring groups, call parking, feature codes
 - A drag-and-drop call-flow editor for each number
 - Trunks by IP or registration, carrier failover, outbound routes, emergency routes
-- Recording per tenant, route or extension, encrypted at rest
+- Recording per tenant, route or extension, encrypted at rest; search, and retention per plan
 - Voicemail to email, message lights, busy lamps (BLF)
 - Dial rules (who may call what) and incoming rules (who may call in)
 
@@ -93,7 +93,7 @@ and rolls itself back if a health check fails.
 
 ## Coming after 1.0
 
-Before 1.0: recording retention and search, and backups to S3-compatible
+Before 1.0: backups to S3-compatible
 storage with a one-command restore. After it: phone auto-provisioning (Grandstream first), each
 call's path on its record and reports, queues and conferencing, email-to-fax, a flow builder
 and CRM links, failover to a standby server in another location, resellers with white-label

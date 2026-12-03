@@ -51,6 +51,24 @@ defmodule QPBX.Web.RecordingsLiveTest do
     |> render_change(%{"type" => "extension", "target" => ext.id, "mode" => "always"})
 
     assert Core.recording_policies(s).extensions[ext.id] == "always"
+
+    # Search: no match, then a match; a date that does not fit.
+    html = view |> element("#recording-filter") |> render_change(%{"f" => %{"number" => "0777"}})
+    assert html =~ "No recordings match."
+
+    html =
+      view
+      |> element("#recording-filter")
+      |> render_change(%{
+        "f" => %{"number" => "0501234567", "extension" => "101", "direction" => "inbound"}
+      })
+
+    assert html =~ "+972501234567"
+
+    # Retention: within the limit saved, none is no time limit.
+    html = view |> element("#retention-form") |> render_submit(%{"days" => "45"})
+    assert html =~ "Retention saved." and html =~ "Kept 45 days"
+    assert Core.recording_retention(s).in_force == 45
     view |> element("#delete-#{rec.id}") |> render_click()
     assert QPBX.Telephony.list_recordings(s) == []
   end

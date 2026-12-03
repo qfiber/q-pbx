@@ -19,7 +19,8 @@ defmodule QPBX.Web.PlanFields do
         max_concurrent_calls_per_extension)a},
     {:minutes, "hero-clock", ~w(outbound_minutes_per_day outbound_minutes_per_month)a},
     {:storage, "hero-circle-stack",
-     ~w(recording_storage_gb fax_storage_gb fax_pages_per_month sip_trace_days)a},
+     ~w(recording_storage_gb recording_retention_days fax_storage_gb fax_pages_per_month
+        sip_trace_days)a},
     {:api, "hero-code-bracket", ~w(api_rate_limit_per_minute)a}
   ]
 

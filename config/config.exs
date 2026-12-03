@@ -65,7 +65,8 @@ config :qpbx, Oban,
        {"17 3 * * *", QPBX.Integrations.Webhooks.Prune},
        {"0 6 1 * *", QPBX.Telephony.UsageAlerts.Summary},
        {"23 * * * *", QPBX.Telephony.Trace.Prune},
-       {"41 2 * * *", QPBX.Fax.Prune}
+       {"41 2 * * *", QPBX.Fax.Prune},
+       {"53 2 * * *", QPBX.Telephony.Recordings.Prune}
      ]}
   ]
 
