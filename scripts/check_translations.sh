@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
-# Fails when a translation file has fuzzy entries (gettext guessed a translation from a
+# Fails when a translation file has merge conflict markers, fuzzy entries (gettext guessed a translation from a
 # similar text, often wrong) or, for languages other than English, untranslated texts.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 fail=0
-for po in priv/gettext*/*/LC_MESSAGES/*.po; do
+for po in priv/gettext*/*/LC_MESSAGES/*.po priv/gettext*/*.pot; do
+  if grep -qE '^(<<<<<<<|=======$|>>>>>>>)' "$po"; then
+    echo "::error file=$po::merge conflict markers left in the file"; fail=1
+  fi
+  case $po in *.pot) continue ;; esac
   if grep -q '^#,.*fuzzy' "$po"; then
     echo "::error file=$po::fuzzy entries: check and fix the translation, then remove the fuzzy flag"; fail=1
   fi
