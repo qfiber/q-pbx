@@ -6,6 +6,27 @@ set -u
 find {{ qpbx_tls_dir }} -name '*.pem' -exec chgrp qpbx-tls {} + -exec chmod 0640 {} +
 # Kamailio serves tenant certificates by SNI: rewrite its TLS profiles first.
 [ -x /usr/local/sbin/qpbx-kamailio-tls ] && /usr/local/sbin/qpbx-kamailio-tls
+# Each tenant domain with its own certificate gets an HTTPS server of its own (the portal's
+# settings from /etc/nginx/qpbx-site.inc); domains whose certificate is gone lose theirs.
+if [ -d /etc/nginx/qpbx-tenants.d ]; then
+  for f in /etc/nginx/qpbx-tenants.d/*.conf; do
+    [ -e "$f" ] || continue
+    d=$(basename "$f" .conf)
+    [ -s {{ qpbx_tls_dir }}/tenants/$d/fullchain.pem ] || rm -f "$f"
+  done
+  for dir in {{ qpbx_tls_dir }}/tenants/*/; do
+    d=$(basename "$dir")
+    case $d in *[!a-z0-9.-]*|'') continue ;; esac
+    [ -s "$dir/fullchain.pem" ] && [ -s "$dir/privkey.pem" ] || continue
+    printf '%s\n' "# Written by qpbx-tls-reload: $d with its own certificate." "server {" \
+      "  listen 443 ssl http2;" "  listen [::]:443 ssl http2;" "  server_name $d;" \
+      "  ssl_certificate {{ qpbx_tls_dir }}/tenants/$d/fullchain.pem;" \
+      "  ssl_certificate_key {{ qpbx_tls_dir }}/tenants/$d/privkey.pem;" \
+      "  include /etc/nginx/qpbx-site.inc;" "}" > /etc/nginx/qpbx-tenants.d/$d.conf
+  done
+  # A server that does not load would stop nginx's reload: fall back to the main one.
+  nginx -t -q 2>/dev/null || { echo "tenant HTTPS servers refused by nginx; removed" >&2; rm -f /etc/nginx/qpbx-tenants.d/*.conf; }
+fi
 # nginx re-reads its certificate on reload (graceful: open connections keep running).
 systemctl is-active -q nginx && systemctl reload nginx || true
 systemctl is-active -q kamailio && curl -s -m 5 -d '{"jsonrpc":"2.0","method":"tls.reload","id":1}' \

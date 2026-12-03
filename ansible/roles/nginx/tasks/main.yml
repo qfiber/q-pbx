@@ -52,6 +52,19 @@
     mode: "0644"
   notify: Reload nginx
 
+- name: The portal's settings, shared by every HTTPS name
+  ansible.builtin.template:
+    src: qpbx-site.inc.j2
+    dest: /etc/nginx/qpbx-site.inc
+    mode: "0644"
+  notify: Reload nginx
+
+- name: Tenant domains' servers (written by qpbx-tls-reload)
+  ansible.builtin.file:
+    path: /etc/nginx/qpbx-tenants.d
+    state: directory
+    mode: "0755"
+
 - name: Q-PBX site
   ansible.builtin.template:
     src: qpbx.conf.j2
@@ -148,4 +161,11 @@
   ansible.builtin.include_role:
     name: certificates
     tasks_from: per_host_issue
+  when: qpbx_cert_mode == 'per_host'
+
+# Tenant domains whose certificate already exists get their HTTPS server now (later ones when
+# their certificate arrives).
+- name: Tenant domains' HTTPS servers
+  ansible.builtin.command: /usr/local/sbin/qpbx-tls-reload
+  changed_when: false
   when: qpbx_cert_mode == 'per_host'
