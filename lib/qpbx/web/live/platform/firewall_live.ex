@@ -7,9 +7,17 @@ defmodule QPBX.Web.Platform.FirewallLive do
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(page_title: gettext("Firewall"))
+     |> assign(page_title: gettext("Firewall"), client_ip: client_ip(socket))
      |> assign(form: to_form(Firewall.change_entry(%{"kind" => "allow", "scope" => "all"})))
      |> load()}
+  end
+
+  # Where this admin is, so a change that would shut them out of the admin pages is refused.
+  defp client_ip(socket) do
+    if connected?(socket) do
+      %{address: peer} = get_connect_info(socket, :peer_data)
+      QPBX.Web.RealIP.client_ip(peer, get_connect_info(socket, :x_headers) || [])
+    end
   end
 
   defp load(socket),
@@ -30,7 +38,7 @@ defmodule QPBX.Web.Platform.FirewallLive do
   def handle_event("save", %{"entry" => params}, socket) do
     params = entry_params(params)
 
-    case Firewall.create_entry(params, socket.assigns.current_account) do
+    case Firewall.create_entry(params, socket.assigns.current_account, socket.assigns.client_ip) do
       {:ok, entry} ->
         {:noreply,
          socket
@@ -43,11 +51,16 @@ defmodule QPBX.Web.Platform.FirewallLive do
 
       {:error, %Ecto.Changeset{} = cs} ->
         {:noreply, assign(socket, form: to_form(Map.put(cs, :action, :insert)))}
+
+      {:error, :admin_lockout} ->
+        {:noreply, put_flash(socket, :error, lockout_message())}
     end
   end
 
   def handle_event("delete", %{"id" => id}, socket) do
-    case Firewall.delete_entry(Firewall.get_entry!(id), socket.assigns.current_account) do
+    entry = Firewall.get_entry!(id)
+
+    case Firewall.delete_entry(entry, socket.assigns.current_account, socket.assigns.client_ip) do
       {:ok, entry} ->
         {:noreply,
          socket |> put_flash(:info, gettext("%{cidr} removed.", cidr: entry.cidr)) |> load()}
@@ -61,8 +74,17 @@ defmodule QPBX.Web.Platform.FirewallLive do
              "This is the last management IP. Add another one first, so nobody is locked out."
            )
          )}
+
+      {:error, :admin_lockout} ->
+        {:noreply, put_flash(socket, :error, lockout_message())}
     end
   end
+
+  defp lockout_message,
+    do:
+      gettext(
+        "Refused: you could no longer open the admin pages from your address. Allow your address for Admin pages first."
+      )
 
   defp entry_params(params),
     do: params |> Map.put("level", "platform") |> Map.update("expires_at", nil, &blank_to_nil/1)
@@ -84,7 +106,7 @@ defmodule QPBX.Web.Platform.FirewallLive do
         {gettext("Firewall")}
         <:subtitle>
           {gettext(
-            "Allowed addresses always win over blocks. SSH is open only to management IPs (allow, scope SSH or all)."
+            "Allowed addresses always win over blocks. SSH is open only to management IPs (allow, scope SSH or all). Once one address is allowed for Admin pages, the platform administration answers only addresses allowed for Admin pages or All."
           )}
         </:subtitle>
       </.header>
@@ -146,7 +168,7 @@ defmodule QPBX.Web.Platform.FirewallLive do
               field={@form[:scope]}
               type="select"
               label={gettext("Scope")}
-              options={Enum.map(~w(all ssh sip https), &{scope_label(&1), &1})}
+              options={Enum.map(~w(all ssh sip https admin), &{scope_label(&1), &1})}
             />
             <.input field={@form[:reason]} label={gettext("Reason")} required />
             <.input
@@ -168,4 +190,5 @@ defmodule QPBX.Web.Platform.FirewallLive do
   defp scope_label("ssh"), do: "SSH"
   defp scope_label("sip"), do: "SIP"
   defp scope_label("https"), do: "HTTPS"
+  defp scope_label("admin"), do: gettext("Admin pages")
 end

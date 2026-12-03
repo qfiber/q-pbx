@@ -10,13 +10,21 @@ defmodule QPBX.Web.RealIP do
   def init(opts), do: opts
 
   @impl true
-  def call(%Plug.Conn{remote_ip: peer} = conn, _opts) do
+  def call(%Plug.Conn{remote_ip: peer} = conn, _opts),
+    do: %{conn | remote_ip: client_ip(peer, conn.req_headers)}
+
+  @doc """
+  The client's address from the peer's and the request headers (`[{name, value}]`, lower-case
+  names): `X-Real-IP` when the peer is loopback (nginx), else the peer. Also for live sockets
+  (their `:peer_data` and `:x_headers` connect info).
+  """
+  def client_ip(peer, headers) do
     with true <- loopback?(peer),
-         [value] <- Plug.Conn.get_req_header(conn, "x-real-ip"),
+         [value] <- for({"x-real-ip", v} <- headers, do: v),
          {:ok, ip} <- :inet.parse_strict_address(String.to_charlist(String.trim(value))) do
-      %{conn | remote_ip: ip}
+      ip
     else
-      _ -> conn
+      _ -> peer
     end
   end
 

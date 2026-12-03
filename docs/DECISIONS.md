@@ -2,6 +2,22 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-03: Admin pages by address are a firewall scope, enforced by the app
+
+What: platform firewall entries take a scope `admin`. With one admin allow entry, the platform
+administration (pages, login, a platform admin's requests and live sockets, platform API keys)
+answers 404 to addresses not allowed for admin or all; admin block entries refuse an address
+either way. A change that would shut out the person making it is refused.
+Why: one place for every address list (audited, expiring, the same page and API), as the user
+asked for an allow and deny list. The app enforces it because the admin pages share port 443
+with the companies' portals, so nftables cannot tell them apart. 404 rather than 403, so the
+administration does not show it exists. Off until the first admin entry, so existing
+installations and new ones keep working.
+Rejected: reusing the management IPs (SSH) as the admin list (would restrict every existing
+installation at once, and SSH and web access are often from different places); a separate
+platform setting with its own list (a second list of addresses to keep in step); nginx rules
+(the list lives in the database and changes without a reload).
+
 ## 2026-12-03: Feedback items added to the spec; AWS-native deployment kept for later
 
 What: from an outside comment, the spec gains admin pages limited to the management IPs (next),

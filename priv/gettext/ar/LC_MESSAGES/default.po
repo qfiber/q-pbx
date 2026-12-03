@@ -461,12 +461,12 @@ msgstr "البريد الإلكتروني أو كلمة المرور غير صح
 msgid "close"
 msgstr "إغلاق"
 
-#: lib/qpbx/web/live/platform/firewall_live.ex:39
+#: lib/qpbx/web/live/platform/firewall_live.ex:47
 #, elixir-autogen, elixir-format
 msgid "%{cidr} added. Every server applies it within seconds."
 msgstr "تمت إضافة %{cidr}. يطبّقه كل خادم خلال ثوانٍ."
 
-#: lib/qpbx/web/live/platform/firewall_live.ex:53
+#: lib/qpbx/web/live/platform/firewall_live.ex:66
 #: lib/qpbx/web/live/tenant/office_ips_live.ex:61
 #, elixir-autogen, elixir-format
 msgid "%{cidr} removed."
@@ -475,7 +475,7 @@ msgstr "تمت إزالة %{cidr}."
 #: lib/qpbx/web/live/account/alerts_live.ex:499
 #: lib/qpbx/web/live/platform/admins_live.ex:180
 #: lib/qpbx/web/live/platform/dids_live.ex:169
-#: lib/qpbx/web/live/platform/firewall_live.ex:159
+#: lib/qpbx/web/live/platform/firewall_live.ex:181
 #: lib/qpbx/web/live/platform/numbering_live.ex:258
 #: lib/qpbx/web/live/platform/numbering_live.ex:319
 #: lib/qpbx/web/live/platform/tenant_live.ex:327
@@ -485,13 +485,13 @@ msgstr "تمت إزالة %{cidr}."
 msgid "Add"
 msgstr "إضافة"
 
-#: lib/qpbx/web/live/platform/firewall_live.ex:131
+#: lib/qpbx/web/live/platform/firewall_live.ex:153
 #, elixir-autogen, elixir-format
 msgid "Add an entry"
 msgstr "إضافة إدخال"
 
 #: lib/qpbx/web/live/account/alerts_live.ex:402
-#: lib/qpbx/web/live/platform/firewall_live.ex:104
+#: lib/qpbx/web/live/platform/firewall_live.ex:126
 #: lib/qpbx/web/live/platform/protection_live.ex:143
 #: lib/qpbx/web/live/tenant/office_ips_live.ex:88
 #: lib/qpbx/web/live/tenant/webhooks_live.ex:88
@@ -500,63 +500,58 @@ msgid "Address"
 msgstr "العنوان"
 
 #: lib/qpbx/web/live/platform/audit_live.ex:15
-#: lib/qpbx/web/live/platform/firewall_live.ex:167
+#: lib/qpbx/web/live/platform/firewall_live.ex:189
 #: lib/qpbx/web/live/tenant/calls_live.ex:106
 #: lib/qpbx/web/live/tenant/calls_live.ex:113
 #, elixir-autogen, elixir-format
 msgid "All"
 msgstr "الكل"
 
-#: lib/qpbx/web/live/platform/firewall_live.ex:165
+#: lib/qpbx/web/live/platform/firewall_live.ex:187
 #, elixir-autogen, elixir-format
 msgid "Allow"
 msgstr "سماح"
 
-#: lib/qpbx/web/live/platform/firewall_live.ex:86
-#, elixir-autogen, elixir-format
-msgid "Allowed addresses always win over blocks. SSH is open only to management IPs (allow, scope SSH or all)."
-msgstr "العناوين المسموح بها تتقدّم دائمًا على الحظر. لا يُفتح SSH إلا لعناوين الإدارة (سماح، بنطاق SSH أو الكل)."
-
-#: lib/qpbx/web/live/platform/firewall_live.ex:166
+#: lib/qpbx/web/live/platform/firewall_live.ex:188
 #, elixir-autogen, elixir-format
 msgid "Block"
 msgstr "حظر"
 
 #: lib/qpbx/web/live/account/api_keys_live.ex:134
-#: lib/qpbx/web/live/platform/firewall_live.ex:114
+#: lib/qpbx/web/live/platform/firewall_live.ex:136
 #, elixir-autogen, elixir-format
 msgid "Expires"
 msgstr "ينتهي"
 
-#: lib/qpbx/web/live/platform/firewall_live.ex:155
+#: lib/qpbx/web/live/platform/firewall_live.ex:177
 #, elixir-autogen, elixir-format
 msgid "Expires (UTC, optional)"
 msgstr "ينتهي (بتوقيت UTC، اختياري)"
 
 #: lib/qpbx/web/components/layouts.ex:421
 #: lib/qpbx/web/live/platform/firewall_live.ex:10
-#: lib/qpbx/web/live/platform/firewall_live.ex:84
+#: lib/qpbx/web/live/platform/firewall_live.ex:106
 #, elixir-autogen, elixir-format
 msgid "Firewall"
 msgstr "جدار الحماية"
 
-#: lib/qpbx/web/live/platform/firewall_live.ex:135
+#: lib/qpbx/web/live/platform/firewall_live.ex:157
 #, elixir-autogen, elixir-format
 msgid "IP address or prefix"
 msgstr "عنوان IP أو نطاق"
 
 #: lib/qpbx/web/live/account/alerts_live.ex:397
 #: lib/qpbx/web/live/account/alerts_live.ex:450
-#: lib/qpbx/web/live/platform/firewall_live.ex:107
-#: lib/qpbx/web/live/platform/firewall_live.ex:142
+#: lib/qpbx/web/live/platform/firewall_live.ex:129
+#: lib/qpbx/web/live/platform/firewall_live.ex:164
 #: lib/qpbx/web/live/tenant/extension_live.ex:211
 #: lib/qpbx/web/live/tenant/extension_live.ex:258
 #, elixir-autogen, elixir-format
 msgid "Kind"
 msgstr "النوع"
 
-#: lib/qpbx/web/live/platform/firewall_live.ex:113
-#: lib/qpbx/web/live/platform/firewall_live.ex:151
+#: lib/qpbx/web/live/platform/firewall_live.ex:135
+#: lib/qpbx/web/live/platform/firewall_live.ex:173
 #: lib/qpbx/web/live/platform/fraud_live.ex:118
 #: lib/qpbx/web/live/platform/protection_live.ex:147
 #, elixir-autogen, elixir-format
@@ -565,7 +560,7 @@ msgstr "السبب"
 
 #: lib/qpbx/web/live/account/alerts_live.ex:434
 #: lib/qpbx/web/live/platform/dids_live.ex:131
-#: lib/qpbx/web/live/platform/firewall_live.ex:125
+#: lib/qpbx/web/live/platform/firewall_live.ex:147
 #: lib/qpbx/web/live/platform/numbering_live.ex:233
 #: lib/qpbx/web/live/platform/numbering_live.ex:294
 #: lib/qpbx/web/live/platform/trunks_live.ex:218
@@ -588,25 +583,25 @@ msgstr "السبب"
 msgid "Remove"
 msgstr "إزالة"
 
-#: lib/qpbx/web/live/platform/firewall_live.ex:121
+#: lib/qpbx/web/live/platform/firewall_live.ex:143
 #: lib/qpbx/web/live/tenant/office_ips_live.ex:98
 #, elixir-autogen, elixir-format
 msgid "Remove %{cidr}?"
 msgstr "إزالة %{cidr}؟"
 
 #: lib/qpbx/web/api/controllers/spec_html.ex:15
-#: lib/qpbx/web/live/platform/firewall_live.ex:110
-#: lib/qpbx/web/live/platform/firewall_live.ex:148
+#: lib/qpbx/web/live/platform/firewall_live.ex:132
+#: lib/qpbx/web/live/platform/firewall_live.ex:170
 #, elixir-autogen, elixir-format
 msgid "Scope"
 msgstr "النطاق"
 
-#: lib/qpbx/web/live/platform/firewall_live.ex:93
+#: lib/qpbx/web/live/platform/firewall_live.ex:115
 #, elixir-autogen, elixir-format
 msgid "The last sync with nftables reported errors. Check the qpbx-fwd service."
 msgstr "أبلغت آخر مزامنة مع nftables عن أخطاء. افحص خدمة qpbx-fwd."
 
-#: lib/qpbx/web/live/platform/firewall_live.ex:60
+#: lib/qpbx/web/live/platform/firewall_live.ex:73
 #, elixir-autogen, elixir-format
 msgid "This is the last management IP. Add another one first, so nobody is locked out."
 msgstr "هذا آخر عنوان إدارة. أضف عنوانًا آخر أولًا حتى لا يُحرم أحد من الوصول."
@@ -666,7 +661,7 @@ msgstr "هذا المتصفح"
 msgid "You will be signed out soon because of inactivity."
 msgstr "سيتم تسجيل خروجك قريبًا بسبب عدم النشاط."
 
-#: lib/qpbx/web/auth.ex:228
+#: lib/qpbx/web/auth.ex:246
 #, elixir-autogen, elixir-format
 msgid "Your session has ended. Please log in again."
 msgstr "انتهت جلستك. يرجى تسجيل الدخول مرة أخرى."
@@ -3886,7 +3881,7 @@ msgstr "لا توجد أجهزة بعد. أضف جهازًا أدناه."
 msgid "No emergency numbers yet."
 msgstr "لا توجد أرقام طوارئ بعد."
 
-#: lib/qpbx/web/live/platform/firewall_live.ex:102
+#: lib/qpbx/web/live/platform/firewall_live.ex:124
 #, elixir-autogen, elixir-format
 msgid "No entries yet."
 msgstr "لا توجد إدخالات بعد."
@@ -3992,7 +3987,7 @@ msgstr "ابحث بالعنوان"
 msgid "Search by address or description"
 msgstr "ابحث بالعنوان أو الوصف"
 
-#: lib/qpbx/web/live/platform/firewall_live.ex:101
+#: lib/qpbx/web/live/platform/firewall_live.ex:123
 #, elixir-autogen, elixir-format
 msgid "Search by address or reason"
 msgstr "ابحث بالعنوان أو السبب"
@@ -8044,3 +8039,18 @@ msgstr "الخادم"
 #, elixir-autogen, elixir-format
 msgid "TLS (encrypted)"
 msgstr "TLS (مشفّر)"
+
+#: lib/qpbx/web/live/platform/firewall_live.ex:193
+#, elixir-autogen, elixir-format
+msgid "Admin pages"
+msgstr "صفحات الإدارة"
+
+#: lib/qpbx/web/live/platform/firewall_live.ex:108
+#, elixir-autogen, elixir-format
+msgid "Allowed addresses always win over blocks. SSH is open only to management IPs (allow, scope SSH or all). Once one address is allowed for Admin pages, the platform administration answers only addresses allowed for Admin pages or All."
+msgstr "العناوين المسموح بها تتقدّم دائمًا على الحظر. لا يُفتح SSH إلا لعناوين الإدارة (سماح، بنطاق SSH أو الكل). متى سُمح لعنوان واحد بصفحات الإدارة، لا تجيب إدارة المنصّة إلا العناوين المسموح لها بصفحات الإدارة أو الكل."
+
+#: lib/qpbx/web/live/platform/firewall_live.ex:85
+#, elixir-autogen, elixir-format
+msgid "Refused: you could no longer open the admin pages from your address. Allow your address for Admin pages first."
+msgstr "مرفوض: لن تتمكّن بعدها من فتح صفحات الإدارة من عنوانك. اسمح لعنوانك بصفحات الإدارة أولًا."

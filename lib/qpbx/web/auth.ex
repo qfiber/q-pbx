@@ -146,30 +146,48 @@ defmodule QPBX.Web.Auth do
 
     case Core.fetch_session(token) do
       {:ok, %{__struct__: ^expected} = account, current} ->
-        if Phoenix.LiveView.connected?(socket),
-          do: Process.send_after(self(), :check_session, @check_every)
-
-        socket =
-          socket
-          |> Phoenix.Component.assign(
-            current_account: account,
-            current_session: current,
-            current_scope: Core.scope_for(account),
-            locale: locale
-          )
-          |> Phoenix.Component.assign(
-            session_token: token,
-            idle_timeout: Core.session_idle_timeout()
-          )
-          |> Phoenix.LiveView.attach_hook(:session_events, :handle_event, &check_on_event/3)
-          |> Phoenix.LiveView.attach_hook(:session_timer, :handle_info, &check_on_timer/2)
-          |> bell(account)
-
-        {:cont, socket}
+        if admin_ip_ok?(kind, socket),
+          do: {:cont, mount_account(socket, account, current, token, locale)},
+          else: {:halt, Phoenix.LiveView.redirect(socket, to: "/")}
 
       _ ->
         {:halt, Phoenix.LiveView.redirect(socket, to: login_path(kind))}
     end
+  end
+
+  # Live pages of platform admins: the page's request passed QPBX.Web.AdminIP; the socket's own
+  # connection is checked here (a copied cookie must not reach them from elsewhere).
+  # shortcut: an open page keeps working when the admin list changes, until it reconnects.
+  defp admin_ip_ok?(:platform_admin, socket) do
+    if Phoenix.LiveView.connected?(socket) do
+      %{address: peer} = Phoenix.LiveView.get_connect_info(socket, :peer_data)
+      headers = Phoenix.LiveView.get_connect_info(socket, :x_headers) || []
+      QPBX.Firewall.admin_allowed?(QPBX.Web.RealIP.client_ip(peer, headers))
+    else
+      true
+    end
+  end
+
+  defp admin_ip_ok?(_kind, _socket), do: true
+
+  defp mount_account(socket, account, current, token, locale) do
+    if Phoenix.LiveView.connected?(socket),
+      do: Process.send_after(self(), :check_session, @check_every)
+
+    socket
+    |> Phoenix.Component.assign(
+      current_account: account,
+      current_session: current,
+      current_scope: Core.scope_for(account),
+      locale: locale
+    )
+    |> Phoenix.Component.assign(
+      session_token: token,
+      idle_timeout: Core.session_idle_timeout()
+    )
+    |> Phoenix.LiveView.attach_hook(:session_events, :handle_event, &check_on_event/3)
+    |> Phoenix.LiveView.attach_hook(:session_timer, :handle_info, &check_on_timer/2)
+    |> bell(account)
   end
 
   # The notification bell: the unread count, kept current while the page is open.

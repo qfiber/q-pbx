@@ -1202,8 +1202,22 @@ Kamailio gets its real config.
   fresh install per test.
   (Meow end to end) waits for call control (2-5).
 
-- Spec additions from outside feedback (2026-12-03): admin pages limited to the management IPs
-  (next), encrypted trunks (TLS and SRTP), agent and queue reports (phase 6), AI voice agents as
+- Admin pages by address (done, 2026-12-03): the firewall lists take a scope "Admin pages"
+  (allow or block). Once one address is allowed for it, `/platform` (its login too), any request
+  of a signed-in platform admin, their live pages (the socket's own address) and platform API
+  keys answer 404 from addresses not allowed for Admin pages or All; company portals and keys are
+  untouched. A change on the firewall page or the platform API that would shut out its maker is
+  refused. Enforced by the app (`QPBX.Firewall.AdminAccess`, `QPBX.Web.AdminIP`), never in
+  nftables. Tests: the rule, the guard, the login, a copied cookie, platform and company keys,
+  the page's refusal. Lab (`lab/done-when/admin-pages.mjs`, 11 checks pass): through nginx, from
+  an address on no list the platform login, a signed-in admin's cookie and a platform key get
+  404 and an entry leaving it out is refused, while the company login answers and live pages
+  from the management network still connect; the entry removed, open again.
+- Go-live gaps closed (2026-12-03): the syslog retry queue has its test (lines kept in order
+  while the server is away, sent once it answers); the same lab check opens a company portal on
+  its own address and its live page connects (the origin check that broke at go-live).
+- Spec additions from outside feedback (2026-12-03): admin pages by address (done, above),
+  encrypted trunks (TLS and SRTP), agent and queue reports (phase 6), AI voice agents as
   a SIP destination (phase 12), Cisco multiplatform phones (phase 5); AWS-native deployment kept
   for later consideration.
 

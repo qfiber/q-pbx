@@ -33,6 +33,22 @@ defmodule QPBX.Web.Platform.FirewallLiveTest do
     assert html =~ "last management IP"
   end
 
+  test "an admin pages entry that would shut out this admin is refused", %{conn: conn} do
+    {:ok, view, _} = live(conn, ~p"/platform/firewall")
+    entry = %{cidr: "198.51.100.9", kind: "allow", scope: "admin", reason: "office"}
+    html = view |> form("#firewall-form", entry: entry) |> render_submit()
+    assert html =~ "could no longer open the admin pages"
+    assert QPBX.Firewall.list_entries() == []
+
+    html =
+      view
+      |> form("#firewall-form", entry: %{entry | cidr: "127.0.0.1"})
+      |> render_submit()
+
+    assert html =~ "127.0.0.1 added"
+    _ = QPBX.Firewall.sync_status()
+  end
+
   test "the form is empty again after a successful add", %{conn: conn} do
     {:ok, view, _} = live(conn, ~p"/platform/firewall")
     attrs = %{cidr: "198.51.100.8", kind: "allow", scope: "sip", reason: "carrier"}

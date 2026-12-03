@@ -7,7 +7,7 @@ defmodule QPBX.Firewall.Entry do
   import Ecto.Changeset
   alias QPBX.Firewall.CIDR
 
-  @scopes ~w(ssh sip https all)
+  @scopes ~w(ssh sip https all admin)
   @kinds ~w(allow block)
   # Widest prefix a tenant may add: a tenant entry bypasses SIP bans, so it must stay narrow.
   @tenant_min_len %{v4: 24, v6: 48}

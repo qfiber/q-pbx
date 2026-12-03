@@ -1,5 +1,5 @@
 defmodule QPBX.Integrations.SyslogTest do
-  @moduledoc "Call and fax records to syslog: the line, UDP from a real event, TCP framing and a refused connection, the settings."
+  @moduledoc "Call and fax records to syslog: the line, UDP from a real event, TCP framing and a refused connection, lines kept and retried while the server is away, the settings."
   use QPBX.DataCase, async: false
   import QPBX.Fixtures
   alias QPBX.Core
@@ -95,6 +95,56 @@ defmodule QPBX.Integrations.SyslogTest do
     :gen_tcp.close(listen)
     assert {:error, "the server refused the connection"} = Syslog.test(s)
     assert {:error, "no syslog server set"} = Syslog.test(%{s | syslog_host: nil})
+  end
+
+  test "a server that is away: lines wait in order and go once it answers" do
+    t = tenant_fixture()
+    # A free port with nothing listening on it yet.
+    {:ok, probe} = :gen_tcp.listen(0, reuseaddr: true)
+    {:ok, port} = :inet.port(probe)
+    :gen_tcp.close(probe)
+
+    {:ok, _} =
+      Core.update_platform_settings(
+        %{
+          syslog_enabled: true,
+          syslog_host: "127.0.0.1",
+          syslog_port: port,
+          syslog_transport: "tcp"
+        },
+        @actor
+      )
+
+    pid = start_supervised!(Syslog)
+    first = %{call(t) | caller_number: "0501111111"}
+    QPBX.Events.publish(first)
+    QPBX.Events.publish(%{call(t) | caller_number: "0502222222"})
+    # Both kept, a retry set (state read after the two events are handled).
+    assert %{size: 2, retry: ref} = :sys.get_state(pid)
+    assert is_reference(ref)
+
+    {:ok, listen} = :gen_tcp.listen(port, [:binary, active: false, reuseaddr: true])
+    send(pid, :retry)
+    {:ok, conn} = :gen_tcp.accept(listen, 2_000)
+    lines = recv_lines(conn, 2)
+    assert Enum.map(lines, &json(&1)["from"]) == ["0501111111", "0502222222"]
+    assert %{size: 0, retry: nil} = :sys.get_state(pid)
+  end
+
+  # Octet-counted lines from a TCP stream, as many as asked for.
+  defp recv_lines(conn, n, buf \\ "", acc \\ [])
+  defp recv_lines(_conn, 0, _buf, acc), do: Enum.reverse(acc)
+
+  defp recv_lines(conn, n, buf, acc) do
+    with [len, rest] <- String.split(buf, " ", parts: 2),
+         len = String.to_integer(len),
+         <<line::binary-size(len), more::binary>> <- rest do
+      recv_lines(conn, n - 1, more, [line | acc])
+    else
+      _ ->
+        {:ok, data} = :gen_tcp.recv(conn, 0, 2_000)
+        recv_lines(conn, n, buf <> data, acc)
+    end
   end
 
   test "settings: a host is needed to switch it on; transports and ports checked" do

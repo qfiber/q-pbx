@@ -14,6 +14,7 @@ defmodule QPBX.Web.Router do
     plug :put_secure_browser_headers
     plug QPBX.Web.CSP
     plug :fetch_current_account
+    plug QPBX.Web.AdminIP
   end
 
   pipeline :api do

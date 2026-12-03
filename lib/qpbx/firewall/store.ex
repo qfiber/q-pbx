@@ -3,7 +3,7 @@ defmodule QPBX.Firewall.Store do
   import Ecto.Query
   alias QPBX.Core
   alias QPBX.Core.{ApiKey, PlatformAdmin, User}
-  alias QPBX.Firewall.Entry
+  alias QPBX.Firewall.{AdminAccess, Entry}
   alias QPBX.Repo
 
   def active_entries(now \\ DateTime.utc_now()) do
@@ -27,12 +27,13 @@ defmodule QPBX.Firewall.Store do
 
   def get!(id), do: Repo.get!(Entry, id)
 
-  def create(attrs, actor) do
+  def create(attrs, actor, client_ip \\ nil) do
     {author_type, author_id} = author(actor)
     cs = Entry.changeset(%Entry{author_type: author_type, author_id: author_id}, attrs)
 
     Repo.transaction(fn ->
       with {:ok, entry} <- Repo.insert(cs),
+           :ok <- keeps_admin_access(client_ip),
            {:ok, _} <- Core.audit(actor, "firewall_entry.create", entry, cs.changes) do
         entry
       else
@@ -41,7 +42,7 @@ defmodule QPBX.Firewall.Store do
     end)
   end
 
-  def delete(%Entry{} = entry, actor) do
+  def delete(%Entry{} = entry, actor, client_ip \\ nil) do
     Repo.transaction(fn ->
       # Lock all management entries so two concurrent deletes cannot both pass the check.
       others =
@@ -55,9 +56,24 @@ defmodule QPBX.Firewall.Store do
       if Entry.management?(entry) and others == [] do
         Repo.rollback(:last_management_entry)
       else
-        delete_audited(entry, actor)
+        entry |> delete_audited(actor) |> then(&keeping_admin_access(&1, client_ip))
       end
     end)
+  end
+
+  defp keeping_admin_access(result, client_ip) do
+    case keeps_admin_access(client_ip) do
+      :ok -> result
+      {:error, reason} -> Repo.rollback(reason)
+    end
+  end
+
+  # After the change (inside its transaction): the person making it can still reach the admin
+  # pages from where they are, or the change is refused.
+  defp keeps_admin_access(nil), do: :ok
+
+  defp keeps_admin_access(ip) do
+    if AdminAccess.allowed?(ip, active_entries()), do: :ok, else: {:error, :admin_lockout}
   end
 
   defp delete_audited(entry, actor) do

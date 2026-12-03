@@ -62,7 +62,11 @@ defmodule QPBX.Web.Api.FirewallController do
     do:
       reply(
         conn,
-        Firewall.create_entry(Map.put(params, "level", "platform"), conn.assigns.api_key),
+        Firewall.create_entry(
+          Map.put(params, "level", "platform"),
+          conn.assigns.api_key,
+          conn.remote_ip
+        ),
         201
       )
 
@@ -98,12 +102,21 @@ defmodule QPBX.Web.Api.FirewallController do
         &(&1.level == "tenant" and &1.tenant_id == conn.assigns.current_scope.tenant_id)
       )
 
+  # Platform changes guard the caller's own admin access; office IPs do not touch it.
+  defp client_ip(conn, %{level: "platform"}), do: conn.remote_ip
+  defp client_ip(_conn, _entry), do: nil
+
   # Only entries the key may see can be removed; others are not found.
   defp remove(conn, id, mine?) do
     entry = Firewall.get_entry!(id)
 
     if mine?.(entry),
-      do: reply(conn, Firewall.delete_entry(entry, conn.assigns.api_key), 204),
+      do:
+        reply(
+          conn,
+          Firewall.delete_entry(entry, conn.assigns.api_key, client_ip(conn, entry)),
+          204
+        ),
       else: {:error, :not_found}
   end
 end

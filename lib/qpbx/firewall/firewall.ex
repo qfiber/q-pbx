@@ -7,18 +7,33 @@ defmodule QPBX.Firewall do
 
   alias QPBX.Events
   alias QPBX.Events.FirewallChanged
-  alias QPBX.Firewall.{CIDR, Entry, Sets, Store, Sync}
+  alias QPBX.Firewall.{AdminAccess, CIDR, Entry, Sets, Store, Sync}
 
   defdelegate list_entries(opts \\ []), to: Store, as: :list
   defdelegate get_entry!(id), to: Store, as: :get!
 
   def change_entry(attrs \\ %{}), do: Entry.changeset(%Entry{}, attrs)
 
-  @doc "Adds an entry (audited) and tells every node to apply it."
-  def create_entry(attrs, actor), do: Store.create(attrs, actor) |> notify("create")
+  @doc """
+  Adds an entry (audited) and tells every node to apply it. With `client_ip` (the address of the
+  person making the change), refuses `{:error, :admin_lockout}` when that address could no
+  longer reach the platform administration afterwards.
+  """
+  def create_entry(attrs, actor, client_ip \\ nil),
+    do: Store.create(attrs, actor, client_ip) |> notify("create")
 
-  @doc "Removes an entry (audited). Refuses `{:error, :last_management_entry}`."
-  def delete_entry(%Entry{} = entry, actor), do: Store.delete(entry, actor) |> notify("delete")
+  @doc """
+  Removes an entry (audited). Refuses `{:error, :last_management_entry}`, and with `client_ip`
+  `{:error, :admin_lockout}` as `create_entry/3` does.
+  """
+  def delete_entry(%Entry{} = entry, actor, client_ip \\ nil),
+    do: Store.delete(entry, actor, client_ip) |> notify("delete")
+
+  @doc """
+  Whether `ip` may reach the platform administration (pages, login, platform API keys): see
+  `QPBX.Firewall.AdminAccess`. Everyone while no platform allow entry has scope `admin`.
+  """
+  def admin_allowed?(ip) when is_tuple(ip), do: AdminAccess.allowed?(ip, Store.active_entries())
 
   @doc """
   Whether `ip` is on the platform allowlist for `scope` ("ssh", "sip" or "https"), directly or

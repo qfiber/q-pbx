@@ -573,12 +573,12 @@ These apply to every phase; `docs/STATUS.md` ("Security plan") tracks when each 
   (migrations run as a separate owner role); the audit log is append-only for the app; every
   input is validated at the boundary (changesets), queries are parameterized, and output is
   escaped (HEEx); Kamailio gets a read-only role on a narrow view.
-- **Admin pages off the internet** (planned, next; decided 2026-12-03): a platform setting limits
-  the platform administration pages (`/platform`) and their API to the management IPs, so the
-  platform's admin address answers nobody else. Off by default (a new installation must reach
-  them first); the installer offers it; turning it on is refused unless the request comes from a
-  management IP, so nobody locks themselves out. The local platform administrator keeps working
-  from those addresses.
+- **Admin pages off the internet** (built 2026-12-03): the firewall lists take a scope "Admin
+  pages" (allow or block, platform level). Once one address is allowed for it, the platform
+  administration (its pages and login, and platform API keys) answers 404 to every address not
+  allowed for Admin pages or All, as if it did not exist; a blocked address gets 404 either way.
+  Off until the first such entry, so a new installation reaches its pages first. A change that
+  would shut out the admin making it is refused. Companies' portals and keys are not affected.
 - **Login:** 2FA required for platform admins and tenant admins (optional for tenant users);
   login, setup and password pages protected by rate limits (per client IP: 5 failures block
   for 1 hour, 5 more block for 24 hours), the real client IP taken only from nginx and, behind
@@ -614,7 +614,7 @@ These apply to every phase; `docs/STATUS.md` ("Security plan") tracks when each 
 **Firewall allow and block lists (synced across servers)**
 
 - Managed in the portal and API at two levels: platform-wide (management IPs, carriers, monitoring such as HetrixTools) and per tenant (office IPs, allowed for that tenant's SIP traffic).
-- PostgreSQL is the source of truth. Every entry has a scope (SSH, SIP, HTTPS, all), an optional expiry, a reason and an author, and every change is audited.
+- PostgreSQL is the source of truth. Every entry has a scope (SSH, SIP, HTTPS, all, admin pages), an optional expiry, a reason and an author, and every change is audited.
 - The `qpbx_firewall` module applies entries to named nftables sets (atomic element updates, no full reload) and to Kamailio's in-memory tables.
 - **Propagation:** a change is broadcast to every server in the cluster at once, and each server also reconciles against the database every 60 seconds, so a server that was offline or restarted catches up on its own.
 - Automatic bans from one server are shared too: an attacker banned on one node is banned on all of them, with a TTL.

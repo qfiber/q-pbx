@@ -15,7 +15,8 @@ defmodule QPBX.Web.Api.Auth do
   @impl true
   def call(conn, _opts) do
     with {:ok, token} <- bearer(conn),
-         {:ok, key} <- Core.authenticate_api_key(token) do
+         {:ok, key} <- Core.authenticate_api_key(token),
+         :ok <- admin_ip(key, conn) do
       limit = Core.api_rate_limit(key)
 
       case RateLimit.hit(key.id, limit) do
@@ -33,9 +34,16 @@ defmodule QPBX.Web.Api.Auth do
       end
     else
       {:error, :expired} -> Error.send(conn, 401, "key_expired", "This API key has expired.")
+      {:error, :admin_ip} -> Error.send(conn, 404, "not_found", "Not found.")
       _ -> Error.send(conn, 401, "unauthorized", "A valid API key is required.")
     end
   end
+
+  # A platform key works only from where the platform administration may be reached.
+  defp admin_ip(%{tenant_id: nil}, conn),
+    do: if(QPBX.Firewall.admin_allowed?(conn.remote_ip), do: :ok, else: {:error, :admin_ip})
+
+  defp admin_ip(_key, _conn), do: :ok
 
   defp bearer(conn) do
     case get_req_header(conn, "authorization") do

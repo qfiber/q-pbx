@@ -267,6 +267,17 @@ request, LiveView event and every 30 s) and `live_socket_id` (`sessions:<id>`);
 
 **Real client IP:** `QPBX.Web.RealIP` (first plug in the endpoint) takes `X-Real-IP` only from
 loopback peers, i.e. nginx. Use `conn.remote_ip` everywhere; never read forwarding headers.
+Live sockets (`/live`, connect info `:peer_data` and `:x_headers`) get theirs from
+`RealIP.client_ip/2`.
+
+**Admin pages by address:** `QPBX.Web.AdminIP` (browser pipeline, after the account is fetched)
+answers 404 to any `/platform` path (its login included) and to any request of a signed-in
+platform admin when `QPBX.Firewall.admin_allowed?/1` refuses the address; `Auth`'s
+`:platform_admin` mount checks the live socket's own address (redirect to `/`), and
+`Api.Auth` answers 404 `not_found` to platform keys from elsewhere (company keys unaffected).
+The firewall page and the platform firewall API pass the requester's address, so a change
+that would shut them out is refused (`admin_lockout`). An open page keeps working after the
+list changes until it reconnects.
 
 **Login protection:** `QPBX.Web.LoginProtection` (plug on login, 2FA and setup controllers:
 429 for blocked IPs, `failed/2`, `succeeded/1`, `human?/2`, `captcha_assigns/1`; allowlisted
