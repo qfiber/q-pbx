@@ -1202,6 +1202,11 @@ Kamailio gets its real config.
   fresh install per test.
   (Meow end to end) waits for call control (2-5).
 
+- Spec additions from outside feedback (2026-12-03): admin pages limited to the management IPs
+  (next), encrypted trunks (TLS and SRTP), agent and queue reports (phase 6), AI voice agents as
+  a SIP destination (phase 12), Cisco multiplatform phones (phase 5); AWS-native deployment kept
+  for later consideration.
+
 ## Next
 
 - Review of phase 1 and answers to the open points in the phase 1 report.

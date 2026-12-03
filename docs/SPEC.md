@@ -295,6 +295,9 @@ These are the call features Q-PBX will have. Queues, conferencing and paging com
 - **Dial rules ("who can call what"):** so easy a person who fears computers can do it. Patterns are written the way people dial (`052XXXXXXX`, `1800XXXXXX`, `00.`; `X` any digit, `[2-9]` a range, `.` anything after), with a legend and live examples of what a pattern matches; they are converted with the tenant's number rule, so the local and E.164 forms are the same rule. A rule allows or blocks, for everyone, a permission group (for example "Reception: local and mobile only") or one extension; the most specific target wins, then the most exact pattern, so order never matters. One-click presets (block international, block premium, mobiles only; emergency numbers are always allowed). A "try a number" box answers in one sentence with the same code that decides real calls ("101 calling 0521234567: allowed by 'Mobiles', out on route Israel via trunk Bezeq"). A blocked caller hears a clear message; the call record and the audit log name the rule. The platform's premium block stays above tenant rules. Portal and API. Later: rules by time of day, a PIN to override, spend per user.
 - **Emergency routes:** a generic route type that bypasses spend limits and always uses a configured trunk. The operator sets the numbers for their country.
 - **Codecs:** G.711 a/u, G.722, Opus. G.729 optional.
+- **Encrypted trunks** (planned, decided 2026-12-03): a trunk can use SIP over TLS with SRTP to
+  carriers that support it, so a call is encrypted on both legs; plain SIP and RTP stay the
+  default for carriers (most use 5060).
 
 **Call routing building blocks**
 
@@ -570,6 +573,12 @@ These apply to every phase; `docs/STATUS.md` ("Security plan") tracks when each 
   (migrations run as a separate owner role); the audit log is append-only for the app; every
   input is validated at the boundary (changesets), queries are parameterized, and output is
   escaped (HEEx); Kamailio gets a read-only role on a narrow view.
+- **Admin pages off the internet** (planned, next; decided 2026-12-03): a platform setting limits
+  the platform administration pages (`/platform`) and their API to the management IPs, so the
+  platform's admin address answers nobody else. Off by default (a new installation must reach
+  them first); the installer offers it; turning it on is refused unless the request comes from a
+  management IP, so nobody locks themselves out. The local platform administrator keeps working
+  from those addresses.
 - **Login:** 2FA required for platform admins and tenant admins (optional for tenant users);
   login, setup and password pages protected by rate limits (per client IP: 5 failures block
   for 1 hour, 5 more block for 24 hours), the real client IP taken only from nginx and, behind
@@ -681,10 +690,15 @@ Version 1.0 is phases 1 to 4 and ends with one real tenant migrated from FreePBX
    - *Done when:* a full call path (DID, time condition, IVR, ring group, recording) works and appears correctly in CDRs and webhooks, 20 consecutive 5-page faxes each way succeed, a Meow mobile app killed in the background rings within 3 seconds, and one real tenant imported from FreePBX has run in production for two weeks without a critical alert.
 5. **Grandstream provisioning**
    - Device templates, HTTPS provisioning, GDMS zero-touch, HT8xx fax templates, QR provisioning for third-party apps.
-   - Other brands as users bring their phones: Alcatel and Yealink next (Yealink RPS zero-touch), then Fanvil and Polycom (decided 2026-12-03).
+   - Other brands as users bring their phones: Alcatel and Yealink next (Yealink RPS zero-touch), then Fanvil and Polycom (decided 2026-12-03). Cisco desk phones on multiplatform firmware (the 9800
+     and 8800 series) when a user brings them (asked for 2026-12-03).
    - *Done when:* a factory-reset Grandstream phone provisions itself with no manual steps.
 6. **Queues, conferencing and paging**
    - ACD queues with agents, wallboard and stats; conference rooms; paging and intercom.
+   - Agent and queue reports (added 2026-12-03): per agent (calls taken, talk and wrap-up time,
+     pauses and their reasons, missed while logged in) and per queue (calls, answered within the
+     target, abandoned and when, wait times, busiest hours), with filters, charts and CSV, readable
+     without training as in phase 14.
    - *Done when:* a queue with agents, overflow and wait announcements works and its stats match the CDRs.
 7. **Email-to-fax and fax extras**
    - Inbound SMTP with sender checks, cover pages, DOCX conversion in its sandbox.
@@ -731,6 +745,11 @@ Version 1.0 is phases 1 to 4 and ends with one real tenant migrated from FreePBX
         Safety rules (2026-12-03): it ships read-only first, built around the call diagnosis ("why did this call have no audio"). Write tools come later, and a set of changes always waits for a person to confirm in the portal, whatever the key allows: trunks, outbound routes, dial rules, international and premium destinations, limits and fraud settings, recording and incoming-call rules. Every change an agent makes is audited as the agent's, and the platform level is never reachable.
      2. Transcription of recordings and voicemail, so agents analyse text (the open question below: a local model or an external service, chosen per tenant because recordings are private).
      3. Live audio: FreeSWITCH streams a call's audio as it happens (an audio fork to a WebSocket) to streaming transcription, for live analysis; with consent and caller notice decided first.
+     4. AI voice agents as a destination (added 2026-12-03; small, can come earlier): a number, IVR
+        option or time condition sends the call to a SIP voice-agent service the tenant runs or
+        rents (LiveKit's SIP service, for example), so an IVR can be keypresses or an AI agent. The
+        tenant brings its own AI keys to that service; Q-PBX holds none of them and adds no AI
+        voices of its own.
    - *Done when:* to be defined with the design.
 
 13. **Enterprise identity** (after 1.0; decided 2026-12-02)
@@ -763,8 +782,13 @@ The order after 1.0 can change with what paying tenants ask for first. Direct AP
 **Not scheduled yet**
 
 - Arabic voice prompts (recorded or TTS).
-- WebRTC browser softphone.
-- More phone brands (Yealink, Fanvil).
+- WebRTC browser softphone (asked for again 2026-12-03).
+- AWS-native deployment (Lambda, Fargate, RDS, Route 53, S3 together instead of servers),
+  kept for later consideration (2026-12-03). Kamailio and FreeSWITCH need long-running processes,
+  fixed addresses and wide UDP port ranges for audio, which Lambda cannot give and Fargate makes
+  awkward. Parts that fit the current design: recordings on S3 (the storage layer's S3 backend),
+  an external PostgreSQL such as RDS, Route 53 for wildcard certificates (works through acme.sh),
+  AWS KMS for the master key (done) and S3 backups (done).
 - SMS and WhatsApp messaging.
 - Custom tenant domains.
 - Active/active clustering and geo-redundancy beyond 500 extensions.

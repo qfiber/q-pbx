@@ -2,6 +2,19 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-03: Feedback items added to the spec; AWS-native deployment kept for later
+
+What: from an outside comment, the spec gains admin pages limited to the management IPs (next),
+TLS and SRTP to carriers, agent and queue reports with queues, AI voice agents as a SIP
+destination (the tenant's own service and keys) and Cisco multiplatform phones. An AWS-native
+build (Lambda, Fargate, RDS) is not scheduled, kept for later consideration.
+Why: each item fits the current design and is small or already near a planned phase. Lambda
+cannot run Kamailio or FreeSWITCH (long-running, fixed addresses, wide UDP port ranges for
+audio) and Fargate makes media awkward; the parts of AWS that fit (S3, RDS, Route 53, KMS)
+need no new architecture. The user's decision.
+Rejected: built-in AI voices and API keys held by Q-PBX (a SIP destination reaches any agent
+service with less code and keeps the keys with the tenant); AWS-native now.
+
 ## 2026-12-03: Call records to syslog (4-30)
 
 What: one RFC 5424 line per stored call and per fax, the record as JSON, to a syslog server
