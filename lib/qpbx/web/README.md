@@ -161,8 +161,9 @@ Plans and the platform tenant page edit usage alert thresholds ("50, 80, 90, 100
 empty field: the plan's).
 
 **Notifications:** the bell (layout attr `unread`, assigned by `Auth`'s `on_mount` for every
-signed-in page and kept current through `NotificationsChanged`; every LiveView passes
-`unread={assigns[:unread]}`). `Account.NotificationsLive` (`/app/notifications`,
+signed-in page and kept current through `NotificationsChanged`). `on_mount` gathers what the
+layout needs (locale, account, bell count, idle timeout) into `@shell`; every signed-in page
+renders `<Layouts.app flash={@flash} {@shell}>`. `Account.NotificationsLive` (`/app/notifications`,
 `/platform/notifications`): the person's notifications (read, acknowledge) and settings
 (channels per category, quiet hours, time zone). `Account.AlertsLive` (`/app/alerts` tenant
 admins, `/platform/alerts`): alerts with filters, acknowledge, resolve, who was told and resend,

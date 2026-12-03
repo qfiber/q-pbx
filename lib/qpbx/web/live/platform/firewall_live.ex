@@ -89,19 +89,10 @@ defmodule QPBX.Web.Platform.FirewallLive do
   defp entry_params(params),
     do: params |> Map.put("level", "platform") |> Map.update("expires_at", nil, &blank_to_nil/1)
 
-  defp blank_to_nil(""), do: nil
-  defp blank_to_nil(v), do: v
-
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      locale={@locale}
-      current_account={@current_account}
-      unread={assigns[:unread]}
-      idle_timeout={@idle_timeout}
-    >
+    <Layouts.app flash={@flash} {@shell}>
       <.header>
         {gettext("Firewall")}
         <:subtitle>

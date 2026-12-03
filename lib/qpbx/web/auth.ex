@@ -188,6 +188,13 @@ defmodule QPBX.Web.Auth do
     |> Phoenix.LiveView.attach_hook(:session_events, :handle_event, &check_on_event/3)
     |> Phoenix.LiveView.attach_hook(:session_timer, :handle_info, &check_on_timer/2)
     |> bell(account)
+    |> put_shell()
+  end
+
+  # What every signed-in page hands the layout, in one assign: `<Layouts.app flash={@flash} {@shell}>`.
+  defp put_shell(socket) do
+    shell = Map.take(socket.assigns, [:locale, :current_account, :unread, :idle_timeout])
+    Phoenix.Component.assign(socket, :shell, shell)
   end
 
   # The notification bell: the unread count, kept current while the page is open.
@@ -204,9 +211,11 @@ defmodule QPBX.Web.Auth do
     if id == socket.assigns.current_account.id,
       do:
         {:halt,
-         Phoenix.Component.assign(socket,
+         socket
+         |> Phoenix.Component.assign(
            unread: QPBX.Notify.unread_count(socket.assigns.current_account)
-         )},
+         )
+         |> put_shell()},
       else: {:halt, socket}
   end
 

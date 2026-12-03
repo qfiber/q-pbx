@@ -67,13 +67,7 @@ defmodule QPBX.Web.Platform.PlansLive do
     assigns = assign(assigns, on_plan: Enum.frequencies_by(Core.list_tenants(), & &1.plan_id))
 
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      locale={@locale}
-      current_account={@current_account}
-      unread={assigns[:unread]}
-      idle_timeout={@idle_timeout}
-    >
+    <Layouts.app flash={@flash} {@shell}>
       <.header>
         {cond do
           @live_action == :index -> gettext("Plans")

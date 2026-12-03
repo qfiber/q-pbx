@@ -199,13 +199,7 @@ defmodule QPBX.Web.Account.AccountLive do
       )
 
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      locale={@locale}
-      current_account={@current_account}
-      unread={assigns[:unread]}
-      idle_timeout={@idle_timeout}
-    >
+    <Layouts.app flash={@flash} {@shell}>
       <.header>
         {gettext("My account")}
         <:subtitle>

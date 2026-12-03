@@ -28,7 +28,7 @@ defmodule QPBX.Web.Platform.DidsLive do
     params =
       params
       |> NumberInput.normalize(scope, ["number"])
-      |> Map.new(fn {k, v} -> {k, if(v == "", do: nil, else: v)} end)
+      |> Map.new(fn {k, v} -> {k, blank_to_nil(v)} end)
 
     case Core.create_did(scope, params, actor) do
       {:ok, did} ->
@@ -53,7 +53,7 @@ defmodule QPBX.Web.Platform.DidsLive do
       Core.update_did(
         scope,
         Core.get_did!(scope, id),
-        %{tenant_id: if(tid == "", do: nil, else: tid)},
+        %{tenant_id: blank_to_nil(tid)},
         actor
       )
 
@@ -74,13 +74,7 @@ defmodule QPBX.Web.Platform.DidsLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      locale={@locale}
-      current_account={@current_account}
-      unread={assigns[:unread]}
-      idle_timeout={@idle_timeout}
-    >
+    <Layouts.app flash={@flash} {@shell}>
       <.header>
         {gettext("Numbers")}
         <:subtitle>

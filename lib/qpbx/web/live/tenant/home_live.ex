@@ -79,13 +79,7 @@ defmodule QPBX.Web.Tenant.HomeLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      locale={@locale}
-      current_account={@current_account}
-      unread={assigns[:unread]}
-      idle_timeout={@idle_timeout}
-    >
+    <Layouts.app flash={@flash} {@shell}>
       <.header>
         {gettext("Hello, %{name}", name: first_name(@current_account.name))}
         <:subtitle>
@@ -286,15 +280,12 @@ defmodule QPBX.Web.Tenant.HomeLive do
         {@call.caller_number} → {@call.destination}
       </span>
       <.dot status={@call.disposition} />
-      <span class="text-muted tabular-nums shrink-0">{time(@call.started_at, @timezone)}</span>
+      <span class="text-muted tabular-nums shrink-0">
+        {local_time(@call.started_at, @timezone, "%d/%m %H:%M")}
+      </span>
     </div>
     """
   end
-
-  defp time(nil, _tz), do: ""
-
-  defp time(at, tz),
-    do: at |> DateTime.shift_zone!(tz) |> Calendar.strftime("%d/%m %H:%M")
 
   defp first_name(name), do: name |> to_string() |> String.split(" ") |> hd()
 end

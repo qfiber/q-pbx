@@ -44,19 +44,12 @@ defmodule QPBX.Web.Tenant.CallsLive do
        rows:
          Enum.map(rows, fn r ->
            r
-           |> Map.put(:local, local(r.started_at, tz))
+           |> Map.put(:local, local_time(r.started_at, tz, "%Y-%m-%d %H:%M:%S"))
            |> Map.put(:recording_id, recs[r.call_uuid])
          end)
      )}
   rescue
     ArgumentError -> {:noreply, push_patch(socket, to: ~p"/app/calls")}
-  end
-
-  defp local(at, tz) do
-    case DateTime.shift_zone(at, tz) do
-      {:ok, l} -> Calendar.strftime(l, "%Y-%m-%d %H:%M:%S")
-      _ -> Calendar.strftime(at, "%Y-%m-%d %H:%M:%S UTC")
-    end
   end
 
   @impl true
@@ -68,13 +61,7 @@ defmodule QPBX.Web.Tenant.CallsLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      locale={@locale}
-      current_account={@current_account}
-      unread={assigns[:unread]}
-      idle_timeout={@idle_timeout}
-    >
+    <Layouts.app flash={@flash} {@shell}>
       <.header>
         {gettext("Calls")}
         <:subtitle>
@@ -233,9 +220,6 @@ defmodule QPBX.Web.Tenant.CallsLive do
   defp outcome("busy"), do: gettext("Busy")
   defp outcome("no_answer"), do: gettext("Not answered")
   defp outcome(_), do: gettext("Failed")
-
-  defp duration(s),
-    do: "#{div(s, 60)}:#{s |> rem(60) |> Integer.to_string() |> String.pad_leading(2, "0")}"
 
   # Why Q-PBX ended a call (QPBX.Telephony.Cdr's note).
   defp note("dial rule: " <> rule), do: gettext("Blocked by the dial rule %{rule}", rule: rule)

@@ -92,16 +92,6 @@ defmodule QPBX.Web.CSVImportLive do
         "A row per number and where its calls go. Nothing is written until you press Import."
       )
 
-  defp status_label(:new), do: gettext("New")
-  defp status_label(:exists), do: gettext("Already here")
-  defp status_label(:partial), do: gettext("With notes")
-  defp status_label(:skipped), do: gettext("Not imported")
-
-  defp status_tone(:new), do: :ok
-  defp status_tone(:exists), do: :plain
-  defp status_tone(:partial), do: :warm
-  defp status_tone(:skipped), do: :danger
-
   defp error_text(:no_file), do: gettext("Choose the file first.")
   defp error_text(:empty), do: gettext("The file is empty.")
   defp error_text(:too_large), do: gettext("The file is larger than 2 MB.")
@@ -123,13 +113,7 @@ defmodule QPBX.Web.CSVImportLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      locale={@locale}
-      current_account={@current_account}
-      unread={assigns[:unread]}
-      idle_timeout={@idle_timeout}
-    >
+    <Layouts.app flash={@flash} {@shell}>
       <.header>
         {@page_title}
         <:subtitle>{subtitle(@kind)}</:subtitle>
@@ -200,7 +184,7 @@ defmodule QPBX.Web.CSVImportLive do
               <tr :for={{i, n} <- Enum.with_index(@report.items)} id={"row-#{n}"}>
                 <td class="font-medium" dir="auto">{i.name}</td>
                 <td>
-                  <.chip tone={status_tone(i.status)}>{status_label(i.status)}</.chip>
+                  <.import_status status={i.status} />
                 </td>
                 <td class="text-sm" dir="ltr">
                   <p :for={note <- i.notes}>{note}</p>

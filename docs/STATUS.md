@@ -987,7 +987,11 @@ Kamailio gets its real config.
   (`LiveHelpers`) and the tests' sign-in (`ConnCase.signed_in/3`, `Fixtures.totp_enabled/1`)
   are one copy each. The platform's number format page now shows the tenant page's longer
   labels. Item 2 done: a signed-in tenant admin setup and API key fixtures in `test/support`;
-  CI and `mix precommit` run the tests with warnings as errors. Next: roadmap item 3 (portal).
+  CI and `mix precommit` run the tests with warnings as errors. Item 3 done: signed-in pages
+  render `<Layouts.app flash={@flash} {@shell}>`, one local-time and duration formatter, one
+  empty-field rule and one import status chip (the FreePBX import's skipped rows now read "Not
+  imported", like the CSV import's); checked in the lab with the portal screenshots. Next:
+  roadmap item 4 (Core).
 
 - Sizing (done, 2026-12-03, before 4-26): measured on 1 vCPU / 1 GB (Debian 13, no swap). The
   installer works (peak 742 MB), the call suite passes 52/53 (one recording check slower than

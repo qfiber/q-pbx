@@ -38,13 +38,7 @@ defmodule QPBX.Web.Tenant.RegistrationsLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      locale={@locale}
-      current_account={@current_account}
-      unread={assigns[:unread]}
-      idle_timeout={@idle_timeout}
-    >
+    <Layouts.app flash={@flash} {@shell}>
       <.header>
         {gettext("Registrations of %{number} %{name}", number: @ext.number, name: @ext.name)}
         <:subtitle>
@@ -86,7 +80,9 @@ defmodule QPBX.Web.Tenant.RegistrationsLive do
           </thead>
           <tbody>
             <tr :for={a <- reg.attempts}>
-              <td class="tabular-nums whitespace-nowrap">{DiagnosisText.local(a.at, @tz)}</td>
+              <td class="tabular-nums whitespace-nowrap">
+                {local_time(a.at, @tz, "%Y-%m-%d %H:%M:%S")}
+              </td>
               <td class="font-mono text-xs" dir="ltr">{a.from}</td>
               <td>
                 <span class={

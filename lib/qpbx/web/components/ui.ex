@@ -41,6 +41,44 @@ defmodule QPBX.Web.UI do
   def direction_icon("outbound"), do: "hero-phone-arrow-up-right"
   def direction_icon(_), do: "hero-phone"
 
+  @doc "An import row's outcome (CSV or FreePBX import) as a coloured chip."
+  attr :status, :atom, required: true, values: [:new, :exists, :partial, :skipped]
+
+  def import_status(assigns) do
+    ~H"""
+    <.chip tone={import_tone(@status)}>{import_label(@status)}</.chip>
+    """
+  end
+
+  defp import_tone(:new), do: :ok
+  defp import_tone(:exists), do: :plain
+  defp import_tone(:partial), do: :warm
+  defp import_tone(:skipped), do: :danger
+
+  defp import_label(:new), do: gettext("New")
+  defp import_label(:exists), do: gettext("Already here")
+  defp import_label(:partial), do: gettext("With notes")
+  defp import_label(:skipped), do: gettext("Not imported")
+
+  @doc """
+  `at` (UTC) as text in time zone `tz` (nil: UTC). An unknown zone shows UTC and says so; no
+  time shows nothing.
+  """
+  def local_time(at, tz, format \\ "%Y-%m-%d %H:%M")
+  def local_time(nil, _tz, _format), do: ""
+
+  def local_time(at, tz, format) do
+    case DateTime.shift_zone(at, tz || "Etc/UTC") do
+      {:ok, local} -> Calendar.strftime(local, format)
+      _ -> Calendar.strftime(at, format <> " UTC")
+    end
+  end
+
+  @doc "Seconds as minutes and seconds: 75 is \"1:15\"."
+  def duration(seconds),
+    do:
+      "#{div(seconds, 60)}:#{seconds |> rem(60) |> Integer.to_string() |> String.pad_leading(2, "0")}"
+
   attr :name, :string, required: true
   attr :size, :atom, default: :md, values: [:sm, :md, :lg]
   attr :tone, :atom, default: :brand

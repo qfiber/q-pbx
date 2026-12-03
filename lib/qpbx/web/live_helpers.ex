@@ -14,4 +14,8 @@ defmodule QPBX.Web.LiveHelpers do
     |> put_flash(:info, gettext("A setup link was emailed to %{email}.", email: account.email))
     |> assign(:setup_link, %{email: account.email, url: url})
   end
+
+  @doc "A form field left empty means none: `\"\"` becomes `nil`, anything else is kept."
+  def blank_to_nil(""), do: nil
+  def blank_to_nil(value), do: value
 end

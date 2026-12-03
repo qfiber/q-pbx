@@ -16,16 +16,9 @@ defmodule QPBX.Web.Tenant.VoicemailLive do
 
     rows =
       for {v, ext_id} <- Telephony.list_voicemails(scope),
-          do: %{v: v, ext: numbers[ext_id], at: local(v.inserted_at, tz)}
+          do: %{v: v, ext: numbers[ext_id], at: local_time(v.inserted_at, tz)}
 
     assign(socket, rows: rows)
-  end
-
-  defp local(at, tz) do
-    case DateTime.shift_zone(at, tz) do
-      {:ok, l} -> Calendar.strftime(l, "%Y-%m-%d %H:%M")
-      _ -> Calendar.strftime(at, "%Y-%m-%d %H:%M UTC")
-    end
   end
 
   @impl true
@@ -49,13 +42,7 @@ defmodule QPBX.Web.Tenant.VoicemailLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      locale={@locale}
-      current_account={@current_account}
-      unread={assigns[:unread]}
-      idle_timeout={@idle_timeout}
-    >
+    <Layouts.app flash={@flash} {@shell}>
       <.header>
         {gettext("Voicemail")}
         <:subtitle>

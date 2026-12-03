@@ -126,13 +126,7 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      locale={@locale}
-      current_account={@current_account}
-      unread={assigns[:unread]}
-      idle_timeout={@idle_timeout}
-    >
+    <Layouts.app flash={@flash} {@shell}>
       <header class="flex flex-wrap items-center justify-between gap-3 pb-2">
         <div class="flex items-center gap-3 min-w-0">
           <span class="h-12 min-w-12 px-2.5 shrink-0 rounded-[12px] bg-accent-pale text-secondary grid place-items-center text-lg font-semibold tabular-nums">

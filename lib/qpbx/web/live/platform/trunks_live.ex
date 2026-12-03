@@ -95,13 +95,7 @@ defmodule QPBX.Web.Platform.TrunksLive do
   @impl true
   def render(%{live_action: :index} = assigns) do
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      locale={@locale}
-      current_account={@current_account}
-      unread={assigns[:unread]}
-      idle_timeout={@idle_timeout}
-    >
+    <Layouts.app flash={@flash} {@shell}>
       <.header>
         {gettext("Trunks")}
         <:subtitle>{gettext("Shared carrier trunks. Every tenant's routes can use them.")}</:subtitle>
@@ -142,13 +136,7 @@ defmodule QPBX.Web.Platform.TrunksLive do
 
   def render(assigns) do
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      locale={@locale}
-      current_account={@current_account}
-      unread={assigns[:unread]}
-      idle_timeout={@idle_timeout}
-    >
+    <Layouts.app flash={@flash} {@shell}>
       <.header>
         {if @trunk.id, do: @trunk.name, else: gettext("New trunk")}
         <:actions>

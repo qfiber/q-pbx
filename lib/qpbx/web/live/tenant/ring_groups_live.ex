@@ -119,13 +119,7 @@ defmodule QPBX.Web.Tenant.RingGroupsLive do
   @impl true
   def render(%{live_action: :index} = assigns) do
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      locale={@locale}
-      current_account={@current_account}
-      unread={assigns[:unread]}
-      idle_timeout={@idle_timeout}
-    >
+    <Layouts.app flash={@flash} {@shell}>
       <.header>
         {gettext("Ring groups")}
         <:subtitle>{gettext("Several phones or numbers rung for one call.")}</:subtitle>
@@ -177,13 +171,7 @@ defmodule QPBX.Web.Tenant.RingGroupsLive do
 
   def render(assigns) do
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      locale={@locale}
-      current_account={@current_account}
-      unread={assigns[:unread]}
-      idle_timeout={@idle_timeout}
-    >
+    <Layouts.app flash={@flash} {@shell}>
       <.header>
         {@page_title}
         <:actions>

@@ -5,7 +5,6 @@ defmodule QPBX.Web.Platform.AdminsLive do
   """
   use QPBX.Web, :live_view
   alias QPBX.Core
-  alias QPBX.Web.LiveHelpers
 
   @impl true
   def mount(_params, _session, socket) do
@@ -26,7 +25,7 @@ defmodule QPBX.Web.Platform.AdminsLive do
       {:ok, admin} ->
         {:noreply,
          socket
-         |> LiveHelpers.setup_link_sent(admin, actor)
+         |> setup_link_sent(admin, actor)
          |> assign(
            admins: Core.list_platform_admins(),
            form: to_form(Core.change_platform_admin(), as: :admin)
@@ -43,7 +42,7 @@ defmodule QPBX.Web.Platform.AdminsLive do
         {:noreply, socket}
 
       admin ->
-        {:noreply, LiveHelpers.setup_link_sent(socket, admin, socket.assigns.current_account)}
+        {:noreply, setup_link_sent(socket, admin, socket.assigns.current_account)}
     end
   end
 
@@ -76,13 +75,7 @@ defmodule QPBX.Web.Platform.AdminsLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      locale={@locale}
-      current_account={@current_account}
-      unread={assigns[:unread]}
-      idle_timeout={@idle_timeout}
-    >
+    <Layouts.app flash={@flash} {@shell}>
       <.header>
         {gettext("Platform admins")}
         <:subtitle>

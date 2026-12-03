@@ -92,14 +92,16 @@ here in the same change.
 
 | Need | Use |
 | --- | --- |
-| Page shell, flash, theme, language | `Layouts.app/1`, `Layouts.auth/1` (`web/components/layouts.ex`) |
+| Page shell, flash, theme, language | `<Layouts.app flash={@flash} {@shell}>` on signed-in pages (`on_mount` fills `@shell`), `Layouts.auth/1` |
+| A time in the tenant's zone; a duration | `UI.local_time/3`, `UI.duration/1` |
+| An import row's outcome | `UI.import_status/1` |
 | Buttons, inputs, header, table, list, icon, changeset errors | `CoreComponents` (`web/components/core_components.ex`), `translate_error/1` |
 | Chips, avatars, sections, field groups, form actions, colours for a state | `UI` (`web/components/ui.ex`): `tone/1`, `severity_tone/1`, `state_tone/1`, `event_label/1`. New `*_tone`/`*_label` mappings go here. |
 | A list with search and pages | `PagedTable` (live component), `Pager` |
 | "Where calls go" picker | `DestinationFields.fields/1` |
 | Plan limit inputs | `PlanFields.limits/1` |
 | Number format inputs | `NumberRuleFields.fields/1`, `to_form/1`, `params/1` |
-| Steps several pages share (setup link sent) | `QPBX.Web.LiveHelpers` |
+| Steps several pages share (setup link sent, an empty field as none) | `QPBX.Web.LiveHelpers` (imported in every LiveView): `setup_link_sent/3`, `blank_to_nil/1` |
 | Audit log table | `AuditTable.audit_table/1` |
 | Dashboard tiles and meters | `Dashboard` (`stat`, `meter`, `panel`) |
 | Typed phone numbers to E.164, comma lists | `QPBX.Web.NumberInput.normalize/3`, `split/1` |
@@ -165,13 +167,13 @@ its tests; tick it off here when it lands.
    copied key helpers, the last copied sign-in; tests now fail on compiler warnings (seven
    fixed). Not done on purpose: an `extension_fixture` and a shared `@actor`, since each is
    one call to Core's public API or one value, not copied logic.
-3. [ ] **Portal:**
-   - `Layouts.app` takes the shared assigns instead of five attributes repeated in 56 pages.
-   - One local-time and duration formatter (9 copies of `shift_zone` + `strftime`).
-   - A `LiveHelpers` import for the save and delete handlers (34 assign matches, 21 delete
-     handlers, 37 error forms, blank-to-nil).
-   - Tone and label mappings copied between pages move into `UI`.
-   - The shared `link_sent` and number-rule form (the two Credo pairs).
+3. [x] **Portal** (2026-12-03): `@shell` for the layout (56 pages), `UI.local_time/3` and
+   `UI.duration/1` (9 and 2 copies), `blank_to_nil/1` (12 copies), `UI.import_status/1` (2).
+   Not done on purpose: a generic save or delete handler and an assigns-matching helper. The
+   handlers call different functions with different messages and next steps, and matching
+   `socket.assigns` is plain Elixir; a wrapper would hide more than it saves. Most "copied"
+   `*_label` and `*_tone` helpers map different things (device kinds, mailbox greetings,
+   delivery states) and stay with their page.
 4. [ ] **Core:**
    - One ownership check (7 copies of `Repo.exists?` by tenant).
    - Audited writes in `dial_rules`, `inbound_rules` and three others go through `Core.Changes`.

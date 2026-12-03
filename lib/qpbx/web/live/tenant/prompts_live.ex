@@ -64,7 +64,7 @@ defmodule QPBX.Web.Tenant.PromptsLive do
   # One prompt at most is the tenant's music on hold ("" stops using one).
   def handle_event("hold", %{"id" => id}, socket) do
     %{current_scope: scope, current_account: actor} = socket.assigns
-    :ok = Telephony.set_hold_music(scope, if(id == "", do: nil, else: id), actor)
+    :ok = Telephony.set_hold_music(scope, blank_to_nil(id), actor)
     {:noreply, load(socket)}
   end
 
@@ -82,13 +82,7 @@ defmodule QPBX.Web.Tenant.PromptsLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      locale={@locale}
-      current_account={@current_account}
-      unread={assigns[:unread]}
-      idle_timeout={@idle_timeout}
-    >
+    <Layouts.app flash={@flash} {@shell}>
       <.header>
         {gettext("Prompts")}
         <:subtitle>

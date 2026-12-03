@@ -169,7 +169,7 @@ defmodule QPBX.Web.Tenant.DialRulesLive do
     do: assign(socket, verdict: nil)
 
   defp recheck(%{assigns: a} = socket) do
-    ext_id = if a.try_who == "", do: nil, else: a.try_who
+    ext_id = blank_to_nil(a.try_who)
     assign(socket, verdict: QPBX.Telephony.explain_dial(a.current_scope, ext_id, a.try_number))
   end
 
@@ -197,13 +197,7 @@ defmodule QPBX.Web.Tenant.DialRulesLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      locale={@locale}
-      current_account={@current_account}
-      unread={assigns[:unread]}
-      idle_timeout={@idle_timeout}
-    >
+    <Layouts.app flash={@flash} {@shell}>
       <.header>
         {gettext("Who can call what")}
         <:subtitle>

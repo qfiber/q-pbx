@@ -118,7 +118,7 @@ defmodule QPBX.Web.Tenant.IncomingRulesLive do
   defp recheck(%{assigns: %{try_caller: nil}} = socket), do: assign(socket, verdict: nil)
 
   defp recheck(%{assigns: a} = socket) do
-    did_id = if a.try_did == "", do: nil, else: a.try_did
+    did_id = blank_to_nil(a.try_did)
     assign(socket, verdict: QPBX.Telephony.explain_inbound(a.current_scope, did_id, a.try_caller))
   end
 
@@ -131,13 +131,7 @@ defmodule QPBX.Web.Tenant.IncomingRulesLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      locale={@locale}
-      current_account={@current_account}
-      unread={assigns[:unread]}
-      idle_timeout={@idle_timeout}
-    >
+    <Layouts.app flash={@flash} {@shell}>
       <.header>
         {gettext("Who can call in")}
         <:subtitle>

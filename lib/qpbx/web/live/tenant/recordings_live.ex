@@ -58,7 +58,7 @@ defmodule QPBX.Web.Tenant.RecordingsLive do
 
   def handle_event("retention", %{"days" => days}, %{assigns: %{admin?: true}} = socket) do
     %{current_scope: scope, current_account: actor} = socket.assigns
-    days = if days == "", do: nil, else: days
+    days = blank_to_nil(days)
 
     case Core.set_recording_retention(scope, days, actor) do
       {:ok, r} ->
@@ -86,8 +86,8 @@ defmodule QPBX.Web.Tenant.RecordingsLive do
         %{assigns: %{admin?: true}} = socket
       ) do
     %{current_scope: scope, current_account: actor} = socket.assigns
-    target = if target == "", do: nil, else: target
-    mode = if mode == "", do: nil, else: mode
+    target = blank_to_nil(target)
+    mode = blank_to_nil(mode)
 
     case Core.set_recording_policy(scope, type, target, mode, actor) do
       {:ok, policies} ->
@@ -100,16 +100,6 @@ defmodule QPBX.Web.Tenant.RecordingsLive do
         {:noreply, put_flash(socket, :error, gettext("That rule could not be saved."))}
     end
   end
-
-  defp local(at, tz) do
-    case DateTime.shift_zone(at, tz) do
-      {:ok, l} -> Calendar.strftime(l, "%d/%m %H:%M")
-      _ -> Calendar.strftime(at, "%d/%m %H:%M")
-    end
-  end
-
-  defp duration(s),
-    do: "#{div(s, 60)}:#{s |> rem(60) |> Integer.to_string() |> String.pad_leading(2, "0")}"
 
   defp retention_error(_cs, %{max: nil}), do: gettext("Days: 1 to 3650.")
 
@@ -127,13 +117,7 @@ defmodule QPBX.Web.Tenant.RecordingsLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      locale={@locale}
-      current_account={@current_account}
-      unread={assigns[:unread]}
-      idle_timeout={@idle_timeout}
-    >
+    <Layouts.app flash={@flash} {@shell}>
       <.header>
         {gettext("Recordings")}
         <:subtitle>
@@ -221,7 +205,7 @@ defmodule QPBX.Web.Tenant.RecordingsLive do
         <:col :let={r} label={gettext("Call")}>
           <span class="text-sm font-medium" dir="ltr">{r.from} → {r.to}</span>
           <span class="block text-xs text-muted" dir="ltr">
-            {local(r.started_at, @timezone)} · {duration(r.duration)}
+            {local_time(r.started_at, @timezone, "%d/%m %H:%M")} · {duration(r.duration)}
           </span>
         </:col>
         <:col :let={r} label={gettext("Listen")}>

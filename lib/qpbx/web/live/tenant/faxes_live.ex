@@ -154,23 +154,10 @@ defmodule QPBX.Web.Tenant.FaxesLive do
     end
   end
 
-  defp local(dt, tz) do
-    case DateTime.shift_zone(dt, tz || "Etc/UTC") do
-      {:ok, l} -> Calendar.strftime(l, "%Y-%m-%d %H:%M")
-      _ -> Calendar.strftime(dt, "%Y-%m-%d %H:%M UTC")
-    end
-  end
-
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      locale={@locale}
-      current_account={@current_account}
-      unread={assigns[:unread]}
-      idle_timeout={@idle_timeout}
-    >
+    <Layouts.app flash={@flash} {@shell}>
       <.header>
         {gettext("Faxes")}
         <:subtitle>
@@ -275,7 +262,7 @@ defmodule QPBX.Web.Tenant.FaxesLive do
                   }
                   class="size-4 text-muted"
                 />
-                {local(f.received_at, @tz)}
+                {local_time(f.received_at, @tz, "%Y-%m-%d %H:%M")}
               </td>
               <td>
                 <span dir="ltr">{f.remote_number || "—"}</span>

@@ -107,7 +107,7 @@ defmodule QPBX.Web.Tenant.TimeConditionsLive do
   def handle_event("override", %{"id" => id, "to" => to}, socket) do
     %{current_scope: scope, current_account: actor} = socket.assigns
     tc = Core.get_time_condition!(scope, id)
-    {:ok, _} = Core.set_time_condition_override(scope, tc, if(to == "", do: nil, else: to), actor)
+    {:ok, _} = Core.set_time_condition_override(scope, tc, blank_to_nil(to), actor)
     {:noreply, load(socket)}
   end
 
@@ -144,13 +144,7 @@ defmodule QPBX.Web.Tenant.TimeConditionsLive do
   @impl true
   def render(%{live_action: :index} = assigns) do
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      locale={@locale}
-      current_account={@current_account}
-      unread={assigns[:unread]}
-      idle_timeout={@idle_timeout}
-    >
+    <Layouts.app flash={@flash} {@shell}>
       <.header>
         {gettext("Time conditions")}
         <:subtitle>
@@ -226,13 +220,7 @@ defmodule QPBX.Web.Tenant.TimeConditionsLive do
     assigns = assign(assigns, days: @days)
 
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      locale={@locale}
-      current_account={@current_account}
-      unread={assigns[:unread]}
-      idle_timeout={@idle_timeout}
-    >
+    <Layouts.app flash={@flash} {@shell}>
       <.header>
         {@page_title}
         <:actions>

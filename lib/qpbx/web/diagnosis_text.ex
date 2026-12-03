@@ -252,13 +252,13 @@ defmodule QPBX.Web.DiagnosisText do
 
   @doc "A device's state as a sentence."
   def state(%{state: :registered, until: until}, tz),
-    do: gettext("Registered until %{time}.", time: local(until, tz))
+    do: gettext("Registered until %{time}.", time: local_time(until, tz, "%Y-%m-%d %H:%M:%S"))
 
   def state(%{state: :expired, since: since}, tz),
     do:
       gettext(
         "Not registered since %{time}: the device stopped renewing. It is off, lost its network, or a NAT closed its path (keep-alives too far apart).",
-        time: local(since, tz)
+        time: local_time(since, tz, "%Y-%m-%d %H:%M:%S")
       )
 
   def state(%{state: :failing, result: r}, _tz),
@@ -267,12 +267,4 @@ defmodule QPBX.Web.DiagnosisText do
   def state(%{state: :unregistered}, _tz), do: gettext("The device signed off.")
 
   def state(_, _), do: gettext("No registration attempts kept.")
-
-  @doc "A time in the tenant's zone."
-  def local(dt, tz) do
-    case DateTime.shift_zone(dt, tz || "Etc/UTC") do
-      {:ok, l} -> Calendar.strftime(l, "%Y-%m-%d %H:%M:%S")
-      _ -> Calendar.strftime(dt, "%Y-%m-%d %H:%M:%S UTC")
-    end
-  end
 end

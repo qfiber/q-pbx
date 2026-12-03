@@ -26,7 +26,7 @@ defmodule QPBX.Web.TenantImportLiveTest do
     html = view |> form("#upload-form") |> render_submit()
 
     assert html =~ "What the import would do" and html =~ "201 Dana" and
-             html =~ "Not carried over"
+             html =~ "Not imported"
 
     assert Core.list_extensions(scope) == []
 

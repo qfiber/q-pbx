@@ -84,16 +84,6 @@ defmodule QPBX.Web.Platform.TenantImportLive do
 
   def handle_event("import", _, socket), do: {:noreply, socket}
 
-  defp status_label(:new), do: gettext("New")
-  defp status_label(:exists), do: gettext("Already here")
-  defp status_label(:partial), do: gettext("With notes")
-  defp status_label(:skipped), do: gettext("Not carried over")
-
-  defp status_tone(:new), do: :ok
-  defp status_tone(:exists), do: :plain
-  defp status_tone(:partial), do: :warm
-  defp status_tone(:skipped), do: :danger
-
   defp kind_label(:prompt), do: gettext("Recording")
   defp kind_label(:extension), do: gettext("Extension")
   defp kind_label(:ring_group), do: gettext("Ring group")
@@ -112,13 +102,7 @@ defmodule QPBX.Web.Platform.TenantImportLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      locale={@locale}
-      current_account={@current_account}
-      unread={assigns[:unread]}
-      idle_timeout={@idle_timeout}
-    >
+    <Layouts.app flash={@flash} {@shell}>
       <.header>
         {gettext("Import from FreePBX")}
         <:subtitle>
@@ -179,7 +163,7 @@ defmodule QPBX.Web.Platform.TenantImportLive do
                 <td class="whitespace-nowrap text-muted">{kind_label(i.kind)}</td>
                 <td class="font-medium" dir="auto">{i.name}</td>
                 <td>
-                  <.chip tone={status_tone(i.status)}>{status_label(i.status)}</.chip>
+                  <.import_status status={i.status} />
                 </td>
                 <td class="text-sm" dir="ltr">
                   <p :for={n <- i.notes}>{n}</p>

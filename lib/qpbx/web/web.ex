@@ -107,6 +107,7 @@ defmodule QPBX.Web do
   def live_view do
     quote do
       use Phoenix.LiveView
+      import QPBX.Web.LiveHelpers
 
       unquote(html_helpers())
     end

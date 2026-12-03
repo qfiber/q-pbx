@@ -119,23 +119,10 @@ defmodule QPBX.Web.Tenant.MyExtensionLive do
     {:noreply, socket |> put_flash(:info, gettext("Message deleted.")) |> load()}
   end
 
-  defp local(at, tz) do
-    case DateTime.shift_zone(at, tz) do
-      {:ok, l} -> Calendar.strftime(l, "%Y-%m-%d %H:%M")
-      _ -> Calendar.strftime(at, "%Y-%m-%d %H:%M UTC")
-    end
-  end
-
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      locale={@locale}
-      current_account={@current_account}
-      unread={assigns[:unread]}
-      idle_timeout={@idle_timeout}
-    >
+    <Layouts.app flash={@flash} {@shell}>
       <.header :if={!@ext}>{gettext("My extension")}</.header>
 
       <div
@@ -197,7 +184,7 @@ defmodule QPBX.Web.Tenant.MyExtensionLive do
               <:col :let={v} label={gettext("From")}>
                 <span class="font-medium" dir="ltr">{v.caller_number || gettext("Unknown")}</span>
                 <span class="block text-xs text-muted" dir="ltr">
-                  {local(v.inserted_at, @tz)} · {gettext("%{seconds} s", seconds: v.duration)}
+                  {local_time(v.inserted_at, @tz)} · {gettext("%{seconds} s", seconds: v.duration)}
                 </span>
               </:col>
               <:col :let={v} label={gettext("Status")}>
@@ -242,7 +229,9 @@ defmodule QPBX.Web.Tenant.MyExtensionLive do
             >
               <:col :let={c} label={gettext("Call")}>
                 <span class="text-sm" dir="ltr">{c.caller_number} → {c.destination}</span>
-                <span class="block text-xs text-muted" dir="ltr">{local(c.started_at, @tz)}</span>
+                <span class="block text-xs text-muted" dir="ltr">
+                  {local_time(c.started_at, @tz)}
+                </span>
               </:col>
               <:col :let={c} label={gettext("Talk time")}>
                 <span class="tabular-nums">

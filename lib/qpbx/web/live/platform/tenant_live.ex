@@ -7,7 +7,6 @@ defmodule QPBX.Web.Platform.TenantLive do
   use QPBX.Web, :live_view
   alias QPBX.Core
   alias QPBX.Core.{Plan, User}
-  alias QPBX.Web.LiveHelpers
   alias QPBX.Web.PlanFields
   alias QPBX.Web.Platform.PlansLive
 
@@ -88,7 +87,7 @@ defmodule QPBX.Web.Platform.TenantLive do
       {:ok, user} ->
         {:noreply,
          socket
-         |> LiveHelpers.setup_link_sent(user, actor)
+         |> setup_link_sent(user, actor)
          |> assign(admin_form: to_form(%{}, as: :admin))
          |> load(tenant)}
 
@@ -103,7 +102,7 @@ defmodule QPBX.Web.Platform.TenantLive do
         {:noreply, socket}
 
       user ->
-        {:noreply, LiveHelpers.setup_link_sent(socket, user, socket.assigns.current_account)}
+        {:noreply, setup_link_sent(socket, user, socket.assigns.current_account)}
     end
   end
 
@@ -155,13 +154,7 @@ defmodule QPBX.Web.Platform.TenantLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      locale={@locale}
-      current_account={@current_account}
-      unread={assigns[:unread]}
-      idle_timeout={@idle_timeout}
-    >
+    <Layouts.app flash={@flash} {@shell}>
       <header class="flex flex-wrap items-center justify-between gap-3 pb-2">
         <div class="flex items-center gap-3 min-w-0">
           <.avatar name={@tenant.name} size={:lg} />

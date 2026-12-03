@@ -38,23 +38,10 @@ defmodule QPBX.Web.CallTraceLive do
   defp base(true), do: "/platform/calls"
   defp base(false), do: "/app/calls"
 
-  defp when_local(dt, tz) do
-    case DateTime.shift_zone(dt, tz) do
-      {:ok, local} -> Calendar.strftime(local, "%Y-%m-%d %H:%M:%S")
-      _ -> Calendar.strftime(dt, "%Y-%m-%d %H:%M:%S UTC")
-    end
-  end
-
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      locale={@locale}
-      current_account={@current_account}
-      unread={assigns[:unread]}
-      idle_timeout={@idle_timeout}
-    >
+    <Layouts.app flash={@flash} {@shell}>
       <.header>
         {gettext("Call diagnosis")}
         <:subtitle>
@@ -100,7 +87,7 @@ defmodule QPBX.Web.CallTraceLive do
           <span class="text-lg font-semibold" dir="auto">
             {leg.caller_number} → {leg.destination}
           </span>
-          <span class="text-muted">{when_local(leg.started_at, @tz)}</span>
+          <span class="text-muted">{local_time(leg.started_at, @tz, "%Y-%m-%d %H:%M:%S")}</span>
           <.chip tone={if leg.disposition == "answered", do: :ok, else: :warm}>
             {leg.disposition}
           </.chip>

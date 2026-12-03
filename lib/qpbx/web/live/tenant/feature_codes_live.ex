@@ -62,13 +62,7 @@ defmodule QPBX.Web.Tenant.FeatureCodesLive do
     assigns = assign(assigns, defaults: Core.feature_code_defaults(), groups: groups())
 
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      locale={@locale}
-      current_account={@current_account}
-      unread={assigns[:unread]}
-      idle_timeout={@idle_timeout}
-    >
+    <Layouts.app flash={@flash} {@shell}>
       <.header>
         {gettext("Feature codes")}
         <:subtitle>

@@ -21,13 +21,7 @@ defmodule QPBX.Web.Tenant.AuditLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      locale={@locale}
-      current_account={@current_account}
-      unread={assigns[:unread]}
-      idle_timeout={@idle_timeout}
-    >
+    <Layouts.app flash={@flash} {@shell}>
       <.header>
         {gettext("Audit log")}
         <:subtitle>{gettext("Every change to your company's settings, newest first.")}</:subtitle>

@@ -131,13 +131,7 @@ defmodule QPBX.Web.Platform.EmailsLive do
   # The preview is the email's HTML from QPBX.Notify.EmailLayout, which escapes every text.
   def render(assigns) do
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      locale={@locale}
-      current_account={@current_account}
-      unread={assigns[:unread]}
-      idle_timeout={@idle_timeout}
-    >
+    <Layouts.app flash={@flash} {@shell}>
       <.header>
         {gettext("Emails")}
         <:subtitle>

@@ -39,7 +39,7 @@ defmodule QPBX.Web.Tenant.NumbersLive do
   # The form shows the fields of the kind picked (an extension, or a number to dial).
   def handle_event("pick", %{"id" => id, "did" => params}, socket) do
     did = Enum.find(socket.assigns.dids, &(&1.id == id))
-    params = Map.update(params, "destination_type", nil, &blank/1)
+    params = Map.update(params, "destination_type", nil, &blank_to_nil/1)
     form = to_form(Core.change_did_destination(did, params), as: "did", id: "did-#{id}")
     {:noreply, assign(socket, forms: Map.put(socket.assigns.forms, id, form))}
   end
@@ -50,7 +50,7 @@ defmodule QPBX.Web.Tenant.NumbersLive do
 
     params =
       params
-      |> Map.update("destination_type", nil, &blank/1)
+      |> Map.update("destination_type", nil, &blank_to_nil/1)
       |> NumberInput.normalize(scope, ["destination_number"])
 
     case Core.set_did_destination(scope, did, params, actor) do
@@ -76,19 +76,10 @@ defmodule QPBX.Web.Tenant.NumbersLive do
     end
   end
 
-  defp blank(""), do: nil
-  defp blank(v), do: v
-
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app
-      flash={@flash}
-      locale={@locale}
-      current_account={@current_account}
-      unread={assigns[:unread]}
-      idle_timeout={@idle_timeout}
-    >
+    <Layouts.app flash={@flash} {@shell}>
       <.header>
         {gettext("Numbers")}
         <:subtitle>

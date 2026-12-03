@@ -23,10 +23,10 @@ defmodule QPBX.Web.AuditTable do
     >
       <:col :let={a} label={gettext("When")}>
         <span class="block whitespace-nowrap text-sm font-medium tabular-nums" dir="ltr">
-          {local(a.inserted_at, @timezone, "%H:%M:%S")}
+          {local_time(a.inserted_at, @timezone, "%H:%M:%S")}
         </span>
         <span class="block whitespace-nowrap text-xs text-muted tabular-nums" dir="ltr">
-          {local(a.inserted_at, @timezone, "%Y-%m-%d")}
+          {local_time(a.inserted_at, @timezone, "%Y-%m-%d")}
         </span>
       </:col>
       <:col :let={a} :if={@tenants} label={gettext("Tenant")}>
@@ -100,13 +100,6 @@ defmodule QPBX.Web.AuditTable do
 
   defp actor(%{actor_id: id} = a, emails),
     do: emails[id] || a.actor_label || gettext("A removed user")
-
-  defp local(at, tz, format) do
-    case DateTime.shift_zone(at, tz) do
-      {:ok, l} -> Calendar.strftime(l, format)
-      _ -> Calendar.strftime(at, format)
-    end
-  end
 
   # What was done, read after who did it ("Dana turned on two-factor authentication").
   defp what("account.setup"), do: gettext("set up their account")
