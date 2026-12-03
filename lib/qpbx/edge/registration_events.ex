@@ -29,6 +29,10 @@ defmodule QPBX.Edge.RegistrationEvents do
       if type in [nil, "registered"],
         do: QPBX.Telephony.registration_seen(ext.tenant_id, ext.extension_id)
 
+      # Where it is registered from now (nil once gone): its family picks FreeSWITCH's profile.
+      contact = if type == "unregistered", do: nil, else: params["contact"]
+      QPBX.Telephony.device_contact(device, domain, contact)
+
       if type, do: publish(type, reason, ext, device, params)
       :ok
     else

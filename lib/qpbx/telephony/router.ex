@@ -18,7 +18,7 @@ defmodule QPBX.Telephony.Router do
   call waiting, forwarding (always, busy, no answer) and follow-me.
   """
   alias QPBX.Core.Numbers
-  alias QPBX.Telephony.Destinations
+  alias QPBX.Telephony.{Destinations, DeviceFamilies}
 
   @max_hops 5
   # Where FreeSWITCH reaches phones and carriers: always through Kamailio.
@@ -619,7 +619,8 @@ defmodule QPBX.Telephony.Router do
         do:
           leg(
             %{"sip_route_uri" => @edge, "qpbx_callee" => ext.number},
-            "sofia/qpbx/#{d.sip_credential.username}@#{t.tenant.sip_domain}"
+            "sofia/#{DeviceFamilies.profile(d.sip_credential.username, t.tenant.sip_domain)}/" <>
+              "#{d.sip_credential.username}@#{t.tenant.sip_domain}"
           )
   end
 

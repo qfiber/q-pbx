@@ -88,6 +88,38 @@ defmodule QPBX.Edge do
     end
   end
 
+  @doc """
+  Tells call control where each registered device login is now (IPv6 or IPv4), from
+  Kamailio's location table (`QPBX.Telephony.device_contact/3`): after the app starts, before
+  the phones' next renewals report it. `:ok` or `{:error, reason}`.
+  """
+  def sync_device_families do
+    case rpc("ul.dump") do
+      {:ok, %{"Domains" => domains}} ->
+        for %{"Domain" => %{"AoRs" => aors}} <- domains,
+            %{"Info" => %{"AoR" => aor, "Contacts" => [_ | _] = contacts}} <- aors,
+            [login, domain] <- [String.split(aor, "@", parts: 2)],
+            do: QPBX.Telephony.device_contact(login, domain, family_marker(contacts))
+
+        :ok
+
+      {:ok, nil} ->
+        :ok
+
+      {:ok, _} ->
+        {:error, :unexpected}
+
+      error ->
+        error
+    end
+  end
+
+  # The socket it registered on: an IPv6 one is written in brackets ("::" reads as IPv6).
+  defp family_marker(contacts) do
+    if Enum.any?(contacts, &String.contains?(get_in(&1, ["Contact", "Socket"]) || "", "[")),
+      do: "::"
+  end
+
   ## Bans
 
   @doc """

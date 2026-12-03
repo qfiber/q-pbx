@@ -2,6 +2,21 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-03: IPv6 phones through a second FreeSWITCH profile, picked by their registration
+
+What: when the server has an IPv6 service address, FreeSWITCH gets a second SIP profile `qpbx6`
+(127.0.0.1:5082, media on that address). Kamailio sends calls that arrive over IPv6 there; call
+control dials phones registered over IPv6 through it (a table fed by Kamailio's registration
+reports, refilled from Kamailio's location table when the app starts).
+Why: FreeSWITCH offers one media address per call from its profile and switches family by
+itself only for ICE, which desk phones and Meow do not use; one profile per family is how
+FreeSWITCH is meant to be run dual-stack. Kamailio keeps one registration per login, so a login
+has one family at a time. IPv4-only servers are unchanged (no second profile).
+Rejected: two `rtp-ip` values in one profile (FreeSWITCH would still offer IPv4 to an IPv6
+phone); dialling every phone through both profiles at once with Kamailio refusing the wrong
+family (a busy phone's result could be lost behind the other leg's refusal); a media relay
+(rtpengine), planned with WebRTC, not needed for this.
+
 ## 2026-12-03: Admin pages by address are a firewall scope, enforced by the app
 
 What: platform firewall entries take a scope `admin`. With one admin allow entry, the platform

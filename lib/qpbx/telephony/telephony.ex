@@ -131,6 +131,15 @@ defmodule QPBX.Telephony do
   @doc "Kamailio saw a REGISTER of one of an extension's devices (calls waiting for a woken phone dial it)."
   defdelegate registration_seen(tenant_id, extension_id), to: QPBX.Telephony.PushWake
 
+  @doc """
+  Kamailio's report of where a device login is registered from (nil: not registered any more):
+  a phone on IPv6 is then dialled through FreeSWITCH's IPv6 profile. See
+  `QPBX.Telephony.DeviceFamilies`.
+  """
+  defdelegate device_contact(login, domain, contact),
+    to: QPBX.Telephony.DeviceFamilies,
+    as: :contact
+
   @doc "Plain-language hints for a call's trace (`QPBX.Telephony.Diagnosis.call/1`)."
   defdelegate call_hints(trace), to: QPBX.Telephony.Diagnosis, as: :call
 
@@ -179,6 +188,7 @@ defmodule QPBX.Telephony do
         # Calls waiting for a woken phone to register (QPBX.Telephony.PushWake).
         {Registry, keys: :duplicate, name: QPBX.Telephony.PushWaiters},
         QPBX.Telephony.PushWake,
+        QPBX.Telephony.DeviceFamilies,
         QPBX.Telephony.Fraud,
         {DynamicSupervisor, name: QPBX.Telephony.CallSupervisor, strategy: :one_for_one},
         QPBX.Telephony.Cache

@@ -4,12 +4,17 @@
     <param name="log-level" value="0"/>
   </global_settings>
   <profiles>
-    <profile name="qpbx">
+{# One profile per address family the server has: FreeSWITCH offers one media address per
+   call and switches family only for ICE, so a phone on IPv6 is called and answered through
+   "qpbx6" (call control picks it from the phone's registration; Kamailio sends calls that
+   arrive over IPv6 to 5082). #}
+{% for p in [{'name': 'qpbx', 'port': 5080, 'ip': qpbx_service_ipv4}, {'name': 'qpbx6', 'port': 5082, 'ip': qpbx_service_ipv6}] if p.ip %}
+    <profile name="{{ p.name }}">
       <settings>
         <param name="sip-ip" value="127.0.0.1"/>
-        <param name="sip-port" value="5080"/>
-        <param name="rtp-ip" value="{{ qpbx_service_ipv4 }}"/>
-        <param name="ext-rtp-ip" value="{{ qpbx_service_ipv4 }}"/>
+        <param name="sip-port" value="{{ p.port }}"/>
+        <param name="rtp-ip" value="{{ p.ip }}"/>
+        <param name="ext-rtp-ip" value="{{ p.ip }}"/>
         <param name="context" value="public"/>
         <param name="dialplan" value="XML"/>
         <param name="auth-calls" value="false"/>
@@ -32,5 +37,6 @@
         <param name="liberal-dtmf" value="true"/>
       </settings>
     </profile>
+{% endfor %}
   </profiles>
 </configuration>

@@ -62,7 +62,10 @@ failed logins, from Kamailio's reason "auth failures <domain>"), `ExtensionRegis
 `TrunkStatusChanged`. Registration reports: `registered`, `unregistered`, `expired` become
 `ExtensionRegistration`; `refreshed` (a renewal, Kamailio's `save` code 2) is no event, and it
 and `registered` call `QPBX.Telephony.registration_seen/2` (a call waiting for a woken mobile
-app dials it). Phones behind NAT over TCP/TLS get `set_forward_no_connect()` on INVITEs: a gone
+app dials it). Every report also calls `QPBX.Telephony.device_contact/3` with the address it
+registered from (nil when gone), so a phone on IPv6 is dialled through FreeSWITCH's IPv6
+profile; `sync_device_families/0` (the reloader, 2 s after start, retried) tells call control
+the current ones from Kamailio's `ul.dump` (a contact's socket in brackets is IPv6). Phones behind NAT over TCP/TLS get `set_forward_no_connect()` on INVITEs: a gone
 connection (a closed app) fails at once.
 
 **Trunk monitor (`QPBX.Edge.TrunkMonitor`, every 15 s):** an IP trunk is down when no address

@@ -25,6 +25,9 @@ defmodule QPBX.Edge.Reloader do
         do: Events.subscribe(e)
 
     Process.send_after(self(), :periodic, 1_000)
+    # Call control learns each phone's address family from registration reports; after a
+    # restart it hears the current ones from Kamailio at once (retried while it is starting).
+    Process.send_after(self(), {:retry, :device_families, 1}, 2_000)
     {:ok, nil}
   end
 
@@ -69,4 +72,5 @@ defmodule QPBX.Edge.Reloader do
   defp perform(:trunks), do: Edge.reload_trunks()
   defp perform(:allowlist), do: Edge.reload_allowlist()
   defp perform(:registrations), do: Registrations.sync()
+  defp perform(:device_families), do: Edge.sync_device_families()
 end

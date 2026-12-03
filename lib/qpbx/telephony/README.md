@@ -62,6 +62,14 @@ process owns), `ring_ready` when the tenant's `ringback` is on, and puts
 channel) says whether it reached a phone; one that did not waits in the call process for
 `registration_seen/2` (registry `PushWaiters`, `{tenant_id, extension_id}`; Edge calls it on
 every REGISTER, renewals too) up to `wait_seconds` from the wake-up, then dials once more.
+
+**IPv6 phones:** FreeSWITCH has one SIP profile per address family the server has: `qpbx`
+(127.0.0.1:5080, media on the service IPv4) and `qpbx6` (127.0.0.1:5082, media on the service
+IPv6), because it offers one media address per call and picks IPv6 by itself only for ICE.
+Kamailio sends calls that arrive over IPv6 to 5082. `device_contact/3` (`DeviceFamilies`, an ETS
+table fed by Edge's registration reports and its startup sync) remembers the logins registered
+over IPv6; `Router.device_legs/2` dials those through `qpbx6`, every other one through `qpbx`.
+Carriers are dialled over IPv4 (an IPv6-only carrier is not supported yet).
 Cancels (`timeout`, `caller_gone`) only when the wake-up woke something (or its answer has not
 come yet). Ring groups dial members' phones directly: no wake-up there.
 

@@ -80,6 +80,18 @@ defmodule QPBX.Web.KamailioControllerTest do
     assert_receive :push_registered
   end
 
+  test "a login on IPv6 is dialled through the IPv6 profile until it is gone", %{conn: conn, t: t} do
+    profile = fn -> QPBX.Telephony.DeviceFamilies.profile("101-desk", t.sip_domain) end
+    aor = "101-desk@#{t.sip_domain}"
+    report(conn, %{event: "registered", aor: aor, contact: "2001:db8::5:5062"})
+    assert profile.() == "qpbx6"
+    report(conn, %{event: "refreshed", aor: aor, contact: "203.0.113.5:5062"})
+    assert profile.() == "qpbx"
+    report(conn, %{event: "registered", aor: aor, contact: "2001:db8::5:5062"})
+    report(conn, %{event: "unregistered", aor: aor})
+    assert profile.() == "qpbx"
+  end
+
   test "unknown extensions and bad reports are refused without an event", %{conn: conn, t: t} do
     assert report(conn, %{event: "registered", aor: "999@#{t.sip_domain}"}).status == 422
     assert report(conn, %{event: "registered", aor: "101@other.example"}).status == 422

@@ -72,6 +72,45 @@ defmodule QPBX.EdgeTest do
     assert QPBX.Edge.registered_devices() == []
   end
 
+  test "call control hears from Kamailio which logins are on IPv6 (after a restart)" do
+    contact = fn socket -> %{"Contact" => %{"Socket" => socket}} end
+
+    Req.Test.stub(__MODULE__, fn conn ->
+      Req.Test.json(conn, %{
+        "jsonrpc" => "2.0",
+        "id" => 1,
+        "result" => %{
+          "Domains" => [
+            %{
+              "Domain" => %{
+                "AoRs" => [
+                  %{
+                    "Info" => %{
+                      "AoR" => "101@acme.pbx.test",
+                      "Contacts" => [contact.("udp:[2001:db8::5]:5060")]
+                    }
+                  },
+                  %{
+                    "Info" => %{
+                      "AoR" => "102@acme.pbx.test",
+                      "Contacts" => [contact.("udp:192.0.2.5:5060")]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      })
+    end)
+
+    QPBX.Telephony.device_contact("102", "acme.pbx.test", "2001:db8::9:5060")
+    assert :ok = QPBX.Edge.sync_device_families()
+    assert QPBX.Telephony.DeviceFamilies.profile("101", "acme.pbx.test") == "qpbx6"
+    assert QPBX.Telephony.DeviceFamilies.profile("102", "acme.pbx.test") == "qpbx"
+    QPBX.Telephony.device_contact("101", "acme.pbx.test", nil)
+  end
+
   test "an error answer is reported" do
     Req.Test.stub(
       __MODULE__,

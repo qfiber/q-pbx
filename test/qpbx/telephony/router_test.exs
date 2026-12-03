@@ -146,6 +146,19 @@ defmodule QPBX.Telephony.RouterTest do
   defp walk(action, [o | rest]), do: walk(Map.fetch!(action, o), rest)
 
   describe "phone to extension" do
+    test "a device registered over IPv6 is dialled through FreeSWITCH's IPv6 profile" do
+      ctx = ctx(extensions: [ext("101"), ext("102", devices: ["102-desk", "102-mobile"])])
+      QPBX.Telephony.device_contact("102-mobile", @domain, "fd51:7b0::5:5060")
+      on_exit(fn -> QPBX.Telephony.device_contact("102-mobile", @domain, nil) end)
+      a = from_phone("102", ctx)
+      assert a.dial =~ "sofia/qpbx/102-desk@#{@domain}"
+      assert a.dial =~ "sofia/qpbx6/102-mobile@#{@domain}"
+
+      # Back on IPv4 (or gone): the IPv4 profile again.
+      QPBX.Telephony.device_contact("102-mobile", String.upcase(@domain), "203.0.113.5:5060")
+      assert from_phone("102", ctx).dial =~ "sofia/qpbx/102-mobile@#{@domain}"
+    end
+
     test "all devices of the extension ring together, through Kamailio, with the caller's extension" do
       ctx = ctx(extensions: [ext("101"), ext("102", devices: ["102-desk", "102-mobile"])])
       a = from_phone("102", ctx)

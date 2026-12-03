@@ -14,6 +14,8 @@
 #!include_file "/etc/kamailio/db.cfg"
 
 #!define CORE_URI "sip:127.0.0.1:5080"
+# FreeSWITCH's IPv6 profile (its media on the service IPv6 address): calls that arrive over IPv6.
+#!define CORE6_URI "sip:127.0.0.1:5082"
 #!define FLT_NATS 5
 #!define FLB_NATB 6
 #!define FLB_NATSIPPING 7
@@ -472,7 +474,7 @@ route[PUBLISH] {
 }
 
 route[FROM_CORE_ADDR] {
-  if ($si == "127.0.0.1" && $sp == 5080) {
+  if ($si == "127.0.0.1" && ($sp == 5080 || $sp == 5082)) {
     return 1;
   }
   return -1;
@@ -607,6 +609,9 @@ route[FROM_TRUNK] {
 route[TO_CORE] {
   record_route();
   $du = CORE_URI;
+  if (af == INET6) {
+    $du = CORE6_URI;
+  }
   route(RELAY);
 }
 
@@ -709,7 +714,7 @@ route[WITHINDLG] {
       } else {
         $var(next) = $ru;
       }
-      if ($(var(next){uri.host}) != "127.0.0.1" || $(var(next){uri.port}) != "5080") {
+      if ($(var(next){uri.host}) != "127.0.0.1" || ($(var(next){uri.port}) != "5080" && $(var(next){uri.port}) != "5082")) {
         sl_send_reply("403", "Forbidden");
         exit;
       }
