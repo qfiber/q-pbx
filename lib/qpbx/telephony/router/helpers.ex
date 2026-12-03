@@ -39,15 +39,29 @@ defmodule QPBX.Telephony.Router.Helpers do
 
   def leg(vars, endpoint), do: "[" <> encode(vars) <> "]" <> endpoint
 
-  # Values are ours (numbers, names, ids); names may hold commas or brackets, which would break
-  # the dial string, so those are removed.
   defp encode(vars) do
     vars
     |> Enum.reject(fn {_k, v} -> is_nil(v) end)
     |> Enum.sort()
-    |> Enum.map_join(",", fn {k, v} ->
-      "#{k}=#{v |> to_string() |> String.replace(~r/[,\[\]{}'"\\]/, "")}"
-    end)
+    |> Enum.map_join(",", fn {k, v} -> "#{k}=#{fs_text(v)}" end)
+  end
+
+  @doc """
+  Text a tenant chose (names, rule names), made safe for a FreeSWITCH dial string or channel
+  variable: no commas, brackets, braces (no `${...}` expansion), quotes, backslashes, control
+  characters, and none of the separators FreeSWITCH splits dial strings on before parsing
+  them (`|` and `:_:`).
+  """
+  def fs_text(value) do
+    value |> to_string() |> String.replace(~r/[,\[\]{}'"\\|\x00-\x1f\x7f]/u, "") |> drop_split()
+  end
+
+  # Removing one ":_:" can join its neighbours into another ("::_:_::" -> ":_::").
+  defp drop_split(text) do
+    case String.replace(text, ":_:", "") do
+      ^text -> text
+      shorter -> drop_split(shorter)
+    end
   end
 
   def reject(cause), do: %{op: :reject, cause: cause}

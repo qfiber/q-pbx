@@ -369,6 +369,9 @@ period end, the run-out at the month's daily average). `UsageAlerts.Summary` (Ob
 `VoicemailChanged`.
 
 **Gotchas:**
+- Every tenant text that enters a dial string or a channel variable (extension and caller
+  names, rule names in `qpbx_note`) goes through `Router.Helpers.fs_text/1`: FreeSWITCH splits
+  dial strings on `|` and `:_:` before it reads the `{}`/`[]` variables, and expands `${...}`.
 - Without `continue_on_fail=true` FreeSWITCH hangs up the caller after a failed bridge, so
   no failover or forwarding could follow.
 - An extension is "on a call" from `CHANNEL_BRIDGE` until its call process ends;

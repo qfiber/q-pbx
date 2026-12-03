@@ -708,6 +708,20 @@ defmodule QPBX.Telephony.RouterTest do
     ctx = ctx(extensions: [ext("101", name: "Evil,}[x]{"), ext("102")])
     a = from_phone("102", ctx)
     assert a.dial =~ "origination_caller_id_name=Evilx,"
+
+    # FreeSWITCH splits a dial string on "|" and ":_:" before it reads the braces.
+    ctx = ctx(extensions: [ext("101", name: "A|B:_:sofia/x::_:_::${y}\n"), ext("102")])
+    a = from_phone("102", ctx)
+    assert a.dial =~ "origination_caller_id_name=ABsofia/x"
+    refute a.dial =~ "|" or a.dial =~ ":_:" or a.dial =~ "\n"
+  end
+
+  test "fs_text keeps ordinary names and drops what FreeSWITCH reads as structure" do
+    alias QPBX.Telephony.Router.Helpers
+    assert Helpers.fs_text("Reception – דלפק 2") == "Reception – דלפק 2"
+    assert Helpers.fs_text(nil) == ""
+    assert Helpers.fs_text("a:_:b|c,d'e\"f\\g\r\nh") == "abcdefgh"
+    refute Helpers.fs_text("::_:_::") =~ ":_:"
   end
 
   describe "dial rules" do
