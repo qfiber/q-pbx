@@ -1177,7 +1177,11 @@ Kamailio gets its real config.
   SSH at all; the installer advises keys only and an admin account instead of root. Also found: in per_host mode a company's
   portal address (e.g. qfiber.<domain>/login) showed the main certificate, so browsers warned;
   now each tenant domain with its own certificate gets its own nginx HTTPS server (written by
-  qpbx-tls-reload, readable by nginx), checked valid for all three companies. Lab: a template
+  qpbx-tls-reload, readable by nginx), checked valid for all three companies. First real calls:
+  an outside call works after two fixes (the carrier leg offered the softphone's Opus and the
+  carrier answered 488: now only the trunk's codecs; the route's strip count is digits after
+  the +). Short service numbers (106 and the like) were "not found": now a numbering rule's
+  special numbers (Israel: 1XX, *XXXX, 1599/1700/1800 numbers) go to the carrier as dialled. Lab: a template
   VM with Q-PBX installed (`lab/tools/vm-template.sh`), cloned in about 16 seconds instead of a
   fresh install per test.
   (Meow end to end) waits for call control (2-5).

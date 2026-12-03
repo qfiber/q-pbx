@@ -91,9 +91,12 @@ media timeout or an unconfirmed answer, or answered without any audio.
 **Routing (`Router`, pure):** phone to extension (all its devices, through Kamailio with
 `sip_route_uri`); extension features: forward always, do not disturb (busy), call waiting off
 (busy while on a call), forward on busy, forward on no answer (after `no_answer_seconds`),
-follow-me (its numbers ring after the devices); forwarding loops stop after 5 hops. Phone to
+follow-me (its numbers ring after the devices); forwarding loops stop after 5 hops. Phone to a
+special number (the rule's `special_numbers`, after the tenant's own extensions and groups):
+as dialled, class `local`, through the tenant's route for any number (no prefixes). Phone to
 an outside number: the tenant's number rule to E.164, the tenant's own numbers stay inside,
-else the first matching outbound route, its trunks in order with `X-QPBX-Trunk-Edge` (Kamailio
+else the first matching outbound route, its trunks in order with `X-QPBX-Trunk-Edge` and only
+the trunk's codecs (`absolute_codec_string`) (Kamailio
 fails over across a trunk's addresses), the number rewritten for the carrier, caller ID per
 trunk (the extension's outside caller ID or the tenant's first number; `own_number` trunks
 their own; the name is the number). Dial rules (`Router.allowed/2`, `QPBX.Core.DialRules`) are

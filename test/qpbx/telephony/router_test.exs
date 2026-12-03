@@ -233,6 +233,27 @@ defmodule QPBX.Telephony.RouterTest do
       assert a.dial =~ "sofia/qpbx/+972501234567@127.0.0.1:5060"
     end
 
+    test "special numbers go to the carrier as dialled, through the route for any number" do
+      ctx =
+        ctx(routes: [route(["partner"], prefixes: ["+97250"]), route(["cellcom"], position: 1)])
+
+      for n <- ~w(106 *2421 1700123456 1800123456 1599123456) do
+        a = from_phone(n, ctx)
+        assert a.dial =~ "sofia/qpbx/#{n}@127.0.0.1:5060", n
+        assert a.dial =~ "sip_h_X-QPBX-Trunk-Edge=2", n
+        assert a.trunk_call.class == "local"
+      end
+
+      # The emergency number and a tenant's own extension come first.
+      assert from_phone("100", ctx).dial =~ "sofia/qpbx/100@"
+      assert from_phone("102", ctx).dial =~ "102-desk@"
+      # Not in the list: still a number to make E.164, or not found.
+      assert %{op: :reject, cause: "UNALLOCATED_NUMBER"} = from_phone("1234", ctx)
+      # No route for any number: nowhere to send it.
+      assert %{op: :reject, cause: "NO_ROUTE_DESTINATION"} =
+               from_phone("106", ctx(routes: [route(["partner"], prefixes: ["+972"])]))
+    end
+
     test "busy and no-answer forwarding" do
       ctx =
         ctx(

@@ -59,6 +59,25 @@ defmodule QPBX.Core.Numbers do
     end)
   end
 
+  @doc """
+  Whether a dialled number is one of the rule's special numbers (sent to the carrier as
+  dialled): a pattern of the same length, digits, `*` and `#` as they are, `X` any digit.
+  """
+  def special?(dialled, %NumberRule{special_numbers: patterns}) when is_binary(dialled),
+    do: Enum.any?(patterns || [], &matches?(&1, dialled))
+
+  def special?(_, _), do: false
+
+  defp matches?(pattern, dialled) do
+    String.length(pattern) == String.length(dialled) and
+      Enum.zip(String.graphemes(pattern), String.graphemes(dialled))
+      |> Enum.all?(fn
+        {"X", d} -> d =~ ~r/\A\d\z/
+        {c, c} -> true
+        _ -> false
+      end)
+  end
+
   @doc "The number sent to the carrier: E.164 as is, or the digits after `strip_digits` with `add_prefix` in front."
   def carrier_number(%OutboundRoute{strip_digits: 0, add_prefix: ""}, e164), do: e164
 

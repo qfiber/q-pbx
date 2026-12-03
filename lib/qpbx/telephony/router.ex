@@ -120,10 +120,44 @@ defmodule QPBX.Telephony.Router do
         ring_extension(ext, caller, ctx, 0)
 
       nil ->
-        case Numbers.to_e164(target, t.rule) do
-          {:ok, e164} -> to_number(e164, caller, ctx, 0)
-          :error -> reject("UNALLOCATED_NUMBER")
-        end
+        if Numbers.special?(target, t.rule),
+          do: special(target, caller, ctx),
+          else: outside(target, caller, ctx)
+    end
+  end
+
+  defp outside(target, caller, %{tenant: t} = ctx) do
+    case Numbers.to_e164(target, t.rule) do
+      {:ok, e164} -> to_number(e164, caller, ctx, 0)
+      :error -> reject("UNALLOCATED_NUMBER")
+    end
+  end
+
+  # A special number (service, star, 1-800...: the numbering rule's list) goes to the carrier as
+  # dialled, through the tenant's route for any number (one without prefixes).
+  defp special(number, caller, %{tenant: t} = ctx) do
+    case t.routes |> Enum.sort_by(& &1.position) |> Enum.find(&(&1.prefixes == [])) do
+      nil ->
+        reject("NO_ROUTE_DESTINATION")
+
+      route ->
+        trunks =
+          for id <- route.trunk_ids,
+              trunk = ctx.platform.trunks[id],
+              trunk.enabled,
+              do: {trunk, number}
+
+        meta = %{
+          e164: number,
+          class: "local",
+          emergency: false,
+          route_id: route.id,
+          tenant_id: t.tenant.id
+        }
+
+        if trunks == [],
+          do: reject("NO_ROUTE_DESTINATION"),
+          else: trunk_dial(trunks, caller.external, reject("NORMAL_TEMPORARY_FAILURE"), meta)
     end
   end
 

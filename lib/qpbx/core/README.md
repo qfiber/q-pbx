@@ -210,7 +210,10 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
 - Outbound routes (tenant scope): `list_routes/1`, `get_route!/2`, `change_route/2`,
   `create_route/3`, `update_route/4`, `delete_route/3`; `trunk_ids` is the failover order.
 - Numbering: `number_rule/1` (tenant override, else platform default, else Israel),
-  `change_number_rule/2`, `put_number_rule/3`, `reset_number_rule/2`, `to_e164/2`; platform
+  `change_number_rule/2`, `put_number_rule/3`, `reset_number_rule/2`, `to_e164/2`; a rule's
+  `special_numbers` (patterns: digits, `X` any digit, `*`, `#`; Israel's default `1XX`,
+  `*XXXX`, `1599XXXXXX`, `1700XXXXXX`, `180XXXXXXX`) are sent to the carrier as dialled
+  (`Numbers.special?/2`); platform
   `list_number_classes/0`, `change_number_class/1`, `create_number_class/3`,
   `delete_number_class/3` (high-cost prefixes are class `premium`), `list_emergency_routes/0`,
   `change_emergency_route/1`, `create_emergency_route/3` (platform trunk only),
