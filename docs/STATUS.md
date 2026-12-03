@@ -998,7 +998,8 @@ Kamailio gets its real config.
   shared API controller helpers, `Telephony.FaxVars`; lab: webhooks, fax both ways and admin
   pages pass. Item 6 done: the lab and CI scripts share `lab/lib/qpbx_lab.py`, `lib.mjs` and
   `lab/lib/lab.sh`; ruff and ShellCheck run in CI; a sample of lab scripts re-run and passing.
-  Next: roadmap item 7 (Ansible).
+  Item 7 done: one `qpbx_package` role for our packages, ansible-lint's `production` profile
+  required; the whole playbook run on the lab server. Next: roadmap item 8 (large files).
 
 - Sizing (done, 2026-12-03, before 4-26): measured on 1 vCPU / 1 GB (Debian 13, no swap). The
   installer works (peak 742 MB), the call suite passes 52/53 (one recording check slower than

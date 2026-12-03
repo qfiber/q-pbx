@@ -18,22 +18,12 @@
     mode: "0755"
   loop: [/var/lib/fax-peer, /var/lib/fax-peer/in, /var/lib/fax-peer/out, /var/lib/fax-peer/db, /var/log/fax-peer]
 
-- name: Package cache folder
-  ansible.builtin.file:
-    path: /var/cache/qpbx
-    state: directory
-    mode: "0755"
-
-- name: Copy the FreeSWITCH package
-  ansible.builtin.copy:
-    src: "{{ qpbx_freeswitch_deb }}"
-    dest: /var/cache/qpbx/
-    mode: "0644"
-
-- name: Install FreeSWITCH and ghostscript (test faxes)
-  ansible.builtin.apt:
-    deb: "/var/cache/qpbx/{{ qpbx_freeswitch_deb | basename }}"
-  notify: Restart fax-peer
+- name: FreeSWITCH package
+  ansible.builtin.import_role:
+    name: qpbx_package
+  vars:
+    qpbx_package_deb: "{{ qpbx_freeswitch_deb }}"
+    qpbx_package_notify: [Restart fax-peer]
 
 - name: Ghostscript and libtiff tools
   ansible.builtin.apt:

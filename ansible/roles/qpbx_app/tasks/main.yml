@@ -28,24 +28,12 @@
     path: /etc/qpbx/master-key.kms
   register: qpbx_app_kms_blob
 
-- name: Package cache folder
-  ansible.builtin.file:
-    path: /var/cache/qpbx
-    state: directory
-    mode: "0755"
-
-- name: Copy package
-  ansible.builtin.copy:
-    src: "{{ qpbx_app_deb }}"
-    dest: /var/cache/qpbx/
-    mode: "0644"
-
-- name: Install package
-  ansible.builtin.apt:
-    deb: "/var/cache/qpbx/{{ qpbx_app_deb | basename }}"
-    # qpbx rollback installs the previous release's older package.
-    allow_downgrade: true
-  notify: Restart qpbx
+- name: Q-PBX package
+  ansible.builtin.import_role:
+    name: qpbx_package
+  vars:
+    qpbx_package_deb: "{{ qpbx_app_deb }}"
+    qpbx_package_notify: [Restart qpbx]
 
 - name: Extra certificate authorities for outbound requests (webhooks)
   ansible.builtin.copy:

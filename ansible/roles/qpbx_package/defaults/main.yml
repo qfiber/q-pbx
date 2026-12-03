@@ -1,0 +1,3 @@
+---
+# Handlers to notify when the package changed (none by default).
+qpbx_package_notify: []

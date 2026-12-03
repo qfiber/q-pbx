@@ -1,0 +1,20 @@
+# One of Q-PBX's .deb packages from the controller (out/ or the release bundle), installed:
+# qpbx_package_deb (its path), qpbx_package_notify (handlers to run when it changed).
+- name: Package cache folder
+  ansible.builtin.file:
+    path: /var/cache/qpbx
+    state: directory
+    mode: "0755"
+
+- name: Copy {{ qpbx_package_deb | basename }}
+  ansible.builtin.copy:
+    src: "{{ qpbx_package_deb }}"
+    dest: /var/cache/qpbx/
+    mode: "0644"
+
+- name: Install {{ qpbx_package_deb | basename }}
+  ansible.builtin.apt:
+    deb: "/var/cache/qpbx/{{ qpbx_package_deb | basename }}"
+    # qpbx rollback installs the previous release's older package.
+    allow_downgrade: true
+  notify: "{{ qpbx_package_notify }}"

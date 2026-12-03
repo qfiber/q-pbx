@@ -142,6 +142,7 @@ here in the same change.
 | Events | `QPBX.Events.publish/1`, `subscribe/1`; one versioned struct per event |
 | A nightly prune | an Oban cron worker whose `perform` calls the context's `prune/0` (`fax/prune.ex`) |
 | An email job | the `queue: :notify` worker pattern (`notify/voicemail_email.ex`) |
+| Install one of our `.deb` packages (Ansible) | `import_role: qpbx_package` with `qpbx_package_deb` and `qpbx_package_notify` |
 
 **Tests** (`test/support/`): `DataCase` (`errors_on/1`), `ConnCase` (`signed_in/3` returns
 `{conn, account}` signed in with two-factor, `signed_in_conn/3` only the conn;
@@ -163,7 +164,7 @@ without a hosts file, `md5`, `digest`); Node `lab/done-when/lib.mjs` (`sshTo`, `
 | `mix format`, warnings as errors (code and tests), Credo strict, Sobelow, Dialyzer, boundaries | CI | On |
 | Credo `DuplicatedCode` (copied code, `lib/` and `test/`) | CI | On |
 | `gofmt`, `go vet` | CI | On |
-| ansible-lint | CI | On, default profile; `production` is roadmap item 7 |
+| ansible-lint, `production` profile (`ansible/.ansible-lint`) | CI | On |
 | ruff (Python, `ruff.toml`), ShellCheck (shell) | CI | On |
 | File size over 400 lines | review | By hand |
 
@@ -213,12 +214,16 @@ its tests; tick it off here when it lands.
    portal screenshots. Not shared on purpose: `sipua_daemon.py` and the SIP tools (copied alone
    to servers), the wait loops (each waits for something else), fax's `app` (its own ssh
    retry), `static-ip.sh` (plain `sh`, no arrays).
-7. [ ] **Ansible:**
-   - Check and fix the two "Restart postgresql" handlers (roles `backup` and `postgres`) that
-     share a name but restart different units; only one of them runs.
-   - Shared task files for installing a `.deb`, loading an AppArmor profile and the systemd
-     hardening drop-in (each repeated in 3 to 5 roles).
-   - ansible-lint `production` profile.
+7. [x] **Ansible** (2026-12-03): the `qpbx_package` role installs the app, `qpbx-fwd`,
+   FreeSWITCH and the voice prompts (and the fax peer's FreeSWITCH) instead of four copies of
+   the same three tasks; ansible-lint's `production` profile is required. Lab: the whole
+   playbook on the lab server, a changed package restarting its service through the shared
+   role, `--tags app` reaching it. Checked and not a bug: the two "Restart postgresql" handlers
+   live in different plays (`postgres` in the first, `backup` included in a later one), and
+   restarting `postgresql` restarts the cluster. Not shared on purpose: the systemd hardening
+   drop-ins (tuned per service: ports below 1024 for nginx, JIT for PostgreSQL, shared memory
+   for Kamailio) and the AppArmor task and handler (four lines each, and a shared one would
+   pass template paths between roles).
 8. [ ] **Split the large files**, each along its own sections: `telephony/call.ex` (850),
    `telephony/router.ex` (741), `core/core.ex` (639), `layouts.ex` (608), `notify/sources.ex`
    (607), `alerts_live.ex` (588), `account_live.ex` (502), `settings_live.ex` (465),

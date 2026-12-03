@@ -46,24 +46,12 @@
     enabled: true
     state: started
 
-- name: Package cache folder
-  ansible.builtin.file:
-    path: /var/cache/qpbx
-    state: directory
-    mode: "0755"
-
-- name: Copy qpbx-fwd package
-  ansible.builtin.copy:
-    src: "{{ qpbx_fwd_deb }}"
-    dest: /var/cache/qpbx/
-    mode: "0644"
-
-- name: Install package
-  ansible.builtin.apt:
-    deb: "/var/cache/qpbx/{{ qpbx_fwd_deb | basename }}"
-    # qpbx rollback installs the previous release's older package.
-    allow_downgrade: true
-  notify: Restart qpbx-fwd
+- name: Firewall helper package (qpbx-fwd)
+  ansible.builtin.import_role:
+    name: qpbx_package
+  vars:
+    qpbx_package_deb: "{{ qpbx_fwd_deb }}"
+    qpbx_package_notify: [Restart qpbx-fwd]
 
 - name: Unit for qpbx-fwd
   ansible.builtin.template:

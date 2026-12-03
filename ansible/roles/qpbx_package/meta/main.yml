@@ -1,0 +1,13 @@
+argument_specs:
+  main:
+    short_description: Install one of Q-PBX's .deb packages from the controller
+    options:
+      qpbx_package_deb:
+        type: str
+        required: true
+        description: Path of the .deb on the controller.
+      qpbx_package_notify:
+        type: list
+        elements: str
+        default: []
+        description: Handlers to notify when the package changed.
