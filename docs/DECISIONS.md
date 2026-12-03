@@ -2,6 +2,16 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-03: Root keeps key-only SSH login when root is how the server is reached
+
+What: the hardening keeps `PermitRootLogin no`, except when the installer runs in a root login
+session (no sudo): then `prohibit-password` (`qpbx_ssh_root_login`), so root logs in with its
+key and never with a password.
+Why: on some hosting providers root is the only account; the first production install
+locked the owner out of SSH (recovered through the provider's console).
+Rejected: making a new admin account during install (the owner would have to learn a new login
+and copy keys; a key-only root is the provider's own default).
+
 ## 2026-12-03: Backups to S3-compatible storage; restore from the installer and qpbx restore (4-28)
 
 What: S3-compatible storage is a backup target beside SFTP for both pgBackRest and restic; the

@@ -12,6 +12,10 @@ qpbx_service_ipv6: "{{ '' if (ansible_default_ipv6.address | default('fe80')).st
 # Kamailio mirrors SIP messages here (HEP, loopback only) for the app's troubleshooting view.
 qpbx_hep_port: 9060
 
+# Root over SSH with a key (never a password): for servers whose only account is root (the
+# installer sets it when run in a root login session). Otherwise root cannot log in over SSH.
+qpbx_ssh_root_login: false
+
 # SSH and the firewall seed. Must include the address Ansible connects from.
 qpbx_management_ips: []
 
