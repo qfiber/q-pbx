@@ -54,15 +54,22 @@ defmodule QPBX.Core.Users do
     end
   end
 
+  @doc "Changes a user's role; a change ends their sessions, so open pages reload with it."
   def set_role(%Scope{kind: :tenant} = scope, user_id, role, actor)
       when role in ["tenant_admin", "tenant_user"] do
     with %User{} = user <- get(scope, user_id) || {:error, :not_found},
          :ok <- keeps_an_admin(scope, user, role) do
-      Scope.run(scope, fn ->
-        user.user_role |> UserRole.changeset(%{role: role}) |> Repo.update!()
-        Repo.insert!(Audit.entry(actor, "user.role", user, %{role: role}))
-        {:ok, Accounts.get_user!(user.id)}
-      end)
+      result =
+        Scope.run(scope, fn ->
+          user.user_role |> UserRole.changeset(%{role: role}) |> Repo.update!()
+          Repo.insert!(Audit.entry(actor, "user.role", user, %{role: role}))
+          {:ok, Accounts.get_user!(user.id)}
+        end)
+
+      if User.role(user) != role,
+        do: {:ok, _} = Sessions.revoke_all(user, {:system, "role-changed"})
+
+      result
     end
   end
 

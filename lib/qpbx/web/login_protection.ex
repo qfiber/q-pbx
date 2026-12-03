@@ -33,8 +33,9 @@ defmodule QPBX.Web.LoginProtection do
     end
   end
 
-  def succeeded(conn) do
-    unless conn.assigns.login_exempt, do: Core.login_succeeded(conn.remote_ip)
+  @doc "A login step passed: the IP's count starts over, and with `account` its wrong 2FA codes."
+  def succeeded(conn, account \\ nil) do
+    unless conn.assigns.login_exempt, do: Core.login_succeeded(conn.remote_ip, account)
     conn
   end
 

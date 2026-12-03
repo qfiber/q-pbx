@@ -78,8 +78,37 @@ defmodule QPBX.Core.LoginGuardTest do
            )
   end
 
-  test "IPv6 addresses work too" do
-    ip = {0x2001, 0xDB8, 0, 0, 0, 0, 0, System.unique_integer([:positive])}
-    assert {:blocked, _} = fail(ip, 5)
+  test "IPv6 addresses count by their /64" do
+    net = rem(System.unique_integer([:positive]), 65_535) + 1
+    in_net = fn host -> {0x2001, 0xDB8, net, 0, 0, 0, 0, host} end
+    for host <- 1..4, do: assert(LoginGuard.failure(in_net.(host)) == :ok)
+    assert {:blocked, _} = LoginGuard.failure(in_net.(5))
+    assert {:blocked, _} = LoginGuard.check({0x2001, 0xDB8, net, 0, 9, 9, 9, 9})
+    assert LoginGuard.check({0x2001, 0xDB8, net, 1, 0, 0, 0, 1}) == :ok
+
+    assert Repo.get(
+             Failure,
+             "ip:2001:db8:#{Integer.to_string(net, 16) |> String.downcase()}::/64"
+           )
+  end
+
+  test "an IPv4-mapped IPv6 address counts as its IPv4 address" do
+    ip = ip()
+    {a, b, c, d} = ip
+    fail({0, 0, 0, 0, 0, 0xFFFF, a * 256 + b, c * 256 + d}, 5)
+    assert {:blocked, _} = LoginGuard.check(ip)
+  end
+
+  test "10 wrong 2FA codes refuse the account's 2FA step for 15 minutes; a success clears them" do
+    user = user_fixture()
+    for _ <- 1..9, do: LoginGuard.failure(ip(), user, :totp)
+    assert LoginGuard.totp_check(user) == :ok
+    LoginGuard.success(ip(), user)
+    for _ <- 1..9, do: LoginGuard.failure(ip(), user, :totp)
+    assert LoginGuard.totp_check(user) == :ok
+    LoginGuard.failure(ip(), user, :totp)
+    assert {:blocked, until} = LoginGuard.totp_check(user)
+    assert_in_delta DateTime.diff(until, DateTime.utc_now()), 15 * 60, 5
+    assert LoginGuard.totp_check(user_fixture()) == :ok
   end
 end

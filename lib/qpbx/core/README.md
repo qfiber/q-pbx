@@ -16,7 +16,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
 - A tenant's users (tenant scope, for tenant admins; `QPBX.Core.Users`): `list_tenant_users/1`,
   `invite_user/3` (role, optional `extension_id`; the caller sends the setup link),
   `set_user_extension/4` (one user per extension: it moves from whoever had it),
-  `set_user_role/4`, `delete_user/3` (ends their sessions); the last tenant admin cannot be
+  `set_user_role/4` (a change ends the user's sessions, so open pages reload with the new
+  role), `delete_user/3` (ends their sessions); the last tenant admin cannot be
   demoted or removed, nobody removes themselves. For the signed-in tenant user:
   `my_extension/1`, `update_my_extension/3` (call features only: DND, call waiting,
   forwarding, ring time, follow-me). `users.extension_id` is cleared when the extension goes.
@@ -53,12 +54,16 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `TenantsChanged` and `SipCredentialsChanged`; stored files are not touched: callers use
   `QPBX.Telephony.delete_tenant/2`).
 - Accounts: `create_platform_admin/2`, `create_user/4` (role `tenant_admin` | `tenant_user`),
-  `get_platform_admin/1`, `get_user/1`, `find_account_by_email/1`, `list_users/1`, `authenticate_platform_admin/2`,
+  `get_platform_admin/1`, `get_user/1`, `find_account_by_email/1` (either kind),
+  `find_account_by_email/2` (`:platform_admin` or `:user` only), `list_users/1`, `authenticate_platform_admin/2`,
   `authenticate_user/2`, `change_user/1`, `change_platform_admin/1`, `change_password/2`.
-- Setup links: `setup_token/1`, `account_from_setup_token/1`, `complete_setup/2`.
+- Setup links: `setup_token/1` (raises the account's `setup_link_counter`: only the newest
+  link works; links last 48 hours and end when the password is set),
+  `account_from_setup_token/1`, `complete_setup/2`.
 - TOTP: `new_totp_secret/0`, `totp_uri/2`, `totp_enabled?/1`, `requires_totp?/1` (platform and tenant admins always), `totp_optional?/1`,
   `enable_totp/3`, `verify_totp/2` (a recovery code works in place of the 6-digit code once;
-  audit `account.recovery_code_used`).
+  audit `account.recovery_code_used`; a code's use is written conditionally, so two requests
+  with the same code cannot both pass), `recovery_code?/1` (text shaped like a recovery code).
 - My account (`QPBX.Core.OwnAccount`; each credential change asks for the current password,
   ends the account's other sessions but keeps `keep`, the one in use, and is audited):
   `update_my_profile/3` (name, language), `change_my_password/4`, `set_my_totp/5` (on, or a
@@ -68,11 +73,13 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `reset_user_totp/3` (a tenant's own users) clear 2FA and the codes and end every session.
   No self-service password reset: an admin sends a setup link. Recovery codes
   (`QPBX.Core.RecoveryCodes`): ten, `xxxxx-xxxxx` from a 31-letter alphabet with the strong
-  random generator, stored as SHA-256 in `recovery_codes`, shown once.
+  random generator, stored in `recovery_codes` as HMAC-SHA256 with a random salt per code
+  (`v2$<salt>$<mac>`; codes stored earlier as plain SHA-256 still work), shown once.
 - API keys (`QPBX.Core.ApiKeys`; tenant scope: the tenant's keys, platform scope: keys with no
   tenant): `list_api_keys/1`, `change_api_key/1`, `create_api_key/3` (`name`, `scopes` from
   `ApiKey.scopes/0` (read, write, calls, fax, admin), `expires_in` 30/90/365 or "never";
-  returns `{:ok, key, token}`, only the SHA-256 is stored), `revoke_api_key/3` (deletes it; publishes `ApiKeysRevoked`),
+  returns `{:ok, key, token}`, only the SHA-256 is stored; a key made by another key takes no
+  scope beyond its maker's and expires no later than it), `revoke_api_key/3` (deletes it; publishes `ApiKeysRevoked`),
   `authenticate_api_key/1` (`{:ok, key}` with tenant and plan, `{:error, :invalid | :expired}`;
   last use written at most once a minute), `api_rate_limit/1`. `Scope.for_account/1` takes a
   key (its tenant, or the platform). Idempotency (`QPBX.Core.Idempotency`, table
@@ -85,7 +92,9 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   sessions; changes on My account keep the session in use.
   `QPBX.Core.SessionSweeper` ends idle/expired sessions every 30 s.
 - Login limits: `login_check/1`, `login_failed/3` (IP, optional account, `:password` or
-  `:totp`), `login_succeeded/1` (`QPBX.Core.LoginGuard`; never locks accounts). Publishes
+  `:totp`), `login_succeeded/2` (IP, and the account after its 2FA step),
+  `login_totp_check/1` (`QPBX.Core.LoginGuard`; an IPv6 client counts by its /64; passwords
+  never lock an account, but 10 wrong 2FA codes refuse its 2FA step for 15 minutes). Publishes
   `LoginAlert`: `failed_2fa`, `account_failures` (every 5th on one account), `ip_blocked`;
   sessions publish `new_ip` for a login from an address not among the account's last 10
   (`login_ips`; not on the first login).

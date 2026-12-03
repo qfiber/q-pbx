@@ -28,6 +28,7 @@ defmodule QPBX.Web.ErrorMessages do
       dgettext_noop("errors", "an extension or an E.164 number"),
       dgettext_noop("errors", "can't be blank"),
       dgettext_noop("errors", "cannot be the extension itself"),
+      dgettext_noop("errors", "cannot go beyond the scopes of the key making it"),
       dgettext_noop("errors", "choose the fax box its faxes go to"),
       dgettext_noop("errors", "choose where the calls go"),
       dgettext_noop("errors", "must be an https address without a query or a login"),

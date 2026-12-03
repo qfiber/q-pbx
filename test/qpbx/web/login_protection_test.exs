@@ -1,6 +1,8 @@
 defmodule QPBX.Web.LoginProtectionTest do
   use QPBX.Web.ConnCase, async: false
   import QPBX.Fixtures
+  import Ecto.Query, except: [from: 2]
+  alias QPBX.Repo
 
   defp from(conn, ip), do: %{conn | remote_ip: ip}
 
@@ -53,6 +55,91 @@ defmodule QPBX.Web.LoginProtectionTest do
       end)
 
     assert conn |> from(ip) |> post(~p"/2fa", totp: %{code: "000000"}) |> Map.get(:status) == 429
+  end
+
+  test "10 wrong 2FA codes on one account end the pending login, from any address" do
+    {user, _secret} = totp_enabled(user_fixture(tenant_fixture(), "tenant_user"))
+    conn = attempt({198, 51, 100, 40}, user.email, password())
+    assert redirected_to(conn) == ~p"/2fa"
+
+    # Each code from another address, so no address reaches its own limit.
+    conn =
+      Enum.reduce(1..9, recycle(conn), fn n, c ->
+        c = c |> from({198, 51, 100, 40 + n}) |> post(~p"/2fa", totp: %{code: "000000"})
+        assert html_response(c, 200) =~ "not valid"
+        recycle(c)
+      end)
+
+    conn = conn |> from({198, 51, 100, 50}) |> post(~p"/2fa", totp: %{code: "000000"})
+    assert redirected_to(conn) == ~p"/login"
+    assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "Too many wrong codes"
+
+    # The password again: the 2FA step stays closed.
+    conn = attempt({198, 51, 100, 51}, user.email, password())
+    conn = conn |> recycle() |> from({198, 51, 100, 51}) |> get(~p"/2fa")
+    assert redirected_to(conn) == ~p"/login"
+  end
+
+  test "sign-ins and failed attempts are audited, without what was typed" do
+    {user, secret} = totp_enabled(user_fixture(tenant_fixture(), "tenant_user"))
+    ip = {198, 51, 100, 60}
+    attempt(ip, user.email, "wrong password!!")
+    attempt(ip, "nobody@example.com", "wrong password!!")
+    conn = attempt(ip, user.email, password())
+    conn |> recycle() |> from(ip) |> post(~p"/2fa", totp: %{code: "000000"})
+
+    conn
+    |> recycle()
+    |> from(ip)
+    |> put_req_header("user-agent", "TestBrowser/1")
+    |> post(~p"/2fa", totp: %{code: totp_code(secret)})
+
+    entries = fn action ->
+      QPBX.Core.AuditLog |> where([a], a.action == ^action) |> Repo.all()
+    end
+
+    failed =
+      entries.("account.login_failed")
+      |> Enum.filter(&(&1.changes["ip"] == "198.51.100.60"))
+      |> Enum.map(&{&1.target_id, &1.changes["kind"]})
+      |> Enum.sort()
+
+    assert failed == Enum.sort([{user.id, "password"}, {nil, "password"}, {user.id, "totp"}])
+
+    refute Enum.any?(
+             entries.("account.login_failed"),
+             &(&1.changes |> Map.values() |> Enum.member?("wrong password!!"))
+           )
+
+    assert [%{changes: changes}] =
+             Enum.filter(entries.("account.login"), &(&1.target_id == user.id))
+
+    assert changes["method"] == "totp"
+    assert changes["ip"] == "198.51.100.60"
+    assert changes["user_agent"] == "TestBrowser/1"
+  end
+
+  test "a wrong password on /login with a platform admin's email does not count against the admin" do
+    admin = platform_admin_fixture()
+    attempt({198, 51, 100, 70}, admin.email, "wrong password!!")
+
+    refute Repo.get(QPBX.Core.LoginGuard.Failure, "account:PlatformAdmin:#{admin.id}")
+
+    assert QPBX.Core.AuditLog
+           |> where([a], a.action == "account.login_failed" and is_nil(a.target_id))
+           |> Repo.exists?()
+  end
+
+  test "the session cookie is encrypted" do
+    {conn, _} = signed_in(build_conn(), user_fixture(tenant_fixture(), "tenant_user"))
+    cookie = Plug.Conn.fetch_cookies(conn).req_cookies["_qpbx_key"]
+    # A signed-only cookie starts with the encoded "HS256" header and carries its contents in
+    # plain base64; no part of an encrypted one decodes to them.
+    refute String.starts_with?(cookie, "SFMyNTY")
+
+    refute cookie
+           |> String.split(".")
+           |> Enum.any?(&(Base.url_decode64(&1, padding: false) |> inspect() =~ "session_token"))
   end
 
   test "bad setup links count as failures" do

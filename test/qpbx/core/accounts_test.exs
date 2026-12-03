@@ -98,6 +98,22 @@ defmodule QPBX.Core.AccountsTest do
       assert :error = Core.account_from_setup_token(token)
     end
 
+    test "a new link voids the older ones; a link from before the counter works until then" do
+      user = user_fixture()
+      first = Core.setup_token(user)
+      second = Core.setup_token(user)
+      assert :error = Core.account_from_setup_token(first)
+      assert {:ok, _} = Core.account_from_setup_token(second)
+
+      other = user_fixture()
+      fp = Base.url_encode64(binary_part(:crypto.hash(:sha256, other.hashed_password), 0, 12))
+      secret = Application.fetch_env!(:qpbx, :token_secret)
+      old = Plug.Crypto.sign(secret, "account setup", {:user, other.id, fp})
+      assert {:ok, _} = Core.account_from_setup_token(old)
+      _ = Core.setup_token(other)
+      assert :error = Core.account_from_setup_token(old)
+    end
+
     test "reject tampered tokens and weak or mismatched passwords" do
       user = user_fixture()
       assert :error = Core.account_from_setup_token(Core.setup_token(user) <> "x")
@@ -159,9 +175,33 @@ defmodule QPBX.Core.AccountsTest do
         )
 
       code = totp_code(secret)
+      stale = user
       assert {:ok, user} = Core.verify_totp(user, code)
       assert {:error, :invalid_code} = Core.verify_totp(user, code)
+      # A second request that read the account before the first one wrote it.
+      assert {:error, :invalid_code} = Core.verify_totp(stale, code)
       assert {:error, :invalid_code} = Core.verify_totp(user, "12345")
+    end
+
+    test "a recovery code works once, also for a request that read the account earlier" do
+      {user, _secret} = totp_enabled(user_fixture())
+      {:ok, user, [code | _]} = Core.first_recovery_codes(user)
+      assert {:ok, after_use} = Core.verify_totp(user, code)
+      assert length(after_use.recovery_codes) == 9
+      assert {:error, :invalid_code} = Core.verify_totp(user, code)
+      assert length(Core.get_user(user.id).recovery_codes) == 9
+    end
+
+    test "recovery codes are stored salted; codes stored as plain SHA-256 still work" do
+      {user, _secret} = totp_enabled(user_fixture())
+      {:ok, user, [code | _]} = Core.first_recovery_codes(user)
+      assert Enum.all?(user.recovery_codes, &String.starts_with?(&1, "v2$"))
+      old = :crypto.hash(:sha256, String.replace(code, "-", "")) |> Base.encode16(case: :lower)
+      refute old in user.recovery_codes
+
+      user = Repo.update!(Ecto.Changeset.change(user, recovery_codes: [old]))
+      assert {:ok, user} = Core.verify_totp(user, code)
+      assert user.recovery_codes == []
     end
   end
 

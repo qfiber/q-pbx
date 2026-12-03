@@ -42,6 +42,30 @@ defmodule QPBX.Core.ApiKeysTest do
     assert never.expires_at == nil
   end
 
+  test "a key made by a key: no scope beyond its maker's, no later expiry", %{scope: scope} do
+    {maker, _} = api_key_fixture(scope, ["read", "admin"], %{expires_in: "30"})
+
+    assert {:error, cs} = Core.create_api_key(scope, %{name: "x", scopes: ["write"]}, maker)
+    assert errors_on(cs)[:scopes]
+
+    for expires_in <- ["never", "365"] do
+      {:ok, key, _} =
+        Core.create_api_key(scope, %{name: "y", scopes: ["read"], expires_in: expires_in}, maker)
+
+      assert key.expires_at == maker.expires_at
+    end
+
+    # A portal session keeps every choice.
+    {:ok, key, _} =
+      Core.create_api_key(
+        scope,
+        %{name: "z", scopes: ["write"], expires_in: "never"},
+        scope.account
+      )
+
+    assert key.expires_at == nil
+  end
+
   test "expired, unknown and revoked keys are refused", %{scope: scope} do
     {:ok, key, token} = Core.create_api_key(scope, %{name: "x", scopes: ["read"]}, @actor)
 

@@ -106,6 +106,8 @@ defmodule QPBX.Web.AuditTable do
   defp what("account.totp_enable"), do: gettext("turned on two-factor authentication")
   defp what("account.setup_link_issued"), do: gettext("sent a setup link to")
   defp what("account.login_failures_alert"), do: gettext("saw repeated failed logins for")
+  defp what("account.login"), do: gettext("signed in as")
+  defp what("account.login_failed"), do: gettext("saw a failed sign-in for")
   defp what("alert_channel.create"), do: gettext("added the alert recipient")
   defp what("alert_channel.update"), do: gettext("changed the alert recipient")
   defp what("alert_channel.delete"), do: gettext("removed the alert recipient")
