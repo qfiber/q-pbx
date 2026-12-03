@@ -1167,7 +1167,12 @@ Kamailio gets its real config.
   (the 2-10 restore check covers calls after a restore); the full run is
   `lab/done-when/phase4-s3-restore.py`.
 
-- 4-29 Go-live (next).
+- 4-29 Go-live (in progress, 2026-12-03): the production server is a fresh Debian 13 VPS (2
+  vCPU, 2 GB). The FreePBX backup served three companies; `only` on the FreePBX import takes
+  each one's part (extensions, ring groups, numbers). Waiting on: the wildcard DNS record, the
+  mail and backup settings, and the carrier accepting the new server's address. Lab: a template
+  VM with Q-PBX installed (`lab/tools/vm-template.sh`), cloned in about 16 seconds instead of a
+  fresh install per test.
   (Meow end to end) waits for call control (2-5).
 
 ## Next

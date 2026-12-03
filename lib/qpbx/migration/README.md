@@ -8,6 +8,10 @@ through Core's and Telephony's public functions; no tables of its own.
 - `freepbx_dry_run(scope, path)`: what importing the backup at `path` into the scope's tenant
   would do, writing nothing.
 - `freepbx_import(scope, path, actor)`: does it. Running it again skips what exists.
+- Both take `only` (`FreePBX.Only`): one company's part of a backup that served several,
+  `%{extensions: [...], ring_groups: [...], dids: [...], ivrs: [names], time_conditions: [names]}`;
+  a kind left out takes nothing, a ring group keeps only this company's extensions and outside
+  numbers. `QPBX.Release.freepbx_import(slug, path, apply, only)` passes it.
 - Both return `{:ok, %{items: [%{kind, name, status, notes, id}]}}` (kinds `prompt`,
   `extension`, `ring_group`, `ivr`, `time_condition`, `did`; status `new`, `exists`, `partial`,
   `skipped`; notes in plain English) or `{:error, reason}` (`:not_a_backup`, `{:too_large,

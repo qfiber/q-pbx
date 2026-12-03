@@ -247,7 +247,7 @@ defmodule QPBX.Release do
   'QPBX.Release.freepbx_import("acme", "/var/lib/qpbx/import/backup.tar.gz")'`, then again with
   `, true`. The file must be readable by the app's user.
   """
-  def freepbx_import(slug, path, apply \\ false) do
+  def freepbx_import(slug, path, apply \\ false, only \\ nil) do
     case Enum.find(QPBX.Core.list_tenants(), &(&1.slug == slug)) do
       nil ->
         IO.puts("No tenant #{slug}.")
@@ -255,7 +255,7 @@ defmodule QPBX.Release do
       t ->
         print_import(
           slug,
-          run_import(%QPBX.Core.Scope{kind: :tenant, tenant_id: t.id}, path, apply),
+          run_import(%QPBX.Core.Scope{kind: :tenant, tenant_id: t.id}, path, apply, only),
           apply
         )
     end
@@ -263,8 +263,10 @@ defmodule QPBX.Release do
     :ok
   end
 
-  defp run_import(scope, path, true), do: QPBX.Migration.freepbx_import(scope, path, @actor)
-  defp run_import(scope, path, _), do: QPBX.Migration.freepbx_dry_run(scope, path)
+  defp run_import(scope, path, true, only),
+    do: QPBX.Migration.freepbx_import(scope, path, @actor, only)
+
+  defp run_import(scope, path, _, only), do: QPBX.Migration.freepbx_dry_run(scope, path, only)
 
   defp print_import(_slug, {:error, reason}, _apply),
     do: IO.puts("Not a FreePBX backup this importer can read: #{inspect(reason)}")

@@ -11,18 +11,20 @@ defmodule QPBX.Migration do
   use Boundary, deps: [QPBX.Core, QPBX.Telephony], exports: []
 
   alias QPBX.Migration.CSV
-  alias QPBX.Migration.FreePBX.{Backup, Import, Parse}
+  alias QPBX.Migration.FreePBX.{Backup, Import, Only, Parse}
 
   @doc """
   What importing the backup at `path` into the tenant of `scope` would do, writing nothing:
   `{:ok, %{items: [%{kind, name, status, notes}]}}` or `{:error, reason}` (the backup could not
-  be read: `:not_a_backup`, `{:too_large, name}`, an archive error).
+  be read: `:not_a_backup`, `{:too_large, name}`, an archive error). `only` takes one company's
+  part of a backup that served several (`FreePBX.Only`); nil: all of it.
   """
-  def freepbx_dry_run(scope, path), do: with_backup(path, &Import.run(scope, &1, nil, false))
+  def freepbx_dry_run(scope, path, only \\ nil),
+    do: with_backup(path, &Import.run(scope, Only.apply(&1, only), nil, false))
 
   @doc "Imports the backup at `path` into the tenant of `scope` (audited as `actor`); the same report."
-  def freepbx_import(scope, path, actor),
-    do: with_backup(path, &Import.run(scope, &1, actor, true))
+  def freepbx_import(scope, path, actor, only \\ nil),
+    do: with_backup(path, &Import.run(scope, Only.apply(&1, only), actor, true))
 
   @doc """
   A CSV template to fill in for `kind` (`:extensions`, a tenant's; `:numbers`, the platform's or

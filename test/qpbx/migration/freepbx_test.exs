@@ -147,4 +147,21 @@ defmodule QPBX.Migration.FreePBXTest do
     File.write!(path, "garbage")
     assert {:error, _} = Migration.freepbx_dry_run(%Core.Scope{kind: :tenant}, path)
   end
+
+  test "one company's part of a backup that served several", %{scope: scope, path: path} do
+    only = %{extensions: ["201"], ring_groups: ["600"], dids: ["0312345678"]}
+    assert {:ok, %{items: items}} = Migration.freepbx_import(scope, path, @actor, only)
+
+    kinds = items |> Enum.map(& &1.kind) |> Enum.uniq()
+    refute :ivr in kinds or :time_condition in kinds
+    assert [%{number: "201"}] = Core.list_extensions(scope)
+    assert [g] = Core.list_ring_groups(scope)
+    # 202 and 299 are not this company's; the outside number stays.
+    [e201] = Core.list_extensions(scope)
+
+    assert Enum.sort_by(Enum.map(g.members, &{&1.type, &1.extension_id, &1.number}), &elem(&1, 0)) ==
+             [{"extension", e201.id, nil}, {"external", nil, "+972501234567"}]
+
+    assert [_] = Enum.filter(items, &(&1.kind == :did))
+  end
 end
