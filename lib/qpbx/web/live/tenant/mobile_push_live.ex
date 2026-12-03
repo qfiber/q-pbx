@@ -178,11 +178,11 @@ defmodule QPBX.Web.Tenant.MobilePushLive do
             {gettext("Remove the token")}
           </.button>
         </.form_actions>
-        <p :if={@check == :ok} id="check-ok" class="text-sm text-success">
+        <p :if={@check == :ok} id="check-ok" class="mt-4 text-sm text-success">
           <.icon name="hero-check-circle" class="size-4" />
           {gettext("The gateway accepted the token. Nothing was pushed.")}
         </p>
-        <p :if={match?({:error, _}, @check)} id="check-error" class="text-sm text-error">
+        <p :if={match?({:error, _}, @check)} id="check-error" class="mt-4 text-sm text-error">
           <.icon name="hero-exclamation-triangle" class="size-4" />
           {gettext("Not accepted: %{reason}", reason: reason(elem(@check, 1)))}
         </p>

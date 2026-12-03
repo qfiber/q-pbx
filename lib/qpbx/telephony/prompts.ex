@@ -115,7 +115,8 @@ defmodule QPBX.Telephony.Prompts do
             set: [hold_music: true]
           )
 
-      QPBX.Core.audit(actor, "prompt.hold_music", nil, %{prompt_id: id})
+      # The tenant named: a system actor has none of its own.
+      QPBX.Core.audit(actor, "prompt.hold_music", nil, %{prompt_id: id, tenant_id: tid})
       old
     end)
   end

@@ -53,6 +53,8 @@ defmodule QPBX.Telephony.PromptsTest do
     assert path =~ "hold-#{a.id}.wav"
 
     assert :ok = Telephony.set_hold_music(scope, b.id, admin)
+    # The system too (a migration or a support task): the entry names the tenant.
+    assert :ok = Telephony.set_hold_music(scope, b.id, {:system, "support"})
     refute File.exists?(path)
 
     assert [%{name: "Jazz", hold_music: false}, %{name: "Piano", hold_music: true}] =
