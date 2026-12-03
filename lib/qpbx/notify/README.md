@@ -56,7 +56,8 @@ language's direction). Emails carry no credit.
   admins made mandatory always reach the defaults. Quiet hours (local hours in the person's
   time zone: their setting, else the tenant's, else UTC) hold back email except for critical
   alerts. At most 20 emails an hour to one address; held-back emails are logged `skipped`
-  (`quiet_hours`, `rate_cap`). The portal entry is always made.
+  (`quiet_hours`, `rate_cap`). The portal entry is always made. Who is told and how lives in
+  `QPBX.Notify.Alerts.Delivery`.
 - Shared recipients and alert webhooks (`alert_channels`, of a tenant or the platform): by
   category and minimum severity. Webhooks go through `QPBX.Integrations.request/3` (HTTPS
   only, public addresses), signed like event webhooks (`x-qpbx-signature`), retried 30 s
@@ -118,7 +119,8 @@ secret}`; email: nil), `update_alert_channel/4`, `delete_alert_channel/3`,
 `set_mandatory_categories/3` (platform). Changes are audited.
 
 **Alert sources** (`QPBX.Notify.Sources`, started by the application; off in tests):
-`actions/1` maps each bus event to alerts to raise or resolve (pure, one test per source):
+`actions/1` maps each bus event to alerts to raise or resolve (pure, one test per source; the
+rules by subject in `Sources.Security`, `Sources.Health`, `Sources.Usage`, `Sources.Personal`):
 `EdgeBanned` (failed SIP logins against a tenant's domain: its `brute_force`; floods,
 scanners, rate bans: one platform `sip_attack` alert, repeats grouped), `EdgeAlert` (office IP
 spared), `FraudAlert` (`fraud_block` or `unusual_activity`), `LoginAlert` (`login_new_ip`,

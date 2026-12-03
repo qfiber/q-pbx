@@ -1,0 +1,124 @@
+defmodule QPBX.Notify.Sources.Health do
+  @moduledoc """
+  Health and operations alerts (for `QPBX.Notify.Sources.actions/1`): health checks
+  (`HealthChanged`: FreeSWITCH, Kamailio, PostgreSQL down; disk, certificate, backups, the job
+  backlog), trunks (`TrunkStatusChanged`), a webhook given up (`WebhookDeadLettered`).
+  Recovery resolves: a component back to ok, a trunk back up.
+  """
+  use Gettext, backend: QPBX.Notify.Gettext
+  alias QPBX.Events.{HealthChanged, TrunkStatusChanged, WebhookDeadLettered}
+  alias QPBX.Notify.AlertText
+
+  @doc "The alerts a health or operations event calls for."
+  def actions(%HealthChanged{status: "ok", component: c}), do: [{:resolve, nil, "health:#{c}"}]
+
+  # Trunks have their own alerts (TrunkStatusChanged).
+  def actions(%HealthChanged{component: "trunk_registrations"}), do: []
+
+  def actions(%HealthChanged{component: c} = e) do
+    {kind, title} = health_kind(c)
+    severity = if kind == "service_down" or e.status == "error", do: "critical", else: "warning"
+
+    [
+      {:raise,
+       AlertText.put(
+         %{
+           kind: kind,
+           key: "health:#{c}",
+           severity: severity,
+           data: %{component: c, status: e.status}
+         },
+         title,
+         {"%{detail}", %{detail: e.detail || e.status}}
+       )}
+    ]
+  end
+
+  def actions(%TrunkStatusChanged{up: false} = t),
+    do: [
+      {:raise,
+       AlertText.put(
+         %{
+           kind: "trunk_down",
+           key: "trunk:#{t.trunk_id}",
+           tenant_id: t.tenant_id,
+           data: %{trunk_id: t.trunk_id}
+         },
+         {dgettext_noop("alerts", "Trunk down: %{name}"), %{name: t.name}},
+         trunk_reason(t)
+       )}
+    ]
+
+  def actions(%TrunkStatusChanged{up: true} = t),
+    do: [{:resolve, t.tenant_id, "trunk:#{t.trunk_id}"}]
+
+  def actions(%WebhookDeadLettered{} = w),
+    do: [
+      {:raise,
+       AlertText.put(
+         %{
+           kind: "webhook_dead",
+           key: "webhook:#{w.endpoint_id}",
+           tenant_id: w.tenant_id,
+           data: %{endpoint_id: w.endpoint_id}
+         },
+         {dgettext_noop("alerts", "Webhook endpoint failing"), %{}},
+         {dgettext_noop(
+            "alerts",
+            "%{url} did not accept %{event} for 24 hours; the delivery was given up. See its delivery log."
+          ), %{url: w.url, event: w.event_type}}
+       )}
+    ]
+
+  def actions(_), do: []
+
+  # The trunk monitor's reasons, each a whole sentence to translate; anything else as given.
+  defp trunk_reason(%{name: name, reason: "no address answers OPTIONS"}),
+    do:
+      {dgettext_noop(
+         "alerts",
+         "%{name}: no address of the carrier answers OPTIONS. Calls go to the next trunk of each route."
+       ), %{name: name}}
+
+  defp trunk_reason(%{name: name, reason: "registration failed"}),
+    do:
+      {dgettext_noop(
+         "alerts",
+         "%{name}: the carrier refused the registration. Calls go to the next trunk of each route."
+       ), %{name: name}}
+
+  defp trunk_reason(%{name: name, reason: "not registered at the carrier"}),
+    do:
+      {dgettext_noop(
+         "alerts",
+         "%{name}: not registered at the carrier. Calls go to the next trunk of each route."
+       ), %{name: name}}
+
+  defp trunk_reason(t),
+    do:
+      {dgettext_noop("alerts", "%{name}: %{reason}. Calls go to the next trunk of each route."),
+       %{name: t.name, reason: t.reason}}
+
+  defp health_kind(c) when c in ~w(postgres freeswitch kamailio),
+    do:
+      {"service_down",
+       {dgettext_noop("alerts", "%{service} is not answering"), %{service: service(c)}}}
+
+  defp health_kind("disk"), do: {"disk", {dgettext_noop("alerts", "Disk space low"), %{}}}
+
+  defp health_kind("certificate"),
+    do: {"certificate_expiring", {dgettext_noop("alerts", "Certificate expiring"), %{}}}
+
+  defp health_kind("backups"),
+    do: {"backup_failed", {dgettext_noop("alerts", "Backups failing"), %{}}}
+
+  defp health_kind("oban_backlog"),
+    do: {"queue_backlog", {dgettext_noop("alerts", "Background jobs piling up"), %{}}}
+
+  defp health_kind(other),
+    do: {"service_down", {dgettext_noop("alerts", "%{service} is failing"), %{service: other}}}
+
+  defp service("postgres"), do: "PostgreSQL"
+  defp service("freeswitch"), do: "FreeSWITCH"
+  defp service("kamailio"), do: "Kamailio"
+end
