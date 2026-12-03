@@ -65,7 +65,9 @@ with `KEY=value` lines: `QPBX_DOMAIN`, `QPBX_ADMIN_EMAIL`, `QPBX_ADMIN_NAME`,
 `QPBX_BACKUP_S3_BUCKET`, `QPBX_BACKUP_S3_REGION`, `QPBX_BACKUP_S3_ACCESS_KEY`,
 `QPBX_BACKUP_S3_SECRET_KEY`, `QPBX_BACKUP_S3_PATH_STYLE` (`yes` for MinIO, Garage or an address),
 `QPBX_BACKUP_S3_CA_FILE` (a store with its own certificate authority), `QPBX_BACKUP_PASSWORD`,
-`QPBX_AUTO_UPDATES` (`off`, `notify`, `security`, `all`) and `QPBX_UPDATE_HOUR`. `--version
+`QPBX_AUTO_UPDATES` (`off`, `notify`, `security`, `all`), `QPBX_UPDATE_HOUR` and
+`QPBX_SERVICE_IP` (an extra address of the server for SIP and audio, such as a provider's
+reserved IP your carrier already knows; add it to the server's network settings first). `--version
 v0.1.0` installs a given release instead of the latest.
 
 **Backups:** every night the database (with continuous WAL archiving, so a restore reaches any

@@ -32,8 +32,9 @@
 # QPBX_BACKUP_S3_REGION, QPBX_BACKUP_S3_ACCESS_KEY, QPBX_BACKUP_S3_SECRET_KEY,
 # QPBX_BACKUP_S3_PATH_STYLE (yes, no), QPBX_BACKUP_S3_CA_FILE (a store with its own certificate
 # authority; never asked), QPBX_BACKUP_PASSWORD (made up when empty), QPBX_AUTO_UPDATES (off,
-# notify, security, all) and QPBX_UPDATE_HOUR (0-23, server time; both changed later in the
-# portal).
+# notify, security, all), QPBX_UPDATE_HOUR (0-23, server time; both changed later in the
+# portal) and QPBX_SERVICE_IP (never asked: an extra address of this server that SIP and audio
+# use instead of its main one, e.g. a provider's reserved IP the carrier knows; empty: the main).
 set -euo pipefail
 
 REPO=qfiber/q-pbx
@@ -233,6 +234,11 @@ else
   warn "the mail server ${A[QPBX_SMTP_HOST]}:${A[QPBX_SMTP_PORT]} does not answer (it can be changed later in the portal)"
 fi
 
+if [[ -n ${A[QPBX_SERVICE_IP]:-} ]]; then
+  ip -o -4 addr show | awk '{sub("/.*","",$4); print $4}' | grep -qxF "${A[QPBX_SERVICE_IP]}" \
+    || die "QPBX_SERVICE_IP ${A[QPBX_SERVICE_IP]} is not an address of this server: add it to the network settings first"
+  echo "  SIP and audio on ${A[QPBX_SERVICE_IP]}"
+fi
 if [[ ${A[QPBX_BACKUP_TYPE]} == s3 ]]; then
   ca=${A[QPBX_BACKUP_S3_CA_FILE]:-}
   # Any HTTP answer will do: the keys are checked when the repositories are opened.
@@ -305,6 +311,8 @@ v = {
   "qpbx_smtp_username": a.get("QPBX_SMTP_USERNAME", ""), "qpbx_smtp_password": a.get("QPBX_SMTP_PASSWORD", ""),
   "qpbx_mail_from": a["QPBX_MAIL_FROM"],
 }
+if a.get("QPBX_SERVICE_IP"):
+    v["qpbx_service_ipv4"] = a["QPBX_SERVICE_IP"]
 if a["QPBX_CERT_MODE"] == "wildcard":
     v["qpbx_acme_dns_provider"] = a["QPBX_ACME_DNS_PROVIDER"]
     v["qpbx_acme_dns_env"] = dict(p.split("=", 1) for p in a.get("QPBX_ACME_DNS_ENV", "").split() if "=" in p)
