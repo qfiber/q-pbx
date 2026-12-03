@@ -15,7 +15,7 @@ defmodule QPBX.Web.AlertAckController do
         render(conn, :show,
           link: link,
           done: true,
-          title: alert.title,
+          title: elem(QPBX.Notify.alert_text(alert, Gettext.get_locale(QPBX.Web.Gettext)), 0),
           page_title: gettext("Acknowledge alert")
         )
 

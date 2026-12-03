@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-24 done; next task 4-25 (done-when). Phases 1 to 3 done.
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-25 done; next task 4-26 (bulk CSV import). Phases 1 to 3 done.
 **Last updated:** 2026-12-01
 
 ## Phase 1 goal
@@ -1074,7 +1074,38 @@ Kamailio gets its real config.
   against Sending and in a LiveView test with one image (LiveView's test upload client stops on
   a second file), not in a browser.
 
-- 4-25 Done-when (next).
+- 4-25 Done-when in the lab (done, 2026-12-03): `lab/done-when/phase4.py <vm> <backup-vm>` runs
+  `phase4-path.py` (condition 1), `phase4-fax.py` (condition 2), the call-flow editor check and
+  the whole call suite (its receiver now trusted by the lab server, so webhooks and push run).
+  - Condition 1, met (13/13): a carrier's call to a number, an open time condition, an IVR,
+    key 1, a ring group ringing 201 and 202 at once, 201 answers. Call records: the carrier's
+    leg answered, 201's leg answered, 202's not answered; the recording (201's rule "always")
+    linked to the call, MP3; a second call answered by 202 (rule "never") not recorded;
+    webhooks `call.started`, `call.ringing`, `call.answered`, `call.ended`, signed, in order.
+  - Condition 2, met: 20 consecutive 5-page faxes in (the peer to a fax box), 35 s each, and
+    20 out (API to the peer), 43 s each, all on the first try.
+  - Conditions 3 (the Meow app woken) and 4 (two weeks in production): at go-live (4-29), by
+    the user's choice. Whole call suite in the same run: 65/65.
+  - Bugs the run found and fixed: recording rules ignored for a ring group's calls (now the
+    rule of the member who answered, read from its leg at the bridge; `*1` bound beforehand if
+    any member is on demand); no `call.ringing` for a dial after the caller was answered (an
+    IVR before it: no progress events from FreeSWITCH, so it is sent when the dial starts); a
+    ring group phone that lost the race recorded as failed (`LOSE_RACE`, `PICKED_OFF` are now
+    not answered); the API's fax, recording and voicemail lists, documented newest first, came
+    in random order (pages sorted by UUID; now in the list's own order, the cursor the last
+    item seen, an error if it is gone); TLS to every mail server that needs a login failed (no
+    certificate authorities given to the SMTP client; now the system's, checked by name);
+    alert emails, pushes and portal pages showed English titles to Arabic readers (alerts now
+    keep their untranslated sentences, `QPBX.Notify.AlertText`; 49 translated); values in
+    Arabic emails were reordered (now isolated, FSI/PDI); email times were ISO and UTC (now the
+    tenant's zone, named: "2026-12-03 10:53 IST"); a phone-offline alert for a deleted tenant
+    failed to save (skipped). Lab: the fax peer's address moved between .84 and .85 (DHCP), which
+    lost faxes; the lab VMs now have fixed addresses (`lab/tools/static-ip.sh`); long runs hold
+    off sleep (`systemd-inhibit`).
+  - Real email through an outside mail service (lab only): every email kind in English and
+    Arabic reached the user, checked by the user; the lab went back to its mail catcher after.
+
+- 4-26 Bulk CSV import (next).
   (Meow end to end) waits for call control (2-5).
 
 ## Next

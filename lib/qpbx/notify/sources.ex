@@ -20,6 +20,7 @@ defmodule QPBX.Notify.Sources do
   Recovery resolves: a component back to ok, a trunk back up, a phone registered again.
   """
   use GenServer
+  use Gettext, backend: QPBX.Notify.Gettext
   require Logger
   alias QPBX.Core
   alias QPBX.Events
@@ -45,6 +46,7 @@ defmodule QPBX.Notify.Sources do
   }
 
   alias QPBX.Notify.Alerts
+  alias QPBX.Notify.AlertText
 
   @sources [
     EdgeBanned,
@@ -94,7 +96,10 @@ defmodule QPBX.Notify.Sources do
   end
 
   def handle_info({:offline, key, attrs}, s) do
-    if Map.has_key?(s.offline, key), do: run([{:raise, attrs}])
+    # A tenant deleted while its phone was away has nobody to tell (and no row to tie it to).
+    if Map.has_key?(s.offline, key) and Core.get_tenant(attrs.tenant_id) != nil,
+      do: run([{:raise, attrs}])
+
     {:noreply, %{s | offline: Map.delete(s.offline, key)}}
   end
 
@@ -105,16 +110,19 @@ defmodule QPBX.Notify.Sources do
     if length(times) >= @poor_count do
       run([
         {:raise,
-         %{
-           kind: "poor_call_quality",
-           key: "call_quality:#{tid}",
-           tenant_id: tid,
-           title: "Poor call audio",
-           message:
-             "#{length(times)} call legs had poor audio within 15 minutes (the last: MOS #{e.mos || "?"}, #{e.loss_pct || 0}% lost). " <>
-               "Each call's trace says where: Calls, then the call.",
-           data: %{call_id: e.call_id, trunk_id: e.trunk_id, mos: e.mos, loss_pct: e.loss_pct}
-         }}
+         AlertText.put(
+           %{
+             kind: "poor_call_quality",
+             key: "call_quality:#{tid}",
+             tenant_id: tid,
+             data: %{call_id: e.call_id, trunk_id: e.trunk_id, mos: e.mos, loss_pct: e.loss_pct}
+           },
+           {dgettext_noop("alerts", "Poor call audio"), %{}},
+           {dgettext_noop(
+              "alerts",
+              "%{legs} call legs had poor audio within 15 minutes (the last: MOS %{mos}, %{loss}% lost). Each call's trace says where: Calls, then the call."
+            ), %{legs: length(times), mos: e.mos || "?", loss: e.loss_pct || 0}}
+         )}
       ])
     end
 
@@ -128,13 +136,12 @@ defmodule QPBX.Notify.Sources do
     if length(times) >= @crash_count do
       run([
         {:raise,
-         %{
-           kind: "crash_loop",
-           key: "crash:#{kind}",
-           title: "Crash loop: #{kind}",
-           message: "#{kind} crashed #{length(times)} times within 5 minutes.",
-           data: %{process: kind}
-         }}
+         AlertText.put(
+           %{kind: "crash_loop", key: "crash:#{kind}", data: %{process: kind}},
+           {dgettext_noop("alerts", "Crash loop: %{process}"), %{process: kind}},
+           {dgettext_noop("alerts", "%{process} crashed %{count} times within 5 minutes."),
+            %{process: kind, count: length(times)}}
+         )}
       ])
     end
 
@@ -145,15 +152,21 @@ defmodule QPBX.Notify.Sources do
   defp registration(%ExtensionRegistration{type: "unregistered"} = e, s) do
     key = "offline:#{e.device}"
 
-    attrs = %{
-      kind: "device_offline",
-      key: key,
-      tenant_id: e.tenant_id,
-      title: "Phone offline: #{e.device}",
-      message:
-        "Device #{e.device} of extension #{e.extension} has been unregistered for more than #{offline_minutes()} minutes (#{e.reason}).",
-      data: %{device: e.device, extension_id: e.extension_id}
-    }
+    attrs =
+      AlertText.put(
+        %{
+          kind: "device_offline",
+          key: key,
+          tenant_id: e.tenant_id,
+          data: %{device: e.device, extension_id: e.extension_id}
+        },
+        {dgettext_noop("alerts", "Phone offline: %{device}"), %{device: e.device}},
+        {dgettext_noop(
+           "alerts",
+           "Device %{device} of extension %{extension} has been unregistered for more than %{minutes} minutes (%{reason})."
+         ),
+         %{device: e.device, extension: e.extension, minutes: offline_minutes(), reason: e.reason}}
+      )
 
     # offline_ms: tests only.
     ms = Application.get_env(:qpbx, QPBX.Notify, [])[:offline_ms] || offline_minutes() * 60_000
@@ -190,14 +203,19 @@ defmodule QPBX.Notify.Sources do
 
     [
       {:raise,
-       %{
-         kind: "brute_force",
-         key: "sip_auth:#{e.ip}",
-         tenant_id: Core.tenant_id_for_domain(domain),
-         title: "Failed SIP logins from #{e.ip}",
-         message: "#{where} was banned after repeated failed logins to #{domain}.",
-         data: %{ip: e.ip, port: e.port, domain: domain}
-       }}
+       AlertText.put(
+         %{
+           kind: "brute_force",
+           key: "sip_auth:#{e.ip}",
+           tenant_id: Core.tenant_id_for_domain(domain),
+           data: %{ip: e.ip, port: e.port, domain: domain}
+         },
+         {dgettext_noop("alerts", "Failed SIP logins from %{ip}"), %{ip: e.ip}},
+         {dgettext_noop(
+            "alerts",
+            "%{address} was banned after repeated failed logins to %{domain}."
+          ), %{address: where, domain: domain}}
+       )}
     ]
   end
 
@@ -206,107 +224,125 @@ defmodule QPBX.Notify.Sources do
 
     [
       {:raise,
-       %{
-         kind: "sip_attack",
-         key: "sip_attack",
-         title: "SIP attack: #{e.reason}",
-         message: "#{where} was banned (#{e.reason}).",
-         data: %{ip: e.ip, port: e.port, reason: e.reason}
-       }}
+       AlertText.put(
+         %{
+           kind: "sip_attack",
+           key: "sip_attack",
+           data: %{ip: e.ip, port: e.port, reason: e.reason}
+         },
+         {dgettext_noop("alerts", "SIP attack: %{reason}"), %{reason: e.reason}},
+         {dgettext_noop("alerts", "%{address} was banned (%{reason})."),
+          %{address: where, reason: e.reason}}
+       )}
     ]
   end
 
   def actions(%EdgeAlert{ip: ip, reason: reason}),
     do: [
       {:raise,
-       %{
-         kind: "sip_attack",
-         key: "office_ip:#{ip}",
-         title: "Office IP #{ip} would have been banned",
-         message:
-           "#{ip} hit the #{reason} limit. It is an office address, so it was not banned; check the phones there.",
-         data: %{ip: ip, reason: reason}
-       }}
+       AlertText.put(
+         %{kind: "sip_attack", key: "office_ip:#{ip}", data: %{ip: ip, reason: reason}},
+         {dgettext_noop("alerts", "Office IP %{ip} would have been banned"), %{ip: ip}},
+         {dgettext_noop(
+            "alerts",
+            "%{ip} hit the %{reason} limit. It is an office address, so it was not banned; check the phones there."
+          ), %{ip: ip, reason: reason}}
+       )}
     ]
 
   def actions(%FraudAlert{blocked: true} = e),
     do: [
       {:raise,
-       %{
-         kind: "fraud_block",
-         key: "fraud:#{e.rule}",
-         tenant_id: e.tenant_id,
-         title: "Outbound calls blocked: #{e.rule}",
-         message:
-           "A fraud rule blocked the tenant's outbound calls: #{e.detail}. A platform admin can lift the block.",
-         data: %{rule: e.rule}
-       }}
+       AlertText.put(
+         %{
+           kind: "fraud_block",
+           key: "fraud:#{e.rule}",
+           tenant_id: e.tenant_id,
+           data: %{rule: e.rule}
+         },
+         {dgettext_noop("alerts", "Outbound calls blocked: %{rule}"), %{rule: e.rule}},
+         {dgettext_noop(
+            "alerts",
+            "A fraud rule blocked the tenant's outbound calls: %{detail}. A platform admin can lift the block."
+          ), %{detail: e.detail}}
+       )}
     ]
 
   def actions(%FraudAlert{} = e),
     do: [
       {:raise,
-       %{
-         kind: "unusual_activity",
-         key: "unusual:#{e.rule}",
-         tenant_id: e.tenant_id,
-         title: "Unusual calling: #{e.rule}",
-         message: e.detail || e.rule,
-         data: %{rule: e.rule}
-       }}
+       AlertText.put(
+         %{
+           kind: "unusual_activity",
+           key: "unusual:#{e.rule}",
+           tenant_id: e.tenant_id,
+           data: %{rule: e.rule}
+         },
+         {dgettext_noop("alerts", "Unusual calling: %{rule}"), %{rule: e.rule}},
+         {"%{detail}", %{detail: e.detail || e.rule}}
+       )}
     ]
 
   def actions(%LoginAlert{kind: "new_ip"} = e),
     do: [
       {:raise,
-       %{
-         kind: "login_new_ip",
-         key: "login_ip:#{e.account_id}:#{e.ip}",
-         tenant_id: e.tenant_id,
-         title: "Login from a new address",
-         message:
-           "Your account logged in from #{e.ip}, an address it has not used lately. If this was not you, change your password and end your other sessions.",
-         data: account(e)
-       }}
+       AlertText.put(
+         %{
+           kind: "login_new_ip",
+           key: "login_ip:#{e.account_id}:#{e.ip}",
+           tenant_id: e.tenant_id,
+           data: account(e)
+         },
+         {dgettext_noop("alerts", "Login from a new address"), %{}},
+         {dgettext_noop(
+            "alerts",
+            "Your account logged in from %{ip}, an address it has not used lately. If this was not you, change your password and end your other sessions."
+          ), %{ip: e.ip}}
+       )}
     ]
 
   def actions(%LoginAlert{kind: "failed_2fa"} = e),
     do: [
       {:raise,
-       %{
-         kind: "failed_2fa",
-         key: "2fa:#{e.account_id}:#{System.unique_integer([:positive])}",
-         tenant_id: e.tenant_id,
-         title: "Wrong two-factor code",
-         message:
-           "Your password was right but the code was wrong, from #{e.ip}. If this was not you, change your password.",
-         data: account(e)
-       }}
+       AlertText.put(
+         %{
+           kind: "failed_2fa",
+           key: "2fa:#{e.account_id}:#{System.unique_integer([:positive])}",
+           tenant_id: e.tenant_id,
+           data: account(e)
+         },
+         {dgettext_noop("alerts", "Wrong two-factor code"), %{}},
+         {dgettext_noop(
+            "alerts",
+            "Your password was right but the code was wrong, from %{ip}. If this was not you, change your password."
+          ), %{ip: e.ip}}
+       )}
     ]
 
   def actions(%LoginAlert{kind: "account_failures"} = e),
     do: [
       {:raise,
-       %{
-         kind: "brute_force",
-         key: "portal_account:#{e.account_id}",
-         tenant_id: e.tenant_id,
-         title: "Failed portal logins on an account",
-         message: "#{e.detail} on one portal account.",
-         data: account(e)
-       }}
+       AlertText.put(
+         %{
+           kind: "brute_force",
+           key: "portal_account:#{e.account_id}",
+           tenant_id: e.tenant_id,
+           data: account(e)
+         },
+         {dgettext_noop("alerts", "Failed portal logins on an account"), %{}},
+         {dgettext_noop("alerts", "%{detail} on one portal account."), %{detail: e.detail}}
+       )}
     ]
 
   def actions(%LoginAlert{kind: "ip_blocked"} = e),
     do: [
       {:raise,
-       %{
-         kind: "brute_force",
-         key: "portal_ip:#{e.ip}",
-         title: "Address blocked after failed portal logins",
-         message: "#{e.ip} is blocked for #{e.detail} after failed logins.",
-         data: %{ip: e.ip}
-       }}
+       AlertText.put(
+         %{kind: "brute_force", key: "portal_ip:#{e.ip}", data: %{ip: e.ip}},
+         {dgettext_noop("alerts", "Address blocked after failed portal logins"), %{}},
+         {dgettext_noop("alerts", "%{ip} is blocked for %{time} after failed logins."),
+          %{ip: e.ip, time: e.detail}}
+       )}
     ]
 
   def actions(%HealthChanged{status: "ok", component: c}), do: [{:resolve, nil, "health:#{c}"}]
@@ -320,28 +356,32 @@ defmodule QPBX.Notify.Sources do
 
     [
       {:raise,
-       %{
-         kind: kind,
-         key: "health:#{c}",
-         severity: severity,
-         title: title,
-         message: to_string(e.detail || e.status),
-         data: %{component: c, status: e.status}
-       }}
+       AlertText.put(
+         %{
+           kind: kind,
+           key: "health:#{c}",
+           severity: severity,
+           data: %{component: c, status: e.status}
+         },
+         title,
+         {"%{detail}", %{detail: e.detail || e.status}}
+       )}
     ]
   end
 
   def actions(%TrunkStatusChanged{up: false} = t),
     do: [
       {:raise,
-       %{
-         kind: "trunk_down",
-         key: "trunk:#{t.trunk_id}",
-         tenant_id: t.tenant_id,
-         title: "Trunk down: #{t.name}",
-         message: "#{t.name}: #{t.reason}. Calls go to the next trunk of each route.",
-         data: %{trunk_id: t.trunk_id}
-       }}
+       AlertText.put(
+         %{
+           kind: "trunk_down",
+           key: "trunk:#{t.trunk_id}",
+           tenant_id: t.tenant_id,
+           data: %{trunk_id: t.trunk_id}
+         },
+         {dgettext_noop("alerts", "Trunk down: %{name}"), %{name: t.name}},
+         trunk_reason(t)
+       )}
     ]
 
   def actions(%TrunkStatusChanged{up: true} = t),
@@ -358,71 +398,108 @@ defmodule QPBX.Notify.Sources do
       end
 
     tail =
-      if u.percent >= 100,
-        do:
-          "Outbound calls are refused until the period ends on #{u.period_end}, as the plan says; emergency numbers still work.",
-        else:
-          "#{left} minutes are left until #{u.period_end}." <>
-            if(u.run_out, do: " At this month's rate they run out on #{u.run_out}.", else: "")
+      cond do
+        u.percent >= 100 ->
+          [
+            {dgettext_noop(
+               "alerts",
+               "Outbound calls are refused until the period ends on %{date}, as the plan says; emergency numbers still work."
+             ), %{date: u.period_end}}
+          ]
+
+        u.run_out ->
+          [
+            {dgettext_noop("alerts", "%{left} minutes are left until %{date}."),
+             %{left: left, date: u.period_end}},
+            {dgettext_noop("alerts", "At this month's rate they run out on %{date}."),
+             %{date: u.run_out}}
+          ]
+
+        true ->
+          [
+            {dgettext_noop("alerts", "%{left} minutes are left until %{date}."),
+             %{left: left, date: u.period_end}}
+          ]
+      end
 
     [
       {:raise,
-       %{
-         kind: "usage_threshold",
-         key: "usage:#{u.limit}:#{u.period_end}:#{u.percent}",
-         tenant_id: u.tenant_id,
-         severity: severity,
-         title: "#{u.percent}% of outbound minutes used",
-         message:
-           "#{u.used} of #{u.allowed} outbound minutes used this month (#{u.percent}%). " <> tail,
-         data: Map.take(u, [:limit, :percent, :used, :allowed, :period_end, :run_out])
-       }}
+       AlertText.put(
+         %{
+           kind: "usage_threshold",
+           key: "usage:#{u.limit}:#{u.period_end}:#{u.percent}",
+           tenant_id: u.tenant_id,
+           severity: severity,
+           data: Map.take(u, [:limit, :percent, :used, :allowed, :period_end, :run_out])
+         },
+         {dgettext_noop("alerts", "%{percent}% of outbound minutes used"), %{percent: u.percent}},
+         [
+           {dgettext_noop(
+              "alerts",
+              "%{used} of %{allowed} outbound minutes used this month (%{percent}%)."
+            ), %{used: u.used, allowed: u.allowed, percent: u.percent}}
+           | tail
+         ]
+       )}
     ]
   end
 
   def actions(%UsageSummary{} = u) do
     lines =
       for {dir, t} <- Enum.sort(u.totals),
-          do: "#{dir}: #{t.calls} calls, #{t.answered} answered, #{t.minutes} minutes"
+          do:
+            {dgettext_noop(
+               "alerts",
+               "%{direction}: %{calls} calls, %{answered} answered, %{minutes} minutes."
+             ), %{direction: dir, calls: t.calls, answered: t.answered, minutes: t.minutes}}
 
     [
       {:raise,
-       %{
-         kind: "usage_summary",
-         key: "summary:#{u.month}",
-         tenant_id: u.tenant_id,
-         title: "Usage for #{u.month}",
-         message: Enum.join(lines, "; "),
-         data: %{month: u.month}
-       }}
+       AlertText.put(
+         %{
+           kind: "usage_summary",
+           key: "summary:#{u.month}",
+           tenant_id: u.tenant_id,
+           data: %{month: u.month}
+         },
+         {dgettext_noop("alerts", "Usage for %{month}"), %{month: u.month}},
+         lines
+       )}
     ]
   end
 
   def actions(%LimitReached{} = l),
     do: [
       {:raise,
-       %{
-         kind: "limit_reached",
-         key: "limit:#{l.limit}:#{Date.utc_today()}",
-         tenant_id: l.tenant_id,
-         title: "Limit reached: #{l.limit}",
-         message: "A call was refused: #{l.detail || l.limit}.",
-         data: %{limit: l.limit}
-       }}
+       AlertText.put(
+         %{
+           kind: "limit_reached",
+           key: "limit:#{l.limit}:#{Date.utc_today()}",
+           tenant_id: l.tenant_id,
+           data: %{limit: l.limit}
+         },
+         {dgettext_noop("alerts", "Limit reached: %{limit}"), %{limit: l.limit}},
+         {dgettext_noop("alerts", "A call was refused: %{detail}."),
+          %{detail: l.detail || l.limit}}
+       )}
     ]
 
   def actions(%WebhookDeadLettered{} = w),
     do: [
       {:raise,
-       %{
-         kind: "webhook_dead",
-         key: "webhook:#{w.endpoint_id}",
-         tenant_id: w.tenant_id,
-         title: "Webhook endpoint failing",
-         message:
-           "#{w.url} did not accept #{w.event_type} for 24 hours; the delivery was given up. See its delivery log.",
-         data: %{endpoint_id: w.endpoint_id}
-       }}
+       AlertText.put(
+         %{
+           kind: "webhook_dead",
+           key: "webhook:#{w.endpoint_id}",
+           tenant_id: w.tenant_id,
+           data: %{endpoint_id: w.endpoint_id}
+         },
+         {dgettext_noop("alerts", "Webhook endpoint failing"), %{}},
+         {dgettext_noop(
+            "alerts",
+            "%{url} did not accept %{event} for 24 hours; the delivery was given up. See its delivery log."
+          ), %{url: w.url, event: w.event_type}}
+       )}
     ]
 
   def actions(%CallEvent{type: "missed", extension_ids: ids} = c) do
@@ -430,15 +507,18 @@ defmodule QPBX.Notify.Sources do
         %Core.User{} = u <- [Core.extension_user(id)],
         do:
           {:raise,
-           %{
-             kind: "missed_call",
-             key: "missed:#{c.call_id}:#{id}",
-             tenant_id: c.tenant_id,
-             user_id: u.id,
-             title: "Missed call from #{c.from}",
-             message: "#{c.from_name || c.from} called and nobody answered.",
-             data: %{call_id: c.call_id, from: c.from}
-           }}
+           AlertText.put(
+             %{
+               kind: "missed_call",
+               key: "missed:#{c.call_id}:#{id}",
+               tenant_id: c.tenant_id,
+               user_id: u.id,
+               data: %{call_id: c.call_id, from: c.from}
+             },
+             {dgettext_noop("alerts", "Missed call from %{from}"), %{from: c.from}},
+             {dgettext_noop("alerts", "%{caller} called and nobody answered."),
+              %{caller: c.from_name || c.from}}
+           )}
   end
 
   def actions(%VoicemailReceived{} = v) do
@@ -446,15 +526,18 @@ defmodule QPBX.Notify.Sources do
       %Core.User{} = u ->
         [
           {:raise,
-           %{
-             kind: "voicemail",
-             key: "vm:#{v.voicemail_id}",
-             tenant_id: v.tenant_id,
-             user_id: u.id,
-             title: "New voicemail from #{v.caller_number}",
-             message: "#{v.caller_name || v.caller_number} left a #{v.duration} second message.",
-             data: %{voicemail_id: v.voicemail_id}
-           }}
+           AlertText.put(
+             %{
+               kind: "voicemail",
+               key: "vm:#{v.voicemail_id}",
+               tenant_id: v.tenant_id,
+               user_id: u.id,
+               data: %{voicemail_id: v.voicemail_id}
+             },
+             {dgettext_noop("alerts", "New voicemail from %{from}"), %{from: v.caller_number}},
+             {dgettext_noop("alerts", "%{caller} left a %{seconds} second message."),
+              %{caller: v.caller_name || v.caller_number, seconds: v.duration}}
+           )}
         ]
 
       nil ->
@@ -472,14 +555,51 @@ defmodule QPBX.Notify.Sources do
     if m == trunc(m), do: trunc(m), else: m
   end
 
-  defp health_kind(c) when c in ~w(postgres freeswitch kamailio),
-    do: {"service_down", "#{service(c)} is not answering"}
+  # The trunk monitor's reasons, each a whole sentence to translate; anything else as given.
+  defp trunk_reason(%{name: name, reason: "no address answers OPTIONS"}),
+    do:
+      {dgettext_noop(
+         "alerts",
+         "%{name}: no address of the carrier answers OPTIONS. Calls go to the next trunk of each route."
+       ), %{name: name}}
 
-  defp health_kind("disk"), do: {"disk", "Disk space low"}
-  defp health_kind("certificate"), do: {"certificate_expiring", "Certificate expiring"}
-  defp health_kind("backups"), do: {"backup_failed", "Backups failing"}
-  defp health_kind("oban_backlog"), do: {"queue_backlog", "Background jobs piling up"}
-  defp health_kind(other), do: {"service_down", "#{other} is failing"}
+  defp trunk_reason(%{name: name, reason: "registration failed"}),
+    do:
+      {dgettext_noop(
+         "alerts",
+         "%{name}: the carrier refused the registration. Calls go to the next trunk of each route."
+       ), %{name: name}}
+
+  defp trunk_reason(%{name: name, reason: "not registered at the carrier"}),
+    do:
+      {dgettext_noop(
+         "alerts",
+         "%{name}: not registered at the carrier. Calls go to the next trunk of each route."
+       ), %{name: name}}
+
+  defp trunk_reason(t),
+    do:
+      {dgettext_noop("alerts", "%{name}: %{reason}. Calls go to the next trunk of each route."),
+       %{name: t.name, reason: t.reason}}
+
+  defp health_kind(c) when c in ~w(postgres freeswitch kamailio),
+    do:
+      {"service_down",
+       {dgettext_noop("alerts", "%{service} is not answering"), %{service: service(c)}}}
+
+  defp health_kind("disk"), do: {"disk", {dgettext_noop("alerts", "Disk space low"), %{}}}
+
+  defp health_kind("certificate"),
+    do: {"certificate_expiring", {dgettext_noop("alerts", "Certificate expiring"), %{}}}
+
+  defp health_kind("backups"),
+    do: {"backup_failed", {dgettext_noop("alerts", "Backups failing"), %{}}}
+
+  defp health_kind("oban_backlog"),
+    do: {"queue_backlog", {dgettext_noop("alerts", "Background jobs piling up"), %{}}}
+
+  defp health_kind(other),
+    do: {"service_down", {dgettext_noop("alerts", "%{service} is failing"), %{service: other}}}
 
   defp service("postgres"), do: "PostgreSQL"
   defp service("freeswitch"), do: "FreeSWITCH"

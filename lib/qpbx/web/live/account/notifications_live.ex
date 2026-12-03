@@ -152,7 +152,7 @@ defmodule QPBX.Web.Account.NotificationsLive do
         id="notifications"
         rows={@items}
         row_id={&"n-#{&1.id}"}
-        search={&"#{&1.alert.title} #{&1.alert.message}"}
+        search={&(QPBX.Notify.alert_text(&1.alert, @locale) |> Tuple.to_list() |> Enum.join(" "))}
         placeholder={gettext("Search notifications")}
         empty={gettext("No notifications.")}
       >
@@ -165,10 +165,12 @@ defmodule QPBX.Web.Account.NotificationsLive do
             </span>
             <div class="min-w-0">
               <span class={["block", !n.read_at && "font-semibold"]}>
-                {n.alert.title}
+                {elem(QPBX.Notify.alert_text(n.alert, @locale), 0)}
                 <.chip :if={n.times > 1} tone={:plain} class="ms-1">×{n.times}</.chip>
               </span>
-              <span class="block text-sm text-muted">{n.alert.message}</span>
+              <span class="block text-sm text-muted">
+                {elem(QPBX.Notify.alert_text(n.alert, @locale), 1)}
+              </span>
               <span class="block text-xs text-muted mt-0.5">
                 <span dir="ltr">{Calendar.strftime(n.inserted_at, "%Y-%m-%d %H:%M")}</span>
                 <span :if={n.times > 1}>

@@ -127,10 +127,19 @@ defmodule QPBX.Telephony.Cdrs do
 
   defp disposition(answered, billsec, cause) do
     cond do
-      answered || billsec > 0 -> "answered"
-      cause in ~w(USER_BUSY CALL_REJECTED) -> "busy"
-      cause in ~w(NO_ANSWER NO_USER_RESPONSE ORIGINATOR_CANCEL ALLOTTED_TIMEOUT) -> "no_answer"
-      true -> "failed"
+      answered || billsec > 0 ->
+        "answered"
+
+      cause in ~w(USER_BUSY CALL_REJECTED) ->
+        "busy"
+
+      # LOSE_RACE: another phone of a ring group answered first; PICKED_OFF: taken by call pickup.
+      cause in ~w(NO_ANSWER NO_USER_RESPONSE ORIGINATOR_CANCEL ALLOTTED_TIMEOUT LOSE_RACE
+                  PICKED_OFF) ->
+        "no_answer"
+
+      true ->
+        "failed"
     end
   end
 

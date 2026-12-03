@@ -243,6 +243,7 @@ defmodule QPBX.Fax.Sending do
   defp finished(f) do
     if f.report_email do
       QPBX.Notify.deliver_fax_report(%{
+        tenant_id: f.tenant_id,
         email: f.report_email,
         locale: locale(f.tenant_id),
         to: f.remote_number,

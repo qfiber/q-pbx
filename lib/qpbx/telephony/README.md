@@ -214,6 +214,9 @@ form (`liberal-dtmf`: RFC 2833, SIP INFO, in-band).
 
 **Recording (`Call.Recorder`, `Recordings`, 4-7):** when a dial starts, the rule for it is
 settled (only with the plan's `recording` feature; route rules from `trunk_call.route_id`).
+A ring group's step carries `ring_exts` (number => extension id): each member's rule is known
+and the one that applies is the answering member's, read from its leg's `qpbx_callee` at the
+bridge (`*1` is bound before the dial if any member is on demand).
 `always` starts `uuid_record` (MP3, the private temporary folder) when the call is connected;
 `on_demand` binds `*1` on both sides before the bridge (`bind_meta_app` to a CUSTOM
 `qpbx::record` event, which the event socket subscribes to; one press reaches both bindings,
@@ -291,7 +294,8 @@ exists is kept without one. The call process tags the a-leg when routing starts 
 qpbx_tenant`, `qpbx_caller`, `qpbx_direction`; `set qpbx_destination`; `qpbx_direction=outbound`
 when a carrier is tried, also when admission refuses the call); dial legs carry `qpbx_callee` (extension number or E.164) and,
 towards carriers, `qpbx_trunk_id`. A b-leg's call is its `originating_leg_uuid`. Outcome:
-answered, busy, no_answer, failed. New a-legs roll up into `usage_daily` (calls, answered,
+answered, busy, no_answer (also a ring group phone that lost to another, `LOSE_RACE`, or one
+taken by pickup, `PICKED_OFF`), failed. New a-legs roll up into `usage_daily` (calls, answered,
 talk seconds per tenant, day in the tenant's time zone, direction). Portal: Calls (search,
 CSV export, the last 14 days).
 
@@ -303,7 +307,9 @@ extension number.
 **Call events (`Call.Events`):** the call process publishes `CallEvent` at each step, in
 order and synchronously: `started` once routed (direction internal, inbound or outbound),
 `ringing` on the first `CHANNEL_PROGRESS` or `CHANNEL_PROGRESS_MEDIA` of each dial (the event
-socket subscribes to both), `answered` on `CHANNEL_BRIDGE`, `transferred` when a REFER moves
+socket subscribes to both), or when the dial starts if the caller is already answered (an IVR
+or greeting before it: `CHANNEL_ANSWER` marks the call `up`, and FreeSWITCH then sends no
+progress), `answered` on `CHANNEL_BRIDGE`, `transferred` when a REFER moves
 the call, `ended` at hangup (disposition answered, voicemail, busy, no_answer or failed;
 cause, duration, billsec from the hangup event), then `missed` when it rang extensions and
 nobody answered (calls to carriers are never missed). A call no tenant claimed publishes

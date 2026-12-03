@@ -68,7 +68,7 @@ msgstr "إنشاء مستأجر"
 #: lib/qpbx/web/live/account/alerts_live.ex:399
 #: lib/qpbx/web/live/account/alerts_live.ex:451
 #: lib/qpbx/web/live/account/alerts_live.ex:575
-#: lib/qpbx/web/live/account/notifications_live.ex:229
+#: lib/qpbx/web/live/account/notifications_live.ex:231
 #: lib/qpbx/web/live/platform/admins_live.ex:179
 #: lib/qpbx/web/live/platform/tenant_live.ex:323
 #: lib/qpbx/web/live/platform/tenants_live.ex:155
@@ -404,7 +404,7 @@ msgstr "هذا الرمز غير صالح. جرّب الرمز التالي."
 msgid "This setup link is invalid or has expired. Ask your administrator for a new one."
 msgstr "رابط الإعداد هذا غير صالح أو منتهي الصلاحية. اطلب رابطًا جديدًا من المسؤول."
 
-#: lib/qpbx/web/live/account/notifications_live.ex:281
+#: lib/qpbx/web/live/account/notifications_live.ex:283
 #: lib/qpbx/web/live/platform/tenant_live.ex:194
 #: lib/qpbx/web/live/platform/tenants_live.ex:136
 #, elixir-autogen, elixir-format
@@ -1419,7 +1419,7 @@ msgstr "مستخدم SIP"
 
 #: lib/qpbx/web/live/account/account_live.ex:229
 #: lib/qpbx/web/live/account/alerts_live.ex:530
-#: lib/qpbx/web/live/account/notifications_live.ex:294
+#: lib/qpbx/web/live/account/notifications_live.ex:296
 #: lib/qpbx/web/live/platform/emails_live.ex:214
 #: lib/qpbx/web/live/platform/fraud_live.ex:105
 #: lib/qpbx/web/live/platform/numbering_live.ex:177
@@ -1766,7 +1766,7 @@ msgstr "الحد الأقصى للمكالمات المتزامنة لكل تح�
 msgid "No tenant is blocked."
 msgstr "لا يوجد مستأجر محظور."
 
-#: lib/qpbx/web/live/account/notifications_live.ex:257
+#: lib/qpbx/web/live/account/notifications_live.ex:259
 #: lib/qpbx/web/live/platform/fraud_live.ex:81
 #: lib/qpbx/web/live/platform/fraud_live.ex:144
 #, elixir-autogen, elixir-format
@@ -2103,7 +2103,7 @@ msgstr "لم يتم العثور على مكالمات."
 
 #: lib/qpbx/web/live/tenant/calls_live.ex:209
 #: lib/qpbx/web/live/tenant/home_live.ex:205
-#: lib/qpbx/web/live/tenant/home_live.ex:268
+#: lib/qpbx/web/live/tenant/home_live.ex:270
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:241
 #, elixir-autogen, elixir-format
 msgid "No calls yet."
@@ -2206,8 +2206,8 @@ msgid "Invite a user"
 msgstr "دعوة مستخدم"
 
 #: lib/qpbx/web/components/layouts.ex:445
-#: lib/qpbx/web/live/tenant/home_live.ex:237
-#: lib/qpbx/web/live/tenant/home_live.ex:264
+#: lib/qpbx/web/live/tenant/home_live.ex:239
+#: lib/qpbx/web/live/tenant/home_live.ex:266
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:15
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:139
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:159
@@ -2220,8 +2220,8 @@ msgstr "تحويلتي"
 msgid "No extension is linked to your account yet. Ask your company's admin to link one under Users."
 msgstr "لا توجد تحويلة مرتبطة بحسابك بعد. اطلب من مسؤول شركتك ربط واحدة في صفحة المستخدمين."
 
-#: lib/qpbx/web/live/account/notifications_live.ex:265
-#: lib/qpbx/web/live/account/notifications_live.ex:274
+#: lib/qpbx/web/live/account/notifications_live.ex:267
+#: lib/qpbx/web/live/account/notifications_live.ex:276
 #: lib/qpbx/web/live/platform/settings_live.ex:400
 #: lib/qpbx/web/live/tenant/extension_live.ex:318
 #: lib/qpbx/web/live/tenant/users_live.ex:24
@@ -2779,7 +2779,7 @@ msgstr "هاتفك يرن: أجب للاتصال بـ %{number}."
 
 #: lib/qpbx/web/controllers/alert_ack_html.ex:18
 #: lib/qpbx/web/live/account/alerts_live.ex:285
-#: lib/qpbx/web/live/account/notifications_live.ex:207
+#: lib/qpbx/web/live/account/notifications_live.ex:209
 #, elixir-autogen, elixir-format
 msgid "Acknowledge"
 msgstr "إقرار"
@@ -2873,7 +2873,7 @@ msgstr "مرتد"
 msgid "Categories"
 msgstr "الفئات"
 
-#: lib/qpbx/web/live/account/notifications_live.ex:227
+#: lib/qpbx/web/live/account/notifications_live.ex:229
 #, elixir-autogen, elixir-format
 msgid "Category"
 msgstr "الفئة"
@@ -2909,12 +2909,12 @@ msgstr "الصحة"
 msgid "Held back"
 msgstr "محجوز"
 
-#: lib/qpbx/web/live/account/notifications_live.ex:259
+#: lib/qpbx/web/live/account/notifications_live.ex:261
 #, elixir-autogen, elixir-format
 msgid "In quiet hours no email is sent, except for critical alerts."
 msgstr "في ساعات الهدوء لا يُرسل بريد إلكتروني، إلا للتنبيهات الحرجة."
 
-#: lib/qpbx/web/live/account/notifications_live.ex:228
+#: lib/qpbx/web/live/account/notifications_live.ex:230
 #, elixir-autogen, elixir-format
 msgid "In the portal"
 msgstr "في البوابة"
@@ -2924,7 +2924,7 @@ msgstr "في البوابة"
 msgid "Info"
 msgstr "معلومة"
 
-#: lib/qpbx/web/live/account/notifications_live.ex:237
+#: lib/qpbx/web/live/account/notifications_live.ex:239
 #, elixir-autogen, elixir-format
 msgid "Mandatory"
 msgstr "إلزامي"
@@ -2939,12 +2939,12 @@ msgstr "الفئات الإلزامية"
 msgid "Mark all read"
 msgstr "تعليم الكل كمقروء"
 
-#: lib/qpbx/web/live/account/notifications_live.ex:196
+#: lib/qpbx/web/live/account/notifications_live.ex:198
 #, elixir-autogen, elixir-format
 msgid "Mark read"
 msgstr "تعليم كمقروء"
 
-#: lib/qpbx/web/live/account/notifications_live.ex:215
+#: lib/qpbx/web/live/account/notifications_live.ex:217
 #, elixir-autogen, elixir-format
 msgid "My notification settings"
 msgstr "إعدادات إشعاراتي"
@@ -2990,7 +2990,7 @@ msgstr "شخصي"
 msgid "Problems and notices, who was told, and how."
 msgstr "المشكلات والإشعارات، ومن أُبلغ بها، وكيف."
 
-#: lib/qpbx/web/live/account/notifications_live.ex:263
+#: lib/qpbx/web/live/account/notifications_live.ex:265
 #, elixir-autogen, elixir-format
 msgid "Quiet hours from"
 msgstr "ساعات الهدوء من"
@@ -3049,7 +3049,7 @@ msgid "Sent"
 msgstr "أُرسل"
 
 #: lib/qpbx/web/live/account/alerts_live.ex:266
-#: lib/qpbx/web/live/account/notifications_live.ex:182
+#: lib/qpbx/web/live/account/notifications_live.ex:184
 #, elixir-autogen, elixir-format
 msgid "Severity"
 msgstr "الخطورة"
@@ -3060,7 +3060,7 @@ msgid "Shared recipients and alert webhooks"
 msgstr "المستلمون المشتركون وخطافات التنبيه"
 
 #: lib/qpbx/web/live/account/alerts_live.ex:269
-#: lib/qpbx/web/live/account/notifications_live.ex:185
+#: lib/qpbx/web/live/account/notifications_live.ex:187
 #, elixir-autogen, elixir-format
 msgid "State"
 msgstr "الحالة"
@@ -3111,7 +3111,7 @@ msgstr "صيغة خطاف الويب"
 msgid "Who was told"
 msgstr "من أُبلغ"
 
-#: lib/qpbx/web/live/account/notifications_live.ex:272
+#: lib/qpbx/web/live/account/notifications_live.ex:274
 #, elixir-autogen, elixir-format
 msgid "to"
 msgstr "إلى"
@@ -3185,8 +3185,8 @@ msgstr "كل التنبيهات"
 msgid "All calls"
 msgstr "كل المكالمات"
 
-#: lib/qpbx/web/live/platform/dashboard_live.ex:183
-#: lib/qpbx/web/live/tenant/home_live.ex:224
+#: lib/qpbx/web/live/platform/dashboard_live.ex:185
+#: lib/qpbx/web/live/tenant/home_live.ex:226
 #, elixir-autogen, elixir-format
 msgid "All clear: no open alerts."
 msgstr "كل شيء على ما يرام: لا توجد تنبيهات مفتوحة."
@@ -3244,7 +3244,7 @@ msgstr "العملاء"
 msgid "Dashboard"
 msgstr "لوحة المعلومات"
 
-#: lib/qpbx/web/live/platform/dashboard_live.ex:197
+#: lib/qpbx/web/live/platform/dashboard_live.ex:199
 #: lib/qpbx/web/live/platform/health_live.ex:80
 #, elixir-autogen, elixir-format
 msgid "Degraded"
@@ -3255,7 +3255,7 @@ msgstr "أداء منخفض"
 msgid "Disk space"
 msgstr "مساحة القرص"
 
-#: lib/qpbx/web/live/platform/dashboard_live.ex:198
+#: lib/qpbx/web/live/platform/dashboard_live.ex:200
 #: lib/qpbx/web/live/platform/health_live.ex:81
 #: lib/qpbx/web/live/platform/trunks_live.ex:322
 #, elixir-autogen, elixir-format
@@ -3272,7 +3272,7 @@ msgstr "كل ما يعمل على هذا الخادم، بنظرة واحدة."
 msgid "Forgot your password? Ask your administrator for a new setup link."
 msgstr "نسيت كلمة المرور؟ اطلب من المسؤول رابط إعداد جديدًا."
 
-#: lib/qpbx/web/live/platform/dashboard_live.ex:196
+#: lib/qpbx/web/live/platform/dashboard_live.ex:198
 #: lib/qpbx/web/live/platform/health_live.ex:79
 #, elixir-autogen, elixir-format
 msgid "Healthy"
@@ -3324,14 +3324,14 @@ msgstr "القائمة"
 msgid "Monitoring"
 msgstr "المراقبة"
 
-#: lib/qpbx/web/live/tenant/home_live.ex:262
+#: lib/qpbx/web/live/tenant/home_live.ex:264
 #, elixir-autogen, elixir-format
 msgid "My latest calls"
 msgstr "آخر مكالماتي"
 
 #: lib/qpbx/web/live/platform/emails_live.ex:106
 #: lib/qpbx/web/live/tenant/home_live.ex:175
-#: lib/qpbx/web/live/tenant/home_live.ex:247
+#: lib/qpbx/web/live/tenant/home_live.ex:249
 #, elixir-autogen, elixir-format
 msgid "New voicemail"
 msgstr "بريد صوتي جديد"
@@ -3418,7 +3418,7 @@ msgstr "لم يُجرَ الفحص الأول بعد."
 msgid "Trunks up"
 msgstr "الخطوط العاملة"
 
-#: lib/qpbx/web/live/tenant/home_live.ex:255
+#: lib/qpbx/web/live/tenant/home_live.ex:257
 #, elixir-autogen, elixir-format
 msgid "Unread notifications"
 msgstr "إشعارات غير مقروءة"
@@ -3811,7 +3811,7 @@ msgstr "معطّل"
 msgid "Each device has its own SIP login; all of them ring together."
 msgstr "لكل جهاز حساب SIP خاص به؛ وكلها ترن معًا."
 
-#: lib/qpbx/web/live/account/notifications_live.ex:218
+#: lib/qpbx/web/live/account/notifications_live.ex:220
 #, elixir-autogen, elixir-format
 msgid "Email carries warning and critical alerts and usage reports; other info alerts stay in the portal. Mandatory categories always reach you both ways."
 msgstr "يحمل البريد الإلكتروني التنبيهات التحذيرية والحرجة وتقارير الاستخدام؛ وتبقى التنبيهات المعلوماتية الأخرى في البوابة. الفئات الإلزامية تصلك دائمًا بالطريقتين."
@@ -4678,7 +4678,7 @@ msgstr "الأقوى يكلّف البرامج الآلية أكثر في كل �
 msgid "Very strong (about 3 s)"
 msgstr "قوي جدًا (نحو 3 ث)"
 
-#: lib/qpbx/web/live/account/notifications_live.ex:175
+#: lib/qpbx/web/live/account/notifications_live.ex:177
 #, elixir-autogen, elixir-format
 msgid "first at %{time}"
 msgstr "أول مرة في %{time}"

@@ -30,7 +30,8 @@ defmodule QPBX.Telephony.RingGroups do
             group.ring_seconds,
             caller,
             ctx,
-            final
+            final,
+            members |> Enum.map(& &1.exts) |> Enum.reduce(%{}, &Map.merge/2)
           )
 
         "round_robin" ->
@@ -57,14 +58,14 @@ defmodule QPBX.Telephony.RingGroups do
   defp step(%{type: "extension", extension_id: id} = m, _caller, _ctx, t) do
     with %{dnd: false} = ext <- Enum.find(t.extensions, &(&1.id == id)),
          [_ | _] = legs <- Router.device_legs(ext, t),
-         do: %{legs: legs, outside: [], seconds: m.ring_seconds},
+         do: %{legs: legs, outside: [], seconds: m.ring_seconds, exts: %{ext.number => id}},
          else: (_ -> nil)
   end
 
   defp step(%{type: "external", number: n} = m, caller, ctx, _t) do
     case Router.outside_leg(n, caller, ctx) do
       [] -> nil
-      legs -> %{legs: legs, outside: [n], seconds: m.ring_seconds}
+      legs -> %{legs: legs, outside: [n], seconds: m.ring_seconds, exts: %{}}
     end
   end
 
@@ -80,16 +81,20 @@ defmodule QPBX.Telephony.RingGroups do
         m.seconds || group.ring_seconds,
         caller,
         ctx,
-        chain(rest, group, caller, ctx, final)
+        chain(rest, group, caller, ctx, final),
+        m.exts
       )
 
-  defp ring([], _outside, _seconds, _caller, _ctx, next), do: next
+  defp ring([], _outside, _seconds, _caller, _ctx, next, _exts), do: next
 
-  defp ring(legs, outside, seconds, caller, ctx, next) do
+  # `ring_exts`: the extensions rung by this step, number => id (the answering one's recording
+  # rule applies).
+  defp ring(legs, outside, seconds, caller, ctx, next, exts) do
     %{
       op: :dial,
       dial: Router.globals(caller) <> Enum.join(legs, ","),
       timeout: seconds,
+      ring_exts: exts,
       trunk_call: Router.outside_meta(outside, ctx),
       busy: next,
       no_answer: next,

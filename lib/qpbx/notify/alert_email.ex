@@ -97,13 +97,14 @@ defmodule QPBX.Notify.AlertEmail do
   # words follow it.
   def build(n, alert, token) do
     locale = Gettext.get_locale(QPBX.Notify.Gettext)
+    {title, message} = QPBX.Notify.AlertText.localize(alert, locale)
 
     values = %{
       severity: severity(alert.severity),
-      title: alert.title,
-      message: alert.message,
+      title: title,
+      message: message,
       count: alert.repeats,
-      since: alert.notified_at && Calendar.strftime(alert.notified_at, "%H:%M"),
+      since: alert.notified_at && since(alert.notified_at, QPBX.Notify.timezone(n.tenant_id)),
       acknowledge_url: portal_url() <> "/alerts/ack/" <> n.id <> "." <> token,
       portal_url: portal_url()
     }
@@ -111,7 +112,7 @@ defmodule QPBX.Notify.AlertEmail do
     m =
       EmailTemplates.render(kind(n.event), locale, values,
         tone: tone(n.event, alert.severity),
-        heading: alert.title,
+        heading: title,
         badge: if(n.event == "resolved", do: gettext("Back to normal"), else: values.severity)
       )
 
@@ -120,6 +121,14 @@ defmodule QPBX.Notify.AlertEmail do
     |> from(Mail.sender())
     |> subject(m.subject)
     |> Mail.body(m)
+  end
+
+  # "14:02 IST": the time of the last email about it, in the recipient's tenant's zone.
+  defp since(at, tz) do
+    case DateTime.shift_zone(at, tz) do
+      {:ok, l} -> Calendar.strftime(l, "%H:%M ") <> l.zone_abbr
+      _ -> Calendar.strftime(at, "%H:%M UTC")
+    end
   end
 
   defp tone("resolved", _), do: :ok

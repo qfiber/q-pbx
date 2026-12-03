@@ -2,6 +2,20 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-03: Alert words per reader, isolated values, local times in emails (4-25)
+
+What: an alert keeps its untranslated sentences and values (`data.i18n`) beside its English
+title and message; emails, pushes and the portal render them in the reader's language
+(`QPBX.Notify.AlertText`), webhooks and the API keep English. Values inside a sentence are
+wrapped in Unicode isolates (FSI/PDI) in right-to-left emails or when they hold right-to-left
+text; times are shown in the tenant's zone with its name. A ring group's recording follows the
+member who answered. API lists documented newest first page in that order.
+Why: the user's Arabic test emails showed English titles and reordered numbers and dates;
+alert receivers (Alertmanager, scripts) need stable English. Translating at the moment of
+reading keeps one alert row for every reader. Rejected: translating at raise time (one
+language per alert, while recipients differ); HTML `<bdi>` only (plain-text parts and subjects
+would stay broken); the strictest member's rule for a ring group (records a "never" member).
+
 ## 2026-12-03: Plan additions from the Reddit replies; high availability across two sites
 
 What: before go-live, bulk CSV import (4-26), recording retention and search (4-27), and

@@ -26,7 +26,9 @@ defmodule QPBX.Web.EmailsLiveTest do
       })
 
     # The preview fills in the example values.
-    assert html =~ "مرحبا Dana Levi" and html =~ "https://portal.example.com/setup/abc123"
+    # The name is isolated (its own direction inside the Arabic sentence).
+    assert html =~ "مرحبا \u2068Dana Levi\u2069" and
+             html =~ "https://portal.example.com/setup/abc123"
 
     assert render_change(view, "validate", %{
              "template" => %{"subject" => "x", "body" => "no link"}

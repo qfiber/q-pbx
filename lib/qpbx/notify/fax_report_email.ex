@@ -18,7 +18,8 @@ defmodule QPBX.Notify.FaxReportEmail do
           pages: a["pages"],
           attempts: a["attempts"],
           reason: a["reason"],
-          at: a["at"]
+          at: a["at"],
+          timezone: a["timezone"]
         })
       end)
 

@@ -33,7 +33,8 @@ defmodule QPBX.Notify.VoicemailEmail do
         extension: a["extension"],
         caller: caller(a),
         seconds: a["duration"],
-        at: a["at"]
+        at: a["at"],
+        timezone: a["timezone"]
       })
 
     new()

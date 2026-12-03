@@ -239,7 +239,7 @@ defmodule QPBX.Web.Account.AlertsLive do
         id="alerts"
         rows={@alerts}
         row_id={&"a-#{&1.id}"}
-        search={& &1.title}
+        search={&elem(QPBX.Notify.alert_text(&1, @locale), 0)}
         placeholder={gettext("Search alerts")}
         empty={gettext("No alerts. All clear.")}
       >
@@ -255,7 +255,7 @@ defmodule QPBX.Web.Account.AlertsLive do
             ]}>
             </span>
             <div class="min-w-0">
-              <span class="font-medium">{a.title}</span>
+              <span class="font-medium">{elem(QPBX.Notify.alert_text(a, @locale), 0)}</span>
               <.chip :if={a.count > 1} tone={:plain} class="ms-1">×{a.count}</.chip>
               <span class="block text-xs text-muted" dir="ltr">
                 {Calendar.strftime(a.inserted_at, "%Y-%m-%d %H:%M")}

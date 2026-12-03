@@ -21,8 +21,8 @@ defmodule QPBX.Web.Api.Helpers do
     do: conn |> put_status(status) |> Phoenix.Controller.json(%{data: Schemas.render(value)})
 
   @doc "Replies with one page of a fully loaded list."
-  def paged(conn, items, params) do
-    case Page.paginate(items, params) do
+  def paged(conn, items, params, opts \\ []) do
+    case Page.paginate(items, params, opts) do
       {:ok, page, next} ->
         Phoenix.Controller.json(conn, %{data: Schemas.render(page), next_cursor: next})
 

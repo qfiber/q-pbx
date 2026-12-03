@@ -112,12 +112,25 @@ if config_env() == :prod do
         ]
     end
 
+  smtp_host = System.fetch_env!("QPBX_SMTP_HOST")
+
   config :qpbx,
          QPBX.Notify.Mailer,
          [
            adapter: Swoosh.Adapters.SMTP,
-           relay: System.fetch_env!("QPBX_SMTP_HOST"),
-           port: String.to_integer(System.get_env("QPBX_SMTP_PORT", "587"))
+           relay: smtp_host,
+           port: String.to_integer(System.get_env("QPBX_SMTP_PORT", "587")),
+           # The server's certificate checked against the system's authorities, by its name
+           # (the same as QPBX.Notify.Mail.tls_options/1 for the portal's settings).
+           tls_options: [
+             verify: :verify_peer,
+             cacerts: :public_key.cacerts_get(),
+             server_name_indication: String.to_charlist(smtp_host),
+             depth: 10,
+             customize_hostname_check: [
+               match_fun: :public_key.pkix_verify_hostname_match_fun(:https)
+             ]
+           ]
          ] ++ smtp_auth
 
   # Master key: local (QPBX_CLOAK_KEY) or AWS KMS (wrapped key file, unwrapped at start-up).

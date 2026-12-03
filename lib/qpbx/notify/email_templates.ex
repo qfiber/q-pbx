@@ -106,7 +106,10 @@ defmodule QPBX.Notify.EmailTemplates do
   """
   def render(kind, locale, values, opts \\ []) do
     %{subject: subject, body: body} = opts[:template] || get(kind, locale)
-    values = Map.new(values, fn {k, v} -> {to_string(k), to_string(v || "")} end)
+    rtl = dir(locale) == "rtl"
+    values = Map.new(values, fn {k, v} -> {to_string(k), v} end)
+    {tz, values} = Map.pop(values, "timezone")
+    values = Map.new(values, fn {k, v} -> {k, value(k, v, rtl, tz || "Etc/UTC")} end)
     text = fill(body, values)
 
     layout =
@@ -124,6 +127,36 @@ defmodule QPBX.Notify.EmailTemplates do
     layout = layout ++ [heading: opts[:heading] || subject, badge: opts[:badge]]
 
     %{subject: subject, text: text <> "\n", html: QPBX.Notify.EmailLayout.html(text, layout)}
+  end
+
+  # A value inside a sentence keeps its own direction (Unicode FSI ... PDI) where directions
+  # mix: "+972..." or a date in an Arabic email, Arabic in an English one. A link stays bare:
+  # the layout turns a line that is only a link into a button. A time reads
+  # "2026-12-03 08:53", not ISO 8601.
+  defp value(_key, nil, _rtl, _tz), do: ""
+
+  defp value(key, v, rtl, tz) do
+    v = to_string(v)
+
+    v =
+      with "at" <- key,
+           {:ok, dt, _} <- DateTime.from_iso8601(v),
+           do: local(dt, tz),
+           else: (_ -> v)
+
+    cond do
+      v == "" or String.match?(v, ~r{\Ahttps?://}) -> v
+      rtl or String.match?(v, ~r/[\x{0590}-\x{08FF}]/u) -> "\u2068" <> v <> "\u2069"
+      true -> v
+    end
+  end
+
+  # A time in the tenant's zone, named: "2026-12-03 10:53 IST" (UTC when the zone is unknown).
+  defp local(dt, tz) do
+    case DateTime.shift_zone(dt, tz) do
+      {:ok, l} -> Calendar.strftime(l, "%Y-%m-%d %H:%M ") <> l.zone_abbr
+      _ -> Calendar.strftime(dt, "%Y-%m-%d %H:%M UTC")
+    end
   end
 
   defp tone("alert_resolved"), do: :ok
@@ -245,7 +278,7 @@ defmodule QPBX.Notify.EmailTemplates do
       subject: gettext("New voicemail from %{caller}", caller: "{caller}"),
       body:
         gettext(
-          "Extension %{extension} has a new message from %{caller}, %{seconds} seconds long, left at %{at} (UTC).",
+          "Extension %{extension} has a new message from %{caller}, %{seconds} seconds long, left at %{at}.",
           extension: "{extension}",
           caller: "{caller}",
           seconds: "{seconds}",
@@ -260,7 +293,7 @@ defmodule QPBX.Notify.EmailTemplates do
         gettext("New fax from %{sender}, %{pages} pages", sender: "{sender}", pages: "{pages}"),
       body:
         gettext(
-          "Fax box %{box} received a fax from %{sender}: %{pages} pages, at %{at} (UTC). The fax is attached as a PDF.",
+          "Fax box %{box} received a fax from %{sender}: %{pages} pages, at %{at}. The fax is attached as a PDF.",
           box: "{box}",
           sender: "{sender}",
           pages: "{pages}",
@@ -274,7 +307,7 @@ defmodule QPBX.Notify.EmailTemplates do
       subject: gettext("Your fax to %{to}: %{status}", to: "{to}", status: "{status}"),
       body:
         gettext(
-          "Your fax to %{to}: %{status}. Pages: %{pages}. Tries: %{attempts}. Last try at %{at} (UTC). The far end said: %{reason}.",
+          "Your fax to %{to}: %{status}. Pages: %{pages}. Tries: %{attempts}. Last try at %{at}. The far end said: %{reason}.",
           to: "{to}",
           status: "{status}",
           pages: "{pages}",
@@ -299,7 +332,7 @@ defmodule QPBX.Notify.EmailTemplates do
         Enum.join(
           [
             "{message}\n\n" <>
-              gettext("%{count} more since %{time} (UTC).", count: "{count}", time: "{since}"),
+              gettext("%{count} more since %{time}.", count: "{count}", time: "{since}"),
             acknowledge(),
             settings()
           ],

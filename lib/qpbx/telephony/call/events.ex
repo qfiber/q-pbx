@@ -27,10 +27,19 @@ defmodule QPBX.Telephony.Call.Events do
 
   def ringing(s), do: s
 
-  def dialing(%{action: %{ext_id: id}} = s) when is_binary(id),
+  @doc """
+  A dial starts: its ringing is news again. When the caller is already answered (an IVR before
+  it), FreeSWITCH sends no progress for the dial, so `ringing` goes out now.
+  """
+  def dialing(s) do
+    s = new_dial(s)
+    if Map.get(s, :up), do: ringing(s), else: s
+  end
+
+  defp new_dial(%{action: %{ext_id: id}} = s) when is_binary(id),
     do: %{s | ringing: false, rung: Enum.uniq(s.rung ++ [id])}
 
-  def dialing(s), do: %{s | ringing: false}
+  defp new_dial(s), do: %{s | ringing: false}
 
   def answered(s) do
     publish(s, "answered", %{target: target(s.action)})

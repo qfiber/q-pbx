@@ -2,8 +2,10 @@ defmodule QPBX.Web.Api.Page do
   @moduledoc """
   Cursor pagination for API lists: `?limit=` (1 to 200, default 50) and `?cursor=` (the
   previous page's `next_cursor`, opaque).
-  - `paginate/2`: a list already loaded in full (configuration: hundreds of rows at most),
-    ordered by id, so pages stay stable while rows are added or removed.
+  - `paginate/3`: a list already loaded in full (configuration: hundreds of rows at most),
+    ordered by id, so pages stay stable while rows are added or removed; or, with
+    `order: :given`, in the order it came in (lists documented "newest first": faxes,
+    recordings, voicemail), the cursor being the last item seen.
   - `keyset/2` and `next/3`: large collections (call records, the audit log), paged in the
     database by time and id, newest first.
   """
@@ -11,18 +13,28 @@ defmodule QPBX.Web.Api.Page do
   @max 200
 
   @doc "`{:ok, items, next_cursor}` or `{:error, message}`."
-  def paginate(items, params) do
+  def paginate(items, params, opts \\ []) do
     with {:ok, limit} <- limit(params),
-         {:ok, after_id} <- cursor(params["cursor"], &Ecto.UUID.cast/1) do
-      rest =
-        items
-        |> Enum.sort_by(& &1.id)
-        |> Enum.drop_while(&(after_id && &1.id <= after_id))
-
+         {:ok, after_id} <- cursor(params["cursor"], &Ecto.UUID.cast/1),
+         {:ok, rest} <- after_cursor(items, after_id, opts[:order]) do
       {page, more} = Enum.split(rest, limit)
       {:ok, page, if(more != [] and page != [], do: encode(List.last(page).id))}
     end
   end
+
+  defp after_cursor(items, nil, :given), do: {:ok, items}
+
+  # In the given order the cursor is a position: an item removed since is a page that cannot
+  # go on (by id it would silently skip or repeat rows).
+  defp after_cursor(items, after_id, :given) do
+    case Enum.find_index(items, &(&1.id == after_id)) do
+      nil -> {:error, "the cursor's item no longer exists; start from the first page"}
+      i -> {:ok, Enum.drop(items, i + 1)}
+    end
+  end
+
+  defp after_cursor(items, after_id, _by_id),
+    do: {:ok, items |> Enum.sort_by(& &1.id) |> Enum.drop_while(&(after_id && &1.id <= after_id))}
 
   @doc "`{:ok, limit, before}` for a database query; `before` is `{datetime, id}` or nil."
   def keyset(params) do

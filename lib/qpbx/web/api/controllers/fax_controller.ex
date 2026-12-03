@@ -101,7 +101,8 @@ defmodule QPBX.Web.Api.FaxController do
       paged(
         conn,
         QPBX.Fax.list(scope(conn), :tenant, Map.take(params, ~w(box status)), limit: 10_000),
-        params
+        params,
+        order: :given
       )
 
   def create(conn, params) do

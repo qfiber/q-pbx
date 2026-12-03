@@ -20,14 +20,16 @@ defmodule QPBX.Notify.PushNotification do
     with %Notification{status: s} = n when s in ["pending", "failed"] <-
            Repo.get(Notification, id),
          %Alert{} = alert <- Repo.get(Alert, n.alert_id) do
+      {title, body} = QPBX.Notify.AlertText.localize(alert, args["locale"] || "en")
+
       result =
         Push.notify(%{
           tenant_id: n.tenant_id,
           extension: args["extension"],
           id: n.id,
           kind: alert.kind,
-          title: alert.title,
-          body: alert.message
+          title: title,
+          body: body
         })
 
       record(n, result, attempt >= max)

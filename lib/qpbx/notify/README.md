@@ -29,6 +29,12 @@ language's direction). Emails carry no credit.
 
 **Alerts** (`QPBX.Notify.Alerts`; tables `alerts`, `alert_rules`, `notification_preferences`,
 `alert_channels`, `notifications`, all but `alert_rules` under row-level security):
+- Alert words (`QPBX.Notify.AlertText`): sources give the title and message as untranslated
+  sentences with values (`AlertText.put/3`, domain `alerts` in `priv/gettext_notify`); the
+  English text stays in `title` and `message` (webhooks, the API), the sentences in
+  `data.i18n`; `alert_text/2` gives `{title, message}` in a language (emails, pushes and the
+  portal use it), values isolated; an alert without sentences keeps its words. A phone-offline
+  alert for a tenant deleted meanwhile is skipped.
 - `raise_alert(%{kind, key, title, message, tenant_id?, user_id?, data?, category?,
   severity?})`: kinds in `QPBX.Notify.Catalogue` (category, severity, audience). An open
   alert with the same key (per tenant, or platform) is the same alert: the repeat is counted
@@ -92,7 +98,14 @@ to the gateway's character sets (`Push.Gateway` moduledoc).
 
 **Sending email:** every email goes through `QPBX.Notify.Mail` (`deliver/1`, `sender/0`): the
 SMTP server and sender saved on the platform settings page, else the installation's, read at
-each send. `send_test_email/2` sends one now and returns `:ok` or `{:error, plain words}`;
+each send, over TLS with the server's certificate checked against the system's authorities by
+name (`Mail.tls_options/1`; the installation's mailer the same, `config/runtime.exs`).
+Values in an email (`EmailTemplates.render/4`) are isolated (FSI/PDI) in right-to-left
+languages or when they hold right-to-left text; a link stays bare (it may become the button);
+`{at}` is shown in the `timezone` value (the tenant's: `deliver_voicemail/1`,
+`deliver_fax/1` and `deliver_fax_report/1` take a `tenant_id`, `timezone/1`), named
+("2026-12-03 10:53 IST"); the heading and paragraphs are `dir="auto"`.
+`send_test_email/2` sends one now and returns `:ok` or `{:error, plain words}`;
 `installation_email/0` gives the installation's values (the page's hints).
 
 **Scoped API** (`QPBX.Notify.Inbox`): `list_alerts/3` (filters state, category, severity; a

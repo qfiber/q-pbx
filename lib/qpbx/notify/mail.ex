@@ -63,6 +63,21 @@ defmodule QPBX.Notify.Mail do
         user -> [auth: :always, tls: :always, username: user, password: s.smtp_password]
       end
 
-    [relay: s.smtp_host, port: s.smtp_port || 587] ++ login
+    [relay: s.smtp_host, port: s.smtp_port || 587, tls_options: tls_options(s.smtp_host)] ++
+      login
+  end
+
+  @doc """
+  TLS to a mail server: its certificate checked against the system's authorities and its
+  name (OTP's defaults check the peer but have no authorities, so every handshake failed).
+  """
+  def tls_options(host) when is_binary(host) do
+    [
+      verify: :verify_peer,
+      cacerts: :public_key.cacerts_get(),
+      server_name_indication: String.to_charlist(host),
+      depth: 10,
+      customize_hostname_check: [match_fun: :public_key.pkix_verify_hostname_match_fun(:https)]
+    ]
   end
 end

@@ -102,6 +102,10 @@ defmodule QPBX.Telephony.CdrsTest do
 
     assert %{direction: "inbound", disposition: "no_answer", tenant_id: nil} = plain
 
+    # A ring group's phone that lost to another answering first is not answered, not failed.
+    lost = Cdrs.from_json(leg(%{"uuid" => Ecto.UUID.generate(), "hangup_cause" => "LOSE_RACE"}))
+    assert %{disposition: "no_answer"} = lost
+
     assert :skip =
              Cdrs.from_json(
                leg(%{"uuid" => Ecto.UUID.generate(), "channel_name" => "loopback/qpbx-echo-a"})

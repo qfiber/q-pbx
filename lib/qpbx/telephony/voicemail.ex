@@ -288,6 +288,7 @@ defmodule QPBX.Telephony.Voicemail do
 
     if mb.email do
       QPBX.Notify.deliver_voicemail(%{
+        tenant_id: mb.tenant_id,
         email: mb.email,
         locale: info[:locale] || "en",
         extension: info[:extension_number],

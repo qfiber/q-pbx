@@ -175,7 +175,9 @@ defmodule QPBX.Web.Platform.DashboardLive do
           >
             <div :for={a <- @recent_alerts} class="flex items-center gap-3 px-5 py-3">
               <.dot status={a.severity} />
-              <span class="flex-1 truncate text-sm">{a.title}</span>
+              <span class="flex-1 truncate text-sm">
+                {elem(QPBX.Notify.alert_text(a, @locale), 0)}
+              </span>
               <span :if={a.count > 1} class="badge badge-ghost badge-sm">×{a.count}</span>
             </div>
             <p :if={@recent_alerts == []} class="flex items-center gap-2 px-5 py-6 text-sm text-muted">

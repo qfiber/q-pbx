@@ -73,7 +73,7 @@ defmodule QPBX.Notify.EmailLayout do
       if opts[:heading] in [nil, ""],
         do: "",
         else:
-          ~s(<h1 style="margin:0 0 20px 0;font-size:22px;line-height:1.3;font-weight:700;color:#0f2b38;">#{esc(opts[:heading])}</h1>)
+          ~s(<h1 dir="auto" style="margin:0 0 20px 0;font-size:22px;line-height:1.3;font-weight:700;color:#0f2b38;">#{esc(opts[:heading])}</h1>)
 
     badge <> title
   end
@@ -107,7 +107,7 @@ defmodule QPBX.Notify.EmailLayout do
 
   defp paragraph(p),
     do:
-      ~s(<p style="margin:0 0 18px 0;">#{p |> esc() |> links("#0b6e8f") |> String.replace("\n", "<br>")}</p>)
+      ~s(<p dir="auto" style="margin:0 0 18px 0;">#{p |> esc() |> links("#0b6e8f") |> String.replace("\n", "<br>")}</p>)
 
   defp button(label, url, align) do
     """

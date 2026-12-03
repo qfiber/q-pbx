@@ -96,7 +96,10 @@ them. A device's SIP password is shown once, after creation or reset.
 - One error format (`QPBX.Web.Api.Error`): `{"error": {"code", "message", "details"}}`; action
   `{:error, _}` through `QPBX.Web.Api.Fallback`, raised errors (not found, malformed id)
   through `QPBX.Web.ErrorJSON`.
-- Lists: `QPBX.Web.Api.Page` (`limit` 1 to 200, `cursor`, `next_cursor`; ordered by id).
+- Lists: `QPBX.Web.Api.Page` (`limit` 1 to 200, `cursor`, `next_cursor`; ordered by id, or
+  with `order: :given` in the list's own order: faxes, recordings and voicemail, newest
+  first, the cursor being the last item seen and an error once it is gone). Alert titles and
+  messages in the portal are the reader's language (`QPBX.Notify.alert_text/2`).
 - POST with `Idempotency-Key` (`QPBX.Web.Api.Idempotency`): the first response is kept 24
   hours and replayed (`idempotent-replayed: true`); another body with the same key is 422
   `idempotency_key_reused`; 409 while the first runs; 5xx responses are not kept.

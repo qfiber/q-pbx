@@ -135,7 +135,7 @@ defmodule QPBX.Web.Api.VoicemailController do
           do:
             message |> Schemas.render() |> Map.put(:extension_id, ext) |> Map.put(:id, message.id)
 
-    paged(conn, messages, params)
+    paged(conn, messages, params, order: :given)
   end
 
   def save(conn, %{"id" => id}),

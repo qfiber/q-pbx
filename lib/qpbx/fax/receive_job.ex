@@ -76,6 +76,7 @@ defmodule QPBX.Fax.ReceiveJob do
 
     if (record.status == "received" and box) && box.email_recipients != [] do
       QPBX.Notify.deliver_fax(%{
+        tenant_id: record.tenant_id,
         emails: box.email_recipients,
         locale: locale(record.tenant_id),
         box: box.name,

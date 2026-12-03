@@ -3,12 +3,16 @@
 # exists. Idempotent: reuses the downloaded image, the SSH key and an existing VM.
 #   lab/create-vm.sh            create (or start) the VM and print its IP
 #   lab/create-vm.sh destroy    remove the VM and its disk
+# QPBX_LAB_VCPUS and QPBX_LAB_MEMORY (MB) size a new VM (default 4 and 4096).
+# The address comes from the LAN's DHCP and can move: pin it with lab/tools/static-ip.sh.
 set -euo pipefail
 NAME=${QPBX_LAB_NAME:-qpbx-lab}
 LAB_DIR=${QPBX_LAB_DIR:-$HOME/.local/share/qpbx-lab}
 POOL=${QPBX_LAB_POOL:-default}
 # Default: bridge to the host LAN (br0) for direct internet; or e.g. "network=default" for libvirt NAT.
 NET=${QPBX_LAB_NET:-bridge=br0}
+VCPUS=${QPBX_LAB_VCPUS:-4}
+MEMORY=${QPBX_LAB_MEMORY:-4096}
 IMG_URL=https://cloud.debian.org/images/cloud/trixie/latest
 IMG=debian-13-genericcloud-amd64.qcow2
 export LIBVIRT_DEFAULT_URI=qemu:///system
@@ -51,7 +55,7 @@ UD
   genisoimage -quiet -output seed.iso -volid cidata -joliet -rock user-data meta-data
   virsh vol-create-as "$POOL" "$NAME-seed.iso" 1M --format raw >/dev/null
   virsh vol-upload --pool "$POOL" "$NAME-seed.iso" seed.iso && rm -f seed.iso
-  virt-install --name "$NAME" --memory 4096 --vcpus 4 --osinfo debian13 --import \
+  virt-install --name "$NAME" --memory "$MEMORY" --vcpus "$VCPUS" --osinfo debian13 --import \
     --disk "vol=$POOL/$NAME.qcow2,bus=virtio" --disk "vol=$POOL/$NAME-seed.iso,device=disk,bus=virtio,readonly=on" \
     --network "$NET,model=virtio" --channel unix,target.type=virtio,target.name=org.qemu.guest_agent.0 --graphics none --noautoconsole >/dev/null
 fi

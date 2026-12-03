@@ -96,6 +96,9 @@ defmodule QPBX.Telephony.Call do
       ringing: false,
       rung: [],
       answered: false,
+      # The caller's own channel is answered (an IVR, a greeting): a dial then rings silently
+      # for FreeSWITCH (no progress events), so call.ringing goes out when the dial starts.
+      up: false,
       started_at: DateTime.utc_now()
     }
 
@@ -330,14 +333,14 @@ defmodule QPBX.Telephony.Call do
   # Answered and connected: the extension rung is on a call (call waiting off makes it busy).
   # Connected to a carrier: its talk time counts from now (minute caps).
   def handle_info(
-        {:event, "CHANNEL_BRIDGE", _e},
+        {:event, "CHANNEL_BRIDGE", e},
         %{action: %{trunk_call: %{emergency: false} = meta}} = s
       ) do
     s = Events.answered(%{s | talking: {meta, DateTime.utc_now()}})
-    {:noreply, s |> caller_lamp("confirmed") |> Recorder.connected()}
+    {:noreply, s |> caller_lamp("confirmed") |> Recorder.connected(e)}
   end
 
-  def handle_info({:event, "CHANNEL_BRIDGE", _e}, %{action: %{ext_id: ext_id} = a} = s)
+  def handle_info({:event, "CHANNEL_BRIDGE", e}, %{action: %{ext_id: ext_id} = a} = s)
       when is_binary(ext_id) do
     Calls.mark_in_use(ext_id)
 
@@ -346,13 +349,13 @@ defmodule QPBX.Telephony.Call do
       |> Events.answered()
       |> lamp(a.ext_number, a.domain, s.call.caller, "recipient", "confirmed")
       |> caller_lamp("confirmed")
-      |> Recorder.connected()
+      |> Recorder.connected(e)
 
     {:noreply, s}
   end
 
-  def handle_info({:event, "CHANNEL_BRIDGE", _e}, s),
-    do: {:noreply, s |> Events.answered() |> caller_lamp("confirmed") |> Recorder.connected()}
+  def handle_info({:event, "CHANNEL_BRIDGE", e}, s),
+    do: {:noreply, s |> Events.answered() |> caller_lamp("confirmed") |> Recorder.connected(e)}
 
   # *1 during a call recorded on demand.
   def handle_info({:event, "CUSTOM", %{"Event-Subclass" => "qpbx::record"}}, s),
@@ -366,6 +369,8 @@ defmodule QPBX.Telephony.Call do
     s = s |> Recorder.finish() |> PushWake.hangup()
     {:stop, :normal, s |> Events.ended(e) |> stop_talking() |> lamps_off()}
   end
+
+  def handle_info({:event, "CHANNEL_ANSWER", _e}, s), do: {:noreply, %{s | up: true}}
 
   def handle_info({:event, _name, _e}, s), do: {:noreply, s}
 

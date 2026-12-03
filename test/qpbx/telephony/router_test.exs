@@ -460,6 +460,8 @@ defmodule QPBX.Telephony.RouterTest do
       assert a.dial =~ "102-desk@" and a.dial =~ "103-desk@"
       assert a.dial =~ "sofia/qpbx/+972501234567@"
       assert %{op: :reject, cause: "NO_ANSWER"} = a.no_answer
+      # The extensions rung, by number (the answering one's recording rule applies).
+      assert a.ring_exts == %{"102" => "ext-102", "103" => "ext-103"}
     end
 
     test "one after another: each member in order, then where nobody answers goes" do

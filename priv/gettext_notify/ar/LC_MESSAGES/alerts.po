@@ -1,0 +1,258 @@
+## "msgid"s in this file come from POT (.pot) files.
+###
+### Do not add, change, or remove "msgid"s manually here as
+### they're tied to the ones in the corresponding POT file
+### (with the same domain).
+###
+### Use "mix gettext.extract --merge" or "mix gettext.merge"
+### to merge POT files into PO files.
+msgid ""
+msgstr ""
+"Language: ar\n"
+"Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5);\n"
+
+#: lib/qpbx/notify/sources.ex:231
+#, elixir-autogen, elixir-format
+msgid "%{address} was banned (%{reason})."
+msgstr "حُظر %{address} (%{reason})."
+
+#: lib/qpbx/notify/sources.ex:211
+#, elixir-autogen, elixir-format
+msgid "%{address} was banned after repeated failed logins to %{domain}."
+msgstr "حُظر %{address} بعد محاولات دخول فاشلة متكررة إلى %{domain}."
+
+#: lib/qpbx/notify/sources.ex:516
+#, elixir-autogen, elixir-format
+msgid "%{caller} called and nobody answered."
+msgstr "اتصل %{caller} ولم يُجب أحد."
+
+#: lib/qpbx/notify/sources.ex:535
+#, elixir-autogen, elixir-format
+msgid "%{caller} left a %{seconds} second message."
+msgstr "ترك %{caller} رسالة مدتها %{seconds} ثانية."
+
+#: lib/qpbx/notify/sources.ex:330
+#, elixir-autogen, elixir-format
+msgid "%{detail} on one portal account."
+msgstr "%{detail} على حساب واحد في البوابة."
+
+#: lib/qpbx/notify/sources.ex:448
+#, elixir-autogen, elixir-format
+msgid "%{direction}: %{calls} calls, %{answered} answered, %{minutes} minutes."
+msgstr "%{direction}: %{calls} مكالمة، أُجيب منها %{answered}، %{minutes} دقيقة."
+
+#: lib/qpbx/notify/sources.ex:243
+#, elixir-autogen, elixir-format
+msgid "%{ip} hit the %{reason} limit. It is an office address, so it was not banned; check the phones there."
+msgstr "تجاوز %{ip} حد %{reason}. إنه عنوان مكتب، لذا لم يُحظر؛ افحص الهواتف هناك."
+
+#: lib/qpbx/notify/sources.ex:340
+#, elixir-autogen, elixir-format
+msgid "%{ip} is blocked for %{time} after failed logins."
+msgstr "حُظر %{ip} لمدة %{time} بعد محاولات دخول فاشلة."
+
+#: lib/qpbx/notify/sources.ex:409
+#: lib/qpbx/notify/sources.ex:417
+#, elixir-autogen, elixir-format
+msgid "%{left} minutes are left until %{date}."
+msgstr "تبقّى %{left} دقيقة حتى %{date}."
+
+#: lib/qpbx/notify/sources.ex:118
+#, elixir-autogen, elixir-format
+msgid "%{legs} call legs had poor audio within 15 minutes (the last: MOS %{mos}, %{loss}% lost). Each call's trace says where: Calls, then the call."
+msgstr "كان الصوت ضعيفًا في %{legs} من أطراف المكالمات خلال 15 دقيقة (آخرها: MOS %{mos}، فُقد %{loss}%). يبيّن تتبع كل مكالمة مكان المشكلة: المكالمات، ثم المكالمة."
+
+#: lib/qpbx/notify/sources.ex:579
+#, elixir-autogen, elixir-format
+msgid "%{name}: %{reason}. Calls go to the next trunk of each route."
+msgstr "%{name}: %{reason}. تذهب المكالمات إلى الخط التالي في كل مسار."
+
+#: lib/qpbx/notify/sources.ex:432
+#, elixir-autogen, elixir-format
+msgid "%{percent}% of outbound minutes used"
+msgstr "استُهلك %{percent}% من الدقائق الصادرة"
+
+#: lib/qpbx/notify/sources.ex:139
+#, elixir-autogen, elixir-format
+msgid "%{process} crashed %{count} times within 5 minutes."
+msgstr "تعطّل %{process} %{count} مرات خلال 5 دقائق."
+
+#: lib/qpbx/notify/sources.ex:599
+#, elixir-autogen, elixir-format
+msgid "%{service} is failing"
+msgstr "%{service} يفشل"
+
+#: lib/qpbx/notify/sources.ex:585
+#, elixir-autogen, elixir-format
+msgid "%{service} is not answering"
+msgstr "%{service} لا يستجيب"
+
+#: lib/qpbx/notify/sources.ex:495
+#, elixir-autogen, elixir-format
+msgid "%{url} did not accept %{event} for 24 hours; the delivery was given up. See its delivery log."
+msgstr "لم يقبل %{url} الحدث %{event} طوال 24 ساعة؛ أُلغي التسليم. راجع سجل التسليم."
+
+#: lib/qpbx/notify/sources.ex:434
+#, elixir-autogen, elixir-format
+msgid "%{used} of %{allowed} outbound minutes used this month (%{percent}%)."
+msgstr "استُهلكت %{used} من %{allowed} دقيقة صادرة هذا الشهر (%{percent}%)."
+
+#: lib/qpbx/notify/sources.ex:479
+#, elixir-autogen, elixir-format
+msgid "A call was refused: %{detail}."
+msgstr "رُفضت مكالمة: %{detail}."
+
+#: lib/qpbx/notify/sources.ex:261
+#, elixir-autogen, elixir-format
+msgid "A fraud rule blocked the tenant's outbound calls: %{detail}. A platform admin can lift the block."
+msgstr "أوقفت قاعدة مكافحة الاحتيال المكالمات الصادرة للشركة: %{detail}. يمكن لمسؤول المنصة رفع الإيقاف."
+
+#: lib/qpbx/notify/sources.ex:339
+#, elixir-autogen, elixir-format
+msgid "Address blocked after failed portal logins"
+msgstr "حُظر عنوان بعد محاولات دخول فاشلة إلى البوابة"
+
+#: lib/qpbx/notify/sources.ex:411
+#, elixir-autogen, elixir-format
+msgid "At this month's rate they run out on %{date}."
+msgstr "بمعدل هذا الشهر تنفد في %{date}."
+
+#: lib/qpbx/notify/sources.ex:596
+#, elixir-autogen, elixir-format
+msgid "Background jobs piling up"
+msgstr "تراكم المهام في الخلفية"
+
+#: lib/qpbx/notify/sources.ex:593
+#, elixir-autogen, elixir-format
+msgid "Backups failing"
+msgstr "النسخ الاحتياطي يفشل"
+
+#: lib/qpbx/notify/sources.ex:590
+#, elixir-autogen, elixir-format
+msgid "Certificate expiring"
+msgstr "الشهادة على وشك الانتهاء"
+
+#: lib/qpbx/notify/sources.ex:138
+#, elixir-autogen, elixir-format
+msgid "Crash loop: %{process}"
+msgstr "تعطّل متكرر: %{process}"
+
+#: lib/qpbx/notify/sources.ex:161
+#, elixir-autogen, elixir-format
+msgid "Device %{device} of extension %{extension} has been unregistered for more than %{minutes} minutes (%{reason})."
+msgstr "الجهاز %{device} للتحويلة %{extension} غير مسجّل منذ أكثر من %{minutes} دقيقة (%{reason})."
+
+#: lib/qpbx/notify/sources.ex:587
+#, elixir-autogen, elixir-format
+msgid "Disk space low"
+msgstr "مساحة القرص منخفضة"
+
+#: lib/qpbx/notify/sources.ex:210
+#, elixir-autogen, elixir-format
+msgid "Failed SIP logins from %{ip}"
+msgstr "محاولات دخول SIP فاشلة من %{ip}"
+
+#: lib/qpbx/notify/sources.ex:329
+#, elixir-autogen, elixir-format
+msgid "Failed portal logins on an account"
+msgstr "محاولات دخول فاشلة إلى البوابة على حساب"
+
+#: lib/qpbx/notify/sources.ex:478
+#, elixir-autogen, elixir-format
+msgid "Limit reached: %{limit}"
+msgstr "بلغ الحد: %{limit}"
+
+#: lib/qpbx/notify/sources.ex:293
+#, elixir-autogen, elixir-format
+msgid "Login from a new address"
+msgstr "تسجيل دخول من عنوان جديد"
+
+#: lib/qpbx/notify/sources.ex:515
+#, elixir-autogen, elixir-format
+msgid "Missed call from %{from}"
+msgstr "مكالمة فائتة من %{from}"
+
+#: lib/qpbx/notify/sources.ex:534
+#, elixir-autogen, elixir-format
+msgid "New voicemail from %{from}"
+msgstr "بريد صوتي جديد من %{from}"
+
+#: lib/qpbx/notify/sources.ex:242
+#, elixir-autogen, elixir-format
+msgid "Office IP %{ip} would have been banned"
+msgstr "كان سيُحظر عنوان المكتب %{ip}"
+
+#: lib/qpbx/notify/sources.ex:401
+#, elixir-autogen, elixir-format
+msgid "Outbound calls are refused until the period ends on %{date}, as the plan says; emergency numbers still work."
+msgstr "تُرفض المكالمات الصادرة حتى نهاية الفترة في %{date}، كما تنص الباقة؛ أرقام الطوارئ ما زالت تعمل."
+
+#: lib/qpbx/notify/sources.ex:260
+#, elixir-autogen, elixir-format
+msgid "Outbound calls blocked: %{rule}"
+msgstr "المكالمات الصادرة موقوفة: %{rule}"
+
+#: lib/qpbx/notify/sources.ex:160
+#, elixir-autogen, elixir-format
+msgid "Phone offline: %{device}"
+msgstr "الهاتف غير متصل: %{device}"
+
+#: lib/qpbx/notify/sources.ex:117
+#, elixir-autogen, elixir-format
+msgid "Poor call audio"
+msgstr "صوت المكالمات ضعيف"
+
+#: lib/qpbx/notify/sources.ex:230
+#, elixir-autogen, elixir-format
+msgid "SIP attack: %{reason}"
+msgstr "هجوم SIP: %{reason}"
+
+#: lib/qpbx/notify/sources.ex:379
+#, elixir-autogen, elixir-format
+msgid "Trunk down: %{name}"
+msgstr "الخط متوقف: %{name}"
+
+#: lib/qpbx/notify/sources.ex:278
+#, elixir-autogen, elixir-format
+msgid "Unusual calling: %{rule}"
+msgstr "نشاط اتصال غير معتاد: %{rule}"
+
+#: lib/qpbx/notify/sources.ex:462
+#, elixir-autogen, elixir-format
+msgid "Usage for %{month}"
+msgstr "الاستهلاك لشهر %{month}"
+
+#: lib/qpbx/notify/sources.ex:494
+#, elixir-autogen, elixir-format
+msgid "Webhook endpoint failing"
+msgstr "عنوان Webhook يفشل"
+
+#: lib/qpbx/notify/sources.ex:311
+#, elixir-autogen, elixir-format
+msgid "Wrong two-factor code"
+msgstr "رمز تحقق بخطوتين خاطئ"
+
+#: lib/qpbx/notify/sources.ex:294
+#, elixir-autogen, elixir-format
+msgid "Your account logged in from %{ip}, an address it has not used lately. If this was not you, change your password and end your other sessions."
+msgstr "سجّل حسابك الدخول من %{ip}، وهو عنوان لم يستخدمه مؤخرًا. إن لم تكن أنت، غيّر كلمة المرور وأنهِ جلساتك الأخرى."
+
+#: lib/qpbx/notify/sources.ex:312
+#, elixir-autogen, elixir-format
+msgid "Your password was right but the code was wrong, from %{ip}. If this was not you, change your password."
+msgstr "كانت كلمة المرور صحيحة لكن الرمز خاطئ، من %{ip}. إن لم تكن أنت، غيّر كلمة المرور."
+
+#: lib/qpbx/notify/sources.ex:558
+#, elixir-autogen, elixir-format
+msgid "%{name}: no address of the carrier answers OPTIONS. Calls go to the next trunk of each route."
+msgstr "%{name}: لا يستجيب أي عنوان لدى المزوّد لطلبات OPTIONS. تذهب المكالمات إلى الخط التالي في كل مسار."
+
+#: lib/qpbx/notify/sources.ex:572
+#, elixir-autogen, elixir-format
+msgid "%{name}: not registered at the carrier. Calls go to the next trunk of each route."
+msgstr "%{name}: غير مسجّل لدى المزوّد. تذهب المكالمات إلى الخط التالي في كل مسار."
+
+#: lib/qpbx/notify/sources.ex:565
+#, elixir-autogen, elixir-format
+msgid "%{name}: the carrier refused the registration. Calls go to the next trunk of each route."
+msgstr "%{name}: رفض المزوّد التسجيل. تذهب المكالمات إلى الخط التالي في كل مسار."

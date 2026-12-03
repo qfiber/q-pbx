@@ -125,6 +125,9 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 | `lab/done-when/phase2-calls.py <vm-ip>` | 2-5 lab check: real calls (extensions, features, outbound, failover, inbound, fallback) |
 | `lab/done-when/phase2-protect.py <vm-ip>` | 2-4 lab check: floods, scanners, failed logins, rate limits, office IPs |
 | `lab/done-when/phase2-edge.py <vm-ip> <host-ip>` | 2-3 lab check: Kamailio edge with simulated carriers on this host |
+| `systemd-inhibit --what=sleep python3 lab/done-when/phase4.py <vm-ip> <backup-ip>` | Phase 4 done-when: the full call path, 20 faxes each way, the flow editor and the whole call suite (about 55 minutes; the inhibit keeps the workstation awake) |
+| `lab/done-when/phase4-path.py <vm-ip> <backup-ip>` / `phase4-fax.py <vm-ip> <backup-ip> [count]` | Phase 4 conditions 1 and 2 alone (`KEEP=1` leaves the path's tenant; `IN_ONLY=1` faxes in only) |
+| `lab/tools/static-ip.sh <current-ip> <fixed-ip>` | Pins a lab VM to a fixed address (the LAN's DHCP moves them); `lab/create-vm.sh` takes `QPBX_LAB_VCPUS` and `QPBX_LAB_MEMORY` |
 | `node lab/done-when/phase4-flow.mjs <vm-ip>` | 4-8 lab check: the call-flow editor in Chrome (the tree, drag and drop, click to place, clearing a branch, Arabic, no CSP violations; screenshots into `~/.local/share/qpbx-lab/work/flow`) |
 | `node lab/done-when/portal-shots.mjs <vm-ip>` | Portal screenshots for design review (desktop and phone, light and dark, English and Arabic) into `~/.local/share/qpbx-lab/work/shots` |
 | `lab/tools/sip_register.py <ip> <user> <domain> <password>` | Test a SIP registration against the lab |

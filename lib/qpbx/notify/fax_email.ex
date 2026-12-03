@@ -27,7 +27,8 @@ defmodule QPBX.Notify.FaxEmail do
             box: a["box"],
             sender: a["sender"],
             pages: a["pages"],
-            at: a["at"]
+            at: a["at"],
+            timezone: a["timezone"]
           })
         end)
 

@@ -6,22 +6,28 @@ defmodule QPBX.Telephony.Call.Recorder do
   is connected; `on_demand` binds `*1` on both sides (FreeSWITCH `bind_meta_app`, which must be
   set before the bridge) to a CUSTOM `qpbx::record` event that starts or stops it; the API does
   the same. Each stretch recorded is one MP3 file in the private temporary folder, stored by
-  `QPBX.Telephony.Recordings.store/2` when the call ends.
+  `QPBX.Telephony.Recordings.store/2` when the call ends. A ring group's step knows each
+  member's rule; the one that applies is the answering member's, read from its leg
+  (`qpbx_callee`) when the call connects (*1 is bound beforehand if any member is on demand).
 
-  State in the call: `rec: %{mode, bound, current: nil | %{path, started_at}, done: [...]}`.
+  State in the call: `rec: %{mode, members, bound, current: nil | %{path, started_at}, done:
+  [...]}`; `members` (a ring group's step, until it connects): `%{number => mode, :other =>
+  mode}`.
   """
   require Logger
   alias QPBX.Storage
   alias QPBX.Telephony.{Cache, Recordings}
   alias QPBX.Telephony.ESL.Connection
 
-  @doc "Before a dial: the rule for it, and *1 bound when it is on demand."
+  @doc "Before a dial: the rule for it, and *1 bound when it is (or a ring group member's is) on demand."
   def prepare(%{tenant_id: tid} = s, action) when is_binary(tid) do
     rec = s.rec || %{mode: nil, bound: false, current: nil, done: []}
-    rec = %{rec | mode: mode(tid, s, action)}
+    {mode, members} = modes(tid, s, action)
+    rec = rec |> Map.put(:mode, mode) |> Map.put(:members, members)
+    on_demand = mode == "on_demand" or (is_map(members) and "on_demand" in Map.values(members))
 
     rec =
-      if rec.mode == "on_demand" and not rec.bound do
+      if on_demand and not rec.bound do
         # "i": run at once (inline); otherwise FreeSWITCH queues it until the bridge lets go,
         # seconds later.
         for {listen, respond} <- [{"a", "si"}, {"b", "oi"}],
@@ -44,9 +50,27 @@ defmodule QPBX.Telephony.Call.Recorder do
 
   def prepare(s, _action), do: s
 
-  @doc "Connected: an `always` call starts recording."
-  def connected(%{rec: %{mode: "always", current: nil}} = s), do: start(s)
-  def connected(s), do: s
+  @doc """
+  Connected (`event`: the bridge): an `always` call starts recording. A ring group's step
+  first takes the rule of the member that answered.
+  """
+  def connected(%{rec: %{members: members} = rec} = s, event) when is_map(members) do
+    mode = Map.get(members, answering(event), members[:other])
+    connected(%{s | rec: %{rec | mode: mode, members: nil}}, event)
+  end
+
+  def connected(%{rec: %{mode: "always", current: nil}} = s, _event), do: start(s)
+  def connected(s, _event), do: s
+
+  # The extension number on the leg that answered (set on each phone's leg by the router).
+  defp answering(event) do
+    with b when is_binary(b) <- event["Other-Leg-Unique-ID"] || event["Bridge-B-Unique-ID"],
+         {:ok, v} when is_binary(v) <- Connection.api("uuid_getvar #{b} qpbx_callee") do
+      String.trim(v)
+    else
+      _ -> nil
+    end
+  end
 
   @doc """
   *1 or the API: starts or stops (on demand only; `always` cannot be stopped). A press reaches
@@ -171,23 +195,32 @@ defmodule QPBX.Telephony.Call.Recorder do
     end
   end
 
-  # The rule for this dial; "never" without the plan's recording feature.
-  defp mode(tid, s, action) do
+  # The rule for this dial, `{mode, nil}`; a ring group's step: `{"never", members}` until it
+  # connects. "never" without the plan's recording feature.
+  defp modes(tid, s, action) do
     case Cache.tenant(tid) do
       %{tenant: tenant, recording: policies} ->
-        if QPBX.Core.plan_feature?(tenant, "recording") do
-          QPBX.Core.recording_mode_for(
-            policies,
-            action[:ext_id],
-            s.caller_ext && s.caller_ext.id,
-            get_in(action, [:trunk_call, :route_id])
-          )
-        else
-          "never"
-        end
+        if QPBX.Core.plan_feature?(tenant, "recording"),
+          do: rules(policies, s, action),
+          else: {"never", nil}
 
       _ ->
-        "never"
+        {"never", nil}
+    end
+  end
+
+  defp rules(policies, s, action) do
+    caller = s.caller_ext && s.caller_ext.id
+    route = get_in(action, [:trunk_call, :route_id])
+    rule = &QPBX.Core.recording_mode_for(policies, &1, caller, route)
+
+    case action[:ring_exts] do
+      %{} = exts when map_size(exts) > 0 ->
+        members = Map.new(exts, fn {number, id} -> {number, rule.(id)} end)
+        {"never", Map.put(members, :other, rule.(nil))}
+
+      _ ->
+        {rule.(action[:ext_id]), nil}
     end
   end
 end

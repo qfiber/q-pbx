@@ -39,7 +39,9 @@ defmodule QPBX.Notify do
   """
   def deliver_voicemail(%{email: email} = vm) when is_binary(email) do
     vm
+    |> Map.put(:timezone, timezone(vm[:tenant_id]))
     |> Map.take([
+      :timezone,
       :email,
       :locale,
       :extension,
@@ -65,6 +67,7 @@ defmodule QPBX.Notify do
       for email <- emails,
           do:
             QPBX.Notify.FaxEmail.new(%{
+              timezone: timezone(fax[:tenant_id]),
               email: email,
               locale: fax.locale,
               box: fax.box,
@@ -91,6 +94,7 @@ defmodule QPBX.Notify do
       end)
 
     %{
+      timezone: timezone(r[:tenant_id]),
       email: email,
       locale: r.locale,
       to: r.to,
@@ -162,6 +166,22 @@ defmodule QPBX.Notify do
   ## Alerts (QPBX.Notify.Alerts) and the service around them (QPBX.Notify.Inbox)
 
   alias QPBX.Notify.{Alerts, Inbox}
+
+  @doc """
+  The time zone times in a tenant's emails are shown in (its own; UTC for the platform or a
+  tenant that is gone).
+  """
+  def timezone(nil), do: "Etc/UTC"
+
+  def timezone(tenant_id) do
+    case QPBX.Core.get_tenant(tenant_id) do
+      %{timezone: tz} when is_binary(tz) -> tz
+      _ -> "Etc/UTC"
+    end
+  end
+
+  @doc "An alert's `{title, message}` in `locale` (`QPBX.Notify.AlertText`): the portal shows these."
+  defdelegate alert_text(alert, locale), to: QPBX.Notify.AlertText, as: :localize
 
   @doc "Raises or repeats an alert (sources): see `QPBX.Notify.Alerts.raise/1`."
   defdelegate raise_alert(attrs), to: Alerts, as: :raise

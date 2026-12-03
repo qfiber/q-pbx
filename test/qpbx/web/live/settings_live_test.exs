@@ -42,9 +42,11 @@ defmodule QPBX.Web.SettingsLiveTest do
     s = Core.platform_settings()
     assert %{smtp_host: "mail.example.com", smtp_port: 2525, smtp_password: "s3cret"} = s
 
-    assert Mail.smtp(s) ==
+    assert Keyword.delete(Mail.smtp(s), :tls_options) ==
              [relay: "mail.example.com", port: 2525, auth: :always, tls: :always] ++
                [username: "relay", password: "s3cret"]
+
+    assert Mail.smtp(s)[:tls_options][:server_name_indication] == ~c"mail.example.com"
 
     assert Mail.sender() == {"Q-PBX", "pbx@example.com"}
     refute render(view) =~ "s3cret"
@@ -60,7 +62,7 @@ defmodule QPBX.Web.SettingsLiveTest do
     # A server without a login: none is sent (Swoosh needs strings, not nil).
     {:ok, s} = Core.update_platform_settings(%{smtp_username: nil}, admin)
 
-    assert Mail.smtp(s) == [
+    assert Keyword.delete(Mail.smtp(s), :tls_options) == [
              relay: "mail.example.com",
              port: 587,
              auth: :never,

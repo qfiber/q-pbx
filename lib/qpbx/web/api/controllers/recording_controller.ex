@@ -74,7 +74,8 @@ defmodule QPBX.Web.Api.RecordingController do
         response: %{type: "object", properties: %{recording: %{type: "boolean"}}}
       )
 
-  def index(conn, params), do: paged(conn, Telephony.list_recordings(scope(conn)), params)
+  def index(conn, params),
+    do: paged(conn, Telephony.list_recordings(scope(conn)), params, order: :given)
 
   def audio(conn, %{"id" => id}) do
     with {:ok, _} <- Ecto.UUID.cast(id),

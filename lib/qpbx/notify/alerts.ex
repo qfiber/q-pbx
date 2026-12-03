@@ -323,7 +323,13 @@ defmodule QPBX.Notify.Alerts do
         })
 
       {:ok, _} =
-        Oban.insert(PushNotification.new(%{"notification_id" => n.id, "extension" => extension}))
+        Oban.insert(
+          PushNotification.new(%{
+            "notification_id" => n.id,
+            "extension" => extension,
+            "locale" => person.locale || "en"
+          })
+        )
     end
   end
 

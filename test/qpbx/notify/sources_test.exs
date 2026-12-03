@@ -370,7 +370,7 @@ defmodule QPBX.Notify.SourcesTest do
         at: @now
       })
 
-      assert %{kind: "usage_summary", message: "outbound: 3 calls, 2 answered, 9 minutes"} =
+      assert %{kind: "usage_summary", message: "outbound: 3 calls, 2 answered, 9 minutes."} =
                alert("summary:2026-10")
     end
   end
@@ -407,6 +407,12 @@ defmodule QPBX.Notify.SourcesTest do
       reg.("registered", "101-desk")
       :sys.get_state(Sources)
       assert %{state: "resolved"} = alert("offline:101-desk")
+
+      # Its tenant deleted while it was away: no alert (and no error).
+      reg.("unregistered", "102-desk")
+      Repo.delete!(t)
+      Process.sleep(250)
+      assert alert("offline:102-desk") == nil
       _ = admin
     end
 
