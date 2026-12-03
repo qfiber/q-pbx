@@ -267,16 +267,17 @@ check("Kamailio registers the trunk at the carrier with digest auth", ok and (in
 check("the carrier's password is not in any Kamailio database view",
       CARRIER_PASS not in ssh("sudo -u postgres psql -qAt qpbx -c \"select string_agg(t::text, ' ') from kamailio.uacreg t\"") + ssh("sudo -u postgres psql -qAt qpbx -c \"select string_agg(d::text, ' ') from kamailio.dispatcher d\""))
 
-# From the server's own address, which is no trunk's: only the R-URI (the trunk id) counts.
+# One INVITE to the server from address `src` (the R-URI user is the trunk id or a number).
 SERVER_INVITE = r"""
 import random, socket, sys
 vm, user = sys.argv[1], sys.argv[2]
+src = sys.argv[3] if len(sys.argv) > 3 else vm
 s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-s.bind((vm, 0))
+s.bind((src, 0))
 p = s.getsockname()[1]
 m = (f"INVITE sip:{user}@{vm} SIP/2.0\r\nVia: SIP/2.0/UDP {vm}:{p};rport;branch=z9hG4bK{random.getrandbits(40):x}\r\n"
      f"Max-Forwards: 70\r\nFrom: <sip:c@carrier.test>;tag=1\r\nTo: <sip:{user}@{vm}>\r\nCall-ID: {random.getrandbits(64):x}\r\n"
-     f"CSeq: 1 INVITE\r\nContact: <sip:c@{vm}:{p}>\r\nContent-Length: 0\r\n\r\n")
+     f"CSeq: 1 INVITE\r\nContact: <sip:c@{src}:{p}>\r\nContent-Length: 0\r\n\r\n")
 s.sendto(m.encode(), (vm, 5060))
 s.settimeout(5)
 while True:
@@ -292,8 +293,15 @@ def invite_from_server(user):
     return ssh(f"python3 /tmp/qpbx-invite.py {VM} '{user}'")
 
 
+def invite_from_registrar(user):
+    """From this machine, the registrar's own address (HOST)."""
+    return subprocess.run(["python3", "-c", SERVER_INVITE, VM, user, HOST], capture_output=True, text=True).stdout
+
+
+r = invite_from_registrar(reg["id"])
+check("an INVITE to the registered trunk id from its registrar is taken as that carrier's call (no challenge)", r and not from_kamailio(r), status(r) if r else "no answer")
 r = invite_from_server(reg["id"])
-check("an INVITE to the registered trunk id is taken as that carrier's call (no challenge)", r and not from_kamailio(r), status(r) if r else "no answer")
+check("the same INVITE from any other address is not the carrier's (refused)", r and status(r).startswith("SIP/2.0 403"), status(r) if r else "no answer")
 r = invite_from_server("+97221234567")
 check("an INVITE from an unknown address without credentials is refused", status(r).startswith("SIP/2.0 403") if r else False, status(r) if r else "no answer")
 carrier_in = Phone("carrier", "carrier.test", "")

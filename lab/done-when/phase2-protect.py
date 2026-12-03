@@ -186,7 +186,8 @@ IO.puts("JSON" <> Jason.encode!(Enum.any?(QPBX.Core.list_audit_logs(limit: 50), 
 check("…instead an alert is raised (audited, EdgeAlert event)", ok)
 check("…and the office IP is not in nftables", "127.0.0.8" not in nft_block("x"))
 
-# A ban placed before an address became an office IP is lifted within seconds.
+# A flood ban stays when the address becomes one tenant's office IP (that tenant cannot lift a
+# platform-wide ban); a platform admin's unban lifts it.
 send("127.0.0.9", "flood", count=400)
 time.sleep(1)
 banned = send("127.0.0.9", "options") == ["-"]
@@ -195,7 +196,9 @@ t = Enum.find(QPBX.Core.list_tenants(), &(&1.sip_domain == "''' + DOMAIN + '''")
 {:ok, _} = QPBX.Firewall.create_entry(%{level: "tenant", tenant_id: t.id, kind: "allow", scope: "sip", cidr: "127.0.0.9", reason: "lab office 2"}, {:system, "lab"})
 IO.puts("JSON{}")
 ''')
-check("a banned address that becomes an office IP is answered again within seconds", banned and wait(lambda: send("127.0.0.9", "options") == ["200"], 20))
+check("a flood ban stays when the address becomes a tenant's office IP", banned and not wait(lambda: send("127.0.0.9", "options") == ["200"], 8))
+app(':ok = QPBX.Edge.lift_ban("127.0.0.9", {:system, "lab"})\nIO.puts("JSON{}")')
+check("…a platform admin's unban answers it again within seconds", wait(lambda: send("127.0.0.9", "options") == ["200"], 20))
 
 # Settings from the admin panel apply live, without a Kamailio restart.
 app('''{:ok, _} = QPBX.Edge.update_settings(%{register_per_minute: 10}, {:system, "lab"}); IO.puts("JSON{}")''')
