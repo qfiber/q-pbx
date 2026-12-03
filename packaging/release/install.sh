@@ -454,12 +454,14 @@ fi
 ## 6. The first administrator
 
 say "The first administrator"
-email=${A[QPBX_ADMIN_EMAIL]}
-link=$(qpbx eval "QPBX.Release.setup_link(\"$email\")" 2>/dev/null | tail -1) \
-  || link=$(qpbx eval "QPBX.Release.create_platform_admin(\"$email\", \"${A[QPBX_ADMIN_NAME]}\")" | tail -1)
+# Answers reach the code as environment variables, never as part of it.
+export QPBX_ARG_EMAIL=${A[QPBX_ADMIN_EMAIL]} QPBX_ARG_NAME=${A[QPBX_ADMIN_NAME]}
+link=$(qpbx eval 'QPBX.Release.setup_link(System.fetch_env!("QPBX_ARG_EMAIL"))' 2>/dev/null | tail -1) \
+  || link=$(qpbx eval 'QPBX.Release.create_platform_admin(System.fetch_env!("QPBX_ARG_EMAIL"), System.fetch_env!("QPBX_ARG_NAME"))' | tail -1)
 
 # Automatic updates: the answer on the first install; later the portal's setting wins.
-[[ $first_install == 1 ]] && qpbx eval "QPBX.Release.set_auto_update(\"${A[QPBX_AUTO_UPDATES]}\", ${A[QPBX_UPDATE_HOUR]})" >/dev/null
+[[ $first_install == 1 ]] && QPBX_ARG_MODE=${A[QPBX_AUTO_UPDATES]} QPBX_ARG_HOUR=${A[QPBX_UPDATE_HOUR]} \
+  qpbx eval 'QPBX.Release.set_auto_update(System.fetch_env!("QPBX_ARG_MODE"), String.to_integer(System.fetch_env!("QPBX_ARG_HOUR")))' >/dev/null
 
 say "Q-PBX $version is installed"
 cat <<DONE

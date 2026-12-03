@@ -46,12 +46,12 @@ def rpc_app(code):
 
 def kamailio(method, *params):
     body = json.dumps({"jsonrpc": "2.0", "method": method, "params": list(params), "id": 1})
-    return json.loads(ssh(f"curl -s -d '{body}' http://127.0.0.1:5071/RPC") or "{}")
+    return json.loads(ssh(f"sudo curl -s -d '{body}' http://127.0.0.1:5071/RPC") or "{}")
 
 
 def fs(cmd):
     return ssh(f"P=$(sudo python3 -c 'import json;print(json.load(open(\"/etc/qpbx/secrets.json\"))[\"esl_password\"])'); "
-               f"/opt/qpbx-freeswitch/bin/fs_cli -p \"$P\" -x {json.dumps(cmd)}")
+               f"sudo /opt/qpbx-freeswitch/bin/fs_cli -p \"$P\" -x {json.dumps(cmd)}")
 
 
 def md5(s):

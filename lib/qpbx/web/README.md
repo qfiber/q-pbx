@@ -274,6 +274,10 @@ request, LiveView event and every 30 s) and `live_socket_id` (`sessions:<id>`);
 
 **Real client IP:** `QPBX.Web.RealIP` (first plug in the endpoint) takes `X-Real-IP` only from
 loopback peers, i.e. nginx. Use `conn.remote_ip` everywhere; never read forwarding headers.
+
+**Request log:** one-time links (`/setup/:token`, `/alerts/ack/:link`,
+`/v1/voicemail-audio/:token`) are not logged (`Endpoint.log_level/1`); the parameters `token`
+and `link` are filtered like passwords. nginx logs those paths without the token.
 Live sockets (`/live`, connect info `:peer_data` and `:x_headers`) get theirs from
 `RealIP.client_ip/2`.
 

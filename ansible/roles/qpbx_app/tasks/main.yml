@@ -62,6 +62,17 @@
   no_log: true
   notify: Restart qpbx
 
+# Only migrations connect as the schema owner; the running app never sees its password.
+- name: Schema owner's credentials (migrations only, root-only)
+  ansible.builtin.copy:
+    dest: /etc/qpbx/migrate.env
+    content: |
+      MIGRATION_DATABASE_URL=ecto://qpbx_owner:{{ qpbx_secrets.db_owner_password }}@localhost/qpbx
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
 - name: CLI wrapper (runs release commands as qpbx with the environment)
   ansible.builtin.copy:
     dest: /usr/local/sbin/qpbx
@@ -69,12 +80,17 @@
     content: |
       #!/bin/sh
       # Usage: qpbx eval 'QPBX.Release.setup_link("someone@example.com")'
+      # qpbx migrate: the database migrations (the service runs them before it starts).
       # qpbx upgrade | rollback | status | restore: qpbx-upgrade (servers set up by the installer).
       case "$1" in
         upgrade | rollback | status | restore) exec /usr/local/sbin/qpbx-upgrade "$@" ;;
       esac
       set -a
       . /etc/qpbx/qpbx.env
+      if [ "$1" = migrate ]; then
+        . /etc/qpbx/migrate.env
+        set -- eval QPBX.Release.migrate
+      fi
       set +a
       export HOME={{ qpbx_data_dir }} RELEASE_TMP=/tmp
       # The runtime needs to read its working folder; the caller's (a home folder, 0700 on

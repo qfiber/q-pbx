@@ -25,6 +25,11 @@
     - nginx
     - monitoring
   post_tasks:
+    # On a new server the accounts its local-port rules name exist only now.
+    - name: Firewall rules for local ports
+      ansible.builtin.include_role:
+        name: nftables
+        tasks_from: ruleset
     - name: Backup key (authorized on the target by the next play)
       ansible.builtin.include_role:
         name: backup

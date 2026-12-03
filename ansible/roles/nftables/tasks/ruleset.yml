@@ -1,0 +1,13 @@
+# The local-port rules name service accounts, so the ruleset is written again at the end of
+# site.yml, once the roles that create them have run.
+- name: Accounts on this machine
+  ansible.builtin.getent:
+    database: passwd
+
+- name: Base ruleset
+  ansible.builtin.template:
+    src: nftables.conf.j2
+    dest: /etc/nftables.conf
+    mode: "0644"
+    validate: nft -c -f %s
+  notify: Reload nftables

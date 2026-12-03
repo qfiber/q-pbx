@@ -92,7 +92,7 @@ check("restore.yml onto the fresh VM", play.returncode == 0, f"{restore_secs / 6
 
 # 3. The restored server.
 try:
-    health = ssh(ip, "curl -s http://127.0.0.1:4000/health").stdout
+    health = ssh(ip, "sudo curl -s http://127.0.0.1:4000/health").stdout
     check("restored: health ok", '"ok"' in health, health)
     got = app(ip, f'''
 t = QPBX.Core.get_tenant!("{src['tenant']}")

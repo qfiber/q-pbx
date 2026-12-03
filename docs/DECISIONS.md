@@ -2,6 +2,24 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-03: Server hardening: converter sandbox, migrations' credentials, local ports
+
+What: the fax converters enter an AppArmor profile stacked on the app's (`px -> &qpbx-convert`),
+with `prlimit --fsize` and `--nproc=1` and ghostscript stopped after 101 pages (more than 100
+is refused, not cut short). Migrations run as `ExecStartPre=+/usr/local/sbin/qpbx migrate`,
+which alone reads the schema owner's password from a root-only file. The firewall's `output`
+chain lets only named service accounts reach the localhost-only ports, and is written at the
+end of `site.yml` on a new server, once those accounts exist. The setup-link job holds the
+link encrypted with the master key.
+Why: under NoNewPrivileges AppArmor allows only a transition to a stack that keeps the current
+profile, which is what is wanted (the converter keeps the app's limits and loses more). `+`
+keeps ExecStartPre's behaviour: a failed migration fails the start and `Restart=` retries it,
+where a separate unit's failure would not be retried. `--nproc` counts every process of the
+user, and the app's own threads exceed 1, so 1 means no new process at all.
+Rejected: a child profile (refused under NoNewPrivileges); bubblewrap or namespaces (the unit
+has `RestrictNamespaces`); a `qpbx-migrate.service` (no retry of qpbx after it fails); dropping
+the setup-link job's arguments after sending (they stay while it retries).
+
 ## 2026-12-03: Backups the server cannot delete: the provider's lock, cleanup kept clear of it
 
 What: for S3 targets, the provider's lock rules (Cloudflare R2 bucket locks; S3 Object Lock

@@ -16,7 +16,8 @@ defmodule QPBX.Release do
 
   @doc """
   Runs migrations. In production they connect as the schema owner
-  (`MIGRATION_DATABASE_URL`); the app itself connects as a role without schema rights.
+  (`MIGRATION_DATABASE_URL`, from the root-only `/etc/qpbx/migrate.env` that only `qpbx migrate`
+  reads); the app itself connects as a role without schema rights.
   """
   def migrate do
     load()

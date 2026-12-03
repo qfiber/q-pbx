@@ -1,9 +1,10 @@
 # {{ ansible_managed }}
 # Enforced (4-19); what it needed beyond this came from complain mode's log on the lab. The app
 # may run only its own runtime helpers, `df` (health check) and the fax converters (`timeout`,
-# `prlimit`, `tiff2pdf`, `tiffinfo`, `gs`, and python3 with Pillow for images to send), which
-# inherit this profile: the service has
-# NoNewPrivileges, under which a switch to another profile is refused.
+# `prlimit`, then `tiff2pdf`, `tiffinfo`, `gs`, and python3 with Pillow for images to send).
+# The service has NoNewPrivileges, under which only a stacked profile may be entered: each
+# converter runs under qpbx-app and qpbx-convert at once (what both allow), so it keeps the
+# app's limits and loses the network and every file but the ones it converts.
 abi <abi/3.0>,
 include <tunables/global>
 
@@ -20,11 +21,13 @@ profile qpbx-app /opt/qpbx/erts-*/bin/beam.smp {
   /usr/bin/df ix,
   /usr/bin/timeout mrix,
   /usr/bin/prlimit mrix,
-  /usr/bin/tiff2pdf mrix,
-  /usr/bin/tiffinfo mrix,
-  /usr/bin/gs mrix,
+  /usr/bin/tiff2pdf mrpx -> &qpbx-convert,
+  /usr/bin/tiffinfo mrpx -> &qpbx-convert,
+  /usr/bin/gs mrpx -> &qpbx-convert,
   # Images to send as a fax (priv/fax/images_to_pdf.py, Pillow).
-  /usr/bin/python3* mrix,
+  /usr/bin/python3* mrpx -> &qpbx-convert,
+  # timeout stops a converter that runs too long.
+  signal (send) set=(term, kill),
   /usr/lib/python3*/** mr,
   /usr/lib/python3/dist-packages/** mr,
   /etc/python3*/** r,
@@ -57,4 +60,36 @@ profile qpbx-app /opt/qpbx/erts-*/bin/beam.smp {
   /tmp/** rwk,
   @{PROC}/** r,
   /sys/** r,
+}
+
+# The fax converters' sandbox, entered only stacked on qpbx-app (above). No network, no
+# capabilities; of the temporary folder only the fax files (not recordings or hold music).
+profile qpbx-convert {
+  include <abstractions/base>
+  include <abstractions/fonts>
+  /usr/bin/tiff2pdf mr,
+  /usr/bin/tiffinfo mr,
+  /usr/bin/gs mr,
+  /usr/bin/python3* mr,
+  /usr/lib/python3*/** mr,
+  /usr/lib/python3/dist-packages/** mr,
+  /etc/python3*/** r,
+  /opt/qpbx/lib/qpbx-*/priv/fax/*.py r,
+  /usr/share/ghostscript/** r,
+  /etc/ghostscript/** r,
+  /var/lib/ghostscript/** r,
+  /usr/share/color/** r,
+  /usr/share/poppler/** r,
+  /etc/papersize r,
+  /etc/paperspecs r,
+  owner {{ qpbx_data_dir }}/.cache/ rw,
+  owner {{ qpbx_data_dir }}/.cache/fontconfig/** rwkl,
+  # Received faxes (fax-*), documents to send (send-*), images (image-*, images-*) and
+  # ghostscript's own temporary files (gs_*). Received ones are FreeSWITCH's files.
+  /run/qpbx-media/ r,
+  /run/qpbx-media/{fax,send,image,images}-* r,
+  owner /run/qpbx-media/{fax,send,image,images,gs_}* rwk,
+  owner @{PROC}/@{pid}/** r,
+  /sys/devices/system/cpu/** r,
+  signal (receive) set=(term, kill),
 }

@@ -3,7 +3,8 @@
 # Runs after a certificate is issued or renewed: fix permissions, then make nginx and
 # Kamailio load the new files without a restart.
 set -u
-find {{ qpbx_tls_dir }} -name '*.pem' -exec chgrp qpbx-tls {} + -exec chmod 0640 {} +
+# Regular files only: chgrp and chmod would follow a link to wherever it points.
+find {{ qpbx_tls_dir }} -type f -name '*.pem' -exec chgrp qpbx-tls {} + -exec chmod 0640 {} +
 # Kamailio serves tenant certificates by SNI: rewrite its TLS profiles first.
 [ -x /usr/local/sbin/qpbx-kamailio-tls ] && /usr/local/sbin/qpbx-kamailio-tls
 # Each tenant domain with its own certificate gets an HTTPS server of its own (the portal's

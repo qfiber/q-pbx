@@ -35,7 +35,11 @@ it. Removing the last admin allow entry opens the administration to all again.
 **Sets:** `<kind>_<scope>_<v4|v6>`: 12 sets, listed by `QPBX.Firewall.Sets.all/0`. Scope
 `all` fills the ssh, sip and https sets; scope `admin` fills none. Meaning comes from the base ruleset (Ansible
 `nftables` role): SSH accepted only from `allow_ssh_*`; SIP/HTTPS `allow_*` accepted before
-`block_*` dropped (the allowlist wins).
+`block_*` dropped (the allowlist wins). Its `output` chain lets only the accounts that use them
+reach the services on this machine (the app's port 4000 and HEP, Kamailio's JSON-RPC 5071,
+FreeSWITCH's SIP 5080/5082 and event socket 8021, PostgreSQL 5432): root, `qpbx`, `www-data`
+(nginx), `kamailio`, `freeswitch`, `postgres`, each only for the ports it needs; anyone else
+is refused. A script on the server that calls one of them runs as root (`sudo curl ...`).
 
 **Sync (`QPBX.Firewall.Sync`, one per node):** on every `FirewallChanged` event (cluster-wide
 PubSub) and every 60 s, replaces all 12 sets with the database's active entries. Expiring

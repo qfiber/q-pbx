@@ -220,7 +220,7 @@ try:
     ok = False
     for _ in range(40):
         time.sleep(2)
-        if ssh("curl -s http://127.0.0.1:4000/health").startswith('{"status"'):
+        if ssh("sudo curl -s http://127.0.0.1:4000/health").startswith('{"status"'):
             r = do(cmd="call", **{"from": "A", "to": national})
             if r["status"] == "200":
                 ok = True

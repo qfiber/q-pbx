@@ -148,7 +148,7 @@ s = QPBX.Core.scope_for(hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platfor
 {{:ok, audio, _}} = QPBX.Telephony.voicemail_audio(s, "{src['voicemail']}")
 IO.puts("JSON" <> Jason.encode!(%{{exts: s |> QPBX.Core.list_extensions() |> Enum.map(& &1.number) |> Enum.sort(), sha: Base.encode16(:crypto.hash(:sha256, audio), case: :lower)}}))''')
 
-    health = ssh(b_ip, "curl -s http://127.0.0.1:4000/health").stdout
+    health = ssh(b_ip, "sudo curl -s http://127.0.0.1:4000/health").stdout
     check("server B: healthy", '"ok"' in health, health[:80])
     got = state(b_ip)
     check("server B: the tenant with 101, 102 and 103 (the latest state, WAL replayed)", got["exts"] == ["101", "102", "103"], got["exts"])

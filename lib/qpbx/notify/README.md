@@ -4,7 +4,8 @@
 who hears of them and how (portal bell, email, shared recipients, alert webhooks),
 preferences, the delivery log; mobile push.
 
-**Account emails:** `deliver_setup_link(account, url)` (worker `SetupLinkEmail`) and
+**Account emails:** `deliver_setup_link(account, url)` (worker `SetupLinkEmail`; the job holds
+the link encrypted with the master key, never as text) and
 `deliver_voicemail(vm)` (worker `VoicemailEmail`; the job holds the storage key, never the
 audio, decrypted while the email is built), `deliver_fax(fax)` (worker `FaxEmail`, one job per
 recipient, the PDF attached the same way; template kind `fax_received`, placeholders `box`,

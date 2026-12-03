@@ -49,4 +49,24 @@ table inet qpbx {
   chain forward {
     type filter hook forward priority filter; policy drop;
   }
+{% set nftables_local_users = ['root', 'qpbx', 'www-data', 'kamailio', 'freeswitch', 'postgres'] %}
+{% if nftables_local_users | difference(ansible_facts.getent_passwd | default({}) | list) | length == 0 %}
+
+  # Services on this machine that take anyone who can connect (the app's port, Kamailio's
+  # JSON-RPC, FreeSWITCH's SIP and event socket, PostgreSQL, the app's HEP collector): only
+  # the accounts that use them may. Written once those accounts exist (a new server: at the
+  # end of site.yml).
+  chain output {
+    type filter hook output priority filter; policy accept;
+    oif != "lo" accept
+    ct state established,related accept
+    tcp dport 4000 meta skuid { root, qpbx, www-data, kamailio, freeswitch } accept
+    tcp dport 5432 meta skuid { root, qpbx, kamailio, postgres } accept
+    tcp dport 5071 meta skuid { root, qpbx, kamailio } accept
+    tcp dport 8021 meta skuid { root, qpbx, freeswitch } accept
+    meta l4proto { tcp, udp } th dport { 5080, 5082 } meta skuid { root, kamailio, freeswitch } accept
+    udp dport {{ qpbx_hep_port }} meta skuid { root, kamailio } accept
+    meta l4proto { tcp, udp } th dport { 4000, 5071, 5080, 5082, 5432, 8021, {{ qpbx_hep_port }} } counter reject
+  }
+{% endif %}
 }

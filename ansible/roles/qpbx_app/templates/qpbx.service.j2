@@ -13,7 +13,9 @@ EnvironmentFile=/etc/qpbx/qpbx.env
 Environment=HOME={{ qpbx_data_dir }} RELEASE_TMP=/run/qpbx LANG=C.UTF-8
 # Temporary data (uploads, conversions) only in memory, readable by this service alone.
 Environment=TMPDIR=/run/qpbx/tmp PLUG_TMPDIR=/run/qpbx/tmp
-ExecStartPre=/opt/qpbx/bin/qpbx eval QPBX.Release.migrate
+# Migrations as the schema owner, whose password only root can read (/etc/qpbx/migrate.env):
+# "+" runs the step as root, and `qpbx migrate` hands it to the qpbx user.
+ExecStartPre=+/usr/local/sbin/qpbx migrate
 ExecStart=/opt/qpbx/bin/qpbx start
 ExecStop=/opt/qpbx/bin/qpbx stop
 RuntimeDirectory=qpbx qpbx/tmp
