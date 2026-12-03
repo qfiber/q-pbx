@@ -24,7 +24,8 @@
 #                    the backup password included); the latest state, or with
 #   --time TIME      the state at TIME ("2026-12-01 18:00:00+00")
 #
-# Answers: QPBX_DOMAIN, QPBX_ADMIN_EMAIL, QPBX_ADMIN_NAME, QPBX_MANAGEMENT_IPS (comma separated),
+# Answers: QPBX_DOMAIN (the base of companies' addresses), QPBX_PORTAL_HOST and QPBX_SIP_HOST
+# (default portal.<domain> and sip.<domain>), QPBX_ADMIN_EMAIL, QPBX_ADMIN_NAME, QPBX_MANAGEMENT_IPS (comma separated),
 # QPBX_CERT_MODE (per_host, wildcard, selfsigned), QPBX_ACME_EMAIL, QPBX_ACME_DNS_PROVIDER and
 # QPBX_ACME_DNS_ENV (wildcard: e.g. dns_cf and "CF_Token=... CF_Zone_ID=..."), QPBX_SMTP_HOST,
 # QPBX_SMTP_PORT, QPBX_SMTP_USERNAME, QPBX_SMTP_PASSWORD, QPBX_MAIL_FROM, QPBX_BACKUP_TYPE (none,
@@ -68,7 +69,7 @@ while [[ $# -gt 0 ]]; do
     --source) SOURCE=${2%/}; shift 2 ;;
     --restore) RESTORE=1; shift ;;
     --time) RESTORE_TIME=$2; shift 2 ;;
-    -h | --help) sed -n '2,37p' "$0"; exit 0 ;;
+    -h | --help) sed -n '2,38p' "$0"; exit 0 ;;
     *) die "unknown option $1 (see --help)" ;;
   esac
 done
@@ -140,9 +141,14 @@ fi
 ## 2. Questions
 
 say "A few questions (Enter keeps the suggestion in brackets)"
-ask QPBX_DOMAIN "The domain for this PBX (the portal will be portal.<domain>, phones use sip.<domain>)"
+ask QPBX_DOMAIN "The domain for companies (each company gets <company>.<domain>, e.g. acme.pbx.example.com)"
 [[ ${A[QPBX_DOMAIN]} =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$ ]] \
   || die "${A[QPBX_DOMAIN]} is not a domain name (lower case, no scheme)"
+ask QPBX_PORTAL_HOST "Address for managing the system (the portal)" "portal.${A[QPBX_DOMAIN]}"
+ask QPBX_SIP_HOST "Address phones connect to" "sip.${A[QPBX_DOMAIN]}"
+for h in QPBX_PORTAL_HOST QPBX_SIP_HOST; do
+  [[ ${A[$h]} =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ && ${A[$h]} == *.* ]] || die "${A[$h]} is not a host name (lower case, no scheme)"
+done
 ask QPBX_ADMIN_EMAIL "Your email (the first administrator)"
 [[ ${A[QPBX_ADMIN_EMAIL]} =~ ^[^@[:space:]\"\\]+@[^@[:space:]\"\\]+\.[a-zA-Z]+$ ]] || die "${A[QPBX_ADMIN_EMAIL]} is not an email address"
 ask QPBX_ADMIN_NAME "Your name" "Administrator"
@@ -212,11 +218,13 @@ DEBIAN_FRONTEND=noninteractive apt-get -qq install -y --no-install-recommends \
 
 mine=$(ip -o addr show scope global | awk '{sub("/.*","",$4); print $4}')
 domain=${A[QPBX_DOMAIN]}
-for name in "portal.$domain" "sip.$domain" "check-$RANDOM.$domain"; do
+portal=${A[QPBX_PORTAL_HOST]}
+sip=${A[QPBX_SIP_HOST]}
+for name in "$portal" "$sip" "check-$RANDOM.$domain"; do
   ips=$(dig +short A "$name" | grep -E '^[0-9.]+$' || true)
   if [[ -z $ips ]]; then
     [[ ${A[QPBX_CERT_MODE]} == selfsigned ]] && { warn "$name does not resolve (fine for a test install)"; continue; }
-    die "$name does not resolve: point $domain and *.$domain at this server first"
+    die "$name does not resolve: point $portal, $sip and *.$domain at this server first"
   fi
   if ! grep -qxF -f <(echo "$ips") <(echo "$mine"); then
     warn "$name points at $(echo $ips) and this server has $(echo $mine): fine behind NAT, wrong otherwise"
@@ -225,7 +233,7 @@ done
 # The base domain itself: on this server, or a website elsewhere (then the certificate leaves it out).
 bare_here=0
 grep -qxF -f <(dig +short A "$domain" | grep -E '^[0-9.]+$' || true) <(echo "$mine"; echo "${A[QPBX_SERVICE_IP]:-}") && bare_here=1
-[[ $bare_here == 1 ]] || echo "  $domain itself points elsewhere (a website?): the certificate covers portal.$domain and sip.$domain"
+[[ $bare_here == 1 ]] || echo "  $domain itself points elsewhere (a website?): the certificate covers $portal and $sip"
 if [[ ${A[QPBX_CERT_MODE]} == wildcard && ${A[QPBX_ACME_DNS_PROVIDER]} == dns_cf ]]; then
   token=$(sed -n 's/.*CF_Token=\([^ ]*\).*/\1/p' <<< "${A[QPBX_ACME_DNS_ENV]}")
   curl -fsS -H "Authorization: Bearer $token" https://api.cloudflare.com/client/v4/user/tokens/verify \
@@ -308,6 +316,8 @@ for line in open(sys.argv[2]):
     if m: a[m.group(1)] = m.group(2)
 v = {
   "qpbx_domain": a["QPBX_DOMAIN"],
+  "qpbx_portal_host": a.get("QPBX_PORTAL_HOST") or "portal." + a["QPBX_DOMAIN"],
+  "qpbx_sip_host": a.get("QPBX_SIP_HOST") or "sip." + a["QPBX_DOMAIN"],
   "qpbx_management_ips": [x.strip() if "/" in x else x.strip() + "/32" for x in a["QPBX_MANAGEMENT_IPS"].split(",") if x.strip()],
   "qpbx_cert_mode": a["QPBX_CERT_MODE"],
   "qpbx_acme_email": a.get("QPBX_ACME_EMAIL", ""),
@@ -413,8 +423,8 @@ if [[ $RESTORE == 1 ]]; then
   echo "$version" > "$STATE/version"
   say "Q-PBX $version is restored"
   cat <<DONE
-  Portal:      https://portal.$domain (the accounts, tenants and phones are those of the backup)
-  Phones:      sip.$domain: if this server has a new address, point the DNS records at it
+  Portal:      https://$portal (the accounts, tenants and phones are those of the backup)
+  Phones:      $sip: if this server has a new address, point the DNS records at it
   Backups:     nightly again, to the same place
 DONE
   exit 0
@@ -446,10 +456,10 @@ link=$(qpbx eval "QPBX.Release.setup_link(\"$email\")" 2>/dev/null | tail -1) \
 
 say "Q-PBX $version is installed"
 cat <<DONE
-  Portal:      https://portal.$domain/platform
+  Portal:      https://$portal/platform
   Set up your account (password and two-factor authentication), within 24 hours:
     $link
-  Phones:      sip.$domain (UDP and TCP 5060, TLS 5061)
+  Phones:      $sip (UDP and TCP 5060, TLS 5061); companies: <company>.$domain
   Answers:     $ANSWERS (keep it private; run this installer again with the same answers to repair)
   Updates:     qpbx upgrade (qpbx status shows the version and the newest release)
 DONE

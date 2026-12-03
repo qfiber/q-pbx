@@ -1167,6 +1167,13 @@ Kamailio gets its real config.
   (the 2-10 restore check covers calls after a restore); the full run is
   `lab/done-when/phase4-s3-restore.py`.
 
+- Addresses (2026-12-03, during go-live): companies can sit directly under the base domain
+  (`<company>.example.com`): platform names (www, portal, sip, mail...) are refused as company
+  names, and the per_host certificate leaves out the base domain when it points elsewhere (a
+  website). The installer asks for the management (portal) address and the phones' (SIP)
+  address separately from the companies' base domain (default portal.<domain> and
+  sip.<domain>); lab: a clone installed with both under another domain.
+
 - 4-30 Call records to syslog (done, 2026-12-03): every stored call (`CallRecorded`, a new
   event from the CDR importer, its a-leg once) and every fax received or sent go as one RFC 5424
   line each (local0.info, app qpbx, message id call or fax, the record as JSON with the tenant)

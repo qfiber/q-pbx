@@ -57,7 +57,10 @@ Without questions (for automation), put the answers in a file and pass it:
 sudo bash install.sh --answers my-answers.env --yes
 ```
 
-with `KEY=value` lines: `QPBX_DOMAIN`, `QPBX_ADMIN_EMAIL`, `QPBX_ADMIN_NAME`,
+with `KEY=value` lines: `QPBX_DOMAIN` (the base of the companies' addresses: each company is
+`<company>.<domain>`), `QPBX_PORTAL_HOST` and `QPBX_SIP_HOST` (the address for managing the
+system and the one phones connect to; default `portal.<domain>` and `sip.<domain>`; they may
+be under another domain), `QPBX_ADMIN_EMAIL`, `QPBX_ADMIN_NAME`,
 `QPBX_MANAGEMENT_IPS` (comma separated), `QPBX_CERT_MODE`, `QPBX_ACME_EMAIL`,
 `QPBX_ACME_DNS_PROVIDER` and `QPBX_ACME_DNS_ENV` (wildcard), `QPBX_SMTP_HOST`, `QPBX_SMTP_PORT`,
 `QPBX_SMTP_USERNAME`, `QPBX_SMTP_PASSWORD`, `QPBX_MAIL_FROM`, `QPBX_BACKUP_TYPE` (`none`,
