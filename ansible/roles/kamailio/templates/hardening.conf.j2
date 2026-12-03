@@ -1,6 +1,9 @@
 # {{ ansible_managed }}
 # Kamailio needs no capabilities (its ports are above 1024) and writes only its runtime folder.
 [Service]
+# Shared memory (MB): TLS keeps a context per tenant certificate in every process; Debian's
+# 64 MB runs short with a few tenants ("not enough memory for safe operation").
+Environment=SHM_MEMORY={{ qpbx_kamailio_shm_mb }}
 NoNewPrivileges=true
 CapabilityBoundingSet=
 ProtectSystem=strict

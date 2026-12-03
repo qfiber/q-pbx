@@ -12,6 +12,9 @@ qpbx_service_ipv6: "{{ '' if (ansible_default_ipv6.address | default('fe80')).st
 # Kamailio mirrors SIP messages here (HEP, loopback only) for the app's troubleshooting view.
 qpbx_hep_port: 9060
 
+# Kamailio's shared memory in MB (TLS per tenant certificate needs room).
+qpbx_kamailio_shm_mb: "{{ 256 if (ansible_memtotal_mb | default(2048)) >= 1800 else 128 }}"
+
 # SSH and the firewall seed. Must include the address Ansible connects from.
 qpbx_management_ips: []
 
