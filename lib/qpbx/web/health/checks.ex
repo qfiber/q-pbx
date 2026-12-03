@@ -202,22 +202,37 @@ defmodule QPBX.Web.Health.Checks do
     end
   end
 
-  @doc "Kamailio answers `core.version` over JSON-RPC (xhttp on localhost)."
+  @doc """
+  Kamailio answers over JSON-RPC (xhttp on localhost) with its shared memory: an error under
+  20% or 16 MB free (TLS keeps a context per tenant certificate in every process, and OpenSSL
+  works around a bug only above 10 MB free; the server's guard, `qpbx-kamailio-guard`,
+  restarts Kamailio under 10 MB).
+  """
   def kamailio(opts) do
     case Keyword.get(opts, :jsonrpc_url) do
       nil ->
         {:not_configured, "JSON-RPC URL not configured"}
 
       url ->
-        body = %{jsonrpc: "2.0", method: "core.version", id: 1}
+        body = %{jsonrpc: "2.0", method: "core.shmmem", id: 1}
 
         case Req.post(url, json: body, receive_timeout: 2_000, retry: false) do
-          {:ok, %{status: 200, body: %{"result" => _}}} -> {:ok, "answering"}
+          {:ok, %{status: 200, body: %{"result" => mem}}} -> shm(mem)
           {:ok, resp} -> {:error, "unexpected answer (HTTP #{resp.status})"}
           {:error, e} -> {:error, Exception.message(e)}
         end
     end
   end
+
+  @doc false
+  def shm(%{"total" => total, "free" => free}) when is_integer(total) and total > 0 do
+    mb = &div(&1, 1_048_576)
+    text = "#{mb.(free)} of #{mb.(total)} MB shared memory free"
+    low = free * 100 < total * 20 or free < 16 * 1_048_576
+    if low, do: {:error, "low: " <> text}, else: {:ok, "answering, " <> text}
+  end
+
+  def shm(_), do: {:ok, "answering"}
 
   @doc "Trunks: error when one is down (dispatcher or registration, `QPBX.Edge.TrunkMonitor`)."
   def trunk_registrations(_opts) do

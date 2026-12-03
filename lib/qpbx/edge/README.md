@@ -123,3 +123,10 @@ register again within seconds (`registered` again). A phone that never comes bac
 - TLS: `/usr/local/sbin/qpbx-kamailio-tls` writes `tls.cfg` with one SNI profile per tenant
   certificate; it runs after every certificate change, then `tls.reload`.
 - Lab check: `lab/done-when/phase2-edge.py <vm-ip> <host-ip>`.
+
+**Kamailio's memory:** shared memory is 256 MB on servers with 2 GB or more
+(`qpbx_kamailio_shm_mb`): TLS keeps a context per tenant certificate in every process. The
+health check (`Checks.kamailio`, `core.shmmem`) errors under 20% or 16 MB free; the server's
+`qpbx-kamailio-guard` timer restarts Kamailio under 10 MB (OpenSSL's TLS stops working around a
+known bug there); a crash is systemd's (`Restart=on-failure`).
+

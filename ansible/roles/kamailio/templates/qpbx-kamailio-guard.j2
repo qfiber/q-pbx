@@ -1,0 +1,13 @@
+#!/bin/sh
+# {{ ansible_managed }}
+# Every minute (qpbx-kamailio-guard.timer): Kamailio with under 10 MB of shared memory free
+# (OpenSSL's TLS stops working around a known bug, new connections may fail) is restarted.
+# Phones re-register in seconds; calls in progress keep their audio. A crash is systemd's
+# (Restart=on-failure); the portal's health check alerts earlier, under 20% or 16 MB.
+set -u
+out=$(curl -s -m 5 -d '{"jsonrpc":"2.0","method":"core.shmmem","id":1}' http://127.0.0.1:5071/RPC) || exit 0
+free=$(printf '%s' "$out" | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["free"])' 2>/dev/null) || exit 0
+if [ "$free" -lt 10485760 ]; then
+  logger -t qpbx-kamailio-guard "Kamailio has $free bytes of shared memory free: restarting it"
+  systemctl restart kamailio
+fi

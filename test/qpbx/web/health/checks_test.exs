@@ -68,6 +68,20 @@ defmodule QPBX.Web.Health.ChecksTest do
     assert {:error, _} = Checks.kamailio(jsonrpc_url: "http://127.0.0.1:1/RPC")
   end
 
+  test "Kamailio's shared memory: low under 20% or 16 MB free" do
+    mb = 1_048_576
+
+    assert {:ok, "answering, 80 of 256 MB" <> _} =
+             Checks.shm(%{"total" => 256 * mb, "free" => 80 * mb})
+
+    # The day it ran short: 10 of 64 MB.
+    assert {:error, "low: 10 of 64 MB" <> _} =
+             Checks.shm(%{"total" => 64 * mb, "free" => 10 * mb})
+
+    assert {:error, _} = Checks.shm(%{"total" => 1024 * mb, "free" => 15 * mb})
+    assert {:ok, "answering"} = Checks.shm(%{})
+  end
+
   test "freeswitch is ok when the event socket accepts connections" do
     {:ok, listen} = :gen_tcp.listen(0, [:binary, active: false])
     {:ok, port} = :inet.port(listen)

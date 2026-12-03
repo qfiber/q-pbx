@@ -73,6 +73,43 @@
     mode: "0644"
   notify: Restart kamailio
 
+- name: Memory guard (restarts Kamailio when its shared memory runs out)
+  ansible.builtin.template:
+    src: qpbx-kamailio-guard.j2
+    dest: /usr/local/sbin/qpbx-kamailio-guard
+    mode: "0750"
+
+- name: Memory guard every minute
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item.name }}"
+    content: "{{ item.content }}"
+    mode: "0644"
+  loop:
+    - name: qpbx-kamailio-guard.service
+      content: |
+        [Unit]
+        Description=Restart Kamailio when its shared memory runs out
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/local/sbin/qpbx-kamailio-guard
+    - name: qpbx-kamailio-guard.timer
+      content: |
+        [Unit]
+        Description=Kamailio memory guard
+        [Timer]
+        OnBootSec=2min
+        OnUnitActiveSec=1min
+        [Install]
+        WantedBy=timers.target
+
+- name: Memory guard on
+  ansible.builtin.systemd:
+    name: qpbx-kamailio-guard.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: not qpbx_in_container
+
 - name: Running
   ansible.builtin.systemd:
     name: kamailio
