@@ -58,7 +58,7 @@ defmodule QPBX.Web.Tenant.NumberFormatLive do
           icon="hero-hashtag"
           hint={gettext("Used to read numbers typed the local way, like 02-123-4567.")}
         >
-          <NumberRuleFields.fields form={@form} />
+          <NumberRuleFields.fields form={@form} special={false} />
         </.section>
         <.form_actions>
           <.button variant="primary">{gettext("Save")}</.button>

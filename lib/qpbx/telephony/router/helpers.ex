@@ -24,6 +24,13 @@ defmodule QPBX.Telephony.Router.Helpers do
     end
   end
 
+  @doc """
+  Text a tenant typed (a rule's name), made safe to hand FreeSWITCH as a variable's value:
+  without `$`, `{`, `}`, `\\` and line breaks, nothing in it can expand (`${api(...)}` would run
+  a FreeSWITCH command) or end the command.
+  """
+  def fs_text(text), do: String.replace(to_string(text), ~r/[${}\\\r\n]/, "")
+
   # FreeSWITCH's profile for a carrier: its media in the carrier's address family.
   def carrier_profile(trunk), do: if(Trunk.ipv6?(trunk), do: "qpbx6", else: "qpbx")
 

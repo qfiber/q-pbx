@@ -223,7 +223,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `change_number_rule/2`, `put_number_rule/3`, `reset_number_rule/2`, `to_e164/2`; a rule's
   `special_numbers` (patterns: digits, `X` any digit, `*`, `#`; Israel's default `1XX`,
   `*XXXX`, `1599XXXXXX`, `1700XXXXXX`, `180XXXXXXX`) are sent to the carrier as dialled
-  (`Numbers.special?/2`); platform
+  (`Numbers.special?/2`) as local calls, so they are the platform's alone: a tenant's own
+  rule keeps the platform's list (`number_rule/1`) and saving ignores the field; platform
   `list_number_classes/0`, `change_number_class/1`, `create_number_class/3`,
   `delete_number_class/3` (high-cost prefixes are class `premium`), `list_emergency_routes/0`,
   `change_emergency_route/1`, `create_emergency_route/3` (platform trunk only),

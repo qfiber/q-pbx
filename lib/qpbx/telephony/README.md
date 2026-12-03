@@ -116,7 +116,9 @@ decided for the extension placing the call (`ctx.by`): the phone dialling, or th
 whose forwarding or follow-me sends a call out; calls the tenant's routing sends out (a ring
 group, a number's destination, an IVR, a carrier call transferred) follow the rules for
 everyone. A blocked dial is refused with `OUTGOING_CALL_BARRED` after `ivr-not_have_permission`
-as early media, the call record's `note` is `dial rule: <name or pattern>` and the audit log
+as early media, the call record's `note` is `dial rule: <name or pattern>` (names pass
+through `Router.Helpers.fs_text/1`: nothing that FreeSWITCH could expand; `switch.conf` also
+sets `api-expansion` off) and the audit log
 has `call.blocked`; a blocked forward is not taken (the call goes on as without it, to
 voicemail), a blocked follow-me or ring-group number is left out. A forward that cannot be
 taken (blocked, a wrong target, too many hops) goes to voicemail. A message played before a

@@ -770,6 +770,18 @@ defmodule QPBX.Telephony.RouterTest do
       assert %{op: :reject} = from_phone("0521234567", ctx)
     end
 
+    test "a rule's name reaches FreeSWITCH without anything that could expand" do
+      ctx = with_rules(ctx(), [{"tenant", nil, "+.", "block"}])
+
+      ctx =
+        update_in(ctx, [:tenant, :dial_rules, :tenant], fn rules ->
+          Enum.map(rules, &%{&1 | name: "${fsctl(shutdown elegant)}\nhupall"})
+        end)
+
+      assert %{op: :reject, note: note} = from_phone("0521234567", ctx)
+      assert note == "dial rule: fsctl(shutdown elegant)hupall"
+    end
+
     test "forwarding cannot get round them: a blocked forward is not taken" do
       exts = [ext("101"), ext("102", forward_always: "+441234567890")]
       ctx = with_rules(ctx(extensions: exts), [{"extension", "ext-102", "00.", "block"}])

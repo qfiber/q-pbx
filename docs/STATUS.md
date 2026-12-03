@@ -1004,7 +1004,10 @@ Kamailio gets its real config.
   delivery, the layout, three portal pages), no behaviour change; lab: the whole call suite
   60/60 with fax both ways, alert sources 6/6. Item 9 (security audit, ASVS 5.0 level 2) in
   progress: an account with two-factor on now only verifies a code at login; enrolment and
-  skipping are for accounts without it (`Core.enable_totp/3` refuses an enrolled account).
+  skipping are for accounts without it (`Core.enable_totp/3` refuses an enrolled account); rule
+  names reach FreeSWITCH without expandable characters and FreeSWITCH's `api-expansion` is off
+  (checked in the lab: `${uptime()}` ran before, refused after); special numbers are the
+  platform's alone.
 
 - Sizing (done, 2026-12-03, before 4-26): measured on 1 vCPU / 1 GB (Debian 13, no swap). The
   installer works (peak 742 MB), the call suite passes 52/53 (one recording check slower than

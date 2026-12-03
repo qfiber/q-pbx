@@ -9,10 +9,18 @@ defmodule QPBX.Core.Numbering do
 
   ## Number rules
 
-  @doc "The rule in force: the tenant's override, else the platform default, else Israel's."
+  @doc """
+  The rule in force: the tenant's override, else the platform default, else Israel's. Special
+  numbers are always the platform's: they go to the carrier as dialled and as local calls, so a
+  tenant's own list could make any number skip its plan's destination classes.
+  """
   def rule(%Scope{kind: :tenant, tenant_id: tid} = scope) do
-    Scope.run(scope, fn -> Repo.one(from r in NumberRule, where: r.tenant_id == ^tid) end) ||
-      platform_rule()
+    platform = platform_rule()
+
+    case Scope.run(scope, fn -> Repo.one(from r in NumberRule, where: r.tenant_id == ^tid) end) do
+      nil -> platform
+      own -> %{own | special_numbers: platform.special_numbers}
+    end
   end
 
   def rule(%Scope{kind: :platform}), do: platform_rule()
@@ -25,6 +33,8 @@ defmodule QPBX.Core.Numbering do
   @doc "Saves the scope's own rule (a tenant override, or the platform default)."
   def put_rule(%Scope{} = scope, attrs, actor) do
     tid = scope.tenant_id
+    # Special numbers are the platform's alone (see rule/1).
+    attrs = if tid, do: Map.drop(attrs, ["special_numbers", :special_numbers]), else: attrs
 
     Scope.run(scope, fn ->
       case Repo.one(from r in NumberRule, where: ^dynamic_tenant(tid)) do

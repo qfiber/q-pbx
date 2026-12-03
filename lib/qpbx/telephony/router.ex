@@ -257,7 +257,7 @@ defmodule QPBX.Telephony.Router do
       op: :reject,
       cause: "OUTGOING_CALL_BARRED",
       say: "ivr/ivr-not_have_permission.wav",
-      note: "dial rule: " <> (rule.name || rule.pattern),
+      note: "dial rule: " <> Helpers.fs_text(rule.name || rule.pattern),
       dial_rule: rule
     }
   end

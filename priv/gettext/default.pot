@@ -292,7 +292,7 @@ msgstr ""
 msgid "Platform admin login"
 msgstr ""
 
-#: lib/qpbx/web/controllers/totp_controller.ex:109
+#: lib/qpbx/web/controllers/totp_controller.ex:111
 #, elixir-autogen, elixir-format
 msgid "Please log in again."
 msgstr ""
@@ -347,7 +347,7 @@ msgid "Scan this code with an authenticator app, then enter the 6-digit code it 
 msgstr ""
 
 #: lib/qpbx/web/controllers/auth_html.ex:79
-#: lib/qpbx/web/controllers/totp_controller.ex:94
+#: lib/qpbx/web/controllers/totp_controller.ex:96
 #, elixir-autogen, elixir-format
 msgid "Set up two-factor authentication"
 msgstr ""
@@ -393,8 +393,8 @@ msgstr ""
 msgid "Tenants"
 msgstr ""
 
-#: lib/qpbx/web/controllers/totp_controller.ex:22
-#: lib/qpbx/web/controllers/totp_controller.ex:61
+#: lib/qpbx/web/controllers/totp_controller.ex:24
+#: lib/qpbx/web/controllers/totp_controller.ex:63
 #, elixir-autogen, elixir-format
 msgid "That code is not valid. Try the next one."
 msgstr ""
@@ -417,7 +417,7 @@ msgid "Turn on 2FA"
 msgstr ""
 
 #: lib/qpbx/web/controllers/auth_html.ex:50
-#: lib/qpbx/web/controllers/totp_controller.ex:31
+#: lib/qpbx/web/controllers/totp_controller.ex:33
 #: lib/qpbx/web/live/account/account_parts.ex:23
 #, elixir-autogen, elixir-format
 msgid "Two-factor authentication"
@@ -766,7 +766,7 @@ msgstr ""
 msgid "Analog adapter (ATA)"
 msgstr ""
 
-#: lib/qpbx/web/components/number_rule_fields.ex:55
+#: lib/qpbx/web/components/number_rule_fields.ex:56
 #, elixir-autogen, elixir-format
 msgid "Area code for short local numbers (optional, e.g. 2)"
 msgstr ""
@@ -868,7 +868,7 @@ msgstr ""
 msgid "Copy this password now. It is shown only once."
 msgstr ""
 
-#: lib/qpbx/web/components/number_rule_fields.ex:40
+#: lib/qpbx/web/components/number_rule_fields.ex:41
 #, elixir-autogen, elixir-format
 msgid "Country code (e.g. 972)"
 msgstr ""
@@ -1109,7 +1109,7 @@ msgstr ""
 msgid "IP or host name"
 msgstr ""
 
-#: lib/qpbx/web/components/number_rule_fields.ex:49
+#: lib/qpbx/web/components/number_rule_fields.ex:50
 #, elixir-autogen, elixir-format
 msgid "International prefixes, comma-separated (e.g. 00, 012, 013)"
 msgstr ""
@@ -1162,7 +1162,7 @@ msgstr ""
 msgid "Must show its own number"
 msgstr ""
 
-#: lib/qpbx/web/components/number_rule_fields.ex:44
+#: lib/qpbx/web/components/number_rule_fields.ex:45
 #, elixir-autogen, elixir-format
 msgid "National prefix (e.g. 0)"
 msgstr ""
@@ -5762,7 +5762,7 @@ msgid "Reset 2FA"
 msgstr ""
 
 #: lib/qpbx/web/controllers/auth_html.ex:114
-#: lib/qpbx/web/controllers/totp_controller.ex:56
+#: lib/qpbx/web/controllers/totp_controller.ex:58
 #, elixir-autogen, elixir-format
 msgid "Save your recovery codes"
 msgstr ""
@@ -7910,7 +7910,7 @@ msgstr ""
 msgid "days"
 msgstr ""
 
-#: lib/qpbx/web/components/number_rule_fields.ex:63
+#: lib/qpbx/web/components/number_rule_fields.ex:65
 #, elixir-autogen, elixir-format
 msgid "Special numbers, sent to the carrier as dialled (X: any digit, e.g. 1XX, *XXXX, 1700XXXXXX)"
 msgstr ""
@@ -8013,4 +8013,9 @@ msgstr ""
 #: lib/qpbx/web/live/platform/tenant_live.ex:150
 #, elixir-autogen, elixir-format
 msgid "Type %{slug} exactly to delete."
+msgstr ""
+
+#: lib/qpbx/web/components/number_rule_fields.ex:73
+#, elixir-autogen, elixir-format
+msgid "Special numbers (set by the platform): %{list}"
 msgstr ""

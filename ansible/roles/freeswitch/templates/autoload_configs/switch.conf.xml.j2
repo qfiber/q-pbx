@@ -7,5 +7,8 @@
     <param name="rtp-end-port" value="{{ qpbx_rtp_port_max }}"/>
     <param name="loglevel" value="info"/>
     <param name="dump-cores" value="no"/>
+    <!-- No ${api(args)} inside variables: Q-PBX never uses it, and a value that slipped
+         through unclean could otherwise run any FreeSWITCH command. -->
+    <param name="api-expansion" value="false"/>
   </settings>
 </configuration>

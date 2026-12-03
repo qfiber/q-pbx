@@ -31,6 +31,7 @@ defmodule QPBX.Web.NumberRuleFields do
   end
 
   attr :form, Phoenix.HTML.Form, required: true
+  attr :special, :boolean, default: true, doc: "special numbers editable (the platform's page)"
 
   def fields(assigns) do
     ~H"""
@@ -56,6 +57,7 @@ defmodule QPBX.Web.NumberRuleFields do
         dir="ltr"
       />
       <.input
+        :if={@special}
         name="rule[special_text]"
         id="rule_special_text"
         value={@form.params["special_text"]}
@@ -67,6 +69,11 @@ defmodule QPBX.Web.NumberRuleFields do
         dir="ltr"
         errors={Enum.map(@form[:special_numbers].errors, &translate_error/1)}
       />
+      <p :if={!@special} id="rule-special" class="text-sm text-muted sm:col-span-2" dir="ltr">
+        {gettext("Special numbers (set by the platform): %{list}",
+          list: Enum.join(@form.data.special_numbers || [], ", ")
+        )}
+      </p>
     </div>
     """
   end

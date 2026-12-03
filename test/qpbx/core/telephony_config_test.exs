@@ -425,6 +425,28 @@ defmodule QPBX.Core.TelephonyConfigTest do
       assert errors_on(cs)[:country_code]
     end
 
+    test "special numbers are the platform's: a tenant cannot add its own", %{
+      scope: scope,
+      platform: p
+    } do
+      {:ok, _} = Core.put_number_rule(p, %{country_code: "972", special_numbers: ["1XX"]}, @actor)
+
+      {:ok, own} =
+        Core.put_number_rule(
+          scope,
+          %{country_code: "972", area_code: "3", special_numbers: ["00XXXXXXXXXXXXX"]},
+          @actor
+        )
+
+      assert own.special_numbers == []
+      assert Core.number_rule(scope).special_numbers == ["1XX"]
+      refute QPBX.Core.Numbers.special?("00441234567890", Core.number_rule(scope))
+
+      # A row written before this rule (or by hand) changes nothing either.
+      QPBX.Repo.update!(Ecto.Changeset.change(own, special_numbers: ["00XXXXXXXXXXXXX"]))
+      assert Core.number_rule(scope).special_numbers == ["1XX"]
+    end
+
     test "class prefixes (the high-cost list is class premium)", %{platform: p} do
       {:ok, c} = Core.create_number_class(p, %{prefix: "+9725", class: "mobile"}, @actor)
 

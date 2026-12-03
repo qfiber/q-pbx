@@ -2,7 +2,7 @@ defmodule QPBX.Telephony.Router.Carrier do
   @moduledoc false
   # Calls from a carrier: the number (DID, backup numbers), its tenant, the incoming call rules
   # and how the caller shows on phones. Used through `QPBX.Telephony.Router`.
-  import QPBX.Telephony.Router.Helpers, only: [reject: 1]
+  import QPBX.Telephony.Router.Helpers, only: [fs_text: 1, reject: 1]
   alias QPBX.Core.Numbers
   alias QPBX.Telephony.Destinations
 
@@ -46,7 +46,7 @@ defmodule QPBX.Telephony.Router.Carrier do
     end
   end
 
-  defp inbound_note(r), do: "incoming rule: " <> (r.name || r.pattern || r.match)
+  defp inbound_note(r), do: "incoming rule: " <> fs_text(r.name || r.pattern || r.match)
 
   defp send_to(r, caller, ctx, did),
     do: Destinations.route(r.destination, caller, ctx, 0, Map.get(did, :number))
