@@ -685,7 +685,7 @@ Version 1.0 is phases 1 to 4 and ends with one real tenant migrated from FreePBX
    - Dial rules ("who can call what") and troubleshooting (SIP ladder, plain-language hints, registration history), both first-class.
    - Fax boxes, fax-to-email, sending from the portal and API, T.38 modes per trunk.
    - Meow: mobile wake-up through the push gateway adapter, as the FreePBX Meow Push module does it.
-   - FreePBX 17 importer: extensions, DIDs, ring groups, IVRs, voicemail boxes and greetings.
+   - FreePBX 17 importer: extensions, DIDs, ring groups, IVRs, voicemail boxes and greetings, and the hold music.
    - AppArmor profiles moved to enforce mode; load test.
    - *Done when:* a full call path (DID, time condition, IVR, ring group, recording) works and appears correctly in CDRs and webhooks, 20 consecutive 5-page faxes each way succeed, a Meow mobile app killed in the background rings within 3 seconds, and one real tenant imported from FreePBX has run in production for two weeks without a critical alert.
 5. **Grandstream provisioning**

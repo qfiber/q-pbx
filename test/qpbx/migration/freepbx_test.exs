@@ -164,4 +164,88 @@ defmodule QPBX.Migration.FreePBXTest do
 
     assert [_] = Enum.filter(items, &(&1.kind == :did))
   end
+
+  describe "music on hold" do
+    alias QPBX.Migration.FreePBX.Backup
+
+    # Raw Asterisk audio (headerless): what FreePBX keeps beside or instead of WAV.
+    defp raw(n), do: :binary.copy(<<0x7F>>, n)
+
+    defp music_backup(groups \\ nil) do
+      moh = "files/var/lib/asterisk/moh/"
+
+      files = %{
+        (moh <> "calm.wav") => FreePBXSample.wav(),
+        (moh <> "calm.ulaw") => raw(800),
+        (moh <> "calm.g729") => raw(80),
+        (moh <> "zen.ulaw") => raw(800),
+        (moh <> "acme/brand.alaw") => raw(1600),
+        (moh <> "big.ulaw") => raw(2_600_000),
+        (moh <> ".nomusic_reserved/x.wav") => FreePBXSample.wav()
+      }
+
+      files =
+        if groups,
+          do:
+            Map.new([FreePBXSample.module("Ringgroups", %{"groups" => groups})])
+            |> Map.merge(files),
+          else: files
+
+      path = FreePBXSample.write!(files)
+      on_exit(fn -> File.rm(path) end)
+      path
+    end
+
+    test "the backup's tracks: one format per track, raw ones made WAV, too large left out" do
+      {:ok, b} = Backup.read(music_backup())
+
+      assert %{"default" => [{"calm", calm}, {"zen", zen}], "acme" => [{"brand", brand}]} =
+               b.music
+
+      assert map_size(b.music) == 2
+      assert calm == FreePBXSample.wav()
+      assert Telephony.Voicemail.audio_format(zen) == "wav"
+      # mu-law and A-law decoded to 16-bit PCM, 8 kHz mono (G.711's reference values).
+      assert <<"RIFF", _::32, "WAVEfmt ", 16::little-32, 1::little-16, 1::little-16,
+               8000::little-32, 16_000::little-32, 2::little-16, 16::little-16, "data",
+               1600::little-32, _::binary>> = zen
+
+      assert Backup.wav("ulaw", <<0x00, 0x80, 0xFF>>) |> samples() == [-32_124, 32_124, 0]
+      assert Backup.wav("alaw", <<0xD5, 0x55, 0x2A>>) |> samples() == [8, -8, -32_256]
+      assert byte_size(brand) == 44 + 3200
+    end
+
+    defp samples(<<_::binary-44, data::binary>>),
+      do: for(<<s::little-signed-16 <- data>>, do: s)
+
+    test "the main class becomes the hold music; a second run leaves it", %{scope: scope} do
+      path = music_backup()
+      assert {:ok, %{items: items}} = Migration.freepbx_import(scope, path, @actor)
+
+      assert %{status: :partial, notes: ["1 more tracks in default: one plays"]} =
+               by_name(items, :prompt, "calm (hold music")
+
+      assert [%{name: "calm (hold music from FreePBX)", hold_music: true}] =
+               Enum.filter(Telephony.list_prompts(scope), & &1.hold_music)
+
+      {:ok, %{items: again}} = Migration.freepbx_import(scope, path, @actor)
+      assert %{status: :exists} = by_name(again, :prompt, "hold music: calm")
+      assert length(Telephony.list_prompts(scope)) == 2
+    end
+
+    test "the class the company's numbers and ring groups use picks the music", %{scope: scope} do
+      group = %{
+        "grpnum" => "600",
+        "strategy" => "ringall",
+        "grptime" => 15,
+        "grplist" => "201",
+        "ringing" => "acme",
+        "description" => "Sales"
+      }
+
+      {:ok, %{items: items}} = Migration.freepbx_dry_run(scope, music_backup([group]))
+      assert %{status: :new, notes: []} = by_name(items, :prompt, "brand (hold music")
+      assert Telephony.list_prompts(scope) == []
+    end
+  end
 end

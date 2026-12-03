@@ -8,7 +8,7 @@ defmodule QPBX.Migration.FreePBX.Import do
   there by number or name: left as it is, and used for destinations), `:partial` (created with
   something left out, said in the notes), `:skipped` (not carried over, said why).
 
-  Steps: recordings used by IVRs and extensions with their devices, mailboxes and greetings
+  Steps: recordings used by IVRs, the hold music, and extensions with their devices, mailboxes and greetings
   (`Import.Extensions`); ring groups, IVRs and time conditions without destinations
   (`Import.Routing`); then their destinations and the tenant's numbers (`Import.Wiring`).
   This module keeps the run's state and the helpers the steps share.
@@ -30,6 +30,7 @@ defmodule QPBX.Migration.FreePBX.Import do
       model: model
     }
     |> Extensions.prompts()
+    |> Extensions.hold_music()
     |> Extensions.extensions()
     |> Routing.ring_groups()
     |> Routing.ivrs()

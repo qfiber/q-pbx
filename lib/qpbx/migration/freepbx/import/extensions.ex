@@ -7,7 +7,17 @@ defmodule QPBX.Migration.FreePBX.Import.Extensions do
   greetings.
   """
   import QPBX.Migration.FreePBX.Import,
-    only: [create: 5, exists: 5, put_id: 4, item: 5, status: 1, e164: 3, numbers: 3, errors: 1]
+    only: [
+      create: 5,
+      create: 6,
+      exists: 5,
+      put_id: 4,
+      item: 5,
+      status: 1,
+      e164: 3,
+      numbers: 3,
+      errors: 1
+    ]
 
   alias QPBX.{Core, Telephony}
 
@@ -41,6 +51,52 @@ defmodule QPBX.Migration.FreePBX.Import.Extensions do
       id ->
         exists(st, :prompt, rid, id, name)
     end
+  end
+
+  ## Hold music
+
+  # FreePBX plays a music class per number (incoming route) and ring group ("ringing"); Q-PBX
+  # has one hold music per company: the first track of the class its numbers and groups use
+  # most ("default" when none names one), unless one is set already.
+  def hold_music(st) do
+    playing =
+      Enum.map(st.model.dids, &Map.get(&1, :music)) ++
+        Enum.map(st.model.ring_groups, & &1.ringing)
+
+    playing = Enum.reject(playing, &(&1 in [nil, "", "Ring", "none"]))
+
+    class =
+      case Enum.frequencies(playing) |> Enum.max_by(&elem(&1, 1), fn -> nil end) do
+        {c, _} -> c
+        nil -> "default"
+      end
+
+    case {st.model.music[class], Enum.find(Telephony.list_prompts(st.scope), & &1.hold_music)} do
+      {nil, _} when playing == [] ->
+        st
+
+      {nil, _} ->
+        item(st, :prompt, "hold music (#{class})", :skipped, ["its music is not in the backup"])
+
+      {_, %{} = held} ->
+        exists(st, :prompt, {:music, class}, held.id, "hold music: #{held.name}")
+
+      {tracks, nil} ->
+        set_hold_music(st, class, tracks)
+    end
+  end
+
+  defp set_hold_music(st, class, [{track, wav} | more]) do
+    name = String.slice(track, 0, 50) <> " (hold music from FreePBX)"
+    notes = if more == [], do: [], else: ["#{length(more)} more tracks in #{class}: one plays"]
+
+    upload = fn ->
+      with {:ok, p} <- Telephony.upload_prompt(st.scope, name, wav, st.actor),
+           :ok <- Telephony.set_hold_music(st.scope, p.id, st.actor),
+           do: {:ok, p}
+    end
+
+    create(st, :prompt, {:music, class}, name, upload, notes)
   end
 
   ## Extensions

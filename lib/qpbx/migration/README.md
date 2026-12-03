@@ -53,14 +53,21 @@ through Core's and Telephony's public functions; no tables of its own.
   the archive touches the disk): `modulejson/{Core,Ringgroups,Ivr,Recordings,Timeconditions,
   Voicemail,Findmefollow,Callwaiting,Callforward}.json`, `files/tmp/Devices_dump/Devices.sql`,
   `files/etc/asterisk/voicemail.conf`, recordings `files/var/lib/asterisk/sounds/<lang>/custom/*.wav`,
-  greetings `files/var/spool/asterisk/voicemail/default/<box>/{unavail,busy,temp}.wav`; at most
-  20 MB a file, 150 MB in all. CDR and CEL dumps are never read.
+  greetings `files/var/spool/asterisk/voicemail/default/<box>/{unavail,busy,temp}.wav`, music
+  on hold `files/var/lib/asterisk/moh/[<class>/]<track>.{wav,sln16,ulaw,alaw}` (one format per
+  track in that order; raw ones decoded to 16-bit PCM WAV; a track past a prompt's 5 MB once
+  decoded, or past 40 MB of music in all, left out; `music`: class => tracks, the top folder is
+  "default"); at most 20 MB a file, 150 MB in all. CDR and CEL dumps are never read.
 - `Sql.rows/2`: rows of a MySQL dump's INSERTs (the devices and their PJSIP settings).
 - `Parse.parse/1`: a plain model in FreePBX's terms; destinations (`context,exten,priority`)
   as `{:extension | :voicemail | :ring_group | :ivr | :time_condition, ref}`, `:hangup`, or
   `{:unsupported, text}` (queues, announcements, custom destinations, ...).
 - `Import.run/4` (state and shared helpers; steps in `Import.Extensions`, `Import.Routing`,
-  `Import.Wiring`): the steps, in order: recordings used by IVRs (prompts, by name); extensions
+  `Import.Wiring`): the steps, in order: recordings used by IVRs (prompts, by name); the hold
+  music (the music class the kept numbers' incoming routes and ring groups use most, else
+  "default": its first track as a prompt "<track> (hold music from FreePBX)", made the company's
+  hold music; more tracks in the class are noted; left alone when the company already has hold
+  music); extensions
   (name, outbound caller ID, ring time 5-120, call waiting, follow-me numbers copied switched
   off) each with one device whose login is the extension number and whose password is FreePBX's
   PJSIP secret (8 to 128 printable characters; otherwise a new one, in the notes); mailboxes

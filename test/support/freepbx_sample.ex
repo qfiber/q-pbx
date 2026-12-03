@@ -29,7 +29,8 @@ defmodule QPBX.Migration.FreePBXSample do
       "data" <> <<byte_size(data)::little-32>> <> data
   end
 
-  defp module(name, configs, files \\ []),
+  @doc "One module's JSON file, as the Backup module writes it (for overrides)."
+  def module(name, configs, files \\ []),
     do:
       {"modulejson/#{name}.json",
        Jason.encode!(%{

@@ -30,7 +30,8 @@ defmodule QPBX.Migration.FreePBX.Parse do
       ring_groups: ring_groups(get_in(j, ["Ringgroups", "configs", "groups"]) || []),
       ivrs: ivrs(get_in(j, ["Ivr", "configs"]) || %{}),
       time_conditions: time_conditions(get_in(j, ["Timeconditions", "configs", "tables"]) || %{}),
-      recordings: recordings(get_in(j, ["Recordings", "configs", "data"]) || [], b.sounds)
+      recordings: recordings(get_in(j, ["Recordings", "configs", "data"]) || [], b.sounds),
+      music: Map.get(b, :music, %{})
     }
   end
 
@@ -135,7 +136,8 @@ defmodule QPBX.Migration.FreePBX.Parse do
         number: to_string(d["extension"]),
         cid: blank(d["cidnum"]),
         destination: dest(d["destination"]),
-        description: blank(d["description"])
+        description: blank(d["description"]),
+        music: blank(d["mohclass"])
       }
     end
   end

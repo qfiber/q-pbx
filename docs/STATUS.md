@@ -1215,7 +1215,13 @@ Kamailio gets its real config.
   from the management network still connect; the entry removed, open again.
 - Go-live gaps closed (2026-12-03): the syslog retry queue has its test (lines kept in order
   while the server is away, sent once it answers); the same lab check opens a company portal on
-  its own address and its live page connects (the origin check that broke at go-live).
+  its own address and its live page connects (the origin check that broke at go-live). The
+  FreePBX importer brings the hold music (done by hand at go-live): the music class the
+  company's numbers and ring groups use most (FreePBX's incoming routes name one per number),
+  its first track uploaded and made the company's hold music; Asterisk's raw mu-law, A-law and
+  16 kHz files decoded to 16-bit WAV. Tests: formats and decoding (G.711 reference values), the
+  class chosen, a second run, a track too large. Checked on the production backup (on this
+  machine): five tracks out as valid PCM WAV, each company's class as FreePBX played it.
 - Spec additions from outside feedback (2026-12-03): admin pages by address (done, above),
   encrypted trunks (TLS and SRTP), agent and queue reports (phase 6), AI voice agents as
   a SIP destination (phase 12), Cisco multiplatform phones (phase 5); AWS-native deployment kept
