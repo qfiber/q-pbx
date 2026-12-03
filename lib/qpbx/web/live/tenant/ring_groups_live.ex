@@ -147,7 +147,7 @@ defmodule QPBX.Web.Tenant.RingGroupsLive do
       >
         <:col :let={g} label={gettext("Ring group")}>
           <div class="flex items-center gap-3">
-            <span class="size-9 shrink-0 rounded-[8px] bg-accent-pale text-secondary grid place-items-center text-sm font-semibold tabular-nums">
+            <span class="h-9 min-w-9 px-2 shrink-0 rounded-[8px] bg-accent-pale text-secondary grid place-items-center text-sm font-semibold tabular-nums">
               {g.number || "—"}
             </span>
             <span class="font-semibold">{g.name}</span>

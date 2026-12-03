@@ -151,7 +151,7 @@ defmodule QPBX.Web.Tenant.MyExtensionLive do
 
       <div :if={@ext} class="space-y-6">
         <header class="flex items-center gap-3">
-          <span class="size-12 shrink-0 rounded-[12px] bg-accent-pale text-secondary grid place-items-center text-lg font-semibold tabular-nums">
+          <span class="h-12 min-w-12 px-2.5 shrink-0 rounded-[12px] bg-accent-pale text-secondary grid place-items-center text-lg font-semibold tabular-nums">
             {@ext.number}
           </span>
           <div>

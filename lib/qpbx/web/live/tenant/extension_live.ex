@@ -135,7 +135,7 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
     >
       <header class="flex flex-wrap items-center justify-between gap-3 pb-2">
         <div class="flex items-center gap-3 min-w-0">
-          <span class="size-12 shrink-0 rounded-[12px] bg-accent-pale text-secondary grid place-items-center text-lg font-semibold tabular-nums">
+          <span class="h-12 min-w-12 px-2.5 shrink-0 rounded-[12px] bg-accent-pale text-secondary grid place-items-center text-lg font-semibold tabular-nums">
             {@ext.number}
           </span>
           <div class="min-w-0">
