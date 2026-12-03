@@ -96,6 +96,11 @@ register again within seconds (`registered` again). A phone that never comes bac
   its registrar, answering 401/407 with the registration's credentials); else to the phone
   registered as the R-URI (`user@tenant-domain`).
 - From a registration trunk's carrier: R-URI user = the trunk id Kamailio registered as.
+- IPv6 carriers: an IP trunk's IPv6 addresses go to the dispatcher in brackets (Kamailio sends
+  from its IPv6 socket); calls arriving over IPv6 go to FreeSWITCH's IPv6 profile. A
+  registration trunk at an IPv6 registrar is added with `socket` and `contact_addr` set to the
+  service IPv6 (`service_ipv6/0`, from `QPBX_SERVICE_IPS`), so it registers from it and the
+  carrier sends its calls there.
 - From an IP trunk's carrier: source address in the dispatcher.
 - Else a phone: digest auth with the tenant domain as realm; the From user must be the
   authenticated user. REGISTER the same (To user).

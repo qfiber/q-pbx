@@ -182,6 +182,37 @@ defmodule QPBX.EdgeTest do
     assert_received {:rpc, "uac.reg_add", _}
   end
 
+  test "a registration trunk at an IPv6 registrar registers from the service IPv6", %{
+    platform: p
+  } do
+    Application.put_env(
+      :qpbx,
+      QPBX.Edge,
+      Keyword.put(Application.get_env(:qpbx, QPBX.Edge), :service_ips, [
+        "192.0.2.1",
+        "2001:db8::1"
+      ])
+    )
+
+    {:ok, trunk} =
+      Core.create_trunk(
+        p,
+        %{
+          name: "V6",
+          auth_mode: "registration",
+          username: "acct",
+          password: "s3cret",
+          addresses: [%{host: "2001:db8::50", port: 5060, transport: "udp"}]
+        },
+        @actor
+      )
+
+    rec = Registrations.record(Core.registration_trunks() |> Enum.find(&(&1.id == trunk.id)))
+    assert rec["auth_proxy"] == "sip:[2001:db8::50]:5060"
+    assert rec["socket"] == "udp:[2001:db8::1]:5060"
+    assert rec["contact_addr"] == "[2001:db8::1]:5060"
+  end
+
   test "without a configured Kamailio nothing is sent" do
     Application.put_env(:qpbx, QPBX.Edge, [])
     assert :ok = QPBX.Edge.reload("domains")

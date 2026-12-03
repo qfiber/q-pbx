@@ -73,7 +73,8 @@ defmodule QPBX.Core.TelephonySnapshot do
   @doc "Platform data: every trunk by id, emergency routes, destination class prefixes."
   def platform do
     %{
-      trunks: Map.new(Repo.all(from(t in Trunk)), &{&1.id, &1}),
+      # With their addresses: an IPv6 carrier is called through FreeSWITCH's IPv6 profile.
+      trunks: Map.new(Repo.all(from(t in Trunk, preload: :addresses)), &{&1.id, &1}),
       emergency: Repo.all(from e in EmergencyRoute, where: e.enabled),
       classes: Repo.all(from c in NumberClass, select: {c.prefix, c.class}),
       default_rule:

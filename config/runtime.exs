@@ -44,7 +44,8 @@ if config_env() == :prod do
   config :qpbx, QPBX.Edge,
     jsonrpc_url: System.get_env("QPBX_KAMAILIO_JSONRPC_URL", "http://127.0.0.1:5071/RPC"),
     # Kamailio sends it with its registration reports (POST /internal/kamailio/registration).
-    event_secret: System.get_env("QPBX_KAMAILIO_EVENT_SECRET")
+    event_secret: System.get_env("QPBX_KAMAILIO_EVENT_SECRET"),
+    service_ips: String.split(System.get_env("QPBX_SERVICE_IPS", ""), ",", trim: true)
 
   # Seconds; can only lower the 15-minute idle timeout (QPBX.Core.Sessions caps it).
   if idle = System.get_env("QPBX_SESSION_IDLE_TIMEOUT"),

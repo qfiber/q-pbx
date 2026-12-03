@@ -62,6 +62,38 @@ defmodule QPBX.Core.Trunk do
       sort_param: :addresses_sort,
       drop_param: :addresses_drop
     )
+    |> validate_one_family()
+  end
+
+  @doc """
+  An IPv6 carrier: its addresses are IPv6 addresses (a trunk is one family, so failing over
+  between its addresses never changes the family a call's media was offered in). Called over
+  FreeSWITCH's IPv6 profile; host names are taken as IPv4.
+  """
+  def ipv6?(%{addresses: [_ | _] = addresses}),
+    do: Enum.all?(addresses, &(family(&1.host) == :v6))
+
+  def ipv6?(_), do: false
+
+  defp validate_one_family(cs) do
+    hosts =
+      for %{action: a} = acs <- get_change(cs, :addresses, []),
+          a != :replace,
+          host = get_field(acs, :host),
+          is_binary(host),
+          do: family(host)
+
+    if :v6 in hosts and Enum.any?(hosts, &(&1 != :v6)),
+      do:
+        add_error(cs, :addresses, "IPv6 and IPv4 addresses (or host names) cannot share a trunk"),
+      else: cs
+  end
+
+  defp family(host) do
+    case :inet.parse_strict_address(String.to_charlist(host)) do
+      {:ok, {_, _, _, _, _, _, _, _}} -> :v6
+      _ -> :v4
+    end
   end
 
   defp require_when(cs, field, value, required),

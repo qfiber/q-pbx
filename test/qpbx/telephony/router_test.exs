@@ -246,6 +246,17 @@ defmodule QPBX.Telephony.RouterTest do
       assert a.dial =~ "sofia/qpbx/+972501234567@127.0.0.1:5060"
     end
 
+    test "an IPv6 carrier is called through FreeSWITCH's IPv6 profile" do
+      ctx =
+        ctx(
+          extensions: [ext("101"), ext("102", forward_always: "+972501234567")],
+          trunks: [trunk("partner", 1, addresses: [%{host: "2001:db8::50"}]), trunk("cellcom", 2)]
+        )
+
+      a = from_phone("102", ctx)
+      assert a.dial =~ "sofia/qpbx6/+972501234567@127.0.0.1:5060"
+    end
+
     test "special numbers go to the carrier as dialled, through the route for any number" do
       ctx =
         ctx(routes: [route(["partner"], prefixes: ["+97250"]), route(["cellcom"], position: 1)])

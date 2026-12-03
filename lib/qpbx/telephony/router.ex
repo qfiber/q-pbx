@@ -17,7 +17,7 @@ defmodule QPBX.Telephony.Router do
   number (DID, backup numbers, its destination), and the extension features: do not disturb,
   call waiting, forwarding (always, busy, no answer) and follow-me.
   """
-  alias QPBX.Core.Numbers
+  alias QPBX.Core.{Numbers, Trunk}
   alias QPBX.Telephony.{Destinations, DeviceFamilies}
 
   @max_hops 5
@@ -305,7 +305,7 @@ defmodule QPBX.Telephony.Router do
 
     %{
       op: :dial,
-      dial: leg(vars, "sofia/qpbx/#{number}@127.0.0.1:5060"),
+      dial: leg(vars, "sofia/#{carrier_profile(trunk)}/#{number}@127.0.0.1:5060"),
       timeout: 60,
       trunk_call: meta,
       # Its trunk's own settings (a fax's T.38 mode and ECM).
@@ -613,6 +613,9 @@ defmodule QPBX.Telephony.Router do
     if legs == [], do: nil, else: globals(caller) <> Enum.join(legs, ",")
   end
 
+  # FreeSWITCH's profile for a carrier: its media in the carrier's address family.
+  defp carrier_profile(trunk), do: if(Trunk.ipv6?(trunk), do: "qpbx6", else: "qpbx")
+
   @doc false
   def device_legs(ext, t) do
     for d <- ext.devices,
@@ -646,7 +649,7 @@ defmodule QPBX.Telephony.Router do
             "qpbx_direction" => "outbound",
             "qpbx_callee" => number
           },
-          "sofia/qpbx/#{Numbers.carrier_number(route, number)}@127.0.0.1:5060"
+          "sofia/#{carrier_profile(trunk)}/#{Numbers.carrier_number(route, number)}@127.0.0.1:5060"
         )
       ]
     else

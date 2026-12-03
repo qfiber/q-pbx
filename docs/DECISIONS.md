@@ -2,6 +2,17 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-03: Work with the image's UFW, not around it
+
+What: when a server runs UFW (some providers' Debian images enable it, allowing SSH only), the
+firewall role opens Q-PBX's ports in it: 80 and 443/tcp, 5060, 5061/tcp and the audio range.
+nftables stays the firewall that decides who may use them (management IPs, bans, allowlists).
+Why: UFW's rules apply on top of ours and it returns on every reboot, shutting out the portal,
+SIP and audio. The owner chose to integrate with the system's firewall rather than switch it
+off.
+Rejected: disabling UFW (removes a protection an admin may rely on); UFW as the only firewall
+(no named sets for bans and allowlists).
+
 ## 2026-12-03: IPv6 phones through a second FreeSWITCH profile, picked by their registration
 
 What: when the server has an IPv6 service address, FreeSWITCH gets a second SIP profile `qpbx6`
@@ -16,6 +27,15 @@ Rejected: two `rtp-ip` values in one profile (FreeSWITCH would still offer IPv4 
 phone); dialling every phone through both profiles at once with Kamailio refusing the wrong
 family (a busy phone's result could be lost behind the other leg's refusal); a media relay
 (rtpengine), planned with WebRTC, not needed for this.
+
+Added the same day: a trunk is one address family (its IPv6 addresses make it an IPv6 carrier,
+called through `qpbx6`; mixing families in one trunk is refused, because Kamailio fails over
+between a trunk's addresses after FreeSWITCH has offered the media). Host names count as IPv4:
+a carrier on IPv6 is given by its IPv6 addresses (Kamailio resolves a name to its IPv4 address
+first; a name with IPv6 records only is not supported; `dns_try_ipv6=no` cannot enforce IPv4,
+since it also stops Kamailio sending to IPv6 addresses written out). Rejected: an "address family" setting per
+trunk (one more field that can contradict the addresses); resolving host names in the app
+(Kamailio resolves them itself and could pick the other family).
 
 ## 2026-12-03: Admin pages by address are a firewall scope, enforced by the app
 

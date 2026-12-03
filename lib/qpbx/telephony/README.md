@@ -69,7 +69,8 @@ IPv6), because it offers one media address per call and picks IPv6 by itself onl
 Kamailio sends calls that arrive over IPv6 to 5082. `device_contact/3` (`DeviceFamilies`, an ETS
 table fed by Edge's registration reports and its startup sync) remembers the logins registered
 over IPv6; `Router.device_legs/2` dials those through `qpbx6`, every other one through `qpbx`.
-Carriers are dialled over IPv4 (an IPv6-only carrier is not supported yet).
+Carriers whose addresses are IPv6 (`QPBX.Core.Trunk.ipv6?/1`) are dialled through `qpbx6`
+too; the others through `qpbx`.
 Cancels (`timeout`, `caller_gone`) only when the wake-up woke something (or its answer has not
 come yet). Ring groups dial members' phones directly: no wake-up there.
 

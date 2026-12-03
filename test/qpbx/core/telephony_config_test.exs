@@ -454,7 +454,7 @@ defmodule QPBX.Core.TelephonyConfigTest do
             name: "IP",
             auth_mode: "ip",
             addresses: [
-              %{host: "192.0.2.80", priority: 1},
+              %{host: "2001:db8::4", priority: 1},
               %{host: "2001:db8::5", port: 5080, transport: "tcp", priority: 2}
             ]
           },
@@ -482,7 +482,7 @@ defmodule QPBX.Core.TelephonyConfigTest do
         )
 
       assert [
-               [sid, "sip:192.0.2.80:5060", 99, attrs],
+               [sid, "sip:[2001:db8::4]:5060", 99, attrs],
                [sid, "sip:[2001:db8::5]:5080;transport=tcp", 98, _]
              ] = rows
 

@@ -114,7 +114,9 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   has a database-generated `edge_id` (Kamailio's dispatcher set). Delete is refused while a
   route or emergency route uses it. Addresses are nested (`addresses: [...]`); an address of
   an IP-authenticated trunk may belong to one IP trunk only, across tenants. Passwords are
-  encrypted.
+  encrypted. A trunk is one address family: IPv6 addresses and IPv4 ones (or host names, taken
+  as IPv4) cannot share it; `Trunk.ipv6?/1` (its addresses are IPv6) makes it an IPv6 carrier,
+  called over FreeSWITCH's IPv6 profile and registered from the service IPv6 address.
 - DIDs: platform `create_did/3`, `update_did/4` (moving tenants clears the destination; backup
   numbers move along), `delete_did/3`; tenant `set_did_destination/4` (a destination, below;
   not on backup numbers); `list_dids/1`, `get_did!/2`, `change_did/2`,

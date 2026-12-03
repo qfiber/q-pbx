@@ -5,6 +5,7 @@ is its own straight-line file):
   call_phone.xml        a phone (digest challenge, then -au/-ap), talks silently
   call_phone_audio.xml  the same, playing SIPp's G.711 sample (voicemail)
   call_carrier.xml      a carrier (no auth)
+  call_carrier_audio.xml  the same, playing SIPp's G.711 sample
   call_phone_noack.xml  a phone that never confirms the answer (no ACK; run with -nd): the
                         "32-second drop" behind a broken NAT or SIP ALG
   call_carrier_keys1/2/3/3slow_audio.xml  a carrier that presses keys once answered (SIP
@@ -40,7 +41,7 @@ From: <sip:[service]@[$domain]>;tag=[pid]uac[call_number]
 To: <sip:[$to]@[$domain]>
 Call-ID: [call_id]
 CSeq: {cseq} INVITE
-Contact: <sip:[service]@[local_ip]:[local_port]>
+Contact: <sip:[service]@[local_ip]:[local_port];transport=[transport]>
 {"[authentication]" + chr(10) if auth else ""}Max-Forwards: 70
 Content-Type: application/sdp
 Content-Length: [len]
@@ -148,7 +149,8 @@ def scenario(name, auth, audio, keys=None, noack=False):
 
 
 here = os.path.dirname(os.path.abspath(__file__))
-for name, auth, audio in [("call_phone", True, False), ("call_phone_audio", True, True), ("call_carrier", False, False)]:
+for name, auth, audio in [("call_phone", True, False), ("call_phone_audio", True, True), ("call_carrier", False, False),
+                          ("call_carrier_audio", False, True)]:
     open(os.path.join(here, name + ".xml"), "w").write(scenario(name, auth, audio))
 open(os.path.join(here, "call_phone_noack.xml"), "w").write(scenario("call_phone_noack", True, False, noack=True))
 # "_audio": SIPp plays the sample through a raw socket, which needs root (run.py adds sudo).

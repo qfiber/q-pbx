@@ -86,3 +86,25 @@
     mode: "0644"
     validate: apparmor_parser -Q %s
   notify: [Load AppArmor profile qpbx-fwd, Restart qpbx-fwd]
+
+# Some providers' Debian images enable UFW, which allows only SSH and comes
+# back on every reboot. Its rules apply on top of ours, so a server running it gets Q-PBX's
+# ports opened there too; nftables above still decides who may use them.
+- name: UFW in use
+  ansible.builtin.command: ufw status
+  register: nftables_ufw
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Q-PBX ports open in UFW
+  ansible.builtin.command: "ufw allow {{ item.port }} comment 'Q-PBX {{ item.what }}'"
+  loop:
+    - { port: 80/tcp, what: "HTTP (certificates)" }
+    - { port: 443/tcp, what: "portal and API" }
+    - { port: "5060", what: "SIP" }
+    - { port: 5061/tcp, what: "SIP TLS" }
+    - { port: "{{ qpbx_rtp_port_min }}:{{ qpbx_rtp_port_max }}/udp", what: "audio" }
+  register: nftables_ufw_rules
+  changed_when: "'Rule added' in nftables_ufw_rules.stdout"
+  when: "nftables_ufw.rc == 0 and 'Status: active' in nftables_ufw.stdout"

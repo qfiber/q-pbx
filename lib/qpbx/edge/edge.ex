@@ -120,6 +120,9 @@ defmodule QPBX.Edge do
       do: "::"
   end
 
+  @doc "The server's service IPv6 address (`QPBX_SERVICE_IPS`), or nil."
+  def service_ipv6, do: Enum.find(config()[:service_ips] || [], &String.contains?(&1, ":"))
+
   ## Bans
 
   @doc """

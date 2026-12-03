@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="ISO-8859-1" ?>
+<!-- A carrier's registrar: accepts one REGISTER without a challenge, logs "CONTACT <contact>",
+     and stops. -->
+<scenario name="reg_accept">
+  <recv request="REGISTER">
+    <action>
+      <ereg regexp=".*" search_in="hdr" header="Contact:" check_it="true" assign_to="contact" />
+      <log message="CONTACT [$contact]" />
+    </action>
+  </recv>
+  <send><![CDATA[
+SIP/2.0 200 OK
+[last_Via:]
+[last_From:]
+[last_To:];tag=[pid]reg[call_number]
+[last_Call-ID:]
+[last_CSeq:]
+[last_Contact:];expires=300
+Content-Length: 0
+
+]]></send>
+</scenario>
