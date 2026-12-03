@@ -73,7 +73,7 @@ defmodule QPBX.Core.PlatformSettings do
     |> update_change(:smtp_host, &(&1 && String.trim(&1)))
     |> validate_number(:smtp_port, greater_than: 0, less_than: 65_536)
     |> validate_format(:smtp_host, ~r/^[A-Za-z0-9.-]+$/)
-    |> validate_format(:mail_from, ~r/^[^@\s]+@[^@\s]+\.[^@\s]+$/)
+    |> QPBX.Core.Formats.validate_email(:mail_from)
     |> validate_inclusion(:captcha_provider, @captcha_providers)
     |> validate_length(:smtp_username, max: 200)
     |> validate_length(:captcha_site_key, max: 200)

@@ -103,4 +103,22 @@ defmodule QPBX.Core.InboundRulesTest do
     assert {:error, cs} = rule(c, %{match: "everyone", action: "allow"})
     assert cs.errors[:pattern]
   end
+
+  test "rules are audited: created and deleted, with what the rule was", c do
+    {:ok, r} =
+      rule(c, %{match: "number", pattern: "0501234567", action: "block", name: "Spammer"})
+
+    {:ok, _} = Core.delete_inbound_rule(c.s, r, @actor)
+
+    assert [
+             {"inbound_rule.create", %{"name" => "Spammer"}},
+             {"inbound_rule.delete", %{"name" => "Spammer", "action" => "block"}}
+           ] =
+             Repo.all(
+               from a in QPBX.Core.AuditLog,
+                 where: a.target_id == ^r.id,
+                 order_by: a.inserted_at,
+                 select: {a.action, a.changes}
+             )
+  end
 end

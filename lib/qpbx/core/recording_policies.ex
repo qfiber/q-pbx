@@ -7,7 +7,7 @@ defmodule QPBX.Core.RecordingPolicies do
   the tenant's plan includes it (feature `recording`).
   """
   import Ecto.Query
-  alias QPBX.Core.{Extension, OutboundRoute, RecordingPolicy, Scope}
+  alias QPBX.Core.{Extension, OutboundRoute, Owned, RecordingPolicy, Scope}
   alias QPBX.Repo
 
   @modes ~w(always never on_demand)
@@ -89,16 +89,8 @@ defmodule QPBX.Core.RecordingPolicies do
   defp own(tid, "route", id), do: exists(OutboundRoute, tid, id)
   defp own(_, _, _), do: {:error, :not_found}
 
-  defp exists(schema, tid, id) when is_binary(id) do
-    with {:ok, id} <- Ecto.UUID.cast(id),
-         true <- Repo.exists?(from r in schema, where: r.id == ^id and r.tenant_id == ^tid) do
-      :ok
-    else
-      _ -> {:error, :not_found}
-    end
-  end
-
-  defp exists(_, _, _), do: {:error, :not_found}
+  defp exists(schema, tid, id),
+    do: if(Owned.owned?(schema, tid, id), do: :ok, else: {:error, :not_found})
 
   @doc "The mode for a call (pure): the called extension, the calling one, the route, the tenant."
   def mode_for(policies, called_ext, calling_ext, route_id) do

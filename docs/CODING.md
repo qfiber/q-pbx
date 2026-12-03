@@ -123,7 +123,9 @@ here in the same change.
 | Need | Use |
 | --- | --- |
 | Tenant transaction under RLS | `Core.Scope.run/2` |
-| Audited insert, update, delete; announce a change | `Core.Changes` |
+| Audited insert, update, save, delete; announce a change | `Core.Changes` |
+| An id a tenant typed is that tenant's row | `Core.Owned.validate/5`, `owned?/3` |
+| An email address; a short number (extension, group, parking) | `Core.Formats` |
 | Audit entry by hand | `Core.Audit` |
 | Phone numbers: check, convert, classify | `Core.E164`, `Core.Numbers` |
 | Extension or group number free in the tenant | `Core.Dialable.free/4` |
@@ -174,10 +176,12 @@ its tests; tick it off here when it lands.
    `socket.assigns` is plain Elixir; a wrapper would hide more than it saves. Most "copied"
    `*_label` and `*_tone` helpers map different things (device kinds, mailbox greetings,
    delivery states) and stay with their page.
-4. [ ] **Core:**
-   - One ownership check (7 copies of `Repo.exists?` by tenant).
-   - Audited writes in `dial_rules`, `inbound_rules` and three others go through `Core.Changes`.
-   - One number-regex check in `Dialable`; one email check (4 regexes with different anchors).
+4. [x] **Core** (2026-12-03): `Core.Owned` for 6 ownership checks; dial and inbound rules
+   write through `Core.Changes` (new `save/3`), now tested for their audit entries;
+   `Core.Formats` for 6 email checks (three let a trailing newline through) and 4 short-number
+   checks. Not changed on purpose: the audited writes in `own_account` (a transaction that keeps
+   secrets out of the log), `sessions` (no line when nothing ended) and `webhooks` (outside
+   Core, through `Core.audit/4`); the two checks in `Dialable` (a number taken, not ownership).
 5. [ ] **Network and API:**
    - One CIDR implementation (`Integrations.Address` and `Firewall.CIDR` do the same math).
    - `CIDR.parse_ip/1` for the 7 ad-hoc `:inet.parse_*` calls.

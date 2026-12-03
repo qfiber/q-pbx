@@ -22,7 +22,6 @@ defmodule QPBX.Web.ErrorMessages do
       dgettext_noop("errors", "1 to 3 digits, e.g. 972"),
       dgettext_noop("errors", "12 hex digits"),
       dgettext_noop("errors", "2 to 6 digits"),
-      dgettext_noop("errors", "2 to 6 digits, not starting with 0"),
       dgettext_noop("errors", "4 to 10 digits"),
       dgettext_noop("errors", "already used on this extension (or its login is taken)"),
       dgettext_noop("errors", "an address is already used by another IP trunk"),

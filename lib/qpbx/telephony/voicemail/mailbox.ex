@@ -20,7 +20,7 @@ defmodule QPBX.Telephony.Voicemail.Mailbox do
     mb
     |> cast(attrs, [:enabled, :pin, :email, :attach_audio])
     |> update_change(:email, &(&1 && String.trim(&1)))
-    |> validate_format(:email, ~r/\A[^\s@]+@[^\s@]+\.[^\s@]+\z/)
+    |> QPBX.Core.Formats.validate_email(:email)
     |> validate_length(:email, max: 254)
     |> validate_format(:pin, ~r/\A\d{4,10}\z/, message: "4 to 10 digits")
     |> validate_pin_strength()

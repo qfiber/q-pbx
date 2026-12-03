@@ -10,7 +10,7 @@ defmodule QPBX.Core.InboundRules do
   next to allow rules. Internal calls never meet these rules.
   """
   import Ecto.Query
-  alias QPBX.Core.{Changes, Destination, DialPattern, Did, InboundRule, Scope}
+  alias QPBX.Core.{Changes, Destination, DialPattern, Did, InboundRule, Owned, Scope}
   alias QPBX.Repo
 
   def list(%Scope{kind: :tenant, tenant_id: tid} = scope),
@@ -46,7 +46,7 @@ defmodule QPBX.Core.InboundRules do
         actor
       ) do
     scope
-    |> Scope.run(fn -> r |> Repo.delete() |> audited(actor, "inbound_rule.delete") end)
+    |> Scope.run(fn -> Changes.delete(r, actor, "inbound_rule.delete", summary(r)) end)
     |> Changes.announce(tid, "inbound_rules")
   end
 
@@ -57,28 +57,13 @@ defmodule QPBX.Core.InboundRules do
     |> Scope.run(fn ->
       cs
       |> Destination.validate(tid)
-      |> own_number(tid)
-      |> Repo.insert_or_update()
-      |> audited(actor, action)
+      |> Owned.validate(:did_id, Did, tid)
+      |> Changes.save(actor, action)
     end)
     |> Changes.announce(tid, "inbound_rules")
   end
 
-  # The number must be the tenant's.
-  defp own_number(cs, tid) do
-    Ecto.Changeset.validate_change(cs, :did_id, fn :did_id, id ->
-      if Repo.exists?(from d in Did, where: d.id == ^id and d.tenant_id == ^tid),
-        do: [],
-        else: [did_id: "is not this tenant's"]
-    end)
-  end
-
-  defp audited({:ok, r} = ok, actor, action) do
-    QPBX.Core.audit(actor, action, r, Map.take(r, [:did_id, :match, :pattern, :action, :name]))
-    ok
-  end
-
-  defp audited(other, _actor, _action), do: other
+  defp summary(r), do: Map.take(r, [:did_id, :match, :pattern, :action, :name])
 
   ## Deciding
 

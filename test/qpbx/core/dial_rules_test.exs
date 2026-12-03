@@ -108,4 +108,27 @@ defmodule QPBX.Core.DialRulesTest do
     assert {:error, :unknown_preset} =
              Core.apply_dial_preset(c.s, "x", "tenant", nil, names, @actor)
   end
+
+  test "rules are audited: what changed on create and update, what it was on delete", c do
+    {:ok, r} = rule(c.s, %{pattern: "05XXXXXXXX", action: "block", name: "Mobiles"})
+    {:ok, r} = Core.update_dial_rule(c.s, r, %{action: "allow"}, @actor)
+    {:ok, _} = Core.delete_dial_rule(c.s, r, @actor)
+
+    entries =
+      Repo.all(
+        from a in QPBX.Core.AuditLog,
+          where: a.target_id == ^r.id,
+          order_by: a.inserted_at,
+          select: {a.action, a.changes, a.tenant_id}
+      )
+
+    assert [
+             {"dial_rule.create", %{"pattern" => "05XXXXXXXX"}, tid},
+             {"dial_rule.update", %{"action" => "allow"} = upd, tid},
+             {"dial_rule.delete", %{"name" => "Mobiles", "action" => "allow"}, tid}
+           ] = entries
+
+    assert tid == c.t.id
+    refute Map.has_key?(upd, "pattern")
+  end
 end

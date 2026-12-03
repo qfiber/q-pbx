@@ -11,9 +11,7 @@ defmodule QPBX.Core.Destination do
   nowhere: the call is refused.
   """
   import Ecto.Changeset
-  import Ecto.Query
-  alias QPBX.Core.{E164, Extension, FaxBox, Ivr, RingGroup, TimeCondition}
-  alias QPBX.Repo
+  alias QPBX.Core.{E164, Extension, FaxBox, Ivr, Owned, RingGroup, TimeCondition}
 
   @types ~w(extension voicemail ring_group time_condition ivr fax_box external hangup)
 
@@ -35,19 +33,28 @@ defmodule QPBX.Core.Destination do
 
     case get_field(cs, t) do
       type when type in ~w(extension voicemail) ->
-        cs |> validate_required([i]) |> put_change(n, nil) |> own(Extension, i, tenant_id)
+        cs
+        |> validate_required([i])
+        |> put_change(n, nil)
+        |> Owned.validate(i, Extension, tenant_id)
 
       "ring_group" ->
-        cs |> validate_required([i]) |> put_change(n, nil) |> own(RingGroup, i, tenant_id)
+        cs
+        |> validate_required([i])
+        |> put_change(n, nil)
+        |> Owned.validate(i, RingGroup, tenant_id)
 
       "time_condition" ->
-        cs |> validate_required([i]) |> put_change(n, nil) |> own(TimeCondition, i, tenant_id)
+        cs
+        |> validate_required([i])
+        |> put_change(n, nil)
+        |> Owned.validate(i, TimeCondition, tenant_id)
 
       "ivr" ->
-        cs |> validate_required([i]) |> put_change(n, nil) |> own(Ivr, i, tenant_id)
+        cs |> validate_required([i]) |> put_change(n, nil) |> Owned.validate(i, Ivr, tenant_id)
 
       "fax_box" ->
-        cs |> validate_required([i]) |> put_change(n, nil) |> own(FaxBox, i, tenant_id)
+        cs |> validate_required([i]) |> put_change(n, nil) |> Owned.validate(i, FaxBox, tenant_id)
 
       "external" ->
         cs |> validate_required([n]) |> E164.validate(n) |> put_change(i, nil)
@@ -55,13 +62,5 @@ defmodule QPBX.Core.Destination do
       _ ->
         cs |> put_change(i, nil) |> put_change(n, nil)
     end
-  end
-
-  defp own(cs, schema, field, tid) do
-    id = get_field(cs, field)
-
-    if is_nil(id) or Repo.exists?(from r in schema, where: r.id == ^id and r.tenant_id == ^tid),
-      do: cs,
-      else: add_error(cs, field, "is not this tenant's")
   end
 end

@@ -20,6 +20,12 @@ defmodule QPBX.Core.Changes do
     end
   end
 
+  @doc "`insert/3` for a new record, `update/3` for a stored one."
+  def save(%Ecto.Changeset{data: %{__meta__: %{state: :built}}} = cs, actor, action),
+    do: insert(cs, actor, action)
+
+  def save(cs, actor, action), do: update(cs, actor, action)
+
   def delete(rec, actor, action, summary \\ %{}) do
     with {:ok, rec} <- Repo.delete(rec) do
       Repo.insert!(Audit.entry(actor, action, rec, summary))

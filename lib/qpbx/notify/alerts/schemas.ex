@@ -142,9 +142,7 @@ defmodule QPBX.Notify.Alerts.Channel do
   defp validate_address(cs) do
     case get_field(cs, :kind) do
       "email" ->
-        validate_format(cs, :address, ~r/^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-          message: "must be a valid email"
-        )
+        QPBX.Core.Formats.validate_email(cs, :address)
 
       "webhook" ->
         validate_format(cs, :address, ~r{\Ahttps://}i, message: "must start with https://")

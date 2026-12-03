@@ -990,8 +990,11 @@ Kamailio gets its real config.
   CI and `mix precommit` run the tests with warnings as errors. Item 3 done: signed-in pages
   render `<Layouts.app flash={@flash} {@shell}>`, one local-time and duration formatter, one
   empty-field rule and one import status chip (the FreePBX import's skipped rows now read "Not
-  imported", like the CSV import's); checked in the lab with the portal screenshots. Next:
-  roadmap item 4 (Core).
+  imported", like the CSV import's); checked in the lab with the portal screenshots. Item 4
+  done: `Core.Owned` (ownership of typed ids), rules audited through `Core.Changes` (an update's
+  entry now lists what changed), `Core.Formats` (email, short numbers; the email checks that
+  accepted a trailing newline are gone, and the remaining forms say "must be a valid email").
+  Next: roadmap item 5 (network and API).
 
 - Sizing (done, 2026-12-03, before 4-26): measured on 1 vCPU / 1 GB (Debian 13, no swap). The
   installer works (peak 742 MB), the call suite passes 52/53 (one recording check slower than

@@ -11,7 +11,7 @@ defmodule QPBX.Core.DialRules do
   Emergency numbers do not reach the rules.
   """
   import Ecto.Query
-  alias QPBX.Core.{Changes, DialGroup, DialPattern, DialRule, Extension, Scope}
+  alias QPBX.Core.{Changes, DialGroup, DialPattern, DialRule, Extension, Owned, Scope}
   alias QPBX.Repo
 
   ## Reading
@@ -45,7 +45,7 @@ defmodule QPBX.Core.DialRules do
     cs = DialRule.changeset(%DialRule{tenant_id: tid}, attrs, QPBX.Core.number_rule(scope))
 
     scope
-    |> Scope.run(fn -> owned(cs, tid) |> Repo.insert() |> audited(actor, "dial_rule.create") end)
+    |> Scope.run(fn -> cs |> owned(tid) |> Changes.insert(actor, "dial_rule.create") end)
     |> Changes.announce(tid, "dial_rules")
   end
 
@@ -53,13 +53,13 @@ defmodule QPBX.Core.DialRules do
     cs = DialRule.changeset(rule, attrs, QPBX.Core.number_rule(scope))
 
     scope
-    |> Scope.run(fn -> owned(cs, tid) |> Repo.update() |> audited(actor, "dial_rule.update") end)
+    |> Scope.run(fn -> cs |> owned(tid) |> Changes.update(actor, "dial_rule.update") end)
     |> Changes.announce(tid, "dial_rules")
   end
 
   def delete_rule(%Scope{kind: :tenant, tenant_id: tid} = scope, %DialRule{} = rule, actor) do
     scope
-    |> Scope.run(fn -> rule |> Repo.delete() |> audited(actor, "dial_rule.delete") end)
+    |> Scope.run(fn -> Changes.delete(rule, actor, "dial_rule.delete", summary(rule)) end)
     |> Changes.announce(tid, "dial_rules")
   end
 
@@ -72,24 +72,13 @@ defmodule QPBX.Core.DialRules do
           _ -> Extension
         end
 
-      if Repo.exists?(from r in schema, where: r.id == ^id and r.tenant_id == ^tid),
+      if Owned.owned?(schema, tid, id),
         do: [],
         else: [target_id: "is not this tenant's"]
     end)
   end
 
-  defp audited({:ok, record} = ok, actor, action) do
-    QPBX.Core.audit(
-      actor,
-      action,
-      record,
-      Map.take(record, [:pattern, :action, :name, :target_type, :target_id])
-    )
-
-    ok
-  end
-
-  defp audited(other, _actor, _action), do: other
+  defp summary(rule), do: Map.take(rule, [:pattern, :action, :name, :target_type, :target_id])
 
   ## Groups
 

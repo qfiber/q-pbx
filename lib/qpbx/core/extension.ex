@@ -41,10 +41,7 @@ defmodule QPBX.Core.Extension do
     ext
     |> cast(attrs, @fields)
     |> validate_required([:number, :name])
-    # 2 to 6 digits, not starting with 0 (0 dials out in most countries) or * (feature codes).
-    |> validate_format(:number, ~r/\A[1-9]\d{1,5}\z/,
-      message: "2 to 6 digits, not starting with 0"
-    )
+    |> QPBX.Core.Formats.validate_short_number(:number)
     |> validate_length(:name, max: 100)
     |> E164.validate(:external_caller_id)
     |> E164.validate_target(:forward_always)

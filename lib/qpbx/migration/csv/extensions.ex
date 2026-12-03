@@ -8,6 +8,7 @@ defmodule QPBX.Migration.CSV.Extensions do
   """
   import QPBX.Migration.CSV.Rows
   alias QPBX.{Core, Telephony}
+  alias QPBX.Core.Formats
   alias QPBX.Migration.CSV
 
   @columns ~w(number name caller_id sip_password mac voicemail voicemail_pin voicemail_email
@@ -181,7 +182,7 @@ defmodule QPBX.Migration.CSV.Extensions do
       do: [],
       else: ["voicemail_pin: 4 to 10 digits"]
     ) ++
-      if(email == "" or Regex.match?(~r/\A[^\s@]+@[^\s@]+\.[^\s@]+\z/, email),
+      if(email == "" or Formats.email?(email),
         do: [],
         else: ["voicemail_email: #{inspect(email)} is not an email address"]
       )

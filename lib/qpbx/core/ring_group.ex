@@ -102,9 +102,7 @@ defmodule QPBX.Core.RingGroup do
     |> validate_inclusion(:strategy, @strategies)
     |> validate_inclusion(:caller_hears, ~w(ringing music))
     |> validate_number(:ring_seconds, greater_than_or_equal_to: 5, less_than_or_equal_to: 300)
-    |> validate_format(:number, ~r/\A[1-9]\d{1,5}\z/,
-      message: "must be 2 to 6 digits, not starting with 0"
-    )
+    |> QPBX.Core.Formats.validate_short_number(:number)
     |> Destination.validate(group.tenant_id,
       type: :no_answer_type,
       id: :no_answer_id,

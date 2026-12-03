@@ -12,6 +12,7 @@ defmodule QPBX.Core.Users do
     Audit,
     Extension,
     Extensions,
+    Owned,
     Scope,
     Sessions,
     Tenant,
@@ -151,16 +152,7 @@ defmodule QPBX.Core.Users do
   defp own_extension(_scope, nil), do: :ok
 
   defp own_extension(%Scope{tenant_id: tid} = scope, ext_id) do
-    found =
-      case Ecto.UUID.cast(ext_id) do
-        {:ok, id} ->
-          Scope.run(scope, fn ->
-            Repo.exists?(from e in Extension, where: e.id == ^id and e.tenant_id == ^tid)
-          end)
-
-        :error ->
-          false
-      end
+    found = Scope.run(scope, fn -> Owned.owned?(Extension, tid, ext_id) end)
 
     if found, do: :ok, else: {:error, :no_such_extension}
   end

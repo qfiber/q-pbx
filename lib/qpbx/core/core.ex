@@ -30,6 +30,7 @@ defmodule QPBX.Core do
       NumberRule,
       NumberClass,
       Numbers,
+      Formats,
       ApiKey,
       PlatformSettings,
       RingGroup,

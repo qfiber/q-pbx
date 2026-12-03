@@ -1,0 +1,25 @@
+defmodule QPBX.Core.Owned do
+  @moduledoc """
+  Whether a record a tenant points at is that tenant's own: the one check for every id typed
+  into a form or an API request (a destination, a number, a fax box, a rule's target).
+  """
+  import Ecto.Query
+  alias QPBX.Repo
+
+  @doc "True when `id` (any form; a bad one is false) is a row of `schema` owned by tenant `tid`."
+  def owned?(schema, tid, id) do
+    case Ecto.UUID.cast(id) do
+      {:ok, id} -> Repo.exists?(from r in schema, where: r.id == ^id and r.tenant_id == ^tid)
+      :error -> false
+    end
+  end
+
+  @doc "Adds `message` to `field` when the changeset's id there is set and not tenant `tid`'s."
+  def validate(cs, field, schema, tid, message \\ "is not this tenant's") do
+    id = Ecto.Changeset.get_field(cs, field)
+
+    if is_nil(id) or owned?(schema, tid, id),
+      do: cs,
+      else: Ecto.Changeset.add_error(cs, field, message)
+  end
+end

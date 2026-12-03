@@ -34,7 +34,7 @@ defmodule QPBX.Core.FaxBox do
     |> validate_length(:name, max: 80)
     |> validate_length(:email_recipients, max: 10)
     |> validate_change(:email_recipients, fn :email_recipients, list ->
-      if Enum.all?(list, &Regex.match?(~r/\A[^@\s]+@[^@\s]+\.[^@\s]+\z/, &1)),
+      if Enum.all?(list, &QPBX.Core.Formats.email?/1),
         do: [],
         else: [email_recipients: "must be valid email addresses"]
     end)

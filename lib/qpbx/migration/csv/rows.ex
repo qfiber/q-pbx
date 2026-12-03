@@ -4,6 +4,7 @@ defmodule QPBX.Migration.CSV.Rows do
   portal and API show both the same way), values read from cells, and a file's columns checked
   against the ones an import takes.
   """
+  alias QPBX.Core.Formats
   alias QPBX.Migration.FreePBX.Import
 
   def new(scope, actor, apply?),
@@ -59,7 +60,7 @@ defmodule QPBX.Migration.CSV.Rows do
 
   @doc "An extension number (2 to 6 digits) as it is, else an outside number as E.164."
   def target(v, rule) do
-    if Regex.match?(~r/\A[1-9]\d{1,5}\z/, v), do: {:ok, v}, else: phone(v, rule)
+    if Formats.short_number?(v), do: {:ok, v}, else: phone(v, rule)
   end
 
   def errors(reason), do: Import.errors(reason)

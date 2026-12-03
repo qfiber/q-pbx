@@ -28,7 +28,7 @@ defmodule QPBX.Core.Credentials do
     cs
     |> validate_required([:email, :name])
     |> update_change(:email, &String.trim/1)
-    |> validate_format(:email, ~r/^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: "must be a valid email")
+    |> QPBX.Core.Formats.validate_email(:email)
     |> validate_length(:email, max: 160)
     |> validate_length(:name, max: 200)
     |> validate_inclusion(:locale, QPBX.Core.locales())

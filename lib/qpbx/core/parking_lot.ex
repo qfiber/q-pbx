@@ -24,9 +24,7 @@ defmodule QPBX.Core.ParkingLot do
     lot
     |> cast(attrs, [:enabled, :number, :first_slot, :slots, :timeout_seconds])
     |> validate_required([:number, :first_slot, :slots, :timeout_seconds])
-    |> validate_format(:number, ~r/\A[1-9]\d{1,5}\z/,
-      message: "must be 2 to 6 digits, not starting with 0"
-    )
+    |> QPBX.Core.Formats.validate_short_number(:number)
     |> validate_number(:first_slot, greater_than_or_equal_to: 10, less_than_or_equal_to: 999_990)
     |> validate_number(:slots, greater_than_or_equal_to: 1, less_than_or_equal_to: 50)
     |> validate_number(:timeout_seconds, greater_than_or_equal_to: 10, less_than_or_equal_to: 600)
