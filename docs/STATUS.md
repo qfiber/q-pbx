@@ -1174,7 +1174,10 @@ Kamailio gets its real config.
   server (`v0.1.0-pre.1`, signed with the release key, per-host Let's Encrypt certificates, mail
   by SMTP). Found there: the hardening turned off root's SSH login, and on providers
   whose only account is root that locked the owner out; now the deploy does not touch
-  SSH at all; the installer advises keys only and an admin account instead of root. Lab: a template
+  SSH at all; the installer advises keys only and an admin account instead of root. Also found: in per_host mode a company's
+  portal address (e.g. qfiber.<domain>/login) showed the main certificate, so browsers warned;
+  now each tenant domain with its own certificate gets its own nginx HTTPS server (written by
+  qpbx-tls-reload, readable by nginx), checked valid for all three companies. Lab: a template
   VM with Q-PBX installed (`lab/tools/vm-template.sh`), cloned in about 16 seconds instead of a
   fresh install per test.
   (Meow end to end) waits for call control (2-5).

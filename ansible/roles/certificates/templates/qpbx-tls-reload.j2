@@ -9,6 +9,9 @@ find {{ qpbx_tls_dir }} -name '*.pem' -exec chgrp qpbx-tls {} + -exec chmod 0640
 # Each tenant domain with its own certificate gets an HTTPS server of its own (the portal's
 # settings from /etc/nginx/qpbx-site.inc); domains whose certificate is gone lose theirs.
 if [ -d /etc/nginx/qpbx-tenants.d ]; then
+  # nginx runs as www-data: these files hold no secrets and must be readable (the caller's
+  # umask may be 077, as the installer's is).
+  umask 022
   for f in /etc/nginx/qpbx-tenants.d/*.conf; do
     [ -e "$f" ] || continue
     d=$(basename "$f" .conf)
