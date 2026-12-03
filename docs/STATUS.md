@@ -981,6 +981,13 @@ Kamailio gets its real config.
 
 ## In progress
 
+- Sizing (2026-12-03, before 4-26): measuring the real minimum on 1 vCPU / 1 GB. So far the
+  installer works (peak 742 MB), the call suite passes 52/53 (one recording check slower than
+  its wait under load), 5 five-page faxes in all arrive; the first fax out failed (queued, never
+  sent) and is being looked into. Load tests at 30, 60 and 100 calls follow. The README, the
+  install guide, the spec's sizing line and the installer's memory check (a test value of 900 MB
+  is in the working tree, not committed) get the measured numbers when this finishes.
+
 - Install guide (2026-12-01, at the user's request): `docs/INSTALL.md` (a Debian 12 server
   with Ansible, from packages built here; marked pre-alpha) and an example inventory
   (`ansible/inventories/example/`); the README says pre-alpha and lists what is built.
