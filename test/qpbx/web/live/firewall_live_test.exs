@@ -43,6 +43,16 @@ defmodule QPBX.Web.Platform.FirewallLiveTest do
     _ = QPBX.Firewall.sync_status()
   end
 
+  test "a sign-in limits entry: offered in the form, listed as skipped", %{conn: conn} do
+    {:ok, view, html} = live(conn, ~p"/platform/firewall")
+    assert html =~ ~s(<option value="login">Sign-in limits</option>)
+    entry = %{cidr: "198.51.100.10", kind: "allow", scope: "login", reason: "office"}
+    html = view |> form("#firewall-form", entry: entry) |> render_submit()
+    _ = QPBX.Firewall.sync_status()
+    assert html =~ "Sign-in limits: skipped"
+    assert [%{scope: "login", level: "platform"}] = QPBX.Firewall.list_entries()
+  end
+
   test "the form is empty again after a successful add", %{conn: conn} do
     {:ok, view, _} = live(conn, ~p"/platform/firewall")
     attrs = %{cidr: "198.51.100.8", kind: "allow", scope: "sip", reason: "carrier"}

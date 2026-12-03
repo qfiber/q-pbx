@@ -182,8 +182,9 @@ only Markdown files (plan, spec, status, READMEs) runs none of them.
 ## Server install (Ansible)
 
 `ansible/site.yml` builds a whole server from the packages in `out/`. Set the inventory
-(`ansible/inventories/<env>/`): `qpbx_domain`, `qpbx_management_ips` (must include the machine
-running Ansible, or the run stops before touching the firewall), `qpbx_cert_mode`, SMTP
+(`ansible/inventories/<env>/`): `qpbx_domain`, `qpbx_management_ips` (allowed SSH, seeded as
+firewall entries with scope `ssh`; must include the machine running Ansible, or the run stops
+before touching the firewall), `qpbx_cert_mode`, SMTP
 settings, the human check (`qpbx_captcha_provider`: `pow`, `turnstile`, `friendly_captcha`,
 `captcha_eu` or `none`, with site key and secret for the outside services; email and the
 human check can also be changed later in the portal, Administration > Settings, which then

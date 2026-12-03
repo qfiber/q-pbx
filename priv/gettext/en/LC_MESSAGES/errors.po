@@ -154,7 +154,7 @@ msgstr ""
 msgid "tenant entries are for SIP only"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:90
+#: lib/qpbx/web/error_messages.ex:91
 #, elixir-autogen, elixir-format
 msgid "tenants can only add allow entries"
 msgstr ""
@@ -370,37 +370,37 @@ msgstr ""
 msgid "set a PIN"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:91
+#: lib/qpbx/web/error_messages.ex:92
 #, elixir-autogen, elixir-format
 msgid "the plan allows %{max} IVRs"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:92
+#: lib/qpbx/web/error_messages.ex:93
 #, elixir-autogen, elixir-format
 msgid "the plan allows %{max} extensions"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:94
+#: lib/qpbx/web/error_messages.ex:95
 #, elixir-autogen, elixir-format
 msgid "unknown placeholder: %{names}"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:95
+#: lib/qpbx/web/error_messages.ex:96
 #, elixir-autogen, elixir-format
 msgid "unknown trunk"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:97
+#: lib/qpbx/web/error_messages.ex:98
 #, elixir-autogen, elixir-format
 msgid "used by an emergency route"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:98
+#: lib/qpbx/web/error_messages.ex:99
 #, elixir-autogen, elixir-format
 msgid "used by an outbound route"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:99
+#: lib/qpbx/web/error_messages.ex:100
 #, elixir-autogen, elixir-format
 msgid "uses numbers already taken: %{numbers}"
 msgstr ""
@@ -420,12 +420,12 @@ msgstr ""
 msgid "start with %{national} for numbers at home, %{international} for numbers abroad, or +"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:93
+#: lib/qpbx/web/error_messages.ex:94
 #, elixir-autogen, elixir-format
 msgid "there is already a rule for this pattern here"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:96
+#: lib/qpbx/web/error_messages.ex:97
 #, elixir-autogen, elixir-format
 msgid "use digits, X, N, Z, [2-9] and a dot at the end only"
 msgstr ""
@@ -513,4 +513,9 @@ msgstr ""
 #: lib/qpbx/web/error_messages.ex:15
 #, elixir-autogen, elixir-format
 msgid "IPv6 and IPv4 addresses (or host names) cannot share a trunk"
+msgstr ""
+
+#: lib/qpbx/web/error_messages.ex:90
+#, elixir-autogen, elixir-format
+msgid "sign-in limit entries are allow only"
 msgstr ""

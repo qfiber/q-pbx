@@ -37,7 +37,7 @@ defmodule QPBX.Release do
   end
 
   @doc """
-  Adds management IPs (platform allow, scope all) if the database has none yet. Run by the
+  Adds management IPs (platform allow, scope ssh) if the database has none yet. Run by the
   Ansible role after install with the inventory's management IPs, so the first sync never
   removes the SSH access the base ruleset was seeded with.
   """
@@ -55,7 +55,7 @@ defmodule QPBX.Release do
     attrs = %{
       level: "platform",
       kind: "allow",
-      scope: "all",
+      scope: "ssh",
       cidr: cidr,
       reason: "management IP from Ansible inventory"
     }

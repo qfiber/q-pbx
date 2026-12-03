@@ -61,24 +61,33 @@ defmodule QPBX.Web.LoginProtectionTest do
     assert build_conn() |> from(ip) |> get("/setup/bogus-token") |> Map.get(:status) == 429
   end
 
-  test "IPs on the platform HTTPS allowlist are never blocked" do
+  defp allow(scope, cidr) do
     {:ok, _} =
       QPBX.Firewall.create_entry(
-        %{
-          level: "platform",
-          kind: "allow",
-          scope: "all",
-          cidr: "198.51.100.0/28",
-          reason: "office"
-        },
+        %{level: "platform", kind: "allow", scope: scope, cidr: cidr, reason: "office"},
         {:system, "t"}
       )
 
     _ = QPBX.Firewall.sync_status()
+  end
+
+  test "IPs in a sign-in limits entry are never blocked" do
+    allow("login", "198.51.100.0/28")
     user = user_fixture(tenant_fixture(), "tenant_user")
     ip = {198, 51, 100, 5}
     for _ <- 1..7, do: attempt(ip, user.email, "wrong password!!")
     assert redirected_to(attempt(ip, user.email, password())) == ~p"/app"
+  end
+
+  test "an All or HTTPS allow entry no longer skips the sign-in limits" do
+    allow("all", "198.51.100.32/28")
+    allow("https", "198.51.100.48/28")
+    user = user_fixture(tenant_fixture(), "tenant_user")
+
+    for ip <- [{198, 51, 100, 33}, {198, 51, 100, 49}] do
+      for _ <- 1..4, do: attempt(ip, user.email, "wrong password!!")
+      assert attempt(ip, user.email, "wrong password!!").status == 429
+    end
   end
 
   describe "with the built-in proof of work" do
@@ -93,6 +102,18 @@ defmodule QPBX.Web.LoginProtectionTest do
       ip = {198, 51, 100, 30}
       html = build_conn() |> from(ip) |> get(~p"/login") |> html_response(200)
       assert html =~ "data-pow-challenge"
+
+      assert html_response(attempt(ip, user.email, password()), 200) =~
+               "automatic check did not pass"
+    end
+
+    test "an address in a sign-in limits entry still gets the check" do
+      allow("login", "198.51.100.64/28")
+      user = user_fixture(tenant_fixture(), "tenant_user")
+      ip = {198, 51, 100, 65}
+
+      assert build_conn() |> from(ip) |> get(~p"/login") |> html_response(200) =~
+               "data-pow-challenge"
 
       assert html_response(attempt(ip, user.email, password()), 200) =~
                "automatic check did not pass"

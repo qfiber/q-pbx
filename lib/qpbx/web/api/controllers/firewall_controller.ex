@@ -1,6 +1,7 @@
 defmodule QPBX.Web.Api.FirewallController do
   @moduledoc """
-  Firewall entries. Platform keys: the platform's allow and block lists (SSH, SIP, HTTPS).
+  Firewall entries. Platform keys: the platform's allow and block lists (scopes ssh, sip, https, all, admin, and
+  login: an address never blocked by the sign-in limits).
   Tenant keys: the tenant's office IPs (allowed for SIP, never banned automatically).
   """
   use QPBX.Web, :api_controller
