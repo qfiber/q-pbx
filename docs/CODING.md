@@ -79,7 +79,7 @@ function name: the same logic often hides under another name.
 - [ ] No logic copied from another file; anything needed twice moved to its shared home.
 - [ ] No file grew past ~400 lines without a split.
 - [ ] Names follow the Elixir conventions; public functions have `@doc` and `@spec`.
-- [ ] Tests added; `mix precommit` passes.
+- [ ] Tests added; `mix precommit` and `mix dialyzer` pass (precommit does not run Dialyzer).
 - [ ] Docs updated: `STATUS.md`, the module `README.md` if its API changed, `DECISIONS.md` if a
       choice was made, and section 3 here if a new shared piece was added.
 
