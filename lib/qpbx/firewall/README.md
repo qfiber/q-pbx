@@ -13,7 +13,8 @@ SIP allow entries through a view (below).
   when it would remove the last non-expiring management entry; `:admin_lockout` as above
 - `admin_allowed?(ip_tuple)`: may this address reach the platform administration (pages,
   login, platform API keys); see admin entries below
-- `allowlisted?(ip_tuple, scope)`: on the platform allowlist for that scope (or "all")
+- `allowlisted?(ip_tuple, scope)`: on the platform allowlist for that scope (or "all"); scope
+  "login" matches only "login" entries
 - `ban(ip, reason, seconds, actor)`: automatic SIP block (`reason` "auto: ..."), extended by
   later bans, never shortened; `{:ok, :allowlisted}` / `{:ok, :office_ip}` when the address is
   allowed (never banned); `{:error, :invalid_address}`. Broadcasts `FirewallChanged`.
@@ -22,9 +23,14 @@ SIP allow entries through a view (below).
 - `sync_now/0`, `sync_status/0` (`%{at, errors, skipped}`), `helper_sets_flag/0`
 
 **Entries:** level `platform` (any kind and scope) or `tenant` (allow + scope `sip` only,
-prefix at most /24 for IPv4 or /48 for IPv6). Scope `ssh | sip | https | all`. Optional
+prefix at most /24 for IPv4 or /48 for IPv6). Scope `ssh | sip | https | all | admin | login`. Optional
 `expires_at`, required `reason`, author recorded (an admin, a user, an API key or the system). Management entry = platform allow with scope
 `ssh` or `all`.
+
+**Sign-in limit entries (scope `login`, platform allow only):** enforced by the app
+(`QPBX.Web.LoginProtection`), never in nftables or Kamailio. An address inside one is never
+blocked by the failed sign-in limits; it still gets the human check. `all` and `https` do not
+imply it. Listed on the Firewall page as "Sign-in limits: skipped".
 
 **Admin entries (scope `admin`, platform level, `QPBX.Firewall.AdminAccess`):** enforced by the
 app, never in nftables (the admin pages share port 443). With no admin allow entry, everyone
@@ -33,7 +39,7 @@ reaches the platform administration (as before). With one, only addresses inside
 it. Removing the last admin allow entry opens the administration to all again.
 
 **Sets:** `<kind>_<scope>_<v4|v6>`: 12 sets, listed by `QPBX.Firewall.Sets.all/0`. Scope
-`all` fills the ssh, sip and https sets; scope `admin` fills none. Meaning comes from the base ruleset (Ansible
+`all` fills the ssh, sip and https sets; scopes `admin` and `login` fill none. Meaning comes from the base ruleset (Ansible
 `nftables` role): SSH accepted only from `allow_ssh_*`; SIP/HTTPS `allow_*` accepted before
 `block_*` dropped (the allowlist wins).
 
@@ -55,5 +61,6 @@ socket: path, reconcile_interval: ms, reconcile_on_start: bool`.
 office IPs); `QPBX.Edge` reloads it on `FirewallChanged` and every minute.
 
 **Gotchas:** the app never runs `nft`. Seed management IPs on install with
-`QPBX.Release.seed_management_ips/1`. Tests that create entries must wait for
+`QPBX.Release.seed_management_ips/1` (platform allow, scope `ssh` only; servers installed
+before keep their `all` entries). Tests that create entries must wait for
 `Sync.status/0` before ending (the Sync process shares the sandbox).

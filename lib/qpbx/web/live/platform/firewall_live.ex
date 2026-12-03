@@ -97,7 +97,7 @@ defmodule QPBX.Web.Platform.FirewallLive do
         {gettext("Firewall")}
         <:subtitle>
           {gettext(
-            "Allowed addresses always win over blocks. SSH is open only to management IPs (allow, scope SSH or all). Once one address is allowed for Admin pages, the platform administration answers only addresses allowed for Admin pages or All."
+            "Allowed addresses always win over blocks. SSH is open only to management IPs (allow, scope SSH or all). Once one address is allowed for Admin pages, the platform administration answers only addresses allowed for Admin pages or All. Sign-in limits: allowed addresses are never blocked after failed sign-ins (they still pass the human check)."
           )}
         </:subtitle>
       </.header>
@@ -121,7 +121,11 @@ defmodule QPBX.Web.Platform.FirewallLive do
           <.chip tone={if e.kind == "allow", do: :ok, else: :danger}>{kind_label(e.kind)}</.chip>
         </:col>
         <:col :let={e} label={gettext("Scope")}>
-          <.chip tone={:plain}>{scope_label(e.scope)}</.chip>
+          <.chip tone={:plain}>
+            {if e.scope == "login",
+              do: gettext("Sign-in limits: skipped"),
+              else: scope_label(e.scope)}
+          </.chip>
         </:col>
         <:col :let={e} label={gettext("Reason")}>{e.reason}</:col>
         <:col :let={e} label={gettext("Expires")}>
@@ -159,7 +163,7 @@ defmodule QPBX.Web.Platform.FirewallLive do
               field={@form[:scope]}
               type="select"
               label={gettext("Scope")}
-              options={Enum.map(~w(all ssh sip https admin), &{scope_label(&1), &1})}
+              options={Enum.map(~w(all ssh sip https admin login), &{scope_label(&1), &1})}
             />
             <.input field={@form[:reason]} label={gettext("Reason")} required />
             <.input
@@ -182,4 +186,5 @@ defmodule QPBX.Web.Platform.FirewallLive do
   defp scope_label("sip"), do: "SIP"
   defp scope_label("https"), do: "HTTPS"
   defp scope_label("admin"), do: gettext("Admin pages")
+  defp scope_label("login"), do: gettext("Sign-in limits")
 end

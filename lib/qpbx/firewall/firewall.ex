@@ -38,12 +38,15 @@ defmodule QPBX.Firewall do
 
   @doc """
   Whether `ip` is on the platform allowlist for `scope` ("ssh", "sip" or "https"), directly or
-  through an "all" entry. Allowed IPs are never blocked or challenged by login limits.
+  through an "all" entry. Scope "login" (never blocked by the sign-in limits) only matches
+  "login" entries: "all" does not imply it.
   """
   def allowlisted?(ip, scope) when is_tuple(ip) do
+    scopes = if scope == "login", do: ["login"], else: [scope, "all"]
+
     Store.active_entries()
     |> Enum.any?(fn e ->
-      e.level == "platform" and e.kind == "allow" and e.scope in [scope, "all"] and
+      e.level == "platform" and e.kind == "allow" and e.scope in scopes and
         IP.in_cidr?(ip, e.cidr)
     end)
   end

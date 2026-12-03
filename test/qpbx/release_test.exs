@@ -26,7 +26,13 @@ defmodule QPBX.ReleaseTest do
     _ = QPBX.Firewall.sync_status()
     out = capture_io(fn -> QPBX.Release.seed_management_ips(["203.0.113.1"]) end)
     assert out =~ "already present"
-    assert [%{cidr: "198.51.100.0/24", scope: "all"}] = QPBX.Firewall.list_entries()
+    assert [%{cidr: "198.51.100.0/24", scope: "ssh"} = e] = QPBX.Firewall.list_entries()
+    # SSH only: no HTTPS, admin pages or sign-in limits exemption comes with it.
+    assert QPBX.Firewall.Entry.management?(e)
+    refute QPBX.Firewall.allowlisted?({198, 51, 100, 1}, "https")
+    refute QPBX.Firewall.allowlisted?({198, 51, 100, 1}, "login")
+    # It still guards against removing the last management entry.
+    assert {:error, :last_management_entry} = QPBX.Firewall.delete_entry(e, {:system, "t"})
   end
 
   test "list_sip_domains prints every tenant domain" do

@@ -237,6 +237,16 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert Enum.any?(entries, &(&1["id"] == id))
       assert {204, nil} = api(k, :delete, "/v1/firewall/#{id}")
 
+      assert {201, %{"data" => %{"scope" => "login"}}} =
+               api(k, :post, "/v1/firewall", %{
+                 kind: "allow",
+                 scope: "login",
+                 cidr: "198.51.100.8",
+                 reason: "office"
+               })
+
+      _ = QPBX.Firewall.sync_status()
+
       assert {200, %{"data" => %{"ban_seconds" => _}}} = api(k, :get, "/v1/protection")
 
       assert {200, %{"data" => %{"ban_seconds" => 900}}} =
@@ -708,6 +718,7 @@ defmodule QPBX.Web.Api.ResourcesTest do
       other = api_token_fixture(Core.scope_for(user_fixture(tenant_fixture())), ~w(read write))
       assert {404, _} = api(other, :delete, "/v1/office-ips/#{id}")
       assert {204, nil} = api(k, :delete, "/v1/office-ips/#{id}")
+      _ = QPBX.Firewall.sync_status()
     end
 
     test "webhooks: add (secret once), change, rotate, deliveries, resend, remove", %{

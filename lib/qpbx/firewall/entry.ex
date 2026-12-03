@@ -7,7 +7,7 @@ defmodule QPBX.Firewall.Entry do
   import Ecto.Changeset
   alias QPBX.Core.IP
 
-  @scopes ~w(ssh sip https all admin)
+  @scopes ~w(ssh sip https all admin login)
   @kinds ~w(allow block)
   # Widest prefix a tenant may add: a tenant entry bypasses SIP bans, so it must stay narrow.
   @tenant_min_len %{v4: 24, v6: 48}
@@ -42,6 +42,7 @@ defmodule QPBX.Firewall.Entry do
     |> validate_length(:reason, max: 500)
     |> normalize_cidr()
     |> validate_level()
+    |> validate_login()
     |> validate_future(:expires_at)
     |> unique_constraint([:level, :tenant_id, :kind, :scope, :cidr],
       name: :firewall_entries_unique
@@ -84,6 +85,14 @@ defmodule QPBX.Firewall.Entry do
       _ ->
         cs
     end
+  end
+
+  # Scope "login" only exempts an address from the sign-in limits; a block would mean nothing.
+  defp validate_login(cs) do
+    if get_field(cs, :scope) == "login",
+      do:
+        validate_inclusion(cs, :kind, ["allow"], message: "sign-in limit entries are allow only"),
+      else: cs
   end
 
   defp validate_tenant_width(cs) do

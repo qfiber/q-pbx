@@ -31,7 +31,7 @@ defmodule QPBX.Web.AuthHTML do
           autocomplete="current-password"
           required
         />
-        <QPBX.Web.Captcha.widget :if={@captcha?} form="login-form" challenge={@captcha_challenge} />
+        <QPBX.Web.Captcha.widget form="login-form" challenge={@captcha_challenge} />
         <.button variant="primary" class="w-full mt-3">
           {gettext("Log in")} <.icon name="hero-arrow-right" class="size-4 rtl:rotate-180" />
         </.button>
@@ -159,7 +159,7 @@ defmodule QPBX.Web.AuthHTML do
           autocomplete="new-password"
           required
         />
-        <QPBX.Web.Captcha.widget :if={@captcha?} form="setup-form" challenge={@captcha_challenge} />
+        <QPBX.Web.Captcha.widget form="setup-form" challenge={@captcha_challenge} />
         <.button variant="primary" class="w-full">{gettext("Save password")}</.button>
       </.form>
     </Layouts.auth>

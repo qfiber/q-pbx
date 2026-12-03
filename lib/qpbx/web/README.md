@@ -287,8 +287,9 @@ that would shut them out is refused (`admin_lockout`). An open page keeps workin
 list changes until it reconnects.
 
 **Login protection:** `QPBX.Web.LoginProtection` (plug on login, 2FA and setup controllers:
-429 for blocked IPs, `failed/2`, `succeeded/1`, `human?/2`, `captcha_assigns/1`; allowlisted
-IPs exempt). `QPBX.Web.Captcha` (`provider/0`, `verify/2`, `widget/1`) with `Pow`, `Turnstile`,
+429 for blocked IPs, `failed/2`, `succeeded/1`, `human?/2`, `captcha_assigns/1`). Every form
+gets the human check; addresses in a platform `login` firewall entry are never blocked by the
+limits. `QPBX.Web.Captcha` (`provider/0`, `verify/2`, `widget/1`) with `Pow`, `Turnstile`,
 `FriendlyCaptcha`, `CaptchaEU`; `Captcha.PowStore` remembers used challenges (per node).
 `Captcha.config/0` is the installation's settings with the platform settings page's on top
 (read at each check; if the settings cannot be read, the installation's alone).

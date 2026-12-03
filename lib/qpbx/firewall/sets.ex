@@ -55,5 +55,7 @@ defmodule QPBX.Firewall.Sets do
   defp scopes_of("all"), do: @scopes
   # The app enforces admin entries itself (the admin pages share port 443 with everything).
   defp scopes_of("admin"), do: []
+  # Sign-in limits are the app's own (`QPBX.Web.LoginProtection`).
+  defp scopes_of("login"), do: []
   defp scopes_of(scope), do: [scope]
 end

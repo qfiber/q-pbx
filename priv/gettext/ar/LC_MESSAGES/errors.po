@@ -179,7 +179,7 @@ msgstr "يجب أن يكون في المستقبل"
 msgid "tenant entries are for SIP only"
 msgstr "إدخالات المستأجر مخصصة لـ SIP فقط"
 
-#: lib/qpbx/web/error_messages.ex:90
+#: lib/qpbx/web/error_messages.ex:91
 #, elixir-autogen, elixir-format
 msgid "tenants can only add allow entries"
 msgstr "لا يمكن للمستأجرين إضافة سوى إدخالات السماح"
@@ -394,37 +394,37 @@ msgstr "اختر خطًا واحدًا على الأقل"
 msgid "set a PIN"
 msgstr "اضبط رمز PIN"
 
-#: lib/qpbx/web/error_messages.ex:91
+#: lib/qpbx/web/error_messages.ex:92
 #, elixir-autogen, elixir-format
 msgid "the plan allows %{max} IVRs"
 msgstr "تسمح الباقة بـ %{max} من قوائم الرد الآلي"
 
-#: lib/qpbx/web/error_messages.ex:92
+#: lib/qpbx/web/error_messages.ex:93
 #, elixir-autogen, elixir-format
 msgid "the plan allows %{max} extensions"
 msgstr "تسمح الباقة بـ %{max} من التحويلات"
 
-#: lib/qpbx/web/error_messages.ex:94
+#: lib/qpbx/web/error_messages.ex:95
 #, elixir-autogen, elixir-format
 msgid "unknown placeholder: %{names}"
 msgstr "عنصر نائب غير معروف: %{names}"
 
-#: lib/qpbx/web/error_messages.ex:95
+#: lib/qpbx/web/error_messages.ex:96
 #, elixir-autogen, elixir-format
 msgid "unknown trunk"
 msgstr "خط غير معروف"
 
-#: lib/qpbx/web/error_messages.ex:97
+#: lib/qpbx/web/error_messages.ex:98
 #, elixir-autogen, elixir-format
 msgid "used by an emergency route"
 msgstr "مستخدم في مسار طوارئ"
 
-#: lib/qpbx/web/error_messages.ex:98
+#: lib/qpbx/web/error_messages.ex:99
 #, elixir-autogen, elixir-format
 msgid "used by an outbound route"
 msgstr "مستخدم في مسار صادر"
 
-#: lib/qpbx/web/error_messages.ex:99
+#: lib/qpbx/web/error_messages.ex:100
 #, elixir-autogen, elixir-format
 msgid "uses numbers already taken: %{numbers}"
 msgstr "يستخدم أرقامًا محجوزة بالفعل: %{numbers}"
@@ -444,12 +444,12 @@ msgstr "أدخل نمطًا"
 msgid "start with %{national} for numbers at home, %{international} for numbers abroad, or +"
 msgstr "ابدأ بـ %{national} للأرقام المحلية، أو %{international} للأرقام في الخارج، أو +"
 
-#: lib/qpbx/web/error_messages.ex:93
+#: lib/qpbx/web/error_messages.ex:94
 #, elixir-autogen, elixir-format
 msgid "there is already a rule for this pattern here"
 msgstr "توجد قاعدة لهذا النمط هنا بالفعل"
 
-#: lib/qpbx/web/error_messages.ex:96
+#: lib/qpbx/web/error_messages.ex:97
 #, elixir-autogen, elixir-format
 msgid "use digits, X, N, Z, [2-9] and a dot at the end only"
 msgstr "استخدم الأرقام و X و N و Z و [2-9]، ونقطة في النهاية فقط"
@@ -538,3 +538,8 @@ msgstr "حدّ غير معروف: %{name}"
 #, elixir-autogen, elixir-format
 msgid "IPv6 and IPv4 addresses (or host names) cannot share a trunk"
 msgstr "لا يمكن أن يجمع خط واحد بين عناوين IPv6 وعناوين IPv4 (أو أسماء نطاقات)"
+
+#: lib/qpbx/web/error_messages.ex:90
+#, elixir-autogen, elixir-format
+msgid "sign-in limit entries are allow only"
+msgstr "إدخالات حدود تسجيل الدخول للسماح فقط"

@@ -61,7 +61,8 @@ with `KEY=value` lines: `QPBX_DOMAIN` (the base of the companies' addresses: eac
 `<company>.<domain>`), `QPBX_PORTAL_HOST` and `QPBX_SIP_HOST` (the address for managing the
 system and the one phones connect to; default `portal.<domain>` and `sip.<domain>`; they may
 be under another domain), `QPBX_ADMIN_EMAIL`, `QPBX_ADMIN_NAME`,
-`QPBX_MANAGEMENT_IPS` (comma separated), `QPBX_CERT_MODE`, `QPBX_ACME_EMAIL`,
+`QPBX_MANAGEMENT_IPS` (comma separated; allowed SSH only, as firewall entries with scope SSH),
+`QPBX_CERT_MODE`, `QPBX_ACME_EMAIL`,
 `QPBX_ACME_DNS_PROVIDER` and `QPBX_ACME_DNS_ENV` (wildcard), `QPBX_SMTP_HOST`, `QPBX_SMTP_PORT`,
 `QPBX_SMTP_USERNAME`, `QPBX_SMTP_PASSWORD`, `QPBX_MAIL_FROM`, `QPBX_BACKUP_TYPE` (`none`,
 `sftp`, `s3`), `QPBX_BACKUP_HOST` (sftp), `QPBX_BACKUP_S3_ENDPOINT` (`host` or `host:port`),

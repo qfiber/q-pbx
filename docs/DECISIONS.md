@@ -2,6 +2,18 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-03: Everyone passes the human check; skipping the sign-in limits is its own scope
+
+What: the login, 2FA and setup forms show the human check to every address. An address is
+never blocked by the failed sign-in limits only when a platform allow entry with the new
+scope `login` ("Sign-in limits" on the Firewall page) covers it; `all` and `https` entries no
+longer imply it. The installer's management addresses are seeded with scope `ssh`, not `all`.
+Why: the SSH address the installer pre-fills silently became an HTTPS, admin pages and
+sign-in exemption nobody chose. Each grant is now a visible entry of its own.
+Rejected: a setting outside the firewall page (one list for every address rule); a migration
+rewriting existing `all` entries (they keep SSH, SIP, HTTPS and admin pages; an operator who
+wants the sign-in exemption adds a `login` entry).
+
 ## 2026-12-03: Backups the server cannot delete: the provider's lock, cleanup kept clear of it
 
 What: for S3 targets, the provider's lock rules (Cloudflare R2 bucket locks; S3 Object Lock

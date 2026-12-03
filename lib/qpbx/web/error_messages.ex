@@ -87,6 +87,7 @@ defmodule QPBX.Web.ErrorMessages do
         "start with %{national} for numbers at home, %{international} for numbers abroad, or +"
       ),
       dgettext_noop("errors", "tenant entries are for SIP only"),
+      dgettext_noop("errors", "sign-in limit entries are allow only"),
       dgettext_noop("errors", "tenants can only add allow entries"),
       dgettext_noop("errors", "the plan allows %{max} IVRs"),
       dgettext_noop("errors", "the plan allows %{max} extensions"),

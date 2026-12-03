@@ -4,7 +4,7 @@ defmodule QPBX.FirewallTest do
   import QPBX.Fixtures
   alias QPBX.Core.AuditLog
   alias QPBX.Firewall
-  alias QPBX.Firewall.{Sets, Sync}
+  alias QPBX.Firewall.{Entry, Sets, Sync}
 
   @actor {:system, "test"}
 
@@ -122,6 +122,39 @@ defmodule QPBX.FirewallTest do
                )
 
       assert errors_on(cs)[:tenant_id]
+
+      assert {:error, cs} =
+               create(Map.merge(base, %{scope: "login", cidr: "203.0.113.9"}), @actor)
+
+      assert errors_on(cs)[:scope]
+    end
+
+    test "sign-in limit entries: platform allow only, in no nftables set" do
+      e = entry(cidr: "198.51.100.5", scope: "login")
+      assert Firewall.allowlisted?({198, 51, 100, 5}, "login")
+      refute Firewall.allowlisted?({198, 51, 100, 5}, "https")
+      refute Entry.management?(e)
+      assert Sets.desired([e]) |> Map.values() |> Enum.all?(&(&1 == []))
+
+      assert {:error, cs} =
+               create(
+                 %{
+                   level: "platform",
+                   kind: "block",
+                   scope: "login",
+                   cidr: "192.0.2.1",
+                   reason: "x"
+                 },
+                 @actor
+               )
+
+      assert errors_on(cs)[:kind]
+
+      # "all" and "https" entries no longer imply it.
+      entry(cidr: "198.51.100.6", scope: "all")
+      entry(cidr: "198.51.100.7", scope: "https")
+      refute Firewall.allowlisted?({198, 51, 100, 6}, "login")
+      refute Firewall.allowlisted?({198, 51, 100, 7}, "login")
     end
 
     test "the last management entry cannot be removed" do
@@ -176,8 +209,14 @@ defmodule QPBX.FirewallTest do
 
     test "never empties the SSH allow sets when the database has no management entry" do
       entry(cidr: "192.0.2.10", kind: "block", scope: "sip")
+      entry(cidr: "192.0.2.11", scope: "login")
       assert %{skipped: ["allow_ssh_v4", "allow_ssh_v6"]} = Sync.reconcile()
       refute Map.has_key?(QPBX.FakeHelper.sets(), "allow_ssh_v4")
+
+      # An SSH-only management entry (what the installer seeds) is enough.
+      entry(cidr: "198.51.100.1", scope: "ssh")
+      assert %{skipped: []} = Sync.reconcile()
+      assert QPBX.FakeHelper.sets()["allow_ssh_v4"] == ["198.51.100.1"]
     end
 
     test "helper errors are reported, not raised" do

@@ -2,8 +2,8 @@ defmodule QPBX.Web.LoginProtection do
   @moduledoc """
   Guards the login, 2FA and setup pages: blocked client IPs get HTTP 429 (limits in
   `QPBX.Core.LoginGuard`), forms carry the installation's human check (`QPBX.Web.Captcha`),
-  and failures are counted. IPs on the platform allowlist for HTTPS are never blocked or
-  challenged, so administrators can always get in.
+  and failures are counted. Every form carries the human check. IPs in a platform allow entry
+  with scope "login" (Firewall page, "Sign-in limits") are never blocked by the limits.
   """
   @behaviour Plug
   use Gettext, backend: QPBX.Web.Gettext
@@ -17,7 +17,7 @@ defmodule QPBX.Web.LoginProtection do
 
   @impl true
   def call(conn, _opts) do
-    conn = assign(conn, :login_exempt, QPBX.Firewall.allowlisted?(conn.remote_ip, "https"))
+    conn = assign(conn, :login_exempt, QPBX.Firewall.allowlisted?(conn.remote_ip, "login"))
 
     case conn.assigns.login_exempt || Core.login_check(conn.remote_ip) do
       {:blocked, until} -> conn |> blocked(until) |> halt()
@@ -38,17 +38,12 @@ defmodule QPBX.Web.LoginProtection do
     conn
   end
 
-  @doc "Whether the human check passed (always true for allowlisted IPs or provider `:none`)."
-  def human?(conn, params),
-    do: conn.assigns.login_exempt || Captcha.verify(params, conn.remote_ip) == :ok
+  @doc "Whether the human check passed (always true with provider `:none`)."
+  def human?(conn, params), do: Captcha.verify(params, conn.remote_ip) == :ok
 
   @doc "Assigns for rendering the check in a form."
-  def captcha_assigns(conn) do
-    challenge =
-      if Captcha.provider() == :pow and !conn.assigns[:login_exempt],
-        do: QPBX.Web.Captcha.Pow.challenge()
-
-    [captcha?: !conn.assigns[:login_exempt], captcha_challenge: challenge]
+  def captcha_assigns(_conn) do
+    [captcha_challenge: if(Captcha.provider() == :pow, do: QPBX.Web.Captcha.Pow.challenge())]
   end
 
   defp blocked(conn, until) do
