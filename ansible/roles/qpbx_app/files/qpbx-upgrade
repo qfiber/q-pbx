@@ -5,6 +5,10 @@
 #   qpbx upgrade [--version TAG] [--bundle FILE] [--drain MINUTES] [--yes]
 #   qpbx rollback [--yes]       back to the version before the last upgrade
 #   qpbx status                 version, last upgrade and its result, the newest release
+#   qpbx restore [--time TIME] [--yes]
+#                               this server's data back from its backups (the latest state, or
+#                               the state at TIME, "2026-12-01 18:00:00+00"); on a fresh machine
+#                               the installer does it (install.sh --restore)
 #   qpbx-upgrade auto           the hourly timer: automatic updates (portal: Settings > Updates)
 #
 # An upgrade: guards (disk, health, backups, the signature against the key saved at install,
@@ -232,13 +236,14 @@ restore_db() {
   tar xzf "$1/etc-qpbx.tar.gz" -C /
 }
 
-playbook() { # playbook VERSION: that release's playbook with the saved answers
-  local dir=$RELEASES/$1
-  [[ -f $dir/ansible/site.yml ]] || { say "release $1 is not on this server"; return 1; }
+playbook() { # playbook VERSION [BOOK [ARGS...]]: that release's playbook with the saved answers
+  local dir=$RELEASES/$1 book=${2:-site.yml}
+  shift; shift || true
+  [[ -f $dir/ansible/$book ]] || { say "release $(basename "$dir") is not on this server"; return 1; }
   # Starts made on purpose here are not a crash loop: clear the units' start limit (5 in 5 min).
   systemctl reset-failed qpbx kamailio freeswitch nginx qpbx-fwd 2>/dev/null || true
   (cd "$dir/ansible" && ANSIBLE_CONFIG=$dir/ansible/ansible.cfg ANSIBLE_COLLECTIONS_PATH=$dir/collections \
-    ANSIBLE_DEPRECATION_WARNINGS=False ansible-playbook -i "$STATE/inventory.yml" site.yml -e "@$STATE/vars.json") \
+    ANSIBLE_DEPRECATION_WARNINGS=False ansible-playbook -i "$STATE/inventory.yml" "$book" -e "@$STATE/vars.json" "$@") \
     >> "$LOG" 2>&1
 }
 
@@ -367,6 +372,31 @@ rollback() {
   record "rolled back by hand" "$from" "$prev" ""
 }
 
+# The data (database, /etc/qpbx, the data folder) back from the backups, over this server.
+restore() {
+  local time="" yes=0
+  # JSON below: the time has a space, which -e key=value would cut at.
+  while [[ $# -gt 0 ]]; do
+    case $1 in
+      --time) time=$2; shift 2 ;;
+      --yes) yes=1; shift ;;
+      *) die "unknown option $1 (qpbx restore [--time TIME] [--yes])" ;;
+    esac
+  done
+  [[ $(json "$STATE/vars.json" 'd.get("qpbx_backup_enabled", False)') == True ]] \
+    || die "this server makes no backups: nothing to restore from"
+  if [[ $yes == 0 ]]; then
+    echo "This replaces everything on this server (calls in progress end, changes since then are lost)"
+    read -r -p "with its backups${time:+ as they were at $time}. Type restore to go on: " a
+    [[ $a == restore ]] || exit 0
+  fi
+  say "restoring $(current) from the backups${time:+ (the state at $time)}"
+  playbook "$(current)" restore.yml -e qpbx_restore_confirm=yes -e qpbx_restore_overwrite=yes \
+    ${time:+-e "{\"qpbx_restore_target_time\": \"$time\"}"} || die "the restore stopped: see $LOG"
+  local why
+  why=$(wait_healthy) && say "restored and healthy" || die "restored, but: $why"
+}
+
 status() {
   echo "Version:        $(current)"
   if [[ -f $WORK/state.json ]]; then
@@ -406,6 +436,7 @@ case $cmd in
   upgrade) lock; upgrade "$@" ;;
   rollback) lock; rollback "$@" ;;
   status) status ;;
+  restore) lock; restore "$@" ;;
   auto) lock; auto ;;
-  *) echo "usage: qpbx upgrade|rollback|status" >&2; exit 2 ;;
+  *) echo "usage: qpbx upgrade|rollback|status|restore" >&2; exit 2 ;;
 esac

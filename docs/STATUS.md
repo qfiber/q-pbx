@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-27 done; next task 4-28 (backups to S3-compatible storage and `qpbx restore`). Phases 1 to 3 done.
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-28 done; next task 4-29 (go-live). Phases 1 to 3 done.
 **Last updated:** 2026-12-03
 
 ## Phase 1 goal
@@ -1152,7 +1152,22 @@ Kamailio gets its real config.
   also alone (`--only recording`: it points the number at 102 itself; before, it relied on the
   features section having done it).
 
-- 4-28 Backups to S3-compatible storage and `qpbx restore` (next).
+- 4-28 Backups to S3 and `qpbx restore` (done, 2026-12-03): `qpbx_backup_type: s3` beside
+  `sftp` (pgBackRest `repo1-type=s3`, restic `s3:`; endpoint, port, bucket, region, keys, host or
+  path style, an optional CA), the installer asks none/sftp/s3 (S3 starts at once, no key to
+  authorize; the answer files from before keep SFTP). `install.sh --restore [--time T]` rebuilds
+  a server on a fresh machine from its answers file; `qpbx restore [--time T]` puts a server's
+  data back in place (typed confirmation). A point in time takes the newest file snapshot at or
+  before it, so files match the database. Lab (Garage behind nginx on the backup VM,
+  `lab/tools/s3-store.sh`): a fresh server installed with S3 backups in 4.6 min, first backups in
+  the bucket; data, a files backup, more rows archived; the server destroyed; a fresh VM restored
+  by `install.sh --restore` in 4.8 min with every row and healthy; then `qpbx restore --time`
+  in 1 min, back at the time given (the later row gone). Found and fixed on the way: the time
+  was cut at its space by `-e key=value`. The restored server's calls were not run this time
+  (the 2-10 restore check covers calls after a restore); the full run is
+  `lab/done-when/phase4-s3-restore.py`.
+
+- 4-29 Go-live (next).
   (Meow end to end) waits for call control (2-5).
 
 ## Next

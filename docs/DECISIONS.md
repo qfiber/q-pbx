@@ -2,6 +2,20 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-03: Backups to S3-compatible storage; restore from the installer and qpbx restore (4-28)
+
+What: S3-compatible storage is a backup target beside SFTP for both pgBackRest and restic; the
+installer asks for it. The answers file is the one thing to keep off the server: with it,
+`install.sh --restore` rebuilds a server on a fresh machine, and `qpbx restore` brings a running
+server back to its backups, the latest state or a point in time (files from the newest snapshot
+before that time).
+Why: most people have object storage (Backblaze, Wasabi, Hetzner, AWS) and no second server to
+receive SFTP; S3 also needs no key exchange, so backups start on the first install. Reusing
+restore.yml keeps one restore path for installer servers and workstation-managed ones.
+Rejected: backing up the answers file into the same repository (it holds the keys needed to
+reach that repository); the S3 file storage backend for live media (not needed for backups; a
+later task for high availability).
+
 ## 2026-12-03: Recording retention as a plan maximum with a tenant choice; search on the server (4-27)
 
 What: the plan carries the most days recordings are kept (a limit like the others, so the

@@ -81,9 +81,9 @@
     content: |
       #!/bin/sh
       # Usage: qpbx eval 'QPBX.Release.setup_link("someone@example.com")'
-      # qpbx upgrade | rollback | status: qpbx-upgrade (servers set up by the installer).
+      # qpbx upgrade | rollback | status | restore: qpbx-upgrade (servers set up by the installer).
       case "$1" in
-        upgrade | rollback | status) exec /usr/local/sbin/qpbx-upgrade "$@" ;;
+        upgrade | rollback | status | restore) exec /usr/local/sbin/qpbx-upgrade "$@" ;;
       esac
       set -a
       . /etc/qpbx/qpbx.env

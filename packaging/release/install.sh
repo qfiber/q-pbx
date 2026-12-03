@@ -8,7 +8,8 @@
 # answers, downloads the signed release, installs everything with the release's own Ansible
 # playbook run against this server, creates the first administrator and prints the setup link.
 # Run it again after an interruption: the answers are kept in /etc/qpbx-install/answers.env
-# (root only) and every step is safe to repeat.
+# (root only) and every step is safe to repeat. Keep a copy of that file off the server: with
+# it, --restore rebuilds this server on a fresh machine from its backups.
 #
 # Options:
 #   --answers FILE   read answers from FILE (KEY=value lines; see "Answers" below), ask for none
@@ -19,13 +20,20 @@
 #   --key FILE       trust this public key (armored) instead of the release key (tests, forks)
 #   --source URL     releases from URL instead of GitHub (tests): URL/latest holds the newest
 #                    tag, URL/<tag>/ the bundle and its .sig; qpbx upgrade uses it too
+#   --restore        rebuild a server from its backups on this fresh machine (the same answers,
+#                    the backup password included); the latest state, or with
+#   --time TIME      the state at TIME ("2026-12-01 18:00:00+00")
 #
 # Answers: QPBX_DOMAIN, QPBX_ADMIN_EMAIL, QPBX_ADMIN_NAME, QPBX_MANAGEMENT_IPS (comma separated),
 # QPBX_CERT_MODE (per_host, wildcard, selfsigned), QPBX_ACME_EMAIL, QPBX_ACME_DNS_PROVIDER and
 # QPBX_ACME_DNS_ENV (wildcard: e.g. dns_cf and "CF_Token=... CF_Zone_ID=..."), QPBX_SMTP_HOST,
-# QPBX_SMTP_PORT, QPBX_SMTP_USERNAME, QPBX_SMTP_PASSWORD, QPBX_MAIL_FROM, QPBX_BACKUP_HOST and
-# QPBX_BACKUP_PASSWORD (optional), QPBX_AUTO_UPDATES (off, notify, security, all) and
-# QPBX_UPDATE_HOUR (0-23, server time; both changed later in the portal).
+# QPBX_SMTP_PORT, QPBX_SMTP_USERNAME, QPBX_SMTP_PASSWORD, QPBX_MAIL_FROM, QPBX_BACKUP_TYPE (none,
+# sftp, s3), QPBX_BACKUP_HOST (sftp), QPBX_BACKUP_S3_ENDPOINT (host[:port]), QPBX_BACKUP_S3_BUCKET,
+# QPBX_BACKUP_S3_REGION, QPBX_BACKUP_S3_ACCESS_KEY, QPBX_BACKUP_S3_SECRET_KEY,
+# QPBX_BACKUP_S3_PATH_STYLE (yes, no), QPBX_BACKUP_S3_CA_FILE (a store with its own certificate
+# authority; never asked), QPBX_BACKUP_PASSWORD (made up when empty), QPBX_AUTO_UPDATES (off,
+# notify, security, all) and QPBX_UPDATE_HOUR (0-23, server time; both changed later in the
+# portal).
 set -euo pipefail
 
 REPO=qfiber/q-pbx
@@ -37,6 +45,8 @@ KEY_FILE=""
 SOURCE=""
 YES=0
 GIVEN=""
+RESTORE=0
+RESTORE_TIME=""
 
 # The release signing key (armored), filled in when a release is built.
 # BEGIN RELEASE KEY
@@ -55,12 +65,19 @@ while [[ $# -gt 0 ]]; do
     --bundle) BUNDLE=$2; shift 2 ;;
     --key) KEY_FILE=$2; shift 2 ;;
     --source) SOURCE=${2%/}; shift 2 ;;
-    -h | --help) sed -n '2,27p' "$0"; exit 0 ;;
+    --restore) RESTORE=1; shift ;;
+    --time) RESTORE_TIME=$2; shift 2 ;;
+    -h | --help) sed -n '2,37p' "$0"; exit 0 ;;
     *) die "unknown option $1 (see --help)" ;;
   esac
 done
 
 [[ $(id -u) == 0 ]] || die "run as root (sudo bash install.sh)"
+[[ -z $RESTORE_TIME || $RESTORE == 1 ]] || die "--time goes with --restore"
+[[ -z $RESTORE_TIME || $RESTORE_TIME =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}[\ T][0-9:]{8}([+-][0-9:]+|Z)?$ ]] \
+  || die "--time is like \"2026-12-01 18:00:00+00\""
+[[ $RESTORE == 0 || ! -f /etc/qpbx-install/version ]] \
+  || die "this server is installed: to bring it back to its backups in place, run: sudo qpbx restore"
 mkdir -p "$STATE" && chmod 700 "$STATE"
 
 ## Answers: saved ones, then the file given, then questions.
@@ -69,7 +86,7 @@ declare -A A
 load() {
   [[ -f $1 ]] || return 0
   while IFS= read -r line || [[ -n $line ]]; do
-    [[ $line =~ ^(QPBX_[A-Z_]+)=(.*)$ ]] || continue
+    [[ $line =~ ^(QPBX_[A-Z0-9_]+)=(.*)$ ]] || continue
     local v=${BASH_REMATCH[2]}
     v=${v#\"}; v=${v%\"}
     A[${BASH_REMATCH[1]}]=$v
@@ -151,10 +168,32 @@ ask QPBX_SMTP_USERNAME "Its login (empty: none)" ""
 [[ -n ${A[QPBX_SMTP_USERNAME]} ]] && ask QPBX_SMTP_PASSWORD "Its password" "" secret
 ask QPBX_MAIL_FROM "Sender address" "noreply@${A[QPBX_DOMAIN]}"
 
-ask QPBX_BACKUP_HOST "SFTP server for nightly encrypted backups (empty: no backups)" ""
-if [[ -n ${A[QPBX_BACKUP_HOST]} && -z ${A[QPBX_BACKUP_PASSWORD]:-} ]]; then
-  A[QPBX_BACKUP_PASSWORD]=$(head -c 24 /dev/urandom | base64 | tr -d '/+=')
-  echo "  Backup password (keep a copy OFF this server; a restore needs it): ${A[QPBX_BACKUP_PASSWORD]}"
+# Backups. Answers from before S3 was offered have a host and no type: SFTP.
+if [[ -z ${A[QPBX_BACKUP_TYPE]:-} && -n ${A[QPBX_BACKUP_HOST]:-} ]]; then A[QPBX_BACKUP_TYPE]=sftp; fi
+if [[ $RESTORE == 1 ]]; then
+  ask QPBX_BACKUP_TYPE "Where the backups to restore are: sftp (a server reached over SSH) or s3 (S3-compatible storage)" "s3"
+else
+  ask QPBX_BACKUP_TYPE "Nightly encrypted backups: none, sftp (a server reached over SSH), s3 (S3-compatible storage: AWS, Backblaze, Wasabi, Hetzner, MinIO, Garage...)" "none"
+fi
+case ${A[QPBX_BACKUP_TYPE]} in
+  none) [[ $RESTORE == 0 ]] || die "a restore needs the backups: sftp or s3" ;;
+  sftp) ask QPBX_BACKUP_HOST "The SFTP server" ;;
+  s3)
+    ask QPBX_BACKUP_S3_ENDPOINT "The S3 endpoint (host name, :port when not 443; e.g. s3.eu-central-003.backblazeb2.com)"
+    ask QPBX_BACKUP_S3_BUCKET "The bucket (it must exist; this server writes under <bucket>/${A[QPBX_DOMAIN]}/)"
+    ask QPBX_BACKUP_S3_REGION "Its region" "us-east-1"
+    ask QPBX_BACKUP_S3_ACCESS_KEY "Access key"
+    ask QPBX_BACKUP_S3_SECRET_KEY "Secret key" "" secret
+    ask QPBX_BACKUP_S3_PATH_STYLE "Bucket in the path (yes for MinIO, Garage or an address; no for AWS and most providers)" "no" ;;
+  *) die "backups: none, sftp or s3" ;;
+esac
+if [[ ${A[QPBX_BACKUP_TYPE]} != none && -z ${A[QPBX_BACKUP_PASSWORD]:-} ]]; then
+  if [[ $RESTORE == 1 ]]; then
+    ask QPBX_BACKUP_PASSWORD "The backup password of the server to restore" "" secret
+  else
+    A[QPBX_BACKUP_PASSWORD]=$(head -c 24 /dev/urandom | base64 | tr -d '/+=')
+    echo "  Backup password (keep a copy OFF this server; a restore needs it): ${A[QPBX_BACKUP_PASSWORD]}"
+  fi
 fi
 ask QPBX_AUTO_UPDATES "Automatic updates: off, notify (an alert when a release is out), security (install security releases), all" "notify"
 [[ ${A[QPBX_AUTO_UPDATES]} =~ ^(off|notify|security|all)$ ]] || die "automatic updates: off, notify, security or all"
@@ -192,6 +231,16 @@ if timeout 8 bash -c "exec 3<>/dev/tcp/${A[QPBX_SMTP_HOST]}/${A[QPBX_SMTP_PORT]}
   echo "  The mail server answers"
 else
   warn "the mail server ${A[QPBX_SMTP_HOST]}:${A[QPBX_SMTP_PORT]} does not answer (it can be changed later in the portal)"
+fi
+
+if [[ ${A[QPBX_BACKUP_TYPE]} == s3 ]]; then
+  ca=${A[QPBX_BACKUP_S3_CA_FILE]:-}
+  # Any HTTP answer will do: the keys are checked when the repositories are opened.
+  if curl -sS -o /dev/null --max-time 10 ${ca:+--cacert "$ca"} "https://${A[QPBX_BACKUP_S3_ENDPOINT]}/"; then
+    echo "  The S3 endpoint answers"
+  else
+    die "the S3 endpoint https://${A[QPBX_BACKUP_S3_ENDPOINT]}/ does not answer over HTTPS"
+  fi
 fi
 
 ## 4. The release
@@ -245,7 +294,7 @@ QPBX_SSH_PEERS=$peers python3 - "$STATE/vars.json" "$ANSWERS" <<'PY'
 import ipaddress, json, os, sys, re
 a = {}
 for line in open(sys.argv[2]):
-    m = re.match(r'^(QPBX_[A-Z_]+)="(.*)"$', line.strip())
+    m = re.match(r'^(QPBX_[A-Z0-9_]+)="(.*)"$', line.strip())
     if m: a[m.group(1)] = m.group(2)
 v = {
   "qpbx_domain": a["QPBX_DOMAIN"],
@@ -275,36 +324,88 @@ all:
           ansible_connection: local
           ansible_python_interpreter: /usr/bin/python3
 INV
-# run_playbook [extra -e arguments]
+# run_playbook [extra -e arguments]  (BOOK=restore.yml for a restore)
 run_playbook() {
   local rc
   set +e
   (cd "$dir/ansible" && ANSIBLE_CONFIG=$dir/ansible/ansible.cfg ANSIBLE_COLLECTIONS_PATH=$dir/collections \
-    ANSIBLE_DEPRECATION_WARNINGS=False ansible-playbook -i "$STATE/inventory.yml" site.yml -e "@$STATE/vars.json" "$@") \
+    ANSIBLE_DEPRECATION_WARNINGS=False ansible-playbook -i "$STATE/inventory.yml" "${BOOK:-site.yml}" -e "@$STATE/vars.json" "$@") \
     2>&1 | tee "$STATE/install.log" | grep --line-buffered -E '^(PLAY RECAP)|fatal:|FAILED!' | sed 's/^/  /'
   rc=${PIPESTATUS[0]}
   set -e
   [[ $rc == 0 ]] || die "the installation stopped (the log: $STATE/install.log); run this again after fixing the cause"
 }
 
-# Backups need this server's key authorized on the backup server first: switched on only once
-# it is (the next run of the installer, or right away when it already is).
+# An SFTP target needs this server's key authorized there first: backups are switched on only
+# once it is (the next run of the installer, or right away when it already is). S3 needs no key.
+backup_key() {
+  [[ -f /etc/qpbx-backup/id_ed25519 ]] && return 0
+  # Root's for now (a fresh machine has no postgres account yet); the playbook hands the key
+  # to postgres (pgBackRest) and the folder to its group.
+  install -d -m 0700 /etc/qpbx-backup
+  ssh-keygen -q -t ed25519 -N "" -C "qpbx-backup@$domain" -f /etc/qpbx-backup/id_ed25519
+}
 backup_ready() {
+  case ${A[QPBX_BACKUP_TYPE]} in
+    s3) return 0 ;;
+    sftp) ;;
+    *) return 1 ;;
+  esac
   local host=${A[QPBX_BACKUP_HOST]}
-  [[ -n $host && -f /etc/qpbx-backup/id_ed25519 ]] || return 1
+  [[ -f /etc/qpbx-backup/id_ed25519 ]] || return 1
   echo ls | timeout 15 sftp -q -b - -i /etc/qpbx-backup/id_ed25519 -o BatchMode=yes \
     -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile="$STATE/backup_known_hosts" "qpbx-backup@$host" >/dev/null 2>&1
 }
-# Backups on in the saved variables (qpbx upgrade runs the playbook with them too).
+not_authorized() { # how to authorize the key; the installer stops here
+  echo "  On ${A[QPBX_BACKUP_HOST]}, let the SFTP account qpbx-backup log in with:"
+  echo "    $(cat /etc/qpbx-backup/id_ed25519.pub)"
+  echo "  then run this installer again${1:+ $1}."
+}
+# Backups on in the saved variables (qpbx upgrade and qpbx restore run the playbooks with them).
 backups_into_vars() {
-  python3 - "$STATE/vars.json" "${A[QPBX_BACKUP_HOST]}" "${A[QPBX_BACKUP_PASSWORD]}" <<'PY'
-import json, sys
-path, host, password = sys.argv[1:]
+  python3 - "$STATE/vars.json" "$ANSWERS" <<'PY'
+import json, re, sys
+path, answers = sys.argv[1:]
+a = {}
+for line in open(answers):
+    m = re.match(r'^(QPBX_[A-Z0-9_]+)="(.*)"$', line.strip())
+    if m: a[m.group(1)] = m.group(2)
 v = json.load(open(path))
-v.update(qpbx_backup_enabled=True, qpbx_backup_host=host, qpbx_backup_password=password)
+v.update(qpbx_backup_enabled=True, qpbx_backup_type=a["QPBX_BACKUP_TYPE"], qpbx_backup_password=a["QPBX_BACKUP_PASSWORD"])
+if a["QPBX_BACKUP_TYPE"] == "s3":
+    host, _, port = a["QPBX_BACKUP_S3_ENDPOINT"].partition(":")
+    ca = a.get("QPBX_BACKUP_S3_CA_FILE", "")
+    v.update(qpbx_backup_s3_endpoint=host, qpbx_backup_s3_port=int(port or 443),
+             qpbx_backup_s3_bucket=a["QPBX_BACKUP_S3_BUCKET"], qpbx_backup_s3_region=a.get("QPBX_BACKUP_S3_REGION") or "us-east-1",
+             qpbx_backup_s3_access_key=a["QPBX_BACKUP_S3_ACCESS_KEY"], qpbx_backup_s3_secret_key=a["QPBX_BACKUP_S3_SECRET_KEY"],
+             qpbx_backup_s3_uri_style="path" if a.get("QPBX_BACKUP_S3_PATH_STYLE", "no").lower() in ("yes", "y", "true") else "host",
+             qpbx_backup_s3_ca_pem=open(ca).read() if ca else "")
+else:
+    v.update(qpbx_backup_host=a["QPBX_BACKUP_HOST"])
 json.dump(v, open(path, "w"))
 PY
 }
+
+if [[ $RESTORE == 1 ]]; then
+  say "Restoring from the backups${RESTORE_TIME:+ (the state at $RESTORE_TIME)}"
+  if [[ ${A[QPBX_BACKUP_TYPE]} == sftp ]]; then
+    backup_key
+    backup_ready || { not_authorized "with --restore"; exit 1; }
+  fi
+  backups_into_vars
+  # This machine has no server of its own yet (checked at the start): files from the backup
+  # may replace what an interrupted earlier attempt left.
+  BOOK=restore.yml run_playbook -e qpbx_restore_confirm=yes -e qpbx_restore_overwrite=yes \
+    ${RESTORE_TIME:+-e "{\"qpbx_restore_target_time\": \"$RESTORE_TIME\"}"}
+  echo "$version" > "$STATE/version"
+  say "Q-PBX $version is restored"
+  cat <<DONE
+  Portal:      https://portal.$domain (the accounts, tenants and phones are those of the backup)
+  Phones:      sip.$domain: if this server has a new address, point the DNS records at it
+  Backups:     nightly again, to the same place
+DONE
+  exit 0
+fi
 
 first_install=1
 [[ -f $STATE/version ]] && first_install=0
@@ -312,12 +413,8 @@ backup_ready && backups_into_vars
 run_playbook
 echo "$version" > "$STATE/version"
 backups_on=0
-if [[ -n ${A[QPBX_BACKUP_HOST]} ]]; then
-  if [[ ! -f /etc/qpbx-backup/id_ed25519 ]]; then
-    install -d -o root -g postgres -m 0750 /etc/qpbx-backup
-    ssh-keygen -q -t ed25519 -N "" -C "qpbx-backup@$domain" -f /etc/qpbx-backup/id_ed25519
-    chown postgres:postgres /etc/qpbx-backup/id_ed25519 && chmod 600 /etc/qpbx-backup/id_ed25519
-  fi
+if [[ ${A[QPBX_BACKUP_TYPE]} != none ]]; then
+  [[ ${A[QPBX_BACKUP_TYPE]} == sftp ]] && backup_key
   if backup_ready; then
     grep -q 'qpbx-backup-db' <(systemctl list-timers --all 2>/dev/null) || { say "Switching backups on"; backups_into_vars; run_playbook; }
     backups_on=1
@@ -343,10 +440,12 @@ cat <<DONE
   Answers:     $ANSWERS (keep it private; run this installer again with the same answers to repair)
   Updates:     qpbx upgrade (qpbx status shows the version and the newest release)
 DONE
+where=${A[QPBX_BACKUP_HOST]:-}
+[[ ${A[QPBX_BACKUP_TYPE]} == s3 ]] && where="s3://${A[QPBX_BACKUP_S3_BUCKET]}/$domain at ${A[QPBX_BACKUP_S3_ENDPOINT]}"
 if [[ $backups_on == 1 ]]; then
-  echo "  Backups:     nightly to ${A[QPBX_BACKUP_HOST]}; keep the backup password off this server"
-elif [[ -n ${A[QPBX_BACKUP_HOST]} ]]; then
-  echo "  Backups:     NOT on yet. On ${A[QPBX_BACKUP_HOST]}, let the SFTP account qpbx-backup log in with:"
-  echo "               $(cat /etc/qpbx-backup/id_ed25519.pub)"
-  echo "               then run this installer again: it switches them on."
+  echo "  Backups:     nightly to $where; keep a copy of $ANSWERS off this server (it holds the"
+  echo "               backup password): with it, install.sh --restore rebuilds this server"
+elif [[ ${A[QPBX_BACKUP_TYPE]} == sftp ]]; then
+  echo "  Backups:     NOT on yet."
+  not_authorized ": it switches them on"
 fi

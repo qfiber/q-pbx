@@ -86,18 +86,18 @@ and rolls itself back if a health check fails.
 **Running it**
 - Changes apply on the next call: no reload, no "apply config" button
 - Per-call troubleshooting: the SIP ladder, pcap export, audio quality, hints in plain words
-- Nightly encrypted backups with point-in-time restore
+- Nightly encrypted backups to S3-compatible storage or SFTP; one command rebuilds a server
+  from them, to the latest state or any point in time
 - Imports a tenant from a FreePBX 15–17 backup, SIP passwords included
 - Bulk import of extensions (with their phones and voicemail) and numbers from CSV
 - Portal in English and Arabic (right-to-left)
 
 ## Coming after 1.0
 
-Before 1.0: backups to S3-compatible
-storage with a one-command restore. After it: phone auto-provisioning (Grandstream first), each
-call's path on its record and reports, queues and conferencing, email-to-fax, a flow builder
-and CRM links, failover to a standby server in another location, resellers with white-label
-branding, billing, single sign-on, and AI integrations.
+Phone auto-provisioning (Grandstream first), each call's path on its record and reports,
+queues and conferencing, email-to-fax, a flow builder and CRM links, failover to a standby
+server in another location, resellers with white-label branding, billing, single sign-on, and
+AI integrations.
 [`docs/STATUS.md`](docs/STATUS.md) tracks the plan task by task.
 
 ## License

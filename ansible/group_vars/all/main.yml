@@ -69,14 +69,26 @@ qpbx_data_dir: /var/lib/qpbx
 qpbx_pg_version: "17"
 # Backups (roles backup and backup_target): pgBackRest (database, encrypted, point in time)
 # and restic (/etc/qpbx with the secrets file, and the data folder) over SFTP to another
-# server. The backup password must also be kept off the server (Ansible Vault): without it
-# the secrets file, and so everything else, cannot be restored.
+# server, or to S3-compatible object storage. The backup password must also be kept off the
+# server (Ansible Vault): without it the secrets file, and so everything else, cannot be
+# restored.
 qpbx_backup_enabled: false
-qpbx_backup_host: ""                       # the target (in group qpbx_backup when Ansible manages it)
+qpbx_backup_type: sftp                     # sftp or s3
+qpbx_backup_host: ""                       # sftp: the target (in group qpbx_backup when Ansible manages it)
 qpbx_backup_port: 22
 qpbx_backup_user: qpbx-backup
 qpbx_backup_name: "{{ qpbx_domain }}"      # this installation's folder on the target (stays the same after a restore)
 qpbx_backup_password: ""                   # restic; keep in Ansible Vault and off the server
+# s3: any S3-compatible store (AWS, Backblaze B2, Wasabi, Hetzner, Garage, MinIO...). The bucket
+# must exist; this installation writes under <bucket>/<qpbx_backup_name>/. Keys in Vault.
+qpbx_backup_s3_endpoint: ""                # host name, e.g. s3.eu-central-003.backblazeb2.com
+qpbx_backup_s3_port: 443
+qpbx_backup_s3_bucket: ""
+qpbx_backup_s3_region: us-east-1
+qpbx_backup_s3_access_key: ""
+qpbx_backup_s3_secret_key: ""
+qpbx_backup_s3_uri_style: host             # host (bucket.endpoint) or path (endpoint/bucket; MinIO, Garage, an address)
+qpbx_backup_s3_ca_pem: ""                  # a certificate authority for a store with its own (PEM); empty: the system's
 qpbx_backup_db_time: "*-*-* 01:30:00"       # daily; full on Sundays (and the first time), else differential
 qpbx_backup_files_time: "*-*-* 02:30:00"
 qpbx_backup_keep_full: 4                   # pgBackRest full backups kept (with their WAL)

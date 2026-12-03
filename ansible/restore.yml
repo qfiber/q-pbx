@@ -1,8 +1,9 @@
-# Rebuilds a Q-PBX server from its backups on a fresh Debian 13 machine (the inventory's qpbx
-# host, which may have a new address):
+# Rebuilds a Q-PBX server from its backups (SFTP or S3) on a fresh Debian 13 machine (the
+# inventory's qpbx host, which may have a new address), or over itself (qpbx restore):
 #   1. a new backup key, authorized on the target;
 #   2. restic brings back /etc/qpbx (the secrets file, the KMS key file) and the data folder
-#      (voicemail and other media, still encrypted), with the password from the inventory;
+#      (voicemail and other media, still encrypted), with the password from the inventory: the
+#      latest snapshot, or for a point in time the newest one taken at or before it;
 #   3. pgBackRest restores the database: the latest state, or -e qpbx_restore_target_time=
 #      "2026-11-27 18:00:00+00" for a point in time;
 #   4. site.yml installs and configures everything else around the restored data.
@@ -58,11 +59,23 @@
         name: backup
         tasks_from: client
 
-    - name: Files from the latest snapshot (secrets first, before anything could generate new ones)
+    # The latest snapshot, or for a point in time the newest one taken at or before it (the
+    # files then match the database).
+    - name: Files from the snapshot (secrets first, before anything could generate new ones)
       ansible.builtin.shell: |
         set -euo pipefail
         set -a; . /etc/qpbx-backup/restic.env; set +a
-        restic restore latest --tag qpbx --target / --include /etc/qpbx --include {{ qpbx_data_dir }}
+        snap=latest
+        {% if qpbx_restore_target_time is defined %}
+        snap=$(restic snapshots --tag qpbx --json | python3 -c '
+        import datetime, json, sys
+        target = datetime.datetime.fromisoformat(sys.argv[1].replace(" ", "T"))
+        if target.tzinfo is None: target = target.replace(tzinfo=datetime.timezone.utc)
+        snaps = [s for s in json.load(sys.stdin) if datetime.datetime.fromisoformat(s["time"]) <= target]
+        print(max(snaps, key=lambda s: s["time"])["id"] if snaps else "")' "{{ qpbx_restore_target_time }}")
+        [[ -n $snap ]] || { echo "no file snapshot at or before {{ qpbx_restore_target_time }}" >&2; exit 1; }
+        {% endif %}
+        restic restore "$snap" --tag qpbx --target / --include /etc/qpbx --include {{ qpbx_data_dir }}
       args:
         executable: /bin/bash
       changed_when: true

@@ -3,8 +3,16 @@
 # in {{ qpbx_data_dir }}/backup-status for the health check.
 - name: Backups need a target and a password
   ansible.builtin.assert:
-    that: [qpbx_backup_host | length > 0, qpbx_backup_password | length >= 16]
-    fail_msg: Set qpbx_backup_host and qpbx_backup_password (16 characters or more, in Ansible Vault).
+    that:
+      - qpbx_backup_type in ['sftp', 's3']
+      - qpbx_backup_password | length >= 16
+      - >-
+        (qpbx_backup_type == 'sftp' and qpbx_backup_host | length > 0) or
+        (qpbx_backup_type == 's3' and qpbx_backup_s3_endpoint | length > 0 and qpbx_backup_s3_bucket | length > 0
+         and qpbx_backup_s3_access_key | length > 0 and qpbx_backup_s3_secret_key | length > 0)
+    fail_msg: >-
+      Set qpbx_backup_password (16 characters or more, in Ansible Vault) and the target: sftp needs
+      qpbx_backup_host; s3 needs qpbx_backup_s3_endpoint, _bucket, _access_key and _secret_key.
 
 - name: Key
   ansible.builtin.include_tasks: key.yml

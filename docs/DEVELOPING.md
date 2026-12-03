@@ -90,8 +90,8 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 | `fwd/integration_test.sh` | `qpbx-fwd` against real nftables in a Debian 13 container |
 | `packaging/app/build-in-container.sh` | App, `qpbx-fwd` and `qpbx-sounds` (English voice prompts) `.deb` packages into `out/` (Debian 13 image) |
 | `packaging/release/build-bundle.sh <version> [gpg key]` | The release bundle from `out/` (packages, playbook, collections), signed, and `install.sh` with the release key, into `out/release/` |
-| `sudo bash install.sh [--answers FILE] [--yes] [--bundle FILE --key FILE] [--source URL]` (on a server) | Installs Q-PBX on a fresh Debian 13 server from a release; run again to repair |
-| `sudo qpbx upgrade [--version TAG] [--drain MIN]` / `qpbx rollback` / `qpbx status` (on a server set up by the installer) | Upgrade with guards, a snapshot, health checks and automatic rollback; back by hand; version and newest release |
+| `sudo bash install.sh [--answers FILE] [--yes] [--bundle FILE --key FILE] [--source URL] [--restore [--time T]]` (on a server) | Installs Q-PBX on a fresh Debian 13 server from a release; run again to repair; `--restore` rebuilds a server from its backups instead |
+| `sudo qpbx upgrade [--version TAG] [--drain MIN]` / `qpbx rollback` / `qpbx status` / `qpbx restore [--time T]` (on a server set up by the installer) | Upgrade with guards, a snapshot, health checks and automatic rollback; back by hand; version and newest release; the data back from the backups (latest or a point in time) |
 | `packaging/freeswitch/build-in-container.sh` | FreeSWITCH `.deb` into `out/` (Debian 13, FreeSWITCH 1.11, about 10 minutes) |
 | `lab/create-vm.sh` | Local Debian 13 lab VM (libvirt, bridged to `br0`; `QPBX_LAB_NET=network=default` for NAT) |
 | `cd ansible && ansible-playbook site.yml` | Install or update the server in the inventory (lab by default) |
@@ -128,6 +128,8 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 | `systemd-inhibit --what=sleep python3 lab/done-when/phase4.py <vm-ip> <backup-ip>` | Phase 4 done-when: the full call path, 20 faxes each way, the flow editor and the whole call suite (about 55 minutes; the inhibit keeps the workstation awake) |
 | `lab/done-when/phase4-path.py <vm-ip> <backup-ip>` / `phase4-fax.py <vm-ip> <backup-ip> [count]` | Phase 4 conditions 1 and 2 alone (`KEEP=1` leaves the path's tenant; `IN_ONLY=1` faxes in only) |
 | `lab/tools/static-ip.sh <current-ip> <fixed-ip>` | Pins a lab VM to a fixed address (the LAN's DHCP moves them); `lab/create-vm.sh` takes `QPBX_LAB_VCPUS` and `QPBX_LAB_MEMORY` |
+| `lab/tools/s3-store.sh <backup-ip>` | Lab only: an S3-compatible store (Garage under podman, HTTPS by nginx with the lab CA) on the backup VM, a bucket and a key; settings in `~/.local/share/qpbx-lab/s3.env` |
+| `systemd-inhibit --what=sleep lab/done-when/phase4-s3-restore.py <backup-ip> out/release <public.asc>` | 4-28 lab check: a fresh server installed with S3 backups, destroyed; another rebuilt by `install.sh --restore`, its data, phone and calls checked; then `qpbx restore --time` in place (needs a bundle signed with a lab key) |
 | `lab/done-when/phase4-recordings.py <vm-ip>` | 4-27 lab check: recording search (days, number, extension, direction) through the API, retention set within the plan's most, the daily prune removing old recordings and their files |
 | `lab/done-when/phase4-csv.py <vm-ip>` | 4-26 lab check: 100 extensions from one CSV through the API (dry run, import, a second run), every phone registering with its imported password; numbers imported by the platform and repointed by the tenant |
 | `node lab/done-when/phase4-flow.mjs <vm-ip>` | 4-8 lab check: the call-flow editor in Chrome (the tree, drag and drop, click to place, clearing a branch, Arabic, no CSP violations; screenshots into `~/.local/share/qpbx-lab/work/flow`) |
@@ -193,10 +195,15 @@ The portal and emails use Gettext. Each language has its own files:
 
 ## Backups
 
-Set in the inventory: `qpbx_backup_enabled: true`, `qpbx_backup_host` (an SFTP server; when it
-is in group `qpbx_backup`, the `backup_target` role sets up a chrooted SFTP-only account and
-authorizes the server's key, otherwise authorize `/etc/qpbx-backup/id_ed25519.pub` there by
-hand) and `qpbx_backup_password` (restic; in Ansible Vault). Keep that password somewhere off
+Set in the inventory: `qpbx_backup_enabled: true`, `qpbx_backup_password` (restic; in Ansible
+Vault) and the target. S3-compatible storage: `qpbx_backup_type: s3`, `qpbx_backup_s3_endpoint`
+(host), `_port` (443), `_bucket` (it must exist; this installation writes under
+`<bucket>/<qpbx_backup_name>/`), `_region`, `_access_key` and `_secret_key` (Vault),
+`_uri_style` (`host`, or `path` for MinIO, Garage or an address) and `_ca_pem` (a store with its
+own certificate authority). SFTP (`qpbx_backup_type: sftp`, the default): `qpbx_backup_host`;
+when it is in group `qpbx_backup`, the `backup_target` role sets up a chrooted SFTP-only account
+and authorizes the server's key, otherwise authorize `/etc/qpbx-backup/id_ed25519.pub` there by
+hand. Keep that password somewhere off
 the server as well: a restore needs it to get the secrets file back, and the database backups'
 cipher is in that file. Every night pgBackRest backs up the database (WAL is archived all the
 time, so a restore reaches the latest state or any point in between) and restic backs up

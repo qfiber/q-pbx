@@ -24,7 +24,8 @@ Everything runs natively under systemd; there is no Docker on the server.
 - For certificates covering every tenant domain: a DNS provider that
   [acme.sh](https://github.com/acmesh-official/acme.sh/wiki/dnsapi) supports (Cloudflare, Route 53
   and many others), with an API token.
-- Optional, for backups: an SFTP server.
+- Optional, for backups: S3-compatible object storage (AWS S3, Backblaze B2, Wasabi, Hetzner,
+  your own MinIO or Garage; an empty bucket) or an SFTP server.
 
 ## 1. Install
 
@@ -59,15 +60,42 @@ sudo bash install.sh --answers my-answers.env --yes
 with `KEY=value` lines: `QPBX_DOMAIN`, `QPBX_ADMIN_EMAIL`, `QPBX_ADMIN_NAME`,
 `QPBX_MANAGEMENT_IPS` (comma separated), `QPBX_CERT_MODE`, `QPBX_ACME_EMAIL`,
 `QPBX_ACME_DNS_PROVIDER` and `QPBX_ACME_DNS_ENV` (wildcard), `QPBX_SMTP_HOST`, `QPBX_SMTP_PORT`,
-`QPBX_SMTP_USERNAME`, `QPBX_SMTP_PASSWORD`, `QPBX_MAIL_FROM`, `QPBX_BACKUP_HOST`,
+`QPBX_SMTP_USERNAME`, `QPBX_SMTP_PASSWORD`, `QPBX_MAIL_FROM`, `QPBX_BACKUP_TYPE` (`none`,
+`sftp`, `s3`), `QPBX_BACKUP_HOST` (sftp), `QPBX_BACKUP_S3_ENDPOINT` (`host` or `host:port`),
+`QPBX_BACKUP_S3_BUCKET`, `QPBX_BACKUP_S3_REGION`, `QPBX_BACKUP_S3_ACCESS_KEY`,
+`QPBX_BACKUP_S3_SECRET_KEY`, `QPBX_BACKUP_S3_PATH_STYLE` (`yes` for MinIO, Garage or an address),
+`QPBX_BACKUP_S3_CA_FILE` (a store with its own certificate authority), `QPBX_BACKUP_PASSWORD`,
 `QPBX_AUTO_UPDATES` (`off`, `notify`, `security`, `all`) and `QPBX_UPDATE_HOUR`. `--version
 v0.1.0` installs a given release instead of the latest.
 
-**Backups:** with a backup server, the installer prints this server's SSH key and a backup
-password. Keep the password somewhere off the server (a restore needs it), let the backup
-server's SFTP account `qpbx-backup` log in with the key, then run the installer again: it
-switches backups on. Every night the database (with continuous WAL archiving, so a restore
-reaches any point in time) and the files are backed up, encrypted.
+**Backups:** every night the database (with continuous WAL archiving, so a restore reaches any
+point in time) and the files are backed up, encrypted, to S3-compatible storage or an SFTP
+server. The installer makes up a backup password and prints it. With S3 (an endpoint, a bucket
+that exists, an access key and its secret) backups start right away; this server writes under
+`<bucket>/<domain>/`. With SFTP the installer also prints this server's SSH key: let the backup
+server's SFTP account `qpbx-backup` log in with it, then run the installer again to switch
+backups on.
+
+**Keep a copy of `/etc/qpbx-install/answers.env` somewhere off the server.** It holds the backup
+password and the storage settings: with it, a lost server comes back.
+
+## Restore
+
+On a fresh Debian 13 machine (the DNS records pointed at it, or about to be), with the answers
+file of the server to bring back:
+
+```sh
+sudo bash install.sh --restore --answers answers.env
+```
+
+It installs the same way, takes the secrets, voicemail, recordings and faxes from the latest
+file backup and the database from its backups up to the last archived change, and starts
+everything. Phones, trunks and accounts are as they were. `--time "2026-12-01 18:00:00+00"`
+brings back the state at that moment instead (the newest file backup taken before it).
+
+On a running server, `sudo qpbx restore` puts its data back from its backups (for example
+`sudo qpbx restore --time "2026-12-01 18:00:00+00"` after a mistake). It asks you to type
+`restore` first: everything since then is lost, and calls in progress end.
 
 ## 2. Set up your account
 
@@ -143,7 +171,8 @@ ssh debian@203.0.113.10 \
 ```
 
 To rebuild a server from its backups, point the inventory at a fresh Debian 13 machine and run
-`ansible-playbook -i inventories/mypbx restore.yml -e qpbx_restore_confirm=yes`.
+`ansible-playbook -i inventories/mypbx restore.yml -e qpbx_restore_confirm=yes` (add
+`-e "qpbx_restore_target_time=2026-12-01 18:00:00+00"` for a point in time).
 
 ## More
 

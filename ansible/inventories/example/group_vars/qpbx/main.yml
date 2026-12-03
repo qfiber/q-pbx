@@ -21,6 +21,13 @@ qpbx_smtp_host: smtp.example.com
 qpbx_smtp_port: 587
 qpbx_smtp_username: pbx@example.com
 
-# Nightly encrypted backups to an SFTP server (optional).
+# Nightly encrypted backups (optional): S3-compatible storage or an SFTP server.
 qpbx_backup_enabled: false
+# qpbx_backup_type: s3
+# qpbx_backup_s3_endpoint: s3.eu-central-003.backblazeb2.com
+# qpbx_backup_s3_bucket: my-pbx-backups
+# qpbx_backup_s3_region: eu-central-003
+# qpbx_backup_s3_uri_style: host          # path for MinIO, Garage or an address
+# or:
+# qpbx_backup_type: sftp
 # qpbx_backup_host: backup.example.com

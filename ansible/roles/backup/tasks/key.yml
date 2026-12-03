@@ -1,5 +1,6 @@
-# The server's SSH key for the backup target (its public half is authorized there by the
-# backup_target role, or by hand). Kept in /etc/qpbx-backup, readable by postgres (pgBackRest).
+# The backup folder, and for an SFTP target the server's SSH key (its public half is authorized
+# there by the backup_target role, or by hand). Kept in /etc/qpbx-backup, readable by postgres
+# (pgBackRest). An S3 store needs no key.
 - name: Backup folder
   ansible.builtin.file:
     path: /etc/qpbx-backup
@@ -12,6 +13,7 @@
   ansible.builtin.command: ssh-keygen -q -t ed25519 -N "" -C "qpbx-backup@{{ qpbx_backup_name }}" -f /etc/qpbx-backup/id_ed25519
   args:
     creates: /etc/qpbx-backup/id_ed25519
+  when: qpbx_backup_type == 'sftp'
 
 # Owned by postgres (pgBackRest) at 0600: OpenSSH (restic, as root) refuses a key its group
 # can read, but accepts one another user owns.
@@ -21,12 +23,15 @@
     owner: postgres
     group: postgres
     mode: "0600"
+  when: qpbx_backup_type == 'sftp'
 
 - name: Read the public key
   ansible.builtin.slurp:
     src: /etc/qpbx-backup/id_ed25519.pub
   register: backup_pubkey
+  when: qpbx_backup_type == 'sftp'
 
 - name: Public key for the target
   ansible.builtin.set_fact:
     qpbx_backup_pubkey: "{{ backup_pubkey.content | b64decode | trim }}"
+  when: qpbx_backup_type == 'sftp'

@@ -4,3 +4,5 @@
 qpbx_smtp_password: ""
 qpbx_acme_dns_env: {CF_Token: "", CF_Zone_ID: ""}   # for dns_cf (Cloudflare)
 # qpbx_backup_password: ""                           # restic; keep a copy off the server too
+# qpbx_backup_s3_access_key: ""
+# qpbx_backup_s3_secret_key: ""
