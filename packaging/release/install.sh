@@ -296,12 +296,7 @@ say "Installing (10 to 20 minutes)"
 # The addresses this server has SSH sessions from: the firewall check needs one of them inside
 # the management addresses (no session cut); none (a console) is fine.
 peers=$( { who -m 2>/dev/null | sed -n 's/.*(\([0-9.]*\)).*/\1/p'; ss -Htn state established '( sport = :22 )' | awk '{sub(":[0-9]+$","",$4); print $4}'; } | sort -u | tr '\n' ' ')
-# A root login session (no sudo, or sudo from root itself): keep root's key login, or the
-# hardening would lock out the only account.
-root_session=0
-[[ -z ${SUDO_USER:-} || ${SUDO_USER:-} == root ]] && root_session=1
-grep -qs '^PermitRootLogin prohibit-password' /etc/ssh/sshd_config.d/qpbx.conf && root_session=1
-QPBX_ROOT_SESSION=$root_session QPBX_SSH_PEERS=$peers python3 - "$STATE/vars.json" "$ANSWERS" <<'PY'
+QPBX_SSH_PEERS=$peers python3 - "$STATE/vars.json" "$ANSWERS" <<'PY'
 import ipaddress, json, os, sys, re
 a = {}
 for line in open(sys.argv[2]):
@@ -316,9 +311,6 @@ v = {
   "qpbx_smtp_username": a.get("QPBX_SMTP_USERNAME", ""), "qpbx_smtp_password": a.get("QPBX_SMTP_PASSWORD", ""),
   "qpbx_mail_from": a["QPBX_MAIL_FROM"],
 }
-# Logged in as root (no sudo): root is how this server is reached, so it keeps key login.
-if os.environ.get("QPBX_ROOT_SESSION") == "1":
-    v["qpbx_ssh_root_login"] = True
 if a.get("QPBX_SERVICE_IP"):
     v["qpbx_service_ipv4"] = a["QPBX_SERVICE_IP"]
 if a["QPBX_CERT_MODE"] == "wildcard":
@@ -456,6 +448,12 @@ cat <<DONE
   Answers:     $ANSWERS (keep it private; run this installer again with the same answers to repair)
   Updates:     qpbx upgrade (qpbx status shows the version and the newest release)
 DONE
+if [[ -z ${SUDO_USER:-} || ${SUDO_USER:-} == root ]] && ! grep -qs '^PermitRootLogin no' /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf; then
+  echo "  Advice:      SSH lets root log in. Safer: an admin account with sudo and your key"
+  echo "               (adduser NAME; usermod -aG sudo NAME; copy ~/.ssh/authorized_keys to it),"
+  echo "               log in as it once, then add \"PermitRootLogin no\" to /etc/ssh/sshd_config.d/qpbx.conf"
+  echo "               and run: systemctl reload ssh"
+fi
 where=${A[QPBX_BACKUP_HOST]:-}
 [[ ${A[QPBX_BACKUP_TYPE]} == s3 ]] && where="s3://${A[QPBX_BACKUP_S3_BUCKET]}/$domain at ${A[QPBX_BACKUP_S3_ENDPOINT]}"
 if [[ $backups_on == 1 ]]; then

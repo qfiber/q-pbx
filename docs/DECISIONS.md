@@ -2,15 +2,17 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
-## 2026-12-03: Root keeps key-only SSH login when root is how the server is reached
+## 2026-12-03: The hardening leaves root login alone and advises instead
 
-What: the hardening keeps `PermitRootLogin no`, except when the installer runs in a root login
-session (no sudo): then `prohibit-password` (`qpbx_ssh_root_login`), so root logs in with its
-key and never with a password.
+What: the hardening no longer sets `PermitRootLogin no`; the installer, run as root, ends with
+advice to make an admin account with sudo and a key, then switch root login off. Password login
+is switched off only when some account already has an SSH key.
 Why: on some hosting providers root is the only account; the first production install
-locked the owner out of SSH (recovered through the provider's console).
-Rejected: making a new admin account during install (the owner would have to learn a new login
-and copy keys; a key-only root is the provider's own default).
+locked the owner out of SSH (recovered through the provider's console). Taking away the only
+way in is worse than the risk it closes; the owner decides, told how.
+Rejected: key-only root kept only in root sessions (still decides for the owner, and a later run
+from another session would lock out again); making an admin account during install (a new login
+to learn and keys to copy).
 
 ## 2026-12-03: Backups to S3-compatible storage; restore from the installer and qpbx restore (4-28)
 

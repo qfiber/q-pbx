@@ -13,16 +13,26 @@
       APT::Periodic::Unattended-Upgrade "1";
     mode: "0644"
 
-# Root logs in with a key only where root is how the server is reached (providers that make no
-# other account; the installer sets it when it runs in a root session), never with a password.
-- name: SSH keys only, no root login (or root with a key, see qpbx_ssh_root_login)
+# Root login is left as the system has it: on many providers root is the only account, and
+# switching it off locks the owner out (the installer advises an admin account instead). Password
+# login goes off only when some account already logs in with a key.
+- name: Accounts that log in with a key
+  ansible.builtin.shell: |
+    set -o pipefail
+    cat /root/.ssh/authorized_keys /home/*/.ssh/authorized_keys 2>/dev/null | grep -c '^ssh-\|^ecdsa-\|^sk-' || true
+  args:
+    executable: /bin/bash
+  register: hardening_keys
+  changed_when: false
+
+- name: SSH keys only (no passwords) when a key is set up
   ansible.builtin.copy:
     dest: /etc/ssh/sshd_config.d/qpbx.conf
     content: |
       PasswordAuthentication no
       KbdInteractiveAuthentication no
-      PermitRootLogin {{ 'prohibit-password' if qpbx_ssh_root_login else 'no' }}
     mode: "0644"
+  when: hardening_keys.stdout | int > 0
   notify: Reload ssh
 
 - name: Services enabled
