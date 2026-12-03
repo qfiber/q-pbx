@@ -380,8 +380,9 @@ period end, the run-out at the month's daily average). `UsageAlerts.Summary` (Ob
   active one carries calls.
 - FreeSWITCH runs the applications the call process sends in order; the voicemail flow waits
   only for the last one of each batch (`play_and_get_digits` always ends a batch).
-- The call process is split: `Call` (events and routing), `Call.Lamps` (busy lamps),
-  `Call.Limits` (admission, minute cap, usage).
+- The call process is split: `Call` (start and calls), `Call.Channel` (channel events),
+  `Call.Routing` (deciding), `Call.Steps` and `Call.Features` (doing), `Call.Lamps` (busy
+  lamps), `Call.Limits` (admission, minute cap, usage).
 - Lab check for call records: `lab/done-when/phase2-cdrs.py <vm-ip>`.
 - Lab check for voicemail: `lab/done-when/phase2-voicemail.py <vm-ip>`.
 - Lab check with real calls: `lab/done-when/phase2-calls.py <vm-ip>` (endpoints in

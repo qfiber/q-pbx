@@ -1,0 +1,64 @@
+defmodule QPBX.Telephony.Call.Routing do
+  @moduledoc """
+  Deciding, for the call process (`QPBX.Telephony.Call`): what `Router` says a call (or its
+  new destination after a transfer or redirect) should do, and what a finished bridge or a
+  REFER tells about the extension it was connected to.
+  """
+  require Logger
+
+  alias QPBX.Telephony.{Cache, Calls, Router}
+  import QPBX.Telephony.Call.Lamps, only: [lamp: 6]
+
+  @doc "The action for a new call and the tenant it was routed in."
+  def decide(call) do
+    base = base_ctx()
+
+    case Router.plan(call, Map.put(base, :tenant, Cache.tenant(call.tenant_id))) do
+      {:tenant_needed, tid, did, caller} ->
+        case Cache.tenant(tid) do
+          nil -> {%{op: :reject, cause: "UNALLOCATED_NUMBER"}, nil}
+          tenant -> {Router.plan_did(did, caller, Map.put(base, :tenant, tenant)), tid}
+        end
+
+      action ->
+        {action, call.tenant_id}
+    end
+  rescue
+    e ->
+      Logger.error("call #{call.uuid}: routing failed: #{Exception.message(e)}")
+      {%{op: :reject, cause: "NORMAL_TEMPORARY_FAILURE"}, call.tenant_id}
+  end
+
+  @doc "The action for a new destination of the same caller."
+  def reroute(s, target) do
+    Router.transfer(s.call, target, Map.put(base_ctx(), :tenant, Cache.tenant(s.tenant_id)))
+  rescue
+    e ->
+      Logger.error("call #{s.call.uuid}: rerouting failed: #{Exception.message(e)}")
+      %{op: :reject, cause: "NORMAL_TEMPORARY_FAILURE"}
+  end
+
+  @doc "What routing needs besides the tenant."
+  def base_ctx, do: %{platform: Cache.platform(), dids: Cache.dids(), in_use: Calls.in_use()}
+
+  @doc "The extension this call was ringing or connected to is no longer part of it."
+  def leave_current(%{action: %{ext_id: ext_id} = a} = s) when is_binary(ext_id) do
+    Registry.unregister(QPBX.Telephony.InUse, ext_id)
+    lamp(s, a.ext_number, a.domain, s.call.caller, "recipient", "terminated")
+  end
+
+  def leave_current(s), do: s
+
+  @doc "Whether the channel was transferred since `seen`."
+  # FreeSWITCH appends to transfer_history on every transfer of the channel.
+  def transferred?(nil, _seen), do: false
+  def transferred?(history, seen), do: history != seen
+
+  @doc "The user a 302 redirected to, or nil."
+  def redirect_target(e) do
+    case e["variable_sip_redirect_contact_user_0"] do
+      user when is_binary(user) and user != "" -> user
+      _ -> nil
+    end
+  end
+end
