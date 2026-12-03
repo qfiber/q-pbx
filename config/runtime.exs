@@ -196,6 +196,9 @@ if config_env() == :prod do
   config :qpbx, QPBX.Web.Endpoint,
     url: [host: host, port: 443, scheme: "https"],
     http: [ip: {127, 0, 0, 1}, port: String.to_integer(System.get_env("PORT", "4000"))],
+    # The portal's live socket from the portal and from each tenant's own domain (its login
+    # and pages are served there too); other sites stay refused.
+    check_origin: ["//#{host}", "//*.#{System.fetch_env!("QPBX_SIP_BASE_DOMAIN")}"],
     server: true,
     secret_key_base: secret_key_base
 
