@@ -6,14 +6,6 @@ defmodule QPBX.Web.NotificationsLiveTest do
   alias QPBX.{Core, Notify}
   alias QPBX.Notify.Alerts.Alert
 
-  defp signed_in(conn, account, path \\ ~p"/login") do
-    secret = Core.new_totp_secret()
-    {:ok, account} = Core.enable_totp(account, secret, totp_code(secret, -1))
-    QPBX.Repo.update!(Ecto.Changeset.change(account, totp_last_used_at: ~U[2000-01-01 00:00:00Z]))
-    conn = post(conn, path, login: %{email: account.email, password: password()})
-    recycle(post(recycle(conn), ~p"/2fa", totp: %{code: totp_code(secret)}))
-  end
-
   setup do
     t = tenant_fixture()
     admin = user_fixture(t, "tenant_admin")
@@ -47,7 +39,7 @@ defmodule QPBX.Web.NotificationsLiveTest do
     end
 
     assert length(Notify.list_notifications(admin)) == 3
-    {:ok, view, html} = live(signed_in(conn, admin), ~p"/app/notifications")
+    {:ok, view, html} = live(signed_in_conn(conn, admin), ~p"/app/notifications")
     assert html =~ "×3"
 
     assert [row] =
@@ -61,7 +53,7 @@ defmodule QPBX.Web.NotificationsLiveTest do
 
   test "the bell counts unread notifications and updates live; read and acknowledge on the page",
        %{conn: conn, t: t, admin: admin} do
-    conn = signed_in(conn, admin)
+    conn = signed_in_conn(conn, admin)
     {:ok, page, html} = live(conn, ~p"/app/extensions")
     refute html =~ ~s(id="bell-count")
 
@@ -79,7 +71,7 @@ defmodule QPBX.Web.NotificationsLiveTest do
   end
 
   test "settings: channels per category and quiet hours are saved", %{conn: conn, admin: admin} do
-    {:ok, view, _} = live(signed_in(conn, admin), ~p"/app/notifications")
+    {:ok, view, _} = live(signed_in_conn(conn, admin), ~p"/app/notifications")
 
     view
     |> form("#settings-form",
@@ -99,7 +91,7 @@ defmodule QPBX.Web.NotificationsLiveTest do
 
   test "tenant admins: alerts, delivery log, resend, test, shared recipients; users cannot open it",
        %{conn: conn, t: t, admin: admin} do
-    conn = signed_in(conn, admin)
+    conn = signed_in_conn(conn, admin)
     {:ok, a} = alert(t, "fraud_block", "f9")
     {:ok, view, html} = live(conn, ~p"/app/alerts")
     assert html =~ "Title f9"
@@ -139,14 +131,17 @@ defmodule QPBX.Web.NotificationsLiveTest do
     user = user_fixture(t, "tenant_user")
 
     assert {:error, {:redirect, %{to: "/app"}}} =
-             live(signed_in(build_conn(), user), ~p"/app/alerts")
+             live(signed_in_conn(build_conn(), user), ~p"/app/alerts")
 
     refute html =~ "Mandatory categories"
   end
 
   test "platform admins set mandatory categories and see the platform's page", %{conn: conn} do
     padmin = platform_admin_fixture()
-    {:ok, view, html} = live(signed_in(conn, padmin, ~p"/platform/login"), ~p"/platform/alerts")
+
+    {:ok, view, html} =
+      live(signed_in_conn(conn, padmin), ~p"/platform/alerts")
+
     assert html =~ "Mandatory categories"
 
     view

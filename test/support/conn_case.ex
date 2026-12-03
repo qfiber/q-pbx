@@ -31,6 +31,30 @@ defmodule QPBX.Web.ConnCase do
     end
   end
 
+  import Phoenix.ConnTest
+  import QPBX.Fixtures, only: [password: 0, totp_code: 1, totp_enabled: 1]
+  use QPBX.Web, :verified_routes
+  @endpoint QPBX.Web.Endpoint
+
+  @doc """
+  `conn` signed in as `account` with password and two-factor: `{conn, account}`. The account
+  comes back with two-factor on. Platform admins sign in at `/platform/login` unless told.
+  """
+  def signed_in(conn, account, login_path \\ nil) do
+    login_path = login_path || login_path(account)
+    {account, secret} = totp_enabled(account)
+    conn = post(conn, login_path, login: %{email: account.email, password: password()})
+    conn = post(recycle(conn), ~p"/2fa", totp: %{code: totp_code(secret)})
+    {recycle(conn), account}
+  end
+
+  @doc "`signed_in/3` when only the conn is needed."
+  def signed_in_conn(conn, account, login_path \\ nil),
+    do: conn |> signed_in(account, login_path) |> elem(0)
+
+  defp login_path(%QPBX.Core.PlatformAdmin{}), do: ~p"/platform/login"
+  defp login_path(_account), do: ~p"/login"
+
   setup tags do
     QPBX.DataCase.setup_sandbox(tags)
     {:ok, conn: Phoenix.ConnTest.build_conn()}

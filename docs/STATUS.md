@@ -981,6 +981,13 @@ Kamailio gets its real config.
 
 ## In progress
 
+- Code standard (2026-12-03): `docs/CODING.md` (the guides we follow, our rules, where the
+  shared pieces live, a cleanup roadmap). Item 1 done: Credo's copied-code check is on and
+  finds nothing; the number format form (`NumberRuleFields`), the setup-link step
+  (`LiveHelpers`) and the tests' sign-in (`ConnCase.signed_in/3`, `Fixtures.totp_enabled/1`)
+  are one copy each. The platform's number format page now shows the tenant page's longer
+  labels. Next: roadmap item 2.
+
 - Sizing (done, 2026-12-03, before 4-26): measured on 1 vCPU / 1 GB (Debian 13, no swap). The
   installer works (peak 742 MB), the call suite passes 52/53 (one recording check slower than
   its wait under load; passes alone), 5 five-page faxes each way all arrive (35 s in, 43 s out,

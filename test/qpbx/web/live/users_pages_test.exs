@@ -9,15 +9,6 @@ defmodule QPBX.Web.UsersPagesTest do
   @actor {:system, "test"}
   @mp3 <<"ID3", 4, 0, 0, 0, 0, 0, 0>> <> :binary.copy(<<9>>, 64)
 
-  defp signed_in(conn, account) do
-    secret = Core.new_totp_secret()
-    {:ok, account} = Core.enable_totp(account, secret, totp_code(secret, -1))
-    QPBX.Repo.update!(Ecto.Changeset.change(account, totp_last_used_at: ~U[2000-01-01 00:00:00Z]))
-    conn = post(conn, ~p"/login", login: %{email: account.email, password: password()})
-    conn = post(recycle(conn), ~p"/2fa", totp: %{code: totp_code(secret)})
-    recycle(conn)
-  end
-
   setup do
     t = tenant_fixture()
     admin = user_fixture(t, "tenant_admin")
@@ -29,7 +20,7 @@ defmodule QPBX.Web.UsersPagesTest do
 
   test "a tenant admin invites a user with an extension, moves it, changes the role",
        %{conn: conn, admin: admin, e101: e101, e102: e102} do
-    {:ok, view, _} = live(signed_in(conn, admin), ~p"/app/users")
+    {:ok, view, _} = live(signed_in_conn(conn, admin), ~p"/app/users")
 
     html =
       view
@@ -105,7 +96,7 @@ defmodule QPBX.Web.UsersPagesTest do
       %{t.id => t.timezone}
     )
 
-    conn = signed_in(conn, Core.get_user(user.id))
+    conn = signed_in_conn(conn, Core.get_user(user.id))
     {:ok, view, html} = live(conn, ~p"/app/me")
     assert html =~ "Extension 101" and html =~ "0501112222" and html =~ "0501234567"
     refute html =~ "0503334444" or html =~ "0509999999"
@@ -130,7 +121,7 @@ defmodule QPBX.Web.UsersPagesTest do
   end
 
   test "a tenant user without an extension is told so", %{conn: conn, t: t} do
-    {:ok, _view, html} = live(signed_in(conn, user_fixture(t, "tenant_user")), ~p"/app/me")
+    {:ok, _view, html} = live(signed_in_conn(conn, user_fixture(t, "tenant_user")), ~p"/app/me")
     assert html =~ "No extension is linked to your account yet"
   end
 end

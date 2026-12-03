@@ -5,6 +5,7 @@ defmodule QPBX.Web.Platform.AdminsLive do
   """
   use QPBX.Web, :live_view
   alias QPBX.Core
+  alias QPBX.Web.LiveHelpers
 
   @impl true
   def mount(_params, _session, socket) do
@@ -25,7 +26,7 @@ defmodule QPBX.Web.Platform.AdminsLive do
       {:ok, admin} ->
         {:noreply,
          socket
-         |> link_sent(admin, actor)
+         |> LiveHelpers.setup_link_sent(admin, actor)
          |> assign(
            admins: Core.list_platform_admins(),
            form: to_form(Core.change_platform_admin(), as: :admin)
@@ -38,8 +39,11 @@ defmodule QPBX.Web.Platform.AdminsLive do
 
   def handle_event("setup_link", %{"id" => id}, socket) do
     case Core.get_platform_admin(id) do
-      nil -> {:noreply, socket}
-      admin -> {:noreply, link_sent(socket, admin, socket.assigns.current_account)}
+      nil ->
+        {:noreply, socket}
+
+      admin ->
+        {:noreply, LiveHelpers.setup_link_sent(socket, admin, socket.assigns.current_account)}
     end
   end
 
@@ -67,15 +71,6 @@ defmodule QPBX.Web.Platform.AdminsLive do
     else
       _ -> {:noreply, socket}
     end
-  end
-
-  defp link_sent(socket, account, actor) do
-    {:ok, token} = Core.issue_setup_link(account, actor)
-    url = QPBX.Web.send_setup_link(account, token)
-
-    socket
-    |> put_flash(:info, gettext("A setup link was emailed to %{email}.", email: account.email))
-    |> assign(setup_link: %{email: account.email, url: url})
   end
 
   @impl true

@@ -5,14 +5,6 @@ defmodule QPBX.Web.RingGroupsLiveTest do
   import QPBX.Fixtures
   alias QPBX.Core
 
-  defp signed_in(conn, account) do
-    secret = Core.new_totp_secret()
-    {:ok, account} = Core.enable_totp(account, secret, totp_code(secret, -1))
-    QPBX.Repo.update!(Ecto.Changeset.change(account, totp_last_used_at: ~U[2000-01-01 00:00:00Z]))
-    conn = post(conn, ~p"/login", login: %{email: account.email, password: password()})
-    {recycle(post(recycle(conn), ~p"/2fa", totp: %{code: totp_code(secret)})), account}
-  end
-
   setup %{conn: conn} do
     t = tenant_fixture()
     {conn, admin} = signed_in(conn, user_fixture(t, "tenant_admin"))

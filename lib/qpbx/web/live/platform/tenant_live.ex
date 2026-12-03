@@ -7,6 +7,7 @@ defmodule QPBX.Web.Platform.TenantLive do
   use QPBX.Web, :live_view
   alias QPBX.Core
   alias QPBX.Core.{Plan, User}
+  alias QPBX.Web.LiveHelpers
   alias QPBX.Web.PlanFields
   alias QPBX.Web.Platform.PlansLive
 
@@ -87,7 +88,7 @@ defmodule QPBX.Web.Platform.TenantLive do
       {:ok, user} ->
         {:noreply,
          socket
-         |> link_sent(user, actor)
+         |> LiveHelpers.setup_link_sent(user, actor)
          |> assign(admin_form: to_form(%{}, as: :admin))
          |> load(tenant)}
 
@@ -98,8 +99,11 @@ defmodule QPBX.Web.Platform.TenantLive do
 
   def handle_event("setup_link", %{"id" => id}, socket) do
     case Enum.find(socket.assigns.users, &(&1.id == id)) do
-      nil -> {:noreply, socket}
-      user -> {:noreply, link_sent(socket, user, socket.assigns.current_account)}
+      nil ->
+        {:noreply, socket}
+
+      user ->
+        {:noreply, LiveHelpers.setup_link_sent(socket, user, socket.assigns.current_account)}
     end
   end
 
@@ -146,15 +150,6 @@ defmodule QPBX.Web.Platform.TenantLive do
       {:noreply,
        put_flash(socket, :error, gettext("Type %{slug} exactly to delete.", slug: tenant.slug))}
     end
-  end
-
-  defp link_sent(socket, account, actor) do
-    {:ok, token} = Core.issue_setup_link(account, actor)
-    url = QPBX.Web.send_setup_link(account, token)
-
-    socket
-    |> put_flash(:info, gettext("A setup link was emailed to %{email}.", email: account.email))
-    |> assign(setup_link: %{email: account.email, url: url})
   end
 
   @impl true

@@ -4,15 +4,6 @@ defmodule QPBX.Web.ApiKeysLiveTest do
   import QPBX.Fixtures
   alias QPBX.Core
 
-  defp signed_in(conn, account, login_path \\ ~p"/login") do
-    secret = Core.new_totp_secret()
-    {:ok, account} = Core.enable_totp(account, secret, totp_code(secret, -1))
-    QPBX.Repo.update!(Ecto.Changeset.change(account, totp_last_used_at: ~U[2000-01-01 00:00:00Z]))
-    conn = post(conn, login_path, login: %{email: account.email, password: password()})
-    conn = post(recycle(conn), ~p"/2fa", totp: %{code: totp_code(secret)})
-    recycle(conn)
-  end
-
   defp create(view, scopes) do
     view
     |> form("#api-key-form", api_key: %{name: "CRM", scopes: scopes, expires_in: "30"})
@@ -27,7 +18,7 @@ defmodule QPBX.Web.ApiKeysLiveTest do
 
   test "a tenant admin creates a key (shown once), it works, then revokes it", %{conn: conn} do
     admin = user_fixture(tenant_fixture(), "tenant_admin")
-    conn = signed_in(conn, admin)
+    conn = signed_in_conn(conn, admin)
     {:ok, view, _} = live(conn, ~p"/app/api-keys")
 
     assert view
@@ -50,11 +41,13 @@ defmodule QPBX.Web.ApiKeysLiveTest do
 
   test "a tenant user cannot open the page", %{conn: conn} do
     user = user_fixture(tenant_fixture(), "tenant_user")
-    assert {:error, {:redirect, %{to: "/app"}}} = live(signed_in(conn, user), ~p"/app/api-keys")
+
+    assert {:error, {:redirect, %{to: "/app"}}} =
+             live(signed_in_conn(conn, user), ~p"/app/api-keys")
   end
 
   test "a platform admin creates a platform key", %{conn: conn} do
-    conn = signed_in(conn, platform_admin_fixture(), ~p"/platform/login")
+    conn = signed_in_conn(conn, platform_admin_fixture())
     {:ok, view, _} = live(conn, ~p"/platform/api-keys")
     token = create(view, ["read", "admin"])
     assert {:ok, %{tenant_id: nil, scopes: ["read", "admin"]}} = Core.authenticate_api_key(token)

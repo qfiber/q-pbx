@@ -98,6 +98,8 @@ here in the same change.
 | A list with search and pages | `PagedTable` (live component), `Pager` |
 | "Where calls go" picker | `DestinationFields.fields/1` |
 | Plan limit inputs | `PlanFields.limits/1` |
+| Number format inputs | `NumberRuleFields.fields/1`, `to_form/1`, `params/1` |
+| Steps several pages share (setup link sent) | `QPBX.Web.LiveHelpers` |
 | Audit log table | `AuditTable.audit_table/1` |
 | Dashboard tiles and meters | `Dashboard` (`stat`, `meter`, `panel`) |
 | Typed phone numbers to E.164, comma lists | `QPBX.Web.NumberInput.normalize/3`, `split/1` |
@@ -133,8 +135,9 @@ here in the same change.
 | A nightly prune | an Oban cron worker whose `perform` calls the context's `prune/0` (`fax/prune.ex`) |
 | An email job | the `queue: :notify` worker pattern (`notify/voicemail_email.ex`) |
 
-**Tests** (`test/support/`): `DataCase` (`errors_on/1`), `ConnCase`, `Fixtures` (`tenant_fixture`,
-`user_fixture`, `platform_admin_fixture`, `totp_code`), fakes for the firewall helper, push,
+**Tests** (`test/support/`): `DataCase` (`errors_on/1`), `ConnCase` (`signed_in/3` returns
+`{conn, account}` signed in with two-factor, `signed_in_conn/3` only the conn), `Fixtures`
+(`tenant_fixture`, `user_fixture`, `platform_admin_fixture`, `totp_enabled`, `totp_code`), fakes for the firewall helper, push,
 fax conversion and certificates.
 
 ## 4. How it is checked
@@ -142,7 +145,7 @@ fax conversion and certificates.
 | Check | Where | State |
 | --- | --- | --- |
 | `mix format`, warnings as errors, Credo strict, Sobelow, Dialyzer, boundaries | CI | On |
-| Credo `DuplicatedCode` (copied code, `lib/` and `test/`) | CI | Roadmap item 1 |
+| Credo `DuplicatedCode` (copied code, `lib/` and `test/`) | CI | On |
 | `gofmt`, `go vet` | CI | On |
 | ansible-lint | CI | On, default profile; `production` is roadmap item 7 |
 | ruff (Python), ShellCheck (shell) | CI | Roadmap item 6 |
@@ -153,9 +156,11 @@ fax conversion and certificates.
 Found by a survey of the code on 2026-12-03, ordered by payoff. Each item is one change with
 its tests; tick it off here when it lands.
 
-1. [ ] **Switch on Credo `DuplicatedCode`** and fix what it finds: 2 pairs in `lib/`, 23 in tests.
-2. [ ] **Tests:** one `signed_in/3` in `ConnCase` (27 copies today) and a
-   `setup [:sign_in_tenant_admin]`; `api_key_fixture/3` and `extension_fixture/2` in `Fixtures`.
+1. [x] **Switch on Credo `DuplicatedCode`** and fix what it finds (2026-12-03): the number
+   format form and the setup-link step shared; one `signed_in/3` in `ConnCase` for the 27
+   test copies, `totp_enabled/1` in `Fixtures` for four more.
+2. [ ] **Tests:** a `setup [:sign_in_tenant_admin]`; `api_key_fixture/3` and
+   `extension_fixture/2` in `Fixtures`.
 3. [ ] **Portal:**
    - `Layouts.app` takes the shared assigns instead of five attributes repeated in 56 pages.
    - One local-time and duration formatter (9 copies of `shift_zone` + `strftime`).

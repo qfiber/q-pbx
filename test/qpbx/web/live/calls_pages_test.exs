@@ -6,15 +6,6 @@ defmodule QPBX.Web.CallsPagesTest do
   alias QPBX.Telephony.Cdrs
   alias QPBX.Web.CallsController
 
-  defp signed_in(conn, account) do
-    secret = Core.new_totp_secret()
-    {:ok, account} = Core.enable_totp(account, secret, totp_code(secret, -1))
-    QPBX.Repo.update!(Ecto.Changeset.change(account, totp_last_used_at: ~U[2000-01-01 00:00:00Z]))
-    conn = post(conn, ~p"/login", login: %{email: account.email, password: password()})
-    conn = post(recycle(conn), ~p"/2fa", totp: %{code: totp_code(secret)})
-    recycle(conn)
-  end
-
   defp cdr(t, vars) do
     u = Ecto.UUID.generate()
 
@@ -56,7 +47,7 @@ defmodule QPBX.Web.CallsPagesTest do
       %{t.id => t.timezone}
     )
 
-    %{conn: signed_in(conn, admin), t: t}
+    %{conn: signed_in_conn(conn, admin), t: t}
   end
 
   test "the call history: rows, filters, daily totals", %{conn: conn} do
@@ -84,11 +75,13 @@ defmodule QPBX.Web.CallsPagesTest do
     assert row =~ ",outbound,a,101,\"'=HYPERLINK(\"\"x\"\")\",+972501234567,answered,"
 
     user = user_fixture(t, "tenant_user")
-    assert get(signed_in(build_conn(), user), ~p"/app/calls/export").status == 404
+    assert get(signed_in_conn(build_conn(), user), ~p"/app/calls/export").status == 404
     other = user_fixture(tenant_fixture(), "tenant_admin")
 
     [only_header] =
-      String.split(get(signed_in(build_conn(), other), ~p"/app/calls/export").resp_body, "\r\n",
+      String.split(
+        get(signed_in_conn(build_conn(), other), ~p"/app/calls/export").resp_body,
+        "\r\n",
         trim: true
       )
 
@@ -146,7 +139,7 @@ defmodule QPBX.Web.CallsPagesTest do
              )
 
     user = user_fixture(t, "tenant_user")
-    assert get(signed_in(build_conn(), user), ~p"/app/history/export").status == 404
+    assert get(signed_in_conn(build_conn(), user), ~p"/app/history/export").status == 404
   end
 
   test "CSV cells" do

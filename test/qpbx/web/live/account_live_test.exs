@@ -5,14 +5,9 @@ defmodule QPBX.Web.AccountLiveTest do
   import QPBX.Fixtures
   alias QPBX.Core
 
-  defp signed_in(conn, account) do
-    conn = post(conn, ~p"/login", login: %{email: account.email, password: password()})
-    recycle(post(recycle(conn), ~p"/2fa/skip"))
-  end
-
   setup %{conn: conn} do
     user = user_fixture(tenant_fixture(), "tenant_user")
-    %{conn: signed_in(conn, user), user: user}
+    %{conn: signed_in_conn(conn, user), user: user}
   end
 
   test "profile and password", %{conn: conn, user: user} do

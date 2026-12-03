@@ -98,10 +98,7 @@ defmodule QPBX.Web.AdminIPTest do
     end
 
     test "a signed-in platform admin's cookie is refused from elsewhere", %{conn: conn} do
-      admin = platform_admin_fixture()
-      secret = Core.new_totp_secret()
-      {:ok, admin} = Core.enable_totp(admin, secret, totp_code(secret, -1))
-      QPBX.Repo.update!(Ecto.Changeset.change(admin, totp_last_used_at: ~U[2000-01-01 00:00:00Z]))
+      {admin, secret} = totp_enabled(platform_admin_fixture())
 
       conn =
         conn

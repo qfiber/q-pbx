@@ -6,15 +6,6 @@ defmodule QPBX.Web.TelephonyPagesTest do
 
   @actor {:system, "test"}
 
-  defp signed_in(conn, account, login_path) do
-    secret = Core.new_totp_secret()
-    {:ok, account} = Core.enable_totp(account, secret, totp_code(secret, -1))
-    QPBX.Repo.update!(Ecto.Changeset.change(account, totp_last_used_at: ~U[2000-01-01 00:00:00Z]))
-    conn = post(conn, login_path, login: %{email: account.email, password: password()})
-    conn = post(recycle(conn), ~p"/2fa", totp: %{code: totp_code(secret)})
-    recycle(conn)
-  end
-
   setup %{conn: conn} do
     tenant = tenant_fixture()
     admin = user_fixture(tenant, "tenant_admin")
@@ -22,7 +13,7 @@ defmodule QPBX.Web.TelephonyPagesTest do
   end
 
   describe "tenant admin pages" do
-    setup %{conn: conn, admin: admin}, do: %{conn: signed_in(conn, admin, ~p"/login")}
+    setup %{conn: conn, admin: admin}, do: %{conn: signed_in_conn(conn, admin)}
 
     test "create an extension, add a device, see its password once", %{conn: conn, tenant: t} do
       {:ok, view, _} = live(conn, ~p"/app/extensions")
@@ -237,7 +228,7 @@ defmodule QPBX.Web.TelephonyPagesTest do
 
   describe "platform pages" do
     setup %{conn: conn},
-      do: %{conn: signed_in(conn, platform_admin_fixture(), ~p"/platform/login")}
+      do: %{conn: signed_in_conn(conn, platform_admin_fixture())}
 
     test "a trunk with two addresses; editing keeps the stored password", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/platform/trunks/new")

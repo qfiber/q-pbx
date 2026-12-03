@@ -3,6 +3,7 @@ defmodule QPBX.EdgeTest do
   import QPBX.Fixtures
   alias QPBX.Core
   alias QPBX.Edge.Registrations
+  alias QPBX.Telephony.DeviceFamilies
 
   @actor {:system, "test"}
 
@@ -106,8 +107,8 @@ defmodule QPBX.EdgeTest do
 
     QPBX.Telephony.device_contact("102", "acme.pbx.test", "2001:db8::9:5060")
     assert :ok = QPBX.Edge.sync_device_families()
-    assert QPBX.Telephony.DeviceFamilies.profile("101", "acme.pbx.test") == "qpbx6"
-    assert QPBX.Telephony.DeviceFamilies.profile("102", "acme.pbx.test") == "qpbx"
+    assert DeviceFamilies.profile("101", "acme.pbx.test") == "qpbx6"
+    assert DeviceFamilies.profile("102", "acme.pbx.test") == "qpbx"
     QPBX.Telephony.device_contact("101", "acme.pbx.test", nil)
   end
 

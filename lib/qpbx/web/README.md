@@ -237,7 +237,9 @@ the latest 300 entries in a `PagedTable`, searchable) reads as sentences: who, w
 (one phrase per action), to what, with the changed values as tags (ids left out); names come
 from the entry's stored labels when the account or tenant is gone.
 Plan limits in groups: `QPBX.Web.PlanFields` (`limits/1`; `grouped/0` covers every limit,
-checked by a test). Plans: the list, `/platform/plans/new` and `/platform/plans/:id` are
+checked by a test). The number format form (platform default and a tenant's own):
+`QPBX.Web.NumberRuleFields` (`fields/1`, `to_form/1`, `params/1`). Steps several pages share
+live in `QPBX.Web.LiveHelpers` (`setup_link_sent/3`). Plans: the list, `/platform/plans/new` and `/platform/plans/:id` are
 separate pages.
 `lab/done-when/portal-shots.mjs` takes review screenshots (desktop and phone, light and dark,
 English and Arabic).

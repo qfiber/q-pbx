@@ -7,14 +7,6 @@ defmodule QPBX.Web.CSVImportLiveTest do
 
   @actor {:system, "test"}
 
-  defp signed_in(conn, account, login) do
-    secret = Core.new_totp_secret()
-    {:ok, account} = Core.enable_totp(account, secret, totp_code(secret, -1))
-    QPBX.Repo.update!(Ecto.Changeset.change(account, totp_last_used_at: ~U[2000-01-01 00:00:00Z]))
-    conn = post(conn, login, login: %{email: account.email, password: password()})
-    recycle(post(recycle(conn), ~p"/2fa", totp: %{code: totp_code(secret)}))
-  end
-
   defp upload(view, text) do
     file =
       file_input(view, "#upload-form", :csv, [%{name: "x.csv", content: text, type: "text/csv"}])
@@ -27,7 +19,7 @@ defmodule QPBX.Web.CSVImportLiveTest do
     t = tenant_fixture()
     admin = user_fixture(t, "tenant_admin")
     scope = Core.scope_for(admin)
-    conn = signed_in(conn, admin, ~p"/login")
+    conn = signed_in_conn(conn, admin)
 
     {:ok, _view, html} = live(conn, ~p"/app/extensions")
     assert html =~ "Import from CSV"
@@ -59,7 +51,7 @@ defmodule QPBX.Web.CSVImportLiveTest do
         @actor
       )
 
-    pconn = signed_in(conn, platform_admin_fixture(), ~p"/platform/login")
+    pconn = signed_in_conn(conn, platform_admin_fixture())
     {:ok, view, html} = live(pconn, ~p"/platform/numbers/import")
     assert html =~ "number, trunk, company"
     upload(view, "number,trunk,company\n039990021,carrier,#{t.slug}\n")
@@ -68,7 +60,7 @@ defmodule QPBX.Web.CSVImportLiveTest do
     assert tid == trunk.id
 
     admin = user_fixture(t, "tenant_admin")
-    conn = signed_in(build_conn(), admin, ~p"/login")
+    conn = signed_in_conn(build_conn(), admin)
     {:ok, view, html} = live(conn, ~p"/app/numbers/import")
     assert html =~ "number, destination_type, destination"
     assert upload(view, "number,destination_type\n039990021,hangup\n") =~ "New"

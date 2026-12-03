@@ -5,17 +5,9 @@ defmodule QPBX.Web.EmailsLiveTest do
   import QPBX.Fixtures
   alias QPBX.{Core, Notify}
 
-  defp signed_in(conn, account, login) do
-    secret = Core.new_totp_secret()
-    {:ok, account} = Core.enable_totp(account, secret, totp_code(secret, -1))
-    QPBX.Repo.update!(Ecto.Changeset.change(account, totp_last_used_at: ~U[2000-01-01 00:00:00Z]))
-    conn = post(conn, login, login: %{email: account.email, password: password()})
-    recycle(post(recycle(conn), ~p"/2fa", totp: %{code: totp_code(secret)}))
-  end
-
   test "reword the setup email in Arabic with a preview; English untouched; back to the built-in",
        %{conn: conn} do
-    conn = signed_in(conn, platform_admin_fixture(), ~p"/platform/login")
+    conn = signed_in_conn(conn, platform_admin_fixture())
     {:ok, view, html} = live(conn, ~p"/platform/emails?kind=setup_link&locale=ar")
     assert html =~ "{url}"
     assert html =~ ~s(dir="rtl")
@@ -49,7 +41,7 @@ defmodule QPBX.Web.EmailsLiveTest do
   end
 
   test "a tenant admin cannot open it", %{conn: conn} do
-    conn = signed_in(conn, user_fixture(tenant_fixture(), "tenant_admin"), ~p"/login")
+    conn = signed_in_conn(conn, user_fixture(tenant_fixture(), "tenant_admin"))
     assert {:error, {:redirect, _}} = live(conn, ~p"/platform/emails")
   end
 end

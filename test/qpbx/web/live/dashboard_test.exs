@@ -7,15 +7,6 @@ defmodule QPBX.Web.DashboardTest do
 
   @actor {:system, "test"}
 
-  defp signed_in(conn, account, login_path) do
-    secret = Core.new_totp_secret()
-    {:ok, account} = Core.enable_totp(account, secret, totp_code(secret, -1))
-    QPBX.Repo.update!(Ecto.Changeset.change(account, totp_last_used_at: ~U[2000-01-01 00:00:00Z]))
-    conn = post(conn, login_path, login: %{email: account.email, password: password()})
-    conn = post(recycle(conn), ~p"/2fa", totp: %{code: totp_code(secret)})
-    {recycle(conn), account}
-  end
-
   test "a tenant admin's dashboard: users, extensions, alerts; each card links to its page",
        %{conn: conn} do
     t = tenant_fixture()
@@ -32,7 +23,7 @@ defmodule QPBX.Web.DashboardTest do
         message: "x"
       })
 
-    {conn, _} = signed_in(conn, admin, ~p"/login")
+    {conn, _} = signed_in(conn, admin)
     {:ok, view, html} = live(conn, ~p"/app")
     assert html =~ "Hello, Dana"
     assert view |> element("#stat-users") |> render() =~ ~r/>\s*1\s*</
@@ -49,7 +40,7 @@ defmodule QPBX.Web.DashboardTest do
 
   test "a tenant user's dashboard: their extension, voicemail and notifications", %{conn: conn} do
     t = tenant_fixture()
-    {conn, _} = signed_in(conn, user_fixture(t, "tenant_user"), ~p"/login")
+    {conn, _} = signed_in(conn, user_fixture(t, "tenant_user"))
     {:ok, view, _} = live(conn, ~p"/app")
     assert has_element?(view, "#stat-extension")
     refute has_element?(view, "#stat-users")
@@ -63,7 +54,7 @@ defmodule QPBX.Web.DashboardTest do
   test "the platform dashboard: tenants, health and alerts; the tenants list moved to /platform/tenants",
        %{conn: conn} do
     tenant_fixture()
-    {conn, _} = signed_in(conn, platform_admin_fixture(), ~p"/platform/login")
+    {conn, _} = signed_in(conn, platform_admin_fixture())
     {:ok, view, html} = live(conn, ~p"/platform")
     assert html =~ "Platform overview"
     assert has_element?(view, "#stat-health")
@@ -80,7 +71,7 @@ defmodule QPBX.Web.DashboardTest do
   end
 
   test "the health page: every check with what it checks, its result; check now", %{conn: conn} do
-    {conn, _} = signed_in(conn, platform_admin_fixture(), ~p"/platform/login")
+    {conn, _} = signed_in(conn, platform_admin_fixture())
     {:ok, view, html} = live(conn, ~p"/platform/health")
     assert html =~ "Server health"
     assert has_element?(view, "#component-postgres", "The database answers a query.")

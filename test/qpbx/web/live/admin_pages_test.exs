@@ -7,18 +7,9 @@ defmodule QPBX.Web.AdminPagesTest do
   alias QPBX.Core
   alias QPBX.Web.{AuditTable, Pager, PlanFields}
 
-  defp signed_in(conn, account, login_path) do
-    secret = Core.new_totp_secret()
-    {:ok, account} = Core.enable_totp(account, secret, totp_code(secret, -1))
-    QPBX.Repo.update!(Ecto.Changeset.change(account, totp_last_used_at: ~U[2000-01-01 00:00:00Z]))
-    conn = post(conn, login_path, login: %{email: account.email, password: password()})
-    conn = post(recycle(conn), ~p"/2fa", totp: %{code: totp_code(secret)})
-    {recycle(conn), account}
-  end
-
   describe "platform admin" do
     setup %{conn: conn} do
-      {conn, admin} = signed_in(conn, platform_admin_fixture(), ~p"/platform/login")
+      {conn, admin} = signed_in(conn, platform_admin_fixture())
       %{conn: conn, admin: admin}
     end
 
@@ -211,7 +202,7 @@ defmodule QPBX.Web.AdminPagesTest do
 
   test "a tenant admin: own audit log only; setup link and sign-out for own users", %{conn: conn} do
     t = tenant_fixture()
-    {conn, admin} = signed_in(conn, user_fixture(t, "tenant_admin"), ~p"/login")
+    {conn, admin} = signed_in(conn, user_fixture(t, "tenant_admin"))
     scope = Core.scope_for(admin)
     {:ok, _} = Core.create_extension(scope, %{number: "101", name: "Mine"}, admin)
     other = Core.scope_for(user_fixture(tenant_fixture()))

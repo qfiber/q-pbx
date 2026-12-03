@@ -5,7 +5,7 @@ defmodule QPBX.Web.Platform.NumberingLive do
   """
   use QPBX.Web, :live_view
   alias QPBX.Core
-  alias QPBX.Web.NumberInput
+  alias QPBX.Web.NumberRuleFields
 
   @impl true
   def mount(_params, _session, socket) do
@@ -21,7 +21,7 @@ defmodule QPBX.Web.Platform.NumberingLive do
     assign(socket,
       classes: Core.list_number_classes(),
       emergency: Core.list_emergency_routes(),
-      rule_form: rule_form(Core.change_number_rule(rule))
+      rule_form: NumberRuleFields.to_form(Core.change_number_rule(rule))
     )
   end
 
@@ -32,39 +32,19 @@ defmodule QPBX.Web.Platform.NumberingLive do
         emergency_form: to_form(Core.change_emergency_route())
       )
 
-  defp rule_form(cs) do
-    intl = Ecto.Changeset.get_field(cs, :international_prefixes) || []
-    special = Ecto.Changeset.get_field(cs, :special_numbers) || []
-
-    cs
-    |> to_form(as: :rule)
-    |> Map.update!(:params, fn p ->
-      p
-      |> Map.put_new("international_text", Enum.join(intl, ", "))
-      |> Map.put_new("special_text", Enum.join(special, ", "))
-    end)
-  end
-
   @impl true
   def handle_event("save_rule", %{"rule" => params}, socket) do
-    params =
-      Map.put(
-        params,
-        "international_prefixes",
-        NumberInput.split(params["international_text"])
-      )
-      |> Map.put("special_numbers", NumberInput.split(params["special_text"]))
-
     case Core.put_number_rule(
            socket.assigns.current_scope,
-           params,
+           NumberRuleFields.params(params),
            socket.assigns.current_account
          ) do
       {:ok, _} ->
         {:noreply, socket |> put_flash(:info, gettext("Saved.")) |> load()}
 
       {:error, cs} ->
-        {:noreply, assign(socket, rule_form: rule_form(Map.put(cs, :action, :update)))}
+        {:noreply,
+         assign(socket, rule_form: NumberRuleFields.to_form(Map.put(cs, :action, :update)))}
     end
   end
 
@@ -154,44 +134,7 @@ defmodule QPBX.Web.Platform.NumberingLive do
           icon="hero-hashtag"
           hint={gettext("Tenants use this unless they set their own.")}
         >
-          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-x-4">
-            <.input
-              field={@rule_form[:country_code]}
-              label={gettext("Country code")}
-              dir="ltr"
-              required
-            />
-            <.input
-              field={@rule_form[:national_prefix]}
-              label={gettext("National prefix")}
-              dir="ltr"
-            />
-            <.input
-              name="rule[international_text]"
-              id="rule_international_text"
-              value={@rule_form.params["international_text"]}
-              label={gettext("International prefixes")}
-              dir="ltr"
-              errors={Enum.map(@rule_form[:international_prefixes].errors, &translate_error/1)}
-            />
-            <.input
-              field={@rule_form[:area_code]}
-              label={gettext("Area code (optional)")}
-              dir="ltr"
-            />
-            <.input
-              name="rule[special_text]"
-              id="rule_special_text"
-              value={@rule_form.params["special_text"]}
-              label={
-                gettext(
-                  "Special numbers, sent to the carrier as dialled (X: any digit, e.g. 1XX, *XXXX, 1700XXXXXX)"
-                )
-              }
-              dir="ltr"
-              errors={Enum.map(@rule_form[:special_numbers].errors, &translate_error/1)}
-            />
-          </div>
+          <NumberRuleFields.fields form={@rule_form} />
         </.section>
         <.form_actions><.button variant="primary">{gettext("Save")}</.button></.form_actions>
       </.form>

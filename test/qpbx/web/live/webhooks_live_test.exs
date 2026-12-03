@@ -13,20 +13,12 @@ defmodule QPBX.Web.WebhooksLiveTest do
     :ok
   end
 
-  defp signed_in(conn, account) do
-    secret = Core.new_totp_secret()
-    {:ok, account} = Core.enable_totp(account, secret, totp_code(secret, -1))
-    QPBX.Repo.update!(Ecto.Changeset.change(account, totp_last_used_at: ~U[2000-01-01 00:00:00Z]))
-    conn = post(conn, ~p"/login", login: %{email: account.email, password: password()})
-    recycle(post(recycle(conn), ~p"/2fa", totp: %{code: totp_code(secret)}))
-  end
-
   test "a tenant admin adds a webhook (secret once), changes it, sees and resends deliveries", %{
     conn: conn
   } do
     t = tenant_fixture()
     admin = user_fixture(t, "tenant_admin")
-    conn = signed_in(conn, admin)
+    conn = signed_in_conn(conn, admin)
     {:ok, view, _} = live(conn, ~p"/app/webhooks")
 
     html =
@@ -92,6 +84,8 @@ defmodule QPBX.Web.WebhooksLiveTest do
 
   test "tenant users cannot open webhooks", %{conn: conn} do
     user = user_fixture(tenant_fixture(), "tenant_user")
-    assert {:error, {:redirect, %{to: "/app"}}} = live(signed_in(conn, user), ~p"/app/webhooks")
+
+    assert {:error, {:redirect, %{to: "/app"}}} =
+             live(signed_in_conn(conn, user), ~p"/app/webhooks")
   end
 end

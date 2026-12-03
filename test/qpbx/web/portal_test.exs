@@ -8,20 +8,8 @@ defmodule QPBX.Web.PortalTest do
   alias QPBX.Telephony.Cache
   alias QPBX.Web.BuildInfo
 
-  defp enable_totp(account) do
-    secret = Core.new_totp_secret()
-    {:ok, account} = Core.enable_totp(account, secret, totp_code(secret, -1))
-    # Move the last-used mark back so the current window's code is accepted in the test.
-    account =
-      QPBX.Repo.update!(
-        Ecto.Changeset.change(account, totp_last_used_at: ~U[2000-01-01 00:00:00Z])
-      )
-
-    {account, secret}
-  end
-
   defp log_in_platform(conn) do
-    {admin, secret} = enable_totp(platform_admin_fixture())
+    {admin, secret} = totp_enabled(platform_admin_fixture())
     conn = post(conn, ~p"/platform/login", login: %{email: admin.email, password: password()})
     assert redirected_to(conn) == ~p"/2fa"
     conn = post(recycle(conn), ~p"/2fa", totp: %{code: totp_code(secret)})
@@ -71,7 +59,7 @@ defmodule QPBX.Web.PortalTest do
     end
 
     test "wrong password or wrong code gives no session", %{conn: conn} do
-      {admin, _secret} = enable_totp(platform_admin_fixture())
+      {admin, _secret} = totp_enabled(platform_admin_fixture())
 
       conn1 =
         post(conn, ~p"/platform/login", login: %{email: admin.email, password: "nope nope nope"})

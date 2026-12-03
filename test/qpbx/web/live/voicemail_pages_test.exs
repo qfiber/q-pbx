@@ -8,15 +8,6 @@ defmodule QPBX.Web.VoicemailPagesTest do
   @actor {:system, "test"}
   @mp3 <<"ID3", 4, 0, 0, 0, 0, 0, 0>> <> :binary.copy(<<7>>, 100)
 
-  defp signed_in(conn, account) do
-    secret = Core.new_totp_secret()
-    {:ok, account} = Core.enable_totp(account, secret, totp_code(secret, -1))
-    QPBX.Repo.update!(Ecto.Changeset.change(account, totp_last_used_at: ~U[2000-01-01 00:00:00Z]))
-    conn = post(conn, ~p"/login", login: %{email: account.email, password: password()})
-    conn = post(recycle(conn), ~p"/2fa", totp: %{code: totp_code(secret)})
-    recycle(conn)
-  end
-
   setup %{conn: conn} do
     t = tenant_fixture()
     admin = user_fixture(t, "tenant_admin")
@@ -26,7 +17,7 @@ defmodule QPBX.Web.VoicemailPagesTest do
   end
 
   test "set up a mailbox, upload a greeting", %{conn: conn, admin: admin, scope: scope, ext: ext} do
-    conn = signed_in(conn, admin)
+    conn = signed_in_conn(conn, admin)
     {:ok, view, html} = live(conn, ~p"/app/extensions/#{ext.id}/voicemail")
     refute html =~ "greeting-form"
 
@@ -73,7 +64,7 @@ defmodule QPBX.Web.VoicemailPagesTest do
         caller_number: "0501234567"
       })
 
-    admin_conn = signed_in(conn, admin)
+    admin_conn = signed_in_conn(conn, admin)
     {:ok, view, html} = live(admin_conn, ~p"/app/voicemail")
     assert html =~ "0501234567" and html =~ "New"
 
@@ -94,10 +85,13 @@ defmodule QPBX.Web.VoicemailPagesTest do
       })
 
     other = user_fixture(tenant_fixture(), "tenant_admin")
-    assert get(signed_in(build_conn(), other), ~p"/app/voicemail/#{v2.id}/audio").status == 404
+
+    assert get(signed_in_conn(build_conn(), other), ~p"/app/voicemail/#{v2.id}/audio").status ==
+             404
+
     plain_user = user_fixture(t, "tenant_user")
 
-    assert get(signed_in(build_conn(), plain_user), ~p"/app/voicemail/#{v2.id}/audio").status ==
+    assert get(signed_in_conn(build_conn(), plain_user), ~p"/app/voicemail/#{v2.id}/audio").status ==
              404
 
     assert redirected_to(get(build_conn(), ~p"/app/voicemail/#{v2.id}/audio")) == ~p"/login"
@@ -114,7 +108,7 @@ defmodule QPBX.Web.VoicemailPagesTest do
         format: "mp3"
       })
 
-    {:ok, view, _} = live(signed_in(conn, admin), ~p"/app/extensions/#{ext.id}")
+    {:ok, view, _} = live(signed_in_conn(conn, admin), ~p"/app/extensions/#{ext.id}")
     view |> element("#delete-extension") |> render_click()
     assert {:error, :enoent} = QPBX.Storage.get(v.file_key)
     assert Telephony.list_voicemails(scope) == []

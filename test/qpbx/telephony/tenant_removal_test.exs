@@ -83,12 +83,7 @@ defmodule QPBX.Telephony.TenantRemovalTest do
   end
 
   test "the page deletes only with the slug typed", %{conn: conn, t: t} do
-    admin = platform_admin_fixture()
-    secret = Core.new_totp_secret()
-    {:ok, admin} = Core.enable_totp(admin, secret, totp_code(secret, -1))
-    Repo.update!(Ecto.Changeset.change(admin, totp_last_used_at: ~U[2000-01-01 00:00:00Z]))
-    conn = post(conn, ~p"/platform/login", login: %{email: admin.email, password: password()})
-    conn = conn |> recycle() |> post(~p"/2fa", totp: %{code: totp_code(secret)}) |> recycle()
+    {conn, _} = signed_in(conn, platform_admin_fixture())
 
     {:ok, view, _} = live(conn, ~p"/platform/tenants/#{t.id}")
     html = view |> form("#tenant-delete-form", delete: %{confirm: "nope"}) |> render_submit()

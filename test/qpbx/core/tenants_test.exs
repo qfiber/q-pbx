@@ -2,6 +2,7 @@ defmodule QPBX.Core.TenantsTest do
   use QPBX.DataCase, async: true
   import QPBX.Fixtures
   alias QPBX.Core
+  alias QPBX.Web.CoreComponents
 
   @actor {:system, "test"}
   defp create_plan(attrs), do: Core.create_plan(attrs, @actor)
@@ -38,8 +39,8 @@ defmodule QPBX.Core.TenantsTest do
       assert {"unknown feature %{name}", _} = cs.errors[:features]
 
       Gettext.with_locale(QPBX.Web.Gettext, "ar", fn ->
-        assert QPBX.Web.CoreComponents.translate_error(cs.errors[:features]) =~ "teleport"
-        refute QPBX.Web.CoreComponents.translate_error(cs.errors[:features]) =~ "unknown"
+        assert CoreComponents.translate_error(cs.errors[:features]) =~ "teleport"
+        refute CoreComponents.translate_error(cs.errors[:features]) =~ "unknown"
       end)
     end
 

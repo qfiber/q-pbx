@@ -7,14 +7,6 @@ defmodule QPBX.Web.CallTraceLiveTest do
   alias QPBX.Telephony.Cdrs
   alias QPBX.Telephony.Trace.{Collector, Hep}
 
-  defp signed_in(conn, account, login_path) do
-    secret = Core.new_totp_secret()
-    {:ok, account} = Core.enable_totp(account, secret, totp_code(secret, -1))
-    Repo.update!(Ecto.Changeset.change(account, totp_last_used_at: ~U[2000-01-01 00:00:00Z]))
-    conn = post(conn, login_path, login: %{email: account.email, password: password()})
-    {recycle(post(recycle(conn), ~p"/2fa", totp: %{code: totp_code(secret)})), account}
-  end
-
   defp packet(src, dst, first, ms, domain) do
     Hep.encode(%{
       src: src,
@@ -91,7 +83,7 @@ defmodule QPBX.Web.CallTraceLiveTest do
     t: t,
     uuid: uuid
   } do
-    {conn, admin} = signed_in(conn, user_fixture(t, "tenant_admin"), ~p"/login")
+    {conn, admin} = signed_in(conn, user_fixture(t, "tenant_admin"))
     {:ok, _, html} = live(conn, ~p"/app/calls")
     assert html =~ ~s(href="/app/calls/#{uuid}")
 
@@ -113,7 +105,7 @@ defmodule QPBX.Web.CallTraceLiveTest do
     _ = admin
 
     {other, _} =
-      signed_in(build_conn(), user_fixture(tenant_fixture(), "tenant_admin"), ~p"/login")
+      signed_in(build_conn(), user_fixture(tenant_fixture(), "tenant_admin"))
 
     assert other |> get(~p"/app/calls/#{uuid}/trace?format=text") |> response(404)
     {:ok, _, html} = live(other, ~p"/app/calls/#{uuid}")
@@ -121,7 +113,7 @@ defmodule QPBX.Web.CallTraceLiveTest do
   end
 
   test "platform admin: everything, FreeSWITCH included, opened by id", %{conn: conn, uuid: uuid} do
-    {conn, _} = signed_in(conn, platform_admin_fixture(), ~p"/platform/login")
+    {conn, _} = signed_in(conn, platform_admin_fixture())
     {:ok, view, _} = live(conn, ~p"/platform/calls")
 
     assert {:error, {:live_redirect, %{to: to}}} =
@@ -181,7 +173,7 @@ defmodule QPBX.Web.CallTraceLiveTest do
       %{t.id => t.timezone}
     )
 
-    {conn, _} = signed_in(conn, user_fixture(t, "tenant_admin"), ~p"/login")
+    {conn, _} = signed_in(conn, user_fixture(t, "tenant_admin"))
     {:ok, _, html} = live(conn, ~p"/app/calls?#{%{problems: "1"}}")
     assert html =~ uuid and not (html =~ clean)
   end
@@ -221,7 +213,7 @@ defmodule QPBX.Web.CallTraceLiveTest do
 
     Collector.flush()
 
-    {conn, _} = signed_in(conn, user_fixture(t, "tenant_admin"), ~p"/login")
+    {conn, _} = signed_in(conn, user_fixture(t, "tenant_admin"))
     {:ok, _, html} = live(conn, ~p"/app/extensions/#{ext.id}")
     assert html =~ "Registration history"
     {:ok, _, html} = live(conn, ~p"/app/extensions/#{ext.id}/registrations")
