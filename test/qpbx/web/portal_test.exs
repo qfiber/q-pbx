@@ -58,6 +58,28 @@ defmodule QPBX.Web.PortalTest do
       assert redirected_to(conn) == ~p"/app"
     end
 
+    test "with only the password, 2FA already set up cannot be replaced or skipped", %{conn: conn} do
+      {admin, secret} = totp_enabled(user_fixture(tenant_fixture(), "tenant_admin"))
+      {user, _} = totp_enabled(user_fixture(tenant_fixture(), "tenant_user"))
+
+      # The admin's password step done, an attacker tries to enrol their own authenticator.
+      conn = post(conn, ~p"/login", login: %{email: admin.email, password: password()})
+      assert redirected_to(conn) == ~p"/2fa"
+      assert get(recycle(conn), ~p"/2fa/setup") |> redirected_to() == ~p"/2fa"
+      theirs = Core.new_totp_secret()
+      conn = post(recycle(conn), ~p"/2fa/setup", totp: %{code: totp_code(theirs)})
+      assert redirected_to(conn) == ~p"/2fa"
+      assert Core.get_user(admin.id).totp_secret == secret
+      assert {:error, :already_enabled} = Core.enable_totp(admin, theirs, totp_code(theirs))
+
+      # A tenant user who turned 2FA on cannot skip it.
+      conn = post(build_conn(), ~p"/login", login: %{email: user.email, password: password()})
+      assert redirected_to(conn) == ~p"/2fa"
+      conn = post(recycle(conn), ~p"/2fa/skip")
+      assert redirected_to(conn) == ~p"/2fa"
+      assert get(recycle(conn), ~p"/app") |> redirected_to() == ~p"/login"
+    end
+
     test "wrong password or wrong code gives no session", %{conn: conn} do
       {admin, _secret} = totp_enabled(platform_admin_fixture())
 

@@ -164,18 +164,26 @@ defmodule QPBX.Core.Accounts do
 
   defp admin?(user), do: User.role(Repo.preload(user, :user_role)) == "tenant_admin"
 
+  @doc """
+  First enrolment only (the login's 2FA step): an account that has 2FA keeps it; moving it to a
+  new phone is `QPBX.Core.OwnAccount.set_totp/5`, signed in and with the current password.
+  """
   def enable_totp(account, secret, code) do
-    if valid_code?(secret, code, nil) do
-      changes = %{totp_secret: secret, totp_last_used_at: now()}
-
-      Multi.new()
-      |> Multi.update(:account, Ecto.Changeset.change(account, changes))
-      |> Audit.add(account, "account.totp_enable", :account, %{})
-      |> Audit.commit(:account)
-      |> revoke_sessions_on_success(account)
-    else
-      {:error, :invalid_code}
+    cond do
+      totp_enabled?(Repo.reload!(account)) -> {:error, :already_enabled}
+      valid_code?(secret, code, nil) -> do_enable_totp(account, secret)
+      true -> {:error, :invalid_code}
     end
+  end
+
+  defp do_enable_totp(account, secret) do
+    changes = %{totp_secret: secret, totp_last_used_at: now()}
+
+    Multi.new()
+    |> Multi.update(:account, Ecto.Changeset.change(account, changes))
+    |> Audit.add(account, "account.totp_enable", :account, %{})
+    |> Audit.commit(:account)
+    |> revoke_sessions_on_success(account)
   end
 
   @doc """

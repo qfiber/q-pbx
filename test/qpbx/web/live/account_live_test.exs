@@ -86,18 +86,9 @@ defmodule QPBX.Web.AccountLiveTest do
     assert Core.recovery_codes_left(Core.get_user(user.id)) == 9
   end
 
-  test "2FA set up before recovery codes existed: a warning to make some", %{
-    conn: _conn,
-    user: user
-  } do
-    secret = Core.new_totp_secret()
-    {:ok, _} = Core.enable_totp(user, secret, totp_code(secret))
+  test "2FA set up before recovery codes existed: a warning to make some" do
+    {user, secret} = totp_enabled(user_fixture(tenant_fixture(), "tenant_user"))
     conn = post(build_conn(), ~p"/login", login: %{email: user.email, password: password()})
-
-    QPBX.Repo.update!(
-      Ecto.Changeset.change(Core.get_user(user.id), totp_last_used_at: ~U[2000-01-01 00:00:00Z])
-    )
-
     conn = recycle(post(recycle(conn), ~p"/2fa", totp: %{code: totp_code(secret)}))
     {:ok, view, html} = live(conn, ~p"/app/account")
     assert html =~ ~s(id="no-codes")
