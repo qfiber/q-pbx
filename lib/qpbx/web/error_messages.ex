@@ -11,6 +11,10 @@ defmodule QPBX.Web.ErrorMessages do
   def messages do
     [
       dgettext_noop("errors", "is used by the platform; choose another"),
+      dgettext_noop("errors", "unknown feature %{name}"),
+      dgettext_noop("errors", "%{name} must be true or false"),
+      dgettext_noop("errors", "unknown limit %{name}"),
+      dgettext_noop("errors", "%{name} must be a non-negative integer or null"),
       dgettext_noop("errors", "a host name or an address"),
       dgettext_noop("errors", "digits, X for any digit, * and #; 2 to 20 each"),
       dgettext_noop("errors", "1 to %{number} days"),

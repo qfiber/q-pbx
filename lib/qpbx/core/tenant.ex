@@ -86,10 +86,10 @@ defmodule QPBX.Core.Tenant do
     Enum.flat_map(overrides, fn {k, v} ->
       cond do
         to_string(k) not in known ->
-          [limit_overrides: "unknown limit #{k}"]
+          [limit_overrides: {"unknown limit %{name}", name: k}]
 
         not (is_nil(v) or (is_integer(v) and v >= 0)) ->
-          [limit_overrides: "#{k} must be a non-negative integer or null"]
+          [limit_overrides: {"%{name} must be a non-negative integer or null", name: k}]
 
         true ->
           []

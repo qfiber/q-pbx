@@ -30,8 +30,17 @@ defmodule QPBX.Core.TenantsTest do
           features: %{"teleport" => true}
         })
 
-      assert %{max_extensions: [_], allowed_destination_classes: [_], features: [_]} =
+      assert %{max_extensions: [_], allowed_destination_classes: [_], features: [msg]} =
                errors_on(cs)
+
+      # Built with a binding, so the portal can translate it.
+      assert msg == "unknown feature teleport"
+      assert {"unknown feature %{name}", _} = cs.errors[:features]
+
+      Gettext.with_locale(QPBX.Web.Gettext, "ar", fn ->
+        assert QPBX.Web.CoreComponents.translate_error(cs.errors[:features]) =~ "teleport"
+        refute QPBX.Web.CoreComponents.translate_error(cs.errors[:features]) =~ "unknown"
+      end)
     end
 
     test "plan names are unique" do

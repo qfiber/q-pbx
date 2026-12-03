@@ -70,8 +70,8 @@ defmodule QPBX.Core.Plan do
   defp validate_features(:features, features) do
     Enum.flat_map(features, fn {k, v} ->
       cond do
-        to_string(k) not in @features -> [features: "unknown feature #{k}"]
-        not is_boolean(v) -> [features: "#{k} must be true or false"]
+        to_string(k) not in @features -> [features: {"unknown feature %{name}", name: k}]
+        not is_boolean(v) -> [features: {"%{name} must be true or false", name: k}]
         true -> []
       end
     end)
