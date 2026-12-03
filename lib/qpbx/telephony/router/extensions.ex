@@ -1,0 +1,267 @@
+defmodule QPBX.Telephony.Router.Extensions do
+  @moduledoc false
+  # Ringing an extension and its features (do not disturb, call waiting, forwarding,
+  # follow-me), and the legs to its phones. Used through `QPBX.Telephony.Router`.
+  import QPBX.Telephony.Router.Helpers
+  alias QPBX.Core.Numbers
+  alias QPBX.Telephony.{Destinations, DeviceFamilies, Router}
+
+  @max_hops 5
+  # Where FreeSWITCH reaches phones and carriers: always through Kamailio.
+  @edge "sip:127.0.0.1:5060"
+
+  def max_hops, do: @max_hops
+
+  def ring_extension(_ext, _caller, _ctx, hops) when hops >= @max_hops,
+    do: reject("NO_ROUTE_DESTINATION")
+
+  def ring_extension(ext, caller, ctx, hops) do
+    # Its call type (4-14): a fax extension takes every call as a fax; a mixed one listens for a
+    # fax tone first. No fax box (deleted) or no fax in the plan: an audio extension.
+    case {Map.get(ext, :call_type, "audio"), fax_of(ext, caller, ctx, hops)} do
+      {"fax", %{op: :fax} = fax} ->
+        fax
+
+      {"mixed", %{op: :fax} = fax} ->
+        %{op: :fax_detect, fax: fax, otherwise: ring_audio(ext, caller, ctx, hops)}
+
+      _ ->
+        ring_audio(ext, caller, ctx, hops)
+    end
+  end
+
+  defp fax_of(%{fax_box_id: id} = ext, caller, ctx, hops) when is_binary(id),
+    do: Destinations.route(%{type: "fax_box", id: id}, caller, ctx, hops, ext.number)
+
+  defp fax_of(_ext, _caller, _ctx, _hops), do: nil
+
+  defp ring_audio(ext, caller, %{tenant: t} = ctx, hops) do
+    # Its forwarding and follow-me go out on its behalf.
+    ctx = Map.put(ctx, :by, ext.id)
+
+    cond do
+      ext.forward_always ->
+        forward(ext.forward_always, caller, ctx, hops + 1, reject("NO_ROUTE_DESTINATION"))
+
+      ext.dnd ->
+        on_busy(ext, caller, ctx, hops)
+
+      not ext.call_waiting and MapSet.member?(ctx.in_use, ext.id) ->
+        on_busy(ext, caller, ctx, hops)
+
+      true ->
+        ring_devices(ext, caller, t, ctx, hops)
+    end
+  end
+
+  defp ring_devices(ext, caller, t, ctx, hops) do
+    no_answer = after_no_answer(ext, caller, ctx, hops)
+
+    case devices_dial(ext, caller, t) do
+      nil ->
+        no_answer
+
+      dial ->
+        %{
+          op: :dial,
+          dial: dial,
+          timeout: ext.no_answer_seconds,
+          # Answered: the extension is on a call (call waiting off makes it busy); its busy lamp.
+          ext_id: ext.id,
+          ext_number: ext.number,
+          domain: t.tenant.sip_domain,
+          # A mobile app to wake first (QPBX.Telephony.PushWake).
+          push: Map.get(ext, :push_wake) && %{ext_id: ext.id, number: ext.number},
+          busy: on_busy(ext, caller, ctx, hops),
+          no_answer: no_answer,
+          failed: no_answer
+        }
+    end
+  end
+
+  # Not answered: follow-me numbers, then forward-on-no-answer, then voicemail.
+  defp after_no_answer(ext, caller, ctx, hops) do
+    final =
+      if ext.forward_no_answer,
+        do:
+          forward(
+            ext.forward_no_answer,
+            caller,
+            ctx,
+            hops + 1,
+            voicemail(ext, :unavailable, reject("NO_ANSWER"))
+          ),
+        else: voicemail(ext, :unavailable, reject("NO_ANSWER"))
+
+    if ext.follow_me_enabled and ext.follow_me_numbers != [] do
+      case follow_me_dial(ext, caller, ctx) do
+        nil ->
+          final
+
+        dial ->
+          %{
+            op: :dial,
+            dial: dial,
+            timeout: ext.no_answer_seconds,
+            trunk_call: follow_me_meta(ext, ctx),
+            busy: final,
+            no_answer: final,
+            failed: final
+          }
+      end
+    else
+      final
+    end
+  end
+
+  defp on_busy(ext, caller, ctx, hops) do
+    if ext.forward_busy,
+      do:
+        forward(
+          ext.forward_busy,
+          caller,
+          ctx,
+          hops + 1,
+          voicemail(ext, :busy, reject("USER_BUSY"))
+        ),
+      else: voicemail(ext, :busy, reject("USER_BUSY"))
+  end
+
+  # A forwarding target: an extension (with its own features) or an outside number.
+  defp forward(target, caller, %{tenant: t} = ctx, hops, otherwise) do
+    cond do
+      hops >= @max_hops ->
+        otherwise
+
+      ext = extension(t, target) ->
+        ring_extension(ext, caller, ctx, hops)
+
+      String.starts_with?(target, "+") ->
+        # Out to the carrier: the tenant's number is shown (carriers refuse foreign caller IDs).
+        # A forward the dial rules block is not taken: the call goes on as if there were none.
+        case Router.outbound(target, %{caller | external: caller.external || first_did(t)}, ctx) do
+          %{dial_rule: _} -> otherwise
+          action -> action
+        end
+
+      true ->
+        otherwise
+    end
+  end
+
+  defp devices_dial(ext, caller, t) do
+    case device_legs(ext, t) do
+      [] -> nil
+      legs -> globals(caller) <> Enum.join(legs, ",")
+    end
+  end
+
+  # shortcut: an outside follow-me number uses the first trunk of its route only (no failover
+  # inside a simultaneous ring); chain them if a tenant needs it.
+  @risk ~w(local mobile international premium)
+
+  # Follow-me rings outside numbers too: admission checks the riskiest of them (nil: none).
+  defp follow_me_meta(ext, %{tenant: t} = ctx),
+    do:
+      outside_meta(
+        for(
+          n <- ext.follow_me_numbers,
+          is_nil(extension(t, n)),
+          String.starts_with?(n, "+"),
+          do: n
+        ),
+        ctx
+      )
+
+  # Outside numbers rung at once (follow-me, a ring group): admission checks the riskiest.
+  def outside_meta([], _ctx), do: nil
+
+  def outside_meta(numbers, %{tenant: t} = ctx) do
+    case Enum.filter(numbers, &(Router.allowed(&1, ctx) == :ok)) do
+      [] -> nil
+      allowed -> riskiest(allowed, t, ctx)
+    end
+  end
+
+  defp riskiest(numbers, t, ctx) do
+    numbers
+    |> Enum.map(
+      &%{
+        e164: &1,
+        class: Numbers.classify(&1, t.rule, ctx.platform.classes),
+        emergency: false
+      }
+    )
+    |> Enum.max_by(&Enum.find_index(@risk, fn c -> c == &1.class end))
+  end
+
+  defp follow_me_dial(ext, caller, %{tenant: t} = ctx) do
+    legs =
+      Enum.flat_map(ext.follow_me_numbers, fn n ->
+        case extension(t, n) do
+          %{} = other -> device_legs(other, t)
+          nil -> outside_leg(n, caller, ctx)
+        end
+      end)
+
+    if legs == [], do: nil, else: globals(caller) <> Enum.join(legs, ",")
+  end
+
+  def device_legs(ext, t) do
+    for d <- ext.devices,
+        do:
+          leg(
+            %{"sip_route_uri" => @edge, "qpbx_callee" => ext.number},
+            "sofia/#{DeviceFamilies.profile(d.sip_credential.username, t.tenant.sip_domain)}/" <>
+              "#{d.sip_credential.username}@#{t.tenant.sip_domain}"
+          )
+  end
+
+  # An outside number rung with others: through the first trunk of its route.
+  def outside_leg(number, caller, %{tenant: t} = ctx) do
+    with :ok <- Router.allowed(number, ctx),
+         %{} = route <- Numbers.select_route(number, t.routes),
+         [id | _] <- route.trunk_ids,
+         %{enabled: true} = trunk <- ctx.platform.trunks[id] do
+      cid =
+        if trunk.caller_id_mode == "own_number",
+          do: trunk.default_caller_id,
+          else: caller.external || first_did(t)
+
+      [
+        leg(
+          %{
+            "sip_h_X-QPBX-Trunk-Edge" => trunk.edge_id,
+            "sip_h_X-QPBX-Tenant" => t.tenant.id,
+            "origination_caller_id_number" => cid,
+            "qpbx_trunk_id" => trunk.id,
+            "qpbx_direction" => "outbound",
+            "qpbx_callee" => number
+          },
+          "sofia/#{carrier_profile(trunk)}/#{Numbers.carrier_number(route, number)}@127.0.0.1:5060"
+        )
+      ]
+    else
+      _ -> []
+    end
+  end
+
+  # Click-to-call's first leg (`QPBX.Telephony.Router.click_legs/2`).
+  def click_legs(t, ext_id) do
+    case Enum.find(t.extensions, &(&1.id == ext_id)) do
+      nil -> {:error, :not_found}
+      %{devices: []} -> {:error, :no_devices}
+      ext -> {:ok, Enum.join(device_legs(ext, t), ","), hd(ext.devices).sip_credential.username}
+    end
+  end
+
+  # The extension a device belongs to (`QPBX.Telephony.Router.caller_extension/2`).
+  def caller_extension(nil, _auth_user), do: nil
+
+  def caller_extension(t, auth_user) do
+    case device_extension(t, auth_user) do
+      nil -> nil
+      ext -> %{id: ext.id, number: ext.number, domain: t.tenant.sip_domain}
+    end
+  end
+end

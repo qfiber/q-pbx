@@ -98,7 +98,9 @@ folded in) and the state (`registered` until, `expired` when not renewed, `faili
 `unregistered`, `unknown`). Call records filter `problems` ("1"): a leg failed, ended by a
 media timeout or an unconfirmed answer, or answered without any audio.
 
-**Routing (`Router`, pure):** phone to extension (all its devices, through Kamailio with
+**Routing (`Router`, pure; carrier calls in `Router.Carrier`, extensions and their features in
+`Router.Extensions`, shared lookups and dial-string pieces in `Router.Helpers`, all reached
+through `Router`):** phone to extension (all its devices, through Kamailio with
 `sip_route_uri`); extension features: forward always, do not disturb (busy), call waiting off
 (busy while on a call), forward on busy, forward on no answer (after `no_answer_seconds`),
 follow-me (its numbers ring after the devices); forwarding loops stop after 5 hops. Phone to a
@@ -310,7 +312,7 @@ mailbox's counts publishes `VoicemailChanged` (voicemail lights); a new message 
 `VoicemailReceived` and, with an email address, `QPBX.Notify.deliver_voicemail/1`. Prompts
 come from the `qpbx-sounds` package (FreeSWITCH's English "Callie" set, `sound_prefix`).
 
-**Call records (`Cdrs`, `CdrImporter`, 2-8):** FreeSWITCH writes every leg as JSON into the
+**Call records (`Cdrs`, `CdrImporter`, 2-8; the tenant admins' search in `Cdrs.Search`):** FreeSWITCH writes every leg as JSON into the
 spool (`mod_json_cdr`, `/var/lib/qpbx/cdr-spool`); `CdrImporter` (with the event socket, so
 production only) reads files at least 2 s old every 2 s, up to 500 a round, stores them in one
 batch (`cdrs`, one row per leg, unique by leg UUID, so a re-import is harmless) and deletes
