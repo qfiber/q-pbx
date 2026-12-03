@@ -10,6 +10,7 @@ nftables stays the firewall that decides who may use them (management IPs, bans,
 Why: UFW's rules apply on top of ours and it returns on every reboot, shutting out the portal,
 SIP and audio. The owner chose to integrate with the system's firewall rather than switch it
 off.
+Our ruleset replaces only its own table (no "flush ruleset", which also wiped UFW's tables).
 Rejected: disabling UFW (removes a protection an admin may rely on); UFW as the only firewall
 (no named sets for bans and allowlists).
 

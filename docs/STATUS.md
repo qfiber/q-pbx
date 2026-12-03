@@ -1204,7 +1204,10 @@ Kamailio gets its real config.
 - UFW on the server image (2026-12-03): a reboot brought back the image's UFW (on at boot,
   allowing SSH only), which shut out the portal, SIP and audio until its rules were opened by
   hand. The firewall role now opens Q-PBX's ports (80, 443, 5060, 5061/tcp, the audio range) in
-  UFW whenever UFW is active; nftables still decides who may use them.
+  UFW whenever UFW is switched on, and reloads it; nftables still decides who may use them. The
+  base ruleset no longer starts with "flush ruleset" (it wiped UFW's tables whenever ours loaded,
+  so which firewall won depended on the order): it replaces only its own table. Lab: with UFW
+  on, both survive an install, a reload of either and a reboot; the portal answers each time.
 
 - Admin pages by address (done, 2026-12-03): the firewall lists take a scope "Admin pages"
   (allow or block). Once one address is allowed for it, `/platform` (its login too), any request

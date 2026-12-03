@@ -90,8 +90,10 @@
 # Some providers' Debian images enable UFW, which allows only SSH and comes
 # back on every reboot. Its rules apply on top of ours, so a server running it gets Q-PBX's
 # ports opened there too; nftables above still decides who may use them.
+# Switched on in its own settings (its tables may be missing right now: "ufw status" then
+# says inactive, and it comes back at the next boot).
 - name: UFW in use
-  ansible.builtin.command: ufw status
+  ansible.builtin.command: grep -qx 'ENABLED=yes' /etc/ufw/ufw.conf
   register: nftables_ufw
   changed_when: false
   failed_when: false
@@ -107,4 +109,9 @@
     - { port: "{{ qpbx_rtp_port_min }}:{{ qpbx_rtp_port_max }}/udp", what: "audio" }
   register: nftables_ufw_rules
   changed_when: "'Rule added' in nftables_ufw_rules.stdout"
-  when: "nftables_ufw.rc == 0 and 'Status: active' in nftables_ufw.stdout"
+  when: nftables_ufw.rc == 0
+
+- name: UFW running with them (its tables back if they were wiped)
+  ansible.builtin.command: ufw reload
+  changed_when: false
+  when: nftables_ufw.rc == 0

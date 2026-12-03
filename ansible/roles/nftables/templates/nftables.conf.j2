@@ -2,7 +2,10 @@
 # {{ ansible_managed }}
 # Q-PBX base ruleset. Rules and set definitions live here; set contents are managed by
 # qpbx-fwd from the database (allow/block lists). Default deny.
-flush ruleset
+# Only our own table is replaced (created if missing, then deleted and written again): a
+# "flush ruleset" here would also wipe other firewalls' tables, UFW's among them.
+table inet qpbx
+delete table inet qpbx
 
 {% set v4 = qpbx_management_ips | ansible.utils.ipv4 %}
 {% set v6 = qpbx_management_ips | ansible.utils.ipv6 %}
