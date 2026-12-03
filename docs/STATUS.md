@@ -1007,7 +1007,18 @@ Kamailio gets its real config.
   skipping are for accounts without it (`Core.enable_totp/3` refuses an enrolled account); rule
   names reach FreeSWITCH without expandable characters and FreeSWITCH's `api-expansion` is off
   (checked in the lab: `${uptime()}` ran before, refused after); special numbers are the
-  platform's alone.
+  platform's alone (deployed as v0.1.0-pre.12). Then the rest of the audit's list, checked in
+  the lab (whole playbook; call suite 60/60, fax 9/9 through the converter sandbox, SIP
+  protection 32/32, edge 24/24, API 47/47, CSV 12/12): sign-in limits per account and per IPv6
+  /64, sign-ins audited, single-use codes atomic, salted recovery codes, encrypted session
+  cookie, only the newest setup link works, API keys cannot outgrow their maker, role changes
+  sign out; office IPs exempt only their own tenant, registration trunks answer only their
+  registrar, carrier redirects ignored, names safe in dial strings, fax boxes per user, SRTP keys
+  out of traces; fax converters in a stacked AppArmor sandbox, migrations' owner password in a
+  root-only file, local ports per service account, nginx body limits and sign-in rate limits,
+  one-time links out of the logs, ECDHE-only TLS 1.2, Erlang on loopback; sign-in limits as
+  their own firewall scope, the human check for everyone. Open: a common-password list (needs
+  a downloaded list).
 
 - Sizing (done, 2026-12-03, before 4-26): measured on 1 vCPU / 1 GB (Debian 13, no swap). The
   installer works (peak 742 MB), the call suite passes 52/53 (one recording check slower than

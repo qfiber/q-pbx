@@ -2,7 +2,8 @@
 # Enforced (4-19); what it needed beyond this came from complain mode's log on the lab. The app
 # may run only its own runtime helpers, `df` (health check) and the fax converters (`timeout`,
 # `prlimit`, then `tiff2pdf`, `tiffinfo`, `gs`, and python3 with Pillow for images to send).
-# The service has NoNewPrivileges, under which only a stacked profile may be entered: each
+# The service has NoNewPrivileges, under which only a stacked profile may be entered (named in
+# full, qpbx-app//&qpbx-convert: the short form `&qpbx-convert` finds no transition): each
 # converter runs under qpbx-app and qpbx-convert at once (what both allow), so it keeps the
 # app's limits and loses the network and every file but the ones it converts.
 abi <abi/3.0>,
@@ -21,15 +22,16 @@ profile qpbx-app /opt/qpbx/erts-*/bin/beam.smp {
   /usr/bin/df ix,
   /usr/bin/timeout mrix,
   /usr/bin/prlimit mrix,
-  /usr/bin/tiff2pdf mrpx -> &qpbx-convert,
-  /usr/bin/tiffinfo mrpx -> &qpbx-convert,
-  /usr/bin/gs mrpx -> &qpbx-convert,
+  /usr/bin/tiff2pdf mrpx -> qpbx-app//&qpbx-convert,
+  /usr/bin/tiffinfo mrpx -> qpbx-app//&qpbx-convert,
+  /usr/bin/gs mrpx -> qpbx-app//&qpbx-convert,
   # Images to send as a fax (priv/fax/images_to_pdf.py, Pillow).
-  /usr/bin/python3* mrpx -> &qpbx-convert,
+  /usr/bin/python3* mrpx -> qpbx-app//&qpbx-convert,
   # timeout stops a converter that runs too long.
   signal (send) set=(term, kill),
   /usr/lib/python3*/** mr,
   /usr/lib/python3/dist-packages/** mr,
+  /usr/local/lib/python3*/dist-packages/ r,
   /etc/python3*/** r,
   /usr/share/ghostscript/** r,
   /etc/ghostscript/** r,
@@ -73,6 +75,7 @@ profile qpbx-convert {
   /usr/bin/python3* mr,
   /usr/lib/python3*/** mr,
   /usr/lib/python3/dist-packages/** mr,
+  /usr/local/lib/python3*/dist-packages/ r,
   /etc/python3*/** r,
   /opt/qpbx/lib/qpbx-*/priv/fax/*.py r,
   /usr/share/ghostscript/** r,

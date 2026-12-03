@@ -233,5 +233,6 @@ its tests; tick it off here when it lands.
    purpose: `core.ex` (the Core facade, one module by the boundary rules), `core_components.ex`
    (generated), `web/router.ex` (the route list) and `dial_rules_parts.ex` (440, already a parts
    file).
-9. [ ] **Security audit** against ASVS 5.0 level 2, after the cleanup, so the audit reads the
-   code in its final shape.
+9. [x] **Security audit** against ASVS 5.0 level 2 (2026-12-03): five areas read in parallel,
+   every finding checked against the code; the fixes are listed in `docs/STATUS.md`. Open: a
+   common-password list for new passwords (ASVS 6.2.4).
