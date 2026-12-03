@@ -369,8 +369,17 @@ defmodule QPBX.Telephony.Router do
   defp find_did(dest, rule, dids) do
     digits = String.trim_leading(dest, "+")
 
+    # As sent (E.164 with or without +), as the tenant dials it, and a national number without
+    # its prefix (some carriers send 21234567 for 021234567).
     candidates =
-      ["+" <> digits | for({:ok, n} <- [Numbers.to_e164(dest, rule)], do: n)]
+      [
+        "+" <> digits
+        | for(
+            n <- [dest, (rule.national_prefix || "") <> digits],
+            {:ok, e164} <- [Numbers.to_e164(n, rule)],
+            do: e164
+          )
+      ]
 
     Enum.find_value(candidates, &dids[&1])
   end

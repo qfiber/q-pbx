@@ -582,7 +582,8 @@ defmodule QPBX.Telephony.RouterTest do
     end
 
     test "the number in any form reaches its extension; the caller shown nationally" do
-      for dest <- ["+97221234567", "97221234567", "021234567"] do
+      # Also national without its 0, as some carriers send it.
+      for dest <- ["+97221234567", "97221234567", "021234567", "21234567"] do
         a = from_carrier(dest, ctx())
         assert a.dial =~ "102-desk@", dest
         assert a.dial =~ "origination_caller_id_number=0501234567"
