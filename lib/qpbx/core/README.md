@@ -120,7 +120,7 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   A device with a MAC is provisioned (`Core.Provisioned`): its SIP password is kept encrypted
   (`sip_credentials.password`; others stay HA1-only), it gets its own fetch password
   (`devices.prov_secret`) and a 7-day first-fetch window (`prov_until`); a password reset keeps
-  both, but reopens the window of a phone that never fetched with its own password.
+  the fetch password and opens a new window (for a factory-reset phone).
   `get_device/2`: one of the organization's devices with its SIP login (nil otherwise).
   `save_device_keys/4`: a provisioned phone's keys (`DeviceKey`: position 1 to 16, the extension
   it watches, a label), audited (`device.keys`); `keys_managed` marks that Q-PBX sets them. For

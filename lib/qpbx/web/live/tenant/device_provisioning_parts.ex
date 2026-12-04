@@ -98,6 +98,11 @@ defmodule QPBX.Web.Tenant.DeviceProvisioningParts do
           "A new MAC may fetch its settings without a password for 7 days; its first settings give the phone its own password, and from then on only that phone can fetch them."
         )}
       </p>
+      <p class="mt-2 text-muted">
+        {gettext(
+          "A phone reset to factory settings has lost that password: give the device a new password first, which allows 7 more days without it."
+        )}
+      </p>
     </details>
     """
   end

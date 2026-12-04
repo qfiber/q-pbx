@@ -2,6 +2,17 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-04: A device's new password reopens its first-fetch window
+
+What: "New password" on a provisioned device always opens a new 7-day window in which its MAC
+may fetch without the phone's fetch password (before, only for a phone that had never fetched
+with it).
+Why: zero touch (DHCP option 66) means factory-resetting a phone, and a reset phone has lost its
+fetch password; without this it could only come back by deleting and re-adding the device. A
+working phone closes the window at its next fetch, since it sends the password.
+Rejected: a separate "allow a fresh fetch" button (one more control for the same step: a reset
+phone needs its account again anyway); keeping the window open for good (MACs are guessable).
+
 ## 2026-12-04: Provisioned phones keep their SIP password encrypted; first fetch by MAC
 
 What: a device with a MAC keeps its SIP password encrypted with the master key, because the

@@ -1139,6 +1139,10 @@ Kamailio gets its real config.
   challenging responder (401, then 200 for the answer).
   On the GRP2612G: Provision now answered and fetched, the busy-lamp keys showed. Fixed: saving
   keys a second time was refused ("one key per position" counted the keys being replaced).
+- 5-4 Zero touch, in progress (2026-12-04): DHCP option 66 (`https://<portal>/prov`, shown in the
+  portal's setup guide). A device's new password now always reopens its 7-day first-fetch window
+  (a factory-reset phone has lost its fetch password; DECISIONS). Still to do: a factory-reset
+  GRP2612G coming up through option 66 on the office router; GDMS redirect (needs a GDMS account).
 
 - Sizing (done, 2026-12-03, before 4-26): measured on 1 vCPU / 1 GB (Debian 13, no swap). The
   installer works (peak 742 MB), the call suite passes 52/53 (one recording check slower than

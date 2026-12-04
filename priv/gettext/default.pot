@@ -830,7 +830,7 @@ msgstr ""
 #: lib/qpbx/web/live/account/account_parts.ex:144
 #: lib/qpbx/web/live/account/account_parts.ex:200
 #: lib/qpbx/web/live/platform/plans_live.ex:232
-#: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:154
+#: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:159
 #: lib/qpbx/web/live/tenant/fax_boxes_live.ex:183
 #: lib/qpbx/web/live/tenant/faxes_live.ex:219
 #: lib/qpbx/web/live/tenant/routes_live.ex:233
@@ -2214,7 +2214,7 @@ msgstr ""
 #: lib/qpbx/web/live/account/notifications_live.ex:287
 #: lib/qpbx/web/live/account/notifications_live.ex:296
 #: lib/qpbx/web/live/platform/settings_parts.ex:276
-#: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:134
+#: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:139
 #: lib/qpbx/web/live/tenant/extension_live.ex:180
 #: lib/qpbx/web/live/tenant/users_live.ex:24
 #, elixir-autogen, elixir-format
@@ -8174,17 +8174,17 @@ msgstr ""
 msgid "The phone refused the request (%{codes})."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:124
+#: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:129
 #, elixir-autogen, elixir-format
 msgid "Each key shows whether that extension is free, ringing or on a call; pressing it calls it. Key 1 stays the phone's line unless you set it."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:132
+#: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:137
 #, elixir-autogen, elixir-format
 msgid "Key %{n}"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:121
+#: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:126
 #, elixir-autogen, elixir-format
 msgid "Keys of %{device}"
 msgstr ""
@@ -8194,17 +8194,17 @@ msgstr ""
 msgid "Keys saved. The phone gets them at its next fetch, or now with Provision now."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:146
+#: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:151
 #, elixir-autogen, elixir-format
 msgid "Label (optional)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:134
+#: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:139
 #, elixir-autogen, elixir-format
 msgid "Line"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:152
+#: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:157
 #, elixir-autogen, elixir-format
 msgid "Save keys"
 msgstr ""
@@ -8222,4 +8222,9 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:40
 #, elixir-autogen, elixir-format
 msgid "from %{ip}"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:102
+#, elixir-autogen, elixir-format
+msgid "A phone reset to factory settings has lost that password: give the device a new password first, which allows 7 more days without it."
 msgstr ""

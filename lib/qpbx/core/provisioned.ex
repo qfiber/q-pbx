@@ -30,20 +30,17 @@ defmodule QPBX.Core.Provisioned do
 
   @doc false
   # A new SIP password for a device: a provisioned one keeps it for its next config. Its fetch
-  # password stays; a phone that never fetched with it (its window was never closed) gets a new
-  # #{7}-day window, so a missed first fetch can be retried.
+  # password stays, and a new #{7}-day window opens: a factory-reset phone has lost its fetch
+  # password, and a working one closes the window at its next fetch (it sends the password).
   def keep_password(%Device{mac: mac} = device, %SipCredential{} = cred, password)
       when is_binary(mac) do
     Repo.update!(Ecto.Changeset.change(cred, password: password))
 
-    if device.prov_until,
-      do:
-        Repo.update!(
-          Ecto.Changeset.change(device,
-            prov_until: DateTime.add(DateTime.utc_now(:second), @window_days * 86_400)
-          )
-        ),
-      else: device
+    Repo.update!(
+      Ecto.Changeset.change(device,
+        prov_until: DateTime.add(DateTime.utc_now(:second), @window_days * 86_400)
+      )
+    )
   end
 
   def keep_password(device, _cred, _password), do: device

@@ -10,7 +10,10 @@ gets one. A device that gets a MAC (`QPBX.Core.Provisioned`) keeps its SIP passw
 window in which it may fetch without it: a factory-reset phone knows no password yet. The config
 sets that password on the phone; its first fetch with it (HTTP Basic over HTTPS) closes the
 window, and from then on a fetch without it gets 401 with a challenge. A password reset of the
-device keeps the fetch password and the window (the next config carries the new SIP password).
+device keeps the fetch password and opens a new 7-day window (a factory-reset phone has lost its
+fetch password; a working phone closes the window at its next fetch); the next config carries
+the new SIP password. Zero touch: DHCP option 66 on the office router set to
+`https://<portal>/prov` points a factory-reset Grandstream at the server.
 
 **Public API:**
 - `fetch(%{mac, password, ip, user_agent, base_url})`: `{:ok, xml}`, `{:error, :not_found}` (no
