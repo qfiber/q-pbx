@@ -1139,10 +1139,10 @@ Kamailio gets its real config.
   challenging responder (401, then 200 for the answer).
   On the GRP2612G: Provision now answered and fetched, the busy-lamp keys showed. Fixed: saving
   keys a second time was refused ("one key per position" counted the keys being replaced).
-- 5-4 Zero touch, in progress (2026-12-04): DHCP option 66 (`https://<portal>/prov`, shown in the
-  portal's setup guide). A device's new password now always reopens its 7-day first-fetch window
-  (a factory-reset phone has lost its fetch password; DECISIONS). Still to do: a factory-reset
-  GRP2612G coming up through option 66 on the office router; GDMS redirect (needs a GDMS account).
+- 5-4 Zero touch, moved to a later phase (D-13) on 2026-12-04, the owner's choice. Done before
+  that: DHCP option 66 (`https://<portal>/prov`) in the portal's setup guide, and a device's new
+  password always reopens its 7-day first-fetch window (a factory-reset phone has lost its fetch
+  password; DECISIONS).
 
 - Sizing (done, 2026-12-03, before 4-26): measured on 1 vCPU / 1 GB (Debian 13, no swap). The
   installer works (peak 742 MB), the call suite passes 52/53 (one recording check slower than
@@ -1418,7 +1418,7 @@ both GDMS redirect and DHCP option 66 (no GDMS account yet).
 | 5-1 | Provisioning area and service: `https://prov.<domain>/cfg<mac>.xml` built from the database per request; only registered MACs; a new MAC may fetch without a password for 7 days, the first config sets the phone's own fetch password and every later fetch needs it; rate limit; every fetch logged (`provisioning_logs`) | Unit and endpoint tests; a fetch in the lab |
 | 5-2 | Grandstream template, GRP26xx first (then GXP21xx, WP8xx): the account over TLS 5061 with SRTP, display name, the organization's time zone and language, keep-alive on, random ports, STUN off, voicemail `*97`, MWI | The GRP2612G configured by the template alone |
 | 5-3 | Portal: MAC and model on a device (adding a MAC sets a new password), BLF and line keys per phone, "Provision now" (SIP NOTIFY check-sync), the fetch log | LiveView tests; a key change reaching the phone |
-| 5-4 | Zero touch: GDMS redirect, DHCP option 66 (`https://prov.<domain>/`) documented | A factory-reset phone provisions itself |
+| 5-4 | ~~Zero touch~~ | Moved to D-13 (2026-12-04) |
 | 5-5 | HT8xx ATAs with fax-safe settings (T.38, jitter buffer off, G.711 fallback) | With an HT8xx |
 | 5-6 | QR code with the SIP settings for third-party apps | Tests |
 
@@ -1543,6 +1543,7 @@ part of the spec's numbered phases; it runs when scheduled.
 | D-10 | ~~Runtime validation messages~~ | Done 2026-12-03: the plan and tenant messages built at runtime ("unknown feature x", "unknown limit x", "x must be true or false", "x must be a non-negative integer or null") use bindings and are translated (a test reads one in Arabic). Messages that only the API, health checks and CSV reports show stay English |
 | D-11 | ~~Unused SIP credential API~~ | Done 2026-12-03: `list_sip_credentials`, `create_sip_credential`, `reset_sip_password` and `delete_sip_credential` removed; their tests (hash only, two tenants, reset and delete, Kamailio's views) now go through devices |
 | D-12 | Per-tenant SMTP | The spec lists it for 1.0; deferred until a tenant asks (decided 2026-11-27) |
+| D-13 | Zero touch provisioning | From 5-4 (moved 2026-12-04): GDMS redirect (needs a GDMS account), and a factory-reset GRP2612G coming up through DHCP option 66 (the office router, a Cudy WR3000, has no field for it on its stock firmware). Already done: option 66 in the setup guide, a new password reopening the first-fetch window |
 
 ## Phase 2 task breakdown (proposed 2026-11-27)
 
