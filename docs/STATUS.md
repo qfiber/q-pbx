@@ -1111,6 +1111,11 @@ Kamailio gets its real config.
   (`90002-office`) subscribed its voicemail light to its own login; Kamailio maps it to the
   extension. Lab: `phase2-voicemail.py` 27/27 with a labelled device's light and a `sips:` call
   (`lab/tools/sips_call.py`).
+  Then (pre.23, pre.24): the template registers every 5 minutes (P32; a TLS phone did not
+  notice Kamailio restarting and stayed unreachable until its hourly registration), and
+  voicemail sends exact silence to the caller while it records (FreeSWITCH's record wrote faint
+  noise, `record_waste_resources` 1400, which phones turned into static; 65535 makes it zeros).
+  Confirmed on the phones by the owner: calls past 32 s, `*97`, the voicemail light, no static.
 
 - Sizing (done, 2026-12-03, before 4-26): measured on 1 vCPU / 1 GB (Debian 13, no swap). The
   installer works (peak 742 MB), the call suite passes 52/53 (one recording check slower than
