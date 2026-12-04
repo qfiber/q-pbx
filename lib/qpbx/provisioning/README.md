@@ -40,6 +40,7 @@ Keys (`Core.DeviceKey`, positions 1 to 6): a device whose keys were never set ke
 own; once set, all six are written (BLF on an extension, key 1 the line, the rest none), so a key
 cleared in the portal is cleared on the phone. Found by exporting a GRP2612G's configuration
 before and after one change each. shortcut: keys 7 to 16 (another P range), key labels and the
-Arabic language code are not set yet (not confirmed by an export).
+Arabic language code are not set yet (not confirmed by an export). P4428=1 lets the phone accept
+"Provision now" (NOTIFY check-sync) unauthenticated: by default it answers 401.
 
 **Events:** none yet.

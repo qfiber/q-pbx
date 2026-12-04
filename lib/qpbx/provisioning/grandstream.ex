@@ -63,7 +63,10 @@ defmodule QPBX.Provisioning.Grandstream do
       {"P212", "2"},
       {"P237", prov_path(base_url)},
       {"P1360", "phone"},
-      {"P1361", d.device.prov_secret}
+      {"P1361", d.device.prov_secret},
+      # NOTIFY check-sync ("Provision now") without a challenge: the phone answered it with 401,
+      # and Kamailio's NOTIFY cannot authenticate. At worst a stranger makes it fetch from us.
+      {"P4428", "1"}
     ] ++ time_and_language(d.tenant) ++ keys(d.device)
   end
 
