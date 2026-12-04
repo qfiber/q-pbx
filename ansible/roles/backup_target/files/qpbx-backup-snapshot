@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Daily copies of every installation's backups (pgBackRest and restic) where the Q-PBX servers
+# cannot reach them: /srv/qpbx-backup-snapshots/<installation>/<date>/, outside the SFTP chroot.
+# Unchanged files are hard links to the previous copy (never to the live repository), so a
+# server that deletes or rewrites its live backups changes none of the copies.
+# usage: qpbx-backup-snapshot <days to keep>
+set -euo pipefail
+days=${1:?days to keep}
+src=/srv/qpbx-backup/data
+dst=/srv/qpbx-backup-snapshots
+today=$(date +%F)
+cutoff=$(date -d "-${days} days" +%F)
+for dir in "$src"/*/; do
+  [[ -d $dir ]] || continue
+  name=$(basename "$dir")
+  mkdir -p "$dst/$name"
+  prev=$(find "$dst/$name" -mindepth 1 -maxdepth 1 -type d ! -name "$today" | sort | tail -1)
+  rsync -a --delete ${prev:+"--link-dest=$prev"} "$dir" "$dst/$name/$today/"
+  # By the folder's name (its date): rsync gives the folder the source's own time.
+  for old in "$dst/$name"/*/; do
+    old=${old%/}
+    if [[ $(basename "$old") < $cutoff ]]; then rm -rf -- "$old"; fi
+  done
+done

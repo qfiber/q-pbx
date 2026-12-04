@@ -1,5 +1,6 @@
 # The backup server: one SFTP-only account, chrooted to /srv/qpbx-backup, with a folder per
-# installation and the keys of the Q-PBX servers in group qpbx (their backup role made them).
+# installation and the keys of the Q-PBX servers in group qpbx (their backup role made them);
+# daily copies of every installation's backups outside the chroot, which no server can reach.
 - name: Backup account
   ansible.builtin.user:
     name: "{{ qpbx_backup_user }}"
@@ -68,3 +69,57 @@
     name: ssh
     state: reloaded
   when: backup_sshd.changed  # noqa: no-handler
+
+- name: Copies of the backups the servers cannot reach (outside the chroot, root only)
+  ansible.builtin.file:
+    path: /srv/qpbx-backup-snapshots
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Rsync (the daily copies)
+  ansible.builtin.apt:
+    name: rsync
+    state: present
+
+- name: Daily copy script
+  ansible.builtin.copy:
+    src: qpbx-backup-snapshot
+    dest: /usr/local/sbin/qpbx-backup-snapshot
+    mode: "0755"
+
+- name: Daily copy service and timer (after the servers' nightly backups)
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item.name }}"
+    content: "{{ item.content }}"
+    mode: "0644"
+  loop:
+    - name: qpbx-backup-snapshot.service
+      content: |
+        # Managed by Ansible (Q-PBX).
+        [Unit]
+        Description=Q-PBX: daily copies of the backups, out of the servers' reach
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/local/sbin/qpbx-backup-snapshot {{ qpbx_backup_snapshot_days }}
+    - name: qpbx-backup-snapshot.timer
+      content: |
+        # Managed by Ansible (Q-PBX).
+        [Unit]
+        Description=Q-PBX: daily copies of the backups
+        [Timer]
+        OnCalendar={{ qpbx_backup_snapshot_time }}
+        Persistent=true
+        [Install]
+        WantedBy=timers.target
+  loop_control:
+    label: "{{ item.name }}"
+  register: backup_snapshot_units
+
+- name: Daily copy timer on
+  ansible.builtin.systemd:
+    name: qpbx-backup-snapshot.timer
+    enabled: true
+    state: started
+    daemon_reload: "{{ backup_snapshot_units.changed }}"

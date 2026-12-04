@@ -221,7 +221,11 @@ not the info and index files the tools rewrite on every run. The installer asks 
 and prints these. SFTP (`qpbx_backup_type: sftp`, the default): `qpbx_backup_host`;
 when it is in group `qpbx_backup`, the `backup_target` role sets up a chrooted SFTP-only account
 and authorizes the server's key, otherwise authorize `/etc/qpbx-backup/id_ed25519.pub` there by
-hand. Keep that password somewhere off
+hand. That role also copies every installation's backups daily (`qpbx_backup_snapshot_time`,
+05:00) to `/srv/qpbx-backup-snapshots/<installation>/<date>/`, outside the SFTP chroot, and
+keeps `qpbx_backup_snapshot_days` (14) of them: a server can delete or rewrite its live backups,
+never the copies (unchanged files are hard links to the previous copy). To restore from a copy,
+put it back in place of `/srv/qpbx-backup/data/<installation>` on the backup server first. Keep that password somewhere off
 the server as well: a restore needs it to get the secrets file back, and the database backups'
 cipher is in that file. Every night pgBackRest backs up the database (WAL is archived all the
 time, so a restore reaches the latest state or any point in between) and restic backs up

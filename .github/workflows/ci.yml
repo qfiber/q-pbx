@@ -103,4 +103,4 @@ jobs:
       - name: Python (lab and CI scripts; ruff.toml)
         run: ruff check .
       - name: Shell
-        run: shellcheck -x $(git ls-files '*.sh') lab/lib/lab.sh ansible/roles/qpbx_app/files/qpbx-upgrade
+        run: shellcheck -x $(git ls-files '*.sh') lab/lib/lab.sh ansible/roles/qpbx_app/files/qpbx-upgrade ansible/roles/backup_target/files/qpbx-backup-snapshot

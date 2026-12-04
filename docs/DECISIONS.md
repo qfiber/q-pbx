@@ -2,6 +2,19 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-04: SFTP backups the server cannot delete: daily copies on the backup server
+
+What: the backup server copies each installation's backup folder (pgBackRest and restic) every
+day to a root-only folder outside the SFTP chroot, unchanged files hard-linked to the previous
+copy, 14 days kept.
+Why: a server taken over could delete or rewrite its own backups over SFTP; the copies are out
+of its reach, and the database backups are covered as well as the files.
+Rejected: restic's `rest-server --append-only` (it covers restic only; pgBackRest has no
+append-only mode over SFTP, rewriting its info files and renaming temporary files on every run);
+OpenSSH's `internal-sftp -P remove,rename` (breaks both tools, and still allows overwriting);
+pulling backups from the backup server (a different design for both tools).
+Limit: a backup made since the last daily copy can still be deleted (at most a day).
+
 ## 2026-12-04: Phone registrations survive a Kamailio restart
 
 What: usrloc writes every registration through to `kamailio.location` (db_mode 1) and loads

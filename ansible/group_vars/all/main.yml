@@ -97,6 +97,10 @@ qpbx_backup_s3_uri_style: host             # host (bucket.endpoint) or path (end
 qpbx_backup_s3_ca_pem: ""                  # a certificate authority for a store with its own (PEM); empty: the system's
 qpbx_backup_db_time: "*-*-* 01:30:00"       # daily; full on Sundays (and the first time), else differential
 qpbx_backup_files_time: "*-*-* 02:30:00"
+# The backup server (role backup_target) copies every installation's backups daily to a folder
+# the servers cannot reach, and keeps the copies this many days.
+qpbx_backup_snapshot_time: "*-*-* 05:00:00"
+qpbx_backup_snapshot_days: 14
 qpbx_backup_keep_full: 4                   # pgBackRest full backups kept (with their WAL)
 # Days the storage refuses to delete backups (S3 bucket lock rules or object lock, set at the
 # provider): the nightly cleanup then never deletes anything younger, so a stolen server key
