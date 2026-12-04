@@ -152,6 +152,8 @@ defmodule QPBX.ProvisioningTest do
           {"P1365", "1"},
           {"P1366", "0"},
           {"P1468", "102"},
+          {"P1467", "Reception"},
+          {"P1469", ""},
           {"P1367", "-1"}
         ],
         do: assert(xml =~ "<#{p}>#{v}</#{p}>", "#{p} should be #{v}")

@@ -13,11 +13,10 @@ defmodule QPBX.Provisioning.Grandstream do
 
   Keys, time and language were found by exporting the phone's configuration before and after
   changing one key, the time zone and the language: key n (1 to #{6}) has its mode in P(1361+2n)
-  (31 Line, 1 BLF, -1 None), its account in P(1362+2n) (0 Account 1) and its value in
-  P(1464+2n); P64 is the time zone as a POSIX rule; P1362 the language (`en`).
+  (31 Line, 1 BLF, -1 None), its account in P(1362+2n) (0 Account 1), its label in P(1463+2n)
+  and its value in P(1464+2n); P64 is the time zone as a POSIX rule; P1362 the language (`en`).
 
-  shortcut: keys 7 to 16 sit in another range (not yet mapped), key labels (descriptions) are not
-  set (their number is not confirmed), and an Arabic organization's phone keeps its automatic
+  shortcut: keys 7 to 16 sit in another range (not yet mapped), and an Arabic organization's phone keeps its automatic
   language (Grandstream's code for Arabic not confirmed); a further export settles each.
   """
   alias QPBX.Provisioning.PosixTz
@@ -82,14 +81,19 @@ defmodule QPBX.Provisioning.Grandstream do
     by_position = Map.new(device.keys, &{&1.position, &1})
 
     Enum.flat_map(1..QPBX.Core.DeviceKey.max_position(), fn n ->
-      {mode, value} =
+      {mode, value, label} =
         case by_position[n] do
-          %{extension: ext} -> {"1", ext}
-          nil when n == 1 -> {"31", ""}
-          nil -> {"-1", ""}
+          %{extension: ext, label: label} -> {"1", ext, label || ""}
+          nil when n == 1 -> {"31", "", ""}
+          nil -> {"-1", "", ""}
         end
 
-      [{"P#{1361 + 2 * n}", mode}, {"P#{1362 + 2 * n}", "0"}, {"P#{1464 + 2 * n}", value}]
+      [
+        {"P#{1361 + 2 * n}", mode},
+        {"P#{1362 + 2 * n}", "0"},
+        {"P#{1463 + 2 * n}", label},
+        {"P#{1464 + 2 * n}", value}
+      ]
     end)
   end
 
