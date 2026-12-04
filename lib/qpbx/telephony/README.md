@@ -9,7 +9,10 @@ event socket.
    `-Auth-User` or `-Trunk`) and forwards it to FreeSWITCH (127.0.0.1:5080).
 2. FreeSWITCH POSTs to `/internal/freeswitch/dialplan` (web area; loopback and FreeSWITCH's
    password only; nginx refuses `/internal/`). `Dialplan.xml/1` answers: `qpbx_call=true`,
-   `continue_on_fail=true`, `hangup_after_bridge=false`, `park_timeout=30:NORMAL_TEMPORARY_FAILURE`, park.
+   `continue_on_fail=true`, `hangup_after_bridge=false`, `sched_hangup +30 NORMAL_TEMPORARY_FAILURE`,
+   park. The hangup is for a call no process takes: the call process cancels it
+   (`Call.take/1`, `sched_cancel`; again after a blind transfer). Not `park_timeout`: the park
+   loop checks it between steps (event lock) and ended menus and IVRs at 30 s.
    If the app does not answer within 3 s, FreeSWITCH's static dialplan answers 503 (a carrier
    fails over to the number's backup).
 3. `ESL.Connection` (one inbound event socket, 127.0.0.1:8021) gets `CHANNEL_PARK`;

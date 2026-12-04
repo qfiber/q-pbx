@@ -126,12 +126,15 @@ IO.puts("JSON" <> Jason.encode!(%{{file: v.file_key, duration: v.duration, calle
         # "You have 1 new message", the main menu: 1 for new messages.
         time.sleep(4)
         do(cmd="dtmf", dialog=r["dialog"], digits="1")
-        # "Message 1, received today at ..., from 1 0 1", the message (~5 s), the options; 7 deletes.
-        for wait in (20, 4, 4):
-            time.sleep(wait)
-            do(cmd="dtmf", dialog=r["dialog"], digits="7")
+        # "Message 1, received today at ..., from 1 0 1", the message (~5 s), the options; 5 repeats
+        # it (the session passes 30 s, where FreeSWITCH's park timer once hung up), 7 deletes.
+        time.sleep(20)
+        do(cmd="dtmf", dialog=r["dialog"], digits="5")
+        time.sleep(20)
+        do(cmd="dtmf", dialog=r["dialog"], digits="7")
         time.sleep(5)
-        do(cmd="bye", dialog=r["dialog"])
+        bye = do(cmd="bye", dialog=r["dialog"])["status"]
+        check("*97: still connected after 50 s (\"no more messages\", the main menu)", bye == "200", bye)
     time.sleep(2)
     check("*97 with the right PIN: the message is deleted with 7", app(COUNT) in ([], [[0, 0]]), str(app(COUNT)))
     states = mwi_states()

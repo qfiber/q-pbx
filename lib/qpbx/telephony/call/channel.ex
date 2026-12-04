@@ -141,6 +141,8 @@ defmodule QPBX.Telephony.Call.Channel do
 
     if s.awaiting_transfer or (target && target != s.call.destination) do
       Logger.info("call #{s.call.uuid}: transferred to #{target}")
+      # Back from the dialplan, with its park timer again.
+      Call.take(s.call.uuid)
       s = %{s | awaiting_transfer: false, call: %{s.call | destination: target}}
       s = Events.transferred(s, target)
       {:noreply, run(reroute(s, target), s)}

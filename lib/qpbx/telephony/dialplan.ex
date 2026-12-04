@@ -39,7 +39,7 @@ defmodule QPBX.Telephony.Dialplan do
     <action application="set" data="qpbx_call=true"/>
     <action application="set" data="continue_on_fail=true"/>
     <action application="set" data="hangup_after_bridge=false"/>
-    <action application="set" data="park_timeout=#{@park_timeout}:NORMAL_TEMPORARY_FAILURE"/>
+    <action application="sched_hangup" data="+#{@park_timeout} NORMAL_TEMPORARY_FAILURE"/>
     <action application="park"/>
     """)
   end

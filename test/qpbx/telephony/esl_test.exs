@@ -546,6 +546,8 @@ defmodule QPBX.Telephony.ESLTest do
       })
 
       assert %{command: "hangup", cause: "CALL_REJECTED"} = recv_sendmsg(fs, "call-2")
+      # Taken first: the dialplan's 30 s hangup cancelled.
+      assert Process.get(:taken) == ["sched_cancel"]
     end
 
     test "a carrier call to a fax box: answered, received with rxfax, handed to QPBX.Fax; no fax in the plan: refused",
@@ -1176,14 +1178,22 @@ defmodule QPBX.Telephony.ESLTest do
       cause: h["hangup-cause"]
     }
 
-    # CDR tags (qpbx_* variables) are kept aside for tests that check them.
-    if msg.app in ["set", "export"] and String.starts_with?(msg.arg || "", "qpbx_") do
-      Process.put(:cdr_tags, [msg.app <> " " <> msg.arg | Process.get(:cdr_tags, [])])
-      recv_sendmsg(fs, uuid)
-    else
-      msg
+    case aside(msg) do
+      nil ->
+        msg
+
+      {key, item} ->
+        Process.put(key, [item | Process.get(key, [])])
+        recv_sendmsg(fs, uuid)
     end
   end
+
+  # Kept aside for the tests that check them: CDR tags (qpbx_* variables) and Call.take/1.
+  defp aside(%{app: app, arg: "qpbx_" <> _ = arg}) when app in ["set", "export"],
+    do: {:cdr_tags, app <> " " <> arg}
+
+  defp aside(%{app: "sched_cancel"}), do: {:taken, "sched_cancel"}
+  defp aside(_msg), do: nil
 
   defp wait_until(fun, tries \\ 50) do
     cond do

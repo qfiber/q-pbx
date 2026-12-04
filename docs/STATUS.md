@@ -1051,6 +1051,12 @@ Kamailio gets its real config.
   had no language configured and FreeSWITCH no time zones (now a `languages` section, and
   `timezones.conf.xml` made from the system tzdata). Lab: `phase2-voicemail.py` 19/19; unit tests
   for every menu path; no `say` errors in FreeSWITCH's log.
+- Calls cut at 30 s (2026-12-04, found in production on the mailbox menu: 7 pressed after 30 s
+  hung up): the park loop checks the dialplan's `park_timeout` between steps, and since pre.16
+  (event lock) it gets control back between them, so a menu, an IVR or voicemail after 30 s of
+  ringing ended there. Now the dialplan schedules a hangup at 30 s and the call process cancels
+  it when it takes the call (`Call.take/1`, again after a blind transfer). The lab check now
+  stays on past 50 s (20/20).
 
 - Sizing (done, 2026-12-03, before 4-26): measured on 1 vCPU / 1 GB (Debian 13, no swap). The
   installer works (peak 742 MB), the call suite passes 52/53 (one recording check slower than

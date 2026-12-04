@@ -20,7 +20,7 @@ defmodule QPBX.Web.FreeswitchControllerTest do
       |> response(200)
 
     assert body =~ ~s(<action application="set" data="qpbx_call=true"/>)
-    assert body =~ ~s(park_timeout=30:NORMAL_TEMPORARY_FAILURE)
+    assert body =~ ~s(data="+30 NORMAL_TEMPORARY_FAILURE")
     assert body =~ ~s(<action application="park"/>)
     assert body =~ ~s(continue_on_fail=true)
   end

@@ -104,6 +104,8 @@ defmodule QPBX.Telephony.Call do
     call = if caller_ext, do: %{call | caller: caller_ext.number}, else: call
     s = Events.started(%{s | caller_ext: caller_ext, call: call}, action)
 
+    take(call.uuid)
+
     for {app, arg} <- Cdrs.tags(call, tenant_id, call.caller),
         do: Connection.execute(call.uuid, app, arg, Ecto.UUID.generate())
 
@@ -120,6 +122,12 @@ defmodule QPBX.Telephony.Call do
       {:reject, cause} -> {:noreply, run(%{op: :reject, cause: cause}, s)}
     end
   end
+
+  @doc false
+  # The dialplan's 30 s hangup is for a call no process takes; a taken call cancels it (the
+  # channel's own scheduled tasks). Not `park_timeout`: the park loop reads it once and checks it
+  # between steps, so it ended menus, IVRs and voicemail after long ringing at 30 s.
+  def take(uuid), do: Connection.execute(uuid, "sched_cancel", "", Ecto.UUID.generate())
 
   @doc false
   # Calls.claim_ringing/3: a phone picks this call up while an extension rings for it.
