@@ -340,7 +340,7 @@ if a["QPBX_CERT_MODE"] == "wildcard":
 nets = [ipaddress.ip_network(n, strict=False) for n in v["qpbx_management_ips"]]
 inside = [p for p in os.environ.get("QPBX_SSH_PEERS", "").split() if any(ipaddress.ip_address(p) in n for n in nets)]
 first = nets[0]
-v["qpbx_controller_ip"] = inside[0] if inside else str(next(first.hosts(), first.network_address))
+v["qpbx_controller_ip"] = inside[0] if inside else str(next(iter(first.hosts()), first.network_address))
 open(sys.argv[1], "w").write(json.dumps(v))
 PY
 chmod 600 "$STATE/vars.json"
