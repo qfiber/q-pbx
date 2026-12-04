@@ -6,7 +6,7 @@ defmodule QPBX.Provisioning.Grandstream do
 
   The P-values were checked against a configuration exported from a GRP2612G (firmware
   1.0.9.78) by their current values: P271 account active, P270 account name, P47 SIP server,
-  P35/P36 user and authenticate ID, P33 voicemail, P99 MWI, P130 transport (0 UDP, 2 TLS),
+  P35/P36 user and authenticate ID, P33 voicemail, P99 MWI, P32 registration interval (minutes), P130 transport (0 UDP, 2 TLS),
   P183 SRTP, P52 NAT traversal (4 auto, 2 keep-alive), P84 keep-alive interval, P212 config
   via (2 HTTPS), P237 config server, P1360 its user name. The export leaves passwords out: P34
   (SIP password) and P1361 (config server password) are Grandstream's long-standing numbers.
@@ -49,6 +49,10 @@ defmodule QPBX.Provisioning.Grandstream do
       {"P84", "20"},
       {"P33", d.voicemail_code || "*97"},
       {"P99", "1"},
+      # Register every 5 minutes (P32, in minutes; the phone's default is 60): a phone on TLS
+      # does not notice its connection is gone when Kamailio restarts (an upgrade), and is back
+      # at its next registration.
+      {"P32", "5"},
       {"P212", "2"},
       {"P237", prov_path(base_url)},
       {"P1360", "phone"},

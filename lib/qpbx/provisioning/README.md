@@ -26,7 +26,8 @@ MAC (429) before this, and does not log those (a flood would fill the table).
 **Templates:** `Grandstream` writes the P-value XML (`<gs_provision>`, `cfg<mac>.xml`), which
 the phone applies without a reboot: account 1 is the device's extension (its login and kept
 password) on the organization's SIP domain over TLS 5061 with SRTP offered, NAT keep-alive every
-20 s, the organization's voicemail code and MWI, and the config server with the phone's own
+20 s, registration every 5 minutes (a TLS phone does not notice Kamailio restarting), the
+organization's voicemail code and MWI, and the config server with the phone's own
 password. P-values checked against a GRP2612G's exported configuration (firmware 1.0.9.78);
 the module lists them. shortcut: time zone and keys come with task 5-3.
 
