@@ -206,7 +206,7 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
               <.chip tone={:plain}>{kind_label(d.kind)}</.chip>
             </:col>
             <:col :let={d} label={gettext("MAC")}>
-              <span class="text-sm" dir="ltr">{d.mac || "—"}</span>
+              <span class="text-sm font-mono" dir="ltr">{QPBX.Web.UI.mac(d.mac)}</span>
             </:col>
             <:action :let={d}>
               <.link
@@ -252,7 +252,13 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
                 label={gettext("Kind")}
                 options={Enum.map(Core.Device.kinds(), &{kind_label(&1), &1})}
               />
-              <.input field={@device_form[:mac]} label={gettext("MAC (optional)")} dir="ltr" />
+              <.input
+                field={@device_form[:mac]}
+                label={gettext("MAC (optional)")}
+                dir="ltr"
+                placeholder="C0:74:AD:BB:C0:EA"
+                phx-hook=".MacInput"
+              />
               <.input field={@device_form[:model]} label={gettext("Model (optional)")} />
               <.button variant="primary" class="mb-2">
                 <.icon name="hero-plus" class="size-4" /> {gettext("Add device")}
@@ -379,6 +385,18 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
           </.button>
         </.form_actions>
       </.form>
+      <script :type={Phoenix.LiveView.ColocatedHook} name=".MacInput">
+        // As people type: hex digits only, upper case, a colon every two (C0:74:AD:BB:C0:EA).
+        // The server accepts any separators anyway.
+        export default {
+          mounted() {
+            this.el.addEventListener("input", () => {
+              const hex = this.el.value.replace(/[^0-9a-fA-F]/g, "").toUpperCase().slice(0, 12)
+              this.el.value = hex.match(/.{1,2}/g)?.join(":") ?? ""
+            })
+          }
+        }
+      </script>
     </Layouts.app>
     """
   end

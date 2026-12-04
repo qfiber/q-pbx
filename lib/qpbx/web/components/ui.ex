@@ -60,6 +60,18 @@ defmodule QPBX.Web.UI do
   defp import_label(:partial), do: gettext("With notes")
   defp import_label(:skipped), do: gettext("Not imported")
 
+  @doc "A MAC as people read it, `C0:74:AD:BB:C0:EA` (stored as 12 lowercase hex digits); nil: \"—\"."
+  @spec mac(String.t() | nil) :: String.t()
+  def mac(nil), do: "—"
+
+  def mac(mac) do
+    mac
+    |> String.upcase()
+    |> String.graphemes()
+    |> Enum.chunk_every(2)
+    |> Enum.map_join(":", &Enum.join/1)
+  end
+
   @doc """
   `at` (UTC) as text in time zone `tz` (nil: UTC). An unknown zone shows UTC and says so; no
   time shows nothing.
