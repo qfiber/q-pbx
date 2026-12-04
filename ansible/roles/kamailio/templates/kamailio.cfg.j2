@@ -465,6 +465,11 @@ route[SUBSCRIBE] {
     sl_send_reply("403", "Forbidden");
     exit;
   }
+  # A device logs in as <extension>-<label>; its voicemail light is its extension's mailbox
+  # (published as the extension number), shared by every device of the extension.
+  if ($hdr(Event) =~ "^message-summary" && $rU =~ "-") {
+    $rU = $(rU{s.select,0,-});
+  }
   if (!t_newtran()) {
     sl_reply_error();
     exit;
@@ -641,6 +646,12 @@ route[FROM_TRUNK] {
 }
 
 route[TO_CORE] {
+  # A phone that uses sips: URIs over TLS (Grandstream's default): the hop to FreeSWITCH is
+  # plain SIP on the loopback, so FreeSWITCH must not see sips:, or it answers with a TLS
+  # Contact that the ACK and BYE then cannot reach (the call dropped at 32 s).
+  if ($rz == "sips") {
+    $ru = "sip:" + $(ru{s.substr,5,0});
+  }
   record_route();
   $du = CORE_URI;
   if (af == INET6) {
@@ -751,6 +762,11 @@ route[WITHINDLG] {
       if ($(var(next){uri.host}) != "127.0.0.1" || ($(var(next){uri.port}) != "5080" && $(var(next){uri.port}) != "5082")) {
         sl_send_reply("403", "Forbidden");
         exit;
+      }
+      # FreeSWITCH takes plain SIP on the loopback, whatever transport its Contact names.
+      $du = CORE_URI;
+      if ($(var(next){uri.port}) == "5082") {
+        $du = CORE6_URI;
       }
     }
     if (!isdsturiset()) {

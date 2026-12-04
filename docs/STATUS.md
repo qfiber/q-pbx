@@ -1102,8 +1102,15 @@ Kamailio gets its real config.
   afterwards without it 401, wrong password 401, unknown MAC 404, each logged.
 - 5-2 GRP26xx template (in progress, 2026-12-04): account 1 over TLS with SRTP offered, keep-alive,
   voicemail code and MWI, the config server with the phone's password; P-values checked against
-  the owner's exported GRP2612G configuration. Waiting for the real phone's test (factory reset,
-  then the config server set by hand).
+  the owner's exported GRP2612G configuration. Production test (2026-12-04): the owner's GRP2612G,
+  factory reset, config server set by hand, fetched its config (first fetch) and registered on its
+  own over TLS. It showed two bugs, fixed: over TLS with `sips:` URIs (Grandstream's default)
+  FreeSWITCH answered with a TLS Contact and the ACK never reached it (calls dropped at 32 s, the
+  "poor audio" alert, the voicemail static, *97 not hanging up); Kamailio now hands FreeSWITCH
+  `sip:` and sends in-dialog requests to its plain loopback address. And a labelled device
+  (`90002-office`) subscribed its voicemail light to its own login; Kamailio maps it to the
+  extension. Lab: `phase2-voicemail.py` 27/27 with a labelled device's light and a `sips:` call
+  (`lab/tools/sips_call.py`).
 
 - Sizing (done, 2026-12-03, before 4-26): measured on 1 vCPU / 1 GB (Debian 13, no swap). The
   installer works (peak 742 MB), the call suite passes 52/53 (one recording check slower than

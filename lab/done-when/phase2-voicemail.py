@@ -10,6 +10,7 @@ off), and a custom greeting is played from a decrypted temporary copy that is re
 usage: phase2-voicemail.py <vm-ip>
 """
 import os
+import subprocess
 import sys
 import time
 
@@ -36,8 +37,8 @@ def call(frm, to, **kw):
     return do(cmd="call", **{"from": frm, "to": to}, **kw)
 
 
-def mwi_states():
-    return [n["state"] for n in do(cmd="notifies", name="p102")["notifies"] if n["event"] == "message-summary"]
+def mwi_states(name="p102"):
+    return [n["state"] for n in do(cmd="notifies", name=name)["notifies"] if n["event"] == "message-summary"]
 
 
 SLUG = f"vm-{RUN}"
@@ -64,7 +65,9 @@ pw = for n <- ~w(101 102), into: %{{}} do
 end
 e102 = Enum.find(Core.list_extensions(s), &(&1.number == "102"))
 {{:ok, _}} = QPBX.Telephony.save_mailbox(s, e102.id, %{{pin: "4831", email: "vm@x.test"}}, u)
-IO.puts("JSON" <> Jason.encode!(%{{domain: t.sip_domain, pw: pw, tid: t.id, ext: e102.id}}))
+# A second device of 102 with a label: it logs in as 102-desk and watches its own login.
+{{:ok, _, desk_pw}} = QPBX.Core.add_device(s, e102, %{{label: "desk", kind: "desk_phone"}}, a)
+IO.puts("JSON" <> Jason.encode!(%{{domain: t.sip_domain, pw: Map.put(pw, "102-desk", desk_pw), tid: t.id, ext: e102.id}}))
 ''')
 time.sleep(8)  # Kamailio reloads domains and credentials
 
@@ -73,6 +76,9 @@ try:
         r = do(cmd="phone", name=name, ip=ip, user=user, domain=setup["domain"], password=setup["pw"][user], mode="ring")
         check(f"phone {user} registers", r["status"] == "200", r["status"])
     check("102 subscribes to its voicemail light", do(cmd="subscribe", **{"from": "p102"}, target="102", event="message-summary")["status"] in ("200", "202"))
+    r = do(cmd="phone", name="p102desk", ip="127.0.0.52", user="102-desk", domain=setup["domain"], password=setup["pw"]["102-desk"], mode="ring")
+    check("…and so does 102-desk, a labelled device, watching its own login",
+          r["status"] == "200" and do(cmd="subscribe", **{"from": "p102desk"}, target="102-desk", event="message-summary")["status"] in ("200", "202"))
     time.sleep(1)
     mwi_states()
 
@@ -105,6 +111,8 @@ IO.puts("JSON" <> Jason.encode!(%{{file: v.file_key, duration: v.duration, calle
     check("the email is built with the MP3 attached", msg["mp3"] and msg["size"] > 1000 and "101" in msg["subject"], f"{msg['subject']}, {msg['size']} bytes")
     states = mwi_states()
     check("102's voicemail light goes on", "yes" in states, str(states))
+    desk = mwi_states("p102desk")
+    check("…on 102-desk too (the extension's mailbox)", "yes" in desk, str(desk))
 
     # *97 with a wrong PIN three times: hung up, the message stays.
     r = call("p102", "*97", hold=True)
@@ -180,6 +188,13 @@ IO.puts("JSON{{}}")
     check("a custom greeting plays from a decrypted temporary copy", any(f.endswith(".wav") for f in during), " ".join(during))
     check("…removed when the call ends", after == [], " ".join(after))
     check("a hang-up during the greeting leaves no message", app(COUNT) in ([], [[0, 0]]), str(app(COUNT)))
+    # A phone over TLS with sips: URIs (Grandstream): its ACK reaches FreeSWITCH (once lost: the
+    # call dropped at 32 s), and its hang-up is answered.
+    tool = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "sips_call.py")
+    out = subprocess.run([sys.executable, tool, VM, "102-desk", setup["domain"], setup["pw"]["102-desk"]],
+                         capture_output=True, text=True, timeout=60).stdout
+    check("a sips: phone over TLS: the 200 OK comes once (the ACK reached FreeSWITCH), the BYE is answered",
+          "REGISTER 200" in out and "received 1 time(s)" in out and "BYE -> SIP/2.0 200" in out, out.replace("\n", " | "))
 finally:
     ua.stdin.close()
     ua.terminate()

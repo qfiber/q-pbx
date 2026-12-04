@@ -42,7 +42,15 @@ tenant only) and their PUBLISH of their own presence. `QPBX.Edge.Presence` turns
 `CallState` into a `pua_json` dialog update (POST to Kamailio's localhost `/presence`), every
 `VoicemailChanged` into a message-summary update, and publishes every extension's counts
 (`QPBX.Telephony.voicemail_counts/1`) at start, on extension changes, every 5 minutes, and at
-once when Kamailio restarted (its start time moved).
+once when Kamailio restarted (its start time moved). A device with a label logs in as
+`<extension>-<label>` and subscribes to its own login: Kamailio maps a `message-summary`
+subscription to the extension number (every device of an extension shares its mailbox).
+
+**Phones over TLS with `sips:` URIs (Grandstream's default):** the hop to FreeSWITCH is plain SIP
+on the loopback, so `route[TO_CORE]` turns a `sips:` request URI into `sip:` (FreeSWITCH would
+otherwise answer with a `transport=tls` Contact that the ACK and BYE cannot reach: the call
+dropped at 32 s), and in-dialog requests to FreeSWITCH always go to its plain loopback address.
+`lab/tools/sips_call.py` checks it (in `phase2-voicemail.py`).
 
 **Public API:** `get_settings/0`, `change_settings/2`, `update_settings/2` (audited, announces
 `ConfigChanged` "edge_settings"), `list_bans/0`, `lift_ban/2` (Kamailio, database and the
