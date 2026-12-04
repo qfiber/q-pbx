@@ -11,7 +11,8 @@ defmodule QPBX.Web.Logo do
   @svg File.read!(@source)
   @mark for [_, t, d] <- Regex.scan(~r/<path transform="([^"]+)" d="([^"]+)"\/>/, @svg),
             do: %{t: t, d: d}
-  @text Regex.run(~r/<path d="([^"]+)"\/>/, @svg) |> List.last()
+  # The name: one stroked path (the mark's paths are filled).
+  @text Regex.run(~r/<path fill="none"[^>]* d="([^"]+)"\/>/, @svg) |> List.last()
   3 = length(@mark)
 
   attr :class, :string, default: "h-8"
@@ -23,16 +24,24 @@ defmodule QPBX.Web.Logo do
     ~H"""
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox={if @mark_only, do: "0 0 193.6 223.51", else: "0 0 731.39484 223.50984"}
+      viewBox={if @mark_only, do: "0 0 231 268", else: "0 0 991.0943 268"}
       class={["qpbx-logo", @class]}
       role="img"
       aria-label="Q-PBX"
     >
-      <g fill="currentColor" transform="translate(219.075,-26.458333)">
-        <g transform="matrix(7.7548499,0,0,7.7548499,-382.4277,-102.58696)">
+      <g transform="translate(-24,-16)">
+        <g fill="currentColor" transform="matrix(9.095633,0,0,9.095633,-165.62474,-132.43363)">
           <path :for={p <- @mark} transform={p.t} d={p.d} />
         </g>
-        <path :if={!@mark_only} d={@text} />
+        <path
+          :if={!@mark_only}
+          fill="none"
+          stroke="currentColor"
+          stroke-width="19"
+          stroke-linejoin="round"
+          transform="translate(0,-11.278447)"
+          d={@text}
+        />
       </g>
     </svg>
     """

@@ -16,6 +16,6 @@ defmodule QPBX.Web.LogoTest do
     assert length(Regex.scan(~r/<path /, html)) == 4
     mark = render_component(&Logo.logo/1, mark_only: true)
     assert length(Regex.scan(~r/<path /, mark)) == 3
-    assert mark =~ ~s(viewBox="0 0 193.6 223.51")
+    assert mark =~ ~s(viewBox="0 0 231 268")
   end
 end

@@ -257,10 +257,12 @@ alerts, new voicemail, users, numbers, the latest calls and open alerts; a tenan
 extension, voicemail and unread notifications. Platform: server health with each component,
 tenants, live calls, phones online, trunks up, open alerts, SIP bans, numbers.
 
-**Logo:** `priv/static/images/logo.svg` (source, brand teal `#174355`), `logo-dark.svg` (for
-dark backgrounds, used by the README), `logo-mark.svg` (the hexagon alone: the SVG favicon;
-`favicon.ico` is made from it). `QPBX.Web.Logo.logo/1` draws it inline from `logo.svg` (read
-at compile time) in the theme's colour (`.qpbx-logo` in `app.css`).
+**Logo:** `priv/static/images/logo.svg` (source, brand teal `#174355`: the hexagon mark as
+filled paths, the name as one stroked path), `logo-dark.svg` (for dark backgrounds, used by
+the README), `logo-mark.svg` (the hexagon alone: the SVG favicon; `favicon.ico`, 16/32/48, is
+made from it), `email-logo.png` (the dark one at 72 px high, on the emails' night colour).
+`QPBX.Web.Logo.logo/1` draws it inline from `logo.svg` (read at compile time) in the theme's
+colour (`.qpbx-logo` in `app.css`). The website uses the same files.
 
 **Auth (`QPBX.Web.Auth`):** the cookie holds `session_token` (checked in the database on every
 request, LiveView event and every 30 s) and `live_socket_id` (`sessions:<id>`);

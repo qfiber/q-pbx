@@ -46,7 +46,7 @@ defmodule QPBX.Notify.EmailLayout do
     <tr><td align="center">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" dir="#{dir}" style="max-width:600px;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #dde4e9;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
     <tr><td style="background:#{@night};padding:22px 28px;text-align:#{align};">
-    <img src="#{esc(opts[:logo_src] || "cid:qpbx-logo")}" width="118" height="36" alt="Q-PBX" style="display:inline-block;border:0;height:36px;width:auto;">
+    <img src="#{esc(opts[:logo_src] || "cid:qpbx-logo")}" width="133" height="36" alt="Q-PBX" style="display:inline-block;border:0;height:36px;width:auto;">
     </td></tr>
     #{strip(opts[:tone])}
     <tr><td style="padding:28px 28px 8px 28px;color:#16252d;font-size:16px;line-height:1.6;text-align:#{align};">#{heading(opts)}#{blocks}</td></tr>
