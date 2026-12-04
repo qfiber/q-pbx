@@ -394,6 +394,7 @@ defmodule QPBX.Telephony.ESLTest do
 
       assert %{app: "playback", arg: "tone_stream://" <> _} = recv_sendmsg(fs, "vm-1")
       assert %{app: "set", arg: "playback_terminators=#"} = recv_sendmsg(fs, "vm-1")
+      assert %{app: "set", arg: "record_waste_resources=65535"} = recv_sendmsg(fs, "vm-1")
       assert %{app: "record", arg: rec, event_uuid: rec_id} = recv_sendmsg(fs, "vm-1")
       [path, "180", "200", "5"] = String.split(rec)
       assert String.starts_with?(path, QPBX.Storage.temp_dir())

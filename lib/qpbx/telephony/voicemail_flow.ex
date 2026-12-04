@@ -26,6 +26,11 @@ defmodule QPBX.Telephony.VoicemailFlow do
          {"playback", greeting},
          {"playback", "tone_stream://%(400,0,800)"},
          {"set", "playback_terminators=#"},
+         # While it records, FreeSWITCH's record writes audio to the caller, by default faint
+         # noise (record_waste_resources 1400: the divisor of its noise generator, v1.11.4
+         # switch_ivr_play_say.c), which a phone's gain turned into static. A divisor above
+         # 32767 makes it exact silence, still sent (NAT, SRTP phones that need a steady stream).
+         {"set", "record_waste_resources=65535"},
          {"record", "#{path} #{@max_seconds} 200 5"}
        ], %{vm | record: {path, now()}}}
   end
