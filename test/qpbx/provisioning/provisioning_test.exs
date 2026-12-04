@@ -1,0 +1,96 @@
+defmodule QPBX.ProvisioningTest do
+  use QPBX.DataCase, async: true
+  import QPBX.Fixtures
+  alias QPBX.{Core, Provisioning, Repo}
+  alias QPBX.Core.SipCredential
+
+  @actor {:system, "test"}
+  @base "https://portal.example.test"
+
+  setup do
+    t = tenant_fixture()
+    scope = Core.scope_for(user_fixture(t, "tenant_admin"))
+    {:ok, ext} = Core.create_extension(scope, %{number: "101", name: "Desk"}, @actor)
+
+    {:ok, dev, pw} =
+      Core.add_device(
+        scope,
+        ext,
+        %{label: "", kind: "desk_phone", mac: "00:0B:82:12:34:56"},
+        @actor
+      )
+
+    %{scope: scope, ext: ext, dev: dev, pw: pw}
+  end
+
+  defp req(attrs),
+    do:
+      Map.merge(
+        %{
+          mac: "000b82123456",
+          password: nil,
+          ip: "198.51.100.7",
+          user_agent: "Grandstream GRP2612G 1.0.9.78",
+          base_url: @base
+        },
+        attrs
+      )
+
+  defp results,
+    do: Repo.all(from l in Provisioning.Log, order_by: l.inserted_at, select: l.result)
+
+  test "a device with a MAC keeps its SIP password (encrypted); one without stays HA1-only",
+       %{scope: scope, ext: ext, dev: dev, pw: pw} do
+    assert Repo.get!(SipCredential, dev.sip_credential_id).password == pw
+    {:ok, plain, _} = Core.add_device(scope, ext, %{label: "soft", kind: "softphone"}, @actor)
+    assert Repo.get!(SipCredential, plain.sip_credential_id).password == nil
+
+    # In the table it is not readable.
+    {:ok, uuid} = Ecto.UUID.dump(dev.sip_credential_id)
+    %{rows: [[raw]]} = Repo.query!("select password from sip_credentials where id = $1", [uuid])
+    refute raw =~ pw
+  end
+
+  test "first fetch without a password in the window, then only with the phone's own; it closes the window",
+       %{dev: dev} do
+    assert {:ok, xml} = Provisioning.fetch(req(%{}))
+    assert xml =~ "<mac>000b82123456</mac>" and xml =~ "<P237>portal.example.test/prov</P237>"
+
+    secret = Repo.reload!(dev).prov_secret
+    assert {:error, :unauthorized} = Provisioning.fetch(req(%{password: "guess"}))
+    assert {:ok, _} = Provisioning.fetch(req(%{password: secret}))
+    assert Repo.reload!(dev).prov_until == nil
+
+    # The window is closed: no password, no config.
+    assert {:error, :unauthorized} = Provisioning.fetch(req(%{}))
+    assert results() == ~w(first_fetch wrong_password ok password_needed)
+  end
+
+  test "a window that ran out needs the password; an unknown MAC gets nothing; both logged", %{
+    dev: dev
+  } do
+    Repo.update!(Ecto.Changeset.change(dev, prov_until: ~U[2026-01-01 00:00:00Z]))
+    assert {:error, :unauthorized} = Provisioning.fetch(req(%{}))
+    assert {:error, :not_found} = Provisioning.fetch(req(%{mac: "000b82999999"}))
+    assert results() == ~w(password_needed unknown_mac)
+  end
+
+  test "a password reset keeps the fetch password and window; the next config carries it",
+       %{scope: scope, dev: dev} do
+    before = Repo.reload!(dev)
+    {:ok, _, new_pw} = Core.reset_device_password(scope, dev.id, @actor)
+    after_reset = Repo.reload!(dev)
+
+    assert {after_reset.prov_secret, after_reset.prov_until} ==
+             {before.prov_secret, before.prov_until}
+
+    assert Repo.get!(SipCredential, dev.sip_credential_id).password == new_pw
+  end
+
+  test "a device's fetches, for its own organization only", %{scope: scope, dev: dev} do
+    {:ok, _} = Provisioning.fetch(req(%{}))
+    assert [%{result: "first_fetch", ip: "198.51.100.7"}] = Provisioning.fetches(scope, dev.id)
+    other = Core.scope_for(user_fixture(tenant_fixture(), "tenant_admin"))
+    assert Provisioning.fetches(other, dev.id) == []
+  end
+end

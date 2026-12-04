@@ -1,0 +1,58 @@
+defmodule QPBX.Web.ProvisioningControllerTest do
+  use QPBX.Web.ConnCase, async: false
+  import QPBX.Fixtures
+  alias QPBX.{Core, Repo}
+
+  @actor {:system, "test"}
+
+  setup do
+    t = tenant_fixture()
+    scope = Core.scope_for(user_fixture(t, "tenant_admin"))
+    {:ok, ext} = Core.create_extension(scope, %{number: "101", name: "Desk"}, @actor)
+
+    mac =
+      "000b82" <>
+        (System.unique_integer([:positive])
+         |> Integer.to_string(16)
+         |> String.pad_leading(6, "0")
+         |> String.slice(-6, 6)
+         |> String.downcase())
+
+    {:ok, dev, _} =
+      Core.add_device(scope, ext, %{label: "", kind: "desk_phone", mac: mac}, @actor)
+
+    %{dev: dev, mac: mac}
+  end
+
+  test "the config by MAC (any case), then a challenge once the window is closed", %{
+    conn: conn,
+    dev: dev,
+    mac: mac
+  } do
+    conn1 = get(conn, "/prov/cfg#{String.upcase(mac)}.xml")
+    assert conn1.status == 200
+    assert get_resp_header(conn1, "content-type") |> hd() =~ "text/xml"
+    assert conn1.resp_body =~ "<mac>#{mac}</mac>"
+
+    secret = Repo.reload!(dev).prov_secret
+    auth = "Basic " <> Base.encode64("phone:" <> secret)
+
+    assert get(put_req_header(build_conn(), "authorization", auth), "/prov/cfg#{mac}.xml").status ==
+             200
+
+    c = get(build_conn(), "/prov/cfg#{mac}.xml")
+    assert c.status == 401
+    assert get_resp_header(c, "www-authenticate") == [~s(Basic realm="Q-PBX provisioning")]
+  end
+
+  test "other file names and unknown MACs: 404; too many fetches for one MAC: 429", %{
+    conn: conn,
+    mac: mac
+  } do
+    assert get(conn, "/prov/cfg.xml").status == 404
+    assert get(build_conn(), "/prov/cfg000b82ffffff.xml").status == 404
+
+    statuses = for _ <- 1..7, do: get(build_conn(), "/prov/cfg#{mac}.xml").status
+    assert List.last(statuses) == 429
+  end
+end

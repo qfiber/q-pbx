@@ -1093,6 +1093,13 @@ Kamailio gets its real config.
   only when open raised them all day); a mandatory category still reaches them.
 - Arabic wording (2026-12-04): a tenant is مؤسسة (organization), not مستأجر (a renter), in all
   46 texts, with the feminine agreement.
+- 5-1 Provisioning service (in progress, 2026-12-04): `QPBX.Provisioning` area and
+  `GET <portal>/prov/cfg<mac>.xml` (the portal's own name and certificate, no new DNS record or
+  certificate name: a simplification of the breakdown's `prov.<domain>`). Devices with a MAC keep
+  their SIP password encrypted and get their own fetch password and a 7-day first-fetch window
+  (`Core.Provisioned`); HTTP Basic over HTTPS; 30 fetches a minute per address, 6 per MAC; every
+  fetch logged (`provisioning_logs`). The Grandstream template sets only the config server so
+  far (5-2 waits for an exported GRP2612G configuration).
 
 - Sizing (done, 2026-12-03, before 4-26): measured on 1 vCPU / 1 GB (Debian 13, no swap). The
   installer works (peak 742 MB), the call suite passes 52/53 (one recording check slower than
@@ -1355,6 +1362,22 @@ Kamailio gets its real config.
   and conferencing, email-to-fax (the README's list).
 - Breached-password checks through an outside provider (later).
 - Later phases: the spec's additions (more MFA kinds, OIDC sign-in, an MCP server, AI).
+
+## Phase 5 task breakdown (approved 2026-12-04)
+
+From `docs/SPEC.md`, phase 5 (Grandstream provisioning). Done when a factory-reset Grandstream
+phone provisions itself with no manual steps. Decided 2026-12-04: a device with a MAC keeps its
+SIP password encrypted (the config must carry it; others stay hash-only); zero touch through
+both GDMS redirect and DHCP option 66 (no GDMS account yet).
+
+| # | Task | Tests / done when |
+| --- | --- | --- |
+| 5-1 | Provisioning area and service: `https://prov.<domain>/cfg<mac>.xml` built from the database per request; only registered MACs; a new MAC may fetch without a password for 7 days, the first config sets the phone's own fetch password and every later fetch needs it; rate limit; every fetch logged (`provisioning_logs`) | Unit and endpoint tests; a fetch in the lab |
+| 5-2 | Grandstream template, GRP26xx first (then GXP21xx, WP8xx): the account over TLS 5061 with SRTP, display name, the organization's time zone and language, keep-alive on, random ports, STUN off, voicemail `*97`, MWI | The GRP2612G configured by the template alone |
+| 5-3 | Portal: MAC and model on a device (adding a MAC sets a new password), BLF and line keys per phone, "Provision now" (SIP NOTIFY check-sync), the fetch log | LiveView tests; a key change reaching the phone |
+| 5-4 | Zero touch: GDMS redirect, DHCP option 66 (`https://prov.<domain>/`) documented | A factory-reset phone provisions itself |
+| 5-5 | HT8xx ATAs with fax-safe settings (T.38, jitter buffer off, G.711 fallback) | With an HT8xx |
+| 5-6 | QR code with the SIP settings for third-party apps | Tests |
 
 ## Phase 4 task breakdown (approved 2026-11-28)
 

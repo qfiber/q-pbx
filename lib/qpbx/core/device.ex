@@ -21,6 +21,10 @@ defmodule QPBX.Core.Device do
     field :model, :string
     field :push_platform, :string
     field :push_token, QPBX.Core.Encrypted.Binary, redact: true
+    # Provisioning (QPBX.Core.Provisioned): the phone's own password for fetching its config, and
+    # until when it may fetch without one (a new MAC; nil once it fetched with it).
+    field :prov_secret, QPBX.Core.Encrypted.Binary, redact: true
+    field :prov_until, :utc_datetime
     belongs_to :extension, QPBX.Core.Extension
     belongs_to :sip_credential, QPBX.Core.SipCredential
     timestamps(type: :utc_datetime)

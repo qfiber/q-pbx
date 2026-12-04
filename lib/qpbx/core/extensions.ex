@@ -15,6 +15,7 @@ defmodule QPBX.Core.Extensions do
     Extension,
     FaxBox,
     Owned,
+    Provisioned,
     Scope,
     SipCredentials,
     Tenant
@@ -126,6 +127,8 @@ defmodule QPBX.Core.Extensions do
                |> label_taken(cs),
              {:ok, device} <-
                cs |> Ecto.Changeset.put_change(:sip_credential_id, cred.id) |> Repo.insert() do
+          device = Provisioned.enable(device, cred, password)
+
           Repo.insert!(
             Audit.entry(actor, "device.create", device, %{label: device.label, kind: device.kind})
           )
@@ -176,7 +179,9 @@ defmodule QPBX.Core.Extensions do
         Repo.one!(from d in Device, where: d.id == ^device_id and d.tenant_id == ^tid)
       end)
 
-    {:ok, _cred, password} = SipCredentials.reset_password(scope, device.sip_credential_id, actor)
+    {:ok, cred, password} = SipCredentials.reset_password(scope, device.sip_credential_id, actor)
+    # A provisioned phone gets it with its next config.
+    device = Scope.run(scope, fn -> Provisioned.keep_password(device, cred, password) end)
     {:ok, device, password}
   end
 

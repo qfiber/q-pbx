@@ -117,6 +117,11 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   extension number itself when the label is empty (one such device per extension); returns the
   password once; `password` in the attributes (8 to 128 printable characters) is used instead of
   a generated one: a migration keeps the old PBX's), `delete_device/3`, `reset_device_password/3`.
+  A device with a MAC is provisioned (`Core.Provisioned`): its SIP password is kept encrypted
+  (`sip_credentials.password`; others stay HA1-only), it gets its own fetch password
+  (`devices.prov_secret`) and a 7-day first-fetch window (`prov_until`); a password reset keeps
+  both. For `QPBX.Provisioning`: `provisioning_device/1` (by MAC, with what the config needs),
+  `provisioning_confirmed/1` (closes the window), `provisioning_first_fetch?/1`.
 - Trunks (platform scope: shared carriers; tenant scope: its own): `list_trunks/1`,
   `trunk_choices/1` (own and platform trunks for a tenant's routes), `get_trunk!/2`,
   `change_trunk/2`, `create_trunk/3`, `update_trunk/4`, `delete_trunk/3`,

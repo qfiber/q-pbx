@@ -2,7 +2,8 @@ defmodule QPBX.Core.SipCredential do
   @moduledoc """
   A SIP digest login of a tenant (used by a device or a registration). Only HA1 is stored:
   `md5(username:sip_domain:password)`, which Kamailio checks digests against. The password is
-  generated, shown once, and never stored.
+  generated and shown once; it is kept (encrypted) only for a device with a MAC, whose config
+  must carry it (`QPBX.Core.Provisioned`).
   """
   use Ecto.Schema
   import Ecto.Changeset
@@ -13,6 +14,8 @@ defmodule QPBX.Core.SipCredential do
     field :tenant_id, :binary_id
     field :username, :string
     field :ha1, :string, redact: true
+    # Only for a provisioned device (one with a MAC): its config must carry the password.
+    field :password, QPBX.Core.Encrypted.Binary, redact: true
     field :enabled, :boolean, default: true
     timestamps(type: :utc_datetime)
   end

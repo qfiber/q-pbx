@@ -2,6 +2,18 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-04: Provisioned phones keep their SIP password encrypted; first fetch by MAC
+
+What: a device with a MAC keeps its SIP password encrypted with the master key, because the
+phone's config must carry it; devices without a MAC stay hash-only (HA1). A registered MAC may
+fetch its config without a password for 7 days; that config sets the phone's own fetch password
+(random, stored encrypted), and every later fetch needs it. Zero touch through GDMS redirect and
+DHCP option 66 both.
+Why: Grandstream phones take the plain SIP password; without the first-fetch window a
+factory-reset phone could not provision itself, and after it a guessed MAC gets nothing.
+Rejected: a new SIP password on every fetch (a fetch that fails halfway leaves the phone and the
+server apart); an open fetch by MAC forever (MACs are guessable in ranges).
+
 ## 2026-12-04: The portal says "organization"; the code and the API say "tenant"
 
 What: every text people read (portal, emails, alerts, the install guide, the website) calls a

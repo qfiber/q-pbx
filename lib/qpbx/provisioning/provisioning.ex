@@ -1,0 +1,84 @@
+defmodule QPBX.Provisioning do
+  @moduledoc """
+  Public API of the provisioning area: phones fetch their configuration over HTTPS
+  (`<portal>/prov/cfg<mac>.xml`), built from the database on each request (no files). Only a
+  MAC registered on a device gets one. A new MAC may fetch without a password for 7 days
+  (`QPBX.Core.Provisioned`); the config sets the phone's own fetch password and its first fetch
+  with it closes that window. Every fetch is logged (`provisioning_logs`), known MAC or not.
+  See `lib/qpbx/provisioning/README.md`.
+  """
+  use Boundary, deps: [QPBX.Core, QPBX.Repo], exports: []
+
+  import Ecto.Query
+  alias QPBX.Core
+  alias QPBX.Core.Scope
+  alias QPBX.Provisioning.{Grandstream, Log}
+  alias QPBX.Repo
+
+  @typedoc "A fetch: the MAC asked for, the password sent (nil: none), and where it came from."
+  @type request :: %{
+          mac: String.t(),
+          password: String.t() | nil,
+          ip: String.t() | nil,
+          user_agent: String.t() | nil,
+          base_url: String.t()
+        }
+
+  @doc """
+  The configuration for a fetch: `{:ok, xml}`, `{:error, :not_found}` (no such MAC, or a device
+  whose SIP password was never kept) or `{:error, :unauthorized}` (no or a wrong fetch password
+  once the first-fetch window is closed).
+  """
+  @spec fetch(request()) :: {:ok, String.t()} | {:error, :not_found | :unauthorized}
+  def fetch(%{mac: mac} = req) do
+    d = Core.provisioning_device(mac)
+    {result, outcome} = decide(d, req)
+    log(d, req, outcome)
+    result
+  end
+
+  defp decide(nil, _req), do: {{:error, :not_found}, "unknown_mac"}
+  defp decide(%{password: nil}, _req), do: {{:error, :not_found}, "no_password"}
+
+  defp decide(d, req) do
+    cond do
+      is_binary(req.password) and
+          Plug.Crypto.secure_compare(req.password, d.device.prov_secret || "") ->
+        :ok = Core.provisioning_confirmed(d.device)
+        {{:ok, Grandstream.config(d, req.base_url)}, "ok"}
+
+      is_nil(req.password) and Core.provisioning_first_fetch?(d.device) ->
+        {{:ok, Grandstream.config(d, req.base_url)}, "first_fetch"}
+
+      is_nil(req.password) ->
+        {{:error, :unauthorized}, "password_needed"}
+
+      true ->
+        {{:error, :unauthorized}, "wrong_password"}
+    end
+  end
+
+  defp log(d, req, outcome) do
+    Repo.insert!(%Log{
+      tenant_id: d && d.tenant.id,
+      device_id: d && d.device.id,
+      mac: req.mac,
+      ip: req.ip,
+      user_agent: req.user_agent && String.slice(req.user_agent, 0, 255),
+      result: outcome
+    })
+  end
+
+  @doc "A device's latest fetches, newest first (the organization's own devices only)."
+  @spec fetches(Scope.t(), String.t(), pos_integer()) :: [Log.t()]
+  def fetches(%Scope{kind: :tenant, tenant_id: tid} = scope, device_id, limit \\ 20) do
+    Scope.run(scope, fn ->
+      Repo.all(
+        from l in Log,
+          where: l.tenant_id == ^tid and l.device_id == ^device_id,
+          order_by: [desc: l.inserted_at],
+          limit: ^limit
+      )
+    end)
+  end
+end

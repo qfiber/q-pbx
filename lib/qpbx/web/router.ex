@@ -43,6 +43,12 @@ defmodule QPBX.Web.Router do
     post "/registration", KamailioController, :registration
   end
 
+  # Phones fetching their configuration (QPBX.Provisioning): no session, no CSRF; the
+  # controller checks the MAC, the phone's password and the rate limits.
+  scope "/prov", QPBX.Web do
+    get "/:file", ProvisioningController, :show
+  end
+
   scope "/health", QPBX.Web do
     pipe_through :health
 

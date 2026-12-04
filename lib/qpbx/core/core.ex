@@ -536,6 +536,15 @@ defmodule QPBX.Core do
   defdelegate delete_device(scope, device_id, actor), to: Extensions
   defdelegate reset_device_password(scope, device_id, actor), to: Extensions
 
+  @doc "The device fetching its config as `mac`, with what the config needs (`QPBX.Provisioning`)."
+  defdelegate provisioning_device(mac), to: QPBX.Core.Provisioned, as: :for_mac
+
+  @doc "The device fetched with its own password: its first-fetch window closes."
+  defdelegate provisioning_confirmed(device), to: QPBX.Core.Provisioned, as: :confirmed
+
+  @doc "Whether the device may still fetch its config without its password."
+  defdelegate provisioning_first_fetch?(device), to: QPBX.Core.Provisioned, as: :first_fetch_open?
+
   defdelegate list_trunks(scope), to: Trunks, as: :list
   defdelegate trunk_choices(scope), to: Trunks, as: :choices
   defdelegate registration_trunks(), to: Trunks
