@@ -122,7 +122,7 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   (`devices.prov_secret`) and a 7-day first-fetch window (`prov_until`); a password reset keeps
   both, but reopens the window of a phone that never fetched with its own password.
   `get_device/2`: one of the organization's devices with its SIP login (nil otherwise).
-  `save_device_keys/4`: a provisioned phone's keys (`DeviceKey`: position 1 to 6, the extension
+  `save_device_keys/4`: a provisioned phone's keys (`DeviceKey`: position 1 to 16, the extension
   it watches, a label), audited (`device.keys`); `keys_managed` marks that Q-PBX sets them. For
   `QPBX.Provisioning`: `provisioning_device/1` (by MAC, with what the config needs),
   `provisioning_confirmed/1` (closes the window), `provisioning_first_fetch?/1`.

@@ -119,7 +119,7 @@ defmodule QPBX.ProvisioningTest do
     assert Provisioning.fetches(other, dev.id) == []
   end
 
-  test "keys: never set, the phone keeps its own; set, all six (BLF, key 1 the line, the rest none)",
+  test "keys: never set, the phone keeps its own; set, all sixteen (BLF, key 1 the line, the rest none)",
        %{scope: scope, dev: dev} do
     {:ok, xml} = Provisioning.fetch(req(%{}))
     refute xml =~ "<P1363>"
@@ -140,7 +140,10 @@ defmodule QPBX.ProvisioningTest do
       Core.save_device_keys(
         scope,
         dev.id,
-        [%{position: 2, extension: "102", label: "Reception"}],
+        [
+          %{position: 2, extension: "102", label: "Reception"},
+          %{position: 8, extension: "103", label: "Sales"}
+        ],
         @actor
       )
 
@@ -154,6 +157,13 @@ defmodule QPBX.ProvisioningTest do
           {"P1468", "102"},
           {"P1467", "Reception"},
           {"P1469", ""},
+          # Key 7: none; key 8: BLF on 103 (from P23804); key 16 the last.
+          {"P23800", "-1"},
+          {"P23804", "1"},
+          {"P23805", "0"},
+          {"P23806", "Sales"},
+          {"P23807", "103"},
+          {"P23836", "-1"},
           {"P1367", "-1"}
         ],
         do: assert(xml =~ "<#{p}>#{v}</#{p}>", "#{p} should be #{v}")
@@ -168,14 +178,14 @@ defmodule QPBX.ProvisioningTest do
     assert xml =~ "<P1365>-1</P1365>" and xml =~ "<P1363>31</P1363>"
   end
 
-  test "the organization's time zone as a POSIX rule; English: the language", %{dev: dev} do
+  test "the organization's time zone as a POSIX rule; its language", %{dev: dev} do
     t = QPBX.Repo.get!(QPBX.Core.Tenant, dev.tenant_id)
-    Repo.update!(Ecto.Changeset.change(t, timezone: "Europe/London", locale: "en"))
+    Repo.update!(Ecto.Changeset.change(t, timezone: "Europe/London", locale: "ar"))
     {:ok, xml} = Provisioning.fetch(req(%{}))
 
     if File.exists?("/usr/share/zoneinfo/Europe/London"),
       do: assert(xml =~ "<P64>GMT0BST,M3.5.0/01:00:00,M10.5.0/02:00:00</P64>")
 
-    assert xml =~ "<P1362>en</P1362>"
+    assert xml =~ "<P1362>ar</P1362>"
   end
 end

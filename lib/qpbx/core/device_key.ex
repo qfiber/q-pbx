@@ -1,13 +1,14 @@
 defmodule QPBX.Core.DeviceKey do
   @moduledoc """
-  One programmable key of a provisioned phone: its position (1 to #{6}, the phone's first keys),
+  One programmable key of a provisioned phone: its position (1 to 16, a GRP26xx's
+  virtual keys),
   the extension it watches (a busy lamp, BLF) and an optional label for the portal.
   """
   use Ecto.Schema
   import Ecto.Changeset
   alias QPBX.Core.Formats
 
-  @max_position 6
+  @max_position 16
 
   @primary_key false
   embedded_schema do

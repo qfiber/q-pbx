@@ -453,7 +453,7 @@ defmodule QPBX.Web.Api.ResourcesTest do
 
       assert {422, _} =
                api(k, :put, "/v1/devices/#{desk}/keys", %{
-                 keys: [%{position: 9, extension: "101"}]
+                 keys: [%{position: 17, extension: "101"}]
                })
 
       assert {404, _} = api(k, :post, "/v1/devices/#{Ecto.UUID.generate()}/provision")

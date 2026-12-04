@@ -1127,12 +1127,12 @@ Kamailio gets its real config.
   extension page is its own LiveComponent (`ExtensionDevices`). Still to do: BLF keys and time
   zone (from a second exported configuration); "Provision now" on the real phone.
   Keys and time (2026-12-04, from the owner's GRP2612G exported before and after one change
-  each): a provisioned phone's keys 1 to 6 in the portal ("Keys" on a device) and
+  each): a provisioned phone's keys 1 to 16 in the portal ("Keys" on a device) and
   `PUT /v1/devices/{id}/keys`, BLF on an extension, key 1 the line; the organization's time zone
   as a POSIX rule (`Provisioning.PosixTz`, from tzdata: Israel's Thursday 26:00 written as Friday
   02:00:00, as the phone writes it); English organizations' language. Key labels on the phone
-  (P1463+2n, from a third pair of exports). Not yet: keys 7 to 16, the Arabic language code (each
-  needs one more export).
+  (P1463+2n, from a third pair of exports); keys 7 to 16 (P23800 on, four per key) and Arabic
+  organizations' language (`ar`), from a fourth.
   "Provision now" on the GRP2612G: the phone answered 401 (it authenticates NOTIFY by default,
   and that stays on). The app now answers the challenge with the device's SIP password and
   sends it again on the same call (`Edge.Digest`); checked on the lab through Kamailio against a

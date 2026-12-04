@@ -12,12 +12,11 @@ defmodule QPBX.Provisioning.Grandstream do
   (SIP password) and P1361 (config server password) are Grandstream's long-standing numbers.
 
   Keys, time and language were found by exporting the phone's configuration before and after
-  changing one key, the time zone and the language: key n (1 to #{6}) has its mode in P(1361+2n)
+  changing keys, the time zone and the language. Key n from 1 to 6 has its mode in P(1361+2n)
   (31 Line, 1 BLF, -1 None), its account in P(1362+2n) (0 Account 1), its label in P(1463+2n)
-  and its value in P(1464+2n); P64 is the time zone as a POSIX rule; P1362 the language (`en`).
-
-  shortcut: keys 7 to 16 sit in another range (not yet mapped), and an Arabic organization's phone keeps its automatic
-  language (Grandstream's code for Arabic not confirmed); a further export settles each.
+  and its value in P(1464+2n); keys 7 to 16 have the same four in a row from P23800 (key 7:
+  P23800 mode, P23801 account, P23802 label, P23803 value; key 8 from P23804). P64 is the time
+  zone as a POSIX rule; P1362 the language (`en`, `ar`).
   """
   alias QPBX.Provisioning.PosixTz
 
@@ -68,12 +67,12 @@ defmodule QPBX.Provisioning.Grandstream do
 
   defp time_and_language(tenant) do
     tz = PosixTz.rule(tenant.timezone)
-    lang = if tenant.locale == "en", do: "en"
+    lang = if tenant.locale in ["en", "ar"], do: tenant.locale
 
     for {p, v} <- [{"P64", tz}, {"P1362", lang}], v, do: {p, v}
   end
 
-  # Keys Q-PBX manages: all six set (a key cleared in the portal is cleared on the phone); key 1
+  # Keys Q-PBX manages: all sixteen set (a key cleared in the portal is cleared on the phone); key 1
   # stays the account's line key unless it is set. Keys never set here: the phone keeps its own.
   defp keys(%{keys_managed: false}), do: []
 
@@ -88,14 +87,16 @@ defmodule QPBX.Provisioning.Grandstream do
           nil -> {"-1", "", ""}
         end
 
-      [
-        {"P#{1361 + 2 * n}", mode},
-        {"P#{1362 + 2 * n}", "0"},
-        {"P#{1463 + 2 * n}", label},
-        {"P#{1464 + 2 * n}", value}
-      ]
+      [mode_p, account_p, label_p, value_p] = key_params(n)
+      [{mode_p, mode}, {account_p, "0"}, {label_p, label}, {value_p, value}]
     end)
   end
+
+  # Key n's mode, account, label and value.
+  defp key_params(n) when n <= 6,
+    do: ["P#{1361 + 2 * n}", "P#{1362 + 2 * n}", "P#{1463 + 2 * n}", "P#{1464 + 2 * n}"]
+
+  defp key_params(n), do: for(i <- 0..3, do: "P#{23_800 + 4 * (n - 7) + i}")
 
   # Grandstream takes the path without the scheme ("portal.example.com/prov").
   defp prov_path(base_url), do: String.replace(base_url, ~r{\Ahttps?://}, "") <> "/prov"
