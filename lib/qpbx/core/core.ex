@@ -535,6 +535,7 @@ defmodule QPBX.Core do
   defdelegate add_device(scope, ext, attrs, actor), to: Extensions
   defdelegate delete_device(scope, device_id, actor), to: Extensions
   defdelegate reset_device_password(scope, device_id, actor), to: Extensions
+  defdelegate get_device(scope, device_id), to: Extensions
 
   @doc "The device fetching its config as `mac`, with what the config needs (`QPBX.Provisioning`)."
   defdelegate provisioning_device(mac), to: QPBX.Core.Provisioned, as: :for_mac

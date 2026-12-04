@@ -6,6 +6,7 @@ defmodule QPBX.Web.Api.ExtensionController do
   use QPBX.Web, :api_controller
   alias QPBX.{Core, Telephony}
   alias QPBX.Core.{Device, Extension}
+  alias QPBX.Web.Api.Error
 
   @ext Schemas.of(Extension, "Extension")
   @input Schemas.input(Extension, "ExtensionInput", ~w(number name))
@@ -74,6 +75,16 @@ defmodule QPBX.Web.Api.ExtensionController do
     do:
       op("Extensions", "New SIP password for a device, in this response only", "write", :tenant,
         response: {:raw, @with_password}
+      )
+
+  def operation(:provision_device),
+    do:
+      op(
+        "Extensions",
+        "Tell a provisioned phone to fetch its settings now (SIP NOTIFY check-sync)",
+        "write",
+        :tenant,
+        response: nil
       )
 
   def index(conn, params), do: paged(conn, Core.list_extensions(scope(conn)), params)
@@ -148,6 +159,36 @@ defmodule QPBX.Web.Api.ExtensionController do
 
   def delete_device(conn, %{"id" => id}),
     do: reply(conn, Core.delete_device(scope(conn), id, actor(conn)), 204)
+
+  # 202: the phone was told; it fetches and applies its settings on its own.
+  def provision_device(conn, %{"id" => id}) do
+    case QPBX.Provisioning.provision_now(scope(conn), id) do
+      :ok ->
+        send_resp(conn, 202, "")
+
+      {:error, :no_mac} ->
+        Error.send(
+          conn,
+          422,
+          "not_provisioned",
+          "The device has no MAC, so it is not provisioned."
+        )
+
+      {:error, :not_registered} ->
+        Error.send(
+          conn,
+          409,
+          "not_registered",
+          "The phone is not registered, so it cannot be told."
+        )
+
+      {:error, {:refused, codes}} ->
+        Error.send(conn, 409, "refused", "The phone refused the request.", %{sip_codes: codes})
+
+      {:error, :not_found} = e ->
+        e
+    end
+  end
 
   def reset_device(conn, %{"id" => id}) do
     with {:ok, device, password} <- Core.reset_device_password(scope(conn), id, actor(conn)),

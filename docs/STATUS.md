@@ -1121,8 +1121,11 @@ Kamailio gets its real config.
   (waiting until …, set up at … from …, refused: why) and a guide under the device form with this
   server's address (`<portal>/prov`, the Grandstream fields by name, DHCP option 66); MACs shown
   as `00:0B:82:12:34:56` and typed with colons. A password reset reopens the first-fetch window
-  of a phone that never fetched with its own password. Still to do: "Provision now" (SIP NOTIFY
-  check-sync), BLF keys and time zone (from a second exported configuration).
+  of a phone that never fetched with its own password. "Provision now" (portal and
+  `POST /v1/devices/{id}/provision`): a SIP NOTIFY check-sync through Kamailio to the phone's
+  registered address (`Edge.check_sync/2`); a lab phone receives it. The devices part of the
+  extension page is its own LiveComponent (`ExtensionDevices`). Still to do: BLF keys and time
+  zone (from a second exported configuration); "Provision now" on the real phone.
 
 - Sizing (done, 2026-12-03, before 4-26): measured on 1 vCPU / 1 GB (Debian 13, no swap). The
   installer works (peak 742 MB), the call suite passes 52/53 (one recording check slower than

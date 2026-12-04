@@ -126,6 +126,38 @@ defmodule QPBX.Edge do
   ## Bans
 
   @doc """
+  Tells a registered device to fetch its configuration again: a SIP NOTIFY `Event: check-sync`
+  (Grandstream and most desk phones) to every address it registered from, sent by Kamailio
+  (`tm.t_uac_wait`) over the phone's own connection. `{:ok, [reply code]}`, or
+  `{:error, :not_registered}`.
+  """
+  @spec check_sync(String.t(), String.t()) :: {:ok, [integer()]} | {:error, :not_registered}
+  def check_sync(username, domain) do
+    case rpc("ul.lookup", ["location", "#{username}@#{domain}"]) do
+      {:ok, %{"Contacts" => [_ | _] = contacts}} ->
+        {:ok, for(c <- contacts, do: check_sync_one(c["Contact"] || c, username, domain))}
+
+      _ ->
+        {:error, :not_registered}
+    end
+  end
+
+  defp check_sync_one(contact, username, domain) do
+    # Behind NAT: to the address its REGISTER came from (Kamailio shows none as "[not set]").
+    hop = if contact["Received"] in [nil, "", "[not set]"], do: ".", else: contact["Received"]
+
+    headers =
+      "From: <sip:provisioning@#{domain}>;tag=#{System.unique_integer([:positive])}\r\n" <>
+        "To: <sip:#{username}@#{domain}>\r\nEvent: check-sync\r\n" <>
+        "Subscription-State: terminated\r\n"
+
+    case rpc("tm.t_uac_wait", ["NOTIFY", contact["Address"], hop, contact["Socket"], headers, ""]) do
+      {:ok, [code | _]} when is_integer(code) -> code
+      _ -> 0
+    end
+  end
+
+  @doc """
   The devices registered now, as `{sip_user, domain}`, from Kamailio's memory (an empty list
   when Kamailio does not answer). A dashboard count, not a record.
   """

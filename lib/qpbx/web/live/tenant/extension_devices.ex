@@ -1,0 +1,257 @@
+defmodule QPBX.Web.Tenant.ExtensionDevices do
+  @moduledoc """
+  An extension's devices (on `QPBX.Web.Tenant.ExtensionLive`): the list with each device's
+  provisioning status, adding one, a new password, removing, "Provision now" (SIP NOTIFY
+  check-sync through `QPBX.Edge`), and how to point a phone at this server. A new device's SIP
+  password is shown once, right after it is created or reset, and never again. Changes are
+  sent to the page (`{:devices_changed, ext}`) so its header follows, and so are flash messages
+  (`{:flash, kind, message}`).
+  """
+  use QPBX.Web, :live_component
+  alias QPBX.Core
+  alias QPBX.Web.Tenant.DeviceProvisioningParts, as: Prov
+
+  @impl true
+  def mount(socket),
+    do: {:ok, assign(socket, secret: nil, device_form: new_form())}
+
+  @impl true
+  def update(assigns, socket) do
+    socket = assign(socket, assigns)
+    {:ok, assign(socket, fetches: fetches(socket.assigns.scope, socket.assigns.ext))}
+  end
+
+  defp new_form, do: to_form(Core.change_device(%{"kind" => "desk_phone"}))
+
+  defp reload(socket) do
+    ext = Core.get_extension!(socket.assigns.scope, socket.assigns.ext.id)
+    send(self(), {:devices_changed, ext})
+    assign(socket, ext: ext, fetches: fetches(socket.assigns.scope, ext))
+  end
+
+  # The page shows flash messages: a component's own would not appear.
+  defp flash(socket, kind, message) do
+    send(self(), {:flash, kind, message})
+    socket
+  end
+
+  defp fetches(scope, ext),
+    do: QPBX.Provisioning.last_fetches(scope, Enum.map(ext.devices, & &1.id))
+
+  @impl true
+  def handle_event("add_device", %{"device" => params}, socket) do
+    %{scope: scope, account: actor, ext: ext} = socket.assigns
+
+    case Core.add_device(scope, ext, params, actor) do
+      {:ok, device, password} ->
+        {:noreply,
+         socket
+         |> assign(secret: %{username: device.sip_credential.username, password: password})
+         |> assign(device_form: new_form())
+         |> reload()}
+
+      {:error, cs} ->
+        {:noreply, assign(socket, device_form: to_form(Map.put(cs, :action, :insert)))}
+    end
+  end
+
+  def handle_event("reset_device", %{"id" => id}, socket) do
+    %{scope: scope, account: actor} = socket.assigns
+    {:ok, _device, password} = Core.reset_device_password(scope, id, actor)
+    device = Enum.find(socket.assigns.ext.devices, &(&1.id == id))
+
+    {:noreply,
+     socket
+     |> assign(secret: %{username: device.sip_credential.username, password: password})
+     |> reload()}
+  end
+
+  # A provisioned phone fetches its settings again now (QPBX.Provisioning.provision_now/2).
+  def handle_event("provision_now", %{"id" => id}, socket) do
+    socket =
+      case QPBX.Provisioning.provision_now(socket.assigns.scope, id) do
+        :ok ->
+          flash(
+            socket,
+            :info,
+            gettext("Sent. The phone fetches its settings now; it may restart.")
+          )
+
+        {:error, {:refused, codes}} ->
+          flash(
+            socket,
+            :error,
+            gettext("The phone refused the request (%{codes}).", codes: Enum.join(codes, ", "))
+          )
+
+        {:error, _} ->
+          flash(
+            socket,
+            :error,
+            gettext("The phone is not registered, so it cannot be told. Reboot it instead.")
+          )
+      end
+
+    {:noreply, socket}
+  end
+
+  def handle_event("delete_device", %{"id" => id}, socket) do
+    {:ok, _} =
+      Core.delete_device(socket.assigns.scope, id, socket.assigns.account)
+
+    {:noreply,
+     socket
+     |> flash(:info, gettext("Device removed. Its SIP login no longer works."))
+     |> assign(secret: nil)
+     |> reload()}
+  end
+
+  # Tracking typed values on the server is what lets the form clear after an add.
+  def handle_event("validate_device", %{"device" => params}, socket),
+    do: {:noreply, assign(socket, device_form: to_form(Core.change_device(params)))}
+
+  def handle_event("hide_secret", _, socket), do: {:noreply, assign(socket, secret: nil)}
+
+  defp kind_label("desk_phone"), do: gettext("Desk phone")
+  defp kind_label("softphone"), do: gettext("Softphone")
+  defp kind_label("ata"), do: gettext("Analog adapter (ATA)")
+  defp kind_label("mobile"), do: gettext("Mobile app")
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <div>
+      <div
+        :if={@secret}
+        class="rounded-[12px] border border-warning/50 bg-warm-pale p-4 space-y-2"
+        id="device-secret"
+        role="alert"
+      >
+        <p class="font-semibold text-warm-ink">
+          {gettext("Copy this password now. It is shown only once.")}
+        </p>
+        <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+          <dt class="text-muted">{gettext("SIP user")}</dt>
+          <dd><code dir="ltr" id="secret-username" class="select-all">{@secret.username}</code></dd>
+          <dt class="text-muted">{gettext("Password")}</dt>
+          <dd><code dir="ltr" id="secret-password" class="select-all">{@secret.password}</code></dd>
+          <dt class="text-muted">{gettext("SIP domain")}</dt>
+          <dd><code dir="ltr" class="select-all">{@account.tenant.sip_domain}</code></dd>
+        </dl>
+        <button class="btn btn-sm" phx-click="hide_secret" phx-target={@myself}>
+          {gettext("Done")}
+        </button>
+      </div>
+
+      <.section
+        title={gettext("Devices")}
+        icon="hero-device-phone-mobile"
+        hint={gettext("Each device has its own SIP login; all of them ring together.")}
+      >
+        <div class="space-y-4">
+          <.link
+            :if={@ext.devices != []}
+            navigate={~p"/app/extensions/#{@ext.id}/registrations"}
+            class="btn btn-ghost btn-sm"
+            id="registrations-link"
+          >
+            <.icon name="hero-signal" class="size-4" /> {gettext("Registration history")}
+          </.link>
+          <.live_component
+            module={PagedTable}
+            id="devices"
+            rows={@ext.devices}
+            empty={gettext("No devices yet. Add one below.")}
+          >
+            <:col :let={d} label={gettext("Device")}>
+              <span class="font-medium">{if d.label == "", do: "—", else: d.label}</span>
+              <span class="block text-xs text-muted" dir="ltr">{d.sip_credential.username}</span>
+            </:col>
+            <:col :let={d} label={gettext("Kind")}>
+              <.chip tone={:plain}>{kind_label(d.kind)}</.chip>
+            </:col>
+            <:col :let={d} label={gettext("MAC")}>
+              <span class="text-sm font-mono" dir="ltr">{QPBX.Web.UI.mac(d.mac)}</span>
+            </:col>
+            <:col :let={d} label={gettext("Provisioning")}>
+              <Prov.status device={d} fetch={@fetches[d.id]} tz={@tz} />
+            </:col>
+            <:action :let={d}>
+              <.link
+                :if={d.mac}
+                phx-click="provision_now"
+                phx-target={@myself}
+                phx-value-id={d.id}
+                id={"provision-#{d.id}"}
+                class="btn btn-ghost btn-xs"
+              >
+                <.icon name="hero-arrow-path" class="size-4" /> {gettext("Provision now")}
+              </.link>
+            </:action>
+            <:action :let={d}>
+              <.link
+                phx-click="reset_device"
+                phx-target={@myself}
+                phx-value-id={d.id}
+                id={"reset-#{d.id}"}
+                class="btn btn-ghost btn-xs"
+                data-confirm={
+                  gettext("Make a new password? The device stops working until it gets the new one.")
+                }
+              >
+                <.icon name="hero-key" class="size-4" /> {gettext("New password")}
+              </.link>
+            </:action>
+            <:action :let={d}>
+              <.link
+                phx-click="delete_device"
+                phx-target={@myself}
+                phx-value-id={d.id}
+                id={"delete-device-#{d.id}"}
+                class="btn btn-ghost btn-xs text-error"
+                data-confirm={gettext("Remove device %{label}?", label: d.label)}
+              >
+                <.icon name="hero-trash" class="size-4" /> {gettext("Remove")}
+              </.link>
+            </:action>
+          </.live_component>
+
+          <.form
+            for={@device_form}
+            id="device-form"
+            phx-change="validate_device"
+            phx-target={@myself}
+            phx-submit="add_device"
+          >
+            <div class="grid sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto] gap-x-4 items-end">
+              <.input
+                field={@device_form[:label]}
+                label={gettext("Label (e.g. desk; empty: login is the extension number)")}
+                dir="ltr"
+              />
+              <.input
+                field={@device_form[:kind]}
+                type="select"
+                label={gettext("Kind")}
+                options={Enum.map(Core.Device.kinds(), &{kind_label(&1), &1})}
+              />
+              <.input
+                field={@device_form[:mac]}
+                label={gettext("MAC (optional)")}
+                dir="ltr"
+                placeholder="00:0B:82:12:34:56"
+                phx-hook=".MacInput"
+              />
+              <.input field={@device_form[:model]} label={gettext("Model (optional)")} />
+              <.button variant="primary" class="mb-2">
+                <.icon name="hero-plus" class="size-4" /> {gettext("Add device")}
+              </.button>
+            </div>
+          </.form>
+          <Prov.guide prov_url={@prov_url} />
+        </div>
+      </.section>
+    </div>
+    """
+  end
+end

@@ -7,7 +7,7 @@ defmodule QPBX.Provisioning do
   with it closes that window. Every fetch is logged (`provisioning_logs`), known MAC or not.
   See `lib/qpbx/provisioning/README.md`.
   """
-  use Boundary, deps: [QPBX.Core, QPBX.Repo], exports: []
+  use Boundary, deps: [QPBX.Core, QPBX.Edge, QPBX.Repo], exports: []
 
   import Ecto.Query
   alias QPBX.Core
@@ -67,6 +67,23 @@ defmodule QPBX.Provisioning do
       user_agent: req.user_agent && String.slice(req.user_agent, 0, 255),
       result: outcome
     })
+  end
+
+  @doc """
+  Tells one of the organization's provisioned devices to fetch its settings now (SIP NOTIFY
+  check-sync through `QPBX.Edge`): `:ok`, `{:error, :no_mac}` (not a provisioned device),
+  `{:error, :not_registered}`, `{:error, {:refused, codes}}` (the phone's SIP answers) or
+  `{:error, :not_found}` (not one of the organization's devices).
+  """
+  @spec provision_now(Scope.t(), String.t()) ::
+          :ok | {:error, :no_mac | :not_registered | :not_found | {:refused, [integer()]}}
+  def provision_now(%Scope{kind: :tenant, tenant_id: tid} = scope, device_id) do
+    with %{} = device <- Core.get_device(scope, device_id) || {:error, :not_found},
+         true <- is_binary(device.mac) || {:error, :no_mac},
+         {:ok, codes} <-
+           QPBX.Edge.check_sync(device.sip_credential.username, Core.get_tenant(tid).sip_domain) do
+      if Enum.any?(codes, &(&1 in 200..299)), do: :ok, else: {:error, {:refused, codes}}
+    end
   end
 
   @doc "The latest fetch of each of these devices, `%{device_id => Log}` (the organization's own)."

@@ -176,10 +176,13 @@ defmodule QPBX.Web.Api.ParityTest do
     "tenant/calls_live" => %{"search" => "GET /v1/calls"},
     "tenant/extension_live" => %{
       "save" => "PATCH /v1/extensions/:id",
+      "delete" => "DELETE /v1/extensions/:id"
+    },
+    "tenant/extension_devices" => %{
       "add_device" => "POST /v1/extensions/:extension_id/devices",
       "reset_device" => "POST /v1/devices/:id/reset-password",
-      "delete_device" => "DELETE /v1/devices/:id",
-      "delete" => "DELETE /v1/extensions/:id"
+      "provision_now" => "POST /v1/devices/:id/provision",
+      "delete_device" => "DELETE /v1/devices/:id"
     },
     "tenant/extensions_live" => %{"save" => "POST /v1/extensions"},
     "tenant/mailbox_live" => %{

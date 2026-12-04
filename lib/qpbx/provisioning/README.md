@@ -16,7 +16,12 @@ device keeps the fetch password and the window (the next config carries the new 
 - `fetch(%{mac, password, ip, user_agent, base_url})`: `{:ok, xml}`, `{:error, :not_found}` (no
   such MAC, or a device whose SIP password was never kept: its MAC was set before provisioning
   existed) or `{:error, :unauthorized}`.
-- `fetches(scope, device_id, limit \\ 20)`: a device's latest fetches, its organization only.
+- `fetches(scope, device_id, limit \\ 20)`: a device's latest fetches, its organization only;
+  `last_fetches(scope, device_ids)`: the latest of each (the extension page's status column).
+- `provision_now(scope, device_id)`: tells a provisioned, registered phone to fetch its settings
+  now (`QPBX.Edge.check_sync/2`); `:ok` or `{:error, :no_mac | :not_registered | :not_found |
+  {:refused, codes}}`. The portal's "Provision now" and `POST /v1/devices/{id}/provision` (202;
+  422 without a MAC, 409 not registered or refused).
 
 **Fetch log (`provisioning_logs`, row-level security; tenant NULL for an unknown MAC):** every
 fetch with its result: `ok`, `first_fetch`, `password_needed`, `wrong_password`, `unknown_mac`,

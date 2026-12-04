@@ -47,6 +47,11 @@ defmodule QPBX.Web.TelephonyPagesTest do
 
       html = render(view) && elem(live(conn, ~p"/app/extensions/#{ext.id}"), 2)
       assert html =~ "Refused" and html =~ "a wrong password"
+
+      # Provision now: in the tests no Kamailio answers, so the phone counts as not registered.
+      {:ok, view, _} = live(conn, ~p"/app/extensions/#{ext.id}")
+      view |> element("#provision-#{dev.id}") |> render_click()
+      assert render(view) =~ "is not registered"
     end
 
     test "create an extension, add a device, see its password once", %{conn: conn, tenant: t} do

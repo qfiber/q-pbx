@@ -1,12 +1,11 @@
 defmodule QPBX.Web.Tenant.ExtensionLive do
   @moduledoc """
-  Tenant admin: one extension's call features and its devices. A new device's SIP password is
-  shown once, right after it is created or reset, and never again.
+  Tenant admin: one extension's call features; its devices are `QPBX.Web.Tenant.ExtensionDevices`.
   """
   use QPBX.Web, :live_view
   alias QPBX.Core
   alias QPBX.Web.NumberInput
-  alias QPBX.Web.Tenant.DeviceProvisioningParts, as: Prov
+  alias QPBX.Web.Tenant.ExtensionDevices
 
   @number_fields ~w(external_caller_id forward_always forward_busy forward_no_answer follow_me_numbers)
 
@@ -19,19 +18,14 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
      |> assign(
        page_title: gettext("Extension %{number}", number: ext.number),
        ext: ext,
-       secret: nil,
        # Call types (audio, fax, mixed) are offered when the plan includes fax.
        fax?: Core.plan_feature?(Core.get_tenant(ext.tenant_id), "fax"),
        fax_boxes: Core.list_fax_boxes(socket.assigns.current_scope),
        push?: QPBX.Notify.push_enabled?(),
        prov_url: String.replace(QPBX.Web.Endpoint.url(), ~r{\Ahttps?://}, "") <> "/prov",
-       tz: socket.assigns.current_account.tenant.timezone,
-       fetches: fetches(socket.assigns.current_scope, ext)
+       tz: socket.assigns.current_account.tenant.timezone
      )
-     |> assign(
-       form: ext_form(Core.change_extension(ext)),
-       device_form: to_form(Core.change_device(%{"kind" => "desk_phone"}))
-     )}
+     |> assign(form: ext_form(Core.change_extension(ext)))}
   end
 
   defp ext_form(cs) do
@@ -56,50 +50,6 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
     end
   end
 
-  def handle_event("add_device", %{"device" => params}, socket) do
-    %{current_scope: scope, current_account: actor, ext: ext} = socket.assigns
-
-    case Core.add_device(scope, ext, params, actor) do
-      {:ok, device, password} ->
-        {:noreply,
-         socket
-         |> assign(secret: %{username: device.sip_credential.username, password: password})
-         |> assign(device_form: to_form(Core.change_device(%{"kind" => "desk_phone"})))
-         |> reload()}
-
-      {:error, cs} ->
-        {:noreply, assign(socket, device_form: to_form(Map.put(cs, :action, :insert)))}
-    end
-  end
-
-  def handle_event("reset_device", %{"id" => id}, socket) do
-    %{current_scope: scope, current_account: actor} = socket.assigns
-    {:ok, _device, password} = Core.reset_device_password(scope, id, actor)
-    device = Enum.find(socket.assigns.ext.devices, &(&1.id == id))
-
-    {:noreply,
-     socket
-     |> assign(secret: %{username: device.sip_credential.username, password: password})
-     |> reload()}
-  end
-
-  def handle_event("delete_device", %{"id" => id}, socket) do
-    {:ok, _} =
-      Core.delete_device(socket.assigns.current_scope, id, socket.assigns.current_account)
-
-    {:noreply,
-     socket
-     |> put_flash(:info, gettext("Device removed. Its SIP login no longer works."))
-     |> assign(secret: nil)
-     |> reload()}
-  end
-
-  # Tracking typed values on the server is what lets the form clear after an add.
-  def handle_event("validate_device", %{"device" => params}, socket),
-    do: {:noreply, assign(socket, device_form: to_form(Core.change_device(params)))}
-
-  def handle_event("hide_secret", _, socket), do: {:noreply, assign(socket, secret: nil)}
-
   def handle_event("delete", _, socket) do
     # Its voicemail first: messages and greetings are files the database cascade cannot remove.
     :ok =
@@ -122,18 +72,18 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
      |> push_navigate(to: ~p"/app/extensions")}
   end
 
+  @impl true
+  # QPBX.Web.Tenant.ExtensionDevices changed the devices: the header's count follows.
+  def handle_info({:devices_changed, ext}, socket), do: {:noreply, assign(socket, ext: ext)}
+
+  def handle_info({:flash, kind, message}, socket),
+    do: {:noreply, put_flash(socket, kind, message)}
+
   defp reload(socket) do
     ext = Core.get_extension!(socket.assigns.current_scope, socket.assigns.ext.id)
 
-    assign(socket,
-      ext: ext,
-      form: ext_form(Core.change_extension(ext)),
-      fetches: fetches(socket.assigns.current_scope, ext)
-    )
+    assign(socket, ext: ext, form: ext_form(Core.change_extension(ext)))
   end
-
-  defp fetches(scope, ext),
-    do: QPBX.Provisioning.last_fetches(scope, Enum.map(ext.devices, & &1.id))
 
   @impl true
   def render(assigns) do
@@ -170,119 +120,15 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
         </div>
       </header>
 
-      <div
-        :if={@secret}
-        class="rounded-[12px] border border-warning/50 bg-warm-pale p-4 space-y-2"
-        id="device-secret"
-        role="alert"
-      >
-        <p class="font-semibold text-warm-ink">
-          {gettext("Copy this password now. It is shown only once.")}
-        </p>
-        <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-          <dt class="text-muted">{gettext("SIP user")}</dt>
-          <dd><code dir="ltr" id="secret-username" class="select-all">{@secret.username}</code></dd>
-          <dt class="text-muted">{gettext("Password")}</dt>
-          <dd><code dir="ltr" id="secret-password" class="select-all">{@secret.password}</code></dd>
-          <dt class="text-muted">{gettext("SIP domain")}</dt>
-          <dd><code dir="ltr" class="select-all">{@current_account.tenant.sip_domain}</code></dd>
-        </dl>
-        <button class="btn btn-sm" phx-click="hide_secret">{gettext("Done")}</button>
-      </div>
-
-      <.section
-        title={gettext("Devices")}
-        icon="hero-device-phone-mobile"
-        hint={gettext("Each device has its own SIP login; all of them ring together.")}
-      >
-        <div class="space-y-4">
-          <.link
-            :if={@ext.devices != []}
-            navigate={~p"/app/extensions/#{@ext.id}/registrations"}
-            class="btn btn-ghost btn-sm"
-            id="registrations-link"
-          >
-            <.icon name="hero-signal" class="size-4" /> {gettext("Registration history")}
-          </.link>
-          <.live_component
-            module={PagedTable}
-            id="devices"
-            rows={@ext.devices}
-            empty={gettext("No devices yet. Add one below.")}
-          >
-            <:col :let={d} label={gettext("Device")}>
-              <span class="font-medium">{if d.label == "", do: "—", else: d.label}</span>
-              <span class="block text-xs text-muted" dir="ltr">{d.sip_credential.username}</span>
-            </:col>
-            <:col :let={d} label={gettext("Kind")}>
-              <.chip tone={:plain}>{kind_label(d.kind)}</.chip>
-            </:col>
-            <:col :let={d} label={gettext("MAC")}>
-              <span class="text-sm font-mono" dir="ltr">{QPBX.Web.UI.mac(d.mac)}</span>
-            </:col>
-            <:col :let={d} label={gettext("Provisioning")}>
-              <Prov.status device={d} fetch={@fetches[d.id]} tz={@tz} />
-            </:col>
-            <:action :let={d}>
-              <.link
-                phx-click="reset_device"
-                phx-value-id={d.id}
-                id={"reset-#{d.id}"}
-                class="btn btn-ghost btn-xs"
-                data-confirm={
-                  gettext("Make a new password? The device stops working until it gets the new one.")
-                }
-              >
-                <.icon name="hero-key" class="size-4" /> {gettext("New password")}
-              </.link>
-            </:action>
-            <:action :let={d}>
-              <.link
-                phx-click="delete_device"
-                phx-value-id={d.id}
-                id={"delete-device-#{d.id}"}
-                class="btn btn-ghost btn-xs text-error"
-                data-confirm={gettext("Remove device %{label}?", label: d.label)}
-              >
-                <.icon name="hero-trash" class="size-4" /> {gettext("Remove")}
-              </.link>
-            </:action>
-          </.live_component>
-
-          <.form
-            for={@device_form}
-            id="device-form"
-            phx-change="validate_device"
-            phx-submit="add_device"
-          >
-            <div class="grid sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto] gap-x-4 items-end">
-              <.input
-                field={@device_form[:label]}
-                label={gettext("Label (e.g. desk; empty: login is the extension number)")}
-                dir="ltr"
-              />
-              <.input
-                field={@device_form[:kind]}
-                type="select"
-                label={gettext("Kind")}
-                options={Enum.map(Core.Device.kinds(), &{kind_label(&1), &1})}
-              />
-              <.input
-                field={@device_form[:mac]}
-                label={gettext("MAC (optional)")}
-                dir="ltr"
-                placeholder="00:0B:82:12:34:56"
-                phx-hook=".MacInput"
-              />
-              <.input field={@device_form[:model]} label={gettext("Model (optional)")} />
-              <.button variant="primary" class="mb-2">
-                <.icon name="hero-plus" class="size-4" /> {gettext("Add device")}
-              </.button>
-            </div>
-          </.form>
-          <Prov.guide prov_url={@prov_url} />
-        </div>
-      </.section>
+      <.live_component
+        module={ExtensionDevices}
+        id="devices-section"
+        ext={@ext}
+        scope={@current_scope}
+        account={@current_account}
+        tz={@tz}
+        prov_url={@prov_url}
+      />
 
       <.form for={@form} id="extension-form" phx-submit="save">
         <div class="divide-y divide-base-300">
@@ -418,9 +264,4 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
   end
 
   defp translate_list_errors(field), do: Enum.map(field.errors, &translate_error/1)
-
-  defp kind_label("desk_phone"), do: gettext("Desk phone")
-  defp kind_label("softphone"), do: gettext("Softphone")
-  defp kind_label("ata"), do: gettext("Analog adapter (ATA)")
-  defp kind_label("mobile"), do: gettext("Mobile app")
 end

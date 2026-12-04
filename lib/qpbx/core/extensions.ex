@@ -172,6 +172,15 @@ defmodule QPBX.Core.Extensions do
     changed({:ok, device}, tid, "devices")
   end
 
+  @doc "One of the organization's devices, with its SIP login; nil when it is not one of them."
+  def get_device(%Scope{kind: :tenant, tenant_id: tid} = scope, id) do
+    Scope.run(scope, fn ->
+      Repo.one(
+        from d in Device, where: d.id == ^id and d.tenant_id == ^tid, preload: :sip_credential
+      )
+    end)
+  end
+
   @doc "A new SIP password for a device; the old one stops working at once."
   def reset_device_password(%Scope{kind: :tenant, tenant_id: tid} = scope, device_id, actor) do
     device =

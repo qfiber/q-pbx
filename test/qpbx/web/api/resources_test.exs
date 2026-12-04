@@ -425,6 +425,23 @@ defmodule QPBX.Web.Api.ResourcesTest do
       refute inspect(dev) =~ pw
       assert {200, %{"sip_password" => pw2}} = api(k, :post, "/v1/devices/#{did}/reset-password")
       assert pw2 != pw
+
+      # Provision now: only a device with a MAC, and only a registered one can be told.
+      assert {422, %{"error" => %{"code" => "not_provisioned"}}} =
+               api(k, :post, "/v1/devices/#{did}/provision")
+
+      assert {201, %{"data" => %{"id" => desk}}} =
+               api(k, :post, "/v1/extensions/#{id}/devices", %{
+                 label: "desk",
+                 kind: "desk_phone",
+                 mac: "00:0B:82:12:34:57"
+               })
+
+      assert {409, %{"error" => %{"code" => "not_registered"}}} =
+               api(k, :post, "/v1/devices/#{desk}/provision")
+
+      assert {404, _} = api(k, :post, "/v1/devices/#{Ecto.UUID.generate()}/provision")
+      assert {204, nil} = api(k, :delete, "/v1/devices/#{desk}")
       assert {204, nil} = api(k, :delete, "/v1/devices/#{did}")
       assert {204, nil} = api(k, :delete, "/v1/extensions/#{id}")
       assert {200, %{"data" => []}} = api(k, :get, "/v1/extensions")

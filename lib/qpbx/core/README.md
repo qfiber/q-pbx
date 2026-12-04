@@ -120,7 +120,9 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   A device with a MAC is provisioned (`Core.Provisioned`): its SIP password is kept encrypted
   (`sip_credentials.password`; others stay HA1-only), it gets its own fetch password
   (`devices.prov_secret`) and a 7-day first-fetch window (`prov_until`); a password reset keeps
-  both. For `QPBX.Provisioning`: `provisioning_device/1` (by MAC, with what the config needs),
+  both, but reopens the window of a phone that never fetched with its own password.
+  `get_device/2`: one of the organization's devices with its SIP login (nil otherwise). For
+  `QPBX.Provisioning`: `provisioning_device/1` (by MAC, with what the config needs),
   `provisioning_confirmed/1` (closes the window), `provisioning_first_fetch?/1`.
 - Trunks (platform scope: shared carriers; tenant scope: its own): `list_trunks/1`,
   `trunk_choices/1` (own and platform trunks for a tenant's routes), `get_trunk!/2`,
