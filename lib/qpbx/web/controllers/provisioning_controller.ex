@@ -35,6 +35,9 @@ defmodule QPBX.Web.ProvisioningController do
     end
   end
 
+  # sobelow_skip ["XSS.SendResp"]
+  # The XML is built from the database, every value escaped (QPBX.Provisioning.Grandstream);
+  # nothing from the request is echoed, and it is served as text/xml.
   defp reply(conn, {:ok, xml}),
     do:
       conn
