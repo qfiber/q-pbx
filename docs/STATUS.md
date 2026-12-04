@@ -1419,7 +1419,7 @@ both GDMS redirect and DHCP option 66 (no GDMS account yet).
 | 5-2 | Grandstream template, GRP26xx first (then GXP21xx, WP8xx): the account over TLS 5061 with SRTP, display name, the organization's time zone and language, keep-alive on, random ports, STUN off, voicemail `*97`, MWI | The GRP2612G configured by the template alone |
 | 5-3 | Portal: MAC and model on a device (adding a MAC sets a new password), BLF and line keys per phone, "Provision now" (SIP NOTIFY check-sync), the fetch log | LiveView tests; a key change reaching the phone |
 | 5-4 | ~~Zero touch~~ | Moved to D-13 (2026-12-04) |
-| 5-5 | HT8xx ATAs with fax-safe settings (T.38, jitter buffer off, G.711 fallback) | With an HT8xx |
+| 5-5 | HT8xx ATAs with fax-safe settings (T.38, jitter buffer off, G.711 fallback). Design agreed 2026-12-04 (DECISIONS): a port is a device with a port number, sharing the MAC; fax-safe settings on every port. Next: the owner's HT802 exports before and after one change per setting, then the template | With an HT8xx |
 | 5-6 | QR code with the SIP settings for third-party apps | Tests |
 
 ## Phase 4 task breakdown (approved 2026-11-28)

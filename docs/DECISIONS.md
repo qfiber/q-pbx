@@ -2,6 +2,18 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-04: An HT8xx port is a device; fax-safe settings on every port
+
+What: each port of a Grandstream HT8xx is its own device (kind `ata`, port 1 or 2) on the
+extension it serves; the ports share the adapter's MAC, one config file and one fetch password,
+and belong to one organization. Every port gets the fax-safe settings (G.711 only, T.38 switched
+on by the fax tone, a fixed jitter buffer).
+Why: a port behaves like a phone on its extension (its own SIP login, rings with the extension).
+An extension's call type "fax" means the server receives the fax, so it cannot say whether a fax
+machine is plugged in; analog phones gain nothing from better codecs, so one profile serves both.
+Rejected: one device for the whole adapter with a second extension on it (port 2 would need its
+own SIP login anyway); a per-port "fax machine" switch (one more thing to forget).
+
 ## 2026-12-04: A device's new password reopens its first-fetch window
 
 What: "New password" on a provisioned device always opens a new 7-day window in which its MAC
