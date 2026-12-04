@@ -132,7 +132,10 @@ disk, certificate, backups, job backlog; ok again resolves), `TrunkStatusChanged
 critical at 100% with "emergency numbers still work"), `LimitReached`, `UsageSummary`,
 `WebhookDeadLettered`, `CallEvent` missed and `VoicemailReceived` (to the user of the
 extension), `ExtensionRegistration` (a device unregistered for `offline_minutes`, default 15,
-raises `device_offline`; registered again resolves), `CallQuality` (3 poor legs of a tenant's
+raises `device_offline`; registered again resolves; and `Sources.Network`: a phone registering
+from a new public address while others of its tenant last seen at the old one have not raises
+`address_changed` naming them, operations, warning, for its admins; resolved when the last of
+them registers again), `CallQuality` (3 poor legs of a tenant's
 calls within 15 minutes raise `poor_call_quality` for its admins, health, warning; later ones are
 its repeats). Crash loops: `QPBX.Notify.CrashWatch`, a
 logger handler, counts crash reports per kind of process; 3 within 5 minutes raise

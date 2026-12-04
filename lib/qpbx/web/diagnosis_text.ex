@@ -174,6 +174,14 @@ defmodule QPBX.Web.DiagnosisText do
   defp sentence(:refused_other, party, a),
     do: gettext("%{party} refused the call: %{reason}.", party: party, reason: a[:reason])
 
+  defp sentence(:phone_no_response, party, a),
+    do:
+      gettext(
+        "%{party} never answered at the address it registered from (%{address}): it is off or lost its network, or your office's internet address changed. Then it stays unreachable until it registers again: restart it.",
+        party: party,
+        address: a.address || "?"
+      )
+
   defp sentence(:no_response, party, _),
     do:
       gettext(
@@ -257,8 +265,14 @@ defmodule QPBX.Web.DiagnosisText do
   def state(%{state: :expired, since: since}, tz),
     do:
       gettext(
-        "Not registered since %{time}: the device stopped renewing. It is off, lost its network, or a NAT closed its path (keep-alives too far apart).",
+        "Not registered since %{time}: the device stopped answering Q-PBX's keep-alives or stopped renewing. It is off, lost its network, or your office's internet address changed (it registers again on its own, at the latest when its registration interval comes round; restarting it is faster).",
         time: local_time(since, tz, "%Y-%m-%d %H:%M:%S")
+      )
+
+  def state(%{state: :not_answering}, _tz),
+    do:
+      gettext(
+        "Not reachable: it registered, but stopped answering Q-PBX's keep-alives, so Q-PBX dropped it. It is off, lost its network, or your office's internet address changed: restart it."
       )
 
   def state(%{state: :failing, result: r}, _tz),

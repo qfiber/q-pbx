@@ -57,7 +57,7 @@ msgstr "حُظر %{ip} لمدة %{time} بعد محاولات دخول فاشل�
 msgid "%{left} minutes are left until %{date}."
 msgstr "تبقّى %{left} دقيقة حتى %{date}."
 
-#: lib/qpbx/notify/sources.ex:112
+#: lib/qpbx/notify/sources.ex:118
 #, elixir-autogen, elixir-format
 msgid "%{legs} call legs had poor audio within 15 minutes (the last: MOS %{mos}, %{loss}% lost). Each call's trace says where: Calls, then the call."
 msgstr "كان الصوت ضعيفًا في %{legs} من أطراف المكالمات خلال 15 دقيقة (آخرها: MOS %{mos}، فُقد %{loss}%). يبيّن تتبع كل مكالمة مكان المشكلة: المكالمات، ثم المكالمة."
@@ -72,7 +72,7 @@ msgstr "%{name}: %{reason}. تذهب المكالمات إلى الخط التا
 msgid "%{percent}% of outbound minutes used"
 msgstr "استُهلك %{percent}% من الدقائق الصادرة"
 
-#: lib/qpbx/notify/sources.ex:133
+#: lib/qpbx/notify/sources.ex:139
 #, elixir-autogen, elixir-format
 msgid "%{process} crashed %{count} times within 5 minutes."
 msgstr "تعطّل %{process} %{count} مرات خلال 5 دقائق."
@@ -132,12 +132,12 @@ msgstr "النسخ الاحتياطي يفشل"
 msgid "Certificate expiring"
 msgstr "الشهادة على وشك الانتهاء"
 
-#: lib/qpbx/notify/sources.ex:132
+#: lib/qpbx/notify/sources.ex:138
 #, elixir-autogen, elixir-format
 msgid "Crash loop: %{process}"
 msgstr "تعطّل متكرر: %{process}"
 
-#: lib/qpbx/notify/sources.ex:155
+#: lib/qpbx/notify/sources.ex:161
 #, elixir-autogen, elixir-format
 msgid "Device %{device} of extension %{extension} has been unregistered for more than %{minutes} minutes (%{reason})."
 msgstr "الجهاز %{device} للتحويلة %{extension} غير مسجّل منذ أكثر من %{minutes} دقيقة (%{reason})."
@@ -192,12 +192,12 @@ msgstr "تُرفض المكالمات الصادرة حتى نهاية الفت�
 msgid "Outbound calls blocked: %{rule}"
 msgstr "المكالمات الصادرة موقوفة: %{rule}"
 
-#: lib/qpbx/notify/sources.ex:154
+#: lib/qpbx/notify/sources.ex:160
 #, elixir-autogen, elixir-format
 msgid "Phone offline: %{device}"
 msgstr "الهاتف غير متصل: %{device}"
 
-#: lib/qpbx/notify/sources.ex:111
+#: lib/qpbx/notify/sources.ex:117
 #, elixir-autogen, elixir-format
 msgid "Poor call audio"
 msgstr "صوت المكالمات ضعيف"
@@ -256,3 +256,13 @@ msgstr "%{name}: غير مسجّل لدى المزوّد. تذهب المكال�
 #, elixir-autogen, elixir-format
 msgid "%{name}: the carrier refused the registration. Calls go to the next trunk of each route."
 msgstr "%{name}: رفض المزوّد التسجيل. تذهب المكالمات إلى الخط التالي في كل مسار."
+
+#: lib/qpbx/notify/sources/network.ex:101
+#, elixir-autogen, elixir-format
+msgid "Internet address changed: %{from} to %{to}"
+msgstr "تغيّر عنوان الإنترنت: من %{from} إلى %{to}"
+
+#: lib/qpbx/notify/sources/network.ex:103
+#, elixir-autogen, elixir-format
+msgid "Phones of this company now register from %{to} instead of %{from}. Not registered again yet: %{devices}. They cannot be called until they register again: restart them, or wait until their registration renews."
+msgstr "هواتف هذه الشركة تسجّل الآن من %{to} بدلًا من %{from}. لم تسجّل من جديد بعد: %{devices}. لا يمكن الاتصال بها حتى تسجّل من جديد: أعد تشغيلها، أو انتظر حتى يتجدد تسجيلها."

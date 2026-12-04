@@ -14,10 +14,17 @@ defmodule QPBX.Web.Tenant.RegistrationsLive do
     scope = socket.assigns.current_scope
     ext = Core.get_extension!(scope, id)
     banned = MapSet.new(QPBX.Edge.list_bans(), & &1.ip)
+    tenant = socket.assigns.current_account.tenant
+    # Kamailio's live table: a phone it dropped for not answering its keep-alives still looks
+    # registered by its REGISTER history. shortcut: an empty list (also when Kamailio does not
+    # answer) is taken as no news; ask Kamailio per device if that ever misleads.
+    live = MapSet.new(QPBX.Edge.registered_devices())
 
     devices =
-      for d <- ext.devices,
-          do: {d, QPBX.Telephony.device_registrations(scope, d.sip_credential.username)}
+      for d <- ext.devices do
+        reg = QPBX.Telephony.device_registrations(scope, d.sip_credential.username)
+        {d, live_state(reg, {d.sip_credential.username, tenant.sip_domain}, live)}
+      end
 
     {:ok,
      assign(socket,
@@ -28,6 +35,14 @@ defmodule QPBX.Web.Tenant.RegistrationsLive do
        tz: socket.assigns.current_account.tenant.timezone
      )}
   end
+
+  defp live_state(%{state: %{state: :registered}} = reg, device, live) do
+    if MapSet.size(live) > 0 and not MapSet.member?(live, device),
+      do: %{reg | state: %{state: :not_answering}},
+      else: reg
+  end
+
+  defp live_state(reg, _device, _live), do: reg
 
   defp banned?(banned, from), do: MapSet.member?(banned, from |> String.split(":") |> hd())
 

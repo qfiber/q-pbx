@@ -2,6 +2,22 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-04: Phones that stop answering keep-alives are dropped; an address change is an alert
+
+What: Kamailio drops a phone behind NAT after 120 s without an answer to its keep-alive
+OPTIONS (nathelper's `keepalive_timeout`, pings every 30 s), reported as `expired`. The app
+raises `address_changed` when a phone of a tenant comes back from a new public address while
+others last seen at the old one have not, and the registrations page reads Kamailio's live
+table.
+Why: the office's public address changed in production; the Grandstream stayed "registered"
+at the old one for up to an hour (its registration interval) and calls to it rang into nothing
+with no hint why.
+Rejected: forcing short registration times on phones (each phone's own setting, and it only
+shortens the wait); dropping phones faster (one lost reply on a poor line would flap them, so
+four missed pings); alerting on any address change (mobile apps change networks all the time,
+so only phones that shared the old address count); keeping the addresses in the database (an
+address change during an app restart goes unnoticed, noted as a shortcut).
+
 ## 2026-12-04: SFTP backups the server cannot delete: daily copies on the backup server
 
 What: the backup server copies each installation's backup folder (pgBackRest and restic) every

@@ -7,11 +7,13 @@ records the INVITEs it receives. Runs on the lab server so each endpoint can hav
 loopback address (Kamailio tells carriers from phones by source address).
 
 Commands:
-  {"cmd": "phone", "name": N, "ip": IP, "user": U, "domain": D, "password": P, "mode": M}
+  {"cmd": "phone", "name": N, "ip": IP, "user": U, "domain": D, "password": P, "mode": M,
+   "contact_ip": PRIVATE}                         contact_ip: registers as a phone behind NAT
   {"cmd": "carrier", "name": N, "ip": IP, "port": PORT, "mode": M}
   {"cmd": "unregister", "name": N}                REGISTER with Expires: 0
   {"cmd": "register", "name": N}                  REGISTER again (same address and port)
-  {"cmd": "mode", "name": N, "mode": M}          M: answer | busy | ring | 503
+  {"cmd": "mode", "name": N, "mode": M}          M: answer | busy | ring | 503 | silent
+                                                 (silent: answers nothing, a lost NAT mapping)
   {"cmd": "call", "from": N, "to": NUMBER, "hold": bool, "wait": SECONDS}
   {"cmd": "bye", "dialog": ID}
   {"cmd": "seen", "name": N}                     INVITEs received since the last "seen"
@@ -108,7 +110,7 @@ class Rtp:
 class Endpoint(threading.Thread):
     def __init__(self, name, ip, port, mode, user=None, domain=None, password=None):
         super().__init__(daemon=True)
-        self.name, self.ip, self.mode = name, ip, mode
+        self.name, self.ip, self.mode, self.contact_ip = name, ip, mode, None
         self.user, self.domain, self.password = user, domain, password
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.sock.bind((ip, port))
@@ -137,6 +139,8 @@ class Endpoint(threading.Thread):
         while True:
             data, addr = self.sock.recvfrom(65535)
             msg = data.decode(errors="replace")
+            if self.mode == "silent":
+                continue
             if msg.startswith("SIP/2.0"):
                 self.responses.put(msg)
                 continue
@@ -190,7 +194,7 @@ class Endpoint(threading.Thread):
         frm = f"<sip:{user}@{self.domain or self.ip}>;tag={from_tag}"
         self.send(f"{method} {uri} SIP/2.0\r\nVia: SIP/2.0/UDP {self.ip}:{self.port};rport;branch={branch or 'z9hG4bK' + rnd(48)}\r\n"
                   f"Max-Forwards: 70\r\nFrom: {frm}\r\nTo: {to}\r\nCall-ID: {call_id}\r\nCSeq: {cseq} {method}\r\n"
-                  f"Contact: <sip:{user}@{self.ip}:{self.port}>\r\n{extra}{ctype}Content-Length: {len(body)}\r\n\r\n{body}")
+                  f"Contact: <sip:{user}@{self.contact_ip or self.ip}:{self.port}>\r\n{extra}{ctype}Content-Length: {len(body)}\r\n\r\n{body}")
         return frm
 
     def auth_header(self, resp, method, uri):
@@ -292,6 +296,7 @@ def handle(c):
     cmd = c["cmd"]
     if cmd == "phone":
         e = Endpoint(c["name"], c["ip"], 0, c.get("mode", "answer"), c["user"], c["domain"], c["password"])
+        e.contact_ip = c.get("contact_ip")
         e.start()
         endpoints[c["name"]] = e
         return {"status": e.register()}

@@ -83,7 +83,13 @@ carrier would stay active).
 
 **Registration reports:** Kamailio reports each device login's real changes to the app: after
 `save("location")` returns 1 (a new contact: `registered`) or 3 (removed: `unregistered`), and
-from `event_route[usrloc:contact-expired]` (`expired`); renewals are not reported. It POSTs
+from `event_route[usrloc:contact-expired]` (`expired`, with the address the phone was reached
+at: its REGISTER's source behind NAT, not its private Contact); renewals are not reported. A
+phone behind NAT that stops answering the keep-alive OPTIONS (every 30 s) is dropped after
+`qpbx_kamailio_keepalive_timeout` (120 s; nathelper's `keepalive_timeout`) and reported
+`expired` like a run-out registration: its NAT path is gone (the office's internet address
+changed, the phone is off), so it reads as unregistered and calls take its no-answer steps at
+once instead of ringing into nothing until its registration ends. It POSTs
 JSON (`event`, `aor`, `contact`, `ua_hex`: the user agent hex-encoded) with
 `http_async_client` (package `kamailio-extra-modules`; its own worker, the SIP reply is not
 held) to `/internal/kamailio/registration` on 127.0.0.1:4000 with `X-QPBX-Secret`
@@ -91,9 +97,8 @@ held) to `/internal/kamailio/registration` on 127.0.0.1:4000 with `X-QPBX-Secret
 `QPBX_KAMAILIO_EVENT_SECRET` for the app, `event_secret/0`). `registration_report/1`
 (`QPBX.Edge.RegistrationEvents`) finds the extension (the login's part before the first dash,
 at the To domain) and publishes `ExtensionRegistration`. Expected behaviour: Kamailio keeps
-registrations in memory; while it is down nothing rings anyway, and after a restart phones
-register again within seconds (`registered` again). A phone that never comes back gets no
-`unregistered`: the Kamailio restart alert (3-9) is the signal that earlier states are stale.
+registrations in memory and writes them through to `kamailio.location`, so a restart keeps
+them (TCP and TLS phones reconnect on their own); while it is down nothing rings anyway.
 
 **What Kamailio does with a new request:**
 - From FreeSWITCH (127.0.0.1:5080): with `X-QPBX-Trunk-Edge: <edge id>` to that trunk (IP

@@ -57,7 +57,7 @@ msgstr ""
 msgid "%{left} minutes are left until %{date}."
 msgstr ""
 
-#: lib/qpbx/notify/sources.ex:112
+#: lib/qpbx/notify/sources.ex:118
 #, elixir-autogen, elixir-format
 msgid "%{legs} call legs had poor audio within 15 minutes (the last: MOS %{mos}, %{loss}% lost). Each call's trace says where: Calls, then the call."
 msgstr ""
@@ -72,7 +72,7 @@ msgstr ""
 msgid "%{percent}% of outbound minutes used"
 msgstr ""
 
-#: lib/qpbx/notify/sources.ex:133
+#: lib/qpbx/notify/sources.ex:139
 #, elixir-autogen, elixir-format
 msgid "%{process} crashed %{count} times within 5 minutes."
 msgstr ""
@@ -132,12 +132,12 @@ msgstr ""
 msgid "Certificate expiring"
 msgstr ""
 
-#: lib/qpbx/notify/sources.ex:132
+#: lib/qpbx/notify/sources.ex:138
 #, elixir-autogen, elixir-format
 msgid "Crash loop: %{process}"
 msgstr ""
 
-#: lib/qpbx/notify/sources.ex:155
+#: lib/qpbx/notify/sources.ex:161
 #, elixir-autogen, elixir-format
 msgid "Device %{device} of extension %{extension} has been unregistered for more than %{minutes} minutes (%{reason})."
 msgstr ""
@@ -192,12 +192,12 @@ msgstr ""
 msgid "Outbound calls blocked: %{rule}"
 msgstr ""
 
-#: lib/qpbx/notify/sources.ex:154
+#: lib/qpbx/notify/sources.ex:160
 #, elixir-autogen, elixir-format
 msgid "Phone offline: %{device}"
 msgstr ""
 
-#: lib/qpbx/notify/sources.ex:111
+#: lib/qpbx/notify/sources.ex:117
 #, elixir-autogen, elixir-format
 msgid "Poor call audio"
 msgstr ""
@@ -255,4 +255,14 @@ msgstr ""
 #: lib/qpbx/notify/sources/health.ex:85
 #, elixir-autogen, elixir-format
 msgid "%{name}: the carrier refused the registration. Calls go to the next trunk of each route."
+msgstr ""
+
+#: lib/qpbx/notify/sources/network.ex:101
+#, elixir-autogen, elixir-format
+msgid "Internet address changed: %{from} to %{to}"
+msgstr ""
+
+#: lib/qpbx/notify/sources/network.ex:103
+#, elixir-autogen, elixir-format
+msgid "Phones of this company now register from %{to} instead of %{from}. Not registered again yet: %{devices}. They cannot be called until they register again: restart them, or wait until their registration renews."
 msgstr ""

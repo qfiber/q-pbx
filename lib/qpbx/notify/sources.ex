@@ -14,10 +14,12 @@ defmodule QPBX.Notify.Sources do
   - Usage: thresholds (`UsageThresholdReached`), limits reached (`LimitReached`), the monthly
     summary (`UsageSummary`).
   - Operations: a phone unregistered for longer than `offline_minutes` (15 by default; config
-    `:qpbx, QPBX.Notify`), a webhook given up (`WebhookDeadLettered`).
+    `:qpbx, QPBX.Notify`), an office's internet address changed with phones left at the old one
+    (`Sources.Network`), a webhook given up (`WebhookDeadLettered`).
   - Personal: missed calls and voicemail, to the user of the extension.
 
-  Recovery resolves: a component back to ok, a trunk back up, a phone registered again.
+  Recovery resolves: a component back to ok, a trunk back up, a phone registered again (the
+  last of the phones left at an old address, too).
   """
   use GenServer
   use Gettext, backend: QPBX.Notify.Gettext
@@ -47,7 +49,7 @@ defmodule QPBX.Notify.Sources do
 
   alias QPBX.Notify.Alerts
   alias QPBX.Notify.AlertText
-  alias QPBX.Notify.Sources.{Health, Personal, Security, Usage}
+  alias QPBX.Notify.Sources.{Health, Network, Personal, Security, Usage}
 
   # The pure event-to-alert rules, by subject (`actions/1`).
   @security [EdgeBanned, EdgeAlert, FraudAlert, LoginAlert]
@@ -73,11 +75,15 @@ defmodule QPBX.Notify.Sources do
   def init(_) do
     for s <- @sources, do: Events.subscribe(s)
     QPBX.Notify.CrashWatch.install()
-    {:ok, %{offline: %{}, crashes: %{}, poor: %{}}}
+    {:ok, %{offline: %{}, crashes: %{}, poor: %{}, network: Network.new()}}
   end
 
   @impl true
-  def handle_info({:event, %ExtensionRegistration{} = e}, s), do: {:noreply, registration(e, s)}
+  def handle_info({:event, %ExtensionRegistration{} = e}, s) do
+    {actions, network} = Network.seen(e, s.network)
+    run(actions)
+    {:noreply, registration(e, %{s | network: network})}
+  end
 
   def handle_info({:event, %CallQuality{} = e}, s), do: {:noreply, call_quality(e, s)}
 

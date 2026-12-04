@@ -137,9 +137,12 @@ modparam("registrar", "max_expires", 3600)
 modparam("registrar", "min_expires", 60)
 
 # NAT: phones behind NAT are reached at the address their REGISTER came from, and kept open
-# with SIP OPTIONS every 30 s.
+# with SIP OPTIONS every 30 s. One that stops answering them (its NAT mapping is gone, e.g. the
+# office's address changed) is dropped after keepalive_timeout s, so it reads as unregistered and
+# calls go to its no-answer steps instead of ringing into nothing until its registration ends.
 modparam("nathelper", "received_avp", "$avp(RECEIVED)")
 modparam("nathelper", "natping_interval", 30)
+modparam("nathelper", "keepalive_timeout", {{ qpbx_kamailio_keepalive_timeout }})
 modparam("nathelper", "ping_nated_only", 1)
 modparam("nathelper", "sipping_bflag", FLB_NATSIPPING)
 modparam("nathelper", "sipping_from", "sip:pinger@{{ qpbx_service_ipv4 }}")
@@ -553,11 +556,16 @@ route[REGISTER] {
   exit;
 }
 
-# A contact ran out without being renewed: the device is no longer registered.
+# A contact ran out without being renewed, or stopped answering the keep-alives (nathelper's
+# keepalive_timeout): the device is no longer registered. Behind NAT, the address it was
+# reached at (its REGISTER's source), as for a registration, not its private Contact.
 event_route[usrloc:contact-expired] {
   $var(rep_event) = "expired";
   $var(rep_aor) = $ulc(exp=>aor);
   $var(rep_contact) = $ulc(exp=>addr);
+  if ($ulc(exp=>received) != $null && $ulc(exp=>received) != "") {
+    $var(rep_contact) = $ulc(exp=>received);
+  }
   $var(rep_ua) = $(ulc(exp=>user_agent){s.encode.hexa});
   route(REG_REPORT);
 }

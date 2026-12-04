@@ -23,6 +23,7 @@ defmodule QPBX.Telephony.Diagnosis do
     roles = Map.get(trace, :roles, %{})
     # Q-PBX's own lanes (and FreeSWITCH's): what they send is not a party's answer.
     inside = for {l, i} <- Enum.with_index(trace.lanes), l.kind != :outside, do: i
+    addresses = for {l, i} <- Enum.with_index(trace.lanes), into: %{}, do: {i, l[:address]}
     # The call as a whole was answered (a carrier's refusal then was recovered by failover).
     answered = Enum.any?(legs, &((&1.billsec || 0) > 0))
 
@@ -30,13 +31,13 @@ defmodule QPBX.Telephony.Diagnosis do
     |> Enum.flat_map(fn leg ->
       party = roles[leg.sip_call_id]
       leg_rows = Enum.filter(rows, &(&1.message.call_id == leg.sip_call_id))
-      leg_hints(leg, party, Traces.audio(leg), leg_rows, {inside, answered})
+      leg_hints(leg, party, Traces.audio(leg), leg_rows, {inside, answered, addresses})
     end)
     |> Enum.uniq_by(&{&1.key, &1.party})
     |> Enum.sort_by(&@levels[&1.level])
   end
 
-  defp leg_hints(leg, party, audio, rows, {inside, answered}) do
+  defp leg_hints(leg, party, audio, rows, {inside, answered, addresses}) do
     no_ack = ack_hint(leg, party, rows, inside)
     answered_leg = (leg.billsec || 0) > 0
 
@@ -47,7 +48,7 @@ defmodule QPBX.Telephony.Diagnosis do
       no_ack,
       timeout_hint(leg, party),
       refusals(rows, party, inside, answered),
-      silence(rows, party, inside),
+      silence(rows, party, inside, addresses),
       auth_hints(rows, party, inside)
     ]
     |> List.flatten()
@@ -165,8 +166,9 @@ defmodule QPBX.Telephony.Diagnosis do
   defp refusal_key(s, _) when s >= 500, do: :refused_server
   defp refusal_key(_, _), do: :refused_other
 
-  # Q-PBX sent an INVITE to a party that never answered anything.
-  defp silence(rows, party, inside) do
+  # Q-PBX sent an INVITE to a party that never answered anything. A phone: at the address it
+  # registered from, which may be stale (the office's internet address changed).
+  defp silence(rows, party, inside, addresses) do
     sent =
       for r <- rows,
           r.message.method == "INVITE",
@@ -177,7 +179,16 @@ defmodule QPBX.Telephony.Diagnosis do
     answered =
       for r <- rows, r.message.status, r.message.cseq_method == "INVITE", uniq: true, do: r.from
 
-    if Enum.any?(sent, &(&1 not in answered)), do: hint(:problem, :no_response, party)
+    case {Enum.find(sent, &(&1 not in answered)), party} do
+      {nil, _} ->
+        nil
+
+      {lane, {:phone, _}} ->
+        hint(:problem, :phone_no_response, party, %{address: addresses[lane]})
+
+      _ ->
+        hint(:problem, :no_response, party)
+    end
   end
 
   # A phone challenged for its password: never sent it, or sent a wrong one.

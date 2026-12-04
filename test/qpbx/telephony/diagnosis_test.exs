@@ -3,7 +3,11 @@ defmodule QPBX.Telephony.DiagnosisTest do
   alias QPBX.Telephony.Diagnosis
 
   # Lanes: 0 the phone, 1 Q-PBX, 2 the carrier.
-  @lanes [%{kind: :outside}, %{kind: :qpbx}, %{kind: :outside}]
+  @lanes [
+    %{kind: :outside, address: "198.51.100.7:5060"},
+    %{kind: :qpbx},
+    %{kind: :outside, address: "203.0.113.9:5060"}
+  ]
   @phone {:phone, "101"}
   @carrier {:carrier, "Bezeq"}
 
@@ -142,6 +146,10 @@ defmodule QPBX.Telephony.DiagnosisTest do
              keys(
                hints([leg("b", billsec: 0)], [row("b", 1, 2, "INVITE"), row("b", 1, 2, "INVITE")])
              )
+
+    # A phone: named with the address it was tried at (stale after an address change).
+    assert [%{key: :phone_no_response, party: @phone, args: %{address: "198.51.100.7:5060"}}] =
+             hints([leg("a", billsec: 0)], [row("a", 1, 0, "INVITE"), row("a", 1, 0, "INVITE")])
 
     assert {:warning, :no_password, @phone} in keys(
              hints([leg("a", billsec: 0)], [

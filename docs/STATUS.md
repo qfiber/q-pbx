@@ -1057,6 +1057,15 @@ Kamailio gets its real config.
   ringing ended there. Now the dialplan schedules a hangup at 30 s and the call process cancels
   it when it takes the call (`Call.take/1`, again after a blind transfer). The lab check now
   stays on past 50 s (20/20).
+- Office address changes (2026-12-04, after one in production: the office's public address
+  changed, the Grandstream stayed registered at the old one for up to an hour, calls to it rang
+  into nothing): Kamailio drops a phone behind NAT that stops answering its keep-alives after
+  120 s (`qpbx_kamailio_keepalive_timeout`), so it reads as unregistered and calls take its
+  no-answer steps at once; the registrations page shows such a phone "not reachable" (Kamailio's
+  live table); a phone that never answers a call gets its own hint naming the address it was
+  tried at; the `address_changed` alert names the phones left at an old address as soon as
+  another phone of the company comes back from a new one, and resolves when they register
+  again. Lab: `address-change.py` 8/8 (dropped after 166 s, a call to it ends in 4 s).
 
 - Sizing (done, 2026-12-03, before 4-26): measured on 1 vCPU / 1 GB (Debian 13, no swap). The
   installer works (peak 742 MB), the call suite passes 52/53 (one recording check slower than

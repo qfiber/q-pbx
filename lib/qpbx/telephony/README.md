@@ -93,7 +93,9 @@ written for a sent fax; the fax log is its record.
 (loss from `rtp_audio_in_flaw_total`, MOS), no ACK (`RECOVERY_ON_TIMER_EXPIRE`: the 32-second
 drop), media timeout, refusals by an outside party by SIP code (a carrier's refusal that the
 next trunk recovered is a warning; Q-PBX's own 401/407 challenge is not a refusal), a party
-that never answered, a password never sent or wrong, a dial rule. Keys, not sentences: the
+that never answered (a phone: `phone_no_response`, with the address it registered from, which is
+stale after the office's internet address changed), a password never sent or wrong, a dial
+rule. Keys, not sentences: the
 portal words them. `device_registrations/2` (by login; messages carry their `from_user`):
 attempts newest first (`registered`, `unregistered`, `wrong_password`, `unknown_device`,
 `forbidden`, `rate_limited`, `{refused, code, reason}`, `no_answer`; Q-PBX's first challenge

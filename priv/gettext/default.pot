@@ -1015,7 +1015,7 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:164
 #: lib/qpbx/web/live/tenant/extensions_live.ex:76
 #: lib/qpbx/web/live/tenant/recordings_live.ex:166
-#: lib/qpbx/web/live/tenant/registrations_live.ex:49
+#: lib/qpbx/web/live/tenant/registrations_live.ex:64
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:248
 #: lib/qpbx/web/live/tenant/users_live.ex:187
 #: lib/qpbx/web/live/tenant/users_live.ex:279
@@ -1833,7 +1833,7 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/incoming_rules_parts.ex:139
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:184
 #: lib/qpbx/web/live/tenant/recordings_live.ex:147
-#: lib/qpbx/web/live/tenant/registrations_live.ex:76
+#: lib/qpbx/web/live/tenant/registrations_live.ex:91
 #: lib/qpbx/web/live/tenant/time_conditions_live.ex:303
 #: lib/qpbx/web/live/tenant/voicemail_live.ex:64
 #, elixir-autogen, elixir-format
@@ -2000,7 +2000,7 @@ msgstr ""
 
 #: lib/qpbx/web/components/audit_table.ex:24
 #: lib/qpbx/web/live/tenant/faxes_live.ex:248
-#: lib/qpbx/web/live/tenant/registrations_live.ex:75
+#: lib/qpbx/web/live/tenant/registrations_live.ex:90
 #: lib/qpbx/web/live/tenant/voicemail_live.ex:70
 #, elixir-autogen, elixir-format
 msgid "When"
@@ -3528,7 +3528,7 @@ msgstr ""
 
 #: lib/qpbx/web/live/platform/health_live.ex:64
 #: lib/qpbx/web/live/tenant/faxes_live.ex:252
-#: lib/qpbx/web/live/tenant/registrations_live.ex:77
+#: lib/qpbx/web/live/tenant/registrations_live.ex:92
 #, elixir-autogen, elixir-format
 msgid "Result"
 msgstr ""
@@ -3766,7 +3766,7 @@ msgid "Connection"
 msgstr ""
 
 #: lib/qpbx/web/live/tenant/extension_live.ex:201
-#: lib/qpbx/web/live/tenant/registrations_live.ex:78
+#: lib/qpbx/web/live/tenant/registrations_live.ex:93
 #, elixir-autogen, elixir-format
 msgid "Device"
 msgstr ""
@@ -6740,7 +6740,7 @@ msgstr ""
 msgid "%{party} did not reach the number in time (408)."
 msgstr ""
 
-#: lib/qpbx/web/diagnosis_text.ex:186
+#: lib/qpbx/web/diagnosis_text.ex:194
 #, elixir-autogen, elixir-format
 msgid "%{party} did not send its password when Q-PBX asked for it: check the account on the device."
 msgstr ""
@@ -6750,7 +6750,7 @@ msgstr ""
 msgid "%{party} is behind NAT: it announced %{announced}, its audio came from %{actual}. Q-PBX followed the audio; nothing to do."
 msgstr ""
 
-#: lib/qpbx/web/diagnosis_text.ex:179
+#: lib/qpbx/web/diagnosis_text.ex:187
 #, elixir-autogen, elixir-format
 msgid "%{party} never answered Q-PBX at all: it is offline, its address is wrong, or a firewall drops Q-PBX's messages."
 msgstr ""
@@ -6785,7 +6785,7 @@ msgstr ""
 msgid "%{party} says the number is incomplete (484): digits are missing."
 msgstr ""
 
-#: lib/qpbx/web/diagnosis_text.ex:193
+#: lib/qpbx/web/diagnosis_text.ex:201
 #, elixir-autogen, elixir-format
 msgid "%{party} sent a wrong password: check the SIP password on the device (Extensions, New password)."
 msgstr ""
@@ -6810,7 +6810,7 @@ msgstr ""
 msgid "It announced the private address %{address}: it is behind NAT."
 msgstr ""
 
-#: lib/qpbx/web/diagnosis_text.ex:212
+#: lib/qpbx/web/diagnosis_text.ex:220
 #, elixir-autogen, elixir-format
 msgid "No answer"
 msgstr ""
@@ -6825,17 +6825,12 @@ msgstr ""
 msgid "No audio reached Q-PBX from %{party}. Its router or firewall blocks the audio it sends: turn off SIP ALG on that router, and allow UDP from Q-PBX's media ports."
 msgstr ""
 
-#: lib/qpbx/web/diagnosis_text.ex:269
+#: lib/qpbx/web/diagnosis_text.ex:283
 #, elixir-autogen, elixir-format
 msgid "No registration attempts kept."
 msgstr ""
 
-#: lib/qpbx/web/diagnosis_text.ex:259
-#, elixir-autogen, elixir-format
-msgid "Not registered since %{time}: the device stopped renewing. It is off, lost its network, or a NAT closed its path (keep-alives too far apart)."
-msgstr ""
-
-#: lib/qpbx/web/diagnosis_text.ex:265
+#: lib/qpbx/web/diagnosis_text.ex:279
 #, elixir-autogen, elixir-format
 msgid "Not registered: the last attempt failed (%{result})."
 msgstr ""
@@ -6855,37 +6850,37 @@ msgstr ""
 msgid "Problems"
 msgstr ""
 
-#: lib/qpbx/web/diagnosis_text.ex:241
+#: lib/qpbx/web/diagnosis_text.ex:249
 #, elixir-autogen, elixir-format
 msgid "Q-PBX did not answer because this address is banned after failed logins or a flood. Lift the ban under Protection once the device is fixed."
 msgstr ""
 
-#: lib/qpbx/web/diagnosis_text.ex:247
+#: lib/qpbx/web/diagnosis_text.ex:255
 #, elixir-autogen, elixir-format
 msgid "Q-PBX did not answer: the address may be blocked by the firewall, or the request did not come through."
 msgstr ""
 
-#: lib/qpbx/web/diagnosis_text.ex:231
+#: lib/qpbx/web/diagnosis_text.ex:239
 #, elixir-autogen, elixir-format
 msgid "Q-PBX refused it: the device's domain or user does not match its login."
 msgstr ""
 
-#: lib/qpbx/web/diagnosis_text.ex:210
+#: lib/qpbx/web/diagnosis_text.ex:218
 #, elixir-autogen, elixir-format
 msgid "Refused (403)"
 msgstr ""
 
-#: lib/qpbx/web/diagnosis_text.ex:215
+#: lib/qpbx/web/diagnosis_text.ex:223
 #, elixir-autogen, elixir-format
 msgid "Refused: %{code} %{reason}"
 msgstr ""
 
-#: lib/qpbx/web/diagnosis_text.ex:206
+#: lib/qpbx/web/diagnosis_text.ex:214
 #, elixir-autogen, elixir-format
 msgid "Registered"
 msgstr ""
 
-#: lib/qpbx/web/diagnosis_text.ex:255
+#: lib/qpbx/web/diagnosis_text.ex:263
 #, elixir-autogen, elixir-format
 msgid "Registered until %{time}."
 msgstr ""
@@ -6895,17 +6890,17 @@ msgstr ""
 msgid "Registration history"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/registrations_live.ex:24
+#: lib/qpbx/web/live/tenant/registrations_live.ex:31
 #, elixir-autogen, elixir-format
 msgid "Registrations"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/registrations_live.ex:43
+#: lib/qpbx/web/live/tenant/registrations_live.ex:58
 #, elixir-autogen, elixir-format
 msgid "Registrations of %{number} %{name}"
 msgstr ""
 
-#: lib/qpbx/web/diagnosis_text.ex:207
+#: lib/qpbx/web/diagnosis_text.ex:215
 #, elixir-autogen, elixir-format
 msgid "Signed off"
 msgstr ""
@@ -6915,52 +6910,52 @@ msgstr ""
 msgid "The call then went out through the next trunk."
 msgstr ""
 
-#: lib/qpbx/web/diagnosis_text.ex:199
+#: lib/qpbx/web/diagnosis_text.ex:207
 #, elixir-autogen, elixir-format
 msgid "The call was blocked by the dial rule %{rule}."
 msgstr ""
 
-#: lib/qpbx/web/diagnosis_text.ex:226
+#: lib/qpbx/web/diagnosis_text.ex:234
 #, elixir-autogen, elixir-format
 msgid "The device logs in with a user name this company does not have: check the account on the device."
 msgstr ""
 
-#: lib/qpbx/web/diagnosis_text.ex:267
+#: lib/qpbx/web/diagnosis_text.ex:281
 #, elixir-autogen, elixir-format
 msgid "The device signed off."
 msgstr ""
 
-#: lib/qpbx/web/diagnosis_text.ex:235
+#: lib/qpbx/web/diagnosis_text.ex:243
 #, elixir-autogen, elixir-format
 msgid "The device tried too often in a short time: it is probably retrying a wrong password."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/registrations_live.ex:55
+#: lib/qpbx/web/live/tenant/registrations_live.ex:70
 #, elixir-autogen, elixir-format
 msgid "This extension has no devices."
 msgstr ""
 
-#: lib/qpbx/web/diagnosis_text.ex:211
+#: lib/qpbx/web/diagnosis_text.ex:219
 #, elixir-autogen, elixir-format
 msgid "Too many attempts (rate limited)"
 msgstr ""
 
-#: lib/qpbx/web/diagnosis_text.ex:209
+#: lib/qpbx/web/diagnosis_text.ex:217
 #, elixir-autogen, elixir-format
 msgid "Unknown device login"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/registrations_live.ex:45
+#: lib/qpbx/web/live/tenant/registrations_live.ex:60
 #, elixir-autogen, elixir-format
 msgid "When each device logged in, from where, and why an attempt failed."
 msgstr ""
 
-#: lib/qpbx/web/diagnosis_text.ex:208
+#: lib/qpbx/web/diagnosis_text.ex:216
 #, elixir-autogen, elixir-format
 msgid "Wrong password"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/registrations_live.ex:94
+#: lib/qpbx/web/live/tenant/registrations_live.ex:109
 #, elixir-autogen, elixir-format
 msgid "for %{seconds} s"
 msgstr ""
@@ -6985,7 +6980,7 @@ msgstr ""
 msgid "the other side"
 msgstr ""
 
-#: lib/qpbx/web/diagnosis_text.ex:220
+#: lib/qpbx/web/diagnosis_text.ex:228
 #, elixir-autogen, elixir-format
 msgid "The device sends a wrong password. Enter the current one, or make a new one on the extension's page (New password)."
 msgstr ""
@@ -8043,4 +8038,19 @@ msgstr ""
 #: lib/qpbx/web/components/audit_table.ex:109
 #, elixir-autogen, elixir-format
 msgid "signed in as"
+msgstr ""
+
+#: lib/qpbx/web/diagnosis_text.ex:179
+#, elixir-autogen, elixir-format
+msgid "%{party} never answered at the address it registered from (%{address}): it is off or lost its network, or your office's internet address changed. Then it stays unreachable until it registers again: restart it."
+msgstr ""
+
+#: lib/qpbx/web/diagnosis_text.ex:267
+#, elixir-autogen, elixir-format
+msgid "Not registered since %{time}: the device stopped answering Q-PBX's keep-alives or stopped renewing. It is off, lost its network, or your office's internet address changed (it registers again on its own, at the latest when its registration interval comes round; restarting it is faster)."
+msgstr ""
+
+#: lib/qpbx/web/diagnosis_text.ex:274
+#, elixir-autogen, elixir-format
+msgid "Not reachable: it registered, but stopped answering Q-PBX's keep-alives, so Q-PBX dropped it. It is off, lost its network, or your office's internet address changed: restart it."
 msgstr ""

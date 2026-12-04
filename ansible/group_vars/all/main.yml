@@ -17,6 +17,9 @@ qpbx_hep_port: 9060
 
 # Kamailio's shared memory in MB (TLS per tenant certificate needs room).
 qpbx_kamailio_shm_mb: "{{ 256 if (ansible_memtotal_mb | default(2048)) >= 1800 else 128 }}"
+# A phone behind NAT that stops answering the keepalive pings (every 30 s) is dropped after this
+# many seconds: its address changed or it is gone (see the kamailio role).
+qpbx_kamailio_keepalive_timeout: 120
 
 # SSH and the firewall seed. Must include the address Ansible connects from.
 qpbx_management_ips: []
