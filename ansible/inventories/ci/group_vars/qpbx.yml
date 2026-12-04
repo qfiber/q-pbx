@@ -6,3 +6,7 @@ qpbx_mail_from: noreply@pbx.ci.test
 qpbx_smtp_host: localhost
 # No AppArmor kernel interface and no clock to set inside a container.
 qpbx_in_container: true
+# The call suite's SIPp phones register and exit, so nothing answers Kamailio's keep-alive
+# pings; dropping silent phones (the lab's address-change.py checks it) would unregister them
+# two minutes into the run. 0: never dropped.
+qpbx_kamailio_keepalive_timeout: 0
