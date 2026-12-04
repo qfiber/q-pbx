@@ -66,6 +66,6 @@ defmodule QPBX.Web.DialRulesLiveTest do
     assert html =~ "blocked by the rule for everyone"
 
     html = view |> form("#try-form", try: %{who: "", number: "101"}) |> render_change()
-    assert html =~ "inside the company"
+    assert html =~ "inside the organization"
   end
 end

@@ -78,8 +78,10 @@ defmodule QPBX.Firewall.Entry do
       "tenant" ->
         cs
         |> validate_required([:tenant_id])
-        |> validate_inclusion(:kind, ["allow"], message: "tenants can only add allow entries")
-        |> validate_inclusion(:scope, ["sip"], message: "tenant entries are for SIP only")
+        |> validate_inclusion(:kind, ["allow"],
+          message: "organizations can only add allow entries"
+        )
+        |> validate_inclusion(:scope, ["sip"], message: "organization entries are for SIP only")
         |> validate_tenant_width()
 
       _ ->
@@ -100,7 +102,7 @@ defmodule QPBX.Firewall.Entry do
          len when is_integer(len) <- get_change(cs, :prefix_len),
          min = @tenant_min_len[String.to_existing_atom(fam)],
          true <- len < min do
-      add_error(cs, :cidr, "is too wide for a tenant entry (at most /%{min})", min: min)
+      add_error(cs, :cidr, "is too wide for an organization entry (at most /%{min})", min: min)
     else
       _ -> cs
     end

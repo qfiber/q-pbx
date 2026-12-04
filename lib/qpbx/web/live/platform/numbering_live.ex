@@ -126,7 +126,7 @@ defmodule QPBX.Web.Platform.NumberingLive do
         <.section
           title={gettext("Default number format")}
           icon="hero-hashtag"
-          hint={gettext("Tenants use this unless they set their own.")}
+          hint={gettext("Organizations use this unless they set their own.")}
         >
           <NumberRuleFields.fields form={@rule_form} />
         </.section>

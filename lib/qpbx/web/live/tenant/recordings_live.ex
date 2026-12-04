@@ -122,7 +122,7 @@ defmodule QPBX.Web.Tenant.RecordingsLive do
         {gettext("Recordings")}
         <:subtitle>
           {if @admin?,
-            do: gettext("Recorded calls of the company. When calls are recorded is set below."),
+            do: gettext("Recorded calls of the organization. When calls are recorded is set below."),
             else: gettext("Recorded calls of your extension.")}
         </:subtitle>
       </.header>
@@ -245,13 +245,13 @@ defmodule QPBX.Web.Tenant.RecordingsLive do
           icon="hero-microphone"
           hint={
             gettext(
-              "The most specific rule wins: the extension called, then the calling extension, then the route, then the company's."
+              "The most specific rule wins: the extension called, then the calling extension, then the route, then the organization's."
             )
           }
         >
           <div class="divide-y divide-base-200">
             <.rule
-              label={gettext("The company (all calls)")}
+              label={gettext("The organization (all calls)")}
               type="tenant"
               target=""
               value={@policies.tenant}
@@ -343,7 +343,7 @@ defmodule QPBX.Web.Tenant.RecordingsLive do
       <span class="text-sm" dir="auto">{@label}</span>
       <select name="mode" class="select select-sm w-64">
         <option :if={@follow} value="" selected={is_nil(@value)}>
-          {gettext("Like the company")}
+          {gettext("Like the organization")}
         </option>
         <option :for={m <- Core.recording_modes()} value={m} selected={@value == m}>
           {mode_label(m)}

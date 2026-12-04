@@ -180,7 +180,9 @@ defmodule QPBX.Web.Platform.TenantLive do
             <.icon name="hero-arrow-down-tray" class="size-4" /> {gettext("Import from FreePBX")}
           </.link>
           <.link navigate={~p"/platform/tenants"} class="btn btn-ghost btn-sm">
-            <.icon name="hero-arrow-left" class="size-4 rtl:rotate-180" /> {gettext("All tenants")}
+            <.icon name="hero-arrow-left" class="size-4 rtl:rotate-180" /> {gettext(
+              "All organizations"
+            )}
           </.link>
         </div>
       </header>
@@ -191,7 +193,7 @@ defmodule QPBX.Web.Platform.TenantLive do
         <div class="divide-y divide-base-300">
           <.section title={gettext("Details")} icon="hero-building-office-2">
             <div class="grid sm:grid-cols-2 gap-x-4">
-              <.input field={@form[:name]} label={gettext("Company name")} required />
+              <.input field={@form[:name]} label={gettext("Organization name")} required />
               <.input
                 field={@form[:plan_id]}
                 type="select"
@@ -318,7 +320,7 @@ defmodule QPBX.Web.Platform.TenantLive do
 
       <.form for={@admin_form} id="tenant-admin-form" phx-submit="add_admin">
         <.section
-          title={gettext("Add a tenant admin")}
+          title={gettext("Add an organization admin")}
           icon="hero-user-plus"
           hint={gettext("They get an email with a link to choose a password and set up 2FA.")}
         >
@@ -338,7 +340,7 @@ defmodule QPBX.Web.Platform.TenantLive do
 
       <.form for={%{}} as={:delete} id="tenant-delete-form" phx-submit="delete">
         <.section
-          title={gettext("Delete this company")}
+          title={gettext("Delete this organization")}
           icon="hero-trash"
           hint={
             gettext(
@@ -351,7 +353,7 @@ defmodule QPBX.Web.Platform.TenantLive do
             <.input
               name="delete[confirm]"
               value=""
-              label={gettext("Company address name")}
+              label={gettext("Organization address name")}
               dir="ltr"
               autocomplete="off"
             />
@@ -368,6 +370,6 @@ defmodule QPBX.Web.Platform.TenantLive do
   defp plan_value(nil, _), do: gettext("Unlimited")
   defp plan_value(plan, l), do: to_string(Map.get(plan, l) || gettext("Unlimited"))
 
-  defp role_label("tenant_admin"), do: gettext("Tenant admin")
-  defp role_label(_), do: gettext("Tenant user")
+  defp role_label("tenant_admin"), do: gettext("Organization admin")
+  defp role_label(_), do: gettext("Organization user")
 end

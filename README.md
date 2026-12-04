@@ -61,7 +61,7 @@ and rolls itself back if a health check fails.
 - IVR menus, time conditions and holidays, ring groups, call parking, feature codes
 - A drag-and-drop call-flow editor for each number
 - Trunks by IP or registration, carrier failover, outbound routes, emergency routes
-- Recording per tenant, route or extension, encrypted at rest; search, and retention per plan
+- Recording per organization, route or extension, encrypted at rest; search, and retention per plan
 - Voicemail to email, message lights, busy lamps (BLF)
 - Dial rules (who may call what) and incoming rules (who may call in)
 
@@ -71,7 +71,7 @@ and rolls itself back if a health check fails.
 - Extensions can take voice, fax or both, with fax-tone detection
 
 **Multi-tenant and safe**
-- Tenants separated in Kamailio, FreeSWITCH and PostgreSQL (row-level security); two tenants
+- Organizations (tenants) separated in Kamailio, FreeSWITCH and PostgreSQL (row-level security); two organizations
   can both have extension 101
 - Plans with limits on calls, minutes and destinations; fraud bursts get blocked, emergency
   calls go through
@@ -91,7 +91,7 @@ and rolls itself back if a health check fails.
 - Per-call troubleshooting: the SIP ladder, pcap export, audio quality, hints in plain words
 - Nightly encrypted backups to S3-compatible storage or SFTP; one command rebuilds a server
   from them, to the latest state or any point in time
-- Imports a tenant from a FreePBX 15–17 backup, SIP passwords included
+- Imports an organization from a FreePBX 15–17 backup, SIP passwords included
 - Bulk import of extensions (with their phones and voicemail) and numbers from CSV
 - Portal in English and Arabic (right-to-left)
 

@@ -54,7 +54,7 @@ defmodule QPBX.Web.Platform.AuditLive do
         <.input
           field={@filter[:tenant]}
           type="select"
-          label={gettext("Tenant")}
+          label={gettext("Organization")}
           options={@tenant_options}
         />
       </.form>

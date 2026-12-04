@@ -137,7 +137,7 @@ defmodule QPBX.Web.Tenant.UsersLive do
   defp result(socket, {:error, :last_admin}),
     do:
       socket
-      |> put_flash(:error, gettext("The company needs at least one tenant admin."))
+      |> put_flash(:error, gettext("The organization needs at least one admin."))
       |> load()
 
   defp result(socket, {:error, :self}),
@@ -288,5 +288,8 @@ defmodule QPBX.Web.Tenant.UsersLive do
   end
 
   defp role_options,
-    do: [{gettext("Tenant user"), "tenant_user"}, {gettext("Tenant admin"), "tenant_admin"}]
+    do: [
+      {gettext("Organization user"), "tenant_user"},
+      {gettext("Organization admin"), "tenant_admin"}
+    ]
 end

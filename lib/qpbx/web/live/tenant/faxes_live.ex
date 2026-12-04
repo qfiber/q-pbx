@@ -107,7 +107,7 @@ defmodule QPBX.Web.Tenant.FaxesLive do
   def handle_event("delete", _, socket), do: {:noreply, socket}
 
   defp refusal(:fax_box), do: gettext("Choose a fax box to send from.")
-  defp refusal(:number), do: gettext("That is not a number this company can dial.")
+  defp refusal(:number), do: gettext("That is not a number this organization can dial.")
 
   defp refusal(:document_type),
     do:

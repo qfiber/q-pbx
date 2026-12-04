@@ -65,7 +65,7 @@ defmodule QPBX.Web.Tenant.CallsLive do
       <.header>
         {gettext("Calls")}
         <:subtitle>
-          {gettext("Every call of your company. Times are in your company's time zone.")}
+          {gettext("Every call of your organization. Times are in your organization's time zone.")}
         </:subtitle>
         <:actions>
           <.link href={~p"/app/calls/export?#{@filters}"} class="btn" id="export-csv">

@@ -154,7 +154,7 @@ defmodule QPBX.Web.AdminPagesTest do
       {:ok, _} = Core.update_tenant(a, %{name: "Alpha Two"}, admin)
       {:ok, _} = Core.update_tenant(b, %{name: "Beta Two"}, admin)
       {:ok, view, html} = live(conn, ~p"/platform/audit")
-      assert html =~ "changed the tenant" and html =~ admin.email
+      assert html =~ "changed the organization" and html =~ admin.email
       view |> form("#audit-filter", f: %{tenant: a.id}) |> render_change()
       table = view |> element("#audit") |> render()
       assert table =~ "Alpha Two"

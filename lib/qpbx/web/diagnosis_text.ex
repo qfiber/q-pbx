@@ -232,7 +232,7 @@ defmodule QPBX.Web.DiagnosisText do
   def advice(:unknown_device, _),
     do:
       gettext(
-        "The device logs in with a user name this company does not have: check the account on the device."
+        "The device logs in with a user name this organization does not have: check the account on the device."
       )
 
   def advice(:forbidden, _),

@@ -15,7 +15,7 @@ defmodule QPBX.Core.Owned do
   end
 
   @doc "Adds `message` to `field` when the changeset's id there is set and not tenant `tid`'s."
-  def validate(cs, field, schema, tid, message \\ "is not this tenant's") do
+  def validate(cs, field, schema, tid, message \\ "is not this organization's") do
     id = Ecto.Changeset.get_field(cs, field)
 
     if is_nil(id) or owned?(schema, tid, id),

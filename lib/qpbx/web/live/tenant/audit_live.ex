@@ -24,7 +24,9 @@ defmodule QPBX.Web.Tenant.AuditLive do
     <Layouts.app flash={@flash} {@shell}>
       <.header>
         {gettext("Audit log")}
-        <:subtitle>{gettext("Every change to your company's settings, newest first.")}</:subtitle>
+        <:subtitle>
+          {gettext("Every change to your organization's settings, newest first.")}
+        </:subtitle>
       </.header>
       <.audit_table
         id="audit"

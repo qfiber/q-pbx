@@ -60,7 +60,7 @@ defmodule QPBX.Core.Tenant do
   # The SIP domain is part of every stored digest hash (HA1); changing it would lock every phone out.
   defp slug_fixed_after_creation(%Ecto.Changeset{data: %{id: id}} = cs) when not is_nil(id) do
     if Ecto.Changeset.get_change(cs, :slug),
-      do: add_error(cs, :slug, "cannot change after the tenant is created"),
+      do: add_error(cs, :slug, "cannot change after the organization is created"),
       else: cs
   end
 

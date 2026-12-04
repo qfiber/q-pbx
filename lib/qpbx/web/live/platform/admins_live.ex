@@ -80,7 +80,7 @@ defmodule QPBX.Web.Platform.AdminsLive do
         {gettext("Platform admins")}
         <:subtitle>
           {gettext(
-            "They manage every tenant, carrier and setting. Two-factor authentication is required for them."
+            "They manage every organization, carrier and setting. Two-factor authentication is required for them."
           )}
         </:subtitle>
       </.header>

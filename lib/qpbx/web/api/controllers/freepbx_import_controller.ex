@@ -19,7 +19,7 @@ defmodule QPBX.Web.Api.FreePBXImportController do
   def operation(:create),
     do:
       op(
-        "Tenants",
+        "Organizations",
         "Import a FreePBX 15-17 backup (the body) into the tenant: a dry run, or with apply=true the import; the report item by item",
         "admin",
         :platform,

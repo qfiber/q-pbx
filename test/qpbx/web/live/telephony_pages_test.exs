@@ -194,7 +194,7 @@ defmodule QPBX.Web.TelephonyPagesTest do
         |> form("#office-ip-form", entry: %{cidr: "198.51.100.0/8", reason: "too wide"})
         |> render_submit()
 
-      assert html =~ "too wide for a tenant entry"
+      assert html =~ "too wide for an organization entry"
 
       view
       |> form("#office-ip-form", entry: %{cidr: "198.51.100.9", reason: "HQ"})

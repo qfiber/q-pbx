@@ -107,7 +107,7 @@ defmodule QPBX.Web.Platform.TenantImportLive do
         {gettext("Import from FreePBX")}
         <:subtitle>
           {gettext(
-            "Into %{tenant}: extensions with their phones' passwords, voicemail boxes and greetings, ring groups, IVR menus with their recordings, time conditions, and where the company's numbers go. Nothing is written until you press Import; what already exists is left as it is.",
+            "Into %{tenant}: extensions with their phones' passwords, voicemail boxes and greetings, ring groups, IVR menus with their recordings, time conditions, and where the organization's numbers go. Nothing is written until you press Import; what already exists is left as it is.",
             tenant: @tenant.name
           )}
         </:subtitle>

@@ -44,7 +44,7 @@ defmodule QPBX.Web.Platform.FraudLive do
         {gettext("Fraud protection")}
         <:subtitle>
           {gettext(
-            "Velocity rules for international and premium calls. A rule raises an alert, and can block the tenant's international and premium calls. Emergency calls are never blocked."
+            "Velocity rules for international and premium calls. A rule raises an alert, and can block the organization's international and premium calls. Emergency calls are never blocked."
           )}
         </:subtitle>
       </.header>
@@ -79,7 +79,7 @@ defmodule QPBX.Web.Platform.FraudLive do
                 type="number"
                 min="0"
                 max="23"
-                label={gettext("Quiet hours start (tenant's time zone, 0-23)")}
+                label={gettext("Quiet hours start (organization's time zone, 0-23)")}
               />
               <.input
                 field={@form[:quiet_end_hour]}
@@ -99,14 +99,14 @@ defmodule QPBX.Web.Platform.FraudLive do
         <.form_actions><.button variant="primary">{gettext("Save")}</.button></.form_actions>
       </.form>
 
-      <.section title={gettext("Blocked tenants")} icon="hero-shield-exclamation">
+      <.section title={gettext("Blocked organizations")} icon="hero-shield-exclamation">
         <.live_component
           module={PagedTable}
           id="fraud-blocks"
           rows={@blocks}
-          empty={gettext("No tenant is blocked.")}
+          empty={gettext("No organization is blocked.")}
         >
-          <:col :let={b} label={gettext("Tenant")}>
+          <:col :let={b} label={gettext("Organization")}>
             <span class="font-medium">{@names[b.tenant_id] || b.tenant_id}</span>
           </:col>
           <:col :let={b} label={gettext("Reason")}>

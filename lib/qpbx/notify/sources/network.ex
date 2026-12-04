@@ -102,7 +102,7 @@ defmodule QPBX.Notify.Sources.Network do
        %{from: old_ip, to: new_ip}},
       {dgettext_noop(
          "alerts",
-         "Phones of this company now register from %{to} instead of %{from}. Not registered again yet: %{devices}. They cannot be called until they register again: restart them, or wait until their registration renews."
+         "Phones of this organization now register from %{to} instead of %{from}. Not registered again yet: %{devices}. They cannot be called until they register again: restart them, or wait until their registration renews."
        ), %{from: old_ip, to: new_ip, devices: devices}}
     )
   end

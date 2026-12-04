@@ -15,13 +15,13 @@ Everything runs natively under systemd; there is no Docker on the server.
   user with sudo.
 - **A domain** for the server, for example `pbx.example.com`, with DNS records pointing at the
   server's address for the domain itself and for `*.pbx.example.com` (a wildcard). The portal
-  is `portal.pbx.example.com`, phones use `sip.pbx.example.com`, and each tenant gets its own SIP
-  domain, `<tenant>.pbx.example.com`.
+  is `portal.pbx.example.com`, phones use `sip.pbx.example.com`, and each organization (tenant) gets its own SIP
+  domain, `<organization>.pbx.example.com`.
 - **Open ports** at your provider (Q-PBX manages the server's own firewall): TCP 80 and 443
   (portal and certificates), UDP and TCP 5060 and TCP 5061 (SIP), UDP 16384-32768 (audio), and
   SSH from your own address.
 - **An SMTP account** for outgoing email (account setup links, alerts, voicemail).
-- For certificates covering every tenant domain: a DNS provider that
+- For certificates covering every organization's domain: a DNS provider that
   [acme.sh](https://github.com/acmesh-official/acme.sh/wiki/dnsapi) supports (Cloudflare, Route 53
   and many others), with an API token.
 - Optional, for backups: S3-compatible object storage (AWS S3, Backblaze B2, Wasabi, Hetzner,
@@ -43,7 +43,7 @@ the mail server and, if you want them, backups. It checks the answers (DNS, the 
 token, the mail server), downloads the release, checks its signature, and installs everything.
 It takes 10 to 20 minutes and ends with a setup link.
 
-Certificate modes: `wildcard` (Let's Encrypt over DNS, covers every tenant domain; needs your
+Certificate modes: `wildcard` (Let's Encrypt over DNS, covers every organization's domain; needs your
 DNS provider's acme.sh plugin and token), `per_host` (Let's Encrypt over HTTP, only the portal and
 SIP names) or `selfsigned` (for a test server only; phones and browsers will warn).
 
@@ -57,8 +57,8 @@ Without questions (for automation), put the answers in a file and pass it:
 sudo bash install.sh --answers my-answers.env --yes
 ```
 
-with `KEY=value` lines: `QPBX_DOMAIN` (the base of the companies' addresses: each company is
-`<company>.<domain>`), `QPBX_PORTAL_HOST` and `QPBX_SIP_HOST` (the address for managing the
+with `KEY=value` lines: `QPBX_DOMAIN` (the base of the organizations' addresses: each one is
+`<organization>.<domain>`), `QPBX_PORTAL_HOST` and `QPBX_SIP_HOST` (the address for managing the
 system and the one phones connect to; default `portal.<domain>` and `sip.<domain>`; they may
 be under another domain), `QPBX_ADMIN_EMAIL`, `QPBX_ADMIN_NAME`,
 `QPBX_MANAGEMENT_IPS` (comma separated; allowed SSH only, as firewall entries with scope SSH),
@@ -112,17 +112,17 @@ new one.
 
 ## 3. First steps in the portal
 
-1. **Plans** (Administration): a plan sets what a tenant may do (extensions, concurrent calls,
+1. **Plans** (Administration): a plan sets what an organization may do (extensions, concurrent calls,
    destinations, minutes, fax, recording).
 2. **Trunks**: your SIP carrier, by IP address or by registration.
-3. **Tenants**: create one with a plan; invite its administrator (they get a setup link by
+3. **Organizations**: create one with a plan; invite its administrator (they get a setup link by
    email).
-4. **Numbers**: add your phone numbers (DIDs) on a trunk and give them to the tenant.
-5. As the tenant administrator: **Extensions** with a device each (the portal shows the SIP
+4. **Numbers**: add your phone numbers (DIDs) on a trunk and give them to the organization.
+5. As the organization's administrator: **Extensions** with a device each (the portal shows the SIP
    login and password once), **Outbound routes**, and where each number's calls go (the call-flow
    editor on each number).
 6. Point a phone at `sip.pbx.example.com` (UDP or TCP 5060, TLS 5061) with the device's login,
-   password and the tenant's SIP domain.
+   password and the organization's SIP domain.
 
 The API reference and its explorer are at `https://portal.pbx.example.com/v1/docs` (the
 OpenAPI document at `/v1/openapi.json`); API keys are made in the portal.

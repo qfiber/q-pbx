@@ -109,7 +109,7 @@ defmodule QPBX.Web.Tenant.MobilePushLive do
           icon="hero-key"
           hint={
             gettext(
-              "Make a PBX token in the Meow licence portal (Phone push) for this company's SIP domain %{domain}, and paste it here. It is never shown again.",
+              "Make a PBX token in the Meow licence portal (Phone push) for this organization's SIP domain %{domain}, and paste it here. It is never shown again.",
               domain: "\u2068" <> @domain <> "\u2069"
             )
           }

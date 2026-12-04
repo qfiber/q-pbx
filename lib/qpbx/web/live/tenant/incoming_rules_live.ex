@@ -136,7 +136,7 @@ defmodule QPBX.Web.Tenant.IncomingRulesLive do
         {gettext("Who can call in")}
         <:subtitle>
           {gettext(
-            "Allow, block or send elsewhere the calls that come in from outside, by who is calling. Calls inside the company are never affected."
+            "Allow, block or send elsewhere the calls that come in from outside, by who is calling. Calls inside the organization are never affected."
           )}
         </:subtitle>
       </.header>
@@ -166,7 +166,7 @@ defmodule QPBX.Web.Tenant.IncomingRulesLive do
         <div class="space-y-4" id="incoming-rules">
           <p class="text-sm text-muted">
             {gettext(
-              "The most exact pattern wins, the number's own rule before the company's; then the rule for private callers; then the one for everyone else. No rule: the call is let in."
+              "The most exact pattern wins, the number's own rule before the organization's; then the rule for private callers; then the one for everyone else. No rule: the call is let in."
             )}
           </p>
           <Parts.rules_card

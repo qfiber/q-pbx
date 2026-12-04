@@ -5,7 +5,7 @@ defmodule QPBX.Web.Api.TenantController do
   alias QPBX.Core.{Tenant, User}
   alias QPBX.Web.Api.Error
 
-  @tenant Schemas.of(Tenant, "Tenant")
+  @tenant Schemas.of(Tenant, "Organization")
   @user Schemas.of(User, "User")
   @admin %{
     type: "object",
@@ -15,17 +15,18 @@ defmodule QPBX.Web.Api.TenantController do
 
   def operation(:index),
     do:
-      op("Tenants", "List tenants", "read", :platform,
+      op("Organizations", "List tenants", "read", :platform,
         params: Page.params(),
         response: {:list, @tenant}
       )
 
-  def operation(:show), do: op("Tenants", "Get a tenant", "read", :platform, response: @tenant)
+  def operation(:show),
+    do: op("Organizations", "Get a tenant", "read", :platform, response: @tenant)
 
   def operation(:create),
     do:
       op(
-        "Tenants",
+        "Organizations",
         "Create a tenant with its first tenant admin (emailed a setup link)",
         "write",
         :platform,
@@ -40,7 +41,7 @@ defmodule QPBX.Web.Api.TenantController do
   def operation(:update),
     do:
       op(
-        "Tenants",
+        "Organizations",
         "Change a tenant (name, plan, time zone, language, limit overrides)",
         "write",
         :platform,
@@ -51,7 +52,7 @@ defmodule QPBX.Web.Api.TenantController do
   def operation(:delete),
     do:
       op(
-        "Tenants",
+        "Organizations",
         "Delete a tenant with everything of it (users, extensions, recordings, voicemail, faxes); its numbers go back to the platform. Cannot be undone.",
         "admin",
         :platform,
@@ -61,28 +62,32 @@ defmodule QPBX.Web.Api.TenantController do
 
   def operation(:users),
     do:
-      op("Tenants", "A tenant's users", "admin", :platform,
+      op("Organizations", "A tenant's users", "admin", :platform,
         params: Page.params(),
         response: {:list, @user}
       )
 
   def operation(:add_admin),
     do:
-      op("Tenants", "Add a tenant admin (emailed a setup link)", "admin", :platform,
+      op("Organizations", "Add a tenant admin (emailed a setup link)", "admin", :platform,
         body: @admin,
         status: 201,
         response: @user
       )
 
   def operation(:setup_link),
-    do: op("Tenants", "Email a tenant user a new setup link", "admin", :platform, response: nil)
+    do:
+      op("Organizations", "Email a tenant user a new setup link", "admin", :platform,
+        response: nil
+      )
 
   def operation(:sign_out),
-    do: op("Tenants", "End every session of a tenant user", "admin", :platform, response: nil)
+    do:
+      op("Organizations", "End every session of a tenant user", "admin", :platform, response: nil)
 
   def operation(:reset_2fa),
     do:
-      op("Tenants", "Clear a tenant user's 2FA and recovery codes", "admin", :platform,
+      op("Organizations", "Clear a tenant user's 2FA and recovery codes", "admin", :platform,
         response: nil
       )
 

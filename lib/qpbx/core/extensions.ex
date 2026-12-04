@@ -54,7 +54,7 @@ defmodule QPBX.Core.Extensions do
         %Extension{tenant_id: tid}
         |> Extension.changeset(attrs)
         |> Dialable.free(tid, :number, :extension)
-        |> Owned.validate(:fax_box_id, FaxBox, tid, "is not one of this company's fax boxes")
+        |> Owned.validate(:fax_box_id, FaxBox, tid, "is not one of this organization's fax boxes")
 
       with :ok <- within_limit(tenant, cs) do
         Changes.insert(cs, actor, "extension.create")
@@ -73,7 +73,7 @@ defmodule QPBX.Core.Extensions do
       ext
       |> Extension.changeset(attrs)
       |> Dialable.free(tid, :number, :extension)
-      |> Owned.validate(:fax_box_id, FaxBox, tid, "is not one of this company's fax boxes")
+      |> Owned.validate(:fax_box_id, FaxBox, tid, "is not one of this organization's fax boxes")
       |> Changes.update(actor, "extension.update")
     end)
     |> changed(tid, "extensions")

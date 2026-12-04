@@ -76,7 +76,10 @@ defmodule QPBX.Web.Platform.PlansLive do
         end}
         <:subtitle>
           {if @live_action == :index,
-            do: gettext("What a tenant may use. A tenant's own overrides win over its plan."),
+            do:
+              gettext(
+                "What an organization may use. An organization's own overrides win over its plan."
+              ),
             else: nil}
         </:subtitle>
         <:actions>
@@ -107,7 +110,7 @@ defmodule QPBX.Web.Platform.PlansLive do
         <:col :let={p} label={gettext("Plan")}>
           <span class="font-semibold">{p.name}</span>
           <span class="block text-xs text-muted">
-            {ngettext("1 tenant", "%{count} tenants", Map.get(@on_plan, p.id, 0))}
+            {ngettext("1 organization", "%{count} organizations", Map.get(@on_plan, p.id, 0))}
           </span>
         </:col>
         <:col :let={p} label={gettext("Extensions")}>{limit_value(p.max_extensions)}</:col>
@@ -155,7 +158,7 @@ defmodule QPBX.Web.Platform.PlansLive do
               if @plan.id,
                 do:
                   gettext(
-                    "Changes apply at once to every tenant on this plan; a tenant's own overrides still win."
+                    "Changes apply at once to every organization on this plan; an organization's own overrides still win."
                   ),
                 else: gettext("Leave a limit empty for unlimited.")
             }
@@ -173,7 +176,7 @@ defmodule QPBX.Web.Platform.PlansLive do
           <.section
             title={gettext("Destinations and features")}
             icon="hero-sparkles"
-            hint={gettext("Where tenants on this plan may call, and what they get.")}
+            hint={gettext("Where organizations on this plan may call, and what they get.")}
           >
             <div class="grid sm:grid-cols-2 gap-6">
               <fieldset>

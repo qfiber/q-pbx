@@ -2,6 +2,17 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-04: The portal says "organization"; the code and the API say "tenant"
+
+What: every text people read (portal, emails, alerts, the install guide, the website) calls a
+tenant an organization (Arabic مؤسسة); "company" went the same way. The code, the database, the
+API (`/v1/tenants`, `tenant_id`, its error messages and OpenAPI docs), page addresses and the
+developer docs keep "tenant".
+Why: the owner's choice; the Arabic مستأجر read as "renter", and the portal mixed "tenant" and
+"company" for one thing.
+Rejected: renaming the API and the code (breaks integrations and every reference for no gain to
+the reader; "tenant" is the usual developer term).
+
 ## 2026-12-04: TLS key exchange post-quantum first
 
 What: every TLS endpoint and client offers the hybrid X25519MLKEM768 first, then X25519,

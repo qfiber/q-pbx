@@ -132,7 +132,7 @@ defmodule QPBX.Web.Tenant.MyExtensionLive do
       >
         <.icon name="hero-phone" class="size-6 mx-auto mb-2 opacity-60" />
         {gettext(
-          "No extension is linked to your account yet. Ask your company's admin to link one under Users."
+          "No extension is linked to your account yet. Ask your organization's admin to link one under Users."
         )}
       </div>
 

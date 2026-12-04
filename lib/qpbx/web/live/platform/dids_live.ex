@@ -78,7 +78,7 @@ defmodule QPBX.Web.Platform.DidsLive do
       <.header>
         {gettext("Numbers")}
         <:subtitle>
-          {gettext("Phone numbers held at carriers, and the tenant each one rings.")}
+          {gettext("Phone numbers held at carriers, and the organization each one rings.")}
         </:subtitle>
         <:actions>
           <.link navigate={~p"/platform/numbers/import"} class="btn btn-sm" id="csv-import">
@@ -91,7 +91,7 @@ defmodule QPBX.Web.Platform.DidsLive do
         id="dids"
         rows={@dids}
         search={&"#{&1.number} #{name(@tenants, &1.tenant_id)} #{name(@trunks, &1.trunk_id)}"}
-        placeholder={gettext("Search by number, tenant or trunk")}
+        placeholder={gettext("Search by number, organization or trunk")}
         empty={gettext("No numbers yet. Add the first one below.")}
       >
         <:col :let={d} label={gettext("Number")}>
@@ -103,10 +103,10 @@ defmodule QPBX.Web.Platform.DidsLive do
         <:col :let={d} label={gettext("Trunk")}>
           <.chip>{name(@trunks, d.trunk_id)}</.chip>
         </:col>
-        <:col :let={d} label={gettext("Tenant")}>
+        <:col :let={d} label={gettext("Organization")}>
           <span :if={d.alias_of_id}>{name(@tenants, d.tenant_id)}</span>
           <form :if={!d.alias_of_id} phx-change="assign" phx-value-id={d.id} id={"assign-#{d.id}"}>
-            <select name="tenant_id" class="select select-sm" aria-label={gettext("Tenant")}>
+            <select name="tenant_id" class="select select-sm" aria-label={gettext("Organization")}>
               <option value="">{gettext("Not assigned")}</option>
               <option :for={t <- @tenants} value={t.id} selected={t.id == d.tenant_id}>
                 {t.name}
@@ -132,7 +132,9 @@ defmodule QPBX.Web.Platform.DidsLive do
           title={gettext("Add a number")}
           icon="hero-plus"
           hint={
-            gettext("A backup number routes like its main number and belongs to the same tenant.")
+            gettext(
+              "A backup number routes like its main number and belongs to the same organization."
+            )
           }
         >
           <div class="grid sm:grid-cols-2 gap-x-4">
@@ -147,7 +149,7 @@ defmodule QPBX.Web.Platform.DidsLive do
             <.input
               field={@form[:tenant_id]}
               type="select"
-              label={gettext("Tenant")}
+              label={gettext("Organization")}
               prompt={gettext("Not assigned")}
               options={Enum.map(@tenants, &{&1.name, &1.id})}
             />

@@ -20,7 +20,7 @@ defmodule QPBX.Web.PortalTest do
   describe "platform admin" do
     test "logs in with password and TOTP", %{conn: conn} do
       {conn, _} = log_in_platform(conn)
-      assert html_response(get(conn, ~p"/platform"), 200) =~ "Tenants"
+      assert html_response(get(conn, ~p"/platform"), 200) =~ "Organizations"
     end
 
     test "without 2FA must enrol and cannot skip", %{conn: conn} do

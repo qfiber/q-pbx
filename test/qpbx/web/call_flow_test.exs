@@ -123,6 +123,6 @@ defmodule QPBX.Web.CallFlowTest do
     assert {:error, msg} =
              CallFlow.assign(c.s, {"did", c.did.id}, %{type: "extension", id: foreign.id}, @actor)
 
-    assert msg =~ "tenant"
+    assert msg =~ "organization"
   end
 end

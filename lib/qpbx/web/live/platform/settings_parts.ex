@@ -154,7 +154,7 @@ defmodule QPBX.Web.Platform.SettingsParts do
         icon="hero-document-text"
         hint={
           gettext(
-            "Sends every finished call and every fax of every company, one line each (RFC 5424, the record as JSON), to your log server or SIEM. Lines wait here while the server cannot be reached."
+            "Sends every finished call and every fax of every organization, one line each (RFC 5424, the record as JSON), to your log server or SIEM. Lines wait here while the server cannot be reached."
           )
         }
       >
@@ -232,7 +232,7 @@ defmodule QPBX.Web.Platform.SettingsParts do
           </div>
           <p class="text-xs text-muted -mt-1 mb-2">
             {gettext(
-              "Each company pastes its own token (made for its SIP domain) on its Mobile app page. A token is sent only to the gateway it was saved for: changing the address to another server makes every company paste theirs again."
+              "Each organization pastes its own token (made for its SIP domain) on its Mobile app page. A token is sent only to the gateway it was saved for: changing the address to another server makes every organization paste theirs again."
             )}
           </p>
           <.input

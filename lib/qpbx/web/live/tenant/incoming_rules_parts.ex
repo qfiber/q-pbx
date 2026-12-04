@@ -25,7 +25,9 @@ defmodule QPBX.Web.Tenant.IncomingRulesParts do
         <label class="text-sm">
           <span class="block mb-1 text-muted">{gettext("Calling the number")}</span>
           <select name="try[did]" class="select w-full">
-            <option value="" selected={@try_did == ""}>{gettext("Any (the company's rules)")}</option>
+            <option value="" selected={@try_did == ""}>
+              {gettext("Any (the organization's rules)")}
+            </option>
             <option :for={d <- @dids} value={d.id} selected={@try_did == d.id} dir="ltr">
               {Numbers.display(d.number, @number_rule)}
             </option>
@@ -129,7 +131,7 @@ defmodule QPBX.Web.Tenant.IncomingRulesParts do
             type="select"
             label={gettext("Calls to")}
             options={[
-              {gettext("Any number (the whole company)"), ""}
+              {gettext("Any number (the whole organization)"), ""}
               | Enum.map(@dids, &{Numbers.display(&1.number, @number_rule), &1.id})
             ]}
           />
@@ -253,7 +255,7 @@ defmodule QPBX.Web.Tenant.IncomingRulesParts do
               gettext("Calls to %{number}",
                 number: "\u2068" <> Numbers.display(@did.number, @number_rule) <> "\u2069"
               ),
-            else: gettext("Every number (the company)")}
+            else: gettext("Every number (the organization)")}
         </h3>
       </div>
       <p :if={@rules == []} class="text-sm text-muted">

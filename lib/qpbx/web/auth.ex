@@ -150,7 +150,7 @@ defmodule QPBX.Web.Auth do
              socket
              |> Phoenix.LiveView.put_flash(
                :error,
-               gettext("Only tenant admins can open this page.")
+               gettext("Only organization admins can open this page.")
              )
              |> Phoenix.LiveView.redirect(to: ~p"/app")}
 

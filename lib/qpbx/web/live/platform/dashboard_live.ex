@@ -72,7 +72,7 @@ defmodule QPBX.Web.Platform.DashboardLive do
             navigate={~p"/platform/tenants"}
             icon="hero-building-office-2"
             tone={:brand}
-            label={gettext("Tenants")}
+            label={gettext("Organizations")}
             value={@tenants}
           >
             {gettext("%{n} plans", n: @plans)}
@@ -84,7 +84,7 @@ defmodule QPBX.Web.Platform.DashboardLive do
             label={gettext("Live calls")}
             value={@live}
           >
-            {gettext("right now, all tenants")}
+            {gettext("right now, all organizations")}
           </.stat>
           <.stat
             id="stat-online"
@@ -141,7 +141,7 @@ defmodule QPBX.Web.Platform.DashboardLive do
             label={gettext("Numbers")}
             value={@numbers}
           >
-            {gettext("%{n} assigned to tenants", n: @assigned)}
+            {gettext("%{n} assigned to organizations", n: @assigned)}
           </.stat>
         </div>
 

@@ -40,7 +40,7 @@ defmodule QPBX.Web.Tenant.DialRulesParts do
           <span class="block mb-1 text-muted">{gettext("Who is calling")}</span>
           <select name="try[who]" class="select w-full">
             <option value="" selected={@try_who == ""}>
-              {gettext("The company (a menu, a ring group)")}
+              {gettext("The organization (a menu, a ring group)")}
             </option>
             <option
               :for={{label, value} <- extensions_only(@who_options)}
@@ -104,7 +104,7 @@ defmodule QPBX.Web.Tenant.DialRulesParts do
   def sentence(%{result: :internal, number: n}, _r),
     do:
       gettext(
-        "%{number} is inside the company (an extension, a ring group or a feature code): dial rules do not apply.",
+        "%{number} is inside the organization (an extension, a ring group or a feature code): dial rules do not apply.",
         number: n
       )
 
@@ -113,7 +113,7 @@ defmodule QPBX.Web.Tenant.DialRulesParts do
 
   def sentence(%{result: :own_number, e164: e}, r),
     do:
-      gettext("%{number} is one of the company's own numbers: the call stays inside.",
+      gettext("%{number} is one of the organization's own numbers: the call stays inside.",
         number: shown(e, r)
       )
 

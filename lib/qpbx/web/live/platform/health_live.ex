@@ -109,7 +109,9 @@ defmodule QPBX.Web.Platform.HealthLive do
 
   defp checks(:certificate),
     do:
-      gettext("The TLS certificates (the portal's and each tenant's) are valid for 14 more days.")
+      gettext(
+        "The TLS certificates (the portal's and each organization's) are valid for 14 more days."
+      )
 
   defp checks(:backups),
     do: gettext("Last night's database and file backups succeeded (a warning after 26 hours).")

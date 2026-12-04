@@ -76,7 +76,7 @@ defmodule QPBX.Core.DialRulesTest do
                action: "block"
              })
 
-    assert {"is not this tenant's", _} = cs.errors[:target_id]
+    assert {"is not this organization's", _} = cs.errors[:target_id]
     assert {:error, _} = Core.create_dial_group(c.s, %{name: "G", extension_ids: [x.id]}, @actor)
 
     {:ok, _} = rule(c.s, %{pattern: "05-X.", action: "block"})

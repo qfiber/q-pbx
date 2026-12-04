@@ -77,7 +77,7 @@ defmodule QPBX.Notify.Sources.Security do
          {dgettext_noop("alerts", "Outbound calls blocked: %{rule}"), %{rule: e.rule}},
          {dgettext_noop(
             "alerts",
-            "A fraud rule blocked the tenant's outbound calls: %{detail}. A platform admin can lift the block."
+            "A fraud rule blocked the organization's outbound calls: %{detail}. A platform admin can lift the block."
           ), %{detail: e.detail}}
        )}
     ]

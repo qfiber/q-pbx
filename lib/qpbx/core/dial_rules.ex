@@ -74,7 +74,7 @@ defmodule QPBX.Core.DialRules do
 
       if Owned.owned?(schema, tid, id),
         do: [],
-        else: [target_id: "is not this tenant's"]
+        else: [target_id: "is not this organization's"]
     end)
   end
 
@@ -110,7 +110,7 @@ defmodule QPBX.Core.DialRules do
             Ecto.Changeset.add_error(
               cs,
               :extension_ids,
-              "has an extension that is not this tenant's"
+              "has an extension that is not this organization's"
             )
 
       with {:ok, group} <- Repo.insert_or_update(cs) do

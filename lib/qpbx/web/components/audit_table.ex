@@ -29,7 +29,7 @@ defmodule QPBX.Web.AuditTable do
           {local_time(a.inserted_at, @timezone, "%Y-%m-%d")}
         </span>
       </:col>
-      <:col :let={a} :if={@tenants} label={gettext("Tenant")}>
+      <:col :let={a} :if={@tenants} label={gettext("Organization")}>
         <span class="text-sm">{tenant(a, @tenants)}</span>
       </:col>
       <:col :let={a} label={gettext("What happened")}>
@@ -57,7 +57,7 @@ defmodule QPBX.Web.AuditTable do
     do: gettext("%{name} (removed)", name: name)
 
   defp tenant(a, tenants),
-    do: tenants[a.tenant_id] || a.tenant_label || gettext("A removed tenant")
+    do: tenants[a.tenant_id] || a.tenant_label || gettext("A removed organization")
 
   defp search_text(a, emails, tenants) do
     tenant = if tenants, do: tenant(a, tenants), else: ""
@@ -179,8 +179,8 @@ defmodule QPBX.Web.AuditTable do
   defp what("sip_credential.create"), do: gettext("created the SIP login")
   defp what("sip_credential.reset_password"), do: gettext("made a new SIP password for")
   defp what("sip_credential.delete"), do: gettext("removed the SIP login")
-  defp what("tenant.create"), do: gettext("created the tenant")
-  defp what("tenant.update"), do: gettext("changed the tenant")
+  defp what("tenant.create"), do: gettext("created the organization")
+  defp what("tenant.update"), do: gettext("changed the organization")
   defp what("trunk.create"), do: gettext("added the trunk")
   defp what("trunk.update"), do: gettext("changed the trunk")
   defp what("trunk.delete"), do: gettext("deleted the trunk")

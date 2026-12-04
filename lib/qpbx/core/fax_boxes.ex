@@ -53,7 +53,7 @@ defmodule QPBX.Core.FaxBoxes do
 
     if length(known) == length(ids),
       do: cs,
-      else: Ecto.Changeset.add_error(cs, :user_ids, "has a user that is not this tenant's")
+      else: Ecto.Changeset.add_error(cs, :user_ids, "has a user that is not this organization's")
   end
 
   @doc "The boxes a tenant user sees (all of them for an admin)."

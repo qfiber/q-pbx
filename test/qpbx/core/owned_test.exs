@@ -18,7 +18,7 @@ defmodule QPBX.Core.OwnedTest do
     cs = Ecto.Changeset.change({%{ext_id: nil}, %{ext_id: :binary_id}}, %{ext_id: ext.id})
     assert Owned.validate(cs, :ext_id, Extension, t.id).valid?
 
-    assert %{errors: [ext_id: {"is not this tenant's", []}]} =
+    assert %{errors: [ext_id: {"is not this organization's", []}]} =
              Owned.validate(cs, :ext_id, Extension, other.id)
   end
 end

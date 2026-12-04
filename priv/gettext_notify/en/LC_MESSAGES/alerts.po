@@ -104,7 +104,7 @@ msgstr ""
 
 #: lib/qpbx/notify/sources/security.ex:78
 #, elixir-autogen, elixir-format
-msgid "A fraud rule blocked the tenant's outbound calls: %{detail}. A platform admin can lift the block."
+msgid "A fraud rule blocked the organization's outbound calls: %{detail}. A platform admin can lift the block."
 msgstr ""
 
 #: lib/qpbx/notify/sources/security.ex:156
@@ -264,5 +264,5 @@ msgstr ""
 
 #: lib/qpbx/notify/sources/network.ex:103
 #, elixir-autogen, elixir-format
-msgid "Phones of this company now register from %{to} instead of %{from}. Not registered again yet: %{devices}. They cannot be called until they register again: restart them, or wait until their registration renews."
+msgid "Phones of this organization now register from %{to} instead of %{from}. Not registered again yet: %{devices}. They cannot be called until they register again: restart them, or wait until their registration renews."
 msgstr ""

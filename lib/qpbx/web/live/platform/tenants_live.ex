@@ -18,11 +18,11 @@ defmodule QPBX.Web.Platform.TenantsLive do
   def handle_params(_params, _url, socket),
     do: {:noreply, apply_action(socket, socket.assigns.live_action)}
 
-  defp apply_action(socket, :index), do: assign(socket, page_title: gettext("Tenants"))
+  defp apply_action(socket, :index), do: assign(socket, page_title: gettext("Organizations"))
 
   defp apply_action(socket, :new) do
     assign(socket,
-      page_title: gettext("New tenant"),
+      page_title: gettext("New organization"),
       form: to_form(%{"locale" => "en", "timezone" => "Asia/Jerusalem"}, as: :tenant)
     )
   end
@@ -47,7 +47,7 @@ defmodule QPBX.Web.Platform.TenantsLive do
          socket
          |> put_flash(
            :info,
-           gettext("Tenant %{name} created. A setup link was emailed to %{email}.",
+           gettext("Organization %{name} created. A setup link was emailed to %{email}.",
              name: tenant.name,
              email: admin.email
            )
@@ -78,11 +78,11 @@ defmodule QPBX.Web.Platform.TenantsLive do
     ~H"""
     <Layouts.app flash={@flash} {@shell}>
       <.header>
-        {if @live_action == :new, do: gettext("New tenant"), else: gettext("Tenants")}
+        {if @live_action == :new, do: gettext("New organization"), else: gettext("Organizations")}
         <:subtitle>
           {if @live_action == :new,
-            do: gettext("A company on this platform, with its own SIP domain, plan and admin."),
-            else: ngettext("1 tenant", "%{count} tenants", length(@tenants))}
+            do: gettext("An organization on this platform, with its own SIP domain, plan and admin."),
+            else: ngettext("1 organization", "%{count} organizations", length(@tenants))}
         </:subtitle>
         <:actions>
           <.button
@@ -91,14 +91,14 @@ defmodule QPBX.Web.Platform.TenantsLive do
             variant="primary"
             id="new-tenant"
           >
-            <.icon name="hero-plus" class="size-4" /> {gettext("New tenant")}
+            <.icon name="hero-plus" class="size-4" /> {gettext("New organization")}
           </.button>
           <.link
             :if={@live_action == :new}
             navigate={~p"/platform/tenants"}
             class="btn btn-ghost btn-sm"
           >
-            {gettext("All tenants")}
+            {gettext("All organizations")}
           </.link>
         </:actions>
       </.header>
@@ -111,9 +111,9 @@ defmodule QPBX.Web.Platform.TenantsLive do
           <.link navigate={~p"/platform/plans"} class="link">{gettext("Plans")}</.link>
         </p>
         <div class="divide-y divide-base-300">
-          <.section title={gettext("Company")} icon="hero-building-office-2">
+          <.section title={gettext("Organization")} icon="hero-building-office-2">
             <div class="grid sm:grid-cols-2 gap-x-4">
-              <.input field={@form[:name]} label={gettext("Company name")} required />
+              <.input field={@form[:name]} label={gettext("Organization name")} required />
               <div>
                 <.input field={@form[:slug]} label={gettext("SIP domain name")} dir="ltr" required />
                 <p class="text-xs text-muted -mt-1 mb-2" dir="ltr">
@@ -137,7 +137,7 @@ defmodule QPBX.Web.Platform.TenantsLive do
             </div>
           </.section>
           <.section
-            title={gettext("First tenant admin")}
+            title={gettext("First organization admin")}
             icon="hero-user-plus"
             hint={gettext("They get an email with a link to choose a password and set up 2FA.")}
           >
@@ -155,7 +155,7 @@ defmodule QPBX.Web.Platform.TenantsLive do
         </div>
         <.form_actions>
           <.button variant="primary" phx-disable-with={gettext("Saving...")}>
-            {gettext("Create tenant")}
+            {gettext("Create organization")}
           </.button>
         </.form_actions>
       </.form>
@@ -170,7 +170,7 @@ defmodule QPBX.Web.Platform.TenantsLive do
         focus={@saved_id}
         row_click={&JS.navigate(~p"/platform/tenants/#{&1.id}")}
       >
-        <:col :let={t} label={gettext("Tenant")}>
+        <:col :let={t} label={gettext("Organization")}>
           <div class="flex items-center gap-3">
             <.avatar name={t.name} />
             <div class="min-w-0">

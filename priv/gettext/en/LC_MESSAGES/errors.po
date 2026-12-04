@@ -136,7 +136,7 @@ msgstr ""
 
 #: lib/qpbx/web/error_messages.ex:58
 #, elixir-autogen, elixir-format
-msgid "is too wide for a tenant entry (at most /%{min})"
+msgid "is too wide for an organization entry (at most /%{min})"
 msgstr ""
 
 #: lib/qpbx/web/error_messages.ex:72
@@ -151,12 +151,12 @@ msgstr ""
 
 #: lib/qpbx/web/error_messages.ex:90
 #, elixir-autogen, elixir-format
-msgid "tenant entries are for SIP only"
+msgid "organization entries are for SIP only"
 msgstr ""
 
 #: lib/qpbx/web/error_messages.ex:92
 #, elixir-autogen, elixir-format
-msgid "tenants can only add allow entries"
+msgid "organizations can only add allow entries"
 msgstr ""
 
 #: lib/qpbx/web/error_messages.ex:82
@@ -246,7 +246,7 @@ msgstr ""
 
 #: lib/qpbx/web/error_messages.ex:37
 #, elixir-autogen, elixir-format
-msgid "cannot change after the tenant is created"
+msgid "cannot change after the organization is created"
 msgstr ""
 
 #: lib/qpbx/web/error_messages.ex:38
@@ -276,7 +276,7 @@ msgstr ""
 
 #: lib/qpbx/web/error_messages.ex:48
 #, elixir-autogen, elixir-format
-msgid "has an extension that is not this tenant's"
+msgid "has an extension that is not this organization's"
 msgstr ""
 
 #: lib/qpbx/web/error_messages.ex:51
@@ -291,7 +291,7 @@ msgstr ""
 
 #: lib/qpbx/web/error_messages.ex:56
 #, elixir-autogen, elixir-format
-msgid "is not this tenant's"
+msgid "is not this organization's"
 msgstr ""
 
 #: lib/qpbx/web/error_messages.ex:57
@@ -437,7 +437,7 @@ msgstr ""
 
 #: lib/qpbx/web/error_messages.ex:47
 #, elixir-autogen, elixir-format
-msgid "has a user that is not this tenant's"
+msgid "has a user that is not this organization's"
 msgstr ""
 
 #: lib/qpbx/web/error_messages.ex:49
@@ -452,7 +452,7 @@ msgstr ""
 
 #: lib/qpbx/web/error_messages.ex:36
 #, elixir-autogen, elixir-format
-msgid "is not one of this company's fax boxes"
+msgid "is not one of this organization's fax boxes"
 msgstr ""
 
 #: lib/qpbx/web/error_messages.ex:33

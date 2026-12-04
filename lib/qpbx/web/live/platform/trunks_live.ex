@@ -98,7 +98,9 @@ defmodule QPBX.Web.Platform.TrunksLive do
     <Layouts.app flash={@flash} {@shell}>
       <.header>
         {gettext("Trunks")}
-        <:subtitle>{gettext("Shared carrier trunks. Every tenant's routes can use them.")}</:subtitle>
+        <:subtitle>
+          {gettext("Shared carrier trunks. Every organization's routes can use them.")}
+        </:subtitle>
         <:actions>
           <.link navigate={~p"/platform/trunks/new"} class="btn btn-primary" id="new-trunk">
             <.icon name="hero-plus" class="size-4" /> {gettext("New trunk")}
@@ -261,7 +263,7 @@ defmodule QPBX.Web.Platform.TrunksLive do
                 type="select"
                 label={gettext("Caller ID")}
                 options={[
-                  {gettext("May show the tenant's numbers, even from other carriers"),
+                  {gettext("May show the organization's numbers, even from other carriers"),
                    "tenant_numbers"},
                   {gettext("Must show its own number"), "own_number"}
                 ]}

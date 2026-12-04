@@ -69,6 +69,7 @@ defmodule QPBX.Core.RingGroups do
 
     if Enum.all?(ids, &(&1 in known)),
       do: cs,
-      else: Ecto.Changeset.add_error(cs, :members, "has an extension that is not this tenant's")
+      else:
+        Ecto.Changeset.add_error(cs, :members, "has an extension that is not this organization's")
   end
 end

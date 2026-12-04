@@ -59,7 +59,7 @@ defmodule QPBX.Web.Platform.ProtectionLive do
         {gettext("SIP protection")}
         <:subtitle>
           {gettext(
-            "The platform SIP allowlist is never limited. Tenant office IPs skip flood detection, get three times the per-phone limit and are never banned as a whole: an alert is raised instead."
+            "The platform SIP allowlist is never limited. Organization office IPs skip flood detection, get three times the per-phone limit and are never banned as a whole: an alert is raised instead."
           )}
         </:subtitle>
       </.header>
