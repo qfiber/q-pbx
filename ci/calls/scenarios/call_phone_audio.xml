@@ -94,6 +94,7 @@ Max-Forwards: 70
 Content-Length: 0
 
 ]]></send>
+  <pause milliseconds="9000" />
   <nop><action><exec play_pcap_audio="/usr/share/sip-tester/g711a.pcap" /></action></nop>
   <pause />
   <send retrans="500"><![CDATA[
