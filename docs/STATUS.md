@@ -1032,6 +1032,13 @@ Kamailio gets its real config.
   camera, microphone or location (an endpoint plug), and HSTS once (the app's; nginx's copy
   removed). Left on purpose: `style-src 'unsafe-inline'` (LiveView's transitions), no
   `Cross-Origin-Embedder-Policy` (it would block the outside human-check providers).
+- Grandstream desk phone in production (D-1, 2026-12-04, GRP2612G on an extension with Meow on
+  another): calls with clear audio both ways, hold, blind and attended transfer, the phone's
+  3-way merge, a busy lamp key (BLF), the echo test, the mailbox. Found and fixed: the mailbox
+  menu said "enter your password, followed by" without "pound" (the word is its own file), and
+  answered prompts lost their first syllable (now a 1 s pause after answering, in one place,
+  `Telephony.Answer`). Open: the voicemail light (the phone must have "Subscribe for MWI" on; it
+  never subscribed), and Meow hearing no greeting after voicemail answers (early media reaches it).
 
 - Sizing (done, 2026-12-03, before 4-26): measured on 1 vCPU / 1 GB (Debian 13, no swap). The
   installer works (peak 742 MB), the call suite passes 52/53 (one recording check slower than
@@ -1540,6 +1547,11 @@ None. Answers are recorded in `docs/DECISIONS.md` (2026-11-27).
 
 - One unexplained test failure in a full `mix test` run on 2026-11-27 (2-4 follow-up); it did
   not come back in 13 further runs and its name was not captured. Watch CI for a repeat.
+
+- `lab/done-when/phase2-voicemail.py` fails at "the message is stored" (seen 2026-12-04, also
+  without that day's changes): the recording ends at once and is dropped. Its caller puts the call
+  on hold and sends no audio; FreeSWITCH 1.11 may end `record` at once without audio. Real phones
+  record (production messages recorded and played back the same day). Fix the check.
 
 - Arabic portal texts need review by a native speaker
   (for example "التحويلات الداخلية" for extensions).

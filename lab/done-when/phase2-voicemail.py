@@ -81,7 +81,7 @@ try:
     r = call("p101", "102", hold=True, wait=20)
     check("an unanswered call is answered by 102's mailbox", r["status"] == "200", f"{r['status']} after {time.time() - started:.0f}s")
     if r.get("dialog"):
-        time.sleep(7)  # "The person at extension 1 0 2 is not available..." and the tone
+        time.sleep(8)  # the 1 s pause, "The person at extension 1 0 2 is not available..." and the tone
         do(cmd="audio", dialog=r["dialog"], seconds=5)
         do(cmd="bye", dialog=r["dialog"])
     time.sleep(3)

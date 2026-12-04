@@ -9,7 +9,7 @@ defmodule QPBX.Telephony.VoicemailFlow do
   """
   require Logger
   alias QPBX.Storage
-  alias QPBX.Telephony.Voicemail
+  alias QPBX.Telephony.{Answer, Voicemail}
 
   @max_seconds 180
   @pin_tries 3
@@ -23,14 +23,13 @@ defmodule QPBX.Telephony.VoicemailFlow do
     {greeting, vm} = greeting(vm)
     path = path("mp3")
 
-    {[
-       {"answer", ""},
-       {"sleep", "500"},
-       {"playback", greeting},
-       {"playback", "tone_stream://%(400,0,800)"},
-       {"set", "playback_terminators=#"},
-       {"record", "#{path} #{@max_seconds} 200 5"}
-     ], %{vm | record: {path, now()}}}
+    {Answer.apps() ++
+       [
+         {"playback", greeting},
+         {"playback", "tone_stream://%(400,0,800)"},
+         {"set", "playback_terminators=#"},
+         {"record", "#{path} #{@max_seconds} 200 5"}
+       ], %{vm | record: {path, now()}}}
   end
 
   defp greeting(vm) do
@@ -54,13 +53,13 @@ defmodule QPBX.Telephony.VoicemailFlow do
 
   def menu(mailbox) do
     vm = %{mode: :menu, mailbox: mailbox, step: {:pin, 1}, temp: [], messages: [], record: nil}
-    {[{"answer", ""}, {"sleep", "500"}, pin_prompt(1)], vm}
+    {Answer.apps() ++ [pin_prompt(1)], vm}
   end
 
   defp pin_prompt(n),
     do:
       {"play_and_get_digits",
-       "4 10 1 6000 # voicemail/vm-enter_pass.wav silence_stream://250 qpbx_vm_pin#{n} \\d+"}
+       "4 10 1 6000 # file_string://voicemail/vm-enter_pass.wav!digits/pound.wav silence_stream://250 qpbx_vm_pin#{n} \\d+"}
 
   ## Steps
 

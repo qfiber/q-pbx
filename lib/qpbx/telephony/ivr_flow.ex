@@ -15,7 +15,7 @@ defmodule QPBX.Telephony.IvrFlow do
   """
   alias QPBX.Core.Scope
   alias QPBX.Storage
-  alias QPBX.Telephony.Prompts
+  alias QPBX.Telephony.{Answer, Prompts}
 
   @invalid "ivr/ivr-that_was_an_invalid_entry.wav"
   @goodbye "voicemail/vm-goodbye.wav"
@@ -36,7 +36,7 @@ defmodule QPBX.Telephony.IvrFlow do
       temp: temp ++ temp2
     }
 
-    {[{"answer", ""}, {"sleep", "500"}, collect(st)], st}
+    {Answer.apps() ++ [collect(st)], st}
   end
 
   @doc "`tenant`: the tenant snapshot (its extensions, for direct dial)."

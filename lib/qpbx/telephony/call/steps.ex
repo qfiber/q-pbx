@@ -6,7 +6,7 @@ defmodule QPBX.Telephony.Call.Steps do
   """
   require Logger
 
-  alias QPBX.Telephony.{Cache, Destinations, IvrFlow, PushWake, Voicemail, VoicemailFlow}
+  alias QPBX.Telephony.{Answer, Cache, Destinations, IvrFlow, PushWake, Voicemail, VoicemailFlow}
   alias QPBX.Telephony.Call.{Events, FaxCall, Features, Recorder}
   alias QPBX.Telephony.ESL.Connection
   import QPBX.Telephony.Call.Lamps, only: [lamp: 6]
@@ -145,13 +145,11 @@ defmodule QPBX.Telephony.Call.Steps do
 
   @doc "Answers, says one prompt (a feature code's result) and hangs up."
   def say(prompt, s) do
-    for {app, arg} <- [
-          {"sched_hangup", "+20 NORMAL_CLEARING"},
-          {"answer", ""},
-          {"sleep", "500"},
-          {"playback", prompt},
-          {"hangup", "NORMAL_CLEARING"}
-        ],
+    apps =
+      [{"sched_hangup", "+20 NORMAL_CLEARING"}] ++
+        Answer.apps() ++ [{"playback", prompt}, {"hangup", "NORMAL_CLEARING"}]
+
+    for {app, arg} <- apps,
         do: Connection.execute(s.call.uuid, app, arg, Ecto.UUID.generate(), lock: true)
 
     %{s | action: nil}
