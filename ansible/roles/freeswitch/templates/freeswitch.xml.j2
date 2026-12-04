@@ -14,6 +14,14 @@
   <section name="configuration" description="Various Configuration">
     <X-PRE-PROCESS cmd="include" data="autoload_configs/*.xml"/>
   </section>
+  <!-- `say` (numbers, dates and times in the mailbox menu) needs its language: the module that
+       builds the sentence and the prompts it plays. -->
+  <section name="languages" description="Languages for say">
+    <language name="en" say-module="en" sound-prefix="/usr/share/qpbx/sounds/en/us/callie" tts-engine="" tts-voice="">
+      <!-- No phrase macros (Elixir builds every sentence), but say looks for the tag. -->
+      <phrases><macros/></phrases>
+    </language>
+  </section>
   <section name="dialplan" description="Static fallback, used only when Elixir does not answer">
     <context name="public">
       <extension name="unavailable">

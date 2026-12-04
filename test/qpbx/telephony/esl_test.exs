@@ -440,10 +440,22 @@ defmodule QPBX.Telephony.ESLTest do
       assert %{app: "playback", arg: "voicemail/vm-fail_auth.wav"} = recv_sendmsg(fs, "vm-2")
       assert %{app: "play_and_get_digits", event_uuid: p2} = recv_sendmsg(fs, "vm-2")
       digits.(p2, "qpbx_vm_pin2", "4831", "play_and_get_digits")
+      assert %{app: "set", arg: "timezone=" <> _} = recv_sendmsg(fs, "vm-2")
       assert %{app: "playback", arg: "voicemail/vm-you_have.wav"} = recv_sendmsg(fs, "vm-2")
       assert %{app: "say", arg: "en number pronounced 1"} = recv_sendmsg(fs, "vm-2")
       assert %{app: "playback"} = recv_sendmsg(fs, "vm-2")
-      assert %{app: "playback", arg: plain} = recv_sendmsg(fs, "vm-2")
+      # The main menu: 1 for the new messages.
+      assert %{app: "play_and_get_digits", event_uuid: main} = recv_sendmsg(fs, "vm-2")
+      digits.(main, "qpbx_vm_main", "1", "play_and_get_digits")
+      assert %{app: "playback", arg: "voicemail/vm-message_number.wav"} = recv_sendmsg(fs, "vm-2")
+      assert %{app: "say", arg: "en number pronounced 1"} = recv_sendmsg(fs, "vm-2")
+      assert %{app: "playback", arg: "voicemail/vm-received.wav"} = recv_sendmsg(fs, "vm-2")
+      assert %{app: "say", arg: "en short_date_time pronounced " <> _} = recv_sendmsg(fs, "vm-2")
+      # Who it was from (when the caller's number is known), then the message itself.
+      plain =
+        Stream.repeatedly(fn -> recv_sendmsg(fs, "vm-2") end)
+        |> Enum.find_value(fn %{arg: a} -> String.ends_with?(a, ".mp3") && a end)
+
       assert File.read!(plain) == "ID3" <> :binary.copy(<<1>>, 300)
       assert %{app: "play_and_get_digits", event_uuid: k0} = recv_sendmsg(fs, "vm-2")
       digits.(k0, "qpbx_vm_key0", "7", "play_and_get_digits")

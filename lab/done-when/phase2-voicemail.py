@@ -81,7 +81,7 @@ try:
     r = call("p101", "102", hold=True, wait=20)
     check("an unanswered call is answered by 102's mailbox", r["status"] == "200", f"{r['status']} after {time.time() - started:.0f}s")
     if r.get("dialog"):
-        time.sleep(8)  # the 1 s pause, "The person at extension 1 0 2 is not available..." and the tone
+        time.sleep(9)  # the 1 s pause, "The person at extension 1 0 2 is not available..." and the tone
         do(cmd="audio", dialog=r["dialog"], seconds=5)
         do(cmd="bye", dialog=r["dialog"])
     time.sleep(3)
@@ -123,8 +123,11 @@ IO.puts("JSON" <> Jason.encode!(%{{file: v.file_key, duration: v.duration, calle
     if r.get("dialog"):
         time.sleep(3)
         do(cmd="dtmf", dialog=r["dialog"], digits="4831#")
-        # "You have one new messages", the message (~5 s), then the options; 7 deletes.
-        for wait in (9, 3, 3):
+        # "You have 1 new message", the main menu: 1 for new messages.
+        time.sleep(4)
+        do(cmd="dtmf", dialog=r["dialog"], digits="1")
+        # "Message 1, received today at ..., from 1 0 1", the message (~5 s), the options; 7 deletes.
+        for wait in (20, 4, 4):
             time.sleep(wait)
             do(cmd="dtmf", dialog=r["dialog"], digits="7")
         time.sleep(5)

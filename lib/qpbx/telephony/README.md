@@ -307,9 +307,17 @@ while it exists) and messages (`voicemails`: caller, duration, folder new or sav
 answers, plays the greeting (uploaded, or "the person at extension N is not available"), a
 tone, and records up to 180 s (MP3, # or 5 s of silence ends it) into `/run/qpbx-media`;
 then the recording is encrypted into storage and the plain file removed, also when the caller
-hangs up mid-message. Without a mailbox the call ends as before. `*97` from a phone: its own
-mailbox behind the PIN (3 tries), the count of new messages, then each message (new first)
-with 7 delete, 9 or # keep and next, 5 repeat; a played message becomes saved. Decrypted
+hangs up mid-message. Without a mailbox the call ends as before. `*97` from a phone
+(`VoicemailMenu`): its own mailbox behind the PIN (3 tries), the counts ("2 new messages, 1
+saved message"), then the main menu: 1 new messages, 2 saved ones, 0 mailbox options, # goodbye.
+Each message is announced ("message 1, received today at 10:58, from ...", FreeSWITCH's `say`
+in the tenant's time zone) and played; 7 deletes, 9 saves, 5 repeats, # goes on (a new message
+heard is saved); after the last, "no more messages" and the main menu. Mailbox options: 1
+records the unavailable greeting (listen, save, record again; `Voicemail.put_greeting/5`), 2
+changes the PIN (twice, the portal's rules; `Voicemail.save_mailbox/4`). `say` needs the
+`languages` section in `freeswitch.xml` and the time zones the freeswitch role makes from the
+system tzdata (`timezones.conf.xml`). The steps of the greeting, the menu and IVRs go to
+FreeSWITCH with the event lock, so each starts after the one before. Decrypted
 copies for playback live in the temporary folder only while they play. Each change of a
 mailbox's counts publishes `VoicemailChanged` (voicemail lights); a new message also
 `VoicemailReceived` and, with an email address, `QPBX.Notify.deliver_voicemail/1`. Prompts

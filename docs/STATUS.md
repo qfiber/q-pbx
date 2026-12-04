@@ -1042,7 +1042,15 @@ Kamailio gets its real config.
   the one before (the recording at once, the greeting cut). All flow steps now go with the lock;
   `phase2-voicemail.py` 19/19 (greeting, then the recording, the message, its email, the light,
   the PIN menu; the check also brought up to date: the email's other attachments, the hold
-  music's cached copy). Open: the voicemail light on the Grandstream ("Subscribe for MWI" off).
+  music's cached copy). The voicemail light works once the phone subscribes ("Subscribe for
+  MWI" on). D-1 done.
+- Mailbox menu (2026-12-04, at the owner's request after D-1): the counts, a main menu (1 new,
+  2 saved, 0 options, # goodbye), each message announced by number, date and caller, 7 delete,
+  9 save, 5 repeat, # next, "no more messages" back to the menu; options to record the greeting
+  and change the PIN by phone (`VoicemailMenu`). Numbers and dates were silent before: `say`
+  had no language configured and FreeSWITCH no time zones (now a `languages` section, and
+  `timezones.conf.xml` made from the system tzdata). Lab: `phase2-voicemail.py` 19/19; unit tests
+  for every menu path; no `say` errors in FreeSWITCH's log.
 
 - Sizing (done, 2026-12-03, before 4-26): measured on 1 vCPU / 1 GB (Debian 13, no swap). The
   installer works (peak 742 MB), the call suite passes 52/53 (one recording check slower than
@@ -1413,7 +1421,7 @@ part of the spec's numbered phases; it runs when scheduled.
 
 | # | Item | Notes |
 | --- | --- | --- |
-| D-1 | Real Grandstream phone test | Deferred: busy lamps, voicemail light, transfers and audio on a desk phone, with the server logs watched |
+| D-1 | ~~Real Grandstream phone test~~ | Done 2026-12-04 in production (GRP2612G): calls with clear audio, hold, blind and attended transfer, 3-way merge, a busy lamp key, the voicemail light, the mailbox menu |
 | D-2 | ~~Portal design pass~~ | Moved to 3-13 (after phase 3) |
 | D-3 | ~~Real carrier~~ | Done 2026-12-03 at go-live: an IP-authenticated carrier in production, calls both ways (two fixes found: the trunk's codecs only, the route's strip count). A registration-based carrier is still untested with a real one |
 | D-4 | ~~IPv6 end to end~~ | Done 2026-12-03 in the lab (`lab/tools/ipv6-net.sh`, a private IPv6 network to the lab VM): the playbook takes its IPv6 as the service IPv6; Kamailio, nginx and the firewall already handled it, but FreeSWITCH offered IPv4 audio to IPv6 phones (one media address per profile; it switches family only for ICE). Now a second profile `qpbx6` (media on the IPv6) takes calls that arrive over IPv6, and call control dials phones registered over IPv6 through it (`QPBX.Telephony.DeviceFamilies`, from Kamailio's registration reports and, after a restart, its location table). `phaseD-ipv6.py` 7/7: the portal over IPv6, registration over IPv6, the right profile also after a restart, calls IPv4 to IPv6 and back answered with audio on the wire over IPv6, the call records; the call suite's basic, outbound, inbound and ring group sections 18/18 on the same server. Then (same day) TCP and TLS over IPv6 and IPv6 carriers: a trunk is one address family (mixing IPv6 and IPv4 addresses refused); an IPv6 IP carrier is called through `qpbx6` (its calls in reach it already), a registration trunk at an IPv6 registrar registers from the service IPv6 (Kamailio's per-record socket and contact). The scenarios' contacts now name their transport (a TCP or TLS phone is reached on its connection); `lab/tools/sip_tls_phone.py` because SIPp's TLS client fails on Debian 13. `phaseD-ipv6.py` 15/15: also TCP and TLS phones on IPv6 registered and called on their connection, a TCP phone calling out, an IPv6 carrier out and in with audio on the wire, the IPv6 registration trunk's REGISTER from the IPv6 address with that contact, no registration churn. Not yet: production (IPv6 enabled at the provider 2026-12-03; then this release, the installer rerun, AAAA records) |

@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+"""FreeSWITCH's time zones (timezones.conf.xml) from the system's tzdata: FreeSWITCH reads
+names like Asia/Jerusalem only from its own list, each with its POSIX rule, which is the last
+line of every zoneinfo file. Prints the XML; the freeswitch role installs it."""
+import os
+from xml.sax.saxutils import quoteattr
+
+ROOT = "/usr/share/zoneinfo"
+zones = {}
+for path, dirs, files in os.walk(ROOT):
+    dirs[:] = [d for d in dirs if d not in ("posix", "right")]
+    for f in files:
+        full = os.path.join(path, f)
+        with open(full, "rb") as fh:
+            data = fh.read()
+        if not data.startswith(b"TZif"):
+            continue
+        rule = data.rstrip(b"\n").rsplit(b"\n", 1)[-1].decode("ascii", "replace")
+        if rule and "TZif" not in rule:
+            zones[os.path.relpath(full, ROOT)] = rule
+
+print('<configuration name="timezones.conf" description="Time zones, from the system tzdata">')
+print("  <timezones>")
+for name in sorted(zones):
+    print(f"    <zone name={quoteattr(name)} value={quoteattr(zones[name])}/>")
+print("  </timezones>")
+print("</configuration>")

@@ -66,6 +66,28 @@
     - autoload_configs/xml_curl.conf.xml
   notify: Restart freeswitch
 
+# say's dates in each tenant's own time zone: FreeSWITCH reads zone names only from its own
+# list, so it is made from the system's tzdata (and follows its updates).
+- name: Time zone list script
+  ansible.builtin.copy:
+    src: qpbx-fs-timezones
+    dest: /usr/local/sbin/qpbx-fs-timezones
+    mode: "0755"
+
+- name: Time zones from the system tzdata
+  ansible.builtin.command: /usr/local/sbin/qpbx-fs-timezones
+  register: freeswitch_timezones
+  changed_when: false
+
+- name: Time zones for FreeSWITCH
+  ansible.builtin.copy:
+    content: "{{ freeswitch_timezones.stdout }}\n"
+    dest: /etc/freeswitch/autoload_configs/timezones.conf.xml
+    owner: root
+    group: freeswitch
+    mode: "0640"
+  notify: Restart freeswitch
+
 - name: Unit
   ansible.builtin.template:
     src: freeswitch.service.j2
