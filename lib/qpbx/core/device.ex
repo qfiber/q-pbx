@@ -25,6 +25,9 @@ defmodule QPBX.Core.Device do
     # until when it may fetch without one (a new MAC; nil once it fetched with it).
     field :prov_secret, QPBX.Core.Encrypted.Binary, redact: true
     field :prov_until, :utc_datetime
+    # Its programmable keys; false: never set here, the phone keeps its own.
+    embeds_many :keys, QPBX.Core.DeviceKey, on_replace: :delete
+    field :keys_managed, :boolean, default: false
     belongs_to :extension, QPBX.Core.Extension
     belongs_to :sip_credential, QPBX.Core.SipCredential
     timestamps(type: :utc_datetime)
@@ -50,5 +53,17 @@ defmodule QPBX.Core.Device do
     |> validate_format(:mac, ~r/\A[0-9a-f]{12}\z/, message: "12 hex digits")
     |> validate_length(:model, max: 100)
     |> unique_constraint(:mac)
+  end
+
+  @doc "The device's keys (`QPBX.Core.DeviceKey`): managed from now on, one key per position."
+  def keys_changeset(device, keys) do
+    device
+    |> cast(%{keys: keys}, [])
+    |> cast_embed(:keys, with: &QPBX.Core.DeviceKey.changeset/2)
+    |> put_change(:keys_managed, true)
+    |> validate_change(:keys, fn :keys, keys ->
+      positions = Enum.map(keys, &(&1.changes[:position] || &1.data.position))
+      if positions == Enum.uniq(positions), do: [], else: [keys: "one key per position"]
+    end)
   end
 end

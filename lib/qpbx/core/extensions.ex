@@ -181,6 +181,23 @@ defmodule QPBX.Core.Extensions do
     end)
   end
 
+  @doc """
+  Sets a device's keys (`QPBX.Core.DeviceKey`: position, extension, label), audited; from now on
+  its config sets them (`[]`: every key cleared).
+  """
+  def save_device_keys(%Scope{kind: :tenant} = scope, device_id, keys, actor)
+      when is_list(keys) do
+    case get_device(scope, device_id) do
+      nil ->
+        {:error, :not_found}
+
+      device ->
+        Scope.run(scope, fn ->
+          device |> Device.keys_changeset(keys) |> Changes.update(actor, "device.keys")
+        end)
+    end
+  end
+
   @doc "A new SIP password for a device; the old one stops working at once."
   def reset_device_password(%Scope{kind: :tenant, tenant_id: tid} = scope, device_id, actor) do
     device =

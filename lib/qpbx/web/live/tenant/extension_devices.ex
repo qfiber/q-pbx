@@ -13,7 +13,7 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
 
   @impl true
   def mount(socket),
-    do: {:ok, assign(socket, secret: nil, device_form: new_form())}
+    do: {:ok, assign(socket, secret: nil, device_form: new_form(), editing: nil, extensions: [])}
 
   @impl true
   def update(assigns, socket) do
@@ -64,6 +64,43 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
      socket
      |> assign(secret: %{username: device.sip_credential.username, password: password})
      |> reload()}
+  end
+
+  # A provisioned phone's keys (QPBX.Core.save_device_keys/4): its next fetch brings them.
+  def handle_event("edit", %{"id" => id}, socket) do
+    {:noreply,
+     assign(socket,
+       editing: Enum.find(socket.assigns.ext.devices, &(&1.id == id)),
+       extensions: Core.list_extensions(socket.assigns.scope)
+     )}
+  end
+
+  def handle_event("cancel", _, socket), do: {:noreply, assign(socket, editing: nil)}
+
+  def handle_event("save_keys", %{"keys" => rows}, socket) do
+    keys =
+      for {n, %{"extension" => ext} = row} <- rows,
+          ext != "",
+          do: %{position: String.to_integer(n), extension: ext, label: row["label"]}
+
+    %{scope: scope, account: actor, editing: device} = socket.assigns
+
+    case Core.save_device_keys(scope, device.id, keys, actor) do
+      {:ok, _} ->
+        {:noreply,
+         socket
+         |> flash(
+           :info,
+           gettext(
+             "Keys saved. The phone gets them at its next fetch, or now with Provision now."
+           )
+         )
+         |> assign(editing: nil)
+         |> reload()}
+
+      {:error, _} ->
+        {:noreply, flash(socket, :error, gettext("Those keys could not be saved."))}
+    end
   end
 
   # A provisioned phone fetches its settings again now (QPBX.Provisioning.provision_now/2).
@@ -179,6 +216,18 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
             <:action :let={d}>
               <.link
                 :if={d.mac}
+                phx-click="edit"
+                phx-target={@myself}
+                phx-value-id={d.id}
+                id={"keys-#{d.id}"}
+                class="btn btn-ghost btn-xs"
+              >
+                <.icon name="hero-squares-2x2" class="size-4" /> {gettext("Keys")}
+              </.link>
+            </:action>
+            <:action :let={d}>
+              <.link
+                :if={d.mac}
                 phx-click="provision_now"
                 phx-target={@myself}
                 phx-value-id={d.id}
@@ -215,6 +264,13 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
               </.link>
             </:action>
           </.live_component>
+
+          <Prov.keys_editor
+            :if={@editing}
+            device={@editing}
+            extensions={@extensions}
+            target={@myself}
+          />
 
           <.form
             for={@device_form}

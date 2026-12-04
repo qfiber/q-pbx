@@ -101,4 +101,60 @@ defmodule QPBX.Web.Tenant.DeviceProvisioningParts do
     </details>
     """
   end
+
+  attr :device, :map, required: true
+  attr :extensions, :list, required: true, doc: "the organization's extensions, for the choices"
+  attr :target, :any, required: true
+
+  @doc "A provisioned phone's keys: per key the extension it watches (a busy lamp) and a label."
+  def keys_editor(assigns) do
+    assigns = assign(assigns, by_position: Map.new(assigns.device.keys, &{&1.position, &1}))
+
+    ~H"""
+    <form
+      id="keys-form"
+      phx-submit="save_keys"
+      phx-target={@target}
+      class="rounded-box border border-base-300 p-4 space-y-3"
+    >
+      <p class="font-medium">
+        {gettext("Keys of %{device}", device: @device.sip_credential.username)}
+      </p>
+      <p class="text-sm text-muted">
+        {gettext(
+          "Each key shows whether that extension is free, ringing or on a call; pressing it calls it. Key 1 stays the phone's line unless you set it."
+        )}
+      </p>
+      <div
+        :for={n <- 1..QPBX.Core.DeviceKey.max_position()}
+        class="grid grid-cols-[4rem_1fr_1fr] items-center gap-2"
+      >
+        <span class="text-sm text-muted">{gettext("Key %{n}", n: n)}</span>
+        <select name={"keys[#{n}][extension]"} class="select select-sm" id={"key-#{n}-extension"}>
+          <option value="">{if n == 1, do: gettext("Line"), else: gettext("None")}</option>
+          <option
+            :for={e <- @extensions}
+            value={e.number}
+            selected={@by_position[n] && @by_position[n].extension == e.number}
+          >
+            {e.number} · {e.name}
+          </option>
+        </select>
+        <input
+          name={"keys[#{n}][label]"}
+          value={@by_position[n] && @by_position[n].label}
+          placeholder={gettext("Label (optional)")}
+          class="input input-sm"
+          maxlength="20"
+        />
+      </div>
+      <div class="flex gap-2">
+        <.button variant="primary" class="btn-sm">{gettext("Save keys")}</.button>
+        <button type="button" class="btn btn-ghost btn-sm" phx-click="cancel" phx-target={@target}>
+          {gettext("Cancel")}
+        </button>
+      </div>
+    </form>
+    """
+  end
 end

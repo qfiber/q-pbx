@@ -11,9 +11,16 @@ defmodule QPBX.Provisioning.Grandstream do
   via (2 HTTPS), P237 config server, P1360 its user name. The export leaves passwords out: P34
   (SIP password) and P1361 (config server password) are Grandstream's long-standing numbers.
 
-  shortcut: the time zone stays the phone's automatic one and keys (BLF, line) are not set yet;
-  both come with task 5-3 (the key mode numbers in the export did not line up).
+  Keys, time and language were found by exporting the phone's configuration before and after
+  changing one key, the time zone and the language: key n (1 to #{6}) has its mode in P(1361+2n)
+  (31 Line, 1 BLF, -1 None), its account in P(1362+2n) (0 Account 1) and its value in
+  P(1464+2n); P64 is the time zone as a POSIX rule; P1362 the language (`en`).
+
+  shortcut: keys 7 to 16 sit in another range (not yet mapped), key labels (descriptions) are not
+  set (their number is not confirmed), and an Arabic organization's phone keeps its automatic
+  language (Grandstream's code for Arabic not confirmed); a further export settles each.
   """
+  alias QPBX.Provisioning.PosixTz
 
   @doc "The XML for a device found by `QPBX.Core.provisioning_device/1`."
   @spec config(map(), String.t()) :: String.t()
@@ -57,7 +64,33 @@ defmodule QPBX.Provisioning.Grandstream do
       {"P237", prov_path(base_url)},
       {"P1360", "phone"},
       {"P1361", d.device.prov_secret}
-    ]
+    ] ++ time_and_language(d.tenant) ++ keys(d.device)
+  end
+
+  defp time_and_language(tenant) do
+    tz = PosixTz.rule(tenant.timezone)
+    lang = if tenant.locale == "en", do: "en"
+
+    for {p, v} <- [{"P64", tz}, {"P1362", lang}], v, do: {p, v}
+  end
+
+  # Keys Q-PBX manages: all six set (a key cleared in the portal is cleared on the phone); key 1
+  # stays the account's line key unless it is set. Keys never set here: the phone keeps its own.
+  defp keys(%{keys_managed: false}), do: []
+
+  defp keys(device) do
+    by_position = Map.new(device.keys, &{&1.position, &1})
+
+    Enum.flat_map(1..QPBX.Core.DeviceKey.max_position(), fn n ->
+      {mode, value} =
+        case by_position[n] do
+          %{extension: ext} -> {"1", ext}
+          nil when n == 1 -> {"31", ""}
+          nil -> {"-1", ""}
+        end
+
+      [{"P#{1361 + 2 * n}", mode}, {"P#{1362 + 2 * n}", "0"}, {"P#{1464 + 2 * n}", value}]
+    end)
   end
 
   # Grandstream takes the path without the scheme ("portal.example.com/prov").

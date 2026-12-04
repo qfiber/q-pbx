@@ -18,7 +18,22 @@ defmodule QPBX.Web.Api.Schemas do
   defp extras(_), do: %{}
 
   @extra_props %{
-    Device => %{sip_username: %{type: ["string", "null"]}},
+    Device => %{
+      sip_username: %{type: ["string", "null"]},
+      keys: %{
+        type: "array",
+        description: "a provisioned phone's keys: each a busy lamp on an extension",
+        items: %{
+          type: "object",
+          required: ["position", "extension"],
+          properties: %{
+            position: %{type: "integer", minimum: 1, maximum: QPBX.Core.DeviceKey.max_position()},
+            extension: %{type: "string", description: "an extension number"},
+            label: %{type: ["string", "null"], maxLength: 20}
+          }
+        }
+      }
+    },
     User => %{role: %{type: "string", enum: ["tenant_admin", "tenant_user"]}},
     ApiKey => %{kind: %{type: "string", enum: ["tenant", "platform"]}},
     RingGroup => %{

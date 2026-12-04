@@ -1126,6 +1126,12 @@ Kamailio gets its real config.
   registered address (`Edge.check_sync/2`); a lab phone receives it. The devices part of the
   extension page is its own LiveComponent (`ExtensionDevices`). Still to do: BLF keys and time
   zone (from a second exported configuration); "Provision now" on the real phone.
+  Keys and time (2026-12-04, from the owner's GRP2612G exported before and after one change
+  each): a provisioned phone's keys 1 to 6 in the portal ("Keys" on a device) and
+  `PUT /v1/devices/{id}/keys`, BLF on an extension, key 1 the line; the organization's time zone
+  as a POSIX rule (`Provisioning.PosixTz`, from tzdata: Israel's Thursday 26:00 written as Friday
+  02:00:00, as the phone writes it); English organizations' language. Not yet: keys 7 to 16, key
+  labels on the phone, the Arabic language code (each needs one more export).
 
 - Sizing (done, 2026-12-03, before 4-26): measured on 1 vCPU / 1 GB (Debian 13, no swap). The
   installer works (peak 742 MB), the call suite passes 52/53 (one recording check slower than

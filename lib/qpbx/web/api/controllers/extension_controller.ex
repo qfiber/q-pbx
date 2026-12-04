@@ -77,6 +77,21 @@ defmodule QPBX.Web.Api.ExtensionController do
         response: {:raw, @with_password}
       )
 
+  def operation(:device_keys),
+    do:
+      op(
+        "Extensions",
+        "Set a provisioned phone's keys (busy lamps); its next fetch brings them",
+        "write",
+        :tenant,
+        body: %{
+          type: "object",
+          required: ["keys"],
+          properties: %{keys: Schemas.of(Device, "Device").properties.keys}
+        },
+        response: @device
+      )
+
   def operation(:provision_device),
     do:
       op(
@@ -159,6 +174,13 @@ defmodule QPBX.Web.Api.ExtensionController do
 
   def delete_device(conn, %{"id" => id}),
     do: reply(conn, Core.delete_device(scope(conn), id, actor(conn)), 204)
+
+  def device_keys(conn, %{"id" => id, "keys" => keys}) when is_list(keys) do
+    with {:ok, _} <- Core.save_device_keys(scope(conn), id, keys, actor(conn)),
+         do: data(conn, Core.get_device(scope(conn), id))
+  end
+
+  def device_keys(_conn, _), do: bad_request({:error, "keys: a list"})
 
   # 202: the phone was told; it fetches and applies its settings on its own.
   def provision_device(conn, %{"id" => id}) do

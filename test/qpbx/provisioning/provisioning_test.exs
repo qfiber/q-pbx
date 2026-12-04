@@ -118,4 +118,58 @@ defmodule QPBX.ProvisioningTest do
     other = Core.scope_for(user_fixture(tenant_fixture(), "tenant_admin"))
     assert Provisioning.fetches(other, dev.id) == []
   end
+
+  test "keys: never set, the phone keeps its own; set, all six (BLF, key 1 the line, the rest none)",
+       %{scope: scope, dev: dev} do
+    {:ok, xml} = Provisioning.fetch(req(%{}))
+    refute xml =~ "<P1363>"
+
+    assert {:error, %Ecto.Changeset{}} =
+             Core.save_device_keys(
+               scope,
+               dev.id,
+               [%{position: 2, extension: "102"}, %{position: 2, extension: "103"}],
+               @actor
+             )
+
+    # A key watches an extension: a feature code is refused.
+    assert {:error, %Ecto.Changeset{}} =
+             Core.save_device_keys(scope, dev.id, [%{position: 4, extension: "*8"}], @actor)
+
+    {:ok, _} =
+      Core.save_device_keys(
+        scope,
+        dev.id,
+        [%{position: 2, extension: "102", label: "Reception"}],
+        @actor
+      )
+
+    {:ok, xml} = Provisioning.fetch(req(%{}))
+    # Key 1: the line; key 2: BLF on 102 (account 1); key 3: none.
+    for {p, v} <- [
+          {"P1363", "31"},
+          {"P1364", "0"},
+          {"P1365", "1"},
+          {"P1366", "0"},
+          {"P1468", "102"},
+          {"P1367", "-1"}
+        ],
+        do: assert(xml =~ "<#{p}>#{v}</#{p}>", "#{p} should be #{v}")
+
+    # Cleared in the portal: cleared on the phone.
+    {:ok, _} = Core.save_device_keys(scope, dev.id, [], @actor)
+    {:ok, xml} = Provisioning.fetch(req(%{}))
+    assert xml =~ "<P1365>-1</P1365>" and xml =~ "<P1363>31</P1363>"
+  end
+
+  test "the organization's time zone as a POSIX rule; English: the language", %{dev: dev} do
+    t = QPBX.Repo.get!(QPBX.Core.Tenant, dev.tenant_id)
+    Repo.update!(Ecto.Changeset.change(t, timezone: "Europe/London", locale: "en"))
+    {:ok, xml} = Provisioning.fetch(req(%{}))
+
+    if File.exists?("/usr/share/zoneinfo/Europe/London"),
+      do: assert(xml =~ "<P64>GMT0BST,M3.5.0/01:00:00,M10.5.0/02:00:00</P64>")
+
+    assert xml =~ "<P1362>en</P1362>"
+  end
 end

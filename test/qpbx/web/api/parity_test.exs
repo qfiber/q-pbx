@@ -182,6 +182,7 @@ defmodule QPBX.Web.Api.ParityTest do
       "add_device" => "POST /v1/extensions/:extension_id/devices",
       "reset_device" => "POST /v1/devices/:id/reset-password",
       "provision_now" => "POST /v1/devices/:id/provision",
+      "save_keys" => "PUT /v1/devices/:id/keys",
       "delete_device" => "DELETE /v1/devices/:id"
     },
     "tenant/extensions_live" => %{"save" => "POST /v1/extensions"},

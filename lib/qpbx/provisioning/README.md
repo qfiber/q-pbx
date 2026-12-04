@@ -34,6 +34,12 @@ password) on the organization's SIP domain over TLS 5061 with SRTP offered, NAT 
 20 s, registration every 5 minutes (a TLS phone does not notice Kamailio restarting), the
 organization's voicemail code and MWI, and the config server with the phone's own
 password. P-values checked against a GRP2612G's exported configuration (firmware 1.0.9.78);
-the module lists them. shortcut: time zone and keys come with task 5-3.
+the module lists them. The organization's time zone as a POSIX rule (P64, `PosixTz` from the
+system tzdata, written the way the phone writes its own), English organizations' language (P1362).
+Keys (`Core.DeviceKey`, positions 1 to 6): a device whose keys were never set keeps the phone's
+own; once set, all six are written (BLF on an extension, key 1 the line, the rest none), so a key
+cleared in the portal is cleared on the phone. Found by exporting a GRP2612G's configuration
+before and after one change each. shortcut: keys 7 to 16 (another P range), key labels and the
+Arabic language code are not set yet (not confirmed by an export).
 
 **Events:** none yet.

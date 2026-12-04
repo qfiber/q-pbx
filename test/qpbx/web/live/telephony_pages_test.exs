@@ -52,6 +52,19 @@ defmodule QPBX.Web.TelephonyPagesTest do
       {:ok, view, _} = live(conn, ~p"/app/extensions/#{ext.id}")
       view |> element("#provision-#{dev.id}") |> render_click()
       assert render(view) =~ "is not registered"
+
+      # Its keys: key 2 a busy lamp on this extension.
+      view |> element("#keys-#{dev.id}") |> render_click()
+      assert has_element?(view, "#keys-form")
+
+      view
+      |> form("#keys-form", keys: %{"2" => %{"extension" => "151", "label" => "Desk"}})
+      |> render_submit()
+
+      assert render(view) =~ "Keys saved"
+
+      assert [%{position: 2, extension: "151", label: "Desk"}] =
+               Core.get_device(scope, dev.id).keys
     end
 
     test "create an extension, add a device, see its password once", %{conn: conn, tenant: t} do

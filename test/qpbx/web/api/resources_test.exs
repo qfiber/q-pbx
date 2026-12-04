@@ -440,6 +440,22 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert {409, %{"error" => %{"code" => "not_registered"}}} =
                api(k, :post, "/v1/devices/#{desk}/provision")
 
+      assert {200,
+              %{
+                "data" => %{
+                  "keys" => [%{"position" => 2, "extension" => "101"}],
+                  "keys_managed" => true
+                }
+              }} =
+               api(k, :put, "/v1/devices/#{desk}/keys", %{
+                 keys: [%{position: 2, extension: "101"}]
+               })
+
+      assert {422, _} =
+               api(k, :put, "/v1/devices/#{desk}/keys", %{
+                 keys: [%{position: 9, extension: "101"}]
+               })
+
       assert {404, _} = api(k, :post, "/v1/devices/#{Ecto.UUID.generate()}/provision")
       assert {204, nil} = api(k, :delete, "/v1/devices/#{desk}")
       assert {204, nil} = api(k, :delete, "/v1/devices/#{did}")

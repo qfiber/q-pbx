@@ -23,6 +23,7 @@ defmodule QPBX.Core do
       SipCredential,
       Extension,
       Device,
+      DeviceKey,
       Trunk,
       TrunkAddress,
       Did,
@@ -536,6 +537,7 @@ defmodule QPBX.Core do
   defdelegate delete_device(scope, device_id, actor), to: Extensions
   defdelegate reset_device_password(scope, device_id, actor), to: Extensions
   defdelegate get_device(scope, device_id), to: Extensions
+  defdelegate save_device_keys(scope, device_id, keys, actor), to: Extensions
 
   @doc "The device fetching its config as `mac`, with what the config needs (`QPBX.Provisioning`)."
   defdelegate provisioning_device(mac), to: QPBX.Core.Provisioned, as: :for_mac
