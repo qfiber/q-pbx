@@ -99,6 +99,14 @@ try:
     check("101 calls 102: answered", r["status"] == "200", r["status"])
     check("…102 sees the caller as extension 101", got and "<sip:101@" in got[0]["from"], got[0]["from"] if got else "nothing")
 
+    # Registrations survive a Kamailio restart (kamailio.location): 102 is reached without
+    # registering again.
+    ssh("sudo systemctl restart kamailio")
+    time.sleep(8)
+    r = do(cmd="call", **{"from": "p101", "to": "102"})
+    seen("p102")
+    check("after a Kamailio restart 102 is still reached without registering again", r["status"] == "200", r["status"])
+
     do(cmd="mode", name="p102", mode="busy")
     r = do(cmd="call", **{"from": "p101", "to": "102"})
     check("102 busy: the caller hears busy (486)", r["status"] == "486", r["status"])

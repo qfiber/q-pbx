@@ -125,6 +125,9 @@ register again within seconds (`registered` again). A phone that never comes bac
 - In-dialog requests from outside may only go to FreeSWITCH (anti-relay rule).
 - Kamailio `$var(...)` cannot hold "no value": test htable entries and headers directly.
 - `$shtinc` does not create a missing key: set it to 0 first.
+- Registrations are written through to the table `kamailio.location` (usrloc `db_mode` 1; the
+  one table Kamailio writes) and loaded at start, so a restart leaves every UDP phone reachable;
+  TCP and TLS phones still reconnect themselves (their old connection is gone).
 - A REGISTER replaces the login's older contacts (`save("location", "0x04")`): one login
   is one device, and a stale contact would be forked to, holding a busy or redirect from the
   real device until the stale branch times out.

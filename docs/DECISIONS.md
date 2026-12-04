@@ -2,6 +2,16 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-04: Phone registrations survive a Kamailio restart
+
+What: usrloc writes every registration through to `kamailio.location` (db_mode 1) and loads
+the table at start; the Kamailio role may write that one table.
+Why: every release that restarted Kamailio left phones unreachable until they registered
+again (in production 1 of 11 back after 7 minutes; desk phones up to an hour).
+Rejected: db_mode 2 (write-back on a timer: a crash loses the last minute of registrations);
+db_mode 3 (database only: a query per call lookup); shorter registration times on phones
+(more traffic, and not ours to set on every phone).
+
 ## 2026-12-03: Everyone passes the human check; skipping the sign-in limits is its own scope
 
 What: the login, 2FA and setup forms show the human check to every address. An address is

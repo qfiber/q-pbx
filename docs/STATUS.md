@@ -1019,6 +1019,10 @@ Kamailio gets its real config.
   one-time links out of the logs, ECDHE-only TLS 1.2, Erlang on loopback; sign-in limits as
   their own firewall scope, the human check for everyone. Breached-password checks are left to
   an outside provider later.
+- Phone registrations kept across Kamailio restarts (2026-12-04): usrloc writes through to
+  `kamailio.location` and loads it at start. Lab: a phone reached without registering again
+  right after a restart (`phase2-calls.py` 30/30; before the change the same check got 480 and
+  the rest of the run failed).
 
 - Sizing (done, 2026-12-03, before 4-26): measured on 1 vCPU / 1 GB (Debian 13, no swap). The
   installer works (peak 742 MB), the call suite passes 52/53 (one recording check slower than
@@ -1275,78 +1279,12 @@ Kamailio gets its real config.
 
 ## Next
 
-- Review of phase 1 and answers to the open points in the phase 1 report.
-- Phase 1b: security items marked "1b" in the security plan, before phase 2.
-- 1b-1 Server-side sessions (done): `user_sessions` (token hash only, RLS), checked on every
-  request and LiveView event plus every 30 s; 15 min idle (configurable lower only) and 12 h
-  maximum; sweeper every 30 s; revocation on password or 2FA change, from the new account page
-  ("Sessions": list, sign out one, sign out everywhere else) and by logout; revoked sessions'
-  live pages get a disconnect broadcast; idle warning 2 minutes before the end; secure,
-  HTTP-only cookie holding only the token. New CI check: translations complete, no fuzzy
-  guesses (it caught a wrong Arabic label). 13 new tests (80 total).
-- 1b-2 2FA mandatory for tenant admins (done): they are sent to enrolment at login and cannot
-  skip it; tenant users still may. `QPBX.Core.totp_optional?/1`. 2 new tests (82 total).
-- 1b-3 Login protection (done): per-IP failure counter in the database (`login_failures`):
-  5 failures block 1 h, 5 more 24 h, strikes forgotten after 24 quiet hours; failures are wrong
-  passwords or unknown emails, wrong 2FA codes, bad setup links and failed checks; blocked IPs
-  get HTTP 429; accounts are never locked (5 failures write an `account.login_failures_alert`
-  audit entry); IPs on the platform HTTPS/all allowlist are exempt. Human check on login and
-  setup pages (`QPBX.Web.Captcha`): built-in proof of work (default, ALTCHA format, single use,
-  5 min), Cloudflare Turnstile, Friendly Captcha v2, Captcha.eu, or none; an outage of an
-  outside service lets attempts through (logged), a rejected key does not. Ansible:
-  `qpbx_captcha_provider`, `qpbx_captcha_site_key`, `qpbx_captcha_secret`. 18 new tests (100).
-- 1b-4 Row-level security in force (done): `QPBX.Core.Scope` (platform or tenant) assigned at
-  login for every request and live page; tenant-facing reads (`list_users/1`, `my_tenant/1`,
-  `list_my_sessions/1`) run inside the tenant scope on top of their own filters; RLS added on
-  `tenants` (own row only). Tests prove an unfiltered query in a tenant scope sees only that
-  tenant's users, tenant row and sessions, and cannot write another tenant's rows. 4 new
-  tests (104).
-- 1b-5 Database roles (done): `qpbx_owner` owns the database and schema and runs migrations
-  (`MIGRATION_DATABASE_URL`, start-up step only); the app connects as `qpbx` with data rights
-  only; `audit_logs` is insert/select only for the app (migration plus grants that skip it);
-  `pg_hba` allows the two roles over TCP on localhost with scram, `postgres` only by local
-  peer. Existing installs are converted in place (`REASSIGN OWNED`); new secrets are added to
-  `secrets.json` without touching existing ones. Verified in the lab: the app role cannot
-  update or delete audit entries, create or drop tables; remote superuser login refused.
-- 1b-6 Key provider (done): `QPBX.Core.KeyProvider` gives the vault its master key at start-up:
-  `local` (default, from the root-only secrets file) or `aws_kms` (only a KMS-wrapped copy on
-  the server, unwrapped with a signed KMS `Decrypt` bound to Q-PBX by an encryption context).
-  Ansible switches an existing server without re-encrypting anything (wrap the same key,
-  restart, check health, then remove the plain key, only with `qpbx_kms_key_backed_up: true`).
-  Tested against `local-kms` (an AWS KMS-compatible server): the same 8 TOTP secrets decrypt
-  before, under KMS and after switching back; no plain key left on the server; second run
-  `changed=0`. Found and fixed on the way: a rewrite of `secrets.json` left it
-  world-readable (0644) for a few minutes in the lab; it is now forced to 0600 every run.
-  4 new tests (108).
-- 1b-7 Temporary data in memory (done): the app's `TMPDIR` and `PLUG_TMPDIR` are
-  `/run/qpbx/tmp` (tmpfs, 0700, app only); nginx buffers request bodies and proxied responses
-  in `/run/nginx/{body,proxy}` (tmpfs, 0700, www-data). Verified in the lab: a 3 MB request is
-  buffered under `/run/nginx/body`. Fixed on the way: nginx created those folders as `nobody`
-  (now named `www-data`), and its file-handle limit was 1024 (now 65536).
-- 1b-8 Least privilege (done): hardening drop-ins for Kamailio (no capabilities, read-only
-  system, `systemd-analyze security` 9.2 -> 1.9) and PostgreSQL (now starts as `postgres`,
-  9.6 -> 1.9); acme.sh runs as `qpbx-acme` (state 0700, webroot readable by nginx, code
-  root-owned), and a root-owned path unit (`qpbx-tls.path`) reloads nginx and Kamailio when
-  certificate files change. Existing installs are migrated (file ownership, acme.sh's saved
-  webroot). Verified in the lab: per_host and wildcard issue and forced renewals as
-  `qpbx-acme`, picked up live on 443 and 5061; tenant certificates 0640 for Kamailio; only
-  base system daemons run as root (systemd, journald, logind, udevd, sshd, getty,
-  unattended-upgrades, qemu guest agent); every Q-PBX-related unit rates "OK". Fixed on the
-  way: the nginx switch had left the ACME webroot where nginx could not read it.
-- 1b-9 Sobelow in CI (done): `mix sobelow --config` fails CI on any finding. It found a
-  missing Content-Security-Policy: added `QPBX.Web.CSP` (scripts only from the site plus the
-  configured human-check provider, no inline scripts or eval, no framing, forms to the site
-  only); the inline theme script moved to `/theme.js`. Three false positives are skipped with
-  their reasons in the code. Browser Done-when checks still pass under the CSP. 3 new tests (111).
-- 1b-10 Lab verification (done), `lab/done-when/phase1b.mjs`, browser through an SSH SOCKS
-  proxy so the portal sees a non-allowlisted client: see results below. Added on the way: CLI
-  `QPBX.Release.revoke_sessions/1`, `qpbx_session_idle_timeout` (lower only), the missing
-  Firewall link in the platform menu (an unchecked edit in P1-08 had silently not applied).
-  CI had been red since 1b-4 (a formatting slip, then a boundary export): fixed and green.
-- Done after the phase 1 review: nginx in front (non-root, real client IP, optional
-  ModSecurity), FreeSWITCH modules added (G.729, Opus/MP3 recording, loopback, CDR spool; all
-  load in the lab), languages moved to one config list, firewall and plan forms now clear
-  after a save (live validation added).
+- Watch production through the go-live period (4-29, from 2026-12-03); a test fax there.
+- D-6: R2 lock rules (the owner adds them, then a throwaway snapshot proves a delete is
+  refused); an append-only SFTP target (rest-server `--append-only`).
+- D-1 (a real Grandstream phone) and D-8 (the voice prompts' license) need the owner.
+- Breached-password checks through an outside provider (later).
+- Later phases: the spec's additions (more MFA kinds, OIDC sign-in, an MCP server, AI).
 
 ## Phase 4 task breakdown (approved 2026-11-28)
 

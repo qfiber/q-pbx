@@ -141,6 +141,7 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 | `node lab/done-when/admin-pages.mjs <vm-ip>` | Admin pages by address through nginx (an entry refused for shutting its maker out; the platform login, a platform admin's cookie and a platform key get 404 from an address not allowed; company portals unaffected) and a company portal's live page on its own address |
 | `node lab/done-when/portal-shots.mjs <vm-ip>` | Portal screenshots for design review (desktop and phone, light and dark, English and Arabic) into `~/.local/share/qpbx-lab/work/shots` |
 | `lab/tools/sip_register.py <ip> <user> <domain> <password>` | Test a SIP registration against the lab |
+| `lab/tools/security_scan.py <vm-ip> [--skip-zap] [--skip-sip]` | Lab only, never production: ZAP (portal baseline, active scan of `/v1` from its OpenAPI with a throwaway tenant's key; `podman pull ghcr.io/zaproxy/zaproxy:stable`) and SIPVicious (`svmap`, `svwar`, `svcrack`; `pipx install sipvicious`); reports in `~/.local/share/qpbx-lab/work/scan/` |
 | `lab/load/load.py <vm-ip> <backup-ip> [--calls 120] [--rate 4] [--seconds 90]` | Load test: that many concurrent bridged calls with two-way G.711 audio from SIPp on the backup VM (a throwaway tenant, removed after); CPU, memory and call quality |
 | `cd ansible && ansible-lint` | Lint the playbook and roles |
 | `scripts/check_module_docs.sh <base>` | Fails if an area's public API module changed without its `README.md` |

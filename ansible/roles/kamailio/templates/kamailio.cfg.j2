@@ -126,7 +126,10 @@ modparam("presence_xml", "force_dummy_presence", 1)
 modparam("presence_dialoginfo", "force_dummy_dialog", 1)
 
 # Registrations in memory, one location table across tenants (address of record user@domain).
-modparam("usrloc", "db_mode", 0)
+# Registrations are written through to kamailio.location and loaded at start: a restart
+# keeps every phone reachable (TCP and TLS phones still reconnect on their own).
+modparam("usrloc", "db_url", DBURL)
+modparam("usrloc", "db_mode", 1)
 modparam("usrloc", "use_domain", 1)
 modparam("usrloc", "nat_bflag", FLB_NATB)
 modparam("registrar", "received_avp", "$avp(RECEIVED)")
