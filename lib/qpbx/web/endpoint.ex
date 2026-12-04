@@ -30,6 +30,11 @@ defmodule QPBX.Web.Endpoint do
     websocket: [connect_info: [:peer_data, :x_headers, session: @session_options]],
     longpoll: [connect_info: [:peer_data, :x_headers, session: @session_options]]
 
+  # Every response, static files and the API included (pages get more from
+  # put_secure_browser_headers): no type sniffing, nothing loaded or opened cross-site, no
+  # camera, microphone or location (a web softphone would need the microphone).
+  plug :security_headers
+
   # Serve at "/" the static files from "priv/static" directory.
   #
   # When code reloading is disabled (e.g., in production),
@@ -80,4 +85,13 @@ defmodule QPBX.Web.Endpoint do
   def log_level(%Plug.Conn{path_info: ["alerts", "ack", _ | _]}), do: false
   def log_level(%Plug.Conn{path_info: ["v1", "voicemail-audio", _ | _]}), do: false
   def log_level(%Plug.Conn{}), do: :info
+
+  @security_headers [
+    {"x-content-type-options", "nosniff"},
+    {"cross-origin-resource-policy", "same-origin"},
+    {"cross-origin-opener-policy", "same-origin"},
+    {"permissions-policy", "camera=(), microphone=(), geolocation=()"}
+  ]
+
+  defp security_headers(conn, _opts), do: Plug.Conn.merge_resp_headers(conn, @security_headers)
 end

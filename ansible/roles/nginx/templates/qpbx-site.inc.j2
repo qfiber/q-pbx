@@ -8,7 +8,7 @@
   ssl_session_cache shared:SSL:10m;
   ssl_session_tickets off;
 
-  add_header Strict-Transport-Security "max-age=63072000" always;
+  # HSTS comes from the app (force_ssl), on every response it sends; one header, not two.
   # Small bodies everywhere; the uploads below get what the app accepts, plus a little.
   # (Uploads in the portal go over its WebSocket, in small pieces.)
   client_max_body_size 1m;

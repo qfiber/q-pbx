@@ -86,7 +86,7 @@ try:
 
     if "--skip-sip" not in sys.argv:
         print("SIPVicious svmap...", flush=True)
-        print(sv("svmap", f"{VM}:5060").strip()[-600:], flush=True)
+        print(sv("svmap", "-p5060", VM).strip()[-600:], flush=True)
         print("SIPVicious svwar (extensions 100-300 on the scan tenant's domain)...", flush=True)
         out = sv("svwar", "-e100-300", "-m", "REGISTER", f"--domain={setup['domain']}", VM)
         print(out.strip()[-800:], flush=True)

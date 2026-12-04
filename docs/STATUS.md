@@ -1023,6 +1023,15 @@ Kamailio gets its real config.
   `kamailio.location` and loads it at start. Lab: a phone reached without registering again
   right after a restart (`phase2-calls.py` 30/30; before the change the same check got 480 and
   the rest of the run failed).
+- Scans of the lab (2026-12-04, `lab/tools/security_scan.py`): ZAP's active scan of `/v1` with a
+  tenant key found no injection, no cross-tenant access and no leaking errors; SIPVicious could
+  not tell extensions from non-extensions (every REGISTER is challenged alike), found no password
+  in its list, and the server names itself only "Q-PBX". ZAP's header findings fixed: every
+  response (pages, static files, the API) now carries `nosniff`, same-origin
+  `Cross-Origin-Resource-Policy` and `-Opener-Policy` and a `Permissions-Policy` without
+  camera, microphone or location (an endpoint plug), and HSTS once (the app's; nginx's copy
+  removed). Left on purpose: `style-src 'unsafe-inline'` (LiveView's transitions), no
+  `Cross-Origin-Embedder-Policy` (it would block the outside human-check providers).
 
 - Sizing (done, 2026-12-03, before 4-26): measured on 1 vCPU / 1 GB (Debian 13, no swap). The
   installer works (peak 742 MB), the call suite passes 52/53 (one recording check slower than
