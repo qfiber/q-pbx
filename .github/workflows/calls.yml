@@ -4,14 +4,24 @@ name: Call tests
 # container (ci/calls/). Spec: register, internal call, inbound number, outbound with limits and
 # failover, voicemail, two tenants with the same extension numbers.
 
+# Skipped when a change touches only what no call goes through: docs, the portal's pages and
+# their assets and translations, unit tests and lab scripts (ci.yml still runs those). The API
+# stays in: the suite sets everything up through /v1.
 on:
   push:
     branches: [main]
-    # Changes to Markdown only (the plan, spec, status, READMEs) need no build or tests.
-    paths-ignore: ["**/*.md"]
+    paths-ignore: &not-calls
+      - "**/*.md"
+      - "docs/**"
+      - "lab/**"
+      - "test/**"
+      - "assets/**"
+      - "priv/gettext/**"
+      - "priv/static/**"
+      - "lib/qpbx/web/live/**"
+      - "lib/qpbx/web/components/**"
   pull_request:
-    # Changes to Markdown only (the plan, spec, status, READMEs) need no build or tests.
-    paths-ignore: ["**/*.md"]
+    paths-ignore: *not-calls
 
 permissions:
   contents: read

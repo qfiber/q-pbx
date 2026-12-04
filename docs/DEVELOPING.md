@@ -180,7 +180,10 @@ GitHub Actions: `.github/workflows/ci.yml` runs every check above on pushes and 
 `.github/workflows/packages.yml` builds the `.deb` packages as downloadable artifacts;
 `.github/workflows/calls.yml` runs the call tests (`ci/calls/test.sh`) with the packages built
 from the commit (FreeSWITCH from a cache keyed on `packaging/freeswitch/`). A push that changes
-only Markdown files (plan, spec, status, READMEs) runs none of them.
+only Markdown files (plan, spec, status, READMEs) runs none of them. The call tests (about 20
+minutes) are also skipped when a change touches only the portal's pages
+(`lib/qpbx/web/live/`, `lib/qpbx/web/components/`), assets, translations, unit tests, lab
+scripts or docs; the API stays in, since the suite sets everything up through `/v1`.
 
 ## Server install (Ansible)
 
