@@ -5,14 +5,19 @@ defmodule QPBX.Core.TLS do
   post-quantum first. `groups/0` offers the hybrid X25519MLKEM768 first and the classic groups
   after it, so a server without ML-KEM still connects (X25519, no extra round trip). OTP's own
   default offers X25519 first and never reaches ML-KEM. The server side (nginx, Kamailio) uses
-  the same order (`qpbx_tls_groups` in Ansible).
+  the same order (`qpbx_tls_groups` in Ansible). Only the groups this system's crypto has are
+  offered: built against an OpenSSL without ML-KEM, it is the classic ones (naming one it lacks
+  would break the connection instead of falling back).
   """
 
   @groups [:x25519mlkem768, :x25519, :secp256r1, :secp384r1]
 
   @doc "The key exchange groups for a TLS client, post-quantum first (`supported_groups`)."
   @spec groups() :: [atom()]
-  def groups, do: @groups
+  def groups do
+    available = :ssl.groups()
+    Enum.filter(@groups, &(&1 in available))
+  end
 
   @doc """
   `:ssl` options for a client to `host`: verified against the system's authorities, by its name
@@ -26,7 +31,7 @@ defmodule QPBX.Core.TLS do
       server_name_indication: String.to_charlist(host),
       depth: 10,
       customize_hostname_check: [match_fun: :public_key.pkix_verify_hostname_match_fun(:https)],
-      supported_groups: @groups
+      supported_groups: groups()
     ]
   end
 end
