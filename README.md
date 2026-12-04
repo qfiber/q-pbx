@@ -63,6 +63,8 @@ and rolls itself back if a health check fails.
 - Trunks by IP or registration, carrier failover, outbound routes, emergency routes
 - Recording per organization, route or extension, encrypted at rest; search, and retention per plan
 - Voicemail to email, message lights, busy lamps (BLF)
+- Grandstream GRP26xx desk phones set themselves up from the server: the account over TLS,
+  busy-lamp keys with labels, time zone and language; "Provision now" sends a change at once
 - Dial rules (who may call what) and incoming rules (who may call in)
 
 **Fax**
@@ -97,7 +99,7 @@ and rolls itself back if a health check fails.
 
 ## Coming after 1.0
 
-Phone auto-provisioning (Grandstream first), each call's path on its record and reports,
+More phones to provision (Grandstream adapters, Yealink, Fanvil), each call's path on its record and reports,
 queues and conferencing, email-to-fax, a flow builder and CRM links, failover to a standby
 server in another location, resellers with white-label branding, billing, single sign-on, and
 AI integrations.
