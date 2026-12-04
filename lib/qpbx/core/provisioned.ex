@@ -41,10 +41,16 @@ defmodule QPBX.Core.Provisioned do
 
   @doc """
   The device that fetches as `mac` (12 lowercase hex digits), with what its config needs:
-  `%{device, extension, tenant, username, password}`; nil when no device has that MAC.
+  `%{device, extension, tenant, username, password, voicemail_code}`; nil when no device has
+  that MAC.
   """
   @spec for_mac(String.t()) :: map() | nil
   def for_mac(mac) when is_binary(mac) do
+    with %{tenant: t} = d <- device_by_mac(mac),
+         do: Map.put(d, :voicemail_code, QPBX.Core.FeatureCodes.codes_of(t.id)["voicemail"])
+  end
+
+  defp device_by_mac(mac) do
     Repo.one(
       from d in Device,
         join: c in SipCredential,

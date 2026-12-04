@@ -1098,8 +1098,12 @@ Kamailio gets its real config.
   certificate name: a simplification of the breakdown's `prov.<domain>`). Devices with a MAC keep
   their SIP password encrypted and get their own fetch password and a 7-day first-fetch window
   (`Core.Provisioned`); HTTP Basic over HTTPS; 30 fetches a minute per address, 6 per MAC; every
-  fetch logged (`provisioning_logs`). The Grandstream template sets only the config server so
-  far (5-2 waits for an exported GRP2612G configuration).
+  fetch logged (`provisioning_logs`). Lab: through nginx, first fetch 200, with its password 200,
+  afterwards without it 401, wrong password 401, unknown MAC 404, each logged.
+- 5-2 GRP26xx template (in progress, 2026-12-04): account 1 over TLS with SRTP offered, keep-alive,
+  voicemail code and MWI, the config server with the phone's password; P-values checked against
+  the owner's exported GRP2612G configuration. Waiting for the real phone's test (factory reset,
+  then the config server set by hand).
 
 - Sizing (done, 2026-12-03, before 4-26): measured on 1 vCPU / 1 GB (Debian 13, no swap). The
   installer works (peak 742 MB), the call suite passes 52/53 (one recording check slower than

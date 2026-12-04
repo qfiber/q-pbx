@@ -24,7 +24,10 @@ fetch with its result: `ok`, `first_fetch`, `password_needed`, `wrong_password`,
 MAC (429) before this, and does not log those (a flood would fill the table).
 
 **Templates:** `Grandstream` writes the P-value XML (`<gs_provision>`, `cfg<mac>.xml`), which
-the phone applies without a reboot. shortcut: only the config server path (P237) so far; the
-account, NAT, time and key settings come with task 5-2.
+the phone applies without a reboot: account 1 is the device's extension (its login and kept
+password) on the organization's SIP domain over TLS 5061 with SRTP offered, NAT keep-alive every
+20 s, the organization's voicemail code and MWI, and the config server with the phone's own
+password. P-values checked against a GRP2612G's exported configuration (firmware 1.0.9.78);
+the module lists them. shortcut: time zone and keys come with task 5-3.
 
 **Events:** none yet.

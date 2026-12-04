@@ -55,6 +55,20 @@ defmodule QPBX.ProvisioningTest do
        %{dev: dev} do
     assert {:ok, xml} = Provisioning.fetch(req(%{}))
     assert xml =~ "<mac>000b82123456</mac>" and xml =~ "<P237>portal.example.test/prov</P237>"
+    d = Core.provisioning_device("000b82123456")
+    # The account: its login and kept password, the organization's domain over TLS, voicemail.
+    for {p, v} <- [
+          {"P35", "101"},
+          {"P36", "101"},
+          {"P34", d.password},
+          {"P47", d.tenant.sip_domain <> ":5061"},
+          {"P130", "2"},
+          {"P33", "*97"},
+          {"P99", "1"},
+          {"P212", "2"},
+          {"P1361", d.device.prov_secret}
+        ],
+        do: assert(xml =~ "<#{p}>#{v}</#{p}>", "#{p} should be #{v}")
 
     secret = Repo.reload!(dev).prov_secret
     assert {:error, :unauthorized} = Provisioning.fetch(req(%{password: "guess"}))
