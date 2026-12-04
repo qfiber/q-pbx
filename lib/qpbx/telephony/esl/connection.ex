@@ -28,9 +28,9 @@ defmodule QPBX.Telephony.ESL.Connection do
   @doc "Runs a dialplan application on a channel (async); the result arrives as CHANNEL_EXECUTE_COMPLETE with Application-UUID = `event_uuid`."
   def execute(uuid, app, arg, event_uuid, opts \\ []) do
     # `lock: true` (FreeSWITCH event-lock): this application waits for the ones sent before it
-    # to finish. Needed for a fixed sequence such as prompt then hangup, which would otherwise
-    # hang up at once; not for applications that something must be able to interrupt
-    # (recording a message, hold music while parked).
+    # to finish. Needed for every fixed sequence (prompt then hangup, greeting then recording):
+    # without it the next one starts inside the running one. Stopping a running one (a recording,
+    # hold music while parked) goes through the API (uuid_break), which the lock does not hold.
     headers =
       [
         {"call-command", "execute"},

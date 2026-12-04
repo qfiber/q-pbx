@@ -165,7 +165,11 @@ defmodule QPBX.Telephony.Call.Steps do
       nil
   end
 
-  @doc "Sends the flow's applications in order; the last one's completion is the next step."
+  @doc """
+  Sends the flow's applications in order; the last one's completion is the next step. Each with
+  the event lock: without it FreeSWITCH starts the next one inside the running one (the greeting,
+  the tone and the recording all at once, the greeting never heard).
+  """
   def flow([], s), do: s
 
   def flow(apps, s) do
@@ -174,7 +178,7 @@ defmodule QPBX.Telephony.Call.Steps do
     id =
       Enum.reduce(apps, nil, fn {app, arg}, _ ->
         id = Ecto.UUID.generate()
-        Connection.execute(uuid, app, arg, id)
+        Connection.execute(uuid, app, arg, id, lock: true)
         id
       end)
 

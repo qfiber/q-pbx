@@ -87,15 +87,16 @@ try:
     time.sleep(3)
     counts = app(COUNT)
     check("the message is stored (1 new)", counts == [[1, 0]], str(counts))
-    left = ssh("sudo ls -A /run/qpbx-media").split()
-    check("no plain audio left in tmpfs", left == [], " ".join(left))
+    # A company's hold music stays decrypted there on purpose (one copy for every call).
+    left = [f for f in ssh("sudo ls -A /run/qpbx-media").split() if not f.startswith("hold-")]
+    check("no plain audio left in tmpfs (besides the hold music copy)", left == [], " ".join(left))
     msg = app(f'''
 t = Enum.find(QPBX.Core.list_tenants(), &(&1.slug == "{SLUG}"))
 [{{v, _}}] = QPBX.Telephony.list_voicemails(QPBX.Core.scope_for(hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t))))
 import Ecto.Query
 job = QPBX.Repo.one!(from(j in Oban.Job, where: j.worker == "QPBX.Notify.VoicemailEmail" and fragment("?->>'email' = 'vm@x.test'", j.args), order_by: [desc: j.id], limit: 1))
 {{:ok, email}} = QPBX.Notify.VoicemailEmail.build(job.args)
-[att] = email.attachments
+att = Enum.find(email.attachments, &(&1.filename == "voicemail.mp3"))
 IO.puts("JSON" <> Jason.encode!(%{{file: v.file_key, duration: v.duration, caller: v.caller_number, subject: email.subject, size: byte_size(att.data), mp3: binary_part(att.data, 0, 3) == "ID3" or :binary.first(att.data) == 0xFF}}))
 ''')
     head = ssh(f"sudo head -c 4 /var/lib/qpbx/{msg['file']}")
@@ -149,7 +150,7 @@ IO.puts("JSON{{}}")
         time.sleep(3)
         do(cmd="bye", dialog=r["dialog"])
     time.sleep(2)
-    after = ssh("sudo ls -A /run/qpbx-media").split()
+    after = [f for f in ssh("sudo ls -A /run/qpbx-media").split() if not f.startswith("hold-")]
     check("a custom greeting plays from a decrypted temporary copy", any(f.endswith(".wav") for f in during), " ".join(during))
     check("…removed when the call ends", after == [], " ".join(after))
     check("a hang-up during the greeting leaves no message", app(COUNT) in ([], [[0, 0]]), str(app(COUNT)))
