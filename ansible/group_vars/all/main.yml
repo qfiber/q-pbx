@@ -20,6 +20,10 @@ qpbx_kamailio_shm_mb: "{{ 256 if (ansible_memtotal_mb | default(2048)) >= 1800 e
 # A phone behind NAT that stops answering the keepalive pings (every 30 s) is dropped after this
 # many seconds: its address changed or it is gone (see the kamailio role).
 qpbx_kamailio_keepalive_timeout: 120
+# TLS key exchange groups for nginx and Kamailio, the server's order of preference: the hybrid
+# post-quantum X25519MLKEM768 first (OpenSSL 3.5), the classic groups for clients without it.
+# The app's own connections use the same order (QPBX.Core.TLS).
+qpbx_tls_groups: "X25519MLKEM768:X25519:prime256v1:secp384r1"
 
 # SSH and the firewall seed. Must include the address Ansible connects from.
 qpbx_management_ips: []

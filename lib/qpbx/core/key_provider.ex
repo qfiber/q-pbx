@@ -68,7 +68,8 @@ defmodule QPBX.Core.KeyProvider do
         token: System.get_env("AWS_SESSION_TOKEN")
       ],
       receive_timeout: 10_000,
-      retry: :transient
+      retry: :transient,
+      connect_options: [transport_opts: [supported_groups: QPBX.Core.TLS.groups()]]
     ]
     |> Keyword.merge(opts[:req_options] || [])
     |> Req.post()

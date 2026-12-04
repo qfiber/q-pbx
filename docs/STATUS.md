@@ -1066,6 +1066,14 @@ Kamailio gets its real config.
   tried at; the `address_changed` alert names the phones left at an old address as soon as
   another phone of the company comes back from a new one, and resolves when they register
   again. Lab: `address-change.py` 8/8 (dropped after 166 s, a call to it ends in 4 s).
+- Post-quantum key exchange (2026-12-04): TLS offers the hybrid X25519MLKEM768 first and falls
+  back to X25519 and the NIST curves: the portal and API (nginx `ssl_ecdh_curve`), SIP over TLS
+  (Kamailio's own OpenSSL config) and the app's own connections (mail, syslog, webhooks, the
+  human check, KMS: `QPBX.Core.TLS`, which also replaced three copies of the verified-TLS
+  options). Debian 13's OpenSSL 3.5 already did this for nginx and Kamailio by default; now it is
+  set. OTP's default never reached ML-KEM. SSH (OpenSSH 10) uses mlkem768x25519 already; backups
+  (restic, pgBackRest) and certificates (acme.sh) use their own TLS, already post-quantum. New
+  call-suite section `tls`: 8/8 on the lab (both ways for each, by the peer's own trace).
 
 - Sizing (done, 2026-12-03, before 4-26): measured on 1 vCPU / 1 GB (Debian 13, no swap). The
   installer works (peak 742 MB), the call suite passes 52/53 (one recording check slower than

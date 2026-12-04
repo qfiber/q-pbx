@@ -77,6 +77,8 @@ and rolls itself back if a health check fails.
   calls go through
 - Kamailio bans brute force and scanners, FreeSWITCH listens on localhost only
 - 2FA for admins, encrypted secrets (master key optionally in AWS KMS), default-deny firewall
+- Post-quantum key exchange (hybrid ML-KEM) first on the portal, SIP over TLS and SSH; phones
+  without it fall back to the classic one
 
 **API and integrations**
 - `/v1` REST API with OpenAPI docs and an in-browser explorer

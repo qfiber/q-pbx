@@ -19,6 +19,7 @@ defmodule QPBX.Core do
       SessionSweeper,
       Scope,
       KeyProvider,
+      TLS,
       SipCredential,
       Extension,
       Device,

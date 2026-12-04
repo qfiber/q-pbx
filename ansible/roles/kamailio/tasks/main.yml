@@ -66,6 +66,15 @@
     state: directory
     mode: "0755"
 
+- name: OpenSSL settings (TLS key exchange groups)
+  ansible.builtin.template:
+    src: openssl.cnf.j2
+    dest: /etc/kamailio/openssl.cnf
+    owner: root
+    group: kamailio
+    mode: "0640"
+  notify: Restart kamailio
+
 - name: Hardening drop-in
   ansible.builtin.template:
     src: hardening.conf.j2

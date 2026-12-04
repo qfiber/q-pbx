@@ -1,0 +1,21 @@
+# {{ ansible_managed }}
+# Kamailio's OpenSSL settings (OPENSSL_CONF in its unit), for SIP over TLS both ways: the key
+# exchange groups in the order the server prefers them, post-quantum first, the classic ones
+# for phones and carriers without it. The rest stays OpenSSL's default.
+openssl_conf = qpbx_init
+
+[qpbx_init]
+providers = qpbx_providers
+ssl_conf = qpbx_ssl
+
+[qpbx_providers]
+default = qpbx_default
+
+[qpbx_default]
+activate = 1
+
+[qpbx_ssl]
+system_default = qpbx_tls
+
+[qpbx_tls]
+Groups = {{ qpbx_tls_groups }}

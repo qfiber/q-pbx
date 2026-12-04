@@ -1,0 +1,32 @@
+defmodule QPBX.Core.TLS do
+  @moduledoc """
+  TLS for connections the app opens (mail, syslog, webhooks, outside services): the peer's
+  certificate checked against the system's authorities and its name, and the key exchange
+  post-quantum first. `groups/0` offers the hybrid X25519MLKEM768 first and the classic groups
+  after it, so a server without ML-KEM still connects (X25519, no extra round trip). OTP's own
+  default offers X25519 first and never reaches ML-KEM. The server side (nginx, Kamailio) uses
+  the same order (`qpbx_tls_groups` in Ansible).
+  """
+
+  @groups [:x25519mlkem768, :x25519, :secp256r1, :secp384r1]
+
+  @doc "The key exchange groups for a TLS client, post-quantum first (`supported_groups`)."
+  @spec groups() :: [atom()]
+  def groups, do: @groups
+
+  @doc """
+  `:ssl` options for a client to `host`: verified against the system's authorities, by its name
+  (OTP's defaults check the peer but have no authorities), post-quantum first.
+  """
+  @spec client_opts(String.t()) :: keyword()
+  def client_opts(host) when is_binary(host) do
+    [
+      verify: :verify_peer,
+      cacerts: :public_key.cacerts_get(),
+      server_name_indication: String.to_charlist(host),
+      depth: 10,
+      customize_hostname_check: [match_fun: :public_key.pkix_verify_hostname_match_fun(:https)],
+      supported_groups: @groups
+    ]
+  end
+end

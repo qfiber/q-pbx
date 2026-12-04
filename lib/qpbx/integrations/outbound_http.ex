@@ -214,7 +214,8 @@ defmodule QPBX.Integrations.OutboundHTTP do
         timeout: min(opts[:connect_timeout], remaining(deadline)),
         verify: :verify_peer,
         cacerts: cacerts,
-        depth: 5
+        depth: 5,
+        supported_groups: QPBX.Core.TLS.groups()
       ]
     ]
   end

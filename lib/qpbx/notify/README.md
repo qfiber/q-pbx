@@ -101,7 +101,8 @@ to the gateway's character sets (`Push.Gateway` moduledoc).
 **Sending email:** every email goes through `QPBX.Notify.Mail` (`deliver/1`, `sender/0`): the
 SMTP server and sender saved on the platform settings page, else the installation's, read at
 each send, over TLS with the server's certificate checked against the system's authorities by
-name (`Mail.tls_options/1`; the installation's mailer the same, `config/runtime.exs`).
+name and the key exchange post-quantum first (`QPBX.Core.TLS.client_opts/1`; the installation's
+mailer the same, `config/runtime.exs`).
 Values in an email (`EmailTemplates.render/4`) are isolated (FSI/PDI) in right-to-left
 languages or when they hold right-to-left text; a link stays bare (it may become the button);
 `{at}` is shown in the `timezone` value (the tenant's: `deliver_voicemail/1`,

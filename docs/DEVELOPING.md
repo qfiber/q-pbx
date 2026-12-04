@@ -249,7 +249,10 @@ reads, at most 100 connections from one address, and the sign-in forms (`/login`
 `/platform/login`, `/2fa`, `/setup/`) 10 POST or PUT a minute after a burst of 10 (429 past
 that). The access log has the `qpbx` format: one-time links (`/setup/`, `/alerts/ack/`,
 `/v1/voicemail-audio/`) without their token, in the request and the referrer. TLS 1.2 uses
-ECDHE with AES-GCM or ChaCha20 only (Kamailio's server side too).
+ECDHE with AES-GCM or ChaCha20 only (Kamailio's server side too). The key exchange is
+post-quantum first, the hybrid X25519MLKEM768, then X25519 and the NIST curves for clients
+without it (`qpbx_tls_groups`, nginx and Kamailio; the app's own connections the same through
+`QPBX.Core.TLS`); the call suite's `tls` section checks all three.
 
 ## Local services
 

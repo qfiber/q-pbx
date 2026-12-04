@@ -2,6 +2,17 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-04: TLS key exchange post-quantum first
+
+What: every TLS endpoint and client offers the hybrid X25519MLKEM768 first, then X25519,
+P-256 and P-384 (`qpbx_tls_groups` for nginx and Kamailio, `QPBX.Core.TLS` for the app).
+Why: recorded traffic (portal sessions, SIP over TLS and the SRTP keys it carries) could be
+decrypted later by a quantum computer; the hybrid is at least as strong as X25519 alone, costs
+about a kilobyte per handshake, and a peer without it falls back with no extra round trip.
+Rejected: ML-KEM alone (no fallback for phones, which mostly lack it); post-quantum signatures
+(certificates and release signing: no browser or CA support yet, and forgery is a future risk,
+not a recorded one); changing data at rest (AES-256 is not meaningfully weakened).
+
 ## 2026-12-04: Phones that stop answering keep-alives are dropped; an address change is an alert
 
 What: Kamailio drops a phone behind NAT after 120 s without an answer to its keep-alive

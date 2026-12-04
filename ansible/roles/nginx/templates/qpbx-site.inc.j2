@@ -5,6 +5,8 @@
   # TLS 1.2: forward secrecy and authenticated encryption only (TLS 1.3 has nothing else).
   ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
   ssl_prefer_server_ciphers off;
+  # Key exchange post-quantum first (hybrid ML-KEM), the classic groups for clients without it.
+  ssl_ecdh_curve {{ qpbx_tls_groups }};
   ssl_session_cache shared:SSL:10m;
   ssl_session_tickets off;
 

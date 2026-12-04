@@ -65,7 +65,11 @@ defmodule QPBX.Web.Captcha do
   @doc "Shared HTTP call for the outside services; network failures and 5xx count as passed."
   def remote_check(name, req_opts, success?) do
     case Req.post(
-           [receive_timeout: 5_000, retry: false] ++ req_opts ++ (config()[:req_options] || [])
+           [
+             receive_timeout: 5_000,
+             retry: false,
+             connect_options: [transport_opts: [supported_groups: QPBX.Core.TLS.groups()]]
+           ] ++ req_opts ++ (config()[:req_options] || [])
          ) do
       {:ok, %{status: 200, body: body}} ->
         if success?.(body), do: :ok, else: {:error, :rejected}

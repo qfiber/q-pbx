@@ -151,14 +151,7 @@ defmodule QPBX.Integrations.Syslog do
   defp open({"tls", host, port}) do
     h = String.to_charlist(host)
 
-    opts = [
-      :binary,
-      active: false,
-      verify: :verify_peer,
-      cacerts: :public_key.cacerts_get(),
-      server_name_indication: h,
-      customize_hostname_check: [match_fun: :public_key.pkix_verify_hostname_match_fun(:https)]
-    ]
+    opts = [:binary, active: false] ++ QPBX.Core.TLS.client_opts(host)
 
     with {:ok, sock} <- :ssl.connect(h, port, opts, 5_000), do: {:ok, {:tls, sock}}
   end

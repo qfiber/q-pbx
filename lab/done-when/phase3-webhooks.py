@@ -114,10 +114,12 @@ try:
 
     got = [x for x in seen() if x["path"] == "/hook"]
     events = [(json.loads(x["body"]), x) for x in got]
-    calls = [e["type"] for e, _ in events if e["type"].startswith("call.")]
+    # Deliveries run in parallel and may arrive in any order; receivers order by created_at
+    # (lib/qpbx/integrations/README.md), and so does this check.
+    calls = [e["type"] for e, _ in sorted(events, key=lambda ex: ex[0]["created_at"]) if e["type"].startswith("call.")]
     regs = [e["data"]["device"] for e, _ in events if e["type"] == "extension.registered"]
     check("registrations delivered: extension.registered for 101 and 102", sorted(regs) == ["101", "102"], regs)
-    check("call events delivered in order: started, ringing, answered, ended", calls == ["call.started", "call.ringing", "call.answered", "call.ended"], calls)
+    check("call events in order by created_at: started, ringing, answered, ended", calls == ["call.started", "call.ringing", "call.answered", "call.ended"], calls)
 
     def valid(x):
         h = {k.lower(): v for k, v in x["headers"].items()}

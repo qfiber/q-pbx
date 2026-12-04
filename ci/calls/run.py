@@ -40,7 +40,7 @@ if "--only" in ARGS:
     ONLY = ARGS[i + 1]
     del ARGS[i:i + 2]
 SECTIONS = ["basic", "outbound", "dialrules", "inbound", "incoming", "ringgroups", "timeconditions", "ivr", "features",
-            "parking", "recording", "records", "hints", "trace", "fax", "push"]
+            "parking", "recording", "records", "hints", "trace", "fax", "push", "tls"]
 NEEDS = {"hints": ["outbound"], "records": ["basic", "outbound", "dialrules", "inbound"], "trace": ["basic"]}
 SELECTED = set(ONLY.split(",")) if ONLY else set(SECTIONS)
 unknown = SELECTED - set(SECTIONS)
@@ -794,6 +794,41 @@ IO.puts("JSON" <> Jason.encode!(for r <- rows, r.note, do: r.note))
         out = ssh(f"curl -sk --resolve {S['host']}:443:127.0.0.1 -H 'authorization: Bearer {S['key']}' "
                   f"https://{S['host']}/v1/calls/{cid}/trace?format=pcap | head -c 4 | od -An -tx1").stdout.split()
         check("trace: the pcap download", out == ["d4", "c3", "b2", "a1"] or out == ["a1", "b2", "c3", "d4"], str(out))
+
+    if section_on("tls"):
+        # TLS key exchange post-quantum first, classic for clients without it: the portal (nginx),
+        # SIP over TLS (Kamailio) and the app's own connections (QPBX.Core.TLS), with the server's
+        # OpenSSL as the other side.
+        sip = ssh("ss -Hltn 'sport = :5061' | awk '{print $4}' | head -1").stdout.strip()
+
+        def group(target, name, offer):
+            out = ssh(f"echo | timeout 8 openssl s_client -connect {target} -servername {name} -groups {offer} 2>&1").stdout
+            m = re.search(r"Negotiated TLS1.3 group: (\S+)|Peer Temp Key: (\w+)", out)
+            return (m.group(1) or m.group(2)) if m else out[-200:]
+
+        for what, target in [("the portal", "127.0.0.1:443"), ("SIP over TLS", sip)]:
+            got = group(target, S["host"], "X25519MLKEM768:X25519")
+            check(f"tls: {what} takes the post-quantum key exchange (X25519MLKEM768)", got == "X25519MLKEM768", got)
+            got = group(target, S["host"], "X25519:P-256")
+            check(f"tls: {what} falls back to X25519 for a client without it", got == "X25519", got)
+
+        # The app as a client, against test servers on the machine: the group their trace shows.
+        pq_port, classic_port = (20000 + int(RUN[-4:], 16) % 20000 + i for i in (0, 1))
+        ssh(f"cd {WORK} && openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout tk.pem "
+            "-out tc.pem -subj /CN=t -days 1 2>/dev/null; "
+            # setsid: they outlive this ssh command (their input must stay open for 20 s).
+            f"setsid sh -c 'sleep 20 | openssl s_server -accept 127.0.0.1:{pq_port} -cert tc.pem -key tk.pem "
+            "-groups X25519MLKEM768:X25519 -trace > pq.trace 2>&1' </dev/null >/dev/null 2>&1 & "
+            f"setsid sh -c 'sleep 20 | openssl s_server -accept 127.0.0.1:{classic_port} -cert tc.pem -key tk.pem "
+            "-groups X25519:P-256 -trace > classic.trace 2>&1' </dev/null >/dev/null 2>&1 & sleep 1")
+        app(f"for port <- [{pq_port}, {classic_port}] do\n"
+            "  opts = Keyword.merge(QPBX.Core.TLS.client_opts(\"t\"), verify: :verify_none, active: false)\n"
+            "  with {:ok, s} <- :ssl.connect(~c\"127.0.0.1\", port, opts, 3000), do: :ssl.close(s)\n"
+            "end\nIO.puts(\"JSON{}\")")
+        time.sleep(1)
+        for f, want in [("pq", "X25519MLKEM768"), ("classic", "ecdh_x25519")]:
+            got = ssh(f"cd {WORK} && awk '/ServerHello/{{on=1}} on&&/key_share/{{k=1}} k&&/NamedGroup/{{print $2; exit}}' {f}.trace").stdout.strip()
+            check(f"tls: the app's own connections get {want} from a {f} server", got == want, got)
 
     if section_on("fax") and not FAX_PEER:
         print("SKIP  fax (no QPBX_CALLS_FAX_PEER)")

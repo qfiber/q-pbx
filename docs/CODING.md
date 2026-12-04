@@ -132,6 +132,7 @@ here in the same change.
 | Phone numbers: check, convert, classify | `Core.E164`, `Core.Numbers` |
 | Extension or group number free in the tenant | `Core.Dialable.free/4` |
 | A destination is valid and the tenant's | `Core.Destination.validate/3` |
+| TLS options for a connection the app opens (verified, post-quantum first) | `Core.TLS.client_opts/1`; only the groups: `Core.TLS.groups/0` |
 | HTTP to an address a tenant chose | `Integrations.OutboundHTTP.request/3`; saving one: `Integrations.validate_destination/2` |
 | IP addresses and prefixes (parse, text, ranges) | `Core.IP` |
 | Address public (outbound requests) | `Integrations.Address` |

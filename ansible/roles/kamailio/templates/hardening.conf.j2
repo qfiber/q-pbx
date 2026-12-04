@@ -4,6 +4,8 @@
 # Shared memory (MB): TLS keeps a context per tenant certificate in every process; Debian's
 # 64 MB runs short with a few tenants ("not enough memory for safe operation").
 Environment=SHM_MEMORY={{ qpbx_kamailio_shm_mb }}
+# Its own OpenSSL settings (the TLS module has no option for them): the key exchange groups.
+Environment=OPENSSL_CONF=/etc/kamailio/openssl.cnf
 NoNewPrivileges=true
 CapabilityBoundingSet=
 ProtectSystem=strict
