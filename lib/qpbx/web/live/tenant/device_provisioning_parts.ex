@@ -32,13 +32,13 @@ defmodule QPBX.Web.Tenant.DeviceProvisioningParts do
 
   def status(%{fetch: %{result: r}} = assigns) when r in ~w(ok first_fetch) do
     ~H"""
-    <span class="text-sm">
-      <.icon name="hero-check-circle" class="size-4 text-success" />
-      {gettext("Set up %{time} from %{ip}",
-        time: local_time(@fetch.inserted_at, @tz),
-        ip: @fetch.ip
-      )}
-    </span>
+    <div class="text-sm">
+      <div class="whitespace-nowrap">
+        <.icon name="hero-check-circle" class="size-4 text-success" />
+        {gettext("Set up %{time}", time: local_time(@fetch.inserted_at, @tz))}
+      </div>
+      <div class="text-xs text-muted" dir="ltr">{gettext("from %{ip}", ip: @fetch.ip)}</div>
+    </div>
     """
   end
 

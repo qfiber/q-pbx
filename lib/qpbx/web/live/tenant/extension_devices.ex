@@ -220,9 +220,11 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
                 phx-target={@myself}
                 phx-value-id={d.id}
                 id={"keys-#{d.id}"}
-                class="btn btn-ghost btn-xs"
+                class="btn btn-ghost btn-xs btn-square tooltip"
+                data-tip={gettext("Keys")}
+                aria-label={gettext("Keys")}
               >
-                <.icon name="hero-squares-2x2" class="size-4" /> {gettext("Keys")}
+                <.icon name="hero-squares-2x2" class="size-4" />
               </.link>
             </:action>
             <:action :let={d}>
@@ -232,9 +234,11 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
                 phx-target={@myself}
                 phx-value-id={d.id}
                 id={"provision-#{d.id}"}
-                class="btn btn-ghost btn-xs"
+                class="btn btn-ghost btn-xs btn-square tooltip"
+                data-tip={gettext("Provision now")}
+                aria-label={gettext("Provision now")}
               >
-                <.icon name="hero-arrow-path" class="size-4" /> {gettext("Provision now")}
+                <.icon name="hero-arrow-path" class="size-4" />
               </.link>
             </:action>
             <:action :let={d}>
@@ -243,12 +247,14 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
                 phx-target={@myself}
                 phx-value-id={d.id}
                 id={"reset-#{d.id}"}
-                class="btn btn-ghost btn-xs"
+                class="btn btn-ghost btn-xs btn-square tooltip"
+                data-tip={gettext("New password")}
+                aria-label={gettext("New password")}
                 data-confirm={
                   gettext("Make a new password? The device stops working until it gets the new one.")
                 }
               >
-                <.icon name="hero-key" class="size-4" /> {gettext("New password")}
+                <.icon name="hero-key" class="size-4" />
               </.link>
             </:action>
             <:action :let={d}>
@@ -257,10 +263,12 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
                 phx-target={@myself}
                 phx-value-id={d.id}
                 id={"delete-device-#{d.id}"}
-                class="btn btn-ghost btn-xs text-error"
+                class="btn btn-ghost btn-xs text-error btn-square tooltip"
+                data-tip={gettext("Remove")}
+                aria-label={gettext("Remove")}
                 data-confirm={gettext("Remove device %{label}?", label: d.label)}
               >
-                <.icon name="hero-trash" class="size-4" /> {gettext("Remove")}
+                <.icon name="hero-trash" class="size-4" />
               </.link>
             </:action>
           </.live_component>

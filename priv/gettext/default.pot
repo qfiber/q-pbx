@@ -545,7 +545,7 @@ msgstr ""
 #: lib/qpbx/web/live/platform/firewall_live.ex:120
 #: lib/qpbx/web/live/platform/firewall_live.ex:159
 #: lib/qpbx/web/live/tenant/extension_devices.ex:207
-#: lib/qpbx/web/live/tenant/extension_devices.ex:291
+#: lib/qpbx/web/live/tenant/extension_devices.ex:299
 #, elixir-autogen, elixir-format
 msgid "Kind"
 msgstr ""
@@ -564,7 +564,8 @@ msgstr ""
 #: lib/qpbx/web/live/platform/numbering_live.ex:170
 #: lib/qpbx/web/live/platform/numbering_live.ex:231
 #: lib/qpbx/web/live/platform/trunks_live.ex:208
-#: lib/qpbx/web/live/tenant/extension_devices.ex:263
+#: lib/qpbx/web/live/tenant/extension_devices.ex:267
+#: lib/qpbx/web/live/tenant/extension_devices.ex:268
 #: lib/qpbx/web/live/tenant/holidays_live.ex:98
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:208
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:328
@@ -729,7 +730,7 @@ msgstr ""
 msgid "Add address"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/extension_devices.ex:303
+#: lib/qpbx/web/live/tenant/extension_devices.ex:311
 #, elixir-autogen, elixir-format
 msgid "Add device"
 msgstr ""
@@ -1125,12 +1126,12 @@ msgstr ""
 msgid "MAC"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/extension_devices.ex:296
+#: lib/qpbx/web/live/tenant/extension_devices.ex:304
 #, elixir-autogen, elixir-format
 msgid "MAC (optional)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/extension_devices.ex:248
+#: lib/qpbx/web/live/tenant/extension_devices.ex:254
 #, elixir-autogen, elixir-format
 msgid "Make a new password? The device stops working until it gets the new one."
 msgstr ""
@@ -1153,7 +1154,7 @@ msgstr ""
 msgid "Mobile app"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/extension_devices.ex:301
+#: lib/qpbx/web/live/tenant/extension_devices.ex:309
 #, elixir-autogen, elixir-format
 msgid "Model (optional)"
 msgstr ""
@@ -1175,6 +1176,7 @@ msgstr ""
 
 #: lib/qpbx/web/live/account/account_live.ex:241
 #: lib/qpbx/web/live/tenant/extension_devices.ex:251
+#: lib/qpbx/web/live/tenant/extension_devices.ex:252
 #, elixir-autogen, elixir-format
 msgid "New password"
 msgstr ""
@@ -1367,7 +1369,7 @@ msgstr ""
 msgid "Remove %{number}?"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/extension_devices.ex:261
+#: lib/qpbx/web/live/tenant/extension_devices.ex:269
 #, elixir-autogen, elixir-format
 msgid "Remove device %{label}?"
 msgstr ""
@@ -1684,7 +1686,7 @@ msgstr ""
 msgid "all"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/extension_devices.ex:285
+#: lib/qpbx/web/live/tenant/extension_devices.ex:293
 #, elixir-autogen, elixir-format
 msgid "Label (e.g. desk; empty: login is the extension number)"
 msgstr ""
@@ -5329,6 +5331,7 @@ msgstr ""
 msgid "Key"
 msgstr ""
 
+#: lib/qpbx/web/live/tenant/extension_devices.ex:224
 #: lib/qpbx/web/live/tenant/extension_devices.ex:225
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:194
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:289
@@ -8125,11 +8128,6 @@ msgstr ""
 msgid "Save and Apply, then Provision. The phone sets up its account, voicemail and keys itself."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:37
-#, elixir-autogen, elixir-format
-msgid "Set up %{time} from %{ip}"
-msgstr ""
-
 #: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:23
 #, elixir-autogen, elixir-format
 msgid "Waiting for the phone (until %{date})"
@@ -8155,7 +8153,8 @@ msgstr ""
 msgid "the phone sent no password"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/extension_devices.ex:237
+#: lib/qpbx/web/live/tenant/extension_devices.ex:238
+#: lib/qpbx/web/live/tenant/extension_devices.ex:239
 #, elixir-autogen, elixir-format
 msgid "Provision now"
 msgstr ""
@@ -8213,4 +8212,14 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/extension_devices.ex:102
 #, elixir-autogen, elixir-format
 msgid "Those keys could not be saved."
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:38
+#, elixir-autogen, elixir-format
+msgid "Set up %{time}"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:40
+#, elixir-autogen, elixir-format
+msgid "from %{ip}"
 msgstr ""

@@ -545,7 +545,7 @@ msgstr "عنوان IP أو نطاق"
 #: lib/qpbx/web/live/platform/firewall_live.ex:120
 #: lib/qpbx/web/live/platform/firewall_live.ex:159
 #: lib/qpbx/web/live/tenant/extension_devices.ex:207
-#: lib/qpbx/web/live/tenant/extension_devices.ex:291
+#: lib/qpbx/web/live/tenant/extension_devices.ex:299
 #, elixir-autogen, elixir-format
 msgid "Kind"
 msgstr "النوع"
@@ -564,7 +564,8 @@ msgstr "السبب"
 #: lib/qpbx/web/live/platform/numbering_live.ex:170
 #: lib/qpbx/web/live/platform/numbering_live.ex:231
 #: lib/qpbx/web/live/platform/trunks_live.ex:208
-#: lib/qpbx/web/live/tenant/extension_devices.ex:263
+#: lib/qpbx/web/live/tenant/extension_devices.ex:267
+#: lib/qpbx/web/live/tenant/extension_devices.ex:268
 #: lib/qpbx/web/live/tenant/holidays_live.ex:98
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:208
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:328
@@ -729,7 +730,7 @@ msgstr "إضافة رقم"
 msgid "Add address"
 msgstr "إضافة عنوان"
 
-#: lib/qpbx/web/live/tenant/extension_devices.ex:303
+#: lib/qpbx/web/live/tenant/extension_devices.ex:311
 #, elixir-autogen, elixir-format
 msgid "Add device"
 msgstr "إضافة جهاز"
@@ -1125,12 +1126,12 @@ msgstr "رقمه الخاص (E.164)"
 msgid "MAC"
 msgstr "MAC"
 
-#: lib/qpbx/web/live/tenant/extension_devices.ex:296
+#: lib/qpbx/web/live/tenant/extension_devices.ex:304
 #, elixir-autogen, elixir-format
 msgid "MAC (optional)"
 msgstr "MAC (اختياري)"
 
-#: lib/qpbx/web/live/tenant/extension_devices.ex:248
+#: lib/qpbx/web/live/tenant/extension_devices.ex:254
 #, elixir-autogen, elixir-format
 msgid "Make a new password? The device stops working until it gets the new one."
 msgstr "إنشاء كلمة مرور جديدة؟ سيتوقف الجهاز عن العمل حتى يحصل على الجديدة."
@@ -1153,7 +1154,7 @@ msgstr "يمكنه إظهار أرقام المؤسسة، حتى من مزوّد
 msgid "Mobile app"
 msgstr "تطبيق الجوال"
 
-#: lib/qpbx/web/live/tenant/extension_devices.ex:301
+#: lib/qpbx/web/live/tenant/extension_devices.ex:309
 #, elixir-autogen, elixir-format
 msgid "Model (optional)"
 msgstr "الطراز (اختياري)"
@@ -1175,6 +1176,7 @@ msgstr "تحويلة جديدة"
 
 #: lib/qpbx/web/live/account/account_live.ex:241
 #: lib/qpbx/web/live/tenant/extension_devices.ex:251
+#: lib/qpbx/web/live/tenant/extension_devices.ex:252
 #, elixir-autogen, elixir-format
 msgid "New password"
 msgstr "كلمة مرور جديدة"
@@ -1367,7 +1369,7 @@ msgstr "مستخدم التسجيل"
 msgid "Remove %{number}?"
 msgstr "إزالة %{number}؟"
 
-#: lib/qpbx/web/live/tenant/extension_devices.ex:261
+#: lib/qpbx/web/live/tenant/extension_devices.ex:269
 #, elixir-autogen, elixir-format
 msgid "Remove device %{label}?"
 msgstr "إزالة الجهاز %{label}؟"
@@ -1684,7 +1686,7 @@ msgstr "حتى (UTC)"
 msgid "all"
 msgstr "الكل"
 
-#: lib/qpbx/web/live/tenant/extension_devices.ex:285
+#: lib/qpbx/web/live/tenant/extension_devices.ex:293
 #, elixir-autogen, elixir-format
 msgid "Label (e.g. desk; empty: login is the extension number)"
 msgstr "التسمية (مثلًا desk؛ إن تُركت فارغة فاسم الدخول هو رقم التحويلة)"
@@ -5353,6 +5355,7 @@ msgstr "قوائم الرد الآلي"
 msgid "Key"
 msgstr "المفتاح"
 
+#: lib/qpbx/web/live/tenant/extension_devices.ex:224
 #: lib/qpbx/web/live/tenant/extension_devices.ex:225
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:194
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:289
@@ -8165,11 +8168,6 @@ msgstr "رُفض %{time}: %{why}"
 msgid "Save and Apply, then Provision. The phone sets up its account, voicemail and keys itself."
 msgstr "اضغط Save and Apply ثم Provision. يُعدّ الهاتف حسابه وبريده الصوتي ومفاتيحه بنفسه."
 
-#: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:37
-#, elixir-autogen, elixir-format
-msgid "Set up %{time} from %{ip}"
-msgstr "أُعدّ %{time} من %{ip}"
-
 #: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:23
 #, elixir-autogen, elixir-format
 msgid "Waiting for the phone (until %{date})"
@@ -8195,7 +8193,8 @@ msgstr "أرسل الهاتف كلمة مرور خاطئة"
 msgid "the phone sent no password"
 msgstr "لم يرسل الهاتف كلمة مرور"
 
-#: lib/qpbx/web/live/tenant/extension_devices.ex:237
+#: lib/qpbx/web/live/tenant/extension_devices.ex:238
+#: lib/qpbx/web/live/tenant/extension_devices.ex:239
 #, elixir-autogen, elixir-format
 msgid "Provision now"
 msgstr "أعِد الإعداد الآن"
@@ -8254,3 +8253,13 @@ msgstr "حفظ المفاتيح"
 #, elixir-autogen, elixir-format
 msgid "Those keys could not be saved."
 msgstr "تعذّر حفظ هذه المفاتيح."
+
+#: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:38
+#, elixir-autogen, elixir-format
+msgid "Set up %{time}"
+msgstr "أُعدّ %{time}"
+
+#: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:40
+#, elixir-autogen, elixir-format
+msgid "from %{ip}"
+msgstr "من %{ip}"
