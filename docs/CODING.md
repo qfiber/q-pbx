@@ -234,5 +234,5 @@ its tests; tick it off here when it lands.
    (generated), `web/router.ex` (the route list) and `dial_rules_parts.ex` (440, already a parts
    file).
 9. [x] **Security audit** against ASVS 5.0 level 2 (2026-12-03): five areas read in parallel,
-   every finding checked against the code; the fixes are listed in `docs/STATUS.md`. Open: a
-   common-password list for new passwords (ASVS 6.2.4).
+   every finding checked against the code; the fixes are listed in `docs/STATUS.md`. Checking
+   new passwords against breached ones (ASVS 6.2.4, 6.2.12) is left to an outside provider later.

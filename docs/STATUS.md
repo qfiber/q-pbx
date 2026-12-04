@@ -1017,8 +1017,8 @@ Kamailio gets its real config.
   out of traces; fax converters in a stacked AppArmor sandbox, migrations' owner password in a
   root-only file, local ports per service account, nginx body limits and sign-in rate limits,
   one-time links out of the logs, ECDHE-only TLS 1.2, Erlang on loopback; sign-in limits as
-  their own firewall scope, the human check for everyone. Open: a common-password list (needs
-  a downloaded list).
+  their own firewall scope, the human check for everyone. Breached-password checks are left to
+  an outside provider later.
 
 - Sizing (done, 2026-12-03, before 4-26): measured on 1 vCPU / 1 GB (Debian 13, no swap). The
   installer works (peak 742 MB), the call suite passes 52/53 (one recording check slower than
