@@ -152,6 +152,20 @@ defmodule QPBX.Notify.AlertsTest do
     assert %{channels: [_]} = errors_on(cs)
   end
 
+  test "phone alerts switched off: none about phones, everything else as before; mandatory wins",
+       %{t: t, admin: admin, padmin: padmin} do
+    {:ok, _} = Notify.save_my_preference(admin, %{phone_alerts: false})
+    {:ok, _} = raise_alert(t, "device_offline", "offline:101-app")
+    {:ok, _} = raise_alert(t, "address_changed", "address:198.51.100.7")
+    assert to(admin) == []
+    {:ok, _} = raise_alert(t, "webhook_dead", "hook:1")
+    assert [_] = to(admin)
+
+    :ok = Notify.set_mandatory_categories(Core.scope_for(padmin), ["operations"], padmin)
+    {:ok, _} = raise_alert(t, "device_offline", "offline:102-app")
+    assert [_, _] = to(admin)
+  end
+
   test "quiet hours hold back email but not critical alerts; the portal entry is always made", %{
     t: t,
     admin: admin

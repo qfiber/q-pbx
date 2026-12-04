@@ -71,12 +71,13 @@ defmodule QPBX.Notify.Alerts.Preference do
     field :quiet_start, :integer
     field :quiet_end, :integer
     field :timezone, :string
+    field :phone_alerts, :boolean, default: true
     timestamps(type: :utc_datetime)
   end
 
   def changeset(pref, attrs) do
     pref
-    |> cast(attrs, [:channels, :quiet_start, :quiet_end, :timezone])
+    |> cast(attrs, [:channels, :quiet_start, :quiet_end, :timezone, :phone_alerts])
     |> validate_change(:timezone, fn :timezone, tz ->
       if match?({:ok, _}, DateTime.now(tz)), do: [], else: [timezone: "is not a known time zone"]
     end)

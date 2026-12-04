@@ -142,6 +142,26 @@ IO.puts("JSON" <> Jason.encode!(%{{file: v.file_key, duration: v.duration, calle
     gone = ssh(f"sudo test -e /var/lib/qpbx/{msg['file']} && echo yes || echo no").strip()
     check("the deleted message's file is gone", gone == "no", msg["file"])
 
+    # 101 has no mailbox: *97 answers and says "this feature is not available" (it was refused
+    # as an unknown number, which phones showed as 404).
+    r = call("p101", "*97", hold=True)
+    check("*97 without a mailbox is answered (a message, not 404)", r["status"] == "200", r["status"])
+    if r.get("dialog"):
+        time.sleep(4)
+        do(cmd="bye", dialog=r["dialog"])
+    played = ssh("sudo grep -c 'playback(file_string://ivr/ivr-this_feature.wav!voicemail/vm-not_available.wav)' /var/log/freeswitch/freeswitch.log").strip()
+    check("…and plays \"this feature is not available\"", played not in ("", "0"), played)
+
+    # 101 has no mailbox: *97 answers and says "this feature is not available" (it was refused
+    # as an unknown number, which phones showed as 404).
+    r = call("p101", "*97", hold=True)
+    check("*97 without a mailbox is answered (a message, not 404)", r["status"] == "200", r["status"])
+    if r.get("dialog"):
+        time.sleep(4)
+        do(cmd="bye", dialog=r["dialog"])
+    played = ssh("sudo grep -c 'playback(file_string://ivr/ivr-this_feature.wav!voicemail/vm-not_available.wav)' /var/log/freeswitch/freeswitch.log").strip()
+    check("…and plays \"this feature is not available\"", played not in ("", "0"), played)
+
     # A custom greeting (a WAV) is played from a temporary decrypted copy, removed afterwards.
     app(f'''
 t = Enum.find(QPBX.Core.list_tenants(), &(&1.slug == "{SLUG}"))

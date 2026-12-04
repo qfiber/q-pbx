@@ -84,9 +84,17 @@ defmodule QPBX.Notify.Alerts.Delivery do
     }
 
   # The person's channels for the category (default by severity); quiet hours and the cap
-  # are applied when sending.
+  # are applied when sending. Phone alerts switched off: none (a mandatory category still
+  # reaches them).
   defp channels(person, alert, mandatory) do
     pref = Alerts.preference(person.type, person.id)
+
+    if pref && !pref.phone_alerts && Catalogue.phone?(alert.kind) && !mandatory,
+      do: [],
+      else: chosen_channels(pref, alert, mandatory)
+  end
+
+  defp chosen_channels(pref, alert, mandatory) do
     defaults = Catalogue.default_channels()
     chosen = (pref && Map.get(pref.channels, alert.category)) || defaults
     chosen = if mandatory, do: Enum.uniq(chosen ++ defaults), else: chosen

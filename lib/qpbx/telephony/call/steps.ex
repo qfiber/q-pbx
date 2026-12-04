@@ -79,11 +79,12 @@ defmodule QPBX.Telephony.Call.Steps do
     end
   end
 
-  # *97: the calling phone's own mailbox, behind its PIN.
+  # *97: the calling phone's own mailbox, behind its PIN. Without one: "This feature is not
+  # available" (refused, phones showed "404 Not Found" and said nothing).
   def run(%{op: :voicemail_menu} = a, s) do
     case s.caller_ext && mailbox(s.tenant_id, s.caller_ext.id) do
       nil ->
-        run(%{op: :reject, cause: "UNALLOCATED_NUMBER"}, s)
+        say("file_string://ivr/ivr-this_feature.wav!voicemail/vm-not_available.wav", s)
 
       mb ->
         {apps, vm} = VoicemailFlow.menu(mb)

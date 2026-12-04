@@ -84,8 +84,9 @@ carrier would stay active).
 **Registration reports:** Kamailio reports each device login's real changes to the app: after
 `save("location")` returns 1 (a new contact: `registered`) or 3 (removed: `unregistered`), and
 from `event_route[usrloc:contact-expired]` (`expired`, with the address the phone was reached
-at: its REGISTER's source behind NAT, not its private Contact); renewals are not reported. A
-phone behind NAT that stops answering the keep-alive OPTIONS (every 30 s) is dropped after
+at: its REGISTER's source behind NAT, not its private Contact); renewals are not reported. Every
+UDP phone (behind NAT or with its own public address in its Contact; TCP and TLS are not
+pinged, their connection tells) that stops answering the keep-alive OPTIONS (every 30 s) is dropped after
 `qpbx_kamailio_keepalive_timeout` (120 s; nathelper's `keepalive_timeout`) and reported
 `expired` like a run-out registration: its NAT path is gone (the office's internet address
 changed, the phone is off), so it reads as unregistered and calls take its no-answer steps at

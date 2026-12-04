@@ -313,7 +313,7 @@ answers, plays the greeting (uploaded, or "the person at extension N is not avai
 tone, and records up to 180 s (MP3, # or 5 s of silence ends it) into `/run/qpbx-media`;
 then the recording is encrypted into storage and the plain file removed, also when the caller
 hangs up mid-message. Without a mailbox the call ends as before. `*97` from a phone
-(`VoicemailMenu`): its own mailbox behind the PIN (3 tries), the counts ("2 new messages, 1
+(`VoicemailMenu`; without a mailbox: answered, "this feature is not available"): its own mailbox behind the PIN (3 tries), the counts ("2 new messages, 1
 saved message"), then the main menu: 1 new messages, 2 saved ones, 0 mailbox options, # goodbye.
 Each message is announced ("message 1, received today at 10:58, from ...", FreeSWITCH's `say`
 in the tenant's time zone) and played; 7 deletes, 9 saves, 5 repeats, # goes on (a new message

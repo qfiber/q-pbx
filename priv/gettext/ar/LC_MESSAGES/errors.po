@@ -162,7 +162,7 @@ msgstr "ليس عنوان IP أو نطاقًا صالحًا"
 #: lib/qpbx/web/error_messages.ex:58
 #, elixir-autogen, elixir-format
 msgid "is too wide for a tenant entry (at most /%{min})"
-msgstr "نطاق واسع جدًا لإدخال مستأجر (/%{min} على الأكثر)"
+msgstr "نطاق واسع جدًا لإدخال مؤسسة (/%{min} على الأكثر)"
 
 #: lib/qpbx/web/error_messages.ex:72
 #, elixir-autogen, elixir-format
@@ -177,12 +177,12 @@ msgstr "يجب أن يكون في المستقبل"
 #: lib/qpbx/web/error_messages.ex:90
 #, elixir-autogen, elixir-format
 msgid "tenant entries are for SIP only"
-msgstr "إدخالات المستأجر مخصصة لـ SIP فقط"
+msgstr "إدخالات المؤسسة مخصصة لـ SIP فقط"
 
 #: lib/qpbx/web/error_messages.ex:92
 #, elixir-autogen, elixir-format
 msgid "tenants can only add allow entries"
-msgstr "لا يمكن للمستأجرين إضافة سوى إدخالات السماح"
+msgstr "لا يمكن للمؤسسات إضافة سوى إدخالات السماح"
 
 #: lib/qpbx/web/error_messages.ex:82
 #, elixir-autogen, elixir-format
@@ -272,7 +272,7 @@ msgstr "لا يمكن أن يكون التحويلة نفسها"
 #: lib/qpbx/web/error_messages.ex:37
 #, elixir-autogen, elixir-format
 msgid "cannot change after the tenant is created"
-msgstr "لا يمكن تغييره بعد إنشاء المستأجر"
+msgstr "لا يمكن تغييره بعد إنشاء المؤسسة"
 
 #: lib/qpbx/web/error_messages.ex:38
 #, elixir-autogen, elixir-format
@@ -302,7 +302,7 @@ msgstr "يمكن استخدام كل مفتاح مرة واحدة"
 #: lib/qpbx/web/error_messages.ex:48
 #, elixir-autogen, elixir-format
 msgid "has an extension that is not this tenant's"
-msgstr "يحتوي على تحويلة لا تخص هذا المستأجر"
+msgstr "يحتوي على تحويلة لا تخص هذه المؤسسة"
 
 #: lib/qpbx/web/error_messages.ex:51
 #, elixir-autogen, elixir-format
@@ -317,7 +317,7 @@ msgstr "غير صحيحة"
 #: lib/qpbx/web/error_messages.ex:56
 #, elixir-autogen, elixir-format
 msgid "is not this tenant's"
-msgstr "لا يخص هذا المستأجر"
+msgstr "لا يخص هذه المؤسسة"
 
 #: lib/qpbx/web/error_messages.ex:57
 #, elixir-autogen, elixir-format
@@ -462,7 +462,7 @@ msgstr "أحرف إنجليزية صغيرة وأرقام وشرطات، دون 
 #: lib/qpbx/web/error_messages.ex:47
 #, elixir-autogen, elixir-format
 msgid "has a user that is not this tenant's"
-msgstr "يحتوي على مستخدم لا يخص هذا المستأجر"
+msgstr "يحتوي على مستخدم لا يخص هذه المؤسسة"
 
 #: lib/qpbx/web/error_messages.ex:49
 #, elixir-autogen, elixir-format

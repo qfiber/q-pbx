@@ -79,12 +79,14 @@ defmodule QPBX.Web.NotificationsLiveTest do
         channels: %{"security" => ["portal"], "usage" => ["", "email"]},
         quiet_start: "22",
         quiet_end: "7",
-        timezone: "Asia/Jerusalem"
+        timezone: "Asia/Jerusalem",
+        phone_alerts: "false"
       }
     )
     |> render_submit()
 
     pref = Notify.my_preference(admin)
+    refute pref.phone_alerts
     assert pref.channels["security"] == ["portal"] and pref.channels["usage"] == ["email"]
     assert {pref.quiet_start, pref.quiet_end, pref.timezone} == {22, 7, "Asia/Jerusalem"}
   end

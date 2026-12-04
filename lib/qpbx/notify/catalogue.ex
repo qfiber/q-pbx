@@ -47,6 +47,9 @@ defmodule QPBX.Notify.Catalogue do
   }
 
   def categories, do: @categories
+  @doc "Alerts about phones (offline, left at an old address), which a person may switch off."
+  def phone?(kind), do: kind in ~w(device_offline address_changed)
+
   def notice?(kind), do: kind in @notices
   def condition?(kind), do: kind in @conditions
   def severities, do: @severities

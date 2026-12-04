@@ -68,7 +68,7 @@ msgstr ""
 #: lib/qpbx/web/live/account/alerts_parts.ex:114
 #: lib/qpbx/web/live/account/alerts_parts.ex:166
 #: lib/qpbx/web/live/account/alerts_parts.ex:267
-#: lib/qpbx/web/live/account/notifications_live.ex:225
+#: lib/qpbx/web/live/account/notifications_live.ex:227
 #: lib/qpbx/web/live/platform/admins_live.ex:167
 #: lib/qpbx/web/live/platform/tenant_live.ex:330
 #: lib/qpbx/web/live/platform/tenants_live.ex:149
@@ -404,7 +404,7 @@ msgstr ""
 msgid "This setup link is invalid or has expired. Ask your administrator for a new one."
 msgstr ""
 
-#: lib/qpbx/web/live/account/notifications_live.ex:277
+#: lib/qpbx/web/live/account/notifications_live.ex:303
 #: lib/qpbx/web/live/platform/tenant_live.ex:201
 #: lib/qpbx/web/live/platform/tenants_live.ex:130
 #, elixir-autogen, elixir-format
@@ -1399,7 +1399,7 @@ msgstr ""
 
 #: lib/qpbx/web/live/account/account_live.ex:219
 #: lib/qpbx/web/live/account/alerts_live.ex:332
-#: lib/qpbx/web/live/account/notifications_live.ex:290
+#: lib/qpbx/web/live/account/notifications_live.ex:316
 #: lib/qpbx/web/live/platform/emails_live.ex:208
 #: lib/qpbx/web/live/platform/fraud_live.ex:99
 #: lib/qpbx/web/live/platform/numbering_live.ex:133
@@ -1433,7 +1433,7 @@ msgstr ""
 #: lib/qpbx/web/live/account/account_live.ex:46
 #: lib/qpbx/web/live/account/alerts_live.ex:146
 #: lib/qpbx/web/live/account/alerts_live.ex:173
-#: lib/qpbx/web/live/account/notifications_live.ex:100
+#: lib/qpbx/web/live/account/notifications_live.ex:102
 #: lib/qpbx/web/live/platform/dids_live.ex:60
 #: lib/qpbx/web/live/platform/fraud_live.ex:29
 #: lib/qpbx/web/live/platform/numbering_live.ex:43
@@ -1749,7 +1749,7 @@ msgstr ""
 msgid "No tenant is blocked."
 msgstr ""
 
-#: lib/qpbx/web/live/account/notifications_live.ex:253
+#: lib/qpbx/web/live/account/notifications_live.ex:279
 #: lib/qpbx/web/live/platform/fraud_live.ex:75
 #: lib/qpbx/web/live/platform/fraud_live.ex:138
 #, elixir-autogen, elixir-format
@@ -2207,8 +2207,8 @@ msgstr ""
 msgid "No extension is linked to your account yet. Ask your company's admin to link one under Users."
 msgstr ""
 
-#: lib/qpbx/web/live/account/notifications_live.ex:261
-#: lib/qpbx/web/live/account/notifications_live.ex:270
+#: lib/qpbx/web/live/account/notifications_live.ex:287
+#: lib/qpbx/web/live/account/notifications_live.ex:296
 #: lib/qpbx/web/live/platform/settings_parts.ex:276
 #: lib/qpbx/web/live/tenant/extension_live.ex:312
 #: lib/qpbx/web/live/tenant/users_live.ex:24
@@ -2761,7 +2761,7 @@ msgstr ""
 
 #: lib/qpbx/web/controllers/alert_ack_html.ex:18
 #: lib/qpbx/web/live/account/alerts_live.ex:273
-#: lib/qpbx/web/live/account/notifications_live.ex:203
+#: lib/qpbx/web/live/account/notifications_live.ex:205
 #, elixir-autogen, elixir-format
 msgid "Acknowledge"
 msgstr ""
@@ -2779,13 +2779,13 @@ msgstr ""
 msgid "Acknowledge this alert so the others who got it know someone is on it."
 msgstr ""
 
-#: lib/qpbx/web/live/account/notifications_live.ex:128
+#: lib/qpbx/web/live/account/notifications_live.ex:130
 #, elixir-autogen, elixir-format
 msgid "Acknowledged"
 msgstr ""
 
 #: lib/qpbx/web/live/account/alerts_live.ex:67
-#: lib/qpbx/web/live/account/notifications_live.ex:78
+#: lib/qpbx/web/live/account/notifications_live.ex:79
 #, elixir-autogen, elixir-format
 msgid "Acknowledged."
 msgstr ""
@@ -2806,7 +2806,7 @@ msgid "Addresses that get alerts besides the people (for example it@ or billing@
 msgstr ""
 
 #: lib/qpbx/web/live/account/alerts_live.ex:234
-#: lib/qpbx/web/live/account/notifications_live.ex:153
+#: lib/qpbx/web/live/account/notifications_live.ex:155
 #, elixir-autogen, elixir-format
 msgid "Alert"
 msgstr ""
@@ -2855,12 +2855,12 @@ msgstr ""
 msgid "Categories"
 msgstr ""
 
-#: lib/qpbx/web/live/account/notifications_live.ex:223
+#: lib/qpbx/web/live/account/notifications_live.ex:225
 #, elixir-autogen, elixir-format
 msgid "Category"
 msgstr ""
 
-#: lib/qpbx/web/live/account/notifications_live.ex:122
+#: lib/qpbx/web/live/account/notifications_live.ex:124
 #, elixir-autogen, elixir-format
 msgid "Critical"
 msgstr ""
@@ -2881,7 +2881,7 @@ msgstr ""
 msgid "Generic JSON"
 msgstr ""
 
-#: lib/qpbx/web/live/account/notifications_live.ex:116
+#: lib/qpbx/web/live/account/notifications_live.ex:118
 #, elixir-autogen, elixir-format
 msgid "Health"
 msgstr ""
@@ -2891,22 +2891,22 @@ msgstr ""
 msgid "Held back"
 msgstr ""
 
-#: lib/qpbx/web/live/account/notifications_live.ex:255
+#: lib/qpbx/web/live/account/notifications_live.ex:281
 #, elixir-autogen, elixir-format
 msgid "In quiet hours no email is sent, except for critical alerts."
 msgstr ""
 
-#: lib/qpbx/web/live/account/notifications_live.ex:224
+#: lib/qpbx/web/live/account/notifications_live.ex:226
 #, elixir-autogen, elixir-format
 msgid "In the portal"
 msgstr ""
 
-#: lib/qpbx/web/live/account/notifications_live.ex:124
+#: lib/qpbx/web/live/account/notifications_live.ex:126
 #, elixir-autogen, elixir-format
 msgid "Info"
 msgstr ""
 
-#: lib/qpbx/web/live/account/notifications_live.ex:233
+#: lib/qpbx/web/live/account/notifications_live.ex:235
 #, elixir-autogen, elixir-format
 msgid "Mandatory"
 msgstr ""
@@ -2916,22 +2916,22 @@ msgstr ""
 msgid "Mandatory categories"
 msgstr ""
 
-#: lib/qpbx/web/live/account/notifications_live.ex:139
+#: lib/qpbx/web/live/account/notifications_live.ex:141
 #, elixir-autogen, elixir-format
 msgid "Mark all read"
 msgstr ""
 
-#: lib/qpbx/web/live/account/notifications_live.ex:192
+#: lib/qpbx/web/live/account/notifications_live.ex:194
 #, elixir-autogen, elixir-format
 msgid "Mark read"
 msgstr ""
 
-#: lib/qpbx/web/live/account/notifications_live.ex:211
+#: lib/qpbx/web/live/account/notifications_live.ex:213
 #, elixir-autogen, elixir-format
 msgid "My notification settings"
 msgstr ""
 
-#: lib/qpbx/web/live/account/notifications_live.ex:151
+#: lib/qpbx/web/live/account/notifications_live.ex:153
 #, elixir-autogen, elixir-format
 msgid "No notifications."
 msgstr ""
@@ -2940,19 +2940,19 @@ msgstr ""
 #: lib/qpbx/web/components/layouts/nav.ex:154
 #: lib/qpbx/web/components/layouts/nav.ex:165
 #: lib/qpbx/web/live/account/notifications_live.ex:14
-#: lib/qpbx/web/live/account/notifications_live.ex:136
+#: lib/qpbx/web/live/account/notifications_live.ex:138
 #, elixir-autogen, elixir-format
 msgid "Notifications"
 msgstr ""
 
-#: lib/qpbx/web/live/account/notifications_live.ex:127
+#: lib/qpbx/web/live/account/notifications_live.ex:129
 #: lib/qpbx/web/live/call_trace_live.ex:75
 #: lib/qpbx/web/live/tenant/time_conditions_live.ex:177
 #, elixir-autogen, elixir-format
 msgid "Open"
 msgstr ""
 
-#: lib/qpbx/web/live/account/notifications_live.ex:118
+#: lib/qpbx/web/live/account/notifications_live.ex:120
 #, elixir-autogen, elixir-format
 msgid "Operations"
 msgstr ""
@@ -2962,7 +2962,7 @@ msgstr ""
 msgid "People cannot switch these off."
 msgstr ""
 
-#: lib/qpbx/web/live/account/notifications_live.ex:119
+#: lib/qpbx/web/live/account/notifications_live.ex:121
 #, elixir-autogen, elixir-format
 msgid "Personal"
 msgstr ""
@@ -2972,7 +2972,7 @@ msgstr ""
 msgid "Problems and notices, who was told, and how."
 msgstr ""
 
-#: lib/qpbx/web/live/account/notifications_live.ex:259
+#: lib/qpbx/web/live/account/notifications_live.ex:285
 #, elixir-autogen, elixir-format
 msgid "Quiet hours from"
 msgstr ""
@@ -2997,7 +2997,7 @@ msgstr ""
 msgid "Resolve"
 msgstr ""
 
-#: lib/qpbx/web/live/account/notifications_live.ex:129
+#: lib/qpbx/web/live/account/notifications_live.ex:131
 #, elixir-autogen, elixir-format
 msgid "Resolved"
 msgstr ""
@@ -3009,7 +3009,7 @@ msgstr ""
 
 #: lib/qpbx/web/components/layouts/nav.ex:134
 #: lib/qpbx/web/components/layouts/nav.ex:203
-#: lib/qpbx/web/live/account/notifications_live.ex:115
+#: lib/qpbx/web/live/account/notifications_live.ex:117
 #, elixir-autogen, elixir-format
 msgid "Security"
 msgstr ""
@@ -3031,7 +3031,7 @@ msgid "Sent"
 msgstr ""
 
 #: lib/qpbx/web/live/account/alerts_live.ex:254
-#: lib/qpbx/web/live/account/notifications_live.ex:178
+#: lib/qpbx/web/live/account/notifications_live.ex:180
 #, elixir-autogen, elixir-format
 msgid "Severity"
 msgstr ""
@@ -3042,7 +3042,7 @@ msgid "Shared recipients and alert webhooks"
 msgstr ""
 
 #: lib/qpbx/web/live/account/alerts_live.ex:257
-#: lib/qpbx/web/live/account/notifications_live.ex:181
+#: lib/qpbx/web/live/account/notifications_live.ex:183
 #, elixir-autogen, elixir-format
 msgid "State"
 msgstr ""
@@ -3062,12 +3062,12 @@ msgstr ""
 msgid "This link is not valid."
 msgstr ""
 
-#: lib/qpbx/web/live/account/notifications_live.ex:103
+#: lib/qpbx/web/live/account/notifications_live.ex:105
 #, elixir-autogen, elixir-format
 msgid "Those settings could not be saved."
 msgstr ""
 
-#: lib/qpbx/web/live/account/notifications_live.ex:117
+#: lib/qpbx/web/live/account/notifications_live.ex:119
 #, elixir-autogen, elixir-format
 msgid "Usage"
 msgstr ""
@@ -3077,7 +3077,7 @@ msgstr ""
 msgid "Waiting"
 msgstr ""
 
-#: lib/qpbx/web/live/account/notifications_live.ex:123
+#: lib/qpbx/web/live/account/notifications_live.ex:125
 #: lib/qpbx/web/live/platform/health_live.ex:82
 #, elixir-autogen, elixir-format
 msgid "Warning"
@@ -3093,7 +3093,7 @@ msgstr ""
 msgid "Who was told"
 msgstr ""
 
-#: lib/qpbx/web/live/account/notifications_live.ex:268
+#: lib/qpbx/web/live/account/notifications_live.ex:294
 #, elixir-autogen, elixir-format
 msgid "to"
 msgstr ""
@@ -3781,7 +3781,7 @@ msgstr ""
 msgid "Each device has its own SIP login; all of them ring together."
 msgstr ""
 
-#: lib/qpbx/web/live/account/notifications_live.ex:214
+#: lib/qpbx/web/live/account/notifications_live.ex:216
 #, elixir-autogen, elixir-format
 msgid "Email carries warning and critical alerts and usage reports; other info alerts stay in the portal. Mandatory categories always reach you both ways."
 msgstr ""
@@ -3918,6 +3918,7 @@ msgstr ""
 msgid "Phone numbers held at carriers, and the tenant each one rings."
 msgstr ""
 
+#: lib/qpbx/web/live/account/notifications_live.ex:255
 #: lib/qpbx/web/live/tenant/extensions_live.ex:84
 #, elixir-autogen, elixir-format
 msgid "Phones"
@@ -3990,7 +3991,7 @@ msgstr ""
 msgid "Search keys"
 msgstr ""
 
-#: lib/qpbx/web/live/account/notifications_live.ex:150
+#: lib/qpbx/web/live/account/notifications_live.ex:152
 #, elixir-autogen, elixir-format
 msgid "Search notifications"
 msgstr ""
@@ -4645,7 +4646,7 @@ msgstr ""
 msgid "Very strong (about 3 s)"
 msgstr ""
 
-#: lib/qpbx/web/live/account/notifications_live.ex:171
+#: lib/qpbx/web/live/account/notifications_live.ex:173
 #, elixir-autogen, elixir-format
 msgid "first at %{time}"
 msgstr ""
@@ -8053,4 +8054,14 @@ msgstr ""
 #: lib/qpbx/web/diagnosis_text.ex:274
 #, elixir-autogen, elixir-format
 msgid "Not reachable: it registered, but stopped answering Q-PBX's keep-alives, so Q-PBX dropped it. It is off, lost its network, or your office's internet address changed: restart it."
+msgstr ""
+
+#: lib/qpbx/web/live/account/notifications_live.ex:274
+#, elixir-autogen, elixir-format
+msgid "Alert me when a phone goes offline or is left at an old internet address"
+msgstr ""
+
+#: lib/qpbx/web/live/account/notifications_live.ex:258
+#, elixir-autogen, elixir-format
+msgid "Switch this off if phones come and go on purpose, like a mobile app that registers only when it is open."
 msgstr ""

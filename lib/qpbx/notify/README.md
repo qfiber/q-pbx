@@ -136,7 +136,8 @@ extension), `ExtensionRegistration` (a device unregistered for `offline_minutes`
 raises `device_offline`; registered again resolves; and `Sources.Network`: a phone registering
 from a new public address while others of its tenant last seen at the old one have not raises
 `address_changed` naming them, operations, warning, for its admins; resolved when the last of
-them registers again), `CallQuality` (3 poor legs of a tenant's
+them registers again; both are phone alerts, `Catalogue.phone?/1`, which a person may switch off,
+`phone_alerts` in their preference, unless the category is mandatory), `CallQuality` (3 poor legs of a tenant's
 calls within 15 minutes raise `poor_call_quality` for its admins, health, warning; later ones are
 its repeats). Crash loops: `QPBX.Notify.CrashWatch`, a
 logger handler, counts crash reports per kind of process; 3 within 5 minutes raise

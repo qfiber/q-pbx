@@ -3,7 +3,7 @@ defmodule QPBX.Web.Account.NotificationsLive do
   The signed-in person's notifications (the bell's list), one row per alert: its latest notice
   and how many came (a repeated alert is one row, "×4"); mark read (every notice of that alert),
   acknowledge an open alert; and their own settings: channels per category (mandatory categories always reach
-  them), quiet hours (critical alerts ignore them) and the time zone of those hours.
+  them), quiet hours (critical alerts ignore them) and the time zone of those hours, and whether to hear about phones going offline.
   """
   use QPBX.Web, :live_view
   alias QPBX.Notify
@@ -23,6 +23,7 @@ defmodule QPBX.Web.Account.NotificationsLive do
       quiet_start: pref && pref.quiet_start,
       quiet_end: pref && pref.quiet_end,
       timezone: (pref && pref.timezone) || zone(me),
+      phone_alerts: !pref || pref.phone_alerts,
       mandatory: Notify.mandatory_categories()
     )
   end
@@ -92,7 +93,8 @@ defmodule QPBX.Web.Account.NotificationsLive do
       channels: channels,
       quiet_start: hour(p["quiet_start"]),
       quiet_end: hour(p["quiet_end"]),
-      timezone: p["timezone"]
+      timezone: p["timezone"],
+      phone_alerts: p["phone_alerts"] == "true"
     }
 
     case Notify.save_my_preference(socket.assigns.current_account, attrs) do
@@ -248,6 +250,30 @@ defmodule QPBX.Web.Account.NotificationsLive do
                 </tbody>
               </table>
             </div>
+          </.section>
+          <.section
+            title={gettext("Phones")}
+            icon="hero-device-phone-mobile"
+            hint={
+              gettext(
+                "Switch this off if phones come and go on purpose, like a mobile app that registers only when it is open."
+              )
+            }
+          >
+            <input type="hidden" name="settings[phone_alerts]" value="false" />
+            <label class="flex items-center gap-2">
+              <input
+                type="checkbox"
+                class="checkbox checkbox-sm checkbox-primary"
+                name="settings[phone_alerts]"
+                value="true"
+                id="pref-phone-alerts"
+                checked={@phone_alerts}
+              />
+              <span>
+                {gettext("Alert me when a phone goes offline or is left at an old internet address")}
+              </span>
+            </label>
           </.section>
           <.section
             title={gettext("Quiet hours")}

@@ -981,7 +981,14 @@ Kamailio gets its real config.
 
 ## In progress
 
-- Code standard (2026-12-03): `docs/CODING.md` (the guides we follow, our rules, where the
+- 4-29 Go-live: production runs the release bundles (v0.1.0-pre.20 since 2026-12-04); watching
+  it. A test fax in production is still to do (not possible yet).
+- The first public release on GitHub (the install command on the site and in the README needs
+  it): waits for D-8, the voice prompts' license.
+
+## Done recently (newest last)
+
+- Code standard (done, 2026-12-03, roadmap items 1 to 9): `docs/CODING.md` (the guides we follow, our rules, where the
   shared pieces live, a cleanup roadmap). Item 1 done: Credo's copied-code check is on and
   finds nothing; the number format form (`NumberRuleFields`), the setup-link step
   (`LiveHelpers`) and the tests' sign-in (`ConnCase.signed_in/3`, `Fixtures.totp_enabled/1`)
@@ -1074,6 +1081,18 @@ Kamailio gets its real config.
   set. OTP's default never reached ML-KEM. SSH (OpenSSH 10) uses mlkem768x25519 already; backups
   (restic, pgBackRest) and certificates (acme.sh) use their own TLS, already post-quantum. New
   call-suite section `tls`: 8/8 on the lab (both ways for each, by the peer's own trace).
+- Every UDP phone pinged (2026-12-04): the keep-alive drop covered only phones behind NAT; a
+  phone that puts its public address in its Contact (the Grandstream after a reboot) was never
+  pinged. Now every UDP registration gets OPTIONS (TCP and TLS are not pinged: their connection
+  tells). Lab: `address-change.py` 11/11 (a public-address phone dropped, one answering kept, a
+  TLS phone kept past the timeout).
+- `*97` without a mailbox (2026-12-04): answered with "this feature is not available" instead of
+  refused as an unknown number (phones showed "404 Not Found").
+- Phone alerts can be switched off (2026-12-04, notifications page, "Phones"): no notices about
+  phones going offline or left at an old address for that person (a mobile app that registers
+  only when open raised them all day); a mandatory category still reaches them.
+- Arabic wording (2026-12-04): a tenant is مؤسسة (organization), not مستأجر (a renter), in all
+  46 texts, with the feminine agreement.
 
 - Sizing (done, 2026-12-03, before 4-26): measured on 1 vCPU / 1 GB (Debian 13, no swap). The
   installer works (peak 742 MB), the call suite passes 52/53 (one recording check slower than
@@ -1330,8 +1349,10 @@ Kamailio gets its real config.
 
 ## Next
 
-- Watch production through the go-live period (4-29, from 2026-12-03); a test fax there.
-- D-1 (a real Grandstream phone) and D-8 (the voice prompts' license) need the owner.
+- D-8 (the voice prompts' license) needs the owner; then publish the first release on GitHub.
+- The Arabic texts reviewed by a native speaker (not urgent).
+- After 1.0: phone auto-provisioning (Grandstream first), each call's path and reports, queues
+  and conferencing, email-to-fax (the README's list).
 - Breached-password checks through an outside provider (later).
 - Later phases: the spec's additions (more MFA kinds, OIDC sign-in, an MCP server, AI).
 

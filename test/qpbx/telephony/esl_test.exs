@@ -471,6 +471,24 @@ defmodule QPBX.Telephony.ESLTest do
                      2_000
 
       assert QPBX.Telephony.list_voicemails(scope) == []
+
+      # After "no more messages", back to the main menu; the caller hangs up there.
+      assert %{app: "play_and_get_digits"} = recv_sendmsg(fs, "vm-2")
+      event(fs, %{"Event-Name" => "CHANNEL_HANGUP_COMPLETE", "Unique-ID" => "vm-2"})
+
+      # 101 has no mailbox: *97 answers and says so (a refusal showed as "404 Not Found").
+      from.("101-desk", "vm-3", "*97")
+      assert %{app: "sched_hangup"} = recv_sendmsg(fs, "vm-3")
+      assert %{app: "answer"} = recv_sendmsg(fs, "vm-3")
+      assert %{app: "sleep"} = recv_sendmsg(fs, "vm-3")
+
+      assert %{
+               app: "playback",
+               arg: "file_string://ivr/ivr-this_feature.wav!voicemail/vm-not_available.wav"
+             } =
+               recv_sendmsg(fs, "vm-3")
+
+      assert %{app: "hangup", arg: "NORMAL_CLEARING"} = recv_sendmsg(fs, "vm-3")
     end
 
     test "call admission: a barred class is hung up; an allowed call is cut off when its minutes run out",

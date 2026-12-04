@@ -136,14 +136,16 @@ modparam("registrar", "received_avp", "$avp(RECEIVED)")
 modparam("registrar", "max_expires", 3600)
 modparam("registrar", "min_expires", 60)
 
-# NAT: phones behind NAT are reached at the address their REGISTER came from, and kept open
-# with SIP OPTIONS every 30 s. One that stops answering them (its NAT mapping is gone, e.g. the
-# office's address changed) is dropped after keepalive_timeout s, so it reads as unregistered and
-# calls go to its no-answer steps instead of ringing into nothing until its registration ends.
+# NAT: phones behind NAT are reached at the address their REGISTER came from. Every phone on UDP
+# (behind NAT or not: one that learns its public address itself looks like it is not) gets SIP
+# OPTIONS every 30 s, which also keeps a NAT open. One that stops answering them (it is off, or
+# the office's address changed) is dropped after keepalive_timeout s, so it reads as
+# unregistered and calls go to its no-answer steps instead of ringing into nothing until its
+# registration ends. TCP and TLS phones are not pinged: their connection tells.
 modparam("nathelper", "received_avp", "$avp(RECEIVED)")
 modparam("nathelper", "natping_interval", 30)
 modparam("nathelper", "keepalive_timeout", {{ qpbx_kamailio_keepalive_timeout }})
-modparam("nathelper", "ping_nated_only", 1)
+modparam("nathelper", "ping_nated_only", 0)
 modparam("nathelper", "sipping_bflag", FLB_NATSIPPING)
 modparam("nathelper", "sipping_from", "sip:pinger@{{ qpbx_service_ipv4 }}")
 
@@ -526,6 +528,8 @@ route[REGISTER] {
   route(AUTH);
   if (isflagset(FLT_NATS)) {
     setbflag(FLB_NATB);
+  }
+  if (isflagset(FLT_NATS) || $proto == "udp") {
     setbflag(FLB_NATSIPPING);
   }
   # One login is one device: a new registration replaces its older contacts (a phone that

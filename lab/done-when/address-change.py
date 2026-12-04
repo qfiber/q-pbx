@@ -7,10 +7,14 @@ behind NAT and pings them). The address changes: 202 registers again from the ne
 gets one "internet address changed" alert naming 201 at once; Kamailio drops 201 after the
 keep-alive timeout (about 2.5 minutes) and reports it unregistered; a call to 201 then ends at
 once instead of ringing into nothing; 201 registering from the new address resolves the alert.
+Every UDP phone is pinged, not only those behind NAT: 203 (its own public address in its
+Contact, like a phone that learns it) is dropped the same way when it goes silent, 204 (the same,
+answering) stays, and 205 on TLS (not pinged; its connection tells) stays.
 
 usage: address-change.py <vm-ip>   (takes about four minutes)
 """
 import os
+import subprocess
 import sys
 import time
 
@@ -42,7 +46,7 @@ IO.puts("JSON" <> Jason.encode!(a && %{{state: a.state, title: a.title, message:
 '''
 CONTACTS = '''
 {:ok, d} = QPBX.Edge.rpc("ul.dump", [])
-IO.puts("JSON" <> Jason.encode!(for %{"Domain" => %{"AoRs" => aors}} <- d["Domains"], a <- aors, info = a["Info"] || a, String.starts_with?(info["AoR"], "201@"), do: info["AoR"]))
+IO.puts("JSON" <> Jason.encode!(for %{"Domain" => %{"AoRs" => aors}} <- d["Domains"], a <- aors, info = a["Info"] || a, user = hd(String.split(info["AoR"], "@")), user in ~w(201 203 204 205), do: user))
 '''
 
 setup = app(CLEANUP + f'''
@@ -51,7 +55,7 @@ a = {{:system, "lab"}}
 {{:ok, t}} = QPBX.Core.create_tenant(%{{name: "{SLUG}", slug: "{SLUG}", timezone: "UTC", locale: "en", plan_id: plan.id}}, a)
 {{:ok, u}} = QPBX.Core.create_user(t, %{{email: "{SLUG}@x.test", name: "A"}}, "tenant_admin", a)
 s = QPBX.Core.scope_for(u)
-pw = for n <- ~w(201 202), into: %{{}} do
+pw = for n <- ~w(201 202 203 204 205), into: %{{}} do
   {{:ok, e}} = QPBX.Core.create_extension(s, %{{number: n, name: "Ext " <> n, no_answer_seconds: 20}}, a)
   {{:ok, _, pw}} = QPBX.Core.add_device(s, e, %{{label: "", kind: "softphone"}}, a)
   {{n, pw}}
@@ -70,7 +74,13 @@ def phone(name, ip, user, private):
 try:
     check("201 and 202 register behind the office's NAT address",
           phone("p201", OLD, "201", "192.168.77.11") == "200" and phone("p202", OLD, "202", "192.168.77.12") == "200")
+    check("203 and 204 register with their own (public-style) address",
+          phone("p203", "127.0.0.63", "203", None) == "200" and phone("p204", "127.0.0.64", "204", None) == "200")
+    tls = subprocess.Popen([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "sip_tls_phone.py"),
+                            VM, "205", setup["domain"], setup["pw"]["205"], "400"], stdout=subprocess.PIPE, text=True)
+    check("205 registers over TLS", (tls.stdout.readline() or "").startswith("REGISTERED 200"))
     time.sleep(2)
+    do(cmd="mode", name="p203", mode="silent")
 
     # The address changes: 202 comes back from the new one; 201's NAT path is gone.
     do(cmd="mode", name="p201", mode="silent")
@@ -85,8 +95,10 @@ try:
     started, gone = time.time(), False
     while time.time() - started < 240 and not gone:
         time.sleep(10)
-        gone = app(CONTACTS) == []
-    check("Kamailio drops 201 after the keep-alive timeout", gone, f"{time.time() - started:.0f} s")
+        left = app(CONTACTS)
+        gone = "201" not in left and "203" not in left
+    check("Kamailio drops 201 (behind NAT) and 203 (public address) after the keep-alive timeout", gone, f"{time.time() - started:.0f} s, left {left}")
+    check("…and keeps 204 (answering the pings) and 205 (TLS)", "204" in left and "205" in left, str(left))
     out = lab.run(SSH, "sudo journalctl -u qpbx --since '-5min' --no-pager").stdout
     check("…and reported to the app as unregistered", "kamailio/registration" in out and gone)
 
@@ -101,6 +113,8 @@ try:
     a = app(ALERT)
     check("…and the alert resolves", a and a["state"] == "resolved", str(a))
 finally:
+    if "tls" in dir():
+        tls.terminate()
     ua.stdin.close()
     ua.terminate()
     app(CLEANUP + '\nIO.puts("JSON{}")')
