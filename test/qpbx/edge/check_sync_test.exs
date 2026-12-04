@@ -14,7 +14,7 @@ defmodule QPBX.Edge.CheckSyncTest do
   end
 
   # A fake Kamailio: the device's registrations, and the requests it is asked to send.
-  defp kamailio(contacts) do
+  defp kamailio(contacts, reply \\ fn _ -> [200, "OK"] end) do
     me = self()
 
     Req.Test.stub(__MODULE__, fn conn ->
@@ -34,7 +34,7 @@ defmodule QPBX.Edge.CheckSyncTest do
 
         "tm.t_uac_wait" ->
           send(me, {:sent, params})
-          Req.Test.json(conn, %{"jsonrpc" => "2.0", "result" => [200, "OK"], "id" => 1})
+          Req.Test.json(conn, %{"jsonrpc" => "2.0", "result" => reply.(params), "id" => 1})
       end
     end)
   end
@@ -85,5 +85,45 @@ defmodule QPBX.Edge.CheckSyncTest do
   test "a device that is not registered" do
     kamailio([])
     assert {:error, :not_registered} = Edge.check_sync("101-desk", "acme.pbx.test")
+  end
+
+  test "a phone that challenges the NOTIFY gets it again with the digest answer from its password" do
+    md5 = &(:crypto.hash(:md5, &1) |> Base.encode16(case: :lower))
+    uri = "sip:101-desk@198.51.100.8:5060"
+
+    # As a Grandstream: 401 with its own realm, then 200 only for the right answer.
+    kamailio(
+      [%{"Contact" => %{"Address" => uri, "Received" => "[not set]", "Socket" => "udp:x"}}],
+      fn [_, _, _, _, headers, _] ->
+        case Regex.run(~r/Authorization: Digest (.*)\r\n/, headers) do
+          nil ->
+            [
+              401,
+              "Unauthorized",
+              "CSeq: 1 NOTIFY\r\nWWW-Authenticate: Digest realm=\"gs\", nonce=\"n1\", qop=\"auth\", opaque=\"o1\"\r\n\r\n"
+            ]
+
+          [_, a] ->
+            f = Map.new(Regex.scan(~r/(\w+)="?([^",]+)"?/, a), fn [_, k, v] -> {k, v} end)
+            ha1 = md5.("101-desk:gs:pw")
+            good = md5.("#{ha1}:n1:#{f["nc"]}:#{f["cnonce"]}:auth:" <> md5.("NOTIFY:#{uri}"))
+
+            if f["response"] == good and f["uri"] == uri and f["opaque"] == "o1",
+              do: [200, "OK"],
+              else: [403, "Forbidden"]
+        end
+      end
+    )
+
+    assert {:ok, [200]} = Edge.check_sync("101-desk", "acme.pbx.test", "pw")
+    assert_received {:sent, [_, _, _, _, first, _]}
+    assert_received {:sent, [_, _, _, _, second, _]}
+    # The same call, the next CSeq.
+    [call_id] = Regex.run(~r/Call-ID: [^\r]+/, first)
+    assert second =~ call_id and first =~ "CSeq: 1 NOTIFY" and second =~ "CSeq: 2 NOTIFY"
+
+    # A wrong password: the phone's refusal; no password: its challenge, not sent again.
+    assert {:ok, [403]} = Edge.check_sync("101-desk", "acme.pbx.test", "wrong")
+    assert {:ok, [401]} = Edge.check_sync("101-desk", "acme.pbx.test")
   end
 end

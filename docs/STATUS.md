@@ -1132,8 +1132,10 @@ Kamailio gets its real config.
   as a POSIX rule (`Provisioning.PosixTz`, from tzdata: Israel's Thursday 26:00 written as Friday
   02:00:00, as the phone writes it); English organizations' language. Not yet: keys 7 to 16, key
   labels on the phone, the Arabic language code (each needs one more export).
-  "Provision now" on the GRP2612G: the phone answered 401 (it authenticates NOTIFY by default);
-  the template now turns that off (P4428=1).
+  "Provision now" on the GRP2612G: the phone answered 401 (it authenticates NOTIFY by default,
+  and that stays on). The app now answers the challenge with the device's SIP password and
+  sends it again on the same call (`Edge.Digest`); checked on the lab through Kamailio against a
+  challenging responder (401, then 200 for the answer).
 
 - Sizing (done, 2026-12-03, before 4-26): measured on 1 vCPU / 1 GB (Debian 13, no swap). The
   installer works (peak 742 MB), the call suite passes 52/53 (one recording check slower than

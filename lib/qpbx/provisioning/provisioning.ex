@@ -81,7 +81,11 @@ defmodule QPBX.Provisioning do
     with %{} = device <- Core.get_device(scope, device_id) || {:error, :not_found},
          true <- is_binary(device.mac) || {:error, :no_mac},
          {:ok, codes} <-
-           QPBX.Edge.check_sync(device.sip_credential.username, Core.get_tenant(tid).sip_domain) do
+           QPBX.Edge.check_sync(
+             device.sip_credential.username,
+             Core.get_tenant(tid).sip_domain,
+             device.sip_credential.password
+           ) do
       if Enum.any?(codes, &(&1 in 200..299)), do: :ok, else: {:error, {:refused, codes}}
     end
   end

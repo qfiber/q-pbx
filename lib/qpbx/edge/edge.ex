@@ -128,34 +128,59 @@ defmodule QPBX.Edge do
   @doc """
   Tells a registered device to fetch its configuration again: a SIP NOTIFY `Event: check-sync`
   (Grandstream and most desk phones) to every address it registered from, sent by Kamailio
-  (`tm.t_uac_wait`) over the phone's own connection. `{:ok, [reply code]}`, or
-  `{:error, :not_registered}`.
+  (`tm.t_uac_wait`) over the phone's own connection. A phone that challenges it (401 or 407, as
+  a Grandstream does by default) gets it again with the digest answer from `password`, the
+  device's SIP password. `{:ok, [reply code]}`, or `{:error, :not_registered}`.
   """
-  @spec check_sync(String.t(), String.t()) :: {:ok, [integer()]} | {:error, :not_registered}
-  def check_sync(username, domain) do
+  @spec check_sync(String.t(), String.t(), String.t() | nil) ::
+          {:ok, [integer()]} | {:error, :not_registered}
+  def check_sync(username, domain, password \\ nil) do
     case rpc("ul.lookup", ["location", "#{username}@#{domain}"]) do
       {:ok, %{"Contacts" => [_ | _] = contacts}} ->
-        {:ok, for(c <- contacts, do: check_sync_one(c["Contact"] || c, username, domain))}
+        {:ok,
+         for(c <- contacts, do: check_sync_one(c["Contact"] || c, username, domain, password))}
 
       _ ->
         {:error, :not_registered}
     end
   end
 
-  defp check_sync_one(contact, username, domain) do
+  defp check_sync_one(contact, username, domain, password) do
     # Behind NAT: to the address its REGISTER came from (Kamailio shows none as "[not set]").
     hop = if contact["Received"] in [nil, "", "[not set]"], do: ".", else: contact["Received"]
+    uri = contact["Address"]
+    call_id = "check-sync-#{System.unique_integer([:positive])}"
 
     headers =
       "From: <sip:provisioning@#{domain}>;tag=#{System.unique_integer([:positive])}\r\n" <>
-        "To: <sip:#{username}@#{domain}>\r\nEvent: check-sync\r\n" <>
+        "To: <sip:#{username}@#{domain}>\r\nCall-ID: #{call_id}\r\nEvent: check-sync\r\n" <>
         "Subscription-State: terminated\r\n"
 
-    case rpc("tm.t_uac_wait", ["NOTIFY", contact["Address"], hop, contact["Socket"], headers, ""]) do
-      {:ok, [code | _]} when is_integer(code) -> code
-      _ -> 0
+    send = fn cseq, extra ->
+      rpc("tm.t_uac_wait", [
+        "NOTIFY",
+        uri,
+        hop,
+        contact["Socket"],
+        headers <> "CSeq: #{cseq} NOTIFY\r\n" <> extra,
+        ""
+      ])
+    end
+
+    # A phone that challenges it (Grandstream by default) gets the answer from its own login.
+    first = send.(1, "")
+
+    with {:ok, [code, _, reply | _]} when code in [401, 407] and is_binary(password) <- first,
+         answer when is_binary(answer) <-
+           QPBX.Edge.Digest.answer(code, reply, "NOTIFY", uri, username, password) do
+      result_code(send.(2, answer))
+    else
+      _ -> result_code(first)
     end
   end
+
+  defp result_code({:ok, [code | _]}) when is_integer(code), do: code
+  defp result_code(_), do: 0
 
   @doc """
   The devices registered now, as `{sip_user, domain}`, from Kamailio's memory (an empty list

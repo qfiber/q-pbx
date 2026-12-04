@@ -46,10 +46,13 @@ once when Kamailio restarted (its start time moved). A device with a label logs 
 `<extension>-<label>` and subscribes to its own login: Kamailio maps a `message-summary`
 subscription to the extension number (every device of an extension shares its mailbox).
 
-**Telling a phone to fetch its settings (`check_sync/2`):** a SIP NOTIFY `Event: check-sync` to
+**Telling a phone to fetch its settings (`check_sync/3`):** a SIP NOTIFY `Event: check-sync` to
 every address the device registered from (`ul.lookup`), sent by Kamailio (`tm.t_uac_wait`) over
-the phone's own connection, behind NAT to the address its REGISTER came from. `{:ok, [reply
-code]}` or `{:error, :not_registered}`. Used by `QPBX.Provisioning.provision_now/2`.
+the phone's own connection, behind NAT to the address its REGISTER came from. A phone that
+challenges it (401/407; Grandstream does by default, and it stays on) gets it again on the same
+call (CSeq 2) with the digest answer from the device's SIP password (`Edge.Digest`, MD5 with or
+without `qop=auth`). `{:ok, [reply code]}` or `{:error, :not_registered}`. Used by
+`QPBX.Provisioning.provision_now/2`.
 
 **Phones over TLS with `sips:` URIs (Grandstream's default):** the hop to FreeSWITCH is plain SIP
 on the loopback, so `route[TO_CORE]` turns a `sips:` request URI into `sip:` (FreeSWITCH would

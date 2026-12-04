@@ -67,8 +67,7 @@ defmodule QPBX.ProvisioningTest do
           {"P33", "*97"},
           {"P99", "1"},
           {"P212", "2"},
-          {"P1361", d.device.prov_secret},
-          {"P4428", "1"}
+          {"P1361", d.device.prov_secret}
         ],
         do: assert(xml =~ "<#{p}>#{v}</#{p}>", "#{p} should be #{v}")
 
