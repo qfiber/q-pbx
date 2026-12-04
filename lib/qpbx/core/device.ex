@@ -57,13 +57,17 @@ defmodule QPBX.Core.Device do
 
   @doc "The device's keys (`QPBX.Core.DeviceKey`): managed from now on, one key per position."
   def keys_changeset(device, keys) do
-    device
-    |> cast(%{keys: keys}, [])
-    |> cast_embed(:keys, with: &QPBX.Core.DeviceKey.changeset/2)
-    |> put_change(:keys_managed, true)
-    |> validate_change(:keys, fn :keys, keys ->
-      positions = Enum.map(keys, &(&1.changes[:position] || &1.data.position))
-      if positions == Enum.uniq(positions), do: [], else: [keys: "one key per position"]
-    end)
+    cs =
+      device
+      |> cast(%{keys: keys}, [])
+      |> cast_embed(:keys, with: &QPBX.Core.DeviceKey.changeset/2)
+      |> put_change(:keys_managed, true)
+
+    # The keys after this change (the ones it replaces left out).
+    positions = cs |> get_field(:keys) |> Enum.map(& &1.position)
+
+    if positions == Enum.uniq(positions),
+      do: cs,
+      else: add_error(cs, :keys, "one key per position")
   end
 end

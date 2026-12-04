@@ -156,6 +156,10 @@ defmodule QPBX.ProvisioningTest do
         ],
         do: assert(xml =~ "<#{p}>#{v}</#{p}>", "#{p} should be #{v}")
 
+    # Saved again with the same keys (each replaces the one before).
+    assert {:ok, _} =
+             Core.save_device_keys(scope, dev.id, [%{position: 2, extension: "102"}], @actor)
+
     # Cleared in the portal: cleared on the phone.
     {:ok, _} = Core.save_device_keys(scope, dev.id, [], @actor)
     {:ok, xml} = Provisioning.fetch(req(%{}))

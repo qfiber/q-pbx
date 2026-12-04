@@ -1136,6 +1136,8 @@ Kamailio gets its real config.
   and that stays on). The app now answers the challenge with the device's SIP password and
   sends it again on the same call (`Edge.Digest`); checked on the lab through Kamailio against a
   challenging responder (401, then 200 for the answer).
+  On the GRP2612G: Provision now answered and fetched, the busy-lamp keys showed. Fixed: saving
+  keys a second time was refused ("one key per position" counted the keys being replaced).
 
 - Sizing (done, 2026-12-03, before 4-26): measured on 1 vCPU / 1 GB (Debian 13, no swap). The
   installer works (peak 742 MB), the call suite passes 52/53 (one recording check slower than
