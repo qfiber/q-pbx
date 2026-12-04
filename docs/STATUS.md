@@ -1116,6 +1116,13 @@ Kamailio gets its real config.
   voicemail sends exact silence to the caller while it records (FreeSWITCH's record wrote faint
   noise, `record_waste_resources` 1400, which phones turned into static; 65535 makes it zeros).
   Confirmed on the phones by the owner: calls past 32 s, `*97`, the voicemail light, no static.
+  The phone's own fetch password works: with its window closed it fetched with it (`ok`).
+- 5-3 Portal (in progress, 2026-12-04): each device's provisioning status from its latest fetch
+  (waiting until …, set up at … from …, refused: why) and a guide under the device form with this
+  server's address (`<portal>/prov`, the Grandstream fields by name, DHCP option 66); MACs shown
+  as `00:0B:82:12:34:56` and typed with colons. A password reset reopens the first-fetch window
+  of a phone that never fetched with its own password. Still to do: "Provision now" (SIP NOTIFY
+  check-sync), BLF keys and time zone (from a second exported configuration).
 
 - Sizing (done, 2026-12-03, before 4-26): measured on 1 vCPU / 1 GB (Debian 13, no swap). The
   installer works (peak 742 MB), the call suite passes 52/53 (one recording check slower than

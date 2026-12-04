@@ -3,7 +3,7 @@ defmodule QPBX.Web.UIMacTest do
   alias QPBX.Web.UI
 
   test "a MAC as people read it" do
-    assert UI.mac("c074adbbc0ea") == "C0:74:AD:BB:C0:EA"
+    assert UI.mac("000b82123456") == "00:0B:82:12:34:56"
     assert UI.mac(nil) == "—"
   end
 end

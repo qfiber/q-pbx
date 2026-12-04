@@ -69,6 +69,20 @@ defmodule QPBX.Provisioning do
     })
   end
 
+  @doc "The latest fetch of each of these devices, `%{device_id => Log}` (the organization's own)."
+  @spec last_fetches(Scope.t(), [String.t()]) :: %{String.t() => Log.t()}
+  def last_fetches(%Scope{kind: :tenant, tenant_id: tid} = scope, device_ids) do
+    Scope.run(scope, fn ->
+      Repo.all(
+        from l in Log,
+          where: l.tenant_id == ^tid and l.device_id in ^device_ids,
+          distinct: l.device_id,
+          order_by: [asc: l.device_id, desc: l.inserted_at]
+      )
+    end)
+    |> Map.new(&{&1.device_id, &1})
+  end
+
   @doc "A device's latest fetches, newest first (the organization's own devices only)."
   @spec fetches(Scope.t(), String.t(), pos_integer()) :: [Log.t()]
   def fetches(%Scope{kind: :tenant, tenant_id: tid} = scope, device_id, limit \\ 20) do

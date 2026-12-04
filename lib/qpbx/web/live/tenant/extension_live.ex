@@ -6,6 +6,7 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
   use QPBX.Web, :live_view
   alias QPBX.Core
   alias QPBX.Web.NumberInput
+  alias QPBX.Web.Tenant.DeviceProvisioningParts, as: Prov
 
   @number_fields ~w(external_caller_id forward_always forward_busy forward_no_answer follow_me_numbers)
 
@@ -22,7 +23,10 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
        # Call types (audio, fax, mixed) are offered when the plan includes fax.
        fax?: Core.plan_feature?(Core.get_tenant(ext.tenant_id), "fax"),
        fax_boxes: Core.list_fax_boxes(socket.assigns.current_scope),
-       push?: QPBX.Notify.push_enabled?()
+       push?: QPBX.Notify.push_enabled?(),
+       prov_url: String.replace(QPBX.Web.Endpoint.url(), ~r{\Ahttps?://}, "") <> "/prov",
+       tz: socket.assigns.current_account.tenant.timezone,
+       fetches: fetches(socket.assigns.current_scope, ext)
      )
      |> assign(
        form: ext_form(Core.change_extension(ext)),
@@ -120,8 +124,16 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
 
   defp reload(socket) do
     ext = Core.get_extension!(socket.assigns.current_scope, socket.assigns.ext.id)
-    assign(socket, ext: ext, form: ext_form(Core.change_extension(ext)))
+
+    assign(socket,
+      ext: ext,
+      form: ext_form(Core.change_extension(ext)),
+      fetches: fetches(socket.assigns.current_scope, ext)
+    )
   end
+
+  defp fetches(scope, ext),
+    do: QPBX.Provisioning.last_fetches(scope, Enum.map(ext.devices, & &1.id))
 
   @impl true
   def render(assigns) do
@@ -208,6 +220,9 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
             <:col :let={d} label={gettext("MAC")}>
               <span class="text-sm font-mono" dir="ltr">{QPBX.Web.UI.mac(d.mac)}</span>
             </:col>
+            <:col :let={d} label={gettext("Provisioning")}>
+              <Prov.status device={d} fetch={@fetches[d.id]} tz={@tz} />
+            </:col>
             <:action :let={d}>
               <.link
                 phx-click="reset_device"
@@ -256,7 +271,7 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
                 field={@device_form[:mac]}
                 label={gettext("MAC (optional)")}
                 dir="ltr"
-                placeholder="C0:74:AD:BB:C0:EA"
+                placeholder="00:0B:82:12:34:56"
                 phx-hook=".MacInput"
               />
               <.input field={@device_form[:model]} label={gettext("Model (optional)")} />
@@ -265,6 +280,7 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
               </.button>
             </div>
           </.form>
+          <Prov.guide prov_url={@prov_url} />
         </div>
       </.section>
 
@@ -386,7 +402,7 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
         </.form_actions>
       </.form>
       <script :type={Phoenix.LiveView.ColocatedHook} name=".MacInput">
-        // As people type: hex digits only, upper case, a colon every two (C0:74:AD:BB:C0:EA).
+        // As people type: hex digits only, upper case, a colon every two (00:0B:82:12:34:56).
         // The server accepts any separators anyway.
         export default {
           mounted() {

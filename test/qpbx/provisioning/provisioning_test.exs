@@ -90,14 +90,24 @@ defmodule QPBX.ProvisioningTest do
     assert results() == ~w(password_needed unknown_mac)
   end
 
-  test "a password reset keeps the fetch password and window; the next config carries it",
+  test "a password reset reopens the window of a phone that never fetched with its password, not of one that did",
+       %{scope: scope, dev: dev} do
+    Repo.update!(Ecto.Changeset.change(dev, prov_until: ~U[2026-01-01 00:00:00Z]))
+    {:ok, _, _} = Core.reset_device_password(scope, dev.id, @actor)
+    assert Core.provisioning_first_fetch?(Repo.reload!(dev))
+
+    {:ok, _} = Provisioning.fetch(req(%{password: Repo.reload!(dev).prov_secret}))
+    {:ok, _, _} = Core.reset_device_password(scope, dev.id, @actor)
+    assert Repo.reload!(dev).prov_until == nil
+  end
+
+  test "a password reset keeps the fetch password; the next config carries it",
        %{scope: scope, dev: dev} do
     before = Repo.reload!(dev)
     {:ok, _, new_pw} = Core.reset_device_password(scope, dev.id, @actor)
     after_reset = Repo.reload!(dev)
 
-    assert {after_reset.prov_secret, after_reset.prov_until} ==
-             {before.prov_secret, before.prov_until}
+    assert after_reset.prov_secret == before.prov_secret
 
     assert Repo.get!(SipCredential, dev.sip_credential_id).password == new_pw
   end

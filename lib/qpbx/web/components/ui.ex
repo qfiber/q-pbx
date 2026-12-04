@@ -60,7 +60,7 @@ defmodule QPBX.Web.UI do
   defp import_label(:partial), do: gettext("With notes")
   defp import_label(:skipped), do: gettext("Not imported")
 
-  @doc "A MAC as people read it, `C0:74:AD:BB:C0:EA` (stored as 12 lowercase hex digits); nil: \"—\"."
+  @doc "A MAC as people read it, `00:0B:82:12:34:56` (stored as 12 lowercase hex digits); nil: \"—\"."
   @spec mac(String.t() | nil) :: String.t()
   def mac(nil), do: "—"
 

@@ -15,6 +15,40 @@ defmodule QPBX.Web.TelephonyPagesTest do
   describe "tenant admin pages" do
     setup %{conn: conn, admin: admin}, do: %{conn: signed_in_conn(conn, admin)}
 
+    test "a phone with a MAC: the guide with this server's address, then its status from its fetches",
+         %{conn: conn, scope: scope} do
+      {:ok, ext} = Core.create_extension(scope, %{number: "151", name: "Desk"}, @actor)
+
+      {:ok, dev, _} =
+        Core.add_device(scope, ext, %{label: "", kind: "desk_phone", mac: "000b82aa0151"}, @actor)
+
+      {:ok, view, html} = live(conn, ~p"/app/extensions/#{ext.id}")
+      host = String.replace(QPBX.Web.Endpoint.url(), ~r{\Ahttps?://}, "")
+      assert html =~ ~s(id="prov-url">#{host}/prov</code>)
+      assert html =~ "00:0B:82:AA:01:51"
+      assert html =~ "Waiting for the phone"
+
+      req = %{
+        mac: "000b82aa0151",
+        password: nil,
+        ip: "198.51.100.9",
+        user_agent: "GS",
+        base_url: "https://x"
+      }
+
+      {:ok, _} = QPBX.Provisioning.fetch(req)
+      {:ok, _view, html} = live(conn, ~p"/app/extensions/#{ext.id}")
+      assert html =~ "Set up" and html =~ "198.51.100.9"
+
+      {:ok, _} = QPBX.Provisioning.fetch(%{req | password: QPBX.Repo.reload!(dev).prov_secret})
+
+      {:error, :unauthorized} =
+        QPBX.Provisioning.fetch(%{req | password: "nope", ip: "203.0.113.5"})
+
+      html = render(view) && elem(live(conn, ~p"/app/extensions/#{ext.id}"), 2)
+      assert html =~ "Refused" and html =~ "a wrong password"
+    end
+
     test "create an extension, add a device, see its password once", %{conn: conn, tenant: t} do
       {:ok, view, _} = live(conn, ~p"/app/extensions")
 
