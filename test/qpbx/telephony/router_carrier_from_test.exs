@@ -1,5 +1,5 @@
 defmodule QPBX.Telephony.RouterCarrierFromTest do
-  @moduledoc "The From host towards an IP carrier: the service IPv4 address."
+  @moduledoc "A carrier's leg: its From host (the service address in its family) and its request line."
   # Sets the service addresses, which are global.
   use ExUnit.Case, async: false
   alias QPBX.Telephony.Router.Helpers
@@ -9,24 +9,41 @@ defmodule QPBX.Telephony.RouterCarrierFromTest do
     on_exit(fn -> Application.delete_env(:qpbx, QPBX.Telephony.Service) end)
   end
 
-  test "IPv4 trunk: the service IPv4; IPv6 trunk: FreeSWITCH's own" do
+  test "IPv4 trunk: the service IPv4; IPv6 trunk: the service IPv6 (FreeSWITCH brackets it)" do
     v4 = %{auth_mode: "ip", addresses: [%{host: "198.51.100.9"}]}
     v6 = %{auth_mode: "ip", addresses: [%{host: "2001:db8::50"}]}
     assert Helpers.carrier_from(v4) == %{"sip_invite_domain" => "203.0.113.5"}
-    assert Helpers.carrier_from(v6) == %{}
+    assert Helpers.carrier_from(v6) == %{"sip_invite_domain" => "2001:db8::5"}
 
     reg = %{auth_mode: "registration", addresses: [%{host: "2001:db8::50"}]}
-    assert Helpers.carrier_from(reg) == %{}
+    assert Helpers.carrier_from(reg) == %{"sip_invite_domain" => "2001:db8::50"}
+
+    # No service IPv6: FreeSWITCH's own.
+    Application.put_env(:qpbx, QPBX.Telephony.Service, ips: ["203.0.113.5"])
+    assert Helpers.carrier_from(v6) == %{}
   end
 
-  test "a carrier's leg names the carrier (with its port when not 5060); an IPv6 one Kamailio" do
+  test "a carrier's leg names the carrier (with its port when not 5060), an IPv6 one through Kamailio" do
     v4 = %{auth_mode: "ip", addresses: [%{host: "198.51.100.9", port: 5090}]}
-    v6 = %{auth_mode: "ip", addresses: [%{host: "2001:db8::50", port: 5060}]}
+    v6 = %{auth_mode: "ip", addresses: [%{host: "2001:db8::50", port: 5090}]}
 
     assert Helpers.carrier_leg(%{}, v4, "+15551234567") ==
              "[sip_route_uri=sip:127.0.0.1:5060]sofia/qpbx/+15551234567@198.51.100.9:5090"
 
-    assert Helpers.carrier_leg(%{}, v6, "+15551234567") ==
-             "[]sofia/qpbx6/+15551234567@127.0.0.1:5060"
+    vars = Map.put(Helpers.carrier_from(v6), "origination_caller_id_number", "+97231234567")
+
+    assert Helpers.carrier_leg(vars, v6, "+15551234567") ==
+             "[origination_caller_id_number=+97231234567," <>
+               "sip_invite_from_uri=<sip:+97231234567@[2001:db8::5]>," <>
+               "sip_invite_to_uri=<sip:+15551234567@[2001:db8::50]:5090>]" <>
+               "sofia/qpbx6/+15551234567@127.0.0.1:5060"
+  end
+
+  test "only a SIP URI with an IPv6 host keeps its brackets in a dial string" do
+    assert Helpers.leg(
+             %{"a" => "<sip:+1@[2001:db8::5]>", "b" => "<sip:x]y@[1::2]>", "c" => "[1:2]"},
+             "e"
+           ) ==
+             "[a=<sip:+1@[2001:db8::5]>,b=<sip:xy@1::2>,c=1:2]e"
   end
 end

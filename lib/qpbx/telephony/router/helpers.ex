@@ -29,48 +29,55 @@ defmodule QPBX.Telephony.Router.Helpers do
 
   # A carrier's leg: the request line and To name the carrier (its first address, or a
   # registration trunk's registrar); FreeSWITCH sends it to Kamailio (`sip_route_uri`), which
-  # picks the address and moves to the next on failure. An IPv6 trunk is dialled at Kamailio's
-  # own address (its host would need brackets, which a dial string cannot carry).
-  def carrier_leg(vars, trunk, number) do
-    case carrier_host(trunk) do
-      nil ->
-        leg(vars, "sofia/#{carrier_profile(trunk)}/#{number}@127.0.0.1:5060")
+  # picks the address and moves to the next on failure. An IPv6 carrier: FreeSWITCH cannot send
+  # an IPv6 request line from its 127.0.0.1 socket, nor take an IPv6 `sip_invite_domain`, so it
+  # dials Kamailio with the From and To given whole, and Kamailio writes the request line.
+  def carrier_leg(vars, %{addresses: [first | _]} = trunk, number) do
+    if Trunk.ipv6?(trunk) do
+      {host, vars} = Map.pop(vars, "sip_invite_domain")
 
-      host ->
-        leg(Map.put(vars, "sip_route_uri", "sip:127.0.0.1:5060"), "sofia/qpbx/#{number}@#{host}")
+      vars
+      |> Map.put("sip_invite_to_uri", "<sip:#{number}@#{host_port(first)}>")
+      |> put_from_uri(host, vars["origination_caller_id_number"])
+      |> leg("sofia/qpbx6/#{number}@127.0.0.1:5060")
+    else
+      leg(
+        Map.put(vars, "sip_route_uri", "sip:127.0.0.1:5060"),
+        "sofia/qpbx/#{number}@#{host_port(first)}"
+      )
     end
   end
 
-  defp carrier_host(%{addresses: [first | _]} = trunk) do
-    cond do
-      Trunk.ipv6?(trunk) -> nil
-      first.port in [nil, 5060] -> first.host
-      true -> "#{first.host}:#{first.port}"
-    end
-  end
+  def carrier_leg(vars, trunk, number),
+    do: leg(vars, "sofia/#{carrier_profile(trunk)}/#{number}@127.0.0.1:5060")
 
-  defp carrier_host(_trunk), do: nil
+  defp put_from_uri(vars, host, cid) when is_binary(host) and is_binary(cid),
+    do: Map.put(vars, "sip_invite_from_uri", "<sip:#{cid}@#{bracket(host)}>")
+
+  defp put_from_uri(vars, _host, _cid), do: vars
+
+  defp host_port(%{host: host, port: port}) when port in [nil, 5060], do: bracket(host)
+  defp host_port(%{host: host, port: port}), do: "#{bracket(host)}:#{port}"
 
   # The From (and Remote-Party-ID) host towards a carrier, instead of FreeSWITCH's loopback
   # address: a registration trunk's registrar (the domain it registers in), else the service
-  # IPv4 address. None known (no service address set): FreeSWITCH's own.
-  # shortcut: an IPv6 trunk keeps FreeSWITCH's own (FreeSWITCH needs the address in brackets,
-  # which a dial string cannot carry); set it on the channel if an IPv6 carrier checks it.
-  def carrier_from(trunk) do
-    if Trunk.ipv6?(trunk), do: %{}, else: carrier_from_v4(trunk)
-  end
-
-  defp carrier_from_v4(%{auth_mode: "registration", addresses: [first | _]}),
+  # address in the trunk's family. None known (no service address set): FreeSWITCH's own.
+  # An IPv6 one goes bare: FreeSWITCH adds the brackets itself.
+  def carrier_from(%{auth_mode: "registration", addresses: [first | _]}),
     do: %{"sip_invite_domain" => first.host}
 
-  defp carrier_from_v4(_trunk) do
+  def carrier_from(trunk) do
     ips = Application.get_env(:qpbx, QPBX.Telephony.Service, [])[:ips] || []
+    v6? = Trunk.ipv6?(trunk)
 
-    case Enum.find(ips, &(not String.contains?(&1, ":"))) do
+    case Enum.find(ips, &(String.contains?(&1, ":") == v6?)) do
       nil -> %{}
       ip -> %{"sip_invite_domain" => ip}
     end
   end
+
+  # An IPv6 address in a SIP URI is written in brackets.
+  defp bracket(host), do: if(String.contains?(host, ":"), do: "[#{host}]", else: host)
 
   # Caller ID for the legs to phones; the call's own a-leg variables are set by the call process.
   def globals(caller) do
@@ -88,7 +95,17 @@ defmodule QPBX.Telephony.Router.Helpers do
     vars
     |> Enum.reject(fn {_k, v} -> is_nil(v) end)
     |> Enum.sort()
-    |> Enum.map_join(",", fn {k, v} -> "#{k}=#{fs_text(v)}" end)
+    |> Enum.map_join(",", fn {k, v} -> "#{k}=#{value(v)}" end)
+  end
+
+  # A SIP URI with an IPv6 host passes as it is (FreeSWITCH matches brackets to find the end of
+  # `[...]`); anything else is made safe.
+  defp value(v) do
+    v = to_string(v)
+
+    if Regex.match?(~r/\A<sip:[\w+*#.-]+@\[[0-9a-fA-F:.]+\](:\d+)?>\z/, v),
+      do: v,
+      else: fs_text(v)
   end
 
   @doc """

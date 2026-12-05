@@ -699,6 +699,11 @@ route[FROM_CORE] {
   route(HIDE_CORE);
 
   if ($var(to_trunk) == 1) {
+    # FreeSWITCH addresses an IPv6 carrier to us (it cannot send an IPv6 request line): the
+    # request line then names the address picked below.
+    if ($rd == "127.0.0.1") {
+      $avp(carrier_ruri) = 1;
+    }
     if ($sht(trunks=>$avp(edge)) == $null) {
       send_reply("503", "Trunk Unavailable");
       exit;
@@ -707,6 +712,7 @@ route[FROM_CORE] {
     # A registration trunk: its registrar, answering the carrier's challenge on failure.
     if ($(var(info){s.select,2,;}) == "registration") {
       $du = $(var(info){s.select,3,;});
+      route(CARRIER_RURI);
       t_on_failure("TRUNK_FAILOVER");
       route(RELAY);
     }
@@ -715,6 +721,7 @@ route[FROM_CORE] {
       send_reply("503", "Trunk Unavailable");
       exit;
     }
+    route(CARRIER_RURI);
     # Move to the next address if this one does not answer within 4 s.
     t_set_fr(120000, 4000);
     t_on_failure("TRUNK_FAILOVER");
@@ -726,6 +733,15 @@ route[FROM_CORE] {
     exit;
   }
   route(RELAY);
+}
+
+route[CARRIER_RURI] {
+  if ($avp(carrier_ruri) == 1) {
+    $rd = $(du{uri.host});
+    if ($(du{uri.port}) != "") {
+      $rp = $(du{uri.port});
+    }
+  }
 }
 
 failure_route[TRUNK_FAILOVER] {
@@ -750,6 +766,7 @@ failure_route[TRUNK_FAILOVER] {
       ds_mark_dst("ip");
     }
     if (ds_next_dst()) {
+      route(CARRIER_RURI);
       $avp(auth_tried) = $null;
       t_on_failure("TRUNK_FAILOVER");
       route(RELAY);

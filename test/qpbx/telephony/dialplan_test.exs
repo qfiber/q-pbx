@@ -13,7 +13,9 @@ defmodule QPBX.Telephony.DialplanTest do
 
   test "every call is parked; our own loopback to the echo destination gets the echo test" do
     assert Dialplan.xml(request("101", "sofia/qpbx/x")) =~ ~s(application="park")
-    assert Dialplan.xml(request("qpbx-echo", "loopback/qpbx-echo-a")) =~ ~s(application="echo")
+    echo = Dialplan.xml(request("qpbx-echo", "loopback/qpbx-echo-a"))
+    assert echo =~ ~s(application="echo")
+    assert echo =~ "ivr/ivr-echo_your_audio_back.wav"
     assert Dialplan.xml(request("qpbx-echo", "sofia/qpbx/x")) =~ ~s(application="park")
   end
 end

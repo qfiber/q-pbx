@@ -301,11 +301,16 @@ defmodule QPBX.Telephony.RouterTest do
       ctx =
         ctx(
           extensions: [ext("101"), ext("102", forward_always: "+972501234567")],
-          trunks: [trunk("partner", 1, addresses: [%{host: "2001:db8::50"}]), trunk("cellcom", 2)]
+          trunks: [
+            trunk("partner", 1, addresses: [%{host: "2001:db8::50", port: 5060}]),
+            trunk("cellcom", 2)
+          ]
         )
 
       a = from_phone("102", ctx)
-      assert a.dial =~ "sofia/qpbx6/+972501234567@127.0.0.1:5060"
+
+      assert a.dial =~
+               "sip_invite_to_uri=<sip:+972501234567@[2001:db8::50]>]sofia/qpbx6/+972501234567@127.0.0.1:5060"
     end
 
     test "the From towards a carrier: a registration trunk's registrar; FreeSWITCH's own with no service address" do

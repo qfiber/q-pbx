@@ -990,7 +990,10 @@ Kamailio gets its real config.
   From. Then the request line and To name the carrier too (`sip_route_uri` to Kamailio, as
   phones' legs); lab: call suite 59/59, IPv6 check 17/17. Production (pre.36): a call out
   through the IP carrier from an HT802 port, answered, with the carrier's address in the request
-  line and To and the server's in the From; no 127.0.0.1 left but FreeSWITCH's Via.
+  line and To and the server's in the From; no 127.0.0.1 left but FreeSWITCH's Via. IPv6 trunks
+  the same: FreeSWITCH sets the From and To URIs, Kamailio writes the request line from the
+  address it picks. Lab: the IPv6 check 17/17 (the carrier got `INVITE sip:<number>@[its
+  IPv6]:<port>`, To the same, From at the service IPv6), the call suite 59/59.
 - 5-5 HT8xx: an adapter's ports are devices sharing its MAC (`port` 1 or 2), one config with
   each port's account and the fax-safe settings, a port without a device switched off; the
   portal asks for the port. P-values read from the owner's HT802 (firmware 1.0.43.11). In
@@ -998,8 +1001,9 @@ Kamailio gets its real config.
   registered over TLS, "Provision now" made it fetch again, and a call to port 1 was answered
   with SRTP and A-law (30 s, audio both ways, MOS 4.49). The adapter sends its fetch password
   only when asked, so the config now sets P20713 (send it always; seen working after a manual
-  change and a restart). It restarts after a fetch that changes its settings. Next: a fax
-  through it (needs a fax machine on a port).
+  change and a restart). It restarts after a fetch that changes its settings. Port 2 answered
+  the echo test too. The echo test now says what it is (FreeSWITCH's "After the tone, I will
+  echo your audio back to you."), then one beep, instead of 6 s of beeps. Next: a fax through it (needs a fax machine on a port).
 - The first public release on GitHub (the install command on the site and in the README needs
   it): waits for D-8, the voice prompts' license.
 
