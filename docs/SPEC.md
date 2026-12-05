@@ -42,7 +42,7 @@ Version 1.0 is deliberately small, and it goes live with one real tenant before 
 | Database | PostgreSQL |
 | Hosting | qFiber's own servers and IP space; Debian 13, native install with an automated installer (Ansible underneath) |
 | Reliability | Single server first, then a standby server in another location (two sites, no floating IP; decided 2026-12-03) |
-| Scale target | Under 500 extensions in version 1; the design target is 100,000 devices, on a clustered SIP edge (decided 2026-12-05; the cluster design is still to write) |
+| Scale target | Under 500 extensions in version 1; the design target is 100,000 devices in cells of 1,000 (decided 2026-12-05, `docs/CLUSTER.md`) |
 | Portal languages | English and Arabic (full RTL) |
 | First phone brand | Grandstream |
 | Desktop and mobile app | Meow (existing qFiber product) |
@@ -78,6 +78,8 @@ All SIP traffic enters through Kamailio. Media and fax run on FreeSWITCH, which 
   - Still to prove: the same lamps on a Grandstream phone (when one is available) and in Meow through a real call (2-0b, once call control exists). With two Kamailio nodes (HA) the presence state is shared over DMQ.
 
 **High availability (after the single-server phase): two sites** (decided 2026-12-03, replacing the floating IP; the details are designed before phase 9)
+
+The design for 100,000 devices is `docs/CLUSTER.md` (agreed 2026-12-05): independent cells of 1,000 devices, each one this two-site design with site A active and site B a live standby, registrations in Valkey, a global directory on its own server, and an installer that sets up a single server, a new cell or a server joining one. Where this section and that file differ, that file wins.
 
 - **Two full servers in two locations** (different data centres or providers), each with Kamailio, FreeSWITCH, the app and PostgreSQL, plus a small witness in a third place so the database can elect a leader. A failure of one building, provider or network leaves the other site serving.
 - **Phones and the app** reach both sites through DNS: `sip.<domain>` has SRV records for the active site first and the standby second, and provisioning sets both servers on phones that support a failover server. Registrations are replicated over DMQ so the standby already knows every phone.

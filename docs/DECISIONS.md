@@ -2,6 +2,23 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-05: Cells for 100,000 devices
+
+What: `docs/CLUSTER.md`. Independent cells of 1,000 devices, every tenant in one; each cell two
+sites (A active, B a live standby by asynchronous replication, up to 100 ms apart, at least
+100 Mbps) and a witness; roles edge, media, app, data and witness on every server's same release;
+registrations in Valkey through Kamailio's `db_redis`; phones given both sites' edges (DNS, not
+anycast for now); a global directory on its own server (with a standby) behind one portal and
+API; the installer sets up a single server, a new cell, or a server joining one with a token; a
+single server grows into a cell without reinstalling; tenants move between cells with a short
+outage; releases go to a canary cell first.
+Why: availability and scale are the product's core: a fault or bad upgrade reaches one cell,
+never every customer, and each cell stays small enough to reason about.
+Rejected: one large cluster for every tenant (a cluster-wide fault reaches everyone); both
+sites serving at once (100 ms on every cross-site query); keeping calls alive across a failure
+(months of work; calls in progress may drop, new calls work within seconds); one control machine
+installing every server over SSH (joining servers one by one fits growth better).
+
 ## 2026-12-05: Design target 100,000 devices; FreeSWITCH kept and hardened
 
 What: the system is to grow to 100,000 devices. That needs a clustered SIP edge: Kamailio nodes

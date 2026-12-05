@@ -1,0 +1,153 @@
+# Scaling to 100,000 devices: cells (draft for review)
+
+Status: agreed 2026-12-05 (the owner's decisions are marked **decided**). `SPEC.md` points here
+for high availability and scale; the task breakdown follows step 1's measurements.
+
+## Targets (decided)
+
+- 100,000 devices; 20,000 or more calls at the same time at peak.
+- When a server fails, its calls in progress may drop; new calls work within seconds.
+- One product for every size: a single server, and a cluster, from the same release.
+
+## Shape: cells (decided)
+
+A **cell** is a complete Q-PBX that serves a set of tenants: its own SIP edge, media servers, app
+servers, database and Valkey. 100,000 devices are several cells, and every tenant lives in
+exactly one cell. **A cell holds 1,000 devices (decided)**, about 200 calls at the 20% peak; the
+size is a setting, so cells can grow later to what the load tests show one cell carries (at
+1,000 devices, 100,000 is 100 cells). A failure or a bad upgrade reaches
+one cell, never every customer, and each cell stays small enough to reason about.
+
+- **Two sites per cell, active and standby (decided):** a cell's servers sit in two data
+  centres, with a small witness in a third. Site A serves the cell's phones, carriers and portal;
+  site B holds a live copy (asynchronous replication) and takes over when A fails. The sites may
+  be 100 ms apart: the standby only trails, and a failover may lose the last fraction of a
+  second of writes. Both sites serving at once would put that 100 ms on every query, so they
+  do not. (The spec's two-site design, 2026-12-03, becomes the shape of every cell.)
+- **Smallest cell, 3 machines (decided):** two full servers (all roles) in two sites plus the
+  witness. A cell grows by adding edge or media servers; the standby site needs enough to carry
+  the cell when it takes over.
+- **A single server is a cell of one**, and grows into a real cell without reinstalling (decided):
+  `qpbx cluster init` turns it into the cell's first server, and others join it.
+- **One portal and API for every tenant (decided):** a small global **directory** knows each
+  tenant's cell. The portal and API in front send each request to the tenant's cell; phones get
+  their cell's SIP names through provisioning and DNS.
+- **Tenants can move between cells with a short outage (decided):** the tenant's rows and files
+  are copied to the new cell, its DNS and phones repointed; its calls pause for a minute or two.
+
+## Roles
+
+Every server installs the same release; the installer turns roles on.
+
+| Role | Runs | Grows with |
+| --- | --- | --- |
+| `edge` | Kamailio: phone connections, TLS, registrations, bans and rate limits, carrier traffic | devices (about 20,000 TLS phones each, to be measured) |
+| `media` | FreeSWITCH: calls, voicemail, fax, recording, conferences | concurrent calls (and transcoding) |
+| `app` | Elixir: portal, API, call control of every media server, jobs | portal and API load, calls per second |
+| `data` | PostgreSQL (Patroni), Valkey | writes; two per cell (one per site) |
+| `witness` | etcd and Valkey Sentinel votes only | never; one small VM in a third place, which can vote for several cells |
+
+A single server has every role but `witness`.
+
+## How each part works in a cell
+
+**Phones and the edge**
+- Each phone keeps a TLS connection to one edge server. Provisioning gives every phone two
+  servers, site A's edge first and site B's second, so it fails over in seconds instead of
+  waiting for its next registration; `sip.<cell domain>` SRV records do the same for phones we
+  do not provision. **DNS (decided); anycast stays an option for later.**
+- Registrations live in **Valkey (decided)**, not in PostgreSQL, through Kamailio's `db_redis`
+  module (decided): usrloc uses Valkey as its database, so every edge reads and writes the same
+  records. Every call lookup then reads Valkey (well under a millisecond; measured in step 4). A record also names the edge that holds the phone's connection, because a
+  phone behind NAT can only be reached over its own connection: a call to it goes through that
+  edge.
+- Bans, rate limits and presence (busy lamps) are shared through Valkey too, so an attacker
+  banned on one edge is banned on all.
+- Carriers get site A's edge as primary and site B's as secondary.
+
+**Media**
+- Edges send new calls to the media servers by load (Kamailio dispatcher with each server's
+  free capacity); any media server can take any tenant's call, because its config comes from the
+  app. A media server that fails drops its calls; edges stop sending to it within seconds.
+- How many media servers 20,000 calls need depends on transcoding: G.711 passed through is cheap
+  (the largest test so far, 300 calls on 4 vCPU, left the server 75 to 90% idle), Opus to G.711
+  costs much more. A transcoding load test comes first.
+
+**App**
+- The app servers of a cell form one Elixir cluster. Each keeps its config caches (ETS) and
+  refreshes them on change over PubSub; Oban jobs live in PostgreSQL, so no job is lost when an
+  app server fails. Each media server is driven by the app servers over the event socket.
+
+**Data**
+- PostgreSQL with Patroni and etcd: the primary in one site, a replica in the other, the
+  witness as third vote; failover in about 30 seconds. The witness exists for a broken link
+  between the sites: each site then sees the other vanish, and without a third vote both could
+  promote their own database and take changes that cannot be merged. The side that still
+  reaches the witness keeps 2 of 3 votes; the cut-off side steps down.
+- **The sites' link: at least 100 Mbps, up to 100 ms apart (decided).** A cell of 1,000 devices
+  replicates little, and calls run in the active site.
+- Valkey with a replica in each site and Sentinel (three votes, the witness one of them).
+- Files (recordings, voicemail, faxes, prompts) in any **S3-compatible store (decided)**, asked
+  for by the installer; a single server keeps the local folder as today.
+
+**The directory and the front door**
+- The directory holds only what spans cells: tenants and their cell, platform admins, plans,
+  and the cells themselves. It is small and changes rarely. When someone signs in at the portal
+  or calls the API, it says which cell the tenant lives in, and the request goes there.
+- If it is down, phones and calls keep working (cells never depend on it); signing in, the API
+  and new tenants wait for it.
+- **It runs on its own server (decided)**, not inside a cell, so a problem in one cell never takes
+  the portal away from the others' customers; with a standby copy in a second site like a cell,
+  so one failed machine does not stop every customer's sign-in.
+
+## Installer
+
+`install.sh` asks one more question first: **a single server, a new cell, or join a cell**.
+
+- **Single server:** today's install, every role on one machine.
+- **New cell:** the first server of a cell; it creates the cell's secrets, its certificate
+  authority for traffic between its servers, and prints a **join token (decided)**.
+- **Join:** `install.sh --join <token> --role edge|media|app|data|witness` (or several roles).
+  The token carries only the first server's address, the fingerprint of the cell's certificate
+  authority (so the new server knows it reached the real one) and a one-time secret. The cell
+  keeps its server list (servers, roles, addresses) in its database; with the secret, the new
+  server gets that list, its roles' settings and its own certificate, and installs its roles
+  with the release's own Ansible, as today. The cell then tells its other servers about the new
+  one (edges add a media server, firewalls open what it needs, app servers connect to it).
+- `qpbx cluster status` shows every server of the cell, its roles and health;
+  `qpbx cluster remove <server>` drains and removes one.
+- Traffic between a cell's servers (PostgreSQL, Valkey, the event socket, Erlang distribution,
+  SIP between edge and media) goes over a private network or WireGuard, never in the clear.
+
+## Upgrades (decided: canary cell first)
+
+A release goes to one small cell first (qFiber's own), then to the other cells one at a time.
+Inside a cell, servers upgrade one by one: an edge or media server is drained (no new calls,
+wait for calls to end, up to a limit) before it restarts; the upgrade stops on the first failed
+health check and rolls that server back. Database migrations stay backwards compatible for one
+release, so old and new app servers run side by side during the upgrade.
+
+## Build order (proposed)
+
+Each step lands with tests and a lab check, and keeps the single server working as it is.
+
+1. **Measure:** transcoding load test (Opus to G.711); registration load on one edge (SIPp, TLS,
+   20,000 phones); this sets the cell size.
+2. **Roles:** the playbook and installer install by role; a single server is every role.
+3. **Data:** Patroni and etcd, Valkey with Sentinel, the witness role; failover tests.
+4. **Edge:** registrations, bans and presence in Valkey; several edges; calls to a phone through
+   the edge holding its connection; phones provisioned with two servers.
+5. **Media:** several media servers, load-based dispatch, drain.
+6. **App:** the Elixir cluster, every app server driving every media server; files on S3.
+7. **Installer:** new cell, join tokens, `qpbx cluster`; a single server growing into a cell.
+8. **Directory:** the global portal and API, tenants placed in cells.
+9. **Tenant moves** between cells.
+10. **Canary upgrades** across cells.
+
+## Open questions
+
+- Whether cells grow past 1,000 devices, after the load tests in step 1.
+- Anycast for the edges, later and optional: both sites announce the edges' address over BGP;
+  a failed site stops announcing and traffic moves to the other within seconds to a minute, with
+  no DNS change. Needs an AS number, at least a /24 and BGP with each data centre; TLS phones
+  still reconnect.

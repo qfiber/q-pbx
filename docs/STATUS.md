@@ -1492,9 +1492,9 @@ Kamailio gets its real config.
 - After 1.0: phone auto-provisioning (Grandstream first), each call's path and reports, queues
   and conferencing, email-to-fax (the README's list).
 - Breached-password checks through an outside provider (later).
-- The cluster design for 100,000 devices (decided 2026-12-05, `DECISIONS.md`): shared
-  registrations (DMQ or Valkey), an edge tier holding phone connections, phones with a second
-  server; and a load test of Opus to A-law transcoding to size media servers.
+- Cells for 100,000 devices (`docs/CLUSTER.md`, agreed 2026-12-05). Next is its step 1, the
+  measurements: Opus to A-law transcoding under load, and 20,000 TLS phones on one edge; then a
+  task breakdown for steps 2 to 10.
 - Later phases: the spec's additions (more MFA kinds, OIDC sign-in, an MCP server, AI).
 
 ## Phase 5 task breakdown (approved 2026-12-04)
