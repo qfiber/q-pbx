@@ -208,13 +208,19 @@ defmodule QPBX.Telephony.Router.Extensions do
   end
 
   def device_legs(ext, t) do
-    for d <- ext.devices,
-        do:
-          leg(
-            %{"sip_route_uri" => @edge, "qpbx_callee" => ext.number},
-            "sofia/#{DeviceFamilies.profile(d.sip_credential.username, t.tenant.sip_domain)}/" <>
-              "#{d.sip_credential.username}@#{t.tenant.sip_domain}"
-          )
+    for d <- ext.devices do
+      login = d.sip_credential.username
+      domain = t.tenant.sip_domain
+      vars = %{"sip_route_uri" => @edge, "qpbx_callee" => ext.number}
+
+      # A phone on TLS is offered SRTP (SDES on RTP/AVP); one that answers without it gets plain RTP.
+      vars =
+        if DeviceFamilies.tls?(login, domain),
+          do: Map.put(vars, "rtp_secure_media_outbound", "optional"),
+          else: vars
+
+      leg(vars, "sofia/#{DeviceFamilies.profile(login, domain)}/#{login}@#{domain}")
+    end
   end
 
   # An outside number rung with others: through the first trunk of its route.

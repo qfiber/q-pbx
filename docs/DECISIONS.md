@@ -128,6 +128,20 @@ Rejected: a child profile (refused under NoNewPrivileges); bubblewrap or namespa
 has `RestrictNamespaces`); a `qpbx-migrate.service` (no retry of qpbx after it fails); dropping
 the setup-link job's arguments after sending (they stay while it retries).
 
+## 2026-12-05: SRTP offered to phones registered over TLS
+
+What: a call to a device registered over TLS offers SRTP (`rtp_secure_media_outbound=optional`:
+SDES `a=crypto` on RTP/AVP, as phones offer it to us); to devices on UDP or TCP plain RTP. The
+transport comes from Kamailio's registration report and its location table, as the IPv6 family
+does.
+Why: the spec makes TLS with SRTP the default for phones and apps, and calls to phones were
+plain RTP (the 2026-11-27 entry left it "until decided per device"): a call from an encrypted
+phone to Meow was encrypted only on the caller's side. The SDP carries the keys, so they are
+offered only over an encrypted connection. Optional, so a phone that does not take SRTP answers
+plain RTP and the call works as before.
+Rejected: a per-device setting (the registration already says what the phone can protect);
+SRTP on every call (keys in clear over UDP); mandatory SRTP (phones without it would fail).
+
 ## 2026-12-05: pgBackRest without resume under a lock
 
 What: with `qpbx_backup_lock_days` above 0, pgBackRest runs with `resume=n`.

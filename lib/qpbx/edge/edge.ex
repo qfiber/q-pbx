@@ -89,7 +89,7 @@ defmodule QPBX.Edge do
   end
 
   @doc """
-  Tells call control where each registered device login is now (IPv6 or IPv4), from
+  Tells call control where each registered device login is now (IPv6 or IPv4, TLS or not), from
   Kamailio's location table (`QPBX.Telephony.device_contact/3`): after the app starts, before
   the phones' next renewals report it. `:ok` or `{:error, reason}`.
   """
@@ -99,7 +99,7 @@ defmodule QPBX.Edge do
         for %{"Domain" => %{"AoRs" => aors}} <- domains,
             %{"Info" => %{"AoR" => aor, "Contacts" => [_ | _] = contacts}} <- aors,
             [login, domain] <- [String.split(aor, "@", parts: 2)],
-            do: QPBX.Telephony.device_contact(login, domain, family_marker(contacts))
+            do: device_contact(login, domain, contacts)
 
         :ok
 
@@ -114,10 +114,13 @@ defmodule QPBX.Edge do
     end
   end
 
-  # The socket it registered on: an IPv6 one is written in brackets ("::" reads as IPv6).
-  defp family_marker(contacts) do
-    if Enum.any?(contacts, &String.contains?(get_in(&1, ["Contact", "Socket"]) || "", "[")),
-      do: "::"
+  # The socket it registered on ("tls:[2001:db8::1]:5061"): an IPv6 one is written in brackets
+  # ("::" reads as IPv6, "0.0.0.0" as IPv4).
+  defp device_contact(login, domain, contacts) do
+    socket = get_in(hd(contacts), ["Contact", "Socket"]) || ""
+    [proto | _] = String.split(socket, ":", parts: 2)
+    family = if String.contains?(socket, "["), do: "::", else: "0.0.0.0"
+    QPBX.Telephony.device_contact(login, domain, family, proto)
   end
 
   @doc "The server's service IPv6 address (`QPBX_SERVICE_IPS`), or nil."

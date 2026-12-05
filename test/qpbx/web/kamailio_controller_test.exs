@@ -3,6 +3,7 @@ defmodule QPBX.Web.KamailioControllerTest do
   import QPBX.Fixtures
   alias QPBX.Core
   alias QPBX.Events.ExtensionRegistration
+  alias QPBX.Telephony.DeviceFamilies
 
   @secret "kamailio-secret-0123456789"
 
@@ -81,7 +82,7 @@ defmodule QPBX.Web.KamailioControllerTest do
   end
 
   test "a login on IPv6 is dialled through the IPv6 profile until it is gone", %{conn: conn, t: t} do
-    profile = fn -> QPBX.Telephony.DeviceFamilies.profile("101-desk", t.sip_domain) end
+    profile = fn -> DeviceFamilies.profile("101-desk", t.sip_domain) end
     aor = "101-desk@#{t.sip_domain}"
     report(conn, %{event: "registered", aor: aor, contact: "2001:db8::5:5062"})
     assert profile.() == "qpbx6"
@@ -90,6 +91,18 @@ defmodule QPBX.Web.KamailioControllerTest do
     report(conn, %{event: "registered", aor: aor, contact: "2001:db8::5:5062"})
     report(conn, %{event: "unregistered", aor: aor})
     assert profile.() == "qpbx"
+  end
+
+  test "a login on TLS is known as such until it is gone or moves to UDP", %{conn: conn, t: t} do
+    tls? = fn -> DeviceFamilies.tls?("101-desk", t.sip_domain) end
+    aor = "101-desk@#{t.sip_domain}"
+    report(conn, %{event: "registered", aor: aor, contact: "203.0.113.5:40000", proto: "tls"})
+    assert tls?.()
+    report(conn, %{event: "refreshed", aor: aor, contact: "203.0.113.5:5062", proto: "udp"})
+    refute tls?.()
+    report(conn, %{event: "registered", aor: aor, contact: "203.0.113.5:40000", proto: "tls"})
+    report(conn, %{event: "expired", aor: aor, contact: "203.0.113.5:40000", proto: ""})
+    refute tls?.()
   end
 
   test "unknown extensions and bad reports are refused without an event", %{conn: conn, t: t} do

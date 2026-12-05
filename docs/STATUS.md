@@ -1410,6 +1410,11 @@ Kamailio gets its real config.
   archived. pgBackRest now runs with `resume=n` when `qpbx_backup_lock_days` is set, which writes
   the copy once (DECISIONS). The partial set a failed backup leaves inside the lock has to be
   removed with the lock lifted before the next backup can run.
+- SRTP to phones on TLS (2026-12-05): calls to a phone were plain RTP even when it registered
+  over TLS and the caller's side was encrypted (seen with Meow, IPv4 and IPv6 alike). Kamailio's
+  registration report now carries the transport, and a call to a device registered over TLS
+  offers SRTP (optional: a phone that answers without it gets plain RTP). Tests: the dial
+  string for TLS, UDP and IPv6 devices; the report and the restart sync from `ul.dump`.
 
 ## Next
 

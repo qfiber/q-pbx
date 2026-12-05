@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Lab tool: a phone over SIP TLS (IPv4 or IPv6) that registers with digest auth and answers
 one call on its own connection (SIPp's TLS client fails the handshake on Debian 13).
-Prints "REGISTERED <code>" and, when a call came and was answered and hung up, "ANSWERED".
-usage: sip_tls_phone.py <server-ip> <user> <domain> <password> [seconds-to-wait]"""
+Prints "REGISTERED <code>", "OFFER srtp" or "OFFER plain" for the call's SDP (a=crypto or not)
+and, when it was answered and hung up, "ANSWERED". With --srtp it answers with SRTP (a=crypto).
+usage: sip_tls_phone.py <server-ip> <user> <domain> <password> [seconds-to-wait] [--srtp] [-v]"""
+import base64
+import os
 import hashlib
 import random
 import re
@@ -12,7 +15,7 @@ import sys
 import time
 
 server, user, domain, password = sys.argv[1:5]
-wait = float(sys.argv[5]) if len(sys.argv) > 5 else 20
+wait = float(sys.argv[5]) if len(sys.argv) > 5 and not sys.argv[5].startswith("-") else 20
 fam = socket.AF_INET6 if ":" in server else socket.AF_INET
 ctx = ssl.create_default_context()
 ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE  # the lab's own certificate
@@ -92,7 +95,11 @@ while time.time() < deadline:
         common = "".join(f"Via: {v}\r\n" for v in all_hdr(msg, "Via")) + "".join(f"Record-Route: {v}\r\n" for v in all_hdr(msg, "Record-Route"))
         common += f"From: {hdr(msg, 'From')}\r\nTo: {hdr(msg, 'To')};tag={tag}a\r\nCall-ID: {hdr(msg, 'Call-ID')}\r\nCSeq: {hdr(msg, 'CSeq')}\r\n"
         fam_sdp = "IP6" if ":" in lip else "IP4"
+        print("OFFER " + ("srtp" if "a=crypto:" in msg else "plain"), flush=True)
         sdp = f"v=0\r\no=- 1 1 IN {fam_sdp} {lip}\r\ns=-\r\nc=IN {fam_sdp} {lip}\r\nt=0 0\r\nm=audio 7100 RTP/AVP 8 0\r\na=rtpmap:8 PCMA/8000\r\na=rtpmap:0 PCMU/8000\r\n"
+        if "--srtp" in sys.argv:
+            key = base64.b64encode(os.urandom(30)).decode()
+            sdp += f"a=crypto:1 AES_CM_128_HMAC_SHA1_80 inline:{key}\r\n"
         s.sendall(f"SIP/2.0 180 Ringing\r\n{common}Contact: <sip:{user}@{host}:{lport};transport=tls>\r\nContent-Length: 0\r\n\r\n".encode())
         s.sendall((f"SIP/2.0 200 OK\r\n{common}Contact: <sip:{user}@{host}:{lport};transport=tls>\r\n"
                    f"Content-Type: application/sdp\r\nContent-Length: {len(sdp)}\r\n\r\n{sdp}").encode())

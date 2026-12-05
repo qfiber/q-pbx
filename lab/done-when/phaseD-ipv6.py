@@ -14,7 +14,7 @@ throwaway company with extensions 101 (IPv6, UDP), 102 (IPv4), 103 (IPv6, TCP), 
   - 102 calls 101 and 101 calls 102, answered, the caller's audio seen on the wire over IPv6;
   - TCP and TLS over IPv6: 103 (TCP, SIPp) and 104 (TLS, lab/tools/sip_tls_phone.py: SIPp's TLS
     client fails on Debian 13) each registered and called on their own connection by 102,
-    answered; 103 calls 102 over TCP, answered;
+    answered; 104 offered SRTP, answered with and without it; 103 calls 102 over TCP, answered;
   - an IPv6 IP carrier: 102 calls out through it (answered, audio to the carrier over IPv6) and
     it calls the company's number (answered by 102, its audio reaching FreeSWITCH over IPv6);
   - an IPv6 registration trunk: Kamailio registers to its registrar from the service IPv6
@@ -194,6 +194,14 @@ try:
     out = phone.communicate(timeout=60)[0]
     check("TLS over IPv6: 104 registers and 102's call reaches it on its connection, answered",
           "REGISTERED 200" in out and "ANSWERED" in out and code == "200", f"{code}; {' '.join(out.split())}")
+    check("a phone on TLS is offered SRTP; answering without it, plain RTP, the call works", "OFFER srtp" in out, " ".join(out.split()))
+
+    phone = bg(f"python3 {WORK}/sip_tls_phone.py {V6} 104 {dom} {shlex.quote(S['pw']['104'])} 30 --srtp")
+    time.sleep(4)
+    code = call(V4, "102", "104", 5078, audio=False)
+    out = phone.communicate(timeout=60)[0]
+    check("104 answers with SRTP: FreeSWITCH takes it, answered", "OFFER srtp" in out and "ANSWERED" in out and code == "200",
+          f"{code}; {' '.join(out.split())}")
 
     ans = bg(sipp("answer", V4, 5072, "102", timeout=30, calls=0))
     time.sleep(1)

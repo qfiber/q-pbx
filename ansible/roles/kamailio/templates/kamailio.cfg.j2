@@ -556,6 +556,7 @@ route[REGISTER] {
     }
     $var(rep_aor) = $tU + "@" + $td;
     $var(rep_contact) = $si + ":" + $sp;
+    $var(rep_proto) = $proto;
     $var(rep_ua) = "";
     if (is_present_hf("User-Agent")) {
       $var(rep_ua) = $(hdr(User-Agent){s.encode.hexa});
@@ -575,6 +576,7 @@ event_route[usrloc:contact-expired] {
   if ($ulc(exp=>received) != $null && $ulc(exp=>received) != "") {
     $var(rep_contact) = $ulc(exp=>received);
   }
+  $var(rep_proto) = "";
   $var(rep_ua) = $(ulc(exp=>user_agent){s.encode.hexa});
   route(REG_REPORT);
 }
@@ -589,7 +591,7 @@ route[REG_REPORT] {
   $http_req(method) = "POST";
   $http_req(hdr) = "Content-Type: application/json";
   $http_req(hdr) = "X-QPBX-Secret: " + EVENT_SECRET;
-  $http_req(body) = "{\"event\":\"" + $var(rep_event) + "\",\"aor\":\"" + $var(rep_aor) + "\",\"contact\":\"" + $var(rep_contact) + "\",\"ua_hex\":\"" + $var(rep_ua) + "\"}";
+  $http_req(body) = "{\"event\":\"" + $var(rep_event) + "\",\"aor\":\"" + $var(rep_aor) + "\",\"contact\":\"" + $var(rep_contact) + "\",\"proto\":\"" + $var(rep_proto) + "\",\"ua_hex\":\"" + $var(rep_ua) + "\"}";
   http_async_query("http://127.0.0.1:4000/internal/kamailio/registration", "REG_REPORT_REPLY");
 }
 

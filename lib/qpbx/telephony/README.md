@@ -69,9 +69,10 @@ every REGISTER, renewals too) up to `wait_seconds` from the wake-up, then dials 
 **IPv6 phones:** FreeSWITCH has one SIP profile per address family the server has: `qpbx`
 (127.0.0.1:5080, media on the service IPv4) and `qpbx6` (127.0.0.1:5082, media on the service
 IPv6), because it offers one media address per call and picks IPv6 by itself only for ICE.
-Kamailio sends calls that arrive over IPv6 to 5082. `device_contact/3` (`DeviceFamilies`, an ETS
+Kamailio sends calls that arrive over IPv6 to 5082. `device_contact/4` (`DeviceFamilies`, an ETS
 table fed by Edge's registration reports and its startup sync) remembers the logins registered
-over IPv6; `Router.device_legs/2` dials those through `qpbx6`, every other one through `qpbx`.
+over IPv6 and those over TLS; `Router.device_legs/2` dials the IPv6 ones through `qpbx6`, every
+other one through `qpbx`, and offers SRTP to the TLS ones (`rtp_secure_media_outbound=optional`).
 Carriers whose addresses are IPv6 (`QPBX.Core.Trunk.ipv6?/1`) are dialled through `qpbx6`
 too; the others through `qpbx`.
 Cancels (`timeout`, `caller_gone`) only when the wake-up woke something (or its answer has not
@@ -396,7 +397,9 @@ period end, the run-out at the month's daily average). `UsageAlerts.Summary` (Ob
 - SRTP from phones (SDES `a=crypto` on RTP/AVP, as Meow sends): FreeSWITCH globals
   `rtp_allow_crypto_in_avp=true` and `rtp_secure_media_inbound=optional`, and the sofia
   profile with `enable-soa=false` (sofia-sip's offer/answer otherwise turns the SRTP answer
-  into `m=audio 0`). Calls FreeSWITCH places to phones are plain RTP for now.
+  into `m=audio 0`). Calls FreeSWITCH places to phones registered over TLS offer SRTP the same way
+(SDES on RTP/AVP; a phone that answers without `a=crypto` gets plain RTP); to phones on UDP or
+TCP plain RTP, since the keys would cross the network in clear.
 - Concurrency and velocity counts are per node (in memory); with two nodes (HA) only the
   active one carries calls.
 - FreeSWITCH runs the applications the call process sends in order; the voicemail flow waits

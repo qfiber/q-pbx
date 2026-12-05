@@ -148,15 +148,42 @@ defmodule QPBX.Telephony.RouterTest do
   describe "phone to extension" do
     test "a device registered over IPv6 is dialled through FreeSWITCH's IPv6 profile" do
       ctx = ctx(extensions: [ext("101"), ext("102", devices: ["102-desk", "102-mobile"])])
-      QPBX.Telephony.device_contact("102-mobile", @domain, "fd51:7b0::5:5060")
-      on_exit(fn -> QPBX.Telephony.device_contact("102-mobile", @domain, nil) end)
+      QPBX.Telephony.device_contact("102-mobile", @domain, "fd51:7b0::5:5060", "udp")
+      on_exit(fn -> QPBX.Telephony.device_contact("102-mobile", @domain, nil, nil) end)
       a = from_phone("102", ctx)
       assert a.dial =~ "sofia/qpbx/102-desk@#{@domain}"
       assert a.dial =~ "sofia/qpbx6/102-mobile@#{@domain}"
 
       # Back on IPv4 (or gone): the IPv4 profile again.
-      QPBX.Telephony.device_contact("102-mobile", String.upcase(@domain), "203.0.113.5:5060")
+      QPBX.Telephony.device_contact(
+        "102-mobile",
+        String.upcase(@domain),
+        "203.0.113.5:5060",
+        "udp"
+      )
+
       assert from_phone("102", ctx).dial =~ "sofia/qpbx/102-mobile@#{@domain}"
+    end
+
+    test "a device registered over TLS is offered SRTP; the others plain RTP" do
+      ctx = ctx(extensions: [ext("101"), ext("102", devices: ["102-desk", "102-mobile"])])
+      QPBX.Telephony.device_contact("102-mobile", @domain, "203.0.113.5:40000", "tls")
+      on_exit(fn -> QPBX.Telephony.device_contact("102-mobile", @domain, nil, nil) end)
+      a = from_phone("102", ctx)
+
+      assert a.dial =~
+               "[qpbx_callee=102,rtp_secure_media_outbound=optional,sip_route_uri=sip:127.0.0.1:5060]sofia/qpbx/102-mobile@"
+
+      assert a.dial =~ "[qpbx_callee=102,sip_route_uri=sip:127.0.0.1:5060]sofia/qpbx/102-desk@"
+
+      # Over IPv6 too; and back on UDP, plain again.
+      QPBX.Telephony.device_contact("102-mobile", @domain, "fd51:7b0::5:5061", "tls")
+
+      assert from_phone("102", ctx).dial =~
+               "rtp_secure_media_outbound=optional,sip_route_uri=sip:127.0.0.1:5060]sofia/qpbx6/102-mobile@"
+
+      QPBX.Telephony.device_contact("102-mobile", @domain, "203.0.113.5:5060", "udp")
+      refute from_phone("102", ctx).dial =~ "rtp_secure_media"
     end
 
     test "all devices of the extension ring together, through Kamailio, with the caller's extension" do

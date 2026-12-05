@@ -94,7 +94,7 @@ defmodule QPBX.EdgeTest do
                   %{
                     "Info" => %{
                       "AoR" => "102@acme.pbx.test",
-                      "Contacts" => [contact.("udp:192.0.2.5:5060")]
+                      "Contacts" => [contact.("tls:192.0.2.5:5061")]
                     }
                   }
                 ]
@@ -105,11 +105,14 @@ defmodule QPBX.EdgeTest do
       })
     end)
 
-    QPBX.Telephony.device_contact("102", "acme.pbx.test", "2001:db8::9:5060")
+    QPBX.Telephony.device_contact("102", "acme.pbx.test", "2001:db8::9:5060", "udp")
     assert :ok = QPBX.Edge.sync_device_families()
     assert DeviceFamilies.profile("101", "acme.pbx.test") == "qpbx6"
+    refute DeviceFamilies.tls?("101", "acme.pbx.test")
     assert DeviceFamilies.profile("102", "acme.pbx.test") == "qpbx"
-    QPBX.Telephony.device_contact("101", "acme.pbx.test", nil)
+    assert DeviceFamilies.tls?("102", "acme.pbx.test")
+    QPBX.Telephony.device_contact("101", "acme.pbx.test", nil, nil)
+    QPBX.Telephony.device_contact("102", "acme.pbx.test", nil, nil)
   end
 
   test "an error answer is reported" do
