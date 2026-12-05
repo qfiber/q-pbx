@@ -44,4 +44,14 @@ keeps the phone's own; once set, all sixteen are written (BLF on an extension wi
 key 1 the line, the rest none), so a key cleared in the portal is cleared on the phone. Found by
 exporting a GRP2612G's configuration before and after changing keys, time and language.
 
+An analog adapter (kind `ata`; `Ht8xx`, HT801 and HT802) gets one config for its ports: each
+port with a device is its account (login, kept password, the organization's domain over TLS
+5061, SRTP offered, keep-alive NAT, registration every 5 minutes, MWI, random SIP and RTP
+ports) with the fax-safe settings (A-law then u-law only, T.38 with a re-INVITE on the fax
+tone, a fixed low jitter buffer, no silence suppression); a port without a device is switched
+off (an account left from an earlier provider stops registering). The time zone is P64
+`customize` with the POSIX rule in P246 (no Arabic on the adapter, so no language). P-values
+read from an HT802's own settings pages (firmware 1.0.43.11), each field's name next to its
+label, port 2's by the same label as port 1's.
+
 **Events:** none yet.

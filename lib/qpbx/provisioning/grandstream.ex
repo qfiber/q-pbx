@@ -17,8 +17,12 @@ defmodule QPBX.Provisioning.Grandstream do
   and its value in P(1464+2n); keys 7 to 16 have the same four in a row from P23800 (key 7:
   P23800 mode, P23801 account, P23802 label, P23803 value; key 8 from P23804). P64 is the time
   zone as a POSIX rule; P1362 the language (`en`, `ar`).
+
+  An analog adapter (kind `ata`) gets its ports' accounts from `QPBX.Provisioning.Ht8xx`, with
+  the same fetch settings and keep-alive (P84), and its time zone as P64 `customize` with the
+  rule in P246.
   """
-  alias QPBX.Provisioning.PosixTz
+  alias QPBX.Provisioning.{Ht8xx, PosixTz}
 
   @doc "The XML for a device found by `QPBX.Core.provisioning_device/1`."
   @spec config(map(), String.t()) :: String.t()
@@ -35,6 +39,16 @@ defmodule QPBX.Provisioning.Grandstream do
   end
 
   @doc false
+  # An analog adapter: its ports' accounts, its time zone, fetching from here.
+  def settings(%{device: %{kind: "ata"}} = d, base_url) do
+    # The adapter has no Arabic; its time zone list has a self-defined entry.
+    tz = PosixTz.rule(d.tenant.timezone)
+
+    Ht8xx.settings(d) ++
+      [{"P84", "20"}] ++
+      fetching(d, base_url) ++ if(tz, do: [{"P64", "customize"}, {"P246", tz}], else: [])
+  end
+
   # Account 1 is the device's extension, over TLS with SRTP offered (spec: Grandstream defaults
   # by provisioning); NAT keep-alive every 20 s; the phone fetches from here with its own password.
   def settings(d, base_url) do
@@ -57,13 +71,18 @@ defmodule QPBX.Provisioning.Grandstream do
       # Register every 5 minutes (P32, in minutes; the phone's default is 60): a phone on TLS
       # does not notice its connection is gone when Kamailio restarts (an upgrade), and is back
       # at its next registration.
-      {"P32", "5"},
+      {"P32", "5"}
+    ] ++ fetching(d, base_url) ++ time_and_language(d.tenant) ++ keys(d.device)
+  end
+
+  # From here over HTTPS, with the device's own password.
+  defp fetching(d, base_url),
+    do: [
       {"P212", "2"},
       {"P237", prov_path(base_url)},
       {"P1360", "phone"},
       {"P1361", d.device.prov_secret}
-    ] ++ time_and_language(d.tenant) ++ keys(d.device)
-  end
+    ]
 
   defp time_and_language(tenant) do
     tz = PosixTz.rule(tenant.timezone)

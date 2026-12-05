@@ -547,7 +547,7 @@ msgstr ""
 #: lib/qpbx/web/live/platform/firewall_live.ex:120
 #: lib/qpbx/web/live/platform/firewall_live.ex:159
 #: lib/qpbx/web/live/tenant/extension_devices.ex:207
-#: lib/qpbx/web/live/tenant/extension_devices.ex:299
+#: lib/qpbx/web/live/tenant/extension_devices.ex:300
 #, elixir-autogen, elixir-format
 msgid "Kind"
 msgstr ""
@@ -566,8 +566,8 @@ msgstr ""
 #: lib/qpbx/web/live/platform/numbering_live.ex:170
 #: lib/qpbx/web/live/platform/numbering_live.ex:231
 #: lib/qpbx/web/live/platform/trunks_live.ex:208
-#: lib/qpbx/web/live/tenant/extension_devices.ex:267
 #: lib/qpbx/web/live/tenant/extension_devices.ex:268
+#: lib/qpbx/web/live/tenant/extension_devices.ex:269
 #: lib/qpbx/web/live/tenant/holidays_live.ex:98
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:208
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:328
@@ -732,7 +732,7 @@ msgstr ""
 msgid "Add address"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/extension_devices.ex:311
+#: lib/qpbx/web/live/tenant/extension_devices.ex:319
 #, elixir-autogen, elixir-format
 msgid "Add device"
 msgstr ""
@@ -1123,17 +1123,17 @@ msgstr ""
 msgid "Its own number (E.164)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/extension_devices.ex:210
+#: lib/qpbx/web/live/tenant/extension_devices.ex:211
 #, elixir-autogen, elixir-format
 msgid "MAC"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/extension_devices.ex:304
+#: lib/qpbx/web/live/tenant/extension_devices.ex:305
 #, elixir-autogen, elixir-format
 msgid "MAC (optional)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/extension_devices.ex:254
+#: lib/qpbx/web/live/tenant/extension_devices.ex:255
 #, elixir-autogen, elixir-format
 msgid "Make a new password? The device stops working until it gets the new one."
 msgstr ""
@@ -1156,7 +1156,7 @@ msgstr ""
 msgid "Mobile app"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/extension_devices.ex:309
+#: lib/qpbx/web/live/tenant/extension_devices.ex:310
 #, elixir-autogen, elixir-format
 msgid "Model (optional)"
 msgstr ""
@@ -1177,8 +1177,8 @@ msgid "New extension"
 msgstr ""
 
 #: lib/qpbx/web/live/account/account_live.ex:241
-#: lib/qpbx/web/live/tenant/extension_devices.ex:251
 #: lib/qpbx/web/live/tenant/extension_devices.ex:252
+#: lib/qpbx/web/live/tenant/extension_devices.ex:253
 #, elixir-autogen, elixir-format
 msgid "New password"
 msgstr ""
@@ -1317,6 +1317,7 @@ msgstr ""
 #: lib/qpbx/web/live/platform/protection_live.ex:140
 #: lib/qpbx/web/live/platform/settings_live.ex:147
 #: lib/qpbx/web/live/platform/trunks_live.ex:193
+#: lib/qpbx/web/live/tenant/extension_devices.ex:315
 #, elixir-autogen, elixir-format
 msgid "Port"
 msgstr ""
@@ -1371,7 +1372,7 @@ msgstr ""
 msgid "Remove %{number}?"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/extension_devices.ex:269
+#: lib/qpbx/web/live/tenant/extension_devices.ex:270
 #, elixir-autogen, elixir-format
 msgid "Remove device %{label}?"
 msgstr ""
@@ -1688,7 +1689,7 @@ msgstr ""
 msgid "all"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/extension_devices.ex:293
+#: lib/qpbx/web/live/tenant/extension_devices.ex:294
 #, elixir-autogen, elixir-format
 msgid "Label (e.g. desk; empty: login is the extension number)"
 msgstr ""
@@ -5353,8 +5354,8 @@ msgstr ""
 msgid "Key"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/extension_devices.ex:224
 #: lib/qpbx/web/live/tenant/extension_devices.ex:225
+#: lib/qpbx/web/live/tenant/extension_devices.ex:226
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:194
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:289
 #, elixir-autogen, elixir-format
@@ -8130,7 +8131,7 @@ msgstr ""
 msgid "Phones that set themselves up (Grandstream)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/extension_devices.ex:213
+#: lib/qpbx/web/live/tenant/extension_devices.ex:214
 #, elixir-autogen, elixir-format
 msgid "Provisioning"
 msgstr ""
@@ -8170,8 +8171,8 @@ msgstr ""
 msgid "the phone sent no password"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/extension_devices.ex:238
 #: lib/qpbx/web/live/tenant/extension_devices.ex:239
+#: lib/qpbx/web/live/tenant/extension_devices.ex:240
 #, elixir-autogen, elixir-format
 msgid "Provision now"
 msgstr ""
@@ -8606,4 +8607,9 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/live_calls_live.ex:32
 #, elixir-autogen, elixir-format
 msgid "Transferred."
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/extension_devices.ex:209
+#, elixir-autogen, elixir-format
+msgid "port %{n}"
 msgstr ""

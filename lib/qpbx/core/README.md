@@ -120,11 +120,17 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   A device with a MAC is provisioned (`Core.Provisioned`): its SIP password is kept encrypted
   (`sip_credentials.password`; others stay HA1-only), it gets its own fetch password
   (`devices.prov_secret`) and a 7-day first-fetch window (`prov_until`); a password reset keeps
-  the fetch password and opens a new window (for a factory-reset phone).
+  the fetch password and opens a new window (for a factory-reset phone). An analog adapter's
+  ports (kind `ata` with a MAC, `port` 1 or 2, port 1 when not given; other devices have none)
+  are devices sharing its MAC and one fetch password; the window is the adapter's (any port's
+  open, closed for all). A MAC is shared only by one adapter's ports, one port each
+  (`devices_mac_port_index`), and stays one organization's (exclusion constraint
+  `devices_mac_one_tenant`, `btree_gist`: row-level security hides the other organizations' rows).
   `get_device/2`: one of the organization's devices with its SIP login (nil otherwise).
   `save_device_keys/4`: a provisioned phone's keys (`DeviceKey`: position 1 to 16, the extension
   it watches, a label), audited (`device.keys`); `keys_managed` marks that Q-PBX sets them. For
-  `QPBX.Provisioning`: `provisioning_device/1` (by MAC, with what the config needs),
+  `QPBX.Provisioning`: `provisioning_device/1` (by MAC, with what the config needs; `ports`: an
+  adapter's ports by number),
   `provisioning_confirmed/1` (closes the window), `provisioning_first_fetch?/1`.
 - Trunks (platform scope: shared carriers; tenant scope: its own): `list_trunks/1`,
   `trunk_choices/1` (own and platform trunks for a tenant's routes), `get_trunk!/2`,

@@ -27,6 +27,27 @@ defmodule QPBX.Telephony.Router.Helpers do
   # FreeSWITCH's profile for a carrier: its media in the carrier's address family.
   def carrier_profile(trunk), do: if(Trunk.ipv6?(trunk), do: "qpbx6", else: "qpbx")
 
+  # The From (and Remote-Party-ID) host towards a carrier, instead of FreeSWITCH's loopback
+  # address: a registration trunk's registrar (the domain it registers in), else the service
+  # IPv4 address. None known (no service address set): FreeSWITCH's own.
+  # shortcut: an IPv6 trunk keeps FreeSWITCH's own (FreeSWITCH needs the address in brackets,
+  # which a dial string cannot carry); set it on the channel if an IPv6 carrier checks it.
+  def carrier_from(trunk) do
+    if Trunk.ipv6?(trunk), do: %{}, else: carrier_from_v4(trunk)
+  end
+
+  defp carrier_from_v4(%{auth_mode: "registration", addresses: [first | _]}),
+    do: %{"sip_invite_domain" => first.host}
+
+  defp carrier_from_v4(_trunk) do
+    ips = Application.get_env(:qpbx, QPBX.Telephony.Service, [])[:ips] || []
+
+    case Enum.find(ips, &(not String.contains?(&1, ":"))) do
+      nil -> %{}
+      ip -> %{"sip_invite_domain" => ip}
+    end
+  end
+
   # Caller ID for the legs to phones; the call's own a-leg variables are set by the call process.
   def globals(caller) do
     vars = %{

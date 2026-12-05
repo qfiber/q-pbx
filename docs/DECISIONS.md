@@ -2,6 +2,28 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-05: The From host towards carriers and phones
+
+What: FreeSWITCH's calls carry `sip_invite_domain`: a phone sees the caller at the organization's
+SIP domain; a registration trunk the registrar's host (the domain it registers in); an IP trunk
+the server's service IPv4 address. An IPv6 trunk keeps FreeSWITCH's own for now: FreeSWITCH
+needs an IPv6 address in brackets, and a dial string cannot carry them.
+Why: the From and Remote-Party-ID said `127.0.0.1`, FreeSWITCH's own address.
+Rejected: the organization's domain towards carriers (a carrier checking the From host expects
+the address it knows us by, or its own domain); rewriting the From in Kamailio (dialogs would
+need the tag and URI put back on every in-dialog request).
+
+## 2026-12-05: An analog adapter's MAC stays in one organization
+
+What: the ports of an HT8xx share its MAC (one device per port), so the unique index on `mac`
+became one on `(mac, port)`, and an exclusion constraint (`btree_gist`) keeps every row with a
+MAC in one tenant.
+Why: an organization adding a MAC cannot see another organization's devices (row-level
+security), so only the database can refuse a MAC that is already someone else's; a second
+organization's port on it would get the first one's config.
+Rejected: a check in Core (it runs under the organization's scope and sees nothing); a separate
+table of adapters (one more object for what a MAC already says).
+
 ## 2026-12-05: FreeSWITCH's address never leaves the server
 
 What: Kamailio rewrites the Contact of every message FreeSWITCH sends out (new calls, in-dialog

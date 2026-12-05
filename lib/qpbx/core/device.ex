@@ -9,6 +9,8 @@ defmodule QPBX.Core.Device do
   import Ecto.Changeset
 
   @kinds ~w(desk_phone softphone ata mobile)
+  # shortcut: ports 1 and 2 (HT801, HT802, HT812); the HT814's ports 3 and 4 need their P-values.
+  @ports 1..2
 
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :binary_id
@@ -19,6 +21,8 @@ defmodule QPBX.Core.Device do
     field :kind, :string
     field :mac, :string
     field :model, :string
+    # An analog adapter's port (kind ata with a MAC): its ports share the MAC.
+    field :port, :integer
     field :push_platform, :string
     field :push_token, QPBX.Core.Encrypted.Binary, redact: true
     # Provisioning (QPBX.Core.Provisioned): the phone's own password for fetching its config, and
@@ -41,7 +45,7 @@ defmodule QPBX.Core.Device do
 
   def changeset(device, attrs) do
     device
-    |> cast(attrs, [:label, :kind, :mac, :model])
+    |> cast(attrs, [:label, :kind, :mac, :model, :port])
     # Cast turns "" into nil; an empty label is meaningful here (login = extension number).
     |> then(&if(is_nil(get_field(&1, :label)), do: put_change(&1, :label, ""), else: &1))
     |> validate_required([:kind])
@@ -52,7 +56,23 @@ defmodule QPBX.Core.Device do
     |> update_change(:mac, &(&1 |> String.downcase() |> String.replace(~r/[^0-9a-f]/, "")))
     |> validate_format(:mac, ~r/\A[0-9a-f]{12}\z/, message: "12 hex digits")
     |> validate_length(:model, max: 100)
-    |> unique_constraint(:mac)
+    |> port()
+    |> unique_constraint(:mac, name: :devices_mac_port_index)
+    |> exclusion_constraint(:mac,
+      name: :devices_mac_one_tenant,
+      message: "has already been taken"
+    )
+  end
+
+  # Only an adapter with a MAC has a port; port 1 unless given.
+  defp port(cs) do
+    if get_field(cs, :kind) == "ata" and get_field(cs, :mac) do
+      cs
+      |> then(&if(get_field(&1, :port), do: &1, else: put_change(&1, :port, 1)))
+      |> validate_inclusion(:port, @ports, message: "is 1 or 2")
+    else
+      put_change(cs, :port, nil)
+    end
   end
 
   @doc "The device's keys (`QPBX.Core.DeviceKey`): managed from now on, one key per position."

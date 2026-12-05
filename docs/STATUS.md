@@ -983,6 +983,14 @@ Kamailio gets its real config.
 
 - 4-29 Go-live: production runs the release bundles (v0.1.0-pre.34 since 2026-12-05); watching
   it. A test fax in production is still to do (not possible yet).
+- The From towards carriers: a registration trunk's registrar, an IP trunk the service IPv4
+  address (an IPv6 trunk unchanged: no brackets in a dial string), instead of FreeSWITCH's `127.0.0.1`; the dial no longer rebuilds a carrier's leg
+  as if it were a phone's (it overwrote that From). Lab: call suite and IPv6 check to run again
+  on this fix; then a real call through the production carrier.
+- 5-5 HT8xx: an adapter's ports are devices sharing its MAC (`port` 1 or 2), one config with
+  each port's account and the fax-safe settings, a port without a device switched off; the
+  portal asks for the port. P-values read from the owner's HT802 (firmware 1.0.43.11). Next: the
+  HT802 provisioned from production with a real call and a real fax on it.
 - The first public release on GitHub (the install command on the site and in the README needs
   it): waits for D-8, the voice prompts' license.
 
@@ -1475,7 +1483,7 @@ both GDMS redirect and DHCP option 66 (no GDMS account yet).
 | 5-2 | Grandstream template, GRP26xx first (then GXP21xx, WP8xx): the account over TLS 5061 with SRTP, display name, the organization's time zone and language, keep-alive on, random ports, STUN off, voicemail `*97`, MWI | The GRP2612G configured by the template alone |
 | 5-3 | Portal: MAC and model on a device (adding a MAC sets a new password), BLF and line keys per phone, "Provision now" (SIP NOTIFY check-sync), the fetch log | LiveView tests; a key change reaching the phone |
 | 5-4 | ~~Zero touch~~ | Moved to D-13 (2026-12-04) |
-| 5-5 | HT8xx ATAs with fax-safe settings (T.38, jitter buffer off, G.711 fallback). Design agreed 2026-12-04 (DECISIONS): a port is a device with a port number, sharing the MAC; fax-safe settings on every port. Next: the owner's HT802 exports before and after one change per setting, then the template | With an HT8xx |
+| 5-5 | HT8xx ATAs with fax-safe settings (T.38, jitter buffer off, G.711 fallback). Design agreed 2026-12-04 (DECISIONS): a port is a device with a port number, sharing the MAC; fax-safe settings on every port. Template and ports done 2026-12-05 (P-values read from the HT802's own settings pages, firmware 1.0.43.11). Next: the HT802 provisioned with a real call and fax | With an HT8xx |
 | 5-6 | QR code with the SIP settings for third-party apps | Tests |
 
 ## Phase 4 task breakdown (approved 2026-11-28)

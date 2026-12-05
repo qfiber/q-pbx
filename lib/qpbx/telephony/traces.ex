@@ -189,7 +189,7 @@ defmodule QPBX.Telephony.Traces do
   defp ip("[" <> rest), do: rest |> String.split("]") |> hd()
   defp ip(ep), do: ep |> String.split(":") |> hd()
 
-  defp service_ips, do: Application.get_env(:qpbx, __MODULE__, [])[:service_ips] || []
+  defp service_ips, do: Application.get_env(:qpbx, QPBX.Telephony.Service, [])[:ips] || []
 
   ## Audio
 

@@ -225,12 +225,17 @@ defmodule QPBX.Telephony.Router.Extensions do
   profile and SRTP.
   """
   def refresh_device_legs(dial) do
-    Regex.replace(@device_leg, dial, fn _, vars, login, domain ->
-      vars
-      |> String.split(",")
-      |> Map.new(&List.to_tuple(String.split(&1, "=", parts: 2)))
-      |> Map.delete("rtp_secure_media_outbound")
-      |> device_leg(login, domain)
+    Regex.replace(@device_leg, dial, fn leg, vars, login, domain ->
+      # A carrier's leg (it has the trunk) matches the pattern too: it stays as planned.
+      if String.contains?(vars, "X-QPBX-Trunk-Edge=") do
+        leg
+      else
+        vars
+        |> String.split(",")
+        |> Map.new(&List.to_tuple(String.split(&1, "=", parts: 2)))
+        |> Map.delete("rtp_secure_media_outbound")
+        |> device_leg(login, domain)
+      end
     end)
   end
 
@@ -267,7 +272,8 @@ defmodule QPBX.Telephony.Router.Extensions do
             "qpbx_trunk_id" => trunk.id,
             "qpbx_direction" => "outbound",
             "qpbx_callee" => number
-          },
+          }
+          |> Map.merge(carrier_from(trunk)),
           "sofia/#{carrier_profile(trunk)}/#{Numbers.carrier_number(route, number)}@127.0.0.1:5060"
         )
       ]

@@ -308,6 +308,29 @@ defmodule QPBX.Telephony.RouterTest do
       assert a.dial =~ "sofia/qpbx6/+972501234567@127.0.0.1:5060"
     end
 
+    test "the From towards a carrier: a registration trunk's registrar; FreeSWITCH's own with no service address" do
+      reg =
+        trunk("partner", 1,
+          auth_mode: "registration",
+          addresses: [%{host: "sip.carrier.example"}, %{host: "sip2.carrier.example"}]
+        )
+
+      ctx =
+        ctx(
+          extensions: [ext("101"), ext("102", forward_always: "+972501234567")],
+          trunks: [reg, trunk("cellcom", 2)]
+        )
+
+      a = from_phone("102", ctx)
+      assert a.dial =~ "sip_invite_domain=sip.carrier.example]"
+      # The dial leaves a carrier's leg as planned (only phones' legs are rebuilt).
+      assert Router.refresh_device_legs(a.dial) == a.dial
+
+      # An IP trunk, no service address configured (as in these tests).
+      ctx = ctx(extensions: [ext("101"), ext("102", forward_always: "+972501234567")])
+      refute from_phone("102", ctx).dial =~ "sip_invite_domain"
+    end
+
     test "special numbers go to the carrier as dialled, through the route for any number" do
       ctx =
         ctx(routes: [route(["partner"], prefixes: ["+97250"]), route(["cellcom"], position: 1)])

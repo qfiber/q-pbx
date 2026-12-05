@@ -77,7 +77,12 @@ table fed by Edge's registration reports and its startup sync) remembers the log
 over IPv6 and those over TLS; `Router.device_legs/2` dials the IPv6 ones through `qpbx6`, every
 other one through `qpbx`, and offers SRTP to the TLS ones (`rtp_secure_media_outbound=optional`).
 Every device leg sets `sip_invite_domain` to the tenant's SIP domain: the phone sees the caller
-as `sip:<number>@<domain>`, not FreeSWITCH's loopback address (carrier legs keep FreeSWITCH's).
+as `sip:<number>@<domain>`, not FreeSWITCH's loopback address. A carrier leg sets it to the
+registrar's host for a registration trunk (the domain it registers in), else to the service
+IPv4 address (`QPBX.Telephony.Service`'s `ips`, from `QPBX_SERVICE_IPS`; none set: FreeSWITCH's
+own). An IPv6 trunk keeps FreeSWITCH's own: FreeSWITCH needs an IPv6 address in brackets, which
+a dial string cannot carry. `refresh_device_legs/1` leaves a carrier's leg (it has
+`X-QPBX-Trunk-Edge`) as planned.
 Every dial rebuilds its device legs from the phones' state then (`Router.refresh_device_legs/1`):
 a mobile app woken after the call was planned registers in between. Edge's report updates the
 table before it tells a waiting call the phone registered.

@@ -206,6 +206,7 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
             </:col>
             <:col :let={d} label={gettext("Kind")}>
               <.chip tone={:plain}>{kind_label(d.kind)}</.chip>
+              <span :if={d.port} class="text-xs text-muted">{gettext("port %{n}", n: d.port)}</span>
             </:col>
             <:col :let={d} label={gettext("MAC")}>
               <span class="text-sm font-mono" dir="ltr">{QPBX.Web.UI.mac(d.mac)}</span>
@@ -287,7 +288,7 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
             phx-target={@myself}
             phx-submit="add_device"
           >
-            <div class="grid sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto] gap-x-4 items-end">
+            <div class="grid sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto_auto] gap-x-4 items-end">
               <.input
                 field={@device_form[:label]}
                 label={gettext("Label (e.g. desk; empty: login is the extension number)")}
@@ -307,6 +308,13 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
                 phx-hook=".MacInput"
               />
               <.input field={@device_form[:model]} label={gettext("Model (optional)")} />
+              <.input
+                :if={@device_form[:kind].value == "ata"}
+                field={@device_form[:port]}
+                type="select"
+                label={gettext("Port")}
+                options={[{"1", 1}, {"2", 2}]}
+              />
               <.button variant="primary" class="mb-2">
                 <.icon name="hero-plus" class="size-4" /> {gettext("Add device")}
               </.button>

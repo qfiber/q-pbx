@@ -14,13 +14,37 @@ defmodule QPBX.Core.Provisioned do
   @window_days 7
 
   @doc false
+  # Inside the caller's transaction (the organization's scope): a MAC is shared only by the ports
+  # of one adapter; the database keeps the ports apart and the MAC in one organization.
+  def shared_mac(cs) do
+    mac = Ecto.Changeset.get_field(cs, :mac)
+    kind = Ecto.Changeset.get_field(cs, :kind)
+
+    if mac &&
+         Repo.exists?(
+           from d in Device, where: d.mac == ^mac and (d.kind != "ata" or ^kind != "ata")
+         ),
+       do: Ecto.Changeset.add_error(cs, :mac, "has already been taken"),
+       else: cs
+  end
+
+  @doc false
   # Inside the caller's transaction: a device with a MAC keeps `password` and opens its window.
+  # An adapter's port takes the fetch password its other port has: one config file serves both.
   def enable(%Device{mac: mac} = device, %SipCredential{} = cred, password) when is_binary(mac) do
     Repo.update!(Ecto.Changeset.change(cred, password: password))
 
+    secret =
+      Repo.one(
+        from d in Device,
+          where: d.mac == ^mac and d.id != ^device.id and not is_nil(d.prov_secret),
+          select: d.prov_secret,
+          limit: 1
+      ) || Base.url_encode64(:crypto.strong_rand_bytes(18), padding: false)
+
     Repo.update!(
       Ecto.Changeset.change(device,
-        prov_secret: Base.url_encode64(:crypto.strong_rand_bytes(18), padding: false),
+        prov_secret: secret,
         prov_until: DateTime.add(DateTime.utc_now(:second), @window_days * 86_400)
       )
     )
@@ -47,17 +71,25 @@ defmodule QPBX.Core.Provisioned do
 
   @doc """
   The device that fetches as `mac` (12 lowercase hex digits), with what its config needs:
-  `%{device, extension, tenant, username, password, voicemail_code}`; nil when no device has
-  that MAC.
+  `%{device, extension, tenant, username, password, voicemail_code, ports}`; nil when no device
+  has that MAC. An adapter's ports are `ports` (each the same map, by port number), and the map
+  itself is its lowest port's; a phone's `ports` is itself alone.
   """
   @spec for_mac(String.t()) :: map() | nil
   def for_mac(mac) when is_binary(mac) do
-    with %{tenant: t} = d <- device_by_mac(mac),
-         do: Map.put(d, :voicemail_code, QPBX.Core.FeatureCodes.codes_of(t.id)["voicemail"])
+    case devices_by_mac(mac) do
+      [] ->
+        nil
+
+      [%{tenant: t} | _] = ports ->
+        code = QPBX.Core.FeatureCodes.codes_of(t.id)["voicemail"]
+        ports = Enum.map(ports, &Map.put(&1, :voicemail_code, code))
+        Map.put(hd(ports), :ports, ports)
+    end
   end
 
-  defp device_by_mac(mac) do
-    Repo.one(
+  defp devices_by_mac(mac) do
+    Repo.all(
       from d in Device,
         join: c in SipCredential,
         on: c.id == d.sip_credential_id,
@@ -66,6 +98,7 @@ defmodule QPBX.Core.Provisioned do
         join: t in Tenant,
         on: t.id == d.tenant_id,
         where: d.mac == ^mac and c.enabled,
+        order_by: d.port,
         select: %{
           device: d,
           extension: e,
@@ -76,17 +109,18 @@ defmodule QPBX.Core.Provisioned do
     )
   end
 
-  @doc "The device fetched with its own password: the first-fetch window is closed."
-  def confirmed(%Device{prov_until: nil}), do: :ok
+  @doc "The device fetched with its own password: the window closes (for every port of an adapter)."
+  def confirmed(%Device{mac: mac}) do
+    Repo.update_all(from(d in Device, where: d.mac == ^mac and not is_nil(d.prov_until)),
+      set: [prov_until: nil]
+    )
 
-  def confirmed(%Device{} = device) do
-    Repo.update!(Ecto.Changeset.change(device, prov_until: nil))
     :ok
   end
 
-  @doc "Whether the device may still fetch without its password."
-  def first_fetch_open?(%Device{prov_until: nil}), do: false
-
-  def first_fetch_open?(%Device{prov_until: until}),
-    do: DateTime.after?(until, DateTime.utc_now())
+  @doc "Whether the device (any port of an adapter) may still fetch without its password."
+  def first_fetch_open?(%Device{mac: mac}) do
+    now = DateTime.utc_now()
+    Repo.exists?(from d in Device, where: d.mac == ^mac and d.prov_until > ^now)
+  end
 end

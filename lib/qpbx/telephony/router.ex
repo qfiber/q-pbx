@@ -23,6 +23,7 @@ defmodule QPBX.Telephony.Router do
       ring_group: 2,
       outside_caller_id: 2,
       carrier_profile: 1,
+      carrier_from: 1,
       leg: 2
     ]
 
@@ -313,6 +314,8 @@ defmodule QPBX.Telephony.Router do
       "qpbx_direction" => "outbound",
       "qpbx_callee" => meta.e164
     }
+
+    vars = Map.merge(vars, carrier_from(trunk))
 
     %{
       op: :dial,

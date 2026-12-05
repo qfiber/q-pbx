@@ -95,8 +95,9 @@ if config_env() == :prod do
   config :qpbx, QPBX.Telephony.Trace.Collector,
     port: String.to_integer(System.get_env("QPBX_HEP_PORT", "9060"))
 
-  config :qpbx, QPBX.Telephony.Traces,
-    service_ips: String.split(System.get_env("QPBX_SERVICE_IPS", ""), ",", trim: true)
+  # The service addresses: the From host towards IP carriers, and "this server" in call traces.
+  config :qpbx, QPBX.Telephony.Service,
+    ips: String.split(System.get_env("QPBX_SERVICE_IPS", ""), ",", trim: true)
 
   config :qpbx, :mail_from, {"Q-PBX", System.fetch_env!("QPBX_MAIL_FROM")}
 

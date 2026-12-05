@@ -113,7 +113,10 @@ defmodule QPBX.Core.Extensions do
       ) do
     result =
       Scope.run(scope, fn ->
-        cs = Device.changeset(%Device{tenant_id: tid, extension_id: ext.id}, attrs)
+        cs =
+          %Device{tenant_id: tid, extension_id: ext.id}
+          |> Device.changeset(attrs)
+          |> Provisioned.shared_mac()
 
         with {:ok, _} <- Ecto.Changeset.apply_action(cs, :insert),
              label = Ecto.Changeset.get_field(cs, :label),

@@ -100,6 +100,27 @@ defmodule QPBX.Web.TelephonyPagesTest do
       refute html =~ password
     end
 
+    test "an analog adapter's port: asked for an adapter only, shown in the list", %{
+      conn: conn,
+      scope: scope
+    } do
+      {:ok, ext} = Core.create_extension(scope, %{number: "106", name: "Lobby"}, @actor)
+      {:ok, view, html} = live(conn, ~p"/app/extensions/#{ext.id}")
+      refute html =~ ~s(name="device[port]")
+
+      assert view |> form("#device-form", device: %{kind: "ata"}) |> render_change() =~
+               ~s(name="device[port]")
+
+      html =
+        view
+        |> form("#device-form",
+          device: %{label: "ata", kind: "ata", mac: "C0:74:AD:00:00:01", port: "2"}
+        )
+        |> render_submit()
+
+      assert html =~ "106-ata" and html =~ "port 2"
+    end
+
     test "call types: shown when the plan has fax; a fax box is needed", %{
       conn: conn,
       scope: scope

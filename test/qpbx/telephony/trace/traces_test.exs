@@ -12,8 +12,8 @@ defmodule QPBX.Telephony.TracesTest do
   @fs {{127, 0, 0, 1}, 5080}
 
   setup do
-    Application.put_env(:qpbx, Traces, service_ips: ["203.0.113.5"])
-    on_exit(fn -> Application.delete_env(:qpbx, Traces) end)
+    Application.put_env(:qpbx, QPBX.Telephony.Service, ips: ["203.0.113.5"])
+    on_exit(fn -> Application.delete_env(:qpbx, QPBX.Telephony.Service) end)
     pid = start_supervised!({Collector, port: nil})
     Ecto.Adapters.SQL.Sandbox.allow(Repo, self(), pid)
     t = tenant_fixture()
