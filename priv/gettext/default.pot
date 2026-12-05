@@ -531,6 +531,7 @@ msgstr ""
 #: lib/qpbx/web/components/layouts/nav.ex:141
 #: lib/qpbx/web/live/platform/firewall_live.ex:10
 #: lib/qpbx/web/live/platform/firewall_live.ex:97
+#: lib/qpbx/web/live/platform/health_live.ex:175
 #, elixir-autogen, elixir-format
 msgid "Firewall"
 msgstr ""
@@ -1533,7 +1534,7 @@ msgid "Trunk deleted."
 msgstr ""
 
 #: lib/qpbx/web/components/layouts/nav.ex:131
-#: lib/qpbx/web/live/platform/health_live.ex:178
+#: lib/qpbx/web/live/platform/health_live.ex:180
 #: lib/qpbx/web/live/platform/trunks_live.ex:8
 #: lib/qpbx/web/live/platform/trunks_live.ex:100
 #: lib/qpbx/web/live/tenant/routes_live.ex:195
@@ -3179,14 +3180,14 @@ msgstr ""
 msgid "All clear: no open alerts."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/health_live.ex:177
+#: lib/qpbx/web/live/platform/health_live.ex:179
 #, elixir-autogen, elixir-format
 msgid "Background jobs"
 msgstr ""
 
 #: lib/qpbx/web/live/platform/backups_live.ex:16
 #: lib/qpbx/web/live/platform/backups_live.ex:50
-#: lib/qpbx/web/live/platform/health_live.ex:176
+#: lib/qpbx/web/live/platform/health_live.ex:178
 #, elixir-autogen, elixir-format
 msgid "Backups"
 msgstr ""
@@ -3206,7 +3207,7 @@ msgstr ""
 msgid "Calls, voicemail and numbers for your whole team. Every change is live on the next call."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/health_live.ex:175
+#: lib/qpbx/web/live/platform/health_live.ex:177
 #, elixir-autogen, elixir-format
 msgid "Certificates"
 msgstr ""
@@ -3240,7 +3241,7 @@ msgstr ""
 msgid "Degraded"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/health_live.ex:174
+#: lib/qpbx/web/live/platform/health_live.ex:176
 #, elixir-autogen, elixir-format
 msgid "Disk space"
 msgstr ""
@@ -3465,7 +3466,7 @@ msgstr ""
 msgid "right now, all organizations"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/health_live.ex:203
+#: lib/qpbx/web/live/platform/health_live.ex:217
 #, elixir-autogen, elixir-format
 msgid "Background jobs (emails, webhooks) waiting to run: a warning over 1,000."
 msgstr ""
@@ -3495,22 +3496,22 @@ msgstr ""
 msgid "Error"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/health_live.ex:206
+#: lib/qpbx/web/live/platform/health_live.ex:220
 #, elixir-autogen, elixir-format
 msgid "Every carrier trunk has an address answering, or is registered."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/health_live.ex:191
+#: lib/qpbx/web/live/platform/health_live.ex:205
 #, elixir-autogen, elixir-format
 msgid "Free space on the system and data disks: a warning under 15%, an error under 5%."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/health_live.ex:184
+#: lib/qpbx/web/live/platform/health_live.ex:186
 #, elixir-autogen, elixir-format
 msgid "FreeSWITCH (calls, voicemail, fax) accepts a connection on its event socket."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/health_live.ex:187
+#: lib/qpbx/web/live/platform/health_live.ex:189
 #, elixir-autogen, elixir-format
 msgid "Kamailio (the SIP edge every phone and carrier talks to) answers."
 msgstr ""
@@ -3520,7 +3521,7 @@ msgstr ""
 msgid "Last check: %{time} UTC"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/health_live.ex:200
+#: lib/qpbx/web/live/platform/health_live.ex:214
 #, elixir-autogen, elixir-format
 msgid "Last night's database and file backups succeeded (a warning after 26 hours)."
 msgstr ""
@@ -3543,12 +3544,12 @@ msgstr ""
 msgid "Result"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/health_live.ex:195
+#: lib/qpbx/web/live/platform/health_live.ex:209
 #, elixir-autogen, elixir-format
 msgid "The TLS certificates (the portal's and each organization's) are valid for 14 more days."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/health_live.ex:181
+#: lib/qpbx/web/live/platform/health_live.ex:183
 #, elixir-autogen, elixir-format
 msgid "The database answers a query."
 msgstr ""
@@ -8503,4 +8504,14 @@ msgstr ""
 #: lib/qpbx/web/live/platform/backups_live.ex:117
 #, elixir-autogen, elixir-format
 msgid "since %{time} UTC"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/health_live.ex:199
+#, elixir-autogen, elixir-format
+msgid "The firewall helper took the allow and block lists in its last update (every minute and on each change)."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/health_live.ex:193
+#, elixir-autogen, elixir-format
+msgid "nginx (the portal, the API and phone provisioning over HTTPS) accepts connections."
 msgstr ""

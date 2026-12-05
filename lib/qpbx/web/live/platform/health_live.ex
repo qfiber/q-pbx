@@ -171,6 +171,8 @@ defmodule QPBX.Web.Platform.HealthLive do
   def component(:postgres), do: "PostgreSQL"
   def component(:freeswitch), do: "FreeSWITCH"
   def component(:kamailio), do: "Kamailio"
+  def component(:nginx), do: "nginx"
+  def component(:firewall), do: gettext("Firewall")
   def component(:disk), do: gettext("Disk space")
   def component(:certificate), do: gettext("Certificates")
   def component(:backups), do: gettext("Backups")
@@ -185,6 +187,18 @@ defmodule QPBX.Web.Platform.HealthLive do
 
   defp checks(:kamailio),
     do: gettext("Kamailio (the SIP edge every phone and carrier talks to) answers.")
+
+  defp checks(:nginx),
+    do:
+      gettext(
+        "nginx (the portal, the API and phone provisioning over HTTPS) accepts connections."
+      )
+
+  defp checks(:firewall),
+    do:
+      gettext(
+        "The firewall helper took the allow and block lists in its last update (every minute and on each change)."
+      )
 
   defp checks(:disk),
     do:

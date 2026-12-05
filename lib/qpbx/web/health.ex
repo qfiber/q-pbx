@@ -20,6 +20,8 @@ defmodule QPBX.Web.Health do
     :postgres,
     :freeswitch,
     :kamailio,
+    :nginx,
+    :firewall,
     :disk,
     :trunk_registrations,
     :oban_backlog,

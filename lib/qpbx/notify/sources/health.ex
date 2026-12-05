@@ -99,10 +99,13 @@ defmodule QPBX.Notify.Sources.Health do
       {dgettext_noop("alerts", "%{name}: %{reason}. Calls go to the next trunk of each route."),
        %{name: t.name, reason: t.reason}}
 
-  defp health_kind(c) when c in ~w(postgres freeswitch kamailio),
+  defp health_kind(c) when c in ~w(postgres freeswitch kamailio nginx),
     do:
       {"service_down",
        {dgettext_noop("alerts", "%{service} is not answering"), %{service: service(c)}}}
+
+  defp health_kind("firewall"),
+    do: {"service_down", {dgettext_noop("alerts", "The firewall is not taking changes"), %{}}}
 
   defp health_kind("disk"), do: {"disk", {dgettext_noop("alerts", "Disk space low"), %{}}}
 
@@ -121,4 +124,5 @@ defmodule QPBX.Notify.Sources.Health do
   defp service("postgres"), do: "PostgreSQL"
   defp service("freeswitch"), do: "FreeSWITCH"
   defp service("kamailio"), do: "Kamailio"
+  defp service("nginx"), do: "nginx"
 end

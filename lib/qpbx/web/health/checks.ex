@@ -202,6 +202,37 @@ defmodule QPBX.Web.Health.Checks do
     end
   end
 
+  @doc "nginx (TLS and the portal, the API and provisioning in front of the app) accepts connections."
+  def nginx(opts) do
+    case Keyword.get(opts, :address) do
+      nil -> {:not_configured, "nginx not configured"}
+      {host, port} -> tcp(host, port)
+    end
+  end
+
+  @doc """
+  The firewall helper (`qpbx-fwd`) took the last reconcile (every 60 s and on each change):
+  error when it refused sets or is gone, warning when the last run is over 5 minutes old.
+  """
+  def firewall(_opts) do
+    case QPBX.Firewall.sync_status() do
+      nil ->
+        {:not_configured, "not reconciled yet"}
+
+      %{errors: [{set, reason} | _] = errors} ->
+        {:error, "#{length(errors)} refused, first #{set}: #{inspect(reason)}"}
+
+      %{at: at} ->
+        age = DateTime.diff(DateTime.utc_now(), at)
+
+        if age > 300,
+          do: {:warning, "last reconciled #{div(age, 60)} min ago"},
+          else: {:ok, "sets in place, #{age} s ago"}
+    end
+  catch
+    :exit, _ -> {:error, "the firewall sync is not running"}
+  end
+
   @doc """
   Kamailio answers over JSON-RPC (xhttp on localhost) with its shared memory: an error under
   20% or 16 MB free (TLS keeps a context per tenant certificate in every process, and OpenSSL

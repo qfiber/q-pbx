@@ -66,6 +66,13 @@ defmodule QPBX.Web.Health.ChecksTest do
     # Port 1 on localhost: nothing listens there.
     assert {:error, _} = Checks.freeswitch(event_socket: {"127.0.0.1", 1})
     assert {:error, _} = Checks.kamailio(jsonrpc_url: "http://127.0.0.1:1/RPC")
+    assert {:not_configured, _} = Checks.nginx([])
+    assert {:error, _} = Checks.nginx(address: {"127.0.0.1", 1})
+  end
+
+  test "firewall: the last reconcile's result" do
+    assert {status, _} = Checks.firewall([])
+    assert status in [:ok, :not_configured, :warning, :error]
   end
 
   test "Kamailio's shared memory: low under 20% or 16 MB free" do

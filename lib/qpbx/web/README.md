@@ -12,10 +12,11 @@ running endpoint).
 `put/1`, `overall/1`. Routes `/health` and `/health/details`. Config `:qpbx, QPBX.Web.Health`
 (`interval`, and per-check keyword lists `disk`, `certificate` (`path`, and `tenants_dir`: every
 tenant certificate is checked too, and one near expiry, i.e. a failing renewal, is named),
-`freeswitch`, `kamailio`,
-`oban_backlog`, `backups`: `status_dir` with the backup jobs' `db.json` and `files.json`, error
+`freeswitch`, `kamailio`, `nginx` (`address`: a TCP connect to 443), `oban_backlog`, `backups`: `status_dir` with the backup jobs' `db.json` and `files.json`, error
 when a run failed or none ran, warning when the last success is over 26 h old); a check with no
-config reports `not_configured` and does not count.
+config reports `not_configured` and does not count. `firewall` takes no config: the last
+reconcile of `QPBX.Firewall.sync_status/0` (error when `qpbx-fwd` refused a set or the sync is
+gone, warning when over 5 minutes old).
 
 **Portal routes:** `/login`, `/platform/login`, `/2fa` (a recovery code works too),
 `/2fa/setup` (then the recovery codes, shown once; `/2fa/recovery` goes on), `/2fa/skip`,
