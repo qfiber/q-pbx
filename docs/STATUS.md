@@ -981,14 +981,16 @@ Kamailio gets its real config.
 
 ## In progress
 
-- 4-29 Go-live: production runs the release bundles (v0.1.0-pre.34 since 2026-12-05); watching
+- 4-29 Go-live: production runs the release bundles (v0.1.0-pre.36 since 2026-12-05); watching
   it. A test fax in production is still to do (not possible yet).
 - The From towards carriers: a registration trunk's registrar, an IP trunk the service IPv4
   address (an IPv6 trunk unchanged: no brackets in a dial string), instead of FreeSWITCH's `127.0.0.1`; the dial no longer rebuilds a carrier's leg
   as if it were a phone's (it overwrote that From). Lab: call suite 59/59, IPv6 check 17/17.
   Production (pre.35): a call out through the carrier answered with the server's address in the
   From. Then the request line and To name the carrier too (`sip_route_uri` to Kamailio, as
-  phones' legs); lab: call suite 59/59, IPv6 check 17/17; then a real call.
+  phones' legs); lab: call suite 59/59, IPv6 check 17/17. Production (pre.36): a call out
+  through the IP carrier from an HT802 port, answered, with the carrier's address in the request
+  line and To and the server's in the From; no 127.0.0.1 left but FreeSWITCH's Via.
 - 5-5 HT8xx: an adapter's ports are devices sharing its MAC (`port` 1 or 2), one config with
   each port's account and the fax-safe settings, a port without a device switched off; the
   portal asks for the port. P-values read from the owner's HT802 (firmware 1.0.43.11). In
