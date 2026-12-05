@@ -10,7 +10,9 @@ missing or looks wrong, stop and ask. Do not guess and do not change the archite
 ## Rules
 
 - Before starting a task, read this file, `docs/STATUS.md` and the `README.md` of the module
-  you will touch.
+  you will touch. Open work is tracked in GitHub issues, milestones and the project board;
+  `docs/STATUS.md` holds the current state and the history. A commit that finishes an issue
+  says `Fixes #<n>`.
 - A task is done when `docs/STATUS.md`, any affected module `README.md`, and
   `docs/DECISIONS.md` (if a decision was made) are updated in the same commit as the code.
 - Never leave a stale statement: if code contradicts a doc, fix the doc in the same change.

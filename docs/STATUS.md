@@ -981,7 +981,7 @@ Kamailio gets its real config.
 
 ## In progress
 
-- 4-29 Go-live: production runs the release bundles (v0.1.0-pre.39 since 2026-12-05); watching
+- 4-29 Go-live: production runs the release bundles (v0.1.0-pre.40 since 2026-12-05); watching
   it. A test fax in production is still to do (not possible yet).
 - FreeSWITCH hardening (2026-12-05): a daily CI check for new FreeSWITCH releases and security
   advisories (`scripts/check_freeswitch.sh`; all 40 published are fixed in our 1.11.4), SIP
@@ -1488,14 +1488,15 @@ Kamailio gets its real config.
 
 ## Next
 
-- D-8 (the voice prompts' license) needs the owner; then publish the first release on GitHub.
-- After 1.0: phone auto-provisioning (Grandstream first), each call's path and reports, queues
-  and conferencing, email-to-fax (the README's list).
-- Breached-password checks through an outside provider (later).
-- Cells for 100,000 devices (`docs/CLUSTER.md`, agreed 2026-12-05). Next is its step 1, the
-  measurements: Opus to A-law transcoding under load, and 20,000 TLS phones on one edge; then a
-  task breakdown for steps 2 to 10.
-- Later phases: the spec's additions (more MFA kinds, OIDC sign-in, an MCP server, AI).
+Open work is tracked on GitHub: issues, milestones and the project board
+(https://github.com/qfiber/q-pbx/milestones). This file keeps the current state and the history.
+
+- Cells for 100,000 devices (`docs/CLUSTER.md`): milestones "Cells 1" to "Cells 4", issues #1 to
+  #11; next is #1 and #2, the measurements.
+- Version 1.0: our own voice prompts (#12), then the first public release on GitHub; the HT802
+  fax test (#13), QR codes (#14), zero touch (#15), a real registration-based carrier (#16).
+- Later: per-tenant SMTP (#17), breached-password checks (#18), queues and conference rooms
+  (#19), email to fax (#20), call paths and reports (#21), the spec's later additions (#22).
 
 ## Phase 5 task breakdown (approved 2026-12-04)
 
@@ -1510,8 +1511,8 @@ both GDMS redirect and DHCP option 66 (no GDMS account yet).
 | 5-2 | Grandstream template, GRP26xx first (then GXP21xx, WP8xx): the account over TLS 5061 with SRTP, display name, the organization's time zone and language, keep-alive on, random ports, STUN off, voicemail `*97`, MWI | The GRP2612G configured by the template alone |
 | 5-3 | Portal: MAC and model on a device (adding a MAC sets a new password), BLF and line keys per phone, "Provision now" (SIP NOTIFY check-sync), the fetch log | LiveView tests; a key change reaching the phone |
 | 5-4 | ~~Zero touch~~ | Moved to D-13 (2026-12-04) |
-| 5-5 | HT8xx ATAs with fax-safe settings (T.38, jitter buffer off, G.711 fallback). Design agreed 2026-12-04 (DECISIONS): a port is a device with a port number, sharing the MAC; fax-safe settings on every port. Template and ports done 2026-12-05 (P-values read from the HT802's own settings pages, firmware 1.0.43.11). Next: the HT802 provisioned with a real call and fax | With an HT8xx |
-| 5-6 | QR code with the SIP settings for third-party apps | Tests |
+| 5-5 | HT8xx ATAs with fax-safe settings (T.38, jitter buffer off, G.711 fallback). Design agreed 2026-12-04 (DECISIONS): a port is a device with a port number, sharing the MAC; fax-safe settings on every port. Template and ports done 2026-12-05 (P-values read from the HT802's own settings pages, firmware 1.0.43.11). Next: the fax test (#13) | With an HT8xx |
+| 5-6 | QR code with the SIP settings for third-party apps (#14) | Tests |
 
 ## Phase 4 task breakdown (approved 2026-11-28)
 
@@ -1629,12 +1630,12 @@ part of the spec's numbered phases; it runs when scheduled.
 | D-5 | ~~S3 backup targets~~ | Done in 4-28 (2026-12-03) |
 | D-6 | Append-only backup target | 2026-12-03, for S3 targets: the provider's lock rules (Cloudflare R2 bucket locks) keep the backup data from deletion for N days whatever key asks; `qpbx_backup_lock_days` (installer: `QPBX_BACKUP_LOCK_DAYS`, default 14 with S3) makes the nightly cleanup never touch anything younger (restic keeps every snapshot of the period and removes only unused data, never repacks; pgBackRest only expires backups older than the full backups kept, checked) and the installer prints the prefixes to lock (backup sets, WAL, restic data, snapshots and keys; not the info and index files rewritten each run). restic's options checked on the lab's repository. Lock rules in force in production (2026-12-04): restic's delete of a throwaway snapshot was refused by the bucket ("The object is locked by the bucket policy") and the snapshot stayed (the restic snapshots prefix tested; the other four have the same rule). SFTP targets done 2026-12-04: the backup server copies every installation's backups daily outside the SFTP chroot, 14 days kept (unchanged files hard-linked to the previous copy). Lab: a server that overwrote one backup file and deleted another through its own SFTP account left yesterday's copy whole; it cannot see the copies; copies past 14 days removed |
 | D-7 | ~~Deleting a tenant~~ | Done 2026-12-03: the company page (its slug typed) and `DELETE /v1/tenants/:id?confirm=<slug>`; `QPBX.Telephony.delete_tenant/2` reads the stored files' keys (prompts, voicemail, greetings, recordings, faxes), deletes the tenant (rows cascade, numbers back to the platform unassigned, audited), then the files; Kamailio drops its domain and logins at once. Tests: rows, files, the number, Kamailio's view, the audit, the API and page confirmations. Lab (`phaseD-delete.py`, 7/7): the files gone from disk, the phone's REGISTER refused (403) right after, the number unassigned, the audit entry |
-| D-8 | Voice prompt license | The "Callie" English prompts are listed as MPL by packagers; confirm before a public release, or record our own. Checked 2026-12-03: the release archive (`freeswitch-sounds-en-us-callie-8000-1.0.53`) carries no license file; packagers say MPL, "Distributable" or unknown; the voice was recorded by GM Voices for the FreeSWITCH project. Still open. Decided 2026-12-04: our own prompts, recorded by a person in English and Arabic (AI voices were considered; OpenAI's terms require telling every caller the voice is AI-generated and passing that rule to everyone who installs Q-PBX, so not for files we redistribute). Arabic also needs numbers and dates put together in our own code (FreeSWITCH reads them in English only) |
+| D-8 | Voice prompt license (#12) | The "Callie" English prompts are listed as MPL by packagers; confirm before a public release, or record our own. Checked 2026-12-03: the release archive (`freeswitch-sounds-en-us-callie-8000-1.0.53`) carries no license file; packagers say MPL, "Distributable" or unknown; the voice was recorded by GM Voices for the FreeSWITCH project. Still open. Decided 2026-12-04: our own prompts, recorded by a person in English and Arabic (AI voices were considered; OpenAI's terms require telling every caller the voice is AI-generated and passing that rule to everyone who installs Q-PBX, so not for files we redistribute). Arabic also needs numbers and dates put together in our own code (FreeSWITCH reads them in English only) |
 | D-9 | ~~Voicemail email delivery~~ | Done 2026-12-03: one voicemail email (with its audio attached) sent from the lab server through a real SMTP relay to the owner's address: the job completed (the relay accepted it); the lab's mail settings put back after. The owner confirmed it arrived |
 | D-10 | ~~Runtime validation messages~~ | Done 2026-12-03: the plan and tenant messages built at runtime ("unknown feature x", "unknown limit x", "x must be true or false", "x must be a non-negative integer or null") use bindings and are translated (a test reads one in Arabic). Messages that only the API, health checks and CSV reports show stay English |
 | D-11 | ~~Unused SIP credential API~~ | Done 2026-12-03: `list_sip_credentials`, `create_sip_credential`, `reset_sip_password` and `delete_sip_credential` removed; their tests (hash only, two tenants, reset and delete, Kamailio's views) now go through devices |
-| D-12 | Per-tenant SMTP | The spec lists it for 1.0; deferred until a tenant asks (decided 2026-11-27) |
-| D-13 | Zero touch provisioning | From 5-4 (moved 2026-12-04): GDMS redirect (needs a GDMS account), and a factory-reset GRP2612G coming up through DHCP option 66 (the office router, a Cudy WR3000, has no field for it on its stock firmware). Already done: option 66 in the setup guide, a new password reopening the first-fetch window |
+| D-12 | Per-tenant SMTP (#17) | The spec lists it for 1.0; deferred until a tenant asks (decided 2026-11-27) |
+| D-13 | Zero touch provisioning (#15) | From 5-4 (moved 2026-12-04): GDMS redirect (needs a GDMS account), and a factory-reset GRP2612G coming up through DHCP option 66 (the office router, a Cudy WR3000, has no field for it on its stock firmware). Already done: option 66 in the setup guide, a new password reopening the first-fetch window |
 
 ## Phase 2 task breakdown (proposed 2026-11-27)
 
@@ -1755,15 +1756,7 @@ None. Answers are recorded in `docs/DECISIONS.md` (2026-11-27).
 
 ## Known bugs
 
-- Kamailio logged one parse error on Meow's TLS connection (`bad header field [INVITE ...`)
-  during the first Meow run, alongside FreeSWITCH's 488 refusals; not seen again after the
-  SRTP fix. Watch for it.
-
-- One unexplained test failure in a full `mix test` run on 2026-11-27 (2-4 follow-up); it did
-  not come back in 13 further runs and its name was not captured. Watch CI for a repeat.
-
-- Arabic portal texts need review by a native speaker
-  (for example "التحويلات الداخلية" for extensions).
+Tracked as GitHub issues with the `bug` label; two are being watched for a repeat (#23, #24).
 
 ## Done-when results (phase 3)
 
