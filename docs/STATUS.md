@@ -1430,6 +1430,8 @@ Kamailio gets its real config.
   and the `/health/details` address with its token behind a button.
 - Backup setup on the Backups page (2026-12-05): the target, the schedule, what is kept and
   the lock, from a file the backup role writes (no keys or passwords in it).
+- Settings tidy (2026-12-05): the proof-of-work strength under Advanced; the push section
+  names no gateway or app.
 - API explorer per kind of key (2026-12-05): companies' links open it with only the operations
   a tenant key may call (`?for=tenant` on `/v1/docs` and `/v1/openapi.json`); platform keys get
   the platform's.

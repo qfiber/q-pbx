@@ -341,12 +341,13 @@ row), kept in the page's state, and imported by Import. API: `POST /v1/extension
 /v1/numbers/import-template` (`Api.CSVImportController`).
 
 **Platform settings:** `/platform/settings` (`Platform.SettingsLive`, Administration):
-outgoing email with a test email, and the sign-in check with the proof-of-work strength
+outgoing email with a test email, and the sign-in check with the proof-of-work strength (under
+Advanced, open when one is set)
 (presets from 30,000 to 1,500,000 numbers searched; measured in Chrome at about 250,000 tries a
 second on a fast desktop, the labels quote half that); the API is `GET/PATCH
 /v1/platform-settings` and `POST /v1/platform-settings/test-email` (502 with the reason when
-the mail server refuses). Mobile push: off or a push gateway (its address, empty for qFiber's;
-notification pushes on or off). Tenants: `/app/mobile-push` (`MobilePushLive`: the company's
+the mail server refuses). Mobile push: off or a push gateway (its address, empty for the default;
+notification pushes on or off; the page names no gateway or app). Tenants: `/app/mobile-push` (`MobilePushLive`: the company's
 relay token, write-only, its first 8 characters shown, "saved for another gateway" when the
 address moved; the wait, ringback, "Check with the gateway", a switch per extension; also on
 the extension page); API `GET/PATCH /v1/push-settings` (`token_prefix`, `token_usable`,

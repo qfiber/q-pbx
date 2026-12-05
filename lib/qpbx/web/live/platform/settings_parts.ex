@@ -48,7 +48,13 @@ defmodule QPBX.Web.Platform.SettingsParts do
             options={Enum.map(PlatformSettings.captcha_providers(), &{provider_label(&1), &1})}
           />
         </div>
-        <div :if={pow?(@captcha_form, @captcha_default)} class="max-w-md" id="pow-strength">
+        <details
+          :if={pow?(@captcha_form, @captcha_default)}
+          class="max-w-md mb-3"
+          id="pow-strength"
+          open={to_string(@captcha_form[:pow_max_number].value) not in ["", "nil"]}
+        >
+          <summary class="cursor-pointer text-sm font-medium mb-2">{gettext("Advanced")}</summary>
           <.input
             field={@captcha_form[:pow_max_number]}
             type="select"
@@ -61,7 +67,7 @@ defmodule QPBX.Web.Platform.SettingsParts do
               "Stronger costs bots more on every attempt, and makes people wait longer on the sign-in pages. Times are for a computer; phones take longer."
             )}
           </p>
-        </div>
+        </details>
         <div class="grid sm:grid-cols-2 gap-x-4">
           <.input
             field={@captcha_form[:captcha_site_key]}
@@ -211,7 +217,7 @@ defmodule QPBX.Web.Platform.SettingsParts do
         icon="hero-device-phone-mobile"
         hint={
           gettext(
-            "Wakes a mobile app (Meow) for an incoming call, the way the FreePBX Meow Push module does, through a push gateway that holds the app's push keys (qFiber's by default)."
+            "Wakes a sleeping mobile app for an incoming call, through a push gateway that holds the app's push keys."
           )
         }
       >
@@ -227,7 +233,7 @@ defmodule QPBX.Web.Platform.SettingsParts do
           <div class="max-w-xl">
             <.input
               field={@push_form[:push_url]}
-              label={gettext("Gateway address (empty: qFiber's)")}
+              label={gettext("Gateway address (empty: the default)")}
               placeholder={PlatformSettings.default_push_url()}
               dir="ltr"
             />
