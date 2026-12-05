@@ -1430,6 +1430,9 @@ Kamailio gets its real config.
   and the `/health/details` address with its token behind a button.
 - Backup setup on the Backups page (2026-12-05): the target, the schedule, what is kept and
   the lock, from a file the backup role writes (no keys or passwords in it).
+- Live calls in the portal (2026-12-05): companies' admins see their calls in progress (hang
+  up, transfer; Team > Live calls); the platform's Calls page lists every company's (hang up,
+  diagnosis, open by id), and platform keys can list and hang up through the API.
 - A platform admin's Notifications sit next to My account, out of Administration (2026-12-05).
 - Settings tidy (2026-12-05): the proof-of-work strength under Advanced; the push section
   names no gateway or app.

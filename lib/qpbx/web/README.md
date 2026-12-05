@@ -46,7 +46,11 @@ editor; API `/v1/fax-boxes` and `/v1/faxes` (`POST` with the document as the bod
 `/app/extensions/:id/registrations` (each device's registration state and attempts with what
 to do; a "no answer" checked against the bans; `GET /v1/extensions/:id/registrations`), the
 call history's "Only calls with a problem" filter (`problems=1` in the API and the CSV),
-`/app/calls/:id` and `/platform/calls`, `/platform/calls/:id` (a call's diagnosis, "What
+Live calls: `/app/live-calls` (`Tenant.LiveCallsLive`, tenant admins: hang up, transfer) and
+`/platform/calls` (`Platform.CallsLive`: every company's, hang up, open a call by its id), one
+table in `LiveCallsParts` refreshed every 2 seconds; the API's `GET /v1/calls/live` and
+`POST /v1/calls/:id/hangup` take platform keys too. `/app/calls/:id` and `/platform/calls/:id`
+(a call's diagnosis, "What
 happened" first (`DiagnosisText` words each hint; the API's trace has `hints` with an
 `explanation`),
 `CallTraceLive` with `CallTraceParts`: the leg's audio in plain numbers, the SIP ladder (a

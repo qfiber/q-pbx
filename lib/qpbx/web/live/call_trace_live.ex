@@ -2,8 +2,8 @@ defmodule QPBX.Web.CallTraceLive do
   @moduledoc """
   A call's diagnosis: what happened, its SIP ladder and each leg's audio
   (`QPBX.Telephony.call_trace/2`). Tenant admins at `/app/calls/:id` (their side of Q-PBX);
-  platform admins at `/platform/calls/:id` (everything, FreeSWITCH included) and
-  `/platform/calls` to open one by its id. Downloads as text and pcap
+  platform admins at `/platform/calls/:id` (everything, FreeSWITCH included; another opened by
+  its id; the list is `Platform.CallsLive`). Downloads as text and pcap
   (`QPBX.Web.TraceController`).
   """
   use QPBX.Web, :live_view

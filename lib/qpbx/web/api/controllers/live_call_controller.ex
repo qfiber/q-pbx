@@ -1,7 +1,8 @@
 defmodule QPBX.Web.Api.LiveCallController do
   @moduledoc """
   Click-to-call and live calls (tenant keys with the `calls` scope): ring an extension, then
-  call a number from it; list, hang up and transfer the tenant's live calls.
+  call a number from it; list, hang up and transfer the tenant's live calls. Platform keys
+  list every tenant's (with `tenant_id`) and hang up any.
   """
   use QPBX.Web, :api_controller
   alias QPBX.Telephony
@@ -20,7 +21,8 @@ defmodule QPBX.Web.Api.LiveCallController do
         description: "the calling extension"
       },
       answered: %{type: "boolean"},
-      started_at: %{type: "string", format: "date-time"}
+      started_at: %{type: "string", format: "date-time"},
+      tenant_id: %{type: "string", format: "uuid", description: "platform keys only"}
     }
   }
 
@@ -48,11 +50,15 @@ defmodule QPBX.Web.Api.LiveCallController do
 
   def operation(:index),
     do:
-      op("Live calls", "The tenant's calls in progress", "calls", :tenant,
+      op(
+        "Live calls",
+        "Calls in progress: the tenant's, or every tenant's for a platform key (with tenant_id)",
+        "calls",
+        :any,
         response: {:list, @live}
       )
 
-  def operation(:hangup), do: op("Live calls", "Hang up a call", "calls", :tenant, response: nil)
+  def operation(:hangup), do: op("Live calls", "Hang up a call", "calls", :any, response: nil)
 
   def operation(:transfer),
     do:
@@ -73,12 +79,15 @@ defmodule QPBX.Web.Api.LiveCallController do
 
   def create(_conn, _), do: {:error, {:bad_request, "extension_id and to are required"}}
 
-  def index(conn, _),
-    do:
-      whole_list(
-        conn,
-        conn |> scope() |> Telephony.list_live_calls() |> Enum.map(&Map.delete(&1, :tenant_id))
-      )
+  def index(conn, _) do
+    scope = scope(conn)
+    calls = Telephony.list_live_calls(scope)
+
+    whole_list(
+      conn,
+      if(scope.kind == :platform, do: calls, else: Enum.map(calls, &Map.delete(&1, :tenant_id)))
+    )
+  end
 
   def hangup(conn, %{"id" => id}),
     do: reply(conn, Telephony.hangup_call(scope(conn), id, conn.assigns.api_key))

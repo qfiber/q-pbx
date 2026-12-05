@@ -343,6 +343,7 @@ defmodule QPBX.Web.Router do
       end
 
       live "/numbering", NumberingLive, :index
+      live "/calls", CallsLive, :index
       live "/protection", ProtectionLive, :index
       live "/fraud", FraudLive, :index
 
@@ -355,7 +356,6 @@ defmodule QPBX.Web.Router do
           as: :platform_notifications
 
         live "/alerts", QPBX.Web.Account.AlertsLive, :index, as: :platform_alerts
-        live "/calls", QPBX.Web.CallTraceLive, :index, as: :platform_calls
         live "/calls/:id", QPBX.Web.CallTraceLive, :show, as: :platform_call
       end
     end
@@ -393,6 +393,7 @@ defmodule QPBX.Web.Router do
       live "/fax-boxes/:id", FaxBoxesLive, :edit
       live "/voicemail", VoicemailLive, :index
       live "/calls", CallsLive, :index
+      live "/live-calls", LiveCallsLive, :index
 
       scope "/", alias: false do
         live "/calls/:id", QPBX.Web.CallTraceLive, :show, as: :tenant_call

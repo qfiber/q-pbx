@@ -153,6 +153,7 @@ defmodule QPBX.Web.Layouts.Nav do
       {gettext("Monitoring"),
        [
          {gettext("Server health"), ~p"/platform/health", "nav-health", "hero-heart"},
+         {gettext("Calls"), ~p"/platform/calls", "nav-calls", "hero-signal"},
          {gettext("Alerts"), ~p"/platform/alerts", "nav-alerts", "hero-bell-alert"},
          {gettext("Audit log"), ~p"/platform/audit", "nav-audit", "hero-document-text"}
        ]},
@@ -184,6 +185,7 @@ defmodule QPBX.Web.Layouts.Nav do
             "hero-phone-arrow-up-right"},
            {gettext("Users"), ~p"/app/users", "nav-users", "hero-users"},
            {gettext("Voicemail"), ~p"/app/voicemail", "nav-voicemail", "hero-inbox"},
+           {gettext("Live calls"), ~p"/app/live-calls", "nav-live-calls", "hero-signal"},
            {gettext("Calls"), ~p"/app/calls", "nav-calls", "hero-clock"},
            {gettext("Recordings"), ~p"/app/recordings", "nav-recordings", "hero-microphone"},
            {gettext("Faxes"), ~p"/app/faxes", "nav-faxes", "hero-document-text"}

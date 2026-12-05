@@ -1,6 +1,7 @@
 defmodule QPBX.Telephony.ClickToCall do
   @moduledoc """
-  Click-to-call and control of live calls (tenant scope).
+  Click-to-call and control of live calls (tenant scope; a platform scope lists and hangs up
+  any tenant's).
 
   Click-to-call rings the extension's devices first, showing the target. When one answers,
   FreeSWITCH parks the leg and a call process starts for it as a call from that extension
@@ -64,11 +65,15 @@ defmodule QPBX.Telephony.ClickToCall do
     end
   end
 
-  @doc "The tenant's live calls (summaries)."
+  @doc "The tenant's live calls (summaries); every tenant's for a platform scope, oldest first."
   def list(%Scope{kind: :tenant, tenant_id: tid}),
-    do: Enum.filter(Calls.summaries(), &(&1.tenant_id == tid))
+    do: Calls.summaries() |> Enum.filter(&(&1.tenant_id == tid)) |> oldest_first()
 
-  def hangup(%Scope{kind: :tenant} = scope, call_id, actor) do
+  def list(%Scope{kind: :platform}), do: oldest_first(Calls.summaries())
+
+  defp oldest_first(calls), do: Enum.sort_by(calls, & &1.started_at, DateTime)
+
+  def hangup(%Scope{} = scope, call_id, actor) do
     with {:ok, call} <- live(scope, call_id),
          # uuid_kill, not a hangup message: FreeSWITCH queues messages behind the running
          # application (the bridge of a live call).
@@ -112,6 +117,13 @@ defmodule QPBX.Telephony.ClickToCall do
     else
       :none -> {:error, :not_found}
       error -> error
+    end
+  end
+
+  defp live(%Scope{kind: :platform}, call_id) do
+    case Calls.summary(call_id) do
+      %{} = call -> {:ok, call}
+      nil -> {:error, :not_found}
     end
   end
 
