@@ -30,9 +30,37 @@ defmodule QPBX.Web.Health.Backups do
         runs: dir |> read(kind <> ".history") |> runs(),
         log: read(dir, kind <> ".log"),
         failed_log: read(dir, kind <> "-failed.log"),
-        info: read(dir, kind <> "-info.txt")
+        info: read(dir, kind <> "-info.txt"),
+        running: running(dir, kind)
       }
     end
+  end
+
+  @doc """
+  Starts a backup now ("db" or "files"): leaves `request-<kind>` for the root job that watches
+  the folder (`qpbx-backup-request.path`), which starts it and removes the file. Audited.
+  """
+  @spec request(String.t(), String.t(), term()) :: :ok | {:error, :unknown_kind | :running}
+  # sobelow_skip ["Traversal.FileModule"]
+  # The folder comes from the operator's configuration; the kind is one of two names.
+  def request(dir, kind, actor) when kind in @kinds do
+    if running(dir, kind) do
+      {:error, :running}
+    else
+      :ok = File.write(Path.join(dir, "request-" <> kind), "")
+      {:ok, _} = QPBX.Core.audit(actor, "backup.requested", nil, %{kind: kind})
+      :ok
+    end
+  end
+
+  def request(_dir, _kind, _actor), do: {:error, :unknown_kind}
+
+  # When a run in progress started (the job's `<kind>.running`), or nil.
+  defp running(dir, kind) do
+    with body when is_binary(body) <- read(dir, kind <> ".running"),
+         {at, _} <- Integer.parse(String.trim(body)),
+         do: DateTime.from_unix!(at),
+         else: (_ -> nil)
   end
 
   @doc "How the backups are set up (string keys as written), or nil before the role wrote it."

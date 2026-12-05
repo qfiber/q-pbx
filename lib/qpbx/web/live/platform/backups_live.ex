@@ -21,15 +21,35 @@ defmodule QPBX.Web.Platform.BackupsLive do
   end
 
   @impl true
+  def handle_event("run", %{"kind" => kind}, socket) do
+    dir = Backups.status_dir()
+
+    case dir && Backups.request(dir, kind, socket.assigns.current_account) do
+      :ok ->
+        {:noreply,
+         socket
+         |> assign(kinds: Backups.details(dir))
+         |> put_flash(
+           :info,
+           gettext("Started. It takes a few minutes; reload this page to see the result.")
+         )}
+
+      {:error, :running} ->
+        {:noreply, put_flash(socket, :error, gettext("That backup is already running."))}
+
+      _ ->
+        {:noreply, put_flash(socket, :error, gettext("Backups are not set up on this server."))}
+    end
+  end
+
+  @impl true
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} {@shell}>
       <.header>
         {gettext("Backups")}
         <:subtitle>
-          {gettext(
-            "The database and the files are backed up every night. To run one now, on the server: sudo qpbx-backup db (or files)."
-          )}
+          {gettext("The database and the files are backed up every night; either can run now too.")}
         </:subtitle>
         <:actions>
           <.link navigate={~p"/platform/health"} class="btn btn-ghost">
@@ -81,6 +101,23 @@ defmodule QPBX.Web.Platform.BackupsLive do
 
       <div :for={k <- @kinds} id={"backup-#{k.kind}"} class="card bg-base-100 p-5 space-y-4">
         <.section title={kind_title(k.kind)} icon={kind_icon(k.kind)} hint={kind_hint(k.kind)}>
+          <div class="mb-3 flex flex-wrap items-center gap-3">
+            <.button
+              :if={!k.running}
+              id={"run-#{k.kind}"}
+              phx-click="run"
+              phx-value-kind={k.kind}
+              data-confirm={gettext("Start this backup now?")}
+            >
+              <.icon name="hero-play" class="size-4" /> {gettext("Back up now")}
+            </.button>
+            <span :if={k.running} id={"running-#{k.kind}"} class="text-sm">
+              <.chip tone={:accent}>{gettext("Running")}</.chip>
+              <span class="ms-2 text-muted" dir="ltr">
+                {gettext("since %{time} UTC", time: Calendar.strftime(k.running, "%H:%M"))}
+              </span>
+            </span>
+          </div>
           <p :if={k.runs == []} class="text-sm text-muted">{gettext("No backup has run yet.")}</p>
 
           <.table

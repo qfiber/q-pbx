@@ -236,7 +236,8 @@ the server as well: a restore needs it to get the secrets file back, and the dat
 cipher is in that file. Every night pgBackRest backs up the database (WAL is archived all the
 time, so a restore reaches the latest state or any point in between) and restic backs up
 `/etc/qpbx` and the data folder; `/health/details` shows how old the last backups are, and
-Platform > Server health > Backups each run's result and output and the backups held. To
+Platform > Server health > Backups each run's result and output, the backups held, and a
+"Back up now" for either. To
 rebuild a server: point the inventory at a fresh Debian 13 machine and run `restore.yml` (see
 Commands). The lab keeps its backup password in `~/.local/share/qpbx-lab/backup-password`
 (create it with a random value before the first run).

@@ -1,0 +1,13 @@
+#!/bin/sh
+# {{ ansible_managed }}
+# Starts the backups the portal asked for (request-db, request-files in the status folder; the
+# app cannot start services). Only the files' names are read, never their content.
+dir={{ qpbx_data_dir }}/backup-status
+for kind in db files; do
+  if [ -e "$dir/request-$kind" ]; then
+    rm -f "$dir/request-$kind"
+    systemctl start --no-block "qpbx-backup-$kind.service"
+  fi
+done
+# Anything else with that name is not a request.
+rm -f "$dir"/request-*

@@ -261,7 +261,11 @@ with Ansible alone).
 `/platform/health/backups` (`Platform.BackupsLive`, files read by `QPBX.Web.Health.Backups`): per
 kind (database, files) the last 30 runs, the output of the last run and of the last failed run,
 and the backups held; above them the setup (`setup.json` from the Ansible role: target,
-schedule, what is kept, the lock). Tenant admins:
+schedule, what is kept, the lock). "Back up now" (and `POST /v1/backups/:kind/run`, platform
+keys with `admin`; 422 `running` or `not_configured`) leaves `request-<kind>` in the status
+folder, audited as `backup.requested`; root's `qpbx-backup-request.path` starts that backup and
+removes the file (its name only is read). A run in progress shows from the job's
+`<kind>.running`. Tenant admins:
 live calls, calls today, outbound minutes this month against the cap, phones online, open
 alerts, new voicemail, users, numbers, the latest calls and open alerts; a tenant user: their
 extension, voicemail and unread notifications. Platform: server health with each component,

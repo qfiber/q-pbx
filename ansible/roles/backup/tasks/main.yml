@@ -65,6 +65,48 @@
       keep_monthly: "{{ qpbx_backup_keep_monthly | int }}"
       lock_days: "{{ qpbx_backup_lock_days | int }}"
 
+# "Back up now" in the portal: the app (unprivileged) leaves request-db or request-files in the
+# status folder; root starts that backup. Only the file's name is read, never its content.
+- name: The job that starts requested backups
+  ansible.builtin.template:
+    src: qpbx-backup-request.j2
+    dest: /usr/local/sbin/qpbx-backup-request
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Backup requests from the portal
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item.name }}"
+    content: "{{ item.content }}"
+    mode: "0644"
+  loop:
+    - name: qpbx-backup-request.path
+      content: |
+        [Unit]
+        Description=Q-PBX backup requests from the portal
+        [Path]
+        PathExistsGlob={{ qpbx_data_dir }}/backup-status/request-*
+        Unit=qpbx-backup-request.service
+        [Install]
+        WantedBy=multi-user.target
+    - name: qpbx-backup-request.service
+      content: |
+        [Unit]
+        Description=Q-PBX backup requested in the portal
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/local/sbin/qpbx-backup-request
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Backup requests watched
+  ansible.builtin.systemd:
+    name: qpbx-backup-request.path
+    enabled: true
+    state: started
+    daemon_reload: true
+
 - name: WAL archiving to the repository
   ansible.builtin.copy:
     dest: /etc/postgresql/{{ qpbx_pg_version }}/main/conf.d/qpbx-archive.conf

@@ -1430,6 +1430,10 @@ Kamailio gets its real config.
   and the `/health/details` address with its token behind a button.
 - Backup setup on the Backups page (2026-12-05): the target, the schedule, what is kept and
   the lock, from a file the backup role writes (no keys or passwords in it).
+- Back up now (2026-12-05): a button per kind on the Backups page and `POST
+  /v1/backups/:kind/run`. The app (unprivileged) leaves a request file; a root path unit starts
+  that backup (only the file's name is read). Running backups show as such; a second start is
+  refused; audited.
 
 ## Next
 

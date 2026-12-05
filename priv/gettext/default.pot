@@ -2058,7 +2058,7 @@ msgstr ""
 msgid "Export CSV"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:97
+#: lib/qpbx/web/live/platform/backups_live.ex:134
 #: lib/qpbx/web/live/tenant/calls_live.ex:222
 #: lib/qpbx/web/live/tenant/faxes_live.ex:148
 #: lib/qpbx/web/live/tenant/faxes_live.ex:234
@@ -3185,7 +3185,7 @@ msgid "Background jobs"
 msgstr ""
 
 #: lib/qpbx/web/live/platform/backups_live.ex:16
-#: lib/qpbx/web/live/platform/backups_live.ex:28
+#: lib/qpbx/web/live/platform/backups_live.ex:50
 #: lib/qpbx/web/live/platform/health_live.ex:176
 #, elixir-autogen, elixir-format
 msgid "Backups"
@@ -3376,7 +3376,7 @@ msgid "Secure by default"
 msgstr ""
 
 #: lib/qpbx/web/components/layouts/nav.ex:145
-#: lib/qpbx/web/live/platform/backups_live.ex:36
+#: lib/qpbx/web/live/platform/backups_live.ex:56
 #: lib/qpbx/web/live/platform/dashboard_live.ex:64
 #: lib/qpbx/web/live/platform/health_live.ex:20
 #: lib/qpbx/web/live/platform/health_live.ex:49
@@ -3535,7 +3535,7 @@ msgstr ""
 msgid "OK"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:95
+#: lib/qpbx/web/live/platform/backups_live.ex:132
 #: lib/qpbx/web/live/platform/health_live.ex:86
 #: lib/qpbx/web/live/tenant/faxes_live.ex:252
 #: lib/qpbx/web/live/tenant/registrations_live.ex:92
@@ -8235,17 +8235,17 @@ msgstr ""
 msgid "A phone reset to factory settings has lost that password: give the device a new password first, which allows 7 more days without it."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:42
+#: lib/qpbx/web/live/platform/backups_live.ex:62
 #, elixir-autogen, elixir-format
 msgid "Backups are not set up on this server. Choose a target when installing (or set qpbx_backup_enabled in the inventory) and run the installer or the playbook again."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:122
+#: lib/qpbx/web/live/platform/backups_live.ex:159
 #, elixir-autogen, elixir-format
 msgid "Backups held"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:150
+#: lib/qpbx/web/live/platform/backups_live.ex:187
 #, elixir-autogen, elixir-format
 msgid "Database"
 msgstr ""
@@ -8255,57 +8255,52 @@ msgstr ""
 msgid "Details and logs"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:151
+#: lib/qpbx/web/live/platform/backups_live.ex:188
 #, elixir-autogen, elixir-format
 msgid "Files"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:103
+#: lib/qpbx/web/live/platform/backups_live.ex:140
 #, elixir-autogen, elixir-format
 msgid "Last line"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:84
+#: lib/qpbx/web/live/platform/backups_live.ex:121
 #, elixir-autogen, elixir-format
 msgid "No backup has run yet."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:112
+#: lib/qpbx/web/live/platform/backups_live.ex:149
 #, elixir-autogen, elixir-format
 msgid "Output of the last failed run"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:119
+#: lib/qpbx/web/live/platform/backups_live.ex:156
 #, elixir-autogen, elixir-format
 msgid "Output of the last run"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:92
+#: lib/qpbx/web/live/platform/backups_live.ex:129
 #, elixir-autogen, elixir-format
 msgid "Started"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:97
+#: lib/qpbx/web/live/platform/backups_live.ex:134
 #, elixir-autogen, elixir-format
 msgid "Succeeded"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:30
-#, elixir-autogen, elixir-format
-msgid "The database and the files are backed up every night. To run one now, on the server: sudo qpbx-backup db (or files)."
-msgstr ""
-
-#: lib/qpbx/web/live/platform/backups_live.ex:100
+#: lib/qpbx/web/live/platform/backups_live.ex:137
 #, elixir-autogen, elixir-format
 msgid "Took"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:158
+#: lib/qpbx/web/live/platform/backups_live.ex:195
 #, elixir-autogen, elixir-format
 msgid "pgBackRest: a full backup on Sundays, the changes since then on other nights; the database's changes are archived all day, so a restore reaches any moment."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:164
+#: lib/qpbx/web/live/platform/backups_live.ex:201
 #, elixir-autogen, elixir-format
 msgid "restic: the settings (/etc/qpbx) and the data folder (recordings, voicemail, faxes)."
 msgstr ""
@@ -8425,47 +8420,87 @@ msgstr ""
 msgid "on %{n} CPUs"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:54
+#: lib/qpbx/web/live/platform/backups_live.ex:74
 #, elixir-autogen, elixir-format
 msgid "Database %{db}, files %{files}"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:61
+#: lib/qpbx/web/live/platform/backups_live.ex:81
 #, elixir-autogen, elixir-format
 msgid "Database: the last %{full} weekly full backups with everything since. Files: %{daily} daily, %{weekly} weekly, %{monthly} monthly copies."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:59
+#: lib/qpbx/web/live/platform/backups_live.ex:79
 #, elixir-autogen, elixir-format
 msgid "Kept"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:69
+#: lib/qpbx/web/live/platform/backups_live.ex:89
 #, elixir-autogen, elixir-format
 msgid "Lock"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:72
+#: lib/qpbx/web/live/platform/backups_live.ex:92
 #, elixir-autogen, elixir-format
 msgid "None: this server's key could delete its backups."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:52
+#: lib/qpbx/web/live/platform/backups_live.ex:72
 #, elixir-autogen, elixir-format
 msgid "Schedule (server time)"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:48
+#: lib/qpbx/web/live/platform/backups_live.ex:68
 #, elixir-autogen, elixir-format
 msgid "Setup"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:50
+#: lib/qpbx/web/live/platform/backups_live.ex:70
 #, elixir-autogen, elixir-format
 msgid "Target"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:74
+#: lib/qpbx/web/live/platform/backups_live.ex:94
 #, elixir-autogen, elixir-format
 msgid "The storage refuses to delete backups younger than %{days} days."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/backups_live.ex:112
+#, elixir-autogen, elixir-format
+msgid "Back up now"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/backups_live.ex:41
+#, elixir-autogen, elixir-format
+msgid "Backups are not set up on this server."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/backups_live.ex:115
+#, elixir-autogen, elixir-format
+msgid "Running"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/backups_live.ex:110
+#, elixir-autogen, elixir-format
+msgid "Start this backup now?"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/backups_live.ex:34
+#, elixir-autogen, elixir-format
+msgid "Started. It takes a few minutes; reload this page to see the result."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/backups_live.ex:38
+#, elixir-autogen, elixir-format
+msgid "That backup is already running."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/backups_live.ex:52
+#, elixir-autogen, elixir-format
+msgid "The database and the files are backed up every night; either can run now too."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/backups_live.ex:117
+#, elixir-autogen, elixir-format
+msgid "since %{time} UTC"
 msgstr ""

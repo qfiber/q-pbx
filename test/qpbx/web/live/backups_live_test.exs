@@ -75,6 +75,42 @@ defmodule QPBX.Web.BackupsLiveTest do
     assert has_element?(view, "#lock", "younger than 14 days")
   end
 
+  test "back up now: the request for the root job, audited; refused while one runs; the API too",
+       %{conn: conn} do
+    dir = Path.join(System.tmp_dir!(), "qpbx-backup-page-#{System.unique_integer([:positive])}")
+    File.mkdir_p!(dir)
+    on_exit(fn -> File.rm_rf!(dir) end)
+    status_dir(dir)
+
+    {:ok, view, _} = live(conn, ~p"/platform/health/backups")
+    assert view |> element("#run-db") |> render_click() =~ "Started."
+    assert File.exists?(Path.join(dir, "request-db"))
+    assert Enum.any?(QPBX.Core.list_audit_logs(), &(&1.action == "backup.requested"))
+
+    # The job marks its run; the page shows it, and a second start is refused.
+    File.rm!(Path.join(dir, "request-db"))
+    File.write!(Path.join(dir, "files.running"), "#{System.os_time(:second)}")
+    {:ok, view, _} = live(conn, ~p"/platform/health/backups")
+    assert has_element?(view, "#running-files", "Running")
+    refute has_element?(view, "#run-files")
+
+    admin = platform_admin_fixture()
+    scope = QPBX.Core.scope_for(admin)
+    {_, key} = api_key_fixture(scope, ["read", "admin"])
+    api = fn c -> c |> recycle() |> put_req_header("authorization", "Bearer " <> key) end
+    assert conn |> api.() |> post(~p"/v1/backups/db/run") |> response(204)
+    assert File.exists?(Path.join(dir, "request-db"))
+    assert conn |> api.() |> post(~p"/v1/backups/files/run") |> json_response(422)
+    assert conn |> api.() |> post(~p"/v1/backups/etc/run") |> json_response(422)
+    {_, read_only} = api_key_fixture(scope, ["read"])
+
+    assert conn
+           |> recycle()
+           |> put_req_header("authorization", "Bearer " <> read_only)
+           |> post(~p"/v1/backups/db/run")
+           |> response(403)
+  end
+
   test "the health page links to it", %{conn: conn} do
     # The cached result is shared: other tests leave theirs.
     :ok =

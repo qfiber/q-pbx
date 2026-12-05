@@ -32,6 +32,7 @@ defmodule QPBX.Web.Api.ParityTest do
   ]
 
   @parity %{
+    "platform/backups_live" => %{"run" => "POST /v1/backups/:kind/run"},
     "tenant/fax_boxes_live" => %{
       "save" => ["POST /v1/fax-boxes", "PATCH /v1/fax-boxes/:id"],
       "delete" => "DELETE /v1/fax-boxes/:id"

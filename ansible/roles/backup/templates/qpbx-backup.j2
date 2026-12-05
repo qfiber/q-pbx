@@ -28,6 +28,10 @@ run() {
 }
 
 start=$(date +%s)
+mkdir -p "$status_dir"
+# A run in progress, for the portal (removed at the end, whatever happened).
+date +%s > "$status_dir/$kind.running" && chgrp qpbx "$status_dir/$kind.running" && chmod 0640 "$status_dir/$kind.running"
+trap 'rm -f "$status_dir/$kind.running"' EXIT
 out=$(run 2>&1); rc=$?
 echo "$out"
 # The backups there are now, for the portal's backup page.
@@ -45,7 +49,6 @@ ok=false; [[ $rc == 0 ]] && ok=true
 line=$(printf '{"ok": %s, "at": %s, "seconds": %s, "detail": "%s"}' "$ok" "$(date +%s)" "$(( $(date +%s) - start ))" "$detail")
 
 # Readable by the app (group qpbx), each replaced whole.
-mkdir -p "$status_dir"
 put() {
   printf '%s\n' "$2" > "$status_dir/$1.tmp" && chgrp qpbx "$status_dir/$1.tmp" &&
     chmod 0640 "$status_dir/$1.tmp" && mv "$status_dir/$1.tmp" "$status_dir/$1"
