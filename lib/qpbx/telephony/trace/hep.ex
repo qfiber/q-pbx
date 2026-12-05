@@ -57,8 +57,9 @@ defmodule QPBX.Telephony.Trace.Hep do
   defp endpoint({_, _, _, _} = ip, port), do: "#{:inet.ntoa(ip)}:#{port}"
   defp endpoint(ip, port), do: "[#{:inet.ntoa(ip)}]:#{port}"
 
-  # IP protocol numbers.
+  # IP protocol numbers, and 22 for TLS (Kamailio's siptrace; checked on a TLS connection).
   defp proto(6), do: "tcp"
+  defp proto(22), do: "tls"
   defp proto(17), do: "udp"
   defp proto(132), do: "sctp"
   defp proto(_), do: "udp"

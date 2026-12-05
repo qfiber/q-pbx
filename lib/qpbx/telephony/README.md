@@ -26,7 +26,7 @@ event socket.
 (the platform's Server health page).
 
 **SIP traces (troubleshooting):** Kamailio's `siptrace` mirrors every SIP message it receives
-or sends as HEP3 to `Trace.Collector` (UDP, 127.0.0.1:`QPBX_HEP_PORT`, default 9060; started
+or sends as HEP3 (its protocol byte: 17 UDP, 6 TCP, 22 TLS) to `Trace.Collector` (UDP, 127.0.0.1:`QPBX_HEP_PORT`, default 9060; started
 with the event socket). It keeps call and registration messages (`INVITE` dialogs, `REGISTER`;
 not `OPTIONS`, `SUBSCRIBE`, `NOTIFY`), attributes each Call-ID to a tenant (Q-PBX's
 `X-QPBX-Tenant` header, which the router also puts on the legs FreeSWITCH places and Kamailio

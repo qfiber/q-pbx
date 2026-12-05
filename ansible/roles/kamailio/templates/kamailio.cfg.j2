@@ -507,6 +507,31 @@ route[FROM_CORE_ADDR] {
   return -1;
 }
 
+# FreeSWITCH's own address (127.0.0.1:5080, :5082) stays inside: its Contact leaves as the
+# service address with the profile in qpbx-core, and UNHIDE_CORE puts it back on the requests
+# that come back. Applied once per message: textops edits stack, a second pass would garble it.
+route[HIDE_CORE] {
+  if (!is_present_hf("Contact")) {
+    return;
+  }
+  subst_hf("Contact", "/127[.]0[.]0[.]1:5080(;transport=[A-Za-z]+)?/{{ qpbx_service_ipv4 }};qpbx-core=5080/", "a");
+{% if qpbx_service_ipv6 %}
+  subst_hf("Contact", "/127[.]0[.]0[.]1:5082(;transport=[A-Za-z]+)?/[{{ qpbx_service_ipv6 }}];qpbx-core=5082/", "a");
+{% endif %}
+}
+
+route[UNHIDE_CORE] {
+  $var(core) = $(ru{uri.param,qpbx-core});
+  if ($var(core) != "5080" && $var(core) != "5082") {
+    return;
+  }
+  if ($rU != $null) {
+    $ru = "sip:" + $rU + "@127.0.0.1:" + $var(core);
+  } else {
+    $ru = "sip:127.0.0.1:" + $var(core);
+  }
+}
+
 route[NATDETECT] {
   force_rport();
   if (nat_uac_test("19")) {
@@ -671,6 +696,7 @@ route[FROM_CORE] {
   }
   remove_hf_re("^X-QPBX-");
   record_route();
+  route(HIDE_CORE);
 
   if ($var(to_trunk) == 1) {
     if ($sht(trunks=>$avp(edge)) == $null) {
@@ -752,6 +778,11 @@ route[WITHINDLG] {
   if (!has_totag()) {
     return;
   }
+  if (route(FROM_CORE_ADDR)) {
+    route(HIDE_CORE);
+  } else {
+    route(UNHIDE_CORE);
+  }
   if (loose_route()) {
     # Every call runs through FreeSWITCH: an outside party may only reach it, never another
     # outside address through us.
@@ -826,6 +857,9 @@ branch_route[MANAGE_BRANCH] {
 }
 
 onreply_route[MANAGE_REPLY] {
+  if (route(FROM_CORE_ADDR)) {
+    route(HIDE_CORE);
+  }
   if (status =~ "[12][0-9][0-9]") {
     route(NATMANAGE);
   }

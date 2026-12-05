@@ -2,6 +2,21 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-05: FreeSWITCH's address never leaves the server
+
+What: Kamailio rewrites the Contact of every message FreeSWITCH sends out (new calls, in-dialog
+requests, replies to INVITE and UPDATE): `127.0.0.1:5080` or `:5082` becomes the service IPv4
+or IPv6 address with `qpbx-core=<port>`, and an in-dialog request carrying that parameter gets
+its request URI put back to FreeSWITCH's before routing, so the rest of the in-dialog checks
+are unchanged.
+Why: phones and carriers saw `sip:...@127.0.0.1:5082;transport=udp` as the remote target.
+Calls worked (in-dialog requests follow the Record-Route), but it showed the inside of the
+server and named a transport the phone was not using.
+Rejected: `topoh` and `topos`, which rewrite every message for every peer (registrations, push,
+carriers, presence); `topos` keeps dialogs in memory, so calls across a Kamailio restart would
+lose their BYE. FreeSWITCH's `ext-sip-ip`: it is used only toward addresses outside its local
+network, and Kamailio is on the loopback.
+
 ## 2026-12-04: An HT8xx port is a device; fax-safe settings on every port
 
 What: each port of a Grandstream HT8xx is its own device (kind `ata`, port 1 or 2) on the

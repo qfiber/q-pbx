@@ -60,6 +60,13 @@ otherwise answer with a `transport=tls` Contact that the ACK and BYE cannot reac
 dropped at 32 s), and in-dialog requests to FreeSWITCH always go to its plain loopback address.
 `lab/tools/sips_call.py` checks it (in `phase2-voicemail.py`).
 
+**FreeSWITCH's address stays inside:** `route[HIDE_CORE]` rewrites the Contact of what FreeSWITCH
+sends out (`route[FROM_CORE]`, its in-dialog requests, `onreply_route[MANAGE_REPLY]`):
+`127.0.0.1:5080`/`:5082` becomes the service IPv4/IPv6 with `qpbx-core=5080`/`5082`;
+`route[UNHIDE_CORE]` puts the request URI back on in-dialog requests that carry it, before
+`loose_route`. Once per message: textops edits stack, so not in `route[RELAY]` (the trunk
+failover relays again).
+
 **Public API:** `get_settings/0`, `change_settings/2`, `update_settings/2` (audited, announces
 `ConfigChanged` "edge_settings"), `list_bans/0`, `lift_ban/2` (Kamailio, database and the
 automatic firewall block; audited); `rpc/2` (any Kamailio JSON-RPC method), `reload/1`

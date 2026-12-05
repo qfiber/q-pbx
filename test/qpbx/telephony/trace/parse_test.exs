@@ -34,6 +34,18 @@ defmodule QPBX.Telephony.Trace.ParseTest do
             }} =
              Hep.decode(bin)
 
+    # Kamailio marks a message on a TLS connection with 22.
+    tls =
+      Hep.encode(%{
+        src: {{198, 51, 100, 7}, 40_000},
+        dst: {{203, 0, 113, 5}, 5061},
+        at: at,
+        payload: @invite,
+        proto: 22
+      })
+
+    assert {:ok, %{proto: "tls"}} = Hep.decode(tls)
+
     assert :error = Hep.decode("HEP3" <> <<0, 3>>)
     assert :error = Hep.decode("not hep")
   end
