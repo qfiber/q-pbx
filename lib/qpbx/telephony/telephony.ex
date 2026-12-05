@@ -34,6 +34,17 @@ defmodule QPBX.Telephony do
   @doc "Whether the event socket to FreeSWITCH is up (health check)."
   def connected?, do: Process.whereis(Connection) != nil and Connection.connected?()
 
+  @doc "FreeSWITCH's version (`1.11.4-...`), or nil when it does not answer."
+  @spec freeswitch_version() :: String.t() | nil
+  def freeswitch_version do
+    with true <- connected?(),
+         {:ok, "FreeSWITCH Version " <> rest} <- Connection.api("version") do
+      rest |> String.split(" ", parts: 2) |> hd() |> String.trim()
+    else
+      _ -> nil
+    end
+  end
+
   ## Voicemail (tenant admins; see QPBX.Telephony.Voicemail)
 
   alias QPBX.Telephony.Voicemail

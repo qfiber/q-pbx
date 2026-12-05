@@ -62,6 +62,9 @@ profile qpbx-app /opt/qpbx/erts-*/bin/beam.smp {
   /tmp/** rwk,
   @{PROC}/** r,
   /sys/** r,
+  # The operating system's name (Server health).
+  /etc/os-release r,
+  /usr/lib/os-release r,
 }
 
 # The fax converters' sandbox, entered only stacked on qpbx-app (above). No network, no

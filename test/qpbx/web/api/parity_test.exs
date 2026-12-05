@@ -7,10 +7,11 @@ defmodule QPBX.Web.Api.ParityTest do
   use ExUnit.Case, async: true
 
   # Page events that only change the form on screen, or read again what is shown (`check`:
-  # the health checks run now; their results are at /health/details for code).
+  # the health checks run now; their results are at /health/details for code; `show_token`:
+  # the monitoring token, which code already holds).
   @ui_only ~w(validate validate_class validate_emergency validate_device validate_greeting
               validate_channel validate_email validate_captcha validate_push validate_update validate_syslog dismiss hide_secret edit cancel
-              open refresh filter check pick compose validate_send)
+              open refresh filter check pick compose validate_send show_token)
 
   # A signed-in person's own sessions: an API key is not a person.
   @personal %{

@@ -470,6 +470,9 @@ fi
 [[ $first_install == 1 ]] && QPBX_ARG_MODE=${A[QPBX_AUTO_UPDATES]} QPBX_ARG_HOUR=${A[QPBX_UPDATE_HOUR]} \
   qpbx eval 'QPBX.Release.set_auto_update(System.fetch_env!("QPBX_ARG_MODE"), String.to_integer(System.fetch_env!("QPBX_ARG_HOUR")))' >/dev/null
 
+# The version for the portal (Settings > Updates); the hourly timer keeps it current.
+/usr/local/sbin/qpbx-upgrade publish >/dev/null 2>&1 || true
+
 say "Q-PBX $version is installed"
 cat <<DONE
   Portal:      https://$portal/platform

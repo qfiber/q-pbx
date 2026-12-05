@@ -2,22 +2,36 @@ defmodule QPBX.Web.Platform.HealthLive do
   @moduledoc """
   The server's health checks, one row each: what it checks, its result, and when it last ran
   (every 10 seconds; "Check now" runs them at once). The same results feed `/health`, the
-  dashboard and the health alerts.
+  dashboard and the health alerts. Under them the server itself (`QPBX.Web.ServerInfo`): the
+  system, the components' versions, and the address and token an outside monitor uses for
+  `/health/details` (the token sent to the browser only when shown).
   """
   use QPBX.Web, :live_view
   import QPBX.Web.Dashboard, only: [dot: 1]
-  alias QPBX.Web.Health
+  alias QPBX.Web.{Health, ServerInfo}
 
   @impl true
   def mount(_params, _session, socket) do
     if connected?(socket), do: :timer.send_interval(10_000, :refresh)
-    {:ok, socket |> assign(page_title: gettext("Server health")) |> load(Health.current())}
+
+    {:ok,
+     socket
+     |> assign(
+       page_title: gettext("Server health"),
+       system: ServerInfo.system(),
+       versions: if(connected?(socket), do: ServerInfo.components(), else: %{}),
+       token: nil
+     )
+     |> load(Health.current())}
   end
 
   @impl true
   def handle_info(:refresh, socket), do: {:noreply, load(socket, Health.current())}
 
   @impl true
+  def handle_event("show_token", _params, socket),
+    do: {:noreply, assign(socket, token: Application.get_env(:qpbx, :health_token) || "")}
+
   def handle_event("check", _params, socket) do
     result = Health.run()
     :ok = Health.put(result)
@@ -74,9 +88,70 @@ defmodule QPBX.Web.Platform.HealthLive do
           <span class="block text-xs text-muted" dir="ltr">{c.detail}</span>
         </:col>
       </.table>
+
+      <div id="server" class="card bg-base-100 p-5">
+        <.section title={gettext("Server")} icon="hero-server">
+          <dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
+            <dt class="text-muted">{gettext("System")}</dt>
+            <dd dir="ltr">{@system.os} · Linux {@system.kernel}</dd>
+            <dt class="text-muted">{gettext("Up for")}</dt>
+            <dd id="uptime">{uptime(@system.uptime)}</dd>
+            <dt class="text-muted">{gettext("Load (1, 5, 15 min)")}</dt>
+            <dd id="load" dir="ltr">
+              {if @system.load, do: Enum.join(@system.load, " · ")}
+              <span class="text-muted">{gettext("on %{n} CPUs", n: @system.cpus)}</span>
+            </dd>
+            <dt class="text-muted">{gettext("Memory")}</dt>
+            <dd id="memory">{memory(@system.memory)}</dd>
+          </dl>
+          <dl class="mt-2 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]" id="versions">
+            <%= for {name, label} <- [freeswitch: "FreeSWITCH", kamailio: "Kamailio", postgresql: "PostgreSQL"] do %>
+              <dt class="text-muted">{label}</dt>
+              <dd dir="ltr" id={"version-#{name}"}>{@versions[name] || "—"}</dd>
+            <% end %>
+          </dl>
+        </.section>
+
+        <.section
+          title={gettext("Outside monitoring")}
+          icon="hero-signal"
+          hint={
+            gettext(
+              "An uptime monitor can read every check as JSON from this address, with the token as a bearer token (Authorization: Bearer <token>). /health alone answers 200 or 503 with no token."
+            )
+          }
+        >
+          <p class="text-sm font-mono break-all" dir="ltr" id="monitor-url">
+            {url(~p"/health/details")}
+          </p>
+          <div class="mt-2 flex items-center gap-2">
+            <code :if={@token} id="monitor-token" class="text-sm break-all" dir="ltr">
+              {if @token == "", do: gettext("No token set: /health/details is off."), else: @token}
+            </code>
+            <.button :if={!@token} id="show-token" phx-click="show_token">
+              <.icon name="hero-eye" class="size-4" /> {gettext("Show the token")}
+            </.button>
+          </div>
+        </.section>
+      </div>
     </Layouts.app>
     """
   end
+
+  defp uptime(nil), do: "—"
+
+  defp uptime(seconds) do
+    days = div(seconds, 86_400)
+    hours = div(rem(seconds, 86_400), 3600)
+    gettext("%{days} d %{hours} h", days: days, hours: hours)
+  end
+
+  defp memory(%{total: total, available: free}) when is_integer(total) and is_integer(free),
+    do: gettext("%{free} GB free of %{total} GB", free: gb(free), total: gb(total))
+
+  defp memory(_), do: "—"
+
+  defp gb(bytes), do: :erlang.float_to_binary(bytes / 1_073_741_824, decimals: 1)
 
   defp overall("ok"), do: gettext("Healthy")
   defp overall("degraded"), do: gettext("Degraded")

@@ -10,6 +10,8 @@
 #                               the state at TIME, "2026-12-01 18:00:00+00"); on a fresh machine
 #                               the installer does it (install.sh --restore)
 #   qpbx-upgrade auto           the hourly timer: automatic updates (portal: Settings > Updates)
+#   qpbx-upgrade publish        what `qpbx status` shows, for the portal (also hourly and after
+#                               every upgrade or rollback)
 #
 # An upgrade: guards (disk, health, backups, the signature against the key saved at install,
 # the release can be reached from this version), a database dump and /etc/qpbx copied, calls
@@ -82,6 +84,24 @@ if result == "upgraded": s["previous"] = frm
 if result == "rolled back by hand": s.pop("previous", None)
 json.dump(s, open(path, "w"), indent=1)
 PY
+  publish || say "could not publish the status for the portal"
+}
+
+# What `qpbx status` shows, in a file the app reads (Settings > Updates): the version, the newest
+# release and the last upgrade. The app cannot read this script's own folder (root only).
+publish() {
+  local latest dir
+  latest=$(latest_tag 2>/dev/null) || latest=""
+  dir=$(json "$STATE/vars.json" 'd.get("qpbx_data_dir") or "/var/lib/qpbx"')/server-status
+  mkdir -p "$dir"
+  python3 - "$WORK/state.json" "$dir/release.json.tmp" "$(current)" "$latest" <<'PY'
+import json, sys, time
+state, out, version, latest = sys.argv[1:]
+try: last = json.load(open(state)).get("last")
+except Exception: last = None
+json.dump({"version": version, "newest": latest or None, "checked_at": int(time.time()), "last": last}, open(out, "w"))
+PY
+  chgrp qpbx "$dir/release.json.tmp" && chmod 0640 "$dir/release.json.tmp" && mv "$dir/release.json.tmp" "$dir/release.json"
 }
 
 # The running app (rpc); quiet when it is down (the alert then waits for the next check).
@@ -405,6 +425,7 @@ restore() {
 }
 
 status() {
+  publish || true
   echo "Version:        $(current)"
   if [[ -f $WORK/state.json ]]; then
     json "$WORK/state.json" '"Last upgrade:   %s, %s to %s%s (%s)" % (d["last"]["result"], d["last"]["from"], d["last"]["to"], ": " + d["last"]["reason"] if d["last"]["reason"] else "", d["last"]["at"])' 2>/dev/null || true
@@ -424,6 +445,7 @@ status() {
 
 auto() {
   local setting mode hour latest
+  publish || true
   setting=$(/usr/local/sbin/qpbx eval 'QPBX.Release.auto_update()' 2>/dev/null | tail -1) || exit 0
   mode=${setting% *} hour=${setting#* }
   [[ $mode != off ]] || exit 0
@@ -445,5 +467,6 @@ case $cmd in
   status) status ;;
   restore) lock; restore "$@" ;;
   auto) lock; auto ;;
+  publish) publish ;;
   *) echo "usage: qpbx upgrade|rollback|status|restore" >&2; exit 2 ;;
 esac

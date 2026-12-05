@@ -252,6 +252,12 @@ English and Arabic).
 from `QPBX.Web.Dashboard` that open their page (live calls and phones online have none: plain
 cards), refreshed every 15 seconds. `/platform/health` (`Platform.HealthLive`): every health
 check with what it checks, its result and the last run; "Check now" runs them at once.
+Under the checks, the server (`QPBX.Web.ServerInfo`: operating system, uptime, load, memory from
+`/proc`; FreeSWITCH's, Kamailio's and PostgreSQL's versions) and the `/health/details` address
+with its token (sent to the browser only when shown). Settings > Updates shows what `qpbx status`
+does (`ServerInfo.release/0`: the file `qpbx-upgrade publish` writes into
+`QPBX_SERVER_STATUS_DIR`, hourly and after every upgrade or rollback; absent on a server built
+with Ansible alone).
 `/platform/health/backups` (`Platform.BackupsLive`, files read by `QPBX.Web.Health.Backups`): per
 kind (database, files) the last 30 runs, the output of the last run and of the last failed run,
 and the backups held. Tenant admins:

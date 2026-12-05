@@ -22,6 +22,9 @@ event socket.
    carrier failure (503, timeout, out of order) moves to the next trunk; busy and no answer are
    final. Answered: when the bridge ends the call ends.
 
+`freeswitch_version/0`: FreeSWITCH's version over the event socket, nil when it does not answer
+(the platform's Server health page).
+
 **SIP traces (troubleshooting):** Kamailio's `siptrace` mirrors every SIP message it receives
 or sends as HEP3 to `Trace.Collector` (UDP, 127.0.0.1:`QPBX_HEP_PORT`, default 9060; started
 with the event socket). It keeps call and registration messages (`INVITE` dialogs, `REGISTER`;

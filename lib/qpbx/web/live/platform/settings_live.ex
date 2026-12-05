@@ -27,7 +27,8 @@ defmodule QPBX.Web.Platform.SettingsLive do
        captcha_default: Application.get_env(:qpbx, QPBX.Web.Captcha, [])[:provider] || :pow,
        test_to: socket.assigns.current_account.email,
        test_result: nil,
-       syslog_result: nil
+       syslog_result: nil,
+       release: QPBX.Web.ServerInfo.release()
      )
      |> load()}
   end
@@ -225,7 +226,7 @@ defmodule QPBX.Web.Platform.SettingsLive do
         settings={@settings}
       />
 
-      <.update_form update_form={@update_form} />
+      <.update_form update_form={@update_form} release={@release} />
 
       <.syslog_form syslog_form={@syslog_form} syslog_result={@syslog_result} />
 

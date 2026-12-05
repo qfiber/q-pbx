@@ -101,6 +101,7 @@ defmodule QPBX.Web.Platform.SettingsParts do
   ## Updates
 
   attr :update_form, Phoenix.HTML.Form, required: true
+  attr :release, :map, default: nil, doc: "`QPBX.Web.ServerInfo.release/0`; nil: not known"
 
   def update_form(assigns) do
     ~H"""
@@ -114,6 +115,7 @@ defmodule QPBX.Web.Platform.SettingsParts do
           )
         }
       >
+        <.release_facts release={@release} />
         <div class="grid gap-4 sm:grid-cols-2 max-w-xl">
           <.input
             field={@update_form[:auto_update]}
@@ -275,4 +277,63 @@ defmodule QPBX.Web.Platform.SettingsParts do
   defp provider_label("captcha_eu"), do: "Captcha.eu"
   defp provider_label("none"), do: gettext("None")
   defp provider_label(other), do: other
+
+  attr :release, :map, default: nil
+
+  # What `qpbx status` shows on the server.
+  defp release_facts(assigns) do
+    ~H"""
+    <dl :if={@release} id="release" class="mb-5 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
+      <dt class="text-muted">{gettext("Installed")}</dt>
+      <dd class="font-medium" dir="ltr">{@release.version}</dd>
+      <dt class="text-muted">{gettext("Newest release")}</dt>
+      <dd id="newest">
+        <span :if={!@release.newest} class="text-muted">{gettext("Could not be checked")}</span>
+        <span :if={@release.newest} dir="ltr">{@release.newest}</span>
+        <span :if={QPBX.Web.ServerInfo.newer?(@release.newest, @release.version)} class="ms-2">
+          <.chip tone={:warm}>{gettext("Run qpbx upgrade on the server")}</.chip>
+        </span>
+        <span
+          :if={@release.newest && !QPBX.Web.ServerInfo.newer?(@release.newest, @release.version)}
+          class="ms-2 text-muted"
+        >
+          {gettext("(installed)")}
+        </span>
+      </dd>
+      <dt class="text-muted">{gettext("Last upgrade")}</dt>
+      <dd id="last-upgrade">
+        <span :if={!@release.last} class="text-muted">{gettext("None yet")}</span>
+        <span :if={@release.last} dir="ltr">
+          {@release.last.from} → {@release.last.to}, {@release.last.at}
+        </span>
+        <span :if={@release.last} class="ms-2">
+          <.chip tone={upgrade_tone(@release.last.result)}>
+            {upgrade_result(@release.last.result)}
+          </.chip>
+        </span>
+        <span
+          :if={@release.last && @release.last.reason not in [nil, ""]}
+          class="block text-xs text-muted"
+        >
+          {@release.last.reason}
+        </span>
+      </dd>
+    </dl>
+    <p :if={!@release} id="release-unknown" class="mb-5 text-sm text-muted">
+      {gettext(
+        "This server was not set up by the installer: its version is the package Ansible installed."
+      )}
+    </p>
+    """
+  end
+
+  defp upgrade_tone("upgraded"), do: :ok
+  defp upgrade_tone("rolled back by hand"), do: :plain
+  defp upgrade_tone(_), do: :danger
+
+  defp upgrade_result("upgraded"), do: gettext("Upgraded")
+  defp upgrade_result("rolled back"), do: gettext("Failed, rolled back")
+  defp upgrade_result("rollback failed"), do: gettext("Failed, rollback failed")
+  defp upgrade_result("rolled back by hand"), do: gettext("Rolled back by hand")
+  defp upgrade_result(other), do: other
 end

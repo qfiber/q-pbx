@@ -1423,6 +1423,11 @@ Kamailio gets its real config.
   on every run, an upgrade included. It now creates the administrator and prints the link only
   when no account has that address (`QPBX.Release.first_platform_admin/2`); otherwise it says
   the account is set up and how to get a new link.
+- Server facts in the portal (2026-12-05): Settings > Updates shows the installed release, the
+  newest and the last upgrade with its result (`qpbx-upgrade publish` writes them for the app:
+  hourly, after every upgrade or rollback, and at the end of an install); Server health shows
+  the system (OS, uptime, load, memory), FreeSWITCH's, Kamailio's and PostgreSQL's versions,
+  and the `/health/details` address with its token behind a button.
 
 ## Next
 
