@@ -1003,7 +1003,8 @@ Kamailio gets its real config.
   only when asked, so the config now sets P20713 (send it always; seen working after a manual
   change and a restart). It restarts after a fetch that changes its settings. Port 2 answered
   the echo test too. The echo test now says what it is (FreeSWITCH's "After the tone, I will
-  echo your audio back to you."), then one beep, instead of 6 s of beeps. Next: a fax through it (needs a fax machine on a port).
+  echo your audio back to you."), then one beep, instead of 6 s of beeps. Heard on port 1 with
+  its first word cut, so it now starts 1 s after the answer instead of 0.3 s. Next: a fax through it (needs a fax machine on a port).
 - The first public release on GitHub (the install command on the site and in the README needs
   it): waits for D-8, the voice prompts' license.
 

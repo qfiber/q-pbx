@@ -24,11 +24,12 @@ defmodule QPBX.Telephony.Dialplan do
 
   def xml(_params), do: park_xml()
 
-  # As other PBXs do: a voice says what the test is, one beep, then the echo.
+  # As other PBXs do: a voice says what the test is, one beep, then the echo. The first second
+  # waits for the phone's audio path, which would otherwise swallow the first word.
   defp echo_xml do
     document("""
     <action application="answer"/>
-    <action application="sleep" data="300"/>
+    <action application="sleep" data="1000"/>
     <action application="playback" data="ivr/ivr-echo_your_audio_back.wav"/>
     <action application="playback" data="tone_stream://%(500,0,1000)"/>
     <action application="echo"/>
