@@ -49,7 +49,9 @@ port with a device is its account (login, kept password, the organization's doma
 5061, SRTP offered, keep-alive NAT, registration every 5 minutes, MWI, random SIP and RTP
 ports) with the fax-safe settings (A-law then u-law only, T.38 with a re-INVITE on the fax
 tone, a fixed low jitter buffer, no silence suppression); a port without a device is switched
-off (an account left from an earlier provider stops registering). The time zone is P64
+off (an account left from an earlier provider stops registering). The adapter sends its fetch
+password unasked (P20713): it otherwise answers only a challenge, and none comes in the
+first-fetch window, which would then stay open. The time zone is P64
 `customize` with the POSIX rule in P246 (no Arabic on the adapter, so no language). P-values
 read from an HT802's own settings pages (firmware 1.0.43.11), each field's name next to its
 label, port 2's by the same label as port 1's.

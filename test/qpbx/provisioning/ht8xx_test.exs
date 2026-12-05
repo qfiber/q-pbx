@@ -76,6 +76,7 @@ defmodule QPBX.Provisioning.Ht8xxTest do
           # The adapter.
           {"P212", "2"},
           {"P1361", Repo.reload!(p1).prov_secret},
+          {"P20713", "1"},
           {"P64", "customize"}
         ],
         do: assert(has?(xml, p, v), "#{p} should be #{v}")

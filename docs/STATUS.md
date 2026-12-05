@@ -985,12 +985,17 @@ Kamailio gets its real config.
   it. A test fax in production is still to do (not possible yet).
 - The From towards carriers: a registration trunk's registrar, an IP trunk the service IPv4
   address (an IPv6 trunk unchanged: no brackets in a dial string), instead of FreeSWITCH's `127.0.0.1`; the dial no longer rebuilds a carrier's leg
-  as if it were a phone's (it overwrote that From). Lab: call suite and IPv6 check to run again
-  on this fix; then a real call through the production carrier.
+  as if it were a phone's (it overwrote that From). Lab: call suite 59/59, IPv6 check 17/17.
+  Next: a real call out through the production carrier.
 - 5-5 HT8xx: an adapter's ports are devices sharing its MAC (`port` 1 or 2), one config with
   each port's account and the fax-safe settings, a port without a device switched off; the
-  portal asks for the port. P-values read from the owner's HT802 (firmware 1.0.43.11). Next: the
-  HT802 provisioned from production with a real call and a real fax on it.
+  portal asks for the port. P-values read from the owner's HT802 (firmware 1.0.43.11). In
+  production (2026-12-05): an HT802 pointed at the server fetched its config, both ports
+  registered over TLS, "Provision now" made it fetch again, and a call to port 1 was answered
+  with SRTP and A-law (30 s, audio both ways, MOS 4.49). The adapter sends its fetch password
+  only when asked, so the config now sets P20713 (send it always; seen working after a manual
+  change and a restart). It restarts after a fetch that changes its settings. Next: a fax
+  through it (needs a fax machine on a port).
 - The first public release on GitHub (the install command on the site and in the README needs
   it): waits for D-8, the voice prompts' license.
 

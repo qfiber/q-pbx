@@ -44,8 +44,10 @@ defmodule QPBX.Provisioning.Grandstream do
     # The adapter has no Arabic; its time zone list has a self-defined entry.
     tz = PosixTz.rule(d.tenant.timezone)
 
+    # P20713: send the fetch password unasked; the adapter waits for a challenge otherwise, and
+    # within the first-fetch window none comes, so the window would stay open.
     Ht8xx.settings(d) ++
-      [{"P84", "20"}] ++
+      [{"P84", "20"}, {"P20713", "1"}] ++
       fetching(d, base_url) ++ if(tz, do: [{"P64", "customize"}, {"P246", tz}], else: [])
   end
 
