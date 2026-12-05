@@ -1489,7 +1489,6 @@ Kamailio gets its real config.
 ## Next
 
 - D-8 (the voice prompts' license) needs the owner; then publish the first release on GitHub.
-- The Arabic texts reviewed by a native speaker (not urgent).
 - After 1.0: phone auto-provisioning (Grandstream first), each call's path and reports, queues
   and conferencing, email-to-fax (the README's list).
 - Breached-password checks through an outside provider (later).
