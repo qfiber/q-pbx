@@ -208,19 +208,40 @@ defmodule QPBX.Telephony.Router.Extensions do
   end
 
   def device_legs(ext, t) do
-    for d <- ext.devices do
-      login = d.sip_credential.username
-      domain = t.tenant.sip_domain
-      vars = %{"sip_route_uri" => @edge, "qpbx_callee" => ext.number}
+    for d <- ext.devices,
+        do:
+          device_leg(
+            %{"sip_route_uri" => @edge, "qpbx_callee" => ext.number},
+            d.sip_credential.username,
+            t.tenant.sip_domain
+          )
+  end
 
-      # A phone on TLS is offered SRTP (SDES on RTP/AVP); one that answers without it gets plain RTP.
-      vars =
-        if DeviceFamilies.tls?(login, domain),
-          do: Map.put(vars, "rtp_secure_media_outbound", "optional"),
-          else: vars
+  @device_leg ~r/\[([^\]]*qpbx_callee=[^\]]*)\]sofia\/qpbx6?\/([^@,\s]+)@([^,\s]+)/
 
-      leg(vars, "sofia/#{DeviceFamilies.profile(login, domain)}/#{login}@#{domain}")
-    end
+  @doc """
+  A dial string's device legs again, for the phones as they are registered now: a mobile app
+  woken after the call was planned registers then, and its family and transport decide the
+  profile and SRTP.
+  """
+  def refresh_device_legs(dial) do
+    Regex.replace(@device_leg, dial, fn _, vars, login, domain ->
+      vars
+      |> String.split(",")
+      |> Map.new(&List.to_tuple(String.split(&1, "=", parts: 2)))
+      |> Map.delete("rtp_secure_media_outbound")
+      |> device_leg(login, domain)
+    end)
+  end
+
+  # A phone on TLS is offered SRTP (SDES on RTP/AVP); one that answers without it gets plain RTP.
+  defp device_leg(vars, login, domain) do
+    vars =
+      if DeviceFamilies.tls?(login, domain),
+        do: Map.put(vars, "rtp_secure_media_outbound", "optional"),
+        else: vars
+
+    leg(vars, "sofia/#{DeviceFamilies.profile(login, domain)}/#{login}@#{domain}")
   end
 
   # An outside number rung with others: through the first trunk of its route.

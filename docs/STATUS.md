@@ -1415,6 +1415,10 @@ Kamailio gets its real config.
   registration report now carries the transport, and a call to a device registered over TLS
   offers SRTP (optional: a phone that answers without it gets plain RTP). Tests: the dial
   string for TLS, UDP and IPv6 devices; the report and the restart sync from `ul.dump`.
+  First production test: Meow woken by push still got plain RTP, because the dial string was
+  planned while it slept and the woken dial reused it (the same would have dialled a woken IPv6
+  phone through the IPv4 profile). Every dial now rebuilds its device legs from the phones'
+  current registrations, and the registration report updates them before waking the call.
 
 ## Next
 

@@ -186,6 +186,29 @@ defmodule QPBX.Telephony.RouterTest do
       refute from_phone("102", ctx).dial =~ "rtp_secure_media"
     end
 
+    test "a dial planned while a mobile app slept takes its registration at the dial" do
+      ctx = ctx(extensions: [ext("101"), ext("102", devices: ["102-desk", "102-mobile"])])
+      on_exit(fn -> QPBX.Telephony.device_contact("102-mobile", @domain, nil, nil) end)
+      planned = from_phone("102", ctx).dial
+      refute planned =~ "rtp_secure_media"
+
+      # Woken: it registers over TLS on IPv6.
+      QPBX.Telephony.device_contact("102-mobile", @domain, "fd51:7b0::5:5061", "tls")
+      now = Router.refresh_device_legs(planned)
+
+      assert now =~
+               "[qpbx_callee=102,rtp_secure_media_outbound=optional,sip_route_uri=sip:127.0.0.1:5060]sofia/qpbx6/102-mobile@#{@domain}"
+
+      assert now =~
+               "[qpbx_callee=102,sip_route_uri=sip:127.0.0.1:5060]sofia/qpbx/102-desk@#{@domain}"
+
+      assert String.starts_with?(now, "{origination_caller_id_name=Ext 101")
+
+      # Gone again: back to plain, IPv4.
+      QPBX.Telephony.device_contact("102-mobile", @domain, nil, nil)
+      assert Router.refresh_device_legs(now) == planned
+    end
+
     test "all devices of the extension ring together, through Kamailio, with the caller's extension" do
       ctx = ctx(extensions: [ext("101"), ext("102", devices: ["102-desk", "102-mobile"])])
       a = from_phone("102", ctx)
@@ -644,6 +667,8 @@ defmodule QPBX.Telephony.RouterTest do
       for dest <- ["+97221234567", "97221234567", "021234567", "21234567"] do
         a = from_carrier(dest, ctx())
         assert a.dial =~ "102-desk@", dest
+        # Nothing changed about the phone: the dial is the same at the dial.
+        assert Router.refresh_device_legs(a.dial) == a.dial
         assert a.dial =~ "origination_caller_id_number=0501234567"
       end
     end

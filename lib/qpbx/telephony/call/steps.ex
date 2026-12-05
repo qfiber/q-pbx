@@ -6,7 +6,17 @@ defmodule QPBX.Telephony.Call.Steps do
   """
   require Logger
 
-  alias QPBX.Telephony.{Answer, Cache, Destinations, IvrFlow, PushWake, Voicemail, VoicemailFlow}
+  alias QPBX.Telephony.{
+    Answer,
+    Cache,
+    Destinations,
+    IvrFlow,
+    PushWake,
+    Router,
+    Voicemail,
+    VoicemailFlow
+  }
+
   alias QPBX.Telephony.Call.{Events, FaxCall, Features, Recorder}
   alias QPBX.Telephony.ESL.Connection
   import QPBX.Telephony.Call.Lamps, only: [lamp: 6]
@@ -186,8 +196,10 @@ defmodule QPBX.Telephony.Call.Steps do
     %{s | pending: id}
   end
 
-  @doc "Dials (after waking a push app, if any)."
+  @doc "Dials (after waking a push app, if any), its phones as they are registered now."
   def dial(%{op: :dial} = action, s) do
+    action = %{action | dial: Router.refresh_device_legs(action.dial)}
+
     s =
       if action[:ext_number],
         do: lamp(s, action.ext_number, action.domain, s.call.caller, "recipient", "early"),

@@ -26,13 +26,13 @@ defmodule QPBX.Edge.RegistrationEvents do
     with [device, domain] <- String.split(aor, "@", parts: 2),
          [number | _] <- String.split(device, "-", parts: 2),
          %{} = ext <- Core.extension_at(String.downcase(domain), number) do
-      if type in [nil, "registered"],
-        do: QPBX.Telephony.registration_seen(ext.tenant_id, ext.extension_id)
-
       # Where it is registered from now (nil once gone): its family picks FreeSWITCH's profile,
-      # its transport whether calls to it offer SRTP.
+      # its transport whether calls to it offer SRTP. Before a waiting call dials it.
       contact = if type == "unregistered", do: nil, else: params["contact"]
       QPBX.Telephony.device_contact(device, domain, contact, params["proto"])
+
+      if type in [nil, "registered"],
+        do: QPBX.Telephony.registration_seen(ext.tenant_id, ext.extension_id)
 
       if type, do: publish(type, reason, ext, device, params)
       :ok

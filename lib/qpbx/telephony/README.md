@@ -73,6 +73,9 @@ Kamailio sends calls that arrive over IPv6 to 5082. `device_contact/4` (`DeviceF
 table fed by Edge's registration reports and its startup sync) remembers the logins registered
 over IPv6 and those over TLS; `Router.device_legs/2` dials the IPv6 ones through `qpbx6`, every
 other one through `qpbx`, and offers SRTP to the TLS ones (`rtp_secure_media_outbound=optional`).
+Every dial rebuilds its device legs from the phones' state then (`Router.refresh_device_legs/1`):
+a mobile app woken after the call was planned registers in between. Edge's report updates the
+table before it tells a waiting call the phone registered.
 Carriers whose addresses are IPv6 (`QPBX.Core.Trunk.ipv6?/1`) are dialled through `qpbx6`
 too; the others through `qpbx`.
 Cancels (`timeout`, `caller_gone`) only when the wake-up woke something (or its answer has not

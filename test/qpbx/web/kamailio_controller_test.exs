@@ -74,8 +74,17 @@ defmodule QPBX.Web.KamailioControllerTest do
   } do
     # A call process waiting for the extension (QPBX.Telephony.PushWake).
     Registry.register(QPBX.Telephony.PushWaiters, {t.id, ext.id}, nil)
-    assert report(conn, %{event: "refreshed", aor: "101-app@#{t.sip_domain}"}).status == 204
+
+    assert report(conn, %{
+             event: "refreshed",
+             aor: "101-app@#{t.sip_domain}",
+             contact: "203.0.113.5:40000",
+             proto: "tls"
+           }).status == 204
+
+    # Told after its transport is known, so the dial it wakes offers SRTP.
     assert_receive :push_registered
+    assert DeviceFamilies.tls?("101-app", t.sip_domain)
     refute_receive {:event, %ExtensionRegistration{}}, 50
     assert report(conn, %{event: "registered", aor: "101@#{t.sip_domain}"}).status == 204
     assert_receive :push_registered
