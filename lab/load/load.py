@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Load test: N concurrent bridged calls with two-way G.711 audio through the lab server.
 
-usage: load.py <server-ip> <generator-ip> [--calls 120] [--rate 4] [--seconds 90] [--key KEY]
+usage: load.py <server-ip> <generator-ip> [--calls 120] [--rate 4] [--seconds 90] [--codec pcma|opus] [--key KEY]
+
+--codec opus: the calling carrier offers and sends Opus only (as a softphone would; the sample
+made by opus_pcap.py), the answering one A-law only, so FreeSWITCH transcodes every call both ways.
 
 The generator (another machine, here the backup VM) runs SIPp as a carrier at both ends: it
 calls a number of a throwaway tenant `load` (an IP trunk, the generator's port 5090), and the
@@ -17,6 +20,7 @@ import os
 import shlex
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 
@@ -25,6 +29,8 @@ def opt(name, default):
     return (args[args.index(name) + 1] if name in args else default)
 SERVER, GEN = args[0], args[1]
 CALLS, RATE, SECONDS = int(opt("--calls", 120)), float(opt("--rate", 4)), int(opt("--seconds", 90))
+CODEC = opt("--codec", "pcma")
+TRUNK_CODECS = '["opus", "PCMA"]' if CODEC == "opus" else '["PCMA", "PCMU"]'
 KEY = opt("--key", os.path.expanduser("~/.local/share/qpbx-lab/id_ed25519"))
 SSH = ["ssh", "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes", "-i", KEY,
        "-o", f"UserKnownHostsFile={os.path.dirname(KEY)}/known_hosts"]
@@ -50,7 +56,7 @@ for tr <- Core.list_trunks(p), String.starts_with?(tr.name, "load-"), do: Core.d
 for pl <- Core.list_plans(), pl.name == "load", do: QPBX.Repo.delete!(pl)
 {{:ok, plan}} = Core.create_plan(%{{name: "load", allowed_destination_classes: QPBX.Core.Plan.destination_classes()}}, a)
 {{:ok, t}} = Core.create_tenant(%{{name: "Load test", slug: "load", timezone: "Asia/Jerusalem", locale: "en", plan_id: plan.id}}, a)
-{{:ok, tin}} = Core.create_trunk(p, %{{name: "load-carrier", auth_mode: "ip", addresses: [%{{host: "{GEN}", port: 5090}}]}}, a)
+{{:ok, tin}} = Core.create_trunk(p, %{{name: "load-carrier", auth_mode: "ip", addresses: [%{{host: "{GEN}", port: 5090}}], codecs: {TRUNK_CODECS}}}, a)
 tout = tin
 {{:ok, did}} = Core.create_did(p, %{{number: "{DID}", trunk_id: tin.id, tenant_id: t.id}}, a)
 s = %Core.Scope{{kind: :tenant, tenant_id: t.id}}
@@ -78,6 +84,7 @@ IO.puts("JSON" <> Jason.encode!(%%{
   legs: length(rows),
   answered: Enum.count(rows, &(elem(&1, 0) == "answered")),
   measured: length(audio),
+  codecs: Enum.frequencies(for {_, f} <- rows, f, do: f["read_codec"]),
   mos_avg: audio != [] && Float.round(Enum.sum(Enum.map(audio, & &1.mos)) / length(audio), 2),
   mos_min: audio != [] && Enum.min(Enum.map(audio, & &1.mos)),
   loss_max: audio != [] && Enum.max(Enum.map(audio, &(&1.loss_pct || 0)))
@@ -88,8 +95,12 @@ IO.puts("JSON" <> Jason.encode!(%%{
 def scenario(name, uac):
     """A carrier's call: two-way audio, the sample replayed for the call's length."""
     loops = max(1, SECONDS // 8)
-    play = "\n".join('  <nop><action><exec play_pcap_audio="/usr/share/sip-tester/g711a.pcap" /></action></nop>\n'
+    opus = uac and CODEC == "opus"
+    pcap = "/tmp/qpbx-load/opus.pcap" if opus else "/usr/share/sip-tester/g711a.pcap"
+    play = "\n".join(f'  <nop><action><exec play_pcap_audio="{pcap}" /></action></nop>\n'
                      '  <pause milliseconds="8000" />' for _ in range(loops))
+    media = ("m=audio [media_port] RTP/AVP 96 101\na=rtpmap:96 opus/48000/2\na=fmtp:96 useinbandfec=1\n" if opus else
+             "m=audio [media_port] RTP/AVP 8 101\na=rtpmap:8 PCMA/8000\n")
     sdp = """Content-Type: application/sdp
 Content-Length: [len]
 
@@ -98,9 +109,7 @@ o=- 1 1 IN IP[local_ip_type] [local_ip]
 s=-
 c=IN IP[media_ip_type] [media_ip]
 t=0 0
-m=audio [media_port] RTP/AVP 8 101
-a=rtpmap:8 PCMA/8000
-a=rtpmap:101 telephone-event/8000
+""" + media + """a=rtpmap:101 telephone-event/8000
 """
     if uac:
         body = f"""  <send retrans="500"><![CDATA[
@@ -189,13 +198,20 @@ def sample(stop, rows):
 
 
 def main():
-    print(f"Load test: {CALLS} concurrent calls, {RATE}/s, {SECONDS} s each, through {SERVER} from {GEN}.")
+    print(f"Load test ({CODEC}): {CALLS} concurrent calls, {RATE}/s, {SECONDS} s each, through {SERVER} from {GEN}.")
     tid = app(SETUP)
     if not isinstance(tid, str) or len(tid) != 36:
         sys.exit(f"setup failed: {tid}")
     on(GEN, "command -v sipp >/dev/null || (sudo apt-get -qq update && sudo DEBIAN_FRONTEND=noninteractive apt-get -qq install -y sip-tester)", timeout=600)
     work = "/tmp/qpbx-load"
     on(GEN, f"mkdir -p {work}")
+    if CODEC == "opus":
+        g711 = subprocess.run(SSH + [f"debian@{GEN}", "cat /usr/share/sip-tester/g711a.pcap"], capture_output=True, check=True).stdout
+        with tempfile.TemporaryDirectory() as tmp:
+            open(f"{tmp}/g711a.pcap", "wb").write(g711)
+            subprocess.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "opus_pcap.py"),
+                            f"{tmp}/g711a.pcap", f"{tmp}/opus.pcap"], check=True)
+            subprocess.run(SSH + [f"debian@{GEN}", f"cat > {work}/opus.pcap"], input=open(f"{tmp}/opus.pcap", "rb").read(), check=True)
     for name, uac in [("uac", True), ("uas", False)]:
         subprocess.run(SSH + [f"debian@{GEN}", f"cat > {work}/{name}.xml"], input=scenario(name, uac), text=True, check=True)
     time.sleep(10)  # Kamailio reloads the trunks

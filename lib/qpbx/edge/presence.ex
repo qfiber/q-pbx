@@ -4,7 +4,8 @@ defmodule QPBX.Edge.Presence do
   presence, voicemail lights): every `CallState` becomes a `dialog` update, sent as JSON to
   Kamailio's localhost-only `/presence` endpoint (`pua_json`). Voicemail lights: every
   `VoicemailChanged` at once, and every extension's counts (`QPBX.Telephony.voicemail_counts/1`)
-  at start, when extensions change and every 5 minutes. Kamailio keeps presence state in memory, so every
+  at start, every 5 minutes and when a tenant's extensions change (once for a burst of changes:
+  an import of 2,000 extensions is one round, not 2,000). Kamailio keeps presence state in memory, so every
   minute this checks Kamailio's start time: after a restart (or a failed round) it republishes
   at once.
   """
@@ -16,6 +17,7 @@ defmodule QPBX.Edge.Presence do
 
   @mwi_every_ms 5 * 60_000
   @check_every_ms 60_000
+  @settle_ms 2_000
 
   def start_link(opts), do: GenServer.start_link(__MODULE__, opts, name: __MODULE__)
 
@@ -26,7 +28,7 @@ defmodule QPBX.Edge.Presence do
     Events.subscribe(VoicemailChanged)
     Process.send_after(self(), :mwi, 2_000)
     Process.send_after(self(), :check, @check_every_ms)
-    {:ok, %{up_since: nil, failed: false}}
+    {:ok, %{up_since: nil, failed: false, pending: MapSet.new()}}
   end
 
   @impl true
@@ -36,8 +38,12 @@ defmodule QPBX.Edge.Presence do
   end
 
   def handle_info({:event, %ConfigChanged{kind: "extensions", tenant_id: tid}}, s) do
-    publish_mwi(tid)
-    {:noreply, s}
+    if MapSet.member?(s.pending, tid) do
+      {:noreply, s}
+    else
+      Process.send_after(self(), {:mwi, tid}, @settle_ms)
+      {:noreply, %{s | pending: MapSet.put(s.pending, tid)}}
+    end
   end
 
   def handle_info({:event, %ConfigChanged{}}, s), do: {:noreply, s}
@@ -49,6 +55,11 @@ defmodule QPBX.Edge.Presence do
     end
 
     {:noreply, s}
+  end
+
+  def handle_info({:mwi, tid}, s) do
+    publish_mwi(tid)
+    {:noreply, %{s | pending: MapSet.delete(s.pending, tid)}}
   end
 
   def handle_info(:mwi, s) do

@@ -24,8 +24,13 @@ debug=2
 log_stderror=no
 log_facility=LOG_LOCAL0
 children=4
-tcp_children=4
+tcp_children={{ qpbx_kamailio_tcp_children }}
 enable_tls=yes
+# Every TCP or TLS phone holds one connection (the default caps them at 2048).
+tcp_max_connections={{ qpbx_kamailio_max_connections }}
+tls_max_connections={{ qpbx_kamailio_max_connections }}
+# At most this many from one address (a flood guard; an office behind one NAT counts as one).
+tcp_accept_iplimit={{ qpbx_kamailio_connections_per_ip }}
 auto_aliases=no
 # Several sockets (outside and loopback): pick the right one per destination.
 mhomed=1
@@ -88,6 +93,9 @@ modparam("siptrace", "trace_on", 1)
 modparam("siptrace", "trace_mode", 1)
 
 modparam("tls", "config", "/etc/kamailio/tls.cfg")
+# OpenSSL frees an idle connection's read and write buffers (about 34 KB of shared memory
+# per TCP or TLS phone, most of their time idle).
+modparam("tls", "ssl_release_buffers", 1)
 modparam("jsonrpcs", "transport", 1)
 modparam("rr", "enable_full_lr", 1)
 # Several sockets (mhomed): see the tm README on DNS failover re-parsing.

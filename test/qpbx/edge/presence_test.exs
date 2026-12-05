@@ -41,4 +41,23 @@ defmodule QPBX.Edge.PresenceTest do
     assert %{"Messages-Waiting" => "yes", "Messages-New" => "2"} =
              Presence.mwi("101", "acme.pbx.test", 2, 5)
   end
+
+  test "a burst of extension changes in a tenant is one round of voicemail lights" do
+    {:ok, pid} = GenServer.start_link(Presence, [])
+
+    change =
+      {:event,
+       %QPBX.Events.ConfigChanged{kind: "extensions", tenant_id: "t1", at: DateTime.utc_now()}}
+
+    for _ <- 1..500, do: send(pid, change)
+
+    send(
+      pid,
+      {:event,
+       %QPBX.Events.ConfigChanged{kind: "extensions", tenant_id: "t2", at: DateTime.utc_now()}}
+    )
+
+    assert :sys.get_state(pid).pending == MapSet.new(["t1", "t2"])
+    GenServer.stop(pid)
+  end
 end

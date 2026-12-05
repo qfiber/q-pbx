@@ -41,7 +41,7 @@ answers phones' SUBSCRIBE for `dialog`, `presence` and `message-summary` (digest
 tenant only) and their PUBLISH of their own presence. `QPBX.Edge.Presence` turns every
 `CallState` into a `pua_json` dialog update (POST to Kamailio's localhost `/presence`), every
 `VoicemailChanged` into a message-summary update, and publishes every extension's counts
-(`QPBX.Telephony.voicemail_counts/1`) at start, on extension changes, every 5 minutes, and at
+(`QPBX.Telephony.voicemail_counts/1`) at start, on extension changes (one round per tenant 2 s after a burst of them), every 5 minutes, and at
 once when Kamailio restarted (its start time moved). A device with a label logs in as
 `<extension>-<label>` and subscribes to its own login: Kamailio maps a `message-summary`
 subscription to the extension number (every device of an extension shares its mailbox).

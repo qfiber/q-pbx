@@ -1,7 +1,8 @@
 # Scaling to 100,000 devices: cells (draft for review)
 
 Status: agreed 2026-12-05 (the owner's decisions are marked **decided**). `SPEC.md` points here
-for high availability and scale; the task breakdown follows step 1's measurements.
+for high availability and scale. Step 1's measurements are below; the steps are GitHub issues
+(#1 to #11).
 
 ## Targets (decided)
 
@@ -41,7 +42,7 @@ Every server installs the same release; the installer turns roles on.
 
 | Role | Runs | Grows with |
 | --- | --- | --- |
-| `edge` | Kamailio: phone connections, TLS, registrations, bans and rate limits, carrier traffic | devices (about 20,000 TLS phones each, to be measured) |
+| `edge` | Kamailio: phone connections, TLS, registrations, bans and rate limits, carrier traffic | devices (20,000 TLS phones on 4 vCPU measured; see Measurements) |
 | `media` | FreeSWITCH: calls, voicemail, fax, recording, conferences | concurrent calls (and transcoding) |
 | `app` | Elixir: portal, API, call control of every media server, jobs | portal and API load, calls per second |
 | `data` | PostgreSQL (Patroni), Valkey | writes; two per cell (one per site) |
@@ -69,9 +70,8 @@ A single server has every role but `witness`.
 - Edges send new calls to the media servers by load (Kamailio dispatcher with each server's
   free capacity); any media server can take any tenant's call, because its config comes from the
   app. A media server that fails drops its calls; edges stop sending to it within seconds.
-- How many media servers 20,000 calls need depends on transcoding: G.711 passed through is cheap
-  (the largest test so far, 300 calls on 4 vCPU, left the server 75 to 90% idle), Opus to G.711
-  costs much more. A transcoding load test comes first.
+- How many media servers 20,000 calls need depends on transcoding (measured, see Measurements):
+  G.711 passed through costs about an eighth of what Opus to G.711 does.
 
 **App**
 - The app servers of a cell form one Elixir cluster. Each keeps its config caches (ETS) and
@@ -144,9 +144,46 @@ Each step lands with tests and a lab check, and keeps the single server working 
 9. **Tenant moves** between cells.
 10. **Canary upgrades** across cells.
 
+## Measurements (step 1, 2026-12-05)
+
+Lab server: 4 vCPU, 6 GB, Debian 13; load from a second VM (`lab/load/`).
+
+**Media** (`load.py`, 60-second calls, two legs each through Kamailio and FreeSWITCH; MOS as
+FreeSWITCH measured it):
+
+| Calls at once | Audio | Server idle | FreeSWITCH | MOS, loss |
+| --- | --- | --- | --- | --- |
+| 281 | G.711 passed through | 83-90% | half a core | 4.5, none |
+| 100 | Opus to A-law | 61-71% | 1.3 cores | 4.5 |
+| 200 | Opus to A-law | 25-53% | 2.9 cores | 4.5 |
+| 281 | Opus to A-law | 5-29% | 3.5 cores | 4.44, up to 3.3% |
+
+About 70 transcoded calls per vCPU at full quality, against 500 or more passed through. 20,000
+calls all transcoded would need about 280 vCPU of media servers; carriers and phones sharing
+G.711 need a fraction of that. Not measured yet: SRTP and recording.
+
+**Edge** (`edge_load.py`, `tls_phones.py`): 20,000 phones, each on its own TLS connection,
+registering every 2 minutes and answering Kamailio's keep-alive every 30 s, in 100 tenants of
+200: all 20,000 registered and held 10 minutes, 50 of 50 calls reached their phone over its
+connection. Kamailio under 60% of one core, about 54 KB of shared memory per TLS phone (1.1 GB);
+PostgreSQL under 20%. The app about one core, mostly the SIP capture (it parses every message
+Kamailio mirrors to it). REGISTER answered in 6 ms at 2,000 phones but 350-580 ms (p99 about
+1 s) at 20,000: Kamailio's workers wait on the location written to PostgreSQL on every
+registration, which is what step 4 moves to Valkey.
+
+Found and fixed on the way: Kamailio refused TCP and TLS phones past about 1,000 (its open-file
+limit), and every extension change republished every voicemail light of the tenant (an import
+of 2,000 extensions: about 4 million requests). Found, not fixed yet: a tenant's call settings
+are one snapshot copied on every lookup, so one tenant of 20,000 extensions runs the app out of
+memory (issue #25).
+
+So one edge server carries 20,000 TLS phones; the registration write, not CPU or memory, is its
+limit today.
+
 ## Open questions
 
-- Whether cells grow past 1,000 devices, after the load tests in step 1.
+- Whether cells grow past 1,000 devices: the edge carries 20 cells' worth of phones; the media
+  servers follow the transcoding share.
 - Anycast for the edges, later and optional: both sites announce the edges' address over BGP;
   a failed site stops announcing and traffic moves to the other within seconds to a minute, with
   no DNS change. Needs an AS number, at least a /24 and BGP with each data centre; TLS phones

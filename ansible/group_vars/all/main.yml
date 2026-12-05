@@ -17,6 +17,12 @@ qpbx_hep_port: 9060
 
 # Kamailio's shared memory in MB (TLS per tenant certificate needs room).
 qpbx_kamailio_shm_mb: "{{ 256 if (ansible_memtotal_mb | default(2048)) >= 1800 else 128 }}"
+# TCP and TLS connections Kamailio holds at most (one per phone on TCP or TLS), and the
+# processes reading them. A TLS phone takes about 54 KB of Kamailio's shared memory (measured,
+# docs/CLUSTER.md): raise qpbx_kamailio_shm_mb with this (20,000 phones: 1536).
+qpbx_kamailio_max_connections: 4096
+qpbx_kamailio_connections_per_ip: 1024
+qpbx_kamailio_tcp_children: 4
 # A phone behind NAT that stops answering the keepalive pings (every 30 s) is dropped after this
 # many seconds: its address changed or it is gone (see the kamailio role).
 qpbx_kamailio_keepalive_timeout: 120
