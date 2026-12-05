@@ -235,7 +235,10 @@ defmodule QPBX.Telephony.Router.Extensions do
   end
 
   # A phone on TLS is offered SRTP (SDES on RTP/AVP); one that answers without it gets plain RTP.
+  # The caller's From names the company's SIP domain, not FreeSWITCH's loopback address.
   defp device_leg(vars, login, domain) do
+    vars = Map.put(vars, "sip_invite_domain", domain)
+
     vars =
       if DeviceFamilies.tls?(login, domain),
         do: Map.put(vars, "rtp_secure_media_outbound", "optional"),

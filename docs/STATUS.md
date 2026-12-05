@@ -1426,7 +1426,8 @@ Kamailio gets its real config.
 - FreeSWITCH's address hidden (2026-12-05): phones and carriers no longer see
   `127.0.0.1:5080`/`:5082` in a Contact; Kamailio sends the service address with the profile in a
   parameter and puts it back on the way in. Call traces label TLS messages "tls" (they read
-  "udp"). Lab: call suite 59/59, phaseD-ipv6 17/17 (the IPv6 carrier check passes again),
+  "udp"). A phone rung by FreeSWITCH sees the caller's From with the company's SIP domain, not
+  `127.0.0.1` (carrier legs unchanged). Lab: call suite 59/59, phaseD-ipv6 17/17 (the IPv6 carrier check passes again),
   click-to-call 12/12.
 - Server facts in the portal (2026-12-05): Settings > Updates shows the installed release, the
   newest and the last upgrade with its result (`qpbx-upgrade publish` writes them for the app:
