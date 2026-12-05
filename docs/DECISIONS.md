@@ -128,6 +128,20 @@ Rejected: a child profile (refused under NoNewPrivileges); bubblewrap or namespa
 has `RestrictNamespaces`); a `qpbx-migrate.service` (no retry of qpbx after it fails); dropping
 the setup-link job's arguments after sending (they stay while it retries).
 
+## 2026-12-05: pgBackRest without resume under a lock
+
+What: with `qpbx_backup_lock_days` above 0, pgBackRest runs with `resume=n`.
+Why: with resume on, pgBackRest writes the backup's `backup.manifest.copy` at the start, during
+the copy and again before checking the WAL, all inside the locked backup set; a lock refuses the
+second write (R2: 409 `ObjectLockedByBucketPolicy`), so every backup after the lock was set
+failed at its end. With resume off the copy is written once, at the end. The lab's S3 store
+(Garage) has no object lock, so the lab never showed it.
+Cost: an interrupted full backup starts over instead of resuming (minutes at this size).
+Also: a backup that failed under the lock leaves a partial set the next backup tries to delete,
+which the lock refuses too; it has to be removed with the lock lifted, or waits out the lock.
+Rejected: keeping the manifests outside the lock (R2 locks by prefix, and they sit inside the
+set's folder); locking only the WAL (the backup sets are what a restore starts from).
+
 ## 2026-12-03: Backups the server cannot delete: the provider's lock, cleanup kept clear of it
 
 What: for S3 targets, the provider's lock rules (Cloudflare R2 bucket locks; S3 Object Lock

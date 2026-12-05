@@ -1,6 +1,7 @@
 #!/bin/bash
 # {{ ansible_managed }}
-# qpbx-backup db|files   one backup now; writes {{ qpbx_data_dir }}/backup-status/<kind>.json
+# qpbx-backup db|files   one backup now; writes {{ qpbx_data_dir }}/backup-status/<kind>.json (last
+# result), .history (last 30), .log (last run), -failed.log (last failure), -info.txt (backups held)
 set -uo pipefail
 kind=${1:?db or files}
 status_dir={{ qpbx_data_dir }}/backup-status
@@ -26,11 +27,32 @@ run() {
   esac
 }
 
+start=$(date +%s)
 out=$(run 2>&1); rc=$?
 echo "$out"
-detail=$(echo "$out" | grep -v '^\s*$' | tail -1 | tr -d '"\\' | cut -c1-200)
+# The backups there are now, for the portal's backup page.
+case $kind in
+  db) info=$(timeout 120 runuser -u postgres -- pgbackrest --stanza=qpbx info 2>&1) ;;
+  files) info=$(timeout 120 restic snapshots --tag qpbx --compact 2>&1) ;;
+esac
+# A failure's first error line says why; otherwise the last line.
+detail=$(echo "$out" | grep -v '^\s*$' | tail -1)
+if [[ $rc != 0 ]]; then
+  first=$(echo "$out" | grep -m1 -iE 'error|fatal'); detail=${first:-$detail}
+fi
+detail=$(echo "$detail" | tr -d '"\\[:cntrl:]' | cut -c1-200)
 ok=false; [[ $rc == 0 ]] && ok=true
+line=$(printf '{"ok": %s, "at": %s, "seconds": %s, "detail": "%s"}' "$ok" "$(date +%s)" "$(( $(date +%s) - start ))" "$detail")
+
+# Readable by the app (group qpbx), each replaced whole.
 mkdir -p "$status_dir"
-printf '{"ok": %s, "at": %s, "detail": "%s"}\n' "$ok" "$(date +%s)" "$detail" > "$status_dir/$kind.json.tmp"
-chmod 0644 "$status_dir/$kind.json.tmp" && mv "$status_dir/$kind.json.tmp" "$status_dir/$kind.json"
+put() {
+  printf '%s\n' "$2" > "$status_dir/$1.tmp" && chgrp qpbx "$status_dir/$1.tmp" &&
+    chmod 0640 "$status_dir/$1.tmp" && mv "$status_dir/$1.tmp" "$status_dir/$1"
+}
+put "$kind.history" "$( { tail -n 29 "$status_dir/$kind.history" 2>/dev/null; echo "$line"; } )"
+put "$kind.log" "$(echo "$out" | tail -n 300)"
+[[ $rc != 0 ]] && put "$kind-failed.log" "$(echo "$out" | tail -n 300)"
+put "$kind-info.txt" "$info"
+put "$kind.json" "$line"
 exit $rc

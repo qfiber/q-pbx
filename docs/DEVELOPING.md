@@ -219,7 +219,8 @@ Vault) and the target. S3-compatible storage: `qpbx_backup_type: s3`, `qpbx_back
 `_uri_style` (`host`, or `path` for MinIO, Garage or an address) and `_ca_pem` (a store with its
 own certificate authority). Backups the server cannot delete: set lock rules at the provider
 (Cloudflare R2 bucket locks, or S3 Object Lock) and `qpbx_backup_lock_days` to their length (at
-most `(qpbx_backup_keep_full - 1) * 7`); the nightly cleanup then never deletes anything younger.
+most `(qpbx_backup_keep_full - 1) * 7`); the nightly cleanup then never deletes anything younger,
+and pgBackRest runs without resume (it would rewrite a file inside the lock).
 Lock these prefixes under `<bucket>/<qpbx_backup_name>/`: `pgbackrest/backup/qpbx/2` (backup
 sets), `pgbackrest/archive/qpbx/1` (WAL), `restic/data/`, `restic/snapshots/`, `restic/keys/`;
 not the info and index files the tools rewrite on every run. The installer asks for it with S3
@@ -234,7 +235,8 @@ put it back in place of `/srv/qpbx-backup/data/<installation>` on the backup ser
 the server as well: a restore needs it to get the secrets file back, and the database backups'
 cipher is in that file. Every night pgBackRest backs up the database (WAL is archived all the
 time, so a restore reaches the latest state or any point in between) and restic backs up
-`/etc/qpbx` and the data folder; `/health/details` shows how old the last backups are. To
+`/etc/qpbx` and the data folder; `/health/details` shows how old the last backups are, and
+Platform > Server health > Backups each run's result and output and the backups held. To
 rebuild a server: point the inventory at a fresh Debian 13 machine and run `restore.yml` (see
 Commands). The lab keeps its backup password in `~/.local/share/qpbx-lab/backup-password`
 (create it with a random value before the first run).

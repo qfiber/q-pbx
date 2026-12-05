@@ -30,6 +30,11 @@ repo1-cipher-pass={{ qpbx_secrets.pgbackrest_cipher }}
 repo1-retention-full={{ qpbx_backup_keep_full }}
 compress-type=zst
 start-fast=y
+{% if qpbx_backup_lock_days | int > 0 %}
+# Under a lock nothing may be written twice: with resume on, the manifest copy is rewritten during
+# the backup (refused: ObjectLockedByBucketPolicy); off, it is written once, at the end.
+resume=n
+{% endif %}
 log-level-console=info
 log-level-file=off
 

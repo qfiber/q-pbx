@@ -1533,7 +1533,7 @@ msgid "Trunk deleted."
 msgstr ""
 
 #: lib/qpbx/web/components/layouts/nav.ex:131
-#: lib/qpbx/web/live/platform/health_live.ex:95
+#: lib/qpbx/web/live/platform/health_live.ex:103
 #: lib/qpbx/web/live/platform/trunks_live.ex:8
 #: lib/qpbx/web/live/platform/trunks_live.ex:100
 #: lib/qpbx/web/live/tenant/routes_live.ex:195
@@ -2058,6 +2058,7 @@ msgstr ""
 msgid "Export CSV"
 msgstr ""
 
+#: lib/qpbx/web/live/platform/backups_live.ex:61
 #: lib/qpbx/web/live/tenant/calls_live.ex:222
 #: lib/qpbx/web/live/tenant/faxes_live.ex:148
 #: lib/qpbx/web/live/tenant/faxes_live.ex:234
@@ -3083,7 +3084,7 @@ msgid "Waiting"
 msgstr ""
 
 #: lib/qpbx/web/live/account/notifications_live.ex:125
-#: lib/qpbx/web/live/platform/health_live.ex:82
+#: lib/qpbx/web/live/platform/health_live.ex:90
 #, elixir-autogen, elixir-format
 msgid "Warning"
 msgstr ""
@@ -3178,12 +3179,14 @@ msgstr ""
 msgid "All clear: no open alerts."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/health_live.ex:94
+#: lib/qpbx/web/live/platform/health_live.ex:102
 #, elixir-autogen, elixir-format
 msgid "Background jobs"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/health_live.ex:93
+#: lib/qpbx/web/live/platform/backups_live.ex:16
+#: lib/qpbx/web/live/platform/backups_live.ex:27
+#: lib/qpbx/web/live/platform/health_live.ex:101
 #, elixir-autogen, elixir-format
 msgid "Backups"
 msgstr ""
@@ -3203,7 +3206,7 @@ msgstr ""
 msgid "Calls, voicemail and numbers for your whole team. Every change is live on the next call."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/health_live.ex:92
+#: lib/qpbx/web/live/platform/health_live.ex:100
 #, elixir-autogen, elixir-format
 msgid "Certificates"
 msgstr ""
@@ -3232,18 +3235,18 @@ msgid "Dashboard"
 msgstr ""
 
 #: lib/qpbx/web/live/platform/dashboard_live.ex:193
-#: lib/qpbx/web/live/platform/health_live.ex:74
+#: lib/qpbx/web/live/platform/health_live.ex:82
 #, elixir-autogen, elixir-format
 msgid "Degraded"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/health_live.ex:91
+#: lib/qpbx/web/live/platform/health_live.ex:99
 #, elixir-autogen, elixir-format
 msgid "Disk space"
 msgstr ""
 
 #: lib/qpbx/web/live/platform/dashboard_live.ex:194
-#: lib/qpbx/web/live/platform/health_live.ex:75
+#: lib/qpbx/web/live/platform/health_live.ex:83
 #: lib/qpbx/web/live/platform/trunks_live.ex:312
 #, elixir-autogen, elixir-format
 msgid "Down"
@@ -3260,7 +3263,7 @@ msgid "Forgot your password? Ask your administrator for a new setup link."
 msgstr ""
 
 #: lib/qpbx/web/live/platform/dashboard_live.ex:192
-#: lib/qpbx/web/live/platform/health_live.ex:73
+#: lib/qpbx/web/live/platform/health_live.ex:81
 #, elixir-autogen, elixir-format
 msgid "Healthy"
 msgstr ""
@@ -3373,6 +3376,7 @@ msgid "Secure by default"
 msgstr ""
 
 #: lib/qpbx/web/components/layouts/nav.ex:145
+#: lib/qpbx/web/live/platform/backups_live.ex:35
 #: lib/qpbx/web/live/platform/dashboard_live.ex:64
 #: lib/qpbx/web/live/platform/health_live.ex:14
 #: lib/qpbx/web/live/platform/health_live.ex:35
@@ -3461,7 +3465,7 @@ msgstr ""
 msgid "right now, all organizations"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/health_live.ex:120
+#: lib/qpbx/web/live/platform/health_live.ex:128
 #, elixir-autogen, elixir-format
 msgid "Background jobs (emails, webhooks) waiting to run: a warning over 1,000."
 msgstr ""
@@ -3486,27 +3490,27 @@ msgstr ""
 msgid "Component"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/health_live.ex:83
+#: lib/qpbx/web/live/platform/health_live.ex:91
 #, elixir-autogen, elixir-format
 msgid "Error"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/health_live.ex:123
+#: lib/qpbx/web/live/platform/health_live.ex:131
 #, elixir-autogen, elixir-format
 msgid "Every carrier trunk has an address answering, or is registered."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/health_live.ex:108
+#: lib/qpbx/web/live/platform/health_live.ex:116
 #, elixir-autogen, elixir-format
 msgid "Free space on the system and data disks: a warning under 15%, an error under 5%."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/health_live.ex:101
+#: lib/qpbx/web/live/platform/health_live.ex:109
 #, elixir-autogen, elixir-format
 msgid "FreeSWITCH (calls, voicemail, fax) accepts a connection on its event socket."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/health_live.ex:104
+#: lib/qpbx/web/live/platform/health_live.ex:112
 #, elixir-autogen, elixir-format
 msgid "Kamailio (the SIP edge every phone and carrier talks to) answers."
 msgstr ""
@@ -3516,39 +3520,40 @@ msgstr ""
 msgid "Last check: %{time} UTC"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/health_live.ex:117
+#: lib/qpbx/web/live/platform/health_live.ex:125
 #, elixir-autogen, elixir-format
 msgid "Last night's database and file backups succeeded (a warning after 26 hours)."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/health_live.ex:84
+#: lib/qpbx/web/live/platform/health_live.ex:92
 #, elixir-autogen, elixir-format
 msgid "Not set up"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/health_live.ex:81
+#: lib/qpbx/web/live/platform/health_live.ex:89
 #, elixir-autogen, elixir-format
 msgid "OK"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/health_live.ex:64
+#: lib/qpbx/web/live/platform/backups_live.ex:59
+#: lib/qpbx/web/live/platform/health_live.ex:72
 #: lib/qpbx/web/live/tenant/faxes_live.ex:252
 #: lib/qpbx/web/live/tenant/registrations_live.ex:92
 #, elixir-autogen, elixir-format
 msgid "Result"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/health_live.ex:112
+#: lib/qpbx/web/live/platform/health_live.ex:120
 #, elixir-autogen, elixir-format
 msgid "The TLS certificates (the portal's and each organization's) are valid for 14 more days."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/health_live.ex:98
+#: lib/qpbx/web/live/platform/health_live.ex:106
 #, elixir-autogen, elixir-format
 msgid "The database answers a query."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/health_live.ex:61
+#: lib/qpbx/web/live/platform/health_live.ex:69
 #, elixir-autogen, elixir-format
 msgid "What it checks"
 msgstr ""
@@ -8227,4 +8232,79 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:102
 #, elixir-autogen, elixir-format
 msgid "A phone reset to factory settings has lost that password: give the device a new password first, which allows 7 more days without it."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/backups_live.ex:41
+#, elixir-autogen, elixir-format
+msgid "Backups are not set up on this server. Choose a target when installing (or set qpbx_backup_enabled in the inventory) and run the installer or the playbook again."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/backups_live.ex:86
+#, elixir-autogen, elixir-format
+msgid "Backups held"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/backups_live.ex:106
+#, elixir-autogen, elixir-format
+msgid "Database"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/health_live.ex:66
+#, elixir-autogen, elixir-format
+msgid "Details and logs"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/backups_live.ex:107
+#, elixir-autogen, elixir-format
+msgid "Files"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/backups_live.ex:67
+#, elixir-autogen, elixir-format
+msgid "Last line"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/backups_live.ex:48
+#, elixir-autogen, elixir-format
+msgid "No backup has run yet."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/backups_live.ex:76
+#, elixir-autogen, elixir-format
+msgid "Output of the last failed run"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/backups_live.ex:83
+#, elixir-autogen, elixir-format
+msgid "Output of the last run"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/backups_live.ex:56
+#, elixir-autogen, elixir-format
+msgid "Started"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/backups_live.ex:61
+#, elixir-autogen, elixir-format
+msgid "Succeeded"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/backups_live.ex:29
+#, elixir-autogen, elixir-format
+msgid "The database and the files are backed up every night. To run one now, on the server: sudo qpbx-backup db (or files)."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/backups_live.ex:64
+#, elixir-autogen, elixir-format
+msgid "Took"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/backups_live.ex:114
+#, elixir-autogen, elixir-format
+msgid "pgBackRest: a full backup on Sundays, the changes since then on other nights; the database's changes are archived all day, so a restore reaches any moment."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/backups_live.ex:120
+#, elixir-autogen, elixir-format
+msgid "restic: the settings (/etc/qpbx) and the data folder (recordings, voicemail, faxes)."
 msgstr ""

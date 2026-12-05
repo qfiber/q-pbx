@@ -57,6 +57,14 @@ defmodule QPBX.Web.Platform.HealthLive do
           <div class="flex items-center gap-2 font-medium">
             <.dot status={to_string(c.status)} />{component(name)}
           </div>
+          <.link
+            :if={name == :backups}
+            navigate={~p"/platform/health/backups"}
+            id="backup-details"
+            class="text-xs link link-primary"
+          >
+            {gettext("Details and logs")}
+          </.link>
         </:col>
         <:col :let={{name, _}} label={gettext("What it checks")}>
           <span class="text-sm text-muted">{checks(name)}</span>

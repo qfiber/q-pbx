@@ -1,7 +1,7 @@
 # Status
 
 **Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03, the two weeks running. Phases 1 to 3 done.
-**Last updated:** 2026-12-03
+**Last updated:** 2026-12-05
 
 ## Phase 1 goal
 
@@ -1396,6 +1396,20 @@ Kamailio gets its real config.
   encrypted trunks (TLS and SRTP), agent and queue reports (phase 6), AI voice agents as
   a SIP destination (phase 12), Cisco multiplatform phones (phase 5); AWS-native deployment kept
   for later consideration.
+- Backup page (2026-12-05): a failed backup showed only its last output line on the health
+  page. Each run of `qpbx-backup` now also keeps the last 30 results (with how long each took),
+  the output of the last run and of the last failed run, and the backups the repository holds
+  (`pgbackrest info`, `restic snapshots`); a failure's summary is its first error line, not its
+  last line. Platform > Server health > Backups, "Details and logs" (`/platform/health/backups`)
+  shows them. Tests: the page (runs, the failure open, what is held, not set up); the script with
+  stand-in tools.
+- Database backups under a lock (2026-12-05): with the provider's lock on (R2 bucket locks),
+  every nightly database backup failed at its end: pgBackRest rewrites the backup's manifest copy
+  inside the locked set, and the lock refuses the second write (409
+  `ObjectLockedByBucketPolicy`). The files backup (restic) was not affected, and WAL kept being
+  archived. pgBackRest now runs with `resume=n` when `qpbx_backup_lock_days` is set, which writes
+  the copy once (DECISIONS). The partial set a failed backup leaves inside the lock has to be
+  removed with the lock lifted before the next backup can run.
 
 ## Next
 

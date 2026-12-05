@@ -1,0 +1,123 @@
+defmodule QPBX.Web.Platform.BackupsLive do
+  @moduledoc """
+  The backups in detail, from the files the backup jobs leave (`QPBX.Web.Health.Backups`): for
+  the database and the files, the recent runs with how long each took and why one failed, the
+  output of the last failed run and of the last run, and the backups the repository holds.
+  """
+  use QPBX.Web, :live_view
+  alias QPBX.Web.Health.Backups
+
+  @impl true
+  def mount(_params, _session, socket) do
+    dir = Backups.status_dir()
+
+    {:ok,
+     assign(socket,
+       page_title: gettext("Backups"),
+       configured: dir != nil,
+       kinds: if(dir, do: Backups.details(dir), else: [])
+     )}
+  end
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <Layouts.app flash={@flash} {@shell}>
+      <.header>
+        {gettext("Backups")}
+        <:subtitle>
+          {gettext(
+            "The database and the files are backed up every night. To run one now, on the server: sudo qpbx-backup db (or files)."
+          )}
+        </:subtitle>
+        <:actions>
+          <.link navigate={~p"/platform/health"} class="btn btn-ghost">
+            <.icon name="hero-arrow-left" class="size-4 rtl:rotate-180" /> {gettext("Server health")}
+          </.link>
+        </:actions>
+      </.header>
+
+      <p :if={!@configured} id="not-configured" class="card bg-base-100 p-5 text-sm">
+        {gettext(
+          "Backups are not set up on this server. Choose a target when installing (or set qpbx_backup_enabled in the inventory) and run the installer or the playbook again."
+        )}
+      </p>
+
+      <div :for={k <- @kinds} id={"backup-#{k.kind}"} class="card bg-base-100 p-5 space-y-4">
+        <.section title={kind_title(k.kind)} icon={kind_icon(k.kind)} hint={kind_hint(k.kind)}>
+          <p :if={k.runs == []} class="text-sm text-muted">{gettext("No backup has run yet.")}</p>
+
+          <.table
+            :if={k.runs != []}
+            id={"runs-#{k.kind}"}
+            rows={Enum.with_index(k.runs)}
+            row_id={fn {_, i} -> "run-#{k.kind}-#{i}" end}
+          >
+            <:col :let={{run, _}} label={gettext("Started")}>
+              <span dir="ltr">{Calendar.strftime(run.at, "%Y-%m-%d %H:%M")} UTC</span>
+            </:col>
+            <:col :let={{run, _}} label={gettext("Result")}>
+              <.chip tone={if run.ok, do: :ok, else: :danger}>
+                {if run.ok, do: gettext("Succeeded"), else: gettext("Failed")}
+              </.chip>
+            </:col>
+            <:col :let={{run, _}} label={gettext("Took")}>
+              <span :if={is_integer(run.seconds)} dir="ltr">{duration(run.seconds)}</span>
+            </:col>
+            <:col :let={{run, _}} label={gettext("Last line")}>
+              <span class="text-xs text-muted break-all" dir="ltr">{run.detail}</span>
+            </:col>
+          </.table>
+        </.section>
+
+        <.output
+          :if={k.failed_log}
+          id={"failed-log-#{k.kind}"}
+          title={gettext("Output of the last failed run")}
+          body={k.failed_log}
+          open={match?([%{ok: false} | _], k.runs)}
+        />
+        <.output
+          :if={k.log}
+          id={"log-#{k.kind}"}
+          title={gettext("Output of the last run")}
+          body={k.log}
+        />
+        <.output :if={k.info} id={"info-#{k.kind}"} title={gettext("Backups held")} body={k.info} />
+      </div>
+    </Layouts.app>
+    """
+  end
+
+  attr :id, :string, required: true
+  attr :title, :string, required: true
+  attr :body, :string, required: true
+  attr :open, :boolean, default: false
+
+  defp output(assigns) do
+    ~H"""
+    <details id={@id} open={@open}>
+      <summary class="cursor-pointer text-sm font-medium">{@title}</summary>
+      <pre class="mt-2 bg-base-200 p-3 text-xs overflow-auto max-h-96" dir="ltr">{@body}</pre>
+    </details>
+    """
+  end
+
+  defp kind_title("db"), do: gettext("Database")
+  defp kind_title(_), do: gettext("Files")
+
+  defp kind_icon("db"), do: "hero-circle-stack"
+  defp kind_icon(_), do: "hero-folder"
+
+  defp kind_hint("db"),
+    do:
+      gettext(
+        "pgBackRest: a full backup on Sundays, the changes since then on other nights; the database's changes are archived all day, so a restore reaches any moment."
+      )
+
+  defp kind_hint(_),
+    do:
+      gettext(
+        "restic: the settings (/etc/qpbx) and the data folder (recordings, voicemail, faxes)."
+      )
+end

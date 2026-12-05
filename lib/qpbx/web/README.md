@@ -251,7 +251,10 @@ English and Arabic).
 **Dashboards:** `/app` (`Tenant.HomeLive`) and `/platform` (`Platform.DashboardLive`), cards
 from `QPBX.Web.Dashboard` that open their page (live calls and phones online have none: plain
 cards), refreshed every 15 seconds. `/platform/health` (`Platform.HealthLive`): every health
-check with what it checks, its result and the last run; "Check now" runs them at once. Tenant admins:
+check with what it checks, its result and the last run; "Check now" runs them at once.
+`/platform/health/backups` (`Platform.BackupsLive`, files read by `QPBX.Web.Health.Backups`): per
+kind (database, files) the last 30 runs, the output of the last run and of the last failed run,
+and the backups held. Tenant admins:
 live calls, calls today, outbound minutes this month against the cap, phones online, open
 alerts, new voicemail, users, numbers, the latest calls and open alerts; a tenant user: their
 extension, voicemail and unread notifications. Platform: server health with each component,

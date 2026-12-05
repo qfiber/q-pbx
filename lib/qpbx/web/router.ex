@@ -319,6 +319,7 @@ defmodule QPBX.Web.Router do
     live_session :platform_admin, on_mount: {QPBX.Web.Auth, :platform_admin} do
       live "/", DashboardLive, :index
       live "/health", HealthLive, :index
+      live "/health/backups", BackupsLive, :index
       live "/settings", SettingsLive, :index
       live "/emails", EmailsLive, :index
       live "/tenants", TenantsLive, :index
