@@ -13,6 +13,18 @@ defmodule QPBX.ReleaseTest do
     assert Enum.any?(QPBX.Core.list_audit_logs(), &(&1.action == "account.setup_link_issued"))
   end
 
+  test "first_platform_admin creates once; a run again issues no link" do
+    out = capture_io(fn -> QPBX.Release.first_platform_admin("first@x.test", "First") end)
+    assert out =~ "/setup/"
+    issued = Enum.count(QPBX.Core.list_audit_logs(), &(&1.action == "account.setup_link_issued"))
+
+    assert capture_io(fn -> QPBX.Release.first_platform_admin("first@x.test", "First") end) ==
+             "exists\n"
+
+    assert Enum.count(QPBX.Core.list_audit_logs(), &(&1.action == "account.setup_link_issued")) ==
+             issued
+  end
+
   test "setup_link prints a link for an existing tenant user" do
     user = user_fixture()
     out = capture_io(fn -> QPBX.Release.setup_link(user.email) end)

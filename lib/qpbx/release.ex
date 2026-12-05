@@ -27,6 +27,20 @@ defmodule QPBX.Release do
         do: {:ok, _, _} = Ecto.Migrator.with_repo(repo, &Ecto.Migrator.run(&1, :up, all: true))
   end
 
+  @doc """
+  The installer's first administrator: created with their setup link printed when no account
+  has the address yet; otherwise prints `exists` and issues nothing (a run again must not hand
+  out a working link to an account that is set up).
+  """
+  def first_platform_admin(email, name) do
+    with_db(fn ->
+      case QPBX.Core.find_account_by_email(email) do
+        nil -> create_platform_admin(email, name)
+        _ -> IO.puts("exists")
+      end
+    end)
+  end
+
   @doc "Creates a platform admin and prints their setup link."
   def create_platform_admin(email, name) do
     with_db(fn ->

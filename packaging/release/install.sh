@@ -456,8 +456,15 @@ fi
 say "The first administrator"
 # Answers reach the code as environment variables, never as part of it.
 export QPBX_ARG_EMAIL=${A[QPBX_ADMIN_EMAIL]} QPBX_ARG_NAME=${A[QPBX_ADMIN_NAME]}
-link=$(qpbx eval 'QPBX.Release.setup_link(System.fetch_env!("QPBX_ARG_EMAIL"))' 2>/dev/null | tail -1) \
-  || link=$(qpbx eval 'QPBX.Release.create_platform_admin(System.fetch_env!("QPBX_ARG_EMAIL"), System.fetch_env!("QPBX_ARG_NAME"))' | tail -1)
+# A link only for an account created now: one already set up keeps its password and two-factor.
+link=$(qpbx eval 'QPBX.Release.first_platform_admin(System.fetch_env!("QPBX_ARG_EMAIL"), System.fetch_env!("QPBX_ARG_NAME"))' | tail -1)
+if [[ $link == exists ]]; then
+  setup="Your account ${A[QPBX_ADMIN_EMAIL]} is already set up. A new setup link, if needed:
+    qpbx eval 'QPBX.Release.setup_link(\"${A[QPBX_ADMIN_EMAIL]}\")'"
+else
+  setup="Set up your account (password and two-factor authentication), within 24 hours:
+    $link"
+fi
 
 # Automatic updates: the answer on the first install; later the portal's setting wins.
 [[ $first_install == 1 ]] && QPBX_ARG_MODE=${A[QPBX_AUTO_UPDATES]} QPBX_ARG_HOUR=${A[QPBX_UPDATE_HOUR]} \
@@ -466,8 +473,7 @@ link=$(qpbx eval 'QPBX.Release.setup_link(System.fetch_env!("QPBX_ARG_EMAIL"))' 
 say "Q-PBX $version is installed"
 cat <<DONE
   Portal:      https://$portal/platform
-  Set up your account (password and two-factor authentication), within 24 hours:
-    $link
+  $setup
   Phones:      $sip (UDP and TCP 5060, TLS 5061); companies: <company>.$domain
   Answers:     $ANSWERS (keep it private; run this installer again with the same answers to repair)
   Updates:     qpbx upgrade (qpbx status shows the version and the newest release)

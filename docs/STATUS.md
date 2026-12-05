@@ -1419,6 +1419,10 @@ Kamailio gets its real config.
   planned while it slept and the woken dial reused it (the same would have dialled a woken IPv6
   phone through the IPv4 profile). Every dial now rebuilds its device legs from the phones'
   current registrations, and the registration report updates them before waking the call.
+- Installer run again (2026-12-05): it printed a working setup link for the first administrator
+  on every run, an upgrade included. It now creates the administrator and prints the link only
+  when no account has that address (`QPBX.Release.first_platform_admin/2`); otherwise it says
+  the account is set up and how to get a new link.
 
 ## Next
 
