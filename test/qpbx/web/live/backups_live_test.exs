@@ -39,6 +39,21 @@ defmodule QPBX.Web.BackupsLiveTest do
     {"ok": false, "at": 1764986400, "seconds": 3, "detail": "ERROR: [082]: unable to connect"}
     """)
 
+    File.write!(
+      Path.join(dir, "setup.json"),
+      Jason.encode!(%{
+        type: "s3",
+        target: "s3://bucket/example.test at s3.example.test",
+        db_time: "*-*-* 01:30:00",
+        files_time: "*-*-* 02:30:00",
+        keep_full: "4",
+        keep_daily: "7",
+        keep_weekly: "4",
+        keep_monthly: "6",
+        lock_days: "14"
+      })
+    )
+
     File.write!(Path.join(dir, "db-failed.log"), "P00 ERROR: [082]: unable to connect to sftp\n")
 
     File.write!(
@@ -55,6 +70,9 @@ defmodule QPBX.Web.BackupsLiveTest do
     assert has_element?(view, "#failed-log-db[open]", "unable to connect to sftp")
     assert has_element?(view, "#info-db", "20261130-010000F")
     assert has_element?(view, "#backup-files", "No backup has run yet.")
+    assert has_element?(view, "#setup", "s3://bucket/example.test at s3.example.test")
+    assert has_element?(view, "#setup", "Database 01:30, files 02:30")
+    assert has_element?(view, "#lock", "younger than 14 days")
   end
 
   test "the health page links to it", %{conn: conn} do

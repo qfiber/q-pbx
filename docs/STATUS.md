@@ -1428,6 +1428,8 @@ Kamailio gets its real config.
   hourly, after every upgrade or rollback, and at the end of an install); Server health shows
   the system (OS, uptime, load, memory), FreeSWITCH's, Kamailio's and PostgreSQL's versions,
   and the `/health/details` address with its token behind a button.
+- Backup setup on the Backups page (2026-12-05): the target, the schedule, what is kept and
+  the lock, from a file the backup role writes (no keys or passwords in it).
 
 ## Next
 

@@ -43,6 +43,28 @@
     group: qpbx
     mode: "0750"
 
+- name: How the backups are set up, for the portal's Backups page (no keys or passwords)
+  ansible.builtin.copy:
+    dest: "{{ qpbx_data_dir }}/backup-status/setup.json"
+    content: "{{ setup | to_nice_json }}\n"
+    owner: root
+    group: qpbx
+    mode: "0640"
+  vars:
+    setup:
+      type: "{{ qpbx_backup_type }}"
+      target: >-
+        {{ ('s3://' ~ qpbx_backup_s3_bucket ~ '/' ~ qpbx_backup_name ~ ' at ' ~ qpbx_backup_s3_endpoint)
+           if qpbx_backup_type == 's3'
+           else (qpbx_backup_user ~ '@' ~ qpbx_backup_host ~ ':' ~ qpbx_backup_port ~ ', folder ' ~ qpbx_backup_name) }}
+      db_time: "{{ qpbx_backup_db_time }}"
+      files_time: "{{ qpbx_backup_files_time }}"
+      keep_full: "{{ qpbx_backup_keep_full | int }}"
+      keep_daily: "{{ qpbx_backup_keep_daily | int }}"
+      keep_weekly: "{{ qpbx_backup_keep_weekly | int }}"
+      keep_monthly: "{{ qpbx_backup_keep_monthly | int }}"
+      lock_days: "{{ qpbx_backup_lock_days | int }}"
+
 - name: WAL archiving to the repository
   ansible.builtin.copy:
     dest: /etc/postgresql/{{ qpbx_pg_version }}/main/conf.d/qpbx-archive.conf

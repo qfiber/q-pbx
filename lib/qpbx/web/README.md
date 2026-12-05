@@ -260,7 +260,8 @@ does (`ServerInfo.release/0`: the file `qpbx-upgrade publish` writes into
 with Ansible alone).
 `/platform/health/backups` (`Platform.BackupsLive`, files read by `QPBX.Web.Health.Backups`): per
 kind (database, files) the last 30 runs, the output of the last run and of the last failed run,
-and the backups held. Tenant admins:
+and the backups held; above them the setup (`setup.json` from the Ansible role: target,
+schedule, what is kept, the lock). Tenant admins:
 live calls, calls today, outbound minutes this month against the cap, phones online, open
 alerts, new voicemail, users, numbers, the latest calls and open alerts; a tenant user: their
 extension, voicemail and unread notifications. Platform: server health with each component,

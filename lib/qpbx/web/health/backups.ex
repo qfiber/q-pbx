@@ -3,7 +3,8 @@ defmodule QPBX.Web.Health.Backups do
   What the backup jobs (`qpbx-backup db|files`) leave in the status folder, for the backup
   page: per kind the recent runs (`<kind>.history`, one JSON line each, newest last), the last
   run's output (`<kind>.log`), the last failed run's (`<kind>-failed.log`) and the backups the
-  repository holds (`<kind>-info.txt`). The health check reads only `<kind>.json`
+  repository holds (`<kind>-info.txt`); and how they are set up (`setup.json`, written by the
+  Ansible role: target, schedule, what is kept, the lock). The health check reads only `<kind>.json`
   (`QPBX.Web.Health.Checks.backups/1`).
   """
 
@@ -32,6 +33,15 @@ defmodule QPBX.Web.Health.Backups do
         info: read(dir, kind <> "-info.txt")
       }
     end
+  end
+
+  @doc "How the backups are set up (string keys as written), or nil before the role wrote it."
+  @spec setup(String.t()) :: map() | nil
+  def setup(dir) do
+    with body when is_binary(body) <- read(dir, "setup.json"),
+         {:ok, %{} = setup} <- Jason.decode(body),
+         do: setup,
+         else: (_ -> nil)
   end
 
   # sobelow_skip ["Traversal.FileModule"]

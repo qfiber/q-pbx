@@ -15,6 +15,7 @@ defmodule QPBX.Web.Platform.BackupsLive do
      assign(socket,
        page_title: gettext("Backups"),
        configured: dir != nil,
+       setup: dir && Backups.setup(dir),
        kinds: if(dir, do: Backups.details(dir), else: [])
      )}
   end
@@ -42,6 +43,41 @@ defmodule QPBX.Web.Platform.BackupsLive do
           "Backups are not set up on this server. Choose a target when installing (or set qpbx_backup_enabled in the inventory) and run the installer or the playbook again."
         )}
       </p>
+
+      <div :if={@setup} id="setup" class="card bg-base-100 p-5">
+        <.section title={gettext("Setup")} icon="hero-cog-6-tooth">
+          <dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
+            <dt class="text-muted">{gettext("Target")}</dt>
+            <dd dir="ltr" class="break-all">{@setup["target"]}</dd>
+            <dt class="text-muted">{gettext("Schedule (server time)")}</dt>
+            <dd>
+              {gettext("Database %{db}, files %{files}",
+                db: clock(@setup["db_time"]),
+                files: clock(@setup["files_time"])
+              )}
+            </dd>
+            <dt class="text-muted">{gettext("Kept")}</dt>
+            <dd>
+              {gettext(
+                "Database: the last %{full} weekly full backups with everything since. Files: %{daily} daily, %{weekly} weekly, %{monthly} monthly copies.",
+                full: @setup["keep_full"],
+                daily: @setup["keep_daily"],
+                weekly: @setup["keep_weekly"],
+                monthly: @setup["keep_monthly"]
+              )}
+            </dd>
+            <dt class="text-muted">{gettext("Lock")}</dt>
+            <dd id="lock">
+              {if to_string(@setup["lock_days"]) in ["", "0"],
+                do: gettext("None: this server's key could delete its backups."),
+                else:
+                  gettext("The storage refuses to delete backups younger than %{days} days.",
+                    days: @setup["lock_days"]
+                  )}
+            </dd>
+          </dl>
+        </.section>
+      </div>
 
       <div :for={k <- @kinds} id={"backup-#{k.kind}"} class="card bg-base-100 p-5 space-y-4">
         <.section title={kind_title(k.kind)} icon={kind_icon(k.kind)} hint={kind_hint(k.kind)}>
@@ -101,6 +137,14 @@ defmodule QPBX.Web.Platform.BackupsLive do
       <pre class="mt-2 bg-base-200 p-3 text-xs overflow-auto max-h-96" dir="ltr">{@body}</pre>
     </details>
     """
+  end
+
+  # systemd's "*-*-* 01:30:00" as 01:30; anything else as written.
+  defp clock(calendar) do
+    case Regex.run(~r/^\*-\*-\* (\d\d:\d\d)(:00)?$/, to_string(calendar)) do
+      [_, hm | _] -> hm
+      _ -> calendar
+    end
   end
 
   defp kind_title("db"), do: gettext("Database")
