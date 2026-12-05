@@ -60,8 +60,8 @@ defmodule QPBX.Provisioning.Ht8xx do
       transport: "2",
       nat: "2",
       srtp: "1",
-      # As the phones (`QPBX.Provisioning.Grandstream`): back within 5 minutes after Kamailio restarts.
-      register_every: "5",
+      # As the phones (`QPBX.Provisioning.Grandstream`): back within a minute after Kamailio restarts.
+      register_every: "2",
       mwi: "1",
       random_sip_port: "1",
       random_rtp_port: "1",

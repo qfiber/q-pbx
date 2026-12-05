@@ -1004,7 +1004,10 @@ Kamailio gets its real config.
   change and a restart). It restarts after a fetch that changes its settings. Port 2 answered
   the echo test too. The echo test now says what it is (FreeSWITCH's "After the tone, I will
   echo your audio back to you."), then one beep, instead of 6 s of beeps. Heard on port 1 with
-  its first word cut, so it now starts 1 s after the answer instead of 0.3 s. Next: a fax through it (needs a fax machine on a port).
+  its first word cut, so it now starts 1 s after the answer instead of 0.3 s. After pre.37
+  restarted Kamailio the adapter was unreachable until its next registration refresh (2.5
+  minutes: it ignores the closed TLS connection), so Grandstream phones and adapters now
+  register every 2 minutes instead of 5. Next: a fax through it (needs a fax machine on a port).
 - The first public release on GitHub (the install command on the site and in the README needs
   it): waits for D-8, the voice prompts' license.
 

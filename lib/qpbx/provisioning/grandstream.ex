@@ -70,10 +70,10 @@ defmodule QPBX.Provisioning.Grandstream do
       {"P84", "20"},
       {"P33", d.voicemail_code || "*97"},
       {"P99", "1"},
-      # Register every 5 minutes (P32, in minutes; the phone's default is 60): a phone on TLS
+      # Register every 2 minutes (P32, in minutes; the phone's default is 60): a phone on TLS
       # does not notice its connection is gone when Kamailio restarts (an upgrade), and is back
-      # at its next registration.
-      {"P32", "5"}
+      # at its next refresh, about half that (seen on an HT802: 2.5 minutes at 5).
+      {"P32", "2"}
     ] ++ fetching(d, base_url) ++ time_and_language(d.tenant) ++ keys(d.device)
   end
 

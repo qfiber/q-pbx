@@ -63,7 +63,7 @@ defmodule QPBX.ProvisioningTest do
           {"P34", d.password},
           {"P47", d.tenant.sip_domain <> ":5061"},
           {"P130", "2"},
-          {"P32", "5"},
+          {"P32", "2"},
           {"P33", "*97"},
           {"P99", "1"},
           {"P212", "2"},

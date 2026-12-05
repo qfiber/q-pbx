@@ -34,8 +34,9 @@ MAC (429) before this, and does not log those (a flood would fill the table).
 **Templates:** `Grandstream` writes the P-value XML (`<gs_provision>`, `cfg<mac>.xml`), which
 the phone applies without a reboot: account 1 is the device's extension (its login and kept
 password) on the organization's SIP domain over TLS 5061 with SRTP offered, NAT keep-alive every
-20 s, registration every 5 minutes (a TLS phone does not notice Kamailio restarting), the
-organization's voicemail code and MWI, and the config server with the phone's own
+20 s, registration every 2 minutes (a TLS phone does not notice Kamailio restarting and is back
+at its next refresh, about a minute), the organization's voicemail code and MWI, and the config
+server with the phone's own
 password. P-values checked against a GRP2612G's exported configuration (firmware 1.0.9.78);
 the module lists them. The organization's time zone as a POSIX rule (P64, `PosixTz` from the
 system tzdata, written the way the phone writes its own), the organization's language (P1362,
@@ -46,7 +47,7 @@ exporting a GRP2612G's configuration before and after changing keys, time and la
 
 An analog adapter (kind `ata`; `Ht8xx`, HT801 and HT802) gets one config for its ports: each
 port with a device is its account (login, kept password, the organization's domain over TLS
-5061, SRTP offered, keep-alive NAT, registration every 5 minutes, MWI, random SIP and RTP
+5061, SRTP offered, keep-alive NAT, registration every 2 minutes, MWI, random SIP and RTP
 ports) with the fax-safe settings (A-law then u-law only, T.38 with a re-INVITE on the fax
 tone, a fixed low jitter buffer, no silence suppression); a port without a device is switched
 off (an account left from an earlier provider stops registering). The adapter sends its fetch
