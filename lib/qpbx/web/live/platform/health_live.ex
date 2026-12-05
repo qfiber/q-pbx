@@ -91,7 +91,7 @@ defmodule QPBX.Web.Platform.HealthLive do
 
       <div id="server" class="card bg-base-100 p-5">
         <.section title={gettext("Server")} icon="hero-server">
-          <dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
+          <dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[11rem_1fr]">
             <dt class="text-muted">{gettext("System")}</dt>
             <dd dir="ltr">{@system.os} · Linux {@system.kernel}</dd>
             <dt class="text-muted">{gettext("Up for")}</dt>
@@ -104,7 +104,7 @@ defmodule QPBX.Web.Platform.HealthLive do
             <dt class="text-muted">{gettext("Memory")}</dt>
             <dd id="memory">{memory(@system.memory)}</dd>
           </dl>
-          <dl class="mt-2 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]" id="versions">
+          <dl class="mt-2 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[11rem_1fr]" id="versions">
             <%= for {name, label} <- [freeswitch: "FreeSWITCH", kamailio: "Kamailio", postgresql: "PostgreSQL"] do %>
               <dt class="text-muted">{label}</dt>
               <dd dir="ltr" id={"version-#{name}"}>{@versions[name] || "—"}</dd>

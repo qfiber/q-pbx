@@ -77,7 +77,7 @@ try {
   await snap(anon, "login-ar", "desktop", "light");
 
   const admin = await signIn(adminLink);
-  for (const path of ["/platform", "/platform/health", "/platform/tenants", "/platform/tenants/new", `/platform/tenants/${S.tenant}`, "/platform/numbers", "/platform/numbering", "/platform/trunks", "/platform/plans", "/platform/admins", "/platform/protection", "/platform/alerts", "/platform/audit", "/platform/settings", "/platform/emails?kind=alert_raised&locale=en"]) {
+  for (const path of ["/platform", "/platform/health", "/platform/health/backups", "/platform/calls", "/platform/tenants", "/platform/tenants/new", `/platform/tenants/${S.tenant}`, "/platform/numbers", "/platform/numbering", "/platform/trunks", "/platform/plans", "/platform/admins", "/platform/protection", "/platform/alerts", "/platform/audit", "/platform/settings", "/platform/emails?kind=alert_raised&locale=en"]) {
     await admin.goto(base + path, { waitUntil: "networkidle0" });
     const name = "platform" + path.replace(/\?.*$/, "").replace("/platform", "").replace(S.tenant, "one").replace(/\//g, "-");
     await snap(admin, name, "desktop", "light");
@@ -92,7 +92,7 @@ try {
   }
 
   const user = await signIn(userLink);
-  for (const path of ["/app", "/app/extensions", "/app/users", "/app/me", "/app/routes", "/app/dial-rules", "/app/calls", `/app/calls/${S.call}`, "/app/api-keys", "/app/account"]) {
+  for (const path of ["/app", "/app/extensions", "/app/users", "/app/me", "/app/routes", "/app/dial-rules", "/app/live-calls", "/app/calls", `/app/calls/${S.call}`, "/app/api-keys", "/app/account"]) {
     await user.goto(base + path, { waitUntil: "networkidle0" });
     const name = "tenant" + path.replace("/app", "").replace(/\//g, "-");
     await snap(user, name, "desktop", "light");
