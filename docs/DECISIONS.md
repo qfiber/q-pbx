@@ -7,7 +7,9 @@ Newest first. Each entry: date, what, why, alternatives rejected.
 What: FreeSWITCH's calls carry `sip_invite_domain`: a phone sees the caller at the organization's
 SIP domain; a registration trunk the registrar's host (the domain it registers in); an IP trunk
 the server's service IPv4 address. An IPv6 trunk keeps FreeSWITCH's own for now: FreeSWITCH
-needs an IPv6 address in brackets, and a dial string cannot carry them.
+needs an IPv6 address in brackets, and a dial string cannot carry them. The request line and To
+of a carrier's leg name the carrier too (its first address, or the registrar), with Kamailio
+reached through `sip_route_uri`, as phones' legs already were.
 Why: the From and Remote-Party-ID said `127.0.0.1`, FreeSWITCH's own address.
 Rejected: the organization's domain towards carriers (a carrier checking the From host expects
 the address it knows us by, or its own domain); rewriting the From in Kamailio (dialogs would

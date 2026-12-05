@@ -22,9 +22,8 @@ defmodule QPBX.Telephony.Router do
       device_extension: 2,
       ring_group: 2,
       outside_caller_id: 2,
-      carrier_profile: 1,
       carrier_from: 1,
-      leg: 2
+      carrier_leg: 3
     ]
 
   alias QPBX.Core.Numbers
@@ -319,7 +318,7 @@ defmodule QPBX.Telephony.Router do
 
     %{
       op: :dial,
-      dial: leg(vars, "sofia/#{carrier_profile(trunk)}/#{number}@127.0.0.1:5060"),
+      dial: carrier_leg(vars, trunk, number),
       timeout: 60,
       trunk_call: meta,
       # Its trunk's own settings (a fax's T.38 mode and ECM).

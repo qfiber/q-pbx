@@ -18,4 +18,15 @@ defmodule QPBX.Telephony.RouterCarrierFromTest do
     reg = %{auth_mode: "registration", addresses: [%{host: "2001:db8::50"}]}
     assert Helpers.carrier_from(reg) == %{}
   end
+
+  test "a carrier's leg names the carrier (with its port when not 5060); an IPv6 one Kamailio" do
+    v4 = %{auth_mode: "ip", addresses: [%{host: "198.51.100.9", port: 5090}]}
+    v6 = %{auth_mode: "ip", addresses: [%{host: "2001:db8::50", port: 5060}]}
+
+    assert Helpers.carrier_leg(%{}, v4, "+15551234567") ==
+             "[sip_route_uri=sip:127.0.0.1:5060]sofia/qpbx/+15551234567@198.51.100.9:5090"
+
+    assert Helpers.carrier_leg(%{}, v6, "+15551234567") ==
+             "[]sofia/qpbx6/+15551234567@127.0.0.1:5060"
+  end
 end

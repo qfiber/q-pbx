@@ -264,7 +264,7 @@ defmodule QPBX.Telephony.Router.Extensions do
           else: caller.external || first_did(t)
 
       [
-        leg(
+        carrier_leg(
           %{
             "sip_h_X-QPBX-Trunk-Edge" => trunk.edge_id,
             "sip_h_X-QPBX-Tenant" => t.tenant.id,
@@ -274,7 +274,8 @@ defmodule QPBX.Telephony.Router.Extensions do
             "qpbx_callee" => number
           }
           |> Map.merge(carrier_from(trunk)),
-          "sofia/#{carrier_profile(trunk)}/#{Numbers.carrier_number(route, number)}@127.0.0.1:5060"
+          trunk,
+          Numbers.carrier_number(route, number)
         )
       ]
     else

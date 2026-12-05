@@ -312,7 +312,10 @@ defmodule QPBX.Telephony.RouterTest do
       reg =
         trunk("partner", 1,
           auth_mode: "registration",
-          addresses: [%{host: "sip.carrier.example"}, %{host: "sip2.carrier.example"}]
+          addresses: [
+            %{host: "sip.carrier.example", port: 5060},
+            %{host: "sip2.carrier.example", port: 5060}
+          ]
         )
 
       ctx =
@@ -322,7 +325,10 @@ defmodule QPBX.Telephony.RouterTest do
         )
 
       a = from_phone("102", ctx)
-      assert a.dial =~ "sip_invite_domain=sip.carrier.example]"
+      # The From, the request line and the To name the registrar; Kamailio takes it from there.
+      assert a.dial =~
+               "sip_invite_domain=sip.carrier.example,sip_route_uri=sip:127.0.0.1:5060]sofia/qpbx/+972501234567@sip.carrier.example"
+
       # The dial leaves a carrier's leg as planned (only phones' legs are rebuilt).
       assert Router.refresh_device_legs(a.dial) == a.dial
 

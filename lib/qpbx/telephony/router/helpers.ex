@@ -27,6 +27,30 @@ defmodule QPBX.Telephony.Router.Helpers do
   # FreeSWITCH's profile for a carrier: its media in the carrier's address family.
   def carrier_profile(trunk), do: if(Trunk.ipv6?(trunk), do: "qpbx6", else: "qpbx")
 
+  # A carrier's leg: the request line and To name the carrier (its first address, or a
+  # registration trunk's registrar); FreeSWITCH sends it to Kamailio (`sip_route_uri`), which
+  # picks the address and moves to the next on failure. An IPv6 trunk is dialled at Kamailio's
+  # own address (its host would need brackets, which a dial string cannot carry).
+  def carrier_leg(vars, trunk, number) do
+    case carrier_host(trunk) do
+      nil ->
+        leg(vars, "sofia/#{carrier_profile(trunk)}/#{number}@127.0.0.1:5060")
+
+      host ->
+        leg(Map.put(vars, "sip_route_uri", "sip:127.0.0.1:5060"), "sofia/qpbx/#{number}@#{host}")
+    end
+  end
+
+  defp carrier_host(%{addresses: [first | _]} = trunk) do
+    cond do
+      Trunk.ipv6?(trunk) -> nil
+      first.port in [nil, 5060] -> first.host
+      true -> "#{first.host}:#{first.port}"
+    end
+  end
+
+  defp carrier_host(_trunk), do: nil
+
   # The From (and Remote-Party-ID) host towards a carrier, instead of FreeSWITCH's loopback
   # address: a registration trunk's registrar (the domain it registers in), else the service
   # IPv4 address. None known (no service address set): FreeSWITCH's own.

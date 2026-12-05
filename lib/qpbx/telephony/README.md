@@ -81,8 +81,11 @@ as `sip:<number>@<domain>`, not FreeSWITCH's loopback address. A carrier leg set
 registrar's host for a registration trunk (the domain it registers in), else to the service
 IPv4 address (`QPBX.Telephony.Service`'s `ips`, from `QPBX_SERVICE_IPS`; none set: FreeSWITCH's
 own). An IPv6 trunk keeps FreeSWITCH's own: FreeSWITCH needs an IPv6 address in brackets, which
-a dial string cannot carry. `refresh_device_legs/1` leaves a carrier's leg (it has
-`X-QPBX-Trunk-Edge`) as planned.
+a dial string cannot carry. A carrier's leg (`Router.Helpers.carrier_leg/3`) names the carrier
+in the request line and To (its first address with the port when not 5060, or a registration
+trunk's registrar) and reaches Kamailio through `sip_route_uri`; Kamailio picks the address and
+fails over as before. An IPv6 trunk is still dialled at `127.0.0.1:5060` (brackets again).
+`refresh_device_legs/1` leaves a carrier's leg (it has `X-QPBX-Trunk-Edge`) as planned.
 Every dial rebuilds its device legs from the phones' state then (`Router.refresh_device_legs/1`):
 a mobile app woken after the call was planned registers in between. Edge's report updates the
 table before it tells a waiting call the phone registered.

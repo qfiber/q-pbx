@@ -542,7 +542,8 @@ defmodule QPBX.Telephony.ESLTest do
       assert "export qpbx_direction=internal" in tags and "set qpbx_direction=outbound" in tags
       assert dial =~ "qpbx_direction=outbound" and dial =~ "qpbx_trunk_id=#{trunk.id}"
       assert dial =~ "{execute_on_answer='sched_hangup +300 ALLOTTED_TIMEOUT'}"
-      assert dial =~ "sofia/qpbx/+97227654321@127.0.0.1:5060"
+      # The request line names the carrier; Kamailio is reached through sip_route_uri.
+      assert dial =~ "sip_route_uri=sip:127.0.0.1:5060]sofia/qpbx/+97227654321@192.0.2.99"
 
       # Talk time is recorded when the carrier call ends.
       event(fs, %{"Event-Name" => "CHANNEL_BRIDGE", "Unique-ID" => "call-7"})
@@ -1056,7 +1057,7 @@ defmodule QPBX.Telephony.ESLTest do
       # Trunk A (mode t38, ECM): its carrier fails.
       {cmd, u1} = place.()
       assert cmd =~ "fax_enable_t38_request=true" and cmd =~ "fax_use_ecm=true"
-      assert cmd =~ "fax_ident=+97239990003" and cmd =~ "sofia/qpbx/+972521234567@127.0.0.1:5060"
+      assert cmd =~ "fax_ident=+97239990003" and cmd =~ "sofia/qpbx/+972521234567@192.0.2.91"
       assert cmd =~ ~r/&txfax\(.*\.tif\)$/
 
       event(fs, %{
