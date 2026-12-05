@@ -169,7 +169,8 @@ signed-in page and kept current through `NotificationsChanged`). `on_mount` gath
 layout needs (locale, account, bell count, idle timeout) into `@shell`; every signed-in page
 renders `<Layouts.app flash={@flash} {@shell}>`. `Account.NotificationsLive` (`/app/notifications`,
 `/platform/notifications`): the person's notifications (read, acknowledge) and settings
-(channels per category, quiet hours, time zone). `Account.AlertsLive` (`/app/alerts` tenant
+(channels per category, quiet hours, time zone); a user reaches it under Me, a platform admin
+next to My account (it is theirs, not the platform's). `Account.AlertsLive` (`/app/alerts` tenant
 admins, `/platform/alerts`): alerts with filters, acknowledge, resolve, who was told and resend,
 a test notification, shared recipients and alert webhooks; platform: mandatory categories.
 `AlertAckController`: `GET /alerts/ack/:link` (a page with a button: mail scanners open links)

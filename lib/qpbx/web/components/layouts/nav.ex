@@ -54,6 +54,16 @@ defmodule QPBX.Web.Layouts.Nav do
         <.icon name="hero-user-circle" class="side-icon" />
         <span>{gettext("My account")}</span>
       </.link>
+      <%!-- A user's are under Me; a platform admin's are their own, not the platform's. --%>
+      <.link
+        :if={match?(%QPBX.Core.PlatformAdmin{}, @current_account)}
+        navigate={~p"/platform/notifications"}
+        class="side-link"
+        id="nav-notifications"
+      >
+        <.icon name="hero-bell" class="side-icon" />
+        <span>{gettext("Notifications")}</span>
+      </.link>
       <.link href={~p"/logout"} method="delete" class="side-link" id="logout">
         <.icon name="hero-arrow-right-start-on-rectangle" class="side-icon rtl:rotate-180" />
         <span>{gettext("Log out")}</span>
@@ -151,8 +161,7 @@ defmodule QPBX.Web.Layouts.Nav do
          {gettext("Settings"), ~p"/platform/settings", "nav-settings", "hero-cog-6-tooth"},
          {gettext("Emails"), ~p"/platform/emails", "nav-emails", "hero-envelope"},
          {gettext("Platform admins"), ~p"/platform/admins", "nav-admins", "hero-user-group"},
-         {gettext("API keys"), ~p"/platform/api-keys", "nav-api-keys", "hero-key"},
-         {gettext("Notifications"), ~p"/platform/notifications", "nav-notifications", "hero-bell"}
+         {gettext("API keys"), ~p"/platform/api-keys", "nav-api-keys", "hero-key"}
        ]}
     ]
   end
