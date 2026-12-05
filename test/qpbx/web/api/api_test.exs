@@ -232,6 +232,18 @@ defmodule QPBX.Web.ApiTest do
       assert doc["components"]["schemas"]["Extension"]
     end
 
+    test "for one kind of key: only what it may call", %{conn: conn} do
+      tenant = conn |> get(~p"/v1/openapi.json?for=tenant") |> json_response(200)
+      platform = conn |> get(~p"/v1/openapi.json?for=platform") |> json_response(200)
+      assert tenant["paths"]["/v1/extensions"]
+      refute tenant["paths"]["/v1/platform-settings"] || tenant["paths"]["/v1/backups/{kind}/run"]
+      assert platform["paths"]["/v1/platform-settings"]
+      refute platform["paths"]["/v1/extensions"]
+
+      html = conn |> get(~p"/v1/docs?for=tenant") |> html_response(200)
+      assert html =~ ~s(data-spec="/v1/openapi.json?for=tenant")
+    end
+
     test "the explorer is served by the app under the portal's CSP", %{conn: conn} do
       conn = get(conn, ~p"/v1/docs")
       html = html_response(conn, 200)

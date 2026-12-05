@@ -85,7 +85,14 @@ defmodule QPBX.Web.Account.ApiKeysLive do
           {gettext(
             "Keys let your own programs use the REST API. Each key has scopes and an expiry; revoke a key to stop it at once."
           )}
-          <.link href={~p"/v1/docs"} class="link">{gettext("API explorer")}</.link>
+          <.link
+            href={
+              ~p"/v1/docs?#{[for: if(@current_scope.kind == :tenant, do: "tenant", else: "platform")]}"
+            }
+            class="link"
+          >
+            {gettext("API explorer")}
+          </.link>
         </:subtitle>
       </.header>
 

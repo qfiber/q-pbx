@@ -2,12 +2,15 @@ defmodule QPBX.Web.Api.SpecHTML do
   @moduledoc false
   use QPBX.Web, :html
 
+  defp spec_query(nil), do: []
+  defp spec_query(audience), do: [for: audience]
+
   def docs(assigns) do
     ~H"""
     <main
       class="mx-auto max-w-5xl px-4 py-8"
       id="api-explorer"
-      data-spec={~p"/v1/openapi.json"}
+      data-spec={~p"/v1/openapi.json?#{spec_query(@for)}"}
       data-label-send={gettext("Send")}
       data-label-response={gettext("Response")}
       data-label-body={gettext("Request body (JSON)")}
@@ -21,7 +24,7 @@ defmodule QPBX.Web.Api.SpecHTML do
         {gettext(
           "Try the API with a key from the portal (API keys page). The key stays in this page and is sent only to this server."
         )}
-        <a href={~p"/v1/openapi.json"} class="link" dir="ltr">openapi.json</a>
+        <a href={~p"/v1/openapi.json?#{spec_query(@for)}"} class="link" dir="ltr">openapi.json</a>
       </p>
       <label class="mt-4 block">
         <span class="text-sm font-medium">{gettext("API key")}</span>

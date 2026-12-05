@@ -211,7 +211,7 @@ defmodule QPBX.Web.Layouts.Nav do
          [
            {gettext("Webhooks"), ~p"/app/webhooks", "nav-webhooks", "hero-bolt"},
            {gettext("API keys"), ~p"/app/api-keys", "nav-api-keys", "hero-key"},
-           {gettext("API explorer"), ~p"/v1/docs", "nav-api-docs", "hero-code-bracket"}
+           {gettext("API explorer"), ~p"/v1/docs?for=tenant", "nav-api-docs", "hero-code-bracket"}
          ]}
       ]
     else

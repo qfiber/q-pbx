@@ -6,11 +6,12 @@ defmodule QPBX.Web.Api.Spec do
   """
   alias QPBX.Web.Api.Schemas
 
-  def document do
+  @doc "The document; with `:tenant` or `:platform`, only the operations that kind of key may call."
+  def document(audience \\ nil) do
     {paths, schemas} =
       QPBX.Web.Router
       |> Phoenix.Router.routes()
-      |> Enum.filter(&(String.starts_with?(&1.path, "/v1/") and &1.plug not in unkeyed()))
+      |> Enum.filter(&(String.starts_with?(&1.path, "/v1/") and for?(&1, audience)))
       |> Enum.reduce({%{}, %{}}, &add_route/2)
 
     {_ref, schemas} = extract(Schemas.error(), schemas)
@@ -38,6 +39,11 @@ defmodule QPBX.Web.Api.Spec do
       },
       security: [%{apiKey: []}]
     }
+  end
+
+  defp for?(route, audience) do
+    route.plug not in unkeyed() and
+      (audience == nil or route.plug.operation(route.plug_opts).audience in [:any, audience])
   end
 
   @doc "`/v1` controllers outside the key pipeline: the document itself and audio links."
