@@ -266,6 +266,15 @@ try:
         ea, eb = done(a102), done(b102)
         check("tenant B: 101 calls 102, answered by tenant B's 102 only", r == "200" and eb == 0 and ea != 0, f"{r}, answer exits {ea}, {eb}")
 
+        # A text message, even one that looks in-dialog (a To tag), never reaches FreeSWITCH.
+        msg = (f"MESSAGE sip:102@{A} SIP/2.0\r\nVia: SIP/2.0/UDP 127.0.0.86:5099;branch=z9hG4bK-m{RUN}\r\n"
+               f"Max-Forwards: 70\r\nFrom: <sip:101@{A}>;tag=a1\r\nTo: <sip:102@{A}>;tag=b2\r\n"
+               f"Call-ID: m-{RUN}\r\nCSeq: 1 MESSAGE\r\nContent-Type: text/plain\r\nContent-Length: 2\r\n\r\nhi")
+        py = ("import socket,sys\ns=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)\ns.bind(('127.0.0.86',5099))\n"
+              "s.settimeout(5)\ns.sendto(sys.stdin.buffer.read(),('127.0.0.1',5060))\nprint(s.recv(4096).split(b'\\r\\n')[0].decode())")
+        got = lab.run(SSH, f"python3 -c {shlex.quote(py)}", input=msg).stdout.strip()
+        check("a text message inside a call is refused at the edge (405)", got.startswith("SIP/2.0 405"), got)
+
         # An extension and its phone added through the API ring at once: no reload, no restart.
         st, ext = api("POST", "/v1/extensions", {"number": "105", "name": "From the API"})
         st2, dev = api("POST", f"/v1/extensions/{(ext or {}).get('data', {}).get('id')}/devices", {"label": "", "kind": "softphone"})

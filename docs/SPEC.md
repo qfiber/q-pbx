@@ -42,7 +42,7 @@ Version 1.0 is deliberately small, and it goes live with one real tenant before 
 | Database | PostgreSQL |
 | Hosting | qFiber's own servers and IP space; Debian 13, native install with an automated installer (Ansible underneath) |
 | Reliability | Single server first, then a standby server in another location (two sites, no floating IP; decided 2026-12-03) |
-| Scale target | Under 500 extensions in version 1, designed to grow |
+| Scale target | Under 500 extensions in version 1; the design target is 100,000 devices, on a clustered SIP edge (decided 2026-12-05; the cluster design is still to write) |
 | Portal languages | English and Arabic (full RTL) |
 | First phone brand | Grandstream |
 | Desktop and mobile app | Meow (existing qFiber product) |
@@ -150,7 +150,7 @@ Version 1 runs on a single Debian 13 server, installed natively with Ansible and
 
 - **OS:** Debian 13 (moved from Debian 12 on 2026-12-02; FreeSWITCH's own CI targets it from 1.11).
 - **Ansible roles:** `kamailio`, `freeswitch`, `qpbx_app`, `nginx`, `certificates`, `postgres`, `storage`, `nftables`, `hardening`, `monitoring`. One playbook builds a full server; the inventory lists one host in every group.
-- **Packages built in CI:** a FreeSWITCH package with only the modules Q-PBX uses (sofia, xml\_curl, event\_socket, spandsp, conference, callcenter, opus), and the Elixir app as a `mix release` package. Built once, installed the same everywhere.
+- **Packages built in CI:** a FreeSWITCH package with only the modules Q-PBX uses (sofia, xml\_curl, event\_socket, spandsp, opus; conference and callcenter added with conference rooms and queues), and the Elixir app as a `mix release` package. Built once, installed the same everywhere.
 - **systemd units** for every service, logs in journald.
 - **Docker:** not used in production. Used in CI for integration tests, and later for a one-command demo with the open source release.
 
@@ -791,4 +791,5 @@ The order after 1.0 can change with what paying tenants ask for first. Direct AP
   AWS KMS for the master key (done) and S3 backups (done).
 - SMS and WhatsApp messaging.
 - Custom tenant domains.
-- Active/active clustering and geo-redundancy beyond 500 extensions.
+- Active/active clustering and geo-redundancy beyond 500 extensions, towards 100,000 devices
+  (decided 2026-12-05).

@@ -209,6 +209,12 @@ request_route {
   if (!route(FROM_CORE_ADDR)) {
     route(PROTECT);
     remove_hf_re("^X-QPBX-");
+    # No text messages, inside a call either: Q-PBX has none, and FreeSWITCH's handling of
+    # them is where a past remote code flaw lived (CVE-2026-116779).
+    if (is_method("MESSAGE")) {
+      sl_send_reply("405", "Method Not Allowed");
+      exit;
+    }
   }
 
   # Subscriptions (and their in-dialog refreshes) and presence publications end here.

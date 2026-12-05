@@ -981,8 +981,14 @@ Kamailio gets its real config.
 
 ## In progress
 
-- 4-29 Go-live: production runs the release bundles (v0.1.0-pre.36 since 2026-12-05); watching
+- 4-29 Go-live: production runs the release bundles (v0.1.0-pre.39 since 2026-12-05); watching
   it. A test fax in production is still to do (not possible yet).
+- FreeSWITCH hardening (2026-12-05): a daily CI check for new FreeSWITCH releases and security
+  advisories (`scripts/check_freeswitch.sh`; all 40 published are fixed in our 1.11.4), SIP
+  MESSAGE refused at Kamailio (405, inside calls too; checked by the call suite), and
+  mod_conference, mod_callcenter and mod_local_stream no longer built or loaded. Lab: the call
+  suite 60/60 (with the MESSAGE check), the IPv6 check 17/17, the three modules gone from the
+  server.
 - The From towards carriers: a registration trunk's registrar, an IP trunk the service IPv4
   address (an IPv6 trunk unchanged: no brackets in a dial string), instead of FreeSWITCH's `127.0.0.1`; the dial no longer rebuilds a carrier's leg
   as if it were a phone's (it overwrote that From). Lab: call suite 59/59, IPv6 check 17/17.
@@ -1487,6 +1493,9 @@ Kamailio gets its real config.
 - After 1.0: phone auto-provisioning (Grandstream first), each call's path and reports, queues
   and conferencing, email-to-fax (the README's list).
 - Breached-password checks through an outside provider (later).
+- The cluster design for 100,000 devices (decided 2026-12-05, `DECISIONS.md`): shared
+  registrations (DMQ or Valkey), an edge tier holding phone connections, phones with a second
+  server; and a load test of Opus to A-law transcoding to size media servers.
 - Later phases: the spec's additions (more MFA kinds, OIDC sign-in, an MCP server, AI).
 
 ## Phase 5 task breakdown (approved 2026-12-04)

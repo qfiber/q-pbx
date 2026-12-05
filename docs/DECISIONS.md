@@ -2,6 +2,24 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-05: Design target 100,000 devices; FreeSWITCH kept and hardened
+
+What: the system is to grow to 100,000 devices. That needs a clustered SIP edge: Kamailio nodes
+sharing registrations (DMQ replication or Valkey, to be chosen in the cluster design), calls
+reaching a phone through the node that holds its connection, and phones with a second server.
+Until then registrations stay in Kamailio's memory with a copy in PostgreSQL (2026-12-04).
+Why: availability and scale are the product's core; at that size, writing every refresh to the
+main database is the limit, and a NAT'd phone on TLS can only be reached over its own
+connection, so storing registrations elsewhere alone does not give failover.
+FreeSWITCH stays, without the paid FreeSWITCH Advantage: we build it from source, so a fix can
+be applied the day it is published. A daily CI job (`scripts/check_freeswitch.sh`) fails on a
+newer release or an advisory our version does not fix; Kamailio refuses SIP MESSAGE (405), in a
+call too, since Q-PBX has none and FreeSWITCH's handling of it held a remote code flaw
+(CVE-2026-116779); mod_conference, mod_callcenter and mod_local_stream are no longer built or
+loaded (unused; the first two return with conference rooms and queues).
+Rejected: FreeSWITCH Advantage (cost); replacing FreeSWITCH (months of work, and the
+alternatives have their own advisories).
+
 ## 2026-12-05: The From host towards carriers and phones
 
 What: FreeSWITCH's calls carry `sip_invite_domain`: a phone sees the caller at the organization's
