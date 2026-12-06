@@ -1023,8 +1023,14 @@ Kamailio gets its real config.
   edge). `ci/cell/test.py`: 29 of 29 (a call between phones on two edges; failed logins split
   across the edges ban on both). A single server renders as before apart from the failed-login
   table (lab: protection 32 of 32, calls 30 of 30 with the new Kamailio and app; 707 tests).
-  Found on the way: the app's HTTPS redirect answered the edges' reports with 307. Next: the
-  firewall helper on edge servers, phones provisioned with two servers, SRV records.
+  Found on the way: the app's HTTPS redirect answered the edges' reports with 307. Then: the app
+  keeps the firewall sets of the servers without it (edge, data, witness) through their own
+  qpbx-fwd over SSH (a key that runs only `qpbx-fwd -relay`); provisioned Grandstream phones get
+  both edges (P48 outbound proxy site A, P20047 backup site B; the SIP server stays the tenant's
+  domain). `ci/cell/test.py`: 32 of 32 (a block on the edge and witness in 4 s; the relay key
+  refused anything else). Lab: whole playbook, protection 32 of 32; 710 tests. Not yet: a backup
+  outbound proxy for HT8xx adapters (their number to be read from the adapter), P48 and P20047 on
+  a real phone, SRV records, the edge load test across two edges.
 - 4-29 Go-live: production runs the release bundles (v0.1.0-pre.41 since 2026-12-06); watching
   it. A test fax in production is still to do (not possible yet).
 - FreeSWITCH hardening (2026-12-05): a daily CI check for new FreeSWITCH releases and security

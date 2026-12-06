@@ -1,0 +1,80 @@
+# A cell: the app keeps the firewall sets of the servers without the app (edge, data, witness)
+# equal to the database through their own qpbx-fwd, over SSH. The app servers' key may only run
+# `qpbx-fwd -relay` (one request to the local helper, which validates it as any other), as
+# qpbx-relay, from the app servers' addresses.
+- name: An SSH key for the firewall helpers, on the first app server
+  ansible.builtin.shell: |
+    set -e
+    install -d -m 0700 /etc/qpbx/fwd-ssh
+    ssh-keygen -q -t ed25519 -N "" -C "qpbx-fwd-relay@{{ qpbx_app_hosts[0] }}" -f /etc/qpbx/fwd-ssh/id_ed25519
+  args:
+    creates: /etc/qpbx/fwd-ssh/id_ed25519
+  delegate_to: "{{ qpbx_app_hosts[0] }}"
+  run_once: true
+
+- name: Read the key
+  ansible.builtin.slurp:
+    src: "/etc/qpbx/fwd-ssh/{{ item }}"
+  loop: [id_ed25519, id_ed25519.pub]
+  register: nftables_relay_key
+  delegate_to: "{{ qpbx_app_hosts[0] }}"
+  run_once: true
+  no_log: true
+
+- name: The key on every app server
+  when: "'app' in qpbx_roles"
+  block:
+    - name: Its folder
+      ansible.builtin.file:
+        path: /etc/qpbx/fwd-ssh
+        state: directory
+        owner: qpbx
+        group: qpbx
+        mode: "0700"
+
+    - name: The key, readable by the app only
+      ansible.builtin.copy:
+        dest: "/etc/qpbx/fwd-ssh/{{ item.item }}"
+        content: "{{ item.content | b64decode }}"
+        owner: qpbx
+        group: qpbx
+        mode: "0600"
+      loop: "{{ nftables_relay_key.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      no_log: true
+
+    - name: The other servers' host keys
+      ansible.builtin.shell: |
+        set -o pipefail
+        f=/etc/qpbx/fwd-ssh/known_hosts
+        touch "$f" && chown qpbx:qpbx "$f" && chmod 0600 "$f"
+        for ip in {{ qpbx_fwd_remote_ips | join(' ') }}; do
+          if ! ssh-keygen -F "$ip" -f "$f" >/dev/null; then
+            ssh-keyscan -t ed25519 "$ip" | grep -v '^#' >> "$f"
+            echo added
+          fi
+        done
+      args:
+        executable: /bin/bash
+      register: nftables_relay_known
+      changed_when: "'added' in nftables_relay_known.stdout"
+
+- name: The relay account on the servers without the app
+  when: "'app' not in qpbx_roles"
+  block:
+    - name: The account (may reach qpbx-fwd's socket)
+      ansible.builtin.user:
+        name: qpbx-relay
+        system: true
+        groups: [qpbx-fwd]
+        shell: /bin/sh
+        home: /var/lib/qpbx-relay
+        create_home: true
+
+    - name: The app servers' key, for the relay only
+      ansible.posix.authorized_key:
+        user: qpbx-relay
+        key: "{{ (nftables_relay_key.results | selectattr('item', 'eq', 'id_ed25519.pub') | first).content | b64decode | trim }}"
+        key_options: restrict,command="/usr/sbin/qpbx-fwd -relay -socket /run/qpbx-fwd/fwd.sock",from="{{ qpbx_app_ips | join(',') }}"
+        exclusive: true

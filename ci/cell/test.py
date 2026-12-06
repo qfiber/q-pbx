@@ -7,7 +7,9 @@ ansible/inventories/cell). The real playbook installs them; then:
 
 0. Edges: the app drives both (JSON-RPC from the app server only); a phone registered on each
    edge (SIPp on the witness), a call from one to the other through FreeSWITCH, which sends it to
-   the edge that holds the phone; failed logins split across the edges ban on both (DMQ).
+   the edge that holds the phone; failed logins split across the edges ban on both (DMQ); a
+   firewall block reaches the servers without the app (their qpbx-fwd, over SSH); a provisioned
+   phone gets both edges.
 1. PostgreSQL: one primary under Patroni, the other server a streaming replica; the app and
    Kamailio write through the primary. Valkey: a primary, a replica, three Sentinels.
 2. Site A's data server stopped hard: site B promotes within about 30 s (PostgreSQL and
@@ -162,6 +164,38 @@ IO.puts("JSON" <> Jason.encode!(%{domain: t.sip_domain, pw: pw, reload: QPBX.Edg
           all("auth failures" in h for h in held), " | ".join(h.strip()[:120] for h in held))
 
 
+def provisioning():
+    """A provisioned phone gets both edges: site A's as its outbound proxy, site B's as the backup."""
+    xml = lab.app(APP, '''
+alias QPBX.Core
+t = Enum.find(Core.list_tenants(), &(&1.slug == "cell"))
+s = Core.scope_for(hd(Core.list_users(%Core.Scope{kind: :platform}, t)))
+e = Enum.find(Core.list_extensions(s), &(&1.number == "101"))
+{:ok, _, _} = Core.add_device(s, e, %{label: "desk", kind: "desk_phone", mac: "00:0B:82:CE:11:01"}, {:system, "ci"})
+{:ok, xml} = QPBX.Provisioning.fetch(%{mac: "000b82ce1101", password: nil, ip: "192.0.2.1", user_agent: "Grandstream GRP2612G", base_url: "https://portal.test"})
+IO.puts("JSON" <> Jason.encode!(xml))
+''')
+    want = [f"<P48>{ip_of('cell-app')}:5061</P48>", f"<P20047>{ip_of('cell-data-b')}:5061</P20047>"]
+    check("a provisioned phone gets both edges (outbound proxy and backup)", all(w in xml for w in want),
+          " ".join(re.findall(r"<P(?:47|48|20047)>[^<]*</P\d+>", xml)))
+
+
+def firewalls():
+    """The app keeps the firewall sets of the servers without it, over SSH, through their helper."""
+    lab.app(APP, '''
+{:ok, _} = QPBX.Firewall.create_entry(%{level: "platform", kind: "block", scope: "sip", cidr: "203.0.113.99", reason: "cell"}, {:system, "ci"})
+IO.puts("JSON true")
+''')
+    hosts = ["cell-data-b", "cell-witness"]
+    t = wait(lambda: all("203.0.113.99" in on(h, "nft list set inet qpbx block_sip_v4").stdout for h in hosts), 30)
+    check("a block reaches the edge and witness servers' firewalls", t is not None, f"{t:.0f} s" if t is not None else
+          on("cell-app", "journalctl -u qpbx --no-pager | grep -i firewall | tail -3").stdout)
+    key = "runuser -u qpbx -- ssh -i /etc/qpbx/fwd-ssh/id_ed25519 -o UserKnownHostsFile=/etc/qpbx/fwd-ssh/known_hosts " \
+          f"-o BatchMode=yes qpbx-relay@{ip_of('cell-data-b')} id"
+    r = on("cell-app", key + " </dev/null", timeout=20)
+    check("the app's key runs only the relay there", "uid=" not in r.stdout, (r.stdout + r.stderr).strip()[-120:])
+
+
 def wait(fn, limit):
     start = time.monotonic()
     while time.monotonic() - start < limit:
@@ -255,6 +289,8 @@ def main():
 def run(secret):
     a, b = DATA
     edges()
+    provisioning()
+    firewalls()
     # 1. The cell as installed.
     roles = {h: pg_primary(h) for h in DATA}
     check("PostgreSQL: site A primary, site B a replica", roles == {a: True, b: False}, roles)

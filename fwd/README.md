@@ -21,7 +21,14 @@ unknown JSON fields refused. The nft script is built only from canonical address
 restores that file, timed elements with the time they had left when it was saved. The first
 state format (a bare map of sets) is still read.
 
-**Flags:** `-socket`, `-table` (default `inet qpbx`), `-sets`, `-state`, `-nft`, `-mode`.
+**Flags:** `-socket`, `-table` (default `inet qpbx`), `-sets`, `-state`, `-nft`, `-mode`,
+`-relay`.
+
+**Relay (a cell):** `qpbx-fwd -relay -socket S` reads one request line from stdin, passes it to
+the helper's socket and writes its one reply line to stdout. It is the forced command of the
+account `qpbx-relay` on a cell's servers without the app: the app server's SSH key may run only
+that, from the app servers' addresses, so the app keeps those servers' sets too. The helper
+behind the socket validates the request as any other.
 
 **Tests:** `go test ./...` (unit, fake nft); `./integration_test.sh` (real nftables in a
 Debian 13 container with `CAP_NET_ADMIN`; needs podman or docker).

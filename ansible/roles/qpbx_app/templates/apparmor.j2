@@ -50,6 +50,9 @@ profile qpbx-app /opt/qpbx/erts-*/bin/beam.smp {
   {{ qpbx_tls_dir }}/tenants/*/fullchain.pem r,
   # Extra certificate authorities for outbound requests (qpbx_outbound_ca_pem).
   /etc/qpbx/outbound-ca.pem r,
+  # A cell: the key and host keys for the other servers' firewall helpers.
+  /etc/qpbx/fwd-ssh/ r,
+  /etc/qpbx/fwd-ssh/** r,
   # df (health check) opens the folders it reports on.
   / r,
   {{ qpbx_data_dir }}/ r,

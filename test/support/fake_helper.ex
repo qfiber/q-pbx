@@ -17,7 +17,7 @@ defmodule QPBX.FakeHelper do
     do:
       for(
         {set, addresses} <- :ets.tab2list(@table),
-        is_binary(set),
+        is_binary(set) and is_list(addresses),
         into: %{},
         do: {set, addresses}
       )
@@ -25,15 +25,25 @@ defmodule QPBX.FakeHelper do
   def timeouts(set),
     do: :ets.lookup(@table, {:timeouts, set}) |> Enum.map(&elem(&1, 1)) |> List.first(%{})
 
+  @doc "What a remote target (another server of the cell) was given, by set."
+  def sets(host),
+    do: for({{^host, set}, addresses} <- :ets.tab2list(@table), into: %{}, do: {set, addresses})
+
   @impl true
-  def replace(set, addresses, timeouts) do
+  def replace_all(target, requests), do: for(r <- requests, do: {elem(r, 0), replace(target, r)})
+
+  defp replace(target, {set, addresses, timeouts}) do
     case :ets.lookup(@table, :fail) do
       [{:fail, reason}] ->
         {:error, reason}
 
-      [] ->
+      [] when target == :local ->
         :ets.insert(@table, {set, addresses})
         :ets.insert(@table, {{:timeouts, set}, timeouts})
+        :ok
+
+      [] ->
+        :ets.insert(@table, {{target, set}, addresses})
         :ok
     end
   end

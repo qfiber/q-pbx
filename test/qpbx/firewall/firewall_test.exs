@@ -219,6 +219,20 @@ defmodule QPBX.FirewallTest do
       assert QPBX.FakeHelper.sets()["allow_ssh_v4"] == ["198.51.100.1"]
     end
 
+    test "a cell's servers without the app get the same sets" do
+      entry(cidr: "198.51.100.0/24", scope: "ssh")
+      old = Application.get_env(:qpbx, QPBX.Firewall)
+      Application.put_env(:qpbx, QPBX.Firewall, Keyword.put(old, :remote_hosts, ["10.0.0.3"]))
+      on_exit(fn -> Application.put_env(:qpbx, QPBX.Firewall, old) end)
+
+      assert %{errors: []} = Sync.reconcile()
+      assert QPBX.FakeHelper.sets("10.0.0.3") == QPBX.FakeHelper.sets()
+      assert QPBX.FakeHelper.sets("10.0.0.3")["allow_ssh_v4"] == ["198.51.100.0/24"]
+
+      QPBX.FakeHelper.fail_with("unreachable")
+      assert {"10.0.0.3/allow_ssh_v4", "unreachable"} in Sync.reconcile().errors
+    end
+
     test "helper errors are reported, not raised" do
       entry(cidr: "198.51.100.1", scope: "ssh")
       QPBX.FakeHelper.fail_with("nft: boom")

@@ -72,6 +72,9 @@ A single server has every role but `witness`.
   only the edges, Kamailio's JSON-RPC only the app servers, the app the edges' registration
   reports and SIP traces. The edge trusts FreeSWITCH by address, so the firewall drops a packet
   that claims a cell address on an interface that address is not routed through.
+- The app keeps the firewall sets (allow and block lists, bans) of every server without the app
+  (edge, data, witness) as it does its own, through each server's `qpbx-fwd`: over SSH, with a
+  key that may only pass one request to that helper (decided 2026-12-06).
 - Carriers get site A's edge as primary and site B's as secondary.
 
 **Media**
@@ -150,8 +153,8 @@ Each step lands with tests and a lab check, and keeps the single server working 
 2. **Roles:** the playbook and installer install by role; a single server is every role.
 3. **Data:** Patroni and etcd, Valkey with Sentinel, the witness role; failover tests.
 4. **Edge:** several edges, each with its own phones; calls to a phone through the edge holding
-   its connection (done 2026-12-06); bans and rate limits shared by DMQ; the firewall helper on
-   edge servers; phones provisioned with two servers.
+   its connection, bans shared by DMQ, the firewall helper on every server (done 2026-12-06);
+   phones provisioned with two servers.
 5. **Media:** several media servers, load-based dispatch, drain.
 6. **App:** the Elixir cluster, every app server driving every media server; files on S3.
 7. **Installer:** new cell, join tokens, `qpbx cluster`; a single server growing into a cell.

@@ -2,6 +2,20 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-06: The app keeps the other servers' firewalls over SSH
+
+What: in a cell the app's firewall sync also replaces the sets of every server without the app
+(edge, data, witness), through each server's own `qpbx-fwd`. It connects with OTP's SSH client
+as `qpbx-relay`, whose key (from the app servers' addresses only) runs nothing but
+`qpbx-fwd -relay`: one request line to the local helper, one reply back.
+Why: #5. An edge server takes SIP and HTTPS from the internet and needs the same allow and block
+lists and bans; data and witness servers had only the SSH allow list Ansible seeded. The pattern
+is the one the cell's backups use, needs no new listening port, and the helper still validates
+every request.
+Rejected (owner's choice): `qpbx-fwd` listening on TCP with a token (the helper on the network,
+the token in the clear until step 7); each server pulling its sets from a database view (a new
+agent and a delay).
+
 ## 2026-12-06: A cell's edges each keep their own phones; bans shared by DMQ
 
 What: in a cell every edge keeps the registrations of the phones connected to it, and the app

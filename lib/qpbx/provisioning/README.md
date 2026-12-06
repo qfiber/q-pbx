@@ -37,7 +37,12 @@ password) on the organization's SIP domain over TLS 5061 with SRTP offered, NAT 
 20 s, registration every 2 minutes (a TLS phone does not notice Kamailio restarting and is back
 at its next refresh, about a minute), the organization's voicemail code and MWI, and the config
 server with the phone's own
-password. P-values checked against a GRP2612G's exported configuration (firmware 1.0.9.78);
+password. In a cell with two edges (`config :qpbx, QPBX.Provisioning, edges:`,
+`QPBX_PHONE_EDGES`, site A's first; Ansible's `qpbx_edge_public` per edge) the phone also gets
+P48 outbound proxy (the first edge) and P20047 backup outbound proxy (the second), both on 5061;
+the SIP server stays the organization's domain, which tells the edge the tenant (those two
+numbers from Sangoma's endpoint manager templates, not yet checked on a phone). HT8xx adapters
+get no backup yet. P-values checked against a GRP2612G's exported configuration (firmware 1.0.9.78);
 the module lists them. The organization's time zone as a POSIX rule (P64, `PosixTz` from the
 system tzdata, written the way the phone writes its own), the organization's language (P1362,
 `en` or `ar`). Keys (`Core.DeviceKey`, positions 1 to 16): a device whose keys were never set

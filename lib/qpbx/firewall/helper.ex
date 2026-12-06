@@ -3,16 +3,39 @@ defmodule QPBX.Firewall.Helper do
   Client for `qpbx-fwd`. The adapter is configured with `config :qpbx, QPBX.Firewall,
   helper: module`: `QPBX.Firewall.Helper.Socket` in production, a fake in tests, and
   `QPBX.Firewall.Helper.Noop` where no helper runs (development).
-  """
-  @doc "`timeouts`: seconds until the kernel drops an address (block sets only)."
-  @callback replace(
-              set :: String.t(),
-              addresses :: [String.t()],
-              timeouts :: %{String.t() => pos_integer()}
-            ) ::
-              :ok | {:error, term()}
 
-  def replace(set, addresses, timeouts \\ %{}), do: adapter().replace(set, addresses, timeouts)
+  A target is `:local` (this server's helper) or the address of another server of the cell,
+  whose helper is reached over SSH (`QPBX.Firewall.Helper.Remote`).
+  """
+  @typedoc "A set, its addresses, and seconds until the kernel drops an address (block sets only)."
+  @type request :: {String.t(), [String.t()], %{String.t() => pos_integer()}}
+  @type target :: :local | String.t()
+
+  @doc "Replaces each set; one result per request, in order."
+  @callback replace_all(target(), [request()]) :: [{String.t(), :ok | {:error, term()}}]
+
+  def replace_all(target, requests), do: adapter().replace_all(target, requests)
+
+  @doc false
+  # The one JSON line `qpbx-fwd` takes for a request.
+  def line({set, addresses, timeouts}) when timeouts == %{},
+    do: [Jason.encode!(%{op: "replace", set: set, addresses: addresses}), "\n"]
+
+  def line({set, addresses, timeouts}),
+    do: [
+      Jason.encode!(%{op: "replace", set: set, addresses: addresses, timeouts: timeouts}),
+      "\n"
+    ]
+
+  @doc false
+  # Its answer line.
+  def reply(line) do
+    case Jason.decode(line) do
+      {:ok, %{"ok" => true}} -> :ok
+      {:ok, %{"error" => error}} -> {:error, error}
+      _ -> {:error, :bad_response}
+    end
+  end
 
   defp adapter,
     do: Application.get_env(:qpbx, QPBX.Firewall, [])[:helper] || QPBX.Firewall.Helper.Noop
@@ -24,26 +47,29 @@ defmodule QPBX.Firewall.Helper.Noop do
   require Logger
 
   @impl true
-  def replace(set, addresses, _timeouts) do
-    Logger.debug("firewall (noop): #{set} <- #{length(addresses)} entries")
-    :ok
+  def replace_all(target, requests) do
+    for {set, addresses, _} <- requests do
+      Logger.debug("firewall (noop): #{inspect(target)} #{set} <- #{length(addresses)} entries")
+      {set, :ok}
+    end
   end
 end
 
 defmodule QPBX.Firewall.Helper.Socket do
-  @moduledoc "Talks to `qpbx-fwd` over its Unix socket: one JSON line out, one back."
+  @moduledoc """
+  Talks to `qpbx-fwd` over its Unix socket: one JSON line out, one back; another server's
+  helper over SSH (`QPBX.Firewall.Helper.Remote`).
+  """
   @behaviour QPBX.Firewall.Helper
+  alias QPBX.Firewall.Helper
 
   @timeout 10_000
 
   @impl true
-  def replace(set, addresses, timeouts) when timeouts == %{},
-    do: request(%{op: "replace", set: set, addresses: addresses})
+  def replace_all(:local, requests), do: for(r <- requests, do: {elem(r, 0), request(r)})
+  def replace_all(host, requests), do: Helper.Remote.replace_all(host, requests)
 
-  def replace(set, addresses, timeouts),
-    do: request(%{op: "replace", set: set, addresses: addresses, timeouts: timeouts})
-
-  defp request(body) do
+  defp request(r) do
     path = Application.get_env(:qpbx, QPBX.Firewall, [])[:socket] || "/run/qpbx-fwd/fwd.sock"
 
     with {:ok, sock} <-
@@ -54,14 +80,9 @@ defmodule QPBX.Firewall.Helper.Socket do
              @timeout
            ) do
       try do
-        with :ok <- :gen_tcp.send(sock, [Jason.encode!(body), "\n"]),
-             {:ok, line} <- :gen_tcp.recv(sock, 0, @timeout) do
-          case Jason.decode(line) do
-            {:ok, %{"ok" => true}} -> :ok
-            {:ok, %{"error" => error}} -> {:error, error}
-            _ -> {:error, :bad_response}
-          end
-        end
+        with :ok <- :gen_tcp.send(sock, Helper.line(r)),
+             {:ok, line} <- :gen_tcp.recv(sock, 0, @timeout),
+             do: Helper.reply(line)
       after
         :gen_tcp.close(sock)
       end

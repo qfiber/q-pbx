@@ -2,7 +2,9 @@
 // and accepts three commands over a local Unix socket: add an address to a named set,
 // remove one, and replace a set. It cannot touch rules, chains or unmanaged sets.
 //
-// Protocol: one JSON request line per connection, one JSON response line back.
+// Protocol: one JSON request line per connection, one JSON response line back. In a cell the
+// app server reaches another server's helper over SSH: `qpbx-fwd -relay` is the key's forced
+// command, and passes one line to the socket and one back.
 //
 //	{"op":"add","set":"sip_allow_v4","address":"203.0.113.7"}
 //	{"op":"remove","set":"sip_allow_v4","address":"203.0.113.7"}
@@ -97,7 +99,15 @@ func main() {
 	state := flag.String("state", "/var/lib/qpbx-fwd/sets.json", "state file")
 	nft := flag.String("nft", "/usr/sbin/nft", "nft binary")
 	mode := flag.Uint("mode", 0o660, "socket file mode")
+	relay := flag.Bool("relay", false, "pass one request from stdin to -socket and its reply to stdout (a cell's SSH forced command)")
 	flag.Parse()
+
+	if *relay {
+		if err := Relay(os.Stdin, os.Stdout, *socket); err != nil {
+			log.Fatalf("relay: %v", err)
+		}
+		return
+	}
 
 	if !tableRe.MatchString(*table) {
 		log.Fatalf("bad -table %q", *table)

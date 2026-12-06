@@ -53,6 +53,12 @@
       ansible.builtin.include_role:
         name: nftables
         tasks_from: ruleset
+    # After the app role: its account owns the key.
+    - name: The app reaches the cell's other firewall helpers
+      ansible.builtin.include_role:
+        name: nftables
+        tasks_from: relay
+      when: qpbx_fwd_remote_ips | length > 0 and qpbx_app_hosts | length > 0
     - name: Backup key (authorized on the target by the next play)
       ansible.builtin.include_role:
         name: backup

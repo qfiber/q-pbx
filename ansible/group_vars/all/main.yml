@@ -36,6 +36,11 @@ qpbx_cell_ips: "{{ groups['qpbx'] | map('extract', hostvars, 'qpbx_cell_ip') | u
 qpbx_edge_hosts: "{{ qpbx_cell_hostvars | selectattr('qpbx_roles', 'contains', 'edge') | map(attribute='inventory_hostname') | list }}"
 qpbx_media_hosts: "{{ qpbx_cell_hostvars | selectattr('qpbx_roles', 'contains', 'media') | map(attribute='inventory_hostname') | list }}"
 qpbx_edge_ips: "{{ qpbx_edge_hosts | map('extract', hostvars, 'qpbx_inside_ip') | list }}"
+# How phones reach this edge (a DNS name, or its service IPv4). A cell with two edges provisions
+# phones with the first edge in the inventory (site A's) and falls back to the second.
+qpbx_edge_public: "{{ qpbx_service_ipv4 }}"
+# The servers without the app, whose firewall sets the app keeps over SSH (qpbx-fwd -relay).
+qpbx_fwd_remote_ips: "{{ groups['qpbx'] | difference(qpbx_app_hosts) | map('extract', hostvars, 'qpbx_cell_ip') | list }}"
 # shortcut: one media server, on the app server (FreeSWITCH's event socket and mod_xml_curl stay on
 # the loopback); several media servers come with cells step 5.
 qpbx_media_ip: "{{ hostvars[qpbx_media_hosts[0]].qpbx_inside_ip if qpbx_media_hosts else '127.0.0.1' }}"

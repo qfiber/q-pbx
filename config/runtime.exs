@@ -28,6 +28,8 @@ if config_env() == :prod do
 
   config :qpbx, QPBX.Firewall,
     helper: QPBX.Firewall.Helper.Socket,
+    # A cell's servers without the app: their helpers are reached over SSH.
+    remote_hosts: String.split(System.get_env("QPBX_FWD_REMOTE_HOSTS", ""), ",", trim: true),
     socket: System.get_env("QPBX_FWD_SOCKET", "/run/qpbx-fwd/fwd.sock")
 
   config :qpbx, :health_token, System.get_env("QPBX_HEALTH_TOKEN")
@@ -49,6 +51,11 @@ if config_env() == :prod do
   # The addresses inside the cell (its servers): Kamailio's reports and HEP come from its edges,
   # and a call trace counts them as Q-PBX's own side. Empty on a single server (the loopback).
   cell_ips = String.split(System.get_env("QPBX_CELL_IPS", ""), ",", trim: true)
+
+  # A cell's edges as phones reach them (public names or addresses, site A's first): provisioned
+  # phones register through the first and fall back to the second. Unset on a single server.
+  config :qpbx, QPBX.Provisioning,
+    edges: String.split(System.get_env("QPBX_PHONE_EDGES", ""), ",", trim: true)
 
   config :qpbx, QPBX.Edge,
     jsonrpc_url: hd(edge_urls),

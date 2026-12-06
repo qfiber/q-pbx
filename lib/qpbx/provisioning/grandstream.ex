@@ -8,7 +8,9 @@ defmodule QPBX.Provisioning.Grandstream do
   1.0.9.78) by their current values: P271 account active, P270 account name, P47 SIP server,
   P35/P36 user and authenticate ID, P33 voicemail, P99 MWI, P32 registration interval (minutes), P130 transport (0 UDP, 2 TLS),
   P183 SRTP, P52 NAT traversal (4 auto, 2 keep-alive), P84 keep-alive interval, P212 config
-  via (2 HTTPS), P237 config server, P1360 its user name. The export leaves passwords out: P34
+  via (2 HTTPS), P237 config server, P1360 its user name. In a cell with two edges, P48 outbound
+  proxy and P20047 backup outbound proxy (account 1's, as Sangoma's endpoint manager templates
+  name them): the SIP server stays the tenant's domain, which tells the edge the tenant. The export leaves passwords out: P34
   (SIP password) and P1361 (config server password) are Grandstream's long-standing numbers.
 
   Keys, time and language were found by exporting the phone's configuration before and after
@@ -74,7 +76,17 @@ defmodule QPBX.Provisioning.Grandstream do
       # does not notice its connection is gone when Kamailio restarts (an upgrade), and is back
       # at its next refresh, about half that (seen on an HT802: 2.5 minutes at 5).
       {"P32", "2"}
-    ] ++ fetching(d, base_url) ++ time_and_language(d.tenant) ++ keys(d.device)
+    ] ++
+      edges() ++ fetching(d, base_url) ++ time_and_language(d.tenant) ++ keys(d.device)
+  end
+
+  # A cell's edges (`QPBX_PHONE_EDGES`, site A's first): the phone registers through the first and
+  # moves to the second when it does not answer. None on a single server.
+  defp edges do
+    case Application.get_env(:qpbx, QPBX.Provisioning, [])[:edges] || [] do
+      [first, second | _] -> [{"P48", first <> ":5061"}, {"P20047", second <> ":5061"}]
+      _ -> []
+    end
   end
 
   # From here over HTTPS, with the device's own password.

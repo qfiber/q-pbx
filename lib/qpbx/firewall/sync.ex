@@ -1,8 +1,9 @@
 defmodule QPBX.Firewall.Sync do
   @moduledoc """
-  Keeps this node's nftables sets equal to the database. Runs on every node: on each
-  `FirewallChanged` event (broadcast to the whole cluster) and every 60 seconds, so a node that
-  was offline or restarted catches up on its own. Every run replaces each managed set in full,
+  Keeps this node's nftables sets equal to the database, and in a cell those of the servers
+  without the app (`remote_hosts`: edge, data and witness servers, over SSH). Runs on every
+  node: on each `FirewallChanged` event (broadcast to the whole cluster) and every 60 seconds, so
+  a node that was offline or restarted catches up on its own. Every run replaces each managed set in full,
   which also repairs drift made outside Q-PBX.
 
   Lockout guard: if the database holds no active management entry, the SSH allow sets are left
@@ -65,17 +66,18 @@ defmodule QPBX.Firewall.Sync do
               "firewall: no management entries in the database; SSH allow sets left unchanged"
             )
 
+        requests =
+          for {set, addresses} <- Enum.sort(desired),
+              set not in skip,
+              do: {set, addresses, Map.get(timeouts, set, %{})}
+
         errors =
-          for {set, addresses} <- Enum.sort(desired), set not in skip, reduce: [] do
-            acc ->
-              case Helper.replace(set, addresses, Map.get(timeouts, set, %{})) do
-                :ok -> acc
-                {:error, reason} -> [{set, reason} | acc]
-              end
-          end
+          for target <- [:local | config()[:remote_hosts] || []],
+              {set, {:error, reason}} <- Helper.replace_all(target, requests),
+              do: {label(target, set), reason}
 
         if errors != [], do: Logger.error("firewall: helper refused #{inspect(errors)}")
-        %{at: DateTime.utc_now(), errors: Enum.reverse(errors), skipped: skip}
+        %{at: DateTime.utc_now(), errors: errors, skipped: skip}
       rescue
         # The database may be down; keep the current nftables state and try again next tick.
         e ->
@@ -91,6 +93,9 @@ defmodule QPBX.Firewall.Sync do
 
     result
   end
+
+  defp label(:local, set), do: set
+  defp label(host, set), do: host <> "/" <> set
 
   defp schedule, do: Process.send_after(self(), :tick, config()[:reconcile_interval] || 60_000)
   defp config, do: Application.get_env(:qpbx, QPBX.Firewall, [])
