@@ -13,6 +13,10 @@ RestartSec=5
 Environment=SHM_MEMORY={{ qpbx_kamailio_shm_mb }}
 # Its own OpenSSL settings (the TLS module has no option for them): the key exchange groups.
 Environment=OPENSSL_CONF=/etc/kamailio/openssl.cnf
+{% if qpbx_data_cluster %}
+# A cell: DBURL lists every data server; libpq connects to the one taking writes (the primary).
+Environment=PGTARGETSESSIONATTRS=read-write
+{% endif %}
 # One descriptor per TCP or TLS phone: the soft limit (1024 by default) refused phones past
 # about a thousand ("Too many open files") whatever tcp_max_connections said.
 LimitNOFILE={{ (qpbx_kamailio_max_connections | int) + 4096 }}

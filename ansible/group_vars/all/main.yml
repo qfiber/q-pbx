@@ -1,9 +1,26 @@
 # What this server runs (docs/CLUSTER.md, Roles): edge (Kamailio), media (FreeSWITCH), app (the
-# app, nginx), data (PostgreSQL, backups), witness (votes only; etcd and Sentinel arrive with
-# cells step 3). A single server is the first four.
-# shortcut: services still reach each other on 127.0.0.1, so a server without `data` has no database
-# for the app or Kamailio yet; cells steps 3 to 6 point them at the cell's servers.
+# app, nginx), data (PostgreSQL, Valkey, backups), witness (etcd and Sentinel votes only). A single
+# server is the first four.
+# The app and Kamailio reach the cell's data servers (the primary, wherever it is); FreeSWITCH, the
+# app and Kamailio still reach each other on 127.0.0.1, so `edge`, `media` and `app` share a server
+# until cells steps 4 to 6.
 qpbx_roles: [edge, media, app, data]
+
+# A cell: several hosts in the qpbx group, each with its own qpbx_roles (docs/CLUSTER.md). Its
+# servers reach each other on qpbx_cell_ip (a private network or WireGuard: etcd, PostgreSQL
+# replication and Valkey between them are not encrypted yet).
+# shortcut: plain traffic between a cell's servers; TLS with the cell's certificate authority
+# arrives with the join tokens (cells step 7).
+qpbx_cell_ip: "{{ ansible_facts.default_ipv4.address }}"
+qpbx_cell_first: "{{ groups['qpbx'][0] }}"
+qpbx_cell_hostvars: "{{ groups['qpbx'] | map('extract', hostvars) | list }}"
+qpbx_data_hosts: "{{ qpbx_cell_hostvars | selectattr('qpbx_roles', 'contains', 'data') | map(attribute='inventory_hostname') | list }}"
+qpbx_witness_hosts: "{{ qpbx_cell_hostvars | selectattr('qpbx_roles', 'contains', 'witness') | map(attribute='inventory_hostname') | list }}"
+# Two or more data servers: PostgreSQL under Patroni (etcd on the data servers and the witness
+# votes on the primary), Valkey with Sentinel. One: PostgreSQL alone, as on a single server.
+qpbx_data_cluster: "{{ qpbx_data_hosts | length > 1 }}"
+qpbx_data_ips: "{{ qpbx_data_hosts | map('extract', hostvars, 'qpbx_cell_ip') | list }}"
+qpbx_vote_hosts: "{{ qpbx_data_hosts + qpbx_witness_hosts }}"
 
 # Defaults for every Q-PBX server. Override per inventory.
 

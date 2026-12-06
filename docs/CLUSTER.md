@@ -1,7 +1,8 @@
 # Scaling to 100,000 devices: cells (draft for review)
 
 Status: agreed 2026-12-05 (the owner's decisions are marked **decided**). `SPEC.md` points here
-for high availability and scale. Step 1's measurements are below; step 2 (install by role, `qpbx_roles`) is done; the steps are
+for high availability and scale. Step 1's measurements are below; steps 2 (install by role, `qpbx_roles`) and 3 (the data layer,
+`ci/cell/test.py`) are done; the steps are
 GitHub issues (#1 to #11).
 
 ## Targets (decided)
@@ -87,6 +88,12 @@ A single server has every role but `witness`.
 - **The sites' link: at least 100 Mbps, up to 100 ms apart (decided).** A cell of 1,000 devices
   replicates little, and calls run in the active site.
 - Valkey with a replica in each site and Sentinel (three votes, the witness one of them).
+- How servers find the primary (built in step 3): no proxy and no shared address. The app lists
+  every data server and its driver connects only to the one taking writes (Postgrex `endpoints`
+  with `target_server_type: :primary`); Kamailio does the same through libpq (a host list and
+  `PGTARGETSESSIONATTRS=read-write`). Measured in containers: the new primary 35 s after the old
+  one stopped hard, the app and Kamailio writing to it at once; a primary cut off from the votes
+  stepped down in 21 s, the other side promoted at 32 s, never two at once.
 - Files (recordings, voicemail, faxes, prompts) in any **S3-compatible store (decided)**, asked
   for by the installer; a single server keeps the local folder as today.
 

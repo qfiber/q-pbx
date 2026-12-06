@@ -1,0 +1,40 @@
+# etcd on the data servers and the witness: the votes Patroni needs to name one primary.
+- name: Package
+  ansible.builtin.apt:
+    name: etcd-server
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+# The package starts a one-member etcd of its own; its data cannot join the cell's.
+- name: Is the cell's member set up here
+  ansible.builtin.command: grep -q "^ETCD_INITIAL_CLUSTER_TOKEN=qpbx" /etc/default/etcd
+  register: etcd_ours
+  changed_when: false
+  failed_when: false
+
+- name: Stop the package's own etcd
+  ansible.builtin.systemd:
+    name: etcd
+    state: stopped
+  when: etcd_ours.rc != 0
+
+- name: Drop its data
+  ansible.builtin.file:
+    path: /var/lib/etcd/default
+    state: absent
+  when: etcd_ours.rc != 0
+
+- name: Settings
+  ansible.builtin.template:
+    src: etcd.j2
+    dest: /etc/default/etcd
+    mode: "0644"
+  register: etcd_settings
+
+# Every member starts in the same task, so the first ones find a quorum.
+- name: Running
+  ansible.builtin.systemd:
+    name: etcd
+    enabled: true
+    state: "{{ 'restarted' if etcd_settings.changed else 'started' }}"

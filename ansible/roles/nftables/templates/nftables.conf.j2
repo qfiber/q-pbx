@@ -26,6 +26,11 @@ table inet qpbx {
     # SSH: management IPs only.
     tcp dport 22 ip saddr @allow_ssh_v4 accept
     tcp dport 22 ip6 saddr @allow_ssh_v6 accept
+{% if qpbx_data_cluster %}
+
+    # The cell's servers: etcd, PostgreSQL, Patroni's API, Valkey and Sentinel.
+    ip saddr { {{ groups['qpbx'] | map('extract', hostvars, 'qpbx_cell_ip') | unique | join(', ') }} } tcp dport { 2379, 2380, 5432, 8008, 6379, 26379 } accept
+{% endif %}
 
 {% if 'edge' in qpbx_roles %}
     # SIP (5060 UDP/TCP, 5061 TLS) on the service IPs: allowlist first, then blocks, then open.

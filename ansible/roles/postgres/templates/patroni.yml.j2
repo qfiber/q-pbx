@@ -1,0 +1,51 @@
+# {{ ansible_managed }}
+scope: qpbx
+name: {{ inventory_hostname }}
+
+restapi:
+  listen: {{ qpbx_cell_ip }}:8008
+  connect_address: {{ qpbx_cell_ip }}:8008
+
+etcd3:
+  hosts: [{% for h in qpbx_vote_hosts %}"{{ hostvars[h].qpbx_cell_ip }}:2379"{{ ', ' if not loop.last }}{% endfor %}]
+
+bootstrap:
+  # Written to etcd once, when the cell's first data server starts; later changes go through
+  # patronictl edit-config. A primary that cannot reach etcd for ttl seconds steps down; the
+  # other side promotes after the same time.
+  dcs:
+    ttl: 30
+    loop_wait: 10
+    retry_timeout: 10
+    maximum_lag_on_failover: 1048576
+    postgresql:
+      use_pg_rewind: false
+      parameters:
+        wal_level: replica
+        hot_standby: "on"
+        max_wal_senders: 10
+        max_replication_slots: 10
+        wal_keep_size: 1GB
+
+postgresql:
+  listen: 127.0.0.1,{{ qpbx_cell_ip }}:5432
+  connect_address: {{ qpbx_cell_ip }}:5432
+  data_dir: /var/lib/postgresql/{{ qpbx_pg_version }}/main
+  bin_dir: /usr/lib/postgresql/{{ qpbx_pg_version }}/bin
+  config_dir: /etc/postgresql/{{ qpbx_pg_version }}/main
+  pgpass: /var/lib/postgresql/.pgpass-patroni
+  use_unix_socket: true
+  # A former primary whose history went another way is copied again from the new primary
+  # (no pg_rewind: it would need a superuser login over the network).
+  remove_data_directory_on_diverged_timelines: true
+  remove_data_directory_on_rewind_failure: true
+  authentication:
+    superuser:
+      username: postgres
+    replication:
+      username: qpbx_replicator
+      password: "{{ qpbx_secrets.db_replication_password }}"
+  parameters:
+    unix_socket_directories: /var/run/postgresql
+  basebackup:
+    - checkpoint: fast

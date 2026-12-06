@@ -1,0 +1,75 @@
+# Valkey for what the cell's edges share (registrations, bans, presence; used from cells step 4):
+# a server on each data server, the first one primary, and Sentinel on the data servers and the
+# witness (three votes) to promote a replica when the primary is gone.
+# Valkey and Sentinel rewrite their own settings files on a failover, so ours go in an included
+# file and the starting primary is written only once.
+- name: Database secrets
+  ansible.builtin.include_role:
+    name: qpbx_app
+    tasks_from: secrets
+
+- name: Packages
+  ansible.builtin.apt:
+    name: "{{ (['valkey-server'] if 'data' in qpbx_roles else []) + ['valkey-sentinel'] }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Server settings
+  ansible.builtin.template:
+    src: qpbx.conf.j2
+    dest: /etc/valkey/qpbx.conf
+    owner: valkey
+    group: valkey
+    mode: "0640"
+  register: valkey_settings
+  when: "'data' in qpbx_roles"
+
+- name: Server reads our settings
+  ansible.builtin.lineinfile:
+    path: /etc/valkey/valkey.conf
+    line: include /etc/valkey/qpbx.conf
+  register: valkey_include
+  when: "'data' in qpbx_roles"
+
+- name: The others start as replicas of the first data server (once; Sentinel moves it later)
+  ansible.builtin.shell: |
+    grep -q '^replicaof ' /etc/valkey/valkey.conf || echo 'replicaof {{ hostvars[qpbx_data_hosts[0]].qpbx_cell_ip }} 6379' >> /etc/valkey/valkey.conf
+  register: valkey_replica
+  changed_when: false
+  when: "'data' in qpbx_roles and inventory_hostname != qpbx_data_hosts[0]"
+
+- name: Server running
+  ansible.builtin.systemd:
+    name: valkey-server
+    enabled: true
+    state: "{{ 'restarted' if valkey_settings.changed or valkey_include.changed else 'started' }}"
+  when: "'data' in qpbx_roles"
+
+- name: Is Sentinel set up here
+  ansible.builtin.command: grep -q "^sentinel monitor qpbx " /etc/valkey/sentinel.conf
+  register: valkey_sentinel_set
+  changed_when: false
+  failed_when: false
+
+- name: Sentinel watches the cell's primary (once; Sentinel keeps it current after)
+  ansible.builtin.blockinfile:
+    path: /etc/valkey/sentinel.conf
+    marker: "# {mark} Q-PBX cell (written once)"
+    create: false
+    block: |
+      bind 127.0.0.1 {{ qpbx_cell_ip }}
+      sentinel announce-ip {{ qpbx_cell_ip }}
+      sentinel monitor qpbx {{ hostvars[qpbx_data_hosts[0]].qpbx_cell_ip }} 6379 2
+      sentinel auth-pass qpbx {{ qpbx_secrets.valkey_password }}
+      sentinel down-after-milliseconds qpbx 5000
+      sentinel failover-timeout qpbx 30000
+  register: valkey_sentinel
+  when: valkey_sentinel_set.rc != 0
+  no_log: true
+
+- name: Sentinel running
+  ansible.builtin.systemd:
+    name: valkey-sentinel
+    enabled: true
+    state: "{{ 'restarted' if valkey_sentinel.changed else 'started' }}"

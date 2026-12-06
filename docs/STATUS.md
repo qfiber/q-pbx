@@ -1004,7 +1004,13 @@ Kamailio gets its real config.
 - Cells step 2, install by role (#3, 2026-12-06): `qpbx_roles` (`edge`, `media`, `app`, `data`,
   `witness`; default the first four) picks the playbook's roles and the firewall's open ports;
   installer answer `QPBX_ROLES`. `ci/roles/test.sh`: a `media`, a `data` and a `witness` server
-  each run only their own services. `edge` and `app` alone wait for steps 3 to 6 (no database).
+  each run only their own services. `edge`, `media` and `app` still share a server (they reach
+  each other on 127.0.0.1) until steps 4 to 6.
+- Cells step 3, the data layer (#4, 2026-12-06): two data servers and a witness give PostgreSQL
+  under Patroni (etcd votes) and Valkey with Sentinel; the app and Kamailio find the primary
+  themselves. `ci/cell/test.py`: 17 of 17 (failover 35 s, the app writing at once; a cut-off
+  primary steps down, never two). Not yet: backups in a cell (#27, refused for now), TLS between the
+  cell's servers (step 7). A single server installs as before (lab, 704 tests).
 - 4-29 Go-live: production runs the release bundles (v0.1.0-pre.41 since 2026-12-06); watching
   it. A test fax in production is still to do (not possible yet).
 - FreeSWITCH hardening (2026-12-05): a daily CI check for new FreeSWITCH releases and security

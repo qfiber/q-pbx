@@ -159,6 +159,22 @@ if config_env() == :prod do
 
   maybe_ipv6 = if System.get_env("ECTO_IPV6") in ~w(true 1), do: [:inet6], else: []
 
+  # A cell (docs/CLUSTER.md): every data server, of which only the primary is used. After a
+  # failover the old primary refuses writes or shuts down; those errors drop the connection,
+  # which then finds the new primary.
+  repo_failover =
+    case System.get_env("QPBX_DB_HOSTS", "") |> String.split(",", trim: true) do
+      [] ->
+        []
+
+      hosts ->
+        [
+          endpoints: Enum.map(hosts, &{&1, 5432}),
+          target_server_type: :primary,
+          disconnect_on_error_codes: [:read_only_sql_transaction, :admin_shutdown]
+        ]
+    end
+
   # Encrypted files under the data folder; plain media only briefly in tmpfs shared with
   # FreeSWITCH (/run/qpbx-media).
   config :qpbx, QPBX.Storage,
@@ -173,6 +189,8 @@ if config_env() == :prod do
     # For machines with several cores, consider starting multiple pools of `pool_size`
     # pool_count: 4,
     socket_options: maybe_ipv6
+
+  config :qpbx, QPBX.Repo, repo_failover
 
   # The secret key base is used to sign/encrypt cookies and other secrets.
   # A default value is used in config/dev.exs and config/test.exs but you

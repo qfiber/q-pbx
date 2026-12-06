@@ -4,3 +4,12 @@
 local   all        postgres                   peer
 host    qpbx       qpbx,qpbx_owner,qpbx_kamailio  127.0.0.1/32  scram-sha-256
 host    qpbx       qpbx,qpbx_owner,qpbx_kamailio  ::1/128       scram-sha-256
+{% if qpbx_data_cluster %}
+# The cell: replication between the data servers; the Q-PBX roles from the cell's servers.
+{% for h in qpbx_data_hosts %}
+host    replication  qpbx_replicator  {{ hostvars[h].qpbx_cell_ip }}/32  scram-sha-256
+{% endfor %}
+{% for h in groups['qpbx'] %}
+host    qpbx       qpbx,qpbx_owner,qpbx_kamailio  {{ hostvars[h].qpbx_cell_ip }}/32  scram-sha-256
+{% endfor %}
+{% endif %}

@@ -2,6 +2,26 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-06: The cell's data layer (cells step 3)
+
+What: with two data servers (and a witness) the playbook runs PostgreSQL under Patroni with etcd
+on the data servers and the witness, and Valkey with Sentinel on the same three. The app and
+Kamailio list every data server and connect to the primary themselves (Postgrex `endpoints` and
+`target_server_type: :primary`; libpq's host list and `PGTARGETSESSIONATTRS=read-write`). The
+first data server keeps its database (a single server growing into a cell keeps its data); the
+others start Patroni only once some server is primary, so an empty one never makes a database of
+its own. A former primary whose history went another way is copied again rather than rewound.
+Secrets are made on the cell's first server and copied to the others. Patroni ttl 30 s.
+Why: #4. `ci/cell/test.py` (four containers: app, a data server per site, the witness): failover
+in 35 s with the app and Kamailio following at once; a cut-off primary steps down before the
+other side promotes. The first run without the "primary first" wait made a second, empty
+database on site B when site A failed early.
+Rejected: HAProxy or a moving address in front of PostgreSQL (a part more to run, and an address
+cannot move between sites); pg_rewind (needs a superuser login over the network); a third data
+server (the witness votes for a fraction of the cost).
+Not yet: backups of a cell's database (#27; the playbook refuses `qpbx_backup_enabled` in a cell) and
+TLS between the cell's servers (with the join tokens, step 7).
+
 ## 2026-12-06: Install by role (cells step 2)
 
 What: `qpbx_roles` (`edge`, `media`, `app`, `data`, `witness`; default the first four, a single
@@ -12,9 +32,8 @@ name only the accounts that exist there. The installer takes `QPBX_ROLES` (never
 Why: one release for every size (#3). A server with `media`, `data` or `witness` alone installs
 and runs only its services (`ci/roles/test.sh`); a single server installs as before (the call
 suite in CI's container; the lab server's firewall unchanged but for comments).
-Rejected for now: `edge` or `app` without `data`. Services still reach each other on
-127.0.0.1, so they have no database; steps 3 to 6 point them at the cell's servers, and the
-playbook does not stop such a choice yet.
+Rejected for now: `edge`, `media` and `app` on separate servers. They still reach each other on
+127.0.0.1 until steps 4 to 6 (in a cell they reach the data servers since step 3).
 
 ## 2026-12-06: Call recordings at 16 kHz
 

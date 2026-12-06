@@ -1,0 +1,6 @@
+# {{ ansible_managed }}
+# Reached by the cell's servers only (the firewall); a password all the same.
+bind 127.0.0.1 {{ qpbx_cell_ip }}
+replica-announce-ip {{ qpbx_cell_ip }}
+requirepass {{ qpbx_secrets.valkey_password }}
+masterauth {{ qpbx_secrets.valkey_password }}

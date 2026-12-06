@@ -1,7 +1,8 @@
+# The server's own reload (under Patroni the Debian unit does not run PostgreSQL); a replica
+# reloads its copy too.
 - name: Reload postgresql
-  ansible.builtin.systemd:
-    name: postgresql
-    state: reloaded
+  ansible.builtin.command: runuser -u postgres -- psql -qAtc "select pg_reload_conf()"
+  changed_when: true
 
 - name: Restart postgresql
   ansible.builtin.systemd:

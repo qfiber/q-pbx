@@ -1,0 +1,123 @@
+# A cell with two or more data servers: Patroni runs PostgreSQL, etcd holds the vote on which
+# server is primary. The first data server keeps its database (a single server growing into a
+# cell keeps its data); the others start empty and copy it.
+# python3-etcd: Patroni's etcd support (the package picks Consul when nothing names it).
+- name: Patroni package
+  ansible.builtin.apt:
+    name: [patroni, python3-etcd]
+    state: present
+
+- name: Has Patroni taken this server over
+  ansible.builtin.stat:
+    path: /etc/patroni/{{ qpbx_pg_version }}-main.yml
+  register: postgres_patroni_conf
+
+- name: The database Patroni takes over is running (to add the replication role)
+  ansible.builtin.systemd:
+    name: postgresql@{{ qpbx_pg_version }}-main
+    state: started
+  when: not postgres_patroni_conf.stat.exists and inventory_hostname == qpbx_data_hosts[0]
+
+- name: Replication role (on the first data server, before Patroni starts)
+  community.postgresql.postgresql_user:
+    name: qpbx_replicator
+    password: "{{ qpbx_secrets.db_replication_password }}"
+    role_attr_flags: REPLICATION,LOGIN,NOSUPERUSER
+  no_log: true
+  become: true
+  become_user: postgres
+  when: not postgres_patroni_conf.stat.exists and inventory_hostname == qpbx_data_hosts[0]
+
+# Patroni starts PostgreSQL itself; Debian's own unit must not.
+- name: Debian's unit leaves this cluster alone
+  ansible.builtin.copy:
+    dest: /etc/postgresql/{{ qpbx_pg_version }}/main/start.conf
+    content: "manual\n"
+    owner: postgres
+    group: postgres
+    mode: "0644"
+
+- name: Debian's unit stopped
+  ansible.builtin.systemd:
+    name: postgresql@{{ qpbx_pg_version }}-main
+    state: stopped
+    enabled: false
+  when: not postgres_patroni_conf.stat.exists
+
+# Only on a server Patroni has not run yet, never on the first data server: the package's
+# empty database would not match the cell's.
+- name: The package's empty database dropped (a replica copies the primary's)
+  ansible.builtin.file:
+    path: /var/lib/postgresql/{{ qpbx_pg_version }}/main
+    state: absent
+  when: not postgres_patroni_conf.stat.exists and inventory_hostname != qpbx_data_hosts[0]
+
+- name: Patroni unit drop-in folder
+  ansible.builtin.file:
+    path: /etc/systemd/system/patroni@{{ qpbx_pg_version }}-main.service.d
+    state: directory
+    mode: "0755"
+
+- name: Patroni hardening drop-in
+  ansible.builtin.template:
+    src: hardening.conf.j2
+    dest: /etc/systemd/system/patroni@{{ qpbx_pg_version }}-main.service.d/qpbx.conf
+    mode: "0644"
+  vars:
+    postgres_patroni: true
+  register: postgres_patroni_unit
+
+- name: Patroni settings
+  ansible.builtin.template:
+    src: patroni.yml.j2
+    dest: /etc/patroni/{{ qpbx_pg_version }}-main.yml
+    owner: postgres
+    group: postgres
+    mode: "0600"
+  register: postgres_patroni_settings
+
+# The first data server first, so it holds the database before the others ask to copy it.
+- name: Patroni on the first data server
+  ansible.builtin.systemd:
+    name: patroni@{{ qpbx_pg_version }}-main
+    enabled: true
+    daemon_reload: true
+    state: "{{ 'reloaded' if postgres_patroni_settings.changed and postgres_patroni_conf.stat.exists else 'started' }}"
+  when: inventory_hostname == qpbx_data_hosts[0]
+
+# Never let a server with an empty folder start first: Patroni would make a new, empty database
+# there (if the first data server failed before this point) and lock the real one out.
+- name: Some data server is primary before the others start
+  ansible.builtin.shell: |
+    for ip in {{ qpbx_data_ips | join(' ') }}; do
+      curl -sf -o /dev/null --max-time 3 "http://$ip:8008/primary" && exit 0
+    done
+    exit 1
+  register: postgres_cell_primary
+  until: postgres_cell_primary.rc == 0
+  retries: 60
+  delay: 5
+  changed_when: false
+  when: inventory_hostname != qpbx_data_hosts[0]
+
+- name: Patroni on the other data servers
+  ansible.builtin.systemd:
+    name: patroni@{{ qpbx_pg_version }}-main
+    enabled: true
+    daemon_reload: true
+    state: "{{ 'reloaded' if postgres_patroni_settings.changed and postgres_patroni_conf.stat.exists else 'started' }}"
+  when: inventory_hostname != qpbx_data_hosts[0]
+
+- name: This server's database running (primary or a replica streaming from it)
+  ansible.builtin.uri:
+    url: http://{{ qpbx_cell_ip }}:8008/health
+  register: postgres_patroni_health
+  until: postgres_patroni_health.status == 200
+  retries: 60
+  delay: 5
+
+- name: Is this server the primary
+  ansible.builtin.uri:
+    url: http://{{ qpbx_cell_ip }}:8008/primary
+    status_code: [200, 503]
+  register: postgres_patroni_primary

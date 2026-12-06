@@ -11,13 +11,27 @@
       ansible.builtin.assert:
         that: qpbx_roles | length > 0 and qpbx_roles | difference(['edge', 'media', 'app', 'data', 'witness']) | length == 0
         fail_msg: "qpbx_roles takes edge, media, app, data and witness (got {{ qpbx_roles }})."
+    - name: A cell's votes are odd and its data servers two at most
+      ansible.builtin.assert:
+        that: not qpbx_data_cluster or (qpbx_vote_hosts | length is odd and qpbx_data_hosts | length == 2)
+        fail_msg: A cell has two data servers and a witness (three votes).
+    # shortcut: backups of a cell's database (pgBackRest from whichever server is primary) are not
+    # written yet; a cell runs without them until then.
+    - name: No backups in a cell yet
+      ansible.builtin.assert:
+        that: not (qpbx_data_cluster and qpbx_backup_enabled)
+        fail_msg: "Backups in a cell are not supported yet (issue #27)."
   # Tags limit a deploy to what changed: --tags app (the app's package and settings),
   # kamailio, freeswitch; no tags: everything (a new server, or the end of a phase).
   roles:
     - hardening
     - nftables
+    - role: etcd
+      when: qpbx_data_cluster and inventory_hostname in qpbx_vote_hosts
     - role: postgres
       when: "'data' in qpbx_roles"
+    - role: valkey
+      when: qpbx_data_cluster and inventory_hostname in qpbx_vote_hosts
     - role: storage
       when: "'app' in qpbx_roles or 'media' in qpbx_roles"
     - role: certificates
