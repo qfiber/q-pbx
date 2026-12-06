@@ -9,7 +9,7 @@ ansible/inventories/cell). The real playbook installs them; then:
    edge (SIPp on the witness), a call from one to the other through FreeSWITCH, which sends it to
    the edge that holds the phone; failed logins split across the edges ban on both (DMQ); a
    firewall block reaches the servers without the app (their qpbx-fwd, over SSH); a provisioned
-   phone gets both edges.
+   phone gets both edges; the health page names the cell's missing SRV records.
 1. PostgreSQL: one primary under Patroni, the other server a streaming replica; the app and
    Kamailio write through the primary. Valkey: a primary, a replica, three Sentinels.
 2. Site A's data server stopped hard: site B promotes within about 30 s (PostgreSQL and
@@ -178,6 +178,10 @@ IO.puts("JSON" <> Jason.encode!(xml))
     want = [f"<P48>{ip_of('cell-app')}:5061</P48>", f"<P20047>{ip_of('cell-data-b')}:5061</P20047>"]
     check("a provisioned phone gets both edges (outbound proxy and backup)", all(w in xml for w in want),
           " ".join(re.findall(r"<P(?:47|48|20047)>[^<]*</P\d+>", xml)))
+    # No DNS here for the cell's SIP name: the health page says which SRV records are missing.
+    dns = lab.app(APP, 'IO.puts("JSON" <> Jason.encode!(QPBX.Web.Health.run()[:components][:sip_dns]))')
+    check("the health page names the cell's missing SRV records", dns.get("status") == "warning"
+          and f"_sips._tcp.sip.pbx.ci.test: no {ip_of('cell-app')}:5061" in dns.get("detail", ""), str(dns)[:200])
 
 
 def firewalls():

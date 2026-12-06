@@ -26,7 +26,8 @@ defmodule QPBX.Web.Health do
     :trunk_registrations,
     :oban_backlog,
     :certificate,
-    :backups
+    :backups,
+    :sip_dns
   ]
   @check_timeout 3_000
 

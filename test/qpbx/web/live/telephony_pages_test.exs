@@ -93,11 +93,33 @@ defmodule QPBX.Web.TelephonyPagesTest do
 
       assert String.length(password) == 24
       assert html =~ t.sip_domain
+      # A single server: no outbound proxy to give.
+      refute html =~ "secret-proxy"
 
       # Gone after "Done" and on a fresh load.
       refute view |> element("#device-secret button") |> render_click() =~ password
       {:ok, _view, html} = live(conn, path)
       refute html =~ password
+    end
+
+    test "in a cell, the device's password comes with the SIP proxy name", %{conn: conn} do
+      old = Application.get_env(:qpbx, QPBX.Provisioning)
+      Application.put_env(:qpbx, QPBX.Provisioning, sip_proxy: "sip.pbx.test")
+      on_exit(fn -> Application.put_env(:qpbx, QPBX.Provisioning, old || []) end)
+      {:ok, view, _} = live(conn, ~p"/app/extensions")
+
+      view
+      |> form("#extension-form", extension: %{number: "102", name: "Desk"})
+      |> render_submit()
+
+      {path, _} = assert_redirect(view)
+      {:ok, view, _} = live(conn, path)
+
+      view
+      |> form("#device-form", device: %{label: "desk", kind: "desk_phone"})
+      |> render_submit()
+
+      assert view |> element("#secret-proxy") |> render() =~ "sip.pbx.test"
     end
 
     test "an analog adapter's port: asked for an adapter only, shown in the list", %{

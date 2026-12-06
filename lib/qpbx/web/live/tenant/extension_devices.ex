@@ -174,6 +174,10 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
           <dd><code dir="ltr" id="secret-password" class="select-all">{@secret.password}</code></dd>
           <dt class="text-muted">{gettext("SIP domain")}</dt>
           <dd><code dir="ltr" class="select-all">{@account.tenant.sip_domain}</code></dd>
+          <%= if proxy = QPBX.Provisioning.sip_proxy() do %>
+            <dt class="text-muted">{gettext("Outbound proxy")}</dt>
+            <dd><code dir="ltr" class="select-all" id="secret-proxy">{proxy}</code></dd>
+          <% end %>
         </dl>
         <button class="btn btn-sm" phx-click="hide_secret" phx-target={@myself}>
           {gettext("Done")}

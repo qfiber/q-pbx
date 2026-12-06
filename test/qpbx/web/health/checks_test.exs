@@ -134,4 +134,41 @@ defmodule QPBX.Web.Health.ChecksTest do
     assert {:error, detail} = Checks.backups(status_dir: dir)
     assert detail =~ "files: last run failed (repository unreachable)"
   end
+
+  describe "sip_dns" do
+    @edges ["sip-a.pbx.test", "198.51.100.2"]
+    # Site A by name, site B by an address its target resolves to; every service, A preferred.
+    defp records("_sips._tcp." <> _),
+      do: [{10, 0, 5061, ~c"sip-a.pbx.test"}, {20, 0, 5061, ~c"sip-b.pbx.test"}]
+
+    defp records(_), do: [{10, 0, 5060, ~c"sip-a.pbx.test"}, {20, 0, 5060, ~c"sip-b.pbx.test"}]
+    defp resolve("sip-b.pbx.test"), do: ["198.51.100.2"]
+    defp resolve(_), do: []
+
+    defp sip_dns(lookup),
+      do: Checks.sip_dns(name: "sip.pbx.test", edges: @edges, lookup: lookup, resolve: &resolve/1)
+
+    test "every edge on its port, site A preferred" do
+      assert {:ok, _} = sip_dns(&records/1)
+    end
+
+    test "an edge missing, a wrong port or site B preferred is a warning that says so" do
+      no_b = fn n -> Enum.take(records(n), 1) end
+      assert {:warning, why} = sip_dns(no_b)
+      assert why =~ "_sip._udp.sip.pbx.test: no 198.51.100.2:5060"
+
+      swapped = fn n -> for {p, w, port, t} <- records(n), do: {30 - p, w, port, t} end
+      assert {:warning, why} = sip_dns(swapped)
+      assert why =~ "sip-a.pbx.test not preferred"
+
+      tls_on_5060 = fn n -> for {p, w, _, t} <- records(n), do: {p, w, 5060, t} end
+      assert {:warning, why} = sip_dns(tls_on_5060)
+      assert why =~ "_sips._tcp.sip.pbx.test: no sip-a.pbx.test:5061"
+    end
+
+    test "not set up with one edge" do
+      assert {:not_configured, _} = Checks.sip_dns(name: "sip.pbx.test", edges: ["a"])
+      assert {:not_configured, _} = Checks.sip_dns([])
+    end
+  end
 end

@@ -90,6 +90,13 @@ defmodule QPBX.Provisioning do
     end
   end
 
+  @doc """
+  A cell's SIP proxy name (`sip.<base domain>`, its SRV records list every edge), what a phone set
+  up by hand takes as outbound proxy; nil on a single server.
+  """
+  @spec sip_proxy() :: String.t() | nil
+  def sip_proxy, do: Application.get_env(:qpbx, __MODULE__, [])[:sip_proxy]
+
   @doc "The latest fetch of each of these devices, `%{device_id => Log}` (the organization's own)."
   @spec last_fetches(Scope.t(), [String.t()]) :: %{String.t() => Log.t()}
   def last_fetches(%Scope{kind: :tenant, tenant_id: tid} = scope, device_ids) do

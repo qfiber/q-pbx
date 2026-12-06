@@ -290,6 +290,60 @@ defmodule QPBX.Web.Health.Checks do
     end
   end
 
+  @srv [{"_sips._tcp", 5061}, {"_sip._tcp", 5060}, {"_sip._udp", 5060}]
+
+  @doc """
+  In a cell with two edges, the SRV records of its SIP proxy name (`sip.<base domain>`, what a
+  phone set up by hand is given): SIP over TLS, TCP and UDP each list every edge (`:edges`, as
+  phones reach them: names or addresses, site A's first) on its port, site A's preferred (the
+  lower priority). A warning names what is missing. Not set up on a single server.
+  """
+  def sip_dns(opts) do
+    case {opts[:name], opts[:edges] || []} do
+      {name, [_, _ | _] = edges} when is_binary(name) ->
+        lookup = opts[:lookup] || (&:inet_res.lookup(String.to_charlist(&1), :in, :srv))
+        resolve = opts[:resolve] || (&resolve/1)
+        problems = Enum.flat_map(@srv, &srv_problems(&1, name, edges, lookup, resolve))
+
+        if problems == [],
+          do: {:ok, "#{name}: every edge listed"},
+          else: {:warning, Enum.join(problems, "; ")}
+
+      _ ->
+        {:not_configured, "one edge"}
+    end
+  end
+
+  defp srv_problems({service, port}, name, edges, lookup, resolve) do
+    records = lookup.("#{service}.#{name}")
+
+    # Each edge's priority in this record set (nil when it is not there on the right port).
+    prios = for edge <- edges, do: Enum.find_value(records, &prio_of(&1, edge, port, resolve))
+
+    missing =
+      for {edge, nil} <- Enum.zip(edges, prios), do: "#{service}.#{name}: no #{edge}:#{port}"
+
+    [first | rest] = prios
+
+    if missing == [] and Enum.any?(rest, &(&1 <= first)),
+      do: ["#{service}.#{name}: #{hd(edges)} not preferred"],
+      else: missing
+  end
+
+  defp prio_of({prio, _weight, port, target}, edge, port, resolve) do
+    target = to_string(target)
+    if edge in [target | resolve.(target)], do: prio
+  end
+
+  defp prio_of(_record, _edge, _port, _resolve), do: nil
+
+  defp resolve(host) do
+    case :inet.getaddrs(String.to_charlist(host), :inet) do
+      {:ok, ips} -> Enum.map(ips, &to_string(:inet.ntoa(&1)))
+      _ -> []
+    end
+  end
+
   @order [:ok, :not_configured, :warning, :error]
   @doc "The worst of several statuses."
   def worst([]), do: :ok

@@ -25,6 +25,7 @@ the new SIP password. Zero touch: DHCP option 66 on the office router set to
   now (`QPBX.Edge.check_sync/3`, which answers the phone's challenge with its SIP password); `:ok` or `{:error, :no_mac | :not_registered | :not_found |
   {:refused, codes}}`. The portal's "Provision now" and `POST /v1/devices/{id}/provision` (202;
   422 without a MAC, 409 not registered or refused).
+- `sip_proxy()`: a cell's SIP proxy name (see Templates), or nil.
 
 **Fetch log (`provisioning_logs`, row-level security; tenant NULL for an unknown MAC):** every
 fetch with its result: `ok`, `first_fetch`, `password_needed`, `wrong_password`, `unknown_mac`,
@@ -42,7 +43,9 @@ password. In a cell with two edges (`config :qpbx, QPBX.Provisioning, edges:`,
 P48 outbound proxy (the first edge) and P20047 backup outbound proxy (the second), both on 5061;
 the SIP server stays the organization's domain, which tells the edge the tenant (those two
 numbers from Sangoma's endpoint manager templates, not yet checked on a phone). HT8xx adapters
-get no backup yet. P-values checked against a GRP2612G's exported configuration (firmware 1.0.9.78);
+get no backup yet. `sip_proxy/0`: a cell's SIP proxy name (`QPBX_SIP_PROXY`, `sip.<base
+domain>`), shown with a new device's password for phones set up by hand; nil on a single
+server. P-values checked against a GRP2612G's exported configuration (firmware 1.0.9.78);
 the module lists them. The organization's time zone as a POSIX rule (P64, `PosixTz` from the
 system tzdata, written the way the phone writes its own), the organization's language (P1362,
 `en` or `ar`). Keys (`Core.DeviceKey`, positions 1 to 16): a device whose keys were never set

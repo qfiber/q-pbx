@@ -55,7 +55,8 @@ if config_env() == :prod do
   # A cell's edges as phones reach them (public names or addresses, site A's first): provisioned
   # phones register through the first and fall back to the second. Unset on a single server.
   config :qpbx, QPBX.Provisioning,
-    edges: String.split(System.get_env("QPBX_PHONE_EDGES", ""), ",", trim: true)
+    edges: String.split(System.get_env("QPBX_PHONE_EDGES", ""), ",", trim: true),
+    sip_proxy: System.get_env("QPBX_SIP_PROXY")
 
   config :qpbx, QPBX.Edge,
     jsonrpc_url: hd(edge_urls),
@@ -90,6 +91,11 @@ if config_env() == :prod do
       jsonrpc_url: System.get_env("QPBX_KAMAILIO_JSONRPC_URL", "http://127.0.0.1:5071/RPC")
     ],
     nginx: [address: {"127.0.0.1", 443}],
+    # A cell's SIP name (QPBX_SIP_PROXY, sip.<base domain>) and its edges as phones reach them.
+    sip_dns: [
+      name: System.get_env("QPBX_SIP_PROXY"),
+      edges: String.split(System.get_env("QPBX_PHONE_EDGES", ""), ",", trim: true)
+    ],
     # Status files written by the backup jobs (unset: backups not configured on this server).
     backups: [status_dir: System.get_env("QPBX_BACKUP_STATUS_DIR")]
 

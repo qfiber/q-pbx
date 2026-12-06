@@ -1028,9 +1028,12 @@ Kamailio gets its real config.
   qpbx-fwd over SSH (a key that runs only `qpbx-fwd -relay`); provisioned Grandstream phones get
   both edges (P48 outbound proxy site A, P20047 backup site B; the SIP server stays the tenant's
   domain). `ci/cell/test.py`: 32 of 32 (a block on the edge and witness in 4 s; the relay key
-  refused anything else). Lab: whole playbook, protection 32 of 32; 710 tests. Not yet: a backup
-  outbound proxy for HT8xx adapters (their number to be read from the adapter), P48 and P20047 on
-  a real phone, SRV records, the edge load test across two edges.
+  refused anything else). Lab: whole playbook, protection 32 of 32; 710 tests. Then SRV records
+  (`docs/CLUSTER.md` lists them): `sip.<base domain>` names every edge for TLS, TCP and UDP;
+  Platform > Server health ("SIP DNS") checks them and names what is missing; a new device's
+  password comes with that name as outbound proxy in a cell. `ci/cell/test.py`: 33 of 33; 714
+  tests. Not yet: a backup outbound proxy for HT8xx adapters (their number to be read from the
+  adapter), P48 and P20047 on a real phone, the edge load test across two edges.
 - 4-29 Go-live: production runs the release bundles (v0.1.0-pre.41 since 2026-12-06); watching
   it. A test fax in production is still to do (not possible yet).
 - FreeSWITCH hardening (2026-12-05): a daily CI check for new FreeSWITCH releases and security

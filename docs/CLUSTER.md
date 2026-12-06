@@ -57,7 +57,25 @@ A single server has every role but `witness`.
 - Each phone keeps a TLS connection to one edge server. Provisioning gives every phone two
   servers, site A's edge first and site B's second, so it fails over in seconds instead of
   waiting for its next registration; `sip.<cell domain>` SRV records do the same for phones we
-  do not provision. **DNS (decided); anycast stays an option for later.**
+  do not provision. **DNS (decided); anycast stays an option for later.** The company's domain
+  stays the phone's SIP domain (it tells the edge the company); the edges are its outbound proxy
+  (provisioned: P48 and P20047; by hand: `sip.<cell domain>`, shown with the device's password).
+  A wildcard SRV record cannot do this: it would give every service the same port. The records,
+  for `pbx.example.com` with the edges named in `qpbx_edge_public`:
+
+  ```
+  sip-a.pbx.example.com.             A    <site A edge's address>
+  sip-b.pbx.example.com.             A    <site B edge's address>
+  sip.pbx.example.com.               A    <site A edge's address>
+  _sips._tcp.sip.pbx.example.com.    SRV  10 0 5061 sip-a.pbx.example.com.
+  _sips._tcp.sip.pbx.example.com.    SRV  20 0 5061 sip-b.pbx.example.com.
+  _sip._tcp.sip.pbx.example.com.     SRV  10 0 5060 sip-a.pbx.example.com.
+  _sip._tcp.sip.pbx.example.com.     SRV  20 0 5060 sip-b.pbx.example.com.
+  _sip._udp.sip.pbx.example.com.     SRV  10 0 5060 sip-a.pbx.example.com.
+  _sip._udp.sip.pbx.example.com.     SRV  20 0 5060 sip-b.pbx.example.com.
+  ```
+
+  Platform > Server health ("SIP DNS") checks them and names any that are missing.
 - Each edge keeps the registrations of its own phones (**decided 2026-12-06**, replacing
   registrations in Valkey: Kamailio's `db_redis` cannot follow Sentinel to a new Valkey primary).
   A phone behind NAT can only be reached over its own connection, so a call to it must go
@@ -153,8 +171,8 @@ Each step lands with tests and a lab check, and keeps the single server working 
 2. **Roles:** the playbook and installer install by role; a single server is every role.
 3. **Data:** Patroni and etcd, Valkey with Sentinel, the witness role; failover tests.
 4. **Edge:** several edges, each with its own phones; calls to a phone through the edge holding
-   its connection, bans shared by DMQ, the firewall helper on every server (done 2026-12-06);
-   phones provisioned with two servers.
+   its connection, bans shared by DMQ, the firewall helper on every server, phones provisioned
+   with two servers, SRV records checked (done 2026-12-06).
 5. **Media:** several media servers, load-based dispatch, drain.
 6. **App:** the Elixir cluster, every app server driving every media server; files on S3.
 7. **Installer:** new cell, join tokens, `qpbx cluster`; a single server growing into a cell.
