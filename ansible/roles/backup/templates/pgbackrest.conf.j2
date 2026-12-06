@@ -39,4 +39,13 @@ log-level-console=info
 log-level-file=off
 
 [qpbx]
+{% if qpbx_data_cluster and 'data' not in qpbx_roles %}
+# The cell's data servers, reached over SSH; pgBackRest backs up the primary.
+{% for h in qpbx_data_hosts %}
+pg{{ loop.index }}-host={{ hostvars[h].qpbx_cell_ip }}
+pg{{ loop.index }}-host-user=postgres
+pg{{ loop.index }}-path=/var/lib/postgresql/{{ qpbx_pg_version }}/main
+{% endfor %}
+{% else %}
 pg1-path=/var/lib/postgresql/{{ qpbx_pg_version }}/main
+{% endif %}

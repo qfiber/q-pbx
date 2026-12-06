@@ -1,6 +1,15 @@
 # The backup folder, and for an SFTP target the server's SSH key (its public half is authorized
 # there by the backup_target role, or by hand). Kept in /etc/qpbx-backup, readable by postgres
 # (pgBackRest). An S3 store needs no key.
+# A cell's backup server holds no database, but pgBackRest runs as postgres everywhere.
+- name: The postgres account (a cell's backup server)
+  ansible.builtin.user:
+    name: postgres
+    system: true
+    home: /var/lib/postgresql
+    shell: /bin/bash
+  when: "'data' not in qpbx_roles"
+
 - name: Backup folder
   ansible.builtin.file:
     path: /etc/qpbx-backup

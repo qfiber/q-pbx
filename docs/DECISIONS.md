@@ -2,6 +2,18 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-06: Backups in a cell run on the app server
+
+What: in a cell the nightly backups, their status files and the portal's "Back up now" stay on
+the (first) app server. Its pgBackRest reaches both data servers over SSH as postgres and backs up
+whichever is primary; the data servers archive their WAL straight to the same repository
+(`archive_command` through Patroni). The SSH key may run pgBackRest only (a forced command, from
+the app server's address only). Rebuilding a whole cell from its backups moves to step 7 (#8).
+Why: #27. The portal, the health check and the alert on old backups read files on the app
+server, so nothing in the app changes; pgBackRest picks the primary itself.
+Rejected: the job on the data servers (the portal would need the status from another machine);
+pgBackRest's TLS server (a certificate authority before the cell has one, step 7).
+
 ## 2026-12-06: The cell's data layer (cells step 3)
 
 What: with two data servers (and a witness) the playbook runs PostgreSQL under Patroni with etcd
@@ -19,8 +31,7 @@ database on site B when site A failed early.
 Rejected: HAProxy or a moving address in front of PostgreSQL (a part more to run, and an address
 cannot move between sites); pg_rewind (needs a superuser login over the network); a third data
 server (the witness votes for a fraction of the cost).
-Not yet: backups of a cell's database (#27; the playbook refuses `qpbx_backup_enabled` in a cell) and
-TLS between the cell's servers (with the join tokens, step 7).
+Not yet: TLS between the cell's servers (with the join tokens, step 7). Backups: see the entry above.
 
 ## 2026-12-06: Install by role (cells step 2)
 

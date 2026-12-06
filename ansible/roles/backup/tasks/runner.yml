@@ -1,0 +1,126 @@
+# The server that runs the backups: jobs, timers, the portal's status and requests.
+- name: Status folder (written by the jobs, read by the app)
+  ansible.builtin.file:
+    path: "{{ qpbx_data_dir }}/backup-status"
+    state: directory
+    owner: qpbx
+    group: qpbx
+    mode: "0750"
+
+- name: How the backups are set up, for the portal's Backups page (no keys or passwords)
+  ansible.builtin.copy:
+    dest: "{{ qpbx_data_dir }}/backup-status/setup.json"
+    content: "{{ setup | to_nice_json }}\n"
+    owner: root
+    group: qpbx
+    mode: "0640"
+  vars:
+    setup:
+      type: "{{ qpbx_backup_type }}"
+      target: >-
+        {{ ('s3://' ~ qpbx_backup_s3_bucket ~ '/' ~ qpbx_backup_name ~ ' at ' ~ qpbx_backup_s3_endpoint)
+           if qpbx_backup_type == 's3'
+           else (qpbx_backup_user ~ '@' ~ qpbx_backup_host ~ ':' ~ qpbx_backup_port ~ ', folder ' ~ qpbx_backup_name) }}
+      db_time: "{{ qpbx_backup_db_time }}"
+      files_time: "{{ qpbx_backup_files_time }}"
+      keep_full: "{{ qpbx_backup_keep_full | int }}"
+      keep_daily: "{{ qpbx_backup_keep_daily | int }}"
+      keep_weekly: "{{ qpbx_backup_keep_weekly | int }}"
+      keep_monthly: "{{ qpbx_backup_keep_monthly | int }}"
+      lock_days: "{{ qpbx_backup_lock_days | int }}"
+
+# "Back up now" in the portal: the app (unprivileged) leaves request-db or request-files in the
+# status folder; root starts that backup. Only the file's name is read, never its content.
+- name: The job that starts requested backups
+  ansible.builtin.template:
+    src: qpbx-backup-request.j2
+    dest: /usr/local/sbin/qpbx-backup-request
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Backup requests from the portal
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item.name }}"
+    content: "{{ item.content }}"
+    mode: "0644"
+  loop:
+    - name: qpbx-backup-request.path
+      content: |
+        [Unit]
+        Description=Q-PBX backup requests from the portal
+        [Path]
+        PathExistsGlob={{ qpbx_data_dir }}/backup-status/request-*
+        Unit=qpbx-backup-request.service
+        [Install]
+        WantedBy=multi-user.target
+    - name: qpbx-backup-request.service
+      content: |
+        [Unit]
+        Description=Q-PBX backup requested in the portal
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/local/sbin/qpbx-backup-request
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Backup requests watched
+  ansible.builtin.systemd:
+    name: qpbx-backup-request.path
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: WAL archiving to the repository
+  when: not qpbx_data_cluster
+  ansible.builtin.copy:
+    dest: /etc/postgresql/{{ qpbx_pg_version }}/main/conf.d/qpbx-archive.conf
+    content: |
+      # Managed by Ansible (Q-PBX).
+      archive_mode = on
+      archive_command = 'pgbackrest --stanza=qpbx archive-push %p'
+      wal_level = replica
+    mode: "0644"
+  notify: Restart postgresql
+
+- name: Apply archiving now
+  ansible.builtin.meta: flush_handlers
+
+- name: Repository and stanza (does nothing when they exist)
+  ansible.builtin.command: runuser -u postgres -- pgbackrest --stanza=qpbx stanza-create
+  register: backup_stanza
+  changed_when: "'completed successfully' in backup_stanza.stdout and 'already exists' not in backup_stanza.stdout"
+
+- name: The restic repository
+  ansible.builtin.shell: |
+    set -a; . /etc/qpbx-backup/restic.env; set +a
+    restic cat config >/dev/null 2>&1 && echo exists || restic init
+  args:
+    executable: /bin/bash
+  register: backup_restic_init
+  changed_when: "'created restic repository' in backup_restic_init.stdout"
+
+- name: Backup services and timers
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: "0644"
+  loop:
+    - qpbx-backup-db.service
+    - qpbx-backup-db.timer
+    - qpbx-backup-files.service
+    - qpbx-backup-files.timer
+
+- name: Timers on
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+  loop: [qpbx-backup-db.timer, qpbx-backup-files.timer]
+
+- name: First backups (only when none has run yet)
+  ansible.builtin.command: /usr/local/sbin/qpbx-backup {{ item }}
+  args:
+    creates: "{{ qpbx_data_dir }}/backup-status/{{ item }}.json"
+  loop: [db, files]

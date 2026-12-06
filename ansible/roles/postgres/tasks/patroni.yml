@@ -116,6 +116,21 @@
   retries: 60
   delay: 5
 
+# Settings such as archive_mode take effect only after a restart, which Patroni does on request.
+- name: Restart where Patroni says a setting waits for one
+  ansible.builtin.shell: |
+    set -o pipefail
+    if curl -sf http://{{ qpbx_cell_ip }}:8008/patroni | grep -q '"pending_restart": *true'; then
+      patronictl -c /etc/patroni/{{ qpbx_pg_version }}-main.yml restart qpbx {{ inventory_hostname }} --force
+      echo restarted
+    fi
+  args:
+    executable: /bin/bash
+  register: postgres_patroni_restart
+  changed_when: "'restarted' in postgres_patroni_restart.stdout"
+  become: true
+  become_user: postgres
+
 - name: Is this server the primary
   ansible.builtin.uri:
     url: http://{{ qpbx_cell_ip }}:8008/primary

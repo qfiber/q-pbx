@@ -104,7 +104,7 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 | `lab/done-when/phase2-admission.py <vm-ip>` | 2-6 lab check: call admission and fraud protection with real calls |
 | `ci/calls/test.sh` | Call tests: a fresh Debian 13 systemd container (podman), the playbook into it (`ansible/inventories/ci`), a second container as the fax peer (`fax-peer.yml`) on the same container network, then the whole SIPp suite, fax both ways included; needs the packages in `out/` (about 15 minutes) |
 | `ci/roles/test.sh` | Install by role: the playbook into a fresh container once each as a `media`, `data` and `witness` server, checking each runs only its own services (needs the packages in `out/`) |
-| `ci/cell/test.py` | A cell in four containers (`ansible/inventories/cell`): app, a data server per site, the witness; failover of PostgreSQL and Valkey, a cut-off primary stepping down (about 15 minutes; `KEEP=1` keeps them; output in `ci/cell/work/`) |
+| `ci/cell/test.py` | A cell in four containers (`ansible/inventories/cell`): app, a data server per site, the witness; failover of PostgreSQL and Valkey, a cut-off primary stepping down and backups to an SFTP target (fifth container) before and after a failover, restored (about 15 minutes; `KEEP=1` keeps them; output in `ci/cell/work/`) |
 | `cd ansible && ansible-playbook fax-peer.yml` | Lab only: the fax peer, a second FreeSWITCH on the backup VM that sends and receives test faxes (group `qpbx_fax_peer`) |
 | `ci/calls/run.py debian@<vm-ip> -i <key>` | The SIPp suite alone against any installed server (needs `sip-tester` there); `--only hints,trace` runs those sections (and what they need); `QPBX_CALLS_FAX_PEER=debian@<backup-ip>` adds the fax section. Its SIPp phones register and exit, so nothing answers Kamailio's keep-alive pings: against a server that drops silent phones (the lab), deploy Kamailio with `-e qpbx_kamailio_keepalive_timeout=0` first and again without after (CI's inventory sets 0) |
 | `QPBX_LAB_NAME=qpbx-backup lab/create-vm.sh` | The lab's backup target (a second VM; group `qpbx_backup` in the lab inventory) |
@@ -233,13 +233,16 @@ not the info and index files the tools rewrite on every run. The installer asks 
 and prints these. SFTP (`qpbx_backup_type: sftp`, the default): `qpbx_backup_host`;
 when it is in group `qpbx_backup`, the `backup_target` role sets up a chrooted SFTP-only account
 and authorizes the server's key, otherwise authorize `/etc/qpbx-backup/id_ed25519.pub` there by
-hand. That role also copies every installation's backups daily (`qpbx_backup_snapshot_time`,
+hand, and raise the SSH server's open-file limit there (`LimitNOFILE=262144` in a drop-in for
+`ssh.service`; the role does it): pgBackRest's SFTP restore keeps every file it has read open, so
+at the default 1,024 a database with more files cannot be restored. That role also copies every installation's backups daily (`qpbx_backup_snapshot_time`,
 05:00) to `/srv/qpbx-backup-snapshots/<installation>/<date>/`, outside the SFTP chroot, and
 keeps `qpbx_backup_snapshot_days` (14) of them: a server can delete or rewrite its live backups,
 never the copies (unchanged files are hard links to the previous copy). To restore from a copy,
 put it back in place of `/srv/qpbx-backup/data/<installation>` on the backup server first. Keep that password somewhere off
 the server as well: a restore needs it to get the secrets file back, and the database backups'
-cipher is in that file. Every night pgBackRest backs up the database (WAL is archived all the
+cipher is in that file. In a cell the backups run on the app server, whose pgBackRest backs up whichever data
+server is primary over SSH. Every night pgBackRest backs up the database (WAL is archived all the
 time, so a restore reaches the latest state or any point in between) and restic backs up
 `/etc/qpbx` and the data folder; `/health/details` shows how old the last backups are, and
 Platform > Server health > Backups each run's result and output, the backups held, and a

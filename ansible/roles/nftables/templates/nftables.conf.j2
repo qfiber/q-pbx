@@ -28,8 +28,9 @@ table inet qpbx {
     tcp dport 22 ip6 saddr @allow_ssh_v6 accept
 {% if qpbx_data_cluster %}
 
-    # The cell's servers: etcd, PostgreSQL, Patroni's API, Valkey and Sentinel.
-    ip saddr { {{ groups['qpbx'] | map('extract', hostvars, 'qpbx_cell_ip') | unique | join(', ') }} } tcp dport { 2379, 2380, 5432, 8008, 6379, 26379 } accept
+    # The cell's servers: etcd, PostgreSQL, Patroni's API, Valkey and Sentinel; SSH for pgBackRest
+    # (its key runs nothing else).
+    ip saddr { {{ groups['qpbx'] | map('extract', hostvars, 'qpbx_cell_ip') | unique | join(', ') }} } tcp dport { 22, 2379, 2380, 5432, 8008, 6379, 26379 } accept
 {% endif %}
 
 {% if 'edge' in qpbx_roles %}

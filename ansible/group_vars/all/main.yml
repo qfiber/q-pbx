@@ -21,6 +21,12 @@ qpbx_witness_hosts: "{{ qpbx_cell_hostvars | selectattr('qpbx_roles', 'contains'
 qpbx_data_cluster: "{{ qpbx_data_hosts | length > 1 }}"
 qpbx_data_ips: "{{ qpbx_data_hosts | map('extract', hostvars, 'qpbx_cell_ip') | list }}"
 qpbx_vote_hosts: "{{ qpbx_data_hosts + qpbx_witness_hosts }}"
+# The server that runs the backups and shows them in the portal: the first with the app (in a cell
+# pgBackRest there reaches the data servers over SSH and backs up whichever is primary).
+qpbx_app_hosts: "{{ qpbx_cell_hostvars | selectattr('qpbx_roles', 'contains', 'app') | map(attribute='inventory_hostname') | list }}"
+qpbx_backup_runner: "{{ (qpbx_app_hosts + [qpbx_cell_first]) | first }}"
+# Backups touch this server: it runs them, or it holds the database (WAL archived from it).
+qpbx_backup_here: "{{ inventory_hostname == qpbx_backup_runner or 'data' in qpbx_roles }}"
 
 # Defaults for every Q-PBX server. Override per inventory.
 

@@ -12,6 +12,8 @@ The real playbook installs them; then:
 3. Site A's data server back: it rejoins as a replica of both.
 4. The primary cut off from the other data server and the witness: it steps down, the other
    side promotes, and at no moment do both take writes.
+5. Backups (to an SFTP target, the fifth container): one before and one after the failover, run
+   by the app server into one repository; a restore from it holds what was written on both sides.
 
 Needs podman, ansible-core with the collections, and the packages in out/. The playbook's output
 and the SSH key go to ci/cell/work/. KEEP=1 leaves the containers running.
@@ -30,7 +32,8 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 NET = "qpbx-cell"
 # SSH port and a fixed address (a restarted container keeps it, as a server would).
 HOSTS = {"cell-app": (2241, "10.89.77.11"), "cell-data-a": (2242, "10.89.77.12"),
-         "cell-data-b": (2243, "10.89.77.13"), "cell-witness": (2244, "10.89.77.14")}
+         "cell-data-b": (2243, "10.89.77.13"), "cell-witness": (2244, "10.89.77.14"),
+         "cell-backup": (2245, "10.89.77.15")}
 DATA = ["cell-data-a", "cell-data-b"]
 results = []
 
@@ -94,6 +97,35 @@ def wait(fn, limit):
     return None
 
 
+def sql(host, query):
+    return on(host, f"runuser -u postgres -- psql -d qpbx -qAtc {shlex.quote(query)}", timeout=30)
+
+
+def backup_now():
+    """The app server's nightly database backup, now; True when it reports success."""
+    r = on("cell-app", "/usr/local/sbin/qpbx-backup db >/dev/null 2>&1; cat /var/lib/qpbx/backup-status/db.json",
+           timeout=600)
+    return '"ok": true' in r.stdout, r.stdout.strip()
+
+
+def restored_markers(host):
+    """Restores the latest backup and its WAL into a scratch folder on host, starts it alone on
+    a socket, and returns the markers it holds."""
+    script = """set -e
+d=/var/tmp/qpbx-restore; rm -rf $d; install -d -o postgres -m 0700 $d
+runuser -u postgres -- pgbackrest --stanza=qpbx --pg1-path=$d restore >/dev/null
+printf '' > $d/postgresql.conf; echo 'local all all trust' > $d/pg_hba.conf; chown postgres: $d/*.conf
+runuser -u postgres -- /usr/lib/postgresql/17/bin/pg_ctl -D $d -w -t 120 -l $d/log \
+  -o "-p 5499 -k /var/tmp -c listen_addresses= -c archive_mode=off -c hba_file=$d/pg_hba.conf" start >/dev/null
+for _ in $(seq 60); do
+  runuser -u postgres -- psql -h /var/tmp -p 5499 -d qpbx -qAtc 'select pg_is_in_recovery()' | grep -q f && break; sleep 1
+done
+runuser -u postgres -- psql -h /var/tmp -p 5499 -d qpbx -qAtc "select string_agg(t, ',' order by t) from cell_marker"
+runuser -u postgres -- /usr/lib/postgresql/17/bin/pg_ctl -D $d -m fast stop >/dev/null; rm -rf $d"""
+    r = on(host, script, timeout=600)
+    return r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr.strip()[-300:]
+
+
 def cut(host, others):
     """Drops every packet between host and others (both ways), as a broken link would."""
     ips = ", ".join(ip_of(o) for o in others)
@@ -155,6 +187,9 @@ def run(secret):
     check("PostgreSQL: site B streams from site A", lag == "streaming", lag)
     check("the app writes through the primary", app_write())
     check("Kamailio reads from the database", kamailio_reads())
+    ok, status = backup_now()
+    check("backup: the app server backs up site A (the primary)", ok, status)
+    sql(a, "create table cell_marker (t text); insert into cell_marker values ('before failover')")
     check("Valkey: site A primary, site B its replica, Sentinel agrees",
           valkey_role(a, secret) == "master" and valkey_role(b, secret) == "slave" and valkey_master(secret) == ip_of(a),
           f"{valkey_role(a, secret)}, {valkey_role(b, secret)}, sentinel {valkey_master(secret)}")
@@ -169,6 +204,10 @@ def run(secret):
     t = wait(lambda: valkey_master(secret) == ip_of(b), 60)
     check("Valkey: Sentinel promotes site B", t is not None, f"{t:.0f} s" if t is not None else "")
 
+    sql(b, "insert into cell_marker values ('after failover'); select pg_switch_wal()")
+    ok, status = backup_now()
+    check("backup: the app server backs up site B (the new primary)", ok, status)
+
     # 3. Site A comes back as a replica.
     sh(["podman", "start", a])
     t = wait(lambda: pg_primary(a) is False and
@@ -177,6 +216,11 @@ def run(secret):
     check("PostgreSQL: site A rejoins as a replica of site B", t is not None, f"{t:.0f} s" if t is not None else "")
     t = wait(lambda: valkey_role(a, secret) == "slave", 60)
     check("Valkey: site A rejoins as a replica", t is not None)
+    held = on("cell-app", "runuser -u postgres -- pgbackrest --stanza=qpbx info --output=json").stdout
+    count = len(json.loads(held)[0]["backup"]) if held.strip().startswith("[") else 0
+    check("backup: both backups in one repository", count >= 3, f"{count} backups (the first at install)")
+    markers = restored_markers(a)
+    check("restore: the backups bring back what both sides wrote", markers == "after failover,before failover", markers)
 
     # 4. The primary (site B) loses its links to site A and the witness, while the app reaches both.
     cut(b, [a, "cell-witness"])

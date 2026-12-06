@@ -60,6 +60,25 @@
     mode: "0644"
   register: backup_sshd
 
+# pgBackRest's SFTP restore keeps every file it has read open until it ends (seen with 2.55):
+# at the default 1,024 open files a restore of a database with more files fails. The SFTP
+# sessions inherit sshd's limit.
+- name: SSH unit drop-in folder
+  ansible.builtin.file:
+    path: /etc/systemd/system/ssh.service.d
+    state: directory
+    mode: "0755"
+
+- name: SSH sessions may hold many open files
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/ssh.service.d/qpbx-backup.conf
+    content: |
+      # Managed by Ansible (Q-PBX).
+      [Service]
+      LimitNOFILE=262144
+    mode: "0644"
+  register: backup_ssh_limit
+
 - name: The whole sshd configuration is valid
   ansible.builtin.command: sshd -t
   changed_when: false
@@ -68,7 +87,15 @@
   ansible.builtin.systemd:
     name: ssh
     state: reloaded
-  when: backup_sshd.changed  # noqa: no-handler
+  when: backup_sshd.changed and not backup_ssh_limit.changed  # noqa: no-handler
+
+# A new limit takes a restart (connected sessions stay up).
+- name: Restart ssh for the new limit
+  ansible.builtin.systemd:
+    name: ssh
+    state: restarted
+    daemon_reload: true
+  when: backup_ssh_limit.changed  # noqa: no-handler
 
 - name: Copies of the backups the servers cannot reach (outside the chroot, root only)
   ansible.builtin.file:

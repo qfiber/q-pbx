@@ -1008,9 +1008,13 @@ Kamailio gets its real config.
   each other on 127.0.0.1) until steps 4 to 6.
 - Cells step 3, the data layer (#4, 2026-12-06): two data servers and a witness give PostgreSQL
   under Patroni (etcd votes) and Valkey with Sentinel; the app and Kamailio find the primary
-  themselves. `ci/cell/test.py`: 17 of 17 (failover 35 s, the app writing at once; a cut-off
-  primary steps down, never two). Not yet: backups in a cell (#27, refused for now), TLS between the
-  cell's servers (step 7). A single server installs as before (lab, 704 tests).
+  themselves. `ci/cell/test.py`: 21 of 21 (failover about 30 s, the app writing at once; a cut-off
+  primary steps down, never two). Backups in a cell (#27): run on
+  the app server, pgBackRest reaching the primary over SSH. Found on the way: a restore from an
+  SFTP target failed past 1,021 files (pgBackRest keeps each file it read open; the target's sshd
+  allowed 1,024), single servers too; the backup target role raises the limit (production backs
+  up to S3, not affected; the lab's target fixed). Not yet: TLS between the cell's servers
+  and rebuilding a cell from its backups (step 7, #8). A single server installs as before (lab, 704 tests).
 - 4-29 Go-live: production runs the release bundles (v0.1.0-pre.41 since 2026-12-06); watching
   it. A test fax in production is still to do (not possible yet).
 - FreeSWITCH hardening (2026-12-05): a daily CI check for new FreeSWITCH releases and security

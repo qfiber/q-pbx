@@ -15,12 +15,6 @@
       ansible.builtin.assert:
         that: not qpbx_data_cluster or (qpbx_vote_hosts | length is odd and qpbx_data_hosts | length == 2)
         fail_msg: A cell has two data servers and a witness (three votes).
-    # shortcut: backups of a cell's database (pgBackRest from whichever server is primary) are not
-    # written yet; a cell runs without them until then.
-    - name: No backups in a cell yet
-      ansible.builtin.assert:
-        that: not (qpbx_data_cluster and qpbx_backup_enabled)
-        fail_msg: "Backups in a cell are not supported yet (issue #27)."
   # Tags limit a deploy to what changed: --tags app (the app's package and settings),
   # kamailio, freeswitch; no tags: everything (a new server, or the end of a phase).
   roles:
@@ -59,7 +53,7 @@
       ansible.builtin.include_role:
         name: backup
         tasks_from: key
-      when: qpbx_backup_enabled and not qpbx_restore_test and 'data' in qpbx_roles
+      when: qpbx_backup_enabled and not qpbx_restore_test and qpbx_backup_here
 
 - name: Backup target
   hosts: qpbx_backup
@@ -75,4 +69,4 @@
     - name: Backups
       ansible.builtin.include_role:
         name: backup
-      when: qpbx_backup_enabled and not qpbx_restore_test and 'data' in qpbx_roles
+      when: qpbx_backup_enabled and not qpbx_restore_test and qpbx_backup_here

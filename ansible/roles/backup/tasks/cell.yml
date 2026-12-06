@@ -1,0 +1,91 @@
+# A cell: pgBackRest on the backup server reads the data servers over SSH (as postgres), and
+# backs up whichever is primary. The key may run pgBackRest there and nothing else.
+- name: An SSH key for pgBackRest on the backup server
+  ansible.builtin.command: ssh-keygen -q -t ed25519 -N "" -C "qpbx-pgbackrest@{{ qpbx_backup_runner }}" -f /etc/qpbx-backup/pgbackrest_ssh
+  args:
+    creates: /etc/qpbx-backup/pgbackrest_ssh
+  delegate_to: "{{ qpbx_backup_runner }}"
+  run_once: true
+
+- name: The key readable by postgres only
+  ansible.builtin.file:
+    path: /etc/qpbx-backup/pgbackrest_ssh
+    owner: postgres
+    group: postgres
+    mode: "0600"
+  delegate_to: "{{ qpbx_backup_runner }}"
+  run_once: true
+
+- name: Read its public half
+  ansible.builtin.slurp:
+    src: /etc/qpbx-backup/pgbackrest_ssh.pub
+  register: backup_cell_pubkey
+  delegate_to: "{{ qpbx_backup_runner }}"
+  run_once: true
+
+- name: Only pgBackRest through that key
+  ansible.builtin.copy:
+    dest: /usr/local/sbin/qpbx-pgbackrest-remote
+    content: |
+      #!/bin/bash
+      # Managed by Ansible (Q-PBX backup role).
+      # The forced command for the backup server's key: pgBackRest's own remote calls only. No
+      # shell reads the request; its words become pgBackRest's arguments (no globbing).
+      set -f
+      case $SSH_ORIGINAL_COMMAND in
+        "/usr/bin/pgbackrest "*) exec /usr/bin/pgbackrest ${SSH_ORIGINAL_COMMAND#/usr/bin/pgbackrest } ;;
+        "pgbackrest "*) exec /usr/bin/pgbackrest ${SSH_ORIGINAL_COMMAND#pgbackrest } ;;
+      esac
+      echo "pgBackRest only" >&2
+      exit 1
+    mode: "0755"
+  when: "'data' in qpbx_roles"
+
+- name: The backup server's key for postgres (pgBackRest only)
+  ansible.posix.authorized_key:
+    user: postgres
+    key: "{{ backup_cell_pubkey.content | b64decode | trim }}"
+    key_options: restrict,command="/usr/local/sbin/qpbx-pgbackrest-remote",from="{{ hostvars[qpbx_backup_runner].qpbx_cell_ip }}"
+    exclusive: false
+  when: "'data' in qpbx_roles"
+
+- name: The data servers' host keys, on the backup server
+  ansible.builtin.shell: |
+    set -o pipefail
+    touch /etc/qpbx-backup/cell_known_hosts
+    for ip in {{ qpbx_data_ips | join(' ') }}; do
+      if ! ssh-keygen -F "$ip" -f /etc/qpbx-backup/cell_known_hosts >/dev/null; then
+        ssh-keyscan -t ed25519 "$ip" | grep -v '^#' >> /etc/qpbx-backup/cell_known_hosts
+        echo added
+      fi
+    done
+  args:
+    executable: /bin/bash
+  register: backup_cell_known
+  changed_when: "'added' in backup_cell_known.stdout"
+  when: inventory_hostname == qpbx_backup_runner
+
+- name: SSH settings of the postgres account on the backup server
+  when: inventory_hostname == qpbx_backup_runner
+  block:
+    - name: The postgres account's SSH folder
+      ansible.builtin.file:
+        path: /var/lib/postgresql/.ssh
+        state: directory
+        owner: postgres
+        group: postgres
+        mode: "0700"
+
+    - name: The key and host keys for the data servers
+      ansible.builtin.copy:
+        dest: /var/lib/postgresql/.ssh/config
+        content: |
+          # Managed by Ansible (Q-PBX backup role).
+          Host {{ qpbx_data_ips | join(' ') }}
+            IdentityFile /etc/qpbx-backup/pgbackrest_ssh
+            IdentitiesOnly yes
+            UserKnownHostsFile /etc/qpbx-backup/cell_known_hosts
+            StrictHostKeyChecking yes
+        owner: postgres
+        group: postgres
+        mode: "0600"

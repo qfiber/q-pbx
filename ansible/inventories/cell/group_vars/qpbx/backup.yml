@@ -1,0 +1,5 @@
+# Backups to the SFTP target in the fifth container (test only).
+qpbx_backup_enabled: true
+qpbx_backup_type: sftp
+qpbx_backup_host: 10.89.77.15
+qpbx_backup_password: cell-test-only-backup-password

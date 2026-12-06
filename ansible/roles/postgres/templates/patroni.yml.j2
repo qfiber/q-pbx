@@ -47,5 +47,10 @@ postgresql:
       password: "{{ qpbx_secrets.db_replication_password }}"
   parameters:
     unix_socket_directories: /var/run/postgresql
+{% if qpbx_backup_enabled %}
+    # WAL to the backup repository, from whichever server is primary (the backup role).
+    archive_mode: "on"
+    archive_command: pgbackrest --stanza=qpbx archive-push %p
+{% endif %}
   basebackup:
     - checkpoint: fast
