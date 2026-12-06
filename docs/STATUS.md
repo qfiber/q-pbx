@@ -1001,6 +1001,10 @@ Kamailio gets its real config.
   PostgreSQL accepted connections, spent its five quick restarts and stayed down, so no phone
   could register after a reboot; it now starts after PostgreSQL and waits 5 s between restarts
   (lab: rebooted, Kamailio up on its first start).
+- Cells step 2, install by role (#3, 2026-12-06): `qpbx_roles` (`edge`, `media`, `app`, `data`,
+  `witness`; default the first four) picks the playbook's roles and the firewall's open ports;
+  installer answer `QPBX_ROLES`. `ci/roles/test.sh`: a `media`, a `data` and a `witness` server
+  each run only their own services. `edge` and `app` alone wait for steps 3 to 6 (no database).
 - 4-29 Go-live: production runs the release bundles (v0.1.0-pre.41 since 2026-12-06); watching
   it. A test fax in production is still to do (not possible yet).
 - FreeSWITCH hardening (2026-12-05): a daily CI check for new FreeSWITCH releases and security

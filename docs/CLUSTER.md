@@ -1,8 +1,8 @@
 # Scaling to 100,000 devices: cells (draft for review)
 
 Status: agreed 2026-12-05 (the owner's decisions are marked **decided**). `SPEC.md` points here
-for high availability and scale. Step 1's measurements are below; the steps are GitHub issues
-(#1 to #11).
+for high availability and scale. Step 1's measurements are below; step 2 (install by role, `qpbx_roles`) is done; the steps are
+GitHub issues (#1 to #11).
 
 ## Targets (decided)
 

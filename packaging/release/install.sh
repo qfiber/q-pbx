@@ -36,7 +36,8 @@
 # authority; never asked), QPBX_BACKUP_PASSWORD (made up when empty), QPBX_AUTO_UPDATES (off,
 # notify, security, all), QPBX_UPDATE_HOUR (0-23, server time; both changed later in the
 # portal) and QPBX_SERVICE_IP (never asked: an extra address of this server that SIP and audio
-# use instead of its main one, e.g. a provider's reserved IP the carrier knows; empty: the main).
+# use instead of its main one, e.g. a provider's reserved IP the carrier knows; empty: the main)
+# and QPBX_ROLES (never asked: comma separated edge, media, app, data, witness; empty: the first four).
 set -euo pipefail
 
 REPO=qfiber/q-pbx
@@ -333,6 +334,8 @@ v = {
 }
 if a.get("QPBX_SERVICE_IP"):
     v["qpbx_service_ipv4"] = a["QPBX_SERVICE_IP"]
+if a.get("QPBX_ROLES"):
+    v["qpbx_roles"] = [r.strip() for r in a["QPBX_ROLES"].split(",") if r.strip()]
 v["qpbx_cert_bare_domain"] = os.environ.get("QPBX_BARE_HERE") == "1"
 if a["QPBX_CERT_MODE"] == "wildcard":
     v["qpbx_acme_dns_provider"] = a["QPBX_ACME_DNS_PROVIDER"]

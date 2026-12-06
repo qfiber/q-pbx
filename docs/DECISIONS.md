@@ -2,6 +2,20 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-06: Install by role (cells step 2)
+
+What: `qpbx_roles` (`edge`, `media`, `app`, `data`, `witness`; default the first four, a single
+server) picks the playbook's roles, and the firewall opens only the chosen roles' ports: SIP on
+`edge`, RTP on `media`, 80 and 443 on `app` or `edge` (certificates), and the local-port rules
+name only the accounts that exist there. The installer takes `QPBX_ROLES` (never asked).
+`witness` installs only the base (hardening, firewall, logs) until step 3 adds etcd and Sentinel.
+Why: one release for every size (#3). A server with `media`, `data` or `witness` alone installs
+and runs only its services (`ci/roles/test.sh`); a single server installs as before (the call
+suite in CI's container; the lab server's firewall unchanged but for comments).
+Rejected for now: `edge` or `app` without `data`. Services still reach each other on
+127.0.0.1, so they have no database; steps 3 to 6 point them at the cell's servers, and the
+playbook does not stop such a choice yet.
+
 ## 2026-12-06: Call recordings at 16 kHz
 
 What: FreeSWITCH records calls at 16 kHz (`record_sample_rate`, a global in `freeswitch.xml`)

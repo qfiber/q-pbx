@@ -27,46 +27,64 @@ table inet qpbx {
     tcp dport 22 ip saddr @allow_ssh_v4 accept
     tcp dport 22 ip6 saddr @allow_ssh_v6 accept
 
+{% if 'edge' in qpbx_roles %}
     # SIP (5060 UDP/TCP, 5061 TLS) on the service IPs: allowlist first, then blocks, then open.
+{% endif %}
 {% for fam, svc in [('v4', qpbx_service_ipv4), ('v6', qpbx_service_ipv6)] if svc %}
 {% set ipf = 'ip' if fam == 'v4' else 'ip6' %}
+{% if 'edge' in qpbx_roles %}
     {{ ipf }} daddr {{ svc }} meta l4proto { udp, tcp } th dport { 5060, 5061 } {{ ipf }} saddr @allow_sip_{{ fam }} accept
     {{ ipf }} daddr {{ svc }} meta l4proto { udp, tcp } th dport { 5060, 5061 } {{ ipf }} saddr @block_sip_{{ fam }} drop
     {{ ipf }} daddr {{ svc }} meta l4proto { udp, tcp } th dport { 5060, 5061 } accept
+{% endif %}
+{% if 'media' in qpbx_roles %}
     # RTP to FreeSWITCH.
     {{ ipf }} daddr {{ svc }} udp dport {{ qpbx_rtp_port_min }}-{{ qpbx_rtp_port_max }} {{ ipf }} saddr @block_sip_{{ fam }} drop
     {{ ipf }} daddr {{ svc }} udp dport {{ qpbx_rtp_port_min }}-{{ qpbx_rtp_port_max }} accept
+{% endif %}
 {% endfor %}
 
     # HTTPS portal, API and provisioning (80 only redirects and answers ACME challenges).
+{% if 'app' in qpbx_roles or 'edge' in qpbx_roles %}
     tcp dport { 80, 443 } ip saddr @allow_https_v4 accept
     tcp dport { 80, 443 } ip6 saddr @allow_https_v6 accept
     tcp dport { 80, 443 } ip saddr @block_https_v4 drop
     tcp dport { 80, 443 } ip6 saddr @block_https_v6 drop
     tcp dport { 80, 443 } accept
+{% endif %}
   }
 
   chain forward {
     type filter hook forward priority filter; policy drop;
   }
-{% set nftables_local_users = ['root', 'qpbx', 'www-data', 'kamailio', 'freeswitch', 'postgres'] %}
-{% if nftables_local_users | difference(ansible_facts.getent_passwd | default({}) | list) | length == 0 %}
+{# Local services by role: port(s), the role that listens there, the accounts that may connect. #}
+{% set nftables_rules = [
+  ('tcp dport 4000', 'app', ['root', 'qpbx', 'www-data', 'kamailio', 'freeswitch']),
+  ('tcp dport 5432', 'data', ['root', 'qpbx', 'kamailio', 'postgres']),
+  ('tcp dport 5071', 'edge', ['root', 'qpbx', 'kamailio']),
+  ('tcp dport 8021', 'media', ['root', 'qpbx', 'freeswitch']),
+  ('meta l4proto { tcp, udp } th dport { 5080, 5082 }', 'media', ['root', 'kamailio', 'freeswitch']),
+  ('udp dport ' ~ qpbx_hep_port, 'app', ['root', 'kamailio']),
+] | selectattr(1, 'in', qpbx_roles) | list %}
+{% set nftables_owners = {'app': ['qpbx', 'www-data'], 'data': ['postgres'], 'edge': ['kamailio'], 'media': ['freeswitch'], 'witness': []} %}
+{% set nftables_accounts = ansible_facts.getent_passwd | default({}) | list %}
+{% set nftables_needed = qpbx_roles | map('extract', nftables_owners) | flatten %}
+{% if nftables_rules and nftables_needed | difference(nftables_accounts) | length == 0 %}
 
   # Services on this machine that take anyone who can connect (the app's port, Kamailio's
   # JSON-RPC, FreeSWITCH's SIP and event socket, PostgreSQL, the app's HEP collector): only
-  # the accounts that use them may. Written once those accounts exist (a new server: at the
-  # end of site.yml).
+  # the accounts that use them may. Written once this server's service accounts exist (a new
+  # server: at the end of site.yml); accounts of roles it does not run are left out.
   chain output {
     type filter hook output priority filter; policy accept;
     oif != "lo" accept
     ct state established,related accept
-    tcp dport 4000 meta skuid { root, qpbx, www-data, kamailio, freeswitch } accept
-    tcp dport 5432 meta skuid { root, qpbx, kamailio, postgres } accept
-    tcp dport 5071 meta skuid { root, qpbx, kamailio } accept
-    tcp dport 8021 meta skuid { root, qpbx, freeswitch } accept
-    meta l4proto { tcp, udp } th dport { 5080, 5082 } meta skuid { root, kamailio, freeswitch } accept
-    udp dport {{ qpbx_hep_port }} meta skuid { root, kamailio } accept
-    meta l4proto { tcp, udp } th dport { 4000, 5071, 5080, 5082, 5432, 8021, {{ qpbx_hep_port }} } counter reject
+{% for match, role, users in nftables_rules %}
+    {{ match }} meta skuid { {{ users | select('in', nftables_accounts) | join(', ') }} } accept
+{% endfor %}
+{% for match, role, users in nftables_rules %}
+    {{ match }} counter reject
+{% endfor %}
   }
 {% endif %}
 }

@@ -1,3 +1,10 @@
+# What this server runs (docs/CLUSTER.md, Roles): edge (Kamailio), media (FreeSWITCH), app (the
+# app, nginx), data (PostgreSQL, backups), witness (votes only; etcd and Sentinel arrive with
+# cells step 3). A single server is the first four.
+# shortcut: services still reach each other on 127.0.0.1, so a server without `data` has no database
+# for the app or Kamailio yet; cells steps 3 to 6 point them at the cell's servers.
+qpbx_roles: [edge, media, app, data]
+
 # Defaults for every Q-PBX server. Override per inventory.
 
 # Platform base domain: tenants get <slug>.<qpbx_domain>.
