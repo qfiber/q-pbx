@@ -11,6 +11,10 @@
        crypto offer is not negotiated and the answer carries no audio (m=audio 0). Calls placed
        to phones stay plain for now. -->
   <X-PRE-PROCESS cmd="set" data="rtp_secure_media_inbound=optional"/>
+  <!-- Call recordings (MP3, encoded live) at 16 kHz: wideband still, but an Opus phone's 48 kHz
+       leg encoded at its own rate cost twice the CPU (150 recorded Opus calls broke up on 4 vCPU,
+       fine at 16 kHz; docs/CLUSTER.md, Measurements). -->
+  <X-PRE-PROCESS cmd="set" data="record_sample_rate=16000"/>
   <section name="configuration" description="Various Configuration">
     <X-PRE-PROCESS cmd="include" data="autoload_configs/*.xml"/>
   </section>

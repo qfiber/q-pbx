@@ -983,18 +983,24 @@ Kamailio gets its real config.
 
 - Cells step 1, measurements (#1, #2; 2026-12-05), results in `docs/CLUSTER.md` (Measurements).
   Transcoding (`lab/load/load.py --codec opus`): about 70 Opus-to-A-law calls per vCPU at MOS 4.5,
-  against 500 or more passed through; SRTP and recording still to measure. Edge
+  against 500 or more passed through; with every call recorded about 55 and 200, after
+  recordings moved to 16 kHz (2026-12-06: at an Opus phone's 48 kHz, 150 recorded calls broke
+  up). SRTP not measured (the generator cannot do it). Edge
   (`lab/load/edge_load.py`): 20,000 TLS phones in 100 tenants registered on one 4 vCPU server, 50
   of 50 calls reached their phone; Kamailio about 54 KB of shared memory per TLS phone; REGISTER
   350-580 ms at 20,000 (6 ms at 2,000), Kamailio's workers waiting on the location write to
-  PostgreSQL (a run with 16 workers instead of 4 to confirm). Fixed on the way: Kamailio refused
+  PostgreSQL (16 workers instead of 4: 116-139 ms; the default stays 4, each worker holds
+  database connections). Fixed on the way: Kamailio refused
   TCP and TLS phones past about 1,000 (open-file limit; `LimitNOFILE` now follows
   `qpbx_kamailio_max_connections`, default 4096; `qpbx_kamailio_connections_per_ip` 1024 and
   `qpbx_kamailio_tcp_children` 4 are settings; OpenSSL releases idle buffers, 85 to 54 KB a
   phone); every extension change republished every voicemail light of the tenant (2,000
   imported extensions: about 4 million requests to Kamailio), now one round per tenant after
   2 s. Found: one tenant of 20,000 extensions runs the app out of memory (#25). The lab VM now
-  has 6 GB; its Kamailio still runs the test's limits.
+  has 6 GB. Also found (2026-12-06, a reboot of the lab host): Kamailio started before
+  PostgreSQL accepted connections, spent its five quick restarts and stayed down, so no phone
+  could register after a reboot; it now starts after PostgreSQL and waits 5 s between restarts
+  (lab: rebooted, Kamailio up on its first start).
 - 4-29 Go-live: production runs the release bundles (v0.1.0-pre.40 since 2026-12-05); watching
   it. A test fax in production is still to do (not possible yet).
 - FreeSWITCH hardening (2026-12-05): a daily CI check for new FreeSWITCH releases and security

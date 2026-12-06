@@ -269,7 +269,7 @@ settled (only with the plan's `recording` feature; route rules from `trunk_call.
 A ring group's step carries `ring_exts` (number => extension id): each member's rule is known
 and the one that applies is the answering member's, read from its leg's `qpbx_callee` at the
 bridge (`*1` is bound before the dial if any member is on demand).
-`always` starts `uuid_record` (MP3, the private temporary folder) when the call is connected;
+`always` starts `uuid_record` (MP3 at 16 kHz, FreeSWITCH's global `record_sample_rate`, the private temporary folder) when the call is connected;
 `on_demand` binds `*1` on both sides before the bridge (`bind_meta_app` to a CUSTOM
 `qpbx::record` event, which the event socket subscribes to; one press reaches both bindings,
 so a second toggle within 2 s is ignored), and `Telephony.record_call/4` (the API) does the

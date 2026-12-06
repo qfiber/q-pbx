@@ -157,10 +157,17 @@ FreeSWITCH measured it):
 | 100 | Opus to A-law | 61-71% | 1.3 cores | 4.5 |
 | 200 | Opus to A-law | 25-53% | 2.9 cores | 4.5 |
 | 281 | Opus to A-law | 5-29% | 3.5 cores | 4.44, up to 3.3% |
+| 281 | G.711, recorded | 50-66% | 1.3 cores | 4.5, none |
+| 100 | Opus to A-law, recorded at 48 kHz (before) | 32-46% | 2.5 cores | 4.5 |
+| 150 | Opus to A-law, recorded at 48 kHz (before) | 2-24% | 3.9 cores | 4.4, worst 2.26, up to 8.5% |
+| 150 | Opus to A-law, recorded | 28-47% | 2.6 cores | 4.5, 0.1% |
 
-About 70 transcoded calls per vCPU at full quality, against 500 or more passed through. 20,000
-calls all transcoded would need about 280 vCPU of media servers; carriers and phones sharing
-G.711 need a fraction of that. Not measured yet: SRTP and recording.
+About 70 transcoded calls per vCPU at full quality, against 500 or more passed through; with
+every call recorded, about 55 and 200. 20,000 calls all transcoded would need about 280 vCPU of
+media servers; carriers and phones sharing G.711 need a fraction of that. Recordings (MP3,
+encoded live) are made at 16 kHz (decided): at an Opus phone's own 48 kHz, 150 recorded calls
+broke up; 8 kHz would cost about a fifth less again but drop HD audio between phones. Not
+measured: SRTP (the generator cannot do it).
 
 **Edge** (`edge_load.py`, `tls_phones.py`): 20,000 phones, each on its own TLS connection,
 registering every 2 minutes and answering Kamailio's keep-alive every 30 s, in 100 tenants of
@@ -169,7 +176,10 @@ connection. Kamailio under 60% of one core, about 54 KB of shared memory per TLS
 PostgreSQL under 20%. The app about one core, mostly the SIP capture (it parses every message
 Kamailio mirrors to it). REGISTER answered in 6 ms at 2,000 phones but 350-580 ms (p99 about
 1 s) at 20,000: Kamailio's workers wait on the location written to PostgreSQL on every
-registration, which is what step 4 moves to Valkey.
+registration, which is what step 4 moves to Valkey. With 16 TCP workers instead of 4
+(`qpbx_kamailio_tcp_children`): 116-139 ms, p99 about 500 ms, PostgreSQL up to 31%. The default
+stays 4: each worker holds its own database connections (23 for Kamailio with 4; 16 would come
+near PostgreSQL's 100), and Valkey removes the wait.
 
 Found and fixed on the way: Kamailio refused TCP and TLS phones past about 1,000 (its open-file
 limit), and every extension change republished every voicemail light of the tenant (an import

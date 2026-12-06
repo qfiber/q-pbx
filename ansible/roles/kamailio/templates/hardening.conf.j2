@@ -1,6 +1,13 @@
 # {{ ansible_managed }}
 # Kamailio needs no capabilities (its ports are above 1024) and writes only its runtime folder.
+[Unit]
+# It reads domains, logins and bans from PostgreSQL at start: started first after a reboot, it
+# failed its five quick retries before the database accepted connections and stayed down.
+Wants=postgresql.service
+After=postgresql.service
+
 [Service]
+RestartSec=5
 # Shared memory (MB): TLS keeps a context per tenant certificate in every process; Debian's
 # 64 MB runs short with a few tenants ("not enough memory for safe operation").
 Environment=SHM_MEMORY={{ qpbx_kamailio_shm_mb }}

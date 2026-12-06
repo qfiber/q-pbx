@@ -2,6 +2,29 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-06: Call recordings at 16 kHz
+
+What: FreeSWITCH records calls at 16 kHz (`record_sample_rate`, a global in `freeswitch.xml`)
+instead of each call's own rate.
+Why: recordings are MP3 encoded live; a call from an Opus phone was encoded at 48 kHz, and 150
+recorded Opus calls broke up on 4 vCPU (worst MOS 2.26); at 16 kHz they used 2.6 cores at MOS 4.5.
+16 kHz keeps the wideband audio of HD calls between phones.
+Rejected: 8 kHz (the cheapest in every case, about a fifth less than 16 kHz for carrier calls, but
+HD calls between phones recorded as narrowband); the call's own rate (the cost above).
+
+## 2026-12-06: Kamailio's connection limits are settings; 4 TCP workers by default
+
+What: `qpbx_kamailio_max_connections` (4,096 by default, from Kamailio's 2,048; the open-file
+limit follows it), `qpbx_kamailio_connections_per_ip` (1,024, Kamailio's own) and
+`qpbx_kamailio_tcp_children` (4). A server for 20,000 TLS phones raises the first to 25,000 and
+`qpbx_kamailio_shm_mb` to 1,536 (about 54 KB per TLS phone, measured).
+Why: the edge load test (#2). 4,096 covers a cell's 1,000 devices with room inside the default
+256 MB. 16 workers answered REGISTER 3 to 4 times faster at 20,000 phones, but each worker holds
+its own database connections (23 for Kamailio with 4, near PostgreSQL's 100 with 16), and moving
+registrations to Valkey (cells step 4) removes the wait they help with.
+Rejected: 16 workers by default (the database connections); no per-address limit (one address
+could take every connection).
+
 ## 2026-12-05: Cells for 100,000 devices
 
 What: `docs/CLUSTER.md`. Independent cells of 1,000 devices, every tenant in one; each cell two

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Load test: N concurrent bridged calls with two-way G.711 audio through the lab server.
 
-usage: load.py <server-ip> <generator-ip> [--calls 120] [--rate 4] [--seconds 90] [--codec pcma|opus] [--key KEY]
+usage: load.py <server-ip> <generator-ip> [--calls 120] [--rate 4] [--seconds 90] [--codec pcma|opus] [--record] [--key KEY]
 
 --codec opus: the calling carrier offers and sends Opus only (as a softphone would; the sample
 made by opus_pcap.py), the answering one A-law only, so FreeSWITCH transcodes every call both ways.
+--record: the tenant records every call (its plan has recording, its rule is `always`).
 
 The generator (another machine, here the backup VM) runs SIPp as a carrier at both ends: it
 calls a number of a throwaway tenant `load` (an IP trunk, the generator's port 5090), and the
@@ -30,6 +31,7 @@ def opt(name, default):
 SERVER, GEN = args[0], args[1]
 CALLS, RATE, SECONDS = int(opt("--calls", 120)), float(opt("--rate", 4)), int(opt("--seconds", 90))
 CODEC = opt("--codec", "pcma")
+RECORD = "--record" in args
 TRUNK_CODECS = '["opus", "PCMA"]' if CODEC == "opus" else '["PCMA", "PCMU"]'
 KEY = opt("--key", os.path.expanduser("~/.local/share/qpbx-lab/id_ed25519"))
 SSH = ["ssh", "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes", "-i", KEY,
@@ -51,10 +53,10 @@ SETUP = f'''
 alias QPBX.Core
 a = {{:system, "load"}}
 p = %Core.Scope{{kind: :platform}}
-for t <- Core.list_tenants(), t.slug == "load", do: QPBX.Repo.delete!(t)
+for t <- Core.list_tenants(), t.slug == "load", do: QPBX.Telephony.delete_tenant(t, a)
 for tr <- Core.list_trunks(p), String.starts_with?(tr.name, "load-"), do: Core.delete_trunk(p, tr, a)
 for pl <- Core.list_plans(), pl.name == "load", do: QPBX.Repo.delete!(pl)
-{{:ok, plan}} = Core.create_plan(%{{name: "load", allowed_destination_classes: QPBX.Core.Plan.destination_classes()}}, a)
+{{:ok, plan}} = Core.create_plan(%{{name: "load", allowed_destination_classes: QPBX.Core.Plan.destination_classes(), features: %{{"recording" => {"true" if RECORD else "false"}}}}}, a)
 {{:ok, t}} = Core.create_tenant(%{{name: "Load test", slug: "load", timezone: "Asia/Jerusalem", locale: "en", plan_id: plan.id}}, a)
 {{:ok, tin}} = Core.create_trunk(p, %{{name: "load-carrier", auth_mode: "ip", addresses: [%{{host: "{GEN}", port: 5090}}], codecs: {TRUNK_CODECS}}}, a)
 tout = tin
@@ -62,6 +64,7 @@ tout = tin
 s = %Core.Scope{{kind: :tenant, tenant_id: t.id}}
 {{:ok, _}} = Core.create_route(s, %{{name: "out", prefixes: [], destination_class: "local", trunk_ids: [tout.id]}}, a)
 {{:ok, _}} = Core.set_did_destination(s, Core.get_did!(s, did.id), %{{destination_type: "external", destination_number: "{OUT}"}}, a)
+{{:ok, _}} = Core.set_recording_policy(s, "tenant", nil, "{"always" if RECORD else "never"}", a)
 IO.puts("JSON" <> Jason.encode!(t.id))
 '''
 
@@ -70,7 +73,7 @@ alias QPBX.Core
 a = {:system, "load"}
 p = %Core.Scope{kind: :platform}
 for d <- Core.list_dids(p), d.number == "DID_NUMBER", do: Core.delete_did(p, d, a)
-for t <- Core.list_tenants(), t.slug == "load", do: QPBX.Repo.delete!(t)
+for t <- Core.list_tenants(), t.slug == "load", do: QPBX.Telephony.delete_tenant(t, a)
 for tr <- Core.list_trunks(p), String.starts_with?(tr.name, "load-"), do: Core.delete_trunk(p, tr, a)
 for pl <- Core.list_plans(), pl.name == "load", do: QPBX.Repo.delete!(pl)
 IO.puts("JSON{}")
@@ -85,6 +88,7 @@ IO.puts("JSON" <> Jason.encode!(%%{
   answered: Enum.count(rows, &(elem(&1, 0) == "answered")),
   measured: length(audio),
   codecs: Enum.frequencies(for {_, f} <- rows, f, do: f["read_codec"]),
+  recordings: QPBX.Repo.aggregate(from(r in QPBX.Telephony.Recording, where: r.tenant_id == ^"%s"), :count),
   mos_avg: audio != [] && Float.round(Enum.sum(Enum.map(audio, & &1.mos)) / length(audio), 2),
   mos_min: audio != [] && Enum.min(Enum.map(audio, & &1.mos)),
   loss_max: audio != [] && Enum.max(Enum.map(audio, &(&1.loss_pct || 0)))
@@ -198,7 +202,7 @@ def sample(stop, rows):
 
 
 def main():
-    print(f"Load test ({CODEC}): {CALLS} concurrent calls, {RATE}/s, {SECONDS} s each, through {SERVER} from {GEN}.")
+    print(f"Load test ({CODEC}{', recorded' if RECORD else ''}): {CALLS} concurrent calls, {RATE}/s, {SECONDS} s each, through {SERVER} from {GEN}.")
     tid = app(SETUP)
     if not isinstance(tid, str) or len(tid) != 36:
         sys.exit(f"setup failed: {tid}")
@@ -244,7 +248,7 @@ def main():
     calls = [int(r["calls"]) for r in rows if r["calls"].isdigit()]
     busy = [r for r in rows if r["calls"].isdigit() and int(r["calls"]) >= 0.9 * max(calls or [0])]
     time.sleep(15)  # call records come in after each call
-    q = app(QUALITY % tid)
+    q = app(QUALITY % (tid, tid))
     print(f"\nPeak call processes (one per call, the caller's leg): {max(calls or [0])}")
     if busy:
         idle = [float(r["idle"]) for r in busy]
