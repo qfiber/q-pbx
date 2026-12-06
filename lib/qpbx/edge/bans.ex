@@ -110,7 +110,7 @@ defmodule QPBX.Edge.Bans do
 
       if lift? do
         Logger.warning("edge: lifting Kamailio ban of #{key}: the address is allowed")
-        Edge.rpc("htable.delete", ["ipban", key])
+        Edge.rpc_all("htable.delete", ["ipban", key])
       end
 
       lift?

@@ -1,8 +1,9 @@
 #!KAMAILIO
 # {{ ansible_managed }}
 #
-# The SIP edge. Everything outside enters here; FreeSWITCH (127.0.0.1:5080) is reached only
-# through Kamailio and runs every call.
+# The SIP edge. Everything outside enters here; FreeSWITCH ({{ qpbx_media_ip }}:5080) is reached
+# only through Kamailio and runs every call. In a cell FreeSWITCH and the app are reached on their
+# cell addresses, and this edge takes FreeSWITCH's requests and the app's JSON-RPC on its own.
 #  - Phones authenticate with digest against credential hashes (tenant = their SIP domain).
 #  - Carriers are recognised by source address (dispatcher) or, for registration trunks, by
 #    the R-URI user Kamailio registered as (the trunk's id). No authentication for them.
@@ -13,9 +14,9 @@
 
 #!include_file "/etc/kamailio/db.cfg"
 
-#!define CORE_URI "sip:127.0.0.1:5080"
+#!define CORE_URI "sip:{{ qpbx_media_ip }}:5080"
 # FreeSWITCH's IPv6 profile (its media on the service IPv6 address): calls that arrive over IPv6.
-#!define CORE6_URI "sip:127.0.0.1:5082"
+#!define CORE6_URI "sip:{{ qpbx_media_ip }}:5082"
 #!define FLT_NATS 5
 #!define FLB_NATB 6
 #!define FLB_NATSIPPING 7
@@ -32,7 +33,7 @@ tls_max_connections={{ qpbx_kamailio_max_connections }}
 # At most this many from one address (a flood guard; an office behind one NAT counts as one).
 tcp_accept_iplimit={{ qpbx_kamailio_connections_per_ip }}
 auto_aliases=no
-# Several sockets (outside and loopback): pick the right one per destination.
+# Several sockets (outside and inside): pick the right one per destination.
 mhomed=1
 server_header="Server: Q-PBX"
 user_agent_header="User-Agent: Q-PBX"
@@ -45,11 +46,17 @@ listen=udp:[{{ qpbx_service_ipv6 }}]:5060
 listen=tcp:[{{ qpbx_service_ipv6 }}]:5060
 listen=tls:[{{ qpbx_service_ipv6 }}]:5061
 {% endif %}
-# FreeSWITCH talks to Kamailio here.
-listen=udp:127.0.0.1:5060
-listen=tcp:127.0.0.1:5060
-# JSON-RPC over HTTP for the app, localhost only.
-listen=tcp:127.0.0.1:5071
+# FreeSWITCH talks to Kamailio here (a cell: its address inside the cell, when not the service one).
+{% if qpbx_inside_ip != qpbx_service_ipv4 %}
+listen=udp:{{ qpbx_inside_ip }}:5060
+listen=tcp:{{ qpbx_inside_ip }}:5060
+{% endif %}
+# JSON-RPC over HTTP for the app, localhost only (a cell: inside the cell).
+listen=tcp:{{ qpbx_inside_ip }}:5071
+{% if qpbx_edge_ips | length > 1 %}
+# DMQ: the cell's edges share bans and failed-login counts (htable replication).
+listen=udp:{{ qpbx_inside_ip }}:5070
+{% endif %}
 
 loadmodule "kex.so"
 loadmodule "tm.so"
@@ -66,6 +73,9 @@ loadmodule "tls.so"
 loadmodule "xhttp.so"
 loadmodule "jsonrpcs.so"
 loadmodule "db_postgres.so"
+{% if qpbx_edge_ips | length > 1 %}
+loadmodule "dmq.so"
+{% endif %}
 loadmodule "htable.so"
 loadmodule "auth.so"
 loadmodule "usrloc.so"
@@ -84,8 +94,8 @@ loadmodule "http_async_client.so"
 loadmodule "siptrace.so"
 
 # Troubleshooting: every SIP message received or sent, mirrored as HEP3 to the app's collector
-# on the loopback (QPBX.Telephony.Trace.Collector). Lost when the app is down; never blocks.
-modparam("siptrace", "duplicate_uri", "sip:127.0.0.1:{{ qpbx_hep_port }}")
+# on the app server (QPBX.Telephony.Trace.Collector). Lost when the app is down; never blocks.
+modparam("siptrace", "duplicate_uri", "sip:{{ qpbx_app_ip }}:{{ qpbx_hep_port }}")
 modparam("siptrace", "hep_mode_on", 1)
 modparam("siptrace", "hep_version", 3)
 modparam("siptrace", "trace_to_database", 0)
@@ -116,9 +126,24 @@ modparam("htable", "htable", "trunks=>size=8;dbtable=trunks;")
 #  edgealert: office IPs that would have been banned; the app raises an alert
 modparam("htable", "db_expires", 1)
 modparam("htable", "htable", "settings=>size=4;dbtable=settings;")
-modparam("htable", "htable", "ipban=>size=12;autoexpire=2592000;dbtable=ipban;")
+#  failures: failed logins per address and port and per address (15-minute buckets)
+# In a cell bans, alerts and failed logins replicate to the other edges (DMQ), so a ban or a
+# password guess spread across edges counts everywhere; the flood and rate counters stay on each
+# edge (they change on every request, and a phone keeps to one edge).
+{% set dmq = ';dmqreplicate=1' if qpbx_edge_ips | length > 1 else '' %}
+modparam("htable", "htable", "ipban=>size=12;autoexpire=2592000;dbtable=ipban{{ dmq }};")
 modparam("htable", "htable", "counters=>size=14;autoexpire=1000;updateexpire=0;")
-modparam("htable", "htable", "edgealert=>size=8;autoexpire=3600;updateexpire=0;")
+modparam("htable", "htable", "failures=>size=12;autoexpire=1000;updateexpire=0{{ dmq }};")
+modparam("htable", "htable", "edgealert=>size=8;autoexpire=3600;updateexpire=0{{ dmq }};")
+{% if qpbx_edge_ips | length > 1 %}
+modparam("htable", "enable_dmq", 1)
+# A (re)started edge copies the others' tables.
+modparam("htable", "dmq_init_sync", 1)
+modparam("dmq", "server_address", "sip:{{ qpbx_inside_ip }}:5070")
+{% for ip in qpbx_edge_ips if ip != qpbx_inside_ip %}
+modparam("dmq", "notification_address", "sip:{{ ip }}:5070")
+{% endfor %}
+{% endif %}
 modparam("htable", "timer_interval", 10)
 
 # Busy lamps, presence and voicemail lights: Kamailio answers the phones' subscriptions; the
@@ -203,6 +228,15 @@ request_route {
   if ($Rp == 5071) {
     drop;
   }
+{% if qpbx_edge_ips | length > 1 %}
+  # DMQ from the cell's edges only, on its own port; nothing else there.
+  if ($Rp == 5070) {
+    if (is_method("KDMQ") && ({% for ip in qpbx_edge_ips %}{{ ' || ' if not loop.first }}$si == "{{ ip }}"{% endfor %})) {
+      dmq_handle_message();
+    }
+    drop;
+  }
+{% endif %}
   route(REQINIT);
   route(NATDETECT);
 
@@ -371,6 +405,14 @@ route[COUNT] {
   $var(n) = $shtinc(counters=>$var(key));
 }
 
+# The same in failures (shared between a cell's edges).
+route[COUNT_FAILURE] {
+  if ($sht(failures=>$var(key)) == $null) {
+    $sht(failures=>$var(key)) = 0;
+  }
+  $var(n) = $shtinc(failures=>$var(key));
+}
+
 # REGISTER or INVITE per address and port per minute ($var(limit)): over it, refused; three
 # times over, that address and port banned.
 route[RATE] {
@@ -394,10 +436,10 @@ route[AUTHFAIL] {
   route(SETTINGS);
   $var(bucket) = $Ts / 900;
   $var(key) = "a|" + $si + "|" + $sp + "|" + $var(bucket);
-  route(COUNT);
+  route(COUNT_FAILURE);
   $var(n_port) = $var(n);
   $var(key) = "a|" + $si + "|" + $var(bucket);
-  route(COUNT);
+  route(COUNT_FAILURE);
   $var(port_limit) = $var(s_fail_port);
   if ($var(office) == 1) {
     $var(port_limit) = 3 * $var(s_fail_port);
@@ -514,23 +556,25 @@ route[PUBLISH] {
   exit;
 }
 
+# FreeSWITCH's SIP, received on the inside address (one sent to the service address only claims
+# to be it).
 route[FROM_CORE_ADDR] {
-  if ($si == "127.0.0.1" && ($sp == 5080 || $sp == 5082)) {
+  if ($si == "{{ qpbx_media_ip }}" && $Ri == "{{ qpbx_inside_ip }}" && ($sp == 5080 || $sp == 5082)) {
     return 1;
   }
   return -1;
 }
 
-# FreeSWITCH's own address (127.0.0.1:5080, :5082) stays inside: its Contact leaves as the
+# FreeSWITCH's own address ({{ qpbx_media_ip }}:5080, :5082) stays inside: its Contact leaves as the
 # service address with the profile in qpbx-core, and UNHIDE_CORE puts it back on the requests
 # that come back. Applied once per message: textops edits stack, a second pass would garble it.
 route[HIDE_CORE] {
   if (!is_present_hf("Contact")) {
     return;
   }
-  subst_hf("Contact", "/127[.]0[.]0[.]1:5080(;transport=[A-Za-z]+)?/{{ qpbx_service_ipv4 }};qpbx-core=5080/", "a");
+  subst_hf("Contact", "/{{ qpbx_media_ip | replace('.', '[.]') }}:5080(;transport=[A-Za-z]+)?/{{ qpbx_service_ipv4 }};qpbx-core=5080/", "a");
 {% if qpbx_service_ipv6 %}
-  subst_hf("Contact", "/127[.]0[.]0[.]1:5082(;transport=[A-Za-z]+)?/[{{ qpbx_service_ipv6 }}];qpbx-core=5082/", "a");
+  subst_hf("Contact", "/{{ qpbx_media_ip | replace('.', '[.]') }}:5082(;transport=[A-Za-z]+)?/[{{ qpbx_service_ipv6 }}];qpbx-core=5082/", "a");
 {% endif %}
 }
 
@@ -540,9 +584,9 @@ route[UNHIDE_CORE] {
     return;
   }
   if ($rU != $null) {
-    $ru = "sip:" + $rU + "@127.0.0.1:" + $var(core);
+    $ru = "sip:" + $rU + "@{{ qpbx_media_ip }}:" + $var(core);
   } else {
-    $ru = "sip:127.0.0.1:" + $var(core);
+    $ru = "sip:{{ qpbx_media_ip }}:" + $var(core);
   }
 }
 
@@ -631,7 +675,7 @@ route[REG_REPORT] {
   $http_req(hdr) = "Content-Type: application/json";
   $http_req(hdr) = "X-QPBX-Secret: " + EVENT_SECRET;
   $http_req(body) = "{\"event\":\"" + $var(rep_event) + "\",\"aor\":\"" + $var(rep_aor) + "\",\"contact\":\"" + $var(rep_contact) + "\",\"proto\":\"" + $var(rep_proto) + "\",\"ua_hex\":\"" + $var(rep_ua) + "\"}";
-  http_async_query("http://127.0.0.1:4000/internal/kamailio/registration", "REG_REPORT_REPLY");
+  http_async_query("http://{{ qpbx_app_ip }}:4000/internal/kamailio/registration", "REG_REPORT_REPLY");
 }
 
 route[REG_REPORT_REPLY] {
@@ -688,7 +732,7 @@ route[FROM_TRUNK] {
 
 route[TO_CORE] {
   # A phone that uses sips: URIs over TLS (Grandstream's default): the hop to FreeSWITCH is
-  # plain SIP on the loopback, so FreeSWITCH must not see sips:, or it answers with a TLS
+  # plain SIP inside, so FreeSWITCH must not see sips:, or it answers with a TLS
   # Contact that the ACK and BYE then cannot reach (the call dropped at 32 s).
   if ($rz == "sips") {
     $ru = "sip:" + $(ru{s.substr,5,0});
@@ -715,7 +759,7 @@ route[FROM_CORE] {
   if ($var(to_trunk) == 1) {
     # FreeSWITCH addresses an IPv6 carrier to us (it cannot send an IPv6 request line): the
     # request line then names the address picked below.
-    if ($rd == "127.0.0.1") {
+    if ($rd == "{{ qpbx_inside_ip }}") {
       $avp(carrier_ruri) = 1;
     }
     if ($sht(trunks=>$avp(edge)) == $null) {
@@ -823,11 +867,11 @@ route[WITHINDLG] {
       } else {
         $var(next) = $ru;
       }
-      if ($(var(next){uri.host}) != "127.0.0.1" || ($(var(next){uri.port}) != "5080" && $(var(next){uri.port}) != "5082")) {
+      if ($(var(next){uri.host}) != "{{ qpbx_media_ip }}" || ($(var(next){uri.port}) != "5080" && $(var(next){uri.port}) != "5082")) {
         sl_send_reply("403", "Forbidden");
         exit;
       }
-      # FreeSWITCH takes plain SIP on the loopback, whatever transport its Contact names.
+      # FreeSWITCH takes plain SIP inside, whatever transport its Contact names.
       $du = CORE_URI;
       if ($(var(next){uri.port}) == "5082") {
         $du = CORE6_URI;
@@ -897,7 +941,8 @@ onreply_route[MANAGE_REPLY] {
 }
 
 event_route[xhttp:request] {
-  if ($Rp != 5071 || $si != "127.0.0.1") {
+  # The app's servers only.
+  if ($Rp != 5071 || !({% for ip in qpbx_app_ips %}{{ ' || ' if not loop.first }}$si == "{{ ip }}"{% endfor %})) {
     xhttp_reply("403", "Forbidden", "", "");
     exit;
   }

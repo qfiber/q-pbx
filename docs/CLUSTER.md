@@ -58,13 +58,20 @@ A single server has every role but `witness`.
   servers, site A's edge first and site B's second, so it fails over in seconds instead of
   waiting for its next registration; `sip.<cell domain>` SRV records do the same for phones we
   do not provision. **DNS (decided); anycast stays an option for later.**
-- Registrations live in **Valkey (decided)**, not in PostgreSQL, through Kamailio's `db_redis`
-  module (decided): usrloc uses Valkey as its database, so every edge reads and writes the same
-  records. Every call lookup then reads Valkey (well under a millisecond; measured in step 4). A record also names the edge that holds the phone's connection, because a
-  phone behind NAT can only be reached over its own connection: a call to it goes through that
-  edge.
-- Bans, rate limits and presence (busy lamps) are shared through Valkey too, so an attacker
-  banned on one edge is banned on all.
+- Each edge keeps the registrations of its own phones (**decided 2026-12-06**, replacing
+  registrations in Valkey: Kamailio's `db_redis` cannot follow Sentinel to a new Valkey primary).
+  A phone behind NAT can only be reached over its own connection, so a call to it must go
+  through the edge that holds it: every registration report tells the app which edge sent it,
+  and FreeSWITCH dials the phone through that edge (one hop, as on a single server). A phone that
+  moves to the other edge is found there from its next registration.
+- Bans and rate limits are shared between edges by Kamailio's DMQ (htable replication;
+  **decided 2026-12-06**), so an attacker banned on one edge is banned on all, and every check
+  stays in the edge's memory. The app sends presence (busy lamps, voicemail lights) to every
+  edge; each holds its own phones' subscriptions.
+- In a cell the edge, media and app servers talk on their cell addresses: FreeSWITCH's SIP takes
+  only the edges, Kamailio's JSON-RPC only the app servers, the app the edges' registration
+  reports and SIP traces. The edge trusts FreeSWITCH by address, so the firewall drops a packet
+  that claims a cell address on an interface that address is not routed through.
 - Carriers get site A's edge as primary and site B's as secondary.
 
 **Media**
@@ -142,8 +149,9 @@ Each step lands with tests and a lab check, and keeps the single server working 
    20,000 phones); this sets the cell size.
 2. **Roles:** the playbook and installer install by role; a single server is every role.
 3. **Data:** Patroni and etcd, Valkey with Sentinel, the witness role; failover tests.
-4. **Edge:** registrations, bans and presence in Valkey; several edges; calls to a phone through
-   the edge holding its connection; phones provisioned with two servers.
+4. **Edge:** several edges, each with its own phones; calls to a phone through the edge holding
+   its connection (done 2026-12-06); bans and rate limits shared by DMQ; the firewall helper on
+   edge servers; phones provisioned with two servers.
 5. **Media:** several media servers, load-based dispatch, drain.
 6. **App:** the Elixir cluster, every app server driving every media server; files on S3.
 7. **Installer:** new cell, join tokens, `qpbx cluster`; a single server growing into a cell.

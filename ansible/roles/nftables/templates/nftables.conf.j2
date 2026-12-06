@@ -26,11 +26,17 @@ table inet qpbx {
     # SSH: management IPs only.
     tcp dport 22 ip saddr @allow_ssh_v4 accept
     tcp dport 22 ip6 saddr @allow_ssh_v6 accept
-{% if qpbx_data_cluster %}
+{% if qpbx_in_cell %}
 
+    # A packet claiming a cell server's address must come in where that address is routed: the
+    # edge trusts FreeSWITCH, and the app the edges, by their address.
+    ip saddr { {{ qpbx_cell_ips | join(', ') }} } fib saddr . iif oif missing drop
     # The cell's servers: etcd, PostgreSQL, Patroni's API, Valkey and Sentinel; SSH for pgBackRest
-    # (its key runs nothing else).
-    ip saddr { {{ groups['qpbx'] | map('extract', hostvars, 'qpbx_cell_ip') | unique | join(', ') }} } tcp dport { 22, 2379, 2380, 5432, 8008, 6379, 26379 } accept
+    # (its key runs nothing else); the app (the edges' reports, HEP), Kamailio (SIP from
+    # FreeSWITCH, JSON-RPC, DMQ between edges) and FreeSWITCH's SIP.
+    ip saddr { {{ qpbx_cell_ips | join(', ') }} } tcp dport { 22, 2379, 2380, 4000, 5071, 5432, 8008, 6379, 26379 } accept
+    ip saddr { {{ qpbx_cell_ips | join(', ') }} } meta l4proto { udp, tcp } th dport { 5060, 5070, 5080, 5082 } accept
+    ip saddr { {{ qpbx_cell_ips | join(', ') }} } udp dport {{ qpbx_hep_port }} accept
 {% endif %}
 
 {% if 'edge' in qpbx_roles %}

@@ -41,8 +41,19 @@ if config_env() == :prod do
       |> String.split(",", trim: true)
       |> Enum.map(&String.trim/1)
 
+  # Kamailio's JSON-RPC; a cell lists every edge (comma separated), the first the default.
+  edge_urls =
+    System.get_env("QPBX_KAMAILIO_JSONRPC_URL", "http://127.0.0.1:5071/RPC")
+    |> String.split(",", trim: true)
+
+  # The addresses inside the cell (its servers): Kamailio's reports and HEP come from its edges,
+  # and a call trace counts them as Q-PBX's own side. Empty on a single server (the loopback).
+  cell_ips = String.split(System.get_env("QPBX_CELL_IPS", ""), ",", trim: true)
+
   config :qpbx, QPBX.Edge,
-    jsonrpc_url: System.get_env("QPBX_KAMAILIO_JSONRPC_URL", "http://127.0.0.1:5071/RPC"),
+    jsonrpc_url: hd(edge_urls),
+    jsonrpc_urls: edge_urls,
+    cell_ips: cell_ips,
     # Kamailio sends it with its registration reports (POST /internal/kamailio/registration).
     event_secret: System.get_env("QPBX_KAMAILIO_EVENT_SECRET"),
     service_ips: String.split(System.get_env("QPBX_SERVICE_IPS", ""), ",", trim: true)
@@ -83,6 +94,11 @@ if config_env() == :prod do
   # mod_xml_curl sends when asking for a dialplan.
   config :qpbx, QPBX.Telephony,
     esl: true,
+    # Where FreeSWITCH sends calls when the phone's edge is not known (Kamailio: this server's, or
+    # the cell's first edge) and where Kamailio reaches FreeSWITCH.
+    edge: System.get_env("QPBX_EDGE_SIP", "127.0.0.1"),
+    freeswitch: System.get_env("QPBX_FS_SIP", "127.0.0.1"),
+    cell_ips: cell_ips,
     esl_host: System.get_env("QPBX_FS_ESL_HOST", "127.0.0.1"),
     esl_port: String.to_integer(System.get_env("QPBX_FS_ESL_PORT", "8021")),
     esl_password: System.fetch_env!("QPBX_FS_ESL_PASSWORD"),
@@ -93,7 +109,8 @@ if config_env() == :prod do
   # SIP traces: Kamailio's HEP on this port (127.0.0.1); the addresses Kamailio listens on, to
   # tell Q-PBX's side of a message from a phone's or a carrier's.
   config :qpbx, QPBX.Telephony.Trace.Collector,
-    port: String.to_integer(System.get_env("QPBX_HEP_PORT", "9060"))
+    port: String.to_integer(System.get_env("QPBX_HEP_PORT", "9060")),
+    ip: System.get_env("QPBX_LISTEN_IP", "127.0.0.1")
 
   # The service addresses: the From host towards IP carriers, and "this server" in call traces.
   config :qpbx, QPBX.Telephony.Service,
@@ -212,7 +229,16 @@ if config_env() == :prod do
   # nginx terminates TLS and proxies to the app on localhost only.
   config :qpbx, QPBX.Web.Endpoint,
     url: [host: host, port: 443, scheme: "https"],
-    http: [ip: {127, 0, 0, 1}, port: String.to_integer(System.get_env("PORT", "4000"))],
+    # In a cell on every address (0.0.0.0), for Kamailio's reports from the other edges: the
+    # firewall admits only the cell's servers to the port.
+    http: [
+      ip:
+        System.get_env("QPBX_LISTEN_IP", "127.0.0.1")
+        |> String.to_charlist()
+        |> :inet.parse_address()
+        |> elem(1),
+      port: String.to_integer(System.get_env("PORT", "4000"))
+    ],
     # The portal's live socket from the portal and from each tenant's own domain (its login
     # and pages are served there too); other sites stay refused.
     check_origin: ["//#{host}", "//*.#{System.fetch_env!("QPBX_SIP_BASE_DOMAIN")}"],

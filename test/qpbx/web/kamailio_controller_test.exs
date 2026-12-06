@@ -90,6 +90,23 @@ defmodule QPBX.Web.KamailioControllerTest do
     assert_receive :push_registered
   end
 
+  test "a report from a cell's edge names that edge; from elsewhere it is refused", %{
+    conn: conn,
+    t: t
+  } do
+    Application.put_env(
+      :qpbx,
+      QPBX.Edge,
+      Keyword.put(Application.get_env(:qpbx, QPBX.Edge), :cell_ips, ["10.0.0.2"])
+    )
+
+    aor = "101-desk@#{t.sip_domain}"
+    body = %{event: "registered", aor: aor, contact: "203.0.113.5:5060"}
+    assert report(%{conn | remote_ip: {10, 0, 0, 2}}, body).status == 204
+    assert DeviceFamilies.edge("101-desk", t.sip_domain) == "10.0.0.2"
+    assert report(%{build_conn() | remote_ip: {10, 0, 0, 3}}, body).status == 403
+  end
+
   test "a login on IPv6 is dialled through the IPv6 profile until it is gone", %{conn: conn, t: t} do
     profile = fn -> DeviceFamilies.profile("101-desk", t.sip_domain) end
     aor = "101-desk@#{t.sip_domain}"

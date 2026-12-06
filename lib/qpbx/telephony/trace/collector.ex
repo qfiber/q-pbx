@@ -1,6 +1,7 @@
 defmodule QPBX.Telephony.Trace.Collector do
   @moduledoc """
-  Receives the SIP messages Kamailio mirrors (`siptrace`, HEP3 over UDP on 127.0.0.1) and
+  Receives the SIP messages Kamailio mirrors (`siptrace`, HEP3 over UDP on 127.0.0.1, in a cell
+  from every edge) and
   stores those of calls and registrations (`INVITE` dialogs, `REGISTER`) for the tenant they
   belong to.
 
@@ -41,11 +42,14 @@ defmodule QPBX.Telephony.Trace.Collector do
   @impl true
   def init(opts) do
     port = Keyword.get(opts, :port, 9060)
+    # A cell's edges send from their own servers: every address (the firewall admits only them).
+    {:ok, ip} =
+      opts |> Keyword.get(:ip, "127.0.0.1") |> String.to_charlist() |> :inet.parse_address()
 
     socket =
       if port do
         {:ok, socket} =
-          :gen_udp.open(port, [:binary, ip: {127, 0, 0, 1}, active: 100, recbuf: 4_194_304])
+          :gen_udp.open(port, [:binary, ip: ip, active: 100, recbuf: 4_194_304])
 
         socket
       end

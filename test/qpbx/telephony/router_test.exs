@@ -165,6 +165,16 @@ defmodule QPBX.Telephony.RouterTest do
       assert from_phone("102", ctx).dial =~ "sofia/qpbx/102-mobile@#{@domain}"
     end
 
+    test "a device registered on a cell's other edge is dialled through that edge" do
+      ctx = ctx(extensions: [ext("101"), ext("102", devices: ["102-desk", "102-mobile"])])
+      QPBX.Telephony.device_contact("102-mobile", @domain, "203.0.113.5:5060", "udp", "10.0.0.2")
+      on_exit(fn -> QPBX.Telephony.device_contact("102-mobile", @domain, nil, nil) end)
+      a = from_phone("102", ctx)
+      assert a.dial =~ "sip_route_uri=sip:10.0.0.2:5060]sofia/qpbx/102-mobile@"
+      # Not known (or this server's own edge): the default edge.
+      assert a.dial =~ "sip_route_uri=sip:127.0.0.1:5060]sofia/qpbx/102-desk@"
+    end
+
     test "a device registered over TLS is offered SRTP; the others plain RTP" do
       ctx = ctx(extensions: [ext("101"), ext("102", devices: ["102-desk", "102-mobile"])])
       QPBX.Telephony.device_contact("102-mobile", @domain, "203.0.113.5:40000", "tls")

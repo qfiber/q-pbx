@@ -39,17 +39,29 @@ defmodule QPBX.Telephony.Router.Helpers do
       vars
       |> Map.put("sip_invite_to_uri", "<sip:#{number}@#{host_port(first)}>")
       |> put_from_uri(host, vars["origination_caller_id_number"])
-      |> leg("sofia/qpbx6/#{number}@127.0.0.1:5060")
+      |> leg("sofia/qpbx6/#{number}@#{edge_hostport()}")
     else
       leg(
-        Map.put(vars, "sip_route_uri", "sip:127.0.0.1:5060"),
+        Map.put(vars, "sip_route_uri", edge_uri(nil)),
         "sofia/qpbx/#{number}@#{host_port(first)}"
       )
     end
   end
 
   def carrier_leg(vars, trunk, number),
-    do: leg(vars, "sofia/#{carrier_profile(trunk)}/#{number}@127.0.0.1:5060")
+    do: leg(vars, "sofia/#{carrier_profile(trunk)}/#{number}@#{edge_hostport()}")
+
+  @doc """
+  Kamailio as FreeSWITCH reaches it: the edge at `host` (where a phone is registered), or with
+  nil this media server's default edge (this server's own, or a cell's first).
+  """
+  @spec edge_uri(String.t() | nil) :: String.t()
+  def edge_uri(host), do: "sip:" <> edge_hostport(host)
+
+  defp edge_hostport(host \\ nil),
+    do:
+      bracket(host || Application.get_env(:qpbx, QPBX.Telephony, [])[:edge] || "127.0.0.1") <>
+        ":5060"
 
   defp put_from_uri(vars, host, cid) when is_binary(host) and is_binary(cid),
     do: Map.put(vars, "sip_invite_from_uri", "<sip:#{cid}@#{bracket(host)}>")

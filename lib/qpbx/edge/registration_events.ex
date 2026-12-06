@@ -29,7 +29,7 @@ defmodule QPBX.Edge.RegistrationEvents do
       # Where it is registered from now (nil once gone): its family picks FreeSWITCH's profile,
       # its transport whether calls to it offer SRTP. Before a waiting call dials it.
       contact = if type == "unregistered", do: nil, else: params["contact"]
-      QPBX.Telephony.device_contact(device, domain, contact, params["proto"])
+      QPBX.Telephony.device_contact(device, domain, contact, params["proto"], params["edge"])
 
       if type in [nil, "registered"],
         do: QPBX.Telephony.registration_seen(ext.tenant_id, ext.extension_id)

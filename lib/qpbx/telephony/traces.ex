@@ -15,7 +15,6 @@ defmodule QPBX.Telephony.Traces do
   alias QPBX.Telephony.{Cache, Cdr, Diagnosis}
   alias QPBX.Telephony.Trace.{Pcap, SipMessage}
 
-  @freeswitch "127.0.0.1:5080"
   @default_days 7
 
   @doc """
@@ -106,12 +105,19 @@ defmodule QPBX.Telephony.Traces do
     %{lanes: lanes, rows: rows, messages: shown, roles: roles}
   end
 
-  # Q-PBX's own addresses: the loopback and the service addresses Kamailio listens on.
-  defp inside?(ep), do: ep == @freeswitch or ip(ep) == "127.0.0.1" or ip(ep) in service_ips()
+  # Q-PBX's own addresses: the loopback, the service addresses Kamailio listens on and a cell's
+  # servers.
+  defp inside?(ep),
+    do:
+      ep == freeswitch() or ip(ep) == "127.0.0.1" or ip(ep) in service_ips() or
+        ip(ep) in (telephony_config()[:cell_ips] || [])
+
+  defp freeswitch, do: (telephony_config()[:freeswitch] || "127.0.0.1") <> ":5080"
+  defp telephony_config, do: Application.get_env(:qpbx, QPBX.Telephony, [])
 
   defp lane(ep, view) do
     cond do
-      ep == @freeswitch and view == :platform -> :freeswitch
+      ep == freeswitch() and view == :platform -> :freeswitch
       inside?(ep) -> :qpbx
       true -> ep
     end
@@ -127,7 +133,7 @@ defmodule QPBX.Telephony.Traces do
       |> Enum.uniq()
 
     inner =
-      if view == :platform and Enum.any?(messages, &(@freeswitch in [&1.src, &1.dst])),
+      if view == :platform and Enum.any?(messages, &(freeswitch() in [&1.src, &1.dst])),
         do: [:qpbx, :freeswitch],
         else: [:qpbx]
 

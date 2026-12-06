@@ -7,8 +7,6 @@ defmodule QPBX.Telephony.Router.Extensions do
   alias QPBX.Telephony.{Destinations, DeviceFamilies, Router}
 
   @max_hops 5
-  # Where FreeSWITCH reaches phones and carriers: always through Kamailio.
-  @edge "sip:127.0.0.1:5060"
 
   def max_hops, do: @max_hops
 
@@ -211,7 +209,7 @@ defmodule QPBX.Telephony.Router.Extensions do
     for d <- ext.devices,
         do:
           device_leg(
-            %{"sip_route_uri" => @edge, "qpbx_callee" => ext.number},
+            %{"qpbx_callee" => ext.number},
             d.sip_credential.username,
             t.tenant.sip_domain
           )
@@ -240,9 +238,13 @@ defmodule QPBX.Telephony.Router.Extensions do
   end
 
   # A phone on TLS is offered SRTP (SDES on RTP/AVP); one that answers without it gets plain RTP.
-  # The caller's From names the company's SIP domain, not FreeSWITCH's loopback address.
+  # The caller's From names the company's SIP domain, not FreeSWITCH's loopback address. Always
+  # through Kamailio: the edge the phone is registered on (it holds the phone's connection).
   defp device_leg(vars, login, domain) do
-    vars = Map.put(vars, "sip_invite_domain", domain)
+    vars =
+      vars
+      |> Map.put("sip_invite_domain", domain)
+      |> Map.put("sip_route_uri", edge_uri(DeviceFamilies.edge(login, domain)))
 
     vars =
       if DeviceFamilies.tls?(login, domain),

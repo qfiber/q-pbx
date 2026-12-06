@@ -144,26 +144,26 @@ defmodule QPBX.Edge.Presence do
       :error
   end
 
+  # To every edge: each holds the subscriptions of its own phones.
   defp send_json(body) do
-    with url when is_binary(url) <- url() do
-      case Req.post(
-             [url: url, json: body, receive_timeout: 2_000, retry: false] ++
-               (Edge.config()[:req_options] || [])
-           ) do
-        {:ok, %{status: 200}} ->
-          :ok
+    results = for url <- Edge.urls(), do: send_json(presence_url(url), body)
+    if Enum.all?(results, &(&1 == :ok)), do: :ok, else: :error
+  end
 
-        other ->
-          Logger.warning("presence: Kamailio refused an update: #{inspect(other)}")
-          :error
-      end
+  defp send_json(url, body) do
+    case Req.post(
+           [url: url, json: body, receive_timeout: 2_000, retry: false] ++
+             (Edge.config()[:req_options] || [])
+         ) do
+      {:ok, %{status: 200}} ->
+        :ok
+
+      other ->
+        Logger.warning("presence: Kamailio refused an update: #{inspect(other)}")
+        :error
     end
   end
 
-  defp url do
-    case Edge.config()[:jsonrpc_url] do
-      nil -> nil
-      rpc -> String.replace(rpc, ~r{/RPC$}, "/presence")
-    end
-  end
+  defp url, do: Edge.config()[:jsonrpc_url]
+  defp presence_url(rpc), do: String.replace(rpc, ~r{/RPC$}, "/presence")
 end

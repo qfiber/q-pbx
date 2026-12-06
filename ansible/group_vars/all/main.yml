@@ -27,6 +27,23 @@ qpbx_app_hosts: "{{ qpbx_cell_hostvars | selectattr('qpbx_roles', 'contains', 'a
 qpbx_backup_runner: "{{ (qpbx_app_hosts + [qpbx_cell_first]) | first }}"
 # Backups touch this server: it runs them, or it holds the database (WAL archived from it).
 qpbx_backup_here: "{{ inventory_hostname == qpbx_backup_runner or 'data' in qpbx_roles }}"
+# More than one server: the edge, media and app reach each other on their cell addresses, not
+# the loopback. qpbx_inside_ip is where this server's FreeSWITCH (SIP), Kamailio (SIP from
+# FreeSWITCH, JSON-RPC) and app listen for the others.
+qpbx_in_cell: "{{ groups['qpbx'] | length > 1 }}"
+qpbx_inside_ip: "{{ qpbx_cell_ip if qpbx_in_cell else '127.0.0.1' }}"
+qpbx_cell_ips: "{{ groups['qpbx'] | map('extract', hostvars, 'qpbx_cell_ip') | unique | list }}"
+qpbx_edge_hosts: "{{ qpbx_cell_hostvars | selectattr('qpbx_roles', 'contains', 'edge') | map(attribute='inventory_hostname') | list }}"
+qpbx_media_hosts: "{{ qpbx_cell_hostvars | selectattr('qpbx_roles', 'contains', 'media') | map(attribute='inventory_hostname') | list }}"
+qpbx_edge_ips: "{{ qpbx_edge_hosts | map('extract', hostvars, 'qpbx_inside_ip') | list }}"
+# shortcut: one media server, on the app server (FreeSWITCH's event socket and mod_xml_curl stay on
+# the loopback); several media servers come with cells step 5.
+qpbx_media_ip: "{{ hostvars[qpbx_media_hosts[0]].qpbx_inside_ip if qpbx_media_hosts else '127.0.0.1' }}"
+qpbx_app_ips: "{{ qpbx_app_hosts | map('extract', hostvars, 'qpbx_inside_ip') | list or ['127.0.0.1'] }}"
+qpbx_app_ip: "{{ qpbx_app_ips | first }}"
+# The edge FreeSWITCH sends a call to when the phone's edge is not known (carriers, registration
+# trunks): the media server's own, else the first.
+qpbx_default_edge_ip: "{{ qpbx_media_ip if qpbx_media_ip in qpbx_edge_ips else (qpbx_edge_ips + ['127.0.0.1']) | first }}"
 
 # Defaults for every Q-PBX server. Override per inventory.
 

@@ -1,5 +1,5 @@
 <!-- {{ ansible_managed }} -->
-<configuration name="sofia.conf" description="SIP: from Kamailio on localhost only">
+<configuration name="sofia.conf" description="SIP: from Kamailio only (localhost, a cell's edges)">
   <global_settings>
     <param name="log-level" value="0"/>
   </global_settings>
@@ -11,14 +11,21 @@
 {% for p in [{'name': 'qpbx', 'port': 5080, 'ip': qpbx_service_ipv4}, {'name': 'qpbx6', 'port': 5082, 'ip': qpbx_service_ipv6}] if p.ip %}
     <profile name="{{ p.name }}">
       <settings>
-        <param name="sip-ip" value="127.0.0.1"/>
+        <param name="sip-ip" value="{{ qpbx_inside_ip }}"/>
         <param name="sip-port" value="{{ p.port }}"/>
         <param name="rtp-ip" value="{{ p.ip }}"/>
         <param name="ext-rtp-ip" value="{{ p.ip }}"/>
         <param name="context" value="public"/>
         <param name="dialplan" value="XML"/>
         <param name="auth-calls" value="false"/>
+{% if qpbx_in_cell %}
+        <!-- The cell's edges, each its own entry. -->
+{% for ip in qpbx_edge_ips %}
+        <param name="apply-inbound-acl" value="{{ ip }}/32"/>
+{% endfor %}
+{% else %}
         <param name="apply-inbound-acl" value="loopback.auto"/>
+{% endif %}
         <param name="rtp-timeout-sec" value="300"/>
         <param name="rtp-hold-timeout-sec" value="1800"/>
         <param name="disable-register" value="true"/>

@@ -1,7 +1,7 @@
 # Status
 
 **Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03, the two weeks running. Phases 1 to 3 done.
-**Last updated:** 2026-12-05
+**Last updated:** 2026-12-06
 
 ## Phase 1 goal
 
@@ -1015,6 +1015,16 @@ Kamailio gets its real config.
   allowed 1,024), single servers too; the backup target role raises the limit (production backs
   up to S3, not affected; the lab's target fixed). Not yet: TLS between the cell's servers
   and rebuilding a cell from its backups (step 7, #8). A single server installs as before (lab, 704 tests).
+- Cells step 4, the edge (#5), in progress (2026-12-06). Done: several edges, each keeping its
+  own phones; the app learns each phone's edge from its registration report and FreeSWITCH dials
+  it through that edge; reloads, presence and ban lifts reach every edge; the edge, media and app
+  servers talk on their cell addresses (the firewall drops forged cell addresses); bans, office
+  alerts and failed-login counts shared between edges by DMQ (flood and rate counters stay per
+  edge). `ci/cell/test.py`: 29 of 29 (a call between phones on two edges; failed logins split
+  across the edges ban on both). A single server renders as before apart from the failed-login
+  table (lab: protection 32 of 32, calls 30 of 30 with the new Kamailio and app; 707 tests).
+  Found on the way: the app's HTTPS redirect answered the edges' reports with 307. Next: the
+  firewall helper on edge servers, phones provisioned with two servers, SRV records.
 - 4-29 Go-live: production runs the release bundles (v0.1.0-pre.41 since 2026-12-06); watching
   it. A test fax in production is still to do (not possible yet).
 - FreeSWITCH hardening (2026-12-05): a daily CI check for new FreeSWITCH releases and security

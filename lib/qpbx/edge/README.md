@@ -69,8 +69,11 @@ failover relays again).
 
 **Public API:** `get_settings/0`, `change_settings/2`, `update_settings/2` (audited, announces
 `ConfigChanged` "edge_settings"), `list_bans/0`, `lift_ban/2` (Kamailio, database and the
-automatic firewall block; audited); `rpc/2` (any Kamailio JSON-RPC method), `reload/1`
-("credentials", "domains", "trunks", "settings"), `reload_trunks/0` (trunks htable and dispatcher), `reload_allowlist/0`;
+automatic firewall block; audited); `rpc/2` (any Kamailio JSON-RPC method, on the default
+edge), `rpc_all/2` (on every edge), `rpc_at/3` (on one), `urls/0` (every edge's JSON-RPC URL,
+`QPBX_KAMAILIO_JSONRPC_URL` comma separated, the default first), `host/1`; `reload/1`
+("credentials", "domains", "trunks", "settings"), `reload_trunks/0` (trunks htable and dispatcher), `reload_allowlist/0`
+(the reloads reach every edge; so do presence publications and ban lifts);
 `registration_report/1`, `event_secret/0`; `QPBX.Edge.Registrations` (`sync/0`, `record/1`,
 `refresh_sources/1`); `QPBX.Edge.Reloader` and `QPBX.Edge.Bans`
 (started by the application, not in tests: `config :qpbx, :edge_workers`).
@@ -90,9 +93,10 @@ failed logins, from Kamailio's reason "auth failures <domain>"), `ExtensionRegis
 `TrunkStatusChanged`. Registration reports: `registered`, `unregistered`, `expired` become
 `ExtensionRegistration`; `refreshed` (a renewal, Kamailio's `save` code 2) is no event, and it
 and `registered` call `QPBX.Telephony.registration_seen/2` (a call waiting for a woken mobile
-app dials it). Every report also calls `QPBX.Telephony.device_contact/4` with the address it
-registered from (nil when gone) and its transport (`proto`), so a phone on IPv6 is dialled
-through FreeSWITCH's IPv6 profile and one on TLS offered SRTP; `sync_device_families/0` (the
+app dials it). Every report also calls `QPBX.Telephony.device_contact/5` with the address it
+registered from (nil when gone), its transport (`proto`) and the edge that sent the report, so a
+phone on IPv6 is dialled through FreeSWITCH's IPv6 profile, one on TLS offered SRTP, and in a
+cell every call to it goes through the edge that holds it; `sync_device_families/0` (the
 reloader, 2 s after start, retried) tells call control the current ones from Kamailio's
 `ul.dump` (a contact's socket: `tls:` for TLS, in brackets for IPv6). Phones behind NAT over TCP/TLS get `set_forward_no_connect()` on INVITEs: a gone
 connection (a closed app) fails at once.
@@ -117,7 +121,8 @@ changed, the phone is off), so it reads as unregistered and calls take its no-an
 once instead of ringing into nothing until its registration ends. It POSTs
 JSON (`event`, `aor`, `contact`, `ua_hex`: the user agent hex-encoded) with
 `http_async_client` (package `kamailio-extra-modules`; its own worker, the SIP reply is not
-held) to `/internal/kamailio/registration` on 127.0.0.1:4000 with `X-QPBX-Secret`
+held) to `/internal/kamailio/registration` on the app (127.0.0.1:4000; in a cell the first app
+server's cell address, which takes reports from the cell's addresses only) with `X-QPBX-Secret`
 (`kamailio_event_secret` in `/etc/qpbx/secrets.json`; `/etc/kamailio/db.cfg` for Kamailio,
 `QPBX_KAMAILIO_EVENT_SECRET` for the app, `event_secret/0`). `registration_report/1`
 (`QPBX.Edge.RegistrationEvents`) finds the extension (the login's part before the first dash,
@@ -149,9 +154,22 @@ them (TCP and TLS phones reconnect on their own); while it is down nothing rings
   are removed.
 
 **Gotchas:**
-- FreeSWITCH reaches phones with R-URI `user@tenant-domain` and `sip_route_uri=sip:127.0.0.1:5060`
+- FreeSWITCH reaches phones with R-URI `user@tenant-domain` and `sip_route_uri=sip:<edge>:5060`
   (`fs_path` does not work: sofia resolves the domain first), and trunks by sending to
-  `127.0.0.1:5060` with `X-QPBX-Trunk-Edge`.
+  `<edge>:5060` with `X-QPBX-Trunk-Edge`. `<edge>` is 127.0.0.1 on a single server; in a cell
+  the phone's edge (from its registration report), or for trunks and unknown phones the default
+  edge (`QPBX_EDGE_SIP`: the media server's own, else the first). Registration trunks register
+  from the default edge only, so a carrier sees one registration.
+- In a cell each edge holds only its own phones' registrations (no sharing: a call goes to the
+  edge with the phone's connection); `registered_devices/0`, `check_sync/3` and
+  `sync_device_families/0` ask every edge. Kamailio trusts FreeSWITCH by its cell address and
+  port and the address the request arrived on; the firewall drops packets that claim a cell
+  address on an interface it is not routed through.
+- With more than one edge, Kamailio's DMQ (UDP 5070 on the inside address, KDMQ from the cell's
+  edges only) replicates the `ipban`, `edgealert` and `failures` (failed logins) tables, so a ban
+  or a password guess spread across edges counts on all; an edge that starts copies the others'
+  tables (`dmq_init_sync`). The flood and rate counters (`counters`) stay on each edge: they
+  change on every request.
 - In-dialog requests from outside may only go to FreeSWITCH (anti-relay rule).
 - Kamailio `$var(...)` cannot hold "no value": test htable entries and headers directly.
 - `$shtinc` does not create a missing key: set it to 0 first.
@@ -169,8 +187,8 @@ them (TCP and TLS phones reconnect on their own); while it is down nothing rings
   times, 5 s apart.
 - Trunk host names are resolved at reload and every 10 minutes; an address that does not
   resolve is skipped (the rest of the trunk still loads).
-- Registration passwords leave the app only over the localhost JSON-RPC socket; they are in
-  no database view.
+- Registration passwords leave the app only over the JSON-RPC socket (localhost; in a cell the
+  cell's network, which must be private or WireGuard); they are in no database view.
 - TLS: `/usr/local/sbin/qpbx-kamailio-tls` writes `tls.cfg` with one SNI profile per tenant
   certificate; it runs after every certificate change, then `tls.reload`. The key exchange
   groups (post-quantum X25519MLKEM768 first, classic after) come from Kamailio's own OpenSSL

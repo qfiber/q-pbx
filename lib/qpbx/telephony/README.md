@@ -6,7 +6,8 @@ event socket.
 
 **How a call runs:**
 1. A phone or carrier sends INVITE to Kamailio, which tags it (`X-QPBX-Source`, `-Tenant`,
-   `-Auth-User` or `-Trunk`) and forwards it to FreeSWITCH (127.0.0.1:5080).
+   `-Auth-User` or `-Trunk`) and forwards it to FreeSWITCH (127.0.0.1:5080; in a cell the media server's cell address,
+   `QPBX_FS_SIP`).
 2. FreeSWITCH POSTs to `/internal/freeswitch/dialplan` (web area; loopback and FreeSWITCH's
    password only; nginx refuses `/internal/`). `Dialplan.xml/1` answers: `qpbx_call=true`,
    `continue_on_fail=true`, `hangup_after_bridge=false`, `sched_hangup +30 NORMAL_TEMPORARY_FAILURE`,
@@ -26,7 +27,8 @@ event socket.
 (the platform's Server health page).
 
 **SIP traces (troubleshooting):** Kamailio's `siptrace` mirrors every SIP message it receives
-or sends as HEP3 (its protocol byte: 17 UDP, 6 TCP, 22 TLS) to `Trace.Collector` (UDP, 127.0.0.1:`QPBX_HEP_PORT`, default 9060; started
+or sends as HEP3 (its protocol byte: 17 UDP, 6 TCP, 22 TLS) to `Trace.Collector` (UDP, 127.0.0.1:`QPBX_HEP_PORT`, default 9060, in a cell every address (`QPBX_LISTEN_IP`) for
+the edges, the firewall admitting the cell's servers; started
 with the event socket). It keeps call and registration messages (`INVITE` dialogs, `REGISTER`;
 not `OPTIONS`, `SUBSCRIBE`, `NOTIFY`), attributes each Call-ID to a tenant (Q-PBX's
 `X-QPBX-Tenant` header, which the router also puts on the legs FreeSWITCH places and Kamailio
@@ -72,10 +74,13 @@ every REGISTER, renewals too) up to `wait_seconds` from the wake-up, then dials 
 **IPv6 phones:** FreeSWITCH has one SIP profile per address family the server has: `qpbx`
 (127.0.0.1:5080, media on the service IPv4) and `qpbx6` (127.0.0.1:5082, media on the service
 IPv6), because it offers one media address per call and picks IPv6 by itself only for ICE.
-Kamailio sends calls that arrive over IPv6 to 5082. `device_contact/4` (`DeviceFamilies`, an ETS
+Kamailio sends calls that arrive over IPv6 to 5082. `device_contact/5` (`DeviceFamilies`, an ETS
 table fed by Edge's registration reports and its startup sync) remembers the logins registered
-over IPv6 and those over TLS; `Router.device_legs/2` dials the IPv6 ones through `qpbx6`, every
-other one through `qpbx`, and offers SRTP to the TLS ones (`rtp_secure_media_outbound=optional`).
+over IPv6, those over TLS and the edge each is on; `Router.device_legs/2` dials the IPv6 ones
+through `qpbx6`, every other one through `qpbx`, offers SRTP to the TLS ones
+(`rtp_secure_media_outbound=optional`), and routes each leg through its phone's edge
+(`sip_route_uri`; the default edge, `QPBX_EDGE_SIP`, when not known). In a cell both profiles
+listen on the media server's cell address and take SIP from the cell's edges only.
 Every device leg sets `sip_invite_domain` to the tenant's SIP domain: the phone sees the caller
 as `sip:<number>@<domain>`, not FreeSWITCH's loopback address. A carrier leg sets it to the
 registrar's host for a registration trunk (the domain it registers in), else to the service
@@ -84,8 +89,8 @@ set: FreeSWITCH's own). A carrier's leg (`Router.Helpers.carrier_leg/3`) names t
 the request line and To (its first address with the port when not 5060, or a registration
 trunk's registrar) and reaches Kamailio through `sip_route_uri`; Kamailio picks the address and
 fails over as before. An IPv6 carrier differs: FreeSWITCH can send neither an IPv6 request line
-from its 127.0.0.1 socket nor an IPv6 `sip_invite_domain`, so it dials Kamailio at
-127.0.0.1:5060 with `sip_invite_from_uri` and `sip_invite_to_uri` given whole, and Kamailio
+from its IPv4 socket nor an IPv6 `sip_invite_domain`, so it dials Kamailio at
+its default edge (127.0.0.1:5060 on a single server) with `sip_invite_from_uri` and `sip_invite_to_uri` given whole, and Kamailio
 (`route[CARRIER_RURI]`) writes the address it picked into the request line, on failover too. A
 dial string's variables keep the brackets of a `<sip:user@[IPv6]>` URI; any other value still
 goes through `fs_text/1`.

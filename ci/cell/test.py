@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""A cell's data layer (cells step 3) in containers on this machine.
+"""A cell (cells steps 3 and 4) in containers on this machine.
 
 Four Debian 13 systemd containers (ci/calls/Containerfile): an edge, media and app server, a
-data server in "site A", one in "site B" and a witness (inventory ansible/inventories/cell).
-The real playbook installs them; then:
+data server in "site A", one in "site B" that is also an edge, and a witness (inventory
+ansible/inventories/cell). The real playbook installs them; then:
 
+0. Edges: the app drives both (JSON-RPC from the app server only); a phone registered on each
+   edge (SIPp on the witness), a call from one to the other through FreeSWITCH, which sends it to
+   the edge that holds the phone; failed logins split across the edges ban on both (DMQ).
 1. PostgreSQL: one primary under Patroni, the other server a streaming replica; the app and
    Kamailio write through the primary. Valkey: a primary, a replica, three Sentinels.
 2. Site A's data server stopped hard: site B promotes within about 30 s (PostgreSQL and
@@ -21,11 +24,15 @@ and the SSH key go to ci/cell/work/. KEEP=1 leaves the containers running.
 
 import json
 import os
+import re
 import shlex
 import subprocess
 import sys
 import shutil
 import time
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "lab", "lib"))
+import qpbx_lab as lab  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -73,8 +80,8 @@ def app_write():
 
 def kamailio_reads():
     """Kamailio reloads its office addresses from the database (a fresh query)."""
-    r = on("cell-app", "curl -s -d '{\"jsonrpc\":\"2.0\",\"method\":\"permissions.addressReload\",\"id\":1}' "
-           "http://127.0.0.1:5071/RPC", timeout=20)
+    r = on("cell-app", "curl -s -m 10 -d '{\"jsonrpc\":\"2.0\",\"method\":\"permissions.addressReload\",\"id\":1}' "
+           f"http://{ip_of('cell-app')}:5071/RPC", timeout=20)
     return '"result"' in r.stdout
 
 
@@ -86,6 +93,73 @@ def valkey_master(secret):
 def valkey_role(host, secret):
     r = on(host, f"REDISCLI_AUTH={shlex.quote(secret)} valkey-cli info replication | grep ^role:", timeout=10)
     return r.stdout.strip().removeprefix("role:")
+
+
+APP = ["podman", "exec", "cell-app", "bash", "-c"]
+PHONES = "cell-witness"
+SIPP = "/var/tmp/sipp"
+
+
+def sipp(edge, scenario, port, user, sets=None, extra="", timeout=15):
+    """SIPp on the witness (the phones' host) against an edge's service address; `background`
+    with a Popen to wait on."""
+    s = " ".join(f"-set {k} {shlex.quote(str(v))}" for k, v in (sets or {}).items())
+    return (f"cd {SIPP} && timeout {timeout + 10} sipp {ip_of(edge)}:5060 -aa -sf {scenario}.xml -i {ip_of(PHONES)} -p {port} "
+            f"-mi {ip_of(PHONES)} -s {user} {s} -m 1 -timeout {timeout}s -timeout_error -nostdin "
+            f"-trace_logs -log_file {SIPP}/{user}-{port}.log {extra} >/dev/null 2>&1; echo EXIT $?")
+
+
+def edges():
+    """Two edges, one app: a phone on each, a call between them, JSON-RPC from the app only."""
+    on(PHONES, f"mkdir -p {SIPP}", check=True)
+    for f in ("register.xml", "answer.xml", "call_phone.xml"):
+        sh(["podman", "cp", os.path.join(ROOT, "ci/calls/scenarios", f), f"{PHONES}:{SIPP}/{f}"])
+    rpc = "curl -s -m 5 -d '{\"jsonrpc\":\"2.0\",\"method\":\"core.version\",\"id\":1}' http://%s:5071/RPC"
+    check("the app reaches the second edge's JSON-RPC", '"result"' in on("cell-app", rpc % ip_of("cell-data-b")).stdout)
+    check("another cell server is refused there", '"result"' not in on("cell-data-a", rpc % ip_of("cell-data-b")).stdout)
+    s = lab.app(APP, '''
+alias QPBX.Core
+a = {:system, "ci"}
+{:ok, plan} = Core.create_plan(%{name: "cell", outbound_minutes_per_month: 10}, a)
+{:ok, t} = Core.create_tenant(%{name: "cell", slug: "cell", timezone: "Asia/Jerusalem", locale: "en", plan_id: plan.id}, a)
+{:ok, u} = Core.create_user(t, %{email: "cell@x.test", name: "A"}, "tenant_admin", a)
+s = Core.scope_for(u)
+pw = for n <- ~w(101 102), into: %{} do
+  {:ok, e} = Core.create_extension(s, %{number: n, name: "Ext " <> n}, a)
+  {:ok, _, pw} = Core.add_device(s, e, %{label: "", kind: "softphone"}, a)
+  {n, pw}
+end
+IO.puts("JSON" <> Jason.encode!(%{domain: t.sip_domain, pw: pw, reload: QPBX.Edge.reload("domains")}))
+''')
+    check("a reload reaches both edges", s["reload"] == "ok", s["reload"])
+    dom, pw = s["domain"], s["pw"]
+    time.sleep(3)
+    reg = on(PHONES, sipp("cell-data-b", "register", 5061, "102", {"domain": dom}, f"-au 102 -ap {shlex.quote(pw['102'])}"), timeout=40)
+    check("a phone registers on the second edge", "EXIT 0" in reg.stdout, reg.stdout.strip())
+    reg = on(PHONES, sipp("cell-app", "register", 5062, "101", {"domain": dom}, f"-au 101 -ap {shlex.quote(pw['101'])}"), timeout=40)
+    check("a phone registers on the first edge", "EXIT 0" in reg.stdout, reg.stdout.strip())
+    held = lab.app(APP, f'IO.puts("JSON" <> Jason.encode!(QPBX.Telephony.DeviceFamilies.edge("102", "{dom}")))')
+    check("the app knows the edge that holds each phone", held == ip_of("cell-data-b"), held)
+    answer = subprocess.Popen(["podman", "exec", PHONES, "bash", "-c", sipp("cell-data-b", "answer", 5061, "102", timeout=20)],
+                              stdout=subprocess.PIPE, text=True)
+    time.sleep(3)  # podman exec takes a moment before SIPp listens
+    call = on(PHONES, sipp("cell-app", "call_phone", 5063, "101", {"to": "102", "domain": dom},
+                           f"-au 101 -ap {shlex.quote(pw['101'])} -d 1000", 30), timeout=60)
+    answer.communicate()
+    log = on(PHONES, f"cat {SIPP}/102-5061.log {SIPP}/101-5063.log").stdout
+    check("a call from the first edge's phone reaches the phone on the second edge", "ANSWERED" in log
+          and "RESULT 200" in log, call.stdout.strip() + " " + " ".join(re.findall(r"RESULT \d+|ANSWERED", log)))
+
+    # Wrong passwords from one address and port, seven to each edge: only shared counts reach the
+    # ban at ten (a few more than ten: DMQ sends a count as its new value, so two edges counting at
+    # once can lose one), and the ban then holds on both.
+    for edge in ["cell-app", "cell-data-b"] * 7:
+        on(PHONES, sipp(edge, "register", 5090, "101", {"domain": dom}, "-au 101 -ap wrong-password", 5), timeout=30)
+    key = f"{ip_of(PHONES)}|5090"
+    dump = "curl -s -m 5 -d '{\"jsonrpc\":\"2.0\",\"method\":\"htable.get\",\"params\":[\"ipban\",\"%s\"],\"id\":1}' http://%s:5071/RPC"
+    held = [on("cell-app", dump % (key, ip_of(e))).stdout for e in ("cell-app", "cell-data-b")]
+    check("failed logins split across the edges add up to one ban, held on both",
+          all("auth failures" in h for h in held), " | ".join(h.strip()[:120] for h in held))
 
 
 def wait(fn, limit):
@@ -180,6 +254,7 @@ def main():
 
 def run(secret):
     a, b = DATA
+    edges()
     # 1. The cell as installed.
     roles = {h: pg_primary(h) for h in DATA}
     check("PostgreSQL: site A primary, site B a replica", roles == {a: True, b: False}, roles)

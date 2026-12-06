@@ -2,6 +2,22 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-06: A cell's edges each keep their own phones; bans shared by DMQ
+
+What: in a cell every edge keeps the registrations of the phones connected to it, and the app
+dials a phone through the edge that reported its registration (FreeSWITCH's `sip_route_uri`).
+Bans and rate limits will be shared between edges by Kamailio's DMQ (htable replication). The
+app sends reloads, presence and ban lifts to every edge; registration trunks register from one
+(the default edge). The edge, media and app servers reach each other on their cell addresses;
+on a single server every address stays 127.0.0.1 and the rendered configuration is unchanged.
+Why: #5. The plan put registrations, bans and presence in Valkey, but Kamailio's `db_redis`
+takes one fixed address and cannot follow Sentinel to a new primary. The edge that holds a
+phone's connection must carry its calls anyway, so sharing registrations bought nothing but a
+lookup across the network; the app already learns where each phone is from its reports.
+Rejected: registrations in Valkey behind a proxy on every edge (one more service per edge, a
+network lookup per call); DMQ-shared registrations with Path (two edges in every call to a phone
+on the other edge); Valkey on the first data server only (no failover).
+
 ## 2026-12-06: Backups in a cell run on the app server
 
 What: in a cell the nightly backups, their status files and the portal's "Back up now" stay on

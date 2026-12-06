@@ -143,11 +143,12 @@ defmodule QPBX.Telephony do
   defdelegate registration_seen(tenant_id, extension_id), to: QPBX.Telephony.PushWake
 
   @doc """
-  Kamailio's report of where a device login is registered from (nil: not registered any more)
-  and over which transport: a phone on IPv6 is then dialled through FreeSWITCH's IPv6 profile,
-  one on TLS offered SRTP. See `QPBX.Telephony.DeviceFamilies`.
+  Kamailio's report of where a device login is registered from (nil: not registered any more),
+  over which transport and on which edge (its address): a phone on IPv6 is then dialled through
+  FreeSWITCH's IPv6 profile, one on TLS offered SRTP, and every call to it goes through that
+  edge. See `QPBX.Telephony.DeviceFamilies`.
   """
-  defdelegate device_contact(login, domain, contact, proto),
+  defdelegate device_contact(login, domain, contact, proto, edge \\ nil),
     to: QPBX.Telephony.DeviceFamilies,
     as: :contact
 

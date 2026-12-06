@@ -15,9 +15,30 @@ defmodule QPBX.Edge do
 
   @htables ["credentials", "domains", "trunks", "settings"]
 
-  @doc "Calls a Kamailio JSON-RPC method. `{:ok, result}` or `{:error, reason}`; `:ok`-like no-op when no Kamailio is configured."
-  def rpc(method, params \\ []) do
-    case config()[:jsonrpc_url] do
+  @doc "Every edge's JSON-RPC URL (a cell has several, the first is the default one)."
+  @spec urls() :: [String.t()]
+  def urls, do: config()[:jsonrpc_urls] || List.wrap(config()[:jsonrpc_url])
+
+  @doc "An edge's address as its URL names it (`\"127.0.0.1\"` on a single server)."
+  @spec host(String.t()) :: String.t() | nil
+  def host(url), do: URI.parse(url).host
+
+  @doc "Calls a Kamailio JSON-RPC method on the default edge. `{:ok, result}` or `{:error, reason}`; `:ok`-like no-op when no Kamailio is configured."
+  def rpc(method, params \\ []), do: rpc_at(config()[:jsonrpc_url], method, params)
+
+  @doc """
+  Calls a method on every edge (reloads: each keeps its own copy). `{:ok, nil}` when all
+  answered, else the first error.
+  """
+  def rpc_all(method, params \\ []) do
+    urls()
+    |> Enum.map(&rpc_at(&1, method, params))
+    |> Enum.find({:ok, nil}, &match?({:error, _}, &1))
+  end
+
+  @doc "Calls a method on the edge at `url`."
+  def rpc_at(url, method, params \\ []) do
+    case url do
       nil ->
         {:ok, nil}
 
@@ -38,15 +59,15 @@ defmodule QPBX.Edge do
   end
 
   @doc ~s(Reloads one of Kamailio's in-memory tables: "credentials", "domains" or "trunks".)
-  def reload(table) when table in @htables, do: ok(rpc("htable.reload", [table]))
+  def reload(table) when table in @htables, do: ok(rpc_all("htable.reload", [table]))
 
   @doc "Reloads trunks: their htable and the dispatcher sets (addresses, failover, pings)."
   def reload_trunks do
-    with :ok <- reload("trunks"), do: ok(rpc("dispatcher.reload"))
+    with :ok <- reload("trunks"), do: ok(rpc_all("dispatcher.reload"))
   end
 
   @doc "Reloads the allow lists (platform SIP allows and tenant office IPs)."
-  def reload_allowlist, do: ok(rpc("permissions.addressReload"))
+  def reload_allowlist, do: ok(rpc_all("permissions.addressReload"))
 
   @doc "The trunks' latest up/down view (`QPBX.Edge.TrunkMonitor`)."
   defdelegate trunk_status(), to: QPBX.Edge.TrunkMonitor, as: :status
@@ -94,12 +115,18 @@ defmodule QPBX.Edge do
   the phones' next renewals report it. `:ok` or `{:error, reason}`.
   """
   def sync_device_families do
-    case rpc("ul.dump") do
+    urls()
+    |> Enum.map(&sync_device_families_at/1)
+    |> Enum.find(:ok, &(&1 != :ok))
+  end
+
+  defp sync_device_families_at(url) do
+    case rpc_at(url, "ul.dump") do
       {:ok, %{"Domains" => domains}} ->
         for %{"Domain" => %{"AoRs" => aors}} <- domains,
             %{"Info" => %{"AoR" => aor, "Contacts" => [_ | _] = contacts}} <- aors,
             [login, domain] <- [String.split(aor, "@", parts: 2)],
-            do: device_contact(login, domain, contacts)
+            do: device_contact(login, domain, contacts, host(url))
 
         :ok
 
@@ -116,11 +143,11 @@ defmodule QPBX.Edge do
 
   # The socket it registered on ("tls:[2001:db8::1]:5061"): an IPv6 one is written in brackets
   # ("::" reads as IPv6, "0.0.0.0" as IPv4).
-  defp device_contact(login, domain, contacts) do
+  defp device_contact(login, domain, contacts, edge) do
     socket = get_in(hd(contacts), ["Contact", "Socket"]) || ""
     [proto | _] = String.split(socket, ":", parts: 2)
     family = if String.contains?(socket, "["), do: "::", else: "0.0.0.0"
-    QPBX.Telephony.device_contact(login, domain, family, proto)
+    QPBX.Telephony.device_contact(login, domain, family, proto, edge)
   end
 
   @doc "The server's service IPv6 address (`QPBX_SERVICE_IPS`), or nil."
@@ -138,17 +165,29 @@ defmodule QPBX.Edge do
   @spec check_sync(String.t(), String.t(), String.t() | nil) ::
           {:ok, [integer()]} | {:error, :not_registered}
   def check_sync(username, domain, password \\ nil) do
-    case rpc("ul.lookup", ["location", "#{username}@#{domain}"]) do
-      {:ok, %{"Contacts" => [_ | _] = contacts}} ->
-        {:ok,
-         for(c <- contacts, do: check_sync_one(c["Contact"] || c, username, domain, password))}
+    # The edge that holds it (a cell's edges each hold their own phones).
+    found =
+      Enum.find_value(urls(), fn url ->
+        case rpc_at(url, "ul.lookup", ["location", "#{username}@#{domain}"]) do
+          {:ok, %{"Contacts" => [_ | _] = contacts}} -> {url, contacts}
+          _ -> nil
+        end
+      end)
 
-      _ ->
+    case found do
+      {url, contacts} ->
+        {:ok,
+         for(
+           c <- contacts,
+           do: check_sync_one(url, c["Contact"] || c, username, domain, password)
+         )}
+
+      nil ->
         {:error, :not_registered}
     end
   end
 
-  defp check_sync_one(contact, username, domain, password) do
+  defp check_sync_one(url, contact, username, domain, password) do
     # Behind NAT: to the address its REGISTER came from (Kamailio shows none as "[not set]").
     hop = if contact["Received"] in [nil, "", "[not set]"], do: ".", else: contact["Received"]
     uri = contact["Address"]
@@ -160,7 +199,7 @@ defmodule QPBX.Edge do
         "Subscription-State: terminated\r\n"
 
     send = fn cseq, extra ->
-      rpc("tm.t_uac_wait", [
+      rpc_at(url, "tm.t_uac_wait", [
         "NOTIFY",
         uri,
         hop,
@@ -190,7 +229,11 @@ defmodule QPBX.Edge do
   when Kamailio does not answer). A dashboard count, not a record.
   """
   def registered_devices do
-    case rpc("ul.dump", ["brief"]) do
+    urls() |> Enum.flat_map(&registered_devices_at/1) |> Enum.uniq()
+  end
+
+  defp registered_devices_at(url) do
+    case rpc_at(url, "ul.dump", ["brief"]) do
       {:ok, %{"Domains" => domains}} ->
         # "brief" lists %{"AoR" => ...}; the full dump wraps it in "Info".
         for %{"Domain" => %{"AoRs" => aors}} <- domains,
@@ -217,7 +260,7 @@ defmodule QPBX.Edge do
   """
   def lift_ban(key, actor) when is_binary(key) do
     ban = Repo.get(Ban, key)
-    _ = rpc("htable.delete", ["ipban", key])
+    _ = rpc_all("htable.delete", ["ipban", key])
     if ban, do: Repo.delete!(ban)
     if ban && is_nil(ban.port), do: QPBX.Firewall.unban(ban.ip, actor)
     QPBX.Core.audit(actor, "edge_ban.lift", nil, %{key: key})
