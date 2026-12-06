@@ -1001,7 +1001,7 @@ Kamailio gets its real config.
   PostgreSQL accepted connections, spent its five quick restarts and stayed down, so no phone
   could register after a reboot; it now starts after PostgreSQL and waits 5 s between restarts
   (lab: rebooted, Kamailio up on its first start).
-- 4-29 Go-live: production runs the release bundles (v0.1.0-pre.40 since 2026-12-05); watching
+- 4-29 Go-live: production runs the release bundles (v0.1.0-pre.41 since 2026-12-06); watching
   it. A test fax in production is still to do (not possible yet).
 - FreeSWITCH hardening (2026-12-05): a daily CI check for new FreeSWITCH releases and security
   advisories (`scripts/check_freeswitch.sh`; all 40 published are fixed in our 1.11.4), SIP
