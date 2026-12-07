@@ -1061,6 +1061,14 @@ Kamailio gets its real config.
   went through in 1.3 s, and the app ended the killed call's channels when it reconnected).
   Single server in the lab: call suite basic, outbound, inbound, features, recording, records and
   trace 30 of 30; 723 tests.
+- Large tenants (#25), done (2026-12-07). Call control no longer copies a tenant's whole
+  configuration on every lookup: the cache keeps each extension (with its devices and logins)
+  and each DID as its own entry, found by id, number or login (`Cache.extension/3`, `did/3`),
+  and the snapshot handed out holds a handle instead of the extension list. Lab
+  (`large-tenant.py`): a tenant with 20,000 extensions, two of its phones registered, 6 of 6
+  calls answered, the app 276 MB before and 401 MB after (cache 90 MB), the CDR importer under
+  1 MB, no restart (before: over 1 GB in the importer alone, the app killed again and again);
+  7 of 7. 729 tests.
 - Cells step 6, app (#7), done (2026-12-07). A cell's app servers are one Erlang cluster
   (`QPBX.Core.Cluster`, distribution on the cell addresses, ports 9100-9105 and epmd open between
   app servers only); one of them, elected through `:global` (`QPBX.Core.Leader`), runs call

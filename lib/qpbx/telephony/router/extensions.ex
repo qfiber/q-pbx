@@ -4,7 +4,7 @@ defmodule QPBX.Telephony.Router.Extensions do
   # follow-me), and the legs to its phones. Used through `QPBX.Telephony.Router`.
   import QPBX.Telephony.Router.Helpers
   alias QPBX.Core.Numbers
-  alias QPBX.Telephony.{Destinations, DeviceFamilies, Router}
+  alias QPBX.Telephony.{Cache, Destinations, DeviceFamilies, Router}
 
   @max_hops 5
 
@@ -287,7 +287,7 @@ defmodule QPBX.Telephony.Router.Extensions do
 
   # Click-to-call's first leg (`QPBX.Telephony.Router.click_legs/2`).
   def click_legs(t, ext_id) do
-    case Enum.find(t.extensions, &(&1.id == ext_id)) do
+    case Cache.extension(t, :id, ext_id) do
       nil -> {:error, :not_found}
       %{devices: []} -> {:error, :no_devices}
       ext -> {:ok, Enum.join(device_legs(ext, t), ","), hd(ext.devices).sip_credential.username}

@@ -4,7 +4,7 @@ defmodule QPBX.Telephony.Router.Carrier do
   # and how the caller shows on phones. Used through `QPBX.Telephony.Router`.
   import QPBX.Telephony.Router.Helpers, only: [fs_text: 1, reject: 1]
   alias QPBX.Core.Numbers
-  alias QPBX.Telephony.Destinations
+  alias QPBX.Telephony.{Cache, Destinations}
 
   def from_trunk(call, ctx) do
     trunk = ctx.platform.trunks[call.trunk_id]
@@ -66,13 +66,13 @@ defmodule QPBX.Telephony.Router.Carrier do
           )
       ]
 
-    Enum.find_value(candidates, &dids[&1])
+    Enum.find_value(candidates, &Cache.did(dids, :number, &1))
   end
 
   def main_did(%{alias_of_id: nil} = did, _ctx), do: did
 
   def main_did(%{alias_of_id: id}, ctx),
-    do: Enum.find_value(ctx.dids, fn {_n, d} -> d.id == id && d end)
+    do: Cache.did(ctx.dids, :id, id)
 
   # How a carrier's caller shows on phones: the national form at home. `inbound`: who the
   # incoming call rules see (the E.164 number, or :private when withheld or not a number).

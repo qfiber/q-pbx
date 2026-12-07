@@ -40,7 +40,7 @@ defmodule QPBX.Telephony.Router do
         }
 
   @doc """
-  `ctx`: `%{tenant: tenant snapshot | nil, platform: platform snapshot, dids: %{number => did},
+  `ctx`: `%{tenant: tenant snapshot | nil, platform: platform snapshot, dids: `Cache.dids/0` (or %{number => did}),
   in_use: MapSet of extension ids on a call}`.
   """
   def plan(%{source: :device} = call, %{tenant: t} = ctx) when not is_nil(t) do

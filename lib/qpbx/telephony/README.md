@@ -196,7 +196,14 @@ number, a tenant's own trunk only for its numbers; destination extension or an o
 
 **Cache (`Cache`, ETS):** each tenant's snapshot (`QPBX.Core.telephony_tenant/1`), the
 platform's and the DID index, loaded on first use and all dropped on `ConfigChanged`,
-`SipCredentialsChanged` or `TenantsChanged`.
+`SipCredentialsChanged` or `TenantsChanged`. A tenant's extensions and the DID index are keyed
+entries, never part of a value handed out: the snapshot's `extensions` is a handle, and
+`Cache.extension(t, :id | :number | :login, key)`, `Cache.logins/1` and `Cache.did(dids, :number
+| :id, key)` copy only the entry they find (a snapshot taken before a change still works: the
+entries load again). They also take plain lists and maps, which the router's tests build. A
+tenant with 20,000 extensions: the cache about 90 MB, the app 125 MB more
+(`lab/done-when/large-tenant.py`; before, every lookup copied the whole tenant and the CDR
+importer alone passed 1 GB).
 
 **Exported schemas** (for the API's records and documents): `Cdr`, `Fraud.Settings`,
 `Fraud.Block`, `Voicemail.Mailbox`, `Voicemail.Message`, `Voicemail.Greeting`.

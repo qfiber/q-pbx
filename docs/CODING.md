@@ -138,6 +138,7 @@ here in the same change.
 | IP addresses and prefixes (parse, text, ranges) | `Core.IP` |
 | Address public (outbound requests) | `Integrations.Address` |
 | Fax variables (T.38, ECM, station id) | `Telephony.FaxVars` |
+| In call control: a tenant's extension (by id, number or device login), its logins, a DID | `Telephony.Cache.extension/3`, `logins/1`, `did/3`; never read the snapshot's `extensions` or the DID index directly |
 | Kamailio | `Edge.rpc/2`, `Edge.reload/1` |
 | FreeSWITCH commands | `Telephony.ESL.Connection.api/2`, `bgapi/2` (a channel UUID or a media server's host first); a new call's server: `Telephony.Media.pick/0` |
 | A file FreeSWITCH wrote, or one it plays, on another media server | `Telephony.Media.pull/2` (before reading it); a command naming a media-folder file copies it itself |

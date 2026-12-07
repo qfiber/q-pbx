@@ -58,7 +58,7 @@ defmodule QPBX.Telephony.RingGroups do
 
   # A member's legs, or nil when it cannot be rung (gone, on do not disturb, no phones).
   defp step(%{type: "extension", extension_id: id} = m, _caller, _ctx, t) do
-    with %{dnd: false} = ext <- Enum.find(t.extensions, &(&1.id == id)),
+    with %{dnd: false} = ext <- Cache.extension(t, :id, id),
          [_ | _] = legs <- Router.device_legs(ext, t),
          do: %{legs: legs, outside: [], seconds: m.ring_seconds, exts: %{ext.number => id}},
          else: (_ -> nil)
@@ -109,7 +109,7 @@ defmodule QPBX.Telephony.RingGroups do
 
   defp push_members(exts, %{tenant: t}) do
     for {number, id} <- exts,
-        %{push_wake: true} <- [Enum.find(t.extensions, &(&1.id == id))],
+        %{push_wake: true} <- [Cache.extension(t, :id, id)],
         do: %{ext_id: id, number: number}
   end
 

@@ -3,14 +3,10 @@ defmodule QPBX.Telephony.Router.Helpers do
   # What every part of the router shares: lookups in the tenant snapshot, the dial-string
   # pieces and the plain actions.
   alias QPBX.Core.Trunk
+  alias QPBX.Telephony.Cache
 
-  def device_extension(t, auth_user) do
-    Enum.find(t.extensions, fn e ->
-      Enum.any?(e.devices, &(&1.sip_credential.username == auth_user))
-    end)
-  end
-
-  def extension(t, number), do: Enum.find(t.extensions, &(&1.number == number))
+  def device_extension(t, auth_user), do: Cache.extension(t, :login, auth_user)
+  def extension(t, number), do: Cache.extension(t, :number, number)
 
   def ring_group(t, number),
     do: number && Enum.find(Map.get(t, :ring_groups, []), &(&1.number == number))

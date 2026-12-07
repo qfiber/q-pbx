@@ -15,7 +15,7 @@ defmodule QPBX.Telephony.IvrFlow do
   """
   alias QPBX.Core.Scope
   alias QPBX.Storage
-  alias QPBX.Telephony.{Answer, Prompts}
+  alias QPBX.Telephony.{Answer, Cache, Prompts}
 
   @invalid "ivr/ivr-that_was_an_invalid_entry.wav"
   @goodbye "voicemail/vm-goodbye.wav"
@@ -49,7 +49,7 @@ defmodule QPBX.Telephony.IvrFlow do
 
       digits ->
         option = Enum.find(ivr.options, &(&1.key == digits))
-        ext = ivr.direct_dial && Enum.find(tenant.extensions, &(&1.number == digits))
+        ext = ivr.direct_dial && Cache.extension(tenant, :number, digits)
 
         cond do
           option -> {:route, %{type: option.type, id: option.id, number: option.number}, 0}

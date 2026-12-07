@@ -323,10 +323,7 @@ defmodule QPBX.Telephony.Traces do
       end)
 
     known =
-      case Cache.tenant(tid) do
-        %{extensions: exts} -> for e <- exts, d <- e.devices, do: d.sip_credential.username
-        _ -> []
-      end
+      Cache.logins(Cache.tenant(tid))
 
     attempts = messages |> Diagnosis.registrations(known) |> Enum.take(limit)
     %{attempts: attempts, state: Diagnosis.registration_state(attempts, DateTime.utc_now())}

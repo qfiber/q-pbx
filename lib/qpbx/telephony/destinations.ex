@@ -6,7 +6,7 @@ defmodule QPBX.Telephony.Destinations do
   Returns the call process's next action, like the rest of `QPBX.Telephony.Router`. An unknown
   or missing destination refuses the call (unallocated number).
   """
-  alias QPBX.Telephony.Router
+  alias QPBX.Telephony.{Cache, Router}
 
   @doc """
   `dest`: `%{type, id, number}`; `caller` as in `Router`; `hops`: forwards so far (loops stop
@@ -17,7 +17,7 @@ defmodule QPBX.Telephony.Destinations do
 
   def route(%{type: type, id: id}, caller, %{tenant: t} = ctx, hops, _shown)
       when type in ["extension", "voicemail"] do
-    case Enum.find(t.extensions, &(&1.id == id)) do
+    case Cache.extension(t, :id, id) do
       nil -> Router.reject("UNALLOCATED_NUMBER")
       ext when type == "extension" -> Router.ring_extension(ext, caller, ctx, hops)
       ext -> Router.voicemail(ext, :unavailable, Router.reject("NO_ANSWER"))
