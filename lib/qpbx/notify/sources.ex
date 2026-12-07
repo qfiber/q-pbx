@@ -67,8 +67,12 @@ defmodule QPBX.Notify.Sources do
   def start_link(opts), do: GenServer.start_link(__MODULE__, opts, name: __MODULE__)
 
   @doc false
-  # From QPBX.Notify.CrashWatch (the logger handler): a process of this kind crashed.
-  def crashed(kind),
+  # From QPBX.Notify.CrashWatch (the logger handler): a process of this kind crashed, on any app
+  # server; counted where this runs (the cell's leader).
+  def crashed(kind), do: QPBX.Core.Leader.cast(__MODULE__, :counted, [kind])
+
+  @doc false
+  def counted(kind),
     do: GenServer.cast(__MODULE__, {:crashed, kind, System.monotonic_time(:second)})
 
   @impl true

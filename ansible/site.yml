@@ -15,6 +15,10 @@
       ansible.builtin.assert:
         that: not qpbx_data_cluster or (qpbx_vote_hosts | length is odd and qpbx_data_hosts | length == 2)
         fail_msg: A cell has two data servers and a witness (three votes).
+    - name: Several app servers share their files in S3
+      ansible.builtin.assert:
+        that: qpbx_app_hosts | length <= 1 or qpbx_storage_type == 's3'
+        fail_msg: A cell with more than one app server needs qpbx_storage_type s3 (every app server reads the files).
     - name: At least one media server
       ansible.builtin.assert:
         that: qpbx_media_hosts | length >= 1 or not qpbx_in_cell

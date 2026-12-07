@@ -9,12 +9,18 @@ stores only the file key. Plain audio exists only briefly in the temporary folde
 prompts; key `area/yyyy/mm/uuid`); `get(key)` → `{:ok, binary}` (`{:error, :corrupt}` if the
 file was changed, `{:error, :bad_key}` for a key that is not ours); `delete(key)`;
 `decrypt_to_temp(key, extension)` → `{:ok, path}` (for FreeSWITCH to play) and `discard(path)`
-(removes only files in the temporary folder); `temp_dir/0`.
+(removes only files in the temporary folder); `temp_dir/0`. The data key is wrapped before the
+file leaves the server, so an S3 store never holds a readable file.
 
 **Backends:** `QPBX.Storage.Backend` behaviour (`write/2`, `read/1`, `delete/1`);
-`QPBX.Storage.Local` (files under the configured root, written whole then renamed). S3 later.
-Config: `config :qpbx, QPBX.Storage, backend:, root:, temp_dir:` (production: `QPBX_DATA_DIR`,
-default `/var/lib/qpbx`, and `QPBX_MEDIA_TMP`, default `/run/qpbx-media`).
+`QPBX.Storage.Local` (files under the configured root, written whole then renamed);
+`QPBX.Storage.S3` (any S3-compatible store, one object per file under `<bucket>/<prefix>/`,
+SigV4 through Req, HTTPS verified with `Core.TLS`, path or host style; a missing object reads as
+`{:error, :enoent}`). A cell with more than one app server needs S3.
+Config: `config :qpbx, QPBX.Storage, backend:, root:, temp_dir:, s3:` (production:
+`QPBX_DATA_DIR`, default `/var/lib/qpbx`, `QPBX_MEDIA_TMP`, default `/run/qpbx-media`;
+`QPBX_STORAGE=s3` with `QPBX_S3_ENDPOINT`, `_PORT`, `_BUCKET`, `_PREFIX`, `_REGION`,
+`_URI_STYLE`, `_ACCESS_KEY`, `_SECRET_KEY`, `_CA_FILE`; Ansible `qpbx_storage_*`).
 
 **File format:** `"QPS1"`, 2-byte length, wrapped data key (Cloak), 12-byte IV, 16-byte tag,
 ciphertext; "QPS1" is the authenticated additional data.

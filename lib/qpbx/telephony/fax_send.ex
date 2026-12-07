@@ -5,7 +5,9 @@ defmodule QPBX.Telephony.FaxSend do
   hands back the result (`QPBX.Fax.outcome/2`), which says whether to try again later: then a
   new job is scheduled after the fax box's interval.
   """
-  use Oban.Worker, queue: :fax, max_attempts: 1
+  # A second attempt only for a try cut off with its app server (Oban's Lifeline puts it back);
+  # failed calls are retried by new jobs, at the fax box's interval.
+  use Oban.Worker, queue: :fax, max_attempts: 2
   require Logger
   alias QPBX.Telephony.FaxDial
 

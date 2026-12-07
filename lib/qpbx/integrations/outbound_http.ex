@@ -17,6 +17,7 @@ defmodule QPBX.Integrations.OutboundHTTP do
   extra certificate authorities trusted next to the system's, such as a lab CA; default none).
   Emits `[:qpbx, :outbound, :request]` telemetry (`duration`; `host`, `result`).
   """
+  alias QPBX.Core.TLS
   alias QPBX.Integrations.Address
 
   @defaults [timeout: 10_000, connect_timeout: 5_000, max_body: 1_000_000, max_redirects: 3]
@@ -204,7 +205,7 @@ defmodule QPBX.Integrations.OutboundHTTP do
 
   # To the checked address, with the name for Host, SNI and certificate verification.
   defp connect_opts(uri, opts, deadline) do
-    cacerts = opts[:cacerts] || :public_key.cacerts_get() ++ extra_cacerts(opts[:ca_file])
+    cacerts = opts[:cacerts] || TLS.cacerts(opts[:ca_file])
 
     [
       hostname: uri.host,
@@ -215,22 +216,9 @@ defmodule QPBX.Integrations.OutboundHTTP do
         verify: :verify_peer,
         cacerts: cacerts,
         depth: 5,
-        supported_groups: QPBX.Core.TLS.groups()
+        supported_groups: TLS.groups()
       ]
     ]
-  end
-
-  # The installation's own certificate authorities (a PEM file), next to the system's.
-  defp extra_cacerts(nil), do: []
-  defp extra_cacerts(""), do: []
-
-  # sobelow_skip ["Traversal.FileModule"]
-  # The path is the installation's setting (server environment), never from a request.
-  defp extra_cacerts(path) do
-    case File.read(path) do
-      {:ok, pem} -> for {:Certificate, der, _} <- :public_key.pem_decode(pem), do: der
-      {:error, _} -> []
-    end
   end
 
   defp exchange(conn, method, uri, headers, body, opts, deadline) do

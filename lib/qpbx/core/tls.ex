@@ -12,6 +12,24 @@ defmodule QPBX.Core.TLS do
 
   @groups [:x25519mlkem768, :x25519, :secp256r1, :secp384r1]
 
+  @doc """
+  The system's certificate authorities and, with `ca_file` (a PEM file the installation set,
+  never a path from a request), its own.
+  """
+  @spec cacerts(String.t() | nil) :: [binary()]
+  def cacerts(ca_file \\ nil), do: :public_key.cacerts_get() ++ extra_cacerts(ca_file)
+
+  defp extra_cacerts(nil), do: []
+  defp extra_cacerts(""), do: []
+
+  # sobelow_skip ["Traversal.FileModule"]
+  defp extra_cacerts(path) do
+    case File.read(path) do
+      {:ok, pem} -> for {:Certificate, der, _} <- :public_key.pem_decode(pem), do: der
+      {:error, _} -> []
+    end
+  end
+
   @doc "The key exchange groups for a TLS client, post-quantum first (`supported_groups`)."
   @spec groups() :: [atom()]
   def groups do
@@ -23,11 +41,11 @@ defmodule QPBX.Core.TLS do
   `:ssl` options for a client to `host`: verified against the system's authorities, by its name
   (OTP's defaults check the peer but have no authorities), post-quantum first.
   """
-  @spec client_opts(String.t()) :: keyword()
-  def client_opts(host) when is_binary(host) do
+  @spec client_opts(String.t(), String.t() | nil) :: keyword()
+  def client_opts(host, ca_file \\ nil) when is_binary(host) do
     [
       verify: :verify_peer,
-      cacerts: :public_key.cacerts_get(),
+      cacerts: cacerts(ca_file),
       server_name_indication: String.to_charlist(host),
       depth: 10,
       customize_hostname_check: [match_fun: :public_key.pkix_verify_hostname_match_fun(:https)],

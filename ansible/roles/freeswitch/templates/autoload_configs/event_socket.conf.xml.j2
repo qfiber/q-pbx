@@ -6,10 +6,8 @@
     <param name="listen-port" value="8021"/>
     <param name="password" value="{{ qpbx_secrets.esl_password }}"/>
 {% if qpbx_in_cell %}
-    <!-- The cell's app servers, each its own entry. -->
-{% for ip in qpbx_app_ips %}
-    <param name="apply-inbound-acl" value="{{ ip }}/32"/>
-{% endfor %}
+    <!-- The cell's app servers (acl.conf.xml). -->
+    <param name="apply-inbound-acl" value="qpbx-apps"/>
 {% else %}
     <param name="apply-inbound-acl" value="loopback.auto"/>
 {% endif %}

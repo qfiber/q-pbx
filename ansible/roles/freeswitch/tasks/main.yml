@@ -58,6 +58,7 @@
     - freeswitch.xml
     - autoload_configs/modules.conf.xml
     - autoload_configs/switch.conf.xml
+    - autoload_configs/acl.conf.xml
     - autoload_configs/event_socket.conf.xml
     - autoload_configs/sofia.conf.xml
     - autoload_configs/logfile.conf.xml

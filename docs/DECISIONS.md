@@ -2,6 +2,26 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-07: A cell's app servers: one leader for call control, files in S3
+
+What: a cell's app servers form one Erlang cluster (`QPBX.Core.Cluster`, distribution on the
+cell addresses). One of them, elected through `:global` (`QPBX.Core.Leader`), runs call control
+(the event sockets to every media server, SFTP, the CDR import, the fax queue) and the workers
+that must run once (Kamailio's reloads, bans, presence, the trunk monitor, webhooks, syslog,
+alert sources); the others take over when it stops. Every app server serves the portal, the API,
+FreeSWITCH's dialplan requests and Kamailio's reports; what reads live state is forwarded to the
+leader (`Leader.run/4`, `:erpc`). Files go to S3, required with more than one app server.
+Oban's Lifeline puts a job cut off with its server back after 30 minutes.
+Why: #7. An app server must be able to stop without losing call control or jobs. A single
+leader keeps call state in one place, so the call code written for one server is unchanged;
+the switch takes the time `:global` needs to see the node gone (under a second on a stop).
+Rejected (owner's choice): every app server driving calls (calls split by server, every live
+action and every per-call state, such as ring group turns, parking and wake-ups, made
+cluster-wide: a large change for no gain at a cell's size); a leader held by PostgreSQL
+advisory locks (tied to the database's failover, which takes 30 s). Not done: handing live calls
+over to the new leader (their audio goes on; features later in the call do not); HEP traces go
+to the first app server only.
+
 ## 2026-12-07: Several media servers: SFTP for files, Kamailio's dispatcher by call load
 
 What: the app drives every media server over its own event socket, routing each command by the

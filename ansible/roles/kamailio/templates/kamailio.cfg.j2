@@ -96,8 +96,14 @@ loadmodule "pua_json.so"
 loadmodule "http_async_client.so"
 loadmodule "siptrace.so"
 
+# The app server registration reports go to (an index into the app servers; the next one after
+# a report that could not be delivered).
+modparam("pv", "shvset", "app=i:0")
+
 # Troubleshooting: every SIP message received or sent, mirrored as HEP3 to the app's collector
 # on the app server (QPBX.Telephony.Trace.Collector). Lost when the app is down; never blocks.
+# shortcut: traces go to the first app server only; while it is down they are not kept (calls
+# are unaffected). Send them to the leader when traces matter during a failover.
 modparam("siptrace", "duplicate_uri", "sip:{{ qpbx_app_ip }}:{{ qpbx_hep_port }}")
 modparam("siptrace", "hep_mode_on", 1)
 modparam("siptrace", "hep_version", 3)
@@ -693,12 +699,25 @@ route[REG_REPORT] {
   $http_req(hdr) = "Content-Type: application/json";
   $http_req(hdr) = "X-QPBX-Secret: " + EVENT_SECRET;
   $http_req(body) = "{\"event\":\"" + $var(rep_event) + "\",\"aor\":\"" + $var(rep_aor) + "\",\"contact\":\"" + $var(rep_contact) + "\",\"proto\":\"" + $var(rep_proto) + "\",\"ua_hex\":\"" + $var(rep_ua) + "\"}";
-  http_async_query("http://{{ qpbx_app_ip }}:4000/internal/kamailio/registration", "REG_REPORT_REPLY");
+  $var(app_url) = "http://{{ qpbx_app_ips[0] }}:4000/internal/kamailio/registration";
+{% for ip in qpbx_app_ips[1:] %}
+  if ($shv(app) == {{ loop.index }}) {
+    $var(app_url) = "http://{{ ip }}:4000/internal/kamailio/registration";
+  }
+{% endfor %}
+  http_async_query($var(app_url), "REG_REPORT_REPLY");
 }
 
 route[REG_REPORT_REPLY] {
-  if (!$http_ok || $http_rs != 204) {
-    xlog("L_WARN", "registration report not taken: $http_rs $http_err\n");
+  if (!$http_ok) {
+    xlog("L_WARN", "registration report not delivered: $http_err\n");
+{% if qpbx_app_ips | length > 1 %}
+    # That app server is out of reach: the next reports go to the next one. This report is
+    # lost; the phone's next refresh reports again.
+    $shv(app) = ($shv(app) + 1) mod {{ qpbx_app_ips | length }};
+{% endif %}
+  } else if ($http_rs != 204) {
+    xlog("L_WARN", "registration report not taken: $http_rs\n");
   }
 }
 

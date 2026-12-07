@@ -56,10 +56,14 @@ config :qpbx, QPBX.Web.Captcha, provider: :pow
 config :qpbx, Oban,
   engine: Oban.Engines.Basic,
   repo: QPBX.Repo,
-  queues: [notify: 5, webhooks: 10, calls: 5, fax: 2],
+  # `fax` runs on the cell's leader only (QPBX.Telephony.FaxQueue).
+  queues: [notify: 5, webhooks: 10, calls: 5],
   # Completed jobs (which carry setup links) are deleted after a day.
   plugins: [
     {Oban.Plugins.Pruner, max_age: 86_400},
+    # A job cut off with its app server (stopped, crashed) runs again elsewhere, if tries are
+    # left. Lifeline goes by time only: longer than any job (a fax try waits at most 20 minutes).
+    {Oban.Plugins.Lifeline, rescue_after: :timer.minutes(30)},
     {Oban.Plugins.Cron,
      crontab: [
        {"17 3 * * *", QPBX.Integrations.Webhooks.Prune},

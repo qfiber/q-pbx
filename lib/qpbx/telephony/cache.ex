@@ -22,10 +22,10 @@ defmodule QPBX.Telephony.Cache do
   def platform, do: fetch(:platform, &Core.telephony_platform/0)
   def dids, do: fetch(:dids, &Core.telephony_dids/0)
 
-  @doc "Drops everything (the next call reloads)."
-  def clear, do: :ets.delete_all_objects(@table)
+  @doc "Drops every cached copy (the next call reloads); ring groups' turns stay."
+  def clear, do: :ets.select_delete(@table, [{{{:turn, :_}, :_}, [], [false]}, {:_, [], [true]}])
 
-  @doc "A ring group's next turn (0, 1, 2...), for round robin; starts over when the cache clears."
+  @doc "A ring group's next turn (0, 1, 2...), for round robin; kept across `clear/0`."
   def next_turn(group_id),
     do: :ets.update_counter(@table, {:turn, group_id}, 1, {{:turn, group_id}, -1})
 

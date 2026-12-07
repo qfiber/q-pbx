@@ -33,7 +33,8 @@ CI flags a public API change to a module that arrives without a change to that m
   `mod_xml_curl` for dialplan and configuration. Elixir answers from an ETS cache.
 - Every call is parked and driven by an Elixir call process over the event socket. Features
   are written once, in Elixir. The only XML dialplan is the static fallback for when Elixir is down.
-- Elixir stores state in Postgres and files through the `Storage` behaviour (local disk in v1, S3 later).
+- Elixir stores state in Postgres and files through the `Storage` behaviour (local disk, or S3;
+  S3 when a cell has more than one app server).
 - Events go on one internal bus (Phoenix.PubSub) and feed webhooks, notifications, flows and the portal.
 - Fault isolation: separate systemd services; one supervisor per module; one process per
   call/flow run/fax job; Oban queues per module (`calls`, `fax`, `webhooks`, `notify`, `crm`,
@@ -105,7 +106,7 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 | `lab/done-when/phase2-admission.py <vm-ip>` | 2-6 lab check: call admission and fraud protection with real calls |
 | `ci/calls/test.sh` | Call tests: a fresh Debian 13 systemd container (podman), the playbook into it (`ansible/inventories/ci`), a second container as the fax peer (`fax-peer.yml`) on the same container network, then the whole SIPp suite, fax both ways included; needs the packages in `out/` (about 15 minutes) |
 | `ci/roles/test.sh` | Install by role: the playbook into a fresh container once each as a `media`, `data` and `witness` server, checking each runs only its own services (needs the packages in `out/`) |
-| `ci/cell/test.py` | A cell in four containers (`ansible/inventories/cell`): app, a data server per site (site B's also an edge), the witness; a call between phones on the two edges (SIPp on the witness), a ban shared by DMQ, a firewall block reaching the servers without the app; failover of PostgreSQL and Valkey, a cut-off primary stepping down and backups to an SFTP target (fifth container) before and after a failover, restored (about 15 minutes; `KEEP=1` keeps them; output in `ci/cell/work/`) |
+| `ci/cell/test.py` | A cell in four containers (`ansible/inventories/cell`): app, a data server per site (site B's also an edge, a media and a second app server), the witness; a call between phones on the two edges (SIPp on the witness), a ban shared by DMQ, a firewall block reaching the servers without the app; two media servers (`media.py`); two app servers with one leader and files in S3 (Garage on the backup container), the leader stopped (`apps.py`); failover of PostgreSQL and Valkey, a cut-off primary stepping down and backups to an SFTP target (fifth container) before and after a failover, restored (about 15 minutes; `KEEP=1` keeps them; output in `ci/cell/work/`) |
 | `cd ansible && ansible-playbook fax-peer.yml` | Lab only: the fax peer, a second FreeSWITCH on the backup VM that sends and receives test faxes (group `qpbx_fax_peer`) |
 | `ci/calls/run.py debian@<vm-ip> -i <key>` | The SIPp suite alone against any installed server (needs `sip-tester` there); `--only hints,trace` runs those sections (and what they need); `QPBX_CALLS_FAX_PEER=debian@<backup-ip>` adds the fax section. Its SIPp phones register and exit, so nothing answers Kamailio's keep-alive pings: against a server that drops silent phones (the lab), deploy Kamailio with `-e qpbx_kamailio_keepalive_timeout=0` first and again without after (CI's inventory sets 0) |
 | `QPBX_LAB_NAME=qpbx-backup lab/create-vm.sh` | The lab's backup target (a second VM; group `qpbx_backup` in the lab inventory) |
@@ -202,7 +203,12 @@ settings, the human check (`qpbx_captcha_provider`: `pow`, `turnstile`, `friendl
 `captcha_eu` or `none`, with site key and secret for the outside services; email and the
 human check can also be changed later in the portal, Administration > Settings, which then
 wins over these), and for `wildcard` mode `qpbx_acme_dns_provider` and `qpbx_acme_dns_env` (keep these in
-Ansible Vault). Requests to tenant-chosen addresses (webhooks) are HTTPS only:
+Ansible Vault). Files (voicemail, recordings, faxes, prompts) stay in the data folder (`qpbx_storage_type: local`)
+or go to an S3-compatible store (`s3`, with `qpbx_storage_s3_endpoint`, `_port`, `_bucket`,
+`_prefix`, `_region`, `_uri_style`, `_access_key`, `_secret_key`, `_ca_pem`; keys in Vault),
+which a cell with more than one app server needs. They are encrypted before they leave the
+server; the store keeps them (version or back up the bucket there: restic backs up the data
+folder only). Requests to tenant-chosen addresses (webhooks) are HTTPS only:
 `qpbx_outbound_allow_cidrs` (inside networks you trust; default none) and
 `qpbx_outbound_ca_pem` (extra certificate authorities, PEM; default none). Collections: `ansible-galaxy collection install -r ansible/requirements.yml`.
 On the server, `qpbx eval '...'` runs release commands (for example

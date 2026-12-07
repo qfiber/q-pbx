@@ -31,8 +31,12 @@ defmodule QPBX.Telephony do
   @doc "The dialplan XML for a FreeSWITCH request (park under call control)."
   defdelegate dialplan_xml(params), to: Dialplan, as: :xml
 
+  # Live state (calls, connections, where phones are) is held by the cell's leader (call
+  # control); these run there (`QPBX.Core.Leader.run/4`), here on a single server.
+  alias QPBX.Core.Leader
+
   @doc "The media servers: `%{host, draining, connected}` each."
-  defdelegate media_servers(), to: Media, as: :servers
+  def media_servers, do: Leader.run(Media, :servers, [])
 
   @doc "Drains a media server (`true`: no new calls, its calls go on) or puts it back (`false`)."
   defdelegate drain_media(host, draining?), to: Media, as: :drain
@@ -42,11 +46,17 @@ defmodule QPBX.Telephony do
   def media_server?(ip), do: ip in Media.hosts()
 
   @doc "Whether the event socket to every media server is up (health check)."
-  def connected?, do: Enum.all?(Media.hosts(), &Connection.connected?/1)
+  def connected?, do: Leader.run(__MODULE__, :connected_here?, [])
+
+  @doc false
+  def connected_here?, do: Enum.all?(Media.hosts(), &Connection.connected?/1)
 
   @doc "FreeSWITCH's version (`1.11.4-...`) on the first media server, or nil when it does not answer."
   @spec freeswitch_version() :: String.t() | nil
-  def freeswitch_version do
+  def freeswitch_version, do: Leader.run(__MODULE__, :freeswitch_version_here, [])
+
+  @doc false
+  def freeswitch_version_here do
     host = hd(Media.hosts())
 
     with true <- Connection.connected?(host),
@@ -112,29 +122,31 @@ defmodule QPBX.Telephony do
   defdelegate change_fraud_settings(settings, attrs \\ %{}), to: Fraud, as: :change_settings
   defdelegate update_fraud_settings(attrs, actor), to: Fraud, as: :update_settings
   defdelegate list_fraud_blocks(), to: Fraud, as: :list_blocks
-  defdelegate lift_fraud_block(id, actor), to: Fraud, as: :lift
+  def lift_fraud_block(id, actor), do: Leader.run(Fraud, :lift, [id, actor])
 
   @doc "The password FreeSWITCH must send with dialplan requests."
   def curl_password, do: Application.get_env(:qpbx, __MODULE__, [])[:curl_password]
 
   @doc "Calls in progress."
-  defdelegate active_calls(), to: Calls, as: :count
+  def active_calls, do: Leader.run(Calls, :count, [])
 
   ## Click-to-call and live calls (tenant scope; see QPBX.Telephony.ClickToCall)
 
   @doc "Rings the extension, then calls `to` from it: `{:ok, call_id}`."
-  defdelegate originate(scope, extension_id, to, actor), to: QPBX.Telephony.ClickToCall
-  defdelegate list_live_calls(scope), to: QPBX.Telephony.ClickToCall, as: :list
+  def originate(scope, extension_id, to, actor),
+    do: Leader.run(QPBX.Telephony.ClickToCall, :originate, [scope, extension_id, to, actor])
+
+  def list_live_calls(scope), do: Leader.run(QPBX.Telephony.ClickToCall, :list, [scope])
 
   @doc "The tenant's parked calls: `[%{slot, caller, parker, since}]` (call parking)."
   def parked_calls(%QPBX.Core.Scope{kind: :tenant, tenant_id: tid}),
-    do: QPBX.Telephony.Parked.list(tid)
+    do: Leader.run(QPBX.Telephony.Parked, :list, [tid])
 
-  defdelegate hangup_call(scope, call_id, actor), to: QPBX.Telephony.ClickToCall, as: :hangup
+  def hangup_call(scope, call_id, actor),
+    do: Leader.run(QPBX.Telephony.ClickToCall, :hangup, [scope, call_id, actor])
 
-  defdelegate transfer_call(scope, call_id, to, actor),
-    to: QPBX.Telephony.ClickToCall,
-    as: :transfer
+  def transfer_call(scope, call_id, to, actor),
+    do: Leader.run(QPBX.Telephony.ClickToCall, :transfer, [scope, call_id, to, actor])
 
   @doc """
   A call's SIP trace and audio (`QPBX.Telephony.Traces`): the ladder for the scope's view
@@ -152,7 +164,8 @@ defmodule QPBX.Telephony do
   defdelegate send_fax(fax_id), to: QPBX.Telephony.FaxSend, as: :queue
 
   @doc "Kamailio saw a REGISTER of one of an extension's devices (calls waiting for a woken phone dial it)."
-  defdelegate registration_seen(tenant_id, extension_id), to: QPBX.Telephony.PushWake
+  def registration_seen(tenant_id, extension_id),
+    do: Leader.run(QPBX.Telephony.PushWake, :registration_seen, [tenant_id, extension_id])
 
   @doc """
   Kamailio's report of where a device login is registered from (nil: not registered any more),
@@ -160,9 +173,8 @@ defmodule QPBX.Telephony do
   FreeSWITCH's IPv6 profile, one on TLS offered SRTP, and every call to it goes through that
   edge. See `QPBX.Telephony.DeviceFamilies`.
   """
-  defdelegate device_contact(login, domain, contact, proto, edge \\ nil),
-    to: QPBX.Telephony.DeviceFamilies,
-    as: :contact
+  def device_contact(login, domain, contact, proto, edge \\ nil),
+    do: Leader.run(QPBX.Telephony.DeviceFamilies, :contact, [login, domain, contact, proto, edge])
 
   @doc "Plain-language hints for a call's trace (`QPBX.Telephony.Diagnosis.call/1`)."
   defdelegate call_hints(trace), to: QPBX.Telephony.Diagnosis, as: :call
@@ -223,15 +235,12 @@ defmodule QPBX.Telephony do
         QPBX.Telephony.Media
       ] ++
         if(esl?,
-          do:
-            media_children() ++
-              [
-                Supervisor.child_spec({Task, &sync_media/0}, id: :media_sync),
-                QPBX.Telephony.CdrImporter,
-                # Kamailio's SIP messages (siptrace, HEP), for troubleshooting.
-                {QPBX.Telephony.Trace.Collector,
-                 Application.get_env(:qpbx, QPBX.Telephony.Trace.Collector, [])}
-              ],
+          # Kamailio's SIP messages (siptrace, HEP), for troubleshooting: on every app server
+          # (each edge sends to one).
+          do: [
+            {QPBX.Telephony.Trace.Collector,
+             Application.get_env(:qpbx, QPBX.Telephony.Trace.Collector, [])}
+          ],
           else: []
         )
 
@@ -242,6 +251,24 @@ defmodule QPBX.Telephony do
         {Supervisor, :start_link,
          [children, [strategy: :one_for_one, name: QPBX.Telephony.Supervisor]]}
     }
+  end
+
+  @doc """
+  Call control, run once per cell by `QPBX.Core.Leader` (the application starts it): the event
+  socket to every media server and SFTP to those on other servers, the media servers' table,
+  the CDR import. Nothing where FreeSWITCH does not run (config `esl: true`, production).
+  """
+  @spec control_children() :: [Supervisor.child_spec() | {module(), term()} | module()]
+  def control_children do
+    if Application.get_env(:qpbx, __MODULE__, [])[:esl] == true,
+      do:
+        media_children() ++
+          [
+            Supervisor.child_spec({Task, &sync_media/0}, id: :media_sync),
+            QPBX.Telephony.CdrImporter,
+            QPBX.Telephony.FaxQueue
+          ],
+      else: []
   end
 
   # The media servers' table (Kamailio's dispatcher) equal to the configuration, once the

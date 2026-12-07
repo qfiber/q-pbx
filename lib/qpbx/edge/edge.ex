@@ -10,6 +10,7 @@ defmodule QPBX.Edge do
     exports: [Reloader, Registrations, Bans, Settings, Ban, Presence, TrunkMonitor]
 
   import Ecto.Query
+  alias QPBX.Core.Leader
   alias QPBX.Edge.{Ban, Settings}
   alias QPBX.Repo
 
@@ -70,12 +71,14 @@ defmodule QPBX.Edge do
   def reload_allowlist, do: ok(rpc_all("permissions.addressReload"))
 
   @doc "The trunks' latest up/down view (`QPBX.Edge.TrunkMonitor`)."
-  defdelegate trunk_status(), to: QPBX.Edge.TrunkMonitor, as: :status
+  def trunk_status, do: Leader.run(QPBX.Edge.TrunkMonitor, :status, [])
 
   ## Registrations reported by Kamailio
 
   @doc "A device's registration change from Kamailio (see `QPBX.Edge.RegistrationEvents`)."
-  defdelegate registration_report(params), to: QPBX.Edge.RegistrationEvents, as: :report
+  # On the cell's leader, which keeps where each phone is and the calls waiting for one.
+  def registration_report(params),
+    do: Leader.run(QPBX.Edge.RegistrationEvents, :report, [params])
 
   @doc "The shared secret Kamailio sends with its reports (nil: reports are refused)."
   def event_secret, do: config()[:event_secret]

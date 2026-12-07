@@ -111,8 +111,10 @@ A single server has every role but `witness`.
 
 **App**
 - The app servers of a cell form one Elixir cluster. Each keeps its config caches (ETS) and
-  refreshes them on change over PubSub; Oban jobs live in PostgreSQL, so no job is lost when an
-  app server fails. Each media server is driven by the app servers over the event socket.
+  refreshes them on change over PubSub, and serves the portal, the API, FreeSWITCH's dialplan
+  requests and Kamailio's reports. One of them, the leader, drives every media server and runs
+  what must run once; when it stops another takes over at once (decided 2026-12-07). Oban jobs
+  live in PostgreSQL; one cut off with its server runs again elsewhere. Files are in S3.
 
 **Data**
 - PostgreSQL with Patroni and etcd: the primary in one site, a replica in the other, the
@@ -182,7 +184,8 @@ Each step lands with tests and a lab check, and keeps the single server working 
    with two servers, SRV records checked (done 2026-12-06); load across two edges and failover
    on real devices measured (2026-12-07).
 5. **Media:** several media servers, load-based dispatch, drain (done 2026-12-07).
-6. **App:** the Elixir cluster, every app server driving every media server; files on S3.
+6. **App:** the Elixir cluster, one leader driving every media server, another taking over;
+   files on S3 (done 2026-12-07).
 7. **Installer:** new cell, join tokens, `qpbx cluster`; a single server growing into a cell.
 8. **Directory:** the global portal and API, tenants placed in cells.
 9. **Tenant moves** between cells.

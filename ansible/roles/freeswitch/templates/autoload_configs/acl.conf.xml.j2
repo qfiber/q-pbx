@@ -1,0 +1,12 @@
+<!-- {{ ansible_managed }} -->
+<configuration name="acl.conf" description="Network lists">
+  <network-lists>
+    <!-- The cell's app servers, for the event socket (one list: each apply-inbound-acl entry
+         must pass on its own). -->
+    <list name="qpbx-apps" default="deny">
+{% for ip in qpbx_app_ips %}
+      <node type="allow" cidr="{{ ip }}/32"/>
+{% endfor %}
+    </list>
+  </network-lists>
+</configuration>

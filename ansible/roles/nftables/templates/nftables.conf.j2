@@ -37,6 +37,10 @@ table inet qpbx {
     ip saddr { {{ qpbx_cell_ips | join(', ') }} } tcp dport { 22, 2379, 2380, 4000, 5071, 5432, 8008, 6379, 26379 } accept
     ip saddr { {{ qpbx_cell_ips | join(', ') }} } meta l4proto { udp, tcp } th dport { 5060, 5070, 5080, 5082 } accept
     ip saddr { {{ qpbx_cell_ips | join(', ') }} } udp dport {{ qpbx_hep_port }} accept
+{% if 'app' in qpbx_roles and qpbx_app_ips | length > 1 %}
+    # Erlang distribution between the app servers (epmd, the nodes; rel/env.sh.eex).
+    ip saddr { {{ qpbx_app_ips | join(', ') }} } tcp dport { 4369, 9100-9105 } accept
+{% endif %}
 {% if 'media' in qpbx_roles %}
     # FreeSWITCH's event socket: the app servers' call control.
     ip saddr { {{ qpbx_app_ips | join(', ') }} } tcp dport 8021 accept

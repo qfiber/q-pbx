@@ -74,9 +74,13 @@ edge), `rpc_all/2` (on every edge), `rpc_at/3` (on one), `urls/0` (every edge's 
 `QPBX_KAMAILIO_JSONRPC_URL` comma separated, the default first), `host/1`; `reload/1`
 ("credentials", "domains", "trunks", "settings"), `reload_trunks/0` (trunks htable and dispatcher), `reload_allowlist/0`
 (the reloads reach every edge; so do presence publications and ban lifts);
-`registration_report/1`, `event_secret/0`; `QPBX.Edge.Registrations` (`sync/0`, `record/1`,
-`refresh_sources/1`); `QPBX.Edge.Reloader` and `QPBX.Edge.Bans`
-(started by the application, not in tests: `config :qpbx, :edge_workers`).
+`registration_report/1` (handled on the cell's leader, `QPBX.Core.Leader.run/4`: it keeps where
+each phone is), `event_secret/0`; `QPBX.Edge.Registrations` (`sync/0`, `record/1`,
+`refresh_sources/1`); `QPBX.Edge.Reloader`, `Bans`, `Presence` and `TrunkMonitor` (started by
+the application under `QPBX.Core.Leader`, once per cell; not in tests: `config :qpbx,
+:edge_workers`). With several app servers each edge sends its registration reports to one of
+them and, when a report cannot be delivered, to the next (that report is lost; the phone's next
+refresh reports again).
 
 **Events consumed:** `SipCredentialsChanged` (credentials), `TenantsChanged` (domains),
 `ConfigChanged` kind "trunks" (trunks, dispatcher, registrations), "media_servers" (the
@@ -105,7 +109,8 @@ connection (a closed app) fails at once.
 **Trunk monitor (`QPBX.Edge.TrunkMonitor`, every 15 s):** an IP trunk is down when no address
 of its dispatcher set is active (`dispatcher.list` FLAGS starting with A), a registration
 trunk when its `uac.reg_dump` flags lack registered (4); a change seen two rounds in a row
-publishes `TrunkStatusChanged`; `trunk_status/0` (the `trunk_registrations` health check).
+publishes `TrunkStatusChanged`; `trunk_status/0` (the `trunk_registrations` health check; read
+from the leader).
 Gotcha: `ds_ping_reply_codes` lists live answers code by code; never `class=4` or `class=5`,
 which include the 408 and 5xx the transaction layer makes when nothing answers (a dead
 carrier would stay active).

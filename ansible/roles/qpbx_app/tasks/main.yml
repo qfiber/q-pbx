@@ -52,6 +52,16 @@
   when: qpbx_outbound_ca_pem | length == 0
   notify: Restart qpbx
 
+- name: The file store's certificate authority (S3 with its own)
+  ansible.builtin.copy:
+    dest: /etc/qpbx/storage-ca.pem
+    content: "{{ qpbx_storage_s3_ca_pem }}"
+    owner: root
+    group: qpbx
+    mode: "0644"
+  when: qpbx_storage_type == 's3' and qpbx_storage_s3_ca_pem | length > 0
+  notify: Restart qpbx
+
 - name: Environment
   ansible.builtin.template:
     src: qpbx.env.j2
@@ -216,6 +226,8 @@
     argv: [/usr/local/sbin/qpbx, eval, "QPBX.Release.seed_management_ips({{ qpbx_management_ips | to_json }})"]
   register: seed
   changed_when: "'added' in seed.stdout"
+  # One database: once per cell (two app servers at once would both add them).
+  when: inventory_hostname == (qpbx_app_hosts + [inventory_hostname]) | first
 
 - name: AppArmor profile (enforced)
   ansible.builtin.template:

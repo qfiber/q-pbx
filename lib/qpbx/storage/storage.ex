@@ -1,7 +1,7 @@
 defmodule QPBX.Storage do
   @moduledoc """
   Public API of the storage area: files (voicemail, recordings, faxes, prompts) encrypted at
-  rest through a `QPBX.Storage.Backend` (local disk in v1, S3 later). Each file has its own
+  rest through a `QPBX.Storage.Backend` (local disk, or S3). Each file has its own
   random data key (AES-256-GCM); the data key is wrapped by the master key (`QPBX.Core.Vault`)
   and kept in the file's header, so a file key (its path) is all a table stores.
   See `lib/qpbx/storage/README.md`.

@@ -128,7 +128,9 @@ too; the others through `qpbx`.
 Cancels (`timeout`, `caller_gone`) only when the wake-up woke something (or its answer has not
 come yet). Ring groups dial members' phones directly: no wake-up there.
 
-**Fax (sending):** `send_fax(fax_id)` queues `FaxSend` (Oban queue `fax`, one try per job):
+**Fax (sending):** `send_fax(fax_id)` queues `FaxSend` (Oban queue `fax`, one try per job; the
+queue runs on the cell's leader only, `FaxQueue`, and a try cut off with its leader runs once
+more there through Oban's Lifeline, after 30 minutes):
 `QPBX.Fax.prepare/1` makes the TIFF, `FaxDial` routes the number like a call
 (`Router.outbound`: dial rules, the route, its trunks; each dial carries `trunk_id`), admits it
 (`Admission.admit_outbound`, left after), and per carrier `originate`s `&txfax(tiff)` with
@@ -199,6 +201,17 @@ platform's and the DID index, loaded on first use and all dropped on `ConfigChan
 **Exported schemas** (for the API's records and documents): `Cdr`, `Fraud.Settings`,
 `Fraud.Block`, `Voicemail.Mailbox`, `Voicemail.Message`, `Voicemail.Greeting`.
 
+**Call control runs once per cell:** `control_children/0` (the event sockets, SFTP, the media
+servers' table, the CDR import, the fax queue) runs under `QPBX.Core.Leader` on one app server;
+the others answer FreeSWITCH's dialplan requests too (it asks each app server in turn, 3 s each),
+and the functions below that read live state (`connected?/0`, `freeswitch_version/0`,
+`active_calls/0`, `media_servers/0`, live calls, click-to-call, hang-up, transfer, parked calls,
+`lift_fraud_block/2`, `registration_seen/2`, `device_contact/5`) run on the leader. When the
+leader stops, calls in progress keep their audio, but their call processes are gone: a call
+waiting in an IVR or a queue, or one transferred later, is not handled any more (shortcut: no
+hand-over of live calls; when a cell's leader must change during busy hours). Ring groups'
+round-robin turns start over on the new leader.
+
 **Public API:** `dialplan_xml/1`, `connected?/0`, `active_calls/0`, `curl_password/0`;
 `fraud_settings/0`, `change_fraud_settings/2`, `update_fraud_settings/2`, `list_fraud_blocks/0`,
 `lift_fraud_block/2`; call records for tenant admins: `search_cdrs/4` (filters `from`, `to`,
@@ -262,8 +275,8 @@ tenant's own numbers go through it; `ring_group` goes to `RingGroups`.
 **Ring groups (`RingGroups`, 4-2):** a group (from the tenant snapshot's `ring_groups`) becomes
 a chain of dial actions: `all` one dial with every member's legs for the group's time;
 `sequential` one dial per member, the next on no answer, busy or failure; `round_robin` the same
-starting one member further each call (`Cache.next_turn/1`, an ETS counter that starts over when
-the cache clears). An extension member rings its phones only (no forwarding or voicemail; on do
+starting one member further each call (`Cache.next_turn/1`, an ETS counter on the cell's leader,
+kept when the cache clears on a configuration change; it starts over when the leader changes). An extension member rings its phones only (no forwarding or voicemail; on do
 not disturb, gone or without phones it is skipped); an outside member goes through its route's
 first trunk, and each step's riskiest outside number goes to admission (`trunk_call`). Then the
 group's `no_answer` destination, or refused (`NO_ANSWER`). Phones dial a group by its number

@@ -20,6 +20,8 @@ defmodule QPBX.Core do
       Scope,
       KeyProvider,
       TLS,
+      Leader,
+      Cluster,
       SipCredential,
       Extension,
       Device,

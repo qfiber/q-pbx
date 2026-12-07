@@ -19,28 +19,39 @@ defmodule QPBX.Application do
 
   @impl true
   def start(_type, _args) do
+    # Off in tests: their actions are tested directly, and they would react to every test.
+    workers? = Application.get_env(:qpbx, :edge_workers, true)
+
+    # Once per cell (QPBX.Core.Leader): call control, Kamailio's reloads, bans and presence,
+    # the trunk monitor, outgoing webhooks, syslog and alert sources. A single server runs
+    # them itself.
+    once =
+      if(workers?,
+        do: [
+          QPBX.Edge.Reloader,
+          QPBX.Edge.Bans,
+          QPBX.Edge.Presence,
+          QPBX.Edge.TrunkMonitor,
+          # Off in tests too: they call QPBX.Integrations.Webhooks.dispatch/1 directly.
+          QPBX.Integrations.Webhooks.Dispatcher,
+          # Call and fax records to syslog (off unless set in the platform settings).
+          QPBX.Integrations.Syslog,
+          QPBX.Notify.Sources
+        ],
+        else: []
+      ) ++ QPBX.Telephony.control_children()
+
     children = [
       QPBX.Web.Telemetry,
       QPBX.Repo,
       QPBX.Core.Vault,
       {Oban, Application.fetch_env!(:qpbx, Oban)},
       {Phoenix.PubSub, name: QPBX.PubSub},
-      # Start a worker by calling: QPBX.Worker.start_link(arg)
-      # {QPBX.Worker, arg},
-      # Start to serve requests, typically the last entry
+      QPBX.Core.Cluster,
       QPBX.Core.SessionSweeper,
       QPBX.Firewall.Sync,
-      # Off in tests: their actions are tested directly, and they would react to every test.
-      Application.get_env(:qpbx, :edge_workers, true) && QPBX.Edge.Reloader,
-      Application.get_env(:qpbx, :edge_workers, true) && QPBX.Edge.Bans,
-      Application.get_env(:qpbx, :edge_workers, true) && QPBX.Edge.Presence,
-      Application.get_env(:qpbx, :edge_workers, true) && QPBX.Edge.TrunkMonitor,
       QPBX.Telephony,
-      # Off in tests too: they call QPBX.Integrations.Webhooks.dispatch/1 directly.
-      Application.get_env(:qpbx, :edge_workers, true) && QPBX.Integrations.Webhooks.Dispatcher,
-      # Call and fax records to syslog (off unless set in the platform settings).
-      Application.get_env(:qpbx, :edge_workers, true) && QPBX.Integrations.Syslog,
-      Application.get_env(:qpbx, :edge_workers, true) && QPBX.Notify.Sources,
+      {QPBX.Core.Leader, once},
       QPBX.Notify.Push.Breaker,
       QPBX.Web.Health,
       QPBX.Web.SessionReaper,

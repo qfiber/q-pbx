@@ -6,8 +6,8 @@
 **Public API** (`QPBX.Core`; exported schemas `Plan`, `Tenant`, `PlatformAdmin`, `User`, `AuditLog`,
 `SipCredential`, `Extension`, `Device`, `Trunk`, `TrunkAddress`, `Did`, `OutboundRoute`,
 `EmergencyRoute`, `NumberRule`, `NumberClass`, `ApiKey`; `Vault`, `Encrypted.Binary` (the
-Cloak field type, for other areas' encrypted columns), `Scope`, `KeyProvider`; `Numbers` and
-`Formats`, `IP`).
+Cloak field type, for other areas' encrypted columns), `Scope`, `KeyProvider`, `TLS`; `Numbers` and
+`Formats`, `IP`; `Leader`, `Cluster`).
 Every changing function takes an `actor` (`%PlatformAdmin{}`, `%User{}`, `%ApiKey{}` or `{:system, name}`)
 and writes an audit entry in the same transaction. Each entry keeps names as they were
 (`actor_label` "Name (email)" or the API key's name, `target_label` the record's own name,
@@ -285,6 +285,19 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
 write, after its commit). **Events consumed:** none.
 
 **Keys:** `QPBX.Core.KeyProvider` (`master_key/0`, `wrap/2`); the vault loads its key at start-up.
+
+**TLS:** `QPBX.Core.TLS.client_opts/2` (a verified connection the app opens, post-quantum key
+exchange first), `cacerts/1` (the system's authorities plus an optional PEM file), `groups/0`.
+
+**A cell's app servers (cells step 6):** `Cluster` connects the nodes in `QPBX_APP_NODES`
+(`qpbx@<inside address>`, Erlang distribution on ports 9100-9105 and epmd, `rel/env.sh.eex`)
+every 5 s, so PubSub spans the cell. `Leader` runs what must run once per cell (call control,
+Kamailio's workers, webhooks, alert sources; the application passes them): every app server
+starts it, the one that registers the `:global` name runs the children, the others monitor it
+and register when it goes. `Leader.run/4` applies a function on the leader (here on a single
+server or before an election), `cast/3` without waiting, `leader?/0`. When two halves of a cut
+cluster meet again, `:global` keeps one registration and kills the other process; its children
+stop with it.
 
 **Gotchas:**
 - New tenant tables get `QPBX.Repo.RLS.enable/1` in their migration, and every tenant-facing

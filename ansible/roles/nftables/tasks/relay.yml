@@ -49,7 +49,7 @@
         set -o pipefail
         f=/etc/qpbx/fwd-ssh/known_hosts
         touch "$f" && chown qpbx:qpbx "$f" && chmod 0600 "$f"
-        for ip in {{ qpbx_fwd_remote_ips | join(' ') }}; do
+        for ip in {{ (qpbx_fwd_remote_ips + (qpbx_media_ips if qpbx_app_ips | length > 1 else [])) | unique | join(' ') }}; do
           if ! ssh-keygen -F "$ip" -f "$f" >/dev/null; then
             ssh-keyscan -t ed25519 "$ip" | grep -v '^#' >> "$f"
             echo added
@@ -79,12 +79,13 @@
         key_options: restrict,command="/usr/sbin/qpbx-fwd -relay -socket /run/qpbx-fwd/fwd.sock",from="{{ qpbx_app_ips | join(',') }}"
         exclusive: true
 
-# A media server without the app: the app servers copy the media files a call plays to it and
-# bring back what FreeSWITCH recorded, and read its CDR spool (QPBX.Telephony.Media.Sftp). The
-# same key may only run sftp-server, as qpbx-files (in the group sharing those folders), from
-# the app servers' addresses.
-- name: The files account on media servers without the app
-  when: "'media' in qpbx_roles and 'app' not in qpbx_roles"
+# A media server the leading app server may not be on (one without the app, or any in a cell
+# with several app servers): the leader copies the media files a call plays to it and brings
+# back what FreeSWITCH recorded, and reads its CDR spool (QPBX.Telephony.Media.Sftp). The same
+# key may only run sftp-server, as qpbx-files (in the group sharing those folders), from the app
+# servers' addresses.
+- name: The files account on media servers
+  when: "'media' in qpbx_roles and ('app' not in qpbx_roles or qpbx_app_ips | length > 1)"
   block:
     - name: The account
       ansible.builtin.user:

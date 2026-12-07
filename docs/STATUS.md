@@ -1,7 +1,7 @@
 # Status
 
 **Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03, the two weeks running. Phases 1 to 3 done.
-**Last updated:** 2026-12-06
+**Last updated:** 2026-12-07
 
 ## Phase 1 goal
 
@@ -1061,6 +1061,26 @@ Kamailio gets its real config.
   went through in 1.3 s, and the app ended the killed call's channels when it reconnected).
   Single server in the lab: call suite basic, outbound, inbound, features, recording, records and
   trace 30 of 30; 723 tests.
+- Cells step 6, app (#7), done (2026-12-07). A cell's app servers are one Erlang cluster
+  (`QPBX.Core.Cluster`, distribution on the cell addresses, ports 9100-9105 and epmd open between
+  app servers only); one of them, elected through `:global` (`QPBX.Core.Leader`), runs call
+  control and the once-per-cell workers, and the others forward what reads live state to it
+  (`Leader.run/4`). Files can go to S3 (`QPBX.Storage.S3`, required with several app servers).
+  FreeSWITCH asks each app server in turn for the dialplan; Kamailio sends registration reports
+  to the next app server when one does not answer. The fax queue runs on the leader only, and
+  Oban's Lifeline (new) puts a job cut off with its server back after 30 minutes (it was stuck
+  for good before). Found and fixed on the way: FreeSWITCH's event socket needs one named ACL
+  list (`qpbx-apps`; one `apply-inbound-acl` per app server refused them all), a starting app
+  server must join the others before its election (it took the leadership from the running
+  one, restarting call control), the database seeding ran on both app servers at once, and
+  round-robin turns were reset by every cache clear (the flaky ring-group test). `ci/cell/test.py`
+  with site B also an app server and Garage as the S3 store: 54 of 54 (the leader stopped: the
+  other took over in under a second, drove both media servers, took a call, a registration and a
+  fax-queue job; the stopped server rejoined without taking the leadership back; a file stored
+  by one app server read by the other). Not handed over to a new leader: calls in progress (their
+  audio goes on, later features do not), HEP traces (first app server only). The call suite
+  cannot target a cell yet (it sends to 127.0.0.1); single server in the lab: basic, outbound,
+  inbound, features, recording, records and trace 30 of 30; 727 tests.
 - 4-29 Go-live: production runs the release bundles (v0.1.0-pre.41 since 2026-12-06); watching
   it. A test fax in production is still to do (not possible yet).
 - FreeSWITCH hardening (2026-12-05): a daily CI check for new FreeSWITCH releases and security

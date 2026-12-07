@@ -52,6 +52,10 @@ if config_env() == :prod do
   # and a call trace counts them as Q-PBX's own side. Empty on a single server (the loopback).
   cell_ips = String.split(System.get_env("QPBX_CELL_IPS", ""), ",", trim: true)
 
+  # A cell's app servers, one Erlang cluster (QPBX.Core.Cluster; rel/env.sh.eex names the node).
+  config :qpbx, QPBX.Core.Cluster,
+    nodes: String.split(System.get_env("QPBX_APP_NODES", ""), ",", trim: true)
+
   media_hosts =
     case String.split(System.get_env("QPBX_MEDIA_HOSTS", ""), ",", trim: true) do
       [] -> ["127.0.0.1"]
@@ -220,10 +224,23 @@ if config_env() == :prod do
 
   # Encrypted files under the data folder; plain media only briefly in tmpfs shared with
   # FreeSWITCH (/run/qpbx-media).
+  # A cell's app servers share an S3-compatible store instead (QPBX_STORAGE=s3).
   config :qpbx, QPBX.Storage,
-    backend: QPBX.Storage.Local,
+    backend:
+      if(System.get_env("QPBX_STORAGE") == "s3", do: QPBX.Storage.S3, else: QPBX.Storage.Local),
     root: System.get_env("QPBX_DATA_DIR", "/var/lib/qpbx"),
-    temp_dir: System.get_env("QPBX_MEDIA_TMP", "/run/qpbx-media")
+    temp_dir: System.get_env("QPBX_MEDIA_TMP", "/run/qpbx-media"),
+    s3: [
+      endpoint: System.get_env("QPBX_S3_ENDPOINT"),
+      port: String.to_integer(System.get_env("QPBX_S3_PORT", "443")),
+      bucket: System.get_env("QPBX_S3_BUCKET"),
+      prefix: System.get_env("QPBX_S3_PREFIX"),
+      region: System.get_env("QPBX_S3_REGION", "us-east-1"),
+      uri_style: System.get_env("QPBX_S3_URI_STYLE", "host"),
+      access_key: System.get_env("QPBX_S3_ACCESS_KEY"),
+      secret_key: System.get_env("QPBX_S3_SECRET_KEY"),
+      ca_file: System.get_env("QPBX_S3_CA_FILE")
+    ]
 
   config :qpbx, QPBX.Repo,
     # ssl: true,
