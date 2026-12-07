@@ -1035,8 +1035,14 @@ Kamailio gets its real config.
   tests. Then HT8xx adapters: each port with a device gets both edges too (port 1 P48 and
   P2333, port 2 P748 and P2433, read from the HT802's settings pages); 715 tests. On the HT802:
   with P48 an address that does not answer, it reached the server set in P2333 (after a reboot;
-  the adapter applies these only then). Not yet: P48 and P20047 on a real phone, the edge load
-  test across two edges.
+  the adapter applies these only then). Edge load across two edges (`edge_load.py --edges
+  --podman` on the `ci/cell` containers): 2,000 TLS phones from one address split between the
+  app server's edge and site B's, all registered (REGISTER 7-8 ms at p50), 50 of 50 calls from
+  the app reached their phone through the edge holding it (28 and 22), Kamailio about 10% of a
+  core and 58 KB of shared memory per phone on each edge. Found: the test made the generator an
+  office IP of each of its tenants, but an address exempts one tenant only, so the edge banned it
+  for flooding; the generator now goes on the platform allowlist (the single-server run likely
+  passed because the lab's allowlist covered it). Not yet: P48 and P20047 on a real phone.
 - 4-29 Go-live: production runs the release bundles (v0.1.0-pre.41 since 2026-12-06); watching
   it. A test fax in production is still to do (not possible yet).
 - FreeSWITCH hardening (2026-12-05): a daily CI check for new FreeSWITCH releases and security
