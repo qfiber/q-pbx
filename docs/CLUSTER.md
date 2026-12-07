@@ -55,8 +55,11 @@ A single server has every role but `witness`.
 
 **Phones and the edge**
 - Each phone keeps a TLS connection to one edge server. Provisioning gives every phone two
-  servers, site A's edge first and site B's second, so it fails over in seconds instead of
-  waiting for its next registration; `sip.<cell domain>` SRV records do the same for phones we
+  servers, site A's edge first and site B's second, so it fails over by itself without a DNS change
+  (measured 2026-12-07: an HT802 whose edge stopped registered through the other at its next
+  refresh, 45 s, at most about a minute with the 2-minute registration we provision; a GRP2612G
+  whose first edge does not answer calls out through the second, each new call about 4 s
+  slower); `sip.<cell domain>` SRV records do the same for phones we
   do not provision. **DNS (decided); anycast stays an option for later.** The company's domain
   stays the phone's SIP domain (it tells the edge the company); the edges are its outbound proxy
   (provisioned: P48 and P20047; by hand: `sip.<cell domain>`, shown with the device's password).
@@ -172,7 +175,8 @@ Each step lands with tests and a lab check, and keeps the single server working 
 3. **Data:** Patroni and etcd, Valkey with Sentinel, the witness role; failover tests.
 4. **Edge:** several edges, each with its own phones; calls to a phone through the edge holding
    its connection, bans shared by DMQ, the firewall helper on every server, phones provisioned
-   with two servers, SRV records checked (done 2026-12-06).
+   with two servers, SRV records checked (done 2026-12-06); load across two edges and failover
+   on real devices measured (2026-12-07).
 5. **Media:** several media servers, load-based dispatch, drain.
 6. **App:** the Elixir cluster, every app server driving every media server; files on S3.
 7. **Installer:** new cell, join tokens, `qpbx cluster`; a single server growing into a cell.
@@ -212,10 +216,12 @@ connection. Kamailio under 60% of one core, about 54 KB of shared memory per TLS
 PostgreSQL under 20%. The app about one core, mostly the SIP capture (it parses every message
 Kamailio mirrors to it). REGISTER answered in 6 ms at 2,000 phones but 350-580 ms (p99 about
 1 s) at 20,000: Kamailio's workers wait on the location written to PostgreSQL on every
-registration, which is what step 4 moves to Valkey. With 16 TCP workers instead of 4
+registration. Step 4 kept that write on each edge (registrations are not shared, see above), so
+a cell spreads it over its edges instead: two edges with 1,000 phones each answered REGISTER in
+7-8 ms (`edge_load.py --edges`, 2026-12-07). With 16 TCP workers instead of 4
 (`qpbx_kamailio_tcp_children`): 116-139 ms, p99 about 500 ms, PostgreSQL up to 31%. The default
 stays 4: each worker holds its own database connections (23 for Kamailio with 4; 16 would come
-near PostgreSQL's 100), and Valkey removes the wait.
+near PostgreSQL's 100).
 
 Found and fixed on the way: Kamailio refused TCP and TLS phones past about 1,000 (its open-file
 limit), and every extension change republished every voicemail light of the tenant (an import

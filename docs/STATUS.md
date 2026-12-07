@@ -1042,7 +1042,11 @@ Kamailio gets its real config.
   core and 58 KB of shared memory per phone on each edge. Found: the test made the generator an
   office IP of each of its tenants, but an address exempts one tenant only, so the edge banned it
   for flooding; the generator now goes on the platform allowlist (the single-server run likely
-  passed because the lab's allowlist covered it). Not yet: P48 and P20047 on a real phone.
+  passed because the lab's allowlist covered it). On real devices against production: the
+  GRP2612G with P48 an address that does not answer registered and called out through P20047
+  (each new call about 4 s slower: it tries P48 first); the HT802 registered through a relay
+  standing in for edge A and, when the relay stopped, through P2333 at its next refresh (45 s;
+  it does not react to the closed connection).
 - 4-29 Go-live: production runs the release bundles (v0.1.0-pre.41 since 2026-12-06); watching
   it. A test fax in production is still to do (not possible yet).
 - FreeSWITCH hardening (2026-12-05): a daily CI check for new FreeSWITCH releases and security
