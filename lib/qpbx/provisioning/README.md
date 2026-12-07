@@ -42,8 +42,10 @@ password. In a cell with two edges (`config :qpbx, QPBX.Provisioning, edges:`,
 `QPBX_PHONE_EDGES`, site A's first; Ansible's `qpbx_edge_public` per edge) the phone also gets
 P48 outbound proxy (the first edge) and P20047 backup outbound proxy (the second), both on 5061;
 the SIP server stays the organization's domain, which tells the edge the tenant (those two
-numbers from Sangoma's endpoint manager templates, not yet checked on a phone). HT8xx adapters
-get no backup yet. `sip_proxy/0`: a cell's SIP proxy name (`QPBX_SIP_PROXY`, `sip.<base
+numbers from Sangoma's endpoint manager templates, not yet checked on a phone). An HT8xx
+adapter's ports with a device get the same, in their own fields (port 1 P48 and P2333, port 2
+P748 and P2433, read from the HT802's settings pages; the backup checked on one, which applies
+them only after a reboot). `sip_proxy/0`: a cell's SIP proxy name (`QPBX_SIP_PROXY`, `sip.<base
 domain>`), shown with a new device's password for phones set up by hand; nil on a single
 server. P-values checked against a GRP2612G's exported configuration (firmware 1.0.9.78);
 the module lists them. The organization's time zone as a POSIX rule (P64, `PosixTz` from the

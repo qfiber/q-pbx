@@ -1032,8 +1032,11 @@ Kamailio gets its real config.
   (`docs/CLUSTER.md` lists them): `sip.<base domain>` names every edge for TLS, TCP and UDP;
   Platform > Server health ("SIP DNS") checks them and names what is missing; a new device's
   password comes with that name as outbound proxy in a cell. `ci/cell/test.py`: 33 of 33; 714
-  tests. Not yet: a backup outbound proxy for HT8xx adapters (their number to be read from the
-  adapter), P48 and P20047 on a real phone, the edge load test across two edges.
+  tests. Then HT8xx adapters: each port with a device gets both edges too (port 1 P48 and
+  P2333, port 2 P748 and P2433, read from the HT802's settings pages); 715 tests. On the HT802:
+  with P48 an address that does not answer, it reached the server set in P2333 (after a reboot;
+  the adapter applies these only then). Not yet: P48 and P20047 on a real phone, the edge load
+  test across two edges.
 - 4-29 Go-live: production runs the release bundles (v0.1.0-pre.41 since 2026-12-06); watching
   it. A test fax in production is still to do (not possible yet).
 - FreeSWITCH hardening (2026-12-05): a daily CI check for new FreeSWITCH releases and security

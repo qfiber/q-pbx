@@ -10,7 +10,7 @@ defmodule QPBX.Provisioning.Grandstream do
   P183 SRTP, P52 NAT traversal (4 auto, 2 keep-alive), P84 keep-alive interval, P212 config
   via (2 HTTPS), P237 config server, P1360 its user name. In a cell with two edges, P48 outbound
   proxy and P20047 backup outbound proxy (account 1's, as Sangoma's endpoint manager templates
-  name them): the SIP server stays the tenant's domain, which tells the edge the tenant. The export leaves passwords out: P34
+  name them; an adapter's ports their own, see `QPBX.Provisioning.Ht8xx`): the SIP server stays the tenant's domain, which tells the edge the tenant. The export leaves passwords out: P34
   (SIP password) and P1361 (config server password) are Grandstream's long-standing numbers.
 
   Keys, time and language were found by exporting the phone's configuration before and after
@@ -48,7 +48,7 @@ defmodule QPBX.Provisioning.Grandstream do
 
     # P20713: send the fetch password unasked; the adapter waits for a challenge otherwise, and
     # within the first-fetch window none comes, so the window would stay open.
-    Ht8xx.settings(d) ++
+    Ht8xx.settings(d, edges()) ++
       [{"P84", "20"}, {"P20713", "1"}] ++
       fetching(d, base_url) ++ if(tz, do: [{"P64", "customize"}, {"P246", tz}], else: [])
   end
@@ -77,17 +77,18 @@ defmodule QPBX.Provisioning.Grandstream do
       # at its next refresh, about half that (seen on an HT802: 2.5 minutes at 5).
       {"P32", "2"}
     ] ++
-      edges() ++ fetching(d, base_url) ++ time_and_language(d.tenant) ++ keys(d.device)
+      proxies(edges()) ++
+      fetching(d, base_url) ++ time_and_language(d.tenant) ++ keys(d.device)
   end
 
   # A cell's edges (`QPBX_PHONE_EDGES`, site A's first): the phone registers through the first and
   # moves to the second when it does not answer. None on a single server.
-  defp edges do
-    case Application.get_env(:qpbx, QPBX.Provisioning, [])[:edges] || [] do
-      [first, second | _] -> [{"P48", first <> ":5061"}, {"P20047", second <> ":5061"}]
-      _ -> []
-    end
-  end
+  defp edges, do: Application.get_env(:qpbx, QPBX.Provisioning, [])[:edges] || []
+
+  defp proxies([first, second | _]),
+    do: [{"P48", first <> ":5061"}, {"P20047", second <> ":5061"}]
+
+  defp proxies(_), do: []
 
   # From here over HTTPS, with the device's own password.
   defp fetching(d, base_url),
