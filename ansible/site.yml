@@ -15,10 +15,10 @@
       ansible.builtin.assert:
         that: not qpbx_data_cluster or (qpbx_vote_hosts | length is odd and qpbx_data_hosts | length == 2)
         fail_msg: A cell has two data servers and a witness (three votes).
-    - name: One media server, with the app
+    - name: At least one media server
       ansible.builtin.assert:
-        that: qpbx_media_hosts | length <= 1 and qpbx_media_hosts == qpbx_media_hosts | intersect(qpbx_app_hosts)
-        fail_msg: A cell has one media server for now, on the app server (several come with cells step 5).
+        that: qpbx_media_hosts | length >= 1 or not qpbx_in_cell
+        fail_msg: A cell needs a server with the media role.
   # Tags limit a deploy to what changed: --tags app (the app's package and settings),
   # kamailio, freeswitch; no tags: everything (a new server, or the end of a phase).
   roles:

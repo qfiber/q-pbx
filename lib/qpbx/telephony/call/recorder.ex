@@ -16,7 +16,7 @@ defmodule QPBX.Telephony.Call.Recorder do
   """
   require Logger
   alias QPBX.Storage
-  alias QPBX.Telephony.{Cache, Recordings}
+  alias QPBX.Telephony.{Cache, Media, Recordings}
   alias QPBX.Telephony.ESL.Connection
 
   @doc "Before a dial: the rule for it, and *1 bound when it is (or a ring group member's is) on demand."
@@ -65,7 +65,7 @@ defmodule QPBX.Telephony.Call.Recorder do
   # The extension number on the leg that answered (set on each phone's leg by the router).
   defp answering(event) do
     with b when is_binary(b) <- event["Other-Leg-Unique-ID"] || event["Bridge-B-Unique-ID"],
-         {:ok, v} when is_binary(v) <- Connection.api("uuid_getvar #{b} qpbx_callee") do
+         {:ok, v} when is_binary(v) <- Connection.api(b, "uuid_getvar #{b} qpbx_callee") do
       String.trim(v)
     else
       _ -> nil
@@ -116,8 +116,8 @@ defmodule QPBX.Telephony.Call.Recorder do
   # among the channel's media bugs). Once a start was accepted but nothing was ever written;
   # this tries again and logs what FreeSWITCH said.
   defp record(uuid, path, tries) do
-    with {:ok, "+OK" <> _} <- Connection.api("uuid_record #{uuid} start #{path}"),
-         {:ok, bugs} <- Connection.api("uuid_buglist #{uuid}"),
+    with {:ok, "+OK" <> _} <- Connection.api(uuid, "uuid_record #{uuid} start #{path}"),
+         {:ok, bugs} <- Connection.api(uuid, "uuid_buglist #{uuid}"),
          true <- String.contains?(bugs, path) || {:missing, bugs} do
       :ok
     else
@@ -134,7 +134,7 @@ defmodule QPBX.Telephony.Call.Recorder do
   end
 
   def stop(%{rec: %{current: %{path: path} = cur} = rec} = s) do
-    Connection.api("uuid_record #{s.call.uuid} stop #{path}")
+    Connection.api(s.call.uuid, "uuid_record #{s.call.uuid} stop #{path}")
     %{s | rec: %{rec | current: nil, done: [cur | rec.done]}}
   end
 
@@ -159,7 +159,8 @@ defmodule QPBX.Telephony.Call.Recorder do
         format: "mp3"
       }
 
-      Task.start(fn -> Enum.each(Enum.reverse(parts), &keep(&1, info)) end)
+      media = s.call[:media]
+      Task.start(fn -> Enum.each(Enum.reverse(parts), &keep(&1, info, media)) end)
     end
 
     s
@@ -167,31 +168,27 @@ defmodule QPBX.Telephony.Call.Recorder do
 
   def finish(s), do: s
 
-  defp keep(part, info) do
-    written(part.path)
+  defp keep(part, info, media) do
+    written(media, part.path)
 
-    case Recordings.store(part.path, Map.put(info, :started_at, part.started_at)) do
-      {:ok, _} -> :ok
+    with :ok <- Media.pull(media, part.path),
+         {:ok, _} <- Recordings.store(part.path, Map.put(info, :started_at, part.started_at)) do
+      :ok
+    else
       other -> Logger.warning("call #{info.call_id}: recording not kept: #{inspect(other)}")
     end
   end
 
   # FreeSWITCH encodes and closes the MP3 as the call hangs up, a little after the call process
   # hears of it: wait until the file has stopped growing (at most about 30 s).
-  # sobelow_skip ["Traversal.FileModule"]
-  # The path is ours: the temporary folder and a fresh UUID (start/1).
-  defp written(path, last \\ -1, tries \\ 60) do
-    size =
-      case File.stat(path) do
-        {:ok, %{size: s}} -> s
-        _ -> -1
-      end
+  defp written(media, path, last \\ -1, tries \\ 60) do
+    size = Media.size(media, path)
 
     if tries == 0 or (size > 0 and size == last) do
       :ok
     else
       Process.sleep(500)
-      written(path, size, tries - 1)
+      written(media, path, size, tries - 1)
     end
   end
 

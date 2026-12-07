@@ -79,7 +79,8 @@ edge), `rpc_all/2` (on every edge), `rpc_at/3` (on one), `urls/0` (every edge's 
 (started by the application, not in tests: `config :qpbx, :edge_workers`).
 
 **Events consumed:** `SipCredentialsChanged` (credentials), `TenantsChanged` (domains),
-`ConfigChanged` kind "trunks" (trunks, dispatcher, registrations) and "edge_settings"
+`ConfigChanged` kind "trunks" (trunks, dispatcher, registrations), "media_servers" (the
+dispatcher's set 0: media servers, drained or not) and "edge_settings"
 (settings), `FirewallChanged` (allow
 lists). Every minute: allow lists (entries expire) and registrations (a restarted Kamailio
 has none). `CallState` (busy lamps), `ConfigChanged` "extensions" and `VoicemailChanged` (voicemail lights).

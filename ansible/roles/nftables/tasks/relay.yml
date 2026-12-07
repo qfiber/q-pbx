@@ -78,3 +78,26 @@
         key: "{{ (nftables_relay_key.results | selectattr('item', 'eq', 'id_ed25519.pub') | first).content | b64decode | trim }}"
         key_options: restrict,command="/usr/sbin/qpbx-fwd -relay -socket /run/qpbx-fwd/fwd.sock",from="{{ qpbx_app_ips | join(',') }}"
         exclusive: true
+
+# A media server without the app: the app servers copy the media files a call plays to it and
+# bring back what FreeSWITCH recorded, and read its CDR spool (QPBX.Telephony.Media.Sftp). The
+# same key may only run sftp-server, as qpbx-files (in the group sharing those folders), from
+# the app servers' addresses.
+- name: The files account on media servers without the app
+  when: "'media' in qpbx_roles and 'app' not in qpbx_roles"
+  block:
+    - name: The account
+      ansible.builtin.user:
+        name: qpbx-files
+        system: true
+        groups: [qpbx-media]
+        shell: /bin/sh
+        home: /var/lib/qpbx-files
+        create_home: true
+
+    - name: The app servers' key, for SFTP only
+      ansible.posix.authorized_key:
+        user: qpbx-files
+        key: "{{ (nftables_relay_key.results | selectattr('item', 'eq', 'id_ed25519.pub') | first).content | b64decode | trim }}"
+        key_options: restrict,command="/usr/lib/openssh/sftp-server",from="{{ qpbx_app_ips | join(',') }}"
+        exclusive: true

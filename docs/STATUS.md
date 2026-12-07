@@ -1047,6 +1047,20 @@ Kamailio gets its real config.
   (each new call about 4 s slower: it tries P48 first); the HT802 registered through a relay
   standing in for edge A and, when the relay stopped, through P2333 at its next refresh (45 s;
   it does not react to the closed connection).
+- Cells step 5, media (#6), done (2026-12-07). The app drives every media server (one event
+  socket each, commands routed by channel; files to and from another server over SFTP as
+  `qpbx-files`; each server's CDR spool imported; `media_servers` table with drain,
+  `QPBX.Release.media_drain/2`); Kamailio sends new calls by call load (dispatcher set 0,
+  algorithm 10), tries the next server after 2 s without an answer and keeps every media server's
+  address inside; Ansible puts the event socket and dialplan fetch on the cell network. Calls on
+  a media server whose event socket drops now end when it stays down 30 s or comes back without
+  them (before, their call processes never heard). `ci/cell/test.py` with site B also a media
+  server: 44 of 44 (two calls from one edge on the two servers; a drained server kept its call
+  and took no new ones; a voicemail on site B's, greeting there and message back; its call
+  records imported; site B's FreeSWITCH killed: the call on the other server went on, a new call
+  went through in 1.3 s, and the app ended the killed call's channels when it reconnected).
+  Single server in the lab: call suite basic, outbound, inbound, features, recording, records and
+  trace 30 of 30; 723 tests.
 - 4-29 Go-live: production runs the release bundles (v0.1.0-pre.41 since 2026-12-06); watching
   it. A test fax in production is still to do (not possible yet).
 - FreeSWITCH hardening (2026-12-05): a daily CI check for new FreeSWITCH releases and security

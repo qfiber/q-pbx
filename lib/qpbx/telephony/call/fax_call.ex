@@ -54,7 +54,7 @@ defmodule QPBX.Telephony.Call.FaxCall do
   def tone_heard?(uuid) do
     Connection.execute(uuid, "spandsp_stop_fax_detect", "", Ecto.UUID.generate())
 
-    case Connection.api("uuid_getvar #{uuid} qpbx_fax_tone") do
+    case Connection.api(uuid, "uuid_getvar #{uuid} qpbx_fax_tone") do
       {:ok, v} when is_binary(v) -> String.trim(v) == "true"
       _ -> false
     end
@@ -67,6 +67,7 @@ defmodule QPBX.Telephony.Call.FaxCall do
   # The path is the one start/1 chose.
   def finish(fax, event, s) do
     vars = for v <- @vars, val = event["variable_" <> v], into: %{}, do: {v, val}
+    _ = QPBX.Telephony.Media.pull(s.call[:media], fax.path)
 
     QPBX.Fax.received(%{
       tenant_id: s.tenant_id,

@@ -25,20 +25,32 @@ defmodule QPBX.Telephony do
       Voicemail.Greeting
     ]
 
-  alias QPBX.Telephony.{Calls, Dialplan}
+  alias QPBX.Telephony.{Calls, Dialplan, Media}
   alias QPBX.Telephony.ESL.Connection
 
   @doc "The dialplan XML for a FreeSWITCH request (park under call control)."
   defdelegate dialplan_xml(params), to: Dialplan, as: :xml
 
-  @doc "Whether the event socket to FreeSWITCH is up (health check)."
-  def connected?, do: Process.whereis(Connection) != nil and Connection.connected?()
+  @doc "The media servers: `%{host, draining, connected}` each."
+  defdelegate media_servers(), to: Media, as: :servers
 
-  @doc "FreeSWITCH's version (`1.11.4-...`), or nil when it does not answer."
+  @doc "Drains a media server (`true`: no new calls, its calls go on) or puts it back (`false`)."
+  defdelegate drain_media(host, draining?), to: Media, as: :drain
+
+  @doc "Whether `ip` is one of the media servers this app drives."
+  @spec media_server?(String.t()) :: boolean()
+  def media_server?(ip), do: ip in Media.hosts()
+
+  @doc "Whether the event socket to every media server is up (health check)."
+  def connected?, do: Enum.all?(Media.hosts(), &Connection.connected?/1)
+
+  @doc "FreeSWITCH's version (`1.11.4-...`) on the first media server, or nil when it does not answer."
   @spec freeswitch_version() :: String.t() | nil
   def freeswitch_version do
-    with true <- connected?(),
-         {:ok, "FreeSWITCH Version " <> rest} <- Connection.api("version") do
+    host = hd(Media.hosts())
+
+    with true <- Connection.connected?(host),
+         {:ok, "FreeSWITCH Version " <> rest} <- Connection.api(host, "version") do
       rest |> String.split(" ", parts: 2) |> hd() |> String.trim()
     else
       _ -> nil
@@ -203,16 +215,23 @@ defmodule QPBX.Telephony do
         QPBX.Telephony.DeviceFamilies,
         QPBX.Telephony.Fraud,
         {DynamicSupervisor, name: QPBX.Telephony.CallSupervisor, strategy: :one_for_one},
-        QPBX.Telephony.Cache
+        QPBX.Telephony.Cache,
+        # Channels by UUID (owned by their media server's connection), connections by host.
+        {Registry, keys: :unique, name: QPBX.Telephony.ESL.Channels},
+        {Registry, keys: :unique, name: QPBX.Telephony.ESL.Hosts},
+        {Registry, keys: :unique, name: QPBX.Telephony.Media.Servers},
+        QPBX.Telephony.Media
       ] ++
         if(esl?,
-          do: [
-            Connection,
-            QPBX.Telephony.CdrImporter,
-            # Kamailio's SIP messages (siptrace, HEP), for troubleshooting.
-            {QPBX.Telephony.Trace.Collector,
-             Application.get_env(:qpbx, QPBX.Telephony.Trace.Collector, [])}
-          ],
+          do:
+            media_children() ++
+              [
+                Supervisor.child_spec({Task, &sync_media/0}, id: :media_sync),
+                QPBX.Telephony.CdrImporter,
+                # Kamailio's SIP messages (siptrace, HEP), for troubleshooting.
+                {QPBX.Telephony.Trace.Collector,
+                 Application.get_env(:qpbx, QPBX.Telephony.Trace.Collector, [])}
+              ],
           else: []
         )
 
@@ -223,5 +242,23 @@ defmodule QPBX.Telephony do
         {Supervisor, :start_link,
          [children, [strategy: :one_for_one, name: QPBX.Telephony.Supervisor]]}
     }
+  end
+
+  # The media servers' table (Kamailio's dispatcher) equal to the configuration, once the
+  # database answers.
+  defp sync_media do
+    QPBX.Telephony.Media.sync()
+  rescue
+    e ->
+      require Logger
+      Logger.warning("media servers not synced (#{Exception.message(e)}); again in 10 s")
+      Process.sleep(10_000)
+      sync_media()
+  end
+
+  # An event socket connection to every media server; SFTP to those that are not this one.
+  defp media_children do
+    hosts = Media.hosts()
+    Enum.map(hosts, &{Connection, &1}) ++ for(h <- hosts, !Media.local?(h), do: {Media.Sftp, h})
   end
 end

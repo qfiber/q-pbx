@@ -2,6 +2,27 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-07: Several media servers: SFTP for files, Kamailio's dispatcher by call load
+
+What: the app drives every media server over its own event socket, routing each command by the
+channel's server. Files FreeSWITCH plays from the app's media folder are copied to another
+media server over SFTP (OTP's client, as `qpbx-files`, whose key from the app servers' addresses
+runs only `sftp-server`), and what FreeSWITCH writes there (recordings, voicemail, received
+faxes) and its CDR spool are read back the same way; same paths on every server. The edges send
+new calls to the media servers through Kamailio's dispatcher (set 0, from the app's
+`media_servers` table): call load per edge (algorithm 10), a server that does not answer within
+2 s marked down and the next tried, a drained server disabled.
+Why: #6. One media server per cell capped a cell's calls and made FreeSWITCH a single point of
+failure. SFTP needs no new service or port and reuses the relay's key and known hosts (the
+pattern of the firewall relay and the backups); the app's file handling stays as it is, with a
+copy step only where the server is another one. The dispatcher already loads trunks from the
+database, pings, and fails over; draining is one flag the edges reload.
+Rejected (owner's choice): a shared file system (NFS or similar: one more service to run and
+keep available, and a stall in it stalls calls); FreeSWITCH fetching media from the app over
+HTTPS (`mod_http_cache`: the media folder holds decrypted audio that must not be served, and
+recordings and faxes would still need a way back). Free capacity reported by each server
+(`maxload`) was left out: per-edge call counts spread calls without a new report.
+
 ## 2026-12-06: The app keeps the other servers' firewalls over SSH
 
 What: in a cell the app's firewall sync also replaces the sets of every server without the app

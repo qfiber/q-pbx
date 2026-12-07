@@ -48,7 +48,10 @@ defmodule QPBX.Telephony.VoicemailMenu do
   def next(_e, %{step: :greeting_recorded} = vm),
     do: {[review_prompt()], %{vm | step: :greeting_review}}
 
-  def next(e, %{step: :greeting_review} = vm), do: review(e["variable_qpbx_vm_review"], vm)
+  # The greeting was recorded on the call's media server (`media`: brought back to save it).
+  def next(e, %{step: :greeting_review} = vm),
+    do: review(e["variable_qpbx_vm_review"], Map.put(vm, :media, e["QPBX-Media-Host"]))
+
   def next(e, %{step: {:new_pin, 1}} = vm), do: pin_again(e["variable_qpbx_vm_new_pin1"], vm)
 
   def next(e, %{step: {:new_pin, 2, first}} = vm),
@@ -233,7 +236,8 @@ defmodule QPBX.Telephony.VoicemailMenu do
   # The path was made by VoicemailFlow.path/1 (temporary folder and a fresh UUID).
   defp save_greeting(vm) do
     said =
-      with {:ok, audio} <- File.read(vm.record),
+      with :ok <- QPBX.Telephony.Media.pull(vm[:media], vm.record),
+           {:ok, audio} <- File.read(vm.record),
            :ok <-
              Voicemail.put_greeting(
                scope(vm),

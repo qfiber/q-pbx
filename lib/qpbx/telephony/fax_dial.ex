@@ -79,10 +79,11 @@ defmodule QPBX.Telephony.FaxDial do
       )
 
     result =
-      case Connection.bgapi("originate {#{vars}}#{action.dial} &txfax(#{fax.path})") do
-        {:ok, _} ->
-          follow(uuid, %{answered: false, vars: %{}}, System.monotonic_time(:millisecond))
-
+      with {:ok, host} <- QPBX.Telephony.Media.pick(),
+           {:ok, _} <-
+             Connection.bgapi(host, "originate {#{vars}}#{action.dial} &txfax(#{fax.path})") do
+        follow({host, uuid}, %{answered: false, vars: %{}}, System.monotonic_time(:millisecond))
+      else
         other ->
           %{status: :failed, result_text: "originate: #{inspect(other)}", carrier_failure: true}
       end
@@ -95,24 +96,24 @@ defmodule QPBX.Telephony.FaxDial do
     end
   end
 
-  defp follow(uuid, st, started) do
+  defp follow({host, uuid} = call, st, started) do
     left = @max_ms - (System.monotonic_time(:millisecond) - started)
 
     receive do
       {:event, "CHANNEL_ANSWER", _e} ->
-        follow(uuid, %{st | answered: true}, started)
+        follow(call, %{st | answered: true}, started)
 
       {:event, "CHANNEL_EXECUTE_COMPLETE", %{"Application" => "txfax"} = e} ->
-        follow(uuid, %{st | vars: take(e)}, started)
+        follow(call, %{st | vars: take(e)}, started)
 
       {:event, "CHANNEL_HANGUP_COMPLETE", e} ->
         result(%{st | vars: Map.merge(take(e), st.vars)}, e)
 
       {:event, _, _} ->
-        follow(uuid, st, started)
+        follow(call, st, started)
     after
       max(left, 0) ->
-        Connection.api("uuid_kill #{uuid}")
+        Connection.api(host, "uuid_kill #{uuid}")
         %{status: :failed, result_text: "the fax took too long", carrier_failure: false}
     end
   end

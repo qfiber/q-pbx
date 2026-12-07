@@ -9,7 +9,15 @@ defmodule QPBX.Release do
   """
   use Boundary,
     top_level?: true,
-    deps: [QPBX.Repo, QPBX.Core, QPBX.Firewall, QPBX.Web, QPBX.Migration, QPBX.Notify]
+    deps: [
+      QPBX.Repo,
+      QPBX.Core,
+      QPBX.Firewall,
+      QPBX.Web,
+      QPBX.Migration,
+      QPBX.Notify,
+      QPBX.Telephony
+    ]
 
   @app :qpbx
   @actor {:system, "cli"}
@@ -187,6 +195,26 @@ defmodule QPBX.Release do
   def upgrade_done(version) do
     QPBX.Notify.resolve_alert_key(nil, "upgrade_failed")
     QPBX.Notify.resolve_alert_key(nil, "release_available:" <> version)
+    :ok
+  end
+
+  @doc """
+  In the running app (`bin/qpbx rpc`): drains a media server (`true`: its calls go on, no new
+  ones reach it) or puts it back (`false`), then prints every media server.
+  """
+  def media_drain(host, draining?) do
+    with :ok <- QPBX.Telephony.drain_media(host, draining?), do: media_servers()
+  end
+
+  @doc "In the running app (`bin/qpbx rpc`): prints each media server, drained, connected."
+  def media_servers do
+    for m <- QPBX.Telephony.media_servers() do
+      IO.puts(
+        "#{m.host}\t#{if m.draining, do: "drained", else: "active"}\t" <>
+          if(m.connected, do: "connected", else: "not connected")
+      )
+    end
+
     :ok
   end
 

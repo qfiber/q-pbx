@@ -52,6 +52,12 @@ if config_env() == :prod do
   # and a call trace counts them as Q-PBX's own side. Empty on a single server (the loopback).
   cell_ips = String.split(System.get_env("QPBX_CELL_IPS", ""), ",", trim: true)
 
+  media_hosts =
+    case String.split(System.get_env("QPBX_MEDIA_HOSTS", ""), ",", trim: true) do
+      [] -> ["127.0.0.1"]
+      hosts -> hosts
+    end
+
   # A cell's edges as phones reach them (public names or addresses, site A's first): provisioned
   # phones register through the first and fall back to the second. Unset on a single server.
   config :qpbx, QPBX.Provisioning,
@@ -84,8 +90,10 @@ if config_env() == :prod do
     ],
     freeswitch: [
       event_socket:
-        {System.get_env("QPBX_FS_ESL_HOST", "127.0.0.1"),
-         String.to_integer(System.get_env("QPBX_FS_ESL_PORT", "8021"))}
+        for(
+          host <- media_hosts,
+          do: {host, String.to_integer(System.get_env("QPBX_FS_ESL_PORT", "8021"))}
+        )
     ],
     kamailio: [
       jsonrpc_url: System.get_env("QPBX_KAMAILIO_JSONRPC_URL", "http://127.0.0.1:5071/RPC")
@@ -112,12 +120,17 @@ if config_env() == :prod do
     edge: System.get_env("QPBX_EDGE_SIP", "127.0.0.1"),
     freeswitch: System.get_env("QPBX_FS_SIP", "127.0.0.1"),
     cell_ips: cell_ips,
-    esl_host: System.get_env("QPBX_FS_ESL_HOST", "127.0.0.1"),
     esl_port: String.to_integer(System.get_env("QPBX_FS_ESL_PORT", "8021")),
     esl_password: System.fetch_env!("QPBX_FS_ESL_PASSWORD"),
     curl_password: System.fetch_env!("QPBX_FS_CURL_PASSWORD"),
     # FreeSWITCH's JSON CDR spool (mod_json_cdr), imported and emptied by CdrImporter.
     cdr_spool: System.get_env("QPBX_CDR_SPOOL", "/var/lib/qpbx/cdr-spool")
+
+  # The media servers (FreeSWITCH) this app drives: one host each, the first the default. A cell
+  # lists them all; `local` is this server's own, if it is one (its folders are on disk).
+  config :qpbx, QPBX.Telephony.Media,
+    hosts: media_hosts,
+    local: System.get_env("QPBX_MEDIA_LOCAL")
 
   # SIP traces: Kamailio's HEP on this port (127.0.0.1); the addresses Kamailio listens on, to
   # tell Q-PBX's side of a message from a phone's or a carrier's.

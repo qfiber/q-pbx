@@ -138,7 +138,8 @@ here in the same change.
 | Address public (outbound requests) | `Integrations.Address` |
 | Fax variables (T.38, ECM, station id) | `Telephony.FaxVars` |
 | Kamailio | `Edge.rpc/2`, `Edge.reload/1` |
-| FreeSWITCH commands | `Telephony.Esl.Connection.api/1`, `bgapi/1` |
+| FreeSWITCH commands | `Telephony.ESL.Connection.api/2`, `bgapi/2` (a channel UUID or a media server's host first); a new call's server: `Telephony.Media.pick/0` |
+| A file FreeSWITCH wrote, or one it plays, on another media server | `Telephony.Media.pull/2` (before reading it); a command naming a media-folder file copies it itself |
 | Files (encrypted) | `QPBX.Storage` |
 | Events | `QPBX.Events.publish/1`, `subscribe/1`; one versioned struct per event |
 | A nightly prune | an Oban cron worker whose `perform` calls the context's `prune/0` (`fax/prune.ex`) |

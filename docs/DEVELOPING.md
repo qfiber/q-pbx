@@ -86,6 +86,7 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 | `mix precommit` | Compile with warnings as errors, format, Credo strict, tests |
 | `mix run -e 'QPBX.Release.create_platform_admin("you@example.com", "You")'` | Dev: first platform admin; prints its setup link (prod: `bin/qpbx eval '...'`) |
 | `mix dialyzer` | Dialyzer (PLT cached in `priv/plts/`) |
+| `qpbx rpc 'QPBX.Release.media_servers()'` / `qpbx rpc 'QPBX.Release.media_drain("<host>", true)'` (on an app server) | A cell's media servers (drained, connected); drain one before maintenance (its calls go on, new ones go elsewhere), `false` to put it back |
 | `bin/qpbx rpc 'QPBX.Release.freepbx_import("slug", "/path/backup.tar.gz")'` (on a server) | Dry run of a FreePBX backup into a tenant; add `, true` to import (also on the tenant's platform page) |
 | `scripts/check_boundary_enforced.sh` | Proves a cross-boundary reference fails the build |
 | `cd fwd && go test ./...` | `qpbx-fwd` unit tests |

@@ -41,6 +41,10 @@ defmodule QPBX.Edge.Reloader do
   def handle_info({:event, %ConfigChanged{kind: "trunks"}}, s),
     do: {:noreply, run(:registrations, 1, run(:trunks, 1, s))}
 
+  # Media servers are dispatcher set 0.
+  def handle_info({:event, %ConfigChanged{kind: "media_servers"}}, s),
+    do: {:noreply, run(:trunks, 1, s)}
+
   def handle_info({:event, %ConfigChanged{}}, s), do: {:noreply, s}
   def handle_info({:event, %FirewallChanged{}}, s), do: {:noreply, run(:allowlist, 1, s)}
   def handle_info({:retry, action, attempt}, s), do: {:noreply, run(action, attempt, s)}

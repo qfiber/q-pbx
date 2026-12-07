@@ -52,7 +52,8 @@ defmodule QPBX.Telephony.ClickToCall do
           fn {k, v} -> "#{k}=#{v}" end
         )
 
-      with {:ok, _} <- Connection.bgapi("originate {#{vars}}#{legs} &park()") do
+      with {:ok, host} <- QPBX.Telephony.Media.pick(),
+           {:ok, _} <- Connection.bgapi(host, "originate {#{vars}}#{legs} &park()") do
         Core.audit(actor, "call.originate", nil, %{
           tenant_id: tid,
           extension_id: ext_id,
@@ -77,7 +78,7 @@ defmodule QPBX.Telephony.ClickToCall do
     with {:ok, call} <- live(scope, call_id),
          # uuid_kill, not a hangup message: FreeSWITCH queues messages behind the running
          # application (the bridge of a live call).
-         {:ok, _} <- Connection.api("uuid_kill #{call.call_id} NORMAL_CLEARING") do
+         {:ok, _} <- Connection.api(call.call_id, "uuid_kill #{call.call_id} NORMAL_CLEARING") do
       Core.audit(actor, "call.hangup", nil, %{tenant_id: call.tenant_id, call_id: call.call_id})
       :ok
     end
@@ -89,7 +90,8 @@ defmodule QPBX.Telephony.ClickToCall do
 
     with true <- is_binary(to) || {:error, :bad_target},
          {:ok, call} <- live(scope, call_id),
-         {:ok, _} <- Connection.api("uuid_transfer #{call.call_id} #{to} XML public") do
+         {:ok, _} <-
+           Connection.api(call.call_id, "uuid_transfer #{call.call_id} #{to} XML public") do
       Core.audit(actor, "call.transfer", nil, %{
         tenant_id: call.tenant_id,
         call_id: call.call_id,

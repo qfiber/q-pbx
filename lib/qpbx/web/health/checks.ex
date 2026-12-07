@@ -194,11 +194,17 @@ defmodule QPBX.Web.Health.Checks do
     DateTime.new!(Date.new!(y, mo, d), Time.new!(h, mi, s))
   end
 
-  @doc "FreeSWITCH event socket accepts a TCP connection (full ESL login arrives in phase 2)."
+  @doc "Every media server's FreeSWITCH event socket (`{host, port}`, or a list) accepts a TCP connection."
   def freeswitch(opts) do
-    case Keyword.get(opts, :event_socket) do
-      nil -> {:not_configured, "event socket not configured"}
-      {host, port} -> tcp(host, port)
+    results =
+      opts |> Keyword.get(:event_socket) |> List.wrap() |> Enum.map(fn {h, p} -> tcp(h, p) end)
+
+    errors = for {:error, m} <- results, do: m
+
+    cond do
+      results == [] -> {:not_configured, "event socket not configured"}
+      errors == [] -> {:ok, Enum.map_join(results, ", ", &elem(&1, 1))}
+      true -> {:error, Enum.join(errors, ", ")}
     end
   end
 

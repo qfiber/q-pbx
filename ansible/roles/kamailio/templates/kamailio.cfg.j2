@@ -1,8 +1,8 @@
 #!KAMAILIO
 # {{ ansible_managed }}
 #
-# The SIP edge. Everything outside enters here; FreeSWITCH ({{ qpbx_media_ip }}:5080) is reached
-# only through Kamailio and runs every call. In a cell FreeSWITCH and the app are reached on their
+# The SIP edge. Everything outside enters here; FreeSWITCH (the media servers, {{ qpbx_media_ips | join(', ') }}
+# on 5080) is reached only through Kamailio and runs every call. In a cell FreeSWITCH and the app are reached on their
 # cell addresses, and this edge takes FreeSWITCH's requests and the app's JSON-RPC on its own.
 #  - Phones authenticate with digest against credential hashes (tenant = their SIP domain).
 #  - Carriers are recognised by source address (dispatcher) or, for registration trunks, by
@@ -14,9 +14,12 @@
 
 #!include_file "/etc/kamailio/db.cfg"
 
+# The first media server, while the dispatcher has no media servers yet (the app fills set 0).
 #!define CORE_URI "sip:{{ qpbx_media_ip }}:5080"
 # FreeSWITCH's IPv6 profile (its media on the service IPv6 address): calls that arrive over IPv6.
 #!define CORE6_URI "sip:{{ qpbx_media_ip }}:5082"
+# A call sent to a media server by the dispatcher: its load is counted (2xx, BYE, failure).
+#!define FLT_DSLOAD 8
 #!define FLT_NATS 5
 #!define FLB_NATB 6
 #!define FLB_NATSIPPING 7
@@ -201,6 +204,8 @@ modparam("dispatcher", "ds_ping_reply_codes", "class=2;code=400;code=401;code=40
 modparam("dispatcher", "ds_dns_mode", 5)
 modparam("dispatcher", "setid_pvname", "$avp(ds_setid)")
 modparam("dispatcher", "attrs_pvname", "$avp(ds_attrs)")
+# Call load per media server (algorithm 10, by Call-ID; duid in attrs).
+modparam("dispatcher", "ds_hash_size", 9)
 
 # Allow lists (permissions "address" view): group 1 platform, group 2 tenant office IPs
 # (tag = tenant id); group 1000 + edge id: a registration trunk's carrier addresses.
@@ -559,34 +564,47 @@ route[PUBLISH] {
 # FreeSWITCH's SIP, received on the inside address (one sent to the service address only claims
 # to be it).
 route[FROM_CORE_ADDR] {
-  if ($si == "{{ qpbx_media_ip }}" && $Ri == "{{ qpbx_inside_ip }}" && ($sp == 5080 || $sp == 5082)) {
+  if (({% for ip in qpbx_media_ips %}{{ ' || ' if not loop.first }}$si == "{{ ip }}"{% endfor %}) && $Ri == "{{ qpbx_inside_ip }}" && ($sp == 5080 || $sp == 5082)) {
     return 1;
   }
   return -1;
 }
 
-# FreeSWITCH's own address ({{ qpbx_media_ip }}:5080, :5082) stays inside: its Contact leaves as the
-# service address with the profile in qpbx-core, and UNHIDE_CORE puts it back on the requests
-# that come back. Applied once per message: textops edits stack, a second pass would garble it.
+# The media servers' own addresses (:5080, :5082) stay inside: a Contact leaves as the service
+# address with the profile and the server in qpbx-core (5080, or 5080-<n> for the n-th server
+# after the first), and UNHIDE_CORE puts it back on the requests that come back. Applied once
+# per message: textops edits stack, a second pass would garble it.
 route[HIDE_CORE] {
   if (!is_present_hf("Contact")) {
     return;
   }
-  subst_hf("Contact", "/{{ qpbx_media_ip | replace('.', '[.]') }}:5080(;transport=[A-Za-z]+)?/{{ qpbx_service_ipv4 }};qpbx-core=5080/", "a");
+{% for ip in qpbx_media_ips %}
+{% set n = '' if loop.first else '-' ~ loop.index0 %}
+  if ($si == "{{ ip }}") {
+    subst_hf("Contact", "/{{ ip | replace('.', '[.]') }}:5080(;transport=[A-Za-z]+)?/{{ qpbx_service_ipv4 }};qpbx-core=5080{{ n }}/", "a");
 {% if qpbx_service_ipv6 %}
-  subst_hf("Contact", "/{{ qpbx_media_ip | replace('.', '[.]') }}:5082(;transport=[A-Za-z]+)?/[{{ qpbx_service_ipv6 }}];qpbx-core=5082/", "a");
+    subst_hf("Contact", "/{{ ip | replace('.', '[.]') }}:5082(;transport=[A-Za-z]+)?/[{{ qpbx_service_ipv6 }}];qpbx-core=5082{{ n }}/", "a");
 {% endif %}
+  }
+{% endfor %}
 }
 
 route[UNHIDE_CORE] {
   $var(core) = $(ru{uri.param,qpbx-core});
-  if ($var(core) != "5080" && $var(core) != "5082") {
+  $var(port) = $(var(core){s.select,0,-});
+  if ($var(port) != "5080" && $var(port) != "5082") {
     return;
   }
+  $var(media) = "{{ qpbx_media_ips[0] }}";
+{% for ip in qpbx_media_ips[1:] %}
+  if ($(var(core){s.select,1,-}) == "{{ loop.index }}") {
+    $var(media) = "{{ ip }}";
+  }
+{% endfor %}
   if ($rU != $null) {
-    $ru = "sip:" + $rU + "@{{ qpbx_media_ip }}:" + $var(core);
+    $ru = "sip:" + $rU + "@" + $var(media) + ":" + $var(port);
   } else {
-    $ru = "sip:{{ qpbx_media_ip }}:" + $var(core);
+    $ru = "sip:" + $var(media) + ":" + $var(port);
   }
 }
 
@@ -697,7 +715,8 @@ route[INVITE] {
     }
     xlog("L_WARN", "edge: INVITE for registration trunk $var(edge) from $si, not its carrier\n");
   }
-  if (ds_is_from_list("-1", "3")) {
+  # (Set 0 is the media servers, recognised before this.)
+  if (ds_is_from_list("-1", "3") && $avp(ds_setid) != 0) {
     $var(edge) = $avp(ds_setid);
     route(FROM_TRUNK);
   }
@@ -737,12 +756,45 @@ route[TO_CORE] {
   if ($rz == "sips") {
     $ru = "sip:" + $(ru{s.substr,5,0});
   }
-  record_route();
-  $du = CORE_URI;
-  if (af == INET6) {
-    $du = CORE6_URI;
+  # The media server with the fewest calls from this edge (a drained one is disabled); a server
+  # that does not answer at all within 2 s is marked down and the next one tried.
+  if (ds_select_dst("0", "10")) {
+    setflag(FLT_DSLOAD);
+    add_rr_param(";qpbx-ld=1");
+    route(CORE_PORT);
+    t_set_fr(0, 2000);
+    t_on_failure("CORE_FAILOVER");
+  } else {
+    $du = CORE_URI;
+    if (af == INET6) {
+      $du = CORE6_URI;
+    }
   }
+  record_route();
   route(RELAY);
+}
+
+route[CORE_PORT] {
+  if (af == INET6) {
+    $du = "sip:" + $(du{uri.host}) + ":5082";
+  }
+}
+
+failure_route[CORE_FAILOVER] {
+  if (t_is_canceled()) {
+    ds_load_unset();
+    exit;
+  }
+  if (t_branch_timeout() && !t_branch_replied()) {
+    xlog("L_WARN", "edge: media server $(du{uri.host}) did not answer, trying the next\n");
+    ds_mark_dst("ip");
+    if (ds_next_dst()) {
+      route(CORE_PORT);
+      t_on_failure("CORE_FAILOVER");
+      route(RELAY);
+    }
+  }
+  ds_load_unset();
 }
 
 # A new call from FreeSWITCH: to a carrier when it names a trunk, else to a registered phone.
@@ -867,21 +919,23 @@ route[WITHINDLG] {
       } else {
         $var(next) = $ru;
       }
-      if ($(var(next){uri.host}) != "{{ qpbx_media_ip }}" || ($(var(next){uri.port}) != "5080" && $(var(next){uri.port}) != "5082")) {
+      $var(host) = $(var(next){uri.host});
+      if (!({% for ip in qpbx_media_ips %}{{ ' || ' if not loop.first }}$var(host) == "{{ ip }}"{% endfor %}) || ($(var(next){uri.port}) != "5080" && $(var(next){uri.port}) != "5082")) {
         sl_send_reply("403", "Forbidden");
         exit;
       }
       # FreeSWITCH takes plain SIP inside, whatever transport its Contact names.
-      $du = CORE_URI;
-      if ($(var(next){uri.port}) == "5082") {
-        $du = CORE6_URI;
-      }
+      $du = "sip:" + $var(host) + ":" + $(var(next){uri.port});
     }
     if (!isdsturiset()) {
       handle_ruri_alias();
     }
     if (is_method("ACK")) {
       route(NATMANAGE);
+    }
+    # A call this edge sent to a media server by load has ended.
+    if (is_method("BYE") && check_route_param("qpbx-ld=1")) {
+      ds_load_update();
     }
     route(RELAY);
   }
@@ -934,6 +988,9 @@ branch_route[MANAGE_BRANCH] {
 onreply_route[MANAGE_REPLY] {
   if (route(FROM_CORE_ADDR)) {
     route(HIDE_CORE);
+  }
+  if (isflagset(FLT_DSLOAD) && is_method("INVITE") && status =~ "2[0-9][0-9]") {
+    ds_load_update();
   }
   if (status =~ "[12][0-9][0-9]") {
     route(NATMANAGE);

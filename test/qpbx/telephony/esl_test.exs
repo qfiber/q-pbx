@@ -43,7 +43,12 @@ defmodule QPBX.Telephony.ESLTest do
       {:ok, listen} = :gen_tcp.listen(0, [:binary, active: false, packet: :raw, reuseaddr: true])
       {:ok, port} = :inet.port(listen)
       old = Application.get_env(:qpbx, QPBX.Telephony)
-      Application.put_env(:qpbx, QPBX.Telephony, esl_port: port, esl_password: "secret-pass")
+
+      Application.put_env(:qpbx, QPBX.Telephony,
+        esl_port: port,
+        esl_password: "secret-pass",
+        esl_lost_ms: 300
+      )
 
       on_exit(fn ->
         Application.put_env(:qpbx, QPBX.Telephony, old || [])
@@ -54,19 +59,8 @@ defmodule QPBX.Telephony.ESLTest do
 
       Cache.clear()
 
-      start_supervised!(Connection)
-      {:ok, fs} = :gen_tcp.accept(listen, 5_000)
-      send_frame(fs, "Content-Type: auth/request\n\n")
-      assert recv_command(fs) == "auth secret-pass"
-      send_frame(fs, "Content-Type: command/reply\nReply-Text: +OK accepted\n\n")
-      assert "event json CHANNEL_PARK" <> _ = recv_command(fs)
-
-      send_frame(
-        fs,
-        "Content-Type: command/reply\nReply-Text: +OK event listener enabled json\n\n"
-      )
-
-      wait_until(&Connection.connected?/0)
+      start_supervised!({Connection, "127.0.0.1"})
+      fs = accept(listen)
 
       tenant = tenant_fixture()
       scope = Core.scope_for(user_fixture(tenant))
@@ -77,7 +71,31 @@ defmodule QPBX.Telephony.ESLTest do
 
       {:ok, _, _} = Core.add_device(scope, e101, %{label: "desk", kind: "desk_phone"}, @actor)
       {:ok, _, _} = Core.add_device(scope, e102, %{label: "desk", kind: "desk_phone"}, @actor)
-      %{fs: fs, tenant: tenant}
+      %{fs: fs, tenant: tenant, listen: listen}
+    end
+
+    test "a media server down past the limit: its calls end", %{fs: fs, tenant: t} do
+      QPBX.Events.subscribe(QPBX.Events.CallEvent)
+      park_to_102(fs, "lost-1", t)
+      :gen_tcp.close(fs)
+      assert_receive {:event, %QPBX.Events.CallEvent{type: "ended", call_id: "lost-1"}}, 2_000
+    end
+
+    test "a media server back in time: the calls it still has go on, the others end",
+         %{fs: fs, tenant: t, listen: listen} do
+      QPBX.Events.subscribe(QPBX.Events.CallEvent)
+      park_to_102(fs, "kept", t)
+      park_to_102(fs, "gone", t)
+      cfg = Application.get_env(:qpbx, QPBX.Telephony)
+      Application.put_env(:qpbx, QPBX.Telephony, Keyword.put(cfg, :esl_lost_ms, 5_000))
+      :gen_tcp.close(fs)
+      fs = accept(listen)
+      assert recv_command(fs) == "api show channels as json"
+      body = Jason.encode!(%{row_count: 1, rows: [%{uuid: "kept"}]})
+      send_frame(fs, "Content-Type: api/response\nContent-Length: #{byte_size(body)}\n\n#{body}")
+      assert_receive {:event, %QPBX.Events.CallEvent{type: "ended", call_id: "gone"}}, 2_000
+      refute_receive {:event, %QPBX.Events.CallEvent{type: "ended", call_id: "kept"}}, 500
+      assert Connection.host_of("kept") == "127.0.0.1"
     end
 
     test "a parked call from a phone is bridged; busy follows the forward-on-busy; answered ends it",
@@ -1126,6 +1144,31 @@ defmodule QPBX.Telephony.ESLTest do
   ## Fake FreeSWITCH helpers
 
   defp send_frame(fs, data), do: :ok = :gen_tcp.send(fs, data)
+
+  # The connection logs in and subscribes.
+  defp accept(listen) do
+    {:ok, fs} = :gen_tcp.accept(listen, 5_000)
+    send_frame(fs, "Content-Type: auth/request\n\n")
+    assert recv_command(fs) == "auth secret-pass"
+    send_frame(fs, "Content-Type: command/reply\nReply-Text: +OK accepted\n\n")
+    assert "event json CHANNEL_PARK" <> _ = recv_command(fs)
+    send_frame(fs, "Content-Type: command/reply\nReply-Text: +OK event listener enabled json\n\n")
+    wait_until(fn -> Connection.connected?("127.0.0.1") end)
+    fs
+  end
+
+  defp park_to_102(fs, uuid, t) do
+    park(fs, uuid, %{
+      "variable_sip_h_X-QPBX-Source" => "device",
+      "variable_sip_h_X-QPBX-Tenant" => t.id,
+      "variable_sip_h_X-QPBX-Auth-User" => "101-desk",
+      "Caller-Destination-Number" => "102",
+      "Caller-Caller-ID-Number" => "101-desk"
+    })
+
+    assert %{app: "set"} = recv_sendmsg(fs, uuid)
+    assert %{app: "bridge"} = recv_sendmsg(fs, uuid)
+  end
 
   defp event(fs, map) do
     body = Jason.encode!(map)

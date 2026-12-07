@@ -41,9 +41,10 @@ qpbx_edge_ips: "{{ qpbx_edge_hosts | map('extract', hostvars, 'qpbx_inside_ip') 
 qpbx_edge_public: "{{ qpbx_service_ipv4 }}"
 # The servers without the app, whose firewall sets the app keeps over SSH (qpbx-fwd -relay).
 qpbx_fwd_remote_ips: "{{ groups['qpbx'] | difference(qpbx_app_hosts) | map('extract', hostvars, 'qpbx_cell_ip') | list }}"
-# shortcut: one media server, on the app server (FreeSWITCH's event socket and mod_xml_curl stay on
-# the loopback); several media servers come with cells step 5.
-qpbx_media_ip: "{{ hostvars[qpbx_media_hosts[0]].qpbx_inside_ip if qpbx_media_hosts else '127.0.0.1' }}"
+# The media servers (FreeSWITCH) on their inside addresses; the first is where an edge sends calls
+# until the app has filled Kamailio's dispatcher set.
+qpbx_media_ips: "{{ qpbx_media_hosts | map('extract', hostvars, 'qpbx_inside_ip') | list or ['127.0.0.1'] }}"
+qpbx_media_ip: "{{ qpbx_media_ips | first }}"
 qpbx_app_ips: "{{ qpbx_app_hosts | map('extract', hostvars, 'qpbx_inside_ip') | list or ['127.0.0.1'] }}"
 qpbx_app_ip: "{{ qpbx_app_ips | first }}"
 # The edge FreeSWITCH sends a call to when the phone's edge is not known (carriers, registration

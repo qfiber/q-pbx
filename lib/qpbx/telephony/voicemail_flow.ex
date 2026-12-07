@@ -83,6 +83,7 @@ defmodule QPBX.Telephony.VoicemailFlow do
     seconds = duration(e, started)
 
     with true <- seconds >= 1,
+         :ok <- QPBX.Telephony.Media.pull(e["QPBX-Media-Host"], path),
          {:ok, audio} <- File.read(path),
          true <- byte_size(audio) > 0 do
       info = Map.take(vm.info, [:caller_number, :caller_name, :extension_number, :locale])

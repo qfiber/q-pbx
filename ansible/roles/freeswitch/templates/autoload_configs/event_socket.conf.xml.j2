@@ -2,9 +2,16 @@
 <configuration name="event_socket.conf" description="Event socket (Elixir call control)">
   <settings>
     <param name="nat-map" value="false"/>
-    <param name="listen-ip" value="127.0.0.1"/>
+    <param name="listen-ip" value="{{ qpbx_inside_ip }}"/>
     <param name="listen-port" value="8021"/>
     <param name="password" value="{{ qpbx_secrets.esl_password }}"/>
+{% if qpbx_in_cell %}
+    <!-- The cell's app servers, each its own entry. -->
+{% for ip in qpbx_app_ips %}
+    <param name="apply-inbound-acl" value="{{ ip }}/32"/>
+{% endfor %}
+{% else %}
     <param name="apply-inbound-acl" value="loopback.auto"/>
+{% endif %}
   </settings>
 </configuration>

@@ -6,25 +6,50 @@ event socket.
 
 **How a call runs:**
 1. A phone or carrier sends INVITE to Kamailio, which tags it (`X-QPBX-Source`, `-Tenant`,
-   `-Auth-User` or `-Trunk`) and forwards it to FreeSWITCH (127.0.0.1:5080; in a cell the media server's cell address,
-   `QPBX_FS_SIP`).
-2. FreeSWITCH POSTs to `/internal/freeswitch/dialplan` (web area; loopback and FreeSWITCH's
-   password only; nginx refuses `/internal/`). `Dialplan.xml/1` answers: `qpbx_call=true`,
+   `-Auth-User` or `-Trunk`) and forwards it to FreeSWITCH (127.0.0.1:5080; in a cell the media
+   server with the fewest calls from that edge, on its cell address, `QPBX_FS_SIP` lists them).
+2. FreeSWITCH POSTs to `/internal/freeswitch/dialplan` (web area; loopback or a media server's
+   address (`media_server?/1`), and FreeSWITCH's password only; nginx refuses `/internal/`). `Dialplan.xml/1` answers: `qpbx_call=true`,
    `continue_on_fail=true`, `hangup_after_bridge=false`, `sched_hangup +30 NORMAL_TEMPORARY_FAILURE`,
    park. The hangup is for a call no process takes: the call process cancels it
    (`Call.take/1`, `sched_cancel`; again after a blind transfer). Not `park_timeout`: the park
    loop checks it between steps (event lock) and ended menus and IVRs at 30 s.
    If the app does not answer within 3 s, FreeSWITCH's static dialplan answers 503 (a carrier
    fails over to the number's backup).
-3. `ESL.Connection` (one inbound event socket, 127.0.0.1:8021) gets `CHANNEL_PARK`;
-   `Calls.dispatch/1` starts a `Call` (DynamicSupervisor, `Registry` by channel UUID).
+3. `ESL.Connection` (one inbound event socket per media server, port 8021; see Media servers)
+   gets `CHANNEL_PARK`; `Calls.dispatch/1` starts a `Call` (DynamicSupervisor, `Registry` by
+   channel UUID).
 4. `Call` asks `Router.plan/2` for an action tree and walks it: `bridge` through `sendmsg`,
    then the busy / no answer / failed branch from the bridge's `originate_disposition`. A
    carrier failure (503, timeout, out of order) moves to the next trunk; busy and no answer are
    final. Answered: when the bridge ends the call ends.
 
-`freeswitch_version/0`: FreeSWITCH's version over the event socket, nil when it does not answer
-(the platform's Server health page).
+`freeswitch_version/0`: FreeSWITCH's version over the event socket (the first media server), nil
+when it does not answer (the platform's Server health page).
+
+**Media servers (`Media`, `Media.Sftp`, `MediaServer`; cells step 5):** the app drives every
+media server in `config :qpbx, QPBX.Telephony.Media, hosts:` (`QPBX_MEDIA_HOSTS`; one server:
+`127.0.0.1`) with one `ESL.Connection` each (registered by host in `ESL.Hosts`). Each event
+carries `QPBX-Media-Host`, and each channel is registered to its server's connection
+(`ESL.Channels`, gone at hangup or when the connection drops), so `Connection.api/2`,
+`bgapi/2`, `execute/5` and `hangup/2` take a channel UUID (or a host) and reach the right
+server; the call's state keeps its server (`call.media`). A call the app starts (click-to-call,
+a fax sent) goes to `Media.pick/0`: the connected, undrained server with the fewest channels.
+Files: the app's own server (`127.0.0.1`, or `local:`, `QPBX_MEDIA_LOCAL`) shares the media
+folder and CDR spool on disk. For another one, a command that names a file of the media folder
+first copies it there over SFTP (`Media.push_refs/2`, once while unchanged; copies of files
+the app has since deleted go when a call there ends), and a file FreeSWITCH wrote (recording,
+voicemail, greeting, received fax) is brought back before the app reads it (`Media.pull/2`,
+then deleted there). SFTP is one connection per server (`Media.Sftp`, OTP's client, account
+`qpbx-files`, key and known hosts in `/etc/qpbx/fwd-ssh`). The table `media_servers` follows
+the configuration at start-up (`Media.sync/0`) and is Kamailio's dispatcher set 0 (call load,
+algorithm 10); `drain_media/2` (`QPBX.Release.media_drain/2` by `qpbx rpc`) disables a server
+there and in `pick/0`: its calls go on, new ones go elsewhere. `media_servers/0` lists them
+(drained, connected). Emits `ConfigChanged` kind `media_servers` (the edges reload the
+dispatcher). When a media server's event socket drops, its channels stay with it: back within
+30 s, the ones FreeSWITCH still has (`show channels`) go on and the others end; down longer,
+all end. An ended one's call process gets a `CHANNEL_HANGUP_COMPLETE` (cause
+`NETWORK_OUT_OF_ORDER`) as if from FreeSWITCH, so the live calls and call events stay true.
 
 **SIP traces (troubleshooting):** Kamailio's `siptrace` mirrors every SIP message it receives
 or sends as HEP3 (its protocol byte: 17 UDP, 6 TCP, 22 TLS) to `Trace.Collector` (UDP, 127.0.0.1:`QPBX_HEP_PORT`, default 9060, in a cell every address (`QPBX_LISTEN_IP`) for
@@ -356,7 +381,7 @@ come from the `qpbx-sounds` package (FreeSWITCH's English "Callie" set, `sound_p
 
 **Call records (`Cdrs`, `CdrImporter`, 2-8; the tenant admins' search in `Cdrs.Search`):** FreeSWITCH writes every leg as JSON into the
 spool (`mod_json_cdr`, `/var/lib/qpbx/cdr-spool`); `CdrImporter` (with the event socket, so
-production only) reads files at least 2 s old every 2 s, up to 500 a round, stores them in one
+production only) reads each media server's spool (over SFTP for another server) files at least 2 s old every 2 s, up to 500 a round, stores them in one
 batch (`cdrs`, one row per leg, unique by leg UUID, so a re-import is harmless) and deletes
 them, then publishes `CallQuality` for each leg whose audio was poor (`Diagnosis.poor_audio?/1`,
 the hints' rule, on FreeSWITCH's RTP and RTCP counters). While the app or Postgres is down the

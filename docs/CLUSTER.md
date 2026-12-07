@@ -99,9 +99,13 @@ A single server has every role but `witness`.
 - Carriers get site A's edge as primary and site B's as secondary.
 
 **Media**
-- Edges send new calls to the media servers by load (Kamailio dispatcher with each server's
-  free capacity); any media server can take any tenant's call, because its config comes from the
-  app. A media server that fails drops its calls; edges stop sending to it within seconds.
+- Edges send new calls to the media servers by load (Kamailio's dispatcher, the calls each edge
+  sent to each server); any media server can take any tenant's call, because its config comes
+  from the app. A media server that fails drops its calls; an edge whose INVITE gets no answer
+  within 2 s marks it down and tries the next (a new call took 1.3 s in `ci/cell/test.py`). A
+  drained server (`QPBX.Release.media_drain/2`) finishes its calls and takes no new ones.
+- The app drives every media server over its event socket and moves the files a call plays or
+  records over SFTP (decided 2026-12-07).
 - How many media servers 20,000 calls need depends on transcoding (measured, see Measurements):
   G.711 passed through costs about an eighth of what Opus to G.711 does.
 
@@ -177,7 +181,7 @@ Each step lands with tests and a lab check, and keeps the single server working 
    its connection, bans shared by DMQ, the firewall helper on every server, phones provisioned
    with two servers, SRV records checked (done 2026-12-06); load across two edges and failover
    on real devices measured (2026-12-07).
-5. **Media:** several media servers, load-based dispatch, drain.
+5. **Media:** several media servers, load-based dispatch, drain (done 2026-12-07).
 6. **App:** the Elixir cluster, every app server driving every media server; files on S3.
 7. **Installer:** new cell, join tokens, `qpbx cluster`; a single server growing into a cell.
 8. **Directory:** the global portal and API, tenants placed in cells.

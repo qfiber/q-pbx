@@ -25,6 +25,8 @@ defmodule QPBX.Telephony.Call do
   def init(event) do
     call = %{
       uuid: event["Unique-ID"],
+      # The media server it runs on (`QPBX.Telephony.ESL.Connection` adds it to every event).
+      media: event["QPBX-Media-Host"],
       # Kamailio's tags on a call from outside; qpbx_* variables on a leg Q-PBX originated
       # (click-to-call), which no SIP request can set.
       source: source(event["variable_sip_h_X-QPBX-Source"] || event["variable_qpbx_source"]),

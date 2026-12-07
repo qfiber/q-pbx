@@ -3,6 +3,7 @@ defmodule QPBX.Telephony.CdrsTest do
   import QPBX.Fixtures
   alias QPBX.Core
   alias QPBX.Telephony.{Cache, CdrImporter, Cdrs}
+  alias QPBX.Test.FakeSftp
 
   setup do
     dir = Path.join(System.tmp_dir!(), "qpbx-cdr-#{System.unique_integer([:positive])}")
@@ -169,6 +170,25 @@ defmodule QPBX.Telephony.CdrsTest do
 
     assert [%{calls: 1, answered: 1, seconds: 60, direction: "outbound", day: ~D[2026-11-27]}] =
              Cdrs.usage_daily(scope, 100_000)
+  end
+
+  test "another media server's spool is read and emptied over SFTP; broken files set aside there",
+       %{t: t, scope: scope} do
+    u = Ecto.UUID.generate()
+    old = System.os_time(:second) - 10
+
+    fs =
+      FakeSftp.start("10.9.0.8", %{
+        "/spool/#{u}.cdr.json" => {Jason.encode!(a_leg(t, u)), old},
+        "/spool/young.cdr.json" => {Jason.encode!(a_leg(t, Ecto.UUID.generate())), old + 10},
+        "/spool/bad.cdr.json" => {"{not json", old}
+      })
+
+    assert CdrImporter.run("/spool", "10.9.0.8") == 1
+    assert [%{leg_uuid: ^u}] = Cdrs.search(scope, %{}, t.timezone)
+
+    assert Map.keys(FakeSftp.files(fs)) |> Enum.sort() ==
+             ["/spool/bad/bad.cdr.json", "/spool/young.cdr.json"]
   end
 
   test "search: dates in the tenant's time zone, number, direction, disposition; other tenants never",

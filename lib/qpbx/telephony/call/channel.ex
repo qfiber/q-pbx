@@ -88,7 +88,7 @@ defmodule QPBX.Telephony.Call.Channel do
     Parked.release(s.tenant_id, slot)
     Logger.info("call #{s.call.uuid}: not taken from slot #{slot}; back to #{p.parker}")
     s = lamp(s, slot, p.domain, s.call.caller, "recipient", "terminated")
-    Connection.api("uuid_break #{s.call.uuid} all")
+    Connection.api(s.call.uuid, "uuid_break #{s.call.uuid} all")
     s = %{s | parked: nil, pending: nil}
 
     case p.parker do
