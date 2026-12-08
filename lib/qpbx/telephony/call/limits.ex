@@ -49,13 +49,7 @@ defmodule QPBX.Telephony.Call.Limits do
   def limit_duration(%{dial: dial} = action, left) do
     var = "execute_on_answer='sched_hangup +#{max(left, 1)} ALLOTTED_TIMEOUT'"
 
-    dial =
-      case dial do
-        "{" <> rest -> "{" <> var <> "," <> rest
-        _ -> "{" <> var <> "}" <> dial
-      end
-
-    %{action | dial: dial}
+    %{action | dial: QPBX.Telephony.Router.Helpers.put_global(dial, var)}
   end
 
   # A carrier call ended (or this call did): its talk time goes to the usage, its slot is freed.

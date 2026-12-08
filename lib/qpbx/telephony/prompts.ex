@@ -86,6 +86,7 @@ defmodule QPBX.Telephony.Prompts do
          {:ok, _} <- Scope.run(scope, fn -> remove(p, actor) end) do
       Storage.delete(p.file_key)
       drop_hold_copy(p)
+      Storage.discard(play_path(p))
       {:ok, p}
     end
   end
@@ -127,21 +128,37 @@ defmodule QPBX.Telephony.Prompts do
   while the prompt is the hold music; it goes when the prompt is unmarked or deleted.
   """
   def hold_file(tid) do
-    scope = %Scope{kind: :tenant, tenant_id: tid}
-
-    case Scope.run(scope, fn ->
-           Repo.one(from p in Prompt, where: p.tenant_id == ^tid and p.hold_music)
-         end) do
+    case one(tid, dynamic([p], p.hold_music)) do
       nil -> nil
-      p -> hold_copy(p)
+      p -> plain_copy(p, hold_path(p))
     end
+  end
+
+  @doc """
+  The tenant's prompt `id` as a file FreeSWITCH can play, or nil (none, not the tenant's, or
+  storage failing): a plain copy kept like the hold music's (`prompt-<id>.<format>`) until the
+  prompt is deleted. An extension's announcement to the parties it calls (#29).
+  """
+  def play_file(_tid, nil), do: nil
+
+  def play_file(tid, id) do
+    with {:ok, id} <- Ecto.UUID.cast(id),
+         %Prompt{} = p <- one(tid, dynamic([p], p.id == ^id)) do
+      plain_copy(p, play_path(p))
+    else
+      _ -> nil
+    end
+  end
+
+  defp one(tid, where) do
+    Scope.run(%Scope{kind: :tenant, tenant_id: tid}, fn ->
+      Repo.one(from p in Prompt, where: p.tenant_id == ^tid, where: ^where)
+    end)
   end
 
   # sobelow_skip ["Traversal.FileModule"]
   # The path is ours: the configured temporary folder, the prompt's UUID and a stored format.
-  defp hold_copy(p) do
-    path = hold_path(p)
-
+  defp plain_copy(p, path) do
     if File.exists?(path) do
       path
     else
@@ -161,6 +178,7 @@ defmodule QPBX.Telephony.Prompts do
 
   defp drop_hold_copy(p), do: Storage.discard(hold_path(p))
   defp hold_path(p), do: Path.join(Storage.temp_dir(), "hold-#{p.id}.#{p.format}")
+  defp play_path(p), do: Path.join(Storage.temp_dir(), "prompt-#{p.id}.#{p.format}")
 
   defp remove(p, actor) do
     Repo.transaction(fn ->

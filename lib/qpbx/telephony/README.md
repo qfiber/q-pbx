@@ -314,6 +314,16 @@ removed when the prompt is unmarked or deleted. The call process exports `hold_m
 first dial, so whichever side holds, the other hears it. FreeSWITCH takes key presses in every
 form (`liberal-dtmf`: RFC 2833, SIP INFO, in-band).
 
+**Recording before connecting (#29):** a phone's call out (to a number or a special number,
+through `Router.outbound` or `special`) carries its extension's `announce_prompt_id` in
+`trunk_call.announce`; an extension's forwarding or follow-me does not (it goes out on that
+extension's behalf). The call step adds `group_confirm_key=exec` and
+`group_confirm_file='playback <file>'` to each carrier attempt's dial (`Router.Helpers.put_global/2`,
+shared with the duration limit): FreeSWITCH answers the carrier's leg, plays the file to it, then
+bridges, so the caller hears ringing until then. The file is `Prompts.play_file/2`, a plain copy
+like the hold music's (`prompt-<id>.<format>`) removed with the prompt; a prompt not the
+tenant's or deleted plays nothing.
+
 **Recording (`Call.Recorder`, `Recordings`, 4-7):** when a dial starts, the rule for it is
 settled (only with the plan's `recording` feature; route rules from `trunk_call.route_id`).
 A ring group's step carries `ring_exts` (number => extension id): each member's rule is known

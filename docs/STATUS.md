@@ -1615,6 +1615,12 @@ Kamailio gets its real config.
   that forgets it (404, 410) drops it. Done-when met on a real Android phone (Meow from its
   `unifiedpush` branch, ntfy.sh, UnifiedPush only): woken and ringing in 2.3 to 2.8 s, and a
   cancel sent before it woke cleared the incoming call by itself.
+- A recording before connecting (#29, 2026-12-08): an extension can have one of the company's
+  recordings played to whoever answers its outside calls, then they are connected (the caller
+  hears ringing meanwhile). Set on the extension's page or with `announce_prompt_id` in the API;
+  not played on its forwarded or follow-me calls. Lab (`lab/done-when/announce.py`) 7/7: the
+  carrier's leg answered at once, the caller connected 4 s later after a 4-second recording, the
+  call records keeping both answer times.
 
 ## Next
 

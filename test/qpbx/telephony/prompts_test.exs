@@ -69,6 +69,21 @@ defmodule QPBX.Telephony.PromptsTest do
     assert {:error, :not_found} = Telephony.set_hold_music(other, a.id, admin)
   end
 
+  test "a prompt as a file to play to a called party (#29): the tenant's only, gone when deleted",
+       %{scope: scope, admin: admin} do
+    {:ok, a} = Telephony.upload_prompt(scope, "Hello", @wav, admin)
+    path = Prompts.play_file(scope.tenant_id, a.id)
+    assert File.read!(path) == @wav and path =~ "prompt-#{a.id}.wav"
+
+    assert Prompts.play_file(tenant_fixture().id, a.id) == nil
+    assert Prompts.play_file(scope.tenant_id, "not-an-id") == nil
+    assert Prompts.play_file(scope.tenant_id, nil) == nil
+
+    {:ok, _} = Telephony.delete_prompt(scope, a.id, admin)
+    refute File.exists?(path)
+    assert Prompts.play_file(scope.tenant_id, a.id) == nil
+  end
+
   test "the system prompts offered are a fixed list, and only those count as system prompts" do
     assert {"ivr/ivr-thank_you_for_calling.wav", _} = hd(Telephony.system_prompts())
     assert Telephony.system_prompt?("voicemail/vm-goodbye.wav")

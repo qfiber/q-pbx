@@ -118,7 +118,9 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
 - Extensions (tenant scope): `list_extensions/1`, `get_extension!/2`, `change_extension/2`,
   `create_extension/3` (checks `max_extensions` under a lock on the tenant row),
   `update_extension/4`, `delete_extension/3` (removes its devices and their SIP logins).
-  `push_wake` (wake a mobile app before ringing, `QPBX.Telephony.PushWake`); `call_type`
+  `push_wake` (wake a mobile app before ringing, `QPBX.Telephony.PushWake`);
+  `announce_prompt_id` (#29: a tenant prompt played to whoever answers its outside calls before
+  they are connected; no foreign key, Telephony plays it only if it is the tenant's); `call_type`
   (`Extension.call_types/0`: `audio`, `fax`, `mixed`) with `fax_box_id` (needed
   for fax and mixed, must be the tenant's; deleting the box clears it, and the extension
   rings as audio again).

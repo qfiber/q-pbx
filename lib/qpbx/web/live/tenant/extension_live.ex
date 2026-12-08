@@ -21,6 +21,7 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
        # Call types (audio, fax, mixed) are offered when the plan includes fax.
        fax?: Core.plan_feature?(Core.get_tenant(ext.tenant_id), "fax"),
        fax_boxes: Core.list_fax_boxes(socket.assigns.current_scope),
+       prompts: QPBX.Telephony.list_prompts(socket.assigns.current_scope),
        push?: QPBX.Notify.push_enabled?() or Enum.any?(ext.devices, &Core.device_push?/1),
        prov_url: String.replace(QPBX.Web.Endpoint.url(), ~r{\Ahttps?://}, "") <> "/prov",
        tz: socket.assigns.current_account.tenant.timezone
@@ -139,6 +140,13 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
                 field={@form[:external_caller_id]}
                 label={gettext("Outside caller ID (one of your numbers)")}
                 dir="ltr"
+              />
+              <.input
+                field={@form[:announce_prompt_id]}
+                type="select"
+                label={gettext("Recording the called party hears first (outside calls)")}
+                prompt={gettext("None")}
+                options={Enum.map(@prompts, &{&1.name, &1.id})}
               />
             </div>
             <div class="flex flex-wrap gap-x-8">

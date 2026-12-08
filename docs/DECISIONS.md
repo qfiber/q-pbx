@@ -2,6 +2,18 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-08: A recording before connecting is chosen per extension
+
+What: #29 plays one of the tenant's prompts to the party an extension calls out to, before they
+are connected, chosen on the extension (`announce_prompt_id`). FreeSWITCH's
+`group_confirm_key=exec` with `group_confirm_file` does it inside the bridge.
+Why: the owner chose per extension (a user asked for it for their own calls). The FreeSWITCH
+variables keep it to one dial-string change: the carrier's leg is answered (its call record's
+answer time is right), the caller keeps ringing and is connected when playback ends.
+Rejected for now: per click-to-call and per outbound route (not asked for); playing it from the
+call process after the answer (a second bridge step, and the caller's leg would be answered
+first).
+
 ## 2026-12-08: UnifiedPush wake-ups straight from Q-PBX, the address pasted per device
 
 What: a Meow phone set to UnifiedPush is woken by Q-PBX itself: the address the app copies (a

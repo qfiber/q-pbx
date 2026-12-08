@@ -99,6 +99,10 @@ defmodule QPBX.Telephony.Router.Helpers do
 
   def leg(vars, endpoint), do: "[" <> encode(vars) <> "]" <> endpoint
 
+  @doc "Adds `var` (`name=value`) to a dial string's variables for all legs (its one `{...}`)."
+  def put_global("{" <> rest, var), do: "{" <> var <> "," <> rest
+  def put_global(dial, var), do: "{" <> var <> "}" <> dial
+
   defp encode(vars) do
     vars
     |> Enum.reject(fn {_k, v} -> is_nil(v) end)

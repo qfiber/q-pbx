@@ -11,6 +11,7 @@ defmodule QPBX.Telephony.Call.Steps do
     Cache,
     Destinations,
     IvrFlow,
+    Prompts,
     PushWake,
     Router,
     Voicemail,
@@ -19,6 +20,7 @@ defmodule QPBX.Telephony.Call.Steps do
 
   alias QPBX.Telephony.Call.{Events, FaxCall, Features, Recorder}
   alias QPBX.Telephony.ESL.Connection
+  alias QPBX.Telephony.Router.Helpers
   import QPBX.Telephony.Call.Lamps, only: [lamp: 6]
   import QPBX.Telephony.Call.Limits, only: [admit_outbound: 2, limit_duration: 2, safe_tenant: 1]
   import QPBX.Telephony.Call.Routing, only: [base_ctx: 0]
@@ -128,7 +130,7 @@ defmodule QPBX.Telephony.Call.Steps do
 
     case admit_outbound(meta, s) do
       {:ok, left, s} ->
-        dial(limit_duration(action, left), s)
+        action |> limit_duration(left) |> announce(meta) |> dial(s)
 
       {:reject, cause, s} ->
         run(%{op: :reject, cause: cause}, s)
@@ -136,6 +138,25 @@ defmodule QPBX.Telephony.Call.Steps do
   end
 
   def run(%{op: :dial} = action, s), do: dial(action, s)
+
+  # The calling extension's announcement (#29): FreeSWITCH plays it to the answering party and
+  # bridges when it ends (`group_confirm_key=exec`); the caller hears ringing until then.
+  defp announce(action, %{announce: id, tenant_id: tid}) when is_binary(id) do
+    case Prompts.play_file(tid, id) do
+      nil ->
+        action
+
+      path ->
+        dial =
+          action.dial
+          |> Helpers.put_global("group_confirm_file='playback #{path}'")
+          |> Helpers.put_global("group_confirm_key=exec")
+
+        %{action | dial: dial}
+    end
+  end
+
+  defp announce(action, _meta), do: action
 
   # A message as early media (not answered: no call record as answered, no charge to an outside
   # caller), then the call is refused with `cause`.
@@ -296,7 +317,7 @@ defmodule QPBX.Telephony.Call.Steps do
 
   @doc "Callers on hold hear the tenant's hold music (both legs: either side may hold)."
   def hold_music(%{hold: nil, tenant_id: tid} = s) when is_binary(tid) do
-    case QPBX.Telephony.Prompts.hold_file(tid) do
+    case Prompts.hold_file(tid) do
       nil ->
         %{s | hold: false}
 

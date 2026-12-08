@@ -851,6 +851,19 @@ defmodule QPBX.Telephony.RouterTest do
       })
     end
 
+    test "the calling extension's announcement goes with its outside calls only (#29)" do
+      hello = Ecto.UUID.generate()
+      exts = [ext("101", announce_prompt_id: hello), ext("102", forward_always: "+972501234567")]
+      ctx = ctx(extensions: exts)
+
+      assert %{op: :dial, trunk_call: %{announce: ^hello}} = from_phone("0521234567", ctx)
+      # Not the forwarded call of an extension it rang: that goes out on 102's behalf.
+      assert %{op: :dial, trunk_call: %{announce: nil}} = from_phone("102", ctx)
+
+      assert %{op: :dial, trunk_call: %{announce: nil}} =
+               from_phone("0521234567", ctx(extensions: [ext("101")]))
+    end
+
     test "a blocked number is refused with a message and the rule; allowed ones route" do
       ctx =
         with_rules(ctx(), [

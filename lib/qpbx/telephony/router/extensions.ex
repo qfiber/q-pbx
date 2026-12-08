@@ -34,8 +34,8 @@ defmodule QPBX.Telephony.Router.Extensions do
   defp fax_of(_ext, _caller, _ctx, _hops), do: nil
 
   defp ring_audio(ext, caller, %{tenant: t} = ctx, hops) do
-    # Its forwarding and follow-me go out on its behalf.
-    ctx = Map.put(ctx, :by, ext.id)
+    # Its forwarding and follow-me go out on its behalf, without the caller's announcement.
+    ctx = ctx |> Map.put(:by, ext.id) |> Map.delete(:announce)
 
     cond do
       ext.forward_always ->

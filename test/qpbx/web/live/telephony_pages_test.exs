@@ -213,6 +213,22 @@ defmodule QPBX.Web.TelephonyPagesTest do
       assert id == box.id
     end
 
+    test "a recording for the parties the extension calls out (#29)", %{conn: conn, scope: scope} do
+      {:ok, ext} = Core.create_extension(scope, %{number: "106", name: "Sales"}, @actor)
+      wav = QPBX.Migration.FreePBXSample.wav()
+      {:ok, p} = QPBX.Telephony.upload_prompt(scope, "Recorded call", wav, @actor)
+      {:ok, view, html} = live(conn, ~p"/app/extensions/#{ext.id}")
+      assert html =~ "Recorded call"
+
+      view
+      |> form("#extension-form", extension: %{announce_prompt_id: p.id})
+      |> render_submit()
+
+      assert Core.get_extension!(scope, ext.id).announce_prompt_id == p.id
+      view |> form("#extension-form", extension: %{announce_prompt_id: ""}) |> render_submit()
+      assert Core.get_extension!(scope, ext.id).announce_prompt_id == nil
+    end
+
     test "call features accept local number formats", %{conn: conn, scope: scope} do
       {:ok, ext} = Core.create_extension(scope, %{number: "102", name: "Sales"}, @actor)
       {:ok, view, _} = live(conn, ~p"/app/extensions/#{ext.id}")

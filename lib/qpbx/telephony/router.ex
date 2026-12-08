@@ -58,7 +58,7 @@ defmodule QPBX.Telephony.Router do
   defp from_device(call, from, %{tenant: t} = ctx) do
     dialed = call.destination
     # Dial rules are decided for the extension that places a call (`by`).
-    ctx = Map.put(ctx, :by, from.id)
+    ctx = ctx |> Map.put(:by, from.id) |> Map.put(:announce, Map.get(from, :announce_prompt_id))
     caller = %{number: from.number, name: from.name, external: outside_caller_id(from, t)}
 
     case Enum.find(ctx.platform.emergency, &(&1.number == dialed)) do
@@ -163,7 +163,9 @@ defmodule QPBX.Telephony.Router do
           class: "local",
           emergency: false,
           route_id: route.id,
-          tenant_id: t.tenant.id
+          tenant_id: t.tenant.id,
+          # The calling extension's announcement to whoever answers (#29).
+          announce: ctx[:announce]
         }
 
         if trunks == [],
@@ -283,7 +285,9 @@ defmodule QPBX.Telephony.Router do
           emergency: false,
           # Recording rules per route (QPBX.Core.RecordingPolicies).
           route_id: route.id,
-          tenant_id: t.tenant.id
+          tenant_id: t.tenant.id,
+          # The calling extension's announcement to whoever answers (#29).
+          announce: ctx[:announce]
         }
 
         if trunks == [],
