@@ -420,7 +420,7 @@ Push is a setting of each Q-PBX installation, behind one `Push` behaviour. The s
 
 **Third-party SIP apps**
 
-- The portal shows SIP settings and a QR code in the common provisioning formats (for example Zoiper, Linphone, Acrobits-style).
+- The portal shows the SIP settings to type into the app. No QR code: no third-party app in use reads one (dropped 2026-12-08, #14); Meow phones are set up with Meow's own code.
 - Treated like any other device: per-device credentials, visible in the extension's device list, can be revoked.
 
 ## API, webhooks, triggers and CRM
@@ -691,7 +691,7 @@ Version 1.0 is phases 1 to 4 and ends with one real tenant migrated from FreePBX
    - AppArmor profiles moved to enforce mode; load test.
    - *Done when:* a full call path (DID, time condition, IVR, ring group, recording) works and appears correctly in CDRs and webhooks, 20 consecutive 5-page faxes each way succeed, a Meow mobile app killed in the background rings within 3 seconds, and one real tenant imported from FreePBX has run in production for two weeks without a critical alert.
 5. **Grandstream provisioning**
-   - Device templates, HTTPS provisioning, GDMS zero-touch, HT8xx fax templates, QR provisioning for third-party apps.
+   - Device templates, HTTPS provisioning, GDMS zero-touch, HT8xx fax templates.
    - Other brands as users bring their phones: Alcatel and Yealink next (Yealink RPS zero-touch), then Fanvil and Polycom (decided 2026-12-03). Cisco desk phones on multiplatform firmware (the 9800
      and 8800 series) when a user brings them (asked for 2026-12-03).
    - *Done when:* a factory-reset Grandstream phone provisions itself with no manual steps.

@@ -1614,7 +1614,7 @@ Open work is tracked on GitHub: issues, milestones and the project board
 - Cells for 100,000 devices (`docs/CLUSTER.md`): milestones "Cells 1" to "Cells 4", issues #1 to
   #11; next is #1 and #2, the measurements.
 - Version 1.0: our own voice prompts (#12), then the first public release on GitHub; the HT802
-  fax test (#13), QR codes (#14), zero touch (#15), a real registration-based carrier (#16).
+  fax test (#13), zero touch (#15), a real registration-based carrier (#16).
 - Later: per-tenant SMTP (#17), breached-password checks (#18), queues and conference rooms
   (#19), email to fax (#20), call paths and reports (#21), the spec's later additions (#22).
 
@@ -1632,7 +1632,7 @@ both GDMS redirect and DHCP option 66 (no GDMS account yet).
 | 5-3 | Portal: MAC and model on a device (adding a MAC sets a new password), BLF and line keys per phone, "Provision now" (SIP NOTIFY check-sync), the fetch log | LiveView tests; a key change reaching the phone |
 | 5-4 | ~~Zero touch~~ | Moved to D-13 (2026-12-04) |
 | 5-5 | HT8xx ATAs with fax-safe settings (T.38, jitter buffer off, G.711 fallback). Design agreed 2026-12-04 (DECISIONS): a port is a device with a port number, sharing the MAC; fax-safe settings on every port. Template and ports done 2026-12-05 (P-values read from the HT802's own settings pages, firmware 1.0.43.11). Next: the fax test (#13) | With an HT8xx |
-| 5-6 | QR code with the SIP settings for third-party apps (#14) | Tests |
+| 5-6 | ~~QR code for third-party apps~~ | Dropped 2026-12-08 (#14): no app in use reads one but Meow, which has its own setup code |
 
 ## Phase 4 task breakdown (approved 2026-11-28)
 
