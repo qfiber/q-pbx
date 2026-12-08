@@ -7,7 +7,8 @@ answers at once. Without a recording, 101 is connected at once. With 101's recor
 101 connected (the caller rang meanwhile); FreeSWITCH played the prompt's file. The call
 records keep the carrier's answer time; the caller's leg is answered after the recording. A
 34-second recording is cut at 30 seconds, and the cap does not stay on the carrier's channel
-once connected (hold music played to it later is not cut).
+once connected (hold music played to it later is not cut). The called party hanging up during
+the recording gives the caller busy (486).
 
 usage: announce.py <vm-ip>
 """
@@ -114,8 +115,8 @@ try:
     set_announce(S["prompt"])
     do(cmd="seen", name="carrier")
     status, took = call_out()
-    check(f"with its recording, 101 is connected after the {SECONDS}-second recording, not before",
-          status == "200" and SECONDS <= took < SECONDS + 3, f"{status} after {took:.1f} s")
+    check(f"with its recording, 101 is connected after a second of silence and the {SECONDS}-second recording, not before",
+          status == "200" and SECONDS + 1 <= took < SECONDS + 4, f"{status} after {took:.1f} s")
     check("the carrier got one INVITE (no retry through the recording)", len(do(cmd="seen", name="carrier")["seen"]) == 1)
     played = lab.run(SSH, f"sudo grep -c 'prompt-{S['prompt']}' /var/log/freeswitch/freeswitch.log").stdout.strip()
     check("FreeSWITCH played the prompt's file", played not in ("", "0"), played)
@@ -124,7 +125,7 @@ try:
     legs = last_legs()
     gap = (legs.get("a") or 0) - (legs.get("b") or 0)
     check("the call records: the carrier's leg answered first, the caller's after the recording",
-          legs.get("a") and legs.get("b") and SECONDS * 1000 - 500 <= gap < (SECONDS + 3) * 1000, f"{legs}, gap {gap} ms")
+          legs.get("a") and legs.get("b") and (SECONDS + 1) * 1000 - 500 <= gap < (SECONDS + 4) * 1000, f"{legs}, gap {gap} ms")
 
     set_announce(S["long"])
     caps = []
@@ -133,6 +134,11 @@ try:
     check("…and the cap is gone from the carrier's channel once connected", caps and all("_undef_" in c for c in caps), caps)
 
     set_announce(S["prompt"])
+    do(cmd="mode", name="carrier", mode="answer_bye")
+    status, _ = call_out()
+    check("the called party hanging up during the recording: the caller gets busy (486), not a server error", status == "486", status)
+    do(cmd="mode", name="carrier", mode="answer")
+
     app(f'''
 s = %QPBX.Core.Scope{{kind: :tenant, tenant_id: "{S['tenant']}"}}
 {{:ok, _}} = QPBX.Telephony.delete_prompt(s, "{S['prompt']}", {{:system, "lab"}})

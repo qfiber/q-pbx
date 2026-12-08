@@ -1621,8 +1621,9 @@ Kamailio gets its real config.
   not played on its forwarded or follow-me calls. Lab (`lab/done-when/announce.py`) 7/7: the
   carrier's leg answered at once, the caller connected 4 s later after a 4-second recording, the
   call records keeping both answer times. On production (pre.45): the called party hanging up
-  during the recording now gives the caller busy, not a server error (503). At most 30 seconds
-  of a recording are played (a hint on the page says so); lab 9/9.
+  during the recording gives the caller busy (486; it was 503, then 500 from the called party's
+  BYE). At most 30 seconds of a recording are played (a hint on the page says so), after a second
+  of silence so a mobile hears its start; lab 10/10 (the lab carrier can now hang up by itself).
 
 ## Next
 

@@ -132,7 +132,7 @@ defmodule QPBX.Telephony.Call.Steps do
 
     case admit_outbound(meta, s) do
       {:ok, left, s} ->
-        action |> limit_duration(left) |> announce(meta) |> dial(s)
+        action |> limit_duration(left) |> announce(meta, s) |> dial(s)
 
       {:reject, cause, s} ->
         run(%{op: :reject, cause: cause}, s)
@@ -144,24 +144,36 @@ defmodule QPBX.Telephony.Call.Steps do
   # The calling extension's announcement (#29): FreeSWITCH plays it to the answering party and
   # bridges when it ends (`group_confirm_key=exec`), at most @announce_seconds of it; the caller
   # hears ringing until then.
-  defp announce(action, %{announce: id, tenant_id: tid}) when is_binary(id) do
+  defp announce(action, %{announce: id, tenant_id: tid}, s) when is_binary(id) do
     case Prompts.play_file(tid, id) do
       nil ->
         action
 
       path ->
+        # The called party hanging up during it fails the dial: the caller is refused from its
+        # cause (busy, 486), not from that party's BYE (FreeSWITCH would send 500).
+        Connection.execute(
+          s.call.uuid,
+          "set",
+          "sip_ignore_remote_cause=true",
+          Ecto.UUID.generate()
+        )
+
         dial =
           action.dial
           |> Helpers.put_global("playback_timeout_as_success=true")
           |> Helpers.put_global("playback_timeout_sec=#{@announce_seconds}")
-          |> Helpers.put_global("group_confirm_file='playback #{path}'")
+          # A second of silence first: a mobile's audio often opens a moment after it answers.
+          |> Helpers.put_global(
+            "group_confirm_file='playback file_string://silence_stream://1000!#{path}'"
+          )
           |> Helpers.put_global("group_confirm_key=exec")
 
         %{action | dial: dial}
     end
   end
 
-  defp announce(action, _meta), do: action
+  defp announce(action, _meta, _s), do: action
 
   # A message as early media (not answered: no call record as answered, no charge to an outside
   # caller), then the call is refused with `cause`.

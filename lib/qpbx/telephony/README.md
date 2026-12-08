@@ -318,7 +318,8 @@ form (`liberal-dtmf`: RFC 2833, SIP INFO, in-band).
 through `Router.outbound` or `special`) carries its extension's `announce_prompt_id` in
 `trunk_call.announce`; an extension's forwarding or follow-me does not (it goes out on that
 extension's behalf). The call step adds `group_confirm_key=exec` and
-`group_confirm_file='playback <file>'` to each carrier attempt's dial (`Router.Helpers.put_global/2`,
+`group_confirm_file='playback file_string://silence_stream://1000!<file>'` (a second of
+silence first: a mobile's audio often opens a moment after it answers) to each carrier attempt's dial (`Router.Helpers.put_global/2`,
 shared with the duration limit): FreeSWITCH answers the carrier's leg, plays the file to it, then
 bridges, so the caller hears ringing until then. At most 30 seconds of it
 (`playback_timeout_sec`, with `playback_timeout_as_success`); the call process clears that
@@ -326,8 +327,9 @@ variable on the carrier's channel when the bridge comes up (hold music played to
 not cut). The file is `Prompts.play_file/2`, a plain copy
 like the hold music's (`prompt-<id>.<format>`) removed with the prompt; a prompt not the
 tenant's or deleted plays nothing. The called party hanging up during it ends the originate with
-`NORMAL_CLEARING`, which `Call.outcome/1` counts as busy (no other trunk tried, the caller gets
-486), not as a carrier failure.
+`NORMAL_CLEARING`, which `Call.outcome/1` counts as busy (no other trunk tried), not as a carrier
+failure; the caller's channel has `sip_ignore_remote_cause=true`, so it gets 486 from that cause
+(FreeSWITCH would otherwise answer 500 from the called party's BYE).
 
 **Recording (`Call.Recorder`, `Recordings`, 4-7):** when a dial starts, the rule for it is
 settled (only with the plan's `recording` feature; route rules from `trunk_call.route_id`).

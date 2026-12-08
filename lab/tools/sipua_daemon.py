@@ -13,8 +13,9 @@ Commands:
   {"cmd": "unregister", "name": N}                REGISTER with Expires: 0
   {"cmd": "register", "name": N}                  REGISTER again (same address and port)
   {"cmd": "answer", "name": N}                    answers the calls ringing on N (mode ring)
-  {"cmd": "mode", "name": N, "mode": M}          M: answer | busy | ring | 503 | silent
-                                                 (silent: answers nothing, a lost NAT mapping)
+  {"cmd": "mode", "name": N, "mode": M}          M: answer | busy | ring | 503 | silent | answer_bye
+                                                 (silent: answers nothing, a lost NAT mapping;
+                                                 answer_bye: answers, hangs up 2 s later)
   {"cmd": "call", "from": N, "to": NUMBER, "hold": bool, "wait": SECONDS}
   {"cmd": "bye", "dialog": ID}
   {"cmd": "seen", "name": N}                     INVITEs received since the last "seen"
@@ -177,6 +178,17 @@ class Endpoint(threading.Thread):
         else:
             self.reply(msg, addr, 180, "Ringing", f"Contact: <sip:{self.name}@{self.ip}:{self.port}>\r\n")
             self.reply(msg, addr, 200, "OK", f"Contact: <sip:{self.name}@{self.ip}:{self.port}>\r\n", sdp(self.ip, self.rtp.getsockname()[1]))
+            if self.mode == "answer_bye":
+                threading.Timer(2, self.bye_incoming, (msg, addr)).start()
+
+    # Hangs up a call it answered (the called side's BYE).
+    def bye_incoming(self, inv, addr):
+        uri = re.search(r"<([^>]+)>", hdr(inv, "Contact")).group(1)
+        to = hdr(inv, "To") + ";tag=" + self.tag_for(hdr(inv, "Call-ID"))
+        routes = "".join(f"Route: {v}\r\n" for v in all_hdr(inv, "Record-Route"))
+        self.send(f"BYE {uri} SIP/2.0\r\nVia: SIP/2.0/UDP {self.ip}:{self.port};rport;branch=z9hG4bK{rnd(48)}\r\n"
+                  f"Max-Forwards: 70\r\nFrom: {to}\r\nTo: {hdr(inv, 'From')}\r\nCall-ID: {hdr(inv, 'Call-ID')}\r\n"
+                  f"CSeq: 1 BYE\r\n{routes}Content-Length: 0\r\n\r\n", addr)
 
     # Outgoing requests: wait for the final response to this transaction.
     def final(self, call_id, cseq, wait):
