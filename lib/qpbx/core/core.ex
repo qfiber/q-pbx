@@ -540,6 +540,7 @@ defmodule QPBX.Core do
   defdelegate reset_device_password(scope, device_id, actor), to: Extensions
   defdelegate get_device(scope, device_id), to: Extensions
   defdelegate save_device_keys(scope, device_id, keys, actor), to: Extensions
+  defdelegate set_device_kind(scope, device_id, kind, actor), to: Extensions
 
   # A device's UnifiedPush address (QPBX.Core.DevicePush, #28).
   defdelegate put_device_push(scope, device_id, text, actor), to: QPBX.Core.DevicePush, as: :put

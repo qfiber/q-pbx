@@ -24,6 +24,11 @@ defmodule QPBX.Web.TelephonyPagesTest do
       {:ok, desk, _} = Core.add_device(scope, ext, %{label: "d", kind: "desk_phone"}, @actor)
       {:ok, view, _} = live(conn, ~p"/app/extensions/#{ext.id}")
       assert has_element?(view, "#push-#{soft.id}")
+      # The kind changes in place among the apps and desk phones; the bell follows it.
+      view |> form("#kind-#{desk.id}", %{device: desk.id, kind: "mobile"}) |> render_change()
+      assert Core.get_device(scope, desk.id).kind == "mobile"
+      assert has_element?(view, "#push-#{desk.id}")
+      view |> form("#kind-#{desk.id}", %{device: desk.id, kind: "desk_phone"}) |> render_change()
       refute has_element?(view, "#push-#{desk.id}")
       refute has_element?(view, "input[name='extension[push_wake]']")
 

@@ -39,6 +39,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   saved with (`push_token_host`), `wait_seconds` 3-30, `ringback`; an empty token keeps the
   saved one, nil removes it; audit `push_settings.update` without the token; `ConfigChanged` kind
   `push_settings`).
+- `set_device_kind/4`: a device moves among desk phone, softphone and mobile app (audit
+  `device.kind`); an analog adapter's kind stays (`{:error, :fixed_kind}`).
 - A device's UnifiedPush address (#28, `QPBX.Core.DevicePush`): `put_device_push/4` (the pasted
   WebPush subscription, checked: an https endpoint, a P-256 key and a 16-byte auth secret; nil or
   "" removes it; audit `device.push` without it; also turns on the extension's `push_wake`,

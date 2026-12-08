@@ -89,6 +89,15 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
   def handle_event("cancel", _, socket),
     do: {:noreply, assign(socket, editing: nil, push_device: nil, push_error: nil)}
 
+  def handle_event("set_kind", %{"device" => id, "kind" => kind}, socket) do
+    %{scope: scope, account: actor} = socket.assigns
+
+    case Core.set_device_kind(scope, id, kind, actor) do
+      {:ok, _} -> {:noreply, socket |> flash(:info, gettext("Kind changed.")) |> reload()}
+      {:error, _} -> {:noreply, flash(socket, :error, gettext("That kind cannot be set here."))}
+    end
+  end
+
   def handle_event("edit_push", %{"id" => id}, socket),
     do:
       {:noreply,
@@ -254,7 +263,24 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
               <span class="block text-xs text-muted" dir="ltr">{d.sip_credential.username}</span>
             </:col>
             <:col :let={d} label={gettext("Kind")}>
-              <.chip tone={:plain}>{kind_label(d.kind)}</.chip>
+              <form
+                :if={d.kind != "ata"}
+                phx-change="set_kind"
+                phx-target={@myself}
+                id={"kind-#{d.id}"}
+              >
+                <input type="hidden" name="device" value={d.id} />
+                <select name="kind" class="select select-sm" aria-label={gettext("Kind")}>
+                  <option
+                    :for={k <- ~w(desk_phone softphone mobile)}
+                    value={k}
+                    selected={k == d.kind}
+                  >
+                    {kind_label(k)}
+                  </option>
+                </select>
+              </form>
+              <.chip :if={d.kind == "ata"} tone={:plain}>{kind_label(d.kind)}</.chip>
               <span :if={d.port} class="text-xs text-muted">{gettext("port %{n}", n: d.port)}</span>
             </:col>
             <:col :let={d} label={gettext("MAC")}>

@@ -191,6 +191,7 @@ defmodule QPBX.Web.Api.ParityTest do
       "provision_now" => "POST /v1/devices/:id/provision",
       "save_keys" => "PUT /v1/devices/:id/keys",
       "save_push" => "PUT /v1/devices/:id/push",
+      "set_kind" => "PATCH /v1/devices/:id",
       "remove_push" => "DELETE /v1/devices/:id/push",
       "delete_device" => "DELETE /v1/devices/:id"
     },

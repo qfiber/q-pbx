@@ -21,6 +21,9 @@ defmodule QPBX.Core.Extensions do
     Tenant
   }
 
+  # Kinds a device may move between (`set_device_kind/4`).
+  @app_kinds ~w(desk_phone softphone mobile)
+
   alias QPBX.Repo
 
   def list(%Scope{kind: :tenant, tenant_id: tid} = scope) do
@@ -197,6 +200,25 @@ defmodule QPBX.Core.Extensions do
       device ->
         Scope.run(scope, fn ->
           device |> Device.keys_changeset(keys) |> Changes.update(actor, "device.keys")
+        end)
+    end
+  end
+
+  @doc """
+  Changes a device's kind among desk phone, softphone and mobile app, audited (`device.kind`). An
+  analog adapter's kind stays (its ports and provisioning come with it): `{:error, :fixed_kind}`.
+  """
+  def set_device_kind(%Scope{kind: :tenant} = scope, device_id, kind, actor) do
+    case get_device(scope, device_id) do
+      nil ->
+        {:error, :not_found}
+
+      %Device{kind: from} when from == "ata" or kind not in @app_kinds ->
+        {:error, :fixed_kind}
+
+      device ->
+        Scope.run(scope, fn ->
+          device |> Ecto.Changeset.change(kind: kind) |> Changes.update(actor, "device.kind")
         end)
     end
   end

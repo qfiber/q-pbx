@@ -476,6 +476,14 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert {200, %{"data" => %{"push_platform" => nil}}} =
                api(k, :delete, "/v1/devices/#{did}/push")
 
+      assert {200, %{"data" => %{"kind" => "softphone"}}} =
+               api(k, :patch, "/v1/devices/#{did}", %{kind: "softphone"})
+
+      assert {422, %{"error" => %{"code" => "fixed_kind"}}} =
+               api(k, :patch, "/v1/devices/#{did}", %{kind: "ata"})
+
+      assert {400, _} = api(k, :patch, "/v1/devices/#{did}", %{})
+
       assert {404, _} = api(k, :post, "/v1/devices/#{Ecto.UUID.generate()}/provision")
       assert {204, nil} = api(k, :delete, "/v1/devices/#{desk}")
       assert {204, nil} = api(k, :delete, "/v1/devices/#{did}")

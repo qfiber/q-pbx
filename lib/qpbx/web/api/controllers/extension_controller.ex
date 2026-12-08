@@ -92,6 +92,21 @@ defmodule QPBX.Web.Api.ExtensionController do
         response: @device
       )
 
+  def operation(:update_device),
+    do:
+      op(
+        "Extensions",
+        "Change a device's kind (desk phone, softphone, mobile app; an analog adapter's stays)",
+        "write",
+        :tenant,
+        body: %{
+          type: "object",
+          required: ["kind"],
+          properties: %{kind: %{type: "string", enum: ~w(desk_phone softphone mobile)}}
+        },
+        response: @device
+      )
+
   def operation(:device_push),
     do:
       op(
@@ -208,6 +223,13 @@ defmodule QPBX.Web.Api.ExtensionController do
   end
 
   def device_keys(_conn, _), do: bad_request({:error, "keys: a list"})
+
+  def update_device(conn, %{"id" => id, "kind" => kind}) when is_binary(kind) do
+    with {:ok, _} <- Core.set_device_kind(scope(conn), id, kind, actor(conn)),
+         do: data(conn, Core.get_device(scope(conn), id))
+  end
+
+  def update_device(_conn, _), do: bad_request({:error, "kind: desk_phone, softphone or mobile"})
 
   def device_push(conn, %{"id" => id, "address" => address}) when is_binary(address) do
     with {:ok, _} <- Core.put_device_push(scope(conn), id, address, actor(conn)),
