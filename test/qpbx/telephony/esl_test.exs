@@ -221,6 +221,8 @@ defmodule QPBX.Telephony.ESLTest do
       complete(fs, "call-miss", id, "NO_ANSWER")
       # No mailbox: the caller hears "not available" (early media), then the call is refused.
       # Whatever the caller's audio does, the call ends in 20 seconds.
+      # The caller gets this call's own cause, not the failed dial's SIP code.
+      assert %{app: "set", arg: "sip_ignore_remote_cause=true"} = recv_sendmsg(fs, "call-miss")
       assert %{app: "sched_hangup", arg: "+20 NO_ANSWER"} = recv_sendmsg(fs, "call-miss")
       assert %{app: "pre_answer"} = recv_sendmsg(fs, "call-miss")
       assert %{app: "sleep"} = recv_sendmsg(fs, "call-miss")
@@ -901,9 +903,10 @@ defmodule QPBX.Telephony.ESLTest do
         id
       end
 
-      # Never reached (no contact), then the woken phone registers: dialled again, answered.
+      # Never reached (a sleeping app's old connection is gone: Kamailio's 477, which FreeSWITCH
+      # reports as NORMAL_UNSPECIFIED), then the woken phone registers: dialled again, answered.
       id = call.("pw-1")
-      complete(fs, "pw-1", id, "USER_NOT_REGISTERED")
+      complete(fs, "pw-1", id, "NORMAL_UNSPECIFIED")
       Process.sleep(100)
       QPBX.Telephony.registration_seen(t.id, e102.id)
       assert %{app: "set", arg: "call_timeout=20"} = recv_sendmsg(fs, "pw-1")
@@ -918,6 +921,7 @@ defmodule QPBX.Telephony.ESLTest do
       complete(fs, "pw-2", id, "USER_NOT_REGISTERED")
       assert_receive {:push, :cancel, %{reason: "timeout", call_token: "qpbx-pw-2"}}, 4_000
       # 102's no-answer step (no mailbox: "not available", then the call ends).
+      assert %{app: "set", arg: "sip_ignore_remote_cause=true"} = recv_sendmsg(fs, "pw-2")
       assert %{app: "sched_hangup", arg: "+20 NO_ANSWER"} = recv_sendmsg(fs, "pw-2")
 
       for app <- ~w(pre_answer sleep playback),

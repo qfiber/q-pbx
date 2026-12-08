@@ -92,7 +92,8 @@ the dial of a `push_wake` extension (`push: %{ext_id, number}`); the call proces
 process owns), `ring_ready` when the tenant's `ringback` is on, and puts
 `sip_h_X-Meow-Push=<token>` in the dial's globals. The dial goes at once. Its result
 (`dialled/2`, by the originate disposition, not by ringing: `ring_ready` rings the caller's own
-channel) says whether it reached a phone; one that did not waits in the call process for
+channel) says whether it reached a phone (not: 480 no contact, 477 a sleeping app's old
+connection gone, which FreeSWITCH reports as `NORMAL_UNSPECIFIED`, timeouts); one that did not waits in the call process for
 `registration_seen/2` (registry `PushWaiters`, `{tenant_id, extension_id}`; Edge calls it on
 every REGISTER, renewals too) up to `wait_seconds` from the wake-up, then dials once more.
 
@@ -392,7 +393,8 @@ office-closed switch, "not available") is sent with FreeSWITCH's `event-lock`
 (`Connection.execute/5`, `lock: true`), so the hangup waits for the prompt; nothing that must
 be interruptible (recording a message, parked hold music) uses it. An extension with no mailbox
 and nowhere else to go tells the caller "not available and does not have voicemail" as early
-media, then refuses the call as before (not answered, not charged).
+media, then refuses the call as before (not answered, not charged), with its own cause
+(`sip_ignore_remote_cause=true`: not the failed dial's SIP code, such as a phone's 477).
 
 **Call parking (`Parked`, 4-6):** the router (with `ctx.transfer` set by `transfer/3`) turns a
 transfer to the tenant's park number into `%{op: :park, slot: nil}` (the first free slot), a

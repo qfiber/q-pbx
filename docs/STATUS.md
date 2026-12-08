@@ -1622,6 +1622,12 @@ Kamailio gets its real config.
   carrier's leg answered at once, the caller connected 4 s later after a 4-second recording, the
   call records keeping both answer times.
 - A company's own email server (#17, D-12, 2026-12-08): see D-12 below.
+- Fixed (2026-12-08, seen in production): a call to a mobile app extension whose app was asleep
+  went straight to "not available": Kamailio's 477 for the app's dead connection reached the call
+  process as `NORMAL_UNSPECIFIED`, which counted as "reached", so it neither waited for the woken
+  app nor cancelled the push (the app kept ringing on its own). Now it waits, dials again or
+  cancels. The caller of an unanswered extension without voicemail also got that 477 instead of
+  480 after the message; the call's own cause wins now.
 - Conference rooms 2 (#33, 2026-12-08): rooms in progress (`Telephony.Rooms`): who is in a room,
   mute, unmute, remove, lock, unlock and record, in the portal (a saved room's page, live from
   the new `ConferenceEvent`, also webhooks `conference.*`) and the API (`/v1/conferences/:id/live`,

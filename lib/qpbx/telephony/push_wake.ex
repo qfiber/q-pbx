@@ -10,7 +10,7 @@ defmodule QPBX.Telephony.PushWake do
      app matches to the push.
   2. The dial goes out at once: an app that is open and registered rings now.
   3. A dial that never reached a phone (by its result, `dialled/2`: Kamailio answered 480 for
-     no contact, or the contact of a closed app is gone) waits for the extension to register (Kamailio reports
+     no contact, or 477 when the contact of a sleeping app is gone) waits for the extension to register (Kamailio reports
      every REGISTER, renewals too: `registration_seen/2`), at most the tenant's
      `wait_seconds` from the wake-up, then dials once more. Nothing in time: the cancel
      (`timeout`) and the extension's no-answer steps.
@@ -131,9 +131,11 @@ defmodule QPBX.Telephony.PushWake do
   def prepare(action, s), do: {action, s}
 
   # What a dial that reached no phone ends with: Kamailio's 480 (no contact), a contact whose
-  # connection is gone (477), a timeout before any answer.
+  # connection is gone (477, which FreeSWITCH reports as NORMAL_UNSPECIFIED: a sleeping app's
+  # old connection), a timeout before any answer.
   @unreached ~w(NO_USER_RESPONSE USER_NOT_REGISTERED SUBSCRIBER_ABSENT DESTINATION_OUT_OF_ORDER
-                NETWORK_OUT_OF_ORDER RECOVERY_ON_TIMER_EXPIRE NORMAL_TEMPORARY_FAILURE)
+                NETWORK_OUT_OF_ORDER RECOVERY_ON_TIMER_EXPIRE NORMAL_TEMPORARY_FAILURE
+                NORMAL_UNSPECIFIED)
 
   @doc """
   A dial's result (its CHANNEL_EXECUTE_COMPLETE): whether it reached a phone. Not from the

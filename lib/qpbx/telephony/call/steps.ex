@@ -187,7 +187,10 @@ defmodule QPBX.Telephony.Call.Steps do
   defp say_unanswered(prompt, cause, s) do
     # sleep and playback are paced by the caller's audio: a phone that sends none would hold
     # the call; it ends after 20 seconds whatever happens.
+    # The caller gets this cause, not the failed dial's SIP code (a phone's dead connection
+    # would reach it as 477 "send failed").
     for {app, arg} <- [
+          {"set", "sip_ignore_remote_cause=true"},
           {"sched_hangup", "+20 #{cause}"},
           {"pre_answer", ""},
           {"sleep", "500"},
