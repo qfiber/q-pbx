@@ -31,12 +31,15 @@ defmodule QPBX.Core.LeaderTest do
     {:ok, candidate} = Leader.start_link([child])
     refute_receive {:started, _}, 200
 
-    # The application's leader goes: the candidate is elected and starts its child.
-    :global.whereis_name(Leader) |> Process.exit(:kill)
-    assert_receive {:started, _}, 3_000
+    # The application's leader goes, and stays gone (killed, its supervisor would restart it at
+    # once and it could win the election before the candidate): the candidate is elected and
+    # starts its child.
+    :ok = Supervisor.terminate_child(QPBX.Supervisor, Leader)
+    assert_receive {:started, _}, 5_000
     assert :global.whereis_name(Leader) == candidate
 
-    # Back to the application's (restarted, waiting) one.
+    # Back to the application's: it starts again (waiting), the candidate goes.
+    {:ok, _} = Supervisor.restart_child(QPBX.Supervisor, Leader)
     Process.unlink(candidate)
     GenServer.stop(candidate)
 

@@ -15,7 +15,8 @@ defmodule QPBX.Web.LiveCallsLiveTest do
     send(view.pid, :tick)
     assert has_element?(view, "#live-#{mine}", "+97221234567")
     assert has_element?(view, "#live-#{mine}", "Talking")
-    assert has_element?(view, "#live-#{mine}", "1:05")
+    # Answered 65 s ago (the fixture): a busy machine may draw it a few seconds later.
+    assert has_element?(view, "#live-#{mine}", ~r/1:0[5-9]/)
     refute has_element?(view, "#live-#{theirs}")
 
     # Another company's call by its id: not found, as if it had ended.

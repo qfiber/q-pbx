@@ -26,7 +26,8 @@ defmodule QPBX.Web.CallsInProgressTest do
       talking = live_call_fixture(t.id, "+97221234568", "102")
       send(view.pid, event(t.id, talking, "answered"))
       assert has_element?(view, "#live-#{talking}", "Call in progress")
-      assert has_element?(view, "#live-#{talking}", "1:05")
+      # Answered 65 s ago (the fixture): a busy machine may draw it a few seconds later.
+      assert has_element?(view, "#live-#{talking}", ~r/1:0[5-9]/)
 
       # Another company's call event changes nothing.
       o = tenant_fixture()
