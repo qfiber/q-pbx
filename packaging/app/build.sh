@@ -11,8 +11,10 @@ cd /build
 # A cache volume at /cache (local builds, build-in-container.sh): downloads and compiled
 # dependencies kept between builds; the app itself is still compiled from the copied sources.
 if [[ -d /cache ]]; then
-  mkdir -p /cache/deps /cache/_build /cache/mix /cache/hex /cache/go
-  ln -s /cache/deps deps && ln -s /cache/_build _build
+  mkdir -p /cache/deps /cache/mix /cache/hex /cache/go
+  ln -s /cache/deps deps
+  # Copied, not linked: the release links the app's priv/ relative to _build.
+  [[ -d /cache/_build ]] && cp -a /cache/_build _build
   export MIX_HOME=/cache/mix HEX_HOME=/cache/hex GOCACHE=/cache/go/build GOMODCACHE=/cache/go/mod
 fi
 mix local.hex --force >/dev/null && mix local.rebar --force >/dev/null
@@ -20,6 +22,7 @@ mix deps.get --only prod
 mix compile
 mix assets.setup && mix assets.deploy
 mix release --overwrite
+if [[ -d /cache ]]; then rm -rf /cache/_build && cp -a _build /cache/_build; fi
 version=$(sed -nE 's/^\s*version: "([^"]+)",/\1/p' mix.exs | head -1)
 # Build stamp, so every build is a new package version (apt upgrades even without a version bump).
 version="$version+$(date -u +%Y%m%d%H%M%S)"
