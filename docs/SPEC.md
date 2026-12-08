@@ -620,7 +620,7 @@ These apply to every phase; `docs/STATUS.md` ("Security plan") tracks when each 
 - The `qpbx_firewall` module applies entries to named nftables sets (atomic element updates, no full reload) and to Kamailio's in-memory tables.
 - **Propagation:** a change is broadcast to every server in the cluster at once, and each server also reconciles against the database every 60 seconds, so a server that was offline or restarted catches up on its own.
 - Automatic bans from one server are shared too: an attacker banned on one node is banned on all of them, with a TTL.
-- The allowlist always wins over automatic bans, so a known office or carrier is never auto-banned.
+- The allowlist always wins over automatic bans, so a known office or carrier is never auto-banned as a whole; one phone behind it that keeps failing to log in is banned by its port, so the others go on (#26).
 - Management IPs are protected: removing the last management IP is refused, so nobody can lock themselves out.
 - The current nftables state is also written to disk, so the firewall survives a reboot or an Elixir crash with the last known rules.
 - On a single server the same mechanism runs with one node; adding servers needs no change.

@@ -1593,6 +1593,13 @@ Kamailio gets its real config.
   /v1/backups/:kind/run`. The app (unprivileged) leaves a request file; a root path unit starts
   that backup (only the file's name is read). Running backups show as such; a second start is
   refused; audited.
+- A deleted device that keeps registering (#26, 2026-12-08): failed logins for a login that
+  does not exist, and any from an address on the platform SIP allowlist, never ban the whole
+  address; past the address limit Kamailio bans the failing phone's port, so the other phones
+  in the office go on. Allowlisted addresses' port bans are no longer lifted by the app (no ban
+  churn). The brute-force alert names the login that failed (`EdgeBanned.login`), with a hint to
+  remove the account from the device. Lab: `lab/done-when/deleted-device.py` 12/12 (it failed
+  6/11 before the change).
 
 ## Next
 

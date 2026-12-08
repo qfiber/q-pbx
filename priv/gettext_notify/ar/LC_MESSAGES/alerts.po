@@ -11,12 +11,12 @@ msgstr ""
 "Language: ar\n"
 "Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5);\n"
 
-#: lib/qpbx/notify/sources/security.ex:48
+#: lib/qpbx/notify/sources/security.ex:45
 #, elixir-autogen, elixir-format
 msgid "%{address} was banned (%{reason})."
 msgstr "حُظر %{address} (%{reason})."
 
-#: lib/qpbx/notify/sources/security.ex:28
+#: lib/qpbx/notify/sources/security.ex:166
 #, elixir-autogen, elixir-format
 msgid "%{address} was banned after repeated failed logins to %{domain}."
 msgstr "حُظر %{address} بعد محاولات دخول فاشلة متكررة إلى %{domain}."
@@ -31,7 +31,7 @@ msgstr "اتصل %{caller} ولم يُجب أحد."
 msgid "%{caller} left a %{seconds} second message."
 msgstr "ترك %{caller} رسالة مدتها %{seconds} ثانية."
 
-#: lib/qpbx/notify/sources/security.ex:147
+#: lib/qpbx/notify/sources/security.ex:144
 #, elixir-autogen, elixir-format
 msgid "%{detail} on one portal account."
 msgstr "%{detail} على حساب واحد في البوابة."
@@ -41,12 +41,12 @@ msgstr "%{detail} على حساب واحد في البوابة."
 msgid "%{direction}: %{calls} calls, %{answered} answered, %{minutes} minutes."
 msgstr "%{direction}: %{calls} مكالمة، أُجيب منها %{answered}، %{minutes} دقيقة."
 
-#: lib/qpbx/notify/sources/security.ex:60
+#: lib/qpbx/notify/sources/security.ex:57
 #, elixir-autogen, elixir-format
 msgid "%{ip} hit the %{reason} limit. It is an office address, so it was not banned; check the phones there."
 msgstr "تجاوز %{ip} حد %{reason}. إنه عنوان مكتب، لذا لم يُحظر؛ افحص الهواتف هناك."
 
-#: lib/qpbx/notify/sources/security.ex:157
+#: lib/qpbx/notify/sources/security.ex:154
 #, elixir-autogen, elixir-format
 msgid "%{ip} is blocked for %{time} after failed logins."
 msgstr "حُظر %{ip} لمدة %{time} بعد محاولات دخول فاشلة."
@@ -57,7 +57,7 @@ msgstr "حُظر %{ip} لمدة %{time} بعد محاولات دخول فاشل�
 msgid "%{left} minutes are left until %{date}."
 msgstr "تبقّى %{left} دقيقة حتى %{date}."
 
-#: lib/qpbx/notify/sources.ex:118
+#: lib/qpbx/notify/sources.ex:122
 #, elixir-autogen, elixir-format
 msgid "%{legs} call legs had poor audio within 15 minutes (the last: MOS %{mos}, %{loss}% lost). Each call's trace says where: Calls, then the call."
 msgstr "كان الصوت ضعيفًا في %{legs} من أطراف المكالمات خلال 15 دقيقة (آخرها: MOS %{mos}، فُقد %{loss}%). يبيّن تتبع كل مكالمة مكان المشكلة: المكالمات، ثم المكالمة."
@@ -72,7 +72,7 @@ msgstr "%{name}: %{reason}. تذهب المكالمات إلى الخط التا
 msgid "%{percent}% of outbound minutes used"
 msgstr "استُهلك %{percent}% من الدقائق الصادرة"
 
-#: lib/qpbx/notify/sources.ex:139
+#: lib/qpbx/notify/sources.ex:143
 #, elixir-autogen, elixir-format
 msgid "%{process} crashed %{count} times within 5 minutes."
 msgstr "تعطّل %{process} %{count} مرات خلال 5 دقائق."
@@ -102,12 +102,12 @@ msgstr "استُهلكت %{used} من %{allowed} دقيقة صادرة هذا ا
 msgid "A call was refused: %{detail}."
 msgstr "رُفضت مكالمة: %{detail}."
 
-#: lib/qpbx/notify/sources/security.ex:78
+#: lib/qpbx/notify/sources/security.ex:75
 #, elixir-autogen, elixir-format
 msgid "A fraud rule blocked the organization's outbound calls: %{detail}. A platform admin can lift the block."
 msgstr "أوقفت قاعدة مكافحة الاحتيال المكالمات الصادرة للمؤسسة: %{detail}. يمكن لمسؤول المنصة رفع الإيقاف."
 
-#: lib/qpbx/notify/sources/security.ex:156
+#: lib/qpbx/notify/sources/security.ex:153
 #, elixir-autogen, elixir-format
 msgid "Address blocked after failed portal logins"
 msgstr "حُظر عنوان بعد محاولات دخول فاشلة إلى البوابة"
@@ -132,12 +132,12 @@ msgstr "النسخ الاحتياطي يفشل"
 msgid "Certificate expiring"
 msgstr "الشهادة على وشك الانتهاء"
 
-#: lib/qpbx/notify/sources.ex:138
+#: lib/qpbx/notify/sources.ex:142
 #, elixir-autogen, elixir-format
 msgid "Crash loop: %{process}"
 msgstr "تعطّل متكرر: %{process}"
 
-#: lib/qpbx/notify/sources.ex:161
+#: lib/qpbx/notify/sources.ex:165
 #, elixir-autogen, elixir-format
 msgid "Device %{device} of extension %{extension} has been unregistered for more than %{minutes} minutes (%{reason})."
 msgstr "الجهاز %{device} للتحويلة %{extension} غير مسجّل منذ أكثر من %{minutes} دقيقة (%{reason})."
@@ -152,7 +152,7 @@ msgstr "مساحة القرص منخفضة"
 msgid "Failed SIP logins from %{ip}"
 msgstr "محاولات دخول SIP فاشلة من %{ip}"
 
-#: lib/qpbx/notify/sources/security.ex:146
+#: lib/qpbx/notify/sources/security.ex:143
 #, elixir-autogen, elixir-format
 msgid "Failed portal logins on an account"
 msgstr "محاولات دخول فاشلة إلى البوابة على حساب"
@@ -162,7 +162,7 @@ msgstr "محاولات دخول فاشلة إلى البوابة على حساب
 msgid "Limit reached: %{limit}"
 msgstr "بلغ الحد: %{limit}"
 
-#: lib/qpbx/notify/sources/security.ex:110
+#: lib/qpbx/notify/sources/security.ex:107
 #, elixir-autogen, elixir-format
 msgid "Login from a new address"
 msgstr "تسجيل دخول من عنوان جديد"
@@ -177,7 +177,7 @@ msgstr "مكالمة فائتة من %{from}"
 msgid "New voicemail from %{from}"
 msgstr "بريد صوتي جديد من %{from}"
 
-#: lib/qpbx/notify/sources/security.ex:59
+#: lib/qpbx/notify/sources/security.ex:56
 #, elixir-autogen, elixir-format
 msgid "Office IP %{ip} would have been banned"
 msgstr "كان سيُحظر عنوان المكتب %{ip}"
@@ -187,22 +187,22 @@ msgstr "كان سيُحظر عنوان المكتب %{ip}"
 msgid "Outbound calls are refused until the period ends on %{date}, as the plan says; emergency numbers still work."
 msgstr "تُرفض المكالمات الصادرة حتى نهاية الفترة في %{date}، كما تنص الباقة؛ أرقام الطوارئ ما زالت تعمل."
 
-#: lib/qpbx/notify/sources/security.ex:77
+#: lib/qpbx/notify/sources/security.ex:74
 #, elixir-autogen, elixir-format
 msgid "Outbound calls blocked: %{rule}"
 msgstr "المكالمات الصادرة موقوفة: %{rule}"
 
-#: lib/qpbx/notify/sources.ex:160
+#: lib/qpbx/notify/sources.ex:164
 #, elixir-autogen, elixir-format
 msgid "Phone offline: %{device}"
 msgstr "الهاتف غير متصل: %{device}"
 
-#: lib/qpbx/notify/sources.ex:117
+#: lib/qpbx/notify/sources.ex:121
 #, elixir-autogen, elixir-format
 msgid "Poor call audio"
 msgstr "صوت المكالمات ضعيف"
 
-#: lib/qpbx/notify/sources/security.ex:47
+#: lib/qpbx/notify/sources/security.ex:44
 #, elixir-autogen, elixir-format
 msgid "SIP attack: %{reason}"
 msgstr "هجوم SIP: %{reason}"
@@ -212,7 +212,7 @@ msgstr "هجوم SIP: %{reason}"
 msgid "Trunk down: %{name}"
 msgstr "الخط متوقف: %{name}"
 
-#: lib/qpbx/notify/sources/security.ex:95
+#: lib/qpbx/notify/sources/security.ex:92
 #, elixir-autogen, elixir-format
 msgid "Unusual calling: %{rule}"
 msgstr "نشاط اتصال غير معتاد: %{rule}"
@@ -227,17 +227,17 @@ msgstr "الاستهلاك لشهر %{month}"
 msgid "Webhook endpoint failing"
 msgstr "عنوان Webhook يفشل"
 
-#: lib/qpbx/notify/sources/security.ex:128
+#: lib/qpbx/notify/sources/security.ex:125
 #, elixir-autogen, elixir-format
 msgid "Wrong two-factor code"
 msgstr "رمز تحقق بخطوتين خاطئ"
 
-#: lib/qpbx/notify/sources/security.ex:111
+#: lib/qpbx/notify/sources/security.ex:108
 #, elixir-autogen, elixir-format
 msgid "Your account logged in from %{ip}, an address it has not used lately. If this was not you, change your password and end your other sessions."
 msgstr "سجّل حسابك الدخول من %{ip}، وهو عنوان لم يستخدمه مؤخرًا. إن لم تكن أنت، غيّر كلمة المرور وأنهِ جلساتك الأخرى."
 
-#: lib/qpbx/notify/sources/security.ex:129
+#: lib/qpbx/notify/sources/security.ex:126
 #, elixir-autogen, elixir-format
 msgid "Your password was right but the code was wrong, from %{ip}. If this was not you, change your password."
 msgstr "كانت كلمة المرور صحيحة لكن الرمز خاطئ، من %{ip}. إن لم تكن أنت، غيّر كلمة المرور."
@@ -271,3 +271,8 @@ msgstr "هواتف هذه المؤسسة تسجّل الآن من %{to} بدلً
 #, elixir-autogen, elixir-format
 msgid "The firewall is not taking changes"
 msgstr "جدار الحماية لا يطبّق التغييرات"
+
+#: lib/qpbx/notify/sources/security.ex:173
+#, elixir-autogen, elixir-format
+msgid "%{address} was banned after repeated failed logins to %{domain}, last as %{login}. A deleted device that still registers looks like this: remove the account from it."
+msgstr "حُظر %{address} بعد محاولات دخول فاشلة متكررة إلى %{domain}، آخرها باسم %{login}. هكذا يبدو جهاز محذوف ما زال يسجّل: احذف الحساب منه."

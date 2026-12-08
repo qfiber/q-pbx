@@ -146,6 +146,8 @@ defmodule QPBX.Edge.BansTest do
             for(
               {k, v} <- [
                 {"198.51.100.7", "flood"},
+                # A deleted device failing from an allowlisted address: banned by its port.
+                {"198.51.100.8|5070", "auth failures " <> tenant.sip_domain <> " 205-desk"},
                 {"192.0.2.3", own},
                 {"192.0.2.3|5060", own},
                 {"192.0.2.4", "auth failures " <> other.sip_domain},
@@ -160,12 +162,41 @@ defmodule QPBX.Edge.BansTest do
 
     _ = Bans.poll(%{alerted: MapSet.new()})
     assert_received {:rpc, "htable.delete", ["ipban", "198.51.100.7"]}
+    refute_received {:rpc, "htable.delete", ["ipban", "198.51.100.8|5070"]}
     assert_received {:rpc, "htable.delete", ["ipban", "192.0.2.3"]}
     refute_received {:rpc, "htable.delete", ["ipban", "192.0.2.3|5060"]}
     # An office IP banned for another tenant's logins stays banned, in the firewall too.
     refute_received {:rpc, "htable.delete", ["ipban", "192.0.2.4"]}
     assert ["192.0.2.4", "203.0.113.60"] = blocks() |> Enum.map(& &1.cidr) |> Enum.sort()
     _ = QPBX.Firewall.sync_status()
+  end
+
+  test "a failed-login ban names the domain and the login, cut short and printable" do
+    QPBX.Events.subscribe(QPBX.Events.EdgeBanned)
+
+    kamailio(%{
+      "ipban" => [
+        {"203.0.113.50|5060", "auth failures t1.pbx.test 205-desk"},
+        {"203.0.113.51|5060", "auth failures t1.pbx.test " <> String.duplicate("x", 100) <> "\n"},
+        {"203.0.113.52|5060", "auth failures t1.pbx.test"}
+      ]
+    })
+
+    _ = Bans.poll(%{alerted: MapSet.new()})
+
+    for {ip, login} <- [
+          {"203.0.113.50", "205-desk"},
+          {"203.0.113.51", String.duplicate("x", 64)},
+          {"203.0.113.52", nil}
+        ] do
+      assert_receive {:event,
+                      %QPBX.Events.EdgeBanned{
+                        ip: ^ip,
+                        reason: "auth failures",
+                        domain: "t1.pbx.test",
+                        login: ^login
+                      }}
+    end
   end
 
   test "an office IP alert is announced once and audited" do

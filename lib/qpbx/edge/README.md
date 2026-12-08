@@ -16,14 +16,19 @@ something changes. Configuration: `ansible/roles/kamailio/templates/kamailio.cfg
 | htable `settings` | `kamailio.settings` | protection thresholds from the admin panel (`edge_settings`) |
 | htable `ipban` | `kamailio.ipban` | stored bans with their expiry, loaded at Kamailio start (`edge_bans`) |
 
-**Protection (2-4), in Kamailio:** for every request from outside, the platform SIP allowlist
-and IP trunks' carriers (their addresses, as routing recognises them; since 4-19) skip all
-checks; banned addresses (`ipban`: `<ip>` or `<ip>|<port>`) are dropped silently;
+**Protection (2-4), in Kamailio:** for every request from outside, IP trunks' carriers (their
+addresses, as routing recognises them; since 4-19) skip all checks, and the platform SIP
+allowlist skips all but one: a phone failing to log in from it is banned by its port (#26);
+banned addresses (`ipban`: `<ip>` or `<ip>|<port>`) are dropped silently;
 scanner user agents and floods (requests per address in 2-second buckets) ban the whole
 address; REGISTER and INVITE are limited
 per address and port per minute (503 over the limit, a ban at three times); failed logins
 (wrong password, unknown user, someone else's user) ban the address and port, and many of
-them the whole address. Tenant office IPs, for requests to their own tenant only (the From
+them the whole address, except failures for a login that does not exist (most often a deleted
+device that keeps registering, from a new port on each reconnect) and failures from an
+allowlisted address: past the address limit those ban the failing phone's port, never the
+address, so the other phones behind it go on (#26). Kamailio's reason is "auth failures
+<domain> <login>". Tenant office IPs, for requests to their own tenant only (the From
 domain, the To domain for REGISTER, maps to the entry's tag through `peer_tag_avp`), skip flood
 detection, get three times the per-phone failure limit, and are never banned as a whole:
 `edgealert` flags them instead. To any other tenant an office IP is an ordinary address. One
@@ -32,8 +37,8 @@ Thresholds are set in the admin panel (Platform > SIP protection; `edge_settings
 and applied live. `QPBX.Edge.Bans` (every 5 s) stores every new ban in `edge_bans` (so a
 restarted Kamailio loads it back, expiry included), carries whole-address bans to
 `QPBX.Firewall.ban/4` (nftables, with a timeout), raises `EdgeAlert` for flagged office IPs,
-and lifts Kamailio bans of addresses that turned out to be allowed (an office IP's
-whole-address ban only when the failed logins were for its own tenant). Counters stay in memory
+and lifts Kamailio's whole-address bans of addresses that turned out to be allowed (an office
+IP's only when the failed logins were for its own tenant); per-phone bans stay. Counters stay in memory
 (windows of 2 s to 15 min).
 
 **Busy lamps, presence, voicemail lights (2-0b):** Kamailio's presence server (in memory)
@@ -94,7 +99,8 @@ dashboards. A trunk the monitor reported down that is deleted or disabled is rep
 ("removed"), so its alert ends with it.
 
 **Events emitted:** `EdgeAlert`, `EdgeBanned` (every new ban: ip, port, reason; `domain` for
-failed logins, from Kamailio's reason "auth failures <domain>"), `ExtensionRegistration`,
+failed logins, and `login`, the login that failed last (cut to 64 printable characters), from
+Kamailio's reason "auth failures <domain> <login>"; the brute-force alert names the login), `ExtensionRegistration`,
 `TrunkStatusChanged`. Registration reports: `registered`, `unregistered`, `expired` become
 `ExtensionRegistration`; `refreshed` (a renewal, Kamailio's `save` code 2) is no event, and it
 and `registered` call `QPBX.Telephony.registration_seen/2` (a call waiting for a woken mobile

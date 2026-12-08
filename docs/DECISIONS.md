@@ -2,6 +2,21 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-08: Failed logins for unknown users and from allowlisted addresses ban a port only
+
+What: in Kamailio, failed logins for a login that does not exist in the tenant, and every
+failed login from an address on the platform SIP allowlist, count toward the failing phone's
+port ban only. Past the address limit (`auth_failures_ip`) such a failure bans the phone's port
+at once (a reconnecting phone uses a new port each time), never the whole address. The app no
+longer lifts per-phone bans of allowlisted addresses. The ban's reason carries the login, and
+the alert names it.
+Why: #26. A deleted device that keeps registering from an office got the whole office banned
+(or, allowlisted, banned and lifted in a loop), so every other phone there stopped registering.
+A guesser trying names gets its ports banned; a guesser on a known login (wrong password) from
+an ordinary address still gets the address banned as before.
+Rejected: a counter per login (another table replicated across edges, for the same effect);
+leaving allowlisted addresses unlimited (a broken device then retries forever unseen).
+
 ## 2026-12-07: A cell's app servers: one leader for call control, files in S3
 
 What: a cell's app servers form one Erlang cluster (`QPBX.Core.Cluster`, distribution on the

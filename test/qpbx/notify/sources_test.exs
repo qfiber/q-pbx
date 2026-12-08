@@ -68,6 +68,18 @@ defmodule QPBX.Notify.SourcesTest do
 
       assert tid == t.id
 
+      # With the login that failed: the admin knows which device to stop.
+      run(%EdgeBanned{
+        ip: "203.0.113.10",
+        port: 5060,
+        reason: "auth failures",
+        domain: t.sip_domain,
+        login: "205-desk",
+        at: @now
+      })
+
+      assert alert("sip_auth:203.0.113.10").message =~ "last as 205-desk"
+
       run(%EdgeBanned{ip: "198.51.100.1", reason: "flood", at: @now})
       run(%EdgeBanned{ip: "198.51.100.2", reason: "scanner", at: @now})
 

@@ -11,12 +11,12 @@ msgstr ""
 "Language: en\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: lib/qpbx/notify/sources/security.ex:48
+#: lib/qpbx/notify/sources/security.ex:45
 #, elixir-autogen, elixir-format
 msgid "%{address} was banned (%{reason})."
 msgstr ""
 
-#: lib/qpbx/notify/sources/security.ex:28
+#: lib/qpbx/notify/sources/security.ex:166
 #, elixir-autogen, elixir-format
 msgid "%{address} was banned after repeated failed logins to %{domain}."
 msgstr ""
@@ -31,7 +31,7 @@ msgstr ""
 msgid "%{caller} left a %{seconds} second message."
 msgstr ""
 
-#: lib/qpbx/notify/sources/security.ex:147
+#: lib/qpbx/notify/sources/security.ex:144
 #, elixir-autogen, elixir-format
 msgid "%{detail} on one portal account."
 msgstr ""
@@ -41,12 +41,12 @@ msgstr ""
 msgid "%{direction}: %{calls} calls, %{answered} answered, %{minutes} minutes."
 msgstr ""
 
-#: lib/qpbx/notify/sources/security.ex:60
+#: lib/qpbx/notify/sources/security.ex:57
 #, elixir-autogen, elixir-format
 msgid "%{ip} hit the %{reason} limit. It is an office address, so it was not banned; check the phones there."
 msgstr ""
 
-#: lib/qpbx/notify/sources/security.ex:157
+#: lib/qpbx/notify/sources/security.ex:154
 #, elixir-autogen, elixir-format
 msgid "%{ip} is blocked for %{time} after failed logins."
 msgstr ""
@@ -57,7 +57,7 @@ msgstr ""
 msgid "%{left} minutes are left until %{date}."
 msgstr ""
 
-#: lib/qpbx/notify/sources.ex:118
+#: lib/qpbx/notify/sources.ex:122
 #, elixir-autogen, elixir-format
 msgid "%{legs} call legs had poor audio within 15 minutes (the last: MOS %{mos}, %{loss}% lost). Each call's trace says where: Calls, then the call."
 msgstr ""
@@ -72,7 +72,7 @@ msgstr ""
 msgid "%{percent}% of outbound minutes used"
 msgstr ""
 
-#: lib/qpbx/notify/sources.ex:139
+#: lib/qpbx/notify/sources.ex:143
 #, elixir-autogen, elixir-format
 msgid "%{process} crashed %{count} times within 5 minutes."
 msgstr ""
@@ -102,12 +102,12 @@ msgstr ""
 msgid "A call was refused: %{detail}."
 msgstr ""
 
-#: lib/qpbx/notify/sources/security.ex:78
+#: lib/qpbx/notify/sources/security.ex:75
 #, elixir-autogen, elixir-format
 msgid "A fraud rule blocked the organization's outbound calls: %{detail}. A platform admin can lift the block."
 msgstr ""
 
-#: lib/qpbx/notify/sources/security.ex:156
+#: lib/qpbx/notify/sources/security.ex:153
 #, elixir-autogen, elixir-format
 msgid "Address blocked after failed portal logins"
 msgstr ""
@@ -132,12 +132,12 @@ msgstr ""
 msgid "Certificate expiring"
 msgstr ""
 
-#: lib/qpbx/notify/sources.ex:138
+#: lib/qpbx/notify/sources.ex:142
 #, elixir-autogen, elixir-format
 msgid "Crash loop: %{process}"
 msgstr ""
 
-#: lib/qpbx/notify/sources.ex:161
+#: lib/qpbx/notify/sources.ex:165
 #, elixir-autogen, elixir-format
 msgid "Device %{device} of extension %{extension} has been unregistered for more than %{minutes} minutes (%{reason})."
 msgstr ""
@@ -152,7 +152,7 @@ msgstr ""
 msgid "Failed SIP logins from %{ip}"
 msgstr ""
 
-#: lib/qpbx/notify/sources/security.ex:146
+#: lib/qpbx/notify/sources/security.ex:143
 #, elixir-autogen, elixir-format
 msgid "Failed portal logins on an account"
 msgstr ""
@@ -162,7 +162,7 @@ msgstr ""
 msgid "Limit reached: %{limit}"
 msgstr ""
 
-#: lib/qpbx/notify/sources/security.ex:110
+#: lib/qpbx/notify/sources/security.ex:107
 #, elixir-autogen, elixir-format
 msgid "Login from a new address"
 msgstr ""
@@ -177,7 +177,7 @@ msgstr ""
 msgid "New voicemail from %{from}"
 msgstr ""
 
-#: lib/qpbx/notify/sources/security.ex:59
+#: lib/qpbx/notify/sources/security.ex:56
 #, elixir-autogen, elixir-format
 msgid "Office IP %{ip} would have been banned"
 msgstr ""
@@ -187,22 +187,22 @@ msgstr ""
 msgid "Outbound calls are refused until the period ends on %{date}, as the plan says; emergency numbers still work."
 msgstr ""
 
-#: lib/qpbx/notify/sources/security.ex:77
+#: lib/qpbx/notify/sources/security.ex:74
 #, elixir-autogen, elixir-format
 msgid "Outbound calls blocked: %{rule}"
 msgstr ""
 
-#: lib/qpbx/notify/sources.ex:160
+#: lib/qpbx/notify/sources.ex:164
 #, elixir-autogen, elixir-format
 msgid "Phone offline: %{device}"
 msgstr ""
 
-#: lib/qpbx/notify/sources.ex:117
+#: lib/qpbx/notify/sources.ex:121
 #, elixir-autogen, elixir-format
 msgid "Poor call audio"
 msgstr ""
 
-#: lib/qpbx/notify/sources/security.ex:47
+#: lib/qpbx/notify/sources/security.ex:44
 #, elixir-autogen, elixir-format
 msgid "SIP attack: %{reason}"
 msgstr ""
@@ -212,7 +212,7 @@ msgstr ""
 msgid "Trunk down: %{name}"
 msgstr ""
 
-#: lib/qpbx/notify/sources/security.ex:95
+#: lib/qpbx/notify/sources/security.ex:92
 #, elixir-autogen, elixir-format
 msgid "Unusual calling: %{rule}"
 msgstr ""
@@ -227,17 +227,17 @@ msgstr ""
 msgid "Webhook endpoint failing"
 msgstr ""
 
-#: lib/qpbx/notify/sources/security.ex:128
+#: lib/qpbx/notify/sources/security.ex:125
 #, elixir-autogen, elixir-format
 msgid "Wrong two-factor code"
 msgstr ""
 
-#: lib/qpbx/notify/sources/security.ex:111
+#: lib/qpbx/notify/sources/security.ex:108
 #, elixir-autogen, elixir-format
 msgid "Your account logged in from %{ip}, an address it has not used lately. If this was not you, change your password and end your other sessions."
 msgstr ""
 
-#: lib/qpbx/notify/sources/security.ex:129
+#: lib/qpbx/notify/sources/security.ex:126
 #, elixir-autogen, elixir-format
 msgid "Your password was right but the code was wrong, from %{ip}. If this was not you, change your password."
 msgstr ""
@@ -270,4 +270,9 @@ msgstr ""
 #: lib/qpbx/notify/sources/health.ex:108
 #, elixir-autogen, elixir-format
 msgid "The firewall is not taking changes"
+msgstr ""
+
+#: lib/qpbx/notify/sources/security.ex:173
+#, elixir-autogen, elixir-format
+msgid "%{address} was banned after repeated failed logins to %{domain}, last as %{login}. A deleted device that still registers looks like this: remove the account from it."
 msgstr ""

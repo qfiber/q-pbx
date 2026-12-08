@@ -75,10 +75,10 @@ defmodule QPBX.Edge.Bans do
       do: push(ip, reason, seconds),
       else: Logger.warning("edge: banned #{ip}:#{port} (#{reason})")
 
-    {kind, domain} =
-      case reason do
-        "auth failures " <> domain -> {"auth failures", domain}
-        other -> {other, nil}
+    {kind, domain, login} =
+      case logins_of(reason) do
+        {domain, login} -> {"auth failures", domain, login}
+        nil -> {reason, nil, nil}
       end
 
     Events.publish(%EdgeBanned{
@@ -86,14 +86,16 @@ defmodule QPBX.Edge.Bans do
       port: port,
       reason: kind,
       domain: domain,
+      login: login,
       at: DateTime.utc_now()
     })
   end
 
-  # A ban placed before Kamailio learned that the address is allowed (the allow list reloads a
-  # few seconds after a change) is lifted: every ban on the platform SIP allowlist, and the
-  # whole-address ban of an office IP for failed logins to its own tenant (its per-phone bans
-  # stay). An office IP banned for another tenant's logins stays banned.
+  # A whole-address ban placed before Kamailio learned that the address is allowed (the allow
+  # list reloads a few seconds after a change) is lifted: on the platform SIP allowlist, or an
+  # office IP banned for failed logins to its own tenant. Per-phone bans stay (Kamailio bans a
+  # phone failing from an allowed address by its port, as a deleted device that keeps
+  # registering). An office IP banned for another tenant's logins stays banned.
   defp lift_allowed(bans) do
     Enum.reject(bans, fn {key, reason} ->
       [ip | port] = String.split(key, "|")
@@ -101,8 +103,9 @@ defmodule QPBX.Edge.Bans do
       lift? =
         case QPBX.Core.IP.parse(ip) do
           {:ok, tuple} ->
-            QPBX.Firewall.allowlisted?(tuple, "sip") or
-              (port == [] and QPBX.Firewall.office_ip?(tuple, tenant_of(reason)))
+            port == [] and
+              (QPBX.Firewall.allowlisted?(tuple, "sip") or
+                 QPBX.Firewall.office_ip?(tuple, tenant_of(reason)))
 
           _ ->
             false
@@ -117,9 +120,26 @@ defmodule QPBX.Edge.Bans do
     end)
   end
 
-  # Kamailio names the tenant whose logins failed in the reason ("auth failures <domain>").
-  defp tenant_of("auth failures " <> domain), do: QPBX.Core.tenant_id_for_domain(domain)
-  defp tenant_of(_reason), do: nil
+  # Kamailio names the tenant's domain and the login that failed in the reason ("auth failures
+  # <domain> <login>"; the login as the phone sent it, so cut short and printable only).
+  defp logins_of("auth failures " <> rest) do
+    case String.split(rest, " ", parts: 2) do
+      [domain, login] ->
+        {domain, login |> String.replace(~r/[^[:print:]]/u, "") |> String.slice(0, 64)}
+
+      [domain] ->
+        {domain, nil}
+    end
+  end
+
+  defp logins_of(_reason), do: nil
+
+  defp tenant_of(reason) do
+    case logins_of(reason) do
+      {domain, _} -> QPBX.Core.tenant_id_for_domain(domain)
+      nil -> nil
+    end
+  end
 
   defp push(ip, reason, seconds) do
     case QPBX.Firewall.ban(ip, reason, seconds, @actor, tenant_of(reason)) do

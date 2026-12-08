@@ -22,13 +22,10 @@ defmodule QPBX.Notify.Sources.Security do
            kind: "brute_force",
            key: "sip_auth:#{e.ip}",
            tenant_id: Core.tenant_id_for_domain(domain),
-           data: %{ip: e.ip, port: e.port, domain: domain}
+           data: %{ip: e.ip, port: e.port, domain: domain, login: e.login}
          },
          {dgettext_noop("alerts", "Failed SIP logins from %{ip}"), %{ip: e.ip}},
-         {dgettext_noop(
-            "alerts",
-            "%{address} was banned after repeated failed logins to %{domain}."
-          ), %{address: where, domain: domain}}
+         banned_text(where, domain, e.login)
        )}
     ]
   end
@@ -162,4 +159,19 @@ defmodule QPBX.Notify.Sources.Security do
   def actions(_), do: []
 
   defp account(e), do: %{account_type: e.account_type, account_id: e.account_id, ip: e.ip}
+
+  # The login tells the admin which device to stop (often a deleted one still registering).
+  defp banned_text(where, domain, nil),
+    do:
+      {dgettext_noop(
+         "alerts",
+         "%{address} was banned after repeated failed logins to %{domain}."
+       ), %{address: where, domain: domain}}
+
+  defp banned_text(where, domain, login),
+    do:
+      {dgettext_noop(
+         "alerts",
+         "%{address} was banned after repeated failed logins to %{domain}, last as %{login}. A deleted device that still registers looks like this: remove the account from it."
+       ), %{address: where, domain: domain, login: login}}
 end
