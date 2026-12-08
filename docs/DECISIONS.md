@@ -2,6 +2,19 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-08: Queues run in Elixir, not mod_callcenter; conference rooms first
+
+What: call queues (#19) are run by Elixir as ring groups are: the cell's leader holds each queue
+(callers waiting, agents and their state) and rings agents through the call processes;
+FreeSWITCH only plays the audio. Conference rooms use mod_conference (the mixing has to happen
+in FreeSWITCH). Built in seven steps, conferences first, position and wait announcements last
+(English with the current number prompts until our own are recorded, D-8).
+Why: with more than one media server, mod_callcenter keeps one queue per server, so a caller on
+one would never reach an agent on another; the spec's architecture drives every call from
+Elixir; our own state gives the events, the wallboard and stats that match the call records.
+Rejected: mod_callcenter (the earlier build note), whose strategies come for free but split
+queues across a cell and keep stats in its own tables.
+
 ## 2026-12-08: Breached passwords: Have I Been Pwned's range API, letting through on failure
 
 What: #18. A new password is looked up in Pwned Passwords before it is saved and refused when

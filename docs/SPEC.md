@@ -152,7 +152,7 @@ Version 1 runs on a single Debian 13 server, installed natively with Ansible and
 
 - **OS:** Debian 13 (moved from Debian 12 on 2026-12-02; FreeSWITCH's own CI targets it from 1.11).
 - **Ansible roles:** `kamailio`, `freeswitch`, `qpbx_app`, `nginx`, `certificates`, `postgres`, `storage`, `nftables`, `hardening`, `monitoring`. One playbook builds a full server; the inventory lists one host in every group.
-- **Packages built in CI:** a FreeSWITCH package with only the modules Q-PBX uses (sofia, xml\_curl, event\_socket, spandsp, opus; conference and callcenter added with conference rooms and queues), and the Elixir app as a `mix release` package. Built once, installed the same everywhere.
+- **Packages built in CI:** a FreeSWITCH package with only the modules Q-PBX uses (sofia, xml\_curl, event\_socket, spandsp, opus; conference added with conference rooms; queues run in Elixir, no callcenter, decided 2026-12-08), and the Elixir app as a `mix release` package. Built once, installed the same everywhere.
 - **systemd units** for every service, logs in journald.
 - **Docker:** not used in production. Used in CI for integration tests, and later for a one-command demo with the open source release.
 

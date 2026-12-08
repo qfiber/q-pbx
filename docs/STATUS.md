@@ -1651,8 +1651,10 @@ Open work is tracked on GitHub: issues, milestones and the project board
   #11; Cells 1 to 3 done (2026-12-07); Cells 4 open (#8 to #11, #31).
 - Version 1.0: our own voice prompts (#12), then the first public release on GitHub; the HT802
   fax test (#13), a real registration-based carrier (#16).
-- Later: the DHCP option 66 test of zero touch (#15, by someone with a router that sends it), queues and conference rooms
-  (#19), email to fax (#20), call paths and reports (#21), the spec's later additions (#22).
+- Now: queues and conference rooms (#19), planned 2026-12-08 as milestone "Queues and conference
+  rooms": conference rooms (#32, #33), then queues run by Elixir (#34 queues, #35 agents, #36
+  wallboard, #37 reports, #38 announcements); paging and intercom after (#39).
+- Later: the DHCP option 66 test of zero touch (#15, by someone with a router that sends it), email to fax (#20), call paths and reports (#21), the spec's later additions (#22).
 
 ## Phase 5 task breakdown (approved 2026-12-04)
 
