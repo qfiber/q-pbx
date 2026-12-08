@@ -10,7 +10,8 @@ defmodule QPBX.Provisioning.Alcatel do
   before and after setting each one by hand: `SIP1 Transport` 3 is TLS (1 TCP, 0 UDP), `SIP1 TLS
   Version` 2 is TLS 1.2 (the default 0 is refused by our TLS servers), `SIP1 Media Crypto` 2 is
   SRTP. Passwords as the phone writes them (`SIP Pswd Encryption` 1): `$EP^%39]` and base64.
-  Keys: `Fkey<n> Type` (0 none, 1 a memory key such as BLF, 2 a line), `Value` and `Title`.
+  Keys: `Fkey<n> Type` (0 none, 1 a memory key such as BLF, 2 a line), `Value` (a BLF key
+  `<ext>@1/bc<ext>`: account 1, "BLF/NEW CALL", the number it calls) and `Title`.
   `Time Zone` counts quarter hours from UTC (8 is UTC+2, the default 32 UTC+8), with the summer
   time rule in `DST Start Mon/Week/Wday/Hour` (week 5 the last), as the POSIX rule's `Mm.w.d`.
   """
@@ -71,8 +72,8 @@ defmodule QPBX.Provisioning.Alcatel do
   # Keys Q-PBX manages, as on the Grandstream phones: all sixteen once set (a key cleared in the
   # portal is cleared on the phone), key 1 the account's line unless set. The phone's keys beside
   # the screen are `Fkey1` to `Fkey28` (7 a page); 17 to 28 stay the phone's own. Never set: none.
-  # shortcut: the BLF value's line number (`@0`, account 1) is from Fanvil's format, not yet seen
-  # in an export of this phone; check it when a BLF key is set on one by hand.
+  # A BLF key is the phone's "BLF/NEW CALL": `<ext>@1/bc<ext>` (account 1, then the number it
+  # calls), as the phone exported one set by hand.
   defp keys(%{keys_managed: false}), do: []
 
   defp keys(device) do
@@ -82,7 +83,7 @@ defmodule QPBX.Provisioning.Alcatel do
       Enum.flat_map(1..QPBX.Core.DeviceKey.max_position(), fn n ->
         {type, value, title} =
           case by_position[n] do
-            %{extension: ext, label: label} -> {"1", ext <> "@0/f", label || ""}
+            %{extension: ext, label: label} -> {"1", "#{ext}@1/bc#{ext}", label || ""}
             nil when n == 1 -> {"2", "SIP1", ""}
             nil -> {"0", "", ""}
           end

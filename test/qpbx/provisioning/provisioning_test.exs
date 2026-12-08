@@ -257,7 +257,7 @@ defmodule QPBX.ProvisioningTest do
           {"Fkey1 Type", "2"},
           {"Fkey1 Value", "SIP1"},
           {"Fkey2 Type", "1"},
-          {"Fkey2 Value", "102@0/f"},
+          {"Fkey2 Value", "102@1/bc102"},
           {"Fkey2 Title", "Reception"},
           {"Fkey3 Type", "0"},
           {"Fkey16 Type", "0"}

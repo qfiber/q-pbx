@@ -78,7 +78,7 @@ here with its own password (HTTP Basic), and the time zone (`Time Zone` in quart
 UTC, summer time from the POSIX rule). Passwords as the phone writes them: `$EP^%39]` and base64.
 It asks for `SP2503.cfg` (the model's file) first; that gets 404 and it goes on. Keys as on the
 Grandstream phones (all sixteen once set, key 1 the line): `Fkey1` to `Fkey16` of the 28 beside
-the screen (7 a page; 17 to 28 stay the phone's own), BLF as `<extension>@0/f`. Language is not
+the screen (7 a page; 17 to 28 stay the phone's own), BLF as `<extension>@1/bc<extension>` (account 1, the phone's "BLF/NEW CALL", the number it calls). Language is not
 set: the phone keeps its own. Names and values read from the phone's exported
 configuration before and after setting each by hand.
 
