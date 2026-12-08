@@ -76,6 +76,134 @@ defmodule QPBX.Telephony.ESLTest do
       %{fs: fs, tenant: tenant, listen: listen}
     end
 
+    test "a queue: the caller waits with music; offered to agents in turn (longest idle); answered, then abandoned and overflow",
+         %{fs: fs, tenant: t} do
+      start_supervised!(QPBX.Telephony.Queues)
+      QPBX.Events.subscribe(QPBX.Events.QueueEvent)
+      scope = Core.scope_for(user_fixture(t, "tenant_admin"))
+      exts = Map.new(Core.list_extensions(scope), &{&1.number, &1})
+      {:ok, e103} = Core.create_extension(scope, %{number: "103", name: "Support"}, @actor)
+      {:ok, _, _} = Core.add_device(scope, e103, %{label: "desk", kind: "desk_phone"}, @actor)
+
+      {:ok, q} =
+        Core.create_queue(
+          scope,
+          %{
+            name: "Support",
+            number: "600",
+            members: [%{extension_id: exts["102"].id}, %{extension_id: e103.id}],
+            overflow_type: "hangup"
+          },
+          @actor
+        )
+
+      Cache.clear()
+
+      join = fn uuid ->
+        park(fs, uuid, %{
+          "variable_sip_h_X-QPBX-Source" => "device",
+          "variable_sip_h_X-QPBX-Tenant" => t.id,
+          "variable_sip_h_X-QPBX-Auth-User" => "101-desk",
+          "Caller-Destination-Number" => "600",
+          "Caller-Caller-ID-Number" => "101-desk"
+        })
+
+        # Answered, then the music (none set: ringing) while it waits.
+        assert %{app: "answer"} = recv_sendmsg(fs, uuid)
+        assert %{app: "sleep", event_uuid: id} = recv_sendmsg(fs, uuid)
+        assert_receive {:event, %QPBX.Events.QueueEvent{type: "joined", call_id: ^uuid}}
+
+        # Answered: in the queue, with the music; not offered before (that would drop the answer).
+        event(fs, %{
+          "Event-Name" => "CHANNEL_EXECUTE_COMPLETE",
+          "Unique-ID" => uuid,
+          "Application" => "sleep",
+          "Application-UUID" => id
+        })
+
+        assert %{app: "playback", arg: "tone_stream://" <> _} = recv_sendmsg(fs, uuid)
+      end
+
+      api_ok = fn expected ->
+        assert recv_command(fs, Process.delete(:fs_rest) || "") == expected
+        send_frame(fs, "Content-Type: api/response\nContent-Length: 3\n\n+OK")
+      end
+
+      offered = fn uuid ->
+        api_ok.("api uuid_break #{uuid} all")
+        assert %{app: "set", arg: "call_timeout=15"} = recv_sendmsg(fs, uuid)
+        assert %{app: "bridge", arg: dial, event_uuid: id} = recv_sendmsg(fs, uuid)
+        {dial, id}
+      end
+
+      [q1, q2, q3] = for _ <- 1..3, do: Ecto.UUID.generate()
+      join.(q1)
+      # Both idle: the first in the queue's order rings first.
+      {dial, id} = offered.(q1)
+      assert dial =~ "102-desk@" and not (dial =~ "103-desk@")
+      complete(fs, q1, id, "NO_ANSWER")
+      assert %{app: "playback"} = recv_sendmsg(fs, q1)
+
+      # Not answered: 102 goes to the back; 3 seconds later, 103.
+      {dial, id} = offered.(q1)
+      assert dial =~ "103-desk@"
+
+      event(fs, %{
+        "Event-Name" => "CHANNEL_BRIDGE",
+        "Unique-ID" => q1,
+        "Other-Leg-Unique-ID" => "agent-leg"
+      })
+
+      assert recv_command(fs, Process.delete(:fs_rest) || "") ==
+               "api uuid_getvar agent-leg qpbx_callee"
+
+      send_frame(fs, "Content-Type: api/response\nContent-Length: 3\n\n103")
+      e103_id = e103.id
+
+      assert_receive {:event,
+                      %QPBX.Events.QueueEvent{type: "answered", agent_extension_id: ^e103_id}}
+
+      complete(fs, q1, id, "SUCCESS")
+      assert %{command: "hangup"} = recv_sendmsg(fs, q1)
+
+      event(fs, %{
+        "Event-Name" => "CHANNEL_HANGUP_COMPLETE",
+        "Unique-ID" => q1,
+        "Hangup-Cause" => "NORMAL_CLEARING"
+      })
+
+      # A caller who hangs up while an agent rings (103 is resting after its call): abandoned.
+      join.(q2)
+      {dial, _id} = offered.(q2)
+      assert dial =~ "102-desk@"
+
+      event(fs, %{
+        "Event-Name" => "CHANNEL_HANGUP_COMPLETE",
+        "Unique-ID" => q2,
+        "Hangup-Cause" => "NORMAL_CLEARING"
+      })
+
+      assert_receive {:event, %QPBX.Events.QueueEvent{type: "abandoned", call_id: ^q2}}
+
+      # Waited the longest, while 102 rings: its overflow destination (here: hang up).
+      join.(q3)
+      offered.(q3)
+      [{pid, _}] = Registry.lookup(QPBX.Telephony.Registry, q3)
+      send(pid, :queue_timeout)
+      api_ok.("api uuid_break #{q3} all")
+      assert_receive {:event, %QPBX.Events.QueueEvent{type: "overflow", call_id: ^q3}}
+
+      rows =
+        QPBX.Repo.all(
+          from c in QPBX.Telephony.QueueCall,
+            where: c.queue_id == ^q.id,
+            order_by: c.joined_at,
+            select: {c.outcome, c.agent_extension_id}
+        )
+
+      assert rows == [{"answered", e103.id}, {"abandoned", nil}, {"overflow", nil}]
+    end
+
     test "a media server down past the limit: its calls end", %{fs: fs, tenant: t} do
       QPBX.Events.subscribe(QPBX.Events.CallEvent)
       park_to_102(fs, "lost-1", t)

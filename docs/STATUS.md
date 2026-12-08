@@ -1,7 +1,7 @@
 # Status
 
 **Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03, the two weeks running. Phases 1 to 3 done.
-**Last updated:** 2026-12-07
+**Last updated:** 2026-12-08
 
 ## Phase 1 goal
 
@@ -1682,6 +1682,25 @@ Kamailio gets its real config.
   during the recording gives the caller busy (486; it was 503, then 500 from the called party's
   BYE). At most 30 seconds of a recording are played (a hint on the page says so), after a second
   of silence so a mobile hears its start; lab 10/10 (the lab carrier can now hang up by itself).
+- Queues 1 (#34, 2026-12-08): call queues in Core (`queues`, `queue_calls`, RLS; plan limit
+  `max_queues`): extensions as agents in order, which agent is offered a call (the one free the
+  longest, each in turn, every free one at once, the fewest calls today), how long an offer
+  rings, the longest wait and where callers go after it, the rest after a call. One process on
+  the cell's leader (`Telephony.Queues`) holds every queue's callers and every agent's state, so
+  an agent in two queues is never offered two calls; the caller's call process answers, plays
+  the hold music and rings the agents it is offered (`QueueFlow`). An agent is offered calls
+  when not on a call, not on do not disturb, not resting, and not unreachable in the last 30
+  seconds; one not answering goes to the back. A queue is a destination everywhere (numbers,
+  IVR options, time conditions, ring groups, incoming rules, the call-flow editor with the
+  overflow as a branch, the CSV number import) and phones dial its number. Each wait is a
+  `queue_calls` row and a `QueueEvent` (`queue.joined`, `.answered`, `.abandoned`, `.overflow`,
+  also webhooks). Portal Routing > Queues, API `/v1/queues`. A phone talking on a call it placed
+  now also counts as on a call (it was only the called one): with call waiting off it gets
+  busy, and a queue does not offer it calls. Lab (`queue.py`, 13/13): a caller answered and
+  waiting, 102 rung first and not answering, then 103 rung and answering, a caller hanging up
+  while waiting, the overflow after the longest wait; the call suite's basic, features,
+  parking, ring groups and hints 26/26. Found on the way: `endless_playback` starts its file
+  again after a `uuid_break`, so the queue's music is `playback`, started again when it ends.
 
 ## Next
 
@@ -1693,7 +1712,7 @@ Open work is tracked on GitHub: issues, milestones and the project board
 - Version 1.0: our own voice prompts (#12), then the first public release on GitHub; the HT802
   fax test (#13), a real registration-based carrier (#16).
 - Now: queues and conference rooms (#19), planned 2026-12-08 as milestone "Queues and conference
-  rooms": conference rooms (#32 and #33 done), then queues run by Elixir (#34 queues, #35 agents, #36
+  rooms": conference rooms (#32 and #33 done), then queues run by Elixir (#34 queues done, #35 agents, #36
   wallboard, #37 reports, #38 announcements); paging and intercom after (#39).
 - Reach (planned 2026-12-08, milestone "Reach", overview #40): calls placed by the system from an
   API request, a message template in Russian, English or German spoken by Piper on our own

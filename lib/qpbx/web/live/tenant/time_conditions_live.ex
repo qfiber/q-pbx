@@ -16,12 +16,8 @@ defmodule QPBX.Web.Tenant.TimeConditionsLive do
 
     {:ok,
      socket
+     |> assign(DestinationFields.choices(scope))
      |> assign(
-       extensions: Core.list_extensions(scope),
-       ring_groups: Core.list_ring_groups(scope),
-       ivrs: Core.list_ivrs(scope),
-       fax_boxes: Core.list_fax_boxes(scope),
-       conferences: Core.list_conferences(scope),
        timezone: Core.my_tenant(scope).timezone,
        saved_id: nil
      )
@@ -340,6 +336,7 @@ defmodule QPBX.Web.Tenant.TimeConditionsLive do
                   ivrs={@ivrs}
                   fax_boxes={@fax_boxes}
                   conferences={@conferences}
+                  queues={@queues}
                 />
               </div>
               <div>
@@ -352,6 +349,7 @@ defmodule QPBX.Web.Tenant.TimeConditionsLive do
                   ivrs={@ivrs}
                   fax_boxes={@fax_boxes}
                   conferences={@conferences}
+                  queues={@queues}
                 />
               </div>
             </div>

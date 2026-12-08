@@ -116,6 +116,26 @@ defmodule QPBX.Web.CallFlowTest do
 
     assert %{no_answer_type: "voicemail"} = Core.get_ring_group!(c.s, c.rg.id)
 
+    # A queue: its agents and its overflow branch.
+    {:ok, q} =
+      Core.create_queue(c.s, %{name: "Support", members: [%{extension_id: c.ext.id}]}, @actor)
+
+    assert :ok =
+             CallFlow.assign(
+               c.s,
+               {"q_overflow", q.id},
+               %{type: "ring_group", id: c.rg.id},
+               @actor
+             )
+
+    assert %{overflow_type: "ring_group"} = Core.get_queue!(c.s, q.id)
+
+    :ok = CallFlow.assign(c.s, {"did", c.did.id}, %{type: "queue", id: q.id}, @actor)
+    tree = CallFlow.tree(Core.get_did!(c.s, c.did.id), CallFlow.data(c.s))
+
+    assert [%{node: %{kind: "queue", members: [_], slots: [%{node: %{kind: "ring_group"}}]}}] =
+             tree.slots
+
     # Refused like the forms: another tenant's record.
     other = Core.scope_for(user_fixture(tenant_fixture(), "tenant_admin"))
     {:ok, foreign} = Core.create_extension(other, %{number: "101", name: "X"}, @actor)

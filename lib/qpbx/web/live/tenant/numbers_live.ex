@@ -3,7 +3,7 @@ defmodule QPBX.Web.Tenant.NumbersLive do
   use QPBX.Web, :live_view
   alias QPBX.Core
   alias QPBX.Core.Numbers
-  alias QPBX.Web.NumberInput
+  alias QPBX.Web.{DestinationFields, NumberInput}
 
   @impl true
   def mount(_params, _session, socket) do
@@ -11,15 +11,10 @@ defmodule QPBX.Web.Tenant.NumbersLive do
 
     {:ok,
      socket
+     |> assign(DestinationFields.choices(scope))
      |> assign(
        page_title: gettext("Numbers"),
-       rule: Core.number_rule(scope),
-       extensions: Core.list_extensions(scope),
-       ring_groups: Core.list_ring_groups(scope),
-       time_conditions: Core.list_time_conditions(scope),
-       ivrs: Core.list_ivrs(scope),
-       fax_boxes: Core.list_fax_boxes(scope),
-       conferences: Core.list_conferences(scope)
+       rule: Core.number_rule(scope)
      )
      |> load()}
   end
@@ -140,7 +135,7 @@ defmodule QPBX.Web.Tenant.NumbersLive do
           id={"did-form-#{did.id}"}
         >
           <div class="grid sm:grid-cols-[1fr_1fr_1fr_auto] gap-x-4 items-end">
-            <QPBX.Web.DestinationFields.fields
+            <DestinationFields.fields
               form={@forms[did.id]}
               label={gettext("Calls go to")}
               extensions={@extensions}
@@ -149,6 +144,7 @@ defmodule QPBX.Web.Tenant.NumbersLive do
               ivrs={@ivrs}
               fax_boxes={@fax_boxes}
               conferences={@conferences}
+              queues={@queues}
             />
             <.button variant="primary" class="mb-2">{gettext("Save")}</.button>
           </div>

@@ -314,7 +314,8 @@ defmodule QPBX.Telephony do
           [
             Supervisor.child_spec({Task, &sync_media/0}, id: :media_sync),
             QPBX.Telephony.CdrImporter,
-            QPBX.Telephony.FaxQueue
+            QPBX.Telephony.FaxQueue,
+            QPBX.Telephony.Queues
           ],
       else: []
   end

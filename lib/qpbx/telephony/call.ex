@@ -62,6 +62,8 @@ defmodule QPBX.Telephony.Call do
       ivr: nil,
       # Joining or in a conference room: QPBX.Telephony.ConferenceFlow state.
       conf: nil,
+      # Waiting in a call queue, or talking to its agent: QPBX.Telephony.QueueFlow state.
+      queue: nil,
       # The tenant's hold music file (looked up on the first dial; false: none).
       hold: nil,
       # Another phone picked this call up while it rang (feature code): the ringing ends

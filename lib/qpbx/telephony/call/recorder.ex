@@ -62,8 +62,8 @@ defmodule QPBX.Telephony.Call.Recorder do
   def connected(%{rec: %{mode: "always", current: nil}} = s, _event), do: start(s)
   def connected(s, _event), do: s
 
-  # The extension number on the leg that answered (set on each phone's leg by the router).
-  defp answering(event) do
+  @doc "The extension number on the leg that answered (set on each phone's leg by the router)."
+  def answering(event) do
     with b when is_binary(b) <- event["Other-Leg-Unique-ID"] || event["Bridge-B-Unique-ID"],
          {:ok, v} when is_binary(v) <- Connection.api(b, "uuid_getvar #{b} qpbx_callee") do
       String.trim(v)

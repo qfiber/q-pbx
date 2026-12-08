@@ -17,15 +17,11 @@ defmodule QPBX.Web.Tenant.IvrsLive do
 
     {:ok,
      socket
+     |> assign(DestinationFields.choices(scope))
      |> assign(
-       extensions: Core.list_extensions(scope),
-       ring_groups: Core.list_ring_groups(scope),
-       time_conditions: Core.list_time_conditions(scope),
-       conferences: Core.list_conferences(scope),
        prompts: Telephony.list_prompts(scope),
        saved_id: nil
-     )
-     |> assign(ivrs: Core.list_ivrs(scope), fax_boxes: Core.list_fax_boxes(scope))}
+     )}
   end
 
   @impl true
@@ -111,7 +107,6 @@ defmodule QPBX.Web.Tenant.IvrsLive do
     {:noreply,
      socket
      |> put_flash(:info, gettext("%{name} removed.", name: ivr.name))
-     |> assign(ivrs: Core.list_ivrs(scope), fax_boxes: Core.list_fax_boxes(scope))
      |> push_patch(to: ~p"/app/ivrs")}
   end
 
@@ -319,6 +314,7 @@ defmodule QPBX.Web.Tenant.IvrsLive do
                   time_conditions={@time_conditions}
                   ivrs={@others}
                   conferences={@conferences}
+                  queues={@queues}
                 />
                 <label class="label cursor-pointer gap-2 mb-2">
                   <input
@@ -365,6 +361,7 @@ defmodule QPBX.Web.Tenant.IvrsLive do
                   time_conditions={@time_conditions}
                   ivrs={@others}
                   conferences={@conferences}
+                  queues={@queues}
                 />
               </div>
               <div>
@@ -378,6 +375,7 @@ defmodule QPBX.Web.Tenant.IvrsLive do
                   time_conditions={@time_conditions}
                   ivrs={@others}
                   conferences={@conferences}
+                  queues={@queues}
                 />
               </div>
             </div>

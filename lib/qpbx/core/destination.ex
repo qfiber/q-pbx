@@ -7,11 +7,22 @@ defmodule QPBX.Core.Destination do
 
   Kinds: `extension` (ring it, with its own forwarding and voicemail), `voicemail` (straight to
   an extension's mailbox), `ring_group`, `time_condition`, `ivr`, `fax_box` (the call is
-  received as a fax), `conference` (a conference room), `external` (an outside number, E.164), `hangup`. An empty type means
+  received as a fax), `conference` (a conference room), `queue` (a call queue), `external` (an outside number, E.164), `hangup`. An empty type means
   nowhere: the call is refused.
   """
   import Ecto.Changeset
-  alias QPBX.Core.{Conference, E164, Extension, FaxBox, Ivr, Owned, RingGroup, TimeCondition}
+
+  alias QPBX.Core.{
+    Conference,
+    E164,
+    Extension,
+    FaxBox,
+    Ivr,
+    Owned,
+    Queue,
+    RingGroup,
+    TimeCondition
+  }
 
   # Kinds that point at a record by id, and that record's schema.
   @records %{
@@ -21,9 +32,10 @@ defmodule QPBX.Core.Destination do
     "time_condition" => TimeCondition,
     "ivr" => Ivr,
     "fax_box" => FaxBox,
-    "conference" => Conference
+    "conference" => Conference,
+    "queue" => Queue
   }
-  @types ~w(extension voicemail ring_group time_condition ivr fax_box conference external hangup)
+  @types ~w(extension voicemail ring_group queue time_condition ivr fax_box conference external hangup)
 
   def types, do: @types
 

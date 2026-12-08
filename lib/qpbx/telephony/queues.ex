@@ -1,0 +1,251 @@
+defmodule QPBX.Telephony.Queues do
+  @moduledoc """
+  The call queues' state (`QPBX.Core.Queue`), one process where call control runs (the cell's
+  leader), for every tenant: the callers waiting in each queue, in the order they joined, and
+  each agent's state. One place for both, so an agent in two queues is never offered two calls
+  at once, whichever media server the callers are on.
+
+  A caller's call process joins (`join/3`) and waits hearing the hold music
+  (`QPBX.Telephony.QueueFlow`). The queue offers the first callers to free agents by its
+  strategy (`{:queue_offer, ext_ids}` to the call process, which rings them) and learns the
+  result (`answered/2`, `missed/2`). An agent is free when not offered, not on a call (an
+  answered call it took or placed: `QPBX.Telephony.Calls.in_use/0`), not on do not disturb, not
+  resting after a queue call (`wrapup_seconds`) and not away: an offer whose dial failed (no
+  phone registered) keeps the agent out for 30 seconds. An offer not answered sends the
+  agent to the back (longest idle) and lets the caller wait 3 seconds before the next.
+
+  A call process that ends leaves its queue (monitored); one whose agent answered frees the agent
+  into wrap-up. This process restarting loses its state: the waiting call processes join again
+  (they monitor it). `fewest_calls` counts the answered calls of the current UTC day, here
+  (shortcut: lost on a restart and not shared across a cell's leaders over time; count from
+  `queue_calls` if reports show the difference).
+  """
+  use GenServer
+  require Logger
+  alias QPBX.Telephony.{Cache, Calls}
+
+  @tick 1_000
+  @retry_ms 3_000
+  @away_ms 30_000
+
+  def start_link(_), do: GenServer.start_link(__MODULE__, nil, name: __MODULE__)
+
+  @doc """
+  The calling process waits in `queue` (a `QPBX.Core.Queue` of `tenant_id`); `{:ok, pid}` of
+  this process, to monitor.
+  """
+  def join(queue, tenant_id, info),
+    do: GenServer.call(__MODULE__, {:join, queue, tenant_id, self(), info})
+
+  @doc "The calling process's offer was answered by `ext_id`."
+  def answered(queue_id, ext_id),
+    do: GenServer.cast(__MODULE__, {:answered, queue_id, self(), ext_id})
+
+  @doc "The calling process's offer was not answered: `:no_answer`, or `:failed` (unreachable)."
+  def missed(queue_id, why), do: GenServer.cast(__MODULE__, {:missed, queue_id, self(), why})
+
+  @doc "The calling process leaves its queue (it goes elsewhere)."
+  def leave(queue_id), do: GenServer.cast(__MODULE__, {:leave, queue_id, self()})
+
+  @doc "The callers waiting in a queue (`%{waiting: n}`), for tests and the wallboard."
+  def status(queue_id), do: GenServer.call(__MODULE__, {:status, queue_id})
+
+  @impl true
+  def init(_) do
+    :timer.send_interval(@tick, :tick)
+    {:ok, %{queues: %{}, agents: %{}, turns: %{}, day: Date.utc_today()}}
+  end
+
+  @impl true
+  def handle_call({:join, queue, tid, pid, info}, _from, s) do
+    ref = Process.monitor(pid)
+    now = now()
+
+    caller = %{pid: pid, ref: ref, info: info, joined: now, eligible: now, offer: nil, agent: nil}
+
+    s =
+      update_in(s, [:queues, Access.key(queue.id, %{waiting: []})], fn qs ->
+        Map.merge(qs, %{queue: queue, tenant_id: tid, waiting: qs.waiting ++ [caller]})
+      end)
+
+    {:reply, {:ok, self()}, dispatch(s)}
+  end
+
+  def handle_call({:status, qid}, _from, s) do
+    waiting = for c <- get_in(s, [:queues, qid, :waiting]) || [], is_nil(c.agent), do: c
+    {:reply, %{waiting: length(waiting)}, s}
+  end
+
+  @impl true
+  def handle_cast({:answered, qid, pid, ext_id}, s) do
+    s =
+      with_caller(s, qid, pid, fn s, c ->
+        # The other agents rung with it (ring all) are free again.
+        s = free(s, List.delete(c.offer || [], ext_id), :keep)
+        s = put_agent(s, ext_id, busy: {:call, pid})
+        s = update_in(s, [:agents, ext_id, :calls], &Map.update(&1, qid, 1, fn n -> n + 1 end))
+        {s, %{c | offer: nil, agent: ext_id}}
+      end)
+
+    {:noreply, s}
+  end
+
+  def handle_cast({:missed, qid, pid, why}, s) do
+    s =
+      with_caller(s, qid, pid, fn s, c ->
+        s = free(s, c.offer || [], why)
+        {s, %{c | offer: nil, eligible: now() + @retry_ms}}
+      end)
+
+    {:noreply, dispatch(s)}
+  end
+
+  def handle_cast({:leave, qid, pid}, s), do: {:noreply, s |> drop(qid, pid) |> dispatch()}
+
+  @impl true
+  def handle_info(:tick, s) do
+    today = Date.utc_today()
+    s = if today != s.day, do: reset_counts(%{s | day: today}), else: s
+    {:noreply, dispatch(s)}
+  end
+
+  # A caller's call process ended: out of its queue; its agent rests.
+  def handle_info({:DOWN, _ref, :process, pid, _}, s) do
+    qids = for {qid, qs} <- s.queues, Enum.any?(qs.waiting, &(&1.pid == pid)), do: qid
+    {:noreply, qids |> Enum.reduce(s, &drop(&2, &1, pid)) |> dispatch()}
+  end
+
+  def handle_info(_msg, s), do: {:noreply, s}
+
+  defp drop(s, qid, pid) do
+    case get_in(s, [:queues, qid]) do
+      nil ->
+        s
+
+      qs ->
+        {gone, rest} = Enum.split_with(qs.waiting, &(&1.pid == pid))
+        Enum.each(gone, &Process.demonitor(&1.ref, [:flush]))
+
+        s = Enum.reduce(gone, s, &release(&2, &1, qs.queue.wrapup_seconds))
+
+        if rest == [],
+          do: %{s | queues: Map.delete(s.queues, qid)},
+          else: put_in(s, [:queues, qid, :waiting], rest)
+    end
+  end
+
+  # A caller gone: the agents it was offered are free; the one it talked to rests.
+  defp release(s, c, wrapup) do
+    s = free(s, c.offer || [], :keep)
+
+    if c.agent,
+      do: put_agent(s, c.agent, busy: nil, idle_since: now(), rest_until: now() + wrapup * 1_000),
+      else: s
+  end
+
+  # Offers the waiting callers, first come first served, to free agents.
+  defp dispatch(s), do: Enum.reduce(Map.keys(s.queues), s, &dispatch_queue/2)
+
+  defp dispatch_queue(qid, s) do
+    qs = s.queues[qid]
+    now = now()
+
+    qs.waiting
+    |> Enum.filter(&(is_nil(&1.offer) and is_nil(&1.agent) and &1.eligible <= now))
+    |> Enum.reduce_while(s, fn caller, s ->
+      turn = Map.get(s.turns, qid, -1)
+
+      case pick(s, qs, free_agents(s, qs), turn) do
+        {[], _turn} ->
+          {:halt, s}
+
+        {agents, turn} ->
+          send(caller.pid, {:queue_offer, agents})
+          s = Enum.reduce(agents, s, &put_agent(&2, &1, busy: {:offer, caller.pid}))
+          # Kept when the queue empties: the next caller starts after the last agent offered.
+          s = %{s | turns: Map.put(s.turns, qid, turn)}
+          {:cont, update_caller(s, qid, caller.pid, &%{&1 | offer: agents})}
+      end
+    end)
+  end
+
+  # The queue's agents free now, in the queue's order.
+  defp free_agents(s, %{queue: q, tenant_id: tid}) do
+    in_use = Calls.in_use()
+    now = now()
+    t = Cache.tenant(tid)
+
+    for %{extension_id: id} <- q.members,
+        a = agent(s, id),
+        is_nil(a.busy) and a.rest_until <= now and a.away_until <= now,
+        not MapSet.member?(in_use, id),
+        match?(%{dnd: false}, t && Cache.extension(t, :id, id)),
+        do: id
+  end
+
+  defp pick(_s, _qs, [], turn), do: {[], turn}
+
+  defp pick(_s, %{queue: %{strategy: "ring_all"}}, free, turn), do: {free, turn}
+
+  # The first free agent after the last one offered, in the queue's order.
+  defp pick(_s, %{queue: %{strategy: "round_robin"} = q}, free, turn) do
+    ids = Enum.map(q.members, & &1.extension_id)
+    n = length(ids)
+
+    case Enum.find(1..n, &(Enum.at(ids, rem(turn + &1, n)) in free)) do
+      nil -> {[], turn}
+      step -> {[Enum.at(ids, rem(turn + step, n))], rem(turn + step, n)}
+    end
+  end
+
+  defp pick(s, %{queue: %{strategy: "fewest_calls", id: qid}}, free, turn),
+    do: {[Enum.min_by(free, &{calls(s, &1, qid), agent(s, &1).idle_since})], turn}
+
+  # longest_idle: Enum.min_by keeps the first of equals, the queue's order.
+  defp pick(s, _qs, free, turn), do: {[Enum.min_by(free, &agent(s, &1).idle_since)], turn}
+
+  # `why`: :no_answer sends them to the back, :failed keeps them out a while, :keep changes
+  # nothing but the offer.
+  defp free(s, ext_ids, why) do
+    Enum.reduce(ext_ids, s, fn id, s ->
+      case why do
+        :no_answer -> put_agent(s, id, busy: nil, idle_since: now())
+        :failed -> put_agent(s, id, busy: nil, away_until: now() + @away_ms)
+        :keep -> put_agent(s, id, busy: nil)
+      end
+    end)
+  end
+
+  defp with_caller(s, qid, pid, fun) do
+    case Enum.find(get_in(s, [:queues, qid, :waiting]) || [], &(&1.pid == pid)) do
+      nil ->
+        s
+
+      c ->
+        {s, c} = fun.(s, c)
+        update_caller(s, qid, pid, fn _ -> c end)
+    end
+  end
+
+  defp update_caller(s, qid, pid, fun),
+    do:
+      update_in(s, [:queues, qid, :waiting], fn w ->
+        Enum.map(w, &if(&1.pid == pid, do: fun.(&1), else: &1))
+      end)
+
+  defp agent(s, id),
+    do:
+      Map.get(s.agents, id, %{busy: nil, rest_until: 0, away_until: 0, idle_since: 0, calls: %{}})
+
+  defp put_agent(s, id, changes),
+    do: %{s | agents: Map.put(s.agents, id, Map.merge(agent(s, id), Map.new(changes)))}
+
+  defp calls(s, id, qid), do: Map.get(agent(s, id).calls, qid, 0)
+
+  defp reset_counts(s),
+    do: %{s | agents: Map.new(s.agents, fn {id, a} -> {id, %{a | calls: %{}}} end)}
+
+  # Wall-clock milliseconds: an agent never seen has 0 for its times (free, idle longest), which
+  # needs a clock that starts above 0 (the BEAM's monotonic one is negative).
+  defp now, do: System.system_time(:millisecond)
+end

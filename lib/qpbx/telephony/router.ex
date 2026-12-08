@@ -20,8 +20,6 @@ defmodule QPBX.Telephony.Router do
   import QPBX.Telephony.Router.Helpers,
     only: [
       device_extension: 2,
-      ring_group: 2,
-      conference: 2,
       outside_caller_id: 2,
       carrier_from: 1,
       carrier_leg: 3
@@ -124,9 +122,12 @@ defmodule QPBX.Telephony.Router do
   end
 
   defp plan_number(target, caller, %{tenant: t} = ctx) do
-    case extension(t, target) || ring_group(t, target) || conference(t, target) do
+    case Helpers.dialable(t, target) do
       %QPBX.Core.RingGroup{} = group ->
         QPBX.Telephony.RingGroups.route(group, caller, company(ctx), 0)
+
+      %QPBX.Core.Queue{} = q ->
+        QPBX.Telephony.Destinations.queue(q, caller, company(ctx), 0)
 
       %QPBX.Core.Conference{} = room ->
         %{op: :conference, room: room}
@@ -373,6 +374,8 @@ defmodule QPBX.Telephony.Router do
 
   @doc false
   defdelegate extension(t, number), to: Helpers
+  @doc false
+  defdelegate dialable(t, number), to: Helpers
   @doc false
   defdelegate globals(caller), to: Helpers
   @doc false

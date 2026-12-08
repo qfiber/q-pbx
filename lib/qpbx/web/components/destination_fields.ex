@@ -2,13 +2,27 @@ defmodule QPBX.Web.DestinationFields do
   @moduledoc """
   The destination picker (`QPBX.Core.Destination`) for any form: every kind, then only the
   field that kind needs (an extension, a ring group, a time condition, an IVR menu, a number
-  to dial, a fax box or a conference room). A kind with nothing to pick yet says so and links to where one is made. Used by
-  numbers, ring groups, time conditions and IVR menus; the form's change event must redraw it.
+  to dial, a fax box, a conference room or a call queue). A kind with nothing to pick yet says so and links to where one is made. Used by
+  numbers, incoming rules, ring groups, queues, time conditions and IVR menus (`choices/1` loads
+  their lists); the form's change event must redraw it.
   """
   use Phoenix.Component
   use Gettext, backend: QPBX.Web.Gettext
   use QPBX.Web, :verified_routes
   import QPBX.Web.CoreComponents, only: [input: 1, translate_error: 1]
+
+  @doc "The tenant's records the picker offers, to assign on a page (`extensions`, `ring_groups`, ...)."
+  def choices(scope) do
+    [
+      extensions: QPBX.Core.list_extensions(scope),
+      ring_groups: QPBX.Core.list_ring_groups(scope),
+      time_conditions: QPBX.Core.list_time_conditions(scope),
+      ivrs: QPBX.Core.list_ivrs(scope),
+      fax_boxes: QPBX.Core.list_fax_boxes(scope),
+      conferences: QPBX.Core.list_conferences(scope),
+      queues: QPBX.Core.list_queues(scope)
+    ]
+  end
 
   attr :form, :any, required: true
 
@@ -23,6 +37,7 @@ defmodule QPBX.Web.DestinationFields do
   attr :ivrs, :list, default: []
   attr :fax_boxes, :list, default: []
   attr :conferences, :list, default: []
+  attr :queues, :list, default: []
   attr :nowhere, :string, default: nil, doc: "the label for no destination"
 
   def fields(assigns) do
@@ -110,6 +125,11 @@ defmodule QPBX.Web.DestinationFields do
       {gettext("Fax box"), Enum.map(a.fax_boxes, &{&1.name, &1.id}), gettext("No fax boxes yet."),
        ~p"/app/fax-boxes"}
 
+  defp picker(%{type: "queue"} = a),
+    do:
+      {gettext("Queue"), Enum.map(a.queues, &{&1.name, &1.id}), gettext("No queues yet."),
+       ~p"/app/queues/new"}
+
   defp picker(%{type: "conference"} = a),
     do:
       {gettext("Conference room"), Enum.map(a.conferences, &{&1.name, &1.id}),
@@ -123,6 +143,7 @@ defmodule QPBX.Web.DestinationFields do
       {gettext("An extension"), "extension"},
       {gettext("Straight to an extension's voicemail"), "voicemail"},
       {gettext("A ring group"), "ring_group"},
+      {gettext("A queue"), "queue"},
       {gettext("A time condition"), "time_condition"},
       {gettext("An IVR menu"), "ivr"},
       {gettext("A fax box (received as a fax)"), "fax_box"},

@@ -30,9 +30,7 @@ defmodule QPBX.Telephony.DialCheck do
       Enum.any?(platform.emergency, &(&1.number == dialed)) ->
         %{result: :emergency, number: dialed}
 
-      Router.extension(t, dialed) || Enum.any?(t.ring_groups, &(&1.number == dialed)) ||
-        Enum.any?(Map.get(t, :conferences, []), &(&1.number == dialed)) ||
-          String.starts_with?(dialed, "*") ->
+      Router.dialable(t, dialed) || String.starts_with?(dialed, "*") ->
         %{result: :internal, number: dialed}
 
       true ->

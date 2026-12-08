@@ -377,32 +377,32 @@ msgstr ""
 msgid "the plan allows %{max} IVRs"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:102
+#: lib/qpbx/web/error_messages.ex:104
 #, elixir-autogen, elixir-format
 msgid "the plan allows %{max} extensions"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:104
+#: lib/qpbx/web/error_messages.ex:106
 #, elixir-autogen, elixir-format
 msgid "unknown placeholder: %{names}"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:105
+#: lib/qpbx/web/error_messages.ex:107
 #, elixir-autogen, elixir-format
 msgid "unknown trunk"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:107
+#: lib/qpbx/web/error_messages.ex:109
 #, elixir-autogen, elixir-format
 msgid "used by an emergency route"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:108
+#: lib/qpbx/web/error_messages.ex:110
 #, elixir-autogen, elixir-format
 msgid "used by an outbound route"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:109
+#: lib/qpbx/web/error_messages.ex:111
 #, elixir-autogen, elixir-format
 msgid "uses numbers already taken: %{numbers}"
 msgstr ""
@@ -422,12 +422,12 @@ msgstr ""
 msgid "start with %{national} for numbers at home, %{international} for numbers abroad, or +"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:103
+#: lib/qpbx/web/error_messages.ex:105
 #, elixir-autogen, elixir-format
 msgid "there is already a rule for this pattern here"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:106
+#: lib/qpbx/web/error_messages.ex:108
 #, elixir-autogen, elixir-format
 msgid "use digits, X, N, Z, [2-9] and a dot at the end only"
 msgstr ""
@@ -547,12 +547,12 @@ msgstr ""
 msgid "has appeared in a data breach; choose another"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:100
+#: lib/qpbx/web/error_messages.ex:102
 #, elixir-autogen, elixir-format
 msgid "must differ from the participants' PIN"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:101
+#: lib/qpbx/web/error_messages.ex:103
 #, elixir-autogen, elixir-format
 msgid "needs a moderator PIN"
 msgstr ""
@@ -560,4 +560,14 @@ msgstr ""
 #: lib/qpbx/web/error_messages.ex:99
 #, elixir-autogen, elixir-format
 msgid "the plan allows %{max} conference rooms"
+msgstr ""
+
+#: lib/qpbx/web/error_messages.ex:101
+#, elixir-autogen, elixir-format
+msgid "has an agent twice"
+msgstr ""
+
+#: lib/qpbx/web/error_messages.ex:100
+#, elixir-autogen, elixir-format
+msgid "the plan allows %{max} queues"
 msgstr ""

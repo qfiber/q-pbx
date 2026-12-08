@@ -2,7 +2,7 @@ defmodule QPBX.Telephony.Destinations do
   @moduledoc """
   Sends a call to a destination (`QPBX.Core.Destination`): an extension (with its own
   forwarding and voicemail), straight to an extension's mailbox, a ring group
-  (`QPBX.Telephony.RingGroups`), a conference room, an outside number, or hang up.
+  (`QPBX.Telephony.RingGroups`), a call queue (`QPBX.Telephony.QueueFlow`), a conference room, an outside number, or hang up.
   Returns the call process's next action, like the rest of `QPBX.Telephony.Router`. An unknown
   or missing destination refuses the call (unallocated number).
   """
@@ -63,6 +63,13 @@ defmodule QPBX.Telephony.Destinations do
       else: Router.reject("UNALLOCATED_NUMBER")
   end
 
+  def route(%{type: "queue", id: id}, caller, %{tenant: t} = ctx, hops, _shown) do
+    case Enum.find(Map.get(t, :queues, []), &(&1.id == id)) do
+      nil -> Router.reject("UNALLOCATED_NUMBER")
+      q -> queue(q, caller, ctx, hops)
+    end
+  end
+
   # A conference room: the call process asks for its PIN and joins (`QPBX.Telephony.ConferenceFlow`).
   def route(%{type: "conference", id: id}, _caller, %{tenant: t}, _hops, _shown) do
     case Enum.find(Map.get(t, :conferences, []), &(&1.id == id)) do
@@ -106,4 +113,23 @@ defmodule QPBX.Telephony.Destinations do
       id: Map.get(did, :destination_id),
       number: Map.get(did, :destination_number)
     }
+
+  @doc """
+  A call queue: the call process waits in it (`QPBX.Telephony.QueueFlow`); after the queue's
+  longest wait, its overflow destination, or refused.
+  """
+  def queue(q, caller, ctx, hops) do
+    overflow =
+      if hops >= Router.max_hops() or is_nil(q.overflow_type),
+        do: Router.reject("NO_ANSWER"),
+        else:
+          route(
+            %{type: q.overflow_type, id: q.overflow_id, number: q.overflow_number},
+            caller,
+            ctx,
+            hops + 1
+          )
+
+    %{op: :queue, queue: q, caller: caller, overflow: overflow}
+  end
 end

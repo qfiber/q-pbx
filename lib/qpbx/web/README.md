@@ -35,6 +35,11 @@ number, the participants' and moderator PINs, never shown, "No PIN" to drop one,
 the moderator; a room is a destination in every picker and the call-flow editor; a saved room's
 page lists who is in it now with mute, remove, lock and record, `ConferenceNow`, refreshed by
 `ConferenceEvent`),
+`/app/queues`, `/app/queues/new`, `/app/queues/:id` (`QueuesLive`: name, number, which agent is
+offered a call, the offer's ring time, the longest wait, the rest after a call, the agents in
+order, where callers go after the longest wait; a queue is a destination in every picker, and
+the call-flow editor shows its agents and its overflow branch `{"q_overflow", id}`). The
+pickers' lists: `DestinationFields.choices/1`,
 `/app/ring-groups`, `/app/ring-groups/new`, `/app/ring-groups/:id` (members in order, added
 and removed with `members_sort`/`members_drop`; each member's own ring time),
 Form errors are translated in the "errors" domain: every message a changeset or a check writes
@@ -130,6 +135,8 @@ them. A device's SIP password is shown once, after creation or reset.
   `calls`): `GET /v1/conferences/:id/live` (members, locked, recording), `POST
   /v1/conferences/:id/actions` (`action`: mute, unmute, kick with `member_id`; lock, unlock,
   record, stop_recording; 422 `not_live`, `no_member`, `not_in_plan`, `bad_action`).
+- Queues: `GET/POST /v1/queues`, `GET/PATCH/DELETE /v1/queues/:id` (agents in order; a list
+  given replaces the saved one; `max_wait_seconds` null for no limit).
 - Controllers use `QPBX.Web.Api.Helpers` (`op/5` one-line descriptions, `data/3`, `paged/3`,
   `reply/3`, `query/3`, `keyset_paged/4` for call records, the audit log and deliveries,
   `whole_list/2`, `scope/1`, `actor/1`, `bad_request/1`). Each calls the same public functions the portal page does.

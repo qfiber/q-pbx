@@ -1,0 +1,70 @@
+defmodule QPBX.Web.QueuesLiveTest do
+  @moduledoc "The queues pages: create with agents and an overflow, edit, remove."
+  use QPBX.Web.ConnCase, async: true
+  import Phoenix.LiveViewTest
+  alias QPBX.Core
+
+  setup :sign_in_tenant_admin
+
+  test "a new queue with agents, no longest wait and an overflow; changed, removed", %{
+    conn: conn,
+    scope: s
+  } do
+    {:ok, e101} = Core.create_extension(s, %{number: "101", name: "Dana"}, {:system, "test"})
+    {:ok, e102} = Core.create_extension(s, %{number: "102", name: "Lior"}, {:system, "test"})
+    {:ok, view, html} = live(conn, ~p"/app/queues")
+    assert html =~ "No queues yet."
+    view |> element("#new-queue") |> render_click()
+    assert_patch(view, ~p"/app/queues/new")
+
+    html = render_change(view, "validate", %{"queue" => %{"members_sort" => ["new"]}})
+    assert html =~ "queue[members][0][extension_id]"
+
+    params = %{
+      "name" => "Support",
+      "number" => "600",
+      "strategy" => "fewest_calls",
+      "ring_seconds" => "20",
+      "max_wait_seconds" => "",
+      "wrapup_seconds" => "5",
+      "members_sort" => ["0", "1"],
+      "members" => %{"0" => %{"extension_id" => e102.id}, "1" => %{"extension_id" => e101.id}},
+      "overflow_type" => "voicemail",
+      "overflow_id" => e101.id
+    }
+
+    render_change(view, "validate", %{"queue" => params})
+    html = view |> form("#queue-form") |> render_submit(%{"queue" => params})
+    assert html =~ "Support saved."
+    assert html =~ "The agent with the fewest calls today"
+    [q] = Core.list_queues(s)
+    assert Enum.map(q.members, & &1.extension_id) == [e102.id, e101.id]
+    assert is_nil(q.max_wait_seconds) and q.ring_seconds == 20
+
+    # Offered as a destination elsewhere.
+    {:ok, _, html} = live(conn, ~p"/app/ring-groups/new")
+    assert html =~ ~s(value="queue")
+
+    {:ok, view, _} = live(conn, ~p"/app/queues")
+    assert view |> element("#delete-#{q.id}") |> render_click() =~ "Support removed."
+    assert Core.list_queues(s) == []
+  end
+
+  test "the same agent twice is refused", %{conn: conn, scope: s} do
+    {:ok, e101} = Core.create_extension(s, %{number: "101", name: "Dana"}, {:system, "test"})
+    {:ok, view, _} = live(conn, ~p"/app/queues/new")
+
+    html =
+      view
+      |> form("#queue-form")
+      |> render_submit(%{
+        "queue" => %{
+          "name" => "Support",
+          "members_sort" => ["0", "1"],
+          "members" => %{"0" => %{"extension_id" => e101.id}, "1" => %{"extension_id" => e101.id}}
+        }
+      })
+
+    assert html =~ "has an agent twice"
+  end
+end

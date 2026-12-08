@@ -43,6 +43,8 @@ defmodule QPBX.Core do
       RingGroup,
       RingGroup.Member,
       Conference,
+      Queue,
+      Queue.Member,
       TimeCondition,
       TimeCondition.Rule,
       Ivr,
@@ -79,6 +81,19 @@ defmodule QPBX.Core do
     save(:update, Plan.changeset(plan, attrs), "plan.update", actor)
     |> QPBX.Core.Changes.announce(nil, "plans")
   end
+
+  ## Call queues (QPBX.Core.Queues)
+
+  defdelegate list_queues(scope), to: QPBX.Core.Queues, as: :list
+  defdelegate get_queue!(scope, id), to: QPBX.Core.Queues, as: :get!
+
+  defdelegate change_queue(queue \\ %QPBX.Core.Queue{}, attrs \\ %{}),
+    to: QPBX.Core.Queues,
+    as: :change
+
+  defdelegate create_queue(scope, attrs, actor), to: QPBX.Core.Queues, as: :create
+  defdelegate update_queue(scope, queue, attrs, actor), to: QPBX.Core.Queues, as: :update
+  defdelegate delete_queue(scope, queue, actor), to: QPBX.Core.Queues, as: :delete
 
   ## Conference rooms (QPBX.Core.Conferences)
 

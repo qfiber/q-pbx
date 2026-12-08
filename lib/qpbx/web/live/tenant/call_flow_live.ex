@@ -10,7 +10,7 @@ defmodule QPBX.Web.Tenant.CallFlowLive do
   alias QPBX.Core
   alias QPBX.Web.CallFlow
 
-  @refs ~w(did tc_open tc_closed ivr_key ivr_add ivr_timeout ivr_invalid rg_no_answer)
+  @refs ~w(did tc_open tc_closed ivr_key ivr_add ivr_timeout ivr_invalid rg_no_answer q_overflow)
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -80,7 +80,7 @@ defmodule QPBX.Web.Tenant.CallFlowLive do
   defp decode_dest(json) when is_binary(json) do
     case Jason.decode(json) do
       {:ok, %{"type" => t} = d}
-      when t in ~w(extension voicemail ring_group time_condition ivr fax_box conference hangup) ->
+      when t in ~w(extension voicemail ring_group queue time_condition ivr fax_box conference hangup) ->
         %{type: t, id: d["id"]}
 
       _ ->
@@ -128,6 +128,8 @@ defmodule QPBX.Web.Tenant.CallFlowLive do
        for(i <- sorted(data.ivrs, & &1.name), do: {"ivr", i.id, i.name})},
       {gettext("Fax boxes"), "hero-printer",
        for(b <- sorted(data.fax_boxes, & &1.name), do: {"fax_box", b.id, b.name})},
+      {gettext("Queues"), "hero-queue-list",
+       for(q <- sorted(data.queues, & &1.name), do: {"queue", q.id, q.name})},
       {gettext("Conference rooms"), "hero-chat-bubble-left-right",
        for(c <- sorted(data.conferences, & &1.name), do: {"conference", c.id, c.name})},
       {gettext("Other"), "hero-phone-x-mark", [{"hangup", nil, gettext("Hang up")}]}
@@ -140,6 +142,7 @@ defmodule QPBX.Web.Tenant.CallFlowLive do
   defp edit_path(%{kind: "ivr", id: id}), do: ~p"/app/ivrs/#{id}"
   defp edit_path(%{kind: "fax_box", id: id}), do: ~p"/app/fax-boxes/#{id}"
   defp edit_path(%{kind: "ring_group", id: id}), do: ~p"/app/ring-groups/#{id}"
+  defp edit_path(%{kind: "queue", id: id}), do: ~p"/app/queues/#{id}"
   defp edit_path(%{kind: "conference", id: id}), do: ~p"/app/conferences/#{id}"
 
   defp edit_path(%{kind: k, id: id}) when k in ["extension", "voicemail"] and is_binary(id),
@@ -152,6 +155,7 @@ defmodule QPBX.Web.Tenant.CallFlowLive do
   defp node_icon("ivr"), do: "hero-squares-2x2"
   defp node_icon("fax_box"), do: "hero-printer"
   defp node_icon("ring_group"), do: "hero-user-group"
+  defp node_icon("queue"), do: "hero-queue-list"
   defp node_icon("conference"), do: "hero-chat-bubble-left-right"
   defp node_icon("extension"), do: "hero-phone"
   defp node_icon("voicemail"), do: "hero-inbox"
@@ -170,6 +174,7 @@ defmodule QPBX.Web.Tenant.CallFlowLive do
   defp kind_label("ivr"), do: gettext("IVR menu")
   defp kind_label("fax_box"), do: gettext("Fax box")
   defp kind_label("ring_group"), do: gettext("Ring group")
+  defp kind_label("queue"), do: gettext("Queue")
   defp kind_label("conference"), do: gettext("Conference room")
   defp kind_label("extension"), do: gettext("Extension")
   defp kind_label("voicemail"), do: gettext("Voicemail")

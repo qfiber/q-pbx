@@ -196,6 +196,7 @@ defmodule QPBX.Web.Layouts.Nav do
            {gettext("IVR menus"), ~p"/app/ivrs", "nav-ivrs", "hero-squares-2x2"},
            {gettext("Fax boxes"), ~p"/app/fax-boxes", "nav-fax-boxes", "hero-printer"},
            {gettext("Ring groups"), ~p"/app/ring-groups", "nav-ring-groups", "hero-user-group"},
+           {gettext("Queues"), ~p"/app/queues", "nav-queues", "hero-queue-list"},
            {gettext("Conference rooms"), ~p"/app/conferences", "nav-conferences",
             "hero-chat-bubble-left-right"},
            {gettext("Time conditions"), ~p"/app/time-conditions", "nav-time-conditions",

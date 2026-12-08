@@ -161,7 +161,7 @@ media timeout or an unconfirmed answer, or answered without any audio.
 `Router.Extensions`, shared lookups and dial-string pieces in `Router.Helpers`, all reached
 through `Router`):** phone to extension (all its devices, through Kamailio with
 `sip_route_uri`); extension features: forward always, do not disturb (busy), call waiting off
-(busy while on a call), forward on busy, forward on no answer (after `no_answer_seconds`),
+(busy while on a call, one it answered or placed: `Calls.in_use/0`), forward on busy, forward on no answer (after `no_answer_seconds`),
 follow-me (its numbers ring after the devices); forwarding loops stop after 5 hops. Phone to a
 special number (the rule's `special_numbers`, after the tenant's own extensions and groups):
 as dialled, class `local`, through the tenant's route for any number (no prefixes). Phone to
@@ -279,7 +279,29 @@ clears the attempts that caused it. Settings and blocks: Platform > Fraud protec
 (extension: rung with its forwarding and voicemail; voicemail: its mailbox; external: out
 showing the called number; hangup: refused normally); numbers (DIDs) and calls to the
 tenant's own numbers go through it; `ring_group` goes to `RingGroups`; `conference` (and a
-phone dialling a room's number) becomes `%{op: :conference, room: room}`.
+phone dialling a room's number) becomes `%{op: :conference, room: room}`; `queue` (and a phone
+dialling its number) `%{op: :queue, queue: q, caller: caller, overflow: <action>}`
+(`Destinations.queue/4`). A short number's target: `Router.dialable/2`.
+
+**Call queues (`Queues`, `QueueFlow`, #34):** `Queues` is one process on the cell's leader
+(`control_children/0`) holding every queue's waiting callers (first come, first served) and
+every agent's state (offered, on a queue call, resting until, unreachable until, free since,
+answered calls today per queue). It offers a caller to the free agents its strategy picks
+(`{:queue_offer, ext_ids}` to the call process): free means not offered, not in
+`Calls.in_use/0` (a call it answered or placed), not on do not disturb, not resting
+(`wrapup_seconds` after a queue call) and not unreachable (an offer whose dial failed keeps it
+out 30 s). An offer not answered sends the agent to the back (free since now) and the caller
+waits 3 s for the next. Ticks every second; monitors the callers. Its state is lost when it
+restarts; the call processes monitor it and join again (`fewest_calls` counts start over:
+shortcut noted in the module). `QueueFlow` is the caller's side in the call process (state
+`queue`): answered first, then the queue joined (an offer's `uuid_break all` would drop the
+queued `answer`), the hold music or ringing as `playback`, started again when it ends
+(`endless_playback` starts its file again after a `uuid_break`, and when it runs nested the
+commands sent meanwhile wait behind it), an offer rung with the music as ringback for
+`ring_seconds`, the result back to `Queues` (`answered/2`, `missed/2`). An answered offer ends
+the call with the conversation. `max_wait_seconds` leads to the overflow action. Each wait is a
+`queue_calls` row (`QueueCall`: joined, left, `outcome` answered, abandoned or overflow, the
+agent) and `QueueEvent`s.
 
 **Conference rooms (`ConferenceFlow`, #32):** the call process's steps for one caller, like
 `VoicemailFlow`: a room with a PIN asks for it (`conference/conf-enter_conf_pin.wav`, three

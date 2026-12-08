@@ -14,15 +14,9 @@ defmodule QPBX.Web.Tenant.RingGroupsLive do
     scope = socket.assigns.current_scope
 
     {:ok,
-     assign(socket,
-       extensions: Core.list_extensions(scope),
-       groups: Core.list_ring_groups(scope),
-       time_conditions: Core.list_time_conditions(scope),
-       ivrs: Core.list_ivrs(scope),
-       fax_boxes: Core.list_fax_boxes(scope),
-       conferences: Core.list_conferences(scope),
-       saved_id: nil
-     )}
+     socket
+     |> assign(DestinationFields.choices(scope))
+     |> assign(saved_id: nil)}
   end
 
   @impl true
@@ -83,7 +77,7 @@ defmodule QPBX.Web.Tenant.RingGroupsLive do
         {:noreply,
          socket
          |> put_flash(:info, gettext("%{name} saved.", name: saved.name))
-         |> assign(groups: Core.list_ring_groups(scope), saved_id: saved.id)
+         |> assign(ring_groups: Core.list_ring_groups(scope), saved_id: saved.id)
          |> push_patch(to: ~p"/app/ring-groups")}
 
       {:error, %Ecto.Changeset{} = cs} ->
@@ -99,7 +93,7 @@ defmodule QPBX.Web.Tenant.RingGroupsLive do
     {:noreply,
      socket
      |> put_flash(:info, gettext("%{name} removed.", name: g.name))
-     |> assign(groups: Core.list_ring_groups(scope))
+     |> assign(ring_groups: Core.list_ring_groups(scope))
      |> push_patch(to: ~p"/app/ring-groups")}
   end
 
@@ -133,7 +127,7 @@ defmodule QPBX.Web.Tenant.RingGroupsLive do
       <.live_component
         module={PagedTable}
         id="ring-groups"
-        rows={@groups}
+        rows={@ring_groups}
         search={&"#{&1.name} #{&1.number}"}
         placeholder={gettext("Search ring groups")}
         empty={gettext("No ring groups yet.")}
@@ -296,11 +290,12 @@ defmodule QPBX.Web.Tenant.RingGroupsLive do
                 label={gettext("The call goes to")}
                 nowhere={gettext("Nowhere (the call ends)")}
                 extensions={@extensions}
-                ring_groups={Enum.reject(@groups, &(&1.id == @group.id))}
+                ring_groups={Enum.reject(@ring_groups, &(&1.id == @group.id))}
                 time_conditions={@time_conditions}
                 ivrs={@ivrs}
                 fax_boxes={@fax_boxes}
                 conferences={@conferences}
+                queues={@queues}
               />
             </div>
           </.section>

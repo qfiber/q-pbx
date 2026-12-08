@@ -9,7 +9,18 @@ defmodule QPBX.Telephony.Call.Channel do
 
   alias QPBX.Telephony.Call
   alias QPBX.Telephony.Call.{Events, FaxCall, Recorder}
-  alias QPBX.Telephony.{Calls, ConferenceFlow, IvrFlow, Parked, PushWake, Rooms, VoicemailFlow}
+
+  alias QPBX.Telephony.{
+    Calls,
+    ConferenceFlow,
+    IvrFlow,
+    Parked,
+    PushWake,
+    QueueFlow,
+    Rooms,
+    VoicemailFlow
+  }
+
   alias QPBX.Telephony.ESL.Connection
   import QPBX.Telephony.Call.Lamps, only: [lamp: 6, caller_lamp: 2, lamps_off: 1]
   import QPBX.Telephony.Call.Limits, only: [stop_talking: 1]
@@ -75,6 +86,31 @@ defmodule QPBX.Telephony.Call.Channel do
       {:noreply, s}
     end
   end
+
+  # Waiting in a queue: the music or an agent's dial ended (QPBX.Telephony.QueueFlow).
+  def handle({:event, "CHANNEL_EXECUTE_COMPLETE", e}, %{queue: %{} = _q, pending: id} = s)
+      when id != nil do
+    if e["Application-UUID"] == id,
+      do: {:noreply, QueueFlow.completed(e, %{s | pending: nil})},
+      else: {:noreply, s}
+  end
+
+  def handle({:queue_offer, agents}, s), do: {:noreply, QueueFlow.offer(agents, s)}
+  def handle(:queue_timeout, %{queue: %{}} = s), do: {:noreply, QueueFlow.timeout(s)}
+  def handle(:queue_timeout, s), do: {:noreply, s}
+
+  # The queues' process restarted: join again.
+  def handle({:DOWN, ref, :process, _, _}, %{queue: %{engine: ref}} = s) do
+    Process.send_after(self(), :queue_rejoin, 200)
+    {:noreply, s}
+  end
+
+  def handle(:queue_rejoin, %{queue: %{}} = s), do: {:noreply, QueueFlow.rejoin(s)}
+  def handle(:queue_rejoin, s), do: {:noreply, s}
+
+  # An agent answered an offer: the queue learns who, then the usual connected steps.
+  def handle({:event, "CHANNEL_BRIDGE", e} = m, %{queue: %{offer: [_ | _]}} = s),
+    do: handle(m, QueueFlow.bridged(e, s))
 
   # A woken phone registered, or its wait ran out (QPBX.Telephony.PushWake).
   def handle(:push_registered, s) do
@@ -175,7 +211,7 @@ defmodule QPBX.Telephony.Call.Channel do
       ) do
     s = Events.answered(%{s | talking: {meta, DateTime.utc_now()}})
     uncap_playback(meta, e)
-    {:noreply, s |> caller_lamp("confirmed") |> Recorder.connected(e)}
+    {:noreply, s |> caller_busy() |> caller_lamp("confirmed") |> Recorder.connected(e)}
   end
 
   def handle({:event, "CHANNEL_BRIDGE", e}, %{action: %{ext_id: ext_id} = a} = s)
@@ -184,6 +220,7 @@ defmodule QPBX.Telephony.Call.Channel do
 
     s =
       s
+      |> caller_busy()
       |> Events.answered()
       |> lamp(a.ext_number, a.domain, s.call.caller, "recipient", "confirmed")
       |> caller_lamp("confirmed")
@@ -193,7 +230,13 @@ defmodule QPBX.Telephony.Call.Channel do
   end
 
   def handle({:event, "CHANNEL_BRIDGE", e}, s),
-    do: {:noreply, s |> Events.answered() |> caller_lamp("confirmed") |> Recorder.connected(e)}
+    do:
+      {:noreply,
+       s
+       |> caller_busy()
+       |> Events.answered()
+       |> caller_lamp("confirmed")
+       |> Recorder.connected(e)}
 
   # *1 during a call recorded on demand.
   def handle({:event, "CUSTOM", %{"Event-Subclass" => "qpbx::record"}}, s),
@@ -204,6 +247,7 @@ defmodule QPBX.Telephony.Call.Channel do
     if s.ivr, do: IvrFlow.cleanup(s.ivr)
     # Hung up while the fax came in: what arrived is kept.
     if s.fax, do: FaxCall.finish(s.fax, e, s)
+    s = QueueFlow.hangup(s)
     s = s |> Recorder.finish() |> PushWake.hangup()
     {:stop, :normal, s |> Events.ended(e) |> stop_talking() |> lamps_off()}
   end
@@ -211,6 +255,15 @@ defmodule QPBX.Telephony.Call.Channel do
   def handle({:event, "CHANNEL_ANSWER", _e}, s), do: {:noreply, %{s | up: true}}
 
   def handle({:event, _name, _e}, s), do: {:noreply, s}
+
+  # A phone talking on a call it placed is on a call too (call waiting off: busy; a queue does
+  # not offer it a call). Its entry goes when this process ends.
+  defp caller_busy(%{caller_ext: %{id: id}} = s) when is_binary(id) do
+    Calls.mark_in_use(id)
+    s
+  end
+
+  defp caller_busy(s), do: s
 
   # The 30-second cap on the recording played before connecting (#29) stays on the called
   # party's channel; cleared, so hold music played to them later is not cut.

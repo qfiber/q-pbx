@@ -2,6 +2,21 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-08: Queues run by one process on the leader; the caller's call process rings the agents
+
+What: #34. `Telephony.Queues`, one GenServer on the cell's leader, holds every queue's waiting
+callers and every agent's state and decides who is offered which caller; the caller's own call
+process answers, plays the music, rings the agents it is told to and reports the result. A phone
+on a call it placed now also counts as on a call (`Calls.in_use/0`), not only one it answered.
+Why: an agent can be in several queues and a cell has several media servers, so only one place
+that sees all of them can promise an agent one call at a time; ringing from the caller's call
+process keeps one call process per call, with its call record, recording and events as any
+other dialled call. An agent busy on an outgoing call must not be offered a queue call, and call
+waiting off should mean the same for calls made and taken.
+Rejected: FreeSWITCH's mod_callcenter (state in FreeSWITCH, one per media server, and not in our
+build); a process per queue (an agent in two queues would need a lock between them); agents
+from Postgres on every offer (the state changes every few seconds).
+
 ## 2026-12-08: Reach, a new area for calls placed by the system, behind a plan feature
 
 What: calls placed by the system from an API request (a message template with values filled in,

@@ -9,6 +9,7 @@ defmodule QPBX.Web.Tenant.IncomingRulesLive do
   use QPBX.Web, :live_view
   alias QPBX.Core
   alias QPBX.Core.{DialPattern, InboundRule}
+  alias QPBX.Web.DestinationFields
   alias QPBX.Web.Tenant.IncomingRulesParts, as: Parts
 
   @impl true
@@ -17,16 +18,11 @@ defmodule QPBX.Web.Tenant.IncomingRulesLive do
 
     {:ok,
      socket
+     |> assign(DestinationFields.choices(scope))
      |> assign(
        page_title: gettext("Who can call in"),
        number_rule: Core.number_rule(scope),
        dids: scope |> Core.list_dids() |> Enum.filter(&is_nil(&1.alias_of_id)),
-       extensions: Core.list_extensions(scope),
-       ring_groups: Core.list_ring_groups(scope),
-       time_conditions: Core.list_time_conditions(scope),
-       ivrs: Core.list_ivrs(scope),
-       fax_boxes: Core.list_fax_boxes(scope),
-       conferences: Core.list_conferences(scope),
        try_did: "",
        # nil until something is tried (an empty caller is a private one).
        try_caller: nil,
@@ -162,6 +158,7 @@ defmodule QPBX.Web.Tenant.IncomingRulesLive do
             ivrs={@ivrs}
             fax_boxes={@fax_boxes}
             conferences={@conferences}
+            queues={@queues}
           />
         </div>
 

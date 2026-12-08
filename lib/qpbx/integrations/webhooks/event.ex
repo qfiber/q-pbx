@@ -11,6 +11,7 @@ defmodule QPBX.Integrations.Webhooks.Event do
     FaxReceived,
     FaxSent,
     LimitReached,
+    QueueEvent,
     RecordingReady,
     UsageThresholdReached,
     VoicemailReceived
@@ -18,6 +19,7 @@ defmodule QPBX.Integrations.Webhooks.Event do
 
   @types for(t <- CallEvent.types(), do: "call." <> t) ++
            for(t <- ConferenceEvent.types(), do: "conference." <> t) ++
+           for(t <- QueueEvent.types(), do: "queue." <> t) ++
            ~w(extension.registered extension.unregistered voicemail.received recording.ready
               fax.received fax.sent fax.failed limit.reached usage.threshold_reached)
 
@@ -29,6 +31,7 @@ defmodule QPBX.Integrations.Webhooks.Event do
     do: [
       CallEvent,
       ConferenceEvent,
+      QueueEvent,
       ExtensionRegistration,
       VoicemailReceived,
       RecordingReady,
@@ -43,6 +46,8 @@ defmodule QPBX.Integrations.Webhooks.Event do
 
   def from(%ConferenceEvent{type: t} = e),
     do: {"conference." <> t, e.tenant_id, data(e, [:type])}
+
+  def from(%QueueEvent{type: t} = e), do: {"queue." <> t, e.tenant_id, data(e, [:type])}
 
   def from(%ExtensionRegistration{type: t} = e),
     do: {"extension." <> t, e.tenant_id, data(e, [:type])}

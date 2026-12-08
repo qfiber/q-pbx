@@ -229,6 +229,26 @@ defmodule QPBX.Integrations.WebhooksTest do
     _ = job
   end
 
+  test "a queue event is a webhook type of its own" do
+    e = %QPBX.Events.QueueEvent{
+      type: "abandoned",
+      tenant_id: "t1",
+      queue_id: "q1",
+      queue_name: "Support",
+      call_id: "c1",
+      caller: "0501234567",
+      waited_seconds: 42,
+      at: ~U[2026-12-08 10:00:00Z]
+    }
+
+    assert "queue.abandoned" in Webhooks.Event.types()
+
+    assert {"queue.abandoned", "t1", %{queue_name: "Support", waited_seconds: 42} = data} =
+             Webhooks.Event.from(e)
+
+    refute Map.has_key?(data, :type)
+  end
+
   test "failures are retried with growing pauses; after 24 hours the delivery is dead", %{
     t: t,
     scope: scope,

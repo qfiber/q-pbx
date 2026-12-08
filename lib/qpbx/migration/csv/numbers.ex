@@ -279,6 +279,10 @@ defmodule QPBX.Migration.CSV.Numbers do
             ) ++
             Enum.map(Core.list_fax_boxes(s), &{{"fax_box", String.downcase(&1.name)}, &1.id}) ++
             Enum.flat_map(
+              Core.list_queues(s),
+              &[{{"queue", &1.number}, &1.id}, {{"queue", String.downcase(&1.name)}, &1.id}]
+            ) ++
+            Enum.flat_map(
               Core.list_conferences(s),
               &[
                 {{"conference", &1.number}, &1.id},

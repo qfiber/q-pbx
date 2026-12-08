@@ -97,6 +97,8 @@ defmodule QPBX.Web.ErrorMessages do
       dgettext_noop("errors", "organizations can only add allow entries"),
       dgettext_noop("errors", "the plan allows %{max} IVRs"),
       dgettext_noop("errors", "the plan allows %{max} conference rooms"),
+      dgettext_noop("errors", "the plan allows %{max} queues"),
+      dgettext_noop("errors", "has an agent twice"),
       dgettext_noop("errors", "must differ from the participants' PIN"),
       dgettext_noop("errors", "needs a moderator PIN"),
       dgettext_noop("errors", "the plan allows %{max} extensions"),

@@ -123,6 +123,8 @@ defmodule QPBX.Telephony.Call.Steps do
     flow(member_name(s) ++ Rooms.place(apps, a.room, s.call.media), %{s | conf: conf, action: a})
   end
 
+  def run(%{op: :queue} = a, s), do: QPBX.Telephony.QueueFlow.start(a, s)
+
   def run(%{op: :ivr} = a, s) do
     {apps, ivr} = IvrFlow.start(a, s.tenant_id)
     flow(apps, %{s | ivr: ivr, action: a})

@@ -170,7 +170,7 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `change_did_destination/2`.
 - Destinations (`QPBX.Core.Destination`): where a call can go, kept as three fields on the
   record that points (`<prefix>_type`, `_id`, `_number`). `types/0` (`extension`, `voicemail`
-  straight to an extension's mailbox, `ring_group`, `time_condition`, `ivr`, `conference`,
+  straight to an extension's mailbox, `ring_group`, `time_condition`, `ivr`, `conference`, `queue`,
   `external` E.164, `hangup`; fax boxes join with their task), `validate/3` (the kind, the tenant's own
   record, E.164, unused fields cleared). An empty type means nowhere: refused.
 - Ring groups (tenant scope, `QPBX.Core.RingGroup`): `list_ring_groups/1`,
@@ -180,7 +180,7 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   300) for the group or, one after another, each member (a member's own `ring_seconds` wins);
   `members` an ordered embedded list (`extension` with the tenant's `extension_id`, or
   `external` E.164), and a list given replaces the saved one; `no_answer_*` a destination;
-  optional `number`. Extensions, ring groups and conference rooms share the short numbers
+  optional `number`. Extensions, ring groups, conference rooms and queues share the short numbers
   (`Dialable`: `free/4`, and `used/2` for call parking's numbers): a number taken by one is
   refused for the others. Audit `ring_group.create/update/delete`; `ConfigChanged` kind
   `ring_groups`.
@@ -194,6 +194,13 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   PIN). Audit `conference.create/update/delete` without the PINs; `ConfigChanged` kind
   `conferences`. PINs typed on a phone (rooms, voicemail): `QPBX.Core.Pin` (`put_hash/3`: 4 to
   10 digits, not an obvious one, Argon2; `ok?/2`).
+- Call queues (#34, tenant scope, `QPBX.Core.Queue`, table `queues` under RLS): `list_queues/1`,
+  `get_queue!/2`, `change_queue/2`, `create_queue/3`, `update_queue/4`, `delete_queue/3`; as
+  many as the plan's `max_queues`. `name`, optional `number`, `strategy` (`longest_idle`,
+  `round_robin`, `ring_all`, `fewest_calls`), `ring_seconds` (5 to 120, each offer),
+  `max_wait_seconds` (10 to 7200, or nil: no limit), `wrapup_seconds` (0 to 600), `members` an
+  ordered embedded list of the tenant's `extension_id`s (each once), `overflow_*` a destination
+  (empty: the call ends). Audit `queue.create/update/delete`; `ConfigChanged` kind `queues`.
 - Recording rules (tenant scope, `QPBX.Core.RecordingPolicies`, table `recording_policies`):
   `recording_policies/1` (`%{tenant, extensions, routes}`; the company's default is `never`),
   `set_recording_policy/5` (`tenant`, `extension` or `route`; `always`, `never`, `on_demand`;

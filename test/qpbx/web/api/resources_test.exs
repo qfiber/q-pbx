@@ -706,6 +706,30 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert {204, nil} = api(k, :delete, "/v1/ring-groups/#{id}")
     end
 
+    test "queues: agents in order, change, delete", %{tok: k} do
+      {201, %{"data" => %{"id" => ext}}} =
+        api(k, :post, "/v1/extensions", %{number: "101", name: "Dana"})
+
+      body = %{
+        name: "Support",
+        number: "600",
+        strategy: "round_robin",
+        members: [%{extension_id: ext}],
+        overflow_type: "voicemail",
+        overflow_id: ext
+      }
+
+      assert {201, %{"data" => %{"id" => id, "members" => [%{"extension_id" => ^ext}]}}} =
+               api(k, :post, "/v1/queues", body)
+
+      assert {200, %{"data" => %{"strategy" => "ring_all", "max_wait_seconds" => nil}}} =
+               api(k, :patch, "/v1/queues/#{id}", %{strategy: "ring_all", max_wait_seconds: nil})
+
+      assert {422, _} = api(k, :post, "/v1/queues", %{name: "Clash", number: "101"})
+      assert {200, %{"data" => [_]}} = api(k, :get, "/v1/queues")
+      assert {204, nil} = api(k, :delete, "/v1/queues/#{id}")
+    end
+
     test "conference rooms: PINs set but never returned, change, live control, delete", %{
       tok: k,
       scope: scope
