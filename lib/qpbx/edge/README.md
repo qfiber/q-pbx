@@ -202,7 +202,8 @@ them (TCP and TLS phones reconnect on their own); while it is down nothing rings
 - Registration passwords leave the app only over the JSON-RPC socket (localhost; in a cell the
   cell's network, which must be private or WireGuard); they are in no database view.
 - TLS: `/usr/local/sbin/qpbx-kamailio-tls` writes `tls.cfg` with one SNI profile per tenant
-  certificate; it runs after every certificate change, then `tls.reload`. The key exchange
+  certificate; it runs after every certificate change, then `tls.reload` (only when the
+  certificates or profiles changed: each reload keeps the old OpenSSL contexts in shared memory). The key exchange
   groups (post-quantum X25519MLKEM768 first, classic after) come from Kamailio's own OpenSSL
   config, `/etc/kamailio/openssl.cnf` (`OPENSSL_CONF` in its unit; the TLS module has no option
   for them), from `qpbx_tls_groups`; it covers SIP over TLS both ways.

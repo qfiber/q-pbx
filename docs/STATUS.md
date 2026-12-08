@@ -1701,6 +1701,13 @@ Kamailio gets its real config.
   while waiting, the overflow after the longest wait; the call suite's basic, features,
   parking, ring groups and hints 26/26. Found on the way: `endless_playback` starts its file
   again after a `uuid_break`, so the queue's music is `playback`, started again when it ends.
+- Fixed (2026-12-08, seen in production): Kamailio's shared memory ran low (50 of 256 MB free
+  after 15 upgrades in a day; the "Kamailio is not answering" alert, health `down`). Every
+  upgrade runs `qpbx-tls-reload`, which sent `tls.reload` even with no certificate changed, and
+  each reload keeps the old OpenSSL contexts (about 6 MB in production, 23 MB in the lab). It
+  now reloads Kamailio only when the certificate files or its TLS profiles changed (a sum in
+  `/run`). Production's Kamailio restarted at 0 calls (215 MB used, now 33 MB; its two phones
+  back at once). Lab: unchanged runs and a touched file no reload, a changed file one.
 
 ## Next
 
