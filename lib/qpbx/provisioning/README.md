@@ -1,10 +1,11 @@
 # Provisioning (`QPBX.Provisioning`)
 
 **Purpose:** phones fetch their configuration over HTTPS, built from the database on each
-request (no files on disk). Grandstream first (spec, phase 5); other brands as templates later.
+request (no files on disk). Grandstream phones and adapters, and the Alcatel SP2503G.
 
-**How a phone gets its config:** the phone asks `https://<portal>/prov/cfg<mac>.xml` (the portal's
-own name and certificate; `QPBX.Web.ProvisioningController`). Only a MAC registered on a device
+**How a phone gets its config:** the phone asks `https://<portal>/prov/cfg<mac>.xml` (Grandstream)
+or `https://<portal>/prov/<mac>.cfg` (Alcatel), the portal's own name and certificate
+(`QPBX.Web.ProvisioningController`); the file name picks the format (`format` in the request). Only a MAC registered on a device
 gets one. A device that gets a MAC (`QPBX.Core.Provisioned`) keeps its SIP password encrypted
 (its config must carry it), gets its own fetch password (`prov_secret`, encrypted) and a 7-day
 window in which it may fetch without it: a factory-reset phone knows no password yet. The config
@@ -16,7 +17,8 @@ the new SIP password. Zero touch: DHCP option 66 on the office router set to
 `https://<portal>/prov` points a factory-reset Grandstream at the server.
 
 **Public API:**
-- `fetch(%{mac, password, ip, user_agent, base_url})`: `{:ok, xml}`, `{:error, :not_found}` (no
+- `fetch(%{format, mac, password, ip, user_agent, base_url})` (`format` `:grandstream`, the
+  default, or `:alcatel`): `{:ok, file}`, `{:error, :not_found}` (no
   such MAC, or a device whose SIP password was never kept: its MAC was set before provisioning
   existed) or `{:error, :unauthorized}`.
 - `fetches(scope, device_id, limit \\ 20)`: a device's latest fetches, its organization only;
@@ -66,5 +68,16 @@ first-fetch window, which would then stay open. The time zone is P64
 `customize` with the POSIX rule in P246 (no Arabic on the adapter, so no language). P-values
 read from an HT802's own settings pages (firmware 1.0.43.11), each field's name next to its
 label, port 2's by the same label as port 1's.
+
+An Alcatel SP2503G (`Alcatel`, firmware 1.6.0) gets its own text format (the one Fanvil phones
+use: `<<VOIP CONFIG FILE>>Version:2.0002`, modules, `Name :value` with the name padded to 19),
+with only what Q-PBX manages: account 1 as the device's extension over TLS 1.2 on 5061 (its
+default TLS 1.0 is refused) with SRTP, registering every 2 minutes, `*97` for voicemail, a cell's
+edges as proxy and backup proxy (otherwise the organization's domain as proxy), fetching from
+here with its own password (HTTP Basic), and the time zone (`Time Zone` in quarter hours from
+UTC, summer time from the POSIX rule). Passwords as the phone writes them: `$EP^%39]` and base64.
+It asks for `SP2503.cfg` (the model's file) first; that gets 404 and it goes on. Keys and language
+are not set yet: the phone keeps its own. Names and values read from the phone's exported
+configuration before and after setting each by hand.
 
 **Events:** none yet.

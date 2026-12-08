@@ -1,6 +1,7 @@
 defmodule QPBX.Web.ProvisioningController do
   @moduledoc """
-  `GET /prov/cfg<mac>.xml`: a phone's configuration (`QPBX.Provisioning.fetch/1`). The phone's
+  `GET /prov/cfg<mac>.xml` (Grandstream) or `GET /prov/<mac>.cfg` (Alcatel): a phone's
+  configuration (`QPBX.Provisioning.fetch/1`). The phone's
   password comes as HTTP Basic (over HTTPS); without one, or a wrong one, once its first-fetch
   window is closed: 401 with a challenge, so the phone asks again with it. At most #{30} fetches a
   minute from one address and #{6} for one MAC (429). Any other file name: 404.
@@ -12,12 +13,13 @@ defmodule QPBX.Web.ProvisioningController do
   @per_mac 6
 
   def show(conn, %{"file" => file}) do
-    with [_, mac] <- Regex.run(~r/\Acfg([0-9a-fA-F]{12})\.xml\z/, file),
+    with {format, mac} <- file_name(file),
          mac = String.downcase(mac),
          ip = conn.remote_ip |> :inet.ntoa() |> to_string(),
          {:ok, _} <- RateLimit.hit({:prov_ip, ip}, @per_ip),
          {:ok, _} <- RateLimit.hit({:prov_mac, mac}, @per_mac) do
       req = %{
+        format: format,
         mac: mac,
         password: basic_password(conn),
         ip: ip,
@@ -25,7 +27,7 @@ defmodule QPBX.Web.ProvisioningController do
         base_url: QPBX.Web.Endpoint.url()
       }
 
-      reply(conn, QPBX.Provisioning.fetch(req))
+      reply(conn, format, QPBX.Provisioning.fetch(req))
     else
       {:error, retry_after} when is_integer(retry_after) ->
         conn |> put_resp_header("retry-after", "#{retry_after}") |> send_resp(429, "")
@@ -35,15 +37,29 @@ defmodule QPBX.Web.ProvisioningController do
     end
   end
 
+  defp file_name(file) do
+    case Regex.run(~r/\A(?:cfg([0-9a-fA-F]{12})\.xml|([0-9a-fA-F]{12})\.cfg)\z/, file) do
+      [_, mac] -> {:grandstream, mac}
+      [_, "", mac] -> {:alcatel, mac}
+      nil -> nil
+    end
+  end
+
   # sobelow_skip ["XSS.SendResp"]
-  # The XML is built from the database, every value escaped (QPBX.Provisioning.Grandstream);
-  # nothing from the request is echoed, and it is served as text/xml.
-  defp reply(conn, {:ok, xml}),
+  # The file is built from the database (QPBX.Provisioning.Grandstream escapes every value,
+  # QPBX.Provisioning.Alcatel keeps each on its line); nothing from the request is echoed, and it
+  # is served as XML or plain text.
+  defp reply(conn, format, {:ok, file}),
     do:
       conn
-      |> put_resp_content_type("text/xml")
+      |> content_type(format)
       |> put_resp_header("cache-control", "no-store")
-      |> send_resp(200, xml)
+      |> send_resp(200, file)
+
+  defp reply(conn, _format, error), do: reply(conn, error)
+
+  defp content_type(conn, :alcatel), do: put_resp_content_type(conn, "text/plain")
+  defp content_type(conn, _grandstream), do: put_resp_content_type(conn, "text/xml")
 
   defp reply(conn, {:error, :unauthorized}),
     do:

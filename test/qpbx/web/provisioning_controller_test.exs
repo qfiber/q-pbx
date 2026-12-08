@@ -45,6 +45,17 @@ defmodule QPBX.Web.ProvisioningControllerTest do
     assert get_resp_header(c, "www-authenticate") == [~s(Basic realm="Q-PBX provisioning")]
   end
 
+  test "an Alcatel's <mac>.cfg, as plain text; its model file is not served", %{
+    conn: conn,
+    mac: mac
+  } do
+    c = get(conn, "/prov/#{mac}.cfg")
+    assert c.status == 200
+    assert get_resp_header(c, "content-type") |> hd() =~ "text/plain"
+    assert c.resp_body =~ "<<VOIP CONFIG FILE>>"
+    assert get(build_conn(), "/prov/SP2503.cfg").status == 404
+  end
+
   test "other file names and unknown MACs: 404; too many fetches for one MAC: 429", %{
     conn: conn,
     mac: mac

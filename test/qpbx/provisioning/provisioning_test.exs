@@ -3,6 +3,7 @@ defmodule QPBX.ProvisioningTest do
   import QPBX.Fixtures
   alias QPBX.{Core, Provisioning, Repo}
   alias QPBX.Core.SipCredential
+  alias QPBX.Provisioning.Alcatel
 
   @actor {:system, "test"}
   @base "https://portal.example.test"
@@ -191,5 +192,57 @@ defmodule QPBX.ProvisioningTest do
       do: assert(xml =~ "<P64>GMT0BST,M3.5.0/01:00:00,M10.5.0/02:00:00</P64>")
 
     assert xml =~ "<P1362>ar</P1362>"
+  end
+
+  test "an Alcatel SP2503G's file: the account over TLS 1.2 with SRTP, fetching here, the time zone",
+       %{dev: dev} do
+    t = QPBX.Repo.get!(QPBX.Core.Tenant, dev.tenant_id)
+    Repo.update!(Ecto.Changeset.change(t, timezone: "Asia/Jerusalem"))
+    assert {:ok, cfg} = Provisioning.fetch(req(%{format: :alcatel}))
+    d = Core.provisioning_device("000b82123456")
+    pw = "$EP^%39]" <> Base.encode64(d.password)
+
+    assert String.starts_with?(cfg, "<<VOIP CONFIG FILE>>Version:2.0002")
+    assert String.ends_with?(cfg, "<<END OF FILE>>\n")
+
+    for {k, v} <- [
+          {"SIP1 Register Addr", d.tenant.sip_domain},
+          {"SIP1 Register Port", "5061"},
+          {"SIP1 Register User", "101"},
+          {"SIP1 Register Pswd", pw},
+          {"SIP1 Proxy Pswd", pw},
+          {"SIP1 Register TTL", "120"},
+          {"SIP1 Transport", "3"},
+          {"SIP1 TLS Version", "2"},
+          {"SIP1 Media Crypto", "2"},
+          {"SIP1 MWI Num", "*97"},
+          {"Download Server IP", @base <> "/prov"},
+          {"Download Password", "$EP^%39]" <> Base.encode64(d.device.prov_secret)}
+        ],
+        do: assert(cfg =~ String.pad_trailing(k, 19) <> ":" <> v <> "\n", "#{k} should be #{v}")
+
+    # Israel: UTC+2 (8 quarter hours); summer time from the Friday before the last Sunday of
+    # March (the POSIX rule's Thursday at 26:00) to the last Sunday of October.
+    if File.exists?("/usr/share/zoneinfo/Asia/Jerusalem") do
+      for {k, v} <- [
+            {"Time Zone", "8"},
+            {"Time Zone Name", "UTC+2"},
+            {"Enable DST", "1"},
+            {"DST Start Mon", "3"},
+            {"DST Start Week", "4"},
+            {"DST Start Wday", "5"},
+            {"DST Start Hour", "2"},
+            {"DST End Mon", "10"},
+            {"DST End Week", "5"},
+            {"DST End Wday", "0"},
+            {"DST End Hour", "2"}
+          ],
+          do: assert(cfg =~ String.pad_trailing(k, 19) <> ":" <> v <> "\n", "#{k} should be #{v}")
+    end
+
+    # West of UTC, and a zone without summer time.
+    assert {"Time Zone", "-20"} in Alcatel.time("America/New_York")
+    assert {"Enable DST", "0"} in Alcatel.time("Asia/Kolkata")
+    assert {"Time Zone Name", "UTC+5:30"} in Alcatel.time("Asia/Kolkata")
   end
 end

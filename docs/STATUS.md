@@ -1622,6 +1622,9 @@ Kamailio gets its real config.
   carrier's leg answered at once, the caller connected 4 s later after a 4-second recording, the
   call records keeping both answer times.
 - A company's own email server (#17, D-12, 2026-12-08): see D-12 below.
+- Alcatel SP2503G provisioning (2026-12-08): `/prov/<mac>.cfg` in the phone's own text format
+  (account over TLS 1.2 with SRTP, voicemail, fetching with its own password, time zone), from
+  the phone's exported configuration before and after each setting. Keys and language not yet.
 - CI's tests on 4 partitions showed three tests that depended on timing, fixed (2026-12-08): the
   leader takeover test (the application's leader, restarted by its supervisor, could win the
   election; now taken out with `terminate_child`) and two live-call pages expecting an exact

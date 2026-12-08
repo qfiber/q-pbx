@@ -12,11 +12,16 @@ defmodule QPBX.Provisioning do
   import Ecto.Query
   alias QPBX.Core
   alias QPBX.Core.Scope
-  alias QPBX.Provisioning.{Grandstream, Log}
+  alias QPBX.Provisioning.{Alcatel, Grandstream, Log}
   alias QPBX.Repo
 
-  @typedoc "A fetch: the MAC asked for, the password sent (nil: none), and where it came from."
+  @typedoc """
+  A fetch: the MAC asked for, the file's format (`:grandstream` for `cfg<mac>.xml`, `:alcatel`
+  for `<mac>.cfg`; Grandstream when left out), the password sent (nil: none), and where it came
+  from.
+  """
   @type request :: %{
+          optional(:format) => :grandstream | :alcatel,
           mac: String.t(),
           password: String.t() | nil,
           ip: String.t() | nil,
@@ -25,7 +30,7 @@ defmodule QPBX.Provisioning do
         }
 
   @doc """
-  The configuration for a fetch: `{:ok, xml}`, `{:error, :not_found}` (no such MAC, or a device
+  The configuration for a fetch: `{:ok, file}`, `{:error, :not_found}` (no such MAC, or a device
   whose SIP password was never kept) or `{:error, :unauthorized}` (no or a wrong fetch password
   once the first-fetch window is closed).
   """
@@ -45,10 +50,10 @@ defmodule QPBX.Provisioning do
       is_binary(req.password) and
           Plug.Crypto.secure_compare(req.password, d.device.prov_secret || "") ->
         :ok = Core.provisioning_confirmed(d.device)
-        {{:ok, Grandstream.config(d, req.base_url)}, "ok"}
+        {{:ok, render(d, req)}, "ok"}
 
       is_nil(req.password) and Core.provisioning_first_fetch?(d.device) ->
-        {{:ok, Grandstream.config(d, req.base_url)}, "first_fetch"}
+        {{:ok, render(d, req)}, "first_fetch"}
 
       is_nil(req.password) ->
         {{:error, :unauthorized}, "password_needed"}
@@ -57,6 +62,9 @@ defmodule QPBX.Provisioning do
         {{:error, :unauthorized}, "wrong_password"}
     end
   end
+
+  defp render(d, %{format: :alcatel} = req), do: Alcatel.config(d, req.base_url)
+  defp render(d, req), do: Grandstream.config(d, req.base_url)
 
   defp log(d, req, outcome) do
     Repo.insert!(%Log{
