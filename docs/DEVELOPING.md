@@ -84,7 +84,7 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 | `mix setup` | Deps, database, assets |
 | `mix phx.server` | Run the app on localhost:4000 |
 | `mix test` | Test suite |
-| `mix precommit` | Compile with warnings as errors, format, Credo strict, tests |
+| `mix precommit` | Compile with warnings as errors, format, Credo strict, Sobelow, tests |
 | `mix run -e 'QPBX.Release.create_platform_admin("you@example.com", "You")'` | Dev: first platform admin; prints its setup link (prod: `bin/qpbx eval '...'`) |
 | `mix dialyzer` | Dialyzer (PLT cached in `priv/plts/`) |
 | `qpbx rpc 'QPBX.Release.media_servers()'` / `qpbx rpc 'QPBX.Release.media_drain("<host>", true)'` (on an app server) | A cell's media servers (drained, connected); drain one before maintenance (its calls go on, new ones go elsewhere), `false` to put it back |

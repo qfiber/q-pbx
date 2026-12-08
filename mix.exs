@@ -109,6 +109,7 @@ defmodule QPBX.MixProject do
         "deps.unlock --unused",
         "format",
         "credo --strict",
+        "sobelow --config",
         "test --warnings-as-errors"
       ]
     ]

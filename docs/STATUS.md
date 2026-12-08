@@ -1640,7 +1640,7 @@ Kamailio gets its real config.
   SHA-1 are sent, padding on; no answer within 3 s lets the password through and is logged.
   Lab: from the lab server, two common passwords found and a random one not (three lookups in
   0.56 s), the changeset refusing one. Sobelow's weak-hash finding on the SHA-1 skipped with its reason (it failed
-  CI until the next commit).
+  CI until the next commit); `mix precommit` now runs Sobelow too.
 - CI green again (2026-12-08): Sobelow flagged `String.to_atom` in `Core.Cluster.connect/0`
   (cells step 6, 2026-12-07), failing every CI run since; the names come from the
   installation's configuration, never a request, so the finding is skipped with its reason.
