@@ -391,7 +391,7 @@ Provisioning arrives in phase 5. Until then, phones are pointed at Q-PBX by hand
 - A device is registered by MAC address and assigned to an extension (or several lines) in the portal.
 - Phones fetch config over HTTPS from `provisioning.pbx.qfiber.co.il/<mac>.xml`, generated on request from the database. No files on disk.
 - Security: per-device credentials or client certificates, MAC must be pre-registered, rate-limited, every fetch logged.
-- Zero-touch through Grandstream's GDMS redirect service, or DHCP option 66 on the customer LAN.
+- Zero-touch through DHCP option 66 on the customer LAN. Not through Grandstream's GDMS redirect service (dropped 2026-12-08).
 - Templates per model control BLF keys, line keys, time zone, language, ringtones, firmware version and fax settings for ATAs.
 - Changes push to the phone with a SIP NOTIFY (check-sync), so it reloads without a reboot when the model supports it.
 
@@ -691,7 +691,7 @@ Version 1.0 is phases 1 to 4 and ends with one real tenant migrated from FreePBX
    - AppArmor profiles moved to enforce mode; load test.
    - *Done when:* a full call path (DID, time condition, IVR, ring group, recording) works and appears correctly in CDRs and webhooks, 20 consecutive 5-page faxes each way succeed, a Meow mobile app killed in the background rings within 3 seconds, and one real tenant imported from FreePBX has run in production for two weeks without a critical alert.
 5. **Grandstream provisioning**
-   - Device templates, HTTPS provisioning, GDMS zero-touch, HT8xx fax templates.
+   - Device templates, HTTPS provisioning, zero-touch through DHCP option 66, HT8xx fax templates.
    - Other brands as users bring their phones: Alcatel and Yealink next (Yealink RPS zero-touch), then Fanvil and Polycom (decided 2026-12-03). Cisco desk phones on multiplatform firmware (the 9800
      and 8800 series) when a user brings them (asked for 2026-12-03).
    - *Done when:* a factory-reset Grandstream phone provisions itself with no manual steps.

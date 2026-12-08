@@ -1614,8 +1614,8 @@ Open work is tracked on GitHub: issues, milestones and the project board
 - Cells for 100,000 devices (`docs/CLUSTER.md`): milestones "Cells 1" to "Cells 4", issues #1 to
   #11; next is #1 and #2, the measurements.
 - Version 1.0: our own voice prompts (#12), then the first public release on GitHub; the HT802
-  fax test (#13), zero touch (#15), a real registration-based carrier (#16).
-- Later: per-tenant SMTP (#17), breached-password checks (#18), queues and conference rooms
+  fax test (#13), a real registration-based carrier (#16).
+- Later: the DHCP option 66 test of zero touch (#15, by someone with a router that sends it), per-tenant SMTP (#17), breached-password checks (#18), queues and conference rooms
   (#19), email to fax (#20), call paths and reports (#21), the spec's later additions (#22).
 
 ## Phase 5 task breakdown (approved 2026-12-04)
@@ -1623,7 +1623,7 @@ Open work is tracked on GitHub: issues, milestones and the project board
 From `docs/SPEC.md`, phase 5 (Grandstream provisioning). Done when a factory-reset Grandstream
 phone provisions itself with no manual steps. Decided 2026-12-04: a device with a MAC keeps its
 SIP password encrypted (the config must carry it; others stay hash-only); zero touch through
-both GDMS redirect and DHCP option 66 (no GDMS account yet).
+DHCP option 66 (GDMS redirect dropped 2026-12-08).
 
 | # | Task | Tests / done when |
 | --- | --- | --- |
@@ -1755,7 +1755,7 @@ part of the spec's numbered phases; it runs when scheduled.
 | D-10 | ~~Runtime validation messages~~ | Done 2026-12-03: the plan and tenant messages built at runtime ("unknown feature x", "unknown limit x", "x must be true or false", "x must be a non-negative integer or null") use bindings and are translated (a test reads one in Arabic). Messages that only the API, health checks and CSV reports show stay English |
 | D-11 | ~~Unused SIP credential API~~ | Done 2026-12-03: `list_sip_credentials`, `create_sip_credential`, `reset_sip_password` and `delete_sip_credential` removed; their tests (hash only, two tenants, reset and delete, Kamailio's views) now go through devices |
 | D-12 | Per-tenant SMTP (#17) | The spec lists it for 1.0; deferred until a tenant asks (decided 2026-11-27) |
-| D-13 | Zero touch provisioning (#15) | From 5-4 (moved 2026-12-04): GDMS redirect (needs a GDMS account), and a factory-reset GRP2612G coming up through DHCP option 66 (the office router, a Cudy WR3000, has no field for it on its stock firmware). Already done: option 66 in the setup guide, a new password reopening the first-fetch window |
+| D-13 | Zero touch provisioning (#15) | From 5-4 (moved 2026-12-04). GDMS redirect dropped (2026-12-08). Left, for later and for someone with a router that sends DHCP option 66: a factory-reset GRP2612G coming up through it (the office router, a Cudy WR3000, has no field for it on its stock firmware). Already done: option 66 in the setup guide, a new password reopening the first-fetch window |
 
 ## Phase 2 task breakdown (proposed 2026-11-27)
 

@@ -2,6 +2,15 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-08: Zero touch through DHCP option 66 only, no GDMS
+
+What: a factory-reset Grandstream finds Q-PBX through DHCP option 66 on the office network.
+Grandstream's GDMS redirect is not used, and the QR code for third-party apps is dropped too.
+Why: the owner's choice. GDMS needs an account with Grandstream and keeping MACs in step with
+it; no third-party app in use reads a QR code (Meow has its own setup code).
+Rejected: GDMS redirect, which works behind any router (kept out: an outside account and
+dependency for something option 66 covers).
+
 ## 2026-12-08: Failed logins for unknown users and from allowlisted addresses ban a port only
 
 What: in Kamailio, failed logins for a login that does not exist in the tenant, and every
