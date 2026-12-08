@@ -83,7 +83,7 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 | --- | --- |
 | `mix setup` | Deps, database, assets |
 | `mix phx.server` | Run the app on localhost:4000 |
-| `mix test` | Test suite |
+| `scripts/test.sh` | Test suite in 4 partitions side by side, each with its own database (about 40 s; `mix precommit` uses it); `mix test` runs it in one (about 75 s), and for one file |
 | `mix precommit` | Compile with warnings as errors, format, Credo strict, Sobelow, tests |
 | `mix run -e 'QPBX.Release.create_platform_admin("you@example.com", "You")'` | Dev: first platform admin; prints its setup link (prod: `bin/qpbx eval '...'`) |
 | `mix dialyzer` | Dialyzer (PLT cached in `priv/plts/`) |
@@ -92,7 +92,7 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 | `scripts/check_boundary_enforced.sh` | Proves a cross-boundary reference fails the build |
 | `cd fwd && go test ./...` | `qpbx-fwd` unit tests |
 | `fwd/integration_test.sh` | `qpbx-fwd` against real nftables in a Debian 13 container |
-| `packaging/app/build-in-container.sh` | App, `qpbx-fwd` and `qpbx-sounds` (English voice prompts) `.deb` packages into `out/` (Debian 13 image) |
+| `packaging/app/build-in-container.sh` | App, `qpbx-fwd` and `qpbx-sounds` (English voice prompts) `.deb` packages into `out/` (Debian 13 image; downloads and compiled dependencies kept in the podman volume `qpbx-build-cache`, about 35 s warm; `QPBX_BUILD_CACHE=0` builds from nothing) |
 | `packaging/release/build-bundle.sh <version> [gpg key]` | The release bundle from `out/` (packages, playbook, collections), signed, and `install.sh` with the release key, into `out/release/` |
 | `sudo bash install.sh [--answers FILE] [--yes] [--bundle FILE --key FILE] [--source URL] [--restore [--time T]]` (on a server) | Installs Q-PBX on a fresh Debian 13 server from a release; run again to repair; `--restore` rebuilds a server from its backups instead |
 | `sudo qpbx upgrade [--version TAG] [--drain MIN]` / `qpbx rollback` / `qpbx status` / `qpbx restore [--time T]` (on a server set up by the installer) | Upgrade with guards, a snapshot, health checks and automatic rollback; back by hand; version and newest release; the data back from the backups (latest or a point in time) |
@@ -193,10 +193,12 @@ The full standard, the list of shared pieces to reuse and the cleanup roadmap ar
 
 GitHub Actions: `.github/workflows/ci.yml` runs every check above on pushes and pull requests;
 `.github/workflows/packages.yml` builds the `.deb` packages as downloadable artifacts;
-`.github/workflows/calls.yml` runs the call tests (`ci/calls/test.sh`) with the packages built
-from the commit (FreeSWITCH from a cache keyed on `packaging/freeswitch/`). A push that changes
-only Markdown files (plan, spec, status, READMEs) runs none of them. The call tests (about 20
-minutes) are also skipped when a change touches only the portal's pages
+`.github/workflows/calls.yml` builds the packages from the commit once (FreeSWITCH from a cache
+keyed on `packaging/freeswitch/`), then runs the call tests (`ci/calls/test.sh`) in three shards
+side by side, each against its own fresh server (`QPBX_CALLS_ONLY`, a section's needs included;
+only the fax shard sets up the fax peer). Dialyzer runs in its own job beside the tests. A push
+that changes only Markdown files (plan, spec, status, READMEs) runs none of them. The call tests
+are also skipped when a change touches only the portal's pages
 (`lib/qpbx/web/live/`, `lib/qpbx/web/components/`), assets, translations, unit tests, lab
 scripts or docs; the API stays in, since the suite sets everything up through `/v1`.
 

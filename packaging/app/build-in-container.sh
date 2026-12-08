@@ -21,6 +21,10 @@ skip_sounds=0
 # checkout has uncommitted changes.
 revision=$(git -C "$root" rev-parse --short=7 HEAD 2>/dev/null || echo unknown)
 [[ -n $(git -C "$root" status --porcelain 2>/dev/null) ]] && revision="$revision-modified"
-"$engine" run --rm -e QPBX_SKIP_SOUNDS=$skip_sounds -e QPBX_REVISION="$revision" -v "$src:/src:ro,Z" -v "$dst:/out:Z" "$image" \
+# A named volume keeps downloads and compiled dependencies between local builds (packaging/app/
+# build.sh); QPBX_BUILD_CACHE=0 builds from nothing, as CI does.
+cache=()
+[[ ${QPBX_BUILD_CACHE:-1} == 1 ]] && cache=(-v qpbx-build-cache:/cache:Z)
+"$engine" run --rm "${cache[@]}" -e QPBX_SKIP_SOUNDS=$skip_sounds -e QPBX_REVISION="$revision" -v "$src:/src:ro,Z" -v "$dst:/out:Z" "$image" \
   bash /src/packaging/app/build.sh
 cp "$dst"/*.deb "$out/"

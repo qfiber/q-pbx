@@ -41,7 +41,9 @@ if "--only" in ARGS:
     del ARGS[i:i + 2]
 SECTIONS = ["basic", "outbound", "dialrules", "inbound", "incoming", "ringgroups", "timeconditions", "ivr", "features",
             "parking", "recording", "records", "hints", "trace", "fax", "push", "tls"]
-NEEDS = {"hints": ["outbound"], "records": ["basic", "outbound", "dialrules", "inbound"], "trace": ["basic"]}
+# basic creates extension 105, which ring groups and IVRs dial.
+NEEDS = {"hints": ["outbound"], "records": ["basic", "outbound", "dialrules", "inbound"], "trace": ["basic"],
+         "ringgroups": ["basic"], "ivr": ["basic"]}
 SELECTED = set(ONLY.split(",")) if ONLY else set(SECTIONS)
 unknown = SELECTED - set(SECTIONS)
 if unknown:

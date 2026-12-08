@@ -110,7 +110,7 @@ defmodule QPBX.MixProject do
         "format",
         "credo --strict",
         "sobelow --config",
-        "test --warnings-as-errors"
+        "cmd scripts/test.sh --warnings-as-errors"
       ]
     ]
   end

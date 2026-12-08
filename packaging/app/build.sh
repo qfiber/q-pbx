@@ -8,6 +8,13 @@ apt-get -qq update && apt-get -qq install -y --no-install-recommends git build-e
 
 cp -a /src/. /build/
 cd /build
+# A cache volume at /cache (local builds, build-in-container.sh): downloads and compiled
+# dependencies kept between builds; the app itself is still compiled from the copied sources.
+if [[ -d /cache ]]; then
+  mkdir -p /cache/deps /cache/_build /cache/mix /cache/hex /cache/go
+  ln -s /cache/deps deps && ln -s /cache/_build _build
+  export MIX_HOME=/cache/mix HEX_HOME=/cache/hex GOCACHE=/cache/go/build GOMODCACHE=/cache/go/mod
+fi
 mix local.hex --force >/dev/null && mix local.rebar --force >/dev/null
 mix deps.get --only prod
 mix compile
@@ -31,7 +38,13 @@ CTL
 dpkg-deb --build --root-owner-group "$stage" "/out/qpbx_${version}_amd64.deb" >/dev/null
 
 # qpbx-fwd: static Go binary.
-curl -fsSL https://go.dev/dl/go1.24.13.linux-amd64.tar.gz | tar -C /usr/local -xz
+go=go1.24.13
+if [[ -d /cache ]]; then
+  [[ -x /cache/go/$go/bin/go ]] || { mkdir -p /cache/go/$go && curl -fsSL https://go.dev/dl/$go.linux-amd64.tar.gz | tar -C /cache/go/$go --strip-components=1 -xz; }
+  ln -s /cache/go/$go /usr/local/go
+else
+  curl -fsSL https://go.dev/dl/$go.linux-amd64.tar.gz | tar -C /usr/local -xz
+fi
 (cd /build/fwd && CGO_ENABLED=0 /usr/local/go/bin/go build -trimpath -ldflags "-s -w" -o /tmp/qpbx-fwd .)
 fstage=/stage/fwd && mkdir -p $fstage/usr/sbin $fstage/DEBIAN
 install -m 0755 /tmp/qpbx-fwd $fstage/usr/sbin/qpbx-fwd

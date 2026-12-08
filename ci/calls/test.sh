@@ -5,6 +5,7 @@
 # Needs podman, ansible-core with the collections in ansible/requirements.yml, and the
 # packages in out/ (app, qpbx-fwd, qpbx-sounds, qpbx-freeswitch).
 # On failure the services' logs go to ci/calls/logs/. KEEP=1 leaves the container running.
+# QPBX_CALLS_ONLY=a,b runs only those sections (CI's shards); the fax peer only with fax.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
@@ -32,6 +33,7 @@ podman network create "$net" >/dev/null
 # Privileged and with systemd: nftables, the services' sandboxing and FreeSWITCH need it.
 podman run -d --name "$name" --network "$net" --privileged --systemd=always -p 127.0.0.1:2222:22 qpbx-ci-server >/dev/null
 podman run -d --name "$peer" --network "$net" --privileged --systemd=always -p 127.0.0.1:2223:22 qpbx-ci-server >/dev/null
+# shortcut: the peer container starts in every shard (cheap); only its playbook is skipped.
 for c in "$name" "$peer"; do
   for _ in $(seq 30); do podman exec "$c" systemctl is-system-running 2>/dev/null | grep -qE "running|degraded" && break; sleep 1; done
   podman cp "$work/key.pub" "$c:/home/debian/.ssh/authorized_keys"
@@ -44,7 +46,9 @@ server_ip=$(ip_of "$name") && peer_ip=$(ip_of "$peer")
 ssh_opts=(-p 2222 -i "$work/key" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR)
 status=0
 (cd "$root/ansible" && QPBX_CI_KEY="$work/key" ANSIBLE_DEPRECATION_WARNINGS=False ansible-playbook -i inventories/ci site.yml -e "@$work/vars.json") || status=$?
-if [[ $status == 0 ]]; then
+fax=1
+[[ -z ${QPBX_CALLS_ONLY:-} || ,$QPBX_CALLS_ONLY, == *,fax,* ]] || fax=0
+if [[ $status == 0 && $fax == 1 ]]; then
   (cd "$root/ansible" && QPBX_CI_KEY="$work/key" ANSIBLE_DEPRECATION_WARNINGS=False ansible-playbook -i inventories/ci fax-peer.yml \
     -e "fax_peer_ip=$peer_ip" -e "fax_peer_server_ip=$server_ip") || status=$?
 fi

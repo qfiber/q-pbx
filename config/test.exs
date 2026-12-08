@@ -17,7 +17,9 @@ config :qpbx, QPBX.Repo,
   hostname: "localhost",
   database: "qpbx_test#{System.get_env("MIX_TEST_PARTITION")}",
   pool: Ecto.Adapters.SQL.Sandbox,
-  pool_size: System.schedulers_online() * 2
+  # Partitions (scripts/test.sh) run side by side and share PostgreSQL's 100 connections.
+  pool_size:
+    if(System.get_env("MIX_TEST_PARTITION"), do: 12, else: System.schedulers_online() * 2)
 
 # We don't run a server during test. If one is required,
 # you can enable the server option below.

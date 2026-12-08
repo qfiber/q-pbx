@@ -2,6 +2,17 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-08: Shorter test runs: partitions locally, shards in CI
+
+What: the unit tests run in 4 partitions (`scripts/test.sh`), each with its own database; the
+call suite in CI runs in three shards, each on its own fresh server, from packages built once.
+Why: most of a change's time was spent waiting: 74 s of unit tests (73 files cannot run async)
+and a call-test job of about 18 minutes, one section after another on one server.
+Rejected: more partitions (6 and 8 were no faster: the slowest file, `ESLTest`, sets the floor);
+making the sync test files async (they share global state on purpose: the telephony cache,
+the leader, named processes); a shard per section (each shard pays about 5 minutes to install
+a server).
+
 ## 2026-12-08: Conference rooms: one static profile, the role chosen by the PIN typed
 
 What: #32. FreeSWITCH gets one `conference.conf` profile (`qpbx`) for every tenant from Ansible;

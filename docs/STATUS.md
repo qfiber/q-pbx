@@ -1622,6 +1622,11 @@ Kamailio gets its real config.
   carrier's leg answered at once, the caller connected 4 s later after a 4-second recording, the
   call records keeping both answer times.
 - A company's own email server (#17, D-12, 2026-12-08): see D-12 below.
+- Shorter waits for tests and CI (2026-12-08): `scripts/test.sh` runs the suite in 4 partitions
+  (74 s to 37 s; `mix precommit` uses it, 43 s in all); local package builds keep a cache volume
+  (78 s to 35 s); CI's Dialyzer runs in its own job beside the tests; the call suite is built
+  once and runs in three shards on their own servers (it was one job of about 18 minutes). Also
+  the two-factor fixture now enables with the current window's code.
 - Conference rooms 1 (#32, 2026-12-08): mod_conference back in our FreeSWITCH build, one
   static profile (`conference.conf`) and the Callie conference prompts in `qpbx-sounds`
   (1.0.53-2). Rooms in Core (`conferences`, RLS; plan limit `max_conferences`): a number, a

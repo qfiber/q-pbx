@@ -67,7 +67,7 @@ defmodule QPBX.Fixtures do
   """
   def totp_enabled(account) do
     secret = QPBX.Core.new_totp_secret()
-    {:ok, account} = QPBX.Core.enable_totp(account, secret, totp_code(secret, -1))
+    {:ok, account} = QPBX.Core.enable_totp(account, secret, totp_code(secret))
     change = Ecto.Changeset.change(account, totp_last_used_at: ~U[2000-01-01 00:00:00Z])
     {QPBX.Repo.update!(change), secret}
   end

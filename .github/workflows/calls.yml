@@ -3,6 +3,8 @@ name: Call tests
 # SIPp against a real Kamailio, FreeSWITCH and app, installed by the playbook into a Debian 13
 # container (ci/calls/). Spec: register, internal call, inbound number, outbound with limits and
 # failover, voicemail, two tenants with the same extension numbers.
+# The packages are built once; the suite then runs in three shards side by side, each against
+# its own fresh server (QPBX_CALLS_ONLY; a section's needs run with it).
 
 # Skipped when a change touches only what no call goes through: docs, the portal's pages and
 # their assets and translations, unit tests and lab scripts (ci.yml still runs those). The API
@@ -27,9 +29,9 @@ permissions:
   contents: read
 
 jobs:
-  calls:
+  packages:
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       # FreeSWITCH takes about 10 minutes to build: rebuilt only when its packaging changes.
@@ -41,15 +43,40 @@ jobs:
       - if: steps.fs-cache.outputs.cache-hit != 'true'
         run: packaging/freeswitch/build-in-container.sh
       - run: packaging/app/build-in-container.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: out/*.deb
+          retention-days: 1
+
+  calls:
+    needs: packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        sections:
+          - basic,outbound,dialrules,inbound,incoming,records,hints,trace,tls
+          - ringgroups,timeconditions,ivr,features,parking,recording
+          - fax,push
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: out
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install ansible-core netaddr
       - run: ansible-galaxy collection install -r ansible/requirements.yml
       - run: ci/calls/test.sh
+        env:
+          QPBX_CALLS_ONLY: ${{ matrix.sections }}
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: call-test-logs
+          name: call-test-logs-${{ strategy.job-index }}
           path: ci/calls/logs/
           if-no-files-found: ignore

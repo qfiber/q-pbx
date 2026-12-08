@@ -44,7 +44,6 @@ jobs:
           path: |
             deps
             _build
-            priv/plts
           key: mix-${{ runner.os }}-${{ env.OTP_VERSION }}-${{ env.ELIXIR_VERSION }}-${{ hashFiles('mix.lock') }}
           restore-keys: mix-${{ runner.os }}-${{ env.OTP_VERSION }}-${{ env.ELIXIR_VERSION }}-
       - run: mix deps.get
@@ -55,13 +54,35 @@ jobs:
         run: mix sobelow --config
       - name: Boundary violations fail the build
         run: scripts/check_boundary_enforced.sh
-      - run: mix test --warnings-as-errors
+      - name: Tests (4 partitions side by side, scripts/test.sh)
+        run: scripts/test.sh --warnings-as-errors
       - name: Module README updated with its public API
         if: github.event_name == 'pull_request'
         run: scripts/check_module_docs.sh "origin/${{ github.base_ref }}"
       - run: scripts/test/module_docs_test.sh
       - name: Translations complete, no fuzzy guesses
         run: scripts/check_translations.sh
+
+  # Its own job so it runs beside the tests (about 100 s each); its own cache keeps the PLTs.
+  dialyzer:
+    runs-on: ubuntu-24.04
+    env:
+      MIX_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: ${{ env.OTP_VERSION }}
+          elixir-version: ${{ env.ELIXIR_VERSION }}
+      - uses: actions/cache@v4
+        with:
+          path: |
+            deps
+            _build
+            priv/plts
+          key: dialyzer-${{ runner.os }}-${{ env.OTP_VERSION }}-${{ env.ELIXIR_VERSION }}-${{ hashFiles('mix.lock') }}
+          restore-keys: dialyzer-${{ runner.os }}-${{ env.OTP_VERSION }}-${{ env.ELIXIR_VERSION }}-
+      - run: mix deps.get
       - run: mix dialyzer --format github
 
   fwd:
