@@ -27,6 +27,8 @@ defmodule QPBX.Telephony.ESLTest do
   test "call outcomes" do
     assert Call.outcome(%{"variable_originate_disposition" => "SUCCESS"}) == :answered
     assert Call.outcome(%{"variable_originate_disposition" => "USER_BUSY"}) == :busy
+    # Answered and hung up during the recording before connecting (#29): busy, not a failure.
+    assert Call.outcome(%{"variable_originate_disposition" => "NORMAL_CLEARING"}) == :busy
     assert Call.outcome(%{"variable_originate_disposition" => "NO_ANSWER"}) == :no_answer
 
     assert Call.outcome(%{"variable_originate_disposition" => "USER_NOT_REGISTERED"}) ==

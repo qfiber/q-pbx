@@ -1620,7 +1620,8 @@ Kamailio gets its real config.
   hears ringing meanwhile). Set on the extension's page or with `announce_prompt_id` in the API;
   not played on its forwarded or follow-me calls. Lab (`lab/done-when/announce.py`) 7/7: the
   carrier's leg answered at once, the caller connected 4 s later after a 4-second recording, the
-  call records keeping both answer times.
+  call records keeping both answer times. On production (pre.45): the called party hanging up
+  during the recording now gives the caller busy, not a server error (503).
 
 ## Next
 

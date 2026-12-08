@@ -322,7 +322,9 @@ extension's behalf). The call step adds `group_confirm_key=exec` and
 shared with the duration limit): FreeSWITCH answers the carrier's leg, plays the file to it, then
 bridges, so the caller hears ringing until then. The file is `Prompts.play_file/2`, a plain copy
 like the hold music's (`prompt-<id>.<format>`) removed with the prompt; a prompt not the
-tenant's or deleted plays nothing.
+tenant's or deleted plays nothing. The called party hanging up during it ends the originate with
+`NORMAL_CLEARING`, which `Call.outcome/1` counts as busy (no other trunk tried, the caller gets
+486), not as a carrier failure.
 
 **Recording (`Call.Recorder`, `Recordings`, 4-7):** when a dial starts, the rule for it is
 settled (only with the plan's `recording` feature; route rules from `trunk_call.route_id`).

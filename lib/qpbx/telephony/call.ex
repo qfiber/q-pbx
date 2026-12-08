@@ -224,6 +224,11 @@ defmodule QPBX.Telephony.Call do
       d when d in ["USER_BUSY", "CALL_REJECTED", "BUSY"] ->
         :busy
 
+      # Answered, then hung up before the bridge: during the recording played first (#29). A
+      # refusal, not a carrier failure (no other trunk is tried, the caller hears busy).
+      "NORMAL_CLEARING" ->
+        :busy
+
       d
       when d in [
              "NO_ANSWER",
