@@ -243,4 +243,4 @@ its tests; tick it off here when it lands.
    file).
 9. [x] **Security audit** against ASVS 5.0 level 2 (2026-12-03): five areas read in parallel,
    every finding checked against the code; the fixes are listed in `docs/STATUS.md`. Checking
-   new passwords against breached ones (ASVS 6.2.4, 6.2.12) is left to an outside provider later.
+   new passwords against breached ones (ASVS 6.2.4, 6.2.12) followed on 2026-12-08 (#18).

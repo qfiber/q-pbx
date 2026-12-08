@@ -1622,6 +1622,12 @@ Kamailio gets its real config.
   carrier's leg answered at once, the caller connected 4 s later after a 4-second recording, the
   call records keeping both answer times.
 - A company's own email server (#17, D-12, 2026-12-08): see D-12 below.
+- Breached passwords refused (#18, 2026-12-08): a new password (setup link, changing one's
+  own) that is in a known breach gets "has appeared in a data breach; choose another" (ASVS
+  6.2.4, 6.2.12). Have I Been Pwned's range API: only the first 5 characters of the password's
+  SHA-1 are sent, padding on; no answer within 3 s lets the password through and is logged.
+  Lab: from the lab server, two common passwords found and a random one not (three lookups in
+  0.56 s), the changeset refusing one.
 - CI green again (2026-12-08): Sobelow flagged `String.to_atom` in `Core.Cluster.connect/0`
   (cells step 6, 2026-12-07), failing every CI run since; the names come from the
   installation's configuration, never a request, so the finding is skipped with its reason.
@@ -1645,7 +1651,7 @@ Open work is tracked on GitHub: issues, milestones and the project board
   #11; Cells 1 to 3 done (2026-12-07); Cells 4 open (#8 to #11, #31).
 - Version 1.0: our own voice prompts (#12), then the first public release on GitHub; the HT802
   fax test (#13), a real registration-based carrier (#16).
-- Later: the DHCP option 66 test of zero touch (#15, by someone with a router that sends it), breached-password checks (#18), queues and conference rooms
+- Later: the DHCP option 66 test of zero touch (#15, by someone with a router that sends it), queues and conference rooms
   (#19), email to fax (#20), call paths and reports (#21), the spec's later additions (#22).
 
 ## Phase 5 task breakdown (approved 2026-12-04)

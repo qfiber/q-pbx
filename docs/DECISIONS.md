@@ -2,6 +2,18 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-08: Breached passwords: Have I Been Pwned's range API, letting through on failure
+
+What: #18. A new password is looked up in Pwned Passwords before it is saved and refused when
+it is there. Only the first 5 hex characters of its SHA-1 are sent (k-anonymity), with padding
+so the answer's size says nothing; the lookup runs once, on save, after the other checks.
+Why: ASVS 6.2.4 and 6.2.12 ask for it; the service is free, needs no key and is the one the
+standard names. An outage or a blocked network (3 s) lets the password through and logs it, as
+the outside captchas do: setting a password must not depend on another company.
+Rejected: a downloaded list on the server (tens of GB, kept current by hand); refusing when the
+service does not answer; a platform setting to turn it off (none asked; the config has
+`enabled: false`).
+
 ## 2026-12-08: Sign-in proof of work: 500,000 by default, and with a captcha if asked
 
 What: the built-in proof of work searches up to 500,000 numbers by default (was 60,000), about a

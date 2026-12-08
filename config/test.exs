@@ -63,6 +63,7 @@ config :qpbx, QPBX.Firewall,
 
 # Tests of the login flow skip the human check; the captcha tests enable it themselves.
 config :qpbx, QPBX.Web.Captcha, provider: :none
+config :qpbx, QPBX.Core.BreachedPasswords, enabled: false
 
 # The Kamailio reloader and ban carrier react to events and timers; tests call them directly.
 config :qpbx, :edge_workers, false

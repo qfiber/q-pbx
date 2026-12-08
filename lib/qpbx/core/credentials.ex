@@ -44,6 +44,7 @@ defmodule QPBX.Core.Credentials do
     |> validate_required([:password])
     |> validate_length(:password, min: @min_password, max: @max_password)
     |> validate_confirmation(:password, message: "does not match")
+    |> not_breached()
     |> then(fn cs ->
       case cs do
         %{valid?: true, changes: %{password: pw}} ->
@@ -54,6 +55,15 @@ defmodule QPBX.Core.Credentials do
       end
     end)
   end
+
+  # Asked only of a password that passed every other check: the outside lookup runs once, on save.
+  defp not_breached(%{valid?: true, changes: %{password: pw}} = cs) do
+    if QPBX.Core.BreachedPasswords.breached?(pw),
+      do: add_error(cs, :password, "has appeared in a data breach; choose another"),
+      else: cs
+  end
+
+  defp not_breached(cs), do: cs
 
   def valid_password?(%{hashed_password: hash}, password)
       when is_binary(hash) and is_binary(password),

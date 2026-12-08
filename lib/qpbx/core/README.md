@@ -73,6 +73,10 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `get_platform_admin/1`, `get_user/1`, `find_account_by_email/1` (either kind),
   `find_account_by_email/2` (`:platform_admin` or `:user` only), `list_users/1`, `authenticate_platform_admin/2`,
   `authenticate_user/2`, `change_user/1`, `change_platform_admin/1`, `change_password/2`.
+  A new password (12 to 256 characters) that is in a known breach is refused ("has appeared
+  in a data breach; choose another"; `QPBX.Core.BreachedPasswords`, Have I Been Pwned's range
+  API: only 5 characters of its SHA-1 leave the server; no answer in 3 s lets it through, logged;
+  `enabled: false` in its config turns it off, as in the tests).
 - Setup links: `setup_token/1` (raises the account's `setup_link_counter`: only the newest
   link works; links last 48 hours and end when the password is set),
   `account_from_setup_token/1`, `complete_setup/2`.

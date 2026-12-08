@@ -11,6 +11,7 @@ defmodule QPBX.Web.ErrorMessages do
   def messages do
     [
       dgettext_noop("errors", "is used by the platform; choose another"),
+      dgettext_noop("errors", "has appeared in a data breach; choose another"),
       dgettext_noop("errors", "unknown feature %{name}"),
       dgettext_noop("errors", "IPv6 and IPv4 addresses (or host names) cannot share a trunk"),
       dgettext_noop("errors", "%{name} must be true or false"),
