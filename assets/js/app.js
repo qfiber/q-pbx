@@ -98,16 +98,22 @@ async function solvePow(c) {
   return null
 }
 
+// Captured before the form's own handlers (an outside captcha's): solve first, showing that the
+// page is checking, then send again through them (requestSubmit) with the answer filled in.
 document.addEventListener("submit", async (e) => {
   const field = e.target.querySelector("input[data-pow-challenge]")
   if (!field || field.value) return
   e.preventDefault()
+  e.stopImmediatePropagation()
   const form = e.target
   form.querySelectorAll("button").forEach((b) => (b.disabled = true))
+  form.querySelector("[data-pow-status]")?.removeAttribute("hidden")
+  // Let the page show the spinner before the search starts.
+  await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)))
   const c = JSON.parse(field.dataset.powChallenge)
   const number = await solvePow(c)
   field.value = btoa(JSON.stringify({algorithm: c.algorithm, challenge: c.challenge, number, salt: c.salt, signature: c.signature}))
-  form.submit()
+  form.requestSubmit()
 }, true)
 
 // Captcha.eu: its SDK adds the captcha_at_solution field and holds the submit until solved.

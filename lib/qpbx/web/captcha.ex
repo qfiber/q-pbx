@@ -10,11 +10,15 @@ defmodule QPBX.Web.Captcha do
     * `:captcha_eu`: Captcha.eu
     * `:none`
 
+  With an outside service, `pow_with_captcha` (settings page) asks for proof of work as well:
+  both must pass (`pow?/0`).
+
   For the outside services a network failure or a 5xx counts as passed (and is logged), as
   Friendly Captcha's documentation advises: an outage there must not lock everyone out, and
   the per-IP limits still apply. A wrong or reused answer always fails.
   """
   use Phoenix.Component
+  use Gettext, backend: QPBX.Web.Gettext
   require Logger
 
   @callback verify(params :: map(), remote_ip :: :inet.ip_address()) :: :ok | {:error, term()}
@@ -44,7 +48,8 @@ defmodule QPBX.Web.Captcha do
       provider: s.captcha_provider && String.to_existing_atom(s.captcha_provider),
       site_key: s.captcha_site_key,
       secret: s.captcha_secret,
-      pow_max_number: s.pow_max_number
+      pow_max_number: s.pow_max_number,
+      pow_with_captcha: s.pow_with_captcha
     ]
     |> Enum.reject(fn {_, v} -> is_nil(v) end)
   rescue
@@ -54,12 +59,23 @@ defmodule QPBX.Web.Captcha do
     :exit, _ -> []
   end
 
-  @doc "Checks the answer the form carried."
+  @doc "Whether the forms carry proof of work: the check itself, or with an outside one."
+  def pow? do
+    c = config()
+    p = c[:provider] || :pow
+    p == :pow or (p != :none and c[:pow_with_captcha] == true)
+  end
+
+  @doc "Checks the answer the form carried (both, with proof of work as well)."
   def verify(params, remote_ip) do
-    case @providers[provider()] do
-      nil -> :ok
-      mod -> mod.verify(params, remote_ip)
-    end
+    pow = if provider() != :pow and pow?(), do: [QPBX.Web.Captcha.Pow], else: []
+
+    Enum.reduce_while(List.wrap(@providers[provider()]) ++ pow, :ok, fn mod, :ok ->
+      case mod.verify(params, remote_ip) do
+        :ok -> {:cont, :ok}
+        error -> {:halt, error}
+      end
+    end)
   end
 
   @doc "Shared HTTP call for the outside services; network failures and 5xx count as passed."
@@ -97,12 +113,18 @@ defmodule QPBX.Web.Captcha do
 
   @doc "The check's markup, placed inside the protected form."
   def widget(assigns) do
-    assigns = assign(assigns, provider: provider(), site_key: config()[:site_key])
+    assigns = assign(assigns, provider: provider(), site_key: config()[:site_key], pow: pow?())
 
     ~H"""
+    <%= if @pow do %>
+      <input type="hidden" name="pow" value="" data-pow-challenge={Jason.encode!(@challenge)} />
+      <p data-pow-status hidden class="text-sm text-muted mb-2 flex items-center gap-2" role="status">
+        <span class="loading loading-spinner loading-sm"></span>
+        {gettext("Checking security, please wait…")}
+      </p>
+    <% end %>
     <%= case @provider do %>
       <% :pow -> %>
-        <input type="hidden" name="pow" value="" data-pow-challenge={Jason.encode!(@challenge)} />
       <% :turnstile -> %>
         <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer>
         </script>

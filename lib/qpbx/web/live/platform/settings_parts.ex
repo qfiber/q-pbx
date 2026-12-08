@@ -7,13 +7,13 @@ defmodule QPBX.Web.Platform.SettingsParts do
   use QPBX.Web, :html
   alias QPBX.Core.PlatformSettings
 
-  # at about 125,000 tries a second (quoted conservatively; phones are slower).
+  # Average times on a computer doing about 250,000 tries a second (measured in Chrome on a
+  # desktop, 2026-12-08); the number is anywhere up to the strength, so twice that at most.
   @strengths [
-    {30_000, :light},
-    {60_000, :normal},
-    {200_000, :strong},
-    {600_000, :very_strong},
-    {1_500_000, :maximum}
+    {100_000, :light},
+    {250_000, :medium},
+    {1_000_000, :strong},
+    {2_000_000, :maximum}
   ]
 
   ## Sign-in protection
@@ -48,8 +48,18 @@ defmodule QPBX.Web.Platform.SettingsParts do
             options={Enum.map(PlatformSettings.captcha_providers(), &{provider_label(&1), &1})}
           />
         </div>
+        <.input
+          :if={outside?(@captcha_form, @captcha_default)}
+          field={@captcha_form[:pow_with_captcha]}
+          type="checkbox"
+          label={gettext("Also require proof of work (both checks must pass)")}
+        />
         <details
-          :if={pow?(@captcha_form, @captcha_default)}
+          :if={
+            pow?(@captcha_form, @captcha_default) or
+              (outside?(@captcha_form, @captcha_default) and
+                 Phoenix.HTML.Form.normalize_value("checkbox", @captcha_form[:pow_with_captcha].value))
+          }
           class="max-w-md mb-3"
           id="pow-strength"
           open={to_string(@captcha_form[:pow_max_number].value) not in ["", "nil"]}
@@ -59,12 +69,12 @@ defmodule QPBX.Web.Platform.SettingsParts do
             field={@captcha_form[:pow_max_number]}
             type="select"
             label={gettext("Proof-of-work strength")}
-            prompt={gettext("Normal (the default)")}
+            prompt={gettext("Normal, about 1 s (the default)")}
             options={for {n, level} <- strengths(), do: {strength_label(level), n}}
           />
           <p class="text-xs text-muted -mt-1 mb-2">
             {gettext(
-              "Stronger costs bots more on every attempt, and makes people wait longer on the sign-in pages. Times are for a computer; phones take longer."
+              "Stronger costs bots more on every attempt, and makes people wait longer on the sign-in pages (they see \"Checking security\" meanwhile). Average times on a computer; phones take a few times longer."
             )}
           </p>
         </details>
@@ -262,19 +272,21 @@ defmodule QPBX.Web.Platform.SettingsParts do
 
   defp strengths, do: @strengths
 
-  # Proof of work is in use when chosen here, or when nothing is chosen and the installation's is.
-  defp pow?(form, default) do
+  # The check chosen here, or the installation's when nothing is chosen.
+  defp chosen(form, default) do
     case Phoenix.HTML.Form.input_value(form, :captcha_provider) do
-      v when v in [nil, ""] -> default == :pow
-      v -> to_string(v) == "pow"
+      v when v in [nil, ""] -> to_string(default)
+      v -> to_string(v)
     end
   end
 
+  defp pow?(form, default), do: chosen(form, default) == "pow"
+  defp outside?(form, default), do: chosen(form, default) not in ["pow", "none"]
+
   defp strength_label(:light), do: gettext("Light (about 0.2 s)")
-  defp strength_label(:normal), do: gettext("Normal (about 0.3 s)")
-  defp strength_label(:strong), do: gettext("Strong (about 1 s)")
-  defp strength_label(:very_strong), do: gettext("Very strong (about 3 s)")
-  defp strength_label(:maximum), do: gettext("Maximum (about 8 s)")
+  defp strength_label(:medium), do: gettext("Medium (about 0.5 s)")
+  defp strength_label(:strong), do: gettext("Strong (about 2 s)")
+  defp strength_label(:maximum), do: gettext("Maximum (about 4 s)")
 
   defp provider_label(p) when is_atom(p), do: provider_label(Atom.to_string(p))
   defp provider_label("pow"), do: gettext("Proof of work (built in)")

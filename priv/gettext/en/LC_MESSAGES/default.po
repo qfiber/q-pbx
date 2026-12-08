@@ -259,9 +259,9 @@ msgstr ""
 
 #: lib/qpbx/web/controllers/auth_html.ex:30
 #: lib/qpbx/web/live/account/account_live.ex:224
-#: lib/qpbx/web/live/platform/settings_live.ex:164
+#: lib/qpbx/web/live/platform/settings_live.ex:171
 #: lib/qpbx/web/live/tenant/extension_devices.ex:227
-#: lib/qpbx/web/live/tenant/mail_settings_live.ex:128
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:130
 #, elixir-autogen, elixir-format
 msgid "Password"
 msgstr ""
@@ -574,7 +574,7 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/holidays_live.ex:98
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:208
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:328
-#: lib/qpbx/web/live/tenant/mail_settings_live.ex:157
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:159
 #: lib/qpbx/web/live/tenant/mailbox_live.ex:165
 #: lib/qpbx/web/live/tenant/office_ips_live.ex:94
 #: lib/qpbx/web/live/tenant/prompts_live.ex:140
@@ -1320,10 +1320,10 @@ msgid "Outside number"
 msgstr ""
 
 #: lib/qpbx/web/live/platform/protection_live.ex:140
-#: lib/qpbx/web/live/platform/settings_live.ex:147
+#: lib/qpbx/web/live/platform/settings_live.ex:154
 #: lib/qpbx/web/live/platform/trunks_live.ex:193
 #: lib/qpbx/web/live/tenant/extension_devices.ex:413
-#: lib/qpbx/web/live/tenant/mail_settings_live.ex:114
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:116
 #, elixir-autogen, elixir-format
 msgid "Port"
 msgstr ""
@@ -1416,11 +1416,11 @@ msgstr ""
 #: lib/qpbx/web/live/platform/fraud_live.ex:99
 #: lib/qpbx/web/live/platform/numbering_live.ex:133
 #: lib/qpbx/web/live/platform/protection_live.ex:116
-#: lib/qpbx/web/live/platform/settings_live.ex:181
-#: lib/qpbx/web/live/platform/settings_parts.ex:92
-#: lib/qpbx/web/live/platform/settings_parts.ex:146
-#: lib/qpbx/web/live/platform/settings_parts.ex:191
-#: lib/qpbx/web/live/platform/settings_parts.ex:257
+#: lib/qpbx/web/live/platform/settings_live.ex:188
+#: lib/qpbx/web/live/platform/settings_parts.ex:102
+#: lib/qpbx/web/live/platform/settings_parts.ex:156
+#: lib/qpbx/web/live/platform/settings_parts.ex:201
+#: lib/qpbx/web/live/platform/settings_parts.ex:267
 #: lib/qpbx/web/live/platform/tenant_live.ex:258
 #: lib/qpbx/web/live/platform/trunks_live.ex:280
 #: lib/qpbx/web/live/tenant/device_push_parts.ex:43
@@ -1428,7 +1428,7 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/fax_boxes_live.ex:184
 #: lib/qpbx/web/live/tenant/feature_codes_live.ex:104
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:383
-#: lib/qpbx/web/live/tenant/mail_settings_live.ex:138
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:140
 #: lib/qpbx/web/live/tenant/mailbox_live.ex:136
 #: lib/qpbx/web/live/tenant/mobile_push_live.ex:153
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:316
@@ -1515,7 +1515,7 @@ msgstr ""
 msgid "The platform's default. Saving makes your own copy."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:179
+#: lib/qpbx/web/live/platform/settings_parts.ex:189
 #: lib/qpbx/web/live/platform/trunks_live.ex:197
 #, elixir-autogen, elixir-format
 msgid "Transport"
@@ -2232,7 +2232,7 @@ msgstr ""
 
 #: lib/qpbx/web/live/account/notifications_live.ex:287
 #: lib/qpbx/web/live/account/notifications_live.ex:296
-#: lib/qpbx/web/live/platform/settings_parts.ex:284
+#: lib/qpbx/web/live/platform/settings_parts.ex:296
 #: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:139
 #: lib/qpbx/web/live/tenant/extension_live.ex:149
 #: lib/qpbx/web/live/tenant/extension_live.ex:195
@@ -2660,8 +2660,8 @@ msgstr ""
 
 #: lib/qpbx/web/live/account/account_parts.ex:41
 #: lib/qpbx/web/live/account/alerts_parts.ex:128
-#: lib/qpbx/web/live/platform/settings_parts.ex:131
-#: lib/qpbx/web/live/platform/settings_parts.ex:229
+#: lib/qpbx/web/live/platform/settings_parts.ex:141
+#: lib/qpbx/web/live/platform/settings_parts.ex:239
 #: lib/qpbx/web/live/tenant/webhook_live.ex:128
 #: lib/qpbx/web/live/tenant/webhooks_live.ex:92
 #, elixir-autogen, elixir-format
@@ -4038,8 +4038,8 @@ msgid "Search prefixes"
 msgstr ""
 
 #: lib/qpbx/web/components/layouts/nav.ex:162
-#: lib/qpbx/web/live/platform/settings_live.ex:25
-#: lib/qpbx/web/live/platform/settings_live.ex:119
+#: lib/qpbx/web/live/platform/settings_live.ex:26
+#: lib/qpbx/web/live/platform/settings_live.ex:126
 #: lib/qpbx/web/live/tenant/parking_live.ex:94
 #: lib/qpbx/web/live/tenant/webhook_live.ex:159
 #, elixir-autogen, elixir-format
@@ -4520,91 +4520,91 @@ msgstr ""
 msgid "Check"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_live.ex:187
+#: lib/qpbx/web/live/platform/settings_live.ex:194
 #, elixir-autogen, elixir-format
 msgid "Go back to the installation's email settings?"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:98
+#: lib/qpbx/web/live/platform/settings_parts.ex:108
 #, elixir-autogen, elixir-format
 msgid "Go back to the installation's sign-in check?"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_live.ex:152
+#: lib/qpbx/web/live/platform/settings_live.ex:159
 #, elixir-autogen, elixir-format
 msgid "Login (empty: none)"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_live.ex:140
+#: lib/qpbx/web/live/platform/settings_live.ex:147
 #, elixir-autogen, elixir-format
 msgid "Mail server"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_live.ex:219
-#: lib/qpbx/web/live/platform/settings_parts.ex:202
-#: lib/qpbx/web/live/tenant/mail_settings_live.ex:166
+#: lib/qpbx/web/live/platform/settings_live.ex:226
+#: lib/qpbx/web/live/platform/settings_parts.ex:212
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:168
 #, elixir-autogen, elixir-format
 msgid "Not sent: %{reason}"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_live.ex:129
+#: lib/qpbx/web/live/platform/settings_live.ex:136
 #, elixir-autogen, elixir-format
 msgid "Outgoing email"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_live.ex:163
+#: lib/qpbx/web/live/platform/settings_live.ex:170
 #, elixir-autogen, elixir-format
 msgid "Password (saved; empty keeps it)"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:280
+#: lib/qpbx/web/live/platform/settings_parts.ex:292
 #, elixir-autogen, elixir-format
 msgid "Proof of work (built in)"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_live.ex:107
+#: lib/qpbx/web/live/platform/settings_live.ex:114
 #, elixir-autogen, elixir-format
 msgid "Saved. It applies at once."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:84
+#: lib/qpbx/web/live/platform/settings_parts.ex:94
 #, elixir-autogen, elixir-format
 msgid "Secret (outside services)"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:83
+#: lib/qpbx/web/live/platform/settings_parts.ex:93
 #, elixir-autogen, elixir-format
 msgid "Secret (saved; empty keeps it)"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_live.ex:196
+#: lib/qpbx/web/live/platform/settings_live.ex:203
 #, elixir-autogen, elixir-format
 msgid "Send a test email to"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_live.ex:207
+#: lib/qpbx/web/live/platform/settings_live.ex:214
 #, elixir-autogen, elixir-format
 msgid "Send test email"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_live.ex:174
-#: lib/qpbx/web/live/tenant/mail_settings_live.ex:133
+#: lib/qpbx/web/live/platform/settings_live.ex:181
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:135
 #, elixir-autogen, elixir-format
 msgid "Sender address"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_live.ex:206
-#: lib/qpbx/web/live/tenant/mail_settings_live.ex:145
+#: lib/qpbx/web/live/platform/settings_live.ex:213
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:147
 #, elixir-autogen, elixir-format
 msgid "Sending..."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_live.ex:211
+#: lib/qpbx/web/live/platform/settings_live.ex:218
 #, elixir-autogen, elixir-format
 msgid "Sent. Check the inbox of %{to}."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_live.ex:121
+#: lib/qpbx/web/live/platform/settings_live.ex:128
 #, elixir-autogen, elixir-format
 msgid "Server-wide settings. An empty field uses the installation's value, shown as its hint. Changes apply at once."
 msgstr ""
@@ -4614,7 +4614,7 @@ msgstr ""
 msgid "Sign-in protection"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:74
+#: lib/qpbx/web/live/platform/settings_parts.ex:84
 #, elixir-autogen, elixir-format
 msgid "Site key (outside services)"
 msgstr ""
@@ -4629,55 +4629,25 @@ msgstr ""
 msgid "The installation's (%{name})"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_live.ex:132
+#: lib/qpbx/web/live/platform/settings_live.ex:139
 #, elixir-autogen, elixir-format
 msgid "The mail server every email goes through: alerts, voicemail, setup links. With a login, the connection must be encrypted (TLS)."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_live.ex:189
-#: lib/qpbx/web/live/platform/settings_parts.ex:100
+#: lib/qpbx/web/live/platform/settings_live.ex:196
+#: lib/qpbx/web/live/platform/settings_parts.ex:110
 #, elixir-autogen, elixir-format
 msgid "Use the installation's settings"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:273
+#: lib/qpbx/web/live/platform/settings_parts.ex:286
 #, elixir-autogen, elixir-format
 msgid "Light (about 0.2 s)"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:277
-#, elixir-autogen, elixir-format
-msgid "Maximum (about 8 s)"
-msgstr ""
-
-#: lib/qpbx/web/live/platform/settings_parts.ex:274
-#, elixir-autogen, elixir-format
-msgid "Normal (about 0.3 s)"
-msgstr ""
-
-#: lib/qpbx/web/live/platform/settings_parts.ex:62
-#, elixir-autogen, elixir-format
-msgid "Normal (the default)"
-msgstr ""
-
-#: lib/qpbx/web/live/platform/settings_parts.ex:61
+#: lib/qpbx/web/live/platform/settings_parts.ex:71
 #, elixir-autogen, elixir-format
 msgid "Proof-of-work strength"
-msgstr ""
-
-#: lib/qpbx/web/live/platform/settings_parts.ex:275
-#, elixir-autogen, elixir-format
-msgid "Strong (about 1 s)"
-msgstr ""
-
-#: lib/qpbx/web/live/platform/settings_parts.ex:66
-#, elixir-autogen, elixir-format
-msgid "Stronger costs bots more on every attempt, and makes people wait longer on the sign-in pages. Times are for a computer; phones take longer."
-msgstr ""
-
-#: lib/qpbx/web/live/platform/settings_parts.ex:276
-#, elixir-autogen, elixir-format
-msgid "Very strong (about 3 s)"
 msgstr ""
 
 #: lib/qpbx/web/live/account/notifications_live.ex:173
@@ -7470,7 +7440,7 @@ msgstr ""
 msgid "e.g. Spam caller"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:249
+#: lib/qpbx/web/live/platform/settings_parts.ex:259
 #, elixir-autogen, elixir-format
 msgid "Also push notifications (missed calls, voicemail, warnings)"
 msgstr ""
@@ -7485,7 +7455,7 @@ msgstr ""
 msgid "Checking..."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:216
+#: lib/qpbx/web/live/platform/settings_parts.ex:226
 #, elixir-autogen, elixir-format
 msgid "Mobile push"
 msgstr ""
@@ -7495,17 +7465,17 @@ msgstr ""
 msgid "Not accepted: %{reason}"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:228
+#: lib/qpbx/web/live/platform/settings_parts.ex:238
 #, elixir-autogen, elixir-format
 msgid "Push"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:229
+#: lib/qpbx/web/live/platform/settings_parts.ex:239
 #, elixir-autogen, elixir-format
 msgid "Push gateway"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:252
+#: lib/qpbx/web/live/platform/settings_parts.ex:262
 #, elixir-autogen, elixir-format
 msgid "Switch this on only when the gateway delivers notification pushes."
 msgstr ""
@@ -7515,7 +7485,7 @@ msgstr ""
 msgid "The gateway accepted the token. Nothing was pushed."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:242
+#: lib/qpbx/web/live/platform/settings_parts.ex:252
 #, elixir-autogen, elixir-format
 msgid "Each organization pastes its own token (made for its SIP domain) on its Mobile app page. A token is sent only to the gateway it was saved for: changing the address to another server makes every organization paste theirs again."
 msgstr ""
@@ -7708,37 +7678,37 @@ msgstr ""
 msgid "With notes"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:140
+#: lib/qpbx/web/live/platform/settings_parts.ex:150
 #, elixir-autogen, elixir-format
 msgid "At (server time)"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:129
+#: lib/qpbx/web/live/platform/settings_parts.ex:139
 #, elixir-autogen, elixir-format
 msgid "Automatic updates"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:134
+#: lib/qpbx/web/live/platform/settings_parts.ex:144
 #, elixir-autogen, elixir-format
 msgid "Every release"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:119
+#: lib/qpbx/web/live/platform/settings_parts.ex:129
 #, elixir-autogen, elixir-format
 msgid "New releases are installed by qpbx upgrade on the server: it checks the server and the release first, waits for calls to end, and puts the previous version back (and the database, if it changed) when anything fails after it, with an alert. Automatic updates run it at the chosen hour."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:132
+#: lib/qpbx/web/live/platform/settings_parts.ex:142
 #, elixir-autogen, elixir-format
 msgid "Only tell me (an alert)"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:133
+#: lib/qpbx/web/live/platform/settings_parts.ex:143
 #, elixir-autogen, elixir-format
 msgid "Security releases only"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:116
+#: lib/qpbx/web/live/platform/settings_parts.ex:126
 #, elixir-autogen, elixir-format
 msgid "Updates"
 msgstr ""
@@ -7958,45 +7928,45 @@ msgstr ""
 msgid "The hold music (chosen on the Prompts page)"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:161
+#: lib/qpbx/web/live/platform/settings_parts.ex:171
 #, elixir-autogen, elixir-format
 msgid "Call records to syslog"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:185
+#: lib/qpbx/web/live/platform/settings_parts.ex:195
 #, elixir-autogen, elixir-format
 msgid "Port (empty: 514, or 6514 for TLS)"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:193
+#: lib/qpbx/web/live/platform/settings_parts.ex:203
 #, elixir-autogen, elixir-format
 msgid "Send a test line"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:172
+#: lib/qpbx/web/live/platform/settings_parts.ex:182
 #, elixir-autogen, elixir-format
 msgid "Send call and fax records"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:164
+#: lib/qpbx/web/live/platform/settings_parts.ex:174
 #, elixir-autogen, elixir-format
 msgid "Sends every finished call and every fax of every organization, one line each (RFC 5424, the record as JSON), to your log server or SIEM. Lines wait here while the server cannot be reached."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:198
+#: lib/qpbx/web/live/platform/settings_parts.ex:208
 #, elixir-autogen, elixir-format
 msgid "Sent. Look for a line with message id test from qpbx."
 msgstr ""
 
 #: lib/qpbx/web/live/platform/health_live.ex:93
-#: lib/qpbx/web/live/platform/settings_parts.ex:175
-#: lib/qpbx/web/live/tenant/mail_settings_live.ex:95
-#: lib/qpbx/web/live/tenant/mail_settings_live.ex:113
+#: lib/qpbx/web/live/platform/settings_parts.ex:185
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:97
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:115
 #, elixir-autogen, elixir-format
 msgid "Server"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:180
+#: lib/qpbx/web/live/platform/settings_parts.ex:190
 #, elixir-autogen, elixir-format
 msgid "TLS (encrypted)"
 msgstr ""
@@ -8342,7 +8312,7 @@ msgstr ""
 msgid "%{free} GB free of %{total} GB"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:306
+#: lib/qpbx/web/live/platform/settings_parts.ex:318
 #, elixir-autogen, elixir-format
 msgid "(installed)"
 msgstr ""
@@ -8352,27 +8322,27 @@ msgstr ""
 msgid "An uptime monitor can read every check as JSON from this address, with the token as a bearer token (Authorization: Bearer <token>). /health alone answers 200 or 503 with no token."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:297
+#: lib/qpbx/web/live/platform/settings_parts.ex:309
 #, elixir-autogen, elixir-format
 msgid "Could not be checked"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:342
+#: lib/qpbx/web/live/platform/settings_parts.ex:354
 #, elixir-autogen, elixir-format
 msgid "Failed, rollback failed"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:341
+#: lib/qpbx/web/live/platform/settings_parts.ex:353
 #, elixir-autogen, elixir-format
 msgid "Failed, rolled back"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:293
+#: lib/qpbx/web/live/platform/settings_parts.ex:305
 #, elixir-autogen, elixir-format
 msgid "Installed"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:309
+#: lib/qpbx/web/live/platform/settings_parts.ex:321
 #, elixir-autogen, elixir-format
 msgid "Last upgrade"
 msgstr ""
@@ -8387,7 +8357,7 @@ msgstr ""
 msgid "Memory"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:295
+#: lib/qpbx/web/live/platform/settings_parts.ex:307
 #, elixir-autogen, elixir-format
 msgid "Newest release"
 msgstr ""
@@ -8397,7 +8367,7 @@ msgstr ""
 msgid "No token set: /health/details is off."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:311
+#: lib/qpbx/web/live/platform/settings_parts.ex:323
 #, elixir-autogen, elixir-format
 msgid "None yet"
 msgstr ""
@@ -8407,12 +8377,12 @@ msgstr ""
 msgid "Outside monitoring"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:343
+#: lib/qpbx/web/live/platform/settings_parts.ex:355
 #, elixir-autogen, elixir-format
 msgid "Rolled back by hand"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:300
+#: lib/qpbx/web/live/platform/settings_parts.ex:312
 #, elixir-autogen, elixir-format
 msgid "Run qpbx upgrade on the server"
 msgstr ""
@@ -8427,7 +8397,7 @@ msgstr ""
 msgid "System"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:329
+#: lib/qpbx/web/live/platform/settings_parts.ex:341
 #, elixir-autogen, elixir-format
 msgid "This server was not set up by the installer: its version is the package Ansible installed."
 msgstr ""
@@ -8437,7 +8407,7 @@ msgstr ""
 msgid "Up for"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:340
+#: lib/qpbx/web/live/platform/settings_parts.ex:352
 #, elixir-autogen, elixir-format
 msgid "Upgraded"
 msgstr ""
@@ -8542,17 +8512,17 @@ msgstr ""
 msgid "nginx (the portal, the API and phone provisioning over HTTPS) accepts connections."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:57
+#: lib/qpbx/web/live/platform/settings_parts.ex:67
 #, elixir-autogen, elixir-format
 msgid "Advanced"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:236
+#: lib/qpbx/web/live/platform/settings_parts.ex:246
 #, elixir-autogen, elixir-format
 msgid "Gateway address (empty: the default)"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:219
+#: lib/qpbx/web/live/platform/settings_parts.ex:229
 #, elixir-autogen, elixir-format
 msgid "Wakes a sleeping mobile app for an incoming call, through a push gateway that holds the app's push keys."
 msgstr ""
@@ -8725,29 +8695,29 @@ msgstr ""
 msgid "Keep it short: the caller hears ringing until it ends. Only its first 30 seconds are played."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/mail_settings_live.ex:98
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:100
 #, elixir-autogen, elixir-format
 msgid "A public address only. With a login the connection must be encrypted (STARTTLS, usually port 587)."
 msgstr ""
 
 #: lib/qpbx/web/components/layouts/nav.ex:224
 #: lib/qpbx/web/live/tenant/mail_settings_live.ex:18
-#: lib/qpbx/web/live/tenant/mail_settings_live.ex:77
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:79
 #, elixir-autogen, elixir-format
 msgid "Email server"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/mail_settings_live.ex:106
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:108
 #, elixir-autogen, elixir-format
 msgid "In use: emails go through %{host}."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/mail_settings_live.ex:117
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:119
 #, elixir-autogen, elixir-format
 msgid "Login (optional)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/mail_settings_live.ex:108
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:110
 #, elixir-autogen, elixir-format
 msgid "Not set: emails go through the provider's server."
 msgstr ""
@@ -8757,42 +8727,77 @@ msgstr ""
 msgid "Own email server"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/mail_settings_live.ex:127
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:129
 #, elixir-autogen, elixir-format
 msgid "Password (saved; type to replace)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/mail_settings_live.ex:155
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:157
 #, elixir-autogen, elixir-format
 msgid "Remove it? Emails go through the provider's server again."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/mail_settings_live.ex:60
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:62
 #, elixir-autogen, elixir-format
 msgid "Saved. It applies to the next email."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/mail_settings_live.ex:147
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:149
 #, elixir-autogen, elixir-format
 msgid "Send me a test email"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/mail_settings_live.ex:79
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:81
 #, elixir-autogen, elixir-format
 msgid "Send this company's emails (voicemail, faxes, alerts, sign-up links) through your own mail server, from your own address. Empty: they go through the provider's."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/mail_settings_live.ex:162
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:164
 #, elixir-autogen, elixir-format
 msgid "Sent to %{email}."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/mail_settings_live.ex:65
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:67
 #, elixir-autogen, elixir-format
 msgid "Your plan does not include this."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/mail_settings_live.ex:90
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:92
 #, elixir-autogen, elixir-format
 msgid "Your plan does not include your own email server: ask your provider."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/settings_parts.ex:55
+#, elixir-autogen, elixir-format
+msgid "Also require proof of work (both checks must pass)"
+msgstr ""
+
+#: lib/qpbx/web/captcha.ex:123
+#, elixir-autogen, elixir-format
+msgid "Checking security, please wait…"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/settings_parts.ex:289
+#, elixir-autogen, elixir-format
+msgid "Maximum (about 4 s)"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/settings_parts.ex:287
+#, elixir-autogen, elixir-format
+msgid "Medium (about 0.5 s)"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/settings_parts.ex:72
+#, elixir-autogen, elixir-format
+msgid "Normal, about 1 s (the default)"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/settings_parts.ex:288
+#, elixir-autogen, elixir-format
+msgid "Strong (about 2 s)"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/settings_parts.ex:76
+#, elixir-autogen, elixir-format
+msgid "Stronger costs bots more on every attempt, and makes people wait longer on the sign-in pages (they see \"Checking security\" meanwhile). Average times on a computer; phones take a few times longer."
 msgstr ""

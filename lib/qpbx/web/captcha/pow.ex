@@ -5,11 +5,13 @@ defmodule QPBX.Web.Captcha.Pow do
   all. The answer is checked, must not have expired (5 minutes) and is accepted once. Bots
   then pay CPU time for every attempt; people barely notice. How many numbers it searches
   (its strength) is `pow_max_number` in the captcha config or on the settings page (default
-  60,000: about a third of a second on a computer).
+  500,000: the number is anywhere up to it, so about a second on average on a computer doing
+  some 250,000 tries a second, two at most; phones take longer). The browser searches only
+  when the form is sent, showing that it is checking.
   """
   @behaviour QPBX.Web.Captcha
 
-  @default_max 60_000
+  @default_max 500_000
   @ttl 300
 
   @doc "The strength in use: the numbers a browser searches."

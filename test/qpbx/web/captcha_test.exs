@@ -88,6 +88,28 @@ defmodule QPBX.Web.CaptchaTest do
       assert {:error, :missing} = Captcha.verify(%{}, @ip)
     end
 
+    test "with pow_with_captcha, an outside captcha and proof of work must both pass" do
+      Application.put_env(:qpbx, Captcha,
+        provider: :turnstile,
+        site_key: "site",
+        secret: "secret",
+        pow_with_captcha: true,
+        pow_max_number: 1_000,
+        req_options: [plug: {Req.Test, __MODULE__}]
+      )
+
+      Req.Test.stub(__MODULE__, &Req.Test.json(&1, %{"success" => true}))
+      assert Captcha.pow?()
+      answer = solve(Pow.challenge())
+
+      assert {:error, _} = Captcha.verify(%{"cf-turnstile-response" => "tok"}, @ip)
+      assert {:error, _} = Captcha.verify(%{"pow" => answer}, @ip)
+      assert :ok = Captcha.verify(%{"cf-turnstile-response" => "tok", "pow" => answer}, @ip)
+
+      Application.put_env(:qpbx, Captcha, provider: :none, pow_with_captcha: true)
+      refute Captcha.pow?()
+    end
+
     test "Friendly Captcha v2 uses the X-API-Key header", %{set: set} do
       set.(:friendly_captcha)
 

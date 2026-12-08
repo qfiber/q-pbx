@@ -26,6 +26,8 @@ defmodule QPBX.Core.PlatformSettings do
     field :captcha_secret, QPBX.Core.Encrypted.Binary, redact: true
     # Proof-of-work strength: the numbers a browser searches (empty: 60,000).
     field :pow_max_number, :integer
+    # With an outside captcha, proof of work too (both must pass).
+    field :pow_with_captcha, :boolean, default: false
     field :push_provider, :string
     field :push_url, :string
     field :push_notifications, :boolean, default: false
@@ -69,7 +71,7 @@ defmodule QPBX.Core.PlatformSettings do
     |> cast(
       attrs,
       SmtpFields.fields() ++
-        ~w(captcha_provider captcha_site_key captcha_secret pow_max_number
+        ~w(captcha_provider captcha_site_key captcha_secret pow_max_number pow_with_captcha
            push_provider push_url push_notifications auto_update
            auto_update_hour syslog_enabled syslog_host syslog_port
            syslog_transport)a,

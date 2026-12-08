@@ -12,7 +12,8 @@ defmodule QPBX.Web.Platform.SettingsLive do
   alias QPBX.Core
 
   @email_fields ~w(smtp_host smtp_port smtp_username smtp_password mail_from)
-  @captcha_fields ~w(captcha_provider captcha_site_key captcha_secret pow_max_number)
+  @captcha_fields ~w(captcha_provider captcha_site_key captcha_secret pow_max_number
+                     pow_with_captcha)
   @push_fields ~w(push_provider push_url push_notifications)
   @update_fields ~w(auto_update auto_update_hour)
   @syslog_fields ~w(syslog_enabled syslog_host syslog_port syslog_transport)
@@ -87,7 +88,13 @@ defmodule QPBX.Web.Platform.SettingsLive do
     do: save(socket, Map.new(@email_fields, &{&1, nil}), :email_form, :email)
 
   def handle_event("reset_captcha", _, socket),
-    do: save(socket, Map.new(@captcha_fields, &{&1, nil}), :captcha_form, :captcha)
+    do:
+      save(
+        socket,
+        Map.new(@captcha_fields, &{&1, nil}) |> Map.put("pow_with_captcha", false),
+        :captcha_form,
+        :captcha
+      )
 
   def handle_event("test_email", %{"test" => %{"to" => to}}, socket) do
     result = QPBX.Notify.send_test_email(String.trim(to), socket.assigns.locale)

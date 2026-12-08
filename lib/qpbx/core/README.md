@@ -25,7 +25,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `change_platform_settings/2`, `update_platform_settings/2` (audited without the password and
   secret). Outgoing email (SMTP host, port, login, encrypted password, sender) and the sign-in
   check (provider, site key, encrypted secret, proof-of-work strength `pow_max_number`,
-  10,000 to 2,000,000 numbers searched); an empty field falls back to the
+  10,000 to 2,000,000 numbers searched, default 500,000; `pow_with_captcha`: with an outside
+  captcha, proof of work as well); an empty field falls back to the
   installation's value, an empty password or secret keeps the saved one. Push:
   `push_provider` (`gateway` or `none`), `push_url` (https, no query or login; nil:
   `PlatformSettings.default_push_url/0`, qFiber's gateway; `push_url/1`, `push_host/1`),

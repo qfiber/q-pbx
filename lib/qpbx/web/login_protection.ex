@@ -44,7 +44,7 @@ defmodule QPBX.Web.LoginProtection do
 
   @doc "Assigns for rendering the check in a form."
   def captcha_assigns(_conn) do
-    [captcha_challenge: if(Captcha.provider() == :pow, do: QPBX.Web.Captcha.Pow.challenge())]
+    [captcha_challenge: if(Captcha.pow?(), do: QPBX.Web.Captcha.Pow.challenge())]
   end
 
   defp blocked(conn, until) do

@@ -2,6 +2,17 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-08: Sign-in proof of work: 500,000 by default, and with a captcha if asked
+
+What: the built-in proof of work searches up to 500,000 numbers by default (was 60,000), about a
+second on average on a computer and a few on a phone, with "Checking security, please wait…"
+shown while the browser solves after the form is sent. Platform admins can require it together
+with an outside captcha; both must pass.
+Why: the owner found 60,000 near instant (a desktop does about 250,000 tries a second), so it
+cost a bot almost nothing. The visible spinner keeps a longer wait from looking stuck.
+Rejected: solving when the page loads (wasted work for people who never sign in, and the
+owner asked for it on the button); a fixed strength (it stays a setting).
+
 ## 2026-12-08: A company's own email server: a plan feature, set by the company admin
 
 What: #17 (D-12). A plan feature `smtp`; the company admin sets its server, port, login and

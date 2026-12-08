@@ -375,7 +375,7 @@ Kamailio gets its real config.
 
 - Proof-of-work strength (2026-11-28): platform admins choose how hard the built-in sign-in
   check is (light, normal, strong, very strong, maximum: 30,000 to 1,500,000 numbers a browser
-  searches; normal, 60,000, stays the default), shown only while proof of work is the check;
+  searches; normal, 60,000, stays the default; changed 2026-12-08, see above), shown only while proof of work is the check;
   also `pow_max_number` in the API. Times on the labels are a typical computer's (measured in
   Chrome on a fast desktop at about half of them).
 
@@ -1621,7 +1621,14 @@ Kamailio gets its real config.
   not played on its forwarded or follow-me calls. Lab (`lab/done-when/announce.py`) 7/7: the
   carrier's leg answered at once, the caller connected 4 s later after a 4-second recording, the
   call records keeping both answer times.
-- A company's own email server (#17, D-12, 2026-12-08): see D-12 below. On production (pre.45): the called party hanging up
+- A company's own email server (#17, D-12, 2026-12-08): see D-12 below.
+- Sign-in proof of work (2026-12-08): the default strength is now 500,000 numbers (about 1 s on
+  average on a computer; it was 60,000, near instant: a desktop Chrome measured 267,000 tries a
+  second). The strengths offered are relabelled from that measurement (light 100,000, medium
+  250,000, normal, strong 1,000,000, maximum 2,000,000). The browser solves only when the form
+  is sent and shows a spinner with "Checking security, please wait…" meanwhile. Platform admins
+  can ask for proof of work together with an outside captcha (Turnstile, Friendly Captcha,
+  Captcha.eu): both must pass (`pow_with_captcha`, also in the API). On production (pre.45): the called party hanging up
   during the recording gives the caller busy (486; it was 503, then 500 from the called party's
   BYE). At most 30 seconds of a recording are played (a hint on the page says so), after a second
   of silence so a mobile hears its start; lab 10/10 (the lab carrier can now hang up by itself).

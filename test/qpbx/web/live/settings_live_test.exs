@@ -102,17 +102,25 @@ defmodule QPBX.Web.SettingsLiveTest do
     assert has_element?(view, "#pow-strength")
 
     view
-    |> form("#captcha-form", captcha: %{captcha_provider: "pow", pow_max_number: "200000"})
+    |> form("#captcha-form", captcha: %{captcha_provider: "pow", pow_max_number: "1000000"})
     |> render_submit()
 
-    assert Captcha.Pow.challenge().maxnumber == 200_000
+    assert Captcha.Pow.challenge().maxnumber == 1_000_000
 
+    # An outside captcha: proof of work as well only when asked, its strength shown then.
     view |> form("#captcha-form", captcha: %{captcha_provider: "turnstile"}) |> render_change()
     refute has_element?(view, "#pow-strength")
 
+    view
+    |> form("#captcha-form", captcha: %{captcha_provider: "turnstile", pow_with_captcha: "true"})
+    |> render_submit()
+
+    assert has_element?(view, "#pow-strength")
+    assert Captcha.pow?()
+
     view |> element("#reset-captcha") |> render_click()
     assert Captcha.provider() == (Application.get_env(:qpbx, Captcha, [])[:provider] || :pow)
-    assert Captcha.Pow.challenge().maxnumber == 60_000
+    assert Captcha.Pow.challenge().maxnumber == 500_000
   end
 
   test "the API reads and changes the settings, never returning secrets; a test email", %{
