@@ -748,7 +748,17 @@ IO.puts("JSON" <> Jason.encode!(for r <- rows, r.note, do: r.note))
             _, tr = api("GET", f"/v1/calls/{cid}/trace")
             return [f"{m['from']}->{m['to']} {m['label']}" for m in ((tr or {}).get("data") or {}).get("messages", [])]
 
-        # One-way audio: the carrier's caller sends audio, 102 answers and sends none.
+        # One-way audio: the carrier's caller sends audio, 102 answers and sends none. The number
+        # rings 102 (earlier sections point it elsewhere; with --only they may not point it back).
+        app(f'''
+    t = QPBX.Core.get_tenant!("{S['ta']}")
+    s = QPBX.Core.scope_for(hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t)))
+    did = Enum.find(QPBX.Core.list_dids(s), &(&1.number == "{DID}"))
+    e102 = Enum.find(QPBX.Core.list_extensions(s), &(&1.number == "102"))
+    {{:ok, _}} = QPBX.Core.set_did_destination(s, did, %{{destination_type: "extension", destination_id: e102.id}}, {{:system, "ci"}})
+    IO.puts("JSON{{}}")
+    ''')
+        time.sleep(1)
         register("127.0.0.82", 5061, "102", S["pwa"]["102"], A)
         a = answer("127.0.0.82", 5061, "a102", timeout=40)
         time.sleep(1)

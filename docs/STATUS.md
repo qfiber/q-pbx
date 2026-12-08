@@ -1625,7 +1625,8 @@ Kamailio gets its real config.
 - CI's tests on 4 partitions showed three tests that depended on timing, fixed (2026-12-08): the
   leader takeover test (the application's leader, restarted by its supervisor, could win the
   election; now taken out with `terminate_child`) and two live-call pages expecting an exact
-  "1:05" talk time.
+  "1:05" talk time. The call suite's one-way audio hint relied on a later section pointing the
+  number back at 102; it now points it itself (it failed only in its CI shard).
 - Fixed (2026-12-08, seen in production): a call to a mobile app extension whose app was asleep
   went straight to "not available": Kamailio's 477 for the app's dead connection reached the call
   process as `NORMAL_UNSPECIFIED`, which counted as "reached", so it neither waited for the woken
