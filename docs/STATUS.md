@@ -1695,11 +1695,11 @@ Open work is tracked on GitHub: issues, milestones and the project board
 - Now: queues and conference rooms (#19), planned 2026-12-08 as milestone "Queues and conference
   rooms": conference rooms (#32 and #33 done), then queues run by Elixir (#34 queues, #35 agents, #36
   wallboard, #37 reports, #38 announcements); paging and intercom after (#39).
-- Reminder calls (planned 2026-12-08, milestone "Reminder calls", overview #40): calls placed by
-  the system from an API request, a message template in Russian, English or German spoken by Piper
-  on our own servers, keys that connect to a ring group, repeat or opt out, calling rules the
-  company sets, results by webhook; steps #41 to #45. Where it lives (a new area or not) is
-  decided in #41.
+- Reach (planned 2026-12-08, milestone "Reach", overview #40): calls placed by the system from an
+  API request, a message template in Russian, English or German spoken by Piper on our own
+  servers, keys that connect to a ring group, repeat or opt out, calling rules the company sets,
+  results by webhook. A new area (`QPBX.Reach`) behind a plan feature (DECISIONS 2026-12-08);
+  steps #41 to #45.
 - Later: the DHCP option 66 test of zero touch (#15, by someone with a router that sends it), email to fax (#20), call paths and reports (#21), the spec's later additions (#22).
 
 ## Phase 5 task breakdown (approved 2026-12-04)

@@ -2,6 +2,24 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-08: Reach, a new area for calls placed by the system, behind a plan feature
+
+What: calls placed by the system from an API request (a message template with values filled in,
+spoken by text to speech, keys that connect, repeat or opt out, calling rules, results by
+webhook) are a new area, `lib/qpbx/reach/` (`QPBX.Reach`), named Reach, planned as milestone
+"Reach" (#40 to #45). A plan feature (`reach`, off by default) gates it per company. Speech is
+Piper on our own servers, in its own `.deb` installed with the app. Reach uses Core, Telephony,
+Storage, Notify and the event bus through their public APIs only, and every part of the product
+it touches (plans, portal menu, API scopes, webhooks, alerts, call records, backups, deletion)
+treats it as it treats any other feature.
+Why: it has its own data (templates, calls, opt-outs), jobs (pending calls, pacing) and pages,
+as Fax does; not every company will use it, so a plan switches it on. Speech on our servers
+keeps clients' details off outside services and costs nothing per call.
+Rejected: spreading it over Telephony and Integrations (no one owner for its tables and jobs); an
+outside speech provider first (an account, a cost per call, client data leaving the server; it
+can be added later behind the same behaviour); "Remind" as the name (narrower than the first use,
+status calls, and close to another product's).
+
 ## 2026-12-08: A conference room stays on one media server; callers elsewhere are bridged to it
 
 What: #33. The calls in each room are registered (a `Registry`, on the leader where call control
