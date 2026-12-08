@@ -77,12 +77,12 @@ msgstr ""
 msgid "%{process} crashed %{count} times within 5 minutes."
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:122
+#: lib/qpbx/notify/sources/health.ex:128
 #, elixir-autogen, elixir-format
 msgid "%{service} is failing"
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:105
+#: lib/qpbx/notify/sources/health.ex:111
 #, elixir-autogen, elixir-format
 msgid "%{service} is not answering"
 msgstr ""
@@ -117,17 +117,17 @@ msgstr ""
 msgid "At this month's rate they run out on %{date}."
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:119
+#: lib/qpbx/notify/sources/health.ex:125
 #, elixir-autogen, elixir-format
 msgid "Background jobs piling up"
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:116
+#: lib/qpbx/notify/sources/health.ex:122
 #, elixir-autogen, elixir-format
 msgid "Backups failing"
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:113
+#: lib/qpbx/notify/sources/health.ex:119
 #, elixir-autogen, elixir-format
 msgid "Certificate expiring"
 msgstr ""
@@ -142,7 +142,7 @@ msgstr ""
 msgid "Device %{device} of extension %{extension} has been unregistered for more than %{minutes} minutes (%{reason})."
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:110
+#: lib/qpbx/notify/sources/health.ex:116
 #, elixir-autogen, elixir-format
 msgid "Disk space low"
 msgstr ""
@@ -267,7 +267,7 @@ msgstr ""
 msgid "Phones of this organization now register from %{to} instead of %{from}. Not registered again yet: %{devices}. They cannot be called until they register again: restart them, or wait until their registration renews."
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:108
+#: lib/qpbx/notify/sources/health.ex:114
 #, elixir-autogen, elixir-format
 msgid "The firewall is not taking changes"
 msgstr ""
@@ -275,4 +275,9 @@ msgstr ""
 #: lib/qpbx/notify/sources/security.ex:173
 #, elixir-autogen, elixir-format
 msgid "%{address} was banned after repeated failed logins to %{domain}, last as %{login}. A deleted device that still registers looks like this: remove the account from it."
+msgstr ""
+
+#: lib/qpbx/notify/sources/health.ex:104
+#, elixir-autogen, elixir-format
+msgid "Kamailio is low on memory"
 msgstr ""

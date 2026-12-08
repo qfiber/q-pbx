@@ -192,6 +192,18 @@ defmodule QPBX.Notify.SourcesTest do
 
       assert [%{alert: %{kind: "service_down"}}] = Notify.list_notifications(padmin)
       run(%HealthChanged{component: "freeswitch", status: "ok", at: @now})
+
+      # Kamailio answering with little shared memory left: said so, not "not answering".
+      run(%HealthChanged{
+        component: "kamailio",
+        status: "error",
+        detail: "low: 50 of 256 MB shared memory free",
+        at: @now
+      })
+
+      assert %{title: "Kamailio is low on memory", severity: "critical"} =
+               alert("health:kamailio")
+
       assert %{state: "resolved"} = alert("health:freeswitch")
 
       for {c, kind} <- [

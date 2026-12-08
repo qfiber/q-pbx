@@ -1708,6 +1708,7 @@ Kamailio gets its real config.
   now reloads Kamailio only when the certificate files or its TLS profiles changed (a sum in
   `/run`). Production's Kamailio restarted at 0 calls (215 MB used, now 33 MB; its two phones
   back at once). Lab: unchanged runs and a touched file no reload, a changed file one.
+  The alert for it is now titled "Kamailio is low on memory" (it said "not answering").
 
 ## Next
 

@@ -77,12 +77,12 @@ msgstr "استُهلك %{percent}% من الدقائق الصادرة"
 msgid "%{process} crashed %{count} times within 5 minutes."
 msgstr "تعطّل %{process} %{count} مرات خلال 5 دقائق."
 
-#: lib/qpbx/notify/sources/health.ex:122
+#: lib/qpbx/notify/sources/health.ex:128
 #, elixir-autogen, elixir-format
 msgid "%{service} is failing"
 msgstr "%{service} يفشل"
 
-#: lib/qpbx/notify/sources/health.ex:105
+#: lib/qpbx/notify/sources/health.ex:111
 #, elixir-autogen, elixir-format
 msgid "%{service} is not answering"
 msgstr "%{service} لا يستجيب"
@@ -117,17 +117,17 @@ msgstr "حُظر عنوان بعد محاولات دخول فاشلة إلى ا�
 msgid "At this month's rate they run out on %{date}."
 msgstr "بمعدل هذا الشهر تنفد في %{date}."
 
-#: lib/qpbx/notify/sources/health.ex:119
+#: lib/qpbx/notify/sources/health.ex:125
 #, elixir-autogen, elixir-format
 msgid "Background jobs piling up"
 msgstr "تراكم المهام في الخلفية"
 
-#: lib/qpbx/notify/sources/health.ex:116
+#: lib/qpbx/notify/sources/health.ex:122
 #, elixir-autogen, elixir-format
 msgid "Backups failing"
 msgstr "النسخ الاحتياطي يفشل"
 
-#: lib/qpbx/notify/sources/health.ex:113
+#: lib/qpbx/notify/sources/health.ex:119
 #, elixir-autogen, elixir-format
 msgid "Certificate expiring"
 msgstr "الشهادة على وشك الانتهاء"
@@ -142,7 +142,7 @@ msgstr "تعطّل متكرر: %{process}"
 msgid "Device %{device} of extension %{extension} has been unregistered for more than %{minutes} minutes (%{reason})."
 msgstr "الجهاز %{device} للتحويلة %{extension} غير مسجّل منذ أكثر من %{minutes} دقيقة (%{reason})."
 
-#: lib/qpbx/notify/sources/health.ex:110
+#: lib/qpbx/notify/sources/health.ex:116
 #, elixir-autogen, elixir-format
 msgid "Disk space low"
 msgstr "مساحة القرص منخفضة"
@@ -267,7 +267,7 @@ msgstr "تغيّر عنوان الإنترنت: من %{from} إلى %{to}"
 msgid "Phones of this organization now register from %{to} instead of %{from}. Not registered again yet: %{devices}. They cannot be called until they register again: restart them, or wait until their registration renews."
 msgstr "هواتف هذه المؤسسة تسجّل الآن من %{to} بدلًا من %{from}. لم تسجّل من جديد بعد: %{devices}. لا يمكن الاتصال بها حتى تسجّل من جديد: أعد تشغيلها، أو انتظر حتى يتجدد تسجيلها."
 
-#: lib/qpbx/notify/sources/health.ex:108
+#: lib/qpbx/notify/sources/health.ex:114
 #, elixir-autogen, elixir-format
 msgid "The firewall is not taking changes"
 msgstr "جدار الحماية لا يطبّق التغييرات"
@@ -276,3 +276,8 @@ msgstr "جدار الحماية لا يطبّق التغييرات"
 #, elixir-autogen, elixir-format
 msgid "%{address} was banned after repeated failed logins to %{domain}, last as %{login}. A deleted device that still registers looks like this: remove the account from it."
 msgstr "حُظر %{address} بعد محاولات دخول فاشلة متكررة إلى %{domain}، آخرها باسم %{login}. هكذا يبدو جهاز محذوف ما زال يسجّل: احذف الحساب منه."
+
+#: lib/qpbx/notify/sources/health.ex:104
+#, elixir-autogen, elixir-format
+msgid "Kamailio is low on memory"
+msgstr "ذاكرة Kamailio على وشك النفاد"

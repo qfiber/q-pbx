@@ -16,7 +16,7 @@ defmodule QPBX.Notify.Sources.Health do
   def actions(%HealthChanged{component: "trunk_registrations"}), do: []
 
   def actions(%HealthChanged{component: c} = e) do
-    {kind, title} = health_kind(c)
+    {kind, title} = health_kind(c, e.detail)
     severity = if kind == "service_down" or e.status == "error", do: "critical", else: "warning"
 
     [
@@ -98,6 +98,12 @@ defmodule QPBX.Notify.Sources.Health do
     do:
       {dgettext_noop("alerts", "%{name}: %{reason}. Calls go to the next trunk of each route."),
        %{name: t.name, reason: t.reason}}
+
+  # Kamailio answers, with its shared memory low (`QPBX.Web.Health.Checks.shm/1`).
+  defp health_kind("kamailio", "low: " <> _),
+    do: {"service_down", {dgettext_noop("alerts", "Kamailio is low on memory"), %{}}}
+
+  defp health_kind(c, _detail), do: health_kind(c)
 
   defp health_kind(c) when c in ~w(postgres freeswitch kamailio nginx),
     do:
