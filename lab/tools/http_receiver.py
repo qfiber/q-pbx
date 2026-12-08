@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Lab HTTP receiver (webhooks, outbound request checks): answers every request with a JSON
-echo of what it got and keeps the requests; GET /_seen returns and clears them.
+echo of what it got and keeps the requests (the body as text and in base64); GET /_seen returns and clears them.
 /redirect?to=URL[&status=302] answers a redirect to URL; /fail answers 500 (and is kept).
 
 usage: http_receiver.py <port> [<cert.pem> <key.pem>]   (with a certificate: HTTPS)
 """
+import base64
 import json
 import ssl
 import sys
@@ -37,7 +38,8 @@ class Handler(BaseHTTPRequestHandler):
         q = urllib.parse.parse_qs(url.query)
         if url.path == "/redirect":
             return self.reply(int(q.get("status", ["302"])[0]), headers=[("Location", q["to"][0])])
-        record = {"at": time.time(), "method": self.command, "path": url.path, "headers": dict(self.headers), "body": body.decode(errors="replace")}
+        record = {"at": time.time(), "method": self.command, "path": url.path, "headers": dict(self.headers), "body": body.decode(errors="replace"),
+                  "body_b64": base64.b64encode(body).decode()}
         seen.append(record)
         self.reply(500 if url.path == "/fail" else 200, json.dumps(record).encode(), [("Content-Type", "application/json")])
 

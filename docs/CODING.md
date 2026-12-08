@@ -158,7 +158,7 @@ call in progress), fakes for the firewall helper, push,
 fax conversion and certificates.
 
 **Lab and CI scripts**: Python `lab/lib/qpbx_lab.py` (`LAB`, `RUN`, `check` and `results`,
-`ssh_to`, `run`, `app`, `sipua`, `insecure_tls`, `point_lab_names_at` for `*.pbx.lab.test`
+`ssh_to`, `run`, `app`, `sipua`, `https_receiver` (the lab HTTPS receiver on the backup VM), `insecure_tls`, `point_lab_names_at` for `*.pbx.lab.test`
 without a hosts file, `md5`, `digest`); Node `lab/done-when/lib.mjs` (`sshTo`, `rpcVia`,
 `reporter`, `fill`, `submit`, `totp`, `setUpAccount`, `shot`, `sleep`, `sipuaOn` for the SIP
 agent); shell `lab/lib/lab.sh`

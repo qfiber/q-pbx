@@ -92,6 +92,33 @@ defmodule QPBX.Web.Api.ExtensionController do
         response: @device
       )
 
+  def operation(:device_push),
+    do:
+      op(
+        "Extensions",
+        "Set a mobile app's UnifiedPush address (the WebPush subscription Meow copies); calls then wake it straight from the server, and its extension wakes phones",
+        "write",
+        :tenant,
+        body: %{
+          type: "object",
+          required: ["address"],
+          properties: %{
+            address: %{
+              type: "string",
+              description:
+                ~s({"endpoint": "https://…", "keys": {"p256dh": "…", "auth": "…"}}; never returned)
+            }
+          }
+        },
+        response: @device
+      )
+
+  def operation(:delete_device_push),
+    do:
+      op("Extensions", "Remove a device's UnifiedPush address", "write", :tenant,
+        response: @device
+      )
+
   def operation(:provision_device),
     do:
       op(
@@ -181,6 +208,18 @@ defmodule QPBX.Web.Api.ExtensionController do
   end
 
   def device_keys(_conn, _), do: bad_request({:error, "keys: a list"})
+
+  def device_push(conn, %{"id" => id, "address" => address}) when is_binary(address) do
+    with {:ok, _} <- Core.put_device_push(scope(conn), id, address, actor(conn)),
+         do: data(conn, Core.get_device(scope(conn), id))
+  end
+
+  def device_push(_conn, _), do: bad_request({:error, "address: the push address as text"})
+
+  def delete_device_push(conn, %{"id" => id}) do
+    with {:ok, _} <- Core.put_device_push(scope(conn), id, nil, actor(conn)),
+         do: data(conn, Core.get_device(scope(conn), id))
+  end
 
   # 202: the phone was told; it fetches and applies its settings on its own.
   def provision_device(conn, %{"id" => id}) do

@@ -2,6 +2,21 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-08: UnifiedPush wake-ups straight from Q-PBX, the address pasted per device
+
+What: a Meow phone set to UnifiedPush is woken by Q-PBX itself: the address the app copies (a
+WebPush subscription) is pasted on its device (portal, or `PUT /v1/devices/:id/push`), kept
+encrypted, and each wake-up and cancel goes to it as the relay's own message encrypted with RFC
+8291, besides the relay when the tenant has a token. Saving an address turns on the extension's
+wake-up.
+Why: #28, phones without Google services. It follows what Meow's `unifiedpush` branch already
+does for FreePBX (paste the address, post the message directly), so the app needs no change
+for Q-PBX; the message's `extension` is the device's SIP login, which Meow matches to its line.
+Rejected: RFC 8599 push parameters on REGISTER (Meow does not send them; the spec keeps them
+"not planned"); a VAPID signature (UnifiedPush servers do not ask for one, and the phone already
+drops what does not decrypt); a second push provider setting for the installation (the address
+belongs to one phone, not to the installation).
+
 ## 2026-12-08: Zero touch through DHCP option 66 only, no GDMS
 
 What: a factory-reset Grandstream finds Q-PBX through DHCP option 66 on the office network.

@@ -175,6 +175,8 @@ defmodule QPBX.Web.Router do
     post "/devices/:id/reset-password", ExtensionController, :reset_device
     post "/devices/:id/provision", ExtensionController, :provision_device
     put "/devices/:id/keys", ExtensionController, :device_keys
+    put "/devices/:id/push", ExtensionController, :device_push
+    delete "/devices/:id/push", ExtensionController, :delete_device_push
     get "/extensions/:extension_id/mailbox", VoicemailController, :mailbox
     put "/extensions/:extension_id/mailbox", VoicemailController, :put_mailbox
     delete "/extensions/:extension_id/mailbox", VoicemailController, :delete_mailbox

@@ -18,7 +18,14 @@ defmodule QPBX.Notify.PushTest do
     match _ do
       {:ok, body, conn} = Plug.Conn.read_body(conn)
       [{:test, pid, status, answer}] = :ets.lookup(:qpbx_push_gateway, :test)
-      send(pid, {:pushed, conn.request_path, Map.new(conn.req_headers), Jason.decode!(body)})
+      # UnifiedPush bodies are encrypted: passed on as they are.
+      body =
+        case Jason.decode(body) do
+          {:ok, json} -> json
+          {:error, _} -> body
+        end
+
+      send(pid, {:pushed, conn.request_path, Map.new(conn.req_headers), body})
       send_resp(conn, status, answer)
     end
   end
@@ -69,13 +76,14 @@ defmodule QPBX.Notify.PushTest do
       File.rm(ca)
     end)
 
-    url = "https://127.0.0.1:#{port}/api/v1/push/notify"
+    base = "https://127.0.0.1:#{port}"
+    url = base <> "/api/v1/push/notify"
     {:ok, _} = Core.update_platform_settings(%{push_provider: "gateway", push_url: url}, @actor)
     t = tenant_fixture()
     admin = user_fixture(t, "tenant_admin")
     scope = Core.scope_for(admin)
     {:ok, _} = Core.put_push_settings(scope, %{push_token: "meow_pbx_test"}, @actor)
-    %{t: t, admin: admin, scope: scope}
+    %{t: t, admin: admin, scope: scope, base: base}
   end
 
   defp answer(status, body \\ ""),
@@ -223,5 +231,127 @@ defmodule QPBX.Notify.PushTest do
 
     assert [%{channel: "push", status: "sent", address: "101@" <> _}] =
              QPBX.Repo.all(from n in QPBX.Notify.Alerts.Notification, where: n.channel == "push")
+  end
+
+  describe "UnifiedPush (#28)" do
+    # A phone's key pair and auth secret, and its subscription at the fake push server.
+    defp phone(base, path) do
+      {pub, priv} = :crypto.generate_key(:ecdh, :prime256v1)
+      auth = :crypto.strong_rand_bytes(16)
+      b = &Base.url_encode64(&1, padding: false)
+
+      sub =
+        Jason.encode!(%{endpoint: base <> path, keys: %{p256dh: b.(pub), auth: b.(auth)}})
+
+      {sub, {pub, priv, auth}}
+    end
+
+    # RFC 8291 decryption, as the phone does it.
+    defp decrypt(
+           <<salt::binary-16, 4096::32, 65, as_pub::binary-65, sealed::binary>>,
+           {pub, priv, auth}
+         ) do
+      hmac = &:crypto.mac(:hmac, :sha256, &1, &2)
+      ecdh = :crypto.compute_key(:ecdh, as_pub, priv, :prime256v1)
+      ikm = hmac.(hmac.(auth, ecdh), "WebPush: info" <> <<0>> <> pub <> as_pub <> <<1>>)
+      prk = hmac.(salt, ikm)
+      <<cek::binary-16, _::binary>> = hmac.(prk, "Content-Encoding: aes128gcm" <> <<0, 1>>)
+      <<nonce::binary-12, _::binary>> = hmac.(prk, "Content-Encoding: nonce" <> <<0, 1>>)
+      ct_len = byte_size(sealed) - 16
+      <<ct::binary-size(ct_len), tag::binary-16>> = sealed
+      plain = :crypto.crypto_one_time_aead(:aes_128_gcm, cek, nonce, ct, <<>>, tag, false)
+      plain |> String.trim_trailing(<<2>>) |> Jason.decode!()
+    end
+
+    test "a device's address gets the call encrypted for it, besides the relay; cancel; 410 drops it",
+         %{t: t, scope: scope, base: base} do
+      {:ok, ext} = Core.create_extension(scope, %{number: "101", name: "Dana"}, @actor)
+      {:ok, d, _} = Core.add_device(scope, ext, %{label: "mobile", kind: "mobile"}, @actor)
+      {sub, keys} = phone(base, "/up/dana")
+      {:ok, _} = Core.put_device_push(scope, d.id, sub, @actor)
+      # Saving an address turns on waking for its extension.
+      assert Core.get_extension!(scope, ext.id).push_wake
+
+      w = %{
+        tenant_id: t.id,
+        extension: "101",
+        call_token: "qpbx-0123456789",
+        caller_number: "0501234567"
+      }
+
+      assert {:ok, %{sent: 2}} = Notify.push_wake(w)
+      assert_receive {:pushed, "/api/v1/push/notify", _, %{"extension" => "101"}}
+      assert_receive {:pushed, "/up/dana", headers, body}
+      assert headers["content-encoding"] == "aes128gcm" and headers["urgency"] == "high"
+      assert headers["ttl"] == "30"
+
+      assert %{
+               "v" => "1",
+               "type" => "call",
+               "callToken" => "qpbx-0123456789",
+               "callerNumber" => "0501234567",
+               "callerName" => "",
+               "sipDomain" => domain,
+               "extension" => "101-mobile",
+               "sentAt" => _
+             } = decrypt(body, keys)
+
+      assert domain == t.sip_domain
+
+      assert :ok = Notify.push_cancel(Map.put(w, :reason, "timeout"))
+      assert_receive {:pushed, "/up/dana", _, body}
+      assert %{"type" => "cancel", "reason" => "timeout"} = decrypt(body, keys)
+
+      # The push server forgot the address: dropped, and the next wake-up skips it.
+      answer(410)
+      _ = Notify.push_wake(w)
+      refute Core.device_push?(Core.get_device(scope, d.id))
+    end
+
+    test "a tenant with only UnifiedPush phones can wake them; a ring group's members too",
+         %{scope: scope, base: base} do
+      other = tenant_fixture()
+      s2 = Core.scope_for(user_fixture(other, "tenant_admin"))
+      refute Notify.push_ready?(other.id)
+
+      for n <- ~w(201 202) do
+        {:ok, ext} = Core.create_extension(s2, %{number: n, name: n}, @actor)
+        {:ok, d, _} = Core.add_device(s2, ext, %{label: "", kind: "mobile"}, @actor)
+        {sub, _} = phone(base, "/up/" <> n)
+        {:ok, _} = Core.put_device_push(s2, d.id, sub, @actor)
+      end
+
+      assert Notify.push_ready?(other.id)
+      w = %{tenant_id: other.id, extension: "201, 202", call_token: "qpbx-0123456789"}
+      assert {:ok, %{sent: 2}} = Notify.push_wake(w)
+      assert_receive {:pushed, "/up/201", _, _}
+      assert_receive {:pushed, "/up/202", _, _}
+      refute_receive {:pushed, "/api/v1/push/notify", _, _}
+      _ = scope
+    end
+
+    test "RFC 8291 Appendix A: the same keys, salt and message give the same body" do
+      d = &Base.url_decode64!(&1, padding: false)
+
+      sender =
+        :crypto.generate_key(
+          :ecdh,
+          :prime256v1,
+          d.("yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw")
+        )
+
+      body =
+        Push.WebPush.encrypt(
+          "When I grow up, I want to be a watermelon",
+          "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+          "BTBZMqHH6r4Tts7J_aSIgg",
+          sender,
+          d.("DGv6ra1nlYgDCS1FRnbzlw")
+        )
+
+      assert Base.url_encode64(body, padding: false) ==
+               "DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8w" <>
+                 "EqKK6PBru3jl7A_yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN"
+    end
   end
 end

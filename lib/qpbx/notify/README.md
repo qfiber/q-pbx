@@ -83,7 +83,16 @@ phones), `push_wake/1` (`%{tenant_id, extension, call_token, caller_number, call
 reason}`, reasons `answered_elsewhere`, `caller_gone`, `timeout`), `push_test/1` (a tenant's
 token: `:ok` or `{:error, plain words | :off | :no_token}`). Errors `:off`, `:no_token`,
 `:paused` (`Push.Breaker`: 5 failures in a row pause requests for 30 s), `{:status, code}`, the
-HTTP client's. Notification pushes are a person's third channel (`push`, in
+HTTP client's. UnifiedPush (#28, `Push.WebPush`): wake-ups and cancels also go straight to the
+extension's devices with an address (`Core.device_push_targets/2`; numbers joined by ", " for a
+ring group), with or without a provider: the relay's own message (`v`, `type`, `callToken`,
+`callerNumber`, `callerName` or `reason`, `sipDomain`, `extension` = the device's SIP login,
+`sentAt`), encrypted for the phone (RFC 8291 `aes128gcm`, no VAPID) and posted through
+`Integrations.request/3` (HTTPS, public addresses, 3 s) with `Urgency: high`, `TTL: 30`. A 404
+or 410 drops the device's address (`Core.device_push_gone/2`). `push_ready?/1` is true with
+either way; `push_wake/1` adds both ways' counts and returns the relay's error only when no phone
+was reached directly. `Push.Fields` holds the message fields' rules for both senders.
+Notification pushes are a person's third channel (`push`, in
 `Catalogue.default_channels/0`): only users with an extension of a tenant with a token, only
 when an alert is raised, only personal notices (missed call, voicemail) and warning or critical
 alerts (`Catalogue.person_push?/2`), only when `push_notifications` is on; a `push` notification

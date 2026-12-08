@@ -15,6 +15,41 @@ defmodule QPBX.Web.TelephonyPagesTest do
   describe "tenant admin pages" do
     setup %{conn: conn, admin: admin}, do: %{conn: signed_in_conn(conn, admin)}
 
+    test "a mobile app's UnifiedPush address: pasted, refused when it is not one, removed (#28)",
+         %{conn: conn, scope: scope} do
+      {:ok, ext} = Core.create_extension(scope, %{number: "152", name: "Mobile"}, @actor)
+      {:ok, dev, _} = Core.add_device(scope, ext, %{label: "m", kind: "mobile"}, @actor)
+      {:ok, view, _} = live(conn, ~p"/app/extensions/#{ext.id}")
+      refute has_element?(view, "input[name='extension[push_wake]']")
+
+      view |> element("#push-#{dev.id}") |> render_click()
+
+      assert view |> form("#push-form", %{push: "https://ntfy.sh/x"}) |> render_submit() =~
+               "That is not a push address"
+
+      b = &Base.url_encode64(&1, padding: false)
+
+      address =
+        Jason.encode!(%{
+          endpoint: "https://ntfy.sh/up152",
+          keys: %{
+            p256dh: b.(<<4>> <> :crypto.strong_rand_bytes(64)),
+            auth: b.(:crypto.strong_rand_bytes(16))
+          }
+        })
+
+      view |> form("#push-form", %{push: address}) |> render_submit()
+      assert Core.device_push?(Core.get_device(scope, dev.id))
+      assert Core.get_extension!(scope, ext.id).push_wake
+      {:ok, view, _} = live(conn, ~p"/app/extensions/#{ext.id}")
+      assert has_element?(view, "input[name='extension[push_wake]'][checked]")
+
+      view |> element("#push-#{dev.id}") |> render_click()
+      assert has_element?(view, "#push-set")
+      view |> element("#push-remove") |> render_click()
+      refute Core.device_push?(Core.get_device(scope, dev.id))
+    end
+
     test "a phone with a MAC: the guide with this server's address, then its status from its fetches",
          %{conn: conn, scope: scope} do
       {:ok, ext} = Core.create_extension(scope, %{number: "151", name: "Desk"}, @actor)

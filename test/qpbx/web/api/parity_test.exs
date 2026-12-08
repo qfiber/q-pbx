@@ -10,7 +10,7 @@ defmodule QPBX.Web.Api.ParityTest do
   # the health checks run now; their results are at /health/details for code; `show_token`:
   # the monitoring token, which code already holds).
   @ui_only ~w(validate validate_class validate_emergency validate_device validate_greeting
-              validate_channel validate_email validate_captcha validate_push validate_update validate_syslog dismiss hide_secret edit cancel
+              validate_channel validate_email validate_captcha validate_push validate_update validate_syslog dismiss hide_secret edit edit_push cancel
               open refresh filter check pick compose validate_send show_token)
 
   # A signed-in person's own sessions: an API key is not a person.
@@ -190,6 +190,8 @@ defmodule QPBX.Web.Api.ParityTest do
       "reset_device" => "POST /v1/devices/:id/reset-password",
       "provision_now" => "POST /v1/devices/:id/provision",
       "save_keys" => "PUT /v1/devices/:id/keys",
+      "save_push" => "PUT /v1/devices/:id/push",
+      "remove_push" => "DELETE /v1/devices/:id/push",
       "delete_device" => "DELETE /v1/devices/:id"
     },
     "tenant/extensions_live" => %{"save" => "POST /v1/extensions"},

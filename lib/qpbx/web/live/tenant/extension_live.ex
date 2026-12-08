@@ -21,7 +21,7 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
        # Call types (audio, fax, mixed) are offered when the plan includes fax.
        fax?: Core.plan_feature?(Core.get_tenant(ext.tenant_id), "fax"),
        fax_boxes: Core.list_fax_boxes(socket.assigns.current_scope),
-       push?: QPBX.Notify.push_enabled?(),
+       push?: QPBX.Notify.push_enabled?() or Enum.any?(ext.devices, &Core.device_push?/1),
        prov_url: String.replace(QPBX.Web.Endpoint.url(), ~r{\Ahttps?://}, "") <> "/prov",
        tz: socket.assigns.current_account.tenant.timezone
      )

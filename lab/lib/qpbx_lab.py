@@ -66,6 +66,31 @@ def sipua(via):
     return do, ua
 
 
+def https_receiver(rx, port):
+    """Starts lab/tools/http_receiver.py on host `rx` (the backup VM) with the lab CA's certificate
+    for `rx` (lab/tools/lab-ca.sh): `(seen, stop)`. `seen()` returns and clears the requests it
+    got; `stop()` ends it and removes its files."""
+    ssh = ssh_to(rx)
+    subprocess.run(["sh", os.path.join(TOOLS, "lab-ca.sh"), rx], capture_output=True, check=True)
+    for name, src in [("qpbx-receiver.py", os.path.join(TOOLS, "http_receiver.py")),
+                      ("qpbx-receiver.pem", f"{LAB}/lab-ca/receiver.pem"), ("qpbx-receiver.key", f"{LAB}/lab-ca/receiver.key")]:
+        with open(src) as f:
+            subprocess.run(ssh + [f"umask 077; cat > /tmp/{name}"], input=f.read(), text=True, check=True)
+    subprocess.run(ssh + ["pkill -f qpbx-receiver.py"], capture_output=True)  # a run cut short
+    proc = subprocess.Popen(ssh + [f"exec python3 -u /tmp/qpbx-receiver.py {port} /tmp/qpbx-receiver.pem /tmp/qpbx-receiver.key"])
+
+    def seen():
+        out = subprocess.run(ssh + [f"curl -s --cacert /tmp/qpbx-receiver.pem https://{rx}:{port}/_seen"],
+                             capture_output=True, text=True).stdout
+        return json.loads(out or "[]")
+
+    def stop():
+        proc.terminate()
+        subprocess.run(ssh + ["pkill -f qpbx-receiver.py; rm -f /tmp/qpbx-receiver.*"], capture_output=True)
+
+    return seen, stop
+
+
 def insecure_tls():
     """A TLS context that skips verification: the lab's self-signed certificates."""
     ctx = ssl.create_default_context()

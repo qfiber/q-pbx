@@ -39,6 +39,13 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   saved with (`push_token_host`), `wait_seconds` 3-30, `ringback`; an empty token keeps the
   saved one, nil removes it; audit `push_settings.update` without the token; `ConfigChanged` kind
   `push_settings`).
+- A device's UnifiedPush address (#28, `QPBX.Core.DevicePush`): `put_device_push/4` (the pasted
+  WebPush subscription, checked: an https endpoint, a P-256 key and a 16-byte auth secret; nil or
+  "" removes it; audit `device.push` without it; also turns on the extension's `push_wake`,
+  `ConfigChanged` kind `extensions`), `device_push?/1`, `device_push_any?/1`,
+  `device_push_targets/2` (an extension's devices to wake: login, endpoint, keys),
+  `device_push_gone/2`. Stored on the device as `push_platform` "unifiedpush" and `push_token`
+  (encrypted).
 - Audit entries take their tenant from the target, else the actor, else the details'
   `tenant_id` (a platform admin or a system job acting in a tenant).
 - Accounts for the portal: `list_platform_admins/0`, `issue_setup_link/2` (audited token; the

@@ -541,6 +541,13 @@ defmodule QPBX.Core do
   defdelegate get_device(scope, device_id), to: Extensions
   defdelegate save_device_keys(scope, device_id, keys, actor), to: Extensions
 
+  # A device's UnifiedPush address (QPBX.Core.DevicePush, #28).
+  defdelegate put_device_push(scope, device_id, text, actor), to: QPBX.Core.DevicePush, as: :put
+  defdelegate device_push?(device), to: QPBX.Core.DevicePush, as: :set?
+  defdelegate device_push_any?(tenant_id), to: QPBX.Core.DevicePush, as: :any?
+  defdelegate device_push_targets(tenant_id, number), to: QPBX.Core.DevicePush, as: :targets
+  defdelegate device_push_gone(device_id, actor), to: QPBX.Core.DevicePush, as: :gone
+
   @doc "The device fetching its config as `mac`, with what the config needs (`QPBX.Provisioning`)."
   defdelegate provisioning_device(mac), to: QPBX.Core.Provisioned, as: :for_mac
 

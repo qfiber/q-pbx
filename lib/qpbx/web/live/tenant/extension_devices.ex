@@ -2,7 +2,8 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
   @moduledoc """
   An extension's devices (on `QPBX.Web.Tenant.ExtensionLive`): the list with each device's
   provisioning status, adding one, a new password, removing, "Provision now" (SIP NOTIFY
-  check-sync through `QPBX.Edge`), and how to point a phone at this server. A new device's SIP
+  check-sync through `QPBX.Edge`), a mobile app's UnifiedPush address (`DevicePushParts`), and how
+  to point a phone at this server. A new device's SIP
   password is shown once, right after it is created or reset, and never again. Changes are
   sent to the page (`{:devices_changed, ext}`) so its header follows, and so are flash messages
   (`{:flash, kind, message}`).
@@ -10,10 +11,20 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
   use QPBX.Web, :live_component
   alias QPBX.Core
   alias QPBX.Web.Tenant.DeviceProvisioningParts, as: Prov
+  alias QPBX.Web.Tenant.DevicePushParts
 
   @impl true
   def mount(socket),
-    do: {:ok, assign(socket, secret: nil, device_form: new_form(), editing: nil, extensions: [])}
+    do:
+      {:ok,
+       assign(socket,
+         secret: nil,
+         device_form: new_form(),
+         editing: nil,
+         extensions: [],
+         push_device: nil,
+         push_error: nil
+       )}
 
   @impl true
   def update(assigns, socket) do
@@ -75,7 +86,22 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
      )}
   end
 
-  def handle_event("cancel", _, socket), do: {:noreply, assign(socket, editing: nil)}
+  def handle_event("cancel", _, socket),
+    do: {:noreply, assign(socket, editing: nil, push_device: nil, push_error: nil)}
+
+  def handle_event("edit_push", %{"id" => id}, socket),
+    do:
+      {:noreply,
+       assign(socket, push_device: Enum.find(socket.assigns.ext.devices, &(&1.id == id)))}
+
+  def handle_event("save_push", %{"push" => text}, socket) when text != "",
+    do: put_push(socket, text, gettext("Push address saved."))
+
+  def handle_event("save_push", _, socket),
+    do: {:noreply, assign(socket, push_error: gettext("Paste the address first."))}
+
+  def handle_event("remove_push", _, socket),
+    do: put_push(socket, nil, gettext("Push address removed."))
 
   def handle_event("save_keys", %{"keys" => rows}, socket) do
     keys =
@@ -153,6 +179,25 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
   defp kind_label("softphone"), do: gettext("Softphone")
   defp kind_label("ata"), do: gettext("Analog adapter (ATA)")
   defp kind_label("mobile"), do: gettext("Mobile app")
+
+  defp put_push(socket, text, done) do
+    %{scope: scope, account: actor, push_device: device} = socket.assigns
+
+    case Core.put_device_push(scope, device.id, text, actor) do
+      {:ok, _} ->
+        {:noreply,
+         socket |> flash(:info, done) |> assign(push_device: nil, push_error: nil) |> reload()}
+
+      {:error, _} ->
+        {:noreply,
+         assign(socket,
+           push_error:
+             gettext(
+               "That is not a push address. Copy it again from the app (it starts with {\"endpoint\")."
+             )
+         )}
+    end
+  end
 
   @impl true
   def render(assigns) do
@@ -248,6 +293,23 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
             </:action>
             <:action :let={d}>
               <.link
+                :if={d.kind == "mobile"}
+                phx-click="edit_push"
+                phx-target={@myself}
+                phx-value-id={d.id}
+                id={"push-#{d.id}"}
+                class={[
+                  "btn btn-ghost btn-xs btn-square tooltip",
+                  Core.device_push?(d) && "text-success"
+                ]}
+                data-tip={gettext("UnifiedPush")}
+                aria-label={gettext("UnifiedPush")}
+              >
+                <.icon name="hero-bell-alert" class="size-4" />
+              </.link>
+            </:action>
+            <:action :let={d}>
+              <.link
                 phx-click="reset_device"
                 phx-target={@myself}
                 phx-value-id={d.id}
@@ -282,6 +344,12 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
             :if={@editing}
             device={@editing}
             extensions={@extensions}
+            target={@myself}
+          />
+          <DevicePushParts.editor
+            :if={@push_device}
+            device={@push_device}
+            error={@push_error}
             target={@myself}
           />
 

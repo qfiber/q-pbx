@@ -456,6 +456,26 @@ defmodule QPBX.Web.Api.ResourcesTest do
                  keys: [%{position: 17, extension: "101"}]
                })
 
+      # A mobile app's UnifiedPush address: saved (never returned), refused when it is not one.
+      b = &Base.url_encode64(&1, padding: false)
+      p256dh = b.(<<4>> <> :crypto.strong_rand_bytes(64))
+
+      address =
+        Jason.encode!(%{
+          endpoint: "https://ntfy.sh/up1",
+          keys: %{p256dh: p256dh, auth: b.(:crypto.strong_rand_bytes(16))}
+        })
+
+      assert {200, %{"data" => %{"push_platform" => "unifiedpush"} = dev}} =
+               api(k, :put, "/v1/devices/#{did}/push", %{address: address})
+
+      refute inspect(dev) =~ p256dh
+      assert {422, _} = api(k, :put, "/v1/devices/#{did}/push", %{address: "https://ntfy.sh/up1"})
+      assert {400, _} = api(k, :put, "/v1/devices/#{did}/push", %{})
+
+      assert {200, %{"data" => %{"push_platform" => nil}}} =
+               api(k, :delete, "/v1/devices/#{did}/push")
+
       assert {404, _} = api(k, :post, "/v1/devices/#{Ecto.UUID.generate()}/provision")
       assert {204, nil} = api(k, :delete, "/v1/devices/#{desk}")
       assert {204, nil} = api(k, :delete, "/v1/devices/#{did}")

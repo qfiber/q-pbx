@@ -127,7 +127,7 @@ them. A device's SIP password is shown once, after creation or reset.
   users, setup links, sign-out), `plans`, `trunks`, `numbers` (add, assign, remove),
   `number-classes`, `emergency-routes`, `firewall`, `protection` (+ `bans`), `fraud`
   (+ `blocks`), `platform-admins`; either kind: `me`, `api-keys` (admin), `audit`,
-  `numbers` (read), `number-format`; tenant `extensions` (+ `devices`, `mailbox`,
+  `numbers` (read), `number-format`; tenant `extensions` (+ `devices`, a device's UnifiedPush address `devices/:id/push`, `mailbox`,
   `greetings`), `voicemails` (+ `audio-link`), `users` (admin), `routes`, `office-ips`,
   `calls` (+ `export` CSV; `history/export`, calls and faxes in one CSV; `POST /v1/calls` click-to-call, `calls/live`, `calls/:id/hangup`,
   `calls/:id/transfer`: the `calls` scope), `usage/daily`, `webhooks` (admin: + `rotate-secret`,

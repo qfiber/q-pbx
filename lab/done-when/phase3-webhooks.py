@@ -21,7 +21,7 @@ from datetime import datetime
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
 import qpbx_lab as lab  # noqa: E402
-from qpbx_lab import LAB, RUN, check, results  # noqa: E402
+from qpbx_lab import RUN, check, results  # noqa: E402
 
 VM, RX = sys.argv[1], sys.argv[2]
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -76,17 +76,8 @@ end
 IO.puts("JSON" <> Jason.encode!(%{{domain: t.sip_domain, pw: pw, key: key}}))
 ''')
 
-subprocess.run(["sh", os.path.join(HERE, "..", "tools", "lab-ca.sh"), RX], capture_output=True, check=True)
-for name, src in [("qpbx-receiver.py", os.path.join(HERE, "..", "tools", "http_receiver.py")),
-                  ("qpbx-receiver.pem", f"{LAB}/lab-ca/receiver.pem"), ("qpbx-receiver.key", f"{LAB}/lab-ca/receiver.key")]:
-    subprocess.run(SSH + [f"debian@{RX}", f"umask 077; cat > /tmp/{name}"], input=open(src).read(), text=True)
-rx = subprocess.Popen(SSH + [f"debian@{RX}", f"exec python3 -u /tmp/qpbx-receiver.py {PORT} /tmp/qpbx-receiver.pem /tmp/qpbx-receiver.key"])
+seen, stop_receiver = lab.https_receiver(RX, PORT)
 do, ua = lab.sipua(lab.ssh_to(VM))
-
-
-def seen():
-    out = subprocess.run(SSH + [f"debian@{RX}", f"curl -s --cacert /tmp/qpbx-receiver.pem https://{RX}:{PORT}/_seen"], capture_output=True, text=True).stdout
-    return json.loads(out or "[]")
 
 
 try:
@@ -142,8 +133,7 @@ try:
     print(f"\nWebhook delivery time (event to receiver): min {min(latencies) * 1000:.0f} ms, max {worst * 1000:.0f} ms over {len(latencies)} deliveries")
 finally:
     ua.terminate()
-    rx.terminate()
-    subprocess.run(SSH + [f"debian@{RX}", "pkill -f qpbx-receiver.py; rm -f /tmp/qpbx-receiver.*"], capture_output=True)
+    stop_receiver()
     app(CLEANUP + '\nIO.puts("JSON{}")')
 
 passed = sum(results)

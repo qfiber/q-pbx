@@ -8,14 +8,16 @@ defmodule QPBX.Notify.Push do
   tenant (`tenant_id`) and one extension.
 
   The same provider wakes phones for calls (`wake/1`, `cancel/1`, used by call control) and
-  delivers notification pushes (`notify/1`, when `push_notifications` is on).
+  delivers notification pushes (`notify/1`, when `push_notifications` is on). Wake-ups also go
+  straight to the extension's devices that have a UnifiedPush address (`Push.WebPush`, #28),
+  with or without a provider: a tenant can wake phones when either is set up.
 
   Failures are counted (`QPBX.Notify.Push.Breaker`): after 5 in a row, requests are skipped for
   30 seconds (`{:error, :paused}`), so a gateway that is down adds no wait to every call.
   """
   alias QPBX.Core
   alias QPBX.Core.PlatformSettings
-  alias QPBX.Notify.Push.{Breaker, Gateway}
+  alias QPBX.Notify.Push.{Breaker, Gateway, WebPush}
 
   @type config :: %{url: String.t(), token: String.t()}
   @type counts :: %{
@@ -38,16 +40,34 @@ defmodule QPBX.Notify.Push do
   @doc "Whether the installation has a push provider."
   def enabled?, do: adapter(Core.platform_settings()) != nil
 
-  @doc "Whether a tenant can wake phones: a provider, and its token saved for this gateway."
-  def ready?(tenant_id), do: match?({:ok, _, _}, setup(tenant_id))
+  @doc """
+  Whether a tenant can wake phones: a provider and its token saved for this gateway, or a device
+  with a UnifiedPush address.
+  """
+  def ready?(tenant_id), do: relay?(tenant_id) or WebPush.any?(tenant_id)
+
+  defp relay?(tenant_id), do: match?({:ok, _, _}, setup(tenant_id))
 
   @doc "Whether notification pushes go out (a provider, and switched on)."
   def notifications?, do: enabled?() and Core.platform_settings().push_notifications == true
 
-  def wake(%{tenant_id: tid} = w), do: send_through(tid, :wake, w)
+  def wake(%{tenant_id: tid} = w), do: merge(relay(tid, :wake, w), WebPush.wake(w))
 
-  def cancel(%{tenant_id: tid, reason: r} = c) when r in @cancel_reasons,
-    do: send_through(tid, :cancel, c)
+  def cancel(%{tenant_id: tid, reason: r} = c) when r in @cancel_reasons do
+    case merge(relay(tid, :cancel, c), WebPush.cancel(c)) do
+      {:ok, _} -> :ok
+      other -> other
+    end
+  end
+
+  defp relay(tid, what, args), do: send_through(tid, what, args)
+
+  # One result for both ways: the counts added up; the relay's error (not set up, refused) only
+  # when no phone was reached directly.
+  defp merge(:ok, {:ok, d}), do: {:ok, d}
+  defp merge({:ok, r}, {:ok, d}), do: {:ok, Map.merge(r, d, fn _, a, b -> a + b end)}
+  defp merge(error, {:ok, %{sent: 0}}), do: error
+  defp merge(_error, direct), do: direct
 
   def notify(%{tenant_id: tid} = n) do
     if notifications?(), do: send_through(tid, :notify, n), else: {:error, :off}

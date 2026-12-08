@@ -18,16 +18,17 @@ defmodule QPBX.Notify.Push.Gateway do
   `QPBX.Integrations.request/3` (HTTPS, public addresses), 3 seconds at most, no redirects.
   """
   @behaviour QPBX.Notify.Push
+  alias QPBX.Notify.Push.Fields
 
   @limits [timeout: 3_000, connect_timeout: 2_000, max_redirects: 0, max_body: 64_000]
 
   @impl true
   def wake(config, w) do
     %{
-      extension: extension(w.extension),
+      extension: Fields.extension(w.extension),
       callToken: w.call_token,
-      callerNumber: caller_number(w[:caller_number]),
-      callerName: text(w[:caller_name], 128)
+      callerNumber: Fields.caller_number(w[:caller_number]),
+      callerName: Fields.text(w[:caller_name], 128)
     }
     |> drop_nil([:callerName])
     |> post(config)
@@ -37,7 +38,7 @@ defmodule QPBX.Notify.Push.Gateway do
   @impl true
   def cancel(config, c) do
     case post(
-           %{extension: extension(c.extension), callToken: c.call_token, cancel: c.reason},
+           %{extension: Fields.extension(c.extension), callToken: c.call_token, cancel: c.reason},
            config
          ) do
       {:ok, %{status: s}} when s in 200..299 -> :ok
@@ -48,8 +49,13 @@ defmodule QPBX.Notify.Push.Gateway do
   @impl true
   def notify(config, n) do
     %{
-      extension: extension(n.extension),
-      notification: %{id: n.id, kind: n.kind, title: text(n.title, 120), body: text(n.body, 500)}
+      extension: Fields.extension(n.extension),
+      notification: %{
+        id: n.id,
+        kind: n.kind,
+        title: Fields.text(n.title, 120),
+        body: Fields.text(n.body, 500)
+      }
     }
     |> post(config)
     |> counts()
@@ -114,17 +120,4 @@ defmodule QPBX.Notify.Push.Gateway do
 
   defp drop_nil(map, keys),
     do: Enum.reduce(keys, map, &if(map[&1] in [nil, ""], do: Map.delete(&2, &1), else: &2))
-
-  defp extension(e),
-    do: e |> to_string() |> String.replace(~r/[^A-Za-z0-9._+*-]/, "") |> String.slice(0, 64)
-
-  defp caller_number(nil), do: ""
-
-  defp caller_number(n),
-    do: n |> to_string() |> String.replace(~r/[^A-Za-z0-9+*#._@:() -]/, "") |> String.slice(0, 64)
-
-  defp text(nil, _), do: nil
-
-  defp text(t, max),
-    do: t |> to_string() |> String.replace(~r/[\x00-\x1f\x7f]/u, " ") |> String.slice(0, max)
 end

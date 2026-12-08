@@ -1607,6 +1607,12 @@ Kamailio gets its real config.
   Chrome). The lab SIP agent can hold a call ringing and answer it on cue (`answer`).
   A user's dashboard shows calls from or ringing their extension however they were dialled
   (a number routed to them, a ring group): live calls carry `rung`, the extensions they rang.
+- UnifiedPush wake-up (#28, 2026-12-08), server side: a Meow phone set to UnifiedPush gets its
+  wake-ups and cancels straight from Q-PBX, encrypted for it (RFC 8291), besides the relay. Its
+  address is pasted on the device (portal: the bell on a mobile device; API `PUT|DELETE
+  /v1/devices/:id/push`), kept encrypted, and turns on the extension's wake-up; a push server
+  that forgets it (404, 410) drops it. Left: the done-when with a real Android phone running
+  Meow from its `unifiedpush` branch and ntfy.
 
 ## Next
 

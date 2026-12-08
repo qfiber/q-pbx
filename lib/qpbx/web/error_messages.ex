@@ -21,6 +21,7 @@ defmodule QPBX.Web.ErrorMessages do
       dgettext_noop("errors", "1 to %{number} days"),
       dgettext_noop("errors", "1 to 3 digits, e.g. 972"),
       dgettext_noop("errors", "12 hex digits"),
+      dgettext_noop("errors", "is not a UnifiedPush address"),
       dgettext_noop("errors", "is 1 or 2"),
       dgettext_noop("errors", "has already been taken"),
       dgettext_noop("errors", "one key per position"),
