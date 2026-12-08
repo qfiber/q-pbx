@@ -19,7 +19,12 @@ defmodule QPBX.Web.TelephonyPagesTest do
          %{conn: conn, scope: scope} do
       {:ok, ext} = Core.create_extension(scope, %{number: "152", name: "Mobile"}, @actor)
       {:ok, dev, _} = Core.add_device(scope, ext, %{label: "m", kind: "mobile"}, @actor)
+      # Apps only: a softphone (Meow on a computer or a phone) too, never a desk phone.
+      {:ok, soft, _} = Core.add_device(scope, ext, %{label: "s", kind: "softphone"}, @actor)
+      {:ok, desk, _} = Core.add_device(scope, ext, %{label: "d", kind: "desk_phone"}, @actor)
       {:ok, view, _} = live(conn, ~p"/app/extensions/#{ext.id}")
+      assert has_element?(view, "#push-#{soft.id}")
+      refute has_element?(view, "#push-#{desk.id}")
       refute has_element?(view, "input[name='extension[push_wake]']")
 
       view |> element("#push-#{dev.id}") |> render_click()

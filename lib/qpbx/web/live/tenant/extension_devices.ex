@@ -293,7 +293,7 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
             </:action>
             <:action :let={d}>
               <.link
-                :if={d.kind == "mobile"}
+                :if={d.kind in ~w(mobile softphone)}
                 phx-click="edit_push"
                 phx-target={@myself}
                 phx-value-id={d.id}
