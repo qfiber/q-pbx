@@ -13,6 +13,9 @@ defmodule QPBX.Core.BreachedPasswords do
 
   @doc "Whether the password is in a known breach (false when the service could not answer)."
   @spec breached?(String.t()) :: boolean()
+  # sobelow_skip ["Crypto.WeakHash"]
+  # SHA-1 is the range API's key (only its first 5 characters are sent), not how passwords are
+  # stored (Argon2).
   def breached?(password) when is_binary(password) do
     config = Application.get_env(:qpbx, __MODULE__, [])
 
