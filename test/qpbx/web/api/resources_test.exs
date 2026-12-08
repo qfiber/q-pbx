@@ -706,7 +706,11 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert {204, nil} = api(k, :delete, "/v1/ring-groups/#{id}")
     end
 
-    test "conference rooms: PINs set but never returned, change, delete", %{tok: k} do
+    test "conference rooms: PINs set but never returned, change, live control, delete", %{
+      tok: k,
+      scope: scope
+    } do
+      calls = api_token_fixture(scope, ~w(calls))
       body = %{name: "Board", number: "700", pin: "4826", moderator_pin: "9371"}
 
       assert {201,
@@ -720,7 +724,23 @@ defmodule QPBX.Web.Api.ResourcesTest do
 
       assert {422, _} = api(k, :post, "/v1/conferences", %{name: "Weak", pin: "0000"})
       assert {200, %{"data" => [_]}} = api(k, :get, "/v1/conferences")
+
+      # Live control: nobody in the room yet.
+      assert {403, _} = api(k, :get, "/v1/conferences/#{id}/live")
+
+      assert {200, %{"data" => %{"live" => false, "members" => []}}} =
+               api(calls, :get, "/v1/conferences/#{id}/live")
+
+      assert {422, %{"error" => %{"code" => "not_live"}}} =
+               api(calls, :post, "/v1/conferences/#{id}/actions", %{action: "kick", member_id: 3})
+
+      assert {422, %{"error" => %{"code" => "bad_action"}}} =
+               api(calls, :post, "/v1/conferences/#{id}/actions", %{action: "explode"})
+
+      assert {400, _} = api(calls, :post, "/v1/conferences/#{id}/actions", %{})
       assert {204, nil} = api(k, :delete, "/v1/conferences/#{id}")
+      # A room not the tenant's: 404 (raised here; ErrorJSON renders it in a real request).
+      assert_raise Ecto.NoResultsError, fn -> api(calls, :get, "/v1/conferences/#{id}/live") end
     end
 
     test "IVR menus: options, a nested menu, change, delete", %{tok: k} do

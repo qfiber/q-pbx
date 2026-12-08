@@ -42,10 +42,12 @@ defmodule QPBX.Telephony.Cdrs do
   def from_json(%{"variables" => v}) do
     v = Map.new(v, fn {k, val} -> {k, URI.decode(to_string(val))} end)
 
-    # Loopback channels (the echo test) and anything without its ids are not calls of their own.
-    if String.starts_with?(v["channel_name"] || "", "loopback/") or is_nil(uuid(v["uuid"])),
-      do: :skip,
-      else: row(v)
+    # Loopback channels (the echo test), a caller's leg into a conference room on another media
+    # server (its call is on the first) and anything without its ids are not calls of their own.
+    if String.starts_with?(v["channel_name"] || "", "loopback/") or is_nil(uuid(v["uuid"])) or
+         v["qpbx_room_leg"] == "true",
+       do: :skip,
+       else: row(v)
   end
 
   def from_json(_), do: :skip

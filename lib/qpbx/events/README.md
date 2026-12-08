@@ -26,6 +26,7 @@
 | `QPBX.Events.LoginAlert` | `logins` | 1 | `kind` (new_ip, failed_2fa, account_failures, ip_blocked), `account_type`, `account_id`, `tenant_id`, `ip`, `detail`, `at` | `QPBX.Core` (sessions, login limits) |
 | `QPBX.Events.WebhookDeadLettered` | `webhooks` | 1 | `tenant_id`, `endpoint_id`, `delivery_id`, `event_type`, `url`, `at` | `QPBX.Integrations` (a delivery given up after 24 hours) |
 | `QPBX.Events.LimitReached` | `limits` | 1 | `tenant_id`, `limit`, `detail`, `at` | `QPBX.Telephony` (a call refused by admission) |
+| `QPBX.Events.ConferenceEvent` | `conferences` | 1 | `type` (joined, left, muted, unmuted, locked, unlocked), `tenant_id`, `conference_id`, `member_id` (FreeSWITCH's number for the member in the room), `call_id`, `number`, `name`, `moderator`, `at` | `QPBX.Telephony` (`Rooms`, from FreeSWITCH's `conference::maintenance`) |
 | `QPBX.Events.RecordingReady` | `recordings` | 1 | `tenant_id`, `recording_id`, `call_id`, `from`, `to`, `duration`, `at` | `QPBX.Telephony` (a recording was stored) |
 | `QPBX.Events.FaxReceived` | `faxes` | 1 | `tenant_id`, `fax_id`, `fax_box_id`, `status` (received, failed), `from`, `to`, `remote_station`, `pages`, `result`, `call_id`, `at` | `QPBX.Fax` (a fax box got a fax, or a fax call failed) |
 | `QPBX.Events.FaxSent` | `faxes` | 1 | `tenant_id`, `fax_id`, `fax_box_id`, `status` (sent, failed), `to`, `pages`, `attempts`, `result`, `at` | `QPBX.Fax` (a sent fax went, or was given up) |
@@ -36,7 +37,7 @@
 | `QPBX.Events.EdgeAlert` | `edge_alerts` | 1 | `ip`, `reason`, `at` | `QPBX.Edge` (an office IP would have been banned) |
 | `QPBX.Events.ConfigChanged` | `config` | 1 | `tenant_id` (nil: platform), `kind`, `at` | `QPBX.Core` (telephony configuration and plans) |
 
-`CallEvent`, `ExtensionRegistration`, `VoicemailReceived` and `LimitReached` also have an `id`,
+`CallEvent`, `ConferenceEvent`, `ExtensionRegistration`, `VoicemailReceived` and `LimitReached` also have an `id`,
 filled by `publish/1` (a new UUID), so webhooks and the event stream name each event the same.
 `QPBX.Events.ApiKeysRevoked` (topic `api_keys`, version 1, `key_ids`, `at`) is published by
 `QPBX.Core` when a key is revoked; the event stream closes that key's sockets.

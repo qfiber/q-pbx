@@ -169,26 +169,13 @@ defmodule QPBX.Telephony.Call.Recorder do
   def finish(s), do: s
 
   defp keep(part, info, media) do
-    written(media, part.path)
+    Media.written(media, part.path)
 
     with :ok <- Media.pull(media, part.path),
          {:ok, _} <- Recordings.store(part.path, Map.put(info, :started_at, part.started_at)) do
       :ok
     else
       other -> Logger.warning("call #{info.call_id}: recording not kept: #{inspect(other)}")
-    end
-  end
-
-  # FreeSWITCH encodes and closes the MP3 as the call hangs up, a little after the call process
-  # hears of it: wait until the file has stopped growing (at most about 30 s).
-  defp written(media, path, last \\ -1, tries \\ 60) do
-    size = Media.size(media, path)
-
-    if tries == 0 or (size > 0 and size == last) do
-      :ok
-    else
-      Process.sleep(500)
-      written(media, path, size, tries - 1)
     end
   end
 

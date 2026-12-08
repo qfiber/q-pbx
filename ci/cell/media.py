@@ -3,6 +3,7 @@ killed."""
 
 import os
 import shlex
+import subprocess
 import time
 
 import qpbx_lab as lab
@@ -58,6 +59,40 @@ def run(dom, pw):
     check("a drained media server takes no new calls", now.get(other) == 2 and now.get(ip_of(busy)) == 1, now)
     check("its call goes on to the end", ended(first) and all(ended(p) for p in more))
     drain(busy, False)
+
+    # A conference room (#33): two callers landing on the two media servers meet in one room,
+    # on the first one's server; the second's call is bridged there.
+    room = lab.app(APP, '''
+alias QPBX.Core
+s = Core.scope_for(hd(Core.list_users(%Core.Scope{kind: :platform}, Enum.find(Core.list_tenants(), &(&1.slug == "cell")))))
+{:ok, r} = Core.create_conference(s, %{name: "Cell room", number: "790"}, {:system, "ci"})
+IO.puts("JSON" <> Jason.encode!(r.id))
+''')
+    def conf_call(port, ms):
+        return subprocess.Popen(["podman", "exec", PHONES, "bash", "-c",
+                                 sipp("cell-app", "call_phone", port, "101", {"to": "790", "domain": dom},
+                                      f"-au 101 -ap {shlex.quote(pw['101'])} -d {ms}", ms // 1000 + 20)],
+                                stdout=subprocess.PIPE, text=True)
+    joined = [conf_call(5080, 16000)]
+    time.sleep(4)
+    joined.append(conf_call(5081, 12000))
+    time.sleep(5)
+    where = lab.app(APP, f'''
+alias QPBX.Telephony.ESL.Connection
+out = for %{{host: h}} <- QPBX.Telephony.media_servers(), into: %{{}} do
+  {{:ok, n}} = Connection.api(h, "show channels count")
+  room = match?({{:ok, "+OK" <> _}}, Connection.api(h, "conference qpbx-{room} list count")) or
+    match?({{:ok, "[" <> _}}, Connection.api(h, "conference qpbx-{room} json_list"))
+  {{h, %{{channels: n |> String.trim() |> String.split(" ") |> hd() |> String.to_integer(), room: room}}}}
+end
+live = QPBX.Core.Leader.run(QPBX.Telephony.Rooms, :live, ["{room}"])
+IO.puts("JSON" <> Jason.encode!(%{{servers: out, members: length(live.members)}}))
+''')
+    hosts = where["servers"]
+    check("a room's two callers on the two media servers meet in one room, on one server",
+          where["members"] == 2 and sum(v["room"] for v in hosts.values()) == 1
+          and all(v["channels"] > 0 for v in hosts.values()), where)
+    check("…both calls end normally", all(ended(p) for p in joined))
 
     # A voicemail on site B's: the greeting goes there, the message comes back.
     drain("cell-app", True)

@@ -10,6 +10,11 @@ defmodule QPBX.Telephony.Dialplan do
   @park_timeout 30
 
   @echo "qpbx-echo"
+  @room_flags %{
+    "moderator" => "+flags{moderator}",
+    "wait" => "+flags{wait-mod}",
+    "participant" => ""
+  }
 
   @doc "The loopback destination of the echo test."
   def echo_destination, do: @echo
@@ -22,7 +27,30 @@ defmodule QPBX.Telephony.Dialplan do
   def xml(%{"Caller-Destination-Number" => @echo, "Channel-Name" => "loopback/" <> _}),
     do: echo_xml()
 
+  # A caller of a conference room whose call runs on another media server, bridged here where
+  # the room is (QPBX.Telephony.Rooms): joined at once, its call process stays on the first.
+  # Kamailio strips X-QPBX-* from everything outside, and FreeSWITCH takes SIP only from the
+  # cell's edges and media servers.
+  def xml(%{"variable_sip_h_X-QPBX-Conference" => value}) do
+    with [id, role] <- String.split(value, ";"),
+         {:ok, id} <- Ecto.UUID.cast(id),
+         {:ok, flags} <- Map.fetch(@room_flags, role) do
+      room_xml(id, flags)
+    else
+      _ -> park_xml()
+    end
+  end
+
   def xml(_params), do: park_xml()
+
+  defp room_xml(id, flags) do
+    document("""
+    <action application="set" data="qpbx_room_leg=true"/>
+    <action application="answer"/>
+    <action application="conference" data="#{QPBX.Telephony.ConferenceFlow.name(%{id: id})}@qpbx#{flags}"/>
+    <action application="hangup" data="NORMAL_CLEARING"/>
+    """)
+  end
 
   # As other PBXs do: a voice says what the test is, one beep, then the echo. The first second
   # waits for the phone's audio path, which would otherwise swallow the first word.

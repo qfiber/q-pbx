@@ -17,6 +17,9 @@ defmodule QPBX.Core.Conferences do
   def get!(%Scope{kind: :tenant, tenant_id: tid} = scope, id),
     do: Scope.run(scope, fn -> Repo.get_by!(Conference, id: id, tenant_id: tid) end)
 
+  @doc "A room by id, any tenant's, or nil (call control: a room's live events)."
+  def get_any(id), do: Repo.get(Conference, id)
+
   def change(%Conference{} = room \\ %Conference{}, attrs \\ %{}),
     do: Conference.changeset(room, attrs)
 

@@ -3,7 +3,7 @@ defmodule QPBX.Telephony.Recordings.Filters do
   import Ecto.Query
   alias QPBX.Core
 
-  @directions ~w(inbound outbound internal)
+  @directions ~w(inbound outbound internal conference)
 
   def directions, do: @directions
 
@@ -32,7 +32,7 @@ defmodule QPBX.Telephony.Recordings.Filters do
     do: {:ok, where(q, [r], r.direction == ^v)}
 
   defp filter(_q, "direction", _v, _scope),
-    do: {:error, "direction must be inbound, outbound or internal"}
+    do: {:error, "direction must be inbound, outbound, internal or conference"}
 
   defp filter(q, "extension", v, scope) do
     case Enum.find(Core.list_extensions(scope), &(&1.number == v)) do

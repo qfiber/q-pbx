@@ -19,8 +19,9 @@
         <param name="dialplan" value="XML"/>
         <param name="auth-calls" value="false"/>
 {% if qpbx_in_cell %}
-        <!-- The cell's edges, each its own entry. -->
-{% for ip in qpbx_edge_ips %}
+        <!-- The cell's edges, and its other media servers (a conference room's callers joining
+             it where it runs), each its own entry. -->
+{% for ip in (qpbx_edge_ips + qpbx_media_ips) | unique %}
         <param name="apply-inbound-acl" value="{{ ip }}/32"/>
 {% endfor %}
 {% else %}

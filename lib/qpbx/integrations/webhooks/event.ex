@@ -6,6 +6,7 @@ defmodule QPBX.Integrations.Webhooks.Event do
   """
   alias QPBX.Events.{
     CallEvent,
+    ConferenceEvent,
     ExtensionRegistration,
     FaxReceived,
     FaxSent,
@@ -16,6 +17,7 @@ defmodule QPBX.Integrations.Webhooks.Event do
   }
 
   @types for(t <- CallEvent.types(), do: "call." <> t) ++
+           for(t <- ConferenceEvent.types(), do: "conference." <> t) ++
            ~w(extension.registered extension.unregistered voicemail.received recording.ready
               fax.received fax.sent fax.failed limit.reached usage.threshold_reached)
 
@@ -26,6 +28,7 @@ defmodule QPBX.Integrations.Webhooks.Event do
   def sources,
     do: [
       CallEvent,
+      ConferenceEvent,
       ExtensionRegistration,
       VoicemailReceived,
       RecordingReady,
@@ -37,6 +40,9 @@ defmodule QPBX.Integrations.Webhooks.Event do
 
   @doc "`{type, tenant_id, data}` for a bus event, or nil when no webhook carries it."
   def from(%CallEvent{type: t} = e), do: {"call." <> t, e.tenant_id, data(e, [:type])}
+
+  def from(%ConferenceEvent{type: t} = e),
+    do: {"conference." <> t, e.tenant_id, data(e, [:type])}
 
   def from(%ExtensionRegistration{type: t} = e),
     do: {"extension." <> t, e.tenant_id, data(e, [:type])}

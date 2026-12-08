@@ -109,6 +109,7 @@ defmodule QPBX.Web.Tenant.RecordingsLive do
   defp direction_label("inbound"), do: gettext("Incoming")
   defp direction_label("outbound"), do: gettext("Outgoing")
   defp direction_label("internal"), do: gettext("Internal")
+  defp direction_label("conference"), do: gettext("Conference room")
 
   defp mode_label("always"), do: gettext("Always")
   defp mode_label("never"), do: gettext("Never")

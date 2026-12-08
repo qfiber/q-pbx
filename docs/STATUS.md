@@ -1622,6 +1622,14 @@ Kamailio gets its real config.
   carrier's leg answered at once, the caller connected 4 s later after a 4-second recording, the
   call records keeping both answer times.
 - A company's own email server (#17, D-12, 2026-12-08): see D-12 below.
+- Conference rooms 2 (#33, 2026-12-08): rooms in progress (`Telephony.Rooms`): who is in a room,
+  mute, unmute, remove, lock, unlock and record, in the portal (a saved room's page, live from
+  the new `ConferenceEvent`, also webhooks `conference.*`) and the API (`/v1/conferences/:id/live`,
+  `/actions`, scope `calls`). A room's recording is stored with the call recordings (direction
+  `conference`). In a cell a room stays on one media server: a caller landing on another is
+  bridged there (FreeSWITCH now takes SIP from the cell's other media servers). Phones join under
+  their extension's number and name, not their device login. Lab (`conference-live.mjs`, 7/7;
+  `conference.py` 11/11); the cell's media check gets a room with callers on both servers.
 - Shorter waits for tests and CI (2026-12-08): `scripts/test.sh` runs the suite in 4 partitions
   (74 s to 37 s; `mix precommit` uses it, 43 s in all); local package builds keep a cache volume
   (78 s to 35 s); CI's Dialyzer runs in its own job beside the tests; the call suite is built
@@ -1670,7 +1678,7 @@ Open work is tracked on GitHub: issues, milestones and the project board
 - Version 1.0: our own voice prompts (#12), then the first public release on GitHub; the HT802
   fax test (#13), a real registration-based carrier (#16).
 - Now: queues and conference rooms (#19), planned 2026-12-08 as milestone "Queues and conference
-  rooms": conference rooms (#32 done, #33), then queues run by Elixir (#34 queues, #35 agents, #36
+  rooms": conference rooms (#32 and #33 done), then queues run by Elixir (#34 queues, #35 agents, #36
   wallboard, #37 reports, #38 announcements); paging and intercom after (#39).
 - Later: the DHCP option 66 test of zero touch (#15, by someone with a router that sends it), email to fax (#20), call paths and reports (#21), the spec's later additions (#22).
 

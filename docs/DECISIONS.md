@@ -2,6 +2,21 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-08: A conference room stays on one media server; callers elsewhere are bridged to it
+
+What: #33. The calls in each room are registered (a `Registry`, on the leader where call control
+runs) with the room's media server; a caller whose call landed on another server is bridged to
+it over SIP between the media servers, with the room and role in `X-QPBX-Conference`, and joined
+there by the dialplan answer without a second call process or call record. Live state and
+controls come from FreeSWITCH itself (`json_list`, `conference` commands); its
+`conference::maintenance` events become `ConferenceEvent`.
+Why: mod_conference mixes only the members on one FreeSWITCH, and Kamailio picks a media server
+before anyone knows the call is for a room. Asking FreeSWITCH for the room's state keeps one
+source of truth instead of a copy in Elixir that could drift.
+Rejected: steering room calls in Kamailio (it would need the room numbers of every tenant);
+REFER or 302 to the phone (phones handle them unevenly); mod_conference's own cross-server
+"outcall" (it places a new call, not the caller's own); keeping members in Elixir state.
+
 ## 2026-12-08: Shorter test runs: partitions locally, shards in CI
 
 What: the unit tests run in 4 partitions (`scripts/test.sh`), each with its own database; the

@@ -10,7 +10,8 @@ mix compile --warnings-as-errors >/dev/null
 logs=$(mktemp -d) && trap 'rm -rf "$logs"' EXIT
 pids=()
 for i in $(seq 1 "$n"); do
-  MIX_TEST_PARTITION=$i mix test --partitions "$n" "$@" >"$logs/$i.log" 2>&1 &
+  # At most 10 tests at once in each (its pool has 12 connections; the default is 2 per core).
+  MIX_TEST_PARTITION=$i mix test --partitions "$n" --max-cases 10 "$@" >"$logs/$i.log" 2>&1 &
   pids+=($!)
 done
 failed=0
@@ -21,6 +22,6 @@ for i in $(seq 1 "$n"); do
     sed -n '/^  [0-9]*) test/,$p' "$logs/$i.log" | grep -v '^\s*$' | head -60
   fi
 done
-total=$(cat "$logs"/*.log | sed -n 's/^\([0-9]*\) tests, \([0-9]*\) failures.*/\1 \2/p' | awk '{t+=$1; f+=$2} END {print t " tests, " f " failures"}')
+total=$(cat "$logs"/*.log | sed -n 's/^\([0-9]*\) tests, \([0-9]*\) failures\{0,1\}.*/\1 \2/p' | awk '{t+=$1; f+=$2} END {print t " tests, " f " failures"}')
 echo "$total ($n partitions)"
 exit $failed

@@ -255,6 +255,8 @@ defmodule QPBX.Web.Router do
     get "/conferences/:id", ConferenceController, :show
     patch "/conferences/:id", ConferenceController, :update
     delete "/conferences/:id", ConferenceController, :delete
+    get "/conferences/:id/live", ConferenceController, :live
+    post "/conferences/:id/actions", ConferenceController, :control
     get "/ring-groups", RingGroupController, :index
     post "/ring-groups", RingGroupController, :create
     get "/ring-groups/:id", RingGroupController, :show

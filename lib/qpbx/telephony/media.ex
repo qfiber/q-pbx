@@ -165,6 +165,21 @@ defmodule QPBX.Telephony.Media do
     end
   end
 
+  @doc """
+  Waits until FreeSWITCH has finished writing `path` on `host` (its size stops changing; at
+  most about 30 s): it encodes and closes a recording a little after the event about it.
+  """
+  def written(host, path, last \\ -1, tries \\ 60) do
+    size = size(host, path)
+
+    if tries == 0 or (size > 0 and size == last) do
+      :ok
+    else
+      Process.sleep(500)
+      written(host, path, size, tries - 1)
+    end
+  end
+
   @doc "The contents of `path` on `host`."
   # sobelow_skip ["Traversal.FileModule"]
   def read(host, path),

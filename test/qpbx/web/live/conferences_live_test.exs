@@ -48,4 +48,26 @@ defmodule QPBX.Web.ConferencesLiveTest do
     view |> element("#delete-#{room.id}") |> render_click()
     assert Core.list_conferences(s) == []
   end
+
+  test "a saved room shows who is in it now, and follows the room's events", %{
+    conn: conn,
+    scope: s,
+    admin: admin
+  } do
+    {:ok, room} = Core.create_conference(s, %{name: "Board"}, admin)
+    {:ok, view, html} = live(conn, ~p"/app/conferences/#{room.id}")
+    assert html =~ "Nobody is in the room."
+
+    # An event of this room asks the list again (still nobody: no FreeSWITCH here).
+    QPBX.Events.publish(%QPBX.Events.ConferenceEvent{
+      type: "joined",
+      tenant_id: s.tenant_id,
+      conference_id: room.id,
+      at: DateTime.utc_now()
+    })
+
+    assert render(view) =~ "Nobody is in the room."
+    {:ok, _view, html} = live(conn, ~p"/app/conferences/new")
+    refute html =~ "In the room now"
+  end
 end

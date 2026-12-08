@@ -204,7 +204,7 @@ msgstr ""
 #: lib/qpbx/web/live/platform/tenants_live.ex:145
 #: lib/qpbx/web/live/platform/trunks_live.ex:119
 #: lib/qpbx/web/live/platform/trunks_live.ex:154
-#: lib/qpbx/web/live/tenant/conferences_live.ex:167
+#: lib/qpbx/web/live/tenant/conferences_live.ex:183
 #: lib/qpbx/web/live/tenant/extension_live.ex:138
 #: lib/qpbx/web/live/tenant/extensions_live.ex:113
 #: lib/qpbx/web/live/tenant/fax_boxes_live.ex:141
@@ -310,6 +310,7 @@ msgstr ""
 #: lib/qpbx/web/live/platform/plans_live.ex:324
 #: lib/qpbx/web/live/platform/tenant_import_live.ex:87
 #: lib/qpbx/web/live/tenant/calls_live.ex:204
+#: lib/qpbx/web/live/tenant/conference_now.ex:46
 #, elixir-autogen, elixir-format
 msgid "Recording"
 msgstr ""
@@ -569,7 +570,8 @@ msgstr ""
 #: lib/qpbx/web/live/platform/numbering_live.ex:170
 #: lib/qpbx/web/live/platform/numbering_live.ex:231
 #: lib/qpbx/web/live/platform/trunks_live.ex:208
-#: lib/qpbx/web/live/tenant/conferences_live.ex:141
+#: lib/qpbx/web/live/tenant/conference_now.ex:77
+#: lib/qpbx/web/live/tenant/conferences_live.ex:157
 #: lib/qpbx/web/live/tenant/device_push_parts.ex:52
 #: lib/qpbx/web/live/tenant/extension_devices.ex:360
 #: lib/qpbx/web/live/tenant/extension_devices.ex:361
@@ -580,7 +582,7 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/mailbox_live.ex:165
 #: lib/qpbx/web/live/tenant/office_ips_live.ex:94
 #: lib/qpbx/web/live/tenant/prompts_live.ex:140
-#: lib/qpbx/web/live/tenant/recordings_live.ex:233
+#: lib/qpbx/web/live/tenant/recordings_live.ex:234
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:165
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:274
 #: lib/qpbx/web/live/tenant/time_conditions_live.ex:212
@@ -991,8 +993,8 @@ msgid "Each extension rings all of its devices. Each device has its own SIP logi
 msgstr ""
 
 #: lib/qpbx/web/live/platform/plans_live.ex:141
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:278
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:281
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:283
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:286
 #: lib/qpbx/web/live/tenant/fax_boxes_live.ex:210
 #: lib/qpbx/web/live/tenant/routes_live.ex:148
 #, elixir-autogen, elixir-format
@@ -1023,9 +1025,9 @@ msgstr ""
 
 #: lib/qpbx/web/components/destination_fields.ex:90
 #: lib/qpbx/web/live/platform/tenant_import_live.ex:88
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:169
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:174
 #: lib/qpbx/web/live/tenant/extensions_live.ex:76
-#: lib/qpbx/web/live/tenant/recordings_live.ex:166
+#: lib/qpbx/web/live/tenant/recordings_live.ex:167
 #: lib/qpbx/web/live/tenant/registrations_live.ex:64
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:249
 #: lib/qpbx/web/live/tenant/users_live.ex:187
@@ -1055,7 +1057,7 @@ msgstr ""
 #: lib/qpbx/web/components/layouts/nav.ex:184
 #: lib/qpbx/web/live/csv_import_live.ex:36
 #: lib/qpbx/web/live/platform/plans_live.ex:116
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:101
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:113
 #: lib/qpbx/web/live/tenant/dial_rules_live.ex:183
 #: lib/qpbx/web/live/tenant/extensions_live.ex:10
 #: lib/qpbx/web/live/tenant/extensions_live.ex:56
@@ -1229,7 +1231,7 @@ msgstr ""
 #: lib/qpbx/web/live/platform/tenant_import_live.ex:92
 #: lib/qpbx/web/live/tenant/extensions_live.ex:108
 #: lib/qpbx/web/live/tenant/faxes_live.ex:249
-#: lib/qpbx/web/live/tenant/recordings_live.ex:155
+#: lib/qpbx/web/live/tenant/recordings_live.ex:156
 #, elixir-autogen, elixir-format
 msgid "Number"
 msgstr ""
@@ -1315,7 +1317,7 @@ msgid "Outside caller ID (one of your numbers)"
 msgstr ""
 
 #: lib/qpbx/web/components/destination_fields.ex:80
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:171
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:176
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:256
 #, elixir-autogen, elixir-format
 msgid "Outside number"
@@ -1425,7 +1427,7 @@ msgstr ""
 #: lib/qpbx/web/live/platform/settings_parts.ex:267
 #: lib/qpbx/web/live/platform/tenant_live.ex:258
 #: lib/qpbx/web/live/platform/trunks_live.ex:280
-#: lib/qpbx/web/live/tenant/conferences_live.ex:209
+#: lib/qpbx/web/live/tenant/conferences_live.ex:225
 #: lib/qpbx/web/live/tenant/device_push_parts.ex:43
 #: lib/qpbx/web/live/tenant/extension_live.ex:251
 #: lib/qpbx/web/live/tenant/fax_boxes_live.ex:184
@@ -1438,7 +1440,7 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/number_format_live.ex:64
 #: lib/qpbx/web/live/tenant/numbers_live.ex:153
 #: lib/qpbx/web/live/tenant/parking_live.ex:122
-#: lib/qpbx/web/live/tenant/recordings_live.ex:301
+#: lib/qpbx/web/live/tenant/recordings_live.ex:302
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:309
 #: lib/qpbx/web/live/tenant/routes_live.ex:231
 #: lib/qpbx/web/live/tenant/time_conditions_live.ex:361
@@ -1850,7 +1852,7 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/calls_live.ex:128
 #: lib/qpbx/web/live/tenant/incoming_rules_parts.ex:142
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:184
-#: lib/qpbx/web/live/tenant/recordings_live.ex:147
+#: lib/qpbx/web/live/tenant/recordings_live.ex:148
 #: lib/qpbx/web/live/tenant/registrations_live.ex:91
 #: lib/qpbx/web/live/tenant/time_conditions_live.ex:304
 #: lib/qpbx/web/live/tenant/voicemail_live.ex:64
@@ -1894,7 +1896,7 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:194
 #: lib/qpbx/web/live/tenant/prompts_live.ex:110
 #: lib/qpbx/web/live/tenant/prompts_live.ex:184
-#: lib/qpbx/web/live/tenant/recordings_live.ex:211
+#: lib/qpbx/web/live/tenant/recordings_live.ex:212
 #: lib/qpbx/web/live/tenant/voicemail_live.ex:78
 #, elixir-autogen, elixir-format
 msgid "Listen"
@@ -1995,8 +1997,8 @@ msgid "Upload greeting"
 msgstr ""
 
 #: lib/qpbx/web/components/layouts/nav.ex:187
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:106
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:170
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:118
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:175
 #: lib/qpbx/web/live/tenant/extension_live.ex:115
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:176
 #: lib/qpbx/web/live/tenant/voicemail_live.ex:9
@@ -2056,7 +2058,7 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/calls_live.ex:134
 #: lib/qpbx/web/live/tenant/calls_live.ex:192
 #: lib/qpbx/web/live/tenant/calls_live.ex:248
-#: lib/qpbx/web/live/tenant/recordings_live.ex:179
+#: lib/qpbx/web/live/tenant/recordings_live.ex:180
 #, elixir-autogen, elixir-format
 msgid "Direction"
 msgstr ""
@@ -2153,7 +2155,7 @@ msgid "Outcome"
 msgstr ""
 
 #: lib/qpbx/web/components/paged_table.ex:31
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:204
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:209
 #: lib/qpbx/web/live/tenant/calls_live.ex:160
 #, elixir-autogen, elixir-format
 msgid "Search"
@@ -2172,7 +2174,7 @@ msgid "Talk time"
 msgstr ""
 
 #: lib/qpbx/web/live/tenant/calls_live.ex:129
-#: lib/qpbx/web/live/tenant/recordings_live.ex:151
+#: lib/qpbx/web/live/tenant/recordings_live.ex:152
 #: lib/qpbx/web/live/tenant/time_conditions_live.ex:306
 #, elixir-autogen, elixir-format
 msgid "To"
@@ -2236,7 +2238,7 @@ msgstr ""
 #: lib/qpbx/web/live/account/notifications_live.ex:287
 #: lib/qpbx/web/live/account/notifications_live.ex:296
 #: lib/qpbx/web/live/platform/settings_parts.ex:296
-#: lib/qpbx/web/live/tenant/conferences_live.ex:125
+#: lib/qpbx/web/live/tenant/conferences_live.ex:141
 #: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:139
 #: lib/qpbx/web/live/tenant/extension_live.ex:149
 #: lib/qpbx/web/live/tenant/extension_live.ex:195
@@ -2513,7 +2515,7 @@ msgstr ""
 
 #: lib/qpbx/web/live/account/api_keys_live.ex:73
 #: lib/qpbx/web/live/account/api_keys_live.ex:136
-#: lib/qpbx/web/live/tenant/recordings_live.ex:114
+#: lib/qpbx/web/live/tenant/recordings_live.ex:115
 #, elixir-autogen, elixir-format
 msgid "Never"
 msgstr ""
@@ -2759,7 +2761,7 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/calls_live.ex:181
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:167
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:230
-#: lib/qpbx/web/live/tenant/recordings_live.ex:205
+#: lib/qpbx/web/live/tenant/recordings_live.ex:206
 #, elixir-autogen, elixir-format
 msgid "Call"
 msgstr ""
@@ -4665,7 +4667,7 @@ msgstr ""
 msgid "%{name} added."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/conferences_live.ex:85
+#: lib/qpbx/web/live/tenant/conferences_live.ex:101
 #: lib/qpbx/web/live/tenant/holidays_live.ex:50
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:113
 #: lib/qpbx/web/live/tenant/prompts_live.ex:57
@@ -4713,8 +4715,8 @@ msgstr ""
 #: lib/qpbx/web/call_flow.ex:161
 #: lib/qpbx/web/components/destination_fields.ex:131
 #: lib/qpbx/web/live/live_calls_parts.ex:92
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:121
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:172
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:133
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:177
 #, elixir-autogen, elixir-format
 msgid "Hang up"
 msgstr ""
@@ -4776,7 +4778,7 @@ msgstr ""
 msgid "Prompts"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/conferences_live.ex:139
+#: lib/qpbx/web/live/tenant/conferences_live.ex:155
 #: lib/qpbx/web/live/tenant/holidays_live.ex:96
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:207
 #: lib/qpbx/web/live/tenant/prompts_live.ex:138
@@ -4883,7 +4885,7 @@ msgstr ""
 msgid "uploaded the prompt"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/conferences_live.ex:69
+#: lib/qpbx/web/live/tenant/conferences_live.ex:85
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:93
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:85
 #: lib/qpbx/web/live/tenant/time_conditions_live.ex:98
@@ -4951,7 +4953,7 @@ msgstr ""
 msgid "Nowhere (the call ends)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/conferences_live.ex:170
+#: lib/qpbx/web/live/tenant/conferences_live.ex:186
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:192
 #, elixir-autogen, elixir-format
 msgid "Number phones dial (optional)"
@@ -4969,7 +4971,7 @@ msgstr ""
 
 #: lib/qpbx/web/components/destination_fields.ex:95
 #: lib/qpbx/web/live/platform/tenant_import_live.ex:89
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:167
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:172
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:143
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:187
 #, elixir-autogen, elixir-format
@@ -4977,7 +4979,7 @@ msgid "Ring group"
 msgstr ""
 
 #: lib/qpbx/web/components/layouts/nav.ex:198
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:111
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:123
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:33
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:125
 #, elixir-autogen, elixir-format
@@ -5212,7 +5214,7 @@ msgstr ""
 
 #: lib/qpbx/web/components/destination_fields.ex:100
 #: lib/qpbx/web/live/platform/tenant_import_live.ex:91
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:164
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:169
 #: lib/qpbx/web/live/tenant/time_conditions_live.ex:173
 #: lib/qpbx/web/live/tenant/time_conditions_live.ex:237
 #, elixir-autogen, elixir-format
@@ -5220,7 +5222,7 @@ msgid "Time condition"
 msgstr ""
 
 #: lib/qpbx/web/components/layouts/nav.ex:201
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:113
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:125
 #: lib/qpbx/web/live/tenant/feature_codes_live.ex:40
 #: lib/qpbx/web/live/tenant/holidays_live.ex:62
 #: lib/qpbx/web/live/tenant/time_conditions_live.ex:45
@@ -5324,7 +5326,7 @@ msgstr ""
 
 #: lib/qpbx/web/components/destination_fields.ex:105
 #: lib/qpbx/web/live/platform/tenant_import_live.ex:90
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:165
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:170
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:192
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:237
 #, elixir-autogen, elixir-format
@@ -5332,7 +5334,7 @@ msgid "IVR menu"
 msgstr ""
 
 #: lib/qpbx/web/components/layouts/nav.ex:196
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:115
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:127
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:36
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:172
 #, elixir-autogen, elixir-format
@@ -6049,42 +6051,42 @@ msgstr ""
 msgid "changed call parking"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:113
+#: lib/qpbx/web/live/tenant/recordings_live.ex:114
 #, elixir-autogen, elixir-format
 msgid "Always"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:136
+#: lib/qpbx/web/live/tenant/recordings_live.ex:137
 #, elixir-autogen, elixir-format
 msgid "Call recording is not part of your plan; calls are not recorded."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:221
+#: lib/qpbx/web/live/tenant/recordings_live.ex:222
 #, elixir-autogen, elixir-format
 msgid "Download"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:346
+#: lib/qpbx/web/live/tenant/recordings_live.ex:347
 #, elixir-autogen, elixir-format
 msgid "Like the organization"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:201
+#: lib/qpbx/web/live/tenant/recordings_live.ex:202
 #, elixir-autogen, elixir-format
 msgid "No recordings yet."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:115
+#: lib/qpbx/web/live/tenant/recordings_live.ex:116
 #, elixir-autogen, elixir-format
 msgid "On demand (*1 during the call)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:125
+#: lib/qpbx/web/live/tenant/recordings_live.ex:126
 #, elixir-autogen, elixir-format
 msgid "Recorded calls of the organization. When calls are recorded is set below."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:126
+#: lib/qpbx/web/live/tenant/recordings_live.ex:127
 #, elixir-autogen, elixir-format
 msgid "Recorded calls of your extension."
 msgstr ""
@@ -6102,17 +6104,17 @@ msgstr ""
 #: lib/qpbx/web/components/layouts/nav.ex:190
 #: lib/qpbx/web/components/layouts/nav.ex:239
 #: lib/qpbx/web/live/tenant/recordings_live.ex:20
-#: lib/qpbx/web/live/tenant/recordings_live.ex:122
+#: lib/qpbx/web/live/tenant/recordings_live.ex:123
 #, elixir-autogen, elixir-format
 msgid "Recordings"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:231
+#: lib/qpbx/web/live/tenant/recordings_live.ex:232
 #, elixir-autogen, elixir-format
 msgid "Remove this recording?"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:270
+#: lib/qpbx/web/live/tenant/recordings_live.ex:271
 #, elixir-autogen, elixir-format
 msgid "Route: %{name}"
 msgstr ""
@@ -6122,17 +6124,17 @@ msgstr ""
 msgid "That rule could not be saved."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:254
+#: lib/qpbx/web/live/tenant/recordings_live.ex:255
 #, elixir-autogen, elixir-format
 msgid "The organization (all calls)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:247
+#: lib/qpbx/web/live/tenant/recordings_live.ex:248
 #, elixir-autogen, elixir-format
 msgid "The most specific rule wins: the extension called, then the calling extension, then the route, then the organization's."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:244
+#: lib/qpbx/web/live/tenant/recordings_live.ex:245
 #, elixir-autogen, elixir-format
 msgid "When calls are recorded"
 msgstr ""
@@ -6159,24 +6161,24 @@ msgstr ""
 msgid "(removed)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:189
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:194
 #, elixir-autogen, elixir-format
 msgid "All numbers"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:173
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:178
 #, elixir-autogen, elixir-format
 msgid "Back to"
 msgstr ""
 
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:29
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:181
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:186
 #: lib/qpbx/web/live/tenant/numbers_live.ex:126
 #, elixir-autogen, elixir-format
 msgid "Call flow"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:319
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:324
 #, elixir-autogen, elixir-format
 msgid "Drop here to add a key"
 msgstr ""
@@ -6186,28 +6188,28 @@ msgstr ""
 msgid "Key %{key}"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:320
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:325
 #, elixir-autogen, elixir-format
 msgid "Nowhere yet: drop or click to choose"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:121
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:133
 #, elixir-autogen, elixir-format
 msgid "Other"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:299
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:304
 #, elixir-autogen, elixir-format
 msgid "Remove this branch?"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:285
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:290
 #, elixir-autogen, elixir-format
 msgid "Rings: %{members}"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:298
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:302
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:303
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:307
 #, elixir-autogen, elixir-format
 msgid "Send nowhere"
 msgstr ""
@@ -6223,12 +6225,12 @@ msgid "That change was refused."
 msgstr ""
 
 #: lib/qpbx/web/call_flow.ex:153
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:109
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:121
 #, elixir-autogen, elixir-format
 msgid "Voicemail of %{ext}"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:183
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:188
 #, elixir-autogen, elixir-format
 msgid "Where calls to this number go. Drag an item onto a branch, or click it and then the branch."
 msgstr ""
@@ -7020,7 +7022,7 @@ msgid "Email each fax to (one address a line)"
 msgstr ""
 
 #: lib/qpbx/web/components/destination_fields.ex:110
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:166
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:171
 #: lib/qpbx/web/live/tenant/fax_boxes_live.ex:140
 #: lib/qpbx/web/live/tenant/faxes_live.ex:250
 #, elixir-autogen, elixir-format
@@ -7038,7 +7040,7 @@ msgid "Fax box %{name} saved."
 msgstr ""
 
 #: lib/qpbx/web/components/layouts/nav.ex:197
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:117
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:129
 #: lib/qpbx/web/live/tenant/fax_boxes_live.ex:19
 #: lib/qpbx/web/live/tenant/fax_boxes_live.ex:111
 #: lib/qpbx/web/live/tenant/faxes_live.ex:177
@@ -7848,8 +7850,8 @@ msgstr ""
 msgid "The first row must name the columns, with a \"number\" column among them."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:168
-#: lib/qpbx/web/live/tenant/recordings_live.ex:181
+#: lib/qpbx/web/live/tenant/recordings_live.ex:169
+#: lib/qpbx/web/live/tenant/recordings_live.ex:182
 #, elixir-autogen, elixir-format
 msgid "Any"
 msgstr ""
@@ -7864,7 +7866,7 @@ msgstr ""
 msgid "Days: 1 to 3650."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:286
+#: lib/qpbx/web/live/tenant/recordings_live.ex:287
 #, elixir-autogen, elixir-format
 msgid "How long recordings are kept"
 msgstr ""
@@ -7874,22 +7876,22 @@ msgstr ""
 msgid "Incoming"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:317
+#: lib/qpbx/web/live/tenant/recordings_live.ex:318
 #, elixir-autogen, elixir-format
 msgid "Kept %{days} days, your plan's most. You can choose fewer; older ones are removed every night."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:324
+#: lib/qpbx/web/live/tenant/recordings_live.ex:325
 #, elixir-autogen, elixir-format
 msgid "Kept %{days} days; older ones are removed every night. Empty: your plan's."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:311
+#: lib/qpbx/web/live/tenant/recordings_live.ex:312
 #, elixir-autogen, elixir-format
 msgid "Kept with no time limit (only your plan's storage applies). Set days to remove older recordings every night."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:200
+#: lib/qpbx/web/live/tenant/recordings_live.ex:201
 #, elixir-autogen, elixir-format
 msgid "No recordings match."
 msgstr ""
@@ -7909,7 +7911,7 @@ msgstr ""
 msgid "Retention saved."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:300
+#: lib/qpbx/web/live/tenant/recordings_live.ex:301
 #, elixir-autogen, elixir-format
 msgid "days"
 msgstr ""
@@ -8810,12 +8812,12 @@ msgstr ""
 msgid "Stronger costs bots more on every attempt, and makes people wait longer on the sign-in pages (they see \"Checking security\" meanwhile). Average times on a computer; phones take a few times longer."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/conferences_live.ex:234
+#: lib/qpbx/web/live/tenant/conferences_live.ex:258
 #, elixir-autogen, elixir-format
 msgid "%{label} (saved; type to replace)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/conferences_live.ex:180
+#: lib/qpbx/web/live/tenant/conferences_live.ex:196
 #, elixir-autogen, elixir-format
 msgid "4 to 10 digits. Callers type a PIN and #. The moderator PIN joins as moderator; with only a moderator PIN, participants just press #."
 msgstr ""
@@ -8825,96 +8827,98 @@ msgstr ""
 msgid "A conference room"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/conferences_live.ex:156
+#: lib/qpbx/web/live/tenant/conferences_live.ex:172
 #, elixir-autogen, elixir-format
 msgid "All conference rooms"
 msgstr ""
 
 #: lib/qpbx/web/components/destination_fields.ex:115
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:168
-#: lib/qpbx/web/live/tenant/conferences_live.ex:113
-#: lib/qpbx/web/live/tenant/conferences_live.ex:165
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:173
+#: lib/qpbx/web/live/tenant/conferences_live.ex:129
+#: lib/qpbx/web/live/tenant/conferences_live.ex:181
+#: lib/qpbx/web/live/tenant/recordings_live.ex:112
 #, elixir-autogen, elixir-format
 msgid "Conference room"
 msgstr ""
 
 #: lib/qpbx/web/components/layouts/nav.ex:199
-#: lib/qpbx/web/live/tenant/call_flow_live.ex:119
-#: lib/qpbx/web/live/tenant/conferences_live.ex:27
-#: lib/qpbx/web/live/tenant/conferences_live.ex:95
+#: lib/qpbx/web/live/tenant/call_flow_live.ex:131
+#: lib/qpbx/web/live/tenant/conferences_live.ex:43
+#: lib/qpbx/web/live/tenant/conferences_live.ex:111
 #, elixir-autogen, elixir-format
 msgid "Conference rooms"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/conferences_live.ex:123
+#: lib/qpbx/web/live/tenant/conference_now.ex:66
+#: lib/qpbx/web/live/tenant/conferences_live.ex:139
 #, elixir-autogen, elixir-format
 msgid "Moderator"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/conferences_live.ex:198
+#: lib/qpbx/web/live/tenant/conferences_live.ex:214
 #, elixir-autogen, elixir-format
 msgid "Moderator PIN"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/conferences_live.ex:34
-#: lib/qpbx/web/live/tenant/conferences_live.ex:99
+#: lib/qpbx/web/live/tenant/conferences_live.ex:50
+#: lib/qpbx/web/live/tenant/conferences_live.ex:115
 #, elixir-autogen, elixir-format
 msgid "New conference room"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/conferences_live.ex:237
+#: lib/qpbx/web/live/tenant/conferences_live.ex:261
 #, elixir-autogen, elixir-format
 msgid "No PIN"
 msgstr ""
 
 #: lib/qpbx/web/components/destination_fields.ex:116
-#: lib/qpbx/web/live/tenant/conferences_live.ex:109
+#: lib/qpbx/web/live/tenant/conferences_live.ex:125
 #, elixir-autogen, elixir-format
 msgid "No conference rooms yet."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/conferences_live.ex:121
-#: lib/qpbx/web/live/tenant/conferences_live.ex:177
+#: lib/qpbx/web/live/tenant/conferences_live.ex:137
+#: lib/qpbx/web/live/tenant/conferences_live.ex:193
 #, elixir-autogen, elixir-format
 msgid "PINs"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/conferences_live.ex:122
+#: lib/qpbx/web/live/tenant/conferences_live.ex:138
 #, elixir-autogen, elixir-format
 msgid "Participants"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/conferences_live.ex:204
+#: lib/qpbx/web/live/tenant/conferences_live.ex:220
 #, elixir-autogen, elixir-format
 msgid "Participants wait until a moderator joins"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/conferences_live.ex:191
+#: lib/qpbx/web/live/tenant/conferences_live.ex:207
 #, elixir-autogen, elixir-format
 msgid "Participants' PIN"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/conferences_live.ex:96
+#: lib/qpbx/web/live/tenant/conferences_live.ex:112
 #, elixir-autogen, elixir-format
 msgid "Rooms where several callers talk together."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/conferences_live.ex:108
+#: lib/qpbx/web/live/tenant/conferences_live.ex:124
 #, elixir-autogen, elixir-format
 msgid "Search conference rooms"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/conferences_live.ex:128
+#: lib/qpbx/web/live/tenant/conferences_live.ex:144
 #, elixir-autogen, elixir-format
 msgid "Starts"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/conferences_live.ex:130
+#: lib/qpbx/web/live/tenant/conferences_live.ex:146
 #, elixir-autogen, elixir-format
 msgid "When a moderator joins"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/conferences_live.ex:131
+#: lib/qpbx/web/live/tenant/conferences_live.ex:147
 #, elixir-autogen, elixir-format
 msgid "When the first caller joins"
 msgstr ""
@@ -8932,4 +8936,74 @@ msgstr ""
 #: lib/qpbx/web/components/audit_table.ex:176
 #, elixir-autogen, elixir-format
 msgid "deleted the conference room"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/conference_now.ex:39
+#, elixir-autogen, elixir-format
+msgid "In the room now"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/conference_now.ex:45
+#, elixir-autogen, elixir-format
+msgid "Locked"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/conference_now.ex:74
+#, elixir-autogen, elixir-format
+msgid "Mute"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/conference_now.ex:67
+#, elixir-autogen, elixir-format
+msgid "Muted"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/conference_now.ex:31
+#, elixir-autogen, elixir-format
+msgid "Nobody is in the room now."
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/conference_now.ex:41
+#, elixir-autogen, elixir-format
+msgid "Nobody is in the room."
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/conference_now.ex:55
+#, elixir-autogen, elixir-format
+msgid "Record"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/conference_now.ex:30
+#, elixir-autogen, elixir-format
+msgid "Recording is not part of the plan."
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/conference_now.ex:55
+#, elixir-autogen, elixir-format
+msgid "Stop recording"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/conference_now.ex:32
+#, elixir-autogen, elixir-format
+msgid "That caller has left the room."
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/conference_now.ex:33
+#, elixir-autogen, elixir-format
+msgid "That did not work. Try again."
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/conference_now.ex:74
+#, elixir-autogen, elixir-format
+msgid "Unmute"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/conference_now.ex:49
+#, elixir-autogen, elixir-format
+msgid "Lock the room"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/conference_now.ex:49
+#, elixir-autogen, elixir-format
+msgid "Unlock the room"
 msgstr ""

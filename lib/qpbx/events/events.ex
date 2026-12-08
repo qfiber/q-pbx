@@ -8,6 +8,7 @@ defmodule QPBX.Events do
     exports: [
       CallState,
       CallEvent,
+      ConferenceEvent,
       ExtensionRegistration,
       WebhookDeadLettered,
       ApiKeysRevoked,

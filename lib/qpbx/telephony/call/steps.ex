@@ -14,6 +14,7 @@ defmodule QPBX.Telephony.Call.Steps do
     IvrFlow,
     Prompts,
     PushWake,
+    Rooms,
     Router,
     Voicemail,
     VoicemailFlow
@@ -119,7 +120,7 @@ defmodule QPBX.Telephony.Call.Steps do
 
   def run(%{op: :conference} = a, s) do
     {apps, conf} = ConferenceFlow.start(a.room)
-    flow(apps, %{s | conf: conf, action: a})
+    flow(member_name(s) ++ Rooms.place(apps, a.room, s.call.media), %{s | conf: conf, action: a})
   end
 
   def run(%{op: :ivr} = a, s) do
@@ -219,6 +220,16 @@ defmodule QPBX.Telephony.Call.Steps do
       Logger.error("voicemail: mailbox lookup failed: #{Exception.message(e)}")
       nil
   end
+
+  # A room names its members by the channel's own caller ID: a phone's is its device login, so
+  # it takes its extension's number and name.
+  defp member_name(%{caller_ext: %{number: number} = ext}),
+    do: [
+      {"set_profile_var", "caller_id_number=#{fs_text(number)}"},
+      {"set_profile_var", "caller_id_name=#{fs_text(ext[:name] || number)}"}
+    ]
+
+  defp member_name(_s), do: []
 
   @doc """
   Sends the flow's applications in order; the last one's completion is the next step. Each with

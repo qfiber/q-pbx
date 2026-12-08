@@ -289,7 +289,28 @@ Every room is `qpbx-<room id>@qpbx` (`name/1`); the `qpbx` profile is a static
 `conference.conf` from Ansible (tones on join and leave, "you are the only person", 0 mutes,
 and while waiting for the moderator "the conference will start shortly" every 10 s).
 Leaving the room ends the call. The prompts come in `qpbx-sounds` (its `conference` folder).
-Digits with a prompt: `Answer.collect/4` (voicemail and rooms).
+Digits with a prompt: `Answer.collect/4` (voicemail and rooms). A phone's call takes its
+extension's number and name as its own caller ID before joining (`set_profile_var`): a room
+names its members by it, and a phone's would be its device login.
+
+**Rooms in progress (`Rooms`, #33):** a duplicate-key `Registry` of the calls in each room with
+the media server it runs on (it empties itself as calls end). Joining takes a lock (`:global`,
+this node) so two first callers cannot start one room on two servers; a caller whose call landed
+on another server is bridged there (`{sip_h_X-QPBX-Conference=<room>;<role>}sofia/qpbx/conference@<host>:5080`),
+and that server's dialplan answer joins the leg to the room directly (`Dialplan`, with
+`qpbx_room_leg=true`, which the CDR importer skips: the call's record is the first server's). In a
+cell FreeSWITCH takes SIP from the other media servers for this (`sofia.conf`). `live/1`: the
+room as FreeSWITCH has it (`conference <name> json_list`: members with moderator, muted,
+talking, seconds; locked; recording). `act/3`: `mute`, `unmute`, `kick` a member; `lock`,
+`unlock`; `record` (`conference <name> recording start`, MP3 in the private temporary folder,
+named `conf-<room>-<start>.mp3`), `stop_recording`. FreeSWITCH's `conference::maintenance` events
+(the event socket subscribes to them; `Calls.dispatch/1` sends them here, not to a member's call)
+become `ConferenceEvent`; its `stop-recording` (stopped, or the room ended) stores the file
+through `Recordings.store/2` once written (`Media.written/2`, shared with call recordings):
+direction `conference`, `call_id` FreeSWITCH's id for that run of the room, `from` the room's
+name, `to` its number, admins only. Public: `conference_live/2`, `conference_actions/0`,
+`conference_action/5` (tenant scope, the room checked through Core; audited
+`conference.<action>`; `record` needs the plan's `recording`), run on the leader.
 
 **Ring groups (`RingGroups`, 4-2):** a group (from the tenant snapshot's `ring_groups`) becomes
 a chain of dial actions: `all` one dial with every member's legs for the group's time;

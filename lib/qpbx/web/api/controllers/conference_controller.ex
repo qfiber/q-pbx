@@ -1,7 +1,7 @@
 defmodule QPBX.Web.Api.ConferenceController do
   @moduledoc "Conference rooms (tenant keys): number, PINs (never returned), waiting for a moderator."
   use QPBX.Web, :api_controller
-  alias QPBX.Core
+  alias QPBX.{Core, Telephony}
   alias QPBX.Core.Conference
 
   @room Schemas.of(Conference, "Conference")
@@ -45,6 +45,75 @@ defmodule QPBX.Web.Api.ConferenceController do
 
   def operation(:delete),
     do: op("Conference rooms", "Delete a conference room", "write", :tenant, response: nil)
+
+  @member %{
+    type: "object",
+    properties: %{
+      id: %{type: "integer", description: "FreeSWITCH's number for the member in the room"},
+      call_id: %{type: "string"},
+      number: %{type: ["string", "null"]},
+      name: %{type: ["string", "null"]},
+      moderator: %{type: "boolean"},
+      muted: %{type: "boolean"},
+      talking: %{type: "boolean"},
+      seconds: %{type: "integer", description: "in the room"}
+    }
+  }
+
+  @live %{
+    type: "object",
+    properties: %{
+      live: %{type: "boolean", description: "someone is in the room"},
+      locked: %{type: "boolean"},
+      recording: %{type: "boolean"},
+      members: %{type: "array", items: @member}
+    }
+  }
+
+  def operation(:live),
+    do:
+      op(
+        "Conference rooms",
+        "Who is in the room now (muted, talking, moderator)",
+        "calls",
+        :tenant,
+        response: @live
+      )
+
+  def operation(:control),
+    do:
+      op(
+        "Conference rooms",
+        "Control a live room: mute, unmute or kick a member; lock, unlock; record, stop_recording",
+        "calls",
+        :tenant,
+        body: %{
+          type: "object",
+          required: ["action"],
+          properties: %{
+            action: %{type: "string", enum: Telephony.conference_actions()},
+            member_id: %{type: "integer", description: "mute, unmute and kick"}
+          }
+        },
+        response: nil
+      )
+
+  def live(conn, %{"id" => id}), do: data(conn, Telephony.conference_live(scope(conn), id))
+
+  def control(conn, %{"id" => id, "action" => action} = params) when is_binary(action),
+    do:
+      reply(
+        conn,
+        Telephony.conference_action(
+          scope(conn),
+          id,
+          action,
+          params["member_id"],
+          actor(conn)
+        )
+      )
+
+  def control(_conn, _), do: {:error, {:bad_request, "action is required"}}
 
   def index(conn, params), do: paged(conn, Core.list_conferences(scope(conn)), params)
   def show(conn, %{"id" => id}), do: data(conn, Core.get_conference!(scope(conn), id))

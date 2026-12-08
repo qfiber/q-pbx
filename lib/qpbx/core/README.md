@@ -185,7 +185,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   refused for the others. Audit `ring_group.create/update/delete`; `ConfigChanged` kind
   `ring_groups`.
 - Conference rooms (#32, tenant scope, `QPBX.Core.Conference`, table `conferences` under RLS):
-  `list_conferences/1`, `get_conference!/2`, `change_conference/2`, `create_conference/3`,
+  `list_conferences/1`, `get_conference!/2`, `get_conference_any/1` (by id, any tenant's, or
+  nil: call control), `change_conference/2`, `create_conference/3`,
   `update_conference/4`, `delete_conference/3`; as many as the plan's `max_conferences`.
   `name`, optional `number`, `pin` and `moderator_pin` (write-only, kept as `pin_hash` and
   `moderator_pin_hash`; a PIN left out keeps the saved one, `remove_pin` /

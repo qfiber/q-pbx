@@ -101,6 +101,7 @@ defmodule QPBX.Web.Api.ParityTest do
       "add" => "POST /v1/holidays",
       "delete" => "DELETE /v1/holidays/:id"
     },
+    "tenant/conference_now" => %{"act" => "POST /v1/conferences/:id/actions"},
     "tenant/conferences_live" => %{
       "save" => "POST /v1/conferences",
       "delete" => "DELETE /v1/conferences/:id"

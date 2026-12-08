@@ -142,6 +142,52 @@ defmodule QPBX.Telephony do
   def parked_calls(%QPBX.Core.Scope{kind: :tenant, tenant_id: tid}),
     do: Leader.run(QPBX.Telephony.Parked, :list, [tid])
 
+  ## Conference rooms in progress (tenant scope; QPBX.Telephony.Rooms)
+
+  @doc """
+  A room of the tenant as FreeSWITCH has it now: `%{live, locked, recording, members}`, each
+  member `%{id, call_id, number, name, moderator, muted, talking, seconds}`. Raises when the
+  room is not the tenant's.
+  """
+  def conference_live(%QPBX.Core.Scope{kind: :tenant} = scope, id) do
+    room = QPBX.Core.get_conference!(scope, id)
+    Leader.run(QPBX.Telephony.Rooms, :live, [room.id])
+  end
+
+  @doc "The controls `conference_action/5` takes."
+  defdelegate conference_actions(), to: QPBX.Telephony.Rooms, as: :actions
+
+  @doc """
+  A control on a live room of the tenant (audited): `mute`, `unmute`, `kick` with a member's
+  id; `lock`, `unlock`; `record`, `stop_recording` (the plan's `recording` feature). `:ok` or
+  `{:error, :bad_action | :not_in_plan | :not_live | :no_member | :failed}`.
+  """
+  def conference_action(%QPBX.Core.Scope{kind: :tenant} = scope, id, action, member, actor) do
+    room = QPBX.Core.get_conference!(scope, id)
+    member = member_id(member)
+
+    with true <- action in conference_actions() || {:error, :bad_action},
+         true <- (action != "record" or recording_feature?(scope)) || {:error, :not_in_plan},
+         :ok <- Leader.run(QPBX.Telephony.Rooms, :act, [room.id, action, member]) do
+      QPBX.Core.audit(actor, "conference.#{action}", room, %{member: member})
+      :ok
+    end
+  end
+
+  defp member_id(n) when is_integer(n), do: n
+
+  defp member_id(text) when is_binary(text) do
+    case Integer.parse(text) do
+      {n, ""} -> n
+      _ -> nil
+    end
+  end
+
+  defp member_id(_), do: nil
+
+  defp recording_feature?(%{tenant_id: tid}),
+    do: QPBX.Core.plan_feature?(QPBX.Core.get_tenant!(tid), "recording")
+
   def hangup_call(scope, call_id, actor),
     do: Leader.run(QPBX.Telephony.ClickToCall, :hangup, [scope, call_id, actor])
 
@@ -219,6 +265,8 @@ defmodule QPBX.Telephony do
         {Registry, keys: :unique, name: QPBX.Telephony.Registry},
         {Registry, keys: :duplicate, name: QPBX.Telephony.InUse},
         {Registry, keys: :unique, name: QPBX.Telephony.ParkSlots},
+        # Calls in each conference room, with the media server it runs on.
+        QPBX.Telephony.Rooms,
         # Call admission's concurrency counts (joined by call processes).
         {Registry, keys: :duplicate, name: QPBX.Telephony.Active},
         # Calls waiting for a woken phone to register (QPBX.Telephony.PushWake).

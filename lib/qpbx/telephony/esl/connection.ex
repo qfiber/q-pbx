@@ -17,10 +17,11 @@ defmodule QPBX.Telephony.ESL.Connection do
   alias QPBX.Telephony.ESL.Frame
 
   # CHANNEL_PROGRESS(_MEDIA): the far end rings (call.ringing).
-  # CUSTOM qpbx::record: *1 pressed during a call that records on demand (Call.Recorder).
+  # CUSTOM qpbx::record: *1 pressed during a call that records on demand (Call.Recorder);
+  # conference::maintenance: conference rooms (QPBX.Telephony.Rooms).
   @events ~w(CHANNEL_PARK CHANNEL_ANSWER CHANNEL_BRIDGE CHANNEL_UNBRIDGE CHANNEL_EXECUTE_COMPLETE
              CHANNEL_HANGUP_COMPLETE CHANNEL_PROGRESS CHANNEL_PROGRESS_MEDIA BACKGROUND_JOB
-             CUSTOM qpbx::record)
+             CUSTOM qpbx::record conference::maintenance)
   @timeout 5_000
 
   @channels QPBX.Telephony.ESL.Channels

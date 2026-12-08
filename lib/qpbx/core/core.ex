@@ -84,6 +84,7 @@ defmodule QPBX.Core do
 
   defdelegate list_conferences(scope), to: QPBX.Core.Conferences, as: :list
   defdelegate get_conference!(scope, id), to: QPBX.Core.Conferences, as: :get!
+  defdelegate get_conference_any(id), to: QPBX.Core.Conferences, as: :get_any
 
   defdelegate change_conference(room \\ %QPBX.Core.Conference{}, attrs \\ %{}),
     to: QPBX.Core.Conferences,

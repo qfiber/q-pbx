@@ -4,20 +4,36 @@ defmodule QPBX.Web.Tenant.ConferencesLive do
   their own pages: name, the number phones dial, the participants' PIN and the moderator PIN
   (never shown; typing one replaces it, "No PIN" removes it), and whether participants wait
   for a moderator. A room is also a destination for numbers, IVR options and the call-flow
-  editor.
+  editor. A saved room's page also shows who is in it now (`QPBX.Web.Tenant.ConferenceNow`),
+  kept current from `ConferenceEvent`.
   """
   use QPBX.Web, :live_view
-  alias QPBX.Core
+  alias QPBX.{Core, Events}
   alias QPBX.Core.Conference
+  alias QPBX.Events.ConferenceEvent
+  alias QPBX.Web.Tenant.ConferenceNow
 
   @impl true
-  def mount(_params, _session, socket),
-    do:
-      {:ok,
-       assign(socket,
-         rooms: Core.list_conferences(socket.assigns.current_scope),
-         saved_id: nil
-       )}
+  def mount(_params, _session, socket) do
+    if connected?(socket), do: Events.subscribe(ConferenceEvent)
+
+    {:ok,
+     assign(socket,
+       rooms: Core.list_conferences(socket.assigns.current_scope),
+       saved_id: nil
+     )}
+  end
+
+  @impl true
+  def handle_info({:event, %ConferenceEvent{conference_id: id}}, socket) do
+    if match?(%{room: %{id: ^id}}, socket.assigns),
+      do: send_update(ConferenceNow, id: "room-now", refresh: true)
+
+    {:noreply, socket}
+  end
+
+  def handle_info({:flash, kind, message}, socket),
+    do: {:noreply, put_flash(socket, kind, message)}
 
   @impl true
   def handle_params(params, _uri, socket),
@@ -209,6 +225,14 @@ defmodule QPBX.Web.Tenant.ConferencesLive do
           <.button variant="primary" id="save-conference">{gettext("Save")}</.button>
         </.form_actions>
       </.form>
+      <.live_component
+        :if={@room.id}
+        module={ConferenceNow}
+        id="room-now"
+        room={@room}
+        scope={@current_scope}
+        account={@current_account}
+      />
     </Layouts.app>
     """
   end

@@ -300,7 +300,7 @@ defmodule QPBX.Telephony.Router.Extensions do
   def caller_extension(t, auth_user) do
     case device_extension(t, auth_user) do
       nil -> nil
-      ext -> %{id: ext.id, number: ext.number, domain: t.tenant.sip_domain}
+      ext -> %{id: ext.id, number: ext.number, name: ext.name, domain: t.tenant.sip_domain}
     end
   end
 end

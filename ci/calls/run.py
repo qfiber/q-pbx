@@ -755,7 +755,13 @@ IO.puts("JSON" <> Jason.encode!(for r <- rows, r.note, do: r.note))
         r = call_keys("0" + DID[4:], ["#"])
         done(a)
         time.sleep(6)
-        h = hints_of(newest("direction=inbound&disposition=answered"))
+        # The newest answered inbound call is an earlier one until this call's record arrives.
+        h = []
+        for _ in range(20):
+            h = hints_of(newest("direction=inbound&disposition=answered"))
+            if ("problem", "one_way") in h:
+                break
+            time.sleep(1)
         check("hints: one-way audio (102 sent none) is explained", r == "200" and ("problem", "one_way") in h, f"{r}, {h}")
 
         # The answer never confirmed: 101 calls 102 and never sends the ACK; FreeSWITCH gives up.

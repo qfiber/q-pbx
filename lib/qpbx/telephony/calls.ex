@@ -9,6 +9,10 @@ defmodule QPBX.Telephony.Calls do
   @registry QPBX.Telephony.Registry
   @supervisor QPBX.Telephony.CallSupervisor
 
+  # A conference room's event names a member's channel too: it goes to the room, not the call.
+  def dispatch(%{"Event-Subclass" => "conference::maintenance"} = event),
+    do: QPBX.Telephony.Rooms.event(event)
+
   def dispatch(%{"Unique-ID" => uuid, "Event-Name" => name} = event) do
     case Registry.lookup(@registry, uuid) do
       [{pid, _}] ->

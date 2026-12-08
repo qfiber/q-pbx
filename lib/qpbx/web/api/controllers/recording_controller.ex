@@ -54,7 +54,7 @@ defmodule QPBX.Web.Api.RecordingController do
                 "part of the caller's or called number, or as the company dials it"
               ),
               query("extension", "an extension's number: calls it was on"),
-              query("direction", "inbound, outbound or internal", %{
+              query("direction", "inbound, outbound, internal or conference", %{
                 type: "string",
                 enum: Telephony.recording_directions()
               })
