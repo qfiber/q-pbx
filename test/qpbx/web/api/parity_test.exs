@@ -53,6 +53,11 @@ defmodule QPBX.Web.Api.ParityTest do
       "check" => "POST /v1/push-settings/check",
       "switch" => "PATCH /v1/extensions/:id"
     },
+    "tenant/mail_settings_live" => %{
+      "save" => "PATCH /v1/mail-settings",
+      "remove" => "PATCH /v1/mail-settings",
+      "test" => "POST /v1/mail-settings/test"
+    },
     "tenant/incoming_rules_live" => %{
       "add" => "POST /v1/incoming-rules",
       "delete" => "DELETE /v1/incoming-rules/:id",

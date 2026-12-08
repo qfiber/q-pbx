@@ -18,7 +18,7 @@ defmodule QPBX.Core.Plan do
              outbound_minutes_per_month api_rate_limit_per_minute sip_trace_days fax_pages_per_month
              recording_retention_days)a ++
             @class_minutes
-  @features ~w(fax crm flow_builder recording)
+  @features ~w(fax crm flow_builder recording smtp)
 
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :binary_id

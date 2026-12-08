@@ -472,7 +472,7 @@ One notification service turns events from the bus into email, alert webhooks, m
 
 | Channel | Details | When |
 | --- | --- | --- |
-| Email | Platform SMTP relay with SPF/DKIM, optional per-tenant SMTP; templates in English and Arabic (RTL); bounce handling | 1.0 |
+| Email | Platform SMTP relay with SPF/DKIM, optional per-tenant SMTP (a plan feature, set by the company admin; decided 2026-12-08); templates in English and Arabic (RTL); bounce handling | 1.0 |
 | Alert webhooks | Signed and retried like event webhooks, as generic JSON | 1.0 |
 | In-portal | Notification bell with unread count, live through LiveView | 1.0 |
 | Push | In the Meow apps, through the installation's push provider | 1.0 |

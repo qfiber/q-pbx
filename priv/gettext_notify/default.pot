@@ -52,12 +52,12 @@ msgstr ""
 msgid "Back to normal: %{title}"
 msgstr ""
 
-#: lib/qpbx/notify/alert_email.ex:143
+#: lib/qpbx/notify/alert_email.ex:144
 #, elixir-autogen, elixir-format
 msgid "Critical"
 msgstr ""
 
-#: lib/qpbx/notify/alert_email.ex:145
+#: lib/qpbx/notify/alert_email.ex:146
 #, elixir-autogen, elixir-format
 msgid "Info"
 msgstr ""
@@ -67,7 +67,7 @@ msgstr ""
 msgid "This alert is resolved: %{title}"
 msgstr ""
 
-#: lib/qpbx/notify/alert_email.ex:144
+#: lib/qpbx/notify/alert_email.ex:145
 #: lib/qpbx/notify/email_templates.ex:207
 #, elixir-autogen, elixir-format
 msgid "Warning"
@@ -133,7 +133,7 @@ msgstr ""
 msgid "You get this email because your mailbox sends new messages here."
 msgstr ""
 
-#: lib/qpbx/notify/alert_email.ex:116
+#: lib/qpbx/notify/alert_email.ex:117
 #, elixir-autogen, elixir-format
 msgid "Back to normal"
 msgstr ""
@@ -168,13 +168,13 @@ msgstr ""
 msgid "Your fax to %{to}: %{status}"
 msgstr ""
 
-#: lib/qpbx/notify/notify.ex:93
+#: lib/qpbx/notify/notify.ex:97
 #, elixir-autogen, elixir-format
 msgid "not sent"
 msgstr ""
 
 #: lib/qpbx/notify/email_templates.ex:203
-#: lib/qpbx/notify/notify.ex:93
+#: lib/qpbx/notify/notify.ex:97
 #, elixir-autogen, elixir-format
 msgid "sent"
 msgstr ""

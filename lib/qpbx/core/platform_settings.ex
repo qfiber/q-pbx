@@ -7,6 +7,7 @@ defmodule QPBX.Core.PlatformSettings do
   """
   use Ecto.Schema
   import Ecto.Changeset
+  alias QPBX.Core.SmtpFields
 
   @captcha_providers ~w(pow turnstile friendly_captcha captcha_eu none)
   @push_providers ~w(gateway none)
@@ -65,17 +66,17 @@ defmodule QPBX.Core.PlatformSettings do
     attrs = attrs |> Map.new(fn {k, v} -> {to_string(k), v} end) |> drop_blank_secrets()
 
     settings
-    |> cast(attrs, ~w(smtp_host smtp_port smtp_username smtp_password mail_from
-                      captcha_provider captcha_site_key captcha_secret pow_max_number
-                      push_provider push_url push_notifications auto_update
-                      auto_update_hour syslog_enabled syslog_host syslog_port
-                      syslog_transport)a, empty_values: [""])
-    |> update_change(:smtp_host, &(&1 && String.trim(&1)))
-    |> validate_number(:smtp_port, greater_than: 0, less_than: 65_536)
-    |> validate_format(:smtp_host, ~r/^[A-Za-z0-9.-]+$/)
-    |> QPBX.Core.Formats.validate_email(:mail_from)
+    |> cast(
+      attrs,
+      SmtpFields.fields() ++
+        ~w(captcha_provider captcha_site_key captcha_secret pow_max_number
+           push_provider push_url push_notifications auto_update
+           auto_update_hour syslog_enabled syslog_host syslog_port
+           syslog_transport)a,
+      empty_values: [""]
+    )
+    |> SmtpFields.validate()
     |> validate_inclusion(:captcha_provider, @captcha_providers)
-    |> validate_length(:smtp_username, max: 200)
     |> validate_length(:captcha_site_key, max: 200)
     |> validate_number(:pow_max_number,
       greater_than_or_equal_to: 10_000,

@@ -261,6 +261,7 @@ msgstr "الدقائق الصادرة في الشهر"
 #: lib/qpbx/web/live/account/account_live.ex:224
 #: lib/qpbx/web/live/platform/settings_live.ex:164
 #: lib/qpbx/web/live/tenant/extension_devices.ex:227
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:128
 #, elixir-autogen, elixir-format
 msgid "Password"
 msgstr "كلمة المرور"
@@ -573,6 +574,7 @@ msgstr "السبب"
 #: lib/qpbx/web/live/tenant/holidays_live.ex:98
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:208
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:328
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:157
 #: lib/qpbx/web/live/tenant/mailbox_live.ex:165
 #: lib/qpbx/web/live/tenant/office_ips_live.ex:94
 #: lib/qpbx/web/live/tenant/prompts_live.ex:140
@@ -1321,6 +1323,7 @@ msgstr "الرقم الخارجي"
 #: lib/qpbx/web/live/platform/settings_live.ex:147
 #: lib/qpbx/web/live/platform/trunks_live.ex:193
 #: lib/qpbx/web/live/tenant/extension_devices.ex:413
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:114
 #, elixir-autogen, elixir-format
 msgid "Port"
 msgstr "المنفذ"
@@ -1425,6 +1428,7 @@ msgstr "مستخدم SIP"
 #: lib/qpbx/web/live/tenant/fax_boxes_live.ex:184
 #: lib/qpbx/web/live/tenant/feature_codes_live.ex:104
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:383
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:138
 #: lib/qpbx/web/live/tenant/mailbox_live.ex:136
 #: lib/qpbx/web/live/tenant/mobile_push_live.ex:153
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:316
@@ -2427,7 +2431,7 @@ msgstr[4] "%{count} يومًا"
 msgstr[5] "%{count} يوم"
 
 #: lib/qpbx/web/api/controllers/spec_controller.ex:15
-#: lib/qpbx/web/components/layouts/nav.ex:225
+#: lib/qpbx/web/components/layouts/nav.ex:226
 #: lib/qpbx/web/live/account/api_keys_live.ex:94
 #, elixir-autogen, elixir-format
 msgid "API explorer"
@@ -2440,7 +2444,7 @@ msgid "API key"
 msgstr "مفتاح الواجهة البرمجية"
 
 #: lib/qpbx/web/components/layouts/nav.ex:165
-#: lib/qpbx/web/components/layouts/nav.ex:224
+#: lib/qpbx/web/components/layouts/nav.ex:225
 #: lib/qpbx/web/live/account/api_keys_live.ex:15
 #: lib/qpbx/web/live/account/api_keys_live.ex:83
 #, elixir-autogen, elixir-format
@@ -4558,6 +4562,7 @@ msgstr "خادم البريد"
 
 #: lib/qpbx/web/live/platform/settings_live.ex:219
 #: lib/qpbx/web/live/platform/settings_parts.ex:202
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:166
 #, elixir-autogen, elixir-format
 msgid "Not sent: %{reason}"
 msgstr "لم يُرسل: %{reason}"
@@ -4603,11 +4608,13 @@ msgid "Send test email"
 msgstr "إرسال بريد تجريبي"
 
 #: lib/qpbx/web/live/platform/settings_live.ex:174
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:133
 #, elixir-autogen, elixir-format
 msgid "Sender address"
 msgstr "عنوان المرسل"
 
 #: lib/qpbx/web/live/platform/settings_live.ex:206
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:145
 #, elixir-autogen, elixir-format
 msgid "Sending..."
 msgstr "جارٍ الإرسال..."
@@ -6147,7 +6154,7 @@ msgid "Recording rule saved."
 msgstr "تم حفظ قاعدة التسجيل."
 
 #: lib/qpbx/web/components/layouts/nav.ex:190
-#: lib/qpbx/web/components/layouts/nav.ex:236
+#: lib/qpbx/web/components/layouts/nav.ex:237
 #: lib/qpbx/web/live/tenant/recordings_live.ex:20
 #: lib/qpbx/web/live/tenant/recordings_live.ex:122
 #, elixir-autogen, elixir-format
@@ -7107,7 +7114,7 @@ msgid "Fax removed."
 msgstr "أُزيل الفاكس."
 
 #: lib/qpbx/web/components/layouts/nav.ex:191
-#: lib/qpbx/web/components/layouts/nav.ex:237
+#: lib/qpbx/web/components/layouts/nav.ex:238
 #: lib/qpbx/web/live/tenant/faxes_live.ex:29
 #: lib/qpbx/web/live/tenant/faxes_live.ex:162
 #, elixir-autogen, elixir-format
@@ -8023,6 +8030,8 @@ msgstr "أُرسل. ابحث عن سطر من qpbx بمعرّف الرسالة t
 
 #: lib/qpbx/web/live/platform/health_live.ex:93
 #: lib/qpbx/web/live/platform/settings_parts.ex:175
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:95
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:113
 #, elixir-autogen, elixir-format
 msgid "Server"
 msgstr "الخادم"
@@ -8755,3 +8764,75 @@ msgstr "تسجيل يسمعه الطرف المتصل به أولاً (المك�
 #, elixir-autogen, elixir-format
 msgid "Keep it short: the caller hears ringing until it ends. Only its first 30 seconds are played."
 msgstr "اجعله قصيراً: يسمع المتصل الرنين حتى ينتهي. تُشغَّل أول 30 ثانية منه فقط."
+
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:98
+#, elixir-autogen, elixir-format
+msgid "A public address only. With a login the connection must be encrypted (STARTTLS, usually port 587)."
+msgstr "عنوان عام فقط. مع تسجيل الدخول يجب أن يكون الاتصال مشفراً (STARTTLS، عادةً المنفذ 587)."
+
+#: lib/qpbx/web/components/layouts/nav.ex:224
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:18
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:77
+#, elixir-autogen, elixir-format
+msgid "Email server"
+msgstr "خادم البريد"
+
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:106
+#, elixir-autogen, elixir-format
+msgid "In use: emails go through %{host}."
+msgstr "قيد الاستخدام: تُرسل الرسائل عبر %{host}."
+
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:117
+#, elixir-autogen, elixir-format
+msgid "Login (optional)"
+msgstr "اسم الدخول (اختياري)"
+
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:108
+#, elixir-autogen, elixir-format
+msgid "Not set: emails go through the provider's server."
+msgstr "غير مُعدّ: تُرسل الرسائل عبر خادم المزوّد."
+
+#: lib/qpbx/web/live/platform/plans_live.ex:325
+#, elixir-autogen, elixir-format
+msgid "Own email server"
+msgstr "خادم بريد خاص"
+
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:127
+#, elixir-autogen, elixir-format
+msgid "Password (saved; type to replace)"
+msgstr "كلمة المرور (محفوظة؛ اكتب لاستبدالها)"
+
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:155
+#, elixir-autogen, elixir-format
+msgid "Remove it? Emails go through the provider's server again."
+msgstr "إزالته؟ ستُرسل الرسائل عبر خادم المزوّد مجدداً."
+
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:60
+#, elixir-autogen, elixir-format
+msgid "Saved. It applies to the next email."
+msgstr "تم الحفظ. يسري على الرسالة التالية."
+
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:147
+#, elixir-autogen, elixir-format
+msgid "Send me a test email"
+msgstr "أرسل لي بريداً تجريبياً"
+
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:79
+#, elixir-autogen, elixir-format
+msgid "Send this company's emails (voicemail, faxes, alerts, sign-up links) through your own mail server, from your own address. Empty: they go through the provider's."
+msgstr "أرسل رسائل هذه الشركة (البريد الصوتي، الفاكسات، التنبيهات، روابط التسجيل) عبر خادم بريدك ومن عنوانك. إن تُرك فارغاً تُرسل عبر خادم المزوّد."
+
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:162
+#, elixir-autogen, elixir-format
+msgid "Sent to %{email}."
+msgstr "أُرسل إلى %{email}."
+
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:65
+#, elixir-autogen, elixir-format
+msgid "Your plan does not include this."
+msgstr "باقتك لا تشمل هذا."
+
+#: lib/qpbx/web/live/tenant/mail_settings_live.ex:90
+#, elixir-autogen, elixir-format
+msgid "Your plan does not include your own email server: ask your provider."
+msgstr "باقتك لا تشمل خادم بريد خاص: اطلبه من مزوّدك."

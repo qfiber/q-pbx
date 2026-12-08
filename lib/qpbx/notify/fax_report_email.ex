@@ -6,7 +6,7 @@ defmodule QPBX.Notify.FaxReportEmail do
 
   @impl Oban.Worker
   def perform(%Oban.Job{args: args}) do
-    with {:ok, _} <- Mail.deliver(build(args)), do: :ok
+    with {:ok, _} <- Mail.deliver(build(args), args["tenant_id"]), do: :ok
   end
 
   def build(%{"locale" => locale} = a) do
@@ -23,6 +23,10 @@ defmodule QPBX.Notify.FaxReportEmail do
         })
       end)
 
-    new() |> to(a["email"]) |> from(Mail.sender()) |> subject(m.subject) |> Mail.body(m)
+    new()
+    |> to(a["email"])
+    |> from(Mail.sender(a["tenant_id"]))
+    |> subject(m.subject)
+    |> Mail.body(m)
   end
 end

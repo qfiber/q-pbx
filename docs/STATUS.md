@@ -1620,7 +1620,8 @@ Kamailio gets its real config.
   hears ringing meanwhile). Set on the extension's page or with `announce_prompt_id` in the API;
   not played on its forwarded or follow-me calls. Lab (`lab/done-when/announce.py`) 7/7: the
   carrier's leg answered at once, the caller connected 4 s later after a 4-second recording, the
-  call records keeping both answer times. On production (pre.45): the called party hanging up
+  call records keeping both answer times.
+- A company's own email server (#17, D-12, 2026-12-08): see D-12 below. On production (pre.45): the called party hanging up
   during the recording gives the caller busy (486; it was 503, then 500 from the called party's
   BYE). At most 30 seconds of a recording are played (a hint on the page says so), after a second
   of silence so a mobile hears its start; lab 10/10 (the lab carrier can now hang up by itself).
@@ -1634,7 +1635,7 @@ Open work is tracked on GitHub: issues, milestones and the project board
   #11; Cells 1 to 3 done (2026-12-07); Cells 4 open (#8 to #11, #31).
 - Version 1.0: our own voice prompts (#12), then the first public release on GitHub; the HT802
   fax test (#13), a real registration-based carrier (#16).
-- Later: the DHCP option 66 test of zero touch (#15, by someone with a router that sends it), per-tenant SMTP (#17), breached-password checks (#18), queues and conference rooms
+- Later: the DHCP option 66 test of zero touch (#15, by someone with a router that sends it), breached-password checks (#18), queues and conference rooms
   (#19), email to fax (#20), call paths and reports (#21), the spec's later additions (#22).
 
 ## Phase 5 task breakdown (approved 2026-12-04)
@@ -1773,7 +1774,7 @@ part of the spec's numbered phases; it runs when scheduled.
 | D-9 | ~~Voicemail email delivery~~ | Done 2026-12-03: one voicemail email (with its audio attached) sent from the lab server through a real SMTP relay to the owner's address: the job completed (the relay accepted it); the lab's mail settings put back after. The owner confirmed it arrived |
 | D-10 | ~~Runtime validation messages~~ | Done 2026-12-03: the plan and tenant messages built at runtime ("unknown feature x", "unknown limit x", "x must be true or false", "x must be a non-negative integer or null") use bindings and are translated (a test reads one in Arabic). Messages that only the API, health checks and CSV reports show stay English |
 | D-11 | ~~Unused SIP credential API~~ | Done 2026-12-03: `list_sip_credentials`, `create_sip_credential`, `reset_sip_password` and `delete_sip_credential` removed; their tests (hash only, two tenants, reset and delete, Kamailio's views) now go through devices |
-| D-12 | Per-tenant SMTP (#17) | The spec lists it for 1.0; deferred until a tenant asks (decided 2026-11-27) |
+| D-12 | ~~Per-tenant SMTP (#17)~~ | Done 2026-12-08: a plan feature (`smtp`); the company admin sets the server, port, login and sender (Integrations > Email server, `GET/PATCH /v1/mail-settings`, a test email); all its mail goes through it from its own sender (voicemail, faxes, fax reports, alerts, its users' setup links), the platform's mail stays on the platform's server. The server must be a public address (checked at each send, as webhooks). Lab (`tenant-smtp.py`, 6/6) with the lab mail catcher as the company's server |
 | D-13 | Zero touch provisioning (#15) | From 5-4 (moved 2026-12-04). GDMS redirect dropped (2026-12-08). Left, for later and for someone with a router that sends DHCP option 66: a factory-reset GRP2612G coming up through it (the office router, a Cudy WR3000, has no field for it on its stock firmware). Already done: option 66 in the setup guide, a new password reopening the first-fetch window |
 
 ## Phase 2 task breakdown (proposed 2026-11-27)

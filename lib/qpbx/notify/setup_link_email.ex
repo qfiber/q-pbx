@@ -18,19 +18,21 @@ defmodule QPBX.Notify.SetupLinkEmail do
   @doc "The link encrypted with the master key, as text for the job's arguments."
   def seal(url), do: url |> Vault.encrypt!() |> Base.encode64()
 
-  defp send_link(%{"email" => email, "name" => name, "locale" => locale}, url) do
-    case email |> build(name, locale, url) |> Mail.deliver() do
+  defp send_link(%{"email" => email, "name" => name, "locale" => locale} = args, url) do
+    tid = args["tenant_id"]
+
+    case email |> build(name, locale, url, tid) |> Mail.deliver(tid) do
       {:ok, _} -> :ok
       {:error, reason} -> {:error, reason}
     end
   end
 
-  def build(email, name, locale, url) do
+  def build(email, name, locale, url, tenant_id \\ nil) do
     m = EmailTemplates.render("setup_link", locale, %{name: name, url: url})
 
     new()
     |> to({name, email})
-    |> from(Mail.sender())
+    |> from(Mail.sender(tenant_id))
     |> subject(m.subject)
     |> Mail.body(m)
   end

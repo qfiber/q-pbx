@@ -361,7 +361,11 @@ relay token, write-only, its first 8 characters shown, "saved for another gatewa
 address moved; the wait, ringback, "Check with the gateway", a switch per extension; also on
 the extension page); API `GET/PATCH /v1/push-settings` (`token_prefix`, `token_usable`,
 `wait_seconds`, `ringback`), `POST /v1/push-settings/check` (204, 400 off or no token, 502
-with the reason).
+with the reason). A company's own email server (#17): `/app/email` (`MailSettingsLive`, under
+Integrations: server, port, login, write-only password, sender; "Send me a test email" to the
+signed-in admin; Remove; off with a note when the plan lacks `smtp`); API `GET/PATCH
+/v1/mail-settings` (`password_set`, `in_use`; 422 `not_in_plan`), `POST /v1/mail-settings/test`
+(`{to}`: 204, or 502 with the reason in plain words).
 
 **Content-Security-Policy:** `QPBX.Web.CSP` (browser pipeline). No inline scripts: put JS in
 `assets/js` or `priv/static`. A new outside script host goes into its provider entry.

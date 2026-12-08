@@ -117,7 +117,13 @@ languages or when they hold right-to-left text; a link stays bare (it may become
 `{at}` is shown in the `timezone` value (the tenant's: `deliver_voicemail/1`,
 `deliver_fax/1` and `deliver_fax_report/1` take a `tenant_id`, `timezone/1`), named
 ("2026-12-03 10:53 IST"); the heading and paragraphs are `dir="auto"`.
-`send_test_email/2` sends one now and returns `:ok` or `{:error, plain words}`;
+`send_test_email/3` sends one now (a tenant's own server with its `tenant_id`) and returns `:ok` or
+`{:error, plain words}`. A tenant's own email server (#17): every email job carries its
+`tenant_id` (setup links a tenant user's); `Mail.deliver/2` and `Mail.sender/1` use the tenant's
+server and sender (`{tenant name, mail_from}`) when `QPBX.Core.tenant_mail/1` gives one,
+resolving its host with `Integrations.resolve_public/1` and connecting to that address (the name
+kept for SNI and the certificate check), else the platform's;
+a private address reads "The mail server's address is inside a private network".
 `installation_email/0` gives the installation's values (the page's hints).
 
 **Scoped API** (`QPBX.Notify.Inbox`): `list_alerts/3` (filters state, category, severity; a

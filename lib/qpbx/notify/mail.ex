@@ -2,13 +2,30 @@ defmodule QPBX.Notify.Mail do
   @moduledoc """
   Sends every email of the notify area with the platform's settings: the SMTP server and the
   sender address saved in the portal (`QPBX.Core.platform_settings/0`), each falling back to
-  the installation's (`config :qpbx, QPBX.Notify.Mailer` and `:mail_from`). Read at each send,
-  so a change applies to the next email.
+  the installation's (`config :qpbx, QPBX.Notify.Mailer` and `:mail_from`). A tenant's email
+  goes through the tenant's own server instead when it uses one (`QPBX.Core.tenant_mail/1`,
+  #17): its host is resolved and must be public (`QPBX.Integrations.resolve_public/1`, as for
+  webhooks), and the connection goes to that address with the name kept for the certificate
+  check. Read at each send, so a change applies to the next email.
   """
   alias QPBX.Notify.Mailer
 
-  @doc "Delivers `email` through the configured SMTP server."
-  def deliver(email), do: Mailer.deliver(email, smtp(QPBX.Core.platform_settings()))
+  @doc """
+  Delivers `email` through the tenant's server (`tenant_id` given and its server in use) or
+  the platform's. `{:error, {:blocked_address, ip}}` and the like when the tenant's server is
+  not a public address.
+  """
+  def deliver(email, tenant_id \\ nil) do
+    case QPBX.Core.tenant_mail(tenant_id) do
+      nil -> Mailer.deliver(email, smtp(QPBX.Core.platform_settings()))
+      own -> with {:ok, opts} <- tenant_smtp(own), do: Mailer.deliver(email, opts)
+    end
+  end
+
+  defp tenant_smtp(own) do
+    with {:ok, ip} <- QPBX.Integrations.resolve_public(own.smtp_host),
+         do: {:ok, Keyword.put(smtp(own), :relay, QPBX.Core.IP.to_string(ip))}
+  end
 
   @doc "A rendered email (`EmailTemplates.render/4`) as the message's parts, the logo inside."
   def body(email, %{text: text, html: html}) do
@@ -40,8 +57,18 @@ defmodule QPBX.Notify.Mail do
     %{host: c[:relay], port: c[:port], username: c[:username], from: from}
   end
 
-  @doc "The sender: the portal's address, else the installation's."
-  def sender do
+  @doc """
+  The sender: the tenant's address and name when its own server is in use, else the portal's
+  address, else the installation's.
+  """
+  def sender(tenant_id \\ nil) do
+    case QPBX.Core.tenant_mail(tenant_id) do
+      nil -> platform_sender()
+      own -> {QPBX.Core.get_tenant(tenant_id).name, own.mail_from}
+    end
+  end
+
+  defp platform_sender do
     case QPBX.Core.platform_settings().mail_from do
       nil -> Application.get_env(:qpbx, :mail_from, {"Q-PBX", "noreply@localhost"})
       address -> {"Q-PBX", address}

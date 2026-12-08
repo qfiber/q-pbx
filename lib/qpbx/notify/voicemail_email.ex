@@ -11,7 +11,7 @@ defmodule QPBX.Notify.VoicemailEmail do
   @impl Oban.Worker
   def perform(%Oban.Job{args: args}) do
     with {:ok, email} <- build(args),
-         {:ok, _} <- Mail.deliver(email) do
+         {:ok, _} <- Mail.deliver(email, args["tenant_id"]) do
       :ok
     else
       # The message was deleted before the email went out: nothing to send.
@@ -39,7 +39,7 @@ defmodule QPBX.Notify.VoicemailEmail do
 
     new()
     |> to(a["email"])
-    |> from(Mail.sender())
+    |> from(Mail.sender(a["tenant_id"]))
     |> subject(m.subject)
     |> Mail.body(m)
   end

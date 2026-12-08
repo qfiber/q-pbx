@@ -37,6 +37,7 @@ defmodule QPBX.Core do
       Formats,
       IP,
       ApiKey,
+      MailSettings,
       PlatformSettings,
       RingGroup,
       RingGroup.Member,
@@ -140,6 +141,18 @@ defmodule QPBX.Core do
   defdelegate update_inbound_rule(scope, rule, attrs, actor), to: InboundRules, as: :update
   defdelegate delete_inbound_rule(scope, rule, actor), to: InboundRules, as: :delete
   defdelegate inbound_decision(rules, did_id, caller), to: InboundRules, as: :decide
+
+  ## A tenant's own email server (QPBX.Core.TenantMail, #17)
+
+  alias QPBX.Core.TenantMail
+  @doc "The tenant's email server settings (empty when none are saved)."
+  defdelegate mail_settings(scope), to: TenantMail, as: :get
+  defdelegate change_mail_settings(settings, attrs \\ %{}), to: TenantMail, as: :change
+
+  @doc "Saves them, audited without the password; `{:error, :not_in_plan}` without the plan's `smtp`."
+  defdelegate put_mail_settings(scope, attrs, actor), to: TenantMail, as: :put
+  @doc "The tenant's server when its emails go through it, else nil (the platform's)."
+  defdelegate tenant_mail(tenant_id), to: TenantMail, as: :in_use
 
   ## Mobile wake-up (QPBX.Core.MobilePush)
 

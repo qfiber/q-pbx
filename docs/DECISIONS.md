@@ -2,6 +2,20 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-08: A company's own email server: a plan feature, set by the company admin
+
+What: #17 (D-12). A plan feature `smtp`; the company admin sets its server, port, login and
+sender (portal and API); all of the company's mail goes through it (voicemail, faxes, fax
+reports, alerts, its users' setup links), from its own address and name. Platform mail stays on
+the platform's server. Removing it, or a plan without the feature, sends through the platform's
+again (the settings are kept).
+Why: the owner's choices (company admin; a plan feature; all the company's mail). The server is
+an address a tenant chose, so it gets the webhook rule: its host is resolved at each send, every
+address must be public (or in `qpbx_outbound_allow_cidrs`), and the connection goes to that
+address with the name kept for the certificate check, so DNS cannot point it inside.
+Rejected: setup links always through the platform's server (the owner chose all the company's
+mail; a broken server is seen with the test email first); a check on save only (DNS can change).
+
 ## 2026-12-08: A recording before connecting is chosen per extension
 
 What: #29 plays one of the tenant's prompts to the party an extension calls out to, before they

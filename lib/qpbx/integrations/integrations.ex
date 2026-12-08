@@ -18,6 +18,9 @@ defmodule QPBX.Integrations do
   @doc "An HTTP request to an address a tenant chose, with every safety check (`OutboundHTTP`)."
   defdelegate request(method, url, opts \\ []), to: OutboundHTTP
 
+  @doc "A host a tenant chose for another protocol, resolved and checked (`OutboundHTTP.resolve_public/1`)."
+  defdelegate resolve_public(host), to: OutboundHTTP
+
   @doc "Checks an address without sending anything (`OutboundHTTP.check_destination/1`)."
   defdelegate check_destination(url), to: OutboundHTTP
 

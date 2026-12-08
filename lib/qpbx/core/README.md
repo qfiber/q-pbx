@@ -34,6 +34,12 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   sets the answer it was given) and `auto_update_hour` (0-23, server time; default 3). Syslog:
   `syslog_enabled`, `syslog_host` (needed to switch it on), `syslog_port` (`syslog_port/1`: else
   514, or 6514 for TLS), `syslog_transport` (`udp`, `tcp`, `tls`). Tenants' tokens: `push_settings/1`,
+  A tenant's own email server (#17, `QPBX.Core.TenantMail`; schema `QPBX.Core.MailSettings`,
+  table `tenant_mail_settings` under RLS, the fields and checks shared with the platform's
+  through `QPBX.Core.SmtpFields`): `mail_settings/1`, `change_mail_settings/2`,
+  `put_mail_settings/3` (needs the plan feature `smtp`, else `{:error, :not_in_plan}`; a server
+  needs `mail_from`; an empty password keeps the saved one; audit `mail_settings.update`
+  without it), `tenant_mail/1` (the settings when the plan has `smtp` and a server is saved, else nil).
   `push_settings_of/1` (jobs), `change_push_settings/2`, `put_push_settings/3` (`QPBX.Core.MobilePush`; schema `QPBX.Core.PushSettings`,
   table `push_settings` under RLS: `push_token` encrypted, bound to the gateway host it was
   saved with (`push_token_host`), `wait_seconds` 3-30, `ringback`; an empty token keeps the

@@ -52,12 +52,12 @@ msgstr "للإقرار: %{link}"
 msgid "Back to normal: %{title}"
 msgstr "عاد إلى الوضع الطبيعي: %{title}"
 
-#: lib/qpbx/notify/alert_email.ex:143
+#: lib/qpbx/notify/alert_email.ex:144
 #, elixir-autogen, elixir-format
 msgid "Critical"
 msgstr "حرج"
 
-#: lib/qpbx/notify/alert_email.ex:145
+#: lib/qpbx/notify/alert_email.ex:146
 #, elixir-autogen, elixir-format
 msgid "Info"
 msgstr "معلومة"
@@ -67,7 +67,7 @@ msgstr "معلومة"
 msgid "This alert is resolved: %{title}"
 msgstr "تم حل هذا التنبيه: %{title}"
 
-#: lib/qpbx/notify/alert_email.ex:144
+#: lib/qpbx/notify/alert_email.ex:145
 #: lib/qpbx/notify/email_templates.ex:207
 #, elixir-autogen, elixir-format
 msgid "Warning"
@@ -133,7 +133,7 @@ msgstr "تصلك هذه الرسالة بسبب إعدادات الإشعارا�
 msgid "You get this email because your mailbox sends new messages here."
 msgstr "تصلك هذه الرسالة لأن صندوق بريدك الصوتي يرسل الرسائل الجديدة إلى هنا."
 
-#: lib/qpbx/notify/alert_email.ex:116
+#: lib/qpbx/notify/alert_email.ex:117
 #, elixir-autogen, elixir-format
 msgid "Back to normal"
 msgstr "عاد إلى طبيعته"
@@ -168,13 +168,13 @@ msgstr "تصلك هذه الرسالة لأنك أرسلت هذا الفاكس."
 msgid "Your fax to %{to}: %{status}"
 msgstr "فاكسك إلى %{to}: %{status}"
 
-#: lib/qpbx/notify/notify.ex:93
+#: lib/qpbx/notify/notify.ex:97
 #, elixir-autogen, elixir-format
 msgid "not sent"
 msgstr "لم يُرسل"
 
 #: lib/qpbx/notify/email_templates.ex:203
-#: lib/qpbx/notify/notify.ex:93
+#: lib/qpbx/notify/notify.ex:97
 #, elixir-autogen, elixir-format
 msgid "sent"
 msgstr "أُرسل"

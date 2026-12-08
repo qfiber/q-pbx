@@ -8,7 +8,9 @@ client and webhooks (flows and CRM adapters come later).
 `:https_required`, `{:blocked_address, ip}`, `:nxdomain`, `:timeout`, `:too_large`,
 `:too_many_redirects`, `{:connect, reason}`, `{:http, reason}`). Options: `headers`, `body`,
 `timeout` (whole exchange, default 10 s), `connect_timeout` (5 s), `max_body` (1 MB),
-`max_redirects` (3). `check_destination/1` checks a URL without sending;
+`max_redirects` (3). `resolve_public/1` resolves a host a tenant chose for another protocol (a
+company's mail server, #17) with the same rule: `{:ok, ip}` to connect to, or
+`{:error, {:blocked_address, ip} | :nxdomain | :timeout}`. `check_destination/1` checks a URL without sending;
 `validate_destination/2` does it for a changeset field (webhook endpoints, alert webhooks) and
 turns a refusal into the field's error. Exported: `QPBX.Integrations.Address` (`public?/1`,
 `allowed?/2`, `in_cidr?/2`; the range math is `QPBX.Core.IP`'s).

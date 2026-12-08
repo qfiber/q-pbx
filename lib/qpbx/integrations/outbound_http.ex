@@ -58,6 +58,16 @@ defmodule QPBX.Integrations.OutboundHTTP do
   end
 
   @doc """
+  A host a tenant chose for a connection that is not HTTP (its email server): `{:ok, ip}`, its
+  first address, when every address it resolves to is allowed, as for `request/3`; else
+  `{:error, :nxdomain | :timeout | {:blocked_address, ip}}`. Connect to that address.
+  """
+  def resolve_public(host) when is_binary(host) do
+    opts = Keyword.merge(@defaults, Application.get_env(:qpbx, QPBX.Integrations, []))
+    resolve(host, opts, System.monotonic_time(:millisecond) + opts[:connect_timeout])
+  end
+
+  @doc """
   Checks a URL without sending anything: HTTPS, and its host resolves to allowed addresses
   only (`:ok` or the same errors as `request/3`). For saving an address; every request
   checks again.

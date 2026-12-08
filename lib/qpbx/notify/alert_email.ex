@@ -25,7 +25,7 @@ defmodule QPBX.Notify.AlertEmail do
          %Alert{} = alert <- Repo.get(Alert, n.alert_id) do
       email = Gettext.with_locale(QPBX.Notify.Gettext, locale, fn -> build(n, alert, token) end)
 
-      sent(n, Mail.deliver(email), attempt >= max)
+      sent(n, Mail.deliver(email, n.tenant_id), attempt >= max)
     else
       _ -> :ok
     end
@@ -59,6 +59,8 @@ defmodule QPBX.Notify.AlertEmail do
 
   # What the raw reason contains, and what it means.
   @plain [
+    {"blocked_address",
+     "The mail server's address is inside a private network; use a public one."},
     {"econnrefused", "The mail server refused the connection."},
     {"nxdomain", "The mail server's name does not resolve."},
     {"timeout", "The mail server did not answer in time."},
@@ -118,7 +120,7 @@ defmodule QPBX.Notify.AlertEmail do
 
     new()
     |> to(n.address)
-    |> from(Mail.sender())
+    |> from(Mail.sender(n.tenant_id))
     |> subject(m.subject)
     |> Mail.body(m)
   end

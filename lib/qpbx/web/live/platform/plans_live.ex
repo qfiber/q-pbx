@@ -322,4 +322,5 @@ defmodule QPBX.Web.Platform.PlansLive do
   defp feature_label("crm"), do: gettext("CRM")
   defp feature_label("flow_builder"), do: gettext("Flow builder")
   defp feature_label("recording"), do: gettext("Recording")
+  defp feature_label("smtp"), do: gettext("Own email server")
 end

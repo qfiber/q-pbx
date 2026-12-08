@@ -27,6 +27,8 @@ defmodule QPBX.Notify do
       "email" => email,
       "name" => name,
       "locale" => Map.get(account, :locale) || "en",
+      # A tenant user's link goes through the tenant's own server if it has one (#17).
+      "tenant_id" => Map.get(account, :tenant_id),
       "sealed_url" => SetupLinkEmail.seal(url)
     }
     |> SetupLinkEmail.new()
@@ -41,6 +43,7 @@ defmodule QPBX.Notify do
     vm
     |> Map.put(:timezone, timezone(vm[:tenant_id]))
     |> Map.take([
+      :tenant_id,
       :timezone,
       :email,
       :locale,
@@ -67,6 +70,7 @@ defmodule QPBX.Notify do
       for email <- emails,
           do:
             QPBX.Notify.FaxEmail.new(%{
+              tenant_id: fax[:tenant_id],
               timezone: timezone(fax[:tenant_id]),
               email: email,
               locale: fax.locale,
@@ -94,6 +98,7 @@ defmodule QPBX.Notify do
       end)
 
     %{
+      tenant_id: r[:tenant_id],
       timezone: timezone(r[:tenant_id]),
       email: email,
       locale: r.locale,
@@ -135,15 +140,16 @@ defmodule QPBX.Notify do
   defdelegate installation_email(), to: QPBX.Notify.Mail, as: :installation
 
   @doc """
-  Sends a test email to `to` now, with the current settings: `:ok`, or `{:error, reason}` in
-  plain words (the settings page shows it).
+  Sends a test email to `to` now, with the current settings (a tenant's own server when
+  `tenant_id` is given and it uses one): `:ok`, or `{:error, reason}` in plain words (the
+  settings page shows it).
   """
-  def send_test_email(to, locale \\ "en") when is_binary(to) do
+  def send_test_email(to, locale \\ "en", tenant_id \\ nil) when is_binary(to) do
     m = QPBX.Notify.EmailTemplates.render("test", locale, %{})
+    from = Mail.sender(tenant_id)
+    email = Swoosh.Email.new(to: to, from: from, subject: m.subject) |> Mail.body(m)
 
-    email = Swoosh.Email.new(to: to, from: Mail.sender(), subject: m.subject) |> Mail.body(m)
-
-    case Mail.deliver(email) do
+    case Mail.deliver(email, tenant_id) do
       {:ok, _} -> :ok
       {:error, reason} -> {:error, QPBX.Notify.AlertEmail.readable(reason)}
     end
