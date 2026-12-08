@@ -21,6 +21,7 @@ defmodule QPBX.Telephony.Router do
     only: [
       device_extension: 2,
       ring_group: 2,
+      conference: 2,
       outside_caller_id: 2,
       carrier_from: 1,
       carrier_leg: 3
@@ -123,9 +124,12 @@ defmodule QPBX.Telephony.Router do
   end
 
   defp plan_number(target, caller, %{tenant: t} = ctx) do
-    case extension(t, target) || ring_group(t, target) do
+    case extension(t, target) || ring_group(t, target) || conference(t, target) do
       %QPBX.Core.RingGroup{} = group ->
         QPBX.Telephony.RingGroups.route(group, caller, company(ctx), 0)
+
+      %QPBX.Core.Conference{} = room ->
+        %{op: :conference, room: room}
 
       %{} = ext ->
         ring_extension(ext, caller, ctx, 0)

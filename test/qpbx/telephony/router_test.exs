@@ -95,6 +95,7 @@ defmodule QPBX.Telephony.RouterTest do
         time_conditions: Keyword.get(opts, :time_conditions, []),
         holidays: Keyword.get(opts, :holidays, []),
         ivrs: Keyword.get(opts, :ivrs, []),
+        conferences: Keyword.get(opts, :conferences, []),
         parking: Keyword.get(opts, :parking, %QPBX.Core.ParkingLot{})
       },
       platform: %{
@@ -693,6 +694,30 @@ defmodule QPBX.Telephony.RouterTest do
         end
 
       assert a.dial =~ "102-desk@" and a.dial =~ "103-desk@"
+    end
+  end
+
+  describe "conference rooms" do
+    test "a phone dialling a room's number, and a number pointed at a room, join it" do
+      room = %QPBX.Core.Conference{id: "room-1", name: "Board", number: "700"}
+
+      assert %{op: :conference, room: ^room} = from_phone("700", ctx(conferences: [room]))
+
+      dids = [did("+97221234567", destination_type: "conference", destination_id: "room-1")]
+      c = ctx(conferences: [room], dids: dids)
+
+      {:tenant_needed, "t1", d, caller} =
+        Router.plan(
+          %{
+            source: :trunk,
+            trunk_id: "partner",
+            destination: "+97221234567",
+            caller: "0501234567"
+          },
+          c
+        )
+
+      assert %{op: :conference, room: ^room} = Router.plan_did(d, caller, c)
     end
   end
 

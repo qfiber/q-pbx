@@ -84,8 +84,13 @@ defmodule QPBX.Fixtures do
   def api_token_fixture(scope, scopes), do: scope |> api_key_fixture(scopes) |> elem(1)
 
   @doc "A valid TOTP code for `secret` in the given 30 s window offset."
-  def totp_code(secret, offset \\ 0),
-    do: NimbleTOTP.verification_code(secret, time: System.os_time(:second) + offset * 30)
+  def totp_code(secret, offset \\ 0) do
+    # An earlier window's code is accepted only while that window is the previous one: near the
+    # end of a window, wait for the next, so the check does not cross a boundary (a flaky test).
+    left = 30 - rem(System.os_time(:second), 30)
+    if offset < 0 and left <= 3, do: Process.sleep(left * 1000 + 100)
+    NimbleTOTP.verification_code(secret, time: System.os_time(:second) + offset * 30)
+  end
 
   @doc """
   A stand-in for a call process in progress: registered under its id, it answers `:summary`

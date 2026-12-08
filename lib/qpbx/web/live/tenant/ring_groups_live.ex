@@ -20,6 +20,7 @@ defmodule QPBX.Web.Tenant.RingGroupsLive do
        time_conditions: Core.list_time_conditions(scope),
        ivrs: Core.list_ivrs(scope),
        fax_boxes: Core.list_fax_boxes(scope),
+       conferences: Core.list_conferences(scope),
        saved_id: nil
      )}
   end
@@ -299,6 +300,7 @@ defmodule QPBX.Web.Tenant.RingGroupsLive do
                 time_conditions={@time_conditions}
                 ivrs={@ivrs}
                 fax_boxes={@fax_boxes}
+                conferences={@conferences}
               />
             </div>
           </.section>

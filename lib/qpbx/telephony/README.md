@@ -277,7 +277,19 @@ clears the attempts that caused it. Settings and blocks: Platform > Fraud protec
 **Destinations (`Destinations`):** `route/5` sends a call to a `QPBX.Core.Destination`
 (extension: rung with its forwarding and voicemail; voicemail: its mailbox; external: out
 showing the called number; hangup: refused normally); numbers (DIDs) and calls to the
-tenant's own numbers go through it; `ring_group` goes to `RingGroups`.
+tenant's own numbers go through it; `ring_group` goes to `RingGroups`; `conference` (and a
+phone dialling a room's number) becomes `%{op: :conference, room: room}`.
+
+**Conference rooms (`ConferenceFlow`, #32):** the call process's steps for one caller, like
+`VoicemailFlow`: a room with a PIN asks for it (`conference/conf-enter_conf_pin.wav`, three
+tries, then `conf-bad-pin` and goodbye); the moderator PIN joins with `+flags{moderator}`, the
+participants' PIN (or nothing, when the room has only a moderator PIN) as a participant, with
+`+flags{wait-mod}` when the room waits for its moderator. A room without PINs joins at once.
+Every room is `qpbx-<room id>@qpbx` (`name/1`); the `qpbx` profile is a static
+`conference.conf` from Ansible (tones on join and leave, "you are the only person", 0 mutes,
+and while waiting for the moderator "the conference will start shortly" every 10 s).
+Leaving the room ends the call. The prompts come in `qpbx-sounds` (its `conference` folder).
+Digits with a prompt: `Answer.collect/4` (voicemail and rooms).
 
 **Ring groups (`RingGroups`, 4-2):** a group (from the tenant snapshot's `ring_groups`) becomes
 a chain of dial actions: `all` one dial with every member's legs for the group's time;

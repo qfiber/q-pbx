@@ -36,11 +36,13 @@ defmodule QPBX.Core do
       Numbers,
       Formats,
       IP,
+      Pin,
       ApiKey,
       MailSettings,
       PlatformSettings,
       RingGroup,
       RingGroup.Member,
+      Conference,
       TimeCondition,
       TimeCondition.Rule,
       Ivr,
@@ -77,6 +79,19 @@ defmodule QPBX.Core do
     save(:update, Plan.changeset(plan, attrs), "plan.update", actor)
     |> QPBX.Core.Changes.announce(nil, "plans")
   end
+
+  ## Conference rooms (QPBX.Core.Conferences)
+
+  defdelegate list_conferences(scope), to: QPBX.Core.Conferences, as: :list
+  defdelegate get_conference!(scope, id), to: QPBX.Core.Conferences, as: :get!
+
+  defdelegate change_conference(room \\ %QPBX.Core.Conference{}, attrs \\ %{}),
+    to: QPBX.Core.Conferences,
+    as: :change
+
+  defdelegate create_conference(scope, attrs, actor), to: QPBX.Core.Conferences, as: :create
+  defdelegate update_conference(scope, room, attrs, actor), to: QPBX.Core.Conferences, as: :update
+  defdelegate delete_conference(scope, room, actor), to: QPBX.Core.Conferences, as: :delete
 
   ## Ring groups (QPBX.Core.RingGroups)
 

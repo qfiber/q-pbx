@@ -9,7 +9,7 @@ defmodule QPBX.Telephony.Call.Channel do
 
   alias QPBX.Telephony.Call
   alias QPBX.Telephony.Call.{Events, FaxCall, Recorder}
-  alias QPBX.Telephony.{Calls, IvrFlow, Parked, PushWake, VoicemailFlow}
+  alias QPBX.Telephony.{Calls, ConferenceFlow, IvrFlow, Parked, PushWake, VoicemailFlow}
   alias QPBX.Telephony.ESL.Connection
   import QPBX.Telephony.Call.Lamps, only: [lamp: 6, caller_lamp: 2, lamps_off: 1]
   import QPBX.Telephony.Call.Limits, only: [stop_talking: 1]
@@ -50,6 +50,16 @@ defmodule QPBX.Telephony.Call.Channel do
       s = %{s | fax: FaxCall.finish(fax, e, s), pending: nil}
       Connection.hangup(s.call.uuid, "NORMAL_CLEARING")
       {:noreply, s}
+    else
+      {:noreply, s}
+    end
+  end
+
+  def handle({:event, "CHANNEL_EXECUTE_COMPLETE", e}, %{conf: conf, pending: id} = s)
+      when conf != nil and id != nil do
+    if e["Application-UUID"] == id do
+      {apps, conf} = ConferenceFlow.next(e, conf)
+      {:noreply, flow(apps, %{s | conf: conf, pending: nil})}
     else
       {:noreply, s}
     end

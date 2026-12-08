@@ -2,6 +2,19 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-08: Conference rooms: one static profile, the role chosen by the PIN typed
+
+What: #32. FreeSWITCH gets one `conference.conf` profile (`qpbx`) for every tenant from Ansible;
+each room is `qpbx-<room id>`, so nothing about a tenant lives in FreeSWITCH. A room has two
+optional PINs; the one typed decides the role (moderator or participant), so they must differ.
+With only a moderator PIN, participants press # (or wait). Waiting for the moderator plays
+"the conference will start shortly", then 10 s of silence, again. The conference prompts join
+`qpbx-sounds` (its revision 2). PIN rules are shared with voicemail (`Core.Pin`).
+Why: rooms are tenant data in Postgres like every routing object; the call process already asks
+for digits (voicemail), so the PIN check stays in Elixir with the hashes, never in FreeSWITCH.
+Rejected: PINs in mod_conference's own `pin`/`moderator-pin` (they would have to be sent to
+FreeSWITCH in clear for every call); a profile per tenant.
+
 ## 2026-12-08: Queues run in Elixir, not mod_callcenter; conference rooms first
 
 What: call queues (#19) are run by Elixir as ring groups are: the cell's leader holds each queue

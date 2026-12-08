@@ -1,0 +1,32 @@
+<!-- {{ ansible_managed }} -->
+<!-- Conference rooms (#32): one profile for every tenant. Rooms are not configured here: the
+     app sends each caller to "qpbx-<room id>@qpbx" with their flags once the PIN is checked. -->
+<configuration name="conference.conf" description="Conference rooms">
+  <caller-controls>
+    <group name="qpbx">
+      <control action="mute" digits="0"/>
+    </group>
+  </caller-controls>
+  <profiles>
+    <profile name="qpbx">
+      <param name="rate" value="16000"/>
+      <param name="interval" value="20"/>
+      <param name="energy-level" value="100"/>
+      <param name="comfort-noise" value="true"/>
+      <param name="sound-prefix" value="$${sound_prefix}"/>
+      <param name="caller-controls" value="qpbx"/>
+      <param name="moderator-controls" value="qpbx"/>
+      <param name="enter-sound" value="tone_stream://%(200,0,500,600,700)"/>
+      <param name="exit-sound" value="tone_stream://%(500,0,300,200,100,50,25)"/>
+      <param name="alone-sound" value="conference/conf-alone.wav"/>
+      <param name="muted-sound" value="conference/conf-muted.wav"/>
+      <param name="unmuted-sound" value="conference/conf-unmuted.wav"/>
+      <param name="locked-sound" value="conference/conf-is-locked.wav"/>
+      <param name="is-locked-sound" value="conference/conf-locked.wav"/>
+      <param name="is-unlocked-sound" value="conference/conf-is-unlocked.wav"/>
+      <param name="kicked-sound" value="conference/conf-kicked.wav"/>
+      <!-- Heard while waiting for the moderator: the notice, then 10 s of silence, again. -->
+      <param name="moh-sound" value="file_string://conference/conf-conference_will_start_shortly.wav!silence_stream://10000"/>
+    </profile>
+  </profiles>
+</configuration>

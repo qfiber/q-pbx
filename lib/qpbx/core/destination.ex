@@ -7,18 +7,28 @@ defmodule QPBX.Core.Destination do
 
   Kinds: `extension` (ring it, with its own forwarding and voicemail), `voicemail` (straight to
   an extension's mailbox), `ring_group`, `time_condition`, `ivr`, `fax_box` (the call is
-  received as a fax), `external` (an outside number, E.164), `hangup`. An empty type means
+  received as a fax), `conference` (a conference room), `external` (an outside number, E.164), `hangup`. An empty type means
   nowhere: the call is refused.
   """
   import Ecto.Changeset
-  alias QPBX.Core.{E164, Extension, FaxBox, Ivr, Owned, RingGroup, TimeCondition}
+  alias QPBX.Core.{Conference, E164, Extension, FaxBox, Ivr, Owned, RingGroup, TimeCondition}
 
-  @types ~w(extension voicemail ring_group time_condition ivr fax_box external hangup)
+  # Kinds that point at a record by id, and that record's schema.
+  @records %{
+    "extension" => Extension,
+    "voicemail" => Extension,
+    "ring_group" => RingGroup,
+    "time_condition" => TimeCondition,
+    "ivr" => Ivr,
+    "fax_box" => FaxBox,
+    "conference" => Conference
+  }
+  @types ~w(extension voicemail ring_group time_condition ivr fax_box conference external hangup)
 
   def types, do: @types
 
   @doc "Kinds that point at a record by id (the rest use a number, or nothing)."
-  def by_id?(type), do: type in ~w(extension voicemail ring_group time_condition ivr fax_box)
+  def by_id?(type), do: is_map_key(@records, type)
 
   @doc """
   Validates and tidies a destination held in `fields` (`type:`, `id:`, `number:`; the defaults
@@ -32,29 +42,11 @@ defmodule QPBX.Core.Destination do
     cs = validate_inclusion(cs, t, @types)
 
     case get_field(cs, t) do
-      type when type in ~w(extension voicemail) ->
+      type when is_map_key(@records, type) ->
         cs
         |> validate_required([i])
         |> put_change(n, nil)
-        |> Owned.validate(i, Extension, tenant_id)
-
-      "ring_group" ->
-        cs
-        |> validate_required([i])
-        |> put_change(n, nil)
-        |> Owned.validate(i, RingGroup, tenant_id)
-
-      "time_condition" ->
-        cs
-        |> validate_required([i])
-        |> put_change(n, nil)
-        |> Owned.validate(i, TimeCondition, tenant_id)
-
-      "ivr" ->
-        cs |> validate_required([i]) |> put_change(n, nil) |> Owned.validate(i, Ivr, tenant_id)
-
-      "fax_box" ->
-        cs |> validate_required([i]) |> put_change(n, nil) |> Owned.validate(i, FaxBox, tenant_id)
+        |> Owned.validate(i, @records[type], tenant_id)
 
       "external" ->
         cs |> validate_required([n]) |> E164.validate(n) |> put_change(i, nil)

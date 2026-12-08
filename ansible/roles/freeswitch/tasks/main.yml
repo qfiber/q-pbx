@@ -65,6 +65,7 @@
     - autoload_configs/console.conf.xml
     - autoload_configs/json_cdr.conf.xml
     - autoload_configs/xml_curl.conf.xml
+    - autoload_configs/conference.conf.xml
   notify: Restart freeswitch
 
 # say's dates in each tenant's own time zone: FreeSWITCH reads zone names only from its own

@@ -117,6 +117,7 @@ defmodule QPBX.Web.Tenant.IncomingRulesParts do
   attr :time_conditions, :list, required: true
   attr :ivrs, :list, required: true
   attr :fax_boxes, :list, required: true
+  attr :conferences, :list, required: true
 
   def rule_form(assigns) do
     ~H"""
@@ -197,6 +198,7 @@ defmodule QPBX.Web.Tenant.IncomingRulesParts do
           time_conditions={@time_conditions}
           ivrs={@ivrs}
           fax_boxes={@fax_boxes}
+          conferences={@conferences}
         />
         <.input
           field={@form[:name]}

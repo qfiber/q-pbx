@@ -277,7 +277,14 @@ defmodule QPBX.Migration.CSV.Numbers do
               Core.list_time_conditions(s),
               &{{"time_condition", String.downcase(&1.name)}, &1.id}
             ) ++
-            Enum.map(Core.list_fax_boxes(s), &{{"fax_box", String.downcase(&1.name)}, &1.id})
+            Enum.map(Core.list_fax_boxes(s), &{{"fax_box", String.downcase(&1.name)}, &1.id}) ++
+            Enum.flat_map(
+              Core.list_conferences(s),
+              &[
+                {{"conference", &1.number}, &1.id},
+                {{"conference", String.downcase(&1.name)}, &1.id}
+              ]
+            )
 
         t = Map.new(t)
         {%{st | targets: Map.put(st.targets, tid, t)}, t}

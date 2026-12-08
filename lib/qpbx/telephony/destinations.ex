@@ -2,7 +2,7 @@ defmodule QPBX.Telephony.Destinations do
   @moduledoc """
   Sends a call to a destination (`QPBX.Core.Destination`): an extension (with its own
   forwarding and voicemail), straight to an extension's mailbox, a ring group
-  (`QPBX.Telephony.RingGroups`), an outside number, or hang up.
+  (`QPBX.Telephony.RingGroups`), a conference room, an outside number, or hang up.
   Returns the call process's next action, like the rest of `QPBX.Telephony.Router`. An unknown
   or missing destination refuses the call (unallocated number).
   """
@@ -61,6 +61,14 @@ defmodule QPBX.Telephony.Destinations do
     if hops < Router.max_hops(),
       do: Router.outbound(e164, %{caller | external: shown || caller.external}, ctx),
       else: Router.reject("UNALLOCATED_NUMBER")
+  end
+
+  # A conference room: the call process asks for its PIN and joins (`QPBX.Telephony.ConferenceFlow`).
+  def route(%{type: "conference", id: id}, _caller, %{tenant: t}, _hops, _shown) do
+    case Enum.find(Map.get(t, :conferences, []), &(&1.id == id)) do
+      nil -> Router.reject("UNALLOCATED_NUMBER")
+      room -> %{op: :conference, room: room}
+    end
   end
 
   # A menu: the call process plays it and routes the key pressed (`QPBX.Telephony.IvrFlow`).

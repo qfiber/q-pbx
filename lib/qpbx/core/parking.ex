@@ -4,8 +4,7 @@ defmodule QPBX.Core.Parking do
   space with extensions and ring groups (`QPBX.Core.Dialable`). Changes announce
   `ConfigChanged` (kind `parking`).
   """
-  import Ecto.Query
-  alias QPBX.Core.{Changes, Extension, ParkingLot, RingGroup, Scope}
+  alias QPBX.Core.{Changes, ParkingLot, Scope}
   alias QPBX.Repo
 
   @doc "The tenant's lot: its own, else the defaults."
@@ -28,21 +27,13 @@ defmodule QPBX.Core.Parking do
     |> Changes.announce(tid, "parking")
   end
 
-  # The lot's numbers must not be an extension's or a ring group's.
+  # The lot's numbers must not be an extension's, a ring group's or a conference room's.
   defp free_numbers(%{valid?: false} = cs, _tid), do: cs
 
   defp free_numbers(cs, tid) do
     numbers = ParkingLot.numbers(Ecto.Changeset.apply_changes(cs))
 
-    taken =
-      Repo.all(
-        from e in Extension, where: e.tenant_id == ^tid and e.number in ^numbers, select: e.number
-      ) ++
-        Repo.all(
-          from g in RingGroup,
-            where: g.tenant_id == ^tid and g.number in ^numbers,
-            select: g.number
-        )
+    taken = QPBX.Core.Dialable.used(tid, numbers)
 
     if taken == [],
       do: cs,

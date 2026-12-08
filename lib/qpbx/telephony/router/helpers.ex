@@ -11,6 +11,9 @@ defmodule QPBX.Telephony.Router.Helpers do
   def ring_group(t, number),
     do: number && Enum.find(Map.get(t, :ring_groups, []), &(&1.number == number))
 
+  def conference(t, number),
+    do: number && Enum.find(Map.get(t, :conferences, []), &(&1.number == number))
+
   def outside_caller_id(ext, t), do: ext.external_caller_id || first_did(t)
 
   def first_did(t) do

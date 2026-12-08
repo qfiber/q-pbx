@@ -706,6 +706,23 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert {204, nil} = api(k, :delete, "/v1/ring-groups/#{id}")
     end
 
+    test "conference rooms: PINs set but never returned, change, delete", %{tok: k} do
+      body = %{name: "Board", number: "700", pin: "4826", moderator_pin: "9371"}
+
+      assert {201,
+              %{"data" => %{"id" => id, "pin_set" => true, "moderator_pin_set" => true} = room}} =
+               api(k, :post, "/v1/conferences", body)
+
+      refute Map.has_key?(room, "pin_hash") or Map.has_key?(room, "pin")
+
+      assert {200, %{"data" => %{"pin_set" => false, "moderator_pin_set" => true}}} =
+               api(k, :patch, "/v1/conferences/#{id}", %{remove_pin: true})
+
+      assert {422, _} = api(k, :post, "/v1/conferences", %{name: "Weak", pin: "0000"})
+      assert {200, %{"data" => [_]}} = api(k, :get, "/v1/conferences")
+      assert {204, nil} = api(k, :delete, "/v1/conferences/#{id}")
+    end
+
     test "IVR menus: options, a nested menu, change, delete", %{tok: k} do
       {201, %{"data" => %{"id" => sub}}} = api(k, :post, "/v1/ivrs", %{name: "Sales"})
 

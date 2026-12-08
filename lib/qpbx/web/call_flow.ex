@@ -22,7 +22,8 @@ defmodule QPBX.Web.CallFlow do
       ring_groups: Map.new(Core.list_ring_groups(scope), &{&1.id, &1}),
       time_conditions: Map.new(Core.list_time_conditions(scope), &{&1.id, &1}),
       ivrs: Map.new(Core.list_ivrs(scope), &{&1.id, &1}),
-      fax_boxes: Map.new(Core.list_fax_boxes(scope), &{&1.id, &1})
+      fax_boxes: Map.new(Core.list_fax_boxes(scope), &{&1.id, &1}),
+      conferences: Map.new(Core.list_conferences(scope), &{&1.id, &1})
     }
   end
 
@@ -155,6 +156,7 @@ defmodule QPBX.Web.CallFlow do
   def name(%{type: "time_condition", id: id}, data), do: record_name(data.time_conditions[id])
   def name(%{type: "ivr", id: id}, data), do: record_name(data.ivrs[id])
   def name(%{type: "fax_box", id: id}, data), do: record_name(data.fax_boxes[id])
+  def name(%{type: "conference", id: id}, data), do: record_name(data.conferences[id])
   def name(%{type: "external", number: n}, _data), do: n
   def name(%{type: "hangup"}, _data), do: gettext("Hang up")
   def name(_, _), do: "?"

@@ -5,7 +5,7 @@ defmodule QPBX.Web.Api.Schemas do
   fields and the names in `@hidden`. Loaded has-many and has-one associations are nested;
   belongs-to ones appear as their `_id`.
   """
-  alias QPBX.Core.{ApiKey, Device, Ivr, OutboundRoute, RingGroup, TimeCondition, User}
+  alias QPBX.Core.{ApiKey, Conference, Device, Ivr, OutboundRoute, RingGroup, TimeCondition, User}
 
   @hidden ~w(hashed_password password totp_secret totp_last_used_at token_hash ha1 pin pin_hash
              file_key recording_key push_token expires_in fingerprint)a
@@ -15,6 +15,10 @@ defmodule QPBX.Web.Api.Schemas do
   defp extras(%User{user_role: %{role: role}}), do: %{role: role}
   defp extras(%ApiKey{tenant_id: tid}), do: %{kind: if(tid, do: "tenant", else: "platform")}
   defp extras(%OutboundRoute{trunk_ids: ids}), do: %{trunk_ids: ids}
+
+  defp extras(%Conference{} = c),
+    do: %{pin_set: c.pin_hash != nil, moderator_pin_set: c.moderator_pin_hash != nil}
+
   defp extras(_), do: %{}
 
   @extra_props %{
@@ -35,6 +39,7 @@ defmodule QPBX.Web.Api.Schemas do
       }
     },
     User => %{role: %{type: "string", enum: ["tenant_admin", "tenant_user"]}},
+    Conference => %{pin_set: %{type: "boolean"}, moderator_pin_set: %{type: "boolean"}},
     ApiKey => %{kind: %{type: "string", enum: ["tenant", "platform"]}},
     RingGroup => %{
       members: %{

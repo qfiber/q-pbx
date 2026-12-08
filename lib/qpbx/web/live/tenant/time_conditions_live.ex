@@ -21,6 +21,7 @@ defmodule QPBX.Web.Tenant.TimeConditionsLive do
        ring_groups: Core.list_ring_groups(scope),
        ivrs: Core.list_ivrs(scope),
        fax_boxes: Core.list_fax_boxes(scope),
+       conferences: Core.list_conferences(scope),
        timezone: Core.my_tenant(scope).timezone,
        saved_id: nil
      )
@@ -338,6 +339,7 @@ defmodule QPBX.Web.Tenant.TimeConditionsLive do
                   ring_groups={@ring_groups}
                   ivrs={@ivrs}
                   fax_boxes={@fax_boxes}
+                  conferences={@conferences}
                 />
               </div>
               <div>
@@ -349,6 +351,7 @@ defmodule QPBX.Web.Tenant.TimeConditionsLive do
                   ring_groups={@ring_groups}
                   ivrs={@ivrs}
                   fax_boxes={@fax_boxes}
+                  conferences={@conferences}
                 />
               </div>
             </div>

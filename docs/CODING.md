@@ -131,7 +131,9 @@ here in the same change.
 | An email address; a short number (extension, group, parking) | `Core.Formats` |
 | Audit entry by hand | `Core.Audit` |
 | Phone numbers: check, convert, classify | `Core.E164`, `Core.Numbers` |
-| Extension or group number free in the tenant | `Core.Dialable.free/4` |
+| Extension, group or room number free in the tenant; which numbers are taken | `Core.Dialable.free/4`, `used/2` |
+| A PIN typed on a phone (check, hash, compare) | `Core.Pin.put_hash/3`, `ok?/2` |
+| In call control: digits asked with a prompt | `Telephony.Answer.collect/4` |
 | A destination is valid and the tenant's | `Core.Destination.validate/3` |
 | TLS options for a connection the app opens (verified, post-quantum first) | `Core.TLS.client_opts/2`; only the groups: `Core.TLS.groups/0`; the authorities (system plus a PEM file): `Core.TLS.cacerts/1` |
 | State only the cell's leader holds (live calls, where phones are), or something to run once per cell | `Core.Leader.run/4`, `cast/3`; a once-per-cell process: add it to the leader's children in `application.ex` (or `Telephony.control_children/0`) |

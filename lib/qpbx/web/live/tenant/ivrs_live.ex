@@ -21,6 +21,7 @@ defmodule QPBX.Web.Tenant.IvrsLive do
        extensions: Core.list_extensions(scope),
        ring_groups: Core.list_ring_groups(scope),
        time_conditions: Core.list_time_conditions(scope),
+       conferences: Core.list_conferences(scope),
        prompts: Telephony.list_prompts(scope),
        saved_id: nil
      )
@@ -317,6 +318,7 @@ defmodule QPBX.Web.Tenant.IvrsLive do
                   ring_groups={@ring_groups}
                   time_conditions={@time_conditions}
                   ivrs={@others}
+                  conferences={@conferences}
                 />
                 <label class="label cursor-pointer gap-2 mb-2">
                   <input
@@ -362,6 +364,7 @@ defmodule QPBX.Web.Tenant.IvrsLive do
                   ring_groups={@ring_groups}
                   time_conditions={@time_conditions}
                   ivrs={@others}
+                  conferences={@conferences}
                 />
               </div>
               <div>
@@ -374,6 +377,7 @@ defmodule QPBX.Web.Tenant.IvrsLive do
                   ring_groups={@ring_groups}
                   time_conditions={@time_conditions}
                   ivrs={@others}
+                  conferences={@conferences}
                 />
               </div>
             </div>

@@ -26,6 +26,7 @@ defmodule QPBX.Web.Tenant.IncomingRulesLive do
        time_conditions: Core.list_time_conditions(scope),
        ivrs: Core.list_ivrs(scope),
        fax_boxes: Core.list_fax_boxes(scope),
+       conferences: Core.list_conferences(scope),
        try_did: "",
        # nil until something is tried (an empty caller is a private one).
        try_caller: nil,
@@ -160,6 +161,7 @@ defmodule QPBX.Web.Tenant.IncomingRulesLive do
             time_conditions={@time_conditions}
             ivrs={@ivrs}
             fax_boxes={@fax_boxes}
+            conferences={@conferences}
           />
         </div>
 

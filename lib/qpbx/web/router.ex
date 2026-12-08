@@ -250,6 +250,11 @@ defmodule QPBX.Web.Router do
     post "/dial-groups", DialRuleController, :create_group
     patch "/dial-groups/:id", DialRuleController, :update_group
     delete "/dial-groups/:id", DialRuleController, :delete_group
+    get "/conferences", ConferenceController, :index
+    post "/conferences", ConferenceController, :create
+    get "/conferences/:id", ConferenceController, :show
+    patch "/conferences/:id", ConferenceController, :update
+    delete "/conferences/:id", ConferenceController, :delete
     get "/ring-groups", RingGroupController, :index
     post "/ring-groups", RingGroupController, :create
     get "/ring-groups/:id", RingGroupController, :show
@@ -423,6 +428,9 @@ defmodule QPBX.Web.Router do
       live "/time-conditions/new", TimeConditionsLive, :new
       live "/time-conditions/:id", TimeConditionsLive, :edit
       live "/holidays", HolidaysLive, :index
+      live "/conferences", ConferencesLive, :index
+      live "/conferences/new", ConferencesLive, :new
+      live "/conferences/:id", ConferencesLive, :edit
       live "/ring-groups", RingGroupsLive, :index
       live "/ring-groups/new", RingGroupsLive, :new
       live "/ring-groups/:id", RingGroupsLive, :edit

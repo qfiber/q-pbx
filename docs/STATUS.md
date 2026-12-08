@@ -1622,6 +1622,18 @@ Kamailio gets its real config.
   carrier's leg answered at once, the caller connected 4 s later after a 4-second recording, the
   call records keeping both answer times.
 - A company's own email server (#17, D-12, 2026-12-08): see D-12 below.
+- Conference rooms 1 (#32, 2026-12-08): mod_conference back in our FreeSWITCH build, one
+  static profile (`conference.conf`) and the Callie conference prompts in `qpbx-sounds`
+  (1.0.53-2). Rooms in Core (`conferences`, RLS; plan limit `max_conferences`): a number, a
+  participants' PIN and a moderator PIN (hashed, through the new shared `Core.Pin`, also used by
+  voicemail), waiting for the moderator. A room is a destination everywhere (numbers, IVR
+  options, time conditions, ring groups' no answer, incoming rules, the call-flow editor, the
+  CSV number import) and phones dial its number; the call process asks for the PIN
+  (`ConferenceFlow`). Portal Routing > Conference rooms, API `/v1/conferences`. Lab
+  (`conference.py`, 11/11): the participants' PIN waiting for the moderator, the moderator PIN,
+  audio reaching the room, three wrong PINs sent away, a room without PINs. Also: the flaky
+  two-factor tests (a "previous window" code made just before a window ended) fixed in
+  `totp_code/2`.
 - Breached passwords refused (#18, 2026-12-08): a new password (setup link, changing one's
   own) that is in a known breach gets "has appeared in a data breach; choose another" (ASVS
   6.2.4, 6.2.12). Have I Been Pwned's range API: only the first 5 characters of the password's
@@ -1652,7 +1664,7 @@ Open work is tracked on GitHub: issues, milestones and the project board
 - Version 1.0: our own voice prompts (#12), then the first public release on GitHub; the HT802
   fax test (#13), a real registration-based carrier (#16).
 - Now: queues and conference rooms (#19), planned 2026-12-08 as milestone "Queues and conference
-  rooms": conference rooms (#32, #33), then queues run by Elixir (#34 queues, #35 agents, #36
+  rooms": conference rooms (#32 done, #33), then queues run by Elixir (#34 queues, #35 agents, #36
   wallboard, #37 reports, #38 announcements); paging and intercom after (#39).
 - Later: the DHCP option 66 test of zero touch (#15, by someone with a router that sends it), email to fax (#20), call paths and reports (#21), the spec's later additions (#22).
 

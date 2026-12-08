@@ -30,6 +30,9 @@ it takes": voice only, fax only, voice and fax, and the fax box, when the plan i
 `/app/numbers` (each number's destination: the form shows the fields of the kind picked),
 `/app/numbers/:id/flow` (the call-flow editor: `QPBX.Web.CallFlow` builds the tree and applies
 a change through Core; hook `FlowDnD` in `assets/js/app.js` sends drops as `assign`),
+`/app/conferences`, `/app/conferences/new`, `/app/conferences/:id` (`ConferencesLive`: name,
+number, the participants' and moderator PINs, never shown, "No PIN" to drop one, waiting for
+the moderator; a room is a destination in every picker and the call-flow editor),
 `/app/ring-groups`, `/app/ring-groups/new`, `/app/ring-groups/:id` (members in order, added
 and removed with `members_sort`/`members_drop`; each member's own ring time),
 Form errors are translated in the "errors" domain: every message a changeset or a check writes
@@ -119,7 +122,9 @@ them. A device's SIP password is shown once, after creation or reset.
   JSON and its schema from the Ecto schema; redacted fields and a fixed list of secret names
   (password hashes, TOTP secrets, PIN hashes, file keys) are never rendered; loaded has-many
   associations nest (`extras/1` adds a few derived values: a device's SIP username, a user's
-  role, a route's trunk ids).
+  role, a route's trunk ids, a conference room's `pin_set` and `moderator_pin_set`).
+- Conference rooms: `GET/POST /v1/conferences`, `GET/PATCH/DELETE /v1/conferences/:id`
+  (`pin`, `moderator_pin`, `remove_pin`, `remove_moderator_pin` in; never out).
 - Controllers use `QPBX.Web.Api.Helpers` (`op/5` one-line descriptions, `data/3`, `paged/3`,
   `reply/3`, `query/3`, `keyset_paged/4` for call records, the audit log and deliveries,
   `whole_list/2`, `scope/1`, `actor/1`, `bad_request/1`). Each calls the same public functions the portal page does.

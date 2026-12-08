@@ -303,8 +303,7 @@ defmodule QPBX.Telephony.VoicemailMenu do
         end)
       )
 
-  defp collect(limits, prompt, var, valid),
-    do: {"play_and_get_digits", "#{limits} #{prompt} silence_stream://250 #{var} #{valid}"}
+  defp collect(limits, prompt, var, valid), do: Answer.collect(limits, prompt, var, valid)
 
   defp play(name), do: {"playback", "voicemail/#{name}.wav"}
   defp say_number(n), do: {"say", "en number pronounced #{n}"}

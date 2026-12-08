@@ -9,6 +9,7 @@ defmodule QPBX.Telephony.Call.Steps do
   alias QPBX.Telephony.{
     Answer,
     Cache,
+    ConferenceFlow,
     Destinations,
     IvrFlow,
     Prompts,
@@ -115,6 +116,11 @@ defmodule QPBX.Telephony.Call.Steps do
   # A mixed extension: listens for a fax tone first (QPBX.Telephony.Call.FaxCall).
   def run(%{op: :fax_detect} = a, s),
     do: flow(FaxCall.detect(@ring_tone), %{s | detect: a, action: a})
+
+  def run(%{op: :conference} = a, s) do
+    {apps, conf} = ConferenceFlow.start(a.room)
+    flow(apps, %{s | conf: conf, action: a})
+  end
 
   def run(%{op: :ivr} = a, s) do
     {apps, ivr} = IvrFlow.start(a, s.tenant_id)

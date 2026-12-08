@@ -1,8 +1,8 @@
 defmodule QPBX.Web.DestinationFields do
   @moduledoc """
   The destination picker (`QPBX.Core.Destination`) for any form: every kind, then only the
-  field that kind needs (an extension, a ring group, a time condition, an IVR menu, or a number
-  to dial, or a fax box). A kind with nothing to pick yet says so and links to where one is made. Used by
+  field that kind needs (an extension, a ring group, a time condition, an IVR menu, a number
+  to dial, a fax box or a conference room). A kind with nothing to pick yet says so and links to where one is made. Used by
   numbers, ring groups, time conditions and IVR menus; the form's change event must redraw it.
   """
   use Phoenix.Component
@@ -22,6 +22,7 @@ defmodule QPBX.Web.DestinationFields do
   attr :time_conditions, :list, default: []
   attr :ivrs, :list, default: []
   attr :fax_boxes, :list, default: []
+  attr :conferences, :list, default: []
   attr :nowhere, :string, default: nil, doc: "the label for no destination"
 
   def fields(assigns) do
@@ -109,6 +110,11 @@ defmodule QPBX.Web.DestinationFields do
       {gettext("Fax box"), Enum.map(a.fax_boxes, &{&1.name, &1.id}), gettext("No fax boxes yet."),
        ~p"/app/fax-boxes"}
 
+  defp picker(%{type: "conference"} = a),
+    do:
+      {gettext("Conference room"), Enum.map(a.conferences, &{&1.name, &1.id}),
+       gettext("No conference rooms yet."), ~p"/app/conferences/new"}
+
   defp picker(_), do: nil
 
   @doc "The destination kinds with their labels, for a select or to name a kind."
@@ -120,6 +126,7 @@ defmodule QPBX.Web.DestinationFields do
       {gettext("A time condition"), "time_condition"},
       {gettext("An IVR menu"), "ivr"},
       {gettext("A fax box (received as a fax)"), "fax_box"},
+      {gettext("A conference room"), "conference"},
       {gettext("An outside number"), "external"},
       {gettext("Hang up"), "hangup"}
     ]

@@ -80,7 +80,7 @@ defmodule QPBX.Web.Tenant.CallFlowLive do
   defp decode_dest(json) when is_binary(json) do
     case Jason.decode(json) do
       {:ok, %{"type" => t} = d}
-      when t in ~w(extension voicemail ring_group time_condition ivr fax_box hangup) ->
+      when t in ~w(extension voicemail ring_group time_condition ivr fax_box conference hangup) ->
         %{type: t, id: d["id"]}
 
       _ ->
@@ -97,6 +97,18 @@ defmodule QPBX.Web.Tenant.CallFlowLive do
   defp palette(data, query) do
     q = String.downcase(query || "")
 
+    data
+    |> palette_groups()
+    |> Enum.map(fn {title, icon, items} ->
+      {title, icon,
+       Enum.filter(items, fn {_, _, label} ->
+         q == "" or String.contains?(String.downcase(label), q)
+       end)}
+    end)
+    |> Enum.reject(fn {_, _, items} -> items == [] end)
+  end
+
+  defp palette_groups(data) do
     [
       {gettext("Extensions"), "hero-phone",
        for(
@@ -116,15 +128,10 @@ defmodule QPBX.Web.Tenant.CallFlowLive do
        for(i <- sorted(data.ivrs, & &1.name), do: {"ivr", i.id, i.name})},
       {gettext("Fax boxes"), "hero-printer",
        for(b <- sorted(data.fax_boxes, & &1.name), do: {"fax_box", b.id, b.name})},
+      {gettext("Conference rooms"), "hero-chat-bubble-left-right",
+       for(c <- sorted(data.conferences, & &1.name), do: {"conference", c.id, c.name})},
       {gettext("Other"), "hero-phone-x-mark", [{"hangup", nil, gettext("Hang up")}]}
     ]
-    |> Enum.map(fn {title, icon, items} ->
-      {title, icon,
-       Enum.filter(items, fn {_, _, label} ->
-         q == "" or String.contains?(String.downcase(label), q)
-       end)}
-    end)
-    |> Enum.reject(fn {_, _, items} -> items == [] end)
   end
 
   defp sorted(map, by), do: map |> Map.values() |> Enum.sort_by(by)
@@ -133,6 +140,7 @@ defmodule QPBX.Web.Tenant.CallFlowLive do
   defp edit_path(%{kind: "ivr", id: id}), do: ~p"/app/ivrs/#{id}"
   defp edit_path(%{kind: "fax_box", id: id}), do: ~p"/app/fax-boxes/#{id}"
   defp edit_path(%{kind: "ring_group", id: id}), do: ~p"/app/ring-groups/#{id}"
+  defp edit_path(%{kind: "conference", id: id}), do: ~p"/app/conferences/#{id}"
 
   defp edit_path(%{kind: k, id: id}) when k in ["extension", "voicemail"] and is_binary(id),
     do: ~p"/app/extensions/#{id}"
@@ -144,6 +152,7 @@ defmodule QPBX.Web.Tenant.CallFlowLive do
   defp node_icon("ivr"), do: "hero-squares-2x2"
   defp node_icon("fax_box"), do: "hero-printer"
   defp node_icon("ring_group"), do: "hero-user-group"
+  defp node_icon("conference"), do: "hero-chat-bubble-left-right"
   defp node_icon("extension"), do: "hero-phone"
   defp node_icon("voicemail"), do: "hero-inbox"
   defp node_icon("external"), do: "hero-globe-alt"
@@ -161,6 +170,7 @@ defmodule QPBX.Web.Tenant.CallFlowLive do
   defp kind_label("ivr"), do: gettext("IVR menu")
   defp kind_label("fax_box"), do: gettext("Fax box")
   defp kind_label("ring_group"), do: gettext("Ring group")
+  defp kind_label("conference"), do: gettext("Conference room")
   defp kind_label("extension"), do: gettext("Extension")
   defp kind_label("voicemail"), do: gettext("Voicemail")
   defp kind_label("external"), do: gettext("Outside number")
