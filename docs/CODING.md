@@ -98,6 +98,7 @@ here in the same change.
 | Buttons, inputs, header, table, list, icon, changeset errors | `CoreComponents` (`web/components/core_components.ex`), `translate_error/1` |
 | Chips, avatars, sections, field groups, form actions, colours for a state | `UI` (`web/components/ui.ex`): `tone/1`, `severity_tone/1`, `state_tone/1`, `event_label/1`. New `*_tone`/`*_label` mappings go here. |
 | A list with search and pages | `PagedTable` (live component), `Pager` |
+| Calls in progress: a table; or rows among call records, live from call events | `LiveCallsParts.calls/1`; `follow/1`, `on_event/2`, `still_live/3`, `live_row/1` |
 | "Where calls go" picker | `DestinationFields.fields/1` |
 | Plan limit inputs | `PlanFields.limits/1` |
 | Number format inputs | `NumberRuleFields.fields/1`, `to_form/1`, `params/1` |
@@ -152,13 +153,15 @@ here in the same change.
 `{conn, account}` signed in with two-factor, `signed_in_conn/3` only the conn;
 `setup :sign_in_tenant_admin` gives `%{conn, tenant, admin, scope}`), `Fixtures`
 (`tenant_fixture`, `user_fixture`, `platform_admin_fixture`, `api_key_fixture` and
-`api_token_fixture`, `totp_enabled`, `totp_code`), fakes for the firewall helper, push,
+`api_token_fixture`, `totp_enabled`, `totp_code`, `live_call_fixture` and `end_live_call` for a
+call in progress), fakes for the firewall helper, push,
 fax conversion and certificates.
 
 **Lab and CI scripts**: Python `lab/lib/qpbx_lab.py` (`LAB`, `RUN`, `check` and `results`,
 `ssh_to`, `run`, `app`, `sipua`, `insecure_tls`, `point_lab_names_at` for `*.pbx.lab.test`
 without a hosts file, `md5`, `digest`); Node `lab/done-when/lib.mjs` (`sshTo`, `rpcVia`,
-`reporter`, `fill`, `submit`, `totp`, `setUpAccount`, `shot`, `sleep`); shell `lab/lib/lab.sh`
+`reporter`, `fill`, `submit`, `totp`, `setUpAccount`, `shot`, `sleep`, `sipuaOn` for the SIP
+agent); shell `lab/lib/lab.sh`
 (`LAB`, `LAB_SSH`).
 
 ## 4. How it is checked

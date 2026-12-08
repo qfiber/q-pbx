@@ -49,7 +49,11 @@ call history's "Only calls with a problem" filter (`problems=1` in the API and t
 Live calls: `/app/live-calls` (`Tenant.LiveCallsLive`, tenant admins: hang up, transfer) and
 `/platform/calls` (`Platform.CallsLive`: every company's, hang up, open a call by its id), one
 table in `LiveCallsParts` refreshed every 2 seconds; the API's `GET /v1/calls/live` and
-`POST /v1/calls/:id/hangup` take platform keys too. `/app/calls/:id` and `/platform/calls/:id`
+`POST /v1/calls/:id/hangup` take platform keys too. Calls in progress also show among the
+records on the dashboard (`/app`: the company's for admins, a user's own) and above the first
+unfiltered page of `/app/calls` (#30): `LiveCallsParts.follow/1` subscribes to `CallEvent` and a
+one-second clock, so a call shows as ringing, then "Call in progress" with its talk time
+counting (`answered_at`), and stays, marked ended, until its record is imported (at most 30 s). `/app/calls/:id` and `/platform/calls/:id`
 (a call's diagnosis, "What
 happened" first (`DiagnosisText` words each hint; the API's trace has `hints` with an
 `explanation`),

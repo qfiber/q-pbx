@@ -1,12 +1,32 @@
 // Helpers shared by the lab Done-when scripts.
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { createHmac } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
+import { createInterface } from "node:readline";
 
 export const lab = `${homedir()}/.local/share/qpbx-lab`;
 export const sshArgs = ["-o", "IdentitiesOnly=yes", "-i", `${lab}/id_ed25519`, "-o", `UserKnownHostsFile=${lab}/known_hosts`];
 
 export const sshTo = (vm) => (cmd) => execFileSync("ssh", [...sshArgs, `debian@${vm}`, cmd], { encoding: "utf8" });
+
+// The lab SIP agent (lab/tools/sipua_daemon.py) on the server: `send(cmd)` resolves to its reply;
+// `kill()` stops it. One command at a time per agent; start two for calls that wait on each other.
+export function sipuaOn(vm) {
+  execFileSync("ssh", [...sshArgs, `debian@${vm}`, "cat > /tmp/qpbx-sipua.py"], { input: readFileSync(new URL("../tools/sipua_daemon.py", import.meta.url)) });
+  const ua = spawn("ssh", [...sshArgs, `debian@${vm}`, "python3 -u /tmp/qpbx-sipua.py"]);
+  const replies = [];
+  createInterface({ input: ua.stdout }).on("line", (l) => replies.push(JSON.parse(l)));
+  let queue = Promise.resolve();
+  const send = (cmd) =>
+    (queue = queue.then(async () => {
+      const n = replies.length;
+      ua.stdin.write(JSON.stringify(cmd) + "\n");
+      while (replies.length === n) await sleep(50);
+      return replies[n];
+    }));
+  return { send, kill: () => ua.kill() };
+}
 
 // TOTP (RFC 6238, SHA-1, 30 s, 6 digits) from a base32 secret.
 export function totp(secret32, t = Date.now()) {

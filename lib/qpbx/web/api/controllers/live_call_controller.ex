@@ -21,6 +21,7 @@ defmodule QPBX.Web.Api.LiveCallController do
         description: "the calling extension"
       },
       answered: %{type: "boolean"},
+      answered_at: %{type: ["string", "null"], format: "date-time"},
       started_at: %{type: "string", format: "date-time"},
       tenant_id: %{type: "string", format: "uuid", description: "platform keys only"}
     }

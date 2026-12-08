@@ -1600,6 +1600,11 @@ Kamailio gets its real config.
   churn). The brute-force alert names the login that failed (`EdgeBanned.login`), with a hint to
   remove the account from the device. Lab: `lab/done-when/deleted-device.py` 12/12 (it failed
   6/11 before the change).
+- Calls in progress among the records (#30, 2026-12-08): the dashboard's latest calls and the
+  call history's first page show a call as ringing, then in progress with its talk time
+  counting, then its record, live from the call events (no reload). The live calls API gains
+  `answered_at`. Lab: `lab/done-when/live-calls.mjs` 8/8 (a real call, both pages open in
+  Chrome). The lab SIP agent can hold a call ringing and answer it on cue (`answer`).
 
 ## Next
 

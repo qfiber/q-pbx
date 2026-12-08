@@ -86,4 +86,65 @@ defmodule QPBX.Fixtures do
   @doc "A valid TOTP code for `secret` in the given 30 s window offset."
   def totp_code(secret, offset \\ 0),
     do: NimbleTOTP.verification_code(secret, time: System.os_time(:second) + offset * 30)
+
+  @doc """
+  A stand-in for a call process in progress: registered under its id, it answers `:summary`
+  (answered a minute ago unless `fields` say otherwise) until `end_live_call/1` or the test ends.
+  Returns the call id.
+  """
+  def live_call_fixture(tenant_id, from, to, fields \\ %{}) do
+    id = Ecto.UUID.generate()
+    me = self()
+    started = DateTime.add(DateTime.utc_now(), -65)
+
+    summary =
+      Map.merge(
+        %{
+          call_id: id,
+          tenant_id: tenant_id,
+          direction: "inbound",
+          from: from,
+          to: to,
+          extension_id: nil,
+          answered: true,
+          answered_at: started,
+          recording: false,
+          started_at: started
+        },
+        fields
+      )
+
+    pid =
+      spawn_link(fn ->
+        {:ok, _} = Registry.register(QPBX.Telephony.Registry, id, nil)
+        send(me, {:registered, id})
+        answer_summary(summary)
+      end)
+
+    receive do
+      {:registered, ^id} -> :ok
+    after
+      1_000 -> raise "the fake call did not register"
+    end
+
+    ExUnit.Callbacks.on_exit(fn -> send(pid, :stop) end)
+    id
+  end
+
+  @doc "Ends a call made by `live_call_fixture/4`."
+  def end_live_call(id) do
+    for {pid, _} <- Registry.lookup(QPBX.Telephony.Registry, id), do: send(pid, :stop)
+    :ok
+  end
+
+  defp answer_summary(summary) do
+    receive do
+      {:"$gen_call", from, :summary} ->
+        GenServer.reply(from, summary)
+        answer_summary(summary)
+
+      :stop ->
+        :ok
+    end
+  end
 end

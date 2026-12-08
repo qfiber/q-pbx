@@ -12,6 +12,7 @@ Commands:
   {"cmd": "carrier", "name": N, "ip": IP, "port": PORT, "mode": M}
   {"cmd": "unregister", "name": N}                REGISTER with Expires: 0
   {"cmd": "register", "name": N}                  REGISTER again (same address and port)
+  {"cmd": "answer", "name": N}                    answers the calls ringing on N (mode ring)
   {"cmd": "mode", "name": N, "mode": M}          M: answer | busy | ring | 503 | silent
                                                  (silent: answers nothing, a lost NAT mapping)
   {"cmd": "call", "from": N, "to": NUMBER, "hold": bool, "wait": SECONDS}
@@ -172,6 +173,7 @@ class Endpoint(threading.Thread):
         elif self.mode == "ring":
             self.reply(msg, addr, 180, "Ringing", f"Contact: <sip:{self.name}@{self.ip}:{self.port}>\r\n")
             self.ringing[hdr(msg, "Call-ID")] = msg
+            self.ring_addr = addr
         else:
             self.reply(msg, addr, 180, "Ringing", f"Contact: <sip:{self.name}@{self.ip}:{self.port}>\r\n")
             self.reply(msg, addr, 200, "OK", f"Contact: <sip:{self.name}@{self.ip}:{self.port}>\r\n", sdp(self.ip, self.rtp.getsockname()[1]))
@@ -309,6 +311,12 @@ def handle(c):
         return {"status": endpoints[c["name"]].register(0)}
     if cmd == "register":
         return {"status": endpoints[c["name"]].register()}
+    if cmd == "answer":
+        e = endpoints[c["name"]]
+        for call_id in list(e.ringing):
+            e.reply(e.ringing.pop(call_id), e.ring_addr, 200, "OK", f"Contact: <sip:{e.name}@{e.ip}:{e.port}>\r\n",
+                    sdp(e.ip, e.rtp.getsockname()[1]))
+        return {"status": "ok"}
     if cmd == "mode":
         endpoints[c["name"]].mode = c["mode"]
         return {"status": "ok"}

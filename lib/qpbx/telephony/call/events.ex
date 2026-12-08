@@ -43,7 +43,7 @@ defmodule QPBX.Telephony.Call.Events do
 
   def answered(s) do
     publish(s, "answered", %{target: target(s.action)})
-    %{s | answered: true}
+    %{s | answered: true, answered_at: s.answered_at || DateTime.utc_now()}
   end
 
   def parked(s, slot) do

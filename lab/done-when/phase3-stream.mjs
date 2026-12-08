@@ -3,10 +3,7 @@
 // A's events in order, B's gets nothing of A's. A stream filtered to one type gets only that
 // type. Revoking A's key closes its stream at once.
 // usage: node lab/done-when/phase3-stream.mjs <vm-ip>
-import { execFileSync, spawn } from "node:child_process";
-import { createInterface } from "node:readline";
-import { readFileSync } from "node:fs";
-import { reporter, rpcVia, sleep, sshArgs, sshTo } from "./lib.mjs";
+import { reporter, rpcVia, sipuaOn, sleep, sshTo } from "./lib.mjs";
 
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0"; // the lab portal's self-signed certificate
 const vm = process.argv[2];
@@ -48,17 +45,7 @@ function stream(token, types) {
   return s;
 }
 
-execFileSync("ssh", [...sshArgs, `debian@${vm}`, "cat > /tmp/qpbx-sipua.py"], { input: readFileSync(new URL("../tools/sipua_daemon.py", import.meta.url)) });
-const ua = spawn("ssh", [...sshArgs, `debian@${vm}`, "python3 -u /tmp/qpbx-sipua.py"]);
-const lines = createInterface({ input: ua.stdout });
-const replies = [];
-lines.on("line", (l) => replies.push(JSON.parse(l)));
-const sipua = async (cmd) => {
-  const n = replies.length;
-  ua.stdin.write(JSON.stringify(cmd) + "\n");
-  while (replies.length === n) await sleep(50);
-  return replies[n];
-};
+const { send: sipua, kill: stopSipua } = sipuaOn(vm);
 
 try {
   const a = stream(S.a.token);
@@ -94,7 +81,7 @@ IO.puts("JSON{}")`);
   check("revoking tenant A's key closes its stream at once", a.closed && !b.closed, a.closed ? `${a.closed - t0} ms after the revoke call started` : "still open");
   for (const s of [filtered, b]) s.ws.close();
 } finally {
-  ua.kill();
+  stopSipua();
   rpc(`${cleanup}\nIO.puts("JSON{}")`);
 }
 process.exit(done());

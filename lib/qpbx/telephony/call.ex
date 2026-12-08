@@ -81,6 +81,7 @@ defmodule QPBX.Telephony.Call do
       ringing: false,
       rung: [],
       answered: false,
+      answered_at: nil,
       # The caller's own channel is answered (an IVR, a greeting): a dial then rings silently
       # for FreeSWITCH (no progress events), so call.ringing goes out when the dial starts.
       up: false,
@@ -187,6 +188,7 @@ defmodule QPBX.Telephony.Call do
       to: s.call.destination,
       extension_id: s.caller_ext && s.caller_ext.id,
       answered: s.answered,
+      answered_at: s.answered_at,
       recording: Recorder.recording?(s),
       started_at: s.started_at
     }

@@ -1,19 +1,26 @@
 defmodule QPBX.Web.Tenant.CallsLive do
   @moduledoc """
   Tenant admin: call history (one row per call; every leg on request), searched by date (the
-  tenant's time zone), number, direction and outcome, exported as CSV; daily totals.
+  tenant's time zone), number, direction and outcome, exported as CSV; daily totals. Calls in
+  progress show above the first page when it is not filtered (`LiveCallsParts`).
   """
   use QPBX.Web, :live_view
+  alias QPBX.Events.CallEvent
   alias QPBX.Telephony
+  alias QPBX.Web.LiveCallsParts
 
   @page 50
 
   @impl true
   def mount(_params, _session, socket) do
+    LiveCallsParts.follow(socket)
+
     {:ok,
      assign(socket,
        page_title: gettext("Calls"),
-       usage: Telephony.usage_daily(socket.assigns.current_scope, 14)
+       usage: Telephony.usage_daily(socket.assigns.current_scope, 14),
+       live: [],
+       now: DateTime.utc_now()
      )}
   end
 
@@ -21,6 +28,44 @@ defmodule QPBX.Web.Tenant.CallsLive do
   def handle_params(params, _uri, socket) do
     filters = Map.take(params, ~w(from to number direction disposition leg problems))
     page = max(String.to_integer(params["page"] || "1"), 1)
+    {:noreply, socket |> assign(filters: filters, page: page) |> load()}
+  rescue
+    ArgumentError -> {:noreply, push_patch(socket, to: ~p"/app/calls")}
+  end
+
+  @impl true
+  def handle_info(:records, socket), do: {:noreply, load(socket)}
+
+  def handle_info(:clock, socket) do
+    if socket.assigns.live == [],
+      do: {:noreply, socket},
+      else: {:noreply, assign(socket, now: DateTime.utc_now())}
+  end
+
+  def handle_info({:event, %CallEvent{tenant_id: tid} = e}, socket) do
+    if tid == socket.assigns.current_scope.tenant_id and live?(socket.assigns) do
+      case LiveCallsParts.on_event(socket.assigns.live, e) do
+        {:ended, rows} -> {:noreply, assign(socket, live: rows)}
+        :reload -> {:noreply, assign(socket, live: live(socket, []))}
+      end
+    else
+      {:noreply, socket}
+    end
+  end
+
+  # Calls in progress belong on the newest page of every call only.
+  defp live?(%{page: page, filters: filters}), do: page == 1 and Map.delete(filters, "leg") == %{}
+
+  defp live(socket, recorded) do
+    if live?(socket.assigns),
+      do:
+        socket.assigns.current_scope
+        |> Telephony.list_live_calls()
+        |> LiveCallsParts.still_live(socket.assigns.live, recorded),
+      else: []
+  end
+
+  defp load(%{assigns: %{filters: filters, page: page}} = socket) do
     tz = socket.assigns.current_account.tenant.timezone
 
     rows =
@@ -35,21 +80,18 @@ defmodule QPBX.Web.Tenant.CallsLive do
     recs =
       Telephony.recordings_for_calls(socket.assigns.current_scope, Enum.map(rows, & &1.call_uuid))
 
-    {:noreply,
-     assign(socket,
-       filters: filters,
-       form: to_form(filters, as: :f),
-       page: page,
-       more: more,
-       rows:
-         Enum.map(rows, fn r ->
-           r
-           |> Map.put(:local, local_time(r.started_at, tz, "%Y-%m-%d %H:%M:%S"))
-           |> Map.put(:recording_id, recs[r.call_uuid])
-         end)
-     )}
-  rescue
-    ArgumentError -> {:noreply, push_patch(socket, to: ~p"/app/calls")}
+    socket
+    |> assign(
+      form: to_form(filters, as: :f),
+      more: more,
+      rows:
+        Enum.map(rows, fn r ->
+          r
+          |> Map.put(:local, local_time(r.started_at, tz, "%Y-%m-%d %H:%M:%S"))
+          |> Map.put(:recording_id, recs[r.call_uuid])
+        end)
+    )
+    |> then(&assign(&1, live: live(&1, Enum.map(rows, fn r -> r.call_uuid end))))
   end
 
   @impl true
@@ -121,7 +163,14 @@ defmodule QPBX.Web.Tenant.CallsLive do
       </.form>
 
       <div
-        :if={@rows == []}
+        :if={@live != []}
+        id="calls-live"
+        class="rounded-[12px] border border-hairline bg-base-100 divide-y divide-hairline"
+      >
+        <LiveCallsParts.live_row :for={c <- @live} call={c} now={@now} />
+      </div>
+      <div
+        :if={@rows == [] and @live == []}
         id="no-calls"
         class="rounded-[12px] border border-dashed border-hairline bg-base-100/60 px-6 py-10 text-center text-sm text-muted"
       >

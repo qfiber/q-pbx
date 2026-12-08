@@ -8,23 +8,80 @@ defmodule QPBX.Web.Tenant.HomeLive do
   use QPBX.Web, :live_view
   import QPBX.Web.Dashboard
   alias QPBX.{Core, Edge, Notify, Telephony}
+  alias QPBX.Events.CallEvent
+  alias QPBX.Web.LiveCallsParts
 
   @refresh 15_000
 
   @impl true
   def mount(_params, _session, socket) do
     if connected?(socket), do: :timer.send_interval(@refresh, :refresh)
+    LiveCallsParts.follow(socket)
     tenant = Core.my_tenant(socket.assigns.current_scope)
-    {:ok, socket |> assign(page_title: gettext("Dashboard"), tenant: tenant) |> load()}
+
+    {:ok,
+     socket
+     |> assign(
+       page_title: gettext("Dashboard"),
+       tenant: tenant,
+       live: [],
+       now: DateTime.utc_now()
+     )
+     |> load()}
   end
 
   @impl true
-  def handle_info(:refresh, socket), do: {:noreply, load(socket)}
+  def handle_info(message, socket) when message in [:refresh, :records],
+    do: {:noreply, load(socket)}
+
+  def handle_info(:clock, socket) do
+    if socket.assigns.live == [],
+      do: {:noreply, socket},
+      else: {:noreply, assign(socket, now: DateTime.utc_now())}
+  end
+
+  def handle_info(
+        {:event, %CallEvent{tenant_id: tid} = e},
+        %{assigns: %{tenant: %{id: tid}}} = socket
+      ) do
+    case LiveCallsParts.on_event(socket.assigns.live, e) do
+      {:ended, rows} -> {:noreply, assign(socket, live: rows)}
+      :reload -> {:noreply, assign(socket, live: live(socket, []))}
+    end
+  end
+
+  def handle_info({:event, _}, socket), do: {:noreply, socket}
 
   defp load(%{assigns: %{current_account: user}} = socket) do
-    if Core.User.role(user) == "tenant_admin",
-      do: assign(socket, admin?: true, stats: admin_stats(socket.assigns)),
-      else: assign(socket, admin?: false, stats: user_stats(socket.assigns))
+    socket =
+      if Core.User.role(user) == "tenant_admin",
+        do: assign(socket, admin?: true, stats: admin_stats(socket.assigns)),
+        else: assign(socket, admin?: false, stats: user_stats(socket.assigns))
+
+    assign(socket,
+      live: live(socket, Enum.map(socket.assigns.stats.recent_calls, & &1.call_uuid))
+    )
+  end
+
+  # The calls in progress shown above the latest calls: the company's, or a user's own.
+  # shortcut: a user sees a call to them only when it was dialled as their extension number (a
+  # call to a number routed to them is not), until calls carry the extensions they ring.
+  defp live(%{assigns: assigns}, recorded) do
+    calls = Telephony.list_live_calls(assigns.current_scope)
+
+    calls =
+      case assigns do
+        %{admin?: true} ->
+          calls
+
+        %{stats: %{extension: %{id: id, number: n}}} ->
+          Enum.filter(calls, &(&1.extension_id == id or &1.to == n))
+
+        _ ->
+          []
+      end
+
+    LiveCallsParts.still_live(calls, assigns.live, recorded)
   end
 
   defp admin_stats(%{current_scope: scope, tenant: tenant}) do
@@ -194,8 +251,9 @@ defmodule QPBX.Web.Tenant.HomeLive do
             navigate={~p"/app/calls"}
             more={gettext("All calls")}
           >
+            <LiveCallsParts.live_row :for={c <- @live} call={c} now={@now} />
             <.call_row :for={c <- @stats.recent_calls} call={c} timezone={@tenant.timezone} />
-            <p :if={@stats.recent_calls == []} class="px-5 py-6 text-sm text-muted">
+            <p :if={@stats.recent_calls == [] and @live == []} class="px-5 py-6 text-sm text-muted">
               {gettext("No calls yet.")}
             </p>
           </.panel>
@@ -259,8 +317,9 @@ defmodule QPBX.Web.Tenant.HomeLive do
           navigate={~p"/app/me"}
           more={gettext("My extension")}
         >
+          <LiveCallsParts.live_row :for={c <- @live} call={c} now={@now} />
           <.call_row :for={c <- @stats.recent_calls} call={c} timezone={@tenant.timezone} />
-          <p :if={@stats.recent_calls == []} class="px-5 py-6 text-sm text-muted">
+          <p :if={@stats.recent_calls == [] and @live == []} class="px-5 py-6 text-sm text-muted">
             {gettext("No calls yet.")}
           </p>
         </.panel>

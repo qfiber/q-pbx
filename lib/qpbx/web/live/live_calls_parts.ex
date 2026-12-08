@@ -3,10 +3,18 @@ defmodule QPBX.Web.LiveCallsParts do
   Calls in progress as a table (`Tenant.LiveCallsLive`, `Platform.CallsLive`), refreshed every
   2 seconds by the page (`tick/0`). Hang up on every row; transfer only where `transfer` is set
   (a company's own calls: the target is read with its number rules).
+
+  Calls in progress among a page's call records (`Tenant.HomeLive`, `Tenant.CallsLive`):
+  `follow/1`, `on_event/2`, `still_live/3`, `live_row/1`. A call shows as ringing, then with its
+  talk time counting, and stays, frozen, after it ends until its record is imported (a few
+  seconds; at most 30).
   """
   use QPBX.Web, :html
+  alias QPBX.Events.CallEvent
 
   @every 2_000
+  @record_wait 3_000
+  @keep_ended 30
 
   @doc "Starts the page's refresh (connected sockets only)."
   def tick(socket) do
@@ -86,6 +94,73 @@ defmodule QPBX.Web.LiveCallsParts do
         </div>
       </:action>
     </.table>
+    """
+  end
+
+  @doc """
+  Follows the company's calls on a connected page: call events (`{:event, %CallEvent{}}`) and a
+  clock every second (`:clock`) for the running talk time.
+  """
+  def follow(socket) do
+    if Phoenix.LiveView.connected?(socket) do
+      QPBX.Events.subscribe(CallEvent)
+      :timer.send_interval(1_000, :clock)
+    end
+
+    :ok
+  end
+
+  @doc """
+  The page's live rows after one of its company's call events: `{:ended, rows}` with that call
+  frozen at its end (the page gets `:records` once its record may be in), or `:reload`.
+  """
+  def on_event(rows, %CallEvent{type: "ended", call_id: id, at: at}) do
+    Process.send_after(self(), :records, @record_wait)
+    {:ended, Enum.map(rows, &if(&1.call_id == id, do: Map.put(&1, :ended_at, at), else: &1))}
+  end
+
+  def on_event(_rows, %CallEvent{}), do: :reload
+
+  @doc """
+  The live rows, newest first: `live` (Telephony's calls in progress for the page) and the
+  previous rows' ended calls not yet among `recorded` (call ids with a record) and ended less
+  than 30 seconds ago. While any wait, `:records` comes again.
+  """
+  def still_live(live, previous, recorded) do
+    now = DateTime.utc_now()
+
+    ended =
+      for c <- previous,
+          c[:ended_at],
+          c.call_id not in recorded,
+          DateTime.diff(now, c.ended_at) < @keep_ended,
+          do: c
+
+    if ended != [], do: Process.send_after(self(), :records, @record_wait)
+    ids = Enum.map(ended, & &1.call_id)
+
+    (ended ++ Enum.reject(live, &(&1.call_id in ids)))
+    |> Enum.sort_by(& &1.started_at, {:desc, DateTime})
+  end
+
+  attr :call, :map, required: true
+  attr :now, DateTime, required: true
+
+  @doc "One call in progress as a row among call records."
+  def live_row(assigns) do
+    ~H"""
+    <div id={"live-#{@call.call_id}"} class="flex items-center gap-3 px-5 py-3 text-sm">
+      <.icon name={direction_icon(@call.direction)} class="size-4 text-secondary shrink-0" />
+      <span class="flex-1 min-w-0 truncate" dir="ltr">{@call.from || "—"} → {@call.to || "—"}</span>
+      <.chip :if={@call[:ended_at]} tone={:plain}>{gettext("Ended")}</.chip>
+      <.chip :if={!@call[:ended_at] and !@call.answered} tone={:warm}>{gettext("Ringing")}</.chip>
+      <.chip :if={!@call[:ended_at] and @call.answered} tone={:ok}>
+        {gettext("Call in progress")}
+      </.chip>
+      <span :if={@call[:answered_at]} class="text-muted tabular-nums shrink-0">
+        {duration(max(DateTime.diff(@call[:ended_at] || @now, @call.answered_at), 0))}
+      </span>
+    </div>
     """
   end
 

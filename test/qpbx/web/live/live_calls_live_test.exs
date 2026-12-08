@@ -6,53 +6,12 @@ defmodule QPBX.Web.LiveCallsLiveTest do
 
   setup :sign_in_tenant_admin
 
-  # A stand-in for a call process: registered under its id, answers :summary until stopped.
-  defp fake_call(tenant_id, from, to) do
-    id = Ecto.UUID.generate()
-    me = self()
-
-    pid =
-      spawn_link(fn ->
-        {:ok, _} = Registry.register(QPBX.Telephony.Registry, id, nil)
-        send(me, :registered)
-
-        summary = %{
-          call_id: id,
-          tenant_id: tenant_id,
-          direction: "inbound",
-          from: from,
-          to: to,
-          extension_id: nil,
-          answered: true,
-          recording: false,
-          started_at: DateTime.add(DateTime.utc_now(), -65)
-        }
-
-        answer = fn answer ->
-          receive do
-            {:"$gen_call", from, :summary} ->
-              GenServer.reply(from, summary)
-              answer.(answer)
-
-            :stop ->
-              :ok
-          end
-        end
-
-        answer.(answer)
-      end)
-
-    assert_receive :registered
-    on_exit(fn -> send(pid, :stop) end)
-    id
-  end
-
   test "a company sees its own calls only; an ended call says so", %{conn: conn, tenant: t} do
     {:ok, view, html} = live(conn, ~p"/app/live-calls")
     assert html =~ "No calls right now."
 
-    mine = fake_call(t.id, "+97221234567", "101")
-    theirs = fake_call(tenant_fixture().id, "+97229999999", "102")
+    mine = live_call_fixture(t.id, "+97221234567", "101")
+    theirs = live_call_fixture(tenant_fixture().id, "+97229999999", "102")
     send(view.pid, :tick)
     assert has_element?(view, "#live-#{mine}", "+97221234567")
     assert has_element?(view, "#live-#{mine}", "Talking")
@@ -71,7 +30,7 @@ defmodule QPBX.Web.LiveCallsLiveTest do
     conn: conn,
     tenant: t
   } do
-    id = fake_call(t.id, "+97221234567", "101")
+    id = live_call_fixture(t.id, "+97221234567", "101")
     admin = platform_admin_fixture()
     {_, key} = api_key_fixture(QPBX.Core.scope_for(admin), ["read", "calls"])
 
