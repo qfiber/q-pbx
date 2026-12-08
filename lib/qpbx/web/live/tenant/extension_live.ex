@@ -141,13 +141,20 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
                 label={gettext("Outside caller ID (one of your numbers)")}
                 dir="ltr"
               />
-              <.input
-                field={@form[:announce_prompt_id]}
-                type="select"
-                label={gettext("Recording the called party hears first (outside calls)")}
-                prompt={gettext("None")}
-                options={Enum.map(@prompts, &{&1.name, &1.id})}
-              />
+              <div>
+                <.input
+                  field={@form[:announce_prompt_id]}
+                  type="select"
+                  label={gettext("Recording the called party hears first (outside calls)")}
+                  prompt={gettext("None")}
+                  options={Enum.map(@prompts, &{&1.name, &1.id})}
+                />
+                <p class="text-xs text-base-content/70 -mt-1 mb-2">
+                  {gettext(
+                    "Keep it short: the caller hears ringing until it ends. Only its first 30 seconds are played."
+                  )}
+                </p>
+              </div>
             </div>
             <div class="flex flex-wrap gap-x-8">
               <.input field={@form[:dnd]} type="checkbox" label={gettext("Do not disturb")} />

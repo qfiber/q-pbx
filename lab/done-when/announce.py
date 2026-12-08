@@ -5,7 +5,9 @@ A throwaway tenant: 101 calls an outside number through a test carrier on the se
 answers at once. Without a recording, 101 is connected at once. With 101's recording set (a
 4-second prompt), the carrier's leg is answered at once, it hears the prompt, and only then is
 101 connected (the caller rang meanwhile); FreeSWITCH played the prompt's file. The call
-records keep the carrier's answer time; the caller's leg is answered after the recording.
+records keep the carrier's answer time; the caller's leg is answered after the recording. A
+34-second recording is cut at 30 seconds, and the cap does not stay on the carrier's channel
+once connected (hold music played to it later is not cut).
 
 usage: announce.py <vm-ip>
 """
@@ -41,28 +43,54 @@ a = {{:system, "lab"}}
 s = Core.scope_for(u)
 {{:ok, e}} = Core.create_extension(s, %{{number: "101", name: "Sales"}}, a)
 {{:ok, _, pw}} = Core.add_device(s, e, %{{label: "", kind: "softphone"}}, a)
-n = 8000 * {SECONDS} * 2
-wav = <<"RIFF", (36 + n)::little-32, "WAVE", "fmt ", 16::little-32, 1::little-16, 1::little-16,
-        8000::little-32, 16000::little-32, 2::little-16, 16::little-16, "data", n::little-32>> <>
-      :binary.copy(<<0, 0>>, div(n, 2))
-{{:ok, prompt}} = QPBX.Telephony.upload_prompt(s, "Recorded call", wav, a)
+wav = fn secs ->
+  n = 8000 * secs * 2
+  <<"RIFF", (36 + n)::little-32, "WAVE", "fmt ", 16::little-32, 1::little-16, 1::little-16,
+    8000::little-32, 16000::little-32, 2::little-16, 16::little-16, "data", n::little-32>> <>
+    :binary.copy(<<0, 0>>, div(n, 2))
+end
+{{:ok, prompt}} = QPBX.Telephony.upload_prompt(s, "Recorded call", wav.({SECONDS}), a)
+{{:ok, long}} = QPBX.Telephony.upload_prompt(s, "Long", wav.(34), a)
 {{:ok, trunk}} = Core.create_trunk(p, %{{name: "an-{RUN}", auth_mode: "ip", addresses: [%{{host: "127.0.0.36", port: 5096}}]}}, a)
 {{:ok, _}} = Core.create_route(s, %{{name: "all", prefixes: [], destination_class: "local", trunk_ids: [trunk.id]}}, a)
-IO.puts("JSON" <> Jason.encode!(%{{domain: t.sip_domain, tenant: t.id, ext: e.id, pw: pw, prompt: prompt.id}}))
+IO.puts("JSON" <> Jason.encode!(%{{domain: t.sip_domain, tenant: t.id, ext: e.id, pw: pw, prompt: prompt.id, long: long.id}}))
 ''')
 
 do, ua = lab.sipua(SSH)
 
 
-def call_out():
-    """101 calls out; seconds until it is connected, and the dialog (hung up after)."""
+def call_out(during=None, wait=20):
+    """101 calls out; its status and seconds until it is connected; `during()` runs while it is
+    connected, then 101 hangs up."""
     start = time.time()
-    r = do(cmd="call", **{"from": "p101"}, to="0521234567", wait=20)
+    r = do(cmd="call", **{"from": "p101"}, to="0521234567", wait=wait, hold=True)
     took = time.time() - start
     if r.get("dialog"):
         time.sleep(1)
+        if during:
+            during()
         do(cmd="bye", dialog=r["dialog"])
     return r["status"], took
+
+
+def set_announce(prompt):
+    app(f'''
+s = %QPBX.Core.Scope{{kind: :tenant, tenant_id: "{S['tenant']}"}}
+e = QPBX.Core.get_extension!(s, "{S['ext']}")
+{{:ok, _}} = QPBX.Core.update_extension(s, e, %{{announce_prompt_id: "{prompt}"}}, {{:system, "lab"}})
+IO.puts("JSON1")
+''')
+    time.sleep(2)  # call control's cache takes the change
+
+
+def carrier_cap():
+    """playback_timeout_sec on the carrier's channel of the call in progress."""
+    return app('''
+alias QPBX.Telephony.ESL.Connection
+list = for %{host: h} <- QPBX.Telephony.media_servers(), {:ok, l} <- [Connection.api(h, "show channels as json")], row <- Jason.decode!(l)["rows"] || [], do: row
+legs = for row <- list, String.contains?(row["name"], "sofia/qpbx/"), do: row["uuid"]
+IO.puts("JSON" <> Jason.encode!(for b <- legs, do: elem(Connection.api(b, "uuid_getvar #{b} playback_timeout_sec"), 1)))
+''')
 
 
 def last_legs():
@@ -83,13 +111,7 @@ try:
     status, plain = call_out()
     check("without a recording, 101 is connected at once", status == "200" and plain < 2, f"{status} after {plain:.1f} s")
 
-    app(f'''
-s = %QPBX.Core.Scope{{kind: :tenant, tenant_id: "{S['tenant']}"}}
-e = QPBX.Core.get_extension!(s, "{S['ext']}")
-{{:ok, _}} = QPBX.Core.update_extension(s, e, %{{announce_prompt_id: "{S['prompt']}"}}, {{:system, "lab"}})
-IO.puts("JSON1")
-''')
-    time.sleep(2)  # call control's cache takes the change
+    set_announce(S["prompt"])
     do(cmd="seen", name="carrier")
     status, took = call_out()
     check(f"with its recording, 101 is connected after the {SECONDS}-second recording, not before",
@@ -104,6 +126,13 @@ IO.puts("JSON1")
     check("the call records: the carrier's leg answered first, the caller's after the recording",
           legs.get("a") and legs.get("b") and SECONDS * 1000 - 500 <= gap < (SECONDS + 3) * 1000, f"{legs}, gap {gap} ms")
 
+    set_announce(S["long"])
+    caps = []
+    status, took = call_out(during=lambda: caps.extend(carrier_cap()), wait=45)
+    check("a 34-second recording is cut at 30 seconds, then connected", status == "200" and 30 <= took < 33, f"{status} after {took:.1f} s")
+    check("…and the cap is gone from the carrier's channel once connected", caps and all("_undef_" in c for c in caps), caps)
+
+    set_announce(S["prompt"])
     app(f'''
 s = %QPBX.Core.Scope{{kind: :tenant, tenant_id: "{S['tenant']}"}}
 {{:ok, _}} = QPBX.Telephony.delete_prompt(s, "{S['prompt']}", {{:system, "lab"}})

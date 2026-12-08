@@ -163,6 +163,7 @@ defmodule QPBX.Telephony.Call.Channel do
         %{action: %{trunk_call: %{emergency: false} = meta}} = s
       ) do
     s = Events.answered(%{s | talking: {meta, DateTime.utc_now()}})
+    uncap_playback(meta, e)
     {:noreply, s |> caller_lamp("confirmed") |> Recorder.connected(e)}
   end
 
@@ -199,4 +200,13 @@ defmodule QPBX.Telephony.Call.Channel do
   def handle({:event, "CHANNEL_ANSWER", _e}, s), do: {:noreply, %{s | up: true}}
 
   def handle({:event, _name, _e}, s), do: {:noreply, s}
+
+  # The 30-second cap on the recording played before connecting (#29) stays on the called
+  # party's channel; cleared, so hold music played to them later is not cut.
+  defp uncap_playback(%{announce: id}, e) when is_binary(id) do
+    with b when is_binary(b) <- e["Other-Leg-Unique-ID"] || e["Bridge-B-Unique-ID"],
+         do: Connection.api(b, "uuid_setvar #{b} playback_timeout_sec")
+  end
+
+  defp uncap_playback(_meta, _e), do: :ok
 end

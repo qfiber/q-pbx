@@ -320,7 +320,10 @@ through `Router.outbound` or `special`) carries its extension's `announce_prompt
 extension's behalf). The call step adds `group_confirm_key=exec` and
 `group_confirm_file='playback <file>'` to each carrier attempt's dial (`Router.Helpers.put_global/2`,
 shared with the duration limit): FreeSWITCH answers the carrier's leg, plays the file to it, then
-bridges, so the caller hears ringing until then. The file is `Prompts.play_file/2`, a plain copy
+bridges, so the caller hears ringing until then. At most 30 seconds of it
+(`playback_timeout_sec`, with `playback_timeout_as_success`); the call process clears that
+variable on the carrier's channel when the bridge comes up (hold music played to it later is
+not cut). The file is `Prompts.play_file/2`, a plain copy
 like the hold music's (`prompt-<id>.<format>`) removed with the prompt; a prompt not the
 tenant's or deleted plays nothing. The called party hanging up during it ends the originate with
 `NORMAL_CLEARING`, which `Call.outcome/1` counts as busy (no other trunk tried, the caller gets

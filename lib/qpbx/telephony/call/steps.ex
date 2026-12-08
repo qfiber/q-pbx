@@ -29,6 +29,8 @@ defmodule QPBX.Telephony.Call.Steps do
   # An answered call (after an IVR) hears this while the next phone rings: Israel's ring
   # tone, 400 Hz, one second on, three off.
   @ring_tone "%(1000,3000,400)"
+  # The most of a recording played to a called party before connecting (#29).
+  @announce_seconds 30
 
   @doc "Runs one action of the call's tree; returns the call state."
   def run(action, s)
@@ -140,7 +142,8 @@ defmodule QPBX.Telephony.Call.Steps do
   def run(%{op: :dial} = action, s), do: dial(action, s)
 
   # The calling extension's announcement (#29): FreeSWITCH plays it to the answering party and
-  # bridges when it ends (`group_confirm_key=exec`); the caller hears ringing until then.
+  # bridges when it ends (`group_confirm_key=exec`), at most @announce_seconds of it; the caller
+  # hears ringing until then.
   defp announce(action, %{announce: id, tenant_id: tid}) when is_binary(id) do
     case Prompts.play_file(tid, id) do
       nil ->
@@ -149,6 +152,8 @@ defmodule QPBX.Telephony.Call.Steps do
       path ->
         dial =
           action.dial
+          |> Helpers.put_global("playback_timeout_as_success=true")
+          |> Helpers.put_global("playback_timeout_sec=#{@announce_seconds}")
           |> Helpers.put_global("group_confirm_file='playback #{path}'")
           |> Helpers.put_global("group_confirm_key=exec")
 
