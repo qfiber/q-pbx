@@ -1612,8 +1612,9 @@ Kamailio gets its real config.
   address is pasted on the device (portal: the bell on a mobile or softphone device, whose kind can now be changed in place, or
   `PATCH /v1/devices/:id`, except an analog adapter's; API `PUT|DELETE
   /v1/devices/:id/push`), kept encrypted, and turns on the extension's wake-up; a push server
-  that forgets it (404, 410) drops it. Left: the done-when with a real Android phone running
-  Meow from its `unifiedpush` branch and ntfy.
+  that forgets it (404, 410) drops it. Done-when met on a real Android phone (Meow from its
+  `unifiedpush` branch, ntfy.sh, UnifiedPush only): woken and ringing in 2.3 to 2.8 s, and a
+  cancel sent before it woke cleared the incoming call by itself.
 
 ## Next
 
