@@ -40,7 +40,8 @@ defmodule QPBX.Telephony.DeviceFamilies do
   end
 
   @doc "The FreeSWITCH profile to dial `login@domain` through."
-  # shortcut: one node's memory; with several app nodes each learns from its own reports.
+  # Learned and read on the cell's leader (Telephony.device_contact/5 and the call processes);
+  # a new leader reloads it from Kamailio (Edge.sync_device_families/0).
   def profile(login, domain) do
     case :ets.lookup(@table, key(login, domain)) do
       [{_, true, _, _}] -> "qpbx6"

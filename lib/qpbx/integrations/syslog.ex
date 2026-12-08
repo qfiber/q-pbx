@@ -49,8 +49,7 @@ defmodule QPBX.Integrations.Syslog do
 
   @impl true
   def init(nil) do
-    # shortcut: every node of a cluster would send each record; elect one sender when there
-    # is more than one node.
+    # One sender per cell: this runs on the leader only (QPBX.Core.Leader).
     # FaxReceived and FaxSent share the "faxes" topic: one subscription takes both.
     for e <- [CallRecorded, FaxReceived], do: QPBX.Events.subscribe(e)
     {:ok, %{target: nil, conn: nil, queue: :queue.new(), size: 0, retry: nil}}
