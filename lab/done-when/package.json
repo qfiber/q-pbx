@@ -3,5 +3,5 @@
   "private": true,
   "type": "module",
   "description": "Phase Done-when checks against the lab server through a real (headless) browser",
-  "dependencies": { "puppeteer-core": "^24.0.0" }
+  "dependencies": { "puppeteer-core": "^26.0.0" }
 }
