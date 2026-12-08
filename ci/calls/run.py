@@ -547,10 +547,9 @@ IO.puts("JSON" <> Jason.encode!(for r <- rows, r.note, do: r.note))
         time.sleep(9)
         vars_ = app('''
     alias QPBX.Telephony.ESL.Connection
-    {:ok, list} = Connection.api("show channels as json")
-    rows = (Jason.decode!(list)["rows"] || [])
+    rows = for %{host: h} <- QPBX.Telephony.media_servers(), {:ok, list} <- [Connection.api(h, "show channels as json")], r <- Jason.decode!(list)["rows"] || [], do: r
     row = Enum.find(rows, &(&1["cid_num"] == "carrier"))
-    get = fn v -> with {:ok, out} <- Connection.api("uuid_getvar #{row["uuid"]} #{v}"), do: String.trim(out) end
+    get = fn v -> with {:ok, out} <- Connection.api(row["uuid"], "uuid_getvar #{row["uuid"]} #{v}"), do: String.trim(out) end
     IO.puts("JSON" <> Jason.encode!(%{hold: get.("hold_music"), ring: get.("transfer_ringback")}))
     ''')
         th.join()
