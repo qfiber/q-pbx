@@ -76,8 +76,10 @@ default TLS 1.0 is refused) with SRTP, registering every 2 minutes, `*97` for vo
 edges as proxy and backup proxy (otherwise the organization's domain as proxy), fetching from
 here with its own password (HTTP Basic), and the time zone (`Time Zone` in quarter hours from
 UTC, summer time from the POSIX rule). Passwords as the phone writes them: `$EP^%39]` and base64.
-It asks for `SP2503.cfg` (the model's file) first; that gets 404 and it goes on. Keys and language
-are not set yet: the phone keeps its own. Names and values read from the phone's exported
+It asks for `SP2503.cfg` (the model's file) first; that gets 404 and it goes on. Keys as on the
+Grandstream phones (all sixteen once set, key 1 the line): `Fkey1` to `Fkey16` of the 28 beside
+the screen (7 a page; 17 to 28 stay the phone's own), BLF as `<extension>@0/f`. Language is not
+set: the phone keeps its own. Names and values read from the phone's exported
 configuration before and after setting each by hand.
 
 **Events:** none yet.

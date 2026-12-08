@@ -10,6 +10,7 @@ defmodule QPBX.Provisioning.Alcatel do
   before and after setting each one by hand: `SIP1 Transport` 3 is TLS (1 TCP, 0 UDP), `SIP1 TLS
   Version` 2 is TLS 1.2 (the default 0 is refused by our TLS servers), `SIP1 Media Crypto` 2 is
   SRTP. Passwords as the phone writes them (`SIP Pswd Encryption` 1): `$EP^%39]` and base64.
+  Keys: `Fkey<n> Type` (0 none, 1 a memory key such as BLF, 2 a line), `Value` and `Title`.
   `Time Zone` counts quarter hours from UTC (8 is UTC+2, the default 32 UTC+8), with the summer
   time rule in `DST Start Mon/Week/Wday/Hour` (week 5 the last), as the POSIX rule's `Mm.w.d`.
   """
@@ -28,6 +29,7 @@ defmodule QPBX.Provisioning.Alcatel do
       "--SIP Line List--  :",
       lines(account(d)),
       "",
+      keys(d.device),
       "<AUTOUPDATE CONFIG MODULE>",
       lines(fetching(d, base_url)),
       "<<END OF FILE>>"
@@ -64,6 +66,31 @@ defmodule QPBX.Provisioning.Alcatel do
       {"SIP1 TLS Version", "2"},
       {"SIP1 MWI Num", d.voicemail_code || "*97"}
     ]
+  end
+
+  # Keys Q-PBX manages, as on the Grandstream phones: all sixteen once set (a key cleared in the
+  # portal is cleared on the phone), key 1 the account's line unless set. The phone's keys beside
+  # the screen are `Fkey1` to `Fkey28` (7 a page); 17 to 28 stay the phone's own. Never set: none.
+  # shortcut: the BLF value's line number (`@0`, account 1) is from Fanvil's format, not yet seen
+  # in an export of this phone; check it when a BLF key is set on one by hand.
+  defp keys(%{keys_managed: false}), do: []
+
+  defp keys(device) do
+    by_position = Map.new(device.keys, &{&1.position, &1})
+
+    settings =
+      Enum.flat_map(1..QPBX.Core.DeviceKey.max_position(), fn n ->
+        {type, value, title} =
+          case by_position[n] do
+            %{extension: ext, label: label} -> {"1", ext <> "@0/f", label || ""}
+            nil when n == 1 -> {"2", "SIP1", ""}
+            nil -> {"0", "", ""}
+          end
+
+        [{"Fkey#{n} Type", type}, {"Fkey#{n} Value", value}, {"Fkey#{n} Title", title}]
+      end)
+
+    ["<PHONE CONFIG MODULE>", "--Function Key--   :", lines(settings), ""]
   end
 
   # A cell's edges (site A's first); on a single server the organization's own name, no backup.

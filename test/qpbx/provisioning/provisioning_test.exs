@@ -194,8 +194,8 @@ defmodule QPBX.ProvisioningTest do
     assert xml =~ "<P1362>ar</P1362>"
   end
 
-  test "an Alcatel SP2503G's file: the account over TLS 1.2 with SRTP, fetching here, the time zone",
-       %{dev: dev} do
+  test "an Alcatel SP2503G's file: the account over TLS 1.2 with SRTP, fetching here, the time zone, keys",
+       %{scope: scope, dev: dev} do
     t = QPBX.Repo.get!(QPBX.Core.Tenant, dev.tenant_id)
     Repo.update!(Ecto.Changeset.change(t, timezone: "Asia/Jerusalem"))
     assert {:ok, cfg} = Provisioning.fetch(req(%{format: :alcatel}))
@@ -239,6 +239,32 @@ defmodule QPBX.ProvisioningTest do
           ],
           do: assert(cfg =~ String.pad_trailing(k, 19) <> ":" <> v <> "\n", "#{k} should be #{v}")
     end
+
+    # Keys never set: the phone keeps its own.
+    refute cfg =~ "Fkey"
+
+    {:ok, _} =
+      Core.save_device_keys(
+        scope,
+        dev.id,
+        [%{position: 2, extension: "102", label: "Reception"}],
+        @actor
+      )
+
+    {:ok, cfg} = Provisioning.fetch(req(%{format: :alcatel}))
+
+    for {k, v} <- [
+          {"Fkey1 Type", "2"},
+          {"Fkey1 Value", "SIP1"},
+          {"Fkey2 Type", "1"},
+          {"Fkey2 Value", "102@0/f"},
+          {"Fkey2 Title", "Reception"},
+          {"Fkey3 Type", "0"},
+          {"Fkey16 Type", "0"}
+        ],
+        do: assert(cfg =~ String.pad_trailing(k, 19) <> ":" <> v <> "\n", "#{k} should be #{v}")
+
+    refute cfg =~ "Fkey17"
 
     # West of UTC, and a zone without summer time.
     assert {"Time Zone", "-20"} in Alcatel.time("America/New_York")
