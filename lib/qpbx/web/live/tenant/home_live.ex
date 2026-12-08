@@ -63,9 +63,8 @@ defmodule QPBX.Web.Tenant.HomeLive do
     )
   end
 
-  # The calls in progress shown above the latest calls: the company's, or a user's own.
-  # shortcut: a user sees a call to them only when it was dialled as their extension number (a
-  # call to a number routed to them is not), until calls carry the extensions they ring.
+  # The calls in progress shown above the latest calls: the company's, or a user's own (made from
+  # or ringing their extension, however it was dialled).
   defp live(%{assigns: assigns}, recorded) do
     calls = Telephony.list_live_calls(assigns.current_scope)
 
@@ -74,8 +73,8 @@ defmodule QPBX.Web.Tenant.HomeLive do
         %{admin?: true} ->
           calls
 
-        %{stats: %{extension: %{id: id, number: n}}} ->
-          Enum.filter(calls, &(&1.extension_id == id or &1.to == n))
+        %{stats: %{extension: %{id: id}}} ->
+          Enum.filter(calls, &(&1.extension_id == id or id in &1.rung))
 
         _ ->
           []

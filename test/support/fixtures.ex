@@ -106,6 +106,7 @@ defmodule QPBX.Fixtures do
           from: from,
           to: to,
           extension_id: nil,
+          rung: [],
           answered: true,
           answered_at: started,
           recording: false,

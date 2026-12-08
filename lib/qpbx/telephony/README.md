@@ -439,7 +439,7 @@ login, destination; no SIP request can set those); answered, the leg parks and `
 as that device dialling the target, so admission, records and `call.*` apply; the call id is
 the leg's `origination_uuid`. Not answered: FreeSWITCH's failed BACKGROUND_JOB is logged.
 `list_live_calls/1` (`Calls.summaries/0`: each call process's summary, oldest first, with
-`answered` and `answered_at`; a platform scope gets every tenant's), `hangup_call/3` (a platform scope may end any call)
+`rung` (the extensions it rang), `answered` and `answered_at`; a platform scope gets every tenant's), `hangup_call/3` (a platform scope may end any call)
 (`uuid_kill`: a hangup message would wait behind the running bridge), `transfer_call/4`
 (`uuid_transfer <id> <target> XML public`: the caller's side is re-parked and re-routed, the
 other side released). Targets: extension numbers, E.164, feature codes, or local forms through

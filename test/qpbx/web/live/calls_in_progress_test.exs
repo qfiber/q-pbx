@@ -43,6 +43,25 @@ defmodule QPBX.Web.CallsInProgressTest do
     end
   end
 
+  test "a user's dashboard: calls from or ringing their extension, however it was dialled",
+       %{conn: conn, tenant: t, scope: scope} do
+    {:ok, e} =
+      QPBX.Core.create_extension(scope, %{number: "105", name: "Dana"}, {:system, "test"})
+
+    user = user_fixture(t, "tenant_user")
+    {:ok, _} = QPBX.Core.set_user_extension(scope, user.id, e.id, {:system, "test"})
+    {conn, _} = signed_in(conn, user)
+    {:ok, view, _} = live(conn, ~p"/app")
+
+    to_them = live_call_fixture(t.id, "+97221234567", "+97231234567", %{rung: [e.id]})
+    from_them = live_call_fixture(t.id, "105", "+97250000000", %{extension_id: e.id})
+    others = live_call_fixture(t.id, "101", "102")
+    send(view.pid, event(t.id, others, "started"))
+    assert has_element?(view, "#live-#{to_them}")
+    assert has_element?(view, "#live-#{from_them}")
+    refute has_element?(view, "#live-#{others}")
+  end
+
   test "an ended call with no record leaves after 30 seconds" do
     old = DateTime.add(DateTime.utc_now(), -31)
     gone = %{call_id: "a", started_at: old, ended_at: old}

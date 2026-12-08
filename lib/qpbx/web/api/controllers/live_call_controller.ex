@@ -20,6 +20,11 @@ defmodule QPBX.Web.Api.LiveCallController do
         format: "uuid",
         description: "the calling extension"
       },
+      rung: %{
+        type: "array",
+        items: %{type: "string", format: "uuid"},
+        description: "the extensions it rang"
+      },
       answered: %{type: "boolean"},
       answered_at: %{type: ["string", "null"], format: "date-time"},
       started_at: %{type: "string", format: "date-time"},

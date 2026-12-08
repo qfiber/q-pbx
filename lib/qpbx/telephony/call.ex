@@ -187,6 +187,8 @@ defmodule QPBX.Telephony.Call do
       from: s.call.caller,
       to: s.call.destination,
       extension_id: s.caller_ext && s.caller_ext.id,
+      # The extensions it rang: a dial's, and a ring group's members now.
+      rung: Enum.uniq(s.rung ++ Map.values((s.action || %{})[:ring_exts] || %{})),
       answered: s.answered,
       answered_at: s.answered_at,
       recording: Recorder.recording?(s),
