@@ -13,6 +13,9 @@ defmodule QPBX.Core.Cluster do
 
   @doc "Connects to every configured app server not connected yet (each attempt waits for its answer)."
   @spec connect() :: :ok
+  # sobelow_skip ["DOS.StringToAtom"]
+  # The names come from the installation's configuration (QPBX_APP_NODES), never a request, and
+  # are a handful; Node.connect/1 takes an atom.
   def connect do
     nodes = Application.get_env(:qpbx, __MODULE__, [])[:nodes] || []
 

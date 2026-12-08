@@ -1622,6 +1622,9 @@ Kamailio gets its real config.
   carrier's leg answered at once, the caller connected 4 s later after a 4-second recording, the
   call records keeping both answer times.
 - A company's own email server (#17, D-12, 2026-12-08): see D-12 below.
+- CI green again (2026-12-08): Sobelow flagged `String.to_atom` in `Core.Cluster.connect/0`
+  (cells step 6, 2026-12-07), failing every CI run since; the names come from the
+  installation's configuration, never a request, so the finding is skipped with its reason.
 - Sign-in proof of work (2026-12-08): the default strength is now 500,000 numbers (about 1 s on
   average on a computer; it was 60,000, near instant: a desktop Chrome measured 267,000 tries a
   second). The strengths offered are relabelled from that measurement (light 100,000, medium
