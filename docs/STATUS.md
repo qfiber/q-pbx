@@ -1770,7 +1770,7 @@ Open work is tracked on GitHub: issues, milestones and the project board
   #11; Cells 1 to 3 done (2026-12-07); Cells 4 open (#8 to #11, #31).
 - Version 1.0: our own voice prompts (#12), then the first public release on GitHub; the HT802
   fax test (#13), a real registration-based carrier (#16).
-- Now: queues and conference rooms (#19), planned 2026-12-08 as milestone "Queues and conference
+- Done 2026-12-09: queues and conference rooms (#19), planned 2026-12-08 as milestone "Queues and conference
   rooms": conference rooms (#32 and #33 done), then queues run by Elixir (#34 queues, #35 agents, #36
   wallboard, #37 reports and #38 announcements done); paging and intercom (#39) done.
 - Reach (planned 2026-12-08, milestone "Reach", overview #40): calls placed by the system from an
@@ -2038,7 +2038,7 @@ None. Answers are recorded in `docs/DECISIONS.md` (2026-11-27).
 
 ## Known bugs
 
-Tracked as GitHub issues with the `bug` label; one is being watched for a repeat (#23).
+Tracked as GitHub issues with the `bug` label; none open (2026-12-09).
 
 ## Done-when results (phase 3)
 
