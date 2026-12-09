@@ -198,7 +198,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `get_queue!/2`, `change_queue/2`, `create_queue/3`, `update_queue/4`, `delete_queue/3`; as
   many as the plan's `max_queues`. `name`, optional `number`, `strategy` (`longest_idle`,
   `round_robin`, `ring_all`, `fewest_calls`), `ring_seconds` (5 to 120, each offer),
-  `max_wait_seconds` (10 to 7200, or nil: no limit), `wrapup_seconds` (0 to 600), `members` an
+  `max_wait_seconds` (10 to 7200, or nil: no limit), `wrapup_seconds` (0 to 600),
+  `target_seconds` (1 to 3600, default 20: answered in time, for the reports), `members` an
   ordered embedded list of the tenant's `extension_id`s (each once), `overflow_*` a destination
   (empty: the call ends). Audit `queue.create/update/delete`; `ConfigChanged` kind `queues`.
 - Queue agents (#35, tenant scope, `QPBX.Core.Agents`, table `agent_sessions` under RLS: one row
@@ -208,8 +209,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `agent_pause_reasons/0`; the same again changes nothing), `toggle_agent/4` (a phone's key:
   `:login` or `{:pause, reason}`). Audit `agent.status`; `ConfigChanged` kind `agents`;
   `AgentStatusChanged`. The snapshot's `agents_out`: the extensions not to offer calls, each with
-  its status. For the
-  lamps: `agent_lamps/1` (`{name, domain, on?}`), `agent_tenant_ids/0`.
+  its status. The pauses within a range of time, by reason: `agent_pauses/2`. For the lamps:
+  `agent_lamps/1` (`{name, domain, on?}`), `agent_tenant_ids/0`.
 - Recording rules (tenant scope, `QPBX.Core.RecordingPolicies`, table `recording_policies`):
   `recording_policies/1` (`%{tenant, extensions, routes}`; the company's default is `never`),
   `set_recording_policy/5` (`tenant`, `extension` or `route`; `always`, `never`, `on_demand`;

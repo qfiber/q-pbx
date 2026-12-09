@@ -40,6 +40,8 @@ offered a call, the offer's ring time, the longest wait, the rest after a call, 
 order, where callers go after the longest wait; a queue is a destination in every picker, and
 the call-flow editor shows its agents and its overflow branch `{"q_overflow", id}`). The
 pickers' lists: `DestinationFields.choices/1`,
+`/app/queues/reports` (`QueueReportsLive`: the queues' and agents' figures by dates and queue,
+charts with `Chart.columns/1`; `/app/queues/reports/export?part=queues|agents` as CSV),
 `/app/queues/:id/live` (`QueueLive`, the wallboard: callers waiting, the longest wait, agents by
 state, read every second; agents' statuses changed there, `AgentStatus`),
 `/app/ring-groups`, `/app/ring-groups/new`, `/app/ring-groups/:id` (members in order, added
@@ -137,6 +139,8 @@ them. A device's SIP password is shown once, after creation or reset.
   `calls`): `GET /v1/conferences/:id/live` (members, locked, recording), `POST
   /v1/conferences/:id/actions` (`action`: mute, unmute, kick with `member_id`; lock, unlock,
   record, stop_recording; 422 `not_live`, `no_member`, `not_in_plan`, `bad_action`).
+- Queue reports: `GET /v1/queues/report` (scope `read`; `from`, `to`, `queue_id`: `total`,
+  `queues`, `days`, `hours`, `agents`).
 - Queues: `GET/POST /v1/queues`, `GET/PATCH/DELETE /v1/queues/:id` (agents in order; a list
   given replaces the saved one; `max_wait_seconds` null for no limit); `GET /v1/queues/:id/live` (scope `read`: `waiting`, `longest_wait_seconds`,
   `callers`, `agents` with their `state`; then follow `queue.*`, `agent.status_changed` and

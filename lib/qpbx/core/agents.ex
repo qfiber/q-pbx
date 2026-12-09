@@ -140,6 +140,48 @@ defmodule QPBX.Core.Agents do
     |> Enum.map(&Map.put(&1, :queues, in_queues[&1.id]))
   end
 
+  @doc """
+  The agents' pauses between two times (`{from, to}`, only the part inside), by reason (nil:
+  none given): `[%{extension_id, reason, count, seconds}]`. One going on counts until now.
+  """
+  @spec pauses(Scope.t(), {DateTime.t(), DateTime.t()}) :: [map]
+  def pauses(%Scope{kind: :tenant, tenant_id: tid} = scope, {from, to}) do
+    now = DateTime.utc_now()
+
+    inside =
+      from a in AgentSession,
+        where: a.tenant_id == ^tid and a.status == "paused",
+        where: a.started_at < ^to and a.started_at < ^now,
+        where: is_nil(a.ended_at) or a.ended_at > ^from,
+        select: %{
+          extension_id: a.extension_id,
+          reason: a.reason,
+          seconds:
+            fragment(
+              "extract(epoch from least(coalesce(?, ?), ?) - greatest(?, ?))",
+              a.ended_at,
+              type(^now, :utc_datetime_usec),
+              type(^to, :utc_datetime_usec),
+              a.started_at,
+              type(^from, :utc_datetime_usec)
+            )
+        }
+
+    Scope.run(scope, fn ->
+      Repo.all(
+        from p in subquery(inside),
+          group_by: [p.extension_id, p.reason],
+          order_by: [p.extension_id, p.reason],
+          select: %{
+            extension_id: p.extension_id,
+            reason: p.reason,
+            count: count(),
+            seconds: fragment("round(sum(?))::int", p.seconds)
+          }
+      )
+    end)
+  end
+
   @doc false
   # For call control's snapshot, inside the tenant's scope: the extensions not to offer calls, with
   # why (`paused`, `logged_out`).

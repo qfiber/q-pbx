@@ -6,6 +6,7 @@ defmodule QPBX.Telephony.Usage do
   """
   use Ecto.Schema
   import Ecto.Query
+  alias QPBX.Core.LocalDay
   alias QPBX.Repo
 
   @primary_key false
@@ -61,17 +62,8 @@ defmodule QPBX.Telephony.Usage do
         _ -> now
       end
 
-    day = local |> DateTime.to_date() |> midnight(timezone)
-    month = local |> DateTime.to_date() |> Date.beginning_of_month() |> midnight(timezone)
+    day = local |> DateTime.to_date() |> LocalDay.start(timezone)
+    month = local |> DateTime.to_date() |> Date.beginning_of_month() |> LocalDay.start(timezone)
     {hour, day, month}
-  end
-
-  defp midnight(date, timezone) do
-    case DateTime.new(date, ~T[00:00:00], timezone) do
-      {:ok, dt} -> DateTime.shift_zone!(dt, "Etc/UTC")
-      {:gap, _, after_gap} -> DateTime.shift_zone!(after_gap, "Etc/UTC")
-      {:ambiguous, first, _} -> DateTime.shift_zone!(first, "Etc/UTC")
-      _ -> DateTime.new!(date, ~T[00:00:00], "Etc/UTC")
-    end
   end
 end

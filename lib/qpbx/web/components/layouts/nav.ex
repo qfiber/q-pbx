@@ -98,7 +98,7 @@ defmodule QPBX.Web.Layouts.Nav do
         aria-haspopup="menu"
       >
         <.icon name="hero-language" class="size-4" />
-        <span lang={@locale}>{QPBX.Web.Locale.name(@locale)}</span>
+        <span lang={@locale} class="hidden sm:inline">{QPBX.Web.Locale.name(@locale)}</span>
         <.icon name="hero-chevron-down" class="size-3 opacity-60" />
       </div>
       <ul

@@ -109,6 +109,9 @@ defmodule QPBX.Web.Tenant.QueuesLive do
         {gettext("Queues")}
         <:subtitle>{gettext("Callers wait with music until an agent is free.")}</:subtitle>
         <:actions>
+          <.link navigate={~p"/app/queues/reports"} class="btn" id="queue-reports">
+            <.icon name="hero-chart-bar" class="size-4" /> {gettext("Reports")}
+          </.link>
           <.link patch={~p"/app/queues/new"} class="btn btn-primary" id="new-queue">
             <.icon name="hero-plus" class="size-4" /> {gettext("New queue")}
           </.link>
@@ -217,6 +220,13 @@ defmodule QPBX.Web.Tenant.QueuesLive do
                 min="0"
                 max="600"
                 label={gettext("Rest after a call (seconds)")}
+              />
+              <.input
+                field={@form[:target_seconds]}
+                type="number"
+                min="1"
+                max="3600"
+                label={gettext("Answered in time within (seconds), for the reports")}
               />
             </div>
           </.section>

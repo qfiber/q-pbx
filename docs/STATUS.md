@@ -1733,6 +1733,17 @@ Kamailio gets its real config.
   until the next restart: sent faxes stayed queued, received ones were not stored (kept as jobs,
   so they arrive once it runs). It made the call tests' fax section fail now and then. `FaxQueue`
   now asks again until the queue runs.
+- Queues 4 (#37, 2026-12-09): queue reports. Reports on the Queues page (`/app/queues/reports`):
+  calls, answered in time, hung up waiting (and after how long), waits; charts by day (by week
+  past two months) and by hour of the day; a row per queue and per agent (calls taken, talk and
+  rest time, missed, pauses by reason); by dates (the tenant's days) and queue, each table as CSV;
+  the same from `GET /v1/queues/report`. Each queue has an answer target (`target_seconds`, 20 s).
+  An agent's talk time is its own leg's in the call records, so the two agree, also after a
+  transfer. New on `queue_calls`: the agents who were rung and did not answer, and the rest after
+  the call; calls from before this have neither. Shared pieces: `Core.LocalDay` (four copies of a
+  day's start), `Web.CSV` (two), `Web.Chart`. The portal's top bar fits a phone again (the
+  language's name hidden there). Lab: `queue-reports.py` 14/14 with real calls against their
+  records.
 
 ## Next
 
@@ -1744,8 +1755,8 @@ Open work is tracked on GitHub: issues, milestones and the project board
 - Version 1.0: our own voice prompts (#12), then the first public release on GitHub; the HT802
   fax test (#13), a real registration-based carrier (#16).
 - Now: queues and conference rooms (#19), planned 2026-12-08 as milestone "Queues and conference
-  rooms": conference rooms (#32 and #33 done), then queues run by Elixir (#34 queues, #35 agents and #36
-  wallboard done, #37 reports, #38 announcements); paging and intercom after (#39).
+  rooms": conference rooms (#32 and #33 done), then queues run by Elixir (#34 queues, #35 agents, #36
+  wallboard and #37 reports done, #38 announcements); paging and intercom after (#39).
 - Reach (planned 2026-12-08, milestone "Reach", overview #40): calls placed by the system from an
   API request, a message template in Russian, English or German spoken by Piper on our own
   servers, keys that connect to a ring group, repeat or opt out, calling rules the company sets,

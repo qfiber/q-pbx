@@ -252,6 +252,7 @@ defmodule QPBX.Web.Router do
     delete "/dial-groups/:id", DialRuleController, :delete_group
     get "/queues", QueueController, :index
     post "/queues", QueueController, :create
+    get "/queues/report", QueueController, :report
     get "/queues/:id", QueueController, :show
     get "/queues/:id/live", QueueController, :live
     patch "/queues/:id", QueueController, :update
@@ -394,6 +395,7 @@ defmodule QPBX.Web.Router do
     get "/recordings/:id/audio", QPBX.Web.RecordingController, :audio, alias: false
     get "/faxes/:id/document", QPBX.Web.FaxController, :document, alias: false
     get "/calls/export", QPBX.Web.CallsController, :export, alias: false
+    get "/queues/reports/export", QPBX.Web.QueueReportsController, :export, alias: false
     get "/history/export", QPBX.Web.HistoryController, :export, alias: false
     get "/calls/:id/trace", QPBX.Web.TraceController, :download, alias: false
 
@@ -441,6 +443,7 @@ defmodule QPBX.Web.Router do
       live "/holidays", HolidaysLive, :index
       live "/queues", QueuesLive, :index
       live "/queues/new", QueuesLive, :new
+      live "/queues/reports", QueueReportsLive, :show
       live "/queues/:id", QueuesLive, :edit
       live "/queues/:id/live", QueueLive, :show
       live "/conferences", ConferencesLive, :index

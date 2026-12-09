@@ -40,6 +40,7 @@ defmodule QPBX.Telephony.QueueFlow do
       timer: timer,
       offer: nil,
       exts: %{},
+      missed: [],
       agent: nil
     }
 
@@ -118,8 +119,11 @@ defmodule QPBX.Telephony.QueueFlow do
         s
 
       outcome ->
-        Queues.missed(qs.queue.id, if(outcome == :failed, do: :failed, else: :no_answer))
-        Steps.flow([music(s)], %{s | queue: %{qs | offer: nil}, action: qs.action})
+        # A phone that could not be reached is not a call its agent missed.
+        {why, missed} = if outcome == :failed, do: {:failed, []}, else: {:no_answer, qs.offer}
+        Queues.missed(qs.queue.id, why)
+        queue = %{qs | offer: nil, missed: qs.missed ++ missed}
+        Steps.flow([music(s)], %{s | queue: queue, action: qs.action})
     end
   end
 
@@ -176,7 +180,9 @@ defmodule QPBX.Telephony.QueueFlow do
       joined_at: qs.joined_at,
       left_at: DateTime.utc_now(),
       outcome: outcome,
-      agent_extension_id: qs.agent
+      agent_extension_id: qs.agent,
+      missed: qs.missed,
+      wrapup_seconds: if(outcome == "answered", do: qs.queue.wrapup_seconds)
     })
   rescue
     e -> Logger.error("call #{s.call.uuid}: queue call not recorded: #{Exception.message(e)}")

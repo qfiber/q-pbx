@@ -4,7 +4,7 @@ defmodule QPBX.Web.CallsPagesTest do
   import QPBX.Fixtures
   alias QPBX.Core
   alias QPBX.Telephony.Cdrs
-  alias QPBX.Web.CallsController
+  alias QPBX.Web.CSV
 
   defp cdr(t, vars) do
     u = Ecto.UUID.generate()
@@ -143,9 +143,7 @@ defmodule QPBX.Web.CallsPagesTest do
   end
 
   test "CSV cells" do
-    assert CallsController.cell("+972501234567") == "+972501234567"
-    assert CallsController.cell("-1") == "-1"
-    assert CallsController.cell("@SUM(A1)") == "'@SUM(A1)"
-    assert CallsController.cell("a,b") == "\"a,b\""
+    assert CSV.line(["+972501234567", -1, "@SUM(A1)", "a,b", nil, ~s(say "x")]) ==
+             ~s(+972501234567,-1,'@SUM\(A1\),"a,b",,"say ""x"""\r\n)
   end
 end

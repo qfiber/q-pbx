@@ -37,6 +37,18 @@ defmodule QPBX.Core.Extensions do
     end)
   end
 
+  @doc "The tenant's extensions among `ids`: id => `{number, name}`."
+  def names(%Scope{kind: :tenant, tenant_id: tid} = scope, ids) do
+    Scope.run(scope, fn ->
+      Repo.all(
+        from e in Extension,
+          where: e.tenant_id == ^tid and e.id in ^ids,
+          select: {e.id, {e.number, e.name}}
+      )
+    end)
+    |> Map.new()
+  end
+
   def get!(%Scope{kind: :tenant, tenant_id: tid} = scope, id) do
     Scope.run(scope, fn ->
       Repo.one!(

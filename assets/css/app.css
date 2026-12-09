@@ -108,6 +108,10 @@
   --q-warm-pale: #fef3de;
   --q-warm-ink: #8a5300;
   --q-ok-pale: #dff1ea;
+  /* Chart series (web/components/chart.ex), checked for colour-blind readers on each surface. */
+  --chart-1: #0a7ca3;
+  --chart-2: #d98200;
+  --chart-3: #9a4fb0;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme=light]) {
@@ -120,6 +124,9 @@
     --q-warm-pale: #3a2c12;
     --q-warm-ink: #f7bc45;
     --q-ok-pale: #17352c;
+    --chart-1: #3aa3cc;
+    --chart-2: #d18f1a;
+    --chart-3: #9a73cf;
   }
 }
 :root[data-theme=dark] {
@@ -132,6 +139,9 @@
   --q-warm-pale: #3a2c12;
   --q-warm-ink: #f7bc45;
   --q-ok-pale: #17352c;
+  --chart-1: #3aa3cc;
+  --chart-2: #d18f1a;
+  --chart-3: #9a73cf;
 }
 
 @theme inline {

@@ -4,7 +4,7 @@ defmodule QPBX.Telephony.Cdrs.Search do
   Used through `QPBX.Telephony.Cdrs` (and `QPBX.Telephony`).
   """
   import Ecto.Query
-  alias QPBX.Core.Scope
+  alias QPBX.Core.{LocalDay, Scope}
   alias QPBX.Repo
   alias QPBX.Telephony.{Cdr, Cdrs}
 
@@ -89,11 +89,11 @@ defmodule QPBX.Telephony.Cdrs.Search do
   end
 
   defp filters(q, f, tz) do
-    q = if d = date(f["from"]), do: where(q, [c], c.started_at >= ^day_start(d, tz)), else: q
+    q = if d = date(f["from"]), do: where(q, [c], c.started_at >= ^LocalDay.start(d, tz)), else: q
 
     q =
       if d = date(f["to"]),
-        do: where(q, [c], c.started_at < ^day_start(Date.add(d, 1), tz)),
+        do: where(q, [c], c.started_at < ^LocalDay.start(Date.add(d, 1), tz)),
         else: q
 
     q =
@@ -150,13 +150,4 @@ defmodule QPBX.Telephony.Cdrs.Search do
   end
 
   defp date(_), do: nil
-
-  defp day_start(date, tz) do
-    case DateTime.new(date, ~T[00:00:00], tz || "Etc/UTC") do
-      {:ok, dt} -> DateTime.shift_zone!(dt, "Etc/UTC")
-      {:gap, _, dt} -> DateTime.shift_zone!(dt, "Etc/UTC")
-      {:ambiguous, dt, _} -> DateTime.shift_zone!(dt, "Etc/UTC")
-      _ -> DateTime.new!(date, ~T[00:00:00], "Etc/UTC")
-    end
-  end
 end

@@ -7,7 +7,7 @@ defmodule QPBX.Web.HistoryController do
   """
   use QPBX.Web, :controller
   alias QPBX.Core.User
-  alias QPBX.Web.CallsController
+  alias QPBX.Web.CSV
 
   @header ~w(time type direction from to duration pages result id)
 
@@ -40,7 +40,7 @@ defmodule QPBX.Web.HistoryController do
       |> put_resp_header("cache-control", "private, no-store")
       |> send_chunked(200)
 
-    {:ok, conn} = chunk(conn, line(@header))
+    {:ok, conn} = chunk(conn, CSV.line(@header))
 
     QPBX.Telephony.stream_cdrs(scope, days, tz, fn calls ->
       {conn, rest} =
@@ -66,7 +66,7 @@ defmodule QPBX.Web.HistoryController do
   # {:ok, conn}, or {:error, conn} once the client has gone.
   defp send_rows(conn, rows) do
     Enum.reduce_while(rows, {:ok, conn}, fn row, {:ok, conn} ->
-      case chunk(conn, line(row)) do
+      case chunk(conn, CSV.line(row)) do
         {:ok, conn} -> {:cont, {:ok, conn}}
         {:error, _} -> {:halt, {:error, conn}}
       end
@@ -113,13 +113,6 @@ defmodule QPBX.Web.HistoryController do
       f.id
     ]
 
-  defp line(cells),
-    do: Enum.map_join(cells, ",", &(&1 |> value() |> CallsController.cell())) <> "\r\n"
-
-  defp value(nil), do: ""
-  defp value(%DateTime{} = d), do: DateTime.to_iso8601(d)
-  defp value(v), do: to_string(v)
-
   # The same days as the calls: from the first day's midnight to the last day's end, local time.
   defp fax_range(days, tz) do
     %{"after" => midnight(days["from"], 0, tz), "before" => midnight(days["to"], 1, tz)}
@@ -127,12 +120,9 @@ defmodule QPBX.Web.HistoryController do
 
   defp midnight(day, add, tz) do
     with s when is_binary(s) <- day,
-         {:ok, d} <- Date.from_iso8601(s),
-         {:ok, dt} <- DateTime.new(Date.add(d, add), ~T[00:00:00], tz) do
-      dt
+         {:ok, d} <- Date.from_iso8601(s) do
+      QPBX.Core.LocalDay.start(Date.add(d, add), tz)
     else
-      {:ambiguous, first, _} -> first
-      {:gap, _, after_gap} -> after_gap
       _ -> nil
     end
   end

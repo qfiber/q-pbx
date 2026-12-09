@@ -105,6 +105,8 @@ here in the same change.
 | Number format inputs | `NumberRuleFields.fields/1`, `to_form/1`, `params/1` |
 | Steps several pages share (setup link sent, an empty field as none) | `QPBX.Web.LiveHelpers` (imported in every LiveView): `setup_link_sent/3`, `blank_to_nil/1` |
 | Audit log table | `AuditTable.audit_table/1` |
+| Stacked columns over time, with the numbers on hover and as a table | `QPBX.Web.Chart.columns/1` (series colours `--chart-1..3` in `app.css`) |
+| A CSV row (quoting, spreadsheet formulas) | `QPBX.Web.CSV.line/1` |
 | Dashboard tiles and meters | `Dashboard` (`stat`, `meter`, `panel`) |
 | Typed phone numbers to E.164, comma lists | `QPBX.Web.NumberInput.normalize/3`, `split/1` |
 | Who is signed in, page access | `on_mount` in `web/auth.ex` (`:tenant_admin`, `:tenant_user`, `:platform_admin`) |
@@ -129,6 +131,7 @@ here in the same change.
 | Tenant transaction under RLS | `Core.Scope.run/2` |
 | Audited insert, update, save, delete; announce a change | `Core.Changes` |
 | An id a tenant typed is that tenant's row | `Core.Owned.validate/5`, `owned?/3` |
+| When a day starts in a time zone | `Core.LocalDay.start/2` |
 | An email address; a short number (extension, group, parking) | `Core.Formats` |
 | Audit entry by hand | `Core.Audit` |
 | Phone numbers: check, convert, classify | `Core.E164`, `Core.Numbers` |

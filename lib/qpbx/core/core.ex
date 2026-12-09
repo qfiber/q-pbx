@@ -21,6 +21,7 @@ defmodule QPBX.Core do
       KeyProvider,
       TLS,
       Leader,
+      LocalDay,
       Cluster,
       SipCredential,
       Extension,
@@ -105,6 +106,7 @@ defmodule QPBX.Core do
     as: :set_status
 
   defdelegate toggle_agent(scope, ext_id, what, actor), to: QPBX.Core.Agents, as: :toggle
+  defdelegate agent_pauses(scope, range), to: QPBX.Core.Agents, as: :pauses
   defdelegate agent_lamps(tenant_id), to: QPBX.Core.Agents, as: :lamps
   defdelegate agent_tenant_ids(), to: QPBX.Core.Agents, as: :tenant_ids
   defdelegate agent_statuses(), to: QPBX.Core.AgentSession, as: :statuses
@@ -585,6 +587,7 @@ defmodule QPBX.Core do
 
   defdelegate list_extensions(scope), to: Extensions, as: :list
   defdelegate get_extension!(scope, id), to: Extensions, as: :get!
+  defdelegate extension_names(scope, ids), to: Extensions, as: :names
 
   defdelegate change_extension(ext \\ %QPBX.Core.Extension{}, attrs \\ %{}),
     to: Extensions,

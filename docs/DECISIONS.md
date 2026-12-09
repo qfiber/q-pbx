@@ -2,6 +2,17 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-09: An agent's talk time comes from the call records; a queue's target is the one set now
+
+The queue reports take an agent's talk time from its own leg in `cdrs` (the answered leg of the
+call whose answer is the moment the wait ended), not from a second clock kept by the queue.
+Why: the spec asks that the figures match the call records, and this way they cannot differ; a
+caller the agent passes on stops counting for that agent. "Answered in time" compares each call
+with the queue's target as it is set when the report is read.
+Why: a target typed wrong, or added later, then applies to the calls already there.
+Rejected: the call's end kept on `queue_calls` (counts the time after a transfer); the target
+stored on each call (a new target would only show weeks later).
+
 ## 2026-12-09: A queue agent has one status for all its queues, kept in Core as periods
 
 What: #35. `Core.Agents` keeps each agent's status (available, paused with one of five fixed

@@ -297,6 +297,8 @@ restarts; the call processes monitor it and join again (`fewest_calls` counts st
 shortcut noted in the module). `queue_live/2` (tenant scope) is a
 queue now for the wallboard (#36): callers waiting in order, the longest wait, its agents each with
 a `state` (`queue_agent_states/0`) by the same rule that decides the offers (`agent_state/3`).
+`queue_report/2` (tenant scope, `QueueReports`, #37): the queues' and agents' figures over a range
+of days, from `queue_calls`, the agents' legs in `cdrs` (talk time) and Core's pauses.
 `QueueFlow` is the caller's side in the call process (state
 `queue`): answered first, then the queue joined (an offer's `uuid_break all` would drop the
 queued `answer`), the hold music or ringing as `playback`, started again when it ends
@@ -304,7 +306,8 @@ queued `answer`), the hold music or ringing as `playback`, started again when it
 commands sent meanwhile wait behind it), an offer rung with the music as ringback for
 `ring_seconds`, the result back to `Queues` (`answered/2`, `missed/2`). An answered offer ends
 the call with the conversation. `max_wait_seconds` leads to the overflow action. Each wait is a
-`queue_calls` row (`QueueCall`: joined, left, `outcome` answered, abandoned or overflow, the
+`queue_calls` row (`QueueCall`: the agents who were rung and did not answer in `missed`, the rest
+after an answered call, joined, left, `outcome` answered, abandoned or overflow, the
 agent) and `QueueEvent`s.
 
 **Conference rooms (`ConferenceFlow`, #32):** the call process's steps for one caller, like

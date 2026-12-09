@@ -75,6 +75,84 @@ defmodule QPBX.Web.Api.QueueController do
         }
       )
 
+  @count %{type: "integer"}
+  @seconds %{type: "integer", description: "seconds"}
+  @average %{type: ["integer", "null"], description: "seconds; null without such calls"}
+  @counts %{answered: @count, abandoned: @count, overflow: @count}
+  @figures Map.merge(@counts, %{
+             calls: @count,
+             in_time: %{
+               type: ["integer", "null"],
+               description: "answered within the queue's target_seconds; null for a removed queue"
+             },
+             average_answer_seconds: @average,
+             average_abandon_seconds: @average,
+             longest_wait_seconds: @seconds
+           })
+
+  def operation(:report),
+    do:
+      op(
+        "Queues",
+        "The queues' and agents' figures over a range of days: by queue, day, hour of the day and agent",
+        "read",
+        :tenant,
+        params: [
+          query("from", "first day (the tenant's time zone; default: 7 days up to the last)", %{
+            type: "string",
+            format: "date"
+          }),
+          query("to", "last day (default today; at most 366 days)", %{
+            type: "string",
+            format: "date"
+          }),
+          query("queue_id", "one queue only")
+        ],
+        response: %{
+          type: "object",
+          properties: %{
+            from: %{type: "string", format: "date"},
+            to: %{type: "string", format: "date"},
+            total: %{type: "object", properties: @figures},
+            queues:
+              objects(
+                Map.merge(@figures, %{
+                  id: %{type: "string", format: "uuid"},
+                  name: %{type: ["string", "null"], description: "null for a removed queue"},
+                  target_seconds: %{type: ["integer", "null"]}
+                })
+              ),
+            days: objects(Map.put(@counts, :day, %{type: "string", format: "date"})),
+            hours: objects(Map.put(@counts, :hour, %{type: "integer", description: "0 to 23"})),
+            agents:
+              objects(%{
+                id: %{type: "string", format: "uuid", description: "the extension's"},
+                number: %{type: ["string", "null"], description: "null for a removed extension"},
+                name: %{type: ["string", "null"]},
+                taken: @count,
+                talk_seconds: @seconds,
+                wrapup_seconds: @seconds,
+                missed: %{type: "integer", description: "rung for a caller and not answered"},
+                paused_seconds: @seconds,
+                pauses:
+                  objects(%{
+                    reason: %{type: ["string", "null"]},
+                    count: @count,
+                    seconds: @seconds
+                  })
+              })
+          }
+        }
+      )
+
+  defp objects(properties),
+    do: %{type: "array", items: %{type: "object", properties: properties}}
+
+  def report(conn, params) do
+    with {:ok, report} <- scope(conn) |> Telephony.queue_report(params) |> bad_request(),
+         do: data(conn, report)
+  end
+
   def live(conn, %{"id" => id}), do: data(conn, Telephony.queue_live(scope(conn), id))
 
   def index(conn, params), do: paged(conn, Core.list_queues(scope(conn)), params)

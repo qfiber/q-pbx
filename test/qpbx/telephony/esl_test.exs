@@ -198,10 +198,16 @@ defmodule QPBX.Telephony.ESLTest do
           from c in QPBX.Telephony.QueueCall,
             where: c.queue_id == ^q.id,
             order_by: c.joined_at,
-            select: {c.outcome, c.agent_extension_id}
+            select: {c.outcome, c.agent_extension_id, c.missed, c.wrapup_seconds}
         )
 
-      assert rows == [{"answered", e103.id}, {"abandoned", nil}, {"overflow", nil}]
+      # 102 rang first and did not answer; 103 took the call and rests 10 seconds (the default).
+      # Hanging up, or waiting too long, while a phone rings is not a call its agent missed.
+      assert rows == [
+               {"answered", e103.id, [exts["102"].id], 10},
+               {"abandoned", nil, [], nil},
+               {"overflow", nil, [], nil}
+             ]
     end
 
     test "a media server down past the limit: its calls end", %{fs: fs, tenant: t} do

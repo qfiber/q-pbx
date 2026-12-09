@@ -11,7 +11,8 @@ defmodule QPBX.Core.Queue do
   One offer rings for `ring_seconds`; unanswered, the caller waits again and the next offer
   goes on. After a call an agent rests `wrapup_seconds`. A caller who waited
   `max_wait_seconds` (nil: no limit) goes to the `overflow` destination (`QPBX.Core.Destination`),
-  or is refused. `number` (optional) makes the queue callable from phones like an extension.
+  or is refused. `target_seconds`: a call answered within it counts as answered in time in the
+  reports (`QPBX.Telephony.QueueReports`). `number` (optional) makes the queue callable from phones like an extension.
   """
   use Ecto.Schema
   import Ecto.Changeset
@@ -44,6 +45,7 @@ defmodule QPBX.Core.Queue do
     field :ring_seconds, :integer, default: 15
     field :max_wait_seconds, :integer, default: 300
     field :wrapup_seconds, :integer, default: 10
+    field :target_seconds, :integer, default: 20
     field :overflow_type, :string
     field :overflow_id, :binary_id
     field :overflow_number, :string
@@ -70,6 +72,7 @@ defmodule QPBX.Core.Queue do
         :ring_seconds,
         :max_wait_seconds,
         :wrapup_seconds,
+        :target_seconds,
         :overflow_type,
         :overflow_id,
         :overflow_number
@@ -81,7 +84,7 @@ defmodule QPBX.Core.Queue do
       sort_param: :members_sort,
       drop_param: :members_drop
     )
-    |> validate_required([:name, :strategy, :ring_seconds, :wrapup_seconds])
+    |> validate_required([:name, :strategy, :ring_seconds, :wrapup_seconds, :target_seconds])
     |> validate_length(:name, max: 80)
     |> validate_inclusion(:strategy, @strategies)
     |> validate_number(:ring_seconds, greater_than_or_equal_to: 5, less_than_or_equal_to: 120)
@@ -90,6 +93,7 @@ defmodule QPBX.Core.Queue do
       less_than_or_equal_to: 7200
     )
     |> validate_number(:wrapup_seconds, greater_than_or_equal_to: 0, less_than_or_equal_to: 600)
+    |> validate_number(:target_seconds, greater_than_or_equal_to: 1, less_than_or_equal_to: 3600)
     |> validate_change(:members, fn :members, members ->
       ids = for %{changes: %{extension_id: id}} <- members, do: id
       if length(ids) == length(Enum.uniq(ids)), do: [], else: [members: "has an agent twice"]

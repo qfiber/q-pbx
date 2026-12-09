@@ -79,12 +79,8 @@ defmodule QPBX.Telephony.Recordings.Filters do
   defp day_start(v, scope, plus \\ 0) do
     tz = Core.my_tenant(scope).timezone
 
-    with {:ok, d} <- Date.from_iso8601(v),
-         {:ok, at} <- DateTime.new(Date.add(d, plus), ~T[00:00:00], tz) do
-      {:ok, DateTime.shift_zone!(at, "Etc/UTC")}
-    else
-      {:gap, _, after_gap} -> {:ok, DateTime.shift_zone!(after_gap, "Etc/UTC")}
-      {:ambiguous, first, _} -> {:ok, DateTime.shift_zone!(first, "Etc/UTC")}
+    case Date.from_iso8601(v) do
+      {:ok, d} -> {:ok, d |> Date.add(plus) |> Core.LocalDay.start(tz)}
       _ -> {:error, "dates are YYYY-MM-DD"}
     end
   end

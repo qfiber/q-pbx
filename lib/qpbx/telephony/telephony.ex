@@ -168,6 +168,9 @@ defmodule QPBX.Telephony do
     }
   end
 
+  @doc "The queues' and agents' figures over a range of days (`QPBX.Telephony.QueueReports`)."
+  defdelegate queue_report(scope, filters), to: QPBX.Telephony.QueueReports, as: :report
+
   defdelegate queue_agent_states(), to: QPBX.Telephony.Queues, as: :agent_states
 
   ## Conference rooms in progress (tenant scope; QPBX.Telephony.Rooms)

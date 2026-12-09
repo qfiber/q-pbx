@@ -46,14 +46,15 @@ defmodule QPBX.Web.Tenant.AgentStatus do
   defp value(%{status: status, reason: nil}), do: status
   defp value(%{status: status, reason: reason}), do: "#{status}:#{reason}"
 
-  defp label("available", _), do: gettext("Available")
-  defp label("logged_out", _), do: gettext("Logged out")
-  defp label("paused", nil), do: gettext("Paused")
-  defp label("paused", "break"), do: gettext("Paused: break")
-  defp label("paused", "lunch"), do: gettext("Paused: lunch")
-  defp label("paused", "meeting"), do: gettext("Paused: meeting")
-  defp label("paused", "training"), do: gettext("Paused: training")
-  defp label("paused", "other"), do: gettext("Paused: other")
+  @doc "A status in words, a pause with its reason."
+  def label("available", _), do: gettext("Available")
+  def label("logged_out", _), do: gettext("Logged out")
+  def label("paused", nil), do: gettext("Paused")
+  def label("paused", "break"), do: gettext("Paused: break")
+  def label("paused", "lunch"), do: gettext("Paused: lunch")
+  def label("paused", "meeting"), do: gettext("Paused: meeting")
+  def label("paused", "training"), do: gettext("Paused: training")
+  def label("paused", "other"), do: gettext("Paused: other")
 
   # What the agent does now (a queue's live state), else its status.
   defp state_label("ringing", _), do: gettext("Ringing")
