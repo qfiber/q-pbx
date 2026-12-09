@@ -17,6 +17,7 @@ defmodule QPBX.Telephony.Call.Recorder do
   require Logger
   alias QPBX.Storage
   alias QPBX.Telephony.{Cache, Media, Recordings}
+  alias QPBX.Telephony.Call.Trail
   alias QPBX.Telephony.ESL.Connection
 
   @doc "Before a dial: the rule for it, and *1 bound when it is (or a ring group member's is) on demand."
@@ -102,7 +103,8 @@ defmodule QPBX.Telephony.Call.Recorder do
     case record(s.call.uuid, path, 2) do
       :ok ->
         Logger.info("call #{s.call.uuid}: recording")
-        %{s | rec: %{rec | current: %{path: path, started_at: DateTime.utc_now()}}}
+        s = %{s | rec: %{rec | current: %{path: path, started_at: DateTime.utc_now()}}}
+        Trail.add(s, %{type: "recording"})
 
       {:error, why} ->
         Logger.error("call #{s.call.uuid}: recording did not start: #{inspect(why)}")
@@ -135,7 +137,10 @@ defmodule QPBX.Telephony.Call.Recorder do
 
   def stop(%{rec: %{current: %{path: path} = cur} = rec} = s) do
     Connection.api(s.call.uuid, "uuid_record #{s.call.uuid} stop #{path}")
-    %{s | rec: %{rec | current: nil, done: [cur | rec.done]}}
+
+    Trail.add(%{s | rec: %{rec | current: nil, done: [cur | rec.done]}}, %{
+      type: "recording_stopped"
+    })
   end
 
   def stop(s), do: s

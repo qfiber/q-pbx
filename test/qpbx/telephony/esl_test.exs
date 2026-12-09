@@ -312,6 +312,83 @@ defmodule QPBX.Telephony.ESLTest do
       assert states |> List.last() |> elem(2) == "terminated"
     end
 
+    test "the path a call took: the number, the time condition's branch, who was rung and what came of it, the transfer",
+         %{fs: fs, tenant: t} do
+      scope = Core.scope_for(user_fixture(t, "tenant_admin"))
+      [e102] = for %{number: "102"} = e <- Core.list_extensions(scope), do: e
+
+      {:ok, tc} =
+        Core.create_time_condition(
+          scope,
+          %{name: "Office", override: "open", open_type: "extension", open_id: e102.id},
+          @actor
+        )
+
+      p = %Core.Scope{kind: :platform}
+      addresses = [%{host: "192.0.2.63"}]
+
+      {:ok, trunk} =
+        Core.create_trunk(p, %{name: "In", auth_mode: "ip", addresses: addresses}, @actor)
+
+      attrs = %{number: "+97239990006", trunk_id: trunk.id, tenant_id: t.id}
+      {:ok, did} = Core.create_did(p, attrs, @actor)
+      did = Core.get_did!(scope, did.id)
+      to = %{destination_type: "time_condition", destination_id: tc.id}
+      {:ok, _} = Core.set_did_destination(scope, did, to, @actor)
+      Cache.clear()
+      uuid = Ecto.UUID.generate()
+
+      park(fs, uuid, %{
+        "variable_sip_h_X-QPBX-Source" => "trunk",
+        "variable_sip_h_X-QPBX-Trunk" => did.trunk_id,
+        "Caller-Destination-Number" => did.number,
+        "Caller-Caller-ID-Number" => "0521112222"
+      })
+
+      assert %{app: "set"} = recv_sendmsg(fs, uuid)
+      assert %{app: "bridge", event_uuid: id} = recv_sendmsg(fs, uuid)
+      # Busy: 102 forwards to 101, who answers and transfers the caller to 102.
+      complete(fs, uuid, id, "USER_BUSY")
+      assert %{app: "set"} = recv_sendmsg(fs, uuid)
+      assert %{app: "bridge", event_uuid: id} = recv_sendmsg(fs, uuid)
+      event(fs, %{"Event-Name" => "CHANNEL_BRIDGE", "Unique-ID" => uuid})
+
+      event(fs, %{
+        "Event-Name" => "CHANNEL_EXECUTE_COMPLETE",
+        "Unique-ID" => uuid,
+        "Application-UUID" => id,
+        "variable_originate_disposition" => "SUCCESS",
+        "variable_transfer_history" => "1:uuid:bl_xfer:102/public/XML"
+      })
+
+      event(fs, %{
+        "Event-Name" => "CHANNEL_PARK",
+        "Unique-ID" => uuid,
+        "variable_qpbx_call" => "true",
+        "Caller-Destination-Number" => "102"
+      })
+
+      assert %{app: "set"} = recv_sendmsg(fs, uuid)
+      assert %{app: "bridge"} = recv_sendmsg(fs, uuid)
+      event(fs, %{"Event-Name" => "CHANNEL_HANGUP_COMPLETE", "Unique-ID" => uuid})
+      wait_until(fn -> Registry.lookup(QPBX.Telephony.Registry, uuid) == [] end)
+
+      path = QPBX.Repo.get!(QPBX.Telephony.CallPath, uuid)
+      assert path.tenant_id == t.id
+      number = did.number
+      tc_id = tc.id
+
+      assert [
+               %{"type" => "number", "number" => ^number, "at" => _},
+               %{"type" => "time_condition", "id" => ^tc_id, "result" => "open"},
+               %{"type" => "ring", "numbers" => ["102"], "result" => "busy", "by" => nil},
+               %{"type" => "forward", "number" => "102", "to" => "101", "reason" => "busy"},
+               %{"type" => "ring", "numbers" => ["101"], "result" => "answered", "by" => "101"},
+               %{"type" => "transfer", "to" => "102"},
+               %{"type" => "ring", "numbers" => ["102"], "result" => "cancelled"}
+             ] = path.steps
+    end
+
     test "call events in order: started, ringing, answered, ended; an unanswered call is missed",
          %{fs: fs, tenant: t} do
       QPBX.Events.subscribe(QPBX.Events.CallEvent)

@@ -2,6 +2,19 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-09: A call's path is recorded by the call itself, as one row of steps
+
+What: #21. Each step a call takes (the number, a time condition's branch, a menu and its key, who
+was rung, a transfer) is kept by its call process and stored once, when the call ends, as a list
+in `call_paths`. Routing leaves its steps on the action they lead to, and they count only when that
+action runs.
+Why: the process is the only place that knows why a call went where it did. Routing plans the
+busy and no-answer branches before anything rings, so recording while planning would list places
+the call never reached. One row written at the end costs one query a call and cannot slow a call.
+Names are stored, not looked up, so an old call still reads right after a ring group is renamed.
+Rejected: building the path from the call records (they hold legs, not decisions); a row per step
+(nothing reads one step alone); from the events on the bus (they leave out the routing).
+
 ## 2026-12-09: A page is a small conference that calls the phones; intercom is `*47`, paging one phone `*48`
 
 What: #39. A page puts the caller in a conference of their own (`page-<call id>`) which calls every

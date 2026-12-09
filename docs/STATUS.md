@@ -1760,6 +1760,10 @@ Kamailio gets its real config.
   records. New FreeSWITCH conference profile `page`, so a server needs the playbook or the
   installer, not only the app's package. Lab: `paging.py` 18/18 with simulated phones and audio
   both ways, conference rooms 11/11 and queues 13/13 again. Not tried on a real phone yet.
+- A call's path (#21, part 1 of 2, 2026-12-09): a call's page and `GET /v1/calls/:id/trace` (`path`)
+  show the steps it took above its SIP ladder: the number, the time condition and its branch, the
+  menu and the key pressed, the ring group and who rang, forwards, transfers, parking, voicemail,
+  the recording. Kept from the first call after the upgrade. Lab: `call-path.py` 8/8 with real calls.
 
 ## Next
 

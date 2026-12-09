@@ -542,6 +542,10 @@ defmodule QPBX.Telephony.RouterTest do
       assert %{op: :voicemail} =
                inbound(tc_ctx(office(override: "closed"), ~N[2026-11-29 07:30:00]))
 
+      # What it went through, in order, for the call's path.
+      assert [%{type: "number"}, %{type: "time_condition", result: "closed"}] =
+               inbound(tc_ctx(office(), ~N[2026-11-29 16:30:00])).via
+
       # No closed destination: refused.
       assert %{op: :reject} =
                inbound(tc_ctx(office(closed_type: nil, closed_id: nil), ~N[2026-11-29 16:30:00]))
@@ -606,6 +610,7 @@ defmodule QPBX.Telephony.RouterTest do
       assert %{op: :reject, cause: "NO_ANSWER"} = a.no_answer
       # The extensions rung, by number (the answering one's recording rule applies).
       assert a.ring_exts == %{"102" => "ext-102", "103" => "ext-103"}
+      assert [%{type: "ring_group", name: _}] = a.via
     end
 
     test "music while it rings: the group's own steps play it, not where nobody answers goes" do

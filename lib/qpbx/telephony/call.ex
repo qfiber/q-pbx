@@ -10,7 +10,7 @@ defmodule QPBX.Telephony.Call do
 
   require Logger
 
-  alias QPBX.Telephony.Call.{Channel, Events, Recorder}
+  alias QPBX.Telephony.Call.{Channel, Events, Recorder, Trail}
   alias QPBX.Telephony.{Calls, Cdrs, Parked, Router}
   alias QPBX.Telephony.ESL.Connection
   import QPBX.Telephony.Call.Lamps, only: [lamp: 6]
@@ -89,6 +89,8 @@ defmodule QPBX.Telephony.Call do
       # The caller's own channel is answered (an IVR, a greeting): a dial then rings silently
       # for FreeSWITCH (no progress events), so call.ringing goes out when the dial starts.
       up: false,
+      # The steps it took, newest first (QPBX.Telephony.Call.Trail).
+      path: [],
       started_at: DateTime.utc_now()
     }
 
@@ -137,12 +139,13 @@ defmodule QPBX.Telephony.Call do
   def take(uuid), do: Connection.execute(uuid, "sched_cancel", "", Ecto.UUID.generate())
 
   @doc false
-  # Calls.claim_ringing/3: a phone picks this call up while an extension rings for it.
+  # Calls.claim_ringing/4: a phone picks this call up while an extension rings for it.
   @impl true
-  def handle_call({:claim, tid, ext_id}, _from, s) do
+  def handle_call({:claim, tid, ext_id, by}, _from, s) do
     if pickable?(s, tid, ext_id) do
       Logger.info("call #{s.call.uuid}: picked up while ringing")
-      {:reply, {:ok, s.call.uuid}, s |> leave_current() |> Map.put(:picked, true)}
+      s = s |> leave_current() |> Trail.result(:picked_up, %{by: by})
+      {:reply, {:ok, s.call.uuid}, %{s | picked: true}}
     else
       {:reply, :no, s}
     end
@@ -152,7 +155,7 @@ defmodule QPBX.Telephony.Call do
   # A phone dialled this call's slot: it gives itself up (no timeout, no slot, no lamp) and
   # returns its channel for the phone to intercept.
   @impl true
-  def handle_call(:unpark, _from, %{parked: %{slot: slot} = p} = s) do
+  def handle_call({:unpark, by}, _from, %{parked: %{slot: slot} = p} = s) do
     Process.cancel_timer(p.timer)
     Parked.release(s.tenant_id, slot)
 
@@ -160,11 +163,12 @@ defmodule QPBX.Telephony.Call do
       s
       |> lamp(slot, p.domain, s.call.caller, "recipient", "terminated")
       |> Events.retrieved(slot)
+      |> Trail.add(%{type: "retrieve", slot: slot, by: by})
 
     {:reply, {:ok, s.call.uuid}, %{s | parked: nil, picked: true}}
   end
 
-  def handle_call(:unpark, _from, s), do: {:reply, :no, s}
+  def handle_call({:unpark, _by}, _from, s), do: {:reply, :no, s}
 
   @doc false
   # The API starts or stops recording (on demand only); `{:ok, recording?}`.

@@ -8,7 +8,7 @@ defmodule QPBX.Telephony.Call.Channel do
   require Logger
 
   alias QPBX.Telephony.Call
-  alias QPBX.Telephony.Call.{Events, FaxCall, Recorder}
+  alias QPBX.Telephony.Call.{Events, FaxCall, Recorder, Trail}
 
   alias QPBX.Telephony.{
     Calls,
@@ -138,7 +138,7 @@ defmodule QPBX.Telephony.Call.Channel do
     Logger.info("call #{s.call.uuid}: not taken from slot #{slot}; back to #{p.parker}")
     s = lamp(s, slot, p.domain, s.call.caller, "recipient", "terminated")
     Connection.api(s.call.uuid, "uuid_break #{s.call.uuid} all")
-    s = %{s | parked: nil, pending: nil}
+    s = Trail.add(%{s | parked: nil, pending: nil}, %{type: "park_timeout", to: p.parker})
 
     case p.parker do
       nil -> {:noreply, run(%{op: :reject, cause: "NO_ANSWER"}, s)}
@@ -176,7 +176,7 @@ defmodule QPBX.Telephony.Call.Channel do
           s.redirects < @max_redirects ->
         Logger.info("call #{s.call.uuid}: redirected to #{target}")
         s = s |> leave_current() |> Map.merge(%{pending: nil, redirects: s.redirects + 1})
-        {:noreply, run(reroute(s, target), s)}
+        {:noreply, run(reroute(s, target), Trail.result(s, :redirected, %{to: target}))}
 
       true ->
         s = PushWake.dialled(%{s | pending: nil}, e)
@@ -193,7 +193,7 @@ defmodule QPBX.Telephony.Call.Channel do
       # Back from the dialplan, with its park timer again.
       Call.take(s.call.uuid)
       s = %{s | awaiting_transfer: false, call: %{s.call | destination: target}}
-      s = Events.transferred(s, target)
+      s = s |> Events.transferred(target) |> Trail.add(%{type: "transfer", to: target})
       {:noreply, run(reroute(s, target), s)}
     else
       {:noreply, s}
@@ -213,7 +213,13 @@ defmodule QPBX.Telephony.Call.Channel do
       ) do
     s = Events.answered(%{s | talking: {meta, DateTime.utc_now()}})
     uncap_playback(meta, e)
-    {:noreply, s |> caller_busy() |> caller_lamp("confirmed") |> Recorder.connected(e)}
+
+    {:noreply,
+     s
+     |> Trail.answered(e)
+     |> caller_busy()
+     |> caller_lamp("confirmed")
+     |> Recorder.connected(e)}
   end
 
   def handle({:event, "CHANNEL_BRIDGE", e}, %{action: %{ext_id: ext_id} = a} = s)
@@ -222,6 +228,7 @@ defmodule QPBX.Telephony.Call.Channel do
 
     s =
       s
+      |> Trail.answered(e)
       |> caller_busy()
       |> Events.answered()
       |> lamp(a.ext_number, a.domain, s.call.caller, "recipient", "confirmed")
@@ -235,6 +242,7 @@ defmodule QPBX.Telephony.Call.Channel do
     do:
       {:noreply,
        s
+       |> Trail.answered(e)
        |> caller_busy()
        |> Events.answered()
        |> caller_lamp("confirmed")
@@ -251,7 +259,7 @@ defmodule QPBX.Telephony.Call.Channel do
     if s.fax, do: FaxCall.finish(s.fax, e, s)
     s = QueueFlow.hangup(s)
     s = s |> Recorder.finish() |> PushWake.hangup()
-    {:stop, :normal, s |> Events.ended(e) |> stop_talking() |> lamps_off()}
+    {:stop, :normal, s |> Events.ended(e) |> stop_talking() |> lamps_off() |> Trail.store()}
   end
 
   def handle({:event, "CHANNEL_ANSWER", _e}, s), do: {:noreply, %{s | up: true}}

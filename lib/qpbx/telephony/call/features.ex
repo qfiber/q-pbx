@@ -7,7 +7,7 @@ defmodule QPBX.Telephony.Call.Features do
   require Logger
 
   alias QPBX.Telephony.{Cache, Calls, Parked}
-  alias QPBX.Telephony.Call.Events
+  alias QPBX.Telephony.Call.{Events, Trail}
   alias QPBX.Telephony.ESL.Connection
   import QPBX.Telephony.Call.Lamps, only: [lamp: 6]
   import QPBX.Telephony.Call.Routing, only: [reroute: 2]
@@ -75,12 +75,12 @@ defmodule QPBX.Telephony.Call.Features do
 
   # A feature code picking up a ringing call: this channel takes the caller's (intercept).
   def run_feature(%{op: :pickup, ext_id: ext_id}, s) do
-    case Calls.claim_ringing(s.tenant_id, ext_id, s.call.uuid) do
+    case Calls.claim_ringing(s.tenant_id, ext_id, s.call.uuid, s.call.caller) do
       {:ok, uuid} ->
         for {app, arg} <- [{"answer", ""}, {"intercept", uuid}],
             do: Connection.execute(s.call.uuid, app, arg, Ecto.UUID.generate())
 
-        %{s | action: nil}
+        Trail.add(%{s | action: nil}, %{type: "pickup"})
 
       :none ->
         run(%{op: :reject, cause: "UNALLOCATED_NUMBER"}, s)
@@ -111,6 +111,7 @@ defmodule QPBX.Telephony.Call.Features do
         }
         |> lamp(slot, domain, s.call.caller, "recipient", "confirmed")
         |> Events.parked(slot)
+        |> Trail.add(%{type: "park", slot: slot})
 
       _full_or_taken when is_binary(parker) ->
         run(reroute(s, parker), s)
@@ -123,18 +124,18 @@ defmodule QPBX.Telephony.Call.Features do
   # A phone dialled a slot: it takes the parked call (intercept).
   def run_feature(%{op: :retrieve, slot: slot}, s) do
     with pid when is_pid(pid) <- Parked.holder(s.tenant_id, slot),
-         {:ok, uuid} <- safe_unpark(pid) do
+         {:ok, uuid} <- safe_unpark(pid, s.call.caller) do
       for {app, arg} <- [{"answer", ""}, {"intercept", uuid}],
           do: Connection.execute(s.call.uuid, app, arg, Ecto.UUID.generate())
 
-      %{s | action: nil}
+      Trail.add(%{s | action: nil}, %{type: "retrieve", slot: slot, by: s.call.caller})
     else
       _ -> run(%{op: :reject, cause: "UNALLOCATED_NUMBER"}, s)
     end
   end
 
-  defp safe_unpark(pid) do
-    GenServer.call(pid, :unpark, 2_000)
+  defp safe_unpark(pid, by) do
+    GenServer.call(pid, {:unpark, by}, 2_000)
   catch
     :exit, _ -> :no
   end

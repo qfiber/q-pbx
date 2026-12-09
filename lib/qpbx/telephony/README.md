@@ -65,8 +65,18 @@ removes digest secrets, SDP SRTP keys (`inline:`) and `X-QPBX-*` headers (`Trace
 SIP side ended). `call_trace/2` (`Traces`): the legs, their messages, the ladder (lanes: the
 outside parties, Q-PBX, and FreeSWITCH for platform admins; the tenant view leaves out
 Q-PBX-to-FreeSWITCH messages and masks internal addresses; `QPBX_SERVICE_IPS` tells Q-PBX's own
-addresses); `leg_audio/1`; `call_trace_text/1`, `call_trace_pcap/1`. `Trace.Prune` (Oban,
+addresses) and `path`; `leg_audio/1`; `call_trace_text/1`, `call_trace_pcap/1`. `Trace.Prune` (Oban,
 hourly) keeps the plan's `sip_trace_days` (7 when not set).
+
+**A call's path (#21, `Call.Trail`, table `call_paths`):** the steps a call took, in order, stored
+as one row when its process ends (an error is logged, the call is not held up) and read in
+`call_trace/2` as `path`; `QPBX.Web.CallPathParts` words them. Routing plans every branch at once,
+so a step is left on the action it leads to (`Trail.via/2`: the number, an incoming rule, a time
+condition's branch, a ring group, a forward) and counts only when `Steps.run/2` runs that action;
+the call process adds what it alone knows (the key pressed, who was rung and how that ended,
+transfers, parking, voicemail, recording). A new kind of step: list it in `Call.Trail`, word it in
+`CallPathParts`. Names are kept as they were. At most 200 steps; past that the newest replaces the
+last. No path for calls before this, or whose process was not there at the end (an app restart).
 
 **Fax (receiving):** a destination `fax_box` routes to `%{op: :fax}` (the box must exist and the
 plan include `fax`, else `FACILITY_NOT_SUBSCRIBED`). `Call.FaxCall`: answer, the trunk's fax settings

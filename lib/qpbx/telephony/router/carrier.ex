@@ -5,6 +5,7 @@ defmodule QPBX.Telephony.Router.Carrier do
   import QPBX.Telephony.Router.Helpers, only: [fs_text: 1, reject: 1]
   alias QPBX.Core.Numbers
   alias QPBX.Telephony.{Cache, Destinations}
+  alias QPBX.Telephony.Call.Trail
 
   def from_trunk(call, ctx) do
     trunk = ctx.platform.trunks[call.trunk_id]
@@ -23,6 +24,10 @@ defmodule QPBX.Telephony.Router.Carrier do
 
   # Second step for calls from carriers (`QPBX.Telephony.Router.plan_did/3`).
   def plan_did(did, caller, %{tenant: t} = ctx) do
+    Trail.via(by_rules(did, caller, t, ctx), %{type: "number", number: Map.get(did, :number)})
+  end
+
+  defp by_rules(did, caller, t, ctx) do
     to_did = fn ->
       Destinations.route(Destinations.of_did(did), caller, ctx, 0, Map.get(did, :number))
     end
@@ -39,14 +44,18 @@ defmodule QPBX.Telephony.Router.Carrier do
         to_did.()
 
       %{action: "block"} = r ->
-        %{op: :note, note: inbound_note(r), next: reject("CALL_REJECTED")}
+        noted(r, reject("CALL_REJECTED"))
 
       %{action: "send"} = r ->
-        %{op: :note, note: inbound_note(r), next: send_to(r, caller, ctx, did)}
+        noted(r, send_to(r, caller, ctx, did))
     end
   end
 
-  defp inbound_note(r), do: "incoming rule: " <> fs_text(r.name || r.pattern || r.match)
+  defp noted(r, next) do
+    name = r.name || r.pattern || r.match
+    action = %{op: :note, note: "incoming rule: " <> fs_text(name), next: next}
+    Trail.via(action, %{type: "incoming_rule", name: name})
+  end
 
   defp send_to(r, caller, ctx, did),
     do: Destinations.route(r.destination, caller, ctx, 0, Map.get(did, :number))

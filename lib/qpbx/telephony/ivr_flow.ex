@@ -43,8 +43,8 @@ defmodule QPBX.Telephony.IvrFlow do
   def next(e, st, tenant) do
     ivr = st.ivr
 
-    case e["variable_qpbx_ivr#{st.attempt}"] do
-      digits when digits in [nil, ""] ->
+    case pressed(e, st) do
+      nil ->
         again(st, [], :timeout)
 
       digits ->
@@ -56,6 +56,14 @@ defmodule QPBX.Telephony.IvrFlow do
           ext -> {:route, %{type: "extension", id: ext.id, number: nil}, 0}
           true -> again(st, [{"playback", st.invalid}], :invalid)
         end
+    end
+  end
+
+  @doc "The keys just collected, or nil."
+  def pressed(e, st) do
+    case e["variable_qpbx_ivr#{st.attempt}"] do
+      "" -> nil
+      digits -> digits
     end
   end
 

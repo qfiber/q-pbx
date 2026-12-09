@@ -4,6 +4,7 @@ defmodule QPBX.Web.CallTraceLiveTest do
   import Phoenix.LiveViewTest
   import QPBX.Fixtures
   alias QPBX.{Core, Repo}
+  alias QPBX.Telephony
   alias QPBX.Telephony.Cdrs
   alias QPBX.Telephony.Trace.{Collector, Hep}
 
@@ -145,6 +146,45 @@ defmodule QPBX.Web.CallTraceLiveTest do
 
     assert conn |> get("/v1/calls/#{uuid}/trace?format=text") |> response(200) =~ "INVITE"
     assert conn |> get("/v1/calls/#{Ecto.UUID.generate()}/trace") |> json_response(404)
+  end
+
+  test "the path it took: in words on the page and in the API, its own company only", %{
+    conn: conn,
+    t: t,
+    uuid: uuid
+  } do
+    at = "2026-11-30T10:00:00.000Z"
+
+    steps = [
+      %{type: "number", number: "+97221234567"},
+      %{type: "time_condition", name: "Office", result: "closed"},
+      %{type: "ring", numbers: ["101", "102"], trunk: nil, result: "answered", by: "102"},
+      %{type: "refused", cause: "CALL_REJECTED", name: nil}
+    ]
+
+    Repo.insert!(%QPBX.Telephony.CallPath{
+      call_uuid: uuid,
+      tenant_id: t.id,
+      steps: Enum.map(steps, &Map.put(&1, :at, at))
+    })
+
+    {conn, _} = signed_in(conn, user_fixture(t, "tenant_admin"))
+    {:ok, view, _} = live(conn, ~p"/app/calls/#{uuid}")
+    html = view |> element("#call-path") |> render()
+    assert html =~ "Time condition Office: closed" and html =~ "answered"
+
+    token = api_token_fixture(Core.scope_for(user_fixture(t)), ["read"])
+    conn = build_conn() |> put_req_header("authorization", "Bearer " <> token)
+    %{"data" => %{"path" => path}} = conn |> get("/v1/calls/#{uuid}/trace") |> json_response(200)
+
+    assert Enum.map(path, & &1["text"]) == [
+             "Came in on +97221234567",
+             "Time condition Office: closed",
+             "Rang 101, 102: 102 answered",
+             "Refused"
+           ]
+
+    assert Telephony.call_trace(Core.scope_for(user_fixture(tenant_fixture())), uuid) == nil
   end
 
   test "calls with a problem: the filter finds this one, not a clean call", %{

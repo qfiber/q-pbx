@@ -19,7 +19,7 @@ defmodule QPBX.Telephony.QueueFlow do
   alias QPBX.Events.QueueEvent
   alias QPBX.Repo
   alias QPBX.Telephony.{Answer, Cache, Calls, QueueCall, Queues, Router}
-  alias QPBX.Telephony.Call.{Recorder, Steps}
+  alias QPBX.Telephony.Call.{Recorder, Steps, Trail}
   alias QPBX.Telephony.ESL.Connection
 
   # Without hold music: ringing (Israel's ring tone, as the call process's other waits).
@@ -145,7 +145,7 @@ defmodule QPBX.Telephony.QueueFlow do
         {why, missed} = if outcome == :failed, do: {:failed, []}, else: {:no_answer, qs.offer}
         Queues.missed(qs.queue.id, why)
         queue = %{qs | offer: nil, missed: qs.missed ++ missed}
-        s = %{s | queue: queue, action: qs.action}
+        s = Trail.result(%{s | queue: queue, action: qs.action}, outcome)
         if qs.due, do: say_standing(s), else: Steps.flow([music(s)], s)
     end
   end
@@ -219,6 +219,7 @@ defmodule QPBX.Telephony.QueueFlow do
     record(s, "overflow")
     publish(s, "overflow")
     Logger.info("call #{s.call.uuid}: waited #{waited(s)} s in queue #{qs.queue.name}; overflow")
+    s = Trail.add(Trail.result(s, :no_answer), %{type: "queue_overflow", name: qs.queue.name})
     Steps.run(qs.action.overflow, %{s | queue: nil, pending: nil})
   end
 

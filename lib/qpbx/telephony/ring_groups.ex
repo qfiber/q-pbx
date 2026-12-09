@@ -14,6 +14,7 @@ defmodule QPBX.Telephony.RingGroups do
   goes to the group's `no_answer` destination, or is refused.
   """
   alias QPBX.Telephony.{Cache, Destinations, Router}
+  alias QPBX.Telephony.Call.Trail
 
   def route(group, caller, %{tenant: t} = ctx, hops) do
     if hops >= Router.max_hops() do
@@ -24,24 +25,29 @@ defmodule QPBX.Telephony.RingGroups do
       ctx = Map.put(ctx, :group_music, Map.get(group, :caller_hears) == "music")
       members = for m <- group.members, step = step(m, caller, ctx, t), do: step
 
-      case group.strategy do
-        "all" ->
-          ring(
-            Enum.flat_map(members, & &1.legs),
-            Enum.flat_map(members, & &1.outside),
-            group.ring_seconds,
-            caller,
-            ctx,
-            final,
-            members |> Enum.map(& &1.exts) |> Enum.reduce(%{}, &Map.merge/2)
-          )
+      action = strategy(group, members, caller, ctx, final)
+      Trail.via(action, %{type: "ring_group", id: group.id, name: group.name})
+    end
+  end
 
-        "round_robin" ->
-          members |> rotate(Cache.next_turn(group.id)) |> chain(group, caller, ctx, final)
+  defp strategy(group, members, caller, ctx, final) do
+    case group.strategy do
+      "all" ->
+        ring(
+          Enum.flat_map(members, & &1.legs),
+          Enum.flat_map(members, & &1.outside),
+          group.ring_seconds,
+          caller,
+          ctx,
+          final,
+          members |> Enum.map(& &1.exts) |> Enum.reduce(%{}, &Map.merge/2)
+        )
 
-        _ ->
-          chain(members, group, caller, ctx, final)
-      end
+      "round_robin" ->
+        members |> rotate(Cache.next_turn(group.id)) |> chain(group, caller, ctx, final)
+
+      _ ->
+        chain(members, group, caller, ctx, final)
     end
   end
 

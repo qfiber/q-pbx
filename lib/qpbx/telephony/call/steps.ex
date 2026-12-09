@@ -21,7 +21,7 @@ defmodule QPBX.Telephony.Call.Steps do
     VoicemailFlow
   }
 
-  alias QPBX.Telephony.Call.{Events, FaxCall, Features, Recorder}
+  alias QPBX.Telephony.Call.{Events, FaxCall, Features, Recorder, Trail}
   alias QPBX.Telephony.ESL.Connection
   alias QPBX.Telephony.Router.Helpers
   import QPBX.Telephony.Call.Lamps, only: [lamp: 6]
@@ -37,6 +37,9 @@ defmodule QPBX.Telephony.Call.Steps do
 
   @doc "Runs one action of the call's tree; returns the call state."
   def run(action, s)
+
+  # What routing went through to get here (a number, a time condition, a ring group).
+  def run(%{via: steps} = a, s), do: a |> Map.delete(:via) |> run(Trail.add(s, steps))
 
   # Q-PBX decided something about the call (an incoming call rule): the call record keeps it.
   def run(%{op: :note, note: note, next: next}, s) do
@@ -62,12 +65,12 @@ defmodule QPBX.Telephony.Call.Steps do
       )
     end
 
-    say_unanswered(prompt, cause, s)
+    say_unanswered(prompt, cause, s, rule && (rule.name || rule.pattern))
   end
 
   def run(%{op: :reject, cause: cause}, s) do
     Connection.hangup(s.call.uuid, cause)
-    %{s | action: nil}
+    Trail.add(%{s | action: nil}, %{type: "refused", cause: cause})
   end
 
   # The extension's mailbox takes a message; without one the call ends as it would have.
@@ -92,6 +95,7 @@ defmodule QPBX.Telephony.Call.Steps do
         }
 
         {apps, vm} = VoicemailFlow.leave(mb, info)
+        s = Trail.add(s, %{type: "voicemail", number: a.ext_number})
         flow(apps, %{s | vm: vm, action: a})
     end
   end
@@ -105,6 +109,7 @@ defmodule QPBX.Telephony.Call.Steps do
 
       mb ->
         {apps, vm} = VoicemailFlow.menu(mb)
+        s = Trail.add(s, %{type: "feature", number: s.call.destination})
         flow(apps, %{s | vm: vm, action: a})
     end
   end
@@ -112,6 +117,7 @@ defmodule QPBX.Telephony.Call.Steps do
   # An IVR menu: plays, collects keys, then routes (ivr_next/2).
   def run(%{op: :fax} = a, s) do
     {apps, fax} = FaxCall.start(a, s)
+    s = Trail.add(s, %{type: "fax", id: a.box_id})
     flow(apps, %{s | fax: fax, action: a})
   end
 
@@ -121,6 +127,7 @@ defmodule QPBX.Telephony.Call.Steps do
 
   def run(%{op: :conference} = a, s) do
     {apps, conf} = ConferenceFlow.start(a.room)
+    s = Trail.add(s, %{type: "conference", id: a.room.id, name: a.room.name})
     flow(member_name(s) ++ Rooms.place(apps, a.room, s.call.media), %{s | conf: conf, action: a})
   end
 
@@ -129,19 +136,27 @@ defmodule QPBX.Telephony.Call.Steps do
     for {app, arg} <- Paging.apps(legs, s.call.uuid, s.tenant_id, s.call.caller),
         do: Connection.execute(s.call.uuid, app, arg, Ecto.UUID.generate(), lock: true)
 
-    %{s | action: nil}
+    Trail.add(%{s | action: nil}, %{
+      type: "page",
+      numbers: legs |> Enum.flat_map(&Trail.callees/1) |> Enum.uniq()
+    })
   end
 
-  def run(%{op: :queue} = a, s), do: QPBX.Telephony.QueueFlow.start(a, s)
+  def run(%{op: :queue, queue: q} = a, s),
+    do: QPBX.Telephony.QueueFlow.start(a, Trail.add(s, %{type: "queue", id: q.id, name: q.name}))
 
   def run(%{op: :ivr} = a, s) do
     {apps, ivr} = IvrFlow.start(a, s.tenant_id)
+    s = Trail.add(s, %{type: "ivr", id: a.ivr.id, name: a.ivr.name})
     flow(apps, %{s | ivr: ivr, action: a})
   end
 
   def run(%{op: op} = a, s)
-      when op in [:toggle_time_condition, :feature, :agent, :pickup, :park, :retrieve],
-      do: Features.run_feature(a, s)
+      when op in [:toggle_time_condition, :feature, :agent],
+      do: Features.run_feature(a, Trail.add(s, %{type: "feature", number: s.call.destination}))
+
+  def run(%{op: op} = a, s) when op in [:pickup, :park, :retrieve],
+    do: Features.run_feature(a, s)
 
   # A dial to a carrier passes call admission first (once per destination number).
   def run(%{op: :dial, trunk_call: %{} = meta} = action, s) do
@@ -195,7 +210,7 @@ defmodule QPBX.Telephony.Call.Steps do
 
   # A message as early media (not answered: no call record as answered, no charge to an outside
   # caller), then the call is refused with `cause`.
-  defp say_unanswered(prompt, cause, s) do
+  defp say_unanswered(prompt, cause, s, rule \\ nil) do
     # sleep and playback are paced by the caller's audio: a phone that sends none would hold
     # the call; it ends after 20 seconds whatever happens.
     # The caller gets this cause, not the failed dial's SIP code (a phone's dead connection
@@ -210,7 +225,7 @@ defmodule QPBX.Telephony.Call.Steps do
         ],
         do: Connection.execute(s.call.uuid, app, arg, Ecto.UUID.generate(), lock: true)
 
-    %{s | action: nil}
+    Trail.add(%{s | action: nil}, %{type: "refused", cause: cause, name: rule})
   end
 
   @doc "Answers, says one prompt (a feature code's result) and hangs up."
@@ -268,6 +283,7 @@ defmodule QPBX.Telephony.Call.Steps do
   @doc "Dials (after waking a push app, if any), its phones as they are registered now."
   def dial(%{op: :dial} = action, s) do
     action = %{action | dial: Router.refresh_device_legs(action.dial)}
+    s = Trail.ringing(s, action)
 
     s =
       if action[:ext_number],
@@ -316,7 +332,7 @@ defmodule QPBX.Telephony.Call.Steps do
     s
   end
 
-  def after_dial(:cancelled, _action, s), do: s
+  def after_dial(:cancelled, _action, s), do: Trail.result(s, :cancelled)
 
   def after_dial(outcome, action, s) do
     # Not answered there: that extension's lamp goes off before the next step.
@@ -325,14 +341,16 @@ defmodule QPBX.Telephony.Call.Steps do
         do: lamp(s, action.ext_number, action.domain, s.call.caller, "recipient", "terminated"),
         else: s
 
-    run(Map.fetch!(action, outcome), s)
+    run(Map.fetch!(action, outcome), Trail.result(s, outcome))
   end
 
   @doc "The IVR's next step after its applications completed."
   def ivr_next(e, %{ivr: ivr, action: a} = s) do
     tenant = Cache.tenant(s.tenant_id)
+    next = IvrFlow.next(e, ivr, tenant)
+    s = key_pressed(s, e, next)
 
-    case IvrFlow.next(e, ivr, tenant) do
+    case next do
       {:apps, apps, ivr} ->
         flow(apps, %{s | ivr: ivr})
 
@@ -349,6 +367,15 @@ defmodule QPBX.Telephony.Call.Steps do
       Logger.error("call #{s.call.uuid}: IVR failed: #{Exception.message(err)}")
       run(%{op: :reject, cause: "NORMAL_TEMPORARY_FAILURE"}, %{s | ivr: nil})
   end
+
+  # A key, or none, follows each collection (not the menu's goodbye). A route with hops left over
+  # is the menu's own: nothing, or nothing right, was pressed.
+  defp key_pressed(s, %{"Application" => "play_and_get_digits"} = e, next) do
+    result = if match?({:route, _dest, 0}, next), do: "ok", else: "invalid"
+    Trail.add(s, %{type: "ivr_key", key: IvrFlow.pressed(e, s.ivr), result: result})
+  end
+
+  defp key_pressed(s, _e, _next), do: s
 
   # A ring group set to music: the caller hears the hold music instead of ringing, as early
   # media before an answer (ringback) or after one (transfer_ringback, e.g. after an IVR).

@@ -7,6 +7,7 @@ defmodule QPBX.Telephony.Destinations do
   or missing destination refuses the call (unallocated number).
   """
   alias QPBX.Telephony.{Cache, Router}
+  alias QPBX.Telephony.Call.Trail
 
   @doc """
   `dest`: `%{type, id, number}`; `caller` as in `Router`; `hops`: forwards so far (loops stop
@@ -36,13 +37,14 @@ defmodule QPBX.Telephony.Destinations do
           do: %{type: tc.open_type, id: tc.open_id, number: tc.open_number},
           else: %{type: tc.closed_type, id: tc.closed_id, number: tc.closed_number}
 
-      route(
-        dest,
-        caller,
-        ctx,
-        hops + 1,
-        shown
-      )
+      step = %{
+        type: "time_condition",
+        id: tc.id,
+        name: tc.name,
+        result: if(open, do: "open", else: "closed")
+      }
+
+      dest |> route(caller, ctx, hops + 1, shown) |> Trail.via(step)
     else
       false -> Router.reject("NO_ANSWER")
       nil -> Router.reject("UNALLOCATED_NUMBER")

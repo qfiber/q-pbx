@@ -27,6 +27,7 @@ defmodule QPBX.Telephony.Router do
     ]
 
   alias QPBX.Core.Numbers
+  alias QPBX.Telephony.Call.Trail
   alias QPBX.Telephony.{Destinations, Paging}
   alias QPBX.Telephony.Router.{Carrier, Extensions, Helpers}
 
@@ -228,13 +229,14 @@ defmodule QPBX.Telephony.Router do
       %{} = did ->
         main = Carrier.main_did(did, ctx)
 
-        Destinations.route(
-          Destinations.of_did(main),
+        Destinations.of_did(main)
+        |> Destinations.route(
           %{caller | number: caller.external || caller.number},
           company(ctx),
           hops,
           Map.get(main, :number)
         )
+        |> Trail.via(%{type: "number", number: e164})
 
       nil ->
         outbound(e164, caller, ctx)

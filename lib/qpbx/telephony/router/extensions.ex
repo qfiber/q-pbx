@@ -5,6 +5,7 @@ defmodule QPBX.Telephony.Router.Extensions do
   import QPBX.Telephony.Router.Helpers
   alias QPBX.Core.Numbers
   alias QPBX.Telephony.{Cache, Destinations, DeviceFamilies, Router}
+  alias QPBX.Telephony.Call.Trail
 
   @max_hops 5
 
@@ -39,18 +40,21 @@ defmodule QPBX.Telephony.Router.Extensions do
 
     cond do
       ext.forward_always ->
-        forward(ext.forward_always, caller, ctx, hops + 1, reject("NO_ROUTE_DESTINATION"))
+        forward(ext, :always, caller, ctx, hops + 1, reject("NO_ROUTE_DESTINATION"))
 
       ext.dnd ->
-        on_busy(ext, caller, ctx, hops)
+        ext |> on_busy(caller, ctx, hops) |> unavailable(ext, "dnd")
 
       not ext.call_waiting and MapSet.member?(ctx.in_use, ext.id) ->
-        on_busy(ext, caller, ctx, hops)
+        ext |> on_busy(caller, ctx, hops) |> unavailable(ext, "on_call")
 
       true ->
         ring_devices(ext, caller, t, ctx, hops)
     end
   end
+
+  defp unavailable(action, ext, reason),
+    do: Trail.via(action, %{type: "unavailable", number: ext.number, reason: reason})
 
   defp ring_devices(ext, caller, t, ctx, hops) do
     no_answer = after_no_answer(ext, caller, ctx, hops)
@@ -83,7 +87,8 @@ defmodule QPBX.Telephony.Router.Extensions do
       if ext.forward_no_answer,
         do:
           forward(
-            ext.forward_no_answer,
+            ext,
+            :no_answer,
             caller,
             ctx,
             hops + 1,
@@ -116,7 +121,8 @@ defmodule QPBX.Telephony.Router.Extensions do
     if ext.forward_busy,
       do:
         forward(
-          ext.forward_busy,
+          ext,
+          :busy,
           caller,
           ctx,
           hops + 1,
@@ -126,10 +132,33 @@ defmodule QPBX.Telephony.Router.Extensions do
   end
 
   # A forwarding target: an extension (with its own features) or an outside number.
-  defp forward(target, caller, %{tenant: t} = ctx, hops, otherwise) do
+  # `otherwise` when it is not taken (a loop, a dial rule, a target that is gone).
+  defp forward(ext, reason, caller, ctx, hops, otherwise) do
+    target =
+      case reason do
+        :always -> ext.forward_always
+        :busy -> ext.forward_busy
+        :no_answer -> ext.forward_no_answer
+      end
+
+    case forward_to(target, caller, ctx, hops) do
+      nil ->
+        otherwise
+
+      action ->
+        Trail.via(action, %{
+          type: "forward",
+          number: ext.number,
+          to: target,
+          reason: to_string(reason)
+        })
+    end
+  end
+
+  defp forward_to(target, caller, %{tenant: t} = ctx, hops) do
     cond do
       hops >= @max_hops ->
-        otherwise
+        nil
 
       ext = extension(t, target) ->
         ring_extension(ext, caller, ctx, hops)
@@ -138,12 +167,12 @@ defmodule QPBX.Telephony.Router.Extensions do
         # Out to the carrier: the tenant's number is shown (carriers refuse foreign caller IDs).
         # A forward the dial rules block is not taken: the call goes on as if there were none.
         case Router.outbound(target, %{caller | external: caller.external || first_did(t)}, ctx) do
-          %{dial_rule: _} -> otherwise
+          %{dial_rule: _} -> nil
           action -> action
         end
 
       true ->
-        otherwise
+        nil
     end
   end
 

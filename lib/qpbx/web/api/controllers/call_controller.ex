@@ -54,7 +54,7 @@ defmodule QPBX.Web.Api.CallController do
     do:
       op(
         "Calls",
-        "A call's diagnosis: its legs with their audio, the parties and every SIP message (format json, text or pcap)",
+        "A call's diagnosis: the path it took, its legs with their audio, the parties and every SIP message (format json, text or pcap)",
         "read",
         :tenant,
         params: [
@@ -71,6 +71,12 @@ defmodule QPBX.Web.Api.CallController do
               type: "array",
               description:
                 "What went wrong, most serious first: level problem, warning or info; key; a plain-language explanation",
+              items: %{type: "object"}
+            },
+            path: %{
+              type: "array",
+              description:
+                "The steps the call took, in order: at, type (number, time_condition, ivr, ivr_key, ring_group, queue, ring, forward, transfer, voicemail, ...), what that type says (name, number, numbers, result, by) and text, the step in words. Empty for calls from before paths were kept",
               items: %{type: "object"}
             },
             legs: %{type: "array", items: %{type: "object"}},
@@ -132,9 +138,13 @@ defmodule QPBX.Web.Api.CallController do
           do: %{
             level: h.level,
             key: h.key,
-            explanation:
-              QPBX.Web.DiagnosisText.text(h) |> String.replace(~r/[\x{2068}\x{2069}]/u, "")
+            explanation: h |> QPBX.Web.DiagnosisText.text() |> plain()
           }
+        ),
+      path:
+        for(
+          step <- tr.path,
+          do: Map.put(step, "text", step |> QPBX.Web.CallPathParts.text() |> plain())
         ),
       legs:
         for(
@@ -165,6 +175,9 @@ defmodule QPBX.Web.Api.CallController do
         )
     }
   end
+
+  # Without the marks that keep numbers readable inside right-to-left text.
+  defp plain(text), do: String.replace(text, ~r/[\x{2066}\x{2068}\x{2069}]/u, "")
 
   def index(conn, params) do
     keyset_paged(conn, params, :started_at, fn limit, before ->

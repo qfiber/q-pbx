@@ -12,13 +12,13 @@ defmodule QPBX.Telephony.Traces do
   import Ecto.Query
   alias QPBX.Core.Scope
   alias QPBX.Repo
-  alias QPBX.Telephony.{Cache, Cdr, Diagnosis}
+  alias QPBX.Telephony.{Cache, CallPath, Cdr, Diagnosis}
   alias QPBX.Telephony.Trace.{Pcap, SipMessage}
 
   @default_days 7
 
   @doc """
-  A call's trace: `%{call_id, legs, messages, lanes, rows}` or nil when the tenant has no such
+  A call's trace: `%{call_id, legs, path, messages, lanes, rows}` or nil when the tenant has no such
   call (or its record is not in yet: records are written when a call ends).
   """
   def for_call(%Scope{} = scope, call_uuid) do
@@ -28,7 +28,7 @@ defmodule QPBX.Telephony.Traces do
       view = if scope.kind == :platform, do: :platform, else: :tenant
       messages = messages(scope, legs, ids)
       ladder = ladder(messages, legs, view)
-      Map.merge(%{call_id: uuid, legs: legs, view: view}, ladder)
+      Map.merge(%{call_id: uuid, legs: legs, view: view, path: path(scope, legs, uuid)}, ladder)
     else
       _ -> nil
     end
@@ -46,6 +46,19 @@ defmodule QPBX.Telephony.Traces do
 
   defp legs(%Scope{kind: :platform}, uuid),
     do: Repo.all(from c in Cdr, where: c.call_uuid == ^uuid, order_by: [c.leg, c.started_at])
+
+  # The steps the call took (`QPBX.Telephony.Call.Trail`), of the tenant its legs are; none for a
+  # call from before they were kept, or one the app did not see end.
+  defp path(scope, legs, uuid) do
+    tenants = for %{tenant_id: tid} when is_binary(tid) <- legs, uniq: true, do: tid
+
+    query =
+      from p in CallPath,
+        where: p.call_uuid == ^uuid and p.tenant_id in ^tenants,
+        select: p.steps
+
+    Scope.run(scope, fn -> Repo.one(query) end) || []
+  end
 
   defp messages(_scope, _legs, []), do: []
 

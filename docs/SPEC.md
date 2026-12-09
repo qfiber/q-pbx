@@ -640,6 +640,7 @@ The model is organized into Phoenix contexts; every table except the platform on
 | Accounts | `users`, `user_roles`, `api_keys`, `audit_logs` | Role per tenant; API key stores hash, scopes, expiry, last used |
 | Telephony | `extensions`, `devices`, `sip_credentials`, `dids`, `trunks`, `outbound_routes`, `route_trunks`, `emergency_routes` | `devices` has `mac`, `model`, `template_id`, `push_platform, push_token`; `trunks` has `fax_mode` (t38, t38\_passthrough, g711) |
 | Routing | `ivrs`, `ivr_options`, `time_conditions`, `schedules`, `holidays`, `ring_groups`, `ring_group_members` | Each option and fallback uses `destination_type` + `destination_id` |
+| Call paths | `call_paths` | The steps each call took, one row per call |
 | Queues | `queues`, `queue_agents`, `agent_sessions`, `queue_calls` | Agent state and pause reasons; `queue_calls` feeds wait and abandon stats |
 | Media | `prompts`, `moh_classes`, `recordings`, `recording_policies` | Files go through the storage layer; tables store the file key, duration, size, retention date |
 | Voicemail | `mailboxes`, `voicemails`, `greetings` | Read/unread, folder, email recipients |
