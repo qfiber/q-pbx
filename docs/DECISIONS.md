@@ -2,6 +2,21 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-09: A page is a small conference that calls the phones; intercom is `*47`, paging one phone `*48`
+
+What: #39. A page puts the caller in a conference of their own (`page-<call id>`) which calls every
+phone, muted, with a `Call-Info` header asking it to answer. Only devices of the kind desk phone
+are paged. The two-way intercom is an ordinary dial with the same header, without forwarding or
+voicemail. Both are feature codes followed by the extension.
+Why: one voice to many phones is what a conference does, and FreeSWITCH calls the phones itself, so
+there is nothing to follow or clean up: the page ends with its caller. An app on a mobile would
+ring as if for a call, and a fax adapter would answer.
+Do not disturb refuses both, because an intercom opens the called phone's microphone with nobody
+touching it.
+Rejected: `*80`, FreePBX's intercom code (our `*8` picks up a ringing call, and one code may not
+begin another); multicast paging (does not cross an office's router from a cloud server); a list
+of paging-group members in its own table (an array, as outside dialling groups have).
+
 ## 2026-12-09: The estimated wait is the queue's average call times the place in line
 
 `Queues` keeps a moving average of the length of each queue's calls and estimates a wait as

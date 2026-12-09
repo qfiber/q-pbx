@@ -4,7 +4,7 @@ defmodule QPBX.Core.FeatureCodes do
   habits carry over; a tenant admin may change any of them (only changes are stored). Codes are
   `*` or `#` then digits or `*`, 2 to 6 characters; one code may not begin another (the PBX could
   not tell `*7` from `*72...`). Features marked `:suffix` take digits after the code (a number
-  to forward to, an extension to pick up, a time condition's code, a pause's reason).
+  to forward to, an extension to pick up or speak to, a time condition's code, a pause's reason).
   """
   import Ecto.Query
   alias QPBX.Core.{Changes, FeatureCode, Scope}
@@ -27,7 +27,9 @@ defmodule QPBX.Core.FeatureCodes do
     {"pickup", "**", true},
     {"office_closed", "*28", true},
     {"agent_login", "*45", true},
-    {"agent_pause", "*46", true}
+    {"agent_pause", "*46", true},
+    {"intercom", "*47", true},
+    {"page", "*48", true}
   ]
 
   @names Enum.map(@features, &elem(&1, 0))

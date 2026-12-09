@@ -46,6 +46,7 @@ defmodule QPBX.Core do
       Conference,
       Queue,
       Queue.Member,
+      PagingGroup,
       TimeCondition,
       TimeCondition.Rule,
       Ivr,
@@ -111,6 +112,23 @@ defmodule QPBX.Core do
   defdelegate agent_tenant_ids(), to: QPBX.Core.Agents, as: :tenant_ids
   defdelegate agent_statuses(), to: QPBX.Core.AgentSession, as: :statuses
   defdelegate agent_pause_reasons(), to: QPBX.Core.AgentSession, as: :reasons
+
+  ## Paging groups (QPBX.Core.PagingGroups)
+
+  defdelegate list_paging_groups(scope), to: QPBX.Core.PagingGroups, as: :list
+  defdelegate get_paging_group!(scope, id), to: QPBX.Core.PagingGroups, as: :get!
+
+  defdelegate change_paging_group(group \\ %QPBX.Core.PagingGroup{}, attrs \\ %{}),
+    to: QPBX.Core.PagingGroups,
+    as: :change
+
+  defdelegate create_paging_group(scope, attrs, actor), to: QPBX.Core.PagingGroups, as: :create
+
+  defdelegate update_paging_group(scope, group, attrs, actor),
+    to: QPBX.Core.PagingGroups,
+    as: :update
+
+  defdelegate delete_paging_group(scope, group, actor), to: QPBX.Core.PagingGroups, as: :delete
 
   ## Conference rooms (QPBX.Core.Conferences)
 

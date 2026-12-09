@@ -111,6 +111,10 @@ defmodule QPBX.Web.Api.ParityTest do
       "save" => "POST /v1/queues",
       "delete" => "DELETE /v1/queues/:id"
     },
+    "tenant/paging_groups_live" => %{
+      "save" => "POST /v1/paging-groups",
+      "delete" => "DELETE /v1/paging-groups/:id"
+    },
     "tenant/agent_status" => %{"set" => "PATCH /v1/agents/:id"},
     "tenant/ring_groups_live" => %{
       "save" => "POST /v1/ring-groups",

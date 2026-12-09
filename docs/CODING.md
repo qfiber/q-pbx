@@ -130,7 +130,7 @@ here in the same change.
 | --- | --- |
 | Tenant transaction under RLS | `Core.Scope.run/2` |
 | Audited insert, update, save, delete; announce a change | `Core.Changes` |
-| An id a tenant typed is that tenant's row | `Core.Owned.validate/5`, `owned?/3` |
+| An id a tenant typed is that tenant's row | `Core.Owned.validate/5`, `owned?/3`; a list of extensions: `extensions/4` |
 | When a day starts in a time zone | `Core.LocalDay.start/2` |
 | An email address; a short number (extension, group, parking) | `Core.Formats` |
 | Audit entry by hand | `Core.Audit` |

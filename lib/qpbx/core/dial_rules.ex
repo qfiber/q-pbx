@@ -99,19 +99,7 @@ defmodule QPBX.Core.DialRules do
     scope
     |> Scope.run(fn ->
       ids = Ecto.Changeset.get_field(cs, :extension_ids)
-
-      known =
-        Repo.all(from e in Extension, where: e.tenant_id == ^tid and e.id in ^ids, select: e.id)
-
-      cs =
-        if length(known) == length(ids),
-          do: cs,
-          else:
-            Ecto.Changeset.add_error(
-              cs,
-              :extension_ids,
-              "has an extension that is not this organization's"
-            )
+      cs = Owned.extensions(cs, :extension_ids, ids, tid)
 
       with {:ok, group} <- Repo.insert_or_update(cs) do
         leave_others(tid, group)

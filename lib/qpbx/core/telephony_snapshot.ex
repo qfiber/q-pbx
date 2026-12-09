@@ -61,6 +61,8 @@ defmodule QPBX.Core.TelephonySnapshot do
             conferences:
               Repo.all(from c in QPBX.Core.Conference, where: c.tenant_id == ^tenant_id),
             queues: Repo.all(from q in QPBX.Core.Queue, where: q.tenant_id == ^tenant_id),
+            paging_groups:
+              Repo.all(from g in QPBX.Core.PagingGroup, where: g.tenant_id == ^tenant_id),
             agents_out: QPBX.Core.Agents.unavailable(tenant_id),
             time_conditions: Repo.all(from c in TimeCondition, where: c.tenant_id == ^tenant_id),
             holidays: Repo.all(from h in Holiday, where: h.tenant_id == ^tenant_id),

@@ -5,7 +5,7 @@ defmodule QPBX.Core.RingGroups do
   Changes announce `ConfigChanged` so call control uses them on the next call.
   """
   import Ecto.Query
-  alias QPBX.Core.{Changes, Dialable, Extension, RingGroup, Scope}
+  alias QPBX.Core.{Changes, Dialable, Owned, RingGroup, Scope}
   alias QPBX.Repo
 
   def list(%Scope{kind: :tenant, tenant_id: tid} = scope),
@@ -62,14 +62,9 @@ defmodule QPBX.Core.RingGroups do
       for m <- Ecto.Changeset.get_field(cs, :members) || [],
           m.type == "extension",
           m.extension_id,
+          uniq: true,
           do: m.extension_id
 
-    known =
-      Repo.all(from e in Extension, where: e.tenant_id == ^tid and e.id in ^ids, select: e.id)
-
-    if Enum.all?(ids, &(&1 in known)),
-      do: cs,
-      else:
-        Ecto.Changeset.add_error(cs, :members, "has an extension that is not this organization's")
+    Owned.extensions(cs, :members, ids, tid)
   end
 end

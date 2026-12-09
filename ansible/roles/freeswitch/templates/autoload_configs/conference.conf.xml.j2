@@ -28,5 +28,14 @@
       <!-- Heard while waiting for the moderator: the notice, then 10 s of silence, again. -->
       <param name="moh-sound" value="file_string://conference/conf-conference_will_start_shortly.wav!silence_stream://10000"/>
     </profile>
+    <!-- A page (#39): the caller's own conference, its phones called by it. No sounds of its own. -->
+    <profile name="page">
+      <param name="rate" value="16000"/>
+      <param name="interval" value="20"/>
+      <param name="energy-level" value="0"/>
+      <param name="comfort-noise" value="true"/>
+      <param name="sound-prefix" value="$${sound_prefix}"/>
+      <param name="caller-controls" value="none"/>
+    </profile>
   </profiles>
 </configuration>

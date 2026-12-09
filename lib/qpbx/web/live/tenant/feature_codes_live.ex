@@ -38,7 +38,8 @@ defmodule QPBX.Web.Tenant.FeatureCodesLive do
           forward_no_answer_off)},
       {gettext("Pickup"), ~w(pickup_any pickup)},
       {gettext("Time conditions"), ~w(office_closed)},
-      {gettext("Queues"), ~w(agent_login agent_pause)}
+      {gettext("Queues"), ~w(agent_login agent_pause)},
+      {gettext("Speaking through a phone"), ~w(intercom page)}
     ]
   end
 
@@ -63,6 +64,12 @@ defmodule QPBX.Web.Tenant.FeatureCodesLive do
       gettext(
         "Queue agent: pause or go on; a digit after it gives the reason (1 break, 2 lunch, 3 meeting, 4 training, 5 other)"
       )
+
+  def label("intercom"),
+    do: gettext("Intercom, then an extension: its phone answers by itself, both ways")
+
+  def label("page"),
+    do: gettext("Announce, then an extension: its desk phone speaks, one way")
 
   def label(other), do: other
 

@@ -6,7 +6,7 @@ defmodule QPBX.Core.Queues do
   the next call.
   """
   import Ecto.Query
-  alias QPBX.Core.{Changes, Dialable, Extension, Queue, Scope, Tenant}
+  alias QPBX.Core.{Changes, Dialable, Owned, Queue, Scope, Tenant}
   alias QPBX.Repo
 
   def list(%Scope{kind: :tenant, tenant_id: tid} = scope),
@@ -55,15 +55,12 @@ defmodule QPBX.Core.Queues do
   # Every agent is one of the tenant's extensions.
   defp own_members(cs, tid) do
     ids =
-      for m <- Ecto.Changeset.get_field(cs, :members) || [], m.extension_id, do: m.extension_id
+      for m <- Ecto.Changeset.get_field(cs, :members) || [],
+          m.extension_id,
+          uniq: true,
+          do: m.extension_id
 
-    known =
-      Repo.all(from e in Extension, where: e.tenant_id == ^tid and e.id in ^ids, select: e.id)
-
-    if Enum.all?(ids, &(&1 in known)),
-      do: cs,
-      else:
-        Ecto.Changeset.add_error(cs, :members, "has an extension that is not this organization's")
+    Owned.extensions(cs, :members, ids, tid)
   end
 
   defp within_limit(tenant, cs) do

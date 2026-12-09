@@ -35,6 +35,8 @@ number, the participants' and moderator PINs, never shown, "No PIN" to drop one,
 the moderator; a room is a destination in every picker and the call-flow editor; a saved room's
 page lists who is in it now with mute, remove, lock and record, `ConferenceNow`, refreshed by
 `ConferenceEvent`),
+`/app/paging-groups`, `/app/paging-groups/new`, `/app/paging-groups/:id` (`PagingGroupsLive`: name,
+number, the extensions whose desk phones speak),
 `/app/queues`, `/app/queues/new`, `/app/queues/:id` (`QueuesLive`: name, number, which agent is
 offered a call, the offer's ring time, the longest wait, the rest after a call, the agents in
 order, where callers go after the longest wait; a queue is a destination in every picker, and
@@ -139,6 +141,8 @@ them. A device's SIP password is shown once, after creation or reset.
   `calls`): `GET /v1/conferences/:id/live` (members, locked, recording), `POST
   /v1/conferences/:id/actions` (`action`: mute, unmute, kick with `member_id`; lock, unlock,
   record, stop_recording; 422 `not_live`, `no_member`, `not_in_plan`, `bad_action`).
+- Paging groups: `GET/POST /v1/paging-groups`, `GET/PATCH/DELETE /v1/paging-groups/:id`
+  (`extension_ids` given replace the saved list).
 - Queue reports: `GET /v1/queues/report` (scope `read`; `from`, `to`, `queue_id`: `total`,
   `queues`, `days`, `hours`, `agents`).
 - Queues: `GET/POST /v1/queues`, `GET/PATCH/DELETE /v1/queues/:id` (agents in order; a list

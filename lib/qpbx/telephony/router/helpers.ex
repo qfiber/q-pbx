@@ -17,9 +17,15 @@ defmodule QPBX.Telephony.Router.Helpers do
   def queue(t, number),
     do: number && Enum.find(Map.get(t, :queues, []), &(&1.number == number))
 
-  # What a short number dials in the tenant: an extension, ring group, conference room or queue.
+  def paging_group(t, number),
+    do: number && Enum.find(Map.get(t, :paging_groups, []), &(&1.number == number))
+
+  # What a short number dials in the tenant: an extension, ring group, conference room, queue or
+  # paging group.
   def dialable(t, number),
-    do: extension(t, number) || ring_group(t, number) || conference(t, number) || queue(t, number)
+    do:
+      extension(t, number) || ring_group(t, number) || conference(t, number) || queue(t, number) ||
+        paging_group(t, number)
 
   def outside_caller_id(ext, t), do: ext.external_caller_id || first_did(t)
 

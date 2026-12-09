@@ -283,6 +283,18 @@ phone dialling a room's number) becomes `%{op: :conference, room: room}`; `queue
 dialling its number) `%{op: :queue, queue: q, caller: caller, overflow: <action>}`
 (`Destinations.queue/4`). A short number's target: `Router.dialable/2`.
 
+**Paging and intercom (`Paging`, #39):** a paging group's number, or feature code `page` (`*48`)
+and an extension, becomes `%{op: :page, legs: dial_strings}`: the caller is answered and joins
+`page-<call id>@page`, a conference of its own that calls every desk phone (`conference_set_auto_outcall`,
+`outcall_flags=mute`, 10 s), and hears a beep when it may speak; it ends with the caller. Nothing
+follows it, so the call process has no further step. The phones' legs carry the caller's
+`originating_leg_uuid`, which makes them legs of the page in the call records. `intercom` (`*47`) and
+an extension is a plain `:dial` to its devices without forwarding or voicemail. Both send
+`Call-Info: <sip:domain>;answer-after=0`, on which the phone answers by itself. Busy
+(`USER_BUSY`) when nobody is left to call: do not disturb, on a call, the caller itself, no desk
+phone. `Features` only returns `{:intercom | :page, number}`; the router, which knows the
+caller, plans it. The `page` conference profile is in the `freeswitch` role.
+
 **Call queues (`Queues`, `QueueFlow`, #34):** `Queues` is one process on the cell's leader
 (`control_children/0`) holding every queue's waiting callers (first come, first served) and
 every agent's state (offered, on a queue call, resting until, unreachable until, free since,

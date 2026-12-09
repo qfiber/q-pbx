@@ -11,7 +11,9 @@ defmodule QPBX.Telephony.Features do
     * `office_closed<code>`: a time condition's "closed now";
     * `agent_login` and `agent_pause<reason digit>`: `%{op: :agent, what: what, for: number}`, a
       queue agent logging in or out, or pausing. Either with the agent's own number after it
-      (`for`) does the same: the name of its lamp, so a phone's key both shows and switches.
+      (`for`) does the same: the name of its lamp, so a phone's key both shows and switches;
+    * `intercom<extension>` and `page<extension>`: `{:intercom | :page, number}`, for the router
+      (`QPBX.Telephony.Paging`: it needs the caller).
 
   Not a feature code: nil. A code with a wrong suffix: refused as unallocated.
   """
@@ -108,6 +110,8 @@ defmodule QPBX.Telephony.Features do
 
   defp action("agent_pause", rest, _), do: %{op: :agent, what: {:pause, nil}, for: rest}
 
+  defp action("intercom", rest, _), do: {:intercom, rest}
+  defp action("page", rest, _), do: {:page, rest}
   defp action(_, _, _), do: nil
 
   # "forward_busy_on" -> {"forward_busy", "on"}

@@ -33,6 +33,7 @@ for {n, name} <- [{"101", "Reception"}, {"102", "Dr. Cohen"}, {"103", "Billing"}
 {:ok, q} = QPBX.Core.create_queue(s, %{name: "Front desk", number: "600", members: for(e <- Enum.take(exts, 3), do: %{extension_id: e.id})}, a)
 {:ok, _} = QPBX.Core.set_agent_status(s, Enum.at(exts, 1).id, %{status: "paused", reason: "lunch"}, a)
 {:ok, _} = QPBX.Core.set_agent_status(s, Enum.at(exts, 2).id, %{status: "logged_out"}, a)
+{:ok, pg} = QPBX.Core.create_paging_group(s, %{name: "Whole clinic", number: "700", extension_ids: Enum.map(exts, & &1.id)}, a)
 {:ok, g} = QPBX.Core.create_dial_group(s, %{name: "Managers", extension_ids: [e101.id]}, a)
 {:ok, _} = QPBX.Core.create_dial_rule(s, %{target_type: "group", target_id: g.id, pattern: "00.", action: "allow", name: "Abroad"}, a)
 # A finished call with its SIP messages, for the diagnosis page (as Kamailio would mirror them).
@@ -56,7 +57,7 @@ for d <- 0..13, h <- [8, 9, 9, 10, 11, 13, 14, 16], n <- 1..rem(d * h + h, 5)//1
     left_at: DateTime.add(at, 4 + rem(h * n, 40)), outcome: outcome, agent_extension_id: agent || nil, wrapup_seconds: agent && 10 || nil,
     missed: if(rem(h + n, 4) == 0, do: [Enum.at(exts, 1).id], else: [])})
 end
-IO.puts("JSON" <> Jason.encode!(%{email: u.email, tenant: t.id, call: call, queue: q.id}))`);
+IO.puts("JSON" <> Jason.encode!(%{email: u.email, tenant: t.id, call: call, queue: q.id, paging: pg.id}))`);
 const adminLink = ssh(`sudo /usr/local/sbin/qpbx eval 'QPBX.Release.create_platform_admin("shots-${run}@${domain}", "Sam Ops")'`).trim().split("\n").pop();
 const userLink = ssh(`sudo /usr/local/sbin/qpbx eval 'QPBX.Release.setup_link("${S.email}")'`).trim().split("\n").pop();
 
@@ -106,9 +107,9 @@ try {
   }
 
   const user = await signIn(userLink);
-  for (const path of ["/app", "/app/extensions", "/app/users", "/app/me", "/app/queues", `/app/queues/${S.queue}`, `/app/queues/${S.queue}/live`, "/app/queues/reports?from=&to=", "/app/routes", "/app/dial-rules", "/app/live-calls", "/app/calls", `/app/calls/${S.call}`, "/app/api-keys", "/app/account"]) {
+  for (const path of ["/app", "/app/extensions", "/app/users", "/app/me", "/app/queues", `/app/queues/${S.queue}`, `/app/queues/${S.queue}/live`, "/app/queues/reports?from=&to=", "/app/paging-groups", `/app/paging-groups/${S.paging}`, "/app/routes", "/app/dial-rules", "/app/live-calls", "/app/calls", `/app/calls/${S.call}`, "/app/api-keys", "/app/account"]) {
     await user.goto(base + path, { waitUntil: "networkidle0" });
-    const name = "tenant" + path.replace("/app", "").replace(/\?.*/, "").replace(S.queue, "one").replace(/\//g, "-");
+    const name = "tenant" + path.replace("/app", "").replace(/\?.*/, "").replace(S.queue, "one").replace(S.paging, "one").replace(/\//g, "-");
     await snap(user, name, "desktop", "light");
     await snap(user, name, "phone", "light");
   }

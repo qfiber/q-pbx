@@ -13,15 +13,18 @@ Commands:
   {"cmd": "unregister", "name": N}                REGISTER with Expires: 0
   {"cmd": "register", "name": N}                  REGISTER again (same address and port)
   {"cmd": "answer", "name": N}                    answers the calls ringing on N (mode ring)
-  {"cmd": "mode", "name": N, "mode": M}          M: answer | busy | ring | 503 | silent | answer_bye
+  {"cmd": "mode", "name": N, "mode": M}          M: answer | busy | ring | 503 | silent | answer_bye | auto
                                                  (silent: answers nothing, a lost NAT mapping;
-                                                 answer_bye: answers, hangs up 2 s later)
+                                                 answer_bye: answers, hangs up 2 s later;
+                                                 auto: answers when Call-Info asks for it, else rings)
   {"cmd": "call", "from": N, "to": NUMBER, "hold": bool, "wait": SECONDS}
   {"cmd": "bye", "dialog": ID}
   {"cmd": "seen", "name": N}                     INVITEs received since the last "seen"
   {"cmd": "subscribe", "from": N, "target": EXT, "event": dialog|presence|message-summary}
   {"cmd": "notifies", "name": N}                 NOTIFYs received (event, state) since the last call
   {"cmd": "audio", "dialog": ID, "seconds": S}   sends a 400 Hz tone (PCMU) on an answered call
+                                                 (ID of a call N answered: N)
+  {"cmd": "heard", "name": N}                    loud RTP packets (20 ms each) N got since the last "heard"
   {"cmd": "dtmf", "dialog": ID, "digits": "12#"} sends keypad digits (RFC 4733 telephone-events)
 """
 import hashlib
@@ -171,13 +174,16 @@ class Endpoint(threading.Thread):
             self.reply(msg, addr, 486, "Busy Here")
         elif self.mode == "503":
             self.reply(msg, addr, 503, "Service Unavailable")
-        elif self.mode == "ring":
+        elif self.mode == "ring" or (self.mode == "auto" and "answer-after=0" not in (hdr(msg, "Call-Info") or "")):
             self.reply(msg, addr, 180, "Ringing", f"Contact: <sip:{self.name}@{self.ip}:{self.port}>\r\n")
             self.ringing[hdr(msg, "Call-ID")] = msg
             self.ring_addr = addr
         else:
             self.reply(msg, addr, 180, "Ringing", f"Contact: <sip:{self.name}@{self.ip}:{self.port}>\r\n")
             self.reply(msg, addr, 200, "OK", f"Contact: <sip:{self.name}@{self.ip}:{self.port}>\r\n", sdp(self.ip, self.rtp.getsockname()[1]))
+            c_ip, m_port = re.search(r"^c=IN IP4 (\S+)", msg, re.M), re.search(r"^m=audio (\d+)", msg, re.M)
+            if c_ip and m_port:
+                media[self.name] = Rtp(self.rtp, (c_ip.group(1), int(m_port.group(1))))
             if self.mode == "answer_bye":
                 threading.Timer(2, self.bye_incoming, (msg, addr)).start()
 
@@ -189,6 +195,19 @@ class Endpoint(threading.Thread):
         self.send(f"BYE {uri} SIP/2.0\r\nVia: SIP/2.0/UDP {self.ip}:{self.port};rport;branch=z9hG4bK{rnd(48)}\r\n"
                   f"Max-Forwards: 70\r\nFrom: {to}\r\nTo: {hdr(inv, 'From')}\r\nCall-ID: {hdr(inv, 'Call-ID')}\r\n"
                   f"CSeq: 1 BYE\r\n{routes}Content-Length: 0\r\n\r\n", addr)
+
+    def heard(self):
+        """Loud packets waiting on the RTP socket (PCMU or PCMA), read and dropped."""
+        loud = 0
+        while True:
+            try:
+                data = self.rtp.recv(2048, socket.MSG_DONTWAIT)
+            except BlockingIOError:
+                return loud
+            # The exponent bits of G.711: 5 and up is louder than about a tenth of full scale.
+            flip = {0: 0xFF, 8: 0x55}.get(data[1] & 0x7F)
+            if flip is not None and sum((b ^ flip) >> 4 & 7 >= 5 for b in data[12:]) > 40:
+                loud += 1
 
     # Outgoing requests: wait for the final response to this transaction.
     def final(self, call_id, cseq, wait):
@@ -349,6 +368,8 @@ def handle(c):
         e = endpoints[c["name"]]
         n, e.notifies = e.notifies, []
         return {"notifies": n}
+    if cmd == "heard":
+        return {"heard": endpoints[c["name"]].heard()}
     if cmd == "seen":
         e = endpoints[c["name"]]
         seen, e.seen = e.seen, []

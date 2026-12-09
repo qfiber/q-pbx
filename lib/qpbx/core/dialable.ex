@@ -1,17 +1,23 @@
 defmodule QPBX.Core.Dialable do
   @moduledoc """
-  Short numbers a phone can dial inside a tenant: extensions, ring groups, conference rooms, queues and
-  call parking's numbers share one space, so a number belongs to one of them only.
+  Short numbers a phone can dial inside a tenant: extensions, ring groups, conference rooms, queues,
+  paging groups and call parking's numbers share one space, so a number belongs to one of them only.
   """
   import Ecto.Query
-  alias QPBX.Core.{Conference, Extension, Queue, RingGroup}
+  alias QPBX.Core.{Conference, Extension, PagingGroup, Queue, RingGroup}
   alias QPBX.Repo
 
-  @kinds [extension: Extension, ring_group: RingGroup, conference: Conference, queue: Queue]
+  @kinds [
+    extension: Extension,
+    ring_group: RingGroup,
+    conference: Conference,
+    queue: Queue,
+    paging_group: PagingGroup
+  ]
 
   @doc """
   Adds an error to `field` when its number belongs to another kind in the tenant (`kind`:
-  `:extension`, `:ring_group`, `:conference` or `:queue`) or to call parking. Two of the same kind are
+  `:extension`, `:ring_group`, `:conference`, `:queue` or `:paging_group`) or to call parking. Two of the same kind are
   kept apart by their table's unique index.
   """
   def free(cs, tid, field, kind) do
@@ -26,7 +32,7 @@ defmodule QPBX.Core.Dialable do
     end
   end
 
-  @doc "Which of `numbers` an extension, ring group, conference room or queue of the tenant has."
+  @doc "Which of `numbers` an extension, ring group, conference room, queue or paging group of the tenant has."
   @spec used(binary(), [String.t()]) :: [String.t()]
   def used(tid, numbers) do
     Enum.flat_map(@kinds, fn {_, schema} ->

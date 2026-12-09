@@ -10,7 +10,8 @@ defmodule QPBX.Telephony.Router do
       the extension's mailbox takes a message (`otherwise` when it has none);
     * feature codes (`QPBX.Telephony.Features`, the tenant's codes): `%{op: :voicemail_menu}`,
       `%{op: :feature, change: {field, value}}`, `%{op: :pickup, ext_id}`,
-      `%{op: :toggle_time_condition, code: n}`, `%{op: :agent, what, for}`, the echo test.
+      `%{op: :toggle_time_condition, code: n}`, `%{op: :agent, what, for}`, the echo test;
+    * `%{op: :page, legs: dial_strings}`: one way to desk phones (`QPBX.Telephony.Paging`).
 
   Covered: phone to extension (all its devices ring), phone to an outside number (outbound
   route, trunks in failover order, caller ID per trunk), emergency numbers, carrier to a
@@ -26,7 +27,7 @@ defmodule QPBX.Telephony.Router do
     ]
 
   alias QPBX.Core.Numbers
-  alias QPBX.Telephony.Destinations
+  alias QPBX.Telephony.{Destinations, Paging}
   alias QPBX.Telephony.Router.{Carrier, Extensions, Helpers}
 
   @type call :: %{
@@ -88,6 +89,8 @@ defmodule QPBX.Telephony.Router do
   defp plan_target(target, caller, %{tenant: t} = ctx) do
     case QPBX.Telephony.Features.plan(target, t) do
       nil -> plan_dialled(target, caller, ctx)
+      {:intercom, number} -> Paging.intercom(number, caller, ctx)
+      {:page, number} -> Paging.page(number, caller, ctx)
       action -> action
     end
   end
@@ -131,6 +134,9 @@ defmodule QPBX.Telephony.Router do
 
       %QPBX.Core.Conference{} = room ->
         %{op: :conference, room: room}
+
+      %QPBX.Core.PagingGroup{} = group ->
+        Paging.group(group, caller, ctx)
 
       %{} = ext ->
         ring_extension(ext, caller, ctx, 0)

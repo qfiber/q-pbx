@@ -180,7 +180,7 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   300) for the group or, one after another, each member (a member's own `ring_seconds` wins);
   `members` an ordered embedded list (`extension` with the tenant's `extension_id`, or
   `external` E.164), and a list given replaces the saved one; `no_answer_*` a destination;
-  optional `number`. Extensions, ring groups, conference rooms and queues share the short numbers
+  optional `number`. Extensions, ring groups, conference rooms, queues and paging groups share the short numbers
   (`Dialable`: `free/4`, and `used/2` for call parking's numbers): a number taken by one is
   refused for the others. Audit `ring_group.create/update/delete`; `ConfigChanged` kind
   `ring_groups`.
@@ -203,6 +203,11 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   never; how often a waiting caller hears their place and estimated wait), `members` an
   ordered embedded list of the tenant's `extension_id`s (each once), `overflow_*` a destination
   (empty: the call ends). Audit `queue.create/update/delete`; `ConfigChanged` kind `queues`.
+- Paging groups (#39, tenant scope, `QPBX.Core.PagingGroup`, table `paging_groups` under RLS):
+  `list_paging_groups/1`, `get_paging_group!/2`, `change_paging_group/2`, `create_paging_group/3`,
+  `update_paging_group/4`, `delete_paging_group/3`. `name`, `number` (required: what phones dial),
+  `extension_ids` (the tenant's, 100 at most; one deleted later stays in the list and is
+  skipped). Audit `paging_group.create/update/delete`; `ConfigChanged` kind `paging_groups`.
 - Queue agents (#35, tenant scope, `QPBX.Core.Agents`, table `agent_sessions` under RLS: one row
   per period, the open one is the status now): `list_agents/1`, `get_agent/2` (an agent's `id` is
   its extension's; `number`, `name`, `status`, `reason`, `since`, `queues`), `set_agent_status/4`

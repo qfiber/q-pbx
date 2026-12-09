@@ -1751,6 +1751,15 @@ Kamailio gets its real config.
   phone rings, and an offer waits for the sentence to end. English for every company until our own
   prompts are recorded (#12); the hold music starts over after it. Lab: `queue-announce.py` 13/13,
   the callers' audio recorded and transcribed.
+- Paging and intercom (#39, 2026-12-09): paging groups (Routing > Paging groups and
+  `/v1/paging-groups`): dialling a group's number speaks through the desk phones of its extensions
+  (100 at most), one way. `*48` and an extension does the same to one; `*47` and an extension is a
+  two-way intercom. Phones answer by themselves on a `Call-Info: ...;answer-after=0` header, which
+  Grandstream's guide says its phones accept by default. Left out: do not disturb, a phone on a
+  call, the caller's own, and (one way) everything but desk phones. A page is one call in the call
+  records. New FreeSWITCH conference profile `page`, so a server needs the playbook or the
+  installer, not only the app's package. Lab: `paging.py` 18/18 with simulated phones and audio
+  both ways, conference rooms 11/11 and queues 13/13 again. Not tried on a real phone yet.
 
 ## Next
 
@@ -1763,7 +1772,7 @@ Open work is tracked on GitHub: issues, milestones and the project board
   fax test (#13), a real registration-based carrier (#16).
 - Now: queues and conference rooms (#19), planned 2026-12-08 as milestone "Queues and conference
   rooms": conference rooms (#32 and #33 done), then queues run by Elixir (#34 queues, #35 agents, #36
-  wallboard, #37 reports and #38 announcements done); paging and intercom after (#39).
+  wallboard, #37 reports and #38 announcements done); paging and intercom (#39) done.
 - Reach (planned 2026-12-08, milestone "Reach", overview #40): calls placed by the system from an
   API request, a message template in Russian, English or German spoken by Piper on our own
   servers, keys that connect to a ring group, repeat or opt out, calling rules the company sets,

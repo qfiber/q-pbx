@@ -12,6 +12,7 @@ defmodule QPBX.Telephony.Call.Steps do
     ConferenceFlow,
     Destinations,
     IvrFlow,
+    Paging,
     Prompts,
     PushWake,
     Rooms,
@@ -121,6 +122,14 @@ defmodule QPBX.Telephony.Call.Steps do
   def run(%{op: :conference} = a, s) do
     {apps, conf} = ConferenceFlow.start(a.room)
     flow(member_name(s) ++ Rooms.place(apps, a.room, s.call.media), %{s | conf: conf, action: a})
+  end
+
+  # One way to desk phones: nothing to follow, the call ends with the page.
+  def run(%{op: :page, legs: legs}, s) do
+    for {app, arg} <- Paging.apps(legs, s.call.uuid, s.tenant_id, s.call.caller),
+        do: Connection.execute(s.call.uuid, app, arg, Ecto.UUID.generate(), lock: true)
+
+    %{s | action: nil}
   end
 
   def run(%{op: :queue} = a, s), do: QPBX.Telephony.QueueFlow.start(a, s)

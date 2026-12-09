@@ -260,6 +260,11 @@ defmodule QPBX.Web.Router do
     get "/agents", AgentController, :index
     get "/agents/:id", AgentController, :show
     patch "/agents/:id", AgentController, :update
+    get "/paging-groups", PagingGroupController, :index
+    post "/paging-groups", PagingGroupController, :create
+    get "/paging-groups/:id", PagingGroupController, :show
+    patch "/paging-groups/:id", PagingGroupController, :update
+    delete "/paging-groups/:id", PagingGroupController, :delete
     get "/conferences", ConferenceController, :index
     post "/conferences", ConferenceController, :create
     get "/conferences/:id", ConferenceController, :show
@@ -446,6 +451,9 @@ defmodule QPBX.Web.Router do
       live "/queues/reports", QueueReportsLive, :show
       live "/queues/:id", QueuesLive, :edit
       live "/queues/:id/live", QueueLive, :show
+      live "/paging-groups", PagingGroupsLive, :index
+      live "/paging-groups/new", PagingGroupsLive, :new
+      live "/paging-groups/:id", PagingGroupsLive, :edit
       live "/conferences", ConferencesLive, :index
       live "/conferences/new", ConferencesLive, :new
       live "/conferences/:id", ConferencesLive, :edit
