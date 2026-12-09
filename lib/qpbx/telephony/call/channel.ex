@@ -98,6 +98,8 @@ defmodule QPBX.Telephony.Call.Channel do
   def handle({:queue_offer, agents}, s), do: {:noreply, QueueFlow.offer(agents, s)}
   def handle(:queue_timeout, %{queue: %{}} = s), do: {:noreply, QueueFlow.timeout(s)}
   def handle(:queue_timeout, s), do: {:noreply, s}
+  def handle(:queue_announce, %{queue: %{}} = s), do: {:noreply, QueueFlow.announce(s)}
+  def handle(:queue_announce, s), do: {:noreply, s}
 
   # The queues' process restarted: join again.
   def handle({:DOWN, ref, :process, _, _}, %{queue: %{engine: ref}} = s) do

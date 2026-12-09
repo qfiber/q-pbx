@@ -185,10 +185,34 @@ defmodule QPBX.Telephony.ESLTest do
 
       assert_receive {:event, %QPBX.Events.QueueEvent{type: "abandoned", call_id: ^q2}}
 
-      # Waited the longest, while 102 rings: its overflow destination (here: hang up).
+      # The position falls due while 102 rings: said once that offer has failed.
+      {:ok, _} = Core.update_queue(scope, q, %{announce_seconds: 600}, @actor)
+      Cache.clear()
       join.(q3)
-      offered.(q3)
+      {_dial, id} = offered.(q3)
       [{pid, _}] = Registry.lookup(QPBX.Telephony.Registry, q3)
+      wait_until(fn -> :sys.get_state(pid).queue.due end)
+      complete(fs, q3, id, "NO_ANSWER")
+
+      assert %{app: "playback", arg: "file_string://silence_stream://400!" <> _} =
+               recv_sendmsg(fs, q3)
+
+      assert %{app: "say", arg: "en number pronounced 1"} = recv_sendmsg(fs, q3)
+      assert %{app: "playback", arg: "ivr/ivr-in_line.wav"} = recv_sendmsg(fs, q3)
+      # One call ended before (103's), a moment long, and a rest of 10 seconds: under a minute.
+      assert %{app: "playback", arg: said} = recv_sendmsg(fs, q3)
+      assert said =~ "estimated_hold_time.wav!ivr/ivr-less_than.wav"
+      assert %{app: "say"} = recv_sendmsg(fs, q3)
+      assert %{app: "playback", arg: "time/minute.wav", event_uuid: id} = recv_sendmsg(fs, q3)
+
+      # The next offer, 3 seconds later, waits for the sentence to end; then the music, and 102.
+      wait_until(fn -> :sys.get_state(pid).queue.held end)
+      complete(fs, q3, id, "NONE")
+      assert %{app: "playback", arg: "tone_stream://" <> _} = recv_sendmsg(fs, q3)
+      {dial, _id} = offered.(q3)
+      assert dial =~ "102-desk@"
+
+      # Waited the longest, while 102 rings: its overflow destination (here: hang up).
       send(pid, :queue_timeout)
       api_ok.("api uuid_break #{q3} all")
       assert_receive {:event, %QPBX.Events.QueueEvent{type: "overflow", call_id: ^q3}}
@@ -206,7 +230,7 @@ defmodule QPBX.Telephony.ESLTest do
       assert rows == [
                {"answered", e103.id, [exts["102"].id], 10},
                {"abandoned", nil, [], nil},
-               {"overflow", nil, [], nil}
+               {"overflow", nil, [exts["102"].id], nil}
              ]
     end
 
@@ -1398,7 +1422,7 @@ defmodule QPBX.Telephony.ESLTest do
   defp aside(%{app: "sched_cancel"}), do: {:taken, "sched_cancel"}
   defp aside(_msg), do: nil
 
-  defp wait_until(fun, tries \\ 50) do
+  defp wait_until(fun, tries \\ 250) do
     cond do
       fun.() -> :ok
       tries == 0 -> flunk("condition not met")

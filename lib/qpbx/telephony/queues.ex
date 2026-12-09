@@ -20,6 +20,11 @@ defmodule QPBX.Telephony.Queues do
   (they monitor it). `fewest_calls` counts the answered calls of the current UTC day, here
   (shortcut: lost on a restart and not shared across a cell's leaders over time; count from
   `queue_calls` if reports show the difference).
+
+  `standing/1` is a caller's position and estimated wait: the callers up to and including them,
+  times the queue's average call (a moving average, and the rest after it), shared by the agents
+  working now. No estimate without an agent working or before the queue's first call has ended
+  (shortcut: kept here, so also after a restart; seed it from `queue_calls` if that matters).
   """
   use GenServer
   require Logger
@@ -28,6 +33,8 @@ defmodule QPBX.Telephony.Queues do
   @tick 1_000
   @retry_ms 3_000
   @away_ms 30_000
+  # How much the last call counts in the queue's average call.
+  @newest 0.2
 
   def start_link(_), do: GenServer.start_link(__MODULE__, nil, name: __MODULE__)
 
@@ -47,6 +54,16 @@ defmodule QPBX.Telephony.Queues do
 
   @doc "The calling process leaves its queue (it goes elsewhere)."
   def leave(queue_id), do: GenServer.cast(__MODULE__, {:leave, queue_id, self()})
+
+  @doc """
+  The calling process's place in its queue: `{position, estimated_wait_ms}` (nil: no estimate), or
+  nil when it is not waiting there (or this process is restarting).
+  """
+  def standing(queue_id) do
+    GenServer.call(__MODULE__, {:standing, queue_id})
+  catch
+    :exit, _ -> nil
+  end
 
   @doc "The callers waiting in a queue (`%{waiting: n}`), for tests."
   def status(queue_id), do: GenServer.call(__MODULE__, {:status, queue_id})
@@ -69,7 +86,7 @@ defmodule QPBX.Telephony.Queues do
   @impl true
   def init(_) do
     :timer.send_interval(@tick, :tick)
-    {:ok, %{queues: %{}, agents: %{}, turns: %{}, day: Date.utc_today()}}
+    {:ok, %{queues: %{}, agents: %{}, turns: %{}, average: %{}, day: Date.utc_today()}}
   end
 
   @impl true
@@ -77,7 +94,16 @@ defmodule QPBX.Telephony.Queues do
     ref = Process.monitor(pid)
     now = now()
 
-    caller = %{pid: pid, ref: ref, info: info, joined: now, eligible: now, offer: nil, agent: nil}
+    caller = %{
+      pid: pid,
+      ref: ref,
+      info: info,
+      joined: now,
+      eligible: now,
+      offer: nil,
+      agent: nil,
+      answered: nil
+    }
 
     s =
       update_in(s, [:queues, Access.key(queue.id, %{waiting: []})], fn qs ->
@@ -85,6 +111,15 @@ defmodule QPBX.Telephony.Queues do
       end)
 
     {:reply, {:ok, self()}, dispatch(s)}
+  end
+
+  def handle_call({:standing, qid}, {pid, _}, s) do
+    waiting = for c <- get_in(s, [:queues, qid, :waiting]) || [], is_nil(c.agent), do: c.pid
+
+    case Enum.find_index(waiting, &(&1 == pid)) do
+      nil -> {:reply, nil, s}
+      i -> {:reply, {i + 1, estimate(s, s.queues[qid], i + 1)}, s}
+    end
   end
 
   def handle_call({:status, qid}, _from, s) do
@@ -115,7 +150,7 @@ defmodule QPBX.Telephony.Queues do
         s = free(s, List.delete(c.offer || [], ext_id), :keep)
         s = put_agent(s, ext_id, busy: {:call, pid})
         s = update_in(s, [:agents, ext_id, :calls], &Map.update(&1, qid, 1, fn n -> n + 1 end))
-        {s, %{c | offer: nil, agent: ext_id}}
+        {s, %{c | offer: nil, agent: ext_id, answered: now()}}
       end)
 
     {:noreply, s}
@@ -157,7 +192,7 @@ defmodule QPBX.Telephony.Queues do
         {gone, rest} = Enum.split_with(qs.waiting, &(&1.pid == pid))
         Enum.each(gone, &Process.demonitor(&1.ref, [:flush]))
 
-        s = Enum.reduce(gone, s, &release(&2, &1, qs.queue.wrapup_seconds))
+        s = Enum.reduce(gone, s, &release(&2, &1, qs.queue))
 
         if rest == [],
           do: %{s | queues: Map.delete(s.queues, qid)},
@@ -166,12 +201,36 @@ defmodule QPBX.Telephony.Queues do
   end
 
   # A caller gone: the agents it was offered are free; the one it talked to rests.
-  defp release(s, c, wrapup) do
-    s = free(s, c.offer || [], :keep)
+  defp release(s, %{agent: nil} = c, _queue), do: free(s, c.offer || [], :keep)
 
-    if c.agent,
-      do: put_agent(s, c.agent, busy: nil, idle_since: now(), rest_until: now() + wrapup * 1_000),
-      else: s
+  defp release(s, c, queue) do
+    now = now()
+    took = now - c.answered
+    average = &(&1 + @newest * (took - &1))
+
+    %{s | average: Map.update(s.average, queue.id, took, average)}
+    |> put_agent(c.agent,
+      busy: nil,
+      idle_since: now,
+      rest_until: now + queue.wrapup_seconds * 1_000
+    )
+  end
+
+  # The estimated wait of the caller at `position`, in milliseconds (nil: nothing to go by).
+  defp estimate(s, %{queue: q, tenant_id: tid}, position) do
+    seen = {t, _, _} = {Cache.tenant(tid), Calls.in_use(), now()}
+
+    # Out (paused, logged out) also while a call they took before goes on.
+    working =
+      Enum.count(q.members, fn %{extension_id: id} ->
+        agent_state(agent(s, id), id, seen) in ~w(available ringing on_call wrapup) and
+          is_nil(t && t.agents_out[id])
+      end)
+
+    average = s.average[q.id]
+
+    if average && working > 0,
+      do: round(position * (average + q.wrapup_seconds * 1_000) / working)
   end
 
   # Offers the waiting callers, first come first served, to free agents.

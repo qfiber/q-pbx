@@ -1744,6 +1744,13 @@ Kamailio gets its real config.
   day's start), `Web.CSV` (two), `Web.Chart`. The portal's top bar fits a phone again (the
   language's name hidden there). Lab: `queue-reports.py` 14/14 with real calls against their
   records.
+- Queues 5 (#38, 2026-12-09): a waiting caller hears "You are number three in line. Your estimated
+  hold time is five minutes", soon after joining and then every `announce_seconds` (per queue, 20
+  to 600; off by default). The estimate: the callers up to them times the queue's average call and
+  rest, shared by the agents working now; without one, the position only. Not while an agent's
+  phone rings, and an offer waits for the sentence to end. English for every company until our own
+  prompts are recorded (#12); the hold music starts over after it. Lab: `queue-announce.py` 13/13,
+  the callers' audio recorded and transcribed.
 
 ## Next
 
@@ -1756,7 +1763,7 @@ Open work is tracked on GitHub: issues, milestones and the project board
   fax test (#13), a real registration-based carrier (#16).
 - Now: queues and conference rooms (#19), planned 2026-12-08 as milestone "Queues and conference
   rooms": conference rooms (#32 and #33 done), then queues run by Elixir (#34 queues, #35 agents, #36
-  wallboard and #37 reports done, #38 announcements); paging and intercom after (#39).
+  wallboard, #37 reports and #38 announcements done); paging and intercom after (#39).
 - Reach (planned 2026-12-08, milestone "Reach", overview #40): calls placed by the system from an
   API request, a message template in Russian, English or German spoken by Piper on our own
   servers, keys that connect to a ring group, repeat or opt out, calling rules the company sets,

@@ -305,7 +305,13 @@ queued `answer`), the hold music or ringing as `playback`, started again when it
 (`endless_playback` starts its file again after a `uuid_break`, and when it runs nested the
 commands sent meanwhile wait behind it), an offer rung with the music as ringback for
 `ring_seconds`, the result back to `Queues` (`answered/2`, `missed/2`). An answered offer ends
-the call with the conversation. `max_wait_seconds` leads to the overflow action. Each wait is a
+the call with the conversation. With the queue's `announce_seconds` (#38) the caller hears their
+place and estimated wait (`Queues.standing/1`: position x (average call + rest) / agents working;
+the average is kept in `Queues`, so there is no estimate until a call has ended) 2 s after joining
+and then every so often: `uuid_break`, the sentence, the music from its start. While a phone rings
+it is put off (`due`) until that offer fails; an offer that comes during the sentence waits for
+its end (`held`). `ivr-you_are_number_one.wav` is a joke recording: not used.
+`max_wait_seconds` leads to the overflow action. Each wait is a
 `queue_calls` row (`QueueCall`: the agents who were rung and did not answer in `missed`, the rest
 after an answered call, joined, left, `outcome` answered, abandoned or overflow, the
 agent) and `QueueEvent`s.

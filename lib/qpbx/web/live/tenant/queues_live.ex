@@ -98,6 +98,7 @@ defmodule QPBX.Web.Tenant.QueuesLive do
   defp clean(params, socket) do
     params
     |> Map.update("max_wait_seconds", nil, &blank_to_nil/1)
+    |> Map.update("announce_seconds", nil, &blank_to_nil/1)
     |> NumberInput.normalize(socket.assigns.current_scope, ["overflow_number"])
   end
 
@@ -227,6 +228,13 @@ defmodule QPBX.Web.Tenant.QueuesLive do
                 min="1"
                 max="3600"
                 label={gettext("Answered in time within (seconds), for the reports")}
+              />
+              <.input
+                field={@form[:announce_seconds]}
+                type="number"
+                min="20"
+                max="600"
+                label={gettext("Say position and estimated wait every (seconds; empty: never)")}
               />
             </div>
           </.section>

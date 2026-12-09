@@ -12,7 +12,9 @@ defmodule QPBX.Core.Queue do
   goes on. After a call an agent rests `wrapup_seconds`. A caller who waited
   `max_wait_seconds` (nil: no limit) goes to the `overflow` destination (`QPBX.Core.Destination`),
   or is refused. `target_seconds`: a call answered within it counts as answered in time in the
-  reports (`QPBX.Telephony.QueueReports`). `number` (optional) makes the queue callable from phones like an extension.
+  reports (`QPBX.Telephony.QueueReports`). A waiting caller hears their position and estimated
+  wait every `announce_seconds` (nil: never). `number` (optional) makes the queue callable from
+  phones like an extension.
   """
   use Ecto.Schema
   import Ecto.Changeset
@@ -46,6 +48,7 @@ defmodule QPBX.Core.Queue do
     field :max_wait_seconds, :integer, default: 300
     field :wrapup_seconds, :integer, default: 10
     field :target_seconds, :integer, default: 20
+    field :announce_seconds, :integer
     field :overflow_type, :string
     field :overflow_id, :binary_id
     field :overflow_number, :string
@@ -73,6 +76,7 @@ defmodule QPBX.Core.Queue do
         :max_wait_seconds,
         :wrapup_seconds,
         :target_seconds,
+        :announce_seconds,
         :overflow_type,
         :overflow_id,
         :overflow_number
@@ -94,6 +98,10 @@ defmodule QPBX.Core.Queue do
     )
     |> validate_number(:wrapup_seconds, greater_than_or_equal_to: 0, less_than_or_equal_to: 600)
     |> validate_number(:target_seconds, greater_than_or_equal_to: 1, less_than_or_equal_to: 3600)
+    |> validate_number(:announce_seconds,
+      greater_than_or_equal_to: 20,
+      less_than_or_equal_to: 600
+    )
     |> validate_change(:members, fn :members, members ->
       ids = for %{changes: %{extension_id: id}} <- members, do: id
       if length(ids) == length(Enum.uniq(ids)), do: [], else: [members: "has an agent twice"]

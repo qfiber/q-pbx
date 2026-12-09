@@ -61,6 +61,7 @@ defmodule QPBX.Telephony.QueuesTest do
       {:do, :answered, ext} -> Queues.answered(q.id, ext)
       {:do, :missed, why} -> Queues.missed(q.id, why)
       {:do, :in_use, ext} -> Calls.mark_in_use(ext)
+      :standing -> send(test, {:standing, self(), Queues.standing(q.id)})
       :hang_up -> exit(:normal)
     end
 
@@ -72,6 +73,12 @@ defmodule QPBX.Telephony.QueuesTest do
     pid = spawn_link(fn -> {:ok, _} = Queues.join(q, tid, %{}) && loop(test, q) end)
     refute_receive {:offer, ^pid, _}, 200
     pid
+  end
+
+  defp standing(pid) do
+    send(pid, :standing)
+    assert_receive {:standing, ^pid, standing}, 1_000
+    standing
   end
 
   defp sync, do: Queues.status(Ecto.UUID.generate())
@@ -165,5 +172,45 @@ defmodule QPBX.Telephony.QueuesTest do
     send(Queues, :tick)
     assert_receive {:offer, ^p2, [back]}, 1_000
     assert back == c.a
+  end
+
+  test "a caller's position and estimated wait", c do
+    q = queue(c, "longest_idle", %{members: [%{extension_id: c.a}], wrapup_seconds: 60})
+    {p1, [a]} = caller(q, c.tenant.id)
+    assert standing(p1) == {1, nil}
+    assert Queues.standing(q.id) == nil
+    send(p1, {:do, :answered, a})
+    p2 = waiting_caller(q, c.tenant.id)
+    p3 = waiting_caller(q, c.tenant.id)
+    # No call has ended yet: the position only.
+    assert {standing(p1), standing(p2), standing(p3)} == {nil, {1, nil}, {2, nil}}
+
+    # One ended: that long and the rest after it, for each caller up to and including them.
+    send(p1, :hang_up)
+    sync()
+    assert {1, first} = standing(p2)
+    assert {2, second} = standing(p3)
+    assert first in 60_000..62_000 and second in 120_000..124_000
+
+    # The only agent paused: nothing to estimate by.
+    {:ok, _} = Core.set_agent_status(c.scope, c.a, %{status: "paused", reason: "lunch"}, @actor)
+    Cache.clear()
+    assert standing(p2) == {1, nil}
+  end
+
+  test "what is said: the minutes rounded up; no estimate, the position only" do
+    said = fn standing ->
+      for {_app, arg} <- QPBX.Telephony.QueueFlow.standing_apps(standing),
+          do: arg |> String.split("!") |> List.last() |> String.replace(~r/^en number .* /, "")
+    end
+
+    position = ["ivr/ivr-you_are_number.wav", "3", "ivr/ivr-in_line.wav"]
+    assert said.({3, nil}) == position
+    assert said.({3, 60_000}) == position ++ ["ivr/ivr-less_than.wav", "1", "time/minute.wav"]
+
+    assert said.({3, 60_001}) ==
+             position ++ ["ivr/ivr-estimated_hold_time.wav", "2", "time/minutes.wav"]
+
+    assert said.(nil) == []
   end
 end

@@ -26,6 +26,7 @@ defmodule QPBX.Web.QueuesLiveTest do
       "strategy" => "fewest_calls",
       "ring_seconds" => "20",
       "max_wait_seconds" => "",
+      "announce_seconds" => "60",
       "wrapup_seconds" => "5",
       "members_sort" => ["0", "1"],
       "members" => %{"0" => %{"extension_id" => e102.id}, "1" => %{"extension_id" => e101.id}},
@@ -40,6 +41,7 @@ defmodule QPBX.Web.QueuesLiveTest do
     [q] = Core.list_queues(s)
     assert Enum.map(q.members, & &1.extension_id) == [e102.id, e101.id]
     assert is_nil(q.max_wait_seconds) and q.ring_seconds == 20
+    assert q.announce_seconds == 60
 
     # Offered as a destination elsewhere.
     {:ok, _, html} = live(conn, ~p"/app/ring-groups/new")

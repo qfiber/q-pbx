@@ -90,7 +90,7 @@ defmodule QPBX.Telephony.VoicemailMenu do
 
   defp count(n, folder),
     do: [
-      say_number(n),
+      Answer.say_number(n),
       {"playback", files(["voicemail/#{folder}.wav", "voicemail/#{plural(n)}.wav"])}
     ]
 
@@ -117,8 +117,8 @@ defmodule QPBX.Telephony.VoicemailMenu do
     if list == [] do
       {main, vm} = main_menu(vm)
 
-      {[play("vm-you_have"), say_number(0), play("vm-#{folder}"), play("vm-messages")] ++ main,
-       vm}
+      {[play("vm-you_have"), Answer.say_number(0), play("vm-#{folder}"), play("vm-messages")] ++
+         main, vm}
     else
       message(%{vm | messages: list}, 0)
     end
@@ -153,7 +153,7 @@ defmodule QPBX.Telephony.VoicemailMenu do
 
     [
       play("vm-message_number"),
-      say_number(i + 1),
+      Answer.say_number(i + 1),
       play("vm-received"),
       {"say", "en short_date_time pronounced #{DateTime.to_unix(msg.inserted_at)}"}
     ] ++ from
@@ -306,7 +306,6 @@ defmodule QPBX.Telephony.VoicemailMenu do
   defp collect(limits, prompt, var, valid), do: Answer.collect(limits, prompt, var, valid)
 
   defp play(name), do: {"playback", "voicemail/#{name}.wav"}
-  defp say_number(n), do: {"say", "en number pronounced #{n}"}
   defp files(list), do: VoicemailFlow.files(list)
 
   defp digits(nil), do: []

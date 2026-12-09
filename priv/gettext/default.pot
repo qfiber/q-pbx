@@ -211,7 +211,7 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/holidays_live.ex:69
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:234
 #: lib/qpbx/web/live/tenant/prompts_live.ex:103
-#: lib/qpbx/web/live/tenant/queues_live.ex:190
+#: lib/qpbx/web/live/tenant/queues_live.ex:191
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:183
 #: lib/qpbx/web/live/tenant/routes_live.ex:171
 #: lib/qpbx/web/live/tenant/time_conditions_live.ex:235
@@ -583,8 +583,8 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/mailbox_live.ex:165
 #: lib/qpbx/web/live/tenant/office_ips_live.ex:94
 #: lib/qpbx/web/live/tenant/prompts_live.ex:140
-#: lib/qpbx/web/live/tenant/queues_live.ex:159
-#: lib/qpbx/web/live/tenant/queues_live.ex:266
+#: lib/qpbx/web/live/tenant/queues_live.ex:160
+#: lib/qpbx/web/live/tenant/queues_live.ex:274
 #: lib/qpbx/web/live/tenant/recordings_live.ex:234
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:159
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:268
@@ -861,7 +861,7 @@ msgstr ""
 #: lib/qpbx/web/live/platform/dids_live.ex:146
 #: lib/qpbx/web/live/platform/numbering_live.ex:252
 #: lib/qpbx/web/live/platform/trunks_live.ex:160
-#: lib/qpbx/web/live/tenant/queues_live.ex:256
+#: lib/qpbx/web/live/tenant/queues_live.ex:264
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:233
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:244
 #, elixir-autogen, elixir-format
@@ -1032,7 +1032,7 @@ msgstr ""
 #: lib/qpbx/web/live/platform/tenant_import_live.ex:88
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:179
 #: lib/qpbx/web/live/tenant/extensions_live.ex:76
-#: lib/qpbx/web/live/tenant/queues_live.ex:255
+#: lib/qpbx/web/live/tenant/queues_live.ex:263
 #: lib/qpbx/web/live/tenant/recordings_live.ex:167
 #: lib/qpbx/web/live/tenant/registrations_live.ex:64
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:243
@@ -1446,7 +1446,7 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/number_format_live.ex:64
 #: lib/qpbx/web/live/tenant/numbers_live.ex:149
 #: lib/qpbx/web/live/tenant/parking_live.ex:122
-#: lib/qpbx/web/live/tenant/queues_live.ex:302
+#: lib/qpbx/web/live/tenant/queues_live.ex:310
 #: lib/qpbx/web/live/tenant/recordings_live.ex:302
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:304
 #: lib/qpbx/web/live/tenant/routes_live.ex:231
@@ -1859,7 +1859,7 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/calls_live.ex:128
 #: lib/qpbx/web/live/tenant/incoming_rules_parts.ex:143
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:203
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:133
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:131
 #: lib/qpbx/web/live/tenant/recordings_live.ex:148
 #: lib/qpbx/web/live/tenant/registrations_live.ex:91
 #: lib/qpbx/web/live/tenant/time_conditions_live.ex:300
@@ -2042,7 +2042,7 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/calls_live.ex:252
 #: lib/qpbx/web/live/tenant/calls_live.ex:268
 #: lib/qpbx/web/live/tenant/queue_reports_live.ex:70
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:207
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:205
 #, elixir-autogen, elixir-format
 msgid "Answered"
 msgstr ""
@@ -2055,8 +2055,8 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/calls_live.ex:108
 #: lib/qpbx/web/live/tenant/calls_live.ex:251
 #: lib/qpbx/web/live/tenant/extension_live.ex:184
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:150
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:206
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:148
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:204
 #, elixir-autogen, elixir-format
 msgid "Calls"
 msgstr ""
@@ -2086,7 +2086,7 @@ msgid "Every leg"
 msgstr ""
 
 #: lib/qpbx/web/live/tenant/calls_live.ex:114
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:288
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:286
 #, elixir-autogen, elixir-format
 msgid "Export CSV"
 msgstr ""
@@ -2182,13 +2182,13 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/calls_live.ex:201
 #: lib/qpbx/web/live/tenant/calls_live.ex:255
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:255
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:251
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:249
 #, elixir-autogen, elixir-format
 msgid "Talk time"
 msgstr ""
 
 #: lib/qpbx/web/live/tenant/calls_live.ex:129
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:134
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:132
 #: lib/qpbx/web/live/tenant/recordings_live.ex:152
 #: lib/qpbx/web/live/tenant/time_conditions_live.ex:302
 #, elixir-autogen, elixir-format
@@ -3164,7 +3164,7 @@ msgid "File"
 msgstr ""
 
 #: lib/qpbx/web/live/tenant/home_live.ex:182
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:153
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:151
 #, elixir-autogen, elixir-format
 msgid "%{n} answered"
 msgstr ""
@@ -4802,7 +4802,7 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/holidays_live.ex:96
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:202
 #: lib/qpbx/web/live/tenant/prompts_live.ex:138
-#: lib/qpbx/web/live/tenant/queues_live.ex:157
+#: lib/qpbx/web/live/tenant/queues_live.ex:158
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:157
 #: lib/qpbx/web/live/tenant/time_conditions_live.ex:206
 #, elixir-autogen, elixir-format
@@ -4970,14 +4970,14 @@ msgstr ""
 msgid "No ring groups yet."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queues_live.ex:289
+#: lib/qpbx/web/live/tenant/queues_live.ex:297
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:291
 #, elixir-autogen, elixir-format
 msgid "Nowhere (the call ends)"
 msgstr ""
 
 #: lib/qpbx/web/live/tenant/conferences_live.ex:186
-#: lib/qpbx/web/live/tenant/queues_live.ex:193
+#: lib/qpbx/web/live/tenant/queues_live.ex:194
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:186
 #, elixir-autogen, elixir-format
 msgid "Number phones dial (optional)"
@@ -5035,7 +5035,7 @@ msgstr ""
 msgid "Taking turns"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queues_live.ex:288
+#: lib/qpbx/web/live/tenant/queues_live.ex:296
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:290
 #, elixir-autogen, elixir-format
 msgid "The call goes to"
@@ -9029,14 +9029,14 @@ msgstr ""
 msgid "Unlock the room"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queues_live.ex:142
+#: lib/qpbx/web/live/tenant/queues_live.ex:143
 #, elixir-autogen, elixir-format
 msgid "1 agent"
 msgid_plural "%{count} agents"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/qpbx/web/live/tenant/queues_live.ex:200
+#: lib/qpbx/web/live/tenant/queues_live.ex:201
 #, elixir-autogen, elixir-format
 msgid "A call is offered to"
 msgstr ""
@@ -9046,86 +9046,86 @@ msgstr ""
 msgid "A queue"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queues_live.ex:279
+#: lib/qpbx/web/live/tenant/queues_live.ex:287
 #, elixir-autogen, elixir-format
 msgid "Add an agent"
 msgstr ""
 
 #: lib/qpbx/web/call_flow.ex:125
-#: lib/qpbx/web/live/tenant/queues_live.ex:283
+#: lib/qpbx/web/live/tenant/queues_live.ex:291
 #, elixir-autogen, elixir-format
 msgid "After the longest wait"
 msgstr ""
 
 #: lib/qpbx/web/live/tenant/agent_status.ex:76
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:235
-#: lib/qpbx/web/live/tenant/queues_live.ex:141
-#: lib/qpbx/web/live/tenant/queues_live.ex:235
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:233
+#: lib/qpbx/web/live/tenant/queues_live.ex:142
+#: lib/qpbx/web/live/tenant/queues_live.ex:243
 #, elixir-autogen, elixir-format
 msgid "Agents"
 msgstr ""
 
 #: lib/qpbx/web/live/tenant/queue_live.ex:49
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:106
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:139
-#: lib/qpbx/web/live/tenant/queues_live.ex:177
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:104
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:137
+#: lib/qpbx/web/live/tenant/queues_live.ex:178
 #, elixir-autogen, elixir-format
 msgid "All queues"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queues_live.ex:110
+#: lib/qpbx/web/live/tenant/queues_live.ex:111
 #, elixir-autogen, elixir-format
 msgid "Callers wait with music until an agent is free."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queues_live.ex:187
+#: lib/qpbx/web/live/tenant/queues_live.ex:188
 #, elixir-autogen, elixir-format
 msgid "Callers wait with the hold music chosen on the Prompts page."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queues_live.ex:310
+#: lib/qpbx/web/live/tenant/queues_live.ex:318
 #, elixir-autogen, elixir-format
 msgid "Each agent in turn"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queues_live.ex:208
+#: lib/qpbx/web/live/tenant/queues_live.ex:209
 #, elixir-autogen, elixir-format
 msgid "Each offer rings for (seconds)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queues_live.ex:311
+#: lib/qpbx/web/live/tenant/queues_live.ex:319
 #, elixir-autogen, elixir-format
 msgid "Every free agent at once"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queues_live.ex:215
+#: lib/qpbx/web/live/tenant/queues_live.ex:216
 #, elixir-autogen, elixir-format
 msgid "Longest wait (seconds; empty: no limit)"
 msgstr ""
 
 #: lib/qpbx/web/live/tenant/queues_live.ex:36
-#: lib/qpbx/web/live/tenant/queues_live.ex:116
+#: lib/qpbx/web/live/tenant/queues_live.ex:117
 #, elixir-autogen, elixir-format
 msgid "New queue"
 msgstr ""
 
 #: lib/qpbx/web/components/destination_fields.ex:130
-#: lib/qpbx/web/live/tenant/queues_live.ex:126
+#: lib/qpbx/web/live/tenant/queues_live.ex:127
 #, elixir-autogen, elixir-format
 msgid "No queues yet."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queues_live.ex:138
+#: lib/qpbx/web/live/tenant/queues_live.ex:139
 #, elixir-autogen, elixir-format
 msgid "Offers calls to"
 msgstr ""
 
 #: lib/qpbx/web/components/destination_fields.ex:130
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:177
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:138
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:205
-#: lib/qpbx/web/live/tenant/queues_live.ex:130
-#: lib/qpbx/web/live/tenant/queues_live.ex:185
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:136
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:203
+#: lib/qpbx/web/live/tenant/queues_live.ex:131
+#: lib/qpbx/web/live/tenant/queues_live.ex:186
 #, elixir-autogen, elixir-format
 msgid "Queue"
 msgstr ""
@@ -9133,29 +9133,29 @@ msgstr ""
 #: lib/qpbx/web/components/layouts/nav.ex:199
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:131
 #: lib/qpbx/web/live/tenant/feature_codes_live.ex:41
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:203
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:201
 #: lib/qpbx/web/live/tenant/queues_live.ex:29
-#: lib/qpbx/web/live/tenant/queues_live.ex:109
+#: lib/qpbx/web/live/tenant/queues_live.ex:110
 #, elixir-autogen, elixir-format
 msgid "Queues"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queues_live.ex:222
+#: lib/qpbx/web/live/tenant/queues_live.ex:223
 #, elixir-autogen, elixir-format
 msgid "Rest after a call (seconds)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queues_live.ex:125
+#: lib/qpbx/web/live/tenant/queues_live.ex:126
 #, elixir-autogen, elixir-format
 msgid "Search queues"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queues_live.ex:309
+#: lib/qpbx/web/live/tenant/queues_live.ex:317
 #, elixir-autogen, elixir-format
 msgid "The agent free the longest"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queues_live.ex:312
+#: lib/qpbx/web/live/tenant/queues_live.ex:320
 #, elixir-autogen, elixir-format
 msgid "The agent with the fewest calls today"
 msgstr ""
@@ -9202,14 +9202,14 @@ msgstr ""
 msgid "My queues"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queues_live.ex:238
+#: lib/qpbx/web/live/tenant/queues_live.ex:246
 #, elixir-autogen, elixir-format
 msgid "Offered calls when free: logged in, not paused, not on a call, not resting after one, not on do not disturb."
 msgstr ""
 
 #: lib/qpbx/web/live/tenant/agent_status.ex:41
 #: lib/qpbx/web/live/tenant/agent_status.ex:52
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:261
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:259
 #, elixir-autogen, elixir-format
 msgid "Paused"
 msgstr ""
@@ -9294,14 +9294,14 @@ msgstr ""
 msgid "Callers waiting"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queues_live.ex:150
-#: lib/qpbx/web/live/tenant/queues_live.ex:174
+#: lib/qpbx/web/live/tenant/queues_live.ex:151
+#: lib/qpbx/web/live/tenant/queues_live.ex:175
 #, elixir-autogen, elixir-format
 msgid "Live"
 msgstr ""
 
 #: lib/qpbx/web/live/tenant/queue_live.ex:67
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:227
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:225
 #, elixir-autogen, elixir-format
 msgid "Longest wait"
 msgstr ""
@@ -9336,47 +9336,47 @@ msgstr ""
 msgid "The queue now, updated every second."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:162
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:160
 #, elixir-autogen, elixir-format
 msgid "%{n} calls, within each queue's target"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:254
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:252
 #, elixir-autogen, elixir-format
 msgid "%{time} a call"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:117
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:115
 #, elixir-autogen, elixir-format
 msgid "30 days"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:116
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:114
 #, elixir-autogen, elixir-format
 msgid "7 days"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:118
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:116
 #, elixir-autogen, elixir-format
 msgid "90 days"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:102
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:100
 #, elixir-autogen, elixir-format
 msgid "A call counts on the day it joined the queue, in your organization's time zone."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:244
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:242
 #, elixir-autogen, elixir-format
 msgid "Agent"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:159
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:157
 #, elixir-autogen, elixir-format
 msgid "Answered in time"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queues_live.ex:229
+#: lib/qpbx/web/live/tenant/queues_live.ex:230
 #, elixir-autogen, elixir-format
 msgid "Answered in time within (seconds), for the reports"
 msgstr ""
@@ -9386,32 +9386,32 @@ msgstr ""
 msgid "As a table"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:224
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:222
 #, elixir-autogen, elixir-format
 msgid "Average wait"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:179
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:177
 #, elixir-autogen, elixir-format
 msgid "Average wait for an answer"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:189
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:187
 #, elixir-autogen, elixir-format
 msgid "Calls by day"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:196
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:194
 #, elixir-autogen, elixir-format
 msgid "Calls by hour of the day"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:189
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:187
 #, elixir-autogen, elixir-format
 msgid "Calls by week"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:250
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:248
 #, elixir-autogen, elixir-format
 msgid "Calls taken"
 msgstr ""
@@ -9422,75 +9422,80 @@ msgid "Choose a first day before the last one, at most a year apart."
 msgstr ""
 
 #: lib/qpbx/web/live/tenant/queue_reports_live.ex:71
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:168
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:217
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:166
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:215
 #, elixir-autogen, elixir-format
 msgid "Hung up waiting"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:208
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:206
 #, elixir-autogen, elixir-format
 msgid "In time"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:260
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:258
 #, elixir-autogen, elixir-format
 msgid "Missed"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:238
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:236
 #, elixir-autogen, elixir-format
 msgid "Missed: the agent's phone rang for a queue call and was not answered. Pauses are for all of an agent's queues."
 msgstr ""
 
 #: lib/qpbx/web/live/tenant/queue_reports_live.ex:20
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:100
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:98
 #, elixir-autogen, elixir-format
 msgid "Queue reports"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:248
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:246
 #, elixir-autogen, elixir-format
 msgid "Removed extension"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:205
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:203
 #, elixir-autogen, elixir-format
 msgid "Removed queue"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queues_live.ex:113
+#: lib/qpbx/web/live/tenant/queues_live.ex:114
 #, elixir-autogen, elixir-format
 msgid "Reports"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:257
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:255
 #, elixir-autogen, elixir-format
 msgid "Rest after calls"
 msgstr ""
 
 #: lib/qpbx/web/live/tenant/queue_reports_live.ex:72
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:223
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:221
 #, elixir-autogen, elixir-format
 msgid "Waited too long"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:220
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:218
 #, elixir-autogen, elixir-format
 msgid "after %{time}"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:172
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:170
 #, elixir-autogen, elixir-format
 msgid "after %{time} on average"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:182
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:180
 #, elixir-autogen, elixir-format
 msgid "longest wait %{time}"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/queue_reports_live.ex:212
+#: lib/qpbx/web/live/tenant/queue_reports_live.ex:210
 #, elixir-autogen, elixir-format
 msgid "within %{n} s"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/queues_live.ex:237
+#, elixir-autogen, elixir-format
+msgid "Say position and estimated wait every (seconds; empty: never)"
 msgstr ""

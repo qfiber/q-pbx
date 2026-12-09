@@ -199,7 +199,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   many as the plan's `max_queues`. `name`, optional `number`, `strategy` (`longest_idle`,
   `round_robin`, `ring_all`, `fewest_calls`), `ring_seconds` (5 to 120, each offer),
   `max_wait_seconds` (10 to 7200, or nil: no limit), `wrapup_seconds` (0 to 600),
-  `target_seconds` (1 to 3600, default 20: answered in time, for the reports), `members` an
+  `target_seconds` (1 to 3600, default 20: answered in time, for the reports), `announce_seconds` (20 to 600, or nil:
+  never; how often a waiting caller hears their place and estimated wait), `members` an
   ordered embedded list of the tenant's `extension_id`s (each once), `overflow_*` a destination
   (empty: the call ends). Audit `queue.create/update/delete`; `ConfigChanged` kind `queues`.
 - Queue agents (#35, tenant scope, `QPBX.Core.Agents`, table `agent_sessions` under RLS: one row

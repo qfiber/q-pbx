@@ -34,6 +34,10 @@ defmodule QPBX.Core.QueuesTest do
 
     {:ok, q} = Core.update_queue(scope, q, %{max_wait_seconds: nil, members: []}, actor)
     assert q.members == [] and is_nil(q.max_wait_seconds)
+
+    assert is_nil(q.announce_seconds)
+    assert {:error, cs} = Core.update_queue(scope, q, %{announce_seconds: 5}, actor)
+    assert %{announce_seconds: [_]} = errors_on(cs)
     {:ok, _} = Core.delete_queue(scope, q, actor)
     assert Core.list_queues(scope) == []
 

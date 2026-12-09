@@ -2,6 +2,15 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-09: The estimated wait is the queue's average call times the place in line
+
+`Queues` keeps a moving average of the length of each queue's calls and estimates a wait as
+position x (average call + rest) / agents working now.
+Why: it answers "how long for me", changes at once when agents log out or pause, and needs no query.
+Rejected: the average wait of the last callers (what Asterisk says): it is the same for the first
+and the tenth in line, and lags behind a queue that fills up.
+An offer waits for a sentence being said (a few seconds) instead of cutting it off.
+
 ## 2026-12-09: An agent's talk time comes from the call records; a queue's target is the one set now
 
 The queue reports take an agent's talk time from its own leg in `cdrs` (the answered leg of the
