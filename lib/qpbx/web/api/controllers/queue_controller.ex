@@ -97,17 +97,7 @@ defmodule QPBX.Web.Api.QueueController do
         "The queues' and agents' figures over a range of days: by queue, day, hour of the day and agent",
         "read",
         :tenant,
-        params: [
-          query("from", "first day (the tenant's time zone; default: 7 days up to the last)", %{
-            type: "string",
-            format: "date"
-          }),
-          query("to", "last day (default today; at most 366 days)", %{
-            type: "string",
-            format: "date"
-          }),
-          query("queue_id", "one queue only")
-        ],
+        params: report_days() ++ [query("queue_id", "one queue only")],
         response: %{
           type: "object",
           properties: %{
@@ -144,9 +134,6 @@ defmodule QPBX.Web.Api.QueueController do
           }
         }
       )
-
-  defp objects(properties),
-    do: %{type: "array", items: %{type: "object", properties: properties}}
 
   def report(conn, params) do
     with {:ok, report} <- scope(conn) |> Telephony.queue_report(params) |> bad_request(),

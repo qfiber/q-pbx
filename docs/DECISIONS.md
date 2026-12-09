@@ -2,6 +2,18 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-09: In the call reports, a call is answered when a person took it
+
+What: #21. A call that came in counts as answered when a phone answered it, or it reached the
+conference room or fax box it was for. One that ended in a menu, a queue's music or voicemail is
+missed. Talk time is the phones', not the time spent in menus. Only calls with the outside count.
+Why: the line is answered by a menu too, so the call records alone say nearly every call was
+answered, and the managers who read this ask how many callers reached somebody.
+An extension's missed calls leave out those another phone of the group took first: ringing ten
+phones for one call is not nine missed calls.
+Rejected: the call record's own outcome (above); counting calls between extensions (they would
+hide how the company treats its callers; the call history has them).
+
 ## 2026-12-09: A call's path is recorded by the call itself, as one row of steps
 
 What: #21. Each step a call takes (the number, a time condition's branch, a menu and its key, who

@@ -6,12 +6,10 @@ defmodule QPBX.Web.Tenant.QueueReportsLive do
   """
   use QPBX.Web, :live_view
   import QPBX.Web.Dashboard, only: [stat: 1]
+  import QPBX.Web.ReportParts, only: [csv: 1, n: 1, percent: 2, seconds: 1]
   alias QPBX.Telephony
-  alias QPBX.Web.Chart
+  alias QPBX.Web.ReportParts
   alias QPBX.Web.Tenant.AgentStatus
-
-  # More days than this are shown by week.
-  @by_day 62
 
   @impl true
   def mount(_params, _session, socket) do
@@ -26,21 +24,13 @@ defmodule QPBX.Web.Tenant.QueueReportsLive do
   def handle_params(params, _uri, socket) do
     case Telephony.queue_report(socket.assigns.current_scope, params) do
       {:ok, report} ->
-        filters = %{
-          "from" => Date.to_iso8601(report.from),
-          "to" => Date.to_iso8601(report.to),
-          "queue_id" => params["queue_id"] || ""
-        }
-
+        filters = ReportParts.filters(report, params, ["queue_id"])
         {:noreply, assign(socket, r: report, filters: filters, form: to_form(filters, as: :f))}
 
       {:error, _} ->
         {:noreply,
          socket
-         |> put_flash(
-           :error,
-           gettext("Choose a first day before the last one, at most a year apart.")
-         )
+         |> put_flash(:error, ReportParts.bad_range())
          |> push_patch(to: ~p"/app/queues/reports")}
     end
   end
@@ -49,46 +39,12 @@ defmodule QPBX.Web.Tenant.QueueReportsLive do
   def handle_event("filter", %{"f" => f}, socket),
     do: {:noreply, push_patch(socket, to: ~p"/app/queues/reports?#{f}")}
 
-  # The last `n` days up to the tenant's today: what an empty range ends with.
-  defp last(filters, n, today),
-    do: %{
-      filters
-      | "from" => Date.to_iso8601(Date.add(today, 1 - n)),
-        "to" => Date.to_iso8601(today)
-    }
-
-  defp today(account), do: account.tenant.timezone |> DateTime.now!() |> DateTime.to_date()
-
-  defp percent(_part, 0), do: nil
-  defp percent(part, all), do: "#{round(part * 100 / all)}%"
-
-  defp seconds(nil), do: "—"
-  defp seconds(n), do: duration(n)
-
   defp series,
     do: [
       %{key: :answered, label: gettext("Answered"), color: 1},
       %{key: :abandoned, label: gettext("Hung up waiting"), color: 2},
       %{key: :overflow, label: gettext("Waited too long"), color: 3}
     ]
-
-  defp weekly?(days), do: length(days) > @by_day
-
-  # A long range by week (from its Monday), so each column stays readable.
-  defp periods(days) do
-    if weekly?(days),
-      do: days |> Enum.chunk_by(&Date.beginning_of_week(&1.day)) |> Enum.map(&week/1),
-      else: days
-  end
-
-  defp week([%{day: first} | _] = days) do
-    for key <- ~w(answered abandoned overflow)a,
-        into: %{day: first},
-        do: {key, days |> Enum.map(& &1[key]) |> Enum.sum()}
-  end
-
-  defp hour(%{hour: h}), do: String.pad_leading(to_string(h), 2, "0") <> ":00"
-  defp day(%{day: d}), do: Calendar.strftime(d, "%d/%m")
 
   @impl true
   def render(assigns) do
@@ -106,39 +62,20 @@ defmodule QPBX.Web.Tenant.QueueReportsLive do
         </:actions>
       </.header>
 
-      <div class="flex flex-wrap items-end gap-x-4 gap-y-2">
-        <div class="join pb-3">
-          <.link
-            :for={
-              {n, label} <- [
-                {7, gettext("7 days")},
-                {30, gettext("30 days")},
-                {90, gettext("90 days")}
-              ]
-            }
-            :key={n}
-            id={"last-#{n}"}
-            patch={~p"/app/queues/reports?#{last(@filters, n, today(@current_account))}"}
-            class={[
-              "join-item btn btn-sm",
-              last(@filters, n, today(@current_account)) == @filters && "btn-active"
-            ]}
-          >
-            {label}
-          </.link>
-        </div>
-        <.form for={@form} id="report-filter" phx-change="filter" phx-submit="filter" class="contents">
-          <.input field={@form[:from]} type="date" label={gettext("From")} />
-          <.input field={@form[:to]} type="date" label={gettext("To")} />
-          <.input
-            field={@form[:queue_id]}
-            type="select"
-            label={gettext("Queue")}
-            prompt={gettext("All queues")}
-            options={Enum.map(@queues, &{&1.name, &1.id})}
-          />
-        </.form>
-      </div>
+      <ReportParts.range
+        form={@form}
+        filters={@filters}
+        path={&~p"/app/queues/reports?#{&1}"}
+        timezone={@current_account.tenant.timezone}
+      >
+        <.input
+          field={@form[:queue_id]}
+          type="select"
+          label={gettext("Queue")}
+          prompt={gettext("All queues")}
+          options={Enum.map(@queues, &{&1.name, &1.id})}
+        />
+      </ReportParts.range>
 
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <.stat
@@ -155,7 +92,7 @@ defmodule QPBX.Web.Tenant.QueueReportsLive do
           icon="hero-check-circle"
           tone={:ok}
           label={gettext("Answered in time")}
-          value={percent(@r.total.in_time, @r.total.calls) || "—"}
+          value={percent(@r.total.in_time, @r.total.calls)}
         >
           {gettext("%{n} calls, within each queue's target", n: @r.total.in_time)}
         </.stat>
@@ -181,22 +118,7 @@ defmodule QPBX.Web.Tenant.QueueReportsLive do
         </.stat>
       </div>
 
-      <div class="grid lg:grid-cols-2 gap-4">
-        <Chart.columns
-          id="by-day"
-          title={if weekly?(@r.days), do: gettext("Calls by week"), else: gettext("Calls by day")}
-          series={series()}
-          rows={periods(@r.days)}
-          name={&day/1}
-        />
-        <Chart.columns
-          id="by-hour"
-          title={gettext("Calls by hour of the day")}
-          series={series()}
-          rows={@r.hours}
-          name={&hour/1}
-        />
-      </div>
+      <ReportParts.charts days={@r.days} hours={@r.hours} series={series()} />
 
       <.section title={gettext("Queues")} icon="hero-queue-list">
         <.table id="report-queues" rows={@r.queues} row_id={&"queue-#{&1.id}"}>
@@ -205,7 +127,7 @@ defmodule QPBX.Web.Tenant.QueueReportsLive do
           <:col :let={q} label={gettext("Answered")}><.n v={q.answered} /></:col>
           <:col :let={q} label={gettext("In time")}>
             <span :if={q.target_seconds}>
-              <.n v={percent(q.in_time, q.calls) || "—"} />
+              <.n v={percent(q.in_time, q.calls)} />
               <span class="block text-xs text-muted">
                 {gettext("within %{n} s", n: q.target_seconds)}
               </span>
@@ -226,7 +148,7 @@ defmodule QPBX.Web.Tenant.QueueReportsLive do
             <.n v={duration(q.longest_wait_seconds)} />
           </:col>
         </.table>
-        <.csv id="queues-csv" part="queues" filters={@filters} />
+        <.csv id="queues-csv" href={export(@filters, "queues")} />
       </.section>
 
       <.section
@@ -263,28 +185,12 @@ defmodule QPBX.Web.Tenant.QueueReportsLive do
             </span>
           </:col>
         </.table>
-        <.csv id="agents-csv" part="agents" filters={@filters} />
+        <.csv id="agents-csv" href={export(@filters, "agents")} />
       </.section>
     </Layouts.app>
     """
   end
 
-  attr :v, :any, required: true
-  defp n(assigns), do: ~H|<span class="tabular-nums" dir="ltr">{@v}</span>|
-
-  attr :id, :string, required: true
-  attr :part, :string, required: true
-  attr :filters, :map, required: true
-
-  defp csv(assigns) do
-    ~H"""
-    <.link
-      href={~p"/app/queues/reports/export?#{Map.put(@filters, "part", @part)}"}
-      class="btn btn-sm mt-3"
-      id={@id}
-    >
-      <.icon name="hero-arrow-down-tray" class="size-4" /> {gettext("Export CSV")}
-    </.link>
-    """
-  end
+  defp export(filters, part),
+    do: ~p"/app/queues/reports/export?#{Map.put(filters, "part", part)}"
 end

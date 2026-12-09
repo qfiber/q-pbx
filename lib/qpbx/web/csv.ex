@@ -4,6 +4,16 @@ defmodule QPBX.Web.CSV do
   @doc "One row: texts, numbers, times (ISO 8601) and nil (empty)."
   def line(cells), do: Enum.map_join(cells, ",", &(&1 |> value() |> cell())) <> "\r\n"
 
+  @doc "Sends a report's `{name, rows}` (the first row its columns) as a file named for its days."
+  @spec send_report(Plug.Conn.t(), {String.t(), [list]}, map) :: Plug.Conn.t()
+  def send_report(conn, {name, rows}, %{from: from, to: to}) do
+    conn
+    |> Plug.Conn.put_resp_header("cache-control", "private, no-store")
+    |> Phoenix.Controller.send_download({:binary, Enum.map_join(rows, &line/1)},
+      filename: "#{name}-#{from}-#{to}.csv"
+    )
+  end
+
   defp value(nil), do: ""
   defp value(%DateTime{} = d), do: DateTime.to_iso8601(d)
   defp value(v), do: to_string(v)

@@ -105,6 +105,7 @@ here in the same change.
 | Number format inputs | `NumberRuleFields.fields/1`, `to_form/1`, `params/1` |
 | Steps several pages share (setup link sent, an empty field as none) | `QPBX.Web.LiveHelpers` (imported in every LiveView): `setup_link_sent/3`, `blank_to_nil/1` |
 | Audit log table | `AuditTable.audit_table/1` |
+| A report page: the days with 7, 30 and 90 day buttons, by day (or week) and hour, CSV button | `QPBX.Web.ReportParts`; the file: `QPBX.Web.CSV.send_report/3` |
 | Stacked columns over time, with the numbers on hover and as a table | `QPBX.Web.Chart.columns/1` (series colours `--chart-1..3` in `app.css`) |
 | A CSV row (quoting, spreadsheet formulas) | `QPBX.Web.CSV.line/1` |
 | Dashboard tiles and meters | `Dashboard` (`stat`, `meter`, `panel`) |
@@ -122,7 +123,7 @@ here in the same change.
 | The request's scope and actor; a text error as 400 | `Api.Helpers.scope/1`, `actor/1`, `bad_request/1` |
 | Errors | `Api.Fallback` (return the error tuple), `Api.Error.send/5` for anything else |
 | Pages and cursors | `Api.Page` |
-| OpenAPI | `Api.Schemas`, `Helpers.op/5`, `query/3` |
+| OpenAPI | `Api.Schemas`, `Helpers.op/5`, `query/3`, `report_days/0`, `objects/1` |
 
 **Core and the rest**
 
@@ -132,6 +133,7 @@ here in the same change.
 | Audited insert, update, save, delete; announce a change | `Core.Changes` |
 | An id a tenant typed is that tenant's row | `Core.Owned.validate/5`, `owned?/3`; a list of extensions: `extensions/4` |
 | When a day starts in a time zone | `Core.LocalDay.start/2` |
+| A report's range of days from its filters; a row per day or hour | `Telephony.ReportRange.parse/2`, `by/4` |
 | An email address; a short number (extension, group, parking) | `Core.Formats` |
 | Audit entry by hand | `Core.Audit` |
 | Phone numbers: check, convert, classify | `Core.E164`, `Core.Numbers` |

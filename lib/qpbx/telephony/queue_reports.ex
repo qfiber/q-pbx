@@ -8,26 +8,25 @@ defmodule QPBX.Telephony.QueueReports do
   """
   import Ecto.Query
   alias QPBX.Core
-  alias QPBX.Core.{LocalDay, Scope}
+  alias QPBX.Core.Scope
   alias QPBX.Repo
-  alias QPBX.Telephony.{Cdr, QueueCall}
+  alias QPBX.Telephony.{Cdr, QueueCall, ReportRange}
 
-  @days 7
-  @max_days 366
+  @outcomes ~w(answered abandoned overflow)a
   @counts ~w(calls answered in_time abandoned overflow answer_wait abandon_wait)a
 
   @doc """
-  `filters`: `from` and `to` (days, inclusive; the last #{@days} by default, #{@max_days} at
-  most) and `queue_id`. `{:error, message}` for a filter that makes no sense.
+  `filters`: `from` and `to` (`ReportRange.parse/2`) and `queue_id`.
+  `{:error, message}` for a filter that makes no sense.
   """
   @spec report(Scope.t(), map) :: {:ok, map} | {:error, String.t()}
   def report(%Scope{kind: :tenant} = scope, filters) do
     tz = Core.my_tenant(scope).timezone
     queues = Core.list_queues(scope)
 
-    with {:ok, from, to} <- days(filters, tz),
+    with {:ok, days} <- ReportRange.parse(filters, tz),
          {:ok, queue} <- queue(filters["queue_id"], queues) do
-      range = {LocalDay.start(from, tz), LocalDay.start(Date.add(to, 1), tz)}
+      range = {days.start, days.stop}
       calls = calls(scope.tenant_id, range, queue)
 
       {rows, times, taken, missed} =
@@ -38,42 +37,18 @@ defmodule QPBX.Telephony.QueueReports do
 
       {:ok,
        %{
-         from: from,
-         to: to,
+         from: days.from,
+         to: days.to,
          total: rows |> sum() |> averages(),
          queues: queue_rows(rows, if(queue, do: [queue], else: queues)),
-         days: by(times, :day, Date.range(from, to)),
-         hours: by(times, :hour, 0..23),
+         days: ReportRange.by(times, :day, days, @outcomes),
+         hours: ReportRange.by(times, :hour, days, @outcomes),
          agents: agents(scope, queue, taken, missed, Core.agent_pauses(scope, range))
        }}
     end
   end
 
   ## Filters
-
-  defp days(f, tz) do
-    with {:ok, to} <- day(f["to"], today(tz)),
-         {:ok, from} <- day(f["from"], Date.add(to, 1 - @days)) do
-      cond do
-        Date.after?(from, to) -> {:error, "from is after to"}
-        Date.diff(to, from) >= @max_days -> {:error, "at most #{@max_days} days"}
-        true -> {:ok, from, to}
-      end
-    end
-  end
-
-  defp day(empty, default) when empty in [nil, ""], do: {:ok, default}
-
-  defp day(text, _default) do
-    with {:error, _} <- Date.from_iso8601(text), do: {:error, "dates are YYYY-MM-DD"}
-  end
-
-  defp today(tz) do
-    case DateTime.now(tz) do
-      {:ok, now} -> DateTime.to_date(now)
-      _ -> Date.utc_today()
-    end
-  end
 
   defp queue(empty, _queues) when empty in [nil, ""], do: {:ok, nil}
 
@@ -227,20 +202,6 @@ defmodule QPBX.Telephony.QueueReports do
 
   defp average(_total, 0), do: nil
   defp average(total, n), do: round(total / n)
-
-  # A row for every day or hour, also one without calls.
-  defp by(times, key, all) do
-    counts =
-      Enum.reduce(times, %{}, fn t, acc ->
-        Map.update(acc, {t[key], t.outcome}, t.calls, &(&1 + t.calls))
-      end)
-
-    for k <- all do
-      ~w(answered abandoned overflow)a
-      |> Map.new(&{&1, Map.get(counts, {k, to_string(&1)}, 0)})
-      |> Map.put(key, k)
-    end
-  end
 
   # The agents now, and whoever else took or missed a call or paused in those days (no number when
   # the extension is gone). With one queue: its agents and who took or missed its calls.

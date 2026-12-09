@@ -88,6 +88,16 @@ defmodule QPBX.Telephony.CdrsTest do
       )
 
     assert %{leg: "b", disposition: "busy", destination: "+972501234567", call_uuid: ^u} = b
+    # A click-to-call call: FreeSWITCH placed its first leg, and it is the extension's own call.
+    # Its phone not answering, there was no call yet (no caller tagged).
+    click = %{"direction" => "outbound", "qpbx_source" => "device", "qpbx_callee" => "101"}
+
+    assert %{leg: "a", caller_number: "101", destination: "0501234567"} =
+             Cdrs.from_json(a_leg(t, u, click))
+
+    unanswered = update_in(a_leg(t, u, click), ["variables"], &Map.delete(&1, "qpbx_caller"))
+    assert %{leg: "b"} = Cdrs.from_json(unanswered)
+
     # Without our tags (FreeSWITCH alone): a carrier call is inbound.
     plain =
       Cdrs.from_json(

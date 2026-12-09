@@ -14,12 +14,8 @@ defmodule QPBX.Web.QueueReportsController do
   def export(conn, params) do
     with "tenant_admin" <- Core.User.role(conn.assigns.current_account),
          {:ok, report} <- QPBX.Telephony.queue_report(conn.assigns.current_scope, params),
-         {name, rows} <- rows(params["part"], report) do
-      conn
-      |> put_resp_header("cache-control", "private, no-store")
-      |> send_download({:binary, Enum.map_join(rows, &CSV.line/1)},
-        filename: "#{name}-#{report.from}-#{report.to}.csv"
-      )
+         {_, _} = file <- rows(params["part"], report) do
+      CSV.send_report(conn, file, report)
     else
       _ -> conn |> put_status(404) |> text("Not found")
     end

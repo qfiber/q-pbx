@@ -48,8 +48,8 @@ defmodule QPBX.Web.CallPathParts do
             </span>
             <span class="w-px grow bg-hairline group-last:hidden"></span>
           </span>
-          <span class="pb-4 group-last:pb-0 pt-1 text-sm" dir="auto">{text(step)}</span>
-          <span class="ms-auto pt-1 text-xs text-muted tabular-nums" dir="ltr">
+          <span class="grow pb-4 group-last:pb-0 pt-1 text-sm" dir="auto">{text(step)}</span>
+          <span class="pt-1 text-xs text-muted tabular-nums" dir="ltr">
             {time(step["at"], @tz)}
           </span>
         </li>

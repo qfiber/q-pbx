@@ -50,6 +50,77 @@ defmodule QPBX.Web.Api.CallController do
         response: {:binary, "text/csv"}
       )
 
+  @count %{type: "integer"}
+  @seconds %{type: "integer", description: "seconds"}
+  @taken %{calls: @count, answered: @count, missed: @count}
+  @columns %{answered: @count, missed: @count, outgoing: @count}
+  @name %{type: ["string", "null"], description: "null when it is gone"}
+
+  def operation(:report),
+    do:
+      op(
+        "Calls",
+        "The calls with the outside over a range of days: totals, by day, hour of the day, number, extension and ring group",
+        "read",
+        :tenant,
+        params:
+          report_days() ++
+            [
+              query(
+                "number",
+                "one of the company's numbers (E.164): the calls that came in on it"
+              ),
+              query("extension", "an extension's number: the calls it placed or that rang it")
+            ],
+        response: %{
+          type: "object",
+          description:
+            "answered: a person took the call, or the conference room or fax box it reached; one that ended in a menu, a queue or voicemail is missed. Calls between extensions are left out",
+          properties: %{
+            from: %{type: "string", format: "date"},
+            to: %{type: "string", format: "date"},
+            total: %{
+              type: "object",
+              properties: %{
+                incoming: @count,
+                answered: @count,
+                missed: @count,
+                outgoing: @count,
+                outgoing_answered: @count,
+                talk_seconds: @seconds,
+                average_talk_seconds: %{
+                  type: ["integer", "null"],
+                  description: "per answered call"
+                }
+              }
+            },
+            days: objects(Map.put(@columns, :day, %{type: "string", format: "date"})),
+            hours: objects(Map.put(@columns, :hour, %{type: "integer", description: "0 to 23"})),
+            numbers:
+              objects(Map.merge(@taken, %{number: %{type: "string"}, talk_seconds: @seconds})),
+            extensions:
+              objects(%{
+                number: %{type: "string"},
+                name: @name,
+                placed: %{type: "integer", description: "calls out"},
+                answered: @count,
+                missed: %{
+                  type: "integer",
+                  description: "rang and not answered, and no other phone took the call first"
+                },
+                talk_seconds: @seconds
+              }),
+            ring_groups:
+              objects(
+                Map.merge(@taken, %{
+                  id: %{type: "string", format: "uuid"},
+                  name: %{type: "string"}
+                })
+              )
+          }
+        }
+      )
+
   def operation(:trace),
     do:
       op(
@@ -174,6 +245,11 @@ defmodule QPBX.Web.Api.CallController do
           }
         )
     }
+  end
+
+  def report(conn, params) do
+    with {:ok, report} <- scope(conn) |> Telephony.call_report(params) |> bad_request(),
+         do: data(conn, report)
   end
 
   # Without the marks that keep numbers readable inside right-to-left text.

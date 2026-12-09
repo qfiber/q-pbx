@@ -1760,10 +1760,17 @@ Kamailio gets its real config.
   records. New FreeSWITCH conference profile `page`, so a server needs the playbook or the
   installer, not only the app's package. Lab: `paging.py` 18/18 with simulated phones and audio
   both ways, conference rooms 11/11 and queues 13/13 again. Not tried on a real phone yet.
-- A call's path (#21, part 1 of 2, 2026-12-09): a call's page and `GET /v1/calls/:id/trace` (`path`)
+- A call's path (#21, 2026-12-09): a call's page and `GET /v1/calls/:id/trace` (`path`)
   show the steps it took above its SIP ladder: the number, the time condition and its branch, the
   menu and the key pressed, the ring group and who rang, forwards, transfers, parking, voicemail,
   the recording. Kept from the first call after the upgrade. Lab: `call-path.py` 8/8 with real calls.
+- Call reports (#21, 2026-12-09): Calls > Reports, `GET /v1/calls/report` and CSV: the calls with
+  the outside by day (by week past two months) and hour of the day, answered, missed and talk time,
+  per number, ring group and extension, filtered by days, number and extension. 200,000 calls take
+  about 3 s. Ring group figures start with the calls that have a path.
+  Fixed on the way: a click-to-call call was stored as another call's leg, so it was missing from
+  the call history, the daily totals and the `call.recorded` event (from now on; older ones stay
+  as they are).
 
 ## Next
 

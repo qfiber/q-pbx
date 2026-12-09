@@ -42,6 +42,8 @@ offered a call, the offer's ring time, the longest wait, the rest after a call, 
 order, where callers go after the longest wait; a queue is a destination in every picker, and
 the call-flow editor shows its agents and its overflow branch `{"q_overflow", id}`). The
 pickers' lists: `DestinationFields.choices/1`,
+`/app/calls/reports` (`CallReportsLive`, #21: the calls with the outside by dates, number and
+extension; CSV from `CallReportsController`); it and the queue reports share `ReportParts`.
 `/app/queues/reports` (`QueueReportsLive`: the queues' and agents' figures by dates and queue,
 charts with `Chart.columns/1`; `/app/queues/reports/export?part=queues|agents` as CSV),
 `/app/queues/:id/live` (`QueueLive`, the wallboard: callers waiting, the longest wait, agents by

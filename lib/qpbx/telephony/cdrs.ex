@@ -86,7 +86,7 @@ defmodule QPBX.Telephony.Cdrs do
   end
 
   defp row(v) do
-    leg = if v["direction"] == "outbound", do: "b", else: "a"
+    leg = leg(v)
     now = DateTime.truncate(DateTime.utc_now(), :second)
     started = epoch(v["start_epoch"]) || now
     answered = epoch(v["answer_epoch"])
@@ -101,7 +101,7 @@ defmodule QPBX.Telephony.Cdrs do
       direction: direction(v, leg),
       caller_number: pick(v, ~w(qpbx_caller caller_id_number origination_caller_id_number)),
       caller_name: pick(v, ~w(caller_id_name origination_caller_id_name)),
-      destination: pick(v, ~w(qpbx_callee qpbx_destination destination_number dialed_user)),
+      destination: pick(v, destination_keys(leg)),
       trunk_id: uuid(v["qpbx_trunk_id"] || if(leg == "a", do: v["sip_h_X-QPBX-Trunk"])),
       started_at: started,
       answered_at: answered,
@@ -115,6 +115,16 @@ defmodule QPBX.Telephony.Cdrs do
       disposition: disposition(answered, billsec, v["hangup_cause"])
     }
   end
+
+  # FreeSWITCH places a click-to-call call's first leg itself, so it is "outbound" there; it is the
+  # extension's call once its phone answers (the call process tags the caller then).
+  defp leg(%{"qpbx_source" => "device", "qpbx_caller" => _}), do: "a"
+  defp leg(%{"direction" => "outbound"}), do: "b"
+  defp leg(_), do: "a"
+
+  # A click-to-call call's own leg rang its extension first (`qpbx_callee`): not where it went.
+  defp destination_keys("a"), do: ~w(qpbx_destination qpbx_callee destination_number dialed_user)
+  defp destination_keys("b"), do: ~w(qpbx_callee qpbx_destination destination_number dialed_user)
 
   defp pick(v, keys), do: Enum.find_value(keys, &v[&1])
 

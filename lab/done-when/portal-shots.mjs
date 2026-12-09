@@ -57,6 +57,26 @@ for d <- 0..13, h <- [8, 9, 9, 10, 11, 13, 14, 16], n <- 1..rem(d * h + h, 5)//1
     left_at: DateTime.add(at, 4 + rem(h * n, 40)), outcome: outcome, agent_extension_id: agent || nil, wrapup_seconds: agent && 10 || nil,
     missed: if(rem(h + n, 4) == 0, do: [Enum.at(exts, 1).id], else: [])})
 end
+# The diagnosed call's path, and two weeks of calls with the outside, for the call reports.
+path = [%{type: "number", number: "+97239990000"}, %{type: "time_condition", name: "Office hours", result: "open"}, %{type: "ivr", name: "Main menu"}, %{type: "ivr_key", key: "2", result: "ok"},
+  %{type: "ring_group", id: q.id, name: "Reception"}, %{type: "ring", numbers: ["103"], result: "no_answer", by: nil}, %{type: "ring", numbers: ["101", "102"], result: "answered", by: "102"}, %{type: "recording"}]
+keep = fn uuid, steps -> QPBX.Repo.insert!(%QPBX.Telephony.CallPath{call_uuid: uuid, tenant_id: t.id, steps: Enum.map(steps, &Map.put(&1, :at, DateTime.utc_now()))}) end
+keep.(call, path)
+trunk = Ecto.UUID.generate()
+for d <- 0..13, h <- [8, 9, 9, 10, 11, 13, 14, 16], n <- 1..rem(d * h + h, 6)//1 do
+  uuid = Ecto.UUID.generate()
+  at = DateTime.utc_now() |> DateTime.truncate(:second) |> DateTime.add(-d, :day) |> Map.merge(%{hour: h, minute: n * 9})
+  ext = Enum.at(~w(101 102 103), rem(h + n, 3))
+  row = %QPBX.Telephony.Cdr{tenant_id: t.id, leg_uuid: uuid, call_uuid: uuid, leg: "a", started_at: at, ended_at: at, duration: 90, billsec: 80 + h * n, disposition: "answered"}
+  if rem(d + h + n, 3) == 0 do
+    QPBX.Repo.insert!(%{row | direction: "outbound", caller_number: ext, destination: "0501234567"})
+  else
+    up = rem(d + h + n, 4) != 0
+    QPBX.Repo.insert!(%{row | direction: "inbound", caller_number: "+97250123456#{n}", destination: Enum.at(~w(+97239990000 +97239990001), rem(n, 2)), trunk_id: trunk})
+    QPBX.Repo.insert!(%{row | leg_uuid: Ecto.UUID.generate(), leg: "b", direction: "inbound", destination: ext, disposition: up && "answered" || "no_answer", billsec: up && 60 + h * n || 0})
+    keep.(uuid, [%{type: "ring_group", id: q.id, name: "Reception"}, %{type: "ring", numbers: [ext], result: up && "answered" || "no_answer"}])
+  end
+end
 IO.puts("JSON" <> Jason.encode!(%{email: u.email, tenant: t.id, call: call, queue: q.id, paging: pg.id}))`);
 const adminLink = ssh(`sudo /usr/local/sbin/qpbx eval 'QPBX.Release.create_platform_admin("shots-${run}@${domain}", "Sam Ops")'`).trim().split("\n").pop();
 const userLink = ssh(`sudo /usr/local/sbin/qpbx eval 'QPBX.Release.setup_link("${S.email}")'`).trim().split("\n").pop();
@@ -107,9 +127,9 @@ try {
   }
 
   const user = await signIn(userLink);
-  for (const path of ["/app", "/app/extensions", "/app/users", "/app/me", "/app/queues", `/app/queues/${S.queue}`, `/app/queues/${S.queue}/live`, "/app/queues/reports?from=&to=", "/app/paging-groups", `/app/paging-groups/${S.paging}`, "/app/routes", "/app/dial-rules", "/app/live-calls", "/app/calls", `/app/calls/${S.call}`, "/app/api-keys", "/app/account"]) {
+  for (const path of ["/app", "/app/extensions", "/app/users", "/app/me", "/app/queues", `/app/queues/${S.queue}`, `/app/queues/${S.queue}/live`, "/app/queues/reports?from=&to=", "/app/paging-groups", `/app/paging-groups/${S.paging}`, "/app/routes", "/app/dial-rules", "/app/live-calls", "/app/calls", `/app/calls/${S.call}`, "/app/calls/reports?from=&to=", "/app/api-keys", "/app/account"]) {
     await user.goto(base + path, { waitUntil: "networkidle0" });
-    const name = "tenant" + path.replace("/app", "").replace(/\?.*/, "").replace(S.queue, "one").replace(S.paging, "one").replace(/\//g, "-");
+    const name = "tenant" + path.replace("/app", "").replace(/\?.*/, "").replace(S.queue, "one").replace(S.paging, "one").replace(S.call, "one").replace(/\//g, "-");
     await snap(user, name, "desktop", "light");
     await snap(user, name, "phone", "light");
   }
@@ -117,7 +137,7 @@ try {
   await user.goto(`${base}/app/queues/reports`, { waitUntil: "networkidle0" });
   await user.setViewport(sizes.desktop);
   await user.click("#last-90");
-  await user.waitForFunction(() => document.querySelector("#by-day figcaption").textContent.includes("week"));
+  await user.waitForFunction(() => document.querySelector("#by-day figcaption")?.textContent.includes("week"));
   await user.focus("#by-day [role=img]:last-child");
   await snap(user, "tenant-queues-reports-weeks", "desktop", "light");
   await user.goto(`${base}/app/extensions`, { waitUntil: "networkidle0" });
@@ -131,6 +151,10 @@ try {
   await snap(user, "tenant-dial-rules-ar", "desktop", "light");
   await user.goto(`${base}/app/queues/${S.queue}/live`, { waitUntil: "networkidle0" });
   await snap(user, "tenant-queue-live-ar", "desktop", "light");
+  await user.goto(`${base}/app/calls/reports`, { waitUntil: "networkidle0" });
+  await snap(user, "tenant-calls-reports-ar", "desktop", "light");
+  await user.goto(`${base}/app/calls/${S.call}`, { waitUntil: "networkidle0" });
+  await snap(user, "tenant-call-ar", "desktop", "light");
   await user.goto(`${base}/app/queues/reports`, { waitUntil: "networkidle0" });
   await snap(user, "tenant-queue-reports-ar", "desktop", "light");
   await snap(user, "tenant-queue-reports-ar", "desktop", "dark");

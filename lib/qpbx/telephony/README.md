@@ -319,6 +319,11 @@ restarts; the call processes monitor it and join again (`fewest_calls` counts st
 shortcut noted in the module). `queue_live/2` (tenant scope) is a
 queue now for the wallboard (#36): callers waiting in order, the longest wait, its agents each with
 a `state` (`queue_agent_states/0`) by the same rule that decides the offers (`agent_state/3`).
+`call_report/2` (tenant scope, `CallReports`, #21): the calls with the outside over a range of days:
+totals, by day, hour, number, extension and ring group (ring groups from `call_paths`, the rest from
+`cdrs`). A carrier's call is one whose a-leg has a trunk (one forwarded out again has direction
+`outbound`); it was answered when a phone's leg was, or it reached a conference room or fax box: the
+a-leg itself is answered by a menu or voicemail too. Days from `ReportRange`, as the queue reports.
 `queue_report/2` (tenant scope, `QueueReports`, #37): the queues' and agents' figures over a range
 of days, from `queue_calls`, the agents' legs in `cdrs` (talk time) and Core's pauses.
 `QueueFlow` is the caller's side in the call process (state

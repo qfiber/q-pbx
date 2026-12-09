@@ -51,6 +51,20 @@ defmodule QPBX.Web.Api.Helpers do
   def query(name, description, schema \\ %{type: "string"}),
     do: %{name: name, in: "query", description: description, schema: schema}
 
+  @doc "Spec parameters for a report's range of days (`QPBX.Telephony.ReportRange`)."
+  def report_days do
+    day = %{type: "string", format: "date"}
+
+    [
+      query("from", "first day (the tenant's time zone; default: 7 days up to the last)", day),
+      query("to", "last day (default today; at most 366 days)", day)
+    ]
+  end
+
+  @doc "Spec schema for a list of objects with these properties."
+  def objects(properties),
+    do: %{type: "array", items: %{type: "object", properties: properties}}
+
   @doc """
   A large collection paged in the database, newest first (`QPBX.Web.Api.Page.keyset/1`):
   `fetch.(limit_plus_one, before)` returns the rows; `at` is their time field.

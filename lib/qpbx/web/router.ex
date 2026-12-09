@@ -287,6 +287,7 @@ defmodule QPBX.Web.Router do
     delete "/office-ips/:id", FirewallController, :delete_office_ip
     get "/calls", CallController, :index
     get "/calls/export", CallController, :export
+    get "/calls/report", CallController, :report
     get "/history/export", CallController, :history
     post "/calls", LiveCallController, :create
     get "/calls/live", LiveCallController, :index
@@ -400,6 +401,7 @@ defmodule QPBX.Web.Router do
     get "/recordings/:id/audio", QPBX.Web.RecordingController, :audio, alias: false
     get "/faxes/:id/document", QPBX.Web.FaxController, :document, alias: false
     get "/calls/export", QPBX.Web.CallsController, :export, alias: false
+    get "/calls/reports/export", QPBX.Web.CallReportsController, :export, alias: false
     get "/queues/reports/export", QPBX.Web.QueueReportsController, :export, alias: false
     get "/history/export", QPBX.Web.HistoryController, :export, alias: false
     get "/calls/:id/trace", QPBX.Web.TraceController, :download, alias: false
@@ -422,6 +424,7 @@ defmodule QPBX.Web.Router do
       live "/fax-boxes/:id", FaxBoxesLive, :edit
       live "/voicemail", VoicemailLive, :index
       live "/calls", CallsLive, :index
+      live "/calls/reports", CallReportsLive, :show
       live "/live-calls", LiveCallsLive, :index
 
       scope "/", alias: false do
