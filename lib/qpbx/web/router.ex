@@ -253,6 +253,7 @@ defmodule QPBX.Web.Router do
     get "/queues", QueueController, :index
     post "/queues", QueueController, :create
     get "/queues/:id", QueueController, :show
+    get "/queues/:id/live", QueueController, :live
     patch "/queues/:id", QueueController, :update
     delete "/queues/:id", QueueController, :delete
     get "/agents", AgentController, :index
@@ -441,6 +442,7 @@ defmodule QPBX.Web.Router do
       live "/queues", QueuesLive, :index
       live "/queues/new", QueuesLive, :new
       live "/queues/:id", QueuesLive, :edit
+      live "/queues/:id/live", QueueLive, :show
       live "/conferences", ConferencesLive, :index
       live "/conferences/new", ConferencesLive, :new
       live "/conferences/:id", ConferencesLive, :edit

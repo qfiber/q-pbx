@@ -1,28 +1,22 @@
 defmodule QPBX.Web.Tenant.AgentStatus do
   @moduledoc """
   Queue agents with their status (available, paused with a reason, logged out), each changed in
-  place. `show` is `{:queue, id}` (a queue's agents, for a tenant admin: `QueuesLive`) or
-  `{:agent, extension_id}` (a user's own: `MyExtensionLive`; nothing when it is in no queue).
-  The page follows `AgentStatusChanged` and refreshes it with `send_update/2`.
+  place. Either `agents` (a queue's, with their live `state`, for a tenant admin: `QueueLive`,
+  which gets `:tick` after a change) or `own`, an extension id (a user's own status:
+  `MyExtensionLive`, which refreshes it with `send_update/2` on `AgentStatusChanged`; nothing
+  when it is in no queue).
   """
   use QPBX.Web, :live_component
   alias QPBX.Core
 
   @impl true
-  def update(assigns, socket), do: {:ok, socket |> assign(assigns) |> load()}
+  def update(assigns, socket),
+    do: {:ok, socket |> assign_new(:own, fn -> nil end) |> assign(assigns) |> load()}
 
-  defp load(socket) do
-    agents =
-      case {socket.assigns.show, Core.list_agents(socket.assigns.scope)} do
-        {{:agent, id}, agents} ->
-          Enum.filter(agents, &(&1.id == id))
+  defp load(%{assigns: %{own: nil}} = socket), do: socket
 
-        {{:queue, id}, agents} ->
-          Enum.filter(agents, fn a -> Enum.any?(a.queues, &(&1.id == id)) end)
-      end
-
-    assign(socket, agents: agents)
-  end
+  defp load(%{assigns: %{own: id, scope: scope}} = socket),
+    do: assign(socket, agents: List.wrap(Core.get_agent(scope, id)))
 
   # Only an agent shown here: a user changes their own status, never another's.
   @impl true
@@ -37,6 +31,7 @@ defmodule QPBX.Web.Tenant.AgentStatus do
       %{scope: scope, account: actor} = socket.assigns
       # A value not offered is refused by Core; the page shows what is saved.
       Core.set_agent_status(scope, id, %{status: status, reason: reason}, actor)
+      if !socket.assigns.own, do: send(self(), :tick)
     end
 
     {:noreply, load(socket)}
@@ -60,6 +55,14 @@ defmodule QPBX.Web.Tenant.AgentStatus do
   defp label("paused", "training"), do: gettext("Paused: training")
   defp label("paused", "other"), do: gettext("Paused: other")
 
+  # What the agent does now (a queue's live state), else its status.
+  defp state_label("ringing", _), do: gettext("Ringing")
+  defp state_label("on_call", _), do: gettext("On a call")
+  defp state_label("wrapup", _), do: gettext("Resting after a call")
+  defp state_label("dnd", _), do: gettext("Do not disturb")
+  defp state_label("unreachable", _), do: gettext("Phone not reachable")
+  defp state_label(status, reason), do: label(status, reason)
+
   # Isolated left to right (U+2066, U+2069): Arabic text around it would reorder the date.
   defp ltr(text), do: "\u2066#{text}\u2069"
 
@@ -69,7 +72,7 @@ defmodule QPBX.Web.Tenant.AgentStatus do
     <div id={@id}>
       <.section
         :if={@agents != []}
-        title={if match?({:agent, _}, @show), do: gettext("My queues"), else: gettext("Agents now")}
+        title={if @own, do: gettext("My queues"), else: gettext("Agents")}
         icon="hero-users"
         hint={
           gettext(
@@ -83,13 +86,15 @@ defmodule QPBX.Web.Tenant.AgentStatus do
             id={"agent-#{a.id}"}
             class="py-2 flex flex-wrap items-center gap-x-3 gap-y-2"
           >
-            <span :if={match?({:queue, _}, @show)} class="font-semibold tabular-nums">
+            <span :if={!@own} class="font-semibold tabular-nums">
               {a.number}
             </span>
-            <span :if={match?({:queue, _}, @show)}>{a.name}</span>
-            <span :if={match?({:agent, _}, @show)}>{Enum.map_join(a.queues, ", ", & &1.name)}</span>
-            <.chip tone={agent_tone(a.status)}>{label(a.status, a.reason)}</.chip>
-            <span :if={a.since} class="text-sm text-muted">
+            <span :if={!@own}>{a.name}</span>
+            <span :if={@own}>{Enum.map_join(a.queues, ", ", & &1.name)}</span>
+            <.chip tone={agent_tone(a[:state] || a.status)}>
+              {state_label(a[:state] || a.status, a.reason)}
+            </.chip>
+            <span :if={a.since && a[:state] in [nil, a.status]} class="text-sm text-muted">
               {gettext("since %{time}", time: ltr(local_time(a.since, @account.tenant.timezone)))}
             </span>
             <span class="grow"></span>

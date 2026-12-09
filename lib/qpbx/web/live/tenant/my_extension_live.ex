@@ -188,7 +188,7 @@ defmodule QPBX.Web.Tenant.MyExtensionLive do
           id="my-agent"
           scope={@current_scope}
           account={@current_account}
-          show={{:agent, @ext.id}}
+          own={@ext.id}
         />
 
         <div class="grid xl:grid-cols-2 gap-6">

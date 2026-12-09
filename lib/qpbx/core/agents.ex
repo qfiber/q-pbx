@@ -141,14 +141,15 @@ defmodule QPBX.Core.Agents do
   end
 
   @doc false
-  # For call control's snapshot, inside the tenant's scope: the extensions not to offer calls.
+  # For call control's snapshot, inside the tenant's scope: the extensions not to offer calls, with
+  # why (`paused`, `logged_out`).
   def unavailable(tid) do
     Repo.all(
       from a in AgentSession,
         where: a.tenant_id == ^tid and is_nil(a.ended_at) and a.status != "available",
-        select: a.extension_id
+        select: {a.extension_id, a.status}
     )
-    |> MapSet.new()
+    |> Map.new()
   end
 
   @doc """

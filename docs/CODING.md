@@ -99,7 +99,7 @@ here in the same change.
 | Chips, avatars, sections, field groups, form actions, colours for a state | `UI` (`web/components/ui.ex`): `tone/1`, `severity_tone/1`, `state_tone/1`, `agent_tone/1`, `event_label/1`. New `*_tone`/`*_label` mappings go here. |
 | A list with search and pages | `PagedTable` (live component), `Pager` |
 | Calls in progress: a table; or rows among call records, live from call events | `LiveCallsParts.calls/1`; `follow/1`, `on_event/2`, `still_live/3`, `live_row/1` |
-| Queue agents with their status, changed in place | `AgentStatus` (live component; a queue's, or one agent) |
+| Queue agents with their status, changed in place | `AgentStatus` (live component; a queue's with their live state, or a user's own) |
 | "Where calls go" picker; the tenant's records it offers | `DestinationFields.fields/1`; `DestinationFields.choices/1` |
 | Plan limit inputs | `PlanFields.limits/1` |
 | Number format inputs | `NumberRuleFields.fields/1`, `to_form/1`, `params/1` |

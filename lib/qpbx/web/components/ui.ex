@@ -31,9 +31,14 @@ defmodule QPBX.Web.UI do
   def state_tone("acknowledged"), do: :accent
   def state_tone(_), do: :ok
 
-  @doc "A queue agent's status's tone: available green, paused amber, logged out plain."
+  @doc """
+  The tone of a queue agent's status or live state: available green, on a call or ringing cyan,
+  paused or resting amber, not reachable red, the rest (logged out, do not disturb) plain.
+  """
   def agent_tone("available"), do: :ok
-  def agent_tone("paused"), do: :warm
+  def agent_tone(state) when state in ~w(on_call ringing), do: :accent
+  def agent_tone(state) when state in ~w(paused wrapup), do: :warm
+  def agent_tone("unreachable"), do: :danger
   def agent_tone(_), do: :plain
 
   @doc "What a notification was about: raised (empty), repeated, back to normal."

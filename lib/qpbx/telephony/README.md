@@ -288,13 +288,16 @@ dialling its number) `%{op: :queue, queue: q, caller: caller, overflow: <action>
 every agent's state (offered, on a queue call, resting until, unreachable until, free since,
 answered calls today per queue). It offers a caller to the free agents its strategy picks
 (`{:queue_offer, ext_ids}` to the call process): free means available (the snapshot's
-`agents_out` holds the paused and logged-out ones, `QPBX.Core.Agents`), not offered, not in
+`agents_out` has the paused and logged-out ones, `QPBX.Core.Agents`), not offered, not in
 `Calls.in_use/0` (a call it answered or placed), not on do not disturb, not resting
 (`wrapup_seconds` after a queue call) and not unreachable (an offer whose dial failed keeps it
 out 30 s). An offer not answered sends the agent to the back (free since now) and the caller
 waits 3 s for the next. Ticks every second; monitors the callers. Its state is lost when it
 restarts; the call processes monitor it and join again (`fewest_calls` counts start over:
-shortcut noted in the module). `QueueFlow` is the caller's side in the call process (state
+shortcut noted in the module). `queue_live/2` (tenant scope) is a
+queue now for the wallboard (#36): callers waiting in order, the longest wait, its agents each with
+a `state` (`queue_agent_states/0`) by the same rule that decides the offers (`agent_state/3`).
+`QueueFlow` is the caller's side in the call process (state
 `queue`): answered first, then the queue joined (an offer's `uuid_break all` would drop the
 queued `answer`), the hold music or ringing as `playback`, started again when it ends
 (`endless_playback` starts its file again after a `uuid_break`, and when it runs nested the

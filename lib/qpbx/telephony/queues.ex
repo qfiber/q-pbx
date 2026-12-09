@@ -48,8 +48,23 @@ defmodule QPBX.Telephony.Queues do
   @doc "The calling process leaves its queue (it goes elsewhere)."
   def leave(queue_id), do: GenServer.cast(__MODULE__, {:leave, queue_id, self()})
 
-  @doc "The callers waiting in a queue (`%{waiting: n}`), for tests and the wallboard."
+  @doc "The callers waiting in a queue (`%{waiting: n}`), for tests."
   def status(queue_id), do: GenServer.call(__MODULE__, {:status, queue_id})
+
+  @doc """
+  A queue now, for the wallboard: the callers waiting, in their order (`%{call_id, caller, since,
+  ringing}`: an agent's phone rings for it), and its agents' states by extension id, by the rule
+  that also decides the offers.
+  """
+  def live(queue, tenant_id) do
+    {callers, agents} = GenServer.call(__MODULE__, {:live, queue})
+    seen = {Cache.tenant(tenant_id), Calls.in_use(), now()}
+    {callers, Map.new(agents, fn {id, a} -> {id, agent_state(a, id, seen)} end)}
+  end
+
+  @doc "The states `live/2` gives an agent."
+  def agent_states,
+    do: ~w(available ringing on_call wrapup paused logged_out dnd unreachable)
 
   @impl true
   def init(_) do
@@ -75,6 +90,21 @@ defmodule QPBX.Telephony.Queues do
   def handle_call({:status, qid}, _from, s) do
     waiting = for c <- get_in(s, [:queues, qid, :waiting]) || [], is_nil(c.agent), do: c
     {:reply, %{waiting: length(waiting)}, s}
+  end
+
+  def handle_call({:live, queue}, _from, s) do
+    callers =
+      for c <- get_in(s, [:queues, queue.id, :waiting]) || [], is_nil(c.agent) do
+        %{
+          call_id: c.info[:call_id],
+          caller: c.info[:caller],
+          since: c.info[:since],
+          ringing: c.offer != nil
+        }
+      end
+
+    {:reply, {callers, for(m <- queue.members, do: {m.extension_id, agent(s, m.extension_id)})},
+     s}
   end
 
   @impl true
@@ -172,17 +202,27 @@ defmodule QPBX.Telephony.Queues do
 
   # The queue's agents free now, in the queue's order.
   defp free_agents(s, %{queue: q, tenant_id: tid}) do
-    in_use = Calls.in_use()
-    now = now()
-    t = Cache.tenant(tid)
+    seen = {Cache.tenant(tid), Calls.in_use(), now()}
 
     for %{extension_id: id} <- q.members,
-        a = agent(s, id),
-        is_nil(a.busy) and a.rest_until <= now and a.away_until <= now,
-        not MapSet.member?(in_use, id),
-        t && not MapSet.member?(t.agents_out, id),
-        match?(%{dnd: false}, Cache.extension(t, :id, id)),
+        agent_state(agent(s, id), id, seen) == "available",
         do: id
+  end
+
+  # One rule for who is offered a call and for what the wallboard shows. On a call first: a
+  # paused agent may still be talking.
+  defp agent_state(%{busy: {:offer, _}}, _id, _seen), do: "ringing"
+  defp agent_state(%{busy: {:call, _}}, _id, _seen), do: "on_call"
+
+  defp agent_state(a, id, {t, in_use, now}) do
+    cond do
+      MapSet.member?(in_use, id) -> "on_call"
+      out = t && t.agents_out[id] -> out
+      not match?(%{dnd: false}, t && Cache.extension(t, :id, id)) -> "dnd"
+      a.rest_until > now -> "wrapup"
+      a.away_until > now -> "unreachable"
+      true -> "available"
+    end
   end
 
   defp pick(_s, _qs, [], turn), do: {[], turn}

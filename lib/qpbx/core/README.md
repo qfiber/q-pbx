@@ -207,7 +207,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   (`status` available, paused or logged_out, `reason` with a pause: `agent_statuses/0`,
   `agent_pause_reasons/0`; the same again changes nothing), `toggle_agent/4` (a phone's key:
   `:login` or `{:pause, reason}`). Audit `agent.status`; `ConfigChanged` kind `agents`;
-  `AgentStatusChanged`. The snapshot's `agents_out`: the extensions not to offer calls. For the
+  `AgentStatusChanged`. The snapshot's `agents_out`: the extensions not to offer calls, each with
+  its status. For the
   lamps: `agent_lamps/1` (`{name, domain, on?}`), `agent_tenant_ids/0`.
 - Recording rules (tenant scope, `QPBX.Core.RecordingPolicies`, table `recording_policies`):
   `recording_policies/1` (`%{tenant, extensions, routes}`; the company's default is `never`),

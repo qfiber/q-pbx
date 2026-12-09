@@ -50,23 +50,6 @@ defmodule QPBX.Web.QueuesLiveTest do
     assert Core.list_queues(s) == []
   end
 
-  test "an agent's status: changed on the queue's page by the admin; a change made elsewhere shows",
-       %{conn: conn, scope: s} do
-    {:ok, e} = Core.create_extension(s, %{number: "101", name: "Dana"}, {:system, "test"})
-    q = %{name: "Support", members: [%{extension_id: e.id}]}
-    {:ok, q} = Core.create_queue(s, q, {:system, "test"})
-    {:ok, view, _} = live(conn, ~p"/app/queues/#{q.id}")
-    assert has_element?(view, "#agent-#{e.id}", "Available")
-
-    view |> element("#agent-form-#{e.id}") |> render_change(%{"status" => "paused:lunch"})
-    assert %{status: "paused", reason: "lunch"} = Core.get_agent(s, e.id)
-    assert has_element?(view, "#agent-#{e.id} span", "Paused: lunch")
-
-    {:ok, _} = Core.toggle_agent(s, e.id, :login, {:system, "phone 101"})
-    render(view)
-    assert has_element?(view, "#agent-#{e.id} span", "Logged out")
-  end
-
   test "my extension: my own status only", %{conn: conn, scope: s, admin: me} do
     {:ok, mine} = Core.create_extension(s, %{number: "101", name: "Dana"}, {:system, "test"})
     {:ok, other} = Core.create_extension(s, %{number: "102", name: "Lior"}, {:system, "test"})

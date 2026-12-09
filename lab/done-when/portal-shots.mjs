@@ -97,7 +97,7 @@ try {
   }
 
   const user = await signIn(userLink);
-  for (const path of ["/app", "/app/extensions", "/app/users", "/app/me", "/app/queues", `/app/queues/${S.queue}`, "/app/routes", "/app/dial-rules", "/app/live-calls", "/app/calls", `/app/calls/${S.call}`, "/app/api-keys", "/app/account"]) {
+  for (const path of ["/app", "/app/extensions", "/app/users", "/app/me", "/app/queues", `/app/queues/${S.queue}`, `/app/queues/${S.queue}/live`, "/app/routes", "/app/dial-rules", "/app/live-calls", "/app/calls", `/app/calls/${S.call}`, "/app/api-keys", "/app/account"]) {
     await user.goto(base + path, { waitUntil: "networkidle0" });
     const name = "tenant" + path.replace("/app", "").replace(S.queue, "one").replace(/\//g, "-");
     await snap(user, name, "desktop", "light");
@@ -112,8 +112,8 @@ try {
   await snap(user, "tenant-extensions-ar", "desktop", "light");
   await user.goto(`${base}/app/dial-rules`, { waitUntil: "networkidle0" });
   await snap(user, "tenant-dial-rules-ar", "desktop", "light");
-  await user.goto(`${base}/app/queues/${S.queue}`, { waitUntil: "networkidle0" });
-  await snap(user, "tenant-queues-one-ar", "desktop", "light");
+  await user.goto(`${base}/app/queues/${S.queue}/live`, { waitUntil: "networkidle0" });
+  await snap(user, "tenant-queue-live-ar", "desktop", "light");
   console.log(out);
 } finally {
   await browser.close();

@@ -1720,6 +1720,14 @@ Kamailio gets its real config.
   17/17): a phone pausing, going on, logging out and in, skipped or rung by the queue each time,
   its lamps following (also after a Kamailio restart), and not able to change another agent;
   `queue.py` again 13/13.
+- Queues 3 (#36, 2026-12-09): the live wallboard. Each queue has a live page (Live on the list
+  and on the queue's page): callers waiting with the wait of each, the longest wait, its agents by
+  state (available, ringing, on a call, resting, paused, logged out, do not disturb, phone not
+  reachable), read again every second; an agent's status is changed there too (moved from the
+  queue's settings page). The same from `GET /v1/queues/:id/live`; the event stream carries the
+  changes (`queue.*`, `agent.status_changed`, `call.*`). One rule in `Telephony.Queues` decides
+  both the state shown and who is offered a call. Lab: `wallboard.mjs` 13/13 (a real call followed on the page, never
+  reloaded).
 - Fax queue not starting (2026-12-09): Oban starts a queue on a signal through PostgreSQL, lost
   when its listening connection was not up yet at the app's start; the `fax` queue then never ran
   until the next restart: sent faxes stayed queued, received ones were not stored (kept as jobs,
@@ -1736,8 +1744,8 @@ Open work is tracked on GitHub: issues, milestones and the project board
 - Version 1.0: our own voice prompts (#12), then the first public release on GitHub; the HT802
   fax test (#13), a real registration-based carrier (#16).
 - Now: queues and conference rooms (#19), planned 2026-12-08 as milestone "Queues and conference
-  rooms": conference rooms (#32 and #33 done), then queues run by Elixir (#34 queues and #35 agents done, #36
-  wallboard, #37 reports, #38 announcements); paging and intercom after (#39).
+  rooms": conference rooms (#32 and #33 done), then queues run by Elixir (#34 queues, #35 agents and #36
+  wallboard done, #37 reports, #38 announcements); paging and intercom after (#39).
 - Reach (planned 2026-12-08, milestone "Reach", overview #40): calls placed by the system from an
   API request, a message template in Russian, English or German spoken by Piper on our own
   servers, keys that connect to a ring group, repeat or opt out, calling rules the company sets,

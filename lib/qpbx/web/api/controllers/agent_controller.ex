@@ -33,6 +33,9 @@ defmodule QPBX.Web.Api.AgentController do
     }
   }
 
+  @doc "An agent's schema, also in a queue's live state."
+  def agent_schema, do: @agent
+
   def operation(:index),
     do:
       op("Queue agents", "List the agents of your queues", "read", :tenant,

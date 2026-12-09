@@ -100,7 +100,7 @@ defmodule QPBX.Telephony.QueueFlow do
 
   @doc "The answer, the music or an offer's dial ended (its application completed)."
   def completed(_e, %{queue: %{engine: nil} = qs} = s) do
-    {:ok, engine} = Queues.join(qs.queue, s.tenant_id, %{caller: s.call.caller})
+    {:ok, engine} = join(s)
     Steps.flow([music(s)], %{s | queue: %{qs | engine: Process.monitor(engine)}})
   end
 
@@ -138,7 +138,7 @@ defmodule QPBX.Telephony.QueueFlow do
 
   @doc "The queue's process restarted: the caller joins again."
   def rejoin(%{queue: %{agent: nil} = qs} = s) do
-    {:ok, engine} = Queues.join(qs.queue, s.tenant_id, %{caller: s.call.caller})
+    {:ok, engine} = join(s)
     %{s | queue: %{qs | engine: Process.monitor(engine)}}
   end
 
@@ -151,6 +151,14 @@ defmodule QPBX.Telephony.QueueFlow do
   end
 
   def hangup(s), do: s
+
+  defp join(%{queue: qs} = s),
+    do:
+      Queues.join(qs.queue, s.tenant_id, %{
+        call_id: s.call.uuid,
+        caller: s.call.caller,
+        since: qs.joined_at
+      })
 
   # `playback`, not `endless_playback`: that one starts its file again on a break (uuid_break),
   # and commands sent meanwhile wait behind it when it runs nested (after an offer's dial).

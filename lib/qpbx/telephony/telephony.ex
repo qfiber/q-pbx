@@ -142,6 +142,34 @@ defmodule QPBX.Telephony do
   def parked_calls(%QPBX.Core.Scope{kind: :tenant, tenant_id: tid}),
     do: Leader.run(QPBX.Telephony.Parked, :list, [tid])
 
+  @doc """
+  One of the tenant's queues now (the wallboard): `waiting`, `longest_wait_seconds` (0 with none
+  waiting), `callers` in their order (`%{call_id, caller, since, ringing}`) and `agents`
+  (`QPBX.Core.list_agents/1`, each with its `state`: `queue_agent_states/0`), in the queue's
+  order. Raises when the queue is not the tenant's.
+  """
+  def queue_live(%QPBX.Core.Scope{kind: :tenant, tenant_id: tid} = scope, id) do
+    queue = QPBX.Core.get_queue!(scope, id)
+    {callers, states} = Leader.run(QPBX.Telephony.Queues, :live, [queue, tid])
+    agents = Map.new(QPBX.Core.list_agents(scope), &{&1.id, &1})
+    now = DateTime.utc_now()
+
+    %{
+      waiting: length(callers),
+      longest_wait_seconds:
+        callers |> Enum.map(&max(DateTime.diff(now, &1.since), 0)) |> Enum.max(fn -> 0 end),
+      callers: callers,
+      agents:
+        for(
+          %{extension_id: ext_id} <- queue.members,
+          agent = agents[ext_id],
+          do: Map.put(agent, :state, states[ext_id])
+        )
+    }
+  end
+
+  defdelegate queue_agent_states(), to: QPBX.Telephony.Queues, as: :agent_states
+
   ## Conference rooms in progress (tenant scope; QPBX.Telephony.Rooms)
 
   @doc """
