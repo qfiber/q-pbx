@@ -37,7 +37,8 @@ page lists who is in it now with mute, remove, lock and record, `ConferenceNow`,
 `ConferenceEvent`),
 `/app/queues`, `/app/queues/new`, `/app/queues/:id` (`QueuesLive`: name, number, which agent is
 offered a call, the offer's ring time, the longest wait, the rest after a call, the agents in
-order, where callers go after the longest wait; a queue is a destination in every picker, and
+order, where callers go after the longest wait; on a saved queue's page its agents' statuses,
+`AgentStatus`, refreshed by `AgentStatusChanged`; a queue is a destination in every picker, and
 the call-flow editor shows its agents and its overflow branch `{"q_overflow", id}`). The
 pickers' lists: `DestinationFields.choices/1`,
 `/app/ring-groups`, `/app/ring-groups/new`, `/app/ring-groups/:id` (members in order, added
@@ -137,6 +138,8 @@ them. A device's SIP password is shown once, after creation or reset.
   record, stop_recording; 422 `not_live`, `no_member`, `not_in_plan`, `bad_action`).
 - Queues: `GET/POST /v1/queues`, `GET/PATCH/DELETE /v1/queues/:id` (agents in order; a list
   given replaces the saved one; `max_wait_seconds` null for no limit).
+- Queue agents: `GET /v1/agents`, `GET/PATCH /v1/agents/:id` (the id is the extension's; `status`
+  available, paused or logged_out, `reason` with paused; for all the agent's queues).
 - Controllers use `QPBX.Web.Api.Helpers` (`op/5` one-line descriptions, `data/3`, `paged/3`,
   `reply/3`, `query/3`, `keyset_paged/4` for call records, the audit log and deliveries,
   `whole_list/2`, `scope/1`, `actor/1`, `bad_request/1`). Each calls the same public functions the portal page does.
@@ -205,7 +208,8 @@ and `POST` (acknowledges; no login, the token is the permission). API: `/v1/aler
 are portal-only (a key is not a person).
 
 **My extension:** `/app/me` (`:tenant_user` live session, every tenant user): a Call box
-(click-to-call from the user's own extension), the user's own extension's voicemail, recent calls, forwarding and DND, and devices (read only).
+(click-to-call from the user's own extension), the user's own extension's voicemail, recent calls, forwarding and DND,
+its status as a queue agent (`AgentStatus`, only when it is in a queue), and devices (read only).
 
 **Voicemail audio:** `GET /app/voicemail/:id/audio` (`VoicemailController`): the decrypted
 message for a signed-in tenant admin of its tenant, or for the tenant user whose own extension

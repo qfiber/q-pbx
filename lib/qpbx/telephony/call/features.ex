@@ -1,7 +1,7 @@
 defmodule QPBX.Telephony.Call.Features do
   @moduledoc """
   Feature-code and parking steps of the call process (`QPBX.Telephony.Call.Steps.run/2`): the
-  office-closed switch, do not disturb and forwarding, call pickup, parking a call in a slot and
+  office-closed switch, do not disturb and forwarding, a queue agent's login and pause, call pickup, parking a call in a slot and
   taking it back.
   """
   require Logger
@@ -50,6 +50,28 @@ defmodule QPBX.Telephony.Call.Features do
   end
 
   def run_feature(%{op: :feature}, s), do: run(%{op: :reject, cause: "CALL_REJECTED"}, s)
+
+  # A queue agent logging in or out, or pausing: only itself (the number after the code, when
+  # there is one, is its own).
+  def run_feature(%{op: :agent, what: what, for: number}, %{caller_ext: %{number: own} = ext} = s)
+      when number in ["", own] do
+    scope = %QPBX.Core.Scope{kind: :tenant, tenant_id: s.tenant_id}
+
+    prompt =
+      case QPBX.Core.toggle_agent(scope, ext.id, what, {:system, "phone #{own} (feature code)"}) do
+        {:ok, %{status: "logged_out"}} -> "ivr/ivr-you_are_now_logged_out.wav"
+        {:ok, _} when what == :login -> "ivr/ivr-you_are_now_logged_in.wav"
+        # A pause on, or off.
+        {:ok, %{status: "paused"}} -> "ivr/ivr-enabled.wav"
+        {:ok, _} -> "ivr/ivr-disabled.wav"
+        # Not an agent of any queue, or pausing while logged out.
+        _ -> "ivr/ivr-that_was_an_invalid_entry.wav"
+      end
+
+    say(prompt, s)
+  end
+
+  def run_feature(%{op: :agent}, s), do: run(%{op: :reject, cause: "CALL_REJECTED"}, s)
 
   # A feature code picking up a ringing call: this channel takes the caller's (intercept).
   def run_feature(%{op: :pickup, ext_id: ext_id}, s) do

@@ -5,15 +5,17 @@ defmodule QPBX.Edge.Presence do
   Kamailio's localhost-only `/presence` endpoint (`pua_json`). Voicemail lights: every
   `VoicemailChanged` at once, and every extension's counts (`QPBX.Telephony.voicemail_counts/1`)
   at start, every 5 minutes and when a tenant's extensions change (once for a burst of changes:
-  an import of 2,000 extensions is one round, not 2,000). Kamailio keeps presence state in memory, so every
-  minute this checks Kamailio's start time: after a restart (or a failed round) it republishes
+  an import of 2,000 extensions is one round, not 2,000). Queue agents' lamps
+  (`QPBX.Core.agent_lamps/1`: logged in, paused) likewise: a tenant's when one of its agents
+  changes status or its queues, extensions or feature codes change, and all in the rounds. Kamailio
+  keeps presence state in memory, so every minute this checks Kamailio's start time: after a restart (or a failed round) it republishes
   at once.
   """
   use GenServer
   require Logger
   alias QPBX.Edge
   alias QPBX.Events
-  alias QPBX.Events.{CallState, ConfigChanged, VoicemailChanged}
+  alias QPBX.Events.{AgentStatusChanged, CallState, ConfigChanged, VoicemailChanged}
 
   @mwi_every_ms 5 * 60_000
   @check_every_ms 60_000
@@ -23,6 +25,7 @@ defmodule QPBX.Edge.Presence do
 
   @impl true
   def init(_) do
+    Events.subscribe(AgentStatusChanged)
     Events.subscribe(CallState)
     Events.subscribe(ConfigChanged)
     Events.subscribe(VoicemailChanged)
@@ -38,13 +41,12 @@ defmodule QPBX.Edge.Presence do
   end
 
   def handle_info({:event, %ConfigChanged{kind: "extensions", tenant_id: tid}}, s) do
-    if MapSet.member?(s.pending, tid) do
-      {:noreply, s}
-    else
-      Process.send_after(self(), {:mwi, tid}, @settle_ms)
-      {:noreply, %{s | pending: MapSet.put(s.pending, tid)}}
-    end
+    {:noreply, s |> settle(tid, {:mwi, tid}) |> settle({:agents, tid}, {:agents, tid})}
   end
+
+  def handle_info({:event, %ConfigChanged{kind: kind, tenant_id: tid}}, s)
+      when kind in ~w(queues feature_codes) and is_binary(tid),
+      do: {:noreply, settle(s, {:agents, tid}, {:agents, tid})}
 
   def handle_info({:event, %ConfigChanged{}}, s), do: {:noreply, s}
 
@@ -57,6 +59,16 @@ defmodule QPBX.Edge.Presence do
     {:noreply, s}
   end
 
+  def handle_info({:event, %AgentStatusChanged{tenant_id: tid}}, s) do
+    publish_agents([tid])
+    {:noreply, s}
+  end
+
+  def handle_info({:agents, tid} = key, s) do
+    publish_agents([tid])
+    {:noreply, %{s | pending: MapSet.delete(s.pending, key)}}
+  end
+
   def handle_info({:mwi, tid}, s) do
     publish_mwi(tid)
     {:noreply, %{s | pending: MapSet.delete(s.pending, tid)}}
@@ -64,7 +76,7 @@ defmodule QPBX.Edge.Presence do
 
   def handle_info(:mwi, s) do
     Process.send_after(self(), :mwi, @mwi_every_ms)
-    {:noreply, %{s | failed: publish_mwi(nil) != :ok}}
+    {:noreply, %{s | failed: publish_all() != :ok}}
   end
 
   # Kamailio restarted (its start time moved) or the last round failed: publish again now.
@@ -76,7 +88,7 @@ defmodule QPBX.Edge.Presence do
         if s.up_since,
           do: Logger.info("presence: Kamailio restarted or a round failed; republishing")
 
-        {:noreply, %{s | up_since: since, failed: publish_mwi(nil) != :ok}}
+        {:noreply, %{s | up_since: since, failed: publish_all() != :ok}}
 
       _ ->
         {:noreply, s}
@@ -103,6 +115,29 @@ defmodule QPBX.Edge.Presence do
     }
   end
 
+  @doc """
+  The `pua_json` dialog update for a queue agent's lamp. It expires in 10 minutes, renewed by the
+  rounds: a lamp whose agent left the queues, or whose code changed, goes off by itself.
+  """
+  def agent_lamp({name, domain, on?}) do
+    uri = "sip:#{name}@#{domain}"
+
+    %{
+      "Event-Name" => "update",
+      "Event-Package" => "dialog",
+      "From" => uri,
+      "From-User" => name,
+      "From-Realm" => domain,
+      "To" => uri,
+      "To-User" => name,
+      "To-Realm" => domain,
+      "Call-ID" => "agent-#{name}@#{domain}",
+      "State" => if(on?, do: "confirmed", else: "terminated"),
+      "Direction" => "recipient",
+      "Expires" => if(on?, do: "600", else: "1")
+    }
+  end
+
   @doc "The `pua_json` message-summary update for an extension."
   def mwi(number, domain, new \\ 0, saved \\ 0) do
     account = "sip:#{number}@#{domain}"
@@ -122,6 +157,36 @@ defmodule QPBX.Edge.Presence do
       "Message-Account" => account,
       "Expires" => "3600"
     }
+  end
+
+  # One round for a burst of changes: `message` comes once, after they settle.
+  defp settle(s, key, message) do
+    if MapSet.member?(s.pending, key) do
+      s
+    else
+      Process.send_after(self(), message, @settle_ms)
+      %{s | pending: MapSet.put(s.pending, key)}
+    end
+  end
+
+  defp publish_all do
+    results = [publish_mwi(nil), publish_agents(:all)]
+    if Enum.all?(results, &(&1 == :ok)), do: :ok, else: :error
+  end
+
+  defp publish_agents(tenant_ids) do
+    if url() do
+      ids = if tenant_ids == :all, do: QPBX.Core.agent_tenant_ids(), else: tenant_ids
+      lamps = Enum.flat_map(ids, &QPBX.Core.agent_lamps/1)
+      results = for lamp <- lamps, do: send_json(agent_lamp(lamp))
+      if Enum.all?(results, &(&1 == :ok)), do: :ok, else: :error
+    else
+      :ok
+    end
+  rescue
+    e ->
+      Logger.warning("presence: agent lamps not published: #{Exception.message(e)}")
+      :error
   end
 
   defp publish_mwi(tenant_id) do

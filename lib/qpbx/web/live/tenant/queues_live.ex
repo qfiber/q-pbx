@@ -3,21 +3,33 @@ defmodule QPBX.Web.Tenant.QueuesLive do
   Tenant admin: call queues. The list (`/app/queues`), a new one and one to edit on their own
   pages: name, the number phones dial, which agent is offered a call first, how long each offer
   rings, the longest wait, the rest after a call, the agents, and where a caller goes after the
-  longest wait. Callers wait with the hold music chosen on the Prompts page.
+  longest wait; on a saved queue's page, its agents' statuses (`AgentStatus`). Callers wait
+  with the hold music chosen on the Prompts page.
   """
   use QPBX.Web, :live_view
   alias QPBX.Core
   alias QPBX.Core.Queue
+  alias QPBX.Events.AgentStatusChanged
   alias QPBX.Web.{DestinationFields, NumberInput}
 
   @impl true
   def mount(_params, _session, socket) do
     scope = socket.assigns.current_scope
+    if connected?(socket), do: QPBX.Events.subscribe(AgentStatusChanged)
 
     {:ok,
      socket
      |> assign(DestinationFields.choices(scope))
      |> assign(saved_id: nil)}
+  end
+
+  # The agents' statuses on the queue's page (AgentStatus) follow every change.
+  @impl true
+  def handle_info({:event, %AgentStatusChanged{tenant_id: tid}}, socket) do
+    if socket.assigns.queue && tid == socket.assigns.current_scope.tenant_id,
+      do: send_update(QPBX.Web.Tenant.AgentStatus, id: "agents-now")
+
+    {:noreply, socket}
   end
 
   @impl true
@@ -165,6 +177,15 @@ defmodule QPBX.Web.Tenant.QueuesLive do
         </:actions>
       </.header>
 
+      <.live_component
+        :if={@queue.id}
+        module={QPBX.Web.Tenant.AgentStatus}
+        id="agents-now"
+        scope={@current_scope}
+        account={@current_account}
+        show={{:queue, @queue.id}}
+      />
+
       <.form for={@form} id="queue-form" phx-change="validate" phx-submit="save">
         <div class="divide-y divide-base-300">
           <.section
@@ -215,7 +236,7 @@ defmodule QPBX.Web.Tenant.QueuesLive do
             icon="hero-users"
             hint={
               gettext(
-                "Offered calls when free: not on a call, not resting after one, not on do not disturb."
+                "Offered calls when free: logged in, not paused, not on a call, not resting after one, not on do not disturb."
               )
             }
           >

@@ -8,7 +8,10 @@ defmodule QPBX.Telephony.Features do
       `%{op: :feature, change: {field, value}}` on the calling extension (the number after the
       code is an extension or a number to dial, kept E.164);
     * `pickup_any` and `pickup<extension>`: `%{op: :pickup, ext_id: id | nil}`;
-    * `office_closed<code>`: a time condition's "closed now".
+    * `office_closed<code>`: a time condition's "closed now";
+    * `agent_login` and `agent_pause<reason digit>`: `%{op: :agent, what: what, for: number}`, a
+      queue agent logging in or out, or pausing. Either with the agent's own number after it
+      (`for`) does the same: the name of its lamp, so a phone's key both shows and switches.
 
   Not a feature code: nil. A code with a wrong suffix: refused as unallocated.
   """
@@ -24,9 +27,12 @@ defmodule QPBX.Telephony.Features do
   def plan(target, %{} = t) do
     codes = Map.get(t, :feature_codes) || QPBX.Core.feature_code_defaults()
 
-    # Longest code first: a suffix code never shadows a longer exact one.
+    defaults = QPBX.Core.feature_code_defaults()
+
+    # Longest code first: a suffix code never shadows a longer exact one. A code the tenant chose
+    # wins over a default that came later and is the same.
     codes
-    |> Enum.sort_by(fn {_, c} -> -String.length(c) end)
+    |> Enum.sort_by(fn {name, c} -> {-String.length(c), defaults[name] == c} end)
     |> Enum.find_value(fn {name, code} -> match(name, code, target) end)
     |> case do
       nil -> nil
@@ -89,6 +95,18 @@ defmodule QPBX.Telephony.Features do
          do: %{op: :toggle_time_condition, code: n},
          else: (_ -> Router.reject("UNALLOCATED_NUMBER"))
   end
+
+  defp action("agent_login", rest, _), do: %{op: :agent, what: :login, for: rest}
+
+  # One digit is a reason (extension numbers have two or more).
+  defp action("agent_pause", <<digit>>, _) do
+    case digit in ?1..?9 and Enum.at(QPBX.Core.agent_pause_reasons(), digit - ?1) do
+      reason when is_binary(reason) -> %{op: :agent, what: {:pause, reason}, for: ""}
+      _ -> Router.reject("UNALLOCATED_NUMBER")
+    end
+  end
+
+  defp action("agent_pause", rest, _), do: %{op: :agent, what: {:pause, nil}, for: rest}
 
   defp action(_, _, _), do: nil
 

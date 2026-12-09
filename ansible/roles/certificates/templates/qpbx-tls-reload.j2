@@ -34,7 +34,7 @@ fi
 # nginx re-reads its certificate on reload (graceful: open connections keep running).
 systemctl is-active -q nginx && systemctl reload nginx || true
 # Kamailio only when its certificates or TLS profiles changed since the last reload: each
-# tls.reload keeps the old OpenSSL contexts in shared memory (about 6 MB with a few tenant
+# tls.reload keeps the old OpenSSL contexts in shared memory (about 12 MB with a few tenant
 # domains), and this runs on every upgrade. The sum lives in /run: after a reboot Kamailio has
 # just read the files, so one extra reload is all a lost sum costs.
 sum=$(find {{ qpbx_tls_dir }} -type f -name '*.pem' -print0 | sort -z | xargs -0 cat /etc/kamailio/tls.cfg 2>/dev/null | sha256sum | cut -d' ' -f1)

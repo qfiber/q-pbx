@@ -37,7 +37,8 @@ defmodule QPBX.Web.Tenant.FeatureCodesLive do
        ~w(forward_all_on forward_all_off forward_busy_on forward_busy_off forward_no_answer_on
           forward_no_answer_off)},
       {gettext("Pickup"), ~w(pickup_any pickup)},
-      {gettext("Time conditions"), ~w(office_closed)}
+      {gettext("Time conditions"), ~w(office_closed)},
+      {gettext("Queues"), ~w(agent_login agent_pause)}
     ]
   end
 
@@ -55,6 +56,14 @@ defmodule QPBX.Web.Tenant.FeatureCodesLive do
   def label("pickup_any"), do: gettext("Pick up a call ringing any extension")
   def label("pickup"), do: gettext("Pick up the call ringing an extension, then its number")
   def label("office_closed"), do: gettext("Close or reopen now, then the time condition's code")
+  def label("agent_login"), do: gettext("Queue agent: log in or out")
+
+  def label("agent_pause"),
+    do:
+      gettext(
+        "Queue agent: pause or go on; a digit after it gives the reason (1 break, 2 lunch, 3 meeting, 4 training, 5 other)"
+      )
+
   def label(other), do: other
 
   @impl true

@@ -287,7 +287,8 @@ dialling its number) `%{op: :queue, queue: q, caller: caller, overflow: <action>
 (`control_children/0`) holding every queue's waiting callers (first come, first served) and
 every agent's state (offered, on a queue call, resting until, unreachable until, free since,
 answered calls today per queue). It offers a caller to the free agents its strategy picks
-(`{:queue_offer, ext_ids}` to the call process): free means not offered, not in
+(`{:queue_offer, ext_ids}` to the call process): free means available (the snapshot's
+`agents_out` holds the paused and logged-out ones, `QPBX.Core.Agents`), not offered, not in
 `Calls.in_use/0` (a call it answered or placed), not on do not disturb, not resting
 (`wrapup_seconds` after a queue call) and not unreachable (an offer whose dial failed keeps it
 out 30 s). An offer not answered sends the agent to the back (free since now) and the caller
@@ -438,7 +439,11 @@ extension (audited as the phone) and says "enabled" or "disabled". Pickup: `pick
 any; a dial to a carrier is never picked up); the ringing call marks itself `picked` (its
 interrupted bridge is no no-answer; the end of the new conversation hangs it up) and returns
 its channel, which the picker answers and `intercept`s. Ring groups are picked up with
-`pickup_any` only (their dial has no single extension).
+`pickup_any` only (their dial has no single extension). Queue agents (#35): `agent_login` (`*45`)
+and `agent_pause` (`*46`, or with one digit a reason) plan `%{op: :agent, what:, for:}`; either
+with a number after it is the agent's lamp name and works only for the caller's own number. The
+call process runs `QPBX.Core.toggle_agent/4` and says "logged in", "logged out", "enabled"
+(paused) or "disabled". A code the tenant chose wins over a default added later that is the same.
 
 **Time conditions (4-3):** `Destinations` sends a `time_condition` to its open or closed
 destination by `QPBX.Core.time_condition_open?/4` with the tenant's time zone and holidays from

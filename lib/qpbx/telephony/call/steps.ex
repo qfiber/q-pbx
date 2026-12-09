@@ -131,7 +131,7 @@ defmodule QPBX.Telephony.Call.Steps do
   end
 
   def run(%{op: op} = a, s)
-      when op in [:toggle_time_condition, :feature, :pickup, :park, :retrieve],
+      when op in [:toggle_time_condition, :feature, :agent, :pickup, :park, :retrieve],
       do: Features.run_feature(a, s)
 
   # A dial to a carrier passes call admission first (once per destination number).

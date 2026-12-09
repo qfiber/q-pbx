@@ -36,13 +36,17 @@ defmodule QPBX.Web.Api.Schemas do
       sip_username: %{type: ["string", "null"]},
       keys: %{
         type: "array",
-        description: "a provisioned phone's keys: each a busy lamp on an extension",
+        description: "a provisioned phone's keys: each a busy lamp",
         items: %{
           type: "object",
           required: ["position", "extension"],
           properties: %{
             position: %{type: "integer", minimum: 1, maximum: QPBX.Core.DeviceKey.max_position()},
-            extension: %{type: "string", description: "an extension number"},
+            extension: %{
+              type: "string",
+              description:
+                "an extension number, or a feature code with a lamp (a queue agent's *45101, *46101)"
+            },
             label: %{type: ["string", "null"], maxLength: 20}
           }
         }

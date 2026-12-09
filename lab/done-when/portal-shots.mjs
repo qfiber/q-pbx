@@ -27,7 +27,12 @@ s = QPBX.Core.scope_for(u)
 for {n, name} <- [{"101", "Reception"}, {"102", "Dr. Cohen"}, {"103", "Billing"}, {"104", "Lab"}],
     do: {:ok, _} = QPBX.Core.create_extension(s, %{number: n, name: name}, a)
 {:ok, _} = QPBX.Core.apply_dial_preset(s, "mobiles_only", "tenant", nil, %{outside: "All outside numbers", mobiles: "Mobiles"}, a)
-[e101 | _] = QPBX.Core.list_extensions(s)
+[e101 | _] = exts = QPBX.Core.list_extensions(s)
+# A queue with Dana (101) and two more agents, one at lunch, one logged out.
+{:ok, _} = QPBX.Core.set_user_extension(s, u.id, e101.id, a)
+{:ok, q} = QPBX.Core.create_queue(s, %{name: "Front desk", number: "600", members: for(e <- Enum.take(exts, 3), do: %{extension_id: e.id})}, a)
+{:ok, _} = QPBX.Core.set_agent_status(s, Enum.at(exts, 1).id, %{status: "paused", reason: "lunch"}, a)
+{:ok, _} = QPBX.Core.set_agent_status(s, Enum.at(exts, 2).id, %{status: "logged_out"}, a)
 {:ok, g} = QPBX.Core.create_dial_group(s, %{name: "Managers", extension_ids: [e101.id]}, a)
 {:ok, _} = QPBX.Core.create_dial_rule(s, %{target_type: "group", target_id: g.id, pattern: "00.", action: "allow", name: "Abroad"}, a)
 # A finished call with its SIP messages, for the diagnosis page (as Kamailio would mirror them).
@@ -42,7 +47,7 @@ t0 = DateTime.utc_now() |> DateTime.add(-60)
 for {src, dst, first, cid, ms} <- [{ph, edge, "INVITE sip:102@#{d} SIP/2.0", "shots-a-${run}@192.0.2.10", 0}, {edge, ph, "SIP/2.0 100 Trying", "shots-a-${run}@192.0.2.10", 4}, {edge, ph2, "INVITE sip:102@#{d} SIP/2.0", "shots-b-${run}@q", 21}, {ph2, edge, "SIP/2.0 180 Ringing", "shots-b-${run}@q", 160}, {edge, ph, "SIP/2.0 180 Ringing", "shots-a-${run}@192.0.2.10", 162}, {ph2, edge, "SIP/2.0 200 OK", "shots-b-${run}@q", 4900}, {edge, ph, "SIP/2.0 200 OK", "shots-a-${run}@192.0.2.10", 4903}, {ph, edge, "ACK sip:102@#{d} SIP/2.0", "shots-a-${run}@192.0.2.10", 4950}, {ph, edge, "BYE sip:102@#{d} SIP/2.0", "shots-a-${run}@192.0.2.10", 55000}, {edge, ph, "SIP/2.0 200 OK", "shots-a-${run}@192.0.2.10", 55010}],
     do: Trace.Collector.ingest(Trace.Hep.encode(%{src: src, dst: dst, at: DateTime.add(t0, ms, :millisecond), payload: msg.(first, cid)}))
 Trace.Collector.flush()
-IO.puts("JSON" <> Jason.encode!(%{email: u.email, tenant: t.id, call: call}))`);
+IO.puts("JSON" <> Jason.encode!(%{email: u.email, tenant: t.id, call: call, queue: q.id}))`);
 const adminLink = ssh(`sudo /usr/local/sbin/qpbx eval 'QPBX.Release.create_platform_admin("shots-${run}@${domain}", "Sam Ops")'`).trim().split("\n").pop();
 const userLink = ssh(`sudo /usr/local/sbin/qpbx eval 'QPBX.Release.setup_link("${S.email}")'`).trim().split("\n").pop();
 
@@ -92,9 +97,9 @@ try {
   }
 
   const user = await signIn(userLink);
-  for (const path of ["/app", "/app/extensions", "/app/users", "/app/me", "/app/routes", "/app/dial-rules", "/app/live-calls", "/app/calls", `/app/calls/${S.call}`, "/app/api-keys", "/app/account"]) {
+  for (const path of ["/app", "/app/extensions", "/app/users", "/app/me", "/app/queues", `/app/queues/${S.queue}`, "/app/routes", "/app/dial-rules", "/app/live-calls", "/app/calls", `/app/calls/${S.call}`, "/app/api-keys", "/app/account"]) {
     await user.goto(base + path, { waitUntil: "networkidle0" });
-    const name = "tenant" + path.replace("/app", "").replace(/\//g, "-");
+    const name = "tenant" + path.replace("/app", "").replace(S.queue, "one").replace(/\//g, "-");
     await snap(user, name, "desktop", "light");
     await snap(user, name, "phone", "light");
   }
@@ -107,6 +112,8 @@ try {
   await snap(user, "tenant-extensions-ar", "desktop", "light");
   await user.goto(`${base}/app/dial-rules`, { waitUntil: "networkidle0" });
   await snap(user, "tenant-dial-rules-ar", "desktop", "light");
+  await user.goto(`${base}/app/queues/${S.queue}`, { waitUntil: "networkidle0" });
+  await snap(user, "tenant-queues-one-ar", "desktop", "light");
   console.log(out);
 } finally {
   await browser.close();

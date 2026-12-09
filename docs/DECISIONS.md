@@ -2,6 +2,20 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-09: A queue agent has one status for all its queues, kept in Core as periods
+
+What: #35. `Core.Agents` keeps each agent's status (available, paused with one of five fixed
+reasons, logged out) as rows with a start and an end; the open one is the status now, and none
+means available. Call control reads it from the tenant snapshot, as do not disturb. A phone's
+lamp is the feature code with the agent's own number (`*45101`), and dialling that same name
+switches it; only the agent itself may. Pausing while logged out is refused from a phone.
+Why: in the database, a restart or a new leader forgets nobody's break; periods are what the
+reports need; one name for the lamp and the call lets one ordinary BLF key both show and switch
+on any phone. Available by default keeps queues working with no login step.
+Rejected: a status per queue (more codes and keys; nobody asked to take calls from one queue and
+not another); the status in the `Queues` process (lost with it); reasons each company writes
+itself (a phone needs a digit for each; can come later); agents having to log in first.
+
 ## 2026-12-08: Queues run by one process on the leader; the caller's call process rings the agents
 
 What: #34. `Telephony.Queues`, one GenServer on the cell's leader, holds every queue's waiting

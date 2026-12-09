@@ -370,6 +370,8 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
             :if={@editing}
             device={@editing}
             extensions={@extensions}
+            number={@ext.number}
+            codes={Core.feature_codes(@scope)}
             target={@myself}
           />
           <DevicePushParts.editor

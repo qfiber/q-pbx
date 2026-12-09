@@ -1,7 +1,7 @@
 # Status
 
 **Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03, the two weeks running. Phases 1 to 3 done.
-**Last updated:** 2026-12-08
+**Last updated:** 2026-12-09
 
 ## Phase 1 goal
 
@@ -1704,11 +1704,22 @@ Kamailio gets its real config.
 - Fixed (2026-12-08, seen in production): Kamailio's shared memory ran low (50 of 256 MB free
   after 15 upgrades in a day; the "Kamailio is not answering" alert, health `down`). Every
   upgrade runs `qpbx-tls-reload`, which sent `tls.reload` even with no certificate changed, and
-  each reload keeps the old OpenSSL contexts (about 6 MB in production, 23 MB in the lab). It
+  each reload keeps the old OpenSSL contexts (about 12 MB in production, 23 MB in the lab). It
   now reloads Kamailio only when the certificate files or its TLS profiles changed (a sum in
   `/run`). Production's Kamailio restarted at 0 calls (215 MB used, now 33 MB; its two phones
   back at once). Lab: unchanged runs and a touched file no reload, a changed file one.
   The alert for it is now titled "Kamailio is low on memory" (it said "not answering").
+- Queues 2 (#35, 2026-12-09): queue agents log in, log out and pause with a reason (break,
+  lunch, meeting, training, other), one status for all an agent's queues; an agent never changed
+  is available, so existing queues work as before. From a phone: `*45` in or out, `*46` pause or
+  go on, `*46` and a digit for the reason; both can be changed on the feature codes page. Lamps:
+  `*45<own number>` (logged in) and `*46<own number>` (paused), which the same key dials; a
+  provisioned phone's keys offer both. Portal: My extension (the user's own), the queue's page
+  (its agents), API `/v1/agents`. Event and webhook `agent.status_changed`. Each status is a
+  period in `agent_sessions` (RLS), for the reports (#37). Lab (`agents.py`,
+  17/17): a phone pausing, going on, logging out and in, skipped or rung by the queue each time,
+  its lamps following (also after a Kamailio restart), and not able to change another agent;
+  `queue.py` again 13/13.
 
 ## Next
 
@@ -1720,7 +1731,7 @@ Open work is tracked on GitHub: issues, milestones and the project board
 - Version 1.0: our own voice prompts (#12), then the first public release on GitHub; the HT802
   fax test (#13), a real registration-based carrier (#16).
 - Now: queues and conference rooms (#19), planned 2026-12-08 as milestone "Queues and conference
-  rooms": conference rooms (#32 and #33 done), then queues run by Elixir (#34 queues done, #35 agents, #36
+  rooms": conference rooms (#32 and #33 done), then queues run by Elixir (#34 queues and #35 agents done, #36
   wallboard, #37 reports, #38 announcements); paging and intercom after (#39).
 - Reach (planned 2026-12-08, milestone "Reach", overview #40): calls placed by the system from an
   API request, a message template in Russian, English or German spoken by Piper on our own

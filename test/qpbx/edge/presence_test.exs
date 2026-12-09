@@ -42,6 +42,21 @@ defmodule QPBX.Edge.PresenceTest do
              Presence.mwi("101", "acme.pbx.test", 2, 5)
   end
 
+  test "a queue agent's lamp: lit, or off" do
+    assert %{
+             "Event-Package" => "dialog",
+             "From" => "sip:*45101@acme.pbx.test",
+             "State" => "confirmed",
+             "Expires" => "600"
+           } = on = Presence.agent_lamp({"*45101", "acme.pbx.test", true})
+
+    # The same dialog, ended.
+    assert %{"State" => "terminated", "Expires" => "1", "Call-ID" => id} =
+             Presence.agent_lamp({"*45101", "acme.pbx.test", false})
+
+    assert id == on["Call-ID"]
+  end
+
   test "a burst of extension changes in a tenant is one round of voicemail lights" do
     {:ok, pid} = GenServer.start_link(Presence, [])
 

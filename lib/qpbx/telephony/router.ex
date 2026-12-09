@@ -10,7 +10,7 @@ defmodule QPBX.Telephony.Router do
       the extension's mailbox takes a message (`otherwise` when it has none);
     * feature codes (`QPBX.Telephony.Features`, the tenant's codes): `%{op: :voicemail_menu}`,
       `%{op: :feature, change: {field, value}}`, `%{op: :pickup, ext_id}`,
-      `%{op: :toggle_time_condition, code: n}`, the echo test.
+      `%{op: :toggle_time_condition, code: n}`, `%{op: :agent, what, for}`, the echo test.
 
   Covered: phone to extension (all its devices ring), phone to an outside number (outbound
   route, trunks in failover order, caller ID per trunk), emergency numbers, carrier to a

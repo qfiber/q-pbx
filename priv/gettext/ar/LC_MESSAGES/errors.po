@@ -401,32 +401,32 @@ msgstr "اضبط رمز PIN"
 msgid "the plan allows %{max} IVRs"
 msgstr "تسمح الباقة بـ %{max} من قوائم الرد الآلي"
 
-#: lib/qpbx/web/error_messages.ex:104
+#: lib/qpbx/web/error_messages.ex:106
 #, elixir-autogen, elixir-format
 msgid "the plan allows %{max} extensions"
 msgstr "تسمح الباقة بـ %{max} من التحويلات"
 
-#: lib/qpbx/web/error_messages.ex:106
+#: lib/qpbx/web/error_messages.ex:108
 #, elixir-autogen, elixir-format
 msgid "unknown placeholder: %{names}"
 msgstr "عنصر نائب غير معروف: %{names}"
 
-#: lib/qpbx/web/error_messages.ex:107
+#: lib/qpbx/web/error_messages.ex:109
 #, elixir-autogen, elixir-format
 msgid "unknown trunk"
 msgstr "خط غير معروف"
 
-#: lib/qpbx/web/error_messages.ex:109
+#: lib/qpbx/web/error_messages.ex:111
 #, elixir-autogen, elixir-format
 msgid "used by an emergency route"
 msgstr "مستخدم في مسار طوارئ"
 
-#: lib/qpbx/web/error_messages.ex:110
+#: lib/qpbx/web/error_messages.ex:112
 #, elixir-autogen, elixir-format
 msgid "used by an outbound route"
 msgstr "مستخدم في مسار صادر"
 
-#: lib/qpbx/web/error_messages.ex:111
+#: lib/qpbx/web/error_messages.ex:113
 #, elixir-autogen, elixir-format
 msgid "uses numbers already taken: %{numbers}"
 msgstr "يستخدم أرقامًا محجوزة بالفعل: %{numbers}"
@@ -446,12 +446,12 @@ msgstr "أدخل نمطًا"
 msgid "start with %{national} for numbers at home, %{international} for numbers abroad, or +"
 msgstr "ابدأ بـ %{national} للأرقام المحلية، أو %{international} للأرقام في الخارج، أو +"
 
-#: lib/qpbx/web/error_messages.ex:105
+#: lib/qpbx/web/error_messages.ex:107
 #, elixir-autogen, elixir-format
 msgid "there is already a rule for this pattern here"
 msgstr "توجد قاعدة لهذا النمط هنا بالفعل"
 
-#: lib/qpbx/web/error_messages.ex:108
+#: lib/qpbx/web/error_messages.ex:110
 #, elixir-autogen, elixir-format
 msgid "use digits, X, N, Z, [2-9] and a dot at the end only"
 msgstr "استخدم الأرقام و X و N و Z و [2-9]، ونقطة في النهاية فقط"
@@ -571,12 +571,12 @@ msgstr "ليس عنوان UnifiedPush"
 msgid "has appeared in a data breach; choose another"
 msgstr "ظهرت في تسريب بيانات؛ اختر غيرها"
 
-#: lib/qpbx/web/error_messages.ex:102
+#: lib/qpbx/web/error_messages.ex:104
 #, elixir-autogen, elixir-format
 msgid "must differ from the participants' PIN"
 msgstr "يجب أن يختلف عن رمز المشاركين"
 
-#: lib/qpbx/web/error_messages.ex:103
+#: lib/qpbx/web/error_messages.ex:105
 #, elixir-autogen, elixir-format
 msgid "needs a moderator PIN"
 msgstr "يتطلب رمز مشرف"
@@ -595,3 +595,13 @@ msgstr "فيه موظف مكرر"
 #, elixir-autogen, elixir-format
 msgid "the plan allows %{max} queues"
 msgstr "تسمح الباقة بـ %{max} طوابير"
+
+#: lib/qpbx/web/error_messages.ex:102
+#, elixir-autogen, elixir-format
+msgid "is for a pause only"
+msgstr "للتوقف المؤقت فقط"
+
+#: lib/qpbx/web/error_messages.ex:103
+#, elixir-autogen, elixir-format
+msgid "must be an extension, or a * feature code with one after it"
+msgstr "يجب أن يكون تحويلة، أو رمز ميزة يبدأ بـ * تليه تحويلة"

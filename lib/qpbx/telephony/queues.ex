@@ -8,7 +8,8 @@ defmodule QPBX.Telephony.Queues do
   A caller's call process joins (`join/3`) and waits hearing the hold music
   (`QPBX.Telephony.QueueFlow`). The queue offers the first callers to free agents by its
   strategy (`{:queue_offer, ext_ids}` to the call process, which rings them) and learns the
-  result (`answered/2`, `missed/2`). An agent is free when not offered, not on a call (an
+  result (`answered/2`, `missed/2`). An agent is free when available (not logged out or paused:
+  `QPBX.Core.Agents`, from the snapshot), not offered, not on a call (an
   answered call it took or placed: `QPBX.Telephony.Calls.in_use/0`), not on do not disturb, not
   resting after a queue call (`wrapup_seconds`) and not away: an offer whose dial failed (no
   phone registered) keeps the agent out for 30 seconds. An offer not answered sends the
@@ -179,7 +180,8 @@ defmodule QPBX.Telephony.Queues do
         a = agent(s, id),
         is_nil(a.busy) and a.rest_until <= now and a.away_until <= now,
         not MapSet.member?(in_use, id),
-        match?(%{dnd: false}, t && Cache.extension(t, :id, id)),
+        t && not MapSet.member?(t.agents_out, id),
+        match?(%{dnd: false}, Cache.extension(t, :id, id)),
         do: id
   end
 

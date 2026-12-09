@@ -150,4 +150,20 @@ defmodule QPBX.Telephony.QueuesTest do
     sync()
     _p3 = waiting_caller(q, c.tenant.id)
   end
+
+  test "a paused or logged-out agent is skipped until available again", c do
+    q = queue(c, "longest_idle")
+    {:ok, _} = Core.set_agent_status(c.scope, c.a, %{status: "paused", reason: "lunch"}, @actor)
+    {:ok, _} = Core.set_agent_status(c.scope, c.b, %{status: "logged_out"}, @actor)
+    Cache.clear()
+    {_p1, [only]} = caller(q, c.tenant.id)
+    assert only == c.c
+    p2 = waiting_caller(q, c.tenant.id)
+
+    {:ok, _} = Core.set_agent_status(c.scope, c.a, %{status: "available"}, @actor)
+    Cache.clear()
+    send(Queues, :tick)
+    assert_receive {:offer, ^p2, [back]}, 1_000
+    assert back == c.a
+  end
 end

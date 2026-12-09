@@ -5,6 +5,7 @@ defmodule QPBX.Integrations.Webhooks.Event do
   endpoint and every resend of one event, so receivers can drop repeats.
   """
   alias QPBX.Events.{
+    AgentStatusChanged,
     CallEvent,
     ConferenceEvent,
     ExtensionRegistration,
@@ -20,7 +21,7 @@ defmodule QPBX.Integrations.Webhooks.Event do
   @types for(t <- CallEvent.types(), do: "call." <> t) ++
            for(t <- ConferenceEvent.types(), do: "conference." <> t) ++
            for(t <- QueueEvent.types(), do: "queue." <> t) ++
-           ~w(extension.registered extension.unregistered voicemail.received recording.ready
+           ~w(agent.status_changed extension.registered extension.unregistered voicemail.received recording.ready
               fax.received fax.sent fax.failed limit.reached usage.threshold_reached)
 
   @doc "The event types an endpoint can subscribe to (the ones Q-PBX emits so far)."
@@ -32,6 +33,7 @@ defmodule QPBX.Integrations.Webhooks.Event do
       CallEvent,
       ConferenceEvent,
       QueueEvent,
+      AgentStatusChanged,
       ExtensionRegistration,
       VoicemailReceived,
       RecordingReady,
@@ -52,6 +54,7 @@ defmodule QPBX.Integrations.Webhooks.Event do
   def from(%ExtensionRegistration{type: t} = e),
     do: {"extension." <> t, e.tenant_id, data(e, [:type])}
 
+  def from(%AgentStatusChanged{} = e), do: {"agent.status_changed", e.tenant_id, data(e, [])}
   def from(%VoicemailReceived{} = e), do: {"voicemail.received", e.tenant_id, data(e, [])}
   def from(%RecordingReady{} = e), do: {"recording.ready", e.tenant_id, data(e, [])}
   def from(%FaxReceived{} = e), do: {"fax.received", e.tenant_id, data(e, [])}

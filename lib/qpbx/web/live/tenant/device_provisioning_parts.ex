@@ -109,11 +109,28 @@ defmodule QPBX.Web.Tenant.DeviceProvisioningParts do
 
   attr :device, :map, required: true
   attr :extensions, :list, required: true, doc: "the organization's extensions, for the choices"
+  attr :number, :string, required: true, doc: "the device's extension number"
+  attr :codes, :map, required: true, doc: "the organization's feature codes"
   attr :target, :any, required: true
 
-  @doc "A provisioned phone's keys: per key the extension it watches (a busy lamp) and a label."
+  @doc """
+  A provisioned phone's keys: per key what it watches and dials (an extension, or the phone's own
+  queue login or pause) and a label.
+  """
   def keys_editor(assigns) do
-    assigns = assign(assigns, by_position: Map.new(assigns.device.keys, &{&1.position, &1}))
+    queue_keys = [
+      {assigns.codes["agent_login"] <> assigns.number, gettext("Queues: log in or out")},
+      {assigns.codes["agent_pause"] <> assigns.number, gettext("Queues: pause or go on")}
+    ]
+
+    values = Enum.map(assigns.extensions, & &1.number) ++ Enum.map(queue_keys, &elem(&1, 0))
+
+    assigns =
+      assign(assigns,
+        by_position: Map.new(assigns.device.keys, &{&1.position, &1}),
+        queue_keys: queue_keys,
+        values: values
+      )
 
     ~H"""
     <form
@@ -127,7 +144,7 @@ defmodule QPBX.Web.Tenant.DeviceProvisioningParts do
       </p>
       <p class="text-sm text-muted">
         {gettext(
-          "Each key shows whether that extension is free, ringing or on a call; pressing it calls it. Key 1 stays the phone's line unless you set it."
+          "Each key shows whether that extension is free, ringing or on a call; pressing it calls it. A queue key is lit while the agent is logged in, or paused, and pressing it switches. Key 1 stays the phone's line unless you set it."
         )}
       </p>
       <div
@@ -143,6 +160,21 @@ defmodule QPBX.Web.Tenant.DeviceProvisioningParts do
             selected={@by_position[n] && @by_position[n].extension == e.number}
           >
             {e.number} · {e.name}
+          </option>
+          <option
+            :for={{value, label} <- @queue_keys}
+            value={value}
+            selected={@by_position[n] && @by_position[n].extension == value}
+          >
+            {value} · {label}
+          </option>
+          <%!-- Set through the API, or with a code changed since: kept when saving the others. --%>
+          <option
+            :if={@by_position[n] && @by_position[n].extension not in @values}
+            value={@by_position[n].extension}
+            selected
+          >
+            {@by_position[n].extension}
           </option>
         </select>
         <input

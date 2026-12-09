@@ -9,7 +9,11 @@ defmodule QPBX.Core.Scope do
   @enforce_keys [:kind]
   defstruct [:kind, :tenant_id, :account]
 
-  @type t :: %__MODULE__{kind: :platform | :tenant, tenant_id: binary() | nil, account: struct()}
+  @type t :: %__MODULE__{
+          kind: :platform | :tenant,
+          tenant_id: binary() | nil,
+          account: struct() | nil
+        }
 
   def for_account(%PlatformAdmin{} = admin), do: %__MODULE__{kind: :platform, account: admin}
 

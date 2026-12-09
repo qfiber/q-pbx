@@ -31,6 +31,11 @@ defmodule QPBX.Web.UI do
   def state_tone("acknowledged"), do: :accent
   def state_tone(_), do: :ok
 
+  @doc "A queue agent's status's tone: available green, paused amber, logged out plain."
+  def agent_tone("available"), do: :ok
+  def agent_tone("paused"), do: :warm
+  def agent_tone(_), do: :plain
+
   @doc "What a notification was about: raised (empty), repeated, back to normal."
   def event_label("resolved"), do: gettext("Back to normal")
   def event_label("repeated"), do: gettext("Repeated")

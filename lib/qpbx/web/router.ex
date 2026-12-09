@@ -255,6 +255,9 @@ defmodule QPBX.Web.Router do
     get "/queues/:id", QueueController, :show
     patch "/queues/:id", QueueController, :update
     delete "/queues/:id", QueueController, :delete
+    get "/agents", AgentController, :index
+    get "/agents/:id", AgentController, :show
+    patch "/agents/:id", AgentController, :update
     get "/conferences", ConferenceController, :index
     post "/conferences", ConferenceController, :create
     get "/conferences/:id", ConferenceController, :show

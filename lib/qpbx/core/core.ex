@@ -95,6 +95,21 @@ defmodule QPBX.Core do
   defdelegate update_queue(scope, queue, attrs, actor), to: QPBX.Core.Queues, as: :update
   defdelegate delete_queue(scope, queue, actor), to: QPBX.Core.Queues, as: :delete
 
+  ## Queue agents (QPBX.Core.Agents; an agent's id is its extension's)
+
+  defdelegate list_agents(scope), to: QPBX.Core.Agents, as: :list
+  defdelegate get_agent(scope, ext_id), to: QPBX.Core.Agents, as: :get
+
+  defdelegate set_agent_status(scope, ext_id, attrs, actor),
+    to: QPBX.Core.Agents,
+    as: :set_status
+
+  defdelegate toggle_agent(scope, ext_id, what, actor), to: QPBX.Core.Agents, as: :toggle
+  defdelegate agent_lamps(tenant_id), to: QPBX.Core.Agents, as: :lamps
+  defdelegate agent_tenant_ids(), to: QPBX.Core.Agents, as: :tenant_ids
+  defdelegate agent_statuses(), to: QPBX.Core.AgentSession, as: :statuses
+  defdelegate agent_pause_reasons(), to: QPBX.Core.AgentSession, as: :reasons
+
   ## Conference rooms (QPBX.Core.Conferences)
 
   defdelegate list_conferences(scope), to: QPBX.Core.Conferences, as: :list

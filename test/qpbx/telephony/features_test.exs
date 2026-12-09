@@ -39,6 +39,21 @@ defmodule QPBX.Telephony.FeaturesTest do
     assert %{op: :reject} = Features.plan("*289", t())
   end
 
+  test "a queue agent's login and pause, alone, with a reason, or as the lamp's name" do
+    assert %{op: :agent, what: :login, for: ""} = Features.plan("*45", t())
+    assert %{op: :agent, what: :login, for: "101"} = Features.plan("*45101", t())
+    assert %{op: :agent, what: {:pause, nil}, for: ""} = Features.plan("*46", t())
+    assert %{op: :agent, what: {:pause, "lunch"}, for: ""} = Features.plan("*462", t())
+    assert %{op: :agent, what: {:pause, nil}, for: "101"} = Features.plan("*46101", t())
+    assert %{op: :reject} = Features.plan("*460", t())
+    assert %{op: :reject} = Features.plan("*469", t())
+  end
+
+  test "a code the tenant chose before wins over a default that came later" do
+    codes = Map.put(QPBX.Core.feature_code_defaults(), "voicemail", "*45")
+    assert %{op: :voicemail_menu} = Features.plan("*45", t(codes))
+  end
+
   test "a tenant's own codes replace the defaults" do
     codes =
       Map.merge(QPBX.Core.feature_code_defaults(), %{"dnd_on" => "*21", "voicemail" => "*500"})

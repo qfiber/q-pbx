@@ -174,6 +174,7 @@ defmodule QPBX.Web.AuditTable do
   defp what("queue.create"), do: gettext("created the queue")
   defp what("queue.update"), do: gettext("changed the queue")
   defp what("queue.delete"), do: gettext("deleted the queue")
+  defp what("agent.status"), do: gettext("changed the queue status of")
   defp what("conference.create"), do: gettext("created the conference room")
   defp what("conference.update"), do: gettext("changed the conference room")
   defp what("conference.delete"), do: gettext("deleted the conference room")

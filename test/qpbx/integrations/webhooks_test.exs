@@ -249,6 +249,22 @@ defmodule QPBX.Integrations.WebhooksTest do
     refute Map.has_key?(data, :type)
   end
 
+  test "an agent's status change is a webhook" do
+    e = %QPBX.Events.AgentStatusChanged{
+      tenant_id: "t1",
+      extension_id: "e1",
+      extension: "101",
+      status: "paused",
+      reason: "lunch",
+      at: ~U[2026-12-09 10:00:00Z]
+    }
+
+    assert "agent.status_changed" in Webhooks.Event.types()
+
+    assert {"agent.status_changed", "t1", %{extension: "101", status: "paused", reason: "lunch"}} =
+             Webhooks.Event.from(e)
+  end
+
   test "failures are retried with growing pauses; after 24 hours the delivery is dead", %{
     t: t,
     scope: scope,

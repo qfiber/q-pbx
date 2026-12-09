@@ -1,7 +1,7 @@
 defmodule QPBX.Web.Tenant.MyExtensionLive do
   @moduledoc """
   Any tenant user: their own extension (linked by a tenant admin): forwarding, do not disturb,
-  follow-me; its devices; its voicemail (played here, which marks it heard) and its calls.
+  follow-me; its status as a queue agent (`AgentStatus`); its devices; its voicemail (played here, which marks it heard) and its calls.
   """
   use QPBX.Web, :live_view
   alias QPBX.{Core, Telephony}
@@ -11,7 +11,11 @@ defmodule QPBX.Web.Tenant.MyExtensionLive do
 
   @impl true
   def mount(_params, _session, socket) do
-    if connected?(socket), do: QPBX.Events.subscribe(QPBX.Events.VoicemailChanged)
+    if connected?(socket) do
+      QPBX.Events.subscribe(QPBX.Events.VoicemailChanged)
+      QPBX.Events.subscribe(QPBX.Events.AgentStatusChanged)
+    end
+
     {:ok, socket |> assign(page_title: gettext("My extension")) |> load()}
   end
 
@@ -48,6 +52,13 @@ defmodule QPBX.Web.Tenant.MyExtensionLive do
     if socket.assigns[:ext] && socket.assigns.ext.id == id,
       do: {:noreply, load(socket)},
       else: {:noreply, socket}
+  end
+
+  def handle_info({:event, %QPBX.Events.AgentStatusChanged{extension_id: id}}, socket) do
+    if socket.assigns[:ext] && socket.assigns.ext.id == id,
+      do: send_update(QPBX.Web.Tenant.AgentStatus, id: "my-agent")
+
+    {:noreply, socket}
   end
 
   @impl true
@@ -171,6 +182,14 @@ defmodule QPBX.Web.Tenant.MyExtensionLive do
             {gettext("Your phone rings first; answer it and the number is dialled.")}
           </p>
         </.form>
+
+        <.live_component
+          module={QPBX.Web.Tenant.AgentStatus}
+          id="my-agent"
+          scope={@current_scope}
+          account={@current_account}
+          show={{:agent, @ext.id}}
+        />
 
         <div class="grid xl:grid-cols-2 gap-6">
           <.section title={gettext("Voicemail")} icon="hero-inbox">

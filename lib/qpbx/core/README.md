@@ -150,7 +150,7 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `devices_mac_one_tenant`, `btree_gist`: row-level security hides the other organizations' rows).
   `get_device/2`: one of the organization's devices with its SIP login (nil otherwise).
   `save_device_keys/4`: a provisioned phone's keys (`DeviceKey`: position 1 to 16, the extension
-  it watches, a label), audited (`device.keys`); `keys_managed` marks that Q-PBX sets them. For
+  or `*` feature code it watches and dials, a label), audited (`device.keys`); `keys_managed` marks that Q-PBX sets them. For
   `QPBX.Provisioning`: `provisioning_device/1` (by MAC, with what the config needs; `ports`: an
   adapter's ports by number),
   `provisioning_confirmed/1` (closes the window), `provisioning_first_fetch?/1`.
@@ -201,6 +201,14 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `max_wait_seconds` (10 to 7200, or nil: no limit), `wrapup_seconds` (0 to 600), `members` an
   ordered embedded list of the tenant's `extension_id`s (each once), `overflow_*` a destination
   (empty: the call ends). Audit `queue.create/update/delete`; `ConfigChanged` kind `queues`.
+- Queue agents (#35, tenant scope, `QPBX.Core.Agents`, table `agent_sessions` under RLS: one row
+  per period, the open one is the status now): `list_agents/1`, `get_agent/2` (an agent's `id` is
+  its extension's; `number`, `name`, `status`, `reason`, `since`, `queues`), `set_agent_status/4`
+  (`status` available, paused or logged_out, `reason` with a pause: `agent_statuses/0`,
+  `agent_pause_reasons/0`; the same again changes nothing), `toggle_agent/4` (a phone's key:
+  `:login` or `{:pause, reason}`). Audit `agent.status`; `ConfigChanged` kind `agents`;
+  `AgentStatusChanged`. The snapshot's `agents_out`: the extensions not to offer calls. For the
+  lamps: `agent_lamps/1` (`{name, domain, on?}`), `agent_tenant_ids/0`.
 - Recording rules (tenant scope, `QPBX.Core.RecordingPolicies`, table `recording_policies`):
   `recording_policies/1` (`%{tenant, extensions, routes}`; the company's default is `never`),
   `set_recording_policy/5` (`tenant`, `extension` or `route`; `always`, `never`, `on_demand`;

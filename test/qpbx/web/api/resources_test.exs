@@ -725,6 +725,20 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert {200, %{"data" => %{"strategy" => "ring_all", "max_wait_seconds" => nil}}} =
                api(k, :patch, "/v1/queues/#{id}", %{strategy: "ring_all", max_wait_seconds: nil})
 
+      assert {200, %{"data" => [%{"id" => ^ext, "status" => "available", "since" => nil}]}} =
+               api(k, :get, "/v1/agents")
+
+      assert {200, %{"data" => %{"status" => "paused", "reason" => "lunch"}}} =
+               api(k, :patch, "/v1/agents/#{ext}", %{status: "paused", reason: "lunch"})
+
+      assert {422, _} = api(k, :patch, "/v1/agents/#{ext}", %{status: "asleep"})
+      assert {422, _} = api(k, :patch, "/v1/agents/#{ext}", %{})
+      assert {404, _} = api(k, :patch, "/v1/agents/nope", %{status: "available"})
+      assert {404, _} = api(k, :get, "/v1/agents/#{Ecto.UUID.generate()}")
+
+      assert {200, %{"data" => %{"number" => "101", "queues" => [%{"name" => "Support"}]}}} =
+               api(k, :get, "/v1/agents/#{ext}")
+
       assert {422, _} = api(k, :post, "/v1/queues", %{name: "Clash", number: "101"})
       assert {200, %{"data" => [_]}} = api(k, :get, "/v1/queues")
       assert {204, nil} = api(k, :delete, "/v1/queues/#{id}")

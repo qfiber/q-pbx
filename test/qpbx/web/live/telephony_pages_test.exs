@@ -103,12 +103,21 @@ defmodule QPBX.Web.TelephonyPagesTest do
       assert has_element?(view, "#keys-form")
 
       view
-      |> form("#keys-form", keys: %{"2" => %{"extension" => "151", "label" => "Desk"}})
+      |> form("#keys-form",
+        keys: %{
+          "2" => %{"extension" => "151", "label" => "Desk"},
+          "3" => %{"extension" => "*45151", "label" => "Queues"}
+        }
+      )
       |> render_submit()
 
       assert render(view) =~ "Keys saved"
 
-      assert [%{position: 2, extension: "151", label: "Desk"}] =
+      # Key 3 the phone's own queue login (a lamp of its own).
+      assert [
+               %{position: 2, extension: "151", label: "Desk"},
+               %{position: 3, extension: "*45151"}
+             ] =
                Core.get_device(scope, dev.id).keys
     end
 
