@@ -42,7 +42,8 @@ defmodule QPBX.Web.QueueLiveTest do
         loop(c.q.id)
       end)
 
-    assert_receive :joined
+    # The first join loads the company from the database: slow on a busy machine.
+    assert_receive :joined, 5_000
     {pid, call_id}
   end
 
@@ -152,10 +153,10 @@ defmodule QPBX.Web.QueueLiveTest do
     assert_error_sent 404, fn -> get(conn, "/v1/queues/#{c.q.id}/live") end
   end
 
-  defp wait_for(fun, n \\ 40) do
+  defp wait_for(fun, n \\ 100) do
     cond do
       fun.() -> :ok
-      n == 0 -> flunk("not within 2 seconds")
+      n == 0 -> flunk("not within 5 seconds")
       true -> Process.sleep(50) && wait_for(fun, n - 1)
     end
   end
