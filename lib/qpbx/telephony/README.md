@@ -130,7 +130,7 @@ Cancels (`timeout`, `caller_gone`) only when the wake-up woke something (or its 
 come yet). Ring groups dial members' phones directly: no wake-up there.
 
 **Fax (sending):** `send_fax(fax_id)` queues `FaxSend` (Oban queue `fax`, one try per job; the
-queue runs on the cell's leader only, `FaxQueue`, and a try cut off with its leader runs once
+queue runs on the cell's leader only, `FaxQueue`, which asks Oban until it runs, and a try cut off with its leader runs once
 more there through Oban's Lifeline, after 30 minutes):
 `QPBX.Fax.prepare/1` makes the TIFF, `FaxDial` routes the number like a call
 (`Router.outbound`: dial rules, the route, its trunks; each dial carries `trunk_id`), admits it

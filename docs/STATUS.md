@@ -1720,6 +1720,11 @@ Kamailio gets its real config.
   17/17): a phone pausing, going on, logging out and in, skipped or rung by the queue each time,
   its lamps following (also after a Kamailio restart), and not able to change another agent;
   `queue.py` again 13/13.
+- Fax queue not starting (2026-12-09): Oban starts a queue on a signal through PostgreSQL, lost
+  when its listening connection was not up yet at the app's start; the `fax` queue then never ran
+  until the next restart: sent faxes stayed queued, received ones were not stored (kept as jobs,
+  so they arrive once it runs). It made the call tests' fax section fail now and then. `FaxQueue`
+  now asks again until the queue runs.
 
 ## Next
 
