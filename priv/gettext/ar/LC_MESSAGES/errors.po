@@ -146,47 +146,47 @@ msgstr "يجب أن يساوي %{number}"
 msgid "does not match"
 msgstr "غير متطابق"
 
-#: lib/qpbx/web/error_messages.ex:57
+#: lib/qpbx/web/error_messages.ex:62
 #, elixir-autogen, elixir-format
 msgid "is not a known time zone"
 msgstr "ليست منطقة زمنية معروفة"
 
-#: lib/qpbx/web/error_messages.ex:76
+#: lib/qpbx/web/error_messages.ex:81
 #, elixir-autogen, elixir-format
 msgid "must be a valid email"
 msgstr "يجب أن يكون بريدًا إلكترونيًا صالحًا"
 
-#: lib/qpbx/web/error_messages.ex:58
+#: lib/qpbx/web/error_messages.ex:63
 #, elixir-autogen, elixir-format
 msgid "is not a valid IP address or prefix"
 msgstr "ليس عنوان IP أو نطاقًا صالحًا"
 
-#: lib/qpbx/web/error_messages.ex:63
+#: lib/qpbx/web/error_messages.ex:68
 #, elixir-autogen, elixir-format
 msgid "is too wide for an organization entry (at most /%{min})"
 msgstr "نطاق واسع جدًا لإدخال مؤسسة (/%{min} على الأكثر)"
 
-#: lib/qpbx/web/error_messages.ex:77
+#: lib/qpbx/web/error_messages.ex:82
 #, elixir-autogen, elixir-format
 msgid "must be empty for platform entries"
 msgstr "يجب أن يكون فارغًا لإدخالات المنصة"
 
-#: lib/qpbx/web/error_messages.ex:78
+#: lib/qpbx/web/error_messages.ex:83
 #, elixir-autogen, elixir-format
 msgid "must be in the future"
 msgstr "يجب أن يكون في المستقبل"
 
-#: lib/qpbx/web/error_messages.ex:95
+#: lib/qpbx/web/error_messages.ex:100
 #, elixir-autogen, elixir-format
 msgid "organization entries are for SIP only"
 msgstr "إدخالات المؤسسة مخصصة لـ SIP فقط"
 
-#: lib/qpbx/web/error_messages.ex:97
+#: lib/qpbx/web/error_messages.ex:102
 #, elixir-autogen, elixir-format
 msgid "organizations can only add allow entries"
 msgstr "لا يمكن للمؤسسات إضافة سوى إدخالات السماح"
 
-#: lib/qpbx/web/error_messages.ex:87
+#: lib/qpbx/web/error_messages.ex:92
 #, elixir-autogen, elixir-format
 msgid "pick at least one scope"
 msgstr "اختر صلاحية واحدة على الأقل"
@@ -196,37 +196,37 @@ msgstr "اختر صلاحية واحدة على الأقل"
 msgid "has a host name that does not resolve"
 msgstr "يحتوي على اسم مضيف لا يمكن الوصول إليه"
 
-#: lib/qpbx/web/error_messages.ex:59
+#: lib/qpbx/web/error_messages.ex:64
 #, elixir-autogen, elixir-format
 msgid "is not a valid URL"
 msgstr "ليس عنوان URL صالحًا"
 
-#: lib/qpbx/web/error_messages.ex:83
+#: lib/qpbx/web/error_messages.ex:88
 #, elixir-autogen, elixir-format
 msgid "must start with https://"
 msgstr "يجب أن يبدأ بـ https://"
 
-#: lib/qpbx/web/error_messages.ex:86
+#: lib/qpbx/web/error_messages.ex:91
 #, elixir-autogen, elixir-format
 msgid "pick at least one event"
 msgstr "اختر حدثًا واحدًا على الأقل"
 
-#: lib/qpbx/web/error_messages.ex:89
+#: lib/qpbx/web/error_messages.ex:94
 #, elixir-autogen, elixir-format
 msgid "points to an internal address"
 msgstr "يشير إلى عنوان داخلي"
 
-#: lib/qpbx/web/error_messages.ex:55
+#: lib/qpbx/web/error_messages.ex:60
 #, elixir-autogen, elixir-format
 msgid "has an unknown category or channel"
 msgstr "يحتوي على فئة أو قناة غير معروفة"
 
-#: lib/qpbx/web/error_messages.ex:84
+#: lib/qpbx/web/error_messages.ex:89
 #, elixir-autogen, elixir-format
 msgid "pick at least one category"
 msgstr "اختر فئة واحدة على الأقل"
 
-#: lib/qpbx/web/error_messages.ex:81
+#: lib/qpbx/web/error_messages.ex:86
 #, elixir-autogen, elixir-format
 msgid "must be percentages from 1 to 100"
 msgstr "يجب أن تكون نسبًا مئوية من 1 إلى 100"
@@ -306,127 +306,127 @@ msgstr "يمكن استخدام كل مفتاح مرة واحدة"
 msgid "has an extension that is not this organization's"
 msgstr "يحتوي على تحويلة لا تخص هذه المؤسسة"
 
-#: lib/qpbx/web/error_messages.ex:56
+#: lib/qpbx/web/error_messages.ex:61
 #, elixir-autogen, elixir-format
 msgid "is already in use"
 msgstr "مستخدم بالفعل"
 
-#: lib/qpbx/web/error_messages.ex:60
+#: lib/qpbx/web/error_messages.ex:65
 #, elixir-autogen, elixir-format
 msgid "is not correct"
 msgstr "غير صحيحة"
 
-#: lib/qpbx/web/error_messages.ex:61
+#: lib/qpbx/web/error_messages.ex:66
 #, elixir-autogen, elixir-format
 msgid "is not this organization's"
 msgstr "لا يخص هذه المؤسسة"
 
-#: lib/qpbx/web/error_messages.ex:62
+#: lib/qpbx/web/error_messages.ex:67
 #, elixir-autogen, elixir-format
 msgid "is one of the slots"
 msgstr "هو إحدى الخانات"
 
-#: lib/qpbx/web/error_messages.ex:64
+#: lib/qpbx/web/error_messages.ex:69
 #, elixir-autogen, elixir-format
 msgid "letters, digits, dot, dash or underscore"
 msgstr "أحرف وأرقام ونقطة وشرطة وشرطة سفلية"
 
-#: lib/qpbx/web/error_messages.ex:65
+#: lib/qpbx/web/error_messages.ex:70
 #, elixir-autogen, elixir-format
 msgid "lowercase letters and digits, up to 16"
 msgstr "أحرف صغيرة وأرقام، حتى 16"
 
-#: lib/qpbx/web/error_messages.ex:66
+#: lib/qpbx/web/error_messages.ex:71
 #, elixir-autogen, elixir-format
 msgid "must be * or # then digits or *, 2 to 6 characters"
 msgstr "يجب أن يبدأ بـ * أو # ثم أرقام أو *، من 2 إلى 6 خانات"
 
-#: lib/qpbx/web/error_messages.ex:71
+#: lib/qpbx/web/error_messages.ex:76
 #, elixir-autogen, elixir-format
 msgid "must be 2 to 6 digits, not starting with 0"
 msgstr "يجب أن يكون من 2 إلى 6 أرقام، لا يبدأ بـ 0"
 
-#: lib/qpbx/web/error_messages.ex:72
+#: lib/qpbx/web/error_messages.ex:77
 #, elixir-autogen, elixir-format
 msgid "must be E.164, e.g. +97221234567"
 msgstr "يجب أن يكون بصيغة E.164، مثل ‎+97221234567‎"
 
-#: lib/qpbx/web/error_messages.ex:73
+#: lib/qpbx/web/error_messages.ex:78
 #, elixir-autogen, elixir-format
 msgid "must be HH:MM"
 msgstr "يجب أن يكون بصيغة HH:MM"
 
-#: lib/qpbx/web/error_messages.ex:74
+#: lib/qpbx/web/error_messages.ex:79
 #, elixir-autogen, elixir-format
 msgid "must be a main number"
 msgstr "يجب أن يكون رقمًا رئيسيًا"
 
-#: lib/qpbx/web/error_messages.ex:75
+#: lib/qpbx/web/error_messages.ex:80
 #, elixir-autogen, elixir-format
 msgid "must be a platform trunk"
 msgstr "يجب أن يكون خطًا من خطوط المنصة"
 
-#: lib/qpbx/web/error_messages.ex:79
+#: lib/qpbx/web/error_messages.ex:84
 #, elixir-autogen, elixir-format
 msgid "must be on or after the first day"
 msgstr "يجب أن يكون في اليوم الأول أو بعده"
 
-#: lib/qpbx/web/error_messages.ex:80
+#: lib/qpbx/web/error_messages.ex:85
 #, elixir-autogen, elixir-format
 msgid "must be one line"
 msgstr "يجب أن يكون سطرًا واحدًا"
 
-#: lib/qpbx/web/error_messages.ex:82
+#: lib/qpbx/web/error_messages.ex:87
 #, elixir-autogen, elixir-format
 msgid "must contain %{names}"
 msgstr "يجب أن يحتوي على %{names}"
 
-#: lib/qpbx/web/error_messages.ex:85
+#: lib/qpbx/web/error_messages.ex:90
 #, elixir-autogen, elixir-format
 msgid "pick at least one day"
 msgstr "اختر يومًا واحدًا على الأقل"
 
-#: lib/qpbx/web/error_messages.ex:88
+#: lib/qpbx/web/error_messages.ex:93
 #, elixir-autogen, elixir-format
 msgid "pick at least one trunk"
 msgstr "اختر خطًا واحدًا على الأقل"
 
-#: lib/qpbx/web/error_messages.ex:90
+#: lib/qpbx/web/error_messages.ex:95
 #, elixir-autogen, elixir-format
 msgid "set a PIN"
 msgstr "اضبط رمز PIN"
 
-#: lib/qpbx/web/error_messages.ex:98
+#: lib/qpbx/web/error_messages.ex:103
 #, elixir-autogen, elixir-format
 msgid "the plan allows %{max} IVRs"
 msgstr "تسمح الباقة بـ %{max} من قوائم الرد الآلي"
 
-#: lib/qpbx/web/error_messages.ex:106
+#: lib/qpbx/web/error_messages.ex:111
 #, elixir-autogen, elixir-format
 msgid "the plan allows %{max} extensions"
 msgstr "تسمح الباقة بـ %{max} من التحويلات"
 
-#: lib/qpbx/web/error_messages.ex:108
+#: lib/qpbx/web/error_messages.ex:113
 #, elixir-autogen, elixir-format
 msgid "unknown placeholder: %{names}"
 msgstr "عنصر نائب غير معروف: %{names}"
 
-#: lib/qpbx/web/error_messages.ex:109
+#: lib/qpbx/web/error_messages.ex:114
 #, elixir-autogen, elixir-format
 msgid "unknown trunk"
 msgstr "خط غير معروف"
 
-#: lib/qpbx/web/error_messages.ex:111
+#: lib/qpbx/web/error_messages.ex:116
 #, elixir-autogen, elixir-format
 msgid "used by an emergency route"
 msgstr "مستخدم في مسار طوارئ"
 
-#: lib/qpbx/web/error_messages.ex:112
+#: lib/qpbx/web/error_messages.ex:117
 #, elixir-autogen, elixir-format
 msgid "used by an outbound route"
 msgstr "مستخدم في مسار صادر"
 
-#: lib/qpbx/web/error_messages.ex:113
+#: lib/qpbx/web/error_messages.ex:118
 #, elixir-autogen, elixir-format
 msgid "uses numbers already taken: %{numbers}"
 msgstr "يستخدم أرقامًا محجوزة بالفعل: %{numbers}"
@@ -441,22 +441,22 @@ msgstr "اختر لمن هذه القاعدة"
 msgid "enter a pattern"
 msgstr "أدخل نمطًا"
 
-#: lib/qpbx/web/error_messages.ex:91
+#: lib/qpbx/web/error_messages.ex:96
 #, elixir-autogen, elixir-format
 msgid "start with %{national} for numbers at home, %{international} for numbers abroad, or +"
 msgstr "ابدأ بـ %{national} للأرقام المحلية، أو %{international} للأرقام في الخارج، أو +"
 
-#: lib/qpbx/web/error_messages.ex:107
+#: lib/qpbx/web/error_messages.ex:112
 #, elixir-autogen, elixir-format
 msgid "there is already a rule for this pattern here"
 msgstr "توجد قاعدة لهذا النمط هنا بالفعل"
 
-#: lib/qpbx/web/error_messages.ex:110
+#: lib/qpbx/web/error_messages.ex:115
 #, elixir-autogen, elixir-format
 msgid "use digits, X, N, Z, [2-9] and a dot at the end only"
 msgstr "استخدم الأرقام و X و N و Z و [2-9]، ونقطة في النهاية فقط"
 
-#: lib/qpbx/web/error_messages.ex:67
+#: lib/qpbx/web/error_messages.ex:72
 #, elixir-autogen, elixir-format
 msgid "lowercase letters, digits and dashes, not starting or ending with a dash"
 msgstr "أحرف إنجليزية صغيرة وأرقام وشرطات، دون شرطة في البداية أو النهاية"
@@ -541,7 +541,7 @@ msgstr "حدّ غير معروف: %{name}"
 msgid "IPv6 and IPv4 addresses (or host names) cannot share a trunk"
 msgstr "لا يمكن أن يجمع خط واحد بين عناوين IPv6 وعناوين IPv4 (أو أسماء نطاقات)"
 
-#: lib/qpbx/web/error_messages.ex:96
+#: lib/qpbx/web/error_messages.ex:101
 #, elixir-autogen, elixir-format
 msgid "sign-in limit entries are allow only"
 msgstr "إدخالات حدود تسجيل الدخول للسماح فقط"
@@ -571,37 +571,47 @@ msgstr "ليس عنوان UnifiedPush"
 msgid "has appeared in a data breach; choose another"
 msgstr "ظهرت في تسريب بيانات؛ اختر غيرها"
 
-#: lib/qpbx/web/error_messages.ex:104
+#: lib/qpbx/web/error_messages.ex:109
 #, elixir-autogen, elixir-format
 msgid "must differ from the participants' PIN"
 msgstr "يجب أن يختلف عن رمز المشاركين"
 
-#: lib/qpbx/web/error_messages.ex:105
+#: lib/qpbx/web/error_messages.ex:110
 #, elixir-autogen, elixir-format
 msgid "needs a moderator PIN"
 msgstr "يتطلب رمز مشرف"
 
-#: lib/qpbx/web/error_messages.ex:99
+#: lib/qpbx/web/error_messages.ex:104
 #, elixir-autogen, elixir-format
 msgid "the plan allows %{max} conference rooms"
 msgstr "تسمح الباقة بـ %{max} من غرف المؤتمرات"
 
-#: lib/qpbx/web/error_messages.ex:101
+#: lib/qpbx/web/error_messages.ex:106
 #, elixir-autogen, elixir-format
 msgid "has an agent twice"
 msgstr "فيه موظف مكرر"
 
-#: lib/qpbx/web/error_messages.ex:100
+#: lib/qpbx/web/error_messages.ex:105
 #, elixir-autogen, elixir-format
 msgid "the plan allows %{max} queues"
 msgstr "تسمح الباقة بـ %{max} طوابير"
 
-#: lib/qpbx/web/error_messages.ex:102
+#: lib/qpbx/web/error_messages.ex:107
 #, elixir-autogen, elixir-format
 msgid "is for a pause only"
 msgstr "للتوقف المؤقت فقط"
 
-#: lib/qpbx/web/error_messages.ex:103
+#: lib/qpbx/web/error_messages.ex:108
 #, elixir-autogen, elixir-format
 msgid "must be an extension, or a * feature code with one after it"
 msgstr "يجب أن يكون تحويلة، أو رمز ميزة يبدأ بـ * تليه تحويلة"
+
+#: lib/qpbx/web/error_messages.ex:56
+#, elixir-autogen, elixir-format
+msgid "%{domain} is a public mail service: list the addresses instead"
+msgstr "%{domain} خدمة بريد عامة: اكتب العناوين بدلاً من ذلك"
+
+#: lib/qpbx/web/error_messages.ex:55
+#, elixir-autogen, elixir-format
+msgid "must be email addresses or domains"
+msgstr "يجب أن تكون عناوين بريد إلكتروني أو نطاقات"

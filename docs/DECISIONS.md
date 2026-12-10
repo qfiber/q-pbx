@@ -2,6 +2,26 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-10: Faxes by email: the app answers the mail server itself, behind Postfix
+
+What: #20. Postfix takes mail for `fax.<organization>.<base domain>` and passes each SMTP session to
+the app as it happens (`smtpd_proxy_filter`). The app checks the sender with Debian's DKIM and SPF
+libraries in a sandboxed process, and its answer is what the sending server gets. SPF or DKIM must
+prove the domain in From (same organizational domain), whether or not that domain publishes a DMARC
+policy. A DKIM signature counts only for the addresses in its signed To and Cc.
+Why: a refusal has to reach the sender while their server is connected. Refusing after the mail was
+taken means a bounce to an address that may be forged. It also means no fax waits unencrypted in a
+mail queue here, and when the app is down the sender's server keeps the mail.
+A signed message can be sent on by anyone who ever got one: without the rule about To, an invoice a
+customer once emailed could be faxed to a premium number at their cost.
+Changed from the plan in the spec: OpenDKIM, OpenDMARC and LMTP (they judge after Postfix took the
+mail, or cannot be used in front of the queue; OpenDMARC passes a domain without a policy); the PIN
+in the subject (SPF or DKIM alone is enough here, and a PIN in plain text proves little).
+Rejected: the app on port 25 without Postfix (an SMTP server of our own facing the internet);
+`python3-authheaders` (it checks only the first signature and cuts a domain at its hyphen, so
+`acme-evil.com` reads as `acme`); whole public mail domains as allowed senders (anyone could fax).
+On by default: the port answers for the fax domains only, and only fax boxes that list senders send.
+
 ## 2026-12-09: In the call reports, a call is answered when a person took it
 
 What: #21. A call that came in counts as answered when a phone answered it, or it reached the

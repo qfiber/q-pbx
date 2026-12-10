@@ -29,12 +29,14 @@ version="$version+$(date -u +%Y%m%d%H%M%S)"
 
 stage=/stage/qpbx && mkdir -p $stage/opt $stage/DEBIAN
 cp -a _build/prod/rel/qpbx $stage/opt/qpbx
+# The check of faxes sent by email, at the path its AppArmor sandbox goes by.
+install -D -m 0755 priv/fax/mail_check.py $stage/usr/lib/qpbx/fax-mail-check
 cat > $stage/DEBIAN/control <<CTL
 Package: qpbx
 Version: $version
 Architecture: amd64
 Maintainer: qFiber <ops@qfiber.co.il>
-Depends: libc6, libssl3, libncurses6, libstdc++6, zlib1g, coreutils, util-linux, libtiff-tools, ghostscript, python3-pil
+Depends: libc6, libssl3, libncurses6, libstdc++6, zlib1g, coreutils, util-linux, libtiff-tools, ghostscript, python3-pil, python3-dkim, python3-spf, python3-publicsuffix2
 Description: Q-PBX control plane
  Elixir/Phoenix release of the Q-PBX control plane (portal, API, health endpoint).
 CTL

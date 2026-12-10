@@ -710,13 +710,14 @@ Version 1.0 is phases 1 to 4 and ends with one real tenant migrated from FreePBX
      the same job, conversion, retries, limits and report:
      - Mail is received by Postfix on the server (TLS, queueing, size and rate limits, proven
        code), only for the fax domain (`fax.<tenant domain>`, MX in DNS), and handed to the
-       app locally (LMTP on the loopback). No home-made SMTP server.
+       app while the sending server waits (Postfix's before-queue filter on the loopback;
+       changed 2026-12-10, was LMTP). No home-made SMTP server.
      - Addresses: `<number>@fax.<tenant domain>` (the number to send to, in the tenant's dialling
        format or E.164) and an optional per-box address that sends to a fixed number.
      - The sender is proven before anything is sent: on the fax box's allowed list (addresses
-       or whole domains) and passing SPF or DKIM with DMARC alignment (Postfix's OpenDKIM and
-       OpenDMARC filters; the verdict reaches the app in a header it trusts only from the
-       loopback). For mail systems without DMARC, an optional box PIN in the subject. Anything
+       or whole domains) and passing SPF or DKIM with DMARC alignment, checked by the app in a
+       sandboxed process whether or not the domain has a DMARC policy (changed 2026-12-10, was
+       OpenDKIM, OpenDMARC and a PIN in the subject for domains without one). Anything
        else is refused at SMTP time with a clear reason, logged, and repeated refusals raise a
        security alert.
      - Limits: message size (10 MB default), pages per fax, faxes per hour per sender and per

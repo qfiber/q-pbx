@@ -20,7 +20,7 @@ defmodule QPBX.Fax.Sending do
   Queues a fax. `attrs`: `"to"` (as dialled or E.164), `"fax_box_id"` (sent from that box: its
   number is the caller ID), `"document"` (PDF, TIFF, JPEG or PNG bytes) or `"documents"` (up to
   20 images, one page each), `"filename"`. Images are made one PDF here, which is what is kept. `opts`: `sent_by`
-  (a label for the log), `report_email` (where the report goes; nil: none).
+  (a label for the log), `report_email` (where the report goes; nil: none), `message_key` (which email it came in).
   `{:ok, record}` or `{:error, reason}` (`:fax_box`, `:number`, `:document_type`, `:too_large`,
   `:no_fax`).
   """
@@ -42,6 +42,7 @@ defmodule QPBX.Fax.Sending do
           filename: attrs["filename"] |> to_string() |> String.slice(0, 200),
           sent_by: opts[:sent_by],
           report_email: opts[:report_email],
+          message_key: opts[:message_key],
           received_at: now()
         })
 

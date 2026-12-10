@@ -26,6 +26,8 @@ defmodule QPBX.Fax.Record do
     field :filename, :string
     field :sent_by, :string
     field :report_email, :string, redact: true
+    # Sent by email (`QPBX.Fax.ByMail`): which message, so that it is faxed once.
+    field :message_key, :string, redact: true
     timestamps(type: :utc_datetime)
   end
 end

@@ -22,6 +22,7 @@ defmodule QPBX.Notify.Catalogue do
     "brute_force" => {"security", "warning", [:tenant_admins, :platform_admins]},
     "unusual_activity" => {"security", "critical", [:tenant_admins, :platform_admins]},
     "fraud_block" => {"security", "critical", [:tenant_admins]},
+    "fax_mail_forged" => {"security", "warning", [:tenant_admins]},
     "login_new_ip" => {"security", "warning", [:account]},
     "failed_2fa" => {"security", "warning", [:account]},
     "service_down" => {"health", "critical", [:platform_admins]},

@@ -27,6 +27,9 @@ profile qpbx-app /opt/qpbx/erts-*/bin/beam.smp {
   /usr/bin/gs mrpx -> qpbx-app//&qpbx-convert,
   # Images to send as a fax (priv/fax/images_to_pdf.py, Pillow).
   /usr/bin/python3* mrpx -> qpbx-app//&qpbx-convert,
+  # Faxes sent by email: who sent it and its documents (priv/fax/mail_check.py).
+  /usr/lib/qpbx/fax-mail-check mrpx -> qpbx-app//&qpbx-mailcheck,
+  /usr/share/publicsuffix/** r,
   # timeout stops a converter that runs too long.
   signal (send) set=(term, kill),
   /usr/lib/python3*/** mr,
@@ -100,5 +103,28 @@ profile qpbx-convert {
   owner /run/qpbx-media/{fax,send,image,images,gs_}* rwk,
   owner @{PROC}/@{pid}/** r,
   /sys/devices/system/cpu/** r,
+  signal (receive) set=(term, kill),
+}
+
+# The check of an email that asks for a fax, entered only stacked on qpbx-app: it reads what
+# anyone may send. DNS (the sender's SPF and DKIM records), and of the app's files only the
+# message and what it takes out of it.
+profile qpbx-mailcheck {
+  include <abstractions/base>
+  include <abstractions/nameservice>
+  include <abstractions/openssl>
+  network inet dgram,
+  network inet6 dgram,
+  network inet stream,
+  network inet6 stream,
+  /usr/lib/qpbx/fax-mail-check mr,
+  /usr/bin/python3* mr,
+  /usr/lib/python3*/** mr,
+  /usr/lib/python3/dist-packages/** mr,
+  /usr/local/lib/python3*/dist-packages/ r,
+  /etc/python3*/** r,
+  /usr/share/publicsuffix/** r,
+  owner /run/qpbx-media/mail-*/* rw,
+  owner @{PROC}/@{pid}/** r,
   signal (receive) set=(term, kill),
 }

@@ -207,7 +207,7 @@ msgstr "جوال"
 #: lib/qpbx/web/live/tenant/conferences_live.ex:183
 #: lib/qpbx/web/live/tenant/extension_live.ex:138
 #: lib/qpbx/web/live/tenant/extensions_live.ex:113
-#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:141
+#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:150
 #: lib/qpbx/web/live/tenant/holidays_live.ex:69
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:234
 #: lib/qpbx/web/live/tenant/paging_groups_live.ex:170
@@ -848,7 +848,7 @@ msgstr "تذهب المكالمات إلى"
 #: lib/qpbx/web/live/platform/plans_live.ex:232
 #: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:191
 #: lib/qpbx/web/live/tenant/device_push_parts.ex:55
-#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:183
+#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:215
 #: lib/qpbx/web/live/tenant/faxes_live.ex:219
 #: lib/qpbx/web/live/tenant/routes_live.ex:233
 #, elixir-autogen, elixir-format
@@ -1003,7 +1003,7 @@ msgstr "كل تحويلة ترنّ على جميع أجهزتها. لكل جها
 #: lib/qpbx/web/live/platform/plans_live.ex:141
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:288
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:291
-#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:210
+#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:247
 #: lib/qpbx/web/live/tenant/routes_live.ex:148
 #, elixir-autogen, elixir-format
 msgid "Edit"
@@ -1446,7 +1446,7 @@ msgstr "مستخدم SIP"
 #: lib/qpbx/web/live/tenant/conferences_live.ex:225
 #: lib/qpbx/web/live/tenant/device_push_parts.ex:43
 #: lib/qpbx/web/live/tenant/extension_live.ex:251
-#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:184
+#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:216
 #: lib/qpbx/web/live/tenant/feature_codes_live.ex:120
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:385
 #: lib/qpbx/web/live/tenant/mail_settings_live.ex:140
@@ -7110,33 +7110,33 @@ msgstr "صندوق فاكس (تُستقبل كفاكس)"
 msgid "All fax boxes"
 msgstr "كل صناديق الفاكس"
 
-#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:147
+#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:156
 #, elixir-autogen, elixir-format
 msgid "Email each fax to (one address a line)"
 msgstr "أرسل كل فاكس بالبريد إلى (عنوان في كل سطر)"
 
 #: lib/qpbx/web/components/destination_fields.ex:125
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:175
-#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:140
+#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:149
 #: lib/qpbx/web/live/tenant/faxes_live.ex:250
 #, elixir-autogen, elixir-format
 msgid "Fax box"
 msgstr "صندوق الفاكس"
 
-#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:98
+#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:107
 #, elixir-autogen, elixir-format
 msgid "Fax box %{name} removed."
 msgstr "أُزيل صندوق الفاكس %{name}."
 
-#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:83
+#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:92
 #, elixir-autogen, elixir-format
 msgid "Fax box %{name} saved."
 msgstr "حُفظ صندوق الفاكس %{name}."
 
 #: lib/qpbx/web/components/layouts/nav.ex:197
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:129
-#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:19
-#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:111
+#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:20
+#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:120
 #: lib/qpbx/web/live/tenant/faxes_live.ex:177
 #, elixir-autogen, elixir-format
 msgid "Fax boxes"
@@ -7160,7 +7160,7 @@ msgstr "الفاكسات"
 msgid "Faxes your fax boxes received. Each one is also emailed to the box's recipients."
 msgstr "الفاكسات التي استقبلتها صناديق الفاكس. كل فاكس يُرسل أيضًا بالبريد إلى مستلمي الصندوق."
 
-#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:165
+#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:174
 #, elixir-autogen, elixir-format
 msgid "Keep faxes for (days; empty: until removed)"
 msgstr "احتفظ بالفاكسات لمدة (أيام؛ فارغ: حتى الإزالة)"
@@ -7170,13 +7170,13 @@ msgstr "احتفظ بالفاكسات لمدة (أيام؛ فارغ: حتى ال
 msgid "New fax"
 msgstr "فاكس جديد"
 
-#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:119
+#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:128
 #, elixir-autogen, elixir-format
 msgid "New fax box"
 msgstr "صندوق فاكس جديد"
 
 #: lib/qpbx/web/components/destination_fields.ex:125
-#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:189
+#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:221
 #, elixir-autogen, elixir-format
 msgid "No fax boxes yet."
 msgstr "لا توجد صناديق فاكس بعد."
@@ -7186,17 +7186,17 @@ msgstr "لا توجد صناديق فاكس بعد."
 msgid "No faxes yet."
 msgstr "لا توجد فاكسات بعد."
 
-#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:202
+#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:234
 #, elixir-autogen, elixir-format
 msgid "No number points here yet (Numbers page)."
 msgstr "لا يوجد رقم يشير إلى هنا بعد (صفحة الأرقام)."
 
-#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:203
+#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:235
 #, elixir-autogen, elixir-format
 msgid "Numbers: %{numbers}"
 msgstr "الأرقام: %{numbers}"
 
-#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:113
+#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:122
 #, elixir-autogen, elixir-format
 msgid "Point a number at a fax box: its faxes arrive here as PDF, by email and in the fax inbox."
 msgstr "وجّه رقمًا إلى صندوق فاكس: تصل فاكساته بصيغة PDF عبر البريد وفي صندوق الفاكسات."
@@ -7207,7 +7207,7 @@ msgstr "وجّه رقمًا إلى صندوق فاكس: تصل فاكساته ب
 msgid "Received"
 msgstr "مُستلم"
 
-#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:218
+#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:255
 #, elixir-autogen, elixir-format
 msgid "Remove fax box %{name}? Numbers pointing here will refuse calls."
 msgstr "إزالة صندوق الفاكس %{name}؟ الأرقام التي تشير إليه سترفض المكالمات."
@@ -7232,27 +7232,27 @@ msgstr "تعذرت إزالة هذا الفاكس."
 msgid "View"
 msgstr "عرض"
 
-#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:168
+#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:177
 #, elixir-autogen, elixir-format
 msgid "Who else sees its faxes (admins always do)"
 msgstr "من يرى فاكساته أيضًا (المسؤولون يرونها دائمًا)"
 
-#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:129
+#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:138
 #, elixir-autogen, elixir-format
 msgid "Your plan does not include fax: calls to a fax box are refused until it does."
 msgstr "باقتك لا تشمل الفاكس: تُرفض المكالمات إلى صندوق الفاكس حتى تشمله."
 
-#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:141
+#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:150
 #, elixir-autogen, elixir-format
 msgid "e.g. Accounts"
 msgstr "مثل الحسابات"
 
-#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:206
+#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:238
 #, elixir-autogen, elixir-format
 msgid "emailed to %{emails}"
 msgstr "يُرسل بالبريد إلى %{emails}"
 
-#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:205
+#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:237
 #, elixir-autogen, elixir-format
 msgid "not emailed"
 msgstr "لا يُرسل بالبريد"
@@ -7287,7 +7287,7 @@ msgstr "وُضع الفاكس إلى %{to} في الانتظار. ستصلك ر�
 msgid "From the fax box"
 msgstr "من صندوق الفاكس"
 
-#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:159
+#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:168
 #, elixir-autogen, elixir-format
 msgid "Minutes between tries"
 msgstr "الدقائق بين المحاولات"
@@ -7322,7 +7322,7 @@ msgstr "تعذر وضع الفاكس في الانتظار."
 msgid "To the number"
 msgstr "إلى الرقم"
 
-#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:154
+#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:163
 #, elixir-autogen, elixir-format
 msgid "Tries when sending"
 msgstr "عدد المحاولات عند الإرسال"
@@ -9958,3 +9958,28 @@ msgstr "الرقم أو الاسم"
 #, elixir-autogen, elixir-format
 msgid "Went out"
 msgstr "الصادرة"
+
+#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:209
+#, elixir-autogen, elixir-format
+msgid "Email is only taken when the sender's mail domain proves it is theirs (SPF or DKIM), as company mail and the large mail services do."
+msgstr "لا تُقبل الرسالة إلا إذا أثبت نطاق بريد المرسل أنها منه (SPF أو DKIM)، كما يفعل بريد الشركات وخدمات البريد الكبرى."
+
+#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:191
+#, elixir-autogen, elixir-format
+msgid "Send faxes by email"
+msgstr "إرسال الفاكسات بالبريد الإلكتروني"
+
+#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:193
+#, elixir-autogen, elixir-format
+msgid "The people below can email a PDF, TIFF or images to the fax number at this address. The fax goes out from this box, and they get an email when it is sent."
+msgstr "يمكن للأشخاص أدناه إرسال ملف PDF أو TIFF أو صور بالبريد الإلكتروني إلى رقم الفاكس على هذا العنوان. يخرج الفاكس من هذا الصندوق، وتصلهم رسالة عند إرساله."
+
+#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:205
+#, elixir-autogen, elixir-format
+msgid "Who may send (one address a line, or a whole domain as @company.com)"
+msgstr "من يمكنه الإرسال (عنوان واحد في كل سطر، أو نطاق كامل مثل ‎@company.com)"
+
+#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:240
+#, elixir-autogen, elixir-format
+msgid "sends by email for %{senders}"
+msgstr "يرسل بالبريد الإلكتروني لـ %{senders}"

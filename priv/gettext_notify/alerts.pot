@@ -16,7 +16,7 @@ msgstr ""
 msgid "%{address} was banned (%{reason})."
 msgstr ""
 
-#: lib/qpbx/notify/sources/security.ex:166
+#: lib/qpbx/notify/sources/security.ex:184
 #, elixir-autogen, elixir-format
 msgid "%{address} was banned after repeated failed logins to %{domain}."
 msgstr ""
@@ -57,7 +57,7 @@ msgstr ""
 msgid "%{left} minutes are left until %{date}."
 msgstr ""
 
-#: lib/qpbx/notify/sources.ex:122
+#: lib/qpbx/notify/sources.ex:123
 #, elixir-autogen, elixir-format
 msgid "%{legs} call legs had poor audio within 15 minutes (the last: MOS %{mos}, %{loss}% lost). Each call's trace says where: Calls, then the call."
 msgstr ""
@@ -72,7 +72,7 @@ msgstr ""
 msgid "%{percent}% of outbound minutes used"
 msgstr ""
 
-#: lib/qpbx/notify/sources.ex:143
+#: lib/qpbx/notify/sources.ex:144
 #, elixir-autogen, elixir-format
 msgid "%{process} crashed %{count} times within 5 minutes."
 msgstr ""
@@ -132,12 +132,12 @@ msgstr ""
 msgid "Certificate expiring"
 msgstr ""
 
-#: lib/qpbx/notify/sources.ex:142
+#: lib/qpbx/notify/sources.ex:143
 #, elixir-autogen, elixir-format
 msgid "Crash loop: %{process}"
 msgstr ""
 
-#: lib/qpbx/notify/sources.ex:165
+#: lib/qpbx/notify/sources.ex:166
 #, elixir-autogen, elixir-format
 msgid "Device %{device} of extension %{extension} has been unregistered for more than %{minutes} minutes (%{reason})."
 msgstr ""
@@ -192,12 +192,12 @@ msgstr ""
 msgid "Outbound calls blocked: %{rule}"
 msgstr ""
 
-#: lib/qpbx/notify/sources.ex:164
+#: lib/qpbx/notify/sources.ex:165
 #, elixir-autogen, elixir-format
 msgid "Phone offline: %{device}"
 msgstr ""
 
-#: lib/qpbx/notify/sources.ex:121
+#: lib/qpbx/notify/sources.ex:122
 #, elixir-autogen, elixir-format
 msgid "Poor call audio"
 msgstr ""
@@ -272,7 +272,7 @@ msgstr ""
 msgid "The firewall is not taking changes"
 msgstr ""
 
-#: lib/qpbx/notify/sources/security.ex:173
+#: lib/qpbx/notify/sources/security.ex:191
 #, elixir-autogen, elixir-format
 msgid "%{address} was banned after repeated failed logins to %{domain}, last as %{login}. A deleted device that still registers looks like this: remove the account from it."
 msgstr ""
@@ -280,4 +280,14 @@ msgstr ""
 #: lib/qpbx/notify/sources/health.ex:104
 #, elixir-autogen, elixir-format
 msgid "Kamailio is low on memory"
+msgstr ""
+
+#: lib/qpbx/notify/sources/security.ex:170
+#, elixir-autogen, elixir-format
+msgid "An email from the server %{ip} asked to send a fax as %{sender}, but nothing proved it was really from them, so nothing was sent. If they did send it, their mail domain's SPF or DKIM records need fixing."
+msgstr ""
+
+#: lib/qpbx/notify/sources/security.ex:169
+#, elixir-autogen, elixir-format
+msgid "Refused a fax by email from %{sender}"
 msgstr ""

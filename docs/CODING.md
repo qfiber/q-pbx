@@ -149,6 +149,7 @@ here in the same change.
 | IP addresses and prefixes (parse, text, ranges) | `Core.IP` |
 | Address public (outbound requests) | `Integrations.Address` |
 | Fax variables (T.38, ECM, station id) | `Telephony.FaxVars` |
+| A program reading files or mail from outside, in its own limited process | `Fax.Limited.run/3` |
 | In call control: a tenant's extension (by id, number or device login), its logins, a DID | `Telephony.Cache.extension/3`, `logins/1`, `did/3`; never read the snapshot's `extensions` or the DID index directly |
 | Kamailio | `Edge.rpc/2`, `Edge.reload/1` |
 | FreeSWITCH commands | `Telephony.ESL.Connection.api/2`, `bgapi/2` (a channel UUID or a media server's host first); a new call's server: `Telephony.Media.pick/0` |

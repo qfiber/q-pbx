@@ -1,0 +1,48 @@
+# Faxes sent by email: Postfix receives mail for the fax domains (fax.<tenant>.<base domain>) on
+# port 25 and passes every session to the app as it happens (QPBX.Fax.MailDoor), which checks the
+# sender and answers. Postfix keeps nothing and sends nothing.
+- name: Postfix
+  ansible.builtin.apt:
+    name: postfix
+    state: present
+
+- name: Fax domains
+  ansible.builtin.copy:
+    dest: /etc/postfix/qpbx-fax-domains
+    content: |
+      # The app says which of these are organizations' (and which numbers they can fax).
+      /^fax\.[a-z0-9-]+\.{{ qpbx_domain | regex_escape }}$/ OK
+    mode: "0644"
+  notify: Restart postfix
+
+- name: Postfix settings
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/postfix/{{ item }}"
+    mode: "0644"
+  loop: [main.cf, master.cf]
+  notify: Restart postfix
+
+- name: Unit drop-in folder
+  ansible.builtin.file:
+    path: /etc/systemd/system/postfix.service.d
+    state: directory
+    mode: "0755"
+
+- name: Unit hardening
+  ansible.builtin.template:
+    src: hardening.conf.j2
+    dest: /etc/systemd/system/postfix.service.d/qpbx.conf
+    mode: "0644"
+  notify: Restart postfix
+
+- name: Settings are valid
+  ansible.builtin.command: postfix check
+  changed_when: false
+
+- name: Running
+  ansible.builtin.systemd:
+    name: postfix
+    enabled: true
+    state: started
+    daemon_reload: true

@@ -1,7 +1,7 @@
 # Status
 
 **Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03, the two weeks running. Phases 1 to 3 done.
-**Last updated:** 2026-12-09
+**Last updated:** 2026-12-10
 
 ## Phase 1 goal
 
@@ -1789,7 +1789,14 @@ Open work is tracked on GitHub: issues, milestones and the project board
   servers, keys that connect to a ring group, repeat or opt out, calling rules the company sets,
   results by webhook. A new area (`QPBX.Reach`) behind a plan feature (DECISIONS 2026-12-08);
   steps #41 to #45.
-- Later: the DHCP option 66 test of zero touch (#15, by someone with a router that sends it), email to fax (#20), call paths and reports (#21), the spec's later additions (#22).
+- Email to fax (#20, done 2026-12-10): a PDF, TIFF or images mailed to
+  `<number>@fax.<company>.<base domain>` by a sender a fax box allows goes out as a fax from that
+  box, the report to the sender. Postfix on port 25 in front of the app, which proves the sender
+  (SPF or DKIM) and answers while their mail server is connected (DECISIONS 2026-12-10). A forged
+  allowed sender raises a security alert. Lab: `fax-email.py` with real mail, DNS and fax calls.
+  Not done, on purpose: a cover page from the email's text, Word documents, an address that always
+  faxes one fixed number (spec, phase 7).
+- Later: the DHCP option 66 test of zero touch (#15, by someone with a router that sends it), the spec's later additions (#22).
 
 ## Phase 5 task breakdown (approved 2026-12-04)
 

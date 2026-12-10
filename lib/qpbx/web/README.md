@@ -52,7 +52,7 @@ state, read every second; agents' statuses changed there, `AgentStatus`),
 and removed with `members_sort`/`members_drop`; each member's own ring time),
 Form errors are translated in the "errors" domain: every message a changeset or a check writes
 is listed in `QPBX.Web.ErrorMessages` (a test scans the code for missing ones); a message that
-varies uses bindings (`{"clashes with %{code}", code: c}`). `/app/fax-boxes` (`/new`, `/:id`: name, email recipients one a line, the users who see its
+varies uses bindings (`{"clashes with %{code}", code: c}`). `/app/fax-boxes` (`/new`, `/:id`: name, email recipients one a line, who may send by email where the server takes mail, the users who see its
 faxes, retention, tries and minutes between when sending; which numbers point at it; a notice
 when the plan has no fax), `/app/faxes`
 (the inbox, admins and users: both directions newest first, the number and station id, box,

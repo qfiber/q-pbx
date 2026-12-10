@@ -148,6 +148,8 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 | `lab/done-when/large-tenant.py <vm-ip> [extensions]` | #25 lab check: a throwaway tenant with 20,000 extensions, two of its phones calling each other, the app's memory, cache and CDR importer before and after (about 6 minutes; the tenant is removed) |
 | `lab/done-when/queue.py <vm-ip>` | #34 lab check: a call queue with real phones (the caller answered and waiting, the first agent rung and not answering, the next rung and answering, a caller hanging up while waiting, the overflow after the longest wait) |
 | `lab/done-when/queue-announce.py <vm-ip>` | #38 lab check: what waiting callers hear (their calls recorded and transcribed here, `pipx install whisper-ctranslate2`): position and estimated wait, every 20 seconds; an offer in the middle of a sentence |
+| `lab/done-when/fax-email.py <vm-ip> <backup-ip>` | #20 lab check: faxes by email with real mail (the backup VM is the sender's mail server, its DNS and the fax peer): signed and SPF-proven PDFs faxed and reported, a forged sender, a signed message sent on to another number, someone not allowed, a relay attempt, a Word file and a large message refused while connected, the app stopped, nothing left on disk |
+| `scripts/test/mail_check_test.py` | Tests for the check of mailed faxes' senders (`priv/fax/mail_check.py`); needs Debian's DKIM and SPF libraries: the command for a container is at its top |
 | `lab/done-when/call-path.py <vm-ip>` | #21 lab check: the path on a real call's record (the number, a time condition, a menu with a wrong key and a right one, a ring group's phones, the recording, a transfer, voicemail; a caller who presses nothing) |
 | `lab/done-when/paging.py <vm-ip>` | #39 lab check: paging and intercom with simulated phones that answer only when asked to (a group heard by every desk phone and nobody heard back, a phone that only rings, one phone by `*48`, both ways by `*47`, do not disturb, one call in the records) |
 | `lab/done-when/queue-reports.py <vm-ip>` | #37 lab check: the queue reports of real calls (one answered after another agent missed it, one hung up waiting, a pause) against the same calls' records |
@@ -228,6 +230,10 @@ server; the store keeps them (version or back up the bucket there: restic backs 
 folder only). Requests to tenant-chosen addresses (webhooks) are HTTPS only:
 `qpbx_outbound_allow_cidrs` (inside networks you trust; default none) and
 `qpbx_outbound_ca_pem` (extra certificate authorities, PEM; default none). Collections: `ansible-galaxy collection install -r ansible/requirements.yml`.
+Faxes by email (`<number>@fax.<company>.<base domain>`): role `fax_mail` puts Postfix on port 25
+for those names only (`qpbx_fax_mail: false` leaves it out). They must lead to the server in DNS:
+the wildcard record of the base domain does (no MX needed), else add an MX per company; the
+hosting provider must let port 25 in.
 On the server, `qpbx eval '...'` runs release commands (for example
 `QPBX.Release.create_platform_admin("you@example.com", "You")`).
 
@@ -296,10 +302,10 @@ without it (`qpbx_tls_groups`, nginx and Kamailio; the app's own connections the
 
 ## Local services
 
-The app (4000), Kamailio's JSON-RPC (5071), FreeSWITCH's SIP (5080, 5082) and event socket
+The app (4000, and 2525 for Postfix's fax mail), Kamailio's JSON-RPC (5071), FreeSWITCH's SIP (5080, 5082) and event socket
 (8021), PostgreSQL (5432) and the app's HEP port listen on localhost only, and the firewall's
 `output` chain (`nftables` role) lets only the accounts that use each one connect: root, `qpbx`,
-`www-data`, `kamailio`, `freeswitch`, `postgres`. On the server, call them as root (`sudo curl
+`www-data`, `kamailio`, `freeswitch`, `postgres`, `postfix`. On the server, call them as root (`sudo curl
 http://127.0.0.1:4000/health`). The app's database migrations run before it starts as
 `qpbx migrate` (root, `ExecStartPre=+`), the only command that reads the schema owner's password
 (`/etc/qpbx/migrate.env`, root-only); the running app never has it. The fax converters run in

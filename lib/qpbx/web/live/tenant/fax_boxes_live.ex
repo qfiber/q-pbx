@@ -3,7 +3,8 @@ defmodule QPBX.Web.Tenant.FaxBoxesLive do
   Tenant admin: fax boxes (`/app/fax-boxes`, `/new`, `/:id`; `QPBX.Core.FaxBoxes`). A box gets
   the faxes of the numbers pointed at it (Numbers page), emails each as a PDF to its
   recipients, and shows them to the tenant's admins and to the users it names; old faxes go
-  after its retention. The plan must include fax for calls to reach it.
+  after its retention. The senders a box allows can fax by email from it (`QPBX.Fax.mail_domain/1`,
+  shown where this server takes mail). The plan must include fax for calls to reach it.
   """
   use QPBX.Web, :live_view
   alias QPBX.Core
@@ -18,7 +19,8 @@ defmodule QPBX.Web.Tenant.FaxBoxesLive do
      assign(socket,
        page_title: gettext("Fax boxes"),
        users: Core.list_users(scope),
-       fax_plan: Core.plan_feature?(tenant, "fax")
+       fax_plan: Core.plan_feature?(tenant, "fax"),
+       mail_domain: QPBX.Fax.mail_domain(tenant)
      )
      |> load()}
   end
@@ -41,7 +43,10 @@ defmodule QPBX.Web.Tenant.FaxBoxesLive do
   end
 
   defp form(box, params) do
-    params = Map.update(params, "email_recipients", nil, &lines/1)
+    params =
+      params
+      |> Map.update("email_recipients", nil, &lines/1)
+      |> Map.update("allowed_senders", nil, &lines/1)
 
     params =
       Map.update(
@@ -66,10 +71,14 @@ defmodule QPBX.Web.Tenant.FaxBoxesLive do
 
   def handle_event("save", %{"box" => params}, socket) do
     %{current_scope: scope, current_account: actor, box: box} = socket.assigns
-    params = params |> Map.update("email_recipients", [], &lines/1) |> Map.put_new("user_ids", [])
 
     params =
-      Map.update!(params, "user_ids", &(&1 |> List.wrap() |> Enum.reject(fn id -> id == "" end)))
+      params
+      |> Map.update("email_recipients", [], &lines/1)
+      # Not on the page when this server takes no mail: what is saved stays.
+      |> Map.replace_lazy("allowed_senders", &lines/1)
+      |> Map.put_new("user_ids", [])
+      |> Map.update!("user_ids", &(&1 |> List.wrap() |> Enum.reject(fn id -> id == "" end)))
 
     result =
       if box.id,
@@ -179,6 +188,29 @@ defmodule QPBX.Web.Tenant.FaxBoxesLive do
             </label>
           </div>
         </.section>
+        <.section :if={@mail_domain} title={gettext("Send faxes by email")} icon="hero-envelope">
+          <p class="text-sm text-muted mb-3">
+            {gettext(
+              "The people below can email a PDF, TIFF or images to the fax number at this address. The fax goes out from this box, and they get an email when it is sent."
+            )}
+          </p>
+          <p class="mb-3 text-sm font-mono wrap-anywhere" id="fax-address">
+            <bdi dir="ltr">+97221234567@{@mail_domain}</bdi>
+          </p>
+          <.input
+            type="textarea"
+            name="box[allowed_senders]"
+            id="box_allowed_senders"
+            value={Enum.join(List.wrap(@form[:allowed_senders].value), "\n")}
+            label={gettext("Who may send (one address a line, or a whole domain as @company.com)")}
+            errors={Enum.map(@form[:allowed_senders].errors, &translate_error/1)}
+          />
+          <p class="text-xs text-muted">
+            {gettext(
+              "Email is only taken when the sender's mail domain proves it is theirs (SPF or DKIM), as company mail and the large mail services do."
+            )}
+          </p>
+        </.section>
         <.form_actions>
           <.link patch={~p"/app/fax-boxes"} class="btn btn-ghost">{gettext("Cancel")}</.link>
           <.button variant="primary">{gettext("Save")}</.button>
@@ -204,6 +236,11 @@ defmodule QPBX.Web.Tenant.FaxBoxesLive do
               end} · {if b.email_recipients == [],
                 do: gettext("not emailed"),
                 else: gettext("emailed to %{emails}", emails: Enum.join(b.email_recipients, ", "))}
+              <span :if={@mail_domain && b.allowed_senders != []}>
+                · {gettext("sends by email for %{senders}",
+                  senders: Enum.join(b.allowed_senders, ", ")
+                )}
+              </span>
             </p>
           </div>
           <.link patch={~p"/app/fax-boxes/#{b.id}"} class="btn btn-ghost btn-sm">

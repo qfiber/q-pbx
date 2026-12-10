@@ -90,9 +90,10 @@
     - { port: "5060", what: "SIP" }
     - { port: 5061/tcp, what: "SIP TLS" }
     - { port: "{{ qpbx_rtp_port_min }}:{{ qpbx_rtp_port_max }}/udp", what: "audio" }
+    - { port: 25/tcp, what: "faxes by email", wanted: "{{ 'app' in qpbx_roles and qpbx_fax_mail }}" }
   register: nftables_ufw_rules
   changed_when: "'Rule added' in nftables_ufw_rules.stdout"
-  when: nftables_ufw.rc == 0
+  when: nftables_ufw.rc == 0 and item.wanted | default(true)
 
 - name: UFW running with them (its tables back if they were wiped)
   ansible.builtin.command: ufw reload

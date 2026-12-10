@@ -32,6 +32,7 @@
 | `QPBX.Events.RecordingReady` | `recordings` | 1 | `tenant_id`, `recording_id`, `call_id`, `from`, `to`, `duration`, `at` | `QPBX.Telephony` (a recording was stored) |
 | `QPBX.Events.FaxReceived` | `faxes` | 1 | `tenant_id`, `fax_id`, `fax_box_id`, `status` (received, failed), `from`, `to`, `remote_station`, `pages`, `result`, `call_id`, `at` | `QPBX.Fax` (a fax box got a fax, or a fax call failed) |
 | `QPBX.Events.FaxSent` | `faxes` | 1 | `tenant_id`, `fax_id`, `fax_box_id`, `status` (sent, failed), `to`, `pages`, `attempts`, `result`, `at` | `QPBX.Fax` (a sent fax went, or was given up) |
+| `QPBX.Events.FaxMailForged` | `fax_mail_forged` | 1 | `tenant_id`, `sender`, `ip`, `at` | `QPBX.Fax` (an email asked for a fax in an allowed sender's name, and nothing proved it was theirs) |
 | `QPBX.Events.CallQuality` | `call_quality` | 1 | `tenant_id`, `call_id`, `leg`, `trunk_id`, `mos`, `loss_pct`, `at` | `QPBX.Telephony` (a stored call leg's audio was poor: loss 3% or more, or MOS under 3.6) |
 | `QPBX.Events.VoicemailReceived` | `voicemail` | 1 | `tenant_id`, `voicemail_id`, `extension_id`, `caller_number`, `caller_name`, `duration`, `at` | `QPBX.Telephony` (a message was left) |
 | `QPBX.Events.VoicemailChanged` | `mwi` | 1 | `tenant_id`, `extension_id`, `new`, `saved`, `at` | `QPBX.Telephony` (a mailbox's counts changed) |

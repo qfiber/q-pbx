@@ -7,7 +7,7 @@ defmodule QPBX.Notify.Sources do
     tenant's brute force; floods, scanners and rate bans are platform SIP attacks), office IPs
     that would have been banned (`EdgeAlert`), fraud rules (`FraudAlert`: blocked or not),
     portal logins (`LoginAlert`: a new address, a failed 2FA code, failures on an account, a
-    blocked address).
+    blocked address), emails asking for a fax in an allowed sender's name (`FaxMailForged`).
   - Health: health checks (`HealthChanged`: FreeSWITCH, Kamailio, PostgreSQL down; disk,
     certificate, backups, the job backlog), trunks (`TrunkStatusChanged`), crash loops (3
     crashes of one kind of process within 5 minutes, from `QPBX.Notify.CrashWatch`).
@@ -33,6 +33,7 @@ defmodule QPBX.Notify.Sources do
     EdgeAlert,
     EdgeBanned,
     ExtensionRegistration,
+    FaxMailForged,
     FraudAlert,
     HealthChanged,
     LimitReached,
@@ -52,7 +53,7 @@ defmodule QPBX.Notify.Sources do
   alias QPBX.Notify.Sources.{Health, Network, Personal, Security, Usage}
 
   # The pure event-to-alert rules, by subject (`actions/1`).
-  @security [EdgeBanned, EdgeAlert, FraudAlert, LoginAlert]
+  @security [EdgeBanned, EdgeAlert, FraudAlert, LoginAlert, FaxMailForged]
   @health [HealthChanged, TrunkStatusChanged, WebhookDeadLettered]
   @usage [UsageThresholdReached, UsageSummary, LimitReached]
   @personal [CallEvent, VoicemailReceived]

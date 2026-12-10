@@ -1,0 +1,12 @@
+# qpbx_fax_mail: false on a server that had it.
+- name: Is our Postfix here
+  ansible.builtin.stat:
+    path: /etc/postfix/qpbx-fax-domains
+  register: fax_mail_here
+
+- name: Postfix stopped
+  ansible.builtin.systemd:
+    name: postfix
+    enabled: false
+    state: stopped
+  when: fax_mail_here.stat.exists

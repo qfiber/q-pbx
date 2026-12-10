@@ -31,6 +31,17 @@ arrives.
   box's `retry_attempts` last (`{:retry, seconds}`, `retry_minutes` apart), or `:refused`
   (final); at the end the report to `report_email` (`QPBX.Notify.deliver_fax_report/1`) and
   `FaxSent`. `document_kind/1` (`:pdf`, `:tiff`, `:image`).
+- Sending by email (`QPBX.Fax.ByMail`, the rules; `QPBX.Fax.MailDoor`, the SMTP session Postfix
+  passes on, on 127.0.0.1:`mail_port`; started by the application with call control's
+  `send_fax/1` as `queue`): `mail_domain(tenant)` is the domain faxes are mailed to
+  (`<number>@fax.<SIP domain>`), or nil when this server takes no mail. Taken: a message whose
+  sender is proven (`QPBX.Fax.MailCheck`: SPF or DKIM for From's domain; with DKIM alone, only for
+  the addresses its signed To and Cc name, within five days of its Date) and is on a fax box's
+  `allowed_senders` (the box naming the exact address wins, then the first by name that has the
+  domain), with one PDF or TIFF, or up to 20 images; at most 20 recipients, 10 MB, 30 faxes an
+  hour per sender and 100 per box. Then `submit/4`, the report to the sender. The same message
+  again (its sender and Message-ID, `message_key`) is not a second fax. Refusals are SMTP replies
+  the sender's server shows them: 5xx for good, 4xx to try again later.
 - `list/4` filters: `box`, `status`, `after` and `before` (`DateTime`s; the combined calls and
   faxes export uses them).
 - `get/3`, `document/3` (the PDF, decrypted), `delete/3` (audited `fax.delete`).
@@ -53,10 +64,21 @@ code and text, ECM) → `QPBX.Notify.deliver_fax/1` to the box's recipients (rec
 failed with FreeSWITCH's reason. A converter error fails the job (Oban retries; nothing is
 logged half-way).
 
-**Events emitted:** `QPBX.Events.FaxReceived`, `QPBX.Events.FaxSent` (`faxes`, version 1).
+**Mail check:** `priv/fax/mail_check.py` (Debian's `python3-dkim`, `python3-spf`,
+`python3-publicsuffix2`), run like the converters (`QPBX.Fax.Limited`). The package puts a copy at
+`/usr/lib/qpbx/fax-mail-check`, the path that enters its AppArmor sandbox (`qpbx-mailcheck`: DNS,
+and of the app's files only that message). Its tests run in CI and by hand
+(`scripts/test/mail_check_test.py`); Elixir's tests use a fake (`config :qpbx, QPBX.Fax,
+mail_check: ...`).
+
+**Events emitted:** `QPBX.Events.FaxReceived`, `QPBX.Events.FaxSent` (`faxes`, version 1),
+`QPBX.Events.FaxMailForged` (an allowed sender's name on mail nothing proved theirs).
 **Consumed:** none.
 
-**Gotchas:** the TIFF lives in the temporary folder FreeSWITCH writes (`/run/qpbx-media`) until
+**Gotchas:** a mailed message and its attachments live in a folder of their own in the temporary
+folder for the second the check takes; AppArmor does not let the app list the folder around it
+(`Path.wildcard/1` there finds nothing and says nothing). Microsoft's DKIM signatures leave out To, so
+its customers pass by SPF: mail forwarded through another server on the way is refused. the TIFF lives in the temporary folder FreeSWITCH writes (`/run/qpbx-media`) until
 the job converts it. A fax box's users must be the tenant's (checked in Core). The plan's `fax`
 feature gates calls (routing refuses with `FACILITY_NOT_SUBSCRIBED`) and sending; received pages
 are not counted against `fax_pages_per_month`. A sent fax's `received_at` is when it was queued

@@ -142,7 +142,8 @@ rules by subject in `Sources.Security`, `Sources.Health`, `Sources.Usage`, `Sour
 scanners, rate bans: one platform `sip_attack` alert, repeats grouped), `EdgeAlert` (office IP
 spared), `FraudAlert` (`fraud_block` or `unusual_activity`), `LoginAlert` (`login_new_ip`,
 `failed_2fa` to the person, platform admins included; failures on an account and blocked
-addresses: `brute_force`), `HealthChanged` (FreeSWITCH, Kamailio, PostgreSQL: `service_down`;
+addresses: `brute_force`), `FaxMailForged` (`fax_mail_forged`, one alert per claimed sender),
+`HealthChanged` (FreeSWITCH, Kamailio, PostgreSQL: `service_down`;
 disk, certificate, backups, job backlog; ok again resolves), `TrunkStatusChanged`
 (`trunk_down`, resolved when up), `UsageThresholdReached` (severity info, warning from 90%,
 critical at 100% with "emergency numbers still work"), `LimitReached`, `UsageSummary`,
@@ -168,7 +169,7 @@ admins).
 
 **Events emitted:** `AlertChanged` (raised, repeated, acknowledged, resolved),
 `NotificationsChanged` (a person's portal list changed: the bell). **Consumed:** none yet
-`EdgeBanned`, `EdgeAlert`, `FraudAlert`, `LoginAlert`, `HealthChanged`, `TrunkStatusChanged`,
+`EdgeBanned`, `EdgeAlert`, `FaxMailForged`, `FraudAlert`, `LoginAlert`, `HealthChanged`, `TrunkStatusChanged`,
 `UsageThresholdReached`, `UsageSummary`, `LimitReached`, `WebhookDeadLettered`, `CallEvent`,
 `VoicemailReceived`, `ExtensionRegistration` (the sources).
 

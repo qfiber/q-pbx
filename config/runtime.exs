@@ -136,6 +136,14 @@ if config_env() == :prod do
     hosts: media_hosts,
     local: System.get_env("QPBX_MEDIA_LOCAL")
 
+  # Faxes sent by email: Postfix hands them over on this port (127.0.0.1). The check runs from
+  # the path its AppArmor sandbox goes by.
+  if port = System.get_env("QPBX_FAX_MAIL_PORT") do
+    config :qpbx, QPBX.Fax,
+      mail_port: String.to_integer(port),
+      mail_check_script: "/usr/lib/qpbx/fax-mail-check"
+  end
+
   # SIP traces: Kamailio's HEP on this port (127.0.0.1); the addresses Kamailio listens on, to
   # tell Q-PBX's side of a message from a phone's or a carrier's.
   config :qpbx, QPBX.Telephony.Trace.Collector,

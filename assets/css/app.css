@@ -239,3 +239,8 @@
 .flow-branch::before { content: ""; position: absolute; inset-inline-start: -1.1rem; top: 0.55rem; width: 0.9rem; border-top: 2px solid var(--color-base-300); }
 .flow-drop-ready:not(:has(.flow-node)) { border-color: var(--color-primary); }
 .flow-drop-over { outline: 2px dashed var(--color-primary); outline-offset: 3px; }
+
+/* DaisyUI keeps a field's label on one line, which made the page wider than a phone. */
+.label {
+  white-space: normal;
+}

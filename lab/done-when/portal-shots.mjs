@@ -127,7 +127,7 @@ try {
   }
 
   const user = await signIn(userLink);
-  for (const path of ["/app", "/app/extensions", "/app/users", "/app/me", "/app/queues", `/app/queues/${S.queue}`, `/app/queues/${S.queue}/live`, "/app/queues/reports?from=&to=", "/app/paging-groups", `/app/paging-groups/${S.paging}`, "/app/routes", "/app/dial-rules", "/app/live-calls", "/app/calls", `/app/calls/${S.call}`, "/app/calls/reports?from=&to=", "/app/api-keys", "/app/account"]) {
+  for (const path of ["/app", "/app/extensions", "/app/users", "/app/me", "/app/queues", `/app/queues/${S.queue}`, `/app/queues/${S.queue}/live`, "/app/queues/reports?from=&to=", "/app/paging-groups", `/app/paging-groups/${S.paging}`, "/app/fax-boxes/new", "/app/routes", "/app/dial-rules", "/app/live-calls", "/app/calls", `/app/calls/${S.call}`, "/app/calls/reports?from=&to=", "/app/api-keys", "/app/account"]) {
     await user.goto(base + path, { waitUntil: "networkidle0" });
     const name = "tenant" + path.replace("/app", "").replace(/\?.*/, "").replace(S.queue, "one").replace(S.paging, "one").replace(S.call, "one").replace(/\//g, "-");
     await snap(user, name, "desktop", "light");
@@ -136,6 +136,7 @@ try {
   // Three months (by week), a column's numbers open.
   await user.goto(`${base}/app/queues/reports`, { waitUntil: "networkidle0" });
   await user.setViewport(sizes.desktop);
+  await user.waitForSelector(".phx-connected #last-90");
   await user.click("#last-90");
   await user.waitForFunction(() => document.querySelector("#by-day figcaption")?.textContent.includes("week"));
   await user.focus("#by-day [role=img]:last-child");
@@ -147,6 +148,8 @@ try {
   await user.goto(`${base}/locale/ar`, { waitUntil: "networkidle0" });
   await user.goto(`${base}/app/extensions`, { waitUntil: "networkidle0" });
   await snap(user, "tenant-extensions-ar", "desktop", "light");
+  await user.goto(`${base}/app/fax-boxes/new`, { waitUntil: "networkidle0" });
+  await snap(user, "tenant-fax-box-ar", "desktop", "light");
   await user.goto(`${base}/app/dial-rules`, { waitUntil: "networkidle0" });
   await snap(user, "tenant-dial-rules-ar", "desktop", "light");
   await user.goto(`${base}/app/queues/${S.queue}/live`, { waitUntil: "networkidle0" });

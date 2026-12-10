@@ -8,7 +8,7 @@ defmodule QPBX.Notify.Sources.Security do
   """
   use Gettext, backend: QPBX.Notify.Gettext
   alias QPBX.Core
-  alias QPBX.Events.{EdgeAlert, EdgeBanned, FraudAlert, LoginAlert}
+  alias QPBX.Events.{EdgeAlert, EdgeBanned, FaxMailForged, FraudAlert, LoginAlert}
   alias QPBX.Notify.AlertText
 
   @doc "The alerts a security event calls for."
@@ -153,6 +153,24 @@ defmodule QPBX.Notify.Sources.Security do
          {dgettext_noop("alerts", "Address blocked after failed portal logins"), %{}},
          {dgettext_noop("alerts", "%{ip} is blocked for %{time} after failed logins."),
           %{ip: e.ip, time: e.detail}}
+       )}
+    ]
+
+  def actions(%FaxMailForged{} = e),
+    do: [
+      {:raise,
+       AlertText.put(
+         %{
+           kind: "fax_mail_forged",
+           key: "fax_mail:#{e.sender}",
+           tenant_id: e.tenant_id,
+           data: %{sender: e.sender, ip: e.ip}
+         },
+         {dgettext_noop("alerts", "Refused a fax by email from %{sender}"), %{sender: e.sender}},
+         {dgettext_noop(
+            "alerts",
+            "An email from the server %{ip} asked to send a fax as %{sender}, but nothing proved it was really from them, so nothing was sent. If they did send it, their mail domain's SPF or DKIM records need fixing."
+          ), %{ip: e.ip, sender: e.sender}}
        )}
     ]
 

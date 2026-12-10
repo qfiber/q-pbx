@@ -234,7 +234,7 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   destination kind (`fax_box`, `Destination`) like an IVR; `list_fax_boxes/1`,
   `get_fax_box!/2`, `create_fax_box/3`, `update_fax_box/4`, `delete_fax_box/3` (name, email
   recipients tidied and checked, `user_ids` who see its faxes besides admins, must be the
-  tenant's; `retention_days`; sending: `retry_attempts` 1-10, `retry_minutes` 1-120), `visible_fax_boxes/2` (all for an admin), `fax_box_of/2` (jobs).
+  tenant's; `retention_days`; sending: `retry_attempts` 1-10, `retry_minutes` 1-120; `allowed_senders`: who may send by email, addresses or whole domains, a public mail service's domain refused), `visible_fax_boxes/2` (all for an admin), `fax_box_of/2` (jobs).
   Audit `fax_box.create/update/delete`; `ConfigChanged` kind `fax_boxes`; the snapshot carries
   them. The faxes themselves are `QPBX.Fax`'s. `get_tenant/1`: a tenant with its plan, or nil.
 - Dial rules, who can call what (tenant scope, `QPBX.Core.DialRules`, tables `dial_rules` and

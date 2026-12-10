@@ -123,5 +123,10 @@ jobs:
       - run: pip install ruff==0.17.6 shellcheck-py==0.11.0.1
       - name: Python (lab and CI scripts; ruff.toml)
         run: ruff check .
+      # Debian's versions are what servers run; Ubuntu's are close enough for the rules.
+      - name: The check of mailed faxes' senders
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -qqy python3-dkim python3-spf python3-publicsuffix2 >/dev/null
+          /usr/bin/python3 scripts/test/mail_check_test.py
       - name: Shell
         run: shellcheck -x $(git ls-files '*.sh') lab/lib/lab.sh ansible/roles/qpbx_app/files/qpbx-upgrade ansible/roles/backup_target/files/qpbx-backup-snapshot

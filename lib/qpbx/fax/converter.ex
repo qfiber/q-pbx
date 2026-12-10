@@ -21,8 +21,7 @@ end
 
 defmodule QPBX.Fax.Converter.Tiff2Pdf do
   @moduledoc """
-  The real converters, each in its own OS process with limits (`timeout`, `prlimit`: memory,
-  file size, no new processes), so a broken or hostile file cannot take the app down. On a
+  The real converters, each in its own OS process with limits (`QPBX.Fax.Limited`), so a broken or hostile file cannot take the app down. On a
   server each runs in its own AppArmor sandbox (`qpbx-convert`, stacked on the app's profile):
   no network, and of the app's files only the temporary folder it converts in.
   `tiff2pdf` (libtiff-tools) for received faxes; ghostscript (`-dSAFER`) for documents to
@@ -35,7 +34,6 @@ defmodule QPBX.Fax.Converter.Tiff2Pdf do
   @seconds 120
   @memory 512 * 1024 * 1024
   @gs_memory 1024 * 1024 * 1024
-  @max_file 200 * 1024 * 1024
   @max_pages 100
 
   @impl true
@@ -114,16 +112,5 @@ defmodule QPBX.Fax.Converter.Tiff2Pdf do
     end
   end
 
-  # The arguments are a list, never a shell line. Temporary files go to the folder the files
-  # are in (the sandbox writes nowhere else); --nproc=1: the app's user already has more
-  # processes than that, so the converter cannot start any.
-  # sobelow_skip ["CI.System"]
-  defp limited(memory, argv) do
-    limits = ["--as=#{memory}", "--fsize=#{@max_file}", "--nproc=1", "--"]
-
-    System.cmd("timeout", ["#{@seconds}", "prlimit" | limits] ++ argv,
-      stderr_to_stdout: true,
-      env: [{"TMPDIR", QPBX.Storage.temp_dir()}]
-    )
-  end
+  defp limited(memory, argv), do: QPBX.Fax.Limited.run(argv, memory, @seconds)
 end

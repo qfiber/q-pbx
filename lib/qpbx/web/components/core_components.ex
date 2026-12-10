@@ -330,7 +330,7 @@ defmodule QPBX.Web.CoreComponents do
           {render_slot(@subtitle)}
         </p>
       </div>
-      <div class="flex-none">{render_slot(@actions)}</div>
+      <div class="flex max-w-full flex-wrap items-center gap-2">{render_slot(@actions)}</div>
     </header>
     """
   end

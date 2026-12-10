@@ -1,0 +1,51 @@
+# {{ ansible_managed }}
+compatibility_level = 3.10
+myhostname = {{ qpbx_portal_host }}
+smtpd_banner = $myhostname ESMTP
+inet_interfaces = all
+inet_protocols = {{ 'all' if qpbx_service_ipv6 else 'ipv4' }}
+
+# Only the fax domains, from anyone; nobody relays through here, this machine included.
+mydestination =
+mynetworks = 127.0.0.1/32
+relay_domains = regexp:/etc/postfix/qpbx-fax-domains
+smtpd_relay_restrictions = reject_unauth_destination
+smtpd_recipient_restrictions = reject_unauth_destination
+smtpd_sender_restrictions = reject_non_fqdn_sender
+smtpd_helo_required = yes
+disable_vrfy_command = yes
+
+# The app takes or refuses each message while the sending server waits (master.cf); with a
+# broken or stopped app that server is told to try again later.
+smtpd_proxy_timeout = 180s
+
+# 10 MB of documents, as they grow in an email (QPBX.Fax.MailDoor has the same).
+message_size_limit = 14000000
+mailbox_size_limit = 14000000
+smtpd_recipient_limit = 100
+smtpd_client_connection_count_limit = 5
+smtpd_client_connection_rate_limit = 60
+smtpd_client_message_rate_limit = 60
+smtpd_client_recipient_rate_limit = 120
+smtpd_hard_error_limit = 10
+smtpd_data_restrictions = reject_unauth_pipelining
+smtpd_forbid_bare_newline = normalize
+# What the app's side does not take.
+smtputf8_enable = no
+smtpd_discard_ehlo_keywords = chunking, dsn, etrn, smtputf8
+
+# TLS when the sending server offers it (mail servers do not check names). New certificates are
+# read by new smtpd processes, which live for minutes.
+smtpd_tls_security_level = may
+smtpd_tls_chain_files = {{ qpbx_tls_dir }}/privkey.pem, {{ qpbx_tls_dir }}/fullchain.pem
+smtpd_tls_protocols = >=TLSv1.2
+smtpd_tls_loglevel = 1
+smtp_tls_security_level = none
+
+# Nothing is delivered from here: mail made on this server (cron) goes nowhere.
+default_transport = discard:
+local_transport = discard:
+relay_transport = discard:
+notify_classes =
+alias_maps =
+local_recipient_maps =

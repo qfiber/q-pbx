@@ -116,47 +116,47 @@ msgstr ""
 msgid "does not match"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:57
+#: lib/qpbx/web/error_messages.ex:62
 #, elixir-autogen, elixir-format
 msgid "is not a known time zone"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:76
+#: lib/qpbx/web/error_messages.ex:81
 #, elixir-autogen, elixir-format
 msgid "must be a valid email"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:58
+#: lib/qpbx/web/error_messages.ex:63
 #, elixir-autogen, elixir-format
 msgid "is not a valid IP address or prefix"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:63
+#: lib/qpbx/web/error_messages.ex:68
 #, elixir-autogen, elixir-format
 msgid "is too wide for an organization entry (at most /%{min})"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:77
+#: lib/qpbx/web/error_messages.ex:82
 #, elixir-autogen, elixir-format
 msgid "must be empty for platform entries"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:78
+#: lib/qpbx/web/error_messages.ex:83
 #, elixir-autogen, elixir-format
 msgid "must be in the future"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:95
+#: lib/qpbx/web/error_messages.ex:100
 #, elixir-autogen, elixir-format
 msgid "organization entries are for SIP only"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:97
+#: lib/qpbx/web/error_messages.ex:102
 #, elixir-autogen, elixir-format
 msgid "organizations can only add allow entries"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:87
+#: lib/qpbx/web/error_messages.ex:92
 #, elixir-autogen, elixir-format
 msgid "pick at least one scope"
 msgstr ""
@@ -166,37 +166,37 @@ msgstr ""
 msgid "has a host name that does not resolve"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:59
+#: lib/qpbx/web/error_messages.ex:64
 #, elixir-autogen, elixir-format
 msgid "is not a valid URL"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:83
+#: lib/qpbx/web/error_messages.ex:88
 #, elixir-autogen, elixir-format
 msgid "must start with https://"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:86
+#: lib/qpbx/web/error_messages.ex:91
 #, elixir-autogen, elixir-format
 msgid "pick at least one event"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:89
+#: lib/qpbx/web/error_messages.ex:94
 #, elixir-autogen, elixir-format
 msgid "points to an internal address"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:55
+#: lib/qpbx/web/error_messages.ex:60
 #, elixir-autogen, elixir-format
 msgid "has an unknown category or channel"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:84
+#: lib/qpbx/web/error_messages.ex:89
 #, elixir-autogen, elixir-format
 msgid "pick at least one category"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:81
+#: lib/qpbx/web/error_messages.ex:86
 #, elixir-autogen, elixir-format
 msgid "must be percentages from 1 to 100"
 msgstr ""
@@ -276,127 +276,127 @@ msgstr ""
 msgid "has an extension that is not this organization's"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:56
+#: lib/qpbx/web/error_messages.ex:61
 #, elixir-autogen, elixir-format
 msgid "is already in use"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:60
+#: lib/qpbx/web/error_messages.ex:65
 #, elixir-autogen, elixir-format
 msgid "is not correct"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:61
+#: lib/qpbx/web/error_messages.ex:66
 #, elixir-autogen, elixir-format
 msgid "is not this organization's"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:62
+#: lib/qpbx/web/error_messages.ex:67
 #, elixir-autogen, elixir-format
 msgid "is one of the slots"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:64
+#: lib/qpbx/web/error_messages.ex:69
 #, elixir-autogen, elixir-format
 msgid "letters, digits, dot, dash or underscore"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:65
+#: lib/qpbx/web/error_messages.ex:70
 #, elixir-autogen, elixir-format
 msgid "lowercase letters and digits, up to 16"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:66
+#: lib/qpbx/web/error_messages.ex:71
 #, elixir-autogen, elixir-format
 msgid "must be * or # then digits or *, 2 to 6 characters"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:71
+#: lib/qpbx/web/error_messages.ex:76
 #, elixir-autogen, elixir-format
 msgid "must be 2 to 6 digits, not starting with 0"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:72
+#: lib/qpbx/web/error_messages.ex:77
 #, elixir-autogen, elixir-format
 msgid "must be E.164, e.g. +97221234567"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:73
+#: lib/qpbx/web/error_messages.ex:78
 #, elixir-autogen, elixir-format
 msgid "must be HH:MM"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:74
+#: lib/qpbx/web/error_messages.ex:79
 #, elixir-autogen, elixir-format
 msgid "must be a main number"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:75
+#: lib/qpbx/web/error_messages.ex:80
 #, elixir-autogen, elixir-format
 msgid "must be a platform trunk"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:79
+#: lib/qpbx/web/error_messages.ex:84
 #, elixir-autogen, elixir-format
 msgid "must be on or after the first day"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:80
+#: lib/qpbx/web/error_messages.ex:85
 #, elixir-autogen, elixir-format
 msgid "must be one line"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:82
+#: lib/qpbx/web/error_messages.ex:87
 #, elixir-autogen, elixir-format
 msgid "must contain %{names}"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:85
+#: lib/qpbx/web/error_messages.ex:90
 #, elixir-autogen, elixir-format
 msgid "pick at least one day"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:88
+#: lib/qpbx/web/error_messages.ex:93
 #, elixir-autogen, elixir-format
 msgid "pick at least one trunk"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:90
+#: lib/qpbx/web/error_messages.ex:95
 #, elixir-autogen, elixir-format
 msgid "set a PIN"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:98
+#: lib/qpbx/web/error_messages.ex:103
 #, elixir-autogen, elixir-format
 msgid "the plan allows %{max} IVRs"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:106
+#: lib/qpbx/web/error_messages.ex:111
 #, elixir-autogen, elixir-format
 msgid "the plan allows %{max} extensions"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:108
+#: lib/qpbx/web/error_messages.ex:113
 #, elixir-autogen, elixir-format
 msgid "unknown placeholder: %{names}"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:109
+#: lib/qpbx/web/error_messages.ex:114
 #, elixir-autogen, elixir-format
 msgid "unknown trunk"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:111
+#: lib/qpbx/web/error_messages.ex:116
 #, elixir-autogen, elixir-format
 msgid "used by an emergency route"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:112
+#: lib/qpbx/web/error_messages.ex:117
 #, elixir-autogen, elixir-format
 msgid "used by an outbound route"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:113
+#: lib/qpbx/web/error_messages.ex:118
 #, elixir-autogen, elixir-format
 msgid "uses numbers already taken: %{numbers}"
 msgstr ""
@@ -411,22 +411,22 @@ msgstr ""
 msgid "enter a pattern"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:91
+#: lib/qpbx/web/error_messages.ex:96
 #, elixir-autogen, elixir-format
 msgid "start with %{national} for numbers at home, %{international} for numbers abroad, or +"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:107
+#: lib/qpbx/web/error_messages.ex:112
 #, elixir-autogen, elixir-format
 msgid "there is already a rule for this pattern here"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:110
+#: lib/qpbx/web/error_messages.ex:115
 #, elixir-autogen, elixir-format
 msgid "use digits, X, N, Z, [2-9] and a dot at the end only"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:67
+#: lib/qpbx/web/error_messages.ex:72
 #, elixir-autogen, elixir-format
 msgid "lowercase letters, digits and dashes, not starting or ending with a dash"
 msgstr ""
@@ -511,7 +511,7 @@ msgstr ""
 msgid "IPv6 and IPv4 addresses (or host names) cannot share a trunk"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:96
+#: lib/qpbx/web/error_messages.ex:101
 #, elixir-autogen, elixir-format
 msgid "sign-in limit entries are allow only"
 msgstr ""
@@ -541,37 +541,47 @@ msgstr ""
 msgid "has appeared in a data breach; choose another"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:104
+#: lib/qpbx/web/error_messages.ex:109
 #, elixir-autogen, elixir-format
 msgid "must differ from the participants' PIN"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:105
+#: lib/qpbx/web/error_messages.ex:110
 #, elixir-autogen, elixir-format
 msgid "needs a moderator PIN"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:99
+#: lib/qpbx/web/error_messages.ex:104
 #, elixir-autogen, elixir-format
 msgid "the plan allows %{max} conference rooms"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:101
+#: lib/qpbx/web/error_messages.ex:106
 #, elixir-autogen, elixir-format
 msgid "has an agent twice"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:100
+#: lib/qpbx/web/error_messages.ex:105
 #, elixir-autogen, elixir-format
 msgid "the plan allows %{max} queues"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:102
+#: lib/qpbx/web/error_messages.ex:107
 #, elixir-autogen, elixir-format
 msgid "is for a pause only"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:103
+#: lib/qpbx/web/error_messages.ex:108
 #, elixir-autogen, elixir-format
 msgid "must be an extension, or a * feature code with one after it"
+msgstr ""
+
+#: lib/qpbx/web/error_messages.ex:56
+#, elixir-autogen, elixir-format
+msgid "%{domain} is a public mail service: list the addresses instead"
+msgstr ""
+
+#: lib/qpbx/web/error_messages.ex:55
+#, elixir-autogen, elixir-format
+msgid "must be email addresses or domains"
 msgstr ""

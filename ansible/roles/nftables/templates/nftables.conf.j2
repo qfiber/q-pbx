@@ -72,6 +72,13 @@ table inet qpbx {
     tcp dport { 80, 443 } ip6 saddr @block_https_v6 drop
     tcp dport { 80, 443 } accept
 {% endif %}
+{% if 'app' in qpbx_roles and qpbx_fax_mail %}
+
+    # Mail for the fax addresses (Postfix).
+    tcp dport 25 ip saddr @block_https_v4 drop
+    tcp dport 25 ip6 saddr @block_https_v6 drop
+    tcp dport 25 accept
+{% endif %}
   }
 
   chain forward {
@@ -80,6 +87,7 @@ table inet qpbx {
 {# Local services by role: port(s), the role that listens there, the accounts that may connect. #}
 {% set nftables_rules = [
   ('tcp dport 4000', 'app', ['root', 'qpbx', 'www-data', 'kamailio', 'freeswitch']),
+  ('tcp dport ' ~ qpbx_fax_mail_port, 'app', ['root', 'postfix']),
   ('tcp dport 5432', 'data', ['root', 'qpbx', 'kamailio', 'postgres']),
   ('tcp dport 5071', 'edge', ['root', 'qpbx', 'kamailio']),
   ('tcp dport 8021', 'media', ['root', 'qpbx', 'freeswitch']),

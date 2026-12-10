@@ -52,6 +52,11 @@ defmodule QPBX.Web.ErrorMessages do
       dgettext_noop("errors", "has a user that is not this organization's"),
       dgettext_noop("errors", "has an extension that is not this organization's"),
       dgettext_noop("errors", "must be valid email addresses"),
+      dgettext_noop("errors", "must be email addresses or domains"),
+      dgettext_noop(
+        "errors",
+        "%{domain} is a public mail service: list the addresses instead"
+      ),
       dgettext_noop("errors", "has an unknown category or channel"),
       dgettext_noop("errors", "is already in use"),
       dgettext_noop("errors", "is not a known time zone"),

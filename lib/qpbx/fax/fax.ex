@@ -6,7 +6,7 @@ defmodule QPBX.Fax do
   """
   use Boundary,
     deps: [QPBX.Core, QPBX.Repo, QPBX.Events, QPBX.Storage, QPBX.Notify],
-    exports: [Record]
+    exports: [Record, MailDoor]
 
   import Ecto.Query
   alias QPBX.Core.Scope
@@ -41,6 +41,9 @@ defmodule QPBX.Fax do
   defdelegate prepare(fax_id), to: QPBX.Fax.Sending
   defdelegate outcome(fax_id, result), to: QPBX.Fax.Sending
   defdelegate document_kind(bytes), to: QPBX.Fax.Sending, as: :kind
+
+  @doc "The domain an organization's faxes are mailed to (`<number>@...`), or nil: not on this server."
+  defdelegate mail_domain(tenant), to: QPBX.Fax.ByMail, as: :domain
 
   @doc """
   The faxes a viewer may see, newest first: `:tenant` (an API key) and an admin every one, a

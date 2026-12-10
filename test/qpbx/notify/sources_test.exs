@@ -8,6 +8,7 @@ defmodule QPBX.Notify.SourcesTest do
     EdgeAlert,
     EdgeBanned,
     ExtensionRegistration,
+    FaxMailForged,
     FraudAlert,
     HealthChanged,
     LimitReached,
@@ -92,6 +93,17 @@ defmodule QPBX.Notify.SourcesTest do
 
       assert %{kind: "sip_attack", title: "Office IP 192.0.2.10 would have been banned"} =
                alert("office_ip:192.0.2.10")
+    end
+
+    test "an email asking for a fax in an allowed sender's name: the tenant's admins", %{t: t} do
+      event = %FaxMailForged{tenant_id: t.id, sender: "a@b.test", ip: "192.0.2.1", at: @now}
+      run(event)
+      run(event)
+
+      assert %{kind: "fax_mail_forged", severity: "warning", count: 2, tenant_id: tid} =
+               alert("fax_mail:a@b.test")
+
+      assert tid == t.id
     end
 
     test "fraud: a block is critical for the tenant; other rules are unusual activity", %{t: t} do

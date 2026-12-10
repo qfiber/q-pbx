@@ -50,8 +50,16 @@
       when: "'edge' in qpbx_roles"
     - role: nginx
       when: "'app' in qpbx_roles"
+    - role: fax_mail
+      tags: [app]
+      when: "'app' in qpbx_roles and qpbx_fax_mail"
     - monitoring
   post_tasks:
+    - name: No mail received where it is switched off
+      ansible.builtin.include_role:
+        name: fax_mail
+        tasks_from: disabled
+      when: not qpbx_fax_mail
     # On a new server the accounts its local-port rules name exist only now.
     - name: Firewall rules for local ports
       ansible.builtin.include_role:

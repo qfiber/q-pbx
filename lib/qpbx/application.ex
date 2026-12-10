@@ -11,6 +11,7 @@ defmodule QPBX.Application do
       QPBX.Firewall,
       QPBX.Edge,
       QPBX.Telephony,
+      QPBX.Fax,
       QPBX.Integrations,
       QPBX.Web
     ]
@@ -57,6 +58,8 @@ defmodule QPBX.Application do
       QPBX.Web.SessionReaper,
       QPBX.Web.Captcha.PowStore,
       QPBX.Web.Api.RateLimit,
+      # Faxes sent by email, where Postfix hands them over (nil without its port).
+      QPBX.Fax.MailDoor.child_spec(queue: &QPBX.Telephony.send_fax/1),
       QPBX.Web.Endpoint
     ]
 

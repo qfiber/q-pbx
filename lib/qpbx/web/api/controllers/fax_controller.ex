@@ -22,7 +22,7 @@ defmodule QPBX.Web.Api.FaxController do
     do:
       op(
         "Fax",
-        "Create a fax box (point a number at it: destination type fax_box)",
+        "Create a fax box (point a number at it: destination type fax_box). allowed_senders: the email addresses, or whole domains, that may send faxes from it by email to <number>@fax.<SIP domain>",
         "write",
         :tenant,
         body: @box_input,

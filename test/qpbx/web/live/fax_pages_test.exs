@@ -86,6 +86,30 @@ defmodule QPBX.Web.FaxPagesTest do
     assert conn |> get(~p"/app/faxes/#{other.id}/document") |> response(404)
   end
 
+  test "who may send by email: only on a server that takes mail; kept otherwise", %{conn: conn} do
+    t = tenant_fixture()
+    {conn, admin} = signed_in(conn, user_fixture(t, "tenant_admin"))
+    s = Core.scope_for(admin)
+    {:ok, box} = Core.create_fax_box(s, %{name: "Out", allowed_senders: ["a@b.test"]}, @actor)
+    page = ~p"/app/fax-boxes/#{box.id}"
+
+    {:ok, view, html} = live(conn, page)
+    refute html =~ "Send faxes by email"
+    view |> form("#box-form", box: %{name: "Out 2"}) |> render_submit()
+    assert [%{name: "Out 2", allowed_senders: ["a@b.test"]}] = Core.list_fax_boxes(s)
+
+    old = Application.get_env(:qpbx, QPBX.Fax)
+    Application.put_env(:qpbx, QPBX.Fax, Keyword.put(old, :mail_port, 2525))
+    on_exit(fn -> Application.put_env(:qpbx, QPBX.Fax, old) end)
+
+    {:ok, view, html} = live(conn, page)
+    assert html =~ "+97221234567@fax.#{t.sip_domain}"
+    form = &form(view, "#box-form", box: %{allowed_senders: &1})
+    assert form.("@gmail.com") |> render_submit() =~ "gmail.com is a public mail service"
+    assert form.("a@b.test\n@acme.test") |> render_submit() =~ "sends by email for"
+    assert [%{allowed_senders: ["a@b.test", "acme.test"]}] = Core.list_fax_boxes(s)
+  end
+
   test "API: fax boxes and faxes", %{conn: _conn} do
     t = tenant_fixture()
     s = Core.scope_for(user_fixture(t, "tenant_admin"))
