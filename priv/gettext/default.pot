@@ -4725,11 +4725,6 @@ msgstr ""
 msgid "Choose a WAV or MP3 file."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/prompts_live.ex:180
-#, elixir-autogen, elixir-format
-msgid "English recordings that come with Q-PBX."
-msgstr ""
-
 #: lib/qpbx/web/live/tenant/prompts_live.ex:215
 #, elixir-autogen, elixir-format
 msgid "Enter the extension"
@@ -9938,4 +9933,9 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/fax_boxes_live.ex:240
 #, elixir-autogen, elixir-format
 msgid "sends by email for %{senders}"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/prompts_live.ex:180
+#, elixir-autogen, elixir-format
+msgid "Recordings that come with Q-PBX."
 msgstr ""

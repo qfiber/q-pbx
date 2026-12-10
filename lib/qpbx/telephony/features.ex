@@ -18,7 +18,7 @@ defmodule QPBX.Telephony.Features do
   Not a feature code: nil. A code with a wrong suffix: refused as unallocated.
   """
   alias QPBX.Core.Numbers
-  alias QPBX.Telephony.Router
+  alias QPBX.Telephony.{Router, Voice}
 
   @fields %{
     "forward_all" => :forward_always,
@@ -61,7 +61,7 @@ defmodule QPBX.Telephony.Features do
   end
 
   defp action("voicemail", _, _), do: %{op: :voicemail_menu}
-  defp action("echo", _, _), do: Router.echo()
+  defp action("echo", _, t), do: t |> Voice.language() |> Router.echo()
   defp action("dnd_on", _, _), do: %{op: :feature, change: {:dnd, true}}
   defp action("dnd_off", _, _), do: %{op: :feature, change: {:dnd, false}}
   defp action("dnd_toggle", _, _), do: %{op: :feature, change: {:dnd, :toggle}}

@@ -597,7 +597,7 @@ defmodule QPBX.Telephony.ESLTest do
 
       assert %{app: "set"} = recv_sendmsg(fs, "call-5")
 
-      assert %{app: "bridge", arg: "loopback/qpbx-echo/public/XML", event_uuid: id2} =
+      assert %{app: "bridge", arg: "loopback/qpbx-echo-en/public/XML", event_uuid: id2} =
                recv_sendmsg(fs, "call-5")
 
       assert_receive {:event,
@@ -698,7 +698,6 @@ defmodule QPBX.Telephony.ESLTest do
       assert %{app: "playback", arg: "voicemail/vm-fail_auth.wav"} = recv_sendmsg(fs, "vm-2")
       assert %{app: "play_and_get_digits", event_uuid: p2} = recv_sendmsg(fs, "vm-2")
       digits.(p2, "qpbx_vm_pin2", "4831", "play_and_get_digits")
-      assert %{app: "set", arg: "timezone=" <> _} = recv_sendmsg(fs, "vm-2")
       assert %{app: "playback", arg: "voicemail/vm-you_have.wav"} = recv_sendmsg(fs, "vm-2")
       assert %{app: "say", arg: "en number pronounced 1"} = recv_sendmsg(fs, "vm-2")
       assert %{app: "playback"} = recv_sendmsg(fs, "vm-2")
@@ -708,6 +707,7 @@ defmodule QPBX.Telephony.ESLTest do
       assert %{app: "playback", arg: "voicemail/vm-message_number.wav"} = recv_sendmsg(fs, "vm-2")
       assert %{app: "say", arg: "en number pronounced 1"} = recv_sendmsg(fs, "vm-2")
       assert %{app: "playback", arg: "voicemail/vm-received.wav"} = recv_sendmsg(fs, "vm-2")
+      assert %{app: "set", arg: "timezone=" <> _} = recv_sendmsg(fs, "vm-2")
       assert %{app: "say", arg: "en short_date_time pronounced " <> _} = recv_sendmsg(fs, "vm-2")
       # Who it was from (when the caller's number is known), then the message itself.
       plain =

@@ -177,7 +177,7 @@ defmodule QPBX.Web.Tenant.PromptsLive do
       <.section
         title={gettext("System prompts")}
         icon="hero-speaker-wave"
-        hint={gettext("English recordings that come with Q-PBX.")}
+        hint={gettext("Recordings that come with Q-PBX.")}
       >
         <.live_component module={PagedTable} id="system-prompts" rows={system_rows()}>
           <:col :let={s} label={gettext("Says")}><span class="font-medium">{s.label}</span></:col>

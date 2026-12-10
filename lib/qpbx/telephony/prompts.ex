@@ -2,14 +2,15 @@ defmodule QPBX.Telephony.Prompts do
   @moduledoc """
   A tenant's prompt library: recordings that IVRs, ring groups and the like play to callers.
   WAV or MP3 as uploaded (FreeSWITCH plays both: `mod_sndfile`, `mod_shout`), up to 5 MB,
-  encrypted in storage. Beside them, a short list of the installed English system prompts
-  (`system/0`), referred to by their path ("ivr/ivr-thank_you_for_calling.wav"); the full
+  encrypted in storage. Beside them, a short list of the installed system prompts
+  (`system/0`), referred to by the English one's path ("ivr/ivr-thank_you_for_calling.wav") and played in the
+  company's language (`QPBX.Telephony.Voice`); the full
   sound set also holds prompts no business would play, so only these are offered.
   """
   import Ecto.Query
   alias QPBX.Core.Scope
   alias QPBX.{Repo, Storage}
-  alias QPBX.Telephony.{Prompt, Voicemail}
+  alias QPBX.Telephony.{Cache, Prompt, Voice, Voicemail}
 
   @max_bytes 5_000_000
 
@@ -40,6 +41,11 @@ defmodule QPBX.Telephony.Prompts do
 
   @doc "True for a path in the offered list (the only system files the portal will play)."
   def system?(path), do: List.keymember?(@system, path, 0)
+
+  @doc "The installed file of an offered path, in the company's language; nil for another path."
+  def system_file(%Scope{kind: :tenant, tenant_id: tid}, path) do
+    if system?(path), do: Voice.file(path, tid |> Cache.tenant() |> Voice.language())
+  end
 
   def list(%Scope{kind: :tenant, tenant_id: tid} = scope),
     do:

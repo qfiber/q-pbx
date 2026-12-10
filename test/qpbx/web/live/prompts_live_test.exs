@@ -32,6 +32,12 @@ defmodule QPBX.Web.PromptsLiveTest do
 
     assert response(get(conn, ~p"/app/prompts/#{p.id}/audio"), 200) == @wav
     assert response(get(conn, ~p"/app/prompts/system?path=../../etc/passwd"), 404)
+    scope = Core.scope_for(admin)
+
+    assert Telephony.system_prompt_file(scope, "ivr/ivr-thank_you.wav") =~
+             "callie/ivr/8000/ivr-thank_you.wav"
+
+    assert Telephony.system_prompt_file(scope, "../../etc/passwd") == nil
 
     assert view |> element("#hold-#{p.id}") |> render_click() =~ "Music on hold"
     assert [%{hold_music: true}] = Telephony.list_prompts(Core.scope_for(admin))

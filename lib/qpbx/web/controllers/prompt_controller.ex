@@ -26,24 +26,13 @@ defmodule QPBX.Web.PromptController do
   # sobelow_skip ["Traversal.FileModule", "XSS.SendResp"]
   # Only paths in the fixed system list are read (no traversal); they sit under the sound set.
   def system(conn, %{"path" => path}) do
-    with true <- QPBX.Telephony.system_prompt?(path),
-         {:ok, audio} <- File.read(system_file(path)) do
+    with file when is_binary(file) <-
+           QPBX.Telephony.system_prompt_file(conn.assigns.current_scope, path),
+         {:ok, audio} <- File.read(file) do
       send_audio(conn, audio, "wav")
     else
       _ -> conn |> put_status(404) |> text("Not found")
     end
-  end
-
-  # "ivr/ivr-x.wav" is stored as "ivr/8000/ivr-x.wav" (one folder per sample rate).
-  defp system_file(path) do
-    [dir, file] = String.split(path, "/", parts: 2)
-
-    Path.join([
-      Application.get_env(:qpbx, :sounds_dir, "/usr/share/qpbx/sounds/en/us/callie"),
-      dir,
-      "8000",
-      file
-    ])
   end
 
   # sobelow_skip ["XSS.ContentType", "XSS.SendResp"]

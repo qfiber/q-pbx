@@ -100,6 +100,9 @@ defmodule QPBX.Telephony do
   defdelegate prompt_audio(scope, id), to: QPBX.Telephony.Prompts, as: :audio
   defdelegate system_prompts(), to: QPBX.Telephony.Prompts, as: :system
   defdelegate system_prompt?(path), to: QPBX.Telephony.Prompts, as: :system?
+
+  defdelegate system_prompt_file(scope, path), to: QPBX.Telephony.Prompts, as: :system_file
+
   defdelegate greeting_kinds(), to: Voicemail.Greeting, as: :kinds
   defdelegate put_greeting(scope, ext_id, kind, audio, actor), to: Voicemail
   defdelegate delete_greeting(scope, ext_id, kind, actor), to: Voicemail

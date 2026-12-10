@@ -2,7 +2,7 @@ defmodule QPBX.Telephony.VoicemailMenuTest do
   use QPBX.DataCase, async: false
   import QPBX.Fixtures
   alias QPBX.{Core, Telephony}
-  alias QPBX.Telephony.{Voicemail, VoicemailFlow}
+  alias QPBX.Telephony.{Voice, Voicemail, VoicemailFlow}
 
   @actor {:system, "test"}
   @mp3 <<"ID3", 4, 0, 0, 0, 0, 0, 0>> <> :binary.copy(<<0>>, 200)
@@ -31,7 +31,10 @@ defmodule QPBX.Telephony.VoicemailMenuTest do
         })
 
   # The menu's next step after the last application, with the channel variables it set.
-  defp step(vm, vars), do: VoicemailFlow.next(vars, vm)
+  defp step(vm, vars) do
+    {apps, vm} = VoicemailFlow.next(vars, vm)
+    {Voice.apps(apps, "en"), vm}
+  end
 
   defp signed_in(mb) do
     {_apps, vm} = VoicemailFlow.menu(mb)
@@ -40,9 +43,8 @@ defmodule QPBX.Telephony.VoicemailMenuTest do
 
   defp args(apps, app), do: for({^app, a} <- apps, do: a)
 
-  test "after the PIN: the counts in the tenant's time zone, then the main menu", %{t: t, mb: mb} do
+  test "after the PIN: the counts, then the main menu", %{mb: mb} do
     {apps, vm} = signed_in(mb)
-    assert {"set", "timezone=#{t.timezone}"} in apps
     assert {"say", "en number pronounced 2"} in apps
     assert [main] = args(apps, "play_and_get_digits")
 
@@ -54,9 +56,10 @@ defmodule QPBX.Telephony.VoicemailMenuTest do
   end
 
   test "new messages: numbered, dated, from whom; 7 deletes and goes on; after the last, the main menu",
-       %{mb: mb} do
+       %{t: t, mb: mb} do
     {_apps, vm} = signed_in(mb)
     {apps, vm} = step(vm, %{"variable_qpbx_vm_main" => "1"})
+    assert {"set", "timezone=#{t.timezone}"} in apps
     assert {"say", "en number pronounced 1"} in apps
     assert [date] = for({"say", "en short_date_time" <> _ = a} <- apps, do: a)
     assert date =~ ~r/pronounced \d+$/
@@ -125,7 +128,12 @@ defmodule QPBX.Telephony.VoicemailMenuTest do
     {apps, vm} = step(vm, %{"variable_qpbx_vm_review" => "1"})
     assert path in args(apps, "playback")
     {apps, vm} = step(vm, %{"variable_qpbx_vm_review" => "2"})
-    assert "voicemail/vm-saved.wav" in args(apps, "playback")
+
+    assert "file_string://voicemail/vm-greeting.wav!voicemail/vm-saved.wav" in args(
+             apps,
+             "playback"
+           )
+
     assert vm.step == :options
     assert "unavailable" in Telephony.greetings(scope, ext.id)
     refute File.exists?(path)

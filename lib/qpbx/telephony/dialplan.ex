@@ -16,16 +16,19 @@ defmodule QPBX.Telephony.Dialplan do
     "participant" => ""
   }
 
-  @doc "The loopback destination of the echo test."
-  def echo_destination, do: @echo
+  @doc "The loopback destination of the echo test, its voice in `language`."
+  def echo_destination(language), do: "#{@echo}-#{language}"
 
   @doc """
   The dialplan for a request. Our own loopback channel to the echo destination gets the echo
   test (a phone dialling that name arrives through sofia and is parked like any call); every
   other call is parked under call control.
   """
-  def xml(%{"Caller-Destination-Number" => @echo, "Channel-Name" => "loopback/" <> _}),
-    do: echo_xml()
+  def xml(%{
+        "Caller-Destination-Number" => @echo <> "-" <> language,
+        "Channel-Name" => "loopback/" <> _
+      }),
+      do: echo_xml(language)
 
   # A caller of a conference room whose call runs on another media server, bridged here where
   # the room is (QPBX.Telephony.Rooms): joined at once, its call process stays on the first.
@@ -43,6 +46,8 @@ defmodule QPBX.Telephony.Dialplan do
 
   def xml(_params), do: park_xml()
 
+  # shortcut: the English profile; it counts only if this leg starts the room, when the caller
+  # who made the server the room's has just left it.
   defp room_xml(id, flags) do
     document("""
     <action application="set" data="qpbx_room_leg=true"/>
@@ -54,11 +59,11 @@ defmodule QPBX.Telephony.Dialplan do
 
   # As other PBXs do: a voice says what the test is, one beep, then the echo. The first second
   # waits for the phone's audio path, which would otherwise swallow the first word.
-  defp echo_xml do
+  defp echo_xml(language) do
     document("""
     <action application="answer"/>
     <action application="sleep" data="1000"/>
-    <action application="playback" data="ivr/ivr-echo_your_audio_back.wav"/>
+    <action application="playback" data="#{QPBX.Telephony.Voice.prompt("ivr/ivr-echo_your_audio_back.wav", language)}"/>
     <action application="playback" data="tone_stream://%(500,0,1000)"/>
     <action application="echo"/>
     """)

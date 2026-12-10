@@ -77,25 +77,16 @@ defmodule QPBX.Telephony.VoicemailMenu do
      %{vm | step: :done}}
   end
 
-  # "You have 2 new messages, 1 saved message", in the tenant's time zone from now on (dates).
+  # "You have 2 new messages, 1 saved message". The messages' dates are in the tenant's time zone.
   defp intro(vm) do
     messages = Voicemail.messages_system(vm.mailbox)
     tz = QPBX.Core.get_tenant!(vm.mailbox.tenant_id).timezone
     new = Enum.count(messages, &(&1.folder == "new"))
     saved = length(messages) - new
-    counts = count(new, "vm-new") ++ if(saved > 0, do: count(saved, "vm-saved"), else: [])
-    {main, vm} = main_menu(%{vm | messages: messages})
-    {[{"set", "timezone=#{tz}"}, play("vm-you_have")] ++ counts ++ main, vm}
+    counts = [{new, "new"}] ++ if(saved > 0, do: [{saved, "saved"}], else: [])
+    {main, vm} = main_menu(Map.merge(vm, %{messages: messages, timezone: tz}))
+    {[{:messages, counts} | main], vm}
   end
-
-  defp count(n, folder),
-    do: [
-      Answer.say_number(n),
-      {"playback", files(["voicemail/#{folder}.wav", "voicemail/#{plural(n)}.wav"])}
-    ]
-
-  defp plural(1), do: "vm-message"
-  defp plural(_), do: "vm-messages"
 
   ## The main menu and the messages
 
@@ -116,9 +107,7 @@ defmodule QPBX.Telephony.VoicemailMenu do
 
     if list == [] do
       {main, vm} = main_menu(vm)
-
-      {[play("vm-you_have"), Answer.say_number(0), play("vm-#{folder}"), play("vm-messages")] ++
-         main, vm}
+      {[{:messages, [{0, folder}]} | main], vm}
     else
       message(%{vm | messages: list}, 0)
     end
@@ -138,13 +127,13 @@ defmodule QPBX.Telephony.VoicemailMenu do
         message(vm, i + 1)
 
       {path, vm} ->
-        {announce(msg, i) ++ [{"playback", path}, message_prompt(msg, i)],
+        {announce(msg, i, vm.timezone) ++ [{"playback", path}, message_prompt(msg, i)],
          %{vm | step: {:message, i}}}
     end
   end
 
   # "Message 1. Received today at 10:58 from 0 5 2 1 2 3 4 5 6 7."
-  defp announce(msg, i) do
+  defp announce(msg, i, tz) do
     from =
       case digits(msg.caller_number) do
         [] -> []
@@ -153,9 +142,9 @@ defmodule QPBX.Telephony.VoicemailMenu do
 
     [
       play("vm-message_number"),
-      Answer.say_number(i + 1),
+      {:number, i + 1},
       play("vm-received"),
-      {"say", "en short_date_time pronounced #{DateTime.to_unix(msg.inserted_at)}"}
+      {:received, msg.inserted_at, tz}
     ] ++ from
   end
 
@@ -246,7 +235,7 @@ defmodule QPBX.Telephony.VoicemailMenu do
                audio,
                @actor
              ) do
-        [play("vm-greeting"), play("vm-saved")]
+        [{"playback", files(["voicemail/vm-greeting.wav", "voicemail/vm-saved.wav"])}]
       else
         error ->
           Logger.warning(

@@ -806,7 +806,7 @@ defmodule QPBX.Telephony.RouterTest do
   describe "echo test, transfers and redirects" do
     test "*43 is the loopback echo service" do
       a = from_phone("*43", ctx())
-      assert %{op: :dial, dial: "loopback/qpbx-echo/public/XML"} = a
+      assert %{op: :dial, dial: "loopback/qpbx-echo-en/public/XML"} = a
       assert walk(a, [:failed]).op == :reject
     end
 

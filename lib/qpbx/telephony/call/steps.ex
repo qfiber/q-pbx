@@ -17,6 +17,7 @@ defmodule QPBX.Telephony.Call.Steps do
     PushWake,
     Rooms,
     Router,
+    Voice,
     Voicemail,
     VoicemailFlow
   }
@@ -220,7 +221,7 @@ defmodule QPBX.Telephony.Call.Steps do
           {"sched_hangup", "+20 #{cause}"},
           {"pre_answer", ""},
           {"sleep", "500"},
-          {"playback", prompt},
+          {"playback", Voice.prompt(prompt, language(s))},
           {"hangup", cause}
         ],
         do: Connection.execute(s.call.uuid, app, arg, Ecto.UUID.generate(), lock: true)
@@ -232,13 +233,16 @@ defmodule QPBX.Telephony.Call.Steps do
   def say(prompt, s) do
     apps =
       [{"sched_hangup", "+20 NORMAL_CLEARING"}] ++
-        Answer.apps() ++ [{"playback", prompt}, {"hangup", "NORMAL_CLEARING"}]
+        Answer.apps() ++
+        [{"playback", Voice.prompt(prompt, language(s))}, {"hangup", "NORMAL_CLEARING"}]
 
     for {app, arg} <- apps,
         do: Connection.execute(s.call.uuid, app, arg, Ecto.UUID.generate(), lock: true)
 
     %{s | action: nil}
   end
+
+  defp language(s), do: s.tenant_id |> safe_tenant() |> Voice.language()
 
   defp mailbox(nil, _ext_id), do: nil
 
@@ -261,7 +265,7 @@ defmodule QPBX.Telephony.Call.Steps do
   defp member_name(_s), do: []
 
   @doc """
-  Sends the flow's applications in order; the last one's completion is the next step. Each with
+  Sends the flow's applications in order, in the company's language (`QPBX.Telephony.Voice`); the last one's completion is the next step. Each with
   the event lock: without it FreeSWITCH starts the next one inside the running one (the greeting,
   the tone and the recording all at once, the greeting never heard).
   """
@@ -271,7 +275,9 @@ defmodule QPBX.Telephony.Call.Steps do
     uuid = s.call.uuid
 
     id =
-      Enum.reduce(apps, nil, fn {app, arg}, _ ->
+      apps
+      |> Voice.apps(language(s))
+      |> Enum.reduce(nil, fn {app, arg}, _ ->
         id = Ecto.UUID.generate()
         Connection.execute(uuid, app, arg, id, lock: true)
         id

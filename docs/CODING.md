@@ -140,7 +140,8 @@ here in the same change.
 | Extension, group or room number free in the tenant; which numbers are taken | `Core.Dialable.free/4`, `used/2` |
 | A PIN typed on a phone (check, hash, compare) | `Core.Pin.put_hash/3`, `ok?/2` |
 | In call control: a step on the call's path (who was rung, a branch taken) | `Telephony.Call.Trail`: `via/2` in routing, `add/2` in the call process |
-| In call control: digits asked with a prompt; a number said | `Telephony.Answer.collect/4`, `say_number/1` |
+| In call control: digits asked with a prompt | `Telephony.Answer.collect/4` |
+| In call control: something said to the caller (a prompt, a number, a date), in the company's language | `Telephony.Voice`: an English prompt's path, `{:number, n}`, `{:received, at, zone}`; sent through `Call.Steps.flow/2` or `say/2`, which translate |
 | A destination is valid and the tenant's | `Core.Destination.validate/3` |
 | TLS options for a connection the app opens (verified, post-quantum first) | `Core.TLS.client_opts/2`; only the groups: `Core.TLS.groups/0`; the authorities (system plus a PEM file): `Core.TLS.cacerts/1` |
 | State only the cell's leader holds (live calls, where phones are), or something to run once per cell | `Core.Leader.run/4`, `cast/3`; a once-per-cell process: add it to the leader's children in `application.ex` (or `Telephony.control_children/0`) |

@@ -200,7 +200,7 @@ defmodule QPBX.Telephony.QueuesTest do
 
   test "what is said: the minutes rounded up; no estimate, the position only" do
     said = fn standing ->
-      for {_app, arg} <- QPBX.Telephony.QueueFlow.standing_apps(standing),
+      for {_app, arg} <- QPBX.Telephony.Voice.apps([{:standing, standing}], "en"),
           do: arg |> String.split("!") |> List.last() |> String.replace(~r/^en number .* /, "")
     end
 
@@ -210,7 +210,5 @@ defmodule QPBX.Telephony.QueuesTest do
 
     assert said.({3, 60_001}) ==
              position ++ ["ivr/ivr-estimated_hold_time.wav", "2", "time/minutes.wav"]
-
-    assert said.(nil) == []
   end
 end

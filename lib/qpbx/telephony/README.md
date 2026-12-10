@@ -247,14 +247,15 @@ greetings, recordings and faxes, collected first, the tenant deleted through Cor
 files; `{:ok, tenant, %{files: removed}}`; a plain hold-music copy in the temp folder stays until
 a reboot); `list_prompts/1`, `upload_prompt/4` (WAV or MP3 as uploaded, up to 5 MB, encrypted, names
 unique per tenant), `delete_prompt/3`, `prompt_audio/2`, `system_prompts/0` (a curated list of
-the installed English prompts, by path; the full set also holds joke prompts, so only these
-are offered), `system_prompt?/1`;
+the installed prompts, by the English one's path; the full set also holds joke prompts, so only
+these are offered), `system_prompt?/1`, `system_prompt_file/2` (its file in the company's
+language);
 `child_spec/1` (started by the application; the event socket only with `config :qpbx,
 QPBX.Telephony, esl: true`, i.e. production).
 
 **Echo test, transfers, redirects:** `*43` (from a phone) bridges to a FreeSWITCH loopback
-channel (`loopback/qpbx-echo/public/XML`); `Dialplan` serves that destination only to loopback
-channels: answer, a tone prompt of about 5 s, then echo. A blind transfer (REFER) moves the
+channel (`loopback/qpbx-echo-<language>/public/XML`); `Dialplan` serves that destination only to loopback
+channels: answer, a voice saying what it is, a beep, then echo. A blind transfer (REFER) moves the
 caller's channel back into the dialplan: the call process sees FreeSWITCH's
 `transfer_history` grow on the finished bridge and the next `CHANNEL_PARK` carries the new
 destination, which `Router.transfer/3` routes with the same caller (a carrier call stays in
@@ -348,7 +349,7 @@ agent) and `QueueEvent`s.
 tries, then `conf-bad-pin` and goodbye); the moderator PIN joins with `+flags{moderator}`, the
 participants' PIN (or nothing, when the room has only a moderator PIN) as a participant, with
 `+flags{wait-mod}` when the room waits for its moderator. A room without PINs joins at once.
-Every room is `qpbx-<room id>@qpbx` (`name/1`); the `qpbx` profile is a static
+Every room is `qpbx-<room id>@qpbx` (`name/1`; `@qpbx-ar` when callers hear Arabic); the profiles are a static
 `conference.conf` from Ansible (tones on join and leave, "you are the only person", 0 mutes,
 and while waiting for the moderator "the conference will start shortly" every 10 s).
 Leaving the room ends the call. The prompts come in `qpbx-sounds` (its `conference` folder).
@@ -516,6 +517,18 @@ copies for playback live in the temporary folder only while they play. Each chan
 mailbox's counts publishes `VoicemailChanged` (voicemail lights); a new message also
 `VoicemailReceived` and, with an email address, `QPBX.Notify.deliver_voicemail/1`. Prompts
 come from the `qpbx-sounds` package (FreeSWITCH's English "Callie" set, `sound_prefix`).
+
+**The language of the prompts (`Voice`, #12):** callers hear the tenant's `locale` when it is in
+`config :qpbx, :voice_languages` (`["en"]` until the package has the Arabic recordings), else
+English. The flows name prompts by their English path and use `{:number, n}`,
+`{:received, at, time_zone}`, `{:messages, counts}` and `{:standing, standing}` where a sentence is
+built differently in each language; `Call.Steps` turns them into FreeSWITCH applications with
+`Voice.apps/2` and `prompt/2`, the only place that knows the language. Arabic recordings have
+their own names, in `/usr/share/qpbx/sounds/ar/8000/`; its numbers (`Voice.number/1`: 145 is 100,
+"and 5", "and 40") and dates (`date_time/3`) are put together there, as FreeSWITCH's `say` knows no
+Arabic. A new prompt needs a line in `Voice` and a recording (`voice_test.exs` fails without the
+line). FreeSWITCH's own recording of a call misses what is said while the phone still sends a key
+tone; the caller hears it.
 
 **Call records (`Cdrs`, `CdrImporter`, 2-8; the tenant admins' search in `Cdrs.Search`):** FreeSWITCH writes every leg as JSON into the
 spool (`mod_json_cdr`, `/var/lib/qpbx/cdr-spool`); `CdrImporter` (with the event socket, so

@@ -170,46 +170,10 @@ defmodule QPBX.Telephony.QueueFlow do
   def announce(s), do: s
 
   defp say_standing(%{queue: qs} = s) do
-    apps = qs.queue.id |> Queues.standing() |> standing_apps()
-    saying = apps != []
-    apps = if saying, do: apps, else: [music(s)]
-    Steps.flow(apps, %{s | queue: %{qs | saying: saying, due: false}})
+    standing = Queues.standing(qs.queue.id)
+    app = if standing, do: {:standing, standing}, else: music(s)
+    Steps.flow([app], %{s | queue: %{qs | saying: standing != nil, due: false}})
   end
-
-  @doc """
-  The applications that say a caller's `Queues.standing/1`: "You are number three in line. Your
-  estimated hold time is five minutes" (rounded up; without an estimate, the position only).
-
-  shortcut: English for every tenant; the tenant's language once our own prompts are recorded
-  (#12). `ivr-you_are_number_one` is a joke recording: never use it.
-  """
-  def standing_apps(nil), do: []
-
-  def standing_apps({position, wait}) do
-    # A breath between the music and the voice.
-    [
-      {"playback", "file_string://silence_stream://400!ivr/ivr-you_are_number.wav"},
-      Answer.say_number(position),
-      {"playback", "ivr/ivr-in_line.wav"}
-    ] ++ wait_apps(wait)
-  end
-
-  defp wait_apps(nil), do: []
-
-  defp wait_apps(ms) when ms <= 60_000,
-    do: [
-      {"playback",
-       "file_string://silence_stream://300!ivr/ivr-estimated_hold_time.wav!ivr/ivr-less_than.wav"},
-      Answer.say_number(1),
-      {"playback", "time/minute.wav"}
-    ]
-
-  defp wait_apps(ms),
-    do: [
-      {"playback", "file_string://silence_stream://300!ivr/ivr-estimated_hold_time.wav"},
-      Answer.say_number(ceil(ms / 60_000)),
-      {"playback", "time/minutes.wav"}
-    ]
 
   @doc "Waited the queue's longest: the overflow destination."
   def timeout(%{queue: %{agent: nil} = qs} = s) do

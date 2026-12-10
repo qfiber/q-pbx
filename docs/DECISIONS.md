@@ -2,6 +2,19 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-10: Arabic prompts are their own recordings, put together in Elixir
+
+What: #12. Arabic has its own list of recordings and its own sentences, not the English files
+translated one by one. A number follows a phrase ("number of new messages: ... 3"), so no word
+changes with it. Elixir builds numbers and dates; the language is applied once, where the call
+process sends its applications. Arabic is switched on for the whole installation with its
+recordings (`:voice_languages`), not by looking for files.
+Why: Arabic nouns change with the number, and its word order differs, so joined English-style
+pieces would be wrong. Looking for files would fail in a cell, where the app and FreeSWITCH are on
+different servers.
+Rejected: a FreeSWITCH `say` module for Arabic (C code to keep up with each FreeSWITCH release);
+Arabic files under the English names (some sentences have no one-to-one match).
+
 ## 2026-12-10: Faxes by email: the app answers the mail server itself, behind Postfix
 
 What: #20. Postfix takes mail for `fax.<organization>.<base domain>` and passes each SMTP session to

@@ -190,10 +190,10 @@ defmodule QPBX.Telephony.Router do
   # (QPBX.Telephony.Dialplan serves it to loopback channels only). Bridged like any answered
   # call, so transfers to and from it work.
   @doc false
-  def echo do
+  def echo(language) do
     %{
       op: :dial,
-      dial: "loopback/#{QPBX.Telephony.Dialplan.echo_destination()}/public/XML",
+      dial: "loopback/#{QPBX.Telephony.Dialplan.echo_destination(language)}/public/XML",
       timeout: 10,
       busy: reject("USER_BUSY"),
       no_answer: reject("NO_ANSWER"),

@@ -4745,11 +4745,6 @@ msgstr "تم حذف %{name}."
 msgid "Choose a WAV or MP3 file."
 msgstr "اختر ملف WAV أو MP3."
 
-#: lib/qpbx/web/live/tenant/prompts_live.ex:180
-#, elixir-autogen, elixir-format
-msgid "English recordings that come with Q-PBX."
-msgstr "تسجيلات إنجليزية مرفقة مع Q-PBX."
-
 #: lib/qpbx/web/live/tenant/prompts_live.ex:215
 #, elixir-autogen, elixir-format
 msgid "Enter the extension"
@@ -9983,3 +9978,8 @@ msgstr "من يمكنه الإرسال (عنوان واحد في كل سطر، �
 #, elixir-autogen, elixir-format
 msgid "sends by email for %{senders}"
 msgstr "يرسل بالبريد الإلكتروني لـ %{senders}"
+
+#: lib/qpbx/web/live/tenant/prompts_live.ex:180
+#, elixir-autogen, elixir-format
+msgid "Recordings that come with Q-PBX."
+msgstr "تسجيلات مرفقة مع Q-PBX."
