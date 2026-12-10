@@ -27,6 +27,8 @@ import subprocess
 import sys
 import threading
 import time
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "lab", "lib"))
 import qpbx_lab as lab  # noqa: E402
@@ -994,10 +996,12 @@ IO.puts("JSON{{}}")
               st == 200 and got.get("status") == "received" and got.get("pages") == 2,
               f"{st}, {got}")
 
-        # One CSV of calls and faxes (4-24): today's sent faxes and calls are in it, oldest first.
-        today = time.strftime("%Y-%m-%d")
+        # One CSV of calls and faxes (4-24): this run's sent faxes and calls are in it, oldest first.
+        # Days are the tenant's, not this machine's, and a run may cross its midnight.
+        now = datetime.now(ZoneInfo("Asia/Jerusalem"))
+        first, last = (now - timedelta(days=1)).date(), now.date()
         csv = ssh(f"curl -sk --resolve {host}:443:127.0.0.1 -H 'authorization: Bearer {S['key']}' "
-                  f"'https://{host}/v1/history/export?from={today}&to={today}'").stdout
+                  f"'https://{host}/v1/history/export?from={first}&to={last}'").stdout
         rows = [r.split(",") for r in csv.strip().splitlines()[1:]]
         times = [r[0] for r in rows]
         check("history: calls and faxes in one CSV, oldest first (sent faxes included)",

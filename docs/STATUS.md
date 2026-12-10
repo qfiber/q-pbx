@@ -1796,6 +1796,8 @@ Open work is tracked on GitHub: issues, milestones and the project board
   2026-12-10); a date is said as Arabic says it ("the third of March, at two and forty-five
   minutes"), its days and minutes whole recordings. Until then every company hears English, as before. Lab:
   `arabic-prompts.py` 9/9 with stand-in recordings, `queue-announce.py` (English) 13/13.
+- The call suite's check of the calls and faxes CSV asks for the tenant's days (2026-12-11): it took
+  the runner's UTC date, so it failed between midnight and 02:00 in Israel.
 - Israel's default numbering rule knows 016 and 017 (2026-12-10): a short foreign number dialled
   that way was taken for a national one and went out as a local call. A numbering rule saved
   before in the portal keeps its own list.
