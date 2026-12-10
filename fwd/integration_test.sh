@@ -8,5 +8,6 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 CGO_ENABLED=0 go build -o "$tmp/qpbx-fwd" .
 cp -a testdata "$tmp/"
-engine=$(command -v podman || command -v docker)
+engine=$(command -v podman || command -v docker) ||
+  { echo "This needs podman or docker, and neither is installed (Debian: sudo apt install podman)." >&2; exit 1; }
 "$engine" run --rm --cap-add NET_ADMIN -v "$tmp:/fwd:ro,Z" docker.io/library/debian:13 bash /fwd/testdata/integration.sh

@@ -154,7 +154,8 @@ Pre-alpha: an update can still break things. Keep backups.
 ## From source (developers)
 
 Instead of a release, you can build the packages and run the Ansible playbook from a
-workstation (Linux or macOS with `git`, `ansible-core` and `podman` or `docker`):
+workstation (Linux or macOS with `git`, `rsync`, `ansible-core` and `podman` or `docker`; on
+Debian: `sudo apt install git rsync ansible-core podman`):
 
 ```sh
 git clone https://github.com/qfiber/q-pbx.git && cd q-pbx

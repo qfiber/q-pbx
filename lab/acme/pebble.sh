@@ -3,7 +3,8 @@
 # both certificate modes can be tested for real in the lab. Every name resolves to the lab VM.
 #   lab/acme/pebble.sh <lab-vm-ip>     start      lab/acme/pebble.sh stop
 set -euo pipefail
-engine=$(command -v podman || command -v docker)
+engine=$(command -v podman || command -v docker) ||
+  { echo "This needs podman or docker, and neither is installed (Debian: sudo apt install podman)." >&2; exit 1; }
 if [[ ${1:-} == stop ]]; then "$engine" rm -f qpbx-pebble qpbx-challtestsrv >/dev/null 2>&1; "$engine" network rm qpbx-acme >/dev/null 2>&1 || true; exit 0; fi
 vm=${1:?usage: $0 <lab-vm-ip>}
 "$engine" network exists qpbx-acme || "$engine" network create qpbx-acme >/dev/null

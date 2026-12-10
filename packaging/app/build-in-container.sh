@@ -13,7 +13,8 @@ excludes=(--exclude _build --exclude deps --exclude out --exclude .git --exclude
 # Also skip whatever this checkout excludes locally (editor and tool folders).
 [[ -f $root/.git/info/exclude ]] && excludes+=(--exclude-from "$root/.git/info/exclude")
 rsync -a "${excludes[@]}" "$root/" "$src/"
-engine=$(command -v podman || command -v docker)
+engine=$(command -v podman || command -v docker) ||
+  { echo "This needs podman or docker, and neither is installed (Debian: sudo apt install podman)." >&2; exit 1; }
 sounds=$(sed -n 's/^VERSION=//p' "$root/packaging/sounds/build.sh")-$(sed -n 's/^REVISION=//p' "$root/packaging/sounds/build.sh")
 skip_sounds=0
 [[ -f $out/qpbx-sounds_${sounds}_all.deb ]] && skip_sounds=1
