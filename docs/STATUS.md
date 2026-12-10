@@ -1789,6 +1789,9 @@ Open work is tracked on GitHub: issues, milestones and the project board
   servers, keys that connect to a ring group, repeat or opt out, calling rules the company sets,
   results by webhook. A new area (`QPBX.Reach`) behind a plan feature (DECISIONS 2026-12-08);
   steps #41 to #45.
+- Israel's default numbering rule knows 016 and 017 (2026-12-10): a short foreign number dialled
+  that way was taken for a national one and went out as a local call. A numbering rule saved
+  before in the portal keeps its own list.
 - Email to fax (#20, done 2026-12-10): a PDF, TIFF or images mailed to
   `<number>@fax.<company>.<base domain>` by a sender a fax box allows goes out as a fax from that
   box, the report to the sender. Postfix on port 25 in front of the app, which proves the sender

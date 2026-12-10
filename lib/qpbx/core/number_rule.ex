@@ -30,7 +30,7 @@ defmodule QPBX.Core.NumberRule do
     %__MODULE__{
       country_code: "972",
       national_prefix: "0",
-      international_prefixes: ~w(00 012 013 014 015 018 019),
+      international_prefixes: ~w(00 012 013 014 015 016 017 018 019),
       special_numbers: @israel_special
     }
   end
