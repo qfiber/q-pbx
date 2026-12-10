@@ -213,14 +213,14 @@ defmodule QPBX.Telephony.Voice do
     ["n-#{first}" | Enum.map(more, &"and-#{&1}")]
   end
 
-  @doc "\"Today, two o'clock and five minutes, in the evening\", in the time zone `tz`."
+  @doc "\"Monday, the third of March, at two and five minutes, in the evening\", in the time zone `tz`."
   def date_time(at, tz, now) do
     at = DateTime.shift_zone!(at, tz)
     today = now |> DateTime.shift_zone!(tz) |> DateTime.to_date()
 
     day(DateTime.to_date(at), today) ++
       ["hour-#{Integer.mod(at.hour - 1, 12) + 1}"] ++
-      if(at.minute == 0, do: [], else: ["minute_of" | number(at.minute)]) ++
+      if(at.minute == 0, do: [], else: ["min-#{at.minute}"]) ++
       [if(at.hour < 12, do: "am", else: "pm")]
   end
 
@@ -233,8 +233,11 @@ defmodule QPBX.Telephony.Voice do
         ["yesterday"]
 
       _ ->
-        ["day-#{Date.day_of_week(date, :sunday) - 1}"] ++
-          number(date.day) ++ ["mon-#{date.month}"]
+        [
+          "day-#{Date.day_of_week(date, :sunday) - 1}",
+          "date-#{date.day}",
+          "mon-#{date.month}"
+        ]
     end
   end
 

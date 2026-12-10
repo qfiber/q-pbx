@@ -525,8 +525,8 @@ English. The flows name prompts by their English path and use `{:number, n}`,
 built differently in each language; `Call.Steps` turns them into FreeSWITCH applications with
 `Voice.apps/2` and `prompt/2`, the only place that knows the language. Arabic recordings have
 their own names, in `/usr/share/qpbx/sounds/ar/8000/`; its numbers (`Voice.number/1`: 145 is 100,
-"and 5", "and 40") and dates (`date_time/3`) are put together there, as FreeSWITCH's `say` knows no
-Arabic. A new prompt needs a line in `Voice` and a recording (`voice_test.exs` fails without the
+"and 5", "and 40") and dates (`date_time/3`; a day, an hour and a minute are whole recordings, in the case Arabic
+says them in) are put together there, as FreeSWITCH's `say` knows no Arabic. A new prompt needs a line in `Voice` and a recording (`voice_test.exs` fails without the
 line). FreeSWITCH's own recording of a call misses what is said while the phone still sends a key
 tone; the caller hears it.
 

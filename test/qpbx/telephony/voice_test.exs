@@ -42,13 +42,13 @@ defmodule QPBX.Telephony.VoiceTest do
   test "when a message came, in the company's time zone" do
     now = ~U[2026-12-10 20:00:00Z]
     at = &Voice.date_time(&1, "Asia/Jerusalem", now)
-    assert at.(~U[2026-12-10 12:05:00Z]) == ~w(today hour-2 minute_of n-5 pm)
+    assert at.(~U[2026-12-10 12:05:00Z]) == ~w(today hour-2 min-5 pm)
     assert at.(~U[2026-12-10 10:00:00Z]) == ~w(today hour-12 pm)
     # Already today there (00:30), still the 9th in UTC.
-    assert at.(~U[2026-12-09 22:30:00Z]) == ~w(today hour-12 minute_of n-30 am)
-    assert at.(~U[2026-12-09 09:45:00Z]) == ~w(yesterday hour-11 minute_of n-5 and-40 am)
-    assert at.(~U[2026-12-06 08:00:00Z]) == ~w(day-0 n-6 mon-12 hour-10 am)
-    assert at.(~U[2026-11-28 08:00:00Z]) == ~w(day-6 n-8 and-20 mon-11 hour-10 am)
+    assert at.(~U[2026-12-09 22:30:00Z]) == ~w(today hour-12 min-30 am)
+    assert at.(~U[2026-12-09 09:45:00Z]) == ~w(yesterday hour-11 min-45 am)
+    assert at.(~U[2026-12-06 08:00:00Z]) == ~w(day-0 date-6 mon-12 hour-10 am)
+    assert at.(~U[2026-11-28 08:00:00Z]) == ~w(day-6 date-28 mon-11 hour-10 am)
   end
 
   test "sentences built in Arabic's own order" do
