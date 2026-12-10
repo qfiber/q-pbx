@@ -51,6 +51,37 @@ defmodule QPBX.Fax.SendingTest do
     assert {:error, :no_fax} = submit(c)
   end
 
+  test "the caller ID: the box's own number, else one through a fax extension", c do
+    ext = fn number, type ->
+      {:ok, e} =
+        Core.create_extension(
+          c.s,
+          %{number: number, name: "Fax", call_type: type, fax_box_id: c.box.id},
+          @actor
+        )
+
+      e
+    end
+
+    did = fn number, type, id ->
+      QPBX.Repo.insert!(%QPBX.Core.Did{
+        number: number,
+        tenant_id: c.t.id,
+        destination_type: type,
+        destination_id: id
+      })
+    end
+
+    did.("+97221110001", "extension", ext.("101", "audio").id)
+    assert {:ok, %{local_number: nil}} = submit(c)
+
+    did.("+97221110002", "extension", ext.("102", "fax").id)
+    assert {:ok, %{local_number: "+97221110002"}} = submit(c)
+
+    did.("+97221110003", "fax_box", c.box.id)
+    assert {:ok, %{local_number: "+97221110003"}} = submit(c)
+  end
+
   test "a tenant user sends only from the boxes that name them; an admin from any", c do
     user = user_fixture(c.t, "tenant_user")
     admin = user_fixture(c.t, "tenant_admin")

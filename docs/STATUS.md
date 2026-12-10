@@ -1794,6 +1794,8 @@ Open work is tracked on GitHub: issues, milestones and the project board
   box, the report to the sender. Postfix on port 25 in front of the app, which proves the sender
   (SPF or DKIM) and answers while their mail server is connected (DECISIONS 2026-12-10). A forged
   allowed sender raises a security alert. Lab: `fax-email.py` with real mail, DNS and fax calls.
+  A box also sends from a number that reaches it through a fax extension (2026-12-10; before,
+  such a fax went out without a caller ID). First real mail on production came from Gmail, proven.
   Not done, on purpose: a cover page from the email's text, Word documents, an address that always
   faxes one fixed number (spec, phase 7).
 - Later: the DHCP option 66 test of zero touch (#15, by someone with a router that sends it), the spec's later additions (#22).

@@ -173,6 +173,7 @@ defmodule QPBX.Core do
   defdelegate update_fax_box(scope, box, attrs, actor), to: FaxBoxes, as: :update
   defdelegate delete_fax_box(scope, box, actor), to: FaxBoxes, as: :delete
   defdelegate visible_fax_boxes(scope, user), to: FaxBoxes, as: :visible
+  defdelegate fax_box_number(scope, box_id), to: FaxBoxes, as: :number
   defdelegate fax_box_of(tenant_id, id), to: FaxBoxes, as: :of
 
   ## Dial rules (who can call what)

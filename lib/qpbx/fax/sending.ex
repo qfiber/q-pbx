@@ -37,7 +37,7 @@ defmodule QPBX.Fax.Sending do
           direction: "out",
           status: "queued",
           remote_number: to,
-          local_number: box_number(scope, box),
+          local_number: Core.fax_box_number(scope, box.id),
           original_key: key,
           filename: attrs["filename"] |> to_string() |> String.slice(0, 200),
           sent_by: opts[:sent_by],
@@ -134,13 +134,6 @@ defmodule QPBX.Fax.Sending do
   def kind(<<0xFF, 0xD8, 0xFF, _::binary>>), do: {:ok, :image}
   def kind(<<0x89, "PNG\r\n", 0x1A, "\n", _::binary>>), do: {:ok, :image}
   def kind(_), do: {:error, :document_type}
-
-  # The box's number (the first number pointing at it), shown to the far end as the caller.
-  defp box_number(scope, box) do
-    Enum.find_value(Core.list_dids(scope), fn d ->
-      d.destination_type == "fax_box" and d.destination_id == box.id and d.number
-    end)
-  end
 
   @doc """
   For call control, before each try: the fax as a TIFF in the temporary folder. `{:ok, %{path,

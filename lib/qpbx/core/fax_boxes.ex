@@ -4,7 +4,7 @@ defmodule QPBX.Core.FaxBoxes do
   Changes announce `ConfigChanged` (kind `fax_boxes`) so call control uses them on the next call.
   """
   import Ecto.Query
-  alias QPBX.Core.{Changes, FaxBox, Scope, User}
+  alias QPBX.Core.{Changes, Did, Extension, FaxBox, Scope, User}
   alias QPBX.Repo
 
   def list(%Scope{kind: :tenant, tenant_id: tid} = scope),
@@ -54,6 +54,29 @@ defmodule QPBX.Core.FaxBoxes do
     if length(known) == length(ids),
       do: cs,
       else: Ecto.Changeset.add_error(cs, :user_ids, "has a user that is not this organization's")
+  end
+
+  @doc """
+  The number a box's faxes are sent from: the first one pointed at the box, else the first one
+  that reaches it through a fax or mixed extension, else nil.
+  """
+  def number(%Scope{kind: :tenant, tenant_id: tid} = scope, box_id) do
+    Scope.run(scope, fn ->
+      Repo.one(
+        from d in Did,
+          left_join: e in Extension,
+          on:
+            d.destination_type == "extension" and e.id == d.destination_id and
+              e.tenant_id == ^tid and e.call_type in ["fax", "mixed"],
+          where: d.tenant_id == ^tid,
+          where:
+            (d.destination_type == "fax_box" and d.destination_id == ^box_id) or
+              e.fax_box_id == ^box_id,
+          order_by: [desc: d.destination_type == "fax_box", asc: d.number],
+          limit: 1,
+          select: d.number
+      )
+    end)
   end
 
   @doc "The boxes a tenant user sees (all of them for an admin)."
