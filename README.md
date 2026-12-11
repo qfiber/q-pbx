@@ -80,13 +80,19 @@ and rolls itself back if a health check fails.
 - Trunks by IP or registration, carrier failover, outbound routes, emergency routes
 - Recording per organization, route or extension, encrypted at rest; search, and retention per plan
 - Voicemail to email, message lights, busy lamps (BLF)
+- Call queues: position and expected wait announced, agents who log in, log out and pause, a live
+  page per queue, reports by queue and agent
+- Conference rooms with PINs, controlled and recorded live from the portal; paging and intercom
+- Voice prompts in English and Arabic
 - Grandstream GRP26xx desk phones set themselves up from the server: the account over TLS,
-  busy-lamp keys with labels, time zone and language; "Provision now" sends a change at once
+  busy-lamp keys with labels, time zone and language; "Provision now" sends a change at once;
+  HT801 and HT802 adapters too
 - Dial rules (who may call what) and incoming rules (who may call in)
 
 **Fax**
 - Fax boxes: received faxes land as PDF in the portal and by email
 - Send PDF, TIFF or phone photos from the portal or the API; T.38 per trunk
+- Email to fax: a PDF, TIFF or image mailed to a number's fax address, from senders the box allows
 - Extensions can take voice, fax or both, with fax-tone detection
 
 **Multi-tenant and safe**
@@ -103,10 +109,12 @@ and rolls itself back if a health check fails.
 - `/v1` REST API with OpenAPI docs and an in-browser explorer
 - Signed webhooks with retries, a live event stream, click-to-call
 - Alerts by email, webhook (also Alertmanager format) and in the portal
-- Push wake-up for the Meow mobile apps, compatible with the FreePBX module
+- Push wake-up for the Meow mobile apps, compatible with the FreePBX module, or over UnifiedPush
 
 **Running it**
 - Changes apply on the next call: no reload, no "apply config" button
+- Each call's path, step by step (menus, keys pressed, who was rung), and call reports by day,
+  hour, number and extension
 - Per-call troubleshooting: the SIP ladder, pcap export, audio quality, hints in plain words
 - Nightly encrypted backups to S3-compatible storage or SFTP; one command rebuilds a server
   from them, to the latest state or any point in time
@@ -116,9 +124,9 @@ and rolls itself back if a health check fails.
 
 ## Coming after 1.0
 
-More phones to provision (Grandstream adapters, Yealink, Fanvil), each call's path on its record and reports,
-queues and conferencing, email-to-fax, a flow builder and CRM links, failover to a standby
-server in another location, resellers with white-label branding, billing, single sign-on, and
+More phones to provision (more Grandstream models, Yealink, Fanvil), automated calls from an API
+request with spoken messages, a flow builder and CRM links, one system across several servers
+and locations with failover, resellers with white-label branding, billing, single sign-on, and
 AI integrations.
 [`docs/STATUS.md`](docs/STATUS.md) tracks the plan task by task.
 
