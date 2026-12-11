@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
-"""#12 lab check: what an Arabic company's callers hear, with real calls.
+"""#12 lab check: what the callers of a company hear in Arabic or Hebrew, with real calls.
 
-<folder> holds the Arabic recordings (8 kHz WAV, the names QPBX.Telephony.Voice plays). They are
-put on the server and Arabic switched on for the run, unless the package has them already. A
-throwaway tenant then makes real calls; each is recorded as the caller hears it and the expected
-recordings are looked for in it, in order (by correlation, so any voice will do): the echo test, a
-mailbox's greeting, the mailbox menu (the counts, a message's number, date and caller), a blocked
-number, a place in a queue and a conference room that waits for its moderator.
+A throwaway tenant with an English portal and that voice language makes real calls on a server with
+the voice prompts installed; each is recorded as the caller hears it and the expected recordings
+are looked for in it, in order (by correlation, so any voice will do): the echo test, a mailbox's
+greeting, the mailbox menu (the counts, a message's number, date and caller), a blocked number, a
+place in a queue and a conference room that waits for its moderator.
 
-usage: arabic-prompts.py <vm-ip> <folder>
+usage: voice-prompts.py <vm-ip> [ar|he]
 """
-import io
 import os
 import subprocess
 import sys
@@ -24,11 +22,12 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import qpbx_lab as lab  # noqa: E402
 from qpbx_lab import RUN, check, results  # noqa: E402
 
-VM, FOLDER = sys.argv[1], sys.argv[2]
+VM = sys.argv[1]
+LANG = sys.argv[2] if len(sys.argv) > 2 else "ar"
+FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), f"../../packaging/sounds/files/{LANG}/8000")
 SSH = lab.ssh_to(VM)
 SLUG = f"arp-{RUN}"
 TMP = "/run/qpbx-media"
-SOUNDS = "/usr/share/qpbx/sounds/ar"
 
 
 def app(code):
@@ -42,6 +41,13 @@ for f <- Path.wildcard("{TMP}/arp-*.wav"), do: File.rm(f)
 '''
 
 
+def part_of_day(hour):
+    if LANG == "ar":
+        return "am" if hour < 12 else "pm"
+    parts = ((5, "night"), (12, "morning"), (13, "noon"), (18, "afternoon"), (22, "evening"))
+    return next((name for end, name in parts if hour < end), "night")
+
+
 def samples(data):
     """A WAV's audio as 8 kHz mono floats."""
     raw = subprocess.run(["sox", "-t", "wav", "-", "-t", "raw", "-e", "signed", "-b", "16", "-r", "8000", "-c", "1", "-"],
@@ -51,12 +57,12 @@ def samples(data):
 
 def find(audio, name, start):
     """Where recording `name` is in the audio from sample `start` on: (its end, likeness 0 to 1).
-    `~name`, the first one after a key press: its last third only, since FreeSWITCH's recording
-    (not the caller's audio) misses what is said while the phone still sends the key."""
+    `~name`, the first one after a key press: its last fifth only, since FreeSWITCH's recording
+    (not the caller's audio) misses or blurs what is said while the phone still sends the key.
+    Of the others the last 0.1 s is left out: a call that hangs up right after one cuts it."""
     with open(os.path.join(FOLDER, f"{name.lstrip('~')}.wav"), "rb") as f:
         clip = samples(f.read())
-    if name.startswith("~"):
-        clip = clip[len(clip) * 2 // 3:]
+    clip = clip[len(clip) * 4 // 5:] if name.startswith("~") else clip[:-800]
     rest = audio[start:]
     if len(rest) < len(clip):
         return start, 0
@@ -107,18 +113,10 @@ def end(r):
     time.sleep(1)
 
 
-before = app('IO.puts("JSON" <> Jason.encode!(Application.get_env(:qpbx, :voice_languages)))')
-put = "ar" not in before
-if put:
-    tar = io.BytesIO(subprocess.run(["tar", "-C", FOLDER, "-cf", "-", "."], capture_output=True, check=True).stdout)
-    subprocess.run(SSH + [f"sudo install -d {SOUNDS}/8000 && sudo tar -C {SOUNDS}/8000 --no-same-owner -xf - && sudo chmod -R a+rX {SOUNDS}"],
-                   input=tar.getvalue(), check=True)
-    app('Application.put_env(:qpbx, :voice_languages, ["en", "ar"])\nIO.puts("JSON1")')
-
 try:
     S = app(CLEANUP + f'''
 a = {{:system, "lab"}}
-{{:ok, t}} = Core.create_tenant(%{{name: "{SLUG}", slug: "{SLUG}", timezone: "Asia/Jerusalem", locale: "ar", plan_id: hd(Core.list_plans()).id}}, a)
+{{:ok, t}} = Core.create_tenant(%{{name: "{SLUG}", slug: "{SLUG}", timezone: "Asia/Jerusalem", locale: "en", voice_language: "{LANG}", plan_id: hd(Core.list_plans()).id}}, a)
 {{:ok, u}} = Core.create_user(t, %{{email: "{SLUG}@x.test", name: "A"}}, "tenant_admin", a)
 s = Core.scope_for(u)
 exts = for n <- ~w(101 102), into: %{{}} do
@@ -161,7 +159,7 @@ IO.puts("JSON" <> Jason.encode!(%{{domain: t.sip_domain, exts: exts}}))
     heard("menu", ["vm_enter_pin", "~vm_count_new", "n-1", "vm_listen_new", "vm_press", "n-1"],
           "*97: the PIN, one new message, the main menu")
     heard("menu", ["~vm_message_number", "n-1", "vm_received", "today", f"hour-{(now.hour - 1) % 12 + 1}",
-                   "am" if now.hour < 12 else "pm", "vm_from", "n-1", "n-0", "n-1", "vm_delete", "vm_press", "n-7"],
+                   part_of_day(now.hour), "vm_from", "n-1", "n-0", "n-1", "vm_delete", "vm_press", "n-7"],
           "…the message's number, date and caller, then its keys")
 
     call("p101", "0012125550100", "blocked")
@@ -188,9 +186,6 @@ finally:
     ua.stdin.close()
     ua.terminate()
     app(CLEANUP + '\nIO.puts("JSON1")')
-    if put:
-        app('Application.put_env(:qpbx, :voice_languages, ["en"])\nIO.puts("JSON1")')
-        lab.run(SSH, f"sudo rm -rf {SOUNDS}")
 
 print(f"\n{sum(results)} passed, {len(results) - sum(results)} failed")
 sys.exit(0 if all(results) else 1)

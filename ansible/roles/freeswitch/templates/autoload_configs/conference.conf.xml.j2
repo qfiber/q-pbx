@@ -1,6 +1,6 @@
 <!-- {{ ansible_managed }} -->
 <!-- Conference rooms (#32): one profile per language. Rooms are not configured here:
-     the app sends each caller to "qpbx-<room id>@qpbx" (or @qpbx-ar) with their flags once the PIN is checked. -->
+     the app sends each caller to "qpbx-<room id>@qpbx" (or @qpbx-ar, @qpbx-he) with their flags once the PIN is checked. -->
 <configuration name="conference.conf" description="Conference rooms">
   <caller-controls>
     <group name="qpbx">
@@ -9,8 +9,7 @@
   </caller-controls>
   <profiles>
 {# One profile per language of the voice prompts (QPBX.Telephony.Voice), otherwise the same. #}
-{% for profile in [
-        {
+{% set english = {
           'name': 'qpbx',
           'alone': 'conference/conf-alone.wav',
           'muted': 'conference/conf-muted.wav',
@@ -20,19 +19,20 @@
           'now_unlocked': 'conference/conf-is-unlocked.wav',
           'removed': 'conference/conf-kicked.wav',
           'starts_shortly': 'conference/conf-conference_will_start_shortly.wav'
-        },
-        {
-          'name': 'qpbx-ar',
-          'alone': '/usr/share/qpbx/sounds/ar/conf_alone.wav',
-          'muted': '/usr/share/qpbx/sounds/ar/conf_muted.wav',
-          'unmuted': '/usr/share/qpbx/sounds/ar/conf_unmuted.wav',
-          'now_locked': '/usr/share/qpbx/sounds/ar/conf_now_locked.wav',
-          'locked': '/usr/share/qpbx/sounds/ar/conf_locked.wav',
-          'now_unlocked': '/usr/share/qpbx/sounds/ar/conf_now_unlocked.wav',
-          'removed': '/usr/share/qpbx/sounds/ar/conf_removed.wav',
-          'starts_shortly': '/usr/share/qpbx/sounds/ar/conf_starts_shortly.wav'
-        }
-      ] %}
+        } %}
+{% macro own(lang, file) %}/usr/share/qpbx/sounds/{{ lang }}/conf_{{ file }}.wav{% endmacro %}
+{% for lang in ['en', 'ar', 'he'] %}
+{% set profile = english if lang == 'en' else {
+          'name': 'qpbx-' ~ lang,
+          'alone': own(lang, 'alone'),
+          'muted': own(lang, 'muted'),
+          'unmuted': own(lang, 'unmuted'),
+          'now_locked': own(lang, 'now_locked'),
+          'locked': own(lang, 'locked'),
+          'now_unlocked': own(lang, 'now_unlocked'),
+          'removed': own(lang, 'removed'),
+          'starts_shortly': own(lang, 'starts_shortly')
+        } %}
     <profile name="{{ profile.name }}">
       <param name="rate" value="16000"/>
       <param name="interval" value="20"/>

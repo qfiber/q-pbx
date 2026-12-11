@@ -12,6 +12,8 @@ defmodule QPBX.Core.Tenant do
     field :sip_domain, :string
     field :timezone, :string
     field :locale, :string, default: "en"
+    # What callers hear; nil: the `locale`.
+    field :voice_language, :string
     field :limit_overrides, :map, default: %{}
     # nil: the plan's usage thresholds.
     field :usage_thresholds, {:array, :integer}
@@ -35,6 +37,7 @@ defmodule QPBX.Core.Tenant do
       :slug,
       :timezone,
       :locale,
+      :voice_language,
       :plan_id,
       :limit_overrides,
       :usage_thresholds
@@ -48,6 +51,7 @@ defmodule QPBX.Core.Tenant do
     )
     |> validate_exclusion(:slug, @reserved, message: "is used by the platform; choose another")
     |> validate_inclusion(:locale, QPBX.Core.locales())
+    |> validate_inclusion(:voice_language, QPBX.Core.voice_languages())
     |> validate_change(:timezone, &validate_timezone/2)
     |> validate_change(:limit_overrides, &validate_overrides/2)
     |> slug_fixed_after_creation()

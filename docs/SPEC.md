@@ -635,7 +635,7 @@ The model is organized into Phoenix contexts; every table except the platform on
 
 | Context | Tables | Key fields and notes |
 | --- | --- | --- |
-| Platform | `plans`, `tenants`, `platform_admins`, `carriers`, `media_nodes` | Plan limits as typed columns plus a JSONB `features`; tenant has `sip_domain`, `timezone`, `locale`, `plan_id`, `limit_overrides` |
+| Platform | `plans`, `tenants`, `platform_admins`, `carriers`, `media_nodes` | Plan limits as typed columns plus a JSONB `features`; tenant has `sip_domain`, `timezone`, `locale`, `voice_language`, `plan_id`, `limit_overrides` |
 | Accounts | `users`, `user_roles`, `api_keys`, `audit_logs` | Role per tenant; API key stores hash, scopes, expiry, last used |
 | Telephony | `extensions`, `devices`, `sip_credentials`, `dids`, `trunks`, `outbound_routes`, `route_trunks`, `emergency_routes` | `devices` has `mac`, `model`, `template_id`, `push_platform, push_token`; `trunks` has `fax_mode` (t38, t38\_passthrough, g711) |
 | Routing | `ivrs`, `ivr_options`, `time_conditions`, `schedules`, `holidays`, `ring_groups`, `ring_group_members` | Each option and fallback uses `destination_type` + `destination_id` |

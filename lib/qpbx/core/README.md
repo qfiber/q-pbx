@@ -334,6 +334,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   traces are kept; nil there means 7 days, not unlimited) and `fax_pages_per_month` (fax pages
   sent; nil unlimited).
 - `locales/0`: language codes offered by the installation (`config :qpbx, :locales`).
+- `voice_languages/0`: language codes with voice prompts (`config :qpbx, :voice_languages`); a
+  tenant's `voice_language` is one of them, or nil for its `locale`.
 - `sip_base_domain/0`: tenant SIP domains are `<slug>.<base>` (`QPBX_SIP_BASE_DOMAIN` in prod).
 
 **Events emitted:** `QPBX.Events.SessionsRevoked` (whenever sessions end),

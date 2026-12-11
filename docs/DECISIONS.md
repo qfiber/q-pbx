@@ -2,6 +2,19 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-11: Hebrew and Arabic prompts with VoxCPM2, and a voice language of its own
+
+What: the Hebrew prompts are made with VoxCPM2 on our own machine, from the same reference voice as
+the others, and the Arabic ones again with it (English stays SILMA). Arabic phone prompts say رقم
+for a key ("اضغط أي رقم") and زر المربع for #; hundreds are two words ("ثلاث مئه"). A company's voice language is a setting apart from its portal's (`voice_language`;
+empty: the same).
+Why: Apache-2.0, and its Hebrew is clear word by word, which numbers and dates need; the owner
+found SILMA's Arabic flat beside it. The portal has
+no Hebrew, and what callers speak need not be what the admins read.
+Rejected: Chatterbox Multilingual V3 (the first full set was made with it: it says the r of 10, 12
+and 20 as an l, and no spelling cured it); SILMA (no Hebrew); offering Hebrew as a portal language
+only to get its voice.
+
 ## 2026-12-10: The voice prompts are made with SILMA TTS
 
 What: #12, D-8. The English and the Arabic prompts are made with one AI voice, SILMA TTS v1, run on

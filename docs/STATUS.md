@@ -1,7 +1,7 @@
 # Status
 
 **Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03, the two weeks running. Phases 1 to 3 done.
-**Last updated:** 2026-12-10
+**Last updated:** 2026-12-11
 
 ## Phase 1 goal
 
@@ -1793,7 +1793,17 @@ Open work is tracked on GitHub: issues, milestones and the project board
   recordings in `packaging/sounds/files/`, one AI voice (DECISIONS 2026-12-10), replace FreeSWITCH's
   "Callie" in `qpbx-sounds` 2.0.0. Every prompt, number and date a caller hears follows the company's
   language (`Telephony.Voice`); Arabic is on (`config :qpbx, :voice_languages`). Lab, real calls:
-  `arabic-prompts.py` 9/9, `queue-announce.py` (English) 13/13.
+  `voice-prompts.py` (then `arabic-prompts.py`) 9/9, `queue-announce.py` (English) 13/13.
+- Later: NovaDialer woken through UnifiedPush, by a pull request to them (#47; announced in their issue 19).
+- Hebrew voice prompts (2026-12-11): a company's callers can hear another language than
+  its portal's (`tenants.voice_language`, on the platform's tenant page and in the API; empty: the
+  same), and `Telephony.Voice` has Hebrew's numbers, dates and conference profile. The 268
+  recordings (VoxCPM2) are in `packaging/sounds/files/he/`, each understood by speech recognition
+  on its own; the Arabic ones were made again with VoxCPM2 (a livelier voice; "اضغط أي رقم",
+  "زر المربع", hundreds in two words). The owner approved both. Lab, real calls: `voice-prompts.py` 9/9 in Hebrew (four runs) and
+  in Arabic; it now matches a prompt after a key press by its last fifth and leaves out the last
+  0.1 s of the others (the new prompts start and end tight; known: the conference's wait message
+  was missed in 2 of about 10 runs, not reproduced).
 - FreeSWITCH 1.11.5 with sofia-sip 1.13.20 (2026-12-11), a security release; SRTP now comes from
   Debian's libsrtp2. The fixes that reach us are sofia-sip's reading of multipart SIP bodies and calls whose memory grew until
   they ended. Lab: the whole call suite 67/67 with faxes, encrypted audio both ways

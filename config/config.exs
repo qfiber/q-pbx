@@ -31,8 +31,12 @@ config :qpbx, :locales, [
 ]
 
 # Languages the qpbx-sounds package has voice prompts in (QPBX.Telephony.Voice); callers of a
-# company in another language hear English.
-config :qpbx, :voice_languages, ["en", "ar"]
+# company in another language hear English. Not tied to the portal's languages above.
+config :qpbx, :voice_languages, [
+  %{code: "en", name: "English"},
+  %{code: "ar", name: "العربية"},
+  %{code: "he", name: "עברית"}
+]
 
 # Bundled IANA data (no network updates on the server); tenant time zones need it.
 config :elixir, :time_zone_database, Tz.TimeZoneDatabase

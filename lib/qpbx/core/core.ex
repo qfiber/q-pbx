@@ -421,6 +421,10 @@ defmodule QPBX.Core do
   @doc "Language codes the installation offers (config `:qpbx, :locales`)."
   def locales, do: Enum.map(Application.fetch_env!(:qpbx, :locales), & &1.code)
 
+  @doc "Language codes with voice prompts (config `:qpbx, :voice_languages`)."
+  def voice_languages,
+    do: Enum.map(Application.fetch_env!(:qpbx, :voice_languages), & &1.code)
+
   def sip_base_domain, do: Application.fetch_env!(:qpbx, :sip_base_domain)
 
   ## Accounts

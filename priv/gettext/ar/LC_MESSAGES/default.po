@@ -70,7 +70,7 @@ msgstr "إنشاء مؤسسة"
 #: lib/qpbx/web/live/account/alerts_parts.ex:267
 #: lib/qpbx/web/live/account/notifications_live.ex:227
 #: lib/qpbx/web/live/platform/admins_live.ex:167
-#: lib/qpbx/web/live/platform/tenant_live.ex:332
+#: lib/qpbx/web/live/platform/tenant_live.ex:341
 #: lib/qpbx/web/live/platform/tenants_live.ex:149
 #: lib/qpbx/web/live/tenant/mailbox_live.ex:120
 #: lib/qpbx/web/live/tenant/users_live.ex:269
@@ -199,8 +199,8 @@ msgstr "جوال"
 #: lib/qpbx/web/live/platform/admins_live.ex:98
 #: lib/qpbx/web/live/platform/admins_live.ex:166
 #: lib/qpbx/web/live/platform/plans_live.ex:167
-#: lib/qpbx/web/live/platform/tenant_live.ex:264
-#: lib/qpbx/web/live/platform/tenant_live.ex:328
+#: lib/qpbx/web/live/platform/tenant_live.ex:273
+#: lib/qpbx/web/live/platform/tenant_live.ex:337
 #: lib/qpbx/web/live/platform/tenants_live.ex:145
 #: lib/qpbx/web/live/platform/trunks_live.ex:119
 #: lib/qpbx/web/live/platform/trunks_live.ex:154
@@ -379,13 +379,13 @@ msgstr "حدث خطأ ما!"
 msgid "Organization %{name} created. A setup link was emailed to %{email}."
 msgstr "تم إنشاء المؤسسة %{name}. أُرسل رابط الإعداد إلى %{email}."
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:373
+#: lib/qpbx/web/live/platform/tenant_live.ex:382
 #: lib/qpbx/web/live/tenant/users_live.ex:293
 #, elixir-autogen, elixir-format
 msgid "Organization admin"
 msgstr "مسؤول المؤسسة"
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:374
+#: lib/qpbx/web/live/platform/tenant_live.ex:383
 #: lib/qpbx/web/live/tenant/users_live.ex:292
 #, elixir-autogen, elixir-format
 msgid "Organization user"
@@ -441,8 +441,8 @@ msgid "Two-factor authentication is on."
 msgstr "المصادقة الثنائية مفعّلة."
 
 #: lib/qpbx/web/live/platform/plans_live.ex:240
-#: lib/qpbx/web/live/platform/tenant_live.ex:370
-#: lib/qpbx/web/live/platform/tenant_live.ex:371
+#: lib/qpbx/web/live/platform/tenant_live.ex:379
+#: lib/qpbx/web/live/platform/tenant_live.ex:380
 #, elixir-autogen, elixir-format
 msgid "Unlimited"
 msgstr "غير محدود"
@@ -484,7 +484,7 @@ msgstr "تمت إزالة %{cidr}."
 #: lib/qpbx/web/live/platform/firewall_live.ex:176
 #: lib/qpbx/web/live/platform/numbering_live.ex:195
 #: lib/qpbx/web/live/platform/numbering_live.ex:256
-#: lib/qpbx/web/live/platform/tenant_live.ex:336
+#: lib/qpbx/web/live/platform/tenant_live.ex:345
 #: lib/qpbx/web/live/tenant/holidays_live.ex:72
 #: lib/qpbx/web/live/tenant/office_ips_live.ex:112
 #, elixir-autogen, elixir-format
@@ -1441,7 +1441,7 @@ msgstr "مستخدم SIP"
 #: lib/qpbx/web/live/platform/settings_parts.ex:156
 #: lib/qpbx/web/live/platform/settings_parts.ex:201
 #: lib/qpbx/web/live/platform/settings_parts.ex:267
-#: lib/qpbx/web/live/platform/tenant_live.ex:258
+#: lib/qpbx/web/live/platform/tenant_live.ex:267
 #: lib/qpbx/web/live/platform/trunks_live.ex:280
 #: lib/qpbx/web/live/tenant/conferences_live.ex:225
 #: lib/qpbx/web/live/tenant/device_push_parts.ex:43
@@ -2291,7 +2291,7 @@ msgstr "المكالمات الأخيرة"
 msgid "Remove %{email}? They can no longer sign in."
 msgstr "إزالة %{email}؟ لن يتمكن من تسجيل الدخول بعد ذلك."
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:268
+#: lib/qpbx/web/live/platform/tenant_live.ex:277
 #: lib/qpbx/web/live/tenant/users_live.ex:179
 #: lib/qpbx/web/live/tenant/users_live.ex:273
 #, elixir-autogen, elixir-format
@@ -2314,7 +2314,7 @@ msgid "The organization needs at least one admin."
 msgstr "تحتاج المؤسسة إلى مسؤول واحد على الأقل."
 
 #: lib/qpbx/web/components/layouts/nav.ex:186
-#: lib/qpbx/web/live/platform/tenant_live.ex:262
+#: lib/qpbx/web/live/platform/tenant_live.ex:271
 #: lib/qpbx/web/live/tenant/home_live.ex:233
 #: lib/qpbx/web/live/tenant/users_live.ex:14
 #: lib/qpbx/web/live/tenant/users_live.ex:154
@@ -2343,7 +2343,7 @@ msgstr "تم إرسال رابط إعداد إلى %{email}."
 msgid "Add a platform admin"
 msgstr "إضافة مسؤول منصة"
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:323
+#: lib/qpbx/web/live/platform/tenant_live.ex:332
 #, elixir-autogen, elixir-format
 msgid "Add an organization admin"
 msgstr "إضافة مسؤول مؤسسة"
@@ -2374,13 +2374,13 @@ msgstr "كل تغيير قام به الأشخاص أو النظام، الأح�
 msgid "Every change to your organization's settings, newest first."
 msgstr "كل تغيير على إعدادات مؤسستك، الأحدث أولًا."
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:241
+#: lib/qpbx/web/live/platform/tenant_live.ex:250
 #, elixir-autogen, elixir-format
 msgid "Leave a field empty to use the plan's value (shown as the hint). 0 means none allowed."
 msgstr "اترك الحقل فارغًا لاستخدام قيمة الخطة (الظاهرة كتلميح). القيمة 0 تعني عدم السماح."
 
 #: lib/qpbx/web/live/platform/admins_live.ex:142
-#: lib/qpbx/web/live/platform/tenant_live.ex:304
+#: lib/qpbx/web/live/platform/tenant_live.ex:313
 #: lib/qpbx/web/live/tenant/users_live.ex:219
 #: lib/qpbx/web/live/tenant/users_live.ex:228
 #, elixir-autogen, elixir-format
@@ -2411,21 +2411,21 @@ msgid "Platform admins"
 msgstr "مسؤولو المنصة"
 
 #: lib/qpbx/web/live/platform/admins_live.ex:136
-#: lib/qpbx/web/live/platform/tenant_live.ex:298
+#: lib/qpbx/web/live/platform/tenant_live.ex:307
 #: lib/qpbx/web/live/tenant/users_live.ex:221
 #, elixir-autogen, elixir-format
 msgid "Send %{email} a new setup link? It lets them choose a new password and authenticator."
 msgstr "إرسال رابط إعداد جديد إلى %{email}؟ يتيح له اختيار كلمة مرور وتطبيق مصادقة جديدين."
 
 #: lib/qpbx/web/live/platform/admins_live.ex:151
-#: lib/qpbx/web/live/platform/tenant_live.ex:313
+#: lib/qpbx/web/live/platform/tenant_live.ex:322
 #: lib/qpbx/web/live/tenant/users_live.ex:239
 #, elixir-autogen, elixir-format
 msgid "Sign %{email} out everywhere?"
 msgstr "تسجيل خروج %{email} من كل مكان؟"
 
 #: lib/qpbx/web/live/platform/admins_live.ex:154
-#: lib/qpbx/web/live/platform/tenant_live.ex:316
+#: lib/qpbx/web/live/platform/tenant_live.ex:325
 #: lib/qpbx/web/live/tenant/users_live.ex:238
 #: lib/qpbx/web/live/tenant/users_live.ex:242
 #, elixir-autogen, elixir-format
@@ -3176,7 +3176,7 @@ msgstr "إلى"
 msgid "Usage alerts at (% of the monthly outbound minutes)"
 msgstr "تنبيهات الاستخدام عند (% من الدقائق الصادرة الشهرية)"
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:225
+#: lib/qpbx/web/live/platform/tenant_live.ex:234
 #, elixir-autogen, elixir-format
 msgid "Usage alerts at (%); empty: the plan's"
 msgstr "تنبيهات الاستخدام عند (%)؛ فارغ: قيم الخطة"
@@ -3726,7 +3726,7 @@ msgstr "في الساعة"
 msgid "Per month"
 msgstr "في الشهر"
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:216
+#: lib/qpbx/web/live/platform/tenant_live.ex:225
 #, elixir-autogen, elixir-format
 msgid "Percentages of the monthly outbound minutes. Empty: the plan's."
 msgstr "نسب مئوية من الدقائق الصادرة الشهرية. فارغ: قيم الخطة."
@@ -3749,14 +3749,14 @@ msgid "Storage"
 msgstr "التخزين"
 
 #: lib/qpbx/web/live/platform/admins_live.ex:163
-#: lib/qpbx/web/live/platform/tenant_live.ex:325
+#: lib/qpbx/web/live/platform/tenant_live.ex:334
 #: lib/qpbx/web/live/platform/tenants_live.ex:142
 #: lib/qpbx/web/live/tenant/users_live.ex:265
 #, elixir-autogen, elixir-format
 msgid "They get an email with a link to choose a password and set up 2FA."
 msgstr "يصلهم بريد إلكتروني برابط لاختيار كلمة مرور وإعداد المصادقة الثنائية."
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:214
+#: lib/qpbx/web/live/platform/tenant_live.ex:223
 #, elixir-autogen, elixir-format
 msgid "Usage alerts"
 msgstr "تنبيهات الاستخدام"
@@ -5440,7 +5440,7 @@ msgstr "لا توجد قوائم رد آلي بعد."
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:357
 #, elixir-autogen, elixir-format
 msgid "No key pressed"
-msgstr "لم يُضغط أي مفتاح"
+msgstr "لم يُضغط أي رقم"
 
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:241
 #, elixir-autogen, elixir-format
@@ -5753,7 +5753,7 @@ msgid "Change password"
 msgstr "تغيير كلمة المرور"
 
 #: lib/qpbx/web/live/platform/admins_live.ex:120
-#: lib/qpbx/web/live/platform/tenant_live.ex:282
+#: lib/qpbx/web/live/platform/tenant_live.ex:291
 #: lib/qpbx/web/live/tenant/users_live.ex:204
 #, elixir-autogen, elixir-format
 msgid "Clear the 2FA of %{email}? They set it up again at their next sign-in, and their sessions end."
@@ -5846,8 +5846,8 @@ msgstr "الملف الشخصي"
 
 #: lib/qpbx/web/live/platform/admins_live.ex:118
 #: lib/qpbx/web/live/platform/admins_live.ex:126
-#: lib/qpbx/web/live/platform/tenant_live.ex:280
-#: lib/qpbx/web/live/platform/tenant_live.ex:288
+#: lib/qpbx/web/live/platform/tenant_live.ex:289
+#: lib/qpbx/web/live/platform/tenant_live.ex:297
 #: lib/qpbx/web/live/tenant/users_live.ex:202
 #: lib/qpbx/web/live/tenant/users_live.ex:210
 #, elixir-autogen, elixir-format
@@ -8086,22 +8086,22 @@ msgstr "مرفوض: لن تتمكّن بعدها من فتح صفحات الإد
 msgid "%{name} deleted, with %{count} stored files."
 msgstr "حُذفت %{name} مع %{count} من الملفات المخزّنة."
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:356
+#: lib/qpbx/web/live/platform/tenant_live.ex:365
 #, elixir-autogen, elixir-format
 msgid "Organization address name"
 msgstr "اسم عنوان المؤسسة"
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:361
+#: lib/qpbx/web/live/platform/tenant_live.ex:370
 #, elixir-autogen, elixir-format
 msgid "Delete for good"
 msgstr "حذف نهائي"
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:343
+#: lib/qpbx/web/live/platform/tenant_live.ex:352
 #, elixir-autogen, elixir-format
 msgid "Delete this organization"
 msgstr "حذف هذه المؤسسة"
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:346
+#: lib/qpbx/web/live/platform/tenant_live.ex:355
 #, elixir-autogen, elixir-format
 msgid "Removes its users, extensions, settings, recordings, voicemail and faxes for good. Its numbers go back to the platform, unassigned. Type %{slug} to confirm."
 msgstr "يحذف مستخدميها وتحويلاتها وإعداداتها وتسجيلاتها وبريدها الصوتي وفاكساتها نهائيًا. تعود أرقامها إلى المنصّة غير مخصّصة. اكتب %{slug} للتأكيد."
@@ -9983,3 +9983,13 @@ msgstr "يرسل بالبريد الإلكتروني لـ %{senders}"
 #, elixir-autogen, elixir-format
 msgid "Recordings that come with Q-PBX."
 msgstr "تسجيلات مرفقة مع Q-PBX."
+
+#: lib/qpbx/web/live/platform/tenant_live.ex:214
+#, elixir-autogen, elixir-format
+msgid "Same as the language"
+msgstr "مثل اللغة"
+
+#: lib/qpbx/web/live/platform/tenant_live.ex:213
+#, elixir-autogen, elixir-format
+msgid "Voice language (what callers hear)"
+msgstr "لغة الصوت (ما يسمعه المتصلون)"

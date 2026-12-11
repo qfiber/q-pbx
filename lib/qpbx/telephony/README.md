@@ -519,16 +519,19 @@ mailbox's counts publishes `VoicemailChanged` (voicemail lights); a new message 
 come from the `qpbx-sounds` package (our own, `packaging/sounds/files/`; the English ones keep
 FreeSWITCH's file names and folder, `sound_prefix`).
 
-**The language of the prompts (`Voice`, #12):** callers hear the tenant's `locale` when it is in
-`config :qpbx, :voice_languages` (the languages the package has recordings in), else
-English. The flows name prompts by their English path and use `{:number, n}`,
-`{:received, at, time_zone}`, `{:messages, counts}` and `{:standing, standing}` where a sentence is
-built differently in each language; `Call.Steps` turns them into FreeSWITCH applications with
-`Voice.apps/2` and `prompt/2`, the only place that knows the language. Arabic recordings have
-their own names, in `/usr/share/qpbx/sounds/ar/8000/`; its numbers (`Voice.number/1`: 145 is 100,
-"and 5", "and 40") and dates (`date_time/3`; a day, an hour and a minute are whole recordings, in the case Arabic
-says them in) are put together there, as FreeSWITCH's `say` knows no Arabic. A new prompt needs a line in `Voice` and a recording (`voice_test.exs` fails without the
-line). FreeSWITCH's own recording of a call misses what is said while the phone still sends a key
+**The language of the prompts (`Voice`, #12):** callers hear the tenant's `voice_language`, or its
+`locale` when that is empty, when it is in `config :qpbx, :voice_languages` (the languages the
+package has recordings in: English, Arabic, Hebrew), else English. The flows name prompts by their
+English path and use `{:number, n}`, `{:received, at, time_zone}`, `{:messages, counts}` and
+`{:standing, standing}` where a sentence is built differently in each language; `Call.Steps` turns
+them into FreeSWITCH applications with `Voice.apps/2` and `prompt/2`, the only place that knows the
+language. Arabic and Hebrew recordings have their own names, the same in both, in
+`/usr/share/qpbx/sounds/<ar|he>/8000/`; their numbers (`Voice.number/2`: 145 is 100, "and 5",
+"and 40" in Arabic; 100, 40, "and 5" in Hebrew) and dates (`date_time/4`; a day, an hour and a
+minute are whole recordings, in the form the language says them in; Arabic ends with am or pm,
+Hebrew with the part of the day) are put together there, as FreeSWITCH's `say` knows neither.
+A new prompt needs a line in `Voice` and a recording in each (`voice_test.exs` fails without
+them). FreeSWITCH's own recording of a call misses what is said while the phone still sends a key
 tone; the caller hears it.
 
 **Call records (`Cdrs`, `CdrImporter`, 2-8; the tenant admins' search in `Cdrs.Search`):** FreeSWITCH writes every leg as JSON into the

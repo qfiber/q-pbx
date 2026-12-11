@@ -59,11 +59,12 @@ defmodule QPBX.Web.Api.ResourcesTest do
         slug: "newco#{unique()}",
         timezone: "Asia/Jerusalem",
         locale: "ar",
+        voice_language: "he",
         plan_id: plan.id,
         admin: %{name: "Boss", email: "boss#{unique()}@x.test"}
       }
 
-      assert {201, %{"data" => %{"id" => id, "locale" => "ar"}}} =
+      assert {201, %{"data" => %{"id" => id, "locale" => "ar", "voice_language" => "he"}}} =
                api(k, :post, "/v1/tenants", body)
 
       assert_enqueued(worker: QPBX.Notify.SetupLinkEmail)

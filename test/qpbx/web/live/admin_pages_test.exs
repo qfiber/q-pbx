@@ -35,6 +35,14 @@ defmodule QPBX.Web.AdminPagesTest do
       t = Core.get_tenant!(t.id)
       assert t.name == "Renamed" and t.plan_id == big.id
       assert Core.effective_limits(t)[:max_extensions] == 7
+      assert t.voice_language == nil
+
+      # What callers hear, apart from the portal's language; empty: the same again.
+      for {picked, saved} <- [{"he", "he"}, {"", nil}] do
+        view |> form("#tenant-form", tenant: %{voice_language: picked}) |> render_submit()
+        assert Core.get_tenant!(t.id).voice_language == saved
+      end
+
       # Clearing the field goes back to the plan's value.
       view |> form("#tenant-form", tenant: %{override_max_extensions: ""}) |> render_submit()
       assert Core.effective_limits(Core.get_tenant!(t.id))[:max_extensions] == 50

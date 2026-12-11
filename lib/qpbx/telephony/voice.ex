@@ -1,7 +1,8 @@
 defmodule QPBX.Telephony.Voice do
   @moduledoc """
-  What Q-PBX says on a call, in the company's language (its `locale`, when the `qpbx-sounds`
-  package has recordings in it: `config :qpbx, :voice_languages`; English otherwise).
+  What Q-PBX says on a call, in the company's voice language (its `voice_language`, or its
+  `locale` when that is not set), when the `qpbx-sounds` package has recordings in it
+  (`config :qpbx, :voice_languages`); English otherwise.
 
   The flows build their applications with the English prompts' paths, and with these where a
   sentence is built differently in each language; `apps/2` turns both into what FreeSWITCH runs,
@@ -12,90 +13,95 @@ defmodule QPBX.Telephony.Voice do
     * `{:messages, [{n, "new" | "saved"}]}`: how many messages a mailbox has;
     * `{:standing, {position, wait_ms | nil}}`: a queue caller's place and estimated wait.
 
-  Arabic is written as Arabic, not translated word for word: its recordings have their own names,
-  one folder (`ar/8000/`), and numbers follow a phrase so that no word changes with them.
-  FreeSWITCH's `say` knows no Arabic: numbers and dates are put together here.
+  Arabic and Hebrew are written as themselves, not translated word for word: their recordings
+  have names of their own, the same in both, in one folder each (`ar/8000/`, `he/8000/`), and
+  numbers follow a phrase so that no word changes with them. FreeSWITCH's `say` knows neither:
+  numbers and dates are put together here.
   """
   alias QPBX.Telephony.VoicemailFlow
 
   @sounds "/usr/share/qpbx/sounds"
 
-  # English prompts (or several said together) and the Arabic recording that says the same.
-  @arabic Map.merge(
-            %{
-              "ivr/ivr-thank_you_for_calling.wav" => "thank_you_for_calling",
-              "ivr/ivr-thank_you.wav" => "thank_you",
-              "ivr/ivr-one_moment_please.wav" => "one_moment_please",
-              "ivr/ivr-please_hold_while_party_contacted.wav" => "hold_while_contacted",
-              "ivr/ivr-hold_connect_call.wav" => "hold_connect_call",
-              "ivr/ivr-stay_on_line_call_answered_momentarily.wav" => "stay_on_line",
-              "ivr/ivr-thank_you_for_holding.wav" => "thank_you_for_holding",
-              "ivr/ivr-longer_than_usual_hold_times.wav" => "longer_hold_times",
-              "ivr/ivr-call_being_transferred.wav" => "call_being_transferred",
-              "ivr/ivr-enter_ext.wav" => "enter_ext",
-              "ivr/ivr-please_enter_extension_followed_by_pound.wav" => "enter_your_ext",
-              "ivr/ivr-that_was_an_invalid_entry.wav" => "invalid_entry",
-              "ivr/ivr-invalid_extension_try_again.wav" => "invalid_extension",
-              "ivr/ivr-please_try_again.wav" => "try_again",
-              "ivr/ivr-to_repeat_these_options.wav" => "repeat_options",
-              "ivr/ivr-to_return_to_previous_menu.wav" => "previous_menu",
-              "ivr/ivr-for_other_options.wav" => "other_options",
-              "ivr/ivr-im_sorry.wav" => "sorry",
-              "ivr/ivr-not_have_permission.wav" => "not_have_permission",
-              "ivr/ivr-no_route_destination.wav" => "no_route",
-              "ivr/ivr-this_feature.wav!voicemail/vm-not_available.wav" =>
-                "feature_not_available",
-              "ivr/ivr-enabled.wav" => "enabled",
-              "ivr/ivr-disabled.wav" => "disabled",
-              "ivr/ivr-echo_your_audio_back.wav" => "echo_test",
-              "ivr/ivr-you_are_now_logged_in.wav" => "logged_in",
-              "ivr/ivr-you_are_now_logged_out.wav" => "logged_out",
-              "conference/conf-enter_conf_pin.wav" => "conf_enter_pin",
-              "conference/conf-bad-pin.wav" => "conf_bad_pin",
-              "voicemail/vm-goodbye.wav" => "goodbye",
-              "voicemail/vm-person.wav" => "vm_person",
-              "voicemail/vm-not_available.wav" => "vm_not_available",
-              "voicemail/vm-record_message.wav" => "vm_record_message",
-              "voicemail/vm-not_available_no_voicemail.wav" => "vm_no_voicemail",
-              # The Arabic one already ends "then press pound".
-              "voicemail/vm-enter_pass.wav!digits/pound.wav" => "vm_enter_pin",
-              "voicemail/vm-fail_auth.wav" => "vm_bad_pin",
-              "voicemail/vm-listen_new.wav" => "vm_listen_new",
-              "voicemail/vm-listen_saved.wav" => "vm_listen_saved",
-              "voicemail/vm-advanced.wav" => "vm_options",
-              "voicemail/vm-to_exit.wav" => "vm_exit",
-              "voicemail/vm-press.wav" => "vm_press",
-              "voicemail/vm-no_more_messages.wav" => "vm_no_more_messages",
-              "voicemail/vm-message_number.wav" => "vm_message_number",
-              "voicemail/vm-received.wav" => "vm_received",
-              "voicemail/vm-message_from.wav" => "vm_from",
-              "voicemail/vm-delete_message.wav" => "vm_delete",
-              "voicemail/vm-save_message.wav" => "vm_save",
-              "voicemail/vm-repeat_message.wav" => "vm_repeat",
-              "voicemail/vm-play_next_message.wav" => "vm_next",
-              "voicemail/vm-deleted.wav" => "vm_deleted",
-              "voicemail/vm-saved.wav" => "vm_saved",
-              "voicemail/vm-to_record_greeting.wav" => "vm_record_greeting_option",
-              "voicemail/vm-change_password.wav" => "vm_change_pin",
-              "voicemail/vm-main_menu.wav" => "vm_main_menu",
-              "voicemail/vm-record_greeting.wav" => "vm_record_greeting",
-              "voicemail/vm-listen_to_recording.wav" => "vm_listen_recording",
-              "voicemail/vm-save_recording.wav" => "vm_save_recording",
-              "voicemail/vm-rerecord.wav" => "vm_rerecord",
-              "voicemail/vm-greeting.wav!voicemail/vm-saved.wav" => "vm_greeting_saved",
-              "voicemail/vm-abort.wav" => "vm_greeting_failed",
-              "voicemail/vm-enter_new_pin.wav" => "vm_new_pin",
-              "voicemail/vm-password_has_been_changed.wav" => "vm_pin_changed",
-              "voicemail/vm-password_not_valid.wav" => "vm_pin_not_changed",
-              "digits/pound.wav" => "key-pound"
-            },
-            Map.new(0..9, &{"digits/#{&1}.wav", "n-#{&1}"})
-          )
-  @english Map.keys(@arabic)
+  # The languages with recordings of their own names.
+  @own ~w(ar he)
+
+  # English prompts (or several said together) and the recording in those that says the same.
+  @names Map.merge(
+           %{
+             "ivr/ivr-thank_you_for_calling.wav" => "thank_you_for_calling",
+             "ivr/ivr-thank_you.wav" => "thank_you",
+             "ivr/ivr-one_moment_please.wav" => "one_moment_please",
+             "ivr/ivr-please_hold_while_party_contacted.wav" => "hold_while_contacted",
+             "ivr/ivr-hold_connect_call.wav" => "hold_connect_call",
+             "ivr/ivr-stay_on_line_call_answered_momentarily.wav" => "stay_on_line",
+             "ivr/ivr-thank_you_for_holding.wav" => "thank_you_for_holding",
+             "ivr/ivr-longer_than_usual_hold_times.wav" => "longer_hold_times",
+             "ivr/ivr-call_being_transferred.wav" => "call_being_transferred",
+             "ivr/ivr-enter_ext.wav" => "enter_ext",
+             "ivr/ivr-please_enter_extension_followed_by_pound.wav" => "enter_your_ext",
+             "ivr/ivr-that_was_an_invalid_entry.wav" => "invalid_entry",
+             "ivr/ivr-invalid_extension_try_again.wav" => "invalid_extension",
+             "ivr/ivr-please_try_again.wav" => "try_again",
+             "ivr/ivr-to_repeat_these_options.wav" => "repeat_options",
+             "ivr/ivr-to_return_to_previous_menu.wav" => "previous_menu",
+             "ivr/ivr-for_other_options.wav" => "other_options",
+             "ivr/ivr-im_sorry.wav" => "sorry",
+             "ivr/ivr-not_have_permission.wav" => "not_have_permission",
+             "ivr/ivr-no_route_destination.wav" => "no_route",
+             "ivr/ivr-this_feature.wav!voicemail/vm-not_available.wav" => "feature_not_available",
+             "ivr/ivr-enabled.wav" => "enabled",
+             "ivr/ivr-disabled.wav" => "disabled",
+             "ivr/ivr-echo_your_audio_back.wav" => "echo_test",
+             "ivr/ivr-you_are_now_logged_in.wav" => "logged_in",
+             "ivr/ivr-you_are_now_logged_out.wav" => "logged_out",
+             "conference/conf-enter_conf_pin.wav" => "conf_enter_pin",
+             "conference/conf-bad-pin.wav" => "conf_bad_pin",
+             "voicemail/vm-goodbye.wav" => "goodbye",
+             "voicemail/vm-person.wav" => "vm_person",
+             "voicemail/vm-not_available.wav" => "vm_not_available",
+             "voicemail/vm-record_message.wav" => "vm_record_message",
+             "voicemail/vm-not_available_no_voicemail.wav" => "vm_no_voicemail",
+             # These already end "then press pound".
+             "voicemail/vm-enter_pass.wav!digits/pound.wav" => "vm_enter_pin",
+             "voicemail/vm-fail_auth.wav" => "vm_bad_pin",
+             "voicemail/vm-listen_new.wav" => "vm_listen_new",
+             "voicemail/vm-listen_saved.wav" => "vm_listen_saved",
+             "voicemail/vm-advanced.wav" => "vm_options",
+             "voicemail/vm-to_exit.wav" => "vm_exit",
+             "voicemail/vm-press.wav" => "vm_press",
+             "voicemail/vm-no_more_messages.wav" => "vm_no_more_messages",
+             "voicemail/vm-message_number.wav" => "vm_message_number",
+             "voicemail/vm-received.wav" => "vm_received",
+             "voicemail/vm-message_from.wav" => "vm_from",
+             "voicemail/vm-delete_message.wav" => "vm_delete",
+             "voicemail/vm-save_message.wav" => "vm_save",
+             "voicemail/vm-repeat_message.wav" => "vm_repeat",
+             "voicemail/vm-play_next_message.wav" => "vm_next",
+             "voicemail/vm-deleted.wav" => "vm_deleted",
+             "voicemail/vm-saved.wav" => "vm_saved",
+             "voicemail/vm-to_record_greeting.wav" => "vm_record_greeting_option",
+             "voicemail/vm-change_password.wav" => "vm_change_pin",
+             "voicemail/vm-main_menu.wav" => "vm_main_menu",
+             "voicemail/vm-record_greeting.wav" => "vm_record_greeting",
+             "voicemail/vm-listen_to_recording.wav" => "vm_listen_recording",
+             "voicemail/vm-save_recording.wav" => "vm_save_recording",
+             "voicemail/vm-rerecord.wav" => "vm_rerecord",
+             "voicemail/vm-greeting.wav!voicemail/vm-saved.wav" => "vm_greeting_saved",
+             "voicemail/vm-abort.wav" => "vm_greeting_failed",
+             "voicemail/vm-enter_new_pin.wav" => "vm_new_pin",
+             "voicemail/vm-password_has_been_changed.wav" => "vm_pin_changed",
+             "voicemail/vm-password_not_valid.wav" => "vm_pin_not_changed",
+             "digits/pound.wav" => "key-pound"
+           },
+           Map.new(0..9, &{"digits/#{&1}.wav", "n-#{&1}"})
+         )
+  @english Map.keys(@names)
 
   @doc "The language a company's callers hear; `tenant`: its snapshot (`Cache.tenant/1`) or nil."
-  def language(%{tenant: %{locale: locale}}),
-    do: if(locale in Application.fetch_env!(:qpbx, :voice_languages), do: locale, else: "en")
+  def language(%{tenant: %{locale: locale} = tenant}) do
+    wanted = Map.get(tenant, :voice_language) || locale
+    if wanted in QPBX.Core.voice_languages(), do: wanted, else: "en"
+  end
 
   def language(_), do: "en"
 
@@ -104,7 +110,9 @@ defmodule QPBX.Telephony.Voice do
 
   @doc "A prompt (or several, `file_string://a!b`) in `language`; what has no recording stays."
   # The longest match wins, so prompts said together are found before their parts.
-  def prompt(text, "ar"), do: String.replace(text, @english, &arabic(@arabic[&1]))
+  def prompt(text, lang) when lang in @own,
+    do: String.replace(text, @english, &recording(@names[&1], lang))
+
   def prompt(text, _), do: text
 
   @doc "The installed file of an English prompt's path (\"ivr/ivr-x.wav\") in `language`."
@@ -114,31 +122,32 @@ defmodule QPBX.Telephony.Voice do
     Path.join([Path.dirname(path), "8000", Path.basename(path)])
   end
 
-  defp arabic(name), do: "#{@sounds}/ar/#{name}.wav"
+  defp recording(name, lang), do: "#{@sounds}/#{lang}/#{name}.wav"
 
-  ## Arabic
+  ## Arabic and Hebrew
 
-  defp app({:number, n}, "ar"), do: [play(number(n))]
+  defp app({:number, n}, lang) when lang in @own, do: [play(number(n, lang), lang)]
 
-  defp app({:messages, counts}, "ar"),
-    do: for({n, folder} <- counts, do: play(["vm_count_#{folder}" | number(n)]))
+  defp app({:messages, counts}, lang) when lang in @own,
+    do: for({n, folder} <- counts, do: play(["vm_count_#{folder}" | number(n, lang)], lang))
 
-  defp app({:received, at, tz}, "ar"), do: [play(date_time(at, tz, DateTime.utc_now()))]
+  defp app({:received, at, tz}, lang) when lang in @own,
+    do: [play(date_time(at, tz, DateTime.utc_now(), lang), lang)]
 
-  defp app({:standing, {position, wait}}, "ar") do
+  defp app({:standing, {position, wait}}, lang) when lang in @own do
     wait =
       cond do
         is_nil(wait) -> []
-        wait <= 60_000 -> [play(["queue_wait_under_minute"], 300)]
-        true -> [play(["queue_wait_minutes" | number(minutes(wait))], 300)]
+        wait <= 60_000 -> [play(["queue_wait_under_minute"], lang, 300)]
+        true -> [play(["queue_wait_minutes" | number(minutes(wait), lang)], lang, 300)]
       end
 
-    [play(["queue_position" | number(position)], 400) | wait]
+    [play(["queue_position" | number(position, lang)], lang, 400) | wait]
   end
 
-  # The room's own sounds: the profile's Arabic twin (conference.conf).
-  defp app({"conference", arg}, "ar"),
-    do: [{"conference", String.replace(arg, "@qpbx", "@qpbx-ar")}]
+  # The room's own sounds: the profile's twin in the language (conference.conf).
+  defp app({"conference", arg}, lang) when lang in @own,
+    do: [{"conference", String.replace(arg, "@qpbx", "@qpbx-#{lang}")}]
 
   ## English
 
@@ -198,31 +207,45 @@ defmodule QPBX.Telephony.Voice do
 
   defp minutes(ms), do: ceil(ms / 60_000)
 
-  ## Arabic numbers and dates, as the names of their recordings
+  ## Numbers and dates in those languages, as the names of their recordings
 
-  @doc "A number: hundreds, units, tens, the later ones with \"and\" (145: 100, and 5, and 40)."
+  @doc """
+  A number, its later parts with "and": in Arabic the units before the tens (145: 100, and 5,
+  and 40), in Hebrew "and" only before the last part (100, 40, and 5).
+  """
   # shortcut: from 1000 on the digits one by one, when something counts that far.
-  def number(n) when n > 999, do: for(d <- Integer.digits(n), do: "n-#{d}")
-  def number(n) when n < 20, do: ["n-#{n}"]
+  def number(n, _) when n > 999, do: for(d <- Integer.digits(n), do: "n-#{d}")
+  def number(n, _) when n < 20, do: ["n-#{n}"]
 
-  def number(n) do
+  def number(n, lang) do
     rest = rem(n, 100)
-    tens = if rest < 20, do: [rest], else: [rem(rest, 10), rest - rem(rest, 10)]
+    tens = if rest < 20, do: [rest], else: [rest - rem(rest, 10), rem(rest, 10)]
 
-    [first | more] = Enum.reject([n - rest | tens], &(&1 == 0))
-    ["n-#{first}" | Enum.map(more, &"and-#{&1}")]
+    parts =
+      Enum.reject([n - rest | if(lang == "ar", do: Enum.reverse(tens), else: tens)], &(&1 == 0))
+
+    and_from = if lang == "ar", do: 1, else: max(length(parts) - 1, 1)
+
+    for {part, i} <- Enum.with_index(parts),
+        do: if(i < and_from, do: "n-#{part}", else: "and-#{part}")
   end
 
   @doc "\"Monday, the third of March, at two and five minutes, in the evening\", in the time zone `tz`."
-  def date_time(at, tz, now) do
+  def date_time(at, tz, now, lang) do
     at = DateTime.shift_zone!(at, tz)
     today = now |> DateTime.shift_zone!(tz) |> DateTime.to_date()
 
     day(DateTime.to_date(at), today) ++
       ["hour-#{Integer.mod(at.hour - 1, 12) + 1}"] ++
-      if(at.minute == 0, do: [], else: ["min-#{at.minute}"]) ++
-      [if(at.hour < 12, do: "am", else: "pm")]
+      if(at.minute == 0, do: [], else: ["min-#{at.minute}"]) ++ [part_of_day(at.hour, lang)]
   end
+
+  defp part_of_day(hour, "ar"), do: if(hour < 12, do: "am", else: "pm")
+  defp part_of_day(hour, "he") when hour in 5..11, do: "morning"
+  defp part_of_day(12, "he"), do: "noon"
+  defp part_of_day(hour, "he") when hour in 13..17, do: "afternoon"
+  defp part_of_day(hour, "he") when hour in 18..21, do: "evening"
+  defp part_of_day(_, "he"), do: "night"
 
   defp day(date, today) do
     case Date.diff(today, date) do
@@ -242,8 +265,8 @@ defmodule QPBX.Telephony.Voice do
   end
 
   # Recordings said one after the other, after `silence` milliseconds.
-  defp play(names, silence \\ nil) do
-    files = Enum.map(names, &arabic/1)
+  defp play(names, lang, silence \\ nil) do
+    files = Enum.map(names, &recording(&1, lang))
     files = if silence, do: ["silence_stream://#{silence}" | files], else: files
     {"playback", VoicemailFlow.files(files)}
   end
