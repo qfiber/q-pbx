@@ -21,7 +21,6 @@ Q-PBX is a new, API-first, multi-tenant cloud PBX with full fax support, built o
 - WebRTC browser softphone.
 - A separate Q-PBX mobile app. Meow, qFiber's existing softphone, is the desktop and mobile app.
 - Country-specific regulatory logic. Each operator configures emergency routes, caller ID rules and compliance for their own country; Q-PBX only provides the generic tools to do it.
-- Arabic voice prompts (deferred; English prompts first).
 
 **Version 1.0 scope**
 
@@ -786,7 +785,7 @@ The order after 1.0 can change with what paying tenants ask for first. Direct AP
 
 **Not scheduled yet**
 
-- Arabic voice prompts (recorded or TTS).
+- ~~Arabic voice prompts (recorded or TTS).~~ Done 2026-12-11.
 - WebRTC browser softphone (asked for again 2026-12-03).
 - AWS-native deployment (Lambda, Fargate, RDS, Route 53, S3 together instead of servers),
   kept for later consideration (2026-12-03). Kamailio and FreeSWITCH need long-running processes,

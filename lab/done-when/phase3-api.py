@@ -192,7 +192,7 @@ try:
     vm_id = app(f'''
 s = %QPBX.Core.Scope{{kind: :tenant, tenant_id: "{S['tid_a']}"}}
 mb = QPBX.Telephony.mailbox(s, "{ext.get('id')}")
-{{:ok, m}} = QPBX.Telephony.Voicemail.store_system(mb, File.read!("/usr/share/qpbx/sounds/en/us/callie/voicemail/8000/vm-hello.wav"), %{{caller_number: "+972501111111", caller_name: "Lab", duration: 1, format: "wav"}})
+{{:ok, m}} = QPBX.Telephony.Voicemail.store_system(mb, File.read!("/usr/share/qpbx/sounds/en/us/callie/voicemail/8000/vm-goodbye.wav"), %{{caller_number: "+972501111111", caller_name: "Lab", duration: 1, format: "wav"}})
 IO.puts("JSON" <> Jason.encode!(%{{id: m.id}}))
 ''')["id"]
     status, _, raw = req("GET", f"/v1/voicemails?extension_id={ext.get('id')}", A)

@@ -92,7 +92,7 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 | `scripts/check_boundary_enforced.sh` | Proves a cross-boundary reference fails the build |
 | `cd fwd && go test ./...` | `qpbx-fwd` unit tests |
 | `fwd/integration_test.sh` | `qpbx-fwd` against real nftables in a Debian 13 container |
-| `packaging/app/build-in-container.sh` | App, `qpbx-fwd` and `qpbx-sounds` (English voice prompts) `.deb` packages into `out/` (Debian 13 image; downloads and compiled dependencies kept in the podman volume `qpbx-build-cache`, about 35 s warm; `QPBX_BUILD_CACHE=0` builds from nothing) |
+| `packaging/app/build-in-container.sh` | App, `qpbx-fwd` and `qpbx-sounds` (voice prompts in English and Arabic) `.deb` packages into `out/` (Debian 13 image; downloads and compiled dependencies kept in the podman volume `qpbx-build-cache`, about 35 s warm; `QPBX_BUILD_CACHE=0` builds from nothing) |
 | `packaging/release/build-bundle.sh <version> [gpg key]` | The release bundle from `out/` (packages, playbook, collections), signed, and `install.sh` with the release key, into `out/release/` |
 | `sudo bash install.sh [--answers FILE] [--yes] [--bundle FILE --key FILE] [--source URL] [--restore [--time T]]` (on a server) | Installs Q-PBX on a fresh Debian 13 server from a release; run again to repair; `--restore` rebuilds a server from its backups instead |
 | `sudo qpbx upgrade [--version TAG] [--drain MIN]` / `qpbx rollback` / `qpbx status` / `qpbx restore [--time T]` (on a server set up by the installer) | Upgrade with guards, a snapshot, health checks and automatic rollback; back by hand; version and newest release; the data back from the backups (latest or a point in time) |

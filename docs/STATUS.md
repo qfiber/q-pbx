@@ -1789,18 +1789,15 @@ Open work is tracked on GitHub: issues, milestones and the project board
   servers, keys that connect to a ring group, repeat or opt out, calling rules the company sets,
   results by webhook. A new area (`QPBX.Reach`) behind a plan feature (DECISIONS 2026-12-08);
   steps #41 to #45.
+- Our own voice prompts, in English and Arabic (#12, 2026-12-11): 160 English and 265 Arabic
+  recordings in `packaging/sounds/files/`, one AI voice (DECISIONS 2026-12-10), replace FreeSWITCH's
+  "Callie" in `qpbx-sounds` 2.0.0. Every prompt, number and date a caller hears follows the company's
+  language (`Telephony.Voice`); Arabic is on (`config :qpbx, :voice_languages`). Lab, real calls:
+  `arabic-prompts.py` 9/9, `queue-announce.py` (English) 13/13.
 - FreeSWITCH 1.11.5 with sofia-sip 1.13.20 (2026-12-11), a security release; SRTP now comes from
-  Debian's libsrtp2. The fixes
-  that reach us are sofia-sip's reading of multipart SIP bodies and calls whose memory grew until
+  Debian's libsrtp2. The fixes that reach us are sofia-sip's reading of multipart SIP bodies and calls whose memory grew until
   they ended. Lab: the whole call suite 67/67 with faxes, encrypted audio both ways
   (`sips_call.py --srtp`).
-- Arabic voice prompts (#12): the code is done (2026-12-10), the recordings are not. Every prompt,
-  number and date a caller hears follows the company's language (`Telephony.Voice`); Arabic is
-  switched on with its 265 recordings: the files into `qpbx-sounds`, then "ar" in
-  `config :qpbx, :voice_languages`. Both languages are being recorded with an AI voice (DECISIONS
-  2026-12-10); a date is said as Arabic says it ("the third of March, at two and forty-five
-  minutes"), its days and minutes whole recordings. Until then every company hears English, as before. Lab:
-  `arabic-prompts.py` 9/9 with stand-in recordings, `queue-announce.py` (English) 13/13.
 - The call suite's check of the calls and faxes CSV asks for the tenant's days (2026-12-11): it took
   the runner's UTC date, so it failed between midnight and 02:00 in Israel.
 - Israel's default numbering rule knows 016 and 017 (2026-12-10): a short foreign number dialled
@@ -1951,7 +1948,7 @@ part of the spec's numbered phases; it runs when scheduled.
 | D-5 | ~~S3 backup targets~~ | Done in 4-28 (2026-12-03) |
 | D-6 | ~~Append-only backup target~~ | Done (2026-12-04). 2026-12-03, for S3 targets: the provider's lock rules (Cloudflare R2 bucket locks) keep the backup data from deletion for N days whatever key asks; `qpbx_backup_lock_days` (installer: `QPBX_BACKUP_LOCK_DAYS`, default 14 with S3) makes the nightly cleanup never touch anything younger (restic keeps every snapshot of the period and removes only unused data, never repacks; pgBackRest only expires backups older than the full backups kept, checked) and the installer prints the prefixes to lock (backup sets, WAL, restic data, snapshots and keys; not the info and index files rewritten each run). restic's options checked on the lab's repository. Lock rules in force in production (2026-12-04): restic's delete of a throwaway snapshot was refused by the bucket ("The object is locked by the bucket policy") and the snapshot stayed (the restic snapshots prefix tested; the other four have the same rule). SFTP targets done 2026-12-04: the backup server copies every installation's backups daily outside the SFTP chroot, 14 days kept (unchanged files hard-linked to the previous copy). Lab: a server that overwrote one backup file and deleted another through its own SFTP account left yesterday's copy whole; it cannot see the copies; copies past 14 days removed |
 | D-7 | ~~Deleting a tenant~~ | Done 2026-12-03: the company page (its slug typed) and `DELETE /v1/tenants/:id?confirm=<slug>`; `QPBX.Telephony.delete_tenant/2` reads the stored files' keys (prompts, voicemail, greetings, recordings, faxes), deletes the tenant (rows cascade, numbers back to the platform unassigned, audited), then the files; Kamailio drops its domain and logins at once. Tests: rows, files, the number, Kamailio's view, the audit, the API and page confirmations. Lab (`phaseD-delete.py`, 7/7): the files gone from disk, the phone's REGISTER refused (403) right after, the number unassigned, the audit entry |
-| D-8 | Voice prompt license (#12) | The "Callie" English prompts are listed as MPL by packagers; confirm before a public release, or record our own. Checked 2026-12-03: the release archive (`freeswitch-sounds-en-us-callie-8000-1.0.53`) carries no license file; packagers say MPL, "Distributable" or unknown; the voice was recorded by GM Voices for the FreeSWITCH project. Still open. Decided 2026-12-04: our own prompts, recorded by a person in English and Arabic (AI voices were considered; OpenAI's terms require telling every caller the voice is AI-generated and passing that rule to everyone who installs Q-PBX, so not for files we redistribute). Changed 2026-12-10: both languages with SILMA TTS, whose licence allows redistribution (DECISIONS); closed when those files replace Callie in `qpbx-sounds`. Arabic numbers and dates are put together in our own code since 2026-12-10 (`Telephony.Voice`; FreeSWITCH reads them in English only) |
+| D-8 | Voice prompt license (#12) | The "Callie" English prompts are listed as MPL by packagers; confirm before a public release, or record our own. Checked 2026-12-03: the release archive (`freeswitch-sounds-en-us-callie-8000-1.0.53`) carries no license file; packagers say MPL, "Distributable" or unknown; the voice was recorded by GM Voices for the FreeSWITCH project. Still open. Decided 2026-12-04: our own prompts, recorded by a person in English and Arabic (AI voices were considered; OpenAI's terms require telling every caller the voice is AI-generated and passing that rule to everyone who installs Q-PBX, so not for files we redistribute). Changed 2026-12-10: both languages with SILMA TTS, whose licence allows redistribution (DECISIONS); done 2026-12-11: those files replaced Callie in `qpbx-sounds` 2.0.0. Arabic numbers and dates are put together in our own code since 2026-12-10 (`Telephony.Voice`; FreeSWITCH reads them in English only) |
 | D-9 | ~~Voicemail email delivery~~ | Done 2026-12-03: one voicemail email (with its audio attached) sent from the lab server through a real SMTP relay to the owner's address: the job completed (the relay accepted it); the lab's mail settings put back after. The owner confirmed it arrived |
 | D-10 | ~~Runtime validation messages~~ | Done 2026-12-03: the plan and tenant messages built at runtime ("unknown feature x", "unknown limit x", "x must be true or false", "x must be a non-negative integer or null") use bindings and are translated (a test reads one in Arabic). Messages that only the API, health checks and CSV reports show stay English |
 | D-11 | ~~Unused SIP credential API~~ | Done 2026-12-03: `list_sip_credentials`, `create_sip_credential`, `reset_sip_password` and `delete_sip_credential` removed; their tests (hash only, two tenants, reset and delete, Kamailio's views) now go through devices |
@@ -2069,8 +2066,7 @@ None. Answers are recorded in `docs/DECISIONS.md` (2026-11-27).
   protocol") and the app showing it, before notification pushes are switched on. Wake-ups need
   no relay change (each tenant's own token, as on FreePBX; decided 2026-12-01).
 
-- Voice prompts: FreeSWITCH's "Callie" English set; packagers (including FreeSWITCH's own
-  spec file) list it as MPL. To confirm before the first public release.
+- ~~Voice prompts: the licence of FreeSWITCH's "Callie" set~~ Answered: replaced by our own (D-8).
 
 - ~~Phase 2, spend caps~~ Answered: minute caps per destination class plus a high-cost
   prefix list (see "Planned features").

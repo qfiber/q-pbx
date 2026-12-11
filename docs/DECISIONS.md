@@ -6,7 +6,7 @@ Newest first. Each entry: date, what, why, alternatives rejected.
 
 What: #12, D-8. The English and the Arabic prompts are made with one AI voice, SILMA TTS v1, run on
 our own machine with its reference voice for commercial use. This replaces the 2026-12-04 decision
-for a person. The owner listens to the files before they ship.
+for a person. The owner listened to the files before they shipped.
 Why: the owner's choice after hearing samples. The code is MIT and the weights are Apache-2.0, so
 the files can be redistributed, with no duty to tell callers that the voice is AI.
 Rejected: OpenAI and Azure (their terms ask for that notice), ElevenLabs (its terms stay on the

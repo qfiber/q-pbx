@@ -174,7 +174,7 @@ IO.puts("JSON" <> Jason.encode!(%{{file: v.file_key, duration: v.duration, calle
     app(f'''
 t = Enum.find(QPBX.Core.list_tenants(), &(&1.slug == "{SLUG}"))
 u = hd(QPBX.Core.list_users(%QPBX.Core.Scope{{kind: :platform}}, t))
-:ok = QPBX.Telephony.put_greeting(QPBX.Core.scope_for(u), "{setup['ext']}", "unavailable", File.read!("/usr/share/qpbx/sounds/en/us/callie/voicemail/8000/vm-hello.wav"), u)
+:ok = QPBX.Telephony.put_greeting(QPBX.Core.scope_for(u), "{setup['ext']}", "unavailable", File.read!("/usr/share/qpbx/sounds/en/us/callie/voicemail/8000/vm-goodbye.wav"), u)
 IO.puts("JSON{{}}")
 ''')
     r = call("p101", "102", hold=True, wait=20)

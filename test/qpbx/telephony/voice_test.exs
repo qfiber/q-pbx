@@ -14,9 +14,10 @@ defmodule QPBX.Telephony.VoiceTest do
         do: f |> String.replace_prefix(@ar, "") |> String.trim_trailing(".wav")
       )
 
-  test "a company in a language without recordings hears English" do
+  test "a company hears its language, or English when that has no recordings" do
     assert Voice.language(nil) == "en"
-    assert Voice.language(%{tenant: %{locale: "ar"}}) == "en"
+    assert Voice.language(%{tenant: %{locale: "ar"}}) == "ar"
+    assert Voice.language(%{tenant: %{locale: "fr"}}) == "en"
     assert Voice.prompt("voicemail/vm-goodbye.wav", "en") == "voicemail/vm-goodbye.wav"
   end
 
@@ -126,5 +127,26 @@ defmodule QPBX.Telephony.VoiceTest do
         # Said only together with the one after them.
         prompt not in ["voicemail/vm-enter_pass.wav", "voicemail/vm-greeting.wav"],
         do: refute(Voice.prompt(prompt, "ar") =~ ~r{(ivr|voicemail|conference)/}, prompt)
+  end
+
+  test "the package has every Arabic number and date, and every prompt offered, in both languages" do
+    words =
+      Enum.flat_map(0..999, &Voice.number/1) ++
+        for day <- 0..400,
+            minute = rem(day, 60),
+            at = DateTime.new!(Date.add(~D[2026-01-01], day), Time.new!(rem(day, 24), minute, 0)),
+            word <- Voice.date_time(at, "Etc/UTC", ~U[2027-02-04 12:00:00Z]),
+            do: word
+
+    files =
+      for(w <- Enum.uniq(words), do: @ar <> "8000/#{w}.wav") ++
+        for {path, _} <- Prompts.system(), language <- ~w(en ar), do: Voice.file(path, language)
+
+    missing =
+      Enum.reject(files, fn f ->
+        File.exists?(String.replace_prefix(f, "/usr/share/qpbx/sounds", "packaging/sounds/files"))
+      end)
+
+    assert missing == []
   end
 end

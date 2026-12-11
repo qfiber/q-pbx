@@ -516,10 +516,11 @@ FreeSWITCH with the event lock, so each starts after the one before. Decrypted
 copies for playback live in the temporary folder only while they play. Each change of a
 mailbox's counts publishes `VoicemailChanged` (voicemail lights); a new message also
 `VoicemailReceived` and, with an email address, `QPBX.Notify.deliver_voicemail/1`. Prompts
-come from the `qpbx-sounds` package (FreeSWITCH's English "Callie" set, `sound_prefix`).
+come from the `qpbx-sounds` package (our own, `packaging/sounds/files/`; the English ones keep
+FreeSWITCH's file names and folder, `sound_prefix`).
 
 **The language of the prompts (`Voice`, #12):** callers hear the tenant's `locale` when it is in
-`config :qpbx, :voice_languages` (`["en"]` until the package has the Arabic recordings), else
+`config :qpbx, :voice_languages` (the languages the package has recordings in), else
 English. The flows name prompts by their English path and use `{:number, n}`,
 `{:received, at, time_zone}`, `{:messages, counts}` and `{:standing, standing}` where a sentence is
 built differently in each language; `Call.Steps` turns them into FreeSWITCH applications with
