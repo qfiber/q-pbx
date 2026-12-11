@@ -30,6 +30,8 @@ profile qpbx-freeswitch /opt/qpbx-freeswitch/bin/freeswitch {
   /run/qpbx-media/** rwk,
   # mod_xml_curl's answers, in the service's private /tmp.
   owner /tmp/*.tmp.xml rw,
+  # NSS (under libsrtp2) lists them at start for randomness; it has the kernel's.
+  deny /{,var/}tmp/ r,
   @{PROC}/** r,
   /sys/devices/system/cpu/** r,
 }

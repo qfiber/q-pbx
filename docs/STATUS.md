@@ -1789,6 +1789,11 @@ Open work is tracked on GitHub: issues, milestones and the project board
   servers, keys that connect to a ring group, repeat or opt out, calling rules the company sets,
   results by webhook. A new area (`QPBX.Reach`) behind a plan feature (DECISIONS 2026-12-08);
   steps #41 to #45.
+- FreeSWITCH 1.11.5 with sofia-sip 1.13.20 (2026-12-11), a security release; SRTP now comes from
+  Debian's libsrtp2. The fixes
+  that reach us are sofia-sip's reading of multipart SIP bodies and calls whose memory grew until
+  they ended. Lab: the whole call suite 67/67 with faxes, encrypted audio both ways
+  (`sips_call.py --srtp`).
 - Arabic voice prompts (#12): the code is done (2026-12-10), the recordings are not. Every prompt,
   number and date a caller hears follows the company's language (`Telephony.Voice`); Arabic is
   switched on with its 265 recordings: the files into `qpbx-sounds`, then "ar" in

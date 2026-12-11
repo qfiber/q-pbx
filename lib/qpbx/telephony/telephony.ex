@@ -51,7 +51,7 @@ defmodule QPBX.Telephony do
   @doc false
   def connected_here?, do: Enum.all?(Media.hosts(), &Connection.connected?/1)
 
-  @doc "FreeSWITCH's version (`1.11.4-...`) on the first media server, or nil when it does not answer."
+  @doc "FreeSWITCH's version (`1.11.5-...`) on the first media server, or nil when it does not answer."
   @spec freeswitch_version() :: String.t() | nil
   def freeswitch_version, do: Leader.run(__MODULE__, :freeswitch_version_here, [])
 

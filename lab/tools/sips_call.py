@@ -3,15 +3,29 @@
 *43 (the echo test), sends the ACK along the Record-Route, then hangs up. Prints "REGISTER <code>",
 "200 OK received <n> time(s)" (more than once: the ACK never reached FreeSWITCH, the call would
 drop at 32 s) and "BYE -> <reply>".
-usage: sips_call.py <server-ip> <user> <domain> <password>"""
+With --srtp the call is encrypted (SRTP, written here and not with FreeSWITCH's library, so both
+must follow the standard): it sends a 440 Hz tone for 14 s and prints how many packets came back
+whole, how many were forged or broken, and whether the tone came back from the echo test. Needs
+python3-cryptography.
+usage: sips_call.py <server-ip> <user> <domain> <password> [--srtp]"""
 
+import base64
 import hashlib
+import hmac
+import math
+import os
 import random
 import re
 import socket
 import ssl
+import struct
 import sys
 import time
+
+SRTP = "--srtp" in sys.argv
+if SRTP:
+    sys.argv.remove("--srtp")
+    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 server, user, domain, password = sys.argv[1:5]
 ctx = ssl.create_default_context()
@@ -68,6 +82,86 @@ def digest(ch, method, uri):
     return f'username="{user}", realm="{realm}", nonce="{nonce}", uri="{uri}", response="{resp}", algorithm=MD5'
 
 
+class Srtp:
+    """One direction of AES_CM_128_HMAC_SHA1_80 (RFC 3711), for calls shorter than 65536 packets."""
+
+    def __init__(self, inline):
+        raw = base64.b64decode(inline)
+        key, self.salt = raw[:16], int.from_bytes(raw[16:30], "big")
+        self.key, self.auth = self.aes(key, self.salt << 16, 16), self.aes(key, (self.salt ^ 1 << 48) << 16, 20)
+        self.salt = int.from_bytes(self.aes(key, (self.salt ^ 2 << 48) << 16, 14), "big")
+
+    @staticmethod
+    def aes(key, iv, data):
+        data = bytes(data) if isinstance(data, int) else data
+        return Cipher(algorithms.AES(key), modes.CTR(iv.to_bytes(16, "big"))).encryptor().update(data)
+
+    def crypt(self, head, body):
+        seq, ssrc = struct.unpack("!H", head[2:4])[0], struct.unpack("!I", head[8:12])[0]
+        return self.aes(self.key, self.salt << 16 ^ ssrc << 64 ^ seq << 16, body)
+
+    def mark(self, packet):
+        return hmac.new(self.auth, packet + bytes(4), "sha1").digest()[:10]
+
+    def seal(self, head, body):
+        packet = head + self.crypt(head, body)
+        return packet + self.mark(packet)
+
+    def open(self, packet):
+        """The audio in it, or None when its signature is wrong."""
+        if self.mark(packet[:-10]) != packet[-10:]:
+            return None
+        return self.crypt(packet[:12], packet[12:-10])
+
+
+def ulaw(x):
+    sign, x = (0x80, -x) if x < 0 else (0, x)
+    x = min(x, 32635) + 132
+    e = x.bit_length() - 8
+    return ~(sign | e << 4 | x >> e + 3 & 15) & 255
+
+
+def linear(u):
+    u = ~u & 255
+    x = ((u & 15) << 3) + 132 << (u >> 4 & 7)
+    return 132 - x if u & 0x80 else x - 132
+
+
+def share(audio, hz):
+    """How much of the audio's energy is at `hz` (0 to 1)."""
+    w = 2 * math.pi * hz / 8000
+    a, b = (sum(x * f(w * i) for i, x in enumerate(audio)) for f in (math.sin, math.cos))
+    return 2 * (a * a + b * b) / (len(audio) * sum(x * x for x in audio) or 1)
+
+
+def talk(answer, seconds=14):
+    """Sends the tone and reads what comes back, both encrypted."""
+    port = int(re.search(r"m=audio (\d+)", answer).group(1))
+    peer = re.search(r"c=IN IP4 (\S+)", answer).group(1)
+    crypto = re.search(r"a=crypto:\d+ AES_CM_128_HMAC_SHA1_80 inline:([\w+/=]+)", answer)
+    if not crypto:
+        print("SRTP refused")
+        return
+    out, into = Srtp(my_key), Srtp(crypto.group(1))
+    good, bad, audio, start, n = 0, 0, [], time.time(), 0
+    while n < seconds * 50:
+        pcm = (int(9000 * math.sin(2 * math.pi * 440 * (n * 160 + i) / 8000)) for i in range(160))
+        rtp.sendto(out.seal(struct.pack("!BBHII", 128, 0, n, n * 160, 4242), bytes(map(ulaw, pcm))), (peer, port))
+        n += 1
+        while (left := start + n * 0.02 - time.time()) > 0:
+            rtp.settimeout(left)
+            try:
+                packet = rtp.recv(2048)
+            except TimeoutError:
+                break
+            if packet[1] & 127 != 0:  # RTCP, comfort noise
+                continue
+            body = into.open(packet)
+            good, bad = good + (body is not None), bad + (body is None)
+            audio += map(linear, body or b"")
+    print(f"SRTP received {good} whole, {bad} broken; the tone at the end: {share(audio[-8000:], 440):.2f}, before it: {share(audio[8000:24000], 440):.2f}")
+
+
 # REGISTER
 cid = f"{random.getrandbits(64):x}@lab"
 
@@ -91,6 +185,12 @@ print("REGISTER", r.split(" ")[1] if r else None)
 cid2 = f"{random.getrandbits(64):x}@lab"
 target = f"sips:*43@{D}"
 sdp = f"v=0\r\no=- 1 1 IN IP4 {lip}\r\ns=-\r\nc=IN IP4 {lip}\r\nt=0 0\r\nm=audio 7200 RTP/AVP 0 8\r\na=rtpmap:0 PCMU/8000\r\na=rtpmap:8 PCMA/8000\r\n"
+if SRTP:
+    rtp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    rtp.bind((lip, 0))
+    my_key = base64.b64encode(os.urandom(30)).decode()
+    sdp = sdp.replace("audio 7200 RTP/AVP 0 8", f"audio {rtp.getsockname()[1]} RTP/SAVP 0").replace("a=rtpmap:8 PCMA/8000\r\n", "")
+    sdp += f"a=crypto:1 AES_CM_128_HMAC_SHA1_80 inline:{my_key}\r\n"
 
 
 def invite(cseq, auth=""):
@@ -135,6 +235,8 @@ while time.time() < end:
             )
             end = time.time() + 6
 print("200 OK received", oks, "time(s)", "(ACK lost)" if oks > 1 else "(ACK delivered)")
+if ok and SRTP:
+    talk(ok)
 if ok:
     s.sendall(
         (

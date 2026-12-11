@@ -3,8 +3,8 @@
 # modules in modules.conf. Runs inside a debian:13 container (see build-in-container.sh).
 # Output: /out/qpbx-freeswitch_<version>_amd64.deb
 set -euo pipefail
-FS_VERSION=${FS_VERSION:-v1.11.4}
-SOFIA_VERSION=${SOFIA_VERSION:-v1.13.19}
+FS_VERSION=${FS_VERSION:-v1.11.5}
+SOFIA_VERSION=${SOFIA_VERSION:-v1.13.20}
 BCG729_MOD_REF=${BCG729_MOD_REF:-4203247dee4719545005ec7ab9ea536fc83df1d8}  # xadhoom/mod_bcg729
 SPANDSP_REF=${SPANDSP_REF:-v3.1.1}  # FreeSWITCH 1.11 needs spandsp 3.1.1 or newer
 # libshout for mod_shout (MP3), built without Theora: Debian's libshout3 pulls in libtheora,
@@ -22,7 +22,7 @@ step apt-get -qq install -y --no-install-recommends build-essential autoconf aut
   git ca-certificates curl cmake yasm uuid-dev zlib1g-dev libjpeg-dev libsqlite3-dev libcurl4-openssl-dev \
   libpcre2-dev libnatpmp-dev libminiupnpc-dev libspeex-dev libspeexdsp-dev libldns-dev libedit-dev libtiff-dev libopus-dev libsndfile1-dev \
   libssl-dev liblua5.2-dev \
-  libopusenc-dev libopusfile-dev libogg-dev libvorbis-dev libmp3lame-dev libmpg123-dev libbcg729-dev
+  libsrtp2-dev libopusenc-dev libopusfile-dev libogg-dev libvorbis-dev libmp3lame-dev libmpg123-dev libbcg729-dev
 
 src=/build && mkdir -p $src && cd $src
 git clone -q --depth 1 --branch "$SOFIA_VERSION" https://github.com/freeswitch/sofia-sip.git
