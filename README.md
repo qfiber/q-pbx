@@ -27,6 +27,23 @@ control plane with PostgreSQL drives both. You run it on your own Debian 13 serv
 > **Pre-alpha.** Features are missing and things change between commits. Use a server you can
 > throw away, not real phone service.
 
+## Screenshots
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.webp">
+    <img src="docs/images/dashboard.webp" alt="The dashboard: live calls, calls today, outbound minutes, phones online and the latest calls" width="880">
+  </picture>
+</p>
+
+| | |
+| --- | --- |
+| <img src="docs/images/call-flow.webp" alt="The call-flow editor with office hours, a menu and where each key leads"><br>**Call flow**: drag and drop where a number's calls go | <img src="docs/images/queue-live.webp" alt="A queue's live page with waiting callers and agents"><br>**Queues**: who is waiting and what each agent is doing, live |
+| <img src="docs/images/call-detail.webp" alt="One call's path and audio quality"><br>**Call diagnosis**: a call's path, audio quality and SIP messages | <img src="docs/images/call-reports.webp" alt="Call reports by day and by hour"><br>**Reports**: calls by day and hour, missed calls, talk time |
+| <img src="docs/images/extensions.webp" alt="The list of extensions with their phones"><br>**Extensions**: each with its phones, and which are online | <img src="docs/images/dashboard-arabic.webp" alt="The dashboard in Arabic, right to left"><br>**Arabic**: the whole portal, right to left |
+
+The organization and its calls are made up.
+
 ## Requirements
 
 | | |
