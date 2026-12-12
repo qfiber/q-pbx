@@ -53,6 +53,35 @@ defmodule QPBX.Web.Api.CSVImportTest do
     assert [%{number: "401"}] = Core.list_extensions(scope)
   end
 
+  test "contacts: the template, the import, a second run updating by name", %{
+    tok: k,
+    scope: scope
+  } do
+    assert call(k, :get, "/v1/contacts/import-template").resp_body =~ "name,company,numbers"
+
+    csv =
+      "name,company,numbers,speed_dial\nDana,Acme,\"0501234567; 03-999-0001\",55\nBad,,123x,\n"
+
+    assert {200, %{"data" => %{"items" => items}}} =
+             json(call(k, :post, "/v1/contacts/import", csv))
+
+    assert [%{"status" => "new"}, %{"status" => "skipped"}] = items
+    assert Core.list_contacts(scope) == []
+
+    {200, _} = json(call(k, :post, "/v1/contacts/import?apply=true", csv))
+
+    assert [%{numbers: ["+972501234567", "+97239990001"], speed_dial: "55"}] =
+             Core.list_contacts(scope)
+
+    {200, %{"data" => %{"items" => [%{"status" => "exists"}]}}} =
+      json(call(k, :post, "/v1/contacts/import?apply=true", "name,company\ndana,Other\n"))
+
+    # The numbers column was not in the file: the numbers stay.
+    assert [%{name: "dana", company: "Other", numbers: [_, _]}] = Core.list_contacts(scope)
+
+    assert {400, _} = json(call(k, :post, "/v1/contacts/import", "company\nAcme\n"))
+  end
+
   test "files that cannot be read, and a read-only key", %{tok: k, scope: scope} do
     assert {400, %{"error" => %{"message" => msg}}} =
              json(call(k, :post, "/v1/extensions/import", <<0xFF, 0xFE, 0x41>>))

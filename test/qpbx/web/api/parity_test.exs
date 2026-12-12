@@ -40,6 +40,10 @@ defmodule QPBX.Web.Api.ParityTest do
       "transfer" => "POST /v1/calls/:id/transfer"
     },
     "platform/backups_live" => %{"run" => "POST /v1/backups/:kind/run"},
+    "tenant/contacts_live" => %{
+      "save" => ["POST /v1/contacts", "PATCH /v1/contacts/:id"],
+      "delete" => "DELETE /v1/contacts/:id"
+    },
     "tenant/announcements_live" => %{
       "save" => ["POST /v1/announcements", "PATCH /v1/announcements/:id"],
       "delete" => "DELETE /v1/announcements/:id"
@@ -273,7 +277,9 @@ defmodule QPBX.Web.Api.ParityTest do
     "GET /v1/calls/export",
     "POST /v1/voicemails/:id/audio-link",
     "GET /v1/calls/:id/trace",
-    "GET /v1/faxes/:id/document"
+    "GET /v1/faxes/:id/document",
+    # The phonebook's CSV: the same contacts.
+    "GET /v1/contacts"
   ]
 
   defp routes do

@@ -72,6 +72,22 @@ defmodule QPBX.Telephony.CdrsTest do
     assert tid == t.id and row.call_uuid == u
     assert row.answered_at == DateTime.from_unix!(1_795_800_004)
 
+    # The phonebook's name for the caller (#50) wins over the channel's own.
+    assert %{caller_name: "Dana Levi"} =
+             Cdrs.from_json(put_in(a_leg(t, u), ["variables", "qpbx_caller_name"], "Dana%20Levi"))
+
+    assert [
+             _,
+             _,
+             {"set_profile_var", "caller_id_name=Dana Levi"},
+             {"set", "qpbx_caller_name=Dana Levi"} | _
+           ] =
+             Cdrs.tags(
+               %{source: :trunk, destination: "1", caller_name: "Dana, Levi"},
+               t.id,
+               "050"
+             )
+
     b =
       Cdrs.from_json(
         a_leg(t, Ecto.UUID.generate(), %{

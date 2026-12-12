@@ -12,7 +12,7 @@ defmodule QPBX.Provisioning do
   import Ecto.Query
   alias QPBX.Core
   alias QPBX.Core.Scope
-  alias QPBX.Provisioning.{Alcatel, Grandstream, Log}
+  alias QPBX.Provisioning.{Alcatel, Grandstream, Log, Phonebook}
   alias QPBX.Repo
 
   @typedoc """
@@ -75,6 +75,36 @@ defmodule QPBX.Provisioning do
       user_agent: req.user_agent && String.slice(req.user_agent, 0, 255),
       result: outcome
     })
+  end
+
+  @doc """
+  The company phonebook for a provisioned device (#50, `QPBX.Provisioning.Phonebook`): only with
+  its own fetch password, which its configuration set (no first-fetch window); `{:ok, xml}`,
+  `{:error, :not_found}` or `{:error, :unauthorized}`. Not logged: phones fetch it on a timer.
+  """
+  @spec phonebook(%{mac: String.t(), password: String.t() | nil}) ::
+          {:ok, String.t()} | {:error, :not_found | :unauthorized}
+  def phonebook(%{mac: mac, password: password}) do
+    case Core.provisioning_device(mac) do
+      %{password: pw, device: device, tenant: t} when is_binary(pw) ->
+        if is_binary(password) and Plug.Crypto.secure_compare(password, device.prov_secret || ""),
+          do: {:ok, book(t)},
+          else: {:error, :unauthorized}
+
+      _ ->
+        {:error, :not_found}
+    end
+  end
+
+  defp book(t) do
+    scope = %Scope{kind: :tenant, tenant_id: t.id}
+
+    Phonebook.xml(
+      Core.list_contacts(scope),
+      Core.list_extensions(scope),
+      Core.number_rule(scope),
+      t.locale
+    )
   end
 
   @doc """

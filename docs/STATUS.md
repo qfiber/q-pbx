@@ -1782,6 +1782,14 @@ Kamailio gets its real config.
   recording going straight on); `voice-prompts.py ar` 9/9 after its audio matching moved to
   `lab/lib/qpbx_lab.py` (`audio_samples`, `find_clip`, `recorded_call`).
 
+- The company phonebook (#50, done 2026-12-12): contacts (name, company, up to five numbers, a
+  speed dial) on a portal page with search, CSV import and export, and `/v1/contacts`. A call
+  from a carrier whose number is in the phonebook rings the phones with the contact's name, and
+  the name is on the call's events, webhooks, push messages and record; a speed dial dialled from
+  any extension calls the contact's main number. Grandstream desk phones download it over HTTPS
+  with their own password every 30 minutes, the extensions as a second list (P-values from
+  FreePBX's Grandstream templates, not yet checked on a phone; DECISIONS 2026-12-12). Lab, real
+  calls: `phonebook.py`.
 - Hold music per queue and per number (#49, done 2026-12-12): a number and a queue may each have
   one of the company's prompts as their own hold music (number page, queue form, the API); the
   queue's wins, then the number's, then the company's (DECISIONS 2026-12-12: no music classes).
@@ -1806,7 +1814,7 @@ Open work is tracked on GitHub: issues, milestones and the project board
   steps #41 to #45, and queue callback #53.
 - Calling features (planned 2026-12-12, milestone "Calling features", before Reach): announcements
   (#48, done 2026-12-12), hold music per queue and per number (#49, done 2026-12-12), a company phonebook with caller names on the
-  phones (#50), listen, whisper and barge-in (#51), wake-up calls (#52). Queue callback is Reach
+  phones (#50, done 2026-12-12), listen, whisper and barge-in (#51), wake-up calls (#52). Queue callback is Reach
   step 6 (#53): it places calls with Reach's code, without the plan feature.
 - Our own voice prompts, in English and Arabic (#12, 2026-12-11): 160 English and 265 Arabic
   recordings in `packaging/sounds/files/`, one AI voice (DECISIONS 2026-12-10), replace FreeSWITCH's

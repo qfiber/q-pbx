@@ -80,7 +80,7 @@ defmodule QPBX.Telephony.Router do
     do:
       plan_target(
         target,
-        Carrier.caller_from(call.caller, t.rule),
+        call.caller |> Carrier.caller_from(t.rule) |> Carrier.named(t),
         Map.put(ctx, :transfer, true)
       )
 
@@ -143,9 +143,18 @@ defmodule QPBX.Telephony.Router do
         ring_extension(ext, caller, ctx, 0)
 
       nil ->
-        if Numbers.special?(target, t.rule),
-          do: special(target, caller, ctx),
-          else: outside(target, caller, ctx)
+        not_short(target, caller, ctx)
+    end
+  end
+
+  # A speed dial of the phonebook calls its contact's main number (#50); else a number outside.
+  defp not_short(target, caller, %{tenant: t} = ctx) do
+    speed_dials = get_in(t, [Access.key(:contacts, %{}), Access.key(:speed_dials, %{})])
+
+    cond do
+      e164 = speed_dials[target] -> to_number(e164, caller, ctx, 0)
+      Numbers.special?(target, t.rule) -> special(target, caller, ctx)
+      true -> outside(target, caller, ctx)
     end
   end
 

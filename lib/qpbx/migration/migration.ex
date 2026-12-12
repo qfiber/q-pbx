@@ -27,21 +27,24 @@ defmodule QPBX.Migration do
     do: with_backup(path, &Import.run(scope, Only.apply(&1, only), actor, true))
 
   @doc """
-  A CSV template to fill in for `kind` (`:extensions`, a tenant's; `:numbers`, the platform's or
-  a tenant's after `scope`): its header and example rows.
+  A CSV template to fill in for `kind` (`:extensions` and `:contacts`, a tenant's; `:numbers`,
+  the platform's or a tenant's after `scope`): its header and example rows.
   """
   def csv_template(:extensions, _scope), do: CSV.Extensions.template()
+  def csv_template(:contacts, _scope), do: CSV.Contacts.template()
   def csv_template(:numbers, scope), do: CSV.Numbers.template(scope)
 
   @doc "The columns a CSV of `kind` takes in `scope`."
   def csv_columns(:extensions, _scope), do: CSV.Extensions.columns()
+  def csv_columns(:contacts, _scope), do: CSV.Contacts.columns()
   def csv_columns(:numbers, scope), do: CSV.Numbers.columns(scope)
 
   @doc """
   What importing the CSV `text` of `kind` would do, writing nothing: `{:ok, %{items: [item]}}`
-  (as `freepbx_dry_run/2`; item kinds `extension`, `did` and `file` for columns not used) or
-  `{:error, reason}` (the file could not be read: `:empty`, `:too_large`, `:too_many_rows`,
-  `:not_utf8`, `:unclosed_quote`, `:missing_number_column`).
+  (as `freepbx_dry_run/2`; item kinds `extension`, `did`, `contact` and `file` for columns not
+  used) or `{:error, reason}` (the file could not be read: `:empty`, `:too_large`,
+  `:too_many_rows`, `:not_utf8`, `:unclosed_quote`, `:missing_number_column`, for contacts
+  `:missing_name_column`).
   """
   def csv_dry_run(kind, scope, text), do: csv(kind, scope, text, nil, false)
 
@@ -49,17 +52,23 @@ defmodule QPBX.Migration do
   def csv_import(kind, scope, text, actor), do: csv(kind, scope, text, actor, true)
 
   defp csv(kind, scope, text, actor, apply?) do
+    {mod, column} =
+      case kind do
+        :extensions -> {CSV.Extensions, "number"}
+        :numbers -> {CSV.Numbers, "number"}
+        :contacts -> {CSV.Contacts, "name"}
+      end
+
     with {:ok, rows} <- CSV.parse(text),
-         :ok <- number_column(rows) do
-      mod = if kind == :extensions, do: CSV.Extensions, else: CSV.Numbers
+         :ok <- has_column(rows, column) do
       {:ok, mod.run(scope, rows, actor, apply?)}
     end
   end
 
-  defp number_column(rows) do
-    if Enum.all?(rows, &Map.has_key?(&1.values, "number")),
+  defp has_column(rows, column) do
+    if Enum.all?(rows, &Map.has_key?(&1.values, column)),
       do: :ok,
-      else: {:error, :missing_number_column}
+      else: {:error, if(column == "name", do: :missing_name_column, else: :missing_number_column)}
   end
 
   defp with_backup(path, fun) do

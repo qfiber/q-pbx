@@ -4,7 +4,8 @@ defmodule QPBX.Web.ProvisioningController do
   configuration (`QPBX.Provisioning.fetch/1`). The phone's
   password comes as HTTP Basic (over HTTPS); without one, or a wrong one, once its first-fetch
   window is closed: 401 with a challenge, so the phone asks again with it. At most #{30} fetches a
-  minute from one address and #{6} for one MAC (429). Any other file name: 404.
+  minute from one address and #{6} for one MAC (429). Any other file name: 404. The company
+  phonebook (`phonebook/2`) the same way, always with the password.
   """
   use QPBX.Web, :controller
   alias QPBX.Web.Api.RateLimit
@@ -12,28 +13,52 @@ defmodule QPBX.Web.ProvisioningController do
   @per_ip 30
   @per_mac 6
 
+  @doc "`GET /prov/pb/<mac>/phonebook.xml`: the company phonebook for a Grandstream phone (#50)."
+  def phonebook(conn, %{"mac" => mac}) do
+    if Regex.match?(~r/\A[0-9a-fA-F]{12}\z/, mac),
+      do:
+        limited(conn, mac, fn mac, _ip ->
+          reply(
+            conn,
+            :grandstream,
+            QPBX.Provisioning.phonebook(%{mac: mac, password: basic_password(conn)})
+          )
+        end),
+      else: send_resp(conn, 404, "")
+  end
+
   def show(conn, %{"file" => file}) do
-    with {format, mac} <- file_name(file),
-         mac = String.downcase(mac),
-         ip = conn.remote_ip |> :inet.ntoa() |> to_string(),
-         {:ok, _} <- RateLimit.hit({:prov_ip, ip}, @per_ip),
-         {:ok, _} <- RateLimit.hit({:prov_mac, mac}, @per_mac) do
-      req = %{
-        format: format,
-        mac: mac,
-        password: basic_password(conn),
-        ip: ip,
-        user_agent: conn |> get_req_header("user-agent") |> List.first(),
-        base_url: QPBX.Web.Endpoint.url()
-      }
+    case file_name(file) do
+      {format, mac} ->
+        limited(conn, mac, fn mac, ip ->
+          req = %{
+            format: format,
+            mac: mac,
+            password: basic_password(conn),
+            ip: ip,
+            user_agent: conn |> get_req_header("user-agent") |> List.first(),
+            base_url: QPBX.Web.Endpoint.url()
+          }
 
-      reply(conn, format, QPBX.Provisioning.fetch(req))
-    else
-      {:error, retry_after} when is_integer(retry_after) ->
-        conn |> put_resp_header("retry-after", "#{retry_after}") |> send_resp(429, "")
+          reply(conn, format, QPBX.Provisioning.fetch(req))
+        end)
 
-      _ ->
+      nil ->
         send_resp(conn, 404, "")
+    end
+  end
+
+  # The rate limits per address and per MAC, then `fun` with the MAC (lower case) and address.
+  defp limited(conn, mac, fun) do
+    mac = String.downcase(mac)
+    ip = conn.remote_ip |> :inet.ntoa() |> to_string()
+
+    with {:ok, _} <- RateLimit.hit({:prov_ip, ip}, @per_ip),
+         {:ok, _} <- RateLimit.hit({:prov_mac, mac}, @per_mac) do
+      fun.(mac, ip)
+    else
+      {:error, retry_after} ->
+        conn |> put_resp_header("retry-after", "#{retry_after}") |> send_resp(429, "")
     end
   end
 

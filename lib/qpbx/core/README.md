@@ -181,7 +181,7 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   300) for the group or, one after another, each member (a member's own `ring_seconds` wins);
   `members` an ordered embedded list (`extension` with the tenant's `extension_id`, or
   `external` E.164), and a list given replaces the saved one; `no_answer_*` a destination;
-  optional `number`. Extensions, ring groups, conference rooms, queues and paging groups share the short numbers
+  optional `number`. Extensions, ring groups, conference rooms, queues, paging groups and the phonebook's speed dials share the short numbers
   (`Dialable`: `free/4`, and `used/2` for call parking's numbers): a number taken by one is
   refused for the others. Audit `ring_group.create/update/delete`; `ConfigChanged` kind
   `ring_groups`.
@@ -294,6 +294,14 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   it), and the `next_*` destination (none: the call ends). Audit
   `announcement.create/update/delete`; `ConfigChanged` kind `announcements`; the snapshot
   carries them (`announcements`).
+- The company phonebook (tenant scope, `QPBX.Core.Contact`, table `contacts` under RLS, #50):
+  `list_contacts/1`, `get_contact!/2`, `change_contact/2`, `create_contact/3`,
+  `update_contact/4`, `delete_contact/3`. `name` (required), `company`, `numbers` (up to five,
+  E.164, blanks and repeats dropped; the first is the main number), `speed_dial` (a short number,
+  unique in the tenant and in the shared dialling space, `Dialable` kind `:contact`). Audit
+  `contact.create/update/delete`; `ConfigChanged` kind `contacts`; the snapshot carries
+  `contacts: %{names: %{e164 => name}, speed_dials: %{short => main e164}}`
+  (`Contacts.of/1`; a number in two contacts names the older one).
 - Time conditions and holidays (tenant scope, `QPBX.Core.TimeCondition`, `QPBX.Core.Holiday`):
   `list_time_conditions/1`, `get_time_condition!/2`, `change_time_condition/2`,
   `create_time_condition/3`, `update_time_condition/4`, `set_time_condition_override/4`

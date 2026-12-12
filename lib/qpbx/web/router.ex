@@ -46,6 +46,7 @@ defmodule QPBX.Web.Router do
   # Phones fetching their configuration (QPBX.Provisioning): no session, no CSRF; the
   # controller checks the MAC, the phone's password and the rate limits.
   scope "/prov", QPBX.Web do
+    get "/pb/:mac/phonebook.xml", ProvisioningController, :phonebook
     get "/:file", ProvisioningController, :show
   end
 
@@ -211,6 +212,13 @@ defmodule QPBX.Web.Router do
     get "/ivrs/:id", IvrController, :show
     patch "/ivrs/:id", IvrController, :update
     delete "/ivrs/:id", IvrController, :delete
+    get "/contacts", ContactController, :index
+    post "/contacts", ContactController, :create
+    get "/contacts/import-template", CSVImportController, :contacts_template
+    post "/contacts/import", CSVImportController, :contacts
+    get "/contacts/:id", ContactController, :show
+    patch "/contacts/:id", ContactController, :update
+    delete "/contacts/:id", ContactController, :delete
     get "/announcements", AnnouncementController, :index
     post "/announcements", AnnouncementController, :create
     get "/announcements/:id", AnnouncementController, :show
@@ -408,6 +416,7 @@ defmodule QPBX.Web.Router do
     get "/calls/export", QPBX.Web.CallsController, :export, alias: false
     get "/calls/reports/export", QPBX.Web.CallReportsController, :export, alias: false
     get "/queues/reports/export", QPBX.Web.QueueReportsController, :export, alias: false
+    get "/contacts/export", QPBX.Web.ContactsController, :export, alias: false
     get "/history/export", QPBX.Web.HistoryController, :export, alias: false
     get "/calls/:id/trace", QPBX.Web.TraceController, :download, alias: false
 
@@ -450,6 +459,15 @@ defmodule QPBX.Web.Router do
       live "/ivrs", IvrsLive, :index
       live "/ivrs/new", IvrsLive, :new
       live "/ivrs/:id", IvrsLive, :edit
+      live "/contacts", ContactsLive, :index
+      live "/contacts/new", ContactsLive, :new
+
+      scope "/", alias: false do
+        live "/contacts/import", QPBX.Web.CSVImportLive, :contacts, as: :tenant_contacts_import
+      end
+
+      live "/contacts/:id", ContactsLive, :edit
+
       live "/announcements", AnnouncementsLive, :index
       live "/announcements/new", AnnouncementsLive, :new
       live "/announcements/:id", AnnouncementsLive, :edit

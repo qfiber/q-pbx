@@ -1,7 +1,7 @@
 # Migration (`QPBX.Migration`)
 
 **Purpose:** bringing a tenant over from another PBX (FreePBX 15 to 17, from a backup made by its
-Backup module), and bulk imports from CSV files people fill in (extensions, numbers). Only
+Backup module), and bulk imports from CSV files people fill in (extensions, numbers, the phonebook). Only
 through Core's and Telephony's public functions; no tables of its own.
 
 **Public API:**
@@ -47,7 +47,12 @@ through Core's and Telephony's public functions; no tables of its own.
   `number, destination_type, destination` (the tenant's own numbers). `destination_type` is a
   destination kind or `none`; `destination` is an extension's number, a ring group's number or
   name, an IVR's, announcement's, time condition's or fax box's name, or an outside number.
-- A number or extension on two lines: the second is refused. Rows already here are `exists`.
+- `CSV.Contacts` (#50): `name, company, numbers, speed_dial`; up to five numbers in one cell,
+  separated by `,`, `;` or `|`, read with the company's numbering. A contact already here by
+  the same name (case not counted) takes the row's values (`exists`), and a column the file
+  does not have is left as it is; the file needs a `name` column (`:missing_name_column`).
+- A number, extension or contact name on two lines: the second is refused. Rows already here
+  are `exists`.
 
 **How (`QPBX.Migration.FreePBX`):**
 - `Backup.read/1`: lists the `.tar.gz` and reads only what it uses into memory (no path from
@@ -90,8 +95,9 @@ through Core's and Telephony's public functions; no tables of its own.
 **Callers:** the platform page `/platform/tenants/:id/import`, `POST
 /v1/tenants/:id/freepbx-import` (platform keys), and `QPBX.Release.freepbx_import/3` (through
 `bin/qpbx rpc` on the server). CSV: `QPBX.Web.CSVImportLive` (`/app/extensions/import`,
-`/app/numbers/import`, `/platform/numbers/import`), `POST /v1/extensions/import`, `POST
-/v1/numbers/import` and their `GET .../import-template`.
+`/app/numbers/import`, `/app/contacts/import`, `/platform/numbers/import`), `POST
+/v1/extensions/import`, `POST /v1/numbers/import`, `POST /v1/contacts/import` and their `GET
+.../import-template`.
 
 **Events emitted:** none of its own (Core and Telephony announce what they create).
 **Consumed:** none.

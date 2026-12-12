@@ -113,6 +113,8 @@ defmodule QPBX.Telephony.Call do
 
     # Lamps name a phone's caller by its extension, not its device login.
     call = if caller_ext, do: %{call | caller: caller_ext.number}, else: call
+    # The phonebook's name for the caller (#50): events, push and the record carry it.
+    call = %{call | caller_name: Map.get(action, :caller_name, call.caller_name)}
     s = Events.started(%{s | caller_ext: caller_ext, call: call}, action)
 
     take(call.uuid)

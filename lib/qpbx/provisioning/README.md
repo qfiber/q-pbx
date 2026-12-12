@@ -28,6 +28,17 @@ the new SIP password. Zero touch: DHCP option 66 on the office router set to
   {:refused, codes}}`. The portal's "Provision now" and `POST /v1/devices/{id}/provision` (202;
   422 without a MAC, 409 not registered or refused).
 - `sip_proxy()`: a cell's SIP proxy name (see Templates), or nil.
+- `phonebook(%{mac, password})` (#50): the company phonebook for a provisioned device, only with
+  its own fetch password (the config set it; no first-fetch window, not logged): `{:ok, xml}`,
+  `{:error, :not_found}` or `{:error, :unauthorized}`. Served at
+  `https://<portal>/prov/pb/<mac>/phonebook.xml` (same rate limits; 401 with a challenge).
+  `Phonebook` writes Grandstream's XML phonebook (`<AddressBook>`): the contacts (group 1, with
+  their company and numbers the national way), then the extensions (group 2); the group names
+  in English or Arabic after the company's language. A Grandstream phone's config (not an
+  adapter's) sets P330 3 (HTTPS), P331 the path (host/path; the phone adds `phonebook.xml`),
+  P332 30 minutes, P333 1 (entries edited on the phone are replaced), P6713 and P6714 its user
+  and password: numbers from FreePBX's Grandstream endpoint templates (GRP2612 to GRP2670), not
+  yet checked on a phone. The phone takes changes at its next download (30 minutes at most).
 
 **Fetch log (`provisioning_logs`, row-level security; tenant NULL for an unknown MAC):** every
 fetch with its result: `ok`, `first_fetch`, `password_needed`, `wrong_password`, `unknown_mac`,

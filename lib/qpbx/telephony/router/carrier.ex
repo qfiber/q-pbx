@@ -24,11 +24,33 @@ defmodule QPBX.Telephony.Router.Carrier do
 
   # Second step for calls from carriers (`QPBX.Telephony.Router.plan_did/3`).
   def plan_did(did, caller, %{tenant: t} = ctx) do
+    caller = named(caller, t)
+
     did
     |> by_rules(caller, t, ctx)
     |> Trail.via(%{type: "number", number: Map.get(did, :number)})
     |> with_music(did)
+    |> with_name(caller)
   end
+
+  @doc """
+  The caller named from the tenant's phonebook (#50), a number it has; a hidden number is not
+  looked up. Carriers here send no name, and one sent is not taken (`caller_from/3`).
+  """
+  def named(%{inbound: e164} = caller, t) when is_binary(e164) do
+    case get_in(t, [Access.key(:contacts, %{}), Access.key(:names, %{}), e164]) do
+      nil -> caller
+      name -> %{caller | name: name}
+    end
+  end
+
+  def named(caller, _t), do: caller
+
+  # The call process names the caller's own channel too (records, events, push).
+  defp with_name(action, %{name: name}) when is_binary(name),
+    do: Map.put(action, :caller_name, name)
+
+  defp with_name(action, _caller), do: action
 
   @doc "The number's own hold music on the action routed for it (`Call.Steps` takes it)."
   def with_music(action, did) do

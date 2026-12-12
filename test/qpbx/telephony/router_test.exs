@@ -96,6 +96,7 @@ defmodule QPBX.Telephony.RouterTest do
         holidays: Keyword.get(opts, :holidays, []),
         ivrs: Keyword.get(opts, :ivrs, []),
         announcements: Keyword.get(opts, :announcements, []),
+        contacts: Keyword.get(opts, :contacts, %{names: %{}, speed_dials: %{}}),
         conferences: Keyword.get(opts, :conferences, []),
         parking: Keyword.get(opts, :parking, %QPBX.Core.ParkingLot{})
       },
@@ -138,6 +139,13 @@ defmodule QPBX.Telephony.RouterTest do
         opts
       )
     )
+  end
+
+  test "a speed dial calls its contact's main number through the routes" do
+    book = %{names: %{}, speed_dials: %{"55" => "+97231234567"}}
+    assert %{op: :dial, dial: dial} = from_phone("55", ctx(contacts: book))
+    assert dial =~ "031234567" or dial =~ "97231234567"
+    assert %{op: :reject} = from_phone("55")
   end
 
   defp from_phone(dest, ctx \\ ctx()),
@@ -574,6 +582,15 @@ defmodule QPBX.Telephony.RouterTest do
       refute Map.has_key?(inbound(ctx(dids: dids), "+97221234568"), :hold_prompt)
       # A phone of the company calling that number: the same.
       assert %{hold_prompt: "jazz"} = from_phone("+97221234567", ctx(dids: dids))
+    end
+
+    test "a caller in the phonebook: named on the phones' legs and on the action; else not" do
+      book = %{names: %{"+972501234567" => "Dana Levi"}, speed_dials: %{}}
+      a = inbound(ctx(contacts: book))
+      assert %{op: :dial, caller_name: "Dana Levi", dial: dial} = a
+      assert dial =~ "origination_caller_id_name=Dana Levi"
+
+      refute Map.has_key?(inbound(ctx()), :caller_name)
     end
 
     test "a number to an announcement: the announcement op, then its next step decided" do

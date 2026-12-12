@@ -2,6 +2,21 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-12: The phonebook's name always names the caller; phones download it on a timer
+
+What: a call from a number in the company phonebook takes the contact's name, with no setting
+to keep a name the carrier sent: carriers here send none, and Q-PBX already ignored any
+(`caller_from/3`). Grandstream phones download the phonebook every 30 minutes from
+`/prov/pb/<mac>/phonebook.xml` with their own fetch password; a change reaches them at the next
+download, not at once. A contact keeps its numbers as a plain list (the first is the main
+number), with no kind per number; the CSV takes them in one cell.
+Why: the issue's "unless the company prefers its own" has nothing to choose between today. A
+check-sync makes a phone fetch its configuration, but whether that also downloads the phonebook
+is not documented, and no phone was at hand to try it. Kinds per number (work, mobile) change
+nothing in routing or on the phone's list.
+Rejected: a per-company "carrier's name first" setting; a NOTIFY to every phone on each change
+(a burst of fetches for a CSV import, and unproven); an embedded list of numbers with kinds.
+
 ## 2026-12-12: Hold music per queue and number is one recording each
 
 What: a queue and a number each may name one of the company's prompts as their hold music

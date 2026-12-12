@@ -20,6 +20,11 @@ defmodule QPBX.Provisioning.Grandstream do
   P23800 mode, P23801 account, P23802 label, P23803 value; key 8 from P23804). P64 is the time
   zone as a POSIX rule; P1362 the language (`en`, `ar`).
 
+  The company phonebook (#50): P330 download (3 HTTPS), P331 its path (host/path; the phone adds
+  `phonebook.xml`), P332 every how many minutes, P333 replace entries edited on the phone, P6713
+  and P6714 the user and password; numbers from FreePBX's Grandstream endpoint templates, which
+  list them for the GRP2612 to GRP2670, not yet checked on a phone.
+
   An analog adapter (kind `ata`) gets its ports' accounts from `QPBX.Provisioning.Ht8xx`, with
   the same fetch settings and keep-alive (P84), and its time zone as P64 `customize` with the
   rule in P246.
@@ -78,7 +83,8 @@ defmodule QPBX.Provisioning.Grandstream do
       {"P32", "2"}
     ] ++
       proxies(edges()) ++
-      fetching(d, base_url) ++ time_and_language(d.tenant) ++ keys(d.device)
+      fetching(d, base_url) ++
+      phonebook(d, base_url) ++ time_and_language(d.tenant) ++ keys(d.device)
   end
 
   # A cell's edges (`QPBX_PHONE_EDGES`, site A's first): the phone registers through the first and
@@ -97,6 +103,18 @@ defmodule QPBX.Provisioning.Grandstream do
       {"P237", prov_path(base_url)},
       {"P1360", "phone"},
       {"P1361", d.device.prov_secret}
+    ]
+
+  # The company phonebook (#50): over HTTPS from `<path>/phonebook.xml`, every 30 minutes,
+  # replacing entries edited on the phone, with the same password.
+  defp phonebook(d, base_url),
+    do: [
+      {"P330", "3"},
+      {"P331", prov_path(base_url) <> "/pb/" <> d.device.mac},
+      {"P332", "30"},
+      {"P333", "1"},
+      {"P6713", "phone"},
+      {"P6714", d.device.prov_secret}
     ]
 
   defp time_and_language(tenant) do

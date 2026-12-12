@@ -17,8 +17,8 @@ defmodule QPBX.Telephony.Cdrs do
 
   @doc """
   The applications that tag a call's a-leg for its CDR when it starts (`export` reaches the
-  b-legs too): tenant, shown caller, dialed destination, direction (inbound from a carrier,
-  else internal until a carrier is dialed).
+  b-legs too): tenant, shown caller and its name, dialed destination, direction (inbound from a
+  carrier, else internal until a carrier is dialed).
   """
   def tags(call, tenant_id, caller) do
     direction = if call.source == :trunk, do: "inbound", else: "internal"
@@ -26,6 +26,9 @@ defmodule QPBX.Telephony.Cdrs do
     [
       tenant_id && {"export", "qpbx_tenant=#{tenant_id}"},
       caller && {"export", "qpbx_caller=#{clean(caller)}"},
+      # The caller's name (the phonebook's, #50) on its channel, and kept for the record.
+      call[:caller_name] && {"set_profile_var", "caller_id_name=#{name(call.caller_name)}"},
+      call[:caller_name] && {"set", "qpbx_caller_name=#{name(call.caller_name)}"},
       {"set", "qpbx_destination=#{clean(call.destination)}"},
       {"export", "qpbx_direction=#{direction}"}
     ]
@@ -34,6 +37,7 @@ defmodule QPBX.Telephony.Cdrs do
 
   # Values go into FreeSWITCH applications' arguments: nothing that could split them.
   defp clean(v), do: v |> to_string() |> String.replace(~r/[^\w+*#@.\-]/u, "")
+  defp name(v), do: QPBX.Telephony.Router.Helpers.fs_text(v)
 
   @doc """
   The row for one spooled leg (decoded JSON), or `:skip` for legs that are not calls of their
@@ -100,7 +104,7 @@ defmodule QPBX.Telephony.Cdrs do
       leg: leg,
       direction: direction(v, leg),
       caller_number: pick(v, ~w(qpbx_caller caller_id_number origination_caller_id_number)),
-      caller_name: pick(v, ~w(caller_id_name origination_caller_id_name)),
+      caller_name: pick(v, ~w(qpbx_caller_name caller_id_name origination_caller_id_name)),
       destination: pick(v, destination_keys(leg)),
       trunk_id: uuid(v["qpbx_trunk_id"] || if(leg == "a", do: v["sip_h_X-QPBX-Trunk"])),
       started_at: started,

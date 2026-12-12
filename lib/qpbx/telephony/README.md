@@ -412,6 +412,18 @@ steps carry `music: true` and the call sets `ringback` and `transfer_ringback` t
 file (when the tenant has one), so the caller hears it instead of ringing. The FreePBX import
 maps the group's "Ring" setting (a music class name means music).
 
+**Caller names and speed dials (#50):** a call from a carrier whose caller number is in the
+company phonebook (the snapshot's `contacts.names`, by E.164; a hidden number is not looked
+up) takes the contact's name: on the legs to the phones (`origination_caller_id_name`, also
+after a transfer), and on the action as `caller_name`, which the call process puts on its own
+channel (`set_profile_var caller_id_name`) and in `call.caller_name` before the first event, so
+call events (`from_name`, webhooks), push messages (`callerName`), voicemail and the record
+(`qpbx_caller_name`, read first by `Cdrs`) carry it. Carriers here send no name, and one sent
+is not taken (`caller_from/3` starts with none), so the phonebook's always applies. A phone
+dialling a speed dial goes to the contact's main number as if dialled (`Router`, before the
+special and outside numbers): dial rules, the company's own numbers and outbound routes as
+usual.
+
 **Hold music (4-4):** a tenant marks one prompt (`set_hold_music/3`, `prompts.hold_music`, one
 per tenant by a partial unique index). `Prompts.hold_file/1` keeps one plain copy in the
 private temporary folder (`hold-<id>.<format>`, written under a unique name and renamed),

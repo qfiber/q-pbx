@@ -52,6 +52,26 @@ defmodule QPBX.Web.Api.CSVImportController do
         response: @report
       )
 
+  def operation(:contacts),
+    do:
+      op(
+        "Contacts",
+        "Import the phonebook from CSV (the body): a dry run, or with apply=true the import. Columns: " <>
+          Enum.join(Migration.csv_columns(:contacts, nil), ", ") <>
+          ". Up to five numbers in one cell, separated by semicolons; a contact already there by the same name takes the row's values.",
+        "write",
+        :tenant,
+        params: [@apply],
+        body: {:binary, ["text/csv"]},
+        response: @report
+      )
+
+  def operation(:contacts_template),
+    do:
+      op("Contacts", "A CSV template for importing the phonebook", "read", :tenant,
+        response: {:binary, "text/csv"}
+      )
+
   def operation(:extensions_template),
     do:
       op("Extensions", "A CSV template for importing extensions", "read", :tenant,
@@ -66,6 +86,8 @@ defmodule QPBX.Web.Api.CSVImportController do
 
   def extensions(conn, params), do: run(conn, :extensions, params)
   def numbers(conn, params), do: run(conn, :numbers, params)
+  def contacts(conn, params), do: run(conn, :contacts, params)
+  def contacts_template(conn, _), do: template(conn, :contacts)
 
   def extensions_template(conn, _), do: template(conn, :extensions)
   def numbers_template(conn, _), do: template(conn, :numbers)
@@ -108,5 +130,6 @@ defmodule QPBX.Web.Api.CSVImportController do
   defp message(:missing_number_column),
     do: "the first row must name the columns, number among them"
 
+  defp message(:missing_name_column), do: "the first row must name the columns, name among them"
   defp message(_), do: "the file could not be read"
 end

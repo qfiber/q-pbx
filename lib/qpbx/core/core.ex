@@ -52,6 +52,7 @@ defmodule QPBX.Core do
       Ivr,
       Ivr.Option,
       Announcement,
+      Contact,
       ParkingLot,
       Holiday,
       DialRule,
@@ -287,6 +288,19 @@ defmodule QPBX.Core do
   defdelegate create_announcement(scope, attrs, actor), to: Ann, as: :create
   defdelegate update_announcement(scope, a, attrs, actor), to: Ann, as: :update
   defdelegate delete_announcement(scope, a, actor), to: Ann, as: :delete
+
+  ## The company phonebook (QPBX.Core.Contacts)
+
+  defdelegate list_contacts(scope), to: QPBX.Core.Contacts, as: :list
+  defdelegate get_contact!(scope, id), to: QPBX.Core.Contacts, as: :get!
+
+  defdelegate change_contact(c \\ %QPBX.Core.Contact{}, attrs \\ %{}),
+    to: QPBX.Core.Contacts,
+    as: :change
+
+  defdelegate create_contact(scope, attrs, actor), to: QPBX.Core.Contacts, as: :create
+  defdelegate update_contact(scope, c, attrs, actor), to: QPBX.Core.Contacts, as: :update
+  defdelegate delete_contact(scope, c, actor), to: QPBX.Core.Contacts, as: :delete
 
   ## Time conditions and holidays (QPBX.Core.TimeConditions)
 

@@ -1,8 +1,9 @@
 defmodule QPBX.Web.CSVImportLive do
   @moduledoc """
-  Bulk import from a CSV file (`QPBX.Migration`), one page for three imports: a tenant's
-  extensions (`/app/extensions/import`), a tenant's numbers' destinations (`/app/numbers/import`)
-  and the platform's numbers (`/platform/numbers/import`). A template to fill in, the file
+  Bulk import from a CSV file (`QPBX.Migration`), one page for four imports: a tenant's
+  extensions (`/app/extensions/import`), a tenant's numbers' destinations (`/app/numbers/import`),
+  a tenant's phonebook (`/app/contacts/import`) and the platform's numbers
+  (`/platform/numbers/import`). A template to fill in, the file
   checked at once (a dry run, row by row, with notes), then "Import" does it; the report shows
   what was done, new SIP passwords and voicemail PINs included (shown once).
   """
@@ -11,7 +12,7 @@ defmodule QPBX.Web.CSVImportLive do
 
   @impl true
   def mount(_params, _session, socket) do
-    kind = if socket.assigns.live_action == :extensions, do: :extensions, else: :numbers
+    kind = socket.assigns.live_action
     scope = socket.assigns.current_scope
 
     {:ok,
@@ -32,10 +33,12 @@ defmodule QPBX.Web.CSVImportLive do
 
   defp title(:extensions), do: gettext("Import extensions")
   defp title(:numbers), do: gettext("Import numbers")
+  defp title(:contacts), do: gettext("Import contacts")
 
   defp back(:extensions, _), do: {~p"/app/extensions", gettext("Extensions")}
   defp back(:numbers, %{kind: :platform}), do: {~p"/platform/numbers", gettext("Numbers")}
   defp back(:numbers, _), do: {~p"/app/numbers", gettext("Numbers")}
+  defp back(:contacts, _), do: {~p"/app/contacts", gettext("Phonebook")}
 
   @impl true
   def handle_event("validate", _, socket), do: {:noreply, socket}
@@ -92,6 +95,12 @@ defmodule QPBX.Web.CSVImportLive do
         "A row per number and where its calls go. Nothing is written until you press Import."
       )
 
+  defp subtitle(:contacts),
+    do:
+      gettext(
+        "A row per contact: up to five numbers in one cell, separated by semicolons (the first is the main number). A contact already here by the same name takes the row's values. Nothing is written until you press Import."
+      )
+
   defp error_text(:no_file), do: gettext("Choose the file first.")
   defp error_text(:empty), do: gettext("The file is empty.")
   defp error_text(:too_large), do: gettext("The file is larger than 2 MB.")
@@ -104,6 +113,9 @@ defmodule QPBX.Web.CSVImportLive do
 
   defp error_text(:missing_number_column),
     do: gettext("The first row must name the columns, with a \"number\" column among them.")
+
+  defp error_text(:missing_name_column),
+    do: gettext("The first row must name the columns, with a \"name\" column among them.")
 
   defp error_text(_), do: gettext("The file could not be read.")
 

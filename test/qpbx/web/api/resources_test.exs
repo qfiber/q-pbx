@@ -801,6 +801,22 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert {204, nil} = api(k, :delete, "/v1/announcements/#{id}")
     end
 
+    test "contacts: numbers and a speed dial; a speed dial taken; change, delete", %{tok: k} do
+      body = %{name: "Dana", numbers: ["+972501234567"], speed_dial: "55"}
+
+      assert {201, %{"data" => %{"id" => id, "numbers" => ["+972501234567"]}}} =
+               api(k, :post, "/v1/contacts", body)
+
+      assert {422, %{"error" => %{"details" => %{"speed_dial" => _}}}} =
+               api(k, :post, "/v1/contacts", %{name: "Other", speed_dial: "55"})
+
+      assert {200, %{"data" => %{"company" => "Acme"}}} =
+               api(k, :patch, "/v1/contacts/#{id}", %{company: "Acme"})
+
+      assert {200, %{"data" => [%{"name" => "Dana"}]}} = api(k, :get, "/v1/contacts")
+      assert {204, nil} = api(k, :delete, "/v1/contacts/#{id}")
+    end
+
     test "IVR menus: options, a nested menu, change, delete", %{tok: k} do
       {201, %{"data" => %{"id" => sub}}} = api(k, :post, "/v1/ivrs", %{name: "Sales"})
 

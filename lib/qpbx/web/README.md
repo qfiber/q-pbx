@@ -101,7 +101,10 @@ one select of the tenant's and the system prompts, keys with the shared destinat
 ring tone or hold music while connecting), `/app/announcements`, `/app/announcements/new`,
 `/app/announcements/:id` (#48: a recording from the tenant's prompts, skippable, and where the
 call goes after it with the shared picker; `/v1/announcements`; an `an_next` branch in the
-call-flow editor), the prompts page's "Use as hold music"
+call-flow editor), `/app/contacts`, `/app/contacts/new`, `/app/contacts/:id` (`ContactsLive`,
+#50: the phonebook with search, numbers typed the local way in one field, a speed dial;
+`/v1/contacts`; `GET /app/contacts/export`, `ContactsController`, the import's columns with
+numbers the national way), the prompts page's "Use as hold music"
 (`PUT /v1/prompts/hold-music`),
 `/app/time-conditions` (open or closed now, "Close now" and "Back to the schedule"),
 `/app/time-conditions/new`, `/app/time-conditions/:id` (open hours, holidays, code, the two
@@ -378,15 +381,15 @@ deleted when the page closes or after the import), the dry run's report item by 
 Import; API `POST /v1/tenants/:id/freepbx-import` (the body; `?apply=true` imports) through
 `QPBX.Migration`.
 
-**CSV import:** `QPBX.Web.CSVImportLive`, one page for three imports, each linked by an "Import
-from CSV" button on its list page: `/app/extensions/import` (live action `:extensions`),
-`/app/numbers/import` and `/platform/numbers/import` (`:numbers`; the columns follow the
-session's scope). The template downloads from a `data:` link (no route); the file (up to 2 MB,
+**CSV import:** `QPBX.Web.CSVImportLive`, one page for four imports, each linked by an "Import"
+button on its list page: `/app/extensions/import` (live action `:extensions`),
+`/app/contacts/import` (`:contacts`), `/app/numbers/import` and `/platform/numbers/import`
+(`:numbers`; the columns follow the session's scope). The template downloads from a `data:` link (no route); the file (up to 2 MB,
 read into memory, never written to disk by the page) is checked at once (the dry run, row by
 row), kept in the page's state, and imported by Import. API: `POST /v1/extensions/import`
-(tenant keys) and `POST /v1/numbers/import` (either kind), the CSV as the body (`text/csv`,
-`?apply=true` imports), and `GET /v1/extensions/import-template`, `GET
-/v1/numbers/import-template` (`Api.CSVImportController`).
+(tenant keys), `POST /v1/contacts/import` (tenant keys) and `POST /v1/numbers/import` (either
+kind), the CSV as the body (`text/csv`, `?apply=true` imports), and their `GET
+.../import-template` (`Api.CSVImportController`).
 
 **Platform settings:** `/platform/settings` (`Platform.SettingsLive`, Administration):
 outgoing email with a test email, and the sign-in check with the proof-of-work strength (under
