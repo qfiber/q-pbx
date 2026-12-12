@@ -1788,7 +1788,11 @@ Open work is tracked on GitHub: issues, milestones and the project board
   API request, a message template in Russian, English or German spoken by Piper on our own
   servers, keys that connect to a ring group, repeat or opt out, calling rules the company sets,
   results by webhook. A new area (`QPBX.Reach`) behind a plan feature (DECISIONS 2026-12-08);
-  steps #41 to #45.
+  steps #41 to #45, and queue callback #53.
+- Calling features (planned 2026-12-12, milestone "Calling features", before Reach): announcements
+  (#48), hold music per queue and per number (#49), a company phonebook with caller names on the
+  phones (#50), listen, whisper and barge-in (#51), wake-up calls (#52). Queue callback is Reach
+  step 6 (#53): it places calls with Reach's code, without the plan feature.
 - Our own voice prompts, in English and Arabic (#12, 2026-12-11): 160 English and 265 Arabic
   recordings in `packaging/sounds/files/`, one AI voice (DECISIONS 2026-12-10), replace FreeSWITCH's
   "Callie" in `qpbx-sounds` 2.0.0. Every prompt, number and date a caller hears follows the company's

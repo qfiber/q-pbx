@@ -2,6 +2,17 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-12: Calling features before Reach, and queue callback with Reach
+
+What: a milestone "Calling features" before Reach: announcements (#48), hold music per queue and
+per number (#49), a company phonebook with caller names (#50), listen, whisper and barge-in
+(#51), wake-up calls (#52). Queue callback (#53) is Reach's step 6.
+Why: a survey of what a PBX is expected to have found these missing; they matter to the companies
+already on the system more than calls placed by software. Callback places a call, plays prompts
+and reads keys as a Reach call does, so it reuses that code instead of a second copy; it is not
+behind the `reach` plan feature, since any company with queues may want it.
+Rejected for now: dial-by-name directory, hot desking, a browser softphone (WebRTC), SMS.
+
 ## 2026-12-11: Hebrew and Arabic prompts with VoxCPM2, and a voice language of its own
 
 What: the Hebrew prompts are made with VoxCPM2 on our own machine, from the same reference voice as
