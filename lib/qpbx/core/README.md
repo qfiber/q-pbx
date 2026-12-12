@@ -164,9 +164,10 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   encrypted. A trunk is one address family: IPv6 addresses and IPv4 ones (or host names, taken
   as IPv4) cannot share it; `Trunk.ipv6?/1` (its addresses are IPv6) makes it an IPv6 carrier,
   called over FreeSWITCH's IPv6 profile and registered from the service IPv6 address.
-- DIDs: platform `create_did/3`, `update_did/4` (moving tenants clears the destination; backup
-  numbers move along), `delete_did/3`; tenant `set_did_destination/4` (a destination, below;
-  not on backup numbers); `list_dids/1`, `get_did!/2`, `change_did/2`,
+- DIDs: platform `create_did/3`, `update_did/4` (moving tenants clears the destination and the
+  hold music; backup numbers move along), `delete_did/3`; tenant `set_did_destination/4` (a
+  destination, below, and `hold_prompt_id`, the number's own hold music: one of the tenant's
+  prompts, not checked here; not on backup numbers); `list_dids/1`, `get_did!/2`, `change_did/2`,
   `change_did_destination/2`.
 - Destinations (`QPBX.Core.Destination`): where a call can go, kept as three fields on the
   record that points (`<prefix>_type`, `_id`, `_number`). `types/0` (`extension`, `voicemail`
@@ -202,7 +203,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `target_seconds` (1 to 3600, default 20: answered in time, for the reports), `announce_seconds` (20 to 600, or nil:
   never; how often a waiting caller hears their place and estimated wait), `members` an
   ordered embedded list of the tenant's `extension_id`s (each once), `overflow_*` a destination
-  (empty: the call ends). Audit `queue.create/update/delete`; `ConfigChanged` kind `queues`.
+  (empty: the call ends), `hold_prompt_id` (#49: the queue's own hold music, a tenant prompt;
+  nil: the number's or the company's). Audit `queue.create/update/delete`; `ConfigChanged` kind `queues`.
 - Paging groups (#39, tenant scope, `QPBX.Core.PagingGroup`, table `paging_groups` under RLS):
   `list_paging_groups/1`, `get_paging_group!/2`, `change_paging_group/2`, `create_paging_group/3`,
   `update_paging_group/4`, `delete_paging_group/3`. `name`, `number` (required: what phones dial),

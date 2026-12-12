@@ -199,6 +199,10 @@ defmodule QPBX.Web.Tenant.PromptsLive do
   defp system_rows,
     do: for({path, key} <- Telephony.system_prompts(), do: %{id: path, label: system_label(key)})
 
+  @doc "The choices for a queue's or a number's hold music: the company's, or one of its prompts."
+  def hold_choices(prompts),
+    do: [{gettext("The company's hold music"), ""} | Enum.map(prompts, &{&1.name, &1.id})]
+
   @doc false
   def system_label(:thank_you_for_calling), do: gettext("Thank you for calling")
   def system_label(:thank_you), do: gettext("Thank you")

@@ -2,6 +2,16 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-12: Hold music per queue and number is one recording each
+
+What: a queue and a number each may name one of the company's prompts as their hold music
+(`hold_prompt_id`); the most specific wins (queue, number, the company's). The music classes,
+several recordings in turn, and choices on ring groups and extensions that #49 listed are left
+out.
+Why: what was asked is music per queue and per number; one recording each does that with two
+columns and no new page. Classes can come later if a company asks for several recordings.
+Rejected: music classes now (a table, a page, an API and a playlist for each media server).
+
 ## 2026-12-12: Calling features before Reach, and queue callback with Reach
 
 What: a milestone "Calling features" before Reach: announcements (#48), hold music per queue and

@@ -42,6 +42,9 @@ defmodule QPBX.Telephony.Call.Steps do
   # What routing went through to get here (a number, a time condition, a ring group).
   def run(%{via: steps} = a, s), do: a |> Map.delete(:via) |> run(Trail.add(s, steps))
 
+  # The number called has its own hold music.
+  def run(%{hold_prompt: id} = a, s), do: a |> Map.delete(:hold_prompt) |> run(hold_music(s, id))
+
   # Q-PBX decided something about the call (an incoming call rule): the call record keeps it.
   def run(%{op: :note, note: note, next: next}, s) do
     Connection.execute(s.call.uuid, "set", "qpbx_note=#{fs_text(note)}", Ecto.UUID.generate())
@@ -444,4 +447,25 @@ defmodule QPBX.Telephony.Call.Steps do
   end
 
   def hold_music(s), do: s
+
+  @doc """
+  Callers on hold hear prompt `id` of the tenant (a number's or a queue's music), over whatever
+  was chosen before; a removed one leaves the company's.
+  """
+  def hold_music(s, nil), do: hold_music(s)
+
+  def hold_music(%{tenant_id: tid} = s, id) do
+    case Prompts.play_file(tid, id) do
+      nil ->
+        hold_music(s)
+
+      path ->
+        Connection.execute(s.call.uuid, "export", "hold_music=#{path}", Ecto.UUID.generate())
+        %{s | hold: path}
+    end
+  rescue
+    e ->
+      Logger.error("call #{s.call.uuid}: hold music lookup failed: #{Exception.message(e)}")
+      hold_music(s)
+  end
 end

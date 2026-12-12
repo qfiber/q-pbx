@@ -18,6 +18,8 @@ defmodule QPBX.Core.Did do
     field :destination_type, :string
     field :destination_id, :binary_id
     field :destination_number, :string
+    # One of the tenant's prompts for this number's calls on hold (nil: the company's music).
+    field :hold_prompt_id, :binary_id
     belongs_to :alias_of, __MODULE__
     has_many :aliases, __MODULE__, foreign_key: :alias_of_id
     timestamps(type: :utc_datetime)
@@ -36,10 +38,15 @@ defmodule QPBX.Core.Did do
     |> foreign_key_constraint(:tenant_id)
   end
 
-  @doc "Tenant side: where calls to the number go. A backup number has no destination of its own."
+  @doc """
+  Tenant side: where calls to the number go, and their hold music. A backup number has no
+  destination of its own.
+  """
   def destination_changeset(did, attrs) do
     did
-    |> cast(attrs, [:destination_type, :destination_id, :destination_number])
+    |> cast(attrs, [:destination_type, :destination_id, :destination_number, :hold_prompt_id],
+      empty_values: [""]
+    )
     |> Destination.validate(did.tenant_id)
   end
 end

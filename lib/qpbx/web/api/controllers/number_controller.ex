@@ -43,7 +43,7 @@ defmodule QPBX.Web.Api.NumberController do
     do:
       op(
         "Numbers",
-        "Point a number at one of the tenant's extensions or an outside number",
+        "Point a number at a destination (as anywhere else), and choose its hold music: hold_prompt_id, one of the company's prompts (none: the company's hold music)",
         "write",
         :tenant,
         body: %{
@@ -56,7 +56,12 @@ defmodule QPBX.Web.Api.NumberController do
               format: "uuid",
               description: "the extension, for type extension"
             },
-            destination_number: %{type: "string", description: "E.164, for type external"}
+            destination_number: %{type: "string", description: "E.164, for type external"},
+            hold_prompt_id: %{
+              type: ["string", "null"],
+              format: "uuid",
+              description: "the number's hold music: one of the company's prompts"
+            }
           }
         },
         response: @did

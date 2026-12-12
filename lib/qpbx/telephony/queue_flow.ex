@@ -33,7 +33,7 @@ defmodule QPBX.Telephony.QueueFlow do
   answer is done (`completed/2`), since an offer's `uuid_break all` would drop the queued answer.
   """
   def start(%{queue: q} = a, s) do
-    s = Steps.hold_music(s)
+    s = Steps.hold_music(s, q.hold_prompt_id)
 
     timer =
       q.max_wait_seconds && Process.send_after(self(), :queue_timeout, q.max_wait_seconds * 1_000)

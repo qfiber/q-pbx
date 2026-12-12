@@ -24,7 +24,18 @@ defmodule QPBX.Telephony.Router.Carrier do
 
   # Second step for calls from carriers (`QPBX.Telephony.Router.plan_did/3`).
   def plan_did(did, caller, %{tenant: t} = ctx) do
-    Trail.via(by_rules(did, caller, t, ctx), %{type: "number", number: Map.get(did, :number)})
+    did
+    |> by_rules(caller, t, ctx)
+    |> Trail.via(%{type: "number", number: Map.get(did, :number)})
+    |> with_music(did)
+  end
+
+  @doc "The number's own hold music on the action routed for it (`Call.Steps` takes it)."
+  def with_music(action, did) do
+    case Map.get(did, :hold_prompt_id) do
+      nil -> action
+      id -> Map.put(action, :hold_prompt, id)
+    end
   end
 
   defp by_rules(did, caller, t, ctx) do

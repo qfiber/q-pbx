@@ -3,6 +3,7 @@ defmodule QPBX.Web.TelephonyPagesTest do
   import Phoenix.LiveViewTest
   import QPBX.Fixtures
   alias QPBX.Core
+  alias QPBX.Migration.FreePBXSample
 
   @actor {:system, "test"}
 
@@ -224,7 +225,7 @@ defmodule QPBX.Web.TelephonyPagesTest do
 
     test "a recording for the parties the extension calls out (#29)", %{conn: conn, scope: scope} do
       {:ok, ext} = Core.create_extension(scope, %{number: "106", name: "Sales"}, @actor)
-      wav = QPBX.Migration.FreePBXSample.wav()
+      wav = FreePBXSample.wav()
       {:ok, p} = QPBX.Telephony.upload_prompt(scope, "Recorded call", wav, @actor)
       {:ok, view, html} = live(conn, ~p"/app/extensions/#{ext.id}")
       assert html =~ "Recorded call"
@@ -346,6 +347,21 @@ defmodule QPBX.Web.TelephonyPagesTest do
       |> render_submit()
 
       assert Core.get_did!(scope, did.id).destination_type == "voicemail"
+
+      # Its own hold music: one of the company's prompts.
+      {:ok, p} =
+        QPBX.Telephony.upload_prompt(scope, "Jazz", FreePBXSample.wav(), @actor)
+
+      {:ok, view, html} = live(conn, ~p"/app/numbers")
+      assert html =~ "The company&#39;s hold music" and html =~ "Jazz"
+
+      view
+      |> form("#did-form-#{did.id}",
+        did: %{destination_type: "voicemail", destination_id: ext.id, hold_prompt_id: p.id}
+      )
+      |> render_submit()
+
+      assert Core.get_did!(scope, did.id).hold_prompt_id == p.id
     end
 
     test "office IPs are tenant SIP allow entries; too-wide prefixes refused", %{

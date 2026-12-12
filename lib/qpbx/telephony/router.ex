@@ -237,6 +237,7 @@ defmodule QPBX.Telephony.Router do
           Map.get(main, :number)
         )
         |> Trail.via(%{type: "number", number: e164})
+        |> Carrier.with_music(main)
 
       nil ->
         outbound(e164, caller, ctx)

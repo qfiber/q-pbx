@@ -253,6 +253,19 @@ defmodule QPBX.Core.TelephonyConfigTest do
 
       assert did.destination_id == e.id
 
+      # Its own hold music; moved to another tenant, the destination and the music go.
+      music = Ecto.UUID.generate()
+
+      assert {:ok, %{hold_prompt_id: ^music, destination_id: kept}} =
+               Core.set_did_destination(scope, did, %{"hold_prompt_id" => music}, @actor)
+
+      assert kept == e.id
+
+      {:ok, moved} = Core.update_did(p, did, %{tenant_id: other.tenant_id}, @actor)
+      assert %{hold_prompt_id: nil, destination_type: nil} = moved
+      {:ok, _} = Core.update_did(p, moved, %{tenant_id: t.id}, @actor)
+      did = Core.get_did!(scope, did.id)
+
       assert {:error, :backup_number} =
                Core.set_did_destination(
                  scope,

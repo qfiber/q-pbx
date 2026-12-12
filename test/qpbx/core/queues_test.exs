@@ -23,10 +23,13 @@ defmodule QPBX.Core.QueuesTest do
           strategy: "round_robin",
           members: [%{extension_id: e102.id}, %{extension_id: e101.id}],
           overflow_type: "voicemail",
-          overflow_id: e101.id
+          overflow_id: e101.id,
+          hold_prompt_id: music = Ecto.UUID.generate()
         },
         actor
       )
+
+    assert q.hold_prompt_id == music
 
     assert Enum.map(q.members, & &1.extension_id) == [e102.id, e101.id]
     assert {q.ring_seconds, q.max_wait_seconds, q.wrapup_seconds} == {15, 300, 10}

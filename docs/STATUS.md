@@ -1782,6 +1782,11 @@ Kamailio gets its real config.
   recording going straight on); `voice-prompts.py ar` 9/9 after its audio matching moved to
   `lab/lib/qpbx_lab.py` (`audio_samples`, `find_clip`, `recorded_call`).
 
+- Hold music per queue and per number (#49, done 2026-12-12): a number and a queue may each have
+  one of the company's prompts as their own hold music (number page, queue form, the API); the
+  queue's wins, then the number's, then the company's (DECISIONS 2026-12-12: no music classes).
+  Lab, real calls: `hold-music.py`.
+
 ## Next
 
 Open work is tracked on GitHub: issues, milestones and the project board
@@ -1800,7 +1805,7 @@ Open work is tracked on GitHub: issues, milestones and the project board
   results by webhook. A new area (`QPBX.Reach`) behind a plan feature (DECISIONS 2026-12-08);
   steps #41 to #45, and queue callback #53.
 - Calling features (planned 2026-12-12, milestone "Calling features", before Reach): announcements
-  (#48, done 2026-12-12), hold music per queue and per number (#49), a company phonebook with caller names on the
+  (#48, done 2026-12-12), hold music per queue and per number (#49, done 2026-12-12), a company phonebook with caller names on the
   phones (#50), listen, whisper and barge-in (#51), wake-up calls (#52). Queue callback is Reach
   step 6 (#53): it places calls with Reach's code, without the plan feature.
 - Our own voice prompts, in English and Arabic (#12, 2026-12-11): 160 English and 265 Arabic

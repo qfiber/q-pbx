@@ -1,7 +1,7 @@
 defmodule QPBX.Web.Tenant.NumbersLive do
-  @moduledoc "Tenant admin: where calls to each of the tenant's phone numbers go."
+  @moduledoc "Tenant admin: where calls to each of the tenant's phone numbers go, and their hold music."
   use QPBX.Web, :live_view
-  alias QPBX.Core
+  alias QPBX.{Core, Telephony}
   alias QPBX.Core.Numbers
   alias QPBX.Web.{DestinationFields, NumberInput}
 
@@ -14,7 +14,8 @@ defmodule QPBX.Web.Tenant.NumbersLive do
      |> assign(DestinationFields.choices(scope))
      |> assign(
        page_title: gettext("Numbers"),
-       rule: Core.number_rule(scope)
+       rule: Core.number_rule(scope),
+       prompts: Telephony.list_prompts(scope)
      )
      |> load()}
   end
@@ -134,7 +135,7 @@ defmodule QPBX.Web.Tenant.NumbersLive do
           phx-value-id={did.id}
           id={"did-form-#{did.id}"}
         >
-          <div class="grid sm:grid-cols-[1fr_1fr_1fr_auto] gap-x-4 items-end">
+          <div class="grid sm:grid-cols-[1fr_1fr_1fr_1fr_auto] gap-x-4 items-end">
             <DestinationFields.fields
               form={@forms[did.id]}
               label={gettext("Calls go to")}
@@ -146,6 +147,12 @@ defmodule QPBX.Web.Tenant.NumbersLive do
               conferences={@conferences}
               announcements={@announcements}
               queues={@queues}
+            />
+            <.input
+              field={@forms[did.id][:hold_prompt_id]}
+              type="select"
+              label={gettext("Hold music")}
+              options={QPBX.Web.Tenant.PromptsLive.hold_choices(@prompts)}
             />
             <.button variant="primary" class="mb-2">{gettext("Save")}</.button>
           </div>

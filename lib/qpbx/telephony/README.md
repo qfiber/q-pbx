@@ -416,7 +416,13 @@ maps the group's "Ring" setting (a music class name means music).
 per tenant by a partial unique index). `Prompts.hold_file/1` keeps one plain copy in the
 private temporary folder (`hold-<id>.<format>`, written under a unique name and renamed),
 removed when the prompt is unmarked or deleted. The call process exports `hold_music` on its
-first dial, so whichever side holds, the other hears it. FreeSWITCH takes key presses in every
+first dial, so whichever side holds, the other hears it. Per number and queue (#49): a number's
+`hold_prompt_id` rides on the routed action (`hold_prompt`, `Router.Carrier.plan_did/3`) and the
+call process exports it at once (`Steps.hold_music/2`, the prompt's plain copy from
+`Prompts.play_file/2`); a queue's replaces it when the call joins. The most specific wins: the
+queue, then the number, then the company's. A removed prompt falls back to the company's. The
+same music plays wherever the call hears hold music after that: on hold, parked, waiting in a
+queue, a ring group or menu set to music. FreeSWITCH takes key presses in every
 form (`liberal-dtmf`: RFC 2833, SIP INFO, in-band).
 
 **Recording before connecting (#29):** a phone's call out (to a number or a special number,

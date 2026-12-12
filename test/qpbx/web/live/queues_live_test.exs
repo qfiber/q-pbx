@@ -31,7 +31,8 @@ defmodule QPBX.Web.QueuesLiveTest do
       "members_sort" => ["0", "1"],
       "members" => %{"0" => %{"extension_id" => e102.id}, "1" => %{"extension_id" => e101.id}},
       "overflow_type" => "voicemail",
-      "overflow_id" => e101.id
+      "overflow_id" => e101.id,
+      "hold_prompt_id" => ""
     }
 
     render_change(view, "validate", %{"queue" => params})

@@ -564,6 +564,18 @@ defmodule QPBX.Telephony.RouterTest do
       assert %{op: :ivr, ivr: ^menu, hops: _, caller: %{number: _}} = inbound(ctx)
     end
 
+    test "a number with its own hold music: the action carries it; without, nothing" do
+      dids = [
+        did("+97221234567", destination_type: "hangup", hold_prompt_id: "jazz"),
+        did("+97221234568", destination_type: "hangup")
+      ]
+
+      assert %{hold_prompt: "jazz", op: :reject} = inbound(ctx(dids: dids))
+      refute Map.has_key?(inbound(ctx(dids: dids), "+97221234568"), :hold_prompt)
+      # A phone of the company calling that number: the same.
+      assert %{hold_prompt: "jazz"} = from_phone("+97221234567", ctx(dids: dids))
+    end
+
     test "a number to an announcement: the announcement op, then its next step decided" do
       a = %QPBX.Core.Announcement{id: "an-1", name: "Moved", next_type: "hangup"}
       none = %QPBX.Core.Announcement{id: "an-2", name: "Closed"}

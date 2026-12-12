@@ -39,7 +39,7 @@ defmodule QPBX.Core.Dids do
     |> announce()
   end
 
-  @doc "Moving a number to another tenant (or none) clears its destination; its backup numbers move with it."
+  @doc "Moving a number to another tenant (or none) clears its destination and hold music; its backup numbers move with it."
   def update(%Scope{kind: :platform} = scope, %Did{} = did, attrs, actor) do
     old_tenant = did.tenant_id
 
@@ -107,7 +107,8 @@ defmodule QPBX.Core.Dids do
       Ecto.Changeset.change(cs,
         destination_type: nil,
         destination_id: nil,
-        destination_number: nil
+        destination_number: nil,
+        hold_prompt_id: nil
       )
 
   defp announce(result, also_tenant \\ nil)

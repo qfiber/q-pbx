@@ -52,6 +52,8 @@ defmodule QPBX.Core.Queue do
     field :overflow_type, :string
     field :overflow_id, :binary_id
     field :overflow_number, :string
+    # One of the tenant's prompts for its waiting callers (nil: the company's hold music).
+    field :hold_prompt_id, :binary_id
     timestamps(type: :utc_datetime)
   end
 
@@ -77,6 +79,7 @@ defmodule QPBX.Core.Queue do
         :wrapup_seconds,
         :target_seconds,
         :announce_seconds,
+        :hold_prompt_id,
         :overflow_type,
         :overflow_id,
         :overflow_number

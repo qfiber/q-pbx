@@ -27,7 +27,8 @@ link, reset 2FA and sign out everywhere, another tenant admin, delete it with it
 plans and `/platform/plans/:id` to edit one, firewall, trunks, numbers, numbering, protection, fraud); tenant LiveViews under
 `/app`. The tenant configuration pages (`/app/extensions`, `/app/extensions/:id` (with "Calls
 it takes": voice only, fax only, voice and fax, and the fax box, when the plan includes fax),
-`/app/numbers` (each number's destination: the form shows the fields of the kind picked),
+`/app/numbers` (each number's destination: the form shows the fields of the kind picked; its
+hold music, `PromptsLive.hold_choices/1`),
 `/app/numbers/:id/flow` (the call-flow editor: `QPBX.Web.CallFlow` builds the tree and applies
 a change through Core; hook `FlowDnD` in `assets/js/app.js` sends drops as `assign`),
 `/app/conferences`, `/app/conferences/new`, `/app/conferences/:id` (`ConferencesLive`: name,
@@ -39,7 +40,7 @@ page lists who is in it now with mute, remove, lock and record, `ConferenceNow`,
 number, the extensions whose desk phones speak),
 `/app/queues`, `/app/queues/new`, `/app/queues/:id` (`QueuesLive`: name, number, which agent is
 offered a call, the offer's ring time, the longest wait, the rest after a call, the agents in
-order, where callers go after the longest wait; a queue is a destination in every picker, and
+order, where callers go after the longest wait, the music they wait with; a queue is a destination in every picker, and
 the call-flow editor shows its agents and its overflow branch `{"q_overflow", id}`). The
 pickers' lists: `DestinationFields.choices/1`,
 `/app/calls/reports` (`CallReportsLive`, #21: the calls with the outside by dates, number and

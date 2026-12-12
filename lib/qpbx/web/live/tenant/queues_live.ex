@@ -4,10 +4,10 @@ defmodule QPBX.Web.Tenant.QueuesLive do
   pages: name, the number phones dial, which agent is offered a call first, how long each offer
   rings, the longest wait, the rest after a call, the agents, and where a caller goes after the
   longest wait. Callers wait
-  with the hold music chosen on the Prompts page.
+  with the queue's own hold music, else the company's (chosen on the Prompts page).
   """
   use QPBX.Web, :live_view
-  alias QPBX.Core
+  alias QPBX.{Core, Telephony}
   alias QPBX.Core.Queue
   alias QPBX.Web.{DestinationFields, NumberInput}
 
@@ -18,7 +18,7 @@ defmodule QPBX.Web.Tenant.QueuesLive do
     {:ok,
      socket
      |> assign(DestinationFields.choices(scope))
-     |> assign(saved_id: nil)}
+     |> assign(saved_id: nil, prompts: Telephony.list_prompts(scope))}
   end
 
   @impl true
@@ -235,6 +235,12 @@ defmodule QPBX.Web.Tenant.QueuesLive do
                 min="20"
                 max="600"
                 label={gettext("Say position and estimated wait every (seconds; empty: never)")}
+              />
+              <.input
+                field={@form[:hold_prompt_id]}
+                type="select"
+                label={gettext("Callers wait with")}
+                options={QPBX.Web.Tenant.PromptsLive.hold_choices(@prompts)}
               />
             </div>
           </.section>
