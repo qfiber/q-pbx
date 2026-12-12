@@ -89,7 +89,7 @@ ring group), with or without a provider: the relay's own message (`v`, `type`, `
 `callerNumber`, `callerName` or `reason`, `sipDomain`, `extension` = the device's SIP login,
 `sentAt`), encrypted for the phone (RFC 8291 `aes128gcm`, no VAPID) and posted through
 `Integrations.request/3` (HTTPS, public addresses, 3 s) with `Urgency: high`, `TTL: 30`. A 404
-or 410 drops the device's address (`Core.device_push_gone/2`). `push_ready?/1` is true with
+or 410 drops the device's address (`Core.device_push_gone/2`). The format for app developers is in `docs/PUSH.md`. `push_ready?/1` is true with
 either way; `push_wake/1` adds both ways' counts and returns the relay's error only when no phone
 was reached directly. `Push.Fields` holds the message fields' rules for both senders.
 Notification pushes are a person's third channel (`push`, in

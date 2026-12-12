@@ -1794,7 +1794,10 @@ Open work is tracked on GitHub: issues, milestones and the project board
   "Callie" in `qpbx-sounds` 2.0.0. Every prompt, number and date a caller hears follows the company's
   language (`Telephony.Voice`); Arabic is on (`config :qpbx, :voice_languages`). Lab, real calls:
   `voice-prompts.py` (then `arabic-prompts.py`) 9/9, `queue-announce.py` (English) 13/13.
-- Later: NovaDialer woken through UnifiedPush, by a pull request to them (#47; announced in their issue 19).
+- NovaDialer woken through UnifiedPush (#47, 2026-12-12): pull request noizemind/NovaDialer#21
+  (encrypted Web Push option, UnifiedPush's raise-to-foreground service, a Q-PBX provider preset),
+  waiting for their review; tested on a real phone against production, from a stopped app too.
+  No Q-PBX change; the push format for app developers is in `docs/PUSH.md`.
 - Hebrew voice prompts (2026-12-11): a company's callers can hear another language than
   its portal's (`tenants.voice_language`, on the platform's tenant page and in the API; empty: the
   same), and `Telephony.Voice` has Hebrew's numbers, dates and conference profile. The 268
