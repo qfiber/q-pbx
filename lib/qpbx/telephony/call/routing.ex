@@ -10,6 +10,10 @@ defmodule QPBX.Telephony.Call.Routing do
   import QPBX.Telephony.Call.Lamps, only: [lamp: 6]
 
   @doc "The action for a new call and the tenant it was routed in."
+  # A wake-up call answered by its extension (#52): nothing to route.
+  def decide(%{wakeup: id} = call) when is_binary(id),
+    do: {%{op: :wakeup, id: id}, call.tenant_id}
+
   def decide(call) do
     base = base_ctx()
 

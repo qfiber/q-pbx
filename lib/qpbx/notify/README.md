@@ -147,7 +147,8 @@ addresses: `brute_force`), `FaxMailForged` (`fax_mail_forged`, one alert per cla
 disk, certificate, backups, job backlog; ok again resolves), `TrunkStatusChanged`
 (`trunk_down`, resolved when up), `UsageThresholdReached` (severity info, warning from 90%,
 critical at 100% with "emergency numbers still work"), `LimitReached`, `UsageSummary`,
-`WebhookDeadLettered`, `CallEvent` missed and `VoicemailReceived` (to the user of the
+`WebhookDeadLettered`, `WakeupEvent` (`failed`: `wakeup_failed` for the company's admins,
+operations, warning, keyed by the extension; that extension's next `confirmed` resolves it, #52), `CallEvent` missed and `VoicemailReceived` (to the user of the
 extension), `ExtensionRegistration` (a device unregistered for `offline_minutes`, default 15,
 raises `device_offline`; registered again resolves; and `Sources.Network`: a phone registering
 from a new public address while others of its tenant last seen at the old one have not raises

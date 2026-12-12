@@ -16,6 +16,8 @@ defmodule QPBX.Telephony.Features do
       (`QPBX.Telephony.Paging`: it needs the caller);
     * `listen<extension>`, `whisper<extension>`, `barge<extension>`: `%{op: :listen, mode, ext_id,
       number}`, joining that extension's call (`QPBX.Telephony.Listen`, #51).
+    * `wakeup` (`*68`), alone or with HHMM or `0`: `%{op: :wakeup_set, digits}`, the calling
+      extension's wake-up call (`QPBX.Telephony.WakeupFlow`, #52).
 
   Not a feature code: nil. A code with a wrong suffix: refused as unallocated.
   """
@@ -111,6 +113,8 @@ defmodule QPBX.Telephony.Features do
   end
 
   defp action("agent_pause", rest, _), do: %{op: :agent, what: {:pause, nil}, for: rest}
+
+  defp action("wakeup", rest, _), do: %{op: :wakeup_set, digits: rest}
 
   defp action("intercom", rest, _), do: {:intercom, rest}
   defp action("page", rest, _), do: {:page, rest}

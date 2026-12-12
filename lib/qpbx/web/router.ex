@@ -219,6 +219,9 @@ defmodule QPBX.Web.Router do
     get "/contacts/:id", ContactController, :show
     patch "/contacts/:id", ContactController, :update
     delete "/contacts/:id", ContactController, :delete
+    get "/wakeups", WakeupController, :index
+    post "/wakeups", WakeupController, :create
+    delete "/wakeups/:id", WakeupController, :delete
     get "/announcements", AnnouncementController, :index
     post "/announcements", AnnouncementController, :create
     get "/announcements/:id", AnnouncementController, :show
@@ -457,6 +460,7 @@ defmodule QPBX.Web.Router do
       live "/prompts", PromptsLive, :index
       live "/feature-codes", FeatureCodesLive, :index
       live "/parking", ParkingLive, :index
+      live "/wakeups", WakeupsLive, :index
       live "/ivrs", IvrsLive, :index
       live "/ivrs/new", IvrsLive, :new
       live "/ivrs/:id", IvrsLive, :edit

@@ -2,6 +2,21 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-12: One wake-up call per extension, told to the company's admins
+
+What: an extension has at most one wake-up call (a time, once or daily); setting another
+changes it. It rings from the company's first number. A wake-up nobody confirms after its fourth
+try raises an alert for the company's admins (operations, warning), resolved by that
+extension's next confirmed one. Tries are 75 seconds without a result apart from the 5 minutes
+between them, so an attempt that is never answered is known as one without waiting for
+FreeSWITCH's report of the failed originate.
+Why: a room needs one wake-up; several per room are a list to manage at the front desk for a case
+nobody asked for. The front desk is whoever runs the company's portal, so its admins are who the
+alert reaches (they choose email or push in their preferences). The issue's "the company's
+number" has no setting today: the first of its numbers is the one callers know.
+Rejected: several wake-ups per extension; a front-desk role or extension to ring on failure (a
+new permission and a setting); a caller ID setting for wake-ups.
+
 ## 2026-12-12: Listening is one permission per extension, with no beep
 
 What: an extension marked `may_listen` may listen to, whisper on and join any of the company's

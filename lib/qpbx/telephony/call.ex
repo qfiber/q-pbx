@@ -41,6 +41,8 @@ defmodule QPBX.Telephony.Call do
       # Placed by the portal or the API for a company admin to listen (#51); no SIP request can
       # set a qpbx_* variable.
       listen: event["variable_qpbx_listen"] == "true",
+      # A wake-up call's id, placed by QPBX.Telephony.Wakeups.Scheduler (#52).
+      wakeup: event["variable_qpbx_wakeup"],
       sip_call_id: event["variable_sip_call_id"]
     }
 
@@ -68,6 +70,8 @@ defmodule QPBX.Telephony.Call do
       # The channel this call is bridged to, or nil: where a supervisor listens to the extension
       # it rings (#51).
       peer: nil,
+      # A wake-up call, or *68 setting one: QPBX.Telephony.WakeupFlow state.
+      wakeup: nil,
       # Joining or in a conference room: QPBX.Telephony.ConferenceFlow state.
       conf: nil,
       # Waiting in a call queue, or talking to its agent: QPBX.Telephony.QueueFlow state.

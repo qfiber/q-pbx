@@ -33,7 +33,8 @@ defmodule QPBX.Core.FeatureCodes do
     {"page", "*48", true},
     {"listen", "*30", true},
     {"whisper", "*31", true},
-    {"barge", "*32", true}
+    {"barge", "*32", true},
+    {"wakeup", "*68", true}
   ]
 
   @names Enum.map(@features, &elem(&1, 0))

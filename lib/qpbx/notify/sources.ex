@@ -15,7 +15,8 @@ defmodule QPBX.Notify.Sources do
     summary (`UsageSummary`).
   - Operations: a phone unregistered for longer than `offline_minutes` (15 by default; config
     `:qpbx, QPBX.Notify`), an office's internet address changed with phones left at the old one
-    (`Sources.Network`), a webhook given up (`WebhookDeadLettered`).
+    (`Sources.Network`), a webhook given up (`WebhookDeadLettered`), a wake-up call not
+    confirmed (`WakeupEvent`).
   - Personal: missed calls and voicemail, to the user of the extension.
 
   Recovery resolves: a component back to ok, a trunk back up, a phone registered again (the
@@ -45,6 +46,7 @@ defmodule QPBX.Notify.Sources do
     UsageSummary,
     UsageThresholdReached,
     VoicemailReceived,
+    WakeupEvent,
     WebhookDeadLettered
   }
 
@@ -54,7 +56,7 @@ defmodule QPBX.Notify.Sources do
 
   # The pure event-to-alert rules, by subject (`actions/1`).
   @security [EdgeBanned, EdgeAlert, FraudAlert, LoginAlert, FaxMailForged]
-  @health [HealthChanged, TrunkStatusChanged, WebhookDeadLettered]
+  @health [HealthChanged, TrunkStatusChanged, WebhookDeadLettered, WakeupEvent]
   @usage [UsageThresholdReached, UsageSummary, LimitReached]
   @personal [CallEvent, VoicemailReceived]
   @sources @security ++ @health ++ @usage ++ @personal ++ [ExtensionRegistration, CallQuality]

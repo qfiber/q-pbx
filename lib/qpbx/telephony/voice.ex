@@ -11,7 +11,8 @@ defmodule QPBX.Telephony.Voice do
     * `{:number, n}`: a number on its own;
     * `{:received, at, time_zone}`: when a message came;
     * `{:messages, [{n, "new" | "saved"}]}`: how many messages a mailbox has;
-    * `{:standing, {position, wait_ms | nil}}`: a queue caller's place and estimated wait.
+    * `{:standing, {position, wait_ms | nil}}`: a queue caller's place and estimated wait;
+    * `{:clock, hour, minute}`: a time of day (a wake-up call's).
 
   Arabic and Hebrew are written as themselves, not translated word for word: their recordings
   have names of their own, the same in both, in one folder each (`ar/8000/`, `he/8000/`), and
@@ -55,6 +56,11 @@ defmodule QPBX.Telephony.Voice do
              "ivr/ivr-you_are_now_logged_in.wav" => "logged_in",
              "ivr/ivr-you_are_now_logged_out.wav" => "logged_out",
              "conference/conf-enter_conf_pin.wav" => "conf_enter_pin",
+             "ivr/ivr-wakeup_enter_time.wav" => "wakeup_enter_time",
+             "ivr/ivr-wakeup_set_for.wav" => "wakeup_set_for",
+             "ivr/ivr-wakeup_cancelled.wav" => "wakeup_cancelled",
+             "ivr/ivr-wakeup_message.wav" => "wakeup_message",
+             "ivr/ivr-wakeup_snoozed.wav" => "wakeup_snoozed",
              "conference/conf-bad-pin.wav" => "conf_bad_pin",
              "voicemail/vm-goodbye.wav" => "goodbye",
              "voicemail/vm-person.wav" => "vm_person",
@@ -134,6 +140,9 @@ defmodule QPBX.Telephony.Voice do
   defp app({:received, at, tz}, lang) when lang in @own,
     do: [play(date_time(at, tz, DateTime.utc_now(), lang), lang)]
 
+  defp app({:clock, hour, minute}, lang) when lang in @own,
+    do: [play(clock(hour, minute, lang), lang)]
+
   defp app({:standing, {position, wait}}, lang) when lang in @own do
     wait =
       cond do
@@ -173,6 +182,13 @@ defmodule QPBX.Telephony.Voice do
     do: [
       {"set", "timezone=#{tz}"},
       {"say", "en short_date_time pronounced #{DateTime.to_unix(at)}"}
+    ]
+
+  # "Seven thirty A M": FreeSWITCH says a moment's time; that moment of 1 January 1970, in UTC.
+  defp app({:clock, hour, minute}, _),
+    do: [
+      {"set", "timezone=Etc/UTC"},
+      {"say", "en current_time pronounced #{hour * 3600 + minute * 60}"}
     ]
 
   # "You are number three in line. Your estimated hold time is five minutes."
@@ -235,10 +251,14 @@ defmodule QPBX.Telephony.Voice do
     at = DateTime.shift_zone!(at, tz)
     today = now |> DateTime.shift_zone!(tz) |> DateTime.to_date()
 
-    day(DateTime.to_date(at), today) ++
-      ["hour-#{Integer.mod(at.hour - 1, 12) + 1}"] ++
-      if(at.minute == 0, do: [], else: ["min-#{at.minute}"]) ++ [part_of_day(at.hour, lang)]
+    day(DateTime.to_date(at), today) ++ clock(at.hour, at.minute, lang)
   end
+
+  @doc "\"At two and five minutes, in the evening\": a time of day."
+  def clock(hour, minute, lang),
+    do:
+      ["hour-#{Integer.mod(hour - 1, 12) + 1}"] ++
+        if(minute == 0, do: [], else: ["min-#{minute}"]) ++ [part_of_day(hour, lang)]
 
   defp part_of_day(hour, "ar"), do: if(hour < 12, do: "am", else: "pm")
   defp part_of_day(hour, "he") when hour in 5..11, do: "morning"

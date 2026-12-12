@@ -104,7 +104,9 @@ one select of the tenant's and the system prompts, keys with the shared destinat
 ring tone or hold music while connecting), `/app/announcements`, `/app/announcements/new`,
 `/app/announcements/:id` (#48: a recording from the tenant's prompts, skippable, and where the
 call goes after it with the shared picker; `/v1/announcements`; an `an_next` branch in the
-call-flow editor), `/app/contacts`, `/app/contacts/new`, `/app/contacts/:id` (`ContactsLive`,
+call-flow editor), `/app/wakeups` (`WakeupsLive`, #52: the front desk's wake-up calls, set, changed and cancelled,
+next attempt and last result, live from wake-up events; `/v1/wakeups`, `WakeupController`),
+`/app/contacts`, `/app/contacts/new`, `/app/contacts/:id` (`ContactsLive`,
 #50: the phonebook with search, numbers typed the local way in one field, a speed dial;
 `/v1/contacts`; `GET /app/contacts/export`, `ContactsController`, the import's columns with
 numbers the national way), the prompts page's "Use as hold music"

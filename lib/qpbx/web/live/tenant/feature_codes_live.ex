@@ -32,6 +32,7 @@ defmodule QPBX.Web.Tenant.FeatureCodesLive do
   defp groups do
     [
       {gettext("Voicemail and tests"), ~w(voicemail echo)},
+      {gettext("Wake-up calls"), ~w(wakeup)},
       {gettext("Do not disturb"), ~w(dnd_on dnd_off dnd_toggle)},
       {gettext("Forwarding"),
        ~w(forward_all_on forward_all_off forward_busy_on forward_busy_off forward_no_answer_on
@@ -83,6 +84,12 @@ defmodule QPBX.Web.Tenant.FeatureCodesLive do
 
   def label("barge"),
     do: gettext("Join an extension's call, then its number: both sides hear you")
+
+  def label("wakeup"),
+    do:
+      gettext(
+        "Set your wake-up call: the time is asked (or dial it after the code as HHMM); 0 cancels"
+      )
 
   def label(other), do: other
 

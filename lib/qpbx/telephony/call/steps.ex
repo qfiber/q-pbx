@@ -146,6 +146,10 @@ defmodule QPBX.Telephony.Call.Steps do
     })
   end
 
+  # Wake-up calls (#52): the call itself, or *68.
+  def run(%{op: op} = a, s) when op in [:wakeup, :wakeup_set],
+    do: QPBX.Telephony.WakeupFlow.run(a, s)
+
   # A supervisor listening, whispering or joining (#51).
   def run(%{op: :listen} = a, s), do: QPBX.Telephony.Listen.run(a, s)
 

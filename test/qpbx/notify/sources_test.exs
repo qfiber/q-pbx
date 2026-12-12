@@ -20,6 +20,7 @@ defmodule QPBX.Notify.SourcesTest do
     UsageSummary,
     UsageThresholdReached,
     VoicemailReceived,
+    WakeupEvent,
     WebhookDeadLettered
   }
 
@@ -463,6 +464,29 @@ defmodule QPBX.Notify.SourcesTest do
       })
 
       assert %{kind: "webhook_dead", category: "operations"} = alert("webhook:e1")
+    end
+
+    test "a wake-up call nobody confirmed; resolved by that extension's next confirmed", %{t: t} do
+      w = %WakeupEvent{
+        type: "failed",
+        tenant_id: t.id,
+        wakeup_id: "w1",
+        extension_id: "e101",
+        extension: "101",
+        wake_time: "07:30",
+        try: 4,
+        at: @now
+      }
+
+      run(w)
+
+      assert %{kind: "wakeup_failed", category: "operations", state: "open", title: title} =
+               alert("wakeup:e101")
+
+      assert title =~ "101"
+      run(%{w | type: "missed"})
+      run(%{w | type: "confirmed"})
+      assert %{state: "resolved"} = alert("wakeup:e101")
     end
 
     test "missed calls and voicemail go to the user of the extension", %{t: t, admin: admin} do

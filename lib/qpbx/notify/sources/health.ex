@@ -2,11 +2,13 @@ defmodule QPBX.Notify.Sources.Health do
   @moduledoc """
   Health and operations alerts (for `QPBX.Notify.Sources.actions/1`): health checks
   (`HealthChanged`: FreeSWITCH, Kamailio, PostgreSQL down; disk, certificate, backups, the job
-  backlog), trunks (`TrunkStatusChanged`), a webhook given up (`WebhookDeadLettered`).
-  Recovery resolves: a component back to ok, a trunk back up.
+  backlog), trunks (`TrunkStatusChanged`), a webhook given up (`WebhookDeadLettered`), a
+  wake-up call nobody confirmed after its last try (`WakeupEvent` `failed`, #52).
+  Recovery resolves: a component back to ok, a trunk back up, that extension's next wake-up
+  confirmed.
   """
   use Gettext, backend: QPBX.Notify.Gettext
-  alias QPBX.Events.{HealthChanged, TrunkStatusChanged, WebhookDeadLettered}
+  alias QPBX.Events.{HealthChanged, TrunkStatusChanged, WakeupEvent, WebhookDeadLettered}
   alias QPBX.Notify.AlertText
 
   @doc "The alerts a health or operations event calls for."
@@ -51,6 +53,30 @@ defmodule QPBX.Notify.Sources.Health do
 
   def actions(%TrunkStatusChanged{up: true} = t),
     do: [{:resolve, t.tenant_id, "trunk:#{t.trunk_id}"}]
+
+  def actions(%WakeupEvent{type: "failed"} = w),
+    do: [
+      {:raise,
+       AlertText.put(
+         %{
+           kind: "wakeup_failed",
+           key: "wakeup:#{w.extension_id}",
+           tenant_id: w.tenant_id,
+           data: %{extension_id: w.extension_id, extension: w.extension, wake_time: w.wake_time}
+         },
+         {dgettext_noop("alerts", "Wake-up call not confirmed: %{extension}"),
+          %{extension: w.extension}},
+         {dgettext_noop(
+            "alerts",
+            "Extension %{extension}'s wake-up call at %{time} was tried %{tries} times and nobody confirmed it. Someone should check on the room."
+          ), %{extension: w.extension, time: w.wake_time, tries: w.try}}
+       )}
+    ]
+
+  def actions(%WakeupEvent{type: "confirmed"} = w),
+    do: [{:resolve, w.tenant_id, "wakeup:#{w.extension_id}"}]
+
+  def actions(%WakeupEvent{}), do: []
 
   def actions(%WebhookDeadLettered{} = w),
     do: [

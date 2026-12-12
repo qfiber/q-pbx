@@ -1782,6 +1782,13 @@ Kamailio gets its real config.
   recording going straight on); `voice-prompts.py ar` 9/9 after its audio matching moved to
   `lab/lib/qpbx_lab.py` (`audio_samples`, `find_clip`, `recorded_call`).
 
+- Wake-up calls (#52, done 2026-12-12): one per extension, set by `*68` (a time asked, or
+  dialled after the code; `0` cancels), the portal's Wake-up calls page and `/v1/wakeups`, once or
+  daily. A once-per-cell scheduler rings the phones from the company's first number; 1 confirms,
+  5 snoozes 10 minutes; 4 missed tries raise `wakeup_failed` for the admins (DECISIONS
+  2026-12-12). Events `wakeup.*`. Five new prompts in English, Arabic and Hebrew (`qpbx-sounds`
+  2.1.0-2). Lab, real calls: `wakeup.py` 9/9. Not tried: a company with a number (the lab's
+  throwaway company has none, so the wake-up rang from "wakeup"), a daily one on its second day.
 - Listen, whisper and barge-in (#51, done 2026-12-12): an extension marked "may listen" dials
   `*30`, `*31` or `*32` and an extension number to listen to that extension's call unheard,
   whisper to it alone or join both sides; keys switch while listening. Company admins do the
@@ -1821,7 +1828,7 @@ Open work is tracked on GitHub: issues, milestones and the project board
   steps #41 to #45, and queue callback #53.
 - Calling features (planned 2026-12-12, milestone "Calling features", before Reach): announcements
   (#48, done 2026-12-12), hold music per queue and per number (#49, done 2026-12-12), a company phonebook with caller names on the
-  phones (#50, done 2026-12-12), listen, whisper and barge-in (#51, done 2026-12-12), wake-up calls (#52). Queue callback is Reach
+  phones (#50, done 2026-12-12), listen, whisper and barge-in (#51, done 2026-12-12), wake-up calls (#52, done 2026-12-12). Queue callback is Reach
   step 6 (#53): it places calls with Reach's code, without the plan feature.
 - Our own voice prompts, in English and Arabic (#12, 2026-12-11): 160 English and 265 Arabic
   recordings in `packaging/sounds/files/`, one AI voice (DECISIONS 2026-12-10), replace FreeSWITCH's

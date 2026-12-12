@@ -1003,6 +1003,26 @@ defmodule QPBX.Web.Api.ResourcesTest do
                api(calls, :post, "/v1/calls/#{Ecto.UUID.generate()}/transfer", %{to: "103"})
     end
 
+    test "wake-up calls: set, changed, listed, cancelled", %{tok: k, scope: scope} do
+      {:ok, ext} = Core.create_extension(scope, %{number: "101", name: "Room"}, @actor)
+
+      assert {200, %{"data" => %{"id" => id, "at" => "07:30:00", "daily" => false}}} =
+               api(k, :post, "/v1/wakeups", %{extension_id: ext.id, at: "07:30"})
+
+      assert {200, %{"data" => %{"id" => ^id, "daily" => true}}} =
+               api(k, :post, "/v1/wakeups", %{extension_id: ext.id, at: "06:00", daily: true})
+
+      assert {200, %{"data" => [%{"at" => "06:00:00"}]}} = api(k, :get, "/v1/wakeups")
+      assert {422, _} = api(k, :post, "/v1/wakeups", %{extension_id: ext.id, at: "25:00"})
+
+      assert {404, _} =
+               api(k, :post, "/v1/wakeups", %{extension_id: Ecto.UUID.generate(), at: "07:00"})
+
+      assert {400, _} = api(k, :post, "/v1/wakeups", %{at: "07:00"})
+      assert {204, nil} = api(k, :delete, "/v1/wakeups/#{id}")
+      assert {404, _} = api(k, :delete, "/v1/wakeups/#{id}")
+    end
+
     test "calls: records by cursor, CSV export, daily usage", %{tok: k, t: t} do
       now = DateTime.utc_now() |> DateTime.truncate(:second)
 

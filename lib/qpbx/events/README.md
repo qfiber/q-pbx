@@ -27,6 +27,7 @@
 | `QPBX.Events.WebhookDeadLettered` | `webhooks` | 1 | `tenant_id`, `endpoint_id`, `delivery_id`, `event_type`, `url`, `at` | `QPBX.Integrations` (a delivery given up after 24 hours) |
 | `QPBX.Events.LimitReached` | `limits` | 1 | `tenant_id`, `limit`, `detail`, `at` | `QPBX.Telephony` (a call refused by admission) |
 | `QPBX.Events.ConferenceEvent` | `conferences` | 1 | `type` (joined, left, muted, unmuted, locked, unlocked), `tenant_id`, `conference_id`, `member_id` (FreeSWITCH's number for the member in the room), `call_id`, `number`, `name`, `moderator`, `at` | `QPBX.Telephony` (`Rooms`, from FreeSWITCH's `conference::maintenance`) |
+| `QPBX.Events.WakeupEvent` | `wakeups` | 1 | `type` (set, cancelled, calling, confirmed, snoozed, missed, failed), `tenant_id`, `wakeup_id`, `extension_id`, `extension`, `wake_time` ("07:30", local), `daily`, `next_at`, `try`, `at` | `QPBX.Telephony` (`Wakeups`, a wake-up call, #52) |
 | `QPBX.Events.QueueEvent` | `queues` | 1 | `type` (joined, answered, abandoned, overflow), `tenant_id`, `queue_id`, `queue_name`, `call_id`, `caller`, `agent_extension_id` (answered), `waited_seconds`, `at` | `QPBX.Telephony` (`QueueFlow`, a caller in a queue) |
 | `QPBX.Events.AgentStatusChanged` | `agents` | 1 | `tenant_id`, `extension_id`, `extension`, `status` (available, paused, logged_out), `reason` (paused: break, lunch, meeting, training, other, or nil), `at` | `QPBX.Core` (`Agents`, a queue agent's status for all its queues) |
 | `QPBX.Events.RecordingReady` | `recordings` | 1 | `tenant_id`, `recording_id`, `call_id`, `from`, `to`, `duration`, `at` | `QPBX.Telephony` (a recording was stored) |
@@ -40,7 +41,7 @@
 | `QPBX.Events.EdgeAlert` | `edge_alerts` | 1 | `ip`, `reason`, `at` | `QPBX.Edge` (an office IP would have been banned) |
 | `QPBX.Events.ConfigChanged` | `config` | 1 | `tenant_id` (nil: platform), `kind`, `at` | `QPBX.Core` (telephony configuration and plans) |
 
-`CallEvent`, `ConferenceEvent`, `QueueEvent`, `AgentStatusChanged`, `ExtensionRegistration`, `VoicemailReceived` and `LimitReached` also have an `id`,
+`CallEvent`, `ConferenceEvent`, `QueueEvent`, `WakeupEvent`, `AgentStatusChanged`, `ExtensionRegistration`, `VoicemailReceived` and `LimitReached` also have an `id`,
 filled by `publish/1` (a new UUID), so webhooks and the event stream name each event the same.
 `QPBX.Events.ApiKeysRevoked` (topic `api_keys`, version 1, `key_ids`, `at`) is published by
 `QPBX.Core` when a key is revoked; the event stream closes that key's sockets.

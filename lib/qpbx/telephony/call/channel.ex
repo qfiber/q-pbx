@@ -86,6 +86,13 @@ defmodule QPBX.Telephony.Call.Channel do
     end
   end
 
+  def handle({:event, "CHANNEL_EXECUTE_COMPLETE", e}, %{wakeup: %{}, pending: id} = s)
+      when id != nil do
+    if e["Application-UUID"] == id,
+      do: {:noreply, QPBX.Telephony.WakeupFlow.next(e, %{s | pending: nil})},
+      else: {:noreply, s}
+  end
+
   def handle({:event, "CHANNEL_EXECUTE_COMPLETE", e}, %{vm: vm, pending: id} = s)
       when vm != nil and id != nil do
     if e["Application-UUID"] == id do

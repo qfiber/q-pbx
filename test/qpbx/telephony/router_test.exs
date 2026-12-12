@@ -141,6 +141,12 @@ defmodule QPBX.Telephony.RouterTest do
     )
   end
 
+  test "*68 alone, with a time or 0: the calling extension's wake-up call (#52)" do
+    assert %{op: :wakeup_set, digits: ""} = from_phone("*68")
+    assert %{op: :wakeup_set, digits: "0730"} = from_phone("*680730")
+    assert %{op: :wakeup_set, digits: "0"} = from_phone("*680")
+  end
+
   test "listen, whisper and barge-in codes with an extension (#51); an unknown one refused" do
     assert %{op: :listen, mode: "listen", ext_id: "ext-102", number: "102"} = from_phone("*30102")
     assert %{op: :listen, mode: "whisper"} = from_phone("*31102")

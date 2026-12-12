@@ -29,6 +29,13 @@ defmodule QPBX.Telephony.VoiceTest do
     assert Voice.prompt("voicemail/vm-goodbye.wav", "en") == "voicemail/vm-goodbye.wav"
   end
 
+  test "a time of day (a wake-up call's): the hour, the minutes, the part of the day" do
+    assert said([{:clock, 7, 30}]) == ~w(hour-7 min-30 am)
+    assert said([{:clock, 19, 0}], "he") == ~w(hour-7 evening)
+    assert {"say", "en current_time pronounced 27000"} in Voice.apps([{:clock, 7, 30}], "en")
+    assert said([{"playback", "ivr/ivr-wakeup_set_for.wav"}]) == ~w(wakeup_set_for)
+  end
+
   test "Arabic numbers: hundreds, then units before tens, each later one with \"and\"" do
     for {n, words} <- [
           {0, ~w(n-0)},

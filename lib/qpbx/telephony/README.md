@@ -496,6 +496,27 @@ releases it (lamp off, `call.retrieved`, `picked`) and the phone `intercept`s it
 time: back to the extension it was connected to (`reroute/2`, its usual no-answer steps after);
 no slot free: straight back. `Telephony.parked_calls/1` lists them (portal, API).
 
+**Wake-up calls (`Wakeups`, `WakeupFlow`, `Wakeups.Scheduler`, #52):** table `wakeup_calls`
+(RLS), one per extension: `at` (a local time of day in the company's time zone), `daily`,
+`next_at` (UTC; nil: nothing more to place), `tries`, `calling_at` (an attempt waiting for its
+result), `last_result` (confirmed, snoozed, failed) and `last_at`. Set and cancelled from the
+portal and the API (`list_wakeups/1`, `set_wakeup/4`, `cancel_wakeup/3`, audited `wakeup.set`
+and `wakeup.cancel`) and by feature code `wakeup` (`*68`): alone, the time is asked (HHMM, `0`
+cancels, `play_and_get_digits`), or dialled after the code; said back ("set for" and the time,
+`Voice` `{:clock, h, m}`); setting again keeps whether it repeats. The scheduler runs once per
+cell (`control_children/0`) and every 15 seconds: due wake-ups ring the extension's phones as
+click-to-call does (`Router.click_legs/2`, `originate ... &park()`), from the company's first
+number, named "Wake-up", ringing 45 seconds, with `qpbx_wakeup=<id>` (no SIP request can set
+it); answered, the call process routes it to `%{op: :wakeup}` (`Routing.decide/1`), restarts the
+wait (`Wakeups.answered/1`), plays the message up to three times and takes 1 (confirmed: thanks,
+goodbye) or 5 (snoozed: again in 10 minutes, the tries start again); anything else is a missed
+try. No result 75 seconds after an attempt was placed or answered is a missed try; one that
+cannot be placed too. Missed: again in 5 minutes; the fourth missed is `failed` (the alert
+`wakeup_failed`). Finished, a daily one moves to the next day, a once one keeps its result with
+no `next_at`. A clock change: a time that does not exist that night is the first moment after
+it. The call's record is the extension's leg from the company's number, its path `wakeup` and
+`wakeup_result`. Each change publishes `WakeupEvent` (webhooks `wakeup.*`).
+
 **Listen, whisper and barge-in (`Listen`, #51):** feature codes `listen` (`*30`), `whisper`
 (`*31`) and `barge` (`*32`) with an extension number plan `%{op: :listen, mode:, ext_id:,
 number:}`. Allowed for an extension with `may_listen`, or a call with `qpbx_listen=true` (the
@@ -618,7 +639,8 @@ extension id, target, actor; `{:ok, call_id}`): `bgapi originate` rings the exte
 login, destination; no SIP request can set those); answered, the leg parks and `Call` routes it
 as that device dialling the target, so admission, records and `call.*` apply; the call id is
 the leg's `origination_uuid`. Not answered: FreeSWITCH's failed BACKGROUND_JOB is logged.
-`listen/5` (#51, above), `listen_modes/0`. `list_live_calls/1` (`Calls.summaries/0`: each call process's summary, oldest first, with
+`listen/5` (#51, above), `listen_modes/0`, `list_wakeups/1`, `set_wakeup/4`,
+`cancel_wakeup/3` (#52, above). `list_live_calls/1` (`Calls.summaries/0`: each call process's summary, oldest first, with
 `rung` (the extensions it rang), `answered` and `answered_at`; a platform scope gets every tenant's), `hangup_call/3` (a platform scope may end any call)
 (`uuid_kill`: a hangup message would wait behind the running bridge), `transfer_call/4`
 (`uuid_transfer <id> <target> XML public`: the caller's side is re-parked and re-routed, the

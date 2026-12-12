@@ -20,6 +20,7 @@ defmodule QPBX.Telephony do
       Cdr,
       Prompt,
       Recording,
+      Wakeup,
       Voicemail.Mailbox,
       Voicemail.Message,
       Voicemail.Greeting
@@ -294,6 +295,17 @@ defmodule QPBX.Telephony do
   ## Recordings (QPBX.Telephony.Recordings)
 
   defdelegate list_recordings(scope, filters \\ %{}), to: QPBX.Telephony.Recordings, as: :list
+
+  ## Wake-up calls (#52, QPBX.Telephony.Wakeups)
+
+  @doc "The company's wake-up calls, earliest time first."
+  defdelegate list_wakeups(scope), to: QPBX.Telephony.Wakeups, as: :list
+
+  @doc ~s[Sets or changes an extension's wake-up call (`%{"at" => "07:30", "daily" => bool}`).]
+  defdelegate set_wakeup(scope, extension_id, attrs, actor), to: QPBX.Telephony.Wakeups, as: :set
+
+  @doc "Cancels a wake-up call of the company."
+  defdelegate cancel_wakeup(scope, id, actor), to: QPBX.Telephony.Wakeups, as: :cancel
   defdelegate recording_directions(), to: QPBX.Telephony.Recordings.Filters, as: :directions
   defdelegate get_recording(scope, id), to: QPBX.Telephony.Recordings, as: :get
   defdelegate recording_audio(scope, id), to: QPBX.Telephony.Recordings, as: :audio
@@ -360,7 +372,8 @@ defmodule QPBX.Telephony do
             Supervisor.child_spec({Task, &sync_media/0}, id: :media_sync),
             QPBX.Telephony.CdrImporter,
             QPBX.Telephony.FaxQueue,
-            QPBX.Telephony.Queues
+            QPBX.Telephony.Queues,
+            QPBX.Telephony.Wakeups.Scheduler
           ],
       else: []
   end
