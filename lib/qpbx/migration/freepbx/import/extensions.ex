@@ -26,8 +26,8 @@ defmodule QPBX.Migration.FreePBX.Import.Extensions do
   def prompts(st) do
     existing = Map.new(Telephony.list_prompts(st.scope), &{&1.name, &1.id})
 
-    st.model.ivrs
-    |> Enum.map(& &1.announcement)
+    (Enum.map(st.model.ivrs, & &1.announcement) ++
+       Enum.map(Map.get(st.model, :announcements, []), & &1.recording))
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.reduce(st, &prompt(&2, &1, st.model.recordings[&1], existing))

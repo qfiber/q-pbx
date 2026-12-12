@@ -95,6 +95,7 @@ defmodule QPBX.Telephony.RouterTest do
         time_conditions: Keyword.get(opts, :time_conditions, []),
         holidays: Keyword.get(opts, :holidays, []),
         ivrs: Keyword.get(opts, :ivrs, []),
+        announcements: Keyword.get(opts, :announcements, []),
         conferences: Keyword.get(opts, :conferences, []),
         parking: Keyword.get(opts, :parking, %QPBX.Core.ParkingLot{})
       },
@@ -495,13 +496,13 @@ defmodule QPBX.Telephony.RouterTest do
       )
     end
 
-    defp inbound(ctx) do
+    defp inbound(ctx, number \\ "+97221234567") do
       {:tenant_needed, "t1", did, caller} =
         Router.plan(
           %{
             source: :trunk,
             trunk_id: "partner",
-            destination: "+97221234567",
+            destination: number,
             caller: "0501234567"
           },
           ctx
@@ -561,6 +562,28 @@ defmodule QPBX.Telephony.RouterTest do
         )
 
       assert %{op: :ivr, ivr: ^menu, hops: _, caller: %{number: _}} = inbound(ctx)
+    end
+
+    test "a number to an announcement: the announcement op, then its next step decided" do
+      a = %QPBX.Core.Announcement{id: "an-1", name: "Moved", next_type: "hangup"}
+      none = %QPBX.Core.Announcement{id: "an-2", name: "Closed"}
+
+      ctx =
+        ctx(
+          announcements: [a, none],
+          dids: [
+            did("+97221234567", destination_type: "announcement", destination_id: "an-1"),
+            did("+97221234568", destination_type: "announcement", destination_id: "an-2"),
+            did("+97221234569", destination_type: "announcement", destination_id: "gone")
+          ]
+        )
+
+      assert %{op: :announcement, announcement: ^a, next: %{op: :reject}} = inbound(ctx)
+
+      assert %{op: :announcement, next: %{op: :reject, cause: "NORMAL_CLEARING"}} =
+               inbound(ctx, "+97221234568")
+
+      assert %{op: :reject, cause: "UNALLOCATED_NUMBER"} = inbound(ctx, "+97221234569")
     end
 
     test "*28<code> from a phone toggles the condition; an unknown code is unallocated" do

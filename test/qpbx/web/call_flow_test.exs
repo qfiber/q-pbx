@@ -136,6 +136,25 @@ defmodule QPBX.Web.CallFlowTest do
     assert [%{node: %{kind: "queue", members: [_], slots: [%{node: %{kind: "ring_group"}}]}}] =
              tree.slots
 
+    # An announcement: its one branch, after it.
+    {:ok, a} =
+      Core.create_announcement(c.s, %{name: "Moved", prompt_id: Ecto.UUID.generate()}, @actor)
+
+    :ok = CallFlow.assign(c.s, {"did", c.did.id}, %{type: "announcement", id: a.id}, @actor)
+    assert :ok = CallFlow.assign(c.s, {"an_next", a.id}, %{type: "queue", id: q.id}, @actor)
+    assert %{next_type: "queue"} = Core.get_announcement!(c.s, a.id)
+    tree = CallFlow.tree(Core.get_did!(c.s, c.did.id), CallFlow.data(c.s))
+
+    assert [
+             %{
+               node: %{
+                 kind: "announcement",
+                 slots: [%{ref: {"an_next", _}, node: %{kind: "queue"}}]
+               }
+             }
+           ] =
+             tree.slots
+
     # Refused like the forms: another tenant's record.
     other = Core.scope_for(user_fixture(tenant_fixture(), "tenant_admin"))
     {:ok, foreign} = Core.create_extension(other, %{number: "101", name: "X"}, @actor)

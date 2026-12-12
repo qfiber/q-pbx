@@ -1,7 +1,7 @@
 defmodule QPBX.Migration.FreePBX.Import.Wiring do
   @moduledoc """
-  Import steps (`QPBX.Migration.FreePBX.Import`): the destinations of the ring groups, IVRs and
-  time conditions this run created (they point at each other, so they come last; existing ones
+  Import steps (`QPBX.Migration.FreePBX.Import`): the destinations of the ring groups, IVRs,
+  announcements and time conditions this run created (they point at each other, so they come last; existing ones
   are left alone), then the tenant's numbers by number. A destination with no equivalent here
   is left empty and noted; a number not yet on this server is reported.
   """
@@ -17,6 +17,7 @@ defmodule QPBX.Migration.FreePBX.Import.Wiring do
     invalid: {:invalid_type, :invalid_id, :invalid_number},
     open: {:open_type, :open_id, :open_number},
     closed: {:closed_type, :closed_id, :closed_number},
+    next: {:next_type, :next_id, :next_number},
     did: {:destination_type, :destination_id, :destination_number}
   }
 
@@ -24,6 +25,12 @@ defmodule QPBX.Migration.FreePBX.Import.Wiring do
     st
     |> each(:ring_group, st.model.ring_groups, & &1.number, &fields(&2, no_answer: &1.no_answer))
     |> each(:ivr, st.model.ivrs, & &1.id, &ivr_fields/2)
+    |> each(
+      :announcement,
+      Map.get(st.model, :announcements, []),
+      & &1.id,
+      &fields(&2, next: &1.next)
+    )
     |> each(
       :time_condition,
       st.model.time_conditions,
@@ -76,6 +83,15 @@ defmodule QPBX.Migration.FreePBX.Import.Wiring do
   defp save(st, :ivr, id, attrs),
     do: Core.update_ivr(st.scope, find(Core.list_ivrs(st.scope), id), attrs, st.actor)
 
+  defp save(st, :announcement, id, attrs),
+    do:
+      Core.update_announcement(
+        st.scope,
+        find(Core.list_announcements(st.scope), id),
+        attrs,
+        st.actor
+      )
+
   defp save(st, :time_condition, id, attrs),
     do:
       Core.update_time_condition(
@@ -116,7 +132,7 @@ defmodule QPBX.Migration.FreePBX.Import.Wiring do
     end
   end
 
-  defp target({kind, ref}, st) when kind in [:ring_group, :ivr, :time_condition] do
+  defp target({kind, ref}, st) when kind in [:ring_group, :ivr, :announcement, :time_condition] do
     case st.ids[kind][ref] do
       nil ->
         {:skip, "#{kind |> to_string() |> String.replace("_", " ")} #{ref} is not in the backup"}

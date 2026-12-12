@@ -2,7 +2,8 @@ defmodule QPBX.Telephony.Destinations do
   @moduledoc """
   Sends a call to a destination (`QPBX.Core.Destination`): an extension (with its own
   forwarding and voicemail), straight to an extension's mailbox, a ring group
-  (`QPBX.Telephony.RingGroups`), a call queue (`QPBX.Telephony.QueueFlow`), a conference room, an outside number, or hang up.
+  (`QPBX.Telephony.RingGroups`), a call queue (`QPBX.Telephony.QueueFlow`), an announcement (a
+  recording, then its next destination), a conference room, an outside number, or hang up.
   Returns the call process's next action, like the rest of `QPBX.Telephony.Router`. An unknown
   or missing destination refuses the call (unallocated number).
   """
@@ -88,6 +89,35 @@ defmodule QPBX.Telephony.Destinations do
       is_nil(ivr) -> Router.reject("UNALLOCATED_NUMBER")
       hops >= Router.max_hops() -> Router.reject("NO_ANSWER")
       true -> %{op: :ivr, ivr: ivr, caller: caller, hops: hops, shown: shown}
+    end
+  end
+
+  # An announcement: the call process plays it, then takes the next step (decided now, as a
+  # queue's overflow is); no next destination ends the call.
+  def route(%{type: "announcement", id: id}, caller, %{tenant: t} = ctx, hops, shown) do
+    a = Enum.find(Map.get(t, :announcements, []), &(&1.id == id))
+
+    cond do
+      is_nil(a) ->
+        Router.reject("UNALLOCATED_NUMBER")
+
+      hops >= Router.max_hops() ->
+        Router.reject("NO_ANSWER")
+
+      true ->
+        next =
+          if a.next_type,
+            do:
+              route(
+                %{type: a.next_type, id: a.next_id, number: a.next_number},
+                caller,
+                ctx,
+                hops + 1,
+                shown
+              ),
+            else: %{op: :reject, cause: "NORMAL_CLEARING"}
+
+        %{op: :announcement, announcement: a, next: next}
     end
   end
 

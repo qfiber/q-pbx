@@ -782,6 +782,25 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert_raise Ecto.NoResultsError, fn -> api(calls, :get, "/v1/conferences/#{id}/live") end
     end
 
+    test "announcements: a recording, then a menu; a number points at it; change, delete", %{
+      tok: k
+    } do
+      {201, %{"data" => %{"id" => menu}}} = api(k, :post, "/v1/ivrs", %{name: "Main"})
+      body = %{name: "Moved", prompt_id: Ecto.UUID.generate(), next_type: "ivr", next_id: menu}
+
+      assert {201, %{"data" => %{"id" => id, "next_type" => "ivr", "skippable" => false}}} =
+               api(k, :post, "/v1/announcements", body)
+
+      assert {422, %{"error" => %{"details" => %{"prompt_id" => _}}}} =
+               api(k, :post, "/v1/announcements", %{name: "No recording"})
+
+      assert {200, %{"data" => %{"skippable" => true, "next_type" => "hangup"}}} =
+               api(k, :patch, "/v1/announcements/#{id}", %{skippable: true, next_type: "hangup"})
+
+      assert {200, %{"data" => [%{"name" => "Moved"}]}} = api(k, :get, "/v1/announcements")
+      assert {204, nil} = api(k, :delete, "/v1/announcements/#{id}")
+    end
+
     test "IVR menus: options, a nested menu, change, delete", %{tok: k} do
       {201, %{"data" => %{"id" => sub}}} = api(k, :post, "/v1/ivrs", %{name: "Sales"})
 

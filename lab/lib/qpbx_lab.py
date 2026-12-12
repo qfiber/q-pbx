@@ -115,3 +115,47 @@ def md5(text):
 def digest(user, realm, password, method, uri, nonce):
     """A SIP digest response (MD5, no qop)."""
     return md5(f"{md5(f'{user}:{realm}:{password}')}:{nonce}:{md5(f'{method}:{uri}')}")
+
+
+def audio_samples(data):
+    """A WAV's audio (bytes) as 8 kHz mono floats (numpy, and sox here)."""
+    import numpy as np
+
+    raw = subprocess.run(["sox", "-t", "wav", "-", "-t", "raw", "-e", "signed", "-b", "16", "-r", "8000", "-c", "1", "-"],
+                         input=data, capture_output=True, check=True).stdout
+    return np.frombuffer(raw, dtype="<i2").astype(float)
+
+
+def find_clip(audio, clip, start=0):
+    """Where `clip` is in `audio` (both `audio_samples`) from sample `start` on, by correlation (any
+    voice will do): (the sample at 90% of the clip, likeness 0 to 1). The first place almost as
+    good as the best: the same words may come again later."""
+    import numpy as np
+
+    rest = audio[start:]
+    if len(rest) < len(clip):
+        return start, 0
+    n = len(rest) + len(clip)
+    hits = np.fft.irfft(np.fft.rfft(rest, n) * np.conj(np.fft.rfft(clip, n)), n)[: len(rest) - len(clip) + 1]
+    power = np.cumsum(np.concatenate([[0], rest**2]))
+    energy = np.sqrt((power[len(clip):] - power[:-len(clip)]).clip(1)) * np.sqrt((clip**2).sum())
+    like = hits / np.maximum(energy, np.sqrt((clip**2).sum()) * 100)
+    at = int(np.argmax(like >= max(0.7, like.max() - 0.05)))
+    return start + at + int(len(clip) * 0.9), float(like[at])
+
+
+def recorded_call(via, do, phone, to, path, wait=15):
+    """`phone` (a `sipua` phone, its name the extension after one letter) calls `to`; what it hears
+    from its first moment is recorded on the server into `path` (FreeSWITCH's `uuid_record`).
+    Returns the call's reply."""
+    rec = subprocess.Popen(via + ["sudo /usr/local/sbin/qpbx rpc " + shlex.quote(f'''
+alias QPBX.Telephony.ESL.Connection
+Enum.find(1..300, fn _ ->
+  {{:ok, l}} = Connection.api("127.0.0.1", "show channels as json")
+  row = Enum.find(Jason.decode!(l)["rows"] || [], &(&1["cid_num"] =~ "{phone[1:]}" and &1["direction"] == "inbound"))
+  if row, do: Connection.api("127.0.0.1", "uuid_record #{{row["uuid"]}} start {path}"), else: (Process.sleep(30); false)
+end)''')], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(3)  # the rpc client's own start
+    r = do(cmd="call", **{"from": phone}, to=to, wait=wait, hold=True)
+    rec.wait()
+    return r

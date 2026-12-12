@@ -386,6 +386,14 @@ first trunk, and each step's riskiest outside number goes to admission (`trunk_c
 group's `no_answer` destination, or refused (`NO_ANSWER`). Phones dial a group by its number
 like an extension.
 
+**Announcements (#48):** `Destinations` turns an `announcement` destination into
+`%{op: :announcement, next: action}`, its next destination routed at once (hops + 1, as a
+queue's overflow; none: hang up). The call process answers, sets `playback_terminators` (any key
+when skippable, else none: FreeSWITCH's default would let `*` end it) and the ring tone for what
+follows, plays the tenant's prompt (`Prompts.play_file/2`, the plain copy kept for #29) and, on
+its completion, unsets the terminators and runs the next action. A removed recording goes
+straight to the next step. The call's path gets an `announcement` step.
+
 **IVR (`IvrFlow`, 4-4):** `Destinations` turns an `ivr` destination into `%{op: :ivr}` (with the
 caller, hops and the number to show); the call process runs `IvrFlow` like voicemail: answer,
 then `play_and_get_digits` with the greeting (one try per attempt, no terminator so `#` can be

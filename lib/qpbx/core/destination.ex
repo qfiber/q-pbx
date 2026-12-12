@@ -6,13 +6,14 @@ defmodule QPBX.Core.Destination do
   this extension" stays a plain query.
 
   Kinds: `extension` (ring it, with its own forwarding and voicemail), `voicemail` (straight to
-  an extension's mailbox), `ring_group`, `time_condition`, `ivr`, `fax_box` (the call is
+  an extension's mailbox), `ring_group`, `time_condition`, `ivr`, `announcement` (a recording, then its next destination), `fax_box` (the call is
   received as a fax), `conference` (a conference room), `queue` (a call queue), `external` (an outside number, E.164), `hangup`. An empty type means
   nowhere: the call is refused.
   """
   import Ecto.Changeset
 
   alias QPBX.Core.{
+    Announcement,
     Conference,
     E164,
     Extension,
@@ -31,11 +32,12 @@ defmodule QPBX.Core.Destination do
     "ring_group" => RingGroup,
     "time_condition" => TimeCondition,
     "ivr" => Ivr,
+    "announcement" => Announcement,
     "fax_box" => FaxBox,
     "conference" => Conference,
     "queue" => Queue
   }
-  @types ~w(extension voicemail ring_group queue time_condition ivr fax_box conference external hangup)
+  @types ~w(extension voicemail ring_group queue time_condition ivr announcement fax_box conference external hangup)
 
   def types, do: @types
 

@@ -124,6 +124,18 @@ defmodule QPBX.Migration.FreePBXSample do
           %{"ivr_id" => 1, "selection" => "9", "dest" => "app-announcement-3,s,1"}
         ]
       }),
+      module("Announcement", [
+        %{
+          "announcement_id" => 3,
+          "description" => "Closed today",
+          "recording_id" => 1,
+          "allow_skip" => 1,
+          "post_dest" => "ext-local,vmu201,1",
+          "return_ivr" => 1,
+          "noanswer" => 0,
+          "repeat_msg" => ""
+        }
+      ]),
       module("Recordings", %{
         "data" => [%{"id" => 1, "displayname" => "Welcome", "filename" => "custom/welcome"}]
       }),

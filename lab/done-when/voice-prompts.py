@@ -16,8 +16,6 @@ import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-import numpy as np
-
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
 import qpbx_lab as lab  # noqa: E402
 from qpbx_lab import RUN, check, results  # noqa: E402
@@ -48,36 +46,19 @@ def part_of_day(hour):
     return next((name for end, name in parts if hour < end), "night")
 
 
-def samples(data):
-    """A WAV's audio as 8 kHz mono floats."""
-    raw = subprocess.run(["sox", "-t", "wav", "-", "-t", "raw", "-e", "signed", "-b", "16", "-r", "8000", "-c", "1", "-"],
-                         input=data, capture_output=True, check=True).stdout
-    return np.frombuffer(raw, dtype="<i2").astype(float)
-
-
 def find(audio, name, start):
     """Where recording `name` is in the audio from sample `start` on: (its end, likeness 0 to 1).
     `~name`, the first one after a key press: its last fifth only, since FreeSWITCH's recording
     (not the caller's audio) misses or blurs what is said while the phone still sends the key.
     Of the others the last 0.1 s is left out: a call that hangs up right after one cuts it."""
     with open(os.path.join(FOLDER, f"{name.lstrip('~')}.wav"), "rb") as f:
-        clip = samples(f.read())
+        clip = lab.audio_samples(f.read())
     clip = clip[len(clip) * 4 // 5:] if name.startswith("~") else clip[:-800]
-    rest = audio[start:]
-    if len(rest) < len(clip):
-        return start, 0
-    n = len(rest) + len(clip)
-    hits = np.fft.irfft(np.fft.rfft(rest, n) * np.conj(np.fft.rfft(clip, n)), n)[: len(rest) - len(clip) + 1]
-    power = np.cumsum(np.concatenate([[0], rest**2]))
-    energy = np.sqrt((power[len(clip):] - power[:-len(clip)]).clip(1)) * np.sqrt((clip**2).sum())
-    like = hits / np.maximum(energy, np.sqrt((clip**2).sum()) * 100)
-    # The first place almost as good as the best: the same word may come again later.
-    at = int(np.argmax(like >= max(0.7, like.max() - 0.05)))
-    return start + at + int(len(clip) * 0.9), float(like[at])
+    return lab.find_clip(audio, clip, start)
 
 
 def heard(call, names, title):
-    audio = samples(subprocess.run(SSH + [f"sudo cat {TMP}/arp-{call}.wav"], capture_output=True, check=True).stdout)
+    audio = lab.audio_samples(subprocess.run(SSH + [f"sudo cat {TMP}/arp-{call}.wav"], capture_output=True, check=True).stdout)
     at, marks = 0, []
     for name in names:
         at, like = find(audio, name, at)
@@ -93,16 +74,7 @@ calls = []
 
 def call(phone, to, name):
     """Calls and records what `phone` hears from its first moment, into arp-<name>.wav."""
-    rec = subprocess.Popen(SSH + ["sudo /usr/local/sbin/qpbx rpc " + lab.shlex.quote(f'''
-alias QPBX.Telephony.ESL.Connection
-Enum.find(1..300, fn _ ->
-  {{:ok, l}} = Connection.api("127.0.0.1", "show channels as json")
-  row = Enum.find(Jason.decode!(l)["rows"] || [], &(&1["cid_num"] =~ "{phone[1:]}" and &1["direction"] == "inbound"))
-  if row, do: Connection.api("127.0.0.1", "uuid_record #{{row["uuid"]}} start {TMP}/arp-{name}.wav"), else: (Process.sleep(30); false)
-end)''')], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    time.sleep(3)  # the rpc client's own start
-    r = do(cmd="call", **{"from": phone}, to=to, wait=15, hold=True)
-    rec.wait()
+    r = lab.recorded_call(SSH, do, phone, to, f"{TMP}/arp-{name}.wav")
     if r.get("dialog"):
         calls.append(r["dialog"])
     return r

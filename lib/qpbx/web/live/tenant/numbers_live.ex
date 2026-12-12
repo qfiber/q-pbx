@@ -144,6 +144,7 @@ defmodule QPBX.Web.Tenant.NumbersLive do
               ivrs={@ivrs}
               fax_boxes={@fax_boxes}
               conferences={@conferences}
+              announcements={@announcements}
               queues={@queues}
             />
             <.button variant="primary" class="mb-2">{gettext("Save")}</.button>

@@ -118,6 +118,7 @@ defmodule QPBX.Web.Tenant.IncomingRulesParts do
   attr :ivrs, :list, required: true
   attr :fax_boxes, :list, required: true
   attr :conferences, :list, required: true
+  attr :announcements, :list, required: true
   attr :queues, :list, required: true
 
   def rule_form(assigns) do
@@ -200,6 +201,7 @@ defmodule QPBX.Web.Tenant.IncomingRulesParts do
           ivrs={@ivrs}
           fax_boxes={@fax_boxes}
           conferences={@conferences}
+          announcements={@announcements}
           queues={@queues}
         />
         <.input

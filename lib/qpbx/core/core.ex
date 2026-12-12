@@ -51,6 +51,7 @@ defmodule QPBX.Core do
       TimeCondition.Rule,
       Ivr,
       Ivr.Option,
+      Announcement,
       ParkingLot,
       Holiday,
       DialRule,
@@ -272,6 +273,20 @@ defmodule QPBX.Core do
   defdelegate create_ivr(scope, attrs, actor), to: QPBX.Core.Ivrs, as: :create
   defdelegate update_ivr(scope, ivr, attrs, actor), to: QPBX.Core.Ivrs, as: :update
   defdelegate delete_ivr(scope, ivr, actor), to: QPBX.Core.Ivrs, as: :delete
+
+  ## Announcements (QPBX.Core.Announcements)
+
+  alias QPBX.Core.Announcements, as: Ann
+  defdelegate list_announcements(scope), to: Ann, as: :list
+  defdelegate get_announcement!(scope, id), to: Ann, as: :get!
+
+  defdelegate change_announcement(a \\ %QPBX.Core.Announcement{}, attrs \\ %{}),
+    to: Ann,
+    as: :change
+
+  defdelegate create_announcement(scope, attrs, actor), to: Ann, as: :create
+  defdelegate update_announcement(scope, a, attrs, actor), to: Ann, as: :update
+  defdelegate delete_announcement(scope, a, actor), to: Ann, as: :delete
 
   ## Time conditions and holidays (QPBX.Core.TimeConditions)
 

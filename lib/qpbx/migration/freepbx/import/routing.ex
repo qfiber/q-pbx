@@ -1,12 +1,15 @@
 defmodule QPBX.Migration.FreePBX.Import.Routing do
   @moduledoc """
-  Import steps (`QPBX.Migration.FreePBX.Import`): ring groups, IVRs and time conditions,
+  Import steps (`QPBX.Migration.FreePBX.Import`): ring groups, IVRs, announcements and time
+  conditions,
   without their destinations (`Import.Wiring` sets those once every record exists). Ring group
   strategies: `ringall` all at once, `hunt` and `memoryhunt` one after another, `random` round
   robin, others all at once (noted). Time conditions take Asterisk's `times|weekdays|monthdays|months`:
   hours and weekdays; dates are noted, not carried over.
   """
-  import QPBX.Migration.FreePBX.Import, only: [create: 6, exists: 5, real: 1, to_e164: 2]
+  import QPBX.Migration.FreePBX.Import,
+    only: [create: 6, exists: 5, item: 5, real: 1, to_e164: 2]
+
   alias QPBX.Core
 
   @strategies %{
@@ -110,6 +113,41 @@ defmodule QPBX.Migration.FreePBX.Import.Routing do
     }
 
     create(st, :ivr, i.id, name, fn -> Core.create_ivr(st.scope, attrs, st.actor) end, notes)
+  end
+
+  ## Announcements
+
+  def announcements(st) do
+    existing = Map.new(Core.list_announcements(st.scope), &{&1.name, &1})
+
+    Enum.reduce(Map.get(st.model, :announcements, []), st, fn a, st ->
+      name = String.slice(a.name, 0, 80)
+
+      case existing[name] do
+        %{} = found -> exists(st, :announcement, a.id, found.id, name)
+        nil -> announcement(st, a, name)
+      end
+    end)
+  end
+
+  defp announcement(st, a, name) do
+    case a.recording && st.ids.prompt[a.recording] do
+      nil ->
+        item(st, :announcement, name, :skipped, ["its recording is not in the backup"])
+
+      prompt ->
+        notes = Enum.map(a.unsupported, &"#{&1} is not carried over")
+        attrs = %{name: name, prompt_id: real(prompt), skippable: a.skippable}
+
+        create(
+          st,
+          :announcement,
+          a.id,
+          name,
+          fn -> Core.create_announcement(st.scope, attrs, st.actor) end,
+          notes
+        )
+    end
   end
 
   ## Time conditions

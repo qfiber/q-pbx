@@ -7,7 +7,7 @@ defmodule QPBX.Web.CallFlow do
   A node is `%{kind, id, label, slots: [slot]}`; a slot (a place a call can be sent) is
   `%{ref, label, node}` where `ref` names what to change: `{"did", id}`, `{"tc_open", id}`,
   `{"tc_closed", id}`, `{"ivr_key", id, key}`, `{"ivr_add", id}` (the next free key),
-  `{"ivr_timeout", id}`, `{"ivr_invalid", id}`, `{"rg_no_answer", id}`, `{"q_overflow", id}`. A record already on the
+  `{"ivr_timeout", id}`, `{"ivr_invalid", id}`, `{"rg_no_answer", id}`, `{"q_overflow", id}`, `{"an_next", id}`. A record already on the
   way from the number is shown as `%{kind: "loop", ...}`, not expanded again.
   """
   use Gettext, backend: QPBX.Web.Gettext
@@ -22,6 +22,7 @@ defmodule QPBX.Web.CallFlow do
       ring_groups: Map.new(Core.list_ring_groups(scope), &{&1.id, &1}),
       time_conditions: Map.new(Core.list_time_conditions(scope), &{&1.id, &1}),
       ivrs: Map.new(Core.list_ivrs(scope), &{&1.id, &1}),
+      announcements: Map.new(Core.list_announcements(scope), &{&1.id, &1}),
       fax_boxes: Map.new(Core.list_fax_boxes(scope), &{&1.id, &1}),
       conferences: Map.new(Core.list_conferences(scope), &{&1.id, &1}),
       queues: Map.new(Core.list_queues(scope), &{&1.id, &1})
@@ -40,7 +41,8 @@ defmodule QPBX.Web.CallFlow do
     }
   end
 
-  @fields (for p <- ~w(destination open closed timeout invalid no_answer overflow)a, into: %{} do
+  @fields (for p <- ~w(destination open closed timeout invalid no_answer overflow next)a,
+               into: %{} do
              {p, Enum.map(~w(type id number), &String.to_atom("#{p}_#{&1}"))}
            end)
 
@@ -81,6 +83,21 @@ defmodule QPBX.Web.CallFlow do
     case data.ivrs[id] do
       nil -> missing(d)
       ivr -> ivr_node(ivr, data, path)
+    end
+  end
+
+  defp expand(%{type: "announcement", id: id} = d, data, path) do
+    case data.announcements[id] do
+      nil ->
+        missing(d)
+
+      a ->
+        %{
+          kind: "announcement",
+          id: id,
+          label: a.name,
+          slots: [slot({"an_next", id}, gettext("After it"), dest(a, :next), data, path)]
+        }
     end
   end
 
@@ -180,6 +197,7 @@ defmodule QPBX.Web.CallFlow do
   def name(%{type: "ring_group", id: id}, data), do: record_name(data.ring_groups[id])
   def name(%{type: "time_condition", id: id}, data), do: record_name(data.time_conditions[id])
   def name(%{type: "ivr", id: id}, data), do: record_name(data.ivrs[id])
+  def name(%{type: "announcement", id: id}, data), do: record_name(data.announcements[id])
   def name(%{type: "fax_box", id: id}, data), do: record_name(data.fax_boxes[id])
   def name(%{type: "conference", id: id}, data), do: record_name(data.conferences[id])
   def name(%{type: "queue", id: id}, data), do: record_name(data.queues[id])
@@ -232,6 +250,15 @@ defmodule QPBX.Web.CallFlow do
 
   defp change(scope, {"q_overflow", id}, dest, actor),
     do: Core.update_queue(scope, Core.get_queue!(scope, id), attrs("overflow", dest), actor)
+
+  defp change(scope, {"an_next", id}, dest, actor),
+    do:
+      Core.update_announcement(
+        scope,
+        Core.get_announcement!(scope, id),
+        attrs("next", dest),
+        actor
+      )
 
   defp change(scope, {"ivr_" <> what, id}, dest, actor) when what in ["timeout", "invalid"],
     do: Core.update_ivr(scope, Core.get_ivr!(scope, id), attrs(what, dest), actor)

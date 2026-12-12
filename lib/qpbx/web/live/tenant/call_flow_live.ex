@@ -10,7 +10,7 @@ defmodule QPBX.Web.Tenant.CallFlowLive do
   alias QPBX.Core
   alias QPBX.Web.CallFlow
 
-  @refs ~w(did tc_open tc_closed ivr_key ivr_add ivr_timeout ivr_invalid rg_no_answer q_overflow)
+  @refs ~w(did tc_open tc_closed ivr_key ivr_add ivr_timeout ivr_invalid rg_no_answer q_overflow an_next)
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -80,7 +80,7 @@ defmodule QPBX.Web.Tenant.CallFlowLive do
   defp decode_dest(json) when is_binary(json) do
     case Jason.decode(json) do
       {:ok, %{"type" => t} = d}
-      when t in ~w(extension voicemail ring_group queue time_condition ivr fax_box conference hangup) ->
+      when t in ~w(extension voicemail ring_group queue time_condition ivr announcement fax_box conference hangup) ->
         %{type: t, id: d["id"]}
 
       _ ->
@@ -120,26 +120,26 @@ defmodule QPBX.Web.Tenant.CallFlowLive do
          e <- sorted(data.extensions, & &1.number),
          do: {"voicemail", e.id, gettext("Voicemail of %{ext}", ext: CallFlow.ext_label(e))}
        )},
-      {gettext("Ring groups"), "hero-user-group",
-       for(g <- sorted(data.ring_groups, & &1.name), do: {"ring_group", g.id, g.name})},
-      {gettext("Time conditions"), "hero-clock",
-       for(c <- sorted(data.time_conditions, & &1.name), do: {"time_condition", c.id, c.name})},
-      {gettext("IVR menus"), "hero-squares-2x2",
-       for(i <- sorted(data.ivrs, & &1.name), do: {"ivr", i.id, i.name})},
-      {gettext("Fax boxes"), "hero-printer",
-       for(b <- sorted(data.fax_boxes, & &1.name), do: {"fax_box", b.id, b.name})},
-      {gettext("Queues"), "hero-queue-list",
-       for(q <- sorted(data.queues, & &1.name), do: {"queue", q.id, q.name})},
+      {gettext("Ring groups"), "hero-user-group", named(data.ring_groups, "ring_group")},
+      {gettext("Time conditions"), "hero-clock", named(data.time_conditions, "time_condition")},
+      {gettext("IVR menus"), "hero-squares-2x2", named(data.ivrs, "ivr")},
+      {gettext("Announcements"), "hero-play-circle", named(data.announcements, "announcement")},
+      {gettext("Fax boxes"), "hero-printer", named(data.fax_boxes, "fax_box")},
+      {gettext("Queues"), "hero-queue-list", named(data.queues, "queue")},
       {gettext("Conference rooms"), "hero-chat-bubble-left-right",
-       for(c <- sorted(data.conferences, & &1.name), do: {"conference", c.id, c.name})},
+       named(data.conferences, "conference")},
       {gettext("Other"), "hero-phone-x-mark", [{"hangup", nil, gettext("Hang up")}]}
     ]
   end
 
   defp sorted(map, by), do: map |> Map.values() |> Enum.sort_by(by)
 
+  # Records picked by name: `{kind, id, name}` each, by name.
+  defp named(map, kind), do: for(r <- sorted(map, & &1.name), do: {kind, r.id, r.name})
+
   defp edit_path(%{kind: "time_condition", id: id}), do: ~p"/app/time-conditions/#{id}"
   defp edit_path(%{kind: "ivr", id: id}), do: ~p"/app/ivrs/#{id}"
+  defp edit_path(%{kind: "announcement", id: id}), do: ~p"/app/announcements/#{id}"
   defp edit_path(%{kind: "fax_box", id: id}), do: ~p"/app/fax-boxes/#{id}"
   defp edit_path(%{kind: "ring_group", id: id}), do: ~p"/app/ring-groups/#{id}"
   defp edit_path(%{kind: "queue", id: id}), do: ~p"/app/queues/#{id}"
@@ -153,6 +153,7 @@ defmodule QPBX.Web.Tenant.CallFlowLive do
   defp node_icon("did"), do: "hero-phone-arrow-down-left"
   defp node_icon("time_condition"), do: "hero-clock"
   defp node_icon("ivr"), do: "hero-squares-2x2"
+  defp node_icon("announcement"), do: "hero-play-circle"
   defp node_icon("fax_box"), do: "hero-printer"
   defp node_icon("ring_group"), do: "hero-user-group"
   defp node_icon("queue"), do: "hero-queue-list"
@@ -172,6 +173,7 @@ defmodule QPBX.Web.Tenant.CallFlowLive do
 
   defp kind_label("time_condition"), do: gettext("Time condition")
   defp kind_label("ivr"), do: gettext("IVR menu")
+  defp kind_label("announcement"), do: gettext("Announcement")
   defp kind_label("fax_box"), do: gettext("Fax box")
   defp kind_label("ring_group"), do: gettext("Ring group")
   defp kind_label("queue"), do: gettext("Queue")

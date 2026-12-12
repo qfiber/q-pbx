@@ -2,7 +2,7 @@ defmodule QPBX.Migration.FreePBX.Only do
   @moduledoc """
   One company's part of a FreePBX backup that served several (`QPBX.Migration.freepbx_import/4`
   with `only`): `%{extensions: [numbers], ring_groups: [numbers], dids: [numbers as FreePBX
-  keeps them], ivrs: [names], time_conditions: [names]}`. A kind left out takes nothing; a ring
+  keeps them], ivrs: [names], announcements: [names], time_conditions: [names]}`. A kind left out takes nothing; a ring
   group keeps only members that are this company's extensions or outside numbers. Recordings,
   mailboxes and greetings follow what is kept (the import reads them through it).
   """
@@ -24,6 +24,8 @@ defmodule QPBX.Migration.FreePBX.Only do
           ),
         dids: Enum.filter(model.dids, &(&1.number in set(only, :dids))),
         ivrs: Enum.filter(model.ivrs, &(&1.name in set(only, :ivrs))),
+        announcements:
+          Enum.filter(Map.get(model, :announcements, []), &(&1.name in set(only, :announcements))),
         time_conditions:
           Enum.filter(model.time_conditions, &(&1.name in set(only, :time_conditions)))
     }

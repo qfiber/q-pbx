@@ -15,6 +15,7 @@ defmodule QPBX.Web.CallPathParts do
     "queue" => "hero-queue-list",
     "ivr" => "hero-squares-2x2",
     "ivr_key" => "hero-cursor-arrow-rays",
+    "announcement" => "hero-play-circle",
     "conference" => "hero-chat-bubble-left-right",
     "fax" => "hero-document-text",
     "ring" => "hero-phone",
@@ -98,6 +99,9 @@ defmodule QPBX.Web.CallPathParts do
 
   def text(%{"type" => "ivr", "name" => name}), do: gettext("Menu %{name}", name: name)
   def text(%{"type" => "ivr_key", "key" => nil}), do: gettext("Pressed nothing")
+
+  def text(%{"type" => "announcement", "name" => name}),
+    do: gettext("Heard the announcement %{name}", name: name)
 
   def text(%{"type" => "ivr_key", "key" => key, "result" => "ok"}),
     do: gettext("Pressed %{key}", key: ltr(key))

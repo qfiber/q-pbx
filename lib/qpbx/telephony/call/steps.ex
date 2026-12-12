@@ -146,6 +146,31 @@ defmodule QPBX.Telephony.Call.Steps do
   def run(%{op: :queue, queue: q} = a, s),
     do: QPBX.Telephony.QueueFlow.start(a, Trail.add(s, %{type: "queue", id: q.id, name: q.name}))
 
+  # An announcement: answered, its recording, then its next step (Channel, on completion). A
+  # removed recording is skipped. Keys end it only when it is skippable (FreeSWITCH's default
+  # terminator is *).
+  def run(%{op: :announcement, announcement: ann} = a, s) do
+    s = Trail.add(s, %{type: "announcement", id: ann.id, name: ann.name})
+
+    case Prompts.play_file(s.tenant_id, ann.prompt_id) do
+      nil ->
+        run(a.next, s)
+
+      path ->
+        keys = if ann.skippable, do: "0123456789*#", else: "none"
+
+        flow(
+          Answer.apps() ++
+            [
+              {"set", "playback_terminators=#{keys}"},
+              {"set", "transfer_ringback=#{@ring_tone}"},
+              {"playback", path}
+            ],
+          %{s | played: a.next, action: a}
+        )
+    end
+  end
+
   def run(%{op: :ivr} = a, s) do
     {apps, ivr} = IvrFlow.start(a, s.tenant_id)
     s = Trail.add(s, %{type: "ivr", id: a.ivr.id, name: a.ivr.name})
@@ -348,6 +373,12 @@ defmodule QPBX.Telephony.Call.Steps do
         else: s
 
     run(Map.fetch!(action, outcome), Trail.result(s, outcome))
+  end
+
+  @doc "An announcement ended: keys go back to FreeSWITCH's default (hold music), then `next`."
+  def announced(next, s) do
+    Connection.execute(s.call.uuid, "unset", "playback_terminators", Ecto.UUID.generate())
+    run(next, s)
   end
 
   @doc "The IVR's next step after its applications completed."

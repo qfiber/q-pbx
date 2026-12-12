@@ -28,7 +28,8 @@ defmodule QPBX.Telephony.Call.Channel do
   import QPBX.Telephony.Call.Routing,
     only: [reroute: 2, leave_current: 1, transferred?: 2, redirect_target: 2]
 
-  import QPBX.Telephony.Call.Steps, only: [run: 2, dial: 2, after_dial: 3, flow: 2, ivr_next: 2]
+  import QPBX.Telephony.Call.Steps,
+    only: [run: 2, dial: 2, after_dial: 3, flow: 2, ivr_next: 2, announced: 2]
 
   @max_redirects 3
 
@@ -39,6 +40,14 @@ defmodule QPBX.Telephony.Call.Channel do
       when ivr != nil and id != nil do
     if e["Application-UUID"] == id,
       do: {:noreply, ivr_next(e, %{s | pending: nil})},
+      else: {:noreply, s}
+  end
+
+  # An announcement ended (or was skipped): its next step.
+  def handle({:event, "CHANNEL_EXECUTE_COMPLETE", e}, %{played: %{} = next, pending: id} = s)
+      when id != nil do
+    if e["Application-UUID"] == id,
+      do: {:noreply, announced(next, %{s | played: nil, pending: nil})},
       else: {:noreply, s}
   end
 

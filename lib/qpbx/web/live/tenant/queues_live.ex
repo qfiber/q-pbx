@@ -301,6 +301,7 @@ defmodule QPBX.Web.Tenant.QueuesLive do
                 ivrs={@ivrs}
                 fax_boxes={@fax_boxes}
                 conferences={@conferences}
+                announcements={@announcements}
                 queues={Enum.reject(@queues, &(&1.id == @queue.id))}
               />
             </div>

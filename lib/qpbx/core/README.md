@@ -170,7 +170,7 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `change_did_destination/2`.
 - Destinations (`QPBX.Core.Destination`): where a call can go, kept as three fields on the
   record that points (`<prefix>_type`, `_id`, `_number`). `types/0` (`extension`, `voicemail`
-  straight to an extension's mailbox, `ring_group`, `time_condition`, `ivr`, `conference`, `queue`,
+  straight to an extension's mailbox, `ring_group`, `time_condition`, `ivr`, `announcement`, `conference`, `queue`,
   `external` E.164, `hangup`; fax boxes join with their task), `validate/3` (the kind, the tenant's own
   record, E.164, unused fields cleared). An empty type means nowhere: refused.
 - Ring groups (tenant scope, `QPBX.Core.RingGroup`): `list_ring_groups/1`,
@@ -285,6 +285,13 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   (`invalid_prompt_id` or `invalid_system_prompt`, like the greeting), `connect_with` (`ring`
   or `music`), `timeout_*` and `invalid_*` destinations.
   Audit `ivr.create/update/delete`; `ConfigChanged` kind `ivrs`.
+- Announcements (tenant scope, `QPBX.Core.Announcement`, #48): `list_announcements/1`,
+  `get_announcement!/2`, `change_announcement/2`, `create_announcement/3`,
+  `update_announcement/4`, `delete_announcement/3`. A `name` (unique in the tenant), a
+  recording (`prompt_id`, required; not checked here, as an IVR's), `skippable` (any key ends
+  it), and the `next_*` destination (none: the call ends). Audit
+  `announcement.create/update/delete`; `ConfigChanged` kind `announcements`; the snapshot
+  carries them (`announcements`).
 - Time conditions and holidays (tenant scope, `QPBX.Core.TimeCondition`, `QPBX.Core.Holiday`):
   `list_time_conditions/1`, `get_time_condition!/2`, `change_time_condition/2`,
   `create_time_condition/3`, `update_time_condition/4`, `set_time_condition_override/4`

@@ -1772,6 +1772,16 @@ Kamailio gets its real config.
   the call history, the daily totals and the `call.recorded` event (from now on; older ones stay
   as they are).
 
+- Announcements (#48, done 2026-12-12): a company's recording played to the caller, then the
+  next destination (any kind; none hangs up), optionally skipped with any key. A destination
+  everywhere (numbers, IVR keys, time conditions, ring group and queue fallbacks, incoming rules,
+  CSV numbers), a branch in the call-flow editor, a step on the call's path; `/app/announcements`
+  and `/v1/announcements`. The FreePBX import takes them (FreePBX's "return to IVR", key to
+  repeat and "don't answer" are noted). Lab, real calls: `announcements.py` 8/8 (the recording in
+  the caller's audio, a key not cutting it short, skippable ending at the key, a removed
+  recording going straight on); `voice-prompts.py ar` 9/9 after its audio matching moved to
+  `lab/lib/qpbx_lab.py` (`audio_samples`, `find_clip`, `recorded_call`).
+
 ## Next
 
 Open work is tracked on GitHub: issues, milestones and the project board
@@ -1790,7 +1800,7 @@ Open work is tracked on GitHub: issues, milestones and the project board
   results by webhook. A new area (`QPBX.Reach`) behind a plan feature (DECISIONS 2026-12-08);
   steps #41 to #45, and queue callback #53.
 - Calling features (planned 2026-12-12, milestone "Calling features", before Reach): announcements
-  (#48), hold music per queue and per number (#49), a company phonebook with caller names on the
+  (#48, done 2026-12-12), hold music per queue and per number (#49), a company phonebook with caller names on the
   phones (#50), listen, whisper and barge-in (#51), wake-up calls (#52). Queue callback is Reach
   step 6 (#53): it places calls with Reach's code, without the plan feature.
 - Our own voice prompts, in English and Arabic (#12, 2026-12-11): 160 English and 265 Arabic

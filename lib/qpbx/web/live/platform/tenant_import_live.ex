@@ -88,6 +88,7 @@ defmodule QPBX.Web.Platform.TenantImportLive do
   defp kind_label(:extension), do: gettext("Extension")
   defp kind_label(:ring_group), do: gettext("Ring group")
   defp kind_label(:ivr), do: gettext("IVR menu")
+  defp kind_label(:announcement), do: gettext("Announcement")
   defp kind_label(:time_condition), do: gettext("Time condition")
   defp kind_label(:did), do: gettext("Number")
 

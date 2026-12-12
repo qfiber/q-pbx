@@ -108,15 +108,26 @@ defmodule QPBX.Migration.FreePBXTest do
            ] =
              rg.members
 
-    # The IVR: its recording as the prompt, keys, timeout and invalid; key 9 had no equivalent.
+    # The IVR: its recording as the prompt, keys, timeout and invalid; key 9 to the announcement.
     [prompt] = Telephony.list_prompts(scope)
     assert prompt.name == "Welcome"
     [ivr] = Core.list_ivrs(scope)
     assert %{prompt_id: pid, direct_dial: true, timeout_seconds: 7, attempts: 2} = ivr
     assert pid == prompt.id
-    assert [%{key: "1", type: "ring_group"}, %{key: "2", type: "extension"}] = ivr.options
+
+    assert [%{key: "1", type: "ring_group"}, %{key: "2", type: "extension"}, %{key: "9"} = nine] =
+             ivr.options
+
     assert ivr.timeout_type == "ring_group" and ivr.invalid_type == "hangup"
-    assert Enum.any?(by_name(items, :ivr, "Main").notes, &(&1 =~ "key 9"))
+
+    # The announcement: the same recording, skippable, voicemail after it; "return to IVR" noted.
+    [a] = Core.list_announcements(scope)
+    assert %{name: "Closed today", skippable: true, next_type: "voicemail"} = a
+    assert a.prompt_id == prompt.id and a.next_id == e201.id
+    assert nine.type == "announcement" and nine.id == a.id
+
+    assert ["return to IVR is not carried over"] =
+             by_name(items, :announcement, "Closed today").notes
 
     # The time condition: Sunday to Thursday 8 to 17, Friday 9 to 13; open the IVR, closed voicemail.
     [tc] = Core.list_time_conditions(scope)

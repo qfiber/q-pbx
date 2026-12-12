@@ -8,8 +8,9 @@ defmodule QPBX.Migration.FreePBX.Import do
   there by number or name: left as it is, and used for destinations), `:partial` (created with
   something left out, said in the notes), `:skipped` (not carried over, said why).
 
-  Steps: recordings used by IVRs, the hold music, and extensions with their devices, mailboxes and greetings
-  (`Import.Extensions`); ring groups, IVRs and time conditions without destinations
+  Steps: recordings used by IVRs and announcements, the hold music, and extensions with their
+  devices, mailboxes and greetings (`Import.Extensions`); ring groups, IVRs, announcements and
+  time conditions without destinations
   (`Import.Routing`); then their destinations and the tenant's numbers (`Import.Wiring`).
   This module keeps the run's state and the helpers the steps share.
   """
@@ -24,7 +25,14 @@ defmodule QPBX.Migration.FreePBX.Import do
       rule: Core.number_rule(scope),
       items: [],
       # FreePBX reference => Q-PBX id (`:planned` in a dry run).
-      ids: %{extension: %{}, ring_group: %{}, ivr: %{}, time_condition: %{}, prompt: %{}},
+      ids: %{
+        extension: %{},
+        ring_group: %{},
+        ivr: %{},
+        announcement: %{},
+        time_condition: %{},
+        prompt: %{}
+      },
       # Ids this run created (only those get destinations).
       created: [],
       model: model
@@ -34,6 +42,7 @@ defmodule QPBX.Migration.FreePBX.Import do
     |> Extensions.extensions()
     |> Routing.ring_groups()
     |> Routing.ivrs()
+    |> Routing.announcements()
     |> Routing.time_conditions()
     |> Wiring.destinations()
     |> Wiring.dids()

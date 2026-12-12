@@ -60,6 +60,8 @@ defmodule QPBX.Telephony.Call do
       vm: nil,
       # An IVR menu playing: QPBX.Telephony.IvrFlow state.
       ivr: nil,
+      # An announcement playing: the step after it.
+      played: nil,
       # Joining or in a conference room: QPBX.Telephony.ConferenceFlow state.
       conf: nil,
       # Waiting in a call queue, or talking to its agent: QPBX.Telephony.QueueFlow state.

@@ -15,8 +15,8 @@ defmodule QPBX.Migration.FreePBX.Backup do
   `{:error, reason}` (`:not_a_backup`, `{:too_large, name}`, the archive's error).
   """
 
-  @modules ~w(Core Ringgroups Ivr Recordings Timeconditions Voicemail Findmefollow Callwaiting
-              Callforward)
+  @modules ~w(Core Ringgroups Ivr Announcement Recordings Timeconditions Voicemail Findmefollow
+              Callwaiting Callforward)
   @max_file 20 * 1024 * 1024
   @max_total 150 * 1024 * 1024
   # Music: what a prompt takes (5 MB), and a share of the total.

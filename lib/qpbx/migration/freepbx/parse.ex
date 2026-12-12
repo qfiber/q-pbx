@@ -8,11 +8,12 @@ defmodule QPBX.Migration.FreePBX.Parse do
     * `mailboxes`: number => pin, name, email, attach (`voicemail.conf`, context `default`)
     * `greetings`: {number, kind} => WAV (kinds as Q-PBX names them: unavailable, busy, temporary)
     * `dids`: number, caller ID filter, destination, description
-    * `ring_groups`, `ivrs` (with options), `time_conditions` (with their time group's rules),
+    * `ring_groups`, `ivrs` (with options), `announcements`, `time_conditions` (with their time
+      group's rules),
       `recordings` (id => name and WAV)
 
   Destinations become `{:extension, n}`, `{:voicemail, n}`, `{:ring_group, n}`, `{:ivr, id}`,
-  `{:time_condition, id}`, `:hangup`, `nil` (none), or `{:unsupported, text}`.
+  `{:announcement, id}`, `{:time_condition, id}`, `:hangup`, `nil` (none), or `{:unsupported, text}`.
   """
   alias QPBX.Migration.FreePBX.Sql
 
@@ -29,6 +30,7 @@ defmodule QPBX.Migration.FreePBX.Parse do
       dids: dids(core),
       ring_groups: ring_groups(get_in(j, ["Ringgroups", "configs", "groups"]) || []),
       ivrs: ivrs(get_in(j, ["Ivr", "configs"]) || %{}),
+      announcements: announcements(get_in(j, ["Announcement", "configs"]) || []),
       time_conditions: time_conditions(get_in(j, ["Timeconditions", "configs", "tables"]) || %{}),
       recordings: recordings(get_in(j, ["Recordings", "configs", "data"]) || [], b.sounds),
       music: Map.get(b, :music, %{})
@@ -181,6 +183,32 @@ defmodule QPBX.Migration.FreePBX.Parse do
     end
   end
 
+  # FreePBX's "return to IVR", key to repeat and "don't answer" have no equivalent: the import
+  # notes them.
+  defp announcements(configs) do
+    for a <- List.wrap(configs), is_map(a) do
+      id = to_string(a["announcement_id"])
+
+      %{
+        id: id,
+        name: blank(a["description"]) || "Announcement #{id}",
+        recording: recording_ref(a["recording_id"]),
+        skippable: a["allow_skip"] in [1, "1", true],
+        next: dest(a["post_dest"]),
+        unsupported:
+          Enum.filter(
+            [
+              {"return to IVR", a["return_ivr"] in [1, "1", true]},
+              {"a key to repeat it", blank(a["repeat_msg"]) != nil},
+              {"playing without answering", a["noanswer"] in [1, "1", true]}
+            ],
+            &elem(&1, 1)
+          )
+          |> Enum.map(&elem(&1, 0))
+      }
+    end
+  end
+
   defp time_conditions(tables) do
     details = Enum.group_by(tables["timegroups_details"] || [], &to_string(&1["timegroupid"]))
 
@@ -217,6 +245,7 @@ defmodule QPBX.Migration.FreePBX.Parse do
       ["ext-local", "vm" <> rest | _] -> {:voicemail, String.replace(rest, ~r/\A[bsiu]/, "")}
       ["ext-group", n | _] -> {:ring_group, n}
       ["ivr-" <> id | _] -> {:ivr, id}
+      ["app-announcement-" <> id | _] -> {:announcement, id}
       ["timeconditions", id | _] -> {:time_condition, id}
       ["app-blackhole" | _] -> :hangup
       _ -> {:unsupported, to_string(text)}

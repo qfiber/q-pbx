@@ -97,7 +97,10 @@ call), `/app/parking` (the calls parked now, kept up to date from call events, a
 `/v1/parking`, `/v1/parking/calls`), `/app/feature-codes` (each code, its default beside a changed one; `/v1/feature-codes`),
 `/app/ivrs`, `/app/ivrs/new`, `/app/ivrs/:id` (the greeting and the wrong-key message each as
 one select of the tenant's and the system prompts, keys with the shared destination picker,
-ring tone or hold music while connecting), the prompts page's "Use as hold music"
+ring tone or hold music while connecting), `/app/announcements`, `/app/announcements/new`,
+`/app/announcements/:id` (#48: a recording from the tenant's prompts, skippable, and where the
+call goes after it with the shared picker; `/v1/announcements`; an `an_next` branch in the
+call-flow editor), the prompts page's "Use as hold music"
 (`PUT /v1/prompts/hold-music`),
 `/app/time-conditions` (open or closed now, "Close now" and "Back to the schedule"),
 `/app/time-conditions/new`, `/app/time-conditions/:id` (open hours, holidays, code, the two
