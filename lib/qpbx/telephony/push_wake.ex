@@ -285,6 +285,47 @@ defmodule QPBX.Telephony.PushWake do
     ArgumentError -> true
   end
 
+  @doc """
+  For a call the app places itself (a wake-up call, `QPBX.Telephony.Wakeups.Attempt`): when the
+  extension's app wakes by push and the tenant can push, wakes it with `token` (the rate limit as
+  above) and makes the calling process a waiter for the extension's next registration
+  (`:push_registered`). `{:ok, %{wait_ms, woke}}`, or `:no_push`.
+  """
+  def wake_app(tid, ext, token, caller_number, caller_name) do
+    if Map.get(ext, :push_wake) && Notify.push_ready?(tid) do
+      Registry.register(@waiters, {tid, ext.id}, nil)
+
+      woke =
+        allow?(ext.id) &&
+          match?(
+            {:ok, %{sent: n}} when n > 0,
+            Notify.push_wake(%{
+              tenant_id: tid,
+              extension: ext.number,
+              call_token: token,
+              caller_number: caller_number,
+              caller_name: caller_name
+            })
+          )
+
+      {:ok, %{wait_ms: QPBX.Core.push_settings_of(tid).wait_seconds * 1000, woke: woke}}
+    else
+      :no_push
+    end
+  end
+
+  @doc "The woken app was never reached (`wake_app/5`): its push is cancelled, in the background."
+  def cancel_app(tid, number, token, reason) do
+    Task.start(fn ->
+      Notify.push_cancel(%{tenant_id: tid, extension: number, call_token: token, reason: reason})
+    end)
+
+    :ok
+  end
+
+  @doc "Whether a dial ending with this hangup cause reached no phone."
+  def unreached?(cause), do: cause in @unreached
+
   @doc false
   # Tests.
   def reset_rate, do: :ets.delete_all_objects(@rate)

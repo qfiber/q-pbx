@@ -1789,6 +1789,10 @@ Kamailio gets its real config.
   2026-12-12). Events `wakeup.*`. Five new prompts in English, Arabic and Hebrew (`qpbx-sounds`
   2.1.0-2). Lab, real calls: `wakeup.py` 9/9. Not tried: a company with a number (the lab's
   throwaway company has none, so the wake-up rang from "wakeup"), a daily one on its second day.
+  Fixed after the first production try (2026-12-12): a wake-up to a phone that wakes by push (the
+  Meow app) was dialled without the push, so a sleeping app was never reached; each try now
+  wakes the app first and dials again once it registers, as calls do (`Wakeups.Attempt`), and a
+  failed dial is a missed try at once.
 - Listen, whisper and barge-in (#51, done 2026-12-12): an extension marked "may listen" dials
   `*30`, `*31` or `*32` and an extension number to listen to that extension's call unheard,
   whisper to it alone or join both sides; keys switch while listening. Company admins do the

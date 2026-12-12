@@ -1178,6 +1178,78 @@ defmodule QPBX.Telephony.ESLTest do
       assert_receive {:push, :cancel, %{reason: "caller_gone", call_token: "qpbx-pw-3"}}
     end
 
+    test "a wake-up call to a mobile app: woken, dialled with the token; never reached, dialled again once it registers; a failed dial is a missed try at once",
+         %{fs: fs, tenant: t} do
+      Application.put_env(:qpbx, :push_gateway, QPBX.Notify.Push.FakeGateway)
+      Application.put_env(:qpbx, :push_test_pid, self())
+
+      on_exit(fn ->
+        Application.delete_env(:qpbx, :push_gateway)
+        Application.delete_env(:qpbx, :push_test_pid)
+      end)
+
+      PushWake.reset_rate()
+      {:ok, _} = Core.update_platform_settings(%{push_provider: "gateway"}, @actor)
+      scope = Core.scope_for(user_fixture(t, "tenant_admin"))
+
+      {:ok, _} =
+        Core.put_push_settings(scope, %{push_token: "meow_pbx_t", wait_seconds: 3}, @actor)
+
+      e102 = Enum.find(Core.list_extensions(scope), &(&1.number == "102"))
+      {:ok, _} = Core.update_extension(scope, e102, %{push_wake: true}, @actor)
+      Cache.clear()
+
+      due = fn ->
+        {:ok, w} = QPBX.Telephony.set_wakeup(scope, e102.id, %{"at" => "07:30"}, @actor)
+        now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+        QPBX.Repo.update_all(Ecto.Query.where(QPBX.Telephony.Wakeup, id: ^w.id),
+          set: [next_at: now]
+        )
+
+        QPBX.Telephony.Wakeups.Scheduler.tick(now)
+        assert_receive {:push, :wake, %{extension: "102", call_token: token}}
+        {w, token}
+      end
+
+      originate = fn w, token ->
+        cmd = recv_command(fs, Process.delete(:fs_rest) || "")
+        send_frame(fs, "Content-Type: command/reply\nReply-Text: +OK Job-UUID: j1\n\n")
+        assert "bgapi originate {sip_h_X-Meow-Push=" <> _ = cmd
+        assert cmd =~ "sip_h_X-Meow-Push=#{token}" and cmd =~ "qpbx_wakeup=#{w.id}"
+        String.replace_prefix(cmd, "bgapi originate ", "")
+      end
+
+      job = fn arg, body ->
+        event(fs, %{
+          "Event-Name" => "BACKGROUND_JOB",
+          "Job-Command" => "originate",
+          "Job-Command-Arg" => arg,
+          "_body" => body
+        })
+      end
+
+      # Never reached (the sleeping app), then it registers: dialled again with the same token;
+      # not answered there: a missed try at once, the next in 5 minutes, no cancel.
+      {w, token} = due.()
+      job.(originate.(w, token), "-ERR NO_USER_RESPONSE\n")
+      Process.sleep(100)
+      QPBX.Telephony.registration_seen(t.id, e102.id)
+      job.(originate.(w, token), "-ERR NO_ANSWER\n")
+      Process.sleep(200)
+      w1 = QPBX.Repo.get!(QPBX.Telephony.Wakeup, w.id)
+      assert w1.calling_at == nil and w1.tries == 1
+      assert DateTime.diff(w1.next_at, DateTime.utc_now()) in 290..300
+      refute_received {:push, :cancel, _}
+
+      # Never reached and never registers within the wait: cancelled, a missed try.
+      {w, token} = due.()
+      job.(originate.(w, token), "-ERR USER_NOT_REGISTERED\n")
+      assert_receive {:push, :cancel, %{reason: "timeout", call_token: ^token}}, 5_000
+      Process.sleep(100)
+      assert %{calling_at: nil} = QPBX.Repo.get!(QPBX.Telephony.Wakeup, w.id)
+    end
+
     test "a ring group with a mobile app member: woken, the step waits for it, then dials once (also when it never registers)",
          %{fs: fs, tenant: t} do
       Application.put_env(:qpbx, :push_gateway, QPBX.Notify.Push.FakeGateway)

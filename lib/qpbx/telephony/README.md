@@ -507,7 +507,12 @@ cancels, `play_and_get_digits`), or dialled after the code; said back ("set for"
 cell (`control_children/0`) and every 15 seconds: due wake-ups ring the extension's phones as
 click-to-call does (`Router.click_legs/2`, `originate ... &park()`), from the company's first
 number, named "Wake-up", ringing 45 seconds, with `qpbx_wakeup=<id>` (no SIP request can set
-it); answered, the call process routes it to `%{op: :wakeup}` (`Routing.decide/1`), restarts the
+it). Each try is its own process (`Wakeups.Attempt`): an extension whose app wakes by push is
+woken first and dialled at once with the push token (`PushWake.wake_app/5`); FreeSWITCH's
+BACKGROUND_JOB for the originate comes back to the try (`Calls.dispatch/1` finds
+`qpbx_wakeup` in its arguments); a dial that reached no phone waits for the app to register
+(the company's push wait) and is dialled once more, else the push is cancelled; a dial that
+fails (not reached, not answered, busy) is a missed try at once. Answered, the call process routes it to `%{op: :wakeup}` (`Routing.decide/1`), restarts the
 wait (`Wakeups.answered/1`), plays the message up to three times and takes 1 (confirmed: thanks,
 goodbye) or 5 (snoozed: again in 10 minutes, the tries start again); anything else is a missed
 try. No result 75 seconds after an attempt was placed or answered is a missed try; one that

@@ -29,10 +29,18 @@ defmodule QPBX.Telephony.Calls do
     :ok
   end
 
-  # A background job's result (click-to-call's originate): failures are logged.
-  def dispatch(%{"Event-Name" => "BACKGROUND_JOB", "_body" => "-ERR" <> reason} = e) do
-    require Logger
-    Logger.warning("freeswitch: #{e["Job-Command"]} failed:#{String.trim(reason)}")
+  # A background job's result: a wake-up call's to its try (Wakeups.Attempt); failures logged.
+  def dispatch(%{"Event-Name" => "BACKGROUND_JOB", "_body" => body} = e) do
+    case Regex.run(~r/qpbx_wakeup=([0-9a-f-]{36})/, e["Job-Command-Arg"] || "") do
+      [_, id] -> QPBX.Telephony.Wakeups.Attempt.job(id, body)
+      nil -> :ok
+    end
+
+    with "-ERR" <> reason <- body do
+      require Logger
+      Logger.warning("freeswitch: #{e["Job-Command"]} failed:#{String.trim(reason)}")
+    end
+
     :ok
   end
 

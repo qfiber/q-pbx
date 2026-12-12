@@ -2,15 +2,16 @@ defmodule QPBX.Telephony.Wakeups.Scheduler do
   @moduledoc """
   Places wake-up calls (#52), once per cell (`Telephony.control_children/0`): every 15 seconds
   the due ones ring their extension's phones, with the company's first number as caller ID.
-  Answered, the call is parked and its call process runs `WakeupFlow` (`qpbx_wakeup`). An
-  attempt with no result 75 seconds after it was placed, or after it was answered (not answered
-  within 45 seconds, or left without a key), is a missed try; one that cannot be placed (no
-  phone, no media server) too.
+  Each try runs in its own process (`Wakeups.Attempt`: an app woken by push first, a failed dial
+  a missed try at once). Answered, the call is parked and its call process runs `WakeupFlow`
+  (`qpbx_wakeup`). An attempt with no result 75 seconds after it was placed, or after it was
+  answered (left without a key), is a missed try; one that cannot be placed (no phone, no media
+  server) too.
   """
   use GenServer
   require Logger
   alias QPBX.Telephony.{Cache, Media, Router, Wakeups}
-  alias QPBX.Telephony.ESL.Connection
+  alias QPBX.Telephony.Wakeups.Attempt
 
   @every 15_000
   @ring_seconds 45
@@ -47,9 +48,8 @@ defmodule QPBX.Telephony.Wakeups.Scheduler do
 
     with %{} <- t,
          {:ok, legs, _login} <- Router.click_legs(t, w.extension_id),
-         {:ok, host} <- Media.pick(),
-         {:ok, _} <- Connection.bgapi(host, "originate {#{vars(w, t)}}#{legs} &park()") do
-      :ok
+         {:ok, host} <- Media.pick() do
+      Attempt.start(w, Cache.extension(t, :id, w.extension_id), from(t), host, legs, vars(w, t))
     else
       other ->
         Logger.info("wake-up #{w.id} not placed: #{inspect(other)}")
@@ -57,14 +57,15 @@ defmodule QPBX.Telephony.Wakeups.Scheduler do
     end
   end
 
+  defp from(t), do: t.dids |> Enum.map(& &1.number) |> Enum.sort() |> List.first() || "wakeup"
+
   defp vars(w, t) do
-    from = t.dids |> Enum.map(& &1.number) |> Enum.sort() |> List.first() || "wakeup"
     ext = Cache.extension(t, :id, w.extension_id)
 
     Enum.map_join(
       [
         origination_uuid: Ecto.UUID.generate(),
-        origination_caller_id_number: from,
+        origination_caller_id_number: from(t),
         origination_caller_id_name: "Wake-up",
         originate_timeout: @ring_seconds,
         qpbx_call: "true",
