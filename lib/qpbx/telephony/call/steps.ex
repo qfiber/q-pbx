@@ -146,6 +146,9 @@ defmodule QPBX.Telephony.Call.Steps do
     })
   end
 
+  # A supervisor listening, whispering or joining (#51).
+  def run(%{op: :listen} = a, s), do: QPBX.Telephony.Listen.run(a, s)
+
   def run(%{op: :queue, queue: q} = a, s),
     do: QPBX.Telephony.QueueFlow.start(a, Trail.add(s, %{type: "queue", id: q.id, name: q.name}))
 

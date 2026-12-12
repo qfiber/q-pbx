@@ -123,6 +123,10 @@ defmodule QPBX.Telephony.Call.Channel do
   def handle({:event, "CHANNEL_BRIDGE", e} = m, %{queue: %{offer: [_ | _]}} = s),
     do: handle(m, QueueFlow.bridged(e, s))
 
+  # A supervisor listens to this call (QPBX.Telephony.Listen): its path says so.
+  def handle({:listened, by, mode}, s),
+    do: {:noreply, Trail.add(s, %{type: "listened", number: by, mode: mode})}
+
   # A woken phone registered, or its wait ran out (QPBX.Telephony.PushWake).
   def handle(:push_registered, s) do
     case PushWake.registered(s) do

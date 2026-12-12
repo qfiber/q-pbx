@@ -26,6 +26,8 @@ defmodule QPBX.Web.CallPathParts do
     "retrieve" => "hero-pause-circle",
     "voicemail" => "hero-inbox",
     "page" => "hero-megaphone",
+    "listen" => "hero-eye",
+    "listened" => "hero-eye",
     "recording" => "hero-microphone",
     "recording_stopped" => "hero-microphone",
     "refused" => "hero-x-circle"
@@ -168,6 +170,21 @@ defmodule QPBX.Web.CallPathParts do
 
   def text(%{"type" => "page", "numbers" => numbers}),
     do: gettext("Announced to %{numbers}", numbers: ltr(numbers))
+
+  def text(%{"type" => "listen", "number" => n, "mode" => "whisper"}),
+    do: gettext("Whispered on the call of %{number}", number: ltr(n))
+
+  def text(%{"type" => "listen", "number" => n, "mode" => "barge"}),
+    do: gettext("Joined the call of %{number}", number: ltr(n))
+
+  def text(%{"type" => "listen", "number" => n}),
+    do: gettext("Listened to the call of %{number}", number: ltr(n))
+
+  def text(%{"type" => "listened", "number" => "portal"}),
+    do: gettext("Listened to from the portal")
+
+  def text(%{"type" => "listened", "number" => n}),
+    do: gettext("Listened to by %{number}", number: ltr(n))
 
   def text(%{"type" => "feature", "number" => n}),
     do: gettext("Feature code %{number}", number: ltr(n))

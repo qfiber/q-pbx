@@ -160,6 +160,11 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
               <.input field={@form[:dnd]} type="checkbox" label={gettext("Do not disturb")} />
               <.input field={@form[:call_waiting]} type="checkbox" label={gettext("Call waiting")} />
               <.input
+                field={@form[:may_listen]}
+                type="checkbox"
+                label={gettext("May listen to, whisper on and join the company's calls")}
+              />
+              <.input
                 :if={@push?}
                 field={@form[:push_wake]}
                 type="checkbox"

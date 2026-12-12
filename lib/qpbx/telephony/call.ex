@@ -38,6 +38,9 @@ defmodule QPBX.Telephony.Call do
       # The carrier marked the caller private (Privacy: id): the number is not to be shown.
       private: event["Caller-Privacy-Hide-Number"] == "true",
       caller_name: event["Caller-Caller-ID-Name"],
+      # Placed by the portal or the API for a company admin to listen (#51); no SIP request can
+      # set a qpbx_* variable.
+      listen: event["variable_qpbx_listen"] == "true",
       sip_call_id: event["variable_sip_call_id"]
     }
 
@@ -62,6 +65,9 @@ defmodule QPBX.Telephony.Call do
       ivr: nil,
       # An announcement playing: the step after it.
       played: nil,
+      # The channel this call is bridged to, or nil: where a supervisor listens to the extension
+      # it rings (#51).
+      peer: nil,
       # Joining or in a conference room: QPBX.Telephony.ConferenceFlow state.
       conf: nil,
       # Waiting in a call queue, or talking to its agent: QPBX.Telephony.QueueFlow state.
@@ -204,7 +210,9 @@ defmodule QPBX.Telephony.Call do
       answered: s.answered,
       answered_at: s.answered_at,
       recording: Recorder.recording?(s),
-      started_at: s.started_at
+      started_at: s.started_at,
+      media: s.call.media,
+      peer: s.peer
     }
 
     {:reply, summary, s}
@@ -212,7 +220,20 @@ defmodule QPBX.Telephony.Call do
 
   # The channel's events: QPBX.Telephony.Call.Channel.
   @impl true
+  def handle_info({:event, "CHANNEL_BRIDGE", e} = m, s),
+    do: Channel.handle(m, %{s | peer: peer(e)})
+
+  def handle_info({:event, "CHANNEL_UNBRIDGE", _e} = m, s),
+    do: Channel.handle(m, %{s | peer: nil})
+
   def handle_info(message, s), do: Channel.handle(message, s)
+
+  defp peer(e) do
+    case e["Other-Leg-Unique-ID"] || e["Bridge-B-Unique-ID"] do
+      nil -> nil
+      uuid -> %{uuid: uuid}
+    end
+  end
 
   # Ringing (a dial under way, not answered) for that extension, or any, in that tenant; never
   # a call out to a carrier.

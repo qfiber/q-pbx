@@ -65,7 +65,10 @@ editor; API `/v1/fax-boxes` and `/v1/faxes` (`POST` with the document as the bod
 `/app/extensions/:id/registrations` (each device's registration state and attempts with what
 to do; a "no answer" checked against the bans; `GET /v1/extensions/:id/registrations`), the
 call history's "Only calls with a problem" filter (`problems=1` in the API and the CSV),
-Live calls: `/app/live-calls` (`Tenant.LiveCallsLive`, tenant admins: hang up, transfer) and
+Live calls: `/app/live-calls` (`Tenant.LiveCallsLive`, tenant admins: hang up, transfer, and
+Listen, Whisper and Join on an answered call for an admin with an extension: their own phone
+rings, `LiveCallsParts.listen_buttons/1` and `listen/4`, `POST /v1/calls/listen`, #51; the
+same on a queue's live page for an agent on a call, `AgentStatus`) and
 `/platform/calls` (`Platform.CallsLive`: every company's, hang up, open a call by its id), one
 table in `LiveCallsParts` refreshed every 2 seconds; the API's `GET /v1/calls/live` and
 `POST /v1/calls/:id/hangup` take platform keys too. Calls in progress also show among the

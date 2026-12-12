@@ -985,6 +985,17 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert {404, _} =
                api(calls, :post, "/v1/calls", %{extension_id: Ecto.UUID.generate(), to: "102"})
 
+      # Listen (#51): the same checks; a mode or a number that is not one.
+      body = %{extension_id: ext.id, extension: "102", mode: "listen"}
+
+      assert {422, %{"error" => %{"code" => "no_devices"}}} =
+               api(calls, :post, "/v1/calls/listen", body)
+
+      assert {422, %{"error" => %{"code" => "bad_target"}}} =
+               api(calls, :post, "/v1/calls/listen", %{body | mode: "spy"})
+
+      assert {400, _} = api(calls, :post, "/v1/calls/listen", %{extension_id: ext.id})
+
       assert {200, %{"data" => []}} = api(calls, :get, "/v1/calls/live")
       assert {404, _} = api(calls, :post, "/v1/calls/#{Ecto.UUID.generate()}/hangup")
 

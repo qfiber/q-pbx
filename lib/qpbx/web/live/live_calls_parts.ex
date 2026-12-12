@@ -11,6 +11,7 @@ defmodule QPBX.Web.LiveCallsParts do
   """
   use QPBX.Web, :html
   alias QPBX.Events.CallEvent
+  alias QPBX.Telephony
 
   @every 2_000
   @record_wait 3_000
@@ -27,6 +28,10 @@ defmodule QPBX.Web.LiveCallsParts do
   attr :tenants, :map, default: nil, doc: "tenant id to name: shows a Company column"
   attr :transfer, :boolean, default: false
   attr :diagnosis, :string, default: nil, doc: "path the call id is appended to"
+
+  attr :listen, :map,
+    default: nil,
+    doc: "extension id to number: Listen, Whisper and Join on answered calls (#51)"
 
   def calls(assigns) do
     ~H"""
@@ -55,6 +60,11 @@ defmodule QPBX.Web.LiveCallsParts do
       </:col>
       <:action :let={c}>
         <div class="flex flex-wrap items-center justify-end gap-2">
+          <.listen_buttons
+            :if={@listen && c.answered && listened(c, @listen)}
+            number={listened(c, @listen)}
+            id={c.call_id}
+          />
           <.form
             :if={@transfer}
             for={%{}}
@@ -168,6 +178,68 @@ defmodule QPBX.Web.LiveCallsParts do
   defp direction("outbound"), do: gettext("Outbound")
   defp direction("internal"), do: gettext("Internal")
   defp direction(_), do: "—"
+
+  attr :number, :string, required: true, doc: "the extension to listen to"
+  attr :id, :string, required: true
+  attr :target, :any, default: nil
+
+  @doc "Listen, Whisper and Join for an extension's call (#51): the `listen` event."
+  def listen_buttons(assigns) do
+    ~H"""
+    <div
+      class="join"
+      role="group"
+      aria-label={gettext("Supervise the call of %{number}", number: @number)}
+    >
+      <button
+        :for={
+          {mode, label} <- [
+            {"listen", gettext("Listen")},
+            {"whisper", gettext("Whisper")},
+            {"barge", gettext("Join")}
+          ]
+        }
+        type="button"
+        id={"#{mode}-#{@id}"}
+        phx-click="listen"
+        phx-value-number={@number}
+        phx-value-mode={mode}
+        phx-target={@target}
+        class="btn btn-sm join-item"
+      >
+        {label}
+      </button>
+    </div>
+    """
+  end
+
+  # The extension on the call: the one it rang, else the one that placed it.
+  defp listened(c, numbers) do
+    case c.rung do
+      [id] -> numbers[id] || numbers[c.extension_id]
+      _ -> numbers[c.extension_id]
+    end
+  end
+
+  @doc """
+  The `listen` event: rings the signed-in admin's (`me`) own extension to listen to `number` in
+  `mode` (`QPBX.Telephony.listen/5`), and says so in a flash.
+  """
+  def listen(socket, scope, me, %{"number" => number, "mode" => mode}) do
+    case Telephony.listen(scope, me.extension_id, number, mode, me) do
+      {:ok, _} ->
+        Phoenix.LiveView.put_flash(socket, :info, gettext("Your phone rings: answer to join."))
+
+      {:error, :not_found} ->
+        Phoenix.LiveView.put_flash(socket, :error, gettext("Your extension was not found."))
+
+      {:error, :no_devices} ->
+        Phoenix.LiveView.put_flash(socket, :error, gettext("Your extension has no phone."))
+
+      other ->
+        result(socket, other, nil)
+    end
+  end
 
   @doc "The flash for a hang-up or transfer result."
   def result(socket, :ok, done), do: Phoenix.LiveView.put_flash(socket, :info, done)

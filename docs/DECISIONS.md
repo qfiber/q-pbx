@@ -2,6 +2,19 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-12: Listening is one permission per extension, with no beep
+
+What: an extension marked `may_listen` may listen to, whisper on and join any of the company's
+calls by feature code; company admins may from the portal and the API, ringing their own phone.
+Nobody on the call hears a beep or a prompt. Every listen and refusal is audited and written on
+both calls' paths; the supervisor's own call record is how long they listened.
+Why: the issue asks for listening by permission, audited; one flag on the extension is all a
+company's supervisors need, and the audit log answers who listened to whom. A beep is a legal
+matter that differs by country and company; FreeSWITCH plays none, and a company that must warn
+callers already does with its recording notice.
+Rejected: permissions per queue or per group of extensions (nobody asked; a list per extension
+and a page to keep it); a beep or a setting for one; a separate record of listening time.
+
 ## 2026-12-12: The phonebook's name always names the caller; phones download it on a timer
 
 What: a call from a number in the company phonebook takes the contact's name, with no setting

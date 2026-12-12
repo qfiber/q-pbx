@@ -134,7 +134,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   they are connected; no foreign key, Telephony plays it only if it is the tenant's); `call_type`
   (`Extension.call_types/0`: `audio`, `fax`, `mixed`) with `fax_box_id` (needed
   for fax and mixed, must be the tenant's; deleting the box clears it, and the extension
-  rings as audio again).
+  rings as audio again); `may_listen` (#51: may listen to, whisper on and join the company's
+  calls by feature code; admins only, not among a user's own fields).
 - Devices: `change_device/1`, `add_device/4` (own SIP login `<extension>-<label>`, or the
   extension number itself when the label is empty (one such device per extension); returns the
   password once; `password` in the attributes (8 to 128 printable characters) is used instead of
@@ -277,6 +278,7 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `save_feature_codes/3` (`{:ok, codes}` or `{:error, %{name => message}}`: `*` or `#` then digits
   or `*`, 2 to 6 characters, none the start of another; an empty one is the default). Audit
   `feature_codes.update`; `ConfigChanged` kind `feature_codes`; the snapshot carries them.
+  `listen` (`*30`), `whisper` (`*31`) and `barge` (`*32`) take an extension after them (#51).
 - IVR menus (tenant scope, `QPBX.Core.Ivr`): `list_ivrs/1`, `get_ivr!/2`, `change_ivr/2`,
   `create_ivr/3` (up to the plan's `max_ivrs`), `update_ivr/4`, `delete_ivr/3`. A greeting
   (`prompt_id`, a tenant prompt, or `system_prompt`, a system prompt's path, not both; Core

@@ -39,7 +39,8 @@ defmodule QPBX.Web.Tenant.FeatureCodesLive do
       {gettext("Pickup"), ~w(pickup_any pickup)},
       {gettext("Time conditions"), ~w(office_closed)},
       {gettext("Queues"), ~w(agent_login agent_pause)},
-      {gettext("Speaking through a phone"), ~w(intercom page)}
+      {gettext("Speaking through a phone"), ~w(intercom page)},
+      {gettext("Supervising calls"), ~w(listen whisper barge)}
     ]
   end
 
@@ -70,6 +71,18 @@ defmodule QPBX.Web.Tenant.FeatureCodesLive do
 
   def label("page"),
     do: gettext("Announce, then an extension: its desk phone speaks, one way")
+
+  def label("listen"),
+    do:
+      gettext(
+        "Listen to an extension's call, then its number; unheard (keys: 0 listen, 2 whisper, 3 join)"
+      )
+
+  def label("whisper"),
+    do: gettext("Whisper, then an extension: only that extension hears you")
+
+  def label("barge"),
+    do: gettext("Join an extension's call, then its number: both sides hear you")
 
   def label(other), do: other
 

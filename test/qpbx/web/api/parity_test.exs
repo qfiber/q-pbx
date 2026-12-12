@@ -36,6 +36,7 @@ defmodule QPBX.Web.Api.ParityTest do
   @parity %{
     "platform/calls_live" => %{"hangup" => "POST /v1/calls/:id/hangup"},
     "tenant/live_calls_live" => %{
+      "listen" => "POST /v1/calls/listen",
       "hangup" => "POST /v1/calls/:id/hangup",
       "transfer" => "POST /v1/calls/:id/transfer"
     },
@@ -124,7 +125,10 @@ defmodule QPBX.Web.Api.ParityTest do
       "save" => "POST /v1/paging-groups",
       "delete" => "DELETE /v1/paging-groups/:id"
     },
-    "tenant/agent_status" => %{"set" => "PATCH /v1/agents/:id"},
+    "tenant/agent_status" => %{
+      "set" => "PATCH /v1/agents/:id",
+      "listen" => "POST /v1/calls/listen"
+    },
     "tenant/ring_groups_live" => %{
       "save" => "POST /v1/ring-groups",
       "delete" => "DELETE /v1/ring-groups/:id"

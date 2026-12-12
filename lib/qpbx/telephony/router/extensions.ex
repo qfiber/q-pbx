@@ -328,8 +328,17 @@ defmodule QPBX.Telephony.Router.Extensions do
 
   def caller_extension(t, auth_user) do
     case device_extension(t, auth_user) do
-      nil -> nil
-      ext -> %{id: ext.id, number: ext.number, name: ext.name, domain: t.tenant.sip_domain}
+      nil ->
+        nil
+
+      ext ->
+        %{
+          id: ext.id,
+          number: ext.number,
+          name: ext.name,
+          domain: t.tenant.sip_domain,
+          may_listen: Map.get(ext, :may_listen, false)
+        }
     end
   end
 end

@@ -141,6 +141,14 @@ defmodule QPBX.Telephony do
 
   def list_live_calls(scope), do: Leader.run(QPBX.Telephony.ClickToCall, :list, [scope])
 
+  @doc "The listening modes: `listen`, `whisper`, `barge`."
+  defdelegate listen_modes, to: QPBX.Telephony.Listen, as: :modes
+
+  @doc "Rings the supervisor's extension to listen to an extension's call (#51; `ClickToCall.listen/5`)."
+  def listen(scope, extension_id, number, mode, actor),
+    do:
+      Leader.run(QPBX.Telephony.ClickToCall, :listen, [scope, extension_id, number, mode, actor])
+
   @doc "The tenant's parked calls: `[%{slot, caller, parker, since}]` (call parking)."
   def parked_calls(%QPBX.Core.Scope{kind: :tenant, tenant_id: tid}),
     do: Leader.run(QPBX.Telephony.Parked, :list, [tid])

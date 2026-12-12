@@ -13,7 +13,9 @@ defmodule QPBX.Telephony.Features do
       queue agent logging in or out, or pausing. Either with the agent's own number after it
       (`for`) does the same: the name of its lamp, so a phone's key both shows and switches;
     * `intercom<extension>` and `page<extension>`: `{:intercom | :page, number}`, for the router
-      (`QPBX.Telephony.Paging`: it needs the caller).
+      (`QPBX.Telephony.Paging`: it needs the caller);
+    * `listen<extension>`, `whisper<extension>`, `barge<extension>`: `%{op: :listen, mode, ext_id,
+      number}`, joining that extension's call (`QPBX.Telephony.Listen`, #51).
 
   Not a feature code: nil. A code with a wrong suffix: refused as unallocated.
   """
@@ -112,6 +114,14 @@ defmodule QPBX.Telephony.Features do
 
   defp action("intercom", rest, _), do: {:intercom, rest}
   defp action("page", rest, _), do: {:page, rest}
+
+  defp action(mode, rest, t) when mode in ~w(listen whisper barge) do
+    case Router.extension(t, rest) do
+      %{id: id, number: number} -> %{op: :listen, mode: mode, ext_id: id, number: number}
+      nil -> Router.reject("UNALLOCATED_NUMBER")
+    end
+  end
+
   defp action(_, _, _), do: nil
 
   # "forward_busy_on" -> {"forward_busy", "on"}

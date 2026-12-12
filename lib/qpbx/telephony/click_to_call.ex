@@ -19,15 +19,16 @@ defmodule QPBX.Telephony.ClickToCall do
   alias QPBX.Telephony.ESL.Connection
 
   @ring_seconds 30
-  # Extension numbers, E.164 numbers and feature codes; nothing else reaches FreeSWITCH.
-  @target ~r/\A(\+?[0-9]{2,20}|\*[0-9]{2,6})\z/
+  # Extension numbers, E.164 numbers and feature codes (with an extension after one); nothing
+  # else reaches FreeSWITCH.
+  @target ~r/\A(\+?[0-9]{2,20}|[*#][0-9*#]{1,15})\z/
 
   @doc """
   Rings the extension, then calls `to` from it. `{:ok, call_id}` once its phones ring
   (`call_id` is the id of the call's events), or `{:error, reason}`: `:not_found`,
   `:no_devices`, `:bad_target`, `:not_connected`.
   """
-  def originate(%Scope{kind: :tenant, tenant_id: tid} = scope, ext_id, to, actor) do
+  def originate(%Scope{kind: :tenant, tenant_id: tid} = scope, ext_id, to, actor, extra \\ []) do
     to = target(scope, to)
 
     with true <- is_binary(to) || {:error, :bad_target},
@@ -47,7 +48,7 @@ defmodule QPBX.Telephony.ClickToCall do
             qpbx_tenant: tid,
             qpbx_auth_user: login,
             qpbx_destination: to
-          ],
+          ] ++ extra,
           ",",
           fn {k, v} -> "#{k}=#{v}" end
         )
@@ -73,6 +74,21 @@ defmodule QPBX.Telephony.ClickToCall do
   def list(%Scope{kind: :platform}), do: oldest_first(Calls.summaries())
 
   defp oldest_first(calls), do: Enum.sort_by(calls, & &1.started_at, DateTime)
+
+  @doc """
+  Listen, whisper or barge-in from the portal or the API (#51, company admins): rings the
+  supervisor's extension `ext_id`; answered, it listens to extension `number`'s call in `mode`
+  (`QPBX.Telephony.Listen`) without needing its `may_listen`. As `originate/4`, and
+  `{:error, :bad_target}` for a mode or number that is not one.
+  """
+  def listen(%Scope{kind: :tenant} = scope, ext_id, number, mode, actor) do
+    if mode in QPBX.Telephony.Listen.modes() and QPBX.Core.Formats.short_number?(number),
+      do:
+        originate(scope, ext_id, Core.feature_codes(scope)[mode] <> number, actor,
+          qpbx_listen: "true"
+        ),
+      else: {:error, :bad_target}
+  end
 
   def hangup(%Scope{} = scope, call_id, actor) do
     with {:ok, call} <- live(scope, call_id),

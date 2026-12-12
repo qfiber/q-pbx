@@ -64,6 +64,30 @@ defmodule QPBX.Web.Api.LiveCallController do
         response: {:list, @live}
       )
 
+  def operation(:listen),
+    do:
+      op(
+        "Live calls",
+        "Listen, whisper or barge-in (a supervisor): ring extension_id's phones; when one answers, it joins the call of the extension numbered extension: listen (unheard), whisper (heard by that extension only) or barge (heard by both sides). While listening, keys switch: 0 listen, 2 whisper, 3 join. Audited, and on both calls' paths.",
+        "calls",
+        :tenant,
+        body: %{
+          type: "object",
+          required: ["extension_id", "extension", "mode"],
+          properties: %{
+            extension_id: %{type: "string", format: "uuid", description: "the supervisor's"},
+            extension: %{
+              type: "string",
+              description: "the number of the extension to listen to",
+              example: "101"
+            },
+            mode: %{type: "string", enum: Telephony.listen_modes()}
+          }
+        },
+        status: 202,
+        response: %{type: "object", properties: %{call_id: %{type: "string", format: "uuid"}}}
+      )
+
   def operation(:hangup), do: op("Live calls", "Hang up a call", "calls", :any, response: nil)
 
   def operation(:transfer),
@@ -85,9 +109,20 @@ defmodule QPBX.Web.Api.LiveCallController do
 
   def create(_conn, _), do: {:error, {:bad_request, "extension_id and to are required"}}
 
+  def listen(conn, %{"extension_id" => ext_id, "extension" => number, "mode" => mode})
+      when is_binary(number) and is_binary(mode) do
+    with {:ok, call_id} <-
+           Telephony.listen(scope(conn), ext_id, number, mode, conn.assigns.api_key),
+         do: conn |> put_status(202) |> json(%{data: %{call_id: call_id}})
+  end
+
+  def listen(_conn, _),
+    do: {:error, {:bad_request, "extension_id, extension and mode are required"}}
+
   def index(conn, _) do
     scope = scope(conn)
-    calls = Telephony.list_live_calls(scope)
+    # The media server and the bridged channel are internal.
+    calls = scope |> Telephony.list_live_calls() |> Enum.map(&Map.drop(&1, [:media, :peer]))
 
     whole_list(
       conn,

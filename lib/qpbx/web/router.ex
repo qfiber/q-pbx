@@ -303,6 +303,7 @@ defmodule QPBX.Web.Router do
     get "/calls/report", CallController, :report
     get "/history/export", CallController, :history
     post "/calls", LiveCallController, :create
+    post "/calls/listen", LiveCallController, :listen
     get "/calls/live", LiveCallController, :index
     post "/calls/:id/hangup", LiveCallController, :hangup
     post "/calls/:id/transfer", LiveCallController, :transfer

@@ -27,6 +27,29 @@ defmodule QPBX.Web.LiveCallsLiveTest do
            |> render_submit() =~ "Transfer to an extension"
   end
 
+  test "listen, whisper, join: offered on an answered call to an admin with an extension (#51)",
+       %{
+         conn: conn,
+         tenant: t,
+         scope: scope,
+         admin: admin
+       } do
+    {:ok, e101} =
+      QPBX.Core.create_extension(scope, %{number: "101", name: "Agent"}, {:system, "t"})
+
+    call = live_call_fixture(t.id, "+97221234567", "101", %{rung: [e101.id]})
+
+    {:ok, view, _} = live(conn, ~p"/app/live-calls")
+    refute has_element?(view, "#listen-#{call}")
+
+    {:ok, _} = QPBX.Core.set_user_extension(scope, admin.id, e101.id, {:system, "t"})
+    {:ok, view, _} = live(conn, ~p"/app/live-calls")
+    assert has_element?(view, "#whisper-#{call}")
+    # Its phone has no device here: the admin is told.
+    assert view |> element("#listen-#{call}") |> render_click() =~ "Your extension has no phone."
+    end_live_call(call)
+  end
+
   test "the platform lists every company's calls with the company's name", %{
     conn: conn,
     tenant: t

@@ -6,6 +6,7 @@ defmodule QPBX.Telephony.Dialplan do
   follow): `continue_on_fail=true`, `hangup_after_bridge=false`. A park timeout ends the call with a temporary
   failure (a carrier then fails over) if no call process picks it up.
   """
+  alias QPBX.Telephony.Listen
 
   @park_timeout 30
 
@@ -39,6 +40,23 @@ defmodule QPBX.Telephony.Dialplan do
          {:ok, id} <- Ecto.UUID.cast(id),
          {:ok, flags} <- Map.fetch(@room_flags, role) do
       room_xml(id, flags)
+    else
+      _ -> park_xml()
+    end
+  end
+
+  # A supervisor's call on another media server listening to a call here (QPBX.Telephony.Listen);
+  # the same protection as a room's leg, and like it no record of its own (`qpbx_room_leg`).
+  def xml(%{"variable_sip_h_X-QPBX-Eavesdrop" => value}) do
+    with [uuid, mode] <- String.split(value, ";"),
+         {:ok, uuid} <- Ecto.UUID.cast(uuid),
+         true <- mode in Listen.modes() do
+      document(
+        ~s(<action application="set" data="qpbx_room_leg=true"/>\n) <>
+          Enum.map_join(Listen.dialplan_apps(uuid, mode), "\n", fn {app, arg} ->
+            ~s(<action application="#{app}" data="#{arg}"/>)
+          end)
+      )
     else
       _ -> park_xml()
     end

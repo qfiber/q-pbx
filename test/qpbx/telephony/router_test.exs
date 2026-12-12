@@ -141,6 +141,13 @@ defmodule QPBX.Telephony.RouterTest do
     )
   end
 
+  test "listen, whisper and barge-in codes with an extension (#51); an unknown one refused" do
+    assert %{op: :listen, mode: "listen", ext_id: "ext-102", number: "102"} = from_phone("*30102")
+    assert %{op: :listen, mode: "whisper"} = from_phone("*31102")
+    assert %{op: :listen, mode: "barge"} = from_phone("*32102")
+    assert %{op: :reject} = from_phone("*30999")
+  end
+
   test "a speed dial calls its contact's main number through the routes" do
     book = %{names: %{}, speed_dials: %{"55" => "+97231234567"}}
     assert %{op: :dial, dial: dial} = from_phone("55", ctx(contacts: book))

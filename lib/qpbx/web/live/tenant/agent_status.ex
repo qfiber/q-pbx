@@ -18,6 +18,18 @@ defmodule QPBX.Web.Tenant.AgentStatus do
   defp load(%{assigns: %{own: id, scope: scope}} = socket),
     do: assign(socket, agents: List.wrap(Core.get_agent(scope, id)))
 
+  # A queue's agent on a call (#51): the admin's own phone rings to listen.
+  def handle_event("listen", %{"number" => n} = params, socket) do
+    %{scope: scope, account: me, agents: agents} = socket.assigns
+
+    socket =
+      if Enum.any?(agents, &(&1.number == n)),
+        do: QPBX.Web.LiveCallsParts.listen(socket, scope, me, params),
+        else: socket
+
+    {:noreply, socket}
+  end
+
   # Only an agent shown here: a user changes their own status, never another's.
   @impl true
   def handle_event("set", %{"agent" => id, "status" => value}, socket) do
@@ -99,6 +111,12 @@ defmodule QPBX.Web.Tenant.AgentStatus do
               {gettext("since %{time}", time: ltr(local_time(a.since, @account.tenant.timezone)))}
             </span>
             <span class="grow"></span>
+            <QPBX.Web.LiveCallsParts.listen_buttons
+              :if={!@own and a[:state] == "on_call" and @account.extension_id}
+              number={a.number}
+              id={"agent-#{a.id}"}
+              target={@myself}
+            />
             <form id={"agent-form-#{a.id}"} phx-change="set" phx-target={@myself}>
               <input type="hidden" name="agent" value={a.id} />
               <select

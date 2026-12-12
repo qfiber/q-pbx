@@ -496,6 +496,25 @@ releases it (lamp off, `call.retrieved`, `picked`) and the phone `intercept`s it
 time: back to the extension it was connected to (`reroute/2`, its usual no-answer steps after);
 no slot free: straight back. `Telephony.parked_calls/1` lists them (portal, API).
 
+**Listen, whisper and barge-in (`Listen`, #51):** feature codes `listen` (`*30`), `whisper`
+(`*31`) and `barge` (`*32`) with an extension number plan `%{op: :listen, mode:, ext_id:,
+number:}`. Allowed for an extension with `may_listen`, or a call with `qpbx_listen=true` (the
+portal's and the API's: `listen/5` rings the supervisor's extension through click-to-call, for
+company admins, without needing `may_listen`); otherwise "you do not have permission" and a 403,
+audited `call.listen_refused`. The channel: `Listen.target/3` over the call summaries, among the
+tenant's answered calls other than the supervisor's: the call the extension placed (its own
+channel), or the leg ringing it (the summary's `peer`, set on CHANNEL_BRIDGE from the other
+leg's `qpbx_callee`); none is `NO_USER_RESPONSE`. Found: audited `call.listen` (call, extension,
+mode, by), `listen` on the supervisor's path and `listened` on the target's; the supervisor is
+answered and runs `eavesdrop <channel>` with DTMF on (0 listen, 1 and 2 and 3 FreeSWITCH's own
+switches, `*` stops) and is hung up when it ends. Whisper sets `eavesdrop_whisper_bleg` (into what
+the channel's own phone hears, checked in the lab), barge both sides. No beep, no queue-scoped
+permission (DECISIONS 2026-12-12). A call on another media server: a bridge to
+`sofia/qpbx/eavesdrop@<host>:5080` with `X-QPBX-Eavesdrop: <uuid>;<mode>`, whose dialplan runs
+the same applications (`Dialplan.xml/1`, a checked UUID and mode, `qpbx_room_leg` so it makes
+no record; not tried in the single-server lab). The live call summaries now carry `media` and
+`peer` (the API drops both).
+
 **Feature codes (`Features`, 4-5):** the router asks `Features.plan/2` first, with the tenant's
 codes from the snapshot (`feature_codes`, defaults from `QPBX.Core.FeatureCodes`): voicemail,
 echo, do not disturb on/off/toggle, forwarding on (with an extension or a number, kept E.164)
@@ -599,7 +618,7 @@ extension id, target, actor; `{:ok, call_id}`): `bgapi originate` rings the exte
 login, destination; no SIP request can set those); answered, the leg parks and `Call` routes it
 as that device dialling the target, so admission, records and `call.*` apply; the call id is
 the leg's `origination_uuid`. Not answered: FreeSWITCH's failed BACKGROUND_JOB is logged.
-`list_live_calls/1` (`Calls.summaries/0`: each call process's summary, oldest first, with
+`listen/5` (#51, above), `listen_modes/0`. `list_live_calls/1` (`Calls.summaries/0`: each call process's summary, oldest first, with
 `rung` (the extensions it rang), `answered` and `answered_at`; a platform scope gets every tenant's), `hangup_call/3` (a platform scope may end any call)
 (`uuid_kill`: a hangup message would wait behind the running bridge), `transfer_call/4`
 (`uuid_transfer <id> <target> XML public`: the caller's side is re-parked and re-routed, the
