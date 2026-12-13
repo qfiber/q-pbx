@@ -141,7 +141,8 @@ server's cell address, which takes reports from the cell's addresses only) with 
 (`kamailio_event_secret` in `/etc/qpbx/secrets.json`; `/etc/kamailio/db.cfg` for Kamailio,
 `QPBX_KAMAILIO_EVENT_SECRET` for the app, `event_secret/0`). `registration_report/1`
 (`QPBX.Edge.RegistrationEvents`) finds the extension (the login's part before the first dash,
-at the To domain) and publishes `ExtensionRegistration`. Expected behaviour: Kamailio keeps
+at the To domain), tells Core where the device is (`Core.device_registered/3`: an office
+network's location, #58) and publishes `ExtensionRegistration`. Expected behaviour: Kamailio keeps
 registrations in memory and writes them through to `kamailio.location`, so a restart keeps
 them (TCP and TLS phones reconnect on their own); while it is down nothing rings anyway.
 

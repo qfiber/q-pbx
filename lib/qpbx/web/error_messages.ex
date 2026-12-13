@@ -11,6 +11,11 @@ defmodule QPBX.Web.ErrorMessages do
   def messages do
     [
       dgettext_noop("errors", "is used by the platform; choose another"),
+      dgettext_noop("errors", "is a two-letter country code, e.g. IL"),
+      dgettext_noop("errors", "is needed with a latitude"),
+      dgettext_noop("errors", "is needed with a longitude"),
+      dgettext_noop("errors", "%{list} is not an address or prefix"),
+      dgettext_noop("errors", "is not one of this organization's numbers"),
       dgettext_noop("errors", "has appeared in a data breach; choose another"),
       dgettext_noop("errors", "unknown feature %{name}"),
       dgettext_noop("errors", "IPv6 and IPv4 addresses (or host names) cannot share a trunk"),

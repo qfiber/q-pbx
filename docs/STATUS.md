@@ -1793,6 +1793,14 @@ Kamailio gets its real config.
   server as a global variable (the company's first number shown; none after a FreeSWITCH restart
   without the app). E-1 done 2026-12-13; lab: `phase2-calls.py` 33/33 with three new checks (the
   number shown, the call-back ringing the extension that called, 100 out with the app stopped).
+- E-2 done 2026-12-13 (#58): a company's locations (Locations page, `/v1/locations`): a civic
+  address in the RFC 4119/5139 fields, coordinates, a call-back number (one of its own), office
+  networks, one default. A location on extensions and devices (the device's set by an admin, or
+  by its user as "Where I am now" on My extension); a device registering from an office network
+  is there while it stays. A call's location: the office network's, else the device's, else the
+  extension's, else the default (`Core.device_location/1`, used by E-3 and E-4). Audited;
+  `LocationChanged` and the webhook `location.changed`. Lab: `locations.py` 5/5 (office, home,
+  branch with real registrations), `phase2-calls.py` 33/33.
 - An extension's page says whether each of its devices is online (#54, done 2026-12-13): the
   devices table had no such column, so a fax-only extension's analog adapter, registered the
   whole time, never showed as connected there (the extensions list did count it). From

@@ -96,13 +96,15 @@ defmodule QPBX.Web.Api.ExtensionController do
     do:
       op(
         "Extensions",
-        "Change a device's kind (desk phone, softphone, mobile app; an analog adapter's stays)",
+        "Change a device's kind (desk phone, softphone, mobile app; an analog adapter's stays) or its location (one of the company's, null for its extension's; an office network it registers from still wins)",
         "write",
         :tenant,
         body: %{
           type: "object",
-          required: ["kind"],
-          properties: %{kind: %{type: "string", enum: ~w(desk_phone softphone mobile)}}
+          properties: %{
+            kind: %{type: "string", enum: ~w(desk_phone softphone mobile)},
+            location_id: %{type: ["string", "null"], format: "uuid"}
+          }
         },
         response: @device
       )
@@ -224,12 +226,28 @@ defmodule QPBX.Web.Api.ExtensionController do
 
   def device_keys(_conn, _), do: bad_request({:error, "keys: a list"})
 
-  def update_device(conn, %{"id" => id, "kind" => kind}) when is_binary(kind) do
-    with {:ok, _} <- Core.set_device_kind(scope(conn), id, kind, actor(conn)),
-         do: data(conn, Core.get_device(scope(conn), id))
+  def update_device(conn, %{"id" => id} = params)
+      when is_map_key(params, "kind") or is_map_key(params, "location_id") do
+    with {:ok, _} <-
+           if(params["kind"],
+             do: Core.set_device_kind(scope(conn), id, params["kind"], actor(conn)),
+             else: {:ok, nil}
+           ),
+         {:ok, _} <- device_location(conn, id, params) do
+      data(conn, Core.get_device(scope(conn), id))
+    end
   end
 
-  def update_device(_conn, _), do: bad_request({:error, "kind: desk_phone, softphone or mobile"})
+  def update_device(_conn, _),
+    do: bad_request({:error, "kind: desk_phone, softphone or mobile; or location_id"})
+
+  defp device_location(conn, id, %{"location_id" => loc}) when is_binary(loc) or is_nil(loc),
+    do: Core.set_device_location(scope(conn), id, loc, actor(conn))
+
+  defp device_location(_conn, _id, %{"location_id" => _}),
+    do: bad_request({:error, "location_id: an id or null"})
+
+  defp device_location(_conn, _id, _), do: {:ok, nil}
 
   def device_push(conn, %{"id" => id, "address" => address}) when is_binary(address) do
     with {:ok, _} <- Core.put_device_push(scope(conn), id, address, actor(conn)),

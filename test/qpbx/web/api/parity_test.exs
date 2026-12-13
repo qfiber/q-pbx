@@ -45,6 +45,10 @@ defmodule QPBX.Web.Api.ParityTest do
       "save" => ["POST /v1/contacts", "PATCH /v1/contacts/:id"],
       "delete" => "DELETE /v1/contacts/:id"
     },
+    "tenant/locations_live" => %{
+      "save" => ["POST /v1/locations", "PATCH /v1/locations/:id"],
+      "delete" => "DELETE /v1/locations/:id"
+    },
     "tenant/announcements_live" => %{
       "save" => ["POST /v1/announcements", "PATCH /v1/announcements/:id"],
       "delete" => "DELETE /v1/announcements/:id"
@@ -226,6 +230,7 @@ defmodule QPBX.Web.Api.ParityTest do
       "save_keys" => "PUT /v1/devices/:id/keys",
       "save_push" => "PUT /v1/devices/:id/push",
       "set_kind" => "PATCH /v1/devices/:id",
+      "set_location" => "PATCH /v1/devices/:id",
       "remove_push" => "DELETE /v1/devices/:id/push",
       "delete_device" => "DELETE /v1/devices/:id"
     },
@@ -239,7 +244,8 @@ defmodule QPBX.Web.Api.ParityTest do
       "save" => "PATCH /v1/extensions/:id",
       "heard" => "POST /v1/voicemails/:id/save",
       "delete_voicemail" => "DELETE /v1/voicemails/:id",
-      "call" => "POST /v1/calls"
+      "call" => "POST /v1/calls",
+      "set_location" => "PATCH /v1/devices/:id"
     },
     "tenant/number_format_live" => %{
       "save" => "PUT /v1/number-format",

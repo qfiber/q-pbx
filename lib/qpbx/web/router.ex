@@ -217,6 +217,11 @@ defmodule QPBX.Web.Router do
     get "/contacts/import-template", CSVImportController, :contacts_template
     post "/contacts/import", CSVImportController, :contacts
     get "/contacts/:id", ContactController, :show
+    get "/locations", LocationController, :index
+    post "/locations", LocationController, :create
+    get "/locations/:id", LocationController, :show
+    patch "/locations/:id", LocationController, :update
+    delete "/locations/:id", LocationController, :delete
     patch "/contacts/:id", ContactController, :update
     delete "/contacts/:id", ContactController, :delete
     get "/wakeups", WakeupController, :index
@@ -472,6 +477,9 @@ defmodule QPBX.Web.Router do
       end
 
       live "/contacts/:id", ContactsLive, :edit
+      live "/locations", LocationsLive, :index
+      live "/locations/new", LocationsLive, :new
+      live "/locations/:id", LocationsLive, :edit
 
       live "/announcements", AnnouncementsLive, :index
       live "/announcements/new", AnnouncementsLive, :new

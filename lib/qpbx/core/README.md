@@ -305,6 +305,21 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `contact.create/update/delete`; `ConfigChanged` kind `contacts`; the snapshot carries
   `contacts: %{names: %{e164 => name}, speed_dials: %{short => main e164}}`
   (`Contacts.of/1`; a number in two contacts names the older one).
+- Locations, for emergency calls (tenant scope, `QPBX.Core.Location`, table `locations` under
+  RLS, `QPBX.Core.Locations`, #58): `list_locations/1`, `get_location!/2`, `change_location/2`,
+  `create_location/3`, `update_location/4`, `delete_location/3`. `name` (required, unique),
+  `is_default` (one per tenant: a new default clears the old), the civic address of RFC 4119
+  and 5139 (`country`, two letters, required; `region`, `county`, `city`, `district`, `street`,
+  `house_number`, `house_suffix`, `floor`, `room`, `postcode`, `extra`), `latitude` and
+  `longitude` (both or neither), `callback_number` (one of the tenant's DIDs), `networks`
+  (addresses and prefixes, canonical). An extension's `location_id` (`update_extension/4`); a
+  device's own, `set_device_location/4` (tenant admin) or `set_my_device_location/4` (a user, on
+  their own extension's devices only); `device_registered/3` (Edge, from Kamailio's reports:
+  the device login's registration address, nil once gone, sets its `network_location_id` to the
+  location whose network holds it). `device_location/1`: `{location, source}`, the network's,
+  else the device's own, else its extension's, else the default (`:network`, `:device`,
+  `:extension`, `:default`; `{nil, nil}`). Audit `location.create/update/delete`,
+  `device.location`, `device.network_location`; each change publishes `LocationChanged`.
 - Time conditions and holidays (tenant scope, `QPBX.Core.TimeCondition`, `QPBX.Core.Holiday`):
   `list_time_conditions/1`, `get_time_condition!/2`, `change_time_condition/2`,
   `create_time_condition/3`, `update_time_condition/4`, `set_time_condition_override/4`

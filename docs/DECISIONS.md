@@ -2,6 +2,18 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-13: Where a phone is: its office network first, then its own, its extension's, the default
+
+What: a call's location is the location whose office network holds the device's registration
+address; else the device's own; else its extension's; else the company's default. A user's
+"Where I am now" sets the same field an admin sets on the device (their own devices only).
+Why: a network seen on the wire is the best evidence of where a phone is, and needs nobody to
+remember to change anything; a hand-set location is the fallback for networks nobody listed
+(home, a hotel). One field per device keeps one answer to "where did someone say it is".
+Rejected: the user's choice above the network (a stale "home" would win over an office the phone
+is plainly in); a separate field for the user's choice (two hand-set answers to rank); locating by
+the address only at call time (the portal could not show where a phone is, and E-4 needs it).
+
 ## 2026-12-13: Emergency calls without the app use global variables in FreeSWITCH
 
 What: the app sets one FreeSWITCH global variable per company and emergency number, holding the

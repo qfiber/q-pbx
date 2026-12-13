@@ -10,8 +10,9 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
   """
   use QPBX.Web, :live_component
   alias QPBX.Core
+  alias QPBX.Web.LiveHelpers
   alias QPBX.Web.Tenant.DeviceProvisioningParts, as: Prov
-  alias QPBX.Web.Tenant.DevicePushParts
+  alias QPBX.Web.Tenant.{DevicePushParts, LocationParts}
 
   @impl true
   def mount(socket),
@@ -27,8 +28,14 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
        )}
 
   @impl true
+  # A registration may also move a device to an office network's location.
   def update(%{registration: e}, socket),
-    do: {:ok, assign(socket, online: QPBX.Web.LiveHelpers.online_after(socket.assigns.online, e))}
+    do:
+      {:ok,
+       assign(socket,
+         online: LiveHelpers.online_after(socket.assigns.online, e),
+         now: LocationParts.now_of(socket.assigns.ext.devices)
+       )}
 
   def update(assigns, socket) do
     socket = assign(socket, assigns)
@@ -37,6 +44,8 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
     {:ok,
      assign(socket,
        fetches: fetches(socket.assigns.scope, socket.assigns.ext),
+       locations: Core.list_locations(socket.assigns.scope),
+       now: LocationParts.now_of(socket.assigns.ext.devices),
        # SIP user names registered now (Kamailio's memory), as on the extensions list.
        online: for({u, ^domain} <- QPBX.Edge.registered_devices(), do: u)
      )}
@@ -47,7 +56,12 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
   defp reload(socket) do
     ext = Core.get_extension!(socket.assigns.scope, socket.assigns.ext.id)
     send(self(), {:devices_changed, ext})
-    assign(socket, ext: ext, fetches: fetches(socket.assigns.scope, ext))
+
+    assign(socket,
+      ext: ext,
+      fetches: fetches(socket.assigns.scope, ext),
+      now: LocationParts.now_of(ext.devices)
+    )
   end
 
   # The page shows flash messages: a component's own would not appear.
@@ -106,6 +120,17 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
       {:ok, _} -> {:noreply, socket |> flash(:info, gettext("Kind changed.")) |> reload()}
       {:error, _} -> {:noreply, flash(socket, :error, gettext("That kind cannot be set here."))}
     end
+  end
+
+  def handle_event("set_location", %{"device" => id, "location_id" => loc}, socket) do
+    %{scope: scope, account: actor} = socket.assigns
+
+    {kind, message} =
+      LocationParts.result(
+        Core.set_device_location(scope, id, LiveHelpers.blank_to_nil(loc), actor)
+      )
+
+    {:noreply, socket |> flash(kind, message) |> reload()}
   end
 
   def handle_event("edit_push", %{"id" => id}, socket),
@@ -304,6 +329,14 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
               </form>
               <.chip :if={d.kind == "ata"} tone={:plain}>{kind_label(d.kind)}</.chip>
               <span :if={d.port} class="text-xs text-muted">{gettext("port %{n}", n: d.port)}</span>
+            </:col>
+            <:col :let={d} label={gettext("Location")}>
+              <LocationParts.device_location
+                device={d}
+                now={@now[d.id]}
+                locations={@locations}
+                target={@myself}
+              />
             </:col>
             <:col :let={d} label={gettext("MAC")}>
               <span class="text-sm font-mono" dir="ltr">{QPBX.Web.UI.mac(d.mac)}</span>

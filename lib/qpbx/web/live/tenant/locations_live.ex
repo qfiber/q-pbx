@@ -1,0 +1,281 @@
+defmodule QPBX.Web.Tenant.LocationsLive do
+  @moduledoc """
+  Tenant admin: the company's locations, for emergency calls (#58). The list (`/app/locations`),
+  a new location and one to edit on their own pages: a name, the civic address, coordinates, a
+  call-back number (one of the company's), office networks, and whether it is the default.
+  """
+  use QPBX.Web, :live_view
+  alias QPBX.Core
+  alias QPBX.Core.{Location, Numbers}
+
+  @impl true
+  def mount(_params, _session, socket) do
+    scope = socket.assigns.current_scope
+
+    {:ok,
+     assign(socket,
+       locations: Core.list_locations(scope),
+       numbers: Enum.map(Core.list_dids(scope), & &1.number),
+       rule: Core.number_rule(scope),
+       saved_id: nil
+     )}
+  end
+
+  @impl true
+  def handle_params(params, _uri, socket),
+    do: {:noreply, apply_action(socket, socket.assigns.live_action, params)}
+
+  defp apply_action(socket, :index, _),
+    do: assign(socket, page_title: gettext("Locations"), location: nil)
+
+  defp apply_action(socket, :new, _),
+    do:
+      editing(
+        socket,
+        %Location{tenant_id: socket.assigns.current_scope.tenant_id},
+        gettext("New location")
+      )
+
+  defp apply_action(socket, :edit, %{"id" => id}) do
+    case Ecto.UUID.cast(id) do
+      {:ok, id} ->
+        l = Core.get_location!(socket.assigns.current_scope, id)
+        editing(socket, l, l.name)
+
+      :error ->
+        push_navigate(socket, to: ~p"/app/locations")
+    end
+  end
+
+  defp editing(socket, l, title),
+    do:
+      assign(socket,
+        page_title: title,
+        location: l,
+        networks_text: Enum.join(l.networks, ", "),
+        form: to_form(Core.change_location(l))
+      )
+
+  @impl true
+  def handle_event("validate", %{"location" => params}, socket) do
+    cs =
+      socket.assigns.location
+      |> Core.change_location(clean(params))
+      |> Map.put(:action, :validate)
+
+    {:noreply, assign(socket, form: to_form(cs), networks_text: params["networks_text"])}
+  end
+
+  def handle_event("save", %{"location" => params}, socket) do
+    %{current_scope: scope, current_account: actor, location: l} = socket.assigns
+
+    result =
+      if l.id,
+        do: Core.update_location(scope, l, clean(params), actor),
+        else: Core.create_location(scope, clean(params), actor)
+
+    case result do
+      {:ok, saved} ->
+        {:noreply,
+         socket
+         |> put_flash(:info, gettext("%{name} saved.", name: saved.name))
+         |> assign(locations: Core.list_locations(scope), saved_id: saved.id)
+         |> push_patch(to: ~p"/app/locations")}
+
+      {:error, %Ecto.Changeset{} = cs} ->
+        {:noreply,
+         assign(socket,
+           form: to_form(Map.put(cs, :action, :validate)),
+           networks_text: params["networks_text"]
+         )}
+    end
+  end
+
+  def handle_event("delete", %{"id" => id}, socket) do
+    %{current_scope: scope, current_account: actor} = socket.assigns
+    l = Core.get_location!(scope, id)
+    {:ok, _} = Core.delete_location(scope, l, actor)
+
+    {:noreply,
+     socket
+     |> put_flash(:info, gettext("%{name} removed.", name: l.name))
+     |> assign(locations: Core.list_locations(scope))
+     |> push_patch(to: ~p"/app/locations")}
+  end
+
+  defp clean(params),
+    do:
+      Map.put(
+        params,
+        "networks",
+        String.split(params["networks_text"] || "", [",", " ", "\n"], trim: true)
+      )
+
+  @doc "A location's address on one line."
+  def address(l) do
+    [[l.street, l.house_number, l.house_suffix], [l.city, l.postcode], [l.country]]
+    |> Enum.map(fn part -> part |> Enum.reject(&is_nil/1) |> Enum.join(" ") end)
+    |> Enum.reject(&(&1 == ""))
+    |> Enum.join(", ")
+  end
+
+  defp labels do
+    [
+      country: gettext("Country (two letters, e.g. IL)"),
+      region: gettext("Region or state"),
+      county: gettext("County"),
+      city: gettext("City"),
+      district: gettext("District or neighbourhood"),
+      street: gettext("Street"),
+      house_number: gettext("House number"),
+      house_suffix: gettext("House number suffix"),
+      floor: gettext("Floor"),
+      room: gettext("Room"),
+      postcode: gettext("Postcode"),
+      extra: gettext("Other details (building, entrance)")
+    ]
+  end
+
+  @impl true
+  def render(%{live_action: :index} = assigns) do
+    ~H"""
+    <Layouts.app flash={@flash} {@shell}>
+      <.header>
+        {gettext("Locations")}
+        <:subtitle>
+          {gettext(
+            "Where your phones are. An emergency call carries its phone's location: the office network it is on, else its own, else its extension's, else the default."
+          )}
+        </:subtitle>
+        <:actions>
+          <.link patch={~p"/app/locations/new"} class="btn btn-primary" id="new-location">
+            <.icon name="hero-plus" class="size-4" /> {gettext("New location")}
+          </.link>
+        </:actions>
+      </.header>
+      <.live_component
+        module={PagedTable}
+        id="locations"
+        rows={@locations}
+        search={&"#{&1.name} #{address(&1)} #{Enum.join(&1.networks, " ")}"}
+        placeholder={gettext("Search by name, address or network")}
+        empty={gettext("No locations yet.")}
+        focus={@saved_id}
+        row_click={&JS.patch(~p"/app/locations/#{&1.id}")}
+      >
+        <:col :let={l} label={gettext("Name")}>
+          <span class="font-semibold">{l.name}</span>
+          <.chip :if={l.is_default} tone={:brand} class="ms-1">{gettext("Default")}</.chip>
+        </:col>
+        <:col :let={l} label={gettext("Address")}>{address(l)}</:col>
+        <:col :let={l} label={gettext("Office networks")}>
+          <span dir="ltr">{Enum.join(l.networks, ", ")}</span>
+        </:col>
+        <:col :let={l} label={gettext("Call-back number")}>
+          <span :if={l.callback_number} dir="ltr">{Numbers.display(l.callback_number, @rule)}</span>
+        </:col>
+        <:action :let={l}>
+          <.link
+            phx-click="delete"
+            phx-value-id={l.id}
+            id={"delete-#{l.id}"}
+            class="btn btn-ghost btn-xs text-error"
+            data-confirm={gettext("Remove %{name}?", name: l.name)}
+          >
+            <.icon name="hero-trash" class="size-4" /> {gettext("Remove")}
+          </.link>
+        </:action>
+      </.live_component>
+    </Layouts.app>
+    """
+  end
+
+  def render(assigns) do
+    assigns = assign(assigns, labels: labels())
+
+    ~H"""
+    <Layouts.app flash={@flash} {@shell}>
+      <.header>
+        {@page_title}
+        <:actions>
+          <.link patch={~p"/app/locations"} class="btn btn-ghost btn-sm">
+            <.icon name="hero-arrow-left" class="size-4 rtl:rotate-180" />
+            {gettext("Locations")}
+          </.link>
+        </:actions>
+      </.header>
+
+      <.form for={@form} id="location-form" phx-change="validate" phx-submit="save">
+        <div class="space-y-6">
+          <.section title={gettext("Location")} icon="hero-map-pin">
+            <div class="grid sm:grid-cols-2 gap-x-4">
+              <.input field={@form[:name]} label={gettext("Name")} required />
+              <.input
+                field={@form[:callback_number]}
+                type="select"
+                label={gettext("Call-back number")}
+                prompt={gettext("None")}
+                options={Enum.map(@numbers, &{Numbers.display(&1, @rule), &1})}
+              />
+            </div>
+            <.input
+              field={@form[:is_default]}
+              type="checkbox"
+              label={
+                gettext("Default: devices and extensions with no location of their own are here")
+              }
+            />
+          </.section>
+
+          <.section
+            title={gettext("Address")}
+            icon="hero-home-modern"
+            hint={gettext("As the emergency service should read it.")}
+          >
+            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-4">
+              <.input :for={{f, label} <- @labels} field={@form[f]} label={label} />
+              <.input
+                field={@form[:latitude]}
+                type="number"
+                step="any"
+                label={gettext("Latitude")}
+                dir="ltr"
+              />
+              <.input
+                field={@form[:longitude]}
+                type="number"
+                step="any"
+                label={gettext("Longitude")}
+                dir="ltr"
+              />
+            </div>
+          </.section>
+
+          <.section
+            title={gettext("Office networks")}
+            icon="hero-globe-alt"
+            hint={
+              gettext(
+                "A device that registers from one of these addresses is at this location for as long as it stays there."
+              )
+            }
+          >
+            <.input
+              name="location[networks_text]"
+              id="location_networks_text"
+              value={@networks_text}
+              label={gettext("Addresses and prefixes, separated by commas")}
+              placeholder="203.0.113.10, 198.51.100.0/24"
+              dir="ltr"
+              errors={Enum.map(@form[:networks].errors, &translate_error/1)}
+            />
+          </.section>
+        </div>
+        <.form_actions>
+          <.button variant="primary">{gettext("Save")}</.button>
+        </.form_actions>
+      </.form>
+    </Layouts.app>
+    """
+  end
+end

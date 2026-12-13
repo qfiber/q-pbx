@@ -14,6 +14,7 @@ defmodule QPBX.Core.Extensions do
     Dialable,
     Extension,
     FaxBox,
+    Locations,
     Owned,
     Provisioned,
     Scope,
@@ -71,6 +72,7 @@ defmodule QPBX.Core.Extensions do
         |> Extension.changeset(attrs)
         |> Dialable.free(tid, :number, :extension)
         |> Owned.validate(:fax_box_id, FaxBox, tid, "is not one of this organization's fax boxes")
+        |> Locations.validate(tid)
 
       with :ok <- within_limit(tenant, cs) do
         Changes.insert(cs, actor, "extension.create")
@@ -90,9 +92,14 @@ defmodule QPBX.Core.Extensions do
       |> Extension.changeset(attrs)
       |> Dialable.free(tid, :number, :extension)
       |> Owned.validate(:fax_box_id, FaxBox, tid, "is not one of this organization's fax boxes")
+      |> Locations.validate(tid)
       |> Changes.update(actor, "extension.update")
     end)
     |> changed(tid, "extensions")
+    |> tap(fn
+      {:ok, %{location_id: id} = e} when id != ext.location_id -> Locations.extension_moved(e)
+      _ -> nil
+    end)
   end
 
   @doc "Deletes the extension, its devices and their SIP logins."

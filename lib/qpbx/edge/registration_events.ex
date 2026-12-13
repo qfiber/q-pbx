@@ -34,6 +34,9 @@ defmodule QPBX.Edge.RegistrationEvents do
       if type in [nil, "registered"],
         do: QPBX.Telephony.registration_seen(ext.tenant_id, ext.extension_id)
 
+      # The office network it registers from, if any, says where it is (#58).
+      if type, do: Core.device_registered(ext.tenant_id, device, contact)
+
       if type, do: publish(type, reason, ext, device, params)
       :ok
     else

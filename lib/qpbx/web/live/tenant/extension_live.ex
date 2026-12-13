@@ -23,6 +23,7 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
        fax?: Core.plan_feature?(Core.get_tenant(ext.tenant_id), "fax"),
        fax_boxes: Core.list_fax_boxes(socket.assigns.current_scope),
        prompts: QPBX.Telephony.list_prompts(socket.assigns.current_scope),
+       locations: Core.list_locations(socket.assigns.current_scope),
        push?: QPBX.Notify.push_enabled?() or Enum.any?(ext.devices, &Core.device_push?/1),
        prov_url: String.replace(QPBX.Web.Endpoint.url(), ~r{\Ahttps?://}, "") <> "/prov",
        tz: socket.assigns.current_account.tenant.timezone
@@ -164,6 +165,13 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
                   )}
                 </p>
               </div>
+              <.input
+                field={@form[:location_id]}
+                type="select"
+                label={gettext("Location (for emergency calls)")}
+                prompt={gettext("The company's default")}
+                options={Enum.map(@locations, &{&1.name, &1.id})}
+              />
             </div>
             <div class="flex flex-wrap gap-x-8">
               <.input field={@form[:dnd]} type="checkbox" label={gettext("Do not disturb")} />

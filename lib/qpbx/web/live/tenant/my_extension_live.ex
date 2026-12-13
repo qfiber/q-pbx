@@ -6,6 +6,7 @@ defmodule QPBX.Web.Tenant.MyExtensionLive do
   use QPBX.Web, :live_view
   alias QPBX.{Core, Telephony}
   alias QPBX.Web.NumberInput
+  alias QPBX.Web.Tenant.LocationParts
 
   @number_fields ~w(forward_always forward_busy forward_no_answer follow_me_numbers)
 
@@ -34,6 +35,8 @@ defmodule QPBX.Web.Tenant.MyExtensionLive do
           form: ext_form(Core.change_extension(ext)),
           voicemails: for({v, _} <- Telephony.list_voicemails(scope, ext.id), do: v),
           calls: Telephony.search_cdrs(scope, %{"extension" => ext.number}, tz, limit: 20),
+          locations: Core.list_locations(scope),
+          now: LocationParts.now_of(ext.devices),
           tz: tz
         )
     end
@@ -106,6 +109,15 @@ defmodule QPBX.Web.Tenant.MyExtensionLive do
       {:error, _} ->
         {:noreply, load(socket)}
     end
+  end
+
+  def handle_event("set_location", %{"device" => id, "location_id" => loc}, socket) do
+    %{current_scope: scope, current_account: me} = socket.assigns
+
+    {kind, message} =
+      LocationParts.result(Core.set_my_device_location(scope, id, blank_to_nil(loc), me))
+
+    {:noreply, socket |> put_flash(kind, message) |> load()}
   end
 
   def handle_event("heard", %{"id" => id}, socket) do
@@ -338,7 +350,11 @@ defmodule QPBX.Web.Tenant.MyExtensionLive do
         <.section
           title={gettext("Devices")}
           icon="hero-device-phone-mobile"
-          hint={gettext("Your admin adds devices and gives out their passwords.")}
+          hint={
+            gettext(
+              "Your admin adds devices and gives out their passwords. Say where each one is now: an emergency call from it tells the emergency service."
+            )
+          }
         >
           <ul id="my-devices" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <li
@@ -351,6 +367,14 @@ defmodule QPBX.Web.Tenant.MyExtensionLive do
                   {if d.label == "", do: "—", else: d.label}
                 </span>
                 <span class="block text-xs text-muted" dir="ltr">{d.sip_credential.username}</span>
+                <div :if={@locations != []} class="mt-2">
+                  <LocationParts.device_location
+                    device={d}
+                    now={@now[d.id]}
+                    locations={@locations}
+                    label={gettext("Where I am now")}
+                  />
+                </div>
               </div>
             </li>
           </ul>

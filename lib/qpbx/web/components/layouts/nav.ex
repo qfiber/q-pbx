@@ -185,6 +185,7 @@ defmodule QPBX.Web.Layouts.Nav do
             "hero-phone-arrow-up-right"},
            {gettext("Users"), ~p"/app/users", "nav-users", "hero-users"},
            {gettext("Phonebook"), ~p"/app/contacts", "nav-contacts", "hero-book-open"},
+           {gettext("Locations"), ~p"/app/locations", "nav-locations", "hero-map-pin"},
            {gettext("Wake-up calls"), ~p"/app/wakeups", "nav-wakeups", "hero-bell-alert"},
            {gettext("Voicemail"), ~p"/app/voicemail", "nav-voicemail", "hero-inbox"},
            {gettext("Live calls"), ~p"/app/live-calls", "nav-live-calls", "hero-signal"},

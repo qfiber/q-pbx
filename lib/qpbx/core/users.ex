@@ -126,6 +126,14 @@ defmodule QPBX.Core.Users do
     end
   end
 
+  @doc "A tenant user says where one of their own extension's devices is now (#58)."
+  def set_my_device_location(%Scope{kind: :tenant} = scope, device_id, location_id, actor) do
+    with %{devices: devices} <- my_extension(scope) || {:error, :no_extension},
+         true <- Enum.any?(devices, &(&1.id == device_id)) || {:error, :not_found} do
+      QPBX.Core.Locations.set_device(scope, device_id, location_id, actor)
+    end
+  end
+
   defp link(%Scope{tenant_id: tid} = scope, user, ext_id, actor) do
     Scope.run(scope, fn ->
       # The extension moves from whoever had it.

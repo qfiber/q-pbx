@@ -817,6 +817,43 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert {204, nil} = api(k, :delete, "/v1/contacts/#{id}")
     end
 
+    test "locations: an address, one default, a device's and an extension's (#58)", %{tok: k} do
+      body = %{
+        name: "HQ",
+        country: "il",
+        city: "Haifa",
+        networks: ["198.51.100.0/24"],
+        is_default: true
+      }
+
+      assert {201, %{"data" => %{"id" => id, "country" => "IL", "is_default" => true}}} =
+               api(k, :post, "/v1/locations", body)
+
+      assert {422, %{"error" => %{"details" => %{"country" => _}}}} =
+               api(k, :post, "/v1/locations", %{name: "X", country: "Israel"})
+
+      assert {200, %{"data" => %{"floor" => "3"}}} =
+               api(k, :patch, "/v1/locations/#{id}", %{floor: "3"})
+
+      {201, %{"data" => %{"id" => ext}}} =
+        api(k, :post, "/v1/extensions", %{number: "150", name: "L"})
+
+      assert {200, %{"data" => %{"location_id" => ^id}}} =
+               api(k, :patch, "/v1/extensions/#{ext}", %{location_id: id})
+
+      {201, %{"data" => %{"id" => dev}}} =
+        api(k, :post, "/v1/extensions/#{ext}/devices", %{label: "x", kind: "softphone"})
+
+      assert {200, %{"data" => %{"location_id" => ^id}}} =
+               api(k, :patch, "/v1/devices/#{dev}", %{location_id: id})
+
+      assert {200, %{"data" => %{"location_id" => nil}}} =
+               api(k, :patch, "/v1/devices/#{dev}", %{location_id: nil})
+
+      assert {200, %{"data" => [%{"name" => "HQ"}]}} = api(k, :get, "/v1/locations")
+      assert {204, nil} = api(k, :delete, "/v1/locations/#{id}")
+    end
+
     test "IVR menus: options, a nested menu, change, delete", %{tok: k} do
       {201, %{"data" => %{"id" => sub}}} = api(k, :post, "/v1/ivrs", %{name: "Sales"})
 

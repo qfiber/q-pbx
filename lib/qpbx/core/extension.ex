@@ -31,13 +31,15 @@ defmodule QPBX.Core.Extension do
     field :announce_prompt_id, :binary_id
     # May listen to, whisper on or join any call of the tenant's extensions (#51).
     field :may_listen, :boolean, default: false
+    # Where its devices are unless they have their own (QPBX.Core.Locations, #58).
+    field :location_id, :binary_id
     has_many :devices, QPBX.Core.Device
     timestamps(type: :utc_datetime)
   end
 
   @fields ~w(number name external_caller_id dnd call_waiting forward_always forward_busy
              forward_no_answer no_answer_seconds follow_me_enabled follow_me_numbers call_type
-             fax_box_id push_wake announce_prompt_id may_listen)a
+             fax_box_id push_wake announce_prompt_id may_listen location_id)a
   @call_types ~w(audio fax mixed)
 
   def call_types, do: @call_types

@@ -12,6 +12,7 @@ defmodule QPBX.Integrations.Webhooks.Event do
     FaxReceived,
     FaxSent,
     LimitReached,
+    LocationChanged,
     QueueEvent,
     RecordingReady,
     UsageThresholdReached,
@@ -24,7 +25,7 @@ defmodule QPBX.Integrations.Webhooks.Event do
            for(t <- QueueEvent.types(), do: "queue." <> t) ++
            for(t <- WakeupEvent.types(), do: "wakeup." <> t) ++
            ~w(agent.status_changed extension.registered extension.unregistered voicemail.received recording.ready
-              fax.received fax.sent fax.failed limit.reached usage.threshold_reached)
+              fax.received fax.sent fax.failed limit.reached usage.threshold_reached location.changed)
 
   @doc "The event types an endpoint can subscribe to (the ones Q-PBX emits so far)."
   def types, do: @types
@@ -43,7 +44,8 @@ defmodule QPBX.Integrations.Webhooks.Event do
       FaxReceived,
       FaxSent,
       LimitReached,
-      UsageThresholdReached
+      UsageThresholdReached,
+      LocationChanged
     ]
 
   @doc "`{type, tenant_id, data}` for a bus event, or nil when no webhook carries it."
@@ -65,6 +67,7 @@ defmodule QPBX.Integrations.Webhooks.Event do
   def from(%FaxSent{status: "sent"} = e), do: {"fax.sent", e.tenant_id, data(e, [:status])}
   def from(%FaxSent{} = e), do: {"fax.failed", e.tenant_id, data(e, [:status])}
   def from(%LimitReached{} = e), do: {"limit.reached", e.tenant_id, data(e, [])}
+  def from(%LocationChanged{} = e), do: {"location.changed", e.tenant_id, data(e, [])}
 
   def from(%UsageThresholdReached{} = e),
     do: {"usage.threshold_reached", e.tenant_id, data(e, [])}

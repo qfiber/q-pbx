@@ -53,6 +53,7 @@ defmodule QPBX.Core do
       Ivr.Option,
       Announcement,
       Contact,
+      Location,
       ParkingLot,
       Holiday,
       DialRule,
@@ -301,6 +302,28 @@ defmodule QPBX.Core do
   defdelegate create_contact(scope, attrs, actor), to: QPBX.Core.Contacts, as: :create
   defdelegate update_contact(scope, c, attrs, actor), to: QPBX.Core.Contacts, as: :update
   defdelegate delete_contact(scope, c, actor), to: QPBX.Core.Contacts, as: :delete
+
+  ## Locations, for emergency calls (QPBX.Core.Locations, #58)
+
+  alias QPBX.Core.Locations
+  defdelegate list_locations(scope), to: Locations, as: :list
+  defdelegate get_location!(scope, id), to: Locations, as: :get!
+
+  defdelegate change_location(l \\ %QPBX.Core.Location{}, attrs \\ %{}),
+    to: Locations,
+    as: :change
+
+  defdelegate create_location(scope, attrs, actor), to: Locations, as: :create
+  defdelegate update_location(scope, l, attrs, actor), to: Locations, as: :update
+  defdelegate delete_location(scope, l, actor), to: Locations, as: :delete
+
+  defdelegate set_device_location(scope, device_id, location_id, actor),
+    to: Locations,
+    as: :set_device
+
+  defdelegate device_location(device), to: Locations, as: :of_device
+  defdelegate device_registered(tid, login, address), to: Locations, as: :registered
+  defdelegate set_my_device_location(scope, device_id, location_id, actor), to: QPBX.Core.Users
 
   ## Time conditions and holidays (QPBX.Core.TimeConditions)
 

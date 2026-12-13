@@ -32,6 +32,9 @@ defmodule QPBX.Core.Device do
     # Its programmable keys; false: never set here, the phone keeps its own.
     embeds_many :keys, QPBX.Core.DeviceKey, on_replace: :delete
     field :keys_managed, :boolean, default: false
+    # Its own location, and the one its registration address's office network gives it (#58).
+    field :location_id, :binary_id
+    field :network_location_id, :binary_id
     belongs_to :extension, QPBX.Core.Extension
     belongs_to :sip_credential, QPBX.Core.SipCredential
     timestamps(type: :utc_datetime)

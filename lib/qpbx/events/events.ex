@@ -13,6 +13,7 @@ defmodule QPBX.Events do
       WakeupEvent,
       AgentStatusChanged,
       ExtensionRegistration,
+      LocationChanged,
       WebhookDeadLettered,
       ApiKeysRevoked,
       NotificationsChanged,
