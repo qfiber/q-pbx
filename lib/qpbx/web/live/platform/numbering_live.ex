@@ -204,7 +204,7 @@ defmodule QPBX.Web.Platform.NumberingLive do
         icon="hero-lifebuoy"
         hint={
           gettext(
-            "Emergency numbers always go out through their trunk and skip spend and minute limits."
+            "Emergency numbers always go out through their trunk and skip spend and minute limits. Each is for one country: the companies whose number format has that country code."
           )
         }
       >
@@ -215,6 +215,9 @@ defmodule QPBX.Web.Platform.NumberingLive do
             rows={@emergency}
             empty={gettext("No emergency numbers yet.")}
           >
+            <:col :let={e} label={gettext("Country code")}>
+              <span class="tabular-nums" dir="ltr">+{e.country_code}</span>
+            </:col>
             <:col :let={e} label={gettext("Number")}>
               <span class="font-semibold tabular-nums" dir="ltr">{e.number}</span>
             </:col>
@@ -238,7 +241,14 @@ defmodule QPBX.Web.Platform.NumberingLive do
             phx-change="validate_emergency"
             phx-submit="add_emergency"
           >
-            <div class="grid sm:grid-cols-[1fr_1fr_auto] gap-x-4 items-end">
+            <div class="grid sm:grid-cols-[8rem_1fr_1fr_auto] gap-x-4 items-end">
+              <.input
+                field={@emergency_form[:country_code]}
+                label={gettext("Country code")}
+                dir="ltr"
+                inputmode="numeric"
+                required
+              />
               <.input
                 field={@emergency_form[:number]}
                 label={gettext("Number (e.g. 100)")}

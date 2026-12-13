@@ -200,7 +200,10 @@ from Privacy: id), sent none, or sent something that is not a number ("anonymous
 E.164. Block: `%{op: :note}` (the call record's `note` `incoming rule: <name, pattern or
 match>`) then `CALL_REJECTED` (SIP 603), no message; send: the note, then the rule's
 destination. "Try a caller": `explain_inbound/3` (`InboundCheck`), the same decision.
-Emergency numbers: their platform trunk. Carrier to a
+Emergency numbers (`Router.emergency_route/3`): those of the company's country (its number
+rule's calling code), through their platform trunk, showing the extension's outside number or
+else the company's first; a carrier that allows only its own number gets the company's first and,
+refused, the call again at once with its own. Carrier to a
 number: the DID in any form (E.164, without +, national), backup numbers as their main
 number, a tenant's own trunk only for its numbers; destination extension or an outside number
 (shown with the called number); the caller shown nationally.

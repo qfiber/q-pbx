@@ -27,7 +27,7 @@ defmodule QPBX.Telephony.DialCheck do
 
   defp explain(t, ext_id, dialed, platform) do
     cond do
-      Enum.any?(platform.emergency, &(&1.number == dialed)) ->
+      Router.emergency_route(platform, t, dialed) ->
         %{result: :emergency, number: dialed}
 
       Router.dialable(t, dialed) || String.starts_with?(dialed, "*") ->

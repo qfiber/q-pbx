@@ -62,10 +62,19 @@ defmodule QPBX.Telephony.Router do
     ctx = ctx |> Map.put(:by, from.id) |> Map.put(:announce, Map.get(from, :announce_prompt_id))
     caller = %{number: from.number, name: from.name, external: outside_caller_id(from, t)}
 
-    case Enum.find(ctx.platform.emergency, &(&1.number == dialed)) do
+    case emergency_route(ctx.platform, t, dialed) do
       nil -> plan_target(dialed, caller, ctx)
       emergency -> emergency_call(emergency, caller, ctx)
     end
+  end
+
+  @doc """
+  The emergency route for a number a phone dialled: one of the company's country (its number
+  rule's calling code), or nil.
+  """
+  def emergency_route(platform, t, dialed) do
+    country = (t[:rule] || platform.default_rule).country_code
+    Enum.find(platform.emergency, &(&1.number == dialed and &1.country_code == country))
   end
 
   @doc """
@@ -221,8 +230,8 @@ defmodule QPBX.Telephony.Router do
         }
 
         trunk_dial(
-          [{trunk, route.number}],
-          caller.external,
+          emergency_tries(trunk, route.number, caller.external),
+          caller.external || trunk.default_caller_id,
           reject("NORMAL_TEMPORARY_FAILURE"),
           meta
         )
@@ -231,6 +240,15 @@ defmodule QPBX.Telephony.Router do
         reject("NORMAL_TEMPORARY_FAILURE")
     end
   end
+
+  # The company's number goes with an emergency call, so the service can call back and find its
+  # address (#57). A carrier that allows only its own number gets the company's first, then its
+  # own if it refuses: a call that goes through matters more than the number it shows.
+  defp emergency_tries(%{caller_id_mode: "own_number"} = trunk, number, cid)
+       when is_binary(cid) and cid != trunk.default_caller_id,
+       do: [{%{trunk | caller_id_mode: "tenant_numbers"}, number}, {trunk, number}]
+
+  defp emergency_tries(trunk, number, _cid), do: [{trunk, number}]
 
   # An E.164 number: one of the tenant's own (handled inside), or out through a route.
   defp to_number(e164, caller, %{tenant: t} = ctx, hops) do

@@ -1782,6 +1782,12 @@ Kamailio gets its real config.
   recording going straight on); `voice-prompts.py ar` 9/9 after its audio matching moved to
   `lab/lib/qpbx_lab.py` (`audio_samples`, `find_clip`, `recorded_call`).
 
+- Emergency calls, phase E (#55), E-1 started (#57): emergency routes belong to a country
+  (`country_code`, the platform's for the routes there before), and a company dials those of its
+  own country; an emergency call always shows the company's number (the extension's own, else
+  the first), and through a carrier that allows only its own number it tries the company's and
+  then, refused, its own at once. Still to do in E-1: the call-back to the caller and emergency
+  calls while the app is down.
 - An extension's page says whether each of its devices is online (#54, done 2026-12-13): the
   devices table had no such column, so a fax-only extension's analog adapter, registered the
   whole time, never showed as connected there (the extensions list did count it). From

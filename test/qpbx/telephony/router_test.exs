@@ -106,7 +106,10 @@ defmodule QPBX.Telephony.RouterTest do
             Keyword.get(opts, :trunks, [trunk("partner", 1), trunk("cellcom", 2)]),
             &{&1.id, &1}
           ),
-        emergency: [%{number: "100", trunk_id: "partner"}],
+        emergency:
+          Keyword.get(opts, :emergency, [
+            %{number: "100", country_code: "972", trunk_id: "partner"}
+          ]),
         classes: [],
         default_rule: NumberRule.israel_default()
       },
@@ -486,6 +489,32 @@ defmodule QPBX.Telephony.RouterTest do
     test "emergency numbers always use their trunk" do
       a = from_phone("100", ctx(routes: []))
       assert a.dial =~ "sip_h_X-QPBX-Trunk-Edge=1" and a.dial =~ "sofia/qpbx/100@127.0.0.1:5060"
+    end
+
+    test "emergency numbers of the company's own country only (#57)" do
+      us = [%{number: "911", country_code: "1", trunk_id: "cellcom"}]
+      both = [%{number: "100", country_code: "972", trunk_id: "partner"} | us]
+      # An Israeli company: 911 is not its emergency number (no route for it either).
+      assert %{op: :reject} = from_phone("911", ctx(routes: [], emergency: both))
+      # An American one: 911 through its trunk; Israel's 100 is not its own.
+      c = ctx(routes: [], emergency: both)
+      c = put_in(c, [:tenant, :rule], %{NumberRule.israel_default() | country_code: "1"})
+      assert %{trunk_call: %{emergency: true}} = a = from_phone("911", c)
+      assert a.dial =~ "sip_h_X-QPBX-Trunk-Edge=2"
+      refute match?(%{trunk_call: %{emergency: true}}, from_phone("100", c))
+    end
+
+    test "an emergency call shows the company's number, even through an own-number carrier (#57)" do
+      # The extension has none of its own: the company's first number.
+      a = from_phone("100", ctx(routes: []))
+      assert a.dial =~ "origination_caller_id_number=+97221234567"
+
+      own = trunk("partner", 1, caller_id_mode: "own_number", default_caller_id: "+97231111111")
+      a = from_phone("100", ctx(routes: [], trunks: [own]))
+      assert a.dial =~ "origination_caller_id_number=+97221234567"
+      # Refused with it: the same trunk again at once, with the carrier's own number.
+      assert a.failed.dial =~ "origination_caller_id_number=+97231111111"
+      assert a.failed.failed.op == :reject
     end
 
     test "the tenant's own number stays inside" do

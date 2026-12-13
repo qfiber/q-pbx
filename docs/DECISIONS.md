@@ -2,6 +2,18 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-13: An emergency call shows the company's number, then the carrier's if refused
+
+What: an emergency call presents the extension's outside number, else the company's first number,
+also through a trunk set to show only the carrier's own number; if that carrier refuses the call,
+it is tried again at once on the same trunk with the carrier's number. Routes given no country
+take the platform number rule's.
+Why: the emergency service calls back and finds the address (E-4) by the number shown, so the
+company's number is the right one; but a call that fails on a caller ID check is worse than one
+that shows the carrier's number.
+Rejected: honouring "own number" for emergency calls (the service sees a number that is not the
+caller's); only the company's number (a strict carrier would refuse the call).
+
 ## 2026-12-13: Emergency calls are their own phase, for several countries and both location methods
 
 What: emergency calls are phase E (milestone "Emergency calls", #55, issues #57 to #63), in the

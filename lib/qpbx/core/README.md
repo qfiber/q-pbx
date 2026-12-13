@@ -327,7 +327,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   rule keeps the platform's list (`number_rule/1`) and saving ignores the field; platform
   `list_number_classes/0`, `change_number_class/1`, `create_number_class/3`,
   `delete_number_class/3` (high-cost prefixes are class `premium`), `list_emergency_routes/0`,
-  `change_emergency_route/1`, `create_emergency_route/3` (platform trunk only),
+  `change_emergency_route/1`, `create_emergency_route/3` (platform trunk only; a country code,
+the platform number rule's when not given: one platform serves several countries),
   `delete_emergency_route/3`.
 - Call control snapshots (internal, for `QPBX.Telephony` only): `telephony_tenant/1`,
   `telephony_platform/0`, `telephony_dids/0`, `extension_addresses/1` (`{id, number,

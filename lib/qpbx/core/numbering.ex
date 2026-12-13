@@ -87,12 +87,21 @@ defmodule QPBX.Core.Numbering do
 
   ## Emergency routes (platform)
 
-  def list_emergency, do: Repo.all(from e in EmergencyRoute, order_by: e.number)
-  def change_emergency(attrs \\ %{}), do: EmergencyRoute.changeset(%EmergencyRoute{}, attrs)
+  def list_emergency,
+    do: Repo.all(from e in EmergencyRoute, order_by: [e.country_code, e.number])
+
+  def change_emergency(attrs \\ %{}),
+    do: EmergencyRoute.changeset(%EmergencyRoute{country_code: platform_country()}, attrs)
+
+  # A route given no country is for the platform's own (its number rule's, else Israel's).
+  defp platform_country,
+    do:
+      Repo.one(from r in NumberRule, where: is_nil(r.tenant_id), select: r.country_code) ||
+        NumberRule.israel_default().country_code
 
   def create_emergency(%Scope{kind: :platform} = scope, attrs, actor) do
     Scope.run(scope, fn ->
-      cs = EmergencyRoute.changeset(%EmergencyRoute{}, attrs)
+      cs = change_emergency(attrs)
       trunk_id = Ecto.Changeset.get_field(cs, :trunk_id)
 
       platform? =

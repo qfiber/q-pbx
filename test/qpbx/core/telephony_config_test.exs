@@ -410,6 +410,25 @@ defmodule QPBX.Core.TelephonyConfigTest do
                Core.create_emergency_route(p, %{number: "100", trunk_id: shared.id}, @actor)
 
       assert errors_on(cs)[:number]
+
+      # Given no country, the platform's (Israel here); another country may have the same number.
+      assert [%{country_code: "972"}] = Core.list_emergency_routes()
+
+      assert {:ok, %{country_code: "1"}} =
+               Core.create_emergency_route(
+                 p,
+                 %{number: "100", country_code: "1", trunk_id: shared.id},
+                 @actor
+               )
+
+      assert {:error, cs} =
+               Core.create_emergency_route(
+                 p,
+                 %{number: "911", country_code: "+1", trunk_id: shared.id},
+                 @actor
+               )
+
+      assert errors_on(cs)[:country_code]
     end
   end
 
