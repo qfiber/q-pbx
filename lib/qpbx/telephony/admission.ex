@@ -54,9 +54,13 @@ defmodule QPBX.Telephony.Admission do
   Before a bridge to a carrier. `trunk_call`: `%{e164:, class:, emergency:}`. Returns
   `{:ok, seconds_left}` (nil: no minute cap applies) or `{:reject, cause}`.
   """
-  def admit_outbound(_snapshot, %{emergency: true, e164: number}, from) do
+  def admit_outbound(snapshot, %{emergency: true, e164: number} = meta, from) do
     Logger.warning("emergency call to #{number} from #{inspect(from)}")
     QPBX.Core.audit(@actor, "call.emergency", nil, %{number: number, from: from})
+
+    with %{number: shown, ext_id: ext_id} when is_binary(ext_id) <- meta[:callback],
+         do: QPBX.Telephony.EmergencyCallbacks.note(snapshot.tenant.id, shown, ext_id)
+
     {:ok, nil}
   end
 

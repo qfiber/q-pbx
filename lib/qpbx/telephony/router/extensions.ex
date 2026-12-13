@@ -53,6 +53,31 @@ defmodule QPBX.Telephony.Router.Extensions do
     end
   end
 
+  @doc """
+  Rings the extension's phones now, past its do not disturb, forwarding and call waiting (a
+  call back after its emergency call); `otherwise` when it has none or does not answer.
+  """
+  def ring_now(ext, caller, %{tenant: t}, otherwise) do
+    case devices_dial(ext, caller, t) do
+      nil ->
+        otherwise
+
+      dial ->
+        %{
+          op: :dial,
+          dial: dial,
+          timeout: ext.no_answer_seconds,
+          ext_id: ext.id,
+          ext_number: ext.number,
+          domain: t.tenant.sip_domain,
+          push: Map.get(ext, :push_wake) && %{ext_id: ext.id, number: ext.number},
+          busy: otherwise,
+          no_answer: otherwise,
+          failed: otherwise
+        }
+    end
+  end
+
   defp unavailable(action, ext, reason),
     do: Trail.via(action, %{type: "unavailable", number: ext.number, reason: reason})
 

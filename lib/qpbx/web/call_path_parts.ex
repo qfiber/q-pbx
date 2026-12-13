@@ -30,7 +30,8 @@ defmodule QPBX.Web.CallPathParts do
     "listened" => "hero-eye",
     "recording" => "hero-microphone",
     "recording_stopped" => "hero-microphone",
-    "refused" => "hero-x-circle"
+    "refused" => "hero-x-circle",
+    "emergency_callback" => "hero-lifebuoy"
   }
 
   attr :steps, :list, required: true
@@ -115,6 +116,9 @@ defmodule QPBX.Web.CallPathParts do
     do: gettext("Joined the conference room %{name}", name: name)
 
   def text(%{"type" => "fax"}), do: gettext("Received as a fax")
+
+  def text(%{"type" => "emergency_callback", "number" => n}),
+    do: gettext("A call back after an emergency call: %{number} rung first", number: ltr(n))
 
   def text(%{"type" => "unavailable", "number" => n, "reason" => "dnd"}),
     do: gettext("%{number} is on do not disturb", number: ltr(n))

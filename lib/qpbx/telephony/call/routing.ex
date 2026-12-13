@@ -6,7 +6,7 @@ defmodule QPBX.Telephony.Call.Routing do
   """
   require Logger
 
-  alias QPBX.Telephony.{Cache, Calls, Router}
+  alias QPBX.Telephony.{Cache, Calls, EmergencyCallbacks, Router}
   import QPBX.Telephony.Call.Lamps, only: [lamp: 6]
 
   @doc "The action for a new call and the tenant it was routed in."
@@ -21,7 +21,7 @@ defmodule QPBX.Telephony.Call.Routing do
       {:tenant_needed, tid, did, caller} ->
         case Cache.tenant(tid) do
           nil -> {%{op: :reject, cause: "UNALLOCATED_NUMBER"}, nil}
-          tenant -> {Router.plan_did(did, caller, Map.put(base, :tenant, tenant)), tid}
+          tenant -> {Router.plan_did(did, caller, carrier_ctx(base, tenant, tid, did)), tid}
         end
 
       action ->
@@ -31,6 +31,13 @@ defmodule QPBX.Telephony.Call.Routing do
     e ->
       Logger.error("call #{call.uuid}: routing failed: #{Exception.message(e)}")
       {%{op: :reject, cause: "NORMAL_TEMPORARY_FAILURE"}, call.tenant_id}
+  end
+
+  # A call back after one of the company's emergency calls rings its extension first (#57).
+  defp carrier_ctx(base, tenant, tid, did) do
+    base
+    |> Map.put(:tenant, tenant)
+    |> Map.put(:callback_ext, EmergencyCallbacks.extension_for(tid, Map.get(did, :number)))
   end
 
   @doc "The action for a new destination of the same caller."

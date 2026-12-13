@@ -203,7 +203,10 @@ destination. "Try a caller": `explain_inbound/3` (`InboundCheck`), the same deci
 Emergency numbers (`Router.emergency_route/3`): those of the company's country (its number
 rule's calling code), through their platform trunk, showing the extension's outside number or
 else the company's first; a carrier that allows only its own number gets the company's first and,
-refused, the call again at once with its own. Carrier to a
+refused, the call again at once with its own. For an hour after it, a call from outside to the
+number it showed rings the extension that made it first, past its do not disturb, forwarding and
+call waiting, then the number's own route (`EmergencyCallbacks`, table `emergency_callbacks`;
+step `emergency_callback` on the call's path). Carrier to a
 number: the DID in any form (E.164, without +, national), backup numbers as their main
 number, a tenant's own trunk only for its numbers; destination extension or an outside number
 (shown with the called number); the caller shown nationally.

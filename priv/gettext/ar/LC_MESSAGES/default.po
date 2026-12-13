@@ -6451,7 +6451,7 @@ msgstr "حظر المكالمات إلى الخارج"
 msgid "Blocked"
 msgstr "محظور"
 
-#: lib/qpbx/web/call_path_parts.ex:197
+#: lib/qpbx/web/call_path_parts.ex:201
 #: lib/qpbx/web/live/tenant/calls_live.ex:277
 #, elixir-autogen, elixir-format
 msgid "Blocked by the dial rule %{rule}"
@@ -9680,232 +9680,232 @@ msgstr "أنشأ مجموعة النداء"
 msgid "deleted the paging group"
 msgstr "حذف مجموعة النداء"
 
-#: lib/qpbx/web/call_path_parts.ex:130
+#: lib/qpbx/web/call_path_parts.ex:134
 #, elixir-autogen, elixir-format
 msgid "%{number} did not answer: forwarded to %{to}"
 msgstr "لم يردّ %{number}: حُوّلت إلى %{to}"
 
-#: lib/qpbx/web/call_path_parts.ex:131
+#: lib/qpbx/web/call_path_parts.ex:135
 #, elixir-autogen, elixir-format
 msgid "%{number} forwards every call to %{to}"
 msgstr "يحوّل %{number} كل مكالماته إلى %{to}"
 
-#: lib/qpbx/web/call_path_parts.ex:129
+#: lib/qpbx/web/call_path_parts.ex:133
 #, elixir-autogen, elixir-format
 msgid "%{number} is busy: forwarded to %{to}"
 msgstr "%{number} مشغول: حُوّلت إلى %{to}"
 
-#: lib/qpbx/web/call_path_parts.ex:123
+#: lib/qpbx/web/call_path_parts.ex:127
 #, elixir-autogen, elixir-format
 msgid "%{number} is on a call"
 msgstr "%{number} في مكالمة أخرى"
 
-#: lib/qpbx/web/call_path_parts.ex:120
+#: lib/qpbx/web/call_path_parts.ex:124
 #, elixir-autogen, elixir-format
 msgid "%{number} is on do not disturb"
 msgstr "%{number} في وضع عدم الإزعاج"
 
-#: lib/qpbx/web/call_path_parts.ex:137
+#: lib/qpbx/web/call_path_parts.ex:141
 #, elixir-autogen, elixir-format
 msgid "%{rang}: %{number} answered"
 msgstr "%{rang}: ردّ %{number}"
 
-#: lib/qpbx/web/call_path_parts.ex:149
+#: lib/qpbx/web/call_path_parts.ex:153
 #, elixir-autogen, elixir-format
 msgid "%{rang}: answered"
 msgstr "%{rang}: تم الرد"
 
-#: lib/qpbx/web/call_path_parts.ex:150
+#: lib/qpbx/web/call_path_parts.ex:154
 #, elixir-autogen, elixir-format
 msgid "%{rang}: busy"
 msgstr "%{rang}: مشغول"
 
-#: lib/qpbx/web/call_path_parts.ex:153
+#: lib/qpbx/web/call_path_parts.ex:157
 #, elixir-autogen, elixir-format
 msgid "%{rang}: could not be reached"
 msgstr "%{rang}: تعذّر الوصول"
 
-#: lib/qpbx/web/call_path_parts.ex:151
+#: lib/qpbx/web/call_path_parts.ex:155
 #, elixir-autogen, elixir-format
 msgid "%{rang}: no answer"
 msgstr "%{rang}: لا رد"
 
-#: lib/qpbx/web/call_path_parts.ex:140
+#: lib/qpbx/web/call_path_parts.ex:144
 #, elixir-autogen, elixir-format
 msgid "%{rang}: picked up by %{number}"
 msgstr "%{rang}: التقطها %{number}"
 
-#: lib/qpbx/web/call_path_parts.ex:143
+#: lib/qpbx/web/call_path_parts.ex:147
 #, elixir-autogen, elixir-format
 msgid "%{rang}: redirected to %{to}"
 msgstr "%{rang}: أُعيد توجيهها إلى %{to}"
 
-#: lib/qpbx/web/call_path_parts.ex:152
+#: lib/qpbx/web/call_path_parts.ex:156
 #, elixir-autogen, elixir-format
 msgid "%{rang}: the caller hung up"
 msgstr "%{rang}: أنهى المتصل المكالمة"
 
-#: lib/qpbx/web/call_path_parts.ex:172
+#: lib/qpbx/web/call_path_parts.ex:176
 #, elixir-autogen, elixir-format
 msgid "Announced to %{numbers}"
 msgstr "نداء إلى %{numbers}"
 
-#: lib/qpbx/web/call_path_parts.ex:215
+#: lib/qpbx/web/call_path_parts.ex:219
 #, elixir-autogen, elixir-format
 msgid "Called %{numbers} through %{trunk}"
 msgstr "اتصال بالرقم %{numbers} عبر %{trunk}"
 
-#: lib/qpbx/web/call_path_parts.ex:82
+#: lib/qpbx/web/call_path_parts.ex:83
 #, elixir-autogen, elixir-format
 msgid "Came in on %{number}"
 msgstr "وردت على الرقم %{number}"
 
-#: lib/qpbx/web/call_path_parts.ex:203
+#: lib/qpbx/web/call_path_parts.ex:207
 #, elixir-autogen, elixir-format
 msgid "Ended: busy"
 msgstr "انتهت: مشغول"
 
-#: lib/qpbx/web/call_path_parts.ex:206
+#: lib/qpbx/web/call_path_parts.ex:210
 #, elixir-autogen, elixir-format
 msgid "Ended: no way out to this number"
 msgstr "انتهت: لا مسار إلى هذا الرقم"
 
-#: lib/qpbx/web/call_path_parts.ex:202
+#: lib/qpbx/web/call_path_parts.ex:206
 #, elixir-autogen, elixir-format
 msgid "Ended: nobody answered"
 msgstr "انتهت: لم يردّ أحد"
 
-#: lib/qpbx/web/call_path_parts.ex:205
+#: lib/qpbx/web/call_path_parts.ex:209
 #, elixir-autogen, elixir-format
 msgid "Ended: nothing has this number"
 msgstr "انتهت: لا وجهة لهذا الرقم"
 
-#: lib/qpbx/web/call_path_parts.ex:207
+#: lib/qpbx/web/call_path_parts.ex:211
 #, elixir-autogen, elixir-format
 msgid "Ended: the call could not be completed"
 msgstr "انتهت: تعذّر إتمام المكالمة"
 
-#: lib/qpbx/web/call_path_parts.ex:190
+#: lib/qpbx/web/call_path_parts.ex:194
 #, elixir-autogen, elixir-format
 msgid "Feature code %{number}"
 msgstr "رمز الميزة %{number}"
 
-#: lib/qpbx/web/call_path_parts.ex:201
+#: lib/qpbx/web/call_path_parts.ex:205
 #, elixir-autogen, elixir-format
 msgid "Hung up"
 msgstr "أُنهيت المكالمة"
 
-#: lib/qpbx/web/call_path_parts.ex:85
+#: lib/qpbx/web/call_path_parts.ex:86
 #, elixir-autogen, elixir-format
 msgid "Incoming call rule %{name}"
 msgstr "قاعدة المكالمات الواردة %{name}"
 
-#: lib/qpbx/web/call_path_parts.ex:115
+#: lib/qpbx/web/call_path_parts.ex:116
 #, elixir-autogen, elixir-format
 msgid "Joined the conference room %{name}"
 msgstr "انضم إلى غرفة المؤتمرات %{name}"
 
-#: lib/qpbx/web/call_path_parts.ex:102
+#: lib/qpbx/web/call_path_parts.ex:103
 #, elixir-autogen, elixir-format
 msgid "Menu %{name}"
 msgstr "قائمة الرد الآلي %{name}"
 
-#: lib/qpbx/web/call_path_parts.ex:161
+#: lib/qpbx/web/call_path_parts.ex:165
 #, elixir-autogen, elixir-format
 msgid "Parked in %{slot}"
 msgstr "أُوقفت في %{slot}"
 
-#: lib/qpbx/web/call_path_parts.ex:166
+#: lib/qpbx/web/call_path_parts.ex:170
 #, elixir-autogen, elixir-format
 msgid "Parked too long: back to who parked it"
 msgstr "طال إيقافها: عادت إلى من أوقفها"
 
-#: lib/qpbx/web/call_path_parts.ex:192
+#: lib/qpbx/web/call_path_parts.ex:196
 #, elixir-autogen, elixir-format
 msgid "Picked up a call ringing another phone"
 msgstr "التقط مكالمة ترن على هاتف آخر"
 
-#: lib/qpbx/web/call_path_parts.ex:109
+#: lib/qpbx/web/call_path_parts.ex:110
 #, elixir-autogen, elixir-format
 msgid "Pressed %{key}"
 msgstr "ضغط %{key}"
 
-#: lib/qpbx/web/call_path_parts.ex:112
+#: lib/qpbx/web/call_path_parts.ex:113
 #, elixir-autogen, elixir-format
 msgid "Pressed %{key}, which the menu does not have"
 msgstr "ضغط %{key}، وهو غير موجود في القائمة"
 
-#: lib/qpbx/web/call_path_parts.ex:103
+#: lib/qpbx/web/call_path_parts.ex:104
 #, elixir-autogen, elixir-format
 msgid "Pressed nothing"
 msgstr "لم يضغط شيئًا"
 
-#: lib/qpbx/web/call_path_parts.ex:217
+#: lib/qpbx/web/call_path_parts.ex:221
 #, elixir-autogen, elixir-format
 msgid "Rang %{numbers}"
 msgstr "رنّ على %{numbers}"
 
-#: lib/qpbx/web/call_path_parts.ex:117
+#: lib/qpbx/web/call_path_parts.ex:118
 #, elixir-autogen, elixir-format
 msgid "Received as a fax"
 msgstr "استُلمت كفاكس"
 
-#: lib/qpbx/web/call_path_parts.ex:193
+#: lib/qpbx/web/call_path_parts.ex:197
 #, elixir-autogen, elixir-format
 msgid "Recording started"
 msgstr "بدأ التسجيل"
 
-#: lib/qpbx/web/call_path_parts.ex:194
+#: lib/qpbx/web/call_path_parts.ex:198
 #, elixir-autogen, elixir-format
 msgid "Recording stopped"
 msgstr "توقف التسجيل"
 
-#: lib/qpbx/web/call_path_parts.ex:204
+#: lib/qpbx/web/call_path_parts.ex:208
 #, elixir-autogen, elixir-format
 msgid "Refused"
 msgstr "مرفوضة"
 
-#: lib/qpbx/web/call_path_parts.ex:94
+#: lib/qpbx/web/call_path_parts.ex:95
 #, elixir-autogen, elixir-format
 msgid "Ring group %{name}"
 msgstr "مجموعة الرنين %{name}"
 
-#: lib/qpbx/web/call_path_parts.ex:164
+#: lib/qpbx/web/call_path_parts.ex:168
 #, elixir-autogen, elixir-format
 msgid "Taken from %{slot} by %{number}"
 msgstr "أخذها %{number} من %{slot}"
 
-#: lib/qpbx/web/call_path_parts.ex:45
+#: lib/qpbx/web/call_path_parts.ex:46
 #, elixir-autogen, elixir-format
 msgid "The call's path"
 msgstr "مسار المكالمة"
 
-#: lib/qpbx/web/call_path_parts.ex:91
+#: lib/qpbx/web/call_path_parts.ex:92
 #, elixir-autogen, elixir-format
 msgid "Time condition %{name}: closed"
 msgstr "الشرط الزمني %{name}: مغلق"
 
-#: lib/qpbx/web/call_path_parts.ex:88
+#: lib/qpbx/web/call_path_parts.ex:89
 #, elixir-autogen, elixir-format
 msgid "Time condition %{name}: open"
 msgstr "الشرط الزمني %{name}: مفتوح"
 
-#: lib/qpbx/web/call_path_parts.ex:158
+#: lib/qpbx/web/call_path_parts.ex:162
 #, elixir-autogen, elixir-format
 msgid "Transferred to %{to}"
 msgstr "حُوّلت إلى %{to}"
 
-#: lib/qpbx/web/call_path_parts.ex:169
+#: lib/qpbx/web/call_path_parts.ex:173
 #, elixir-autogen, elixir-format
 msgid "Voicemail of %{number}"
 msgstr "البريد الصوتي للرقم %{number}"
 
-#: lib/qpbx/web/call_path_parts.ex:97
+#: lib/qpbx/web/call_path_parts.ex:98
 #, elixir-autogen, elixir-format
 msgid "Waited in the queue %{name}"
 msgstr "انتظر في الطابور %{name}"
 
-#: lib/qpbx/web/call_path_parts.ex:100
+#: lib/qpbx/web/call_path_parts.ex:101
 #, elixir-autogen, elixir-format
 msgid "Waited too long in the queue %{name}"
 msgstr "طال انتظاره في الطابور %{name}"
@@ -10063,7 +10063,7 @@ msgstr "الإعلانات"
 msgid "Callers may skip it with any key"
 msgstr "يمكن للمتصل تخطيه بأي زر"
 
-#: lib/qpbx/web/call_path_parts.ex:106
+#: lib/qpbx/web/call_path_parts.ex:107
 #, elixir-autogen, elixir-format
 msgid "Heard the announcement %{name}"
 msgstr "سمع الإعلان %{name}"
@@ -10250,27 +10250,27 @@ msgstr "لم يتم العثور على تحويلتك."
 msgid "Your phone rings: answer to join."
 msgstr "هاتفك يرن: أجب للانضمام."
 
-#: lib/qpbx/web/call_path_parts.ex:178
+#: lib/qpbx/web/call_path_parts.ex:182
 #, elixir-autogen, elixir-format
 msgid "Joined the call of %{number}"
 msgstr "انضم إلى مكالمة %{number}"
 
-#: lib/qpbx/web/call_path_parts.ex:187
+#: lib/qpbx/web/call_path_parts.ex:191
 #, elixir-autogen, elixir-format
 msgid "Listened to by %{number}"
 msgstr "استمع إليها %{number}"
 
-#: lib/qpbx/web/call_path_parts.ex:184
+#: lib/qpbx/web/call_path_parts.ex:188
 #, elixir-autogen, elixir-format
 msgid "Listened to from the portal"
 msgstr "استُمع إليها من البوابة"
 
-#: lib/qpbx/web/call_path_parts.ex:181
+#: lib/qpbx/web/call_path_parts.ex:185
 #, elixir-autogen, elixir-format
 msgid "Listened to the call of %{number}"
 msgstr "استمع إلى مكالمة %{number}"
 
-#: lib/qpbx/web/call_path_parts.ex:175
+#: lib/qpbx/web/call_path_parts.ex:179
 #, elixir-autogen, elixir-format
 msgid "Whispered on the call of %{number}"
 msgstr "همس في مكالمة %{number}"
@@ -10409,3 +10409,8 @@ msgstr "رمز الدولة"
 #, elixir-autogen, elixir-format
 msgid "Emergency numbers always go out through their trunk and skip spend and minute limits. Each is for one country: the companies whose number format has that country code."
 msgstr "أرقام الطوارئ تخرج دائمًا عبر خطها ولا تخضع لحدود الإنفاق والدقائق. كل رقم لدولة واحدة: الشركات التي يحمل تنسيق أرقامها رمز تلك الدولة."
+
+#: lib/qpbx/web/call_path_parts.ex:121
+#, elixir-autogen, elixir-format
+msgid "A call back after an emergency call: %{number} rung first"
+msgstr "معاودة اتصال بعد مكالمة طوارئ: رنّ %{number} أولًا"

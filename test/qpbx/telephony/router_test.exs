@@ -508,6 +508,7 @@ defmodule QPBX.Telephony.RouterTest do
       # The extension has none of its own: the company's first number.
       a = from_phone("100", ctx(routes: []))
       assert a.dial =~ "origination_caller_id_number=+97221234567"
+      assert a.trunk_call.callback == %{number: "+97221234567", ext_id: "ext-101"}
 
       own = trunk("partner", 1, caller_id_mode: "own_number", default_caller_id: "+97231111111")
       a = from_phone("100", ctx(routes: [], trunks: [own]))
@@ -559,6 +560,18 @@ defmodule QPBX.Telephony.RouterTest do
         )
 
       Router.plan_did(did, caller, ctx)
+    end
+
+    test "a call back after an emergency call rings its extension first, past do not disturb (#57)" do
+      busy = ext("101", dnd: true, forward_always: "102")
+      c = ctx(extensions: [busy, ext("102")])
+      a = inbound(Map.put(c, :callback_ext, "ext-101"))
+      assert a.dial =~ "101-desk@" and a.ext_id == "ext-101"
+      assert %{type: "emergency_callback", number: "101"} in a.via
+      # Not answered: the number's own route (here its extension 102).
+      assert a.no_answer.dial =~ "102-desk@"
+      # Without one, as before.
+      refute inbound(c).dial =~ "101-desk@"
     end
 
     defp tc_ctx(tc, now, opts \\ []),

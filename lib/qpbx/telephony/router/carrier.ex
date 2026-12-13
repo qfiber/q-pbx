@@ -6,6 +6,7 @@ defmodule QPBX.Telephony.Router.Carrier do
   alias QPBX.Core.Numbers
   alias QPBX.Telephony.{Cache, Destinations}
   alias QPBX.Telephony.Call.Trail
+  alias QPBX.Telephony.Router.Extensions
 
   def from_trunk(call, ctx) do
     trunk = ctx.platform.trunks[call.trunk_id]
@@ -25,13 +26,31 @@ defmodule QPBX.Telephony.Router.Carrier do
   # Second step for calls from carriers (`QPBX.Telephony.Router.plan_did/3`).
   def plan_did(did, caller, %{tenant: t} = ctx) do
     caller = named(caller, t)
+    routed = by_rules(did, caller, t, ctx)
 
     did
-    |> by_rules(caller, t, ctx)
+    |> emergency_callback(caller, routed, ctx)
     |> Trail.via(%{type: "number", number: Map.get(did, :number)})
     |> with_music(did)
     |> with_name(caller)
   end
+
+  # Within an hour of an emergency call that showed this number, the extension that made it is
+  # rung first, whatever its do not disturb or forwarding; unanswered, the number's own route.
+  defp emergency_callback(_did, caller, routed, %{callback_ext: id, tenant: t} = ctx)
+       when is_binary(id) do
+    case Cache.extension(t, :id, id) do
+      nil ->
+        routed
+
+      ext ->
+        ext
+        |> Extensions.ring_now(caller, ctx, routed)
+        |> Trail.via(%{type: "emergency_callback", number: ext.number})
+    end
+  end
+
+  defp emergency_callback(_did, _caller, routed, _ctx), do: routed
 
   @doc """
   The caller named from the tenant's phonebook (#50), a number it has; a hidden number is not

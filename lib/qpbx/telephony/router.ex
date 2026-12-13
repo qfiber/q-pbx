@@ -226,7 +226,9 @@ defmodule QPBX.Telephony.Router do
           e164: route.number,
           class: "emergency",
           emergency: true,
-          tenant_id: ctx[:tenant] && ctx.tenant.tenant.id
+          tenant_id: ctx[:tenant] && ctx.tenant.tenant.id,
+          # A call back to the company's number it shows rings this extension first (#57).
+          callback: caller.external && %{number: caller.external, ext_id: ctx[:by]}
         }
 
         trunk_dial(

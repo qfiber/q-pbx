@@ -3,7 +3,7 @@ defmodule QPBX.Telephony.AdmissionTest do
   import QPBX.Fixtures
   alias QPBX.Core
   alias QPBX.Events.{FraudAlert, LimitReached}
-  alias QPBX.Telephony.{Admission, Fraud, Usage}
+  alias QPBX.Telephony.{Admission, EmergencyCallbacks, Fraud, Usage}
 
   @actor {:system, "test"}
 
@@ -141,6 +141,37 @@ defmodule QPBX.Telephony.AdmissionTest do
              )
 
     assert Enum.any?(Core.list_audit_logs(), &(&1.action == "call.emergency"))
+  end
+
+  test "an emergency call notes its call-back for an hour (#57)" do
+    s = snapshot(%{})
+    sc = %Core.Scope{kind: :tenant, tenant_id: s.tenant.id}
+    {:ok, ext} = Core.create_extension(sc, %{number: "101", name: "Desk"}, @actor)
+    {:ok, other} = Core.create_extension(sc, %{number: "102", name: "Other"}, @actor)
+
+    em =
+      &%{
+        e164: "100",
+        class: "emergency",
+        emergency: true,
+        callback: %{number: "+97221234567", ext_id: &1}
+      }
+
+    assert {:ok, nil} = Admission.admit_outbound(s, em.(ext.id), "101")
+    assert EmergencyCallbacks.extension_for(s.tenant.id, "+97221234567") == ext.id
+    assert EmergencyCallbacks.extension_for(s.tenant.id, "+97229999999") == nil
+    # A later emergency call through the same number takes it over.
+    assert {:ok, nil} = Admission.admit_outbound(s, em.(other.id), "102")
+
+    assert EmergencyCallbacks.extension_for(s.tenant.id, "+97221234567") ==
+             other.id
+
+    # An hour later, the number's own route again.
+    QPBX.Repo.update_all(EmergencyCallbacks,
+      set: [until: ~U[2020-01-01 00:00:00Z]]
+    )
+
+    assert EmergencyCallbacks.extension_for(s.tenant.id, "+97221234567") == nil
   end
 
   describe "velocity rules" do
