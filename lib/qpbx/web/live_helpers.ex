@@ -18,4 +18,13 @@ defmodule QPBX.Web.LiveHelpers do
   @doc "A form field left empty means none: `\"\"` becomes `nil`, anything else is kept."
   def blank_to_nil(""), do: nil
   def blank_to_nil(value), do: value
+
+  @doc """
+  The SIP user names registered now (`online`) after a registration event: a page keeps its
+  first answer from Kamailio and follows `QPBX.Events.ExtensionRegistration` from there.
+  """
+  def online_after(online, %{type: "registered", device: device}),
+    do: Enum.uniq([device | online])
+
+  def online_after(online, %{device: device}), do: List.delete(online, device)
 end

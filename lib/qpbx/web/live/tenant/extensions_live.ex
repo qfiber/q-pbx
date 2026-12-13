@@ -5,6 +5,8 @@ defmodule QPBX.Web.Tenant.ExtensionsLive do
 
   @impl true
   def mount(_params, _session, socket) do
+    if connected?(socket), do: QPBX.Events.subscribe(QPBX.Events.ExtensionRegistration)
+
     {:ok,
      socket
      |> assign(page_title: gettext("Extensions"), form: to_form(Core.change_extension()))
@@ -46,6 +48,14 @@ defmodule QPBX.Web.Tenant.ExtensionsLive do
       {:error, cs} ->
         {:noreply, assign(socket, form: to_form(Map.put(cs, :action, :insert)))}
     end
+  end
+
+  @impl true
+  # A device registered or dropped: the online counts follow without a reload.
+  def handle_info({:event, %QPBX.Events.ExtensionRegistration{tenant_id: tid} = e}, socket) do
+    if tid == socket.assigns.current_scope.tenant_id,
+      do: {:noreply, assign(socket, online: online_after(socket.assigns.online, e))},
+      else: {:noreply, socket}
   end
 
   @impl true

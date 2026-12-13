@@ -26,7 +26,8 @@ link, reset 2FA and sign out everywhere, another tenant admin, delete it with it
 `DELETE /v1/tenants/:id?confirm=<slug>` the same), `/platform/admins`, `/platform/audit`,
 plans and `/platform/plans/:id` to edit one, firewall, trunks, numbers, numbering, protection, fraud); tenant LiveViews under
 `/app`. The tenant configuration pages (`/app/extensions`, `/app/extensions/:id` (each device online
-or offline by Kamailio's live table, `Edge.registered_devices/0`, as on the extensions list; "Calls
+or offline by Kamailio's live table, `Edge.registered_devices/0`, as on the extensions list; both then follow
+`ExtensionRegistration` events, `LiveHelpers.online_after/2`; "Calls
 it takes": voice only, fax only, voice and fax, and the fax box, when the plan includes fax),
 `/app/numbers` (each number's destination: the form shows the fields of the kind picked; its
 hold music, `PromptsLive.hold_choices/1`),

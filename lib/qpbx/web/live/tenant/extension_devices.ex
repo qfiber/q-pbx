@@ -27,6 +27,9 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
        )}
 
   @impl true
+  def update(%{registration: e}, socket),
+    do: {:ok, assign(socket, online: QPBX.Web.LiveHelpers.online_after(socket.assigns.online, e))}
+
   def update(assigns, socket) do
     socket = assign(socket, assigns)
     domain = socket.assigns.account.tenant.sip_domain

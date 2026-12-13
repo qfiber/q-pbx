@@ -12,6 +12,7 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
   @impl true
   def mount(%{"id" => id}, _session, socket) do
     ext = Core.get_extension!(socket.assigns.current_scope, id)
+    if connected?(socket), do: QPBX.Events.subscribe(QPBX.Events.ExtensionRegistration)
 
     {:ok,
      socket
@@ -79,6 +80,14 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
 
   def handle_info({:flash, kind, message}, socket),
     do: {:noreply, put_flash(socket, kind, message)}
+
+  # One of its devices registered or dropped: the devices table follows without a reload.
+  def handle_info({:event, %QPBX.Events.ExtensionRegistration{} = e}, socket) do
+    if e.extension_id == socket.assigns.ext.id,
+      do: send_update(ExtensionDevices, id: "devices-section", registration: e)
+
+    {:noreply, socket}
+  end
 
   defp reload(socket) do
     ext = Core.get_extension!(socket.assigns.current_scope, socket.assigns.ext.id)

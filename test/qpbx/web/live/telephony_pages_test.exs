@@ -153,6 +153,27 @@ defmodule QPBX.Web.TelephonyPagesTest do
       {:ok, view, _} = live(conn, ~p"/app/extensions/#{ext.id}")
       assert view |> element("#online-#{ata.id}") |> render() =~ "Online"
       assert view |> element("#online-#{desk.id}") |> render() =~ "Offline"
+
+      # Then it follows Kamailio's reports without a reload, here and on the extensions list.
+      {:ok, list, _} = live(conn, ~p"/app/extensions")
+      assert render(list) =~ "1 of 2 online"
+
+      reg = fn type, device ->
+        QPBX.Events.publish(%QPBX.Events.ExtensionRegistration{
+          type: type,
+          tenant_id: t.id,
+          extension_id: ext.id,
+          device: device,
+          at: DateTime.utc_now()
+        })
+      end
+
+      reg.("registered", "160-desk")
+      assert view |> element("#online-#{desk.id}") |> render() =~ "Online"
+      assert render(list) =~ "2 of 2 online"
+      reg.("unregistered", "160-fax")
+      assert view |> element("#online-#{ata.id}") |> render() =~ "Offline"
+      assert render(list) =~ "1 of 2 online"
     end
 
     test "create an extension, add a device, see its password once", %{conn: conn, tenant: t} do
