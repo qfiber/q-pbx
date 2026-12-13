@@ -1881,6 +1881,21 @@ Open work is tracked on GitHub: issues, milestones and the project board
   stopped without a word); the source install guide lists every tool it needs.
 - Later: the DHCP option 66 test of zero touch (#15, by someone with a router that sends it), the spec's later additions (#22).
 
+## Phase E task breakdown: emergency calls (approved 2026-12-13)
+
+From #55, milestone "Emergency calls" (DECISIONS 2026-12-13). Order: E-1, E-2, E-5, E-6, E-3,
+E-4, E-7. Each issue says what done means.
+
+| # | Task | Issue |
+| --- | --- | --- |
+| E-1 | Emergency routes per country, a real caller ID, call-back to the caller, emergency calls with the app down | #57 |
+| E-2 | Locations (civic address, coordinates, call-back number) for devices, extensions and the company; by office network; "where I am now" | #58 |
+| E-5 | The company told of an emergency call (alert, push, webhook, a phone rung that may listen) | #59 |
+| E-6 | Warnings for platform and company admins | #60 |
+| E-3 | The location sent with the call (PIDF-LO, NG911, NG112), per trunk | #61 |
+| E-4 | Addresses the carrier keeps by number (E911, E112): CSV, API, `location.changed` | #62 |
+| E-7 | Lab check `emergency.py` | #63 |
+
 ## Phase 5 task breakdown (approved 2026-12-04)
 
 From `docs/SPEC.md`, phase 5 (Grandstream provisioning). Done when a factory-reset Grandstream

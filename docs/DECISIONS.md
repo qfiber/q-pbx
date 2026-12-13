@@ -2,6 +2,21 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-13: Emergency calls are their own phase, for several countries and both location methods
+
+What: emergency calls are phase E (milestone "Emergency calls", #55, issues #57 to #63), in the
+order E-1, E-2, E-5, E-6, E-3, E-4, E-7. One platform serves companies in several countries, so
+emergency routes belong to a country (a company's own, from its number rule). Both ways of giving
+the caller's location are supported: sent with the call (PIDF-LO, NG911 and NG112) and kept by
+the carrier per number (E911 and E112), and the operator picks per trunk. No country rules are
+built in: each operator checks with their carriers and sets up their own.
+Why: the spec leaves regulation to operators and asks for generic tools; operators' carriers
+differ (the first one keeps addresses by number), so both have to work. Calls without the app
+and the call-back come first, since they make today's emergency calls safer before any location
+exists.
+Rejected: one country per platform (today's routes); only one location method; a carrier's own
+address API (none chosen yet: it would sit behind a behaviour).
+
 ## 2026-12-12: One wake-up call per extension, told to the company's admins
 
 What: an extension has at most one wake-up call (a time, once or daily); setting another
