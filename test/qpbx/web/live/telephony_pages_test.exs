@@ -122,6 +122,39 @@ defmodule QPBX.Web.TelephonyPagesTest do
                Core.get_device(scope, dev.id).keys
     end
 
+    test "an extension's devices say whether each is online, a fax-only ATA too (#54)",
+         %{conn: conn, scope: scope, tenant: t} do
+      {:ok, box} = Core.create_fax_box(scope, %{name: "Fax"}, @actor)
+
+      {:ok, ext} =
+        Core.create_extension(
+          scope,
+          %{number: "160", name: "Fax", call_type: "fax", fax_box_id: box.id},
+          @actor
+        )
+
+      {:ok, ata, _} = Core.add_device(scope, ext, %{label: "fax", kind: "ata"}, @actor)
+      {:ok, desk, _} = Core.add_device(scope, ext, %{label: "desk", kind: "desk_phone"}, @actor)
+      old = Application.get_env(:qpbx, QPBX.Edge)
+
+      Application.put_env(:qpbx, QPBX.Edge,
+        jsonrpc_url: "http://kamailio.test/RPC",
+        req_options: [plug: {Req.Test, __MODULE__}]
+      )
+
+      on_exit(fn -> Application.put_env(:qpbx, QPBX.Edge, old || []) end)
+      aor = %{"AoR" => "160-fax@#{t.sip_domain}"}
+      dump = %{"Domains" => [%{"Domain" => %{"AoRs" => [aor]}}]}
+
+      Req.Test.stub(__MODULE__, fn conn ->
+        Req.Test.json(conn, %{"jsonrpc" => "2.0", "id" => 1, "result" => dump})
+      end)
+
+      {:ok, view, _} = live(conn, ~p"/app/extensions/#{ext.id}")
+      assert view |> element("#online-#{ata.id}") |> render() =~ "Online"
+      assert view |> element("#online-#{desk.id}") |> render() =~ "Offline"
+    end
+
     test "create an extension, add a device, see its password once", %{conn: conn, tenant: t} do
       {:ok, view, _} = live(conn, ~p"/app/extensions")
 

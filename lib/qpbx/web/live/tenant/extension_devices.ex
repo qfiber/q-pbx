@@ -29,7 +29,14 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
   @impl true
   def update(assigns, socket) do
     socket = assign(socket, assigns)
-    {:ok, assign(socket, fetches: fetches(socket.assigns.scope, socket.assigns.ext))}
+    domain = socket.assigns.account.tenant.sip_domain
+
+    {:ok,
+     assign(socket,
+       fetches: fetches(socket.assigns.scope, socket.assigns.ext),
+       # SIP user names registered now (Kamailio's memory), as on the extensions list.
+       online: for({u, ^domain} <- QPBX.Edge.registered_devices(), do: u)
+     )}
   end
 
   defp new_form, do: to_form(Core.change_device(%{"kind" => "desk_phone"}))
@@ -261,6 +268,18 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
             <:col :let={d} label={gettext("Device")}>
               <span class="font-medium">{if d.label == "", do: "—", else: d.label}</span>
               <span class="block text-xs text-muted" dir="ltr">{d.sip_credential.username}</span>
+            </:col>
+            <:col :let={d} label={gettext("Status")}>
+              <span class="flex items-center gap-2 whitespace-nowrap" id={"online-#{d.id}"}>
+                <span class={[
+                  "size-2 shrink-0 rounded-full",
+                  if(d.sip_credential.username in @online, do: "bg-success", else: "bg-base-300")
+                ]}>
+                </span>
+                {if d.sip_credential.username in @online,
+                  do: gettext("Online"),
+                  else: gettext("Offline")}
+              </span>
             </:col>
             <:col :let={d} label={gettext("Kind")}>
               <form

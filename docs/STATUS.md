@@ -1782,6 +1782,10 @@ Kamailio gets its real config.
   recording going straight on); `voice-prompts.py ar` 9/9 after its audio matching moved to
   `lab/lib/qpbx_lab.py` (`audio_samples`, `find_clip`, `recorded_call`).
 
+- An extension's page says whether each of its devices is online (#54, done 2026-12-13): the
+  devices table had no such column, so a fax-only extension's analog adapter, registered the
+  whole time, never showed as connected there (the extensions list did count it). From
+  Kamailio's live table, as the extensions list and the dashboard.
 - Wake-up calls (#52, done 2026-12-12): one per extension, set by `*68` (a time asked, or
   dialled after the code; `0` cancels), the portal's Wake-up calls page and `/v1/wakeups`, once or
   daily. A once-per-cell scheduler rings the phones from the company's first number; 1 confirms,
