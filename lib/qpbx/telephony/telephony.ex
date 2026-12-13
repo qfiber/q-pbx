@@ -366,8 +366,9 @@ defmodule QPBX.Telephony do
   @spec control_children() :: [Supervisor.child_spec() | {module(), term()} | module()]
   def control_children do
     if Application.get_env(:qpbx, __MODULE__, [])[:esl] == true,
+      # Before the event sockets, which tell it when they connect.
       do:
-        media_children() ++
+        [QPBX.Telephony.EmergencyFallback | media_children()] ++
           [
             Supervisor.child_spec({Task, &sync_media/0}, id: :media_sync),
             QPBX.Telephony.CdrImporter,

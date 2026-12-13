@@ -76,6 +76,40 @@ defmodule QPBX.Telephony.ESLTest do
       %{fs: fs, tenant: tenant, listen: listen}
     end
 
+    test "emergency routes reach FreeSWITCH as global variables for its fallback (#57)", %{
+      fs: fs,
+      tenant: t
+    } do
+      p = Core.scope_for(platform_admin_fixture())
+
+      {:ok, trunk} =
+        Core.create_trunk(
+          p,
+          %{name: "Carrier", auth_mode: "ip", addresses: [%{host: "192.0.2.70"}]},
+          @actor
+        )
+
+      {:ok, _} =
+        Core.create_did(p, %{number: "+97221234567", trunk_id: trunk.id, tenant_id: t.id}, @actor)
+
+      {:ok, route} = Core.create_emergency_route(p, %{number: "100", trunk_id: trunk.id}, @actor)
+      Cache.clear()
+      start_supervised!(QPBX.Telephony.EmergencyFallback)
+      QPBX.Telephony.EmergencyFallback.connected("127.0.0.1")
+
+      name = "api global_setvar qpbx_em_#{t.id}_100="
+      assert ^name <> "'" <> value = recv_command(fs)
+      send_frame(fs, "Content-Type: api/response\nContent-Length: 3\n\n+OK")
+      dial = String.trim_trailing(value, "'")
+      assert dial =~ "origination_caller_id_number=+97221234567"
+      assert dial =~ "sofia/qpbx/100@192.0.2.70"
+
+      # Removed: unset.
+      {:ok, _} = Core.delete_emergency_route(p, route.id, @actor)
+      assert recv_command(fs) == name
+      send_frame(fs, "Content-Type: api/response\nContent-Length: 3\n\n+OK")
+    end
+
     test "a queue: the caller waits with music; offered to agents in turn (longest idle); answered, then abandoned and overflow",
          %{fs: fs, tenant: t} do
       start_supervised!(QPBX.Telephony.Queues)

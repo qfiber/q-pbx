@@ -237,6 +237,7 @@ defmodule QPBX.Telephony.ESL.Connection do
   defp frame(%{headers: %{"Content-Type" => "command/reply"}}, %{stage: :subscribing} = s) do
     Logger.info("freeswitch #{s.host}: event socket connected")
     if channels() != [], do: check_alive(s.host)
+    QPBX.Telephony.EmergencyFallback.connected(s.host)
     %{s | stage: :ready, backoff: 500, lost: nil}
   end
 

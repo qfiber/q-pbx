@@ -4,7 +4,7 @@ defmodule QPBX.Core.Numbering do
   class prefixes (including the high-cost list) and emergency routes.
   """
   import Ecto.Query
-  alias QPBX.Core.{Changes, EmergencyRoute, NumberClass, NumberRule, Scope, Trunk}
+  alias QPBX.Core.{Changes, Did, EmergencyRoute, NumberClass, NumberRule, Scope, Tenant, Trunk}
   alias QPBX.Repo
 
   ## Number rules
@@ -98,6 +98,36 @@ defmodule QPBX.Core.Numbering do
     do:
       Repo.one(from r in NumberRule, where: is_nil(r.tenant_id), select: r.country_code) ||
         NumberRule.israel_default().country_code
+
+  @doc """
+  Every company's country (its number rule's calling code, else the platform's) and its first
+  number (nil when it has none): what FreeSWITCH needs to place emergency calls on its own.
+  """
+  def emergency_callers do
+    default = platform_country()
+
+    rules =
+      Map.new(
+        Repo.all(
+          from r in NumberRule,
+            where: not is_nil(r.tenant_id),
+            select: {r.tenant_id, r.country_code}
+        )
+      )
+
+    numbers =
+      Map.new(
+        Repo.all(
+          from d in Did,
+            where: not is_nil(d.tenant_id) and is_nil(d.alias_of_id),
+            group_by: d.tenant_id,
+            select: {d.tenant_id, min(d.number)}
+        )
+      )
+
+    for id <- Repo.all(from t in Tenant, select: t.id),
+        do: %{tenant_id: id, country_code: rules[id] || default, number: numbers[id]}
+  end
 
   def create_emergency(%Scope{kind: :platform} = scope, attrs, actor) do
     Scope.run(scope, fn ->

@@ -1788,8 +1788,11 @@ Kamailio gets its real config.
   the first), and through a carrier that allows only its own number it tries the company's and
   then, refused, its own at once. For an hour after an emergency call, a call from outside to
   the number it showed rings the extension that made it first (past do not disturb and
-  forwarding), then the number's own route. Still to do in E-1: emergency calls while the app is
-  down.
+  forwarding), then the number's own route. Emergency calls go out while the app is down:
+  FreeSWITCH's fallback dialplan bridges a dial string the app set beforehand on each media
+  server as a global variable (the company's first number shown; none after a FreeSWITCH restart
+  without the app). E-1 done 2026-12-13; lab: `phase2-calls.py` 33/33 with three new checks (the
+  number shown, the call-back ringing the extension that called, 100 out with the app stopped).
 - An extension's page says whether each of its devices is online (#54, done 2026-12-13): the
   devices table had no such column, so a fax-only extension's analog adapter, registered the
   whole time, never showed as connected there (the extensions list did count it). From

@@ -2,6 +2,21 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-13: Emergency calls without the app use global variables in FreeSWITCH
+
+What: the app sets one FreeSWITCH global variable per company and emergency number, holding the
+dial string the router would use; the static fallback dialplan bridges it for a phone's call
+when the app does not answer.
+Why: one copy of the routing (the router builds the string), nothing new to install, and changes
+reach FreeSWITCH at once over the event socket. The value is sent quoted: unquoted, a second `=`
+makes `global_setvar` a conditional set that stores nothing. Not URL-encoded with `url_decode`
+in the dialplan: that is an API call inside a variable, which `api-expansion` keeps off.
+Rejected: emergency routes rendered into the static XML by Ansible (stale after every change in
+the portal, and no company numbers); a database lookup from FreeSWITCH (mod_db or ODBC: another
+module, and the database may be what is down); separate globals per piece (the carrier's legs
+differ by trunk type and address family, so the router's logic would be copied).
+Limit: a FreeSWITCH restarted while the app is down has no variables until the app is back.
+
 ## 2026-12-13: An emergency call shows the company's number, then the carrier's if refused
 
 What: an emergency call presents the extension's outside number, else the company's first number,

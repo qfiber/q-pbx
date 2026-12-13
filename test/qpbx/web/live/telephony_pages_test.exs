@@ -166,6 +166,10 @@ defmodule QPBX.Web.TelephonyPagesTest do
           device: device,
           at: DateTime.utc_now()
         })
+
+        # The page passes the event on to its devices section in a message of its own: one
+        # render waits for the event, the next for that message.
+        render(view)
       end
 
       reg.("registered", "160-desk")

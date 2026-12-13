@@ -78,6 +78,25 @@ defmodule QPBX.Telephony.Router do
   end
 
   @doc """
+  The bridge string for a company's emergency call to `dialed` showing `number` (its tries
+  joined by `|`), or nil when its country has no such route: what FreeSWITCH dials on its own
+  while Elixir is down (`QPBX.Telephony.EmergencyFallback`).
+  """
+  def emergency_dial(platform, %{tenant_id: tid, country_code: cc, number: number}, dialed) do
+    with %{} = route <- emergency_route(platform, %{rule: %{country_code: cc}}, dialed) do
+      ctx = %{platform: platform, tenant: %{tenant: %{id: tid}}}
+
+      case dials(emergency_call(route, %{external: number}, ctx)) do
+        [] -> nil
+        tries -> Enum.join(tries, "|")
+      end
+    end
+  end
+
+  defp dials(%{op: :dial, dial: dial, failed: next}), do: [dial | dials(next)]
+  defp dials(_), do: []
+
+  @doc """
   Where a call goes when it is transferred (a REFER) or redirected (a 302) to `target`: the
   same rules as a phone dialling it, with the call's original caller. A transferred carrier
   call stays within the number's tenant.

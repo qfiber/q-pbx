@@ -15,7 +15,13 @@ event socket.
    (`Call.take/1`, `sched_cancel`; again after a blind transfer). Not `park_timeout`: the park
    loop checks it between steps (event lock) and ended menus and IVRs at 30 s.
    If the app does not answer within 3 s, FreeSWITCH's static dialplan answers 503 (a carrier
-   fails over to the number's backup).
+   fails over to the number's backup), except a phone's emergency call: it bridges the global
+   variable `qpbx_em_<tenant id>_<number>`, the dial string of `Router.emergency_dial/3` (set
+   quoted: unquoted, a second `=` is `global_setvar`'s "only if it equals"). `EmergencyFallback` (on the leader,
+   started before the event sockets) sets them on each media server when its socket connects and
+   a second after a change to emergency routes, trunks, numbers, number rules or companies, only
+   those that changed (a removed one unset). Without the app: the company's first number shown,
+   no admission, no call-back; a FreeSWITCH restarted while the app is down has none (503).
 3. `ESL.Connection` (one inbound event socket per media server, port 8021; see Media servers)
    gets `CHANNEL_PARK`; `Calls.dispatch/1` starts a `Call` (DynamicSupervisor, `Registry` by
    channel UUID).
@@ -206,7 +212,7 @@ else the company's first; a carrier that allows only its own number gets the com
 refused, the call again at once with its own. For an hour after it, a call from outside to the
 number it showed rings the extension that made it first, past its do not disturb, forwarding and
 call waiting, then the number's own route (`EmergencyCallbacks`, table `emergency_callbacks`;
-step `emergency_callback` on the call's path). Carrier to a
+step `emergency_callback` on the call's path); while the app is down, see step 2. Carrier to a
 number: the DID in any form (E.164, without +, national), backup numbers as their main
 number, a tenant's own trunk only for its numbers; destination extension or an outside number
 (shown with the called number); the caller shown nationally.

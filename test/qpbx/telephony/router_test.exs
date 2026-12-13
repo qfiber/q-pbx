@@ -518,6 +518,20 @@ defmodule QPBX.Telephony.RouterTest do
       assert a.failed.failed.op == :reject
     end
 
+    test "the dial string FreeSWITCH keeps for emergency calls while Elixir is down (#57)" do
+      own = trunk("partner", 1, caller_id_mode: "own_number", default_caller_id: "+97231111111")
+      %{platform: p} = ctx(trunks: [own])
+      company = %{tenant_id: "t1", country_code: "972", number: "+97221234567"}
+
+      [first, again] = String.split(Router.emergency_dial(p, company, "100"), "|")
+      assert first =~ "origination_caller_id_number=+97221234567"
+      assert first =~ "sip_h_X-QPBX-Tenant=t1" and first =~ "sofia/qpbx/100@"
+      assert again =~ "origination_caller_id_number=+97231111111"
+      # No number of its own: the carrier's only; another country: none.
+      refute Router.emergency_dial(p, %{company | number: nil}, "100") =~ "|"
+      assert Router.emergency_dial(p, %{company | country_code: "1"}, "100") == nil
+    end
+
     test "the tenant's own number stays inside" do
       a = from_phone("02-123-4567", ctx())
       assert a.dial =~ "102-desk@"

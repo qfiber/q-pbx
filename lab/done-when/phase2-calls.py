@@ -209,10 +209,20 @@ try:
     r = do(cmd="call", **{"from": "p101", "to": "100"})
     a = seen("A")
     check("emergency 100 goes out through its trunk", r["status"] == "200" and a and "100@" in a[0]["ruri"], a[0]["ruri"] if a else r["status"])
+    check("…showing the company's number (#57)", a and f"<sip:{DID}@" in a[0]["from"], a[0]["from"] if a else "")
 
-    # Inbound from a carrier, number in national form.
-    seen("p102")
+    # Inbound from a carrier, number in national form. Right after the emergency call it is the
+    # emergency service calling back: 101, which made it, rings first (#57); once that is over,
+    # the number's own destination, 102.
+    seen("p101"), seen("p102")
     national = "0" + DID[4:]
+    r = do(cmd="call", **{"from": "A", "to": national})
+    check("a call back after the emergency call rings 101, the extension that made it (#57)",
+          r["status"] == "200" and len(seen("p101")) == 1 and seen("p102") == [], r["status"])
+    app('''
+QPBX.Repo.delete_all(QPBX.Telephony.EmergencyCallbacks)
+IO.puts("JSON{}")
+''')
     r = do(cmd="call", **{"from": "A", "to": national})
     got = seen("p102")
     check("inbound: carrier A calls the number (national form): 102 answers", r["status"] == "200" and len(got) == 1, r["status"])
@@ -224,6 +234,12 @@ try:
     r = do(cmd="call", **{"from": "A", "to": national, "wait": 15})
     # FreeSWITCH answers 503; Kamailio, as a proxy, passes it on as 500 (RFC 3261 16.7).
     check("with the app stopped, a carrier call gets a 5xx (static fallback: the carrier fails over)", r["status"].startswith("5"), r["status"])
+    seen("A")
+    r = do(cmd="call", **{"from": "p101", "to": "100", "wait": 15})
+    a = seen("A")
+    check("with the app stopped, emergency 100 still goes out through its trunk, with the company's number (#57)",
+          r["status"] == "200" and a and "100@" in a[0]["ruri"] and f"<sip:{DID}@" in a[0]["from"],
+          f"{r['status']} {a[0]['ruri'] + ' ' + a[0]['from'] if a else 'nothing at A'}")
     ssh("sudo systemctl start qpbx")
     ok = False
     for _ in range(40):

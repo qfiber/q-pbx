@@ -717,6 +717,7 @@ defmodule QPBX.Core do
   defdelegate change_emergency_route(attrs \\ %{}), to: Numbering, as: :change_emergency
   defdelegate create_emergency_route(scope, attrs, actor), to: Numbering, as: :create_emergency
   defdelegate delete_emergency_route(scope, id, actor), to: Numbering, as: :delete_emergency
+  defdelegate emergency_callers(), to: Numbering
 
   ## Call control snapshots (internal: QPBX.Telephony caches them)
 

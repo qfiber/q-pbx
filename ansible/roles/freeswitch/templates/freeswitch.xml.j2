@@ -28,6 +28,15 @@
   </section>
   <section name="dialplan" description="Static fallback, used only when Elixir does not answer">
     <context name="public">
+      <!-- A phone's emergency call still goes out: the dial string Elixir set beforehand as a
+           global variable (QPBX.Telephony.EmergencyFallback). Kamailio sets both headers and
+           removes any a phone sends. -->
+      <extension name="emergency">
+        <condition field="${sip_h_X-QPBX-Source}" expression="^device$"/>
+        <condition field="${qpbx_em_${sip_h_X-QPBX-Tenant}_${destination_number}}" expression="^.+$">
+          <action application="bridge" data="${qpbx_em_${sip_h_X-QPBX-Tenant}_${destination_number}}"/>
+        </condition>
+      </extension>
       <extension name="unavailable">
         <condition field="destination_number" expression=".*">
           <action application="respond" data="503 Service Unavailable"/>
