@@ -131,4 +131,53 @@ defmodule QPBX.Core.LocationsTest do
   end
 
   defp reload(d), do: QPBX.Repo.get!(QPBX.Core.Device, d.id)
+
+  test "who rings on an emergency call: the company's own extension or ring group, audited", %{
+    scope: s,
+    ext: ext,
+    phone: phone
+  } do
+    assert Core.emergency_notify(s) == %{type: nil, id: nil}
+
+    assert {:ok, _} =
+             Core.set_emergency_notify(
+               s,
+               %{emergency_notify_type: "extension", emergency_notify_id: ext.id},
+               @actor
+             )
+
+    assert Core.emergency_notify(s) == %{type: "extension", id: ext.id}
+
+    assert Enum.any?(
+             Core.list_audit_logs(tenant_id: s.tenant_id),
+             &(&1.action == "tenant.emergency_notify")
+           )
+
+    # Another company's, a ring-group type with an extension's id, no id, an unknown type.
+    other = Core.scope_for(user_fixture(tenant_fixture()))
+    {:ok, theirs} = Core.create_extension(other, %{number: "201", name: "X"}, @actor)
+
+    for attrs <- [
+          %{emergency_notify_type: "extension", emergency_notify_id: theirs.id},
+          %{emergency_notify_type: "ring_group", emergency_notify_id: ext.id},
+          %{emergency_notify_type: "extension", emergency_notify_id: nil},
+          %{emergency_notify_type: "queue", emergency_notify_id: ext.id}
+        ],
+        do: assert({:error, _} = Core.set_emergency_notify(s, attrs, @actor))
+
+    assert {:ok, _} =
+             Core.set_emergency_notify(
+               s,
+               %{emergency_notify_type: nil, emergency_notify_id: ext.id},
+               @actor
+             )
+
+    assert Core.emergency_notify(s) == %{type: nil, id: nil}
+
+    # Where a device is, by its login (the call's).
+    location!(s, %{name: "HQ", is_default: true})
+    assert {%{name: "HQ"}, :default} = Core.login_location(s.tenant_id, "101-desk")
+    assert {nil, nil} = Core.login_location(s.tenant_id, "nobody")
+    assert phone.id
+  end
 end

@@ -3,6 +3,7 @@ defmodule QPBX.Web.Tenant.LocationsLive do
   Tenant admin: the company's locations, for emergency calls (#58). The list (`/app/locations`),
   a new location and one to edit on their own pages: a name, the civic address, coordinates, a
   call-back number (one of the company's), office networks, and whether it is the default.
+  Under the list: the extension or ring group that rings on an emergency call (#59).
   """
   use QPBX.Web, :live_view
   alias QPBX.Core
@@ -17,8 +18,22 @@ defmodule QPBX.Web.Tenant.LocationsLive do
        locations: Core.list_locations(scope),
        numbers: Enum.map(Core.list_dids(scope), & &1.number),
        rule: Core.number_rule(scope),
-       saved_id: nil
+       saved_id: nil,
+       notify: notify_value(Core.emergency_notify(scope)),
+       notify_choices: notify_choices(scope)
      )}
+  end
+
+  defp notify_value(%{type: nil}), do: ""
+  defp notify_value(%{type: type, id: id}), do: "#{type}:#{id}"
+
+  defp notify_choices(scope) do
+    [
+      {gettext("Extensions"),
+       for(e <- Core.list_extensions(scope), do: {"#{e.number} #{e.name}", "extension:#{e.id}"})},
+      {gettext("Ring groups"),
+       for(g <- Core.list_ring_groups(scope), do: {"#{g.number} #{g.name}", "ring_group:#{g.id}"})}
+    ]
   end
 
   @impl true
@@ -91,6 +106,32 @@ defmodule QPBX.Web.Tenant.LocationsLive do
     end
   end
 
+  def handle_event("set_notify", %{"notify" => value}, socket) do
+    %{current_scope: scope, current_account: actor} = socket.assigns
+
+    {type, id} =
+      case String.split(value, ":", parts: 2) do
+        [type, id] -> {type, id}
+        _ -> {nil, nil}
+      end
+
+    case Core.set_emergency_notify(
+           scope,
+           %{emergency_notify_type: type, emergency_notify_id: id},
+           actor
+         ) do
+      {:ok, _} ->
+        {:noreply,
+         socket
+         |> put_flash(:info, gettext("Saved."))
+         |> assign(notify: notify_value(Core.emergency_notify(scope)))}
+
+      {:error, _} ->
+        {:noreply,
+         put_flash(socket, :error, gettext("That choice is not one of this organization's."))}
+    end
+  end
+
   def handle_event("delete", %{"id" => id}, socket) do
     %{current_scope: scope, current_account: actor} = socket.assigns
     l = Core.get_location!(scope, id)
@@ -111,13 +152,7 @@ defmodule QPBX.Web.Tenant.LocationsLive do
         String.split(params["networks_text"] || "", [",", " ", "\n"], trim: true)
       )
 
-  @doc "A location's address on one line."
-  def address(l) do
-    [[l.street, l.house_number, l.house_suffix], [l.city, l.postcode], [l.country]]
-    |> Enum.map(fn part -> part |> Enum.reject(&is_nil/1) |> Enum.join(" ") end)
-    |> Enum.reject(&(&1 == ""))
-    |> Enum.join(", ")
-  end
+  defp address(l), do: Location.one_line(l)
 
   defp labels do
     [
@@ -186,6 +221,29 @@ defmodule QPBX.Web.Tenant.LocationsLive do
           </.link>
         </:action>
       </.live_component>
+
+      <.section
+        title={gettext("When a phone calls an emergency number")}
+        icon="hero-bell-alert"
+        class="mt-6"
+      >
+        <p class="text-sm text-base-content/70 mb-3">
+          {gettext(
+            "The company's admins are alerted (portal, email, push, alert webhooks: category Emergency calls). The extension or ring group chosen here also rings, showing who is calling and from where; whoever answers hears the call."
+          )}
+        </p>
+        <form id="notify-form" phx-change="set_notify">
+          <.input
+            type="select"
+            name="notify"
+            id="notify"
+            value={@notify}
+            label={gettext("Also ring")}
+            prompt={gettext("Nobody")}
+            options={@notify_choices}
+          />
+        </form>
+      </.section>
     </Layouts.app>
     """
   end

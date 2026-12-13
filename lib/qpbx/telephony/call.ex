@@ -40,7 +40,9 @@ defmodule QPBX.Telephony.Call do
       caller_name: event["Caller-Caller-ID-Name"],
       # Placed by the portal or the API for a company admin to listen (#51); no SIP request can
       # set a qpbx_* variable.
-      listen: event["variable_qpbx_listen"] == "true",
+      # "emergency": rung by QPBX.Telephony.EmergencyNotice; it waits for the call to be answered.
+      listen: event["variable_qpbx_listen"] in ["true", "emergency"],
+      listen_wait: event["variable_qpbx_listen"] == "emergency",
       # A wake-up call's id, placed by QPBX.Telephony.Wakeups.Scheduler (#52).
       wakeup: event["variable_qpbx_wakeup"],
       sip_call_id: event["variable_sip_call_id"]

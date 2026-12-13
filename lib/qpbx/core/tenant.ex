@@ -19,6 +19,10 @@ defmodule QPBX.Core.Tenant do
     field :usage_thresholds, {:array, :integer}
     # nil: the plan's recording retention (`QPBX.Core.RecordingRetention`).
     field :recording_retention_days, :integer
+    # Rings, listening in, when one of its phones calls an emergency number (#59): an extension
+    # or a ring group; nil: nobody.
+    field :emergency_notify_type, :string
+    field :emergency_notify_id, :binary_id
     belongs_to :plan, Plan
     timestamps(type: :utc_datetime)
   end
@@ -59,6 +63,20 @@ defmodule QPBX.Core.Tenant do
     |> foreign_key_constraint(:plan_id)
     |> unique_constraint(:slug)
     |> unique_constraint(:sip_domain)
+  end
+
+  @doc "The company's choice of who rings on an emergency call (its own admins set it)."
+  def emergency_notify_changeset(tenant, attrs) do
+    tenant
+    |> cast(attrs, [:emergency_notify_type, :emergency_notify_id], empty_values: [""])
+    |> validate_inclusion(:emergency_notify_type, ~w(extension ring_group))
+    |> then(fn cs ->
+      case {get_field(cs, :emergency_notify_type), get_field(cs, :emergency_notify_id)} do
+        {nil, _} -> put_change(cs, :emergency_notify_id, nil)
+        {_, nil} -> add_error(cs, :emergency_notify_id, "can't be blank")
+        _ -> cs
+      end
+    end)
   end
 
   # The SIP domain is part of every stored digest hash (HA1); changing it would lock every phone out.

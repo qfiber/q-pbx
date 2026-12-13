@@ -1,5 +1,5 @@
 defmodule QPBX.Web.Api.LocationController do
-  @moduledoc "A company's locations (tenant keys), for emergency calls (#58)."
+  @moduledoc "A company's locations (tenant keys), for emergency calls (#58), and who rings on one (#59)."
   use QPBX.Web, :api_controller
   alias QPBX.Core
   alias QPBX.Core.Location
@@ -41,6 +41,44 @@ defmodule QPBX.Web.Api.LocationController do
         :tenant,
         response: nil
       )
+
+  @notify %{
+    type: "object",
+    properties: %{
+      type: %{type: "string", enum: ["extension", "ring_group"], nullable: true},
+      id: %{type: "string", format: "uuid", nullable: true}
+    }
+  }
+
+  def operation(:notify),
+    do:
+      op(
+        "Locations",
+        "Who rings on the company's emergency calls, listening in (#59): an extension or ring group, or nobody (nulls)",
+        "read",
+        :tenant,
+        response: @notify
+      )
+
+  def operation(:set_notify),
+    do:
+      op(
+        "Locations",
+        "Choose who rings on the company's emergency calls: type extension or ring_group and its id; type null for nobody. Whoever answers hears the call",
+        "write",
+        :tenant,
+        body: @notify,
+        response: @notify
+      )
+
+  def notify(conn, _params), do: data(conn, Core.emergency_notify(scope(conn)))
+
+  def set_notify(conn, params) do
+    attrs = %{emergency_notify_type: params["type"], emergency_notify_id: params["id"]}
+
+    with {:ok, _} <- Core.set_emergency_notify(scope(conn), attrs, actor(conn)),
+         do: data(conn, Core.emergency_notify(scope(conn)))
+  end
 
   def index(conn, params), do: paged(conn, Core.list_locations(scope(conn)), params)
   def show(conn, %{"id" => id}), do: data(conn, Core.get_location!(scope(conn), id))

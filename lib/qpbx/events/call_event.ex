@@ -12,12 +12,15 @@ defmodule QPBX.Events.CallEvent do
     `duration` and `billsec` in seconds)
   - `missed`: ended without being answered while it rang extensions (`extension_ids`), after
     `ended`
+  - `emergency`: a phone called an emergency number (`to`, the number dialled; #59), when it
+    goes out: `location` (where the phone is, `%{id, name, address, latitude, longitude,
+    source}`, or nil) and `callback_number` (the location's, else the number the call shows)
 
   `call_id` is the caller's channel (the same for every step); `target` is
   `%{type: "extension", extension_id, number}`, `%{type: "external", number}` (E.164) or
   `%{type: "other"}`. `extension_id` is the calling extension, when a phone called. Version 1.
   """
-  @types ~w(started ringing answered transferred parked retrieved ended missed)
+  @types ~w(started ringing answered transferred parked retrieved ended missed emergency)
 
   @enforce_keys [:type, :tenant_id, :call_id, :at]
   defstruct version: 1,
@@ -38,6 +41,8 @@ defmodule QPBX.Events.CallEvent do
             billsec: nil,
             extension_ids: [],
             slot: nil,
+            location: nil,
+            callback_number: nil,
             at: nil
 
   def types, do: @types

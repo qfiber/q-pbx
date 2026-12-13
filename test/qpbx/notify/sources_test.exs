@@ -524,5 +524,46 @@ defmodule QPBX.Notify.SourcesTest do
       assert [%{alert: %{kind: "voicemail"}}, _] = Notify.list_notifications(dana)
       assert Notify.list_notifications(admin) == []
     end
+
+    test "an emergency call alerts the company's admins, critical, with where and the call-back number",
+         %{t: t, admin: admin} do
+      run(%CallEvent{
+        type: "emergency",
+        tenant_id: t.id,
+        call_id: "c9",
+        from: "101",
+        from_name: "Dana",
+        to: "100",
+        location: %{name: "HQ", address: "Herzl 10, Haifa, IL"},
+        callback_number: "+97248000000",
+        at: @now
+      })
+
+      assert %{
+               kind: "emergency_call",
+               category: "emergency",
+               severity: "critical",
+               title: title,
+               message: m
+             } =
+               alert("emergency:c9")
+
+      assert title == "Emergency call from 101 Dana"
+      assert m =~ "emergency number 100"
+      assert m =~ "HQ, Herzl 10, Haifa, IL"
+      assert m =~ "+97248000000"
+      assert [%{alert: %{kind: "emergency_call"}}] = Notify.list_notifications(admin)
+
+      run(%CallEvent{
+        type: "emergency",
+        tenant_id: t.id,
+        call_id: "c10",
+        from: "102",
+        to: "100",
+        at: @now
+      })
+
+      assert alert("emergency:c10").message =~ "Location: unknown. Call-back number: none."
+    end
   end
 end

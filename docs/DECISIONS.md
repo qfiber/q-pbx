@@ -2,6 +2,19 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-13: Telling a company of an emergency call: an alert of its own category, a phone that listens
+
+What: an emergency call raises the alert `emergency_call` in a new category, "emergency"
+(critical, for the company's admins), and rings the one extension or ring group the company
+picked, every device but the caller's, the screen showing "Emergency 101 HQ"; the answered leg
+dials the listen code with the portal's `qpbx_listen` mark, so no `may_listen` is needed.
+Why: a category of its own lets a company send these alone to a guard desk or a webhook without
+security or health noise; reusing listen (#51) keeps one way of joining a call. The caller's own
+extension is left out: its phone is on the emergency call.
+Rejected: a spoken message now (new recordings in English, Arabic and Hebrew go through the voice
+pipeline and the owner's listening; the caller ID shows the same words meanwhile); ringing in
+the call process (a slow FreeSWITCH reply would hold up the emergency call: it runs in a task).
+
 ## 2026-12-13: Where a phone is: its office network first, then its own, its extension's, the default
 
 What: a call's location is the location whose office network holds the device's registration

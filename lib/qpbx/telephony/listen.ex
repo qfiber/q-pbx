@@ -30,7 +30,7 @@ defmodule QPBX.Telephony.Listen do
         audit("call.listen_refused", s, %{extension: a.number, mode: a.mode, by: by})
         Steps.run(refused(), s)
 
-      found = target(s.tenant_id, a, s.call.uuid) ->
+      found = find(s, a) ->
         {uuid, media, call_id} = found
         audit("call.listen", s, %{call_id: call_id, extension: a.number, mode: a.mode, by: by})
         send_to_call(call_id, {:listened, by || "portal", a.mode})
@@ -42,6 +42,21 @@ defmodule QPBX.Telephony.Listen do
 
       true ->
         Steps.run(Router.reject("NO_USER_RESPONSE"), s)
+    end
+  end
+
+  # The emergency notice's listener may answer before the emergency service does: it waits for
+  # the call, up to 20 s (its own call process only).
+  defp find(s, a, tries \\ 20) do
+    case target(s.tenant_id, a, s.call.uuid) do
+      nil when tries > 1 ->
+        if s.call[:listen_wait] do
+          Process.sleep(1000)
+          find(s, a, tries - 1)
+        end
+
+      found ->
+        found
     end
   end
 

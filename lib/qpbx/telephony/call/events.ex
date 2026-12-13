@@ -46,6 +46,33 @@ defmodule QPBX.Telephony.Call.Events do
     %{s | answered: true, answered_at: s.answered_at || DateTime.utc_now()}
   end
 
+  @doc "An emergency call goes out (#59): where the phone is and the number to call back. Returns the location (or nil)."
+  def emergency(s, meta) do
+    {l, source} =
+      if s.tenant_id && s.call.auth_user,
+        do: QPBX.Core.login_location(s.tenant_id, s.call.auth_user),
+        else: {nil, nil}
+
+    shown = meta[:callback] && meta.callback.number
+
+    publish(s, "emergency", %{
+      to: meta.e164,
+      location:
+        l &&
+          %{
+            id: l.id,
+            name: l.name,
+            address: QPBX.Core.Location.one_line(l),
+            latitude: l.latitude,
+            longitude: l.longitude,
+            source: Atom.to_string(source)
+          },
+      callback_number: (l && l.callback_number) || shown
+    })
+
+    l
+  end
+
   def parked(s, slot) do
     publish(s, "parked", %{slot: slot})
     s

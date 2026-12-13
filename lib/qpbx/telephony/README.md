@@ -278,7 +278,13 @@ that rang a carrier (any `X-QPBX-Trunk-Edge` leg) ignores it and takes its failu
 **Call admission (`Admission`, 2-6):** when a call starts, the tenant's total and inbound
 concurrent caps and the calling extension's own cap; before every bridge to a carrier (each
 trunk dial carries `trunk_call: %{e164, class, emergency}`): emergency numbers pass (audited
-`call.emergency`); otherwise the destination class must be in the plan's
+`call.emergency`; once per call, the first carrier tried, the event `call.emergency` with the
+phone's location (`Core.login_location/2`) and call-back number (the location's, else the number
+shown), and `EmergencyNotice.ring/3` in a task of its own: the extension or ring group the
+company chose rings, every device but the calling extension's, showing "Emergency <extension>
+<location>"; the answered leg dials the listen code with `qpbx_listen=emergency`, so it hears
+the call, waiting up to 20 s for the emergency service to answer,
+#59, through `ClickToCall.ring_legs/6`); otherwise the destination class must be in the plan's
 `allowed_destination_classes` (an empty list allows local, mobile and international, never
 premium, i.e. the high-cost prefixes), no fraud block for international or premium, the
 outbound concurrent cap, the class's minutes per hour, day and month, the total outbound

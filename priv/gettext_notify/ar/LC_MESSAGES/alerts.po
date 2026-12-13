@@ -21,12 +21,12 @@ msgstr "حُظر %{address} (%{reason})."
 msgid "%{address} was banned after repeated failed logins to %{domain}."
 msgstr "حُظر %{address} بعد محاولات دخول فاشلة متكررة إلى %{domain}."
 
-#: lib/qpbx/notify/sources/personal.ex:26
+#: lib/qpbx/notify/sources/personal.ex:27
 #, elixir-autogen, elixir-format
 msgid "%{caller} called and nobody answered."
 msgstr "اتصل %{caller} ولم يُجب أحد."
 
-#: lib/qpbx/notify/sources/personal.ex:45
+#: lib/qpbx/notify/sources/personal.ex:86
 #, elixir-autogen, elixir-format
 msgid "%{caller} left a %{seconds} second message."
 msgstr "ترك %{caller} رسالة مدتها %{seconds} ثانية."
@@ -167,12 +167,12 @@ msgstr "بلغ الحد: %{limit}"
 msgid "Login from a new address"
 msgstr "تسجيل دخول من عنوان جديد"
 
-#: lib/qpbx/notify/sources/personal.ex:25
+#: lib/qpbx/notify/sources/personal.ex:26
 #, elixir-autogen, elixir-format
 msgid "Missed call from %{from}"
 msgstr "مكالمة فائتة من %{from}"
 
-#: lib/qpbx/notify/sources/personal.ex:44
+#: lib/qpbx/notify/sources/personal.ex:85
 #, elixir-autogen, elixir-format
 msgid "New voicemail from %{from}"
 msgstr "بريد صوتي جديد من %{from}"
@@ -301,3 +301,13 @@ msgstr "جُرّبت مكالمة الإيقاظ للتحويلة %{extension} �
 #, elixir-autogen, elixir-format
 msgid "Wake-up call not confirmed: %{extension}"
 msgstr "مكالمة إيقاظ لم تُؤكَّد: %{extension}"
+
+#: lib/qpbx/notify/sources/personal.ex:55
+#, elixir-autogen, elixir-format
+msgid "%{caller} called the emergency number %{number} at %{time}. Location: %{location}. Call-back number: %{callback}."
+msgstr "اتصل %{caller} برقم الطوارئ %{number} في %{time}. الموقع: %{location}. رقم معاودة الاتصال: %{callback}."
+
+#: lib/qpbx/notify/sources/personal.ex:54
+#, elixir-autogen, elixir-format
+msgid "Emergency call from %{caller}"
+msgstr "مكالمة طوارئ من %{caller}"

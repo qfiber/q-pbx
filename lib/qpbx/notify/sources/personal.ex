@@ -1,7 +1,8 @@
 defmodule QPBX.Notify.Sources.Personal do
   @moduledoc """
   Personal alerts (for `QPBX.Notify.Sources.actions/1`): missed calls (`CallEvent`) and
-  voicemail (`VoicemailReceived`), to the user of the extension.
+  voicemail (`VoicemailReceived`), to the user of the extension; and emergency calls
+  (`CallEvent` `emergency`, #59) to the company's admins.
   """
   use Gettext, backend: QPBX.Notify.Gettext
   alias QPBX.Core
@@ -26,6 +27,46 @@ defmodule QPBX.Notify.Sources.Personal do
              {dgettext_noop("alerts", "%{caller} called and nobody answered."),
               %{caller: c.from_name || c.from}}
            )}
+  end
+
+  # The company's admins and chosen recipients (#59); the call's id keys it, one per call.
+  def actions(%CallEvent{type: "emergency"} = c) do
+    who = if c.from_name in [nil, "", c.from], do: c.from, else: "#{c.from} #{c.from_name}"
+    l = c.location || %{}
+
+    [
+      {:raise,
+       AlertText.put(
+         %{
+           kind: "emergency_call",
+           key: "emergency:#{c.call_id}",
+           tenant_id: c.tenant_id,
+           data: %{
+             call_id: c.call_id,
+             number: c.to,
+             extension_id: c.extension_id,
+             caller: who,
+             location: c.location,
+             callback_number: c.callback_number,
+             at: c.at
+           }
+         },
+         {dgettext_noop("alerts", "Emergency call from %{caller}"), %{caller: who}},
+         {dgettext_noop(
+            "alerts",
+            "%{caller} called the emergency number %{number} at %{time}. Location: %{location}. Call-back number: %{callback}."
+          ),
+          %{
+            caller: who,
+            number: c.to,
+            time: local(c.at, c.tenant_id),
+            location:
+              Enum.join(Enum.reject([l[:name], l[:address]], &(&1 in [nil, ""])), ", ")
+              |> blank("unknown"),
+            callback: blank(c.callback_number, "none")
+          }}
+       )}
+    ]
   end
 
   def actions(%VoicemailReceived{} = v) do
@@ -53,4 +94,16 @@ defmodule QPBX.Notify.Sources.Personal do
   end
 
   def actions(_), do: []
+
+  defp local(at, tid) do
+    zone = (Core.get_tenant(tid) || %{timezone: "Etc/UTC"}).timezone
+
+    case DateTime.shift_zone(at, zone) do
+      {:ok, t} -> Calendar.strftime(t, "%Y-%m-%d %H:%M:%S %Z")
+      _ -> Calendar.strftime(at, "%Y-%m-%d %H:%M:%S UTC")
+    end
+  end
+
+  defp blank(v, default) when v in [nil, ""], do: default
+  defp blank(v, _), do: v
 end

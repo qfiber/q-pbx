@@ -34,36 +34,43 @@ defmodule QPBX.Telephony.ClickToCall do
     with true <- is_binary(to) || {:error, :bad_target},
          %{} = t <- Cache.tenant(tid) || {:error, :not_found},
          {:ok, legs, login} <- Router.click_legs(t, ext_id) do
-      call_id = Ecto.UUID.generate()
+      ring_legs(scope, legs, to, actor, [qpbx_auth_user: login] ++ extra, %{extension_id: ext_id})
+    end
+  end
 
-      vars =
-        Enum.map_join(
-          [
-            origination_uuid: call_id,
-            origination_caller_id_number: to,
-            origination_caller_id_name: to,
-            originate_timeout: @ring_seconds,
-            qpbx_call: "true",
-            qpbx_source: "device",
-            qpbx_tenant: tid,
-            qpbx_auth_user: login,
-            qpbx_destination: to
-          ] ++ extra,
-          ",",
-          fn {k, v} -> "#{k}=#{v}" end
-        )
+  @doc """
+  Rings the dial string `legs` (devices of the tenant); the one that answers calls `to` as a
+  call from its device (`qpbx_auth_user`, given in `extra` or on each leg). `{:ok, call_id}`.
+  """
+  def ring_legs(%Scope{tenant_id: tid}, legs, to, actor, extra, audit \\ %{}) do
+    call_id = Ecto.UUID.generate()
 
-      with {:ok, host} <- QPBX.Telephony.Media.pick(),
-           {:ok, _} <- Connection.bgapi(host, "originate {#{vars}}#{legs} &park()") do
-        Core.audit(actor, "call.originate", nil, %{
-          tenant_id: tid,
-          extension_id: ext_id,
-          to: to,
-          call_id: call_id
-        })
+    vars =
+      Keyword.merge(
+        [
+          origination_uuid: call_id,
+          origination_caller_id_number: to,
+          origination_caller_id_name: to,
+          originate_timeout: @ring_seconds,
+          qpbx_call: "true",
+          qpbx_source: "device",
+          qpbx_tenant: tid,
+          qpbx_destination: to
+        ],
+        extra
+      )
+      |> Enum.map_join(",", fn {k, v} -> "#{k}=#{v}" end)
 
-        {:ok, call_id}
-      end
+    with {:ok, host} <- QPBX.Telephony.Media.pick(),
+         {:ok, _} <- Connection.bgapi(host, "originate {#{vars}}#{legs} &park()") do
+      Core.audit(
+        actor,
+        "call.originate",
+        nil,
+        Map.merge(audit, %{tenant_id: tid, to: to, call_id: call_id})
+      )
+
+      {:ok, call_id}
     end
   end
 

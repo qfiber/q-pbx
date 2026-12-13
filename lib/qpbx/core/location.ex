@@ -82,6 +82,14 @@ defmodule QPBX.Core.Location do
     end
   end
 
+  @doc "The address on one line: street and number, city and postcode, country."
+  def one_line(l) do
+    [[l.street, l.house_number, l.house_suffix], [l.city, l.postcode], [l.country]]
+    |> Enum.map(fn part -> part |> Enum.reject(&is_nil/1) |> Enum.join(" ") end)
+    |> Enum.reject(&(&1 == ""))
+    |> Enum.join(", ")
+  end
+
   @doc "Whether the address tuple `ip` is in one of the location's networks."
   def covers?(%__MODULE__{networks: nets}, ip), do: Enum.any?(nets, &IP.in_cidr?(ip, &1))
 end

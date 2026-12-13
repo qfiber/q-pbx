@@ -114,6 +114,7 @@ defmodule QPBX.Web.Account.NotificationsLive do
     do: channel in Map.get(channels, category, severity_default)
 
   @doc false
+  def category_label("emergency"), do: gettext("Emergency calls")
   def category_label("security"), do: gettext("Security")
   def category_label("health"), do: gettext("Health")
   def category_label("usage"), do: gettext("Usage")

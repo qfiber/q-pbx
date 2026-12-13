@@ -149,7 +149,10 @@ disk, certificate, backups, job backlog; ok again resolves), `TrunkStatusChanged
 critical at 100% with "emergency numbers still work"), `LimitReached`, `UsageSummary`,
 `WebhookDeadLettered`, `WakeupEvent` (`failed`: `wakeup_failed` for the company's admins,
 operations, warning, keyed by the extension; that extension's next `confirmed` resolves it, #52), `CallEvent` missed and `VoicemailReceived` (to the user of the
-extension), `ExtensionRegistration` (a device unregistered for `offline_minutes`, default 15,
+extension), `CallEvent` emergency (`emergency_call`, category `emergency`, critical, for the
+company's admins and its shared recipients and alert webhooks of that category; a notice, one
+per call, keyed by the call; names the caller, the number dialled, the time in the company's
+zone, the location and the call-back number, #59), `ExtensionRegistration` (a device unregistered for `offline_minutes`, default 15,
 raises `device_offline`; registered again resolves; and `Sources.Network`: a phone registering
 from a new public address while others of its tenant last seen at the old one have not raises
 `address_changed` naming them, operations, warning, for its admins; resolved when the last of

@@ -36,11 +36,34 @@ defmodule QPBX.Telephony.Call.Limits do
         from = s.caller_ext && s.caller_ext.number
 
         case snapshot && Admission.admit_outbound(snapshot, meta, from) do
-          {:ok, left} -> {:ok, left, %{s | admitted: Map.put(s.admitted, number, left)}}
-          {:reject, cause} -> {:reject, cause, s}
-          nil -> {:reject, "NORMAL_TEMPORARY_FAILURE", s}
+          {:ok, left} ->
+            {:ok, left, admitted(s, meta, left)}
+
+          {:reject, cause} ->
+            {:reject, cause, s}
+
+          nil ->
+            {:reject, "NORMAL_TEMPORARY_FAILURE", s}
         end
     end
+  end
+
+  defp admitted(s, meta, left) do
+    if meta.emergency, do: emergency(s, meta)
+    %{s | admitted: Map.put(s.admitted, meta.e164, left)}
+  end
+
+  # Told once per call (the first carrier tried): the event, and the company's chosen phone rung
+  # to listen in, apart from the call so nothing there can hold it up (#59).
+  defp emergency(s, meta) do
+    where = QPBX.Telephony.Call.Events.emergency(s, meta)
+    by = s.caller_ext && s.caller_ext.number
+
+    if by,
+      do:
+        Task.start(fn ->
+          QPBX.Telephony.EmergencyNotice.ring(s.tenant_id, by, where && where.name)
+        end)
   end
 
   # The tightest minute cap left: the carrier leg hangs up when it runs out.

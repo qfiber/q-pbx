@@ -323,6 +323,9 @@ defmodule QPBX.Core do
 
   defdelegate device_location(device), to: Locations, as: :of_device
   defdelegate device_registered(tid, login, address), to: Locations, as: :registered
+  defdelegate login_location(tid, login), to: Locations, as: :of_login
+  defdelegate emergency_notify(scope), to: Locations
+  defdelegate set_emergency_notify(scope, attrs, actor), to: Locations
   defdelegate set_my_device_location(scope, device_id, location_id, actor), to: QPBX.Core.Users
 
   ## Time conditions and holidays (QPBX.Core.TimeConditions)

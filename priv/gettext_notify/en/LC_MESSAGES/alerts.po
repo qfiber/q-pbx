@@ -21,12 +21,12 @@ msgstr ""
 msgid "%{address} was banned after repeated failed logins to %{domain}."
 msgstr ""
 
-#: lib/qpbx/notify/sources/personal.ex:26
+#: lib/qpbx/notify/sources/personal.ex:27
 #, elixir-autogen, elixir-format
 msgid "%{caller} called and nobody answered."
 msgstr ""
 
-#: lib/qpbx/notify/sources/personal.ex:45
+#: lib/qpbx/notify/sources/personal.ex:86
 #, elixir-autogen, elixir-format
 msgid "%{caller} left a %{seconds} second message."
 msgstr ""
@@ -167,12 +167,12 @@ msgstr ""
 msgid "Login from a new address"
 msgstr ""
 
-#: lib/qpbx/notify/sources/personal.ex:25
+#: lib/qpbx/notify/sources/personal.ex:26
 #, elixir-autogen, elixir-format
 msgid "Missed call from %{from}"
 msgstr ""
 
-#: lib/qpbx/notify/sources/personal.ex:44
+#: lib/qpbx/notify/sources/personal.ex:85
 #, elixir-autogen, elixir-format
 msgid "New voicemail from %{from}"
 msgstr ""
@@ -300,4 +300,14 @@ msgstr ""
 #: lib/qpbx/notify/sources/health.ex:67
 #, elixir-autogen, elixir-format
 msgid "Wake-up call not confirmed: %{extension}"
+msgstr ""
+
+#: lib/qpbx/notify/sources/personal.ex:55
+#, elixir-autogen, elixir-format
+msgid "%{caller} called the emergency number %{number} at %{time}. Location: %{location}. Call-back number: %{callback}."
+msgstr ""
+
+#: lib/qpbx/notify/sources/personal.ex:54
+#, elixir-autogen, elixir-format
+msgid "Emergency call from %{caller}"
 msgstr ""
