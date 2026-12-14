@@ -2,6 +2,20 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-14: Agents' risky changes wait for an admin; the request is stored, not the effect
+
+What: MCP write tools (#66) apply everyday changes at once; dial rules and groups, incoming
+rules and recording rules (who may call where, how calls are screened, what is recorded) are
+stored as the `/v1` request they would make, with the key's id, and run as that key when a
+company admin approves them on the portal (expiring after a day). A company may make every
+agent change wait. Approval is a portal action only, never an API one.
+Why: the request runs through the same checks as any API call at approval time, so a stale
+or invalid proposal fails there and is kept as refused, and a revoked key's proposals die with
+it; the admin sees exactly what will run. Rejected: a scope of its own for agents (a company
+can already give an agent a read-only key, or switch on approval for everything); a diff of
+the record (the request is what runs; a diff could drift from it); approval through the API
+(an agent holding an admin key could approve its own change).
+
 ## 2026-12-14: The MCP server runs inside the app and answers through the API
 
 What: `/mcp` (#65, spec phase 12 step 1) is part of the Phoenix app, MCP's Streamable HTTP

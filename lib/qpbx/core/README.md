@@ -118,7 +118,17 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   returns `{:ok, key, token}`, only the SHA-256 is stored; a key made by another key takes no
   scope beyond its maker's and expires no later than it), `revoke_api_key/3` (deletes it; publishes `ApiKeysRevoked`),
   `authenticate_api_key/1` (`{:ok, key}` with tenant and plan, `{:error, :invalid | :expired}`;
-  last use written at most once a minute), `api_rate_limit/1`. `Scope.for_account/1` takes a
+  last use written at most once a minute), `api_key_by_id/1` (the same checks by id, for a
+  request the app makes for a key later: an agent's approved change), `api_rate_limit/1`.
+  Agent changes (#66, `AgentChanges`, table `agent_changes`): an MCP agent's `/v1` request
+  that waits for a company admin. `propose_agent_change/3` (scope, key, `tool`, `method`,
+  `path`, `body`, `summary`; publishes `AgentChangeEvent` proposed), `list_agent_changes/1`,
+  `get_agent_change/2`, `pending_agent_changes/1`, `approve_agent_change/4` (claims it in one
+  statement, so only one approval runs it, then calls the given function with it: `{:ok,
+  reply}` applied, `{:error, reply}` failed; audited as the admin), `reject_agent_change/3`;
+  pending past a day: expired (`AgentChange.state/1`). `agent_changes_approval?/1` and
+  `set_agent_changes_approval/3`: the tenant's `agent_changes_approval` (every agent change
+  waits, off by default). `Scope.for_account/1` takes a
   key (its tenant, or the platform). Idempotency (`QPBX.Core.Idempotency`, table
   `api_idempotency`): `idempotency_claim/3` (`:claimed`, `{:replay, status, body}`,
   `:in_progress`, `:mismatch`), `idempotency_finish/4` (5xx frees the key); kept 24 hours,

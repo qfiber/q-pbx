@@ -1499,6 +1499,7 @@ msgstr "حفظ"
 #: lib/qpbx/web/live/platform/fraud_live.ex:29
 #: lib/qpbx/web/live/platform/numbering_live.ex:44
 #: lib/qpbx/web/live/platform/tenant_live.ex:75
+#: lib/qpbx/web/live/tenant/agent_changes_live.ex:89
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:67
 #: lib/qpbx/web/live/tenant/extension_live.ex:51
 #: lib/qpbx/web/live/tenant/locations_live.ex:129
@@ -2494,7 +2495,7 @@ msgstr[4] "%{count} يومًا"
 msgstr[5] "%{count} يوم"
 
 #: lib/qpbx/web/api/controllers/spec_controller.ex:15
-#: lib/qpbx/web/components/layouts/nav.ex:236
+#: lib/qpbx/web/components/layouts/nav.ex:238
 #: lib/qpbx/web/live/account/api_keys_live.ex:94
 #, elixir-autogen, elixir-format
 msgid "API explorer"
@@ -2535,6 +2536,7 @@ msgid "Create key"
 msgstr "إنشاء مفتاح"
 
 #: lib/qpbx/web/live/account/api_keys_live.ex:148
+#: lib/qpbx/web/live/tenant/agent_changes_live.ex:102
 #, elixir-autogen, elixir-format
 msgid "Expired"
 msgstr "منتهي الصلاحية"
@@ -3140,6 +3142,7 @@ msgstr "المستلمون المشتركون وخطافات التنبيه"
 #: lib/qpbx/web/live/account/alerts_live.ex:257
 #: lib/qpbx/web/live/account/notifications_live.ex:184
 #: lib/qpbx/web/live/live_calls_parts.ex:49
+#: lib/qpbx/web/live/tenant/agent_changes_live.ex:151
 #, elixir-autogen, elixir-format
 msgid "State"
 msgstr "الحالة"
@@ -3170,6 +3173,7 @@ msgid "Usage"
 msgstr "الاستخدام"
 
 #: lib/qpbx/web/live/account/alerts_parts.ex:223
+#: lib/qpbx/web/live/tenant/agent_changes_live.ex:98
 #: lib/qpbx/web/live/tenant/queue_live.ex:90
 #, elixir-autogen, elixir-format
 msgid "Waiting"
@@ -5449,6 +5453,7 @@ msgstr "قائمة الرد الآلي"
 msgid "IVR menus"
 msgstr "قوائم الرد الآلي"
 
+#: lib/qpbx/web/live/tenant/agent_changes_live.ex:147
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:305
 #, elixir-autogen, elixir-format
 msgid "Key"
@@ -6216,7 +6221,7 @@ msgid "Recording rule saved."
 msgstr "تم حفظ قاعدة التسجيل."
 
 #: lib/qpbx/web/components/layouts/nav.ex:193
-#: lib/qpbx/web/components/layouts/nav.ex:247
+#: lib/qpbx/web/components/layouts/nav.ex:249
 #: lib/qpbx/web/live/tenant/recordings_live.ex:20
 #: lib/qpbx/web/live/tenant/recordings_live.ex:123
 #, elixir-autogen, elixir-format
@@ -7179,7 +7184,7 @@ msgid "Fax removed."
 msgstr "أُزيل الفاكس."
 
 #: lib/qpbx/web/components/layouts/nav.ex:194
-#: lib/qpbx/web/components/layouts/nav.ex:248
+#: lib/qpbx/web/components/layouts/nav.ex:250
 #: lib/qpbx/web/live/tenant/faxes_live.ex:29
 #: lib/qpbx/web/live/tenant/faxes_live.ex:162
 #, elixir-autogen, elixir-format
@@ -9873,6 +9878,7 @@ msgid "Recording stopped"
 msgstr "توقف التسجيل"
 
 #: lib/qpbx/web/call_path_parts.ex:208
+#: lib/qpbx/web/live/tenant/agent_changes_live.ex:100
 #, elixir-autogen, elixir-format
 msgid "Refused"
 msgstr "مرفوضة"
@@ -10877,3 +10883,95 @@ msgstr "لم يُقبل مفتاح المرور؛ حاول مرة أخرى"
 #, elixir-autogen, elixir-format
 msgid "AI agents (MCP, read-only) connect with this key, for example in Claude Code:"
 msgstr "تتصل وكلاء الذكاء الاصطناعي (MCP، للقراءة فقط) بهذا المفتاح، مثلًا في Claude Code:"
+
+#: lib/qpbx/web/live/tenant/agent_changes_live.ex:113
+#, elixir-autogen, elixir-format
+msgid "AI agents connected with an API key that may write change everyday settings at once. Changes to who may call where, how incoming calls are screened and what is recorded wait here for an admin. Approved, a change runs as the agent's key and the audit log names you."
+msgstr "وكلاء الذكاء الاصطناعي المتصلون بمفتاح API يسمح بالكتابة يغيّرون الإعدادات اليومية فورًا. أما تغييرات من يمكنه الاتصال وإلى أين، وكيفية فرز المكالمات الواردة، وما يُسجَّل، فتنتظر هنا موافقة مسؤول. بعد الموافقة يُنفَّذ التغيير بمفتاح الوكيل ويذكر سجل التدقيق اسمك."
+
+#: lib/qpbx/web/components/layouts/nav.ex:236
+#: lib/qpbx/web/live/tenant/agent_changes_live.ex:22
+#: lib/qpbx/web/live/tenant/agent_changes_live.ex:111
+#, elixir-autogen, elixir-format
+msgid "Agent changes"
+msgstr "تغييرات الوكلاء"
+
+#: lib/qpbx/web/live/tenant/agent_changes_live.ex:99
+#, elixir-autogen, elixir-format
+msgid "Applied"
+msgstr "طُبِّق"
+
+#: lib/qpbx/web/live/tenant/agent_changes_live.ex:161
+#, elixir-autogen, elixir-format
+msgid "Apply this change now?"
+msgstr "تطبيق هذا التغيير الآن؟"
+
+#: lib/qpbx/web/live/tenant/agent_changes_live.ex:120
+#, elixir-autogen, elixir-format
+msgid "Approval"
+msgstr "الموافقة"
+
+#: lib/qpbx/web/live/tenant/agent_changes_live.ex:164
+#, elixir-autogen, elixir-format
+msgid "Approve"
+msgstr "موافقة"
+
+#: lib/qpbx/web/live/tenant/agent_changes_live.ex:60
+#, elixir-autogen, elixir-format
+msgid "Approved and applied."
+msgstr "تمت الموافقة والتطبيق."
+
+#: lib/qpbx/web/live/tenant/agent_changes_live.ex:67
+#, elixir-autogen, elixir-format
+msgid "Approved, but the change was refused: %{why}"
+msgstr "تمت الموافقة، لكن التغيير رُفض: %{why}"
+
+#: lib/qpbx/web/live/tenant/agent_changes_live.ex:142
+#, elixir-autogen, elixir-format
+msgid "Asked"
+msgstr "الطلب"
+
+#: lib/qpbx/web/live/tenant/agent_changes_live.ex:148
+#, elixir-autogen, elixir-format
+msgid "Change"
+msgstr "التغيير"
+
+#: lib/qpbx/web/live/tenant/agent_changes_live.ex:131
+#, elixir-autogen, elixir-format
+msgid "Every change an agent asks for waits for approval"
+msgstr "كل تغيير يطلبه وكيل ينتظر الموافقة"
+
+#: lib/qpbx/web/live/tenant/agent_changes_live.ex:140
+#, elixir-autogen, elixir-format
+msgid "No changes from agents yet."
+msgstr "لا توجد تغييرات من الوكلاء بعد."
+
+#: lib/qpbx/web/live/tenant/agent_changes_live.ex:94
+#, elixir-autogen, elixir-format
+msgid "No such change."
+msgstr "لا يوجد تغيير كهذا."
+
+#: lib/qpbx/web/live/tenant/agent_changes_live.ex:172
+#, elixir-autogen, elixir-format
+msgid "Reject"
+msgstr "رفض"
+
+#: lib/qpbx/web/live/tenant/agent_changes_live.ex:101
+#, elixir-autogen, elixir-format
+msgid "Rejected"
+msgstr "مرفوض"
+
+#: lib/qpbx/web/live/tenant/agent_changes_live.ex:80
+#, elixir-autogen, elixir-format
+msgid "Rejected."
+msgstr "تم الرفض."
+
+#: lib/qpbx/web/live/tenant/agent_changes_live.ex:92
+#, elixir-autogen, elixir-format
+msgid "Someone already decided this change."
+msgstr "شخص آخر قرّر هذا التغيير بالفعل."
+
+#: lib/qpbx/web/live/tenant/agent_changes_live.ex:93
+#, elixir-autogen, elixir-format
+msgid "This change expired."
+msgstr "انتهت صلاحية هذا التغيير."

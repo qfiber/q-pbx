@@ -227,12 +227,25 @@ HTTP transport, stateless (no session id, JSON replies, GET and DELETE 405). A c
 `read` in `Authorization: Bearer` (`Api.Auth.key/1`, shared with the API); platform keys 403, a
 browser `Origin` other than the request's host 403. `initialize`, `ping`, `tools/list`,
 `tools/call`; notifications 202. `Mcp.Tools`: read-only tools, each one `GET /v1/...` run inside
-the app with the caller's key (`Router.call` on a built conn: the API's scope checks, row-level
-security, rate limit and output), the input schema from the endpoint's `operation/1`; only the
+the app with the caller's key (`Mcp.Request`: `Router.call` on a built conn carrying the checked
+key in its private data, which `Api.Auth.key/1` takes and names "<key> (MCP: <tool>)" for the
+audit log; the API's scope checks, row-level security, rate limit and output), the input schema
+from the endpoint's `operation/1`; only the
 tools the key's scopes allow are listed; lists at most 50; `diagnose_call` without the SIP
 messages' full text, `find_calls` without the media counters. Text in results is the company's
 data, written by others; `initialize`'s instructions tell agents to treat it as data. The API
 keys page shows a new company key's `claude mcp add` line.
+`Mcp.Writes` (#66): tools that change things, for keys with `write` (`calls` for call control,
+`admin` for recording rules), each a `POST`/`PUT`/`PATCH`/`DELETE` to `/v1` (input: path
+parameters, the endpoint's body, `reason`; a PATCH requires nothing). Everyday ones apply at
+once (a number's destination, an IVR, a time condition and its override, a holiday, a ring
+group, an extension, a mailbox; place, transfer and hang up calls); dial rules and groups,
+incoming rules and recording rules are stored as a proposal (`Core.propose_agent_change/3`)
+and the agent gets `waiting_for_approval` and a `check_change` tool; with the company's
+switch on, every change waits. `/app/agent-changes` (`Tenant.AgentChangesLive`, nav
+Integrations): approve (`Writes.apply_change/3` runs the stored request with the key, if it
+still works, named "MCP: <tool>, approved by <admin>") or reject; the switch. Not in the API
+on purpose (the parity test lists it as personal): a key never approves an agent's change.
 
 **Event stream (`/v1/socket`, `lib/qpbx/web/api/stream/`):** Phoenix channels over WebSocket
 (`/v1/socket/websocket?vsn=2.0.0`, no long-polling). `EventSocket` takes a tenant's API key

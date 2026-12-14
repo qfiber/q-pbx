@@ -40,9 +40,10 @@
 | `QPBX.Events.FraudAlert` | `fraud` | 1 | `tenant_id`, `rule`, `detail`, `blocked`, `at` | `QPBX.Telephony` (a velocity rule fired) |
 | `QPBX.Events.EdgeAlert` | `edge_alerts` | 1 | `ip`, `reason`, `at` | `QPBX.Edge` (an office IP would have been banned) |
 | `QPBX.Events.LocationChanged` | `locations` | 1 | `tenant_id`, `change` (created, updated, deleted, extension, device), `location_id`, `extension_id`, `device_id`, `numbers` (the company's numbers whose carrier address the change moved, `[%{number, location_id}]`, #62), `at` | `QPBX.Core` (a location, or where an extension or device is, #58) |
+| `QPBX.Events.AgentChangeEvent` | `agent_changes` | 1 | `type` (proposed, applied, failed, rejected), `tenant_id`, `change_id`, `tool`, `summary`, `api_key_name`, `decided_by`, `at` | `QPBX.Core` (`AgentChanges`, an AI agent's change waiting for an admin, #66) |
 | `QPBX.Events.ConfigChanged` | `config` | 1 | `tenant_id` (nil: platform), `kind`, `at` | `QPBX.Core` (telephony configuration and plans) |
 
-`CallEvent`, `ConferenceEvent`, `QueueEvent`, `WakeupEvent`, `AgentStatusChanged`, `ExtensionRegistration`, `LocationChanged`, `VoicemailReceived` and `LimitReached` also have an `id`,
+`CallEvent`, `ConferenceEvent`, `QueueEvent`, `WakeupEvent`, `AgentChangeEvent`, `AgentStatusChanged`, `ExtensionRegistration`, `LocationChanged`, `VoicemailReceived` and `LimitReached` also have an `id`,
 filled by `publish/1` (a new UUID), so webhooks and the event stream name each event the same.
 `QPBX.Events.ApiKeysRevoked` (topic `api_keys`, version 1, `key_ids`, `at`) is published by
 `QPBX.Core` when a key is revoked; the event stream closes that key's sockets.

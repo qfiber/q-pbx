@@ -29,6 +29,7 @@ defmodule QPBX.Notify.Sources do
   alias QPBX.Events
 
   alias QPBX.Events.{
+    AgentChangeEvent,
     CallEvent,
     CallQuality,
     EdgeAlert,
@@ -56,7 +57,7 @@ defmodule QPBX.Notify.Sources do
 
   # The pure event-to-alert rules, by subject (`actions/1`).
   @security [EdgeBanned, EdgeAlert, FraudAlert, LoginAlert, FaxMailForged]
-  @health [HealthChanged, TrunkStatusChanged, WebhookDeadLettered, WakeupEvent]
+  @health [HealthChanged, TrunkStatusChanged, WebhookDeadLettered, WakeupEvent, AgentChangeEvent]
   @usage [UsageThresholdReached, UsageSummary, LimitReached]
   @personal [CallEvent, VoicemailReceived]
   @sources @security ++ @health ++ @usage ++ @personal ++ [ExtensionRegistration, CallQuality]

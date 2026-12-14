@@ -8,7 +8,15 @@ defmodule QPBX.Notify.Sources.Health do
   confirmed.
   """
   use Gettext, backend: QPBX.Notify.Gettext
-  alias QPBX.Events.{HealthChanged, TrunkStatusChanged, WakeupEvent, WebhookDeadLettered}
+
+  alias QPBX.Events.{
+    AgentChangeEvent,
+    HealthChanged,
+    TrunkStatusChanged,
+    WakeupEvent,
+    WebhookDeadLettered
+  }
+
   alias QPBX.Notify.AlertText
 
   @doc "The alerts a health or operations event calls for."
@@ -95,6 +103,28 @@ defmodule QPBX.Notify.Sources.Health do
           ), %{url: w.url, event: w.event_type}}
        )}
     ]
+
+  # An AI agent's change waits for an admin; resolved once someone decides.
+  def actions(%AgentChangeEvent{type: "proposed"} = c),
+    do: [
+      {:raise,
+       AlertText.put(
+         %{
+           kind: "agent_change",
+           key: "agent_change:#{c.change_id}",
+           tenant_id: c.tenant_id,
+           data: %{change_id: c.change_id, tool: c.tool}
+         },
+         {dgettext_noop("alerts", "An AI agent's change waits for approval"), %{}},
+         {dgettext_noop(
+            "alerts",
+            "The agent using the API key %{key} asked for a change (%{tool}). Approve or reject it under Integrations > Agent changes; nothing changes until then."
+          ), %{key: c.api_key_name, tool: c.tool}}
+       )}
+    ]
+
+  def actions(%AgentChangeEvent{} = c),
+    do: [{:resolve, c.tenant_id, "agent_change:#{c.change_id}"}]
 
   def actions(_), do: []
 

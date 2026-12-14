@@ -11,6 +11,7 @@ defmodule QPBX.Core do
     exports: [
       Plan,
       Tenant,
+      AgentChange,
       PlatformAdmin,
       User,
       AuditLog,
@@ -578,6 +579,25 @@ defmodule QPBX.Core do
   defdelegate create_api_key(scope, attrs, actor), to: QPBX.Core.ApiKeys, as: :create
   defdelegate revoke_api_key(scope, id, actor), to: QPBX.Core.ApiKeys, as: :revoke
   defdelegate authenticate_api_key(token), to: QPBX.Core.ApiKeys, as: :authenticate
+  defdelegate api_key_by_id(id), to: QPBX.Core.ApiKeys, as: :authenticate_id
+
+  # Changes AI agents asked for that wait for an admin (#66).
+  defdelegate propose_agent_change(scope, key, attrs), to: QPBX.Core.AgentChanges, as: :propose
+  defdelegate list_agent_changes(scope), to: QPBX.Core.AgentChanges, as: :list
+  defdelegate get_agent_change(scope, id), to: QPBX.Core.AgentChanges, as: :get
+  defdelegate pending_agent_changes(scope), to: QPBX.Core.AgentChanges, as: :pending_count
+
+  defdelegate approve_agent_change(scope, id, admin, run),
+    to: QPBX.Core.AgentChanges,
+    as: :approve
+
+  defdelegate reject_agent_change(scope, id, admin), to: QPBX.Core.AgentChanges, as: :reject
+  defdelegate agent_changes_approval?(scope), to: QPBX.Core.AgentChanges, as: :approval_always?
+
+  defdelegate set_agent_changes_approval(scope, on, actor),
+    to: QPBX.Core.AgentChanges,
+    as: :set_approval_always
+
   defdelegate api_rate_limit(key), to: QPBX.Core.ApiKeys, as: :rate_limit
   defdelegate idempotency_claim(key, idem_key, fingerprint), to: QPBX.Core.Idempotency, as: :claim
 

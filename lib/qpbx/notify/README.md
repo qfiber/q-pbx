@@ -149,7 +149,9 @@ critical, a condition, for platform admins, #60; ok again resolves), `TrunkStatu
 (`trunk_down`, resolved when up), `UsageThresholdReached` (severity info, warning from 90%,
 critical at 100% with "emergency numbers still work"), `LimitReached`, `UsageSummary`,
 `WebhookDeadLettered`, `WakeupEvent` (`failed`: `wakeup_failed` for the company's admins,
-operations, warning, keyed by the extension; that extension's next `confirmed` resolves it, #52), `CallEvent` missed and `VoicemailReceived` (to the user of the
+operations, warning, keyed by the extension; that extension's next `confirmed` resolves it, #52),
+`AgentChangeEvent` (`proposed`: `agent_change` for the company's admins, operations, warning,
+keyed by the change; its decision resolves it, #66), `CallEvent` missed and `VoicemailReceived` (to the user of the
 extension), `CallEvent` emergency (`emergency_call`, category `emergency`, critical, for the
 company's admins and its shared recipients and alert webhooks of that category; a notice, one
 per call, keyed by the call; names the caller, the number dialled, the time in the company's

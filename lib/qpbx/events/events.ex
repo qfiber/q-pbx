@@ -11,6 +11,7 @@ defmodule QPBX.Events do
       ConferenceEvent,
       QueueEvent,
       WakeupEvent,
+      AgentChangeEvent,
       AgentStatusChanged,
       ExtensionRegistration,
       LocationChanged,

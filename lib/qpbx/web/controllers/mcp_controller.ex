@@ -9,7 +9,7 @@ defmodule QPBX.Web.McpController do
   use QPBX.Web, :controller
   alias QPBX.Core.ApiKey
   alias QPBX.Web.Api.Auth
-  alias QPBX.Web.Mcp.Tools
+  alias QPBX.Web.Mcp.{Tools, Writes}
 
   @versions ~w(2025-11-25 2025-06-18 2025-03-26)
 
@@ -23,7 +23,10 @@ defmodule QPBX.Web.McpController do
   def handle(conn, params) do
     with :ok <- same_origin(conn),
          {:ok, key} <- company_key(conn) do
-      conn |> assign(:api_key, key) |> message(Map.get(params, "_json", conn.body_params))
+      conn
+      |> assign(:api_key, key)
+      |> assign(:current_scope, QPBX.Core.scope_for(key))
+      |> message(Map.get(params, "_json", conn.body_params))
     else
       {:error, status, text} -> conn |> put_status(status) |> json(%{error: text})
     end
@@ -93,12 +96,14 @@ defmodule QPBX.Web.McpController do
   end
 
   defp method(_conn, "ping", _), do: {:ok, %{}}
-  defp method(conn, "tools/list", _), do: {:ok, %{tools: Tools.list(conn.assigns.api_key)}}
+
+  defp method(conn, "tools/list", _),
+    do: {:ok, %{tools: Tools.list(conn.assigns.api_key) ++ Writes.list(conn.assigns.api_key)}}
 
   defp method(conn, "tools/call", %{"name" => name} = params) when is_binary(name) do
     args = if is_map(params["arguments"]), do: params["arguments"], else: %{}
 
-    case Tools.call(conn, name, args) do
+    case with(:unknown <- Tools.call(conn, name, args), do: Writes.call(conn, name, args)) do
       {:ok, data} ->
         {:ok, %{content: [%{type: "text", text: Jason.encode!(data)}], isError: false}}
 

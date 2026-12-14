@@ -481,6 +481,7 @@ defmodule QPBX.Web.Router do
       live "/feature-codes", FeatureCodesLive, :index
       live "/parking", ParkingLive, :index
       live "/wakeups", WakeupsLive, :index
+      live "/agent-changes", AgentChangesLive, :index
       live "/ivrs", IvrsLive, :index
       live "/ivrs/new", IvrsLive, :new
       live "/ivrs/:id", IvrsLive, :edit

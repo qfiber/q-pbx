@@ -57,12 +57,12 @@ msgstr ""
 msgid "%{left} minutes are left until %{date}."
 msgstr ""
 
-#: lib/qpbx/notify/sources.ex:125
+#: lib/qpbx/notify/sources.ex:126
 #, elixir-autogen, elixir-format
 msgid "%{legs} call legs had poor audio within 15 minutes (the last: MOS %{mos}, %{loss}% lost). Each call's trace says where: Calls, then the call."
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:125
+#: lib/qpbx/notify/sources/health.ex:155
 #, elixir-autogen, elixir-format
 msgid "%{name}: %{reason}. Calls go to the next trunk of each route."
 msgstr ""
@@ -72,22 +72,22 @@ msgstr ""
 msgid "%{percent}% of outbound minutes used"
 msgstr ""
 
-#: lib/qpbx/notify/sources.ex:146
+#: lib/qpbx/notify/sources.ex:147
 #, elixir-autogen, elixir-format
 msgid "%{process} crashed %{count} times within 5 minutes."
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:157
+#: lib/qpbx/notify/sources/health.ex:187
 #, elixir-autogen, elixir-format
 msgid "%{service} is failing"
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:137
+#: lib/qpbx/notify/sources/health.ex:167
 #, elixir-autogen, elixir-format
 msgid "%{service} is not answering"
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:92
+#: lib/qpbx/notify/sources/health.ex:100
 #, elixir-autogen, elixir-format
 msgid "%{url} did not accept %{event} for 24 hours; the delivery was given up. See its delivery log."
 msgstr ""
@@ -117,32 +117,32 @@ msgstr ""
 msgid "At this month's rate they run out on %{date}."
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:154
+#: lib/qpbx/notify/sources/health.ex:184
 #, elixir-autogen, elixir-format
 msgid "Background jobs piling up"
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:148
+#: lib/qpbx/notify/sources/health.ex:178
 #, elixir-autogen, elixir-format
 msgid "Backups failing"
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:145
+#: lib/qpbx/notify/sources/health.ex:175
 #, elixir-autogen, elixir-format
 msgid "Certificate expiring"
 msgstr ""
 
-#: lib/qpbx/notify/sources.ex:145
+#: lib/qpbx/notify/sources.ex:146
 #, elixir-autogen, elixir-format
 msgid "Crash loop: %{process}"
 msgstr ""
 
-#: lib/qpbx/notify/sources.ex:168
+#: lib/qpbx/notify/sources.ex:169
 #, elixir-autogen, elixir-format
 msgid "Device %{device} of extension %{extension} has been unregistered for more than %{minutes} minutes (%{reason})."
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:142
+#: lib/qpbx/notify/sources/health.ex:172
 #, elixir-autogen, elixir-format
 msgid "Disk space low"
 msgstr ""
@@ -192,12 +192,12 @@ msgstr ""
 msgid "Outbound calls blocked: %{rule}"
 msgstr ""
 
-#: lib/qpbx/notify/sources.ex:167
+#: lib/qpbx/notify/sources.ex:168
 #, elixir-autogen, elixir-format
 msgid "Phone offline: %{device}"
 msgstr ""
 
-#: lib/qpbx/notify/sources.ex:124
+#: lib/qpbx/notify/sources.ex:125
 #, elixir-autogen, elixir-format
 msgid "Poor call audio"
 msgstr ""
@@ -207,7 +207,7 @@ msgstr ""
 msgid "SIP attack: %{reason}"
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:49
+#: lib/qpbx/notify/sources/health.ex:57
 #, elixir-autogen, elixir-format
 msgid "Trunk down: %{name}"
 msgstr ""
@@ -222,7 +222,7 @@ msgstr ""
 msgid "Usage for %{month}"
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:91
+#: lib/qpbx/notify/sources/health.ex:99
 #, elixir-autogen, elixir-format
 msgid "Webhook endpoint failing"
 msgstr ""
@@ -242,17 +242,17 @@ msgstr ""
 msgid "Your password was right but the code was wrong, from %{ip}. If this was not you, change your password."
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:104
+#: lib/qpbx/notify/sources/health.ex:134
 #, elixir-autogen, elixir-format
 msgid "%{name}: no address of the carrier answers OPTIONS. Calls go to the next trunk of each route."
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:118
+#: lib/qpbx/notify/sources/health.ex:148
 #, elixir-autogen, elixir-format
 msgid "%{name}: not registered at the carrier. Calls go to the next trunk of each route."
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:111
+#: lib/qpbx/notify/sources/health.ex:141
 #, elixir-autogen, elixir-format
 msgid "%{name}: the carrier refused the registration. Calls go to the next trunk of each route."
 msgstr ""
@@ -267,7 +267,7 @@ msgstr ""
 msgid "Phones of this organization now register from %{to} instead of %{from}. Not registered again yet: %{devices}. They cannot be called until they register again: restart them, or wait until their registration renews."
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:140
+#: lib/qpbx/notify/sources/health.ex:170
 #, elixir-autogen, elixir-format
 msgid "The firewall is not taking changes"
 msgstr ""
@@ -277,7 +277,7 @@ msgstr ""
 msgid "%{address} was banned after repeated failed logins to %{domain}, last as %{login}. A deleted device that still registers looks like this: remove the account from it."
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:130
+#: lib/qpbx/notify/sources/health.ex:160
 #, elixir-autogen, elixir-format
 msgid "Kamailio is low on memory"
 msgstr ""
@@ -292,12 +292,12 @@ msgstr ""
 msgid "Refused a fax by email from %{sender}"
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:69
+#: lib/qpbx/notify/sources/health.ex:77
 #, elixir-autogen, elixir-format
 msgid "Extension %{extension}'s wake-up call at %{time} was tried %{tries} times and nobody confirmed it. Someone should check on the room."
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:67
+#: lib/qpbx/notify/sources/health.ex:75
 #, elixir-autogen, elixir-format
 msgid "Wake-up call not confirmed: %{extension}"
 msgstr ""
@@ -312,7 +312,17 @@ msgstr ""
 msgid "Emergency call from %{caller}"
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:151
+#: lib/qpbx/notify/sources/health.ex:181
 #, elixir-autogen, elixir-format
 msgid "Emergency calls may not go out"
+msgstr ""
+
+#: lib/qpbx/notify/sources/health.ex:118
+#, elixir-autogen, elixir-format
+msgid "An AI agent's change waits for approval"
+msgstr ""
+
+#: lib/qpbx/notify/sources/health.ex:119
+#, elixir-autogen, elixir-format
+msgid "The agent using the API key %{key} asked for a change (%{tool}). Approve or reject it under Integrations > Agent changes; nothing changes until then."
 msgstr ""

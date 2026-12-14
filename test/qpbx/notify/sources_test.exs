@@ -4,6 +4,7 @@ defmodule QPBX.Notify.SourcesTest do
   alias QPBX.{Core, Events, Notify}
 
   alias QPBX.Events.{
+    AgentChangeEvent,
     CallEvent,
     EdgeAlert,
     EdgeBanned,
@@ -470,6 +471,23 @@ defmodule QPBX.Notify.SourcesTest do
       })
 
       assert %{kind: "webhook_dead", category: "operations"} = alert("webhook:e1")
+    end
+
+    test "an AI agent's change waiting for approval; resolved once decided", %{t: t} do
+      c = %AgentChangeEvent{
+        type: "proposed",
+        tenant_id: t.id,
+        change_id: "c1",
+        tool: "create_dial_rule",
+        api_key_name: "agent",
+        at: @now
+      }
+
+      run(c)
+      assert %{kind: "agent_change", state: "open", message: m} = alert("agent_change:c1")
+      assert m =~ "agent" and m =~ "create_dial_rule"
+      run(%{c | type: "rejected"})
+      assert %{state: "resolved"} = alert("agent_change:c1")
     end
 
     test "a wake-up call nobody confirmed; resolved by that extension's next confirmed", %{t: t} do

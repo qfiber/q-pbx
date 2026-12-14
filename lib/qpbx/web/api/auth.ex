@@ -42,8 +42,12 @@ defmodule QPBX.Web.Api.Auth do
 
   @doc """
   The request's API key (`Authorization: Bearer`), checked in the database: `{:ok, key}`, or
-  `{:error, :expired | :admin_ip}`, or `:error`. No rate limit.
+  `{:error, :expired | :admin_ip}`, or `:error`. No rate limit. A request the MCP server runs
+  inside the app (`QPBX.Web.Mcp.Request`) carries its checked key instead, named with the tool.
   """
+  def key(%{private: %{qpbx_mcp: %{key: key, via: via}}}),
+    do: {:ok, %{key | name: "#{key.name} (#{via})"}}
+
   def key(conn) do
     with {:ok, token} <- bearer(conn),
          {:ok, key} <- Core.authenticate_api_key(token),

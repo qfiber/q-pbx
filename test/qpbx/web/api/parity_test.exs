@@ -19,7 +19,9 @@ defmodule QPBX.Web.Api.ParityTest do
       ~w(revoke revoke_others save_profile save_password start_totp confirm_totp disable_totp
          new_codes ask add_passkey remove_passkey),
     # A person's own bell and settings: an API key is not a person.
-    "account/notifications_live" => ~w(read read_all save_settings)
+    "account/notifications_live" => ~w(read read_all save_settings),
+    # An agent's change waits for a person: a key never approves one.
+    "tenant/agent_changes_live" => ~w(approve reject set_always)
   }
 
   # The call-flow editor changes a number, a time condition, an IVR, an announcement, a ring

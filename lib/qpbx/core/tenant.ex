@@ -23,6 +23,8 @@ defmodule QPBX.Core.Tenant do
     # or a ring group; nil: nobody.
     field :emergency_notify_type, :string
     field :emergency_notify_id, :binary_id
+    # Every change an AI agent asks for waits for an admin's approval, not only the risky ones.
+    field :agent_changes_approval, :boolean, default: false
     belongs_to :plan, Plan
     timestamps(type: :utc_datetime)
   end

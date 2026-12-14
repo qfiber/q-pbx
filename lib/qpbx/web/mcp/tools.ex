@@ -5,9 +5,9 @@ defmodule QPBX.Web.Mcp.Tools do
   rate limit and output are the API's. A tool's input schema comes from its endpoint's
   `operation/1` (the OpenAPI description), plus its path parameters.
   """
-  alias Plug.Conn
   alias QPBX.Core.ApiKey
-  alias QPBX.Web.{Api, Endpoint, Router}
+  alias QPBX.Web.Api
+  alias QPBX.Web.Mcp.Request
 
   @max 50
 
@@ -88,7 +88,7 @@ defmodule QPBX.Web.Mcp.Tools do
   end
 
   defp schema(path, op, fixed) do
-    ids = path_params(path)
+    ids = Request.path_params(path)
 
     query =
       for p <- Map.get(op, :params, []),
@@ -115,9 +115,6 @@ defmodule QPBX.Web.Mcp.Tools do
     end
   end
 
-  defp path_params(path),
-    do: ~r/:(\w+)/ |> Regex.scan(path, capture: :all_but_first) |> List.flatten()
-
   @doc """
   Runs a tool: `{:ok, data}` (the API's JSON), `{:error, message}` (the API refused, shown to
   the agent), or `:unknown`.
@@ -140,7 +137,7 @@ defmodule QPBX.Web.Mcp.Tools do
   end
 
   defp run(conn, name, path, op, fixed, args) do
-    with {:ok, path} <- fill(path, args) do
+    with {:ok, path} <- Request.fill(path, args) do
       known = op |> Map.get(:params, []) |> Enum.map(& &1.name)
 
       query =
@@ -158,18 +155,6 @@ defmodule QPBX.Web.Mcp.Tools do
     do: "/v1/#{seg}/#{URI.encode(id, &URI.char_unreserved?/1)}"
 
   defp routing_path(seg, _), do: "/v1/#{seg}"
-
-  defp fill(path, args) do
-    Enum.reduce_while(path_params(path), {:ok, path}, fn name, {:ok, p} ->
-      case args[name] do
-        v when is_binary(v) and v != "" ->
-          {:cont, {:ok, String.replace(p, ":" <> name, URI.encode(v, &URI.char_unreserved?/1))}}
-
-        _ ->
-          {:halt, {:error, "#{name} is required"}}
-      end
-    end)
-  end
 
   defp limited(%{"limit" => l} = q) do
     case Integer.parse(l) do
@@ -190,32 +175,10 @@ defmodule QPBX.Web.Mcp.Tools do
 
   defp trimmed(result, _), do: result
 
-  # The `/v1` request inside the app, with the caller's key, address and host.
   defp get(conn, path, query) do
-    url = path <> "?" <> URI.encode_query(query)
-
-    resp =
-      Plug.Adapters.Test.Conn.conn(%Conn{}, :get, url, nil)
-      |> Map.merge(%{
-        remote_ip: conn.remote_ip,
-        host: conn.host,
-        scheme: conn.scheme,
-        port: conn.port
-      })
-      |> Conn.put_req_header(
-        "authorization",
-        conn |> Conn.get_req_header("authorization") |> hd()
-      )
-      |> Conn.put_req_header("accept", "application/json")
-      |> Conn.put_private(:phoenix_endpoint, Endpoint)
-      |> Conn.fetch_query_params()
-      |> then(&%{&1 | body_params: %{}, params: &1.query_params})
-      |> Router.call(Router.init([]))
-
-    case {resp.status, Jason.decode(resp.resp_body || "")} do
-      {200, {:ok, body}} -> {:ok, body}
-      {_, {:ok, %{"error" => %{"message" => m}}}} -> {:error, m}
-      {status, _} -> {:error, "the request failed (HTTP #{status})"}
+    case Request.run(conn, conn.assigns.api_key, "MCP", :get, path, query) do
+      {:ok, body} -> {:ok, body}
+      {:error, message, _} -> {:error, message}
     end
   end
 end

@@ -104,6 +104,20 @@ defmodule QPBX.Core.ApiKeys do
 
   def authenticate(_), do: {:error, :invalid}
 
+  @doc """
+  A key by id, as `authenticate/1` checks it (revoked keys are gone, expired ones refused): for
+  requests the app makes itself for a key, such as an agent's change a person approved later.
+  """
+  def authenticate_id(id) do
+    with {:ok, id} <- Ecto.UUID.cast(id),
+         %ApiKey{} = key <-
+           Repo.one(from k in ApiKey, where: k.id == ^id, preload: [tenant: :plan]) do
+      if ApiKey.expired?(key), do: {:error, :expired}, else: {:ok, key}
+    else
+      _ -> {:error, :invalid}
+    end
+  end
+
   @doc "Requests per minute the key may make: the tenant's plan limit (nil: unlimited)."
   def rate_limit(%ApiKey{tenant: nil}),
     do: Application.get_env(:qpbx, :platform_api_rate_limit, @default_platform_rate)

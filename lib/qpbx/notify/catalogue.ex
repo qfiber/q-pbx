@@ -47,6 +47,7 @@ defmodule QPBX.Notify.Catalogue do
     "poor_call_quality" => {"health", "warning", [:tenant_admins]},
     "webhook_dead" => {"operations", "warning", [:tenant_admins]},
     "wakeup_failed" => {"operations", "warning", [:tenant_admins]},
+    "agent_change" => {"operations", "warning", [:tenant_admins]},
     "missed_call" => {"personal", "info", [:user]},
     "voicemail" => {"personal", "info", [:user]}
   }

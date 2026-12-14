@@ -2,6 +2,7 @@ defmodule QPBX.Web.McpTest do
   @moduledoc "The MCP server: keys, the JSON-RPC methods and the read-only tools over /v1."
   use QPBX.Web.ConnCase, async: true
   import QPBX.Fixtures
+  import QPBX.McpHelpers
   alias QPBX.Core
   alias QPBX.Telephony.Cdrs
 
@@ -34,21 +35,6 @@ defmodule QPBX.Web.McpTest do
 
     {_, token} = api_key_fixture(Core.scope_for(user_fixture(t)), ["read"])
     %{tenant: t, uuid: uuid, token: token}
-  end
-
-  defp rpc(conn, token, method, params \\ %{}, id \\ 1) do
-    conn
-    |> put_req_header("authorization", "Bearer " <> token)
-    |> put_req_header("content-type", "application/json")
-    |> post("/mcp", Jason.encode!(%{jsonrpc: "2.0", id: id, method: method, params: params}))
-  end
-
-  defp tool(conn, token, name, args) do
-    %{"result" => r} =
-      conn |> rpc(token, "tools/call", %{name: name, arguments: args}) |> json_response(200)
-
-    text = hd(r["content"])["text"]
-    {r["isError"], if(r["isError"], do: text, else: Jason.decode!(text))}
   end
 
   test "initialize, ping, tools/list: read-only tools with schemas from the API", %{
