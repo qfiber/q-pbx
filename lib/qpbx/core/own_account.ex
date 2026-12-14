@@ -7,7 +7,8 @@ defmodule QPBX.Core.OwnAccount do
   link. `reset_totp/2` is the admin's way back for someone who lost their phone and codes.
   """
   alias Ecto.Multi
-  alias QPBX.Core.{Accounts, Audit, Credentials, PlatformAdmin, RecoveryCodes, Sessions, User}
+  alias QPBX.Core.{Accounts, Audit, Credentials, Passkeys, PlatformAdmin, RecoveryCodes}
+  alias QPBX.Core.{Sessions, User}
 
   @doc "Name and language."
   def update_profile(%mod{} = account, attrs, _actor) when mod in [User, PlatformAdmin] do
@@ -61,18 +62,25 @@ defmodule QPBX.Core.OwnAccount do
     end
   end
 
-  @doc "Two-factor authentication off: only where it is optional (tenant users)."
+  @doc """
+  The app's codes off: where two-factor authentication is optional (tenant users), or while a
+  passkey remains (which keeps the recovery codes).
+  """
   def disable_totp(account, current, keep) do
+    passkeys? = Passkeys.any?(account)
+
     cond do
-      not Accounts.totp_optional?(account) ->
+      not Accounts.totp_optional?(account) and not passkeys? ->
         {:error, :required}
 
       not Credentials.valid_password?(account, current) ->
         {:error, :password}
 
       true ->
+        codes = if passkeys?, do: account.recovery_codes, else: []
+
         account
-        |> Ecto.Changeset.change(totp_secret: nil, totp_last_used_at: nil, recovery_codes: [])
+        |> Ecto.Changeset.change(totp_secret: nil, totp_last_used_at: nil, recovery_codes: codes)
         |> audited(account, "account.totp_disable")
         |> others_out(account, keep)
     end
@@ -83,7 +91,7 @@ defmodule QPBX.Core.OwnAccount do
   given): only for an account with 2FA and no codes yet. `{:ok, account, codes}`.
   """
   def first_recovery_codes(account) do
-    if Accounts.totp_enabled?(account) and (account.recovery_codes || []) == [] do
+    if Accounts.two_factor?(account) and (account.recovery_codes || []) == [] do
       {codes, hashes} = RecoveryCodes.generate()
 
       with {:ok, account} <-
@@ -99,7 +107,7 @@ defmodule QPBX.Core.OwnAccount do
   @doc "New recovery codes (the old ones stop working): `{:ok, account, codes}`."
   def new_recovery_codes(account, current) do
     cond do
-      not Accounts.totp_enabled?(account) ->
+      not Accounts.two_factor?(account) ->
         {:error, :no_totp}
 
       not Credentials.valid_password?(account, current) ->
@@ -117,14 +125,23 @@ defmodule QPBX.Core.OwnAccount do
   end
 
   @doc """
-  An admin clears someone's 2FA and recovery codes (lost phone): they set it up again at their
-  next sign-in (required for admins). Every session of theirs ends.
+  An admin clears someone's 2FA, passkeys and recovery codes (lost phone): they set it up again
+  at their next sign-in (required for admins). Every session of theirs ends.
   """
   def reset_totp(account, actor) do
     result =
-      account
-      |> Ecto.Changeset.change(totp_secret: nil, totp_last_used_at: nil, recovery_codes: [])
-      |> audited(actor, "account.totp_reset")
+      Multi.new()
+      |> Multi.update(
+        :account,
+        Ecto.Changeset.change(account,
+          totp_secret: nil,
+          totp_last_used_at: nil,
+          recovery_codes: []
+        )
+      )
+      |> Multi.run(:passkeys, fn _, _ -> {:ok, Passkeys.delete_all(account)} end)
+      |> Audit.add(actor, "account.totp_reset", :account, %{})
+      |> Audit.commit(:account)
 
     with {:ok, _} <- result do
       {:ok, _} = Sessions.revoke_all(account, {:system, "totp-reset"})

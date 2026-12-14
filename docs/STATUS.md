@@ -1882,6 +1882,15 @@ Kamailio gets its real config.
   one of the company's prompts as their own hold music (number page, queue form, the API); the
   queue's wins, then the number's, then the company's (DECISIONS 2026-12-12: no music classes).
   Lab, real calls: `hold-music.py`.
+- Passkeys and security keys as a second factor (#64, the first of #22's later additions, done
+  2026-12-14): after the password, a passkey (phone, computer) or a security key instead of the
+  app's code; offered at the first setup instead of the app (it meets the admins' requirement,
+  with recovery codes), added and removed on My account after the password (never an admin's
+  last second factor), removed with everything else by "Reset 2FA". One passkey works on the
+  portal and every company's own address (the base domain is the relying party; DECISIONS
+  2026-12-14). Lab, Chrome with virtual authenticators through nginx: `passkeys.mjs` 7/7. Not
+  tried: a real phone or USB key (Chrome's virtual authenticator speaks the same protocol);
+  signing in with a passkey alone, without the password (later).
 
 ## Next
 
@@ -1942,7 +1951,7 @@ Open work is tracked on GitHub: issues, milestones and the project board
   faxes one fixed number (spec, phase 7).
 - The container build scripts say so when neither podman nor docker is installed (#46; they
   stopped without a word); the source install guide lists every tool it needs.
-- Later: the DHCP option 66 test of zero touch (#15, by someone with a router that sends it), the spec's later additions (#22).
+- Later: the DHCP option 66 test of zero touch (#15, by someone with a router that sends it), the spec's later additions (#22: passkeys done as #64; OIDC sign-in, the MCP server and AI voice agents to plan).
 
 ## Phase E task breakdown: emergency calls (approved 2026-12-13, done 2026-12-14)
 

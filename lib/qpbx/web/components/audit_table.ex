@@ -104,6 +104,8 @@ defmodule QPBX.Web.AuditTable do
   # What was done, read after who did it ("Dana turned on two-factor authentication").
   defp what("account.setup"), do: gettext("set up their account")
   defp what("account.totp_enable"), do: gettext("turned on two-factor authentication")
+  defp what("account.passkey_add"), do: gettext("added the passkey")
+  defp what("account.passkey_remove"), do: gettext("removed the passkey")
   defp what("account.setup_link_issued"), do: gettext("sent a setup link to")
   defp what("account.login_failures_alert"), do: gettext("saw repeated failed logins for")
   defp what("account.login"), do: gettext("signed in as")

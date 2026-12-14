@@ -80,17 +80,34 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
 - Setup links: `setup_token/1` (raises the account's `setup_link_counter`: only the newest
   link works; links last 48 hours and end when the password is set),
   `account_from_setup_token/1`, `complete_setup/2`.
-- TOTP: `new_totp_secret/0`, `totp_uri/2`, `totp_enabled?/1`, `requires_totp?/1` (platform and tenant admins always), `totp_optional?/1`,
-  `enable_totp/3`, `verify_totp/2` (a recovery code works in place of the 6-digit code once;
+- TOTP: `new_totp_secret/0`, `totp_uri/2`, `totp_enabled?/1`, `two_factor?/1` (the app's codes
+  or a passkey), `requires_totp?/1` (platform and tenant admins always), `totp_optional?/1`,
+  `enable_totp/3`, `verify_totp/2` (a recovery code works in place of the 6-digit code once,
+  also for an account with passkeys only;
   audit `account.recovery_code_used`; a code's use is written conditionally, so two requests
   with the same code cannot both pass), `recovery_code?/1` (text shaped like a recovery code).
 - My account (`QPBX.Core.OwnAccount`; each credential change asks for the current password,
   ends the account's other sessions but keeps `keep`, the one in use, and is audited):
   `update_my_profile/3` (name, language), `change_my_password/4`, `set_my_totp/5` (on, or a
-  new phone; returns new recovery codes), `disable_my_totp/3` (tenant users only),
+  new phone; returns new recovery codes), `disable_my_totp/3` (tenant users, or anyone keeping a
+  passkey: the recovery codes stay),
   `new_recovery_codes/2`, `first_recovery_codes/1` (right after enrolment at sign-in),
   `recovery_codes_left/1`. Admins: `reset_totp/2` (any account; platform admins) and
-  `reset_user_totp/3` (a tenant's own users) clear 2FA and the codes and end every session.
+  `reset_user_totp/3` (a tenant's own users) clear 2FA, the passkeys and the codes and end every
+  session.
+- Passkeys and security keys (`QPBX.Core.Passkeys`, WebAuthn through `wax_`; table `passkeys`, a
+  user's or a platform admin's): a second factor beside the app's codes. `passkey_registration/1`
+  and `passkey_sign_in/1` give `{challenge, options}` (the options for the browser, binary values
+  in base64url; the caller keeps the challenge and uses it once); `enrol_passkey/3` (the first
+  second factor at sign-in, none yet), `add_passkey/5` (My account, after the current password;
+  other sessions end), both `{:ok, account, codes}` with new recovery codes when it is the first
+  second factor; `verify_passkey/3` (a signature count that does not go up is refused, unless it
+  stays 0; written conditionally, as codes are), `remove_passkey/4` (never an admin's last second
+  factor; the last one goes with the recovery codes), `list_passkeys/1`, `passkeys?/1`. Audit
+  `account.passkey_add` and `account.passkey_remove`. The relying party is the base domain
+  (`:webauthn_rp_id`, set in `runtime.exs`; the portal's host when outside it), so one passkey
+  works on the portal and every company's address; the browser's origin is that name or one
+  under it, over HTTPS.
   No self-service password reset: an admin sends a setup link. Recovery codes
   (`QPBX.Core.RecoveryCodes`): ten, `xxxxx-xxxxx` from a 31-letter alphabet with the strong
   random generator, stored in `recovery_codes` as HMAC-SHA256 with a random salt per code

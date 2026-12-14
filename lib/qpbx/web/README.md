@@ -305,7 +305,9 @@ in that section's box is drawn as a card (`.page > form` and the rules beside it
 form card. Without an account `Layouts.app` is a plain page (the alert acknowledge page).
 `/app/account` and `/platform/account` (`QPBX.Web.Account.AccountLive`, everyone): name and
 language, password, 2FA (a new phone, on, off for tenant users; drawn by `Account.AccountParts`),
-recovery codes, sessions.
+passkeys and security keys (add after the password, remove), recovery codes, sessions. A button
+with `data-passkey` (`create` or `get`) and its options runs the browser's WebAuthn call
+(`app.js`), fills its form's hidden fields and sends the form, a plain POST or `phx-submit`.
 "Reset 2FA" sits beside "New setup link" on the users and admins lists
 (`POST /v1/users/:id/reset-2fa`, `/v1/tenants/:tenant_id/users/:id/reset-2fa`,
 `/v1/platform-admins/:id/reset-2fa`). `/platform/emails` (platform admins only): each email's subject and text per language with a
@@ -371,9 +373,12 @@ colour (`.qpbx-logo` in `app.css`). The website uses the same files.
 **Auth (`QPBX.Web.Auth`):** the cookie holds `session_token` (checked in the database on every
 request, LiveView event and every 30 s) and `live_socket_id` (`sessions:<id>`);
 `QPBX.Web.SessionReaper` broadcasts "disconnect" there when Core announces revoked sessions.
-`pending` holds an account between password and TOTP for 5 minutes. The cookie is signed and
+`pending` holds an account between password and TOTP for 5 minutes. With a passkey, `/2fa`
+offers it beside the code field (`POST /2fa/passkey`) and `/2fa/setup` offers one instead of the
+app (`POST /2fa/setup/passkey`); the challenge sits in the session and is used once, and a
+refused passkey counts as a wrong code. The cookie is signed and
 encrypted (`encryption_salt` in the endpoint). `log_in/3` writes the audit entry
-`account.login` (IP, browser, `method`: `totp`, `recovery` or `none`) and `login_failed/3`
+`account.login` (IP, browser, `method`: `totp`, `passkey`, `recovery` or `none`) and `login_failed/3`
 `account.login_failed` for a wrong password or code (`kind`; no account when the email matched
 none; what was typed is never written). A failed login looks up only the kind of account its
 page signs in (`/login` users, `/platform/login` platform admins). When an account's 2FA step

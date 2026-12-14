@@ -511,6 +511,19 @@ defmodule QPBX.Core do
   defdelegate totp_optional?(account), to: Accounts
   defdelegate enable_totp(account, secret, code), to: Accounts
   defdelegate verify_totp(account, code), to: Accounts
+  defdelegate two_factor?(account), to: Accounts
+
+  ## Passkeys and security keys (QPBX.Core.Passkeys)
+
+  alias QPBX.Core.Passkeys
+  defdelegate list_passkeys(account), to: Passkeys, as: :list
+  defdelegate passkeys?(account), to: Passkeys, as: :any?
+  defdelegate passkey_registration(account), to: Passkeys, as: :registration_options
+  defdelegate add_passkey(account, current, challenge, params, keep), to: Passkeys, as: :add
+  defdelegate enrol_passkey(account, challenge, params), to: Passkeys, as: :enrol
+  defdelegate passkey_sign_in(account), to: Passkeys, as: :authentication_options
+  defdelegate verify_passkey(account, challenge, params), to: Passkeys, as: :authenticate
+  defdelegate remove_passkey(account, id, current, keep), to: Passkeys, as: :remove
 
   @doc "True for text shaped like a recovery code (not a 6-digit code)."
   defdelegate recovery_code?(text), to: QPBX.Core.RecoveryCodes, as: :shaped?

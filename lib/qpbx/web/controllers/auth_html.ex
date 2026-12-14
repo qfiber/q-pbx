@@ -48,9 +48,20 @@ defmodule QPBX.Web.AuthHTML do
     <Layouts.auth flash={@flash} locale={@locale}>
       <.header>
         {gettext("Two-factor authentication")}
-        <:subtitle>{gettext("Enter the 6-digit code from your authenticator app.")}</:subtitle>
+        <:subtitle>
+          {if @passkey,
+            do: gettext("Use your passkey or security key, or enter a code."),
+            else: gettext("Enter the 6-digit code from your authenticator app.")}
+        </:subtitle>
       </.header>
       <p :if={@error} class="alert alert-error" role="alert">{@error}</p>
+      <.passkey_form
+        :if={@passkey}
+        mode="get"
+        options={@passkey}
+        action={~p"/2fa/passkey"}
+        label={gettext("Use a passkey")}
+      />
       <.form for={@form} action={~p"/2fa"} id="totp-form">
         <.input
           field={@form[:code]}
@@ -99,10 +110,56 @@ defmodule QPBX.Web.AuthHTML do
         />
         <.button variant="primary" class="w-full">{gettext("Turn on 2FA")}</.button>
       </.form>
+      <div class="divider text-xs text-muted">{gettext("or")}</div>
+      <p class="text-sm text-muted">
+        {gettext("Use a passkey instead: your phone, computer or a security key.")}
+      </p>
+      <.passkey_form
+        mode="create"
+        options={@passkey}
+        action={~p"/2fa/setup/passkey"}
+        label={gettext("Set up a passkey")}
+      />
       <.form :if={@can_skip?} for={%{}} action={~p"/2fa/skip"} id="totp-skip-form">
         <.button variant="ghost" class="w-full">{gettext("Not now")}</.button>
       </.form>
     </Layouts.auth>
+    """
+  end
+
+  attr :mode, :string, required: true, doc: "create (set one up) or get (sign in)"
+  attr :options, :map, required: true
+  attr :action, :string, required: true
+  attr :label, :string, required: true
+
+  # The browser asks the authenticator (`data-passkey` in app.js), fills the hidden fields and
+  # sends the form.
+  defp passkey_form(assigns) do
+    assigns =
+      assign(assigns,
+        fields:
+          if(assigns.mode == "create",
+            do: ~w(attestation client_data),
+            else: ~w(credential_id authenticator_data signature client_data)
+          )
+      )
+
+    ~H"""
+    <.form for={%{}} as={:passkey} action={@action} id={"passkey-#{@mode}-form"}>
+      <input :for={f <- @fields} type="hidden" name={"passkey[#{f}]"} value="" />
+      <p hidden data-passkey-error class="text-sm text-error mb-2">
+        {gettext("The passkey did not answer. Try again, or use another key.")}
+      </p>
+      <.button
+        type="button"
+        class="w-full"
+        id={"passkey-#{@mode}"}
+        data-passkey={@mode}
+        data-passkey-options={Jason.encode!(@options)}
+      >
+        <.icon name="hero-finger-print" class="size-4" /> {@label}
+      </.button>
+    </.form>
     """
   end
 

@@ -125,6 +125,44 @@ window.addEventListener("load", () => {
   })
 })
 
+// Passkeys: a button with data-passkey ("create" or "get") and its options (JSON, binary values
+// in base64url) asks the browser, puts the answer in its form's hidden fields and sends the form
+// (a plain POST, or the LiveView's phx-submit).
+const fromB64 = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0))
+const toB64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
+const withIds = (list) => list.map((c) => ({...c, id: fromB64(c.id)}))
+
+document.addEventListener("click", async (e) => {
+  const button = e.target.closest("[data-passkey]")
+  if (!button) return
+  e.preventDefault()
+  const form = button.closest("form")
+  if (!form.reportValidity()) return
+  const set = (name, buf) => { form.querySelector(`input[name$="[${name}]"]`).value = toB64(buf) }
+  const o = JSON.parse(button.dataset.passkeyOptions)
+  o.challenge = fromB64(o.challenge)
+  form.querySelector("[data-passkey-error]")?.setAttribute("hidden", "")
+  try {
+    if (button.dataset.passkey === "create") {
+      o.user.id = fromB64(o.user.id)
+      o.excludeCredentials = withIds(o.excludeCredentials)
+      const c = await navigator.credentials.create({publicKey: o})
+      set("attestation", c.response.attestationObject)
+      set("client_data", c.response.clientDataJSON)
+    } else {
+      o.allowCredentials = withIds(o.allowCredentials)
+      const c = await navigator.credentials.get({publicKey: o})
+      set("credential_id", c.rawId)
+      set("authenticator_data", c.response.authenticatorData)
+      set("signature", c.response.signature)
+      set("client_data", c.response.clientDataJSON)
+    }
+    form.requestSubmit()
+  } catch (_err) {
+    form.querySelector("[data-passkey-error]")?.removeAttribute("hidden")
+  }
+})
+
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,

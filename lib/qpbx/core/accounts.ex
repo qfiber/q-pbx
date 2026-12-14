@@ -177,9 +177,12 @@ defmodule QPBX.Core.Accounts do
 
   def totp_enabled?(%{totp_secret: secret}), do: is_binary(secret)
 
+  @doc "Whether the account has a second factor: the app's codes or a passkey."
+  def two_factor?(account), do: totp_enabled?(account) or QPBX.Core.Passkeys.any?(account)
+
   @doc "Platform admins and tenant admins must use 2FA; tenant users once they have enrolled."
   def requires_totp?(%PlatformAdmin{}), do: true
-  def requires_totp?(%User{} = user), do: admin?(user) or totp_enabled?(user)
+  def requires_totp?(%User{} = user), do: admin?(user) or two_factor?(user)
 
   @doc "Whether this account may skip 2FA enrolment (tenant users only)."
   def totp_optional?(%User{} = user), do: not admin?(user)
@@ -193,7 +196,7 @@ defmodule QPBX.Core.Accounts do
   """
   def enable_totp(account, secret, code) do
     cond do
-      totp_enabled?(Repo.reload!(account)) -> {:error, :already_enabled}
+      two_factor?(Repo.reload!(account)) -> {:error, :already_enabled}
       valid_code?(secret, code, nil) -> do_enable_totp(account, secret)
       true -> {:error, :invalid_code}
     end
@@ -211,11 +214,11 @@ defmodule QPBX.Core.Accounts do
 
   @doc """
   Checks a code and records its use, so the same code cannot be replayed. A recovery code
-  (`QPBX.Core.RecoveryCodes`) works in its place once.
+  (`QPBX.Core.RecoveryCodes`) works in its place once, also for an account with passkeys only.
   """
-  def verify_totp(%{totp_secret: secret} = account, code) when is_binary(secret) do
+  def verify_totp(%{totp_secret: secret} = account, code) do
     cond do
-      valid_code?(secret, code, account.totp_last_used_at) ->
+      is_binary(secret) and valid_code?(secret, code, account.totp_last_used_at) ->
         mark_code_used(account)
 
       is_binary(code) and RecoveryCodes.shaped?(code) ->
@@ -225,8 +228,6 @@ defmodule QPBX.Core.Accounts do
         {:error, :invalid_code}
     end
   end
-
-  def verify_totp(_, _), do: {:error, :invalid_code}
 
   # Written only if no other request used a code since this one read the account, so two
   # requests with the same code cannot both pass.

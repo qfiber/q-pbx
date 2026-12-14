@@ -354,8 +354,10 @@ defmodule QPBX.Web.Router do
 
     get "/2fa", TotpController, :show
     post "/2fa", TotpController, :verify
+    post "/2fa/passkey", TotpController, :passkey
     get "/2fa/setup", TotpController, :setup
     post "/2fa/setup", TotpController, :enable
+    post "/2fa/setup/passkey", TotpController, :enrol_passkey
     post "/2fa/skip", TotpController, :skip
     post "/2fa/recovery", TotpController, :recovered
 

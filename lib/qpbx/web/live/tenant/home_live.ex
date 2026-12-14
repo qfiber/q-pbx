@@ -148,14 +148,14 @@ defmodule QPBX.Web.Tenant.HomeLive do
         id="account-summary"
         class={[
           "inline-flex items-center gap-2 rounded-[6px] px-2.5 py-1 text-sm",
-          if(Core.totp_enabled?(@current_account),
+          if(Core.two_factor?(@current_account),
             do: "bg-ok-pale text-success",
             else: "bg-warm-pale text-warm-ink"
           )
         ]}
       >
         <.icon name="hero-shield-check" class="size-4" />
-        {if Core.totp_enabled?(@current_account),
+        {if Core.two_factor?(@current_account),
           do: gettext("Two-factor authentication is on."),
           else: gettext("Two-factor authentication is off.")}
       </.link>

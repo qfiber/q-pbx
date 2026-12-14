@@ -17,7 +17,7 @@ defmodule QPBX.Web.Api.ParityTest do
   @personal %{
     "account/account_live" =>
       ~w(revoke revoke_others save_profile save_password start_totp confirm_totp disable_totp
-         new_codes ask),
+         new_codes ask add_passkey remove_passkey),
     # A person's own bell and settings: an API key is not a person.
     "account/notifications_live" => ~w(read read_all save_settings)
   }

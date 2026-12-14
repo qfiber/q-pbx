@@ -277,6 +277,14 @@ if config_env() == :prod do
   # Links in notifications (acknowledge, the alert in the portal).
   config :qpbx, :portal_url, "https://#{host}"
 
+  # Passkeys belong to the base domain, so one works on the portal and on every company's own
+  # address; to the portal's host when it is outside the base domain.
+  base = System.fetch_env!("QPBX_SIP_BASE_DOMAIN")
+
+  config :qpbx,
+         :webauthn_rp_id,
+         if(host == base or String.ends_with?(host, "." <> base), do: base, else: host)
+
   # nginx terminates TLS and proxies to the app on localhost only.
   config :qpbx, QPBX.Web.Endpoint,
     url: [host: host, port: 443, scheme: "https"],

@@ -2,6 +2,23 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-14: Passkeys are a second factor, for the base domain, checked by `wax_`
+
+What: passkeys and security keys (WebAuthn, #64) are a second way through two-factor
+authentication beside the app's codes and the recovery codes; the password stays first. Either
+meets the admins' requirement; recovery codes come with the first second factor of either kind.
+The relying party is the base domain, so one passkey works on the portal and on every company's
+own address. `wax_` checks registrations and signatures; attestation "none" (no authenticator
+models allowed or refused); a signature count that does not go up is refused unless it stays 0.
+The browser part is a small script in `app.js` driven by data attributes (the CSP stays strict).
+Why: a passkey cannot be phished or typed into the wrong site, and phones and laptops have one
+already; keeping the password first changes no other sign-in rule (rate limits, lockouts,
+alerts). Rejected: passkeys instead of the password (a later step on the same parts, once
+people use them); the portal's host as relying party (a passkey per company address);
+asking for attestation (needs the FIDO metadata service, outside calls, and refuses keys for no
+gain here); writing the WebAuthn checks ourselves (CBOR, COSE and the signature formats are
+where mistakes hide).
+
 ## 2026-12-14: A number's carrier address: worked out, given by API, CSV and the event
 
 What: a company number's address for carriers keeping addresses by number (E911, E112, #62) is

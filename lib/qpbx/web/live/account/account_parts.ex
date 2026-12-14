@@ -1,7 +1,8 @@
 defmodule QPBX.Web.Account.AccountParts do
   @moduledoc """
   Pieces of the "My account" page (`QPBX.Web.Account.AccountLive`): the two-factor section
-  (authenticator app, recovery codes, turning it off). Its events go to the page.
+  (authenticator app, passkeys and security keys, recovery codes, turning the app off). Its events
+  go to the page.
   """
   use QPBX.Web, :html
   alias QPBX.Core
@@ -14,6 +15,8 @@ defmodule QPBX.Web.Account.AccountParts do
   attr :codes, :list, required: true, doc: "new recovery codes to show once, or nil"
   attr :check_form, :any, required: true
   attr :current_account, :map, required: true
+  attr :passkeys, :list, required: true
+  attr :passkey_options, :map, default: nil, doc: "options to add a passkey, while adding one"
 
   @doc "The two-factor authentication section."
   # sobelow_skip ["XSS.Raw"]
@@ -30,9 +33,11 @@ defmodule QPBX.Web.Account.AccountParts do
               <div>
                 <p class="font-medium">{gettext("Authenticator app")}</p>
                 <p class="text-sm text-muted">
-                  {if @totp_on,
-                    do: gettext("A 6-digit code from your phone at every sign-in."),
-                    else: gettext("Off: your password alone signs you in.")}
+                  {cond do
+                    @totp_on -> gettext("A 6-digit code from your phone at every sign-in.")
+                    @passkeys != [] -> gettext("Off: you sign in with a passkey.")
+                    true -> gettext("Off: your password alone signs you in.")
+                  end}
                 </p>
               </div>
             </div>
@@ -87,8 +92,15 @@ defmodule QPBX.Web.Account.AccountParts do
           </div>
         </div>
 
+        <.passkeys
+          passkeys={@passkeys}
+          options={@passkey_options}
+          confirm={@confirm}
+          check_form={@check_form}
+        />
+
         <%!-- Recovery codes --%>
-        <div :if={@totp_on} class="p-4 space-y-3">
+        <div :if={@totp_on or @passkeys != []} class="p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
               <.icon name="hero-key" class="size-5 text-muted shrink-0" />
@@ -153,15 +165,17 @@ defmodule QPBX.Web.Account.AccountParts do
           </div>
         </div>
 
-        <%!-- Off: tenant users only --%>
-        <div :if={@totp_on and @optional} class="p-4 space-y-3">
+        <%!-- The app off: tenant users, or anyone keeping a passkey --%>
+        <div :if={@totp_on and (@optional or @passkeys != [])} class="p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
               <.icon name="hero-no-symbol" class="size-5 text-muted shrink-0" />
               <div>
-                <p class="font-medium">{gettext("Turn off two-factor authentication")}</p>
+                <p class="font-medium">{gettext("Turn off the authenticator app")}</p>
                 <p class="text-sm text-muted">
-                  {gettext("Your password alone will sign you in.")}
+                  {if @passkeys != [],
+                    do: gettext("You will sign in with a passkey."),
+                    else: gettext("Your password alone will sign you in.")}
                 </p>
               </div>
             </div>
@@ -203,6 +217,132 @@ defmodule QPBX.Web.Account.AccountParts do
         </div>
       </div>
     </.section>
+    """
+  end
+
+  attr :passkeys, :list, required: true
+  attr :options, :map, required: true
+  attr :confirm, :string, required: true
+  attr :check_form, :any, required: true
+
+  # The passkeys row: the list, adding one (the browser asks the authenticator, `data-passkey`
+  # in app.js fills the hidden fields and sends the form) and removing one.
+  defp passkeys(assigns) do
+    ~H"""
+    <div class="p-4 space-y-3" id="passkeys">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <.icon name="hero-finger-print" class="size-5 text-muted shrink-0" />
+          <div>
+            <p class="font-medium">{gettext("Passkeys and security keys")}</p>
+            <p class="text-sm text-muted">
+              {gettext(
+                "Your phone, computer or a security key confirms it is you, instead of a code."
+              )}
+            </p>
+          </div>
+        </div>
+        <.button
+          :if={@confirm != "add_passkey"}
+          phx-click="ask"
+          phx-value-for="add_passkey"
+          id="add-passkey-button"
+          class="btn-sm"
+        >
+          {gettext("Add")}
+        </.button>
+      </div>
+
+      <ul :if={@passkeys != []} class="divide-y divide-base-300" id="passkey-list">
+        <li :for={p <- @passkeys} id={"passkey-#{p.id}"} class="py-2 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-sm font-medium truncate">{p.name}</p>
+              <p class="text-xs text-muted">
+                {gettext("Added %{date}", date: local_time(p.inserted_at, nil, "%Y-%m-%d"))} · {if p.last_used_at,
+                  do: gettext("last used %{date}", date: local_time(p.last_used_at, nil, "%Y-%m-%d")),
+                  else: gettext("not used yet")}
+              </p>
+            </div>
+            <.button
+              :if={@confirm != "remove_passkey:" <> p.id}
+              phx-click="ask"
+              phx-value-for={"remove_passkey:" <> p.id}
+              class="btn-sm btn-ghost text-error"
+            >
+              {gettext("Remove")}
+            </.button>
+          </div>
+          <.form
+            :if={@confirm == "remove_passkey:" <> p.id}
+            for={@check_form}
+            id="remove-passkey-form"
+            phx-submit="remove_passkey"
+            class="flex flex-wrap items-end gap-2"
+          >
+            <input type="hidden" name="check[id]" value={p.id} />
+            <div class="w-full sm:w-72">
+              <.input
+                field={@check_form[:current_password]}
+                id="remove_passkey_password"
+                type="password"
+                label={gettext("Current password")}
+                autocomplete="current-password"
+                value=""
+                required
+              />
+            </div>
+            <.button id="remove-passkey" class="btn-sm mb-2 btn-error">{gettext("Remove")}</.button>
+            <.button type="button" phx-click="cancel" class="btn-sm mb-2">
+              {gettext("Cancel")}
+            </.button>
+          </.form>
+        </li>
+      </ul>
+
+      <.form
+        :if={@confirm == "add_passkey" and @options}
+        for={@check_form}
+        id="add-passkey-form"
+        phx-submit="add_passkey"
+      >
+        <div class="grid sm:grid-cols-2 gap-x-4">
+          <.input
+            field={@check_form[:name]}
+            label={gettext("Name (which phone, computer or key)")}
+            maxlength="60"
+            required
+          />
+          <.input
+            field={@check_form[:current_password]}
+            id="add_passkey_password"
+            type="password"
+            label={gettext("Current password")}
+            autocomplete="current-password"
+            value=""
+            required
+          />
+        </div>
+        <input type="hidden" name="check[attestation]" value="" />
+        <input type="hidden" name="check[client_data]" value="" />
+        <p hidden data-passkey-error class="text-sm text-error mb-2">
+          {gettext("No passkey was made. Try again, or use another key.")}
+        </p>
+        <div class="flex gap-2">
+          <.button
+            type="button"
+            variant="primary"
+            class="btn-sm"
+            id="passkey-create"
+            data-passkey="create"
+            data-passkey-options={Jason.encode!(@options)}
+          >
+            {gettext("Continue")}
+          </.button>
+          <.button type="button" phx-click="cancel" class="btn-sm">{gettext("Cancel")}</.button>
+        </div>
+      </.form>
+    </div>
     """
   end
 

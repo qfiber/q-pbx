@@ -25,7 +25,7 @@ defmodule QPBX.Web.Auth do
     conn = restart(conn, account)
 
     cond do
-      Core.totp_enabled?(account) ->
+      Core.two_factor?(account) ->
         conn |> put_pending(account) |> redirect(to: ~p"/2fa")
 
       Core.requires_totp?(account) ->
@@ -47,7 +47,7 @@ defmodule QPBX.Web.Auth do
 
   @doc """
   Starts the account's session and writes the audit entry `account.login` (IP, browser and
-  `method`, the second step used: `"totp"`, `"recovery"` or `"none"`).
+  `method`, the second step used: `"totp"`, `"passkey"`, `"recovery"` or `"none"`).
   """
   def log_in(conn, account, method \\ "none") do
     meta = %{ip: IP.to_string(conn.remote_ip), user_agent: user_agent(conn)}

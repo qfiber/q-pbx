@@ -1,8 +1,8 @@
 defmodule QPBX.Web.Account.AccountLive do
   @moduledoc """
   My account (`/app/account`, `/platform/account`), for everyone signed in: name and language,
-  password, two-factor authentication (a new phone, on, off where allowed), recovery codes, and
-  the sessions. Credential changes ask for the current password and sign out the other
+  password, two-factor authentication (a new phone, on, off where allowed), passkeys and security
+  keys, recovery codes, and the sessions. Credential changes ask for the current password and sign out the other
   sessions. A forgotten password is not reset here: an admin sends a setup link.
   """
   use QPBX.Web, :live_view
@@ -19,8 +19,13 @@ defmodule QPBX.Web.Account.AccountLive do
      |> load()}
   end
 
-  defp load(socket),
-    do: assign(socket, sessions: Core.list_my_sessions(socket.assigns.current_scope))
+  defp load(socket) do
+    assign(socket,
+      sessions: Core.list_my_sessions(socket.assigns.current_scope),
+      passkeys: Core.list_passkeys(socket.assigns.current_account),
+      passkey: nil
+    )
+  end
 
   defp forms(socket) do
     a = socket.assigns.current_account
@@ -91,8 +96,18 @@ defmodule QPBX.Web.Account.AccountLive do
        )}
 
   # An action that needs the current password: its small form opens in its row.
-  def handle_event("ask", %{"for" => what}, socket) when what in ["new_codes", "disable"],
-    do: {:noreply, assign(socket, confirm: what, totp: nil, check_form: to_form(%{}, as: :check))}
+  def handle_event("ask", %{"for" => "add_passkey"}, socket) do
+    socket = assign(socket, passkey: Core.passkey_registration(socket.assigns.current_account))
+
+    {:noreply,
+     assign(socket, confirm: "add_passkey", totp: nil, check_form: to_form(%{}, as: :check))}
+  end
+
+  def handle_event("ask", %{"for" => what}, socket)
+      when what in ["new_codes", "disable"] or
+             (byte_size(what) > 15 and binary_part(what, 0, 15) == "remove_passkey:"),
+      do:
+        {:noreply, assign(socket, confirm: what, totp: nil, check_form: to_form(%{}, as: :check))}
 
   def handle_event("cancel", _params, socket),
     do: {:noreply, assign(socket, totp: nil, confirm: nil, check_form: to_form(%{}, as: :check))}
@@ -150,6 +165,48 @@ defmodule QPBX.Web.Account.AccountLive do
     end
   end
 
+  ## Passkeys
+
+  def handle_event("add_passkey", %{"check" => c}, socket) do
+    a = socket.assigns.current_account
+    {challenge, _} = socket.assigns.passkey || {nil, nil}
+    params = Map.take(c, ["attestation", "client_data", "name"])
+
+    case challenge &&
+           Core.add_passkey(a, c["current_password"] || "", challenge, params, keep(socket)) do
+      {:ok, a, codes} ->
+        {:noreply,
+         socket
+         |> assign(current_account: a, codes: codes, confirm: nil)
+         |> put_flash(:info, gettext("Passkey added. Your other sessions were signed out."))
+         |> load()}
+
+      # A new challenge each try: the browser's answer is good for one only.
+      error ->
+        why = with({:error, why} <- error, do: why)
+
+        {:noreply,
+         socket
+         |> assign(passkey: Core.passkey_registration(a), check_form: failed(c, why))}
+    end
+  end
+
+  def handle_event("remove_passkey", %{"check" => c}, socket) do
+    a = socket.assigns.current_account
+
+    case Core.remove_passkey(a, c["id"] || "", c["current_password"] || "", keep(socket)) do
+      {:ok, a} ->
+        {:noreply,
+         socket
+         |> assign(current_account: a, codes: nil, confirm: nil)
+         |> put_flash(:info, gettext("Passkey removed."))
+         |> load()}
+
+      {:error, why} ->
+        {:noreply, assign(socket, check_form: failed(c, why))}
+    end
+  end
+
   ## Sessions
 
   def handle_event("revoke", %{"id" => id}, socket) do
@@ -175,10 +232,11 @@ defmodule QPBX.Web.Account.AccountLive do
         :password -> [current_password: {gettext("is not correct"), []}]
         :code -> [code: {gettext("is not valid; try the next one"), []}]
         :required -> [current_password: {gettext("administrators must keep 2FA on"), []}]
+        :invalid -> [name: {gettext("the passkey was not accepted; try again"), []}]
         _ -> [current_password: {gettext("could not be changed"), []}]
       end
 
-    to_form(%{"code" => c["code"], "current_password" => ""},
+    to_form(%{"code" => c["code"], "name" => c["name"], "current_password" => ""},
       as: :check,
       errors: errors,
       action: :validate
@@ -265,6 +323,8 @@ defmodule QPBX.Web.Account.AccountLive do
           codes={@codes}
           check_form={@check_form}
           current_account={@current_account}
+          passkeys={@passkeys}
+          passkey_options={@passkey && elem(@passkey, 1)}
         />
       </section>
 

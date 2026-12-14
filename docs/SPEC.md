@@ -560,7 +560,7 @@ Toll fraud is the biggest financial risk for a hosted PBX, so spend limits and d
 **Credentials and data**
 
 - SIP passwords generated (at least 20 characters), never shown again after creation; per-device credentials.
-- Portal: Argon2 password hashing, TOTP 2FA (required for platform admins), session expiry, audit log of every admin change.
+- Portal: Argon2 password hashing, 2FA by TOTP or a passkey or security key (WebAuthn; added 2026-12-14, #64) (required for platform admins), session expiry, audit log of every admin change.
 - API keys hashed at rest, scoped, expirable, shown once.
 - TLS for SIP and HTTPS everywhere; SRTP for the mobile app and supported phones.
 - Secrets (carrier passwords, CRM tokens) encrypted with Cloak and a key outside the database.

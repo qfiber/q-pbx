@@ -194,7 +194,7 @@ defmodule QPBX.Web.Tenant.UsersLive do
         </:col>
         <:action :let={u}>
           <.link
-            :if={Core.totp_enabled?(u)}
+            :if={Core.two_factor?(u)}
             phx-click="reset_2fa"
             phx-value-id={u.id}
             id={"reset-2fa-#{u.id}"}

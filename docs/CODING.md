@@ -169,7 +169,8 @@ here in the same change.
 (`tenant_fixture`, `user_fixture`, `platform_admin_fixture`, `api_key_fixture` and
 `api_token_fixture`, `totp_enabled`, `totp_code`, `live_call_fixture` and `end_live_call` for a
 call in progress), fakes for the firewall helper, push,
-fax conversion and certificates.
+fax conversion and certificates; `QPBX.FakeAuthenticator`, a passkey in software (answers
+Core's WebAuthn options as a browser would).
 
 **Lab and CI scripts**: Python `lab/lib/qpbx_lab.py` (`LAB`, `RUN`, `check` and `results`,
 `ssh_to`, `run`, `app`, `sipua`, `recorded_call` (what a phone hears, recorded on the server), `audio_samples` and `find_clip` (a recording found in call audio), `https_receiver` (the lab HTTPS receiver on the backup VM), `insecure_tls`, `point_lab_names_at` for `*.pbx.lab.test`

@@ -75,6 +75,7 @@ defmodule QPBX.MixProject do
       {:oban, "~> 2.19"},
       {:argon2_elixir, "~> 4.1"},
       {:nimble_totp, "~> 1.0"},
+      {:wax_, "~> 0.7"},
       {:eqrcode, "~> 0.2"},
       {:gen_smtp, "~> 1.2"},
       {:tz, "~> 0.28"},

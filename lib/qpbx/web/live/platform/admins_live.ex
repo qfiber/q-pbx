@@ -105,12 +105,12 @@ defmodule QPBX.Web.Platform.AdminsLive do
           </div>
         </:col>
         <:col :let={a} label={gettext("Two-factor")}>
-          <.chip :if={Core.totp_enabled?(a)} tone={:ok}>{gettext("On")}</.chip>
-          <.chip :if={!Core.totp_enabled?(a)} tone={:warm}>{gettext("Not set up yet")}</.chip>
+          <.chip :if={Core.two_factor?(a)} tone={:ok}>{gettext("On")}</.chip>
+          <.chip :if={!Core.two_factor?(a)} tone={:warm}>{gettext("Not set up yet")}</.chip>
         </:col>
         <:action :let={a}>
           <.link
-            :if={Core.totp_enabled?(a)}
+            :if={Core.two_factor?(a)}
             phx-click="reset_2fa"
             phx-value-id={a.id}
             id={"reset-2fa-#{a.id}"}
