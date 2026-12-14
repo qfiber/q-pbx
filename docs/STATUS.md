@@ -1801,6 +1801,14 @@ Kamailio gets its real config.
   extension's, else the default (`Core.device_location/1`, used by E-3 and E-4). Audited;
   `LocationChanged` and the webhook `location.changed`. Lab: `locations.py` 5/5 (office, home,
   branch with real registrations), `phase2-calls.py` 33/33.
+- E-3 done 2026-12-14 (#61): an emergency call carries the caller's location (NG911, NG112).
+  Each trunk says how: not sent (the default), sent with the call, or kept by the carrier for
+  each number (E-4). Sent with the call, the INVITE is multipart: the SDP and a PIDF-LO (the
+  civic address and the point, the call-back number as the caller), pointed at by a
+  `Geolocation` header with `Geolocation-Routing: yes`. Unit tests check it against the
+  schemas (`test/support/pidf_lo/`); in the lab a test carrier got a real one, valid, and a
+  trunk set to send none sent plain SDP (`lab/done-when/emergency-location.py`, 9/9). Not on
+  the calls FreeSWITCH places while the app is down.
 - E-6 done 2026-12-14 (#60): warnings for what could stop emergency calls. Platform admins see,
   on top of the dashboard and in the numbering page's emergency routes, a country companies are
   in with no emergency route and a route whose trunk is switched off, deleted or down (the trunk
@@ -1932,7 +1940,7 @@ E-4, E-7. Each issue says what done means.
 | E-2 | Locations (civic address, coordinates, call-back number) for devices, extensions and the company; by office network; "where I am now" | #58 |
 | E-5 | The company told of an emergency call (alert, push, webhook, a phone rung that may listen); done 2026-12-13 | #59 |
 | E-6 | Warnings for platform and company admins; done 2026-12-14 (the location ones with E-3, E-4) | #60 |
-| E-3 | The location sent with the call (PIDF-LO, NG911, NG112), per trunk | #61 |
+| E-3 | The location sent with the call (PIDF-LO, NG911, NG112), per trunk; done 2026-12-14 | #61 |
 | E-4 | Addresses the carrier keeps by number (E911, E112): CSV, API, `location.changed` | #62 |
 | E-7 | Lab check `emergency.py` | #63 |
 

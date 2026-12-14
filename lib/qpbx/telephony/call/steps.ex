@@ -22,7 +22,7 @@ defmodule QPBX.Telephony.Call.Steps do
     VoicemailFlow
   }
 
-  alias QPBX.Telephony.Call.{Events, FaxCall, Features, Recorder, Trail}
+  alias QPBX.Telephony.Call.{EmergencyLocation, Events, FaxCall, Features, Recorder, Trail}
   alias QPBX.Telephony.ESL.Connection
   alias QPBX.Telephony.Router.Helpers
   import QPBX.Telephony.Call.Lamps, only: [lamp: 6]
@@ -201,7 +201,11 @@ defmodule QPBX.Telephony.Call.Steps do
 
     case admit_outbound(meta, s) do
       {:ok, left, s} ->
-        action |> limit_duration(left) |> announce(meta, s) |> dial(s)
+        action
+        |> limit_duration(left)
+        |> announce(meta, s)
+        |> EmergencyLocation.put(meta, s)
+        |> dial(s)
 
       {:reject, cause, s} ->
         run(%{op: :reject, cause: cause}, s)

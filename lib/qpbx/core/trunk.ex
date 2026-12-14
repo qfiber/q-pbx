@@ -14,6 +14,9 @@ defmodule QPBX.Core.Trunk do
   # tenant_numbers: the trunk may present the tenant's numbers, even ones held at another
   # carrier; own_number: the carrier allows only its own number (default_caller_id).
   @caller_id_modes ~w(tenant_numbers own_number)
+  # How emergency calls carry the caller's location (#61): none; with_call, a PIDF-LO by value
+  # (NG911, NG112); by_number, the carrier keeps an address per number (E911, E112; #62).
+  @emergency_locations ~w(none with_call by_number)
 
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :binary_id
@@ -32,6 +35,7 @@ defmodule QPBX.Core.Trunk do
     field :caller_id_mode, :string, default: "tenant_numbers"
     field :default_caller_id, :string
     field :enabled, :boolean, default: true
+    field :emergency_location, :string, default: "none"
     has_many :addresses, TrunkAddress, on_replace: :delete, preload_order: [asc: :priority]
     timestamps(type: :utc_datetime)
   end
@@ -40,11 +44,12 @@ defmodule QPBX.Core.Trunk do
   def fax_modes, do: @fax_modes
   def auth_modes, do: @auth_modes
   def caller_id_modes, do: @caller_id_modes
+  def emergency_locations, do: @emergency_locations
 
   def changeset(trunk, attrs) do
     trunk
     |> cast(attrs, ~w(name auth_mode username password codecs fax_mode ecm max_channels
-                      caller_id_mode default_caller_id enabled)a)
+                      caller_id_mode default_caller_id enabled emergency_location)a)
     |> validate_required([:name, :auth_mode])
     |> validate_length(:name, max: 100)
     |> validate_inclusion(:auth_mode, @auth_modes)
@@ -52,6 +57,7 @@ defmodule QPBX.Core.Trunk do
     |> validate_length(:codecs, min: 1)
     |> validate_inclusion(:fax_mode, @fax_modes)
     |> validate_inclusion(:caller_id_mode, @caller_id_modes)
+    |> validate_inclusion(:emergency_location, @emergency_locations)
     |> validate_number(:max_channels, greater_than: 0)
     |> E164.validate(:default_caller_id)
     |> require_when(:auth_mode, "registration", [:username, :password])

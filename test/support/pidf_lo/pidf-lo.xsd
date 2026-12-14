@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Q-PBX: brings the PIDF-LO schemas together for xmllint (QPBX.Telephony.PidfLoTest).
+     pidf.xsd from RFC 3863; data-model.xsd and common-schema.xsd (RFC 4479), geopriv10.xsd and
+     basicPolicy.xsd (RFC 4119), civicAddr.xsd (RFC 5139) from IANA's XML registry; xml.xsd from
+     the W3C. Each one's xml.xsd import points at the local copy. GML (the point) is not
+     checked here: location-info takes other namespaces laxly. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="urn:x-qpbx:pidf-lo-test" elementFormDefault="qualified">
+  <xs:import namespace="urn:ietf:params:xml:ns:pidf" schemaLocation="pidf.xsd"/>
+  <xs:import namespace="urn:ietf:params:xml:ns:pidf:data-model" schemaLocation="data-model.xsd"/>
+  <xs:import namespace="urn:ietf:params:xml:ns:pidf:geopriv10" schemaLocation="geopriv10.xsd"/>
+  <xs:import namespace="urn:ietf:params:xml:ns:pidf:geopriv10:basicPolicy" schemaLocation="basicPolicy.xsd"/>
+  <xs:import namespace="urn:ietf:params:xml:ns:pidf:geopriv10:civicAddr" schemaLocation="civicAddr.xsd"/>
+</xs:schema>

@@ -168,7 +168,9 @@ class Endpoint(threading.Thread):
             self.reply(msg, addr, 200, "OK", f"Contact: <sip:{self.name}@{self.ip}:{self.port}>\r\n", sdp(self.ip, self.rtp.getsockname()[1]))
             return
         self.seen.append({"ruri": msg.split(" ")[1], "from": hdr(msg, "From"), "headers": [ln for ln in msg.split("\r\n") if ln.startswith("X-")],
-                          "pai": hdr(msg, "P-Asserted-Identity")})
+                          "pai": hdr(msg, "P-Asserted-Identity"), "geolocation": hdr(msg, "Geolocation"),
+                          "geolocation_routing": hdr(msg, "Geolocation-Routing"), "content_type": hdr(msg, "Content-Type"),
+                          "body": msg.partition("\r\n\r\n")[2]})
         self.reply(msg, addr, 100, "Trying")
         if self.mode == "busy":
             self.reply(msg, addr, 486, "Busy Here")

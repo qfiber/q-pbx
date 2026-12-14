@@ -275,6 +275,19 @@ defmodule QPBX.Web.Platform.TrunksLive do
               />
             </div>
           </.section>
+
+          <.section title={gettext("Emergency calls")} icon="hero-lifebuoy">
+            <.input
+              field={@form[:emergency_location]}
+              type="select"
+              label={gettext("The caller's location")}
+              options={[
+                {gettext("Not sent"), "none"},
+                {gettext("Sent with the call (PIDF-LO, NG911 and NG112)"), "with_call"},
+                {gettext("Kept by the carrier for each number (E911, E112)"), "by_number"}
+              ]}
+            />
+          </.section>
         </div>
         <.form_actions>
           <.button variant="primary">{gettext("Save")}</.button>

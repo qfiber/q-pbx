@@ -487,6 +487,7 @@ defmodule QPBX.Web.TelephonyPagesTest do
           auth_mode: "registration",
           username: "acct",
           password: "carrier-secret",
+          emergency_location: "with_call",
           addresses: %{
             "0" => %{host: "192.0.2.71"},
             "1" => %{host: "sip.partner.example", priority: 2}
@@ -498,6 +499,7 @@ defmodule QPBX.Web.TelephonyPagesTest do
       platform = Core.scope_for(platform_admin_fixture())
       [trunk] = Core.list_trunks(platform)
       assert Enum.map(trunk.addresses, & &1.host) == ["192.0.2.71", "sip.partner.example"]
+      assert trunk.emergency_location == "with_call"
 
       {:ok, view, html} = live(conn, ~p"/platform/trunks/#{trunk.id}")
       refute html =~ "carrier-secret"

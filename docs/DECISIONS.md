@@ -2,6 +2,21 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-14: The location with an emergency call: set on the caller's channel per try
+
+What: a trunk's `emergency_location` (`none` by default, `with_call`, `by_number`) decides
+whether its emergency calls carry a PIDF-LO. Before each trunk is tried, call control sets
+FreeSWITCH's `sip_multipart` on the caller's channel (copied to the carrier's leg) or clears it,
+and puts the `Geolocation` headers in that try's dial string. The part uses FreeSWITCH's `~`
+form to carry its own `Content-ID`. Civic address and point go in two `<dm:device>` elements
+(RFC 5491 rule 2).
+Why: the XML cannot go in a dial string (commas, quotes); each try is its own bridge, so the
+channel can be set per trunk; clearing it also stops a multipart a phone sent from reaching a
+carrier. `none` by default: a carrier that does not expect a multipart INVITE may refuse it, and
+an emergency call that fails is worse than one without a location. Rejected: Kamailio adding
+the body (call control already knows the caller and the location); a compound location in one
+`location-info` (RFC 5491 advises against it).
+
 ## 2026-12-14: Emergency warnings: worked out when shown, one health check, a critical alert
 
 What: the warnings that emergency calls may not go out (#60) are worked out each time a page or

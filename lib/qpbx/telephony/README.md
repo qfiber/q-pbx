@@ -212,7 +212,16 @@ else the company's first; a carrier that allows only its own number gets the com
 refused, the call again at once with its own. For an hour after it, a call from outside to the
 number it showed rings the extension that made it first, past its do not disturb, forwarding and
 call waiting, then the number's own route (`EmergencyCallbacks`, table `emergency_callbacks`;
-step `emergency_callback` on the call's path); while the app is down, see step 2. Carrier to a
+step `emergency_callback` on the call's path); while the app is down, see step 2. The caller's
+location (#61): through a trunk set to `with_call`, before each try `Call.EmergencyLocation`
+sets `sip_multipart` on the caller's channel to a PIDF-LO (`PidfLo`: the location
+`Core.login_location/2` gives, civic and point each in a `<dm:device>`, method `Wiremap` for
+an office network else `Manual`, the entity the call-back number) with its `Content-ID`, and
+adds `Geolocation: <cid:...>` and `Geolocation-Routing: yes` to the leg; FreeSWITCH copies the
+part to the carrier's leg and sends a multipart INVITE. Any other trunk, or a caller with no
+known location: `sip_multipart` unset (not even a multipart the phone sent). Not on the calls
+FreeSWITCH places while the app is down. FreeSWITCH's per-part `Content-Length` also counts the
+`Content-ID` line (MIME parts are split by their boundaries). Carrier to a
 number: the DID in any form (E.164, without +, national), backup numbers as their main
 number, a tenant's own trunk only for its numbers; destination extension or an outside number
 (shown with the called number); the caller shown nationally.

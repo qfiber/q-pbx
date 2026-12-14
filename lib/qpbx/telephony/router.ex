@@ -387,8 +387,10 @@ defmodule QPBX.Telephony.Router do
       dial: carrier_leg(vars, trunk, number),
       timeout: 60,
       trunk_call: meta,
-      # Its trunk's own settings (a fax's T.38 mode and ECM).
+      # Its trunk's own settings (a fax's T.38 mode and ECM; the caller's location on an
+      # emergency call).
       trunk_id: trunk.id,
+      emergency_location: Map.get(trunk, :emergency_location, "none"),
       busy: reject("USER_BUSY"),
       no_answer: reject("NO_ANSWER"),
       failed: trunk_dial(rest, cid, last, meta)

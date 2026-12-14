@@ -110,6 +110,63 @@ defmodule QPBX.Telephony.ESLTest do
       send_frame(fs, "Content-Type: api/response\nContent-Length: 3\n\n+OK")
     end
 
+    test "an emergency call carries the caller's location as a PIDF-LO when its trunk says so (#61)",
+         %{fs: fs, tenant: t} do
+      p = Core.scope_for(platform_admin_fixture())
+      scope = Core.scope_for(user_fixture(t, "tenant_admin"))
+
+      {:ok, trunk} =
+        Core.create_trunk(
+          p,
+          %{
+            name: "NG",
+            auth_mode: "ip",
+            addresses: [%{host: "192.0.2.70"}],
+            emergency_location: "with_call"
+          },
+          @actor
+        )
+
+      {:ok, _} = Core.create_emergency_route(p, %{number: "100", trunk_id: trunk.id}, @actor)
+
+      {:ok, _} =
+        Core.create_location(
+          scope,
+          %{name: "HQ", country: "IL", city: "Haifa", street: "Herzl", is_default: true},
+          @actor
+        )
+
+      Cache.clear()
+
+      device = %{
+        "variable_sip_h_X-QPBX-Source" => "device",
+        "variable_sip_h_X-QPBX-Tenant" => t.id,
+        "variable_sip_h_X-QPBX-Auth-User" => "101-desk",
+        "Caller-Destination-Number" => "100"
+      }
+
+      park(fs, "em-1", device)
+      assert %{app: "set", arg: "sip_multipart=" <> part} = recv_sendmsg(fs, "em-1")
+      assert %{app: "set", arg: "call_timeout=60"} = recv_sendmsg(fs, "em-1")
+      assert %{app: "bridge", arg: dial} = recv_sendmsg(fs, "em-1")
+
+      assert "application/pidf+xml:~Content-ID: <location-em-1@qpbx>\r\n\r\n<?xml" <> _ = part
+      assert part =~ "<ca:A3>Haifa</ca:A3><ca:RD>Herzl</ca:RD>" and part =~ "<ca:NAM>HQ</ca:NAM>"
+      # No number to call back: the caller is the call itself, never the emergency number.
+      assert part =~ ~s(entity="urn:uuid:em-1")
+      assert dial =~ "sip_h_Geolocation=<cid:location-em-1@qpbx>"
+      assert dial =~ "sip_h_Geolocation-Routing=yes" and dial =~ "sofia/qpbx/100@192.0.2.70"
+
+      # Set to send none: the part cleared (even one the phone sent), no headers.
+      {:ok, _} = Core.update_trunk(p, trunk, %{emergency_location: "none"}, @actor)
+      Cache.clear()
+      park(fs, "em-2", device)
+      assert %{app: "unset", arg: "sip_multipart"} = recv_sendmsg(fs, "em-2")
+      assert %{app: "set", arg: "call_timeout=60"} = recv_sendmsg(fs, "em-2")
+      assert %{app: "bridge", arg: dial} = recv_sendmsg(fs, "em-2")
+      refute dial =~ "Geolocation"
+    end
+
     test "a queue: the caller waits with music; offered to agents in turn (longest idle); answered, then abandoned and overflow",
          %{fs: fs, tenant: t} do
       start_supervised!(QPBX.Telephony.Queues)
