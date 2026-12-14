@@ -1801,6 +1801,13 @@ Kamailio gets its real config.
   extension's, else the default (`Core.device_location/1`, used by E-3 and E-4). Audited;
   `LocationChanged` and the webhook `location.changed`. Lab: `locations.py` 5/5 (office, home,
   branch with real registrations), `phase2-calls.py` 33/33.
+- Phase E (emergency calls, #55) done 2026-12-14 with E-7 (#63): `lab/done-when/emergency.py`
+  runs E-1 to E-6 with real calls in one go, 18/18 on the lab server: two companies in two
+  countries (Israel's 100 through a carrier sending the location, the US's 911 through one keeping
+  addresses by number), each showing its company's number, another country's emergency number
+  not taken as one; the location found by the office network and carried as a PIDF-LO (HQ's,
+  then Branch's from a phone on its network); 102 rung, `call.emergency` and the alert; the
+  call-back ringing the caller; a call with the app stopped; the warnings.
 - E-4 done 2026-12-14 (#62): each company number's carrier address for emergency calls (E911,
   E112): the location whose call-back number it is, else the company's default. The operator
   gets it from `GET /v1/numbers/locations` and `/v1/numbers/:id/location` (a platform key: every
@@ -1937,10 +1944,12 @@ Open work is tracked on GitHub: issues, milestones and the project board
   stopped without a word); the source install guide lists every tool it needs.
 - Later: the DHCP option 66 test of zero touch (#15, by someone with a router that sends it), the spec's later additions (#22).
 
-## Phase E task breakdown: emergency calls (approved 2026-12-13)
+## Phase E task breakdown: emergency calls (approved 2026-12-13, done 2026-12-14)
 
 From #55, milestone "Emergency calls" (DECISIONS 2026-12-13). Order: E-1, E-2, E-5, E-6, E-3,
-E-4, E-7. Each issue says what done means.
+E-4, E-7. Each issue says what done means. Done: `lab/done-when/emergency.py` 18/18 on the lab
+server (two countries, the caller ID, the call-back, the app stopped, locations by network, the
+notification, the PIDF-LO captured, the warnings).
 
 | # | Task | Issue |
 | --- | --- | --- |
@@ -1950,7 +1959,7 @@ E-4, E-7. Each issue says what done means.
 | E-6 | Warnings for platform and company admins; done 2026-12-14 (the location ones with E-3, E-4) | #60 |
 | E-3 | The location sent with the call (PIDF-LO, NG911, NG112), per trunk; done 2026-12-14 | #61 |
 | E-4 | Addresses the carrier keeps by number (E911, E112): CSV, API, `location.changed`; done 2026-12-14 | #62 |
-| E-7 | Lab check `emergency.py` | #63 |
+| E-7 | Lab check `emergency.py`; done 2026-12-14, 18/18 | #63 |
 
 ## Phase 5 task breakdown (approved 2026-12-04)
 
