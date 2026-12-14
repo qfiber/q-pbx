@@ -3,6 +3,7 @@ defmodule QPBX.Web.Health.Checks do
   One function per component. Each returns `{status, detail}` with status `:ok`, `:warning`,
   `:error` or `:not_configured`, and must finish quickly (the runner also enforces a timeout).
   """
+  alias QPBX.Web.EmergencyWarnings
   import Ecto.Query
 
   @doc "PostgreSQL answers a trivial query."
@@ -279,6 +280,25 @@ defmodule QPBX.Web.Health.Checks do
 
       view ->
         trunks_down(view, for({_, %{up: false} = t} <- view, do: "#{t.name}: #{t.reason}"))
+    end
+  end
+
+  @doc """
+  Emergency calls (#60): an error naming each gap (`QPBX.Web.EmergencyWarnings`); not set up
+  while there are no companies and no routes.
+  """
+  def emergency(opts) do
+    coverage = opts[:coverage] || QPBX.Core.emergency_coverage()
+
+    case EmergencyWarnings.list(coverage, opts[:trunks] || QPBX.Edge.trunk_status()) do
+      [] when coverage.routes == [] ->
+        {:not_configured, "no companies and no emergency routes"}
+
+      [] ->
+        {:ok, "#{length(coverage.routes)} routes ready"}
+
+      warnings ->
+        {:error, Enum.map_join(warnings, " ", &EmergencyWarnings.text/1)}
     end
   end
 

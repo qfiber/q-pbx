@@ -92,4 +92,25 @@ defmodule QPBX.Web.LocationsLiveTest do
 
     assert html =~ "Location saved." and html =~ "Now at Home"
   end
+
+  test "extensions and devices an emergency call would carry no location for, until a default (#60)",
+       %{conn: conn, scope: s} do
+    {:ok, e} = Core.create_extension(s, %{number: "201", name: "Dana"}, @actor)
+    {:ok, _, _} = Core.add_device(s, e, %{label: "desk", kind: "desk_phone"}, @actor)
+    {:ok, view, _} = live(conn, ~p"/app/locations")
+    assert view |> element("#unlocated-extensions") |> render() =~ "201 Dana"
+    assert view |> element("#unlocated-devices") |> render() =~ "201 (desk)"
+
+    {:ok, hq} = Core.create_location(s, %{name: "HQ", country: "IL"}, @actor)
+    {:ok, _} = Core.update_extension(s, e, %{location_id: hq.id}, @actor)
+    {:ok, view, _} = live(conn, ~p"/app/locations")
+    refute has_element?(view, "#unlocated")
+    {:ok, _} = Core.update_extension(s, Core.get_extension!(s, e.id), %{location_id: nil}, @actor)
+    {:ok, view, _} = live(conn, ~p"/app/locations")
+    assert has_element?(view, "#unlocated")
+
+    {:ok, _} = Core.update_location(s, hq, %{is_default: true}, @actor)
+    {:ok, view, _} = live(conn, ~p"/app/locations")
+    refute has_element?(view, "#unlocated")
+  end
 end

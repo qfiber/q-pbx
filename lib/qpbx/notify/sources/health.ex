@@ -147,6 +147,9 @@ defmodule QPBX.Notify.Sources.Health do
   defp health_kind("backups"),
     do: {"backup_failed", {dgettext_noop("alerts", "Backups failing"), %{}}}
 
+  defp health_kind("emergency"),
+    do: {"emergency_gap", {dgettext_noop("alerts", "Emergency calls may not go out"), %{}}}
+
   defp health_kind("oban_backlog"),
     do: {"queue_backlog", {dgettext_noop("alerts", "Background jobs piling up"), %{}}}
 

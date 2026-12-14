@@ -144,7 +144,8 @@ spared), `FraudAlert` (`fraud_block` or `unusual_activity`), `LoginAlert` (`logi
 `failed_2fa` to the person, platform admins included; failures on an account and blocked
 addresses: `brute_force`), `FaxMailForged` (`fax_mail_forged`, one alert per claimed sender),
 `HealthChanged` (FreeSWITCH, Kamailio, PostgreSQL: `service_down`;
-disk, certificate, backups, job backlog; ok again resolves), `TrunkStatusChanged`
+disk, certificate, backups, job backlog; `emergency`: `emergency_gap`, category `emergency`,
+critical, a condition, for platform admins, #60; ok again resolves), `TrunkStatusChanged`
 (`trunk_down`, resolved when up), `UsageThresholdReached` (severity info, warning from 90%,
 critical at 100% with "emergency numbers still work"), `LimitReached`, `UsageSummary`,
 `WebhookDeadLettered`, `WakeupEvent` (`failed`: `wakeup_failed` for the company's admins,

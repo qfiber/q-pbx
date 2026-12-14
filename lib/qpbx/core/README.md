@@ -321,6 +321,9 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `:extension`, `:default`; `{nil, nil}`). Audit `location.create/update/delete`,
   `device.location`, `device.network_location`; each change publishes `LocationChanged`.
   `login_location(tid, login)`: the same for a device by its SIP login (call control).
+  `unlocated(scope)`: with no default location, the extensions without one and the devices
+  without their own, their network's or their extension's (`%{extensions, devices}`; a default:
+  both empty; #60).
   `Location.one_line/1`: the address on one line. Who rings on the company's emergency calls
   (#59): `emergency_notify/1` (`%{type, id}`, nils for nobody), `set_emergency_notify/3`
   (`emergency_notify_type` extension or ring_group and `emergency_notify_id`, the company's own;
@@ -351,7 +354,9 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `change_emergency_route/1`, `create_emergency_route/3` (platform trunk only; a country code,
 the platform number rule's when not given: one platform serves several countries),
   `delete_emergency_route/3`; `emergency_callers/0` (each company's country and first number,
-  for FreeSWITCH's emergency fallback).
+  for FreeSWITCH's emergency fallback); `emergency_coverage/0` (`%{uncovered, routes}`: the
+  countries companies are in with no enabled route, and the enabled routes with their trunk's
+  name and whether it is switched on; for the emergency warnings, #60).
 - Call control snapshots (internal, for `QPBX.Telephony` only): `telephony_tenant/1`,
   `telephony_platform/0`, `telephony_dids/0`, `extension_addresses/1` (`{id, number,
   sip_domain}`), `extension_at/2` (SIP domain and extension number to `%{tenant_id,

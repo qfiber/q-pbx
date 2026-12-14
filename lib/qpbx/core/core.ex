@@ -324,6 +324,7 @@ defmodule QPBX.Core do
   defdelegate device_location(device), to: Locations, as: :of_device
   defdelegate device_registered(tid, login, address), to: Locations, as: :registered
   defdelegate login_location(tid, login), to: Locations, as: :of_login
+  defdelegate unlocated(scope), to: Locations
   defdelegate emergency_notify(scope), to: Locations
   defdelegate set_emergency_notify(scope, attrs, actor), to: Locations
   defdelegate set_my_device_location(scope, device_id, location_id, actor), to: QPBX.Core.Users
@@ -744,6 +745,7 @@ defmodule QPBX.Core do
   defdelegate create_emergency_route(scope, attrs, actor), to: Numbering, as: :create_emergency
   defdelegate delete_emergency_route(scope, id, actor), to: Numbering, as: :delete_emergency
   defdelegate emergency_callers(), to: Numbering
+  defdelegate emergency_coverage(), to: Numbering
 
   ## Call control snapshots (internal: QPBX.Telephony caches them)
 

@@ -2,6 +2,21 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-14: Emergency warnings: worked out when shown, one health check, a critical alert
+
+What: the warnings that emergency calls may not go out (#60) are worked out each time a page or
+the health check asks (`QPBX.Web.EmergencyWarnings.list/2` from Core's emergency coverage and the
+trunk monitor's view), nothing stored. The health check `emergency` is an error while any is
+there, and its alert `emergency_gap` (category "emergency", critical) goes to platform admins
+through the health alerts already in place. Companies see their extensions and devices with no
+location on the Locations page; with a default location there are none.
+Why: the inputs (routes, trunks, tenants' countries, trunk status) all change elsewhere, and a
+stored list would need to follow each; the health runner already checks every 10 seconds and
+turns a held change into an alert. Rejected: a warning level (a company that cannot reach
+emergency services is not a "degraded" detail); a separate alert source listening to trunk and
+config events (the same answer, more code). The warning for a trunk sending no location while
+its companies have some waits for E-3 (#61) and E-4 (#62), which add those locations.
+
 ## 2026-12-13: Telling a company of an emergency call: an alert of its own category, a phone that listens
 
 What: an emergency call raises the alert `emergency_call` in a new category, "emergency"

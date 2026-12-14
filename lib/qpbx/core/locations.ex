@@ -247,4 +247,39 @@ defmodule QPBX.Core.Locations do
 
   @doc "The company's default location, or nil."
   def default(tid), do: Repo.one(from l in Location, where: l.tenant_id == ^tid and l.is_default)
+
+  @doc """
+  What an emergency call could not give a location for (#60): with no default location, the
+  extensions without one and the devices without one of their own, their network's or their
+  extension's (`%{extensions: [%{id, number, name}], devices: [%{id, label, extension}]}`). A
+  default covers everything: both empty.
+  """
+  def unlocated(%Scope{kind: :tenant, tenant_id: tid} = scope) do
+    Scope.run(scope, fn ->
+      if default(tid) do
+        %{extensions: [], devices: []}
+      else
+        %{
+          extensions:
+            Repo.all(
+              from e in Extension,
+                where: e.tenant_id == ^tid and is_nil(e.location_id),
+                order_by: e.number,
+                select: %{id: e.id, number: e.number, name: e.name}
+            ),
+          devices:
+            Repo.all(
+              from d in Device,
+                join: e in Extension,
+                on: e.id == d.extension_id,
+                where:
+                  d.tenant_id == ^tid and is_nil(d.location_id) and
+                    is_nil(d.network_location_id) and is_nil(e.location_id),
+                order_by: [e.number, d.inserted_at],
+                select: %{id: d.id, label: d.label, extension: e.number}
+            )
+        }
+      end
+    end)
+  end
 end

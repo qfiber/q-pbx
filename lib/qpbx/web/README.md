@@ -16,7 +16,19 @@ tenant certificate is checked too, and one near expiry, i.e. a failing renewal, 
 when a run failed or none ran, warning when the last success is over 26 h old); a check with no
 config reports `not_configured` and does not count. `firewall` takes no config: the last
 reconcile of `QPBX.Firewall.sync_status/0` (error when `qpbx-fwd` refused a set or the sync is
-gone, warning when over 5 minutes old).
+gone, warning when over 5 minutes old). `emergency` takes none either: an error naming each gap
+of `QPBX.Web.EmergencyWarnings` (#60), `not_configured` with no companies and no routes.
+
+**Emergency warnings** (`QPBX.Web.EmergencyWarnings`, #60): `list/2` from
+`Core.emergency_coverage/0` and `Edge.trunk_status/0`: `{:no_routes, country}` (companies in a
+country with no emergency route), `{:trunk_off, route}` (its trunk switched off or deleted),
+`{:trunk_down, route, reason}` (the trunk monitor sees it down); `text/1` in the reader's
+language. On top of the platform dashboard and in the numbering page's emergency routes
+(`Platform.EmergencyParts.warnings/1`), with a fixed note there (check with each carrier how it
+takes emergency calls and locations, and that it takes the numbers as dialled); the health check
+`emergency`. Companies see, above their locations, the extensions and devices an emergency call
+would carry no location for (`Core.unlocated/1`). Not yet: a trunk sending no location while its
+companies have some (E-3, E-4).
 
 **Portal routes:** `/login`, `/platform/login`, `/2fa` (a recovery code works too),
 `/2fa/setup` (then the recovery codes, shown once; `/2fa/recovery` goes on), `/2fa/skip`,

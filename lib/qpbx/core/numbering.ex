@@ -129,6 +129,42 @@ defmodule QPBX.Core.Numbering do
         do: %{tenant_id: id, country_code: rules[id] || default, number: numbers[id]}
   end
 
+  @doc """
+  What could stop a company's emergency calls, as far as Core knows (#60): the countries
+  companies are in that have no enabled emergency route (`uncovered`, calling codes), and the
+  enabled routes with their trunk (`routes`: `%{id, number, country_code, trunk_id, trunk_name,
+  trunk_enabled}`; a deleted trunk is not enabled). Whether a trunk is up is the edge's to say.
+  """
+  def emergency_coverage do
+    routes =
+      Repo.all(
+        from e in EmergencyRoute,
+          left_join: t in Trunk,
+          on: t.id == e.trunk_id,
+          where: e.enabled,
+          order_by: [e.country_code, e.number],
+          select: %{
+            id: e.id,
+            number: e.number,
+            country_code: e.country_code,
+            trunk_id: e.trunk_id,
+            trunk_name: t.name,
+            trunk_enabled: coalesce(t.enabled, false)
+          }
+      )
+
+    covered = MapSet.new(routes, & &1.country_code)
+
+    uncovered =
+      emergency_callers()
+      |> Enum.map(& &1.country_code)
+      |> Enum.uniq()
+      |> Enum.reject(&MapSet.member?(covered, &1))
+      |> Enum.sort()
+
+    %{uncovered: uncovered, routes: routes}
+  end
+
   def create_emergency(%Scope{kind: :platform} = scope, attrs, actor) do
     Scope.run(scope, fn ->
       cs = change_emergency(attrs)

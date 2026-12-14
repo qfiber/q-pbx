@@ -179,6 +179,7 @@ defmodule QPBX.Web.Platform.HealthLive do
   def component(:oban_backlog), do: gettext("Background jobs")
   def component(:trunk_registrations), do: gettext("Trunks")
   def component(:sip_dns), do: gettext("SIP DNS")
+  def component(:emergency), do: gettext("Emergency calls")
   def component(other), do: to_string(other)
 
   defp checks(:postgres), do: gettext("The database answers a query.")
@@ -224,6 +225,12 @@ defmodule QPBX.Web.Platform.HealthLive do
     do:
       gettext(
         "A cell's SIP name lists every edge in DNS (SRV for TLS, TCP and UDP), site A's preferred."
+      )
+
+  defp checks(:emergency),
+    do:
+      gettext(
+        "Every country companies are in has an emergency route, and each route's trunk is switched on and up."
       )
 
   defp checks(_), do: ""

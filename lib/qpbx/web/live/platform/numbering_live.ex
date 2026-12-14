@@ -21,6 +21,7 @@ defmodule QPBX.Web.Platform.NumberingLive do
     assign(socket,
       classes: Core.list_number_classes(),
       emergency: Core.list_emergency_routes(),
+      warnings: QPBX.Web.EmergencyWarnings.list(),
       rule_form: NumberRuleFields.to_form(Core.change_number_rule(rule))
     )
   end
@@ -209,6 +210,13 @@ defmodule QPBX.Web.Platform.NumberingLive do
         }
       >
         <div class="space-y-4">
+          <QPBX.Web.Platform.EmergencyParts.warnings warnings={@warnings} />
+          <p id="emergency-carrier-note" class="text-sm rounded-box bg-base-200 p-3">
+            <.icon name="hero-information-circle" class="size-4 align-text-bottom" />
+            {gettext(
+              "Check with each carrier how it takes emergency calls and the caller's location, and that it accepts the emergency numbers exactly as dialled: no prefix, no conversion to E.164."
+            )}
+          </p>
           <.live_component
             module={PagedTable}
             id="emergency"

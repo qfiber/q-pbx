@@ -3,7 +3,8 @@ defmodule QPBX.Web.Tenant.LocationsLive do
   Tenant admin: the company's locations, for emergency calls (#58). The list (`/app/locations`),
   a new location and one to edit on their own pages: a name, the civic address, coordinates, a
   call-back number (one of the company's), office networks, and whether it is the default.
-  Under the list: the extension or ring group that rings on an emergency call (#59).
+  Under the list: the extension or ring group that rings on an emergency call (#59). Above it,
+  the extensions and devices an emergency call would carry no location for (#60).
   """
   use QPBX.Web, :live_view
   alias QPBX.Core
@@ -16,6 +17,7 @@ defmodule QPBX.Web.Tenant.LocationsLive do
     {:ok,
      assign(socket,
        locations: Core.list_locations(scope),
+       unlocated: Core.unlocated(scope),
        numbers: Enum.map(Core.list_dids(scope), & &1.number),
        rule: Core.number_rule(scope),
        saved_id: nil,
@@ -95,6 +97,7 @@ defmodule QPBX.Web.Tenant.LocationsLive do
          socket
          |> put_flash(:info, gettext("%{name} saved.", name: saved.name))
          |> assign(locations: Core.list_locations(scope), saved_id: saved.id)
+         |> assign(unlocated: Core.unlocated(scope))
          |> push_patch(to: ~p"/app/locations")}
 
       {:error, %Ecto.Changeset{} = cs} ->
@@ -140,7 +143,7 @@ defmodule QPBX.Web.Tenant.LocationsLive do
     {:noreply,
      socket
      |> put_flash(:info, gettext("%{name} removed.", name: l.name))
-     |> assign(locations: Core.list_locations(scope))
+     |> assign(locations: Core.list_locations(scope), unlocated: Core.unlocated(scope))
      |> push_patch(to: ~p"/app/locations")}
   end
 
@@ -188,6 +191,37 @@ defmodule QPBX.Web.Tenant.LocationsLive do
           </.link>
         </:actions>
       </.header>
+      <div
+        :if={@unlocated.extensions != [] or @unlocated.devices != []}
+        id="unlocated"
+        role="alert"
+        class="alert alert-warning items-start mb-4"
+      >
+        <.icon name="hero-exclamation-triangle" class="size-5 shrink-0" />
+        <div class="space-y-1 text-sm">
+          <p class="font-semibold">
+            {gettext(
+              "An emergency call from these would carry no location. Set a default location, or one for each."
+            )}
+          </p>
+          <p :if={@unlocated.extensions != []} id="unlocated-extensions">
+            {gettext("Extensions:")}
+            <.link
+              :for={e <- @unlocated.extensions}
+              navigate={~p"/app/extensions/#{e.id}"}
+              class="link me-2"
+            >
+              {e.number} {e.name}
+            </.link>
+          </p>
+          <p :if={@unlocated.devices != []} id="unlocated-devices">
+            {gettext("Devices:")}
+            <span :for={d <- @unlocated.devices} class="me-2">
+              {d.extension}{if d.label != "", do: " (#{d.label})"}
+            </span>
+          </p>
+        </div>
+      </div>
       <.live_component
         module={PagedTable}
         id="locations"

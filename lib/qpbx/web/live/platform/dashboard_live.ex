@@ -1,8 +1,8 @@
 defmodule QPBX.Web.Platform.DashboardLive do
   @moduledoc """
-  The platform dashboard: tenants, live calls, phones online, trunks, open alerts, active
-  bans and the server's health, each card opening its page; the health of every component
-  and the open alerts below. Refreshed every 15 seconds.
+  The platform dashboard: what could stop emergency calls on top (#60); tenants, live calls,
+  phones online, trunks, open alerts, active bans and the server's health, each card opening its
+  page; the health of every component and the open alerts below. Refreshed every 15 seconds.
   """
   use QPBX.Web, :live_view
   import QPBX.Web.Dashboard
@@ -22,7 +22,8 @@ defmodule QPBX.Web.Platform.DashboardLive do
 
   defp load(socket) do
     scope = socket.assigns.current_scope
-    trunks = Map.values(Edge.trunk_status())
+    status = Edge.trunk_status()
+    trunks = Map.values(status)
     alerts = Notify.list_alerts(scope, %{"state" => "open"}, 50)
     health = Health.current()
     dids = Core.list_dids(scope)
@@ -41,6 +42,7 @@ defmodule QPBX.Web.Platform.DashboardLive do
       numbers: length(dids),
       assigned: Enum.count(dids, & &1.tenant_id),
       health: health,
+      emergency: QPBX.Web.EmergencyWarnings.list(Core.emergency_coverage(), status),
       components: health.components |> Enum.sort_by(&elem(&1, 0))
     )
   end
@@ -55,6 +57,7 @@ defmodule QPBX.Web.Platform.DashboardLive do
       </.header>
 
       <div id="dashboard" class="space-y-6">
+        <QPBX.Web.Platform.EmergencyParts.warnings warnings={@emergency} link />
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <.stat
             id="stat-health"

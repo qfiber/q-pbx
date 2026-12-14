@@ -229,6 +229,12 @@ defmodule QPBX.Notify.SourcesTest do
         assert %{kind: ^kind, severity: "warning"} = alert("health:#{c}")
       end
 
+      # Emergency calls that may not go out (#60): critical, for platform admins.
+      run(%HealthChanged{component: "emergency", status: "error", detail: "no route", at: @now})
+
+      assert %{kind: "emergency_gap", category: "emergency", severity: "critical"} =
+               alert("health:emergency")
+
       assert Sources.actions(%HealthChanged{
                component: "trunk_registrations",
                status: "error",

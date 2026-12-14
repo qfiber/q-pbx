@@ -1,7 +1,7 @@
 # Status
 
 **Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03, the two weeks running. Phases 1 to 3 done.
-**Last updated:** 2026-12-13
+**Last updated:** 2026-12-14
 
 ## Phase 1 goal
 
@@ -1801,6 +1801,14 @@ Kamailio gets its real config.
   extension's, else the default (`Core.device_location/1`, used by E-3 and E-4). Audited;
   `LocationChanged` and the webhook `location.changed`. Lab: `locations.py` 5/5 (office, home,
   branch with real registrations), `phase2-calls.py` 33/33.
+- E-6 done 2026-12-14 (#60): warnings for what could stop emergency calls. Platform admins see,
+  on top of the dashboard and in the numbering page's emergency routes, a country companies are
+  in with no emergency route and a route whose trunk is switched off, deleted or down (the trunk
+  monitor); the health check `emergency` raises the critical alert `emergency_gap`. A fixed note
+  on the emergency routes: check with each carrier how it takes emergency calls and locations,
+  and that it takes the numbers as dialled. Companies see the extensions and devices an
+  emergency call would carry no location for. Waiting for E-3 and E-4: a trunk that sends no
+  location while its companies have some, and numbers without a carrier address.
 - The one-line install (#46, 2026-12-14): `curl -fsSL …/releases/latest/download/install.sh |
   sudo bash` on a fresh Debian 13 server installs everything from the signed release (no build,
   no containers). The installer now reads all of itself before running, so a command reading
@@ -1923,7 +1931,7 @@ E-4, E-7. Each issue says what done means.
 | E-1 | Emergency routes per country, a real caller ID, call-back to the caller, emergency calls with the app down | #57 |
 | E-2 | Locations (civic address, coordinates, call-back number) for devices, extensions and the company; by office network; "where I am now" | #58 |
 | E-5 | The company told of an emergency call (alert, push, webhook, a phone rung that may listen); done 2026-12-13 | #59 |
-| E-6 | Warnings for platform and company admins | #60 |
+| E-6 | Warnings for platform and company admins; done 2026-12-14 (the location ones with E-3, E-4) | #60 |
 | E-3 | The location sent with the call (PIDF-LO, NG911, NG112), per trunk | #61 |
 | E-4 | Addresses the carrier keeps by number (E911, E112): CSV, API, `location.changed` | #62 |
 | E-7 | Lab check `emergency.py` | #63 |
