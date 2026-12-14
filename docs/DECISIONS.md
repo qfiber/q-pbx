@@ -2,6 +2,19 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-14: A number's carrier address: worked out, given by API, CSV and the event
+
+What: a company number's address for carriers keeping addresses by number (E911, E112, #62) is
+the location whose call-back number it is, else the company's default; worked out when asked
+(`Core.number_locations/1`), not stored. `location.changed` gains `numbers` (those whose address
+a location's create, update or delete moved: compared before and after). The operator reads
+`GET /v1/numbers/locations` (a platform key: every company's) or the CSV.
+Why: the call-back number already ties a location to a number (E-2), so no new setting; nothing
+stored means nothing to fall out of step. Rejected: a location field on each number (a second
+place to say the same thing); platform webhooks for now (a feature of its own: endpoints,
+deliveries, the portal; the API list serves a script until an operator asks for them); a
+carrier adapter (none until an operator picks a carrier with an address API).
+
 ## 2026-12-14: The location with an emergency call: set on the caller's channel per try
 
 What: a trunk's `emergency_location` (`none` by default, `with_call`, `by_number`) decides

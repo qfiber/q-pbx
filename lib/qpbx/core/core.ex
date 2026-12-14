@@ -305,7 +305,7 @@ defmodule QPBX.Core do
 
   ## Locations, for emergency calls (QPBX.Core.Locations, #58)
 
-  alias QPBX.Core.Locations
+  alias QPBX.Core.{Locations, NumberLocations}
   defdelegate list_locations(scope), to: Locations, as: :list
   defdelegate get_location!(scope, id), to: Locations, as: :get!
 
@@ -325,6 +325,8 @@ defmodule QPBX.Core do
   defdelegate device_registered(tid, login, address), to: Locations, as: :registered
   defdelegate login_location(tid, login), to: Locations, as: :of_login
   defdelegate unlocated(scope), to: Locations
+  defdelegate number_locations(scope), to: NumberLocations, as: :list
+  defdelegate number_location(scope, id), to: NumberLocations, as: :get
   defdelegate emergency_notify(scope), to: Locations
   defdelegate set_emergency_notify(scope, attrs, actor), to: Locations
   defdelegate set_my_device_location(scope, device_id, location_id, actor), to: QPBX.Core.Users

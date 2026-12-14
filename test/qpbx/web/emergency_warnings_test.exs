@@ -26,7 +26,13 @@ defmodule QPBX.Web.EmergencyWarningsTest do
     p: p,
     trunk: trunk
   } do
-    assert Core.emergency_coverage() == %{uncovered: [], routes: []}
+    assert Core.emergency_coverage() == %{
+             uncovered: [],
+             routes: [],
+             located: [],
+             unaddressed: %{}
+           }
+
     assert {:not_configured, _} = Checks.emergency(trunks: %{})
 
     # A company in Israel (the platform's country), no route for it.
@@ -68,5 +74,37 @@ defmodule QPBX.Web.EmergencyWarningsTest do
     {:ok, _} = Core.create_emergency_route(p, %{number: "100", trunk_id: trunk.id}, @actor)
     {:ok, view, _} = live(conn, ~p"/platform")
     refute has_element?(view, "#emergency-warnings")
+  end
+
+  test "the caller's location: a trunk sending none while companies have locations; numbers its carrier keeps no address for",
+       %{p: p, trunk: trunk} do
+    t = tenant_fixture()
+    s = Core.scope_for(user_fixture(t, "tenant_admin"))
+    {:ok, _} = Core.create_emergency_route(p, %{number: "100", trunk_id: trunk.id}, @actor)
+
+    {:ok, _} =
+      Core.create_did(p, %{number: "+97248000005", trunk_id: trunk.id, tenant_id: t.id}, @actor)
+
+    assert EmergencyWarnings.list(Core.emergency_coverage(), %{}) == []
+
+    # A location the trunk (set to send none) never sends.
+    {:ok, hq} = Core.create_location(s, %{name: "HQ", country: "IL"}, @actor)
+    assert [{:no_location_sent, _} = w] = EmergencyWarnings.list(Core.emergency_coverage(), %{})
+    assert EmergencyWarnings.text(w) =~ "trunk Carrier, which sends no location"
+
+    # Sent with the call: fine.
+    {:ok, trunk} = Core.update_trunk(p, trunk, %{emergency_location: "with_call"}, @actor)
+    assert EmergencyWarnings.list(Core.emergency_coverage(), %{}) == []
+
+    # Kept by number: the number has no address (no default, no location calls back from it).
+    {:ok, _} = Core.update_trunk(p, trunk, %{emergency_location: "by_number"}, @actor)
+
+    assert [{:numbers_unaddressed, _, 1} = w] =
+             EmergencyWarnings.list(Core.emergency_coverage(), %{})
+
+    assert EmergencyWarnings.text(w) =~ "but 1 company number has none"
+
+    {:ok, _} = Core.update_location(s, hq, %{is_default: true}, @actor)
+    assert EmergencyWarnings.list(Core.emergency_coverage(), %{}) == []
   end
 end

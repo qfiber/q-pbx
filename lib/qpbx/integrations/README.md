@@ -51,7 +51,8 @@ row-level security):
   on creation and rotation only).
 - Event types (`Webhooks.Event`): `call.started|ringing|answered|transferred|parked|retrieved|ended|missed|emergency` (#59), `conference.joined|left|muted|unmuted|locked|unlocked` (#33), `queue.joined|answered|abandoned|overflow` (#34), `wakeup.set|cancelled|calling|confirmed|snoozed|missed|failed` (#52), `agent.status_changed` (#35), `recording.ready`, `fax.received|sent|failed`,
   `extension.registered|unregistered`, `voicemail.received`, `limit.reached`,
-  `usage.threshold_reached`, `location.changed` (#58). Body:
+  `usage.threshold_reached`, `location.changed` (#58; its `numbers`: those whose carrier
+  address moved, for the operator to tell the carrier, #62). Body:
   `{"id", "type", "version", "created_at", "tenant_id", "data"}`; `id` is the same for every
   endpoint and resend of one event.
 - `Webhooks.Dispatcher` (started by the application; off in tests) subscribes to the bus and

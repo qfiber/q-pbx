@@ -186,13 +186,16 @@ defmodule QPBX.Web.Tenant.LocationsLive do
           )}
         </:subtitle>
         <:actions>
+          <.link href={~p"/app/locations/numbers"} class="btn btn-sm" id="addresses-csv">
+            <.icon name="hero-arrow-down-tray" class="size-4" /> {gettext("Numbers' addresses (CSV)")}
+          </.link>
           <.link patch={~p"/app/locations/new"} class="btn btn-primary" id="new-location">
             <.icon name="hero-plus" class="size-4" /> {gettext("New location")}
           </.link>
         </:actions>
       </.header>
       <div
-        :if={@unlocated.extensions != [] or @unlocated.devices != []}
+        :if={@unlocated != %{extensions: [], devices: [], numbers: []}}
         id="unlocated"
         role="alert"
         class="alert alert-warning items-start mb-4"
@@ -213,6 +216,10 @@ defmodule QPBX.Web.Tenant.LocationsLive do
             >
               {e.number} {e.name}
             </.link>
+          </p>
+          <p :if={@unlocated.numbers != []} id="unlocated-numbers">
+            {gettext("Numbers (a carrier keeping addresses by number has none for them):")}
+            <span :for={n <- @unlocated.numbers} class="me-2" dir="ltr">{n}</span>
           </p>
           <p :if={@unlocated.devices != []} id="unlocated-devices">
             {gettext("Devices:")}

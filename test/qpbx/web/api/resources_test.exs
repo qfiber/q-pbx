@@ -854,6 +854,39 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert {204, nil} = api(k, :delete, "/v1/locations/#{id}")
     end
 
+    test "numbers' addresses for emergency calls (#62): the company's own; the platform's all",
+         %{tok: k, ptok: pk, plat: plat, t: t} do
+      {:ok, trunk} =
+        Core.create_trunk(
+          plat,
+          %{name: "C", auth_mode: "ip", addresses: [%{host: "192.0.2.70"}]},
+          @actor
+        )
+
+      {:ok, did} =
+        Core.create_did(
+          plat,
+          %{number: "+97248000009", trunk_id: trunk.id, tenant_id: t.id},
+          @actor
+        )
+
+      assert {200,
+              %{"data" => [%{"number" => "+97248000009", "source" => nil, "location" => nil}]}} =
+               api(k, :get, "/v1/numbers/locations")
+
+      {201, %{"data" => %{"id" => lid}}} =
+        api(k, :post, "/v1/locations", %{name: "HQ", country: "IL", is_default: true})
+
+      assert {200, %{"data" => %{"source" => "default", "location" => %{"id" => ^lid}}}} =
+               api(k, :get, "/v1/numbers/#{did.id}/location")
+
+      assert {200, %{"data" => [%{"tenant_id" => tid, "location" => %{"name" => "HQ"}}]}} =
+               api(pk, :get, "/v1/numbers/locations")
+
+      assert tid == t.id
+      assert {404, _} = api(k, :get, "/v1/numbers/#{Ecto.UUID.generate()}/location")
+    end
+
     test "IVR menus: options, a nested menu, change, delete", %{tok: k} do
       {201, %{"data" => %{"id" => sub}}} = api(k, :post, "/v1/ivrs", %{name: "Sales"})
 

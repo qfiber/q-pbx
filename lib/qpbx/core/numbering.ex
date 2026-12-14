@@ -4,7 +4,8 @@ defmodule QPBX.Core.Numbering do
   class prefixes (including the high-cost list) and emergency routes.
   """
   import Ecto.Query
-  alias QPBX.Core.{Changes, Did, EmergencyRoute, NumberClass, NumberRule, Scope, Tenant, Trunk}
+  alias QPBX.Core.{Changes, Did, EmergencyRoute, Location, NumberClass, NumberLocations}
+  alias QPBX.Core.{NumberRule, Scope, Tenant, Trunk}
   alias QPBX.Repo
 
   ## Number rules
@@ -131,11 +132,17 @@ defmodule QPBX.Core.Numbering do
 
   @doc """
   What could stop a company's emergency calls, as far as Core knows (#60): the countries
-  companies are in that have no enabled emergency route (`uncovered`, calling codes), and the
+  companies are in that have no enabled emergency route (`uncovered`, calling codes); the
   enabled routes with their trunk (`routes`: `%{id, number, country_code, trunk_id, trunk_name,
-  trunk_enabled}`; a deleted trunk is not enabled). Whether a trunk is up is the edge's to say.
+  trunk_enabled, trunk_location}`; a deleted trunk is not enabled; `trunk_location` its
+  `emergency_location`); the countries where some company has a location (`located`); and per
+  country, how many companies' numbers have no carrier address (`unaddressed`, #62). Whether a
+  trunk is up is the edge's to say.
   """
   def emergency_coverage do
+    callers = emergency_callers()
+    country = Map.new(callers, &{&1.tenant_id, &1.country_code})
+
     routes =
       Repo.all(
         from e in EmergencyRoute,
@@ -149,20 +156,31 @@ defmodule QPBX.Core.Numbering do
             country_code: e.country_code,
             trunk_id: e.trunk_id,
             trunk_name: t.name,
-            trunk_enabled: coalesce(t.enabled, false)
+            trunk_enabled: coalesce(t.enabled, false),
+            trunk_location: coalesce(t.emergency_location, "none")
           }
       )
 
     covered = MapSet.new(routes, & &1.country_code)
 
+    located =
+      Repo.all(from(l in Location, distinct: true, select: l.tenant_id))
+      |> Enum.map(&country[&1])
+      |> Enum.uniq()
+      |> Enum.sort()
+
+    unaddressed =
+      for(%{location: nil} = r <- NumberLocations.list(%Scope{kind: :platform}), do: r.tenant_id)
+      |> Enum.frequencies_by(&country[&1])
+
     uncovered =
-      emergency_callers()
+      callers
       |> Enum.map(& &1.country_code)
       |> Enum.uniq()
       |> Enum.reject(&MapSet.member?(covered, &1))
       |> Enum.sort()
 
-    %{uncovered: uncovered, routes: routes}
+    %{uncovered: uncovered, routes: routes, located: located, unaddressed: unaddressed}
   end
 
   def create_emergency(%Scope{kind: :platform} = scope, attrs, actor) do

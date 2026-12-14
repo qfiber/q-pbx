@@ -5,9 +5,9 @@ defmodule QPBX.Web.EmergencyWarnings do
   monitor, `QPBX.Edge.trunk_status/0`). The platform dashboard, the numbering page and the
   `emergency` health check (whose alert reaches platform admins) show the same list.
 
-  shortcut: no warning yet for a trunk that sends no location while its companies have
-  locations; it comes with the location sent with the call (E-3, #61) and carrier addresses
-  (E-4, #62).
+  The caller's location: a route whose trunk sends none while companies of its country have
+  locations (#61), or whose carrier keeps addresses by number while some of their numbers have
+  none (#62).
   """
   use Gettext, backend: QPBX.Web.Gettext
   alias QPBX.{Core, Edge}
@@ -16,12 +16,14 @@ defmodule QPBX.Web.EmergencyWarnings do
           {:no_routes, String.t()}
           | {:trunk_off, map()}
           | {:trunk_down, map(), String.t() | nil}
+          | {:no_location_sent, map()}
+          | {:numbers_unaddressed, map(), pos_integer()}
 
   @doc "The warnings: from Core's emergency coverage and the trunks' up/down view."
   @spec list(map(), map()) :: [warning()]
   def list(coverage \\ Core.emergency_coverage(), trunks \\ Edge.trunk_status()) do
     Enum.map(coverage.uncovered, &{:no_routes, &1}) ++
-      Enum.flat_map(coverage.routes, &route(&1, trunks))
+      Enum.flat_map(coverage.routes, &(route(&1, trunks) ++ location(&1, coverage)))
   end
 
   defp route(%{trunk_enabled: false} = r, _trunks), do: [{:trunk_off, r}]
@@ -33,8 +35,44 @@ defmodule QPBX.Web.EmergencyWarnings do
     end
   end
 
+  # The caller's location (#61, #62): companies of the route's country have locations its trunk
+  # never sends, or numbers the carrier keeps no address for.
+  defp location(%{trunk_enabled: false}, _coverage), do: []
+
+  defp location(%{trunk_location: "none"} = r, coverage),
+    do: if(r.country_code in coverage.located, do: [{:no_location_sent, r}], else: [])
+
+  defp location(%{trunk_location: "by_number"} = r, coverage) do
+    case coverage.unaddressed[r.country_code] do
+      n when is_integer(n) and n > 0 -> [{:numbers_unaddressed, r, n}]
+      _ -> []
+    end
+  end
+
+  defp location(_r, _coverage), do: []
+
   @doc "A warning in words (the reader's language)."
   @spec text(warning()) :: String.t()
+  def text({:no_location_sent, r}),
+    do:
+      gettext(
+        "Emergency number %{number} (+%{cc}) goes through trunk %{trunk}, which sends no location, though companies there have locations: set how the trunk carries it.",
+        number: r.number,
+        cc: r.country_code,
+        trunk: r.trunk_name || "?"
+      )
+
+  def text({:numbers_unaddressed, r, n}),
+    do:
+      ngettext(
+        "Trunk %{trunk}'s carrier keeps an address for each number (emergency number %{number}, +%{cc}), but %{count} company number has none: give it a location with that call-back number, or the company a default.",
+        "Trunk %{trunk}'s carrier keeps an address for each number (emergency number %{number}, +%{cc}), but %{count} company numbers have none: give them a location with that call-back number, or their companies a default.",
+        n,
+        number: r.number,
+        cc: r.country_code,
+        trunk: r.trunk_name || "?"
+      )
+
   def text({:no_routes, cc}),
     do:
       gettext(

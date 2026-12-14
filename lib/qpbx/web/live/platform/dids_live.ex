@@ -81,6 +81,11 @@ defmodule QPBX.Web.Platform.DidsLive do
           {gettext("Phone numbers held at carriers, and the organization each one rings.")}
         </:subtitle>
         <:actions>
+          <.link href={~p"/platform/numbers/addresses"} class="btn btn-sm" id="addresses-csv">
+            <.icon name="hero-arrow-down-tray" class="size-4" /> {gettext(
+              "Addresses for emergency calls (CSV)"
+            )}
+          </.link>
           <.link navigate={~p"/platform/numbers/import"} class="btn btn-sm" id="csv-import">
             <.icon name="hero-arrow-up-tray" class="size-4" /> {gettext("Import from CSV")}
           </.link>

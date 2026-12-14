@@ -324,9 +324,15 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `:extension`, `:default`; `{nil, nil}`). Audit `location.create/update/delete`,
   `device.location`, `device.network_location`; each change publishes `LocationChanged`.
   `login_location(tid, login)`: the same for a device by its SIP login (call control).
-  `unlocated(scope)`: with no default location, the extensions without one and the devices
-  without their own, their network's or their extension's (`%{extensions, devices}`; a default:
-  both empty; #60).
+  `unlocated(scope)`: with no default location, the extensions without one, the devices
+  without their own, their network's or their extension's, and the numbers no location calls
+  back from (`%{extensions, devices, numbers}`; a default: all empty; #60).
+  `number_locations(scope)` (platform: every assigned number; tenant: its own) and
+  `number_location(scope, id)` (`{:ok, row}` or `{:error, :not_found}`): each number's carrier
+  address (#62), `%{id, number, tenant_id, location, source}`, the location whose call-back
+  number it is (`callback`), else the default (`default`), else none. A location's create,
+  update or delete puts the numbers whose address moved in `LocationChanged.numbers`
+  (`Core.NumberLocations.by_number/1` before and after).
   `Location.one_line/1`: the address on one line. Who rings on the company's emergency calls
   (#59): `emergency_notify/1` (`%{type, id}`, nils for nobody), `set_emergency_notify/3`
   (`emergency_notify_type` extension or ring_group and `emergency_notify_id`, the company's own;
@@ -359,7 +365,9 @@ the platform number rule's when not given: one platform serves several countries
   `delete_emergency_route/3`; `emergency_callers/0` (each company's country and first number,
   for FreeSWITCH's emergency fallback); `emergency_coverage/0` (`%{uncovered, routes}`: the
   countries companies are in with no enabled route, and the enabled routes with their trunk's
-  name and whether it is switched on; for the emergency warnings, #60).
+  name, whether it is switched on and its `emergency_location`; the countries where a company has
+  a location, and per country the numbers without a carrier address; for the emergency
+  warnings, #60).
 - Call control snapshots (internal, for `QPBX.Telephony` only): `telephony_tenant/1`,
   `telephony_platform/0`, `telephony_dids/0`, `extension_addresses/1` (`{id, number,
   sip_domain}`), `extension_at/2` (SIP domain and extension number to `%{tenant_id,

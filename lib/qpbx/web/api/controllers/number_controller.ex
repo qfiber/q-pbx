@@ -9,6 +9,22 @@ defmodule QPBX.Web.Api.NumberController do
 
   @did Schemas.of(Did, "Number")
 
+  @number_location %{
+    type: "object",
+    properties: %{
+      id: %{type: "string", format: "uuid", description: "the number's"},
+      number: %{type: "string", description: "E.164"},
+      tenant_id: %{type: "string", format: "uuid"},
+      source: %{
+        type: ["string", "null"],
+        enum: ["callback", "default", nil],
+        description:
+          "callback: the location whose call-back number it is; default: the company's default; null: none"
+      },
+      location: Map.put(Schemas.of(QPBX.Core.Location), :type, ["object", "null"])
+    }
+  }
+
   def operation(:index),
     do:
       op("Numbers", "List numbers (a tenant key: its own)", "read", :any,
@@ -67,7 +83,39 @@ defmodule QPBX.Web.Api.NumberController do
         response: @did
       )
 
+  def operation(:locations),
+    do:
+      op(
+        "Numbers",
+        "Every number with the address its carrier keeps for emergency calls (E911, E112): a platform key, all companies' numbers; a tenant key, its own",
+        "read",
+        :any,
+        params: Page.params(),
+        response: {:list, @number_location}
+      )
+
+  def operation(:location),
+    do:
+      op("Numbers", "A number's address for emergency calls", "read", :any,
+        response: @number_location
+      )
+
   def index(conn, params), do: paged(conn, Core.list_dids(scope(conn)), params)
+
+  def locations(conn, params),
+    do:
+      paged(conn, Enum.map(Core.number_locations(scope(conn)), &rendered/1), params,
+        order: :given
+      )
+
+  def location(conn, %{"id" => id}) do
+    case Core.number_location(scope(conn), id) do
+      {:ok, row} -> data(conn, rendered(row))
+      error -> error
+    end
+  end
+
+  defp rendered(row), do: %{row | location: Schemas.render(row.location)}
   def show(conn, %{"id" => id}), do: data(conn, Core.get_did!(scope(conn), id))
 
   def create(conn, params),

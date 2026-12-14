@@ -4,7 +4,10 @@ defmodule QPBX.Events.LocationChanged do
   is: `change` is `created`, `updated` or `deleted` (the location itself), `extension` (an
   extension's location set or cleared, `extension_id`), or `device` (a device's location set,
   by hand or by the office network it registered from, `device_id`). `location_id` is the new
-  one (nil once cleared). Webhook `location.changed`. Version 1.
+  one (nil once cleared). `numbers`: the company's numbers whose carrier address (#62: the
+  location whose call-back number it is, else the default) the change moved,
+  `[%{number, location_id}]` (location nil: none now); empty for an extension's or a device's.
+  Webhook `location.changed`. Version 1.
   """
   @enforce_keys [:tenant_id, :change, :at]
   defstruct version: 1,
@@ -14,6 +17,7 @@ defmodule QPBX.Events.LocationChanged do
             location_id: nil,
             extension_id: nil,
             device_id: nil,
+            numbers: [],
             at: nil
 
   def topic, do: "locations"

@@ -100,6 +100,7 @@ defmodule QPBX.Web.LocationsLiveTest do
     {:ok, view, _} = live(conn, ~p"/app/locations")
     assert view |> element("#unlocated-extensions") |> render() =~ "201 Dana"
     assert view |> element("#unlocated-devices") |> render() =~ "201 (desk)"
+    refute has_element?(view, "#unlocated-numbers")
 
     {:ok, hq} = Core.create_location(s, %{name: "HQ", country: "IL"}, @actor)
     {:ok, _} = Core.update_extension(s, e, %{location_id: hq.id}, @actor)

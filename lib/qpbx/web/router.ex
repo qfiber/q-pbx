@@ -156,7 +156,9 @@ defmodule QPBX.Web.Router do
     get "/numbers", NumberController, :index
     get "/numbers/import-template", CSVImportController, :numbers_template
     post "/numbers/import", CSVImportController, :numbers
+    get "/numbers/locations", NumberController, :locations
     get "/numbers/:id", NumberController, :show
+    get "/numbers/:id/location", NumberController, :location
     get "/number-format", NumberingController, :format
     put "/number-format", NumberingController, :put_format
 
@@ -369,6 +371,7 @@ defmodule QPBX.Web.Router do
     pipe_through [:browser, :require_platform_admin]
 
     get "/calls/:id/trace", QPBX.Web.TraceController, :download, alias: false
+    get "/numbers/addresses", QPBX.Web.NumberLocationsController, :export, alias: false
 
     live_session :platform_admin, on_mount: {QPBX.Web.Auth, :platform_admin} do
       live "/", DashboardLive, :index
@@ -428,6 +431,7 @@ defmodule QPBX.Web.Router do
     get "/calls/reports/export", QPBX.Web.CallReportsController, :export, alias: false
     get "/queues/reports/export", QPBX.Web.QueueReportsController, :export, alias: false
     get "/contacts/export", QPBX.Web.ContactsController, :export, alias: false
+    get "/locations/numbers", QPBX.Web.NumberLocationsController, :export, alias: false
     get "/history/export", QPBX.Web.HistoryController, :export, alias: false
     get "/calls/:id/trace", QPBX.Web.TraceController, :download, alias: false
 

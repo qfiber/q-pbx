@@ -22,13 +22,24 @@ of `QPBX.Web.EmergencyWarnings` (#60), `not_configured` with no companies and no
 **Emergency warnings** (`QPBX.Web.EmergencyWarnings`, #60): `list/2` from
 `Core.emergency_coverage/0` and `Edge.trunk_status/0`: `{:no_routes, country}` (companies in a
 country with no emergency route), `{:trunk_off, route}` (its trunk switched off or deleted),
-`{:trunk_down, route, reason}` (the trunk monitor sees it down); `text/1` in the reader's
+`{:trunk_down, route, reason}` (the trunk monitor sees it down), `{:no_location_sent, route}`
+(its trunk sends no location while companies of its country have some, #61),
+`{:numbers_unaddressed, route, count}` (its carrier keeps addresses by number, and that many
+companies' numbers have none, #62); `text/1` in the reader's
 language. On top of the platform dashboard and in the numbering page's emergency routes
 (`Platform.EmergencyParts.warnings/1`), with a fixed note there (check with each carrier how it
 takes emergency calls and locations, and that it takes the numbers as dialled); the health check
-`emergency`. Companies see, above their locations, the extensions and devices an emergency call
-would carry no location for (`Core.unlocated/1`). Not yet: a trunk sending no location while its
-companies have some (E-3, E-4).
+`emergency`. Companies see, above their locations, the extensions, devices and numbers an
+emergency call would carry no location for (`Core.unlocated/1`).
+
+**Numbers' addresses** (#62): `GET /v1/numbers/locations` (a platform key: every company's
+numbers; a tenant key: its own) and `GET /v1/numbers/:id/location`, each number with `source`
+(`callback`, `default` or null) and its `location` (`Api.NumberController`); as CSV
+(`NumberLocationsController`, English columns, numbers E.164) from `/platform/numbers/addresses`
+(numbers page) and `/app/locations/numbers` (Locations page, company admins). Changes reach
+companies' webhooks as `location.changed` with `numbers`; the platform has no webhooks of its
+own, so an operator's script reads the list (shortcut: a platform webhook when an operator
+asks).
 
 **Portal routes:** `/login`, `/platform/login`, `/2fa` (a recovery code works too),
 `/2fa/setup` (then the recovery codes, shown once; `/2fa/recovery` goes on), `/2fa/skip`,

@@ -39,7 +39,7 @@
 | `QPBX.Events.VoicemailChanged` | `mwi` | 1 | `tenant_id`, `extension_id`, `new`, `saved`, `at` | `QPBX.Telephony` (a mailbox's counts changed) |
 | `QPBX.Events.FraudAlert` | `fraud` | 1 | `tenant_id`, `rule`, `detail`, `blocked`, `at` | `QPBX.Telephony` (a velocity rule fired) |
 | `QPBX.Events.EdgeAlert` | `edge_alerts` | 1 | `ip`, `reason`, `at` | `QPBX.Edge` (an office IP would have been banned) |
-| `QPBX.Events.LocationChanged` | `locations` | 1 | `tenant_id`, `change` (created, updated, deleted, extension, device), `location_id`, `extension_id`, `device_id`, `at` | `QPBX.Core` (a location, or where an extension or device is, #58) |
+| `QPBX.Events.LocationChanged` | `locations` | 1 | `tenant_id`, `change` (created, updated, deleted, extension, device), `location_id`, `extension_id`, `device_id`, `numbers` (the company's numbers whose carrier address the change moved, `[%{number, location_id}]`, #62), `at` | `QPBX.Core` (a location, or where an extension or device is, #58) |
 | `QPBX.Events.ConfigChanged` | `config` | 1 | `tenant_id` (nil: platform), `kind`, `at` | `QPBX.Core` (telephony configuration and plans) |
 
 `CallEvent`, `ConferenceEvent`, `QueueEvent`, `WakeupEvent`, `AgentStatusChanged`, `ExtensionRegistration`, `LocationChanged`, `VoicemailReceived` and `LimitReached` also have an `id`,

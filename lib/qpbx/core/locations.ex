@@ -6,7 +6,8 @@ defmodule QPBX.Core.Locations do
   `LocationChanged`.
   """
   import Ecto.Query
-  alias QPBX.Core.{Audit, Changes, Device, Did, Extension, IP, Location, Owned, Scope}
+  alias QPBX.Core.{Audit, Changes, Device, Did, Extension, IP, Location, NumberLocations, Owned}
+  alias QPBX.Core.Scope
   alias QPBX.Events
   alias QPBX.Events.LocationChanged
   alias QPBX.Repo
@@ -23,13 +24,15 @@ defmodule QPBX.Core.Locations do
   def change(%Location{} = l \\ %Location{}, attrs \\ %{}), do: Location.changeset(l, attrs)
 
   def create(%Scope{kind: :tenant, tenant_id: tid} = scope, attrs, actor) do
+    before = NumberLocations.by_number(tid)
+
     Scope.run(scope, fn ->
       %Location{tenant_id: tid}
       |> changeset(attrs)
       |> one_default()
       |> Changes.insert(actor, "location.create")
     end)
-    |> published(tid, "created")
+    |> published(tid, "created", before)
   end
 
   def update(
@@ -38,17 +41,21 @@ defmodule QPBX.Core.Locations do
         attrs,
         actor
       ) do
+    before = NumberLocations.by_number(tid)
+
     Scope.run(scope, fn ->
       l |> changeset(attrs) |> one_default() |> Changes.update(actor, "location.update")
     end)
-    |> published(tid, "updated")
+    |> published(tid, "updated", before)
   end
 
   def delete(%Scope{kind: :tenant, tenant_id: tid} = scope, %Location{tenant_id: tid} = l, actor) do
+    before = NumberLocations.by_number(tid)
+
     Scope.run(scope, fn ->
       Changes.delete(Ecto.Changeset.change(l), actor, "location.delete", %{name: l.name})
     end)
-    |> published(tid, "deleted")
+    |> published(tid, "deleted", before)
   end
 
   # The call-back number is one of the company's numbers.
@@ -87,12 +94,14 @@ defmodule QPBX.Core.Locations do
     end
   end
 
-  defp published({:ok, l} = ok, tid, change) do
-    publish(tid, change, location_id: l.id)
+  # `numbers`: those whose carrier address (#62) the change moved.
+  defp published({:ok, l} = ok, tid, change, before) do
+    moved = NumberLocations.moved(before, NumberLocations.by_number(tid))
+    publish(tid, change, location_id: l.id, numbers: moved)
     ok
   end
 
-  defp published(other, _tid, _change), do: other
+  defp published(other, _tid, _change, _before), do: other
 
   defp publish(tid, change, fields),
     do:
@@ -250,14 +259,15 @@ defmodule QPBX.Core.Locations do
 
   @doc """
   What an emergency call could not give a location for (#60): with no default location, the
-  extensions without one and the devices without one of their own, their network's or their
-  extension's (`%{extensions: [%{id, number, name}], devices: [%{id, label, extension}]}`). A
-  default covers everything: both empty.
+  extensions without one, the devices without one of their own, their network's or their
+  extension's, and the numbers no location has as its call-back number, so a carrier keeping
+  addresses by number (#62) has none for them (`%{extensions: [%{id, number, name}], devices:
+  [%{id, label, extension}], numbers: [number]}`). A default covers everything: all empty.
   """
   def unlocated(%Scope{kind: :tenant, tenant_id: tid} = scope) do
     Scope.run(scope, fn ->
       if default(tid) do
-        %{extensions: [], devices: []}
+        %{extensions: [], devices: [], numbers: []}
       else
         %{
           extensions:
@@ -277,7 +287,8 @@ defmodule QPBX.Core.Locations do
                     is_nil(d.network_location_id) and is_nil(e.location_id),
                 order_by: [e.number, d.inserted_at],
                 select: %{id: d.id, label: d.label, extension: e.number}
-            )
+            ),
+          numbers: for(%{location: nil} = r <- NumberLocations.list(scope), do: r.number)
         }
       end
     end)
