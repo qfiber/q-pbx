@@ -54,6 +54,9 @@ jobs:
         run: mix sobelow --config
       - name: Boundary violations fail the build
         run: scripts/check_boundary_enforced.sh
+      # The PIDF-LO test validates against its schemas with xmllint (test/support/pidf_lo/).
+      - name: xmllint
+        run: sudo apt-get update -qq && sudo apt-get install -qqy libxml2-utils >/dev/null
       - name: Tests (4 partitions side by side, scripts/test.sh)
         run: scripts/test.sh --warnings-as-errors
       - name: Module README updated with its public API
