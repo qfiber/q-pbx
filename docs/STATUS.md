@@ -1801,6 +1801,11 @@ Kamailio gets its real config.
   extension's, else the default (`Core.device_location/1`, used by E-3 and E-4). Audited;
   `LocationChanged` and the webhook `location.changed`. Lab: `locations.py` 5/5 (office, home,
   branch with real registrations), `phase2-calls.py` 33/33.
+- The one-line install (#46, 2026-12-14): `curl -fsSL …/releases/latest/download/install.sh |
+  sudo bash` on a fresh Debian 13 server installs everything from the signed release (no build,
+  no containers). The installer now reads all of itself before running, so a command reading
+  stdin cannot take the rest of a piped script; README and INSTALL show the one command. The
+  first GitHub release is published (the voice prompts' licence, D-8, was what held it back).
 - E-5 done 2026-12-13 (#59): the company is told of an emergency call. The event
   `call.emergency` (bus, webhooks, the stream) carries the phone's location and the call-back
   number; the alert `emergency_call` (critical, its own category "Emergency calls") reaches the

@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Q-PBX installer: run as root on a fresh Debian 13 server.
 #
-#   curl -fsSLO https://github.com/qfiber/q-pbx/releases/latest/download/install.sh
-#   sudo bash install.sh
+#   curl -fsSL https://github.com/qfiber/q-pbx/releases/latest/download/install.sh | sudo bash
+#
+# (questions are read from the terminal, so it works through a pipe; with options:
+# ... | sudo bash -s -- --answers FILE --yes)
 #
 # It checks the machine, asks for what it needs (or reads it from --answers FILE), checks the
 # answers, downloads the signed release, installs everything with the release's own Ansible
@@ -38,6 +40,9 @@
 # portal) and QPBX_SERVICE_IP (never asked: an extra address of this server that SIP and audio
 # use instead of its main one, e.g. a provider's reserved IP the carrier knows; empty: the main)
 # and QPBX_ROLES (never asked: comma separated edge, media, app, data, witness; empty: the first four).
+# Run through a pipe (curl | bash), bash reads the script as it goes: a command reading stdin
+# (apt, ansible, ssh) would take the rest of it. Inside braces, bash reads it all first.
+{
 set -euo pipefail
 
 REPO=qfiber/q-pbx
@@ -511,3 +516,5 @@ elif [[ ${A[QPBX_BACKUP_TYPE]} == sftp ]]; then
   echo "  Backups:     NOT on yet."
   not_authorized ": it switches them on"
 fi
+exit 0
+}

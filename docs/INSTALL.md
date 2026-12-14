@@ -29,13 +29,17 @@ Everything runs natively under systemd; there is no Docker on the server.
 
 ## 1. Install
 
-No release is published yet: until the first one, install [from source](#from-source-developers).
-Once there is one, on the server:
+On the server, one command:
 
 ```sh
-curl -fsSLO https://github.com/qfiber/q-pbx/releases/latest/download/install.sh
-sudo bash install.sh
+curl -fsSL https://github.com/qfiber/q-pbx/releases/latest/download/install.sh | sudo bash
 ```
+
+It installs everything Q-PBX needs from Debian 13 and the signed release: Kamailio, FreeSWITCH,
+PostgreSQL, nginx, the Q-PBX app, the voice prompts, the firewall, certificates and backups.
+Nothing has to be built and no container tool is needed (Podman is only for building from
+source). Post-quantum TLS uses Debian 13's own OpenSSL 3.5. To keep a copy of the script first:
+`curl -fsSLO …/install.sh && sudo bash install.sh`.
 
 The installer checks the machine, then asks for the domain, your email (the first
 administrator), the addresses allowed to reach SSH (yours is suggested), the certificate mode,
@@ -55,6 +59,7 @@ Without questions (for automation), put the answers in a file and pass it:
 
 ```sh
 sudo bash install.sh --answers my-answers.env --yes
+# or: curl -fsSL https://github.com/qfiber/q-pbx/releases/latest/download/install.sh | sudo bash -s -- --answers my-answers.env --yes
 ```
 
 with `KEY=value` lines: `QPBX_DOMAIN` (the base of the organizations' addresses: each one is
@@ -153,8 +158,8 @@ Pre-alpha: an update can still break things. Keep backups.
 
 ## From source (developers)
 
-Instead of a release, you can build the packages and run the Ansible playbook from a
-workstation (Linux or macOS with `git`, `rsync`, `ansible-core` and `podman` or `docker`; on
+Only for working on Q-PBX itself: the installer above needs none of this. Instead of a
+release, you can build the packages and run the Ansible playbook from a workstation (Linux or macOS with `git`, `rsync`, `ansible-core` and `podman` or `docker`; on
 Debian: `sudo apt install git rsync ansible-core podman`):
 
 ```sh

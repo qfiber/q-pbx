@@ -56,19 +56,16 @@ The organization and its calls are made up.
 
 ## Install
 
-Until the first release is published, you build the packages and run the Ansible playbook
-from your workstation. [`docs/INSTALL.md`](docs/INSTALL.md) walks through it in about 20
-minutes.
-
-From the first release on, you run one command on the server:
+On a fresh Debian 13 server, one command installs everything (Kamailio, FreeSWITCH,
+PostgreSQL, nginx, the app and its voice prompts; nothing to build, no containers):
 
 ```sh
-curl -fsSLO https://github.com/qfiber/q-pbx/releases/latest/download/install.sh
-sudo bash install.sh
+curl -fsSL https://github.com/qfiber/q-pbx/releases/latest/download/install.sh | sudo bash
 ```
 
 It asks for your domain, email and certificate mode, checks DNS and SMTP, verifies the
-release signature and prints your admin setup link. `sudo qpbx upgrade` updates the server later
+release signature and prints your admin setup link. [`docs/INSTALL.md`](docs/INSTALL.md) has
+the details, unattended installs and building from source. `sudo qpbx upgrade` updates the server later
 and rolls itself back if a health check fails.
 
 ## Features
