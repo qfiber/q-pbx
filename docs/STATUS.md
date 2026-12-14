@@ -1891,6 +1891,9 @@ Kamailio gets its real config.
   2026-12-14). Lab, Chrome with virtual authenticators through nginx: `passkeys.mjs` 7/7. Not
   tried: a real phone or USB key (Chrome's virtual authenticator speaks the same protocol);
   signing in with a passkey alone, without the password (later).
+- `decimal` 3.2.1 and `hpax` 1.1.1 (2026-12-14): fixes for two medium advisories the package
+  build's dependency audit reported (CVE-2026-137152, `Decimal.parse/1` on a long run of zeros;
+  CVE-2026-129527, `hpax` (Bandit's HTTP/2 headers) leaking never-stored header values). Patch releases within the existing constraints.
 
 ## Next
 
