@@ -195,7 +195,7 @@ msgid "Mobile"
 msgstr "جوال"
 
 #: lib/qpbx/web/live/account/account_live.ex:269
-#: lib/qpbx/web/live/account/api_keys_live.ex:126
+#: lib/qpbx/web/live/account/api_keys_live.ex:137
 #: lib/qpbx/web/live/platform/admins_live.ex:98
 #: lib/qpbx/web/live/platform/admins_live.ex:166
 #: lib/qpbx/web/live/platform/plans_live.ex:167
@@ -301,7 +301,7 @@ msgstr "الخطط"
 msgid "Platform admin login"
 msgstr "تسجيل دخول مسؤول المنصة"
 
-#: lib/qpbx/web/controllers/totp_controller.ex:166
+#: lib/qpbx/web/controllers/totp_controller.ex:169
 #, elixir-autogen, elixir-format
 msgid "Please log in again."
 msgstr "يرجى تسجيل الدخول مرة أخرى."
@@ -361,7 +361,7 @@ msgid "Scan this code with an authenticator app, then enter the 6-digit code it 
 msgstr "امسح هذا الرمز بتطبيق مصادقة، ثم أدخل الرمز المكوّن من 6 أرقام الذي يظهره."
 
 #: lib/qpbx/web/controllers/auth_html.ex:90
-#: lib/qpbx/web/controllers/totp_controller.ex:145
+#: lib/qpbx/web/controllers/totp_controller.ex:148
 #, elixir-autogen, elixir-format
 msgid "Set up two-factor authentication"
 msgstr "إعداد المصادقة الثنائية"
@@ -535,7 +535,7 @@ msgstr "سماح"
 msgid "Block"
 msgstr "حظر"
 
-#: lib/qpbx/web/live/account/api_keys_live.ex:135
+#: lib/qpbx/web/live/account/api_keys_live.ex:146
 #: lib/qpbx/web/live/platform/firewall_live.ex:131
 #, elixir-autogen, elixir-format
 msgid "Expires"
@@ -1008,7 +1008,7 @@ msgid "Do not disturb"
 msgstr "عدم الإزعاج"
 
 #: lib/qpbx/web/live/account/alerts_parts.ex:102
-#: lib/qpbx/web/live/account/api_keys_live.ex:115
+#: lib/qpbx/web/live/account/api_keys_live.ex:126
 #: lib/qpbx/web/live/tenant/extension_devices.ex:272
 #: lib/qpbx/web/live/tenant/webhooks_live.ex:123
 #, elixir-autogen, elixir-format
@@ -2529,17 +2529,17 @@ msgstr "التحكم بالمكالمات"
 msgid "Copy this key now. It is not shown again."
 msgstr "انسخ هذا المفتاح الآن. لن يُعرض مرة أخرى."
 
-#: lib/qpbx/web/live/account/api_keys_live.ex:191
+#: lib/qpbx/web/live/account/api_keys_live.ex:202
 #, elixir-autogen, elixir-format
 msgid "Create key"
 msgstr "إنشاء مفتاح"
 
-#: lib/qpbx/web/live/account/api_keys_live.ex:137
+#: lib/qpbx/web/live/account/api_keys_live.ex:148
 #, elixir-autogen, elixir-format
 msgid "Expired"
 msgstr "منتهي الصلاحية"
 
-#: lib/qpbx/web/live/account/api_keys_live.ex:164
+#: lib/qpbx/web/live/account/api_keys_live.ex:175
 #, elixir-autogen, elixir-format
 msgid "Expires after"
 msgstr "تنتهي صلاحيته بعد"
@@ -2564,24 +2564,24 @@ msgstr "تم إلغاء المفتاح %{name}."
 msgid "Keys let your own programs use the REST API. Each key has scopes and an expiry; revoke a key to stop it at once."
 msgstr "تتيح المفاتيح لبرامجك استخدام واجهة REST البرمجية. لكل مفتاح صلاحيات وتاريخ انتهاء؛ ألغِ المفتاح لإيقافه فورًا."
 
-#: lib/qpbx/web/live/account/api_keys_live.ex:139
+#: lib/qpbx/web/live/account/api_keys_live.ex:150
 #, elixir-autogen, elixir-format
 msgid "Last used"
 msgstr "آخر استخدام"
 
-#: lib/qpbx/web/live/account/api_keys_live.ex:160
+#: lib/qpbx/web/live/account/api_keys_live.ex:171
 #, elixir-autogen, elixir-format
 msgid "Name (what uses this key)"
 msgstr "الاسم (ما الذي يستخدم هذا المفتاح)"
 
 #: lib/qpbx/web/live/account/api_keys_live.ex:73
-#: lib/qpbx/web/live/account/api_keys_live.ex:136
+#: lib/qpbx/web/live/account/api_keys_live.ex:147
 #: lib/qpbx/web/live/tenant/recordings_live.ex:115
 #, elixir-autogen, elixir-format
 msgid "Never"
 msgstr "أبدًا"
 
-#: lib/qpbx/web/live/account/api_keys_live.ex:140
+#: lib/qpbx/web/live/account/api_keys_live.ex:151
 #, elixir-autogen, elixir-format
 msgid "Not yet"
 msgstr "ليس بعد"
@@ -2606,18 +2606,18 @@ msgstr "نص الطلب (JSON)"
 msgid "Response"
 msgstr "الاستجابة"
 
-#: lib/qpbx/web/live/account/api_keys_live.ex:152
+#: lib/qpbx/web/live/account/api_keys_live.ex:163
 #, elixir-autogen, elixir-format
 msgid "Revoke"
 msgstr "إلغاء"
 
-#: lib/qpbx/web/live/account/api_keys_live.ex:149
+#: lib/qpbx/web/live/account/api_keys_live.ex:160
 #, elixir-autogen, elixir-format
 msgid "Revoke %{name}? Programs using it stop working at once."
 msgstr "إلغاء %{name}؟ ستتوقف البرامج التي تستخدمه فورًا."
 
-#: lib/qpbx/web/live/account/api_keys_live.ex:130
-#: lib/qpbx/web/live/account/api_keys_live.ex:169
+#: lib/qpbx/web/live/account/api_keys_live.ex:141
+#: lib/qpbx/web/live/account/api_keys_live.ex:180
 #, elixir-autogen, elixir-format
 msgid "Scopes"
 msgstr "الصلاحيات"
@@ -3941,7 +3941,7 @@ msgstr "صندوق البريد"
 msgid "Media and fax"
 msgstr "الوسائط والفاكس"
 
-#: lib/qpbx/web/live/account/api_keys_live.ex:158
+#: lib/qpbx/web/live/account/api_keys_live.ex:169
 #, elixir-autogen, elixir-format
 msgid "New key"
 msgstr "مفتاح جديد"
@@ -3971,7 +3971,7 @@ msgstr "لا توجد إدخالات بعد."
 msgid "No extensions yet. Create the first one below."
 msgstr "لا توجد تحويلات بعد. أنشئ الأولى أدناه."
 
-#: lib/qpbx/web/live/account/api_keys_live.ex:124
+#: lib/qpbx/web/live/account/api_keys_live.ex:135
 #, elixir-autogen, elixir-format
 msgid "No keys yet."
 msgstr "لا توجد مفاتيح بعد."
@@ -4104,7 +4104,7 @@ msgstr "ابحث بالرقم أو الاسم"
 msgid "Search by number, organization or trunk"
 msgstr "ابحث بالرقم أو المؤسسة أو الخط"
 
-#: lib/qpbx/web/live/account/api_keys_live.ex:123
+#: lib/qpbx/web/live/account/api_keys_live.ex:134
 #, elixir-autogen, elixir-format
 msgid "Search keys"
 msgstr "ابحث في المفاتيح"
@@ -8168,7 +8168,7 @@ msgstr "حدود تسجيل الدخول"
 msgid "Sign-in limits: skipped"
 msgstr "حدود تسجيل الدخول: مُتجاوَزة"
 
-#: lib/qpbx/web/controllers/totp_controller.ex:187
+#: lib/qpbx/web/controllers/totp_controller.ex:190
 #, elixir-autogen, elixir-format
 msgid "Too many wrong codes. Try again in 15 minutes."
 msgstr "رموز خاطئة كثيرة. حاول مرة أخرى بعد 15 دقيقة."
@@ -10872,3 +10872,8 @@ msgstr "أزال مفتاح المرور"
 #, elixir-autogen, elixir-format
 msgid "the passkey was not accepted; try again"
 msgstr "لم يُقبل مفتاح المرور؛ حاول مرة أخرى"
+
+#: lib/qpbx/web/live/account/api_keys_live.ex:117
+#, elixir-autogen, elixir-format
+msgid "AI agents (MCP, read-only) connect with this key, for example in Claude Code:"
+msgstr "تتصل وكلاء الذكاء الاصطناعي (MCP، للقراءة فقط) بهذا المفتاح، مثلًا في Claude Code:"

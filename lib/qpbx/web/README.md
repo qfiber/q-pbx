@@ -222,6 +222,18 @@ them. A device's SIP password is shown once, after creation or reset.
 - Parity: `test/qpbx/web/api/parity_test.exs` maps every portal page event to its API route;
   a new portal action without one fails it.
 
+**MCP server (`/mcp`, `McpController`, `lib/qpbx/web/mcp/`):** for AI agents, MCP's Streamable
+HTTP transport, stateless (no session id, JSON replies, GET and DELETE 405). A company key with
+`read` in `Authorization: Bearer` (`Api.Auth.key/1`, shared with the API); platform keys 403, a
+browser `Origin` other than the request's host 403. `initialize`, `ping`, `tools/list`,
+`tools/call`; notifications 202. `Mcp.Tools`: read-only tools, each one `GET /v1/...` run inside
+the app with the caller's key (`Router.call` on a built conn: the API's scope checks, row-level
+security, rate limit and output), the input schema from the endpoint's `operation/1`; only the
+tools the key's scopes allow are listed; lists at most 50; `diagnose_call` without the SIP
+messages' full text, `find_calls` without the media counters. Text in results is the company's
+data, written by others; `initialize`'s instructions tell agents to treat it as data. The API
+keys page shows a new company key's `claude mcp add` line.
+
 **Event stream (`/v1/socket`, `lib/qpbx/web/api/stream/`):** Phoenix channels over WebSocket
 (`/v1/socket/websocket?vsn=2.0.0`, no long-polling). `EventSocket` takes a tenant's API key
 with the `read` scope from the handshake header `Sec-WebSocket-Protocol: phoenix,

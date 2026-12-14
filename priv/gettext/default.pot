@@ -195,7 +195,7 @@ msgid "Mobile"
 msgstr ""
 
 #: lib/qpbx/web/live/account/account_live.ex:269
-#: lib/qpbx/web/live/account/api_keys_live.ex:126
+#: lib/qpbx/web/live/account/api_keys_live.ex:137
 #: lib/qpbx/web/live/platform/admins_live.ex:98
 #: lib/qpbx/web/live/platform/admins_live.ex:166
 #: lib/qpbx/web/live/platform/plans_live.ex:167
@@ -301,7 +301,7 @@ msgstr ""
 msgid "Platform admin login"
 msgstr ""
 
-#: lib/qpbx/web/controllers/totp_controller.ex:166
+#: lib/qpbx/web/controllers/totp_controller.ex:169
 #, elixir-autogen, elixir-format
 msgid "Please log in again."
 msgstr ""
@@ -361,7 +361,7 @@ msgid "Scan this code with an authenticator app, then enter the 6-digit code it 
 msgstr ""
 
 #: lib/qpbx/web/controllers/auth_html.ex:90
-#: lib/qpbx/web/controllers/totp_controller.ex:145
+#: lib/qpbx/web/controllers/totp_controller.ex:148
 #, elixir-autogen, elixir-format
 msgid "Set up two-factor authentication"
 msgstr ""
@@ -535,7 +535,7 @@ msgstr ""
 msgid "Block"
 msgstr ""
 
-#: lib/qpbx/web/live/account/api_keys_live.ex:135
+#: lib/qpbx/web/live/account/api_keys_live.ex:146
 #: lib/qpbx/web/live/platform/firewall_live.ex:131
 #, elixir-autogen, elixir-format
 msgid "Expires"
@@ -1008,7 +1008,7 @@ msgid "Do not disturb"
 msgstr ""
 
 #: lib/qpbx/web/live/account/alerts_parts.ex:102
-#: lib/qpbx/web/live/account/api_keys_live.ex:115
+#: lib/qpbx/web/live/account/api_keys_live.ex:126
 #: lib/qpbx/web/live/tenant/extension_devices.ex:272
 #: lib/qpbx/web/live/tenant/webhooks_live.ex:123
 #, elixir-autogen, elixir-format
@@ -2525,17 +2525,17 @@ msgstr ""
 msgid "Copy this key now. It is not shown again."
 msgstr ""
 
-#: lib/qpbx/web/live/account/api_keys_live.ex:191
+#: lib/qpbx/web/live/account/api_keys_live.ex:202
 #, elixir-autogen, elixir-format
 msgid "Create key"
 msgstr ""
 
-#: lib/qpbx/web/live/account/api_keys_live.ex:137
+#: lib/qpbx/web/live/account/api_keys_live.ex:148
 #, elixir-autogen, elixir-format
 msgid "Expired"
 msgstr ""
 
-#: lib/qpbx/web/live/account/api_keys_live.ex:164
+#: lib/qpbx/web/live/account/api_keys_live.ex:175
 #, elixir-autogen, elixir-format
 msgid "Expires after"
 msgstr ""
@@ -2560,24 +2560,24 @@ msgstr ""
 msgid "Keys let your own programs use the REST API. Each key has scopes and an expiry; revoke a key to stop it at once."
 msgstr ""
 
-#: lib/qpbx/web/live/account/api_keys_live.ex:139
+#: lib/qpbx/web/live/account/api_keys_live.ex:150
 #, elixir-autogen, elixir-format
 msgid "Last used"
 msgstr ""
 
-#: lib/qpbx/web/live/account/api_keys_live.ex:160
+#: lib/qpbx/web/live/account/api_keys_live.ex:171
 #, elixir-autogen, elixir-format
 msgid "Name (what uses this key)"
 msgstr ""
 
 #: lib/qpbx/web/live/account/api_keys_live.ex:73
-#: lib/qpbx/web/live/account/api_keys_live.ex:136
+#: lib/qpbx/web/live/account/api_keys_live.ex:147
 #: lib/qpbx/web/live/tenant/recordings_live.ex:115
 #, elixir-autogen, elixir-format
 msgid "Never"
 msgstr ""
 
-#: lib/qpbx/web/live/account/api_keys_live.ex:140
+#: lib/qpbx/web/live/account/api_keys_live.ex:151
 #, elixir-autogen, elixir-format
 msgid "Not yet"
 msgstr ""
@@ -2602,18 +2602,18 @@ msgstr ""
 msgid "Response"
 msgstr ""
 
-#: lib/qpbx/web/live/account/api_keys_live.ex:152
+#: lib/qpbx/web/live/account/api_keys_live.ex:163
 #, elixir-autogen, elixir-format
 msgid "Revoke"
 msgstr ""
 
-#: lib/qpbx/web/live/account/api_keys_live.ex:149
+#: lib/qpbx/web/live/account/api_keys_live.ex:160
 #, elixir-autogen, elixir-format
 msgid "Revoke %{name}? Programs using it stop working at once."
 msgstr ""
 
-#: lib/qpbx/web/live/account/api_keys_live.ex:130
-#: lib/qpbx/web/live/account/api_keys_live.ex:169
+#: lib/qpbx/web/live/account/api_keys_live.ex:141
+#: lib/qpbx/web/live/account/api_keys_live.ex:180
 #, elixir-autogen, elixir-format
 msgid "Scopes"
 msgstr ""
@@ -3925,7 +3925,7 @@ msgstr ""
 msgid "Media and fax"
 msgstr ""
 
-#: lib/qpbx/web/live/account/api_keys_live.ex:158
+#: lib/qpbx/web/live/account/api_keys_live.ex:169
 #, elixir-autogen, elixir-format
 msgid "New key"
 msgstr ""
@@ -3955,7 +3955,7 @@ msgstr ""
 msgid "No extensions yet. Create the first one below."
 msgstr ""
 
-#: lib/qpbx/web/live/account/api_keys_live.ex:124
+#: lib/qpbx/web/live/account/api_keys_live.ex:135
 #, elixir-autogen, elixir-format
 msgid "No keys yet."
 msgstr ""
@@ -4088,7 +4088,7 @@ msgstr ""
 msgid "Search by number, organization or trunk"
 msgstr ""
 
-#: lib/qpbx/web/live/account/api_keys_live.ex:123
+#: lib/qpbx/web/live/account/api_keys_live.ex:134
 #, elixir-autogen, elixir-format
 msgid "Search keys"
 msgstr ""
@@ -8128,7 +8128,7 @@ msgstr ""
 msgid "Sign-in limits: skipped"
 msgstr ""
 
-#: lib/qpbx/web/controllers/totp_controller.ex:187
+#: lib/qpbx/web/controllers/totp_controller.ex:190
 #, elixir-autogen, elixir-format
 msgid "Too many wrong codes. Try again in 15 minutes."
 msgstr ""
@@ -10823,4 +10823,9 @@ msgstr ""
 #: lib/qpbx/web/live/account/account_live.ex:235
 #, elixir-autogen, elixir-format
 msgid "the passkey was not accepted; try again"
+msgstr ""
+
+#: lib/qpbx/web/live/account/api_keys_live.ex:117
+#, elixir-autogen, elixir-format
+msgid "AI agents (MCP, read-only) connect with this key, for example in Claude Code:"
 msgstr ""

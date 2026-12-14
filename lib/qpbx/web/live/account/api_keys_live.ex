@@ -112,6 +112,17 @@ defmodule QPBX.Web.Account.ApiKeysLive do
         >
           {@new_token}
         </code>
+        <div :if={@current_scope.kind == :tenant} id="mcp-connect" class="space-y-1 pt-1">
+          <p class="text-sm">
+            {gettext("AI agents (MCP, read-only) connect with this key, for example in Claude Code:")}
+          </p>
+          <code
+            dir="ltr"
+            class="block break-all select-all font-mono rounded-[8px] bg-base-100 border border-hairline p-2 text-xs"
+          >
+            claude mcp add --transport http qpbx {QPBX.Web.Endpoint.url()}/mcp --header "Authorization: Bearer {@new_token}"
+          </code>
+        </div>
         <.button phx-click="dismiss" variant="ghost">{gettext("Done")}</.button>
       </div>
 

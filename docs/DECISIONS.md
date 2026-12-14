@@ -2,6 +2,20 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-14: The MCP server runs inside the app and answers through the API
+
+What: `/mcp` (#65, spec phase 12 step 1) is part of the Phoenix app, MCP's Streamable HTTP
+transport, stateless, with our own JSON-RPC handling (four methods). Each tool is one `GET`
+request to `/v1` run in-process with the caller's key; its input schema comes from the
+endpoint's OpenAPI description. A company key with `read`; platform keys refused; read-only.
+Why: one place for access rules: the API's scope checks, row-level security, rate limit and
+output apply unchanged, and a tool cannot show what the key could not fetch; the schemas cannot
+drift from the API's. Nothing to install for users. Rejected: a separate program calling `/v1`
+over HTTP (an install for each user, a second process); calling Core directly from each tool
+(a second copy of every controller's checks and rendering); an Elixir MCP library (young, the
+main one recently forked under another licence; the part we need is small); a scope of its own
+for agents (read-only needs none yet; writes, with portal confirmation, will decide it).
+
 ## 2026-12-14: Passkeys are a second factor, for the base domain, checked by `wax_`
 
 What: passkeys and security keys (WebAuthn, #64) are a second way through two-factor

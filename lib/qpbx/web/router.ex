@@ -33,6 +33,13 @@ defmodule QPBX.Web.Router do
 
   # FreeSWITCH (this server only): no session, no CSRF; the controller checks the source and
   # FreeSWITCH's password.
+  # The MCP server for AI agents: a company API key, no session, no CSRF.
+  scope "/mcp", QPBX.Web do
+    post "/", McpController, :handle
+    get "/", McpController, :stream
+    delete "/", McpController, :close
+  end
+
   scope "/internal/freeswitch", QPBX.Web do
     post "/dialplan", FreeswitchController, :dialplan
   end

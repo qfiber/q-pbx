@@ -30,6 +30,9 @@ defmodule QPBX.Web.ApiKeysLiveTest do
     assert key.tenant_id == admin.tenant_id
     assert key.scopes == ["read"]
 
+    assert view |> element("#mcp-connect") |> render() =~
+             "/mcp --header &quot;Authorization: Bearer #{token}"
+
     # Reloaded, the page lists the key by its prefix only.
     {:ok, view, html} = live(conn, ~p"/app/api-keys")
     refute html =~ token

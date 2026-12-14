@@ -103,7 +103,8 @@ def point_lab_names_at(ip, suffix="pbx.lab.test"):
     real = socket.getaddrinfo
 
     def getaddrinfo(host, *a, **k):
-        return real(ip if str(host).endswith(suffix) else host, *a, **k)
+        name = host.decode() if isinstance(host, bytes) else str(host)  # some clients pass bytes
+        return real(ip if name.endswith(suffix) else host, *a, **k)
 
     socket.getaddrinfo = getaddrinfo
 

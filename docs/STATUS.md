@@ -1891,6 +1891,15 @@ Kamailio gets its real config.
   2026-12-14). Lab, Chrome with virtual authenticators through nginx: `passkeys.mjs` 7/7. Not
   tried: a real phone or USB key (Chrome's virtual authenticator speaks the same protocol);
   signing in with a passkey alone, without the password (later).
+- An MCP server for AI agents (#65, spec phase 12 step 1, done 2026-12-14): `/mcp` on the portal's
+  and each company's address; an agent (Claude Code, Claude Desktop, Cursor) connects with a
+  company key with `read` and gets read-only tools built around the call diagnosis: find calls,
+  a call's diagnosis in plain words, live calls, extensions and why their phones register or
+  not, numbers, routing objects, recordings and voicemails (details), the call report, alerts,
+  the audit log. Each tool is the matching `/v1` request with the caller's key (DECISIONS
+  2026-12-14). The API keys page shows the `claude mcp add` line. Lab, the official MCP Python SDK
+  through nginx with real calls: `mcp-server.py` 10/10. Not done: write tools behind portal
+  confirmation, audio (with transcription, step 2), OAuth for claude.ai's web connectors.
 - `decimal` 3.2.1 and `hpax` 1.1.1 (2026-12-14): fixes for two medium advisories the package
   build's dependency audit reported (CVE-2026-137152, `Decimal.parse/1` on a long run of zeros;
   CVE-2026-129527, `hpax` (Bandit's HTTP/2 headers) leaking never-stored header values). Patch releases within the existing constraints.
@@ -1954,7 +1963,7 @@ Open work is tracked on GitHub: issues, milestones and the project board
   faxes one fixed number (spec, phase 7).
 - The container build scripts say so when neither podman nor docker is installed (#46; they
   stopped without a word); the source install guide lists every tool it needs.
-- Later: the DHCP option 66 test of zero touch (#15, by someone with a router that sends it), the spec's later additions (#22: passkeys done as #64; OIDC sign-in, the MCP server and AI voice agents to plan).
+- Later: the DHCP option 66 test of zero touch (#15, by someone with a router that sends it), the spec's later additions (#22: passkeys done as #64, the MCP server's read-only part as #65; OIDC sign-in, MCP write tools and AI voice agents to plan).
 
 ## Phase E task breakdown: emergency calls (approved 2026-12-13, done 2026-12-14)
 
