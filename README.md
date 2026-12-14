@@ -98,7 +98,7 @@ and rolls itself back if a health check fails.
 - Plans with limits on calls, minutes and destinations; fraud bursts get blocked, emergency
   calls go through
 - Kamailio bans brute force and scanners, FreeSWITCH listens on localhost only
-- 2FA for admins, encrypted secrets (master key optionally in AWS KMS), default-deny firewall
+- 2FA for admins (an authenticator app, or passkeys and security keys), encrypted secrets (master key optionally in AWS KMS), default-deny firewall
 - Post-quantum key exchange (hybrid ML-KEM) first on the portal, SIP over TLS and SSH; phones
   without it fall back to the classic one
 
@@ -106,6 +106,9 @@ and rolls itself back if a health check fails.
 - `/v1` REST API with OpenAPI docs and an in-browser explorer
 - Signed webhooks with retries, a live event stream, click-to-call
 - Alerts by email, webhook (also Alertmanager format) and in the portal
+- An MCP server for AI agents (Claude Code, Claude Desktop, Cursor): they find calls, explain why
+  one failed and why a phone does not register; with a key that may write they change routing,
+  while changes to who may call where wait for an admin's approval
 - Push wake-up for the Meow mobile apps, compatible with the FreePBX module, or over UnifiedPush
 
 **Running it**
@@ -124,7 +127,7 @@ and rolls itself back if a health check fails.
 More phones to provision (more Grandstream models, Yealink, Fanvil), automated calls from an API
 request with spoken messages, a flow builder and CRM links, one system across several servers
 and locations with failover, resellers with white-label branding, billing, single sign-on, and
-AI integrations.
+AI voice agents.
 [`docs/STATUS.md`](docs/STATUS.md) tracks the plan task by task.
 
 ## License
