@@ -155,6 +155,16 @@ defmodule QPBX.Web.CallFlowTest do
            ] =
              tree.slots
 
+    # An AI voice agent: its one branch, when it does not answer.
+    {:ok, v} =
+      Core.create_voice_agent(c.s, %{name: "N", sip_user: "a", host: "a.example.com"}, @actor)
+
+    :ok = CallFlow.assign(c.s, {"did", c.did.id}, %{type: "voice_agent", id: v.id}, @actor)
+    assert :ok = CallFlow.assign(c.s, {"va_fallback", v.id}, %{type: "queue", id: q.id}, @actor)
+    tree = CallFlow.tree(Core.get_did!(c.s, c.did.id), CallFlow.data(c.s))
+
+    assert [%{node: %{kind: "voice_agent", slots: [%{node: %{kind: "queue"}}]}}] = tree.slots
+
     # Refused like the forms: another tenant's record.
     other = Core.scope_for(user_fixture(tenant_fixture(), "tenant_admin"))
     {:ok, foreign} = Core.create_extension(other, %{number: "101", name: "X"}, @actor)

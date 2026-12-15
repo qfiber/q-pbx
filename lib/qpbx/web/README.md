@@ -129,7 +129,9 @@ one select of the tenant's and the system prompts, keys with the shared destinat
 ring tone or hold music while connecting), `/app/announcements`, `/app/announcements/new`,
 `/app/announcements/:id` (#48: a recording from the tenant's prompts, skippable, and where the
 call goes after it with the shared picker; `/v1/announcements`; an `an_next` branch in the
-call-flow editor), `/app/wakeups` (`WakeupsLive`, #52: the front desk's wake-up calls, set, changed and cancelled,
+call-flow editor), `/app/voice-agents`, `/app/voice-agents/new`, `/app/voice-agents/:id` (#68: an
+outside AI service's SIP address, login and fallback; `/v1/voice-agents`, which never returns the
+password, only `password_set`; a `va_fallback` branch in the call-flow editor), `/app/wakeups` (`WakeupsLive`, #52: the front desk's wake-up calls, set, changed and cancelled,
 next attempt and last result, live from wake-up events; `/v1/wakeups`, `WakeupController`),
 `/app/contacts`, `/app/contacts/new`, `/app/contacts/:id` (`ContactsLive`,
 #50: the phonebook with search, numbers typed the local way in one field, a speed dial;

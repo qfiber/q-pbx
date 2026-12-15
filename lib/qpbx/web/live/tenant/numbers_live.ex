@@ -146,6 +146,7 @@ defmodule QPBX.Web.Tenant.NumbersLive do
               fax_boxes={@fax_boxes}
               conferences={@conferences}
               announcements={@announcements}
+              voice_agents={@voice_agents}
               queues={@queues}
             />
             <.input

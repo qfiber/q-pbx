@@ -203,7 +203,7 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
 - Destinations (`QPBX.Core.Destination`): where a call can go, kept as three fields on the
   record that points (`<prefix>_type`, `_id`, `_number`). `types/0` (`extension`, `voicemail`
   straight to an extension's mailbox, `ring_group`, `time_condition`, `ivr`, `announcement`, `conference`, `queue`,
-  `external` E.164, `hangup`; fax boxes join with their task), `validate/3` (the kind, the tenant's own
+  `voice_agent`, `external` E.164, `hangup`; fax boxes join with their task), `validate/3` (the kind, the tenant's own
   record, E.164, unused fields cleared). An empty type means nowhere: refused.
 - Ring groups (tenant scope, `QPBX.Core.RingGroup`): `list_ring_groups/1`,
   `get_ring_group!/2`, `change_ring_group/2`, `create_ring_group/3`, `update_ring_group/4`,
@@ -327,6 +327,15 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   it), and the `next_*` destination (none: the call ends). Audit
   `announcement.create/update/delete`; `ConfigChanged` kind `announcements`; the snapshot
   carries them (`announcements`).
+- AI voice agents (tenant scope, `QPBX.Core.VoiceAgent`, table `voice_agents` under RLS, #68):
+  `list_voice_agents/1`, `get_voice_agent!/2`, `change_voice_agent/2`, `create_voice_agent/3`,
+  `update_voice_agent/4`, `delete_voice_agent/3`. A `name` (unique in the tenant), its SIP address
+  (`sip_user`, `host`, `port`, none: the transport's usual one, `VoiceAgent.port/1`), `transport`
+  (`tls`, which needs a host name, `tcp`, `udp`), `srtp` (required or off), an optional
+  `username` and `password` (encrypted; an empty password keeps it, nil or no username removes
+  it), `answer_seconds` and the `fallback_*` destination. Portal and API save through
+  `QPBX.Telephony.create_voice_agent/3` and `update_voice_agent/4`, which check the host first.
+  Audit `voice_agent.create/update/delete`; `ConfigChanged` kind `voice_agents`; in the snapshot.
 - The company phonebook (tenant scope, `QPBX.Core.Contact`, table `contacts` under RLS, #50):
   `list_contacts/1`, `get_contact!/2`, `change_contact/2`, `create_contact/3`,
   `update_contact/4`, `delete_contact/3`. `name` (required), `company`, `numbers` (up to five,

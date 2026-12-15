@@ -68,6 +68,18 @@ otherwise answer with a `transport=tls` Contact that the ACK and BYE cannot reac
 dropped at 32 s), and in-dialog requests to FreeSWITCH always go to its plain loopback address.
 `lab/tools/sips_call.py` checks it (in `phase2-voicemail.py`).
 
+**AI voice agents (#68):** an INVITE from FreeSWITCH with `X-QPBX-Agent`
+(`<transport>;<address>;<port>;<host>`, removed here) goes to that address, SNI the host, and the
+call's `Call-ID` is kept in the htable `agents`: `route[AGENT_DST]` sends every later request of the
+call there too, whatever Contact the service gave. `route[AGENT_REPLY]` drops answers over TLS from a
+server whose certificate does not name the host (the authorities are checked on connecting, the
+name is not, and `event_route[tls:connection-out]` cannot refuse a connection in 6.0.1). No answer
+at all for 5 s is a failure. A REFER from it with headers in its Refer-To (`?Replaces=`) gets 403.
+Gotcha: Kamailio keeps one connection per address, so a service with a certificate per customer
+name on one address works for the first name only while that connection is open.
+Connections Kamailio opens over TLS (agents, carriers) trust the system's authorities and
+`qpbx_outbound_ca_pem` (`[client:default]`); a carrier's certificate is not checked for its name.
+
 **FreeSWITCH's address stays inside:** `route[HIDE_CORE]` rewrites the Contact of what FreeSWITCH
 sends out (`route[FROM_CORE]`, its in-dialog requests, `onreply_route[MANAGE_REPLY]`):
 `127.0.0.1:5080`/`:5082` becomes the service IPv4/IPv6 with `qpbx-core=5080`/`5082`;

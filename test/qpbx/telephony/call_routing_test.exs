@@ -21,6 +21,8 @@ defmodule QPBX.Telephony.Call.RoutingTest do
     assert Routing.redirect_target(@redirect, device) == "*97"
     assert Routing.redirect_target(@redirect, carrier) == nil
     assert Routing.redirect_target(@redirect, mixed) == nil
+    agent = %{op: :dial, dial: "[sip_h_X-QPBX-Agent=tls;8.8.8.8;5061;a.b]sofia/qpbx/a@a.b"}
+    assert Routing.redirect_target(@redirect, agent) == nil
     assert Routing.redirect_target(%{}, device) == nil
     assert Routing.redirect_target(%{"variable_sip_redirect_contact_user_0" => ""}, device) == nil
   end

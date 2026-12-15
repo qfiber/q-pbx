@@ -315,6 +315,7 @@ defmodule QPBX.Web.Tenant.IvrsLive do
                   ivrs={@others}
                   conferences={@conferences}
                   announcements={@announcements}
+                  voice_agents={@voice_agents}
                   queues={@queues}
                 />
                 <label class="label cursor-pointer gap-2 mb-2">
@@ -363,6 +364,7 @@ defmodule QPBX.Web.Tenant.IvrsLive do
                   ivrs={@others}
                   conferences={@conferences}
                   announcements={@announcements}
+                  voice_agents={@voice_agents}
                   queues={@queues}
                 />
               </div>
@@ -378,6 +380,7 @@ defmodule QPBX.Web.Tenant.IvrsLive do
                   ivrs={@others}
                   conferences={@conferences}
                   announcements={@announcements}
+                  voice_agents={@voice_agents}
                   queues={@queues}
                 />
               </div>

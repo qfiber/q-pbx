@@ -1894,12 +1894,23 @@ Kamailio gets its real config.
 - Phones on TCP and TLS show offline once their connection closes (#56, 2026-12-15; not yet on
   production): within seconds when it closes, after about 120 s when it is cut without a word,
   and not registered again by a Kamailio restart; a quiet phone's connection is kept for an hour
-  (DECISIONS 2026-12-15). Lab, a simulated phone on TLS: `lost-connection.py` 14/14. Next, before
-  production: watch real phones' connections (HT802, GRP, Alcatel, Meow); one that drops its
-  connection between registrations would read as offline.
+  (DECISIONS 2026-12-15). Lab, a simulated phone on TLS: `lost-connection.py` 14/14. Real phones
+  watched on production before the change: an Alcatel and a Grandstream GRP keep their connection;
+  Meow drops its own in the background and is woken by push whether still registered or not; a
+  Grandstream HT802 was registered with no connection, which is the bug.
 - The health checker survives a check that raises (2026-12-15; not yet on production): with
   PostgreSQL refusing connections it crashed at every restart, which could stop the whole app.
   Found by a test run whose app had stopped that way.
+- AI voice agents as a destination (#68, spec phase 12 step 4, 2026-12-15; not yet on production,
+  and not yet tried with a real service): a company sends a number, a menu key or any other
+  destination to an outside AI service over SIP (TLS with SRTP by default, an optional login), with
+  a fallback when it does not answer. Its address is checked as a webhook's and its certificate for
+  its name; it may send the caller on to the company's extensions, ring groups and queues, never
+  outside (DECISIONS 2026-12-15). Portal, `/v1/voice-agents`, the call-flow editor and a step on
+  the call's path. Lab, a simulated agent and real calls: `voice-agents.py` 31/31, `phase2-calls.py`
+  33/33. Found on the way: Kamailio knew no certificate authorities for the connections it opens,
+  so every carrier set to TLS was refused; fixed (a carrier's certificate is still not checked for
+  its name).
 - Phone provisioning asked for by a user: Unify (Siemens) OpenStage and OpenScape Desk Phone IP
   (#67), not started; needs a real phone.
 - MCP write tools (#66, spec phase 12 step 1, done 2026-12-14): a company key with `write` gives

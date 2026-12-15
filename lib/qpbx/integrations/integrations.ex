@@ -27,6 +27,12 @@ defmodule QPBX.Integrations do
   @doc "A changeset's URL field checked like `check_destination/1` when it changed."
   defdelegate validate_destination(cs, field), to: OutboundHTTP
 
+  @doc "A changeset's host name field checked like `resolve_public/1` when it changed."
+  defdelegate validate_host(cs, field), to: OutboundHTTP
+
+  @doc "Connects to a host at `ip` with TLS and checks its certificate (`OutboundHTTP.check_tls/3`)."
+  defdelegate check_tls(host, ip, port), to: OutboundHTTP
+
   @doc """
   A bus event as webhooks and the event stream carry it: `{tenant_id, type, message}`
   (`message`: `%{id, type, version, created_at, tenant_id, data}`), or nil.

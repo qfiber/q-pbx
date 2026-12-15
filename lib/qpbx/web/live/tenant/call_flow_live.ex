@@ -10,7 +10,8 @@ defmodule QPBX.Web.Tenant.CallFlowLive do
   alias QPBX.Core
   alias QPBX.Web.CallFlow
 
-  @refs ~w(did tc_open tc_closed ivr_key ivr_add ivr_timeout ivr_invalid rg_no_answer q_overflow an_next)
+  @refs ~w(did tc_open tc_closed ivr_key ivr_add ivr_timeout ivr_invalid rg_no_answer q_overflow an_next
+          va_fallback)
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -80,7 +81,8 @@ defmodule QPBX.Web.Tenant.CallFlowLive do
   defp decode_dest(json) when is_binary(json) do
     case Jason.decode(json) do
       {:ok, %{"type" => t} = d}
-      when t in ~w(extension voicemail ring_group queue time_condition ivr announcement fax_box conference hangup) ->
+      when t in ~w(extension voicemail ring_group queue time_condition ivr announcement
+                voice_agent fax_box conference hangup) ->
         %{type: t, id: d["id"]}
 
       _ ->
@@ -124,6 +126,7 @@ defmodule QPBX.Web.Tenant.CallFlowLive do
       {gettext("Time conditions"), "hero-clock", named(data.time_conditions, "time_condition")},
       {gettext("IVR menus"), "hero-squares-2x2", named(data.ivrs, "ivr")},
       {gettext("Announcements"), "hero-play-circle", named(data.announcements, "announcement")},
+      {gettext("AI voice agents"), "hero-sparkles", named(data.voice_agents, "voice_agent")},
       {gettext("Fax boxes"), "hero-printer", named(data.fax_boxes, "fax_box")},
       {gettext("Queues"), "hero-queue-list", named(data.queues, "queue")},
       {gettext("Conference rooms"), "hero-chat-bubble-left-right",
@@ -140,6 +143,7 @@ defmodule QPBX.Web.Tenant.CallFlowLive do
   defp edit_path(%{kind: "time_condition", id: id}), do: ~p"/app/time-conditions/#{id}"
   defp edit_path(%{kind: "ivr", id: id}), do: ~p"/app/ivrs/#{id}"
   defp edit_path(%{kind: "announcement", id: id}), do: ~p"/app/announcements/#{id}"
+  defp edit_path(%{kind: "voice_agent", id: id}), do: ~p"/app/voice-agents/#{id}"
   defp edit_path(%{kind: "fax_box", id: id}), do: ~p"/app/fax-boxes/#{id}"
   defp edit_path(%{kind: "ring_group", id: id}), do: ~p"/app/ring-groups/#{id}"
   defp edit_path(%{kind: "queue", id: id}), do: ~p"/app/queues/#{id}"
@@ -154,6 +158,7 @@ defmodule QPBX.Web.Tenant.CallFlowLive do
   defp node_icon("time_condition"), do: "hero-clock"
   defp node_icon("ivr"), do: "hero-squares-2x2"
   defp node_icon("announcement"), do: "hero-play-circle"
+  defp node_icon("voice_agent"), do: "hero-sparkles"
   defp node_icon("fax_box"), do: "hero-printer"
   defp node_icon("ring_group"), do: "hero-user-group"
   defp node_icon("queue"), do: "hero-queue-list"
@@ -174,6 +179,7 @@ defmodule QPBX.Web.Tenant.CallFlowLive do
   defp kind_label("time_condition"), do: gettext("Time condition")
   defp kind_label("ivr"), do: gettext("IVR menu")
   defp kind_label("announcement"), do: gettext("Announcement")
+  defp kind_label("voice_agent"), do: gettext("AI voice agent")
   defp kind_label("fax_box"), do: gettext("Fax box")
   defp kind_label("ring_group"), do: gettext("Ring group")
   defp kind_label("queue"), do: gettext("Queue")

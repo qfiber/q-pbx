@@ -10,7 +10,9 @@ client and webhooks (flows and CRM adapters come later).
 `timeout` (whole exchange, default 10 s), `connect_timeout` (5 s), `max_body` (1 MB),
 `max_redirects` (3). `resolve_public/1` resolves a host a tenant chose for another protocol (a
 company's mail server, #17) with the same rule: `{:ok, ip}` to connect to, or
-`{:error, {:blocked_address, ip} | :nxdomain | :timeout}`. `check_destination/1` checks a URL without sending;
+`{:error, {:blocked_address, ip} | :nxdomain | :timeout}`. `validate_host/2` does it for
+a changeset's host field, and `check_tls/3` connects to that address and checks the certificate for
+the host's name (an AI voice agent, #68). `check_destination/1` checks a URL without sending;
 `validate_destination/2` does it for a changeset field (webhook endpoints, alert webhooks) and
 turns a refusal into the field's error. Exported: `QPBX.Integrations.Address` (`public?/1`,
 `allowed?/2`, `in_cidr?/2`; the range math is `QPBX.Core.IP`'s).

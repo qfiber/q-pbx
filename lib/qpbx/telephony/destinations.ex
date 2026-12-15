@@ -121,6 +121,30 @@ defmodule QPBX.Telephony.Destinations do
     end
   end
 
+  # An AI voice agent (`QPBX.Telephony.VoiceAgents`): the call process checks its address and dials
+  # it; where the call goes without it is decided now.
+  def route(%{type: "voice_agent", id: id}, caller, %{tenant: t} = ctx, hops, shown) do
+    a = Enum.find(Map.get(t, :voice_agents, []), &(&1.id == id))
+
+    cond do
+      is_nil(a) ->
+        Router.reject("UNALLOCATED_NUMBER")
+
+      hops >= Router.max_hops() ->
+        Router.reject("NO_ANSWER")
+
+      true ->
+        fallback = %{type: a.fallback_type, id: a.fallback_id, number: a.fallback_number}
+
+        next =
+          if a.fallback_type,
+            do: route(fallback, caller, ctx, hops + 1, shown),
+            else: Router.reject("NO_ANSWER")
+
+        %{op: :voice_agent, agent: a, caller: caller, called: shown, next: next}
+    end
+  end
+
   # A fax box: received as a fax (QPBX.Fax), when the plan includes fax.
   def route(%{type: "fax_box", id: id}, _caller, %{tenant: t}, _hops, shown) do
     cond do

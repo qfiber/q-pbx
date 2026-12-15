@@ -6,7 +6,7 @@ defmodule QPBX.Telephony.Call.Routing do
   """
   require Logger
 
-  alias QPBX.Telephony.{Cache, Calls, EmergencyCallbacks, Router}
+  alias QPBX.Telephony.{Cache, Calls, EmergencyCallbacks, Router, VoiceAgents}
   import QPBX.Telephony.Call.Lamps, only: [lamp: 6]
 
   @doc "The action for a new call and the tenant it was routed in."
@@ -49,6 +49,21 @@ defmodule QPBX.Telephony.Call.Routing do
       %{op: :reject, cause: "NORMAL_TEMPORARY_FAILURE"}
   end
 
+  @doc """
+  The action for a call transferred to `target` (`e`: its channel parked again). A voice agent's own
+  transfer (a REFER, which FreeSWITCH marks on the caller's channel) has its own rules; one made in
+  the portal or the API has none to follow.
+  """
+  def transferred(%{action: %{voice_agent: _}} = s, target, %{"variable_sip_refer_to" => _}) do
+    VoiceAgents.transfer(s, target)
+  rescue
+    e ->
+      Logger.error("call #{s.call.uuid}: rerouting failed: #{Exception.message(e)}")
+      %{op: :reject, cause: "NORMAL_TEMPORARY_FAILURE"}
+  end
+
+  def transferred(s, target, _e), do: reroute(s, target)
+
   @doc "What routing needs besides the tenant."
   def base_ctx, do: %{platform: Cache.platform(), dids: Cache.dids(), in_use: Calls.in_use()}
 
@@ -66,19 +81,19 @@ defmodule QPBX.Telephony.Call.Routing do
   def transferred?(history, seen), do: history != seen
 
   @doc """
-  The user a 302 redirected to, or nil. Followed only when `action` rang no carrier: a
-  carrier's redirect would otherwise reach the tenant's extensions and feature codes, and which
+  The user a 302 redirected to, or nil. Followed only when `action` rang no carrier
+  (nor a voice agent): a carrier's redirect would otherwise reach the tenant's extensions and feature codes, and which
   leg of a mixed dial answered 302 is not known, so it ends that dial like any failure.
   """
   def redirect_target(e, action) do
     case e["variable_sip_redirect_contact_user_0"] do
-      user when is_binary(user) and user != "" -> if carrier_legs?(action), do: nil, else: user
+      user when is_binary(user) and user != "" -> if outside_legs?(action), do: nil, else: user
       _ -> nil
     end
   end
 
-  defp carrier_legs?(%{dial: dial}) when is_binary(dial),
-    do: String.contains?(dial, "X-QPBX-Trunk-Edge")
+  defp outside_legs?(%{dial: dial}) when is_binary(dial),
+    do: String.contains?(dial, ["X-QPBX-Trunk-Edge", "X-QPBX-Agent"])
 
-  defp carrier_legs?(_action), do: false
+  defp outside_legs?(_action), do: false
 end

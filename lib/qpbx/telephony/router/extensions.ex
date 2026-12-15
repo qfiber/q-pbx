@@ -278,8 +278,9 @@ defmodule QPBX.Telephony.Router.Extensions do
   """
   def refresh_device_legs(dial) do
     Regex.replace(@device_leg, dial, fn leg, vars, login, domain ->
-      # A carrier's leg (it has the trunk) matches the pattern too: it stays as planned.
-      if String.contains?(vars, "X-QPBX-Trunk-Edge=") do
+      # A carrier's leg (it has the trunk) and an AI voice agent's match the pattern too: they
+      # stay as planned.
+      if String.contains?(vars, ["X-QPBX-Trunk-Edge=", "X-QPBX-Agent="]) do
         leg
       else
         vars

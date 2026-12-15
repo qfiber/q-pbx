@@ -26,7 +26,13 @@ defmodule QPBX.Telephony.Call.Channel do
   import QPBX.Telephony.Call.Limits, only: [stop_talking: 1]
 
   import QPBX.Telephony.Call.Routing,
-    only: [reroute: 2, leave_current: 1, transferred?: 2, redirect_target: 2]
+    only: [
+      reroute: 2,
+      leave_current: 1,
+      transferred: 3,
+      transferred?: 2,
+      redirect_target: 2
+    ]
 
   import QPBX.Telephony.Call.Steps,
     only: [run: 2, dial: 2, after_dial: 3, flow: 2, ivr_next: 2, announced: 2]
@@ -214,7 +220,7 @@ defmodule QPBX.Telephony.Call.Channel do
       Call.take(s.call.uuid)
       s = %{s | awaiting_transfer: false, call: %{s.call | destination: target}}
       s = s |> Events.transferred(target) |> Trail.add(%{type: "transfer", to: target})
-      {:noreply, run(reroute(s, target), s)}
+      {:noreply, run(transferred(s, target, e), s)}
     else
       {:noreply, s}
     end

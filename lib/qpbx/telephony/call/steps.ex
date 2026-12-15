@@ -18,6 +18,7 @@ defmodule QPBX.Telephony.Call.Steps do
     Rooms,
     Router,
     Voice,
+    VoiceAgents,
     Voicemail,
     VoicemailFlow
   }
@@ -33,6 +34,9 @@ defmodule QPBX.Telephony.Call.Steps do
   # An answered call (after an IVR) hears this while the next phone rings: Israel's ring
   # tone, 400 Hz, one second on, three off.
   @ring_tone "%(1000,3000,400)"
+  @doc false
+  def ring_tone, do: @ring_tone
+
   # The most of a recording played to a called party before connecting (#29).
   @announce_seconds 30
 
@@ -180,6 +184,9 @@ defmodule QPBX.Telephony.Call.Steps do
         )
     end
   end
+
+  # An AI voice agent (#68).
+  def run(%{op: :voice_agent} = a, s), do: VoiceAgents.run(a, s)
 
   def run(%{op: :ivr} = a, s) do
     {apps, ivr} = IvrFlow.start(a, s.tenant_id)
@@ -349,7 +356,7 @@ defmodule QPBX.Telephony.Call.Steps do
     Connection.execute(uuid, "set", "call_timeout=#{action.timeout}", Ecto.UUID.generate())
     music_while_ringing(action, s)
 
-    case Connection.execute(uuid, "bridge", action.dial, id) do
+    case Connection.execute(uuid, "bridge", VoiceAgents.login(action) <> action.dial, id) do
       {:ok, _} ->
         Events.dialing(%{s | action: action, pending: id})
 

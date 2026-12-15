@@ -16,6 +16,7 @@ defmodule QPBX.Web.CallPathParts do
     "ivr" => "hero-squares-2x2",
     "ivr_key" => "hero-cursor-arrow-rays",
     "announcement" => "hero-play-circle",
+    "voice_agent" => "hero-sparkles",
     "conference" => "hero-chat-bubble-left-right",
     "fax" => "hero-document-text",
     "ring" => "hero-phone",
@@ -105,6 +106,9 @@ defmodule QPBX.Web.CallPathParts do
 
   def text(%{"type" => "announcement", "name" => name}),
     do: gettext("Heard the announcement %{name}", name: name)
+
+  def text(%{"type" => "voice_agent", "name" => name}),
+    do: gettext("AI voice agent %{name}", name: name)
 
   def text(%{"type" => "ivr_key", "key" => key, "result" => "ok"}),
     do: gettext("Pressed %{key}", key: ltr(key))

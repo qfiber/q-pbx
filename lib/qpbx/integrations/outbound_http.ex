@@ -94,6 +94,34 @@ defmodule QPBX.Integrations.OutboundHTTP do
 
   def validate_destination(cs, _field), do: cs
 
+  @doc "As `validate_destination/2` for a bare host (another protocol's server)."
+  def validate_host(%Ecto.Changeset{valid?: true} = cs, field) do
+    with host when is_binary(host) <- Ecto.Changeset.get_change(cs, field),
+         {:error, reason} <- resolve_public(host) do
+      reason = if match?({:blocked_address, _}, reason), do: reason, else: :nxdomain
+      destination_error({:error, reason}, cs, field)
+    else
+      _ -> cs
+    end
+  end
+
+  def validate_host(cs, _field), do: cs
+
+  @doc """
+  Whether the server at `ip` (from `resolve_public/1`) is `host`: connects with TLS, checks its
+  certificate against the authorities and for that name, and closes. `:ok` or `{:error, reason}`.
+  """
+  @spec check_tls(String.t(), :inet.ip_address(), :inet.port_number()) :: :ok | {:error, term}
+  def check_tls(host, ip, port) do
+    opts = Keyword.merge(@defaults, Application.get_env(:qpbx, QPBX.Integrations, []))
+
+    case :ssl.connect(ip, port, TLS.client_opts(host, opts[:ca_file]), opts[:connect_timeout]) do
+      {:ok, socket} -> :ssl.close(socket)
+      {:error, {:tls_alert, {alert, _text}}} -> {:error, {:certificate, alert}}
+      {:error, reason} -> {:error, reason}
+    end
+  end
+
   defp destination_error(:ok, cs, _field), do: cs
 
   defp destination_error({:error, reason}, cs, field) do

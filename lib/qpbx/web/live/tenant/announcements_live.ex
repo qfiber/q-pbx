@@ -214,6 +214,7 @@ defmodule QPBX.Web.Tenant.AnnouncementsLive do
                   time_conditions={@time_conditions}
                   ivrs={@ivrs}
                   announcements={@announcements}
+                  voice_agents={@voice_agents}
                   fax_boxes={@fax_boxes}
                   conferences={@conferences}
                   queues={@queues}

@@ -421,6 +421,21 @@ follows, plays the tenant's prompt (`Prompts.play_file/2`, the plain copy kept f
 its completion, unsets the terminators and runs the next action. A removed recording goes
 straight to the next step. The call's path gets an `announcement` step.
 
+**AI voice agents (#68, `QPBX.Telephony.VoiceAgents`):** `create_voice_agent/3` and
+`update_voice_agent/4` are Core's with the host checked first (public addresses only).
+`Destinations` turns a `voice_agent` destination into `%{op: :voice_agent, agent, caller, called,
+next: fallback}`; the call process resolves the host again, checks its certificate (TLS) and dials
+one leg through Kamailio, which the `X-QPBX-Agent` header tells the address to use and the name to
+expect. The agent gets the caller's number (`anonymous` when hidden), `X-Called-Number` and
+`X-Call-ID` (the call's id in the records and the API). Not reachable, refused, silent or
+redirecting: the fallback, or the call ends. Not an outside call for admission. Its login goes
+before the dial string in a `%[...]` (`login/1`): FreeSWITCH logs each dial and keeps it in the
+call record, without those. The login's variables are in the agent's leg's own call record file
+until it is imported; the database does not keep them.
+An agent's REFER goes through `Router.agent_transfer/3`: an extension, ring group or queue, else the
+fallback. Transfers asked for through the portal or API are not limited. The path gets a
+`voice_agent` step.
+
 **IVR (`IvrFlow`, 4-4):** `Destinations` turns an `ivr` destination into `%{op: :ivr}` (with the
 caller, hops and the number to show); the call process runs `IvrFlow` like voicemail: answer,
 then `play_and_get_digits` with the greeting (one try per attempt, no terminator so `#` can be

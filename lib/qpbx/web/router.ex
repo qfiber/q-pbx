@@ -243,6 +243,11 @@ defmodule QPBX.Web.Router do
     get "/announcements/:id", AnnouncementController, :show
     patch "/announcements/:id", AnnouncementController, :update
     delete "/announcements/:id", AnnouncementController, :delete
+    get "/voice-agents", VoiceAgentController, :index
+    post "/voice-agents", VoiceAgentController, :create
+    get "/voice-agents/:id", VoiceAgentController, :show
+    patch "/voice-agents/:id", VoiceAgentController, :update
+    delete "/voice-agents/:id", VoiceAgentController, :delete
     get "/time-conditions", TimeConditionController, :index
     post "/time-conditions", TimeConditionController, :create
     get "/time-conditions/:id", TimeConditionController, :show
@@ -500,6 +505,9 @@ defmodule QPBX.Web.Router do
       live "/announcements", AnnouncementsLive, :index
       live "/announcements/new", AnnouncementsLive, :new
       live "/announcements/:id", AnnouncementsLive, :edit
+      live "/voice-agents", VoiceAgentsLive, :index
+      live "/voice-agents/new", VoiceAgentsLive, :new
+      live "/voice-agents/:id", VoiceAgentsLive, :edit
       live "/time-conditions", TimeConditionsLive, :index
       live "/time-conditions/new", TimeConditionsLive, :new
       live "/time-conditions/:id", TimeConditionsLive, :edit

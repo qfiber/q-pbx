@@ -53,6 +53,7 @@ defmodule QPBX.Core do
       Ivr,
       Ivr.Option,
       Announcement,
+      VoiceAgent,
       Contact,
       Location,
       ParkingLot,
@@ -290,6 +291,21 @@ defmodule QPBX.Core do
   defdelegate create_announcement(scope, attrs, actor), to: Ann, as: :create
   defdelegate update_announcement(scope, a, attrs, actor), to: Ann, as: :update
   defdelegate delete_announcement(scope, a, actor), to: Ann, as: :delete
+
+  ## AI voice agents (QPBX.Core.VoiceAgents); made and changed through QPBX.Telephony, which checks
+  ## their address first
+
+  alias QPBX.Core.VoiceAgents
+  defdelegate list_voice_agents(scope), to: VoiceAgents, as: :list
+  defdelegate get_voice_agent!(scope, id), to: VoiceAgents, as: :get!
+
+  defdelegate change_voice_agent(a \\ %QPBX.Core.VoiceAgent{}, attrs \\ %{}),
+    to: VoiceAgents,
+    as: :change
+
+  defdelegate create_voice_agent(scope, attrs, actor), to: VoiceAgents, as: :create
+  defdelegate update_voice_agent(scope, a, attrs, actor), to: VoiceAgents, as: :update
+  defdelegate delete_voice_agent(scope, a, actor), to: VoiceAgents, as: :delete
 
   ## The company phonebook (QPBX.Core.Contacts)
 

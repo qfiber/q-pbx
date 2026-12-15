@@ -10,7 +10,7 @@ defmodule QPBX.Migration.CSV.Numbers do
 
   `destination_type` is one of `Core.Did.destination_types/0` (or `none`: calls are refused);
   `destination` names the target: an extension's number (extension, voicemail), a ring group's
-  number or name, an IVR's, announcement's, time condition's or fax box's name, an outside number (external);
+  number or name, an IVR's, announcement's, AI voice agent's, time condition's or fax box's name, an outside number (external);
   nothing for hangup and none. Numbers and outside numbers are read as the company's numbering
   plan takes them (national, international, E.164).
   """
@@ -276,6 +276,10 @@ defmodule QPBX.Migration.CSV.Numbers do
             Enum.map(
               Core.list_announcements(s),
               &{{"announcement", String.downcase(&1.name)}, &1.id}
+            ) ++
+            Enum.map(
+              Core.list_voice_agents(s),
+              &{{"voice_agent", String.downcase(&1.name)}, &1.id}
             ) ++
             Enum.map(
               Core.list_time_conditions(s),

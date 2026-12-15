@@ -296,6 +296,7 @@ defmodule QPBX.Web.Tenant.RingGroupsLive do
                 fax_boxes={@fax_boxes}
                 conferences={@conferences}
                 announcements={@announcements}
+                voice_agents={@voice_agents}
                 queues={@queues}
               />
             </div>

@@ -6,7 +6,8 @@ defmodule QPBX.Core.Destination do
   this extension" stays a plain query.
 
   Kinds: `extension` (ring it, with its own forwarding and voicemail), `voicemail` (straight to
-  an extension's mailbox), `ring_group`, `time_condition`, `ivr`, `announcement` (a recording, then its next destination), `fax_box` (the call is
+  an extension's mailbox), `ring_group`, `time_condition`, `ivr`, `announcement` (a recording, then its next destination),
+  `voice_agent` (an AI voice agent, #68), `fax_box` (the call is
   received as a fax), `conference` (a conference room), `queue` (a call queue), `external` (an outside number, E.164), `hangup`. An empty type means
   nowhere: the call is refused.
   """
@@ -22,7 +23,8 @@ defmodule QPBX.Core.Destination do
     Owned,
     Queue,
     RingGroup,
-    TimeCondition
+    TimeCondition,
+    VoiceAgent
   }
 
   # Kinds that point at a record by id, and that record's schema.
@@ -35,9 +37,11 @@ defmodule QPBX.Core.Destination do
     "announcement" => Announcement,
     "fax_box" => FaxBox,
     "conference" => Conference,
-    "queue" => Queue
+    "queue" => Queue,
+    "voice_agent" => VoiceAgent
   }
-  @types ~w(extension voicemail ring_group queue time_condition ivr announcement fax_box conference external hangup)
+  @types ~w(extension voicemail ring_group queue time_condition ivr announcement voice_agent fax_box
+            conference external hangup)
 
   def types, do: @types
 

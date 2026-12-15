@@ -7,7 +7,8 @@ defmodule QPBX.Web.CallFlow do
   A node is `%{kind, id, label, slots: [slot]}`; a slot (a place a call can be sent) is
   `%{ref, label, node}` where `ref` names what to change: `{"did", id}`, `{"tc_open", id}`,
   `{"tc_closed", id}`, `{"ivr_key", id, key}`, `{"ivr_add", id}` (the next free key),
-  `{"ivr_timeout", id}`, `{"ivr_invalid", id}`, `{"rg_no_answer", id}`, `{"q_overflow", id}`, `{"an_next", id}`. A record already on the
+  `{"ivr_timeout", id}`, `{"ivr_invalid", id}`, `{"rg_no_answer", id}`, `{"q_overflow", id}`, `{"an_next", id}`,
+  `{"va_fallback", id}`. A record already on the
   way from the number is shown as `%{kind: "loop", ...}`, not expanded again.
   """
   use Gettext, backend: QPBX.Web.Gettext
@@ -23,6 +24,7 @@ defmodule QPBX.Web.CallFlow do
       time_conditions: Map.new(Core.list_time_conditions(scope), &{&1.id, &1}),
       ivrs: Map.new(Core.list_ivrs(scope), &{&1.id, &1}),
       announcements: Map.new(Core.list_announcements(scope), &{&1.id, &1}),
+      voice_agents: Map.new(Core.list_voice_agents(scope), &{&1.id, &1}),
       fax_boxes: Map.new(Core.list_fax_boxes(scope), &{&1.id, &1}),
       conferences: Map.new(Core.list_conferences(scope), &{&1.id, &1}),
       queues: Map.new(Core.list_queues(scope), &{&1.id, &1})
@@ -41,7 +43,7 @@ defmodule QPBX.Web.CallFlow do
     }
   end
 
-  @fields (for p <- ~w(destination open closed timeout invalid no_answer overflow next)a,
+  @fields (for p <- ~w(destination open closed timeout invalid no_answer overflow next fallback)a,
                into: %{} do
              {p, Enum.map(~w(type id number), &String.to_atom("#{p}_#{&1}"))}
            end)
@@ -97,6 +99,24 @@ defmodule QPBX.Web.CallFlow do
           id: id,
           label: a.name,
           slots: [slot({"an_next", id}, gettext("After it"), dest(a, :next), data, path)]
+        }
+    end
+  end
+
+  defp expand(%{type: "voice_agent", id: id} = d, data, path) do
+    case data.voice_agents[id] do
+      nil ->
+        missing(d)
+
+      a ->
+        fallback = dest(a, :fallback)
+        label = gettext("When it does not answer")
+
+        %{
+          kind: "voice_agent",
+          id: id,
+          label: a.name,
+          slots: [slot({"va_fallback", id}, label, fallback, data, path)]
         }
     end
   end
@@ -198,6 +218,7 @@ defmodule QPBX.Web.CallFlow do
   def name(%{type: "time_condition", id: id}, data), do: record_name(data.time_conditions[id])
   def name(%{type: "ivr", id: id}, data), do: record_name(data.ivrs[id])
   def name(%{type: "announcement", id: id}, data), do: record_name(data.announcements[id])
+  def name(%{type: "voice_agent", id: id}, data), do: record_name(data.voice_agents[id])
   def name(%{type: "fax_box", id: id}, data), do: record_name(data.fax_boxes[id])
   def name(%{type: "conference", id: id}, data), do: record_name(data.conferences[id])
   def name(%{type: "queue", id: id}, data), do: record_name(data.queues[id])
@@ -257,6 +278,15 @@ defmodule QPBX.Web.CallFlow do
         scope,
         Core.get_announcement!(scope, id),
         attrs("next", dest),
+        actor
+      )
+
+  defp change(scope, {"va_fallback", id}, dest, actor),
+    do:
+      Core.update_voice_agent(
+        scope,
+        Core.get_voice_agent!(scope, id),
+        attrs("fallback", dest),
         actor
       )
 

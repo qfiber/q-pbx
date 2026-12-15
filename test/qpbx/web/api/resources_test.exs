@@ -801,6 +801,26 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert {204, nil} = api(k, :delete, "/v1/announcements/#{id}")
     end
 
+    test "AI voice agents: the password never returned, an inside address refused", %{tok: k} do
+      # Addresses, so nothing is looked up; an address needs no TLS certificate.
+      body = %{name: "Nora", sip_user: "a", host: "8.8.8.8", transport: "udp"}
+      login = %{username: "u", password: "s3cret"}
+
+      assert {201, %{"data" => %{"id" => id, "password_set" => true, "srtp" => true} = data}} =
+               api(k, :post, "/v1/voice-agents", Map.merge(body, login))
+
+      refute Map.has_key?(data, "password")
+
+      assert {422, %{"error" => %{"details" => %{"host" => _}}}} =
+               api(k, :patch, "/v1/voice-agents/#{id}", %{host: "169.254.169.254"})
+
+      assert {200, %{"data" => %{"fallback_type" => "hangup", "password_set" => true}}} =
+               api(k, :patch, "/v1/voice-agents/#{id}", %{fallback_type: "hangup", password: ""})
+
+      assert {200, %{"data" => [%{"name" => "Nora"}]}} = api(k, :get, "/v1/voice-agents")
+      assert {204, nil} = api(k, :delete, "/v1/voice-agents/#{id}")
+    end
+
     test "contacts: numbers and a speed dial; a speed dial taken; change, delete", %{tok: k} do
       body = %{name: "Dana", numbers: ["+972501234567"], speed_dial: "55"}
 

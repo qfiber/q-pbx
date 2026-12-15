@@ -337,6 +337,7 @@ defmodule QPBX.Web.Tenant.TimeConditionsLive do
                   fax_boxes={@fax_boxes}
                   conferences={@conferences}
                   announcements={@announcements}
+                  voice_agents={@voice_agents}
                   queues={@queues}
                 />
               </div>
@@ -351,6 +352,7 @@ defmodule QPBX.Web.Tenant.TimeConditionsLive do
                   fax_boxes={@fax_boxes}
                   conferences={@conferences}
                   announcements={@announcements}
+                  voice_agents={@voice_agents}
                   queues={@queues}
                 />
               </div>

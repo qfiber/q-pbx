@@ -2,6 +2,25 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-15: An AI voice agent's address is a stranger's
+
+What: a company names an outside AI service by its SIP address (#68). The app resolves the host at
+every call, refuses inside addresses and, with TLS, connects once to check the certificate for the
+host's name before the call is sent. Kamailio sends every request of the call to the address
+checked (the service's Contact and Record-Route do not move it) and ignores answers over a
+connection whose certificate does not name the host. The service may send its caller on (a REFER)
+only to the company's extensions, ring groups and queues, never with a Replaces; a redirect (302)
+is a failure. Its login travels in variables FreeSWITCH leaves out of its log and the call's record
+of the dial. IPv4 services only.
+Why: the address is typed by a company, so it must not reach our inside network; and whoever talks
+to an agent can talk it into "transfer me to +...", which must not place calls at the company's
+cost.
+Rejected: checking the name in Kamailio alone (it checks authorities when it connects, not names,
+and `event_route[tls:connection-out]` cannot refuse a connection in 6.0.1); the app's check alone
+(the server could change between it and the call, and Kamailio reuses connections); a trunk per
+agent (trunks are the platform's, and a trunk's calls cost and count as outside calls); OpenAI's or
+another provider's own API (audio through the app, and keys held here).
+
 ## 2026-12-15: A phone on TCP or TLS is registered only while its connection is there
 
 What: Kamailio drops a TCP or TLS contact within seconds of its connection closing (#56, usrloc's

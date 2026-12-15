@@ -96,6 +96,7 @@ defmodule QPBX.Telephony.RouterTest do
         holidays: Keyword.get(opts, :holidays, []),
         ivrs: Keyword.get(opts, :ivrs, []),
         announcements: Keyword.get(opts, :announcements, []),
+        voice_agents: Keyword.get(opts, :voice_agents, []),
         contacts: Keyword.get(opts, :contacts, %{names: %{}, speed_dials: %{}}),
         conferences: Keyword.get(opts, :conferences, []),
         parking: Keyword.get(opts, :parking, %QPBX.Core.ParkingLot{})
@@ -682,6 +683,48 @@ defmodule QPBX.Telephony.RouterTest do
                inbound(ctx, "+97221234568")
 
       assert %{op: :reject, cause: "UNALLOCATED_NUMBER"} = inbound(ctx, "+97221234569")
+    end
+
+    test "a number to an AI voice agent: its fallback decided; agents in a circle end" do
+      a = %QPBX.Core.VoiceAgent{
+        id: "va-1",
+        name: "Nora",
+        fallback_type: "voice_agent",
+        fallback_id: "va-1"
+      }
+
+      none = %QPBX.Core.VoiceAgent{id: "va-2", name: "Sam"}
+
+      ctx =
+        ctx(
+          voice_agents: [a, none],
+          dids: [
+            did("+97221234567", destination_type: "voice_agent", destination_id: "va-1"),
+            did("+97221234568", destination_type: "voice_agent", destination_id: "va-2")
+          ]
+        )
+
+      assert %{op: :voice_agent, agent: ^a, called: "+97221234567"} = first = inbound(ctx)
+      last = Enum.find(Stream.iterate(first, & &1.next), &(&1.op == :reject))
+      assert last.cause == "NO_ANSWER"
+
+      assert %{op: :voice_agent, next: %{op: :reject, cause: "NO_ANSWER"}} =
+               inbound(ctx, "+97221234568")
+    end
+
+    test "an AI voice agent transfers to extensions, ring groups and queues only" do
+      call = %{source: :trunk, caller: "0501234567", destination: "x"}
+      room = %QPBX.Core.Conference{id: "c", number: "700", name: "Room"}
+      ctx = ctx(conferences: [room], ring_groups: [group("all", ["101"])])
+      assert %{op: :dial, ext_id: "ext-101"} = Router.agent_transfer(call, "101", ctx)
+      assert %{op: :dial} = Router.agent_transfer(call, "600", ctx)
+
+      for target <- ["700", "100", "*97", "70", "71", "0501234567", "+972501234567", "", "404"],
+          do: assert(nil == Router.agent_transfer(call, target, ctx), target)
+
+      # From a phone: the same, shown its extension.
+      phone = %{source: :device, auth_user: "102-desk", destination: "x"}
+      assert Router.agent_transfer(phone, "101", ctx).dial =~ "origination_caller_id_number=102"
     end
 
     test "*28<code> from a phone toggles the condition; an unknown code is unallocated" do

@@ -9,6 +9,7 @@ profile qpbx-kamailio /usr/sbin/kamailio {
   include <abstractions/base>
   include <abstractions/nameservice>
   include <abstractions/openssl>
+  include <abstractions/ssl_certs>
   # Reading certificates owned by another user (as root when the config is checked).
   capability dac_read_search,
   network inet,

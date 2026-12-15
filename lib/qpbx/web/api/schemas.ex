@@ -14,7 +14,8 @@ defmodule QPBX.Web.Api.Schemas do
     Queue,
     RingGroup,
     TimeCondition,
-    User
+    User,
+    VoiceAgent
   }
 
   @hidden ~w(hashed_password password totp_secret totp_last_used_at token_hash ha1 pin pin_hash
@@ -29,9 +30,15 @@ defmodule QPBX.Web.Api.Schemas do
   defp extras(%Conference{} = c),
     do: %{pin_set: c.pin_hash != nil, moderator_pin_set: c.moderator_pin_hash != nil}
 
+  defp extras(%VoiceAgent{password: p}), do: %{password_set: p != nil}
   defp extras(_), do: %{}
 
   @extra_props %{
+    VoiceAgent => %{
+      password_set: %{type: "boolean", readOnly: true},
+      transport: %{type: "string", enum: VoiceAgent.transports()},
+      port: %{type: ["integer", "null"], description: "null: 5061 with TLS, else 5060"}
+    },
     Device => %{
       sip_username: %{type: ["string", "null"]},
       keys: %{

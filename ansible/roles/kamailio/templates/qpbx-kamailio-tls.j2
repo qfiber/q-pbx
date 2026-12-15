@@ -25,6 +25,12 @@ private_key = $dir/privkey.pem
 method = TLSv1.2+
 verify_certificate = yes
 require_certificate = yes
+# Carriers and AI voice agents over TLS: the system's authorities (read as needed: a file would be
+# loaded by every process).
+ca_path = /etc/ssl/certs
+{% if qpbx_outbound_ca_pem %}
+ca_list = /etc/kamailio/outbound-ca.pem
+{% endif %}
 CFG
   for d in "$dir"/tenants/*/; do
     [ -d "$d" ] || continue

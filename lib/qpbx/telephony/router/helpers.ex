@@ -90,9 +90,11 @@ defmodule QPBX.Telephony.Router.Helpers do
   def carrier_from(%{auth_mode: "registration", addresses: [first | _]}),
     do: %{"sip_invite_domain" => first.host}
 
-  def carrier_from(trunk) do
+  def carrier_from(trunk), do: trunk |> Trunk.ipv6?() |> own_host()
+
+  # The service address of that family as the From host.
+  def own_host(v6?) do
     ips = Application.get_env(:qpbx, QPBX.Telephony.Service, [])[:ips] || []
-    v6? = Trunk.ipv6?(trunk)
 
     case Enum.find(ips, &(String.contains?(&1, ":") == v6?)) do
       nil -> %{}

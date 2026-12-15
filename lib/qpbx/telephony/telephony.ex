@@ -6,7 +6,15 @@ defmodule QPBX.Telephony do
   `lib/qpbx/telephony/README.md`.
   """
   use Boundary,
-    deps: [QPBX.Repo, QPBX.Core, QPBX.Events, QPBX.Storage, QPBX.Notify, QPBX.Fax],
+    deps: [
+      QPBX.Repo,
+      QPBX.Core,
+      QPBX.Events,
+      QPBX.Integrations,
+      QPBX.Storage,
+      QPBX.Notify,
+      QPBX.Fax
+    ],
     exports: [
       Router,
       Dialplan,
@@ -92,6 +100,13 @@ defmodule QPBX.Telephony do
   defdelegate upload_prompt(scope, name, audio, actor), to: QPBX.Telephony.Prompts, as: :upload
   defdelegate delete_prompt(scope, id, actor), to: QPBX.Telephony.Prompts, as: :delete
   defdelegate set_hold_music(scope, prompt_id, actor), to: QPBX.Telephony.Prompts
+
+  @doc "A new AI voice agent (`QPBX.Core.VoiceAgent`, #68), its host checked first."
+  defdelegate create_voice_agent(scope, attrs, actor), to: QPBX.Telephony.VoiceAgents, as: :create
+  @doc "Changes an AI voice agent, a changed host checked first."
+  defdelegate update_voice_agent(scope, agent, attrs, actor),
+    to: QPBX.Telephony.VoiceAgents,
+    as: :update
 
   @doc """
   Deletes a tenant and its stored files (prompts, voicemail, recordings, faxes): `{:ok,

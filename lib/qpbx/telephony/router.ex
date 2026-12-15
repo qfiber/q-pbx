@@ -60,7 +60,7 @@ defmodule QPBX.Telephony.Router do
     dialed = call.destination
     # Dial rules are decided for the extension that places a call (`by`).
     ctx = ctx |> Map.put(:by, from.id) |> Map.put(:announce, Map.get(from, :announce_prompt_id))
-    caller = %{number: from.number, name: from.name, external: outside_caller_id(from, t)}
+    caller = phone_caller(from, t)
 
     case emergency_route(ctx.platform, t, dialed) do
       nil -> plan_target(dialed, caller, ctx)
@@ -105,14 +105,30 @@ defmodule QPBX.Telephony.Router do
     do: plan(%{call | destination: target}, Map.put(ctx, :transfer, true))
 
   def transfer(%{source: :trunk} = call, target, %{tenant: t} = ctx) when not is_nil(t),
-    do:
-      plan_target(
-        target,
-        call.caller |> Carrier.caller_from(t.rule) |> Carrier.named(t),
-        Map.put(ctx, :transfer, true)
-      )
+    do: plan_target(target, trunk_caller(call, t), Map.put(ctx, :transfer, true))
 
   def transfer(_call, _target, _ctx), do: reject("CALL_REJECTED")
+
+  defp trunk_caller(call, t), do: call.caller |> Carrier.caller_from(t.rule) |> Carrier.named(t)
+
+  @doc """
+  Where an AI voice agent may send its caller (`QPBX.Telephony.VoiceAgents`): one of the company's
+  extensions, ring groups or queues by its number; nil for anything else (an outside number, a
+  feature code, a conference room, an emergency number).
+  """
+  def agent_transfer(call, target, %{tenant: t} = ctx) do
+    case Helpers.dialable(t, target) do
+      %kind{} when kind in [QPBX.Core.Conference, QPBX.Core.PagingGroup] -> nil
+      nil -> nil
+      _ -> plan_number(target, transferred_caller(call, t), company(ctx))
+    end
+  end
+
+  defp transferred_caller(%{source: :trunk} = call, t), do: trunk_caller(call, t)
+  defp transferred_caller(call, t), do: t |> device_extension(call.auth_user) |> phone_caller(t)
+
+  defp phone_caller(from, t),
+    do: %{number: from.number, name: from.name, external: outside_caller_id(from, t)}
 
   # A destination inside a tenant: a feature code, an extension, a ring group, or a number.
   defp plan_target(target, caller, %{tenant: t} = ctx) do

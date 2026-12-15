@@ -69,6 +69,8 @@ defmodule QPBX.Core.TelephonySnapshot do
             ivrs: Repo.all(from i in Ivr, where: i.tenant_id == ^tenant_id),
             announcements:
               Repo.all(from a in QPBX.Core.Announcement, where: a.tenant_id == ^tenant_id),
+            voice_agents:
+              Repo.all(from a in QPBX.Core.VoiceAgent, where: a.tenant_id == ^tenant_id),
             # The phonebook: callers' names by number, speed dials to main numbers.
             contacts: QPBX.Core.Contacts.of(tenant_id),
             fax_boxes: Repo.all(from b in QPBX.Core.FaxBox, where: b.tenant_id == ^tenant_id),

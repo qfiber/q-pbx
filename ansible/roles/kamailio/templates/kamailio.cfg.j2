@@ -124,6 +124,8 @@ modparam("tls", "config", "/etc/kamailio/tls.cfg")
 # OpenSSL frees an idle connection's read and write buffers (about 34 KB of shared memory
 # per TCP or TLS phone, most of their time idle).
 modparam("tls", "ssl_release_buffers", 1)
+# The name to ask a server for (SNI), set per call in route[AGENT_DST].
+modparam("tls", "xavp_cfg", "tls")
 modparam("jsonrpcs", "transport", 1)
 modparam("rr", "enable_full_lr", 1)
 # Several sockets (mhomed): see the tm README on DNS failover re-parsing.
@@ -134,6 +136,8 @@ modparam("htable", "db_url", DBURL)
 modparam("htable", "htable", "domains=>size=8;dbtable=domains;")
 modparam("htable", "htable", "credentials=>size=12;dbtable=credentials;")
 modparam("htable", "htable", "trunks=>size=8;dbtable=trunks;")
+# Calls to AI voice agents: Call-ID => "<transport>;<address>;<port>;<host name>" (route[AGENT_DST]).
+modparam("htable", "htable", "agents=>size=10;autoexpire=86400;")
 
 # Edge protection. Thresholds come from the admin panel (htable "settings", reloaded on change).
 # Keys: "<ip>" (whole address) or "<ip>|<port>" (one phone).
@@ -864,9 +868,21 @@ route[FROM_CORE] {
     $var(to_trunk) = 1;
     $avp(edge) = $(hdr(X-QPBX-Trunk-Edge){s.int});
   }
+  $var(agent) = "";
+  if (is_present_hf("X-QPBX-Agent")) {
+    $var(agent) = $hdr(X-QPBX-Agent);
+  }
   remove_hf_re("^X-QPBX-");
   record_route();
   route(HIDE_CORE);
+
+  # An AI voice agent: the app checked this address (QPBX.Telephony.VoiceAgents).
+  if ($var(agent) != "") {
+    $sht(agents=>$ci) = $var(agent);
+    route(AGENT_DST);
+    t_set_fr(120000, 5000);
+    route(RELAY);
+  }
 
   if ($var(to_trunk) == 1) {
     # FreeSWITCH addresses an IPv6 carrier to us (it cannot send an IPv6 request line): the
@@ -903,6 +919,56 @@ route[FROM_CORE] {
     exit;
   }
   route(RELAY);
+}
+
+# Everything we send on a voice agent's call goes to the address the app checked, whatever the
+# agent's Contact and Record-Route say: they could name an inside address.
+route[AGENT_DST] {
+  $var(agent) = $sht(agents=>$ci);
+  $du = "sip:" + $(var(agent){s.select,1,;}) + ":" + $(var(agent){s.select,2,;}) + ";transport=" + $(var(agent){s.select,0,;});
+  if ($(var(agent){s.select,0,;}) == "tls") {
+    $xavp(tls=>server_name) = $(var(agent){s.select,3,;});
+  }
+}
+
+# A voice agent's answer over TLS counts only with a certificate for its name. Kamailio checks the
+# authorities when it connects, not the name, and its event_route[tls:connection-out] cannot refuse
+# a connection in 6.0.1. This also covers a connection another company's agent opened to the same
+# address. Returns 1 (it is the agent) or -1.
+# shortcut: a service with one certificate per customer name on one address works for the first name
+# only while that connection is open; needs a connection per name in Kamailio.
+route[AGENT_REPLY] {
+  $var(agent) = $sht(agents=>$ci);
+  if ($(var(agent){s.select,0,;}) != "tls") {
+    return 1;
+  }
+  if ($proto != "tls") {
+    return -1;
+  }
+  $var(name) = $(var(agent){s.select,3,;});
+  $var(wildcard) = "*." + $(var(name){s.after,.});
+  $var(i) = 0;
+  while ($var(i) < 100 && $(tls_peer_san_hostname[$var(i)]) != $null) {
+    $var(san) = $(tls_peer_san_hostname[$var(i)]{s.tolower});
+    if ($var(san) == $var(name) || $var(san) == $var(wildcard)) {
+      return 1;
+    }
+    $var(i) = $var(i) + 1;
+  }
+  return -1;
+}
+
+# Every reply, before the transaction sees it: one from a server that is not the agent called is
+# dropped, so the call times out and goes to the agent's fallback.
+reply_route {
+  if ($sht(agents=>$ci) != $null) {
+    if (!route(FROM_CORE_ADDR)) {
+      if (!route(AGENT_REPLY)) {
+        xlog("L_WARN", "edge: $si is not $var(name) by its certificate: its answer is ignored\n");
+        drop;
+      }
+    }
+  }
 }
 
 route[CARRIER_RURI] {
@@ -986,6 +1052,14 @@ route[WITHINDLG] {
       }
       # FreeSWITCH takes plain SIP inside, whatever transport its Contact names.
       $du = "sip:" + $var(host) + ":" + $(var(next){uri.port});
+      # A voice agent sends its caller on to a plain number only. With headers in the URI (an
+      # attended transfer's Replaces) FreeSWITCH would dial the address the agent wrote.
+      if (is_method("REFER") && $sht(agents=>$ci) != $null && $hdr(Refer-To) =~ "[?%]") {
+        sl_send_reply("403", "Forbidden");
+        exit;
+      }
+    } else if ($sht(agents=>$ci) != $null) {
+      route(AGENT_DST);
     }
     if (!isdsturiset()) {
       handle_ruri_alias();
