@@ -1897,6 +1897,9 @@ Kamailio gets its real config.
   (DECISIONS 2026-12-15). Lab, a simulated phone on TLS: `lost-connection.py` 14/14. Next, before
   production: watch real phones' connections (HT802, GRP, Alcatel, Meow); one that drops its
   connection between registrations would read as offline.
+- The health checker survives a check that raises (2026-12-15; not yet on production): with
+  PostgreSQL refusing connections it crashed at every restart, which could stop the whole app.
+  Found by a test run whose app had stopped that way.
 - Phone provisioning asked for by a user: Unify (Siemens) OpenStage and OpenScape Desk Phone IP
   (#67), not started; needs a real phone.
 - MCP write tools (#66, spec phase 12 step 1, done 2026-12-14): a company key with `write` gives

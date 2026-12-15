@@ -105,6 +105,12 @@ defmodule QPBX.Web.Health.ChecksTest do
     assert Health.overall(%{postgres: ok, freeswitch: %{ok | status: :not_configured}}) == "ok"
   end
 
+  test "a check that raises is a failed check, the others go on" do
+    %{components: c} = Health.run(emergency: [coverage: :broken])
+    assert %{status: :error, detail: "check failed: " <> _} = c.emergency
+    assert c.postgres.status == :ok
+  end
+
   test "a hanging check is reported as timed out" do
     # Kamailio URL on a port that accepts but never answers.
     {:ok, listen} = :gen_tcp.listen(0, [:binary, active: false])

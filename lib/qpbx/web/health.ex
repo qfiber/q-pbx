@@ -49,7 +49,7 @@ defmodule QPBX.Web.Health do
   def run(config \\ config()) do
     components =
       @components
-      |> Task.async_stream(&{&1, apply(Checks, &1, [Keyword.get(config, &1, [])])},
+      |> Task.async_stream(&{&1, one(&1, Keyword.get(config, &1, []))},
         timeout: @check_timeout,
         on_timeout: :kill_task,
         ordered: true
@@ -61,6 +61,14 @@ defmodule QPBX.Web.Health do
       end)
 
     %{status: overall(components), components: components, checked_at: DateTime.utc_now()}
+  end
+
+  # A check that raises (PostgreSQL gone) is a failed check: the tasks are linked, and a checker
+  # crashing again at every restart would take the application down with it.
+  defp one(name, opts) do
+    apply(Checks, name, [opts])
+  rescue
+    error -> {:error, "check failed: #{inspect(error.__struct__)}"}
   end
 
   def overall(components) do
