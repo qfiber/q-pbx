@@ -133,7 +133,12 @@ pinged, their connection tells) that stops answering the keep-alive OPTIONS (eve
 `qpbx_kamailio_keepalive_timeout` (120 s; nathelper's `keepalive_timeout`) and reported
 `expired` like a run-out registration: its NAT path is gone (the office's internet address
 changed, the phone is off), so it reads as unregistered and calls take its no-answer steps at
-once instead of ringing into nothing until its registration ends. It POSTs
+once instead of ringing into nothing until its registration ends. A TCP or TLS phone is
+registered only while its connection is there (#56; usrloc's `handle_lost_tcp`, checked every
+5 s), then reported `expired` too. A registered phone's connection may stay idle for an hour
+(`tcp_set_connection_lifetime`; any other one 120 s on TCP, 10 minutes on TLS); one whose far end vanished without a word
+ends after about 120 s (`tcp_keepidle` and its probes; `tcp_send_timeout`, also the sockets'
+TCP_USER_TIMEOUT, with data on its way). It POSTs
 JSON (`event`, `aor`, `contact`, `ua_hex`: the user agent hex-encoded) with
 `http_async_client` (package `kamailio-extra-modules`; its own worker, the SIP reply is not
 held) to `/internal/kamailio/registration` on the app (127.0.0.1:4000; in a cell the first app
@@ -144,7 +149,8 @@ server's cell address, which takes reports from the cell's addresses only) with 
 at the To domain), tells Core where the device is (`Core.device_registered/3`: an office
 network's location, #58) and publishes `ExtensionRegistration`. Expected behaviour: Kamailio keeps
 registrations in memory and writes them through to `kamailio.location`, so a restart keeps
-them (TCP and TLS phones reconnect on their own); while it is down nothing rings anyway.
+UDP ones (TCP and TLS phones read as offline until they reconnect on their own, without an
+`expired` report); while it is down nothing rings anyway.
 
 **What Kamailio does with a new request:**
 - From FreeSWITCH (127.0.0.1:5080): with `X-QPBX-Trunk-Edge: <edge id>` to that trunk (IP
@@ -191,7 +197,8 @@ them (TCP and TLS phones reconnect on their own); while it is down nothing rings
 - `$shtinc` does not create a missing key: set it to 0 first.
 - Registrations are written through to the table `kamailio.location` (usrloc `db_mode` 1; the
   one table Kamailio writes) and loaded at start, so a restart leaves every UDP phone reachable;
-  TCP and TLS phones still reconnect themselves (their old connection is gone).
+  TCP and TLS phones are left out (`db_clean_tcp`: their connection is gone) until they reconnect
+  themselves.
 - A REGISTER replaces the login's older contacts (`save("location", "0x04")`): one login
   is one device, and a stale contact would be forked to, holding a busy or redirect from the
   real device until the stale branch times out.

@@ -2,6 +2,22 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-15: A phone on TCP or TLS is registered only while its connection is there
+
+What: Kamailio drops a TCP or TLS contact within seconds of its connection closing (#56, usrloc's
+`handle_lost_tcp`), reported as `expired`. A registered phone's connection may stay idle for an
+hour; a dead one is found by TCP keep-alives in about 120 s, as silent UDP phones are, and
+Kamailio's send timeout is 110 s (it is also the sockets' TCP_USER_TIMEOUT: at 10 s, one lost
+probe or a ten-second outage would now show a healthy phone offline). A restart loads no TCP or
+TLS contact again (`db_clean_tcp`).
+Why: Kamailio cannot open a connection to a phone behind NAT, so calls failed while the portal
+showed it online; and Kamailio itself closed quiet connections (120 s on TCP, 10 minutes on
+TLS), so a phone that registers hourly and sends no keep-alives lost its connection to us.
+Rejected: `event_route[tcp:closed]` (our own map from connection to login, and no few seconds'
+grace for a phone that reconnects at once); a long idle limit for every connection (scanners
+would hold theirs too); probes every 30 s (they would wake mobile apps more for little gain);
+keeping contacts of phones with a public address (few, and they register again themselves).
+
 ## 2026-12-14: Agents' risky changes wait for an admin; the request is stored, not the effect
 
 What: MCP write tools (#66) apply everyday changes at once; dial rules and groups, incoming

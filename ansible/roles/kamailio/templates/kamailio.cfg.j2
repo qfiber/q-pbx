@@ -35,6 +35,14 @@ tcp_max_connections={{ qpbx_kamailio_max_connections }}
 tls_max_connections={{ qpbx_kamailio_max_connections }}
 # At most this many from one address (a flood guard; an office behind one NAT counts as one).
 tcp_accept_iplimit={{ qpbx_kamailio_connections_per_ip }}
+# A connection whose far end is gone without a word (power, network) closes after 120 s, as a
+# silent UDP phone is dropped: 60 s idle, then 4 probes 15 s apart. The send timeout is also the
+# sockets' TCP_USER_TIMEOUT, which overrides the number of probes: at its default 10 s one lost
+# probe, or 10 s without an answer to anything sent, would close a healthy phone's connection.
+tcp_keepidle=60
+tcp_keepintvl=15
+tcp_keepcnt=4
+tcp_send_timeout=110
 auto_aliases=no
 # Several sockets (outside and inside): pick the right one per destination.
 mhomed=1
@@ -84,6 +92,7 @@ loadmodule "auth.so"
 loadmodule "usrloc.so"
 loadmodule "registrar.so"
 loadmodule "nathelper.so"
+loadmodule "tcpops.so"
 loadmodule "dispatcher.so"
 loadmodule "permissions.so"
 loadmodule "uac.so"
@@ -169,11 +178,17 @@ modparam("presence_dialoginfo", "force_dummy_dialog", 1)
 
 # Registrations in memory, one location table across tenants (address of record user@domain).
 # Registrations are written through to kamailio.location and loaded at start: a restart
-# keeps every phone reachable (TCP and TLS phones still reconnect on their own).
+# keeps every UDP phone reachable (TCP and TLS phones reconnect on their own).
 modparam("usrloc", "db_url", DBURL)
 modparam("usrloc", "db_mode", 1)
 modparam("usrloc", "use_domain", 1)
 modparam("usrloc", "nat_bflag", FLB_NATB)
+# A phone on TCP or TLS is registered only while its connection is there (#56): once it closes,
+# the next round of the timer (s) drops the contact, reported as expired.
+modparam("usrloc", "handle_lost_tcp", 1)
+modparam("usrloc", "timer_interval", 5)
+# A restart ends every connection, so their contacts are not loaded again.
+modparam("usrloc", "db_clean_tcp", 1)
 modparam("registrar", "received_avp", "$avp(RECEIVED)")
 modparam("registrar", "max_expires", 3600)
 modparam("registrar", "min_expires", 60)
@@ -183,7 +198,8 @@ modparam("registrar", "min_expires", 60)
 # OPTIONS every 30 s, which also keeps a NAT open. One that stops answering them (it is off, or
 # the office's address changed) is dropped after keepalive_timeout s, so it reads as
 # unregistered and calls go to its no-answer steps instead of ringing into nothing until its
-# registration ends. TCP and TLS phones are not pinged: their connection tells.
+# registration ends. TCP and TLS phones are not pinged: their connection tells (usrloc's
+# handle_lost_tcp).
 modparam("nathelper", "received_avp", "$avp(RECEIVED)")
 modparam("nathelper", "natping_interval", 30)
 modparam("nathelper", "keepalive_timeout", {{ qpbx_kamailio_keepalive_timeout }})
@@ -671,6 +687,11 @@ route[REGISTER] {
     sl_reply_error();
     exit;
   }
+  # A registered phone keeps its connection for as long as it may stay registered (max_expires
+  # and a minute); any other idle one closes after Kamailio's 120 s (TCP) or 10 minutes (TLS).
+  if (($var(saved) == 1 || $var(saved) == 2) && ($proto == "tcp" || $proto == "tls")) {
+    tcp_set_connection_lifetime("3660");
+  }
   # Every change reaches the app: 1 a new contact, 3 removed, 2 a renewal ("refreshed": no
   # event there, but a call waiting for a woken mobile app dials it at once).
   if ($var(saved) >= 1 && $var(saved) <= 3) {
@@ -692,9 +713,10 @@ route[REGISTER] {
   exit;
 }
 
-# A contact ran out without being renewed, or stopped answering the keep-alives (nathelper's
-# keepalive_timeout): the device is no longer registered. Behind NAT, the address it was
-# reached at (its REGISTER's source), as for a registration, not its private Contact.
+# A contact ran out without being renewed, stopped answering the keep-alives (nathelper's
+# keepalive_timeout), or its TCP or TLS connection closed: the device is no longer registered.
+# Behind NAT, the address it was reached at (its REGISTER's source), as for a registration, not
+# its private Contact.
 event_route[usrloc:contact-expired] {
   $var(rep_event) = "expired";
   $var(rep_aor) = $ulc(exp=>aor);

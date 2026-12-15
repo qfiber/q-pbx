@@ -1,7 +1,7 @@
 # Status
 
 **Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03, the two weeks running. Phases 1 to 3 done.
-**Last updated:** 2026-12-14
+**Last updated:** 2026-12-15
 
 ## Phase 1 goal
 
@@ -1891,6 +1891,14 @@ Kamailio gets its real config.
   2026-12-14). Lab, Chrome with virtual authenticators through nginx: `passkeys.mjs` 7/7. Not
   tried: a real phone or USB key (Chrome's virtual authenticator speaks the same protocol);
   signing in with a passkey alone, without the password (later).
+- Phones on TCP and TLS show offline once their connection closes (#56, 2026-12-15; not yet on
+  production): within seconds when it closes, after about 120 s when it is cut without a word,
+  and not registered again by a Kamailio restart; a quiet phone's connection is kept for an hour
+  (DECISIONS 2026-12-15). Lab, a simulated phone on TLS: `lost-connection.py` 14/14. Next, before
+  production: watch real phones' connections (HT802, GRP, Alcatel, Meow); one that drops its
+  connection between registrations would read as offline.
+- Phone provisioning asked for by a user: Unify (Siemens) OpenStage and OpenScape Desk Phone IP
+  (#67), not started; needs a real phone.
 - MCP write tools (#66, spec phase 12 step 1, done 2026-12-14): a company key with `write` gives
   an agent tools that change things through `/v1`: a number's destination, an IVR, a time
   condition (and forcing it open or closed), holidays, a ring group, an extension, a mailbox at
