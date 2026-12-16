@@ -2,6 +2,19 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-16: A test call is a Reach call marked `test`
+
+What: "Test call" places an ordinary Reach call with `test: true`, in the portal and the API. Its
+number may be one of the company's extensions; the calling hours, the calls to one number and the
+retries are left out. The "do not call again" list, the plan, the dial rules and fraud protection
+stay, and it counts as a call of the month. Its webhooks say `test: true`. Pages follow the calls
+by an event of their own (`ReachCallChanged`), which is no webhook.
+Why: the company hears exactly what its customers will, and its software sees the same webhooks. The
+rules left out spare the people called; here the company calls itself. Software could set `test` to
+pass its company's own hours, but the company can also switch those hours off.
+Rejected: rules that apply to tests too (a menu tried in the evening would ring the next morning);
+playing the menu by click-to-call (no Reach call, no webhooks).
+
 ## 2026-12-16: Reach's rules are checked when a call is due, in one place
 
 What: a Reach call is a row waiting for its time; every second the cell's leader takes the due ones

@@ -3,7 +3,7 @@ defmodule QPBX.Telephony.ESLTest do
   use Oban.Testing, repo: QPBX.Repo
   import QPBX.Fixtures
   alias QPBX.Core
-  alias QPBX.Telephony.{Cache, Call, EmergencyNotice, PushWake}
+  alias QPBX.Telephony.{Admission, Cache, Call, EmergencyNotice, PushWake, Usage}
   alias QPBX.Telephony.ESL.{Connection, Frame}
 
   @actor {:system, "test"}
@@ -945,7 +945,7 @@ defmodule QPBX.Telephony.ESLTest do
       Process.sleep(1_100)
       complete(fs, "call-7", id, "SUCCESS")
       assert %{command: "hangup"} = recv_sendmsg(fs, "call-7")
-      assert %{"local" => %{hour: secs}} = QPBX.Telephony.Usage.used(t.id, t.timezone)
+      assert %{"local" => %{hour: secs}} = Usage.used(t.id, t.timezone)
       assert secs >= 1
     end
 
@@ -1683,6 +1683,37 @@ defmodule QPBX.Telephony.ESLTest do
         assert {:error, %Ecto.Changeset{errors: [number: {"is an emergency number", _}]}} =
                  QPBX.Telephony.reach_call(scope, %{attrs | "number" => number}, @actor)
       end
+    end
+
+    test "Reach: a test call to an extension rings its phones, is internal and costs nothing outside",
+         %{fs: fs, tenant: tenant} do
+      %{scope: scope, ivr: ivr} = reach_fixture(tenant)
+      QPBX.Events.subscribe(QPBX.Events.ReachEvent)
+      attrs = %{"number" => "101", "ivr_id" => ivr.id, "test" => true}
+      {:ok, %{id: id}} = QPBX.Telephony.reach_call(scope, attrs, @actor)
+      task = Task.async(fn -> perform_job(QPBX.Telephony.ReachDial, %{"reach_id" => id}) end)
+
+      {cmd, uuid} = reach_try(fs)
+      assert cmd =~ "sofia/qpbx/101-desk@" and cmd =~ "origination_caller_id_number=+97239990003"
+      refute cmd =~ "qpbx_reach_class"
+      park(fs, uuid, reach_vars(cmd))
+      reach_result(fs, cmd, "+OK #{uuid}")
+      assert :ok = Task.await(task, 5_000)
+      until_app(fs, uuid, "play_and_get_digits")
+
+      assert [%{from: "+97239990003", to: "101", direction: "internal"}] =
+               QPBX.Telephony.list_live_calls(scope)
+
+      assert Admission.count({:out, tenant.id}) == 0
+
+      event(fs, %{
+        "Event-Name" => "CHANNEL_HANGUP_COMPLETE",
+        "Unique-ID" => uuid,
+        "Hangup-Cause" => "NORMAL_CLEARING"
+      })
+
+      assert_receive {:event, %{type: "ended", test: true, outcome: "answered"}}
+      assert Usage.used(tenant.id, "Etc/UTC", DateTime.utc_now()) == %{}
     end
 
     test "Reach: a call cut off with its server is ended, so its reference is free again", %{

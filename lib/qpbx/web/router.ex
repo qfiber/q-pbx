@@ -337,7 +337,10 @@ defmodule QPBX.Web.Router do
     get "/calls/report", CallController, :report
     get "/history/export", CallController, :history
     post "/calls", LiveCallController, :create
+    get "/reach/calls", ReachController, :index
     post "/reach/calls", ReachController, :create
+    get "/reach/calls/:id", ReachController, :show
+    post "/reach/calls/:id/cancel", ReachController, :cancel
     get "/reach/settings", ReachController, :settings
     patch "/reach/settings", ReachController, :put_settings
     get "/reach/opt-outs", ReachController, :opt_outs
@@ -507,6 +510,8 @@ defmodule QPBX.Web.Router do
       live "/ivrs", IvrsLive, :index
       live "/ivrs/new", IvrsLive, :new
       live "/ivrs/:id", IvrsLive, :edit
+      live "/reach", ReachLive, :index
+      live "/reach/calls/:id", ReachCallLive, :show
       live "/reach/settings", ReachSettingsLive, :show
       live "/reach/opt-outs", ReachOptOutsLive, :index
       live "/contacts", ContactsLive, :index

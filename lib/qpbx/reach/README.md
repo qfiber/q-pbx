@@ -12,8 +12,12 @@ itself; nothing here speaks or knows what the call is about. This area keeps the
   `ivr_id`, and optionally `from_number` (one of the company's numbers; default the settings',
   else its first), `prompt_id` (played instead of the menu's greeting), `ring_seconds` (10 to 120;
   default the settings'), `time_zone` (the called number's), `external_id` (the company's
-  reference; unique among its calls not done). One the rules refuse now is returned done.
+  reference; unique among its calls not done), `test` (below). One the rules refuse now is returned done.
   `{:error, :no_reach}` without the plan's `reach` feature. Audited `reach.call`.
+- `list(scope, filters, timezone, opts)` (`Reach.Search`: days, number, menu, status, outcome,
+  reference; pages by offset or keyset), `get/2`, `summary/2` (waiting, in progress, today's and
+  its answered), `cancel(scope, id, actor)`: gives up one waiting to be placed, also between tries
+  (`{:error, :not_waiting}` once it is being dialled). Audited `reach.cancel`.
 - `settings/1`, `change_settings/2`, `put_settings/3` (audited `reach.settings`), `plan?/1`: the
   company's rules (below).
 - `list_opt_outs/1`, `change_opt_out/1`, `add_opt_out/4`, `remove_opt_out/3` (audited
@@ -24,7 +28,7 @@ itself; nothing here speaks or knows what the call is about. This area keeps the
   `answered`, `key`, `connected`, `ended`). A step of a call that is done does nothing.
 
 `status`: waiting, ringing, answered, done. `outcome` once done: `answered`, `no_answer`, `busy`,
-`failed` (a carrier or server failure), `opted_out`, or `refused`: `reason` is then
+`failed` (a carrier or server failure), `opted_out`, `cancelled`, or `refused`: `reason` is then
 `outside_hours`, `waited_too_long`, `number_limit`, `monthly_limit`, `not_in_plan`, or the dial
 rule or cause (no route, the plan's minutes, fraud protection).
 
@@ -39,7 +43,12 @@ retries. A waiting call is a row with `due_at`; the cell's leader looks at the d
 second, so they survive a restart. Handed to be dialled, `due_at` is null and the try is in
 `tried_at`.
 
-**Events emitted:** `ReachEvent` (webhooks and stream `reach.placed|answered|key|connected|ended`).
+**Test calls** (`test: true`, #45): a company trying its own menu. The number may be one of its
+extensions (rung as an internal call); the calling hours, the calls to one number and the retries do
+not apply, everything else does, the calls a month too.
+
+**Events emitted:** `ReachEvent` (webhooks and stream `reach.placed|answered|key|connected|ended`),
+`ReachCallChanged` (anything about a call changed, for live pages).
 
 **Gotchas:**
 - `connected` names the extension or outside number; a ring group or a queue is `other`, as in
@@ -47,5 +56,6 @@ second, so they survive a restart. Handed to be dialled, `due_at` is null and th
 - Between tries a call is `waiting` with its last try's `outcome`; `reach.ended` comes once, at the
   end. Refused before another try, its last try's outcome stays, `reason` says the rule.
 - Checked when asked for and again when due: settings changed meanwhile apply to waiting calls.
-- No list of the calls in the portal or API: #45.
-- Lab checks: `lab/done-when/reach.py <vm-ip> <backup-ip>`, the rules `reach-rules.py <vm-ip>`; call suite section `reach`.
+- `tried_outcomes` has one outcome for each `tried_at`, none yet for the try going on.
+- Nothing prunes the calls, as nothing prunes call records.
+- Lab checks: `lab/done-when/reach.py <vm-ip> <backup-ip>`, the rules `reach-rules.py <vm-ip>`, the portal `reach-list.mjs <vm-ip>`; call suite section `reach`.

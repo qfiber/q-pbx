@@ -520,6 +520,9 @@ msgstr "العنوان"
 #: lib/qpbx/web/live/tenant/call_reports_live.ex:90
 #: lib/qpbx/web/live/tenant/calls_live.ex:138
 #: lib/qpbx/web/live/tenant/calls_live.ex:145
+#: lib/qpbx/web/live/tenant/reach_live.ex:232
+#: lib/qpbx/web/live/tenant/reach_live.ex:239
+#: lib/qpbx/web/live/tenant/reach_live.ex:246
 #, elixir-autogen, elixir-format
 msgid "All"
 msgstr "الكل"
@@ -574,6 +577,7 @@ msgstr "النوع"
 #: lib/qpbx/web/live/platform/firewall_live.ex:168
 #: lib/qpbx/web/live/platform/fraud_live.ex:112
 #: lib/qpbx/web/live/platform/protection_live.ex:141
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:76
 #, elixir-autogen, elixir-format
 msgid "Reason"
 msgstr "السبب"
@@ -868,6 +872,7 @@ msgstr "تذهب المكالمات إلى"
 #: lib/qpbx/web/live/tenant/device_push_parts.ex:55
 #: lib/qpbx/web/live/tenant/fax_boxes_live.ex:215
 #: lib/qpbx/web/live/tenant/faxes_live.ex:219
+#: lib/qpbx/web/live/tenant/reach_live.ex:295
 #: lib/qpbx/web/live/tenant/routes_live.ex:232
 #: lib/qpbx/web/live/tenant/wakeups_live.ex:151
 #, elixir-autogen, elixir-format
@@ -1401,7 +1406,7 @@ msgstr "إزالة الجهاز %{label}؟"
 
 #: lib/qpbx/web/live/tenant/extension_live.ex:246
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:322
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:191
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:183
 #, elixir-autogen, elixir-format
 msgid "Ring for (seconds)"
 msgstr "مدة الرنين (بالثواني)"
@@ -1462,7 +1467,7 @@ msgstr "مستخدم SIP"
 #: lib/qpbx/web/live/tenant/paging_groups_live.ex:214
 #: lib/qpbx/web/live/tenant/parking_live.ex:122
 #: lib/qpbx/web/live/tenant/queues_live.ex:318
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:203
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:195
 #: lib/qpbx/web/live/tenant/recordings_live.ex:302
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:306
 #: lib/qpbx/web/live/tenant/routes_live.ex:230
@@ -1829,9 +1834,9 @@ msgstr "إرفاق التسجيل الصوتي بالبريد"
 msgid "Back to the extension"
 msgstr "العودة إلى التحويلة"
 
+#: lib/qpbx/web/components/reach_parts.ex:31
 #: lib/qpbx/web/live/tenant/calls_live.ex:272
 #: lib/qpbx/web/live/tenant/mailbox_live.ex:201
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:75
 #, elixir-autogen, elixir-format
 msgid "Busy"
 msgstr "مشغول"
@@ -1862,6 +1867,7 @@ msgstr "إرسال الرسائل الجديدة بالبريد إلى (اختي
 #: lib/qpbx/web/live/tenant/calls_live.ex:131
 #: lib/qpbx/web/live/tenant/incoming_rules_parts.ex:145
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:215
+#: lib/qpbx/web/live/tenant/reach_live.ex:214
 #: lib/qpbx/web/live/tenant/recordings_live.ex:148
 #: lib/qpbx/web/live/tenant/registrations_live.ex:91
 #: lib/qpbx/web/live/tenant/voicemail_live.ex:64
@@ -2031,6 +2037,7 @@ msgstr "تشغيل البريد الصوتي"
 
 #: lib/qpbx/web/components/audit_table.ex:24
 #: lib/qpbx/web/live/tenant/faxes_live.ex:248
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:104
 #: lib/qpbx/web/live/tenant/reach_opt_outs_live.ex:96
 #: lib/qpbx/web/live/tenant/registrations_live.ex:90
 #: lib/qpbx/web/live/tenant/voicemail_live.ex:70
@@ -2043,6 +2050,7 @@ msgstr "الوقت"
 msgid "Without a greeting callers hear a standard one with the extension number. A temporary greeting, while it exists, is played instead of the others."
 msgstr "بدون تحية يسمع المتصلون تحية قياسية برقم التحويلة. التحية المؤقتة، ما دامت موجودة، تُشغَّل بدلًا من غيرها."
 
+#: lib/qpbx/web/components/reach_parts.ex:29
 #: lib/qpbx/web/live/tenant/call_reports_live.ex:163
 #: lib/qpbx/web/live/tenant/call_reports_live.ex:184
 #: lib/qpbx/web/live/tenant/call_reports_live.ex:212
@@ -2050,6 +2058,7 @@ msgstr "بدون تحية يسمع المتصلون تحية قياسية برق
 #: lib/qpbx/web/live/tenant/calls_live.ex:271
 #: lib/qpbx/web/live/tenant/queue_reports_live.ex:44
 #: lib/qpbx/web/live/tenant/queue_reports_live.ex:127
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:92
 #, elixir-autogen, elixir-format
 msgid "Answered"
 msgstr "تم الرد"
@@ -2127,11 +2136,14 @@ msgid "Last 14 days"
 msgstr "آخر 14 يومًا"
 
 #: lib/qpbx/web/live/tenant/calls_live.ex:231
+#: lib/qpbx/web/live/tenant/reach_live.ex:305
 #, elixir-autogen, elixir-format
 msgid "Newer"
 msgstr "أحدث"
 
 #: lib/qpbx/web/live/tenant/calls_live.ex:181
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:20
+#: lib/qpbx/web/live/tenant/reach_live.ex:257
 #, elixir-autogen, elixir-format
 msgid "No calls found."
 msgstr "لم يتم العثور على مكالمات."
@@ -2150,11 +2162,13 @@ msgid "Not answered"
 msgstr "لم يتم الرد"
 
 #: lib/qpbx/web/live/tenant/calls_live.ex:133
+#: lib/qpbx/web/live/tenant/reach_live.ex:218
 #, elixir-autogen, elixir-format
 msgid "Number contains"
 msgstr "الرقم يحتوي على"
 
 #: lib/qpbx/web/live/tenant/calls_live.ex:239
+#: lib/qpbx/web/live/tenant/reach_live.ex:313
 #, elixir-autogen, elixir-format
 msgid "Older"
 msgstr "أقدم"
@@ -2202,6 +2216,7 @@ msgstr "مدة المحادثة"
 #: lib/qpbx/web/components/hours_fields.ex:64
 #: lib/qpbx/web/components/report_parts.ex:53
 #: lib/qpbx/web/live/tenant/calls_live.ex:132
+#: lib/qpbx/web/live/tenant/reach_live.ex:215
 #: lib/qpbx/web/live/tenant/recordings_live.ex:152
 #, elixir-autogen, elixir-format
 msgid "To"
@@ -2791,6 +2806,8 @@ msgstr "خطافات الويب"
 #: lib/qpbx/web/live/tenant/calls_live.ex:184
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:190
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:261
+#: lib/qpbx/web/live/tenant/reach_live.ex:180
+#: lib/qpbx/web/live/tenant/reach_live.ex:260
 #: lib/qpbx/web/live/tenant/recordings_live.ex:206
 #, elixir-autogen, elixir-format
 msgid "Call"
@@ -3108,6 +3125,7 @@ msgstr "المستلمون المشتركون وخطافات التنبيه"
 #: lib/qpbx/web/live/account/notifications_live.ex:184
 #: lib/qpbx/web/live/live_calls_parts.ex:49
 #: lib/qpbx/web/live/tenant/agent_changes_live.ex:151
+#: lib/qpbx/web/live/tenant/reach_live.ex:238
 #, elixir-autogen, elixir-format
 msgid "State"
 msgstr "الحالة"
@@ -3137,9 +3155,11 @@ msgstr "تعذّر حفظ هذه الإعدادات."
 msgid "Usage"
 msgstr "الاستخدام"
 
+#: lib/qpbx/web/components/reach_parts.ex:24
 #: lib/qpbx/web/live/account/alerts_parts.ex:223
 #: lib/qpbx/web/live/tenant/agent_changes_live.ex:98
 #: lib/qpbx/web/live/tenant/queue_live.ex:90
+#: lib/qpbx/web/live/tenant/reach_live.ex:188
 #, elixir-autogen, elixir-format
 msgid "Waiting"
 msgstr "قيد الانتظار"
@@ -3607,6 +3627,9 @@ msgstr "سليم"
 #: lib/qpbx/web/live/platform/backups_live.ex:132
 #: lib/qpbx/web/live/platform/health_live.ex:86
 #: lib/qpbx/web/live/tenant/faxes_live.ex:252
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:107
+#: lib/qpbx/web/live/tenant/reach_live.ex:245
+#: lib/qpbx/web/live/tenant/reach_live.ex:270
 #: lib/qpbx/web/live/tenant/registrations_live.ex:92
 #, elixir-autogen, elixir-format
 msgid "Result"
@@ -3671,7 +3694,7 @@ msgid "Calls at once"
 msgstr "مكالمات متزامنة"
 
 #: lib/qpbx/web/components/plan_fields.ex:45
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:157
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:149
 #, elixir-autogen, elixir-format
 msgid "Calls at the same time"
 msgstr "المكالمات المتزامنة"
@@ -5409,6 +5432,11 @@ msgstr "يذهب إلى"
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:180
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:187
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:232
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:79
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:116
+#: lib/qpbx/web/live/tenant/reach_live.ex:179
+#: lib/qpbx/web/live/tenant/reach_live.ex:231
+#: lib/qpbx/web/live/tenant/reach_live.ex:266
 #, elixir-autogen, elixir-format
 msgid "IVR menu"
 msgstr "قائمة الرد الآلي"
@@ -5423,6 +5451,7 @@ msgstr "قوائم الرد الآلي"
 
 #: lib/qpbx/web/live/tenant/agent_changes_live.ex:147
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:305
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:117
 #, elixir-autogen, elixir-format
 msgid "Key"
 msgstr "المفتاح"
@@ -5431,6 +5460,7 @@ msgstr "المفتاح"
 #: lib/qpbx/web/live/tenant/extension_devices.ex:356
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:190
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:285
+#: lib/qpbx/web/live/tenant/reach_live.ex:279
 #, elixir-autogen, elixir-format
 msgid "Keys"
 msgstr "المفاتيح"
@@ -6437,6 +6467,7 @@ msgid "Blocked"
 msgstr "محظور"
 
 #: lib/qpbx/web/call_path_parts.ex:205
+#: lib/qpbx/web/components/reach_parts.ex:43
 #: lib/qpbx/web/live/tenant/calls_live.ex:277
 #, elixir-autogen, elixir-format
 msgid "Blocked by the dial rule %{rule}"
@@ -6919,8 +6950,8 @@ msgstr "كان الصوت من %{party} ضعيفًا (فُقد %{loss}%، MOS �
 msgid "It announced the private address %{address}: it is behind NAT."
 msgstr "أعلن عن العنوان الخاص %{address}: إنه خلف NAT."
 
+#: lib/qpbx/web/components/reach_parts.ex:30
 #: lib/qpbx/web/diagnosis_text.ex:220
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:74
 #, elixir-autogen, elixir-format
 msgid "No answer"
 msgstr "لا رد"
@@ -7283,7 +7314,7 @@ msgid "From the fax box"
 msgstr "من صندوق الفاكس"
 
 #: lib/qpbx/web/live/tenant/fax_boxes_live.ex:168
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:165
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:157
 #, elixir-autogen, elixir-format
 msgid "Minutes between tries"
 msgstr "الدقائق بين المحاولات"
@@ -8012,6 +8043,7 @@ msgstr "يومًا"
 msgid "Callers hear while it rings"
 msgstr "ما يسمعه المتصل أثناء الرنين"
 
+#: lib/qpbx/web/components/reach_parts.ex:25
 #: lib/qpbx/web/live/live_calls_parts.ex:51
 #: lib/qpbx/web/live/live_calls_parts.ex:166
 #: lib/qpbx/web/live/tenant/agent_status.ex:72
@@ -8703,12 +8735,14 @@ msgstr "الوكيل الصادر"
 msgid "SIP DNS"
 msgstr "DNS الخاص بـ SIP"
 
+#: lib/qpbx/web/components/reach_parts.ex:26
 #: lib/qpbx/web/live/live_calls_parts.ex:168
 #, elixir-autogen, elixir-format
 msgid "Call in progress"
 msgstr "مكالمة جارية"
 
 #: lib/qpbx/web/live/live_calls_parts.ex:165
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:95
 #, elixir-autogen, elixir-format
 msgid "Ended"
 msgstr "انتهت"
@@ -8847,6 +8881,7 @@ msgid "Sent to %{email}."
 msgstr "أُرسل إلى %{email}."
 
 #: lib/qpbx/web/live/tenant/mail_settings_live.ex:67
+#: lib/qpbx/web/live/tenant/reach_live.ex:100
 #: lib/qpbx/web/live/tenant/reach_settings_live.ex:48
 #, elixir-autogen, elixir-format
 msgid "Your plan does not include this."
@@ -11492,7 +11527,7 @@ msgstr "يحدد بلدها المكالمات التي تُحسب داخل ال
 msgid "Number format of %{name}"
 msgstr "تنسيق أرقام %{name}"
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:133
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:125
 #, elixir-autogen, elixir-format
 msgid "A call asked for outside these hours"
 msgstr "مكالمة تُطلب خارج هذه الساعات"
@@ -11512,74 +11547,70 @@ msgstr "أُضيف من هنا"
 msgid "Added through the API"
 msgstr "أُضيف عبر واجهة API"
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:168
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:160
 #, elixir-autogen, elixir-format
 msgid "After"
 msgstr "بعد"
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:109
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:101
 #, elixir-autogen, elixir-format
 msgid "Calling hours"
 msgstr "ساعات الاتصال"
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:149
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:141
 #, elixir-autogen, elixir-format
 msgid "Calls over the pace wait their turn; your plan's lines are never passed."
 msgstr "المكالمات الزائدة عن الوتيرة تنتظر دورها، ولا يُتجاوز عدد خطوط خطتك أبدًا."
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:158
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:150
 #, elixir-autogen, elixir-format
 msgid "Calls started per minute"
 msgstr "المكالمات التي تبدأ في الدقيقة"
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:87
-#, elixir-autogen, elixir-format
-msgid "Calls your own software asks for through the API; whoever answers gets one of your IVR menus. Every one of them follows these rules."
-msgstr "مكالمات يطلبها برنامجك عبر واجهة API، ومن يرد يسمع إحدى قوائم الرد الآلي لديك. تخضع كلها لهذه القواعد."
-
+#: lib/qpbx/web/live/tenant/reach_live.ex:150
 #: lib/qpbx/web/live/tenant/reach_opt_outs_live.ex:14
 #: lib/qpbx/web/live/tenant/reach_opt_outs_live.ex:64
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:93
 #, elixir-autogen, elixir-format
 msgid "Do not call again"
 msgstr "عدم الاتصال مجددًا"
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:147
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:139
 #, elixir-autogen, elixir-format
 msgid "How often and how fast"
 msgstr "عدد المكالمات وسرعتها"
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:136
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:128
 #, elixir-autogen, elixir-format
 msgid "Is refused"
 msgstr "تُرفض"
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:141
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:133
 #, elixir-autogen, elixir-format
 msgid "Longest a call may wait to be placed (hours)"
 msgstr "أطول مدة تنتظرها المكالمة قبل إجرائها (بالساعات)"
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:164
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:156
 #, elixir-autogen, elixir-format
 msgid "More tries (0: none)"
 msgstr "محاولات إضافية (0: بلا)"
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:154
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:146
 #, elixir-autogen, elixir-format
 msgid "Most calls to one number (empty: no limit)"
 msgstr "أقصى عدد مكالمات للرقم الواحد (فارغ: بلا حد)"
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:128
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:120
 #, elixir-autogen, elixir-format
 msgid "No calls on your holidays"
 msgstr "لا مكالمات في عطلاتك"
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:195
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:80
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:187
 #, elixir-autogen, elixir-format
 msgid "Number shown"
 msgstr "الرقم الظاهر"
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:112
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:104
 #, elixir-autogen, elixir-format
 msgid "On the clock of the person called. No hours: calls go at any time. A time past midnight ends the next day."
 msgstr "بتوقيت الشخص الذي يُتصل به. بلا ساعات: تُجرى المكالمات في أي وقت. الوقت بعد منتصف الليل ينتهي في اليوم التالي."
@@ -11592,8 +11623,11 @@ msgstr "رقم الهاتف"
 
 #: lib/qpbx/web/components/layouts/nav.ex:204
 #: lib/qpbx/web/components/plan_fields.ex:47
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:26
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:62
+#: lib/qpbx/web/live/tenant/reach_live.ex:24
+#: lib/qpbx/web/live/tenant/reach_live.ex:130
 #: lib/qpbx/web/live/tenant/reach_opt_outs_live.ex:72
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:19
 #: lib/qpbx/web/live/tenant/reach_settings_live.ex:85
 #, elixir-autogen, elixir-format
 msgid "Reach"
@@ -11624,47 +11658,219 @@ msgstr "إزالة %{name}؟ سيتمكن Reach من الاتصال به مجد�
 msgid "Search numbers"
 msgstr "البحث في الأرقام"
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:76
+#: lib/qpbx/web/components/reach_parts.ex:32
 #, elixir-autogen, elixir-format
 msgid "The call failed"
 msgstr "فشلت المكالمة"
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:121
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:113
 #, elixir-autogen, elixir-format
 msgid "Time zone of the people you call"
 msgstr "المنطقة الزمنية لمن تتصل بهم"
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:162
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:154
 #, elixir-autogen, elixir-format
 msgid "Trying again"
 msgstr "إعادة المحاولة"
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:135
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:127
 #, elixir-autogen, elixir-format
 msgid "Waits until they open"
 msgstr "تنتظر حتى يبدأ وقتها"
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:186
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:178
 #, elixir-autogen, elixir-format
 msgid "When a call does not say"
 msgstr "عندما لا تحدد المكالمة ذلك"
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:156
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:148
 #, elixir-autogen, elixir-format
 msgid "Within (hours)"
 msgstr "خلال (ساعات)"
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:196
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:188
 #, elixir-autogen, elixir-format
 msgid "Your first number"
 msgstr "رقمك الأول"
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:103
+#: lib/qpbx/web/components/reach_parts.ex:42
+#: lib/qpbx/web/live/tenant/reach_live.ex:160
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:95
 #, elixir-autogen, elixir-format
 msgid "Your plan does not include Reach: ask your provider."
 msgstr "خطتك لا تشمل Reach: اسأل مزود الخدمة."
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:188
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:180
 #, elixir-autogen, elixir-format
 msgid "Your software can choose both for each call."
 msgstr "يمكن لبرنامجك اختيار كليهما لكل مكالمة."
+
+#: lib/qpbx/web/live/tenant/reach_live.ex:207
+#, elixir-autogen, elixir-format
+msgid "Answered, of today's"
+msgstr "المُجابة من مكالمات اليوم"
+
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:86
+#, elixir-autogen, elixir-format
+msgid "Asked for"
+msgstr "وقت الطلب"
+
+#: lib/qpbx/web/live/tenant/reach_live.ex:200
+#, elixir-autogen, elixir-format
+msgid "Asked for today"
+msgstr "طُلبت اليوم"
+
+#: lib/qpbx/web/components/reach_parts.ex:33
+#, elixir-autogen, elixir-format
+msgid "Asked not to be called"
+msgstr "طلب عدم الاتصال به"
+
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:70
+#, elixir-autogen, elixir-format
+msgid "Call record"
+msgstr "سجل المكالمة"
+
+#: lib/qpbx/web/live/tenant/reach_live.ex:95
+#, elixir-autogen, elixir-format
+msgid "Calling %{number}."
+msgstr "جارٍ الاتصال بـ %{number}."
+
+#: lib/qpbx/web/live/tenant/reach_live.ex:147
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:19
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:81
+#, elixir-autogen, elixir-format
+msgid "Calling rules"
+msgstr "قواعد الاتصال"
+
+#: lib/qpbx/web/live/tenant/reach_live.ex:165
+#, elixir-autogen, elixir-format
+msgid "Calls at once, whatever the calling hours, and plays the menu as your customers hear it."
+msgstr "يتصل فورًا مهما كانت ساعات الاتصال، ويشغّل القائمة كما يسمعها عملاؤك."
+
+#: lib/qpbx/web/live/tenant/reach_live.ex:132
+#, elixir-autogen, elixir-format
+msgid "Calls your own software asks for through the API; whoever answers gets one of your IVR menus."
+msgstr "مكالمات يطلبها برنامجك عبر واجهة API، ومن يرد يسمع إحدى قوائم الرد الآلي لديك."
+
+#: lib/qpbx/web/live/tenant/reach_live.ex:293
+#, elixir-autogen, elixir-format
+msgid "Cancel the call to %{number}?"
+msgstr "إلغاء المكالمة إلى %{number}؟"
+
+#: lib/qpbx/web/components/reach_parts.ex:35
+#, elixir-autogen, elixir-format
+msgid "Cancelled"
+msgstr "أُلغيت"
+
+#: lib/qpbx/web/live/tenant/reach_live.ex:113
+#, elixir-autogen, elixir-format
+msgid "Cancelled."
+msgstr "أُلغيت."
+
+#: lib/qpbx/web/live/tenant/reach_live.ex:169
+#, elixir-autogen, elixir-format
+msgid "Create a menu first."
+msgstr "أنشئ قائمة أولًا."
+
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:82
+#, elixir-autogen, elixir-format
+msgid "Every Reach call follows these rules."
+msgstr "تخضع كل مكالمات Reach لهذه القواعد."
+
+#: lib/qpbx/web/components/reach_parts.ex:27
+#, elixir-autogen, elixir-format
+msgid "Finished"
+msgstr "انتهت"
+
+#: lib/qpbx/web/live/tenant/reach_live.ex:276
+#, elixir-autogen, elixir-format
+msgid "From %{time}"
+msgstr "ابتداءً من %{time}"
+
+#: lib/qpbx/web/live/tenant/reach_live.ex:194
+#, elixir-autogen, elixir-format
+msgid "In progress"
+msgstr "جارية"
+
+#: lib/qpbx/web/components/reach_parts.ex:39
+#, elixir-autogen, elixir-format
+msgid "It waited longer than allowed"
+msgstr "انتظرت أطول من المسموح"
+
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:113
+#, elixir-autogen, elixir-format
+msgid "Keys pressed"
+msgstr "المفاتيح المضغوطة"
+
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:114
+#, elixir-autogen, elixir-format
+msgid "None."
+msgstr "لا شيء."
+
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:119
+#, elixir-autogen, elixir-format
+msgid "Not in the menu"
+msgstr "ليس في القائمة"
+
+#: lib/qpbx/web/components/reach_parts.ex:34
+#, elixir-autogen, elixir-format
+msgid "Not placed"
+msgstr "لم تُجرَ"
+
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:101
+#, elixir-autogen, elixir-format
+msgid "Not tried yet."
+msgstr "لم تُجرَ أي محاولة بعد."
+
+#: lib/qpbx/web/components/reach_parts.ex:38
+#, elixir-autogen, elixir-format
+msgid "Outside the calling hours"
+msgstr "خارج ساعات الاتصال"
+
+#: lib/qpbx/web/live/tenant/reach_live.ex:175
+#, elixir-autogen, elixir-format
+msgid "Phone number or extension"
+msgstr "رقم هاتف أو تحويلة"
+
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:89
+#, elixir-autogen, elixir-format
+msgid "Placed from"
+msgstr "تُجرى ابتداءً من"
+
+#: lib/qpbx/web/components/reach_parts.ex:52
+#, elixir-autogen, elixir-format
+msgid "Test"
+msgstr "تجربة"
+
+#: lib/qpbx/web/live/tenant/reach_live.ex:144
+#, elixir-autogen, elixir-format
+msgid "Test call"
+msgstr "مكالمة تجريبية"
+
+#: lib/qpbx/web/live/tenant/reach_live.ex:114
+#, elixir-autogen, elixir-format
+msgid "That call is not waiting any more."
+msgstr "لم تعد تلك المكالمة في الانتظار."
+
+#: lib/qpbx/web/components/reach_parts.ex:40
+#, elixir-autogen, elixir-format
+msgid "This number was called as often as allowed"
+msgstr "اتُّصل بهذا الرقم أقصى عدد مسموح من المرات"
+
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:100
+#: lib/qpbx/web/live/tenant/reach_live.ex:282
+#, elixir-autogen, elixir-format
+msgid "Tries"
+msgstr "المحاولات"
+
+#: lib/qpbx/web/components/reach_parts.ex:41
+#, elixir-autogen, elixir-format
+msgid "Your plan's Reach calls for this month are used up"
+msgstr "نفدت مكالمات Reach في خطتك لهذا الشهر"
+
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:83
+#: lib/qpbx/web/live/tenant/reach_live.ex:224
+#: lib/qpbx/web/live/tenant/reach_live.ex:267
+#, elixir-autogen, elixir-format
+msgid "Your reference"
+msgstr "مرجعك"

@@ -1150,6 +1150,41 @@ defmodule QPBX.Web.Api.ResourcesTest do
                api(k, :post, "/v1/reach/calls", %{number: "0527777777", ivr_id: ivr.id})
 
       assert {200, %{"data" => [%{"id" => ^oid}]}} = api(tk, :get, "/v1/reach/opt-outs")
+
+      assert {200, %{"data" => [%{"outcome" => "opted_out"}], "next_cursor" => next}} =
+               api(tk, :get, "/v1/reach/calls?limit=1")
+
+      assert {200, %{"data" => [%{"id" => ^id}], "next_cursor" => nil}} =
+               api(tk, :get, "/v1/reach/calls?limit=1&cursor=#{next}")
+
+      for {query, found} <- [
+            {"external_id=order%207&number=123", 1},
+            {"ivr_id=#{ivr.id}&status=waiting", 1},
+            {"ivr_id=nope", 0},
+            {"outcome=busy", 0},
+            {"from=#{Date.add(Date.utc_today(), 2)}", 0}
+          ] do
+        assert {200, %{"data" => list}} = api(tk, :get, "/v1/reach/calls?" <> query)
+        assert length(list) == found
+      end
+
+      assert {200, %{"data" => %{"tried_at" => [_]}}} = api(tk, :get, "/v1/reach/calls/#{id}")
+      # Handed to be dialled a moment ago: too late.
+      assert {422, %{"error" => %{"code" => "not_waiting"}}} =
+               api(k, :post, "/v1/reach/calls/#{id}/cancel")
+
+      another = %{number: "0521234568", ivr_id: ivr.id}
+      assert {202, %{"data" => %{"id" => late}}} = api(k, :post, "/v1/reach/calls", another)
+
+      assert {200, %{"data" => %{"outcome" => "cancelled"}}} =
+               api(k, :post, "/v1/reach/calls/#{late}/cancel")
+
+      assert {403, _} = api(tk, :post, "/v1/reach/calls/#{late}/cancel")
+      stranger = api_token_fixture(Core.scope_for(user_fixture(tenant_fixture())), ~w(read calls))
+      assert {200, %{"data" => []}} = api(stranger, :get, "/v1/reach/calls")
+      assert {404, _} = api(stranger, :get, "/v1/reach/calls/#{id}")
+      assert {404, _} = api(stranger, :post, "/v1/reach/calls/#{id}/cancel")
+
       assert {204, _} = api(tk, :delete, "/v1/reach/opt-outs/#{oid}")
       assert {404, _} = api(tk, :delete, "/v1/reach/opt-outs/#{oid}")
 

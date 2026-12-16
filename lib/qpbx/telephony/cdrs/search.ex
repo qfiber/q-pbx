@@ -89,12 +89,8 @@ defmodule QPBX.Telephony.Cdrs.Search do
   end
 
   defp filters(q, f, tz) do
-    q = if d = date(f["from"]), do: where(q, [c], c.started_at >= ^LocalDay.start(d, tz)), else: q
-
-    q =
-      if d = date(f["to"]),
-        do: where(q, [c], c.started_at < ^LocalDay.start(Date.add(d, 1), tz)),
-        else: q
+    q = if at = LocalDay.first(f["from"], tz), do: where(q, [c], c.started_at >= ^at), else: q
+    q = if at = LocalDay.after_last(f["to"], tz), do: where(q, [c], c.started_at < ^at), else: q
 
     q =
       if f["direction"] in Cdrs.directions(),
@@ -141,13 +137,4 @@ defmodule QPBX.Telephony.Cdrs.Search do
   # Only digits, + and *: never LIKE wildcards from the user.
   defp digits(nil), do: ""
   defp digits(s), do: String.replace(s, ~r/[^0-9+*]/, "")
-
-  defp date(s) when is_binary(s) and s != "" do
-    case Date.from_iso8601(s) do
-      {:ok, d} -> d
-      _ -> nil
-    end
-  end
-
-  defp date(_), do: nil
 end

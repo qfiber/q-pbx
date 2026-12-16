@@ -48,6 +48,10 @@ defmodule QPBX.Web.Api.ParityTest do
       "reset" => "DELETE /v1/tenants/:tenant_id/number-format"
     },
     "platform/backups_live" => %{"run" => "POST /v1/backups/:kind/run"},
+    "tenant/reach_live" => %{
+      "test" => "POST /v1/reach/calls",
+      "cancel_call" => "POST /v1/reach/calls/:id/cancel"
+    },
     "tenant/reach_settings_live" => %{"save" => "PATCH /v1/reach/settings"},
     "tenant/reach_opt_outs_live" => %{
       "add" => "POST /v1/reach/opt-outs",

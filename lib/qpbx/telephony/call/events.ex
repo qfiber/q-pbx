@@ -11,7 +11,7 @@ defmodule QPBX.Telephony.Call.Events do
     direction =
       cond do
         s.call.source == :trunk -> "inbound"
-        s.call.source == :reach -> "outbound"
+        reach = Reach.direction(s.call) -> reach
         is_map(action) and is_map(action[:trunk_call]) -> "outbound"
         true -> "internal"
       end

@@ -215,7 +215,9 @@ defmodule QPBX.ReachTest do
     ReachPlacer.tick(later(1300))
 
     assert %{status: "done", outcome: "busy", reason: "number_limit", tried_at: [_, _]} =
-             get(call)
+             ended = get(call)
+
+    assert ended.tried_outcomes == ["busy", "busy"]
 
     assert_received {:event, %ReachEvent{type: "ended", outcome: "busy"}}
 

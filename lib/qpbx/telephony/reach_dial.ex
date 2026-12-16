@@ -5,7 +5,8 @@ defmodule QPBX.Telephony.ReachDial do
   admission, minutes, fraud protection); each carrier try is an `originate` parked when answered,
   whose result is FreeSWITCH's BACKGROUND_JOB (sent here by `QPBX.Telephony.Calls`). Answered: the
   call process takes over (`QPBX.Telephony.Call.Reach`). A carrier failure moves to the next
-  trunk; busy and no answer end it.
+  trunk; busy and no answer end it. A test call (#45) to one of the company's extensions rings its
+  phones instead, as an internal call.
   """
   # Never placed twice: a job cut off with its server is not run again.
   use Oban.Worker, queue: :reach, max_attempts: 1
@@ -86,9 +87,9 @@ defmodule QPBX.Telephony.ReachDial do
     }
 
     with %{} <- t || {:refused, "the organization is gone"},
-         %{op: :dial, trunk_call: meta} = action <- Router.outbound(call.number, caller, ctx),
+         %{op: :dial} = action <- action(call, caller, ctx),
          :ok <- Admission.admit_call(t, :internal, nil),
-         {:ok, left} <- Admission.admit_outbound(t, meta, nil) do
+         {:ok, left} <- admit_outbound(t, action) do
       Registry.register(@registry, {:reach, call.id}, nil)
       Reach.step(call.id, :placed)
       try_trunks(action, call, left)
@@ -100,6 +101,22 @@ defmodule QPBX.Telephony.ReachDial do
       {:refused, _} = refused -> refused
     end
   end
+
+  # shortcut: a sleeping mobile app is not woken (it rings only while connected), wake it with
+  # PushWake as a wake-up call does when companies test that way.
+  defp action(call, caller, ctx) do
+    with true <- call.test, %{id: id} <- Cache.extension(ctx.tenant, :number, call.number) do
+      case Router.click_legs(ctx.tenant, id) do
+        {:ok, legs, _login} -> %{op: :dial, dial: legs, trunk_call: nil, failed: nil}
+        _ -> {:refused, "the extension has no phone"}
+      end
+    else
+      _ -> Router.outbound(call.number, caller, ctx)
+    end
+  end
+
+  defp admit_outbound(_t, %{trunk_call: nil}), do: {:ok, nil}
+  defp admit_outbound(t, %{trunk_call: meta}), do: Admission.admit_outbound(t, meta, nil)
 
   defp try_trunks(action, call, left) do
     uuid = Ecto.UUID.generate()
@@ -142,6 +159,12 @@ defmodule QPBX.Telephony.ReachDial do
     end
   end
 
+  # A carrier's dial string says who calls; an extension's phones are told here.
+  defp shown(%{trunk_call: nil}, %{from_number: from}),
+    do: [origination_caller_id_name: "Reach", origination_caller_id_number: from || "Reach"]
+
+  defp shown(_action, _call), do: []
+
   # Read back by the call process (Call.Reach) and the call record; every value is ours: ids,
   # E.164 numbers, a class's key, numbers.
   defp vars(call, action, uuid, left) do
@@ -158,9 +181,10 @@ defmodule QPBX.Telephony.ReachDial do
       qpbx_reach: call.id,
       qpbx_reach_ivr: call.ivr_id,
       qpbx_reach_prompt: call.prompt_id,
-      qpbx_reach_class: action.trunk_call.class,
+      qpbx_reach_class: action.trunk_call && action.trunk_call.class,
       qpbx_reach_left: left
     ]
+    |> Kernel.++(shown(action, call))
     |> Enum.reject(fn {_, v} -> is_nil(v) end)
     |> Enum.map_join(",", fn {k, v} -> "#{k}=#{v}" end)
   end

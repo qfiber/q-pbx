@@ -520,6 +520,9 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/call_reports_live.ex:90
 #: lib/qpbx/web/live/tenant/calls_live.ex:138
 #: lib/qpbx/web/live/tenant/calls_live.ex:145
+#: lib/qpbx/web/live/tenant/reach_live.ex:232
+#: lib/qpbx/web/live/tenant/reach_live.ex:239
+#: lib/qpbx/web/live/tenant/reach_live.ex:246
 #, elixir-autogen, elixir-format
 msgid "All"
 msgstr ""
@@ -574,6 +577,7 @@ msgstr ""
 #: lib/qpbx/web/live/platform/firewall_live.ex:168
 #: lib/qpbx/web/live/platform/fraud_live.ex:112
 #: lib/qpbx/web/live/platform/protection_live.ex:141
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:76
 #, elixir-autogen, elixir-format
 msgid "Reason"
 msgstr ""
@@ -868,6 +872,7 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/device_push_parts.ex:55
 #: lib/qpbx/web/live/tenant/fax_boxes_live.ex:215
 #: lib/qpbx/web/live/tenant/faxes_live.ex:219
+#: lib/qpbx/web/live/tenant/reach_live.ex:295
 #: lib/qpbx/web/live/tenant/routes_live.ex:232
 #: lib/qpbx/web/live/tenant/wakeups_live.ex:151
 #, elixir-autogen, elixir-format
@@ -1401,7 +1406,7 @@ msgstr ""
 
 #: lib/qpbx/web/live/tenant/extension_live.ex:246
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:322
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:191
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:183
 #, elixir-autogen, elixir-format
 msgid "Ring for (seconds)"
 msgstr ""
@@ -1462,7 +1467,7 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/paging_groups_live.ex:214
 #: lib/qpbx/web/live/tenant/parking_live.ex:122
 #: lib/qpbx/web/live/tenant/queues_live.ex:318
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:203
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:195
 #: lib/qpbx/web/live/tenant/recordings_live.ex:302
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:306
 #: lib/qpbx/web/live/tenant/routes_live.ex:230
@@ -1829,9 +1834,9 @@ msgstr ""
 msgid "Back to the extension"
 msgstr ""
 
+#: lib/qpbx/web/components/reach_parts.ex:31
 #: lib/qpbx/web/live/tenant/calls_live.ex:272
 #: lib/qpbx/web/live/tenant/mailbox_live.ex:201
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:75
 #, elixir-autogen, elixir-format
 msgid "Busy"
 msgstr ""
@@ -1862,6 +1867,7 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/calls_live.ex:131
 #: lib/qpbx/web/live/tenant/incoming_rules_parts.ex:145
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:215
+#: lib/qpbx/web/live/tenant/reach_live.ex:214
 #: lib/qpbx/web/live/tenant/recordings_live.ex:148
 #: lib/qpbx/web/live/tenant/registrations_live.ex:91
 #: lib/qpbx/web/live/tenant/voicemail_live.ex:64
@@ -2031,6 +2037,7 @@ msgstr ""
 
 #: lib/qpbx/web/components/audit_table.ex:24
 #: lib/qpbx/web/live/tenant/faxes_live.ex:248
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:104
 #: lib/qpbx/web/live/tenant/reach_opt_outs_live.ex:96
 #: lib/qpbx/web/live/tenant/registrations_live.ex:90
 #: lib/qpbx/web/live/tenant/voicemail_live.ex:70
@@ -2043,6 +2050,7 @@ msgstr ""
 msgid "Without a greeting callers hear a standard one with the extension number. A temporary greeting, while it exists, is played instead of the others."
 msgstr ""
 
+#: lib/qpbx/web/components/reach_parts.ex:29
 #: lib/qpbx/web/live/tenant/call_reports_live.ex:163
 #: lib/qpbx/web/live/tenant/call_reports_live.ex:184
 #: lib/qpbx/web/live/tenant/call_reports_live.ex:212
@@ -2050,6 +2058,7 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/calls_live.ex:271
 #: lib/qpbx/web/live/tenant/queue_reports_live.ex:44
 #: lib/qpbx/web/live/tenant/queue_reports_live.ex:127
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:92
 #, elixir-autogen, elixir-format
 msgid "Answered"
 msgstr ""
@@ -2127,11 +2136,14 @@ msgid "Last 14 days"
 msgstr ""
 
 #: lib/qpbx/web/live/tenant/calls_live.ex:231
+#: lib/qpbx/web/live/tenant/reach_live.ex:305
 #, elixir-autogen, elixir-format
 msgid "Newer"
 msgstr ""
 
 #: lib/qpbx/web/live/tenant/calls_live.ex:181
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:20
+#: lib/qpbx/web/live/tenant/reach_live.ex:257
 #, elixir-autogen, elixir-format
 msgid "No calls found."
 msgstr ""
@@ -2150,11 +2162,13 @@ msgid "Not answered"
 msgstr ""
 
 #: lib/qpbx/web/live/tenant/calls_live.ex:133
+#: lib/qpbx/web/live/tenant/reach_live.ex:218
 #, elixir-autogen, elixir-format
 msgid "Number contains"
 msgstr ""
 
 #: lib/qpbx/web/live/tenant/calls_live.ex:239
+#: lib/qpbx/web/live/tenant/reach_live.ex:313
 #, elixir-autogen, elixir-format
 msgid "Older"
 msgstr ""
@@ -2202,6 +2216,7 @@ msgstr ""
 #: lib/qpbx/web/components/hours_fields.ex:64
 #: lib/qpbx/web/components/report_parts.ex:53
 #: lib/qpbx/web/live/tenant/calls_live.ex:132
+#: lib/qpbx/web/live/tenant/reach_live.ex:215
 #: lib/qpbx/web/live/tenant/recordings_live.ex:152
 #, elixir-autogen, elixir-format
 msgid "To"
@@ -2787,6 +2802,8 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/calls_live.ex:184
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:190
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:261
+#: lib/qpbx/web/live/tenant/reach_live.ex:180
+#: lib/qpbx/web/live/tenant/reach_live.ex:260
 #: lib/qpbx/web/live/tenant/recordings_live.ex:206
 #, elixir-autogen, elixir-format
 msgid "Call"
@@ -3104,6 +3121,7 @@ msgstr ""
 #: lib/qpbx/web/live/account/notifications_live.ex:184
 #: lib/qpbx/web/live/live_calls_parts.ex:49
 #: lib/qpbx/web/live/tenant/agent_changes_live.ex:151
+#: lib/qpbx/web/live/tenant/reach_live.ex:238
 #, elixir-autogen, elixir-format
 msgid "State"
 msgstr ""
@@ -3133,9 +3151,11 @@ msgstr ""
 msgid "Usage"
 msgstr ""
 
+#: lib/qpbx/web/components/reach_parts.ex:24
 #: lib/qpbx/web/live/account/alerts_parts.ex:223
 #: lib/qpbx/web/live/tenant/agent_changes_live.ex:98
 #: lib/qpbx/web/live/tenant/queue_live.ex:90
+#: lib/qpbx/web/live/tenant/reach_live.ex:188
 #, elixir-autogen, elixir-format
 msgid "Waiting"
 msgstr ""
@@ -3603,6 +3623,9 @@ msgstr ""
 #: lib/qpbx/web/live/platform/backups_live.ex:132
 #: lib/qpbx/web/live/platform/health_live.ex:86
 #: lib/qpbx/web/live/tenant/faxes_live.ex:252
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:107
+#: lib/qpbx/web/live/tenant/reach_live.ex:245
+#: lib/qpbx/web/live/tenant/reach_live.ex:270
 #: lib/qpbx/web/live/tenant/registrations_live.ex:92
 #, elixir-autogen, elixir-format
 msgid "Result"
@@ -3659,7 +3682,7 @@ msgid "Calls at once"
 msgstr ""
 
 #: lib/qpbx/web/components/plan_fields.ex:45
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:157
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:149
 #, elixir-autogen, elixir-format
 msgid "Calls at the same time"
 msgstr ""
@@ -5385,6 +5408,11 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:180
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:187
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:232
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:79
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:116
+#: lib/qpbx/web/live/tenant/reach_live.ex:179
+#: lib/qpbx/web/live/tenant/reach_live.ex:231
+#: lib/qpbx/web/live/tenant/reach_live.ex:266
 #, elixir-autogen, elixir-format
 msgid "IVR menu"
 msgstr ""
@@ -5399,6 +5427,7 @@ msgstr ""
 
 #: lib/qpbx/web/live/tenant/agent_changes_live.ex:147
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:305
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:117
 #, elixir-autogen, elixir-format
 msgid "Key"
 msgstr ""
@@ -5407,6 +5436,7 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/extension_devices.ex:356
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:190
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:285
+#: lib/qpbx/web/live/tenant/reach_live.ex:279
 #, elixir-autogen, elixir-format
 msgid "Keys"
 msgstr ""
@@ -6401,6 +6431,7 @@ msgid "Blocked"
 msgstr ""
 
 #: lib/qpbx/web/call_path_parts.ex:205
+#: lib/qpbx/web/components/reach_parts.ex:43
 #: lib/qpbx/web/live/tenant/calls_live.ex:277
 #, elixir-autogen, elixir-format
 msgid "Blocked by the dial rule %{rule}"
@@ -6879,8 +6910,8 @@ msgstr ""
 msgid "It announced the private address %{address}: it is behind NAT."
 msgstr ""
 
+#: lib/qpbx/web/components/reach_parts.ex:30
 #: lib/qpbx/web/diagnosis_text.ex:220
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:74
 #, elixir-autogen, elixir-format
 msgid "No answer"
 msgstr ""
@@ -7243,7 +7274,7 @@ msgid "From the fax box"
 msgstr ""
 
 #: lib/qpbx/web/live/tenant/fax_boxes_live.ex:168
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:165
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:157
 #, elixir-autogen, elixir-format
 msgid "Minutes between tries"
 msgstr ""
@@ -7972,6 +8003,7 @@ msgstr ""
 msgid "Callers hear while it rings"
 msgstr ""
 
+#: lib/qpbx/web/components/reach_parts.ex:25
 #: lib/qpbx/web/live/live_calls_parts.ex:51
 #: lib/qpbx/web/live/live_calls_parts.ex:166
 #: lib/qpbx/web/live/tenant/agent_status.ex:72
@@ -8663,12 +8695,14 @@ msgstr ""
 msgid "SIP DNS"
 msgstr ""
 
+#: lib/qpbx/web/components/reach_parts.ex:26
 #: lib/qpbx/web/live/live_calls_parts.ex:168
 #, elixir-autogen, elixir-format
 msgid "Call in progress"
 msgstr ""
 
 #: lib/qpbx/web/live/live_calls_parts.ex:165
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:95
 #, elixir-autogen, elixir-format
 msgid "Ended"
 msgstr ""
@@ -8807,6 +8841,7 @@ msgid "Sent to %{email}."
 msgstr ""
 
 #: lib/qpbx/web/live/tenant/mail_settings_live.ex:67
+#: lib/qpbx/web/live/tenant/reach_live.ex:100
 #: lib/qpbx/web/live/tenant/reach_settings_live.ex:48
 #, elixir-autogen, elixir-format
 msgid "Your plan does not include this."
@@ -11444,7 +11479,7 @@ msgstr ""
 msgid "Number format of %{name}"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:133
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:125
 #, elixir-autogen, elixir-format
 msgid "A call asked for outside these hours"
 msgstr ""
@@ -11464,74 +11499,70 @@ msgstr ""
 msgid "Added through the API"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:168
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:160
 #, elixir-autogen, elixir-format
 msgid "After"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:109
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:101
 #, elixir-autogen, elixir-format
 msgid "Calling hours"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:149
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:141
 #, elixir-autogen, elixir-format
 msgid "Calls over the pace wait their turn; your plan's lines are never passed."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:158
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:150
 #, elixir-autogen, elixir-format
 msgid "Calls started per minute"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:87
-#, elixir-autogen, elixir-format
-msgid "Calls your own software asks for through the API; whoever answers gets one of your IVR menus. Every one of them follows these rules."
-msgstr ""
-
+#: lib/qpbx/web/live/tenant/reach_live.ex:150
 #: lib/qpbx/web/live/tenant/reach_opt_outs_live.ex:14
 #: lib/qpbx/web/live/tenant/reach_opt_outs_live.ex:64
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:93
 #, elixir-autogen, elixir-format
 msgid "Do not call again"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:147
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:139
 #, elixir-autogen, elixir-format
 msgid "How often and how fast"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:136
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:128
 #, elixir-autogen, elixir-format
 msgid "Is refused"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:141
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:133
 #, elixir-autogen, elixir-format
 msgid "Longest a call may wait to be placed (hours)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:164
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:156
 #, elixir-autogen, elixir-format
 msgid "More tries (0: none)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:154
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:146
 #, elixir-autogen, elixir-format
 msgid "Most calls to one number (empty: no limit)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:128
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:120
 #, elixir-autogen, elixir-format
 msgid "No calls on your holidays"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:195
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:80
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:187
 #, elixir-autogen, elixir-format
 msgid "Number shown"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:112
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:104
 #, elixir-autogen, elixir-format
 msgid "On the clock of the person called. No hours: calls go at any time. A time past midnight ends the next day."
 msgstr ""
@@ -11544,8 +11575,11 @@ msgstr ""
 
 #: lib/qpbx/web/components/layouts/nav.ex:204
 #: lib/qpbx/web/components/plan_fields.ex:47
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:26
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:62
+#: lib/qpbx/web/live/tenant/reach_live.ex:24
+#: lib/qpbx/web/live/tenant/reach_live.ex:130
 #: lib/qpbx/web/live/tenant/reach_opt_outs_live.ex:72
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:19
 #: lib/qpbx/web/live/tenant/reach_settings_live.ex:85
 #, elixir-autogen, elixir-format
 msgid "Reach"
@@ -11576,47 +11610,219 @@ msgstr ""
 msgid "Search numbers"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:76
+#: lib/qpbx/web/components/reach_parts.ex:32
 #, elixir-autogen, elixir-format
 msgid "The call failed"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:121
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:113
 #, elixir-autogen, elixir-format
 msgid "Time zone of the people you call"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:162
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:154
 #, elixir-autogen, elixir-format
 msgid "Trying again"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:135
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:127
 #, elixir-autogen, elixir-format
 msgid "Waits until they open"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:186
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:178
 #, elixir-autogen, elixir-format
 msgid "When a call does not say"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:156
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:148
 #, elixir-autogen, elixir-format
 msgid "Within (hours)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:196
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:188
 #, elixir-autogen, elixir-format
 msgid "Your first number"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:103
+#: lib/qpbx/web/components/reach_parts.ex:42
+#: lib/qpbx/web/live/tenant/reach_live.ex:160
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:95
 #, elixir-autogen, elixir-format
 msgid "Your plan does not include Reach: ask your provider."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:188
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:180
 #, elixir-autogen, elixir-format
 msgid "Your software can choose both for each call."
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/reach_live.ex:207
+#, elixir-autogen, elixir-format
+msgid "Answered, of today's"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:86
+#, elixir-autogen, elixir-format
+msgid "Asked for"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/reach_live.ex:200
+#, elixir-autogen, elixir-format
+msgid "Asked for today"
+msgstr ""
+
+#: lib/qpbx/web/components/reach_parts.ex:33
+#, elixir-autogen, elixir-format
+msgid "Asked not to be called"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:70
+#, elixir-autogen, elixir-format
+msgid "Call record"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/reach_live.ex:95
+#, elixir-autogen, elixir-format
+msgid "Calling %{number}."
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/reach_live.ex:147
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:19
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:81
+#, elixir-autogen, elixir-format
+msgid "Calling rules"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/reach_live.ex:165
+#, elixir-autogen, elixir-format
+msgid "Calls at once, whatever the calling hours, and plays the menu as your customers hear it."
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/reach_live.ex:132
+#, elixir-autogen, elixir-format
+msgid "Calls your own software asks for through the API; whoever answers gets one of your IVR menus."
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/reach_live.ex:293
+#, elixir-autogen, elixir-format
+msgid "Cancel the call to %{number}?"
+msgstr ""
+
+#: lib/qpbx/web/components/reach_parts.ex:35
+#, elixir-autogen, elixir-format
+msgid "Cancelled"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/reach_live.ex:113
+#, elixir-autogen, elixir-format
+msgid "Cancelled."
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/reach_live.ex:169
+#, elixir-autogen, elixir-format
+msgid "Create a menu first."
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:82
+#, elixir-autogen, elixir-format
+msgid "Every Reach call follows these rules."
+msgstr ""
+
+#: lib/qpbx/web/components/reach_parts.ex:27
+#, elixir-autogen, elixir-format
+msgid "Finished"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/reach_live.ex:276
+#, elixir-autogen, elixir-format
+msgid "From %{time}"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/reach_live.ex:194
+#, elixir-autogen, elixir-format
+msgid "In progress"
+msgstr ""
+
+#: lib/qpbx/web/components/reach_parts.ex:39
+#, elixir-autogen, elixir-format
+msgid "It waited longer than allowed"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:113
+#, elixir-autogen, elixir-format
+msgid "Keys pressed"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:114
+#, elixir-autogen, elixir-format
+msgid "None."
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:119
+#, elixir-autogen, elixir-format
+msgid "Not in the menu"
+msgstr ""
+
+#: lib/qpbx/web/components/reach_parts.ex:34
+#, elixir-autogen, elixir-format
+msgid "Not placed"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:101
+#, elixir-autogen, elixir-format
+msgid "Not tried yet."
+msgstr ""
+
+#: lib/qpbx/web/components/reach_parts.ex:38
+#, elixir-autogen, elixir-format
+msgid "Outside the calling hours"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/reach_live.ex:175
+#, elixir-autogen, elixir-format
+msgid "Phone number or extension"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:89
+#, elixir-autogen, elixir-format
+msgid "Placed from"
+msgstr ""
+
+#: lib/qpbx/web/components/reach_parts.ex:52
+#, elixir-autogen, elixir-format
+msgid "Test"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/reach_live.ex:144
+#, elixir-autogen, elixir-format
+msgid "Test call"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/reach_live.ex:114
+#, elixir-autogen, elixir-format
+msgid "That call is not waiting any more."
+msgstr ""
+
+#: lib/qpbx/web/components/reach_parts.ex:40
+#, elixir-autogen, elixir-format
+msgid "This number was called as often as allowed"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:100
+#: lib/qpbx/web/live/tenant/reach_live.ex:282
+#, elixir-autogen, elixir-format
+msgid "Tries"
+msgstr ""
+
+#: lib/qpbx/web/components/reach_parts.ex:41
+#, elixir-autogen, elixir-format
+msgid "Your plan's Reach calls for this month are used up"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/reach_call_live.ex:83
+#: lib/qpbx/web/live/tenant/reach_live.ex:224
+#: lib/qpbx/web/live/tenant/reach_live.ex:267
+#, elixir-autogen, elixir-format
+msgid "Your reference"
 msgstr ""

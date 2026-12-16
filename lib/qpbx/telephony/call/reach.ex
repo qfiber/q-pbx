@@ -3,7 +3,8 @@ defmodule QPBX.Telephony.Call.Reach do
   A call placed for a company (`QPBX.Telephony.ReachDial`) once answered, for the call process:
   the menu it gets, its steps told to `QPBX.Reach`, and what the outside leg costs: that leg is
   the call itself here, not one it dials, so its minutes, outbound slot and time cap are kept in
-  `call.reach` (`%{id, ivr_id, prompt_id, from, class, left, since}`). Every function leaves a call
+  `call.reach` (`%{id, ivr_id, prompt_id, from, class, left, since}`; no `class`: a test call to an
+  extension, which costs nothing outside). Every function leaves a call
   of another kind as it is.
   """
   require Logger
@@ -30,6 +31,11 @@ defmodule QPBX.Telephony.Call.Reach do
   def from(%{reach: %{from: number}}), do: number
   def from(call), do: call.caller
 
+  @doc "`outbound`, or `internal` for a test call to an extension; nil for a call of another kind."
+  def direction(%{reach: %{class: nil}}), do: "internal"
+  def direction(%{reach: %{}}), do: "outbound"
+  def direction(_call), do: nil
+
   defp left(nil), do: nil
   defp left(v), do: String.to_integer(v)
 
@@ -50,7 +56,7 @@ defmodule QPBX.Telephony.Call.Reach do
   @doc "The call process has it (admitted before it was dialled): its slots, its time, its step."
   def answered(%{call: %{reach: %{id: id}}} = s) do
     Admission.join({:total, s.tenant_id})
-    Admission.join({:out, s.tenant_id})
+    if s.call.reach.class, do: Admission.join({:out, s.tenant_id})
 
     # FreeSWITCH copies the caller's sip_h_* to every phone the call then rings: with this one
     # Kamailio would send them all to the carrier.
@@ -114,6 +120,8 @@ defmodule QPBX.Telephony.Call.Reach do
   end
 
   def ended(s, _e), do: s
+
+  defp used(_tid, %{class: nil}, _seconds), do: :ok
 
   defp used(tid, r, seconds) do
     Usage.add(tid, r.class, seconds, r.since)

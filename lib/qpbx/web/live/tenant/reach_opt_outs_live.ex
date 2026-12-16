@@ -68,7 +68,7 @@ defmodule QPBX.Web.Tenant.ReachOptOutsLive do
           )}
         </:subtitle>
         <:actions>
-          <.link navigate={~p"/app/reach/settings"} class="btn btn-ghost btn-sm">
+          <.link navigate={~p"/app/reach"} class="btn btn-ghost btn-sm">
             <.icon name="hero-arrow-left" class="size-4 rtl:rotate-180" /> {gettext("Reach")}
           </.link>
         </:actions>

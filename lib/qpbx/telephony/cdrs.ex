@@ -21,7 +21,7 @@ defmodule QPBX.Telephony.Cdrs do
   carrier, else internal until a carrier is dialed).
   """
   def tags(call, tenant_id, caller) do
-    direction = direction(call.source)
+    direction = QPBX.Telephony.Call.Reach.direction(call) || direction(call.source)
 
     [
       tenant_id && {"export", "qpbx_tenant=#{tenant_id}"},
@@ -40,7 +40,6 @@ defmodule QPBX.Telephony.Cdrs do
   defp name(v), do: QPBX.Telephony.Router.Helpers.fs_text(v)
 
   defp direction(:trunk), do: "inbound"
-  defp direction(:reach), do: "outbound"
   defp direction(_), do: "internal"
 
   @doc """

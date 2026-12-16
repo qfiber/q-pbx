@@ -9,17 +9,17 @@ defmodule QPBX.Reach do
     deps: [QPBX.Core, QPBX.Events, QPBX.Repo],
     exports: [Call, Settings, OptOut]
 
-  import Ecto.Query, only: [from: 2]
+  import Ecto.Query, only: [from: 2, select: 3]
   import Ecto.Changeset, only: [add_error: 3, get_change: 2, get_field: 2, put_change: 3]
   alias QPBX.Core
   alias QPBX.Core.Scope
-  alias QPBX.Events.ReachEvent
-  alias QPBX.Reach.{Call, OptOut, Queue, Settings}
+  alias QPBX.Events.{ReachCallChanged, ReachEvent}
+  alias QPBX.Reach.{Call, OptOut, Queue, Search, Settings}
   alias QPBX.Repo
 
   @doc """
   Takes a company's call (`Call`'s fields: `number` as dialled or E.164, `ivr_id`, and
-  optionally `from_number`, `prompt_id`, `ring_seconds`, `time_zone`, `external_id`), to be placed
+  optionally `from_number`, `prompt_id`, `ring_seconds`, `time_zone`, `external_id`, `test`), to be placed
   when the company's rules let it (`take/3`). One they refuse now is returned done, with its
   outcome. `{:ok, call}`, `{:error, :no_reach}` (not in the plan) or a changeset.
   """
@@ -30,7 +30,7 @@ defmodule QPBX.Reach do
       cs =
         %Call{tenant_id: tid}
         |> Call.changeset(attrs)
-        |> number(scope)
+        |> callee(scope)
         |> menu(scope)
         |> from_number(scope, settings)
         |> then(
@@ -56,17 +56,38 @@ defmodule QPBX.Reach do
     ok
   end
 
-  defp refused(result), do: result
+  defp refused({:ok, call} = ok) do
+    changed(call)
+    ok
+  end
+
+  defp refused(error), do: error
 
   defp insert(cs, actor) do
     with {:ok, call} <- Repo.insert(cs) do
-      Core.audit(actor, "reach.call", call, %{to: call.number, ivr_id: call.ivr_id})
+      Core.audit(actor, "reach.call", call, %{
+        to: call.number,
+        ivr_id: call.ivr_id,
+        test: call.test
+      })
+
       {:ok, call}
     end
   end
 
   @doc "Whether the company's plan has Reach."
   def plan?(tid), do: Core.plan_feature?(Core.get_tenant(tid), "reach")
+
+  # A test call may also ring one of the company's extensions.
+  defp callee(cs, scope) do
+    with true <- get_field(cs, :test),
+         number when is_binary(number) <- get_change(cs, :number),
+         true <- Enum.any?(Core.list_extensions(scope), &(&1.number == number)) do
+      cs
+    else
+      _ -> number(cs, scope)
+    end
+  end
 
   defp number(cs, scope) do
     with to when is_binary(to) <- get_change(cs, :number),
@@ -109,6 +130,48 @@ defmodule QPBX.Reach do
   end
 
   defp own_numbers(scope), do: scope |> Core.list_dids() |> Enum.map(& &1.number) |> Enum.sort()
+
+  ## The calls (QPBX.Reach.Search)
+
+  defdelegate list(scope, filters, timezone, opts \\ []), to: Search
+  defdelegate summary(scope, timezone), to: Search
+
+  @doc "One of the company's calls, or nil."
+  def get(%Scope{kind: :tenant, tenant_id: tid} = scope, id) do
+    case Ecto.UUID.cast(id) do
+      {:ok, id} -> Scope.run(scope, fn -> Repo.get_by(Call, id: id, tenant_id: tid) end)
+      :error -> nil
+    end
+  end
+
+  @doc """
+  Gives up a call still waiting to be placed (also one waiting for another try), audited.
+  `{:ok, call}`, `{:error, :not_found}` or `{:error, :not_waiting}` (being dialled, or done).
+  """
+  def cancel(%Scope{kind: :tenant, tenant_id: tid} = scope, id, actor) do
+    with %Call{} = call <- get(scope, id) || {:error, :not_found},
+         {:ok, call} <- Scope.run(scope, fn -> cancel_waiting(call, tid, actor) end) do
+      announce(call, :ended, %{})
+      {:ok, call}
+    end
+  end
+
+  # Only while it waits, whoever takes it meanwhile.
+  defp cancel_waiting(call, tid, actor) do
+    set = [status: "done", outcome: "cancelled", reason: nil, due_at: nil, ended_at: now()]
+
+    waiting =
+      from c in Call, where: c.id == ^call.id and c.tenant_id == ^tid, where: not is_nil(c.due_at)
+
+    case Repo.update_all(select(waiting, [c], c), set: [updated_at: DateTime.utc_now()] ++ set) do
+      {1, [cancelled]} ->
+        Core.audit(actor, "reach.cancel", cancelled, %{to: cancelled.number})
+        {:ok, cancelled}
+
+      _ ->
+        {:error, :not_waiting}
+    end
+  end
 
   ## The company's rules (QPBX.Reach.Settings)
 
@@ -233,7 +296,11 @@ defmodule QPBX.Reach do
     call
   end
 
-  defp step(call, again, _type, _data), do: call |> Ecto.Changeset.change(again) |> Repo.update!()
+  defp step(call, again, _type, _data) do
+    call = call |> Ecto.Changeset.change(again) |> Repo.update!()
+    changed(call)
+    call
+  end
 
   defp changes(:placed, _, _), do: %{status: "ringing", placed_at: now(), due_at: nil}
 
@@ -250,15 +317,19 @@ defmodule QPBX.Reach do
 
   @doc false
   # One refused when it was to be dialled never rang: that try does not count.
-  def ended(call, outcome, reason),
-    do: %{
+  def ended(call, outcome, reason) do
+    tried = if outcome == "refused", do: Queue.untried(call), else: call.tried_at
+
+    %{
       status: "done",
       outcome: outcome,
       reason: reason,
       due_at: nil,
-      tried_at: if(outcome == "refused", do: Queue.untried(call), else: call.tried_at),
+      tried_at: tried,
+      tried_outcomes: Queue.tried_outcomes(call, tried, outcome),
       ended_at: now()
     }
+  end
 
   defp announce(call, type, data) do
     QPBX.Events.publish(%ReachEvent{
@@ -275,9 +346,16 @@ defmodule QPBX.Reach do
       outcome: call.outcome,
       reason: call.reason,
       keys: call.keys,
+      test: call.test,
       at: DateTime.utc_now()
     })
+
+    changed(call)
   end
+
+  @doc false
+  def changed(call),
+    do: QPBX.Events.publish(%ReachCallChanged{tenant_id: call.tenant_id, reach_call_id: call.id})
 
   defp now, do: DateTime.utc_now() |> DateTime.truncate(:second)
 end

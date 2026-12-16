@@ -554,6 +554,8 @@ transfer, which clears scheduled hang-ups), removes the leg's `sip_h_X-QPBX-Trun
 copies `sip_h_*` to the phones it rings, and Kamailio would send them to the carrier) and tells
 `QPBX.Reach` each step. Records: the outside leg is the call's `a` leg, outbound, noted "Reach".
 `ReachSweep` (every 10 minutes) ends calls whose job or call process is gone.
+A test call (#45) to one of the company's extensions rings its phones (`Router.click_legs/2`) as an
+internal call: no carrier, no minutes; a sleeping mobile app is not woken.
 
 **Wake-up calls (`Wakeups`, `WakeupFlow`, `Wakeups.Scheduler`, #52):** table `wakeup_calls`
 (RLS), one per extension: `at` (a local time of day in the company's time zone), `daily`,

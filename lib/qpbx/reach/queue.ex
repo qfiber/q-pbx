@@ -114,8 +114,9 @@ defmodule QPBX.Reach.Queue do
   What to change on a call whose try just ended, when the company wants it tried again; nil
   otherwise. Only one that was never answered.
   """
-  # Given up by a rule.
+  # Given up by a rule, or the company only trying its menu.
   def retry(_call, :ended, %{final: true}), do: nil
+  def retry(%{test: true}, _type, _data), do: nil
 
   def retry(
         %{answered_at: nil, tried_at: [_ | _] = tried} = call,
@@ -128,7 +129,12 @@ defmodule QPBX.Reach.Queue do
     if outcome in settings.retry_outcomes and length(tried) <= settings.retries do
       settings
       |> due(DateTime.add(DateTime.utc_now(), settings.retry_minutes, :minute))
-      |> Map.merge(%{status: "waiting", outcome: outcome, reason: data.reason})
+      |> Map.merge(%{
+        status: "waiting",
+        outcome: outcome,
+        reason: data.reason,
+        tried_outcomes: tried_outcomes(call, tried, outcome)
+      })
     end
   end
 
@@ -157,7 +163,7 @@ defmodule QPBX.Reach.Queue do
         :ok
 
       {:wait, at} ->
-        Repo.update!(Ecto.Changeset.change(call, due_at: at))
+        call |> Ecto.Changeset.change(due_at: at) |> Repo.update!() |> Reach.changed()
         nil
 
       {:refuse, reason} ->
@@ -176,6 +182,8 @@ defmodule QPBX.Reach.Queue do
       opted_out?(call) -> {:refuse, "opted_out"}
       not rules.plan? -> {:refuse, "not_in_plan"}
       DateTime.after?(rules.now, call.expires_at) -> {:refuse, "waited_too_long"}
+      # The rules below spare the people called; a test is the company's own.
+      call.test -> month_left(call, rules)
       true -> hours(call, rules)
     end
   end
@@ -202,18 +210,19 @@ defmodule QPBX.Reach.Queue do
         not DateTime.after?(opens, call.expires_at)
 
   defp counts(call, %{settings: s} = rules) do
-    cond do
-      # A retry is the same call.
-      call.tried_at == [] and is_integer(rules.per_month) and
-          month(rules.tenant, rules.now) >= rules.per_month ->
-        {:refuse, "monthly_limit"}
-
-      is_integer(s.calls_per_number) and to_number(call, s, rules.now) >= s.calls_per_number ->
-        {:refuse, "number_limit"}
-
-      true ->
-        :ok
+    with :ok <- month_left(call, rules) do
+      if is_integer(s.calls_per_number) and to_number(call, s, rules.now) >= s.calls_per_number,
+        do: {:refuse, "number_limit"},
+        else: :ok
     end
+  end
+
+  # A retry is the same call.
+  defp month_left(call, rules) do
+    if call.tried_at == [] and is_integer(rules.per_month) and
+         month(rules.tenant, rules.now) >= rules.per_month,
+       do: {:refuse, "monthly_limit"},
+       else: :ok
   end
 
   @doc "The company's calls tried for the first time since its month began."
@@ -259,6 +268,13 @@ defmodule QPBX.Reach.Queue do
           where: c.tenant_id == ^tid and c.updated_at >= ^since and t.at > ^since,
           select: count()
       )
+
+  @doc "How each of the tries `tried` ended, the last one (when it is new) with `outcome`."
+  def tried_outcomes(call, tried, outcome) do
+    if length(tried) > length(call.tried_outcomes),
+      do: call.tried_outcomes ++ [outcome],
+      else: call.tried_outcomes
+  end
 
   @doc "The tries of a call without the last, which never rang."
   def untried(call), do: Enum.drop(call.tried_at, -1)

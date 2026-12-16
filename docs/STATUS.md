@@ -1976,7 +1976,14 @@ Open work is tracked on GitHub: issues, milestones and the project board
   wait, tries to one number in a period, how many at once and a minute, retries, ring time and
   number shown. Numbers not to call again (a menu key, the portal, the API). The plan's Reach calls
   a month, with its usage alerts. Waiting calls are in the database and survive a restart. Lab:
-  `reach-rules.py` 12/12. Next: the list in the portal (#45), queue call-back (#53).
+  `reach-rules.py` 12/12.
+  The list (#45, 2026-12-16; `/app/reach`, `GET /v1/reach/calls`): the calls, live, searched by day,
+  number, menu, state, result and the company's reference; each one's tries with how they ended, its
+  keys and its call record; a waiting one cancelled (`POST /v1/reach/calls/:id/cancel`, outcome
+  `cancelled`). A test call from the page (or `test: true`) rings a number or an extension at once,
+  whatever the calling hours. Kept as call records are: nothing prunes either. Known limit: a test
+  call does not wake a sleeping mobile app. Lab: `reach-list.mjs` 19/19 in Chrome with real calls.
+  Next: queue call-back (#53).
 - Fixed (2026-12-16): removing the last open hours of a time condition, or the last key of an IVR
   menu, in the portal said saved and kept it.
 - Destination classes are a list the platform edits (#70, 2026-12-16): Numbering, "Kinds of

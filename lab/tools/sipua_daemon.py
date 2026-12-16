@@ -182,13 +182,17 @@ class Endpoint(threading.Thread):
             self.ring_addr = addr
         else:
             self.reply(msg, addr, 180, "Ringing", f"Contact: <sip:{self.name}@{self.ip}:{self.port}>\r\n")
-            self.reply(msg, addr, 200, "OK", f"Contact: <sip:{self.name}@{self.ip}:{self.port}>\r\n", sdp(self.ip, self.rtp.getsockname()[1]))
-            c_ip, m_port = re.search(r"^c=IN IP4 (\S+)", msg, re.M), re.search(r"^m=audio (\d+)", msg, re.M)
-            if c_ip and m_port:
-                media[self.name] = Rtp(self.rtp, (c_ip.group(1), int(m_port.group(1))))
-            self.answered = (msg, addr)
+            self.pick_up(msg, addr)
             if self.mode == "answer_bye":
                 threading.Timer(2, self.bye_incoming, (msg, addr)).start()
+
+    # Answers an INVITE: the call is then the dialog named after this endpoint.
+    def pick_up(self, msg, addr):
+        self.reply(msg, addr, 200, "OK", f"Contact: <sip:{self.name}@{self.ip}:{self.port}>\r\n", sdp(self.ip, self.rtp.getsockname()[1]))
+        c_ip, m_port = re.search(r"^c=IN IP4 (\S+)", msg, re.M), re.search(r"^m=audio (\d+)", msg, re.M)
+        if c_ip and m_port:
+            media[self.name] = Rtp(self.rtp, (c_ip.group(1), int(m_port.group(1))))
+        self.answered = (msg, addr)
 
     # Hangs up a call it answered (the called side's BYE).
     def bye_incoming(self, inv, addr):
@@ -348,8 +352,7 @@ def handle(c):
     if cmd == "answer":
         e = endpoints[c["name"]]
         for call_id in list(e.ringing):
-            e.reply(e.ringing.pop(call_id), e.ring_addr, 200, "OK", f"Contact: <sip:{e.name}@{e.ip}:{e.port}>\r\n",
-                    sdp(e.ip, e.rtp.getsockname()[1]))
+            e.pick_up(e.ringing.pop(call_id), e.ring_addr)
         return {"status": "ok"}
     if cmd == "mode":
         endpoints[c["name"]].mode = c["mode"]

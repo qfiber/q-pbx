@@ -459,7 +459,9 @@ row), kept in the page's state, and imported by Import. API: `POST /v1/extension
 kind), the CSV as the body (`text/csv`, `?apply=true` imports), and their `GET
 .../import-template` (`Api.CSVImportController`).
 
-**Reach:** `/app/reach/settings` (`ReachSettingsLive`: the rules, off without the plan's feature) and
+**Reach:** `/app/reach` (`ReachLive`: the calls, live from `ReachCallChanged`, read again at most twice a
+second; test calls; cancel) and `/app/reach/calls/:id` (`ReachCallLive`), both in the words of
+`ReachParts`; `GET /v1/reach/calls`, `/:id`, `POST /:id/cancel`. `/app/reach/settings` (`ReachSettingsLive`: the rules, off without the plan's feature) and
 `/app/reach/opt-outs` (`ReachOptOutsLive`); `/v1/reach/settings`, `/v1/reach/opt-outs`. Open hours in
 a form are `HoursFields` (also a time condition's).
 

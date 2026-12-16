@@ -7,7 +7,7 @@ defmodule QPBX.Web.Tenant.ReachSettingsLive do
   use QPBX.Web, :live_view
   alias QPBX.{Core, Reach}
   alias QPBX.Reach.Settings
-  alias QPBX.Web.HoursFields
+  alias QPBX.Web.{HoursFields, ReachParts}
 
   @impl true
   def mount(_params, _session, socket) do
@@ -16,7 +16,7 @@ defmodule QPBX.Web.Tenant.ReachSettingsLive do
     {:ok,
      socket
      |> assign(
-       page_title: gettext("Reach"),
+       page_title: gettext("Calling rules"),
        in_plan: Reach.plan?(scope.tenant_id),
        numbers: scope |> Core.list_dids() |> Enum.map(& &1.number) |> Enum.sort(),
        time_zone: Core.my_tenant(scope).timezone
@@ -71,10 +71,6 @@ defmodule QPBX.Web.Tenant.ReachSettingsLive do
     """
   end
 
-  defp outcome_label("no_answer"), do: gettext("No answer")
-  defp outcome_label("busy"), do: gettext("Busy")
-  defp outcome_label("failed"), do: gettext("The call failed")
-
   @impl true
   def render(assigns) do
     assigns = assign(assigns, outcomes: Settings.retry_outcomes())
@@ -82,15 +78,11 @@ defmodule QPBX.Web.Tenant.ReachSettingsLive do
     ~H"""
     <Layouts.app flash={@flash} {@shell}>
       <.header>
-        {gettext("Reach")}
-        <:subtitle>
-          {gettext(
-            "Calls your own software asks for through the API; whoever answers gets one of your IVR menus. Every one of them follows these rules."
-          )}
-        </:subtitle>
+        {gettext("Calling rules")}
+        <:subtitle>{gettext("Every Reach call follows these rules.")}</:subtitle>
         <:actions>
-          <.link navigate={~p"/app/reach/opt-outs"} class="btn btn-ghost btn-sm" id="reach-opt-outs">
-            <.icon name="hero-no-symbol" class="size-4" /> {gettext("Do not call again")}
+          <.link navigate={~p"/app/reach"} class="btn btn-ghost btn-sm">
+            <.icon name="hero-arrow-left" class="size-4 rtl:rotate-180" /> {gettext("Reach")}
           </.link>
         </:actions>
       </.header>
@@ -176,7 +168,7 @@ defmodule QPBX.Web.Tenant.ReachSettingsLive do
                     checked={o in (@form[:retry_outcomes].value || [])}
                     class="checkbox checkbox-sm"
                   />
-                  {outcome_label(o)}
+                  {ReachParts.outcome_label(o)}
                 </label>
               </div>
             </fieldset>
