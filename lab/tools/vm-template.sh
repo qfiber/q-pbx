@@ -2,7 +2,8 @@
 # Lab only: a template VM with Q-PBX installed, cloned instead of building a server each test.
 #   lab/tools/vm-template.sh make [bundle-dir] [public-key.asc]
 #       a fresh Debian 13 VM (2 vCPU, 2 GB) at a fixed address, Q-PBX installed by the
-#       installer from the bundle (default out/release, signed with the lab key), then shut off
+#       installer from the bundle (default out/release, signed with the lab key), then shut off;
+#       in another country with QPBX_TEMPLATE_COUNTRY=GB QPBX_TEMPLATE_TIMEZONE=Europe/London
 #   lab/tools/vm-template.sh clone NAME     a copy of it, started, at the same address
 #   lab/tools/vm-template.sh drop NAME      remove a clone
 # The server's address is in its configuration (Kamailio, FreeSWITCH, the firewall), so a clone
@@ -46,6 +47,8 @@ QPBX_SMTP_USERNAME=""
 QPBX_MAIL_FROM="noreply@$DOMAIN"
 QPBX_BACKUP_TYPE="none"
 QPBX_AUTO_UPDATES="off"
+QPBX_COUNTRY="${QPBX_TEMPLATE_COUNTRY:-IL}"
+QPBX_TIMEZONE="${QPBX_TEMPLATE_TIMEZONE:-Asia/Jerusalem}"
 QPBX_UPDATE_HOUR="3"
 ANS
     ssh "${K[@]}" "debian@$IP" "sudo bash /tmp/install.sh --answers /tmp/answers.env --yes --bundle /tmp/qpbx-bundle.tar.gz --key /tmp/release.asc" | tail -4

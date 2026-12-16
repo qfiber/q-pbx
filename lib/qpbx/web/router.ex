@@ -135,6 +135,9 @@ defmodule QPBX.Web.Router do
     get "/number-classes", NumberingController, :classes
     post "/number-classes", NumberingController, :create_class
     delete "/number-classes/:id", NumberingController, :delete_class
+    get "/special-numbers", NumberingController, :special
+    put "/special-numbers", NumberingController, :put_special
+    delete "/special-numbers/:id", NumberingController, :delete_special
     get "/emergency-routes", NumberingController, :emergency
     post "/emergency-routes", NumberingController, :create_emergency
     delete "/emergency-routes/:id", NumberingController, :delete_emergency

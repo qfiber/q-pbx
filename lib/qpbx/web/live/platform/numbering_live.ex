@@ -21,6 +21,7 @@ defmodule QPBX.Web.Platform.NumberingLive do
     assign(socket,
       classes: Core.list_number_classes(),
       kinds: Core.list_destination_classes(),
+      special: Core.list_special_numbers(),
       emergency: Core.list_emergency_routes(),
       warnings: QPBX.Web.EmergencyWarnings.list(),
       rule_form: NumberRuleFields.to_form(Core.change_number_rule(rule))
@@ -31,6 +32,7 @@ defmodule QPBX.Web.Platform.NumberingLive do
     do:
       assign(socket,
         kind_form: kind_form(Core.change_destination_class()),
+        special_form: to_form(Core.change_special_numbers(), as: :special),
         class_form: to_form(Core.change_number_class()),
         emergency_form: to_form(Core.change_emergency_route())
       )
@@ -130,6 +132,28 @@ defmodule QPBX.Web.Platform.NumberingLive do
     end
   end
 
+  def handle_event("validate_special", %{"special" => params}, socket),
+    do: {:noreply, assign(socket, special_form: special_form(params))}
+
+  def handle_event("save_special", %{"special" => params}, socket) do
+    %{current_scope: scope, current_account: actor} = socket.assigns
+
+    case Core.put_special_numbers(scope, special(params), actor) do
+      {:ok, _} ->
+        {:noreply, socket |> put_flash(:info, gettext("Saved.")) |> reset_forms() |> load()}
+
+      {:error, cs} ->
+        form = to_form(%{cs | action: :update, params: params}, as: :special)
+        {:noreply, assign(socket, special_form: form)}
+    end
+  end
+
+  def handle_event("delete_special", %{"id" => id}, socket) do
+    %{current_scope: scope, current_account: actor} = socket.assigns
+    {:ok, _} = Core.delete_special_numbers(scope, id, actor)
+    {:noreply, load(socket)}
+  end
+
   def handle_event("add_emergency", %{"emergency_route" => params}, socket) do
     case Core.create_emergency_route(
            socket.assigns.current_scope,
@@ -158,6 +182,12 @@ defmodule QPBX.Web.Platform.NumberingLive do
 
     {:noreply, load(socket)}
   end
+
+  defp special(params),
+    do: Map.put(params, "numbers", QPBX.Web.NumberInput.split(params["numbers_text"]))
+
+  defp special_form(params),
+    do: to_form(Core.change_special_numbers(special(params)), as: :special)
 
   defp kind_form(cs), do: to_form(cs, as: :kind)
 
@@ -260,6 +290,8 @@ defmodule QPBX.Web.Platform.NumberingLive do
       </.section>
 
       <QPBX.Web.Platform.DestinationClassParts.kinds kinds={@kinds} form={@kind_form} />
+
+      <QPBX.Web.Platform.SpecialNumberParts.special rows={@special} form={@special_form} />
 
       <.section
         title={gettext("Emergency routes")}

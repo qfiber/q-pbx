@@ -489,8 +489,8 @@ msgstr "تمت إزالة %{cidr}."
 #: lib/qpbx/web/live/platform/destination_class_parts.ex:97
 #: lib/qpbx/web/live/platform/dids_live.ex:170
 #: lib/qpbx/web/live/platform/firewall_live.ex:176
-#: lib/qpbx/web/live/platform/numbering_live.ex:255
-#: lib/qpbx/web/live/platform/numbering_live.ex:335
+#: lib/qpbx/web/live/platform/numbering_live.ex:285
+#: lib/qpbx/web/live/platform/numbering_live.ex:367
 #: lib/qpbx/web/live/platform/tenant_live.ex:343
 #: lib/qpbx/web/live/tenant/holidays_live.ex:72
 #: lib/qpbx/web/live/tenant/office_ips_live.ex:112
@@ -582,8 +582,9 @@ msgstr "السبب"
 #: lib/qpbx/web/live/account/alerts_parts.ex:149
 #: lib/qpbx/web/live/platform/dids_live.ex:130
 #: lib/qpbx/web/live/platform/firewall_live.ex:142
-#: lib/qpbx/web/live/platform/numbering_live.ex:230
-#: lib/qpbx/web/live/platform/numbering_live.ex:303
+#: lib/qpbx/web/live/platform/numbering_live.ex:260
+#: lib/qpbx/web/live/platform/numbering_live.ex:335
+#: lib/qpbx/web/live/platform/special_number_parts.ex:33
 #: lib/qpbx/web/live/platform/trunks_live.ex:208
 #: lib/qpbx/web/live/tenant/announcements_live.ex:147
 #: lib/qpbx/web/live/tenant/conference_now.ex:79
@@ -732,7 +733,7 @@ msgid "%{name} (shared carrier)"
 msgstr "%{name} (مزوّد مشترك)"
 
 #: lib/qpbx/web/live/platform/dids_live.ex:37
-#: lib/qpbx/web/live/platform/numbering_live.ex:142
+#: lib/qpbx/web/live/platform/numbering_live.ex:166
 #, elixir-autogen, elixir-format
 msgid "%{number} added."
 msgstr "تمت إضافة %{number}."
@@ -747,7 +748,7 @@ msgstr "تمت إزالة %{number}."
 msgid "%{number} saved."
 msgstr "تم حفظ %{number}."
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:68
+#: lib/qpbx/web/live/platform/numbering_live.ex:70
 #, elixir-autogen, elixir-format
 msgid "%{prefix} added."
 msgstr "تمت إضافة %{prefix}."
@@ -878,7 +879,7 @@ msgstr "خط المزوّد"
 #: lib/qpbx/web/components/destination_fields.ex:79
 #: lib/qpbx/web/components/number_rule_fields.ex:57
 #: lib/qpbx/web/live/platform/dids_live.ex:151
-#: lib/qpbx/web/live/platform/numbering_live.ex:331
+#: lib/qpbx/web/live/platform/numbering_live.ex:363
 #: lib/qpbx/web/live/platform/trunks_live.ex:160
 #: lib/qpbx/web/live/tenant/announcements_live.ex:178
 #: lib/qpbx/web/live/tenant/queues_live.ex:270
@@ -888,8 +889,8 @@ msgstr "خط المزوّد"
 msgid "Choose"
 msgstr "اختر"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:215
-#: lib/qpbx/web/live/platform/numbering_live.ex:250
+#: lib/qpbx/web/live/platform/numbering_live.ex:245
+#: lib/qpbx/web/live/platform/numbering_live.ex:280
 #: lib/qpbx/web/live/tenant/routes_live.ex:137
 #, elixir-autogen, elixir-format
 msgid "Class"
@@ -910,7 +911,7 @@ msgstr "انسخ كلمة المرور هذه الآن. فهي تُعرض مرة
 msgid "Create"
 msgstr "إنشاء"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:179
+#: lib/qpbx/web/live/platform/numbering_live.ex:209
 #, elixir-autogen, elixir-format
 msgid "Default number format"
 msgstr "تنسيق الأرقام الافتراضي"
@@ -1024,7 +1025,7 @@ msgid "Edit route"
 msgstr "تعديل المسار"
 
 #: lib/qpbx/web/live/platform/emergency_parts.ex:22
-#: lib/qpbx/web/live/platform/numbering_live.ex:265
+#: lib/qpbx/web/live/platform/numbering_live.ex:297
 #, elixir-autogen, elixir-format
 msgid "Emergency routes"
 msgstr "مسارات الطوارئ"
@@ -1236,15 +1237,15 @@ msgstr "لا توجد أرقام بعد."
 msgid "Not assigned"
 msgstr "غير مخصّص"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:222
-#: lib/qpbx/web/live/platform/numbering_live.ex:253
+#: lib/qpbx/web/live/platform/numbering_live.ex:252
+#: lib/qpbx/web/live/platform/numbering_live.ex:283
 #, elixir-autogen, elixir-format
 msgid "Note"
 msgstr "ملاحظة"
 
 #: lib/qpbx/web/live/platform/dids_live.ex:102
 #: lib/qpbx/web/live/platform/dids_live.ex:146
-#: lib/qpbx/web/live/platform/numbering_live.ex:290
+#: lib/qpbx/web/live/platform/numbering_live.ex:322
 #: lib/qpbx/web/live/platform/tenant_import_live.ex:93
 #: lib/qpbx/web/live/tenant/call_reports_live.ex:157
 #: lib/qpbx/web/live/tenant/extensions_live.ex:118
@@ -1254,7 +1255,7 @@ msgstr "ملاحظة"
 msgid "Number"
 msgstr "الرقم"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:323
+#: lib/qpbx/web/live/platform/numbering_live.ex:355
 #, elixir-autogen, elixir-format
 msgid "Number (e.g. 100)"
 msgstr "الرقم (مثلًا 100)"
@@ -1268,7 +1269,7 @@ msgstr "تنسيق الأرقام"
 
 #: lib/qpbx/web/components/layouts/nav.ex:143
 #: lib/qpbx/web/live/platform/numbering_live.ex:15
-#: lib/qpbx/web/live/platform/numbering_live.ex:171
+#: lib/qpbx/web/live/platform/numbering_live.ex:201
 #: lib/qpbx/web/live/platform/tenants_live.ex:119
 #, elixir-autogen, elixir-format
 msgid "Numbering"
@@ -1348,7 +1349,7 @@ msgstr "المنفذ"
 msgid "Position"
 msgstr "الترتيب"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:212
+#: lib/qpbx/web/live/platform/numbering_live.ex:242
 #, elixir-autogen, elixir-format
 msgid "Prefix"
 msgstr "البادئة"
@@ -1426,7 +1427,7 @@ msgstr "مستخدم SIP"
 #: lib/qpbx/web/live/platform/destination_class_parts.ex:97
 #: lib/qpbx/web/live/platform/emails_live.ex:208
 #: lib/qpbx/web/live/platform/fraud_live.ex:99
-#: lib/qpbx/web/live/platform/numbering_live.ex:185
+#: lib/qpbx/web/live/platform/numbering_live.ex:215
 #: lib/qpbx/web/live/platform/protection_live.ex:116
 #: lib/qpbx/web/live/platform/settings_live.ex:193
 #: lib/qpbx/web/live/platform/settings_parts.ex:102
@@ -1434,6 +1435,7 @@ msgstr "مستخدم SIP"
 #: lib/qpbx/web/live/platform/settings_parts.ex:201
 #: lib/qpbx/web/live/platform/settings_parts.ex:241
 #: lib/qpbx/web/live/platform/settings_parts.ex:296
+#: lib/qpbx/web/live/platform/special_number_parts.ex:60
 #: lib/qpbx/web/live/platform/tenant_live.ex:265
 #: lib/qpbx/web/live/platform/trunks_live.ex:293
 #: lib/qpbx/web/live/tenant/announcements_live.ex:227
@@ -1470,8 +1472,9 @@ msgstr "حفظ"
 #: lib/qpbx/web/live/account/notifications_live.ex:102
 #: lib/qpbx/web/live/platform/dids_live.ex:60
 #: lib/qpbx/web/live/platform/fraud_live.ex:29
-#: lib/qpbx/web/live/platform/numbering_live.ex:51
-#: lib/qpbx/web/live/platform/numbering_live.ex:113
+#: lib/qpbx/web/live/platform/numbering_live.ex:53
+#: lib/qpbx/web/live/platform/numbering_live.ex:115
+#: lib/qpbx/web/live/platform/numbering_live.ex:143
 #: lib/qpbx/web/live/platform/tenant_live.ex:72
 #: lib/qpbx/web/live/tenant/agent_changes_live.ex:89
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:68
@@ -1523,7 +1526,7 @@ msgstr "T.38 عبر re-INVITE"
 msgid "Organization"
 msgstr "المؤسسة"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:181
+#: lib/qpbx/web/live/platform/numbering_live.ex:211
 #, elixir-autogen, elixir-format
 msgid "Organizations use this unless they set their own."
 msgstr "تستخدم المؤسسات هذا ما لم تضبط إعدادها الخاص."
@@ -1541,8 +1544,8 @@ msgid "Transport"
 msgstr "النقل"
 
 #: lib/qpbx/web/live/platform/dids_live.ex:108
-#: lib/qpbx/web/live/platform/numbering_live.ex:293
-#: lib/qpbx/web/live/platform/numbering_live.ex:330
+#: lib/qpbx/web/live/platform/numbering_live.ex:325
+#: lib/qpbx/web/live/platform/numbering_live.ex:362
 #, elixir-autogen, elixir-format
 msgid "Trunk"
 msgstr "الخط"
@@ -3876,7 +3879,7 @@ msgstr "الإغراق والمعدلات"
 msgid "Forwarding"
 msgstr "التحويل"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:173
+#: lib/qpbx/web/live/platform/numbering_live.ex:203
 #, elixir-autogen, elixir-format
 msgid "How numbers are written, what kind of destination each is, and emergency calls."
 msgstr "كيف تُكتب الأرقام، ونوع وجهة كل منها، ومكالمات الطوارئ."
@@ -3911,7 +3914,7 @@ msgstr "لا توجد تنبيهات. كل شيء على ما يرام."
 msgid "No devices yet. Add one below."
 msgstr "لا توجد أجهزة بعد. أضف جهازًا أدناه."
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:285
+#: lib/qpbx/web/live/platform/numbering_live.ex:317
 #, elixir-autogen, elixir-format
 msgid "No emergency numbers yet."
 msgstr "لا توجد أرقام طوارئ بعد."
@@ -3941,7 +3944,7 @@ msgstr "لا توجد أرقام بعد. أضف الأول أدناه."
 msgid "No office addresses yet."
 msgstr "لا توجد عناوين مكاتب بعد."
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:210
+#: lib/qpbx/web/live/platform/numbering_live.ex:240
 #, elixir-autogen, elixir-format
 msgid "No prefixes yet."
 msgstr "لا توجد بادئات بعد."
@@ -4074,7 +4077,7 @@ msgstr "ابحث في الإشعارات"
 msgid "Search plans"
 msgstr "ابحث في الخطط"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:209
+#: lib/qpbx/web/live/platform/numbering_live.ex:239
 #, elixir-autogen, elixir-format
 msgid "Search prefixes"
 msgstr "ابحث في البادئات"
@@ -10349,13 +10352,15 @@ msgstr "غير متصل"
 msgid "Online"
 msgstr "متصل"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:287
-#: lib/qpbx/web/live/platform/numbering_live.ex:316
+#: lib/qpbx/web/live/platform/numbering_live.ex:319
+#: lib/qpbx/web/live/platform/numbering_live.ex:348
+#: lib/qpbx/web/live/platform/special_number_parts.ex:20
+#: lib/qpbx/web/live/platform/special_number_parts.ex:47
 #, elixir-autogen, elixir-format
 msgid "Country code"
 msgstr "رمز الدولة"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:268
+#: lib/qpbx/web/live/platform/numbering_live.ex:300
 #, elixir-autogen, elixir-format
 msgid "Emergency numbers always go out through their trunk and skip spend and minute limits. Each is for one country: the companies whose number format has that country code."
 msgstr "أرقام الطوارئ تخرج دائمًا عبر خطها ولا تخضع لحدود الإنفاق والدقائق. كل رقم لدولة واحدة: الشركات التي يحمل تنسيق أرقامها رمز تلك الدولة."
@@ -10595,7 +10600,7 @@ msgstr "عندما يتصل هاتف برقم الطوارئ"
 msgid "An emergency call from these would carry no location. Set a default location, or one for each."
 msgstr "مكالمة طوارئ من هذه لن تحمل أي موقع. عيّن موقعًا افتراضيًا، أو موقعًا لكل منها."
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:277
+#: lib/qpbx/web/live/platform/numbering_live.ex:309
 #, elixir-autogen, elixir-format
 msgid "Check with each carrier how it takes emergency calls and the caller's location, and that it accepts the emergency numbers exactly as dialled: no prefix, no conversion to E.164."
 msgstr "تحقق مع كل مزوّد كيف يستقبل مكالمات الطوارئ وموقع المتصل، وأنه يقبل أرقام الطوارئ كما طُلبت تمامًا: بلا بادئة وبلا تحويل إلى E.164."
@@ -11204,7 +11209,7 @@ msgstr "بولندا"
 msgid "Portugal"
 msgstr "البرتغال"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:243
+#: lib/qpbx/web/live/platform/numbering_live.ex:273
 #, elixir-autogen, elixir-format
 msgid "Prefix (e.g. +447)"
 msgstr "البادئة (مثلًا +447)"
@@ -11344,7 +11349,7 @@ msgstr "للأرقام خارج البلد التي لا تطابق أي باد�
 msgid "For numbers at home that match no prefix"
 msgstr "للأرقام داخل البلد التي لا تطابق أي بادئة"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:128
+#: lib/qpbx/web/live/platform/numbering_live.ex:130
 #, elixir-autogen, elixir-format
 msgid "In use: by prefixes, a route, a plan, or for numbers matching no prefix."
 msgstr "قيد الاستخدام: في بادئات أو مسار أو خطة، أو للأرقام التي لا تطابق أي بادئة."
@@ -11359,7 +11364,7 @@ msgstr "أنواع الأرقام"
 msgid "New plans"
 msgstr "الخطط الجديدة"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:199
+#: lib/qpbx/web/live/platform/numbering_live.ex:229
 #, elixir-autogen, elixir-format
 msgid "No prefixes yet: every number at home counts as %{kind}, costly ones too, and what plans say about the other kinds does not apply to them."
 msgstr "لا توجد بادئات بعد: كل رقم داخل البلد يُحسب من نوع %{kind}، حتى الأرقام المكلفة، ولا ينطبق عليها ما تحدده الخطط للأنواع الأخرى."
@@ -11389,7 +11394,7 @@ msgstr "الأرقام الأخرى خارج البلد"
 msgid "Other numbers at home"
 msgstr "الأرقام الأخرى داخل البلد"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:189
+#: lib/qpbx/web/live/platform/numbering_live.ex:219
 #, elixir-autogen, elixir-format
 msgid "Prefixes"
 msgstr "البادئات"
@@ -11419,7 +11424,27 @@ msgstr "تراقبه الحماية من الاحتيال وتحظره"
 msgid "What plans allow or refuse, and cap the minutes of. From cheap to costly: when several numbers ring at once, the costliest counts."
 msgstr "ما تسمح به الخطط أو ترفضه وتحدد دقائقه. من الأرخص إلى الأغلى: عندما ترن عدة أرقام معًا يُحسب أغلاها."
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:192
+#: lib/qpbx/web/live/platform/numbering_live.ex:222
 #, elixir-autogen, elixir-format
 msgid "Which prefixes are of which kind: the longest matching one decides. A number matching none is of the kinds chosen below for numbers at home and abroad."
 msgstr "أي البادئات من أي نوع: البادئة الأطول المطابقة هي التي تحدد. الرقم الذي لا يطابق أيًّا منها يكون من النوع المختار أدناه للأرقام داخل البلد أو خارجه."
+
+#: lib/qpbx/web/live/platform/special_number_parts.ex:14
+#, elixir-autogen, elixir-format
+msgid "For organizations whose number format has another country code. They are sent to the carrier as dialled and count as calls at home. Without a list here, such an organization has none."
+msgstr "للمؤسسات التي يحمل تنسيق أرقامها رمز بلد آخر. تُرسل إلى المزوّد كما تُطلب وتُحسب مكالمات داخل البلد. من دون قائمة هنا لا تكون لدى هذه المؤسسة أرقام خاصة."
+
+#: lib/qpbx/web/live/platform/special_number_parts.ex:23
+#, elixir-autogen, elixir-format
+msgid "Special numbers"
+msgstr "الأرقام الخاصة"
+
+#: lib/qpbx/web/live/platform/special_number_parts.ex:11
+#, elixir-autogen, elixir-format
+msgid "Special numbers in other countries"
+msgstr "الأرقام الخاصة في بلدان أخرى"
+
+#: lib/qpbx/web/live/platform/special_number_parts.ex:56
+#, elixir-autogen, elixir-format
+msgid "Special numbers, comma-separated (X: any digit, e.g. 1XX, *XXXX)"
+msgstr "الأرقام الخاصة، مفصولة بفواصل (X: أي رقم، مثل 1XX و*XXXX)"

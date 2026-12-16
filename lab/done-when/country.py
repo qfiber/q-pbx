@@ -5,7 +5,8 @@ The lab platform is put in the United Kingdom for the length of the check (and b
 a throwaway tenant that has no number format of its own. Its phone dials the British way and the
 carrier gets the E.164 number; the old Israeli way reaches nobody. A caller waiting in a queue
 without hold music hears the British ring tone (400 and 450 Hz), then, with another country's
-tone chosen, that one (Israel's: 400 Hz alone). Without a number format no company can be made.
+tone chosen, that one (Israel's: 400 Hz alone). The company then moves to another country's number
+format: that country's special numbers, set by the platform, reach the carrier as dialled. Without a number format no company can be made.
 
 usage: country.py <vm-ip>
 """
@@ -38,6 +39,7 @@ for old <- Core.list_trunks(p), String.starts_with?(old.name, "cty-") do
   for d <- Core.list_dids(p), d.trunk_id == old.id, do: Core.delete_did(p, d, a)
   Core.delete_trunk(p, old, a)
 end
+for s <- Core.list_special_numbers(), s.country_code == "972", s.numbers == ["1700XXXXXX"], do: Core.delete_special_numbers(p, s.id, a)
 for f <- Path.wildcard("{TMP}/cty-*.wav"), do: File.rm(f)
 '''
 KEPT = "/var/lib/qpbx/cty-number-rule"
@@ -104,6 +106,23 @@ try:
     time.sleep(1)
     (f400, f450), status = ring("il")
     check("another country's tone chosen: heard from the next call", f400 > 0.6 and f450 < 0.1, f"{status} 400 Hz {f400:.2f}, 450 Hz {f450:.2f}")
+
+    def special():
+        r = do(cmd="call", **{"from": "p101", "to": "1700123456"})
+        time.sleep(1.5)
+        calls = do(cmd="seen", name="gb")["seen"]
+        return r["status"], any("sip:1700123456@" in c["ruri"] for c in calls)
+
+    app(f'''t = Enum.find(Core.list_tenants(), &(&1.slug == "{SLUG}"))
+{{:ok, _}} = Core.put_number_rule(%Core.Scope{{kind: :tenant, tenant_id: t.id}}, Core.number_format_of("IL"), a)
+IO.puts("JSON1")''')
+    time.sleep(1)
+    st, out = special()
+    check("a company in another country: none of its special numbers until the platform sets them", not out, st)
+    app('{:ok, _} = Core.put_special_numbers(p, %{country_code: "972", numbers: ["1700XXXXXX"]}, a)\nIO.puts("JSON1")')
+    time.sleep(1)
+    st, out = special()
+    check("set by the platform for that country: sent to the carrier as dialled", st == "200" and out, st)
 
     refused = app('''
 import Ecto.Query

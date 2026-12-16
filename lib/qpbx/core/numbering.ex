@@ -4,7 +4,17 @@ defmodule QPBX.Core.Numbering do
   class prefixes (including the high-cost list) and emergency routes.
   """
   import Ecto.Query
-  alias QPBX.Core.{Changes, Did, EmergencyRoute, Location, NumberClass, NumberLocations}
+
+  alias QPBX.Core.{
+    Changes,
+    CountrySpecialNumbers,
+    Did,
+    EmergencyRoute,
+    Location,
+    NumberClass,
+    NumberLocations
+  }
+
   alias QPBX.Core.{NumberRule, Scope, Tenant, Trunk}
   alias QPBX.Repo
 
@@ -13,15 +23,16 @@ defmodule QPBX.Core.Numbering do
   @doc """
   The rule in force: the tenant's override, else the platform's (an empty one until it is set;
   companies need it, `QPBX.Core.create_tenant/2`). Special
-  numbers are always the platform's: they go to the carrier as dialled and as local calls, so a
-  tenant's own list could make any number skip its plan's destination classes.
+  numbers are always the platform's, for the rule's country (`list_special/0`): they go to the
+  carrier as dialled and as local calls, so a tenant's own list could make any number skip its
+  plan's destination classes.
   """
   def rule(%Scope{kind: :tenant, tenant_id: tid} = scope) do
     platform = platform_rule()
 
     case Scope.run(scope, fn -> Repo.one(from r in NumberRule, where: r.tenant_id == ^tid) end) do
       nil -> platform
-      own -> %{own | special_numbers: platform.special_numbers}
+      own -> %{own | special_numbers: special_of(own.country_code, platform)}
     end
   end
 
@@ -66,6 +77,55 @@ defmodule QPBX.Core.Numbering do
 
   defp dynamic_tenant(nil), do: dynamic([r], is_nil(r.tenant_id))
   defp dynamic_tenant(tid), do: dynamic([r], r.tenant_id == ^tid)
+
+  ## Special numbers of other countries (platform)
+
+  defp special_of(country, %{country_code: country, special_numbers: numbers}), do: numbers
+
+  defp special_of(country, _platform) do
+    case Repo.get_by(CountrySpecialNumbers, country_code: country) do
+      nil -> []
+      %{numbers: numbers} -> numbers
+    end
+  end
+
+  def list_special, do: Repo.all(from s in CountrySpecialNumbers, order_by: s.country_code)
+
+  def change_special(attrs \\ %{}),
+    do: CountrySpecialNumbers.changeset(%CountrySpecialNumbers{}, attrs)
+
+  @doc "Saves a country's special numbers, in place of the ones it had."
+  def put_special(%Scope{kind: :platform} = scope, attrs, actor) do
+    country = Ecto.Changeset.get_field(change_special(attrs), :country_code)
+
+    Scope.run(scope, fn ->
+      old = country && Repo.get_by(CountrySpecialNumbers, country_code: country)
+
+      (old || %CountrySpecialNumbers{})
+      |> CountrySpecialNumbers.changeset(attrs)
+      |> not_the_platforms()
+      |> Changes.save(actor, "special_numbers.save")
+    end)
+    |> Changes.announce(nil, "number_rules")
+  end
+
+  defp not_the_platforms(cs) do
+    if Ecto.Changeset.get_field(cs, :country_code) == platform_rule().country_code,
+      do:
+        Ecto.Changeset.add_error(
+          cs,
+          :country_code,
+          "is the platform's own: its special numbers are in the number format"
+        ),
+      else: cs
+  end
+
+  def delete_special(%Scope{kind: :platform} = scope, id, actor) do
+    Scope.run(scope, fn ->
+      Changes.delete(Repo.get!(CountrySpecialNumbers, id), actor, "special_numbers.delete")
+    end)
+    |> Changes.announce(nil, "number_rules")
+  end
 
   ## Destination class prefixes (platform)
 

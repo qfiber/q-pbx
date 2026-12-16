@@ -10,6 +10,7 @@ defmodule QPBX.Core do
     deps: [QPBX.Repo, QPBX.Events],
     exports: [
       Countries,
+      CountrySpecialNumbers,
       DestinationClass,
       Plan,
       Tenant,
@@ -829,6 +830,10 @@ defmodule QPBX.Core do
 
   defdelegate delete_destination_class(scope, class, actor), to: DestinationClasses, as: :delete
 
+  defdelegate list_special_numbers(), to: Numbering, as: :list_special
+  defdelegate change_special_numbers(attrs \\ %{}), to: Numbering, as: :change_special
+  defdelegate put_special_numbers(scope, attrs, actor), to: Numbering, as: :put_special
+  defdelegate delete_special_numbers(scope, id, actor), to: Numbering, as: :delete_special
   defdelegate list_number_classes(), to: Numbering, as: :list_classes
   defdelegate change_number_class(attrs \\ %{}), to: Numbering, as: :change_class
   defdelegate create_number_class(scope, attrs, actor), to: Numbering, as: :create_class

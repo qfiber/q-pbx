@@ -9,7 +9,7 @@ defmodule QPBX.Web.Api.ParityTest do
   # Page events that only change the form on screen, or read again what is shown (`check`:
   # the health checks run now; their results are at /health/details for code; `show_token`:
   # the monitoring token, which code already holds).
-  @ui_only ~w(validate pick_country edit_kind new_kind validate_kind validate_class validate_emergency validate_device validate_greeting
+  @ui_only ~w(validate pick_country edit_kind new_kind validate_kind validate_special validate_class validate_emergency validate_device validate_greeting
               validate_channel validate_email validate_captcha validate_push validate_update validate_syslog dismiss hide_secret edit edit_push cancel
               open refresh filter check pick compose validate_send show_token)
 
@@ -208,6 +208,8 @@ defmodule QPBX.Web.Api.ParityTest do
       "delete_kind" => "DELETE /v1/destination-classes/:id",
       "add_class" => "POST /v1/number-classes",
       "delete_class" => "DELETE /v1/number-classes/:id",
+      "save_special" => "PUT /v1/special-numbers",
+      "delete_special" => "DELETE /v1/special-numbers/:id",
       "add_emergency" => "POST /v1/emergency-routes",
       "delete_emergency" => "DELETE /v1/emergency-routes/:id"
     },

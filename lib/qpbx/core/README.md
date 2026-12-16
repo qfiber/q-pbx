@@ -407,7 +407,10 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `change_number_rule/2`, `put_number_rule/3`, `reset_number_rule/2`, `to_e164/2`; a rule's
   `special_numbers` (patterns: digits, `X` any digit, `*`, `#`; for example `1XX`) are sent to the carrier as dialled
   (`Numbers.special?/2`) as local calls, so they are the platform's alone: a tenant's own
-  rule keeps the platform's list (`number_rule/1`) and saving ignores the field; platform
+  rule gets the platform's list for its country (`number_rule/1`: the platform rule's in the
+  platform's own country, else `put_special_numbers/3`'s, else none) and saving ignores the field;
+  platform `list_special_numbers/0`, `change_special_numbers/1`, `put_special_numbers/3` (by
+  country code, in place of what it had), `delete_special_numbers/3`,
   `list_number_classes/0`, `change_number_class/1`, `create_number_class/3`,
   `delete_number_class/3` (a prefix's class is one of the platform's), `list_emergency_routes/0`,
   `change_emergency_route/1`, `create_emergency_route/3` (platform trunk only; a country code,

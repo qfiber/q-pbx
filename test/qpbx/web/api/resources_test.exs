@@ -207,6 +207,12 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert {200, %{"data" => [_ | _]}} = api(k, :get, "/v1/number-classes")
       assert {204, nil} = api(k, :delete, "/v1/number-classes/#{cid}")
 
+      assert {200, %{"data" => %{"id" => sid, "numbers" => ["1XX"]}}} =
+               api(k, :put, "/v1/special-numbers", %{country_code: "44", numbers: ["1XX"]})
+
+      assert {200, %{"data" => [%{"country_code" => "44"}]}} = api(k, :get, "/v1/special-numbers")
+      assert {204, nil} = api(k, :delete, "/v1/special-numbers/#{sid}")
+
       assert {201, %{"data" => %{"id" => eid}}} =
                api(k, :post, "/v1/emergency-routes", %{number: "100", trunk_id: trunk.id})
 

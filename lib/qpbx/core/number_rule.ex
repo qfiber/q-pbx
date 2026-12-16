@@ -35,7 +35,7 @@ defmodule QPBX.Core.NumberRule do
       :ring_tone
     ])
     |> validate_required([:country_code])
-    |> validate_format(:country_code, ~r/\A[1-9]\d{0,2}\z/, message: "1 to 3 digits, e.g. 44")
+    |> validate_country_code()
     |> validate_format(:national_prefix, ~r/\A\d{0,2}\z/)
     |> validate_format(:area_code, ~r/\A[1-9]\d{0,4}\z/,
       message: "digits without the national prefix, e.g. 2"
@@ -47,11 +47,21 @@ defmodule QPBX.Core.NumberRule do
         do: [],
         else: [international_prefixes: "2 to 4 digits each"]
     end)
-    |> validate_change(:special_numbers, fn _, l ->
+    |> validate_special(:special_numbers)
+    |> unique_constraint(:tenant_id)
+  end
+
+  @doc "A country's calling code, without the +."
+  def validate_country_code(cs),
+    do:
+      validate_format(cs, :country_code, ~r/\A[1-9]\d{0,2}\z/, message: "1 to 3 digits, e.g. 44")
+
+  @doc "Patterns of special numbers."
+  def validate_special(cs, field) do
+    validate_change(cs, field, fn _, l ->
       if Enum.all?(l, &Regex.match?(~r/\A[0-9*#X]{2,20}\z/, &1)),
         do: [],
-        else: [special_numbers: "digits, X for any digit, * and #; 2 to 20 each"]
+        else: [{field, "digits, X for any digit, * and #; 2 to 20 each"}]
     end)
-    |> unique_constraint(:tenant_id)
   end
 end

@@ -2,6 +2,15 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-16: Special numbers belong to a country
+
+What: a company whose number format has another country code than the platform's gets the special
+numbers (sent as dialled) the platform set for that country, or none; companies cannot add their own.
+Why: they had the platform country's list, so a number that is ordinary in their country could go
+out undecided as a short number, and their own short numbers could not be dialled.
+Rejected: letting companies set them (they count as calls at home, so a pattern could carry any
+number past the plan's destination classes); a list for every country in the code.
+
 ## 2026-12-16: Destination classes are data
 
 What: the kinds of numbers are rows the platform edits (`destination_classes`), not four words in

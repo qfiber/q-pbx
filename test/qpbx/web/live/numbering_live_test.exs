@@ -55,4 +55,24 @@ defmodule QPBX.Web.NumberingLiveTest do
              class_minutes: %{"minutes_satellite_per_day" => 7}
            } = Enum.find(Core.list_plans(), &(&1.name == "Sat"))
   end
+
+  test "special numbers of another country: saved, replaced, removed", %{conn: conn} do
+    {conn, _} = signed_in(conn, platform_admin_fixture())
+    {:ok, view, _} = live(conn, ~p"/platform/numbering")
+
+    save = fn cc, text ->
+      view
+      |> form("#special-form", special: %{country_code: cc, numbers_text: text})
+      |> render_submit()
+    end
+
+    save.("44", "1XX, 999")
+    assert has_element?(view, "#special-44", "1XX, 999")
+    save.("44", "1XX")
+    refute has_element?(view, "#special-44", "999")
+    assert save.("972", "1XX") =~ "is the platform&#39;s own"
+    assert has_element?(view, "#special_numbers_text[value='1XX']")
+    view |> element("#delete-special-44") |> render_click()
+    refute has_element?(view, "#special-44")
+  end
 end

@@ -537,6 +537,33 @@ defmodule QPBX.Core.TelephonyConfigTest do
       assert Core.number_rule(scope).special_numbers == ["1XX"]
     end
 
+    test "special numbers per country: a company has its own country's, set by the platform", %{
+      scope: scope,
+      platform: p
+    } do
+      {:ok, _} = Core.put_number_rule(p, %{country_code: "972", special_numbers: ["1XX"]}, @actor)
+      {:ok, _} = Core.put_number_rule(scope, %{country_code: "44"}, @actor)
+      # Not the platform country's: another country's short numbers mean nothing there.
+      assert Core.number_rule(scope).special_numbers == []
+
+      put = &Core.put_special_numbers(p, %{country_code: &1, numbers: &2}, @actor)
+      {:ok, s} = put.("44", ["1XX"])
+      assert {:ok, %{id: id}} = put.("44", ["1XX", "0800XXXXXXX"])
+      assert id == s.id
+      rule = Core.number_rule(scope)
+      assert Numbers.special?("08001234567", rule)
+      assert Core.telephony_tenant(scope.tenant_id).rule.special_numbers == rule.special_numbers
+
+      assert {:error, cs} = put.("972", ["1XX"])
+      assert errors_on(cs)[:country_code]
+      assert {:error, cs} = put.("1", ["abc"])
+      assert errors_on(cs)[:numbers]
+      assert {:error, _} = put.("1", [])
+
+      {:ok, _} = Core.delete_special_numbers(p, s.id, @actor)
+      assert Core.number_rule(scope).special_numbers == []
+    end
+
     test "class prefixes (the high-cost list is class premium)", %{platform: p} do
       {:ok, c} = Core.create_number_class(p, %{prefix: "+9725", class: "mobile"}, @actor)
 

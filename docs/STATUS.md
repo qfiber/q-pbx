@@ -1967,9 +1967,12 @@ Open work is tracked on GitHub: issues, milestones and the project board
   and nothing ticked now allows nothing. Numbering warns while there are no prefixes. "Only
   <class>" dial presets for every class with prefixes at home.
   Lab: `destination-classes.py` 9/9 (a class added, refused, allowed, counted, capped),
-  `phase2-admission.py` 21/21. Left in #70: special numbers set once per country when one platform
-  serves several (today in each company's own number format), and a server installed from nothing
-  in another country (checked so far by changing a running one).
+  `phase2-admission.py` 21/21. Special numbers per country (Numbering, `/v1/special-numbers`):
+  a company whose number format is another country's got the platform country's short numbers;
+  now the list the platform sets for its country, or none. The upgrade keeps what such companies
+  had. Lab: `country.py` 11/11, also on a server installed from nothing as a British one (the
+  installer's country and time zone answers, its number format and ring tone in force at once).
+  #70 done.
 - No country built in (#70, first part, 2026-12-16): the platform's country, its ring tone and the
   new company form's time zone are settings (a country picker on Numbering, questions in the
   installer, `qpbx_country` and `qpbx_timezone`); the push gateway has no default address; the

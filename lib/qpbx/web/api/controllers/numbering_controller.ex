@@ -1,13 +1,14 @@
 defmodule QPBX.Web.Api.NumberingController do
   @moduledoc """
-  Number classes and emergency routes (platform keys), and the number format: the platform's
+  Number classes, special numbers and emergency routes (platform keys), and the number format: the platform's
   default with a platform key, the tenant's own with a tenant key.
   """
   use QPBX.Web, :api_controller
   alias QPBX.Core
-  alias QPBX.Core.{EmergencyRoute, NumberClass, NumberRule}
+  alias QPBX.Core.{CountrySpecialNumbers, EmergencyRoute, NumberClass, NumberRule}
 
   @class Schemas.of(NumberClass, "NumberClass")
+  @special Schemas.of(CountrySpecialNumbers, "SpecialNumbers")
   @emergency Schemas.of(EmergencyRoute, "EmergencyRoute")
   @rule Schemas.of(NumberRule, "NumberFormat")
 
@@ -28,6 +29,32 @@ defmodule QPBX.Web.Api.NumberingController do
 
   def operation(:delete_class),
     do: op("Numbering", "Delete a number class", "write", :platform, response: nil)
+
+  def operation(:special),
+    do:
+      op("Numbering", "List the special numbers of other countries", "read", :platform,
+        params: Page.params(),
+        response: {:list, @special}
+      )
+
+  def operation(:put_special),
+    do:
+      op(
+        "Numbering",
+        "Set a country's special numbers (the platform's own are in its number format)",
+        "write",
+        :platform,
+        body:
+          Schemas.input(
+            CountrySpecialNumbers,
+            "SpecialNumbersInput",
+            ~w(country_code numbers)
+          ),
+        response: @special
+      )
+
+  def operation(:delete_special),
+    do: op("Numbering", "Delete a country's special numbers", "write", :platform, response: nil)
 
   def operation(:emergency),
     do:
@@ -75,6 +102,14 @@ defmodule QPBX.Web.Api.NumberingController do
 
   def delete_class(conn, %{"id" => id}),
     do: reply(conn, Core.delete_number_class(scope(conn), id, actor(conn)), 204)
+
+  def special(conn, params), do: paged(conn, Core.list_special_numbers(), params)
+
+  def put_special(conn, params),
+    do: reply(conn, Core.put_special_numbers(scope(conn), params, actor(conn)))
+
+  def delete_special(conn, %{"id" => id}),
+    do: reply(conn, Core.delete_special_numbers(scope(conn), id, actor(conn)), 204)
 
   def emergency(conn, params), do: paged(conn, Core.list_emergency_routes(), params)
 
