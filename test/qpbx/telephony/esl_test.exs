@@ -1246,7 +1246,13 @@ defmodule QPBX.Telephony.ESLTest do
       end)
 
       PushWake.reset_rate()
-      {:ok, _} = Core.update_platform_settings(%{push_provider: "gateway"}, @actor)
+
+      {:ok, _} =
+        Core.update_platform_settings(
+          %{push_provider: "gateway", push_url: "https://gw.test/notify"},
+          @actor
+        )
+
       scope = Core.scope_for(user_fixture(t, "tenant_admin"))
 
       {:ok, _} =
@@ -1327,7 +1333,13 @@ defmodule QPBX.Telephony.ESLTest do
       end)
 
       PushWake.reset_rate()
-      {:ok, _} = Core.update_platform_settings(%{push_provider: "gateway"}, @actor)
+
+      {:ok, _} =
+        Core.update_platform_settings(
+          %{push_provider: "gateway", push_url: "https://gw.test/notify"},
+          @actor
+        )
+
       scope = Core.scope_for(user_fixture(t, "tenant_admin"))
 
       {:ok, _} =
@@ -1399,7 +1411,13 @@ defmodule QPBX.Telephony.ESLTest do
       end)
 
       PushWake.reset_rate()
-      {:ok, _} = Core.update_platform_settings(%{push_provider: "gateway"}, @actor)
+
+      {:ok, _} =
+        Core.update_platform_settings(
+          %{push_provider: "gateway", push_url: "https://gw.test/notify"},
+          @actor
+        )
+
       scope = Core.scope_for(user_fixture(t, "tenant_admin"))
 
       {:ok, _} =

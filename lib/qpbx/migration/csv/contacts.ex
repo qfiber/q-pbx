@@ -18,7 +18,7 @@ defmodule QPBX.Migration.CSV.Contacts do
   @doc "A template: the header and two example rows."
   def template do
     CSV.line(@columns) <>
-      CSV.line(["Dana Levi", "Acme", "0501234567; 039990001", "55"]) <>
+      CSV.line(["Dana Levi", "Acme", "+447700900123; +442079460123", "55"]) <>
       CSV.line(["Taxi", "", "039990002", ""])
   end
 

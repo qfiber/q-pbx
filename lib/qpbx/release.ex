@@ -126,6 +126,42 @@ defmodule QPBX.Release do
     end)
   end
 
+  @doc """
+  The platform's country and time zone on a new server (the installer's answers, or the
+  inventory's `qpbx_country` and `qpbx_timezone`; empty leaves it to the portal). `country`: a
+  listed one's two letters, else a calling code; other letters set nothing (the portal asks).
+  What is set already stays.
+  """
+  def first_settings(country, timezone) do
+    with_db(fn ->
+      rule = QPBX.Core.number_rule(%QPBX.Core.Scope{kind: :platform})
+      if country != "" and rule.country_code == nil, do: first_country(country)
+
+      if timezone != "" and QPBX.Core.platform_settings().default_timezone == nil,
+        do:
+          %{default_timezone: timezone}
+          |> QPBX.Core.update_platform_settings(@actor)
+          |> saved("time zone #{timezone}")
+    end)
+  end
+
+  defp first_country(country) do
+    calling_code = if country =~ ~r/\A\d+\z/, do: %{country_code: country}
+
+    case QPBX.Core.number_format_of(country) || calling_code do
+      nil ->
+        IO.puts("#{country} is not a country listed here: set it in the portal")
+
+      format ->
+        %QPBX.Core.Scope{kind: :platform}
+        |> QPBX.Core.put_number_rule(format, @actor)
+        |> saved("country #{country}")
+    end
+  end
+
+  defp saved({:ok, _}, what), do: IO.puts("set #{what}")
+  defp saved({:error, cs}, what), do: fail("#{what}: #{inspect(cs.errors)}")
+
   ## Upgrades (`qpbx upgrade`, `qpbx-upgrade` in the app role)
 
   @doc "Prints the automatic update setting and its hour: `all 3`."

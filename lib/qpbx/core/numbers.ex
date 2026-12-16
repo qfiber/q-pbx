@@ -13,8 +13,7 @@ defmodule QPBX.Core.Numbers do
   prefix (0), or, when the rule has an area code, a local number without it. Spaces, dashes,
   dots and brackets are ignored.
 
-  shortcut: no country-specific short forms (Israeli 1-800 or *star numbers); add a per-rule
-  "dial as is" prefix list when a tenant needs them.
+  Short national forms (1-800, star numbers) are the rule's special numbers (`special?/2`).
   """
   def to_e164(input, %NumberRule{} = rule) when is_binary(input) do
     s = String.replace(input, ~r/[\s\-.()\/]/, "")
@@ -27,7 +26,7 @@ defmodule QPBX.Core.Numbers do
   @doc "How a number is shown to the tenant: national form at home, international prefix abroad."
   def display("+" <> digits = e164, %NumberRule{} = rule) do
     shown =
-      if String.starts_with?(digits, rule.country_code),
+      if home?(digits, rule),
         do: (rule.national_prefix || "") <> drop(digits, rule.country_code),
         else: hd(rule.international_prefixes) <> digits
 
@@ -45,9 +44,13 @@ defmodule QPBX.Core.Numbers do
          |> Enum.filter(fn {prefix, _} -> String.starts_with?(e164, prefix) end)
          |> Enum.max_by(&String.length(elem(&1, 0)), fn -> nil end) do
       {_, class} -> class
-      nil -> if String.starts_with?(digits, rule.country_code), do: "local", else: "international"
+      nil -> if home?(digits, rule), do: "local", else: "international"
     end
   end
+
+  # Before the platform sets its country nothing is at home.
+  defp home?(_digits, %NumberRule{country_code: nil}), do: false
+  defp home?(digits, rule), do: String.starts_with?(digits, rule.country_code)
 
   @doc "The first enabled route (by position) with a matching prefix; a route without prefixes matches all."
   def select_route(e164, routes) do
@@ -95,6 +98,9 @@ defmodule QPBX.Core.Numbers do
     cond do
       intl ->
         "+" <> drop(s, intl)
+
+      rule.country_code == nil ->
+        nil
 
       national ->
         "+" <> rule.country_code <> drop(s, rule.national_prefix)

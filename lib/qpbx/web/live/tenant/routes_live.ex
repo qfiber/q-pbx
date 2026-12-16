@@ -181,9 +181,7 @@ defmodule QPBX.Web.Tenant.RoutesLive do
                 id="route_prefixes_text"
                 value={@form.params["prefixes_text"]}
                 label={
-                  gettext(
-                    "Number prefixes in E.164, comma-separated (e.g. +972, +9725); empty for all"
-                  )
+                  gettext("Number prefixes in E.164, comma-separated (e.g. +44, +447); empty for all")
                 }
                 dir="ltr"
                 errors={Enum.map(@form[:prefixes].errors, &translate_error/1)}

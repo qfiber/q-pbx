@@ -159,14 +159,36 @@ defmodule QPBX.Web.SettingsLiveTest do
     assert has_element?(view, "#push-gateway")
     refute render(view) =~ "push_token"
 
-    view
-    |> form("#push-form",
-      push: %{push_provider: "gateway", push_url: "", push_notifications: "true"}
-    )
-    |> render_submit()
+    save = fn url ->
+      view
+      |> form("#push-form",
+        push: %{push_provider: "gateway", push_url: url, push_notifications: "true"}
+      )
+      |> render_submit()
+    end
 
-    assert %{push_provider: "gateway", push_url: nil, push_notifications: true} =
-             Core.platform_settings()
+    # There is no gateway of our own behind an empty address.
+    assert save.("") =~ "can&#39;t be blank"
+    assert %{push_provider: nil} = Core.platform_settings()
+    save.("https://gw.test/notify")
+
+    assert %{
+             push_provider: "gateway",
+             push_url: "https://gw.test/notify",
+             push_notifications: true
+           } = Core.platform_settings()
+  end
+
+  test "new organizations: the form starts with the saved time zone and language", %{conn: conn} do
+    {:ok, view, _} = live(conn, ~p"/platform/settings")
+    save = &(view |> form("#defaults-form", defaults: &1) |> render_submit())
+    assert save.(%{default_timezone: "Nowhere/At_all"}) =~ "is not a known time zone"
+    save.(%{default_timezone: "Europe/Berlin", default_locale: "ar"})
+
+    {:ok, view, _} = live(conn, ~p"/platform/tenants/new")
+    assert has_element?(view, ~s|#tenant_timezone[value="Europe/Berlin"]|)
+    assert has_element?(view, ~s|#tenant_locale option[value="ar"][selected]|)
+    refute has_element?(view, "#no-country")
   end
 
   test "updates: automatic updates and their hour", %{conn: conn} do

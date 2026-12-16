@@ -1,7 +1,7 @@
 defmodule QPBX.Web.Tenant.DialRulesLive do
   @moduledoc """
   Tenant admin: who can call what (`/app/dial-rules`, `QPBX.Core.DialRules`). Rules allow or
-  block numbers written the way people dial (`052XXXXXXX`), for everyone, a permission group
+  block numbers written the way people dial (`077XXXXXXXX`), for everyone, a permission group
   or one extension; a pattern shows what it matches as it is typed. Presets add common rules
   in one click. "Try a number" says what would happen (`QPBX.Telephony.explain_dial/3`, the
   same decision as a real call).

@@ -27,16 +27,16 @@ defmodule QPBX.Migration.CSV.Numbers do
 
   def template(%Scope{kind: :platform}) do
     CSV.line(@platform_columns) <>
-      CSV.line(~w(039990001 carrier-a acme extension 101)) <>
-      CSV.line(~w(039990002 carrier-a acme ring_group Sales)) <>
-      CSV.line(~w(039990003 carrier-a acme) ++ ["", ""])
+      CSV.line(~w(+442079460121 carrier-a acme extension 101)) <>
+      CSV.line(~w(+442079460122 carrier-a acme ring_group Sales)) <>
+      CSV.line(~w(+442079460123 carrier-a acme) ++ ["", ""])
   end
 
   def template(%Scope{kind: :tenant}) do
     CSV.line(@tenant_columns) <>
-      CSV.line(~w(039990001 extension 101)) <>
-      CSV.line(~w(039990002 ivr Main)) <>
-      CSV.line(~w(039990003 external 0501234567))
+      CSV.line(~w(+442079460121 extension 101)) <>
+      CSV.line(~w(+442079460122 ivr Main)) <>
+      CSV.line(~w(+442079460123 external +447700900123))
   end
 
   def run(%Scope{kind: :platform} = scope, rows, actor, apply?) do

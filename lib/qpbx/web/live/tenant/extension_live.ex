@@ -222,7 +222,7 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
           <.section
             title={gettext("Forwarding")}
             icon="hero-arrow-uturn-right"
-            hint={gettext("Numbers can be typed the local way, for example 02-123-4567.")}
+            hint={gettext("Numbers can be typed the local way, for example 020 7946 0123.")}
           >
             <div class="grid sm:grid-cols-2 gap-x-4">
               <.input

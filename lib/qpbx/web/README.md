@@ -459,13 +459,18 @@ row), kept in the page's state, and imported by Import. API: `POST /v1/extension
 kind), the CSV as the body (`text/csv`, `?apply=true` imports), and their `GET
 .../import-template` (`Api.CSVImportController`).
 
-**Platform settings:** `/platform/settings` (`Platform.SettingsLive`, Administration):
+**Number format:** `NumberRuleFields` on `/platform/numbering` and `/app/number-format`: a country
+fills the form in (`pick_country`, nothing saved), the ring tone by country; without the
+platform's, `/platform/tenants/new` says so and Core refuses the company.
+
+**Platform settings:** `/platform/settings` (`Platform.SettingsLive`, Administration): what the new
+company form starts with (time zone, language),
 outgoing email with a test email, and the sign-in check with the proof-of-work strength (under
 Advanced, open when one is set)
 (presets from 30,000 to 1,500,000 numbers searched; measured in Chrome at about 250,000 tries a
 second on a fast desktop, the labels quote half that); the API is `GET/PATCH
 /v1/platform-settings` and `POST /v1/platform-settings/test-email` (502 with the reason when
-the mail server refuses). Mobile push: off or a push gateway (its address, empty for the default;
+the mail server refuses). Mobile push: off or a push gateway (its address, needed;
 notification pushes on or off; the page names no gateway or app). Tenants: `/app/mobile-push` (`MobilePushLive`: the company's
 relay token, write-only, its first 8 characters shown, "saved for another gateway" when the
 address moved; the wait, ringback, "Check with the gateway", a switch per extension; also on

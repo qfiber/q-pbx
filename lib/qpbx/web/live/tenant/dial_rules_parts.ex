@@ -57,7 +57,7 @@ defmodule QPBX.Web.Tenant.DialRulesParts do
             type="tel"
             name="try[number]"
             value={@try_number}
-            placeholder="0521234567"
+            placeholder="07700900123"
             dir="ltr"
             class="input w-full font-mono"
             phx-debounce="300"
@@ -218,7 +218,7 @@ defmodule QPBX.Web.Tenant.DialRulesParts do
         <.input
           field={@form[:pattern]}
           label={gettext("Numbers")}
-          placeholder="052XXXXXXX"
+          placeholder="077XXXXXXXX"
           dir="ltr"
           class="input w-full font-mono"
           autocomplete="off"

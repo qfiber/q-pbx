@@ -2,7 +2,7 @@ defmodule QPBX.Core.TelephonyConfigTest do
   use QPBX.DataCase, async: false
   import QPBX.Fixtures
   alias QPBX.Core
-  alias QPBX.Core.Scope
+  alias QPBX.Core.{Countries, NumberRule, Numbers, Scope}
   alias QPBX.Events.{ConfigChanged, SipCredentialsChanged}
 
   @actor {:system, "test"}
@@ -433,7 +433,54 @@ defmodule QPBX.Core.TelephonyConfigTest do
   end
 
   describe "number rules and classes" do
-    test "Israel by default; a platform default; a tenant override and its reset", %{
+    test "no country is built in: until the platform sets one, no company can be created", %{
+      platform: p
+    } do
+      Repo.delete_all(from r in NumberRule, where: is_nil(r.tenant_id))
+      rule = Core.number_rule(p)
+      assert rule.country_code == nil
+      assert Core.to_e164(p, "+442079460123") == {:ok, "+442079460123"}
+      assert Core.to_e164(p, "02079460123") == :error
+      assert Numbers.classify("+442079460123", rule, []) == "international"
+
+      attrs = %{
+        name: "First",
+        slug: "first-#{unique()}",
+        timezone: "Europe/London",
+        locale: "en",
+        plan_id: plan_fixture().id
+      }
+
+      assert {:error, cs} = Core.create_tenant(attrs, @actor)
+      assert errors_on(cs)[:base]
+      {:ok, _} = Core.put_number_rule(p, Core.number_format_of("GB"), @actor)
+      assert {:ok, t} = Core.create_tenant(attrs, @actor)
+      scope = Core.scope_for(user_fixture(t))
+      assert Core.to_e164(scope, "02079460123") == {:ok, "+442079460123"}
+      # Call control reads the same rule (it had Israel's, whatever the platform's was).
+      assert Core.telephony_tenant(t.id).rule.country_code == "44"
+    end
+
+    test "every listed country is a valid number format", %{platform: p} do
+      for code <- Countries.codes() do
+        cs = Core.change_number_rule(%NumberRule{}, Core.number_format_of(code))
+        assert cs.valid?, "#{code}: #{inspect(cs.errors)}"
+      end
+
+      for code <- Countries.with_tone() do
+        assert Core.ring_tone(%{ring_tone: code, country_code: nil}) =~ ~r/\A[%(),;0-9]+\z/
+      end
+
+      refute Core.change_number_rule(Core.number_rule(p), %{ring_tone: "XX"}).valid?
+    end
+
+    test "the ring tone: the one chosen, else the country code's, else the recommended one" do
+      assert Core.ring_tone(%{ring_tone: nil, country_code: "972"}) == "%(1000,3000,400)"
+      assert Core.ring_tone(%{ring_tone: "US", country_code: "972"}) == "%(2000,4000,440,480)"
+      assert Core.ring_tone(%{ring_tone: nil, country_code: "355"}) == "%(1000,4000,425)"
+    end
+
+    test "a platform default; a tenant override and its reset", %{
       scope: scope,
       platform: p
     } do
@@ -472,7 +519,7 @@ defmodule QPBX.Core.TelephonyConfigTest do
 
       assert own.special_numbers == []
       assert Core.number_rule(scope).special_numbers == ["1XX"]
-      refute QPBX.Core.Numbers.special?("00441234567890", Core.number_rule(scope))
+      refute Numbers.special?("00441234567890", Core.number_rule(scope))
 
       # A row written before this rule (or by hand) changes nothing either.
       QPBX.Repo.update!(Ecto.Changeset.change(own, special_numbers: ["00XXXXXXXXXXXXX"]))

@@ -9,6 +9,7 @@ defmodule QPBX.Core do
   use Boundary,
     deps: [QPBX.Repo, QPBX.Events],
     exports: [
+      Countries,
       Plan,
       Tenant,
       AgentChange,
@@ -405,7 +406,14 @@ defmodule QPBX.Core do
     do: Tenant.changeset(tenant, attrs, sip_base_domain())
 
   def create_tenant(attrs, actor) do
-    save(:insert, Tenant.changeset(%Tenant{}, attrs, sip_base_domain()), "tenant.create", actor)
+    cs = Tenant.changeset(%Tenant{}, attrs, sip_base_domain())
+
+    cs =
+      if QPBX.Core.Numbering.platform_rule().country_code,
+        do: cs,
+        else: Ecto.Changeset.add_error(cs, :base, "set the platform's number format first")
+
+    save(:insert, cs, "tenant.create", actor)
     |> tenant_changed()
   end
 
@@ -784,6 +792,9 @@ defmodule QPBX.Core do
   defdelegate delete_route(scope, route, actor), to: Routes, as: :delete
 
   defdelegate number_rule(scope), to: Numbering, as: :rule
+  @doc "Countries offered as a starting point: `QPBX.Core.Countries`."
+  defdelegate number_format_of(country), to: QPBX.Core.Countries, as: :number_format
+  defdelegate ring_tone(number_rule), to: QPBX.Core.Countries
   defdelegate change_number_rule(rule, attrs \\ %{}), to: Numbering, as: :change_rule
   defdelegate put_number_rule(scope, attrs, actor), to: Numbering, as: :put_rule
   defdelegate reset_number_rule(scope, actor), to: Numbering, as: :reset_rule

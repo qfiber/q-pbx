@@ -25,7 +25,7 @@ defmodule QPBX.Web.Api.DialRuleController do
     do:
       op(
         @tag,
-        "Add a rule: a pattern as people dial it (052XXXXXXX; X any digit, N 2-9, Z 1-9, [2-4], a final . for anything after), allow or block, for everyone (target_type tenant), a group or an extension",
+        "Add a rule: a pattern as people dial it (077XXXXXXXX; X any digit, N 2-9, Z 1-9, [2-4], a final . for anything after), allow or block, for everyone (target_type tenant), a group or an extension",
         "write",
         :tenant,
         body: @rule_input,
@@ -83,7 +83,10 @@ defmodule QPBX.Web.Api.DialRuleController do
           type: "object",
           required: ["number"],
           properties: %{
-            number: %{type: "string", description: "As dialled, e.g. 0521234567 or +972521234567"},
+            number: %{
+              type: "string",
+              description: "As dialled, e.g. 07700900123 or +447700900123"
+            },
             extension: %{
               type: "string",
               description: "Extension number; empty: the company's routing"

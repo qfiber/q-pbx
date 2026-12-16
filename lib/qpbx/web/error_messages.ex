@@ -11,7 +11,8 @@ defmodule QPBX.Web.ErrorMessages do
   def messages do
     [
       dgettext_noop("errors", "is used by the platform; choose another"),
-      dgettext_noop("errors", "is a two-letter country code, e.g. IL"),
+      dgettext_noop("errors", "is a two-letter country code, e.g. GB"),
+      dgettext_noop("errors", "set the platform's number format first"),
       dgettext_noop("errors", "is needed with a latitude"),
       dgettext_noop("errors", "is needed with a longitude"),
       dgettext_noop("errors", "%{list} is not an address or prefix"),
@@ -28,7 +29,7 @@ defmodule QPBX.Web.ErrorMessages do
       dgettext_noop("errors", "cannot contain %{characters}"),
       dgettext_noop("errors", "digits, X for any digit, * and #; 2 to 20 each"),
       dgettext_noop("errors", "1 to %{number} days"),
-      dgettext_noop("errors", "1 to 3 digits, e.g. 972"),
+      dgettext_noop("errors", "1 to 3 digits, e.g. 44"),
       dgettext_noop("errors", "12 hex digits"),
       dgettext_noop("errors", "is not a UnifiedPush address"),
       dgettext_noop("errors", "is 1 or 2"),
@@ -82,7 +83,7 @@ defmodule QPBX.Web.ErrorMessages do
         "lowercase letters, digits and dashes, not starting or ending with a dash"
       ),
       dgettext_noop("errors", "must be 2 to 6 digits, not starting with 0"),
-      dgettext_noop("errors", "must be E.164, e.g. +97221234567"),
+      dgettext_noop("errors", "must be E.164, e.g. +442079460123"),
       dgettext_noop("errors", "must be HH:MM"),
       dgettext_noop("errors", "must be a main number"),
       dgettext_noop("errors", "must be a platform trunk"),

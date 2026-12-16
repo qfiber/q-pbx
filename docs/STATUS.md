@@ -1,7 +1,7 @@
 # Status
 
 **Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03, the two weeks running. Phases 1 to 3 done.
-**Last updated:** 2026-12-15
+**Last updated:** 2026-12-16
 
 ## Phase 1 goal
 
@@ -1957,15 +1957,26 @@ Open work is tracked on GitHub: issues, milestones and the project board
 - Done 2026-12-09: queues and conference rooms (#19), planned 2026-12-08 as milestone "Queues and conference
   rooms": conference rooms (#32 and #33 done), then queues run by Elixir (#34 queues, #35 agents, #36
   wallboard, #37 reports and #38 announcements done); paging and intercom (#39) done.
-- Reach (planned 2026-12-08, milestone "Reach", overview #40): calls placed by the system from an
-  API request, a message template in Russian, English or German spoken by Piper on our own
-  servers, keys that connect to a ring group, repeat or opt out, calling rules the company sets,
-  results by webhook. A new area (`QPBX.Reach`) behind a plan feature (DECISIONS 2026-12-08);
-  steps #41 to #45, and queue callback #53.
+- No country built in (#70, first part, 2026-12-16): the platform's country, its ring tone and the
+  new company form's time zone are settings (a country picker on Numbering, questions in the
+  installer, `qpbx_country` and `qpbx_timezone`); the push gateway has no default address; the
+  migration stores what a server in use ran on. Found and fixed with it: calls of companies
+  without their own number format used Israel's rules, not the platform's. Lab: `country.py`
+  9/9 on an upgraded server (dialling, the ring tone heard, a company refused without a format); a
+  new server set by `qpbx_country` is what CI's call tests start from.
+  Left in #70: the destination classes as an editable list.
+- No fixed settings (planned 2026-12-16, milestone "No fixed settings"): nothing about a country,
+  a company or a preference stays fixed in code. A scan of the whole code found the cases:
+  countries, numbers and destination classes (#70), and call behaviour (#71).
+- Reach (planned 2026-12-08, changed 2026-12-16, milestone "Reach", overview #40): calls placed by
+  the system from an API request, for any company; whoever answers gets one of the company's own
+  IVR menus with its own recordings (no text to speech, no templates: #41 and #42 closed), and the
+  result goes out by webhook. A new area (`QPBX.Reach`) behind a plan feature; steps #43 the call,
+  #44 calling rules, #45 the calls in the portal and API, #53 queue callback.
 - Calling features (planned 2026-12-12, milestone "Calling features", before Reach): announcements
   (#48, done 2026-12-12), hold music per queue and per number (#49, done 2026-12-12), a company phonebook with caller names on the
   phones (#50, done 2026-12-12), listen, whisper and barge-in (#51, done 2026-12-12), wake-up calls (#52, done 2026-12-12). Queue callback is Reach
-  step 6 (#53): it places calls with Reach's code, without the plan feature.
+  step 4 (#53): it places calls with Reach's code, without the plan feature.
 - Our own voice prompts, in English and Arabic (#12, 2026-12-11): 160 English and 265 Arabic
   recordings in `packaging/sounds/files/`, one AI voice (DECISIONS 2026-12-10), replace FreeSWITCH's
   "Callie" in `qpbx-sounds` 2.0.0. Every prompt, number and date a caller hears follows the company's

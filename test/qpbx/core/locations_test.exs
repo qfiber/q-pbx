@@ -43,7 +43,7 @@ defmodule QPBX.Core.LocationsTest do
            )
 
     {:error, cs} = Core.create_location(s, %{name: "X", country: "Israel", latitude: 91}, @actor)
-    assert errors_on(cs)[:country] == ["is a two-letter country code, e.g. IL"]
+    assert errors_on(cs)[:country] == ["is a two-letter country code, e.g. GB"]
     assert errors_on(cs)[:longitude] == ["is needed with a latitude"]
     assert errors_on(cs)[:latitude]
 

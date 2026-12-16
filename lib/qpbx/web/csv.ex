@@ -19,7 +19,7 @@ defmodule QPBX.Web.CSV do
   defp value(v), do: to_string(v)
 
   # A text starting with = + - @ (a spreadsheet formula) gets a leading quote, except plain
-  # numbers such as +972501234567.
+  # numbers such as +447700900123.
   defp cell(v) do
     v =
       if Regex.match?(~r/\A[=+\-@\t\r]/, v) and not Regex.match?(~r/\A[+-]?\d+\z/, v),

@@ -87,7 +87,7 @@ defmodule QPBX.Telephony.RouterTest do
     %{
       tenant: %{
         tenant: %{id: "t1", sip_domain: @domain, timezone: "Asia/Jerusalem"},
-        rule: NumberRule.israel_default(),
+        rule: struct(NumberRule, QPBX.Core.number_format_of("IL")),
         extensions: exts,
         routes: Keyword.get(opts, :routes, [route(["partner", "cellcom"], prefixes: ["+972"])]),
         dids: dids,
@@ -112,7 +112,7 @@ defmodule QPBX.Telephony.RouterTest do
             %{number: "100", country_code: "972", trunk_id: "partner"}
           ]),
         classes: [],
-        default_rule: NumberRule.israel_default()
+        default_rule: struct(NumberRule, QPBX.Core.number_format_of("IL"))
       },
       dids: Map.new(dids, &{&1.number, &1}),
       in_use: Keyword.get(opts, :in_use, MapSet.new()),
@@ -499,7 +499,13 @@ defmodule QPBX.Telephony.RouterTest do
       assert %{op: :reject} = from_phone("911", ctx(routes: [], emergency: both))
       # An American one: 911 through its trunk; Israel's 100 is not its own.
       c = ctx(routes: [], emergency: both)
-      c = put_in(c, [:tenant, :rule], %{NumberRule.israel_default() | country_code: "1"})
+
+      c =
+        put_in(c, [:tenant, :rule], %{
+          struct(NumberRule, QPBX.Core.number_format_of("IL"))
+          | country_code: "1"
+        })
+
       assert %{trunk_call: %{emergency: true}} = a = from_phone("911", c)
       assert a.dial =~ "sip_h_X-QPBX-Trunk-Edge=2"
       refute match?(%{trunk_call: %{emergency: true}}, from_phone("100", c))
@@ -1020,7 +1026,11 @@ defmodule QPBX.Telephony.RouterTest do
     defp with_rules(ctx, rules, members \\ %{}) do
       compiled =
         for {type, target, pattern, action} <- rules do
-          {:ok, p} = QPBX.Core.DialPattern.compile(pattern, NumberRule.israel_default())
+          {:ok, p} =
+            QPBX.Core.DialPattern.compile(
+              pattern,
+              struct(NumberRule, QPBX.Core.number_format_of("IL"))
+            )
 
           %{
             id: pattern,

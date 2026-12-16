@@ -1,6 +1,6 @@
 defmodule QPBX.Web.NumberInput do
   @moduledoc """
-  Form fields where people type phone numbers the local way (02-123-4567): each value becomes
+  Form fields where people type phone numbers the local way (020 7946 0123): each value becomes
   E.164 with the scope's number rule before Core sees it. A value that is not a number (or a
   short extension number) is passed on as typed, so Core's validation reports it.
   """

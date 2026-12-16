@@ -84,4 +84,23 @@ defmodule QPBX.ReleaseTest do
   test "check_migrations passes when every migration is applied" do
     assert QPBX.Release.check_migrations() in [nil, :ok]
   end
+
+  test "first settings: a new server's country and time zone, once" do
+    import Ecto.Query
+    platform = %QPBX.Core.Scope{kind: :platform}
+    first = fn c, tz -> capture_io(fn -> QPBX.Release.first_settings(c, tz) end) end
+    QPBX.Repo.delete_all(from r in QPBX.Core.NumberRule, where: is_nil(r.tenant_id))
+
+    assert first.("", "") == ""
+    assert first.("XX", "") =~ "set it in the portal"
+    assert QPBX.Core.number_rule(platform).country_code == nil
+
+    assert first.("GB", "Europe/London") =~ "set country GB"
+    assert QPBX.Core.number_rule(platform).country_code == "44"
+    assert QPBX.Core.platform_settings().default_timezone == "Europe/London"
+
+    # Run again by every later playbook: what is set stays.
+    assert first.("355", "Europe/Tirane") == ""
+    assert QPBX.Core.number_rule(platform).country_code == "44"
+  end
 end

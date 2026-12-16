@@ -39,6 +39,13 @@ defmodule QPBX.Web.DialRulesLiveTest do
   end
 
   test "presets, a group with an extension, and try a number", %{conn: conn, s: s, ext: ext} do
+    {:ok, _} =
+      Core.create_number_class(
+        %Core.Scope{kind: :platform},
+        %{prefix: "+9725", class: "mobile"},
+        @actor
+      )
+
     {:ok, view, _} = live(conn, ~p"/app/dial-rules")
     assert view |> element("#preset-mobiles_only") |> render_click() =~ "2 rules added"
 

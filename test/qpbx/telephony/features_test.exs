@@ -5,7 +5,7 @@ defmodule QPBX.Telephony.FeaturesTest do
 
   defp t(codes \\ nil) do
     %{
-      rule: NumberRule.israel_default(),
+      rule: struct(NumberRule, QPBX.Core.number_format_of("IL")),
       extensions: [%{id: "ext-101", number: "101"}, %{id: "ext-102", number: "102"}],
       time_conditions: [%{code: 3}],
       feature_codes: codes

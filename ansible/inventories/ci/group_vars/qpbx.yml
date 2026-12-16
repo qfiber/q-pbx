@@ -10,3 +10,5 @@ qpbx_in_container: true
 # pings; dropping silent phones (the lab's address-change.py checks it) would unregister them
 # two minutes into the run. 0: never dropped.
 qpbx_kamailio_keepalive_timeout: 0
+qpbx_country: IL
+qpbx_timezone: Asia/Jerusalem

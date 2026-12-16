@@ -34,6 +34,11 @@ defmodule QPBX.Web.Platform.NumberingLive do
       )
 
   @impl true
+  def handle_event("pick_country", params, socket) do
+    rule = Core.number_rule(socket.assigns.current_scope)
+    {:noreply, assign(socket, rule_form: NumberRuleFields.picked(rule, params))}
+  end
+
   def handle_event("save_rule", %{"rule" => params}, socket) do
     case Core.put_number_rule(
            socket.assigns.current_scope,
@@ -181,7 +186,7 @@ defmodule QPBX.Web.Platform.NumberingLive do
             <div class="grid sm:grid-cols-[1fr_1fr_1fr_auto] gap-x-4 items-end">
               <.input
                 field={@class_form[:prefix]}
-                label={gettext("Prefix (e.g. +9725)")}
+                label={gettext("Prefix (e.g. +447)")}
                 dir="ltr"
                 required
               />

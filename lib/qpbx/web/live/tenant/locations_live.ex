@@ -159,7 +159,7 @@ defmodule QPBX.Web.Tenant.LocationsLive do
 
   defp labels do
     [
-      country: gettext("Country (two letters, e.g. IL)"),
+      country: gettext("Country (two letters, e.g. GB)"),
       region: gettext("Region or state"),
       county: gettext("County"),
       city: gettext("City"),

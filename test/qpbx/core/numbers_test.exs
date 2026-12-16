@@ -2,7 +2,7 @@ defmodule QPBX.Core.NumbersTest do
   use ExUnit.Case, async: true
   alias QPBX.Core.{NumberRule, Numbers, OutboundRoute}
 
-  @il NumberRule.israel_default()
+  @il struct(NumberRule, QPBX.Core.number_format_of("IL"))
   @il_jlm %{@il | area_code: "2"}
 
   test "Israeli dialing to E.164" do

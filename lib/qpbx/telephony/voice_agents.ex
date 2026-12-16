@@ -53,7 +53,7 @@ defmodule QPBX.Telephony.VoiceAgents do
     case dial(a, s.call) do
       {:ok, action} ->
         # What a caller it answered hears later, while its transfer rings.
-        tone = "transfer_ringback=#{Steps.ring_tone()}"
+        tone = "transfer_ringback=#{Steps.ring_tone(s)}"
         Connection.execute(s.call.uuid, "set", tone, Ecto.UUID.generate())
         Steps.dial(action, s)
 

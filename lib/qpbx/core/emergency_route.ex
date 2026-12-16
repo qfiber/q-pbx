@@ -23,7 +23,7 @@ defmodule QPBX.Core.EmergencyRoute do
     |> cast(attrs, [:number, :country_code, :trunk_id, :enabled])
     |> validate_required([:number, :country_code, :trunk_id])
     |> validate_format(:number, ~r/\A\d{2,6}\z/, message: "2 to 6 digits")
-    |> validate_format(:country_code, ~r/\A[1-9]\d{0,2}\z/, message: "1 to 3 digits, e.g. 972")
+    |> validate_format(:country_code, ~r/\A[1-9]\d{0,2}\z/, message: "1 to 3 digits, e.g. 44")
     |> unique_constraint(:number, name: :emergency_routes_country_code_number_index)
     |> foreign_key_constraint(:trunk_id)
   end

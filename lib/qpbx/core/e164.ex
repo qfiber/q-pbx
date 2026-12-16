@@ -7,7 +7,7 @@ defmodule QPBX.Core.E164 do
   @target ~r/\A(\+[1-9]\d{1,14}|\d{1,10})\z/
 
   def validate(cs, field),
-    do: validate_format(cs, field, @e164, message: "must be E.164, e.g. +97221234567")
+    do: validate_format(cs, field, @e164, message: "must be E.164, e.g. +442079460123")
 
   def validate_target(cs, field),
     do: validate_format(cs, field, @target, message: "an extension or an E.164 number")
@@ -25,7 +25,7 @@ defmodule QPBX.Core.E164 do
     validate_change(cs, field, fn _, list ->
       if Enum.all?(List.wrap(list), &Regex.match?(~r/\A\+\d{1,15}\z/, &1)),
         do: [],
-        else: [{field, "each must look like +972 or +9725"}]
+        else: [{field, "each must look like +44 or +447"}]
     end)
   end
 end

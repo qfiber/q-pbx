@@ -21,12 +21,12 @@ defmodule QPBX.Migration.CSV.Extensions do
   def template do
     CSV.line(@columns) <>
       CSV.line(
-        ~w(101 Reception +97239990001) ++
+        ~w(101 Reception +442079460123) ++
           ["", "", "yes", "", "reception@example.com", "yes", "no", "20", "", "", "", "", "", ""]
       ) <>
       CSV.line(
         ["102", "Dana Levi", "", "", "00:0B:82:12:34:56", "no", "", "", "", "", "30"] ++
-          ["", "101", "101", "0501234567", "audio", ""]
+          ["", "101", "101", "+447700900123", "audio", ""]
       )
   end
 

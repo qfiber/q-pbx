@@ -40,7 +40,7 @@ defmodule QPBX.Core.Location do
     |> validate_required([:name, :country])
     |> validate_length(:name, max: 80)
     |> validate_format(:country, ~r/\A[A-Z]{2}\z/,
-      message: "is a two-letter country code, e.g. IL"
+      message: "is a two-letter country code, e.g. GB"
     )
     |> then(fn cs ->
       Enum.reduce(@address -- [:country], cs, &validate_length(&2, &1, max: 120))

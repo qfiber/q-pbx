@@ -191,7 +191,7 @@ defmodule QPBX.Web.Tenant.ContactsLive do
                 id="contact_numbers_text"
                 value={@numbers_text}
                 label={gettext("Numbers")}
-                placeholder="050-123-4567, 03-999-0001"
+                placeholder="07700 900123, 020 7946 0123"
                 dir="ltr"
                 errors={Enum.map(@form[:numbers].errors, &translate_error/1)}
               />

@@ -229,6 +229,21 @@
   # One database: once per cell (two app servers at once would both add them).
   when: inventory_hostname == (qpbx_app_hosts + [inventory_hostname]) | first
 
+- name: Country and time zone of a new server (what is set already stays)
+  ansible.builtin.command:
+    argv:
+      - /usr/local/sbin/qpbx
+      - eval
+      - QPBX.Release.first_settings(System.fetch_env!("QPBX_ARG_COUNTRY"), System.fetch_env!("QPBX_ARG_TIMEZONE"))
+  environment:
+    QPBX_ARG_COUNTRY: "{{ qpbx_country }}"
+    QPBX_ARG_TIMEZONE: "{{ qpbx_timezone }}"
+  register: qpbx_app_first_settings
+  changed_when: "'set ' in qpbx_app_first_settings.stdout"
+  when:
+    - qpbx_country | length > 0 or qpbx_timezone | length > 0
+    - inventory_hostname == (qpbx_app_hosts + [inventory_hostname]) | first
+
 - name: AppArmor profile (enforced)
   ansible.builtin.template:
     src: apparmor.j2

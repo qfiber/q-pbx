@@ -36,8 +36,8 @@
 # QPBX_BACKUP_S3_PATH_STYLE (yes, no), QPBX_BACKUP_LOCK_DAYS (s3: days the provider's lock rules
 # keep backups from deletion; 0 none), QPBX_BACKUP_S3_CA_FILE (a store with its own certificate
 # authority; never asked), QPBX_BACKUP_PASSWORD (made up when empty), QPBX_AUTO_UPDATES (off,
-# notify, security, all), QPBX_UPDATE_HOUR (0-23, server time; both changed later in the
-# portal) and QPBX_SERVICE_IP (never asked: an extra address of this server that SIP and audio
+# notify, security, all), QPBX_UPDATE_HOUR (0-23, server time), QPBX_COUNTRY (two letters, or a
+# calling code) and QPBX_TIMEZONE (all four changed later in the portal) and QPBX_SERVICE_IP (never asked: an extra address of this server that SIP and audio
 # use instead of its main one, e.g. a provider's reserved IP the carrier knows; empty: the main)
 # and QPBX_ROLES (never asked: comma separated edge, media, app, data, witness; empty: the first four).
 # Run through a pipe (curl | bash), bash reads the script as it goes: a command reading stdin
@@ -215,6 +215,16 @@ ask QPBX_AUTO_UPDATES "Automatic updates: off, notify (an alert when a release i
 [[ ${A[QPBX_AUTO_UPDATES]} =~ ^(off|notify|security|all)$ ]] || die "automatic updates: off, notify, security or all"
 ask QPBX_UPDATE_HOUR "Hour for automatic updates (0-23, server time)" "3"
 [[ ${A[QPBX_UPDATE_HOUR]} =~ ^([0-9]|1[0-9]|2[0-3])$ ]] || die "the hour is 0 to 23"
+# A new server only: the portal holds them after that, and a restored one brings its own.
+if [[ $RESTORE != 1 && ! -f $STATE/version ]]; then
+  # Not given with --yes: the portal asks before the first company.
+  [[ $YES == 1 && -z ${A[QPBX_COUNTRY]+x} ]] && A[QPBX_COUNTRY]=
+  ask QPBX_COUNTRY "Your country, for the way numbers are dialled (two letters, e.g. GB or US; one not known here: its calling code, e.g. 355)"
+  A[QPBX_COUNTRY]=${A[QPBX_COUNTRY]^^}
+  [[ ${A[QPBX_COUNTRY]} =~ ^([A-Z]{2}|[1-9][0-9]{0,2}|)$ ]] || die "the country is two letters or a calling code"
+  ask QPBX_TIMEZONE "Time zone for new companies" "$(timedatectl show -p Timezone --value 2>/dev/null || echo Etc/UTC)"
+  [[ -f /usr/share/zoneinfo/${A[QPBX_TIMEZONE]} && ${A[QPBX_TIMEZONE]} =~ ^[A-Za-z0-9/_+-]+$ ]] || die "no time zone ${A[QPBX_TIMEZONE]}"
+fi
 save
 echo "  Answers saved in $ANSWERS (root only)."
 
@@ -337,6 +347,7 @@ v = {
   "qpbx_smtp_username": a.get("QPBX_SMTP_USERNAME", ""), "qpbx_smtp_password": a.get("QPBX_SMTP_PASSWORD", ""),
   "qpbx_mail_from": a["QPBX_MAIL_FROM"],
 }
+v["qpbx_country"], v["qpbx_timezone"] = a.get("QPBX_COUNTRY", ""), a.get("QPBX_TIMEZONE", "")
 if a.get("QPBX_SERVICE_IP"):
     v["qpbx_service_ipv4"] = a["QPBX_SERVICE_IP"]
 if a.get("QPBX_ROLES"):
@@ -470,7 +481,7 @@ if [[ $link == exists ]]; then
   setup="Your account ${A[QPBX_ADMIN_EMAIL]} is already set up. A new setup link, if needed:
     qpbx eval 'QPBX.Release.setup_link(\"${A[QPBX_ADMIN_EMAIL]}\")'"
 else
-  setup="Set up your account (password and two-factor authentication), within 24 hours:
+  setup="Set up your account (password and two-factor authentication), within 48 hours:
     $link"
 fi
 

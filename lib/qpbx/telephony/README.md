@@ -447,7 +447,7 @@ replays itself), then the `timeout_*` or `invalid_*` destination (hops + 1),
 or goodbye. A tenant prompt is decrypted into the temporary folder for the menu and removed
 when it ends or the caller hangs up; a system prompt not on the offered list plays silence.
 Routing on from a menu sets `transfer_ringback` (the answered caller would hear silence): a
-ring tone (Israel's, 400 Hz, 1 s on, 3 s off) or, with `connect_with: music`, the hold music.
+the company's ring tone (`Steps.ring_tone/1`, from its number rule) or, with `connect_with: music`, the hold music.
 
 **Music while a group rings:** a ring group's `caller_hears` (`ringing`, `music`): its own dial
 steps carry `music: true` and the call sets `ringback` and `transfer_ringback` to the hold music

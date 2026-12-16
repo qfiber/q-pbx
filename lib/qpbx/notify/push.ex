@@ -101,11 +101,11 @@ defmodule QPBX.Notify.Push do
         {:error, :no_token}
 
       true ->
-        {:ok, adapter(s), %{url: PlatformSettings.push_url(s), token: p.push_token}}
+        {:ok, adapter(s), %{url: s.push_url, token: p.push_token}}
     end
   end
 
-  defp adapter(%{push_provider: "gateway"}),
+  defp adapter(%{push_provider: "gateway", push_url: url}) when is_binary(url),
     do: Application.get_env(:qpbx, :push_gateway, Gateway)
 
   defp adapter(_), do: nil

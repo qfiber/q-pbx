@@ -150,6 +150,7 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 | `lab/done-when/queue.py <vm-ip>` | #34 lab check: a call queue with real phones (the caller answered and waiting, the first agent rung and not answering, the next rung and answering, a caller hanging up while waiting, the overflow after the longest wait) |
 | `lab/done-when/voice-prompts.py <vm-ip> [ar\|he]` | #12 lab check: what the callers of a company hear in Arabic or Hebrew on real calls (echo test, a mailbox's greeting and menu with a message's date, a blocked number, a queue, a conference room), each recording found in the call's audio; the server needs the `qpbx-sounds` package with that language (and `sox` and numpy here) |
 | `lab/done-when/announcements.py <vm-ip>` | #48 lab check: a number to an announcement with real calls (the recording found in what the caller hears, a key not cutting it short, then the next extension; skippable with hang up after it; its recording removed) |
+| `lab/done-when/country.py <vm-ip>` | #70 lab check: the platform put in another country for the check (and back): a company without its own number format dials that country's way, hears its ring tone while waiting, then another one chosen; no company without a number format |
 | `lab/done-when/voice-agents.py <vm-ip>` | #68 lab check: AI voice agents with real calls to a simulated one (`lab/tools/voice_agent.py`, TLS with the lab CA's certificates, SRTP): a number and a menu key, its login, audio both ways, transfers (an extension; an outside number and an attended one refused), refusing, redirecting, silent or down, a wrong certificate, an inside address, its password in no log; a carrier over TLS (about 2 minutes; restarts Kamailio) |
 | `lab/done-when/phonebook.py <vm-ip>` | #50 lab check: the company phonebook with real calls (a carrier calling from a contact's number rings the phone with its name, another number without; the call's record names the caller; a speed dial reaching the carrier as the contact's number; a desk phone's config pointing at its phonebook, 401 without its password, the contacts and extensions with it) |
 | `lab/done-when/locations.py <vm-ip>` | #58 lab check: a phone registering from an office network is at that location, unregistered at the default, from another office's network at that one; each move audited |
@@ -235,7 +236,8 @@ scripts or docs; the API stays in, since the suite sets everything up through `/
 (`ansible/inventories/<env>/`): `qpbx_domain`, `qpbx_management_ips` (allowed SSH, seeded as
 firewall entries with scope `ssh`; must include the machine running Ansible, or the run stops
 before touching the firewall), `qpbx_cert_mode`, SMTP
-settings, the human check (`qpbx_captcha_provider`: `pow`, `turnstile`, `friendly_captcha`,
+settings, `qpbx_country` and `qpbx_timezone` (what a new server starts with: its number format and
+the new company form; used once, then the portal's), the human check (`qpbx_captcha_provider`: `pow`, `turnstile`, `friendly_captcha`,
 `captcha_eu` or `none`, with site key and secret for the outside services; email and the
 human check can also be changed later in the portal, Administration > Settings, which then
 wins over these), and for `wildcard` mode `qpbx_acme_dns_provider` and `qpbx_acme_dns_env` (keep these in

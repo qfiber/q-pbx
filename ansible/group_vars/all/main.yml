@@ -124,6 +124,13 @@ qpbx_outbound_ca_pem: ""
 # Portal session idle timeout in seconds (at most 900; higher values are capped).
 qpbx_session_idle_timeout: 900
 
+# The country (two letters, e.g. GB, or a calling code) and time zone a new server starts with:
+# its number format and the new company form. Empty: set them in the portal (Administration >
+# Numbering, Settings); companies can be created once the number format is set. Used once:
+# what is set already stays.
+qpbx_country: ""
+qpbx_timezone: ""
+
 # Human check on login and setup pages: pow (built-in), turnstile, friendly_captcha, captcha_eu, none.
 qpbx_captcha_provider: pow
 qpbx_captcha_site_key: ""

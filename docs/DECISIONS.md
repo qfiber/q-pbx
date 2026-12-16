@@ -2,6 +2,20 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-16: No country is built in
+
+What: the platform picks its country (the installer's question, the inventory's `qpbx_country`, or
+Numbering in the portal); until it does there is no number format and no company can be created.
+A list of countries (`QPBX.Core.Countries`: calling code and prefixes from libphonenumber, ring
+tones from FreeSWITCH) fills the form in and is never in force by itself. The ring tone follows
+the number format's country code and can be chosen per company. "Mobiles only" comes from the
+platform's mobile prefixes. The push gateway has no default address. A server already in use gets
+what it ran on stored as its own settings by the migration.
+Why: Israel's rules applied wherever nothing was set, and a missing setting looked like a working
+one: call control read the platform's rule inside the company's scope, where it is invisible, and
+used Israel's whatever the platform had saved.
+Rejected: another default country; refusing to start without one (the portal is where it is set).
+
 ## 2026-12-15: An AI voice agent's address is a stranger's
 
 What: a company names an outside AI service by its SIP address (#68). The app resolves the host at

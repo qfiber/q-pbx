@@ -35,7 +35,7 @@ defmodule QPBX.Web.Api.LiveCallController do
   @to %{
     type: "string",
     description: "an extension number, an E.164 number or a feature code",
-    example: "+97221234567"
+    example: "+442079460123"
   }
 
   def operation(:create),

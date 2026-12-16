@@ -15,6 +15,7 @@ defmodule QPBX.Web.Platform.SettingsLive do
   @captcha_fields ~w(captcha_provider captcha_site_key captcha_secret pow_max_number
                      pow_with_captcha)
   @push_fields ~w(push_provider push_url push_notifications)
+  @defaults_fields ~w(default_timezone default_locale)
   @update_fields ~w(auto_update auto_update_hour)
   @syslog_fields ~w(syslog_enabled syslog_host syslog_port syslog_transport)
 
@@ -42,6 +43,7 @@ defmodule QPBX.Web.Platform.SettingsLive do
       email_form: to_form(Core.change_platform_settings(s), as: :email),
       captcha_form: to_form(Core.change_platform_settings(s), as: :captcha),
       push_form: to_form(Core.change_platform_settings(s), as: :push),
+      defaults_form: to_form(Core.change_platform_settings(s), as: :defaults),
       update_form: to_form(Core.change_platform_settings(s), as: :update),
       syslog_form: to_form(Core.change_platform_settings(s), as: :syslog)
     )
@@ -74,6 +76,9 @@ defmodule QPBX.Web.Platform.SettingsLive do
 
   def handle_event("save_update", %{"update" => p}, socket),
     do: save(socket, Map.take(p, @update_fields), :update_form, :update)
+
+  def handle_event("save_defaults", %{"defaults" => p}, socket),
+    do: save(socket, Map.take(p, @defaults_fields), :defaults_form, :defaults)
 
   def handle_event("save_push", %{"push" => p}, socket),
     do: save(socket, Map.take(p, @push_fields), :push_form, :push)
@@ -237,6 +242,7 @@ defmodule QPBX.Web.Platform.SettingsLive do
 
       <.syslog_form syslog_form={@syslog_form} syslog_result={@syslog_result} />
 
+      <.defaults_form defaults_form={@defaults_form} />
       <.push_form push_form={@push_form} />
     </Layouts.app>
     """

@@ -28,8 +28,9 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   10,000 to 2,000,000 numbers searched, default 500,000; `pow_with_captcha`: with an outside
   captcha, proof of work as well); an empty field falls back to the
   installation's value, an empty password or secret keeps the saved one. Push:
-  `push_provider` (`gateway` or `none`), `push_url` (https, no query or login; nil:
-  `PlatformSettings.default_push_url/0`, qFiber's gateway; `push_url/1`, `push_host/1`),
+  `push_provider` (`gateway` or `none`), `push_url` (https, no query or login; needed
+  with `gateway`; `push_host/1`), `default_timezone` and `default_locale` (what the new company form
+  starts with),
   `push_notifications` (off by default). Automatic updates (read by `qpbx upgrade`'s hourly
   timer): `auto_update` (`off`, `notify`, `security`, `all`; off by default, the installer
   sets the answer it was given) and `auto_update_hour` (0-23, server time; default 3). Syslog:
@@ -275,12 +276,13 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `N` 2-9, `Z` 1-9, `[2-4]`, a final `.`; separators ignored; a pattern starts with `+`, an
   international prefix (abroad: the home country excluded unless its code is written), the
   national prefix, or a local number when the rule has an area code), compiled with the
-  tenant's number rule so `052XXXXXXX` and `+97252XXXXXXX` are one rule.
+  tenant's number rule so `077XXXXXXXX` and `+4477XXXXXXXX` are one rule.
   `list_dial_rules/1`, `create_dial_rule/3` (`target_type` `tenant`, `group` or `extension`
   with `target_id`; `action` `allow` or `block`; optional `name`), `update_dial_rule/4`,
   `delete_dial_rule/3`; permission groups `list_dial_groups/1`, `create_dial_group/3`,
   `update_dial_group/4` (`extension_ids` replace the list; an extension joining leaves its other
-  group), `delete_dial_group/3` (with its rules); `dial_presets/1` and `apply_dial_preset/6`
+  group), `delete_dial_group/3` (with its rules); `dial_presets/1` ("mobiles only" when the
+  platform's number classes have mobile prefixes at home) and `apply_dial_preset/6`
   (names given in the user's language); `dial_decision/3` (pure, on the snapshot's compiled
   rules: the extension's own rules, then its group's, then everyone's; at the first level with
   a match the most exact pattern (`DialPattern.specificity/1`), a block over an equal allow; no
@@ -388,10 +390,14 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   kind `time_conditions`.
 - Outbound routes (tenant scope): `list_routes/1`, `get_route!/2`, `change_route/2`,
   `create_route/3`, `update_route/4`, `delete_route/3`; `trunk_ids` is the failover order.
-- Numbering: `number_rule/1` (tenant override, else platform default, else Israel),
+- Countries (`QPBX.Core.Countries`): `number_format_of/1` (a country's calling code, prefixes and
+  special numbers, a starting point to save), `ring_tone/1` (of a number rule: the country chosen
+  in `ring_tone`, else its calling code's, else ITU-T's recommended tone).
+- Numbering: `number_rule/1` (tenant override, else the platform's; an empty one
+  until the platform sets it, and `create_tenant/2` is refused until then; read outside a tenant
+  scope, which cannot see the platform's row),
   `change_number_rule/2`, `put_number_rule/3`, `reset_number_rule/2`, `to_e164/2`; a rule's
-  `special_numbers` (patterns: digits, `X` any digit, `*`, `#`; Israel's default `1XX`,
-  `*XXXX`, `1599XXXXXX`, `1700XXXXXX`, `180XXXXXXX`) are sent to the carrier as dialled
+  `special_numbers` (patterns: digits, `X` any digit, `*`, `#`; for example `1XX`) are sent to the carrier as dialled
   (`Numbers.special?/2`) as local calls, so they are the platform's alone: a tenant's own
   rule keeps the platform's list (`number_rule/1`) and saving ignores the field; platform
   `list_number_classes/0`, `change_number_class/1`, `create_number_class/3`,

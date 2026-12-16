@@ -20,3 +20,5 @@ qpbx_backup_host: 192.168.10.85
 # backups (PostgreSQL 16) stay apart.
 qpbx_backup_name: pbx.lab.test-deb13
 qpbx_backup_password: "{{ lookup('ansible.builtin.file', lookup('ansible.builtin.env', 'HOME') ~ '/.local/share/qpbx-lab/backup-password') }}"
+qpbx_country: IL
+qpbx_timezone: Asia/Jerusalem

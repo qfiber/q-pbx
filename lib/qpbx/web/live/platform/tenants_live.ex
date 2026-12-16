@@ -21,9 +21,13 @@ defmodule QPBX.Web.Platform.TenantsLive do
   defp apply_action(socket, :index), do: assign(socket, page_title: gettext("Organizations"))
 
   defp apply_action(socket, :new) do
+    s = Core.platform_settings()
+    start = %{"locale" => s.default_locale, "timezone" => s.default_timezone}
+
     assign(socket,
       page_title: gettext("New organization"),
-      form: to_form(%{"locale" => "en", "timezone" => "Asia/Jerusalem"}, as: :tenant)
+      country?: Core.number_rule(socket.assigns.current_scope).country_code != nil,
+      form: to_form(start, as: :tenant)
     )
   end
 
@@ -109,6 +113,10 @@ defmodule QPBX.Web.Platform.TenantsLive do
         <p :if={@plans == []} class="alert alert-warning mb-4">
           {gettext("Create a plan first.")}
           <.link navigate={~p"/platform/plans"} class="link">{gettext("Plans")}</.link>
+        </p>
+        <p :if={!@country?} id="no-country" class="alert alert-warning mb-4">
+          {gettext("Set the number format first.")}
+          <.link navigate={~p"/platform/numbering"} class="link">{gettext("Numbering")}</.link>
         </p>
         <div class="divide-y divide-base-300">
           <.section title={gettext("Organization")} icon="hero-building-office-2">

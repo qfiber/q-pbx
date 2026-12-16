@@ -103,7 +103,7 @@ defmodule QPBX.Web.FaxPagesTest do
     on_exit(fn -> Application.put_env(:qpbx, QPBX.Fax, old) end)
 
     {:ok, view, html} = live(conn, page)
-    assert html =~ "+97221234567@fax.#{t.sip_domain}"
+    assert html =~ "+442079460123@fax.#{t.sip_domain}"
     form = &form(view, "#box-form", box: %{allowed_senders: &1})
     assert form.("@gmail.com") |> render_submit() =~ "gmail.com is a public mail service"
     assert form.("a@b.test\n@acme.test") |> render_submit() =~ "sends by email for"

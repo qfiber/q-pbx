@@ -31,11 +31,11 @@ defmodule QPBX.Telephony.Call.Steps do
   import QPBX.Telephony.Call.Routing, only: [base_ctx: 0]
   import QPBX.Telephony.Router.Helpers, only: [fs_text: 1]
 
-  # An answered call (after an IVR) hears this while the next phone rings: Israel's ring
-  # tone, 400 Hz, one second on, three off.
-  @ring_tone "%(1000,3000,400)"
-  @doc false
-  def ring_tone, do: @ring_tone
+  @doc "What an answered call hears while the next phone rings: its company's ring tone."
+  def ring_tone(%{tenant_id: tid}) do
+    tenant = Cache.tenant(tid)
+    QPBX.Core.ring_tone((tenant && tenant.rule) || Cache.platform().default_rule)
+  end
 
   # The most of a recording played to a called party before connecting (#29).
   @announce_seconds 30
@@ -131,7 +131,7 @@ defmodule QPBX.Telephony.Call.Steps do
 
   # A mixed extension: listens for a fax tone first (QPBX.Telephony.Call.FaxCall).
   def run(%{op: :fax_detect} = a, s),
-    do: flow(FaxCall.detect(@ring_tone), %{s | detect: a, action: a})
+    do: flow(FaxCall.detect(ring_tone(s)), %{s | detect: a, action: a})
 
   def run(%{op: :conference} = a, s) do
     {apps, conf} = ConferenceFlow.start(a.room)
@@ -177,7 +177,7 @@ defmodule QPBX.Telephony.Call.Steps do
           Answer.apps() ++
             [
               {"set", "playback_terminators=#{keys}"},
-              {"set", "transfer_ringback=#{@ring_tone}"},
+              {"set", "transfer_ringback=#{ring_tone(s)}"},
               {"playback", path}
             ],
           %{s | played: a.next, action: a}
@@ -415,7 +415,7 @@ defmodule QPBX.Telephony.Call.Steps do
       {:route, dest, hops} ->
         IvrFlow.cleanup(ivr)
         s = hold_music(s)
-        tone = if ivr.ivr.connect_with == "music" && s.hold, do: s.hold, else: @ring_tone
+        tone = if ivr.ivr.connect_with == "music" && s.hold, do: s.hold, else: ring_tone(s)
         Connection.execute(s.call.uuid, "set", "transfer_ringback=#{tone}", Ecto.UUID.generate())
         ctx = Map.put(base_ctx(), :tenant, tenant)
         run(Destinations.route(dest, a.caller, ctx, hops, a.shown), %{s | ivr: nil})

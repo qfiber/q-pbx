@@ -2,7 +2,8 @@ defmodule QPBX.Core.PlatformSettings do
   @moduledoc """
   The platform's settings changed in the portal (one row): outgoing email, the human check
   on the sign-in pages, automatic updates and push (the provider, the gateway's address, notification pushes;
-  each tenant has its own token, `QPBX.Core.PushSettings`). A field left empty falls back to the installation's value (Ansible);
+  each tenant has its own token, `QPBX.Core.PushSettings`) and what a new company starts with
+  (time zone, language). A field left empty falls back to the installation's value (Ansible);
   passwords and secrets are encrypted and never shown again.
   """
   use Ecto.Schema
@@ -40,6 +41,9 @@ defmodule QPBX.Core.PlatformSettings do
     field :syslog_host, :string
     field :syslog_port, :integer
     field :syslog_transport, :string, default: "udp"
+    # What the new company form starts with.
+    field :default_timezone, :string
+    field :default_locale, :string
     timestamps(type: :utc_datetime)
   end
 
@@ -53,12 +57,8 @@ defmodule QPBX.Core.PlatformSettings do
   def syslog_port(%__MODULE__{syslog_transport: "tls"}), do: 6514
   def syslog_port(%__MODULE__{}), do: 514
 
-  @doc "The push gateway used when no address is saved (qFiber's)."
-  def default_push_url, do: "https://meow.qfiber.co.il/api/v1/push/notify"
-
-  @doc "The gateway's address in use (the saved one, else the default) and its host."
-  def push_url(%__MODULE__{push_url: url}), do: url || default_push_url()
-  def push_host(%__MODULE__{} = s), do: URI.parse(push_url(s)).host
+  @doc "The push gateway's host, or nil when no address is saved."
+  def push_host(%__MODULE__{push_url: url}), do: url && URI.parse(url).host
 
   @doc """
   An empty password or secret keeps the stored one (they are never shown, so a form sends
@@ -74,7 +74,7 @@ defmodule QPBX.Core.PlatformSettings do
         ~w(captcha_provider captcha_site_key captcha_secret pow_max_number pow_with_captcha
            push_provider push_url push_notifications auto_update
            auto_update_hour syslog_enabled syslog_host syslog_port
-           syslog_transport)a,
+           syslog_transport default_timezone default_locale)a,
       empty_values: [""]
     )
     |> SmtpFields.validate()
@@ -97,6 +97,13 @@ defmodule QPBX.Core.PlatformSettings do
     end)
     |> update_change(:push_url, &(&1 && String.trim(&1)))
     |> validate_change(:push_url, &https_url/2)
+    |> then(fn cs ->
+      if get_field(cs, :push_provider) == "gateway",
+        do: validate_required(cs, [:push_url]),
+        else: cs
+    end)
+    |> validate_change(:default_timezone, &QPBX.Core.Tenant.validate_timezone/2)
+    |> validate_inclusion(:default_locale, QPBX.Core.locales())
   end
 
   defp https_url(:push_url, url) do

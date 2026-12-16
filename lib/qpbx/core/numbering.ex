@@ -11,7 +11,8 @@ defmodule QPBX.Core.Numbering do
   ## Number rules
 
   @doc """
-  The rule in force: the tenant's override, else the platform default, else Israel's. Special
+  The rule in force: the tenant's override, else the platform's (an empty one until it is set;
+  companies need it, `QPBX.Core.create_tenant/2`). Special
   numbers are always the platform's: they go to the carrier as dialled and as local calls, so a
   tenant's own list could make any number skip its plan's destination classes.
   """
@@ -26,8 +27,9 @@ defmodule QPBX.Core.Numbering do
 
   def rule(%Scope{kind: :platform}), do: platform_rule()
 
-  defp platform_rule,
-    do: Repo.one(from r in NumberRule, where: is_nil(r.tenant_id)) || NumberRule.israel_default()
+  @doc "The platform's own rule; without a country code until it is set."
+  def platform_rule,
+    do: Repo.one(from r in NumberRule, where: is_nil(r.tenant_id)) || %NumberRule{}
 
   def change_rule(%NumberRule{} = rule, attrs \\ %{}), do: NumberRule.changeset(rule, attrs)
 
@@ -92,20 +94,15 @@ defmodule QPBX.Core.Numbering do
     do: Repo.all(from e in EmergencyRoute, order_by: [e.country_code, e.number])
 
   def change_emergency(attrs \\ %{}),
-    do: EmergencyRoute.changeset(%EmergencyRoute{country_code: platform_country()}, attrs)
-
-  # A route given no country is for the platform's own (its number rule's, else Israel's).
-  defp platform_country,
     do:
-      Repo.one(from r in NumberRule, where: is_nil(r.tenant_id), select: r.country_code) ||
-        NumberRule.israel_default().country_code
+      EmergencyRoute.changeset(%EmergencyRoute{country_code: platform_rule().country_code}, attrs)
 
   @doc """
   Every company's country (its number rule's calling code, else the platform's) and its first
   number (nil when it has none): what FreeSWITCH needs to place emergency calls on its own.
   """
   def emergency_callers do
-    default = platform_country()
+    default = platform_rule().country_code
 
     rules =
       Map.new(

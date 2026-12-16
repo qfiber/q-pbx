@@ -22,9 +22,6 @@ defmodule QPBX.Telephony.QueueFlow do
   alias QPBX.Telephony.Call.{Recorder, Steps, Trail}
   alias QPBX.Telephony.ESL.Connection
 
-  # Without hold music: ringing (Israel's ring tone, as the call process's other waits).
-  @ring "tone_stream://%(1000,3000,400);loops=-1"
-
   # The first announcement, after joining: an agent free at once is not held up by it.
   @first_announcement 2_000
 
@@ -216,7 +213,8 @@ defmodule QPBX.Telephony.QueueFlow do
   # `playback`, not `endless_playback`: that one starts its file again on a break (uuid_break),
   # and commands sent meanwhile wait behind it when it runs nested (after an offer's dial).
   defp music(%{hold: path}) when is_binary(path), do: {"playback", path}
-  defp music(_s), do: {"playback", @ring}
+  # Without hold music: the company's ring tone, as the call process's other waits.
+  defp music(s), do: {"playback", "tone_stream://#{Steps.ring_tone(s)};loops=-1"}
 
   defp waited(%{queue: qs}), do: DateTime.diff(DateTime.utc_now(), qs.joined_at)
 

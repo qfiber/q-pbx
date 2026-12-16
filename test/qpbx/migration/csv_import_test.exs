@@ -23,10 +23,10 @@ defmodule QPBX.Migration.CSVImportTest do
       assert Enum.map(items, & &1.status) == [:new, :new]
 
       [e101, e102] = Core.list_extensions(scope)
-      assert e101.external_caller_id == "+97239990001"
+      assert e101.external_caller_id == "+442079460123"
       assert e102.forward_busy == "101"
       assert e102.no_answer_seconds == 30
-      assert e102.follow_me_numbers == ["+972501234567"] and e102.follow_me_enabled
+      assert e102.follow_me_numbers == ["+447700900123"] and e102.follow_me_enabled
       assert [%{mac: mac}] = e102.devices
       assert mac =~ ~r/00:?0B:?82/i
       assert Telephony.mailbox(scope, e101.id).email == "reception@example.com"

@@ -130,7 +130,7 @@ defmodule QPBX.Notify.EmailTemplates do
   end
 
   # A value inside a sentence keeps its own direction (Unicode FSI ... PDI) where directions
-  # mix: "+972..." or a date in an Arabic email, Arabic in an English one. A link stays bare:
+  # mix: "+44..." or a date in an Arabic email, Arabic in an English one. A link stays bare:
   # the layout turns a line that is only a link into a button. A time reads
   # "2026-12-03 08:53", not ISO 8601.
   defp value(_key, nil, _rtl, _tz), do: ""
@@ -194,12 +194,12 @@ defmodule QPBX.Notify.EmailTemplates do
       "name" => "Dana Levi",
       "url" => "https://portal.example.com/setup/abc123",
       "extension" => "101",
-      "caller" => "Noa (+972501234567)",
+      "caller" => "Noa (+447700900123)",
       "seconds" => "23",
       "box" => gettext("Accounts"),
-      "sender" => "+97221234567",
+      "sender" => "+442079460123",
       "pages" => "3",
-      "to" => "+97221234567",
+      "to" => "+442079460123",
       "status" => gettext("sent"),
       "attempts" => "1",
       "reason" => "OK",

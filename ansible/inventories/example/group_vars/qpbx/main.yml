@@ -17,6 +17,8 @@ qpbx_acme_dns_provider: dns_cf          # an acme.sh DNS plugin; credentials in 
 
 # Outgoing email (setup links, alerts, voicemail); also editable later in the portal.
 qpbx_mail_from: noreply@pbx.example.com
+qpbx_country: GB
+qpbx_timezone: Europe/London
 qpbx_smtp_host: smtp.example.com
 qpbx_smtp_port: 587
 qpbx_smtp_username: pbx@example.com

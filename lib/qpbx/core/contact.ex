@@ -32,7 +32,7 @@ defmodule QPBX.Core.Contact do
     |> validate_change(:numbers, fn _, list ->
       if Enum.all?(list, &Regex.match?(~r/\A\+[1-9]\d{1,14}\z/, &1)),
         do: [],
-        else: [numbers: "must be E.164, e.g. +97221234567"]
+        else: [numbers: "must be E.164, e.g. +442079460123"]
     end)
     |> speed_dial()
     |> unique_constraint(:speed_dial, name: :contacts_tenant_id_speed_dial_index)

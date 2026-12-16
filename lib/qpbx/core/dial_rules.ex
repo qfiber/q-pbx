@@ -11,7 +11,7 @@ defmodule QPBX.Core.DialRules do
   Emergency numbers do not reach the rules.
   """
   import Ecto.Query
-  alias QPBX.Core.{Changes, DialGroup, DialPattern, DialRule, Extension, Owned, Scope}
+  alias QPBX.Core.{Changes, DialGroup, DialPattern, DialRule, Extension, Numbers, Owned, Scope}
   alias QPBX.Repo
 
   ## Reading
@@ -146,23 +146,25 @@ defmodule QPBX.Core.DialRules do
   @doc """
   One-click starting points, written with the tenant's own prefixes: `[%{key, rules}]` where
   each rule is `{pattern, action, name_key}`; the caller names them in the user's language.
+  "Mobiles only" is offered when the platform's number classes have mobile prefixes at home.
   """
   def presets(number_rule) do
-    national = number_rule.national_prefix || ""
+    home = "+#{number_rule.country_code}"
+
+    mobiles =
+      for %{class: "mobile", prefix: p} <- QPBX.Core.list_number_classes(),
+          String.starts_with?(p, home),
+          do: {Numbers.display(p, number_rule) <> ".", "allow", :mobiles}
+
     intl = hd(number_rule.international_prefixes)
 
     [
       %{key: "no_abroad", rules: [{intl <> ".", "block", :abroad}]},
       %{key: "no_outside", rules: [{"+.", "block", :outside}]}
     ] ++
-      if number_rule.country_code == "972" and national == "0",
-        do: [
-          %{
-            key: "mobiles_only",
-            rules: [{"+.", "block", :outside}, {"05XXXXXXXX", "allow", :mobiles}]
-          }
-        ],
-        else: []
+      if mobiles == [],
+        do: [],
+        else: [%{key: "mobiles_only", rules: [{"+.", "block", :outside} | mobiles]}]
   end
 
   @doc """

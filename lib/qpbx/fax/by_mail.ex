@@ -43,7 +43,7 @@ defmodule QPBX.Fax.ByMail do
       {:ok, %{address: address, tenant_id: tid, to: to}}
     else
       :error ->
-        {:error, "550 5.1.1 Write the fax number before the @, such as +97221234567@..."}
+        {:error, "550 5.1.1 Write the fax number before the @, such as +442079460123@..."}
 
       _ ->
         {:error, "550 5.1.1 No faxes are sent from this address"}

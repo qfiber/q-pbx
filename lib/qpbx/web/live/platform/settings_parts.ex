@@ -215,6 +215,35 @@ defmodule QPBX.Web.Platform.SettingsParts do
     """
   end
 
+  ## New organizations
+
+  attr :defaults_form, Phoenix.HTML.Form, required: true
+
+  def defaults_form(assigns) do
+    ~H"""
+    <.form for={@defaults_form} id="defaults-form" phx-submit="save_defaults">
+      <.section
+        title={gettext("New organizations")}
+        icon="hero-building-office-2"
+        hint={gettext("What the form for a new organization starts with.")}
+      >
+        <div class="grid sm:grid-cols-2 gap-x-4">
+          <.input field={@defaults_form[:default_timezone]} label={gettext("Time zone")} dir="ltr" />
+          <.input
+            field={@defaults_form[:default_locale]}
+            type="select"
+            label={gettext("Language")}
+            options={QPBX.Web.Locale.options()}
+          />
+        </div>
+      </.section>
+      <.form_actions>
+        <.button variant="primary" id="save-defaults">{gettext("Save")}</.button>
+      </.form_actions>
+    </.form>
+    """
+  end
+
   ## Mobile push
 
   attr :push_form, Phoenix.HTML.Form, required: true
@@ -243,9 +272,9 @@ defmodule QPBX.Web.Platform.SettingsParts do
           <div class="max-w-xl">
             <.input
               field={@push_form[:push_url]}
-              label={gettext("Gateway address (empty: the default)")}
-              placeholder={PlatformSettings.default_push_url()}
+              label={gettext("Gateway address")}
               dir="ltr"
+              required
             />
           </div>
           <p class="text-xs text-muted -mt-1 mb-2">

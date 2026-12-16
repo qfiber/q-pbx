@@ -17,7 +17,13 @@ defmodule QPBX.Web.MobilePushLiveTest do
 
     {:ok, _view, html} = live(conn, ~p"/app/mobile-push")
     assert html =~ "Push is off on this server"
-    {:ok, _} = Core.update_platform_settings(%{push_provider: "gateway"}, @actor)
+
+    {:ok, _} =
+      Core.update_platform_settings(
+        %{push_provider: "gateway", push_url: "https://gw.test/notify"},
+        @actor
+      )
+
     {:ok, view, html} = live(conn, ~p"/app/mobile-push")
     refute html =~ "Push is off"
     assert html =~ t.sip_domain and html =~ "No token saved."

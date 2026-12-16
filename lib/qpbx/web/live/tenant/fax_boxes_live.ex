@@ -195,7 +195,7 @@ defmodule QPBX.Web.Tenant.FaxBoxesLive do
             )}
           </p>
           <p class="mb-3 text-sm font-mono wrap-anywhere" id="fax-address">
-            <bdi dir="ltr">+97221234567@{@mail_domain}</bdi>
+            <bdi dir="ltr">+442079460123@{@mail_domain}</bdi>
           </p>
           <.input
             type="textarea"

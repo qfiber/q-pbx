@@ -3,10 +3,14 @@ defmodule QPBX.Web.NumberRuleFields do
   The number format form (country code, prefixes, area code, special numbers), shared by the
   platform's default and a tenant's own copy. The two list fields are typed as comma-separated
   text: `to_form/1` fills the text from the changeset, `params/1` turns it back into lists.
+  Choosing a country sends `pick_country`, answered with `picked/2`: the form filled for it, not
+  saved yet.
   """
   use Phoenix.Component
   use Gettext, backend: QPBX.Web.Gettext
   import QPBX.Web.CoreComponents, only: [input: 1, translate_error: 1]
+  alias QPBX.Core
+  alias QPBX.Core.Countries
   alias QPBX.Web.NumberInput
 
   @doc "A number rule changeset as a form named `rule`, with the list fields as text."
@@ -30,15 +34,34 @@ defmodule QPBX.Web.NumberRuleFields do
     |> Map.put("special_numbers", NumberInput.split(params["special_text"]))
   end
 
+  @doc "The form of a saved rule filled with a country's format (`pick_country`'s params)."
+  def picked(rule, %{"rule" => %{"country" => code}}) do
+    __MODULE__.to_form(Core.change_number_rule(rule, Core.number_format_of(code) || %{}))
+  end
+
+  defp countries(codes), do: codes |> Enum.map(&{name(&1), &1}) |> Enum.sort()
+
   attr :form, Phoenix.HTML.Form, required: true
   attr :special, :boolean, default: true, doc: "special numbers editable (the platform's page)"
 
   def fields(assigns) do
     ~H"""
     <div class="grid sm:grid-cols-2 gap-x-4">
+      <div class="sm:col-span-2">
+        <.input
+          name="rule[country]"
+          id="rule_country"
+          type="select"
+          value=""
+          label={gettext("Fill in for a country")}
+          prompt={gettext("Choose")}
+          options={countries(Countries.codes())}
+          phx-change="pick_country"
+        />
+      </div>
       <.input
         field={@form[:country_code]}
-        label={gettext("Country code (e.g. 972)")}
+        label={gettext("Country code (e.g. 44)")}
         dir="ltr"
         required
       />
@@ -47,13 +70,13 @@ defmodule QPBX.Web.NumberRuleFields do
         name="rule[international_text]"
         id="rule_international_text"
         value={@form.params["international_text"]}
-        label={gettext("International prefixes, comma-separated (e.g. 00, 012, 013)")}
+        label={gettext("International prefixes, comma-separated (e.g. 00, 011)")}
         dir="ltr"
         errors={Enum.map(@form[:international_prefixes].errors, &translate_error/1)}
       />
       <.input
         field={@form[:area_code]}
-        label={gettext("Area code for short local numbers (optional, e.g. 2)")}
+        label={gettext("Area code for short local numbers (optional, e.g. 20)")}
         dir="ltr"
       />
       <.input
@@ -62,12 +85,17 @@ defmodule QPBX.Web.NumberRuleFields do
         id="rule_special_text"
         value={@form.params["special_text"]}
         label={
-          gettext(
-            "Special numbers, sent to the carrier as dialled (X: any digit, e.g. 1XX, *XXXX, 1700XXXXXX)"
-          )
+          gettext("Special numbers, sent to the carrier as dialled (X: any digit, e.g. 1XX, *XXXX)")
         }
         dir="ltr"
         errors={Enum.map(@form[:special_numbers].errors, &translate_error/1)}
+      />
+      <.input
+        field={@form[:ring_tone]}
+        type="select"
+        label={gettext("Ring tone callers hear")}
+        prompt={gettext("The country code's")}
+        options={countries(Countries.with_tone())}
       />
       <p :if={!@special} id="rule-special" class="text-sm text-muted sm:col-span-2" dir="ltr">
         {gettext("Special numbers (set by the platform): %{list}",
@@ -77,4 +105,47 @@ defmodule QPBX.Web.NumberRuleFields do
     </div>
     """
   end
+
+  defp name("AE"), do: gettext("United Arab Emirates")
+  defp name("AT"), do: gettext("Austria")
+  defp name("AU"), do: gettext("Australia")
+  defp name("BE"), do: gettext("Belgium")
+  defp name("CA"), do: gettext("Canada")
+  defp name("CH"), do: gettext("Switzerland")
+  defp name("CN"), do: gettext("China")
+  defp name("CY"), do: gettext("Cyprus")
+  defp name("CZ"), do: gettext("Czechia")
+  defp name("DE"), do: gettext("Germany")
+  defp name("DK"), do: gettext("Denmark")
+  defp name("DZ"), do: gettext("Algeria")
+  defp name("EG"), do: gettext("Egypt")
+  defp name("ES"), do: gettext("Spain")
+  defp name("FI"), do: gettext("Finland")
+  defp name("FR"), do: gettext("France")
+  defp name("GB"), do: gettext("United Kingdom")
+  defp name("GR"), do: gettext("Greece")
+  defp name("HK"), do: gettext("Hong Kong")
+  defp name("HU"), do: gettext("Hungary")
+  defp name("IE"), do: gettext("Ireland")
+  defp name("IL"), do: gettext("Israel")
+  defp name("IN"), do: gettext("India")
+  defp name("IT"), do: gettext("Italy")
+  defp name("JO"), do: gettext("Jordan")
+  defp name("JP"), do: gettext("Japan")
+  defp name("KR"), do: gettext("South Korea")
+  defp name("NL"), do: gettext("Netherlands")
+  defp name("NO"), do: gettext("Norway")
+  defp name("NZ"), do: gettext("New Zealand")
+  defp name("PK"), do: gettext("Pakistan")
+  defp name("PL"), do: gettext("Poland")
+  defp name("PS"), do: gettext("Palestine")
+  defp name("PT"), do: gettext("Portugal")
+  defp name("RO"), do: gettext("Romania")
+  defp name("RS"), do: gettext("Serbia")
+  defp name("RU"), do: gettext("Russia")
+  defp name("SA"), do: gettext("Saudi Arabia")
+  defp name("SE"), do: gettext("Sweden")
+  defp name("TR"), do: gettext("Türkiye")
+  defp name("US"), do: gettext("United States")
+  defp name("ZA"), do: gettext("South Africa")
 end

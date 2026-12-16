@@ -19,6 +19,11 @@ defmodule QPBX.Web.Tenant.NumberFormatLive do
   end
 
   @impl true
+  def handle_event("pick_country", params, socket) do
+    rule = Core.number_rule(socket.assigns.current_scope)
+    {:noreply, assign(socket, form: NumberRuleFields.picked(rule, params))}
+  end
+
   def handle_event("save", %{"rule" => params}, socket) do
     case Core.put_number_rule(
            socket.assigns.current_scope,
@@ -56,7 +61,7 @@ defmodule QPBX.Web.Tenant.NumberFormatLive do
         <.section
           title={gettext("How your numbers are written")}
           icon="hero-hashtag"
-          hint={gettext("Used to read numbers typed the local way, like 02-123-4567.")}
+          hint={gettext("Used to read numbers typed the local way, like 020 7946 0123.")}
         >
           <NumberRuleFields.fields form={@form} special={false} />
         </.section>

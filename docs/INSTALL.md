@@ -74,7 +74,11 @@ be under another domain), `QPBX_ADMIN_EMAIL`, `QPBX_ADMIN_NAME`,
 `QPBX_BACKUP_S3_BUCKET`, `QPBX_BACKUP_S3_REGION`, `QPBX_BACKUP_S3_ACCESS_KEY`,
 `QPBX_BACKUP_S3_SECRET_KEY`, `QPBX_BACKUP_S3_PATH_STYLE` (`yes` for MinIO, Garage or an address),
 `QPBX_BACKUP_S3_CA_FILE` (a store with its own certificate authority), `QPBX_BACKUP_PASSWORD`,
-`QPBX_AUTO_UPDATES` (`off`, `notify`, `security`, `all`), `QPBX_UPDATE_HOUR` and
+`QPBX_AUTO_UPDATES` (`off`, `notify`, `security`, `all`), `QPBX_UPDATE_HOUR`, `QPBX_COUNTRY` (two
+letters, such as `GB`, or a calling code for a country the installer does not know; the way
+numbers are dialled, the ring tone), `QPBX_TIMEZONE` (what new companies start with; both are
+changed later in the portal, and without a country the portal asks for the number format before
+the first company) and
 `QPBX_SERVICE_IP` (an extra address of the server for SIP and audio, such as a provider's
 reserved IP your carrier already knows; add it to the server's network settings first). `--version
 v0.1.0` installs a given release instead of the latest.
@@ -110,7 +114,7 @@ On a running server, `sudo qpbx restore` puts its data back from its backups (fo
 
 ## 2. Set up your account
 
-Open the setup link the installer printed (valid for 24 hours), choose a password and set up
+Open the setup link the installer printed (valid for 48 hours), choose a password and set up
 two-factor authentication (an authenticator app). You are now a platform administrator at
 `https://portal.pbx.example.com/platform`. Lost the link? Run the installer again: it prints a
 new one.

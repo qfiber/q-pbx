@@ -100,10 +100,19 @@ defmodule QPBX.Core.DialRulesTest do
 
   test "presets use the tenant's prefixes and add what is missing", c do
     names = %{abroad: "Abroad", outside: "Outside", mobiles: "Mobiles"}
+    preset = &Core.apply_dial_preset(c.s, &1, &2, &3, names, @actor)
+
+    # Mobiles only: from the platform's mobile prefixes at home, not offered without any.
+    assert {:error, :unknown_preset} = preset.("mobiles_only", "tenant", nil)
+    platform = %Core.Scope{kind: :platform}
+
+    for p <- ~w(+9725 +447),
+        do: {:ok, _} = Core.create_number_class(platform, %{prefix: p, class: "mobile"}, @actor)
+
     assert {:ok, 2} = Core.apply_dial_preset(c.s, "mobiles_only", "tenant", nil, names, @actor)
     assert {:ok, 0} = Core.apply_dial_preset(c.s, "mobiles_only", "tenant", nil, names, @actor)
     assert {:ok, 1} = Core.apply_dial_preset(c.s, "no_abroad", "extension", c.a.id, names, @actor)
-    assert ["+.", "00.", "05XXXXXXXX"] = Enum.map(Core.list_dial_rules(c.s), & &1.pattern)
+    assert ["+.", "00.", "05."] = Enum.map(Core.list_dial_rules(c.s), & &1.pattern)
 
     assert {:error, :unknown_preset} =
              Core.apply_dial_preset(c.s, "x", "tenant", nil, names, @actor)

@@ -97,10 +97,11 @@ defmodule QPBX.Core.Tenant do
     end
   end
 
-  defp validate_timezone(:timezone, tz) do
+  @doc "For `validate_change/3`: a time zone the server knows."
+  def validate_timezone(field, tz) do
     case DateTime.now(tz) do
       {:ok, _} -> []
-      {:error, _} -> [timezone: "is not a known time zone"]
+      {:error, _} -> [{field, "is not a known time zone"}]
     end
   end
 

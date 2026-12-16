@@ -13,7 +13,6 @@ defmodule QPBX.Core.TelephonySnapshot do
     Holiday,
     Ivr,
     NumberClass,
-    NumberRule,
     OutboundRoute,
     RingGroup,
     Scope,
@@ -33,9 +32,10 @@ defmodule QPBX.Core.TelephonySnapshot do
       tenant ->
         scope = %Scope{kind: :tenant, tenant_id: tenant_id}
 
-        Scope.run(scope, fn ->
-          rule = QPBX.Core.number_rule(scope)
+        # Outside the tenant's scope, where the platform's rule cannot be seen.
+        rule = QPBX.Core.number_rule(scope)
 
+        Scope.run(scope, fn ->
           %{
             tenant: Repo.preload(tenant, :plan),
             limits: QPBX.Core.effective_limits(tenant),
@@ -89,8 +89,7 @@ defmodule QPBX.Core.TelephonySnapshot do
       trunks: Map.new(Repo.all(from(t in Trunk, preload: :addresses)), &{&1.id, &1}),
       emergency: Repo.all(from e in EmergencyRoute, where: e.enabled),
       classes: Repo.all(from c in NumberClass, select: {c.prefix, c.class}),
-      default_rule:
-        Repo.one(from r in NumberRule, where: is_nil(r.tenant_id)) || NumberRule.israel_default()
+      default_rule: QPBX.Core.Numbering.platform_rule()
     }
   end
 

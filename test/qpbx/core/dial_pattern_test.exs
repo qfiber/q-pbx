@@ -2,7 +2,7 @@ defmodule QPBX.Core.DialPatternTest do
   use ExUnit.Case, async: true
   alias QPBX.Core.{DialPattern, NumberRule}
 
-  @il NumberRule.israel_default()
+  @il struct(NumberRule, QPBX.Core.number_format_of("IL"))
 
   defp p(text, rule \\ @il) do
     {:ok, p} = DialPattern.compile(text, rule)
