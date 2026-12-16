@@ -152,12 +152,16 @@ defmodule QPBX.Release do
   @doc "Fails (exit 1) while a database migration is not applied (the upgrade's health check)."
   def check_migrations do
     load()
-    # Reading the migrations creates their table if missing: only the owner may.
-    as_owner()
 
+    # As the app's own role: `qpbx eval` has no owner password, and only the owner may create
+    # the migrations table, so it is only read.
     {:ok, pending, _} =
       Ecto.Migrator.with_repo(QPBX.Repo, fn repo ->
-        repo |> Ecto.Migrator.migrations() |> Enum.count(fn {state, _, _} -> state != :up end)
+        repo
+        |> Ecto.Migrator.migrations([Ecto.Migrator.migrations_path(repo)],
+          skip_table_creation: true
+        )
+        |> Enum.count(fn {state, _, _} -> state != :up end)
       end)
 
     if pending > 0, do: fail("#{pending} migrations not applied")

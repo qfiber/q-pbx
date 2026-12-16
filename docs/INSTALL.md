@@ -182,6 +182,11 @@ back to the version before the last upgrade by hand.
 Settings > Updates): off, notify (an alert when a release is out), security releases only, or
 every release, at a chosen hour. They run the same `qpbx upgrade` with its checks and rollback.
 
+With `QPBX_SERVICE_IP` set and a version before v0.1.0-pre.82, `qpbx upgrade` tests SIP on the
+wrong address and puts the old version back. Run the installer again instead, once, when no call
+is active (it keeps your answers but has no automatic rollback, so check your backups first):
+`curl -fsSL https://github.com/qfiber/q-pbx/releases/latest/download/install.sh | sudo bash`.
+
 Pre-alpha: an update can still break things. Keep backups.
 
 ## From source (developers)

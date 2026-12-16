@@ -173,7 +173,9 @@ sys.exit(1 if c.get("backups", {}).get("status") == "error" else 0)' 2>/dev/null
 
 sip_ok() {
   local ip
-  ip=$(ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')
+  # Kamailio listens on the service address, which may be an extra one (QPBX_SERVICE_IP).
+  ip=$(json "$STATE/vars.json" 'd.get("qpbx_service_ipv4") or ""')
+  [[ -n $ip ]] || ip=$(ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')
   python3 - "$ip" <<'PY'
 import socket, sys, uuid
 ip = sys.argv[1]

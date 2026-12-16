@@ -1891,18 +1891,19 @@ Kamailio gets its real config.
   2026-12-14). Lab, Chrome with virtual authenticators through nginx: `passkeys.mjs` 7/7. Not
   tried: a real phone or USB key (Chrome's virtual authenticator speaks the same protocol);
   signing in with a passkey alone, without the password (later).
-- Phones on TCP and TLS show offline once their connection closes (#56, 2026-12-15; not yet on
-  production): within seconds when it closes, after about 120 s when it is cut without a word,
+- Phones on TCP and TLS show offline once their connection closes (#56, 2026-12-15; on
+  production since 2026-12-16): within seconds when it closes, after about 120 s when it is cut without a word,
   and not registered again by a Kamailio restart; a quiet phone's connection is kept for an hour
   (DECISIONS 2026-12-15). Lab, a simulated phone on TLS: `lost-connection.py` 14/14. Real phones
   watched on production before the change: an Alcatel and a Grandstream GRP keep their connection;
   Meow drops its own in the background and is woken by push whether still registered or not; a
   Grandstream HT802 was registered with no connection, which is the bug.
-- The health checker survives a check that raises (2026-12-15; not yet on production): with
+- The health checker survives a check that raises (2026-12-15; on production since
+  2026-12-16): with
   PostgreSQL refusing connections it crashed at every restart, which could stop the whole app.
   Found by a test run whose app had stopped that way.
-- AI voice agents as a destination (#68, spec phase 12 step 4, 2026-12-15; not yet on production,
-  and not yet tried with a real service): a company sends a number, a menu key or any other
+- AI voice agents as a destination (#68, spec phase 12 step 4, 2026-12-15; on production
+  since 2026-12-16, not yet tried with a real service): a company sends a number, a menu key or any other
   destination to an outside AI service over SIP (TLS with SRTP by default, an optional login), with
   a fallback when it does not answer. Its address is checked as a webhook's and its certificate for
   its name; it may send the caller on to the company's extensions, ring groups and queues, never
@@ -1935,6 +1936,12 @@ Kamailio gets its real config.
   build's dependency audit reported (CVE-2026-137152, `Decimal.parse/1` on a long run of zeros;
   CVE-2026-129527, `hpax` (Bandit's HTTP/2 headers) leaking never-stored header values). Patch releases within the existing constraints.
 
+- `qpbx upgrade` put a good release back (found and fixed 2026-12-16): its migrations check ran
+  without the schema owner's password, which only `qpbx migrate` has since 2026-12-03, so every
+  upgrade by command failed it (it only reads now, as the app's role); and its SIP check tested
+  the server's main address, where Kamailio does not listen when `QPBX_SERVICE_IP` is set. Lab, a
+  server with the public pre.80: to pre.81 rolled back, to the fixed build upgraded with pre.80's
+  own tool, then upgraded again with a service address set.
 - Install guide: a "Locked out" section (#69, 2026-12-16): SSH after the administrator's address
   changed, the admin pages, a blocked sign-in. The SSH command was run on the lab server.
 
