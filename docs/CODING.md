@@ -144,6 +144,7 @@ here in the same change.
 | A PIN typed on a phone (check, hash, compare) | `Core.Pin.put_hash/3`, `ok?/2` |
 | In call control: a step on the call's path (who was rung, a branch taken) | `Telephony.Call.Trail`: `via/2` in routing, `add/2` in the call process |
 | In call control: the ring tone a caller hears | `Telephony.Call.Steps.ring_tone/1` (the company's, from its number rule) |
+| A destination class's name in the portal | `UI.class_label/2`; the list: `Core.list_destination_classes/0` |
 | A country's calling code, prefixes and ring tone | `Core.Countries` |
 | In call control: digits asked with a prompt | `Telephony.Answer.collect/4` |
 | In call control: something said to the caller (a prompt, a number, a date), in the company's language | `Telephony.Voice`: an English prompt's path, `{:number, n}`, `{:received, at, zone}`, `{:clock, h, m}`; sent through `Call.Steps.flow/2` or `say/2`, which translate |

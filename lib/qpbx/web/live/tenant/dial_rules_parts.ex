@@ -6,20 +6,21 @@ defmodule QPBX.Web.Tenant.DialRulesParts do
   """
   use QPBX.Web, :html
   alias QPBX.Core.{DialPattern, Numbers}
-  alias QPBX.Web.Platform.PlansLive
 
   @doc "Preset rule names in the user's language (`QPBX.Core.DialRules.presets/1`)."
-  def preset_names,
-    do: %{
-      abroad: gettext("Calls abroad"),
-      outside: gettext("All outside numbers"),
-      mobiles: gettext("Mobiles")
-    }
+  def preset_names do
+    for c <- QPBX.Core.list_destination_classes(),
+        into: %{abroad: gettext("Calls abroad"), outside: gettext("All outside numbers")},
+        do: {{:class, c.key}, class_label(c)}
+  end
 
   defp preset_label("no_abroad"), do: gettext("Block calls abroad")
   defp preset_label("no_outside"), do: gettext("Block all outside numbers")
-  defp preset_label("mobiles_only"), do: gettext("Mobiles only")
-  defp preset_label(key), do: key
+
+  defp preset_label("only_" <> class) do
+    name = class_label(class, QPBX.Core.list_destination_classes())
+    gettext("Only this kind: %{kind}", kind: name)
+  end
 
   ## Try a number
 
@@ -124,7 +125,7 @@ defmodule QPBX.Web.Tenant.DialRulesParts do
     do:
       gettext("%{number}: not allowed by the plan (%{class} numbers).",
         number: shown(v.e164, r),
-        class: PlansLive.class_label(v.class)
+        class: class_label(v.class, QPBX.Core.list_destination_classes())
       )
 
   def sentence(%{result: :no_route} = v, r),

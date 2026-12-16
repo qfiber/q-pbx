@@ -146,25 +146,31 @@ defmodule QPBX.Core.DialRules do
   @doc """
   One-click starting points, written with the tenant's own prefixes: `[%{key, rules}]` where
   each rule is `{pattern, action, name_key}`; the caller names them in the user's language.
-  "Mobiles only" is offered when the platform's number classes have mobile prefixes at home.
+  "Only <class>" (`only_mobile`) is offered for each destination class with prefixes at home.
   """
   def presets(number_rule) do
-    home = "+#{number_rule.country_code}"
-
-    mobiles =
-      for %{class: "mobile", prefix: p} <- QPBX.Core.list_number_classes(),
-          String.starts_with?(p, home),
-          do: {Numbers.display(p, number_rule) <> ".", "allow", :mobiles}
-
     intl = hd(number_rule.international_prefixes)
 
     [
       %{key: "no_abroad", rules: [{intl <> ".", "block", :abroad}]},
       %{key: "no_outside", rules: [{"+.", "block", :outside}]}
     ] ++
-      if mobiles == [],
-        do: [],
-        else: [%{key: "mobiles_only", rules: [{"+.", "block", :outside} | mobiles]}]
+      only_presets(number_rule)
+  end
+
+  # "Only <class>", for each class with prefixes at home.
+  defp only_presets(number_rule) do
+    home = "+#{number_rule.country_code}"
+
+    at_home =
+      QPBX.Core.list_number_classes()
+      |> Enum.filter(&String.starts_with?(&1.prefix, home))
+      |> Enum.group_by(& &1.class, &Numbers.display(&1.prefix, number_rule))
+
+    for %{key: class} <- QPBX.Core.list_destination_classes(), prefixes = at_home[class] do
+      allow = for p <- prefixes, do: {p <> ".", "allow", {:class, class}}
+      %{key: "only_" <> class, rules: [{"+.", "block", :outside} | allow]}
+    end
   end
 
   @doc """

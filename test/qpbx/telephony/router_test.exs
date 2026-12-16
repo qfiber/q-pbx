@@ -102,6 +102,9 @@ defmodule QPBX.Telephony.RouterTest do
         parking: Keyword.get(opts, :parking, %QPBX.Core.ParkingLot{})
       },
       platform: %{
+        home_class: "local",
+        abroad_class: "international",
+        class_order: ~w(local mobile international premium),
         trunks:
           Map.new(
             Keyword.get(opts, :trunks, [trunk("partner", 1), trunk("cellcom", 2)]),

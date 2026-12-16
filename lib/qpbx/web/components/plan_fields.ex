@@ -8,7 +8,7 @@ defmodule QPBX.Web.PlanFields do
   use Phoenix.Component
   use Gettext, backend: QPBX.Web.Gettext
   import QPBX.Web.CoreComponents, only: [input: 1]
-  import QPBX.Web.UI, only: [section: 1, field_group: 1]
+  import QPBX.Web.UI, only: [section: 1, field_group: 1, class_label: 1]
   alias QPBX.Core.Plan
   alias QPBX.Web.Platform.PlansLive
 
@@ -24,10 +24,20 @@ defmodule QPBX.Web.PlanFields do
     {:api, "hero-code-bracket", ~w(api_rate_limit_per_minute)a}
   ]
 
-  @doc "Every limit in the groups and the class grid (a test checks none is missing)."
-  def grouped do
-    for({_, _, ls} <- @groups, l <- ls, do: l) ++
-      for c <- Plan.destination_classes(), p <- Plan.periods(), do: Plan.class_minutes_limit(c, p)
+  @doc "Every limit in the groups (a test checks none is missing)."
+  def grouped, do: for({_, _, ls} <- @groups, l <- ls, do: l)
+
+  @doc """
+  Typed limits (`%{name => text}`) as numbers, the empty ones left out; what is not a whole
+  number stays for the changeset to refuse.
+  """
+  def typed(limits) do
+    for {name, v} <- limits, v not in [nil, ""], into: %{} do
+      case Integer.parse(to_string(v)) do
+        {n, ""} -> {name, n}
+        _ -> {name, v}
+      end
+    end
   end
 
   defp title(:accounts), do: gettext("Accounts")
@@ -37,6 +47,7 @@ defmodule QPBX.Web.PlanFields do
   defp title(:api), do: gettext("API")
 
   attr :input, :any, required: true, doc: "limit -> input attributes (field, or name/value/...)"
+  attr :classes, :list, required: true, doc: "the platform's destination classes"
   attr :hint, :string, default: nil
 
   @doc "The limits as one section, its groups inside."
@@ -73,16 +84,16 @@ defmodule QPBX.Web.PlanFields do
                 </tr>
               </thead>
               <tbody>
-                <tr :for={c <- Plan.destination_classes()}>
+                <tr :for={c <- @classes}>
                   <th class="text-start font-medium pe-3 whitespace-nowrap">
-                    {PlansLive.class_label(c)}
+                    {class_label(c)}
                   </th>
                   <td :for={p <- Plan.periods()} class="px-1 min-w-28">
                     <.input
                       type="number"
                       min="0"
-                      aria-label={PlansLive.limit_label(Plan.class_minutes_limit(c, p))}
-                      {@input.(Plan.class_minutes_limit(c, p))}
+                      aria-label={PlansLive.minutes_label(c, p)}
+                      {@input.(Plan.class_minutes_limit(c.key, p))}
                     />
                   </td>
                 </tr>

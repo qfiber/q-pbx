@@ -267,7 +267,7 @@ A plan is a named set of limits. The platform admin assigns one plan per tenant 
 | Max queues, IVRs, conferences | Portal and API on create |
 | Recording and fax storage (GB) | Upload jobs; oldest-first retention when over |
 | Outbound minutes or spend per day/month | Call admission (see Security) |
-| Allowed destination classes | Outbound routing (local, mobile, international, premium) |
+| Allowed destination classes | Outbound routing (a list the platform edits; local, mobile, international, premium to begin with) |
 | SIP trace retention (days) | Troubleshooting: how long a call's SIP messages and a device's registration history are kept |
 | API rate limit | API gateway plug |
 | Feature flags (fax, CRM, flow builder, recording) | Everywhere the feature is reachable |
@@ -551,9 +551,9 @@ Toll fraud is the biggest financial risk for a hosted PBX, so spend limits and d
 
 **Call admission (Elixir, before any outbound bridge)**
 
-- Destination class check against the tenant's allowed classes (local, mobile, international, premium).
+- Destination class check against the tenant's allowed classes (the platform's list: local, mobile, international, premium to begin with).
 - Per-extension and per-tenant concurrent call caps.
-- Minute caps per destination class (local, mobile, international, premium) per hour, day and month, with a hard block and a `limit.reached` webhook; a platform-managed list of high-cost prefixes counts as premium and is blocked unless the plan allows it. Money-based spend caps (with a rate table) only later, if operators need them.
+- Minute caps per destination class per hour, day and month, with a hard block and a `limit.reached` webhook; a platform-managed list of high-cost prefixes counts as premium and is blocked unless the plan allows it. Money-based spend caps (with a rate table) only later, if operators need them.
 - Velocity rules: sudden spikes in international calls or calls at unusual hours alert the tenant and platform admins, and can auto-block.
 - Emergency routes skip spend limits but are still logged.
 

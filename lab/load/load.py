@@ -56,7 +56,7 @@ p = %Core.Scope{{kind: :platform}}
 for t <- Core.list_tenants(), t.slug == "load", do: QPBX.Telephony.delete_tenant(t, a)
 for tr <- Core.list_trunks(p), String.starts_with?(tr.name, "load-"), do: Core.delete_trunk(p, tr, a)
 for pl <- Core.list_plans(), pl.name == "load", do: QPBX.Repo.delete!(pl)
-{{:ok, plan}} = Core.create_plan(%{{name: "load", allowed_destination_classes: QPBX.Core.Plan.destination_classes(), features: %{{"recording" => {"true" if RECORD else "false"}}}}}, a)
+{{:ok, plan}} = Core.create_plan(%{{name: "load", allowed_destination_classes: Enum.map(Core.list_destination_classes(), & &1.key), features: %{{"recording" => {"true" if RECORD else "false"}}}}}, a)
 {{:ok, t}} = Core.create_tenant(%{{name: "Load test", slug: "load", timezone: "Asia/Jerusalem", locale: "en", plan_id: plan.id}}, a)
 {{:ok, tin}} = Core.create_trunk(p, %{{name: "load-carrier", auth_mode: "ip", addresses: [%{{host: "{GEN}", port: 5090}}], codecs: {TRUNK_CODECS}}}, a)
 tout = tin

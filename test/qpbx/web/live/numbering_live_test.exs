@@ -22,4 +22,37 @@ defmodule QPBX.Web.NumberingLiveTest do
     assert %{country_code: "1", international_prefixes: ["011"], ring_tone: "GB"} =
              Core.number_rule(scope)
   end
+
+  test "kinds of numbers: added, edited, used by a plan, refused while in use", %{conn: conn} do
+    {conn, _} = signed_in(conn, platform_admin_fixture())
+    {:ok, view, html} = live(conn, ~p"/platform/numbering")
+    assert html =~ "No prefixes yet: every number at home counts as Local"
+
+    view
+    |> form("#kind-form", kind: %{name: "Satellite", key: "satellite", position: 5, risky: true})
+    |> render_submit()
+
+    assert has_element?(view, "#kind-satellite", "Fraud protection")
+    view |> element("#edit-kind-satellite") |> render_click()
+    view |> form("#kind-form", kind: %{name: "Satellites"}) |> render_submit()
+    assert has_element?(view, "#kind-satellite", "Satellites")
+    assert view |> element("#delete-kind-local") |> render_click() =~ "In use"
+
+    {:ok, plan, _} = live(conn, ~p"/platform/plans/new")
+
+    plan
+    |> form("#plan-form",
+      plan: %{
+        name: "Sat",
+        allowed_destination_classes: ["satellite"],
+        class_minutes: %{"minutes_satellite_per_day" => "7"}
+      }
+    )
+    |> render_submit()
+
+    assert %{
+             allowed_destination_classes: ["satellite"],
+             class_minutes: %{"minutes_satellite_per_day" => 7}
+           } = Enum.find(Core.list_plans(), &(&1.name == "Sat"))
+  end
 end

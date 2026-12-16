@@ -6,7 +6,7 @@ defmodule QPBX.Core.OutboundRoute do
   """
   use Ecto.Schema
   import Ecto.Changeset
-  alias QPBX.Core.{E164, Plan}
+  alias QPBX.Core.E164
 
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :binary_id
@@ -43,7 +43,7 @@ defmodule QPBX.Core.OutboundRoute do
     |> validate_required([:name, :destination_class])
     |> validate_length(:name, max: 100)
     |> E164.validate_prefixes(:prefixes)
-    |> validate_inclusion(:destination_class, Plan.destination_classes())
+    |> foreign_key_constraint(:destination_class, message: "is not one of the platform's classes")
     |> validate_number(:strip_digits, greater_than_or_equal_to: 0, less_than: 16)
     |> validate_format(:add_prefix, ~r/\A\+?\d{0,10}\z/, message: "digits, optionally after +")
     |> validate_length(:trunk_ids, min: 1, message: "pick at least one trunk")

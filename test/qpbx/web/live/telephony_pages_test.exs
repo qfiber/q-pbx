@@ -562,7 +562,7 @@ defmodule QPBX.Web.TelephonyPagesTest do
         })
 
       {:ok, view, html} = live(conn, ~p"/platform/fraud")
-      assert html =~ t.name and html =~ "International spike"
+      assert html =~ t.name and html =~ "Spike of costly calls"
       view |> element("#lift-#{b.id}") |> render_click()
       assert QPBX.Telephony.list_fraud_blocks() == []
     end

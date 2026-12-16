@@ -225,7 +225,7 @@ defmodule QPBX.Telephony.Router do
 
         meta = %{
           e164: number,
-          class: "local",
+          class: ctx.platform.home_class,
           emergency: false,
           route_id: route.id,
           tenant_id: t.tenant.id,
@@ -359,7 +359,7 @@ defmodule QPBX.Telephony.Router do
         # Call admission checks each trunk attempt against the number's destination class.
         meta = %{
           e164: e164,
-          class: Numbers.classify(e164, t.rule, ctx.platform.classes),
+          class: Numbers.classify(e164, t.rule, ctx.platform),
           emergency: false,
           # Recording rules per route (QPBX.Core.RecordingPolicies).
           route_id: route.id,

@@ -32,6 +32,7 @@ defmodule QPBX.Web.Platform.TenantLive do
     assign(socket,
       page_title: tenant.name,
       tenant: tenant,
+      classes: Core.list_destination_classes(),
       form: tenant_form(Core.change_tenant(tenant)),
       users: Core.list_users(%Core.Scope{kind: :platform}, tenant)
     )
@@ -43,22 +44,18 @@ defmodule QPBX.Web.Platform.TenantLive do
     form = to_form(cs, as: :tenant)
 
     extra =
-      for l <- Plan.limits(),
+      for l <- limit_names(),
           into: %{},
-          do: {"override_#{l}", to_string(overrides[to_string(l)] || "")}
+          do: {"override_#{l}", to_string(overrides[l] || "")}
 
     Map.update!(form, :params, &Map.merge(extra, &1))
   end
 
+  defp limit_names, do: Enum.map(Plan.limits(), &to_string/1) ++ Plan.class_limits()
+
   @impl true
   def handle_event("save", %{"tenant" => params}, socket) do
-    overrides =
-      for l <- Plan.limits(), v = params["override_#{l}"], v not in [nil, ""], into: %{} do
-        case Integer.parse(v) do
-          {n, ""} -> {to_string(l), n}
-          _ -> {to_string(l), v}
-        end
-      end
+    overrides = PlanFields.typed(Map.new(limit_names(), &{&1, params["override_#{&1}"]}))
 
     attrs =
       params
@@ -246,6 +243,7 @@ defmodule QPBX.Web.Platform.TenantLive do
             {translate_error(msg)}
           </p>
           <PlanFields.limits
+            classes={@classes}
             hint={
               gettext(
                 "Leave a field empty to use the plan's value (shown as the hint). 0 means none allowed."

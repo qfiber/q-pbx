@@ -44,7 +44,13 @@ defmodule QPBX.Telephony.PagingTest do
   defp dial(c, target, in_use \\ []) do
     ctx = %{
       tenant: TelephonySnapshot.tenant(c.tenant.id),
-      platform: %{trunks: %{}, emergency: [], classes: []},
+      platform: %{
+        trunks: %{},
+        emergency: [],
+        classes: [],
+        home_class: "local",
+        abroad_class: "international"
+      },
       dids: %{},
       in_use: MapSet.new(in_use)
     }

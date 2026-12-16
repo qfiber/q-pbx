@@ -106,7 +106,7 @@ defmodule QPBX.Core.Tenant do
   end
 
   defp validate_overrides(:limit_overrides, overrides) do
-    known = Enum.map(Plan.limits(), &Atom.to_string/1)
+    known = Enum.map(Plan.limits(), &Atom.to_string/1) ++ Plan.class_limits()
 
     Enum.flat_map(overrides, fn {k, v} ->
       cond do

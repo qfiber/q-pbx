@@ -20,6 +20,7 @@ defmodule QPBX.Web.Platform.NumberingLive do
 
     assign(socket,
       classes: Core.list_number_classes(),
+      kinds: Core.list_destination_classes(),
       emergency: Core.list_emergency_routes(),
       warnings: QPBX.Web.EmergencyWarnings.list(),
       rule_form: NumberRuleFields.to_form(Core.change_number_rule(rule))
@@ -29,6 +30,7 @@ defmodule QPBX.Web.Platform.NumberingLive do
   defp reset_forms(socket),
     do:
       assign(socket,
+        kind_form: kind_form(Core.change_destination_class()),
         class_form: to_form(Core.change_number_class()),
         emergency_form: to_form(Core.change_emergency_route())
       )
@@ -86,6 +88,48 @@ defmodule QPBX.Web.Platform.NumberingLive do
     {:noreply, load(socket)}
   end
 
+  def handle_event("edit_kind", %{"id" => id}, socket) do
+    class = Core.get_destination_class!(id)
+    {:noreply, assign(socket, kind_form: kind_form(Core.change_destination_class(class)))}
+  end
+
+  def handle_event("new_kind", _, socket), do: {:noreply, reset_forms(socket)}
+
+  def handle_event("validate_kind", %{"kind" => params}, socket) do
+    cs = Core.change_destination_class(socket.assigns.kind_form.data, params)
+    {:noreply, assign(socket, kind_form: kind_form(cs))}
+  end
+
+  def handle_event("save_kind", %{"kind" => params}, socket) do
+    %{current_scope: scope, current_account: actor, kind_form: %{data: class}} = socket.assigns
+
+    result =
+      if class.id,
+        do: Core.update_destination_class(scope, class, params, actor),
+        else: Core.create_destination_class(scope, params, actor)
+
+    case result do
+      {:ok, _} ->
+        {:noreply, socket |> put_flash(:info, gettext("Saved.")) |> reset_forms() |> load()}
+
+      {:error, cs} ->
+        {:noreply, assign(socket, kind_form: kind_form(Map.put(cs, :action, :update)))}
+    end
+  end
+
+  def handle_event("delete_kind", %{"id" => id}, socket) do
+    %{current_scope: scope, current_account: actor} = socket.assigns
+
+    case Core.delete_destination_class(scope, Core.get_destination_class!(id), actor) do
+      {:ok, _} ->
+        {:noreply, socket |> reset_forms() |> load()}
+
+      {:error, _} ->
+        msg = gettext("In use: by prefixes, a route, a plan, or for numbers matching no prefix.")
+        {:noreply, put_flash(socket, :error, msg)}
+    end
+  end
+
   def handle_event("add_emergency", %{"emergency_route" => params}, socket) do
     case Core.create_emergency_route(
            socket.assigns.current_scope,
@@ -115,6 +159,8 @@ defmodule QPBX.Web.Platform.NumberingLive do
     {:noreply, load(socket)}
   end
 
+  defp kind_form(cs), do: to_form(cs, as: :kind)
+
   defp trunk_name(trunks, id), do: Enum.find_value(trunks, "—", &(&1.id == id && &1.name))
 
   @impl true
@@ -140,15 +186,21 @@ defmodule QPBX.Web.Platform.NumberingLive do
       </.form>
 
       <.section
-        title={gettext("Destination classes")}
+        title={gettext("Prefixes")}
         icon="hero-globe-alt"
         hint={
           gettext(
-            "The longest matching prefix decides. Numbers matching none are local at home and international abroad. Premium prefixes form the high-cost list: blocked unless the plan allows premium."
+            "Which prefixes are of which kind: the longest matching one decides. A number matching none is of the kinds chosen below for numbers at home and abroad."
           )
         }
       >
         <div class="space-y-4">
+          <p :if={@classes == []} id="no-prefixes" class="alert alert-warning text-sm">
+            {gettext(
+              "No prefixes yet: every number at home counts as %{kind}, costly ones too, and what plans say about the other kinds does not apply to them.",
+              kind: class_label(Enum.find(@kinds, & &1.home))
+            )}
+          </p>
           <.live_component
             module={PagedTable}
             id="classes"
@@ -161,8 +213,10 @@ defmodule QPBX.Web.Platform.NumberingLive do
               <span class="font-semibold tabular-nums" dir="ltr">{c.prefix}</span>
             </:col>
             <:col :let={c} label={gettext("Class")}>
-              <.chip tone={if c.class == "premium", do: :warm, else: :accent}>
-                {class_label(c.class)}
+              <.chip tone={
+                if Enum.any?(@kinds, &(&1.key == c.class and &1.risky)), do: :warm, else: :accent
+              }>
+                {class_label(c.class, @kinds)}
               </.chip>
             </:col>
             <:col :let={c} label={gettext("Note")}><span class="text-muted">{c.note}</span></:col>
@@ -194,7 +248,7 @@ defmodule QPBX.Web.Platform.NumberingLive do
                 field={@class_form[:class]}
                 type="select"
                 label={gettext("Class")}
-                options={Enum.map(Core.Plan.destination_classes(), &{class_label(&1), &1})}
+                options={Enum.map(@kinds, &{class_label(&1), &1.key})}
               />
               <.input field={@class_form[:note]} label={gettext("Note")} />
               <.button variant="primary" class="mb-2">
@@ -204,6 +258,8 @@ defmodule QPBX.Web.Platform.NumberingLive do
           </.form>
         </div>
       </.section>
+
+      <QPBX.Web.Platform.DestinationClassParts.kinds kinds={@kinds} form={@kind_form} />
 
       <.section
         title={gettext("Emergency routes")}
@@ -285,9 +341,4 @@ defmodule QPBX.Web.Platform.NumberingLive do
     </Layouts.app>
     """
   end
-
-  defp class_label("local"), do: gettext("Local")
-  defp class_label("mobile"), do: gettext("Mobile")
-  defp class_label("international"), do: gettext("International")
-  defp class_label("premium"), do: gettext("Premium")
 end

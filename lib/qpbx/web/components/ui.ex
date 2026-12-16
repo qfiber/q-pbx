@@ -46,6 +46,20 @@ defmodule QPBX.Web.UI do
   def event_label("repeated"), do: gettext("Repeated")
   def event_label(_), do: ""
 
+  @doc """
+  A destination class's name (`QPBX.Core.DestinationClass`, or its key looked up in `classes`);
+  the names every platform starts with in the user's language.
+  """
+  def class_label(class, classes \\ [])
+  def class_label(%{name: "Local"}, _), do: gettext("Local")
+  def class_label(%{name: "Mobile"}, _), do: gettext("Mobile")
+  def class_label(%{name: "International"}, _), do: gettext("International")
+  def class_label(%{name: "Premium"}, _), do: gettext("Premium")
+  def class_label(%{name: name}, _), do: name
+
+  def class_label(key, classes),
+    do: classes |> Enum.find(%{name: key}, &(&1.key == key)) |> class_label()
+
   @doc "A call direction's icon."
   def direction_icon("inbound"), do: "hero-phone-arrow-down-left"
   def direction_icon("outbound"), do: "hero-phone-arrow-up-right"

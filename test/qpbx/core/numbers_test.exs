@@ -44,10 +44,12 @@ defmodule QPBX.Core.NumbersTest do
 
   test "classify: longest prefix wins, default by country" do
     classes = [{"+9725", "mobile"}, {"+97259", "premium"}, {"+44", "international"}]
-    assert Numbers.classify("+972501234567", @il, classes) == "mobile"
-    assert Numbers.classify("+972591234567", @il, classes) == "premium"
-    assert Numbers.classify("+97221234567", @il, classes) == "local"
-    assert Numbers.classify("+12125550100", @il, classes) == "international"
+    platform = %{classes: classes, home_class: "local", abroad_class: "international"}
+
+    assert Numbers.classify("+972501234567", @il, platform) == "mobile"
+    assert Numbers.classify("+972591234567", @il, platform) == "premium"
+    assert Numbers.classify("+97221234567", @il, platform) == "local"
+    assert Numbers.classify("+12125550100", @il, platform) == "international"
   end
 
   test "route selection by position and prefix; carrier number rewrite" do

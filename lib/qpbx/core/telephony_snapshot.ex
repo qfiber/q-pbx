@@ -84,11 +84,18 @@ defmodule QPBX.Core.TelephonySnapshot do
 
   @doc "Platform data: every trunk by id, emergency routes, destination class prefixes."
   def platform do
+    kinds = QPBX.Core.DestinationClasses.list()
+
     %{
       # With their addresses: an IPv6 carrier is called through FreeSWITCH's IPv6 profile.
       trunks: Map.new(Repo.all(from(t in Trunk, preload: :addresses)), &{&1.id, &1}),
       emergency: Repo.all(from e in EmergencyRoute, where: e.enabled),
       classes: Repo.all(from c in NumberClass, select: {c.prefix, c.class}),
+      # Cheap to costly; the class of numbers matching no prefix, at home and abroad.
+      class_order: Enum.map(kinds, & &1.key),
+      risky_classes: for(%{risky: true, key: k} <- kinds, do: k),
+      home_class: Enum.find_value(kinds, &(&1.home && &1.key)),
+      abroad_class: Enum.find_value(kinds, &(&1.abroad && &1.key)),
       default_rule: QPBX.Core.Numbering.platform_rule()
     }
   end

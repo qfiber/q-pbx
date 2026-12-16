@@ -16,6 +16,7 @@ defmodule QPBX.Web.Tenant.RoutesLive do
      |> assign(
        page_title: gettext("Outbound routes"),
        trunks: Core.trunk_choices(scope),
+       classes: Core.list_destination_classes(),
        editing: nil
      )
      |> new_form()
@@ -134,7 +135,7 @@ defmodule QPBX.Web.Tenant.RoutesLive do
           </div>
         </:col>
         <:col :let={r} label={gettext("Class")}>
-          <.chip>{class_label(r.destination_class)}</.chip>
+          <.chip>{class_label(r.destination_class, @classes)}</.chip>
         </:col>
         <:col :let={r} label={gettext("Trunks in order")}>
           <span class="text-sm" dir="ltr">{trunk_names(r, @trunks)}</span>
@@ -174,7 +175,7 @@ defmodule QPBX.Web.Tenant.RoutesLive do
                 field={@form[:destination_class]}
                 type="select"
                 label={gettext("Destination class")}
-                options={Enum.map(Core.Plan.destination_classes(), &{class_label(&1), &1})}
+                options={Enum.map(@classes, &{class_label(&1), &1.key})}
               />
               <.input
                 name="route[prefixes_text]"
@@ -240,9 +241,4 @@ defmodule QPBX.Web.Tenant.RoutesLive do
     do: gettext("%{name} (shared carrier)", name: name)
 
   defp trunk_label(%{name: name}), do: name
-
-  defp class_label("local"), do: gettext("Local")
-  defp class_label("mobile"), do: gettext("Mobile")
-  defp class_label("international"), do: gettext("International")
-  defp class_label("premium"), do: gettext("Premium")
 end

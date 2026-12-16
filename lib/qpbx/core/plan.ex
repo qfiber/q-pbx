@@ -1,23 +1,19 @@
 defmodule QPBX.Core.Plan do
-  @moduledoc "A named set of limits. A nil limit means unlimited."
+  @moduledoc """
+  A named set of limits. A nil limit means unlimited. Outbound minutes per destination class
+  and period are in `class_minutes`, by name (`minutes_premium_per_day`): the classes are a list
+  the platform edits (`QPBX.Core.DestinationClasses`).
+  """
   use Ecto.Schema
   import Ecto.Changeset
+  alias QPBX.Core.DestinationClasses
 
-  @destination_classes ~w(local mobile international premium)
   @periods ~w(hour day month)
-  # Outbound minutes per destination class and period (call admission).
-  @class_minutes for c <- @destination_classes, p <- @periods, do: :"minutes_#{c}_per_#{p}"
-  # Built at compile time: no atoms are made from data at run time.
-  @class_minutes_by_key for c <- @destination_classes,
-                            p <- @periods,
-                            into: %{},
-                            do: {{c, p}, :"minutes_#{c}_per_#{p}"}
   @limits ~w(max_extensions max_concurrent_calls_inbound max_concurrent_calls_outbound
              max_concurrent_calls_total max_concurrent_calls_per_extension max_queues max_ivrs
              max_conferences recording_storage_gb fax_storage_gb outbound_minutes_per_day
              outbound_minutes_per_month api_rate_limit_per_minute sip_trace_days fax_pages_per_month
-             recording_retention_days)a ++
-            @class_minutes
+             recording_retention_days)a
   @features ~w(fax crm flow_builder recording smtp)
 
   @primary_key {:id, :binary_id, autogenerate: true}
@@ -25,6 +21,7 @@ defmodule QPBX.Core.Plan do
   schema "plans" do
     field :name, :string
     for limit <- @limits, do: field(limit, :integer)
+    field :class_minutes, :map, default: %{}
     field :allowed_destination_classes, {:array, :string}, default: []
     field :features, :map, default: %{}
     # Usage alerts at these percentages of a limit (outbound minutes per month).
@@ -32,28 +29,73 @@ defmodule QPBX.Core.Plan do
     timestamps(type: :utc_datetime)
   end
 
-  @doc "Integer limit fields. Tenants may override any of these."
+  @doc "Integer limit fields. Tenants may override these and the minutes per class."
   def limits, do: @limits
-  def destination_classes, do: @destination_classes
   def periods, do: @periods
 
   @doc "The limit holding outbound minutes for a destination class and period."
-  def class_minutes_limit(class, period), do: Map.fetch!(@class_minutes_by_key, {class, period})
+  def class_minutes_limit(class, period), do: "minutes_#{class}_per_#{period}"
+
+  @doc "Every minutes limit of the platform's destination classes."
+  def class_limits,
+    do: for(c <- DestinationClasses.keys(), p <- @periods, do: class_minutes_limit(c, p))
 
   def features, do: @features
 
   def changeset(plan, attrs) do
     plan
-    |> cast(attrs, [:name, :allowed_destination_classes, :features, :usage_thresholds | @limits])
+    |> cast(class_minutes_in(attrs, plan), [
+      :name,
+      :class_minutes,
+      :allowed_destination_classes,
+      :features,
+      :usage_thresholds | @limits
+    ])
     |> validate_thresholds(:usage_thresholds)
     |> validate_required([:name])
     |> validate_length(:name, max: 100)
     |> then(fn cs ->
       Enum.reduce(@limits, cs, &validate_number(&2, &1, greater_than_or_equal_to: 0))
     end)
-    |> validate_subset(:allowed_destination_classes, @destination_classes)
+    |> validate_change(:allowed_destination_classes, fn f, list ->
+      if list -- DestinationClasses.keys() == [], do: [], else: [{f, "has an invalid entry"}]
+    end)
+    |> update_change(:class_minutes, &Map.reject(&1, fn {_, v} -> is_nil(v) end))
+    |> validate_change(:class_minutes, &minutes/2)
     |> validate_change(:features, &validate_features/2)
     |> unique_constraint(:name)
+  end
+
+  # The API took these limits beside the others when the classes were fixed: still accepted, so
+  # none is dropped without a word.
+  defp class_minutes_in(attrs, plan) do
+    {minutes, rest} =
+      Map.split_with(attrs, fn {k, _} -> to_string(k) =~ ~r/\Aminutes_.+_per_/ end)
+
+    if minutes == %{},
+      do: attrs,
+      else:
+        rest
+        |> Map.new(fn {k, v} -> {to_string(k), v} end)
+        |> Map.put(
+          "class_minutes",
+          Map.merge(
+            rest["class_minutes"] || rest[:class_minutes] || plan.class_minutes,
+            Map.new(minutes, fn {k, v} -> {to_string(k), v} end)
+          )
+        )
+  end
+
+  defp minutes(field, minutes) do
+    known = class_limits()
+
+    Enum.flat_map(minutes, fn {k, v} ->
+      cond do
+        k not in known -> [{field, {"unknown limit %{name}", name: k}}]
+        is_integer(v) and v >= 0 -> []
+        true -> [{field, {"%{name} must be a non-negative integer or null", name: k}}]
+      end
+    end)
   end
 
   @doc "Percentages from 1 to 100, sorted, without repeats."

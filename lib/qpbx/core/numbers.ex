@@ -36,15 +36,15 @@ defmodule QPBX.Core.Numbers do
   def display(other, _rule), do: other
 
   @doc """
-  The destination class: the longest matching prefix of `classes` (`[{prefix, class}]`),
-  else "local" at home and "international" abroad.
+  The destination class, from call control's platform data: the longest matching prefix of
+  `classes` (`[{prefix, class}]`), else `home_class` or `abroad_class`.
   """
-  def classify("+" <> digits = e164, %NumberRule{} = rule, classes) do
-    case classes
+  def classify("+" <> digits = e164, %NumberRule{} = rule, platform) do
+    case platform.classes
          |> Enum.filter(fn {prefix, _} -> String.starts_with?(e164, prefix) end)
          |> Enum.max_by(&String.length(elem(&1, 0)), fn -> nil end) do
       {_, class} -> class
-      nil -> if home?(digits, rule), do: "local", else: "international"
+      nil -> if home?(digits, rule), do: platform.home_class, else: platform.abroad_class
     end
   end
 

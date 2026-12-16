@@ -59,7 +59,7 @@ defmodule QPBX.Telephony.DialCheck do
   end
 
   defp routed(t, e164, rule, level, platform) do
-    class = Numbers.classify(e164, t.rule, platform.classes)
+    class = Numbers.classify(e164, t.rule, platform)
 
     with true <- Admission.class_allowed?(class, t.tenant.plan) || :class,
          %{} = route <- Numbers.select_route(e164, t.routes) do

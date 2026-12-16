@@ -294,8 +294,8 @@ company chose rings, every device but the calling extension's, showing "Emergenc
 <location>"; the answered leg dials the listen code with `qpbx_listen=emergency`, so it hears
 the call, waiting up to 20 s for the emergency service to answer,
 #59, through `ClickToCall.ring_legs/6`); otherwise the destination class must be in the plan's
-`allowed_destination_classes` (an empty list allows local, mobile and international, never
-premium, i.e. the high-cost prefixes), no fraud block for international or premium, the
+`allowed_destination_classes` (an empty list allows none; the classes are the platform's list,
+`Core.list_destination_classes/0`), no fraud block for a class marked `risky`, the
 outbound concurrent cap, the class's minutes per hour, day and month, the total outbound
 minutes per day and month. Admitted calls get `execute_on_answer='sched_hangup +N'` with
 the seconds the tightest cap has left. Refusals (`OUTGOING_CALL_BARRED`, 403; a full cap
@@ -307,10 +307,10 @@ carrier failover does not count twice.
 **Usage (`Usage`):** outbound talk time per tenant, class and hour (`call_usage`), recorded
 when a carrier call's bridge ends; day and month in the tenant's time zone.
 
-**Velocity (`Fraud`):** international and premium attempts per tenant in memory: more than
+**Velocity (`Fraud`):** attempts to `risky` classes per tenant in memory: more than
 `international_spike_calls` in 10 minutes, or one in the tenant's quiet hours, raises
 `FraudAlert` (audited, once per hour per rule) and, as the settings say, blocks the tenant's
-international and premium calls for `block_hours` (`fraud_blocks`). Lifting a block also
+calls to those classes for `block_hours` (`fraud_blocks`). Lifting a block also
 clears the attempts that caused it. Settings and blocks: Platform > Fraud protection.
 
 **Destinations (`Destinations`):** `route/5` sends a call to a `QPBX.Core.Destination`

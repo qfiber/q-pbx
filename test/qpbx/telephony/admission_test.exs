@@ -37,7 +37,7 @@ defmodule QPBX.Telephony.AdmissionTest do
   end
 
   describe "destination classes" do
-    test "the plan's classes; an empty list allows all but premium (the high-cost list)" do
+    test "the plan's classes; a new plan allows all but premium; none ticked, none allowed" do
       QPBX.Events.subscribe(LimitReached)
       s = snapshot(%{allowed_destination_classes: ["local"]})
       assert {:ok, nil} = Admission.admit_outbound(s, call("local"), "101")
@@ -50,6 +50,8 @@ defmodule QPBX.Telephony.AdmissionTest do
       s = snapshot(%{})
       assert {:ok, _} = Admission.admit_outbound(s, call("international", "+442079460000"), "101")
       assert {:reject, _} = Admission.admit_outbound(s, call("premium", "+972190000000"), "101")
+      s = snapshot(%{allowed_destination_classes: []})
+      assert {:reject, _} = Admission.admit_outbound(s, call("local"), "101")
       s = snapshot(%{allowed_destination_classes: ~w(local premium)})
       assert {:ok, _} = Admission.admit_outbound(s, call("premium"), "101")
     end

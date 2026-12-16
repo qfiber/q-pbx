@@ -26,7 +26,7 @@ a = {:system, "lab"}
 s = QPBX.Core.scope_for(u)
 for {n, name} <- [{"101", "Reception"}, {"102", "Dr. Cohen"}, {"103", "Billing"}, {"104", "Lab"}],
     do: {:ok, _} = QPBX.Core.create_extension(s, %{number: n, name: name}, a)
-{:ok, _} = QPBX.Core.apply_dial_preset(s, "mobiles_only", "tenant", nil, %{outside: "All outside numbers", mobiles: "Mobiles"}, a)
+{:ok, _} = QPBX.Core.apply_dial_preset(s, "no_abroad", "tenant", nil, %{abroad: "Calls abroad"}, a)
 [e101 | _] = exts = QPBX.Core.list_extensions(s)
 # A queue with Dana (101) and two more agents, one at lunch, one logged out.
 {:ok, _} = QPBX.Core.set_user_extension(s, u.id, e101.id, a)

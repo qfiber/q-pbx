@@ -1,10 +1,10 @@
 defmodule QPBX.Telephony.Fraud do
   @moduledoc """
-  Velocity rules. Every international (or premium) attempt is noted per tenant in memory; more
-  than `international_spike_calls` within 10 minutes is a spike, and an international call in
+  Velocity rules. Every attempt to a risky destination class (`QPBX.Core.DestinationClass`) is noted per tenant in memory; more
+  than `international_spike_calls` within 10 minutes is a spike, and such a call in
   the tenant's quiet hours is suspicious. Each raises a `FraudAlert` (audited) at most once
   per hour per tenant and rule, and, when the settings say so, blocks the tenant's
-  international and premium calls for `block_hours` (`fraud_blocks`; platform admins can lift
+  risky calls for `block_hours` (`fraud_blocks`; platform admins can lift
   it). Emergency calls are never affected.
   """
   use GenServer
@@ -54,7 +54,7 @@ defmodule QPBX.Telephony.Fraud do
   end
 
   defmodule Block do
-    @moduledoc "A tenant's international and premium calls blocked until `until`."
+    @moduledoc "A tenant's calls to risky classes blocked until `until`."
     use Ecto.Schema
 
     @primary_key {:id, :binary_id, autogenerate: true}
@@ -107,7 +107,7 @@ defmodule QPBX.Telephony.Fraud do
   ## Velocity
 
   @doc """
-  Notes an international or premium attempt and applies the rules. Returns `:ok`, or
+  Notes an attempt to a risky class and applies the rules. Returns `:ok`, or
   `{:blocked, reason}` when a rule just blocked the tenant.
   """
   def international_attempt(tenant_id, timezone, now \\ DateTime.utc_now()) do
@@ -126,7 +126,7 @@ defmodule QPBX.Telephony.Fraud do
         fire(
           tenant_id,
           "international_spike",
-          "#{count} international calls in 10 minutes",
+          "#{count} calls to costly destinations in 10 minutes",
           s.block_on_spike,
           s,
           now
@@ -136,7 +136,7 @@ defmodule QPBX.Telephony.Fraud do
         fire(
           tenant_id,
           "quiet_hours",
-          "international call at #{local_time(now, timezone)}",
+          "call to a costly destination at #{local_time(now, timezone)}",
           s.block_in_quiet_hours,
           s,
           now

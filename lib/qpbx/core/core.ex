@@ -10,6 +10,7 @@ defmodule QPBX.Core do
     deps: [QPBX.Repo, QPBX.Events],
     exports: [
       Countries,
+      DestinationClass,
       Plan,
       Tenant,
       AgentChange,
@@ -81,8 +82,14 @@ defmodule QPBX.Core do
   def get_plan!(id), do: Repo.get!(Plan, id)
   def change_plan(%Plan{} = plan \\ %Plan{}, attrs \\ %{}), do: Plan.changeset(plan, attrs)
 
+  @doc "An unsaved plan, allowing the destination classes new plans allow."
+  def new_plan do
+    classes = for %{in_new_plans: true, key: k} <- list_destination_classes(), do: k
+    %Plan{allowed_destination_classes: classes}
+  end
+
   def create_plan(attrs, actor),
-    do: save(:insert, Plan.changeset(%Plan{}, attrs), "plan.create", actor)
+    do: save(:insert, Plan.changeset(new_plan(), attrs), "plan.create", actor)
 
   @doc "Updates a plan; call control picks up the new limits of its tenants at once."
   def update_plan(%Plan{} = plan, attrs, actor) do
@@ -490,16 +497,22 @@ defmodule QPBX.Core do
 
   @doc """
   The limits in force for a tenant: the plan's limits with the tenant's overrides on top.
-  Returns a map of limit name (atom) to integer, or nil for unlimited.
+  Returns a map of limit name (atom; text for the minutes per destination class) to integer,
+  or nil for unlimited.
   """
   def effective_limits(%Tenant{} = tenant) do
     tenant = Repo.preload(tenant, :plan)
     overrides = Map.new(tenant.limit_overrides, fn {k, v} -> {to_limit(k), v} end)
-    tenant.plan |> Map.take(Plan.limits()) |> Map.merge(overrides)
+
+    tenant.plan
+    |> Map.take(Plan.limits())
+    |> Map.merge(tenant.plan.class_minutes)
+    |> Map.merge(overrides)
   end
 
   defp to_limit(k) when is_atom(k), do: k
-  defp to_limit(k), do: Enum.find(Plan.limits(), &(Atom.to_string(&1) == k))
+  # Minutes per destination class are named by text: the classes are data.
+  defp to_limit(k), do: Enum.find(Plan.limits(), k, &(Atom.to_string(&1) == k))
 
   @doc "Language codes the installation offers (config `:qpbx, :locales`)."
   def locales, do: Enum.map(Application.fetch_env!(:qpbx, :locales), & &1.code)
@@ -798,6 +811,24 @@ defmodule QPBX.Core do
   defdelegate change_number_rule(rule, attrs \\ %{}), to: Numbering, as: :change_rule
   defdelegate put_number_rule(scope, attrs, actor), to: Numbering, as: :put_rule
   defdelegate reset_number_rule(scope, actor), to: Numbering, as: :reset_rule
+  ## Kinds of numbers (QPBX.Core.DestinationClasses)
+
+  alias QPBX.Core.DestinationClasses
+  defdelegate list_destination_classes(), to: DestinationClasses, as: :list
+  defdelegate get_destination_class!(id), to: DestinationClasses, as: :get!
+
+  defdelegate change_destination_class(class \\ %QPBX.Core.DestinationClass{}, attrs \\ %{}),
+    to: DestinationClasses,
+    as: :change
+
+  defdelegate create_destination_class(scope, attrs, actor), to: DestinationClasses, as: :create
+
+  defdelegate update_destination_class(scope, class, attrs, actor),
+    to: DestinationClasses,
+    as: :update
+
+  defdelegate delete_destination_class(scope, class, actor), to: DestinationClasses, as: :delete
+
   defdelegate list_number_classes(), to: Numbering, as: :list_classes
   defdelegate change_number_class(attrs \\ %{}), to: Numbering, as: :change_class
   defdelegate create_number_class(scope, attrs, actor), to: Numbering, as: :create_class

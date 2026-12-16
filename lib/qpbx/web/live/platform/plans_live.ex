@@ -12,7 +12,13 @@ defmodule QPBX.Web.Platform.PlansLive do
   @impl true
   def mount(_params, _session, socket),
     do:
-      {:ok, assign(socket, page_title: gettext("Plans"), plans: Core.list_plans(), saved_id: nil)}
+      {:ok,
+       assign(socket,
+         page_title: gettext("Plans"),
+         plans: Core.list_plans(),
+         classes: Core.list_destination_classes(),
+         saved_id: nil
+       )}
 
   @impl true
   def handle_params(params, uri, socket), do: plan_params_for(socket, params, uri)
@@ -24,7 +30,7 @@ defmodule QPBX.Web.Platform.PlansLive do
     end
   end
 
-  defp plan_params_for(socket, _params, _uri), do: {:noreply, editing(socket, %Plan{})}
+  defp plan_params_for(socket, _params, _uri), do: {:noreply, editing(socket, Core.new_plan())}
 
   defp editing(socket, plan),
     do: assign(socket, plan: plan, form: to_form(Core.change_plan(plan)))
@@ -122,7 +128,7 @@ defmodule QPBX.Web.Platform.PlansLive do
         </:col>
         <:col :let={p} label={gettext("Destinations")}>
           <div class="flex flex-wrap gap-1">
-            <.chip :for={c <- p.allowed_destination_classes}>{class_label(c)}</.chip>
+            <.chip :for={c <- p.allowed_destination_classes}>{class_label(c, @classes)}</.chip>
           </div>
         </:col>
         <:col :let={p} label={gettext("Features")}>
@@ -170,7 +176,8 @@ defmodule QPBX.Web.Platform.PlansLive do
 
           <PlanFields.limits
             hint={gettext("Leave a limit empty for unlimited.")}
-            input={fn l -> %{field: @form[l]} end}
+            classes={@classes}
+            input={&limit_input(@form, &1)}
           />
 
           <.section
@@ -185,15 +192,16 @@ defmodule QPBX.Web.Platform.PlansLive do
                 </legend>
                 <input type="hidden" name="plan[allowed_destination_classes][]" value="" />
                 <label
-                  :for={c <- Plan.destination_classes()}
+                  :for={c <- @classes}
                   class="flex items-center gap-2 py-1 text-sm cursor-pointer"
                 >
                   <input
                     type="checkbox"
                     name="plan[allowed_destination_classes][]"
-                    value={c}
+                    value={c.key}
                     checked={
-                      c in (Ecto.Changeset.get_field(@form.source, :allowed_destination_classes) || [])
+                      c.key in (Ecto.Changeset.get_field(@form.source, :allowed_destination_classes) ||
+                                  [])
                     }
                     class="checkbox checkbox-sm checkbox-primary"
                   />
@@ -240,6 +248,24 @@ defmodule QPBX.Web.Platform.PlansLive do
   defp limit_value(nil), do: gettext("Unlimited")
   defp limit_value(n), do: n
 
+  # The minutes per destination class are one map on the plan.
+  defp limit_input(form, limit) when is_atom(limit), do: %{field: form[limit]}
+
+  defp limit_input(form, limit) do
+    %{
+      name: "plan[class_minutes][#{limit}]",
+      id: "plan_#{limit}",
+      value: (Ecto.Changeset.get_field(form.source, :class_minutes) || %{})[limit],
+      errors:
+        for(
+          {msg, opts} = e <- Keyword.get_values(form.errors, :class_minutes),
+          opts[:name] == limit,
+          msg != "",
+          do: translate_error(e)
+        )
+    }
+  end
+
   defp feature_on?(form, f) do
     features = Ecto.Changeset.get_field(form.source, :features) || %{}
     Enum.any?(features, fn {k, v} -> to_string(k) == f and v == true end)
@@ -268,6 +294,7 @@ defmodule QPBX.Web.Platform.PlansLive do
     params
     |> Map.update("usage_thresholds", nil, &(parse_percents(&1) || []))
     |> Map.update("allowed_destination_classes", [], &Enum.reject(&1, fn v -> v == "" end))
+    |> Map.update("class_minutes", %{}, &PlanFields.typed/1)
     |> Map.put("features", Map.new(Plan.features(), &{&1, params["feature_" <> &1] == "true"}))
   end
 
@@ -294,9 +321,8 @@ defmodule QPBX.Web.Platform.PlansLive do
   def limit_label(:max_concurrent_calls_per_extension),
     do: gettext("Max concurrent calls per extension")
 
-  def limit_label(limit) do
-    ["minutes", class, "per", period] = limit |> Atom.to_string() |> String.split("_")
-
+  @doc false
+  def minutes_label(class, period) do
     gettext("%{class} minutes per %{period}",
       class: class_label(class),
       period: period_label(period)
@@ -311,12 +337,6 @@ defmodule QPBX.Web.Platform.PlansLive do
   defp period_label("hour"), do: gettext("hour")
   defp period_label("day"), do: gettext("day")
   defp period_label("month"), do: gettext("month")
-
-  @doc false
-  def class_label("local"), do: gettext("Local")
-  def class_label("mobile"), do: gettext("Mobile")
-  def class_label("international"), do: gettext("International")
-  def class_label("premium"), do: gettext("Premium")
 
   defp feature_label("fax"), do: gettext("Fax")
   defp feature_label("crm"), do: gettext("CRM")

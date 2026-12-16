@@ -1957,6 +1957,19 @@ Open work is tracked on GitHub: issues, milestones and the project board
 - Done 2026-12-09: queues and conference rooms (#19), planned 2026-12-08 as milestone "Queues and conference
   rooms": conference rooms (#32 and #33 done), then queues run by Elixir (#34 queues, #35 agents, #36
   wallboard, #37 reports and #38 announcements done); paging and intercom (#39) done.
+- Destination classes are a list the platform edits (#70, 2026-12-16): Numbering, "Kinds of
+  numbers", and `/v1/destination-classes`. The four there were (local, mobile, international,
+  premium) are its starting content; each says whether fraud protection watches it, whether new
+  plans allow it, and which one a number matching no prefix is, at home and abroad. A plan's
+  minutes per class are one map (`class_minutes` in the API; the old `minutes_<class>_per_<period>`
+  fields are still accepted when written, and are no longer fields when read). A plan with nothing
+  ticked allowed local, mobile and international; the migration wrote those three into such plans
+  and nothing ticked now allows nothing. Numbering warns while there are no prefixes. "Only
+  <class>" dial presets for every class with prefixes at home.
+  Lab: `destination-classes.py` 9/9 (a class added, refused, allowed, counted, capped),
+  `phase2-admission.py` 21/21. Left in #70: special numbers set once per country when one platform
+  serves several (today in each company's own number format), and a server installed from nothing
+  in another country (checked so far by changing a running one).
 - No country built in (#70, first part, 2026-12-16): the platform's country, its ring tone and the
   new company form's time zone are settings (a country picker on Numbering, questions in the
   installer, `qpbx_country` and `qpbx_timezone`); the push gateway has no default address; the
@@ -1964,7 +1977,6 @@ Open work is tracked on GitHub: issues, milestones and the project board
   without their own number format used Israel's rules, not the platform's. Lab: `country.py`
   9/9 on an upgraded server (dialling, the ring tone heard, a company refused without a format); a
   new server set by `qpbx_country` is what CI's call tests start from.
-  Left in #70: the destination classes as an editable list.
 - No fixed settings (planned 2026-12-16, milestone "No fixed settings"): nothing about a country,
   a company or a preference stays fixed in code. A scan of the whole code found the cases:
   countries, numbers and destination classes (#70), and call behaviour (#71).

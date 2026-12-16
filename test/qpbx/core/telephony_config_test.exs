@@ -380,14 +380,23 @@ defmodule QPBX.Core.TelephonyConfigTest do
                  scope,
                  %{
                    name: "X",
-                   destination_class: "lunar",
+                   destination_class: "local",
                    prefixes: ["972"],
                    trunk_ids: [shared.id]
                  },
                  @actor
                )
 
-      assert errors_on(cs)[:destination_class] && errors_on(cs)[:prefixes]
+      assert errors_on(cs)[:prefixes]
+
+      assert {:error, cs} =
+               Core.create_route(
+                 scope,
+                 %{name: "X", destination_class: "lunar", trunk_ids: [shared.id]},
+                 @actor
+               )
+
+      assert errors_on(cs)[:destination_class]
 
       # A trunk in use cannot be deleted.
       assert {:error, cs} = Core.delete_trunk(p, shared, @actor)
@@ -441,7 +450,9 @@ defmodule QPBX.Core.TelephonyConfigTest do
       assert rule.country_code == nil
       assert Core.to_e164(p, "+442079460123") == {:ok, "+442079460123"}
       assert Core.to_e164(p, "02079460123") == :error
-      assert Numbers.classify("+442079460123", rule, []) == "international"
+
+      assert Numbers.classify("+442079460123", rule, Core.telephony_platform()) ==
+               "international"
 
       attrs = %{
         name: "First",

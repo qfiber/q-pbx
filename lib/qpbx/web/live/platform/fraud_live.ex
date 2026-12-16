@@ -1,7 +1,7 @@
 defmodule QPBX.Web.Platform.FraudLive do
   @moduledoc """
-  Platform admin: velocity rules (international spikes, quiet hours) and the tenants whose
-  international and premium calls they blocked, which can be lifted. Limits per plan (classes,
+  Platform admin: velocity rules (spikes of risky calls, quiet hours) and the tenants whose
+  risky calls they blocked, which can be lifted. Limits per plan (classes,
   concurrent calls, minutes) are on the plans page.
   """
   use QPBX.Web, :live_view
@@ -44,7 +44,7 @@ defmodule QPBX.Web.Platform.FraudLive do
         {gettext("Fraud protection")}
         <:subtitle>
           {gettext(
-            "Velocity rules for international and premium calls. A rule raises an alert, and can block the organization's international and premium calls. Emergency calls are never blocked."
+            "Rules for calls to the kinds of numbers marked for fraud protection (on the Numbering page). A rule raises an alert, and can block the organization's calls to them. Emergency calls are never blocked."
           )}
         </:subtitle>
       </.header>
@@ -57,7 +57,7 @@ defmodule QPBX.Web.Platform.FraudLive do
                 field={@form[:international_spike_calls]}
                 type="number"
                 min="1"
-                label={gettext("International calls in 10 minutes that count as a spike")}
+                label={gettext("Calls to marked kinds in 10 minutes that count as a spike")}
               />
               <.input
                 field={@form[:block_hours]}
@@ -92,7 +92,7 @@ defmodule QPBX.Web.Platform.FraudLive do
             <.input
               field={@form[:block_in_quiet_hours]}
               type="checkbox"
-              label={gettext("Block international calls in quiet hours")}
+              label={gettext("Block calls to marked kinds in quiet hours")}
             />
           </.section>
         </div>
@@ -134,7 +134,7 @@ defmodule QPBX.Web.Platform.FraudLive do
     """
   end
 
-  defp rule_label("international_spike"), do: gettext("International spike")
+  defp rule_label("international_spike"), do: gettext("Spike of costly calls")
   defp rule_label("quiet_hours"), do: gettext("Quiet hours")
   defp rule_label(other), do: other
 end

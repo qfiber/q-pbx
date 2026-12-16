@@ -393,6 +393,14 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
 - Countries (`QPBX.Core.Countries`): `number_format_of/1` (a country's calling code, prefixes and
   special numbers, a starting point to save), `ring_tone/1` (of a number rule: the country chosen
   in `ring_tone`, else its calling code's, else ITU-T's recommended tone).
+- Destination classes (`QPBX.Core.DestinationClasses`, platform): the kinds of numbers plans allow
+  and cap, a list the platform edits (local, mobile, international and premium to begin with):
+  `list_destination_classes/0` (cheap to costly), `get_destination_class!/1`,
+  `change_destination_class/2`, `create_destination_class/3`, `update_destination_class/4` (the key
+  is fixed; `home` or `abroad`, the class of numbers matching no prefix, moves from the other),
+  `delete_destination_class/3` (refused while a prefix, route or plan uses it; its minute limits
+  go). `risky` ones feed fraud protection, `in_new_plans` are in `new_plan/0`. `ConfigChanged` kinds
+  `number_classes` and `plans`.
 - Numbering: `number_rule/1` (tenant override, else the platform's; an empty one
   until the platform sets it, and `create_tenant/2` is refused until then; read outside a tenant
   scope, which cannot see the platform's row),
@@ -401,7 +409,7 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   (`Numbers.special?/2`) as local calls, so they are the platform's alone: a tenant's own
   rule keeps the platform's list (`number_rule/1`) and saving ignores the field; platform
   `list_number_classes/0`, `change_number_class/1`, `create_number_class/3`,
-  `delete_number_class/3` (high-cost prefixes are class `premium`), `list_emergency_routes/0`,
+  `delete_number_class/3` (a prefix's class is one of the platform's), `list_emergency_routes/0`,
   `change_emergency_route/1`, `create_emergency_route/3` (platform trunk only; a country code,
 the platform number rule's when not given: one platform serves several countries),
   `delete_emergency_route/3`; `emergency_callers/0` (each company's country and first number,

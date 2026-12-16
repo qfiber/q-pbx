@@ -47,7 +47,7 @@ defmodule QPBX.Web.DialRulesLiveTest do
       )
 
     {:ok, view, _} = live(conn, ~p"/app/dial-rules")
-    assert view |> element("#preset-mobiles_only") |> render_click() =~ "2 rules added"
+    assert view |> element("#preset-only_mobile") |> render_click() =~ "2 rules added"
 
     view |> form("#group-form", group: %{name: "Managers"}) |> render_submit()
     [g] = Core.list_dial_groups(s)

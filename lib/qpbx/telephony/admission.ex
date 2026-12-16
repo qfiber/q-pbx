@@ -5,11 +5,10 @@ defmodule QPBX.Telephony.Admission do
     * `admit_call/3` when a call starts: the tenant's total and inbound concurrent caps, and
       the calling extension's own cap;
     * `admit_outbound/3` before every bridge to a carrier: emergency numbers pass (logged);
-      otherwise the destination class must be allowed by the plan (premium, i.e. the
-      high-cost list, only when the plan names it; an empty list allows every class but
-      premium), no fraud block for international or premium, the outbound concurrent cap, the
+      otherwise the destination class must be allowed by the plan (none
+      ticked, none allowed), no fraud block for a risky class, the outbound concurrent cap, the
       class's minutes per hour, day and month and the total outbound minutes per day and
-      month; international and premium attempts feed the velocity rules (`Fraud`).
+      month; risky attempts feed the velocity rules (`Fraud`).
 
   A refusal is audited and announced (`LimitReached`). Concurrency is counted from live call
   processes (`QPBX.Telephony.Active`); a process leaving frees its slots.
@@ -18,11 +17,10 @@ defmodule QPBX.Telephony.Admission do
   alias QPBX.Core.Plan
   alias QPBX.Events
   alias QPBX.Events.LimitReached
-  alias QPBX.Telephony.{Fraud, Usage}
+  alias QPBX.Telephony.{Cache, Fraud, Usage}
 
   @active QPBX.Telephony.Active
   @actor {:system, "admission"}
-  @default_classes ~w(local mobile international)
 
   ## Concurrency
 
@@ -66,7 +64,7 @@ defmodule QPBX.Telephony.Admission do
 
   def admit_outbound(%{tenant: t, limits: limits}, %{class: class} = trunk_call, _from) do
     tid = t.id
-    risky? = class in ~w(international premium)
+    risky? = class in Cache.platform().risky_classes
 
     with :ok <- class_allowed(tid, class, t.plan),
          :ok <- not_blocked(tid, risky?),
@@ -90,13 +88,7 @@ defmodule QPBX.Telephony.Admission do
 
   @doc "Whether the plan allows calls to a destination class (no side effects)."
   def class_allowed?(class, plan) do
-    allowed =
-      case plan && plan.allowed_destination_classes do
-        list when is_list(list) and list != [] -> list
-        _ -> @default_classes
-      end
-
-    class in allowed
+    class in plan.allowed_destination_classes
   end
 
   defp not_blocked(tid, true),

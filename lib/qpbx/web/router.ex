@@ -128,6 +128,10 @@ defmodule QPBX.Web.Router do
     post "/numbers", NumberController, :create
     patch "/numbers/:id", NumberController, :update
     delete "/numbers/:id", NumberController, :delete
+    get "/destination-classes", DestinationClassController, :index
+    post "/destination-classes", DestinationClassController, :create
+    patch "/destination-classes/:id", DestinationClassController, :update
+    delete "/destination-classes/:id", DestinationClassController, :delete
     get "/number-classes", NumberingController, :classes
     post "/number-classes", NumberingController, :create_class
     delete "/number-classes/:id", NumberingController, :delete_class

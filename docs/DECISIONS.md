@@ -2,6 +2,19 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-16: Destination classes are data
+
+What: the kinds of numbers are rows the platform edits (`destination_classes`), not four words in
+the code. A class has a fixed key, a name, its place from cheap to costly, and flags: watched by
+fraud protection, allowed in new plans, used for numbers matching no prefix at home or abroad (one
+class each). A plan's minutes per class are one JSON map instead of twelve columns, with the same
+limit names, so companies' overrides and `limit.reached` events keep working. A plan allows exactly
+what is ticked.
+Why: a platform in another country, or with other prices, needs its own kinds (satellite, shared
+cost, special services), and a plan with nothing ticked quietly allowed three of them.
+Rejected: a table row per plan, class and period (three joins for a map read whole); renaming keys
+(prefixes, plans, overrides and recorded usage name a class by its key); deleting a class in use.
+
 ## 2026-12-16: No country is built in
 
 What: the platform picks its country (the installer's question, the inventory's `qpbx_country`, or
@@ -9,7 +22,7 @@ Numbering in the portal); until it does there is no number format and no company
 A list of countries (`QPBX.Core.Countries`: calling code and prefixes from libphonenumber, ring
 tones from FreeSWITCH) fills the form in and is never in force by itself. The ring tone follows
 the number format's country code and can be chosen per company. "Mobiles only" comes from the
-platform's mobile prefixes. The push gateway has no default address. A server already in use gets
+platform's mobile prefixes (since #70's second part: "only" any class with prefixes at home). The push gateway has no default address. A server already in use gets
 what it ran on stored as its own settings by the migration.
 Why: Israel's rules applied wherever nothing was set, and a missing setting looked like a working
 one: call control read the platform's rule inside the company's scope, where it is invisible, and

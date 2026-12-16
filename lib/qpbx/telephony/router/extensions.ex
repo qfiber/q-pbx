@@ -210,9 +210,8 @@ defmodule QPBX.Telephony.Router.Extensions do
 
   # shortcut: an outside follow-me number uses the first trunk of its route only (no failover
   # inside a simultaneous ring); chain them if a tenant needs it.
-  @risk ~w(local mobile international premium)
 
-  # Follow-me rings outside numbers too: admission checks the riskiest of them (nil: none).
+  # Follow-me rings outside numbers too: admission checks the costliest of them (nil: none).
   defp follow_me_meta(ext, %{tenant: t} = ctx),
     do:
       outside_meta(
@@ -225,26 +224,26 @@ defmodule QPBX.Telephony.Router.Extensions do
         ctx
       )
 
-  # Outside numbers rung at once (follow-me, a ring group): admission checks the riskiest.
+  # Outside numbers rung at once (follow-me, a ring group): admission checks the costliest.
   def outside_meta([], _ctx), do: nil
 
   def outside_meta(numbers, %{tenant: t} = ctx) do
     case Enum.filter(numbers, &(Router.allowed(&1, ctx) == :ok)) do
       [] -> nil
-      allowed -> riskiest(allowed, t, ctx)
+      allowed -> costliest(allowed, t, ctx)
     end
   end
 
-  defp riskiest(numbers, t, ctx) do
+  defp costliest(numbers, t, ctx) do
     numbers
     |> Enum.map(
       &%{
         e164: &1,
-        class: Numbers.classify(&1, t.rule, ctx.platform.classes),
+        class: Numbers.classify(&1, t.rule, ctx.platform),
         emergency: false
       }
     )
-    |> Enum.max_by(&Enum.find_index(@risk, fn c -> c == &1.class end))
+    |> Enum.max_by(&Enum.find_index(ctx.platform.class_order, fn c -> c == &1.class end))
   end
 
   defp follow_me_dial(ext, caller, %{tenant: t} = ctx) do
