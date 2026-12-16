@@ -3,7 +3,7 @@ defmodule QPBX.Web.Tenant.QueuesLive do
   Tenant admin: call queues. The list (`/app/queues`), a new one and one to edit on their own
   pages: name, the number phones dial, which agent is offered a call first, how long each offer
   rings, the longest wait, the rest after a call, the agents, and where a caller goes after the
-  longest wait. Callers wait
+  longest wait, and whether callers may ask to be called back. Callers wait
   with the queue's own hold music, else the company's (chosen on the Prompts page).
   """
   use QPBX.Web, :live_view
@@ -292,6 +292,76 @@ defmodule QPBX.Web.Tenant.QueuesLive do
             >
               <.icon name="hero-plus" class="size-4" /> {gettext("Add an agent")}
             </button>
+          </.section>
+
+          <.section
+            title={gettext("Call back")}
+            icon="hero-phone-arrow-up-right"
+            hint={
+              gettext(
+                "A caller may press a key, hang up and be called back when it is their turn. The call back goes out through your outbound routes, uses your plan's minutes and follows your dial rules."
+              )
+            }
+          >
+            <.input
+              field={@form[:callback_enabled]}
+              type="checkbox"
+              label={gettext("Callers may ask to be called back")}
+            />
+            <div
+              :if={Ecto.Changeset.get_field(@form.source, :callback_enabled)}
+              id="callback-settings"
+              class="grid sm:grid-cols-2 gap-x-4"
+            >
+              <.input
+                field={@form[:callback_after_seconds]}
+                type="number"
+                min="5"
+                max="3600"
+                label={gettext("Offered after waiting (seconds)")}
+              />
+              <.input
+                field={@form[:callback_key]}
+                type="select"
+                label={gettext("The key to press")}
+                options={Enum.map(0..9, &to_string/1)}
+              />
+              <.input
+                field={@form[:callback_ring_seconds]}
+                type="number"
+                min="10"
+                max="120"
+                label={gettext("The call back rings for (seconds)")}
+              />
+              <.input
+                field={@form[:callback_tries]}
+                type="number"
+                min="1"
+                max="10"
+                label={gettext("Tries, when nobody answers")}
+              />
+              <.input
+                field={@form[:callback_retry_minutes]}
+                type="number"
+                min="1"
+                max="1440"
+                label={gettext("Minutes between tries")}
+              />
+              <.input
+                field={@form[:callback_max_hours]}
+                type="number"
+                min="1"
+                max="168"
+                label={gettext("Given up after (hours)")}
+              />
+              <div class="sm:col-span-2">
+                <.input
+                  field={@form[:callback_other_number]}
+                  type="checkbox"
+                  label={gettext("The caller may type another number to be called on")}
+                />
+              </div>
+            </div>
           </.section>
 
           <.section title={gettext("After the longest wait")} icon="hero-arrow-uturn-right">

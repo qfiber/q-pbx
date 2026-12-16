@@ -40,7 +40,7 @@ defmodule QPBX.Web.Api.QueueController do
     do:
       op(
         "Queues",
-        "A queue now: the callers waiting and its agents' states (then follow queue.*, agent.* and call.* on the event stream)",
+        "A queue now: the callers waiting, those waiting to be called back and its agents' states (then follow queue.*, agent.* and call.* on the event stream)",
         "read",
         :tenant,
         response: %{
@@ -61,6 +61,20 @@ defmodule QPBX.Web.Api.QueueController do
                 }
               }
             },
+            callbacks:
+              objects(%{
+                id: %{type: "string", format: "uuid"},
+                number: %{type: "string", description: "called back on"},
+                since: %{
+                  type: "string",
+                  format: "date-time",
+                  description: "joined the queue: their place in it"
+                },
+                requested_at: %{type: "string", format: "date-time"},
+                tried: %{type: "integer"},
+                next_at: %{type: "string", format: "date-time", description: "not called before"},
+                calling: %{type: "boolean", description: "being called now"}
+              }),
             agents: %{
               type: "array",
               description: "in the queue's order",
@@ -78,7 +92,12 @@ defmodule QPBX.Web.Api.QueueController do
   @count %{type: "integer"}
   @seconds %{type: "integer", description: "seconds"}
   @average %{type: ["integer", "null"], description: "seconds; null without such calls"}
-  @counts %{answered: @count, abandoned: @count, overflow: @count}
+  @counts %{
+    answered: @count,
+    abandoned: @count,
+    overflow: @count,
+    callback_requested: %{type: "integer", description: "hung up to be called back"}
+  }
   @figures Map.merge(@counts, %{
              calls: @count,
              in_time: %{
@@ -87,7 +106,9 @@ defmodule QPBX.Web.Api.QueueController do
              },
              average_answer_seconds: @average,
              average_abandon_seconds: @average,
-             longest_wait_seconds: @seconds
+             longest_wait_seconds: @seconds,
+             callback_answered: %{type: "integer", description: "called back, with an agent"},
+             callback_failed: %{type: "integer", description: "callbacks given up"}
            })
 
   def operation(:report),

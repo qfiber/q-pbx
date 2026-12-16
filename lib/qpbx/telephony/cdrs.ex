@@ -127,7 +127,7 @@ defmodule QPBX.Telephony.Cdrs do
   # extension's call once its phone answers (the call process tags the caller then).
   defp leg(%{"qpbx_source" => "device", "qpbx_caller" => _}), do: "a"
   # A call placed for a company starts with the outside leg, answered or not.
-  defp leg(%{"qpbx_reach" => _}), do: "a"
+  defp leg(%{"qpbx_placed" => _}), do: "a"
   defp leg(%{"direction" => "outbound"}), do: "b"
   defp leg(_), do: "a"
 

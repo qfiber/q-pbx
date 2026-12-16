@@ -77,8 +77,8 @@ and rolls itself back if a health check fails.
 - Trunks by IP or registration, carrier failover, outbound routes, emergency routes
 - Recording per organization, route or extension, encrypted at rest; search, and retention per plan
 - Voicemail to email, message lights, busy lamps (BLF)
-- Call queues: position and expected wait announced, agents who log in, log out and pause, a live
-  page per queue, reports by queue and agent
+- Call queues: position and expected wait announced, callers called back in their
+  turn, agents who log in, log out and pause, a live page per queue, reports by queue and agent
 - Conference rooms with PINs, controlled and recorded live from the portal; paging and intercom
 - Voice prompts in English and Arabic
 - Grandstream GRP26xx desk phones set themselves up from the server: the account over TLS,

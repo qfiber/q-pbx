@@ -12,7 +12,7 @@ defmodule QPBX.Web.Chart do
 
   attr :series, :list,
     required: true,
-    doc: "bottom to top: `%{key, label, color}`, the colour 1 to 3"
+    doc: "bottom to top: `%{key, label, color}`, the colour 1 to 4"
 
   attr :rows, :list, required: true, doc: "left to right: a map with every series' key"
   attr :name, :any, required: true, doc: "function: a row's name (the hour, the day)"

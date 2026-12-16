@@ -2,6 +2,22 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-16: A queue callback keeps its place by when the caller first joined
+
+What: the callback is kept on the row of the caller's wait. While it waits, a process of its own
+stands in the queue, ordered by when the caller first joined; offered an agent, it keeps that one
+agent, calls the caller, and the answered call takes over place and agent. The caller confirms the
+number by key, only numbers the company could call itself are taken, and a callback is given up after
+a number of hours the queue sets.
+Why: one queue and one rule for who is next, so callers on the line and callbacks cannot pass each
+other, and a restart rebuilds the order from the database. The agent is kept first because a person
+called back must not wait again. The number check stops a caller from making the company dial what
+its own phones may not.
+Rejected: calling the caller first and looking for an agent after (they would wait a second time);
+a list of callbacks served apart from the queue (two orders to reconcile); asking the person who
+answers to press a key first, which would keep answering machines out (one more step for every
+caller; it can be added when companies meet them).
+
 ## 2026-12-16: A test call is a Reach call marked `test`
 
 What: "Test call" places an ordinary Reach call with `test: true`, in the portal and the API. Its

@@ -3,7 +3,7 @@ defmodule QPBX.Telephony.ESLTest do
   use Oban.Testing, repo: QPBX.Repo
   import QPBX.Fixtures
   alias QPBX.Core
-  alias QPBX.Telephony.{Admission, Cache, Call, EmergencyNotice, PushWake, Usage}
+  alias QPBX.Telephony.{Admission, Cache, Call, Callbacks, EmergencyNotice, PushWake, Usage}
   alias QPBX.Telephony.ESL.{Connection, Frame}
 
   @actor {:system, "test"}
@@ -322,6 +322,191 @@ defmodule QPBX.Telephony.ESLTest do
                {"answered", e103.id, [exts["102"].id], 10},
                {"abandoned", nil, [], nil},
                {"overflow", nil, [exts["102"].id], nil}
+             ]
+    end
+
+    test "a queue callback (#53): asked for while waiting, called back in turn, put through to the agent kept; not answered, given up",
+         %{fs: fs, tenant: tenant} do
+      %{scope: scope} = reach_fixture(tenant)
+      start_supervised!(QPBX.Telephony.Queues)
+      start_supervised!({Task.Supervisor, name: Callbacks.Turns})
+      QPBX.Events.subscribe(QPBX.Events.QueueEvent)
+      exts = Map.new(Core.list_extensions(scope), &{&1.number, &1})
+      e102 = exts["102"].id
+
+      {:ok, q} =
+        Core.create_queue(
+          scope,
+          %{
+            name: "Support",
+            number: "600",
+            members: [%{extension_id: e102}],
+            callback_enabled: true,
+            wrapup_seconds: 0,
+            callback_key: "5",
+            callback_other_number: true,
+            callback_tries: 1
+          },
+          @actor
+        )
+
+      did = Enum.find(Core.list_dids(scope), &(&1.number == "+97239990003"))
+      to_queue = %{destination_type: "queue", destination_id: q.id}
+      {:ok, _} = Core.set_did_destination(scope, did, to_queue, @actor)
+      {:ok, _} = Core.set_agent_status(scope, e102, %{status: "logged_out"}, @actor)
+      Cache.clear()
+      [%{id: trunk_id} | _] = Core.list_trunks(%Core.Scope{kind: :platform})
+
+      done = fn uuid, app_uuid, vars ->
+        event(
+          fs,
+          Map.merge(
+            %{
+              "Event-Name" => "CHANNEL_EXECUTE_COMPLETE",
+              "Unique-ID" => uuid,
+              "Application-UUID" => app_uuid
+            },
+            vars
+          )
+        )
+      end
+
+      hung_up = fn uuid ->
+        event(fs, %{
+          "Event-Name" => "CHANNEL_HANGUP_COMPLETE",
+          "Unique-ID" => uuid,
+          "Hangup-Cause" => "NORMAL_CLEARING"
+        })
+      end
+
+      broken = fn uuid ->
+        assert recv_command(fs, Process.delete(:fs_rest) || "") == "api uuid_break #{uuid} all"
+        send_frame(fs, "Content-Type: api/response\nContent-Length: 3\n\n+OK")
+      end
+
+      # Waits, is offered a callback, and asks for it on a number typed.
+      ask = fn uuid, typed ->
+        park(fs, uuid, %{
+          "variable_sip_h_X-QPBX-Source" => "trunk",
+          "variable_sip_h_X-QPBX-Trunk" => trunk_id,
+          "Caller-Destination-Number" => "+97239990003",
+          "Caller-Caller-ID-Number" => "0521234567"
+        })
+
+        assert %{event_uuid: id} = until_app(fs, uuid, "sleep")
+        done.(uuid, id, %{})
+        assert %{arg: "tone_stream://" <> _} = until_app(fs, uuid, "playback")
+        [{pid, _}] = Registry.lookup(QPBX.Telephony.Registry, uuid)
+
+        # Before it is offered the key does nothing.
+        event(fs, %{"Event-Name" => "DTMF", "Unique-ID" => uuid, "DTMF-Digit" => "5"})
+        send(pid, :queue_callback)
+        broken.(uuid)
+        assert %{app: "playback", arg: offer} = recv_sendmsg(fs, uuid)
+        assert offer =~ "ivr-callback_offer.wav!digits/5.wav"
+
+        event(fs, %{"Event-Name" => "DTMF", "Unique-ID" => uuid, "DTMF-Digit" => "5"})
+        broken.(uuid)
+        assert %{app: "play_and_get_digits", arg: said, event_uuid: id} = recv_sendmsg(fs, uuid)
+        # Their own number, read back.
+        assert said =~ "callback_number.wav!digits/0.wav!digits/5.wav!digits/2.wav!digits/1.wav"
+        assert said =~ "callback_confirm.wav!ivr/ivr-callback_other.wav"
+        done.(uuid, id, %{"variable_qpbx_callback_key" => "2"})
+
+        # One the company may not call is refused, and asked again.
+        assert %{app: "play_and_get_digits", event_uuid: id} = recv_sendmsg(fs, uuid)
+        done.(uuid, id, %{"variable_qpbx_callback_number" => "0015551234567"})
+        assert %{app: "playback", arg: "ivr/ivr-callback_refused.wav"} = recv_sendmsg(fs, uuid)
+        assert %{app: "play_and_get_digits", event_uuid: id} = recv_sendmsg(fs, uuid)
+        done.(uuid, id, %{"variable_qpbx_callback_number" => typed})
+        assert %{app: "play_and_get_digits", event_uuid: id} = recv_sendmsg(fs, uuid)
+        done.(uuid, id, %{"variable_qpbx_callback_key" => "1"})
+        assert %{arg: "ivr/ivr-callback_done.wav"} = until_app(fs, uuid, "playback")
+        assert %{app: "hangup"} = recv_sendmsg(fs, uuid)
+        hung_up.(uuid)
+      end
+
+      u1 = Ecto.UUID.generate()
+      ask.(u1, "0541112233")
+
+      assert_receive {:event,
+                      %{
+                        type: "callback_requested",
+                        call_id: ^u1,
+                        callback_number: "+972541112233"
+                      }}
+
+      refute_receive {:event, %{type: "abandoned"}}, 100
+
+      # No agent: it waits, with a place in the queue.
+      Callbacks.Scheduler.tick()
+
+      wait_until(fn -> QPBX.Telephony.Queues.status(q.id).waiting == 1 end)
+      assert %{waiting: 0, callbacks: [live]} = QPBX.Telephony.queue_live(scope, q.id)
+      assert %{number: "+972541112233", tried: 0, calling: false} = live
+
+      {:ok, _} = Core.set_agent_status(scope, e102, %{status: "available"}, @actor)
+      Cache.clear()
+      send(QPBX.Telephony.Queues, :tick)
+      {cmd, uuid} = reach_try(fs)
+      assert cmd =~ "sofia/qpbx/+972541112233@192.0.2.91" and cmd =~ "originate_timeout=30"
+      assert cmd =~ "qpbx_note='Queue callback',"
+      # The number they had called.
+      assert cmd =~ "origination_caller_id_number=+97239990003"
+      assert %{callbacks: [%{calling: true, tried: 1}]} = QPBX.Telephony.queue_live(scope, q.id)
+
+      park(fs, uuid, reach_vars(cmd))
+      reach_result(fs, cmd, "+OK #{uuid}")
+      %{event_uuid: id} = until_app(fs, uuid, "playback")
+      assert %{waiting: 1, callbacks: []} = QPBX.Telephony.queue_live(scope, q.id)
+      done.(uuid, id, %{})
+      # The words over, the agent kept for them rings.
+      assert %{app: "playback", arg: "tone_stream://" <> _} = recv_sendmsg(fs, uuid)
+      broken.(uuid)
+      assert %{arg: dial} = until_app(fs, uuid, "bridge")
+      assert dial =~ "102-desk@" and dial =~ "0541112233"
+
+      event(fs, %{
+        "Event-Name" => "CHANNEL_BRIDGE",
+        "Unique-ID" => uuid,
+        "Other-Leg-Unique-ID" => "agent-leg"
+      })
+
+      assert recv_command(fs, Process.delete(:fs_rest) || "") =~ "uuid_getvar agent-leg"
+      send_frame(fs, "Content-Type: api/response\nContent-Length: 3\n\n102")
+
+      assert_receive {:event,
+                      %{type: "callback_answered", call_id: ^uuid, agent_extension_id: ^e102}}
+
+      hung_up.(uuid)
+      wait_until(fn -> Registry.lookup(QPBX.Telephony.Registry, uuid) == [] end)
+
+      # The next one is not answered: one try only, so it is given up.
+      {:ok, _} = Core.set_agent_status(scope, e102, %{status: "logged_out"}, @actor)
+      Cache.clear()
+      u2 = Ecto.UUID.generate()
+      ask.(u2, "0541112233")
+      assert_receive {:event, %{type: "callback_requested", call_id: ^u2}}
+      {:ok, _} = Core.set_agent_status(scope, e102, %{status: "available"}, @actor)
+      Cache.clear()
+      Callbacks.Scheduler.tick()
+      {cmd, _} = reach_try(fs)
+      reach_result(fs, cmd, "-ERR NO_ANSWER")
+
+      assert_receive {:event, %{type: "callback_failed", reason: "no_answer", call_id: ^u2}},
+                     2_000
+
+      rows =
+        QPBX.Repo.all(
+          from c in QPBX.Telephony.QueueCall,
+            where: c.queue_id == ^q.id,
+            order_by: c.joined_at,
+            select: {c.outcome, c.callback_status, c.agent_extension_id, c.callback_tried}
+        )
+
+      assert rows == [
+               {"callback_requested", "answered", e102, 1},
+               {"callback_requested", "failed", nil, 1}
              ]
     end
 

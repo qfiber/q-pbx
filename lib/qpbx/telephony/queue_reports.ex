@@ -1,7 +1,7 @@
 defmodule QPBX.Telephony.QueueReports do
   @moduledoc """
   Reports on a tenant's call queues over a range of days: per queue (calls, answered in time,
-  abandoned, waits), by day and by hour of the day, and per agent (calls taken, talk and rest
+  abandoned, waits, callbacks asked for and how they ended), by day and by hour of the day, and per agent (calls taken, talk and rest
   time, missed, pauses). From `queue_calls`; an agent's talk time is its leg's in the call
   records (`cdrs`), so the two agree, also after the agent transfers the caller; a call still in
   progress has none yet. A call belongs to the day it joined the queue, in the tenant's time zone.
@@ -12,8 +12,9 @@ defmodule QPBX.Telephony.QueueReports do
   alias QPBX.Repo
   alias QPBX.Telephony.{Cdr, QueueCall, ReportRange}
 
-  @outcomes ~w(answered abandoned overflow)a
-  @counts ~w(calls answered in_time abandoned overflow answer_wait abandon_wait)a
+  @outcomes ~w(answered abandoned overflow callback_requested)a
+  @callbacks ~w(callback_requested callback_answered callback_failed)a
+  @counts ~w(calls answered in_time abandoned overflow answer_wait abandon_wait)a ++ @callbacks
 
   @doc """
   `filters`: `from` and `to` (`ReportRange.parse/2`) and `queue_id`.
@@ -92,7 +93,11 @@ defmodule QPBX.Telephony.QueueReports do
         overflow: filter(count(), c.outcome == "overflow"),
         answer_wait: coalesce(filter(sum(waited(c)), c.outcome == "answered"), 0.0),
         abandon_wait: coalesce(filter(sum(waited(c)), c.outcome == "abandoned"), 0.0),
-        longest_wait: max(waited(c))
+        # On the line: not until they are called back.
+        longest_wait: filter(max(waited(c)), c.outcome != "callback_requested"),
+        callback_requested: filter(count(), c.outcome == "callback_requested"),
+        callback_answered: filter(count(), c.callback_status == "answered"),
+        callback_failed: filter(count(), c.callback_status == "failed")
       },
       select_merge:
         ^%{in_time: dynamic([c], filter(count(), c.outcome == "answered" and ^in_time))}
@@ -121,7 +126,9 @@ defmodule QPBX.Telephony.QueueReports do
     leg =
       from r in Cdr,
         where:
-          r.call_uuid == parent_as(:call).call_uuid and r.tenant_id == parent_as(:call).tenant_id and
+          r.call_uuid ==
+            coalesce(parent_as(:call).callback_call_uuid, parent_as(:call).call_uuid) and
+            r.tenant_id == parent_as(:call).tenant_id and
             r.leg == "b" and r.disposition == "answered" and
             fragment(
               "abs(extract(epoch from ? - ?)) < 10",
@@ -137,7 +144,8 @@ defmodule QPBX.Telephony.QueueReports do
       as: :call,
       left_lateral_join: l in subquery(leg),
       on: true,
-      where: c.outcome == "answered" and not is_nil(c.agent_extension_id),
+      where: c.outcome == "answered" or c.callback_status == "answered",
+      where: not is_nil(c.agent_extension_id),
       group_by: c.agent_extension_id,
       select:
         {c.agent_extension_id,
@@ -187,16 +195,16 @@ defmodule QPBX.Telephony.QueueReports do
   defp sum(rows) do
     @counts
     |> Map.new(fn key -> {key, rows |> Enum.map(& &1[key]) |> Enum.sum()} end)
-    |> Map.put(:longest_wait, rows |> Enum.map(& &1.longest_wait) |> Enum.max(fn -> 0 end))
+    |> Map.put(:longest_wait, rows |> Enum.map(&(&1.longest_wait || 0)) |> Enum.max(fn -> 0 end))
   end
 
   defp averages(row) do
     row
-    |> Map.take(~w(calls answered in_time abandoned overflow)a)
+    |> Map.take(~w(calls answered in_time abandoned overflow)a ++ @callbacks)
     |> Map.merge(%{
       average_answer_seconds: average(row.answer_wait, row.answered),
       average_abandon_seconds: average(row.abandon_wait, row.abandoned),
-      longest_wait_seconds: round(row.longest_wait)
+      longest_wait_seconds: round(row.longest_wait || 0)
     })
   end
 

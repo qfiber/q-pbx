@@ -3,6 +3,7 @@ defmodule QPBX.Web.QueuesLiveTest do
   use QPBX.Web.ConnCase, async: true
   import Phoenix.LiveViewTest
   alias QPBX.Core
+  alias QPBX.Telephony.Callbacks
 
   setup :sign_in_tenant_admin
 
@@ -51,6 +52,48 @@ defmodule QPBX.Web.QueuesLiveTest do
     {:ok, view, _} = live(conn, ~p"/app/queues")
     assert view |> element("#delete-#{q.id}") |> render_click() =~ "Support removed."
     assert Core.list_queues(s) == []
+  end
+
+  test "callbacks: switched on, their settings, who waits for one on the live page", %{
+    conn: conn,
+    scope: s
+  } do
+    start_supervised!(QPBX.Telephony.Queues)
+    {:ok, view, _} = live(conn, ~p"/app/queues/new")
+    refute has_element?(view, "#callback-settings")
+    on = %{"name" => "Support", "callback_enabled" => "true"}
+    render_change(view, "validate", %{"queue" => on})
+    assert has_element?(view, "#callback-settings")
+    params = Map.merge(on, %{"callback_key" => "7", "callback_tries" => "20"})
+
+    assert view |> form("#queue-form", %{"queue" => params}) |> render_submit() =~
+             "must be less than or equal to 10"
+
+    params = %{params | "callback_tries" => "2"}
+    view |> form("#queue-form", %{"queue" => params}) |> render_submit()
+
+    assert [%{callback_enabled: true, callback_key: "7", callback_tries: 2} = q] =
+             Core.list_queues(s)
+
+    {:ok, view, _} = live(conn, ~p"/app/queues/#{q.id}/live")
+    assert has_element?(view, "#no-callbacks")
+
+    wait = %{
+      tenant_id: s.tenant_id,
+      queue_id: q.id,
+      call_uuid: Ecto.UUID.generate(),
+      joined_at: DateTime.utc_now()
+    }
+
+    {:ok, c} = Callbacks.request(q, wait, "+972541112233", nil)
+    # Asked for again: the first one keeps its place, and is the only one.
+    again = %{wait | call_uuid: Ecto.UUID.generate()}
+    {:ok, _} = Callbacks.request(q, again, "+972541112233", nil)
+    Callbacks.dialling(c.id)
+    send(view.pid, :tick)
+    assert view |> element("#callback-#{c.id}") |> render() =~ "+972541112233"
+    assert view |> element("#callbacks") |> render() =~ "Not answered 1 of 2 times"
+    assert [_] = Callbacks.list(s.tenant_id, q.id)
   end
 
   test "my extension: my own status only", %{conn: conn, scope: s, admin: me} do

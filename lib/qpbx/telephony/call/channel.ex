@@ -11,6 +11,7 @@ defmodule QPBX.Telephony.Call.Channel do
   alias QPBX.Telephony.Call.{Events, FaxCall, Reach, Recorder, Trail}
 
   alias QPBX.Telephony.{
+    CallbackFlow,
     Calls,
     ConferenceFlow,
     IvrFlow,
@@ -116,6 +117,15 @@ defmodule QPBX.Telephony.Call.Channel do
       do: {:noreply, QueueFlow.completed(e, %{s | pending: nil})},
       else: {:noreply, s}
   end
+
+  # A key pressed while waiting in a queue: it may ask to be called back (#53).
+  def handle({:event, "DTMF", e}, %{queue: %{agent: nil}} = s),
+    do: {:noreply, CallbackFlow.key(e["DTMF-Digit"], s)}
+
+  def handle(:queue_callback, %{queue: %{agent: nil}} = s),
+    do: {:noreply, CallbackFlow.open(s)}
+
+  def handle(:queue_callback, s), do: {:noreply, s}
 
   def handle({:queue_offer, agents}, s), do: {:noreply, QueueFlow.offer(agents, s)}
   def handle(:queue_timeout, %{queue: %{}} = s), do: {:noreply, QueueFlow.timeout(s)}

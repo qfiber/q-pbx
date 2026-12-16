@@ -1,7 +1,7 @@
 defmodule QPBX.Web.Tenant.QueueLive do
   @moduledoc """
   Tenant admin: one queue now (`/app/queues/:id/live`, the wallboard): callers waiting, the
-  longest wait, agents by state, each caller and each agent, whose status can be changed here
+  longest wait, callers waiting to be called back, agents by state, each caller and each agent, whose status can be changed here
   (`AgentStatus`). Read again every second, the same as `GET /v1/queues/:id/live`.
   """
   use QPBX.Web, :live_view
@@ -100,6 +100,38 @@ defmodule QPBX.Web.Tenant.QueueLive do
             <span class="text-muted tabular-nums">{n}</span>
             <span class="font-semibold" dir="ltr">{c.caller || "—"}</span>
             <.chip :if={c.ringing} tone={:accent}>{gettext("Ringing an agent")}</.chip>
+            <span class="grow"></span>
+            <span class="tabular-nums" dir="ltr">
+              {duration(max(DateTime.diff(@now, c.since), 0))}
+            </span>
+          </li>
+        </ol>
+      </.section>
+
+      <.section
+        :if={@queue.callback_enabled or @live.callbacks != []}
+        title={gettext("To be called back")}
+        icon="hero-phone-arrow-up-right"
+        hint={gettext("They hung up and keep their place in the queue.")}
+      >
+        <p :if={@live.callbacks == []} id="no-callbacks" class="text-sm text-muted">
+          {gettext("Nobody is waiting to be called back.")}
+        </p>
+        <ol id="callbacks" class="divide-y divide-base-300">
+          <li
+            :for={c <- @live.callbacks}
+            id={"callback-#{c.id}"}
+            class="py-2 flex flex-wrap items-center gap-x-3 gap-y-1"
+          >
+            <span class="font-semibold" dir="ltr">{c.number}</span>
+            <.chip :if={c.calling} tone={:accent}>{gettext("Being called")}</.chip>
+            <.chip :if={!c.calling and c.tried > 0} tone={:plain}>
+              {gettext("Not answered %{n} of %{of} times, again at %{time}",
+                n: c.tried,
+                of: @queue.callback_tries,
+                time: local_time(c.next_at, @current_account.tenant.timezone, "%H:%M")
+              )}
+            </.chip>
             <span class="grow"></span>
             <span class="tabular-nums" dir="ltr">
               {duration(max(DateTime.diff(@now, c.since), 0))}

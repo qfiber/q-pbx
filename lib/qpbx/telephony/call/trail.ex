@@ -10,7 +10,8 @@ defmodule QPBX.Telephony.Call.Trail do
     * `number` (`number`), `incoming_rule` (`name`), `time_condition` (`id`, `name`, `result`
       open or closed), `ring_group`, `queue`, `ivr`, `announcement`, `conference`,
       `voice_agent` (`id`, `name`), `fax` (`id`)
-    * `ivr_key` (`key`, nil: nothing pressed; `result` ok or invalid), `queue_overflow` (`name`)
+    * `ivr_key` (`key`, nil: nothing pressed; `result` ok or invalid), `queue_overflow` (`name`),
+      `queue_callback` (`name`, `number`: hung up to be called back on it)
     * `unavailable` (`number`, `reason` dnd or on_call), `forward` (`number`, `to`, `reason`
       always, busy or no_answer)
     * `ring`: `numbers` rung at once, `trunk` (a carrier's name), `result` answered, busy,

@@ -15,6 +15,12 @@ defmodule QPBX.Core.Queue do
   reports (`QPBX.Telephony.QueueReports`). A waiting caller hears their position and estimated
   wait every `announce_seconds` (nil: never). `number` (optional) makes the queue callable from
   phones like an extension.
+
+  With `callback_enabled` (#53) a caller who has waited `callback_after_seconds` may press
+  `callback_key`, hang up and be called back in their turn (`QPBX.Telephony.Callbacks`), on
+  another number than their own when `callback_other_number`. The call back rings
+  `callback_ring_seconds`, is tried `callback_tries` times with `callback_retry_minutes` between,
+  and is given up `callback_max_hours` after it was asked for.
   """
   use Ecto.Schema
   import Ecto.Changeset
@@ -49,6 +55,14 @@ defmodule QPBX.Core.Queue do
     field :wrapup_seconds, :integer, default: 10
     field :target_seconds, :integer, default: 20
     field :announce_seconds, :integer
+    field :callback_enabled, :boolean, default: false
+    field :callback_after_seconds, :integer, default: 60
+    field :callback_key, :string, default: "1"
+    field :callback_other_number, :boolean, default: false
+    field :callback_ring_seconds, :integer, default: 30
+    field :callback_tries, :integer, default: 3
+    field :callback_retry_minutes, :integer, default: 5
+    field :callback_max_hours, :integer, default: 24
     field :overflow_type, :string
     field :overflow_id, :binary_id
     field :overflow_number, :string
@@ -56,6 +70,17 @@ defmodule QPBX.Core.Queue do
     field :hold_prompt_id, :binary_id
     timestamps(type: :utc_datetime)
   end
+
+  # How each callback number is bounded.
+  @callback_ranges [
+    callback_after_seconds: 5..3600,
+    callback_ring_seconds: 10..120,
+    callback_tries: 1..10,
+    callback_retry_minutes: 1..1440,
+    callback_max_hours: 1..168
+  ]
+  @callback_fields [:callback_enabled, :callback_key, :callback_other_number] ++
+                     Keyword.keys(@callback_ranges)
 
   def strategies, do: @strategies
 
@@ -83,6 +108,7 @@ defmodule QPBX.Core.Queue do
         :overflow_type,
         :overflow_id,
         :overflow_number
+        | @callback_fields
       ],
       empty_values: [""]
     )
@@ -105,6 +131,7 @@ defmodule QPBX.Core.Queue do
       greater_than_or_equal_to: 20,
       less_than_or_equal_to: 600
     )
+    |> validate_callback()
     |> validate_change(:members, fn :members, members ->
       ids = for %{changes: %{extension_id: id}} <- members, do: id
       if length(ids) == length(Enum.uniq(ids)), do: [], else: [members: "has an agent twice"]
@@ -117,5 +144,13 @@ defmodule QPBX.Core.Queue do
     )
     |> unique_constraint(:name, name: :queues_tenant_id_name_index)
     |> unique_constraint(:number, name: :queues_tenant_id_number_index)
+  end
+
+  defp validate_callback(cs) do
+    cs = cs |> validate_required(@callback_fields) |> validate_format(:callback_key, ~r/\A\d\z/)
+
+    Enum.reduce(@callback_ranges, cs, fn {field, min..max//_}, cs ->
+      validate_number(cs, field, greater_than_or_equal_to: min, less_than_or_equal_to: max)
+    end)
   end
 end

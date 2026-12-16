@@ -59,7 +59,7 @@ def record_waiting(n):
     return app(f'''
 q = QPBX.Core.get_queue!(QPBX.Core.scope_for(QPBX.Core.get_user("{S["admin"]}")), "{S["queue"]}")
 ids = Enum.reduce_while(1..600, [], fn _, ids ->
-  {{callers, _}} = QPBX.Telephony.Queues.live(q, q.tenant_id)
+  {{callers, _, _}} = QPBX.Telephony.Queues.live(q, q.tenant_id)
   new = for(c <- callers, do: c.call_id) -- ids
   for id <- new, do: QPBX.Telephony.ESL.Connection.api(id, "uuid_record #{{id}} start {TMP}/qn-#{{id}}.wav")
   ids = ids ++ new

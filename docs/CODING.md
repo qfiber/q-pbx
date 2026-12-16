@@ -109,7 +109,7 @@ here in the same change.
 | Steps several pages share (setup link sent, an empty field as none) | `QPBX.Web.LiveHelpers` (imported in every LiveView): `setup_link_sent/3`, `blank_to_nil/1`; devices online after a registration event: `online_after/2` |
 | Audit log table | `AuditTable.audit_table/1` |
 | A report page: the days with 7, 30 and 90 day buttons, by day (or week) and hour, CSV button | `QPBX.Web.ReportParts`; the file: `QPBX.Web.CSV.send_report/3` |
-| Stacked columns over time, with the numbers on hover and as a table | `QPBX.Web.Chart.columns/1` (series colours `--chart-1..3` in `app.css`) |
+| Stacked columns over time, with the numbers on hover and as a table | `QPBX.Web.Chart.columns/1` (series colours `--chart-1..4` in `app.css`) |
 | A CSV row (quoting, spreadsheet formulas) | `QPBX.Web.CSV.line/1` |
 | Dashboard tiles and meters | `Dashboard` (`stat`, `meter`, `panel`) |
 | Typed phone numbers to E.164, comma lists | `QPBX.Web.NumberInput.normalize/3`, `split/1` |
@@ -148,6 +148,7 @@ here in the same change.
 | In call control: the ring tone a caller hears | `Telephony.Call.Steps.ring_tone/1` (the company's, from its number rule) |
 | A destination class's name in the portal | `UI.class_label/2`; the list: `Core.list_destination_classes/0` |
 | A country's calling code, prefixes and ring tone | `Core.Countries` |
+| A call the system places to an outside number (or an extension), through the company's routes and limits; whether it may call one | `Telephony.Placed.dial/1`, `callable?/2`, `emergency?/2` |
 | In call control: digits asked with a prompt | `Telephony.Answer.collect/4` |
 | In call control: something said to the caller (a prompt, a number, a date), in the company's language | `Telephony.Voice`: an English prompt's path, `{:number, n}`, `{:received, at, zone}`, `{:clock, h, m}`; sent through `Call.Steps.flow/2` or `say/2`, which translate |
 | A destination is valid and the tenant's | `Core.Destination.validate/3` |

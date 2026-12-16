@@ -172,13 +172,14 @@ defmodule QPBX.Telephony do
 
   @doc """
   One of the tenant's queues now (the wallboard): `waiting`, `longest_wait_seconds` (0 with none
-  waiting), `callers` in their order (`%{call_id, caller, since, ringing}`) and `agents`
-  (`QPBX.Core.list_agents/1`, each with its `state`: `queue_agent_states/0`), in the queue's
-  order. Raises when the queue is not the tenant's.
+  waiting), `callers` in their order (`%{call_id, caller, since, ringing}`), `callbacks` waiting
+  (#53: `%{id, number, since, requested_at, tried, next_at, calling}`, by when their caller joined)
+  and `agents` (`QPBX.Core.list_agents/1`, each with its `state`: `queue_agent_states/0`), in the
+  queue's order. Raises when the queue is not the tenant's.
   """
   def queue_live(%QPBX.Core.Scope{kind: :tenant, tenant_id: tid} = scope, id) do
     queue = QPBX.Core.get_queue!(scope, id)
-    {callers, states} = Leader.run(QPBX.Telephony.Queues, :live, [queue, tid])
+    {callers, calling, states} = Leader.run(QPBX.Telephony.Queues, :live, [queue, tid])
     agents = Map.new(QPBX.Core.list_agents(scope), &{&1.id, &1})
     now = DateTime.utc_now()
 
@@ -186,7 +187,8 @@ defmodule QPBX.Telephony do
       waiting: length(callers),
       longest_wait_seconds:
         callers |> Enum.map(&max(DateTime.diff(now, &1.since), 0)) |> Enum.max(fn -> 0 end),
-      callers: callers,
+      callers: Enum.map(callers, &Map.delete(&1, :callback)),
+      callbacks: callbacks(tid, id, MapSet.new(callers, & &1.callback), calling),
       agents:
         for(
           %{extension_id: ext_id} <- queue.members,
@@ -194,6 +196,21 @@ defmodule QPBX.Telephony do
           do: Map.put(agent, :state, states[ext_id])
         )
     }
+  end
+
+  # `on_line`: those already called back and waiting for the agent are callers again.
+  defp callbacks(tid, queue_id, on_line, calling) do
+    for c <- QPBX.Telephony.Callbacks.list(tid, queue_id), c.id not in on_line do
+      %{
+        id: c.id,
+        number: c.callback_number,
+        since: c.joined_at,
+        requested_at: c.callback_requested_at,
+        tried: c.callback_tried,
+        next_at: c.callback_next_at,
+        calling: c.id in calling
+      }
+    end
   end
 
   @doc "The queues' and agents' figures over a range of days (`QPBX.Telephony.QueueReports`)."
@@ -398,6 +415,8 @@ defmodule QPBX.Telephony do
             {QPBX.Telephony.LeaderQueue, {:reach, QPBX.Telephony.ReachPlacer.dialling()}},
             QPBX.Telephony.ReachPlacer,
             QPBX.Telephony.Queues,
+            {Task.Supervisor, name: QPBX.Telephony.Callbacks.Turns},
+            QPBX.Telephony.Callbacks.Scheduler,
             QPBX.Telephony.Wakeups.Scheduler
           ],
       else: []

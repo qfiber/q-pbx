@@ -1,10 +1,11 @@
 defmodule QPBX.Telephony.Call.Reach do
   @moduledoc """
-  A call placed for a company (`QPBX.Telephony.ReachDial`) once answered, for the call process:
-  the menu it gets, its steps told to `QPBX.Reach`, and what the outside leg costs: that leg is
-  the call itself here, not one it dials, so its minutes, outbound slot and time cap are kept in
-  `call.reach` (`%{id, ivr_id, prompt_id, from, class, left, since}`; no `class`: a test call to an
-  extension, which costs nothing outside). Every function leaves a call
+  A call placed for a company (`QPBX.Telephony.Placed`) once answered, for the call process: a
+  Reach call (the menu it gets, its steps told to `QPBX.Reach`) or a queue callback (#53: the queue
+  it goes to), and what the outside leg costs: that leg is the call itself here, not one it dials,
+  so its minutes, outbound slot and time cap are kept in `call.reach` (`%{id, ivr_id, prompt_id,
+  callback, queue_id, from, class, left, since}`; `id`: the Reach call's, nil for a callback; no
+  `class`: a call to an extension, which costs nothing outside). Every function leaves a call
   of another kind as it is.
   """
   require Logger
@@ -13,9 +14,11 @@ defmodule QPBX.Telephony.Call.Reach do
   alias QPBX.Telephony.Router.Carrier
 
   @doc "From the channel's variables (no SIP request can set a qpbx_* one); nil for another call."
-  def from_event(%{"variable_qpbx_reach" => id} = e) do
+  def from_event(%{"variable_qpbx_placed" => _} = e) do
     %{
-      id: id,
+      id: e["variable_qpbx_reach"],
+      callback: e["variable_qpbx_callback"],
+      queue_id: e["variable_qpbx_callback_queue"],
       ivr_id: e["variable_qpbx_reach_ivr"],
       prompt_id: e["variable_qpbx_reach_prompt"],
       from: e["variable_qpbx_caller"],
@@ -39,7 +42,16 @@ defmodule QPBX.Telephony.Call.Reach do
   defp left(nil), do: nil
   defp left(v), do: String.to_integer(v)
 
-  @doc "The menu, the person who answered as its caller; the recording for this call as its greeting."
+  @doc """
+  The menu, the person who answered as its caller; the recording for this call as its greeting. Or,
+  for a callback, their place in the queue (`QPBX.Telephony.QueueFlow`).
+  """
+  def action(%{reach: %{callback: id} = r} = call, ctx) when is_binary(id) do
+    %{type: "queue", id: r.queue_id, number: nil}
+    |> Destinations.route(caller(call, ctx.tenant), ctx, 0, r.from)
+    |> then(&if(&1.op == :queue, do: Map.put(&1, :callback, id), else: &1))
+  end
+
   def action(%{reach: r} = call, ctx) do
     %{type: "ivr", id: r.ivr_id, number: nil}
     |> Destinations.route(caller(call, ctx.tenant), ctx, 0, r.from)
@@ -130,6 +142,8 @@ defmodule QPBX.Telephony.Call.Reach do
   rescue
     e -> Logger.error("reach call #{r.id}: usage not recorded: #{Exception.message(e)}")
   end
+
+  defp step(s, nil, _type, _data), do: s
 
   # The call goes on whatever happens to its record.
   defp step(s, id, type, data) do

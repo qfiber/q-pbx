@@ -8,7 +8,8 @@ defmodule QPBX.Web.QueueReportsController do
   alias QPBX.Web.CSV
 
   @queue ~w(name calls answered in_time target_seconds abandoned overflow average_answer_seconds
-            average_abandon_seconds longest_wait_seconds)a
+            average_abandon_seconds longest_wait_seconds callback_requested callback_answered
+            callback_failed)a
   @agent ~w(number name taken talk_seconds wrapup_seconds missed paused_seconds)a
 
   def export(conn, params) do

@@ -1983,7 +1983,14 @@ Open work is tracked on GitHub: issues, milestones and the project board
   `cancelled`). A test call from the page (or `test: true`) rings a number or an extension at once,
   whatever the calling hours. Kept as call records are: nothing prunes either. Known limit: a test
   call does not wake a sleeping mobile app. Lab: `reach-list.mjs` 19/19 in Chrome with real calls.
-  Next: queue call-back (#53).
+  Queue callback (#53, 2026-12-16): a caller waiting in a queue presses a key, confirms their number
+  (or types another, when allowed), hangs up and is called back in their turn, the agent kept for
+  them. Set per queue (off by default): when it is offered, the key, ring time, tries, gap, and when
+  it is given up. For every company, without the Reach feature. Waiting ones are on the queue's live
+  page and in `GET /v1/queues/:id/live`, counted in the reports, told by webhook
+  (`queue.callback_*`), and survive a restart. Known limit: an answering machine that picks up the
+  call back is put through to the agent. Eight prompts in
+  the system's voice, in English, Arabic and Hebrew (`qpbx-sounds` 2.1.0-3). Lab: `callback.py` 21/21 (English).
 - Fixed (2026-12-16): removing the last open hours of a time condition, or the last key of an IVR
   menu, in the portal said saved and kept it.
 - Destination classes are a list the platform edits (#70, 2026-12-16): Numbering, "Kinds of
@@ -2020,7 +2027,7 @@ Open work is tracked on GitHub: issues, milestones and the project board
 - Calling features (planned 2026-12-12, milestone "Calling features", before Reach): announcements
   (#48, done 2026-12-12), hold music per queue and per number (#49, done 2026-12-12), a company phonebook with caller names on the
   phones (#50, done 2026-12-12), listen, whisper and barge-in (#51, done 2026-12-12), wake-up calls (#52, done 2026-12-12). Queue callback is Reach
-  step 4 (#53): it places calls with Reach's code, without the plan feature.
+  step 4 (#53, done 2026-12-16): it places calls with Reach's code, without the plan feature.
 - Our own voice prompts, in English and Arabic (#12, 2026-12-11): 160 English and 265 Arabic
   recordings in `packaging/sounds/files/`, one AI voice (DECISIONS 2026-12-10), replace FreeSWITCH's
   "Callie" in `qpbx-sounds` 2.0.0. Every prompt, number and date a caller hears follows the company's

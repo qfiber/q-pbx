@@ -66,10 +66,11 @@ defmodule QPBX.Telephony.Destinations do
       else: Router.reject("UNALLOCATED_NUMBER")
   end
 
-  def route(%{type: "queue", id: id}, caller, %{tenant: t} = ctx, hops, _shown) do
+  def route(%{type: "queue", id: id}, caller, %{tenant: t} = ctx, hops, shown) do
     case Enum.find(Map.get(t, :queues, []), &(&1.id == id)) do
       nil -> Router.reject("UNALLOCATED_NUMBER")
-      q -> queue(q, caller, ctx, hops)
+      # `shown`: what a call back to the caller shows (#53).
+      q -> q |> queue(caller, ctx, hops) |> Map.put(:shown, shown)
     end
   end
 

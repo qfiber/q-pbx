@@ -11,14 +11,31 @@ defmodule QPBX.Telephony.QueueFlow do
   after joining and then every so often, instead of the music. Not while an agent's phone rings:
   then once that offer has failed. An offer coming meanwhile waits for the sentence to end.
 
+  With the queue's `callback_enabled` a key during the wait asks to be called back
+  (`QPBX.Telephony.CallbackFlow`, `choosing` while they do). The call back, answered, starts here
+  too (the action's `callback`): it takes over the caller's place and the agent kept for it, who
+  rings once the caller has heard why they are called.
+
   Each wait is a `queue_calls` row and `QueueEvent`s: joined, answered, abandoned (hung up while
-  waiting), overflow.
+  waiting), overflow. A call back has the row and the events of its callback instead
+  (`QPBX.Telephony.Callbacks`).
   """
   require Logger
   alias QPBX.Events
   alias QPBX.Events.QueueEvent
   alias QPBX.Repo
-  alias QPBX.Telephony.{Answer, Cache, Calls, QueueCall, Queues, Router}
+
+  alias QPBX.Telephony.{
+    Answer,
+    Cache,
+    CallbackFlow,
+    Callbacks,
+    Calls,
+    QueueCall,
+    Queues,
+    Router
+  }
+
   alias QPBX.Telephony.Call.{Recorder, Steps, Trail}
   alias QPBX.Telephony.ESL.Connection
 
@@ -49,15 +66,40 @@ defmodule QPBX.Telephony.QueueFlow do
       # The position is being said; an offer that came meanwhile; one was due while a phone rang.
       saying: false,
       held: nil,
-      due: false
+      due: false,
+      # The callback this call is (#53); it may be asked for now; being asked for: its step.
+      callback: a[:callback],
+      callback_open: false,
+      choosing: nil
     }
 
-    s = %{s | queue: queue, action: a}
+    begin(%{s | queue: queue, action: a})
+  end
+
+  # Called back: in their place at once, with the agent kept for them, who rings after the words.
+  defp begin(%{queue: %{callback: id} = qs} = s) when is_binary(id) do
+    joined = Callbacks.joined_at(id) || qs.joined_at
+    s = %{s | queue: %{qs | joined_at: joined}}
+    {:ok, engine, agents} = Queues.take(qs.queue, s.tenant_id, id, info(s))
+    Callbacks.taken(id)
+    waiting_timers(qs.queue)
+    queue = %{s.queue | engine: Process.monitor(engine), saying: true, held: agents}
+    words = {"playback", "ivr/ivr-callback_connecting.wav"}
+    Steps.flow(Answer.apps() ++ [words], %{s | queue: queue})
+  end
+
+  defp begin(s) do
     publish(s, "joined")
     Steps.flow(Answer.apps(), s)
   end
 
   @doc "Rings the agents offered; none of them reachable: the queue hears it at once."
+  # Choosing to be called back (#53): the queue is told again, after a restart, that it waits.
+  def offer(_agents, %{queue: %{choosing: %{}} = qs} = s) do
+    Queues.choosing(qs.queue.id, true)
+    s
+  end
+
   def offer(agents, %{queue: %{agent: nil, saying: true} = qs} = s),
     do: %{s | queue: %{qs | held: agents}}
 
@@ -106,19 +148,18 @@ defmodule QPBX.Telephony.QueueFlow do
     if ext_id, do: Calls.mark_in_use(ext_id)
     if qs.timer, do: Process.cancel_timer(qs.timer)
     s = %{s | queue: %{qs | offer: nil, agent: ext_id, timer: nil}}
-    record(s, "answered")
-    publish(s, "answered")
+    over(s, "answered")
   end
 
   @doc "The answer, the music or an offer's dial ended (its application completed)."
   def completed(_e, %{queue: %{engine: nil} = qs} = s) do
     {:ok, engine} = join(s)
-
-    if qs.queue.announce_seconds,
-      do: Process.send_after(self(), :queue_announce, @first_announcement)
-
+    waiting_timers(qs.queue)
+    CallbackFlow.timer(qs.queue)
     Steps.flow([music(s)], %{s | queue: %{qs | engine: Process.monitor(engine)}})
   end
+
+  def completed(e, %{queue: %{choosing: %{}}} = s), do: CallbackFlow.next(e, s)
 
   # The music's file ended by itself: again. Or the announcement did: the music, and the offer
   # that waited for it.
@@ -143,48 +184,77 @@ defmodule QPBX.Telephony.QueueFlow do
         Queues.missed(qs.queue.id, why)
         queue = %{qs | offer: nil, missed: qs.missed ++ missed}
         s = Trail.result(%{s | queue: queue, action: qs.action}, outcome)
-        if qs.due, do: say_standing(s), else: Steps.flow([music(s)], s)
+        if qs.due, do: say_standing(s), else: resume(s)
     end
   end
+
+  defp waiting_timers(queue) do
+    if queue.announce_seconds,
+      do: Process.send_after(self(), :queue_announce, @first_announcement)
+  end
+
+  @doc "The caller hears the music again."
+  def resume(s), do: Steps.flow([music(s)], s)
 
   @doc "Time to say the caller's position and estimated wait; the next time is set."
   def announce(%{queue: %{agent: nil} = qs} = s) do
     Process.send_after(self(), :queue_announce, qs.queue.announce_seconds * 1_000)
-
-    cond do
-      qs.offer ->
-        %{s | queue: %{qs | due: true}}
-
-      qs.saying ->
-        s
-
-      true ->
-        Connection.api(s.call.uuid, "uuid_break #{s.call.uuid} all")
-        say_standing(s)
-    end
+    announce_now(s)
   end
 
   def announce(s), do: s
 
-  defp say_standing(%{queue: qs} = s) do
-    standing = Queues.standing(qs.queue.id)
-    app = if standing, do: {:standing, standing}, else: music(s)
-    Steps.flow([app], %{s | queue: %{qs | saying: standing != nil, due: false}})
+  @doc "Says what a waiting caller is told, now or once the phone ringing for them has not answered."
+  def announce_now(%{queue: qs} = s) do
+    cond do
+      qs.offer ->
+        %{s | queue: %{qs | due: true}}
+
+      qs.saying or qs.choosing ->
+        s
+
+      true ->
+        stop_playing(s)
+        say_standing(s)
+    end
+  end
+
+  @doc "Ends what the caller hears: the next application can start."
+  def stop_playing(s), do: Connection.api(s.call.uuid, "uuid_break #{s.call.uuid} all")
+
+  # Their place, when the queue tells it; how to be called back, once that is offered.
+  defp say_standing(%{queue: %{queue: q} = qs} = s) do
+    standing = q.announce_seconds && Queues.standing(q.id)
+    words = if(standing, do: [{:standing, standing}], else: []) ++ CallbackFlow.offer(qs)
+    s = %{s | queue: %{qs | saying: words != [], due: false}}
+    if words == [], do: resume(s), else: Steps.flow(words, s)
   end
 
   @doc "Waited the queue's longest: the overflow destination."
+  def timeout(%{queue: %{choosing: %{}}} = s) do
+    # They finish choosing first, within a minute or so.
+    Process.send_after(self(), :queue_timeout, 2_000)
+    s
+  end
+
   def timeout(%{queue: %{agent: nil} = qs} = s) do
-    if qs.engine, do: Queues.leave(qs.queue.id)
-    Connection.api(s.call.uuid, "uuid_break #{s.call.uuid} all")
-    s = %{s | queue: %{qs | timer: nil}}
-    record(s, "overflow")
-    publish(s, "overflow")
+    leave(s)
+    stop_playing(s)
+    s = over(%{s | queue: %{qs | timer: nil}}, "overflow")
     Logger.info("call #{s.call.uuid}: waited #{waited(s)} s in queue #{qs.queue.name}; overflow")
     s = Trail.add(Trail.result(s, :no_answer), %{type: "queue_overflow", name: qs.queue.name})
     Steps.run(qs.action.overflow, %{s | queue: nil, pending: nil})
   end
 
   def timeout(s), do: s
+
+  @doc "Out of the queue, and no longer told when its process restarts."
+  def leave(%{queue: %{engine: nil}}), do: :ok
+
+  def leave(%{queue: qs}) do
+    Process.demonitor(qs.engine, [:flush])
+    Queues.leave(qs.queue.id)
+  end
 
   @doc "The queue's process restarted: the caller joins again."
   def rejoin(%{queue: %{agent: nil} = qs} = s) do
@@ -195,20 +265,18 @@ defmodule QPBX.Telephony.QueueFlow do
   def rejoin(s), do: s
 
   @doc "The caller hung up: still waiting, that is an abandoned call."
-  def hangup(%{queue: %{agent: nil}} = s) do
-    record(s, "abandoned")
-    publish(s, "abandoned")
-  end
-
+  def hangup(%{queue: %{agent: nil}} = s), do: over(s, "abandoned")
   def hangup(s), do: s
 
-  defp join(%{queue: qs} = s),
-    do:
-      Queues.join(qs.queue, s.tenant_id, %{
-        call_id: s.call.uuid,
-        caller: s.call.caller,
-        since: qs.joined_at
-      })
+  defp join(%{queue: qs} = s), do: Queues.join(qs.queue, s.tenant_id, info(s))
+
+  defp info(%{queue: qs} = s),
+    do: %{
+      call_id: s.call.uuid,
+      caller: s.call.caller,
+      since: qs.joined_at,
+      callback: qs.callback
+    }
 
   # `playback`, not `endless_playback`: that one starts its file again on a break (uuid_break),
   # and commands sent meanwhile wait behind it when it runs nested (after an offer's dial).
@@ -218,22 +286,55 @@ defmodule QPBX.Telephony.QueueFlow do
 
   defp waited(%{queue: qs}), do: DateTime.diff(DateTime.utc_now(), qs.joined_at)
 
-  defp record(%{queue: qs} = s, outcome) do
-    Repo.insert!(%QueueCall{
+  # The wait is over: its row and its event.
+  defp over(%{queue: %{callback: nil} = qs} = s, outcome) do
+    recorded(s, fn ->
+      wait = Map.merge(wait(s), %{left_at: DateTime.utc_now(), outcome: outcome})
+      wrapup = if outcome == "answered", do: qs.queue.wrapup_seconds
+      %QueueCall{} |> struct!(wait) |> struct!(wrapup_seconds: wrapup) |> Repo.insert!()
+    end)
+
+    publish(s, outcome)
+  end
+
+  # A call back's: the callback's own (#53).
+  defp over(%{queue: %{callback: id, queue: q} = qs} = s, outcome) do
+    recorded(s, fn ->
+      fields = [callback_call_uuid: s.call.uuid, missed: qs.missed]
+
+      case outcome do
+        "answered" ->
+          fields = [agent_extension_id: qs.agent, wrapup_seconds: q.wrapup_seconds] ++ fields
+          Callbacks.answered(id, fields, q.name)
+
+        "abandoned" ->
+          Callbacks.failed(id, "hung_up", fields, q.name)
+
+        "overflow" ->
+          Callbacks.failed(id, "overflow", fields, q.name)
+      end
+    end)
+
+    s
+  end
+
+  defp recorded(s, fun) do
+    fun.()
+  rescue
+    e -> Logger.error("call #{s.call.uuid}: queue call not recorded: #{Exception.message(e)}")
+  end
+
+  @doc "The fields of this wait's row (`QueueCall`) that hold however it ends."
+  def wait(%{queue: qs} = s),
+    do: %{
       tenant_id: s.tenant_id,
       queue_id: qs.queue.id,
       call_uuid: s.call.uuid,
       caller_number: s.call.caller,
       joined_at: qs.joined_at,
-      left_at: DateTime.utc_now(),
-      outcome: outcome,
       agent_extension_id: qs.agent,
-      missed: qs.missed,
-      wrapup_seconds: if(outcome == "answered", do: qs.queue.wrapup_seconds)
-    })
-  rescue
-    e -> Logger.error("call #{s.call.uuid}: queue call not recorded: #{Exception.message(e)}")
-  end
+      missed: qs.missed
+    }
 
   defp publish(%{queue: qs} = s, type) do
     Events.publish(%QueueEvent{

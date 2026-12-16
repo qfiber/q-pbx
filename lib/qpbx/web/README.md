@@ -65,7 +65,8 @@ page lists who is in it now with mute, remove, lock and record, `ConferenceNow`,
 number, the extensions whose desk phones speak),
 `/app/queues`, `/app/queues/new`, `/app/queues/:id` (`QueuesLive`: name, number, which agent is
 offered a call, the offer's ring time, the longest wait, the rest after a call, the agents in
-order, where callers go after the longest wait, the music they wait with; a queue is a destination in every picker, and
+order, where callers go after the longest wait, the music they wait with, and whether callers may ask to be called back
+(#53), whose waiting ones the queue's live page lists; a queue is a destination in every picker, and
 the call-flow editor shows its agents and its overflow branch `{"q_overflow", id}`). The
 pickers' lists: `DestinationFields.choices/1`,
 `/app/calls/reports` (`CallReportsLive`, #21: the calls with the outside by dates, number and

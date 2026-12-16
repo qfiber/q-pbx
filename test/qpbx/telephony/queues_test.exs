@@ -60,6 +60,7 @@ defmodule QPBX.Telephony.QueuesTest do
       {:queue_offer, agents} -> send(test, {:offer, self(), agents})
       {:do, :answered, ext} -> Queues.answered(q.id, ext)
       {:do, :missed, why} -> Queues.missed(q.id, why)
+      {:do, :choosing, on?} -> Queues.choosing(q.id, on?)
       {:do, :in_use, ext} -> Calls.mark_in_use(ext)
       :standing -> send(test, {:standing, self(), Queues.standing(q.id)})
       :hang_up -> exit(:normal)
@@ -210,5 +211,56 @@ defmodule QPBX.Telephony.QueuesTest do
 
     assert said.({3, 60_001}) ==
              position ++ ["ivr/ivr-estimated_hold_time.wav", "2", "time/minutes.wav"]
+  end
+
+  describe "a callback's place (#53)" do
+    # Joins as the callback of a caller who first joined `ago` seconds ago.
+    defp callback(q, tid, turn, ago) do
+      test = self()
+      since = DateTime.add(DateTime.utc_now(), -ago)
+
+      spawn_link(fn ->
+        {:ok, _} = Queues.join(q, tid, %{turn: turn, since: since}) && loop(test, q)
+      end)
+    end
+
+    test "before who joined later; one agent kept for it, also ring all; its call takes both",
+         c do
+      q = queue(c, "ring_all")
+      {p1, all} = caller(q, c.tenant.id)
+      p2 = waiting_caller(q, c.tenant.id)
+      cb = callback(q, c.tenant.id, "cb", 60)
+      refute_receive {:offer, ^cb, _}, 200
+      assert standing(p2) == {3, nil}
+
+      for a <- all, a != c.a, do: send(p2, {:do, :in_use, a})
+      send(p1, :hang_up)
+      assert_receive {:offer, ^cb, [agent]}, 1_500
+      assert agent == c.a
+
+      assert {[%{ringing: false}], ["cb"], %{^agent => "ringing"}} = Queues.live(q, c.tenant.id)
+
+      # The call back is answered: its process has the place and the agent, its callback's can go.
+      assert {:ok, _, [^agent]} = Queues.take(q, c.tenant.id, "cb", %{callback: "cb"})
+      send(cb, :hang_up)
+      assert {1, _} = Queues.standing(q.id)
+
+      assert {[%{callback: "cb", ringing: true}, _], [], %{^agent => "ringing"}} =
+               Queues.live(q, c.tenant.id)
+
+      # The place is gone (the queues' process restarted): it joins.
+      assert {:ok, _, nil} = Queues.take(q, c.tenant.id, "other", %{})
+    end
+
+    test "a caller choosing is not offered; their agents are free for the next one", c do
+      q = queue(c, "longest_idle", %{members: [%{extension_id: c.a}]})
+      {p1, [a]} = caller(q, c.tenant.id)
+      p2 = waiting_caller(q, c.tenant.id)
+      send(p1, {:do, :choosing, true})
+      assert_receive {:offer, ^p2, [^a]}, 1_000
+      send(p1, {:do, :choosing, false})
+      send(p2, :hang_up)
+      assert_receive {:offer, ^p1, [^a]}, 1_500
+    end
   end
 end

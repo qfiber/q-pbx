@@ -371,6 +371,24 @@ its end (`held`). `ivr-you_are_number_one.wav` is a joke recording: not used.
 after an answered call, joined, left, `outcome` answered, abandoned or overflow, the
 agent) and `QueueEvent`s.
 
+**Queue callback (`CallbackFlow`, `Callbacks`, `Callbacks.Scheduler`, `Callbacks.Turn`, #53):** with
+the queue's `callback_enabled`, a caller waiting longer than `callback_after_seconds` is told the
+key (`CallbackFlow.open/1`, then with every announcement); pressed (a `DTMF` event: FreeSWITCH
+sends one as an application reads the key), the music stops, `Queues.choosing/2` keeps the place but
+takes no agent, and the number is read back or typed, then confirmed with 1. Taken only when the
+company could call it itself (`Placed.callable?/2`: not an emergency number, dial rules, plan,
+route); an extension's own calls are called back there. The row of the wait becomes the callback
+(`QueueCall`, outcome `callback_requested`, `callback_status` `waiting`); a second one to the same
+number in the same queue is not added. Every second the scheduler (leader only) gives each due one
+without a process a `Turn`: it joins the queue with the time the caller first joined, so the place
+is theirs, also after a restart; offered one agent (also in a ring-all queue), it places the call
+with that agent kept busy; answered, the new call (`call.reach.callback`, source `:reach`) takes
+over place and agent (`Queues.take/4`), says why it calls and rings them. From there it is a caller
+like any other: hanging up or the longest wait ends the callback as failed. Not answered: the agent
+is free at once, and it is due again after `callback_retry_minutes`, up to `callback_tries`; given
+up `callback_max_hours` after it was asked for. No free line is not a try. `queue_live/2` lists them
+(`callbacks`), `queue_report/2` counts them. A voicemail that answers counts as the caller.
+
 **Conference rooms (`ConferenceFlow`, #32):** the call process's steps for one caller, like
 `VoicemailFlow`: a room with a PIN asks for it (`conference/conf-enter_conf_pin.wav`, three
 tries, then `conf-bad-pin` and goodbye); the moderator PIN joins with `+flags{moderator}`, the
@@ -538,15 +556,19 @@ releases it (lamp off, `call.retrieved`, `picked`) and the phone `intercept`s it
 time: back to the extension it was connected to (`reroute/2`, its usual no-answer steps after);
 no slot free: straight back. `Telephony.parked_calls/1` lists them (portal, API).
 
+**Calls the system places (`Placed`):** Reach calls and queue callbacks. The number is routed like a
+phone's call (`Router.outbound`), admitted, and the route's trunks tried: `originate ... &park()`
+with `qpbx_source=reach` and `qpbx_placed=<id>`, the result in its BACKGROUND_JOB (busy and no
+answer are final, a failure goes to the next trunk). Answered, the parked leg is a call with source
+`:reach`, whose outside costs `Call.Reach` holds.
+
 **Reach (`ReachPlacer`, `ReachDial`, `Call.Reach`, `ReachSweep`, #43, #44):** `reach_call/3` checks a company's call
 (`QPBX.Reach.submit/3`); it waits in the database until the company's rules let it go.
 `ReachPlacer` (leader only) asks `QPBX.Reach.take/4` every second for the due ones, within the
 company's pacing, the plan's free lines and 100 ringing at once in a cell shared among the
 companies, queues `ReachDial` for each (Oban queue `reach`, leader only, never run twice) and
-counts them for the plan's usage alerts. A plan's last line taken meanwhile puts the call back. The job routes the number like a phone's call (`Router.outbound`), admits it, and
-tries the route's trunks: `originate ... &park()` with `qpbx_source=reach`, the result in its
-BACKGROUND_JOB (busy and no answer are final, a failure goes to the next trunk). Answered, the
-parked leg is a call with source `:reach` and `call.reach` (the call's id, menu, recording, class
+counts them for the plan's usage alerts. A plan's last line taken meanwhile puts the call back. The job places it (`Placed`). Answered, the
+parked leg has `call.reach` (the call's id, menu, recording, class
 and seconds left): `Routing.decide/1` gives the menu (`IvrFlow`, `greeting` in the action is the
 call's own recording), the caller is the person called, and the company's number is shown on
 calls out. `Call.Reach` holds the outside leg's slots, minutes and time cap (set again after a

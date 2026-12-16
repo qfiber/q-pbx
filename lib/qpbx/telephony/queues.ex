@@ -21,6 +21,11 @@ defmodule QPBX.Telephony.Queues do
   (shortcut: lost on a restart and not shared across a cell's leaders over time; count from
   `queue_calls` if reports show the difference).
 
+  A caller who asked to be called back (#53) keeps the place they had: the callback's process
+  (`Callbacks.Turn`, `info.turn`) waits here for them, the order being by when each caller first
+  joined (`info.since`). It is offered one agent, also when the queue rings all; the call it
+  places takes over its place and agent (`take/4`).
+
   `standing/1` is a caller's position and estimated wait: the callers up to and including them,
   times the queue's average call (a moving average, and the rest after it), shared by the agents
   working now. No estimate without an agent working or before the queue's first call has ended
@@ -44,6 +49,17 @@ defmodule QPBX.Telephony.Queues do
   """
   def join(queue, tenant_id, info),
     do: GenServer.call(__MODULE__, {:join, queue, tenant_id, self(), info})
+
+  @doc """
+  The calling process, the call a callback placed, takes over the place of `turn` and the agents
+  kept for it: `{:ok, pid, agents | nil}`; no such place (this process restarted): it joins.
+  """
+  def take(queue, tenant_id, turn, info),
+    do: GenServer.call(__MODULE__, {:take, queue, tenant_id, turn, self(), info})
+
+  @doc "The calling process's caller is choosing something: nothing is offered, until `false`."
+  def choosing(queue_id, on?),
+    do: GenServer.cast(__MODULE__, {:choosing, queue_id, self(), on?})
 
   @doc "The calling process's offer was answered by `ext_id`."
   def answered(queue_id, ext_id),
@@ -70,13 +86,13 @@ defmodule QPBX.Telephony.Queues do
 
   @doc """
   A queue now, for the wallboard: the callers waiting, in their order (`%{call_id, caller, since,
-  ringing}`: an agent's phone rings for it), and its agents' states by extension id, by the rule
-  that also decides the offers.
+  ringing, callback}`: an agent's phone rings for it; the callback it came from), the callbacks
+  being called now, and its agents' states by extension id, by the rule that also decides the offers.
   """
   def live(queue, tenant_id) do
-    {callers, agents} = GenServer.call(__MODULE__, {:live, queue})
+    {callers, calling, agents} = GenServer.call(__MODULE__, {:live, queue})
     seen = {Cache.tenant(tenant_id), Calls.in_use(), now()}
-    {callers, Map.new(agents, fn {id, a} -> {id, agent_state(a, id, seen)} end)}
+    {callers, calling, Map.new(agents, fn {id, a} -> {id, agent_state(a, id, seen)} end)}
   end
 
   @doc "The states `live/2` gives an agent."
@@ -98,7 +114,8 @@ defmodule QPBX.Telephony.Queues do
       pid: pid,
       ref: ref,
       info: info,
-      joined: now,
+      since: info[:since] || DateTime.utc_now(),
+      choosing: false,
       eligible: now,
       offer: nil,
       agent: nil,
@@ -107,10 +124,25 @@ defmodule QPBX.Telephony.Queues do
 
     s =
       update_in(s, [:queues, Access.key(queue.id, %{waiting: []})], fn qs ->
-        Map.merge(qs, %{queue: queue, tenant_id: tid, waiting: qs.waiting ++ [caller]})
+        waiting = Enum.sort_by(qs.waiting ++ [caller], & &1.since, DateTime)
+        Map.merge(qs, %{queue: queue, tenant_id: tid, waiting: waiting})
       end)
 
     {:reply, {:ok, self()}, dispatch(s)}
+  end
+
+  def handle_call({:take, queue, tid, turn, pid, info}, from, s) do
+    case Enum.find(get_in(s, [:queues, queue.id, :waiting]) || [], &(&1.info[:turn] == turn)) do
+      nil ->
+        {:reply, {:ok, engine}, s} = handle_call({:join, queue, tid, pid, info}, from, s)
+        {:reply, {:ok, engine, nil}, s}
+
+      c ->
+        Process.demonitor(c.ref, [:flush])
+        ref = Process.monitor(pid)
+        s = update_caller(s, queue.id, c.pid, &%{&1 | pid: pid, ref: ref, info: info})
+        {:reply, {:ok, self(), c.offer}, s}
+    end
   end
 
   def handle_call({:standing, qid}, {pid, _}, s) do
@@ -128,18 +160,25 @@ defmodule QPBX.Telephony.Queues do
   end
 
   def handle_call({:live, queue}, _from, s) do
+    {turns, callers} =
+      (get_in(s, [:queues, queue.id, :waiting]) || [])
+      |> Enum.filter(&is_nil(&1.agent))
+      |> Enum.split_with(& &1.info[:turn])
+
     callers =
-      for c <- get_in(s, [:queues, queue.id, :waiting]) || [], is_nil(c.agent) do
+      for c <- callers do
         %{
           call_id: c.info[:call_id],
           caller: c.info[:caller],
           since: c.info[:since],
-          ringing: c.offer != nil
+          ringing: c.offer != nil,
+          callback: c.info[:callback]
         }
       end
 
-    {:reply, {callers, for(m <- queue.members, do: {m.extension_id, agent(s, m.extension_id)})},
-     s}
+    calling = for %{offer: [_ | _]} = c <- turns, do: c.info.turn
+    agents = for m <- queue.members, do: {m.extension_id, agent(s, m.extension_id)}
+    {:reply, {callers, calling, agents}, s}
   end
 
   @impl true
@@ -161,6 +200,15 @@ defmodule QPBX.Telephony.Queues do
       with_caller(s, qid, pid, fn s, c ->
         s = free(s, c.offer || [], why)
         {s, %{c | offer: nil, eligible: now() + @retry_ms}}
+      end)
+
+    {:noreply, dispatch(s)}
+  end
+
+  def handle_cast({:choosing, qid, pid, on?}, s) do
+    s =
+      with_caller(s, qid, pid, fn s, c ->
+        {free(s, c.offer || [], :keep), %{c | offer: nil, choosing: on?}}
       end)
 
     {:noreply, dispatch(s)}
@@ -241,11 +289,13 @@ defmodule QPBX.Telephony.Queues do
     now = now()
 
     qs.waiting
-    |> Enum.filter(&(is_nil(&1.offer) and is_nil(&1.agent) and &1.eligible <= now))
+    |> Enum.filter(
+      &(is_nil(&1.offer) and is_nil(&1.agent) and not &1.choosing and &1.eligible <= now)
+    )
     |> Enum.reduce_while(s, fn caller, s ->
       turn = Map.get(s.turns, qid, -1)
 
-      case pick(s, qs, free_agents(s, qs), turn) do
+      case pick(s, strategy(qs, caller), free_agents(s, qs), turn) do
         {[], _turn} ->
           {:halt, s}
 
@@ -283,6 +333,12 @@ defmodule QPBX.Telephony.Queues do
       true -> "available"
     end
   end
+
+  # A callback keeps one agent while its caller is called, not all of them.
+  defp strategy(%{queue: %{strategy: "ring_all"} = q} = qs, %{info: %{turn: _}}),
+    do: %{qs | queue: %{q | strategy: "longest_idle"}}
+
+  defp strategy(qs, _caller), do: qs
 
   defp pick(_s, _qs, [], turn), do: {[], turn}
 

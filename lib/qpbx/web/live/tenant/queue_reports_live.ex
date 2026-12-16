@@ -43,7 +43,8 @@ defmodule QPBX.Web.Tenant.QueueReportsLive do
     do: [
       %{key: :answered, label: gettext("Answered"), color: 1},
       %{key: :abandoned, label: gettext("Hung up waiting"), color: 2},
-      %{key: :overflow, label: gettext("Waited too long"), color: 3}
+      %{key: :overflow, label: gettext("Waited too long"), color: 3},
+      %{key: :callback_requested, label: gettext("Asked for a call back"), color: 4}
     ]
 
   @impl true
@@ -141,11 +142,20 @@ defmodule QPBX.Web.Tenant.QueueReportsLive do
             </span>
           </:col>
           <:col :let={q} label={gettext("Waited too long")}><.n v={q.overflow} /></:col>
+          <:col :let={q} label={gettext("Call backs")}>
+            <.n v={q.callback_requested} />
+            <span :if={q.callback_requested > 0} class="block text-xs text-muted">
+              {gettext("%{answered} answered, %{failed} given up",
+                answered: q.callback_answered,
+                failed: q.callback_failed
+              )}
+            </span>
+          </:col>
           <:col :let={q} label={gettext("Average wait")}>
             <.n v={seconds(q.average_answer_seconds)} />
-          </:col>
-          <:col :let={q} label={gettext("Longest wait")}>
-            <.n v={duration(q.longest_wait_seconds)} />
+            <span class="block text-xs text-muted">
+              {gettext("longest wait %{time}", time: duration(q.longest_wait_seconds))}
+            </span>
           </:col>
         </.table>
         <.csv id="queues-csv" href={export(@filters, "queues")} />

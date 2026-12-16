@@ -112,6 +112,7 @@
   --chart-1: #0a7ca3;
   --chart-2: #d98200;
   --chart-3: #9a4fb0;
+  --chart-4: #4d8f2f;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme=light]) {
@@ -127,6 +128,7 @@
     --chart-1: #3aa3cc;
     --chart-2: #d18f1a;
     --chart-3: #9a73cf;
+    --chart-4: #5da046;
   }
 }
 :root[data-theme=dark] {
@@ -142,6 +144,7 @@
   --chart-1: #3aa3cc;
   --chart-2: #d18f1a;
   --chart-3: #9a73cf;
+  --chart-4: #5da046;
 }
 
 @theme inline {

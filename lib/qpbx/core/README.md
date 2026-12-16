@@ -236,7 +236,10 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   never; how often a waiting caller hears their place and estimated wait), `members` an
   ordered embedded list of the tenant's `extension_id`s (each once), `overflow_*` a destination
   (empty: the call ends), `hold_prompt_id` (#49: the queue's own hold music, a tenant prompt;
-  nil: the number's or the company's). Audit `queue.create/update/delete`; `ConfigChanged` kind `queues`.
+  nil: the number's or the company's), and the callback's settings (#53): `callback_enabled` (off),
+  `callback_after_seconds` (5 to 3600, default 60), `callback_key` (one digit, "1"),
+  `callback_other_number` (off), `callback_ring_seconds` (10 to 120, 30), `callback_tries` (1 to 10,
+  3), `callback_retry_minutes` (1 to 1440, 5), `callback_max_hours` (1 to 168, 24). Audit `queue.create/update/delete`; `ConfigChanged` kind `queues`.
 - Paging groups (#39, tenant scope, `QPBX.Core.PagingGroup`, table `paging_groups` under RLS):
   `list_paging_groups/1`, `get_paging_group!/2`, `change_paging_group/2`, `create_paging_group/3`,
   `update_paging_group/4`, `delete_paging_group/3`. `name`, `number` (required: what phones dial),

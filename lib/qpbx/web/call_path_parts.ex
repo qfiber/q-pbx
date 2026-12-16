@@ -10,6 +10,7 @@ defmodule QPBX.Web.CallPathParts do
     "incoming_rule" => "hero-funnel",
     "time_condition" => "hero-clock",
     "queue_overflow" => "hero-clock",
+    "queue_callback" => "hero-phone-arrow-up-right",
     "park_timeout" => "hero-clock",
     "ring_group" => "hero-user-group",
     "queue" => "hero-queue-list",
@@ -100,6 +101,10 @@ defmodule QPBX.Web.CallPathParts do
 
   def text(%{"type" => "queue_overflow", "name" => name}),
     do: gettext("Waited too long in the queue %{name}", name: name)
+
+  def text(%{"type" => "queue_callback", "name" => name, "number" => n}),
+    do:
+      gettext("Asked the queue %{name} for a call back on %{number}", name: name, number: ltr(n))
 
   def text(%{"type" => "ivr", "name" => name}), do: gettext("Menu %{name}", name: name)
   def text(%{"type" => "ivr_key", "key" => nil}), do: gettext("Pressed nothing")

@@ -1,6 +1,7 @@
 defmodule QPBX.Telephony.QueueReportsTest do
   @moduledoc "The queue reports' figures, on the page, as CSV and by the API."
   use QPBX.Web.ConnCase, async: true
+  import Ecto.Query, only: [where: 2]
   import Phoenix.LiveViewTest
   import QPBX.Fixtures
   alias QPBX.Core
@@ -169,6 +170,34 @@ defmodule QPBX.Telephony.QueueReportsTest do
     assert %{number: "102", taken: 0, missed: 2, talk_seconds: 0, pauses: []} = b
   end
 
+  test "callbacks: asked for, answered (the agent's call, its talk time), given up", c do
+    back = %{callback_status: "answered", agent_extension_id: c.a, wrapup_seconds: 5}
+    {uuid, left} = call(c, c.sales.id, "2026-01-05T08:00:00", 900, "callback_requested", back)
+    placed = Ecto.UUID.generate()
+    Repo.update_all(where(QueueCall, call_uuid: ^uuid), set: [callback_call_uuid: placed])
+    leg(c, placed, left, 45)
+    failed = %{callback_status: "failed", callback_reason: "no_answer"}
+    call(c, c.sales.id, "2026-01-05T08:10:00", 40, "callback_requested", failed)
+
+    call(c, c.sales.id, "2026-01-05T08:20:00", 30, "callback_requested",
+      callback_status: "waiting"
+    )
+
+    assert {:ok, r} = Telephony.queue_report(c.scope, @days)
+
+    assert %{
+             calls: 3,
+             answered: 0,
+             callback_requested: 3,
+             callback_answered: 1,
+             callback_failed: 1,
+             longest_wait_seconds: 0
+           } = r.total
+
+    assert %{taken: 1, talk_seconds: 45, wrapup_seconds: 5} = hd(r.agents)
+    assert %{callback_requested: 3, answered: 0} = hd(r.days)
+  end
+
   test "one queue; a removed queue and extension; another company sees nothing", c do
     sample(c)
     assert {:ok, r} = Telephony.queue_report(c.scope, Map.put(@days, "queue_id", c.sales.id))
@@ -226,7 +255,7 @@ defmodule QPBX.Telephony.QueueReportsTest do
 
       assert has_element?(
                view,
-               "#by-hour [aria-label='10:00: Answered 1, Hung up waiting 1, Waited too long 1']"
+               "#by-hour [aria-label='10:00: Answered 1, Hung up waiting 1, Waited too long 1, Asked for a call back 0']"
              )
 
       view |> form("#report-filter", f: %{queue_id: c.sales.id}) |> render_change()
@@ -255,8 +284,8 @@ defmodule QPBX.Telephony.QueueReportsTest do
 
       assert [
                "name,calls,answered,in_time," <> _,
-               "Sales,1,0,0,5,0,1,,,50",
-               "Support,3,2,1,20,1,0,20,8,30",
+               "Sales,1,0,0,5,0,1,,,50,0,0,0",
+               "Support,3,2,1,20,1,0,20,8,30,0,0,0",
                ""
              ] =
                conn |> response(200) |> String.split("\r\n")

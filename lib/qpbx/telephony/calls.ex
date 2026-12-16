@@ -29,12 +29,12 @@ defmodule QPBX.Telephony.Calls do
     :ok
   end
 
-  # A background job's result: a wake-up call's to its try (Wakeups.Attempt), a Reach call's to
-  # the process placing it; failures logged.
+  # A background job's result: a wake-up call's to its try (Wakeups.Attempt), a placed call's
+  # (Reach, a queue callback) to the process placing it; failures logged.
   def dispatch(%{"Event-Name" => "BACKGROUND_JOB", "_body" => body} = e) do
-    case Regex.run(~r/qpbx_(wakeup|reach)=([0-9a-f-]{36})/, e["Job-Command-Arg"] || "") do
+    case Regex.run(~r/qpbx_(wakeup|placed)=([0-9a-f-]{36})/, e["Job-Command-Arg"] || "") do
       [_, "wakeup", id] -> QPBX.Telephony.Wakeups.Attempt.job(id, body)
-      [_, "reach", id] -> QPBX.Telephony.ReachDial.job(id, body)
+      [_, "placed", id] -> QPBX.Telephony.Placed.job(id, body)
       nil -> :ok
     end
 
