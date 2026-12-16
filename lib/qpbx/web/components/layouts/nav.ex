@@ -201,6 +201,7 @@ defmodule QPBX.Web.Layouts.Nav do
             "hero-play-circle"},
            {gettext("AI voice agents"), ~p"/app/voice-agents", "nav-voice-agents",
             "hero-sparkles"},
+           {gettext("Reach"), ~p"/app/reach/settings", "nav-reach", "hero-phone-arrow-up-right"},
            {gettext("Fax boxes"), ~p"/app/fax-boxes", "nav-fax-boxes", "hero-printer"},
            {gettext("Ring groups"), ~p"/app/ring-groups", "nav-ring-groups", "hero-user-group"},
            {gettext("Queues"), ~p"/app/queues", "nav-queues", "hero-queue-list"},

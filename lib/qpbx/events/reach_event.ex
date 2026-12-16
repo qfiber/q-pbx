@@ -3,7 +3,7 @@ defmodule QPBX.Events.ReachEvent do
   A step of a call the system placed for a company (`QPBX.Reach`, #43). `type` is the webhook's
   name without the `reach.` prefix: `placed` (rings), `answered`, `key` (`key`: `%{ivr_id, menu,
   key, valid}`, pressed in a menu), `connected` (put through to `target`, as in `CallEvent`) and
-  `ended` (`outcome` answered, no_answer, busy, failed or refused; `reason`; `keys`, all pressed
+  `ended` (`outcome` answered, no_answer, busy, failed, opted_out or refused; `reason`; `keys`, all pressed
   in order). `external_id` is the company's own reference; `call_id` the call in the call records
   and `call.*` events, once answered. Version 1.
   """

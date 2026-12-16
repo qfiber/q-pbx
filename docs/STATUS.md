@@ -1970,8 +1970,15 @@ Open work is tracked on GitHub: issues, milestones and the project board
   event `reach.*`, the keys pressed and the outcome at the end. Found with real calls: FreeSWITCH
   copies the caller leg's `sip_h_*` headers to the phones it rings, so calls put through went back
   to the carrier; the carrier's header is now removed once answered. Lab: `reach.py` 20/20, the
-  call suite's `reach` section. Next: rules (#44: calling hours, do not call, retries, pacing), the
-  list in the portal (#45), queue call-back (#53).
+  call suite's `reach` section.
+  Rules (#44, 2026-12-16; `/app/reach/settings`, `/v1/reach/settings`), each the company's: calling
+  hours and holidays on the clock of the person called, waiting for them or refused, the longest
+  wait, tries to one number in a period, how many at once and a minute, retries, ring time and
+  number shown. Numbers not to call again (a menu key, the portal, the API). The plan's Reach calls
+  a month, with its usage alerts. Waiting calls are in the database and survive a restart. Lab:
+  `reach-rules.py` 12/12. Next: the list in the portal (#45), queue call-back (#53).
+- Fixed (2026-12-16): removing the last open hours of a time condition, or the last key of an IVR
+  menu, in the portal said saved and kept it.
 - Destination classes are a list the platform edits (#70, 2026-12-16): Numbering, "Kinds of
   numbers", and `/v1/destination-classes`. The four there were (local, mobile, international,
   premium) are its starting content; each says whether fraud protection watches it, whether new

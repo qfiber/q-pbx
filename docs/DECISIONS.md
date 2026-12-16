@@ -2,6 +2,20 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-16: Reach's rules are checked when a call is due, in one place
+
+What: a Reach call is a row waiting for its time; every second the cell's leader takes the due ones
+and checks the company's settings then (and once when asked for, to refuse at once). A company
+starts with calling hours from 9 to 20 every day on the clock of the person called, and 3 tries to
+a number a day. "Do not call again" is a tick on a menu key beside its destination.
+Why: settings changed, numbers opted out and plans changed while calls wait must count, and a
+restart must lose none. Defaults that keep people from being called at night are safer than none,
+and the company changes them. The key keeps its destination, so the company confirms with its own
+recording (an announcement).
+Rejected: scheduled Oban jobs for waiting calls (rules change under them, pacing needs the whole
+picture); "do not call" as a destination of its own (no place for the confirmation); several
+holiday lists (one per company exists already).
+
 ## 2026-12-16: Only the platform sets a company's country
 
 What: the country code of a company's number format is changed by platform admins and platform keys

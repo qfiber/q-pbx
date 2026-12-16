@@ -77,6 +77,30 @@ defmodule QPBX.Telephony.Call.Reach do
 
   def key(s, _key, _valid), do: s
 
+  @doc """
+  A key that says "do not call again" (`QPBX.Core.Ivr.Option`), on any call in the menu: the
+  number called, or the caller's. One without a number, or one of our own phones, is left.
+  """
+  def opt_out(%{ivr: %{ivr: ivr}, caller_ext: nil} = s, key) when is_binary(key) do
+    if Enum.any?(ivr.options, &(&1.key == key and &1.opt_out)) do
+      scope = %QPBX.Core.Scope{kind: :tenant, tenant_id: s.tenant_id}
+      number = s.call.caller
+
+      case QPBX.Reach.add_opt_out(scope, %{number: number}, "menu", {:system, "menu"}) do
+        {:ok, _} -> :ok
+        _ -> Logger.info("call #{s.call.uuid}: no number to take off Reach: #{inspect(number)}")
+      end
+    end
+
+    s
+  rescue
+    e ->
+      Logger.error("call #{s.call.uuid}: opt-out not recorded: #{Exception.message(e)}")
+      s
+  end
+
+  def opt_out(s, _key), do: s
+
   def connected(%{call: %{reach: %{id: id}}} = s, target),
     do: step(s, id, :connected, %{target: target})
 

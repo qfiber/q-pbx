@@ -327,6 +327,13 @@ defmodule QPBX.Web.Tenant.IvrsLive do
                   />
                   {gettext("Remove")}
                 </label>
+                <div class="sm:col-span-4">
+                  <.input
+                    field={o[:opt_out]}
+                    type="checkbox"
+                    label={gettext("Reach does not call this person again")}
+                  />
+                </div>
               </div>
             </.inputs_for>
             <input type="hidden" name="ivr[options_drop][]" />

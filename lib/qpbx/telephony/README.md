@@ -538,9 +538,12 @@ releases it (lamp off, `call.retrieved`, `picked`) and the phone `intercept`s it
 time: back to the extension it was connected to (`reroute/2`, its usual no-answer steps after);
 no slot free: straight back. `Telephony.parked_calls/1` lists them (portal, API).
 
-**Reach (`ReachDial`, `Call.Reach`, `ReachSweep`, #43):** `reach_call/3` checks a company's call
-(`QPBX.Reach.submit/3`) and queues `ReachDial` (Oban queue `reach`, leader only, 20 at once, never
-run twice). The job routes the number like a phone's call (`Router.outbound`), admits it, and
+**Reach (`ReachPlacer`, `ReachDial`, `Call.Reach`, `ReachSweep`, #43, #44):** `reach_call/3` checks a company's call
+(`QPBX.Reach.submit/3`); it waits in the database until the company's rules let it go.
+`ReachPlacer` (leader only) asks `QPBX.Reach.take/4` every second for the due ones, within the
+company's pacing, the plan's free lines and 100 ringing at once in a cell shared among the
+companies, queues `ReachDial` for each (Oban queue `reach`, leader only, never run twice) and
+counts them for the plan's usage alerts. A plan's last line taken meanwhile puts the call back. The job routes the number like a phone's call (`Router.outbound`), admits it, and
 tries the route's trunks: `originate ... &park()` with `qpbx_source=reach`, the result in its
 BACKGROUND_JOB (busy and no answer are final, a failure goes to the next trunk). Answered, the
 parked leg is a call with source `:reach` and `call.reach` (the call's id, menu, recording, class

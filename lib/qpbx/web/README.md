@@ -459,6 +459,10 @@ row), kept in the page's state, and imported by Import. API: `POST /v1/extension
 kind), the CSV as the body (`text/csv`, `?apply=true` imports), and their `GET
 .../import-template` (`Api.CSVImportController`).
 
+**Reach:** `/app/reach/settings` (`ReachSettingsLive`: the rules, off without the plan's feature) and
+`/app/reach/opt-outs` (`ReachOptOutsLive`); `/v1/reach/settings`, `/v1/reach/opt-outs`. Open hours in
+a form are `HoursFields` (also a time condition's).
+
 **Number format:** `NumberRuleFields` on `/platform/numbering`, `/platform/tenants/:id/number-format`
 (a company's, its country included; `/v1/tenants/:tenant_id/number-format`) and `/app/number-format`
 (its own, the country only shown): a country

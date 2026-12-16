@@ -104,4 +104,21 @@ defmodule QPBX.Core.TimeConditionsTest do
     assert {:ok, _} = Core.delete_holiday(s, h.id, @actor)
     assert {:error, :not_found} = Core.delete_holiday(s, h.id, @actor)
   end
+
+  test "the last of a list removed in its form is gone: open hours, menu keys" do
+    scope = %QPBX.Core.Scope{kind: :tenant, tenant_id: QPBX.Fixtures.tenant_fixture().id}
+    actor = {:system, "test"}
+    rules = %{"0" => %{"days" => ["1"], "from" => "09:00", "to" => "10:00"}}
+    {:ok, tc} = QPBX.Core.create_time_condition(scope, %{"name" => "A", "rules" => rules}, actor)
+    keys = %{"0" => %{"key" => "1", "type" => "hangup"}}
+    {:ok, ivr} = QPBX.Core.create_ivr(scope, %{"name" => "A", "options" => keys}, actor)
+
+    for empty <- [%{}, nil] do
+      {:ok, _} = QPBX.Core.update_time_condition(scope, tc, %{"rules" => empty || %{}}, actor)
+      {:ok, _} = QPBX.Core.update_ivr(scope, ivr, %{"options" => empty || []}, actor)
+    end
+
+    assert QPBX.Core.get_time_condition!(scope, tc.id).rules == []
+    assert QPBX.Core.get_ivr!(scope, ivr.id).options == []
+  end
 end

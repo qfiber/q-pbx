@@ -834,6 +834,9 @@ IO.puts("JSON{{}}")''')
         st2, menu = api("POST", "/v1/ivrs", {"name": "Reach menu", "system_prompt": "ivr/ivr-thank_you.wav", "options": [
             {"key": "1", "type": "ring_group", "id": (group or {}).get("data", {}).get("id")}, {"key": "2", "type": "hangup"}]})
         check("reach: a ring group and its menu made through the API", st == 201 and st2 == 201, f"{st}, {st2}")
+        # Whatever time it is here, and all to one number.
+        st, _ = api("PATCH", "/v1/reach/settings", {"rules": [], "calls_per_number": None})
+        check("reach: its settings through the API", st == 200, st)
         time.sleep(1)
 
         def reached(ref, wait=40):

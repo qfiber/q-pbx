@@ -6,9 +6,7 @@ defmodule QPBX.Web.Tenant.TimeConditionsLive do
   """
   use QPBX.Web, :live_view
   alias QPBX.Core
-  alias QPBX.Web.DestinationFields
-
-  @days [{1, "Mon"}, {2, "Tue"}, {3, "Wed"}, {4, "Thu"}, {5, "Fri"}, {6, "Sat"}, {7, "Sun"}]
+  alias QPBX.Web.{DestinationFields, HoursFields}
 
   @impl true
   def mount(_params, _session, socket) do
@@ -120,15 +118,10 @@ defmodule QPBX.Web.Tenant.TimeConditionsLive do
      |> push_patch(to: ~p"/app/time-conditions")}
   end
 
-  # Day checkboxes send "" for none; outside numbers may be typed the local way.
+  # Outside numbers may be typed the local way.
   defp clean(params, socket) do
-    rules =
-      Map.new(params["rules"] || %{}, fn {k, r} ->
-        {k, Map.update(r, "days", [], &Enum.reject(&1, fn d -> d == "" end))}
-      end)
-
     params
-    |> Map.put("rules", rules)
+    |> HoursFields.params()
     |> QPBX.Web.NumberInput.normalize(socket.assigns.current_scope, [
       "open_number",
       "closed_number"
@@ -214,8 +207,6 @@ defmodule QPBX.Web.Tenant.TimeConditionsLive do
   end
 
   def render(assigns) do
-    assigns = assign(assigns, days: @days)
-
     ~H"""
     <Layouts.app flash={@flash} {@shell}>
       <.header>
@@ -265,63 +256,7 @@ defmodule QPBX.Web.Tenant.TimeConditionsLive do
               gettext("Outside these hours it is closed. A time past midnight ends the next day.")
             }
           >
-            <p
-              :for={msg <- Enum.map(@form[:rules].errors, &translate_error/1)}
-              class="text-error text-sm"
-            >
-              {msg}
-            </p>
-            <.inputs_for :let={r} field={@form[:rules]}>
-              <input type="hidden" name="time_condition[rules_sort][]" value={r.index} />
-              <div class="flex flex-wrap gap-x-4 gap-y-2 items-end border-b border-base-200 pb-3 mb-3">
-                <fieldset class="fieldset">
-                  <legend class="fieldset-legend">{gettext("Days")}</legend>
-                  <div class="flex flex-wrap gap-2">
-                    <input type="hidden" name={r[:days].name <> "[]"} value="" />
-                    <label :for={{n, label} <- @days} class="label cursor-pointer gap-1">
-                      <input
-                        type="checkbox"
-                        name={r[:days].name <> "[]"}
-                        value={n}
-                        checked={n in day_values(r[:days].value)}
-                        class="checkbox checkbox-sm"
-                      />
-                      {day_label(label)}
-                    </label>
-                  </div>
-                  <p
-                    :for={msg <- Enum.map(r[:days].errors, &translate_error/1)}
-                    class="text-error text-sm"
-                  >
-                    {msg}
-                  </p>
-                </fieldset>
-                <div class="w-28">
-                  <.input field={r[:from]} type="time" label={gettext("From")} />
-                </div>
-                <div class="w-28"><.input field={r[:to]} type="time" label={gettext("To")} /></div>
-                <label class="label cursor-pointer gap-2 mb-2">
-                  <input
-                    type="checkbox"
-                    name="time_condition[rules_drop][]"
-                    value={r.index}
-                    class="checkbox checkbox-sm"
-                  />
-                  {gettext("Remove")}
-                </label>
-              </div>
-            </.inputs_for>
-            <input type="hidden" name="time_condition[rules_drop][]" />
-            <button
-              type="button"
-              name="time_condition[rules_sort][]"
-              value="new"
-              phx-click={JS.dispatch("change")}
-              class="btn btn-sm"
-              id="add-rule"
-            >
-              <.icon name="hero-plus" class="size-4" /> {gettext("Add hours")}
-            </button>
+            <HoursFields.fields form={@form} />
           </.section>
 
           <.section title={gettext("Where calls go")} icon="hero-arrow-uturn-right">
@@ -366,17 +301,4 @@ defmodule QPBX.Web.Tenant.TimeConditionsLive do
     </Layouts.app>
     """
   end
-
-  defp day_values(v), do: Enum.map(v || [], &to_int/1)
-  defp to_int(n) when is_integer(n), do: n
-  defp to_int(""), do: nil
-  defp to_int(s), do: String.to_integer(s)
-
-  defp day_label("Mon"), do: gettext("Mon")
-  defp day_label("Tue"), do: gettext("Tue")
-  defp day_label("Wed"), do: gettext("Wed")
-  defp day_label("Thu"), do: gettext("Thu")
-  defp day_label("Fri"), do: gettext("Fri")
-  defp day_label("Sat"), do: gettext("Sat")
-  defp day_label("Sun"), do: gettext("Sun")
 end

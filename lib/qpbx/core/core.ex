@@ -26,6 +26,7 @@ defmodule QPBX.Core do
       TLS,
       Leader,
       LocalDay,
+      WholeList,
       Cluster,
       SipCredential,
       Extension,

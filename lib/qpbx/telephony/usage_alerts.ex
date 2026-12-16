@@ -1,7 +1,8 @@
 defmodule QPBX.Telephony.UsageAlerts do
   @moduledoc """
   Usage threshold alerts. After a carrier call's minutes are added, the tenant's outbound
-  minutes this month are compared with `outbound_minutes_per_month`: each threshold (the
+  minutes this month are compared with `outbound_minutes_per_month`; after Reach calls are placed
+  (`ReachPlacer`), their number with `reach_calls_per_month`: each threshold (the
   tenant's, else its plan's: 50, 80, 90, 100 % by default) crossed by this call publishes
   `UsageThresholdReached` once, so each fires once per month. The projected run-out date is
   the period's daily average carried forward.
@@ -13,32 +14,38 @@ defmodule QPBX.Telephony.UsageAlerts do
   alias QPBX.Events.UsageThresholdReached
   alias QPBX.Telephony.Usage
 
-  @limit :outbound_minutes_per_month
-
   @doc "Called after `seconds` were added for the tenant (snapshot from `QPBX.Telephony.Cache`)."
-  def after_call(%{tenant: tenant, limits: limits}, seconds, now \\ DateTime.utc_now()) do
-    with allowed when is_integer(allowed) and allowed > 0 <- limits[@limit] do
-      month =
-        tenant.id
-        |> Usage.used(tenant.timezone, now)
-        |> Map.values()
-        |> Enum.map(& &1.month)
-        |> Enum.sum()
+  def after_call(%{tenant: tenant} = snapshot, seconds, now \\ DateTime.utc_now()) do
+    month =
+      tenant.id
+      |> Usage.used(tenant.timezone, now)
+      |> Map.values()
+      |> Enum.map(& &1.month)
+      |> Enum.sum()
 
-      before = month - seconds
+    crossed(snapshot, :outbound_minutes_per_month, month - seconds, month, 60, now)
+  end
+
+  @doc "Called after `new` Reach calls were placed, `month` of them this month (`QPBX.Reach`)."
+  def after_reach(snapshot, new, month, now),
+    do: crossed(snapshot, :reach_calls_per_month, month - new, month, 1, now)
+
+  # `per`: what one of the limit is in what is counted (a minute, in seconds).
+  defp crossed(%{tenant: tenant, limits: limits}, limit, before, used, per, now) do
+    with allowed when is_integer(allowed) and allowed > 0 <- limits[limit] do
       thresholds = tenant.usage_thresholds || (tenant.plan && tenant.plan.usage_thresholds) || []
 
       for pct <- thresholds,
-          before * 100 < pct * allowed * 60,
-          month * 100 >= pct * allowed * 60 do
+          before * 100 < pct * allowed * per,
+          used * 100 >= pct * allowed * per do
         Events.publish(%UsageThresholdReached{
           tenant_id: tenant.id,
-          limit: to_string(@limit),
+          limit: to_string(limit),
           percent: pct,
-          used: minutes(month),
+          used: tenths(used, per),
           allowed: allowed,
           period_end: period_end(now, tenant.timezone),
-          run_out: run_out(month, allowed, now, tenant.timezone),
+          run_out: run_out(used, allowed * per, now, tenant.timezone),
           at: now
         })
       end
@@ -47,9 +54,9 @@ defmodule QPBX.Telephony.UsageAlerts do
     :ok
   end
 
-  # Minutes to a tenth (whole numbers stay whole).
-  defp minutes(seconds) do
-    m = Float.round(seconds / 60, 1)
+  # To a tenth (whole numbers stay whole).
+  defp tenths(used, per) do
+    m = Float.round(used / per, 1)
     if m == Float.round(m), do: trunc(m), else: m
   end
 
@@ -63,12 +70,12 @@ defmodule QPBX.Telephony.UsageAlerts do
   defp period_end(now, tz), do: now |> local_date(tz) |> Date.end_of_month()
 
   # At the average per day so far, the day the allowance runs out (nil when it does not this month).
-  defp run_out(seconds, allowed, now, tz) do
+  defp run_out(used, allowed, now, tz) do
     today = local_date(now, tz)
-    per_day = seconds / today.day
+    per_day = used / today.day
 
     if per_day > 0 do
-      day = Float.ceil(allowed * 60 / per_day) |> trunc() |> max(1)
+      day = Float.ceil(allowed / per_day) |> trunc() |> max(1)
       date = Date.add(Date.beginning_of_month(today), day - 1)
       if Date.compare(date, Date.end_of_month(today)) == :gt, do: nil, else: date
     end

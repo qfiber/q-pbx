@@ -9,21 +9,43 @@ itself; nothing here speaks or knows what the call is about. This area keeps the
 **Public API:**
 - `submit(scope, attrs, actor)` (through `QPBX.Telephony.reach_call/3`, which also refuses
   emergency numbers and a recording that is not the company's): `number` (as dialled or E.164),
-  `ivr_id`, and optionally `from_number` (one of the company's numbers; default its first),
-  `prompt_id` (played instead of the menu's greeting), `ring_seconds` (10 to 120, default 45),
-  `external_id` (the company's reference; unique among its calls not done). `{:error, :no_reach}`
-  without the plan's `reach` feature. Audited `reach.call`.
-- `waiting(id)`, `step(id, type, data)`, `open(before)`: for call control (`placed`, `answered`,
-  `key`, `connected`, `ended`). A step of a call that is done does nothing.
+  `ivr_id`, and optionally `from_number` (one of the company's numbers; default the settings',
+  else its first), `prompt_id` (played instead of the menu's greeting), `ring_seconds` (10 to 120;
+  default the settings'), `time_zone` (the called number's), `external_id` (the company's
+  reference; unique among its calls not done). One the rules refuse now is returned done.
+  `{:error, :no_reach}` without the plan's `reach` feature. Audited `reach.call`.
+- `settings/1`, `change_settings/2`, `put_settings/3` (audited `reach.settings`), `plan?/1`: the
+  company's rules (below).
+- `list_opt_outs/1`, `change_opt_out/1`, `add_opt_out/4`, `remove_opt_out/3` (audited
+  `reach.opt_out`, `reach.opt_out_removed`): numbers never called again, added by a menu key
+  (`opt_out` on an IVR option, on any call in the menu), in the portal or through the API.
+- For call control: `due_tenants/1`, `dialling/0`, `take/4`, `month/2`, `put_back/1`
+  (`QPBX.Telephony.ReachPlacer`); `waiting(id)`, `step(id, type, data)`, `open(before)` (`placed`,
+  `answered`, `key`, `connected`, `ended`). A step of a call that is done does nothing.
 
 `status`: waiting, ringing, answered, done. `outcome` once done: `answered`, `no_answer`, `busy`,
-`failed` (a carrier or server failure) or `refused` (a dial rule, no route, the plan, fraud
-protection); `reason` is the cause or the rule.
+`failed` (a carrier or server failure), `opted_out`, or `refused`: `reason` is then
+`outside_hours`, `waited_too_long`, `number_limit`, `monthly_limit`, `not_in_plan`, or the dial
+rule or cause (no route, the plan's minutes, fraud protection).
+
+**Rules (#44, `Reach.Settings`, `Reach.Rules`, `Reach.Queue`; tables `reach_settings`,
+`reach_opt_outs`):** calling hours and the company's holidays on the clock of the person called
+(the call's `time_zone`, else the settings', else the company's); outside them a call waits until
+they open, or is refused (`outside_hours`); none waits longer than `max_wait_hours`; tries to one
+number in a period; calls at once and started per minute; more tries after the outcomes chosen;
+the plan's `reach_calls_per_month` (a call counts once, its retries with it). Defaults: every day
+9 to 20, waiting up to 24 hours, 3 tries to a number in 24 hours, 5 at once, 30 a minute, no
+retries. A waiting call is a row with `due_at`; the cell's leader looks at the due ones every
+second, so they survive a restart. Handed to be dialled, `due_at` is null and the try is in
+`tried_at`.
 
 **Events emitted:** `ReachEvent` (webhooks and stream `reach.placed|answered|key|connected|ended`).
 
 **Gotchas:**
 - `connected` names the extension or outside number; a ring group or a queue is `other`, as in
   `call.answered`.
-- No calling hours, do-not-call list, retries or pacing yet: #44. No list in the portal or API: #45.
-- Lab check: `lab/done-when/reach.py <vm-ip> <backup-ip>`; call suite section `reach`.
+- Between tries a call is `waiting` with its last try's `outcome`; `reach.ended` comes once, at the
+  end. Refused before another try, its last try's outcome stays, `reason` says the rule.
+- Checked when asked for and again when due: settings changed meanwhile apply to waiting calls.
+- No list of the calls in the portal or API: #45.
+- Lab checks: `lab/done-when/reach.py <vm-ip> <backup-ip>`, the rules `reach-rules.py <vm-ip>`; call suite section `reach`.

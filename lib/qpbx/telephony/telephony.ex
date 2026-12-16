@@ -395,9 +395,8 @@ defmodule QPBX.Telephony do
             Supervisor.child_spec({Task, &sync_media/0}, id: :media_sync),
             QPBX.Telephony.CdrImporter,
             {QPBX.Telephony.LeaderQueue, {:fax, 2}},
-            # shortcut: at most this many Reach calls ringing at once in a cell; #44 adds each
-            # company's own pacing.
-            {QPBX.Telephony.LeaderQueue, {:reach, 20}},
+            {QPBX.Telephony.LeaderQueue, {:reach, QPBX.Telephony.ReachPlacer.dialling()}},
+            QPBX.Telephony.ReachPlacer,
             QPBX.Telephony.Queues,
             QPBX.Telephony.Wakeups.Scheduler
           ],

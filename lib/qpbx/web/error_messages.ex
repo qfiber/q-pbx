@@ -20,6 +20,7 @@ defmodule QPBX.Web.ErrorMessages do
       dgettext_noop("errors", "is not a number that can be called"),
       dgettext_noop("errors", "is an emergency number"),
       dgettext_noop("errors", "is set by the platform"),
+      dgettext_noop("errors", "is not a time zone, like Europe/London"),
       dgettext_noop("errors", "has a call that is not finished"),
       dgettext_noop(
         "errors",

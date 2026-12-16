@@ -11,7 +11,7 @@ defmodule QPBX.Core.TimeCondition do
   """
   use Ecto.Schema
   import Ecto.Changeset
-  alias QPBX.Core.Destination
+  alias QPBX.Core.{Destination, WholeList}
 
   defmodule Rule do
     @moduledoc "Open hours on some weekdays (1 Monday to 7 Sunday), `from` and `to` as HH:MM."
@@ -62,12 +62,6 @@ defmodule QPBX.Core.TimeCondition do
   end
 
   def changeset(tc, attrs) do
-    # Rules given are the whole list (not merged with the saved ones).
-    tc =
-      if Enum.any?([:rules | ~w(rules rules_sort rules_drop)], &Map.has_key?(attrs, &1)),
-        do: %{tc | rules: []},
-        else: tc
-
     tc
     |> cast(
       attrs,
@@ -75,7 +69,7 @@ defmodule QPBX.Core.TimeCondition do
          closed_number)a,
       empty_values: [""]
     )
-    |> cast_embed(:rules,
+    |> WholeList.cast(:rules,
       with: &Rule.changeset/2,
       sort_param: :rules_sort,
       drop_param: :rules_drop

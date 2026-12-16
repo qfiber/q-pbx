@@ -16,14 +16,14 @@ defmodule QPBX.Telephony.ReachDial do
 
   @registry QPBX.Telephony.Registry
 
-  @doc "Takes a company's call (`QPBX.Reach.submit/3`; the recording must be its own) and queues it."
+  @doc """
+  Takes a company's call (`QPBX.Reach.submit/3`; the recording must be its own). `ReachPlacer` has
+  it dialled when the company's rules let it.
+  """
   def submit(scope, attrs, actor) do
     with :ok <- not_emergency(scope, attrs["number"]),
          :ok <- own_prompt(scope, attrs["prompt_id"]),
-         {:ok, call} <- Reach.submit(scope, attrs, actor) do
-      %{reach_id: call.id} |> new() |> Oban.insert!()
-      {:ok, call}
-    end
+         do: Reach.submit(scope, attrs, actor)
   end
 
   # An emergency number of the company's country, as dialled or written out in full.
@@ -66,6 +66,7 @@ defmodule QPBX.Telephony.ReachDial do
       case place(call) do
         # The call process tells the rest.
         :answered -> :ok
+        :full -> Reach.put_back(id)
         {outcome, reason} -> Reach.step(id, :ended, %{outcome: outcome, reason: reason})
       end
     end
@@ -93,6 +94,8 @@ defmodule QPBX.Telephony.ReachDial do
       try_trunks(action, call, left)
     else
       %{op: :reject, cause: cause} = r -> {:refused, r[:note] || cause}
+      # The last line of the plan went to another call since ReachPlacer looked.
+      {:reject, "NORMAL_CIRCUIT_CONGESTION"} -> :full
       {:reject, cause} -> {:refused, cause}
       {:refused, _} = refused -> refused
     end

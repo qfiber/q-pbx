@@ -316,6 +316,7 @@ defmodule QPBX.Web.Platform.PlansLive do
   def limit_label(:fax_storage_gb), do: gettext("Fax storage (GB)")
   def limit_label(:outbound_minutes_per_day), do: gettext("Outbound minutes per day")
   def limit_label(:outbound_minutes_per_month), do: gettext("Outbound minutes per month")
+  def limit_label(:reach_calls_per_month), do: gettext("Reach calls per month")
   def limit_label(:api_rate_limit_per_minute), do: gettext("API requests per minute")
 
   def limit_label(:max_concurrent_calls_per_extension),

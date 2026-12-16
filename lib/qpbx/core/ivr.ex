@@ -13,7 +13,7 @@ defmodule QPBX.Core.Ivr do
   """
   use Ecto.Schema
   import Ecto.Changeset
-  alias QPBX.Core.Destination
+  alias QPBX.Core.{Destination, WholeList}
 
   @keys ~w(1 2 3 4 5 6 7 8 9 0 * #)
 
@@ -29,11 +29,13 @@ defmodule QPBX.Core.Ivr do
       field :type, :string
       field :id, :binary_id
       field :number, :string
+      # Whoever presses it is not called again by Reach.
+      field :opt_out, :boolean, default: false
     end
 
     def changeset(option, attrs, tenant_id) do
       option
-      |> cast(attrs, [:key, :type, :id, :number], empty_values: [""])
+      |> cast(attrs, [:key, :type, :id, :number, :opt_out], empty_values: [""])
       |> validate_required([:key, :type])
       |> validate_inclusion(:key, ~w(1 2 3 4 5 6 7 8 9 0 * #))
       |> Destination.validate(tenant_id, type: :type, id: :id, number: :number)
@@ -66,13 +68,6 @@ defmodule QPBX.Core.Ivr do
   def keys, do: @keys
 
   def changeset(ivr, attrs) do
-    # Options given are the whole list (not merged with the saved ones). An empty list is
-    # cast against the saved options, so that removing the last key is a change.
-    given =
-      Enum.find_value([:options | ~w(options options_sort options_drop)], &Map.get(attrs, &1))
-
-    ivr = if given in [nil, []], do: ivr, else: %{ivr | options: []}
-
     ivr
     |> cast(
       attrs,
@@ -81,7 +76,7 @@ defmodule QPBX.Core.Ivr do
          invalid_system_prompt connect_with)a,
       empty_values: [""]
     )
-    |> cast_embed(:options,
+    |> WholeList.cast(:options,
       with: &Option.changeset(&1, &2, ivr.tenant_id),
       sort_param: :options_sort,
       drop_param: :options_drop

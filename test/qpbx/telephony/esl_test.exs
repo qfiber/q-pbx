@@ -1630,6 +1630,8 @@ defmodule QPBX.Telephony.ESLTest do
       assert_receive {:event, %{type: "key", key: %{key: "1", valid: true}}}
       assert %{arg: dial} = until_app(fs, uuid, "bridge")
       assert dial =~ "sofia/qpbx/101-desk@" and dial =~ "0521234567"
+      # That key also means "do not call again".
+      assert [%{number: "+972521234567", source: "menu"}] = QPBX.Reach.list_opt_outs(scope)
 
       assert [%{from: "+97239990003", to: "+972521234567", direction: "outbound"}] =
                QPBX.Telephony.list_live_calls(scope)
@@ -1690,6 +1692,7 @@ defmodule QPBX.Telephony.ESLTest do
       attrs = %{"number" => "0521234567", "ivr_id" => ivr.id, "external_id" => "a"}
       {:ok, queued} = QPBX.Telephony.reach_call(scope, attrs, @actor)
       {:ok, lost} = QPBX.Telephony.reach_call(scope, %{attrs | "external_id" => "b"}, @actor)
+      QPBX.Telephony.ReachPlacer.tick(DateTime.utc_now())
       QPBX.Reach.step(lost.id, :answered, %{call_id: Ecto.UUID.generate()})
       QPBX.Repo.update_all(QPBX.Reach.Call, set: [updated_at: ~U[2026-01-01 00:00:00.000000Z]])
 
@@ -1736,8 +1739,9 @@ defmodule QPBX.Telephony.ESLTest do
       Core.create_did(p, %{number: "+97239990003", trunk_id: t1.id, tenant_id: tenant.id}, @actor)
 
     e101 = Enum.find(Core.list_extensions(scope), &(&1.number == "101"))
-    option = %{key: "1", type: "extension", id: e101.id}
+    option = %{key: "1", type: "extension", id: e101.id, opt_out: true}
     {:ok, ivr} = Core.create_ivr(scope, %{name: "Reach menu", options: [option]}, @actor)
+    {:ok, _} = QPBX.Reach.put_settings(scope, %{rules: []}, @actor)
     Cache.clear()
     %{scope: scope, ivr: ivr, platform: p, trunk: t1}
   end

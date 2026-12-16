@@ -18,6 +18,7 @@ defmodule QPBX.Web.PlanFields do
      ~w(max_concurrent_calls_total max_concurrent_calls_inbound max_concurrent_calls_outbound
         max_concurrent_calls_per_extension)a},
     {:minutes, "hero-clock", ~w(outbound_minutes_per_day outbound_minutes_per_month)a},
+    {:reach, "hero-phone-arrow-up-right", ~w(reach_calls_per_month)a},
     {:storage, "hero-circle-stack",
      ~w(recording_storage_gb recording_retention_days fax_storage_gb fax_pages_per_month
         sip_trace_days)a},
@@ -43,6 +44,7 @@ defmodule QPBX.Web.PlanFields do
   defp title(:accounts), do: gettext("Accounts")
   defp title(:calls), do: gettext("Calls at the same time")
   defp title(:minutes), do: gettext("Outbound minutes")
+  defp title(:reach), do: gettext("Reach")
   defp title(:storage), do: gettext("Storage")
   defp title(:api), do: gettext("API")
 

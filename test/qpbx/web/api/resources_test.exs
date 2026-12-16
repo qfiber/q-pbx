@@ -1126,10 +1126,32 @@ defmodule QPBX.Web.Api.ResourcesTest do
           {:system, "test"}
         )
 
+      tk = api_token_fixture(scope, ~w(read write))
+
+      assert {200, %{"data" => %{"rules" => [%{"from" => "09:00"}], "at_once" => 5}}} =
+               api(tk, :get, "/v1/reach/settings")
+
+      assert {200, %{"data" => %{"rules" => [], "at_once" => 2}}} =
+               api(tk, :patch, "/v1/reach/settings", %{rules: [], at_once: 2})
+
+      assert {422, _} = api(tk, :patch, "/v1/reach/settings", %{outside_hours: "maybe"})
+
       assert {202, %{"data" => %{"id" => id, "number" => "+972521234567", "status" => "waiting"}}} =
                api(k, :post, "/v1/reach/calls", body)
 
+      QPBX.Telephony.Cache.clear()
+      QPBX.Telephony.ReachPlacer.tick(DateTime.utc_now())
       assert_enqueued(worker: QPBX.Telephony.ReachDial, args: %{reach_id: id})
+
+      assert {201, %{"data" => %{"id" => oid, "number" => "+972527777777", "source" => "api"}}} =
+               api(tk, :post, "/v1/reach/opt-outs", %{number: "0527777777"})
+
+      assert {202, %{"data" => %{"status" => "done", "outcome" => "opted_out"}}} =
+               api(k, :post, "/v1/reach/calls", %{number: "0527777777", ivr_id: ivr.id})
+
+      assert {200, %{"data" => [%{"id" => ^oid}]}} = api(tk, :get, "/v1/reach/opt-outs")
+      assert {204, _} = api(tk, :delete, "/v1/reach/opt-outs/#{oid}")
+      assert {404, _} = api(tk, :delete, "/v1/reach/opt-outs/#{oid}")
 
       other = Core.scope_for(user_fixture(tenant_fixture()))
       {:ok, theirs} = Core.create_ivr(other, %{name: "Theirs"}, {:system, "test"})
@@ -1140,7 +1162,8 @@ defmodule QPBX.Web.Api.ResourcesTest do
             {Map.put(body, :from_number, "+97239990000"), "from_number"},
             {Map.put(body, :prompt_id, Ecto.UUID.generate()), "prompt_id"},
             {%{body | number: "abc"}, "number"},
-            {Map.put(body, :ring_seconds, 5), "ring_seconds"}
+            {Map.put(body, :ring_seconds, 5), "ring_seconds"},
+            {Map.merge(body, %{external_id: nil, time_zone: "Nowhere"}), "time_zone"}
           ] do
         assert {422, %{"error" => %{"details" => details}}} =
                  api(k, :post, "/v1/reach/calls", bad)

@@ -435,6 +435,7 @@ defmodule QPBX.Telephony.Call.Steps do
     s
     |> Trail.add(%{type: "ivr_key", key: key, result: result})
     |> Reach.key(key, result == "ok")
+    |> Reach.opt_out(key)
   end
 
   defp key_pressed(s, _e, _next), do: s

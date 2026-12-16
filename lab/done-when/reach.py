@@ -85,6 +85,10 @@ end
 {{:ok, own}} = QPBX.Telephony.upload_prompt(s, "Own", Base.decode64!("{base64.b64encode(OWN).decode()}"), a)
 {{:ok, ivr}} = Core.create_ivr(s, %{{name: "Order", prompt_id: menu.id, timeout_seconds: 5, options: [
   %{{key: "1", type: "ring_group", id: group.id}}, %{{key: "2", type: "hangup"}}]}}, a)
+# Any hour, any number of times: the rules are reach-rules.py's.
+{{:ok, _}} = Core.update_plan(plan, %{{features: %{{"reach" => true}}}}, a)
+{{:ok, _}} = QPBX.Reach.put_settings(s, %{{rules: [], calls_per_number: nil}}, a)
+{{:ok, _}} = Core.update_plan(Core.get_plan!(plan.id), %{{features: %{{}}}}, a)
 {{:ok, trunk}} = Core.create_trunk(p, %{{name: "{SLUG}", auth_mode: "ip", addresses: [%{{host: "127.0.0.37", port: 5097}}]}}, a)
 {{:ok, _}} = Core.create_did(p, %{{number: "{DID}", trunk_id: trunk.id, tenant_id: t.id}}, a)
 {{:ok, _}} = Core.create_route(s, %{{name: "out", prefixes: [], destination_class: "local", trunk_ids: [trunk.id]}}, a)

@@ -307,7 +307,11 @@ defmodule QPBX.Web.CallFlow do
     options =
       for o <- ivr.options,
           o.key != key or dest[:type],
-          do: if(o.key == key, do: option(key, dest), else: option(o.key, Map.from_struct(o))),
+          do:
+            if(o.key == key,
+              do: option(key, Map.put(dest, :opt_out, o.opt_out)),
+              else: option(o.key, Map.from_struct(o))
+            ),
           into: []
 
     Core.update_ivr(scope, ivr, %{"options" => options}, actor)
@@ -334,7 +338,13 @@ defmodule QPBX.Web.CallFlow do
   end
 
   defp option(key, d),
-    do: %{"key" => key, "type" => d[:type], "id" => d[:id], "number" => d[:number]}
+    do: %{
+      "key" => key,
+      "type" => d[:type],
+      "id" => d[:id],
+      "number" => d[:number],
+      "opt_out" => d[:opt_out]
+    }
 
   defp first_error(cs) do
     case Ecto.Changeset.traverse_errors(cs, &QPBX.Web.CoreComponents.translate_error/1)

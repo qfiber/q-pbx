@@ -449,7 +449,8 @@ the platform number rule's when not given: one platform serves several countries
   destination class and period (`minutes_<class>_per_<hour|day|month>`,
   `Plan.class_minutes_limit/2`), used by call admission, and `sip_trace_days` (how long SIP
   traces are kept; nil there means 7 days, not unlimited) and `fax_pages_per_month` (fax pages
-  sent; nil unlimited).
+  sent; nil unlimited) and `reach_calls_per_month` (`QPBX.Reach`).
+- An IVR option's `opt_out`: whoever presses it is not called again by Reach.
 - `locales/0`: language codes offered by the installation (`config :qpbx, :locales`).
 - `voice_languages/0`: language codes with voice prompts (`config :qpbx, :voice_languages`); a
   tenant's `voice_language` is one of them, or nil for its `locale`.
