@@ -14,16 +14,15 @@ defmodule QPBX.Web.Tenant.NumberFormatLive do
     assign(socket,
       rule: rule,
       own?: rule.tenant_id != nil,
+      # One the platform put in another country stays there.
+      reset?:
+        rule.tenant_id != nil and
+          rule.country_code == Core.number_rule(%Core.Scope{kind: :platform}).country_code,
       form: NumberRuleFields.to_form(Core.change_number_rule(rule))
     )
   end
 
   @impl true
-  def handle_event("pick_country", params, socket) do
-    rule = Core.number_rule(socket.assigns.current_scope)
-    {:noreply, assign(socket, form: NumberRuleFields.picked(rule, params))}
-  end
-
   def handle_event("save", %{"rule" => params}, socket) do
     case Core.put_number_rule(
            socket.assigns.current_scope,
@@ -57,28 +56,7 @@ defmodule QPBX.Web.Tenant.NumberFormatLive do
             else: gettext("The platform's default. Saving makes your own copy.")}
         </:subtitle>
       </.header>
-      <.form for={@form} id="number-format-form" phx-submit="save">
-        <.section
-          title={gettext("How your numbers are written")}
-          icon="hero-hashtag"
-          hint={gettext("Used to read numbers typed the local way, like 020 7946 0123.")}
-        >
-          <NumberRuleFields.fields form={@form} special={false} />
-        </.section>
-        <.form_actions>
-          <.button variant="primary">{gettext("Save")}</.button>
-          <.button
-            :if={@own?}
-            type="button"
-            phx-click="reset"
-            id="reset-format"
-            class="btn btn-ghost"
-            data-confirm={gettext("Go back to the platform's default?")}
-          >
-            {gettext("Use the platform default")}
-          </.button>
-        </.form_actions>
-      </.form>
+      <NumberRuleFields.tenant_form form={@form} country={false} reset={@reset?} />
     </Layouts.app>
     """
   end

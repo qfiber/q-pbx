@@ -90,7 +90,7 @@ for r <- Core.list_emergency_routes(), {{r.country_code, r.number}} in [{{"972",
 {{:ok, _, _}} = QPBX.Integrations.create_webhook(s, %{{url: "https://{RX}:{PORT}/event", event_types: ["call.emergency"]}}, a)
 il = %{{domain: t.sip_domain, tenant: t.id, pw: Map.new(pw, fn {{n, v}} -> {{n, v.pw}} end)}}
 ''' + company(US, "201") + f'''
-{{:ok, _}} = Core.put_number_rule(s, %{{country_code: "1"}}, a)
+{{:ok, _}} = Core.put_tenant_number_rule(p, t.id, %{{country_code: "1"}}, a)
 {{:ok, _}} = Core.create_did(p, %{{number: "{DID_US}", trunk_id: tb.id, tenant_id: t.id}}, a)
 {{:ok, _}} = Core.create_location(s, %{{name: "Office", country: "US", city: "Washington", is_default: true}}, a)
 IO.puts("JSON" <> Jason.encode!(%{{il: il, us: %{{domain: t.sip_domain, tenant: t.id, pw: pw["201"].pw}}, a: ta.id, b: tb.id}}))

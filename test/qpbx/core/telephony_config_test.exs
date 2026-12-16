@@ -506,13 +506,37 @@ defmodule QPBX.Core.TelephonyConfigTest do
         )
 
       assert Core.number_rule(scope).country_code == "44"
-      {:ok, _} = Core.put_number_rule(scope, %{country_code: "972", area_code: "2"}, @actor)
-      {:ok, _} = Core.put_number_rule(scope, %{country_code: "972", area_code: "3"}, @actor)
-      assert Core.to_e164(scope, "1234567") == {:ok, "+97231234567"}
+      {:ok, _} = Core.put_number_rule(scope, %{area_code: "2"}, @actor)
+      {:ok, _} = Core.put_number_rule(scope, %{country_code: "44", area_code: "3"}, @actor)
+      assert Core.to_e164(scope, "1234567") == {:ok, "+4431234567"}
       {:ok, _} = Core.reset_number_rule(scope, @actor)
-      assert Core.number_rule(scope).country_code == "44"
-      assert {:error, cs} = Core.put_number_rule(scope, %{country_code: "+972"}, @actor)
+      assert Core.number_rule(scope).area_code == nil
+      assert {:error, cs} = Core.put_number_rule(p, %{country_code: "+972"}, @actor)
       assert errors_on(cs)[:country_code]
+    end
+
+    test "a company's country is the platform's to set: the company can neither change nor drop it",
+         %{scope: scope, platform: p} do
+      tid = scope.tenant_id
+
+      # Its own calls abroad would become calls at home, past its plan.
+      for attrs <- [%{country_code: "44"}, %{"country_code" => "44"}, %{country_code: nil}] do
+        assert {:error, cs} = Core.put_number_rule(scope, attrs, @actor)
+        assert errors_on(cs)[:country_code]
+      end
+
+      assert Core.number_rule(scope).country_code == "972"
+
+      {:ok, _} = Core.put_tenant_number_rule(p, tid, Core.number_format_of("GB"), @actor)
+      {:ok, own} = Core.put_number_rule(scope, %{area_code: "20"}, @actor)
+      assert %{country_code: "44", area_code: "20"} = own
+      assert {:error, cs} = Core.put_number_rule(scope, %{country_code: "972"}, @actor)
+      assert errors_on(cs)[:country_code]
+      assert {:error, :other_country} = Core.reset_number_rule(scope, @actor)
+      assert Core.number_rule(scope).country_code == "44"
+
+      {:ok, _} = Core.reset_tenant_number_rule(p, tid, @actor)
+      assert Core.number_rule(scope).country_code == "972"
     end
 
     test "special numbers are the platform's: a tenant cannot add its own", %{
@@ -542,7 +566,7 @@ defmodule QPBX.Core.TelephonyConfigTest do
       platform: p
     } do
       {:ok, _} = Core.put_number_rule(p, %{country_code: "972", special_numbers: ["1XX"]}, @actor)
-      {:ok, _} = Core.put_number_rule(scope, %{country_code: "44"}, @actor)
+      {:ok, _} = Core.put_tenant_number_rule(p, scope.tenant_id, %{country_code: "44"}, @actor)
       # Not the platform country's: another country's short numbers mean nothing there.
       assert Core.number_rule(scope).special_numbers == []
 

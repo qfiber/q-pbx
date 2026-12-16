@@ -23,6 +23,20 @@ defmodule QPBX.Web.NumberingLiveTest do
              Core.number_rule(scope)
   end
 
+  test "the platform sets a company's country on its page", %{conn: conn} do
+    {conn, _} = signed_in(conn, platform_admin_fixture())
+    t = tenant_fixture()
+    {:ok, view, _} = live(conn, ~p"/platform/tenants/#{t.id}")
+    assert has_element?(view, "#tenant-number-format")
+    {:ok, view, _} = live(conn, ~p"/platform/tenants/#{t.id}/number-format")
+    view |> element("#rule_country") |> render_change(%{"rule" => %{"country" => "GB"}})
+    view |> form("#number-format-form") |> render_submit()
+    scope = %Core.Scope{kind: :tenant, tenant_id: t.id}
+    assert Core.number_rule(scope).country_code == "44"
+    view |> element("#reset-format") |> render_click()
+    assert Core.number_rule(scope).country_code == "972"
+  end
+
   test "kinds of numbers: added, edited, used by a plan, refused while in use", %{conn: conn} do
     {conn, _} = signed_in(conn, platform_admin_fixture())
     {:ok, view, html} = live(conn, ~p"/platform/numbering")

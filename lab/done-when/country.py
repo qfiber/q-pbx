@@ -114,7 +114,7 @@ try:
         return r["status"], any("sip:1700123456@" in c["ruri"] for c in calls)
 
     app(f'''t = Enum.find(Core.list_tenants(), &(&1.slug == "{SLUG}"))
-{{:ok, _}} = Core.put_number_rule(%Core.Scope{{kind: :tenant, tenant_id: t.id}}, Core.number_format_of("IL"), a)
+{{:ok, _}} = Core.put_tenant_number_rule(p, t.id, Core.number_format_of("IL"), a)
 IO.puts("JSON1")''')
     time.sleep(1)
     st, out = special()

@@ -43,6 +43,10 @@ defmodule QPBX.Web.Api.ParityTest do
       "hangup" => "POST /v1/calls/:id/hangup",
       "transfer" => "POST /v1/calls/:id/transfer"
     },
+    "platform/tenant_number_format_live" => %{
+      "save" => "PUT /v1/tenants/:tenant_id/number-format",
+      "reset" => "DELETE /v1/tenants/:tenant_id/number-format"
+    },
     "platform/backups_live" => %{"run" => "POST /v1/backups/:kind/run"},
     "tenant/contacts_live" => %{
       "save" => ["POST /v1/contacts", "PATCH /v1/contacts/:id"],

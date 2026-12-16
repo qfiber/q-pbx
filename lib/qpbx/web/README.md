@@ -459,7 +459,9 @@ row), kept in the page's state, and imported by Import. API: `POST /v1/extension
 kind), the CSV as the body (`text/csv`, `?apply=true` imports), and their `GET
 .../import-template` (`Api.CSVImportController`).
 
-**Number format:** `NumberRuleFields` on `/platform/numbering` and `/app/number-format`: a country
+**Number format:** `NumberRuleFields` on `/platform/numbering`, `/platform/tenants/:id/number-format`
+(a company's, its country included; `/v1/tenants/:tenant_id/number-format`) and `/app/number-format`
+(its own, the country only shown): a country
 fills the form in (`pick_country`, nothing saved), the ring tone by country; without the
 platform's, `/platform/tenants/new` says so and Core refuses the company.
 

@@ -168,7 +168,14 @@ defmodule QPBX.Web.Platform.TenantLive do
             </p>
           </div>
         </div>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
+          <.link
+            navigate={~p"/platform/tenants/#{@tenant.id}/number-format"}
+            class="btn btn-ghost btn-sm"
+            id="tenant-number-format"
+          >
+            <.icon name="hero-hashtag" class="size-4" /> {gettext("Number format")}
+          </.link>
           <.link
             navigate={~p"/platform/tenants/#{@tenant.id}/import"}
             class="btn btn-ghost btn-sm"

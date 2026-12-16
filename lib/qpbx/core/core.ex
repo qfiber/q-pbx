@@ -812,6 +812,15 @@ defmodule QPBX.Core do
   defdelegate change_number_rule(rule, attrs \\ %{}), to: Numbering, as: :change_rule
   defdelegate put_number_rule(scope, attrs, actor), to: Numbering, as: :put_rule
   defdelegate reset_number_rule(scope, actor), to: Numbering, as: :reset_rule
+
+  defdelegate put_tenant_number_rule(scope, tenant_id, attrs, actor),
+    to: Numbering,
+    as: :put_tenant_rule
+
+  defdelegate reset_tenant_number_rule(scope, tenant_id, actor),
+    to: Numbering,
+    as: :reset_tenant_rule
+
   ## Kinds of numbers (QPBX.Core.DestinationClasses)
 
   alias QPBX.Core.DestinationClasses

@@ -86,14 +86,44 @@ defmodule QPBX.Web.Api.NumberingController do
 
   def operation(:put_format),
     do:
-      op("Numbering", "Set the number format", "write", :any,
+      op(
+        "Numbering",
+        "Set the number format: the platform's default, or the tenant's own (its country_code only the platform changes, with /v1/tenants/:id/number-format)",
+        "write",
+        :any,
         body: Schemas.input(NumberRule, "NumberFormatInput"),
         response: @rule
       )
 
   def operation(:reset_format),
     do:
-      op("Numbering", "Go back to the platform's number format", "write", :tenant, response: nil)
+      op(
+        "Numbering",
+        "Go back to the platform's number format (refused, other_country, for a tenant in another country)",
+        "write",
+        :tenant,
+        response: nil
+      )
+
+  def operation(:tenant_format),
+    do: op("Numbering", "A tenant's number format", "read", :platform, response: @rule)
+
+  def operation(:put_tenant_format),
+    do:
+      op(
+        "Numbering",
+        "Set a tenant's number format. Its country_code decides which calls count as calls at home, and its emergency routes.",
+        "write",
+        :platform,
+        body: Schemas.input(NumberRule, "NumberFormatInput"),
+        response: @rule
+      )
+
+  def operation(:reset_tenant_format),
+    do:
+      op("Numbering", "Put a tenant back on the platform's number format", "write", :platform,
+        response: nil
+      )
 
   def classes(conn, params), do: paged(conn, Core.list_number_classes(), params)
 
@@ -123,6 +153,29 @@ defmodule QPBX.Web.Api.NumberingController do
 
   def put_format(conn, params),
     do: reply(conn, Core.put_number_rule(scope(conn), params, actor(conn)))
+
+  def tenant_format(conn, %{"tenant_id" => id}),
+    do: data(conn, Core.number_rule(tenant_scope(id)))
+
+  def put_tenant_format(conn, %{"tenant_id" => id} = params) do
+    %{tenant_id: tid} = tenant_scope(id)
+
+    reply(
+      conn,
+      Core.put_tenant_number_rule(scope(conn), tid, Map.delete(params, "tenant_id"), actor(conn))
+    )
+  end
+
+  def reset_tenant_format(conn, %{"tenant_id" => id}),
+    do:
+      reply(
+        conn,
+        Core.reset_tenant_number_rule(scope(conn), tenant_scope(id).tenant_id, actor(conn)),
+        204
+      )
+
+  # An unknown tenant is a 404.
+  defp tenant_scope(id), do: %Core.Scope{kind: :tenant, tenant_id: Core.get_tenant!(id).id}
 
   def reset_format(conn, _),
     do: reply(conn, Core.reset_number_rule(scope(conn), actor(conn)), 204)

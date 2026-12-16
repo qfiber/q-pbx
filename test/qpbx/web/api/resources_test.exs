@@ -193,7 +193,7 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert {204, nil} = api(k, :delete, "/v1/numbers/#{id}")
     end
 
-    test "number classes, emergency routes, number format", %{ptok: k, tok: tk} do
+    test "number classes, emergency routes, number format", %{t: t, ptok: k, tok: tk} do
       {:ok, trunk} =
         Core.create_trunk(
           %Core.Scope{kind: :platform},
@@ -229,6 +229,19 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert {204, nil} = api(tk, :delete, "/v1/number-format")
       assert {200, %{"data" => %{"area_code" => "3"}}} = api(tk, :get, "/v1/number-format")
       assert {403, _} = api(k, :delete, "/v1/number-format")
+
+      # The company's country: the platform's to set.
+      assert {422, _} = api(tk, :put, "/v1/number-format", %{country_code: "44"})
+      path = "/v1/tenants/#{t.id}/number-format"
+      assert {403, _} = api(tk, :put, path, %{country_code: "44"})
+
+      assert {200, %{"data" => %{"country_code" => "44"}}} =
+               api(k, :put, path, %{country_code: "44"})
+
+      assert {200, %{"data" => %{"country_code" => "44"}}} = api(tk, :get, "/v1/number-format")
+      assert {422, _} = api(tk, :delete, "/v1/number-format")
+      assert {204, nil} = api(k, :delete, path)
+      assert {200, %{"data" => %{"country_code" => "972"}}} = api(k, :get, path)
     end
 
     test "firewall, protection, fraud", %{ptok: k} do

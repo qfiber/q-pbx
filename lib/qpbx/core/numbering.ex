@@ -44,28 +44,57 @@ defmodule QPBX.Core.Numbering do
 
   def change_rule(%NumberRule{} = rule, attrs \\ %{}), do: NumberRule.changeset(rule, attrs)
 
-  @doc "Saves the scope's own rule (a tenant override, or the platform default)."
-  def put_rule(%Scope{} = scope, attrs, actor) do
-    tid = scope.tenant_id
+  @doc """
+  Saves the scope's own rule: the platform default, or a tenant's override. A tenant cannot change
+  its country: calls to it are calls at home, so it could take any country past its plan's
+  destination classes (and it decides its emergency routes). `put_tenant_rule/4` does.
+  """
+  def put_rule(%Scope{kind: :tenant} = scope, attrs, actor),
+    do: save_rule(scope, attrs, actor, &keep_country/1)
+
+  def put_rule(%Scope{kind: :platform} = scope, attrs, actor),
+    do: save_rule(scope, attrs, actor, & &1)
+
+  @doc "The platform saves a tenant's rule, its country included."
+  def put_tenant_rule(%Scope{kind: :platform}, tid, attrs, actor),
+    do: save_rule(%Scope{kind: :tenant, tenant_id: tid}, attrs, actor, & &1)
+
+  defp save_rule(%Scope{tenant_id: tid} = scope, attrs, actor, check) do
     # Special numbers are the platform's alone (see rule/1).
     attrs = if tid, do: Map.drop(attrs, ["special_numbers", :special_numbers]), else: attrs
+    country = tid && platform_rule().country_code
 
     Scope.run(scope, fn ->
-      case Repo.one(from r in NumberRule, where: ^dynamic_tenant(tid)) do
-        nil ->
-          %NumberRule{tenant_id: tid}
-          |> NumberRule.changeset(attrs)
-          |> Changes.insert(actor, "number_rule.create")
+      old = Repo.one(from r in NumberRule, where: ^dynamic_tenant(tid))
 
-        rule ->
-          rule |> NumberRule.changeset(attrs) |> Changes.update(actor, "number_rule.update")
-      end
+      (old || %NumberRule{tenant_id: tid, country_code: country})
+      |> NumberRule.changeset(attrs)
+      |> check.()
+      |> Changes.save(actor, "number_rule.#{if old, do: "update", else: "create"}")
     end)
     |> Changes.announce(tid, "number_rules")
   end
 
-  @doc "A tenant goes back to the platform default."
-  def reset_rule(%Scope{kind: :tenant, tenant_id: tid} = scope, actor) do
+  defp keep_country(cs) do
+    if Ecto.Changeset.get_change(cs, :country_code),
+      do: Ecto.Changeset.add_error(cs, :country_code, "is set by the platform"),
+      else: cs
+  end
+
+  @doc """
+  A tenant goes back to the platform default; `{:error, :other_country}` for one the platform put
+  in another country (`reset_tenant_rule/3` does).
+  """
+  def reset_rule(%Scope{kind: :tenant} = scope, actor) do
+    if rule(scope).country_code == platform_rule().country_code,
+      do: delete_rule(scope, actor),
+      else: {:error, :other_country}
+  end
+
+  def reset_tenant_rule(%Scope{kind: :platform}, tid, actor),
+    do: delete_rule(%Scope{kind: :tenant, tenant_id: tid}, actor)
+
+  defp delete_rule(%Scope{tenant_id: tid} = scope, actor) do
     Scope.run(scope, fn ->
       case Repo.one(from r in NumberRule, where: r.tenant_id == ^tid) do
         nil -> {:ok, nil}

@@ -1957,6 +1957,11 @@ Open work is tracked on GitHub: issues, milestones and the project board
 - Done 2026-12-09: queues and conference rooms (#19), planned 2026-12-08 as milestone "Queues and conference
   rooms": conference rooms (#32 and #33 done), then queues run by Elixir (#34 queues, #35 agents, #36
   wallboard, #37 reports and #38 announcements done); paging and intercom (#39) done.
+- Security: a company admin could change the country of its number format, so calls to that country
+  counted as calls at home, past a plan without international calls and fraud protection
+  (2026-12-16). Now only the platform sets it (the company's page, "Number format";
+  `/v1/tenants/:tenant_id/number-format`). After an upgrade, look at each company whose country is
+  not the platform's: the old setting stays until the platform changes it.
 - Reach, calls placed for a company (#40): the call and its result (#43, 2026-12-16).
   `POST /v1/reach/calls` (scope `calls`, plan feature `reach`, off by default): a number and one of
   the company's menus, optionally which of its numbers is shown, a recording for this call only,

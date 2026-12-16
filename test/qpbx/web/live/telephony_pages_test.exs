@@ -449,12 +449,27 @@ defmodule QPBX.Web.TelephonyPagesTest do
       {:ok, view, _} = live(conn, ~p"/app/number-format")
 
       view
-      |> form("#number-format-form", rule: %{country_code: "972", area_code: "3"})
+      |> form("#number-format-form", rule: %{area_code: "3"})
       |> render_submit()
 
       assert Core.to_e164(scope, "1234567") == {:ok, "+97231234567"}
       view |> element("#reset-format") |> render_click()
       assert Core.to_e164(scope, "1234567") == :error
+
+      # The country is shown, not offered; in another country there is no way back either.
+      refute has_element?(view, "#rule_country_code") or has_element?(view, "#rule_country")
+
+      {:ok, _} =
+        Core.put_tenant_number_rule(
+          %Core.Scope{kind: :platform},
+          scope.tenant_id,
+          Core.number_format_of("GB"),
+          {:system, "test"}
+        )
+
+      {:ok, view, _} = live(conn, ~p"/app/number-format")
+      assert has_element?(view, "#rule-country", "+44")
+      refute has_element?(view, "#reset-format")
     end
   end
 

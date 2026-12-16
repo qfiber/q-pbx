@@ -2,6 +2,16 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-16: Only the platform sets a company's country
+
+What: the country code of a company's number format is changed by platform admins and platform keys
+only; the company keeps its prefixes, area code and ring tone.
+Why: numbers in the company's country count as calls at home. An admin who wrote another country
+there made that country's calls local: past a plan without international calls, its minute caps
+and fraud protection. It also picks the company's emergency routes.
+Rejected: deciding "at home" by the platform's country alone (a company really in another country
+would pay for its local calls as international); refusing only plans without international.
+
 ## 2026-12-16: Reach is its own area, its calls placed by Telephony
 
 What: `QPBX.Reach` keeps the calls a company's software asks for and their results; Telephony

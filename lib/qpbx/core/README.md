@@ -390,6 +390,11 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   kind `time_conditions`.
 - Outbound routes (tenant scope): `list_routes/1`, `get_route!/2`, `change_route/2`,
   `create_route/3`, `update_route/4`, `delete_route/3`; `trunk_ids` is the failover order.
+- Number rules: `number_rule/1` (the one in force), `put_number_rule/3` and `reset_number_rule/2`
+  (the platform's default, or a tenant's own, which cannot change its `country_code`: calls there
+  are calls at home for its plan, and it decides its emergency routes; a tenant in another country
+  than the platform's cannot reset either, `:other_country`), `put_tenant_number_rule/4` and
+  `reset_tenant_number_rule/3` (the platform, for a tenant, its country included).
 - Countries (`QPBX.Core.Countries`): `number_format_of/1` (a country's calling code, prefixes and
   special numbers, a starting point to save), `ring_tone/1` (of a number rule: the country chosen
   in `ring_tone`, else its calling code's, else ITU-T's recommended tone).

@@ -1,14 +1,16 @@
 defmodule QPBX.Web.NumberRuleFields do
   @moduledoc """
   The number format form (country code, prefixes, area code, special numbers), shared by the
-  platform's default and a tenant's own copy. The two list fields are typed as comma-separated
+  platform's default and a tenant's own copy (`tenant_form/1`, whole, on the tenant's page and the
+  platform's page about it; only the platform's has the country). The two list fields are typed as comma-separated
   text: `to_form/1` fills the text from the changeset, `params/1` turns it back into lists.
   Choosing a country sends `pick_country`, answered with `picked/2`: the form filled for it, not
   saved yet.
   """
   use Phoenix.Component
   use Gettext, backend: QPBX.Web.Gettext
-  import QPBX.Web.CoreComponents, only: [input: 1, translate_error: 1]
+  import QPBX.Web.CoreComponents, only: [button: 1, input: 1, translate_error: 1]
+  import QPBX.Web.UI, only: [section: 1, form_actions: 1]
   alias QPBX.Core
   alias QPBX.Core.Countries
   alias QPBX.Web.NumberInput
@@ -42,12 +44,13 @@ defmodule QPBX.Web.NumberRuleFields do
   defp countries(codes), do: codes |> Enum.map(&{name(&1), &1}) |> Enum.sort()
 
   attr :form, Phoenix.HTML.Form, required: true
-  attr :special, :boolean, default: true, doc: "special numbers editable (the platform's page)"
+  attr :special, :boolean, default: true, doc: "special numbers editable (the platform's default)"
+  attr :country, :boolean, default: true, doc: "the country editable (the platform's pages)"
 
   def fields(assigns) do
     ~H"""
     <div class="grid sm:grid-cols-2 gap-x-4">
-      <div class="sm:col-span-2">
+      <div :if={@country} class="sm:col-span-2">
         <.input
           name="rule[country]"
           id="rule_country"
@@ -59,7 +62,13 @@ defmodule QPBX.Web.NumberRuleFields do
           phx-change="pick_country"
         />
       </div>
+      <p :if={!@country} id="rule-country" class="text-sm text-muted sm:col-span-2">
+        {gettext("Country code %{code}, set by the platform.",
+          code: "\u2066+#{@form.data.country_code}\u2069"
+        )}
+      </p>
       <.input
+        :if={@country}
         field={@form[:country_code]}
         label={gettext("Country code (e.g. 44)")}
         dir="ltr"
@@ -103,6 +112,38 @@ defmodule QPBX.Web.NumberRuleFields do
         )}
       </p>
     </div>
+    """
+  end
+
+  attr :form, Phoenix.HTML.Form, required: true
+  attr :country, :boolean, required: true
+  attr :reset, :boolean, required: true, doc: "whether it can go back to the platform's default"
+
+  @doc "A tenant's number format: events `save`, `reset` and (with `country`) `pick_country`."
+  def tenant_form(assigns) do
+    ~H"""
+    <.form for={@form} id="number-format-form" phx-submit="save">
+      <.section
+        title={gettext("How your numbers are written")}
+        icon="hero-hashtag"
+        hint={gettext("Used to read numbers typed the local way, like 020 7946 0123.")}
+      >
+        <.fields form={@form} special={false} country={@country} />
+      </.section>
+      <.form_actions>
+        <.button variant="primary">{gettext("Save")}</.button>
+        <.button
+          :if={@reset}
+          type="button"
+          phx-click="reset"
+          id="reset-format"
+          class="btn btn-ghost"
+          data-confirm={gettext("Go back to the platform's default?")}
+        >
+          {gettext("Use the platform default")}
+        </.button>
+      </.form_actions>
+    </.form>
     """
   end
 
