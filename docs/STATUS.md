@@ -1935,6 +1935,9 @@ Kamailio gets its real config.
   build's dependency audit reported (CVE-2026-137152, `Decimal.parse/1` on a long run of zeros;
   CVE-2026-129527, `hpax` (Bandit's HTTP/2 headers) leaking never-stored header values). Patch releases within the existing constraints.
 
+- Install guide: a "Locked out" section (#69, 2026-12-16): SSH after the administrator's address
+  changed, the admin pages, a blocked sign-in. The SSH command was run on the lab server.
+
 ## Next
 
 Open work is tracked on GitHub: issues, milestones and the project board
@@ -1963,7 +1966,7 @@ Open work is tracked on GitHub: issues, milestones and the project board
   `voice-prompts.py` (then `arabic-prompts.py`) 9/9, `queue-announce.py` (English) 13/13.
 - NovaDialer woken through UnifiedPush (#47, 2026-12-12): pull request noizemind/NovaDialer#21
   (encrypted Web Push option, UnifiedPush's raise-to-foreground service, a Q-PBX provider preset),
-  waiting for their review; tested on a real phone against production, from a stopped app too.
+  merged 2026-12-12; tested on a real phone against production, from a stopped app too.
   No Q-PBX change; the push format for app developers is in `docs/PUSH.md`.
 - Hebrew voice prompts (2026-12-11): a company's callers can hear another language than
   its portal's (`tenants.voice_language`, on the platform's tenant page and in the API; empty: the

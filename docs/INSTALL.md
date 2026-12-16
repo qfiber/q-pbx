@@ -132,6 +132,34 @@ new one.
 The API reference and its explorer are at `https://portal.pbx.example.com/v1/docs` (the
 OpenAPI document at `/v1/openapi.json`); API keys are made in the portal.
 
+## Locked out
+
+**SSH times out.** Only the addresses given at the installer's "Addresses allowed to reach SSH"
+may connect; a changed address is the usual cause. The portal is not limited by them: sign in at
+`https://portal.pbx.example.com/platform`, open **Firewall** and add an entry with your current
+public address, kind Allow, scope SSH. It applies within seconds. Remove the old address after.
+
+Without the portal, open the server's console at your hosting provider and run, as root, with
+your address in place of `203.0.113.4`:
+
+```sh
+qpbx rpc 'QPBX.Firewall.create_entry(%{level: "platform", kind: "allow", scope: "ssh", cidr: "203.0.113.4", reason: "my address"}, {:system, "cli"})'
+```
+
+If your address changes often, allow your provider's range. `0.0.0.0/0` (and `::/0` for IPv6)
+opens SSH to the whole internet: switch to SSH keys and turn password login off first.
+
+**The administration pages answer "Not Found".** Once the firewall has an Allow entry with scope
+Admin pages, only those addresses reach them. The same command with `scope: "admin"` adds yours.
+
+**The portal refuses your sign-in.** Five failed sign-ins block your address for an hour, then
+for 24 hours if it happens again. For a forgotten password, get a new setup link on the server,
+as root (it lets its holder into your account, so keep it to yourself):
+
+```sh
+qpbx eval 'QPBX.Release.setup_link("you@example.com")'
+```
+
 ## Updating
 
 On the server:
