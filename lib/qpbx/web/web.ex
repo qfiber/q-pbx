@@ -26,6 +26,7 @@ defmodule QPBX.Web do
       QPBX.Edge,
       QPBX.Telephony,
       QPBX.Fax,
+      QPBX.Reach,
       QPBX.Integrations,
       QPBX.Migration,
       QPBX.Provisioning,

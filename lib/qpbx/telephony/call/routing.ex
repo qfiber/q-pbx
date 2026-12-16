@@ -14,6 +14,16 @@ defmodule QPBX.Telephony.Call.Routing do
   def decide(%{wakeup: id} = call) when is_binary(id),
     do: {%{op: :wakeup, id: id}, call.tenant_id}
 
+  # Answered by someone the company had called (Reach): its menu.
+  def decide(%{reach: %{}} = call) do
+    ctx = Map.put(base_ctx(), :tenant, Cache.tenant(call.tenant_id))
+    {QPBX.Telephony.Call.Reach.action(call, ctx), call.tenant_id}
+  rescue
+    e ->
+      Logger.error("call #{call.uuid}: routing failed: #{Exception.message(e)}")
+      {%{op: :reject, cause: "NORMAL_TEMPORARY_FAILURE"}, call.tenant_id}
+  end
+
   def decide(call) do
     base = base_ctx()
 

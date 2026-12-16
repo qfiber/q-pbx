@@ -10,7 +10,7 @@ defmodule QPBX.Telephony.Call do
 
   require Logger
 
-  alias QPBX.Telephony.Call.{Channel, Events, Recorder, Trail}
+  alias QPBX.Telephony.Call.{Channel, Events, Reach, Recorder, Trail}
   alias QPBX.Telephony.{Calls, Cdrs, Parked, Router}
   alias QPBX.Telephony.ESL.Connection
   import QPBX.Telephony.Call.Lamps, only: [lamp: 6]
@@ -23,6 +23,9 @@ defmodule QPBX.Telephony.Call do
 
   @impl true
   def init(event) do
+    reach = Reach.from_event(event)
+    destination = event["variable_qpbx_destination"] || event["Caller-Destination-Number"] || ""
+
     call = %{
       uuid: event["Unique-ID"],
       # The media server it runs on (`QPBX.Telephony.ESL.Connection` adds it to every event).
@@ -33,11 +36,13 @@ defmodule QPBX.Telephony.Call do
       tenant_id: event["variable_sip_h_X-QPBX-Tenant"] || event["variable_qpbx_tenant"],
       auth_user: event["variable_sip_h_X-QPBX-Auth-User"] || event["variable_qpbx_auth_user"],
       trunk_id: event["variable_sip_h_X-QPBX-Trunk"],
-      destination: event["variable_qpbx_destination"] || event["Caller-Destination-Number"] || "",
-      caller: event["Caller-Caller-ID-Number"],
+      destination: destination,
+      # On a call Q-PBX placed for a company, whoever answered it.
+      caller: if(reach, do: destination, else: event["Caller-Caller-ID-Number"]),
+      reach: reach,
       # The carrier marked the caller private (Privacy: id): the number is not to be shown.
       private: event["Caller-Privacy-Hide-Number"] == "true",
-      caller_name: event["Caller-Caller-ID-Name"],
+      caller_name: if(!reach, do: event["Caller-Caller-ID-Name"]),
       # Placed by the portal or the API for a company admin to listen (#51); no SIP request can
       # set a qpbx_* variable.
       # "emergency": rung by QPBX.Telephony.EmergencyNotice; it waits for the call to be answered.
@@ -131,7 +136,7 @@ defmodule QPBX.Telephony.Call do
 
     take(call.uuid)
 
-    for {app, arg} <- Cdrs.tags(call, tenant_id, call.caller),
+    for {app, arg} <- Cdrs.tags(call, tenant_id, Reach.from(call)),
         do: Connection.execute(call.uuid, app, arg, Ecto.UUID.generate())
 
     s =
@@ -141,6 +146,7 @@ defmodule QPBX.Telephony.Call do
 
     # Concurrent call caps of the tenant (and of the calling extension) before anything rings.
     direction = if call.source == :trunk, do: :inbound, else: :internal
+    s = Reach.answered(s)
 
     case admit_call(s, direction, caller_ext && caller_ext.id) do
       :ok -> {:noreply, run(action, s)}
@@ -208,7 +214,7 @@ defmodule QPBX.Telephony.Call do
       call_id: s.call.uuid,
       tenant_id: s.tenant_id,
       direction: s.direction,
-      from: s.call.caller,
+      from: Reach.from(s.call),
       to: s.call.destination,
       extension_id: s.caller_ext && s.caller_ext.id,
       # The extensions it rang: a dial's, and a ring group's members now.
@@ -289,5 +295,6 @@ defmodule QPBX.Telephony.Call do
 
   defp source("device"), do: :device
   defp source("trunk"), do: :trunk
+  defp source("reach"), do: :reach
   defp source(_), do: :unknown
 end

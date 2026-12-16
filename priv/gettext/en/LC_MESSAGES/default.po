@@ -11400,3 +11400,8 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Special numbers, comma-separated (X: any digit, e.g. 1XX, *XXXX)"
 msgstr ""
+
+#: lib/qpbx/web/live/platform/plans_live.ex:346
+#, elixir-autogen, elixir-format
+msgid "Reach (calls placed through the API)"
+msgstr ""

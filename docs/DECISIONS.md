@@ -2,6 +2,18 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-16: Reach is its own area, its calls placed by Telephony
+
+What: `QPBX.Reach` keeps the calls a company's software asks for and their results; Telephony
+places them from an Oban queue on the cell's leader and drives the answered call with the same call
+process and menus as an incoming one. The outside leg is the call itself. A call is tried once: a
+job cut off with its server is ended as failed, never placed again.
+Why: the same split as faxes, so the rules and the list (#44, #45) grow outside call control; a
+person called twice by mistake is worse than one call reported as failed.
+Rejected: a separate dialler or a Lua script in FreeSWITCH (a second call control, without dial
+rules, admission and minutes); giving the call to the menu through a loopback channel (two legs for
+one person, with the wrong numbers and minutes on both).
+
 ## 2026-12-16: Special numbers belong to a country
 
 What: a company whose number format has another country code than the platform's gets the special

@@ -15,6 +15,7 @@ defmodule QPBX.Integrations.Webhooks.Event do
     LimitReached,
     LocationChanged,
     QueueEvent,
+    ReachEvent,
     RecordingReady,
     UsageThresholdReached,
     VoicemailReceived,
@@ -25,6 +26,7 @@ defmodule QPBX.Integrations.Webhooks.Event do
            for(t <- ConferenceEvent.types(), do: "conference." <> t) ++
            for(t <- QueueEvent.types(), do: "queue." <> t) ++
            for(t <- WakeupEvent.types(), do: "wakeup." <> t) ++
+           for(t <- ReachEvent.types(), do: "reach." <> t) ++
            for(t <- AgentChangeEvent.types(), do: "agent_change." <> t) ++
            ~w(agent.status_changed extension.registered extension.unregistered voicemail.received recording.ready
               fax.received fax.sent fax.failed limit.reached usage.threshold_reached location.changed)
@@ -39,6 +41,7 @@ defmodule QPBX.Integrations.Webhooks.Event do
       ConferenceEvent,
       QueueEvent,
       WakeupEvent,
+      ReachEvent,
       AgentChangeEvent,
       AgentStatusChanged,
       ExtensionRegistration,
@@ -59,6 +62,7 @@ defmodule QPBX.Integrations.Webhooks.Event do
 
   def from(%QueueEvent{type: t} = e), do: {"queue." <> t, e.tenant_id, data(e, [:type])}
   def from(%WakeupEvent{type: t} = e), do: {"wakeup." <> t, e.tenant_id, data(e, [:type])}
+  def from(%ReachEvent{type: t} = e), do: {"reach." <> t, e.tenant_id, data(e, [:type])}
 
   def from(%AgentChangeEvent{type: t} = e),
     do: {"agent_change." <> t, e.tenant_id, data(e, [:type])}

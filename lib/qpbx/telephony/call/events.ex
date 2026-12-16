@@ -5,11 +5,13 @@ defmodule QPBX.Telephony.Call.Events do
   # publishes nothing.
   alias QPBX.Events
   alias QPBX.Events.CallEvent
+  alias QPBX.Telephony.Call.Reach
 
   def started(s, action) do
     direction =
       cond do
         s.call.source == :trunk -> "inbound"
+        s.call.source == :reach -> "outbound"
         is_map(action) and is_map(action[:trunk_call]) -> "outbound"
         true -> "internal"
       end
@@ -43,6 +45,7 @@ defmodule QPBX.Telephony.Call.Events do
 
   def answered(s) do
     publish(s, "answered", %{target: target(s.action)})
+    s = Reach.connected(s, target(s.action))
     %{s | answered: true, answered_at: s.answered_at || DateTime.utc_now()}
   end
 
@@ -106,7 +109,7 @@ defmodule QPBX.Telephony.Call.Events do
 
   defp disposition(s, cause) do
     cond do
-      s.answered -> "answered"
+      s.answered or s.call.source == :reach -> "answered"
       s.vm -> "voicemail"
       cause in ["USER_BUSY", "CALL_REJECTED"] -> "busy"
       s.rung != [] or s.ringing -> "no_answer"
@@ -128,7 +131,7 @@ defmodule QPBX.Telephony.Call.Events do
       tenant_id: s.tenant_id,
       call_id: s.call.uuid,
       direction: s.direction,
-      from: s.call.caller,
+      from: Reach.from(s.call),
       from_name: s.call.caller_name,
       to: s.call.destination,
       extension_id: s.caller_ext && s.caller_ext.id,

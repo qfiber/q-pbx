@@ -32,7 +32,7 @@ defmodule QPBX.Telephony.Router do
   alias QPBX.Telephony.Router.{Carrier, Extensions, Helpers}
 
   @type call :: %{
-          required(:source) => :device | :trunk,
+          required(:source) => :device | :trunk | :reach,
           required(:destination) => String.t(),
           optional(:tenant_id) => String.t() | nil,
           optional(:auth_user) => String.t() | nil,
@@ -104,11 +104,13 @@ defmodule QPBX.Telephony.Router do
   def transfer(%{source: :device} = call, target, ctx),
     do: plan(%{call | destination: target}, Map.put(ctx, :transfer, true))
 
-  def transfer(%{source: :trunk} = call, target, %{tenant: t} = ctx) when not is_nil(t),
-    do: plan_target(target, trunk_caller(call, t), Map.put(ctx, :transfer, true))
+  def transfer(%{source: source} = call, target, %{tenant: t} = ctx)
+      when source in [:trunk, :reach] and not is_nil(t),
+      do: plan_target(target, trunk_caller(call, t), Map.put(ctx, :transfer, true))
 
   def transfer(_call, _target, _ctx), do: reject("CALL_REJECTED")
 
+  defp trunk_caller(%{source: :reach} = call, t), do: QPBX.Telephony.Call.Reach.caller(call, t)
   defp trunk_caller(call, t), do: call.caller |> Carrier.caller_from(t.rule) |> Carrier.named(t)
 
   @doc """
@@ -124,7 +126,9 @@ defmodule QPBX.Telephony.Router do
     end
   end
 
-  defp transferred_caller(%{source: :trunk} = call, t), do: trunk_caller(call, t)
+  defp transferred_caller(%{source: source} = call, t) when source in [:trunk, :reach],
+    do: trunk_caller(call, t)
+
   defp transferred_caller(call, t), do: t |> device_extension(call.auth_user) |> phone_caller(t)
 
   defp phone_caller(from, t),

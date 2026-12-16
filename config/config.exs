@@ -64,7 +64,7 @@ config :qpbx, QPBX.Web.Captcha, provider: :pow
 config :qpbx, Oban,
   engine: Oban.Engines.Basic,
   repo: QPBX.Repo,
-  # `fax` runs on the cell's leader only (QPBX.Telephony.FaxQueue).
+  # `fax` and `reach` run on the cell's leader only (QPBX.Telephony.LeaderQueue).
   queues: [notify: 5, webhooks: 10, calls: 5],
   # Completed jobs (which carry setup links) are deleted after a day.
   plugins: [
@@ -78,7 +78,8 @@ config :qpbx, Oban,
        {"0 6 1 * *", QPBX.Telephony.UsageAlerts.Summary},
        {"23 * * * *", QPBX.Telephony.Trace.Prune},
        {"41 2 * * *", QPBX.Fax.Prune},
-       {"53 2 * * *", QPBX.Telephony.Recordings.Prune}
+       {"53 2 * * *", QPBX.Telephony.Recordings.Prune},
+       {"*/10 * * * *", QPBX.Telephony.ReachSweep}
      ]}
   ]
 

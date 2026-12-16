@@ -13,7 +13,8 @@ defmodule QPBX.Telephony do
       QPBX.Integrations,
       QPBX.Storage,
       QPBX.Notify,
-      QPBX.Fax
+      QPBX.Fax,
+      QPBX.Reach
     ],
     exports: [
       Router,
@@ -270,6 +271,12 @@ defmodule QPBX.Telephony do
   """
   defdelegate send_fax(fax_id), to: QPBX.Telephony.FaxSend, as: :queue
 
+  @doc """
+  Takes a call a company's own software asks for and places it (`QPBX.Reach.submit/3`'s fields
+  and answers; `QPBX.Events.ReachEvent` tells its steps).
+  """
+  defdelegate reach_call(scope, attrs, actor), to: QPBX.Telephony.ReachDial, as: :submit
+
   @doc "Kamailio saw a REGISTER of one of an extension's devices (calls waiting for a woken phone dial it)."
   def registration_seen(tenant_id, extension_id),
     do: Leader.run(QPBX.Telephony.PushWake, :registration_seen, [tenant_id, extension_id])
@@ -387,7 +394,10 @@ defmodule QPBX.Telephony do
           [
             Supervisor.child_spec({Task, &sync_media/0}, id: :media_sync),
             QPBX.Telephony.CdrImporter,
-            QPBX.Telephony.FaxQueue,
+            {QPBX.Telephony.LeaderQueue, {:fax, 2}},
+            # shortcut: at most this many Reach calls ringing at once in a cell; #44 adds each
+            # company's own pacing.
+            {QPBX.Telephony.LeaderQueue, {:reach, 20}},
             QPBX.Telephony.Queues,
             QPBX.Telephony.Wakeups.Scheduler
           ],

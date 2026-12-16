@@ -1099,6 +1099,45 @@ defmodule QPBX.Web.Api.ResourcesTest do
                api(calls, :post, "/v1/calls/#{Ecto.UUID.generate()}/transfer", %{to: "103"})
     end
 
+    test "Reach: a call asked for; only with the plan's feature, the company's own menu, number and recording",
+         %{t: t, scope: scope} do
+      k = api_token_fixture(scope, ~w(calls))
+      {:ok, ivr} = Core.create_ivr(scope, %{name: "Reach menu"}, {:system, "test"})
+      body = %{number: "0521234567", ivr_id: ivr.id, external_id: "order 7"}
+      assert {422, %{"error" => %{"code" => "no_reach"}}} = api(k, :post, "/v1/reach/calls", body)
+
+      {:ok, _} =
+        Core.update_plan(
+          Core.get_plan!(t.plan_id),
+          %{features: %{"reach" => true}},
+          {:system, "test"}
+        )
+
+      assert {202, %{"data" => %{"id" => id, "number" => "+972521234567", "status" => "waiting"}}} =
+               api(k, :post, "/v1/reach/calls", body)
+
+      assert_enqueued(worker: QPBX.Telephony.ReachDial, args: %{reach_id: id})
+
+      other = Core.scope_for(user_fixture(tenant_fixture()))
+      {:ok, theirs} = Core.create_ivr(other, %{name: "Theirs"}, {:system, "test"})
+
+      for {bad, field} <- [
+            {body, "external_id"},
+            {%{body | external_id: nil, ivr_id: theirs.id}, "ivr_id"},
+            {Map.put(body, :from_number, "+97239990000"), "from_number"},
+            {Map.put(body, :prompt_id, Ecto.UUID.generate()), "prompt_id"},
+            {%{body | number: "abc"}, "number"},
+            {Map.put(body, :ring_seconds, 5), "ring_seconds"}
+          ] do
+        assert {422, %{"error" => %{"details" => details}}} =
+                 api(k, :post, "/v1/reach/calls", bad)
+
+        assert Map.keys(details) == [field]
+      end
+
+      assert {403, _} = api(api_token_fixture(scope, ~w(read)), :post, "/v1/reach/calls", body)
+    end
+
     test "wake-up calls: set, changed, listed, cancelled", %{tok: k, scope: scope} do
       {:ok, ext} = Core.create_extension(scope, %{number: "101", name: "Room"}, @actor)
 

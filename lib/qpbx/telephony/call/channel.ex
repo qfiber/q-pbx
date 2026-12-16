@@ -8,7 +8,7 @@ defmodule QPBX.Telephony.Call.Channel do
   require Logger
 
   alias QPBX.Telephony.Call
-  alias QPBX.Telephony.Call.{Events, FaxCall, Recorder, Trail}
+  alias QPBX.Telephony.Call.{Events, FaxCall, Reach, Recorder, Trail}
 
   alias QPBX.Telephony.{
     Calls,
@@ -218,6 +218,7 @@ defmodule QPBX.Telephony.Call.Channel do
       Logger.info("call #{s.call.uuid}: transferred to #{target}")
       # Back from the dialplan, with its park timer again.
       Call.take(s.call.uuid)
+      Reach.cap(s)
       s = %{s | awaiting_transfer: false, call: %{s.call | destination: target}}
       s = s |> Events.transferred(target) |> Trail.add(%{type: "transfer", to: target})
       {:noreply, run(transferred(s, target, e), s)}
@@ -285,7 +286,9 @@ defmodule QPBX.Telephony.Call.Channel do
     if s.fax, do: FaxCall.finish(s.fax, e, s)
     s = QueueFlow.hangup(s)
     s = s |> Recorder.finish() |> PushWake.hangup()
-    {:stop, :normal, s |> Events.ended(e) |> stop_talking() |> lamps_off() |> Trail.store()}
+
+    {:stop, :normal,
+     s |> Events.ended(e) |> Reach.ended(e) |> stop_talking() |> lamps_off() |> Trail.store()}
   end
 
   def handle({:event, "CHANNEL_ANSWER", _e}, s), do: {:noreply, %{s | up: true}}

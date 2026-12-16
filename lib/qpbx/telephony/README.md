@@ -146,7 +146,7 @@ Cancels (`timeout`, `caller_gone`) only when the wake-up woke something (or its 
 come yet). Ring groups dial members' phones directly: no wake-up there.
 
 **Fax (sending):** `send_fax(fax_id)` queues `FaxSend` (Oban queue `fax`, one try per job; the
-queue runs on the cell's leader only, `FaxQueue`, which asks Oban until it runs, and a try cut off with its leader runs once
+queue runs on the cell's leader only, `LeaderQueue`, which asks Oban until it runs, and a try cut off with its leader runs once
 more there through Oban's Lifeline, after 30 minutes):
 `QPBX.Fax.prepare/1` makes the TIFF, `FaxDial` routes the number like a call
 (`Router.outbound`: dial rules, the route, its trunks; each dial carries `trunk_id`), admits it
@@ -538,6 +538,20 @@ releases it (lamp off, `call.retrieved`, `picked`) and the phone `intercept`s it
 time: back to the extension it was connected to (`reroute/2`, its usual no-answer steps after);
 no slot free: straight back. `Telephony.parked_calls/1` lists them (portal, API).
 
+**Reach (`ReachDial`, `Call.Reach`, `ReachSweep`, #43):** `reach_call/3` checks a company's call
+(`QPBX.Reach.submit/3`) and queues `ReachDial` (Oban queue `reach`, leader only, 20 at once, never
+run twice). The job routes the number like a phone's call (`Router.outbound`), admits it, and
+tries the route's trunks: `originate ... &park()` with `qpbx_source=reach`, the result in its
+BACKGROUND_JOB (busy and no answer are final, a failure goes to the next trunk). Answered, the
+parked leg is a call with source `:reach` and `call.reach` (the call's id, menu, recording, class
+and seconds left): `Routing.decide/1` gives the menu (`IvrFlow`, `greeting` in the action is the
+call's own recording), the caller is the person called, and the company's number is shown on
+calls out. `Call.Reach` holds the outside leg's slots, minutes and time cap (set again after a
+transfer, which clears scheduled hang-ups), removes the leg's `sip_h_X-QPBX-Trunk-Edge` (FreeSWITCH
+copies `sip_h_*` to the phones it rings, and Kamailio would send them to the carrier) and tells
+`QPBX.Reach` each step. Records: the outside leg is the call's `a` leg, outbound, noted "Reach".
+`ReachSweep` (every 10 minutes) ends calls whose job or call process is gone.
+
 **Wake-up calls (`Wakeups`, `WakeupFlow`, `Wakeups.Scheduler`, #52):** table `wakeup_calls`
 (RLS), one per extension: `at` (a local time of day in the company's time zone), `daily`,
 `next_at` (UTC; nil: nothing more to place), `tries`, `calling_at` (an attempt waiting for its
@@ -686,7 +700,7 @@ extension id, target, actor; `{:ok, call_id}`): `bgapi originate` rings the exte
 login, destination; no SIP request can set those); answered, the leg parks and `Call` routes it
 as that device dialling the target, so admission, records and `call.*` apply; the call id is
 the leg's `origination_uuid`. Not answered: FreeSWITCH's failed BACKGROUND_JOB is logged.
-`listen/5` (#51, above), `listen_modes/0`, `list_wakeups/1`, `set_wakeup/4`,
+`listen/5` (#51, above), `listen_modes/0`, `reach_call/3` (#43, above), `list_wakeups/1`, `set_wakeup/4`,
 `cancel_wakeup/3` (#52, above). `list_live_calls/1` (`Calls.summaries/0`: each call process's summary, oldest first, with
 `rung` (the extensions it rang), `answered` and `answered_at`; a platform scope gets every tenant's), `hangup_call/3` (a platform scope may end any call)
 (`uuid_kill`: a hangup message would wait behind the running bridge), `transfer_call/4`

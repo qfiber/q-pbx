@@ -14,7 +14,7 @@ CA the server trusts; ci/calls/test.sh makes them): signed call and usage webhoo
 
 usage: run.py <ssh destination> [ssh options...] [--only section,section]
   sections: basic outbound dialrules inbound ringgroups timeconditions ivr features parking
-            recording records hints trace fax push (what a section needs runs too; registration always)
+            recording records hints trace fax push tls reach (what a section needs runs too; registration always)
   CI:  run.py debian@127.0.0.1 -p 2222 -i KEY -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
 """
 import hashlib
@@ -42,10 +42,10 @@ if "--only" in ARGS:
     ONLY = ARGS[i + 1]
     del ARGS[i:i + 2]
 SECTIONS = ["basic", "outbound", "dialrules", "inbound", "incoming", "ringgroups", "timeconditions", "ivr", "features",
-            "parking", "recording", "records", "hints", "trace", "fax", "push", "tls"]
+            "parking", "recording", "records", "hints", "trace", "fax", "push", "tls", "reach"]
 # basic creates extension 105, which ring groups and IVRs dial.
 NEEDS = {"hints": ["outbound"], "records": ["basic", "outbound", "dialrules", "inbound"], "trace": ["basic"],
-         "ringgroups": ["basic"], "ivr": ["basic"]}
+         "ringgroups": ["basic"], "ivr": ["basic"], "reach": ["basic"]}
 SELECTED = set(ONLY.split(",")) if ONLY else set(SECTIONS)
 unknown = SELECTED - set(SECTIONS)
 if unknown:
@@ -108,11 +108,11 @@ def register(ip, port, user, password, domain):
     return exit_code(ssh(sipp("register", ip, port, user, {"domain": domain}, f"-au {user} -ap {shlex.quote(password)}", 10)).stdout)
 
 
-def answer(ip, port, name, code=200, timeout=30):
-    """Starts an answering SIPp in the background (it answers, or refuses with 503, one call
-    and stops); `done/1` says whether it did."""
-    scenario = {200: "answer", 180: "ring"}.get(code, "refuse")
-    p = subprocess.Popen(SSH + [sipp(scenario, ip, port, name, {}, "", timeout, calls=0)], stdout=subprocess.PIPE, text=True)
+def answer(ip, port, name, code=200, timeout=30, key=None):
+    """Starts an answering SIPp in the background (it answers, and presses `key`, or refuses with
+    503, one call and stops); `done/1` says whether it did."""
+    scenario = "answer_key_audio" if key else {200: "answer", 180: "ring"}.get(code, "refuse")
+    p = subprocess.Popen(SSH + [sipp(scenario, ip, port, name, {"k1": key} if key else {}, "", timeout, calls=0)], stdout=subprocess.PIPE, text=True)
     p.qpbx = (name, ip, {200: "ANSWERED", 180: "CANCELLED"}.get(code, "REFUSED"))
     return p
 
@@ -191,7 +191,7 @@ def call_keys(to, keys, slow=False):
 ssh(f"mkdir -p {WORK}")
 for f in ("register.xml", "register_wait.xml", "answer.xml", "refuse.xml", "ring.xml", "call_phone.xml", "call_phone_audio.xml", "call_carrier.xml", "call_phone_noack.xml",
           "call_carrier_keys1_audio.xml", "call_carrier_keys2_audio.xml", "call_carrier_keys3_audio.xml",
-          "call_carrier_keys3slow_audio.xml"):
+          "call_carrier_keys3slow_audio.xml", "answer_key_audio.xml"):
     subprocess.run(SSH + [f"cat > {WORK}/{f}"], input=open(os.path.join(HERE, "scenarios", f)).read(), text=True, check=True)
 
 CLEANUP = '''
@@ -822,6 +822,49 @@ IO.puts("JSON" <> Jason.encode!(for r <- rows, r.note, do: r.note))
         out = ssh(f"curl -sk --resolve {S['host']}:443:127.0.0.1 -H 'authorization: Bearer {S['key']}' "
                   f"https://{S['host']}/v1/calls/{cid}/trace?format=pcap | head -c 4 | od -An -tx1").stdout.split()
         check("trace: the pcap download", out == ["d4", "c3", "b2", "a1"] or out == ["a1", "b2", "c3", "d4"], str(out))
+
+    if section_on("reach"):
+        # Reach: calls asked for through the API; the person called is the carrier at 127.0.0.71.
+        app(f'''
+{{:ok, _}} = QPBX.Core.update_plan(QPBX.Core.get_plan!(QPBX.Core.get_tenant!("{S['ta']}").plan_id),
+  %{{outbound_minutes_per_month: nil, features: %{{"recording" => true, "fax" => true, "reach" => true}}}}, {{:system, "ci"}})
+IO.puts("JSON{{}}")''')
+        st, group = api("POST", "/v1/ring-groups", {"name": "Reach desk", "strategy": "all", "ring_seconds": 15,
+                                                     "members": [{"type": "extension", "extension_id": ids.get("102")}]})
+        st2, menu = api("POST", "/v1/ivrs", {"name": "Reach menu", "system_prompt": "ivr/ivr-thank_you.wav", "options": [
+            {"key": "1", "type": "ring_group", "id": (group or {}).get("data", {}).get("id")}, {"key": "2", "type": "hangup"}]})
+        check("reach: a ring group and its menu made through the API", st == 201 and st2 == 201, f"{st}, {st2}")
+        time.sleep(1)
+
+        def reached(ref, wait=40):
+            """Asks for a call and waits for its result: the stored call."""
+            code, _ = api("POST", "/v1/reach/calls", {"number": "0521234567", "ivr_id": menu["data"]["id"],
+                                                        "ring_seconds": 10, "external_id": ref})
+            for _ in range(wait // 2):
+                time.sleep(2)
+                row = app(f'''
+c = QPBX.Repo.get_by(QPBX.Reach.Call, tenant_id: "{S['ta']}", external_id: "{ref}")
+IO.puts("JSON" <> Jason.encode!(c && %{{status: c.status, outcome: c.outcome, reason: c.reason, keys: Enum.map(c.keys, & &1["key"])}}))''')
+                if row and row["status"] == "done":
+                    break
+            return code, row
+
+        person, a = answer("127.0.0.71", 5090, "person", timeout=110, key="1"), answer("127.0.0.82", 5061, "a102", timeout=110)
+        carriers_up(["127.0.0.71"])
+        code, row = reached("ci-1")
+        e, e2 = done(person), done(a)
+        check("reach: answered, key 1 rings the group and 102 answers", code == 202 and e == 0 and e2 == 0, f"{code}, {row}, exits {e}, {e2}")
+        check("reach: its result: answered, with the key", row and row["outcome"] == "answered" and row["keys"] == ["1"], str(row))
+        person = answer("127.0.0.71", 5090, "person", timeout=110, key="2")
+        carriers_up(["127.0.0.71"])
+        _, row = reached("ci-2")
+        e = done(person)
+        check("reach: key 2 ends the call, and the result has it", e == 0 and row and row["keys"] == ["2"], f"{row}, exit {e}")
+        # Another name: the files of "person" are root's (its scenario plays audio).
+        person = answer("127.0.0.71", 5090, "unanswered", code=180, timeout=110)
+        carriers_up(["127.0.0.71"])
+        _, row = reached("ci-3")
+        check("reach: never answered: no_answer", done(person) == 0 and row and row["outcome"] == "no_answer", str(row))
 
     if section_on("tls"):
         # TLS key exchange post-quantum first, classic for clients without it: the portal (nginx),

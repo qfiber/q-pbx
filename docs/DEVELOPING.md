@@ -37,7 +37,7 @@ CI flags a public API change to a module that arrives without a change to that m
   S3 when a cell has more than one app server).
 - Events go on one internal bus (Phoenix.PubSub) and feed webhooks, notifications, flows and the portal.
 - Fault isolation: separate systemd services; one supervisor per module; one process per
-  call/flow run/fax job; Oban queues per module (`calls`, `fax`, `webhooks`, `notify`, `crm`,
+  call/flow run/fax job; Oban queues per module (`calls`, `fax`, `reach`, `webhooks`, `notify`, `crm`,
   `provisioning`); timeouts and circuit breakers on every outside call; document converters
   run as separate OS processes with limits.
 - Multi-tenancy: every non-platform row has `tenant_id`; UUID primary keys; isolation at
@@ -59,6 +59,7 @@ its public API module or its events. No module touches another module's tables o
 | `qpbx_telephony` | `lib/qpbx/telephony/` | `QPBX.Telephony` | `mod_xml_curl` handler, event socket, call processes, call admission |
 | `qpbx_edge` | `lib/qpbx/edge/` | `QPBX.Edge` | Kamailio integration: domains, credentials, bans, push wake-up, NAT state (started in phase 2) |
 | `qpbx_fax` | `lib/qpbx/fax/` | `QPBX.Fax` | Faxes received and sent, their jobs, document conversion (fax boxes are Core routing objects) |
+| `qpbx_reach` | `lib/qpbx/reach/` | `QPBX.Reach` | Calls placed for a company through the API, answered by its menu, and their results (Telephony places them) |
 | `qpbx_storage` | `lib/qpbx/storage/` | `QPBX.Storage` | `Storage` behaviour, local and S3 backends |
 | `qpbx_notify` | `lib/qpbx/notify/` | `QPBX.Notify` | Alerts, notifications, preferences, email, push |
 | `qpbx_integrations` | `lib/qpbx/integrations/` | `QPBX.Integrations` | Webhooks, flows, CRM adapters |
@@ -163,6 +164,7 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 | `node lab/done-when/passkeys.mjs <vm-ip>` | #64 lab check: passkeys in Chrome with its virtual authenticators, through nginx (a company admin set up with a passkey instead of the app on the company's address, signing in with it on the portal's; a second added and the first removed on My account, the removed one refused, the other signing in; no CSP violations) |
 | `<venv>/bin/python lab/done-when/mcp-server.py <vm-ip>` | #65 lab check: the MCP server with the official MCP Python SDK through nginx (a venv: `python3 -m venv v && v/bin/pip install mcp`): a call refused busy found by number and explained by `diagnose_call`, a phone's wrong password from `extension_status`, another company's key seeing nothing, a platform key refused |
 | `<venv>/bin/python lab/done-when/mcp-writes.py <vm-ip>` | #66 lab check: the MCP write tools with the MCP Python SDK through nginx: a number moved by an agent and a real call following it, a dial rule waiting for approval and in effect only after it (the diagnosis names it), a call placed, seen live and hung up, the audit log naming key, tool and approving admin |
+| `lab/done-when/reach.py <vm-ip> <backup-ip>` | #43 lab check: Reach calls asked for through the API with real calls (the menu's uploaded recording heard, then one given for a single call; a key ringing a ring group, a key ending the call; no answer, busy, no plan feature, the plan's minutes ending a call; every step as a webhook on the backup VM; the call record) |
 | `lab/done-when/wakeup.py <vm-ip>` | #52 lab check: wake-up calls with real phones (`*68` and a time typed, the phone rung at that time from the company's number, the message heard, 1 confirming, the call record; a phone that never answers tried 4 times, then failed with an alert; `*680` cancelling) |
 | `lab/done-when/listen.py <vm-ip>` | #51 lab check: listen, whisper and barge-in with real calls and their audio (heard both sides and not heard, a whisper heard by one side only, joined by both, keys switching, the portal's call, an extension without permission refused, audited and on the calls' paths) |
 | `lab/done-when/hold-music.py <vm-ip>` | #49 lab check: hold music per number and per queue with real calls (callers waiting in queues hear the company's, a number's own, then a queue's own over the number's; each recording found in the call's audio, the others not) |

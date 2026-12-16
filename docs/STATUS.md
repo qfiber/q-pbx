@@ -1957,6 +1957,16 @@ Open work is tracked on GitHub: issues, milestones and the project board
 - Done 2026-12-09: queues and conference rooms (#19), planned 2026-12-08 as milestone "Queues and conference
   rooms": conference rooms (#32 and #33 done), then queues run by Elixir (#34 queues, #35 agents, #36
   wallboard, #37 reports and #38 announcements done); paging and intercom (#39) done.
+- Reach, calls placed for a company (#40): the call and its result (#43, 2026-12-16).
+  `POST /v1/reach/calls` (scope `calls`, plan feature `reach`, off by default): a number and one of
+  the company's menus, optionally which of its numbers is shown, a recording for this call only,
+  how long it rings and the company's own reference. Placed by its dial rules, routes, plan and
+  fraud protection; answered, the menu with everything it leads to; each step a webhook and stream
+  event `reach.*`, the keys pressed and the outcome at the end. Found with real calls: FreeSWITCH
+  copies the caller leg's `sip_h_*` headers to the phones it rings, so calls put through went back
+  to the carrier; the carrier's header is now removed once answered. Lab: `reach.py` 20/20, the
+  call suite's `reach` section. Next: rules (#44: calling hours, do not call, retries, pacing), the
+  list in the portal (#45), queue call-back (#53).
 - Destination classes are a list the platform edits (#70, 2026-12-16): Numbering, "Kinds of
   numbers", and `/v1/destination-classes`. The four there were (local, mobile, international,
   premium) are its starting content; each says whether fraud protection watches it, whether new

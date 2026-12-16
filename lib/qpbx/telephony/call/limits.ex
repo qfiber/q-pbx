@@ -15,6 +15,8 @@ defmodule QPBX.Telephony.Call.Limits do
   end
 
   def admit_call(%{tenant_id: nil}, _direction, _ext_id), do: :ok
+  # Placed for a company (Reach): admitted before it was dialled.
+  def admit_call(%{call: %{reach: %{}}}, _direction, _ext_id), do: :ok
 
   def admit_call(s, direction, ext_id) do
     case safe_tenant(s.tenant_id) do

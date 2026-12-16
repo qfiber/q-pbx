@@ -21,7 +21,7 @@ defmodule QPBX.Telephony.Cdrs do
   carrier, else internal until a carrier is dialed).
   """
   def tags(call, tenant_id, caller) do
-    direction = if call.source == :trunk, do: "inbound", else: "internal"
+    direction = direction(call.source)
 
     [
       tenant_id && {"export", "qpbx_tenant=#{tenant_id}"},
@@ -38,6 +38,10 @@ defmodule QPBX.Telephony.Cdrs do
   # Values go into FreeSWITCH applications' arguments: nothing that could split them.
   defp clean(v), do: v |> to_string() |> String.replace(~r/[^\w+*#@.\-]/u, "")
   defp name(v), do: QPBX.Telephony.Router.Helpers.fs_text(v)
+
+  defp direction(:trunk), do: "inbound"
+  defp direction(:reach), do: "outbound"
+  defp direction(_), do: "internal"
 
   @doc """
   The row for one spooled leg (decoded JSON), or `:skip` for legs that are not calls of their
@@ -123,6 +127,8 @@ defmodule QPBX.Telephony.Cdrs do
   # FreeSWITCH places a click-to-call call's first leg itself, so it is "outbound" there; it is the
   # extension's call once its phone answers (the call process tags the caller then).
   defp leg(%{"qpbx_source" => "device", "qpbx_caller" => _}), do: "a"
+  # A call placed for a company starts with the outside leg, answered or not.
+  defp leg(%{"qpbx_reach" => _}), do: "a"
   defp leg(%{"direction" => "outbound"}), do: "b"
   defp leg(_), do: "a"
 

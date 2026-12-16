@@ -1,6 +1,6 @@
-defmodule QPBX.Telephony.FaxQueueTest do
+defmodule QPBX.Telephony.LeaderQueueTest do
   use QPBX.DataCase, async: false
-  alias QPBX.Telephony.FaxQueue
+  alias QPBX.Telephony.LeaderQueue
 
   # Oban's start signal (a NOTIFY) is lost when its listener is not connected yet, as it always is
   # here (the sandbox never commits). Asked once, faxes stayed queued until the next restart.
@@ -16,7 +16,7 @@ defmodule QPBX.Telephony.FaxQueueTest do
 
     on_exit(fn -> :telemetry.detach("fax-queue-test") end)
 
-    pid = start_supervised!(FaxQueue)
+    pid = start_supervised!({LeaderQueue, {:fax, 2}})
     assert_receive :asked
     assert_receive :asked, 2_000
 

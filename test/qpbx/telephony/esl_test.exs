@@ -1581,6 +1581,128 @@ defmodule QPBX.Telephony.ESLTest do
                QPBX.Repo.get!(QPBX.Fax.Record, f.id)
     end
 
+    test "Reach: the first carrier fails, the next one's answer gets the menu; keys, connected and the result are told",
+         %{fs: fs, tenant: tenant} do
+      %{scope: scope, ivr: ivr} = reach_fixture(tenant)
+      QPBX.Events.subscribe(QPBX.Events.ReachEvent)
+
+      {:ok, c} =
+        QPBX.Telephony.reach_call(
+          scope,
+          %{"number" => "0521234567", "ivr_id" => ivr.id, "external_id" => "order 7"},
+          @actor
+        )
+
+      id = c.id
+      task = Task.async(fn -> perform_job(QPBX.Telephony.ReachDial, %{"reach_id" => id}) end)
+
+      {cmd, _} = reach_try(fs)
+      assert cmd =~ "sofia/qpbx/+972521234567@192.0.2.91" and cmd =~ "qpbx_reach=#{id}"
+      assert cmd =~ "+97239990003" and cmd =~ "originate_timeout=45"
+      assert_receive {:event, %{type: "placed", reach_call_id: ^id, external_id: "order 7"}}
+      reach_result(fs, cmd, "-ERR NORMAL_TEMPORARY_FAILURE")
+
+      {cmd, uuid} = reach_try(fs)
+      assert cmd =~ "@192.0.2.92"
+
+      park(fs, uuid, reach_vars(cmd))
+      reach_result(fs, cmd, "+OK #{uuid}")
+      assert :ok = Task.await(task, 5_000)
+      # A key with no option, then 1: the extension rings, showing the person called.
+      key = fn value, attempt, app_uuid ->
+        event(fs, %{
+          "Event-Name" => "CHANNEL_EXECUTE_COMPLETE",
+          "Unique-ID" => uuid,
+          "Application" => "play_and_get_digits",
+          "Application-UUID" => app_uuid,
+          "variable_qpbx_ivr#{attempt}" => value
+        })
+      end
+
+      # The carrier leg's header never reaches the phones rung next.
+      assert %{arg: "sip_h_X-QPBX-Trunk-Edge"} = until_app(fs, uuid, "unset")
+      %{event_uuid: menu} = until_app(fs, uuid, "play_and_get_digits")
+      assert_receive {:event, %{type: "answered", call_id: ^uuid, number: "+972521234567"}}
+      key.("9", 1, menu)
+      assert_receive {:event, %{type: "key", key: %{key: "9", valid: false, menu: "Reach menu"}}}
+      %{event_uuid: menu} = until_app(fs, uuid, "play_and_get_digits")
+      key.("1", 2, menu)
+      assert_receive {:event, %{type: "key", key: %{key: "1", valid: true}}}
+      assert %{arg: dial} = until_app(fs, uuid, "bridge")
+      assert dial =~ "sofia/qpbx/101-desk@" and dial =~ "0521234567"
+
+      assert [%{from: "+97239990003", to: "+972521234567", direction: "outbound"}] =
+               QPBX.Telephony.list_live_calls(scope)
+
+      event(fs, %{"Event-Name" => "CHANNEL_BRIDGE", "Unique-ID" => uuid})
+      assert_receive {:event, %{type: "connected", target: %{type: "extension", number: "101"}}}
+
+      event(fs, %{
+        "Event-Name" => "CHANNEL_HANGUP_COMPLETE",
+        "Unique-ID" => uuid,
+        "Hangup-Cause" => "NORMAL_CLEARING"
+      })
+
+      assert_receive {:event, %{type: "ended", outcome: "answered", keys: [_, _]}}
+
+      assert %{status: "done", outcome: "answered", keys: [%{"key" => "9"}, %{"key" => "1"}]} =
+               QPBX.Repo.get!(QPBX.Reach.Call, id)
+    end
+
+    test "Reach: busy is the end; a dial rule refuses; an emergency number is never taken", %{
+      fs: fs,
+      tenant: tenant
+    } do
+      %{scope: scope, ivr: ivr, platform: p, trunk: trunk} = reach_fixture(tenant)
+      attrs = %{"number" => "0521234567", "ivr_id" => ivr.id}
+      {:ok, c} = QPBX.Telephony.reach_call(scope, attrs, @actor)
+      task = Task.async(fn -> perform_job(QPBX.Telephony.ReachDial, %{"reach_id" => c.id}) end)
+      {cmd, _} = reach_try(fs)
+      reach_result(fs, cmd, "-ERR USER_BUSY")
+      assert :ok = Task.await(task, 5_000)
+
+      assert %{outcome: "busy", reason: "USER_BUSY", answered_at: nil} =
+               QPBX.Repo.get!(QPBX.Reach.Call, c.id)
+
+      {:ok, c} = QPBX.Telephony.reach_call(scope, %{attrs | "number" => "+15551234567"}, @actor)
+      assert :ok = perform_job(QPBX.Telephony.ReachDial, %{"reach_id" => c.id})
+      assert %{outcome: "refused"} = QPBX.Repo.get!(QPBX.Reach.Call, c.id)
+
+      {:ok, _} =
+        Core.create_emergency_route(
+          p,
+          %{number: "100", country_code: "972", trunk_id: trunk.id},
+          @actor
+        )
+
+      Cache.clear()
+
+      for number <- ["100", "+972100"] do
+        assert {:error, %Ecto.Changeset{errors: [number: {"is an emergency number", _}]}} =
+                 QPBX.Telephony.reach_call(scope, %{attrs | "number" => number}, @actor)
+      end
+    end
+
+    test "Reach: a call cut off with its server is ended, so its reference is free again", %{
+      tenant: tenant
+    } do
+      %{scope: scope, ivr: ivr} = reach_fixture(tenant)
+      attrs = %{"number" => "0521234567", "ivr_id" => ivr.id, "external_id" => "a"}
+      {:ok, queued} = QPBX.Telephony.reach_call(scope, attrs, @actor)
+      {:ok, lost} = QPBX.Telephony.reach_call(scope, %{attrs | "external_id" => "b"}, @actor)
+      QPBX.Reach.step(lost.id, :answered, %{call_id: Ecto.UUID.generate()})
+      QPBX.Repo.update_all(QPBX.Reach.Call, set: [updated_at: ~U[2026-01-01 00:00:00.000000Z]])
+
+      assert :ok = perform_job(QPBX.Telephony.ReachSweep, %{})
+      assert %{status: "waiting"} = QPBX.Repo.get!(QPBX.Reach.Call, queued.id)
+      assert %{status: "done"} = QPBX.Repo.get!(QPBX.Reach.Call, lost.id)
+
+      QPBX.Repo.delete_all(Oban.Job)
+      assert :ok = perform_job(QPBX.Telephony.ReachSweep, %{})
+      assert %{outcome: "failed"} = QPBX.Repo.get!(QPBX.Reach.Call, queued.id)
+      assert {:ok, _} = QPBX.Telephony.reach_call(scope, attrs, @actor)
+    end
+
     test "a carrier call to an unknown number is refused", %{fs: fs} do
       park(fs, "call-3", %{
         "variable_sip_h_X-QPBX-Source" => "trunk",
@@ -1589,6 +1711,66 @@ defmodule QPBX.Telephony.ESLTest do
       })
 
       assert %{command: "hangup", cause: "UNALLOCATED_NUMBER"} = recv_sendmsg(fs, "call-3")
+    end
+  end
+
+  # A company with Reach: two carriers, a number and a menu whose key 1 rings 101.
+  defp reach_fixture(tenant) do
+    {:ok, _} =
+      Core.update_plan(Core.get_plan!(tenant.plan_id), %{features: %{"reach" => true}}, @actor)
+
+    scope = Core.scope_for(user_fixture(tenant, "tenant_admin"))
+    p = %Core.Scope{kind: :platform}
+
+    [t1, t2] =
+      for {name, host} <- [{"A", "192.0.2.91"}, {"B", "192.0.2.92"}] do
+        attrs = %{name: name, auth_mode: "ip", addresses: [%{host: host}]}
+        {:ok, trunk} = Core.create_trunk(p, attrs, @actor)
+        trunk
+      end
+
+    route = %{name: "IL", prefixes: ["+972"], destination_class: "local"}
+    {:ok, _} = Core.create_route(scope, Map.put(route, :trunk_ids, [t1.id, t2.id]), @actor)
+
+    {:ok, _} =
+      Core.create_did(p, %{number: "+97239990003", trunk_id: t1.id, tenant_id: tenant.id}, @actor)
+
+    e101 = Enum.find(Core.list_extensions(scope), &(&1.number == "101"))
+    option = %{key: "1", type: "extension", id: e101.id}
+    {:ok, ivr} = Core.create_ivr(scope, %{name: "Reach menu", options: [option]}, @actor)
+    Cache.clear()
+    %{scope: scope, ivr: ivr, platform: p, trunk: t1}
+  end
+
+  defp reach_try(fs) do
+    cmd = recv_command(fs, Process.delete(:fs_rest) || "")
+    send_frame(fs, "Content-Type: command/reply\nReply-Text: +OK Job-UUID: j\n\n")
+    [_, uuid] = Regex.run(~r/origination_uuid=([0-9a-f-]+)/, cmd)
+    {cmd, uuid}
+  end
+
+  defp reach_result(fs, "bgapi " <> cmd, body) do
+    ["originate", arg] = String.split(cmd, " ", parts: 2)
+
+    event(fs, %{
+      "Event-Name" => "BACKGROUND_JOB",
+      "Job-Command" => "originate",
+      "Job-Command-Arg" => arg,
+      "_body" => body
+    })
+  end
+
+  # The variables an originate sets, as its channel's events carry them.
+  defp reach_vars(cmd) do
+    for [_, k, v] <- Regex.scan(~r/(qpbx_\w+)=([^,}]*)/, cmd),
+        into: %{"Caller-Caller-ID-Number" => "+97239990003"},
+        do: {"variable_" <> k, v}
+  end
+
+  defp until_app(fs, uuid, app) do
+    case recv_sendmsg(fs, uuid) do
+      %{app: ^app} = msg -> msg
+      _ -> until_app(fs, uuid, app)
     end
   end
 

@@ -23,7 +23,7 @@ defmodule QPBX.Telephony.Call.Steps do
     VoicemailFlow
   }
 
-  alias QPBX.Telephony.Call.{EmergencyLocation, Events, FaxCall, Features, Recorder, Trail}
+  alias QPBX.Telephony.Call.{EmergencyLocation, Events, FaxCall, Features, Reach, Recorder, Trail}
   alias QPBX.Telephony.ESL.Connection
   alias QPBX.Telephony.Router.Helpers
   import QPBX.Telephony.Call.Lamps, only: [lamp: 6]
@@ -430,7 +430,11 @@ defmodule QPBX.Telephony.Call.Steps do
   # is the menu's own: nothing, or nothing right, was pressed.
   defp key_pressed(s, %{"Application" => "play_and_get_digits"} = e, next) do
     result = if match?({:route, _dest, 0}, next), do: "ok", else: "invalid"
-    Trail.add(s, %{type: "ivr_key", key: IvrFlow.pressed(e, s.ivr), result: result})
+    key = IvrFlow.pressed(e, s.ivr)
+
+    s
+    |> Trail.add(%{type: "ivr_key", key: key, result: result})
+    |> Reach.key(key, result == "ok")
   end
 
   defp key_pressed(s, _e, _next), do: s

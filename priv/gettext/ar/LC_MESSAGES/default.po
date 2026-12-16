@@ -11448,3 +11448,8 @@ msgstr "الأرقام الخاصة في بلدان أخرى"
 #, elixir-autogen, elixir-format
 msgid "Special numbers, comma-separated (X: any digit, e.g. 1XX, *XXXX)"
 msgstr "الأرقام الخاصة، مفصولة بفواصل (X: أي رقم، مثل 1XX و*XXXX)"
+
+#: lib/qpbx/web/live/platform/plans_live.ex:346
+#, elixir-autogen, elixir-format
+msgid "Reach (calls placed through the API)"
+msgstr "Reach (مكالمات تُجرى عبر الواجهة البرمجية)"

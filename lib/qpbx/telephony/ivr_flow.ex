@@ -21,8 +21,10 @@ defmodule QPBX.Telephony.IvrFlow do
   @goodbye "voicemail/vm-goodbye.wav"
   @digit_timeout 2000
 
-  def start(%{ivr: ivr, hops: hops}, tenant_id) do
-    {greeting, temp} = sound(ivr.prompt_id, ivr.system_prompt, tenant_id, "silence_stream://1000")
+  @doc "`greeting` in the action: a recording played instead of the menu's own (`QPBX.Reach`)."
+  def start(%{ivr: ivr, hops: hops} = action, tenant_id) do
+    {own, temp} = own_greeting(action[:greeting], tenant_id)
+    {greeting, temp} = if own, do: {own, temp}, else: greeting(ivr, tenant_id)
 
     {invalid, temp2} =
       sound(ivr.invalid_prompt_id, ivr.invalid_system_prompt, tenant_id, @invalid)
@@ -38,6 +40,12 @@ defmodule QPBX.Telephony.IvrFlow do
 
     {Answer.apps() ++ [collect(st)], st}
   end
+
+  defp own_greeting(nil, _tid), do: {nil, []}
+  defp own_greeting(id, tid), do: sound(id, nil, tid, nil)
+
+  defp greeting(ivr, tid),
+    do: sound(ivr.prompt_id, ivr.system_prompt, tid, "silence_stream://1000")
 
   @doc "`tenant`: the tenant snapshot (its extensions, for direct dial)."
   def next(e, st, tenant) do

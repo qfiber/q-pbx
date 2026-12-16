@@ -18,7 +18,7 @@ Commands:
                                                  answer_bye: answers, hangs up 2 s later;
                                                  auto: answers when Call-Info asks for it, else rings)
   {"cmd": "call", "from": N, "to": NUMBER, "hold": bool, "wait": SECONDS}
-  {"cmd": "bye", "dialog": ID}
+  {"cmd": "bye", "dialog": ID}                   (ID of a call N answered: N)
   {"cmd": "seen", "name": N}                     INVITEs received since the last "seen"
   {"cmd": "subscribe", "from": N, "target": EXT, "event": dialog|presence|message-summary}
   {"cmd": "notifies", "name": N}                 NOTIFYs received (event, state) since the last call
@@ -186,6 +186,7 @@ class Endpoint(threading.Thread):
             c_ip, m_port = re.search(r"^c=IN IP4 (\S+)", msg, re.M), re.search(r"^m=audio (\d+)", msg, re.M)
             if c_ip and m_port:
                 media[self.name] = Rtp(self.rtp, (c_ip.group(1), int(m_port.group(1))))
+            self.answered = (msg, addr)
             if self.mode == "answer_bye":
                 threading.Timer(2, self.bye_incoming, (msg, addr)).start()
 
@@ -361,6 +362,10 @@ def handle(c):
         return {"status": "ok"}
     if cmd == "dtmf":
         media[c["dialog"]].dtmf(c["digits"])
+        return {"status": "ok"}
+    if cmd == "bye" and c["dialog"] in endpoints:
+        e = endpoints[c["dialog"]]
+        e.bye_incoming(*e.answered)
         return {"status": "ok"}
     if cmd == "bye":
         return {"status": dialogs[c["dialog"]][0].bye(c["dialog"])}
