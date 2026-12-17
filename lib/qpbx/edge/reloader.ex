@@ -51,7 +51,9 @@ defmodule QPBX.Edge.Reloader do
 
   def handle_info(:periodic, s) do
     Process.send_after(self(), :periodic, @every_ms)
-    {:noreply, run(:registrations, @attempts, run(:allowlist, @attempts, s))}
+    # The allow lists get a second try: Kamailio refuses a reload within 5 seconds of the last,
+    # which a ban may just have asked for.
+    {:noreply, run(:registrations, @attempts, run(:allowlist, @attempts - 1, s))}
   end
 
   defp run(action, attempt, s) do
