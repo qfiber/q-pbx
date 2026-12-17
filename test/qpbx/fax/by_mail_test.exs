@@ -1,9 +1,11 @@
 defmodule QPBX.Fax.ByMailTest do
   @moduledoc "Faxes by email: who may, what is taken, and the SMTP session as Postfix speaks it."
   use QPBX.DataCase, async: false
+  use Oban.Testing, repo: QPBX.Repo
   import QPBX.Fixtures
   alias QPBX.{Core, Events, Fax}
   alias QPBX.Fax.{ByMail, MailDoor}
+  alias QPBX.Notify.FaxRefusedEmail
 
   @actor {:system, "test"}
 
@@ -29,6 +31,13 @@ defmodule QPBX.Fax.ByMailTest do
     }
   end
 
+  defp assert_told(email, reason, detail),
+    do:
+      assert_enqueued(
+        worker: FaxRefusedEmail,
+        args: %{email: email, reason: reason, detail: detail}
+      )
+
   defp take(c, verdict \\ %{}, to \\ nil) do
     recipients =
       for a <- List.wrap(to || c.to) do
@@ -49,7 +58,7 @@ defmodule QPBX.Fax.ByMailTest do
     assert {:ok, %{to: "+97221234567"}} =
              ByMail.recipient("+97221234567@FAX.#{String.upcase(c.t.sip_domain)}")
 
-    assert {:error, "550 5.1.1 Write" <> _} = ByMail.recipient("sales@fax.#{c.t.sip_domain}")
+    assert {:ok, %{to: nil}} = ByMail.recipient("sales@fax.#{c.t.sip_domain}")
     assert {:error, "550" <> _} = ByMail.recipient("0521234567@#{c.t.sip_domain}")
     assert {:error, "550" <> _} = ByMail.recipient("0521234567@fax.nobody.test")
 
@@ -99,15 +108,15 @@ defmodule QPBX.Fax.ByMailTest do
   end
 
   test "not allowed; a whole domain; the box naming the address wins", c do
-    assert {:error, "550 5.7.1 Not faxed: eve@acme.test may not" <> _} =
-             take(c, %{from: "eve@acme.test"})
+    assert {:ok, :told} = take(c, %{from: "eve@acme.test"})
+    assert_told("eve@acme.test", "not_allowed", "eve@acme.test")
 
     {:ok, all} =
       Core.create_fax_box(c.s, %{name: "A first", allowed_senders: ["@Acme.test"]}, @actor)
 
     assert :ok = take(c, %{from: "eve@acme.test"})
     assert :ok = take(c, %{from: "dana@acme.test"})
-    assert {:error, _} = take(c, %{from: "eve@sub.acme.test"})
+    assert {:ok, :told} = take(c, %{from: "eve@sub.acme.test"})
 
     assert Map.new(faxes(c), &{&1.sent_by, &1.fax_box_id}) ==
              %{"eve@acme.test" => all.id, "dana@acme.test" => c.box.id}
@@ -125,10 +134,13 @@ defmodule QPBX.Fax.ByMailTest do
   end
 
   test "documents: none, one that cannot be faxed, two PDFs; nothing is queued", c do
-    assert {:error, "554 5.6.0" <> _} = take(c, %{files: []})
-    assert {:error, "554 5.6.1 Not faxed: a.docx is not" <> _} = take(c, %{other: ["a.docx"]})
+    assert {:ok, :told} = take(c, %{files: []})
+    assert_told("dana@acme.test", "no_file", nil)
+    assert {:ok, :told} = take(c, %{other: ["a.docx"]})
+    assert_told("dana@acme.test", "file_type", "a.docx")
     pdf = ["a.pdf", "%PDF-1.4"]
-    assert {:error, "554 5.6.1" <> _} = take(c, %{files: [pdf, pdf]})
+    assert {:ok, :told} = take(c, %{files: [pdf, pdf]})
+    assert_told("dana@acme.test", "documents", nil)
     assert {:error, "554 5.6.0 Not faxed: no From"} = take(c, %{refused: "no From"})
     assert {:error, "451" <> _} = take(c, %{crash: "boom"})
     assert faxes(c) == []
@@ -143,9 +155,87 @@ defmodule QPBX.Fax.ByMailTest do
   test "the company's own limits; a message over one by itself is refused for good", c do
     {:ok, _} = Core.save_call_settings(c.s, %{fax_mail_sender_per_hour: 1}, @actor)
     other = "0529999999@fax.#{c.t.sip_domain}"
-    assert {:error, "550 5.7.1 Not faxed: more recipients" <> _} = take(c, %{}, [c.to, other])
+    assert {:ok, :told} = take(c, %{}, [c.to, other])
+    assert_told("dana@acme.test", "recipients", nil)
     assert :ok = take(c)
     assert {:error, "452" <> _} = take(c, %{message_id: "<2@acme.test>"}, [other])
+  end
+
+  test "an address without a number: nothing of the message is faxed, the sender is told", c do
+    bad = "sales@fax.#{c.t.sip_domain}"
+    assert {:ok, :told} = take(c, %{}, [c.to, bad])
+    assert_told("dana@acme.test", "number", bad)
+    assert faxes(c) == []
+  end
+
+  test "told a few times a day; a machine, or a stranger's domain past its share, only refused",
+       c do
+    {:ok, _} = Fax.update_mail_settings(%{replies_per_day: 2}, @actor)
+    assert {:error, "554" <> _} = take(c, %{files: [], automatic: true})
+    for _ <- 1..2, do: assert({:ok, :told} = take(c, %{files: []}))
+    assert {:error, "554 5.6.0 Not faxed: attach" <> _} = take(c, %{files: []})
+
+    for n <- 1..2, do: assert({:ok, :told} = take(c, %{from: "x#{n}@other.test"}))
+    assert {:error, "550 5.7.1 Not faxed: x3@other.test" <> _} = take(c, %{from: "x3@other.test"})
+    assert length(all_enqueued(worker: FaxRefusedEmail)) == 4
+  end
+
+  describe "who keeps being refused" do
+    setup do
+      {:ok, _} = Fax.update_mail_settings(%{refusals_per_hour: 3, block_minutes: 10}, @actor)
+      :ok
+    end
+
+    defp blocked do
+      for e <- QPBX.Firewall.list_entries(level: "platform"),
+          e.kind == "block",
+          do: {e.cidr, e.scope}
+    end
+
+    test "is blocked for mail only; an allowed sender's own mistakes are no reason", c do
+      for _ <- 1..4, do: take(c, %{files: []})
+      for _ <- 1..2, do: take(c, %{spf: false})
+      assert blocked() == []
+      ByMail.unknown_recipient("192.0.2.10")
+      assert blocked() == [{"192.0.2.10", "mail"}]
+      QPBX.Firewall.sync_status()
+    end
+
+    test "never an address that brought a fax today, nor when blocking is off", c do
+      :ok = take(c)
+      for _ <- 1..5, do: take(c, %{spf: false})
+      assert blocked() == []
+      {:ok, _} = Fax.update_mail_settings(%{refusals_per_hour: 0}, @actor)
+      for _ <- 1..5, do: ByMail.unknown_recipient("198.51.100.7")
+      assert blocked() == []
+    end
+  end
+
+  test "the email: why, in the company's language, not answerable by a machine", c do
+    take(c, %{other: ["<b>.docx"]})
+    [%{args: args}] = all_enqueued(worker: FaxRefusedEmail)
+    email = FaxRefusedEmail.build(args)
+    assert email.subject == "Not faxed: #{c.to}"
+    assert email.text_body =~ "“<b>.docx” cannot be faxed"
+    assert email.html_body =~ "&lt;b&gt;.docx"
+    assert email.headers["Auto-Submitted"] == "auto-replied"
+    assert email.to == [{"", "dana@acme.test"}]
+
+    for r <- ~w(not_allowed number file_type no_file documents too_large recipients) do
+      ar = FaxRefusedEmail.build(%{args | "reason" => r, "detail" => "x", "locale" => "ar"})
+      assert ar.subject =~ ~r/\p{Arabic}/u
+      refute ar.text_body == email.text_body
+    end
+  end
+
+  test "a platform admin rewords it", c do
+    words = %{subject: "No fax", body: "Ask for {address}"}
+    {:ok, _} = QPBX.Notify.save_email_template("fax_refused_not_allowed", "en", words, @actor)
+    take(c, %{from: "eve@acme.test"})
+    [%{args: args}] = all_enqueued(worker: FaxRefusedEmail)
+
+    assert %{subject: "No fax", text_body: "Ask for eve@acme.test\n"} =
+             FaxRefusedEmail.build(args)
   end
 
   test "allowed senders: addresses and domains, never a public mail service", c do
@@ -213,7 +303,7 @@ defmodule QPBX.Fax.ByMailTest do
       "250" <> _ = say(c.sock, "MAIL FROM:<dana@acme.test> SIZE=100 BODY=8BITMIME")
       "250" <> _ = say(c.sock, "RCPT TO:<#{c.to}>")
       "452 4.5.3" <> _ = say(c.sock, "RCPT TO:<0521234567@fax.#{other.sip_domain}>")
-      "550 5.1.1" <> _ = say(c.sock, "RCPT TO:<postmaster@fax.#{c.t.sip_domain}>")
+      "550 5.1.1" <> _ = say(c.sock, "RCPT TO:<postmaster@fax.nobody.test>")
       "250" <> _ = say(c.sock, "RSET")
       "552" <> _ = say(c.sock, "MAIL FROM:<dana@acme.test> SIZE=99000000")
     end

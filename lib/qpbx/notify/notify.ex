@@ -104,6 +104,7 @@ defmodule QPBX.Notify do
       locale: r.locale,
       to: r.to,
       status: status,
+      sent: r.status == "sent",
       pages: r.pages,
       attempts: r.attempts,
       reason: r.reason || "",
@@ -111,6 +112,21 @@ defmodule QPBX.Notify do
     }
     |> QPBX.Notify.FaxReportEmail.new()
     |> Oban.insert()
+
+    :ok
+  end
+
+  @doc """
+  Queues the email that says why a message to a fax address was not faxed. `refusal`: tenant_id,
+  email, locale, to (the fax addresses), reason (`not_allowed`, `number`, `file_type`, `no_file`,
+  `documents`, `too_large`, `recipients`) and detail (the address or the file's name).
+  """
+  def deliver_fax_refusal(%{email: email} = r) when is_binary(email) do
+    {:ok, _} =
+      r
+      |> Map.take([:tenant_id, :email, :locale, :to, :reason, :detail])
+      |> QPBX.Notify.FaxRefusedEmail.new()
+      |> Oban.insert()
 
     :ok
   end

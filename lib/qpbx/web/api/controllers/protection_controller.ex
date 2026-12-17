@@ -1,13 +1,17 @@
 defmodule QPBX.Web.Api.ProtectionController do
-  @moduledoc "SIP protection (platform keys): the edge's limits and its current bans; fraud protection."
+  @moduledoc """
+  SIP protection (platform keys): the edge's limits and its current bans; fraud
+  protection; the limits on faxes by email.
+  """
   use QPBX.Web, :api_controller
-  alias QPBX.{Edge, Telephony}
+  alias QPBX.{Edge, Fax, Telephony}
   alias QPBX.Edge.{Ban, Settings}
   alias QPBX.Telephony.Fraud
 
   @settings Schemas.of(Settings, "ProtectionSettings")
   @ban Schemas.of(Ban, "Ban")
   @fraud Schemas.of(Fraud.Settings, "FraudSettings")
+  @fax_mail Schemas.of(Fax.MailGuard.Settings, "FaxMailSettings")
   @block Schemas.of(Fraud.Block, "FraudBlock")
 
   def operation(:show),
@@ -46,6 +50,23 @@ defmodule QPBX.Web.Api.ProtectionController do
         response: @fraud
       )
 
+  def operation(:fax_mail),
+    do:
+      op("Protection", "Limits against abuse of faxes by email", "read", :platform,
+        response: @fax_mail
+      )
+
+  def operation(:update_fax_mail),
+    do:
+      op(
+        "Protection",
+        "Change them: our replies to one sender in a day, refused messages in an hour before an address is blocked (0: never), for how many minutes",
+        "write",
+        :platform,
+        body: Schemas.input(Fax.MailGuard.Settings, "FaxMailSettingsInput"),
+        response: @fax_mail
+      )
+
   def operation(:blocks),
     do:
       op("Protection", "Tenants blocked by fraud protection", "read", :platform,
@@ -67,6 +88,11 @@ defmodule QPBX.Web.Api.ProtectionController do
 
   def update_fraud(conn, params),
     do: reply(conn, Telephony.update_fraud_settings(params, conn.assigns.api_key))
+
+  def fax_mail(conn, _), do: data(conn, Fax.mail_settings())
+
+  def update_fax_mail(conn, params),
+    do: reply(conn, Fax.update_mail_settings(params, conn.assigns.api_key))
 
   def blocks(conn, params), do: paged(conn, Telephony.list_fraud_blocks(), params)
 

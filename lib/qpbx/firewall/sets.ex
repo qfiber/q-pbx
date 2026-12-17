@@ -4,14 +4,15 @@ defmodule QPBX.Firewall.Sets do
   and family, for example `allow_ssh_v4` or `block_sip_v6`. Scope `all` fills every scope's set.
 
   The base ruleset (Ansible `nftables` role) gives these sets their meaning:
-  SSH is accepted only from `allow_ssh_*`; for SIP and HTTPS, `allow_*` is accepted before
+  SSH is accepted only from `allow_ssh_*`; for SIP, HTTPS and mail (the fax
+  addresses' port 25), `allow_*` is accepted before
   `block_*` is dropped, so the platform allowlist always wins. Tenant office IPs stay out of
   the sets: they matter only to Kamailio (for their own tenant), and a platform block applies
   to them.
   """
   alias QPBX.Firewall.Entry
 
-  @scopes ~w(ssh sip https)
+  @scopes ~w(ssh sip https mail)
 
   @doc "Every managed set name with its nftables family, as `qpbx-fwd -sets` expects them."
   def all do

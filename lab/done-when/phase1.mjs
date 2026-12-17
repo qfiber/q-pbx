@@ -113,7 +113,7 @@ try {
     inSet = ssh("sudo nft list set inet qpbx allow_ssh_v4").includes(testIp);
     if (!inSet) await new Promise((r) => setTimeout(r, 1000));
   }
-  // Each sync replaces all 12 sets; look for the allow_ssh_v4 replace that carried the new entry.
+  // Each sync replaces all the sets; look for the allow_ssh_v4 replace that carried the new entry.
   const fwdLog = ssh(`sudo journalctl -u qpbx-fwd --since "${new Date(stepStart).toISOString().replace("T", " ").slice(0, 19)} UTC" -o cat --no-pager`);
   const viaHelper = /replace allow_ssh_v4 \((\d+) elements\)/.test(fwdLog);
   check("allowlist change reached nftables through qpbx-fwd", inSet && viaHelper, `${testIp} in allow_ssh_v4; qpbx-fwd logged the replace: ${viaHelper}`);

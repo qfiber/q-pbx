@@ -21,11 +21,13 @@ SIP allow entries through a view (below).
   whose logins failed); another tenant's office IP is blocked like any address;
   `{:error, :invalid_address}`. Broadcasts `FirewallChanged`.
 - `office_ip?(ip_tuple, tenant_id)`: inside an office IP entry of that tenant (nil: false)
+- `block(ip, scope, reason, seconds, actor)`: the same automatic block for `"mail"` (or another
+  scope); `{:ok, :allowlisted}` when the platform allowlist has the address for that scope.
 - `unban(ip, actor)`: removes the automatic SIP block of an address (manual entries stay)
 - `sync_now/0`, `sync_status/0` (`%{at, errors, skipped}`), `helper_sets_flag/0`
 
 **Entries:** level `platform` (any kind and scope) or `tenant` (allow + scope `sip` only,
-prefix at most /24 for IPv4 or /48 for IPv6). Scope `ssh | sip | https | all | admin | login`. Optional
+prefix at most /24 for IPv4 or /48 for IPv6). Scope `ssh | sip | https | mail | all | admin | login` (`mail`: port 25, faxes by email). Optional
 `expires_at`, required `reason`, author recorded (an admin, a user, an API key or the system). Management entry = platform allow with scope
 `ssh` or `all`.
 
@@ -40,9 +42,9 @@ reaches the platform administration (as before). With one, only addresses inside
 `all` allow entry. An admin block entry refuses an address either way; an allow entry wins over
 it. Removing the last admin allow entry opens the administration to all again.
 
-**Sets:** `<kind>_<scope>_<v4|v6>`: 12 sets, listed by `QPBX.Firewall.Sets.all/0`. Scope
-`all` fills the ssh, sip and https sets; scopes `admin` and `login` fill none. Meaning comes from the base ruleset (Ansible
-`nftables` role): SSH accepted only from `allow_ssh_*`; SIP/HTTPS `allow_*` accepted before
+**Sets:** `<kind>_<scope>_<v4|v6>`: 16 sets, listed by `QPBX.Firewall.Sets.all/0`. Scope
+`all` fills the ssh, sip, https and mail sets; scopes `admin` and `login` fill none. Meaning comes from the base ruleset (Ansible
+`nftables` role): SSH accepted only from `allow_ssh_*`; SIP/HTTPS/mail `allow_*` accepted before
 `block_*` dropped (the platform allowlist wins). Tenant entries stay out of the sets: they act
 only in Kamailio, for their own tenant, and a platform block applies to an office IP too. Its `output` chain lets only the accounts that use them
 reach the services on this machine (the app's port 4000 and HEP, Kamailio's JSON-RPC 5071,
@@ -51,7 +53,7 @@ FreeSWITCH's SIP 5080/5082 and event socket 8021, PostgreSQL 5432): root, `qpbx`
 is refused. A script on the server that calls one of them runs as root (`sudo curl ...`).
 
 **Sync (`QPBX.Firewall.Sync`, one per node):** on every `FirewallChanged` event (cluster-wide
-PubSub) and every 60 s, replaces all 12 sets with the database's active entries. Expiring
+PubSub) and every 60 s, replaces all 16 sets with the database's active entries. Expiring
 block entries go with the seconds left (`Sets.timeouts/2`), so the kernel drops them even
 while the app is down; other expired entries drop out at the next run. Automatic bans that
 expired over a week ago are deleted (the audit log keeps them). If no management entry exists, the SSH allow sets are left

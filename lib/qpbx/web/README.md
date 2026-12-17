@@ -199,6 +199,8 @@ them. A device's SIP password is shown once, after creation or reset.
   given replaces the saved one; `max_wait_seconds` null for no limit); `GET /v1/queues/:id/live` (scope `read`: `waiting`, `longest_wait_seconds`,
   `callers`, `agents` with their `state`; then follow `queue.*`, `agent.status_changed` and
   `call.*` on the event stream).
+- Faxes by email against abuse (platform keys): `GET/PATCH /v1/fax-mail` (also on
+  `/platform/protection`).
 - Queue agents: `GET /v1/agents`, `GET/PATCH /v1/agents/:id` (the id is the extension's; `status`
   available, paused or logged_out, `reason` with paused, one of `pause_reasons` in `/v1/call-settings`; for all the agent's queues).
 - Controllers use `QPBX.Web.Api.Helpers` (`op/5` one-line descriptions, `data/3`, `paged/3`,

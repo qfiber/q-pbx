@@ -54,6 +54,10 @@ function name: the same logic often hides under another name.
 - One module, one job. A LiveView with two features on one page moves the second into a
   LiveComponent or a `*_parts.ex` module.
 - No option, setting, wrapper or abstraction nobody asked for. No "for later" code.
+- Nothing an administrator might want different is fixed in code: limits, times, counts, texts,
+  formats and templates are in the portal (and `/v1`), or at least in the installer's answers,
+  with a sensible default and a range. Emails are templates (`Notify.EmailTemplates`). What stays
+  in code: protocol and security rules, and internal timers nobody would choose.
 - Comments say why, not what. A known limit gets `shortcut: <the limit>, <when to fix>`.
 
 ### Boundaries and data
@@ -160,6 +164,8 @@ here in the same change.
 | HTTP to an address a tenant chose | `Integrations.OutboundHTTP.request/3`; saving one: `Integrations.validate_destination/2`; another protocol's host (a mail server, an AI voice agent): `Integrations.resolve_public/1`, then connect to that address (saving one: `validate_host/2`; its certificate: `check_tls/3`) |
 | Outgoing email fields (server, port, login, sender) and their checks | `Core.SmtpFields` (the platform's settings and a tenant's) |
 | IP addresses and prefixes (parse, text, ranges) | `Core.IP` |
+| Block one address in the firewall for a while (SIP, mail, HTTPS) | `QPBX.Firewall.block/5` |
+| An email's words (built-in, translated, reworded by an admin) | a kind in `Notify.EmailTemplates`, its text in `Notify.EmailTexts` |
 | Address public (outbound requests) | `Integrations.Address` |
 | Fax variables (T.38, ECM, station id) | `Telephony.FaxVars` |
 | A program reading files or mail from outside, in its own limited process | `Fax.Limited.run/3` |

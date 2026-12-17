@@ -2,6 +2,20 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-17: A refused fax email is answered by us only when its sender is proven
+
+What: a message that cannot be faxed is accepted and answered with our own email when SPF or DKIM
+proves its sender, a person wrote it, and they had fewer than the day's few; otherwise the sending
+server is refused while connected. An address that keeps being refused is blocked for a while, for
+mail only.
+Why: the words people saw were their own mail service's, which nobody here can style. Answering an
+address nothing proves would send mail to whoever was forged (backscatter) and get the server on
+block lists. A block for mail alone leaves an office's phones and portal alone, and mail servers try
+again for days, so a wrong one only delays.
+Rejected: bounces by Postfix (it would have to keep mail, and bounce to forged addresses); counting
+in Postfix's logs with fail2ban (a second place for rules and blocks); blocking an address for
+everything.
+
 ## 2026-12-17: Pause reasons are names in the company's call settings
 
 What: a company's pause reasons are an ordered list of names in its call settings; a pause stores

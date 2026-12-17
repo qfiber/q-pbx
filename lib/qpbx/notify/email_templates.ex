@@ -6,27 +6,37 @@ defmodule QPBX.Notify.EmailTemplates do
   layout (`QPBX.Notify.EmailLayout`): logo, paragraphs, buttons, footer, the alert's colour.
 
   Kinds (`kinds/0`) and their placeholders (`placeholders/1`; `required/1` must stay):
-  `setup_link`, `voicemail`, `fax_received`, `fax_report`, `alert_raised`, `alert_repeated`, `alert_resolved`,
-  `test`.
+  `setup_link`, `voicemail`, `fax_received`, `fax_report`, `fax_refused_*`, `alert_raised`,
+  `alert_repeated`, `alert_resolved`, `test`.
   """
   use Gettext, backend: QPBX.Notify.Gettext
   import Ecto.Query
-  alias QPBX.Notify.EmailTemplate
+  alias QPBX.Notify.{EmailTemplate, EmailTexts}
   alias QPBX.Repo
 
-  @kinds ~w(setup_link voicemail fax_received fax_report alert_raised alert_repeated
+  # One email for each reason a message to a fax address was not faxed, so that all its words can
+  # be changed (`QPBX.Fax.ByMail` names the reason).
+  @fax_refused ~w(not_allowed number file_type no_file documents too_large recipients)
+               |> Enum.map(&("fax_refused_" <> &1))
+
+  @kinds ~w(setup_link voicemail fax_received fax_report) ++
+           @fax_refused ++ ~w(alert_raised alert_repeated
              alert_resolved test)
 
-  @placeholders %{
-    "setup_link" => ~w(name url),
-    "voicemail" => ~w(extension caller seconds at),
-    "fax_received" => ~w(box sender pages at),
-    "fax_report" => ~w(to status pages attempts reason at),
-    "alert_raised" => ~w(severity title message acknowledge_url portal_url),
-    "alert_repeated" => ~w(severity title message count since acknowledge_url portal_url),
-    "alert_resolved" => ~w(title portal_url),
-    "test" => []
-  }
+  @placeholders Map.merge(Map.new(@fax_refused, &{&1, ~w(to)}), %{
+                  "fax_refused_not_allowed" => ~w(to address),
+                  "fax_refused_number" => ~w(to address),
+                  "fax_refused_file_type" => ~w(to file),
+                  "setup_link" => ~w(name url),
+                  "voicemail" => ~w(extension caller seconds at),
+                  "fax_received" => ~w(box sender pages at),
+                  "fax_report" => ~w(to status pages attempts reason at),
+                  "alert_raised" => ~w(severity title message acknowledge_url portal_url),
+                  "alert_repeated" =>
+                    ~w(severity title message count since acknowledge_url portal_url),
+                  "alert_resolved" => ~w(title portal_url),
+                  "test" => []
+                })
 
   @required %{"setup_link" => ~w(url)}
 
@@ -161,6 +171,7 @@ defmodule QPBX.Notify.EmailTemplates do
 
   defp tone("alert_resolved"), do: :ok
   defp tone("alert_" <> _), do: :warning
+  defp tone("fax_refused_" <> _), do: :danger
   defp tone(_), do: nil
 
   # The label of a link that stands alone in the text.
@@ -179,6 +190,9 @@ defmodule QPBX.Notify.EmailTemplates do
 
   defp why("fax_report"),
     do: gettext("You get this email because you sent this fax.")
+
+  defp why("fax_refused_" <> _),
+    do: gettext("You get this email because you emailed a document to a fax address.")
 
   defp why("fax_received"),
     do: gettext("You get this email because a fax box sends its faxes here.")
@@ -203,6 +217,8 @@ defmodule QPBX.Notify.EmailTemplates do
       "status" => gettext("sent"),
       "attempts" => "1",
       "reason" => "OK",
+      "address" => "dana@example.com",
+      "file" => "letter.docx",
       "at" => "2026-11-28 09:15",
       "severity" => gettext("Warning"),
       "title" => gettext("Trunk not answering"),
@@ -253,110 +269,5 @@ defmodule QPBX.Notify.EmailTemplates do
 
   @doc "The built-in subject and text for a kind, in a language (placeholders in braces)."
   def default(kind, locale),
-    do: Gettext.with_locale(QPBX.Notify.Gettext, locale, fn -> builtin(kind) end)
-
-  defp builtin("setup_link") do
-    %{
-      subject: gettext("Set up your Q-PBX account"),
-      body:
-        Enum.join(
-          [
-            gettext("Hello %{name},", name: "{name}"),
-            gettext(
-              "An account was created for you on Q-PBX. Open this link to choose your password and set up two-factor authentication:"
-            ),
-            "{url}",
-            gettext("The link works once and expires in 48 hours.")
-          ],
-          "\n\n"
-        )
-    }
-  end
-
-  defp builtin("voicemail") do
-    %{
-      subject: gettext("New voicemail from %{caller}", caller: "{caller}"),
-      body:
-        gettext(
-          "Extension %{extension} has a new message from %{caller}, %{seconds} seconds long, left at %{at}.",
-          extension: "{extension}",
-          caller: "{caller}",
-          seconds: "{seconds}",
-          at: "{at}"
-        )
-    }
-  end
-
-  defp builtin("fax_received") do
-    %{
-      subject:
-        gettext("New fax from %{sender}, %{pages} pages", sender: "{sender}", pages: "{pages}"),
-      body:
-        gettext(
-          "Fax box %{box} received a fax from %{sender}: %{pages} pages, at %{at}. The fax is attached as a PDF.",
-          box: "{box}",
-          sender: "{sender}",
-          pages: "{pages}",
-          at: "{at}"
-        )
-    }
-  end
-
-  defp builtin("fax_report") do
-    %{
-      subject: gettext("Your fax to %{to}: %{status}", to: "{to}", status: "{status}"),
-      body:
-        gettext(
-          "Your fax to %{to}: %{status}. Pages: %{pages}. Tries: %{attempts}. Last try at %{at}. The far end said: %{reason}.",
-          to: "{to}",
-          status: "{status}",
-          pages: "{pages}",
-          attempts: "{attempts}",
-          at: "{at}",
-          reason: "{reason}"
-        )
-    }
-  end
-
-  defp builtin("alert_raised") do
-    %{
-      subject: "[{severity}] {title}",
-      body: Enum.join(["{message}", acknowledge(), settings()], "\n\n")
-    }
-  end
-
-  defp builtin("alert_repeated") do
-    %{
-      subject: "[{severity}] {title}",
-      body:
-        Enum.join(
-          [
-            "{message}\n\n" <>
-              gettext("%{count} more since %{time}.", count: "{count}", time: "{since}"),
-            acknowledge(),
-            settings()
-          ],
-          "\n\n"
-        )
-    }
-  end
-
-  defp builtin("alert_resolved") do
-    %{
-      subject: gettext("Back to normal: %{title}", title: "{title}"),
-      body: gettext("This alert is resolved: %{title}", title: "{title}") <> "\n\n" <> settings()
-    }
-  end
-
-  defp builtin("test") do
-    %{
-      subject: dgettext("default", "Q-PBX test email"),
-      body: dgettext("default", "This is a test email from Q-PBX. Email from this server works.")
-    }
-  end
-
-  defp acknowledge, do: gettext("Acknowledge: %{link}", link: "{acknowledge_url}")
-
-  defp settings,
-    do: gettext("Your notification settings are in the portal: %{url}", url: "{portal_url}")
+    do: Gettext.with_locale(QPBX.Notify.Gettext, locale, fn -> EmailTexts.builtin(kind) end)
 end

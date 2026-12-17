@@ -7,7 +7,7 @@ defmodule QPBX.Fax.MailCheck do
 
   @typedoc """
   `from` (the address in From), `message_id`, `spf` (the envelope proves From's domain),
-  `dkim_to` (the To and Cc addresses a signature of From's domain covers, or nil), `temporary`
+  `automatic` (nobody wrote it: a bounce, a vacation reply, a list), `dkim_to` (the To and Cc addresses a signature of From's domain covers, or nil), `temporary`
   (a DNS lookup failed on the way), `files` (`{name, bytes}`; none when nothing is proven) and
   `other` (names of attachments that cannot be faxed).
   """
@@ -17,6 +17,7 @@ defmodule QPBX.Fax.MailCheck do
           spf: boolean(),
           dkim_to: [String.t()] | nil,
           temporary: boolean(),
+          automatic: boolean(),
           files: [{String.t(), binary()}],
           other: [String.t()]
         }
@@ -88,6 +89,7 @@ defmodule QPBX.Fax.MailCheck.Script do
        spf: r["spf"],
        dkim_to: r["dkim_to"],
        temporary: r["temporary"],
+       automatic: r["automatic"],
        files: for(%{"path" => p, "name" => n} <- r["files"], do: {n, File.read!(p)}),
        other: r["other"]
      }}

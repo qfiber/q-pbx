@@ -275,6 +275,12 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert {200, %{"data" => _, "next_cursor" => nil}} = api(k, :get, "/v1/protection/bans")
       assert {204, nil} = api(k, :delete, "/v1/protection/bans/198.51.100.8")
 
+      assert {200, %{"data" => %{"replies_per_day" => 5}}} = api(k, :get, "/v1/fax-mail")
+
+      assert {200, %{"data" => %{"block_minutes" => 30}}} =
+               api(k, :patch, "/v1/fax-mail", %{block_minutes: 30})
+
+      assert {422, _} = api(k, :patch, "/v1/fax-mail", %{block_minutes: 1})
       assert {200, %{"data" => %{"block_hours" => _}}} = api(k, :get, "/v1/fraud")
 
       assert {200, %{"data" => %{"block_hours" => 6}}} =

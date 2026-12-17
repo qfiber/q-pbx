@@ -1,6 +1,6 @@
 defmodule QPBX.Fax.FakeMailCheck do
   @moduledoc """
-  Tests: the "message" is JSON with the verdict itself (`from`, `spf`, `dkim_to`, `temporary`,
+  Tests: the "message" is JSON with the verdict itself (`from`, `spf`, `dkim_to`, `temporary`, `automatic`,
   `files` as `[[name, text]]`, `other`, or `refused`). The real check has its own tests
   (`scripts/test/mail_check_test.py`).
   """
@@ -10,6 +10,7 @@ defmodule QPBX.Fax.FakeMailCheck do
     "message_id" => "<1@acme.test>",
     "spf" => false,
     "temporary" => false,
+    "automatic" => false,
     "files" => [["a.pdf", "%PDF-1.4 page"]],
     "other" => []
   }
@@ -34,6 +35,7 @@ defmodule QPBX.Fax.FakeMailCheck do
            spf: m["spf"],
            dkim_to: m["dkim_to"],
            temporary: m["temporary"],
+           automatic: m["automatic"],
            files: files,
            other: m["other"]
          }}

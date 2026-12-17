@@ -230,6 +230,7 @@ defmodule QPBX.Web.Api.ParityTest do
     "platform/plans_live" => %{"save" => ["POST /v1/plans", "PATCH /v1/plans/:id"]},
     "platform/protection_live" => %{
       "save" => "PATCH /v1/protection",
+      "save_fax" => "PATCH /v1/fax-mail",
       "lift" => "DELETE /v1/protection/bans/:key"
     },
     "platform/tenant_live" => %{

@@ -46,7 +46,7 @@ defmodule QPBX.FirewallTest do
       assert desired["allow_sip_v6"] == ["2001:db8::/48"]
       assert desired["block_sip_v4"] == ["192.0.2.66"]
       assert desired["block_ssh_v4"] == []
-      assert map_size(desired) == 12
+      assert map_size(desired) == 16
     end
 
     test "validation: duplicates, levels, expiry in the past" do
@@ -195,7 +195,7 @@ defmodule QPBX.FirewallTest do
       assert sets["allow_ssh_v4"] == ["198.51.100.0/24"]
       assert sets["block_https_v4"] == ["192.0.2.10"]
       assert sets["allow_sip_v4"] == []
-      assert map_size(sets) == 12
+      assert map_size(sets) == 16
 
       Repo.update!(
         Ecto.Changeset.change(soon,

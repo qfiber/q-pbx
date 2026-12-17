@@ -173,7 +173,7 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 | `lab/done-when/hold-music.py <vm-ip>` | #49 lab check: hold music per number and per queue with real calls (callers waiting in queues hear the company's, a number's own, then a queue's own over the number's; each recording found in the call's audio, the others not) |
 | `lab/done-when/callback.py <vm-ip>` | #53 lab check: queue callback with real calls (a caller asks with a key, confirms their number, hangs up; the app restarted; called back before a later caller and put through to the agent; another number typed, one refused; never answered: tried again, given up; every prompt found in what the callers heard) |
 | `lab/done-when/queue-announce.py <vm-ip>` | #38 lab check: what waiting callers hear (their calls recorded and transcribed here, `pipx install whisper-ctranslate2`): position and estimated wait, every 20 seconds; an offer in the middle of a sentence |
-| `lab/done-when/fax-email.py <vm-ip> <backup-ip>` | #20 lab check: faxes by email with real mail (the backup VM is the sender's mail server, its DNS and the fax peer): signed and SPF-proven PDFs faxed and reported, a forged sender, a signed message sent on to another number, someone not allowed, a relay attempt, a Word file and a large message refused while connected, the app stopped, nothing left on disk |
+| `lab/done-when/fax-email.py <vm-ip> <backup-ip>` | #20 lab check: faxes by email with real mail (the backup VM is the sender's mail server, its DNS and the fax peer): signed and SPF-proven PDFs faxed and reported, a forged sender, a signed message sent on to another number, someone not allowed, a relay attempt and a large message refused while connected, a stranger and a Word file answered by email with the reason, an abuser blocked by the firewall for mail only, the app stopped, nothing left on disk |
 | `scripts/test/mail_check_test.py` | Tests for the check of mailed faxes' senders (`priv/fax/mail_check.py`); needs Debian's DKIM and SPF libraries: the command for a container is at its top |
 | `lab/done-when/call-path.py <vm-ip>` | #21 lab check: the path on a real call's record (the number, a time condition, a menu with a wrong key and a right one, a ring group's phones, the recording, a transfer, voicemail; a caller who presses nothing) |
 | `lab/done-when/paging.py <vm-ip>` | #39 lab check: paging and intercom with simulated phones that answer only when asked to (a group heard by every desk phone and nobody heard back, a phone that only rings, one phone by `*48`, both ways by `*47`, do not disturb, one call in the records) |
@@ -259,7 +259,8 @@ folder only). Requests to tenant-chosen addresses (webhooks) are HTTPS only:
 Faxes by email (`<number>@fax.<company>.<base domain>`): role `fax_mail` puts Postfix on port 25
 for those names only (`qpbx_fax_mail: false` leaves it out). They must lead to the server in DNS:
 the wildcard record of the base domain does (no MX needed), else add an MX per company; the
-hosting provider must let port 25 in.
+hosting provider must let port 25 in. `qpbx_fax_mail_connections_per_minute` (30): new connections
+one address may open in a minute before the firewall drops them.
 On the server, `qpbx eval '...'` runs release commands (for example
 `QPBX.Release.create_platform_admin("you@example.com", "You")`).
 

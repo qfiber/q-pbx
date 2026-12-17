@@ -1,20 +1,27 @@
 defmodule QPBX.Web.Platform.ProtectionLive do
   @moduledoc """
   Platform admin: SIP edge protection settings (applied by Kamailio within seconds, no
-  restart) and the active bans, which can be lifted.
+  restart) and the active bans, which can be lifted; the limits against abuse of faxes by email.
   """
   use QPBX.Web, :live_view
-  alias QPBX.Edge
+  alias QPBX.{Edge, Fax}
+  alias QPBX.Fax.MailGuard
 
   @impl true
   def mount(_params, _session, socket) do
     if connected?(socket), do: :timer.send_interval(5_000, :refresh_bans)
-    {:ok, socket |> assign(page_title: gettext("SIP protection")) |> load()}
+    {:ok, socket |> assign(page_title: gettext("SIP and fax email protection")) |> load()}
   end
 
   defp load(socket) do
     s = Edge.get_settings()
-    assign(socket, settings: s, form: to_form(Edge.change_settings(s)), bans: Edge.list_bans())
+
+    assign(socket,
+      settings: s,
+      form: to_form(Edge.change_settings(s)),
+      fax_form: to_form(Fax.change_mail_settings(Fax.mail_settings()), as: :fax_mail),
+      bans: Edge.list_bans()
+    )
   end
 
   @impl true
@@ -44,6 +51,17 @@ defmodule QPBX.Web.Platform.ProtectionLive do
     end
   end
 
+  def handle_event("save_fax", %{"fax_mail" => params}, socket) do
+    case Fax.update_mail_settings(params, socket.assigns.current_account) do
+      {:ok, _} ->
+        {:noreply, socket |> put_flash(:info, gettext("Saved.")) |> load()}
+
+      {:error, cs} ->
+        {:noreply,
+         assign(socket, fax_form: to_form(Map.put(cs, :action, :update), as: :fax_mail))}
+    end
+  end
+
   def handle_event("lift", %{"key" => key}, socket) do
     :ok = Edge.lift_ban(key, socket.assigns.current_account)
 
@@ -56,7 +74,7 @@ defmodule QPBX.Web.Platform.ProtectionLive do
     ~H"""
     <Layouts.app flash={@flash} {@shell}>
       <.header>
-        {gettext("SIP protection")}
+        {gettext("SIP and fax email protection")}
         <:subtitle>
           {gettext(
             "The platform SIP allowlist is never limited. Organization office IPs skip flood detection, get three times the per-phone limit and are never banned as a whole: an alert is raised instead."
@@ -114,6 +132,39 @@ defmodule QPBX.Web.Platform.ProtectionLive do
           </.section>
         </div>
         <.form_actions><.button variant="primary">{gettext("Save")}</.button></.form_actions>
+      </.form>
+
+      <.form for={@fax_form} id="fax-mail-form" phx-submit="save_fax">
+        <.section
+          title={gettext("Faxes by email")}
+          icon="hero-envelope"
+          hint={
+            gettext(
+              "A sender whose address is proven gets an email saying why a message was not faxed. Anyone past these limits gets none, and an address that keeps sending refused messages is blocked by the firewall, for mail only."
+            )
+          }
+        >
+          <div class="grid sm:grid-cols-3 gap-x-4 items-end">
+            <.range_input
+              field={@fax_form[:replies_per_day]}
+              range={MailGuard.Settings.range(:replies_per_day)}
+              label={gettext("Emails to one sender in a day (0: none)")}
+            />
+            <.range_input
+              field={@fax_form[:refusals_per_hour]}
+              range={MailGuard.Settings.range(:refusals_per_hour)}
+              label={gettext("Refused messages in an hour before a block (0: never)")}
+            />
+            <.range_input
+              field={@fax_form[:block_minutes]}
+              range={MailGuard.Settings.range(:block_minutes)}
+              label={gettext("Block length (minutes)")}
+            />
+          </div>
+          <.form_actions>
+            <.button variant="primary">{gettext("Save")}</.button>
+          </.form_actions>
+        </.section>
       </.form>
 
       <.section

@@ -174,6 +174,6 @@ defmodule QPBX.Fax.SendingTest do
     [job] = all_enqueued(worker: QPBX.Notify.FaxReportEmail)
     email = QPBX.Notify.FaxReportEmail.build(job.args)
     assert email.subject == "Your fax to +972521234567: sent"
-    assert email.text_body =~ "Pages: 2. Tries: 1."
+    assert email.text_body =~ "Result: received by the other side\nPages: 2\nTries: 1"
   end
 end

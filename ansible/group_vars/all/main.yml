@@ -148,6 +148,8 @@ qpbx_smtp_password: ""
 # (the base domain's wildcard record does, or an MX). false: no mail is received.
 qpbx_fax_mail: true
 qpbx_fax_mail_port: 2525
+# New connections one address may open in a minute on the mail port; past it the firewall drops them.
+qpbx_fax_mail_connections_per_minute: 30
 
 qpbx_data_dir: /var/lib/qpbx
 # PostgreSQL: Debian's own (17 in Debian 13).

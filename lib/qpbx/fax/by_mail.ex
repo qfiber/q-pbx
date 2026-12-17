@@ -12,13 +12,20 @@ defmodule QPBX.Fax.ByMail do
 
   From there it is the same fax as one sent from the portal (`QPBX.Fax.Sending`): the plan, the
   number and dial rules, spend limits, retries, and the report, which goes to the sender.
-  Refusals are errors with the SMTP reply as text: what the sender's own mail server shows them.
+  A message that becomes no fax is either
+
+  - accepted and answered with an email of ours that says why (`QPBX.Notify.deliver_fax_refusal/1`),
+    when the sender is proven, a person, and has not had their few for the day; or
+  - refused while the sending server waits, an SMTP reply as text that this server shows its user.
+    Never an email to an address nothing proves: it would reach whoever was forged.
+
+  `QPBX.Fax.MailGuard` counts both, and blocks who keeps being refused.
   """
   import Ecto.Query
   require Logger
-  alias QPBX.{Core, Events, Repo}
+  alias QPBX.{Core, Events, Notify, Repo}
   alias QPBX.Core.Scope
-  alias QPBX.Fax.{MailCheck, Record, Sending}
+  alias QPBX.Fax.{MailCheck, MailGuard, Record, Sending}
 
   @doc "The domain an organization's faxes are mailed to, or nil when this server takes no mail."
   def domain(tenant) do
@@ -26,42 +33,88 @@ defmodule QPBX.Fax.ByMail do
   end
 
   @doc """
-  A recipient: `{:ok, %{address, tenant_id, to}}` (`to` in E.164) or `{:error, reply}`.
+  A recipient: `{:ok, %{address, tenant_id, to}}` (`to` in E.164, nil when there is no number
+  before the @: `take/3` tells the sender) or `{:error, reply}`.
   """
   def recipient(address) do
     address = String.downcase(address)
 
     with [number, "fax." <> domain] <- String.split(address, "@"),
          tid when is_binary(tid) <- Core.tenant_id_for_domain(domain),
-         true <- Core.plan_feature?(Core.get_tenant(tid), "fax"),
-         {:ok, to} <- Core.to_e164(scope(tid), number) do
+         true <- Core.plan_feature?(Core.get_tenant(tid), "fax") do
+      to =
+        case Core.to_e164(scope(tid), number) do
+          {:ok, to} -> to
+          _ -> nil
+        end
+
       {:ok, %{address: address, tenant_id: tid, to: to}}
     else
-      :error ->
-        {:error, "550 5.1.1 Write the fax number before the @, such as +442079460123@..."}
-
-      _ ->
-        {:error, "550 5.1.1 No faxes are sent from this address"}
+      _ -> {:error, "550 5.1.1 No faxes are sent from this address"}
     end
   end
+
+  @doc "The sending server at `ip` asked for an address that is nobody's."
+  def unknown_recipient(nil), do: :ok
+  def unknown_recipient(ip), do: MailGuard.refused(ip)
 
   @doc """
   Takes a message for `recipients` (`recipient/1`, all of one organization): `mail` has `data`,
   `ip`, `helo` and `envelope` (the sender in the envelope). `queue` places a fax (its id), in
   the same transaction as its record: all of the message's faxes are queued, or none.
-  `:ok` or `{:error, reply}`.
+  `:ok`; `{:ok, :told}`, no fax and the sender hears why by email; or `{:error, reply}`.
   """
   def take([%{tenant_id: tid} | _] = recipients, mail, queue) do
-    with {:ok, m} <- check(mail),
-         :ok <- proven(m, recipients, tid, mail.ip),
+    result =
+      with {:ok, m} <- check(mail),
+           do: recipients |> decide(m, tid, mail, queue) |> answer(m, recipients, mail.ip)
+
+    tap(result, &log(&1, tid, mail))
+  end
+
+  # `:ok`, `{:error, reply}`, or `{:refused, reason, detail}`: a proven sender can be told.
+  defp decide(recipients, m, tid, mail, queue) do
+    with :ok <- proven(m, recipients, tid, mail.ip),
          {:ok, box} <- allowed(tid, m.from),
+         :ok <- numbers(recipients),
          {:ok, docs, name} <- documents(m),
          :ok <- within_rate(tid, box, m.from, length(recipients)) do
       attrs = %{"fax_box_id" => box.id, "documents" => docs, "filename" => name}
       submit(recipients, attrs, m, queue)
     end
-    |> tap(&log(&1, tid, mail))
   end
+
+  defp answer({:refused, reason, detail}, m, [%{tenant_id: tid} | _] = recipients, ip) do
+    # Strangers are counted by their domain: one can make up any number of addresses in it.
+    stranger? = reason == :not_allowed
+    to = if stranger?, do: "@" <> domain_of(m.from), else: m.from
+
+    if not m.automatic and MailGuard.reply?(to) do
+      Notify.deliver_fax_refusal(%{
+        tenant_id: tid,
+        email: m.from,
+        locale: Core.get_tenant(tid).locale || "en",
+        to: Enum.map_join(recipients, ", ", & &1.address),
+        reason: reason,
+        detail: detail
+      })
+
+      if stranger?, do: MailGuard.refused(ip, to), else: MailGuard.own_error(ip, to)
+      {:ok, :told}
+    else
+      if stranger?, do: MailGuard.refused(ip), else: MailGuard.own_error(ip, nil)
+      {:error, smtp(reason, detail)}
+    end
+  end
+
+  defp answer(:ok, _m, _recipients, ip), do: MailGuard.taken(ip)
+
+  defp answer({:error, reply} = error, _m, _recipients, ip) do
+    if not String.starts_with?(reply, "4"), do: MailGuard.refused(ip)
+    error
+  end
+
+  defp domain_of(address), do: address |> String.split("@") |> List.last()
 
   defp check(mail) do
     case MailCheck.check(mail.data, mail.ip, mail.helo, mail.envelope) do
@@ -69,6 +122,7 @@ defmodule QPBX.Fax.ByMail do
         {:ok, m}
 
       {:error, {:refused, text}} ->
+        MailGuard.refused(mail.ip)
         {:error, "554 5.6.0 Not faxed: #{text}"}
 
       {:error, reason} ->
@@ -105,24 +159,28 @@ defmodule QPBX.Fax.ByMail do
 
   defp allowed(tid, from) do
     boxes = Core.list_fax_boxes(scope(tid))
-    [_, domain] = String.split(from, "@")
+    domain = domain_of(from)
 
     case Enum.find(boxes, &(from in &1.allowed_senders)) ||
            Enum.find(boxes, &(domain in &1.allowed_senders)) do
       nil ->
-        {:error,
-         "550 5.7.1 Not faxed: #{from} may not send faxes here; an administrator can add it to a fax box"}
+        {:refused, :not_allowed, from}
 
       box ->
         {:ok, box}
     end
   end
 
-  defp documents(%{other: [name | _]}),
-    do: {:error, "554 5.6.1 Not faxed: #{name} is not a PDF, TIFF, JPEG or PNG"}
+  # All of the message or none of it: one address without a number stops the others too.
+  defp numbers(recipients) do
+    case Enum.find(recipients, &is_nil(&1.to)) do
+      nil -> :ok
+      %{address: address} -> {:refused, :number, address}
+    end
+  end
 
-  defp documents(%{files: []}),
-    do: {:error, "554 5.6.0 Not faxed: attach the document (PDF or TIFF) or images (JPEG or PNG)"}
+  defp documents(%{other: [name | _]}), do: {:refused, :file_type, name}
+  defp documents(%{files: []}), do: {:refused, :no_file, nil}
 
   defp documents(%{files: [{name, _} | _] = files}),
     do: {:ok, Enum.map(files, &elem(&1, 1)), name}
@@ -145,7 +203,7 @@ defmodule QPBX.Fax.ByMail do
 
     cond do
       n > min(per_sender, per_box) ->
-        {:error, "550 5.7.1 Not faxed: more recipients than the faxes allowed in an hour"}
+        {:refused, :recipients, nil}
 
       by_sender + n > per_sender or by_box + n > per_box ->
         {:error, "452 4.7.1 Too many faxes by email in an hour, try again later"}
@@ -179,7 +237,7 @@ defmodule QPBX.Fax.ByMail do
 
     case result do
       {:ok, _} -> :ok
-      {:error, reason} -> {:error, reply(reason)}
+      {:error, reason} -> failure(reason)
     end
   end
 
@@ -188,15 +246,43 @@ defmodule QPBX.Fax.ByMail do
   defp sent?(tid, key, to),
     do: Repo.get_by(Record, tenant_id: tid, message_key: key, remote_number: to) != nil
 
-  defp reply(:document_type),
+  defp failure(:document_type), do: {:refused, :documents, nil}
+  defp failure(:too_large), do: {:refused, :too_large, nil}
+
+  defp failure(:no_fax),
+    do: {:error, "550 5.7.1 Not faxed: the organization's plan does not include fax"}
+
+  defp failure(_), do: {:error, "451 4.3.0 The fax could not be queued now, try again later"}
+
+  # The same reasons for the sending server, when no email of ours goes out.
+  defp smtp(:not_allowed, from),
+    do:
+      "550 5.7.1 Not faxed: #{from} may not send faxes here; an administrator can add it to a fax box"
+
+  defp smtp(:number, _),
+    do: "550 5.1.1 Write the fax number before the @, such as +442079460123@..."
+
+  defp smtp(:file_type, name),
+    do: "554 5.6.1 Not faxed: #{name} is not a PDF, TIFF, JPEG or PNG"
+
+  defp smtp(:no_file, _),
+    do: "554 5.6.0 Not faxed: attach the document (PDF or TIFF) or images (JPEG or PNG)"
+
+  defp smtp(:documents, _),
     do: "554 5.6.1 Not faxed: attach one PDF or TIFF, or up to 20 images, that can be read"
 
-  defp reply(:too_large), do: "552 5.3.4 Not faxed: the document is too large"
-  defp reply(:no_fax), do: "550 5.7.1 Not faxed: the organization's plan does not include fax"
-  defp reply(_), do: "451 4.3.0 The fax could not be queued now, try again later"
+  defp smtp(:too_large, _), do: "552 5.3.4 Not faxed: the document is too large"
+
+  defp smtp(:recipients, _),
+    do: "550 5.7.1 Not faxed: more recipients than the faxes allowed in an hour"
 
   defp log(result, tid, mail) do
-    what = if result == :ok, do: "queued", else: elem(result, 1)
+    what =
+      case result do
+        :ok -> "queued"
+        {:ok, :told} -> "not faxed, the sender is told by email"
+        {:error, reply} -> reply
+      end
 
     Logger.info(
       "fax by email for #{tid} from #{inspect(mail.envelope)} at #{mail.ip}: #{inspect(what)}"

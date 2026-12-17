@@ -41,8 +41,15 @@ arrives.
   domain), with one PDF or TIFF, or up to 20 images; at most 20 recipients, 10 MB, and
   the company's faxes an hour per sender and per box (its call settings, 30 and 100 until
   changed; a message with more recipients than that is refused for good). Then `submit/4`, the report to the sender. The same message
-  again (its sender and Message-ID, `message_key`) is not a second fax. Refusals are SMTP replies
-  the sender's server shows them: 5xx for good, 4xx to try again later.
+  again (its sender and Message-ID, `message_key`) is not a second fax. A message that becomes no fax:
+  a proven sender is told why by email (`QPBX.Notify.deliver_fax_refusal/1`; the server that brought
+  it hears 250), anyone else is refused with an SMTP reply, 5xx for good, 4xx to try again later. One
+  address without a number stops the whole message.
+- Abuse (`QPBX.Fax.MailGuard`, table `fax_mail_log`, two days): `mail_settings/0`,
+  `change_mail_settings/2`, `update_mail_settings/2` (the platform's, one row `fax_mail_settings`,
+  audit `fax_mail_settings.update`): replies to one sender in a day, refused messages in an hour
+  before `QPBX.Firewall.block/5` for scope `mail`, and for how long. An address that brought a fax
+  in the last day is never blocked.
 - `list/4` filters: `box`, `status`, `after` and `before` (`DateTime`s; the combined calls and
   faxes export uses them).
 - `get/3`, `document/3` (the PDF, decrypted), `delete/3` (audited `fax.delete`).

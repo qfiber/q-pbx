@@ -144,7 +144,7 @@ defmodule QPBX.Web.Layouts.Nav do
        ]},
       {gettext("Security"),
        [
-         {gettext("SIP protection"), ~p"/platform/protection", "nav-protection",
+         {gettext("SIP and fax email protection"), ~p"/platform/protection", "nav-protection",
           "hero-shield-check"},
          {gettext("Fraud protection"), ~p"/platform/fraud", "nav-fraud",
           "hero-shield-exclamation"},

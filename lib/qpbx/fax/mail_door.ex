@@ -4,8 +4,8 @@ defmodule QPBX.Fax.MailDoor do
   mail_port: ...`; not started without it). Postfix faces the internet (TLS, sizes, rates, only
   the fax domains) and passes each session on as it happens (`smtpd_proxy_filter`), with the
   sending server's address (XFORWARD). What `QPBX.Fax.ByMail` refuses is therefore refused while
-  that server is still connected: no bounces to addresses that were forged, and no mail kept on
-  this server. When the app is down, Postfix answers "try again later".
+  that server is still connected, or accepted and answered by email when the sender is proven: no
+  bounces to addresses that were forged, and no mail kept on this server. When the app is down, Postfix answers "try again later".
   """
   # The callback names are gen_smtp's.
   # credo:disable-for-this-file Credo.Check.Readability.FunctionNames
@@ -78,7 +78,12 @@ defmodule QPBX.Fax.MailDoor do
     with {:ok, r} <- ByMail.recipient(to), :ok <- together(r, s.recipients) do
       {:ok, %{s | recipients: s.recipients ++ [r]}}
     else
-      {:error, reply} -> {:error, String.to_charlist(reply), s}
+      {:error, "5" <> _ = reply} ->
+        ByMail.unknown_recipient(s.ip)
+        {:error, String.to_charlist(reply), s}
+
+      {:error, reply} ->
+        {:error, String.to_charlist(reply), s}
     end
   end
 
@@ -105,6 +110,7 @@ defmodule QPBX.Fax.MailDoor do
 
     case result do
       :ok -> {:ok, ~c"2.0.0 Fax queued", s}
+      {:ok, :told} -> {:ok, ~c"2.0.0 Not faxed, the sender is told why by email", s}
       {:error, reply} -> {:error, String.to_charlist(reply), s}
     end
   end

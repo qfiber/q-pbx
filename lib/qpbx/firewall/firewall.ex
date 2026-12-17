@@ -37,8 +37,8 @@ defmodule QPBX.Firewall do
   def admin_allowed?(ip) when is_tuple(ip), do: AdminAccess.allowed?(ip, Store.active_entries())
 
   @doc """
-  Whether `ip` is on the platform allowlist for `scope` ("ssh", "sip" or "https"), directly or
-  through an "all" entry. Scope "login" (never blocked by the sign-in limits) only matches
+  Whether `ip` is on the platform allowlist for `scope` ("ssh", "sip", "https" or "mail"), directly
+  or through an "all" entry. Scope "login" (never blocked by the sign-in limits) only matches
   "login" entries: "all" does not imply it.
   """
   def allowlisted?(ip, scope) when is_tuple(ip) do
@@ -60,20 +60,28 @@ defmodule QPBX.Firewall do
   """
   def ban(ip, reason, seconds, actor, office_tenant_id \\ nil)
       when is_binary(ip) and seconds > 0 do
+    case IP.parse(ip) do
+      {:ok, tuple} ->
+        if office_ip?(tuple, office_tenant_id),
+          do: {:ok, :office_ip},
+          else: block(ip, "sip", reason, seconds, actor)
+
+      _ ->
+        {:error, :invalid_address}
+    end
+  end
+
+  @doc """
+  Blocks one address for `scope` ("sip", "mail" or "https") for `seconds`, as an automatic entry
+  ("auto: ..."). `{:ok, :allowlisted}` when it is on the platform allowlist for that scope. Extends
+  an existing block. Broadcasts `FirewallChanged`.
+  """
+  def block(ip, scope, reason, seconds, actor) when is_binary(ip) and seconds > 0 do
     with {:ok, tuple} <- IP.parse(ip),
          {:ok, canonical, _fam, _len} <- IP.parse_cidr(ip) do
-      cond do
-        allowlisted?(tuple, "sip") ->
-          {:ok, :allowlisted}
-
-        office_ip?(tuple, office_tenant_id) ->
-          {:ok, :office_ip}
-
-        true ->
-          canonical
-          |> Store.ban(reason, until(seconds), actor)
-          |> notify("ban")
-      end
+      if allowlisted?(tuple, scope),
+        do: {:ok, :allowlisted},
+        else: canonical |> Store.ban(scope, reason, until(seconds), actor) |> notify("ban")
     else
       _ -> {:error, :invalid_address}
     end

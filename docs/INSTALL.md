@@ -78,9 +78,11 @@ be under another domain), `QPBX_ADMIN_EMAIL`, `QPBX_ADMIN_NAME`,
 letters, such as `GB`, or a calling code for a country the installer does not know; the way
 numbers are dialled, the ring tone), `QPBX_TIMEZONE` (what new companies start with; both are
 changed later in the portal, and without a country the portal asks for the number format before
-the first company) and
+the first company),
 `QPBX_SERVICE_IP` (an extra address of the server for SIP and audio, such as a provider's
-reserved IP your carrier already knows; add it to the server's network settings first). `--version
+reserved IP your carrier already knows; add it to the server's network settings first) and
+`QPBX_FAX_MAIL_PER_MINUTE` (new connections one address may open in a minute to send faxes by email;
+30; run the installer again after changing it). `--version
 v0.1.0` installs a given release instead of the latest.
 
 **Backups:** every night the database (with continuous WAL archiving, so a restore reaches any

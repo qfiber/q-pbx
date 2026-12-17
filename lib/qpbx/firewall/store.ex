@@ -88,34 +88,35 @@ defmodule QPBX.Firewall.Store do
   end
 
   @doc """
-  An automatic SIP block of one address until `until`: a platform block entry with reason
+  An automatic block of one address for `scope` until `until`: a platform block entry with reason
   "auto: ...". An existing block for the address is extended (never shortened, and a
   permanent one is left alone). Returns `{:ok, entry}`.
   """
-  def ban(cidr, reason, until, actor) do
+  def ban(cidr, scope, reason, until, actor) do
     Repo.transaction(fn ->
       existing =
         Repo.one(
           from e in Entry,
             where:
-              e.level == "platform" and e.kind == "block" and e.scope == "sip" and e.cidr == ^cidr,
+              e.level == "platform" and e.kind == "block" and e.scope == ^scope and
+                e.cidr == ^cidr,
             lock: "FOR UPDATE"
         )
 
-      case ban_into(existing, cidr, "auto: " <> reason, until, actor) do
+      case ban_into(existing, {scope, cidr}, "auto: " <> reason, until, actor) do
         {:ok, entry} -> entry
         {:error, e} -> Repo.rollback(e)
       end
     end)
   end
 
-  defp ban_into(nil, cidr, reason, until, actor),
+  defp ban_into(nil, {scope, cidr}, reason, until, actor),
     do:
       create(
         %{
           level: "platform",
           kind: "block",
-          scope: "sip",
+          scope: scope,
           cidr: cidr,
           reason: reason,
           expires_at: until
@@ -124,9 +125,9 @@ defmodule QPBX.Firewall.Store do
       )
 
   # A permanent block stays as it is.
-  defp ban_into(%Entry{expires_at: nil} = entry, _cidr, _reason, _until, _actor), do: {:ok, entry}
+  defp ban_into(%Entry{expires_at: nil} = entry, _key, _reason, _until, _actor), do: {:ok, entry}
 
-  defp ban_into(%Entry{} = entry, _cidr, reason, until, actor) do
+  defp ban_into(%Entry{} = entry, _key, reason, until, actor) do
     if DateTime.compare(entry.expires_at, until) == :lt do
       entry = entry |> Ecto.Changeset.change(expires_at: until, reason: reason) |> Repo.update!()
       {:ok, _} = Core.audit(actor, "firewall_entry.extend", entry, %{expires_at: until})

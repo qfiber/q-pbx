@@ -5,8 +5,8 @@ defmodule QPBX.Fax do
   `lib/qpbx/fax/README.md`.
   """
   use Boundary,
-    deps: [QPBX.Core, QPBX.Repo, QPBX.Events, QPBX.Storage, QPBX.Notify],
-    exports: [Record, MailDoor]
+    deps: [QPBX.Core, QPBX.Repo, QPBX.Events, QPBX.Storage, QPBX.Notify, QPBX.Firewall],
+    exports: [Record, MailDoor, MailGuard.Settings]
 
   import Ecto.Query
   alias QPBX.Core.Scope
@@ -44,6 +44,15 @@ defmodule QPBX.Fax do
 
   @doc "The domain an organization's faxes are mailed to (`<number>@...`), or nil: not on this server."
   defdelegate mail_domain(tenant), to: QPBX.Fax.ByMail, as: :domain
+
+  @doc "The platform's limits against abuse of faxes by email (`QPBX.Fax.MailGuard`)."
+  defdelegate mail_settings(), to: QPBX.Fax.MailGuard, as: :settings
+
+  defdelegate change_mail_settings(settings, attrs \\ %{}),
+    to: QPBX.Fax.MailGuard,
+    as: :change_settings
+
+  defdelegate update_mail_settings(attrs, actor), to: QPBX.Fax.MailGuard, as: :update_settings
 
   @doc """
   The faxes a viewer may see, newest first: `:tenant` (an API key) and an admin every one, a
@@ -163,8 +172,10 @@ defmodule QPBX.Fax do
     Repo.update_all(from(f in Record, where: f.id == ^id), set: [storage_key: nil, size: nil])
   end
 
-  @doc "Removes faxes older than their box's retention (daily)."
+  @doc "Removes faxes older than their box's retention (daily), and what the mail guard no longer needs."
   def prune do
+    QPBX.Fax.MailGuard.prune()
+
     for t <- QPBX.Core.list_tenants(),
         box <- QPBX.Core.list_fax_boxes(%Scope{kind: :tenant, tenant_id: t.id}),
         is_integer(box.retention_days) do

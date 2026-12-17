@@ -163,7 +163,7 @@ defmodule QPBX.Web.Platform.FirewallLive do
               field={@form[:scope]}
               type="select"
               label={gettext("Scope")}
-              options={Enum.map(~w(all ssh sip https admin login), &{scope_label(&1), &1})}
+              options={Enum.map(~w(all ssh sip https mail admin login), &{scope_label(&1), &1})}
             />
             <.input field={@form[:reason]} label={gettext("Reason")} required />
             <.input
@@ -185,6 +185,7 @@ defmodule QPBX.Web.Platform.FirewallLive do
   defp scope_label("ssh"), do: "SSH"
   defp scope_label("sip"), do: "SIP"
   defp scope_label("https"), do: "HTTPS"
+  defp scope_label("mail"), do: gettext("Faxes by email")
   defp scope_label("admin"), do: gettext("Admin pages")
   defp scope_label("login"), do: gettext("Sign-in limits")
 end

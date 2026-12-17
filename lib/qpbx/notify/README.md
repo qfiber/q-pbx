@@ -11,16 +11,19 @@ audio, decrypted while the email is built), `deliver_fax(fax)` (worker `FaxEmail
 recipient, the PDF attached the same way; template kind `fax_received`, placeholders `box`,
 `sender`, `pages`, `at`), `deliver_fax_report(report)` (worker `FaxReportEmail`, to whoever sent
 a fax; kind `fax_report`, placeholders `to`, `status` (sent / not sent, in the email's
-language), `pages`, `attempts`, `reason`, `at`). Queue `notify`.
+language), `pages`, `attempts`, `reason` (how the call ended, in words), `at`),
+`deliver_fax_refusal(refusal)` (worker `FaxRefusedEmail`, to a proven sender whose emailed document
+was not faxed; one kind for each reason, `fax_refused_<reason>`, placeholders `to` and the `address`
+or `file` it is about). Queue `notify`.
 
 **Email texts** (`QPBX.Notify.EmailTemplates`, platform table `email_templates`): every email
-(`email_kinds/0`: `setup_link`, `voicemail`, `alert_raised`, `alert_repeated`,
+(`email_kinds/0`: `setup_link`, `voicemail`, `fax_received`, `fax_report`, `fax_refused_*`, `alert_raised`, `alert_repeated`,
 `alert_resolved`, `test`) is a subject and plain text with placeholders in braces
 (`email_placeholders/1`; `email_required/1` must stay, e.g. the setup link's `{url}`). A
 platform admin rewords one per language (`save_email_template/4`, audit
 `email_template.update`; refused with unknown or missing placeholders, a subject on more than
 one line) or puts it back (`reset_email_template/3`, `email_template.reset`). Unreworded ones
-are the built-in text, translated (`email_template/2` gives the one in use;
+are the built-in text (`EmailTexts`), translated (`email_template/2` gives the one in use;
 `list_email_templates/0` all). `render_email/4` fills it in; the HTML part is the branded
 layout (`QPBX.Notify.EmailLayout`: tables and inline styles; the logo, a PNG sent inside the
 email as `cid:qpbx-logo` by `Mail.body/2`; a heading, the subject or an alert's title under its

@@ -151,6 +151,8 @@ defmodule QPBX.Web.Router do
     patch "/protection", ProtectionController, :update
     get "/protection/bans", ProtectionController, :bans
     delete "/protection/bans/:key", ProtectionController, :lift
+    get "/fax-mail", ProtectionController, :fax_mail
+    patch "/fax-mail", ProtectionController, :update_fax_mail
     get "/fraud", ProtectionController, :fraud
     patch "/fraud", ProtectionController, :update_fraud
     get "/fraud/blocks", ProtectionController, :blocks

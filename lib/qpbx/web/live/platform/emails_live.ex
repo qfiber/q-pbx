@@ -106,6 +106,13 @@ defmodule QPBX.Web.Platform.EmailsLive do
   defp label("voicemail"), do: gettext("New voicemail")
   defp label("fax_received"), do: gettext("New fax")
   defp label("fax_report"), do: gettext("Fax sent or not")
+  defp label("fax_refused_not_allowed"), do: gettext("Not faxed: sender not allowed")
+  defp label("fax_refused_number"), do: gettext("Not faxed: no fax number")
+  defp label("fax_refused_file_type"), do: gettext("Not faxed: wrong kind of file")
+  defp label("fax_refused_no_file"), do: gettext("Not faxed: nothing attached")
+  defp label("fax_refused_documents"), do: gettext("Not faxed: document cannot be read")
+  defp label("fax_refused_too_large"), do: gettext("Not faxed: document too large")
+  defp label("fax_refused_recipients"), do: gettext("Not faxed: too many numbers")
   defp label("alert_raised"), do: gettext("Alert raised")
   defp label("alert_repeated"), do: gettext("Alert repeated")
   defp label("alert_resolved"), do: gettext("Alert resolved")
@@ -116,6 +123,9 @@ defmodule QPBX.Web.Platform.EmailsLive do
 
   defp hint("fax_report"),
     do: gettext("Sent to whoever sent a fax: whether it went, and why not.")
+
+  defp hint("fax_refused_" <> _),
+    do: gettext("Sent to whoever emailed a document to a fax address that could not be faxed.")
 
   defp hint("fax_received"), do: gettext("Sent to a fax box's recipients with each fax as a PDF.")
   defp hint("alert_raised"), do: gettext("Sent when an alert starts.")

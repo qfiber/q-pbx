@@ -139,6 +139,14 @@ class Proof(unittest.TestCase):
         r = check(mail('"dana@acme-co.test" <x@evil.test>'), "203.0.113.9", "x@evil.test")
         self.assertEqual(r["from"], "x@evil.test")
 
+    def test_mail_no_person_wrote_is_marked(self):
+        self.assertFalse(check(mail(), GOOD_IP, "dana@acme-co.test")["automatic"])
+        self.assertTrue(check(mail(), GOOD_IP, "")["automatic"])
+        self.assertTrue(check(mail(sender="no-reply@acme-co.test"), GOOD_IP, "dana@acme-co.test")["automatic"])
+        for line in (b"Auto-Submitted: auto-replied", b"Precedence: bulk", b"List-Id: <x.acme-co.test>"):
+            self.assertTrue(check(line + b"\r\n" + mail(), GOOD_IP, "dana@acme-co.test")["automatic"], line)
+        self.assertFalse(check(b"Auto-Submitted: no\r\n" + mail(), GOOD_IP, "dana@acme-co.test")["automatic"])
+
     def test_dns_down_is_temporary(self):
         global DOWN
         DOWN = True

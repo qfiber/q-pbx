@@ -522,6 +522,14 @@ defmodule QPBX.Web.TelephonyPagesTest do
       assert Core.get_trunk!(platform, trunk.id).password == "carrier-secret"
     end
 
+    test "faxes by email: the limits saved, one out of range refused", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/platform/protection")
+      form = &form(view, "#fax-mail-form", fax_mail: %{block_minutes: &1})
+      assert render_submit(form.("1")) =~ "must be greater than or equal to 5"
+      assert render_submit(form.("90")) =~ "Saved."
+      assert QPBX.Fax.mail_settings().block_minutes == 90
+    end
+
     test "SIP protection: settings saved; bans listed and lifted", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/platform/protection")
 

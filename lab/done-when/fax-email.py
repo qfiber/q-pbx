@@ -5,8 +5,10 @@ The backup VM is three things here: a company's mail server (SMTP to port 25 of 
 TLS), the DNS that holds its SPF and DKIM records (dnsmasq; the server asks it for `*.faxmail.test`
 only while this runs), and the fax peer the faxes go to. A signed and an SPF-proven PDF arrive as
 faxes and their sender gets the report; a forged sender, a signed message sent on to another
-number, someone not allowed, an unknown organization, a relay attempt, a Word file and a message
-too large are refused while the mail server is connected. With the app stopped it is told to try
+number, an unknown organization, a relay attempt and a message too large are refused while the mail
+server is connected. Someone not allowed and a Word file are answered with an email that says why; a
+server that keeps being refused is blocked by the firewall on the mail port only, and one that opens
+connections too fast is held back. With the app stopped it is told to try
 again later, as it is past the company's own limit for a sender (#71).
 
 usage: fax-email.py <vm-ip> <backup-vm-ip>   (about 3 minutes)
@@ -27,6 +29,8 @@ FAX = f"@fax.{SLUG}.pbx.lab.test"
 DID = "+97239876501"
 MAILDIR = "/tmp/qpbx-fax-reports"
 WORK = "/tmp/qpbx-fax-mail"
+# The lab's own network is on the firewall's allow list: the abuser is a second address of the backup VM.
+ABUSER = "198.18.0.25"
 
 CLEANUP = '''
 alias QPBX.Core
@@ -36,6 +40,35 @@ for d <- Core.list_dids(p), d.number == "%s", do: Core.delete_did(p, d, {:system
 for tr <- Core.list_trunks(p), String.starts_with?(tr.name, "fm-"), do: Core.delete_trunk(p, tr, {:system, "lab"})
 for pl <- Core.list_plans(), String.starts_with?(pl.name, "fm-"), do: QPBX.Repo.delete!(pl)
 '''.replace("%s", DID)
+
+# The firewall entry this run caused, and the limits back to what they are from the start.
+UNBLOCK = '''
+for e <- QPBX.Firewall.list_entries(level: "platform"), e.scope == "mail", e.cidr == "%s", do: QPBX.Firewall.delete_entry(e, {:system, "lab"})
+{:ok, _} = QPBX.Fax.update_mail_settings(%%{refusals_per_hour: 20, block_minutes: 60}, {:system, "lab"})
+''' % ABUSER
+
+# Runs on the backup VM: how many of N connections from the abuser's address to a port get through.
+KNOCK = '''
+import socket, sys
+got = 0
+for _ in range(int(sys.argv[2])):
+    try:
+        socket.create_connection(("%s", int(sys.argv[1])), 1, ("%s", 0)).close()
+        got += 1
+    except OSError:
+        pass
+print(got)
+''' % (VM, ABUSER)
+
+# Runs on the backup VM: what the caught emails say.
+TOLD = r'''
+import email, email.policy, glob, sys
+for f in glob.glob(sys.argv[1] + "/*"):
+    m = email.message_from_bytes(open(f, "rb").read().split(b"\n", 1)[1], policy=email.policy.default)
+    if m["Subject"].startswith("Not faxed"):
+        html = m.get_body(("html",)).get_content()
+        print(m["Auto-Submitted"], "html" if "Your email to" in html else "", "logo" if "cid:qpbx-logo" in html else "", m.get_body(("plain",)).get_content())
+'''
 
 # Runs on the backup VM: one message from the JSON on stdin; prints the server's answer.
 SENDER = r'''
@@ -55,7 +88,7 @@ if o["sign"]:
     raw = dkim.sign(raw, b"s1", o["sign"].encode(), open("%(work)s/dkim.key", "rb").read(),
                     include_headers=[b"from", b"to", b"date", b"message-id", b"subject"]) + raw
 tls = ssl.create_default_context(); tls.check_hostname = False; tls.verify_mode = ssl.CERT_NONE
-s = smtplib.SMTP("%(vm)s", 25, local_hostname="mx.faxmail.test", timeout=100)
+s = smtplib.SMTP("%(vm)s", 25, local_hostname="mx.faxmail.test", timeout=100, source_address=(o["source"], 0))
 try:
     s.starttls(context=tls)
     s.sendmail(o["envelope"], [o["rcpt"] or o["to"]], raw)
@@ -67,9 +100,9 @@ except smtplib.SMTPResponseException as e:
 ''' % {"work": WORK, "vm": VM}
 
 
-def send(to, sender="dana@signed.faxmail.test", envelope=None, sign=None, rcpt=None, name="fax.pdf", file=f"{WORK}/doc.pdf", mid=None):
+def send(to, sender="dana@signed.faxmail.test", envelope=None, sign=None, rcpt=None, name="fax.pdf", file=f"{WORK}/doc.pdf", mid=None, source=""):
     o = {"to": to, "from": sender, "envelope": envelope or sender, "sign": sign, "rcpt": rcpt, "name": name,
-         "file": file, "id": mid or f"<{time.time()}@faxmail.test>"}
+         "file": file, "id": mid or f"<{time.time()}@faxmail.test>", "source": source}
     p = lab.run(MX, f"python3 {WORK}/send.py", stdin=json.dumps(o))
     try:
         return json.loads(p.stdout)
@@ -105,6 +138,8 @@ try:
                 "(sudo apt-get -qq update; sudo apt-get -qq install -y dnsmasq-base python3-dkim)")
     lab.run(MX, f"pkill -f 'sink.py 252[5]'; sudo pkill -F {WORK}/dns.pid; rm -rf {WORK} {MAILDIR}; mkdir -p {WORK}")
     lab.run(MX, f"cat > {WORK}/send.py", stdin=SENDER)
+    lab.run(MX, f"cat > {WORK}/told.py", stdin=TOLD)
+    lab.run(MX, f"cat > {WORK}/knock.py", stdin=KNOCK)
     page = "/Helvetica findfont 36 scalefont setfont 72 700 moveto (By email) show showpage"
     lab.run(MX, f"cd {WORK} && openssl genrsa -traditional -out dkim.key 2048 2>/dev/null || openssl genrsa -out {WORK}/dkim.key 2048; "
                 f"gs -q -dNOPAUSE -dBATCH -sDEVICE=pdfwrite -sPAPERSIZE=a4 -sOutputFile={WORK}/doc.pdf -c '{page} {page}'")
@@ -136,13 +171,15 @@ try:
     a = send("+97239990001" + FAX, sign="signed.faxmail.test", rcpt="+97239990003" + FAX)
     check("a signed message sent on to another number is refused", a[0] == 550 and "nothing proves" in a[1], a)
     a = send("+97239990003" + FAX, sender="eve@signed.faxmail.test", sign="signed.faxmail.test")
-    check("a proven sender who is not allowed is refused", a[0] == 550 and "may not send" in a[1], a)
+    check("a proven sender who is not allowed: taken, to be told by email", a[0] == 250, a)
     a = send("+97239990003@fax.nobody.pbx.lab.test", sign="signed.faxmail.test")
     check("an organization that does not exist is refused", a[0] == 550, a)
     a = send("someone@example.com", sign="signed.faxmail.test")
     check("nothing is relayed to other domains", a[0] == 554, a)
     a = send("+97239990003" + FAX, sign="signed.faxmail.test", name="letter.docx", file=None)
-    check("a Word file is refused by its name", a[0] == 554 and "letter.docx" in a[1], a)
+    check("a Word file from an allowed sender: the same", a[0] == 250, a)
+    a = send("accounts" + FAX, sign="signed.faxmail.test")
+    check("an address without a number: the same", a[0] == 250, a)
     a = send("+97239990003" + FAX, sign="signed.faxmail.test", name="big.pdf", file=None)
     check("a message over the size limit is refused", a[0] == 552, a)
     check("none of them became a fax", len(faxes()) == before, faxes())
@@ -170,6 +207,32 @@ IO.puts("JSON1")''')
     check("past the company's own limit for a sender, the mail server is told to try later", a[0] == 452, a)
     limit(30)
 
+    told = lab.run(MX, f"python3 -I {WORK}/told.py {MAILDIR}").stdout
+    check("each was told why by email, in the branded layout, not answerable by a machine",
+          all(t in told for t in ["eve@signed.faxmail.test may not send faxes here", "“letter.docx” cannot be faxed",
+                                  "has no fax number in it"]) and told.count("auto-replied html logo") == 3, told)
+
+    # Three refusals are enough here.
+    lab.run(MX, f"sudo ip addr add {ABUSER}/32 dev lo")
+    lab.run(SSH, f"sudo ip route add {ABUSER} via {PEER}")
+    lab.app(SSH, '''
+{:ok, _} = QPBX.Fax.update_mail_settings(%{refusals_per_hour: 3, block_minutes: 5}, {:system, "lab"})
+IO.puts("JSON1")''')
+    for _ in range(3):
+        a = send("+97239990003" + FAX, source=ABUSER)
+    time.sleep(3)
+    sets = lab.run(SSH, "sudo nft list set inet qpbx block_mail_v4; sudo nft list set inet qpbx block_https_v4").stdout
+
+    def through(port, n=1):
+        return int(lab.run(MX, f"python3 -I {WORK}/knock.py {port} {n}").stdout)
+
+    check("after three refusals the address is in the firewall, for mail only", a[0] == 550 and sets.count(ABUSER) == 1 and "expires" in sets, (a, sets[:400]))
+    check("…its mail server no longer reaches port 25, its people still reach the portal", through(25) == 0 and through(443) == 1)
+    lab.app(SSH, UNBLOCK + 'IO.puts("JSON1")')
+    time.sleep(3)
+    check("…and does again once the block is removed", through(25) == 1)
+    n = through(25, 50)
+    check("50 connections in a row: about 30 get through, the rest wait", 20 <= n < 45, n)
     lab.run(SSH, "sudo systemctl stop qpbx")
     a = send("+97239990001" + FAX, sign="signed.faxmail.test")
     check("with the app stopped, the mail server is told to try again later", 400 <= a[0] < 500, a)
@@ -178,13 +241,14 @@ IO.puts("JSON1")''')
     denied = lab.run(SSH, "sudo journalctl -k --since @{START} | grep 'apparmor=\"DENIED\"' | grep -i 'mailcheck\\|fax-mail' | head -5").stdout
     check("the sandbox denied nothing it needs", denied == "", denied[:600])
 finally:
-    lab.run(SSH, f"sudo systemctl start qpbx; sudo resolvectl revert {iface}")
+    lab.run(SSH, f"sudo systemctl start qpbx; sudo resolvectl revert {iface}; sudo ip route del {ABUSER}")
+    lab.run(MX, f"sudo ip addr del {ABUSER}/32 dev lo")
     lab.run(MX, f"pkill -f 'sink.py 252[5]'; sudo pkill -F {WORK}/dns.pid; rm -rf {WORK} {MAILDIR}")
     for _ in range(30):
         if lab.run(SSH, "curl -s -o /dev/null http://127.0.0.1:4000/health || sudo curl -sf -o /dev/null http://127.0.0.1:4000/health").returncode == 0:
             break
         time.sleep(1)
-    lab.app(SSH, CLEANUP + 'IO.puts("JSON1")')
+    lab.app(SSH, CLEANUP + UNBLOCK + 'IO.puts("JSON1")')
 
 print(f"\n{results.count(True)} passed, {results.count(False)} failed")
 sys.exit(0 if all(results) else 1)

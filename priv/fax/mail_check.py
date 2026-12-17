@@ -10,6 +10,7 @@ MAIL is the raw message. Each document goes to a file next to it (MAIL-1, MAIL-2
               a signed message proves nothing about the addresses it does not cover, since
               anyone who was ever sent one can send it on somewhere else
   temporary   not proven, and a DNS lookup failed on the way: worth another try
+  automatic   no person wrote it (a bounce, a vacation reply, a mailing list): never to be answered
   files       [{path, name}], PDF, TIFF, JPEG or PNG by their first bytes
   other       the names of attachments that are none of these
 "Domain is From's" is DMARC's relaxed alignment: the same organizational domain. It is asked
@@ -29,6 +30,7 @@ import publicsuffix2
 import spf
 
 ADDRESS = re.compile(r"[^\s@<>\"(),:;\\\[\]]+@[a-z0-9.-]+\.[a-z0-9-]+")
+ROBOT = re.compile(r"(no-?reply|do-?not-?reply|mailer-daemon|postmaster|bounces?)([+-].*)?@.*")
 # What a DKIM signature must cover to prove more than the domain (see dkim_to).
 SIGNED = {"from", "to", "date", "message-id"}
 # A signed message is taken this long after its Date (mail servers retry for up to five days).
@@ -71,6 +73,15 @@ def sender(found):
     if len(who) != 1 or not ADDRESS.fullmatch(who[0]):
         raise Refused("the message needs one From address")
     return who[0]
+
+
+def automatic(found, who, envelope):
+    """RFC 3834: what must not be answered, or two machines write to each other for ever."""
+    def first(name):
+        return (found.get(name) or [""])[0].strip().lower()
+    return (envelope in ("", "<>") or ROBOT.fullmatch(who) is not None
+            or first("auto-submitted") not in ("", "no") or first("precedence") in ("bulk", "junk", "list")
+            or "list-id" in found or "list-unsubscribe" in found)
 
 
 def recent(found):
@@ -159,7 +170,7 @@ def check(path, ip, helo, envelope):
     files, other = documents(raw, path) if proven else ([], [])
     return {"from": who, "message_id": (found.get("message-id") or [""])[0] or hashlib.sha256(raw).hexdigest(), "spf": passed,
             "dkim_to": dkim_to, "temporary": not proven and (spf_failed or dkim_failed),
-            "files": files, "other": other}
+            "automatic": automatic(found, who, envelope), "files": files, "other": other}
 
 
 if __name__ == "__main__":

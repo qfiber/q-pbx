@@ -350,6 +350,8 @@ v = {
 v["qpbx_country"], v["qpbx_timezone"] = a.get("QPBX_COUNTRY", ""), a.get("QPBX_TIMEZONE", "")
 if a.get("QPBX_SERVICE_IP"):
     v["qpbx_service_ipv4"] = a["QPBX_SERVICE_IP"]
+if a.get("QPBX_FAX_MAIL_PER_MINUTE"):
+    v["qpbx_fax_mail_connections_per_minute"] = int(a["QPBX_FAX_MAIL_PER_MINUTE"])
 if a.get("QPBX_ROLES"):
     v["qpbx_roles"] = [r.strip() for r in a["QPBX_ROLES"].split(",") if r.strip()]
 v["qpbx_cert_bare_domain"] = os.environ.get("QPBX_BARE_HERE") == "1"
