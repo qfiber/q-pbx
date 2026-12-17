@@ -54,8 +54,8 @@ defmodule QPBX.Web.Dashboard do
       />
     </div>
     <p class="mt-3 sm:mt-4 text-sm text-muted leading-snug">{@label}</p>
-    <p class="mt-0.5 text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums" dir="ltr">
-      {@value}
+    <p class="mt-0.5 text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums">
+      <span dir="ltr">{@value}</span>
     </p>
     <div :if={@inner_block != []} class="mt-1 text-xs text-muted">{render_slot(@inner_block)}</div>
     """

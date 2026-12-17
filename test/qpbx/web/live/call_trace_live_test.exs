@@ -113,6 +113,16 @@ defmodule QPBX.Web.CallTraceLiveTest do
     assert html =~ "No record of this call yet"
   end
 
+  test "how the call ended is in the reader's language", %{conn: conn, t: t, uuid: uuid} do
+    {conn, _} = signed_in(conn, user_fixture(t, "tenant_admin"))
+    {:ok, _, html} = live(conn, ~p"/app/calls/#{uuid}")
+    assert html =~ "Answered" and not (html =~ ~r/>\s*answered\s*</)
+
+    {:ok, _, html} = conn |> get(~p"/locale/ar") |> recycle() |> live(~p"/app/calls/#{uuid}")
+    assert html =~ ~s(dir="rtl") and html =~ "تم الرد"
+    refute html =~ ~r/>\s*(answered|Answered)\s*</
+  end
+
   test "platform admin: everything, FreeSWITCH included, opened by id", %{conn: conn, uuid: uuid} do
     {conn, _} = signed_in(conn, platform_admin_fixture())
     {:ok, view, _} = live(conn, ~p"/platform/calls")

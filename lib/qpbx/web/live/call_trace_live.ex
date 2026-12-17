@@ -89,7 +89,7 @@ defmodule QPBX.Web.CallTraceLive do
           </span>
           <span class="text-muted">{local_time(leg.started_at, @tz, :seconds)}</span>
           <.chip tone={if leg.disposition == "answered", do: :ok, else: :warm}>
-            {leg.disposition}
+            {disposition_label(leg.disposition)}
           </.chip>
           <span :if={leg.note} class="text-muted" dir="auto">{leg.note}</span>
           <span class="ms-auto flex gap-2">

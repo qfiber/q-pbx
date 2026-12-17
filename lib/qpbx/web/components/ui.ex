@@ -46,6 +46,12 @@ defmodule QPBX.Web.UI do
   def event_label("repeated"), do: gettext("Repeated")
   def event_label(_), do: ""
 
+  @doc "How a call in the call records ended, in words (its `disposition`)."
+  def disposition_label("answered"), do: gettext("Answered")
+  def disposition_label("busy"), do: gettext("Busy")
+  def disposition_label("no_answer"), do: gettext("Not answered")
+  def disposition_label(_), do: gettext("Failed")
+
   @doc """
   A destination class's name (`QPBX.Core.DestinationClass`, or its key looked up in `classes`);
   the names every platform starts with in the user's language.

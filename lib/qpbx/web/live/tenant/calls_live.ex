@@ -143,7 +143,7 @@ defmodule QPBX.Web.Tenant.CallsLive do
             type="select"
             label={gettext("Outcome")}
             prompt={gettext("All")}
-            options={Enum.map(~w(answered busy no_answer failed), &{outcome(&1), &1})}
+            options={Enum.map(~w(answered busy no_answer failed), &{disposition_label(&1), &1})}
           />
           <.input
             field={@form[:leg]}
@@ -197,7 +197,7 @@ defmodule QPBX.Web.Tenant.CallsLive do
         </:col>
         <:col :let={c} label={gettext("Outcome")}>
           <.chip tone={if c.disposition == "answered", do: :ok, else: :warm}>
-            {outcome(c.disposition)}
+            {disposition_label(c.disposition)}
           </.chip>
           <p :if={note(c.note)} class="text-xs text-muted mt-1" dir="auto">{note(c.note)}</p>
         </:col>
@@ -269,11 +269,6 @@ defmodule QPBX.Web.Tenant.CallsLive do
   defp direction("inbound"), do: gettext("Inbound")
   defp direction("outbound"), do: gettext("Outbound")
   defp direction(_), do: gettext("Internal")
-
-  defp outcome("answered"), do: gettext("Answered")
-  defp outcome("busy"), do: gettext("Busy")
-  defp outcome("no_answer"), do: gettext("Not answered")
-  defp outcome(_), do: gettext("Failed")
 
   # Why Q-PBX ended a call (QPBX.Telephony.Cdr's note).
   defp note("dial rule: " <> rule), do: gettext("Blocked by the dial rule %{rule}", rule: rule)

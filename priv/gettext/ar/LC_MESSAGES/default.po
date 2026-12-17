@@ -111,7 +111,7 @@ msgstr "أول مسؤول للمؤسسة"
 msgid "Flow builder"
 msgstr "منشئ التدفقات"
 
-#: lib/qpbx/web/components/ui.ex:56
+#: lib/qpbx/web/components/ui.ex:62
 #, elixir-autogen, elixir-format
 msgid "International"
 msgstr "دولي"
@@ -132,7 +132,7 @@ msgstr "اللغة"
 msgid "Leave a limit empty for unlimited."
 msgstr "اترك الحد فارغًا ليكون غير محدود."
 
-#: lib/qpbx/web/components/ui.ex:54
+#: lib/qpbx/web/components/ui.ex:60
 #, elixir-autogen, elixir-format
 msgid "Local"
 msgstr "محلي"
@@ -184,7 +184,7 @@ msgstr "الحد الأقصى للتحويلات الداخلية"
 msgid "Max queues"
 msgstr "الحد الأقصى لطوابير الانتظار"
 
-#: lib/qpbx/web/components/ui.ex:55
+#: lib/qpbx/web/components/ui.ex:61
 #, elixir-autogen, elixir-format
 msgid "Mobile"
 msgstr "جوال"
@@ -304,7 +304,7 @@ msgstr "تسجيل دخول مسؤول المنصة"
 msgid "Please log in again."
 msgstr "يرجى تسجيل الدخول مرة أخرى."
 
-#: lib/qpbx/web/components/ui.ex:57
+#: lib/qpbx/web/components/ui.ex:63
 #, elixir-autogen, elixir-format
 msgid "Premium"
 msgstr "خدمات مميزة"
@@ -368,7 +368,7 @@ msgstr "إعداد المصادقة الثنائية"
 msgid "Set up your account"
 msgstr "إعداد حسابك"
 
-#: lib/qpbx/web/components/ui.ex:270
+#: lib/qpbx/web/components/ui.ex:276
 #, elixir-autogen, elixir-format
 msgid "Setup link for %{email} (also emailed). It works once and expires in 48 hours:"
 msgstr "رابط الإعداد لـ %{email} (أُرسل بالبريد أيضًا). يعمل مرة واحدة وتنتهي صلاحيته خلال 48 ساعة:"
@@ -1816,7 +1816,7 @@ msgid "Back to the extension"
 msgstr "العودة إلى التحويلة"
 
 #: lib/qpbx/web/components/reach_parts.ex:31
-#: lib/qpbx/web/live/tenant/calls_live.ex:274
+#: lib/qpbx/web/components/ui.ex:51
 #: lib/qpbx/web/live/tenant/mailbox_live.ex:205
 #, elixir-autogen, elixir-format
 msgid "Busy"
@@ -1910,7 +1910,7 @@ msgstr "تم حذف الرسالة."
 msgid "Messages left in the extensions' mailboxes. Playing a message here marks it as heard."
 msgstr "الرسائل المتروكة في صناديق بريد التحويلات. تشغيل رسالة هنا يجعلها مسموعة."
 
-#: lib/qpbx/web/components/ui.ex:82
+#: lib/qpbx/web/components/ui.ex:88
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:222
 #: lib/qpbx/web/live/tenant/voicemail_live.ex:75
 #, elixir-autogen, elixir-format
@@ -2026,11 +2026,11 @@ msgid "Without a greeting callers hear a standard one with the extension number.
 msgstr "بدون تحية يسمع المتصلون تحية قياسية برقم التحويلة. التحية المؤقتة، ما دامت موجودة، تُشغَّل بدلًا من غيرها."
 
 #: lib/qpbx/web/components/reach_parts.ex:29
+#: lib/qpbx/web/components/ui.ex:50
 #: lib/qpbx/web/live/tenant/call_reports_live.ex:163
 #: lib/qpbx/web/live/tenant/call_reports_live.ex:184
 #: lib/qpbx/web/live/tenant/call_reports_live.ex:212
 #: lib/qpbx/web/live/tenant/calls_live.ex:257
-#: lib/qpbx/web/live/tenant/calls_live.ex:273
 #: lib/qpbx/web/live/tenant/queue_reports_live.ex:44
 #: lib/qpbx/web/live/tenant/queue_reports_live.ex:128
 #: lib/qpbx/web/live/tenant/reach_call_live.ex:95
@@ -2084,8 +2084,8 @@ msgstr "كل الأطراف"
 msgid "Export CSV"
 msgstr "تصدير CSV"
 
+#: lib/qpbx/web/components/ui.ex:53
 #: lib/qpbx/web/live/platform/backups_live.ex:134
-#: lib/qpbx/web/live/tenant/calls_live.ex:276
 #: lib/qpbx/web/live/tenant/faxes_live.ex:150
 #: lib/qpbx/web/live/tenant/faxes_live.ex:238
 #, elixir-autogen, elixir-format
@@ -2131,7 +2131,7 @@ msgstr "لم يتم العثور على مكالمات."
 msgid "No calls yet."
 msgstr "لا توجد مكالمات بعد."
 
-#: lib/qpbx/web/live/tenant/calls_live.ex:275
+#: lib/qpbx/web/components/ui.ex:52
 #, elixir-autogen, elixir-format
 msgid "Not answered"
 msgstr "لم يتم الرد"
@@ -6433,7 +6433,7 @@ msgstr "محظور"
 
 #: lib/qpbx/web/call_path_parts.ex:210
 #: lib/qpbx/web/components/reach_parts.ex:43
-#: lib/qpbx/web/live/tenant/calls_live.ex:279
+#: lib/qpbx/web/live/tenant/calls_live.ex:274
 #, elixir-autogen, elixir-format
 msgid "Blocked by the dial rule %{rule}"
 msgstr "محظورة بقاعدة الاتصال %{rule}"
@@ -7684,7 +7684,7 @@ msgstr "الإشعارات متوقفة على هذا الخادم"
 msgid "A file in the backup is too large to import."
 msgstr "أحد الملفات في النسخة الاحتياطية كبير جدًا للاستيراد."
 
-#: lib/qpbx/web/components/ui.ex:83
+#: lib/qpbx/web/components/ui.ex:89
 #, elixir-autogen, elixir-format
 msgid "Already here"
 msgstr "موجود مسبقًا"
@@ -7763,7 +7763,7 @@ msgstr "ما سيفعله الاستيراد"
 msgid "What was imported"
 msgstr "ما تم استيراده"
 
-#: lib/qpbx/web/components/ui.ex:84
+#: lib/qpbx/web/components/ui.ex:90
 #, elixir-autogen, elixir-format
 msgid "With notes"
 msgstr "مع ملاحظات"
@@ -7885,7 +7885,7 @@ msgstr "استيراد الأرقام"
 msgid "Import these rows now?"
 msgstr "استيراد هذه الصفوف الآن؟"
 
-#: lib/qpbx/web/components/ui.ex:85
+#: lib/qpbx/web/components/ui.ex:91
 #, elixir-autogen, elixir-format
 msgid "Not imported"
 msgstr "لم يُستورد"
@@ -12324,12 +12324,12 @@ msgstr "غيّر حدود المنصة"
 msgid "…within (minutes)"
 msgstr "…خلال (دقائق)"
 
-#: lib/qpbx/web/components/ui.ex:124
+#: lib/qpbx/web/components/ui.ex:130
 #, elixir-autogen, elixir-format
 msgid "12 hours (4:30 PM)"
 msgstr "12 ساعة (4:30 PM)"
 
-#: lib/qpbx/web/components/ui.ex:124
+#: lib/qpbx/web/components/ui.ex:130
 #, elixir-autogen, elixir-format
 msgid "24 hours (16:30)"
 msgstr "24 ساعة (16:30)"
@@ -12357,7 +12357,7 @@ msgstr "الساعة"
 msgid "Dates"
 msgstr "التواريخ"
 
-#: lib/qpbx/web/components/ui.ex:119
+#: lib/qpbx/web/components/ui.ex:125
 #, elixir-autogen, elixir-format
 msgid "Day/month/year (31/12/2026)"
 msgstr "يوم/شهر/سنة (31/12/2026)"
@@ -12377,7 +12377,7 @@ msgstr "أكبر ملف CSV للاستيراد (ميغابايت)"
 msgid "Largest FreePBX backup (MB)"
 msgstr "أكبر نسخة احتياطية من FreePBX (ميغابايت)"
 
-#: lib/qpbx/web/components/ui.ex:120
+#: lib/qpbx/web/components/ui.ex:126
 #, elixir-autogen, elixir-format
 msgid "Month/day/year (12/31/2026)"
 msgstr "شهر/يوم/سنة (12/31/2026)"
@@ -12418,7 +12418,7 @@ msgstr "محاولات فاشلة كثيرة من شبكتك. حاول مرة أ
 msgid "Until"
 msgstr "حتى"
 
-#: lib/qpbx/web/components/ui.ex:121
+#: lib/qpbx/web/components/ui.ex:127
 #, elixir-autogen, elixir-format
 msgid "Year-month-day (2026-12-31)"
 msgstr "سنة-شهر-يوم (2026-12-31)"

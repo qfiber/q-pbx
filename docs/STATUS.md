@@ -2057,6 +2057,9 @@ Open work is tracked on GitHub: issues, milestones and the project board
   `qpbx upgrade`, back by `qpbx rollback`, and again: the same company, phones, numbers and rules,
   calls 7/7 each time. A plan with no kinds of number ticked comes out with local, mobile
   and international ticked, what it allowed before. Next: release v0.1.0-pre.83.
+- Fixed (2026-12-17), the portal in Arabic: a call's diagnosis said "answered" in English, and the big
+  numbers on the dashboards, reports and a queue's live page sat at the left of their tiles, away from
+  their labels.
 - Fixed (2026-12-17, seen in production): a ban's reload of Kamailio's allow lists seconds before
   the minute's own made that one fail, logged as an error about once an hour. It is tried again.
 - Fixed (2026-12-16): removing the last open hours of a time condition, or the last key of an IVR

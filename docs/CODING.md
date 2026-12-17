@@ -100,7 +100,7 @@ here in the same change.
 | A date or time (the reader's zone and format; never `Calendar.strftime`, a test checks); a duration | `UI.local_time/3` by shape, `UI.duration/1`; outside the portal `Core.DateStyle.text/4`, `named/4` |
 | An import row's outcome | `UI.import_status/1` |
 | Buttons, inputs, header, table, list, icon, changeset errors | `CoreComponents` (`web/components/core_components.ex`), `translate_error/1` |
-| Chips, avatars, sections, field groups, form actions, colours for a state | `UI` (`web/components/ui.ex`): `tone/1`, `severity_tone/1`, `state_tone/1`, `agent_tone/1`, `event_label/1`. New `*_tone`/`*_label` mappings go here. |
+| Chips, avatars, sections, field groups, form actions, colours for a state | `UI` (`web/components/ui.ex`): `tone/1`, `severity_tone/1`, `state_tone/1`, `agent_tone/1`, `event_label/1`, `disposition_label/1`. New `*_tone`/`*_label` mappings go here. |
 | A list with search and pages | `PagedTable` (live component), `Pager` |
 | Calls in progress: a table; or rows among call records, live from call events | `LiveCallsParts.calls/1`; `follow/1`, `on_event/2`, `still_live/3`, `live_row/1` |
 | Listen, Whisper and Join for an extension's call (rings the admin's own phone) | `LiveCallsParts.listen_buttons/1`, `listen/4` |
