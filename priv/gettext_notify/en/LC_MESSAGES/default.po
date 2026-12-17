@@ -36,8 +36,8 @@ msgstr ""
 msgid "New voicemail from %{caller}"
 msgstr ""
 
-#: lib/qpbx/notify/voicemail_email.ex:49
-#: lib/qpbx/notify/voicemail_email.ex:51
+#: lib/qpbx/notify/voicemail_email.ex:50
+#: lib/qpbx/notify/voicemail_email.ex:52
 #, elixir-autogen, elixir-format
 msgid "an unknown caller"
 msgstr ""
@@ -52,12 +52,12 @@ msgstr ""
 msgid "Back to normal: %{title}"
 msgstr ""
 
-#: lib/qpbx/notify/alert_email.ex:145
+#: lib/qpbx/notify/alert_email.ex:142
 #, elixir-autogen, elixir-format
 msgid "Critical"
 msgstr ""
 
-#: lib/qpbx/notify/alert_email.ex:147
+#: lib/qpbx/notify/alert_email.ex:144
 #, elixir-autogen, elixir-format
 msgid "Info"
 msgstr ""
@@ -67,8 +67,8 @@ msgstr ""
 msgid "This alert is resolved: %{title}"
 msgstr ""
 
-#: lib/qpbx/notify/alert_email.ex:146
-#: lib/qpbx/notify/email_templates.ex:223
+#: lib/qpbx/notify/alert_email.ex:143
+#: lib/qpbx/notify/email_templates.ex:217
 #, elixir-autogen, elixir-format
 msgid "Warning"
 msgstr ""
@@ -88,57 +88,57 @@ msgstr ""
 msgid "This is a test email from Q-PBX. Email from this server works."
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:225
+#: lib/qpbx/notify/email_templates.ex:219
 #, elixir-autogen, elixir-format
 msgid "The carrier has not answered for 5 minutes."
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:224
+#: lib/qpbx/notify/email_templates.ex:218
 #, elixir-autogen, elixir-format
 msgid "Trunk not answering"
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:179
+#: lib/qpbx/notify/email_templates.ex:173
 #, elixir-autogen, elixir-format
 msgid "Listen in the portal"
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:181
+#: lib/qpbx/notify/email_templates.ex:175
 #, elixir-autogen, elixir-format
 msgid "Open the portal"
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:200
+#: lib/qpbx/notify/email_templates.ex:194
 #, elixir-autogen, elixir-format
 msgid "Sent from the platform's settings page to check outgoing email."
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:178
+#: lib/qpbx/notify/email_templates.ex:172
 #, elixir-autogen, elixir-format
 msgid "Set up your account"
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:186
+#: lib/qpbx/notify/email_templates.ex:180
 #, elixir-autogen, elixir-format
 msgid "You get this email because an account was created for you."
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:201
+#: lib/qpbx/notify/email_templates.ex:195
 #, elixir-autogen, elixir-format
 msgid "You get this email because of your notification settings."
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:189
+#: lib/qpbx/notify/email_templates.ex:183
 #, elixir-autogen, elixir-format
 msgid "You get this email because your mailbox sends new messages here."
 msgstr ""
 
-#: lib/qpbx/notify/alert_email.ex:118
+#: lib/qpbx/notify/alert_email.ex:119
 #, elixir-autogen, elixir-format
 msgid "Back to normal"
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:213
+#: lib/qpbx/notify/email_templates.ex:207
 #, elixir-autogen, elixir-format
 msgid "Accounts"
 msgstr ""
@@ -148,17 +148,17 @@ msgstr ""
 msgid "New fax from %{sender}, %{pages} pages"
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:180
+#: lib/qpbx/notify/email_templates.ex:174
 #, elixir-autogen, elixir-format
 msgid "See it in the portal"
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:198
+#: lib/qpbx/notify/email_templates.ex:192
 #, elixir-autogen, elixir-format
 msgid "You get this email because a fax box sends its faxes here."
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:192
+#: lib/qpbx/notify/email_templates.ex:186
 #, elixir-autogen, elixir-format
 msgid "You get this email because you sent this fax."
 msgstr ""
@@ -173,7 +173,7 @@ msgstr ""
 msgid "not sent"
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:217
+#: lib/qpbx/notify/email_templates.ex:211
 #: lib/qpbx/notify/notify.ex:97
 #, elixir-autogen, elixir-format
 msgid "sent"
@@ -254,7 +254,7 @@ msgstr ""
 msgid "Tries: %{attempts}"
 msgstr ""
 
-#: lib/qpbx/notify/email_templates.ex:195
+#: lib/qpbx/notify/email_templates.ex:189
 #, elixir-autogen, elixir-format
 msgid "You get this email because you emailed a document to a fax address."
 msgstr ""
@@ -269,27 +269,27 @@ msgstr ""
 msgid "Your fax to %{to}: %{status}."
 msgstr ""
 
-#: lib/qpbx/notify/fax_report_email.ex:48
+#: lib/qpbx/notify/fax_report_email.ex:49
 #, elixir-autogen, elixir-format
 msgid "no reason was given"
 msgstr ""
 
-#: lib/qpbx/notify/fax_report_email.ex:45
+#: lib/qpbx/notify/fax_report_email.ex:46
 #, elixir-autogen, elixir-format
 msgid "nobody answered"
 msgstr ""
 
-#: lib/qpbx/notify/fax_report_email.ex:41
+#: lib/qpbx/notify/fax_report_email.ex:42
 #, elixir-autogen, elixir-format
 msgid "received by the other side"
 msgstr ""
 
-#: lib/qpbx/notify/fax_report_email.ex:42
+#: lib/qpbx/notify/fax_report_email.ex:43
 #, elixir-autogen, elixir-format
 msgid "the line was busy"
 msgstr ""
 
-#: lib/qpbx/notify/fax_report_email.ex:47
+#: lib/qpbx/notify/fax_report_email.ex:48
 #, elixir-autogen, elixir-format
 msgid "the number does not exist"
 msgstr ""

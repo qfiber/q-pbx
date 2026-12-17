@@ -59,7 +59,7 @@ defmodule QPBX.Web.Platform.TenantLive do
 
     attrs =
       params
-      |> Map.take(~w(name plan_id timezone locale voice_language))
+      |> Map.take(~w(name plan_id timezone locale voice_language date_format clock))
       |> Map.put("limit_overrides", overrides)
       |> Map.put(
         "usage_thresholds",
@@ -219,6 +219,20 @@ defmodule QPBX.Web.Platform.TenantLive do
                 options={
                   Enum.map(Application.fetch_env!(:qpbx, :voice_languages), &{&1.name, &1.code})
                 }
+              />
+              <.input
+                field={@form[:date_format]}
+                type="select"
+                label={gettext("Dates")}
+                prompt={gettext("As the platform's")}
+                options={date_formats()}
+              />
+              <.input
+                field={@form[:clock]}
+                type="select"
+                label={gettext("Clock")}
+                prompt={gettext("As the platform's")}
+                options={clocks()}
               />
             </div>
           </.section>

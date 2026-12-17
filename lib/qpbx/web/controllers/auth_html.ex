@@ -228,8 +228,8 @@ defmodule QPBX.Web.AuthHTML do
     <Layouts.auth flash={@flash} locale={@locale}>
       <.header>{gettext("Too many attempts")}</.header>
       <p class="alert alert-error" role="alert" id="blocked">
-        {gettext("Too many failed attempts from your network. Try again after %{time} (UTC).",
-          time: Calendar.strftime(@until, "%Y-%m-%d %H:%M")
+        {gettext("Too many failed attempts from your network. Try again after %{time}.",
+          time: local_time(@until, nil, :datetime)
         )}
       </p>
     </Layouts.auth>

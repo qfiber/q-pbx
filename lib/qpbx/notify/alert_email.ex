@@ -10,6 +10,7 @@ defmodule QPBX.Notify.AlertEmail do
   use Gettext, backend: QPBX.Notify.Gettext
   import Swoosh.Email
   require Ecto.Query
+  alias QPBX.Core.DateStyle
   alias QPBX.Notify.Alerts.{Alert, Notification}
   alias QPBX.Notify.{EmailTemplates, Mail}
   alias QPBX.Repo
@@ -106,7 +107,7 @@ defmodule QPBX.Notify.AlertEmail do
       title: title,
       message: message,
       count: alert.repeats,
-      since: alert.notified_at && since(alert.notified_at, QPBX.Notify.timezone(n.tenant_id)),
+      since: alert.notified_at && since(alert.notified_at, n.tenant_id),
       acknowledge_url: portal_url() <> "/alerts/ack/" <> n.id <> "." <> token,
       portal_url: portal_url()
     }
@@ -126,12 +127,8 @@ defmodule QPBX.Notify.AlertEmail do
   end
 
   # "14:02 IST": the time of the last email about it, in the recipient's tenant's zone.
-  defp since(at, tz) do
-    case DateTime.shift_zone(at, tz) do
-      {:ok, l} -> Calendar.strftime(l, "%H:%M ") <> l.zone_abbr
-      _ -> Calendar.strftime(at, "%H:%M UTC")
-    end
-  end
+  defp since(at, tid),
+    do: DateStyle.named(at, QPBX.Notify.timezone(tid), :clock, DateStyle.of(tid))
 
   defp tone("resolved", _), do: :ok
   defp tone(_, "critical"), do: :danger

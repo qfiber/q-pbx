@@ -129,7 +129,7 @@ defmodule QPBX.Web.Tenant.QueueLive do
               {gettext("Not answered %{n} of %{of} times, again at %{time}",
                 n: c.tried,
                 of: @queue.callback_tries,
-                time: local_time(c.next_at, @current_account.tenant.timezone, "%H:%M")
+                time: local_time(c.next_at, @current_account.tenant.timezone, :clock)
               )}
             </.chip>
             <span class="grow"></span>

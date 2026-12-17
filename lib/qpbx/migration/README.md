@@ -23,11 +23,11 @@ through Core's and Telephony's public functions; no tables of its own.
   platform's columns with a platform scope, a tenant's with a tenant scope).
 - `csv_dry_run(kind, scope, text)` / `csv_import(kind, scope, text, actor)`: the same report
   shape (item kinds `extension`, `did`, and `file` for columns the import does not take) or
-  `{:error, reason}`: `:empty`, `:too_large` (2 MB), `:too_many_rows` (2,000), `:not_utf8`,
+  `{:error, reason}`: `:empty`, `:too_large`, `:too_many_rows` (the platform's `csv_upload_mb`, 2, and `csv_rows`, 2,000), `:not_utf8`,
   `:unclosed_quote`, `:missing_number_column`.
 
 **CSV (`QPBX.Migration.CSV`):**
-- `CSV.parse/1`: RFC 4180 quoting, CRLF or LF, a byte-order mark, `;` as the separator when the
+- `CSV.parse/3`: RFC 4180 quoting, CRLF or LF, a byte-order mark, `;` as the separator when the
   header has no comma (spreadsheets in many countries); column names lowercased, spaces as `_`;
   blank rows skipped; each row keeps its line number for the report.
 - `CSV.Extensions`: `number, name, caller_id, sip_password, mac, voicemail, voicemail_pin,
@@ -61,7 +61,7 @@ through Core's and Telephony's public functions; no tables of its own.
   `files/etc/asterisk/voicemail.conf`, recordings `files/var/lib/asterisk/sounds/<lang>/custom/*.wav`,
   greetings `files/var/spool/asterisk/voicemail/default/<box>/{unavail,busy,temp}.wav`, music
   on hold `files/var/lib/asterisk/moh/[<class>/]<track>.{wav,sln16,ulaw,alaw}` (one format per
-  track in that order; raw ones decoded to 16-bit PCM WAV; a track past a prompt's 5 MB once
+  track in that order; raw ones decoded to 16-bit PCM WAV; a track past a prompt's limit once
   decoded, or past 40 MB of music in all, left out; `music`: class => tracks, the top folder is
   "default"); at most 20 MB a file, 150 MB in all. CDR and CEL dumps are never read.
 - `Sql.rows/2`: rows of a MySQL dump's INSERTs (the devices and their PJSIP settings).

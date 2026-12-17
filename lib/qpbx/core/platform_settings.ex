@@ -8,7 +8,7 @@ defmodule QPBX.Core.PlatformSettings do
   """
   use Ecto.Schema
   import Ecto.Changeset
-  alias QPBX.Core.SmtpFields
+  alias QPBX.Core.{DateStyle, SmtpFields}
 
   @captcha_providers ~w(pow turnstile friendly_captcha captcha_eu none)
   @push_providers ~w(gateway none)
@@ -44,6 +44,9 @@ defmodule QPBX.Core.PlatformSettings do
     # What the new company form starts with.
     field :default_timezone, :string
     field :default_locale, :string
+    # How dates and times read (QPBX.Core.DateStyle); a company may have its own.
+    field :date_format, :string, default: "dmy"
+    field :clock, :string, default: "24"
     timestamps(type: :utc_datetime)
   end
 
@@ -74,7 +77,7 @@ defmodule QPBX.Core.PlatformSettings do
         ~w(captcha_provider captcha_site_key captcha_secret pow_max_number pow_with_captcha
            push_provider push_url push_notifications auto_update
            auto_update_hour syslog_enabled syslog_host syslog_port
-           syslog_transport default_timezone default_locale)a,
+           syslog_transport default_timezone default_locale date_format clock)a,
       empty_values: [""]
     )
     |> SmtpFields.validate()
@@ -104,6 +107,9 @@ defmodule QPBX.Core.PlatformSettings do
     end)
     |> validate_change(:default_timezone, &QPBX.Core.Tenant.validate_timezone/2)
     |> validate_inclusion(:default_locale, QPBX.Core.locales())
+    |> validate_required([:date_format, :clock])
+    |> validate_inclusion(:date_format, DateStyle.dates())
+    |> validate_inclusion(:clock, DateStyle.clocks())
   end
 
   defp https_url(:push_url, url) do

@@ -126,14 +126,14 @@ defmodule QPBX.Web.Tenant.WakeupsLive do
       >
         <:col :let={w} label={gettext("Extension")}>{@names[w.extension_id]}</:col>
         <:col :let={w} label={gettext("Time")}>
-          <span dir="ltr" class="tabular-nums">{Calendar.strftime(w.at, "%H:%M")}</span>
+          <span dir="ltr" class="tabular-nums">{local_time(w.at, nil, :clock)}</span>
         </:col>
         <:col :let={w} label={gettext("Repeats")}>
           {if w.daily, do: gettext("Every day"), else: gettext("Once")}
         </:col>
         <:col :let={w} label={gettext("Next call")}>
           <span :if={w.next_at} dir="ltr">
-            {local_time(w.next_at, @current_account.tenant.timezone, "%d/%m %H:%M")}
+            {local_time(w.next_at, @current_account.tenant.timezone, :day_time)}
           </span>
           <span :if={w.calling_at} class="text-muted">{gettext("ringing")}</span>
           <span :if={!w.next_at and !w.calling_at}>—</span>
@@ -141,7 +141,7 @@ defmodule QPBX.Web.Tenant.WakeupsLive do
         <:col :let={w} label={gettext("Last")}>
           <.last result={w.last_result} />
           <span :if={w.last_at} class="text-sm text-muted" dir="ltr">
-            {local_time(w.last_at, @current_account.tenant.timezone, "%d/%m %H:%M")}
+            {local_time(w.last_at, @current_account.tenant.timezone, :day_time)}
           </span>
         </:col>
         <:action :let={w}>

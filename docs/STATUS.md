@@ -1997,8 +1997,8 @@ Open work is tracked on GitHub: issues, milestones and the project board
   a phone offline raise an alert, how often one is repeated, emails an hour, platform keys' requests,
   webhook retries, the largest fax and recording. The fraud spike's minutes are with its other
   values; the shortest and longest phone registration, and the largest fax email, on the protection
-  page. All used at once, without a restart. Fixed still: CSV files (2 MB) and FreePBX backups
-  (200 MB). Lab: `platform-limits.py` 8/8. Left of #71: the wake-up snooze's 10 minutes, which needs
+  page. The largest CSV file (2 MB) and its rows (2,000), and the largest FreePBX backup
+  (200 MB), are there too. All used at once, without a restart. Lab: `platform-limits.py` 8/8. Left of #71: the wake-up snooze's 10 minutes, which needs
   new recordings.
 - Faxes by email, refusals (2026-12-17): a proven sender whose message cannot be faxed gets an
   email in the platform's layout saying why (seven, one for each reason, each reworded per language
@@ -2010,7 +2010,11 @@ Open work is tracked on GitHub: issues, milestones and the project board
   and fax email protection and in `/v1/fax-mail`. The report of a sent fax says its result in words.
   Known limits: a message over the size set, and a relay attempt, are refused while sent, before the app
   sees them, so without an email of ours. Lab: `fax-email.py` 25/25.
-- Planned (2026-12-17, #73): one readable date and time format everywhere, a setting.
+- Dates and times (#73, 2026-12-17): every page, email and alert writes them one way,
+  day/month/year on a 24-hour clock by default (`12/12/2026 04:19:06`). Platform > Settings changes
+  it (month/day/year, year-month-day; 12-hour), a company can have its own, also in `/v1`. Platform
+  pages use the platform's time zone, or say UTC. The API, webhooks and CSV files keep ISO 8601; the
+  browser's own date pickers follow the browser.
 - Pause reasons and fax by email limits (#71, second of three parts, 2026-12-17): the reasons a queue
   agent can pause for are the company's own list (9 at most, the digit after the pause code picks
   one), and how many faxes by email are taken in an hour from one sender (30) and one box (100) are

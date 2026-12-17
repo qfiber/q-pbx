@@ -1,6 +1,6 @@
 defmodule QPBX.Web.Api.CSVImportController do
   @moduledoc """
-  Bulk import from CSV (`QPBX.Migration`): the file is the body (`text/csv`, UTF-8, up to 2 MB
+  Bulk import from CSV (`QPBX.Migration`): the file is the body (`text/csv`, UTF-8, up to 2 MB by default
   and 2,000 rows); `?apply=true` imports, without it a dry run. The reply is the report, a row
   at a time. Extensions are a tenant's; numbers take the platform's columns with a platform key
   and the tenant's with a tenant key. `GET .../import-template` gives a file to fill in.
@@ -115,7 +115,7 @@ defmodule QPBX.Web.Api.CSVImportController do
   defp import(false, kind, conn, text), do: Migration.csv_dry_run(kind, scope(conn), text)
 
   defp body(conn) do
-    case read_body(conn, length: 2_000_000) do
+    case read_body(conn, length: QPBX.Core.max_upload(:csv)) do
       {:ok, text, conn} -> {:ok, text, conn}
       {:more, _, conn} -> {:error, :too_large, conn}
       {:error, _} -> {:error, :unreadable}
@@ -123,7 +123,10 @@ defmodule QPBX.Web.Api.CSVImportController do
   end
 
   defp message(:empty), do: "the file is empty"
-  defp message(:too_many_rows), do: "more than 2000 rows: split the file"
+
+  defp message(:too_many_rows),
+    do: "more than #{QPBX.Core.platform_limits().csv_rows} rows: split the file"
+
   defp message(:not_utf8), do: "not UTF-8 text: save the file as CSV UTF-8"
   defp message(:unclosed_quote), do: "a quote is opened and never closed"
 

@@ -117,7 +117,7 @@ name and the key exchange post-quantum first (`QPBX.Core.TLS.client_opts/1`; the
 mailer the same, `config/runtime.exs`).
 Values in an email (`EmailTemplates.render/4`) are isolated (FSI/PDI) in right-to-left
 languages or when they hold right-to-left text; a link stays bare (it may become the button);
-`{at}` is shown in the `timezone` value (the tenant's: `deliver_voicemail/1`,
+`{at}` is shown the company's way (`Core.DateStyle`, by `tenant_id`) in the `timezone` value (the tenant's: `deliver_voicemail/1`,
 `deliver_fax/1` and `deliver_fax_report/1` take a `tenant_id`, `timezone/1`), named
 ("2026-12-03 10:53 IST"); the heading and paragraphs are `dir="auto"`.
 `send_test_email/3` sends one now (a tenant's own server with its `tenant_id`) and returns `:ok` or

@@ -96,12 +96,8 @@ defmodule QPBX.Notify.Sources.Personal do
   def actions(_), do: []
 
   defp local(at, tid) do
-    zone = (Core.get_tenant(tid) || %{timezone: "Etc/UTC"}).timezone
-
-    case DateTime.shift_zone(at, zone) do
-      {:ok, t} -> Calendar.strftime(t, "%Y-%m-%d %H:%M:%S %Z")
-      _ -> Calendar.strftime(at, "%Y-%m-%d %H:%M:%S UTC")
-    end
+    style = Core.DateStyle.of(tid)
+    Core.DateStyle.named(at, style.zone || "Etc/UTC", :seconds, style)
   end
 
   defp blank(v, default) when v in [nil, ""], do: default

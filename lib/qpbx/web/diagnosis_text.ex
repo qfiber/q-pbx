@@ -260,13 +260,13 @@ defmodule QPBX.Web.DiagnosisText do
 
   @doc "A device's state as a sentence."
   def state(%{state: :registered, until: until}, tz),
-    do: gettext("Registered until %{time}.", time: local_time(until, tz, "%Y-%m-%d %H:%M:%S"))
+    do: gettext("Registered until %{time}.", time: local_time(until, tz, :seconds))
 
   def state(%{state: :expired, since: since}, tz),
     do:
       gettext(
         "Not registered since %{time}: the device stopped answering Q-PBX's keep-alives or stopped renewing. It is off, lost its network, or your office's internet address changed (it registers again on its own, at the latest when its registration interval comes round; restarting it is faster).",
-        time: local_time(since, tz, "%Y-%m-%d %H:%M:%S")
+        time: local_time(since, tz, :seconds)
       )
 
   def state(%{state: :not_answering}, _tz),

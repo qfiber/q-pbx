@@ -36,7 +36,7 @@ msgstr ""
 msgid "%{detail} on one portal account."
 msgstr ""
 
-#: lib/qpbx/notify/sources/usage.ex:57
+#: lib/qpbx/notify/sources/usage.ex:58
 #, elixir-autogen, elixir-format
 msgid "%{direction}: %{calls} calls, %{answered} answered, %{minutes} minutes."
 msgstr ""
@@ -51,7 +51,7 @@ msgstr ""
 msgid "%{ip} is blocked for %{time} after failed logins."
 msgstr ""
 
-#: lib/qpbx/notify/sources/usage.ex:115
+#: lib/qpbx/notify/sources/usage.ex:116
 #, elixir-autogen, elixir-format
 msgid "%{left} minutes are left until %{date}."
 msgstr ""
@@ -61,7 +61,7 @@ msgstr ""
 msgid "%{name}: %{reason}. Calls go to the next trunk of each route."
 msgstr ""
 
-#: lib/qpbx/notify/sources/usage.ex:99
+#: lib/qpbx/notify/sources/usage.ex:100
 #, elixir-autogen, elixir-format
 msgid "%{percent}% of outbound minutes used"
 msgstr ""
@@ -76,12 +76,12 @@ msgstr ""
 msgid "%{service} is not answering"
 msgstr ""
 
-#: lib/qpbx/notify/sources/usage.ex:107
+#: lib/qpbx/notify/sources/usage.ex:108
 #, elixir-autogen, elixir-format
 msgid "%{used} of %{allowed} outbound minutes used this month (%{percent}%)."
 msgstr ""
 
-#: lib/qpbx/notify/sources/usage.ex:88
+#: lib/qpbx/notify/sources/usage.ex:89
 #, elixir-autogen, elixir-format
 msgid "A call was refused: %{detail}."
 msgstr ""
@@ -96,7 +96,7 @@ msgstr ""
 msgid "Address blocked after failed portal logins"
 msgstr ""
 
-#: lib/qpbx/notify/sources/usage.ex:29
+#: lib/qpbx/notify/sources/usage.ex:30
 #, elixir-autogen, elixir-format
 msgid "At this month's rate they run out on %{date}."
 msgstr ""
@@ -141,7 +141,7 @@ msgstr ""
 msgid "Failed portal logins on an account"
 msgstr ""
 
-#: lib/qpbx/notify/sources/usage.ex:87
+#: lib/qpbx/notify/sources/usage.ex:88
 #, elixir-autogen, elixir-format
 msgid "Limit reached: %{limit}"
 msgstr ""
@@ -166,7 +166,7 @@ msgstr ""
 msgid "Office IP %{ip} would have been banned"
 msgstr ""
 
-#: lib/qpbx/notify/sources/usage.ex:126
+#: lib/qpbx/notify/sources/usage.ex:127
 #, elixir-autogen, elixir-format
 msgid "Outbound calls are refused until the period ends on %{date}, as the plan says; emergency numbers still work."
 msgstr ""
@@ -201,7 +201,7 @@ msgstr ""
 msgid "Unusual calling: %{rule}"
 msgstr ""
 
-#: lib/qpbx/notify/sources/usage.ex:71
+#: lib/qpbx/notify/sources/usage.ex:72
 #, elixir-autogen, elixir-format
 msgid "Usage for %{month}"
 msgstr ""
@@ -311,22 +311,22 @@ msgstr ""
 msgid "The agent using the API key %{key} asked for a change (%{tool}). Approve or reject it under Integrations > Agent changes; nothing changes until then."
 msgstr ""
 
-#: lib/qpbx/notify/sources/usage.ex:113
+#: lib/qpbx/notify/sources/usage.ex:114
 #, elixir-autogen, elixir-format
 msgid "%{left} Reach calls are left until %{date}."
 msgstr ""
 
-#: lib/qpbx/notify/sources/usage.ex:97
+#: lib/qpbx/notify/sources/usage.ex:98
 #, elixir-autogen, elixir-format
 msgid "%{percent}% of Reach calls used"
 msgstr ""
 
-#: lib/qpbx/notify/sources/usage.ex:103
+#: lib/qpbx/notify/sources/usage.ex:104
 #, elixir-autogen, elixir-format
 msgid "%{used} of %{allowed} Reach calls used this month (%{percent}%)."
 msgstr ""
 
-#: lib/qpbx/notify/sources/usage.ex:119
+#: lib/qpbx/notify/sources/usage.ex:120
 #, elixir-autogen, elixir-format
 msgid "Reach calls are refused until the period ends on %{date}, as the plan says."
 msgstr ""

@@ -192,6 +192,8 @@ defmodule QPBX.Web.Auth do
   defp admin_ip_ok?(_kind, _socket), do: true
 
   defp mount_account(socket, account, current, token, locale) do
+    Core.DateStyle.put(Core.DateStyle.of(Map.get(account, :tenant)))
+
     if Phoenix.LiveView.connected?(socket),
       do: Process.send_after(self(), :check_session, @check_every)
 

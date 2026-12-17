@@ -169,9 +169,9 @@ defmodule QPBX.Web.Account.NotificationsLive do
                 {elem(QPBX.Notify.alert_text(n.alert, @locale), 1)}
               </span>
               <span class="block text-xs text-muted mt-0.5">
-                <span dir="ltr">{Calendar.strftime(n.inserted_at, "%Y-%m-%d %H:%M")}</span>
+                <span dir="ltr">{local_time(n.inserted_at, nil, :datetime)}</span>
                 <span :if={n.times > 1}>
-                  · {gettext("first at %{time}", time: Calendar.strftime(n.first_at, "%H:%M"))}
+                  · {gettext("first at %{time}", time: local_time(n.first_at, nil, :clock))}
                 </span>
                 <span :if={event_label(n.event) != ""}>· {event_label(n.event)}</span>
               </span>

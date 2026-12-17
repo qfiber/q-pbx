@@ -23,7 +23,8 @@ defmodule QPBX.Notify.FaxReportEmail do
             attempts: a["attempts"],
             reason: reason(a["reason"]),
             at: a["at"],
-            timezone: a["timezone"]
+            timezone: a["timezone"],
+            tenant_id: a["tenant_id"]
           },
           tone: if(a["sent"], do: :ok, else: :danger)
         )

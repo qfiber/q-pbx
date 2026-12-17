@@ -85,7 +85,7 @@ defmodule QPBX.Web.Tenant.ParkingLive do
           </:col>
           <:col :let={p} label={gettext("Caller")}><span dir="ltr">{p.caller}</span></:col>
           <:col :let={p} label={gettext("Parked by")}><span dir="ltr">{p.parker || "—"}</span></:col>
-          <:col :let={p} label={gettext("Since")}>{Calendar.strftime(p.since, "%H:%M:%S")} UTC</:col>
+          <:col :let={p} label={gettext("Since")}>{local_time(p.since, nil, :clock_seconds)}</:col>
         </.live_component>
       </section>
 

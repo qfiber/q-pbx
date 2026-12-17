@@ -266,7 +266,7 @@ defmodule QPBX.Web.Tenant.FaxesLive do
                   }
                   class="size-4 text-muted"
                 />
-                {local_time(f.received_at, @tz, "%Y-%m-%d %H:%M")}
+                {local_time(f.received_at, @tz, :datetime)}
               </td>
               <td>
                 <span dir="ltr">{f.remote_number || "—"}</span>

@@ -81,7 +81,7 @@ defmodule QPBX.Web.ReportParts do
         title={if weekly?(@days), do: gettext("Calls by week"), else: gettext("Calls by day")}
         series={@series}
         rows={periods(@days)}
-        name={&Calendar.strftime(&1.day, "%d/%m")}
+        name={&local_time(&1.day, nil, :day)}
       />
       <QPBX.Web.Chart.columns
         id="by-hour"

@@ -47,7 +47,7 @@ defmodule QPBX.Web.Platform.AuditLive do
       <.header>
         {gettext("Audit log")}
         <:subtitle>
-          {gettext("Every change made by people and by the system, newest first. Times in UTC.")}
+          {gettext("Every change made by people and by the system, newest first.")}
         </:subtitle>
       </.header>
       <.form for={@filter} id="audit-filter" phx-change="filter">

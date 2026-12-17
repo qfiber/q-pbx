@@ -120,7 +120,7 @@ defmodule QPBX.Web.Tenant.ReachLive do
   defp menu_name(menus, id),
     do: Enum.find_value(menus, "—", fn {name, menu} -> menu == id && name end)
 
-  defp shown(call, tz), do: local_time(call.inserted_at, tz, "%Y-%m-%d %H:%M:%S")
+  defp shown(call, tz), do: local_time(call.inserted_at, tz, :seconds)
 
   @impl true
   def render(assigns) do
@@ -273,7 +273,7 @@ defmodule QPBX.Web.Tenant.ReachLive do
             {ReachParts.reason(c.reason)}
           </p>
           <p :if={c.due_at} class="text-xs text-muted mt-1">
-            {gettext("From %{time}", time: local_time(c.due_at, @timezone, "%Y-%m-%d %H:%M"))}
+            {gettext("From %{time}", time: local_time(c.due_at, @timezone, :datetime))}
           </p>
         </:col>
         <:col :let={c} label={gettext("Keys")}>

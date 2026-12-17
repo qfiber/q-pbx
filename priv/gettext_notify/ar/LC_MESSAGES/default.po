@@ -36,8 +36,8 @@ msgstr "يعمل الرابط مرة واحدة وتنتهي صلاحيته خل
 msgid "New voicemail from %{caller}"
 msgstr "رسالة صوتية جديدة من %{caller}"
 
-#: lib/qpbx/notify/voicemail_email.ex:49
-#: lib/qpbx/notify/voicemail_email.ex:51
+#: lib/qpbx/notify/voicemail_email.ex:50
+#: lib/qpbx/notify/voicemail_email.ex:52
 #, elixir-autogen, elixir-format
 msgid "an unknown caller"
 msgstr "متصل غير معروف"
@@ -52,12 +52,12 @@ msgstr "للإقرار: %{link}"
 msgid "Back to normal: %{title}"
 msgstr "عاد إلى الوضع الطبيعي: %{title}"
 
-#: lib/qpbx/notify/alert_email.ex:145
+#: lib/qpbx/notify/alert_email.ex:142
 #, elixir-autogen, elixir-format
 msgid "Critical"
 msgstr "حرج"
 
-#: lib/qpbx/notify/alert_email.ex:147
+#: lib/qpbx/notify/alert_email.ex:144
 #, elixir-autogen, elixir-format
 msgid "Info"
 msgstr "معلومة"
@@ -67,8 +67,8 @@ msgstr "معلومة"
 msgid "This alert is resolved: %{title}"
 msgstr "تم حل هذا التنبيه: %{title}"
 
-#: lib/qpbx/notify/alert_email.ex:146
-#: lib/qpbx/notify/email_templates.ex:223
+#: lib/qpbx/notify/alert_email.ex:143
+#: lib/qpbx/notify/email_templates.ex:217
 #, elixir-autogen, elixir-format
 msgid "Warning"
 msgstr "تحذير"
@@ -88,57 +88,57 @@ msgstr "بريد تجريبي من Q-PBX"
 msgid "This is a test email from Q-PBX. Email from this server works."
 msgstr "هذا بريد تجريبي من Q-PBX. البريد من هذا الخادم يعمل."
 
-#: lib/qpbx/notify/email_templates.ex:225
+#: lib/qpbx/notify/email_templates.ex:219
 #, elixir-autogen, elixir-format
 msgid "The carrier has not answered for 5 minutes."
 msgstr "لم يرد مزوّد الخدمة منذ 5 دقائق."
 
-#: lib/qpbx/notify/email_templates.ex:224
+#: lib/qpbx/notify/email_templates.ex:218
 #, elixir-autogen, elixir-format
 msgid "Trunk not answering"
 msgstr "خط المزوّد لا يرد"
 
-#: lib/qpbx/notify/email_templates.ex:179
+#: lib/qpbx/notify/email_templates.ex:173
 #, elixir-autogen, elixir-format
 msgid "Listen in the portal"
 msgstr "استمع في البوابة"
 
-#: lib/qpbx/notify/email_templates.ex:181
+#: lib/qpbx/notify/email_templates.ex:175
 #, elixir-autogen, elixir-format
 msgid "Open the portal"
 msgstr "افتح البوابة"
 
-#: lib/qpbx/notify/email_templates.ex:200
+#: lib/qpbx/notify/email_templates.ex:194
 #, elixir-autogen, elixir-format
 msgid "Sent from the platform's settings page to check outgoing email."
 msgstr "أُرسلت من صفحة إعدادات المنصة للتحقق من البريد الصادر."
 
-#: lib/qpbx/notify/email_templates.ex:178
+#: lib/qpbx/notify/email_templates.ex:172
 #, elixir-autogen, elixir-format
 msgid "Set up your account"
 msgstr "إعداد حسابك"
 
-#: lib/qpbx/notify/email_templates.ex:186
+#: lib/qpbx/notify/email_templates.ex:180
 #, elixir-autogen, elixir-format
 msgid "You get this email because an account was created for you."
 msgstr "تصلك هذه الرسالة لأنه تم إنشاء حساب لك."
 
-#: lib/qpbx/notify/email_templates.ex:201
+#: lib/qpbx/notify/email_templates.ex:195
 #, elixir-autogen, elixir-format
 msgid "You get this email because of your notification settings."
 msgstr "تصلك هذه الرسالة بسبب إعدادات الإشعارات لديك."
 
-#: lib/qpbx/notify/email_templates.ex:189
+#: lib/qpbx/notify/email_templates.ex:183
 #, elixir-autogen, elixir-format
 msgid "You get this email because your mailbox sends new messages here."
 msgstr "تصلك هذه الرسالة لأن صندوق بريدك الصوتي يرسل الرسائل الجديدة إلى هنا."
 
-#: lib/qpbx/notify/alert_email.ex:118
+#: lib/qpbx/notify/alert_email.ex:119
 #, elixir-autogen, elixir-format
 msgid "Back to normal"
 msgstr "عاد إلى طبيعته"
 
-#: lib/qpbx/notify/email_templates.ex:213
+#: lib/qpbx/notify/email_templates.ex:207
 #, elixir-autogen, elixir-format
 msgid "Accounts"
 msgstr "الحسابات"
@@ -148,17 +148,17 @@ msgstr "الحسابات"
 msgid "New fax from %{sender}, %{pages} pages"
 msgstr "فاكس جديد من %{sender}، %{pages} صفحات"
 
-#: lib/qpbx/notify/email_templates.ex:180
+#: lib/qpbx/notify/email_templates.ex:174
 #, elixir-autogen, elixir-format
 msgid "See it in the portal"
 msgstr "اعرضه في البوابة"
 
-#: lib/qpbx/notify/email_templates.ex:198
+#: lib/qpbx/notify/email_templates.ex:192
 #, elixir-autogen, elixir-format
 msgid "You get this email because a fax box sends its faxes here."
 msgstr "تصلك هذه الرسالة لأن صندوق فاكس يرسل فاكساته إلى هنا."
 
-#: lib/qpbx/notify/email_templates.ex:192
+#: lib/qpbx/notify/email_templates.ex:186
 #, elixir-autogen, elixir-format
 msgid "You get this email because you sent this fax."
 msgstr "تصلك هذه الرسالة لأنك أرسلت هذا الفاكس."
@@ -173,7 +173,7 @@ msgstr "فاكسك إلى %{to}: %{status}"
 msgid "not sent"
 msgstr "لم يُرسل"
 
-#: lib/qpbx/notify/email_templates.ex:217
+#: lib/qpbx/notify/email_templates.ex:211
 #: lib/qpbx/notify/notify.ex:97
 #, elixir-autogen, elixir-format
 msgid "sent"
@@ -254,7 +254,7 @@ msgstr "لا يوجد مستند في الرسالة. أرفق ملف PDF أو T
 msgid "Tries: %{attempts}"
 msgstr "المحاولات: %{attempts}"
 
-#: lib/qpbx/notify/email_templates.ex:195
+#: lib/qpbx/notify/email_templates.ex:189
 #, elixir-autogen, elixir-format
 msgid "You get this email because you emailed a document to a fax address."
 msgstr "تصلك هذه الرسالة لأنك أرسلت مستندًا بالبريد الإلكتروني إلى عنوان فاكس."
@@ -269,27 +269,27 @@ msgstr "لم تُرسل رسالتك إلى %{to} كفاكس."
 msgid "Your fax to %{to}: %{status}."
 msgstr "الفاكس المرسل إلى %{to}: %{status}."
 
-#: lib/qpbx/notify/fax_report_email.ex:48
+#: lib/qpbx/notify/fax_report_email.ex:49
 #, elixir-autogen, elixir-format
 msgid "no reason was given"
 msgstr "لم يُذكر سبب"
 
-#: lib/qpbx/notify/fax_report_email.ex:45
+#: lib/qpbx/notify/fax_report_email.ex:46
 #, elixir-autogen, elixir-format
 msgid "nobody answered"
 msgstr "لم يجب أحد"
 
-#: lib/qpbx/notify/fax_report_email.ex:41
+#: lib/qpbx/notify/fax_report_email.ex:42
 #, elixir-autogen, elixir-format
 msgid "received by the other side"
 msgstr "استلمه الطرف الآخر"
 
-#: lib/qpbx/notify/fax_report_email.ex:42
+#: lib/qpbx/notify/fax_report_email.ex:43
 #, elixir-autogen, elixir-format
 msgid "the line was busy"
 msgstr "كان الخط مشغولًا"
 
-#: lib/qpbx/notify/fax_report_email.ex:47
+#: lib/qpbx/notify/fax_report_email.ex:48
 #, elixir-autogen, elixir-format
 msgid "the number does not exist"
 msgstr "الرقم غير موجود"

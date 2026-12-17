@@ -87,7 +87,7 @@ defmodule QPBX.Web.Tenant.CallsLive do
       rows:
         Enum.map(rows, fn r ->
           r
-          |> Map.put(:local, local_time(r.started_at, tz, "%Y-%m-%d %H:%M:%S"))
+          |> Map.put(:local, local_time(r.started_at, tz, :seconds))
           |> Map.put(:recording_id, recs[r.call_uuid])
         end)
     )
@@ -247,7 +247,9 @@ defmodule QPBX.Web.Tenant.CallsLive do
           rows={@usage}
           empty={gettext("No calls yet.")}
         >
-          <:col :let={u} label={gettext("Day")}><span dir="ltr">{u.day}</span></:col>
+          <:col :let={u} label={gettext("Day")}>
+            <span dir="ltr">{local_time(u.day, nil, :date)}</span>
+          </:col>
           <:col :let={u} label={gettext("Direction")}>
             <.chip tone={:plain}>{direction(u.direction)}</.chip>
           </:col>

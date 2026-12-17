@@ -206,7 +206,7 @@ defmodule QPBX.Web.Tenant.RecordingsLive do
         <:col :let={r} label={gettext("Call")}>
           <span class="text-sm font-medium" dir="ltr">{r.from} → {r.to}</span>
           <span class="block text-xs text-muted" dir="ltr">
-            {local_time(r.started_at, @timezone, "%d/%m %H:%M")} · {duration(r.duration)}
+            {local_time(r.started_at, @timezone, :day_time)} · {duration(r.duration)}
           </span>
         </:col>
         <:col :let={r} label={gettext("Listen")}>

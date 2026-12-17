@@ -215,7 +215,7 @@ defmodule QPBX.Web.Platform.SettingsParts do
     """
   end
 
-  ## New organizations
+  ## Time, dates and language
 
   attr :defaults_form, Phoenix.HTML.Form, required: true
 
@@ -223,9 +223,13 @@ defmodule QPBX.Web.Platform.SettingsParts do
     ~H"""
     <.form for={@defaults_form} id="defaults-form" phx-submit="save_defaults">
       <.section
-        title={gettext("New organizations")}
-        icon="hero-building-office-2"
-        hint={gettext("What the form for a new organization starts with.")}
+        title={gettext("Time, dates and language")}
+        icon="hero-calendar-days"
+        hint={
+          gettext(
+            "The time zone and language a new organization starts with; platform pages show times in this zone. Dates and the clock are for everyone, unless an organization has its own."
+          )
+        }
       >
         <div class="grid sm:grid-cols-2 gap-x-4">
           <.input field={@defaults_form[:default_timezone]} label={gettext("Time zone")} dir="ltr" />
@@ -234,6 +238,18 @@ defmodule QPBX.Web.Platform.SettingsParts do
             type="select"
             label={gettext("Language")}
             options={QPBX.Web.Locale.options()}
+          />
+          <.input
+            field={@defaults_form[:date_format]}
+            type="select"
+            label={gettext("Dates")}
+            options={date_formats()}
+          />
+          <.input
+            field={@defaults_form[:clock]}
+            type="select"
+            label={gettext("Clock")}
+            options={clocks()}
           />
         </div>
       </.section>

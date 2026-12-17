@@ -198,7 +198,7 @@ defmodule QPBX.Web.Platform.TenantsLive do
         </:col>
         <:col :let={t} label={gettext("Language")}>{QPBX.Web.Locale.name(t.locale)}</:col>
         <:col :let={t} label={gettext("Since")}>
-          <span class="text-muted">{Calendar.strftime(t.inserted_at, "%Y-%m-%d")}</span>
+          <span class="text-muted">{local_time(t.inserted_at, nil, :date)}</span>
         </:col>
       </.live_component>
     </Layouts.app>

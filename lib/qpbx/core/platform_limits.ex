@@ -10,8 +10,8 @@ defmodule QPBX.Core.PlatformLimits do
     `alert_repeat_minutes`, and one address gets `alert_emails_per_hour` at most;
   - `api_requests_per_minute`: a platform key's (a company's keys: its plan's);
     `webhook_retry_hours`: how long a delivery is tried;
-  - `fax_upload_mb`, `audio_upload_mb`: the largest fax document; recording or greeting
-    (megabytes of 1,000,000 bytes). nginx lets through a little over the most of each range.
+  - `fax_upload_mb`, `audio_upload_mb`, `csv_upload_mb` (and `csv_rows`), `backup_upload_mb`: the
+    largest fax document; recording or greeting; CSV file to import; FreePBX backup (megabytes of 1,000,000 bytes). nginx lets through a little over the most of each range.
   """
   use Ecto.Schema
   import Ecto.Changeset
@@ -35,7 +35,10 @@ defmodule QPBX.Core.PlatformLimits do
     # 20 tries, at most 6 hours apart, last longer than this.
     webhook_retry_hours: {1, 48},
     fax_upload_mb: {1, 50},
-    audio_upload_mb: {1, 20}
+    audio_upload_mb: {1, 20},
+    csv_upload_mb: {1, 10},
+    csv_rows: {1, 10_000},
+    backup_upload_mb: {10, 1000}
   ]
 
   @primary_key {:id, :boolean, autogenerate: false}
@@ -54,9 +57,11 @@ defmodule QPBX.Core.PlatformLimits do
   def get, do: Repo.get!(__MODULE__, true)
 
   @doc "The largest upload of a kind, in bytes."
-  @spec max_bytes(:fax | :audio) :: pos_integer()
+  @spec max_bytes(:fax | :audio | :csv | :backup) :: pos_integer()
   def max_bytes(:fax), do: get().fax_upload_mb * 1_000_000
   def max_bytes(:audio), do: get().audio_upload_mb * 1_000_000
+  def max_bytes(:csv), do: get().csv_upload_mb * 1_000_000
+  def max_bytes(:backup), do: get().backup_upload_mb * 1_000_000
 
   @spec changeset(t(), map()) :: Ecto.Changeset.t()
   def changeset(limits, attrs \\ %{}) do

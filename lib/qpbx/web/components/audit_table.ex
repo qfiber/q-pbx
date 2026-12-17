@@ -5,7 +5,7 @@ defmodule QPBX.Web.AuditTable do
   attr :id, :string, required: true
   attr :entries, :list, required: true
   attr :emails, :map, required: true
-  attr :timezone, :string, default: "Etc/UTC"
+  attr :timezone, :string, default: nil
 
   attr :tenants, :map,
     default: nil,
@@ -23,10 +23,10 @@ defmodule QPBX.Web.AuditTable do
     >
       <:col :let={a} label={gettext("When")}>
         <span class="block whitespace-nowrap text-sm font-medium tabular-nums" dir="ltr">
-          {local_time(a.inserted_at, @timezone, "%H:%M:%S")}
+          {local_time(a.inserted_at, @timezone, :clock_seconds)}
         </span>
         <span class="block whitespace-nowrap text-xs text-muted tabular-nums" dir="ltr">
-          {local_time(a.inserted_at, @timezone, "%Y-%m-%d")}
+          {local_time(a.inserted_at, @timezone, :date)}
         </span>
       </:col>
       <:col :let={a} :if={@tenants} label={gettext("Organization")}>

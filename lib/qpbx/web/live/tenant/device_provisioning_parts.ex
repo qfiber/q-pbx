@@ -21,7 +21,7 @@ defmodule QPBX.Web.Tenant.DeviceProvisioningParts do
     ~H"""
     <span :if={QPBX.Core.provisioning_first_fetch?(@device)} class="text-sm">
       {gettext("Waiting for the phone (until %{date})",
-        date: local_time(@device.prov_until, @tz, "%Y-%m-%d")
+        date: local_time(@device.prov_until, @tz, :date)
       )}
     </span>
     <span :if={!QPBX.Core.provisioning_first_fetch?(@device)} class="text-sm text-warning">

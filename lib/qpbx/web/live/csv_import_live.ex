@@ -28,7 +28,11 @@ defmodule QPBX.Web.CSVImportLive do
        done: false,
        error: nil
      )
-     |> allow_upload(:csv, accept: ~w(.csv .txt), max_entries: 1, max_file_size: 2_000_000)}
+     |> allow_upload(:csv,
+       accept: ~w(.csv .txt),
+       max_entries: 1,
+       max_file_size: QPBX.Core.max_upload(:csv)
+     )}
   end
 
   defp title(:extensions), do: gettext("Import extensions")
@@ -103,8 +107,16 @@ defmodule QPBX.Web.CSVImportLive do
 
   defp error_text(:no_file), do: gettext("Choose the file first.")
   defp error_text(:empty), do: gettext("The file is empty.")
-  defp error_text(:too_large), do: gettext("The file is larger than 2 MB.")
-  defp error_text(:too_many_rows), do: gettext("More than 2,000 rows: split the file.")
+
+  defp error_text(:too_large),
+    do:
+      gettext("The file is larger than %{mb} MB.", mb: QPBX.Core.platform_limits().csv_upload_mb)
+
+  defp error_text(:too_many_rows),
+    do:
+      gettext("More than %{rows} rows: split the file.",
+        rows: QPBX.Core.platform_limits().csv_rows
+      )
 
   defp error_text(:not_utf8),
     do: gettext("The file is not UTF-8 text. In your spreadsheet, save it as \"CSV UTF-8\".")
@@ -162,6 +174,9 @@ defmodule QPBX.Web.CSVImportLive do
         <.live_file_input upload={@uploads.csv} class="file-input w-full" />
         <p :for={e <- @uploads.csv.entries} class="text-xs text-muted">
           {e.client_name} · {e.progress}%
+          <span :for={_ <- upload_errors(@uploads.csv, e)} class="text-error">
+            {error_text(:too_large)}
+          </span>
         </p>
         <.button variant="primary" phx-disable-with={gettext("Reading...")}>
           {gettext("Check the file")}

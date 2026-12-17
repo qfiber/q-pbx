@@ -66,7 +66,7 @@ defmodule QPBX.Web.CallPathParts do
 
   defp time(at, tz) do
     case DateTime.from_iso8601(at || "") do
-      {:ok, at, _} -> local_time(at, tz, "%H:%M:%S")
+      {:ok, at, _} -> local_time(at, tz, :clock_seconds)
       _ -> ""
     end
   end

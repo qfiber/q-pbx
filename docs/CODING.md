@@ -97,7 +97,7 @@ here in the same change.
 | Need | Use |
 | --- | --- |
 | Page shell, flash, theme, language | `<Layouts.app flash={@flash} {@shell}>` on signed-in pages (`on_mount` fills `@shell`), `Layouts.auth/1` |
-| A time in the tenant's zone; a duration | `UI.local_time/3`, `UI.duration/1` |
+| A date or time (the reader's zone and format; never `Calendar.strftime`, a test checks); a duration | `UI.local_time/3` by shape, `UI.duration/1`; outside the portal `Core.DateStyle.text/4`, `named/4` |
 | An import row's outcome | `UI.import_status/1` |
 | Buttons, inputs, header, table, list, icon, changeset errors | `CoreComponents` (`web/components/core_components.ex`), `translate_error/1` |
 | Chips, avatars, sections, field groups, form actions, colours for a state | `UI` (`web/components/ui.ex`): `tone/1`, `severity_tone/1`, `state_tone/1`, `agent_tone/1`, `event_label/1`. New `*_tone`/`*_label` mappings go here. |

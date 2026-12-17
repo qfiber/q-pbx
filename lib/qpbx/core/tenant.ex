@@ -2,7 +2,7 @@ defmodule QPBX.Core.Tenant do
   @moduledoc "A company with its own SIP domain under the platform's base domain."
   use Ecto.Schema
   import Ecto.Changeset
-  alias QPBX.Core.Plan
+  alias QPBX.Core.{DateStyle, Plan}
 
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :binary_id
@@ -14,6 +14,9 @@ defmodule QPBX.Core.Tenant do
     field :locale, :string, default: "en"
     # What callers hear; nil: the `locale`.
     field :voice_language, :string
+    # How dates and times read (`QPBX.Core.DateStyle`); nil: the platform's.
+    field :date_format, :string
+    field :clock, :string
     field :limit_overrides, :map, default: %{}
     # nil: the plan's usage thresholds.
     field :usage_thresholds, {:array, :integer}
@@ -28,6 +31,8 @@ defmodule QPBX.Core.Tenant do
     belongs_to :plan, Plan
     timestamps(type: :utc_datetime)
   end
+
+  @type t :: %__MODULE__{}
 
   # Names the platform uses under its base domain, or that people expect to be the domain
   # owner's (the base domain may also be a website's): never a tenant's.
@@ -44,6 +49,8 @@ defmodule QPBX.Core.Tenant do
       :timezone,
       :locale,
       :voice_language,
+      :date_format,
+      :clock,
       :plan_id,
       :limit_overrides,
       :usage_thresholds
@@ -58,6 +65,8 @@ defmodule QPBX.Core.Tenant do
     |> validate_exclusion(:slug, @reserved, message: "is used by the platform; choose another")
     |> validate_inclusion(:locale, QPBX.Core.locales())
     |> validate_inclusion(:voice_language, QPBX.Core.voice_languages())
+    |> validate_inclusion(:date_format, DateStyle.dates())
+    |> validate_inclusion(:clock, DateStyle.clocks())
     |> validate_change(:timezone, &validate_timezone/2)
     |> validate_change(:limit_overrides, &validate_overrides/2)
     |> slug_fixed_after_creation()

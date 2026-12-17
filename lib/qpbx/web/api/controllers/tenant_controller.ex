@@ -34,7 +34,7 @@ defmodule QPBX.Web.Api.TenantController do
           Schemas.input(
             Tenant,
             "TenantInput",
-            ~w(name slug timezone locale voice_language plan_id admin),
+            ~w(name slug timezone locale voice_language date_format clock plan_id admin),
             %{
               admin: @admin
             }
@@ -103,7 +103,8 @@ defmodule QPBX.Web.Api.TenantController do
     admin =
       Map.merge(Map.take(params["admin"] || %{}, ~w(name email)), %{"locale" => params["locale"]})
 
-    attrs = Map.take(params, ~w(name slug timezone locale voice_language plan_id))
+    attrs =
+      Map.take(params, ~w(name slug timezone locale voice_language date_format clock plan_id))
 
     case Core.create_tenant_with_admin(attrs, admin, conn.assigns.api_key) do
       {:ok, %{tenant: tenant, admin: user}} ->

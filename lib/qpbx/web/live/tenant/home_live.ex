@@ -339,7 +339,7 @@ defmodule QPBX.Web.Tenant.HomeLive do
       </span>
       <.dot status={@call.disposition} />
       <span class="text-muted tabular-nums shrink-0">
-        {local_time(@call.started_at, @timezone, "%d/%m %H:%M")}
+        {local_time(@call.started_at, @timezone, :day_time)}
       </span>
     </div>
     """

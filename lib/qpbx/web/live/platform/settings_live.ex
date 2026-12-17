@@ -15,7 +15,7 @@ defmodule QPBX.Web.Platform.SettingsLive do
   @captcha_fields ~w(captcha_provider captcha_site_key captcha_secret pow_max_number
                      pow_with_captcha)
   @push_fields ~w(push_provider push_url push_notifications)
-  @defaults_fields ~w(default_timezone default_locale)
+  @defaults_fields ~w(default_timezone default_locale date_format clock)
   @update_fields ~w(auto_update auto_update_hour)
   @syslog_fields ~w(syslog_enabled syslog_host syslog_port syslog_transport)
 

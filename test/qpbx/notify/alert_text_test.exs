@@ -68,7 +68,7 @@ defmodule QPBX.Notify.AlertTextTest do
 
     assert m.text =~ "\u2068+97239990077\u2069"
     # In the tenant's zone, named (Israel is UTC+2 in December).
-    assert m.text =~ "\u20682026-12-03 10:53 IST\u2069"
+    assert m.text =~ "\u206803/12/2026 10:53 IST\u2069"
     refute m.text =~ "T08:53:52Z"
   end
 end

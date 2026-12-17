@@ -97,18 +97,31 @@ defmodule QPBX.Web.UI do
   end
 
   @doc """
-  `at` (UTC) as text in time zone `tz` (nil: UTC). An unknown zone shows UTC and says so; no
-  time shows nothing.
+  `at` (UTC) as text in time zone `tz` (nil: the reader's company's, or the platform's), in the
+  reader's way (`QPBX.Core.DateStyle`: `shape` is one of its shapes). A date or a time of day as
+  it is; no time shows nothing.
   """
-  def local_time(at, tz, format \\ "%Y-%m-%d %H:%M")
-  def local_time(nil, _tz, _format), do: ""
+  def local_time(at, tz, shape \\ :datetime)
+  def local_time(nil, _tz, _shape), do: ""
 
-  def local_time(at, tz, format) do
-    case DateTime.shift_zone(at, tz || "Etc/UTC") do
-      {:ok, local} -> Calendar.strftime(local, format)
-      _ -> Calendar.strftime(at, format <> " UTC")
-    end
+  def local_time(at, tz, shape) do
+    text = QPBX.Core.DateStyle.text(at, tz, shape)
+
+    # Kept left to right inside a right-to-left sentence (Unicode LRI ... PDI).
+    if QPBX.Web.Locale.dir(Gettext.get_locale(QPBX.Web.Gettext)) == "rtl",
+      do: "\u2066" <> text <> "\u2069",
+      else: text
   end
+
+  @doc "The choices of how dates and the clock read, for select inputs."
+  def date_formats,
+    do: [
+      {gettext("Day/month/year (31/12/2026)"), "dmy"},
+      {gettext("Month/day/year (12/31/2026)"), "mdy"},
+      {gettext("Year-month-day (2026-12-31)"), "ymd"}
+    ]
+
+  def clocks, do: [{gettext("24 hours (16:30)"), "24"}, {gettext("12 hours (4:30 PM)"), "12"}]
 
   @doc "Seconds as minutes and seconds: 75 is \"1:15\"."
   def duration(seconds),

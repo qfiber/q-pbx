@@ -4,6 +4,7 @@ defmodule QPBX.Notify.Sources.Usage do
   limits reached (`LimitReached`), the monthly summary (`UsageSummary`).
   """
   use Gettext, backend: QPBX.Notify.Gettext
+  alias QPBX.Core.DateStyle
   alias QPBX.Events.{LimitReached, UsageSummary, UsageThresholdReached}
   alias QPBX.Notify.AlertText
 
@@ -21,17 +22,17 @@ defmodule QPBX.Notify.Sources.Usage do
     tail =
       cond do
         u.percent >= 100 ->
-          [{used_up(u.limit), %{date: u.period_end}}]
+          [{used_up(u.limit), %{date: day(u.period_end, u)}}]
 
         u.run_out ->
           [
-            {left(u.limit), %{left: left, date: u.period_end}},
+            {left(u.limit), %{left: left, date: day(u.period_end, u)}},
             {dgettext_noop("alerts", "At this month's rate they run out on %{date}."),
-             %{date: u.run_out}}
+             %{date: day(u.run_out, u)}}
           ]
 
         true ->
-          [{left(u.limit), %{left: left, date: u.period_end}}]
+          [{left(u.limit), %{left: left, date: day(u.period_end, u)}}]
       end
 
     [
@@ -68,7 +69,7 @@ defmodule QPBX.Notify.Sources.Usage do
            tenant_id: u.tenant_id,
            data: %{month: u.month}
          },
-         {dgettext_noop("alerts", "Usage for %{month}"), %{month: u.month}},
+         {dgettext_noop("alerts", "Usage for %{month}"), %{month: month(u)}},
          lines
        )}
     ]
@@ -127,6 +128,13 @@ defmodule QPBX.Notify.Sources.Usage do
         "alerts",
         "Outbound calls are refused until the period ends on %{date}, as the plan says; emergency numbers still work."
       )
+
+  # Dates as the company reads them.
+  defp day(date, u), do: DateStyle.text(date, nil, :date, DateStyle.of(u.tenant_id))
+
+  defp month(u),
+    do:
+      DateStyle.text(Date.from_iso8601!(u.month <> "-01"), nil, :month, DateStyle.of(u.tenant_id))
 
   # A number of minutes to a tenth; whole numbers without ".0".
   defp tenths(v) do

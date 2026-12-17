@@ -259,8 +259,8 @@ defmodule QPBX.Web.Account.AccountParts do
             <div class="min-w-0">
               <p class="text-sm font-medium truncate">{p.name}</p>
               <p class="text-xs text-muted">
-                {gettext("Added %{date}", date: local_time(p.inserted_at, nil, "%Y-%m-%d"))} · {if p.last_used_at,
-                  do: gettext("last used %{date}", date: local_time(p.last_used_at, nil, "%Y-%m-%d")),
+                {gettext("Added %{date}", date: local_time(p.inserted_at, nil, :date))} · {if p.last_used_at,
+                  do: gettext("last used %{date}", date: local_time(p.last_used_at, nil, :date)),
                   else: gettext("not used yet")}
               </p>
             </div>

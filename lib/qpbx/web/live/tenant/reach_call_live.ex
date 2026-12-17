@@ -48,7 +48,7 @@ defmodule QPBX.Web.Tenant.ReachCallLive do
   end
 
   defp at(nil, _tz), do: "—"
-  defp at(time, tz), do: local_time(time, tz, "%Y-%m-%d %H:%M:%S")
+  defp at(time, tz), do: local_time(time, tz, :seconds)
 
   @impl true
   def render(assigns) do

@@ -61,7 +61,7 @@ defmodule QPBX.Web.Platform.HealthLive do
         <span class={["badge", overall_class(@health.status)]}>{overall(@health.status)}</span>
         <span :if={@health.checked_at} class="text-muted">
           {gettext("Last check: %{time} UTC",
-            time: Calendar.strftime(@health.checked_at, "%Y-%m-%d %H:%M:%S")
+            time: local_time(@health.checked_at, nil, :seconds)
           )}
         </span>
       </div>

@@ -73,7 +73,7 @@ defmodule QPBX.Web.Account.ApiKeysLive do
         [{gettext("Never"), "never"}]
 
   defp when_text(nil, none), do: none
-  defp when_text(at, _), do: Calendar.strftime(at, "%Y-%m-%d %H:%M UTC")
+  defp when_text(at, _), do: local_time(at, nil, :datetime)
 
   @impl true
   def render(assigns) do

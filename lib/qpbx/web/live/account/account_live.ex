@@ -356,10 +356,10 @@ defmodule QPBX.Web.Account.AccountLive do
           </div>
         </:col>
         <:col :let={s} label={gettext("Signed in")}>
-          <span class="text-sm">{s.inserted_at}</span>
+          <span class="text-sm">{local_time(s.inserted_at, nil)}</span>
         </:col>
         <:col :let={s} label={gettext("Last active")}>
-          <span class="text-sm">{s.last_seen_at}</span>
+          <span class="text-sm">{local_time(s.last_seen_at, nil)}</span>
         </:col>
         <:action :let={s}>
           <.chip :if={s.id == @current_session.id} tone={:ok}>{gettext("This browser")}</.chip>

@@ -450,7 +450,7 @@ limits. `QPBX.Web.Captcha` (`provider/0`, `verify/2`, `widget/1`) with `Pow`, `T
 (read at each check; if the settings cannot be read, the installation's alone).
 
 **FreePBX import:** `/platform/tenants/:id/import` (`Platform.TenantImportLive`, linked from the
-tenant's page): upload a backup (`.tar.gz`, up to 200 MB; copied to the temporary folder,
+tenant's page): upload a backup (`.tar.gz`, up to the platform's `backup_upload_mb`, 200 MB; copied to the temporary folder,
 deleted when the page closes or after the import), the dry run's report item by item, then
 Import; API `POST /v1/tenants/:id/freepbx-import` (the body; `?apply=true` imports) through
 `QPBX.Migration`.
@@ -458,7 +458,7 @@ Import; API `POST /v1/tenants/:id/freepbx-import` (the body; `?apply=true` impor
 **CSV import:** `QPBX.Web.CSVImportLive`, one page for four imports, each linked by an "Import"
 button on its list page: `/app/extensions/import` (live action `:extensions`),
 `/app/contacts/import` (`:contacts`), `/app/numbers/import` and `/platform/numbers/import`
-(`:numbers`; the columns follow the session's scope). The template downloads from a `data:` link (no route); the file (up to 2 MB,
+(`:numbers`; the columns follow the session's scope). The template downloads from a `data:` link (no route); the file (up to the platform's `csv_upload_mb`, 2 MB,
 read into memory, never written to disk by the page) is checked at once (the dry run, row by
 row), kept in the page's state, and imported by Import. API: `POST /v1/extensions/import`
 (tenant keys), `POST /v1/contacts/import` (tenant keys) and `POST /v1/numbers/import` (either

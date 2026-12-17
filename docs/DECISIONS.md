@@ -2,6 +2,15 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-17: Dates are day/month/year, and a setting
+
+What: one module (`Core.DateStyle`) writes every date people read; day/month/year and 24 hours by
+default, changed for the platform or one company. A test fails when a page formats its own.
+Why: raw database times (`...T04:19:06Z`) were shown, and pages disagreed. `05/12` reads as May 12 in
+the United States, so a company there needs month/day/year.
+Rejected: following the portal's language (English is used in countries of both orders); a choice
+for each person (one more setting on every account, until someone asks).
+
 ## 2026-12-17: A refused fax email is answered by us only when its sender is proven
 
 What: a message that cannot be faxed is accepted and answered with our own email when SPF or DKIM

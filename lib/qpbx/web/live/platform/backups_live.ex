@@ -114,7 +114,7 @@ defmodule QPBX.Web.Platform.BackupsLive do
             <span :if={k.running} id={"running-#{k.kind}"} class="text-sm">
               <.chip tone={:accent}>{gettext("Running")}</.chip>
               <span class="ms-2 text-muted" dir="ltr">
-                {gettext("since %{time} UTC", time: Calendar.strftime(k.running, "%H:%M"))}
+                {gettext("since %{time}", time: local_time(k.running, nil, :clock))}
               </span>
             </span>
           </div>
@@ -127,7 +127,7 @@ defmodule QPBX.Web.Platform.BackupsLive do
             row_id={fn {_, i} -> "run-#{k.kind}-#{i}" end}
           >
             <:col :let={{run, _}} label={gettext("Started")}>
-              <span dir="ltr">{Calendar.strftime(run.at, "%Y-%m-%d %H:%M")} UTC</span>
+              <span dir="ltr">{local_time(run.at, nil, :datetime)}</span>
             </:col>
             <:col :let={{run, _}} label={gettext("Result")}>
               <.chip tone={if run.ok, do: :ok, else: :danger}>

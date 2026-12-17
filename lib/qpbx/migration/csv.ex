@@ -7,40 +7,37 @@ defmodule QPBX.Migration.CSV do
   as `%{line, values}`, `values` keyed by column name with trimmed text.
   """
 
-  @max_bytes 2_000_000
-  @max_rows 2_000
-
-  def max_rows, do: @max_rows
-
   @doc """
-  `{:ok, rows}` or `{:error, reason}`: `:empty`, `:too_large` (over 2 MB), `:too_many_rows`
-  (over #{@max_rows}), `:not_utf8` (saved in another encoding), `:unclosed_quote`.
+  `{:ok, rows}` or `{:error, reason}`: `:empty`, `:too_large` (over `max_bytes`),
+  `:too_many_rows` (over `max_rows`; the platform's limits), `:not_utf8` (saved in another encoding), `:unclosed_quote`.
   """
-  def parse(text) when byte_size(text) > @max_bytes, do: {:error, :too_large}
-  def parse(text) when not is_binary(text), do: {:error, :empty}
+  def parse(text, _max_bytes, _max_rows) when not is_binary(text), do: {:error, :empty}
 
-  def parse(text) do
-    if String.valid?(text), do: read(text), else: {:error, :not_utf8}
+  def parse(text, max_bytes, _max_rows) when byte_size(text) > max_bytes,
+    do: {:error, :too_large}
+
+  def parse(text, _max_bytes, max_rows) do
+    if String.valid?(text), do: read(text, max_rows), else: {:error, :not_utf8}
   end
 
-  defp read(text) do
+  defp read(text, max_rows) do
     text = text |> String.replace_prefix("\uFEFF", "") |> String.replace("\r\n", "\n")
     sep = separator(text)
 
     case records(text, sep) do
-      {:ok, [{header, _} | rows]} -> named(Enum.map(header, &column/1), rows)
+      {:ok, [{header, _} | rows]} -> named(Enum.map(header, &column/1), rows, max_rows)
       {:ok, []} -> {:error, :empty}
       error -> error
     end
   end
 
-  defp named(names, rows) do
+  defp named(names, rows, max_rows) do
     rows =
       for {fields, line} <- rows, Enum.any?(fields, &(String.trim(&1) != "")) do
         %{line: line, values: names |> Enum.zip(Enum.map(fields, &String.trim/1)) |> Map.new()}
       end
 
-    if length(rows) > @max_rows, do: {:error, :too_many_rows}, else: {:ok, rows}
+    if length(rows) > max_rows, do: {:error, :too_many_rows}, else: {:ok, rows}
   end
 
   defp column(name),

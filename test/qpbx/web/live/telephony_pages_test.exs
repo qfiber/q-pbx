@@ -535,6 +535,33 @@ defmodule QPBX.Web.TelephonyPagesTest do
       assert QPBX.Core.platform_limits().session_hours == 8
     end
 
+    test "dates read the platform's way, and follow the setting", %{conn: conn} do
+      {:ok, _} =
+        QPBX.Firewall.create_entry(
+          %{
+            level: "platform",
+            kind: "block",
+            scope: "sip",
+            cidr: "198.51.100.40",
+            reason: "x",
+            expires_at: ~U[2036-12-05 04:19:06Z]
+          },
+          {:system, "t"}
+        )
+
+      assert {:ok, _, html} = live(conn, ~p"/platform/firewall")
+      assert html =~ "05/12/2036 04:19:06"
+
+      {:ok, view, _} = live(conn, ~p"/platform/settings")
+
+      view
+      |> form("#defaults-form", defaults: %{date_format: "mdy", clock: "12"})
+      |> render_submit()
+
+      assert {:ok, _, html} = live(conn, ~p"/platform/firewall")
+      assert html =~ "12/05/2036 4:19:06 AM"
+    end
+
     test "faxes by email: the limits saved, one out of range refused", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/platform/protection")
       form = &form(view, "#fax-mail-form", fax_mail: %{block_minutes: &1})

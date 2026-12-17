@@ -112,7 +112,7 @@ try {
   await snap(anon, "login-ar", "desktop", "light");
 
   const admin = await signIn(adminLink);
-  for (const path of ["/platform", "/platform/health", "/platform/health/backups", "/platform/calls", "/platform/tenants", "/platform/tenants/new", `/platform/tenants/${S.tenant}`, "/platform/numbers", "/platform/numbering", "/platform/trunks", "/platform/plans", "/platform/admins", "/platform/protection", "/platform/limits", "/platform/fraud", "/platform/alerts", "/platform/audit", "/platform/settings", "/platform/emails?kind=alert_raised&locale=en"]) {
+  for (const path of ["/platform", "/platform/health", "/platform/health/backups", "/platform/calls", "/platform/tenants", "/platform/tenants/new", `/platform/tenants/${S.tenant}`, "/platform/numbers", "/platform/numbering", "/platform/trunks", "/platform/plans", "/platform/admins", "/platform/protection", "/platform/limits", "/platform/fraud", "/platform/firewall", "/platform/alerts", "/platform/audit", "/platform/settings", "/platform/emails?kind=alert_raised&locale=en"]) {
     await admin.goto(base + path, { waitUntil: "networkidle0" });
     const name = "platform" + path.replace(/\?.*$/, "").replace("/platform", "").replace(S.tenant, "one").replace(/\//g, "-");
     await snap(admin, name, "desktop", "light");
@@ -124,6 +124,12 @@ try {
     await open.click();
     await admin.waitForSelector("#deliveries", { timeout: 5000 }).catch(() => {});
     await snap(admin, "platform-alerts-details", "desktop", "light");
+  }
+
+  await admin.goto(`${base}/locale/ar`, { waitUntil: "networkidle0" });
+  for (const page of ["limits", "firewall", "settings", "audit"]) {
+    await admin.goto(`${base}/platform/${page}`, { waitUntil: "networkidle0" });
+    await snap(admin, `platform-${page}-ar`, "desktop", "light");
   }
 
   const user = await signIn(userLink);

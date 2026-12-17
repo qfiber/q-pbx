@@ -1,7 +1,7 @@
 defmodule QPBX.Web.Api.FreePBXImportController do
   @moduledoc """
   Importing a FreePBX backup into a tenant (platform keys, `QPBX.Migration`): the backup is the
-  body (`application/gzip`, up to 200 MB); `?apply=true` imports, without it a dry run.
+  body (`application/gzip`, up to 200 MB by default); `?apply=true` imports, without it a dry run.
   """
   use QPBX.Web, :api_controller
   alias QPBX.Core
@@ -42,7 +42,7 @@ defmodule QPBX.Web.Api.FreePBXImportController do
     path = Path.join(System.tmp_dir!(), "freepbx-#{Ecto.UUID.generate()}.tar.gz")
 
     try do
-      with {:ok, conn} <- body_to(conn, path),
+      with {:ok, conn} <- body_to(conn, path, Core.max_upload(:backup)),
            {:ok, report} <-
              run(params["apply"] in ["true", true], scope, path, conn.assigns.api_key) do
         data(conn, %{
@@ -69,15 +69,14 @@ defmodule QPBX.Web.Api.FreePBXImportController do
 
   # sobelow_skip ["Traversal.FileModule"]
   # The path is the fresh temporary name create/2 chose.
-  defp body_to(conn, path, written \\ 0) do
+  defp body_to(conn, path, left) do
     case read_body(conn, length: 1_000_000) do
       {:ok, chunk, conn} ->
-        File.write!(path, chunk, [:append])
-        {:ok, conn}
+        with :ok <- File.write(path, chunk, [:append]), do: {:ok, conn}
 
-      {:more, chunk, conn} when written + byte_size(chunk) <= 200_000_000 ->
-        File.write!(path, chunk, [:append])
-        body_to(conn, path, written + byte_size(chunk))
+      {:more, chunk, conn} when byte_size(chunk) <= left ->
+        with :ok <- File.write(path, chunk, [:append]),
+             do: body_to(conn, path, left - byte_size(chunk))
 
       {:more, _, conn} ->
         {:error, :too_large, conn}

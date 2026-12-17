@@ -1,7 +1,7 @@
 defmodule QPBX.Web.Platform.TenantImportLive do
   @moduledoc """
   Platform admin: importing a FreePBX backup into a tenant (`/platform/tenants/:id/import`,
-  `QPBX.Migration`). The backup (`.tar.gz` from FreePBX's Backup module, up to 200 MB) is
+  `QPBX.Migration`). The backup (`.tar.gz` from FreePBX's Backup module, up to 200 MB by default) is
   uploaded and checked at once: a dry run lists what carries over, item by item, with notes.
   "Import" then does it (the same steps); the report shows what was done, new SIP passwords and
   voicemail PINs included (shown once). The uploaded file is deleted when the page closes.
@@ -23,7 +23,11 @@ defmodule QPBX.Web.Platform.TenantImportLive do
        done: false,
        error: nil
      )
-     |> allow_upload(:backup, accept: ~w(.gz), max_entries: 1, max_file_size: 200_000_000)}
+     |> allow_upload(:backup,
+       accept: ~w(.gz),
+       max_entries: 1,
+       max_file_size: Core.max_upload(:backup)
+     )}
   end
 
   @impl true
@@ -128,7 +132,8 @@ defmodule QPBX.Web.Platform.TenantImportLive do
       >
         <p class="text-sm text-muted">
           {gettext(
-            "The backup made by FreePBX's Backup module (a .tar.gz, up to 200 MB). Call records in it are not read."
+            "The backup made by FreePBX's Backup module (a .tar.gz, up to %{mb} MB). Call records in it are not read.",
+            mb: div(@uploads.backup.max_file_size, 1_000_000)
           )}
         </p>
         <.live_file_input upload={@uploads.backup} class="file-input w-full" />

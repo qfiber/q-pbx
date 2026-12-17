@@ -219,8 +219,8 @@ defmodule QPBX.Web.Platform.ProtectionLive do
           <:col :let={b} label={gettext("Reason")}>
             <.chip tone={:warm}>{reason_label(b.reason)}</.chip>
           </:col>
-          <:col :let={b} label={gettext("Until (UTC)")}>
-            <span class="text-muted">{b.expires_at}</span>
+          <:col :let={b} label={gettext("Until")}>
+            <span class="text-muted">{local_time(b.expires_at, nil, :seconds)}</span>
           </:col>
           <:action :let={b}>
             <.link

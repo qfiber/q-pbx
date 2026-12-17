@@ -96,7 +96,7 @@ defmodule QPBX.Web.Tenant.RegistrationsLive do
           <tbody>
             <tr :for={a <- reg.attempts}>
               <td class="tabular-nums whitespace-nowrap">
-                {local_time(a.at, @tz, "%Y-%m-%d %H:%M:%S")}
+                {local_time(a.at, @tz, :seconds)}
               </td>
               <td class="font-mono text-xs" dir="ltr">{a.from}</td>
               <td>

@@ -246,7 +246,7 @@ defmodule QPBX.Web.Account.AlertsLive do
               <span class="font-medium">{elem(QPBX.Notify.alert_text(a, @locale), 0)}</span>
               <.chip :if={a.count > 1} tone={:plain} class="ms-1">×{a.count}</.chip>
               <span class="block text-xs text-muted" dir="ltr">
-                {Calendar.strftime(a.inserted_at, "%Y-%m-%d %H:%M")}
+                {local_time(a.inserted_at, nil, :datetime)}
               </span>
             </div>
           </div>

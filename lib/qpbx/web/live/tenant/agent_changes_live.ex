@@ -141,7 +141,7 @@ defmodule QPBX.Web.Tenant.AgentChangesLive do
       >
         <:col :let={c} label={gettext("Asked")}>
           <span dir="ltr">
-            {local_time(c.inserted_at, @current_account.tenant.timezone, "%d/%m %H:%M")}
+            {local_time(c.inserted_at, @current_account.tenant.timezone, :day_time)}
           </span>
         </:col>
         <:col :let={c} label={gettext("Key")}>{c.api_key_name}</:col>

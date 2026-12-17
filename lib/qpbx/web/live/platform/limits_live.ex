@@ -59,9 +59,15 @@ defmodule QPBX.Web.Platform.LimitsLive do
        gettext("An organization's keys follow its plan."),
        api_requests_per_minute: gettext("Requests a minute for a platform key"),
        webhook_retry_hours: gettext("A webhook is tried again for (hours)")},
-      {gettext("Uploads"), "hero-arrow-up-tray", nil,
+      {gettext("Uploads"), "hero-arrow-up-tray",
+       gettext(
+         "A backup is kept in the server's memory while it is read: it needs that much free."
+       ),
        fax_upload_mb: gettext("Largest fax document (MB)"),
-       audio_upload_mb: gettext("Largest recording or greeting (MB)")}
+       audio_upload_mb: gettext("Largest recording or greeting (MB)"),
+       backup_upload_mb: gettext("Largest FreePBX backup (MB)"),
+       csv_upload_mb: gettext("Largest CSV file to import (MB)"),
+       csv_rows: gettext("Most rows in a CSV file")}
     ]
   end
 

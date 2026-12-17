@@ -48,4 +48,13 @@ defmodule QPBX.Core.PlatformLimitsTest do
     assert Core.max_upload(:fax) == 2_000_000
     assert Core.max_upload(:audio) == 5_000_000
   end
+
+  test "a CSV file's rows and size, as set" do
+    scope = Core.scope_for(user_fixture())
+    rows = "number\n" <> Enum.map_join(101..104, "\n", &to_string/1)
+    assert {:ok, _} = QPBX.Migration.csv_dry_run(:extensions, scope, rows)
+    set(%{csv_rows: 3})
+    assert {:error, :too_many_rows} = QPBX.Migration.csv_dry_run(:extensions, scope, rows)
+    assert Core.max_upload(:csv) == 2_000_000 and Core.max_upload(:backup) == 200_000_000
+  end
 end

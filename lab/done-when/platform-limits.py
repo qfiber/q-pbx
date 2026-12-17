@@ -3,7 +3,8 @@
 
 How long a real phone may stay registered (longer and shorter than it asks for, also after a
 Kamailio restart); the largest recording and fax through nginx and the API, above and below what they
-were; the largest email Postfix and the app take.
+were; the largest FreePBX
+backup and the rows of a CSV file; the largest email Postfix and the app take.
 Restarts Kamailio. Everything is put back.
 
 usage: platform-limits.py <vm-ip>
@@ -29,9 +30,11 @@ CLEANUP = '''
 alias QPBX.Core
 a = {:system, "lab"}
 for t <- Core.list_tenants(), String.starts_with?(t.slug, "pl-"), do: QPBX.Telephony.delete_tenant(t, a)
-{:ok, _} = Core.update_platform_limits(%{fax_upload_mb: 20, audio_upload_mb: 5}, a)
+{:ok, _} = Core.update_platform_limits(%{fax_upload_mb: 20, audio_upload_mb: 5, csv_rows: 2000, backup_upload_mb: 200}, a)
 {:ok, _} = QPBX.Edge.update_settings(%{registration_min_seconds: 60, registration_max_seconds: 3600}, a)
 {:ok, _} = QPBX.Fax.update_mail_settings(%{message_mb: 10}, a)
+p = %Core.Scope{kind: :platform}
+for k <- Core.list_api_keys(p), k.name == "platform-limits", do: Core.revoke_api_key(p, k.id, a)
 '''
 
 S = lab.app(SSH, CLEANUP + f'''
@@ -40,8 +43,11 @@ s = %Core.Scope{{kind: :tenant, tenant_id: t.id}}
 {{:ok, e}} = Core.create_extension(s, %{{number: "101", name: "Desk"}}, a)
 {{:ok, d, pw}} = Core.add_device(s, e, %{{label: "", kind: "softphone"}}, a)
 {{:ok, _, key}} = Core.create_api_key(s, %{{name: "{SLUG}", scopes: ["read", "write", "admin"]}}, a)
-IO.puts("JSON" <> Jason.encode!(%{{domain: t.sip_domain, user: d.sip_credential.username, pw: pw, key: key, host: QPBX.Web.Endpoint.host()}}))
+{{:ok, _, pkey}} = Core.create_api_key(%Core.Scope{{kind: :platform}}, %{{name: "platform-limits", scopes: ["read", "write", "admin"]}}, a)
+IO.puts("JSON" <> Jason.encode!(%{{platform: pkey, domain: t.sip_domain, user: d.sip_credential.username, pw: pw, key: key, host: QPBX.Web.Endpoint.host()}}))
 ''')
+
+key = S["key"]
 
 
 def limits(code):
@@ -58,7 +64,7 @@ def upload(path, body):
     req = urllib.request.Request(f"https://{S['host']}{path}", data=body, method="POST",
                                  headers={"authorization": f"Bearer {S['key']}", "content-type": "application/octet-stream"})
     try:
-        return urllib.request.urlopen(req, context=lab.insecure_tls(), timeout=60).status
+        return urllib.request.urlopen(req, context=lab.insecure_tls(), timeout=300).status
     except urllib.error.HTTPError as e:
         return e.code
 
@@ -89,6 +95,23 @@ try:
     check("set to 20 MB, one of 18 MB is taken through nginx", got == 201, got)
     got = upload("/v1/faxes?to=100", b"%PDF-1.4\n" + bytes(45_000_000))
     check("set to 50 MB, a fax of 45 MB reaches the app (which only misses a fax box)", got == 400, got)
+
+    tid = lab.app(SSH, f'IO.puts("JSON" <> Jason.encode!(Enum.find(QPBX.Core.list_tenants(), &(&1.slug == "{SLUG}")).id))')
+    S["key"] = S["platform"]
+    path = f"/v1/tenants/{tid}/freepbx-import"
+    big = bytes(250_000_000)
+    got = [upload(path, big)]
+    limits("{:ok, _} = QPBX.Core.update_platform_limits(%{backup_upload_mb: 300}, a)")
+    got.append(upload(path, big))
+    check("a backup of 250 MB is refused at 200, and read (not a backup) once 300 is set", got[0] in (413, 422) and got[1] == 400, got)
+
+    rows = "number,name\n" + "".join(f"{n},Ext {n}\n" for n in range(1000, 6000))
+    S["key"] = key
+    got = [upload("/v1/extensions/import", rows.encode())]
+    limits("{:ok, _} = QPBX.Core.update_platform_limits(%{csv_rows: 10000}, a)")
+    start = time.time()
+    got.append(upload("/v1/extensions/import", rows.encode()))
+    check("a CSV file of 5,000 rows is refused at 2,000, and checked once 10,000 is set", got == [400, 200], (got, f"{time.time() - start:.1f} s"))
 
     sizes = []
     for mb in (10, 1):

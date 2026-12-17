@@ -119,8 +119,8 @@ defmodule QPBX.Web.Platform.FraudLive do
           <:col :let={b} label={gettext("Reason")}>
             <.chip tone={:danger}>{rule_label(b.reason)}</.chip>
           </:col>
-          <:col :let={b} label={gettext("Until (UTC)")}>
-            <span class="text-muted">{b.until}</span>
+          <:col :let={b} label={gettext("Until")}>
+            <span class="text-muted">{local_time(b.until, nil, :seconds)}</span>
           </:col>
           <:action :let={b}>
             <.link

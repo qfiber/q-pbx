@@ -59,7 +59,8 @@ defmodule QPBX.Migration do
         :contacts -> {CSV.Contacts, "name"}
       end
 
-    with {:ok, rows} <- CSV.parse(text),
+    with {:ok, rows} <-
+           CSV.parse(text, QPBX.Core.max_upload(:csv), QPBX.Core.platform_limits().csv_rows),
          :ok <- has_column(rows, column) do
       {:ok, mod.run(scope, rows, actor, apply?)}
     end

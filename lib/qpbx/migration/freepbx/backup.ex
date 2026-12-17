@@ -8,7 +8,7 @@ defmodule QPBX.Migration.FreePBX.Backup do
   (`.../voicemail/default/<box>/{unavail,busy,temp}.wav`), and music on hold
   (`.../moh/[<class>/]<track>.<format>`: one format per track, WAV, 16 kHz linear, mu-law or
   A-law in that order of preference, the raw ones made 16-bit WAV; tracks that would pass a
-  prompt's 5 MB, and past 40 MB of music in all, left out). CDR and CEL dumps are never read.
+  prompt's limit, and past 40 MB of music in all, left out). CDR and CEL dumps are never read.
 
   `read(path)` gives `{:ok, %{json, devices_sql, voicemail_conf, sounds, greetings, music,
   version}}` (`music`: class => [{track, wav}], FreePBX's main class is "default") or
@@ -19,8 +19,7 @@ defmodule QPBX.Migration.FreePBX.Backup do
               Callwaiting Callforward)
   @max_file 20 * 1024 * 1024
   @max_total 150 * 1024 * 1024
-  # Music: what a prompt takes (5 MB), and a share of the total.
-  @max_track 5_000_000
+  # Music: a track at most what a prompt takes (the platform's limit), all a share of the total.
   @max_music 40 * 1024 * 1024
   @music ~r{\Afiles/var/lib/asterisk/moh/(?:([^/.][^/]*)/)?([^/]+)\.(wav|sln16|ulaw|alaw)\z}
   @music_formats ~w(wav sln16 ulaw alaw)
@@ -58,8 +57,10 @@ defmodule QPBX.Migration.FreePBX.Backup do
 
   # One file per track (the preferred format), small enough, until the music budget is spent.
   defp music(entries) do
+    max = QPBX.Core.max_upload(:audio)
+
     entries
-    |> Enum.flat_map(fn {n, size} -> music_file(Regex.run(@music, n), n, size) end)
+    |> Enum.flat_map(fn {n, size} -> music_file(Regex.run(@music, n), n, size, max) end)
     |> Enum.group_by(&elem(&1, 0))
     |> Enum.map(fn {_, files} -> Enum.min_by(files, &elem(&1, 1)) end)
     |> Enum.sort_by(&elem(&1, 2))
@@ -69,13 +70,13 @@ defmodule QPBX.Migration.FreePBX.Backup do
     |> elem(0)
   end
 
-  defp music_file([_, class, track, fmt], n, size) when size <= @max_track do
-    if size * growth(fmt) <= @max_track,
+  defp music_file([_, class, track, fmt], n, size, max) do
+    if size * growth(fmt) <= max,
       do: [{{class, track}, Enum.find_index(@music_formats, &(&1 == fmt)), n, size}],
       else: []
   end
 
-  defp music_file(_, _, _), do: []
+  defp music_file(_, _, _, _), do: []
 
   # G.711 doubles when decoded to 16-bit samples.
   defp growth(fmt) when fmt in ~w(ulaw alaw), do: 2

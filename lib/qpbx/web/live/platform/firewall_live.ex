@@ -128,8 +128,10 @@ defmodule QPBX.Web.Platform.FirewallLive do
           </.chip>
         </:col>
         <:col :let={e} label={gettext("Reason")}>{e.reason}</:col>
-        <:col :let={e} label={gettext("Expires")}>
-          <span class="text-muted">{e.expires_at || "—"}</span>
+        <:col :let={e} label={gettext("Expires (UTC)")}>
+          <span class="text-muted">
+            {if e.expires_at, do: local_time(e.expires_at, "Etc/UTC", :seconds), else: "—"}
+          </span>
         </:col>
         <:action :let={e}>
           <.link

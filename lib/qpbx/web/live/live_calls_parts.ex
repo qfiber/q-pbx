@@ -24,7 +24,7 @@ defmodule QPBX.Web.LiveCallsParts do
   end
 
   attr :calls, :list, required: true
-  attr :tz, :string, default: "Etc/UTC"
+  attr :tz, :string, default: nil
   attr :tenants, :map, default: nil, doc: "tenant id to name: shows a Company column"
   attr :transfer, :boolean, default: false
   attr :diagnosis, :string, default: nil, doc: "path the call id is appended to"
@@ -53,7 +53,7 @@ defmodule QPBX.Web.LiveCallsParts do
         <.chip :if={c[:recording]} tone={:accent}>{gettext("Recording")}</.chip>
       </:col>
       <:col :let={c} label={gettext("Since")}>
-        {local_time(c.started_at, @tz, "%H:%M:%S")}
+        {local_time(c.started_at, @tz, :clock_seconds)}
         <span class="text-muted ms-1">
           ({duration(max(DateTime.diff(DateTime.utc_now(), c.started_at), 0))})
         </span>

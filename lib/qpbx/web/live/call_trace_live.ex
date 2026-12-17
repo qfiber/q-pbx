@@ -27,7 +27,7 @@ defmodule QPBX.Web.CallTraceLive do
   defp timezone(socket) do
     case socket.assigns.current_account do
       %{tenant: %{timezone: tz}} -> tz
-      _ -> "Etc/UTC"
+      _ -> nil
     end
   end
 
@@ -87,7 +87,7 @@ defmodule QPBX.Web.CallTraceLive do
           <span class="text-lg font-semibold" dir="auto">
             {leg.caller_number} → {leg.destination}
           </span>
-          <span class="text-muted">{local_time(leg.started_at, @tz, "%Y-%m-%d %H:%M:%S")}</span>
+          <span class="text-muted">{local_time(leg.started_at, @tz, :seconds)}</span>
           <.chip tone={if leg.disposition == "answered", do: :ok, else: :warm}>
             {leg.disposition}
           </.chip>

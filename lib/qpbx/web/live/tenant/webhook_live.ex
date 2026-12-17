@@ -111,7 +111,7 @@ defmodule QPBX.Web.Tenant.WebhookLive do
   defp status_label("dead"), do: gettext("Given up")
   defp status_label(_), do: gettext("Retrying")
 
-  defp time(at), do: Calendar.strftime(at, "%Y-%m-%d %H:%M:%S UTC")
+  defp time(at), do: local_time(at, nil, :seconds)
 
   defp attempt_result(%{"status" => s}) when is_integer(s), do: "HTTP #{s}"
   defp attempt_result(%{"error" => e}), do: e
