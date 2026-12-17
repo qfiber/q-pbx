@@ -204,6 +204,8 @@ UDP ones (TCP and TLS phones read as offline until they reconnect on their own, 
   or a password guess spread across edges counts on all; an edge that starts copies the others'
   tables (`dmq_init_sync`). The flood and rate counters (`counters`) stay on each edge: they
   change on every request.
+  DMQ has no processes of its own (`num_workers` 0): Kamailio does not count them, and a setting
+  changed with `cfg.seti` then crashes it.
 - In-dialog requests from outside may only go to FreeSWITCH (anti-relay rule).
 - Kamailio `$var(...)` cannot hold "no value": test htable entries and headers directly.
 - `$shtinc` does not create a missing key: set it to 0 first.

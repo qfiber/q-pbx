@@ -60,15 +60,15 @@ expired over a week ago are deleted (the audit log keeps them). If no management
 untouched (lockout guard). Database errors are logged and retried next tick. In a cell it does
 the same for the servers without the app (`remote_hosts`, `QPBX_FWD_REMOTE_HOSTS`: edge, data
 and witness servers) through `Helper.Remote`: OTP's SSH client, one connection per run, as
-`qpbx-relay`, whose key runs only `qpbx-fwd -relay` there (key and host keys in
+`qpbx-relay`, whose key runs only `qpbx-fwd -relay` there (`QPBX.Core.CellSSH`; key and host keys in
 `/etc/qpbx/fwd-ssh`); their errors are named `<address>/<set>`.
 
 **Events emitted:** `QPBX.Events.FirewallChanged` (v1). **Consumed:** the same event.
 **Telemetry:** `[:qpbx, :firewall, :sync]` with `duration` and `errors`.
 
 **Config:** `config :qpbx, QPBX.Firewall, helper: Helper.Socket | Helper.Noop | fake,
-socket: path, reconcile_interval: ms, reconcile_on_start: bool, remote_hosts: [address],
-ssh_dir: path`. The adapter's one callback is `replace_all(target, [{set, addresses,
+socket: path, reconcile_interval: ms, reconcile_on_start: bool, remote_hosts: [address]`.
+The adapter's one callback is `replace_all(target, [{set, addresses,
 timeouts}])`, `target` `:local` or a remote address.
 
 **Kamailio:** SIP allow entries (scope `sip` or `all`, not expired) are also a view,

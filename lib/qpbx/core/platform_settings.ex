@@ -35,6 +35,10 @@ defmodule QPBX.Core.PlatformSettings do
     # Automatic updates (`qpbx upgrade`'s hourly timer reads them) and their hour, server time.
     field :auto_update, :string, default: "off"
     field :auto_update_hour, :integer, default: 3
+    # Operating system updates (QPBX.Core.ServerUpdates): checks a week, and whether the
+    # platform's admins are notified (the message in the platform's pages always shows).
+    field :os_update_checks, :integer, default: 7
+    field :os_update_alerts, :boolean, default: true
     # Call and fax records to a syslog server (QPBX.Integrations.Syslog); the port defaults to
     # 514 (UDP, TCP) or 6514 (TLS).
     field :syslog_enabled, :boolean, default: false
@@ -76,7 +80,7 @@ defmodule QPBX.Core.PlatformSettings do
       SmtpFields.fields() ++
         ~w(captcha_provider captcha_site_key captcha_secret pow_max_number pow_with_captcha
            push_provider push_url push_notifications auto_update
-           auto_update_hour syslog_enabled syslog_host syslog_port
+           auto_update_hour os_update_checks os_update_alerts syslog_enabled syslog_host syslog_port
            syslog_transport default_timezone default_locale date_format clock)a,
       empty_values: [""]
     )
@@ -91,6 +95,8 @@ defmodule QPBX.Core.PlatformSettings do
     |> validate_inclusion(:push_provider, @push_providers)
     |> validate_inclusion(:auto_update, @auto_updates)
     |> validate_number(:auto_update_hour, greater_than_or_equal_to: 0, less_than_or_equal_to: 23)
+    |> validate_required([:os_update_checks, :os_update_alerts])
+    |> validate_number(:os_update_checks, greater_than: 0, less_than_or_equal_to: 28)
     |> update_change(:syslog_host, &(&1 && String.trim(&1)))
     |> validate_format(:syslog_host, ~r/^[A-Za-z0-9.:-]+$/, message: "a host name or an address")
     |> validate_number(:syslog_port, greater_than: 0, less_than: 65_536)

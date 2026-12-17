@@ -163,6 +163,10 @@ modparam("htable", "htable", "edgealert=>size=8;autoexpire=3600;updateexpire=0{{
 modparam("htable", "enable_dmq", 1)
 # A (re)started edge copies the others' tables.
 modparam("htable", "dmq_init_sync", 1)
+# No processes of its own: Kamailio does not count them among those that read a setting changed
+# while it runs (cfg.seti on registrar), frees the change too early and crashes. The messages are
+# handled where they arrive (dmq_process_message).
+modparam("dmq", "num_workers", 0)
 modparam("dmq", "server_address", "sip:{{ qpbx_inside_ip }}:5070")
 {% for ip in qpbx_edge_ips if ip != qpbx_inside_ip %}
 modparam("dmq", "notification_address", "sip:{{ ip }}:5070")
@@ -266,7 +270,10 @@ request_route {
   # DMQ from the cell's edges only, on its own port; nothing else there.
   if ($Rp == 5070) {
     if (is_method("KDMQ") && ({% for ip in qpbx_edge_ips %}{{ ' || ' if not loop.first }}$si == "{{ ip }}"{% endfor %})) {
-      dmq_handle_message();
+      # ($cl parses the headers; dmq_process_message does not, and refuses the message without.)
+      if ($cl > 0) {
+        dmq_process_message();
+      }
     }
     drop;
   }

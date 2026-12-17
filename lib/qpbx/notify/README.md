@@ -49,7 +49,9 @@ language's direction). Emails carry no credit.
   Upgrades (`qpbx upgrade`, through `QPBX.Release`): `upgrade_failed` (critical, key
   `upgrade_failed`) when an upgrade was rolled back, `release_available` (info, key
   `release_available:<version>`) from automatic updates set to notify or security; an upgrade
-  that passes resolves both.
+  that passes resolves both. Operating system updates (`ServerUpdatesWaiting`, #72):
+  `os_security_update` (security) and `os_updates` (operations: a restart, or the weekly notice),
+  both warnings to the platform's admins and recorded resolved: the platform's pages show the state.
   `resolve_alert_key(tenant_id, key)`: the problem went away.
 - States: open, acknowledged, resolved. Acknowledging tells webhooks only; resolving tells
   everyone told of the alert ("back to normal").

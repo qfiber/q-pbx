@@ -47,6 +47,7 @@ defmodule QPBX.Web.Api.ParityTest do
       "save" => "PUT /v1/tenants/:tenant_id/number-format",
       "reset" => "DELETE /v1/tenants/:tenant_id/number-format"
     },
+    "platform/health_live" => %{"check_updates" => "POST /v1/server-updates/check"},
     "platform/backups_live" => %{"run" => "POST /v1/backups/:kind/run"},
     "tenant/reach_live" => %{
       "test" => "POST /v1/reach/calls",

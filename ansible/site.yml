@@ -71,6 +71,10 @@
         name: nftables
         tasks_from: relay
       when: qpbx_fwd_remote_ips | length > 0 and qpbx_app_hosts | length > 0
+    # After the app's account and the firewall helpers' key.
+    - name: Checks for operating system updates
+      ansible.builtin.include_role:
+        name: os_updates
     - name: Backup key (authorized on the target by the next play)
       ansible.builtin.include_role:
         name: backup

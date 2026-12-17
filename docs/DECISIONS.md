@@ -2,6 +2,17 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-17: Operating system updates are told, never installed, by the app
+
+What: a root service on each server writes what waits; the app reads it and can only ask for a
+check (an empty file in one folder). The app decides when a check is due, so the setting is in one
+place. In a cell the servers without the app are read over SSH with the firewall helpers' key,
+through an account whose only command prints the result or asks for a check.
+Why: installing or restarting from the portal would give the portal root rights. Debian installs
+its updates nightly by itself; what nobody saw was one that fails, or a restart that is due.
+Rejected: a new command in `qpbx-fwd` (it only changes the firewall, and stays that small); live
+kernel patches (Debian has none for its current kernels).
+
 ## 2026-12-17: Dates are day/month/year, and a setting
 
 What: one module (`Core.DateStyle`) writes every date people read; day/month/year and 24 hours by

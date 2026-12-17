@@ -32,6 +32,11 @@ if config_env() == :prod do
     remote_hosts: String.split(System.get_env("QPBX_FWD_REMOTE_HOSTS", ""), ",", trim: true),
     socket: System.get_env("QPBX_FWD_SOCKET", "/run/qpbx-fwd/fwd.sock")
 
+  # Each server's check for operating system updates (QPBX.Core.ServerUpdates).
+  config :qpbx, QPBX.Core.ServerUpdates,
+    dir: "/var/lib/qpbx-os-updates",
+    remote_hosts: String.split(System.get_env("QPBX_FWD_REMOTE_HOSTS", ""), ",", trim: true)
+
   config :qpbx, :health_token, System.get_env("QPBX_HEALTH_TOKEN")
 
   # Requests to tenant-chosen addresses (QPBX.Integrations.OutboundHTTP): HTTPS only; inside

@@ -164,6 +164,8 @@ defmodule QPBX.Web.Router do
     post "/platform-settings/test-email", SettingsController, :test_email
     post "/platform-settings/test-syslog", SettingsController, :test_syslog
     post "/backups/:kind/run", BackupController, :run
+    get "/server-updates", ServerUpdateController, :index
+    post "/server-updates/check", ServerUpdateController, :check
     get "/email-templates", EmailTemplateController, :index
     put "/email-templates/:kind/:locale", EmailTemplateController, :update
     delete "/email-templates/:kind/:locale", EmailTemplateController, :delete

@@ -152,6 +152,30 @@ defmodule QPBX.Web.Platform.SettingsParts do
           />
         </div>
       </.section>
+      <.section
+        title={gettext("Operating system updates")}
+        icon="hero-server-stack"
+        hint={
+          gettext(
+            "Debian installs its updates by itself every day. Platform pages always say when some wait or a server needs a restart; notifications come once a week, and at once for a security update or a restart."
+          )
+        }
+      >
+        <div class="max-w-xs">
+          <.input
+            field={@update_form[:os_update_checks]}
+            type="number"
+            min="1"
+            max="28"
+            label={gettext("Checks a week")}
+          />
+        </div>
+        <.input
+          field={@update_form[:os_update_alerts]}
+          type="checkbox"
+          label={gettext("Notify the platform's admins")}
+        />
+      </.section>
       <.form_actions>
         <.button variant="primary" id="save-update">{gettext("Save")}</.button>
       </.form_actions>

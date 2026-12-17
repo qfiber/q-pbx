@@ -79,7 +79,8 @@ config :qpbx, Oban,
        {"23 * * * *", QPBX.Telephony.Trace.Prune},
        {"41 2 * * *", QPBX.Fax.Prune},
        {"53 2 * * *", QPBX.Telephony.Recordings.Prune},
-       {"*/10 * * * *", QPBX.Telephony.ReachSweep}
+       {"*/10 * * * *", QPBX.Telephony.ReachSweep},
+       {"*/5 * * * *", QPBX.Core.ServerUpdates.Sweep}
      ]}
   ]
 

@@ -13,6 +13,15 @@
       APT::Periodic::Unattended-Upgrade "1";
     mode: "0644"
 
+# Filled by the role os_updates; here because the app's sandbox needs it when the app starts.
+- name: Folder for the result of the checks for operating system updates
+  ansible.builtin.file:
+    path: /var/lib/qpbx-os-updates
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
 # SSH is the owner's: the deploy never changes it (the installer advises keys only and an
 # admin account instead of root).
 - name: Services enabled

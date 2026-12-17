@@ -10,7 +10,8 @@ defmodule QPBX.Notify.Sources do
     blocked address), emails asking for a fax in an allowed sender's name (`FaxMailForged`).
   - Health: health checks (`HealthChanged`: FreeSWITCH, Kamailio, PostgreSQL down; disk,
     certificate, backups, the job backlog), trunks (`TrunkStatusChanged`), crash loops (3
-    crashes of one kind of process within 5 minutes by default, from `QPBX.Notify.CrashWatch`).
+    crashes of one kind of process within 5 minutes by default, from `QPBX.Notify.CrashWatch`);
+    operating system updates or a restart waiting (`ServerUpdatesWaiting`).
   - Usage: thresholds (`UsageThresholdReached`), limits reached (`LimitReached`), the monthly
     summary (`UsageSummary`).
   - Operations: a phone unregistered for longer than `phone_offline_minutes`
@@ -43,6 +44,7 @@ defmodule QPBX.Notify.Sources do
   }
 
   alias QPBX.Events.{
+    ServerUpdatesWaiting,
     TrunkStatusChanged,
     UsageSummary,
     UsageThresholdReached,
@@ -57,7 +59,14 @@ defmodule QPBX.Notify.Sources do
 
   # The pure event-to-alert rules, by subject (`actions/1`).
   @security [EdgeBanned, EdgeAlert, FraudAlert, LoginAlert, FaxMailForged]
-  @health [HealthChanged, TrunkStatusChanged, WebhookDeadLettered, WakeupEvent, AgentChangeEvent]
+  @health [
+    HealthChanged,
+    ServerUpdatesWaiting,
+    TrunkStatusChanged,
+    WebhookDeadLettered,
+    WakeupEvent,
+    AgentChangeEvent
+  ]
   @usage [UsageThresholdReached, UsageSummary, LimitReached]
   @personal [CallEvent, VoicemailReceived]
   @sources @security ++ @health ++ @usage ++ @personal ++ [ExtensionRegistration, CallQuality]

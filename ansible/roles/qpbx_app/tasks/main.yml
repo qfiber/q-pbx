@@ -179,12 +179,15 @@
     mode: "0644"
   notify: Restart qpbx
 
+# One app server of a cell at a time (so is its restart): each runs the migrations first, and two
+# creating the migrations table of a new database at once fail.
 - name: Running
   ansible.builtin.systemd:
     name: qpbx
     enabled: true
     state: started
     daemon_reload: true
+  throttle: 1
 
 - name: Restart now if anything changed, before checking health
   ansible.builtin.meta: flush_handlers

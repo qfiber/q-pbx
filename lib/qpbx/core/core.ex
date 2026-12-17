@@ -64,6 +64,8 @@ defmodule QPBX.Core do
       CallSettings,
       PlatformLimits,
       DateStyle,
+      CellSSH,
+      ServerUpdate,
       Holiday,
       DialRule,
       InboundRule,
@@ -414,6 +416,12 @@ defmodule QPBX.Core do
       end
     end)
   end
+
+  ## Operating system updates on the servers (see QPBX.Core.ServerUpdates)
+
+  defdelegate list_server_updates(), to: QPBX.Core.ServerUpdates, as: :list
+  defdelegate waiting_server_updates(), to: QPBX.Core.ServerUpdates, as: :waiting
+  defdelegate check_server_updates(actor), to: QPBX.Core.ServerUpdates, as: :check
 
   ## Platform limits (see QPBX.Core.PlatformLimits)
 

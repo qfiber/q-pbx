@@ -211,12 +211,25 @@ defmodule QPBX.Web.Auth do
     |> Phoenix.LiveView.attach_hook(:session_events, :handle_event, &check_on_event/3)
     |> Phoenix.LiveView.attach_hook(:session_timer, :handle_info, &check_on_timer/2)
     |> bell(account)
+    |> Phoenix.Component.assign(server_updates: server_updates(account))
     |> put_shell()
   end
 
+  # The message on every platform page while updates or a restart wait; never a company's.
+  defp server_updates(%Core.PlatformAdmin{}), do: Core.waiting_server_updates()
+  defp server_updates(_account), do: []
+
   # What every signed-in page hands the layout, in one assign: `<Layouts.app flash={@flash} {@shell}>`.
   defp put_shell(socket) do
-    shell = Map.take(socket.assigns, [:locale, :current_account, :unread, :idle_timeout])
+    shell =
+      Map.take(socket.assigns, [
+        :locale,
+        :current_account,
+        :unread,
+        :idle_timeout,
+        :server_updates
+      ])
+
     Phoenix.Component.assign(socket, :shell, shell)
   end
 

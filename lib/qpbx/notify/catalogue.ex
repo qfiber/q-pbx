@@ -10,7 +10,8 @@ defmodule QPBX.Notify.Catalogue do
   states that last until resolved (a trunk down, a service down): raising one again while it
   is open is not news, so it is counted without telling anyone again.
   """
-  @notices ~w(emergency_call login_new_ip failed_2fa usage_threshold usage_summary missed_call voicemail)
+  @notices ~w(emergency_call login_new_ip failed_2fa usage_threshold usage_summary missed_call voicemail
+              os_security_update os_updates)
   @conditions ~w(service_down queue_backlog trunk_down disk backup_failed certificate_expiring
                  device_offline address_changed failover upgrade_failed release_available
                  emergency_gap)
@@ -38,6 +39,8 @@ defmodule QPBX.Notify.Catalogue do
     "backup_failed" => {"health", "warning", [:platform_admins]},
     "upgrade_failed" => {"health", "critical", [:platform_admins]},
     "release_available" => {"operations", "info", [:platform_admins]},
+    "os_security_update" => {"security", "warning", [:platform_admins]},
+    "os_updates" => {"operations", "warning", [:platform_admins]},
     "certificate_expiring" => {"health", "warning", [:platform_admins]},
     "usage_threshold" => {"usage", "info", [:tenant_admins]},
     "limit_reached" => {"usage", "critical", [:tenant_admins]},

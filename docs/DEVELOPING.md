@@ -168,6 +168,7 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 | `lab/done-when/reach-rules.py <vm-ip>` | #44 lab check: the rules of Reach calls with real calls (one asked for outside the hours waits, also through an app restart, and goes when they open; a burst paced; one over the number's limit refused; busy tried again; a menu key taking the person called, and a caller, off for good) (about 5 minutes; restarts the app) |
 | `node lab/done-when/reach-list.mjs <vm-ip>` | #45 lab check: the Reach calls page in Chrome with real calls, never reloaded (one asked for through the API appears, rings, is answered, its key and result; a busy one cancelled before its next try; a test call to an extension outside the calling hours; the details and the call record) |
 | `lab/done-when/call-settings.py <vm-ip>` | #71 lab check: a company's call settings on real calls, each used by the next call (the recording before connecting cut at 10 and heard whole at 60 seconds, a message cut at its longest and ended by silence, a menu key taken after 1 and after 7 seconds, one wrong PIN ending `*97`) |
+| `lab/done-when/os-updates.py <vm-ip> <backup-ip>` | #72 lab check: operating system updates on a real server (an older package put back shows as waiting on every platform page and is told once by email; one marked as a security update at once; notifications off; a service on a replaced library needs a restart; a company's admin sees nothing; gone once installed) |
 | `lab/done-when/platform-limits.py <vm-ip>` | #71 lab check: the platform's limits used at once (a phone's registration made shorter and longer, also after a Kamailio restart; a recording and a fax above the old sizes through nginx; the largest email) (restarts Kamailio) |
 | `lab/done-when/wakeup.py <vm-ip>` | #52 lab check: wake-up calls with real phones (`*68` and a time typed, the phone rung at that time from the company's number, the message heard, 1 confirming, the call record; a phone that never answers tried 4 times, then failed with an alert; `*680` cancelling) |
 | `lab/done-when/listen.py <vm-ip>` | #51 lab check: listen, whisper and barge-in with real calls and their audio (heard both sides and not heard, a whisper heard by one side only, joined by both, keys switching, the portal's call, an extension without permission refused, audited and on the calls' paths) |
@@ -327,6 +328,20 @@ ECDHE with AES-GCM or ChaCha20 only (Kamailio's server side too). The key exchan
 post-quantum first, the hybrid X25519MLKEM768, then X25519 and the NIST curves for clients
 without it (`qpbx_tls_groups`, nginx and Kamailio; the app's own connections the same through
 `QPBX.Core.TLS`); the call suite's `tls` section checks all three.
+
+## Operating system updates and restarts
+
+Debian's own updates, security ones included, install themselves once a day
+(`unattended-upgrades`); Q-PBX's releases do not (`qpbx upgrade`). Role `os_updates` puts a check on
+every server (`qpbx-os-updates.service`, root): it runs when the app asks (the platform's checks a
+week, or "Check for updates"), after the nightly installs and after a start, and writes
+`/var/lib/qpbx-os-updates/status.json`. The server never restarts by itself. To restart one:
+
+- A single server: calls end with it. Wait until Platform > Calls shows none, then `sudo reboot`.
+- A cell, one server at a time, the next when `/health` is ok again. A media server: first
+  `qpbx rpc 'QPBX.Release.media_drain("<host>", true)'`, wait for its calls to end, restart,
+  then `false`. Calls through an edge, or run by the leading app server, end with it: at a quiet
+  hour. The data servers: the replica first, then the primary (its replica takes over).
 
 ## Local services
 

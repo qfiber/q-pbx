@@ -24,6 +24,7 @@ defmodule QPBX.Events do
       EdgeBanned,
       TrunkStatusChanged,
       HealthChanged,
+      ServerUpdatesWaiting,
       UsageThresholdReached,
       UsageSummary,
       LoginAlert,

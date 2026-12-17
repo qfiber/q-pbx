@@ -68,6 +68,9 @@ profile qpbx-app /opt/qpbx/erts-*/bin/beam.smp {
   /tmp/** rwk,
   @{PROC}/** r,
   /sys/** r,
+  # The check for operating system updates: its result, and asking for one.
+  /var/lib/qpbx-os-updates/status.json r,
+  /var/lib/qpbx-os-updates/requests/check rw,
   # The operating system's name (Server health).
   /etc/os-release r,
   /usr/lib/os-release r,

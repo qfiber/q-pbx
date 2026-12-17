@@ -33,6 +33,10 @@ defmodule QPBX.Web.Layouts do
 
   attr :unread, :integer, default: nil, doc: "unread notifications (the bell); nil: no bell"
 
+  attr :server_updates, :list,
+    default: [],
+    doc: "servers with operating system updates waiting (a platform admin's pages)"
+
   attr :idle_timeout, :integer,
     default: nil,
     doc: "seconds; shows the idle warning on signed-in pages"
@@ -113,7 +117,10 @@ defmodule QPBX.Web.Layouts do
         </header>
 
         <main class="flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
-          <div class="page mx-auto max-w-6xl space-y-6">{render_slot(@inner_block)}</div>
+          <div class="page mx-auto max-w-6xl space-y-6">
+            <QPBX.Web.ServerUpdatesParts.banner :if={@server_updates != []} servers={@server_updates} />
+            {render_slot(@inner_block)}
+          </div>
         </main>
       </div>
     </div>

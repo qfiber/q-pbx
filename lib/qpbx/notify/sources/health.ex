@@ -12,6 +12,7 @@ defmodule QPBX.Notify.Sources.Health do
   alias QPBX.Events.{
     AgentChangeEvent,
     HealthChanged,
+    ServerUpdatesWaiting,
     TrunkStatusChanged,
     WakeupEvent,
     WebhookDeadLettered
@@ -104,6 +105,37 @@ defmodule QPBX.Notify.Sources.Health do
        )}
     ]
 
+  def actions(%ServerUpdatesWaiting{servers: servers} = e) do
+    security? = Enum.any?(servers, &(&1.security != []))
+
+    {kind, title} =
+      cond do
+        e.urgent and security? ->
+          {"os_security_update", dgettext_noop("alerts", "Security updates for your servers")}
+
+        e.urgent ->
+          {"os_updates", dgettext_noop("alerts", "A server needs a restart")}
+
+        true ->
+          {"os_updates", dgettext_noop("alerts", "Operating system updates are waiting")}
+      end
+
+    [
+      {:raise,
+       AlertText.put(
+         %{kind: kind, key: "server_updates", data: %{servers: servers}},
+         {title, %{}},
+         Enum.flat_map(servers, &server_lines/1) ++
+           [
+             {dgettext_noop(
+                "alerts",
+                "Debian installs its updates by itself within a day; a restart is yours to do, when there are no calls. Platform > Server health has the details."
+              ), %{}}
+           ]
+       )}
+    ]
+  end
+
   # An AI agent's change waits for an admin; resolved once someone decides.
   def actions(%AgentChangeEvent{type: "proposed"} = c),
     do: [
@@ -127,6 +159,44 @@ defmodule QPBX.Notify.Sources.Health do
     do: [{:resolve, c.tenant_id, "agent_change:#{c.change_id}"}]
 
   def actions(_), do: []
+
+  defp server_lines(s) do
+    updates =
+      cond do
+        s.security != [] ->
+          [
+            {dgettext_noop(
+               "alerts",
+               "%{server}: updates waiting: %{count}, of them for security: %{packages}."
+             ), %{server: s.name, count: s.updates, packages: some(s.security)}}
+          ]
+
+        s.updates > 0 ->
+          [
+            {dgettext_noop("alerts", "%{server}: updates waiting: %{count}."),
+             %{server: s.name, count: s.updates}}
+          ]
+
+        true ->
+          []
+      end
+
+    if s.restart,
+      do:
+        updates ++
+          [
+            {dgettext_noop(
+               "alerts",
+               "%{server} needs a restart to use what is already installed: %{what}."
+             ), %{server: s.name, what: s.restart}}
+          ],
+      else: updates
+  end
+
+  defp some(names) when length(names) > 10,
+    do: Enum.join(Enum.take(names, 10), ", ") <> ", …"
+
+  defp some(names), do: Enum.join(names, ", ")
 
   # The trunk monitor's reasons, each a whole sentence to translate; anything else as given.
   defp trunk_reason(%{name: name, reason: "no address answers OPTIONS"}),

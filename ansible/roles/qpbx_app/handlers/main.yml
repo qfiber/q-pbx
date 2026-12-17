@@ -8,3 +8,4 @@
     name: qpbx
     state: restarted
     daemon_reload: true
+  throttle: 1

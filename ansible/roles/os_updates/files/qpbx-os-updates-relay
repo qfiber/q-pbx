@@ -1,0 +1,8 @@
+#!/bin/sh
+# The forced command of the app servers' SSH key for the account qpbx-updates, on a cell's servers
+# without the app: "check" asks for a check, "read" prints the last one's result.
+read -r word
+case $word in
+  check) : > /var/lib/qpbx-os-updates/requests/check ;;
+  read) cat /var/lib/qpbx-os-updates/status.json 2>/dev/null || true ;;
+esac

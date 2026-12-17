@@ -127,7 +127,7 @@ try {
   }
 
   await admin.goto(`${base}/locale/ar`, { waitUntil: "networkidle0" });
-  for (const page of ["limits", "firewall", "settings", "audit"]) {
+  for (const page of ["health", "limits", "firewall", "settings", "audit"]) {
     await admin.goto(`${base}/platform/${page}`, { waitUntil: "networkidle0" });
     await snap(admin, `platform-${page}-ar`, "desktop", "light");
   }

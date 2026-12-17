@@ -1,0 +1,84 @@
+# Operating system updates (#72): a root service checks which updates wait and whether a restart
+# is needed, and leaves the result for the app (QPBX.Core.ServerUpdates), which shows it in the
+# platform's pages and decides when the next check is due. Nothing is installed here: Debian's
+# unattended-upgrades does that (role hardening). On every server.
+- name: What the check reads the package lists with
+  ansible.builtin.apt:
+    name: python3-apt
+    state: present
+
+- name: The check
+  ansible.builtin.copy:
+    src: qpbx-os-updates
+    dest: /usr/local/sbin/qpbx-os-updates
+    mode: "0755"
+
+- name: The app servers reach this server's result over SSH
+  ansible.builtin.include_tasks: relay.yml
+  when: "'app' not in qpbx_roles"
+
+- name: Where a check is asked for
+  ansible.builtin.file:
+    path: /var/lib/qpbx-os-updates/requests
+    state: directory
+    owner: "{{ 'qpbx' if 'app' in qpbx_roles else 'qpbx-updates' }}"
+    group: root
+    mode: "0700"
+
+- name: After Debian's own installs the result is read again
+  ansible.builtin.file:
+    path: /etc/systemd/system/apt-daily-upgrade.service.d
+    state: directory
+    mode: "0755"
+
+- name: Units
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item.name }}"
+    content: "{{ item.content }}"
+    mode: "0644"
+  loop:
+    - name: qpbx-os-updates.service
+      content: |
+        [Unit]
+        Description=Check for operating system updates (Q-PBX)
+        After=network-online.target
+        [Service]
+        Type=oneshot
+        TimeoutStartSec=15min
+        # Gone first: a request made during the check starts another.
+        ExecStartPre=/bin/rm -f /var/lib/qpbx-os-updates/requests/check
+        ExecStart=/usr/local/sbin/qpbx-os-updates /var/lib/qpbx-os-updates/status.json
+        NoNewPrivileges=true
+        ProtectHome=true
+        PrivateTmp=true
+        ProtectSystem=full
+    - name: qpbx-os-updates.path
+      content: |
+        [Unit]
+        Description=Checks for operating system updates the app asks for
+        [Path]
+        PathExists=/var/lib/qpbx-os-updates/requests/check
+        [Install]
+        WantedBy=multi-user.target
+    - name: qpbx-os-updates.timer
+      content: |
+        [Unit]
+        Description=Check for operating system updates after a start (a restart may have ended the wait)
+        [Timer]
+        OnBootSec=2min
+        [Install]
+        WantedBy=timers.target
+    - name: apt-daily-upgrade.service.d/qpbx-os-updates.conf
+      content: |
+        [Service]
+        ExecStartPost=-/bin/systemctl start --no-block qpbx-os-updates.service
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Checks on request and after a start
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+  loop: [qpbx-os-updates.path, qpbx-os-updates.timer]

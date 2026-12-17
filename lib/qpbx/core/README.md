@@ -21,6 +21,13 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   demoted or removed, nobody removes themselves. For the signed-in tenant user:
   `my_extension/1`, `update_my_extension/3` (call features only: DND, call waiting,
   forwarding, ring time, follow-me). `users.extension_id` is cleared when the extension goes.
+- Operating system updates waiting on the servers (`ServerUpdates`, #72): `list_server_updates/0`,
+  `waiting_server_updates/0`, `check_server_updates/1` (audited). A root service per server (Ansible
+  role `os_updates`) leaves `status.json`; `ServerUpdates.Sweep` (Oban, every 5 minutes) reads every
+  server's (this one, the other app servers over Erlang distribution, `remote_hosts` over SSH), asks
+  for a check when due (`os_update_checks` a week) and publishes `ServerUpdatesWaiting` unless
+  `os_update_alerts` is off. A server not heard of for 30 days is dropped.
+- `CellSSH`: another server of the cell over SSH, as an account with one fixed command.
 - Dates and times for people (`DateStyle`, #73): `of/1` (a tenant's style, else the platform's:
   `date_format` `dmy` | `mdy` | `ymd`, `clock` `24` | `12`, on both `platform_settings` and
   `tenants`), `put/1` (a page's process), `text/4` by shape (`:datetime`, `:seconds`, `:date`,

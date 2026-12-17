@@ -1,0 +1,27 @@
+# The same key as the firewall helpers' (role nftables, relay.yml), for one fixed command.
+- name: The account
+  ansible.builtin.user:
+    name: qpbx-updates
+    system: true
+    shell: /bin/sh
+    home: /var/lib/qpbx-updates
+    create_home: true
+
+- name: Its command
+  ansible.builtin.copy:
+    src: qpbx-os-updates-relay
+    dest: /usr/local/sbin/qpbx-os-updates-relay
+    mode: "0755"
+
+- name: Read the app servers' key
+  ansible.builtin.slurp:
+    src: /etc/qpbx/fwd-ssh/id_ed25519.pub
+  register: os_updates_key
+  delegate_to: "{{ qpbx_app_hosts[0] }}"
+
+- name: The app servers' key, for that command only
+  ansible.posix.authorized_key:
+    user: qpbx-updates
+    key: "{{ os_updates_key.content | b64decode | trim }}"
+    key_options: restrict,command="/usr/local/sbin/qpbx-os-updates-relay",from="{{ qpbx_app_ips | join(',') }}"
+    exclusive: true

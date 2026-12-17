@@ -19,6 +19,11 @@ reconcile of `QPBX.Firewall.sync_status/0` (error when `qpbx-fwd` refused a set 
 gone, warning when over 5 minutes old). `emergency` takes none either: an error naming each gap
 of `QPBX.Web.EmergencyWarnings` (#60), `not_configured` with no companies and no routes.
 
+**Operating system updates** (`QPBX.Web.ServerUpdatesParts`, #72): `banner/1`, shown by
+`Layouts.app` on a platform admin's pages while anything waits (`@shell.server_updates`, read when
+a page opens; always empty for a company's accounts), and `details/1` on Server health.
+`GET /v1/server-updates`, `POST /v1/server-updates/check`.
+
 **Emergency warnings** (`QPBX.Web.EmergencyWarnings`, #60): `list/2` from
 `Core.emergency_coverage/0` and `Edge.trunk_status/0`: `{:no_routes, country}` (companies in a
 country with no emergency route), `{:trunk_off, route}` (its trunk switched off or deleted),

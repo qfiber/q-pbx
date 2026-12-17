@@ -3,8 +3,8 @@ defmodule QPBX.Telephony.Media.Sftp do
   Files on another media server over SFTP (OTP's client), one process per server holding one
   connection and channel, opened when first needed and again after a failure. The account
   `qpbx-files` there accepts the app servers' key only from their addresses and only to run
-  `sftp-server`, in the group that shares FreeSWITCH's media folder and CDR spool. Key and known
-  hosts in `ssh_dir` (`/etc/qpbx/fwd-ssh`, the firewall relay's: written by Ansible).
+  `sftp-server`, in the group that shares FreeSWITCH's media folder and CDR spool
+  (`QPBX.Core.CellSSH`: the key and host keys).
   """
   use GenServer
   require Logger
@@ -118,23 +118,7 @@ defmodule QPBX.Telephony.Media.Sftp do
   defp open(%{ch: ch} = s) when ch != nil, do: {:ok, s}
 
   defp open(s) do
-    dir = Application.get_env(:qpbx, QPBX.Telephony.Media, [])[:ssh_dir] || "/etc/qpbx/fwd-ssh"
-
-    with {:ok, conn} <-
-           :ssh.connect(
-             String.to_charlist(s.host),
-             22,
-             [
-               user: ~c"qpbx-files",
-               user_dir: String.to_charlist(dir),
-               auth_methods: ~c"publickey",
-               silently_accept_hosts: false,
-               save_accepted_host: false,
-               user_interaction: false,
-               quiet_mode: true
-             ],
-             @timeout
-           ),
+    with {:ok, conn} <- QPBX.Core.CellSSH.connect(s.host, "qpbx-files"),
          {:ok, ch} <- channel(conn) do
       {:ok, %{s | conn: conn, ch: ch}}
     else

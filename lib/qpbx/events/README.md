@@ -40,6 +40,7 @@
 | `QPBX.Events.VoicemailReceived` | `voicemail` | 1 | `tenant_id`, `voicemail_id`, `extension_id`, `caller_number`, `caller_name`, `duration`, `at` | `QPBX.Telephony` (a message was left) |
 | `QPBX.Events.VoicemailChanged` | `mwi` | 1 | `tenant_id`, `extension_id`, `new`, `saved`, `at` | `QPBX.Telephony` (a mailbox's counts changed) |
 | `QPBX.Events.FraudAlert` | `fraud` | 1 | `tenant_id`, `rule`, `detail`, `blocked`, `at` | `QPBX.Telephony` (a velocity rule fired) |
+| `QPBX.Events.ServerUpdatesWaiting` | `server_updates` | 1 | `urgent`, `servers` (`name`, `updates`, `security`, `restart`), `at` | `QPBX.Core` (`ServerUpdates`: operating system updates or a restart waiting, #72) |
 | `QPBX.Events.EdgeAlert` | `edge_alerts` | 1 | `ip`, `reason`, `at` | `QPBX.Edge` (an office IP would have been banned) |
 | `QPBX.Events.LocationChanged` | `locations` | 1 | `tenant_id`, `change` (created, updated, deleted, extension, device), `location_id`, `extension_id`, `device_id`, `numbers` (the company's numbers whose carrier address the change moved, `[%{number, location_id}]`, #62), `at` | `QPBX.Core` (a location, or where an extension or device is, #58) |
 | `QPBX.Events.AgentChangeEvent` | `agent_changes` | 1 | `type` (proposed, applied, failed, rejected), `tenant_id`, `change_id`, `tool`, `summary`, `api_key_name`, `decided_by`, `at` | `QPBX.Core` (`AgentChanges`, an AI agent's change waiting for an admin, #66) |

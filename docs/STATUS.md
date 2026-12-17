@@ -2030,8 +2030,23 @@ Open work is tracked on GitHub: issues, milestones and the project board
   queue's two waits, how long calls back after an emergency call reach who made it. Used by the next
   call. Still fixed: the wake-up snooze of 10 minutes, which the recordings say. Lab: `call-settings.py` 8/8, and the checks of
   each feature again.
-- Planned (2026-12-17, #72): a check for operating system updates (daily by default), shown in the
-  platform's admin pages and told to its admins: weekly, and at once for a security update.
+- Operating system updates (#72, 2026-12-17): every server checks once a day by default which
+  updates wait, which are for security and whether it needs a restart (a newer kernel installed, or
+  services still running replaced libraries). Every platform page shows a message while anything
+  waits; the platform's admins are notified weekly, and at once for a security update or a restart.
+  Platform > Server health has the details and "Check for updates", Settings the checks a week and
+  the notifications on or off; also `/v1/server-updates`. Nothing is installed or restarted from
+  the portal. Lab: `lab/done-when/os-updates.py`.
+- Fixed (2026-12-17): installing a new cell with two app servers could fail, both creating the
+  migrations table at once; the playbook starts and restarts them one at a time.
+- Fixed (2026-12-17), cells only, on main since the platform limits (#71), in no release: Kamailio
+  crashed and restarted soon after a start or a change of how long phones may stay registered.
+  Its DMQ module's own processes are not counted among the readers of such a change, which was
+  freed too early; DMQ now runs without processes of its own. `ci/cell/test.py` fails on any
+  Kamailio crash, checks the operating system updates of all four servers, and its simulated phone
+  no longer misses the call when a keep-alive ping comes first.
+- The installer goes on without a wildcard DNS record (2026-12-17), for providers that have none:
+  it wants the portal's, the SIP and the `provisioning` name, and warns that each company needs its own.
 - Fixed (2026-12-17, seen in production): a ban's reload of Kamailio's allow lists seconds before
   the minute's own made that one fail, logged as an error about once an hour. It is tried again.
 - Fixed (2026-12-16): removing the last open hours of a time condition, or the last key of an IVR

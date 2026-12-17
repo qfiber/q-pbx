@@ -1,0 +1,122 @@
+#!/usr/bin/python3
+"""Which operating system updates wait on this server, and whether it needs a restart (#72).
+
+Run as root by qpbx-os-updates.service; writes one line of JSON for the app:
+{"name", "checked_at", "error", "packages": [{"name", "old", "new", "security"}],
+ "restart": {"since", "what"} or null}. Installs nothing.
+"""
+import glob
+import json
+import os
+import re
+import socket
+import subprocess
+import sys
+import time
+
+MOST = 500  # packages listed
+
+
+def refresh():
+    """The package lists from Debian; the error's last line, or None. Debian's own timer may hold the lock."""
+    for attempt in range(4):
+        r = subprocess.run(["apt-get", "-q", "-o", "APT::Update::Error-Mode=any", "update"],
+                           capture_output=True, text=True, timeout=600, env={**os.environ, "LC_ALL": "C"})
+        if r.returncode == 0:
+            return None
+        if "lock" not in r.stderr.lower():
+            break
+        time.sleep(30)
+    lines = [x for x in r.stderr.splitlines() if x.startswith("E:")] or r.stderr.splitlines() or ["apt-get update failed"]
+    return lines[0][:300]
+
+
+def packages():
+    import apt
+
+    found = []
+    for p in apt.Cache():
+        if p.is_upgradable:
+            labels = {o.label for o in p.candidate.origins}
+            found.append({"name": p.name, "old": p.installed.version, "new": p.candidate.version,
+                          "security": "Debian-Security" in labels})
+    found.sort(key=lambda p: (not p["security"], p["name"]))
+    return found[:MOST]
+
+
+def newer_kernel(running, installed):
+    """The newest installed kernel of the running one's flavour, if it is newer than it."""
+    def parts(release):  # 6.12.48+deb13-cloud-amd64, or 6.1.0-30-amd64
+        m = re.fullmatch(r"(\d[^-]*(?:-\d+)?)-(.+)", release)
+        return ([int(n) for n in re.findall(r"\d+", m[1])], m[2]) if m else None
+
+    now = parts(running)
+    if now is None:
+        return None
+    later = [(parts(r)[0], r) for r in installed if parts(r) and parts(r)[1] == now[1] and parts(r)[0] > now[0]]
+    return max(later)[1] if later else None
+
+
+def replaced_libraries(maps):
+    """The libraries a process still uses though their files were replaced (from /proc/PID/maps)."""
+    return set(re.findall(r"^\S+ \S+ \S+ \S+ \d+ +(/usr/lib/\S+\.so\S*) \(deleted\)$", maps, re.M))
+
+
+def old_services():
+    """{service: when the first of its libraries was replaced} of the system's services."""
+    found = {}
+    for d in glob.glob("/proc/[0-9]*"):
+        try:
+            with open(d + "/cgroup") as f:
+                unit = re.search(r"/system\.slice/(?:.*/)?([^/\n]+)\.service", f.read())
+            if not unit:
+                continue
+            with open(d + "/maps") as f:
+                libs = replaced_libraries(f.read())
+        except OSError:
+            continue  # it ended meanwhile
+        times = [os.stat(p).st_ctime if os.path.exists(p) else time.time() for p in libs]
+        if times:
+            name = unit[1]
+            found[name] = min([found.get(name, times[0]), *times])
+    return found
+
+
+def restart():
+    what, since = [], []
+    kernels = {os.path.basename(p).removeprefix("vmlinuz-"): os.stat(p).st_ctime for p in glob.glob("/boot/vmlinuz-*")}
+    kernel = newer_kernel(os.uname().release, kernels)
+    if kernel:
+        what.append("Linux " + kernel)
+        since.append(kernels[kernel])
+    services = old_services()
+    what += sorted(services)
+    since += services.values()
+    # Other packages that ask for a restart say so here.
+    if not what and os.path.exists("/run/reboot-required"):
+        since.append(os.stat("/run/reboot-required").st_mtime)
+        try:
+            with open("/run/reboot-required.pkgs") as f:
+                what = sorted(set(f.read().split()))
+        except OSError:
+            what = ["Debian"]
+    return {"since": int(min(since)), "what": ", ".join(what)[:300]} if what else None
+
+
+def main(out):
+    result = {"name": socket.gethostname(), "error": None, "packages": [], "restart": None}
+    try:
+        result["error"] = refresh()
+        result["packages"] = packages()
+        result["restart"] = restart()
+    except Exception as e:  # the app shows it; the next check tries again
+        result["error"] = f"{type(e).__name__}: {e}"[:300]
+    result["checked_at"] = int(time.time())
+    with open(out + ".tmp", "w") as f:
+        f.write(json.dumps(result) + "\n")
+    os.chmod(out + ".tmp", 0o644)
+    os.replace(out + ".tmp", out)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

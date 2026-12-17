@@ -3,12 +3,13 @@ defmodule QPBX.Web.Platform.HealthLive do
   The server's health checks, one row each: what it checks, its result, and when it last ran
   (every 10 seconds; "Check now" runs them at once). The same results feed `/health`, the
   dashboard and the health alerts. Under them the server itself (`QPBX.Web.ServerInfo`): the
-  system, the components' versions, and the address and token an outside monitor uses for
+  system, the components' versions, the operating system updates waiting on every server, and the address and token an outside monitor uses for
   `/health/details` (the token sent to the browser only when shown).
   """
   use QPBX.Web, :live_view
   import QPBX.Web.Dashboard, only: [dot: 1]
-  alias QPBX.Web.{Health, ServerInfo}
+  alias QPBX.Core
+  alias QPBX.Web.{Health, ServerInfo, ServerUpdatesParts}
 
   @impl true
   def mount(_params, _session, socket) do
@@ -20,13 +21,16 @@ defmodule QPBX.Web.Platform.HealthLive do
        page_title: gettext("Server health"),
        system: ServerInfo.system(),
        versions: if(connected?(socket), do: ServerInfo.components(), else: %{}),
-       token: nil
+       token: nil,
+       updates: Core.list_server_updates()
      )
      |> load(Health.current())}
   end
 
   @impl true
-  def handle_info(:refresh, socket), do: {:noreply, load(socket, Health.current())}
+  def handle_info(:refresh, socket),
+    do:
+      {:noreply, socket |> assign(updates: Core.list_server_updates()) |> load(Health.current())}
 
   @impl true
   def handle_event("show_token", _params, socket),
@@ -36,6 +40,13 @@ defmodule QPBX.Web.Platform.HealthLive do
     result = Health.run()
     :ok = Health.put(result)
     {:noreply, socket |> load(result) |> put_flash(:info, gettext("Checked just now."))}
+  end
+
+  def handle_event("check_updates", _params, socket) do
+    :ok = Core.check_server_updates(socket.assigns.current_account)
+
+    {:noreply,
+     put_flash(socket, :info, gettext("Checking. The result shows here in about a minute."))}
   end
 
   defp load(socket, health),
@@ -60,7 +71,7 @@ defmodule QPBX.Web.Platform.HealthLive do
       <div class="flex flex-wrap items-center gap-3 text-sm" id="overall">
         <span class={["badge", overall_class(@health.status)]}>{overall(@health.status)}</span>
         <span :if={@health.checked_at} class="text-muted">
-          {gettext("Last check: %{time} UTC",
+          {gettext("Last check: %{time}",
             time: local_time(@health.checked_at, nil, :seconds)
           )}
         </span>
@@ -134,6 +145,8 @@ defmodule QPBX.Web.Platform.HealthLive do
           </div>
         </.section>
       </div>
+
+      <ServerUpdatesParts.details servers={@updates} />
     </Layouts.app>
     """
   end

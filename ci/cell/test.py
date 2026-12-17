@@ -8,7 +8,8 @@ ansible/inventories/cell). The real playbook installs them; then:
 0. Edges: the app drives both (JSON-RPC from the app server only); a phone registered on each
    edge (SIPp on the witness), a call from one to the other through FreeSWITCH, which sends it to
    the edge that holds the phone; failed logins split across the edges ban on both (DMQ); a
-   firewall block reaches the servers without the app (their qpbx-fwd, over SSH); a provisioned
+   firewall block and the operating system updates reach and come from the servers without the app
+   (over SSH); a provisioned
    phone gets both edges; the health page names the cell's missing SRV records.
    Media: the app drives both media servers; calls from an edge go to the one with fewer calls;
    a drained one finishes its calls and takes no new ones; a voicemail on site B's (greeting
@@ -73,6 +74,11 @@ def kamailio_reads():
     return '"result"' in r.stdout
 
 
+def crashes():
+    """The edges' Kamailio processes that died by a signal, since they were installed."""
+    return {h: int(on(h, "journalctl -u kamailio --no-pager | grep -c 'exited by a signal'").stdout) for h in ("cell-app", "cell-data-b")}
+
+
 def valkey_master(secret):
     r = on("cell-witness", "valkey-cli -p 26379 sentinel get-master-addr-by-name qpbx", timeout=10)
     return r.stdout.split()[0] if r.stdout.split() else None
@@ -114,7 +120,9 @@ IO.puts("JSON" <> Jason.encode!(%{domain: t.sip_domain, pw: pw, reload: QPBX.Edg
     check("a phone registers on the first edge", "EXIT 0" in reg.stdout, reg.stdout.strip())
     held = lab.app(APP, f'IO.puts("JSON" <> Jason.encode!(QPBX.Core.Leader.run(QPBX.Telephony.DeviceFamilies, :edge, ["102", "{dom}"])))')
     check("the app knows the edge that holds each phone", held == ip_of("cell-data-b"), held)
-    answer = subprocess.Popen(["podman", "exec", PHONES, "bash", "-c", sipp("cell-data-b", "answer", 5061, "102", timeout=20)],
+    # Two exchanges: a keep-alive ping (OPTIONS, every 30 s) arriving before the call takes one.
+    answer = subprocess.Popen(["podman", "exec", PHONES, "bash", "-c",
+                               sipp("cell-data-b", "answer", 5061, "102", extra="-m 2", timeout=20)],
                               stdout=subprocess.PIPE, text=True)
     time.sleep(3)  # podman exec takes a moment before SIPp listens
     call = on(PHONES, sipp("cell-app", "call_phone", 5063, "101", {"to": "102", "domain": dom},
@@ -155,6 +163,26 @@ IO.puts("JSON" <> Jason.encode!(xml))
     dns = lab.app(APP, 'IO.puts("JSON" <> Jason.encode!(QPBX.Web.Health.run()[:components][:sip_dns]))')
     check("the health page names the cell's missing SRV records", dns.get("status") == "warning"
           and f"_sips._tcp.sip.pbx.ci.test: no {ip_of('cell-app')}:5061" in dns.get("detail", ""), str(dns)[:200])
+
+
+def os_updates():
+    """Every server's check for operating system updates reaches the app: its own, the other app server's, and over SSH."""
+    rows = {}
+
+    def all_read():
+        nonlocal rows
+        rows = lab.app(APP, '''
+QPBX.Core.ServerUpdates.sweep()
+IO.puts("JSON" <> Jason.encode!(for s <- QPBX.Core.list_server_updates(), into: %{}, do: {s.name, s.error}))
+''')
+        return len(rows) == 4
+
+    t = wait(all_read, 180)
+    check("the operating system updates of all four servers are read", t is not None, rows)
+    key = "runuser -u qpbx -- ssh -i /etc/qpbx/fwd-ssh/id_ed25519 -o UserKnownHostsFile=/etc/qpbx/fwd-ssh/known_hosts " \
+          f"-o BatchMode=yes qpbx-updates@{ip_of('cell-data-a')} id"
+    r = on("cell-app", "echo id | " + key, timeout=20)
+    check("the app's key runs only that command there", "uid=" not in r.stdout, (r.stdout + r.stderr).strip()[-120:])
 
 
 def firewalls():
@@ -248,6 +276,8 @@ def main():
         if not start(work):
             return 1
         run(json.loads(on("cell-app", "cat /etc/qpbx/secrets.json", check=True).stdout)["valkey_password"])
+        died = crashes()
+        check("Kamailio never crashed", not any(died.values()), died)
     finally:
         if os.environ.get("KEEP") != "1":
             sh(["podman", "rm", "-f", *HOSTS], check=False)
@@ -262,6 +292,7 @@ def run(secret):
     media.run(dom, pw)
     provisioning()
     firewalls()
+    os_updates()
     apps.run(dom, pw)
     # 1. The cell as installed.
     roles = {h: pg_primary(h) for h in DATA}
@@ -269,7 +300,8 @@ def run(secret):
     lag = on(a, "runuser -u postgres -- psql -qAtc \"select state from pg_stat_replication\"").stdout.strip()
     check("PostgreSQL: site B streams from site A", lag == "streaming", lag)
     check("the app writes through the primary", app_write())
-    check("Kamailio reads from the database", kamailio_reads())
+    # A reload within 5 s of the app's own is refused.
+    check("Kamailio reads from the database", wait(kamailio_reads, 15) is not None)
     ok, status = backup_now()
     check("backup: the app server backs up site A (the primary)", ok, status)
     sql(a, "create table cell_marker (t text); insert into cell_marker values ('before failover')")
