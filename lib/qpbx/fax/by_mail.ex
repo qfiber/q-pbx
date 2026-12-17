@@ -20,11 +20,6 @@ defmodule QPBX.Fax.ByMail do
   alias QPBX.Core.Scope
   alias QPBX.Fax.{MailCheck, Record, Sending}
 
-  # Faxes by email in an hour; past it the sender's server is asked to wait and tries again.
-  # shortcut: the same for every organization, a plan limit when one needs more.
-  @per_sender 30
-  @per_box 100
-
   @doc "The domain an organization's faxes are mailed to, or nil when this server takes no mail."
   def domain(tenant) do
     if Application.get_env(:qpbx, QPBX.Fax, [])[:mail_port], do: "fax." <> tenant.sip_domain
@@ -132,7 +127,12 @@ defmodule QPBX.Fax.ByMail do
   defp documents(%{files: [{name, _} | _] = files}),
     do: {:ok, Enum.map(files, &elem(&1, 1)), name}
 
+  # The company's limits for an hour (its call settings). Past one the sender's server is asked to
+  # wait and tries again; a message over one by itself would never get in, so it is refused.
   defp within_rate(tid, box, from, n) do
+    %{fax_mail_sender_per_hour: per_sender, fax_mail_box_per_hour: per_box} =
+      Core.call_settings(scope(tid))
+
     hour_ago = DateTime.add(DateTime.utc_now(), -3600)
 
     recent =
@@ -143,9 +143,16 @@ defmodule QPBX.Fax.ByMail do
       for q <- [where(recent, report_email: ^from), where(recent, fax_box_id: ^box.id)],
           do: Repo.aggregate(q, :count)
 
-    if by_sender + n > @per_sender or by_box + n > @per_box,
-      do: {:error, "452 4.7.1 Too many faxes by email in an hour, try again later"},
-      else: :ok
+    cond do
+      n > min(per_sender, per_box) ->
+        {:error, "550 5.7.1 Not faxed: more recipients than the faxes allowed in an hour"}
+
+      by_sender + n > per_sender or by_box + n > per_box ->
+        {:error, "452 4.7.1 Too many faxes by email in an hour, try again later"}
+
+      true ->
+        :ok
+    end
   end
 
   defp submit([%{tenant_id: tid} | _] = recipients, attrs, m, queue) do

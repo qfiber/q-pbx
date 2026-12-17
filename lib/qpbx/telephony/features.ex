@@ -22,7 +22,7 @@ defmodule QPBX.Telephony.Features do
   Not a feature code: nil. A code with a wrong suffix: refused as unallocated.
   """
   alias QPBX.Core.Numbers
-  alias QPBX.Telephony.{Router, Voice}
+  alias QPBX.Telephony.{Cache, Router, Voice}
 
   @fields %{
     "forward_all" => :forward_always,
@@ -105,8 +105,8 @@ defmodule QPBX.Telephony.Features do
   defp action("agent_login", rest, _), do: %{op: :agent, what: :login, for: rest}
 
   # One digit is a reason (extension numbers have two or more).
-  defp action("agent_pause", <<digit>>, _) do
-    case digit in ?1..?9 and Enum.at(QPBX.Core.agent_pause_reasons(), digit - ?1) do
+  defp action("agent_pause", <<digit>>, t) do
+    case digit in ?1..?9 and Enum.at(Cache.settings(t).pause_reasons, digit - ?1) do
       reason when is_binary(reason) -> %{op: :agent, what: {:pause, reason}, for: ""}
       _ -> Router.reject("UNALLOCATED_NUMBER")
     end

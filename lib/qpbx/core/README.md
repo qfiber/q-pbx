@@ -249,7 +249,7 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   per period, the open one is the status now): `list_agents/1`, `get_agent/2` (an agent's `id` is
   its extension's; `number`, `name`, `status`, `reason`, `since`, `queues`), `set_agent_status/4`
   (`status` available, paused or logged_out, `reason` with a pause: `agent_statuses/0`,
-  `agent_pause_reasons/0`; the same again changes nothing), `toggle_agent/4` (a phone's key:
+  the company's `pause_reasons` in its call settings; the same again changes nothing), `toggle_agent/4` (a phone's key:
   `:login` or `{:pause, reason}`). Audit `agent.status`; `ConfigChanged` kind `agents`;
   `AgentStatusChanged`. The snapshot's `agents_out`: the extensions not to offer calls, each with
   its status. The pauses within a range of time, by reason: `agent_pauses/2`. For the lamps:
@@ -310,7 +310,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
 - Call settings (tenant scope, `QPBX.Core.CallSettings`, #71, one row per tenant, defaults until
   saved): the times and tries of a company's calls that no object of its own holds (voicemail,
   wake-up calls, click-to-call, paging and intercom, the recording before connecting, menus,
-  conference PINs, queue waits, call-backs after an emergency call): `call_settings/1`,
+  conference PINs, queue waits, call-backs after an emergency call), its queue agents' `pause_reasons`
+  (9 at most; a period keeps the reason it had) and its limits on faxes by email: `call_settings/1`,
   `change_call_settings/2`, `save_call_settings/3` (within `CallSettings.range/1`). Audit
   `call_settings.update`; `ConfigChanged` kind `call_settings`; the snapshot carries them.
 - Feature codes (tenant scope, `QPBX.Core.FeatureCodes`, table `feature_codes` holding only a

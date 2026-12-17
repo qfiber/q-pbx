@@ -6,8 +6,7 @@ defmodule QPBX.Web.Api.AgentController do
   @status %{type: "string", enum: Core.agent_statuses()}
   @reason %{
     type: ["string", "null"],
-    enum: Core.agent_pause_reasons() ++ [nil],
-    description: "only with paused"
+    description: "only with paused: one of pause_reasons in /v1/call-settings"
   }
 
   @agent %{

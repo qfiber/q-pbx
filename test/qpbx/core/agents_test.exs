@@ -26,6 +26,15 @@ defmodule QPBX.Core.AgentsTest do
         |> select([p], {p.status, p.reason, is_nil(p.ended_at)})
       )
 
+  test "a pause's reason is one of the company's own; one taken off the list keeps its period",
+       c do
+    assert {:ok, _} = set(c, %{status: "paused", reason: "lunch"})
+    {:ok, _} = Core.save_call_settings(c.scope, %{pause_reasons: ["School run"]}, @actor)
+    assert %{reason: "lunch"} = Core.get_agent(c.scope, c.a)
+    assert {:error, %Ecto.Changeset{}} = set(c, %{status: "paused", reason: "break"})
+    assert {:ok, %{reason: "School run"}} = set(c, %{status: "paused", reason: "School run"})
+  end
+
   test "available until changed; each change a period, announced; the same status again nothing",
        c do
     assert [%{id: id, number: "101", status: "available", since: nil, queues: [%{name: "Sales"}]}] =

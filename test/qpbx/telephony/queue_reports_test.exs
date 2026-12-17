@@ -294,6 +294,12 @@ defmodule QPBX.Telephony.QueueReportsTest do
                c.conn |> export.("agents") |> response(200) |> String.split("\r\n")
 
       assert head =~ "paused_lunch_seconds"
+
+      # The company's list changed: its columns, and the reasons used in those days.
+      {:ok, _} = Core.save_call_settings(c.scope, %{pause_reasons: ["School run"]}, @actor)
+      [head | _] = c.conn |> export.("agents") |> response(200) |> String.split("\r\n")
+      assert head =~ "paused_School run_seconds" and head =~ "paused_lunch_seconds"
+      refute head =~ "paused_meeting_seconds"
       assert c.conn |> export.("x") |> response(404)
 
       {conn, _} = signed_in(build_conn(), user_fixture(c.tenant, "tenant_user"))

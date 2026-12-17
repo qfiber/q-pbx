@@ -127,7 +127,6 @@ defmodule QPBX.Core do
   defdelegate agent_lamps(tenant_id), to: QPBX.Core.Agents, as: :lamps
   defdelegate agent_tenant_ids(), to: QPBX.Core.Agents, as: :tenant_ids
   defdelegate agent_statuses(), to: QPBX.Core.AgentSession, as: :statuses
-  defdelegate agent_pause_reasons(), to: QPBX.Core.AgentSession, as: :reasons
 
   ## Paging groups (QPBX.Core.PagingGroups)
 

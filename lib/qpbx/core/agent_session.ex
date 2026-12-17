@@ -7,8 +7,6 @@ defmodule QPBX.Core.AgentSession do
   import Ecto.Changeset
 
   @statuses ~w(available paused logged_out)
-  # In the order phones pick them: the digit after the pause code (1 break, 2 lunch...).
-  @reasons ~w(break lunch meeting training other)
 
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :binary_id
@@ -22,16 +20,15 @@ defmodule QPBX.Core.AgentSession do
   end
 
   def statuses, do: @statuses
-  def reasons, do: @reasons
 
-  @doc "A status to begin: the reason only with `paused`."
-  def changeset(session, attrs) do
+  @doc "A status to begin: the reason, one of the company's `reasons`, only with `paused`."
+  def changeset(session, attrs, reasons) do
     cs =
       session
       |> cast(attrs, [:status, :reason])
       |> validate_required([:status])
       |> validate_inclusion(:status, @statuses)
-      |> validate_inclusion(:reason, @reasons)
+      |> validate_inclusion(:reason, reasons)
 
     if get_field(cs, :reason) && get_field(cs, :status) != "paused",
       do: add_error(cs, :reason, "is for a pause only"),

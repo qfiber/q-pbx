@@ -2,6 +2,15 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-17: Pause reasons are names in the company's call settings
+
+What: a company's pause reasons are an ordered list of names in its call settings; a pause stores
+the name. The five every company starts with stay the keys they were, translated by the portal.
+Why: reports, webhooks and past pauses keep working unchanged, and a pause of last month still says
+what it was for after the list changes.
+Rejected: a table of reasons with ids (renaming one would rewrite what old reports say, and it
+needs a page of its own for nine words).
+
 ## 2026-12-17: One call settings record per company; the wake-up snooze stays fixed
 
 What: the times and tries fixed in code (#71) are one row per company (`Core.CallSettings`), with

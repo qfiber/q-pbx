@@ -141,7 +141,8 @@ here in the same change.
 | A tool for AI agents (MCP) | a row in `QPBX.Web.Mcp.Tools`' list naming its `/v1` endpoint (read-only `GET`), or in `QPBX.Web.Mcp.Writes`' (a change: `:now` or `:approval`); a `/v1` request run inside the app for a key: `Mcp.Request.run/7` |
 | A report's range of days from its filters; a row per day or hour | `Telephony.ReportRange.parse/2`, `by/4` |
 | An email address; a short number (extension, group, parking); numbers within limits (`validate_ranges/2`) | `Core.Formats` |
-| In call control: a time or a number of tries a company may change | `Core.CallSettings` (a field with its default and range), read through `Telephony.Cache.settings/1` |
+| In call control: a time or a number of tries a company may change | `Core.CallSettings` (a field with its default and range), read through `Telephony.Cache.settings/1`; outside call control `Core.call_settings/1` |
+| A queue agent's status or pause reason in words | `Tenant.AgentStatus.label/2`, `reason_name/1` |
 | Audit entry by hand | `Core.Audit` |
 | Phone numbers: check, convert, classify | `Core.E164`, `Core.Numbers` |
 | Extension, group or room number free in the tenant; which numbers are taken | `Core.Dialable.free/4`, `used/2` |

@@ -1991,14 +1991,20 @@ Open work is tracked on GitHub: issues, milestones and the project board
   (`queue.callback_*`), and survive a restart. Known limit: an answering machine that picks up the
   call back is put through to the agent. Eight prompts in
   the system's voice, in English, Arabic and Hebrew (`qpbx-sounds` 2.1.0-3). Lab: `callback.py` 21/21 (English).
+- Pause reasons and fax by email limits (#71, second of three parts, 2026-12-17): the reasons a queue
+  agent can pause for are the company's own list (9 at most, the digit after the pause code picks
+  one), and how many faxes by email are taken in an hour from one sender (30) and one box (100) are
+  settings, both with the call settings. A pause keeps the reason it had when the list changes; the
+  report's CSV has a column for each reason in the list or used in its days. In the API an agent's
+  `reason` is now any of `pause_reasons`, no longer five fixed values. Next: the platform's own. Lab: `agents.py` 19/19, `queue-reports.py`
+  14/14, `fax-email.py` 19/19.
 - Call settings (#71, first of three parts, 2026-12-17): the times and tries of a company's calls
   that were fixed in code are settings, on one page (`/app/call-settings`) and in
   `/v1/call-settings`, today's values as defaults: voicemail (longest message, the silence that ends
   one, PIN tries), wake-up calls (tries, minutes between them, ringing), click-to-call, paging,
   intercom, the recording before connecting, a menu's wait for another digit, conference PIN tries, a
   queue's two waits, how long calls back after an emergency call reach who made it. Used by the next
-  call. Still fixed: the wake-up snooze of 10 minutes, which the recordings say. Next: pause reasons
-  and fax by email limits, then the platform's own. Lab: `call-settings.py` 8/8, and the checks of
+  call. Still fixed: the wake-up snooze of 10 minutes, which the recordings say. Lab: `call-settings.py` 8/8, and the checks of
   each feature again.
 - Planned (2026-12-17, #72): a check for operating system updates (daily by default), shown in the
   platform's admin pages and told to its admins: weekly, and at once for a security update.

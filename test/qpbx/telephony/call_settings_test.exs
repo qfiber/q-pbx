@@ -12,6 +12,7 @@ defmodule QPBX.Telephony.CallSettingsTest do
     Cache,
     ConferenceFlow,
     EmergencyCallbacks,
+    Features,
     IvrFlow,
     Paging,
     VoicemailFlow
@@ -22,6 +23,29 @@ defmodule QPBX.Telephony.CallSettingsTest do
   setup do
     t = tenant_fixture()
     %{t: t, scope: %Core.Scope{kind: :tenant, tenant_id: t.id}}
+  end
+
+  test "pause reasons: the company's own list, tidied, 9 at most, used by the pause code", c do
+    save = &Core.save_call_settings(c.scope, %{pause_reasons: &1}, @actor)
+    assert Cache.settings(c.t.id).pause_reasons == ~w(break lunch meeting training other)
+    assert {:ok, s} = save.(["  School   run ", "", "lunch"])
+    assert s.pause_reasons == ["School run", "lunch"]
+
+    t = %{call_settings: s, feature_codes: Core.feature_code_defaults()}
+    assert %{what: {:pause, "School run"}} = Features.plan("*461", t)
+    assert %{op: :reject} = Features.plan("*463", t)
+
+    for bad <- [
+          ["Tea", "tea"],
+          [String.duplicate("a", 41)],
+          ["a\0b"],
+          Enum.map(1..10, &"r#{&1}")
+        ] do
+      assert {:error, cs} = save.(bad)
+      assert %{pause_reasons: [_]} = errors_on(cs)
+    end
+
+    assert {:ok, %{pause_reasons: []}} = save.([])
   end
 
   defp arg(apps, app), do: Enum.find_value(apps, fn {a, arg} -> a == app && arg end)
@@ -43,7 +67,9 @@ defmodule QPBX.Telephony.CallSettingsTest do
       conference_pin_tries: 3,
       queue_retry_seconds: 3,
       queue_away_seconds: 30,
-      emergency_callback_minutes: 60
+      emergency_callback_minutes: 60,
+      fax_mail_sender_per_hour: 30,
+      fax_mail_box_per_hour: 100
     ]
 
     for {field, value} <- defaults do

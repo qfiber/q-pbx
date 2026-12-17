@@ -14,6 +14,9 @@ defmodule QPBX.Core.CallSettings do
   - `queue_retry_seconds`: before a caller no agent answered is offered again;
     `queue_away_seconds`: before an agent whose phone could not be reached is.
   - `emergency_callback_minutes`: how long calls back after an emergency call ring who made it.
+  - `pause_reasons`: what a queue agent's pause can be for, in the order phones pick them (the
+    digit after the pause code). The first five are keys the portal translates.
+  - `fax_mail_sender_per_hour`, `fax_mail_box_per_hour`: faxes taken by email in an hour.
   """
   use Ecto.Schema
   import Ecto.Changeset
@@ -36,8 +39,13 @@ defmodule QPBX.Core.CallSettings do
     conference_pin_tries: {1, 5},
     queue_retry_seconds: {1, 60},
     queue_away_seconds: {5, 600},
-    emergency_callback_minutes: {10, 1440}
+    emergency_callback_minutes: {10, 1440},
+    fax_mail_sender_per_hour: {1, 300},
+    fax_mail_box_per_hour: {1, 1000}
   ]
+
+  # One digit on a phone.
+  @most_reasons 9
 
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :binary_id
@@ -58,6 +66,9 @@ defmodule QPBX.Core.CallSettings do
     field :queue_retry_seconds, :integer, default: 3
     field :queue_away_seconds, :integer, default: 30
     field :emergency_callback_minutes, :integer, default: 60
+    field :fax_mail_sender_per_hour, :integer, default: 30
+    field :fax_mail_box_per_hour, :integer, default: 100
+    field :pause_reasons, {:array, :string}, default: ~w(break lunch meeting training other)
     timestamps(type: :utc_datetime)
   end
 
@@ -80,10 +91,34 @@ defmodule QPBX.Core.CallSettings do
     fields = Keyword.keys(@ranges)
 
     settings
-    |> cast(attrs, fields)
+    |> cast(attrs, [:pause_reasons | fields])
     |> validate_required(fields)
     |> Formats.validate_ranges(@ranges)
+    |> update_change(:pause_reasons, &tidy/1)
+    |> validate_length(:pause_reasons, max: @most_reasons)
+    |> validate_change(:pause_reasons, &pause_reasons/2)
     |> unique_constraint(:tenant_id)
+  end
+
+  # Null is none, as an empty list.
+  defp tidy(reasons) do
+    for r <- reasons || [],
+        r = r |> to_string() |> String.split() |> Enum.join(" "),
+        r != "",
+        do: r
+  end
+
+  defp pause_reasons(field, reasons) do
+    cond do
+      Enum.any?(reasons, &(String.length(&1) > 40 or not String.printable?(&1))) ->
+        [{field, {"at most %{max} characters each", max: 40}}]
+
+      Enum.uniq_by(reasons, &String.downcase/1) != reasons ->
+        [{field, "the same one twice"}]
+
+      true ->
+        []
+    end
   end
 
   @doc "Changes the given ones, audited; announces `ConfigChanged` (kind `call_settings`)."

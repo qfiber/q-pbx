@@ -1,8 +1,8 @@
 defmodule QPBX.Events.AgentStatusChanged do
   @moduledoc """
   A queue agent's status changed, for all its queues (`QPBX.Core.Agents`; webhook
-  `agent.status_changed`): `status` is `available`, `paused` (with a `reason`: break, lunch,
-  meeting, training, other, or nil) or `logged_out`. Version 1.
+  `agent.status_changed`): `status` is `available`, `paused` (with a `reason`, one of the
+  company's own, or nil) or `logged_out`. Version 1.
   """
   @enforce_keys [:tenant_id, :extension_id, :status, :at]
   defstruct version: 1,

@@ -140,6 +140,14 @@ defmodule QPBX.Fax.ByMailTest do
     assert {:error, "452" <> _} = take(c, %{message_id: "<2@acme.test>"}, to)
   end
 
+  test "the company's own limits; a message over one by itself is refused for good", c do
+    {:ok, _} = Core.save_call_settings(c.s, %{fax_mail_sender_per_hour: 1}, @actor)
+    other = "0529999999@fax.#{c.t.sip_domain}"
+    assert {:error, "550 5.7.1 Not faxed: more recipients" <> _} = take(c, %{}, [c.to, other])
+    assert :ok = take(c)
+    assert {:error, "452" <> _} = take(c, %{message_id: "<2@acme.test>"}, [other])
+  end
+
   test "allowed senders: addresses and domains, never a public mail service", c do
     save = &Core.update_fax_box(c.s, c.box, %{allowed_senders: &1}, @actor)
 

@@ -17,6 +17,8 @@ defmodule QPBX.Web.ErrorMessages do
       dgettext_noop("errors", "choose another class for these numbers instead"),
       dgettext_noop("errors", "a lowercase letter, then up to 29 letters and digits"),
       dgettext_noop("errors", "is in use"),
+      dgettext_noop("errors", "at most %{max} characters each"),
+      dgettext_noop("errors", "the same one twice"),
       dgettext_noop("errors", "is not a number that can be called"),
       dgettext_noop("errors", "is an emergency number"),
       dgettext_noop("errors", "is set by the platform"),

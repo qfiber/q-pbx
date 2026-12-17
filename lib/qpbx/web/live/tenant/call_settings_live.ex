@@ -1,11 +1,12 @@
 defmodule QPBX.Web.Tenant.CallSettingsLive do
   @moduledoc """
   Tenant admin: how the company's calls behave (`/app/call-settings`, #71): the times and tries
-  of `QPBX.Core.CallSettings`. Until saved, its defaults.
+  of `QPBX.Core.CallSettings`, the queue agents' pause reasons and the limits on faxes by email. Until saved, its defaults.
   """
   use QPBX.Web, :live_view
   alias QPBX.Core
   alias QPBX.Core.CallSettings
+  alias QPBX.Web.Tenant.AgentStatus
 
   @impl true
   def mount(_params, _session, socket) do
@@ -23,12 +24,12 @@ defmodule QPBX.Web.Tenant.CallSettingsLive do
 
   @impl true
   def handle_event("validate", %{"call_settings" => attrs}, socket),
-    do: invalid(socket, Core.change_call_settings(socket.assigns.settings, attrs))
+    do: invalid(socket, Core.change_call_settings(socket.assigns.settings, reasons(attrs)))
 
   def handle_event("save", %{"call_settings" => attrs}, socket) do
     %{current_scope: scope, current_account: actor} = socket.assigns
 
-    case Core.save_call_settings(scope, attrs, actor) do
+    case Core.save_call_settings(scope, reasons(attrs), actor) do
       {:ok, settings} ->
         {:noreply,
          socket
@@ -38,6 +39,17 @@ defmodule QPBX.Web.Tenant.CallSettingsLive do
       {:error, cs} ->
         invalid(socket, cs)
     end
+  end
+
+  # One per line; the reasons shown translated are saved as their keys.
+  defp reasons(attrs) do
+    keys = Map.new(%CallSettings{}.pause_reasons, &{AgentStatus.reason_name(&1), &1})
+
+    Map.replace_lazy(attrs, "pause_reasons", fn text ->
+      for line <- String.split(text, "\n"),
+          line = String.trim(line),
+          do: Map.get(keys, line, line)
+    end)
   end
 
   # The sections of the page: title, icon, hint and their fields, in order.
@@ -66,7 +78,11 @@ defmodule QPBX.Web.Tenant.CallSettingsLive do
        queue_away_seconds: gettext("Before an agent whose phone was offline is tried (seconds)")},
       {gettext("After an emergency call"), "hero-shield-exclamation",
        gettext("Calls back to the number shown ring the phone that called for help first."),
-       emergency_callback_minutes: gettext("For (minutes)")}
+       emergency_callback_minutes: gettext("For (minutes)")},
+      {gettext("Faxes by email"), "hero-envelope",
+       gettext("Past a limit, the sender's mail server is asked to try again later."),
+       fax_mail_sender_per_hour: gettext("Most in an hour from one sender"),
+       fax_mail_box_per_hour: gettext("Most in an hour from one fax box")}
     ]
   end
 
@@ -97,6 +113,28 @@ defmodule QPBX.Web.Tenant.CallSettingsLive do
                 label={label}
               />
             </div>
+          </.section>
+          <.section
+            title={gettext("Pause reasons")}
+            icon="hero-pause-circle"
+            hint={
+              gettext(
+                "What queue agents can pause for, one per line, 9 at most. On a phone, the digit after the pause code picks one: 1 is the first."
+              )
+            }
+          >
+            <.input
+              type="textarea"
+              name="call_settings[pause_reasons]"
+              id="call_settings_pause_reasons"
+              value={
+                Enum.map_join(@form[:pause_reasons].value || [], "\n", &AgentStatus.reason_name/1)
+              }
+              rows="6"
+              dir="auto"
+              label={gettext("Reasons")}
+              errors={Enum.map(@form[:pause_reasons].errors, &translate_error/1)}
+            />
           </.section>
         </div>
         <.form_actions>

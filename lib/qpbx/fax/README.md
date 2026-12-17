@@ -38,8 +38,9 @@ arrives.
   sender is proven (`QPBX.Fax.MailCheck`: SPF or DKIM for From's domain; with DKIM alone, only for
   the addresses its signed To and Cc name, within five days of its Date) and is on a fax box's
   `allowed_senders` (the box naming the exact address wins, then the first by name that has the
-  domain), with one PDF or TIFF, or up to 20 images; at most 20 recipients, 10 MB, 30 faxes an
-  hour per sender and 100 per box. Then `submit/4`, the report to the sender. The same message
+  domain), with one PDF or TIFF, or up to 20 images; at most 20 recipients, 10 MB, and
+  the company's faxes an hour per sender and per box (its call settings, 30 and 100 until
+  changed; a message with more recipients than that is refused for good). Then `submit/4`, the report to the sender. The same message
   again (its sender and Message-ID, `message_key`) is not a second fax. Refusals are SMTP replies
   the sender's server shows them: 5xx for good, 4xx to try again later.
 - `list/4` filters: `box`, `status`, `after` and `before` (`DateTime`s; the combined calls and

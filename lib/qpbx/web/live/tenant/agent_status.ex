@@ -11,7 +11,13 @@ defmodule QPBX.Web.Tenant.AgentStatus do
 
   @impl true
   def update(assigns, socket),
-    do: {:ok, socket |> assign_new(:own, fn -> nil end) |> assign(assigns) |> load()}
+    do:
+      {:ok,
+       socket
+       |> assign_new(:own, fn -> nil end)
+       |> assign(assigns)
+       |> assign_new(:reasons, fn %{scope: scope} -> Core.call_settings(scope).pause_reasons end)
+       |> load()}
 
   defp load(%{assigns: %{own: nil}} = socket), do: socket
 
@@ -49,9 +55,10 @@ defmodule QPBX.Web.Tenant.AgentStatus do
     {:noreply, load(socket)}
   end
 
-  defp choices do
+  # The agent's reason now stays a choice when the company's list no longer has it.
+  defp choices(reasons, now) do
     [{gettext("Available"), "available"}, {gettext("Paused"), "paused"}] ++
-      for(r <- Core.agent_pause_reasons(), do: {label("paused", r), "paused:#{r}"}) ++
+      for(r <- Enum.uniq(reasons ++ List.wrap(now)), do: {label("paused", r), "paused:#{r}"}) ++
       [{gettext("Logged out"), "logged_out"}]
   end
 
@@ -62,11 +69,15 @@ defmodule QPBX.Web.Tenant.AgentStatus do
   def label("available", _), do: gettext("Available")
   def label("logged_out", _), do: gettext("Logged out")
   def label("paused", nil), do: gettext("Paused")
-  def label("paused", "break"), do: gettext("Paused: break")
-  def label("paused", "lunch"), do: gettext("Paused: lunch")
-  def label("paused", "meeting"), do: gettext("Paused: meeting")
-  def label("paused", "training"), do: gettext("Paused: training")
-  def label("paused", "other"), do: gettext("Paused: other")
+  def label("paused", reason), do: gettext("Paused: %{reason}", reason: reason_name(reason))
+
+  @doc "A pause reason in words: the ones every company starts with are keys, its own are as typed."
+  def reason_name("break"), do: gettext("break")
+  def reason_name("lunch"), do: gettext("lunch")
+  def reason_name("meeting"), do: gettext("meeting")
+  def reason_name("training"), do: gettext("training")
+  def reason_name("other"), do: gettext("other")
+  def reason_name(reason), do: reason
 
   # What the agent does now (a queue's live state), else its status.
   defp state_label("ringing", _), do: gettext("Ringing")
@@ -125,7 +136,7 @@ defmodule QPBX.Web.Tenant.AgentStatus do
                 class="select select-sm"
                 aria-label={gettext("Status of %{name}", name: a.name)}
               >
-                {Phoenix.HTML.Form.options_for_select(choices(), value(a))}
+                {Phoenix.HTML.Form.options_for_select(choices(@reasons, a.reason), value(a))}
               </select>
             </form>
           </li>

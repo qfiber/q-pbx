@@ -6,11 +6,20 @@ defmodule QPBX.Web.Tenant.FeatureCodesLive do
   """
   use QPBX.Web, :live_view
   alias QPBX.Core
+  alias QPBX.Web.Tenant.AgentStatus
 
   @impl true
   def mount(_params, _session, socket) do
     codes = Core.feature_codes(socket.assigns.current_scope)
-    {:ok, assign(socket, page_title: gettext("Feature codes"), codes: codes, errors: %{})}
+    reasons = Core.call_settings(socket.assigns.current_scope).pause_reasons
+
+    {:ok,
+     assign(socket,
+       page_title: gettext("Feature codes"),
+       codes: codes,
+       reasons: reasons,
+       errors: %{}
+     )}
   end
 
   @impl true
@@ -62,10 +71,7 @@ defmodule QPBX.Web.Tenant.FeatureCodesLive do
   def label("agent_login"), do: gettext("Queue agent: log in or out")
 
   def label("agent_pause"),
-    do:
-      gettext(
-        "Queue agent: pause or go on; a digit after it gives the reason (1 break, 2 lunch, 3 meeting, 4 training, 5 other)"
-      )
+    do: gettext("Queue agent: pause or go on; a digit after it gives the reason")
 
   def label("intercom"),
     do: gettext("Intercom, then an extension: its phone answers by itself, both ways")
@@ -113,6 +119,11 @@ defmodule QPBX.Web.Tenant.FeatureCodesLive do
               <div :for={n <- names} class="flex flex-wrap items-center justify-between gap-3 py-2">
                 <div class="min-w-0">
                   <p class="text-sm">{label(n)}</p>
+                  <p :if={n == "agent_pause" and @reasons != []} class="text-xs text-muted">
+                    <span :for={{r, i} <- Enum.with_index(@reasons, 1)} class="inline-block me-3">
+                      {i} <bdi>{AgentStatus.reason_name(r)}</bdi>
+                    </span>
+                  </p>
                   <p :if={@errors[n]} class="text-error text-sm">
                     {translate_error(@errors[n])}
                   </p>

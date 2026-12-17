@@ -9,7 +9,19 @@ defmodule QPBX.Core.Agents do
   already has changes nothing.
   """
   import Ecto.Query
-  alias QPBX.Core.{AgentSession, Audit, Changes, Extension, FeatureCodes, Queue, Scope, Tenant}
+
+  alias QPBX.Core.{
+    AgentSession,
+    Audit,
+    CallSettings,
+    Changes,
+    Extension,
+    FeatureCodes,
+    Queue,
+    Scope,
+    Tenant
+  }
+
   alias QPBX.Events.AgentStatusChanged
   alias QPBX.Repo
 
@@ -32,7 +44,7 @@ defmodule QPBX.Core.Agents do
   @spec get(Scope.t(), String.t() | nil) :: agent | nil
   def get(%Scope{} = scope, ext_id), do: scope |> list() |> Enum.find(&(&1.id == ext_id))
 
-  @doc "Sets an agent's status (`attrs`: `status`, and `reason` with a pause)."
+  @doc "Sets an agent's status (`attrs`: `status`, and with a pause `reason`, one of the company's)."
   @spec set_status(Scope.t(), String.t(), map, Audit.actor()) ::
           {:ok, agent} | {:error, :not_found | Ecto.Changeset.t()}
   def set_status(scope, ext_id, attrs, actor), do: change(scope, ext_id, fn _ -> attrs end, actor)
@@ -68,7 +80,8 @@ defmodule QPBX.Core.Agents do
                ),
              %{} = agent <- Enum.find(agents(tid), &(&1.id == id)),
              %{} = attrs <- attrs_for.(agent),
-             cs = AgentSession.changeset(%AgentSession{tenant_id: tid, extension_id: id}, attrs),
+             session = %AgentSession{tenant_id: tid, extension_id: id},
+             cs = AgentSession.changeset(session, attrs, CallSettings.of(tid).pause_reasons),
              {:ok, new} <- Ecto.Changeset.apply_action(cs, :insert) do
           begin(agent, ext, new, actor)
         else

@@ -7,7 +7,7 @@ only while this runs), and the fax peer the faxes go to. A signed and an SPF-pro
 faxes and their sender gets the report; a forged sender, a signed message sent on to another
 number, someone not allowed, an unknown organization, a relay attempt, a Word file and a message
 too large are refused while the mail server is connected. With the app stopped it is told to try
-again later.
+again later, as it is past the company's own limit for a sender (#71).
 
 usage: fax-email.py <vm-ip> <backup-vm-ip>   (about 3 minutes)
 """
@@ -159,6 +159,16 @@ IO.puts("JSON" <> Jason.encode!(QPBX.Repo.query!("select kind, count from alerts
     time.sleep(4)
     reports = lab.run(MX, f"grep -h ^X-Rcpt-To {MAILDIR}/* 2>/dev/null").stdout
     check("each sender got the report by email", "dana@signed.faxmail.test" in reports and "any.one@spf.faxmail.test" in reports, reports)
+
+    def limit(n):
+        lab.app(SSH, f'''
+t = QPBX.Core.list_tenants() |> Enum.find(&(&1.slug == "{SLUG}"))
+{{:ok, _}} = QPBX.Core.save_call_settings(%QPBX.Core.Scope{{kind: :tenant, tenant_id: t.id}}, %{{fax_mail_sender_per_hour: {n}}}, {{:system, "lab"}})
+IO.puts("JSON1")''')
+    limit(1)
+    a = send("+97239990001" + FAX, sign="signed.faxmail.test")
+    check("past the company's own limit for a sender, the mail server is told to try later", a[0] == 452, a)
+    limit(30)
 
     lab.run(SSH, "sudo systemctl stop qpbx")
     a = send("+97239990001" + FAX, sign="signed.faxmail.test")

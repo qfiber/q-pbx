@@ -6,7 +6,8 @@ idle, 102 first). 102 watches its own lamps, `*45102` (logged in) and `*46102` (
 for lunch with `*462`: its pause lamp lights and a caller reaches 103 while 102 stays silent. It
 goes on with `*46102` (what its lamp key dials): the lamp goes off and the next caller rings 102.
 It logs out with `*45` and is skipped again, pausing is refused meanwhile, and it logs back in.
-103 cannot change 102. The lamps light again after Kamailio restarts. Each change is a period in
+103 cannot change 102. The company's own pause reasons (#71) are the digits after `*46` from the
+next call. The lamps light again after Kamailio restarts. Each change is a period in
 `agent_sessions`.
 
 usage: agents.py <vm-ip>
@@ -138,6 +139,17 @@ try:
     got = periods("102")
     check("every change is a period, the last one open",
           got == [["paused", "lunch", False], ["available", None, False], ["logged_out", None, False], ["available", None, True]], got)
+
+    app(f"""s = %QPBX.Core.Scope{{kind: :tenant, tenant_id: "{S["tenant"]}"}}
+{{:ok, _}} = QPBX.Core.save_call_settings(s, %{{pause_reasons: ["School run"]}}, {{:system, "lab"}})
+IO.puts("JSON1")""")
+    time.sleep(1)
+    r = dial("p102", "*461")
+    got = periods("102")[-1]
+    check("the company's own reasons: *461 is its first one", r == "200" and got == ["paused", "School run", True], (r, got))
+    r = dial("p102", "*462")
+    check("…and *462, no longer one, changes nothing", r != "200" and periods("102")[-1] == got, r)
+    dial("p102", "*461")
 
     lab.run(SSH, "sudo systemctl restart kamailio")
     time.sleep(3)
