@@ -27,7 +27,14 @@ Everything runs natively under systemd; there is no Docker on the server.
   (`pbx.example.com`) may point elsewhere, such as a website.
 
   If your DNS provider has no wildcard records, create one A record for each of these names
-  instead: the installer stops when the portal's, the `sip` or the `provisioning` one is missing.
+  instead. The installer lists these three and which are missing, and stops until they are there:
+
+  | Type | Name | Value |
+  | --- | --- | --- |
+  | A | `portal.pbx.example.com` (or the portal name you choose) | the server's public IP address |
+  | A | `sip.pbx.example.com` | the same |
+  | A | `provisioning.pbx.example.com` | the same |
+
   After that, **every new organization needs its own record before you create it** (and
   `fax.<organization>.pbx.example.com` to send faxes by email): without it its phones cannot
   connect and it gets no certificate.

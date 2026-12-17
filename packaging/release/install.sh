@@ -239,20 +239,35 @@ mine=$(ip -o addr show scope global | awk '{sub("/.*","",$4); print $4}')
 domain=${A[QPBX_DOMAIN]}
 portal=${A[QPBX_PORTAL_HOST]}
 sip=${A[QPBX_SIP_HOST]}
-# The certificate names them all. Companies' own names: below, a warning only.
+# The certificate names them all. Companies' own names cannot be known yet: a warning only.
+missing=()
+echo "  DNS names this server needs:"
 for name in "$portal" "$sip" "provisioning.$domain"; do
-  ips=$(dig +short A "$name" | grep -E '^[0-9.]+$' || true)
+  ips=$(dig +short A "$name" | grep -E '^[0-9.]+$' | paste -sd ' ' || true)
   if [[ -z $ips ]]; then
-    [[ ${A[QPBX_CERT_MODE]} == selfsigned ]] && { warn "$name does not resolve (fine for a test install)"; continue; }
-    die "$name does not resolve: point *.$domain at this server, or without a wildcard record each of $portal, $sip and provisioning.$domain"
-  fi
-  if ! grep -qxF -f <(echo "$ips") <(echo "$mine"); then
-    # shellcheck disable=SC2086,SC2116 # echo folds the lists onto one line
-    warn "$name points at $(echo $ips) and this server has $(echo $mine): fine behind NAT, wrong otherwise"
+    printf '    \033[31mMISSING\033[0m  %s\n' "$name"
+    missing+=("$name")
+  elif ! grep -qxF -f <(tr ' ' '\n' <<< "$ips") <(echo "$mine"); then
+    printf '    \033[33mCHECK\033[0m    %s points at %s, this server has %s: fine behind NAT, wrong otherwise\n' \
+      "$name" "$ips" "$(paste -sd ' ' <<< "$mine")"
+  else
+    printf '    \033[32mOK\033[0m       %s  %s\n' "$name" "$ips"
   fi
 done
 if [[ -z $(dig +short A "check-$RANDOM.$domain") ]]; then
-  warn "there is no DNS record for *.$domain: add one for each company before you create it (<company>.$domain), or its phones cannot connect"
+  warn "there is no wildcard DNS record (*.$domain). Best: add one, an A record to this server; it covers every name."
+  echo "  If your DNS provider has none, add an A record to this server for each name by hand:"
+  echo "    now:                              the names above"
+  echo "    before you create each company:   <company>.$domain"
+  echo "    if it takes faxes by email:       fax.<company>.$domain"
+  echo "  Without its record a company's phones cannot connect (and with per_host certificates it gets none)."
+fi
+if [[ ${#missing[@]} -gt 0 ]]; then
+  if [[ ${A[QPBX_CERT_MODE]} == selfsigned ]]; then
+    warn "missing in DNS: ${missing[*]} (fine for a test install)"
+  else
+    die "missing in DNS: ${missing[*]}. Add them, then run the installer again (your answers are kept)"
+  fi
 fi
 # The base domain itself: on this server, or a website elsewhere (then the certificate leaves it out).
 bare_here=0

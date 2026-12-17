@@ -2046,7 +2046,8 @@ Open work is tracked on GitHub: issues, milestones and the project board
   Kamailio crash, checks the operating system updates of all four servers, and its simulated phone
   no longer misses the call when a keep-alive ping comes first.
 - The installer goes on without a wildcard DNS record (2026-12-17), for providers that have none:
-  it wants the portal's, the SIP and the `provisioning` name, and warns that each company needs its own.
+  it lists the portal's, the SIP and the `provisioning` name with which are missing (and stops then),
+  and warns that each company needs its own record.
 - Fixed (2026-12-17, seen in production): a ban's reload of Kamailio's allow lists seconds before
   the minute's own made that one fail, logged as an error about once an hour. It is tried again.
 - Fixed (2026-12-16): removing the last open hours of a time condition, or the last key of an IVR
