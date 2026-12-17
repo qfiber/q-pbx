@@ -2,7 +2,7 @@ defmodule QPBX.Integrations.Webhooks.Worker do
   @moduledoc """
   Oban worker (queue `webhooks`): one attempt at a delivery. A 2xx answer delivers it; anything
   else is retried with growing pauses (30 s, 1, 2, 4 ... minutes, at most 6 hours apart) until
-  24 hours have passed, then the delivery is dead and `WebhookDeadLettered` is published.
+  24 hours (`webhook_retry_hours` of the platform's limits) have passed, then the delivery is dead and `WebhookDeadLettered` is published.
   Each attempt is signed afresh (its own timestamp) and logged on the delivery.
   """
   use Oban.Worker, queue: :webhooks, max_attempts: 20
@@ -14,11 +14,16 @@ defmodule QPBX.Integrations.Webhooks.Worker do
   alias QPBX.Integrations.Webhooks.{Delivery, Endpoint, Signature}
   alias QPBX.Repo
 
-  @give_up_after 24 * 3600
   @keep_response 2_000
 
   @doc "Seconds before attempt `n + 1` after attempt `n` failed."
   def pause(n), do: min(30 * Integer.pow(2, n - 1), 6 * 3600)
+
+  @doc "Whether a delivery first due at `since` gets no try after attempt `n`."
+  def give_up?(since, n) do
+    DateTime.diff(DateTime.utc_now(), since) + pause(n) >
+      QPBX.Core.platform_limits().webhook_retry_hours * 3600
+  end
 
   @impl Oban.Worker
   def backoff(%Oban.Job{attempt: n}), do: pause(n)
@@ -55,8 +60,7 @@ defmodule QPBX.Integrations.Webhooks.Worker do
         :ok
 
       _ ->
-        if n >= max or
-             DateTime.diff(DateTime.utc_now(), d.inserted_at) + pause(n) > @give_up_after do
+        if n >= max or give_up?(d.inserted_at, n) do
           save(d, "dead", log, nil)
 
           Events.publish(%WebhookDeadLettered{

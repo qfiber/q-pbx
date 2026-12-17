@@ -27,6 +27,7 @@ defmodule QPBX.Fax.MailGuard do
       field :replies_per_day, :integer
       field :refusals_per_hour, :integer
       field :block_minutes, :integer
+      field :message_mb, :integer
       timestamps(type: :utc_datetime)
     end
 
@@ -34,7 +35,9 @@ defmodule QPBX.Fax.MailGuard do
     @ranges [
       replies_per_day: {0, 100},
       refusals_per_hour: {0, 1000},
-      block_minutes: {5, 43_200}
+      block_minutes: {5, 43_200},
+      # Postfix takes what the most becomes in an email (roles/fax_mail).
+      message_mb: {1, 25}
     ]
 
     @doc "The least and most a setting may be."
@@ -89,6 +92,9 @@ defmodule QPBX.Fax.MailGuard do
 
     sent < settings().replies_per_day
   end
+
+  @doc "The largest message, in bytes: the documents as they grow in an email (base64)."
+  def max_message, do: settings().message_mb * 1_400_000
 
   @doc "A message from `ip` became faxes."
   def taken(ip), do: note(ip, "taken")

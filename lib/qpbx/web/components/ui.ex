@@ -207,6 +207,30 @@ defmodule QPBX.Web.UI do
     """
   end
 
+  attr :form, Phoenix.HTML.Form, required: true
+  attr :sections, :list, required: true, doc: "`{title, icon, hint, [field: label]}` each"
+  attr :range, :any, required: true, doc: "a field's `{least, most}`"
+  slot :inner_block, doc: "sections of another kind, after them"
+
+  @doc "A settings form's sections of numbers within limits."
+  def range_sections(assigns) do
+    ~H"""
+    <div class="divide-y divide-base-300">
+      <.section :for={{title, icon, hint, fields} <- @sections} title={title} icon={icon} hint={hint}>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-4 items-end">
+          <.range_input
+            :for={{field, label} <- fields}
+            field={@form[field]}
+            range={@range.(field)}
+            label={label}
+          />
+        </div>
+      </.section>
+      {render_slot(@inner_block)}
+    </div>
+    """
+  end
+
   slot :inner_block, required: true
 
   @doc "The bar under a form's sections: its buttons."

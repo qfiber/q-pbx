@@ -127,6 +127,7 @@ defmodule QPBX.Web.AuditTable do
   defp what("edge.office_ip_alert"),
     do: gettext("was warned about failed logins from the office address")
 
+  defp what("platform_limits.update"), do: gettext("changed the platform's limits")
   defp what("fax_mail_settings.update"), do: gettext("changed the limits on faxes by email")
   defp what("edge_settings.update"), do: gettext("changed the SIP protection settings")
   defp what("emergency_route.create"), do: gettext("added the emergency number")

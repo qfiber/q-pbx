@@ -13,8 +13,6 @@ defmodule QPBX.Telephony.Voicemail do
   alias QPBX.Events.{VoicemailChanged, VoicemailReceived}
   alias QPBX.Telephony.Voicemail.{Greeting, Mailbox, Message}
 
-  @max_greeting_bytes 5_000_000
-
   ## Tenant admins (portal)
 
   def mailbox(%Scope{kind: :tenant, tenant_id: tid} = scope, ext_id) do
@@ -142,11 +140,11 @@ defmodule QPBX.Telephony.Voicemail do
     end)
   end
 
-  @doc "Stores an uploaded greeting (MP3 or WAV, up to 5 MB) for a mailbox that exists."
+  @doc "Stores an uploaded greeting (MP3 or WAV, up to the platform's `audio_upload_mb`) for a mailbox that exists."
   def put_greeting(%Scope{kind: :tenant} = scope, ext_id, kind, audio, actor)
       when is_binary(audio) do
     with true <- kind in Greeting.kinds() || {:error, :bad_kind},
-         true <- byte_size(audio) <= @max_greeting_bytes || {:error, :too_large},
+         true <- byte_size(audio) <= QPBX.Core.max_upload(:audio) || {:error, :too_large},
          format when is_binary(format) <- audio_format(audio) || {:error, :not_audio},
          %Mailbox{id: mid} when not is_nil(mid) <- mailbox(scope, ext_id) do
       replace_greeting(scope, mid, ext_id, kind, audio, format, actor)

@@ -265,12 +265,12 @@ oldest first, inside a transaction), `usage_daily/2`, `cdr_directions/0`; voicem
 `save_mailbox/4`, `delete_mailbox/3` (rows and files; call it before deleting the extension),
 `list_voicemails/2` (`{message, extension_id}`), `voicemail_audio/3`, `save_voicemail/4`,
 `delete_voicemail/4` (a last `ext_id` limits each to one extension's mailbox: a tenant user's own), `greetings/2`, `greeting_kinds/0`, `put_greeting/5` (MP3 or WAV by
-content, up to 5 MB), `delete_greeting/4`; `voicemail_counts/1` (`%{extension_id => {new,
+content, up to the platform's `audio_upload_mb`, 5 MB), `delete_greeting/4`; `voicemail_counts/1` (`%{extension_id => {new,
 saved}}`, for the voicemail lights); the prompt library (`Prompts`, `Prompt`):
 `delete_tenant/2` (`TenantRemoval`: the tenant's stored files, prompts, voicemail messages and
 greetings, recordings and faxes, collected first, the tenant deleted through Core, then the
 files; `{:ok, tenant, %{files: removed}}`; a plain hold-music copy in the temp folder stays until
-a reboot); `list_prompts/1`, `upload_prompt/4` (WAV or MP3 as uploaded, up to 5 MB, encrypted, names
+a reboot); `list_prompts/1`, `upload_prompt/4` (WAV or MP3 as uploaded, the same size, encrypted, names
 unique per tenant), `delete_prompt/3`, `prompt_audio/2`, `system_prompts/0` (a curated list of
 the installed prompts, by the English one's path; the full set also holds joke prompts, so only
 these are offered), `system_prompt?/1`, `system_prompt_file/2` (its file in the company's
@@ -312,7 +312,7 @@ carrier failover does not count twice.
 when a carrier call's bridge ends; day and month in the tenant's time zone.
 
 **Velocity (`Fraud`):** attempts to `risky` classes per tenant in memory: more than
-`international_spike_calls` in 10 minutes, or one in the tenant's quiet hours, raises
+`international_spike_calls` in `spike_minutes` (10), or one in the tenant's quiet hours, raises
 `FraudAlert` (audited, once per hour per rule) and, as the settings say, blocks the tenant's
 calls to those classes for `block_hours` (`fraud_blocks`). Lifting a block also
 clears the attempts that caused it. Settings and blocks: Platform > Fraud protection.

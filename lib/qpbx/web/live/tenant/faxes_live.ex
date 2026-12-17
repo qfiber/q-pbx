@@ -22,7 +22,7 @@ defmodule QPBX.Web.Tenant.FaxesLive do
      |> allow_upload(:document,
        accept: ~w(.pdf .tif .tiff .jpg .jpeg .png),
        max_entries: 20,
-       max_file_size: 20_000_000
+       max_file_size: Core.max_upload(:fax)
      )
      |> assign(
        sending: false,
@@ -115,7 +115,9 @@ defmodule QPBX.Web.Tenant.FaxesLive do
         "Send one PDF or TIFF document, or up to 20 JPEG or PNG images (a page each), that can be read."
       )
 
-  defp refusal(:too_large), do: gettext("The document is larger than 20 MB.")
+  defp refusal(:too_large),
+    do: gettext("The document is larger than %{mb} MB.", mb: Core.platform_limits().fax_upload_mb)
+
   defp refusal(:no_fax), do: gettext("Your plan does not include fax.")
   defp refusal(_), do: gettext("The fax could not be queued.")
 
@@ -209,7 +211,9 @@ defmodule QPBX.Web.Tenant.FaxesLive do
         </div>
         <div>
           <span class="block mb-1 text-sm text-muted">
-            {gettext("Document (PDF or TIFF), or images (JPEG or PNG, a page each); up to 20 MB")}
+            {gettext("Document (PDF or TIFF), or images (JPEG or PNG, a page each); up to %{mb} MB",
+              mb: div(@uploads.document.max_file_size, 1_000_000)
+            )}
           </span>
           <.live_file_input upload={@uploads.document} class="file-input w-full" />
           <p :for={e <- @uploads.document.entries} class="text-xs text-muted mt-1">{e.client_name}</p>

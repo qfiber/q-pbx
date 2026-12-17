@@ -220,6 +220,9 @@ UDP ones (TCP and TLS phones read as offline until they reconnect on their own, 
   (`lab/done-when/phase2-protect.py`).
 - Reloads are rate-limited by Kamailio (one per 5 s per module); failures are retried 5
   times, 5 s apart.
+- How long phones may stay registered (`registration_min_seconds`, `registration_max_seconds` in the
+  settings): Kamailio's own `registrar` settings, changed while it runs (`reload_settings/0`:
+  `cfg.seti`, module `cfg_rpc`) and set again when it starts (`event_route[core:worker-one-init]`).
 - Trunk host names are resolved at reload and every 10 minutes; an address that does not
   resolve is skipped (the rest of the trunk still loads).
 - Registration passwords leave the app only over the JSON-RPC socket (localhost; in a cell the

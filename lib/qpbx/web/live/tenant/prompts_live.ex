@@ -1,6 +1,6 @@
 defmodule QPBX.Web.Tenant.PromptsLive do
   @moduledoc """
-  Tenant admin: the prompt library. Recordings uploaded here (WAV or MP3, up to 5 MB) are
+  Tenant admin: the prompt library. Recordings uploaded here (WAV or MP3, up to 5 MB by default) are
   played by IVRs, ring groups and the like; the system prompts listed beside them can be used
   the same way. Each can be listened to on the page.
   """
@@ -12,7 +12,11 @@ defmodule QPBX.Web.Tenant.PromptsLive do
     {:ok,
      socket
      |> assign(page_title: gettext("Prompts"), name: "")
-     |> allow_upload(:audio, accept: ~w(.mp3 .wav), max_entries: 1, max_file_size: 5_000_000)
+     |> allow_upload(:audio,
+       accept: ~w(.mp3 .wav),
+       max_entries: 1,
+       max_file_size: QPBX.Core.max_upload(:audio)
+     )
      |> load()}
   end
 
@@ -69,7 +73,7 @@ defmodule QPBX.Web.Tenant.PromptsLive do
   end
 
   defp error_text({:error, :not_audio}), do: gettext("That file is not WAV or MP3 audio.")
-  defp error_text({:error, :too_large}), do: gettext("The file is larger than 5 MB.")
+  defp error_text({:error, :too_large}), do: too_large()
 
   defp error_text({:error, %Ecto.Changeset{errors: errors}}) do
     if Keyword.has_key?(errors, :name),
@@ -146,7 +150,11 @@ defmodule QPBX.Web.Tenant.PromptsLive do
         <.section
           title={gettext("Upload a recording")}
           icon="hero-arrow-up-tray"
-          hint={gettext("WAV or MP3, up to 5 MB. Short and clear works best for callers.")}
+          hint={
+            gettext("WAV or MP3, up to %{mb} MB. Short and clear works best for callers.",
+              mb: div(@uploads.audio.max_file_size, 1_000_000)
+            )
+          }
         >
           <div class="grid sm:grid-cols-2 gap-x-4 items-end">
             <.input
@@ -227,7 +235,7 @@ defmodule QPBX.Web.Tenant.PromptsLive do
   def system_label(:sorry), do: gettext("I'm sorry")
   def system_label(:goodbye), do: gettext("Goodbye")
 
-  defp upload_error(:too_large), do: gettext("The file is larger than 5 MB.")
+  defp upload_error(:too_large), do: too_large()
   defp upload_error(:not_accepted), do: gettext("Only MP3 or WAV files.")
   defp upload_error(_), do: gettext("The file could not be uploaded.")
 end

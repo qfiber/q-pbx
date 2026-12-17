@@ -1,0 +1,88 @@
+defmodule QPBX.Web.Platform.LimitsLive do
+  @moduledoc """
+  Platform admin: the platform's limits (`/platform/limits`, `QPBX.Core.PlatformLimits`, #71):
+  sign-in and sessions, when alerts are raised and told, the API and webhooks, upload sizes.
+  """
+  use QPBX.Web, :live_view
+  alias QPBX.Core
+  alias QPBX.Core.PlatformLimits
+
+  @impl true
+  def mount(_params, _session, socket),
+    do: {:ok, socket |> assign(page_title: gettext("Limits")) |> load(Core.platform_limits())}
+
+  defp load(socket, limits),
+    do: assign(socket, limits: limits, form: to_form(Core.change_platform_limits(limits)))
+
+  defp invalid(socket, cs),
+    do: {:noreply, assign(socket, form: to_form(Map.put(cs, :action, :validate)))}
+
+  @impl true
+  def handle_event("validate", %{"platform_limits" => attrs}, socket),
+    do: invalid(socket, Core.change_platform_limits(socket.assigns.limits, attrs))
+
+  def handle_event("save", %{"platform_limits" => attrs}, socket) do
+    case Core.update_platform_limits(attrs, socket.assigns.current_account) do
+      {:ok, limits} ->
+        {:noreply, socket |> put_flash(:info, gettext("Saved.")) |> load(limits)}
+
+      {:error, cs} ->
+        invalid(socket, cs)
+    end
+  end
+
+  # The sections of the page: title, icon, hint and their fields, in order.
+  defp sections do
+    [
+      {gettext("Sign-in"), "hero-lock-closed",
+       gettext("Failed sign-ins from one address block it, the second time for longer."),
+       login_failures: gettext("Failed sign-ins before a block"),
+       login_block_hours: gettext("First block (hours)"),
+       login_next_block_hours: gettext("Next blocks (hours)")},
+      {gettext("Sessions"), "hero-clock",
+       gettext(
+         "12 hours and 15 minutes are the most. A new length counts from the next sign-in."
+       ),
+       session_hours: gettext("Signed out after (hours)"),
+       session_idle_minutes: gettext("Signed out without activity after (minutes)")},
+      {gettext("When an alert is raised"), "hero-bell-alert", nil,
+       poor_calls: gettext("Calls with poor audio in one organization"),
+       poor_calls_minutes: gettext("…within (minutes)"),
+       phone_offline_minutes: gettext("A phone offline for (minutes)"),
+       crashes: gettext("Crashes of one part of the system"),
+       crashes_minutes: gettext("…within (minutes)")},
+      {gettext("How often alerts are told"), "hero-envelope",
+       gettext("What is held back by email is always in the portal."),
+       alert_repeat_minutes: gettext("The same alert again after (minutes)"),
+       alert_emails_per_hour: gettext("Emails to one address in an hour")},
+      {gettext("API and webhooks"), "hero-code-bracket",
+       gettext("An organization's keys follow its plan."),
+       api_requests_per_minute: gettext("Requests a minute for a platform key"),
+       webhook_retry_hours: gettext("A webhook is tried again for (hours)")},
+      {gettext("Uploads"), "hero-arrow-up-tray", nil,
+       fax_upload_mb: gettext("Largest fax document (MB)"),
+       audio_upload_mb: gettext("Largest recording or greeting (MB)")}
+    ]
+  end
+
+  @impl true
+  def render(assigns) do
+    assigns = assign(assigns, sections: sections())
+
+    ~H"""
+    <Layouts.app flash={@flash} {@shell}>
+      <.header>
+        {gettext("Limits")}
+        <:subtitle>{gettext("For the whole platform. A change applies at once.")}</:subtitle>
+      </.header>
+
+      <.form for={@form} id="limits-form" phx-change="validate" phx-submit="save">
+        <.range_sections form={@form} sections={@sections} range={&PlatformLimits.range/1} />
+        <.form_actions>
+          <.button variant="primary">{gettext("Save")}</.button>
+        </.form_actions>
+      </.form>
+    </Layouts.app>
+    """
+  end
+end

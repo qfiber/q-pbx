@@ -10,10 +10,8 @@ defmodule QPBX.Fax.MailDoor do
   # The callback names are gen_smtp's.
   # credo:disable-for-this-file Credo.Check.Readability.FunctionNames
   @behaviour :gen_smtp_server_session
-  alias QPBX.Fax.ByMail
+  alias QPBX.Fax.{ByMail, MailGuard}
 
-  # 10 MB of documents, as they grow in an email (base64). Postfix has the same limit.
-  @max_message 14_000_000
   @max_recipients 20
   @empty %{ip: nil, helo: "", envelope: nil, recipients: []}
 
@@ -37,13 +35,13 @@ defmodule QPBX.Fax.MailDoor do
     do: {:ok, [host, " Q-PBX fax"], Map.put(@empty, :queue, opts[:queue])}
 
   @impl true
-  def handle_HELO(_host, s), do: {:ok, @max_message, s}
+  def handle_HELO(_host, s), do: {:ok, MailGuard.max_message(), s}
 
   @impl true
   def handle_EHLO(_host, _extensions, s) do
     {:ok,
      [
-       {~c"SIZE", Integer.to_charlist(@max_message)},
+       {~c"SIZE", Integer.to_charlist(MailGuard.max_message())},
        {~c"8BITMIME", true},
        {~c"PIPELINING", true},
        {~c"XFORWARD", ~c"NAME ADDR PORT PROTO HELO IDENT SOURCE"}

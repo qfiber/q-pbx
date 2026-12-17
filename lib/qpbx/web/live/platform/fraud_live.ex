@@ -57,7 +57,14 @@ defmodule QPBX.Web.Platform.FraudLive do
                 field={@form[:international_spike_calls]}
                 type="number"
                 min="1"
-                label={gettext("Calls to marked kinds in 10 minutes that count as a spike")}
+                label={gettext("Calls to marked kinds that count as a spike")}
+              />
+              <.input
+                field={@form[:spike_minutes]}
+                type="number"
+                min="1"
+                max="120"
+                label={gettext("Within (minutes)")}
               />
               <.input
                 field={@form[:block_hours]}

@@ -62,6 +62,17 @@ defmodule QPBX.Edge do
   @doc ~s(Reloads one of Kamailio's in-memory tables: "credentials", "domains" or "trunks".)
   def reload(table) when table in @htables, do: ok(rpc_all("htable.reload", [table]))
 
+  @doc "The protection settings, and how long phones may stay registered (Kamailio's own settings)."
+  def reload_settings do
+    s = get_settings()
+
+    with :ok <- reload("settings"),
+         :ok <- registrar("min_expires", s.registration_min_seconds),
+         do: registrar("max_expires", s.registration_max_seconds)
+  end
+
+  defp registrar(name, value), do: ok(rpc_all("cfg.seti", ["registrar", name, value]))
+
   @doc "Reloads trunks: their htable and the dispatcher sets (addresses, failover, pings)."
   def reload_trunks do
     with :ok <- reload("trunks"), do: ok(rpc_all("dispatcher.reload"))

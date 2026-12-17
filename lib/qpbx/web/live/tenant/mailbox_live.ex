@@ -13,7 +13,11 @@ defmodule QPBX.Web.Tenant.MailboxLive do
     {:ok,
      socket
      |> assign(page_title: gettext("Voicemail for %{number}", number: ext.number), ext: ext)
-     |> allow_upload(:greeting, accept: ~w(.mp3 .wav), max_entries: 1, max_file_size: 5_000_000)
+     |> allow_upload(:greeting,
+       accept: ~w(.mp3 .wav),
+       max_entries: 1,
+       max_file_size: QPBX.Core.max_upload(:audio)
+     )
      |> load()}
   end
 
@@ -201,7 +205,7 @@ defmodule QPBX.Web.Tenant.MailboxLive do
   defp kind_label("busy"), do: gettext("Busy")
   defp kind_label("temporary"), do: gettext("Temporary")
 
-  defp upload_error(:too_large), do: gettext("The file is larger than 5 MB.")
+  defp upload_error(:too_large), do: too_large()
   defp upload_error(:not_accepted), do: gettext("Only MP3 or WAV files.")
   defp upload_error(_), do: gettext("The file could not be uploaded.")
 end

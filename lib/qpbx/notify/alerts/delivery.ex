@@ -4,7 +4,7 @@ defmodule QPBX.Notify.Alerts.Delivery do
   channels each person chose for the category (default by severity; a mandatory category
   always reaches the defaults), plus the tenant's and the platform's shared recipients and
   alert webhooks. Email is held back in quiet hours (not for critical alerts) and beyond
-  #{20} emails an hour to one address; the portal entry is always made.
+  the platform's `alert_emails_per_hour` to one address; the portal entry is always made.
   """
   import Ecto.Query
   alias QPBX.Core
@@ -13,8 +13,6 @@ defmodule QPBX.Notify.Alerts.Delivery do
   alias QPBX.Notify.{AlertEmail, Alerts, AlertWebhook, Catalogue, Push, PushNotification}
   alias QPBX.Notify.Alerts.{Alert, Channel, Notification, Preference}
   alias QPBX.Repo
-
-  @email_cap 20
 
   @doc false
   # Every notification for one alert event: people, shared recipients, webhooks.
@@ -273,7 +271,7 @@ defmodule QPBX.Notify.Alerts.Delivery do
             n.status in ["pending", "sent"]
       ),
       :count
-    ) >= @email_cap
+    ) >= QPBX.Core.platform_limits().alert_emails_per_hour
   end
 
   defp insert(n), do: Repo.insert!(n)

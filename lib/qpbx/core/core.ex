@@ -62,6 +62,7 @@ defmodule QPBX.Core do
       Location,
       ParkingLot,
       CallSettings,
+      PlatformLimits,
       Holiday,
       DialRule,
       InboundRule,
@@ -412,6 +413,19 @@ defmodule QPBX.Core do
       end
     end)
   end
+
+  ## Platform limits (see QPBX.Core.PlatformLimits)
+
+  defdelegate platform_limits(), to: QPBX.Core.PlatformLimits, as: :get
+
+  defdelegate change_platform_limits(limits, attrs \\ %{}),
+    to: QPBX.Core.PlatformLimits,
+    as: :changeset
+
+  defdelegate update_platform_limits(attrs, actor), to: QPBX.Core.PlatformLimits, as: :update
+
+  @doc "The largest upload of a kind (`:fax`, `:audio`), in bytes."
+  defdelegate max_upload(kind), to: QPBX.Core.PlatformLimits, as: :max_bytes
 
   ## Tenants
 

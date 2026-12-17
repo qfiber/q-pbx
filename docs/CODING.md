@@ -107,7 +107,7 @@ here in the same change.
 | A device's location: where it is now and a list to set it | `LocationParts.device_location/1`, `now_of/1`, `result/1` |
 | Queue agents with their status, changed in place | `AgentStatus` (live component; a queue's with their live state, or a user's own) |
 | "Where calls go" picker; the tenant's records it offers | `DestinationFields.fields/1`; `DestinationFields.choices/1` |
-| A number input within limits | `UI.range_input/1` |
+| A number input within limits; a settings page's sections of them | `UI.range_input/1`, `UI.range_sections/1` |
 | Plan limit inputs | `PlanFields.limits/1` |
 | Weekly open hours inputs (rows of days, from, to) | `HoursFields.fields/1`, `params/1` |
 | Number format inputs | `NumberRuleFields.fields/1`, `to_form/1`, `params/1` |
@@ -145,6 +145,7 @@ here in the same change.
 | A tool for AI agents (MCP) | a row in `QPBX.Web.Mcp.Tools`' list naming its `/v1` endpoint (read-only `GET`), or in `QPBX.Web.Mcp.Writes`' (a change: `:now` or `:approval`); a `/v1` request run inside the app for a key: `Mcp.Request.run/7` |
 | A report's range of days from its filters; a row per day or hour | `Telephony.ReportRange.parse/2`, `by/4` |
 | An email address; a short number (extension, group, parking); numbers within limits (`validate_ranges/2`) | `Core.Formats` |
+| A limit of the whole platform (sign-in, alerts, API, upload sizes) | `Core.PlatformLimits` (a field with its range), read through `Core.platform_limits/0` |
 | In call control: a time or a number of tries a company may change | `Core.CallSettings` (a field with its default and range), read through `Telephony.Cache.settings/1`; outside call control `Core.call_settings/1` |
 | A queue agent's status or pause reason in words | `Tenant.AgentStatus.label/2`, `reason_name/1` |
 | Audit entry by hand | `Core.Audit` |

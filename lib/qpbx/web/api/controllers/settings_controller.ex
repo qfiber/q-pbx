@@ -7,7 +7,7 @@ defmodule QPBX.Web.Api.SettingsController do
   """
   use QPBX.Web, :api_controller
   alias QPBX.{Core, Notify}
-  alias QPBX.Core.PlatformSettings
+  alias QPBX.Core.{PlatformLimits, PlatformSettings}
 
   @settings Schemas.of(PlatformSettings, "PlatformSettings")
 
@@ -32,6 +32,23 @@ defmodule QPBX.Web.Api.SettingsController do
         response: @settings
       )
 
+  def operation(:limits),
+    do:
+      op(
+        "Settings",
+        "The platform's limits: sign-in, sessions, alerts, API, uploads",
+        "read",
+        :platform,
+        response: Schemas.of(PlatformLimits, "PlatformLimits")
+      )
+
+  def operation(:update_limits),
+    do:
+      op("Settings", "Change the platform's limits; what is not sent stays", "admin", :platform,
+        body: Schemas.input(PlatformLimits, "PlatformLimitsInput"),
+        response: Schemas.of(PlatformLimits, "PlatformLimits")
+      )
+
   def operation(:test_email),
     do:
       op("Settings", "Send a test email now with the current settings", "admin", :platform,
@@ -53,6 +70,11 @@ defmodule QPBX.Web.Api.SettingsController do
 
   def update(conn, params),
     do: reply(conn, Core.update_platform_settings(params, conn.assigns.api_key))
+
+  def limits(conn, _), do: data(conn, Core.platform_limits())
+
+  def update_limits(conn, params),
+    do: reply(conn, Core.update_platform_limits(params, conn.assigns.api_key))
 
   def test_email(conn, %{"to" => to}) when is_binary(to) do
     case Notify.send_test_email(String.trim(to)) do

@@ -214,6 +214,25 @@ defmodule QPBX.Telephony.AdmissionTest do
       assert {:ok, _} = Admission.admit_outbound(s, call("international", "+442079460000"), "101")
     end
 
+    test "a spike counts the calls within the minutes set" do
+      {:ok, _} =
+        Fraud.update_settings(
+          %{
+            international_spike_calls: 1,
+            spike_minutes: 5,
+            quiet_start_hour: 0,
+            quiet_end_hour: 0
+          },
+          @actor
+        )
+
+      tid = tenant_fixture().id
+      at = &DateTime.add(~U[2026-12-17 10:00:00Z], &1 * 60)
+      assert :ok = Fraud.international_attempt(tid, "Etc/UTC", at.(0))
+      assert :ok = Fraud.international_attempt(tid, "Etc/UTC", at.(6))
+      assert {:blocked, _} = Fraud.international_attempt(tid, "Etc/UTC", at.(8))
+    end
+
     test "quiet hours: an alert, and a block only when the setting says so" do
       QPBX.Events.subscribe(FraudAlert)
       hour = DateTime.now!("Asia/Jerusalem").hour

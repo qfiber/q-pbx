@@ -15,6 +15,10 @@ defmodule QPBX.Web.LiveHelpers do
     |> assign(:setup_link, %{email: account.email, url: url})
   end
 
+  @doc "What an uploaded recording or greeting past the platform's limit says."
+  def too_large,
+    do: gettext("The file is larger than %{mb} MB.", mb: Core.platform_limits().audio_upload_mb)
+
   @doc "A form field left empty means none: `\"\"` becomes `nil`, anything else is kept."
   def blank_to_nil(""), do: nil
   def blank_to_nil(value), do: value

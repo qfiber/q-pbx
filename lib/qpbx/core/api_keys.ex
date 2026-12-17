@@ -11,7 +11,6 @@ defmodule QPBX.Core.ApiKeys do
 
   # Write "last used" at most this often; every request is still checked.
   @touch_every 60
-  @default_platform_rate 600
 
   def list(%Scope{} = scope) do
     Scope.run(scope, fn -> Repo.all(from k in own(scope), order_by: [desc: k.inserted_at]) end)
@@ -118,9 +117,9 @@ defmodule QPBX.Core.ApiKeys do
     end
   end
 
-  @doc "Requests per minute the key may make: the tenant's plan limit (nil: unlimited)."
+  @doc "Requests per minute the key may make: the tenant's plan limit (nil: unlimited), or the platform's."
   def rate_limit(%ApiKey{tenant: nil}),
-    do: Application.get_env(:qpbx, :platform_api_rate_limit, @default_platform_rate)
+    do: QPBX.Core.PlatformLimits.get().api_requests_per_minute
 
   def rate_limit(%ApiKey{tenant: tenant}),
     do: QPBX.Core.effective_limits(tenant)[:api_rate_limit_per_minute]

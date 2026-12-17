@@ -14,7 +14,7 @@ defmodule QPBX.Web.Api.PromptController do
     do:
       op(
         "Prompts",
-        "Upload a recording (the name in ?name=); MP3 or WAV, up to 5 MB",
+        "Upload a recording (the name in ?name=); MP3 or WAV, up to 5 MB unless the platform set another limit",
         "write",
         :tenant,
         params: [query("name", "the prompt's name, unique in the tenant", %{type: "string"})],
@@ -69,7 +69,7 @@ defmodule QPBX.Web.Api.PromptController do
   defp cast_id(id), do: with(:error <- Ecto.UUID.cast(id), do: {:error, :not_found})
 
   def create(conn, %{"name" => name}) when is_binary(name) and name != "" do
-    case read_body(conn, length: 5_000_001) do
+    case read_body(conn, length: QPBX.Core.max_upload(:audio) + 1) do
       {:ok, audio, conn} ->
         conn
         |> reply(Telephony.upload_prompt(scope(conn), name, audio, conn.assigns.api_key), 201)

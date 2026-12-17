@@ -53,7 +53,7 @@ defmodule QPBX.Web.Api.FaxController do
     do:
       op(
         "Fax",
-        "Send a fax: the document (PDF, TIFF, or a JPEG or PNG image as one page; up to 20 MB) is the body; the number and the fax box in the query. Retried as the box says; fax.sent or fax.failed tells the end.",
+        "Send a fax: the document (PDF, TIFF, or a JPEG or PNG image as one page; up to 20 MB unless the platform set another limit) is the body; the number and the fax box in the query. Retried as the box says; fax.sent or fax.failed tells the end.",
         "write",
         :tenant,
         params: [
@@ -106,7 +106,7 @@ defmodule QPBX.Web.Api.FaxController do
       )
 
   def create(conn, params) do
-    case read_body(conn, length: 20_000_001) do
+    case read_body(conn, length: QPBX.Core.max_upload(:fax) + 1) do
       {:ok, doc, conn} ->
         attrs = %{
           "to" => params["to"],

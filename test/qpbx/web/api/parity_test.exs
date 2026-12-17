@@ -169,6 +169,7 @@ defmodule QPBX.Web.Api.ParityTest do
       "save" => "PUT /v1/email-templates/:kind/:locale",
       "reset" => "DELETE /v1/email-templates/:kind/:locale"
     },
+    "platform/limits_live" => %{"save" => "PATCH /v1/platform-limits"},
     "platform/settings_live" => %{
       "save_email" => "PATCH /v1/platform-settings",
       "save_captcha" => "PATCH /v1/platform-settings",

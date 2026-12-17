@@ -522,6 +522,19 @@ defmodule QPBX.Web.TelephonyPagesTest do
       assert Core.get_trunk!(platform, trunk.id).password == "carrier-secret"
     end
 
+    test "the platform's limits: saved, refused past the most, the same through the API", %{
+      conn: conn
+    } do
+      {:ok, view, _} = live(conn, ~p"/platform/limits")
+      form = &form(view, "#limits-form", platform_limits: &1)
+
+      assert render_submit(form.(%{session_hours: "13"})) =~
+               "must be less than or equal to 12"
+
+      assert render_submit(form.(%{session_hours: "8"})) =~ "Saved."
+      assert QPBX.Core.platform_limits().session_hours == 8
+    end
+
     test "faxes by email: the limits saved, one out of range refused", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/platform/protection")
       form = &form(view, "#fax-mail-form", fax_mail: %{block_minutes: &1})

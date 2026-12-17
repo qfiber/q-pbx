@@ -281,6 +281,13 @@ defmodule QPBX.Web.Api.ResourcesTest do
                api(k, :patch, "/v1/fax-mail", %{block_minutes: 30})
 
       assert {422, _} = api(k, :patch, "/v1/fax-mail", %{block_minutes: 1})
+
+      assert {200, %{"data" => %{"login_failures" => 5}}} = api(k, :get, "/v1/platform-limits")
+
+      assert {200, %{"data" => %{"login_failures" => 4, "crashes" => 3}}} =
+               api(k, :patch, "/v1/platform-limits", %{login_failures: 4})
+
+      assert {422, _} = api(k, :patch, "/v1/platform-limits", %{session_hours: 24})
       assert {200, %{"data" => %{"block_hours" => _}}} = api(k, :get, "/v1/fraud")
 
       assert {200, %{"data" => %{"block_hours" => 6}}} =

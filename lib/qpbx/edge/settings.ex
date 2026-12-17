@@ -15,6 +15,9 @@ defmodule QPBX.Edge.Settings do
     field :auth_failures_ip, :integer
     field :ban_seconds, :integer
     field :scanner_agents, :string
+    # A phone that asks for less or more than these gets them instead.
+    field :registration_min_seconds, :integer
+    field :registration_max_seconds, :integer
     timestamps(type: :utc_datetime)
   end
 
@@ -25,7 +28,9 @@ defmodule QPBX.Edge.Settings do
     auth_failures_port: 3..10_000,
     auth_failures_ip: 3..100_000,
     # nftables element timeouts go up to 30 days.
-    ban_seconds: 60..2_592_000
+    ban_seconds: 60..2_592_000,
+    registration_min_seconds: 60..3_600,
+    registration_max_seconds: 120..86_400
   ]
 
   def ranges, do: @numbers
@@ -41,6 +46,16 @@ defmodule QPBX.Edge.Settings do
       validate_number(cs, f, greater_than_or_equal_to: a, less_than_or_equal_to: b)
     end)
     |> validate_change(:scanner_agents, &validate_agents/2)
+    |> min_below_max()
+  end
+
+  defp min_below_max(cs) do
+    min = get_field(cs, :registration_min_seconds)
+    max = get_field(cs, :registration_max_seconds)
+
+    if min && max && min > max,
+      do: add_error(cs, :registration_max_seconds, "must not be below the shortest"),
+      else: cs
   end
 
   # Matched by Kamailio as a regular expression against the User-Agent: only plain names joined

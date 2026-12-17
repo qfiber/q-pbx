@@ -2,7 +2,8 @@ defmodule QPBX.Core.LoginGuard do
   @moduledoc """
   Failed-login limits per client IP (an IPv6 client counts by its /64, which one client
   usually holds whole): 5 failures block the IP for 1 hour; 5 more after that block it for 24
-  hours. Strikes are forgotten after 24 hours without a failure. Passwords are never locked
+  hours (the platform's limits, `QPBX.Core.PlatformLimits`). Strikes are forgotten after 24 hours
+  without a failure, or the longer block's length. Passwords are never locked
   per account: every 5th failure on one account writes an audit entry and raises a brute-force
   alert (`LoginAlert`), as does a blocked IP. The 2FA step is limited per account: 10 wrong
   codes refuse it for 15 minutes (`totp_check/1`). Counters live in the database, so they hold
@@ -10,13 +11,10 @@ defmodule QPBX.Core.LoginGuard do
   """
   import Ecto.Query
   require Logger
-  alias QPBX.Core.{Audit, IP}
+  alias QPBX.Core.{Audit, IP, PlatformLimits}
   alias QPBX.Repo
 
-  @limit 5
-  @first_block 3600
-  @next_block 24 * 3600
-  @forget_after 24 * 3600
+  @forget_hours 24
   @totp_limit 10
   @totp_block 15 * 60
 
@@ -60,34 +58,37 @@ defmodule QPBX.Core.LoginGuard do
     f =
       Repo.one(from(x in Failure, where: x.key == ^key, lock: "FOR UPDATE")) || %Failure{key: key}
 
-    f = forget_if_quiet(f, now)
-    f = maybe_block(%{f | failures: f.failures + 1, last_failure_at: now}, now)
+    limits = PlatformLimits.get()
+    f = forget_if_quiet(f, now, limits)
+    f = maybe_block(%{f | failures: f.failures + 1, last_failure_at: now}, now, limits)
     Repo.insert!(f, on_conflict: :replace_all, conflict_target: :key)
     if f.blocked_until && future?(f.blocked_until), do: {:blocked, f.blocked_until}, else: :ok
   end
 
   # A long quiet period wipes earlier strikes.
-  defp forget_if_quiet(%Failure{last_failure_at: %DateTime{} = last} = f, now) do
-    if DateTime.diff(now, last) > @forget_after, do: %{f | strikes: 0, failures: 0}, else: f
+  defp forget_if_quiet(%Failure{last_failure_at: %DateTime{} = last} = f, now, limits) do
+    if DateTime.diff(now, last) > forget_after(limits),
+      do: %{f | strikes: 0, failures: 0},
+      else: f
   end
 
-  defp forget_if_quiet(f, _now), do: f
+  defp forget_if_quiet(f, _now, _limits), do: f
 
-  defp maybe_block(%Failure{failures: n} = f, now) when n >= @limit do
+  defp forget_after(limits), do: max(@forget_hours, limits.login_next_block_hours) * 3600
+
+  defp maybe_block(%Failure{failures: n} = f, now, %{login_failures: limit} = limits)
+       when n >= limit do
     strikes = f.strikes + 1
-    duration = if strikes == 1, do: @first_block, else: @next_block
-
-    Logger.warning(
-      "login: blocking #{f.key} for #{div(duration, 3600)} h after #{@limit} failures"
-    )
+    hours = if strikes == 1, do: limits.login_block_hours, else: limits.login_next_block_hours
+    Logger.warning("login: blocking #{f.key} for #{hours} h after #{n} failures")
 
     "ip:" <> ip = f.key
-    alert("ip_blocked", ip, nil, "#{div(duration, 3600)} h")
+    alert("ip_blocked", ip, nil, "#{hours} h")
 
-    %{f | failures: 0, strikes: strikes, blocked_until: DateTime.add(now, duration)}
+    %{f | failures: 0, strikes: strikes, blocked_until: DateTime.add(now, hours * 3600)}
   end
 
-  defp maybe_block(f, _now), do: f
+  defp maybe_block(f, _now, _limits), do: f
 
   @doc """
   A successful login from `ip`: its failure count starts over (strikes stay until they expire);
@@ -131,9 +132,9 @@ defmodule QPBX.Core.LoginGuard do
       end)
   end
 
-  @doc "Removes counters with no failure for 48 hours and no active block."
+  @doc "Removes counters with no failure for twice as long as strikes are kept, and no active block."
   def sweep do
-    cutoff = DateTime.add(now(), -2 * @forget_after)
+    cutoff = DateTime.add(now(), -2 * forget_after(PlatformLimits.get()))
     now = now()
 
     Repo.delete_all(
@@ -153,7 +154,7 @@ defmodule QPBX.Core.LoginGuard do
         returning: [:failures]
       )
 
-    if rem(f.failures, @limit) == 0 do
+    if rem(f.failures, PlatformLimits.get().login_failures) == 0 do
       Logger.warning("login: #{f.failures} failed attempts on #{key}")
 
       {:ok, _} =

@@ -20,7 +20,7 @@ arrives.
   `submit(scope, attrs, actor, opts)`: `"to"` (to E.164 by the tenant's rules), `"fax_box_id"`
   (`QPBX.Core.fax_box_number/2` is the caller ID; an actor that is a tenant user may use only the boxes
   `QPBX.Core.visible_fax_boxes/2` gives them, else `:fax_box`), `"document"` (PDF, TIFF, JPEG or PNG by its first bytes,
-  up to 20 MB) or `"documents"` (up to 20 JPEG or PNG images, 20 MB in all; a mix with a PDF or
+  up to the platform's `fax_upload_mb`, 20 MB) or `"documents"` (up to 20 JPEG or PNG images, the same in all; a mix with a PDF or
   TIFF is refused), `"filename"`; images are made one PDF at once (a page each,
   `Converter.images_to_pdf/1`), which is what is stored; opts `sent_by`, `report_email`. Stores the original encrypted, logs the fax
   `direction: "out"`, `status: "queued"`, audits `fax.send`. Errors `:fax_box`, `:number`,
@@ -38,7 +38,7 @@ arrives.
   sender is proven (`QPBX.Fax.MailCheck`: SPF or DKIM for From's domain; with DKIM alone, only for
   the addresses its signed To and Cc name, within five days of its Date) and is on a fax box's
   `allowed_senders` (the box naming the exact address wins, then the first by name that has the
-  domain), with one PDF or TIFF, or up to 20 images; at most 20 recipients, 10 MB, and
+  domain), with one PDF or TIFF, or up to 20 images; at most 20 recipients, `message_mb` (10 MB; the sending server is told when it is more), and
   the company's faxes an hour per sender and per box (its call settings, 30 and 100 until
   changed; a message with more recipients than that is refused for good). Then `submit/4`, the report to the sender. The same message
   again (its sender and Message-ID, `message_key`) is not a second fax. A message that becomes no fax:

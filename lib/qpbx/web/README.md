@@ -163,8 +163,8 @@ them. A device's SIP password is shown once, after creation or reset.
 **REST API (`/v1`, `lib/qpbx/web/api/`):**
 - Pipeline: `QPBX.Web.Api.Auth` (key from `Authorization: Bearer qpbx_...`, checked in the
   database on every request; then `QPBX.Web.Api.RateLimit`: per key per minute, the plan's
-  `api_rate_limit_per_minute` with tenant overrides, platform keys `:platform_api_rate_limit`
-  (default 600); headers `x-ratelimit-limit`, `x-ratelimit-remaining`, `retry-after` on 429).
+  `api_rate_limit_per_minute` with tenant overrides, platform keys the platform's limit
+  (`api_requests_per_minute`, 600); headers `x-ratelimit-limit`, `x-ratelimit-remaining`, `retry-after` on 429).
   Assigns `api_key` and `current_scope` (`Core.scope_for(key)`); the key is the audit actor.
 - Controllers `use QPBX.Web, :api_controller` and describe every action in `operation/1`
   (`summary`, `tag`, `scope`, `audience` `:tenant | :platform | :any`, `params`, `body`,
@@ -199,6 +199,8 @@ them. A device's SIP password is shown once, after creation or reset.
   given replaces the saved one; `max_wait_seconds` null for no limit); `GET /v1/queues/:id/live` (scope `read`: `waiting`, `longest_wait_seconds`,
   `callers`, `agents` with their `state`; then follow `queue.*`, `agent.status_changed` and
   `call.*` on the event stream).
+- The platform's limits (platform keys): `GET/PATCH /v1/platform-limits` (`/platform/limits`,
+  `Platform.LimitsLive`, Administration).
 - Faxes by email against abuse (platform keys): `GET/PATCH /v1/fax-mail` (also on
   `/platform/protection`).
 - Queue agents: `GET /v1/agents`, `GET/PATCH /v1/agents/:id` (the id is the extension's; `status`

@@ -62,7 +62,7 @@ row-level security):
 - `Webhooks.Worker` (queue `webhooks`, 10 at once): POST with `x-qpbx-event-id`,
   `x-qpbx-event-type`, `x-qpbx-timestamp`, `x-qpbx-signature: v1=<hex HMAC-SHA256 of
   "<timestamp>.<body>">` (`Webhooks.Signature`: `sign/3`, `valid?/6`, 5-minute tolerance);
-  2xx delivers; otherwise retried after 30 s, doubling to at most 6 h apart, until 24 hours
+  2xx delivers; otherwise retried after 30 s, doubling to at most 6 h apart, until `webhook_retry_hours` (the platform's limit, 24 hours)
   have passed, then dead (`WebhookDeadLettered`). Every attempt is logged on the delivery
   (time, status or error, duration, the answer's first 2 KB). Disabled or removed endpoints
   are not sent to.

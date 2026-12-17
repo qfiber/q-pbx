@@ -331,8 +331,10 @@ defmodule QPBX.Web.Account.AccountLive do
       <.header>
         {gettext("Your sessions")}
         <:subtitle>
-          {gettext("Sessions end after %{minutes} minutes without activity and 12 hours after login.",
-            minutes: div(@idle_timeout, 60)
+          {gettext(
+            "Sessions end after %{minutes} minutes without activity and %{hours} hours after login.",
+            minutes: div(@idle_timeout, 60),
+            hours: Core.platform_limits().session_hours
           )}
         </:subtitle>
         <:actions>

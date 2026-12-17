@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Lab tool: REGISTER over UDP with digest auth; prints the final response line.
-usage: sip_register.py <server-ip> <user> <domain> <password> [<auth-user>]
-<auth-user> lets a test authenticate as one user while registering another."""
+usage: sip_register.py <server-ip> <user> <domain> <password> [<auth-user> [<expires>]]
+<auth-user> lets a test authenticate as one user while registering another. With <expires> it asks
+for that many seconds (else 60) and prints what it got on a second line."""
 import hashlib
 import random
 import re
@@ -10,6 +11,7 @@ import sys
 
 server, user, domain, password = sys.argv[1:5]
 auth_user = sys.argv[5] if len(sys.argv) > 5 else user
+expires = sys.argv[6] if len(sys.argv) > 6 else None
 s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 s.connect((server, 5060))
 lip, lport = s.getsockname()
@@ -24,7 +26,7 @@ def register(auth=""):
     ruri = f"sip:{domain}"
     s.send((f"REGISTER {ruri} SIP/2.0\r\nVia: SIP/2.0/UDP {lip}:{lport};rport;branch=z9hG4bK{random.getrandbits(40):x}\r\n"
             f"Max-Forwards: 70\r\nFrom: <sip:{user}@{domain}>;tag={tag}\r\nTo: <sip:{user}@{domain}>\r\nCall-ID: {call_id}\r\n"
-            f"CSeq: {cseq} REGISTER\r\nContact: <sip:{user}@{lip}:{lport}>\r\nExpires: 60\r\n{auth}Content-Length: 0\r\n\r\n").encode())
+            f"CSeq: {cseq} REGISTER\r\nContact: <sip:{user}@{lip}:{lport}>\r\nExpires: {expires or 60}\r\n{auth}Content-Length: 0\r\n\r\n").encode())
     return s.recv(65535).decode(errors="replace")
 
 reply = register()
@@ -38,3 +40,5 @@ if reply.startswith("SIP/2.0 401"):
     extra = f', qop=auth, nc={nc}, cnonce="{cnonce}"' if qop else ""
     reply = register(f'Authorization: Digest username="{auth_user}", realm="{realm}", nonce="{nonce}", uri="{ruri}", response="{resp}", algorithm=MD5{extra}\r\n')
 print(reply.split("\r\n", 1)[0])
+if expires:
+    print(re.search(rf"{lport}[^,\r]*;expires=(\d+)", reply).group(1))

@@ -49,14 +49,14 @@
     proxy_pass http://127.0.0.1:4000;
   }
 
-  # API uploads (the app's limit in brackets): a fax to send (20 MB), prompts and voicemail
-  # greetings (5 MB), CSV imports (2 MB), a FreePBX backup (200 MB, passed on as it arrives).
+  # API uploads (the most the app can be set to take, in brackets): a fax to send (50 MB),
+  # prompts and voicemail greetings (20 MB), CSV imports (2 MB), a FreePBX backup (200 MB, passed on as it arrives).
   location = /v1/faxes {
-    client_max_body_size 21m;
+    client_max_body_size 51m;
     proxy_pass http://127.0.0.1:4000;
   }
   location ~ ^/v1/(prompts$|extensions/[^/]+/greetings/) {
-    client_max_body_size 6m;
+    client_max_body_size 21m;
     proxy_pass http://127.0.0.1:4000;
   }
   location ~ ^/v1/(numbers|extensions|contacts)/import$ {

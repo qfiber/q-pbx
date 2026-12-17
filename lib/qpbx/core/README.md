@@ -21,6 +21,12 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   demoted or removed, nobody removes themselves. For the signed-in tenant user:
   `my_extension/1`, `update_my_extension/3` (call features only: DND, call waiting,
   forwarding, ring time, follow-me). `users.extension_id` is cleared when the extension goes.
+- Platform limits (`PlatformLimits`, one row `platform_limits`, #71; defaults and ranges there):
+  `platform_limits/0`, `change_platform_limits/2`, `update_platform_limits/2` (audit
+  `platform_limits.update`), `max_upload/1` (`:fax`, `:audio`, in bytes). Read from the database each
+  time, so a change counts at once on every app server. Sign-in blocks, session lengths (12 hours
+  and 15 minutes are the most), when alerts are raised and repeated, platform keys' requests,
+  webhook retries, upload sizes.
 - Platform settings (`PlatformSettings`, one row): `platform_settings/0`,
   `change_platform_settings/2`, `update_platform_settings/2` (audited without the password and
   secret). Outgoing email (SMTP host, port, login, encrypted password, sender) and the sign-in

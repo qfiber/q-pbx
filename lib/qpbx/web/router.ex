@@ -159,6 +159,8 @@ defmodule QPBX.Web.Router do
     delete "/fraud/blocks/:id", ProtectionController, :unblock
     get "/platform-settings", SettingsController, :show
     patch "/platform-settings", SettingsController, :update
+    get "/platform-limits", SettingsController, :limits
+    patch "/platform-limits", SettingsController, :update_limits
     post "/platform-settings/test-email", SettingsController, :test_email
     post "/platform-settings/test-syslog", SettingsController, :test_syslog
     post "/backups/:kind/run", BackupController, :run
@@ -415,6 +417,7 @@ defmodule QPBX.Web.Router do
       live "/health", HealthLive, :index
       live "/health/backups", BackupsLive, :index
       live "/settings", SettingsLive, :index
+      live "/limits", LimitsLive, :show
       live "/emails", EmailsLive, :index
       live "/tenants", TenantsLive, :index
       live "/tenants/new", TenantsLive, :new

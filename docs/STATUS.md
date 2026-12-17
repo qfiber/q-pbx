@@ -1991,15 +1991,24 @@ Open work is tracked on GitHub: issues, milestones and the project board
   (`queue.callback_*`), and survive a restart. Known limit: an answering machine that picks up the
   call back is put through to the agent. Eight prompts in
   the system's voice, in English, Arabic and Hebrew (`qpbx-sounds` 2.1.0-3). Lab: `callback.py` 21/21 (English).
+- Platform limits (#71, third of three parts, 2026-12-17): what was fixed in code for the whole
+  platform is on Platform > Limits and in `/v1/platform-limits`: failed sign-ins before a block and
+  its lengths, session lengths (12 hours and 15 minutes stay the most), when poor calls, crashes and
+  a phone offline raise an alert, how often one is repeated, emails an hour, platform keys' requests,
+  webhook retries, the largest fax and recording. The fraud spike's minutes are with its other
+  values; the shortest and longest phone registration, and the largest fax email, on the protection
+  page. All used at once, without a restart. Fixed still: CSV files (2 MB) and FreePBX backups
+  (200 MB). Lab: `platform-limits.py` 8/8. Left of #71: the wake-up snooze's 10 minutes, which needs
+  new recordings.
 - Faxes by email, refusals (2026-12-17): a proven sender whose message cannot be faxed gets an
   email in the platform's layout saying why (seven, one for each reason, each reworded per language
   on the Emails page), where their own mail server used to show our one-line refusal. At most 5 a
   day to one sender (strangers: to one domain), none to a machine or to an address nothing proves:
   those are refused while connected, as before. An address refused 20 times in an hour is blocked
   for an hour by the firewall on the mail port only, unless it brought a fax that day; more than 30
-  new connections a minute from one address are dropped. The three numbers are on Platform > SIP
+  new connections a minute from one address are dropped (the installer's `QPBX_FAX_MAIL_PER_MINUTE`). The other numbers are on Platform > SIP
   and fax email protection and in `/v1/fax-mail`. The report of a sent fax says its result in words.
-  Known limits: a message over 14 MB, and a relay attempt, are refused by Postfix before the app
+  Known limits: a message over the size set, and a relay attempt, are refused while sent, before the app
   sees them, so without an email of ours. Lab: `fax-email.py` 25/25.
 - Planned (2026-12-17, #73): one readable date and time format everywhere, a setting.
 - Pause reasons and fax by email limits (#71, second of three parts, 2026-12-17): the reasons a queue

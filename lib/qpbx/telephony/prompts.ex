@@ -1,7 +1,7 @@
 defmodule QPBX.Telephony.Prompts do
   @moduledoc """
   A tenant's prompt library: recordings that IVRs, ring groups and the like play to callers.
-  WAV or MP3 as uploaded (FreeSWITCH plays both: `mod_sndfile`, `mod_shout`), up to 5 MB,
+  WAV or MP3 as uploaded (FreeSWITCH plays both: `mod_sndfile`, `mod_shout`), up to the platform's `audio_upload_mb`,
   encrypted in storage. Beside them, a short list of the installed system prompts
   (`system/0`), referred to by the English one's path ("ivr/ivr-thank_you_for_calling.wav") and played in the
   company's language (`QPBX.Telephony.Voice`); the full
@@ -11,8 +11,6 @@ defmodule QPBX.Telephony.Prompts do
   alias QPBX.Core.Scope
   alias QPBX.{Repo, Storage}
   alias QPBX.Telephony.{Cache, Prompt, Voice, Voicemail}
-
-  @max_bytes 5_000_000
 
   @system [
     {"ivr/ivr-thank_you_for_calling.wav", :thank_you_for_calling},
@@ -59,7 +57,7 @@ defmodule QPBX.Telephony.Prompts do
   @doc "Adds a recording under `name` (unique per tenant). `{:ok, prompt}` or an error."
   def upload(%Scope{kind: :tenant, tenant_id: tid} = scope, name, audio, actor)
       when is_binary(audio) do
-    with true <- byte_size(audio) <= @max_bytes || {:error, :too_large},
+    with true <- byte_size(audio) <= QPBX.Core.max_upload(:audio) || {:error, :too_large},
          format when is_binary(format) <- Voicemail.audio_format(audio) || {:error, :not_audio} do
       {:ok, key} = Storage.put("prompts", audio)
       attrs = %{name: name, file_key: key, format: format, size: byte_size(audio)}

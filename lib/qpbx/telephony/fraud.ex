@@ -1,7 +1,7 @@
 defmodule QPBX.Telephony.Fraud do
   @moduledoc """
   Velocity rules. Every attempt to a risky destination class (`QPBX.Core.DestinationClass`) is noted per tenant in memory; more
-  than `international_spike_calls` within 10 minutes is a spike, and such a call in
+  than `international_spike_calls` within `spike_minutes` (10) is a spike, and such a call in
   the tenant's quiet hours is suspicious. Each raises a `FraudAlert` (audited) at most once
   per hour per tenant and rule, and, when the settings say so, blocks the tenant's
   risky calls for `block_hours` (`fraud_blocks`; platform admins can lift
@@ -14,7 +14,6 @@ defmodule QPBX.Telephony.Fraud do
   alias QPBX.Events.FraudAlert
   alias QPBX.Repo
 
-  @window_s 600
   @table __MODULE__
   @actor {:system, "fraud"}
 
@@ -26,6 +25,7 @@ defmodule QPBX.Telephony.Fraud do
     @primary_key {:id, :boolean, autogenerate: false}
     schema "fraud_settings" do
       field :international_spike_calls, :integer
+      field :spike_minutes, :integer
       field :block_on_spike, :boolean
       field :quiet_start_hour, :integer
       field :quiet_end_hour, :integer
@@ -34,7 +34,7 @@ defmodule QPBX.Telephony.Fraud do
       timestamps(type: :utc_datetime)
     end
 
-    @fields ~w(international_spike_calls block_on_spike quiet_start_hour quiet_end_hour block_in_quiet_hours block_hours)a
+    @fields ~w(international_spike_calls spike_minutes block_on_spike quiet_start_hour quiet_end_hour block_in_quiet_hours block_hours)a
 
     def changeset(s, attrs) do
       s
@@ -44,6 +44,7 @@ defmodule QPBX.Telephony.Fraud do
         greater_than_or_equal_to: 1,
         less_than_or_equal_to: 10_000
       )
+      |> validate_number(:spike_minutes, greater_than_or_equal_to: 1, less_than_or_equal_to: 120)
       |> validate_number(:quiet_start_hour,
         greater_than_or_equal_to: 0,
         less_than_or_equal_to: 23
@@ -116,7 +117,7 @@ defmodule QPBX.Telephony.Fraud do
     :ets.insert(@table, {{:attempt, tenant_id}, ts})
 
     :ets.select_delete(@table, [
-      {{{:attempt, tenant_id}, :"$1"}, [{:<, :"$1", ts - @window_s}], [true]}
+      {{{:attempt, tenant_id}, :"$1"}, [{:<, :"$1", ts - s.spike_minutes * 60}], [true]}
     ])
 
     count = length(:ets.lookup(@table, {:attempt, tenant_id}))
@@ -126,7 +127,7 @@ defmodule QPBX.Telephony.Fraud do
         fire(
           tenant_id,
           "international_spike",
-          "#{count} calls to costly destinations in 10 minutes",
+          "#{count} calls to costly destinations in #{s.spike_minutes} minutes",
           s.block_on_spike,
           s,
           now

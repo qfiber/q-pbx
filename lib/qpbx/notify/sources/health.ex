@@ -99,7 +99,7 @@ defmodule QPBX.Notify.Sources.Health do
          {dgettext_noop("alerts", "Webhook endpoint failing"), %{}},
          {dgettext_noop(
             "alerts",
-            "%{url} did not accept %{event} for 24 hours; the delivery was given up. See its delivery log."
+            "%{url} did not accept %{event}, and the delivery was given up after its last try. See its delivery log."
           ), %{url: w.url, event: w.event_type}}
        )}
     ]

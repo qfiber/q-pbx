@@ -2,7 +2,7 @@ defmodule QPBX.Notify.CrashWatch do
   @moduledoc """
   A logger handler: every crash report (a process that died with an error) is counted by the
   kind of process (its registered name, else the module it started in) in
-  `QPBX.Notify.Sources`, which raises a crash-loop alert at 3 within 5 minutes. Database
+  `QPBX.Notify.Sources`, which raises a crash-loop alert at 3 within 5 minutes (the platform's limits). Database
   connections are not counted: a PostgreSQL restart drops every pooled connection at once (each
   logs a crash and reconnects), and a database that stays down is the health check's alert.
   """

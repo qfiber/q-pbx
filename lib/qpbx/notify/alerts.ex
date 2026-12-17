@@ -4,7 +4,7 @@ defmodule QPBX.Notify.Alerts do
 
   - `raise/1`: an alert by kind (`QPBX.Notify.Catalogue`) and key. A key that is still open
     (not resolved) is the same alert: the repeat is counted, and recipients hear of repeats at
-    most every #{div(15 * 60, 60)} minutes, grouped ("37 more since 14:02").
+    most every 15 minutes (`QPBX.Core.PlatformLimits`), grouped ("37 more since 14:02").
   - `acknowledge/2`, `resolve/2`: state changes; a resolved alert tells everyone told of it
     ("back to normal"); webhooks also hear of acknowledgements.
   - Recipients: the kind's audience (platform admins, the tenant's admins, the alert's user)
@@ -12,7 +12,7 @@ defmodule QPBX.Notify.Alerts do
     category always reaches the defaults), plus the tenant's and the platform's shared
     recipients and alert webhooks for the category and severity. A person's email carries
     warning and critical alerts and usage reports (`Catalogue.person_email?/2`). Email is held back in quiet
-    hours (not for critical alerts) and beyond #{20} emails an hour to one address; the portal
+    hours (not for critical alerts) and beyond 20 emails an hour to one address (the same limits); the portal
     entry is always made (`QPBX.Notify.Alerts.Delivery`).
   """
   import Ecto.Query
@@ -22,7 +22,6 @@ defmodule QPBX.Notify.Alerts do
   alias QPBX.Notify.Catalogue
   alias QPBX.Repo
 
-  @group_window 15 * 60
   @open_key {:unsafe_fragment,
              "(coalesce(tenant_id, '00000000-0000-0000-0000-000000000000'), key) WHERE state <> 'resolved'"}
 
@@ -112,7 +111,8 @@ defmodule QPBX.Notify.Alerts do
   defp repeat_notice?(alert, now),
     do:
       alert.state == "open" and not Catalogue.condition?(alert.kind) and
-        DateTime.diff(now, alert.notified_at) >= @group_window
+        DateTime.diff(now, alert.notified_at) >=
+          QPBX.Core.platform_limits().alert_repeat_minutes * 60
 
   defp open_alert(nil, key),
     do:

@@ -56,11 +56,6 @@ msgstr ""
 msgid "%{left} minutes are left until %{date}."
 msgstr ""
 
-#: lib/qpbx/notify/sources.ex:126
-#, elixir-autogen, elixir-format
-msgid "%{legs} call legs had poor audio within 15 minutes (the last: MOS %{mos}, %{loss}% lost). Each call's trace says where: Calls, then the call."
-msgstr ""
-
 #: lib/qpbx/notify/sources/health.ex:155
 #, elixir-autogen, elixir-format
 msgid "%{name}: %{reason}. Calls go to the next trunk of each route."
@@ -71,11 +66,6 @@ msgstr ""
 msgid "%{percent}% of outbound minutes used"
 msgstr ""
 
-#: lib/qpbx/notify/sources.ex:147
-#, elixir-autogen, elixir-format
-msgid "%{process} crashed %{count} times within 5 minutes."
-msgstr ""
-
 #: lib/qpbx/notify/sources/health.ex:187
 #, elixir-autogen, elixir-format
 msgid "%{service} is failing"
@@ -84,11 +74,6 @@ msgstr ""
 #: lib/qpbx/notify/sources/health.ex:167
 #, elixir-autogen, elixir-format
 msgid "%{service} is not answering"
-msgstr ""
-
-#: lib/qpbx/notify/sources/health.ex:100
-#, elixir-autogen, elixir-format
-msgid "%{url} did not accept %{event} for 24 hours; the delivery was given up. See its delivery log."
 msgstr ""
 
 #: lib/qpbx/notify/sources/usage.ex:107
@@ -131,7 +116,7 @@ msgstr ""
 msgid "Certificate expiring"
 msgstr ""
 
-#: lib/qpbx/notify/sources.ex:146
+#: lib/qpbx/notify/sources.ex:143
 #, elixir-autogen, elixir-format
 msgid "Crash loop: %{process}"
 msgstr ""
@@ -196,7 +181,7 @@ msgstr ""
 msgid "Phone offline: %{device}"
 msgstr ""
 
-#: lib/qpbx/notify/sources.ex:125
+#: lib/qpbx/notify/sources.ex:121
 #, elixir-autogen, elixir-format
 msgid "Poor call audio"
 msgstr ""
@@ -344,4 +329,19 @@ msgstr ""
 #: lib/qpbx/notify/sources/usage.ex:119
 #, elixir-autogen, elixir-format
 msgid "Reach calls are refused until the period ends on %{date}, as the plan says."
+msgstr ""
+
+#: lib/qpbx/notify/sources.ex:122
+#, elixir-autogen, elixir-format
+msgid "%{legs} call legs had poor audio within %{minutes} minutes (the last: MOS %{mos}, %{loss}% lost). Each call's trace says where: Calls, then the call."
+msgstr ""
+
+#: lib/qpbx/notify/sources.ex:144
+#, elixir-autogen, elixir-format
+msgid "%{process} crashed %{count} times within %{minutes} minutes."
+msgstr ""
+
+#: lib/qpbx/notify/sources/health.ex:100
+#, elixir-autogen, elixir-format
+msgid "%{url} did not accept %{event}, and the delivery was given up after its last try. See its delivery log."
 msgstr ""

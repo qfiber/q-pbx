@@ -65,7 +65,7 @@ language's direction). Emails carry no credit.
 - Shared recipients and alert webhooks (`alert_channels`, of a tenant or the platform): by
   category and minimum severity. Webhooks go through `QPBX.Integrations.request/3` (HTTPS
   only, public addresses), signed like event webhooks (`x-qpbx-signature`), retried 30 s
-  doubling to 6 h apart for 24 hours, then dead; formats `generic` (`alert.raised |
+  doubling to 6 h apart for `webhook_retry_hours` (24), then dead; formats `generic` (`alert.raised |
   acknowledged | resolved`, the alert) and `alertmanager` (Alertmanager's webhook body; no
   acknowledgements).
 - Email (`AlertEmail`): the recipient's language, an acknowledge link
@@ -158,7 +158,7 @@ keyed by the change; its decision resolves it, #66), `CallEvent` missed and `Voi
 extension), `CallEvent` emergency (`emergency_call`, category `emergency`, critical, for the
 company's admins and its shared recipients and alert webhooks of that category; a notice, one
 per call, keyed by the call; names the caller, the number dialled, the time in the company's
-zone, the location and the call-back number, #59), `ExtensionRegistration` (a device unregistered for `offline_minutes`, default 15,
+zone, the location and the call-back number, #59), `ExtensionRegistration` (a device unregistered for `phone_offline_minutes`, default 15,
 raises `device_offline`; registered again resolves; and `Sources.Network`: a phone registering
 from a new public address while others of its tenant last seen at the old one have not raises
 `address_changed` naming them, operations, warning, for its admins; resolved when the last of
@@ -166,7 +166,7 @@ them registers again; both are phone alerts, `Catalogue.phone?/1`, which a perso
 `phone_alerts` in their preference, unless the category is mandatory), `CallQuality` (3 poor legs of a tenant's
 calls within 15 minutes raise `poor_call_quality` for its admins, health, warning; later ones are
 its repeats). Crash loops: `QPBX.Notify.CrashWatch`, a
-logger handler, counts crash reports per kind of process; 3 within 5 minutes raise
+logger handler, counts crash reports per kind of process; 3 within 5 minutes (these counts and times are the platform's limits) raise
 `crash_loop` (not database connections: a PostgreSQL restart drops them all at once, and a
 database that stays down is the health alert). A health alert open from before an app restart
 is resolved by the health checker's first good result after it. Notices (`Catalogue.notice?/1`: logins, usage, missed calls, voicemail) are

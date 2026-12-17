@@ -51,6 +51,12 @@ defmodule QPBX.Integrations do
   ## Webhooks (tenant scope; see QPBX.Integrations.Webhooks)
 
   defdelegate webhook_event_types(), to: Webhooks.Event, as: :types
+  @doc "Seconds before the next try of a webhook after attempt `n`."
+  defdelegate webhook_pause(n), to: Webhooks.Worker, as: :pause
+
+  @doc "Whether a webhook first due at `since` gets no try after attempt `n` (the platform's limit)."
+  defdelegate webhook_give_up?(since, n), to: Webhooks.Worker, as: :give_up?
+
   defdelegate list_webhooks(scope), to: Webhooks, as: :list
   defdelegate get_webhook(scope, id), to: Webhooks, as: :get
 

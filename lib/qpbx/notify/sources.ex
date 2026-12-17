@@ -10,11 +10,11 @@ defmodule QPBX.Notify.Sources do
     blocked address), emails asking for a fax in an allowed sender's name (`FaxMailForged`).
   - Health: health checks (`HealthChanged`: FreeSWITCH, Kamailio, PostgreSQL down; disk,
     certificate, backups, the job backlog), trunks (`TrunkStatusChanged`), crash loops (3
-    crashes of one kind of process within 5 minutes, from `QPBX.Notify.CrashWatch`).
+    crashes of one kind of process within 5 minutes by default, from `QPBX.Notify.CrashWatch`).
   - Usage: thresholds (`UsageThresholdReached`), limits reached (`LimitReached`), the monthly
     summary (`UsageSummary`).
-  - Operations: a phone unregistered for longer than `offline_minutes` (15 by default; config
-    `:qpbx, QPBX.Notify`), an office's internet address changed with phones left at the old one
+  - Operations: a phone unregistered for longer than `phone_offline_minutes`
+    (15 by default), an office's internet address changed with phones left at the old one
     (`Sources.Network`), a webhook given up (`WebhookDeadLettered`), a wake-up call not
     confirmed (`WakeupEvent`).
   - Personal: missed calls and voicemail, to the user of the extension.
@@ -61,12 +61,6 @@ defmodule QPBX.Notify.Sources do
   @usage [UsageThresholdReached, UsageSummary, LimitReached]
   @personal [CallEvent, VoicemailReceived]
   @sources @security ++ @health ++ @usage ++ @personal ++ [ExtensionRegistration, CallQuality]
-  @crash_window 5 * 60
-  @crash_count 3
-  # Poor audio: an alert when 3 legs of a tenant's calls were poor within 15 minutes (one bad
-  # call is not news); repeats are grouped as alerts are.
-  @poor_window 15 * 60
-  @poor_count 3
 
   def start_link(opts), do: GenServer.start_link(__MODULE__, opts, name: __MODULE__)
 
@@ -110,9 +104,11 @@ defmodule QPBX.Notify.Sources do
 
   defp call_quality(%CallQuality{tenant_id: tid} = e, s) do
     now = System.monotonic_time(:second)
-    times = Enum.filter([now | s.poor[tid] || []], &(now - &1 < @poor_window))
+    # One bad call is not news; repeats are grouped as alerts are.
+    %{poor_calls: most, poor_calls_minutes: minutes} = Core.platform_limits()
+    times = Enum.filter([now | s.poor[tid] || []], &(now - &1 < minutes * 60))
 
-    if length(times) >= @poor_count do
+    if length(times) >= most do
       run([
         {:raise,
          AlertText.put(
@@ -125,8 +121,8 @@ defmodule QPBX.Notify.Sources do
            {dgettext_noop("alerts", "Poor call audio"), %{}},
            {dgettext_noop(
               "alerts",
-              "%{legs} call legs had poor audio within 15 minutes (the last: MOS %{mos}, %{loss}% lost). Each call's trace says where: Calls, then the call."
-            ), %{legs: length(times), mos: e.mos || "?", loss: e.loss_pct || 0}}
+              "%{legs} call legs had poor audio within %{minutes} minutes (the last: MOS %{mos}, %{loss}% lost). Each call's trace says where: Calls, then the call."
+            ), %{legs: length(times), minutes: minutes, mos: e.mos || "?", loss: e.loss_pct || 0}}
          )}
       ])
     end
@@ -136,16 +132,19 @@ defmodule QPBX.Notify.Sources do
 
   @impl true
   def handle_cast({:crashed, kind, at}, s) do
-    times = Enum.filter([at | s.crashes[kind] || []], &(at - &1 < @crash_window))
+    %{crashes: most, crashes_minutes: minutes} = Core.platform_limits()
+    times = Enum.filter([at | s.crashes[kind] || []], &(at - &1 < minutes * 60))
 
-    if length(times) >= @crash_count do
+    if length(times) >= most do
       run([
         {:raise,
          AlertText.put(
            %{kind: "crash_loop", key: "crash:#{kind}", data: %{process: kind}},
            {dgettext_noop("alerts", "Crash loop: %{process}"), %{process: kind}},
-           {dgettext_noop("alerts", "%{process} crashed %{count} times within 5 minutes."),
-            %{process: kind, count: length(times)}}
+           {dgettext_noop(
+              "alerts",
+              "%{process} crashed %{count} times within %{minutes} minutes."
+            ), %{process: kind, count: length(times), minutes: minutes}}
          )}
       ])
     end
@@ -156,6 +155,7 @@ defmodule QPBX.Notify.Sources do
   # An unregistered phone: an alert if it stays away; registered again: cancelled or resolved.
   defp registration(%ExtensionRegistration{type: "unregistered"} = e, s) do
     key = "offline:#{e.device}"
+    minutes = Core.platform_limits().phone_offline_minutes
 
     attrs =
       AlertText.put(
@@ -169,12 +169,11 @@ defmodule QPBX.Notify.Sources do
         {dgettext_noop(
            "alerts",
            "Device %{device} of extension %{extension} has been unregistered for more than %{minutes} minutes (%{reason})."
-         ),
-         %{device: e.device, extension: e.extension, minutes: offline_minutes(), reason: e.reason}}
+         ), %{device: e.device, extension: e.extension, minutes: minutes, reason: e.reason}}
       )
 
     # offline_ms: tests only.
-    ms = Application.get_env(:qpbx, QPBX.Notify, [])[:offline_ms] || offline_minutes() * 60_000
+    ms = Application.get_env(:qpbx, QPBX.Notify, [])[:offline_ms] || minutes * 60_000
     ref = Process.send_after(self(), {:offline, {e.tenant_id, key}, attrs}, ms)
 
     %{s | offline: Map.put(s.offline, {e.tenant_id, key}, ref)}
@@ -186,8 +185,6 @@ defmodule QPBX.Notify.Sources do
     run([{:resolve, e.tenant_id, "offline:#{e.device}"}])
     %{s | offline: Map.delete(s.offline, key)}
   end
-
-  defp offline_minutes, do: Application.get_env(:qpbx, QPBX.Notify, [])[:offline_minutes] || 15
 
   defp run(actions) do
     for a <- actions do

@@ -56,11 +56,6 @@ msgstr "حُظر %{ip} لمدة %{time} بعد محاولات دخول فاشل�
 msgid "%{left} minutes are left until %{date}."
 msgstr "تبقّى %{left} دقيقة حتى %{date}."
 
-#: lib/qpbx/notify/sources.ex:126
-#, elixir-autogen, elixir-format
-msgid "%{legs} call legs had poor audio within 15 minutes (the last: MOS %{mos}, %{loss}% lost). Each call's trace says where: Calls, then the call."
-msgstr "كان الصوت ضعيفًا في %{legs} من أطراف المكالمات خلال 15 دقيقة (آخرها: MOS %{mos}، فُقد %{loss}%). يبيّن تتبع كل مكالمة مكان المشكلة: المكالمات، ثم المكالمة."
-
 #: lib/qpbx/notify/sources/health.ex:155
 #, elixir-autogen, elixir-format
 msgid "%{name}: %{reason}. Calls go to the next trunk of each route."
@@ -71,11 +66,6 @@ msgstr "%{name}: %{reason}. تذهب المكالمات إلى الخط التا
 msgid "%{percent}% of outbound minutes used"
 msgstr "استُهلك %{percent}% من الدقائق الصادرة"
 
-#: lib/qpbx/notify/sources.ex:147
-#, elixir-autogen, elixir-format
-msgid "%{process} crashed %{count} times within 5 minutes."
-msgstr "تعطّل %{process} %{count} مرات خلال 5 دقائق."
-
 #: lib/qpbx/notify/sources/health.ex:187
 #, elixir-autogen, elixir-format
 msgid "%{service} is failing"
@@ -85,11 +75,6 @@ msgstr "%{service} يفشل"
 #, elixir-autogen, elixir-format
 msgid "%{service} is not answering"
 msgstr "%{service} لا يستجيب"
-
-#: lib/qpbx/notify/sources/health.ex:100
-#, elixir-autogen, elixir-format
-msgid "%{url} did not accept %{event} for 24 hours; the delivery was given up. See its delivery log."
-msgstr "لم يقبل %{url} الحدث %{event} طوال 24 ساعة؛ أُلغي التسليم. راجع سجل التسليم."
 
 #: lib/qpbx/notify/sources/usage.ex:107
 #, elixir-autogen, elixir-format
@@ -131,7 +116,7 @@ msgstr "النسخ الاحتياطي يفشل"
 msgid "Certificate expiring"
 msgstr "الشهادة على وشك الانتهاء"
 
-#: lib/qpbx/notify/sources.ex:146
+#: lib/qpbx/notify/sources.ex:143
 #, elixir-autogen, elixir-format
 msgid "Crash loop: %{process}"
 msgstr "تعطّل متكرر: %{process}"
@@ -196,7 +181,7 @@ msgstr "المكالمات الصادرة موقوفة: %{rule}"
 msgid "Phone offline: %{device}"
 msgstr "الهاتف غير متصل: %{device}"
 
-#: lib/qpbx/notify/sources.ex:125
+#: lib/qpbx/notify/sources.ex:121
 #, elixir-autogen, elixir-format
 msgid "Poor call audio"
 msgstr "صوت المكالمات ضعيف"
@@ -345,3 +330,18 @@ msgstr "استُخدمت %{used} من أصل %{allowed} من مكالمات Reac
 #, elixir-autogen, elixir-format
 msgid "Reach calls are refused until the period ends on %{date}, as the plan says."
 msgstr "تُرفض مكالمات Reach حتى انتهاء الفترة في %{date}، حسب الخطة."
+
+#: lib/qpbx/notify/sources.ex:122
+#, elixir-autogen, elixir-format
+msgid "%{legs} call legs had poor audio within %{minutes} minutes (the last: MOS %{mos}, %{loss}% lost). Each call's trace says where: Calls, then the call."
+msgstr "كان الصوت رديئًا في %{legs} من أطراف المكالمات خلال %{minutes} دقيقة (الأخير: MOS %{mos}، فُقد %{loss}%). يبيّن تتبع كل مكالمة الموضع: المكالمات، ثم المكالمة."
+
+#: lib/qpbx/notify/sources.ex:144
+#, elixir-autogen, elixir-format
+msgid "%{process} crashed %{count} times within %{minutes} minutes."
+msgstr "تعطّل %{process} %{count} مرات خلال %{minutes} دقيقة."
+
+#: lib/qpbx/notify/sources/health.ex:100
+#, elixir-autogen, elixir-format
+msgid "%{url} did not accept %{event}, and the delivery was given up after its last try. See its delivery log."
+msgstr "لم يقبل %{url} الحدث %{event}، وأُوقف الإرسال بعد المحاولة الأخيرة. راجع سجل الإرسال."

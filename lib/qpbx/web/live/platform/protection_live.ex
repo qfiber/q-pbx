@@ -122,6 +122,28 @@ defmodule QPBX.Web.Platform.ProtectionLive do
               />
             </div>
           </.section>
+          <.section
+            title={gettext("Phone registrations")}
+            icon="hero-phone"
+            hint={
+              gettext(
+                "A phone asks how long it stays registered; less or more than these becomes these. Shorter finds a phone that is gone sooner, and means more traffic."
+              )
+            }
+          >
+            <div class="grid sm:grid-cols-2 gap-x-4">
+              <.input
+                field={@form[:registration_min_seconds]}
+                type="number"
+                label={gettext("Shortest (seconds)")}
+              />
+              <.input
+                field={@form[:registration_max_seconds]}
+                type="number"
+                label={gettext("Longest (seconds)")}
+              />
+            </div>
+          </.section>
           <.section title={gettext("Scanners")} icon="hero-eye-slash">
             <.input
               field={@form[:scanner_agents]}
@@ -144,7 +166,7 @@ defmodule QPBX.Web.Platform.ProtectionLive do
             )
           }
         >
-          <div class="grid sm:grid-cols-3 gap-x-4 items-end">
+          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-x-4 items-end">
             <.range_input
               field={@fax_form[:replies_per_day]}
               range={MailGuard.Settings.range(:replies_per_day)}
@@ -159,6 +181,11 @@ defmodule QPBX.Web.Platform.ProtectionLive do
               field={@fax_form[:block_minutes]}
               range={MailGuard.Settings.range(:block_minutes)}
               label={gettext("Block length (minutes)")}
+            />
+            <.range_input
+              field={@fax_form[:message_mb]}
+              range={MailGuard.Settings.range(:message_mb)}
+              label={gettext("Largest documents in one email (MB)")}
             />
           </div>
           <.form_actions>

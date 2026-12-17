@@ -14,8 +14,6 @@ defmodule QPBX.Fax.Sending do
   alias QPBX.Fax.{Converter, Record}
   alias QPBX.Repo
 
-  @max_bytes 20 * 1024 * 1024
-
   @doc """
   Queues a fax. `attrs`: `"to"` (as dialled or E.164), `"fax_box_id"` (sent from that box: its
   number is the caller ID), `"document"` (PDF, TIFF, JPEG or PNG bytes) or `"documents"` (up to
@@ -85,7 +83,8 @@ defmodule QPBX.Fax.Sending do
   defp document(docs) when is_list(docs) and docs != [] do
     with true <- Enum.all?(docs, &is_binary/1) || {:error, :document_type},
          true <-
-           docs |> Enum.map(&byte_size/1) |> Enum.sum() <= @max_bytes || {:error, :too_large} do
+           docs |> Enum.map(&byte_size/1) |> Enum.sum() <= Core.max_upload(:fax) ||
+             {:error, :too_large} do
       case Enum.map(docs, &kind/1) do
         [{:ok, k}] when k in [:pdf, :tiff] -> {:ok, hd(docs)}
         kinds when length(kinds) <= @max_images -> images(docs, kinds)

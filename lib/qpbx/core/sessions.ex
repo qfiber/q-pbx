@@ -1,23 +1,26 @@
 defmodule QPBX.Core.Sessions do
   @moduledoc """
   Server-side sessions: checked on every request, ended after `idle_timeout/0` without
-  activity or 12 hours after login, and revocable at once. Revocations publish
+  activity or `session_hours` after login (`QPBX.Core.PlatformLimits`), and revocable at once. Revocations publish
   `QPBX.Events.SessionsRevoked` so live pages disconnect immediately.
   """
   import Ecto.Query
-  alias QPBX.Core.{Audit, PlatformAdmin, User, UserSession}
+  alias QPBX.Core.{Audit, PlatformAdmin, PlatformLimits, User, UserSession}
   alias QPBX.Events
   alias QPBX.Events.SessionsRevoked
   alias QPBX.Repo
 
-  @max_idle 15 * 60
-  @max_age 12 * 3600
   # Write "last seen" at most this often; every request is still checked.
   @touch_every 30
 
-  @doc "Idle timeout in seconds: configurable lower than 15 minutes, never higher."
-  def idle_timeout,
-    do: min(Application.get_env(:qpbx, :session_idle_timeout, @max_idle), @max_idle)
+  @doc """
+  Idle timeout in seconds: the platform's limit (15 minutes at most), or the installation's
+  (`qpbx_session_idle_timeout`) when that is shorter.
+  """
+  def idle_timeout do
+    limit = PlatformLimits.get().session_idle_minutes * 60
+    min(Application.get_env(:qpbx, :session_idle_timeout, limit), limit)
+  end
 
   @doc "Starts a session. Returns `{token, session}`; the token goes in the cookie only."
   def create(account, meta \\ %{}) do
@@ -33,7 +36,7 @@ defmodule QPBX.Core.Sessions do
         ip: meta[:ip],
         user_agent: meta[:user_agent] && String.slice(meta[:user_agent], 0, 255),
         last_seen_at: now,
-        expires_at: DateTime.add(now, @max_age)
+        expires_at: DateTime.add(now, PlatformLimits.get().session_hours * 3600)
       })
 
     note_ip(account, meta[:ip])

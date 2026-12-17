@@ -1,7 +1,7 @@
 defmodule QPBX.Notify.AlertWebhook do
   @moduledoc """
   Oban worker (queue `notify`): one alert sent to an alert webhook, signed like event webhooks
-  (`x-qpbx-signature`) and retried the same way (30 s doubling to 6 h apart, for 24 hours,
+  (`x-qpbx-signature`) and retried the same way (30 s doubling to 6 h apart, for as long,
   then dead). Generic format: `{"type": "alert.raised" | "alert.acknowledged" |
   "alert.resolved", "id", "created_at", "alert": {...}}`. `alertmanager` format: Alertmanager's
   webhook body (status firing or resolved), which Alertmanager-style receivers (PagerDuty,
@@ -14,12 +14,8 @@ defmodule QPBX.Notify.AlertWebhook do
   alias QPBX.Notify.Alerts.{Alert, Channel, Notification}
   alias QPBX.Repo
 
-  @give_up_after 24 * 3600
-
-  def pause(n), do: min(30 * Integer.pow(2, n - 1), 6 * 3600)
-
   @impl Oban.Worker
-  def backoff(%Oban.Job{attempt: n}), do: pause(n)
+  def backoff(%Oban.Job{attempt: n}), do: Integrations.webhook_pause(n)
 
   @impl Oban.Worker
   def perform(%Oban.Job{args: %{"notification_id" => id}, attempt: n, max_attempts: max}) do
@@ -60,8 +56,7 @@ defmodule QPBX.Notify.AlertWebhook do
       other ->
         log = Map.merge(log, outcome(other))
 
-        if n >= max or
-             DateTime.diff(DateTime.utc_now(), note.inserted_at) + pause(n) > @give_up_after do
+        if n >= max or Integrations.webhook_give_up?(note.inserted_at, n) do
           mark(note, "dead", log)
           {:cancel, :dead}
         else

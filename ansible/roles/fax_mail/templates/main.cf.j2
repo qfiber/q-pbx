@@ -19,9 +19,10 @@ disable_vrfy_command = yes
 # broken or stopped app that server is told to try again later.
 smtpd_proxy_timeout = 180s
 
-# 10 MB of documents, as they grow in an email (QPBX.Fax.MailDoor has the same).
-message_size_limit = 14000000
-mailbox_size_limit = 14000000
+# The most an admin can set, as it grows in an email (QPBX.Fax.MailGuard: 25 MB); the app refuses
+# what is over the limit set.
+message_size_limit = 35000000
+mailbox_size_limit = 35000000
 smtpd_recipient_limit = 100
 smtpd_client_connection_count_limit = 5
 smtpd_client_connection_rate_limit = 60

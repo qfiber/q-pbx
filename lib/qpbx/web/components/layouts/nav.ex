@@ -160,6 +160,7 @@ defmodule QPBX.Web.Layouts.Nav do
       {gettext("Administration"),
        [
          {gettext("Settings"), ~p"/platform/settings", "nav-settings", "hero-cog-6-tooth"},
+         {gettext("Limits"), ~p"/platform/limits", "nav-limits", "hero-adjustments-horizontal"},
          {gettext("Emails"), ~p"/platform/emails", "nav-emails", "hero-envelope"},
          {gettext("Platform admins"), ~p"/platform/admins", "nav-admins", "hero-user-group"},
          {gettext("API keys"), ~p"/platform/api-keys", "nav-api-keys", "hero-key"}

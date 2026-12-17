@@ -91,6 +91,8 @@ loadmodule "htable.so"
 loadmodule "auth.so"
 loadmodule "usrloc.so"
 loadmodule "registrar.so"
+# The app sets how long phones may stay registered while running (cfg.seti).
+loadmodule "cfg_rpc.so"
 loadmodule "nathelper.so"
 loadmodule "tcpops.so"
 loadmodule "dispatcher.so"
@@ -194,6 +196,7 @@ modparam("usrloc", "timer_interval", 5)
 # A restart ends every connection, so their contacts are not loaded again.
 modparam("usrloc", "db_clean_tcp", 1)
 modparam("registrar", "received_avp", "$avp(RECEIVED)")
+# Until event_route[core:worker-one-init] below takes the admin panel's.
 modparam("registrar", "max_expires", 3600)
 modparam("registrar", "min_expires", 60)
 
@@ -694,7 +697,11 @@ route[REGISTER] {
   # A registered phone keeps its connection for as long as it may stay registered (max_expires
   # and a minute); any other idle one closes after Kamailio's 120 s (TCP) or 10 minutes (TLS).
   if (($var(saved) == 1 || $var(saved) == 2) && ($proto == "tcp" || $proto == "tls")) {
-    tcp_set_connection_lifetime("3660");
+    $var(lifetime) = 3660;
+    if ($sht(settings=>registration_max_seconds) != $null) {
+      $var(lifetime) = $sht(settings=>registration_max_seconds) + 60;
+    }
+    tcp_set_connection_lifetime("$var(lifetime)");
   }
   # Every change reaches the app: 1 a new contact, 3 removed, 2 a renewal ("refreshed": no
   # event there, but a call waiting for a woken mobile app dials it at once).
@@ -721,6 +728,14 @@ route[REGISTER] {
 # keepalive_timeout), or its TCP or TLS connection closed: the device is no longer registered.
 # Behind NAT, the address it was reached at (its REGISTER's source), as for a registration, not
 # its private Contact.
+# How long phones may stay registered, from the admin panel (a change comes from the app).
+event_route[core:worker-one-init] {
+  if ($sht(settings=>registration_max_seconds) != $null) {
+    jsonrpc_exec('{"jsonrpc":"2.0","method":"cfg.seti","params":["registrar","max_expires",$sht(settings=>registration_max_seconds)],"id":1}');
+    jsonrpc_exec('{"jsonrpc":"2.0","method":"cfg.seti","params":["registrar","min_expires",$sht(settings=>registration_min_seconds)],"id":1}');
+  }
+}
+
 event_route[usrloc:contact-expired] {
   $var(rep_event) = "expired";
   $var(rep_aor) = $ulc(exp=>aor);

@@ -74,7 +74,7 @@ defmodule QPBX.Edge.Reloader do
 
   defp perform(:credentials), do: Edge.reload("credentials")
   defp perform(:domains), do: Edge.reload("domains")
-  defp perform(:settings), do: Edge.reload("settings")
+  defp perform(:settings), do: Edge.reload_settings()
   defp perform(:trunks), do: Edge.reload_trunks()
   defp perform(:allowlist), do: Edge.reload_allowlist()
   defp perform(:registrations), do: Registrations.sync()

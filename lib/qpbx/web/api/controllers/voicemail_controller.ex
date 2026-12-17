@@ -42,7 +42,7 @@ defmodule QPBX.Web.Api.VoicemailController do
     do:
       op(
         "Voicemail",
-        "Upload a greeting (kind: #{Enum.join(Greeting.kinds(), ", ")}); MP3 or WAV, up to 5 MB",
+        "Upload a greeting (kind: #{Enum.join(Greeting.kinds(), ", ")}); MP3 or WAV, up to 5 MB unless the platform set another limit",
         "write",
         :tenant,
         body: {:binary, @audio_types},
@@ -112,7 +112,7 @@ defmodule QPBX.Web.Api.VoicemailController do
   def put_greeting(conn, %{"extension_id" => id, "kind" => kind}) do
     ext_id = ext!(conn, id)
 
-    case read_body(conn, length: 5_000_001) do
+    case read_body(conn, length: QPBX.Core.max_upload(:audio) + 1) do
       {:ok, audio, conn} ->
         reply(conn, Telephony.put_greeting(scope(conn), ext_id, kind, audio, actor(conn)))
 

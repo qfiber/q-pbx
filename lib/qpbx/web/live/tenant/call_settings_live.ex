@@ -98,22 +98,7 @@ defmodule QPBX.Web.Tenant.CallSettingsLive do
       </.header>
 
       <.form for={@form} id="call-settings-form" phx-change="validate" phx-submit="save">
-        <div class="divide-y divide-base-300">
-          <.section
-            :for={{title, icon, hint, fields} <- @sections}
-            title={title}
-            icon={icon}
-            hint={hint}
-          >
-            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-4 items-end">
-              <.range_input
-                :for={{field, label} <- fields}
-                field={@form[field]}
-                range={CallSettings.range(field)}
-                label={label}
-              />
-            </div>
-          </.section>
+        <.range_sections form={@form} sections={@sections} range={&CallSettings.range/1}>
           <.section
             title={gettext("Pause reasons")}
             icon="hero-pause-circle"
@@ -136,7 +121,7 @@ defmodule QPBX.Web.Tenant.CallSettingsLive do
               errors={Enum.map(@form[:pause_reasons].errors, &translate_error/1)}
             />
           </.section>
-        </div>
+        </.range_sections>
         <.form_actions>
           <.button variant="primary">{gettext("Save")}</.button>
         </.form_actions>
