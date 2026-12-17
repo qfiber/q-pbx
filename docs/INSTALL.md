@@ -13,15 +13,24 @@ Everything runs natively under systemd; there is no Docker on the server.
 - **A server** with a fresh Debian 13 (amd64), nothing else installed: 1 vCPU, 1 GB of RAM and
   15 GB of free disk at least (2 vCPU and 2 GB or more for real use), a public IP address, and SSH as a
   user with sudo.
-- **A domain** for the server, for example `pbx.example.com`, with DNS records pointing at the
-  server's address for the domain itself and for `*.pbx.example.com` (a wildcard). The portal
-  is `portal.pbx.example.com`, phones use `sip.pbx.example.com`, and each organization (tenant) gets its own SIP
-  domain, `<organization>.pbx.example.com`.
+- **A domain with a wildcard DNS record (required).** For the domain `pbx.example.com`, create this
+  record before you install:
+
+  | Type | Name | Value |
+  | --- | --- | --- |
+  | A | `*.pbx.example.com` | the server's public IP address |
+
+  Every name Q-PBX uses is under it: the portal (`portal.pbx.example.com`), the address phones
+  connect to (`sip.pbx.example.com`), phone provisioning (`provisioning.pbx.example.com`) and one
+  for each organization (tenant), `<organization>.pbx.example.com`. A record for the portal alone is not enough: without the
+  wildcard the installer stops, and new organizations would have no working address or
+  certificate. Check it with any made-up name: `dig +short test123.pbx.example.com` must print the
+  server's address. The domain itself (`pbx.example.com`) may point elsewhere, such as a website.
 - **Open ports** at your provider (Q-PBX manages the server's own firewall): TCP 80 and 443
   (portal and certificates), UDP and TCP 5060 and TCP 5061 (SIP), UDP 16384-32768 (audio), and
   SSH from your own address.
 - **An SMTP account** for outgoing email (account setup links, alerts, voicemail).
-- For certificates covering every organization's domain: a DNS provider that
+- Only for the `wildcard` certificate mode (one certificate for every organization): a DNS provider that
   [acme.sh](https://github.com/acmesh-official/acme.sh/wiki/dnsapi) supports (Cloudflare, Route 53
   and many others), with an API token.
 - Optional, for backups: S3-compatible object storage (AWS S3, Backblaze B2, Wasabi, Hetzner,
@@ -48,8 +57,9 @@ token, the mail server), downloads the release, checks its signature, and instal
 It takes 10 to 20 minutes and ends with a setup link.
 
 Certificate modes: `wildcard` (Let's Encrypt over DNS, covers every organization's domain; needs your
-DNS provider's acme.sh plugin and token), `per_host` (Let's Encrypt over HTTP, only the portal and
-SIP names) or `selfsigned` (for a test server only; phones and browsers will warn).
+DNS provider's acme.sh plugin and token), `per_host` (Let's Encrypt over HTTP: one
+certificate for the portal and SIP names, and one for each organization within minutes of adding
+it; no DNS token) or `selfsigned` (for a test server only; phones and browsers will warn).
 
 The answers are kept in `/etc/qpbx-install/answers.env` (readable by root only). If the
 installer stops, fix the cause and run it again: it asks nothing it already knows, and running
