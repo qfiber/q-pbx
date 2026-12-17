@@ -162,10 +162,46 @@ ask QPBX_ADMIN_EMAIL "Your email (the first administrator)"
 ask QPBX_ADMIN_NAME "Your name" "Administrator"
 A[QPBX_ADMIN_NAME]=${A[QPBX_ADMIN_NAME]//[\"\\]/}
 
-# The address of this SSH session: the firewall keeps it open for SSH and the admin ports.
-me=$(who -m 2>/dev/null | sed -n 's/.*(\([0-9.]*\)).*/\1/p')
-ask QPBX_MANAGEMENT_IPS "Addresses allowed to reach SSH (comma separated; yours is first)" "${me:+$me/32}"
-[[ -n ${A[QPBX_MANAGEMENT_IPS]} ]] || die "at least one management address is needed, or the firewall would lock you out"
+# The address of this SSH session: the firewall keeps it open for SSH. sudo removes SSH_CONNECTION:
+# it is read from the processes above this one.
+me="" pid=$$
+while [[ -z $me && ${pid:-0} -gt 1 ]]; do
+  me=$(tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null | sed -n 's/^SSH_CONNECTION=\([^ ]*\) .*/\1/p' | head -1) || true
+  me=${me#::ffff:}
+  pid=$(awk '/^PPid:/ {print $2}' "/proc/$pid/status" 2>/dev/null) || true
+done
+# allows LIST ADDRESS: 0 the list is valid and has the address (or none is known), 1 it has not, 2 not valid.
+allows() {
+  python3 - "$1" "$2" <<'PY'
+import ipaddress, sys
+try: nets = [ipaddress.ip_network(n.strip(), strict=False) for n in sys.argv[1].split(",") if n.strip()]
+except ValueError: sys.exit(2)
+if not nets: sys.exit(2)
+sys.exit(0 if not sys.argv[2] or any(ipaddress.ip_address(sys.argv[2]) in n for n in nets) else 1)
+PY
+}
+command -v python3 >/dev/null || { apt-get -qq update && apt-get -qq install -y python3 >/dev/null; }
+[[ -n ${A[QPBX_MANAGEMENT_IPS]+x} ]] || cat <<ASK
+  The firewall lets only the addresses you give here reach SSH; any other is shut out.
+  ${me:+You are connected from $me. }0.0.0.0/0 means everyone (only with SSH keys and no password login).
+ASK
+while :; do
+  if [[ $me == *:* ]]; then mine_net=$me/128; else mine_net=${me:+$me/32}; fi
+  ask QPBX_MANAGEMENT_IPS "Addresses allowed to reach SSH (comma separated)" "$mine_net"
+  rc=0
+  allows "${A[QPBX_MANAGEMENT_IPS]}" "$me" || rc=$?
+  [[ $rc == 0 ]] && break
+  if [[ $rc == 2 ]]; then
+    why="\"${A[QPBX_MANAGEMENT_IPS]}\" is not a list of addresses, such as 203.0.113.4 or 203.0.113.0/24"
+  else
+    why="\"${A[QPBX_MANAGEMENT_IPS]}\" does not include your own address, $me: you would be locked out of this server"
+    # Installed already: the portal's firewall entries count, not this answer.
+    [[ -f $STATE/version ]] && { warn "$why, unless the portal's firewall page allows it"; break; }
+  fi
+  [[ $YES == 1 || ! -r /dev/tty ]] && die "$why (QPBX_MANAGEMENT_IPS)"
+  warn "$why"
+  unset 'A[QPBX_MANAGEMENT_IPS]'
+done
 
 ask QPBX_CERT_MODE "Certificates: per_host (Let's Encrypt over HTTP), wildcard (over DNS, every tenant domain), selfsigned (tests)" "per_host"
 case ${A[QPBX_CERT_MODE]} in
@@ -393,13 +429,83 @@ all:
           ansible_connection: local
           ansible_python_interpreter: /usr/bin/python3
 INV
+# What the playbook is doing, from its output: a line for each part as it starts, on a terminal a
+# moving line below it (the step, its number and the time), and a failure with its reason.
+# (In a variable: Python's input is the playbook's output.)
+IFS= read -r -d '' PROGRESS <<'PY' || true
+import queue, re, shutil, sys, threading, time
+total = int(sys.argv[1] or 0)
+PARTS = [
+    ("Security: firewall and system settings", ("hardening", "nftables")),
+    ("Database: PostgreSQL", ("etcd", "postgres")),
+    ("Cache and file storage", ("valkey", "storage")),
+    ("Certificates", ("certificates",)),
+    ("Calls and audio: FreeSWITCH", ("freeswitch",)),
+    ("The Q-PBX app", ("qpbx_app",)),
+    ("Phone connections: Kamailio", ("kamailio",)),
+    ("Web server: nginx", ("nginx",)),
+    ("Fax by email and monitoring", ("fax_mail", "monitoring")),
+    ("Update checks and backups", ("os_updates", "backup")),
+]
+tty, lines, start = sys.stdout.isatty(), queue.Queue(), time.time()
+
+def read():
+    for line in sys.stdin:
+        lines.put(line.rstrip())
+    lines.put(None)
+
+def out(text):
+    print(("\r\033[K" if tty else "") + text, flush=True)
+
+threading.Thread(target=read, daemon=True).start()
+part, done, step, error, tick = -1, 0, "starting", [], 0
+while True:
+    try:
+        line = lines.get(timeout=0.2)
+    except queue.Empty:
+        line = ""
+        tick += 1
+        if tty:
+            t = int(time.time() - start)
+            count = f"step {done} of about {max(total, done)}" if total else f"step {done}"
+            spin = ("|", "/", "-", chr(92))[tick % 4]
+            text = f"    {spin} {t // 60}:{t % 60:02d}  {count}: {step}"
+            sys.stdout.write("\r\033[K" + text[: shutil.get_terminal_size().columns - 1])
+            sys.stdout.flush()
+        continue
+    # A failure's lines, shown once it is clear it is not one the playbook expects.
+    if error and (line is None or not line.startswith(" ")):
+        if line != "...ignoring":
+            for e in error[:15]:
+                out("  " + e)
+        error = []
+    if line is None:
+        break
+    if line.startswith(("fatal:", "failed:")):
+        error = [line]
+    elif error:
+        error.append(line)
+    m = re.match(r"(?:TASK|RUNNING HANDLER) \[(?:([a-z_]+) : )?(.*?)\]", line)
+    if m:
+        done += 1
+        step = m[2]
+        # Roles look into each other (the app's passwords before the database): only the next part counts.
+        if part + 1 < len(PARTS) and m[1] in PARTS[part + 1][1]:
+            part += 1
+            out(f"  [{part + 1}/{len(PARTS)}] {PARTS[part][0]}")
+t = int(time.time() - start)
+out(f"  {t // 60} min {t % 60} s")
+PY
+
 # run_playbook [extra -e arguments]  (BOOK=restore.yml for a restore)
 run_playbook() {
-  local rc
+  local rc steps
+  local run=(env ANSIBLE_CONFIG="$dir/ansible/ansible.cfg" ANSIBLE_COLLECTIONS_PATH="$dir/collections"
+    ANSIBLE_DEPRECATION_WARNINGS=False ansible-playbook -i "$STATE/inventory.yml" "${BOOK:-site.yml}" -e "@$STATE/vars.json" "$@")
+  echo "  Every detail: sudo tail -f $STATE/install.log"
+  steps=$( (cd "$dir/ansible" && "${run[@]}" --list-tasks 2>/dev/null) | grep -c 'TAGS: \[' || true)
   set +e
-  (cd "$dir/ansible" && ANSIBLE_CONFIG=$dir/ansible/ansible.cfg ANSIBLE_COLLECTIONS_PATH=$dir/collections \
-    ANSIBLE_DEPRECATION_WARNINGS=False ansible-playbook -i "$STATE/inventory.yml" "${BOOK:-site.yml}" -e "@$STATE/vars.json" "$@") \
-    2>&1 | tee "$STATE/install.log" | grep --line-buffered -E '^(PLAY RECAP)|fatal:|FAILED!' | sed 's/^/  /'
+  (cd "$dir/ansible" && "${run[@]}") 2>&1 | tee "$STATE/install.log" | python3 -c "$PROGRESS" "$steps"
   rc=${PIPESTATUS[0]}
   set -e
   [[ $rc == 0 ]] || die "the installation stopped (the log: $STATE/install.log); run this again after fixing the cause"

@@ -63,10 +63,11 @@ source). Post-quantum TLS uses Debian 13's own OpenSSL 3.5. To keep a copy of th
 `curl -fsSLO …/install.sh && sudo bash install.sh`.
 
 The installer checks the machine, then asks for the domain, your email (the first
-administrator), the addresses allowed to reach SSH (yours is suggested), the certificate mode,
+administrator), the addresses allowed to reach SSH (yours is suggested,
+and a list without it is refused: it would lock you out), the certificate mode,
 the mail server and, if you want them, backups. It checks the answers (DNS, the DNS provider's
 token, the mail server), downloads the release, checks its signature, and installs everything.
-It takes 10 to 20 minutes and ends with a setup link.
+It takes 10 to 20 minutes, shows each part as it starts, and ends with a setup link.
 
 Certificate modes: `wildcard` (Let's Encrypt over DNS, covers every organization's domain; needs your
 DNS provider's acme.sh plugin and token), `per_host` (Let's Encrypt over HTTP: one

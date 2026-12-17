@@ -2048,6 +2048,15 @@ Open work is tracked on GitHub: issues, milestones and the project board
 - The installer goes on without a wildcard DNS record (2026-12-17), for providers that have none:
   it lists the portal's, the SIP and the `provisioning` name with which are missing (and stops then),
   and warns that each company needs its own record.
+- The installer shows what it is doing (2026-12-17): ten numbered parts, and on a terminal a moving line
+  with the step and the time; a failure with its reason, expected ones left out. It refuses a list of SSH
+  addresses that leaves out the one you are connected from (a warning when Q-PBX is installed already).
+  Lab: a repair run with the new installer; the address question in eight cases; a new server's first
+  install with it not run yet.
+- The next release's upgrade checked in the lab (2026-12-17): v0.1.0-pre.82 to a build of `main` by
+  `qpbx upgrade`, back by `qpbx rollback`, and again: the same company, phones, numbers and rules,
+  calls 7/7 each time. A plan with no kinds of number ticked comes out with local, mobile
+  and international ticked, what it allowed before. Next: release v0.1.0-pre.83.
 - Fixed (2026-12-17, seen in production): a ban's reload of Kamailio's allow lists seconds before
   the minute's own made that one fail, logged as an error about once an hour. It is tried again.
 - Fixed (2026-12-16): removing the last open hours of a time condition, or the last key of an IVR
