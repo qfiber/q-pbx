@@ -307,6 +307,12 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   extension's or a ring group's), `parking_slots/1`. `Dialable` keeps extensions and ring groups
   off parking's numbers while parking is on. Audit `parking.update`; `ConfigChanged` kind
   `parking`; the snapshot carries it.
+- Call settings (tenant scope, `QPBX.Core.CallSettings`, #71, one row per tenant, defaults until
+  saved): the times and tries of a company's calls that no object of its own holds (voicemail,
+  wake-up calls, click-to-call, paging and intercom, the recording before connecting, menus,
+  conference PINs, queue waits, call-backs after an emergency call): `call_settings/1`,
+  `change_call_settings/2`, `save_call_settings/3` (within `CallSettings.range/1`). Audit
+  `call_settings.update`; `ConfigChanged` kind `call_settings`; the snapshot carries them.
 - Feature codes (tenant scope, `QPBX.Core.FeatureCodes`, table `feature_codes` holding only a
   tenant's changes): `feature_codes/1` (name => code, defaults merged), `feature_code_defaults/0`,
   `feature_code_names/0`, `feature_code_suffix?/1` (takes digits after it),

@@ -10,19 +10,18 @@ defmodule QPBX.Telephony.IvrFlow do
   greeting again (after the menu's wrong-key message, else "that was an invalid entry") up to
   `attempts` times; then the
   `timeout_*` or `invalid_*` destination (hops + 1), or goodbye. Typed digits end after two
-  seconds without a key. A tenant's prompt is decrypted into the temporary folder while the
+  seconds (the company's setting) without a key. A tenant's prompt is decrypted into the temporary folder while the
   menu runs (`cleanup/1`).
   """
-  alias QPBX.Core.Scope
+  alias QPBX.Core.{CallSettings, Scope}
   alias QPBX.Storage
   alias QPBX.Telephony.{Answer, Cache, Prompts}
 
   @invalid "ivr/ivr-that_was_an_invalid_entry.wav"
   @goodbye "voicemail/vm-goodbye.wav"
-  @digit_timeout 2000
 
   @doc "`greeting` in the action: a recording played instead of the menu's own (`QPBX.Reach`)."
-  def start(%{ivr: ivr, hops: hops} = action, tenant_id) do
+  def start(%{ivr: ivr, hops: hops} = action, tenant_id, settings \\ %CallSettings{}) do
     {own, temp} = own_greeting(action[:greeting], tenant_id)
     {greeting, temp} = if own, do: {own, temp}, else: greeting(ivr, tenant_id)
 
@@ -33,6 +32,7 @@ defmodule QPBX.Telephony.IvrFlow do
       ivr: ivr,
       hops: hops,
       attempt: 1,
+      digit_ms: settings.ivr_digit_seconds * 1000,
       greeting: greeting,
       invalid: invalid,
       temp: temp ++ temp2
@@ -104,7 +104,7 @@ defmodule QPBX.Telephony.IvrFlow do
 
     {"play_and_get_digits",
      "1 #{max} 1 #{ivr.timeout_seconds * 1000} none #{st.greeting} silence_stream://250 " <>
-       "qpbx_ivr#{st.attempt} [0-9*#]+ #{@digit_timeout}"}
+       "qpbx_ivr#{st.attempt} [0-9*#]+ #{st.digit_ms}"}
   end
 
   # A tenant prompt (decrypted for this menu), an offered system prompt, or `default`.

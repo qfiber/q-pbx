@@ -1,22 +1,22 @@
 defmodule QPBX.Telephony.ConferenceFlow do
   @moduledoc """
   A caller joining a conference room (`QPBX.Core.Conference`), driven by the call process like
-  `VoicemailFlow`. A room with a PIN asks for it (three tries, then goodbye): the moderator PIN
+  `VoicemailFlow`. A room with a PIN asks for it (three tries, the company's setting, then goodbye): the moderator PIN
   joins as moderator, the participants' PIN (or nothing, pressing # or waiting, when the room has
   only a moderator PIN) as a participant. A room without PINs joins at once. Participants of a
   room that waits for its moderator hear a notice until one joins (FreeSWITCH's `wait-mod`).
   Every room is `qpbx-<room id>` in the `qpbx` profile (`conference.conf`). Pure steps: each
   returns the applications to run in order and the new state.
   """
-  alias QPBX.Core.Pin
+  alias QPBX.Core.{CallSettings, Pin}
   alias QPBX.Telephony.Answer
 
-  @pin_tries 3
-
   @doc "The applications to start with and the flow's state."
-  def start(room) do
+  def start(room, settings \\ %CallSettings{}) do
     if room.pin_hash || room.moderator_pin_hash,
-      do: {Answer.apps() ++ [prompt(1)], %{room: room, step: {:pin, 1}}},
+      do:
+        {Answer.apps() ++ [prompt(1)],
+         %{room: room, tries: settings.conference_pin_tries, step: {:pin, 1}}},
       else: join(%{room: room}, :participant)
   end
 
@@ -31,7 +31,7 @@ defmodule QPBX.Telephony.ConferenceFlow do
       participant?(c.room, typed) ->
         join(c, :participant)
 
-      n < @pin_tries ->
+      n < c.tries ->
         {[{"playback", "conference/conf-bad-pin.wav"}, prompt(n + 1)], %{c | step: {:pin, n + 1}}}
 
       true ->

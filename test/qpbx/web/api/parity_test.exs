@@ -118,6 +118,7 @@ defmodule QPBX.Web.Api.ParityTest do
       "clear" => @flow
     },
     "tenant/feature_codes_live" => %{"save" => "PUT /v1/feature-codes"},
+    "tenant/call_settings_live" => %{"save" => "PATCH /v1/call-settings"},
     "tenant/parking_live" => %{"save" => "PATCH /v1/parking"},
     "tenant/wakeups_live" => %{"save" => "POST /v1/wakeups", "cancel" => "DELETE /v1/wakeups/:id"},
     "tenant/recordings_live" => %{

@@ -83,9 +83,27 @@ defmodule QPBX.Telephony.WakeupsTest do
     {:ok, w} = Wakeups.set(scope, ext.id, %{"at" => "07:30"}, @actor)
     now = DateTime.utc_now() |> DateTime.truncate(:second)
     Wakeups.calling(w, now)
-    assert Wakeups.stale(now) == []
-    assert [%{id: id}] = Wakeups.stale(DateTime.add(now, 1))
+    assert Wakeups.stale(DateTime.add(now, 75)) == []
+    assert [%{id: id}] = Wakeups.stale(DateTime.add(now, 76))
     assert id == w.id
+
+    # Phones that ring longer are waited for longer.
+    {:ok, _} = Core.save_call_settings(scope, %{wakeup_ring_seconds: 60}, @actor)
+    assert Wakeups.stale(DateTime.add(now, 90)) == []
+    assert [_] = Wakeups.stale(DateTime.add(now, 91))
+  end
+
+  test "the company's tries and minutes between them", %{scope: scope, ext: ext} do
+    {:ok, _} =
+      Core.save_call_settings(scope, %{wakeup_tries: 2, wakeup_retry_minutes: 1}, @actor)
+
+    {:ok, w} = Wakeups.set(scope, ext.id, %{"at" => "07:30"}, @actor)
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
+    Wakeups.calling(w, now)
+    w = Wakeups.result(w.id, :missed, now)
+    assert w.next_at == DateTime.add(now, 60)
+    Wakeups.calling(w, now)
+    assert Wakeups.result(w.id, :missed, now).last_result == "failed"
   end
 
   test "digits typed on the phone: 0 cancels, HHMM a time" do

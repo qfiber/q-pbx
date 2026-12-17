@@ -7,7 +7,7 @@ defmodule QPBX.Web.UI do
   """
   use Phoenix.Component
   use Gettext, backend: QPBX.Web.Gettext
-  import QPBX.Web.CoreComponents, only: [icon: 1]
+  import QPBX.Web.CoreComponents, only: [icon: 1, input: 1]
 
   @tones %{
     brand: "bg-brand-pale text-primary",
@@ -193,6 +193,17 @@ defmodule QPBX.Web.UI do
       <p :if={@hint} class="-mt-1 mb-2 text-xs text-muted">{@hint}</p>
       {render_slot(@inner_block)}
     </div>
+    """
+  end
+
+  attr :field, Phoenix.HTML.FormField, required: true
+  attr :label, :string, required: true
+  attr :range, :any, required: true, doc: "`{least, most}`"
+
+  @doc "A number within limits."
+  def range_input(assigns) do
+    ~H"""
+    <.input field={@field} type="number" min={elem(@range, 0)} max={elem(@range, 1)} label={@label} />
     """
   end
 

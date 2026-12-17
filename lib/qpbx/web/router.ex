@@ -224,6 +224,8 @@ defmodule QPBX.Web.Router do
     get "/parking", ParkingController, :show
     patch "/parking", ParkingController, :update
     get "/parking/calls", ParkingController, :calls
+    get "/call-settings", CallSettingsController, :show
+    patch "/call-settings", CallSettingsController, :update
     get "/feature-codes", FeatureCodeController, :show
     put "/feature-codes", FeatureCodeController, :update
     get "/ivrs", IvrController, :index
@@ -505,6 +507,7 @@ defmodule QPBX.Web.Router do
       live "/prompts", PromptsLive, :index
       live "/feature-codes", FeatureCodesLive, :index
       live "/parking", ParkingLive, :index
+      live "/call-settings", CallSettingsLive, :show
       live "/wakeups", WakeupsLive, :index
       live "/agent-changes", AgentChangesLive, :index
       live "/ivrs", IvrsLive, :index

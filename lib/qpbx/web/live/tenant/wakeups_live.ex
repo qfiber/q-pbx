@@ -80,14 +80,18 @@ defmodule QPBX.Web.Tenant.WakeupsLive do
 
   @impl true
   def render(assigns) do
+    assigns = assign(assigns, settings: Core.call_settings(assigns.current_scope))
+
     ~H"""
     <Layouts.app flash={@flash} {@shell}>
       <.header>
         {gettext("Wake-up calls")}
         <:subtitle>
           {gettext(
-            "At the time, the extension's phones ring: 1 confirms, 5 snoozes for 10 minutes. Not confirmed, it is tried again 3 times, 5 minutes apart, then the company's admins get an alert. Guests set their own by dialling %{code}.",
-            code: Core.feature_codes(@current_scope)["wakeup"]
+            "At the time, the extension's phones ring: 1 confirms, 5 snoozes for 10 minutes. Not confirmed, it is tried %{tries} times in all, %{minutes} minutes apart, then the company's admins get an alert. Guests set their own by dialling %{code}.",
+            code: Core.feature_codes(@current_scope)["wakeup"],
+            tries: @settings.wakeup_tries,
+            minutes: @settings.wakeup_retry_minutes
           )}
         </:subtitle>
       </.header>

@@ -103,6 +103,7 @@ here in the same change.
 | A device's location: where it is now and a list to set it | `LocationParts.device_location/1`, `now_of/1`, `result/1` |
 | Queue agents with their status, changed in place | `AgentStatus` (live component; a queue's with their live state, or a user's own) |
 | "Where calls go" picker; the tenant's records it offers | `DestinationFields.fields/1`; `DestinationFields.choices/1` |
+| A number input within limits | `UI.range_input/1` |
 | Plan limit inputs | `PlanFields.limits/1` |
 | Weekly open hours inputs (rows of days, from, to) | `HoursFields.fields/1`, `params/1` |
 | Number format inputs | `NumberRuleFields.fields/1`, `to_form/1`, `params/1` |
@@ -139,7 +140,8 @@ here in the same change.
 | An embedded list given whole by a form or the API (menu keys, open hours) | `Core.WholeList.cast/3` |
 | A tool for AI agents (MCP) | a row in `QPBX.Web.Mcp.Tools`' list naming its `/v1` endpoint (read-only `GET`), or in `QPBX.Web.Mcp.Writes`' (a change: `:now` or `:approval`); a `/v1` request run inside the app for a key: `Mcp.Request.run/7` |
 | A report's range of days from its filters; a row per day or hour | `Telephony.ReportRange.parse/2`, `by/4` |
-| An email address; a short number (extension, group, parking) | `Core.Formats` |
+| An email address; a short number (extension, group, parking); numbers within limits (`validate_ranges/2`) | `Core.Formats` |
+| In call control: a time or a number of tries a company may change | `Core.CallSettings` (a field with its default and range), read through `Telephony.Cache.settings/1` |
 | Audit entry by hand | `Core.Audit` |
 | Phone numbers: check, convert, classify | `Core.E164`, `Core.Numbers` |
 | Extension, group or room number free in the tenant; which numbers are taken | `Core.Dialable.free/4`, `used/2` |

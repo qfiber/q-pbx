@@ -37,9 +37,6 @@ defmodule QPBX.Telephony.Call.Steps do
     QPBX.Core.ring_tone((tenant && tenant.rule) || Cache.platform().default_rule)
   end
 
-  # The most of a recording played to a called party before connecting (#29).
-  @announce_seconds 30
-
   @doc "Runs one action of the call's tree; returns the call state."
   def run(action, s)
 
@@ -102,7 +99,7 @@ defmodule QPBX.Telephony.Call.Steps do
           reason: a.reason
         }
 
-        {apps, vm} = VoicemailFlow.leave(mb, info)
+        {apps, vm} = VoicemailFlow.leave(mb, info, Cache.settings(tenant))
         s = Trail.add(s, %{type: "voicemail", number: a.ext_number})
         flow(apps, %{s | vm: vm, action: a})
     end
@@ -116,7 +113,7 @@ defmodule QPBX.Telephony.Call.Steps do
         say("file_string://ivr/ivr-this_feature.wav!voicemail/vm-not_available.wav", s)
 
       mb ->
-        {apps, vm} = VoicemailFlow.menu(mb)
+        {apps, vm} = VoicemailFlow.menu(mb, Cache.settings(s.tenant_id))
         s = Trail.add(s, %{type: "feature", number: s.call.destination})
         flow(apps, %{s | vm: vm, action: a})
     end
@@ -134,14 +131,15 @@ defmodule QPBX.Telephony.Call.Steps do
     do: flow(FaxCall.detect(ring_tone(s)), %{s | detect: a, action: a})
 
   def run(%{op: :conference} = a, s) do
-    {apps, conf} = ConferenceFlow.start(a.room)
+    {apps, conf} = ConferenceFlow.start(a.room, Cache.settings(s.tenant_id))
     s = Trail.add(s, %{type: "conference", id: a.room.id, name: a.room.name})
     flow(member_name(s) ++ Rooms.place(apps, a.room, s.call.media), %{s | conf: conf, action: a})
   end
 
   # One way to desk phones: nothing to follow, the call ends with the page.
   def run(%{op: :page, legs: legs}, s) do
-    for {app, arg} <- Paging.apps(legs, s.call.uuid, s.tenant_id, s.call.caller),
+    for {app, arg} <-
+          Paging.apps(legs, s.call.uuid, s.tenant_id, s.call.caller, Cache.settings(s.tenant_id)),
         do: Connection.execute(s.call.uuid, app, arg, Ecto.UUID.generate(), lock: true)
 
     Trail.add(%{s | action: nil}, %{
@@ -189,7 +187,7 @@ defmodule QPBX.Telephony.Call.Steps do
   def run(%{op: :voice_agent} = a, s), do: VoiceAgents.run(a, s)
 
   def run(%{op: :ivr} = a, s) do
-    {apps, ivr} = IvrFlow.start(a, s.tenant_id)
+    {apps, ivr} = IvrFlow.start(a, s.tenant_id, Cache.settings(s.tenant_id))
     s = Trail.add(s, %{type: "ivr", id: a.ivr.id, name: a.ivr.name})
     flow(apps, %{s | ivr: ivr, action: a})
   end
@@ -222,7 +220,7 @@ defmodule QPBX.Telephony.Call.Steps do
   def run(%{op: :dial} = action, s), do: dial(action, s)
 
   # The calling extension's announcement (#29): FreeSWITCH plays it to the answering party and
-  # bridges when it ends (`group_confirm_key=exec`), at most @announce_seconds of it; the caller
+  # bridges when it ends (`group_confirm_key=exec`), at most `announce_max_seconds` of it; the caller
   # hears ringing until then.
   defp announce(action, %{announce: id, tenant_id: tid}, s) when is_binary(id) do
     case Prompts.play_file(tid, id) do
@@ -242,7 +240,9 @@ defmodule QPBX.Telephony.Call.Steps do
         dial =
           action.dial
           |> Helpers.put_global("playback_timeout_as_success=true")
-          |> Helpers.put_global("playback_timeout_sec=#{@announce_seconds}")
+          |> Helpers.put_global(
+            "playback_timeout_sec=#{Cache.settings(tid).announce_max_seconds}"
+          )
           # A second of silence first: a mobile's audio often opens a moment after it answers.
           |> Helpers.put_global(
             "group_confirm_file='playback file_string://silence_stream://1000!#{path}'"

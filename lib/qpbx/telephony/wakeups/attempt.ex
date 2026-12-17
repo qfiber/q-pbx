@@ -13,7 +13,7 @@ defmodule QPBX.Telephony.Wakeups.Attempt do
   alias QPBX.Telephony.{PushWake, Wakeups}
 
   @registry QPBX.Telephony.Registry
-  # Longer than any try: the ring (45 s) plus a push wait; the scheduler's fallback covers the rest.
+  # Longer than any try: the ring (60 s at most) plus a push wait; the scheduler's fallback covers the rest.
   @give_up 120_000
 
   @doc "Starts the try: `w` the wake-up, `ext` its extension, `legs` its dial, `vars` the originate's variables."

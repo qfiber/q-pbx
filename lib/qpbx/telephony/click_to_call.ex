@@ -6,7 +6,7 @@ defmodule QPBX.Telephony.ClickToCall do
   Click-to-call rings the extension's devices first, showing the target. When one answers,
   FreeSWITCH parks the leg and a call process starts for it as a call from that extension
   (its device login) to the target: routing, call admission, records and `call.*` events are
-  those of any call the phone would have dialled. Not answered within 30 seconds: nothing more
+  those of any call the phone would have dialled. Not answered within `click_ring_seconds` (the company's call settings): nothing more
   happens (FreeSWITCH reports the failed job and it is logged).
 
   Hang up and blind transfer act on a live call by its `call_id` (the caller's channel), only
@@ -18,6 +18,7 @@ defmodule QPBX.Telephony.ClickToCall do
   alias QPBX.Telephony.{Cache, Calls, Router}
   alias QPBX.Telephony.ESL.Connection
 
+  # Where the caller does not say (an emergency notice): not the company's setting.
   @ring_seconds 30
   # Extension numbers, E.164 numbers and feature codes (with an extension after one); nothing
   # else reaches FreeSWITCH.
@@ -34,7 +35,9 @@ defmodule QPBX.Telephony.ClickToCall do
     with true <- is_binary(to) || {:error, :bad_target},
          %{} = t <- Cache.tenant(tid) || {:error, :not_found},
          {:ok, legs, login} <- Router.click_legs(t, ext_id) do
-      ring_legs(scope, legs, to, actor, [qpbx_auth_user: login] ++ extra, %{extension_id: ext_id})
+      ring = Cache.settings(t).click_ring_seconds
+      extra = [qpbx_auth_user: login, originate_timeout: ring] ++ extra
+      ring_legs(scope, legs, to, actor, extra, %{extension_id: ext_id})
     end
   end
 

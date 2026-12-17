@@ -13,12 +13,20 @@ defmodule QPBX.Telephony.VoicemailMenu do
   alias QPBX.Core.Scope
   alias QPBX.Telephony.{Answer, Voicemail, VoicemailFlow}
 
-  @pin_tries 3
   @goodbye "voicemail/vm-goodbye.wav"
   @actor {:system, "voicemail menu"}
 
-  def start(mailbox) do
-    vm = %{mode: :menu, mailbox: mailbox, step: {:pin, 1}, temp: [], messages: [], record: nil}
+  def start(mailbox, settings) do
+    vm = %{
+      mode: :menu,
+      mailbox: mailbox,
+      pin_tries: settings.voicemail_pin_tries,
+      step: {:pin, 1},
+      temp: [],
+      messages: [],
+      record: nil
+    }
+
     {Answer.apps() ++ [pin_prompt(1)], vm}
   end
 
@@ -26,7 +34,7 @@ defmodule QPBX.Telephony.VoicemailMenu do
   def next(e, %{step: {:pin, n}} = vm) do
     cond do
       Voicemail.pin_ok?(vm.mailbox, e["variable_qpbx_vm_pin#{n}"]) -> intro(vm)
-      n < @pin_tries -> {[play("vm-fail_auth"), pin_prompt(n + 1)], %{vm | step: {:pin, n + 1}}}
+      n < vm.pin_tries -> {[play("vm-fail_auth"), pin_prompt(n + 1)], %{vm | step: {:pin, n + 1}}}
       true -> wrong_pin(vm)
     end
   end
@@ -71,7 +79,7 @@ defmodule QPBX.Telephony.VoicemailMenu do
       )
 
   defp wrong_pin(vm) do
-    Logger.warning("voicemail: wrong PIN #{@pin_tries} times for mailbox #{vm.mailbox.id}")
+    Logger.warning("voicemail: wrong PIN #{vm.pin_tries} times for mailbox #{vm.mailbox.id}")
 
     {[play("vm-fail_auth"), {"playback", @goodbye}, {"hangup", "NORMAL_CLEARING"}],
      %{vm | step: :done}}

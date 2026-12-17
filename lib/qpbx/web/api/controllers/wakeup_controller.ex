@@ -20,7 +20,7 @@ defmodule QPBX.Web.Api.WakeupController do
     do:
       op(
         "Wake-up calls",
-        "Set or change an extension's wake-up call (one per extension): at (HH:MM, the company's time zone), daily (every day, else once). At the time its phones ring; 1 confirms, 5 snoozes for 10 minutes; not confirmed, it is tried again 3 times, 5 minutes apart, then an alert goes to the company's admins.",
+        "Set or change an extension's wake-up call (one per extension): at (HH:MM, the company's time zone), daily (every day, else once). At the time its phones ring; 1 confirms, 5 snoozes for 10 minutes; not confirmed, it is tried again (4 times in all, 5 minutes apart; /v1/call-settings), then an alert goes to the company's admins.",
         "write",
         :tenant,
         body: %{

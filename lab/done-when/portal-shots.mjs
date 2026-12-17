@@ -127,7 +127,7 @@ try {
   }
 
   const user = await signIn(userLink);
-  for (const path of ["/app", "/app/extensions", "/app/users", "/app/me", "/app/queues", `/app/queues/${S.queue}`, `/app/queues/${S.queue}/live`, "/app/queues/reports?from=&to=", "/app/paging-groups", `/app/paging-groups/${S.paging}`, "/app/fax-boxes/new", "/app/routes", "/app/dial-rules", "/app/live-calls", "/app/calls", `/app/calls/${S.call}`, "/app/calls/reports?from=&to=", "/app/api-keys", "/app/account"]) {
+  for (const path of ["/app", "/app/extensions", "/app/users", "/app/me", "/app/queues", `/app/queues/${S.queue}`, `/app/queues/${S.queue}/live`, "/app/queues/reports?from=&to=", "/app/paging-groups", `/app/paging-groups/${S.paging}`, "/app/fax-boxes/new", "/app/routes", "/app/dial-rules", "/app/call-settings", "/app/live-calls", "/app/calls", `/app/calls/${S.call}`, "/app/calls/reports?from=&to=", "/app/api-keys", "/app/account"]) {
     await user.goto(base + path, { waitUntil: "networkidle0" });
     const name = "tenant" + path.replace("/app", "").replace(/\?.*/, "").replace(S.queue, "one").replace(S.paging, "one").replace(S.call, "one").replace(/\//g, "-");
     await snap(user, name, "desktop", "light");

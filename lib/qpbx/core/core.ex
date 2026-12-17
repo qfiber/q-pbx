@@ -61,6 +61,7 @@ defmodule QPBX.Core do
       Contact,
       Location,
       ParkingLot,
+      CallSettings,
       Holiday,
       DialRule,
       InboundRule,
@@ -270,6 +271,16 @@ defmodule QPBX.Core do
   defdelegate change_parking(lot, attrs \\ %{}), to: QPBX.Core.Parking, as: :change
   defdelegate save_parking(scope, attrs, actor), to: QPBX.Core.Parking, as: :save
   defdelegate parking_slots(lot), to: QPBX.Core.ParkingLot, as: :slot_numbers
+
+  ## How the company's calls behave (QPBX.Core.CallSettings)
+
+  defdelegate call_settings(scope), to: QPBX.Core.CallSettings, as: :get
+
+  defdelegate change_call_settings(settings, attrs \\ %{}),
+    to: QPBX.Core.CallSettings,
+    as: :changeset
+
+  defdelegate save_call_settings(scope, attrs, actor), to: QPBX.Core.CallSettings, as: :save
 
   ## Feature codes (QPBX.Core.FeatureCodes)
 

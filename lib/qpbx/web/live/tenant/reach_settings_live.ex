@@ -59,18 +59,6 @@ defmodule QPBX.Web.Tenant.ReachSettingsLive do
     |> Map.update("retry_outcomes", [], &Enum.reject(&1, fn o -> o == "" end))
   end
 
-  attr :field, Phoenix.HTML.FormField, required: true
-  attr :label, :string, required: true
-
-  defp number(assigns) do
-    {min, max} = Settings.range(assigns.field.field)
-    assigns = assign(assigns, min: min, max: max)
-
-    ~H"""
-    <.input field={@field} type="number" min={@min} max={@max} label={@label} />
-    """
-  end
-
   @impl true
   def render(assigns) do
     assigns = assign(assigns, outcomes: Settings.retry_outcomes())
@@ -128,8 +116,9 @@ defmodule QPBX.Web.Tenant.ReachSettingsLive do
                   {gettext("Is refused"), "refuse"}
                 ]}
               />
-              <.number
+              <.range_input
                 field={@form[:max_wait_hours]}
+                range={Settings.range(:max_wait_hours)}
                 label={gettext("Longest a call may wait to be placed (hours)")}
               />
             </div>
@@ -141,20 +130,41 @@ defmodule QPBX.Web.Tenant.ReachSettingsLive do
             hint={gettext("Calls over the pace wait their turn; your plan's lines are never passed.")}
           >
             <div class="grid sm:grid-cols-2 gap-x-4">
-              <.number
+              <.range_input
                 field={@form[:calls_per_number]}
+                range={Settings.range(:calls_per_number)}
                 label={gettext("Most calls to one number (empty: no limit)")}
               />
-              <.number field={@form[:per_number_hours]} label={gettext("Within (hours)")} />
-              <.number field={@form[:at_once]} label={gettext("Calls at the same time")} />
-              <.number field={@form[:per_minute]} label={gettext("Calls started per minute")} />
+              <.range_input
+                field={@form[:per_number_hours]}
+                range={Settings.range(:per_number_hours)}
+                label={gettext("Within (hours)")}
+              />
+              <.range_input
+                field={@form[:at_once]}
+                range={Settings.range(:at_once)}
+                label={gettext("Calls at the same time")}
+              />
+              <.range_input
+                field={@form[:per_minute]}
+                range={Settings.range(:per_minute)}
+                label={gettext("Calls started per minute")}
+              />
             </div>
           </.section>
 
           <.section title={gettext("Trying again")} icon="hero-arrow-path">
             <div class="grid sm:grid-cols-2 gap-x-4">
-              <.number field={@form[:retries]} label={gettext("More tries (0: none)")} />
-              <.number field={@form[:retry_minutes]} label={gettext("Minutes between tries")} />
+              <.range_input
+                field={@form[:retries]}
+                range={Settings.range(:retries)}
+                label={gettext("More tries (0: none)")}
+              />
+              <.range_input
+                field={@form[:retry_minutes]}
+                range={Settings.range(:retry_minutes)}
+                label={gettext("Minutes between tries")}
+              />
             </div>
             <fieldset class="fieldset">
               <legend class="fieldset-legend">{gettext("After")}</legend>
@@ -180,7 +190,11 @@ defmodule QPBX.Web.Tenant.ReachSettingsLive do
             hint={gettext("Your software can choose both for each call.")}
           >
             <div class="grid sm:grid-cols-2 gap-x-4">
-              <.number field={@form[:ring_seconds]} label={gettext("Ring for (seconds)")} />
+              <.range_input
+                field={@form[:ring_seconds]}
+                range={Settings.range(:ring_seconds)}
+                label={gettext("Ring for (seconds)")}
+              />
               <.input
                 field={@form[:from_number]}
                 type="select"

@@ -76,6 +76,7 @@ defmodule QPBX.Core.TelephonySnapshot do
             fax_boxes: Repo.all(from b in QPBX.Core.FaxBox, where: b.tenant_id == ^tenant_id),
             feature_codes: QPBX.Core.FeatureCodes.codes_of(tenant_id),
             parking: QPBX.Core.Parking.of(tenant_id),
+            call_settings: QPBX.Core.CallSettings.of(tenant_id),
             recording: QPBX.Core.RecordingPolicies.of(tenant_id)
           }
         end)

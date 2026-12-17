@@ -78,9 +78,7 @@ defmodule QPBX.Reach.Settings do
     |> validate_inclusion(:outside_hours, ~w(wait refuse))
     |> validate_subset(:retry_outcomes, @retry_outcomes)
     |> validate_change(:time_zone, &QPBX.Reach.Call.zone/2)
-    |> then(
-      &Enum.reduce(@ranges, &1, fn {field, {min, max}}, cs -> within(cs, field, min, max) end)
-    )
+    |> QPBX.Core.Formats.validate_ranges(@ranges)
     |> QPBX.Core.WholeList.cast(:rules,
       with: &Rule.changeset/2,
       sort_param: :rules_sort,
@@ -88,7 +86,4 @@ defmodule QPBX.Reach.Settings do
     )
     |> unique_constraint(:tenant_id)
   end
-
-  defp within(cs, field, min, max),
-    do: validate_number(cs, field, greater_than_or_equal_to: min, less_than_or_equal_to: max)
 end

@@ -15,15 +15,13 @@ defmodule QPBX.Telephony.Paging do
 
   Left out: extensions on do not disturb or on a call, the caller's own, and (one way) every
   device but desk phones: a mobile app would ring as if for a call, a fax machine would answer.
-  No forwarding and no voicemail.
+  No forwarding and no voicemail. A phone that does not answer by itself rings as long as the
+  company's call settings say (`paging_ring_seconds`, `intercom_ring_seconds`).
   """
-  alias QPBX.Core.PagingGroup
+  alias QPBX.Core.{CallSettings, PagingGroup}
   alias QPBX.Telephony.{Answer, Cache, Router}
   alias QPBX.Telephony.Router.Helpers
 
-  # A phone that does not answer by itself rings this long (FreeSWITCH takes 10 or more here).
-  @ring_seconds 10
-  @intercom_seconds 20
   # The longest the caller waits for the phones before the beep.
   @wait_seconds 2
   # Phones are separated by this in the conference's list: their dial strings have commas, and
@@ -53,7 +51,7 @@ defmodule QPBX.Telephony.Paging do
         %{
           op: :dial,
           dial: auto_answer(caller, t) <> Enum.join(Router.device_legs(ext, t), ","),
-          timeout: @intercom_seconds,
+          timeout: Cache.settings(t).intercom_ring_seconds,
           ext_id: ext.id,
           ext_number: ext.number,
           domain: t.tenant.sip_domain,
@@ -87,7 +85,7 @@ defmodule QPBX.Telephony.Paging do
   end
 
   @doc "The caller's applications for a page to `legs`, in order; the call ends with them."
-  def apps(legs, call_id, tenant_id, caller) do
+  def apps(legs, call_id, tenant_id, caller, settings \\ %CallSettings{}) do
     # The phones are legs of this call in the call records, which FreeSWITCH would not say: the
     # conference calls them, not the caller's channel.
     vars =
@@ -96,7 +94,7 @@ defmodule QPBX.Telephony.Paging do
 
     Answer.apps() ++
       [
-        {"set", "conference_auto_outcall_timeout=#{@ring_seconds}"},
+        {"set", "conference_auto_outcall_timeout=#{settings.paging_ring_seconds}"},
         {"set", "conference_auto_outcall_maxwait=#{@wait_seconds}"},
         {"set", "conference_auto_outcall_profile=page"},
         {"set", "conference_auto_outcall_delimiter=#{@separator}"}

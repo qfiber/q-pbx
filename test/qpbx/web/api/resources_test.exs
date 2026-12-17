@@ -687,6 +687,17 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert {200, %{"data" => []}} = api(k, :get, "/v1/parking/calls")
     end
 
+    test "call settings: the defaults, one changed, limits", %{tok: k} do
+      assert {200, %{"data" => %{"voicemail_max_seconds" => 180, "ivr_digit_seconds" => 2}}} =
+               api(k, :get, "/v1/call-settings")
+
+      assert {200, %{"data" => %{"voicemail_max_seconds" => 60, "ivr_digit_seconds" => 2}}} =
+               api(k, :patch, "/v1/call-settings", %{voicemail_max_seconds: 60})
+
+      assert {422, _} = api(k, :patch, "/v1/call-settings", %{voicemail_max_seconds: 601})
+      assert {422, _} = api(k, :patch, "/v1/call-settings", %{wakeup_tries: nil})
+    end
+
     test "feature codes: read, change, a clash refused", %{tok: k} do
       assert {200, %{"data" => %{"dnd_on" => "*78"}}} = api(k, :get, "/v1/feature-codes")
 

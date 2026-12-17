@@ -54,6 +54,11 @@ defmodule QPBX.Telephony.Cache do
 
   def logins(_), do: []
 
+  @doc "The company's call settings (`QPBX.Core.CallSettings`), by its id or its snapshot."
+  def settings(tenant_id) when is_binary(tenant_id), do: tenant_id |> tenant() |> settings()
+  def settings(%{call_settings: settings}), do: settings
+  def settings(_), do: %QPBX.Core.CallSettings{}
+
   @doc "A DID `by` `:number` (E.164) or `:id`, from `dids/0` (or a map of number to DID)."
   def did(dids, :number, number) when is_map(dids), do: dids[number]
 

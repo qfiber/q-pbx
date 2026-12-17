@@ -7,16 +7,16 @@ defmodule QPBX.Telephony.VoicemailFlow do
   only while it plays (`cleanup/1`).
   """
   require Logger
+  alias QPBX.Core.CallSettings
   alias QPBX.Storage
   alias QPBX.Telephony.{Answer, Voicemail, VoicemailMenu}
 
-  @max_seconds 180
   @goodbye "voicemail/vm-goodbye.wav"
 
   ## Leaving a message
 
   @doc "`info`: caller_number, caller_name, extension_number, locale, reason (busy | unavailable)."
-  def leave(mailbox, info) do
+  def leave(mailbox, info, settings \\ %CallSettings{}) do
     vm = %{mode: :leave, mailbox: mailbox, info: info, step: :record, temp: [], record: nil}
     {greeting, vm} = greeting(vm)
     path = path("mp3")
@@ -31,7 +31,8 @@ defmodule QPBX.Telephony.VoicemailFlow do
          # switch_ivr_play_say.c), which a phone's gain turned into static. A divisor above
          # 32767 makes it exact silence, still sent (NAT, SRTP phones that need a steady stream).
          {"set", "record_waste_resources=65535"},
-         {"record", "#{path} #{@max_seconds} 200 5"}
+         {"record",
+          "#{path} #{settings.voicemail_max_seconds} 200 #{settings.voicemail_silence_seconds}"}
        ], %{vm | record: {path, now()}}}
   end
 
@@ -54,7 +55,7 @@ defmodule QPBX.Telephony.VoicemailFlow do
 
   ## The mailbox menu
 
-  def menu(mailbox), do: VoicemailMenu.start(mailbox)
+  def menu(mailbox, settings \\ %CallSettings{}), do: VoicemailMenu.start(mailbox, settings)
 
   ## Steps
 

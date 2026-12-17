@@ -1,7 +1,7 @@
 defmodule QPBX.Core.Formats do
   @moduledoc """
   The shapes of typed values checked in more than one place: an email address, and a short
-  number dialled inside a tenant (extension, ring group, parking).
+  number dialled inside a tenant (extension, ring group, parking); numbers within limits.
   """
   import Ecto.Changeset
 
@@ -21,4 +21,11 @@ defmodule QPBX.Core.Formats do
 
   def validate_short_number(cs, field),
     do: validate_format(cs, field, @short, message: "must be 2 to 6 digits, not starting with 0")
+
+  @doc "Numbers within limits: `[field: {least, most}]`."
+  def validate_ranges(cs, ranges) do
+    Enum.reduce(ranges, cs, fn {field, {min, max}}, cs ->
+      validate_number(cs, field, greater_than_or_equal_to: min, less_than_or_equal_to: max)
+    end)
+  end
 end

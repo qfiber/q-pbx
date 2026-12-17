@@ -14,8 +14,6 @@ defmodule QPBX.Telephony.Wakeups.Scheduler do
   alias QPBX.Telephony.Wakeups.Attempt
 
   @every 15_000
-  @ring_seconds 45
-  @no_result_seconds 75
 
   def start_link(_), do: GenServer.start_link(__MODULE__, nil, name: __MODULE__)
 
@@ -34,7 +32,7 @@ defmodule QPBX.Telephony.Wakeups.Scheduler do
 
   @doc false
   def tick(now) do
-    for w <- Wakeups.stale(DateTime.add(now, -@no_result_seconds)),
+    for w <- Wakeups.stale(now),
         do: Wakeups.result(w.id, :missed, now)
 
     for w <- Wakeups.due(now), do: place(Wakeups.calling(w, now), now)
@@ -67,7 +65,7 @@ defmodule QPBX.Telephony.Wakeups.Scheduler do
         origination_uuid: Ecto.UUID.generate(),
         origination_caller_id_number: from(t),
         origination_caller_id_name: "Wake-up",
-        originate_timeout: @ring_seconds,
+        originate_timeout: Cache.settings(t).wakeup_ring_seconds,
         qpbx_call: "true",
         qpbx_source: "wakeup",
         qpbx_tenant: w.tenant_id,

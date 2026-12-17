@@ -213,6 +213,8 @@ defmodule QPBX.Web.Layouts.Nav do
             "hero-clock"},
            {gettext("Prompts"), ~p"/app/prompts", "nav-prompts", "hero-speaker-wave"},
            {gettext("Call parking"), ~p"/app/parking", "nav-parking", "hero-pause-circle"},
+           {gettext("Call settings"), ~p"/app/call-settings", "nav-call-settings",
+            "hero-cog-6-tooth"},
            {gettext("Feature codes"), ~p"/app/feature-codes", "nav-feature-codes",
             "hero-hashtag"},
            {gettext("Outbound routes"), ~p"/app/routes", "nav-routes", "hero-arrows-right-left"},

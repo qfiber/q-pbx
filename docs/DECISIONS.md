@@ -2,6 +2,18 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-17: One call settings record per company; the wake-up snooze stays fixed
+
+What: the times and tries fixed in code (#71) are one row per company (`Core.CallSettings`), with
+today's values as defaults and limits on each, on one page and one `/v1` resource. The snooze of a
+wake-up call stays 10 minutes.
+Why: they were one value for everybody, so one value per company changes the least, and one page is
+where an admin looks for them. The snooze's length is spoken in the recordings ("press five to be
+called again in ten minutes"), in every voice language: another length would make them wrong.
+Rejected: a field on every menu, queue, room and mailbox (the same number typed many times; an
+object can still get its own later, over the company's); limits wide enough for any number (a PIN
+tried without end, a message filling the disk).
+
 ## 2026-12-16: A queue callback keeps its place by when the caller first joined
 
 What: the callback is kept on the row of the caller's wait. While it waits, a process of its own

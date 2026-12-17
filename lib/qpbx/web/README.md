@@ -124,7 +124,8 @@ set the rules and how long recordings are kept; `?id=` opens on one; audio at
 `/app/recordings/:id/audio`; `/v1/recordings` (the same filters as query parameters),
 `/v1/recording-retention`, `/v1/recording-rules`, `POST /v1/calls/:id/recording`; the call history links each recorded
 call), `/app/parking` (the calls parked now, kept up to date from call events, and the settings;
-`/v1/parking`, `/v1/parking/calls`), `/app/feature-codes` (each code, its default beside a changed one; `/v1/feature-codes`),
+`/v1/parking`, `/v1/parking/calls`), `/app/call-settings` (`CallSettingsLive`, #71: the times and tries of the
+company's calls; `/v1/call-settings`), `/app/feature-codes` (each code, its default beside a changed one; `/v1/feature-codes`),
 `/app/ivrs`, `/app/ivrs/new`, `/app/ivrs/:id` (the greeting and the wrong-key message each as
 one select of the tenant's and the system prompts, keys with the shared destination picker,
 ring tone or hold music while connecting), `/app/announcements`, `/app/announcements/new`,

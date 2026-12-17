@@ -158,6 +158,7 @@ defmodule QPBX.Web.AuditTable do
   defp what("email_template.reset"), do: gettext("put an email back to the built-in text")
   defp what("feature_codes.update"), do: gettext("changed the feature codes")
   defp what("parking.update"), do: gettext("changed call parking")
+  defp what("call_settings.update"), do: gettext("changed the call settings")
   defp what("recording_policy.update"), do: gettext("changed when calls are recorded")
   defp what("recording.delete"), do: gettext("removed a recording")
   defp what("call.record"), do: gettext("started or stopped recording a call")

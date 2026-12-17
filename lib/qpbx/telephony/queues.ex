@@ -12,8 +12,9 @@ defmodule QPBX.Telephony.Queues do
   `QPBX.Core.Agents`, from the snapshot), not offered, not on a call (an
   answered call it took or placed: `QPBX.Telephony.Calls.in_use/0`), not on do not disturb, not
   resting after a queue call (`wrapup_seconds`) and not away: an offer whose dial failed (no
-  phone registered) keeps the agent out for 30 seconds. An offer not answered sends the
-  agent to the back (longest idle) and lets the caller wait 3 seconds before the next.
+  phone registered) keeps the agent out for 30 seconds (`queue_away_seconds`). An offer not
+  answered sends the agent to the back (longest idle) and lets the caller wait 3 seconds
+  (`queue_retry_seconds`) before the next; both are the company's call settings.
 
   A call process that ends leaves its queue (monitored); one whose agent answered frees the agent
   into wrap-up. This process restarting loses its state: the waiting call processes join again
@@ -36,8 +37,6 @@ defmodule QPBX.Telephony.Queues do
   alias QPBX.Telephony.{Cache, Calls}
 
   @tick 1_000
-  @retry_ms 3_000
-  @away_ms 30_000
   # How much the last call counts in the queue's average call.
   @newest 0.2
 
@@ -198,8 +197,10 @@ defmodule QPBX.Telephony.Queues do
   def handle_cast({:missed, qid, pid, why}, s) do
     s =
       with_caller(s, qid, pid, fn s, c ->
+        settings = Cache.settings(s.queues[qid].tenant_id)
+        why = if why == :failed, do: {:failed, settings.queue_away_seconds * 1_000}, else: why
         s = free(s, c.offer || [], why)
-        {s, %{c | offer: nil, eligible: now() + @retry_ms}}
+        {s, %{c | offer: nil, eligible: now() + settings.queue_retry_seconds * 1_000}}
       end)
 
     {:noreply, dispatch(s)}
@@ -361,13 +362,13 @@ defmodule QPBX.Telephony.Queues do
   # longest_idle: Enum.min_by keeps the first of equals, the queue's order.
   defp pick(s, _qs, free, turn), do: {[Enum.min_by(free, &agent(s, &1).idle_since)], turn}
 
-  # `why`: :no_answer sends them to the back, :failed keeps them out a while, :keep changes
+  # `why`: :no_answer sends them to the back, {:failed, ms} keeps them out a while, :keep changes
   # nothing but the offer.
   defp free(s, ext_ids, why) do
     Enum.reduce(ext_ids, s, fn id, s ->
       case why do
         :no_answer -> put_agent(s, id, busy: nil, idle_since: now())
-        :failed -> put_agent(s, id, busy: nil, away_until: now() + @away_ms)
+        {:failed, ms} -> put_agent(s, id, busy: nil, away_until: now() + ms)
         :keep -> put_agent(s, id, busy: nil)
       end
     end)

@@ -209,7 +209,7 @@ destination. "Try a caller": `explain_inbound/3` (`InboundCheck`), the same deci
 Emergency numbers (`Router.emergency_route/3`): those of the company's country (its number
 rule's calling code), through their platform trunk, showing the extension's outside number or
 else the company's first; a carrier that allows only its own number gets the company's first and,
-refused, the call again at once with its own. For an hour after it, a call from outside to the
+refused, the call again at once with its own. For an hour after it (`emergency_callback_minutes`), a call from outside to the
 number it showed rings the extension that made it first, past its do not disturb, forwarding and
 call waiting, then the number's own route (`EmergencyCallbacks`, table `emergency_callbacks`;
 step `emergency_callback` on the call's path); while the app is down, see step 2. The caller's
@@ -225,6 +225,10 @@ FreeSWITCH places while the app is down. FreeSWITCH's per-part `Content-Length` 
 number: the DID in any form (E.164, without +, national), backup numbers as their main
 number, a tenant's own trunk only for its numbers; destination extension or an outside number
 (shown with the called number); the caller shown nationally.
+
+**Call settings (#71):** `Cache.settings/1` (a tenant id or its snapshot) gives the company's
+`QPBX.Core.CallSettings`; the flows take them as an argument. Every time or try a company may want
+to change is there, not in an attribute. Wake-up snooze stays 10 minutes: the recordings say it.
 
 **Cache (`Cache`, ETS):** each tenant's snapshot (`QPBX.Core.telephony_tenant/1`), the
 platform's and the DID index, loaded on first use and all dropped on `ConfigChanged`,
@@ -504,7 +508,8 @@ extension's behalf). The call step adds `group_confirm_key=exec` and
 `group_confirm_file='playback file_string://silence_stream://1000!<file>'` (a second of
 silence first: a mobile's audio often opens a moment after it answers) to each carrier attempt's dial (`Router.Helpers.put_global/2`,
 shared with the duration limit): FreeSWITCH answers the carrier's leg, plays the file to it, then
-bridges, so the caller hears ringing until then. At most 30 seconds of it
+bridges, so the caller hears ringing until then. At most 30 seconds of it, the company's
+`announce_max_seconds`
 (`playback_timeout_sec`, with `playback_timeout_as_success`); the call process clears that
 variable on the carrier's channel when the bridge comes up (hold music played to it later is
 not cut). The file is `Prompts.play_file/2`, a plain copy
@@ -589,7 +594,7 @@ cancels, `play_and_get_digits`), or dialled after the code; said back ("set for"
 `Voice` `{:clock, h, m}`); setting again keeps whether it repeats. The scheduler runs once per
 cell (`control_children/0`) and every 15 seconds: due wake-ups ring the extension's phones as
 click-to-call does (`Router.click_legs/2`, `originate ... &park()`), from the company's first
-number, named "Wake-up", ringing 45 seconds, with `qpbx_wakeup=<id>` (no SIP request can set
+number, named "Wake-up", ringing 45 seconds (`wakeup_ring_seconds`), with `qpbx_wakeup=<id>` (no SIP request can set
 it). Each try is its own process (`Wakeups.Attempt`): an extension whose app wakes by push is
 woken first and dialled at once with the push token (`PushWake.wake_app/5`); FreeSWITCH's
 BACKGROUND_JOB for the originate comes back to the try (`Calls.dispatch/1` finds
@@ -598,8 +603,9 @@ BACKGROUND_JOB for the originate comes back to the try (`Calls.dispatch/1` finds
 fails (not reached, not answered, busy) is a missed try at once. Answered, the call process routes it to `%{op: :wakeup}` (`Routing.decide/1`), restarts the
 wait (`Wakeups.answered/1`), plays the message up to three times and takes 1 (confirmed: thanks,
 goodbye) or 5 (snoozed: again in 10 minutes, the tries start again); anything else is a missed
-try. No result 75 seconds after an attempt was placed or answered is a missed try; one that
-cannot be placed too. Missed: again in 5 minutes; the fourth missed is `failed` (the alert
+try. No result 75 seconds after an attempt was placed or answered (longer where the phones ring
+longer) is a missed try; one that
+cannot be placed too. Missed: again in 5 minutes; the fourth missed (`wakeup_retry_minutes`, `wakeup_tries`) is `failed` (the alert
 `wakeup_failed`). Finished, a daily one moves to the next day, a once one keeps its result with
 no `next_at`. A clock change: a time that does not exist that night is the first moment after
 it. The call's record is the extension's leg from the company's number, its path `wakeup` and
@@ -654,10 +660,11 @@ while it exists) and messages (`voicemails`: caller, duration, folder new or sav
 `QPBX.Storage`, encrypted. An extension's unanswered or busy call ends in
 `%{op: :voicemail}` (unless forwarding applies); with an enabled mailbox the call process
 answers, plays the greeting (uploaded, or "the person at extension N is not available"), a
-tone, and records up to 180 s (MP3, # or 5 s of silence ends it) into `/run/qpbx-media`;
+tone, and records up to 180 s (MP3, # or 5 s of silence ends it; `voicemail_max_seconds`,
+`voicemail_silence_seconds`) into `/run/qpbx-media`;
 then the recording is encrypted into storage and the plain file removed, also when the caller
 hangs up mid-message. Without a mailbox the call ends as before. `*97` from a phone
-(`VoicemailMenu`; without a mailbox: answered, "this feature is not available"): its own mailbox behind the PIN (3 tries), the counts ("2 new messages, 1
+(`VoicemailMenu`; without a mailbox: answered, "this feature is not available"): its own mailbox behind the PIN (3 tries, `voicemail_pin_tries`), the counts ("2 new messages, 1
 saved message"), then the main menu: 1 new messages, 2 saved ones, 0 mailbox options, # goodbye.
 Each message is announced ("message 1, received today at 10:58, from ...", FreeSWITCH's `say`
 in the tenant's time zone) and played; 7 deletes, 9 saves, 5 repeats, # goes on (a new message

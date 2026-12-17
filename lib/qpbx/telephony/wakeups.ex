@@ -4,7 +4,7 @@ defmodule QPBX.Telephony.Wakeups do
   once or every day. Set from the phone (`*68`, `QPBX.Telephony.WakeupFlow`), the portal or the
   API; placed by `Wakeups.Scheduler` (once per cell).
 
-  A wake-up is tried up to 4 times, 5 minutes apart: not answered, or answered without 1 or
+  A wake-up is tried up to 4 times, 5 minutes apart (the company's call settings): not answered, or answered without 1 or
   5, is a try missed (`missed`); the last one missed tells the front desk (`failed`, an alert).
   1 confirms, 5 snoozes for 10 minutes (the tries start again). A daily one then moves to the
   next day; a once one stays listed with its result and nothing more to place. Each change
@@ -18,8 +18,7 @@ defmodule QPBX.Telephony.Wakeups do
   alias QPBX.Repo
   alias QPBX.Telephony.{Cache, Wakeup}
 
-  @tries 4
-  @retry_seconds 5 * 60
+  # Fixed: the recorded messages say "in ten minutes".
   @snooze_seconds 10 * 60
 
   @doc "The company's wake-ups, earliest time first."
@@ -114,8 +113,16 @@ defmodule QPBX.Telephony.Wakeups do
       )
 
   @doc false
-  # Attempts placed before `before` with no result: not answered, or answered and left.
-  def stale(before), do: Repo.all(from w in Wakeup, where: w.calling_at < ^before)
+  # Attempts with no result: not answered, or answered and left. 75 seconds leave time for the
+  # message three times; longer where the phones ring longer.
+  def stale(now) do
+    from(w in Wakeup, where: w.calling_at < ^DateTime.add(now, -75))
+    |> Repo.all()
+    |> Enum.filter(fn w ->
+      wait = Cache.settings(w.tenant_id).wakeup_ring_seconds + 30
+      DateTime.compare(w.calling_at, DateTime.add(now, -wait)) == :lt
+    end)
+  end
 
   @doc false
   # An attempt rings now.
@@ -160,11 +167,13 @@ defmodule QPBX.Telephony.Wakeups do
   defp after_attempt(w, :confirmed, now),
     do: {Map.merge(%{last_result: "confirmed", last_at: now}, done(w, now)), "confirmed"}
 
-  defp after_attempt(%{tries: tries} = w, :missed, now) when tries >= @tries,
-    do: {Map.merge(%{last_result: "failed", last_at: now}, done(w, now)), "failed"}
+  defp after_attempt(w, :missed, now) do
+    settings = Cache.settings(w.tenant_id)
 
-  defp after_attempt(_w, :missed, now),
-    do: {%{next_at: DateTime.add(now, @retry_seconds)}, "missed"}
+    if w.tries >= settings.wakeup_tries,
+      do: {Map.merge(%{last_result: "failed", last_at: now}, done(w, now)), "failed"},
+      else: {%{next_at: DateTime.add(now, settings.wakeup_retry_minutes, :minute)}, "missed"}
+  end
 
   # This wake-up is over: a daily one waits for tomorrow's time, a once one for nothing.
   defp done(%{daily: true} = w, now), do: %{tries: 0, next_at: next(w.at, zone(w.tenant_id), now)}

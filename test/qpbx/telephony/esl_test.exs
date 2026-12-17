@@ -807,6 +807,8 @@ defmodule QPBX.Telephony.ESLTest do
       scope = Core.scope_for(hd(Core.list_users(%Core.Scope{kind: :platform}, t)))
       e101 = Enum.find(Core.list_extensions(scope), &(&1.number == "101"))
       QPBX.Events.subscribe(QPBX.Events.CallEvent)
+      {:ok, _} = Core.save_call_settings(scope, %{click_ring_seconds: 25}, @actor)
+      QPBX.Telephony.Cache.clear()
 
       task = Task.async(fn -> QPBX.Telephony.originate(scope, e101.id, "102", @actor) end)
       cmd = recv_command(fs, Process.delete(:fs_rest) || "")
@@ -815,7 +817,7 @@ defmodule QPBX.Telephony.ESLTest do
 
       # The extension's device rings first, showing the target; the leg carries our tags.
       assert "bgapi originate {" <> _ = cmd
-      assert cmd =~ "origination_uuid=#{call_id}"
+      assert cmd =~ "origination_uuid=#{call_id}" and cmd =~ "originate_timeout=25"
 
       assert cmd =~ "qpbx_tenant=#{t.id}" and cmd =~ "qpbx_auth_user=101-desk" and
                cmd =~ "qpbx_destination=102"

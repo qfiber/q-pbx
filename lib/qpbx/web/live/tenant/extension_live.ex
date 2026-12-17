@@ -161,7 +161,8 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
                 />
                 <p class="text-xs text-base-content/70 -mt-1 mb-2">
                   {gettext(
-                    "Keep it short: the caller hears ringing until it ends. Only its first 30 seconds are played."
+                    "Keep it short: the caller hears ringing until it ends. Only its first %{n} seconds are played.",
+                    n: Core.call_settings(@current_scope).announce_max_seconds
                   )}
                 </p>
               </div>

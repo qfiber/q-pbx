@@ -1,7 +1,7 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03, the two weeks running. Phases 1 to 3 done.
-**Last updated:** 2026-12-16
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03; checked after two weeks (2026-12-17): healthy, the condition not met yet (critical alerts in that time, all since resolved, and few real calls). Phases 1 to 3 done.
+**Last updated:** 2026-12-17
 
 ## Phase 1 goal
 
@@ -1991,6 +1991,17 @@ Open work is tracked on GitHub: issues, milestones and the project board
   (`queue.callback_*`), and survive a restart. Known limit: an answering machine that picks up the
   call back is put through to the agent. Eight prompts in
   the system's voice, in English, Arabic and Hebrew (`qpbx-sounds` 2.1.0-3). Lab: `callback.py` 21/21 (English).
+- Call settings (#71, first of three parts, 2026-12-17): the times and tries of a company's calls
+  that were fixed in code are settings, on one page (`/app/call-settings`) and in
+  `/v1/call-settings`, today's values as defaults: voicemail (longest message, the silence that ends
+  one, PIN tries), wake-up calls (tries, minutes between them, ringing), click-to-call, paging,
+  intercom, the recording before connecting, a menu's wait for another digit, conference PIN tries, a
+  queue's two waits, how long calls back after an emergency call reach who made it. Used by the next
+  call. Still fixed: the wake-up snooze of 10 minutes, which the recordings say. Next: pause reasons
+  and fax by email limits, then the platform's own. Lab: `call-settings.py` 8/8, and the checks of
+  each feature again.
+- Fixed (2026-12-17, seen in production): a ban's reload of Kamailio's allow lists seconds before
+  the minute's own made that one fail, logged as an error about once an hour. It is tried again.
 - Fixed (2026-12-16): removing the last open hours of a time condition, or the last key of an IVR
   menu, in the portal said saved and kept it.
 - Destination classes are a list the platform edits (#70, 2026-12-16): Numbering, "Kinds of

@@ -159,6 +159,25 @@ defmodule QPBX.Telephony.QueuesTest do
     _p3 = waiting_caller(q, c.tenant.id)
   end
 
+  test "the company's waits: before the next agent, and before an unreachable one again", c do
+    {:ok, _} =
+      Core.save_call_settings(
+        c.scope,
+        %{queue_retry_seconds: 1, queue_away_seconds: 5},
+        @actor
+      )
+
+    q = queue(c, "longest_idle")
+    {p1, [a]} = caller(q, c.tenant.id)
+    send(p1, {:do, :missed, :failed})
+    # The next agent after a second (3 without the setting).
+    assert_receive {:offer, ^p1, [b]}, 2_500
+    assert {a, b} == {c.a, c.b}
+
+    out = :sys.get_state(Queues).agents[c.a].away_until - System.system_time(:millisecond)
+    assert out in 1..5_000
+  end
+
   test "a paused or logged-out agent is skipped until available again", c do
     q = queue(c, "longest_idle")
     {:ok, _} = Core.set_agent_status(c.scope, c.a, %{status: "paused", reason: "lunch"}, @actor)
