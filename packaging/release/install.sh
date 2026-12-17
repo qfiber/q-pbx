@@ -239,17 +239,21 @@ mine=$(ip -o addr show scope global | awk '{sub("/.*","",$4); print $4}')
 domain=${A[QPBX_DOMAIN]}
 portal=${A[QPBX_PORTAL_HOST]}
 sip=${A[QPBX_SIP_HOST]}
-for name in "$portal" "$sip" "check-$RANDOM.$domain"; do
+# The certificate names them all. Companies' own names: below, a warning only.
+for name in "$portal" "$sip" "provisioning.$domain"; do
   ips=$(dig +short A "$name" | grep -E '^[0-9.]+$' || true)
   if [[ -z $ips ]]; then
     [[ ${A[QPBX_CERT_MODE]} == selfsigned ]] && { warn "$name does not resolve (fine for a test install)"; continue; }
-    die "$name does not resolve: point $portal, $sip and *.$domain at this server first"
+    die "$name does not resolve: point *.$domain at this server, or without a wildcard record each of $portal, $sip and provisioning.$domain"
   fi
   if ! grep -qxF -f <(echo "$ips") <(echo "$mine"); then
     # shellcheck disable=SC2086,SC2116 # echo folds the lists onto one line
     warn "$name points at $(echo $ips) and this server has $(echo $mine): fine behind NAT, wrong otherwise"
   fi
 done
+if [[ -z $(dig +short A "check-$RANDOM.$domain") ]]; then
+  warn "there is no DNS record for *.$domain: add one for each company before you create it (<company>.$domain), or its phones cannot connect"
+fi
 # The base domain itself: on this server, or a website elsewhere (then the certificate leaves it out).
 bare_here=0
 grep -qxF -f <(dig +short A "$domain" | grep -E '^[0-9.]+$' || true) <(echo "$mine"; echo "${A[QPBX_SERVICE_IP]:-}") && bare_here=1

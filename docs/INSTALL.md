@@ -13,7 +13,7 @@ Everything runs natively under systemd; there is no Docker on the server.
 - **A server** with a fresh Debian 13 (amd64), nothing else installed: 1 vCPU, 1 GB of RAM and
   15 GB of free disk at least (2 vCPU and 2 GB or more for real use), a public IP address, and SSH as a
   user with sudo.
-- **A domain with a wildcard DNS record (required).** For the domain `pbx.example.com`, create this
+- **A domain whose DNS records you can set.** For the domain `pbx.example.com`, create a wildcard
   record before you install:
 
   | Type | Name | Value |
@@ -22,10 +22,15 @@ Everything runs natively under systemd; there is no Docker on the server.
 
   Every name Q-PBX uses is under it: the portal (`portal.pbx.example.com`), the address phones
   connect to (`sip.pbx.example.com`), phone provisioning (`provisioning.pbx.example.com`) and one
-  for each organization (tenant), `<organization>.pbx.example.com`. A record for the portal alone is not enough: without the
-  wildcard the installer stops, and new organizations would have no working address or
-  certificate. Check it with any made-up name: `dig +short test123.pbx.example.com` must print the
-  server's address. The domain itself (`pbx.example.com`) may point elsewhere, such as a website.
+  for each organization (tenant), `<organization>.pbx.example.com`. Check it with any made-up
+  name: `dig +short test123.pbx.example.com` must print the server's address. The domain itself
+  (`pbx.example.com`) may point elsewhere, such as a website.
+
+  If your DNS provider has no wildcard records, create one A record for each of these names
+  instead: the installer stops when the portal's, the `sip` or the `provisioning` one is missing.
+  After that, **every new organization needs its own record before you create it** (and
+  `fax.<organization>.pbx.example.com` to send faxes by email): without it its phones cannot
+  connect and it gets no certificate.
 - **Open ports** at your provider (Q-PBX manages the server's own firewall): TCP 80 and 443
   (portal and certificates), UDP and TCP 5060 and TCP 5061 (SIP), UDP 16384-32768 (audio), and
   SSH from your own address.
