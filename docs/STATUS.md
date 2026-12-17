@@ -2000,6 +2000,8 @@ Open work is tracked on GitHub: issues, milestones and the project board
   call. Still fixed: the wake-up snooze of 10 minutes, which the recordings say. Next: pause reasons
   and fax by email limits, then the platform's own. Lab: `call-settings.py` 8/8, and the checks of
   each feature again.
+- Planned (2026-12-17, #72): a check for operating system updates (daily by default), shown in the
+  platform's admin pages and told to its admins: weekly, and at once for a security update.
 - Fixed (2026-12-17, seen in production): a ban's reload of Kamailio's allow lists seconds before
   the minute's own made that one fail, logged as an error about once an hour. It is tried again.
 - Fixed (2026-12-16): removing the last open hours of a time condition, or the last key of an IVR
