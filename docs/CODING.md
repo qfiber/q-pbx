@@ -140,7 +140,7 @@ here in the same change.
 | Tenant transaction under RLS | `Core.Scope.run/2` |
 | Audited insert, update, save, delete; announce a change | `Core.Changes` |
 | An id a tenant typed is that tenant's row | `Core.Owned.validate/5`, `owned?/3`; a list of extensions: `extensions/4` |
-| When a day starts in a time zone; a local time in UTC; the first and last day typed in a filter | `Core.LocalDay.start/2`, `at/3`; `first/2`, `after_last/2` |
+| When a day starts in a time zone; a local time in UTC; a moment in local time; the first and last day typed in a filter | `Core.LocalDay.start/2`, `at/3`, `local/2`; `first/2`, `after_last/2` |
 | An embedded list given whole by a form or the API (menu keys, open hours) | `Core.WholeList.cast/3` |
 | A tool for AI agents (MCP) | a row in `QPBX.Web.Mcp.Tools`' list naming its `/v1` endpoint (read-only `GET`), or in `QPBX.Web.Mcp.Writes`' (a change: `:now` or `:approval`); a `/v1` request run inside the app for a key: `Mcp.Request.run/7` |
 | A report's range of days from its filters; a row per day or hour | `Telephony.ReportRange.parse/2`, `by/4` |

@@ -56,11 +56,7 @@ defmodule QPBX.Telephony.Usage do
   defp starts(now, timezone) do
     hour = %{DateTime.truncate(now, :second) | minute: 0, second: 0}
 
-    local =
-      case DateTime.shift_zone(now, timezone) do
-        {:ok, l} -> l
-        _ -> now
-      end
+    local = LocalDay.local(now, timezone)
 
     day = local |> DateTime.to_date() |> LocalDay.start(timezone)
     month = local |> DateTime.to_date() |> Date.beginning_of_month() |> LocalDay.start(timezone)

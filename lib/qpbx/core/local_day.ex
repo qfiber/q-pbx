@@ -26,6 +26,17 @@ defmodule QPBX.Core.LocalDay do
 
   defp date(_), do: nil
 
+  @doc "A moment as the local time in time zone `tz` (an unknown zone or none: as it is)."
+  @spec local(DateTime.t(), String.t() | nil) :: DateTime.t()
+  def local(at, tz) when is_binary(tz) do
+    case DateTime.shift_zone(at, tz) do
+      {:ok, l} -> l
+      _ -> at
+    end
+  end
+
+  def local(at, nil), do: at
+
   @doc "A local time in UTC (the first moment after a gap; an unknown zone: UTC)."
   @spec at(Date.t(), Time.t(), String.t() | nil) :: DateTime.t()
   def at(date, time, tz) do

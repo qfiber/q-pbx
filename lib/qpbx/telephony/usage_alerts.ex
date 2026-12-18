@@ -10,6 +10,7 @@ defmodule QPBX.Telephony.UsageAlerts do
   `Summary` (Oban cron, the 1st of each month) publishes `UsageSummary` for every tenant that
   called last month.
   """
+  alias QPBX.Core.LocalDay
   alias QPBX.Events
   alias QPBX.Events.UsageThresholdReached
   alias QPBX.Telephony.Usage
@@ -60,12 +61,7 @@ defmodule QPBX.Telephony.UsageAlerts do
     if m == Float.round(m), do: trunc(m), else: m
   end
 
-  defp local_date(now, tz) do
-    case DateTime.shift_zone(now, tz) do
-      {:ok, l} -> DateTime.to_date(l)
-      _ -> DateTime.to_date(now)
-    end
-  end
+  defp local_date(now, tz), do: now |> LocalDay.local(tz) |> DateTime.to_date()
 
   defp period_end(now, tz), do: now |> local_date(tz) |> Date.end_of_month()
 

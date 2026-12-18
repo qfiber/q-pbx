@@ -6,6 +6,7 @@ defmodule QPBX.Telephony.Cdrs do
   variables so a row shows the tenant, the direction and extension numbers rather than device
   logins; trunk legs carry their trunk. Searching them: `QPBX.Telephony.Cdrs.Search`.
   """
+  alias QPBX.Core.LocalDay
   alias QPBX.Repo
   alias QPBX.Telephony.Cdr
   alias QPBX.Telephony.Cdrs.Search
@@ -273,14 +274,7 @@ defmodule QPBX.Telephony.Cdrs do
     )
   end
 
-  defp local_day(at, nil), do: DateTime.to_date(at)
-
-  defp local_day(at, tz) do
-    case DateTime.shift_zone(at, tz) do
-      {:ok, l} -> DateTime.to_date(l)
-      _ -> DateTime.to_date(at)
-    end
-  end
+  defp local_day(at, tz), do: at |> LocalDay.local(tz) |> DateTime.to_date()
 
   ## For tenant admins (QPBX.Telephony.Cdrs.Search)
 

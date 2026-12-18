@@ -10,6 +10,7 @@ defmodule QPBX.Telephony.Fraud do
   use GenServer
   import Ecto.Query
   require Logger
+  alias QPBX.Core.LocalDay
   alias QPBX.Events
   alias QPBX.Events.FraudAlert
   alias QPBX.Repo
@@ -150,7 +151,7 @@ defmodule QPBX.Telephony.Fraud do
 
   @doc false
   def quiet_hour?(now, timezone, %{quiet_start_hour: a, quiet_end_hour: b}) do
-    h = local(now, timezone).hour
+    h = LocalDay.local(now, timezone).hour
     if a <= b, do: h >= a and h < b, else: h >= a or h < b
   end
 
@@ -194,15 +195,13 @@ defmodule QPBX.Telephony.Fraud do
     end
   end
 
-  defp local(now, timezone) do
-    case DateTime.shift_zone(now, timezone) do
-      {:ok, l} -> l
-      _ -> now
-    end
-  end
-
   defp local_time(now, timezone),
-    do: now |> local(timezone) |> DateTime.to_time() |> Time.truncate(:second) |> Time.to_string()
+    do:
+      now
+      |> LocalDay.local(timezone)
+      |> DateTime.to_time()
+      |> Time.truncate(:second)
+      |> Time.to_string()
 
   @doc false
   def reset, do: :ets.delete_all_objects(@table)
