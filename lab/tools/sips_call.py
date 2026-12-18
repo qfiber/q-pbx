@@ -27,6 +27,7 @@ if SRTP:
 
 server, user, domain, password = sys.argv[1:5]
 ctx = ssl.create_default_context()
+ctx.minimum_version = ssl.TLSVersion.TLSv1_2
 ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE
 s = ctx.wrap_socket(socket.create_connection((server, 5061), timeout=5))
 lip, lport = s.getsockname()[:2]

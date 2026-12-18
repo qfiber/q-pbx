@@ -179,6 +179,7 @@ def accept(listener):
 
 def connection(sock, cert):
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
     ctx.load_cert_chain(f"{cert}.pem", f"{cert}.key")
     try:
         Conn(ctx.wrap_socket(sock, server_side=True)).serve()

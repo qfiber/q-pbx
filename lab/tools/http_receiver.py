@@ -49,6 +49,7 @@ class Handler(BaseHTTPRequestHandler):
 server = ThreadingHTTPServer(("0.0.0.0", int(sys.argv[1])), Handler)
 if len(sys.argv) > 3:
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
     ctx.load_cert_chain(sys.argv[2], sys.argv[3])
     server.socket = ctx.wrap_socket(server.socket, server_side=True)
 server.serve_forever()

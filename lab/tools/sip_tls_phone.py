@@ -18,6 +18,7 @@ server, user, domain, password = sys.argv[1:5]
 wait = float(sys.argv[5]) if len(sys.argv) > 5 and not sys.argv[5].startswith("-") else 20
 fam = socket.AF_INET6 if ":" in server else socket.AF_INET
 ctx = ssl.create_default_context()
+ctx.minimum_version = ssl.TLSVersion.TLSv1_2
 ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE  # the lab's own certificate
 raw = socket.socket(fam, socket.SOCK_STREAM)
 raw.settimeout(5)
