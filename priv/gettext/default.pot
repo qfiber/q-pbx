@@ -1442,7 +1442,7 @@ msgstr ""
 #: lib/qpbx/web/live/platform/tenant_live.ex:288
 #: lib/qpbx/web/live/platform/trunks_live.ex:293
 #: lib/qpbx/web/live/tenant/announcements_live.ex:227
-#: lib/qpbx/web/live/tenant/call_settings_live.ex:146
+#: lib/qpbx/web/live/tenant/call_settings_live.ex:147
 #: lib/qpbx/web/live/tenant/conferences_live.ex:225
 #: lib/qpbx/web/live/tenant/contacts_live.ex:211
 #: lib/qpbx/web/live/tenant/device_push_parts.ex:43
@@ -9090,7 +9090,7 @@ msgstr ""
 
 #: lib/qpbx/web/components/layouts/nav.ex:208
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:131
-#: lib/qpbx/web/live/tenant/call_settings_live.ex:76
+#: lib/qpbx/web/live/tenant/call_settings_live.ex:77
 #: lib/qpbx/web/live/tenant/feature_codes_live.ex:51
 #: lib/qpbx/web/live/tenant/queue_reports_live.ex:124
 #: lib/qpbx/web/live/tenant/queues_live.ex:29
@@ -11776,17 +11776,17 @@ msgstr ""
 msgid "Tries, when nobody answers"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_settings_live.ex:70
+#: lib/qpbx/web/live/tenant/call_settings_live.ex:71
 #, elixir-autogen, elixir-format
 msgid "A page rings for (seconds)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_settings_live.ex:79
+#: lib/qpbx/web/live/tenant/call_settings_live.ex:80
 #, elixir-autogen, elixir-format
 msgid "After an emergency call"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_settings_live.ex:71
+#: lib/qpbx/web/live/tenant/call_settings_live.ex:72
 #, elixir-autogen, elixir-format
 msgid "An intercom call rings for (seconds)"
 msgstr ""
@@ -11796,12 +11796,12 @@ msgstr ""
 msgid "At the time, the extension's phones ring: 1 confirms, 5 snoozes for 10 minutes. Not confirmed, it is tried %{tries} times in all, %{minutes} minutes apart, then the company's admins get an alert. Guests set their own by dialling %{code}."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_settings_live.ex:78
+#: lib/qpbx/web/live/tenant/call_settings_live.ex:79
 #, elixir-autogen, elixir-format
 msgid "Before an agent whose phone was offline is tried (seconds)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_settings_live.ex:77
+#: lib/qpbx/web/live/tenant/call_settings_live.ex:78
 #, elixir-autogen, elixir-format
 msgid "Before the next agent is tried (seconds)"
 msgstr ""
@@ -11809,27 +11809,27 @@ msgstr ""
 #: lib/qpbx/web/components/layouts/nav.ex:217
 #: lib/qpbx/web/live/platform/tenant_import_live.ex:110
 #: lib/qpbx/web/live/tenant/call_settings_live.ex:15
-#: lib/qpbx/web/live/tenant/call_settings_live.ex:96
+#: lib/qpbx/web/live/tenant/call_settings_live.ex:97
 #, elixir-autogen, elixir-format
 msgid "Call settings"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_settings_live.ex:80
+#: lib/qpbx/web/live/tenant/call_settings_live.ex:81
 #, elixir-autogen, elixir-format
 msgid "Calls back to the number shown ring the phone that called for help first."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_settings_live.ex:66
+#: lib/qpbx/web/live/tenant/call_settings_live.ex:67
 #, elixir-autogen, elixir-format
 msgid "Calls started from the portal"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_settings_live.ex:81
+#: lib/qpbx/web/live/tenant/call_settings_live.ex:82
 #, elixir-autogen, elixir-format
 msgid "For (minutes)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_settings_live.ex:69
+#: lib/qpbx/web/live/tenant/call_settings_live.ex:70
 #, elixir-autogen, elixir-format
 msgid "For phones that do not answer by themselves."
 msgstr ""
@@ -11844,17 +11844,17 @@ msgstr ""
 msgid "Longest message (seconds)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_settings_live.ex:72
+#: lib/qpbx/web/live/tenant/call_settings_live.ex:73
 #, elixir-autogen, elixir-format
 msgid "Menus, conference rooms and recordings"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_settings_live.ex:75
+#: lib/qpbx/web/live/tenant/call_settings_live.ex:76
 #, elixir-autogen, elixir-format
 msgid "Most of the recording a called party hears first (seconds)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_settings_live.ex:68
+#: lib/qpbx/web/live/tenant/call_settings_live.ex:69
 #, elixir-autogen, elixir-format
 msgid "Paging and intercom"
 msgstr ""
@@ -11874,7 +11874,7 @@ msgstr ""
 msgid "The phone rings for (seconds)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_settings_live.ex:97
+#: lib/qpbx/web/live/tenant/call_settings_live.ex:98
 #, elixir-autogen, elixir-format
 msgid "Times and tries, for every call of your organization."
 msgstr ""
@@ -11884,7 +11884,7 @@ msgstr ""
 msgid "Tries in all"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_settings_live.ex:73
+#: lib/qpbx/web/live/tenant/call_settings_live.ex:74
 #, elixir-autogen, elixir-format
 msgid "Wait for another digit in a menu (seconds)"
 msgstr ""
@@ -11894,12 +11894,12 @@ msgstr ""
 msgid "Wrong PINs before the call ends"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_settings_live.ex:74
+#: lib/qpbx/web/live/tenant/call_settings_live.ex:75
 #, elixir-autogen, elixir-format
 msgid "Wrong conference PINs before the call ends"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_settings_live.ex:67
+#: lib/qpbx/web/live/tenant/call_settings_live.ex:68
 #, elixir-autogen, elixir-format
 msgid "Your own phone rings for (seconds)"
 msgstr ""
@@ -11911,27 +11911,27 @@ msgstr ""
 
 #: lib/qpbx/web/live/platform/firewall_live.ex:190
 #: lib/qpbx/web/live/platform/protection_live.ex:161
-#: lib/qpbx/web/live/tenant/call_settings_live.ex:82
+#: lib/qpbx/web/live/tenant/call_settings_live.ex:83
 #, elixir-autogen, elixir-format
 msgid "Faxes by email"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_settings_live.ex:85
+#: lib/qpbx/web/live/tenant/call_settings_live.ex:86
 #, elixir-autogen, elixir-format
 msgid "Most in an hour from one fax box"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_settings_live.ex:84
+#: lib/qpbx/web/live/tenant/call_settings_live.ex:85
 #, elixir-autogen, elixir-format
 msgid "Most in an hour from one sender"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_settings_live.ex:83
+#: lib/qpbx/web/live/tenant/call_settings_live.ex:84
 #, elixir-autogen, elixir-format
 msgid "Past a limit, the sender's mail server is asked to try again later."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_settings_live.ex:103
+#: lib/qpbx/web/live/tenant/call_settings_live.ex:104
 #, elixir-autogen, elixir-format
 msgid "Pause reasons"
 msgstr ""
@@ -11946,12 +11946,12 @@ msgstr ""
 msgid "Queue agent: pause or go on; a digit after it gives the reason"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_settings_live.ex:120
+#: lib/qpbx/web/live/tenant/call_settings_live.ex:121
 #, elixir-autogen, elixir-format
 msgid "Reasons"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_settings_live.ex:106
+#: lib/qpbx/web/live/tenant/call_settings_live.ex:107
 #, elixir-autogen, elixir-format
 msgid "What queue agents can pause for, one per line, 9 at most. On a phone, the digit after the pause code picks one: 1 is the first."
 msgstr ""
@@ -12592,12 +12592,12 @@ msgstr ""
 msgid "Phones that set themselves up (Grandstream, Yealink, Fanvil, Poly, Cisco, Snom, Unify)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_settings_live.ex:128
+#: lib/qpbx/web/live/tenant/call_settings_live.ex:129
 #, elixir-autogen, elixir-format
 msgid "Digits phones may dial before an outside number, such as 9: they are taken off before the number is dialled. Emergency numbers work with and without them. No number of your organization may start with them."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_settings_live.ex:125
+#: lib/qpbx/web/live/tenant/call_settings_live.ex:126
 #, elixir-autogen, elixir-format
 msgid "Outside line"
 msgstr ""
@@ -12607,12 +12607,12 @@ msgstr ""
 msgid "Outside numbers are dialled after %{prefix} here."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_settings_live.ex:141
+#: lib/qpbx/web/live/tenant/call_settings_live.ex:142
 #, elixir-autogen, elixir-format
 msgid "Outside numbers need the prefix"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/call_settings_live.ex:136
+#: lib/qpbx/web/live/tenant/call_settings_live.ex:137
 #, elixir-autogen, elixir-format
 msgid "Outside-line prefix (none: leave empty)"
 msgstr ""
@@ -12622,27 +12622,27 @@ msgstr ""
 msgid "At all times"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rule_extras.ex:31
+#: lib/qpbx/web/live/tenant/dial_rule_extras.ex:33
 #, elixir-autogen, elixir-format
 msgid "Dana 4831"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rule_extras.ex:35
+#: lib/qpbx/web/live/tenant/dial_rule_extras.ex:37
 #, elixir-autogen, elixir-format
 msgid "One per line: who it is for, then 4 to 10 digits. Allowed numbers only."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rule_extras.ex:30
+#: lib/qpbx/web/live/tenant/dial_rule_extras.ex:32
 #, elixir-autogen, elixir-format
 msgid "PINs to ask for (optional)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rule_extras.ex:20
+#: lib/qpbx/web/live/tenant/dial_rule_extras.ex:21
 #, elixir-autogen, elixir-format
 msgid "While %{name} is open"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rule_extras.ex:63
+#: lib/qpbx/web/live/tenant/dial_rule_extras.ex:65
 #, elixir-autogen, elixir-format
 msgid "asks for a PIN (1 person)"
 msgid_plural "asks for a PIN (%{count} people)"
@@ -12654,7 +12654,12 @@ msgstr[1] ""
 msgid "by %{rule}, once a PIN is typed"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rule_extras.ex:60
+#: lib/qpbx/web/live/tenant/dial_rule_extras.ex:62
 #, elixir-autogen, elixir-format
 msgid "while %{name} is open"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/call_settings_live.ex:66
+#, elixir-autogen, elixir-format
+msgid "Called again after 5 is pressed (minutes)"
 msgstr ""

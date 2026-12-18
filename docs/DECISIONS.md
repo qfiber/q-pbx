@@ -2,6 +2,17 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-18: The wake-up snooze is a setting; its length is said, not recorded
+
+What: #71's last item. A snoozed wake-up call waits the company's `wakeup_snooze_minutes` (10 by
+default). The message says "press five to be called again later", and after 5 the caller hears
+"we will call you again in" and the number of minutes, put together by the code (in Arabic and
+Hebrew a phrase, then the number, as the queue's wait). Recorded with the same voices as the set.
+Why: the old recordings said "ten minutes", so the value could not change without new ones;
+saying the number keeps any value right.
+Rejected: one recording per allowed value (60 files per language); saying the length in the
+first message too (the menu prompt is one file, and the number would need the code in it).
+
 ## 2026-12-18: Dial rules by time and PIN; a route's limits carried on import
 
 What: a dial rule may hold only while one of the company's time conditions is open (outside

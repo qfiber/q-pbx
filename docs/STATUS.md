@@ -2137,6 +2137,11 @@ Kamailio gets its real config.
   refused while one does. "Try a number" shows the number without it, or that it needs it. The
   FreePBX and FusionPBX imports set it, required, when every route strips the same digits (named
   and left out when a number of the backup starts with it). Lab: `outside-prefix.py` 10/10; `phase2-calls.py` 33/33.
+- Wake-up snooze (#71, last part, 2026-12-18): how long 5 puts a wake-up call off is the company's
+  call setting `wakeup_snooze_minutes` (1 to 60, 10 by default), in the portal and `/v1`, used by
+  the next call. The message no longer names the length ("press five to be called again later");
+  after 5 the caller hears "we will call you again in" and the minutes, said by the code (new
+  recordings in English, Arabic and Hebrew, `qpbx-sounds` 2.1.0-4). Lab: `wakeup.py` 10/10.
 - Dial rules by time and PIN (#88, 2026-12-18): a rule may hold only while a time condition is
   open, and an allow rule may ask for PINs (each named, at most 20, Argon2, never shown); the
   phone dialling is asked once and the audit log names whose PIN was used; a wrong one refuses
@@ -2206,8 +2211,8 @@ Open work is tracked on GitHub: issues, milestones and the project board
   webhook retries, the largest fax and recording. The fraud spike's minutes are with its other
   values; the shortest and longest phone registration, and the largest fax email, on the protection
   page. The largest CSV file (2 MB) and its rows (2,000), and the largest FreePBX backup
-  (200 MB), are there too. All used at once, without a restart. Lab: `platform-limits.py` 8/8. Left of #71: the wake-up snooze's 10 minutes, which needs
-  new recordings.
+  (200 MB), are there too. All used at once, without a restart. Lab: `platform-limits.py` 8/8. Left of #71 then: the wake-up snooze's 10 minutes (done
+  since, 2026-12-18).
 - Faxes by email, refusals (2026-12-17): a proven sender whose message cannot be faxed gets an
   email in the platform's layout saying why (seven, one for each reason, each reworded per language
   on the Emails page), where their own mail server used to show our one-line refusal. At most 5 a

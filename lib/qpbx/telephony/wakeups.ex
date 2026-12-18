@@ -6,7 +6,7 @@ defmodule QPBX.Telephony.Wakeups do
 
   A wake-up is tried up to 4 times, 5 minutes apart (the company's call settings): not answered, or answered without 1 or
   5, is a try missed (`missed`); the last one missed tells the front desk (`failed`, an alert).
-  1 confirms, 5 snoozes for 10 minutes (the tries start again). A daily one then moves to the
+  1 confirms, 5 snoozes (`wakeup_snooze_minutes`, 10 by default) (the tries start again). A daily one then moves to the
   next day; a once one stays listed with its result and nothing more to place. Each change
   publishes `QPBX.Events.WakeupEvent`.
   """
@@ -17,9 +17,6 @@ defmodule QPBX.Telephony.Wakeups do
   alias QPBX.Events.WakeupEvent
   alias QPBX.Repo
   alias QPBX.Telephony.{Cache, Wakeup}
-
-  # Fixed: the recorded messages say "in ten minutes".
-  @snooze_seconds 10 * 60
 
   @doc "The company's wake-ups, earliest time first."
   def list(%Scope{kind: :tenant, tenant_id: tid} = scope),
@@ -155,10 +152,10 @@ defmodule QPBX.Telephony.Wakeups do
     end
   end
 
-  defp after_attempt(_w, :snoozed, now),
+  defp after_attempt(w, :snoozed, now),
     do:
       {%{
-         next_at: DateTime.add(now, @snooze_seconds),
+         next_at: DateTime.add(now, Cache.settings(w.tenant_id).wakeup_snooze_minutes, :minute),
          tries: 0,
          last_result: "snoozed",
          last_at: now

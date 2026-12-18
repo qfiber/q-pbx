@@ -106,6 +106,15 @@ defmodule QPBX.Telephony.WakeupsTest do
     assert Wakeups.result(w.id, :missed, now).last_result == "failed"
   end
 
+  test "the company's snooze (#71)", %{scope: scope, ext: ext} do
+    {:ok, _} = Core.save_call_settings(scope, %{wakeup_snooze_minutes: 25}, @actor)
+    {:ok, w} = Wakeups.set(scope, ext.id, %{"at" => "07:30"}, @actor)
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
+    Wakeups.calling(w, now)
+    assert Wakeups.result(w.id, :snoozed, now).next_at == DateTime.add(now, 25, :minute)
+    assert {:error, _} = Core.save_call_settings(scope, %{wakeup_snooze_minutes: 61}, @actor)
+  end
+
   test "digits typed on the phone: 0 cancels, HHMM a time" do
     assert WakeupFlow.parse("0") == :cancel
     assert WakeupFlow.parse("0730") == {:ok, ~T[07:30:00]}

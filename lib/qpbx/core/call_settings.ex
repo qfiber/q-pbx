@@ -5,7 +5,7 @@ defmodule QPBX.Core.CallSettings do
   (`QPBX.Telephony.Cache.settings/1`), so a change applies to the next call.
 
   - Voicemail: the longest message, the silence that ends one, wrong PINs before goodbye.
-  - Wake-up calls: tries, minutes between them, how long the phones ring.
+  - Wake-up calls: tries, minutes between them, how long the phones ring, how long a snooze lasts.
   - `click_ring_seconds`: how long the own phone rings for a call started in the portal or the API.
   - `paging_ring_seconds`, `intercom_ring_seconds`: a phone that does not answer by itself.
   - `announce_max_seconds`: the most of a recording played to a called party before connecting.
@@ -33,6 +33,7 @@ defmodule QPBX.Core.CallSettings do
     wakeup_tries: {1, 10},
     wakeup_retry_minutes: {1, 60},
     wakeup_ring_seconds: {10, 60},
+    wakeup_snooze_minutes: {1, 60},
     click_ring_seconds: {10, 120},
     # FreeSWITCH's conference takes 10 or more.
     paging_ring_seconds: {10, 60},
@@ -60,6 +61,7 @@ defmodule QPBX.Core.CallSettings do
     field :wakeup_tries, :integer, default: 4
     field :wakeup_retry_minutes, :integer, default: 5
     field :wakeup_ring_seconds, :integer, default: 45
+    field :wakeup_snooze_minutes, :integer, default: 10
     field :click_ring_seconds, :integer, default: 30
     field :paging_ring_seconds, :integer, default: 10
     field :intercom_ring_seconds, :integer, default: 20

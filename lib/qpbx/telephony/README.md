@@ -617,7 +617,8 @@ BACKGROUND_JOB for the originate comes back to the try (`Calls.dispatch/1` finds
 (the company's push wait) and is dialled once more, else the push is cancelled; a dial that
 fails (not reached, not answered, busy) is a missed try at once. Answered, the call process routes it to `%{op: :wakeup}` (`Routing.decide/1`), restarts the
 wait (`Wakeups.answered/1`), plays the message up to three times and takes 1 (confirmed: thanks,
-goodbye) or 5 (snoozed: again in 10 minutes, the tries start again); anything else is a missed
+goodbye) or 5 (snoozed for the company's `wakeup_snooze_minutes`, 10 by default, said to the
+caller as `{:again_in, minutes}`; the tries start again); anything else is a missed
 try. No result 75 seconds after an attempt was placed or answered (longer where the phones ring
 longer) is a missed try; one that
 cannot be placed too. Missed: again in 5 minutes; the fourth missed (`wakeup_retry_minutes`, `wakeup_tries`) is `failed` (the alert

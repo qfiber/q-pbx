@@ -36,6 +36,19 @@ defmodule QPBX.Telephony.VoiceTest do
     assert said([{"playback", "ivr/ivr-wakeup_set_for.wav"}]) == ~w(wakeup_set_for)
   end
 
+  test "when a snoozed wake-up call rings again: a phrase, then the minutes (#71)" do
+    assert said([{:again_in, 15}]) == ~w(wakeup_snoozed_minutes n-15)
+    assert said([{:again_in, 1}], "he") == ~w(wakeup_snoozed_minutes n-1)
+
+    assert Voice.apps([{:again_in, 1}], "en") == [
+             {"playback", "ivr/ivr-wakeup_snoozed_in.wav"},
+             {"say", "en number pronounced 1"},
+             {"playback", "time/minute.wav"}
+           ]
+
+    assert {"playback", "time/minutes.wav"} in Voice.apps([{:again_in, 10}], "en")
+  end
+
   test "Arabic numbers: hundreds, then units before tens, each later one with \"and\"" do
     for {n, words} <- [
           {0, ~w(n-0)},

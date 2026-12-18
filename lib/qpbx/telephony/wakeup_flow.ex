@@ -4,14 +4,14 @@ defmodule QPBX.Telephony.WakeupFlow do
   finished application through `next/2`):
 
     * the wake-up call itself (`%{op: :wakeup, id}`, placed by `Wakeups.Scheduler`): the
-      message, up to three times, asking for 1 (confirmed: thanks, goodbye) or 5 (snoozed: "again
-      in ten minutes"); anything else is a missed try. The result goes to `Wakeups.result/2`.
+      message, up to three times, asking for 1 (confirmed: thanks, goodbye) or 5 (snoozed: "we
+      will call you again in" the company's `wakeup_snooze_minutes`); anything else is a missed try. The result goes to `Wakeups.result/2`.
     * `*68` from a phone (`%{op: :wakeup_set, digits}`): the time asked (HHMM, the company's
       time zone; `0` cancels), or taken from the digits dialled after the code; said back.
       Setting it again changes it and keeps whether it repeats daily.
   """
   alias QPBX.Core.Scope
-  alias QPBX.Telephony.{Answer, Wakeups}
+  alias QPBX.Telephony.{Answer, Cache, Wakeups}
   alias QPBX.Telephony.Call.{Steps, Trail}
 
   @enter_time "ivr/ivr-wakeup_enter_time.wav"
@@ -48,7 +48,7 @@ defmodule QPBX.Telephony.WakeupFlow do
     {outcome, apps} =
       case e["variable_qpbx_wakeup_key"] do
         "1" -> {:confirmed, [{"playback", "ivr/ivr-thank_you.wav"}, @goodbye]}
-        "5" -> {:snoozed, [{"playback", "ivr/ivr-wakeup_snoozed.wav"}]}
+        "5" -> {:snoozed, [{:again_in, Cache.settings(s.tenant_id).wakeup_snooze_minutes}]}
         _ -> {:missed, [@goodbye]}
       end
 

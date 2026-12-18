@@ -6,7 +6,7 @@
 set -euo pipefail
 VERSION=2.1.0
 # Raised with every change to files/.
-REVISION=3
+REVISION=4
 here=$(cd "$(dirname "$0")" && pwd)
 stage=$(mktemp -d) && trap 'rm -rf "$stage"' EXIT
 mkdir -p "$stage/usr/share/qpbx/sounds" "$stage/usr/share/doc/qpbx-sounds" "$stage/DEBIAN"

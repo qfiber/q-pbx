@@ -94,6 +94,7 @@ defmodule QPBX.Telephony.CallSettingsTest do
       wakeup_tries: 4,
       wakeup_retry_minutes: 5,
       wakeup_ring_seconds: 45,
+      wakeup_snooze_minutes: 10,
       click_ring_seconds: 30,
       paging_ring_seconds: 10,
       intercom_ring_seconds: 20,

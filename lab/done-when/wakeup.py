@@ -5,7 +5,7 @@ A throwaway tenant: 101 dials *68 and types a time two minutes ahead; at that ti
 rings from the company's number, hears the message and presses 1: confirmed, in its call record
 and as events. 102's wake-up (set through Telephony, as the portal does) rings a phone that never
 answers: tried 4 times (the waits between tries cut short here), then failed with an alert.
-`*680` cancels.
+101's next one snoozed with 5 waits the company's snooze minutes (#71). `*680` cancels.
 
 usage: wakeup.py <vm-ip>
 """
@@ -103,6 +103,25 @@ rows = Enum.find_value(1..30, fn _ ->
 end) || []
 IO.puts("JSON" <> Jason.encode!(for r <- rows, do: Map.take(r, [:caller_number, :destination, :disposition, :leg])))''')
     check("the wake-up call is in the call records, to 101", any(r["destination"] == "101" for r in rows), rows)
+
+    # 5 snoozes for the company's minutes (#71), changed with no restart.
+    app(f'''
+{{:ok, _}} = QPBX.Core.save_call_settings({SCOPE}, %{{wakeup_snooze_minutes: 3}}, {{:system, "lab"}})
+{{:ok, _}} = QPBX.Telephony.set_wakeup({SCOPE}, "{S["exts"]["101"]["id"]}", %{{"at" => "{soon(1)[:2]}:{soon(1)[2:]}"}}, {{:system, "lab"}})
+IO.puts("JSON1")''')
+    do(cmd="seen", name="p101")
+    rung = wait_rung("p101", 130)
+    time.sleep(3)
+    do(cmd="dtmf", dialog="p101", digits="5")
+    pressed = datetime.datetime.now(datetime.timezone.utc)
+    time.sleep(6)
+    w = wakeup("101") or {}
+    wait = w.get("next_at") and (datetime.datetime.fromisoformat(w["next_at"].replace("Z", "+00:00")) - pressed).total_seconds()
+    check("5 snoozes it for the company's 3 minutes", rung and w.get("last_result") == "snoozed" and wait and 150 < wait < 200, (rung, w, wait))
+    app(f'''
+w = QPBX.Repo.get_by(QPBX.Telephony.Wakeup, extension_id: "{S["exts"]["101"]["id"]}")
+QPBX.Telephony.cancel_wakeup({SCOPE}, w.id, {{:system, "lab"}})
+IO.puts("JSON1")''')
 
     # 102: a phone that never answers.
     app(f'''

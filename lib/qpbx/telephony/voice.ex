@@ -12,7 +12,8 @@ defmodule QPBX.Telephony.Voice do
     * `{:received, at, time_zone}`: when a message came;
     * `{:messages, [{n, "new" | "saved"}]}`: how many messages a mailbox has;
     * `{:standing, {position, wait_ms | nil}}`: a queue caller's place and estimated wait;
-    * `{:clock, hour, minute}`: a time of day (a wake-up call's).
+    * `{:clock, hour, minute}`: a time of day (a wake-up call's);
+    * `{:again_in, minutes}`: when a snoozed wake-up call rings again.
 
   Arabic and Hebrew are written as themselves, not translated word for word: their recordings
   have names of their own, the same in both, in one folder each (`ar/8000/`, `he/8000/`), and
@@ -60,7 +61,6 @@ defmodule QPBX.Telephony.Voice do
              "ivr/ivr-wakeup_set_for.wav" => "wakeup_set_for",
              "ivr/ivr-wakeup_cancelled.wav" => "wakeup_cancelled",
              "ivr/ivr-wakeup_message.wav" => "wakeup_message",
-             "ivr/ivr-wakeup_snoozed.wav" => "wakeup_snoozed",
              "ivr/ivr-callback_offer.wav" => "callback_offer",
              "ivr/ivr-callback_number.wav" => "callback_number",
              "ivr/ivr-callback_confirm.wav" => "callback_confirm",
@@ -151,6 +151,9 @@ defmodule QPBX.Telephony.Voice do
   defp app({:clock, hour, minute}, lang) when lang in @own,
     do: [play(clock(hour, minute, lang), lang)]
 
+  defp app({:again_in, minutes}, lang) when lang in @own,
+    do: [play(["wakeup_snoozed_minutes" | number(minutes, lang)], lang)]
+
   defp app({:standing, {position, wait}}, lang) when lang in @own do
     wait =
       cond do
@@ -197,6 +200,14 @@ defmodule QPBX.Telephony.Voice do
     do: [
       {"set", "timezone=Etc/UTC"},
       {"say", "en current_time pronounced #{hour * 3600 + minute * 60}"}
+    ]
+
+  # "We will call you again in ten minutes."
+  defp app({:again_in, minutes}, _),
+    do: [
+      {"playback", "ivr/ivr-wakeup_snoozed_in.wav"},
+      {"say", "en number pronounced #{minutes}"},
+      {"playback", if(minutes == 1, do: "time/minute.wav", else: "time/minutes.wav")}
     ]
 
   # "You are number three in line. Your estimated hold time is five minutes."
