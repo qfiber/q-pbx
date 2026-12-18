@@ -2067,6 +2067,15 @@ Kamailio gets its real config.
   from Yealink's administrator guides; not checked on a phone (none here). A fetch without a
   User-Agent no longer fails now that two brands ask for `<mac>.cfg`. Lab: `yealink.py` 11/11.
 
+- Fanvil provisioning (#83, 2026-12-18): `<mac>.cfg` for Fanvil X series and V61 to V65 phones
+  (told apart by the User-Agent) in Fanvil's text format, through the writer now shared with the
+  Alcatel SP2503G (`Provisioning.VoipText`; Alcatel's file the same byte for byte): the account
+  over TLS 1.2 with SRTP, keep-alive, a cell's edges, voicemail, keys up to each model's count,
+  time zone and summer time, a daily check. Not yet: the phonebook and Arabic (their names in
+  this format are unknown), the V66 and V67 (another layout). Names from the Fanvil templates of
+  NethVoice, Wazo and FusionPBX (Fanvil's documents were offline); not checked on a phone. The
+  guide `docs/PHONES.md` covers FDPS. Lab: `phone-brands.py` (was `yealink.py`) 16/16.
+
 ## Next
 
 Open work is tracked on GitHub: issues, milestones and the project board

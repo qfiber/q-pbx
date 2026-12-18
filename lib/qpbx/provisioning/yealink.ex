@@ -69,16 +69,7 @@ defmodule QPBX.Provisioning.Yealink do
 
   @doc "How many line keys a model has that Q-PBX manages (at most 16; all 16 for one it does not know)."
   @spec key_count(String.t() | nil) :: non_neg_integer()
-  def key_count(model) do
-    max = QPBX.Core.DeviceKey.max_position()
-
-    model = String.upcase(model || "")
-
-    case Enum.find(@keys, fn {names, _} -> String.contains?(model, names) end) do
-      {_, n} -> min(n, max)
-      nil -> max
-    end
-  end
+  def key_count(model), do: Settings.key_count(model, @keys)
 
   defp dect?(d), do: not is_nil(d.device.port)
 

@@ -16,7 +16,7 @@ defmodule QPBX.Provisioning.Alcatel do
   time rule in `DST Start Mon/Week/Wday/Hour` (week 5 the last), as the POSIX rule's `Mm.w.d`.
   """
   @behaviour QPBX.Provisioning.Brand
-  alias QPBX.Provisioning.{PosixTz, Settings}
+  alias QPBX.Provisioning.{PosixTz, Settings, VoipText}
 
   @impl true
   def files, do: [~r/\A([0-9a-fA-F]{12})\.cfg\z/]
@@ -32,23 +32,12 @@ defmodule QPBX.Provisioning.Alcatel do
   def config(d, base_url) do
     s = Settings.build(d, base_url)
 
-    [
-      String.pad_trailing("<<VOIP CONFIG FILE>>Version:2.0002", 61),
-      "",
-      "<GLOBAL CONFIG MODULE>",
-      lines(rule_time(s.timezone)),
-      "",
-      "<SIP CONFIG MODULE>",
-      "--SIP Line List--  :",
-      lines(account(s)),
-      "",
-      keys(s.keys),
-      "<AUTOUPDATE CONFIG MODULE>",
-      lines(fetching(s)),
-      "<<END OF FILE>>"
-    ]
-    |> List.flatten()
-    |> Enum.map_join(&(&1 <> "\n"))
+    VoipText.file([
+      {"GLOBAL CONFIG MODULE", VoipText.time(s.timezone)},
+      {"SIP CONFIG MODULE", "SIP Line List", account(s)},
+      {"PHONE CONFIG MODULE", "Function Key", VoipText.keys(s.keys, 16)},
+      {"AUTOUPDATE CONFIG MODULE", fetching(s)}
+    ])
   end
 
   # Account 1 over TLS 1.2 with SRTP; a cell's edges as proxy and backup, on a single server the
@@ -81,28 +70,8 @@ defmodule QPBX.Provisioning.Alcatel do
     ]
   end
 
-  # Keys Q-PBX manages: all sixteen once set. The phone's keys beside the screen are `Fkey1` to
-  # `Fkey28` (7 a page); 17 to 28 stay the phone's own. A BLF key is the phone's "BLF/NEW CALL":
-  # `<ext>@1/bc<ext>` (account 1, then the number it calls), as the phone exported one set by hand.
-  defp keys(nil), do: []
-
-  defp keys(keys) do
-    settings =
-      keys
-      |> Enum.with_index(1)
-      |> Enum.flat_map(fn {key, n} ->
-        {type, value, title} =
-          case key do
-            {:blf, ext, label} -> {"1", "#{ext}@1/bc#{ext}", label}
-            :line -> {"2", "SIP1", ""}
-            :none -> {"0", "", ""}
-          end
-
-        [{"Fkey#{n} Type", type}, {"Fkey#{n} Value", value}, {"Fkey#{n} Title", title}]
-      end)
-
-    ["<PHONE CONFIG MODULE>", "--Function Key--   :", lines(settings), ""]
-  end
+  # Keys: all sixteen once set (`VoipText.keys/2`). The phone's keys beside the screen are `Fkey1`
+  # to `Fkey28` (7 a page); 17 to 28 stay the phone's own.
 
   # From here over HTTPS, with the device's own password.
   defp fetching(s),
@@ -113,52 +82,8 @@ defmodule QPBX.Provisioning.Alcatel do
     ]
 
   @doc false
-  # The organization's time zone and summer time; nothing (the phone keeps its own) for a rule
-  # this cannot express.
-  def time(tz), do: rule_time(PosixTz.rule(tz))
-
-  defp rule_time(rule) do
-    case PosixTz.parts(rule) do
-      {minutes, summer} ->
-        [
-          {"Time Zone", Integer.to_string(div(minutes, 15))},
-          {"Time Zone Name", "UTC" <> offset(minutes)}
-        ] ++ summer(summer)
-
-      nil ->
-        []
-    end
-  end
-
-  defp offset(minutes) do
-    sign = if minutes < 0, do: "-", else: "+"
-    h = Integer.to_string(div(abs(minutes), 60))
-    if rem(minutes, 60) == 0, do: sign <> h, else: "#{sign}#{h}:#{rem(abs(minutes), 60)}"
-  end
-
-  defp summer([start, stop]),
-    do:
-      [{"Enable DST", "1"}, {"DST Min Offset", "60"}] ++
-        transition("Start", start) ++ transition("End", stop)
-
-  defp summer(nil), do: [{"Enable DST", "0"}]
-
-  defp transition(which, {month, week, day, hour}),
-    do: [
-      {"DST #{which} Mon", Integer.to_string(month)},
-      {"DST #{which} Week", Integer.to_string(week)},
-      {"DST #{which} Wday", Integer.to_string(day)},
-      {"DST #{which} Hour", Integer.to_string(hour)}
-    ]
+  def time(tz), do: VoipText.time(PosixTz.rule(tz))
 
   defp password(nil), do: ""
   defp password(pw), do: "$EP^%39]" <> Base.encode64(pw)
-
-  # A value never spans lines: a line break in a name would start a setting of its own.
-  defp lines(settings),
-    do:
-      for(
-        {k, v} <- settings,
-        do: String.pad_trailing(k, 19) <> ":" <> String.replace(to_string(v), ~r/[\r\n]/, " ")
-      )
 end

@@ -67,7 +67,7 @@ defmodule QPBX.Web.Tenant.DeviceProvisioningParts do
     ~H"""
     <details class="rounded-box border border-base-300 p-4 text-sm" id="provisioning-guide">
       <summary class="cursor-pointer font-medium">
-        {gettext("Phones that set themselves up (Grandstream, Yealink)")}
+        {gettext("Phones that set themselves up (Grandstream, Yealink, Fanvil)")}
       </summary>
       <ol class="mt-3 list-decimal space-y-2 ps-5">
         <li>{gettext("Add the phone as a device with its MAC (on the sticker under the phone).")}</li>
@@ -95,6 +95,12 @@ defmodule QPBX.Web.Tenant.DeviceProvisioningParts do
           {gettext(
             "Or register its MAC with Yealink's redirection service (RPS) on that address. A DECT base: one device per handset, each with the base's MAC and its handset number."
           )}
+        </li>
+        <li>
+          {gettext(
+            "A Fanvil: on its web page, Auto Provision, server address as below with protocol HTTPS (user name and password empty), or assign its MAC to that address in Fanvil's FDPS:"
+          )}
+          <code class="font-mono" dir="ltr">https://{@prov_url}</code>
         </li>
         <li>
           {gettext("Or without touching the phone: set DHCP option 66 on the office router to")}

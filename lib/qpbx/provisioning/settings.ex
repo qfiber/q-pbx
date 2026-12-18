@@ -11,6 +11,8 @@ defmodule QPBX.Provisioning.Settings do
   `:line` (key 1 when unset) or `:none`.
   """
 
+  alias QPBX.Core.DeviceKey
+
   @type key :: {:blf, String.t(), String.t()} | :line | :none
   @type t :: %{
           name: String.t(),
@@ -54,6 +56,22 @@ defmodule QPBX.Provisioning.Settings do
     }
   end
 
+  @doc """
+  How many keys of a model Q-PBX manages: the count of the first entry of `table` (`{names,
+  count}`) whose name the model's text contains, at most `QPBX.Core.DeviceKey.max_position/0`;
+  that most for a model the table does not know.
+  """
+  @spec key_count(String.t() | nil, [{[String.t()], non_neg_integer()}]) :: non_neg_integer()
+  def key_count(model, table) do
+    max = DeviceKey.max_position()
+    model = String.upcase(model || "")
+
+    case Enum.find(table, fn {names, _} -> String.contains?(model, names) end) do
+      {_, n} -> min(n, max)
+      nil -> max
+    end
+  end
+
   @doc "A cell's edges, site A's first; nil on a single server."
   @spec proxies() :: {String.t(), String.t()} | nil
   def proxies do
@@ -68,7 +86,7 @@ defmodule QPBX.Provisioning.Settings do
   defp keys(device) do
     by_position = Map.new(device.keys, &{&1.position, &1})
 
-    for n <- 1..QPBX.Core.DeviceKey.max_position() do
+    for n <- 1..DeviceKey.max_position() do
       case by_position[n] do
         %{extension: ext, label: label} -> {:blf, ext, label || ""}
         nil when n == 1 -> :line

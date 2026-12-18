@@ -12,14 +12,14 @@ defmodule QPBX.Provisioning do
   import Ecto.Query
   alias QPBX.Core
   alias QPBX.Core.Scope
-  alias QPBX.Provisioning.{Alcatel, Grandstream, Log, Phonebook, Yealink}
+  alias QPBX.Provisioning.{Alcatel, Fanvil, Grandstream, Log, Phonebook, Yealink}
   alias QPBX.Repo
 
   # Each brand of phone (`QPBX.Provisioning.Brand`). For a file name several brands ask for, the
   # one whose User-Agent matches, else the one without a User-Agent rule.
-  @brands %{grandstream: Grandstream, alcatel: Alcatel, yealink: Yealink}
+  @brands %{grandstream: Grandstream, alcatel: Alcatel, yealink: Yealink, fanvil: Fanvil}
 
-  @type brand :: :grandstream | :alcatel | :yealink
+  @type brand :: :grandstream | :alcatel | :yealink | :fanvil
 
   @typedoc """
   A fetch: the MAC asked for, the brand whose file it is (`file/2`; Grandstream when left out),

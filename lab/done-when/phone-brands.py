@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""#82 lab check: Yealink provisioning through nginx.
+"""#82 and #83 lab check: Yealink and Fanvil provisioning through nginx.
 
-A throwaway tenant: extension 101 with a Yealink T46U (MAC, keys: a busy lamp on 102), and a W70B
-DECT base with two handsets (101 and 102). Each file asked for as a Yealink asks (its User-Agent):
+A throwaway tenant: extension 101 with a Yealink T46U (MAC, keys: a busy lamp on 102), a W70B
+DECT base with two handsets (101 and 102), and 102 with a Fanvil X4U (keys: a busy lamp on 101). Each file asked for as a Yealink asks (its User-Agent):
 the account over TLS with SRTP, the keys, fetching and the phonebook with the phone's password;
 the base's accounts per handset. The same file name without a Yealink User-Agent is Alcatel's.
-The phonebook in Yealink's format with the phone's password only. The account and password from
-the file register over SIP.
+The phonebook in Yealink's format with the phone's password only. The Fanvil's file in Fanvil's text format (account over TLS with SRTP, keys, fetching). The
+accounts and passwords from the files register over SIP.
 
-usage: yealink.py <vm-ip>
+usage: phone-brands.py <vm-ip>
 """
 import os
 import re
@@ -23,7 +23,7 @@ VM = sys.argv[1]
 SSH = lab.ssh_to(VM)
 SLUG = f"yl-{RUN}"
 SUFFIX = f"{int(time.time()) % 0xFFFF:04x}"
-DESK, BASE = "805ec001" + SUFFIX, "805ec002" + SUFFIX
+DESK, BASE, FANVIL = "805ec001" + SUFFIX, "805ec002" + SUFFIX, "0c383e01" + SUFFIX
 UA = "Yealink SIP-T46U 108.86.0.20"
 
 CLEANUP = '''
@@ -42,9 +42,11 @@ s = Core.scope_for(u)
 {{:ok, _}} = Core.save_device_keys(s, desk.id, [%{{position: 2, extension: "102", label: "Office"}}], a)
 {{:ok, h1, _}} = Core.add_device(s, e1, %{{label: "h1", kind: "desk_phone", mac: "{BASE}", model: "W70B", port: 1}}, a)
 {{:ok, _, _}} = Core.add_device(s, e2, %{{label: "h2", kind: "desk_phone", mac: "{BASE}", model: "W70B", port: 2}}, a)
+{{:ok, fv, _}} = Core.add_device(s, e2, %{{label: "fv", kind: "desk_phone", mac: "{FANVIL}", model: "Fanvil X4U"}}, a)
+{{:ok, _}} = Core.save_device_keys(s, fv.id, [%{{position: 3, extension: "101", label: "Reception"}}], a)
 {{:ok, _}} = Core.create_contact(s, %{{name: "Dana Levi", numbers: ["+972501234567"]}}, a)
 dev = &QPBX.Repo.get!(QPBX.Core.Device, &1.id)
-IO.puts("JSON" <> Jason.encode!(%{{domain: t.sip_domain, desk: dev.(desk).prov_secret, base: dev.(h1).prov_secret, portal: QPBX.Web.Endpoint.url()}}))
+IO.puts("JSON" <> Jason.encode!(%{{domain: t.sip_domain, desk: dev.(desk).prov_secret, base: dev.(h1).prov_secret, fanvil: dev.(fv).prov_secret, portal: QPBX.Web.Endpoint.url()}}))
 ''')
 
 host = re.sub(r"^https?://", "", S["portal"]).split("/")[0].split(":")[0]
@@ -100,6 +102,21 @@ check("with it, in Yealink's format: the contact and the extensions",
       and "<Name>Dana Levi</Name><Telephone>0501234567</Telephone>" in book and "<Name>Office</Name><Telephone>102</Telephone>" in book,
       book[:300])
 
+code, body = get(f"/prov/{FANVIL}.cfg", ua="Fanvil X4U 2.12.20 " + FANVIL)
+f = {k.rstrip(): v for k, _, v in (line.partition(":") for line in body.splitlines()) if v and not k.startswith(("<", "--"))}
+check("a Fanvil's <mac>.cfg: Fanvil's text format", code == "200" and body.startswith("<<VOIP CONFIG FILE>>") and "SIP1 NAT UDPUpdate" in f,
+      (code, body[:60]))
+check("the account over TLS 1.2 with SRTP",
+      f.get("SIP1 Register User") == "102-fv" and f.get("SIP1 Register Addr") == S["domain"] and f.get("SIP1 Register Port") == "5061"
+      and f.get("SIP1 Transport") == "3" and f.get("SIP1 TLS Version") == "2" and f.get("SIP1 Media Crypto") == "2",
+      {k: v for k, v in f.items() if k.startswith("SIP1 ") and "Pswd" not in k})
+check("keys: line 1, a busy lamp on 101 at 3, sixteen",
+      f.get("Fkey1 Type") == "2" and f.get("Fkey3 Value") == "101@1/bc101" and f.get("Fkey3 Title") == "Reception"
+      and f.get("Fkey16 Type") == "0" and "Fkey17 Type" not in f, {k: v for k, v in f.items() if k.startswith("Fkey3")})
+check("fetching here over HTTPS with its own password, daily",
+      f.get("Download Server IP") == f"https://{host}/prov" and f.get("Download Password") == S["fanvil"]
+      and f.get("Download Protocol") == "5" and f.get("Download Interval") == "24", f.get("Download Server IP"))
+
 do, ua = lab.sipua(SSH)
 try:
     r = do(cmd="phone", name="yl101", ip="127.0.0.97", user=c["account.1.user_name"], domain=S["domain"],
@@ -108,6 +125,9 @@ try:
     r = do(cmd="phone", name="yl102", ip="127.0.0.98", user=b["account.2.user_name"], domain=S["domain"],
            password=b["account.2.password"], mode="answer")
     check("…and handset 2's from the base's", r["status"] == "200", r["status"])
+    r = do(cmd="phone", name="fv102", ip="127.0.0.99", user=f["SIP1 Register User"], domain=S["domain"],
+           password=f["SIP1 Register Pswd"], mode="answer")
+    check("…and the Fanvil's", r["status"] == "200", r["status"])
 finally:
     ua.stdin.close()
     ua.terminate()

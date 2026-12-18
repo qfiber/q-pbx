@@ -62,6 +62,30 @@ The settings come from Yealink's administrator guides. They have not yet been ch
 Yealink: if one does not take them, its fetches on the device page show what it asked for, and an
 issue with its model and firmware helps.
 
+## Fanvil
+
+X series (X1S, X3U, X4U, X5U, X6U, X7C, X210, X301, X303) and V61 to V65 desk phones.
+
+**By hand:** on the phone's web page, the Auto Provision page: server address
+`https://<portal>/prov`, protocol HTTPS, user name and password empty. Save, then provision now
+(or reboot the phone).
+
+**Without touching the phone: Fanvil FDPS.** Fanvil's redirection service sends a factory-new
+phone to its provider. Ask Fanvil for an FDPS account; in it, add a server whose address is
+`https://<portal>/prov`, assign each phone's MAC to it, then reboot or factory-reset the phone.
+As with Yealink, add the phones to Q-PBX first. Fanvil phones read DHCP option 66 too; that they
+take an `https://` address there is not confirmed yet.
+
+**What a Fanvil gets:** account 1 as the device's extension over TLS 1.2 (5061) with SRTP,
+registering every 2 minutes, keep-alive every 20 seconds; a cell's two edges as proxy and backup;
+the voicemail code; its keys, as many as the model has (an X1S or X3SG 2, an X3U or X303 3, an X301
+none, a V61 12, the others 16), each a line, a busy lamp on an extension with its label, or
+nothing; the time zone and summer time; English. It checks for new settings once a day.
+
+Not yet: the company phonebook and Arabic on Fanvil phones (the names their settings take are not
+known yet), and the V66 and V67, which lay out their settings differently. The settings come from
+Fanvil templates in other open-source PBXs and have not been checked on a real Fanvil.
+
 ## Alcatel
 
-The SP2503G, set by hand to `https://<portal>/prov` on its web page (Auto Provision).
+The SP2503G (made on Fanvil's design, with the same file format), set by hand to `https://<portal>/prov` on its web page (Auto Provision).

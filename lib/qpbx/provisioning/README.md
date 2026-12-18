@@ -1,12 +1,12 @@
 # Provisioning (`QPBX.Provisioning`)
 
 **Purpose:** phones fetch their configuration over HTTPS, built from the database on each
-request (no files on disk). Grandstream phones and adapters, Yealink phones and DECT bases, and
-the Alcatel SP2503G. The setup guide is `docs/PHONES.md`.
+request (no files on disk). Grandstream phones and adapters, Yealink phones and DECT bases, Fanvil
+phones, and the Alcatel SP2503G. The setup guide is `docs/PHONES.md`.
 
 **How a phone gets its config:** the phone asks `https://<portal>/prov/cfg<mac>.xml` (Grandstream)
-or `https://<portal>/prov/<mac>.cfg` (Alcatel, and Yealink, told apart by the User-Agent; a
-request without one gets Alcatel's), the portal's own name and certificate
+or `https://<portal>/prov/<mac>.cfg` (Alcatel, Yealink and Fanvil, told apart by the User-Agent;
+a request without one gets Alcatel's), the portal's own name and certificate
 (`QPBX.Web.ProvisioningController`); `file/2` tells the brand from the file name and, when
 several brands ask for the same name, the phone's User-Agent (`format` in the request). Only a MAC registered on a device
 gets one. A device that gets a MAC (`QPBX.Core.Provisioned`) keeps its SIP password encrypted
@@ -23,7 +23,7 @@ the new SIP password. Zero touch: DHCP option 66 on the office router set to
 - `file(name, user_agent)`: `{:ok, brand, mac}` for a file name a brand's phones ask for, else
   `:error`; `content_type(brand)`.
 - `fetch(%{format, mac, password, ip, user_agent, base_url})` (`format` a brand, `:grandstream`
-  the default, `:alcatel` or `:yealink`): `{:ok, file}`, `{:error, :not_found}` (no
+  the default, `:alcatel`, `:yealink` or `:fanvil`): `{:ok, file}`, `{:error, :not_found}` (no
   such MAC, or a device whose SIP password was never kept: its MAC was set before provisioning
   existed) or `{:error, :unauthorized}`.
 - `fetches(scope, device_id, limit \\ 20)`: a device's latest fetches, its organization only;
@@ -98,8 +98,8 @@ first-fetch window, which would then stay open. The time zone is P64
 read from an HT802's own settings pages (firmware 1.0.43.11), each field's name next to its
 label, port 2's by the same label as port 1's.
 
-An Alcatel SP2503G (`Alcatel`, firmware 1.6.0) gets its own text format (the one Fanvil phones
-use: `<<VOIP CONFIG FILE>>Version:2.0002`, modules, `Name :value` with the name padded to 19),
+An Alcatel SP2503G (`Alcatel`, firmware 1.6.0) gets Fanvil's text format (`VoipText`, the writer
+it shares with Fanvil phones: `<<VOIP CONFIG FILE>>Version:2.0002`, modules, `Name :value` with the name padded to 19),
 with only what Q-PBX manages: account 1 as the device's extension over TLS 1.2 on 5061 (its
 default TLS 1.0 is refused) with SRTP, registering every 2 minutes, `*97` for voicemail, a cell's
 edges as proxy and backup proxy (otherwise the organization's domain as proxy), fetching from
@@ -128,5 +128,18 @@ sharing the base's MAC, each with its handset number (`port`, 1 to 10); account 
 without a handset `enable = 0`; no keys. Names and values from Yealink's administrator guides
 (SIP-T2/T3/T4/T5 V86.60, IP DECT V85.20 and V85.40); not checked on a phone. Unchecked too: the
 provisioning User-Agent (matched on "Yealink") and whether the phone answers the challenge.
+
+A Fanvil (`Fanvil`, #83: X series, V61 to V65; User-Agent `Fanvil X4U 2.12.20 <mac>`) gets the
+same format through `VoipText` (its time zone and keys written as the Alcatel's): account 1 over
+TLS 1.2 with SRTP as on the Alcatel, plus keep-alive (`SIP1 NAT UDPUpdate` 2, `SIP1 UDPUpdate
+TTL` 20); the SIP password in clear (`SIP Pswd Encryption` 0, as Fanvil templates write it);
+fetching from `Download Server IP` (the whole address) over HTTPS (`Download Protocol` 5) once a
+day (`Download Mode` 2, `Download Interval` 24 hours) with its own password, no common file
+(`Download CommonConf` 0); `Language` 0 (English) for an English company; keys as many as the
+model has (`Fanvil.key_count/1`: X1S and X3SG 2, X3U and X303 3, X301 none, V61 12, the rest 16).
+Names from the Fanvil templates of NethVoice (Tancredi), Wazo (provd) and FusionPBX (Fanvil's own
+documents were offline), not checked on a phone. Not written: the company phonebook and Arabic
+(their names in this format are not known); the V66 and V67 use another layout and get this file
+unchecked.
 
 **Events:** none yet.
