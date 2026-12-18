@@ -127,6 +127,7 @@ defmodule QPBX.Notify.Sources.Health do
          {title, %{}},
          Enum.flat_map(servers, &server_lines/1) ++
            [
+             "\n\n",
              {dgettext_noop(
                 "alerts",
                 "Debian installs its updates by itself within a day; a restart is yours to do, when there are no calls. Platform > Server health has the details."
@@ -165,6 +166,7 @@ defmodule QPBX.Notify.Sources.Health do
       cond do
         s.security != [] ->
           [
+            "\n\n",
             {dgettext_noop(
                "alerts",
                "%{server}: updates waiting: %{count}, of them for security: %{packages}."
@@ -173,6 +175,7 @@ defmodule QPBX.Notify.Sources.Health do
 
         s.updates > 0 ->
           [
+            "\n\n",
             {dgettext_noop("alerts", "%{server}: updates waiting: %{count}."),
              %{server: s.name, count: s.updates}}
           ]
@@ -185,10 +188,13 @@ defmodule QPBX.Notify.Sources.Health do
       do:
         updates ++
           [
+            "\n\n",
             {dgettext_noop(
                "alerts",
-               "%{server} needs a restart to use what is already installed: %{what}."
-             ), %{server: s.name, what: s.restart}}
+               "The Q-PBX server %{server} finished installing updates that need a restart:"
+             ), %{server: s.name}},
+            "\n",
+            s.restart |> String.split(", ") |> Enum.map_join("\n", &("• " <> &1))
           ],
       else: updates
   end

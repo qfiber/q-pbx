@@ -50,6 +50,39 @@ defmodule QPBX.Notify.AlertTextTest do
     assert elem(AlertText.localize(a, "ar"), 1) =~ "رفض المزوّد التسجيل"
   end
 
+  test "a server's restart: one line saying so, what it puts in use as a list, then the advice" do
+    a =
+      raised(%QPBX.Events.ServerUpdatesWaiting{
+        urgent: true,
+        at: DateTime.utc_now(),
+        servers: [%{name: "pbx", updates: 0, security: [], restart: "Linux 6.12, chrony, nginx"}]
+      })
+
+    assert a.title == "A server needs a restart"
+
+    assert a.message ==
+             "The Q-PBX server pbx finished installing updates that need a restart:\n" <>
+               "• Linux 6.12\n• chrony\n• nginx\n\n" <>
+               "Debian installs its updates by itself within a day; a restart is yours to do, " <>
+               "when there are no calls. Platform > Server health has the details."
+
+    {_, ar} = AlertText.localize(a, "ar")
+    assert ar =~ "\n• chrony\n"
+
+    html =
+      EmailTemplates.render("alert_raised", "en", %{
+        severity: "Warning",
+        title: a.title,
+        message: a.message,
+        count: 1,
+        since: nil,
+        acknowledge_url: "https://p/ack",
+        portal_url: "https://p"
+      }).html
+
+    assert html =~ "need a restart:<br>• Linux 6.12<br>• chrony"
+  end
+
   test "an alert without sentences (older, or raised by hand) keeps its words" do
     assert AlertText.localize(%{title: "T", message: "M", data: %{}}, "ar") == {"T", "M"}
   end

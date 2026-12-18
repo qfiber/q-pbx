@@ -2158,6 +2158,10 @@ Kamailio gets its real config.
   extensions matched) and prepended digits (on the company's route) are carried; FusionPBX's
   outbound routes now become dial rules (patterns from their expressions, prepended digits, PIN).
   Lab: `dial-rules-limits.py` 12/12; `phase2-calls.py` 33/33, `outside-prefix.py` 10/10, `freepbx-import.py` 28/28.
+- Restart email easier to read (2026-12-18): "The Q-PBX server <name> finished installing updates
+  that need a restart:", then what the restart puts in use one per line, then the advice in its own
+  paragraph. An alert's message may now hold line breaks (a plain string among its sentences in
+  `Notify.AlertText`); the portal's notifications keep them.
 
 ## Next
 

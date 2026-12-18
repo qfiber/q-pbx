@@ -56,7 +56,7 @@ msgstr ""
 msgid "%{left} minutes are left until %{date}."
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:225
+#: lib/qpbx/notify/sources/health.ex:231
 #, elixir-autogen, elixir-format
 msgid "%{name}: %{reason}. Calls go to the next trunk of each route."
 msgstr ""
@@ -66,12 +66,12 @@ msgstr ""
 msgid "%{percent}% of outbound minutes used"
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:257
+#: lib/qpbx/notify/sources/health.ex:263
 #, elixir-autogen, elixir-format
 msgid "%{service} is failing"
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:237
+#: lib/qpbx/notify/sources/health.ex:243
 #, elixir-autogen, elixir-format
 msgid "%{service} is not answering"
 msgstr ""
@@ -101,17 +101,17 @@ msgstr ""
 msgid "At this month's rate they run out on %{date}."
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:254
+#: lib/qpbx/notify/sources/health.ex:260
 #, elixir-autogen, elixir-format
 msgid "Background jobs piling up"
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:248
+#: lib/qpbx/notify/sources/health.ex:254
 #, elixir-autogen, elixir-format
 msgid "Backups failing"
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:245
+#: lib/qpbx/notify/sources/health.ex:251
 #, elixir-autogen, elixir-format
 msgid "Certificate expiring"
 msgstr ""
@@ -126,7 +126,7 @@ msgstr ""
 msgid "Device %{device} of extension %{extension} has been unregistered for more than %{minutes} minutes (%{reason})."
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:242
+#: lib/qpbx/notify/sources/health.ex:248
 #, elixir-autogen, elixir-format
 msgid "Disk space low"
 msgstr ""
@@ -226,17 +226,17 @@ msgstr ""
 msgid "Your password was right but the code was wrong, from %{ip}. If this was not you, change your password."
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:204
+#: lib/qpbx/notify/sources/health.ex:210
 #, elixir-autogen, elixir-format
 msgid "%{name}: no address of the carrier answers OPTIONS. Calls go to the next trunk of each route."
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:218
+#: lib/qpbx/notify/sources/health.ex:224
 #, elixir-autogen, elixir-format
 msgid "%{name}: not registered at the carrier. Calls go to the next trunk of each route."
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:211
+#: lib/qpbx/notify/sources/health.ex:217
 #, elixir-autogen, elixir-format
 msgid "%{name}: the carrier refused the registration. Calls go to the next trunk of each route."
 msgstr ""
@@ -251,7 +251,7 @@ msgstr ""
 msgid "Phones of this organization now register from %{to} instead of %{from}. Not registered again yet: %{devices}. They cannot be called until they register again: restart them, or wait until their registration renews."
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:240
+#: lib/qpbx/notify/sources/health.ex:246
 #, elixir-autogen, elixir-format
 msgid "The firewall is not taking changes"
 msgstr ""
@@ -261,7 +261,7 @@ msgstr ""
 msgid "%{address} was banned after repeated failed logins to %{domain}, last as %{login}. A deleted device that still registers looks like this: remove the account from it."
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:230
+#: lib/qpbx/notify/sources/health.ex:236
 #, elixir-autogen, elixir-format
 msgid "Kamailio is low on memory"
 msgstr ""
@@ -296,17 +296,17 @@ msgstr ""
 msgid "Emergency call from %{caller}"
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:251
+#: lib/qpbx/notify/sources/health.ex:257
 #, elixir-autogen, elixir-format
 msgid "Emergency calls may not go out"
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:150
+#: lib/qpbx/notify/sources/health.ex:151
 #, elixir-autogen, elixir-format
 msgid "An AI agent's change waits for approval"
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:151
+#: lib/qpbx/notify/sources/health.ex:152
 #, elixir-autogen, elixir-format
 msgid "The agent using the API key %{key} asked for a change (%{tool}). Approve or reject it under Integrations > Agent changes; nothing changes until then."
 msgstr ""
@@ -346,17 +346,12 @@ msgstr ""
 msgid "%{url} did not accept %{event}, and the delivery was given up after its last try. See its delivery log."
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:188
-#, elixir-autogen, elixir-format
-msgid "%{server} needs a restart to use what is already installed: %{what}."
-msgstr ""
-
-#: lib/qpbx/notify/sources/health.ex:168
+#: lib/qpbx/notify/sources/health.ex:170
 #, elixir-autogen, elixir-format
 msgid "%{server}: updates waiting: %{count}, of them for security: %{packages}."
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:176
+#: lib/qpbx/notify/sources/health.ex:179
 #, elixir-autogen, elixir-format
 msgid "%{server}: updates waiting: %{count}."
 msgstr ""
@@ -366,7 +361,7 @@ msgstr ""
 msgid "A server needs a restart"
 msgstr ""
 
-#: lib/qpbx/notify/sources/health.ex:130
+#: lib/qpbx/notify/sources/health.ex:131
 #, elixir-autogen, elixir-format
 msgid "Debian installs its updates by itself within a day; a restart is yours to do, when there are no calls. Platform > Server health has the details."
 msgstr ""
@@ -379,4 +374,9 @@ msgstr ""
 #: lib/qpbx/notify/sources/health.ex:114
 #, elixir-autogen, elixir-format
 msgid "Security updates for your servers"
+msgstr ""
+
+#: lib/qpbx/notify/sources/health.ex:192
+#, elixir-autogen, elixir-format
+msgid "The Q-PBX server %{server} finished installing updates that need a restart:"
 msgstr ""

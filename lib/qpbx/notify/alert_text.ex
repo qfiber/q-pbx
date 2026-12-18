@@ -15,7 +15,9 @@ defmodule QPBX.Notify.AlertText do
 
   @doc """
   The alert's attributes with its English `title` and `message` and `data.i18n`. `message` is
-  one `{msgid, bindings}` or a list of them (joined with a space).
+  one `{msgid, bindings}` or a list of them (joined with a space); a plain string in the list is
+  kept as it is (not translated): "\n" breaks the line, "\n\n" starts a paragraph, anything else
+  is a value such as a list of names.
   """
   def put(attrs, {_, _} = title, message) do
     parts = List.wrap(message)
@@ -23,14 +25,14 @@ defmodule QPBX.Notify.AlertText do
 
     attrs
     |> Map.put(:title, english(title))
-    |> Map.put(:message, Enum.map_join(parts, " ", &english/1))
+    |> Map.put(:message, join(parts, &english/1))
     |> Map.update(:data, %{i18n: i18n}, &Map.put(&1 || %{}, :i18n, i18n))
   end
 
   @doc "`{title, message}` in `locale`."
   def localize(%{data: %{"i18n" => %{"title" => t, "message" => m}}} = alert, locale) do
     Gettext.with_locale(QPBX.Notify.Gettext, locale, fn ->
-      {translate(t), Enum.map_join(List.wrap(m), " ", &translate/1)}
+      {translate(t), join(List.wrap(m), &translate/1)}
     end)
   rescue
     # A sentence or a value that no longer fits: the English words.
@@ -47,14 +49,27 @@ defmodule QPBX.Notify.AlertText do
   defp stringify(l) when is_list(l), do: Enum.map(l, &stringify/1)
   defp stringify(v), do: v
 
+  defp join(parts, word),
+    do:
+      parts
+      |> Enum.map_join(" ", word)
+      |> String.replace(~r/ *(\n+) */, "\\1")
+      |> String.trim()
+
+  defp pack(text) when is_binary(text), do: text
+
   defp pack({msgid, bindings}),
     do: %{"id" => msgid, "b" => Map.new(bindings, fn {k, v} -> {to_string(k), to_string(v)} end)}
+
+  defp english(text) when is_binary(text), do: text
 
   defp english({msgid, bindings}) do
     Enum.reduce(bindings, msgid, fn {k, v}, acc ->
       String.replace(acc, "%{#{k}}", to_string(v))
     end)
   end
+
+  defp translate(text) when is_binary(text), do: text
 
   defp translate(%{"id" => id, "b" => b}) do
     bindings = Map.new(b, fn {k, v} -> {String.to_existing_atom(k), @fsi <> v <> @pdi} end)

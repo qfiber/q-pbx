@@ -165,7 +165,7 @@ defmodule QPBX.Web.Account.NotificationsLive do
                 {elem(QPBX.Notify.alert_text(n.alert, @locale), 0)}
                 <.chip :if={n.times > 1} tone={:plain} class="ms-1">×{n.times}</.chip>
               </span>
-              <span class="block text-sm text-muted">
+              <span class="block text-sm text-muted whitespace-pre-line">
                 {elem(QPBX.Notify.alert_text(n.alert, @locale), 1)}
               </span>
               <span class="block text-xs text-muted mt-0.5">
