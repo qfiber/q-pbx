@@ -2163,8 +2163,7 @@ Kamailio gets its real config.
   paragraph. An alert's message may now hold line breaks (a plain string among its sentences in
   `Notify.AlertText`); the portal's notifications keep them.
 - Releases have notes (2026-12-18): each tag's section of `CHANGELOG.md` becomes its GitHub
-  release's notes (`packaging/release/changelog.sh`); the release job refuses a tag without one,
-  and a quick job reports it right after the tag is pushed. pre.83 and pre.84 got their sections.
+  release's notes (`packaging/release/changelog.sh`); the release job refuses a tag without one. pre.83 and pre.84 got their sections.
   Old releases pre.77 to pre.82 deleted from GitHub (servers keep the previous release locally
   for a rollback).
 - Released in v0.1.0-pre.84 (2026-12-18); #89 and #90 stay open for the real AWS, Google and Azure key services and the terms' review:

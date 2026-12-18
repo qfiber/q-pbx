@@ -65,17 +65,9 @@ jobs:
   # A tag v*: the release the installer (packaging/release/install.sh) installs from. The
   # bundle (packages, playbook, collections) is signed with the release key, whose public half
   # is packaging/release/qpbx-release.asc and goes into the published install.sh.
-  # A tag without its section in CHANGELOG.md is reported at once, not after the builds.
-  changelog:
-    if: github.ref_type == 'tag'
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - run: packaging/release/changelog.sh "${{ github.ref_name }}"
-
   release:
     if: github.ref_type == 'tag'
-    needs: [app, freeswitch, changelog]
+    needs: [app, freeswitch]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
