@@ -9,6 +9,8 @@ defmodule QPBX.Telephony.DialCheck do
     * `%{result: :emergency, number}` (always allowed, the platform's emergency route)
     * `%{result: :internal, number}` (an extension, ring group or feature code: no dial rule)
     * `%{result: :invalid}` (not a number this tenant can dial)
+    * `%{result: :needs_prefix, prefix}` (an outside number without the outside-line prefix,
+      which the company requires, #87)
     * `%{result: :own_number, e164}` (one of the tenant's numbers: handled inside)
     * `%{result: :blocked, e164, rule, level}`
     * `%{result: :class_refused, e164, class}` (the plan does not allow that kind of number)
@@ -25,13 +27,19 @@ defmodule QPBX.Telephony.DialCheck do
     end
   end
 
-  defp explain(t, ext_id, dialed, platform) do
-    cond do
-      Router.emergency_route(platform, t, dialed) ->
-        %{result: :emergency, number: dialed}
+  # The number is shown and decided without the outside-line prefix (#87), as on a call.
+  defp explain(t, ext_id, raw, platform) do
+    {dialed, prefixed} = Router.without_prefix(t, raw)
 
-      Router.dialable(t, dialed) || String.starts_with?(dialed, "*") ->
+    cond do
+      route = Router.emergency_dialled(platform, t, raw) ->
+        %{result: :emergency, number: route.number}
+
+      not prefixed and (Router.dialable(t, dialed) || String.starts_with?(dialed, "*")) ->
         %{result: :internal, number: dialed}
+
+      Router.prefix_needed?(t, prefixed) ->
+        %{result: :needs_prefix, prefix: Cache.settings(t).outside_prefix}
 
       true ->
         case Numbers.to_e164(dialed, t.rule) do

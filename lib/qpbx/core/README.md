@@ -233,7 +233,9 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   optional `number`. Extensions, ring groups, conference rooms, queues, paging groups and the phonebook's speed dials share the short numbers
   (`Dialable`: `free/4`, and `used/2` for call parking's numbers): a number taken by one is
   refused for the others, and so is an emergency number of the tenant's country ("is an
-  emergency number": a phone dialling it reaches the emergency service). Audit `ring_group.create/update/delete`; `ConfigChanged` kind
+  emergency number": a phone dialling it reaches the emergency service), and one starting with
+  the outside-line prefix (#87; call parking's numbers too; `Dialable.outside_prefix/1`,
+  `starting_with/2`). Audit `ring_group.create/update/delete`; `ConfigChanged` kind
   `ring_groups`.
 - Conference rooms (#32, tenant scope, `QPBX.Core.Conference`, table `conferences` under RLS):
   `list_conferences/1`, `get_conference!/2`, `get_conference_any/1` (by id, any tenant's, or
@@ -331,7 +333,10 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   saved): the times and tries of a company's calls that no object of its own holds (voicemail,
   wake-up calls, click-to-call, paging and intercom, the recording before connecting, menus,
   conference PINs, queue waits, call-backs after an emergency call), its queue agents' `pause_reasons`
-  (9 at most; a period keeps the reason it had) and its limits on faxes by email: `call_settings/1`,
+  (9 at most; a period keeps the reason it had), its limits on faxes by email and its outside-line
+  prefix (#87: `outside_prefix`, one or two digits not starting with 0, none by default, refused
+  while a number of the company starts with it; `outside_prefix_only`, outside numbers need it):
+  `call_settings/1`,
   `change_call_settings/2`, `save_call_settings/3` (within `CallSettings.range/1`). Audit
   `call_settings.update`; `ConfigChanged` kind `call_settings`; the snapshot carries them.
 - Feature codes (tenant scope, `QPBX.Core.FeatureCodes`, table `feature_codes` holding only a

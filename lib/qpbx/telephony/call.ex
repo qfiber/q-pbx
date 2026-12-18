@@ -116,6 +116,14 @@ defmodule QPBX.Telephony.Call do
     {:ok, state, {:continue, :route}}
   end
 
+  # The record, events and lamps show a phone's number without the outside-line prefix (#87).
+  defp without_prefix(%{source: :device} = call) do
+    {number, _} = Router.without_prefix(safe_tenant(call.tenant_id), call.destination)
+    %{call | destination: number}
+  end
+
+  defp without_prefix(call), do: call
+
   @impl true
   def handle_continue(:route, %{call: call} = s) do
     {action, tenant_id} = decide(call)
@@ -130,6 +138,8 @@ defmodule QPBX.Telephony.Call do
 
     # Lamps name a phone's caller by its extension, not its device login.
     call = if caller_ext, do: %{call | caller: caller_ext.number}, else: call
+    call = without_prefix(call)
+
     # The phonebook's name for the caller (#50): events, push and the record carry it.
     call = %{call | caller_name: Map.get(action, :caller_name, call.caller_name)}
     s = Events.started(%{s | caller_ext: caller_ext, call: call}, action)

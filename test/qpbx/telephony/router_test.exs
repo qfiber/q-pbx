@@ -515,6 +515,32 @@ defmodule QPBX.Telephony.RouterTest do
       refute match?(%{trunk_call: %{emergency: true}}, from_phone("100", c))
     end
 
+    test "the outside-line prefix is taken off; emergency numbers with and without it (#87)" do
+      c = put_in(ctx(), [:tenant, :call_settings], %QPBX.Core.CallSettings{outside_prefix: "9"})
+
+      a = from_phone("90501234567", c)
+      assert a.dial =~ "sofia/qpbx/+972501234567@"
+      # Without it: still dialled (the company does not require it); inside numbers as before.
+      assert from_phone("0501234567", c).dial =~ "sofia/qpbx/+972501234567@"
+      assert from_phone("102", c).dial =~ "102-desk"
+      # After the prefix only an outside number: 9102 is not extension 102.
+      refute to_string(from_phone("9102", c)[:dial]) =~ "102-desk"
+
+      for n <- ["100", "9100"],
+          do:
+            assert(
+              %{trunk_call: %{emergency: true}} = from_phone(n, put_in(c, [:tenant, :routes], []))
+            )
+
+      required = put_in(c, [:tenant, :call_settings, Access.key(:outside_prefix_only)], true)
+      assert %{op: :reject, cause: "UNALLOCATED_NUMBER"} = from_phone("0501234567", required)
+      assert from_phone("90501234567", required).dial =~ "sofia/qpbx/+972501234567@"
+      assert %{trunk_call: %{emergency: true}} = from_phone("100", required)
+      assert from_phone("102", required).dial =~ "102-desk"
+      assert {"0501234567", true} = Router.without_prefix(c.tenant, "90501234567")
+      assert {"9", false} = Router.without_prefix(c.tenant, "9")
+    end
+
     test "an emergency call shows the company's number, even through an own-number carrier (#57)" do
       # The extension has none of its own: the company's first number.
       a = from_phone("100", ctx(routes: []))

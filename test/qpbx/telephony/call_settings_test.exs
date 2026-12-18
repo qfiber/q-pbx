@@ -48,6 +48,41 @@ defmodule QPBX.Telephony.CallSettingsTest do
     assert {:ok, %{pause_reasons: []}} = save.([])
   end
 
+  test "the outside-line prefix (#87): checked, no number of the company starts with it; Try a number",
+       c do
+    save = &Core.save_call_settings(c.scope, &1, @actor)
+
+    for bad <- ["0", "123", "9a"],
+        do: assert({:error, %{errors: [outside_prefix: _]}} = save.(%{outside_prefix: bad}))
+
+    {:ok, ext} = Core.create_extension(c.scope, %{number: "901", name: "A"}, @actor)
+    assert {:error, cs} = save.(%{outside_prefix: "9"})
+    assert %{outside_prefix: ["the company's numbers start with it: 901"]} = errors_on(cs)
+    {:ok, _} = Core.delete_extension(c.scope, ext, @actor)
+
+    {:ok, _} = Core.create_extension(c.scope, %{number: "101", name: "B"}, @actor)
+
+    assert {:ok, %{outside_prefix: "9"}} =
+             save.(%{outside_prefix: "9", outside_prefix_only: true})
+
+    assert {:error, cs} = Core.create_extension(c.scope, %{number: "950", name: "C"}, @actor)
+    assert %{number: ["starts with the outside-line prefix 9"]} = errors_on(cs)
+
+    assert {:error, cs} =
+             Core.save_parking(c.scope, %{enabled: true, number: "70", first_slot: 900}, @actor)
+
+    assert %{number: [_]} = errors_on(cs)
+
+    Cache.clear()
+    allow_outside(c.scope)
+
+    assert %{result: :needs_prefix, prefix: "9"} =
+             QPBX.Telephony.explain_dial(c.scope, nil, "0501234567")
+
+    assert %{e164: "+972501234567"} = QPBX.Telephony.explain_dial(c.scope, nil, "9 050-123-4567")
+    assert %{result: :internal} = QPBX.Telephony.explain_dial(c.scope, nil, "101")
+  end
+
   defp arg(apps, app), do: Enum.find_value(apps, fn {a, arg} -> a == app && arg end)
 
   test "unset, today's values; saved, audited and in the snapshot; another company keeps its own",

@@ -17,10 +17,13 @@ defmodule QPBX.Core.CallSettings do
   - `pause_reasons`: what a queue agent's pause can be for, in the order phones pick them (the
     digit after the pause code). The first five are keys the portal translates.
   - `fax_mail_sender_per_hour`, `fax_mail_box_per_hour`: faxes taken by email in an hour.
+  - `outside_prefix` (#87): the digits a phone may dial before an outside number (one or two,
+    often 9; none by default), taken off before anything else sees the number; with
+    `outside_prefix_only` an outside number needs it. No number of the company may start with it.
   """
   use Ecto.Schema
   import Ecto.Changeset
-  alias QPBX.Core.{Changes, Formats, Scope}
+  alias QPBX.Core.{Changes, Dialable, Formats, Scope}
   alias QPBX.Repo
 
   @ranges [
@@ -69,6 +72,8 @@ defmodule QPBX.Core.CallSettings do
     field :fax_mail_sender_per_hour, :integer, default: 30
     field :fax_mail_box_per_hour, :integer, default: 100
     field :pause_reasons, {:array, :string}, default: ~w(break lunch meeting training other)
+    field :outside_prefix, :string
+    field :outside_prefix_only, :boolean, default: false
     timestamps(type: :utc_datetime)
   end
 
@@ -91,13 +96,31 @@ defmodule QPBX.Core.CallSettings do
     fields = Keyword.keys(@ranges)
 
     settings
-    |> cast(attrs, [:pause_reasons | fields])
+    |> cast(attrs, [:pause_reasons, :outside_prefix, :outside_prefix_only | fields])
     |> validate_required(fields)
+    |> validate_format(:outside_prefix, ~r/\A[1-9]\d?\z/,
+      message: "one or two digits, not starting with 0"
+    )
+    |> validate_change(:outside_prefix, &prefix_free(settings.tenant_id, &1, &2))
     |> Formats.validate_ranges(@ranges)
     |> update_change(:pause_reasons, &tidy/1)
     |> validate_length(:pause_reasons, max: @most_reasons)
     |> validate_change(:pause_reasons, &pause_reasons/2)
     |> unique_constraint(:tenant_id)
+  end
+
+  # The company's numbers (and parking's) must not start with it: a phone dialling them would go out.
+  defp prefix_free(tid, field, prefix) do
+    case tid && Dialable.starting_with(tid, prefix) do
+      [_ | _] = numbers ->
+        [
+          {field,
+           {"the company's numbers start with it: %{numbers}", numbers: Enum.join(numbers, ", ")}}
+        ]
+
+      _ ->
+        []
+    end
   end
 
   # Null is none, as an empty list.

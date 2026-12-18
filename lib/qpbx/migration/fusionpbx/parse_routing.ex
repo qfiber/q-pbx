@@ -100,6 +100,37 @@ defmodule QPBX.Migration.FusionPBX.ParseRouting do
     end
   end
 
+  ## Outside-line prefix
+
+  # The Outbound Routes app's id in `v_dialplans`.
+  @outbound "8c914ec3-9fc0-8ab5-4cda-6c9288bdc9a3"
+
+  @doc """
+  The digits phones dial before an outside number (#87): the one literal prefix before the
+  number's group in every outbound route that bridges somewhere (`^9(0\\d{8,9})$` gives "9"),
+  leaving out routes to one fixed number (emergency); nil when none or they differ.
+  """
+  def outside_prefix(rows) do
+    details = Enum.group_by(rows.("v_dialplan_details"), & &1["dialplan_uuid"])
+
+    prefixes =
+      for d <- rows.("v_dialplans"),
+          d["app_uuid"] == @outbound and d["dialplan_enabled"] != false,
+          ds = details[d["dialplan_uuid"]] || [],
+          Enum.any?(ds, &(&1["dialplan_detail_type"] == "bridge")),
+          x <- ds,
+          x["dialplan_detail_tag"] == "condition" and
+            x["dialplan_detail_type"] == "destination_number",
+          expr = to_string(x["dialplan_detail_data"]),
+          not Regex.match?(~r/\A\^\(?\d+\)?\$\z/, expr),
+          do: with([_, p] <- Regex.run(~r/\A\^([1-9]\d?)\(/, expr), do: p)
+
+    case Enum.uniq(prefixes) do
+      [p] when is_binary(p) -> p
+      _ -> nil
+    end
+  end
+
   ## Time conditions
 
   def time_conditions(rows, idx) do

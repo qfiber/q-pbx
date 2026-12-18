@@ -32,7 +32,8 @@ defmodule QPBX.Migration.FreePBXFeaturesTest do
     %{scope: scope, path: path}
   end
 
-  defp modules do
+  # The routes' prefixes: the mobile pattern's and the landline pattern's.
+  defp modules(mobile_prefix \\ "9", landline_prefix \\ "") do
     m = &FreePBXSample.module/2
 
     [
@@ -54,8 +55,11 @@ defmodule QPBX.Migration.FreePBXFeaturesTest do
             "emergency_route" => "",
             "password" => "",
             "patterns" => [
-              %{"match_pattern_prefix" => "9", "match_pattern_pass" => "05XXXXXXXX"},
-              %{"match_pattern_prefix" => "", "match_pattern_pass" => "0[2-489]XXXXXXX"}
+              %{"match_pattern_prefix" => mobile_prefix, "match_pattern_pass" => "05XXXXXXXX"},
+              %{
+                "match_pattern_prefix" => landline_prefix,
+                "match_pattern_pass" => "0[2-489]XXXXXXX"
+              }
             ]
           },
           %{
@@ -313,6 +317,34 @@ defmodule QPBX.Migration.FreePBXFeaturesTest do
 
     assert note =~ "remove it"
     assert Core.list_dial_rules(scope) == [rule]
+  end
+
+  test "routes that all strip 6 make it the outside-line prefix, required (#87)", %{scope: scope} do
+    path = FreePBXSample.write!(Map.new(modules("6", "6")))
+    on_exit(fn -> File.rm(path) end)
+
+    assert {:ok, %{items: dry}} = Migration.freepbx_dry_run(scope, path)
+    assert [%{name: "outside-line prefix 6", status: :new}] = by_kind(dry, :call_settings)
+    assert Core.call_settings(scope).outside_prefix == nil
+
+    assert {:ok, %{items: items}} = Migration.freepbx_import(scope, path, @actor)
+    assert [%{status: :new}] = by_kind(items, :call_settings)
+    refute Enum.any?(hd(by_kind(items, :route)).notes, &(&1 =~ "dialled 6 before"))
+    assert %{outside_prefix: "6", outside_prefix_only: true} = Core.call_settings(scope)
+
+    assert {:ok, %{items: again}} = Migration.freepbx_import(scope, path, @actor)
+    assert [%{status: :exists}] = by_kind(again, :call_settings)
+  end
+
+  test "9 for every route, but the paging group is 900: left out, named (#87)", %{scope: scope} do
+    path = FreePBXSample.write!(Map.new(modules("9", "9")))
+    on_exit(fn -> File.rm(path) end)
+
+    assert {:ok, %{items: items}} = Migration.freepbx_import(scope, path, @actor)
+    assert [%{status: :skipped, notes: [note]}] = by_kind(items, :call_settings)
+    assert note =~ "900"
+    assert Enum.any?(hd(by_kind(items, :route)).notes, &(&1 =~ "dialled 9 before"))
+    assert Core.call_settings(scope).outside_prefix == nil
   end
 
   test "a backup number that is an emergency number here gets the next free one", %{

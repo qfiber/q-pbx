@@ -2017,7 +2017,7 @@ Kamailio gets its real config.
   gave each of the lab server's 102 companies its rule; `phase2-calls.py` 33/33 (real outbound
   calls, failover, fallback) and `freepbx-import.py` 28/28 with the FreePBX 16 backup (a number
   abroad blocked as no rule allows it). The lab and call-suite scripts give their companies the same allow-all rule. Later, as issues:
-  the outside-line prefix (dial 9, #87), dial rules by time, PIN and caller with a route's
+  the outside-line prefix (dial 9, #87, done), dial rules by time, PIN and caller with a route's
   prepended digits (#88).
 
 - FusionPBX import 1 (#78, 2026-12-18): an export script we ship
@@ -2128,6 +2128,15 @@ Kamailio gets its real config.
   two domains): what each report says by kind and outcome, and a second run adding nothing. The
   script ran on the three lab servers (fixtures unchanged in what they import) and rebuilt a
   FusionPBX from a new VM.
+- Outside-line prefix (#87, 2026-12-18): a company's call settings take digits phones dial before
+  an outside number (one or two, not starting with 0; portal Call settings, `/v1/call-settings`),
+  and whether outside numbers need them. Call control takes them off before anything else (dial
+  rules, routes, admission, the record, events and lamps see the number itself); after the prefix
+  only an outside number; emergency numbers with and without it; refused without it when
+  required. No extension, group, room, speed dial or parking number may start with it, and it is
+  refused while one does. "Try a number" shows the number without it, or that it needs it. The
+  FreePBX and FusionPBX imports set it, required, when every route strips the same digits (named
+  and left out when a number of the backup starts with it). Lab: `outside-prefix.py` 10/10; `phase2-calls.py` 33/33.
 
 ## Next
 

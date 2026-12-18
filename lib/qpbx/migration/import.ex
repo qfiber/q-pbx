@@ -77,6 +77,7 @@ defmodule QPBX.Migration.Import do
     |> Company.contacts()
     |> Company.parking()
     |> Company.platform()
+    |> DialRules.outside_prefix()
     |> DialRules.routes()
     |> left()
     |> then(&%{items: Enum.reverse(&1.items)})

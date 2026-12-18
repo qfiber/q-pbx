@@ -2,6 +2,20 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-18: The outside-line prefix is a company setting, taken off before anything else
+
+What: a company may set digits (one or two, often 9) that phones dial before an outside number
+(#87). Call control takes them off first, so dial rules, routes, admission, the record and "Try a
+number" see the number itself. After the prefix only an outside number is dialled (9102 is never
+extension 102); emergency numbers work with and without it; the company chooses whether outside
+numbers need it. While it is set, no extension, group, room, speed dial or parking number may start
+with it, and it is refused while one does. A prefix may not start with 0 (the national prefix of
+most countries). Imports set it, required, when every route strips the same digits.
+Why: companies moving from FreePBX or FusionPBX keep their staff's habit, speed dials and phone
+keys. Taking it off at the start keeps the rest of call control unchanged.
+Rejected: a per-route strip (routes are the platform's here); allowing a prefix that a company
+number starts with (a call to that number would go out or never reach it).
+
 ## 2026-12-18: FusionPBX is read from an export our script writes, into the FreePBX import's model
 
 FusionPBX has no backup format of its own worth reading (its "backup" is a raw database dump and
@@ -53,7 +67,7 @@ allows it; any other number then has no rule and is blocked, as in FreePBX (see 
 goes out only when a dial rule allows it"; the first version added a rule blocking `+.`, dropped
 the same day). Emergency routes take nothing. A route's prefix to strip ("9 for an outside line"),
 digits it prepends, its trunk, caller ID, PIN and times are noted in the report, not carried over
-(the outside-line prefix is #87; times, PINs, caller matches and prepended digits #88).
+(the outside-line prefix is #87, since carried over when every route strips the same digits; times, PINs, caller matches and prepended digits #88).
 Why: trunks and the digits sent to a carrier are the platform's here, so phones dial the number
 itself.
 Rejected: leaving routes out (the user asked for them: what a company could call is part of its

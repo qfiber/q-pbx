@@ -120,8 +120,12 @@ through Core's and Telephony's public functions; no tables of its own.
   (`Import.DialRules`): each route's patterns allowed for the whole company (any other number
   has no rule, so it is blocked, as in FreePBX); a rule already allowing every outside number is
   reported (`dial_rule`, partial: the routes' limits hold only once it goes); emergency routes
-  take nothing; a prefix to strip, prepended digits, a caller ID match, a PIN and times are noted
-  (#87, #88 carry them later). A number of the backup (extension, ring group, queue, conference
+  take nothing; when every pattern of the other routes strips the same prefix (FusionPBX: the
+  digits before the number's group in every outbound route's expression, `^9(...)`), it becomes
+  the company's outside-line prefix, required as there (`call_settings`, #87; left out and named
+  when a number of the backup starts with it, or the company has another); otherwise a prefix to
+  strip is noted, as are prepended digits, a caller ID match, a PIN and times (#88 carries them
+  later). A number of the backup (extension, ring group, queue, conference
   room, paging group) that is an emergency number of the company's country gets the first free
   one above it of the same length (`Import.Renumber`, decided from the backup alone, so a second
   run finds it); the report says so, an extension's phone login changes with it, and

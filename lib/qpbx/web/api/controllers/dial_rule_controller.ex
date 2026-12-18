@@ -99,7 +99,7 @@ defmodule QPBX.Web.Api.DialRuleController do
             result: %{
               type: "string",
               enum:
-                ~w(allowed blocked class_refused no_route own_number internal emergency invalid)
+                ~w(allowed blocked class_refused no_route own_number internal emergency invalid needs_prefix)
             },
             number: %{type: "string"},
             rule: %{type: ["object", "null"]},

@@ -146,6 +146,9 @@ defmodule QPBX.Web.Tenant.DialRulesParts do
   def sentence(%{result: :invalid}, _r),
     do: gettext("That is not a number that can be dialled from here.")
 
+  def sentence(%{result: :needs_prefix, prefix: p}, _r),
+    do: gettext("Outside numbers are dialled after %{prefix} here.", prefix: p)
+
   def sentence(%{result: :own_number, e164: e}, r),
     do:
       gettext("%{number} is one of the organization's own numbers: the call stays inside.",

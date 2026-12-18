@@ -4,7 +4,7 @@ defmodule QPBX.Core.Parking do
   space with extensions and ring groups (`QPBX.Core.Dialable`). Changes announce
   `ConfigChanged` (kind `parking`).
   """
-  alias QPBX.Core.{Changes, ParkingLot, Scope}
+  alias QPBX.Core.{Changes, Dialable, ParkingLot, Scope}
   alias QPBX.Repo
 
   @doc "The tenant's lot: its own, else the defaults."
@@ -33,13 +33,23 @@ defmodule QPBX.Core.Parking do
   defp free_numbers(cs, tid) do
     numbers = ParkingLot.numbers(Ecto.Changeset.apply_changes(cs))
 
-    taken = QPBX.Core.Dialable.used(tid, numbers)
+    taken = Dialable.used(tid, numbers)
+    prefix = Dialable.outside_prefix(tid)
 
-    if taken == [],
-      do: cs,
-      else:
+    cond do
+      taken != [] ->
         Ecto.Changeset.add_error(cs, :first_slot, "uses numbers already taken: %{numbers}",
           numbers: Enum.join(taken, ", ")
         )
+
+      # A phone dialling them would go out (#87).
+      prefix && Enum.any?(numbers, &String.starts_with?(&1, prefix)) ->
+        Ecto.Changeset.add_error(cs, :number, "starts with the outside-line prefix %{prefix}",
+          prefix: prefix
+        )
+
+      true ->
+        cs
+    end
   end
 end

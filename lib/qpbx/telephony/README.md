@@ -200,6 +200,12 @@ taken (blocked, a wrong target, too many hops) goes to voicemail. A message play
 call ends (`say/2`, `say_unanswered/3`) starts with `sched_hangup +20`: `sleep` and `playback`
 are paced by the caller's audio, so a phone that sends none would otherwise hold the call. "Try a number":
 `explain_dial/3` (`DialCheck`) answers with the same functions on the same snapshot.
+The outside-line prefix (#87, the company's call settings): `Router.without_prefix/2` takes it off
+a number a phone dials (or a phone transferring a carrier call) before anything else sees it;
+after it only an outside number is planned (9102 is not extension 102), and an emergency number
+is reached with and without it. With `outside_prefix_only`, an outside number without it is
+refused (`UNALLOCATED_NUMBER`; inside numbers and speed dials as before). The call's record, events
+and lamps carry the number without it. "Try a number" answers `needs_prefix` for such a number.
 Incoming call rules: `Router.plan_did` asks `QPBX.Core.inbound_decision/3` before the number's
 destination. The caller is `:private` when the carrier withheld it (`Caller-Privacy-Hide-Number`,
 from Privacy: id), sent none, or sent something that is not a number ("anonymous"); else its

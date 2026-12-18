@@ -428,4 +428,40 @@ defmodule QPBX.Migration.FusionPBXTest do
     on_exit(fn -> File.rm(path) end)
     assert Migration.fusionpbx_dry_run(scope, path) == {:error, :not_an_export}
   end
+
+  describe "the outside-line prefix from outbound routes (#87)" do
+    alias QPBX.Migration.FusionPBX.ParseRouting
+
+    defp outbound(routes) do
+      plans =
+        for {name, _} <- routes,
+            do: %{
+              "dialplan_uuid" => name,
+              "app_uuid" => "8c914ec3-9fc0-8ab5-4cda-6c9288bdc9a3",
+              "dialplan_enabled" => true
+            }
+
+      details =
+        for {name, expr} <- routes,
+            {type, data} <- [{"destination_number", expr}, {"bridge", "sofia/gateway/g/$1"}],
+            do: %{
+              "dialplan_uuid" => name,
+              "dialplan_detail_tag" => if(type == "bridge", do: "action", else: "condition"),
+              "dialplan_detail_type" => type,
+              "dialplan_detail_data" => data
+            }
+
+      tables = %{"v_dialplans" => plans, "v_dialplan_details" => details}
+      ParseRouting.outside_prefix(&Map.get(tables, &1, []))
+    end
+
+    test "one prefix for every route; emergency routes aside; none or mixed: nil" do
+      assert outbound([{"m", "^9(05\\d{8})$"}, {"l", "^9(0[2-489]\\d{7})$"}, {"e", "^(100)$"}]) ==
+               "9"
+
+      assert outbound([{"m", "^(0\\d{8,9})$"}]) == nil
+      assert outbound([{"m", "^9(05\\d{8})$"}, {"l", "^(0[2-489]\\d{7})$"}]) == nil
+      assert outbound([]) == nil
+    end
+  end
 end

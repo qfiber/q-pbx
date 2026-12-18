@@ -58,6 +58,9 @@ The same through the API, with a platform key: `POST /v1/tenants/{id}/freepbx-im
 - Where each number goes, including routes by caller ID; blocked numbers; the phonebook; hold
   music.
 - FreePBX's outbound routes become the company's dial rules (which numbers it may call).
+- "Dial 9 for an outside line": when every outbound route strips the same digits, they become the
+  company's outside-line prefix (FreePBX and FusionPBX), so phones and their speed dials keep
+  working.
 
 ## What does not
 

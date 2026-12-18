@@ -50,6 +50,7 @@ defmodule QPBX.Migration.FusionPBX.Parse do
       parking: nil,
       trunks: [],
       routes: [],
+      outside_prefix: ParseRouting.outside_prefix(rows),
       left: left(rows)
     }
   end

@@ -1,7 +1,7 @@
 defmodule QPBX.Web.Tenant.CallSettingsLive do
   @moduledoc """
   Tenant admin: how the company's calls behave (`/app/call-settings`, #71): the times and tries
-  of `QPBX.Core.CallSettings`, the queue agents' pause reasons and the limits on faxes by email. Until saved, its defaults.
+  of `QPBX.Core.CallSettings`, the queue agents' pause reasons, the outside-line prefix (#87) and the limits on faxes by email. Until saved, its defaults.
   """
   use QPBX.Web, :live_view
   alias QPBX.Core
@@ -119,6 +119,26 @@ defmodule QPBX.Web.Tenant.CallSettingsLive do
               dir="auto"
               label={gettext("Reasons")}
               errors={Enum.map(@form[:pause_reasons].errors, &translate_error/1)}
+            />
+          </.section>
+          <.section
+            title={gettext("Outside line")}
+            icon="hero-arrow-up-right"
+            hint={
+              gettext(
+                "Digits phones may dial before an outside number, such as 9: they are taken off before the number is dialled. Emergency numbers work with and without them. No number of your organization may start with them."
+              )
+            }
+          >
+            <.input
+              field={@form[:outside_prefix]}
+              inputmode="numeric"
+              label={gettext("Outside-line prefix (none: leave empty)")}
+            />
+            <.input
+              type="checkbox"
+              field={@form[:outside_prefix_only]}
+              label={gettext("Outside numbers need the prefix")}
             />
           </.section>
         </.range_sections>

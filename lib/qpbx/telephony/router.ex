@@ -27,8 +27,8 @@ defmodule QPBX.Telephony.Router do
     ]
 
   alias QPBX.Core.Numbers
+  alias QPBX.Telephony.{Cache, Destinations, Paging}
   alias QPBX.Telephony.Call.Trail
-  alias QPBX.Telephony.{Destinations, Paging}
   alias QPBX.Telephony.Router.{Carrier, Extensions, Helpers}
 
   @type call :: %{
@@ -57,15 +57,41 @@ defmodule QPBX.Telephony.Router do
   ## From a phone
 
   defp from_device(call, from, %{tenant: t} = ctx) do
-    dialed = call.destination
+    {dialed, prefixed} = without_prefix(t, call.destination)
     # Dial rules are decided for the extension that places a call (`by`).
     ctx = ctx |> Map.put(:by, from.id) |> Map.put(:announce, Map.get(from, :announce_prompt_id))
     caller = phone_caller(from, t)
 
-    case emergency_route(ctx.platform, t, dialed) do
-      nil -> plan_target(dialed, caller, ctx)
+    case emergency_dialled(ctx.platform, t, call.destination) do
+      nil -> plan_target(dialed, caller, Map.put(ctx, :prefixed, prefixed))
       emergency -> emergency_call(emergency, caller, ctx)
     end
+  end
+
+  @doc "The emergency route a phone reaches by dialling `raw`, with or without the outside-line prefix (#87)."
+  def emergency_dialled(platform, t, raw) do
+    {dialed, prefixed} = without_prefix(t, raw)
+    emergency_route(platform, t, raw) || (prefixed && emergency_route(platform, t, dialed)) || nil
+  end
+
+  @doc """
+  A number a phone dialled without the company's outside-line prefix (#87): `{number, true}`
+  when it started with the prefix (and more digits followed), else `{number, false}`.
+  """
+  @spec without_prefix(map() | nil, String.t()) :: {String.t(), boolean()}
+  def without_prefix(t, number) do
+    prefix = Cache.settings(t).outside_prefix
+
+    if is_binary(prefix) and String.starts_with?(number, prefix) and number != prefix,
+      do: {String.replace_prefix(number, prefix, ""), true},
+      else: {number, false}
+  end
+
+  @doc "Whether an outside number dialled without the prefix is refused (the company's choice)."
+  @spec prefix_needed?(map(), boolean()) :: boolean()
+  def prefix_needed?(t, prefixed) do
+    s = Cache.settings(t)
+    not prefixed and is_binary(s.outside_prefix) and s.outside_prefix_only
   end
 
   @doc """
@@ -105,8 +131,16 @@ defmodule QPBX.Telephony.Router do
     do: plan(%{call | destination: target}, Map.put(ctx, :transfer, true))
 
   def transfer(%{source: source} = call, target, %{tenant: t} = ctx)
-      when source in [:trunk, :reach] and not is_nil(t),
-      do: plan_target(target, trunk_caller(call, t), Map.put(ctx, :transfer, true))
+      when source in [:trunk, :reach] and not is_nil(t) do
+    # A phone transferring it may dial the outside-line prefix (#87).
+    {target, prefixed} = without_prefix(t, target)
+
+    plan_target(
+      target,
+      trunk_caller(call, t),
+      Map.merge(ctx, %{transfer: true, prefixed: prefixed})
+    )
+  end
 
   def transfer(_call, _target, _ctx), do: reject("CALL_REJECTED")
 
@@ -133,6 +167,10 @@ defmodule QPBX.Telephony.Router do
 
   defp phone_caller(from, t),
     do: %{number: from.number, name: from.name, external: outside_caller_id(from, t)}
+
+  # After the outside-line prefix, only an outside number (#87).
+  defp plan_target(target, caller, %{prefixed: true} = ctx),
+    do: outside_number(target, caller, ctx)
 
   # A destination inside a tenant: a feature code, an extension, a ring group, or a number.
   defp plan_target(target, caller, %{tenant: t} = ctx) do
@@ -201,9 +239,15 @@ defmodule QPBX.Telephony.Router do
 
     cond do
       e164 = speed_dials[target] -> to_number(e164, caller, ctx, 0)
-      Numbers.special?(target, t.rule) -> special(target, caller, ctx)
-      true -> outside(target, caller, ctx)
+      ctx[:by] && prefix_needed?(t, false) -> reject("UNALLOCATED_NUMBER")
+      true -> outside_number(target, caller, ctx)
     end
+  end
+
+  defp outside_number(target, caller, %{tenant: t} = ctx) do
+    if Numbers.special?(target, t.rule),
+      do: special(target, caller, ctx),
+      else: outside(target, caller, ctx)
   end
 
   defp outside(target, caller, %{tenant: t} = ctx) do
