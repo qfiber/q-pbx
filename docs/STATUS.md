@@ -2168,6 +2168,12 @@ Kamailio gets its real config.
   (`QPBX.Web.Health.TenantCertificate`); a refusal (`failed`) waits an hour, so a missing record
   no longer spends Let's Encrypt's 5 failed validations an hour per name. Test:
   `scripts/test/acme_tenants_test.py`.
+- Code scanning (2026-12-18): CodeQL's 15 open alerts were all in lab tools but one. The four
+  lab TLS tools now require TLS 1.2 or newer; the rest dismissed with their reasons (SIP digest is
+  MD5 by protocol, lab checks against the lab's own certificate, the backup tool's 0600 root-only
+  secret files a false positive). README's features brought up to date (Hebrew prompts, the
+  tested phones, key services, Reach, voice agents) and its after-1.0 list without what is done;
+  next: 3CX import is #91 (help wanted), not scheduled.
 - Install guide checked against the installer (2026-12-18): it no longer claimed a rerun prints a
   new setup link; a Common problems section (installer stops, certificates, phones, audio, email,
   the welcome page); `QPBX.Release.reset_two_factor/1` (the only admin who lost the authenticator
