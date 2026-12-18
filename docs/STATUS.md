@@ -2167,7 +2167,7 @@ Kamailio gets its real config.
   and a quick job reports it right after the tag is pushed. pre.83 and pre.84 got their sections.
   Old releases pre.77 to pre.82 deleted from GitHub (servers keep the previous release locally
   for a rollback).
-- In progress, not to be released until #89's backups step lands (2026-12-18):
+- Released in v0.1.0-pre.84 (2026-12-18); #89 and #90 stay open for the real AWS, Google and Azure key services and the terms' review:
   - Installer (#89): asks the domain, the first admin's email and where the master key is kept;
     the SSH addresses from the session (asked only when unseen); the rest defaults, still given
     with `--answers`; `--restore` unchanged. Checked in a Debian 13 container up to the DNS check.
