@@ -12,7 +12,7 @@ defmodule QPBX.Telephony.Wakeups do
   """
   import Ecto.Query
   alias QPBX.Core
-  alias QPBX.Core.Scope
+  alias QPBX.Core.{LocalDay, Scope}
   alias QPBX.Events
   alias QPBX.Events.WakeupEvent
   alias QPBX.Repo
@@ -84,17 +84,9 @@ defmodule QPBX.Telephony.Wakeups do
   """
   def next(%Time{} = at, zone, %DateTime{} = now) do
     today = now |> DateTime.shift_zone!(zone) |> DateTime.to_date()
-    t = local(today, at, zone)
-    t = if DateTime.compare(t, now) == :gt, do: t, else: local(Date.add(today, 1), at, zone)
-    t |> DateTime.shift_zone!("Etc/UTC") |> DateTime.truncate(:second)
-  end
-
-  defp local(date, at, zone) do
-    case DateTime.new(date, at, zone) do
-      {:ok, t} -> t
-      {:ambiguous, first, _} -> first
-      {:gap, _, just_after} -> just_after
-    end
+    t = LocalDay.at(today, at, zone)
+    t = if DateTime.compare(t, now) == :gt, do: t, else: LocalDay.at(Date.add(today, 1), at, zone)
+    DateTime.truncate(t, :second)
   end
 
   defp zone(tid), do: (Core.get_tenant(tid) || %{timezone: "Etc/UTC"}).timezone || "Etc/UTC"

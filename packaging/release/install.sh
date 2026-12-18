@@ -355,9 +355,11 @@ if [[ ${A[QPBX_CERT_MODE]} == wildcard && ${A[QPBX_ACME_DNS_PROVIDER]} == dns_cf
     | grep -q '"success":true' || die "Cloudflare refused the token in QPBX_ACME_DNS_ENV"
   echo "  Cloudflare accepts the token"
 fi
+# The answers as arguments, never inside the command text: a host with a ";" would run as root.
+# shellcheck disable=SC2016 # $1 and $2 are for the inner shell
 if [[ $smtp_given == 0 ]]; then
   :
-elif timeout 8 bash -c "exec 3<>/dev/tcp/${A[QPBX_SMTP_HOST]}/${A[QPBX_SMTP_PORT]}; head -c 3 <&3" 2>/dev/null | grep -q 220; then
+elif timeout 8 bash -c 'exec 3<>"/dev/tcp/$1/$2"; head -c 3 <&3' _ "${A[QPBX_SMTP_HOST]}" "${A[QPBX_SMTP_PORT]}" 2>/dev/null | grep -q 220; then
   echo "  The mail server answers"
 else
   warn "the mail server ${A[QPBX_SMTP_HOST]}:${A[QPBX_SMTP_PORT]} does not answer (it can be changed later in the portal)"

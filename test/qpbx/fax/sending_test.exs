@@ -129,6 +129,8 @@ defmodule QPBX.Fax.SendingTest do
     assert :done = Fax.outcome(f.id, %{status: :sent, pages: 2})
     {:ok, f2} = submit(c)
     assert {:error, :page_limit} = Fax.prepare(f2.id)
+    # Refused, nothing of it stays in the temporary folder.
+    refute File.exists?(String.replace(path, f.id, f2.id))
   end
 
   test "outcomes: busy is tried again after the box's interval, then failed with a report; sent ends it",

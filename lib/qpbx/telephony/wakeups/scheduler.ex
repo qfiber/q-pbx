@@ -55,7 +55,8 @@ defmodule QPBX.Telephony.Wakeups.Scheduler do
     end
   end
 
-  defp from(t), do: t.dids |> Enum.map(& &1.number) |> Enum.sort() |> List.first() || "wakeup"
+  # The company's first number, as on its other calls (a backup number never shows).
+  defp from(t), do: QPBX.Telephony.Router.Helpers.first_did(t) || "wakeup"
 
   defp vars(w, t) do
     ext = Cache.extension(t, :id, w.extension_id)

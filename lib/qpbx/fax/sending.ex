@@ -151,7 +151,7 @@ defmodule QPBX.Fax.Sending do
          path = Path.join(dir, "send-#{f.id}.#{kind}"),
          :ok <- File.write(path, doc),
          {:ok, tiff, pages} <- convert(path, kind),
-         :ok <- within_pages(f.tenant_id, pages) do
+         :ok <- within_pages(f.tenant_id, pages) |> unless_ok_remove(tiff) do
       {:ok,
        %{
          path: tiff,
@@ -172,6 +172,14 @@ defmodule QPBX.Fax.Sending do
     Converter.to_fax_tiff(path, kind)
   after
     File.rm(path)
+  end
+
+  # The converted file is only for a fax that goes out.
+  defp unless_ok_remove(:ok, _tiff), do: :ok
+
+  defp unless_ok_remove(refused, tiff) do
+    File.rm(tiff)
+    refused
   end
 
   defp within_pages(tid, pages) do
