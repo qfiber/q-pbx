@@ -68,8 +68,11 @@ row-level security):
   are not sent to.
 - `Webhooks.Prune` (Oban cron, 03:17 daily) deletes deliveries older than 30 days.
 
-**Events:** emits `WebhookDeadLettered`; consumes `CallEvent`, `ExtensionRegistration`,
-`VoicemailReceived`, `LimitReached` (webhooks).
+**Events:** emits `WebhookDeadLettered`; consumes for webhooks and the live stream every event
+in `Webhooks.Event.sources/0`: `CallEvent`, `ConferenceEvent`, `QueueEvent`, `WakeupEvent`,
+`ReachEvent`, `AgentChangeEvent`, `AgentStatusChanged`, `ExtensionRegistration`,
+`VoicemailReceived`, `RecordingReady`, `FaxReceived`, `FaxSent`, `LimitReached`,
+`UsageThresholdReached`, `LocationChanged`.
 
 **Gotchas:**
 - Tests pass `resolver:` (a fun from host to address tuples) and `cacerts:`; never use them in

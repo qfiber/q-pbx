@@ -24,7 +24,7 @@
 | `QPBX.Events.UsageThresholdReached` | `usage` | 1 | `id`, `tenant_id`, `limit`, `percent`, `used`, `allowed` (minutes, or calls for `reach_calls_per_month`), `period_end`, `run_out`, `at` | `QPBX.Telephony` (`UsageAlerts`); also the `usage.threshold_reached` webhook |
 | `QPBX.Events.UsageSummary` | `usage_summary` | 1 | `tenant_id`, `month`, `totals`, `at` | `QPBX.Telephony` (monthly cron) |
 | `QPBX.Events.LoginAlert` | `logins` | 1 | `kind` (new_ip, failed_2fa, account_failures, ip_blocked), `account_type`, `account_id`, `tenant_id`, `ip`, `detail`, `at` | `QPBX.Core` (sessions, login limits) |
-| `QPBX.Events.WebhookDeadLettered` | `webhooks` | 1 | `tenant_id`, `endpoint_id`, `delivery_id`, `event_type`, `url`, `at` | `QPBX.Integrations` (a delivery given up after 24 hours) |
+| `QPBX.Events.WebhookDeadLettered` | `webhooks` | 1 | `tenant_id`, `endpoint_id`, `delivery_id`, `event_type`, `url`, `at` | `QPBX.Integrations` (a delivery given up after the platform's `webhook_retry_hours`) |
 | `QPBX.Events.LimitReached` | `limits` | 1 | `tenant_id`, `limit`, `detail`, `at` | `QPBX.Telephony` (a call refused by admission) |
 | `QPBX.Events.ConferenceEvent` | `conferences` | 1 | `type` (joined, left, muted, unmuted, locked, unlocked), `tenant_id`, `conference_id`, `member_id` (FreeSWITCH's number for the member in the room), `call_id`, `number`, `name`, `moderator`, `at` | `QPBX.Telephony` (`Rooms`, from FreeSWITCH's `conference::maintenance`) |
 | `QPBX.Events.WakeupEvent` | `wakeups` | 1 | `type` (set, cancelled, calling, confirmed, snoozed, missed, failed), `tenant_id`, `wakeup_id`, `extension_id`, `extension`, `wake_time` ("07:30", local), `daily`, `next_at`, `try`, `at` | `QPBX.Telephony` (`Wakeups`, a wake-up call, #52) |

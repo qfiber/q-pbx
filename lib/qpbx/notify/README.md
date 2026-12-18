@@ -181,10 +181,11 @@ admins).
 (`QPBX.Telephony.PushWake`).
 
 **Events emitted:** `AlertChanged` (raised, repeated, acknowledged, resolved),
-`NotificationsChanged` (a person's portal list changed: the bell). **Consumed:** none yet
-`EdgeBanned`, `EdgeAlert`, `FaxMailForged`, `FraudAlert`, `LoginAlert`, `HealthChanged`, `TrunkStatusChanged`,
-`UsageThresholdReached`, `UsageSummary`, `LimitReached`, `WebhookDeadLettered`, `CallEvent`,
-`VoicemailReceived`, `ExtensionRegistration` (the sources).
+`NotificationsChanged` (a person's portal list changed: the bell). **Consumed** (the sources):
+`EdgeBanned`, `EdgeAlert`, `FaxMailForged`, `FraudAlert`, `LoginAlert`, `HealthChanged`,
+`ServerUpdatesWaiting`, `TrunkStatusChanged`, `WebhookDeadLettered`, `WakeupEvent`,
+`AgentChangeEvent`, `UsageThresholdReached`, `UsageSummary`, `LimitReached`, `CallEvent`,
+`VoicemailReceived`, `ExtensionRegistration`, `CallQuality`.
 
 **Gotchas:** texts use their own Gettext backend `QPBX.Notify.Gettext`
 (`priv/gettext_notify`). The mailer is `QPBX.Notify.Mailer`; no other area sends email

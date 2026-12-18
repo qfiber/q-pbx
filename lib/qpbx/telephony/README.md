@@ -174,7 +174,7 @@ folded in) and the state (`registered` until, `expired` when not renewed, `faili
 `unregistered`, `unknown`). Call records filter `problems` ("1"): a leg failed, ended by a
 media timeout or an unconfirmed answer, or answered without any audio.
 
-**Routing (`Router`, pure; carrier calls in `Router.Carrier`, extensions and their features in
+**Routing (`Router`, no side effects (it reads the cache and the clock); carrier calls in `Router.Carrier`, extensions and their features in
 `Router.Extensions`, shared lookups and dial-string pieces in `Router.Helpers`, all reached
 through `Router`):** phone to extension (all its devices, through Kamailio with
 `sip_route_uri`); extension features: forward always, do not disturb (busy), call waiting off
@@ -244,7 +244,7 @@ number, a tenant's own trunk only for its numbers; destination extension or an o
 
 **Call settings (#71):** `Cache.settings/1` (a tenant id or its snapshot) gives the company's
 `QPBX.Core.CallSettings`; the flows take them as an argument. Every time or try a company may want
-to change is there, not in an attribute. Wake-up snooze stays 10 minutes: the recordings say it.
+to change is there, not in an attribute.
 
 **Cache (`Cache`, ETS):** each tenant's snapshot (`QPBX.Core.telephony_tenant/1`), the
 platform's and the DID index, loaded on first use and all dropped on `ConfigChanged`,

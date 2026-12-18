@@ -225,7 +225,7 @@ UDP ones (TCP and TLS phones read as offline until they reconnect on their own, 
 - How long phones may stay registered (`registration_min_seconds`, `registration_max_seconds` in the
   settings): Kamailio's own `registrar` settings, changed while it runs (`reload_settings/0`:
   `cfg.seti`, module `cfg_rpc`) and set again when it starts (`event_route[core:worker-one-init]`).
-- Trunk host names are resolved at reload and every 10 minutes; an address that does not
+- Trunk host names are resolved at reload and every minute (the periodic reload); an address that does not
   resolve is skipped (the rest of the trunk still loads).
 - Registration passwords leave the app only over the JSON-RPC socket (localhost; in a cell the
   cell's network, which must be private or WireGuard); they are in no database view.
