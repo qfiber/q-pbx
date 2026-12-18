@@ -2,6 +2,17 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-18: The FreePBX import carries no phones from Endpoint Manager
+
+What: #76 is done for backups without Endpoint Manager phones. Extensions keep their SIP login and
+password (said in the report when one could not be kept), so a phone that is not provisioned only
+needs the server address changed; provisioned phones are added on Q-PBX's devices pages (or by CSV
+with their MACs) and pointed at its provisioning address.
+Why: the commercial Endpoint Manager needs Sangoma's paid license and its code is encrypted, so its
+tables cannot be filled or read back in the lab; guessing their shape would import wrong keys.
+The production FreePBX we migrate from has no phones in it either.
+Rejected: a trial license (not available); reading the tables from their names alone.
+
 ## 2026-12-17: Operating system updates are told, never installed, by the app
 
 What: a root service on each server writes what waits; the app reads it and can only ask for a

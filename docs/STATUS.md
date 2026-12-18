@@ -1960,8 +1960,8 @@ Kamailio gets its real config.
   it; fixed, the test sample now has the real shape. Its dry run then takes the extensions, ring
   groups, IVRs, announcements and time conditions; the queue, conference, paging, day/night,
   misc destination, blocked numbers, contacts, holiday dates and the caller-ID route are #75's.
-  Endpoint Manager (phones and their keys, #76) needs Sangoma's paid license, so the sample has no
-  phones yet.
+  Endpoint Manager (phones and their keys) needs Sangoma's paid license, so the sample has no
+  phones; #76 is closed for backups without them (`docs/DECISIONS.md`, 2026-12-18).
 - FusionPBX test server and sample companies (#74, 2026-12-18, in progress):
   `lab/tools/fusionpbx_sample.py` fills a FusionPBX 5.5 lab server (two domains) through its own
   pages, phones with MACs and busy-lamp keys included (no license needed there), and keeps its

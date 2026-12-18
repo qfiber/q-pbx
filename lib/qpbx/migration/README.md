@@ -105,4 +105,4 @@ through Core's and Telephony's public functions; no tables of its own.
 **Gotchas:** FreePBX 17 keeps an IVR's keys under its id (`entries`: id => rows); the parser
 also reads a flat list. Notes are plain English (a platform admin's tool). New SIP passwords and voicemail
 PINs appear in the report once; they are not stored anywhere else (in the CSV import too). FreePBX users (portal
-accounts) are not imported: invite them. The importer does not change what already exists.
+accounts) are not imported: invite them. The importer does not change what already exists. Phones in Endpoint Manager are not imported (licensed and unreadable in the lab, `docs/DECISIONS.md`): add them on the devices pages or by CSV.
