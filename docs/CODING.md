@@ -196,7 +196,8 @@ Core's WebAuthn options as a browser would).
 without a hosts file, `md5`, `digest`), `lab/tools/srtp.py` (encrypted call audio, the share of a tone in it); Node `lab/done-when/lib.mjs` (`sshTo`, `rpcVia`,
 `reporter`, `fill`, `submit`, `totp`, `setUpAccount`, `shot`, `sleep`, `sipuaOn` for the SIP
 agent); shell `lab/lib/lab.sh`
-(`LAB`, `LAB_SSH`).
+(`LAB`, `LAB_SSH`); Python `lab/lib/web_forms.py` (`Browser`: a test server driven through its own
+web pages, forms sent as a browser sends them, uploads).
 
 ## 4. How it is checked
 

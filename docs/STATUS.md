@@ -1962,6 +1962,14 @@ Kamailio gets its real config.
   misc destination, blocked numbers, contacts, holiday dates and the caller-ID route are #75's.
   Endpoint Manager (phones and their keys, #76) needs Sangoma's paid license, so the sample has no
   phones yet.
+- FusionPBX test server and sample companies (#74, 2026-12-18, in progress):
+  `lab/tools/fusionpbx_sample.py` fills a FusionPBX 5.5 lab server (two domains) through its own
+  pages, phones with MACs and busy-lamp keys included (no license needed there), and keeps its
+  database dump and files for the export (#78). FusionPBX only keeps an IVR key whose destination
+  exists, keeps one destination row per number (a caller ID condition inside it), turns a time of
+  day into minutes of the day (08:00 as 481), and ships with domain deletion switched off.
+  `lab/lib/web_forms.py` is the shared browser-like client of both scripts. Left in #74: a FreePBX
+  16 server, and fixtures trimmed into `test/fixtures/` as each importer needs them.
 
 ## Next
 

@@ -7,21 +7,17 @@ usage: lab/tools/freepbx_sample.py <freepbx-ip>
 The admin password is in ~/.local/share/qpbx-lab/mig/freepbx-admin-password (made if missing);
 a fresh server gets that admin, its first-run wizards skipped and its firewall off.
 """
-import html.parser
 import json
-import http.cookiejar
 import os
 import re
 import secrets
 import shlex
 import subprocess
 import sys
-import urllib.error
-import urllib.parse
-import urllib.request
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
 import qpbx_lab as lab  # noqa: E402
+import web_forms  # noqa: E402
 
 IP = sys.argv[1]
 BASE = f"http://{IP}"
@@ -45,80 +41,18 @@ def php(code):
     return sh("php -r " + shlex.quote('include "/etc/freepbx.conf"; ' + code), check=False)
 
 
-class Form(html.parser.HTMLParser):
-    """The fields of each <form> as a browser would send them, and each select's options."""
-
+class FreePBX(web_forms.Browser):
     def __init__(self):
-        super().__init__()
-        self.forms, self.cur, self.sel, self.text = [], None, None, None
-
-    def handle_starttag(self, tag, a):
-        a = dict(a)
-        if tag == "form":
-            self.cur = {"attrs": a, "fields": [], "selects": {}}
-            self.forms.append(self.cur)
-        if self.cur is None:
-            return
-        name = a.get("name")
-        if tag == "input" and name:
-            kind = (a.get("type") or "text").lower()
-            if kind in ("submit", "button", "image", "file", "reset"):
-                return
-            if kind in ("radio", "checkbox") and "checked" not in a:
-                return
-            self.cur["fields"].append((name, a.get("value", "on" if kind == "checkbox" else "")))
-        elif tag == "select" and name:
-            self.sel = {"name": name, "first": None, "chosen": None, "multiple": "multiple" in a}
-            self.cur["selects"][name] = []
-        elif tag == "option" and self.sel:
-            v = a.get("value", "")
-            self.cur["selects"][self.sel["name"]].append(v)
-            self.sel["first"] = v if self.sel["first"] is None else self.sel["first"]
-            if "selected" in a:
-                if self.sel["multiple"]:
-                    self.cur["fields"].append((self.sel["name"], v))
-                else:
-                    self.sel["chosen"] = v
-        elif tag == "textarea" and name:
-            self.text = [name, ""]
-
-    def handle_data(self, d):
-        if self.text:
-            self.text[1] += d
-
-    def handle_endtag(self, tag):
-        if tag == "select" and self.sel:
-            v = self.sel["chosen"] if self.sel["chosen"] is not None else self.sel["first"]
-            if not self.sel["multiple"] and v is not None:
-                self.cur["fields"].append((self.sel["name"], v))
-            self.sel = None
-        elif tag == "textarea" and self.text:
-            self.cur["fields"].append(tuple(self.text))
-            self.text = None
-        elif tag == "form":
-            self.cur = None
-
-
-class FreePBX:
-    def __init__(self):
-        jar = http.cookiejar.CookieJar()
-        self.op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
         # FreePBX refuses a change whose Referer is not its own page (CHECKREFERER).
-        self.op.addheaders = [("Referer", BASE + "/admin/config.php"),
-                              ("User-Agent", "Mozilla/5.0 (X11; Linux x86_64) qpbx-lab")]
+        super().__init__(BASE, referer="/admin/config.php")
         os.makedirs(os.path.dirname(PW_FILE), exist_ok=True)
         if not os.path.exists(PW_FILE):
             with open(os.open(PW_FILE, os.O_WRONLY | os.O_CREAT, 0o600), "w") as f:
                 f.write(secrets.token_urlsafe(14))
         self.pw = open(PW_FILE).read().strip()
 
-    def req(self, path, data=None):
-        body = urllib.parse.urlencode(data, doseq=True).encode() if data is not None else None
-        try:
-            return self.op.open(BASE + path, body, timeout=180).read().decode("utf-8", "replace")
-        except urllib.error.HTTPError as e:
-            page = re.sub(r"(?s)<script.*?</script>|<style.*?</style>|<[^>]+>", " ", e.read().decode())
-            raise SystemExit(f"{path}: {e.code} {' '.join(page.split())[:600]}")
+    def submit(self, path, values, drop=()):
+        return super().submit(path, values, drop, page_dir="/admin/")
 
     def login(self):
         if "setup_admin" in self.req("/admin/config.php"):
@@ -140,26 +74,6 @@ class FreePBX:
             for b in re.findall(r"""<button[^>]*skip-button[^>]*name=["']([^"']+)""", page):
                 data[b] = "1"
             self.req("/admin/config.php", data)
-
-    @staticmethod
-    def form_of(page):
-        p = Form()
-        p.feed(page)
-        forms = [f for f in p.forms if f["fields"]]
-        return max(forms, key=lambda f: len(f["fields"])) if forms else None
-
-    def form(self, path):
-        return self.form_of(self.req(path))
-
-    def submit(self, path, values, drop=()):
-        f = self.form(path)
-        data = [(k, v) for k, v in f["fields"] if k not in values and k not in drop]
-        for k, v in values.items():
-            data += [(k, x) for x in (v if isinstance(v, list) else [v])]
-        action = f["attrs"].get("action") or path
-        action = "/admin/config.php" + action if action.startswith("?") else action
-        action = action if action.startswith("/") else "/admin/" + action
-        return self.req(action, data)
 
     def dests(self):
         """Every destination a form offers: category => its values."""
