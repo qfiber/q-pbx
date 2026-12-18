@@ -93,13 +93,15 @@ defmodule QPBX.Notify.Alerts do
       )
 
     if repeat_notice?(alert, now) do
-      {1, [alert]} =
-        Repo.update_all(from(a in Alert, where: a.id == ^alert.id, select: a),
+      {1, _} =
+        Repo.update_all(from(a in Alert, where: a.id == ^alert.id),
           set: [repeats: 0, notified_at: now]
         )
 
-      # The notice says how many repeats since the last one, and since when.
-      {:ok, announce(%{alert | repeats: alert.repeats}, "repeated")}
+      # The notice says how many repeats since the last one, and since when: the counts from
+      # before the reset.
+      announce(alert, "repeated")
+      {:ok, %{alert | repeats: 0, notified_at: now}}
     else
       {:ok, alert}
     end
@@ -127,26 +129,29 @@ defmodule QPBX.Notify.Alerts do
       )
 
   @doc "Acknowledges an open alert (`by`: who, as text). `{:ok, alert}` or `{:error, :not_open}`."
-  def acknowledge(%Alert{state: "open"} = alert, by) do
-    alert =
-      alert
-      |> Ecto.Changeset.change(state: "acknowledged", acknowledged_at: now(), acknowledged_by: by)
-      |> Repo.update!()
-
-    {:ok, announce(alert, "acknowledged")}
+  # Both change the row only if it is still in a state they apply to, in one statement: an
+  # alert resolved meanwhile (by a source, by someone else) is never put back.
+  def acknowledge(%Alert{} = alert, by) do
+    alert.id
+    |> change_if(["open"], state: "acknowledged", acknowledged_at: now(), acknowledged_by: by)
+    |> told("acknowledged")
   end
-
-  def acknowledge(%Alert{}, _by), do: {:error, :not_open}
 
   @doc "Resolves an alert; everyone told of it hears it is back to normal."
-  def resolve(%Alert{state: state} = alert, _by) when state != "resolved" do
-    alert =
-      alert |> Ecto.Changeset.change(state: "resolved", resolved_at: now()) |> Repo.update!()
-
-    {:ok, announce(alert, "resolved")}
+  def resolve(%Alert{} = alert, _by) do
+    alert.id
+    |> change_if(["open", "acknowledged"], state: "resolved", resolved_at: now())
+    |> told("resolved")
   end
 
-  def resolve(%Alert{}, _by), do: {:error, :not_open}
+  defp change_if(id, states, set),
+    do:
+      Repo.update_all(from(a in Alert, where: a.id == ^id and a.state in ^states, select: a),
+        set: set
+      )
+
+  defp told({1, [alert]}, event), do: {:ok, announce(alert, event)}
+  defp told({0, _}, _event), do: {:error, :not_open}
 
   @doc "Resolves the open alert with this key, if any (sources: the problem went away)."
   def resolve_key(tenant_id, key) do

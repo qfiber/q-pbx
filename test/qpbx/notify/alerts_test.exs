@@ -90,11 +90,25 @@ defmodule QPBX.Notify.AlertsTest do
     assert [_, %{event: "repeated"}] = to(admin)
     assert %{repeats: 0, count: 38} = Repo.get!(Alert, a.id)
 
+    # The email tells the count from before the reset, not "0 more since now".
+    [job | _] = all_enqueued(worker: AlertEmail) |> Enum.filter(&Map.has_key?(&1.args, "count"))
+    assert job.args["count"] == 37
+    assert :ok = perform_job(AlertEmail, job.args)
+    assert_email_sent(fn e -> assert e.text_body =~ "37 more since" end)
+
     # Resolved, the key starts a new alert.
     {:ok, _} = Notify.resolve_alert(Core.scope_for(admin), a.id, admin)
     assert [_, _, %{event: "resolved"}] = to(admin)
     {:ok, b} = raise_alert(t, "brute_force", "bf:101")
     assert b.id != a.id
+  end
+
+  test "an alert resolved meanwhile is not put back by an acknowledge from an older copy", %{t: t} do
+    {:ok, stale} = raise_alert(t, "brute_force", "bf:race")
+    {:ok, _} = QPBX.Notify.Alerts.resolve(stale, "system")
+    assert {:error, :not_open} = QPBX.Notify.Alerts.acknowledge(stale, "someone")
+    assert {:error, :not_open} = QPBX.Notify.Alerts.resolve(stale, "system")
+    assert %{state: "resolved"} = Repo.get!(Alert, stale.id)
   end
 
   test "no repeat notice for an acknowledged alert or for a condition that is still the same", %{

@@ -17,13 +17,14 @@ defmodule QPBX.Notify.AlertEmail do
 
   @impl Oban.Worker
   def perform(%Oban.Job{
-        args: %{"notification_id" => id, "token" => token, "locale" => locale},
+        args: %{"notification_id" => id, "token" => token, "locale" => locale} = args,
         attempt: attempt,
         max_attempts: max
       }) do
     with %Notification{status: s} = n when s in ["pending", "failed"] <-
            Repo.get(Notification, id),
          %Alert{} = alert <- Repo.get(Alert, n.alert_id) do
+      alert = repeat_as_told(alert, args)
       email = Gettext.with_locale(QPBX.Notify.Gettext, locale, fn -> build(n, alert, token) end)
 
       sent(n, Mail.deliver(email, n.tenant_id), attempt >= max)
@@ -94,6 +95,14 @@ defmodule QPBX.Notify.AlertEmail do
         set: [status: status, updated_at: DateTime.utc_now()],
         push: [attempts: attempt]
       )
+
+  # A repeat's count and since when, as they were when it was told (the row is reset then).
+  defp repeat_as_told(alert, %{"count" => count, "since" => since}) do
+    {:ok, at, _} = DateTime.from_iso8601(since)
+    %{alert | repeats: count, notified_at: at}
+  end
+
+  defp repeat_as_told(alert, _), do: alert
 
   @doc false
   # Called inside the recipient's language (Gettext.with_locale): the template and the severity

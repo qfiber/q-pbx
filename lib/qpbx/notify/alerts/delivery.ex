@@ -146,7 +146,7 @@ defmodule QPBX.Notify.Alerts.Delivery do
     }
 
     case hold_back(alert, person, person.email) do
-      nil -> email(base, person.locale)
+      nil -> email(base, person.locale, alert)
       reason -> insert(%{base | status: "skipped", reason: reason})
     end
   end
@@ -204,7 +204,7 @@ defmodule QPBX.Notify.Alerts.Delivery do
 
     if over_cap?(ch.address),
       do: insert(%{base | status: "skipped", reason: "rate_cap"}),
-      else: email(base, "en")
+      else: email(base, "en", alert)
   end
 
   defp notify_channel(alert, event, %Channel{kind: "webhook"} = ch) do
@@ -225,15 +225,20 @@ defmodule QPBX.Notify.Alerts.Delivery do
     end
   end
 
-  # An email with its own acknowledge link (the token is only in the email).
-  defp email(base, locale) do
+  # An email with its own acknowledge link (the token is only in the email). A repeat carries
+  # its count and since when: the alert's own are reset once told.
+  defp email(base, locale, alert) do
     token = Base.url_encode64(:crypto.strong_rand_bytes(24), padding: false)
     n = insert(%{base | ack_token_hash: :crypto.hash(:sha256, token)})
 
-    {:ok, _} =
-      Oban.insert(
-        AlertEmail.new(%{"notification_id" => n.id, "token" => token, "locale" => locale || "en"})
-      )
+    args = %{"notification_id" => n.id, "token" => token, "locale" => locale || "en"}
+
+    args =
+      if base.event == "repeated",
+        do: Map.merge(args, %{"count" => alert.repeats, "since" => alert.notified_at}),
+        else: args
+
+    {:ok, _} = Oban.insert(AlertEmail.new(args))
 
     n
   end
