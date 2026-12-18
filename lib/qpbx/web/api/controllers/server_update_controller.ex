@@ -26,7 +26,7 @@ defmodule QPBX.Web.Api.ServerUpdateController do
   def index(conn, _), do: whole_list(conn, Core.list_server_updates())
 
   def check(conn, _) do
-    :ok = Core.check_server_updates(conn.assigns.api_key)
+    :ok = Core.check_server_updates(actor(conn))
     send_resp(conn, 204, "")
   end
 end

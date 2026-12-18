@@ -57,7 +57,7 @@ defmodule QPBX.Web.Api.PromptController do
     case params["prompt_id"] do
       id when is_nil(id) or is_binary(id) ->
         with {:ok, _} <- cast_id(id),
-             :ok <- Telephony.set_hold_music(scope(conn), id, conn.assigns.api_key),
+             :ok <- Telephony.set_hold_music(scope(conn), id, actor(conn)),
              do: send_resp(conn, 204, "")
 
       _ ->
@@ -72,7 +72,7 @@ defmodule QPBX.Web.Api.PromptController do
     case read_body(conn, length: QPBX.Core.max_upload(:audio) + 1) do
       {:ok, audio, conn} ->
         conn
-        |> reply(Telephony.upload_prompt(scope(conn), name, audio, conn.assigns.api_key), 201)
+        |> reply(Telephony.upload_prompt(scope(conn), name, audio, actor(conn)), 201)
 
       {:more, _, conn} ->
         reply(conn, {:error, :too_large})
@@ -100,7 +100,7 @@ defmodule QPBX.Web.Api.PromptController do
   end
 
   def delete(conn, %{"id" => id}),
-    do: reply(conn, Telephony.delete_prompt(scope(conn), id, conn.assigns.api_key), 204)
+    do: reply(conn, Telephony.delete_prompt(scope(conn), id, actor(conn)), 204)
 
   def system(conn, _),
     do: whole_list(conn, for({path, _} <- Telephony.system_prompts(), do: %{path: path}))

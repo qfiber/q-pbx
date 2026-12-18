@@ -103,7 +103,7 @@ defmodule QPBX.Web.Api.LiveCallController do
 
   def create(conn, %{"extension_id" => ext_id, "to" => to}) do
     with {:ok, call_id} <-
-           Telephony.originate(scope(conn), ext_id, to, conn.assigns.api_key),
+           Telephony.originate(scope(conn), ext_id, to, actor(conn)),
          do: conn |> put_status(202) |> json(%{data: %{call_id: call_id}})
   end
 
@@ -112,7 +112,7 @@ defmodule QPBX.Web.Api.LiveCallController do
   def listen(conn, %{"extension_id" => ext_id, "extension" => number, "mode" => mode})
       when is_binary(number) and is_binary(mode) do
     with {:ok, call_id} <-
-           Telephony.listen(scope(conn), ext_id, number, mode, conn.assigns.api_key),
+           Telephony.listen(scope(conn), ext_id, number, mode, actor(conn)),
          do: conn |> put_status(202) |> json(%{data: %{call_id: call_id}})
   end
 
@@ -131,13 +131,13 @@ defmodule QPBX.Web.Api.LiveCallController do
   end
 
   def hangup(conn, %{"id" => id}),
-    do: reply(conn, Telephony.hangup_call(scope(conn), id, conn.assigns.api_key))
+    do: reply(conn, Telephony.hangup_call(scope(conn), id, actor(conn)))
 
   def transfer(conn, %{"id" => id, "to" => to}),
     do:
       reply(
         conn,
-        Telephony.transfer_call(scope(conn), id, to, conn.assigns.api_key)
+        Telephony.transfer_call(scope(conn), id, to, actor(conn))
       )
 
   def transfer(_conn, _), do: {:error, {:bad_request, "to is required"}}

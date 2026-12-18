@@ -46,7 +46,7 @@ defmodule QPBX.Web.Api.EmailTemplateController do
   def update(conn, %{"kind" => kind, "locale" => locale} = params) do
     attrs = Map.take(params, ["subject", "body"])
 
-    with {:ok, _} <- Notify.save_email_template(kind, locale, attrs, conn.assigns.api_key) do
+    with {:ok, _} <- Notify.save_email_template(kind, locale, attrs, actor(conn)) do
       data(
         conn,
         Enum.find(Notify.list_email_templates(), &(&1.kind == kind and &1.locale == locale))
@@ -56,7 +56,7 @@ defmodule QPBX.Web.Api.EmailTemplateController do
   end
 
   def delete(conn, %{"kind" => kind, "locale" => locale}),
-    do: reply(conn, Notify.reset_email_template(kind, locale, conn.assigns.api_key))
+    do: reply(conn, Notify.reset_email_template(kind, locale, actor(conn)))
 
   defp with_names(t),
     do:

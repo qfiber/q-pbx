@@ -42,6 +42,7 @@ defmodule QPBX.Web.ContactsLiveTest do
     csv = get(conn, ~p"/app/contacts/export")
     assert csv.resp_body =~ "name,company,numbers,speed_dial"
     assert csv.resp_body =~ "Dana Levi,Acme,0501234567; 039990001,55"
+    assert get_resp_header(csv, "cache-control") == ["private, no-store"]
 
     {:ok, _view, html} = live(conn, ~p"/app/contacts/#{c.id}")
     assert html =~ "0501234567, 039990001"

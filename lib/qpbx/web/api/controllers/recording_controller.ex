@@ -138,7 +138,7 @@ defmodule QPBX.Web.Api.RecordingController do
     do:
       reply(
         conn,
-        Core.set_recording_retention(scope(conn), params["days"], conn.assigns.api_key)
+        Core.set_recording_retention(scope(conn), params["days"], actor(conn))
       )
 
   def audio(conn, %{"id" => id}) do
@@ -156,7 +156,7 @@ defmodule QPBX.Web.Api.RecordingController do
   def delete(conn, %{"id" => id}) do
     case Ecto.UUID.cast(id) do
       {:ok, id} ->
-        reply(conn, Telephony.delete_recording(scope(conn), id, conn.assigns.api_key), 204)
+        reply(conn, Telephony.delete_recording(scope(conn), id, actor(conn)), 204)
 
       :error ->
         reply(conn, {:error, :not_found})
@@ -173,7 +173,7 @@ defmodule QPBX.Web.Api.RecordingController do
         params["target_type"],
         params["target_id"],
         params["mode"],
-        conn.assigns.api_key
+        actor(conn)
       )
     )
   end
@@ -185,7 +185,7 @@ defmodule QPBX.Web.Api.RecordingController do
         scope(conn),
         id,
         String.to_existing_atom(action),
-        conn.assigns.api_key
+        actor(conn)
       )
     )
   end

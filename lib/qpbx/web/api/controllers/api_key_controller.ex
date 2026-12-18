@@ -44,11 +44,11 @@ defmodule QPBX.Web.Api.ApiKeyController do
 
   def create(conn, params) do
     with {:ok, key, token} <-
-           Core.create_api_key(scope(conn), params, conn.assigns.api_key) do
+           Core.create_api_key(scope(conn), params, actor(conn)) do
       conn |> put_status(201) |> json(%{data: Schemas.render(key), token: token})
     end
   end
 
   def delete(conn, %{"id" => id}),
-    do: reply(conn, Core.revoke_api_key(scope(conn), id, conn.assigns.api_key), 204)
+    do: reply(conn, Core.revoke_api_key(scope(conn), id, actor(conn)), 204)
 end

@@ -47,7 +47,7 @@ defmodule QPBX.Web.Api.TrunkController do
   def show(conn, %{"id" => id}), do: data(conn, Core.get_trunk!(scope(conn), id))
 
   def create(conn, params),
-    do: reply(conn, Core.create_trunk(scope(conn), params, conn.assigns.api_key), 201)
+    do: reply(conn, Core.create_trunk(scope(conn), params, actor(conn)), 201)
 
   def update(conn, %{"id" => id} = params),
     do:
@@ -57,7 +57,7 @@ defmodule QPBX.Web.Api.TrunkController do
           scope(conn),
           Core.get_trunk!(scope(conn), id),
           params,
-          conn.assigns.api_key
+          actor(conn)
         )
       )
 
@@ -65,7 +65,7 @@ defmodule QPBX.Web.Api.TrunkController do
     do:
       reply(
         conn,
-        Core.delete_trunk(scope(conn), Core.get_trunk!(scope(conn), id), conn.assigns.api_key),
+        Core.delete_trunk(scope(conn), Core.get_trunk!(scope(conn), id), actor(conn)),
         204
       )
 end

@@ -284,5 +284,5 @@ defmodule QPBX.Web.Api.CallController do
   end
 
   defp filters(params), do: Map.take(params, @filters)
-  defp tz(conn), do: conn.assigns.api_key.tenant.timezone
+  defp tz(conn), do: actor(conn).tenant.timezone
 end

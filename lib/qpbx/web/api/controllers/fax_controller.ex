@@ -115,7 +115,7 @@ defmodule QPBX.Web.Api.FaxController do
           "filename" => "api"
         }
 
-        key = conn.assigns.api_key
+        key = actor(conn)
 
         case QPBX.Fax.submit(scope(conn), attrs, key, sent_by: "API key #{key.name}") do
           {:ok, f} ->

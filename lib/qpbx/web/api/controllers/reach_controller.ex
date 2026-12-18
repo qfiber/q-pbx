@@ -131,7 +131,7 @@ defmodule QPBX.Web.Api.ReachController do
 
   def index(conn, params) do
     keyset_paged(conn, params, :inserted_at, fn limit, before ->
-      tz = conn.assigns.api_key.tenant.timezone
+      tz = actor(conn).tenant.timezone
       Reach.list(scope(conn), params, tz, limit: limit, before: before)
     end)
   end

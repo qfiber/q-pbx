@@ -72,7 +72,7 @@ defmodule QPBX.Web.Api.FreePBXImportController do
     try do
       with {:ok, conn} <- body_to(conn, path, Core.max_upload(:backup)),
            {:ok, report} <-
-             run(source, params["apply"] in ["true", true], scope, path, conn.assigns.api_key) do
+             run(source, params["apply"] in ["true", true], scope, path, actor(conn)) do
         data(conn, %{
           items: Enum.map(report.items, &Map.take(&1, [:kind, :name, :status, :notes]))
         })

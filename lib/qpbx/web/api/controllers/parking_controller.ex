@@ -36,7 +36,7 @@ defmodule QPBX.Web.Api.ParkingController do
   def show(conn, _), do: data(conn, Core.parking(scope(conn)))
 
   def update(conn, params),
-    do: reply(conn, Core.save_parking(scope(conn), params, conn.assigns.api_key))
+    do: reply(conn, Core.save_parking(scope(conn), params, actor(conn)))
 
   def calls(conn, _), do: data(conn, Telephony.parked_calls(scope(conn)))
 end

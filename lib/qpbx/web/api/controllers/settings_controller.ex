@@ -69,12 +69,12 @@ defmodule QPBX.Web.Api.SettingsController do
   def show(conn, _), do: data(conn, Core.platform_settings())
 
   def update(conn, params),
-    do: reply(conn, Core.update_platform_settings(params, conn.assigns.api_key))
+    do: reply(conn, Core.update_platform_settings(params, actor(conn)))
 
   def limits(conn, _), do: data(conn, Core.platform_limits())
 
   def update_limits(conn, params),
-    do: reply(conn, Core.update_platform_limits(params, conn.assigns.api_key))
+    do: reply(conn, Core.update_platform_limits(params, actor(conn)))
 
   def test_email(conn, %{"to" => to}) when is_binary(to) do
     case Notify.send_test_email(String.trim(to)) do

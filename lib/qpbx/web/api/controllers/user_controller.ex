@@ -58,7 +58,7 @@ defmodule QPBX.Web.Api.UserController do
   def index(conn, params), do: paged(conn, Core.list_tenant_users(scope(conn)), params)
 
   def create(conn, params) do
-    locale = conn.assigns.api_key.tenant.locale
+    locale = actor(conn).tenant.locale
     attrs = params |> Map.take(~w(name email role extension_id)) |> Map.put("locale", locale)
 
     with {:ok, user} <- Core.invite_user(scope(conn), attrs, actor(conn)) do

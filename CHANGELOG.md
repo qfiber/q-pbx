@@ -22,6 +22,9 @@ wait under Unreleased until the next release takes them.
 - The install guide: the installer no longer prints a new setup link when run again (the command
   that does is named), and a section for the common problems after a fresh install.
 
+- The company phonebook and number addresses CSV files are no longer kept by browser caches,
+  like the other downloads.
+
 - A FreePBX or FusionPBX import with one recording larger than a prompt may be no longer stops
   as a whole: that recording is left out and named in the report.
 

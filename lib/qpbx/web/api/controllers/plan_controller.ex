@@ -32,8 +32,8 @@ defmodule QPBX.Web.Api.PlanController do
 
   def index(conn, params), do: paged(conn, Core.list_plans(), params)
   def show(conn, %{"id" => id}), do: data(conn, Core.get_plan!(id))
-  def create(conn, params), do: reply(conn, Core.create_plan(params, conn.assigns.api_key), 201)
+  def create(conn, params), do: reply(conn, Core.create_plan(params, actor(conn)), 201)
 
   def update(conn, %{"id" => id} = p),
-    do: reply(conn, Core.update_plan(Core.get_plan!(id), p, conn.assigns.api_key))
+    do: reply(conn, Core.update_plan(Core.get_plan!(id), p, actor(conn)))
 end

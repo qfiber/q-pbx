@@ -65,7 +65,7 @@ defmodule QPBX.Web.Api.FirewallController do
         conn,
         Firewall.create_entry(
           Map.put(params, "level", "platform"),
-          conn.assigns.api_key,
+          actor(conn),
           conn.remote_ip
         ),
         201
@@ -92,7 +92,7 @@ defmodule QPBX.Web.Api.FirewallController do
         "scope" => "sip"
       })
 
-    reply(conn, Firewall.create_entry(attrs, conn.assigns.api_key), 201)
+    reply(conn, Firewall.create_entry(attrs, actor(conn)), 201)
   end
 
   def delete_office_ip(conn, %{"id" => id}),
@@ -115,7 +115,7 @@ defmodule QPBX.Web.Api.FirewallController do
       do:
         reply(
           conn,
-          Firewall.delete_entry(entry, conn.assigns.api_key, client_ip(conn, entry)),
+          Firewall.delete_entry(entry, actor(conn), client_ip(conn, entry)),
           204
         ),
       else: {:error, :not_found}

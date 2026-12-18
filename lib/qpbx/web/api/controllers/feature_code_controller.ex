@@ -31,7 +31,7 @@ defmodule QPBX.Web.Api.FeatureCodeController do
     case Core.save_feature_codes(
            scope(conn),
            Map.take(params, Core.feature_code_names()),
-           conn.assigns.api_key
+           actor(conn)
          ) do
       {:ok, codes} ->
         data(conn, codes)

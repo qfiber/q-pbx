@@ -106,7 +106,7 @@ defmodule QPBX.Web.Api.TenantController do
     attrs =
       Map.take(params, ~w(name slug timezone locale voice_language date_format clock plan_id))
 
-    case Core.create_tenant_with_admin(attrs, admin, conn.assigns.api_key) do
+    case Core.create_tenant_with_admin(attrs, admin, actor(conn)) do
       {:ok, %{tenant: tenant, admin: user}} ->
         {:ok, _job} =
           QPBX.Notify.deliver_setup_link(user, QPBX.Web.setup_url(Core.setup_token(user)))
@@ -131,7 +131,7 @@ defmodule QPBX.Web.Api.TenantController do
         Core.update_tenant(
           Core.get_tenant!(id),
           Map.drop(params, ["id", "slug"]),
-          conn.assigns.api_key
+          actor(conn)
         )
       )
 
@@ -139,7 +139,7 @@ defmodule QPBX.Web.Api.TenantController do
     tenant = Core.get_tenant!(id)
 
     if params["confirm"] == tenant.slug,
-      do: reply(conn, QPBX.Telephony.delete_tenant(tenant, conn.assigns.api_key), 204),
+      do: reply(conn, QPBX.Telephony.delete_tenant(tenant, actor(conn)), 204),
       else: {:error, {:bad_request, "Set confirm to the tenant's slug to delete it."}}
   end
 
@@ -150,7 +150,7 @@ defmodule QPBX.Web.Api.TenantController do
     tenant = Core.get_tenant!(id)
     attrs = params |> Map.take(~w(name email)) |> Map.put("locale", tenant.locale)
 
-    with {:ok, user} <- Core.create_user(tenant, attrs, "tenant_admin", conn.assigns.api_key) do
+    with {:ok, user} <- Core.create_user(tenant, attrs, "tenant_admin", actor(conn)) do
       send_link(conn, user)
       data(conn, Core.get_user(user.id), 201)
     end
@@ -159,10 +159,10 @@ defmodule QPBX.Web.Api.TenantController do
   def setup_link(conn, params), do: with_user(conn, params, &send_link(conn, &1))
 
   def sign_out(conn, params),
-    do: with_user(conn, params, &Core.revoke_sessions(&1, conn.assigns.api_key))
+    do: with_user(conn, params, &Core.revoke_sessions(&1, actor(conn)))
 
   def reset_2fa(conn, params),
-    do: with_user(conn, params, &Core.reset_totp(&1, conn.assigns.api_key))
+    do: with_user(conn, params, &Core.reset_totp(&1, actor(conn)))
 
   defp with_user(conn, %{"tenant_id" => tid, "id" => id}, fun) do
     case Enum.find(
@@ -176,7 +176,7 @@ defmodule QPBX.Web.Api.TenantController do
 
   # The link goes by email only: returning it would hand the account to whoever holds the key.
   defp send_link(conn, account) do
-    {:ok, token} = Core.issue_setup_link(account, conn.assigns.api_key)
+    {:ok, token} = Core.issue_setup_link(account, actor(conn))
     {:ok, QPBX.Web.send_setup_link(account, token)}
   end
 end

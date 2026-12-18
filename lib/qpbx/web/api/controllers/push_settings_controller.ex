@@ -56,7 +56,7 @@ defmodule QPBX.Web.Api.PushSettingsController do
   def update(conn, params) do
     attrs = Map.take(params, ~w(push_token wait_seconds ringback))
 
-    with {:ok, s} <- Core.put_push_settings(scope(conn), attrs, conn.assigns.api_key),
+    with {:ok, s} <- Core.put_push_settings(scope(conn), attrs, actor(conn)),
          do: data(conn, view(s))
   end
 

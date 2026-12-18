@@ -78,24 +78,24 @@ defmodule QPBX.Web.Api.ProtectionController do
     do: op("Protection", "Lift a fraud block", "write", :platform, response: nil)
 
   def show(conn, _), do: data(conn, Edge.get_settings())
-  def update(conn, params), do: reply(conn, Edge.update_settings(params, conn.assigns.api_key))
+  def update(conn, params), do: reply(conn, Edge.update_settings(params, actor(conn)))
 
   # Bans are keyed by address and expire within hours: one list, no pages.
   def bans(conn, _), do: whole_list(conn, Edge.list_bans())
 
-  def lift(conn, %{"key" => key}), do: reply(conn, Edge.lift_ban(key, conn.assigns.api_key))
+  def lift(conn, %{"key" => key}), do: reply(conn, Edge.lift_ban(key, actor(conn)))
   def fraud(conn, _), do: data(conn, Telephony.fraud_settings())
 
   def update_fraud(conn, params),
-    do: reply(conn, Telephony.update_fraud_settings(params, conn.assigns.api_key))
+    do: reply(conn, Telephony.update_fraud_settings(params, actor(conn)))
 
   def fax_mail(conn, _), do: data(conn, Fax.mail_settings())
 
   def update_fax_mail(conn, params),
-    do: reply(conn, Fax.update_mail_settings(params, conn.assigns.api_key))
+    do: reply(conn, Fax.update_mail_settings(params, actor(conn)))
 
   def blocks(conn, params), do: paged(conn, Telephony.list_fraud_blocks(), params)
 
   def unblock(conn, %{"id" => id}),
-    do: reply(conn, Telephony.lift_fraud_block(id, conn.assigns.api_key), 204)
+    do: reply(conn, Telephony.lift_fraud_block(id, actor(conn)), 204)
 end

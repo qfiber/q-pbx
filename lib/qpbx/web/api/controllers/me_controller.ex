@@ -8,5 +8,5 @@ defmodule QPBX.Web.Api.MeController do
         response: Schemas.of(QPBX.Core.ApiKey, "ApiKey")
       )
 
-  def show(conn, _params), do: data(conn, conn.assigns.api_key)
+  def show(conn, _params), do: data(conn, actor(conn))
 end

@@ -44,7 +44,7 @@ defmodule QPBX.Web.Api.AdminController do
 
   def create(conn, params) do
     with {:ok, admin} <-
-           Core.create_platform_admin(Map.take(params, ~w(name email)), conn.assigns.api_key) do
+           Core.create_platform_admin(Map.take(params, ~w(name email)), actor(conn)) do
       send_link(conn, admin)
       data(conn, admin, 201)
     end
@@ -53,10 +53,10 @@ defmodule QPBX.Web.Api.AdminController do
   def setup_link(conn, %{"id" => id}), do: with_admin(id, &reply(conn, send_link(conn, &1), 204))
 
   def sign_out(conn, %{"id" => id}),
-    do: with_admin(id, &reply(conn, Core.revoke_sessions(&1, conn.assigns.api_key), 204))
+    do: with_admin(id, &reply(conn, Core.revoke_sessions(&1, actor(conn)), 204))
 
   def reset_2fa(conn, %{"id" => id}),
-    do: with_admin(id, &reply(conn, Core.reset_totp(&1, conn.assigns.api_key), 204))
+    do: with_admin(id, &reply(conn, Core.reset_totp(&1, actor(conn)), 204))
 
   defp with_admin(id, fun) do
     case Ecto.UUID.cast(id) do
@@ -67,7 +67,7 @@ defmodule QPBX.Web.Api.AdminController do
 
   # Emailed only: returning it would hand the account to whoever holds the key.
   defp send_link(conn, account) do
-    {:ok, token} = Core.issue_setup_link(account, conn.assigns.api_key)
+    {:ok, token} = Core.issue_setup_link(account, actor(conn))
     {:ok, QPBX.Web.send_setup_link(account, token)}
   end
 end
