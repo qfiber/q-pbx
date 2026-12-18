@@ -73,8 +73,11 @@ defmodule QPBX.Core.BackupSettings do
     end
   end
 
+  # Certificates only, as qpbx-backup-config checks them again: base64 between the markers (the
+  # text reaches the installer's answers and the playbook's variables).
+  @pem ~r/\A\s*(-----BEGIN CERTIFICATE-----\r?\n([A-Za-z0-9+\/=]{1,76}\r?\n)+-----END CERTIFICATE-----\s*)+\z/
   defp pem(_, pem),
-    do: if(pem =~ "-----BEGIN CERTIFICATE-----", do: [], else: [s3_ca_pem: "a PEM certificate"])
+    do: if(pem =~ @pem, do: [], else: [s3_ca_pem: "a PEM certificate"])
 
   @doc "Where the backups go, in words (no keys)."
   @spec target(%__MODULE__{}) :: String.t()

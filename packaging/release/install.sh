@@ -290,7 +290,13 @@ else
   [[ ${A[QPBX_BACKUP_TYPE]} =~ ^(none|sftp|s3)$ ]] || die "backups: none, sftp or s3"
   if [[ ${A[QPBX_BACKUP_TYPE]} != none && -z ${A[QPBX_BACKUP_PASSWORD]:-} ]]; then
     A[QPBX_BACKUP_PASSWORD]=$(head -c 24 /dev/urandom | base64 | tr -d '/+=')
-    echo "  Backup password (keep a copy OFF this server; a restore needs it): ${A[QPBX_BACKUP_PASSWORD]}"
+    if [[ $YES == 1 ]]; then
+      # Unattended runs are often logged: to a root-only file, as the master key.
+      (umask 077; printf '%s\n' "${A[QPBX_BACKUP_PASSWORD]}" > /root/qpbx-backup-password)
+      echo "  Backup password written to /root/qpbx-backup-password: keep a copy OFF this server (a restore needs it)."
+    else
+      echo "  Backup password (keep a copy OFF this server; a restore needs it): ${A[QPBX_BACKUP_PASSWORD]}"
+    fi
   fi
 fi
 default QPBX_AUTO_UPDATES notify

@@ -15,7 +15,16 @@ defmodule QPBX.Fax.Limited do
 
     System.cmd("timeout", ["#{seconds}", "prlimit" | limits] ++ argv,
       stderr_to_stdout: true,
-      env: [{"TMPDIR", QPBX.Storage.temp_dir()}]
+      env: env()
     )
+  end
+
+  # Only what a program needs: the app's environment holds its secrets (the master key, the
+  # database password, the Erlang cookie), which a program parsing a stranger's file never sees.
+  @keep ~w(PATH HOME LANG LC_ALL LC_CTYPE)
+  @doc false
+  def env do
+    for({name, _} <- System.get_env(), name not in @keep, do: {name, nil}) ++
+      [{"TMPDIR", QPBX.Storage.temp_dir()}]
   end
 end

@@ -25,6 +25,10 @@ defmodule QPBX.Web.WelcomeLiveTest do
     assert html =~ "Provided as is" and html =~ "AGPL-3.0"
     refute has_element?(view, "#welcome-next")
 
+    # The steps' events are refused before the terms, not only hidden.
+    render_hook(view, "finish", %{})
+    assert is_nil(Core.platform_settings().welcome_finished_at)
+
     assert view |> form("#terms-form") |> render_submit() =~ "Tick the box"
     refute Core.terms_accepted?(Core.get_platform_admin(admin.id))
 

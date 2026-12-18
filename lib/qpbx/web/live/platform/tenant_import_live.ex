@@ -41,6 +41,17 @@ defmodule QPBX.Web.Platform.TenantImportLive do
 
   defp scope(socket), do: %Core.Scope{kind: :tenant, tenant_id: socket.assigns.tenant.id}
 
+  # sobelow_skip ["Traversal.FileModule"]
+  # The copy holds every SIP secret of the backup: removed unless kept for the import, also when
+  # the dry run crashes on something in it.
+  defp dry_run(socket, path) do
+    QPBX.Migration.backup_dry_run(scope(socket), path)
+  rescue
+    e ->
+      File.rm(path)
+      reraise e, __STACKTRACE__
+  end
+
   @impl true
   def handle_event("validate", _, socket), do: {:noreply, socket}
 
@@ -58,7 +69,7 @@ defmodule QPBX.Web.Platform.TenantImportLive do
 
     case paths do
       [path] ->
-        case QPBX.Migration.backup_dry_run(scope(socket), path) do
+        case dry_run(socket, path) do
           {:ok, report} ->
             {:noreply, assign(socket, path: path, report: report, done: false, error: nil)}
 

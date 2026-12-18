@@ -712,6 +712,7 @@ defmodule QPBX.Core do
     as: :approve
 
   defdelegate reject_agent_change(scope, id, admin), to: QPBX.Core.AgentChanges, as: :reject
+  defdelegate prune_agent_changes(), to: QPBX.Core.AgentChanges, as: :prune
   defdelegate agent_changes_approval?(scope), to: QPBX.Core.AgentChanges, as: :approval_always?
 
   defdelegate set_agent_changes_approval(scope, on, actor),
@@ -851,6 +852,12 @@ defmodule QPBX.Core do
 
   @doc "The device fetched with its own password: its first-fetch window closes."
   defdelegate provisioning_confirmed(device), to: QPBX.Core.Provisioned, as: :confirmed
+
+  @doc "A Unify phone's first exchange: the window closes; a device without a model takes `model`."
+  defdelegate provisioning_confirmed(device, model), to: QPBX.Core.Provisioned, as: :confirmed
+
+  @doc "Fetched without its password: the first-fetch window ends within minutes."
+  defdelegate provisioning_fetched_open(device), to: QPBX.Core.Provisioned, as: :fetched_open
 
   @doc "Whether the device may still fetch its config without its password."
   defdelegate provisioning_first_fetch?(device), to: QPBX.Core.Provisioned, as: :first_fetch_open?

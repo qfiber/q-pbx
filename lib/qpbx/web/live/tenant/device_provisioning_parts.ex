@@ -137,7 +137,7 @@ defmodule QPBX.Web.Tenant.DeviceProvisioningParts do
       </ol>
       <p class="mt-3 text-muted">
         {gettext(
-          "A new MAC may fetch its settings without a password for 7 days; its first settings give the phone its own password, and from then on only that phone can fetch them."
+          "A new MAC may fetch its settings without a password once, within 7 days (for 10 minutes from that fetch): those settings give the phone its own password, and from then on only that phone can fetch them."
         )}
       </p>
       <p class="mt-2 text-muted">

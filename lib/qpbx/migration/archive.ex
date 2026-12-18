@@ -17,9 +17,30 @@ defmodule QPBX.Migration.Archive do
   def fits?({name, size}),
     do: not String.ends_with?(name, ".wav") or size <= QPBX.Core.max_upload(:audio)
 
-  @doc "`{:ok, [{name, size}]}` of the archive's regular files, or the archive's error."
+  @doc """
+  `{:ok, [{name, size}]}` of the archive's regular files, the archive's error, or
+  `{:error, {:too_large, "backup"}}` when listing it needs more than `max_mb` (128 MB: about half
+  a million entries; a backup has thousands, and a small archive of millions of empty ones would
+  otherwise take the whole node down while being listed).
+  """
   # sobelow_skip ["DOS.Tar"]
-  def entries(path) do
+  def entries(path, max_mb \\ 128) do
+    words = div(max_mb * 1024 * 1024, :erlang.system_info(:wordsize))
+
+    # Monitored, never linked: a listing killed for its size is a refused archive, not a crash.
+    {pid, ref} =
+      spawn_monitor(fn ->
+        Process.flag(:max_heap_size, %{size: words, kill: true, error_logger: false})
+        exit({:listed, list(path)})
+      end)
+
+    receive do
+      {:DOWN, ^ref, :process, ^pid, {:listed, result}} -> result
+      {:DOWN, ^ref, :process, ^pid, _} -> {:error, {:too_large, "backup"}}
+    end
+  end
+
+  defp list(path) do
     with {:ok, table} <- :erl_tar.table(String.to_charlist(path), [:compressed, :verbose]),
          do: {:ok, for({name, :regular, size, _, _, _, _} <- table, do: {to_string(name), size})}
   end

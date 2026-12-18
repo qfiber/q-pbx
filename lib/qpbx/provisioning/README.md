@@ -17,7 +17,10 @@ gets one. A device that gets a MAC (`QPBX.Core.Provisioned`) keeps its SIP passw
 (its config must carry it), gets its own fetch password (`prov_secret`, encrypted) and a 7-day
 window in which it may fetch without it: a factory-reset phone knows no password yet. The config
 sets that password on the phone; its first fetch with it (HTTP Basic over HTTPS) closes the
-window, and from then on a fetch without it gets 401 with a challenge. A password reset of the
+window, and from then on a fetch without it gets 401 with a challenge. A fetch without it in the
+window shortens the window to 10 minutes from then (the rest of that start's files), so a
+guessed MAC never has days to fetch again; an unknown MAC gets the same 401 as a known one. A
+password reset of the
 device keeps the fetch password and opens a new 7-day window (a factory-reset phone has lost its
 fetch password; a working phone closes the window at its next fetch); the next config carries
 the new SIP password. Zero touch: DHCP option 66 on the office router set to
@@ -27,9 +30,10 @@ the new SIP password. Zero touch: DHCP option 66 on the office router set to
 - `file(name, user_agent)`: `{:ok, brand, mac}` for a file name a brand's phones ask for, else
   `:error`; `content_type(brand)`.
 - `fetch(%{format, mac, password, ip, user_agent, base_url})` (`format` a brand, `:grandstream`
-  the default, `:alcatel`, `:yealink`, `:fanvil` or `:poly`; `file` the name asked for): `{:ok, file}`, `{:error, :not_found}` (no
-  such MAC, or a device whose SIP password was never kept: its MAC was set before provisioning
-  existed) or `{:error, :unauthorized}`.
+  the default, `:alcatel`, `:yealink`, `:fanvil` or `:poly`; `file` the name asked for): `{:ok, file}`, `{:error, :unauthorized}`
+  (no or a wrong password once the window is closed; also no such MAC, or a device whose SIP
+  password was never kept: the answer tells a guesser nothing) or `{:error, :not_found}` (Poly's
+  shared `000000000000-directory.xml`, which names no phone).
 - `fetches(scope, device_id, limit \\ 20)`: a device's latest fetches, its organization only;
   `last_fetches(scope, device_ids)`: the latest of each (the extension page's status column).
 - `workpoint_message(body)`: a Unify phone's WPI message, `{:ok, message, mac | nil}` or
@@ -41,7 +45,8 @@ the new SIP password. Zero touch: DHCP option 66 on the office router set to
 - `sip_proxy()`: a cell's SIP proxy name (see Templates), or nil.
 - `phonebook(%{mac, file, password})` (#50): the company phonebook for a provisioned device, only
   with its own fetch password (the config set it; no first-fetch window, not logged): `{:ok, xml}`,
-  `{:error, :not_found}` (also a file name other than these two) or `{:error, :unauthorized}`.
+  `{:error, :not_found}` (a file name other than these) or `{:error, :unauthorized}` (also an
+  unknown MAC).
   Served at `https://<portal>/prov/pb/<mac>/phonebook.xml` (Grandstream's) and `.../yealink.xml`
   (Yealink's remote phonebook: `<YealinkIPPhoneDirectory>`, a `<DirectoryEntry>` per contact or
   extension with a `<Telephone>` per number, no groups) (same rate limits; 401 with a challenge).
@@ -55,8 +60,8 @@ the new SIP password. Zero touch: DHCP option 66 on the office router set to
 
 **Fetch log (`provisioning_logs`, row-level security; tenant NULL for an unknown MAC):** every
 fetch with its result: `ok`, `first_fetch`, `password_needed`, `wrong_password`, `unknown_mac`,
-`no_password`. The web layer refuses more than the platform's `provisioning_requests_per_minute` (30) fetches a
-minute from one address or 6 for one
+`no_password`, `not_unify`. The web layer refuses more than the platform's `provisioning_requests_per_minute` (30) fetches a
+minute from one address (an IPv6 /64 counts as one) or 6 for one
 MAC (429) before this, and does not log those (a flood would fill the table).
 
 **Brands (#81):** each brand is one module implementing `QPBX.Provisioning.Brand`: `files/0`
@@ -224,7 +229,10 @@ posts WPI messages (`<WorkpointMessage>`, items as `<Item name index>`) to
 43 sub-option 3 `sdlp://<portal>:443`), `ProvisioningController.workpoint/2`. Stateless, as in
 Gemeinschaft 5: a message asking for something gets `ReadAllItems`; the phone's items (`reply-to`
 ReadAllItems, with `mac-addr` and `device-type`) get `WriteItems` with its settings, or
-`CleanUp` for a MAC that is no device here; anything else `CleanUp`; each answer
+`CleanUp` for a MAC that is no device here or a device of another brand (a model that is no
+OpenStage or OpenScape; logged `not_unify`: WorkPoint has no password, so it would give anyone
+another brand's account details); a device without a model takes the phone's `device-type` at its
+first exchange; anything else `CleanUp`; each answer
 (`<DlsMessage>`) repeats the nonce. The phone sends no password and takes any certificate, so
 its SIP password goes only once, in the device's first-fetch window, which that closes (logged
 `first_fetch`); later exchanges write the rest (`ok`); a new device password opens it again.

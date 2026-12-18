@@ -45,6 +45,9 @@ RULES = {
     "data_dir": r"/[A-Za-z0-9/_-]+",
     "pg_version": r"[0-9]{2}",
 }
+# Certificates only: base64 between the markers (the text reaches the installer's answers and the
+# playbook's variables, where anything else could be read as a template).
+PEM = r"\s*(-----BEGIN CERTIFICATE-----\r?\n([A-Za-z0-9+/=]{1,76}\r?\n)+-----END CERTIFICATE-----\s*)+"
 
 
 class Refused(Exception):
@@ -69,6 +72,9 @@ def check(s):
         value = get(s, path)
         if not isinstance(value, str) or not re.fullmatch(rule, value):
             fail(f"{path} is missing or not valid")
+    ca = get(s, "s3.ca_pem")
+    if s["type"] == "s3" and ca and not (isinstance(ca, str) and len(ca) < 65536 and re.fullmatch(PEM, ca)):
+        fail("s3.ca_pem is not a PEM certificate")
     ports = [get(s, "s3.port")] if s["type"] == "s3" else [get(s, "sftp.port")]
     numbers = ports + list(s["keep"].values()) + [s["lock_days"]]
     if not all(isinstance(n, int) and 0 <= n < 65536 for n in numbers) or not all(ports):
@@ -90,6 +96,11 @@ def put(path, text, mode=0o600, group=None):
     if group:
         os.chown(tmp, 0, group_id(group))
     os.replace(tmp, path)
+
+
+def status_put(folder, name, text):
+    """A file the app reads, in a folder the app owns (it could leave links there)."""
+    subprocess.run(["/usr/local/sbin/qpbx-put-status", folder, name], input=text.encode(), check=True)
 
 
 def group_id(name):
@@ -281,7 +292,7 @@ def apply(s):
         if not os.path.exists(f"{status}/{kind}.json"):
             run("/usr/local/sbin/qpbx-backup", kind, check=False)
     # Last: the portal counts backups as on once this is there.
-    put(status + "/setup.json", status_setup(s), 0o640, "qpbx")
+    status_put(status, "setup.json", status_setup(s))
 
 
 def load(path):
@@ -306,8 +317,7 @@ def portal():
     except Exception as e:  # noqa: BLE001 - the portal shows why (Refused included)
         ok, detail = False, str(e)
     detail = (detail.decode(errors="replace") if isinstance(detail, bytes) else str(detail)).strip()
-    put(setup_dir + "/result.json", json.dumps({"ok": ok, "at": int(time.time()), "detail": detail[-300:]}) + "\n",
-        0o640, "qpbx")
+    status_put(setup_dir, "result.json", json.dumps({"ok": ok, "at": int(time.time()), "detail": detail[-300:]}) + "\n")
     try:
         os.remove(setup_dir + "/request")
     except FileNotFoundError:
@@ -323,7 +333,11 @@ def portal_apply():
         fail("backups are on already; change them on the server")
     if v.get("qpbx_data_cluster"):
         fail("a cell's backups are set in its Ansible inventory")
-    s = check({**json.loads(out), "name": v.get("qpbx_backup_name") or v["qpbx_domain"],
+    # From the app only where the backups go: the rest (a cell's database servers, the cipher) is
+    # never the app's to choose.
+    given = json.loads(out)
+    s = check({**{k: given.get(k) for k in ("type", "password", "lock_days", "s3", "sftp")},
+               "name": v.get("qpbx_backup_name") or v["qpbx_domain"],
                "keep": {"full": 4, "daily": 7, "weekly": 4, "monthly": 6},
                "db_time": "*-*-* 01:30:00", "files_time": "*-*-* 02:30:00",
                "data_dir": v.get("qpbx_data_dir") or "/var/lib/qpbx",

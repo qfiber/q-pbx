@@ -46,7 +46,10 @@ lock() {
 }
 
 current() { cat "$STATE/version"; }
-newer() { [[ $1 != "$2" && $(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -1) == "$1" ]]; }
+# Tags as Debian versions: a pre-release (v0.2.0-beta.1, "~beta.1") comes before its release
+# (v0.2.0), which sort -V gets backwards.
+debver() { local v=${1#v}; printf '%s' "${v/-/\~}"; }
+newer() { [[ $1 != "$2" ]] && dpkg --compare-versions "$(debver "$1")" gt "$(debver "$2")"; }
 json() { python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(eval(sys.argv[2]))" "$@"; }
 portal=$(json "$STATE/vars.json" 'd.get("qpbx_portal_host") or "portal." + d["qpbx_domain"]')
 
@@ -93,16 +96,15 @@ publish() {
   local latest dir
   latest=$(latest_tag 2>/dev/null) || latest=""
   dir=$(json "$STATE/vars.json" 'd.get("qpbx_data_dir") or "/var/lib/qpbx"')/server-status
-  # The app reads it: under root's umask a plain mkdir would shut it out.
-  install -d -m 0750 -o root -g qpbx "$dir"
-  python3 - "$WORK/state.json" "$dir/release.json.tmp" "$(current)" "$latest" <<'PY'
+  # The folder is the playbook's (root:qpbx); written through qpbx-put-status, which follows no
+  # link the app's user could leave in its data folder.
+  python3 - "$WORK/state.json" "$(current)" "$latest" <<'PY' | /usr/local/sbin/qpbx-put-status "$dir" release.json
 import json, sys, time
-state, out, version, latest = sys.argv[1:]
+state, version, latest = sys.argv[1:]
 try: last = json.load(open(state)).get("last")
 except Exception: last = None
-json.dump({"version": version, "newest": latest or None, "checked_at": int(time.time()), "last": last}, open(out, "w"))
+json.dump({"version": version, "newest": latest or None, "checked_at": int(time.time()), "last": last}, sys.stdout)
 PY
-  chgrp qpbx "$dir/release.json.tmp" && chmod 0640 "$dir/release.json.tmp" && mv "$dir/release.json.tmp" "$dir/release.json"
 }
 
 # The running app (rpc); quiet when it is down (the alert then waits for the next check).
@@ -333,7 +335,7 @@ upgrade() {
   newer "$to" "$from" || die "$to is not newer than $from"
   local need
   need=$(cat "$RELEASES/$to/UPGRADE_FROM" 2>/dev/null || echo v0.0.0)
-  [[ $(printf '%s\n%s\n' "$need" "$from" | sort -V | head -1) == "$need" ]] \
+  dpkg --compare-versions "$(debver "$need")" le "$(debver "$from")" \
     || die "$to needs $need or newer first: upgrade to $need, then to $to"
   if [[ $auto == 1 && ${AUTO_SECURITY_ONLY:-0} == 1 && ! -f $RELEASES/$to/SECURITY ]]; then
     say "$to is not a security release: telling the administrators only"

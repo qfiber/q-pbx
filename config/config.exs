@@ -80,7 +80,8 @@ config :qpbx, Oban,
        {"41 2 * * *", QPBX.Fax.Prune},
        {"53 2 * * *", QPBX.Telephony.Recordings.Prune},
        {"*/10 * * * *", QPBX.Telephony.ReachSweep},
-       {"*/5 * * * *", QPBX.Core.ServerUpdates.Sweep}
+       {"*/5 * * * *", QPBX.Core.ServerUpdates.Sweep},
+       {"37 * * * *", QPBX.Core.AgentChanges.Prune}
      ]}
   ]
 

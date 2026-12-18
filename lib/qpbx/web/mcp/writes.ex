@@ -111,9 +111,11 @@ defmodule QPBX.Web.Mcp.Writes do
   A change that waits returns `{:ok, %{"status" => "waiting_for_approval", ...}}`.
   """
   def call(conn, "check_change", args) do
-    case Core.get_agent_change(conn.assigns.current_scope, args["id"]) do
-      nil -> {:error, "no such change"}
-      c -> {:ok, view(c)}
+    with :ok <- allowed(conn.assigns.api_key, "write") do
+      case Core.get_agent_change(conn.assigns.current_scope, args["id"]) do
+        nil -> {:error, "no such change"}
+        c -> {:ok, view(c)}
+      end
     end
   end
 
@@ -121,9 +123,9 @@ defmodule QPBX.Web.Mcp.Writes do
     with {_, method, path, {mod, action}, kind} <- List.keyfind(@tools, name, 0) || :unknown,
          op = mod.operation(action),
          :ok <- allowed(conn.assigns.api_key, op.scope),
-         {:ok, filled} <- Request.fill(path, args) do
-      body = body(method, args, path)
-
+         {:ok, filled} <- Request.fill(path, args),
+         body = body(method, args, path),
+         :ok <- known_fields(body, op) do
       if kind == :approval or Core.agent_changes_approval?(conn.assigns.current_scope),
         do: propose(conn, name, method, filled, body, args["reason"]),
         else: now(conn, name, method, filled, body)
@@ -132,6 +134,21 @@ defmodule QPBX.Web.Mcp.Writes do
 
   defp allowed(key, scope),
     do: if(ApiKey.allows?(key, scope), do: :ok, else: {:error, "this key may not (#{scope})"})
+
+  # Only the operation's own fields: an unknown one would be shown to the admin but never used,
+  # room to push what does run out of sight.
+  defp known_fields(body, op) do
+    known =
+      (Map.get(op, :body) || %{})
+      |> Map.get(:properties, %{})
+      |> Map.keys()
+      |> Enum.map(&to_string/1)
+
+    case Map.keys(body) -- known do
+      [] -> :ok
+      extra -> {:error, "unknown fields: " <> Enum.join(Enum.sort(extra), ", ")}
+    end
+  end
 
   defp body(:delete, _, _), do: %{}
 
@@ -146,9 +163,14 @@ defmodule QPBX.Web.Mcp.Writes do
   end
 
   defp propose(conn, name, method, path, body, reason) do
+    # Secrets never shown (the summary reaches the audit log, webhooks and the stream); the
+    # reason on one line of its own, short, so it cannot pass for part of the change.
     summary =
-      "#{name}: #{method |> to_string() |> String.upcase()} #{path} #{Jason.encode!(body)}" <>
-        if(is_binary(reason) and reason != "", do: "\nReason: " <> reason, else: "")
+      "#{name}: #{method |> to_string() |> String.upcase()} #{path} #{Jason.encode!(redact(body))}" <>
+        if(is_binary(reason) and reason != "",
+          do: "\nReason: " <> (reason |> String.replace(~r/\s+/, " ") |> String.slice(0, 300)),
+          else: ""
+        )
 
     attrs = %{tool: name, method: to_string(method), path: path, body: body, summary: summary}
 
@@ -168,6 +190,16 @@ defmodule QPBX.Web.Mcp.Writes do
         {:error, "the change could not be stored"}
     end
   end
+
+  @secret ~w(pin password secret)
+  defp redact(%{} = m),
+    do:
+      Map.new(m, fn {k, v} ->
+        {k, if(to_string(k) in @secret, do: "(hidden)", else: redact(v))}
+      end)
+
+  defp redact(l) when is_list(l), do: Enum.map(l, &redact/1)
+  defp redact(v), do: v
 
   defp view(c) do
     %{

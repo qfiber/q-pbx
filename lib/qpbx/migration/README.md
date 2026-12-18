@@ -159,8 +159,9 @@ through Core's and Telephony's public functions; no tables of its own.
   greetings and music on hold, and `qpbx-export.json` (`source`, `format` 1, `domain`, `version`).
   Not exported: users, call records, logs, gateways (the platform's trunks).
 - `Export.read/1`: the archive through `QPBX.Migration.Archive` (shared with FreePBX's reader:
-  entries listed with their sizes, only chosen ones read into memory, 20 MB a file, 150 MB in
-  all; music the lowest rate per track, 40 MB at most).
+  entries listed with their sizes in a process of its own limited to 128 MB, so an archive of
+  millions of empty entries is refused instead of taking the node down; only chosen ones read
+  into memory, 20 MB a file, 150 MB in all; music the lowest rate per track, 40 MB at most).
 - `Parse.parse/1`: the same model as FreePBX's (`source: "FusionPBX"`): extensions (name, SIP
   password, outbound caller ID, ring time, voicemail on or off, follow-me and its numbers,
   forwards always, busy and no answer, do not disturb) with their `phones` (each enabled device

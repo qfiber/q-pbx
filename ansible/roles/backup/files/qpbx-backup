@@ -4,6 +4,7 @@
 # -failed.log (last failure), -info.txt (backups held)
 set -uo pipefail
 kind=${1:?db or files}
+[[ -f /etc/qpbx-backup/settings.json ]] || { echo "backups are not set up on this server" >&2; exit 1; }
 settings() { python3 -c 'import json,sys; s=json.load(open("/etc/qpbx-backup/settings.json")); print(eval(sys.argv[1]))' "$1"; }
 status_dir=$(settings 's["data_dir"]')/backup-status
 read -r keep_daily keep_weekly keep_monthly lock_days < <(settings '" ".join(str(x) for x in (s["keep"]["daily"], s["keep"]["weekly"], s["keep"]["monthly"], s["lock_days"]))')
@@ -36,8 +37,9 @@ run() {
 start=$(date +%s)
 mkdir -p "$status_dir"
 # A run in progress, for the portal (removed at the end, whatever happened).
-date +%s > "$status_dir/$kind.running" && chgrp qpbx "$status_dir/$kind.running" && chmod 0640 "$status_dir/$kind.running"
-trap 'rm -f "$status_dir/$kind.running"' EXIT
+# The app owns the folder: files are written through qpbx-put-status, which follows no link.
+date +%s | /usr/local/sbin/qpbx-put-status "$status_dir" "$kind.running"
+trap '[[ -L $status_dir ]] || rm -f "$status_dir/$kind.running"' EXIT
 out=$(run 2>&1); rc=$?
 echo "$out"
 # The backups there are now, for the portal's backup page.
@@ -55,11 +57,9 @@ ok=false; [[ $rc == 0 ]] && ok=true
 line=$(printf '{"ok": %s, "at": %s, "seconds": %s, "detail": "%s"}' "$ok" "$(date +%s)" "$(( $(date +%s) - start ))" "$detail")
 
 # Readable by the app (group qpbx), each replaced whole.
-put() {
-  printf '%s\n' "$2" > "$status_dir/$1.tmp" && chgrp qpbx "$status_dir/$1.tmp" &&
-    chmod 0640 "$status_dir/$1.tmp" && mv "$status_dir/$1.tmp" "$status_dir/$1"
-}
-put "$kind.history" "$( { tail -n 29 "$status_dir/$kind.history" 2>/dev/null; echo "$line"; } )"
+put() { printf '%s\n' "$2" | /usr/local/sbin/qpbx-put-status "$status_dir" "$1"; }
+# Read as the app's user: a link the app left there reaches nothing the app cannot read itself.
+put "$kind.history" "$( { runuser -u qpbx -- tail -n 29 "$status_dir/$kind.history" 2>/dev/null; echo "$line"; } )"
 put "$kind.log" "$(echo "$out" | tail -n 300)"
 [[ $rc != 0 ]] && put "$kind-failed.log" "$(echo "$out" | tail -n 300)"
 put "$kind-info.txt" "$info"

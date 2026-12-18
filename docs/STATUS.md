@@ -2279,6 +2279,37 @@ Kamailio gets its real config.
     (`Schemas.render/1`). Then TLS for the Erlang connections between a cell's app servers:
     mutual TLS 1.3 with the cell's own certificate (made once with the cell's secrets, its
     authority's key not kept); a plain connection with the cookie is refused (cell test).
+  - Security sweep (2026-12-19) of what came after the 2026-12-03 audit: the MCP server, faxes by
+    email, the FreePBX and FusionPBX imports, phone provisioning, root's helpers (backups from
+    the portal, upgrades, the installer, the welcome page) and calls placed outward (Reach, AI
+    voice agents, emergency calls, listen-in). Six reviews in parallel, each finding checked in
+    the code, then fixed with a test. Fixed: root's jobs wrote into the app's data folder through
+    links the app's user could leave there (overwriting or re-owning any file; now
+    `qpbx-put-status`, which follows none); the portal's backup settings could name a cell's
+    database servers and the cipher, and a store's certificate authority any text (it reaches the
+    playbook's variables); `qpbx upgrade` ranked `v0.2.0-beta.1` above `v0.2.0`; the welcome
+    page's steps ran before the terms; `install.sh --yes` printed the backup password. A phone's
+    first-fetch window stayed open for 7 days whatever fetched it, handing out its fetch password
+    each time (now 10 minutes after a fetch without it); an unknown MAC answered 404 and a known
+    one 401, and IPv6 addresses were limited one by one (now per /64); WorkPoint answered any
+    brand's MAC. An agent's change kept and showed dial rule and mailbox PINs, `check_change`
+    needed no write scope, and the admin approved a summary cut at 2,000 characters while unknown
+    fields pushed the real ones past it. Listen-in through the API needed only the `calls` scope.
+    The fax converters
+    and the mail check got the app's whole environment (the master key, the database password,
+    the cookie), and the check's answer could name any file. A tar of millions of empty entries
+    exhausted the node's memory while being listed; a backward class in a FreePBX route raised
+    and left the uploaded copy; the FusionPBX export script wrote its archive before restricting
+    it. Not changed: an allowed fax sender is proven by its domain (now said in the module
+    docs); a Reach test call to an outside number skips the calling hours (the company's own
+    choice, opt-outs still apply); a mail-check crash is not counted against the address (a DNS outage would block big
+    mail providers); a signed fax message replayed after a 1-day retention prunes its record; an
+    emergency listener's target is the caller's first answered call (not confirmed on a real
+    call). Found on the way in the lab: `qpbx-backup` read the old history as root (a link the
+    app left could copy a root-only file into it; now read as the app's user), and without its
+    settings file it backed up nearly nothing and wrote its status under `/` (now refused). Lab:
+    the whole playbook, real database and file backups through `qpbx-put-status`, phone brands
+    38/38, MCP writes 16/16, listen-in 16/16, faxes by email 25/25, FreePBX import 28/28.
 
 ## Next
 

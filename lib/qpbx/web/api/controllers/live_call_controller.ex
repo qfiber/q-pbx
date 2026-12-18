@@ -68,8 +68,8 @@ defmodule QPBX.Web.Api.LiveCallController do
     do:
       op(
         "Live calls",
-        "Listen, whisper or barge-in (a supervisor): ring extension_id's phones; when one answers, it joins the call of the extension numbered extension: listen (unheard), whisper (heard by that extension only) or barge (heard by both sides). While listening, keys switch: 0 listen, 2 whisper, 3 join. Audited, and on both calls' paths.",
-        "calls",
+        "Listen, whisper or barge-in (a supervisor): ring extension_id's phones; when one answers, it joins the call of the extension numbered extension: listen (unheard), whisper (heard by that extension only) or barge (heard by both sides). While listening, keys switch: 0 listen, 2 whisper, 3 join. Audited, and on both calls' paths. Needs the admin scope (hearing calls unnoticed is a company admin's).",
+        "admin",
         :tenant,
         body: %{
           type: "object",

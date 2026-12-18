@@ -175,6 +175,11 @@ defmodule QPBX.Provisioning.Unify do
     account ++ keys(s.keys, key_count(device_type || d.device.model)) ++ time(d.tenant.timezone)
   end
 
+  @doc "Whether a model name is a Unify phone's (OpenStage, OpenScape)."
+  @spec model?(String.t() | nil) :: boolean()
+  def model?(model),
+    do: String.match?(String.replace(model || "", ~r/\s/, ""), ~r/openstage|openscape/i)
+
   @doc "How many keys of a model Q-PBX manages (at most 16; 16 for a model it does not know)."
   @spec key_count(String.t() | nil) :: non_neg_integer()
   def key_count(model), do: Settings.key_count(String.replace(model || "", ~r/\s/, ""), @keys)

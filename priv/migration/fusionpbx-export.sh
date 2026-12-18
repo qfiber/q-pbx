@@ -9,9 +9,14 @@
 # archive holds the extensions' SIP passwords and voicemail PINs: keep it as safe as a backup.
 # Users, their passwords, call records, logs and carrier gateways are not exported.
 set -euo pipefail
+# Every file made here holds secrets: root's only from the start, not after a chmod.
+umask 077
 
 domain=${1:?usage: fusionpbx-export.sh <domain> [output.tar.gz]}
+[[ $domain =~ ^[A-Za-z0-9.-]+$ ]] || { echo "not a domain: $domain" >&2; exit 1; }
 out=$(realpath -m "${2:-fusionpbx-${domain}.tar.gz}")
+# Never written through a link or over a file someone left there.
+[[ -e $out || -L $out ]] && { echo "$out exists: remove it or name another file" >&2; exit 1; }
 db=${PGDATABASE:-fusionpbx}
 
 tables=(

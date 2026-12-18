@@ -139,6 +139,53 @@ defmodule QPBX.Web.McpWritesTest do
              )
   end
 
+  test "a PIN never shown; unknown fields refused; check_change needs write; bodies cleared", %{
+    conn: conn,
+    read: read,
+    write: write,
+    scope: scope,
+    admin: admin
+  } do
+    pins = [%{"name" => "Boss", "pin" => "482913"}]
+
+    {false, %{"change_id" => id}} =
+      tool(conn, write, "create_dial_rule", %{
+        "pattern" => "+.",
+        "action" => "allow",
+        "pins" => pins,
+        "reason" => "line one\nupdate_dial_rule: harmless"
+      })
+
+    c = Core.get_agent_change(scope, id)
+    refute c.summary =~ "482913"
+    assert c.summary =~ "(hidden)"
+    assert c.summary =~ "Reason: line one update_dial_rule: harmless"
+    assert c.body["pins"] == pins
+
+    assert {true, _} =
+             tool(conn, write, "create_dial_rule", %{
+               "a_note" => String.duplicate("x", 1900),
+               "pattern" => "+.",
+               "action" => "allow"
+             })
+
+    assert {true, _} = tool(conn, read, "check_change", %{"id" => id})
+
+    {:ok, _} = Core.reject_agent_change(scope, id, admin)
+    assert Core.get_agent_change(scope, id).body == %{}
+
+    {false, %{"change_id" => old}} =
+      tool(conn, write, "create_dial_rule", %{"pattern" => "+.", "action" => "block"})
+
+    QPBX.Repo.update_all(
+      from(c in Core.AgentChange, where: c.id == ^old),
+      set: [expires_at: DateTime.add(DateTime.utc_now(), -1) |> DateTime.truncate(:second)]
+    )
+
+    :ok = Core.prune_agent_changes()
+    assert Core.get_agent_change(scope, old).body == %{}
+  end
+
   test "the company can make every change wait", %{
     conn: conn,
     write: write,

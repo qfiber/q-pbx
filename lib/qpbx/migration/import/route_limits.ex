@@ -79,11 +79,13 @@ defmodule QPBX.Migration.Import.RouteLimits do
   def targets(_st, %{cid: nil}), do: {[{"tenant", nil}], []}
 
   def targets(st, %{cid: cid} = p) do
-    re = asterisk_regex(cid)
-
-    case for({n, id} <- st.ids.extension, Regex.match?(re, n), do: {"extension", id}) do
+    with {:ok, re} <- asterisk_regex(cid),
+         [_ | _] = found <-
+           for({n, id} <- st.ids.extension, Regex.match?(re, n), do: {"extension", id}) do
+      {found, []}
+    else
       [] -> {[], ["#{p.pass} only for callers #{cid}: no extension matches, left out"]}
-      found -> {found, []}
+      {:error, _} -> {[], ["#{p.pass} only for callers #{cid}: not a pattern, left out"]}
     end
   end
 
@@ -104,10 +106,11 @@ defmodule QPBX.Migration.Import.RouteLimits do
         [c] -> Regex.escape(c)
       end)
 
-    Regex.compile!("\\A" <> body <> "\\z")
+    # A class written backwards in the backup ([5-1]) is no pattern: the route is left out.
+    Regex.compile("\\A" <> body <> "\\z")
   end
 
-  defp asterisk_regex(number), do: Regex.compile!("\\A" <> Regex.escape(number) <> "\\z")
+  defp asterisk_regex(number), do: Regex.compile("\\A" <> Regex.escape(number) <> "\\z")
 
   @doc """
   A pattern's prepended digits on the company's route for its numbers: that route then sends

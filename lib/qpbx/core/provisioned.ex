@@ -5,13 +5,16 @@ defmodule QPBX.Core.Provisioned do
   A device that gets a MAC gets its own fetch password (`prov_secret`) and a window of
   #{7} days in which it may fetch without one: a factory-reset phone knows no password yet.
   The first config sets the fetch password on the phone; its first fetch with it closes the
-  window (`confirmed/1`), and from then on a guessed MAC gets nothing.
+  window (`confirmed/1`), and from then on a guessed MAC gets nothing. A fetch without it
+  shortens the window to #{10} minutes (`fetched_open/1`): enough for the rest of the phone's
+  files at that start, never days for whoever guessed the MAC.
   """
   import Ecto.Query
   alias QPBX.Core.{Device, Extension, SipCredential, Tenant}
   alias QPBX.Repo
 
   @window_days 7
+  @after_first_fetch 10 * 60
 
   @doc false
   # Inside the caller's transaction (the organization's scope): a MAC is shared only by the ports
@@ -127,6 +130,33 @@ defmodule QPBX.Core.Provisioned do
     Repo.update_all(from(d in Device, where: d.mac == ^mac and not is_nil(d.prov_until)),
       set: [prov_until: nil]
     )
+
+    :ok
+  end
+
+  @doc "A fetch without the password: the window ends #{10} minutes from now at the latest."
+  def fetched_open(%Device{mac: mac}) do
+    soon = DateTime.add(DateTime.utc_now(:second), @after_first_fetch)
+
+    Repo.update_all(from(d in Device, where: d.mac == ^mac and d.prov_until > ^soon),
+      set: [prov_until: soon]
+    )
+
+    :ok
+  end
+
+  @doc """
+  A Unify phone's first exchange: the window closes, and a device without a model takes the one
+  the phone named (WorkPoint answers only devices of a Unify model from then on).
+  """
+  def confirmed(%Device{mac: mac} = device, model) do
+    :ok = confirmed(device)
+
+    if is_binary(model) and model != "",
+      do:
+        Repo.update_all(from(d in Device, where: d.mac == ^mac and is_nil(d.model)),
+          set: [model: String.slice(model, 0, 80)]
+        )
 
     :ok
   end

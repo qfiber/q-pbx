@@ -38,7 +38,10 @@ arrives.
   sender is proven (`QPBX.Fax.MailCheck`: SPF or DKIM for From's domain; with DKIM alone, only for
   the addresses its signed To and Cc name, within five days of its Date) and is on a fax box's
   `allowed_senders` (the box naming the exact address wins, then the first by name that has the
-  domain), with one PDF or TIFF, or up to 20 images; at most 20 recipients, `message_mb` (10 MB; the sending server is told when it is more), and
+  domain). What that proves is the domain: SPF and DKIM vouch for the server that sent it, not for
+  the person, so an exact address on a shared domain (an ISP's, a hosting company's) is only as
+  safe as that provider's check of who sends as whom; inside a company's own domain, anyone that
+  domain lets send. Name exact addresses on domains the company runs. With one PDF or TIFF, or up to 20 images; at most 20 recipients, `message_mb` (10 MB; the sending server is told when it is more), and
   the company's faxes an hour per sender and per box (its call settings, 30 and 100 until
   changed; a message with more recipients than that is refused for good). Then `submit/4`, the report to the sender. The same message
   again (its sender and Message-ID, `message_key`) is not a second fax. A message that becomes no fax:
@@ -73,7 +76,9 @@ failed with FreeSWITCH's reason. A converter error fails the job (Oban retries; 
 logged half-way).
 
 **Mail check:** `priv/fax/mail_check.py` (Debian's `python3-dkim`, `python3-spf`,
-`python3-publicsuffix2`), run like the converters (`QPBX.Fax.Limited`). The package puts a copy at
+`python3-publicsuffix2`), run like the converters (`QPBX.Fax.Limited`, which passes none of the
+app's environment: a program parsing a stranger's mail never sees the master key, the database
+password or the Erlang cookie). Its answer may name only files in its own folder. The package puts a copy at
 `/usr/lib/qpbx/fax-mail-check`, the path that enters its AppArmor sandbox (`qpbx-mailcheck`: DNS,
 and of the app's files only that message). Its tests run in CI and by hand
 (`scripts/test/mail_check_test.py`); Elixir's tests use a fake (`config :qpbx, QPBX.Fax,

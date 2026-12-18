@@ -7,6 +7,37 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+### Security
+
+- Root's jobs (backups, upgrades) no longer follow links in the app's data folder when they
+  read or write its status files: a compromised app could have used them to overwrite or read root's
+  files. The portal's backup settings can no longer set anything but where backups go, and a
+  store's certificate authority must be certificates only.
+
+- A phone that fetched its settings without a password closes its first-fetch window 10 minutes
+  later, instead of leaving it open for 7 days. An unknown MAC gets the same answer as a known
+  one, one IPv6 network counts as one address for the provisioning limit, and WorkPoint answers
+  Unify phones only.
+
+- MCP: an agent's change never shows a PIN or a password and keeps its body only while it waits;
+  a change with fields the endpoint does not take is refused; the admin sees all of it; checking a
+  change needs a write key.
+
+- Listening to calls through the API (`POST /v1/calls/listen`) needs the `admin` scope.
+
+- The fax converters and the check of mailed faxes get none of the app's settings or secrets.
+
+- An archive of millions of empty files is refused by the FreePBX and FusionPBX imports instead
+  of exhausting the server's memory. The FusionPBX export script makes its archive readable by
+  root only from the start, and never writes over an existing file.
+
+### Fixed
+
+- `qpbx upgrade` now sees a release (`v0.2.0`) as newer than its betas (`v0.2.0-beta.1`).
+
+- `install.sh --yes` writes a generated backup password to `/root/qpbx-backup-password` instead
+  of the screen.
+
 ## [v0.2.0-beta.1] - 2026-12-19
 
 The first beta: Q-PBX runs real phone service in production and the features for version 1.0

@@ -65,7 +65,7 @@ defmodule QPBX.Fax.MailCheck.Script do
       File.write!(path, message)
 
       case Limited.run([script(), path, out, ip, helo, envelope], @memory, @seconds) do
-        {_, 0} -> out |> File.read!() |> Jason.decode!() |> result()
+        {_, 0} -> out |> File.read!() |> Jason.decode!() |> result(dir)
         {text, code} -> {:error, {:mail_check, code, String.slice(text, 0, 300)}}
       end
     after
@@ -78,10 +78,25 @@ defmodule QPBX.Fax.MailCheck.Script do
       Application.get_env(:qpbx, QPBX.Fax, [])[:mail_check_script] ||
         Application.app_dir(:qpbx, "priv/fax/mail_check.py")
 
-  defp result(%{"refused" => text}), do: {:error, {:refused, text}}
+  defp result(%{"refused" => text}, _dir), do: {:error, {:refused, text}}
 
   # sobelow_skip ["Traversal.FileModule"]
-  defp result(r) do
+  # Only files in its own folder: the checker parses a stranger's mail, so its answer is not
+  # trusted to name any other file.
+  defp result(r, dir) do
+    found = for %{"path" => p, "name" => n} <- r["files"], do: {n, p}
+
+    if Enum.all?(found, fn {_, p} -> ours?(p, dir) end),
+      do: read(r, for({n, p} <- found, do: {n, File.read!(p)})),
+      else: {:error, {:mail_check, 1, "named a file outside its folder"}}
+  end
+
+  defp ours?(path, dir) do
+    Path.dirname(Path.expand(path)) == Path.expand(dir) and
+      match?({:ok, %{type: :regular}}, File.lstat(path))
+  end
+
+  defp read(r, files) do
     {:ok,
      %{
        from: r["from"],
@@ -90,7 +105,7 @@ defmodule QPBX.Fax.MailCheck.Script do
        dkim_to: r["dkim_to"],
        temporary: r["temporary"],
        automatic: r["automatic"],
-       files: for(%{"path" => p, "name" => n} <- r["files"], do: {n, File.read!(p)}),
+       files: files,
        other: r["other"]
      }}
   end

@@ -65,7 +65,7 @@ defmodule QPBX.Web.ProvisioningController do
   def workpoint(conn, _params) do
     ip = conn.remote_ip |> :inet.ntoa() |> to_string()
 
-    with {:ok, _} <- RateLimit.hit({:prov_ip, ip}, per_ip()),
+    with {:ok, _} <- RateLimit.hit({:prov_ip, limit_key(conn.remote_ip)}, per_ip()),
          {:ok, body, conn} <- read_body(conn, length: Provisioning.workpoint_max_bytes()),
          {:ok, msg, mac} <- Provisioning.workpoint_message(body),
          {:ok, _} <- if(mac, do: RateLimit.hit({:prov_mac, mac}, @per_mac), else: {:ok, 0}) do
@@ -97,7 +97,7 @@ defmodule QPBX.Web.ProvisioningController do
     mac = String.downcase(mac)
     ip = conn.remote_ip |> :inet.ntoa() |> to_string()
 
-    with {:ok, _} <- RateLimit.hit({:prov_ip, ip}, per_ip()),
+    with {:ok, _} <- RateLimit.hit({:prov_ip, limit_key(conn.remote_ip)}, per_ip()),
          {:ok, _} <- RateLimit.hit({:prov_mac, mac}, @per_mac) do
       fun.(mac, ip)
     else
@@ -143,4 +143,8 @@ defmodule QPBX.Web.ProvisioningController do
   end
 
   defp per_ip, do: QPBX.Core.platform_limits().provisioning_requests_per_minute
+
+  # One IPv6 network (/64) counts as one address: its owner has billions of them.
+  defp limit_key({a, b, c, d, _, _, _, _}), do: {a, b, c, d}
+  defp limit_key(ip), do: ip
 end

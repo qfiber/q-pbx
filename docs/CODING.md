@@ -177,8 +177,8 @@ here in the same change.
 | An email's words (built-in, translated, reworded by an admin) | a kind in `Notify.EmailTemplates`, its text in `Notify.EmailTexts` |
 | Address public (outbound requests) | `Integrations.Address` |
 | Fax variables (T.38, ECM, station id) | `Telephony.FaxVars` |
-| A program reading files or mail from outside, in its own limited process | `Fax.Limited.run/3` |
-| A `.tar.gz` from another PBX read without unpacking (sizes checked, chosen files into memory) | `Migration.Archive.entries/1`, `read/2` |
+| A program reading files or mail from outside, in its own limited process | `Fax.Limited.run/3` (none of the app's environment, its secrets, reaches it) |
+| A `.tar.gz` from another PBX read without unpacking (sizes checked, chosen files into memory) | `Migration.Archive.entries/2`, `read/2` |
 | In call control: a tenant's extension (by id, number or device login), its logins, a DID | `Telephony.Cache.extension/3`, `logins/1`, `did/3`; never read the snapshot's `extensions` or the DID index directly |
 | Kamailio | `Edge.rpc/2`, `Edge.reload/1` |
 | An Oban queue whose jobs drive a media server (on the leader only) | `{Telephony.LeaderQueue, {queue, limit}}` in `Telephony.control_children/0` |
@@ -188,6 +188,7 @@ here in the same change.
 | Events | `QPBX.Events.publish/1`, `subscribe/1`; one versioned struct per event |
 | A nightly prune | an Oban cron worker whose `perform` calls the context's `prune/0` (`fax/prune.ex`) |
 | An email job | the `queue: :notify` worker pattern (`notify/voicemail_email.ex`) |
+| A file root's jobs write into the app's data folder for the app to read (status, results) | `/usr/local/sbin/qpbx-put-status DIR NAME < text` (follows no link the app's user could leave) |
 | Install one of our `.deb` packages (Ansible) | `import_role: qpbx_package` with `qpbx_package_deb` and `qpbx_package_notify` |
 
 **Tests** (`test/support/`): `DataCase` (`errors_on/1`), `ConnCase` (`signed_in/3` returns

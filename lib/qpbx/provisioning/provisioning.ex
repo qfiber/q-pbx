@@ -57,9 +57,10 @@ defmodule QPBX.Provisioning do
         }
 
   @doc """
-  The configuration for a fetch: `{:ok, file}`, `{:error, :not_found}` (no such MAC, or a device
-  whose SIP password was never kept) or `{:error, :unauthorized}` (no or a wrong fetch password
-  once the first-fetch window is closed).
+  The configuration for a fetch: `{:ok, file}`, or `{:error, :unauthorized}` (no or a wrong fetch
+  password once the first-fetch window is closed, and also no such MAC or a device whose SIP
+  password was never kept: a guessed MAC learns nothing from the answer); `{:error, :not_found}`
+  for Poly's shared directory, which names no phone.
   """
   @spec fetch(request()) :: {:ok, String.t()} | {:error, :not_found | :unauthorized}
   def fetch(%{mac: mac} = req) do
@@ -69,8 +70,10 @@ defmodule QPBX.Provisioning do
     result
   end
 
-  defp decide(nil, _req), do: {{:error, :not_found}, "unknown_mac"}
-  defp decide(%{password: nil}, _req), do: {{:error, :not_found}, "no_password"}
+  # Poly's shared directory file names no phone: a fixed name, not a guess.
+  defp decide(nil, %{mac: "000000000000"}), do: {{:error, :not_found}, "unknown_mac"}
+  defp decide(nil, _req), do: {{:error, :unauthorized}, "unknown_mac"}
+  defp decide(%{password: nil}, _req), do: {{:error, :unauthorized}, "no_password"}
 
   defp decide(d, req) do
     cond do
@@ -80,6 +83,7 @@ defmodule QPBX.Provisioning do
         {{:ok, render(d, req)}, "ok"}
 
       is_nil(req.password) and Core.provisioning_first_fetch?(d.device) ->
+        :ok = Core.provisioning_fetched_open(d.device)
         {{:ok, render(d, req)}, "first_fetch"}
 
       is_nil(req.password) ->
@@ -183,9 +187,13 @@ defmodule QPBX.Provisioning do
         log(d, req, "no_password")
         []
 
+      not unify?(d.device) ->
+        log(d, req, "not_unify")
+        []
+
       Core.provisioning_first_fetch?(d.device) ->
         # The phone sends nothing of its own later: the password goes out once.
-        :ok = Core.provisioning_confirmed(d.device)
+        :ok = Core.provisioning_confirmed(d.device, type)
         log(d, req, "first_fetch")
         Unify.settings(d, base_url, type, true)
 
@@ -194,6 +202,13 @@ defmodule QPBX.Provisioning do
         Unify.settings(d, base_url, type, false)
     end
   end
+
+  # WorkPoint has no password of its own: it answers Unify devices only, never another brand's
+  # MAC (whose account details it would give anyone); a device without a model in its window.
+  defp unify?(device),
+    do:
+      Unify.model?(device.model) or
+        (is_nil(device.model) and Core.provisioning_first_fetch?(device))
 
   @doc "The content type of a brand's files."
   @spec content_type(brand()) :: String.t()
@@ -223,20 +238,22 @@ defmodule QPBX.Provisioning do
   format `file` names (`phonebook.xml` Grandstream's, `yealink.xml` Yealink's, `cisco.xml`
   Cisco's, `snom.xml` Snom's): only with its own
   fetch password, which its configuration set (no first-fetch window); `{:ok, xml}`,
-  `{:error, :not_found}` (also any other file name) or `{:error, :unauthorized}`. Not logged:
-  phones fetch it on a timer.
+  `{:error, :not_found}` (any other file name) or `{:error, :unauthorized}` (also no such MAC).
+  Not logged: phones fetch it on a timer.
   """
   @spec phonebook(%{mac: String.t(), file: String.t(), password: String.t() | nil}) ::
           {:ok, String.t()} | {:error, :not_found | :unauthorized}
   def phonebook(%{mac: mac, file: file, password: password}) do
-    with format when not is_nil(format) <- @phonebooks[file],
+    with {:ok, format} <- Map.fetch(@phonebooks, file),
          %{password: pw, device: device, tenant: t} when is_binary(pw) <-
-           Core.provisioning_device(mac) do
-      if is_binary(password) and Plug.Crypto.secure_compare(password, device.prov_secret || ""),
-        do: {:ok, Phonebook.of_tenant(format, t)},
-        else: {:error, :unauthorized}
+           Core.provisioning_device(mac),
+         true <-
+           is_binary(password) and
+             Plug.Crypto.secure_compare(password, device.prov_secret || "") do
+      {:ok, Phonebook.of_tenant(format, t)}
     else
-      _ -> {:error, :not_found}
+      :error -> {:error, :not_found}
+      _ -> {:error, :unauthorized}
     end
   end
 

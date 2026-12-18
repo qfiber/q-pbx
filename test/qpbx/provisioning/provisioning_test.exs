@@ -56,6 +56,9 @@ defmodule QPBX.ProvisioningTest do
        %{dev: dev} do
     assert {:ok, xml} = Provisioning.fetch(req(%{}))
     assert xml =~ "<mac>000b82123456</mac>" and xml =~ "<P237>portal.example.test/prov</P237>"
+    # Fetched without the password: the window ends within minutes, not days.
+    left = DateTime.diff(Repo.reload!(dev).prov_until, DateTime.utc_now())
+    assert left > 0 and left <= 600
     d = Core.provisioning_device("000b82123456")
     # The account: its login and kept password, the organization's domain over TLS, voicemail.
     for {p, v} <- [
@@ -87,7 +90,7 @@ defmodule QPBX.ProvisioningTest do
   } do
     Repo.update!(Ecto.Changeset.change(dev, prov_until: ~U[2026-01-01 00:00:00Z]))
     assert {:error, :unauthorized} = Provisioning.fetch(req(%{}))
-    assert {:error, :not_found} = Provisioning.fetch(req(%{mac: "000b82999999"}))
+    assert {:error, :unauthorized} = Provisioning.fetch(req(%{mac: "000b82999999"}))
     assert results() == ~w(password_needed unknown_mac)
   end
 

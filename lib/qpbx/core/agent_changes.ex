@@ -38,7 +38,8 @@ defmodule QPBX.Core.AgentChanges do
       method: attrs.method,
       path: attrs.path,
       body: body,
-      summary: String.slice(attrs.summary, 0, 2000),
+      # Never cut below the body's own limit: the admin approves what runs, all of it.
+      summary: String.slice(attrs.summary, 0, @max_body + 2_000),
       expires_at: DateTime.add(at, @lifetime)
     }
   end
@@ -48,6 +49,23 @@ defmodule QPBX.Core.AgentChanges do
       announce(change, "proposed")
       {:ok, change}
     end
+  end
+
+  @doc """
+  Hourly: the body of every change no longer waiting (expired) is cleared; it may hold a PIN or
+  a password, and nothing runs it any more.
+  """
+  def prune do
+    now = DateTime.utc_now()
+
+    Repo.update_all(
+      from(c in AgentChange,
+        where: c.state == "pending" and c.expires_at < ^now and c.body != ^%{}
+      ),
+      set: [body: %{}]
+    )
+
+    :ok
   end
 
   @doc "Whether every agent change waits for approval in the company."
@@ -139,6 +157,7 @@ defmodule QPBX.Core.AgentChanges do
 
       %AgentChange{} = c ->
         now = DateTime.utc_now() |> DateTime.truncate(:second)
+        body = kept_body(c, state)
 
         {n, rows} =
           Scope.run(scope, fn ->
@@ -150,6 +169,7 @@ defmodule QPBX.Core.AgentChanges do
                 select: x
               ),
               set: [
+                body: body,
                 state: state,
                 decided_by_id: admin.id,
                 decided_by_name: admin.name,
@@ -166,10 +186,15 @@ defmodule QPBX.Core.AgentChanges do
     end
   end
 
+  # The body (it may hold a PIN or a password) is kept only while the change waits.
+  # A rejected change never runs: its body goes at once; an approved one keeps it to run.
+  defp kept_body(_change, "rejected"), do: %{}
+  defp kept_body(change, _state), do: change.body
+
   defp finish(scope, change, state, result) do
     {:ok, change} =
       Scope.run(scope, fn ->
-        change |> Ecto.Changeset.change(state: state, result: result) |> Repo.update()
+        change |> Ecto.Changeset.change(state: state, result: result, body: %{}) |> Repo.update()
       end)
 
     change

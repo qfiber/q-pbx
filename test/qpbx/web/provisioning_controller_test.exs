@@ -56,12 +56,12 @@ defmodule QPBX.Web.ProvisioningControllerTest do
     assert get(build_conn(), "/prov/SP2503.cfg").status == 404
   end
 
-  test "other file names and unknown MACs: 404; too many fetches for one MAC: 429", %{
+  test "other file names: 404; an unknown MAC 401 as a known one; too many for one MAC: 429", %{
     conn: conn,
     mac: mac
   } do
     assert get(conn, "/prov/cfg.xml").status == 404
-    assert get(build_conn(), "/prov/cfg000b82ffffff.xml").status == 404
+    assert get(build_conn(), "/prov/cfg000b82ffffff.xml").status == 401
 
     statuses = for _ <- 1..7, do: get(build_conn(), "/prov/cfg#{mac}.xml").status
     assert List.last(statuses) == 429
@@ -77,7 +77,24 @@ defmodule QPBX.Web.ProvisioningControllerTest do
       for n <- 11..21,
           do: get(%{build_conn() | remote_ip: ip}, "/prov/cfg000b82ffff#{n}.xml").status
 
-    assert Enum.take(statuses, 10) |> Enum.uniq() == [404]
+    assert Enum.take(statuses, 10) |> Enum.uniq() == [401]
+    assert List.last(statuses) == 429
+  end
+
+  test "an IPv6 network (/64) counts as one address" do
+    {:ok, _} =
+      QPBX.Core.update_platform_limits(%{provisioning_requests_per_minute: 10}, @actor)
+
+    net = :rand.uniform(65_000)
+
+    statuses =
+      for n <- 11..21,
+          do:
+            get(
+              %{build_conn() | remote_ip: {0x2001, 0xDB8, net, 1, 0, 0, 0, n}},
+              "/prov/cfg000b82ffff#{n}.xml"
+            ).status
+
     assert List.last(statuses) == 429
   end
 
@@ -109,7 +126,7 @@ defmodule QPBX.Web.ProvisioningControllerTest do
     assert c.resp_body =~ "<phonenumber>0501234567</phonenumber>"
     assert c.resp_body =~ "<FirstName>Desk</FirstName><Phone type=\"Work\"><phonenumber>101<"
 
-    assert get(build_conn(), "/prov/pb/000b82ffffff/phonebook.xml").status == 404
+    assert get(build_conn(), "/prov/pb/000b82ffffff/phonebook.xml").status == 401
     assert get(build_conn(), "/prov/pb/nope/phonebook.xml").status == 404
   end
 end

@@ -156,7 +156,10 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `get_agent_change/2`, `pending_agent_changes/1`, `approve_agent_change/4` (claims it in one
   statement, so only one approval runs it, then calls the given function with it: `{:ok,
   reply}` applied, `{:error, reply}` failed; audited as the admin), `reject_agent_change/3`;
-  pending past a day: expired (`AgentChange.state/1`). `agent_changes_approval?/1` and
+  pending past a day: expired (`AgentChange.state/1`). The body (it may hold a PIN or a password)
+  is kept only while the change waits: cleared when it is decided, and hourly for expired ones
+  (`prune_agent_changes/0`, `AgentChanges.Prune`); the summary never shows `pin`, `password` or
+  `secret` values and is never cut shorter than the body may be. `agent_changes_approval?/1` and
   `set_agent_changes_approval/3`: the tenant's `agent_changes_approval` (every agent change
   waits, off by default). `Scope.for_account/1` takes a
   key (its tenant, or the platform). Idempotency (`QPBX.Core.Idempotency`, table
@@ -213,7 +216,10 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   or `*` feature code it watches and dials, a label), audited (`device.keys`); `keys_managed` marks that Q-PBX sets them. For
   `QPBX.Provisioning`: `provisioning_device/1` (by MAC, with what the config needs; `ports`: an
   adapter's ports by number),
-  `provisioning_confirmed/1` (closes the window), `provisioning_first_fetch?/1`.
+  `provisioning_confirmed/1` (closes the window), `provisioning_confirmed/2` (a Unify phone's
+  first exchange: closes it, and a device without a model takes the phone's),
+  `provisioning_fetched_open/1` (a fetch without the password: the window ends 10 minutes later at
+  the latest), `provisioning_first_fetch?/1`.
 - Trunks (platform scope: shared carriers; tenant scope: its own): `list_trunks/1`,
   `trunk_choices/1` (own and platform trunks for a tenant's routes), `get_trunk!/2`,
   `change_trunk/2`, `create_trunk/3`, `update_trunk/4`, `delete_trunk/3`,

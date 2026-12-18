@@ -49,6 +49,10 @@ defmodule QPBX.Web.Platform.WelcomeLive do
   def handle_event("accept", _, socket),
     do: {:noreply, put_flash(socket, :error, gettext("Tick the box to accept the terms."))}
 
+  # Nothing else before the terms: the page shows only them, and its events are refused too.
+  def handle_event(_event, _params, %{assigns: %{accepted: false}} = socket),
+    do: {:noreply, push_patch(socket, to: ~p"/platform/welcome")}
+
   def handle_event("finish", _, socket) do
     {:ok, _} = Core.finish_welcome(socket.assigns.current_account)
     {:noreply, push_navigate(socket, to: ~p"/platform")}

@@ -158,6 +158,26 @@ defmodule QPBX.Provisioning.UnifyTest do
     assert post_wpi(message("start-up", []) |> String.replace("D5AF", "<x>")).status == 400
   end
 
+  test "another brand's MAC gets nothing; a device without a model takes the phone's", %{
+    scope: scope,
+    dev: dev
+  } do
+    ext = Core.get_extension!(scope, dev.extension_id)
+    yealink = %{label: "y", kind: "desk_phone", mac: "80:5E:C0:11:22:33", model: "T46U"}
+    {:ok, _, _} = Core.add_device(scope, ext, yealink, @actor)
+    asked = [{"mac-addr", "80:5e:c0:11:22:33"}, {"device-type", "OpenStage 60"}]
+    reply = ~s( action="ReadAllItems" status="accepted")
+    assert action(post_wpi(message("reply-to", asked, reply)).resp_body) == "CleanUp"
+
+    blank = %{label: "b", kind: "desk_phone", mac: "00:01:E3:65:43:21"}
+    {:ok, plain, _} = Core.add_device(scope, ext, blank, @actor)
+    asked = [{"mac-addr", "00:01:e3:65:43:21"}, {"device-type", "OpenStage 40"}]
+    assert action(post_wpi(message("reply-to", asked, reply)).resp_body) == "WriteItems"
+    assert Repo.reload!(plain).model == "OpenStage 40"
+    # Later exchanges (no password of its own) still get its settings.
+    assert action(post_wpi(message("reply-to", asked, reply)).resp_body) == "WriteItems"
+  end
+
   test "parse: items by name, indexed ones by name and index, escapes undone" do
     body =
       message(

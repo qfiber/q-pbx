@@ -105,7 +105,8 @@ to do; a "no answer" checked against the bans; `GET /v1/extensions/:id/registrat
 call history's "Only calls with a problem" filter (`problems=1` in the API and the CSV),
 Live calls: `/app/live-calls` (`Tenant.LiveCallsLive`, tenant admins: hang up, transfer, and
 Listen, Whisper and Join on an answered call for an admin with an extension: their own phone
-rings, `LiveCallsParts.listen_buttons/1` and `listen/4`, `POST /v1/calls/listen`, #51; the
+rings, `LiveCallsParts.listen_buttons/1` and `listen/4`, `POST /v1/calls/listen` (the `admin`
+scope: hearing calls unnoticed is a company admin's, not a click-to-call integration's), #51; the
 same on a queue's live page for an agent on a call, `AgentStatus`) and
 `/platform/calls` (`Platform.CallsLive`: every company's, hang up, open a call by its id), one
 table in `LiveCallsParts` refreshed every 2 seconds; the API's `GET /v1/calls/live` and
@@ -262,7 +263,9 @@ parameters, the endpoint's body, `reason`; a PATCH requires nothing). Everyday o
 once (a number's destination, an IVR, a time condition and its override, a holiday, a ring
 group, an extension, a mailbox; place, transfer and hang up calls); dial rules and groups,
 incoming rules and recording rules are stored as a proposal (`Core.propose_agent_change/3`)
-and the agent gets `waiting_for_approval` and a `check_change` tool; with the company's
+and the agent gets `waiting_for_approval` and a `check_change` tool (a `write` key's); a body
+with a field the endpoint does not take is refused (it would be shown to the admin, never run);
+with the company's
 switch on, every change waits. `/app/agent-changes` (`Tenant.AgentChangesLive`, nav
 Integrations): approve (`Writes.apply_change/3` runs the stored request with the key, if it
 still works, named "MCP: <tool>, approved by <admin>") or reject; the switch. Not in the API
