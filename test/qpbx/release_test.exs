@@ -121,4 +121,14 @@ defmodule QPBX.ReleaseTest do
     assert first.("355", "Europe/Tirane") == ""
     assert QPBX.Core.number_rule(platform).country_code == "44"
   end
+
+  test "an import into a tenant that does not exist says so and returns an error" do
+    out =
+      ExUnit.CaptureIO.capture_io(:stderr, fn ->
+        assert {:error, :no_tenant} = QPBX.Release.freepbx_import("no-such", "/nowhere.tar.gz")
+        assert {:error, :no_tenant} = QPBX.Release.fusionpbx_import("no-such", "/nowhere.tar.gz")
+      end)
+
+    assert out =~ "no tenant no-such"
+  end
 end

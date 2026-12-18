@@ -101,10 +101,15 @@ defmodule QPBX.Integrations.Webhooks do
   ## Deliveries
 
   @doc "An endpoint's deliveries, newest first; `before: {inserted_at, id}` pages on."
-  def deliveries(%Scope{kind: :tenant} = scope, %Endpoint{id: eid}, limit \\ 50, before \\ nil) do
+  def deliveries(
+        %Scope{kind: :tenant, tenant_id: tid} = scope,
+        %Endpoint{id: eid},
+        limit \\ 50,
+        before \\ nil
+      ) do
     q =
       from d in Delivery,
-        where: d.endpoint_id == ^eid,
+        where: d.endpoint_id == ^eid and d.tenant_id == ^tid,
         order_by: [desc: d.inserted_at, desc: d.id],
         limit: ^limit
 

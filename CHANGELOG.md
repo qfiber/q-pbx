@@ -22,6 +22,9 @@ wait under Unreleased until the next release takes them.
 - The install guide: the installer no longer prints a new setup link when run again (the command
   that does is named), and a section for the common problems after a fresh install.
 
+- The FreePBX and FusionPBX import commands now return an error for a company that does not
+  exist, instead of reporting success.
+
 - A fax refused for the plan's monthly pages no longer leaves its converted file in the
   temporary folder. Wake-up calls show the company's main number, never a backup number.
 

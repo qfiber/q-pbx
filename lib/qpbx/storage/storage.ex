@@ -71,11 +71,12 @@ defmodule QPBX.Storage do
          <<@magic, len::16, wrapped::binary-size(len), iv::binary-12, tag::binary-16,
            cipher::binary>>
        ) do
-    data_key = Vault.decrypt!(wrapped)
-
-    case :crypto.crypto_one_time_aead(:aes_256_gcm, data_key, iv, cipher, @magic, tag, false) do
-      :error -> {:error, :corrupt}
-      plain -> {:ok, plain}
+    with {:ok, data_key} <- Vault.decrypt(wrapped),
+         plain when is_binary(plain) <-
+           :crypto.crypto_one_time_aead(:aes_256_gcm, data_key, iv, cipher, @magic, tag, false) do
+      {:ok, plain}
+    else
+      _ -> {:error, :corrupt}
     end
   end
 

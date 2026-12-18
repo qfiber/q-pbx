@@ -13,7 +13,12 @@ defmodule QPBX.StorageTest do
     <<head::binary-100, b, rest::binary>> = on_disk
     path = Path.join(Application.fetch_env!(:qpbx, Storage)[:root], key)
     File.write!(path, <<head::binary, Bitwise.bxor(b, 1), rest::binary>>)
-    assert {:error, _} = Storage.get(key)
+    assert {:error, :corrupt} = Storage.get(key)
+
+    # Damage to the wrapped data key (right after the header) is refused the same way.
+    <<head::binary-10, b, rest::binary>> = on_disk
+    File.write!(path, <<head::binary, Bitwise.bxor(b, 1), rest::binary>>)
+    assert {:error, :corrupt} = Storage.get(key)
 
     assert :ok = Storage.delete(key)
     assert {:error, :enoent} = Storage.get(key)

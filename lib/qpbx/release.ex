@@ -374,8 +374,14 @@ defmodule QPBX.Release do
   'QPBX.Release.freepbx_import("acme", "/var/lib/qpbx/import/backup.tar.gz")'`, then again with
   `, true`. The file must be readable by the app's user.
   """
-  def freepbx_import(slug, path, apply \\ false, only \\ nil),
-    do: import_into(slug, &run_import(&1, path, apply, only), apply)
+  def freepbx_import(slug, path, apply \\ false, only \\ nil) do
+    run = fn
+      scope when apply -> QPBX.Migration.freepbx_import(scope, path, @actor, only)
+      scope -> QPBX.Migration.freepbx_dry_run(scope, path, only)
+    end
+
+    import_into(slug, run, apply)
+  end
 
   @doc """
   The same for a FusionPBX export of one domain (`priv/migration/fusionpbx-export.sh`):
@@ -390,22 +396,23 @@ defmodule QPBX.Release do
     import_into(slug, run, apply)
   end
 
+  # Run through `qpbx rpc` inside the running app: an error is returned (rpc prints it), never
+  # `fail/1`, whose halt would stop the app.
   defp import_into(slug, run, apply) do
     case Enum.find(QPBX.Core.list_tenants(), &(&1.slug == slug)) do
-      nil -> IO.puts("No tenant #{slug}.")
-      t -> print_import(slug, run.(%QPBX.Core.Scope{kind: :tenant, tenant_id: t.id}), apply)
-    end
+      nil ->
+        IO.puts(:stderr, "error: no tenant #{slug}")
+        {:error, :no_tenant}
 
-    :ok
+      t ->
+        print_import(slug, run.(%QPBX.Core.Scope{kind: :tenant, tenant_id: t.id}), apply)
+    end
   end
 
-  defp run_import(scope, path, true, only),
-    do: QPBX.Migration.freepbx_import(scope, path, @actor, only)
-
-  defp run_import(scope, path, _, only), do: QPBX.Migration.freepbx_dry_run(scope, path, only)
-
-  defp print_import(_slug, {:error, reason}, _apply),
-    do: IO.puts("Not a backup or export this importer can read: #{inspect(reason)}")
+  defp print_import(_slug, {:error, reason}, _apply) do
+    IO.puts(:stderr, "error: not a backup or export this importer can read: #{inspect(reason)}")
+    {:error, reason}
+  end
 
   defp print_import(slug, {:ok, %{items: items}}, apply) do
     IO.puts(
@@ -416,5 +423,7 @@ defmodule QPBX.Release do
       IO.puts("  #{i.status}  #{i.kind}  #{i.name}")
       Enum.each(i.notes, &IO.puts("      " <> &1))
     end
+
+    :ok
   end
 end
