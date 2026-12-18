@@ -4,6 +4,7 @@ defmodule QPBX.Web.Health.Checks do
   `:error` or `:not_configured`, and must finish quickly (the runner also enforces a timeout).
   """
   alias QPBX.Web.EmergencyWarnings
+  alias QPBX.Web.Health.TenantCertificate
   import Ecto.Query
 
   @doc "PostgreSQL answers a trivial query."
@@ -140,10 +141,13 @@ defmodule QPBX.Web.Health.Checks do
   defp tenant_certs(nil, _warn), do: []
 
   defp tenant_certs(dir, warn) do
-    domains =
+    {domains, others} =
       case File.ls(dir) do
-        {:ok, names} -> Enum.filter(names, &File.regular?(Path.join([dir, &1, "fullchain.pem"])))
-        _ -> []
+        {:ok, names} ->
+          Enum.split_with(names, &File.regular?(Path.join([dir, &1, "fullchain.pem"])))
+
+        _ ->
+          {[], []}
       end
 
     {ok, bad} =
@@ -156,7 +160,16 @@ defmodule QPBX.Web.Health.Checks do
         do: [],
         else: [{:ok, "#{length(ok)} of #{length(domains)} tenant certificates fine"}]
 
-    summary ++ Enum.map(bad, fn {d, {status, detail}} -> {status, "#{d}: #{detail}"} end)
+    summary ++
+      Enum.map(bad, fn {d, {status, detail}} -> {status, "#{d}: #{detail}"} end) ++
+      not_issued(others, dir)
+  end
+
+  defp not_issued(names, dir) do
+    for d <- names,
+        {kind, text} <- [TenantCertificate.state(d, dir)],
+        kind in [:waiting, :failed],
+        do: {:warning, "#{d}: no certificate yet, #{text}"}
   end
 
   # sobelow_skip ["Traversal.FileModule"]

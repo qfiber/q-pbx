@@ -7,6 +7,7 @@ defmodule QPBX.Web.Platform.TenantLive do
   use QPBX.Web, :live_view
   alias QPBX.Core
   alias QPBX.Core.{Plan, User}
+  alias QPBX.Web.Health.TenantCertificate
   alias QPBX.Web.PlanFields
   alias QPBX.Web.Platform.PlansLive
 
@@ -32,6 +33,7 @@ defmodule QPBX.Web.Platform.TenantLive do
     assign(socket,
       page_title: tenant.name,
       tenant: tenant,
+      certificate: TenantCertificate.state(tenant.sip_domain),
       classes: Core.list_destination_classes(),
       form: tenant_form(Core.change_tenant(tenant)),
       users: Core.list_users(%Core.Scope{kind: :platform}, tenant)
@@ -192,6 +194,27 @@ defmodule QPBX.Web.Platform.TenantLive do
           </.link>
         </div>
       </header>
+
+      <p
+        :if={match?({:waiting, _}, @certificate)}
+        id="certificate-waiting"
+        class="alert alert-warning mb-4"
+      >
+        {gettext(
+          "No certificate yet: %{reason}. Point the name at this server in DNS; it is checked every 5 minutes and the certificate is issued once it points here.",
+          reason: elem(@certificate, 1)
+        )}
+      </p>
+      <p
+        :if={match?({:failed, _}, @certificate)}
+        id="certificate-failed"
+        class="alert alert-warning mb-4"
+      >
+        {gettext(
+          "Let's Encrypt refused this organization's certificate (%{reason}). It is tried again within the hour.",
+          reason: elem(@certificate, 1)
+        )}
+      </p>
 
       <.setup_link link={@setup_link} />
 

@@ -2162,6 +2162,12 @@ Kamailio gets its real config.
   that need a restart:", then what the restart puts in use one per line, then the advice in its own
   paragraph. An alert's message may now hold line breaks (a plain string among its sentences in
   `Notify.AlertText`); the portal's notifications keep them.
+- Organization certificates wait for DNS (2026-12-18): `qpbx-acme-tenants` asks Let's Encrypt
+  only once a name resolves to the portal's address (or the server's, behind NAT); until then
+  `<domain>/waiting` says why, shown on the organization's platform page and in Server health
+  (`QPBX.Web.Health.TenantCertificate`); a refusal (`failed`) waits an hour, so a missing record
+  no longer spends Let's Encrypt's 5 failed validations an hour per name. Test:
+  `scripts/test/acme_tenants_test.py`.
 - Install guide checked against the installer (2026-12-18): it no longer claimed a rerun prints a
   new setup link; a Common problems section (installer stops, certificates, phones, audio, email,
   the welcome page); `QPBX.Release.reset_two_factor/1` (the only admin who lost the authenticator

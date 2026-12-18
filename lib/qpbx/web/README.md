@@ -11,7 +11,10 @@ running endpoint).
 **Health:** `QPBX.Web.Health` (exported; started by `QPBX.Application`): `current/0`, `run/1`,
 `put/1`, `overall/1`. Routes `/health` and `/health/details`. Config `:qpbx, QPBX.Web.Health`
 (`interval`, and per-check keyword lists `disk`, `certificate` (`path`, and `tenants_dir`: every
-tenant certificate is checked too, and one near expiry, i.e. a failing renewal, is named),
+tenant certificate is checked too, and one near expiry, i.e. a failing renewal, is named; so is a
+name still waiting for its DNS record or refused by Let's Encrypt, from the status files of
+`qpbx-acme-tenants`, read by `Health.TenantCertificate.state/2`, which the organization's platform
+page also shows),
 `freeswitch`, `kamailio`, `nginx` (`address`: a TCP connect to 443), `oban_backlog`, `backups`: `status_dir` with the backup jobs' `db.json` and `files.json`, error
 when a run failed or none ran, warning when the last success is over 26 h old); a check with no
 config reports `not_configured` and does not count. `firewall` takes no config: the last

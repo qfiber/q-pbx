@@ -80,8 +80,9 @@ setup link.
 
 Certificate modes: `wildcard` (Let's Encrypt over DNS, covers every organization's domain; needs your
 DNS provider's acme.sh plugin and token), `per_host` (Let's Encrypt over HTTP: one
-certificate for the portal and SIP names, and one for each organization within minutes of adding
-it; no DNS token) or `selfsigned` (for a test server only; phones and browsers will warn).
+certificate for the portal and SIP names, and one for each organization once its name points at
+the server: checked every 5 minutes, and until then the organization's page says what to point
+where; no DNS token) or `selfsigned` (for a test server only; phones and browsers will warn).
 
 The answers are kept in `/etc/qpbx-install/answers.env` (readable by root only). If the
 installer stops, fix the cause and run it again: it asks nothing it already knows, and running

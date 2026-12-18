@@ -1,0 +1,93 @@
+"""Tests for the tenant certificate script (ansible/roles/certificates/templates/qpbx-acme-tenants.j2):
+Let's Encrypt is asked only when a domain resolves to the portal's address or this server's.
+Runs the rendered script with stand-ins for getent, ip and acme.sh. python3 scripts/test/acme_tenants_test.py"""
+import os
+import pathlib
+import subprocess
+import tempfile
+import time
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+TEMPLATE = ROOT / "ansible/roles/certificates/templates/qpbx-acme-tenants.j2"
+
+# DNS: name -> address; this server's own address is private (behind NAT), the portal's public.
+DNS = {"portal.pbx.test": "198.51.100.7", "good.pbx.test": "198.51.100.7", "local.pbx.test": "10.0.0.5",
+       "wrong.pbx.test": "203.0.113.9", "refused.pbx.test": "198.51.100.7"}
+
+
+class AcmeTenants(unittest.TestCase):
+    def setUp(self):
+        self.tmp = pathlib.Path(tempfile.mkdtemp())
+        self.tls, self.bin = self.tmp / "tls", self.tmp / "bin"
+        (self.tls / "tenants").mkdir(parents=True)
+        self.bin.mkdir()
+        self.calls = self.tmp / "calls"
+        self.calls.touch()
+        lines = "\n".join(f"  {n}) echo '{a}   STREAM {n}' ;;" for n, a in DNS.items())
+        self.stub("getent", f'case $2 in\n{lines}\n  *) exit 2 ;;\nesac')
+        self.stub("ip", "echo '2: eth0    inet 10.0.0.5/24 brd 10.0.0.255 scope global eth0'")
+        self.stub("qpbx-acme", f"""echo "$*" >> {self.calls}
+case "$*" in
+  *--issue*refused.pbx.test*) echo '[x] Error, verify failed: 403 unauthorized'; exit 1 ;;
+  *--install-cert*) while [ $# -gt 0 ]; do [ "$1" = --fullchain-file ] && echo cert > "$2"; shift; done ;;
+esac""")
+        script = TEMPLATE.read_text()
+        for var, value in {"ansible_managed": "test", "qpbx_portal_host": "portal.pbx.test",
+                           "qpbx_tls_dir": str(self.tls), "certificates_webroot": "/srv/acme"}.items():
+            script = script.replace("{{ %s }}" % var, value)
+        self.script = self.tmp / "qpbx-acme-tenants"
+        self.script.write_text(script.replace("/usr/local/sbin/qpbx-acme", str(self.bin / "qpbx-acme")))
+
+    def stub(self, name, body):
+        p = self.bin / name
+        p.write_text("#!/bin/sh\n" + body + "\n")
+        p.chmod(0o755)
+
+    def run_for(self, *domains):
+        listing = self.tmp / "domains"
+        listing.write_text("".join(d + "\n" for d in domains))
+        env = {**os.environ, "PATH": f"{self.bin}:{os.environ['PATH']}"}
+        subprocess.run(["sh", str(self.script), str(listing)], env=env, check=True, capture_output=True)
+
+    def path(self, domain, name):
+        return self.tls / "tenants" / domain / name
+
+    def issues(self, domain):
+        return [c for c in self.calls.read_text().splitlines() if "--issue" in c and domain in c]
+
+    def test_no_record_waits_without_asking(self):
+        self.run_for("missing.pbx.test")
+        self.assertIn("no DNS record for missing.pbx.test; point it at 198.51.100.7",
+                      self.path("missing.pbx.test", "waiting").read_text())
+        self.assertEqual(self.issues("missing"), [])
+
+    def test_elsewhere_waits_without_asking(self):
+        self.run_for("wrong.pbx.test")
+        self.assertIn("points at 203.0.113.9, not at this server (198.51.100.7)",
+                      self.path("wrong.pbx.test", "waiting").read_text())
+        self.assertEqual(self.issues("wrong"), [])
+
+    def test_pointing_here_is_issued_and_the_wait_cleared(self):
+        self.path("good.pbx.test", "").mkdir()
+        self.path("good.pbx.test", "waiting").write_text("old")
+        self.run_for("good.pbx.test", "local.pbx.test")
+        for d in ("good.pbx.test", "local.pbx.test"):
+            self.assertTrue(self.path(d, "fullchain.pem").exists(), d)
+            self.assertFalse(self.path(d, "waiting").exists(), d)
+        self.run_for("good.pbx.test")
+        self.assertEqual(len(self.issues("good")), 1)
+
+    def test_refused_is_written_and_not_retried_within_the_hour(self):
+        self.run_for("refused.pbx.test")
+        self.assertIn("403 unauthorized", self.path("refused.pbx.test", "failed").read_text())
+        self.run_for("refused.pbx.test")
+        self.assertEqual(len(self.issues("refused")), 1)
+        old = time.time() - 61 * 60
+        os.utime(self.path("refused.pbx.test", "failed"), (old, old))
+        self.run_for("refused.pbx.test")
+        self.assertEqual(len(self.issues("refused")), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

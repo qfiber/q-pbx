@@ -3,23 +3,47 @@
 # Issues a certificate for every tenant SIP domain listed in $1 that does not have one yet
 # (HTTP-01). Runs as qpbx-acme. Certificates land in {{ qpbx_tls_dir }}/tenants/<domain>/;
 # Kamailio uses them by SNI (phase 2).
+# Let's Encrypt is asked only once the domain resolves to the portal's address (or this server's):
+# until then <domain>/waiting says why, for the portal, and the timer looks again in 5 minutes.
+# A refusal is written to <domain>/failed and not tried again for an hour (Let's Encrypt allows 5
+# failed validations per name an hour).
 set -eu
 umask 027
+PORTAL={{ qpbx_portal_host }}
+addrs() { getent ahostsv4 "$1" | awk '{print $1}' | sort -u; }
+here=$( { addrs "$PORTAL"; ip -o -4 addr show scope global | awk '{sub("/.*", "", $4); print $4}'; } | sort -u)
+target=$(addrs "$PORTAL" | head -1)
+: "${target:=$(echo "$here" | head -1)}"
 while read -r domain; do
   case $domain in *[!a-z0-9.-]*|'') continue ;; esac
   dir={{ qpbx_tls_dir }}/tenants/$domain
   [ -s "$dir/fullchain.pem" ] && continue
   mkdir -p "$dir"
+  [ -n "$(find "$dir/failed" -mmin -60 2>/dev/null)" ] && continue
+  found=$(addrs "$domain")
+  if [ -z "$found" ]; then
+    echo "no DNS record for $domain; point it at $target" > "$dir/waiting"
+    continue
+  fi
+  if ! echo "$found" | grep -qxF "$here"; then
+    echo "$domain points at $(echo "$found" | paste -sd ' '), not at this server ($target)" > "$dir/waiting"
+    continue
+  fi
+  rm -f "$dir/waiting"
   # Exit code 2 means "already issued, not due": install that certificate too.
   rc=0
-  /usr/local/sbin/qpbx-acme --issue -w {{ certificates_webroot }} -d "$domain" --keylength ec-256 || rc=$?
+  out=$(/usr/local/sbin/qpbx-acme --issue -w {{ certificates_webroot }} -d "$domain" --keylength ec-256 2>&1) || rc=$?
   if [ "$rc" -eq 0 ] || [ "$rc" -eq 2 ]; then
+    rm -f "$dir/failed"
     /usr/local/sbin/qpbx-acme --install-cert -d "$domain" --ecc --fullchain-file "$dir/fullchain.pem" \
       --key-file "$dir/privkey.pem" \
       --reloadcmd "touch {{ qpbx_tls_dir }}/tenants/.updated"  || echo "installing $domain failed; will retry" >&2
     # acme.sh writes keys 0600; Kamailio reads them through the qpbx-tls group.
     chmod 0640 "$dir"/*.pem 2>/dev/null || true
   else
-    echo "certificate for $domain failed; will retry" >&2
+    echo "$out" >&2
+    echo "$out" | grep -i 'error' | tail -1 > "$dir/failed"
+    [ -s "$dir/failed" ] || echo "Let's Encrypt refused the certificate" > "$dir/failed"
+    echo "certificate for $domain failed; next try in an hour" >&2
   fi
 done < "$1"

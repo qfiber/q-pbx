@@ -13,6 +13,10 @@ wait under Unreleased until the next release takes them.
   admin who lost the authenticator app, and `QPBX.Release.unblock_sign_in("<address>")` to lift a
   sign-in block at once (both audited).
 
+- An organization's certificate is asked of Let's Encrypt only once its name points at the server
+  in DNS. Until then its page in the portal, and Server health, say what to point where; the
+  server checks every 5 minutes. A refused certificate is tried again after an hour.
+
 ### Fixed
 
 - The install guide: the installer no longer prints a new setup link when run again (the command
