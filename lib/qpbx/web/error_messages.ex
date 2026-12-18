@@ -41,6 +41,7 @@ defmodule QPBX.Web.ErrorMessages do
       dgettext_noop("errors", "unknown limit %{name}"),
       dgettext_noop("errors", "%{name} must be a non-negative integer or null"),
       dgettext_noop("errors", "a host name or an address"),
+      dgettext_noop("errors", "a PEM certificate"),
       dgettext_noop("errors", "a host name or an IPv4 address"),
       dgettext_noop("errors", "must be a host name with TLS"),
       dgettext_noop("errors", "cannot contain %{characters}"),

@@ -96,3 +96,10 @@
       ansible.builtin.include_role:
         name: backup
       when: qpbx_backup_enabled and not qpbx_restore_test and qpbx_backup_here
+
+    # Off, on a server of its own: what the portal needs to switch them on.
+    - name: Backups set up from the portal
+      ansible.builtin.include_role:
+        name: backup
+        tasks_from: portal
+      when: not qpbx_backup_enabled and not qpbx_restore_test and not qpbx_data_cluster

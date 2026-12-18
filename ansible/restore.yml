@@ -57,7 +57,9 @@
     - name: Repository access
       ansible.builtin.include_role:
         name: backup
-        tasks_from: client
+        tasks_from: restore_access
+      vars:
+        qpbx_backup_before_restore: true
 
     # The latest snapshot, or for a point in time the newest one taken at or before it (the
     # files then match the database).
@@ -83,7 +85,9 @@
     - name: The pgBackRest settings (with the restored cipher)
       ansible.builtin.include_role:
         name: backup
-        tasks_from: pgbackrest
+        tasks_from: settings
+      vars:
+        qpbx_backup_write_only: true
 
     - name: Database stopped
       ansible.builtin.systemd:

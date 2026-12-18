@@ -55,6 +55,72 @@ defmodule QPBX.Web.Health.Backups do
 
   def request(_dir, _kind, _actor), do: {:error, :unknown_kind}
 
+  @doc """
+  Turning backups on from the portal: saves the settings (`QPBX.Core.save_backup_settings/2`)
+  and leaves `backup-setup/request` for the root job (`qpbx-backup-setup.path`), which reads them
+  through the release and applies them. Refused once backups are on.
+  """
+  @spec turn_on(map(), term()) ::
+          {:ok, term()} | {:error, :not_configured | :already_on | Ecto.Changeset.t()}
+  # sobelow_skip ["Traversal.FileModule"]
+  # The folder comes from the operator's configuration; the name is fixed.
+  def turn_on(attrs, actor) do
+    with {:ok, dir} <- setup_dir(),
+         :off <- if(setup(status_dir()), do: {:error, :already_on}, else: :off),
+         {:ok, saved} <- QPBX.Core.save_backup_settings(attrs, actor) do
+      File.rm(Path.join(dir, "result.json"))
+      :ok = File.write(Path.join(dir, "request"), "")
+      {:ok, saved}
+    end
+  end
+
+  @doc """
+  Where turning backups on stands: `:on`, `:applying`, `{:failed, detail}` or `:off`
+  (`:unavailable` on a server that cannot run them); and the server's SSH key for an SFTP target.
+  """
+  @spec setup_state() :: %{state: term(), ssh_key: String.t() | nil}
+  def setup_state do
+    case setup_dir() do
+      {:ok, dir} ->
+        %{
+          state: state(dir),
+          ssh_key: dir |> read("ssh-key.pub") |> then(&(&1 && String.trim(&1)))
+        }
+
+      _ ->
+        %{state: :unavailable, ssh_key: nil}
+    end
+  end
+
+  defp state(dir) do
+    cond do
+      setup(status_dir()) -> :on
+      File.exists?(Path.join(dir, "request")) -> :applying
+      true -> result(read(dir, "result.json"))
+    end
+  end
+
+  defp result(nil), do: :off
+
+  defp result(body) do
+    case Jason.decode(body) do
+      {:ok, %{"ok" => false, "detail" => detail}} -> {:failed, detail}
+      {:ok, %{"ok" => true}} -> :applying
+      _ -> :off
+    end
+  end
+
+  # Beside the status folder; present on a server that can run backups (the backup role).
+  defp setup_dir do
+    with dir when is_binary(dir) <- status_dir(),
+         setup = Path.join(Path.dirname(dir), "backup-setup"),
+         true <- File.dir?(setup) do
+      {:ok, setup}
+    else
+      _ -> {:error, :not_configured}
+    end
+  end
+
   # When a run in progress started (the job's `<kind>.running`), or nil.
   defp running(dir, kind) do
     with body when is_binary(body) <- read(dir, kind <> ".running"),

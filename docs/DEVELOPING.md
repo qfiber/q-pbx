@@ -287,8 +287,14 @@ The portal and emails use Gettext. Each language has its own files:
 
 ## Backups
 
-Set in the inventory: `qpbx_backup_enabled: true`, `qpbx_backup_password` (restic; in Ansible
-Vault) and the target. S3-compatible storage: `qpbx_backup_type: s3`, `qpbx_backup_s3_endpoint`
+A single server can turn them on from the portal (the welcome page's Backups step, or
+Platform > Server health > Backups, while they are off): the settings go to the database, and
+root's `qpbx-backup-config portal` (started by a path unit when the app leaves a request) reads
+them through `QPBX.Release.backup_settings/0`, checks them again, writes the configuration,
+creates the repositories, starts the timers and the first backups, and keeps them in the
+installer's answers. The playbook passes the inventory's settings to the same command
+(`qpbx-backup-config apply`). Or set in the inventory: `qpbx_backup_enabled: true`,
+`qpbx_backup_password` (restic, 16 characters or more; in Ansible Vault) and the target. S3-compatible storage: `qpbx_backup_type: s3`, `qpbx_backup_s3_endpoint`
 (host), `_port` (443), `_bucket` (it must exist; this installation writes under
 `<bucket>/<qpbx_backup_name>/`), `_region`, `_access_key` and `_secret_key` (Vault),
 `_uri_style` (`host`, or `path` for MinIO, Garage or an address) and `_ca_pem` (a store with its

@@ -2,6 +2,26 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-18: Backups are turned on from the portal, without Ansible
+
+What: backups' settings (an S3 store or an SFTP server, the restic password) are saved in the
+database from the welcome page or the Backups page, and root's `qpbx-backup-config` reads them
+through the release, checks every value again, writes pgBackRest's and restic's settings, creates
+the repositories, starts the timers and the first backups, and copies them into the installer's
+answers. The backup role became that command plus the tools, installed on every single server
+with backups off; the inventory's settings go through the same command. The portal makes up the
+password and shows it once, with a tick that it is kept off the server.
+
+Why: the engine (pgBackRest, restic, the timers) was already there; only its settings came from
+Ansible, so turning backups on meant answering the installer again or running the playbook. One
+command writing the configuration for both paths keeps a single copy of it.
+
+Rejected: the playbook run by the app (root rights for the whole playbook, minutes, and a failed
+run leaves the server half changed); a settings file the app writes and root reads (the app
+could then name any value; the command reads them from the database through the release and
+checks each); always-on WAL archiving to a no-op (pgBackRest's own archive command is set when
+backups are turned on, a one-time PostgreSQL restart, done before the first backup).
+
 ## 2026-12-18: Media servers drained from the portal; never the last one
 
 What: #31. Platform > Server health lists the cell's media servers (taking calls, drained or not

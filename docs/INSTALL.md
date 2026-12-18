@@ -122,11 +122,12 @@ v0.1.0` installs a given release instead of the latest.
 
 **Backups:** every night the database (with continuous WAL archiving, so a restore reaches any
 point in time) and the files are backed up, encrypted, to S3-compatible storage or an SFTP
-server. The installer makes up a backup password and prints it. With S3 (an endpoint, a bucket
-that exists, an access key and its secret) backups start right away; this server writes under
-`<bucket>/<domain>/`. With SFTP the installer also prints this server's SSH key: let the backup
-server's SFTP account `qpbx-backup` log in with it, then run the installer again to switch
-backups on.
+server. Turn them on in the welcome page's Backups step (or Platform > Server health > Backups):
+an S3-compatible store (an endpoint, a bucket that exists, an access key and its secret; this
+server writes under `<bucket>/<domain>/`) or an SFTP server (the page shows this server's SSH
+key: let the account log in with it first). The page makes up the backup password and shows it
+once; the server then sets up the repositories and runs the first backups, without the playbook.
+`--answers` with `QPBX_BACKUP_TYPE` still turns them on during the install.
 
 **Keep a copy of `/etc/qpbx-install/answers.env` somewhere off the server.** It holds the backup
 password and the storage settings: with it, a lost server comes back.

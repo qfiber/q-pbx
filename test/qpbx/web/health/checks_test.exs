@@ -129,6 +129,8 @@ defmodule QPBX.Web.Health.ChecksTest do
     now = System.os_time(:second)
     put = fn kind, map -> File.write!(Path.join(dir, kind <> ".json"), Jason.encode!(map)) end
 
+    assert {:not_configured, _} = Checks.backups(status_dir: dir)
+    put.("setup", %{type: "s3"})
     assert {:error, detail} = Checks.backups(status_dir: dir)
     assert detail =~ "db: no backup yet"
     put.("db", %{ok: true, at: now - 3600})

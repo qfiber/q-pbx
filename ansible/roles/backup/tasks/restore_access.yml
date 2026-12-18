@@ -1,0 +1,9 @@
+# Before a restore: the tools and the repository's settings (pgBackRest's wait for the restored
+# secrets file and its cipher).
+- name: Tools
+  ansible.builtin.include_tasks: tools.yml
+
+- name: Settings
+  ansible.builtin.include_tasks: settings.yml
+  vars:
+    qpbx_backup_write_only: true

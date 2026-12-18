@@ -2170,7 +2170,15 @@ Kamailio gets its real config.
     operator's responsibility), accepted by each platform admin and again when the text changes
     (`Core.accept_terms/1`, audited); then region and language, email, updates and security
     steps, reusing the settings page's forms (`Platform.SettingsForms`); the dashboard opens it
-    until it is finished. Backups step to come.
+    until it is finished. Backups step (also on the Backups page while they are off): an S3 store
+    or an SFTP server, a generated password shown with a tick that it is kept off the server;
+    saved in the database (`Core.save_backup_settings/2`, `backup_settings` table, keys encrypted)
+    and applied by root without Ansible (`qpbx-backup-config portal`, which checks every value
+    again, writes pgBackRest's and restic's settings, creates the repositories, starts the timers
+    and the first backups, and keeps the settings in the installer's answers); `GET` and
+    `POST /v1/backups/setup`. The backup role is now that command plus the tools: its templates
+    are gone, the inventory's settings go through `qpbx-backup-config apply`. The installer also
+    keeps only the current and previous releases in `/opt/qpbx-install` (as `qpbx upgrade` does).
   - Master key in a key service (#90): AWS KMS, Google Cloud KMS, Azure Key Vault, Vault or
     OpenBao (Transit, AppRole), from the installer or the inventory; the wrap checks an unwrap.
     Tested against stand-ins of each API and a real OpenBao (TLS with its own CA, AppRole; a

@@ -123,7 +123,7 @@ defmodule QPBX.Web.Platform.WelcomeLive do
         test_result={@test_result}
       />
 
-      <WelcomeParts.backups :if={@step == "backups"} />
+      <WelcomeParts.backups :if={@step == "backups"} account={@current_account} />
 
       <.update_form :if={@step == "updates"} update_form={@update_form} release={@release} />
 

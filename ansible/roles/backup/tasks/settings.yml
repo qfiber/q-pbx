@@ -1,0 +1,56 @@
+# The inventory's backup settings, applied by qpbx-backup-config (the same command the portal
+# uses). qpbx_backup_write_only: only the files that reach the repository (a restore, before and
+# after it brings the secrets file back).
+- name: Secrets (the pgBackRest cipher)
+  ansible.builtin.include_role:
+    name: qpbx_app
+    tasks_from: secrets
+  when: not qpbx_backup_before_restore | default(false)
+
+- name: The settings
+  ansible.builtin.copy:
+    dest: /etc/qpbx-backup/ansible-settings.json
+    content: "{{ settings | to_json }}"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  vars:
+    settings:
+      name: "{{ qpbx_backup_name }}"
+      type: "{{ qpbx_backup_type }}"
+      password: "{{ qpbx_backup_password }}"
+      cipher: "{{ '' if qpbx_backup_before_restore | default(false) else qpbx_secrets.pgbackrest_cipher }}"
+      s3:
+        endpoint: "{{ qpbx_backup_s3_endpoint }}"
+        port: "{{ qpbx_backup_s3_port | int }}"
+        bucket: "{{ qpbx_backup_s3_bucket }}"
+        region: "{{ qpbx_backup_s3_region }}"
+        access_key: "{{ qpbx_backup_s3_access_key }}"
+        secret_key: "{{ qpbx_backup_s3_secret_key }}"
+        uri_style: "{{ qpbx_backup_s3_uri_style }}"
+        ca_pem: "{{ qpbx_backup_s3_ca_pem }}"
+      sftp:
+        host: "{{ qpbx_backup_host }}"
+        port: "{{ qpbx_backup_port | int }}"
+        user: "{{ qpbx_backup_user }}"
+      keep:
+        full: "{{ qpbx_backup_keep_full | int }}"
+        daily: "{{ qpbx_backup_keep_daily | int }}"
+        weekly: "{{ qpbx_backup_keep_weekly | int }}"
+        monthly: "{{ qpbx_backup_keep_monthly | int }}"
+      lock_days: "{{ qpbx_backup_lock_days | int }}"
+      db_time: "{{ qpbx_backup_db_time }}"
+      files_time: "{{ qpbx_backup_files_time }}"
+      data_dir: "{{ qpbx_data_dir }}"
+      pg_version: "{{ qpbx_pg_version | string }}"
+      pg_hosts: "{{ (qpbx_data_hosts | map('extract', hostvars, 'qpbx_cell_ip') | list) if (qpbx_data_cluster and 'data' not in qpbx_roles) else [] }}"
+      archive: "{{ not qpbx_data_cluster }}"
+
+- name: Applied
+  ansible.builtin.command:
+    argv:
+      - /usr/local/sbin/qpbx-backup-config
+      - "{{ 'apply' if inventory_hostname == qpbx_backup_runner and not qpbx_backup_write_only | default(false) else 'write' }}"
+      - /etc/qpbx-backup/ansible-settings.json
+  changed_when: false

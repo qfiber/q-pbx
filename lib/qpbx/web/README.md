@@ -393,8 +393,13 @@ does (`ServerInfo.release/0`: the file `qpbx-upgrade publish` writes into
 with Ansible alone).
 `/platform/health/backups` (`Platform.BackupsLive`, files read by `QPBX.Web.Health.Backups`): per
 kind (database, files) the last 30 runs, the output of the last run and of the last failed run,
-and the backups held; above them the setup (`setup.json` from the Ansible role: target,
-schedule, what is kept, the lock). "Back up now" (and `POST /v1/backups/:kind/run`, platform
+and the backups held; above them the setup (`setup.json`, written by `qpbx-backup-config`:
+target, schedule, what is kept, the lock). Backups count as set up once `setup.json` is there
+(the status folder exists before). While they are off, `Platform.BackupSetup` (a live component,
+also on the welcome page) turns them on: `Health.Backups.turn_on/2` saves the settings through
+Core and leaves `backup-setup/request` for root's `qpbx-backup-setup.path`; `setup_state/0`
+follows the result (`backup-setup/result.json`) and gives the SSH key for an SFTP target. The
+same through `GET` and `POST /v1/backups/setup` (platform keys; 422 `already_on`). "Back up now" (and `POST /v1/backups/:kind/run`, platform
 keys with `admin`; 422 `running` or `not_configured`) leaves `request-<kind>` in the status
 folder, audited as `backup.requested`; root's `qpbx-backup-request.path` starts that backup and
 removes the file (its name only is read). A run in progress shows from the job's

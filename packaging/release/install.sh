@@ -619,7 +619,8 @@ if a["QPBX_BACKUP_TYPE"] == "s3":
              qpbx_backup_s3_ca_pem=open(ca).read() if ca else "",
              qpbx_backup_lock_days=int(a.get("QPBX_BACKUP_LOCK_DAYS") or 0))
 else:
-    v.update(qpbx_backup_host=a["QPBX_BACKUP_HOST"])
+    v.update(qpbx_backup_host=a["QPBX_BACKUP_HOST"], qpbx_backup_port=int(a.get("QPBX_BACKUP_PORT") or 22),
+             qpbx_backup_user=a.get("QPBX_BACKUP_USER") or "qpbx-backup")
 json.dump(v, open(path, "w"))
 PY
 }
@@ -675,9 +676,14 @@ fi
 
 first_install=1
 [[ -f $STATE/version ]] && first_install=0
+previous=$(cat "$STATE/version" 2>/dev/null || true)
 backup_ready && backups_into_vars
 run_playbook
 echo "$version" > "$STATE/version"
+# Kept, as qpbx upgrade does: this release and the one before it (a rollback needs its packages).
+for d in /opt/qpbx-install/*/; do
+  [[ $d == "/opt/qpbx-install/$version/" || $d == "/opt/qpbx-install/$previous/" ]] || rm -rf "$d"
+done
 backups_on=0
 if [[ ${A[QPBX_BACKUP_TYPE]} != none ]]; then
   [[ ${A[QPBX_BACKUP_TYPE]} == sftp ]] && backup_key

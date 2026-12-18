@@ -96,6 +96,8 @@ defmodule QPBX.Web.Platform.WelcomeParts do
     """
   end
 
+  attr :account, :any, required: true
+
   def backups(assigns) do
     ~H"""
     <.section
@@ -103,9 +105,7 @@ defmodule QPBX.Web.Platform.WelcomeParts do
       icon="hero-circle-stack"
       hint={gettext("Nightly encrypted backups of the database and files, off this server.")}
     >
-      <.link navigate={~p"/platform/health/backups"} class="link">
-        {gettext("Backups")}
-      </.link>
+      <.live_component module={QPBX.Web.Platform.BackupSetup} id="backup-setup" account={@account} />
     </.section>
     """
   end

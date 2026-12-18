@@ -54,6 +54,7 @@ defmodule QPBX.Web.Api.ParityTest do
       "drain" => "PATCH /v1/media-servers/:host"
     },
     "platform/backups_live" => %{"run" => "POST /v1/backups/:kind/run"},
+    "platform/backup_setup" => %{"turn_on" => "POST /v1/backups/setup"},
     "tenant/reach_live" => %{
       "test" => "POST /v1/reach/calls",
       "cancel_call" => "POST /v1/reach/calls/:id/cancel"

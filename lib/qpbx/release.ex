@@ -247,6 +247,19 @@ defmodule QPBX.Release do
          do: media_servers()
   end
 
+  @doc """
+  Prints the backups set up in the portal as one JSON line (keys and password included), for
+  the root command `qpbx-backup-config portal`; fails when none are saved.
+  """
+  def backup_settings do
+    with_db(fn ->
+      case QPBX.Repo.get(QPBX.Core.BackupSettings, true) do
+        nil -> fail("no backups set up in the portal")
+        s -> s |> QPBX.Core.BackupSettings.to_config() |> Jason.encode!() |> IO.puts()
+      end
+    end)
+  end
+
   @doc "In the running app (`bin/qpbx rpc`): prints each media server, drained, connected."
   def media_servers do
     for m <- QPBX.Telephony.media_servers() do

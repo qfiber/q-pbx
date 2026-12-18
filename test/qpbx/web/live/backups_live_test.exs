@@ -111,6 +111,81 @@ defmodule QPBX.Web.BackupsLiveTest do
            |> response(403)
   end
 
+  test "turned on from the page: saved, asked of the server, then a failure shown; the API",
+       %{conn: conn} do
+    root = Path.join(System.tmp_dir!(), "qpbx-backup-on-#{System.unique_integer([:positive])}")
+    dir = Path.join(root, "backup-status")
+    setup = Path.join(root, "backup-setup")
+    File.mkdir_p!(dir)
+    File.mkdir_p!(setup)
+    File.write!(Path.join(setup, "ssh-key.pub"), "ssh-ed25519 AAAA qpbx-backup@test\n")
+    on_exit(fn -> File.rm_rf!(root) end)
+    status_dir(dir)
+
+    {:ok, view, _} = live(conn, ~p"/platform/health/backups")
+
+    [_, password] =
+      Regex.run(~r/id="backup-password"[^>]*>\s*([A-Za-z0-9_-]+)/, render(view))
+
+    s3 = %{
+      "type" => "s3",
+      "s3_endpoint" => "s3.example.test",
+      "s3_port" => "443",
+      "s3_bucket" => "qpbx-backups",
+      "s3_region" => "auto",
+      "s3_access_key" => "AKIDEXAMPLE",
+      "s3_secret_key" => "secret/key+1",
+      "s3_uri_style" => "path",
+      "lock_days" => "0"
+    }
+
+    view |> form("#backup-form", backup: Map.put(s3, "stored", "false")) |> render_submit()
+    refute File.exists?(Path.join(setup, "request"))
+
+    view |> form("#backup-form", backup: Map.put(s3, "stored", "true")) |> render_submit()
+    assert File.exists?(Path.join(setup, "request"))
+    assert has_element?(view, "#backups-applying")
+    saved = QPBX.Core.backup_settings()
+    assert {saved.type, saved.s3_secret_key, saved.password} == {"s3", "secret/key+1", password}
+
+    File.rm!(Path.join(setup, "request"))
+
+    File.write!(
+      Path.join(setup, "result.json"),
+      ~s({"ok": false, "at": 1, "detail": "bucket not found"})
+    )
+
+    {:ok, view, _} = live(conn, ~p"/platform/health/backups")
+    assert view |> element("#backups-failed") |> render() =~ "bucket not found"
+    assert render(view) =~ password
+
+    scope = QPBX.Core.scope_for(platform_admin_fixture())
+    {_, key} = api_key_fixture(scope, ["read", "admin"])
+    api = fn c -> c |> recycle() |> put_req_header("authorization", "Bearer " <> key) end
+
+    assert %{"data" => %{"state" => "failed", "ssh_key" => "ssh-ed25519 AAAA qpbx-backup@test"}} =
+             conn |> api.() |> get(~p"/v1/backups/setup") |> json_response(200)
+
+    sftp = %{type: "sftp", sftp_host: "backup.example.test", password: "short"}
+
+    assert %{"error" => _} =
+             conn |> api.() |> post(~p"/v1/backups/setup", sftp) |> json_response(422)
+
+    assert %{"data" => %{"state" => "applying"}} =
+             conn
+             |> api.()
+             |> post(~p"/v1/backups/setup", %{sftp | password: String.duplicate("p", 20)})
+             |> json_response(200)
+
+    File.write!(Path.join(dir, "setup.json"), ~s({"type": "sftp"}))
+
+    assert %{"error" => %{"code" => "already_on"}} =
+             conn
+             |> api.()
+             |> post(~p"/v1/backups/setup", %{sftp | password: String.duplicate("p", 20)})
+             |> json_response(422)
+  end
+
   test "the health page links to it", %{conn: conn} do
     # The cached result is shared: other tests leave theirs.
     :ok =

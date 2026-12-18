@@ -1,0 +1,7 @@
+# Backups off on a server of its own: the tools and the portal's requests, so the welcome page
+# can switch them on (qpbx-backup-config portal).
+- name: Tools
+  ansible.builtin.include_tasks: tools.yml
+
+- name: The backup server's part
+  ansible.builtin.include_tasks: runner.yml

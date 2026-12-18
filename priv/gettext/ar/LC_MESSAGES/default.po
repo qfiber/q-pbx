@@ -347,6 +347,7 @@ msgstr "اسم نطاق SIP"
 msgid "Save password"
 msgstr "حفظ كلمة المرور"
 
+#: lib/qpbx/web/live/platform/backup_setup.ex:191
 #: lib/qpbx/web/live/platform/tenants_live.ex:165
 #, elixir-autogen, elixir-format
 msgid "Saving..."
@@ -1335,6 +1336,8 @@ msgstr "هوية المتصل الخارجية (أحد أرقامك)"
 msgid "Outside number"
 msgstr "الرقم الخارجي"
 
+#: lib/qpbx/web/live/platform/backup_setup.ex:118
+#: lib/qpbx/web/live/platform/backup_setup.ex:155
 #: lib/qpbx/web/live/platform/email_settings_parts.ex:34
 #: lib/qpbx/web/live/platform/protection_live.ex:218
 #: lib/qpbx/web/live/platform/trunks_live.ex:193
@@ -2090,7 +2093,7 @@ msgid "Export CSV"
 msgstr "تصدير CSV"
 
 #: lib/qpbx/web/components/ui.ex:53
-#: lib/qpbx/web/live/platform/backups_live.ex:134
+#: lib/qpbx/web/live/platform/backups_live.ex:138
 #: lib/qpbx/web/live/tenant/faxes_live.ex:150
 #: lib/qpbx/web/live/tenant/faxes_live.ex:238
 #, elixir-autogen, elixir-format
@@ -3248,12 +3251,12 @@ msgstr "كل شيء على ما يرام: لا توجد تنبيهات مفتو�
 msgid "Background jobs"
 msgstr "المهام الخلفية"
 
+#: lib/qpbx/web/live/platform/backup_setup.ex:79
 #: lib/qpbx/web/live/platform/backups_live.ex:16
 #: lib/qpbx/web/live/platform/backups_live.ex:50
 #: lib/qpbx/web/live/platform/health_live.ex:206
 #: lib/qpbx/web/live/platform/welcome_parts.ex:37
-#: lib/qpbx/web/live/platform/welcome_parts.ex:102
-#: lib/qpbx/web/live/platform/welcome_parts.ex:107
+#: lib/qpbx/web/live/platform/welcome_parts.ex:104
 #, elixir-autogen, elixir-format
 msgid "Backups"
 msgstr "النسخ الاحتياطية"
@@ -3601,7 +3604,7 @@ msgstr "غير مُعدّ"
 msgid "OK"
 msgstr "سليم"
 
-#: lib/qpbx/web/live/platform/backups_live.ex:132
+#: lib/qpbx/web/live/platform/backups_live.ex:136
 #: lib/qpbx/web/live/platform/health_live.ex:110
 #: lib/qpbx/web/live/tenant/faxes_live.ex:256
 #: lib/qpbx/web/live/tenant/reach_call_live.ex:110
@@ -4623,7 +4626,7 @@ msgstr "كلمة المرور (محفوظة؛ الفارغ يبقيها)"
 msgid "Proof of work (built in)"
 msgstr "إثبات العمل (مدمج)"
 
-#: lib/qpbx/web/live/platform/settings_forms.ex:95
+#: lib/qpbx/web/live/platform/settings_forms.ex:103
 #, elixir-autogen, elixir-format
 msgid "Saved. It applies at once."
 msgstr "تم الحفظ. يسري فورًا."
@@ -8013,6 +8016,7 @@ msgstr "يرسل كل مكالمة منتهية وكل فاكس لكل المؤ�
 msgid "Sent. Look for a line with message id test from qpbx."
 msgstr "أُرسل. ابحث عن سطر من qpbx بمعرّف الرسالة test."
 
+#: lib/qpbx/web/live/platform/backup_setup.ex:154
 #: lib/qpbx/web/live/platform/health_live.ex:117
 #: lib/qpbx/web/live/platform/media_servers_parts.ex:24
 #: lib/qpbx/web/live/platform/settings_parts.ex:209
@@ -8279,17 +8283,12 @@ msgstr "من %{ip}"
 msgid "A phone reset to factory settings has lost that password: give the device a new password first, which allows 7 more days without it."
 msgstr "فقد الهاتف الذي أُعيد إلى إعدادات المصنع كلمة المرور هذه: أعطِ الجهاز كلمة مرور جديدة أولاً، فيُسمح له بسبعة أيام أخرى دونها."
 
-#: lib/qpbx/web/live/platform/backups_live.ex:62
-#, elixir-autogen, elixir-format
-msgid "Backups are not set up on this server. Choose a target when installing (or set qpbx_backup_enabled in the inventory) and run the installer or the playbook again."
-msgstr "النسخ الاحتياطي غير مُعدّ على هذا الخادم. اختر وجهة عند التثبيت (أو اضبط qpbx_backup_enabled في ملف الجرد) ثم شغّل المثبّت أو الـ playbook من جديد."
-
-#: lib/qpbx/web/live/platform/backups_live.ex:159
+#: lib/qpbx/web/live/platform/backups_live.ex:163
 #, elixir-autogen, elixir-format
 msgid "Backups held"
 msgstr "النسخ الاحتياطية المحفوظة"
 
-#: lib/qpbx/web/live/platform/backups_live.ex:187
+#: lib/qpbx/web/live/platform/backups_live.ex:191
 #, elixir-autogen, elixir-format
 msgid "Database"
 msgstr "قاعدة البيانات"
@@ -8299,52 +8298,52 @@ msgstr "قاعدة البيانات"
 msgid "Details and logs"
 msgstr "التفاصيل والسجلات"
 
-#: lib/qpbx/web/live/platform/backups_live.ex:188
+#: lib/qpbx/web/live/platform/backups_live.ex:192
 #, elixir-autogen, elixir-format
 msgid "Files"
 msgstr "الملفات"
 
-#: lib/qpbx/web/live/platform/backups_live.ex:140
+#: lib/qpbx/web/live/platform/backups_live.ex:144
 #, elixir-autogen, elixir-format
 msgid "Last line"
 msgstr "السطر الأخير"
 
-#: lib/qpbx/web/live/platform/backups_live.ex:121
+#: lib/qpbx/web/live/platform/backups_live.ex:125
 #, elixir-autogen, elixir-format
 msgid "No backup has run yet."
 msgstr "لم يُجرَ أي نسخ احتياطي بعد."
 
-#: lib/qpbx/web/live/platform/backups_live.ex:149
+#: lib/qpbx/web/live/platform/backups_live.ex:153
 #, elixir-autogen, elixir-format
 msgid "Output of the last failed run"
 msgstr "مخرجات آخر تشغيل فاشل"
 
-#: lib/qpbx/web/live/platform/backups_live.ex:156
+#: lib/qpbx/web/live/platform/backups_live.ex:160
 #, elixir-autogen, elixir-format
 msgid "Output of the last run"
 msgstr "مخرجات آخر تشغيل"
 
-#: lib/qpbx/web/live/platform/backups_live.ex:129
+#: lib/qpbx/web/live/platform/backups_live.ex:133
 #, elixir-autogen, elixir-format
 msgid "Started"
 msgstr "البدء"
 
-#: lib/qpbx/web/live/platform/backups_live.ex:134
+#: lib/qpbx/web/live/platform/backups_live.ex:138
 #, elixir-autogen, elixir-format
 msgid "Succeeded"
 msgstr "نجح"
 
-#: lib/qpbx/web/live/platform/backups_live.ex:137
+#: lib/qpbx/web/live/platform/backups_live.ex:141
 #, elixir-autogen, elixir-format
 msgid "Took"
 msgstr "المدة"
 
-#: lib/qpbx/web/live/platform/backups_live.ex:195
+#: lib/qpbx/web/live/platform/backups_live.ex:199
 #, elixir-autogen, elixir-format
 msgid "pgBackRest: a full backup on Sundays, the changes since then on other nights; the database's changes are archived all day, so a restore reaches any moment."
 msgstr "pgBackRest: نسخة كاملة أيام الأحد، والتغييرات منذها في الليالي الأخرى؛ وتُؤرشف تغييرات قاعدة البيانات طوال اليوم، فيصل الاسترجاع إلى أي لحظة."
 
-#: lib/qpbx/web/live/platform/backups_live.ex:201
+#: lib/qpbx/web/live/platform/backups_live.ex:205
 #, elixir-autogen, elixir-format
 msgid "restic: the settings (/etc/qpbx) and the data folder (recordings, voicemail, faxes)."
 msgstr "restic: الإعدادات (‎/etc/qpbx) ومجلد البيانات (التسجيلات والبريد الصوتي والفاكسات)."
@@ -8464,52 +8463,52 @@ msgstr "تمت الترقية"
 msgid "on %{n} CPUs"
 msgstr "على %{n} معالجات"
 
-#: lib/qpbx/web/live/platform/backups_live.ex:74
+#: lib/qpbx/web/live/platform/backups_live.ex:78
 #, elixir-autogen, elixir-format
 msgid "Database %{db}, files %{files}"
 msgstr "قاعدة البيانات %{db}، الملفات %{files}"
 
-#: lib/qpbx/web/live/platform/backups_live.ex:81
+#: lib/qpbx/web/live/platform/backups_live.ex:85
 #, elixir-autogen, elixir-format
 msgid "Database: the last %{full} weekly full backups with everything since. Files: %{daily} daily, %{weekly} weekly, %{monthly} monthly copies."
 msgstr "قاعدة البيانات: آخر %{full} نسخ كاملة أسبوعية مع كل ما بعدها. الملفات: %{daily} نسخ يومية و%{weekly} أسبوعية و%{monthly} شهرية."
 
-#: lib/qpbx/web/live/platform/backups_live.ex:79
+#: lib/qpbx/web/live/platform/backups_live.ex:83
 #, elixir-autogen, elixir-format
 msgid "Kept"
 msgstr "المحفوظ"
 
-#: lib/qpbx/web/live/platform/backups_live.ex:89
+#: lib/qpbx/web/live/platform/backups_live.ex:93
 #, elixir-autogen, elixir-format
 msgid "Lock"
 msgstr "القفل"
 
-#: lib/qpbx/web/live/platform/backups_live.ex:92
+#: lib/qpbx/web/live/platform/backups_live.ex:96
 #, elixir-autogen, elixir-format
 msgid "None: this server's key could delete its backups."
 msgstr "لا يوجد: يستطيع مفتاح هذا الخادم حذف نسخه الاحتياطية."
 
-#: lib/qpbx/web/live/platform/backups_live.ex:72
+#: lib/qpbx/web/live/platform/backups_live.ex:76
 #, elixir-autogen, elixir-format
 msgid "Schedule (server time)"
 msgstr "الجدول (توقيت الخادم)"
 
-#: lib/qpbx/web/live/platform/backups_live.ex:68
+#: lib/qpbx/web/live/platform/backups_live.ex:72
 #, elixir-autogen, elixir-format
 msgid "Setup"
 msgstr "الإعداد"
 
-#: lib/qpbx/web/live/platform/backups_live.ex:70
+#: lib/qpbx/web/live/platform/backups_live.ex:74
 #, elixir-autogen, elixir-format
 msgid "Target"
 msgstr "الوجهة"
 
-#: lib/qpbx/web/live/platform/backups_live.ex:94
+#: lib/qpbx/web/live/platform/backups_live.ex:98
 #, elixir-autogen, elixir-format
 msgid "The storage refuses to delete backups younger than %{days} days."
 msgstr "يرفض التخزين حذف النسخ الاحتياطية الأحدث من %{days} يوماً."
 
-#: lib/qpbx/web/live/platform/backups_live.ex:112
+#: lib/qpbx/web/live/platform/backups_live.ex:116
 #, elixir-autogen, elixir-format
 msgid "Back up now"
 msgstr "انسخ الآن"
@@ -8519,12 +8518,12 @@ msgstr "انسخ الآن"
 msgid "Backups are not set up on this server."
 msgstr "النسخ الاحتياطي غير مُعدّ على هذا الخادم."
 
-#: lib/qpbx/web/live/platform/backups_live.ex:115
+#: lib/qpbx/web/live/platform/backups_live.ex:119
 #, elixir-autogen, elixir-format
 msgid "Running"
 msgstr "قيد التشغيل"
 
-#: lib/qpbx/web/live/platform/backups_live.ex:110
+#: lib/qpbx/web/live/platform/backups_live.ex:114
 #, elixir-autogen, elixir-format
 msgid "Start this backup now?"
 msgstr "بدء هذا النسخ الاحتياطي الآن؟"
@@ -9252,7 +9251,7 @@ msgstr "حالة %{name}"
 msgid "changed the queue status of"
 msgstr "غيّر حالة الطابور لـ"
 
-#: lib/qpbx/web/live/platform/backups_live.ex:117
+#: lib/qpbx/web/live/platform/backups_live.ex:121
 #: lib/qpbx/web/live/tenant/agent_status.ex:122
 #, elixir-autogen, elixir-format
 msgid "since %{time}"
@@ -12866,7 +12865,7 @@ msgstr "الترخيص وشروط الاستخدام"
 msgid "Next"
 msgstr "التالي"
 
-#: lib/qpbx/web/live/platform/welcome_parts.ex:104
+#: lib/qpbx/web/live/platform/welcome_parts.ex:106
 #, elixir-autogen, elixir-format
 msgid "Nightly encrypted backups of the database and files, off this server."
 msgstr "نسخ احتياطية ليلية مشفّرة لقاعدة البيانات والملفات، خارج هذا الخادم."
@@ -12945,3 +12944,124 @@ msgstr "مسؤوليتك"
 #, elixir-autogen, elixir-format
 msgid "so a lost phone or password does not lock everyone out."
 msgstr "حتى لا يؤدي فقدان هاتف أو كلمة مرور إلى إغلاق الباب أمام الجميع."
+
+#: lib/qpbx/web/live/platform/backup_setup.ex:123
+#, elixir-autogen, elixir-format
+msgid "Access key"
+msgstr "مفتاح الوصول"
+
+#: lib/qpbx/web/live/platform/backup_setup.ex:156
+#, elixir-autogen, elixir-format
+msgid "Account"
+msgstr "الحساب"
+
+#: lib/qpbx/web/live/platform/backup_setup.ex:159
+#, elixir-autogen, elixir-format
+msgid "Add this server's key to the account's authorized keys there:"
+msgstr "أضف مفتاح هذا الخادم إلى المفاتيح المصرّح بها للحساب هناك:"
+
+#: lib/qpbx/web/live/platform/backup_setup.ex:130
+#, elixir-autogen, elixir-format
+msgid "Addressing"
+msgstr "طريقة العنونة"
+
+#: lib/qpbx/web/live/platform/backup_setup.ex:78
+#, elixir-autogen, elixir-format
+msgid "Backups are on: the first ones ran, and they run every night."
+msgstr "النسخ الاحتياطية مفعّلة: اكتملت النسخ الأولى، وستعمل كل ليلة."
+
+#: lib/qpbx/web/live/platform/backup_setup.ex:70
+#, elixir-autogen, elixir-format
+msgid "Backups could not be turned on: %{detail}"
+msgstr "تعذّر تفعيل النسخ الاحتياطية: %{detail}"
+
+#: lib/qpbx/web/live/platform/backup_setup.ex:119
+#, elixir-autogen, elixir-format
+msgid "Bucket (it must exist)"
+msgstr "الحاوية (يجب أن تكون موجودة)"
+
+#: lib/qpbx/web/live/platform/backup_setup.ex:117
+#, elixir-autogen, elixir-format
+msgid "Endpoint (host name)"
+msgstr "نقطة الاتصال (اسم المضيف)"
+
+#: lib/qpbx/web/live/platform/backup_setup.ex:131
+#, elixir-autogen, elixir-format
+msgid "Host (AWS)"
+msgstr "المضيف (AWS)"
+
+#: lib/qpbx/web/live/platform/backup_setup.ex:187
+#, elixir-autogen, elixir-format
+msgid "I have stored the password off this server"
+msgstr "حفظت كلمة المرور خارج هذا الخادم"
+
+#: lib/qpbx/web/live/platform/backup_setup.ex:143
+#, elixir-autogen, elixir-format
+msgid "Lock days (0: none)"
+msgstr "أيام القفل (0: بلا قفل)"
+
+#: lib/qpbx/web/live/platform/backup_setup.ex:147
+#, elixir-autogen, elixir-format
+msgid "Lock days: set them only when the bucket locks objects for that long; nothing younger is then deleted."
+msgstr "أيام القفل: اضبطها فقط إذا كانت الحاوية تقفل الكائنات لهذه المدة؛ عندها لا يُحذف أي شيء أحدث منها."
+
+#: lib/qpbx/web/live/platform/backup_setup.ex:131
+#, elixir-autogen, elixir-format
+msgid "Path (most stores)"
+msgstr "المسار (معظم المخازن)"
+
+#: lib/qpbx/web/live/platform/backup_setup.ex:120
+#, elixir-autogen, elixir-format
+msgid "Region"
+msgstr "المنطقة"
+
+#: lib/qpbx/web/live/platform/backup_setup.ex:171
+#, elixir-autogen, elixir-format
+msgid "Restoring needs it, and this server may be gone by then: keep it in a password manager or a safe now. It is not shown again."
+msgstr "الاستعادة تحتاج إليها، وقد لا يكون هذا الخادم موجودًا حينها: احفظها الآن في مدير كلمات المرور أو في مكان آمن. لن تظهر مرة أخرى."
+
+#: lib/qpbx/web/live/platform/backup_setup.ex:113
+#, elixir-autogen, elixir-format
+msgid "S3-compatible store"
+msgstr "مخزن متوافق مع S3"
+
+#: lib/qpbx/web/live/platform/backup_setup.ex:113
+#, elixir-autogen, elixir-format
+msgid "SFTP server"
+msgstr "خادم SFTP"
+
+#: lib/qpbx/web/live/platform/backup_setup.ex:136
+#, elixir-autogen, elixir-format
+msgid "Secret key"
+msgstr "المفتاح السري"
+
+#: lib/qpbx/web/live/platform/backup_setup.ex:88
+#, elixir-autogen, elixir-format
+msgid "Setting up the repositories and running the first backups. This takes a few minutes."
+msgstr "جارٍ إعداد المستودعات وتشغيل النسخ الاحتياطية الأولى. يستغرق ذلك بضع دقائق."
+
+#: lib/qpbx/web/live/platform/backup_setup.ex:66
+#, elixir-autogen, elixir-format
+msgid "The SFTP server refused this server's key. Add the key below to the account's authorized keys, then try again."
+msgstr "رفض خادم SFTP مفتاح هذا الخادم. أضف المفتاح أدناه إلى المفاتيح المصرّح بها للحساب، ثم حاول مرة أخرى."
+
+#: lib/qpbx/web/live/platform/backup_setup.ex:169
+#, elixir-autogen, elixir-format
+msgid "The backup password"
+msgstr "كلمة مرور النسخ الاحتياطية"
+
+#: lib/qpbx/web/live/platform/backup_setup.ex:83
+#, elixir-autogen, elixir-format
+msgid "This server's backups are set up in its Ansible inventory."
+msgstr "النسخ الاحتياطية لهذا الخادم مضبوطة في ملف جرد Ansible الخاص به."
+
+#: lib/qpbx/web/live/platform/backup_setup.ex:192
+#: lib/qpbx/web/live/platform/backups_live.ex:62
+#, elixir-autogen, elixir-format
+msgid "Turn backups on"
+msgstr "تفعيل النسخ الاحتياطية"
+
+#: lib/qpbx/web/live/platform/backup_setup.ex:112
+#, elixir-autogen, elixir-format
+msgid "Where to"
+msgstr "إلى أين"

@@ -41,6 +41,10 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
 - Welcome steps (#89): `terms_version/0`, `terms_accepted?/1`, `accept_terms/1` (a platform
   admin accepts the current terms; audited `platform_admin.accept_terms` with the version; a new
   version is accepted again), `finish_welcome/1` (`welcome_finished_at`, audited).
+- Backups set up in the portal (#89): `backup_settings/0`, `change_backup_settings/1`,
+  `save_backup_settings/2` (one row, keys and password encrypted; audited `backup.setup` with
+  the type and target, never a key). `BackupSettings.to_config/1` is what root's
+  `qpbx-backup-config` reads (through `QPBX.Release.backup_settings/0`).
 - Platform settings (`PlatformSettings`, one row): `platform_settings/0`,
   `change_platform_settings/2`, `update_platform_settings/2` (audited without the password and
   secret). Outgoing email (SMTP host, port, login, encrypted password, sender) and the sign-in

@@ -129,6 +129,8 @@ jobs:
       # Debian's versions are what servers run; Ubuntu's are close enough for the rules.
       - name: The check for operating system updates
         run: python scripts/test/os_updates_test.py
+      - name: The backup settings command
+        run: python scripts/test/backup_config_test.py
       - name: The check of mailed faxes' senders
         run: |
           sudo apt-get update -qq && sudo apt-get install -qqy python3-dkim python3-spf python3-publicsuffix2 >/dev/null

@@ -9,6 +9,7 @@ defmodule QPBX.Core do
   use Boundary,
     deps: [QPBX.Repo, QPBX.Events],
     exports: [
+      BackupSettings,
       Countries,
       CountrySpecialNumbers,
       DestinationClass,
@@ -79,7 +80,7 @@ defmodule QPBX.Core do
   import Ecto.Query
   alias Ecto.Multi
 
-  alias QPBX.Core.{Accounts, Audit, AuditLog, Plan, PlatformSettings, Tenant}
+  alias QPBX.Core.{Accounts, Audit, AuditLog, BackupSettings, Plan, PlatformSettings, Tenant}
 
   alias QPBX.Repo
 
@@ -404,6 +405,34 @@ defmodule QPBX.Core do
 
   def change_platform_settings(settings \\ platform_settings(), attrs \\ %{}),
     do: PlatformSettings.changeset(settings, attrs)
+
+  @doc "Backups set up in the portal, or a new unsaved one with its defaults."
+  def backup_settings,
+    do: Repo.get(BackupSettings, true) || %BackupSettings{id: true}
+
+  def change_backup_settings(attrs \\ %{}),
+    do: BackupSettings.changeset(backup_settings(), attrs)
+
+  @doc """
+  Saves where backups go and their password (audited, without keys); the caller then asks the
+  server to apply them (`QPBX.Web.Health.Backups.setup/2`).
+  """
+  def save_backup_settings(attrs, actor) do
+    cs = change_backup_settings(attrs)
+
+    Repo.transaction(fn ->
+      with {:ok, s} <- Repo.insert_or_update(cs),
+           {:ok, _} <-
+             audit(actor, "backup.setup", nil, %{
+               type: s.type,
+               target: BackupSettings.target(s)
+             }) do
+        s
+      else
+        {:error, e} -> Repo.rollback(e)
+      end
+    end)
+  end
 
   @doc "The welcome steps are done (or skipped): the dashboard no longer opens them (audited)."
   def finish_welcome(actor) do

@@ -14,7 +14,7 @@ defmodule QPBX.Web.Platform.BackupsLive do
     {:ok,
      assign(socket,
        page_title: gettext("Backups"),
-       configured: dir != nil,
+       configured: dir != nil and Backups.setup(dir) != nil,
        setup: dir && Backups.setup(dir),
        kinds: if(dir, do: Backups.details(dir), else: [])
      )}
@@ -58,11 +58,15 @@ defmodule QPBX.Web.Platform.BackupsLive do
         </:actions>
       </.header>
 
-      <p :if={!@configured} id="not-configured" class="card bg-base-100 p-5 text-sm">
-        {gettext(
-          "Backups are not set up on this server. Choose a target when installing (or set qpbx_backup_enabled in the inventory) and run the installer or the playbook again."
-        )}
-      </p>
+      <div :if={!@configured} id="not-configured" class="card bg-base-100 p-5">
+        <.section title={gettext("Turn backups on")} icon="hero-circle-stack">
+          <.live_component
+            module={QPBX.Web.Platform.BackupSetup}
+            id="backup-setup"
+            account={@current_account}
+          />
+        </.section>
+      </div>
 
       <div :if={@setup} id="setup" class="card bg-base-100 p-5">
         <.section title={gettext("Setup")} icon="hero-cog-6-tooth">

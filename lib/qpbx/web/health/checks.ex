@@ -86,10 +86,12 @@ defmodule QPBX.Web.Health.Checks do
   when the last success is older than `:max_age_hours` (default 26: a nightly job plus slack).
   """
   def backups(opts) do
-    case Keyword.get(opts, :status_dir) do
-      nil -> {:not_configured, "backups not set up"}
-      dir -> dir |> backup_results(Keyword.get(opts, :max_age_hours, 26)) |> combine()
-    end
+    dir = Keyword.get(opts, :status_dir)
+
+    # The folder is there before backups are turned on; setup.json says they are.
+    if dir && File.exists?(Path.join(dir, "setup.json")),
+      do: dir |> backup_results(Keyword.get(opts, :max_age_hours, 26)) |> combine(),
+      else: {:not_configured, "backups not set up"}
   end
 
   defp combine(results),

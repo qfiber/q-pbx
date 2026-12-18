@@ -1,17 +1,22 @@
 #!/bin/bash
-# {{ ansible_managed }}
-# qpbx-backup db|files   one backup now; writes {{ qpbx_data_dir }}/backup-status/<kind>.json (last
-# result), .history (last 30), .log (last run), -failed.log (last failure), -info.txt (backups held)
+# qpbx-backup db|files   one backup now, with the settings qpbx-backup-config saved; writes
+# <data>/backup-status/<kind>.json (last result), .history (last 30), .log (last run),
+# -failed.log (last failure), -info.txt (backups held)
 set -uo pipefail
 kind=${1:?db or files}
-status_dir={{ qpbx_data_dir }}/backup-status
-set -a; . /etc/qpbx-backup/restic.env; set +a
+settings() { python3 -c 'import json,sys; s=json.load(open("/etc/qpbx-backup/settings.json")); print(eval(sys.argv[1]))' "$1"; }
+status_dir=$(settings 's["data_dir"]')/backup-status
+read -r keep_daily keep_weekly keep_monthly lock_days < <(settings '" ".join(str(x) for x in (s["keep"]["daily"], s["keep"]["weekly"], s["keep"]["monthly"], s["lock_days"]))')
+set -a
+# shellcheck disable=SC1091 # written by qpbx-backup-config
+. /etc/qpbx-backup/restic.env
+set +a
 
 run() {
   case $kind in
     db)
       # Full on Sundays and when none exists yet, else differential.
-      type=diff
+      type="diff"
       if [[ $(date +%u) == 7 ]] || ! runuser -u postgres -- pgbackrest --stanza=qpbx info --output=json | grep -q '"type":"full"'; then
         type=full
       fi
@@ -19,10 +24,11 @@ run() {
     files)
       # With a lock: every snapshot of the lock period kept, and only data no snapshot uses any
       # more removed (never repacked), which is always older than the lock.
-      restic backup --tag qpbx /etc/qpbx {{ qpbx_data_dir }} &&
+      lock=()
+      [[ $lock_days -gt 0 ]] && lock=(--keep-within "${lock_days}d" --max-unused unlimited)
+      restic backup --tag qpbx /etc/qpbx "${status_dir%/backup-status}" &&
         restic forget --tag qpbx --prune \
-          --keep-daily {{ qpbx_backup_keep_daily }} --keep-weekly {{ qpbx_backup_keep_weekly }} --keep-monthly {{ qpbx_backup_keep_monthly }}{% if qpbx_backup_lock_days | int > 0 %} \
-          --keep-within {{ qpbx_backup_lock_days }}d --max-unused unlimited{% endif %} ;;
+          --keep-daily "$keep_daily" --keep-weekly "$keep_weekly" --keep-monthly "$keep_monthly" "${lock[@]}" ;;
     *) echo "usage: qpbx-backup db|files" >&2; return 2 ;;
   esac
 }

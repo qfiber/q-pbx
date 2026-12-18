@@ -1,0 +1,18 @@
+# The tools and commands, on every server that takes part in backups (a cell's data servers
+# write pgBackRest's settings to archive their WAL).
+- name: Packages (pgBackRest from the PostgreSQL repository, restic from Debian)
+  ansible.builtin.apt:
+    name: [pgbackrest, restic]
+    state: present
+
+- name: Key and folder
+  ansible.builtin.include_tasks: key.yml
+
+- name: Backup commands
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: /usr/local/sbin/{{ item }}
+    owner: root
+    group: root
+    mode: "0750"
+  loop: [qpbx-backup, qpbx-backup-config]

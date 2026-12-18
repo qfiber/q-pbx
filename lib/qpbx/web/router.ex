@@ -169,6 +169,8 @@ defmodule QPBX.Web.Router do
     patch "/platform-limits", SettingsController, :update_limits
     post "/platform-settings/test-email", SettingsController, :test_email
     post "/platform-settings/test-syslog", SettingsController, :test_syslog
+    get "/backups/setup", BackupController, :setup_state
+    post "/backups/setup", BackupController, :setup
     post "/backups/:kind/run", BackupController, :run
     get "/server-updates", ServerUpdateController, :index
     post "/server-updates/check", ServerUpdateController, :check
