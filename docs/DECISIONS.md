@@ -2682,3 +2682,17 @@ services only, chosen per company with the company's own key and off by default;
 AI keys of its own. Why: a Q-PBX server can be 1 vCPU and 1 GB, which cannot run a speech model,
 and recordings are private, so each company decides whether its audio leaves the server.
 Rejected: a local model on the server, or as an optional separate server.
+
+## 2026-12-18: Two-factor for everyone; only a signed-in person grants access
+
+Every account must have a second factor, company users included, and cannot remove its last one
+(the security audit found company users signing in with a password alone). Changing a second
+factor, or making an API key, asks for the password and a current code, counted as sign-in
+attempts, so a stolen session and password cannot swap in the attacker's factor. API keys cannot
+make keys, platform admins or tenant admins, or clear anyone's 2FA: a key acts without a second
+factor, so any of those would turn a leaked key into an account. This is the one exception to
+"anything in the portal, the API can do", like approving an agent's change. A passkey-only
+account confirms with a recovery code (shortcut: no passkey ceremony on My account yet).
+Rejected: 2FA optional per company (an admin choice that leaves the weakest accounts open);
+keys making keys with fewer scopes only (the child still outlived its maker's revocation).
+

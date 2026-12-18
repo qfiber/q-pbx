@@ -53,7 +53,8 @@ own, so an operator's script reads the list (shortcut: a platform webhook when a
 asks).
 
 **Portal routes:** `/login`, `/platform/login`, `/2fa` (a recovery code works too),
-`/2fa/setup` (then the recovery codes, shown once; `/2fa/recovery` goes on), `/2fa/skip`,
+`/2fa/setup` (then the recovery codes, shown once; `/2fa/recovery` goes on; every account sets
+up a second factor before its first session),
 `/setup/:token`, `/locale/:locale`, `/logout`; platform LiveViews under `/platform`
 (`/platform` the dashboard, `/platform/tenants` the list, new tenant, `/platform/tenants/:id` (edit, limit overrides, users with new setup
 link, reset 2FA and sign out everywhere, another tenant admin, delete it with its slug typed;
@@ -222,7 +223,8 @@ them. A device's SIP password is shown once, after creation or reset.
 - Routes (`router.ex`, one `/v1` scope behind the key pipeline): platform `tenants` (with
   users, setup links, sign-out), `plans`, `trunks`, `numbers` (add, assign, remove),
   `number-classes`, `emergency-routes`, `firewall`, `protection` (+ `bans`), `fraud`
-  (+ `blocks`), `platform-admins`; either kind: `me`, `api-keys` (admin), `audit`,
+  (+ `blocks`), `platform-admins` (list, setup link, sign-out); either kind: `me`, `api-keys`
+  (admin; list and revoke), `audit`,
   `numbers` (read), `number-format`; tenant `extensions` (+ `devices`, `PATCH devices/:id` (its kind), a device's UnifiedPush address `devices/:id/push`, `mailbox`,
   `greetings`), `voicemails` (+ `audio-link`), `users` (admin), `routes`, `office-ips`,
   `calls` (+ `export` CSV; `history/export`, calls and faxes in one CSV; `POST /v1/calls` click-to-call, `calls/live`, `calls/:id/hangup`,
@@ -281,7 +283,9 @@ names, default all; unknown ones refused), pushes `"event"` with the webhook bod
 
 **API keys page:** `QPBX.Web.Account.ApiKeysLive` at `/app/api-keys` (tenant admins) and
 `/platform/api-keys` (platform admins): create (name, scopes, expiry 30/90/365 days or never;
-the key shown once), list by prefix with last use, revoke.
+the key shown once; after the password and a current 2FA code), list by prefix with last use,
+revoke. Keys are made only here: no key makes a key, a platform admin or a tenant admin, or
+clears someone's 2FA (no such `/v1` route; `/v1/users` takes the `tenant_user` role only).
 
 **Webhooks pages:** `/app/webhooks` (`WebhooksLive`: list, add with the secret shown once and
 how to check a signature) and `/app/webhooks/:id` (`WebhookLive`: change, turn off, new secret,
@@ -348,13 +352,13 @@ in that section's box is drawn as a card (`.page > form` and the rules beside it
 `app.css`; search boxes excluded). `Layouts.auth`: the sign-in pages, a night panel beside the
 form card. Without an account `Layouts.app` is a plain page (the alert acknowledge page).
 `/app/account` and `/platform/account` (`QPBX.Web.Account.AccountLive`, everyone): name and
-language, password, 2FA (a new phone, on, off for tenant users; drawn by `Account.AccountParts`),
-passkeys and security keys (add after the password, remove), recovery codes, sessions. A button
+language, password, 2FA (a new phone, off while a passkey remains; drawn by
+`Account.AccountParts`), passkeys and security keys (add, remove; never the last factor),
+recovery codes, sessions. Changing a second factor asks for the password and a current code,
+counted as sign-in attempts from the page's address. A button
 with `data-passkey` (`create` or `get`) and its options runs the browser's WebAuthn call
 (`app.js`), fills its form's hidden fields and sends the form, a plain POST or `phx-submit`.
-"Reset 2FA" sits beside "New setup link" on the users and admins lists
-(`POST /v1/users/:id/reset-2fa`, `/v1/tenants/:tenant_id/users/:id/reset-2fa`,
-`/v1/platform-admins/:id/reset-2fa`). `/platform/emails` (platform admins only): each email's subject and text per language with a
+"Reset 2FA" sits beside "New setup link" on the users and admins lists (portal only). `/platform/emails` (platform admins only): each email's subject and text per language with a
 preview (`/v1/email-templates`, platform keys). The top bar's language menu (`#language-menu`, a focus dropdown with no script) lists every
 configured language in its own script. `Layouts.credit/1` ("Q-PBX by" the qFiber logo, linked
 to q-pbx.org, the commit built, from `QPBX.Web.BuildInfo` and linked to GitHub, and the source
@@ -427,7 +431,7 @@ offers it beside the code field (`POST /2fa/passkey`) and `/2fa/setup` offers on
 app (`POST /2fa/setup/passkey`); the challenge sits in the session and is used once, and a
 refused passkey counts as a wrong code. The cookie is signed and
 encrypted (`encryption_salt` in the endpoint). `log_in/3` writes the audit entry
-`account.login` (IP, browser, `method`: `totp`, `passkey`, `recovery` or `none`) and `login_failed/3`
+`account.login` (IP, browser, `method`: `totp`, `passkey` or `recovery`) and `login_failed/3`
 `account.login_failed` for a wrong password or code (`kind`; no account when the email matched
 none; what was typed is never written). A failed login looks up only the kind of account its
 page signs in (`/login` users, `/platform/login` platform admins). When an account's 2FA step
@@ -458,9 +462,10 @@ that would shut them out is refused (`admin_lockout`). An open page keeps workin
 list changes until it reconnects.
 
 **Login protection:** `QPBX.Web.LoginProtection` (plug on login, 2FA and setup controllers:
-429 for blocked IPs, `failed/3`, `succeeded/2`, `human?/2`, `captcha_assigns/1`). Every form
-gets the human check; addresses in a platform `login` firewall entry are never blocked by the
-limits. `QPBX.Web.Captcha` (`provider/0`, `verify/2`, `widget/1`) with `Pow`, `Turnstile`,
+429 for blocked IPs, `failed/3`, `succeeded/2` (only once the second step passed),
+`human?/2`, `captcha_assigns/1`). Every form gets the human check; addresses in a platform
+`login` firewall entry are never blocked by the limits, but their wrong 2FA codes still count
+for the account. `QPBX.Web.Captcha` (`provider/0`, `verify/2`, `widget/1`) with `Pow`, `Turnstile`,
 `FriendlyCaptcha`, `CaptchaEU`; `Captcha.PowStore` remembers used challenges (per node).
 `Captcha.config/0` is the installation's settings with the platform settings page's on top
 (read at each check; if the settings cannot be read, the installation's alone).

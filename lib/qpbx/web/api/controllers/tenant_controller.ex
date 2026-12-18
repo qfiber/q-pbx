@@ -72,14 +72,6 @@ defmodule QPBX.Web.Api.TenantController do
         response: {:list, @user}
       )
 
-  def operation(:add_admin),
-    do:
-      op("Organizations", "Add a tenant admin (emailed a setup link)", "admin", :platform,
-        body: @admin,
-        status: 201,
-        response: @user
-      )
-
   def operation(:setup_link),
     do:
       op("Organizations", "Email a tenant user a new setup link", "admin", :platform,
@@ -89,12 +81,6 @@ defmodule QPBX.Web.Api.TenantController do
   def operation(:sign_out),
     do:
       op("Organizations", "End every session of a tenant user", "admin", :platform, response: nil)
-
-  def operation(:reset_2fa),
-    do:
-      op("Organizations", "Clear a tenant user's 2FA and recovery codes", "admin", :platform,
-        response: nil
-      )
 
   def index(conn, params), do: paged(conn, Core.list_tenants(), params)
   def show(conn, %{"id" => id}), do: data(conn, Core.get_tenant!(id))
@@ -146,23 +132,10 @@ defmodule QPBX.Web.Api.TenantController do
   def users(conn, %{"tenant_id" => id} = params),
     do: paged(conn, Core.list_users(%Core.Scope{kind: :platform}, Core.get_tenant!(id)), params)
 
-  def add_admin(conn, %{"tenant_id" => id} = params) do
-    tenant = Core.get_tenant!(id)
-    attrs = params |> Map.take(~w(name email)) |> Map.put("locale", tenant.locale)
-
-    with {:ok, user} <- Core.create_user(tenant, attrs, "tenant_admin", actor(conn)) do
-      send_link(conn, user)
-      data(conn, Core.get_user(user.id), 201)
-    end
-  end
-
   def setup_link(conn, params), do: with_user(conn, params, &send_link(conn, &1))
 
   def sign_out(conn, params),
     do: with_user(conn, params, &Core.revoke_sessions(&1, actor(conn)))
-
-  def reset_2fa(conn, params),
-    do: with_user(conn, params, &Core.reset_totp(&1, actor(conn)))
 
   defp with_user(conn, %{"tenant_id" => tid, "id" => id}, fun) do
     case Enum.find(

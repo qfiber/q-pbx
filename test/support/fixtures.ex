@@ -44,6 +44,9 @@ defmodule QPBX.Fixtures do
 
   def password, do: "correct horse battery"
 
+  @doc "What My account's changes of credentials ask for: the password and a current code."
+  def proof(code \\ "", password \\ password()), do: %{password: password, code: code, ip: nil}
+
   @doc "A platform admin who accepted the terms, the welcome steps finished; `welcome: false` neither."
   def platform_admin_fixture(attrs \\ %{}) do
     {welcome, attrs} = attrs |> Map.new() |> Map.pop(:welcome, true)

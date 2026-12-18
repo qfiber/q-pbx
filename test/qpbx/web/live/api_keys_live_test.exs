@@ -4,9 +4,9 @@ defmodule QPBX.Web.ApiKeysLiveTest do
   import QPBX.Fixtures
   alias QPBX.Core
 
-  defp create(view, scopes) do
+  defp create(view, scopes, code) do
     view
-    |> form("#api-key-form", api_key: %{name: "CRM", scopes: scopes, expires_in: "30"})
+    |> form("#api-key-form", api_key: key_form(scopes, code))
     |> render_submit()
 
     view
@@ -16,16 +16,37 @@ defmodule QPBX.Web.ApiKeysLiveTest do
     |> hd()
   end
 
+  defp key_form(scopes, code),
+    do: %{
+      name: "CRM",
+      scopes: scopes,
+      expires_in: "30",
+      current_password: password(),
+      current_code: code
+    }
+
+  # Signed in, with recovery codes to give as the current code.
+  defp signed_in_with_codes(conn, account) do
+    {conn, account} = signed_in(conn, account)
+    {:ok, _, codes} = Core.first_recovery_codes(account)
+    {conn, codes}
+  end
+
   test "a tenant admin creates a key (shown once), it works, then revokes it", %{conn: conn} do
     admin = user_fixture(tenant_fixture(), "tenant_admin")
-    conn = signed_in_conn(conn, admin)
+    {conn, [code | _]} = signed_in_with_codes(conn, admin)
     {:ok, view, _} = live(conn, ~p"/app/api-keys")
 
     assert view
-           |> form("#api-key-form", api_key: %{name: "CRM", scopes: [""], expires_in: "30"})
+           |> form("#api-key-form", api_key: key_form([""], code))
            |> render_submit() =~ "pick at least one scope"
 
-    token = create(view, ["read"])
+    # A key acts without a second factor: making one needs a current code.
+    assert view
+           |> form("#api-key-form", api_key: key_form(["read"], "aaaaa-aaaaa"))
+           |> render_submit() =~ "is not valid"
+
+    token = create(view, ["read"], code)
     assert {:ok, key} = Core.authenticate_api_key(token)
     assert key.tenant_id == admin.tenant_id
     assert key.scopes == ["read"]
@@ -50,9 +71,9 @@ defmodule QPBX.Web.ApiKeysLiveTest do
   end
 
   test "a platform admin creates a platform key", %{conn: conn} do
-    conn = signed_in_conn(conn, platform_admin_fixture())
+    {conn, [code | _]} = signed_in_with_codes(conn, platform_admin_fixture())
     {:ok, view, _} = live(conn, ~p"/platform/api-keys")
-    token = create(view, ["read", "admin"])
+    token = create(view, ["read", "admin"], code)
     assert {:ok, %{tenant_id: nil, scopes: ["read", "admin"]}} = Core.authenticate_api_key(token)
   end
 end

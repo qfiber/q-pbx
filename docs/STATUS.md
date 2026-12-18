@@ -2254,6 +2254,26 @@ Kamailio gets its real config.
     trunk pick per route (`Router.Helpers.route_trunks/2`, also `DialCheck`'s), one signed webhook
     POST (`Webhooks.Signature.post/4`) for event and alert webhooks. Found on the way: the device
     form's MAC field never formatted as typed (its colocated hook was named for another module).
+  - Security audit (2026-12-18) of the master key in a key service, two-factor sign-in and
+    passkeys, read from scratch and each finding checked in the code, then fixed with a test that
+    fails without it. Two-factor authentication is required for every account (company users too;
+    their sessions without one ended by a migration), and a second factor is never removed as
+    the last. A key service: a lost wrapped key stops the playbook instead of a new master key
+    being made (every encrypted field and file would have been lost); AWS KMS without stored keys
+    (the instance role, IMDSv2); a key service's address must be HTTPS; the playbook warns that
+    older backups hold the plain key; `install.sh --yes` writes the key to a root-only file
+    instead of the screen; no core or crash dumps of the app. Sign-in: wrong 2FA codes from an
+    address exempt from the sign-in limits still count for the account; a right password alone no
+    longer clears the address's failures (only a completed sign-in does). My account: changing
+    a second factor (a new phone, the app off, new recovery codes, a passkey added or removed)
+    asks for a current code as well as the password, and wrong ones count as failed sign-ins
+    (`Core.confirm_identity/2`). API keys: no key makes a key, a platform admin or a tenant admin,
+    or clears someone's 2FA (those are the portal's); making a key in the portal asks for a current
+    code. Passkeys: each challenge is spent in the database (a copied cookie cannot bring it
+    back), the origin must be the portal's address or a company's, and a signature count going
+    back is audited. Found on the way: `/v1` could fail to encode an embedded schema not yet loaded
+    (`Schemas.render/1`). Left for its own change: TLS for the Erlang connections between a
+    cell's app servers.
 
 ## Next
 

@@ -74,8 +74,7 @@ defmodule QPBX.Web.RecordingsLiveTest do
     mine = stored(t, [ext.id])
     theirs = stored(t, [])
 
-    conn = post(conn, ~p"/login", login: %{email: user.email, password: password()})
-    conn = recycle(post(recycle(conn), ~p"/2fa/skip"))
+    conn = signed_in_conn(conn, user)
     {:ok, _view, html} = live(conn, ~p"/app/recordings")
     assert html =~ mine.id
     refute html =~ theirs.id

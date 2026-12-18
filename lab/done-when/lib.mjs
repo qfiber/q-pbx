@@ -50,10 +50,14 @@ export async function submit(page, form) {
 }
 
 // After 2FA setup the recovery codes are shown once: confirm they are saved and go on.
+// The recovery codes shown once, saved; returns them (for a check that needs a current code).
 export async function savedRecoveryCodes(page) {
-  if (!(await page.$("#recovery-form"))) return;
+  if (!(await page.$("#recovery-form"))) return [];
+  const codes = await page.$$eval("li", (lis) =>
+    lis.map((li) => li.textContent.trim()).filter((t) => /^[a-z2-9]{5}-[a-z2-9]{5}$/.test(t)));
   await page.click('#recovery-form input[name="recovery[saved]"]');
   await submit(page, "#recovery-form");
+  return codes;
 }
 
 export async function fill(page, values) {

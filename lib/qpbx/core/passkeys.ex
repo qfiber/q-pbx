@@ -5,12 +5,15 @@ defmodule QPBX.Core.Passkeys do
   signed. The relying party is the base domain (`:webauthn_rp_id`), so one passkey works on the
   portal and on every company's own address.
 
-  A challenge is made here, kept by the web layer (session or LiveView) and used once.
+  A challenge is made here and kept by the web layer (session or LiveView); it is spent in the
+  database when used, so a copied cookie cannot bring it back. The browser's origin is the
+  portal's address or a company's.
   """
   import Ecto.Query
+  require Logger
   alias Ecto.Multi
-  alias QPBX.Core.{Accounts, Audit, Credentials, Passkey, PlatformAdmin, RecoveryCodes}
-  alias QPBX.Core.{Sessions, User}
+  alias QPBX.Core.{Accounts, Audit, Passkey, PlatformAdmin, RecoveryCodes}
+  alias QPBX.Core.{Sessions, Tenant, User}
   alias QPBX.Repo
 
   @timeout 120
@@ -49,14 +52,13 @@ defmodule QPBX.Core.Passkeys do
   end
 
   @doc """
-  Adds a passkey on "My account", after the current password; the account's other sessions end
+  Adds a passkey on "My account", after `proof` (`Accounts.confirm/2`); the account's other sessions end
   (`keep` stays). `params`: `"attestation"` and `"client_data"` (base64url) and `"name"`.
   `{:ok, account, recovery_codes | nil}`: codes when this is the account's first second factor.
   """
-  def add(account, current, challenge, params, keep) do
-    if Credentials.valid_password?(account, current),
-      do: save(account, challenge, params, except: keep),
-      else: {:error, :password}
+  def add(account, proof, challenge, params, keep) do
+    with {:ok, account} <- Accounts.confirm(account, proof),
+         do: save(account, challenge, params, except: keep)
   end
 
   @doc """
@@ -70,7 +72,8 @@ defmodule QPBX.Core.Passkeys do
   end
 
   defp save(account, challenge, params, revoke_opts) do
-    with {:ok, att} <- decode(params["attestation"]),
+    with :ok <- spend(challenge),
+         {:ok, att} <- decode(params["attestation"]),
          {:ok, client} <- decode(params["client_data"]),
          {:ok, {auth_data, _}} <- Wax.register(att, client, challenge) do
       first? = not Accounts.two_factor?(account)
@@ -150,18 +153,52 @@ defmodule QPBX.Core.Passkeys do
     passkeys = list(account)
     keys = Enum.map(passkeys, &{&1.credential_id, :erlang.binary_to_term(&1.public_key, [:safe])})
 
-    with {:ok, id} <- decode(params["credential_id"]),
+    with :ok <- spend(challenge),
+         {:ok, id} <- decode(params["credential_id"]),
          {:ok, auth_data} <- decode(params["authenticator_data"]),
          {:ok, sig} <- decode(params["signature"]),
          {:ok, client} <- decode(params["client_data"]),
          {:ok, data} <- Wax.authenticate(id, auth_data, sig, client, challenge, keys),
-         %Passkey{} = p <- Enum.find(passkeys, &(&1.credential_id == id)),
-         true <- counted?(p.sign_count, data.sign_count) do
-      used(p, data.sign_count)
+         %Passkey{} = p <- Enum.find(passkeys, &(&1.credential_id == id)) do
+      if counted?(p.sign_count, data.sign_count),
+        do: used(p, data.sign_count),
+        else: counted_back(account, p, data.sign_count)
     else
       _ -> {:error, :invalid}
     end
   end
+
+  # A count that went back: likely a copy of the key in someone else's hands.
+  defp counted_back(account, passkey, count) do
+    Logger.warning("passkeys: signature count went back on passkey #{passkey.id}")
+
+    {:ok, _} =
+      Repo.insert(
+        Audit.entry({:system, "passkeys"}, "account.passkey_count_back", account, %{
+          passkey: passkey.name,
+          stored: passkey.sign_count,
+          given: count
+        })
+      )
+
+    {:error, :invalid}
+  end
+
+  # A challenge works once, whichever server or copied cookie brings it back.
+  defp spend(%Wax.Challenge{bytes: bytes}) do
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
+    stale = DateTime.add(now, -2 * @timeout)
+    Repo.delete_all(from c in "passkey_challenges_used", where: c.used_at < ^stale)
+
+    case Repo.insert_all("passkey_challenges_used", [%{bytes: bytes, used_at: now}],
+           on_conflict: :nothing
+         ) do
+      {1, _} -> :ok
+      _ -> {:error, :invalid}
+    end
+  end
+
+  defp spend(_), do: {:error, :invalid}
 
   defp counted?(0, 0), do: true
   defp counted?(stored, new), do: new > stored
@@ -181,39 +218,32 @@ defmodule QPBX.Core.Passkeys do
   ## Removal
 
   @doc """
-  Removes one of the account's passkeys after the current password; other sessions end. An
-  account that must keep two-factor authentication cannot remove its last second factor; one
-  left with none loses its recovery codes. `{:ok, account}`.
+  Removes one of the account's passkeys after `proof` (`Accounts.confirm/2`); other sessions
+  end. The last second factor stays (`{:error, :required}`). `{:ok, account}`.
   """
-  def remove(account, id, current, keep) do
+  def remove(account, id, proof, keep) do
     passkey = Repo.one(from p in of(account), where: p.id == ^id)
 
-    cond do
-      is_nil(passkey) -> {:error, :not_found}
-      not Credentials.valid_password?(account, current) -> {:error, :password}
-      true -> do_remove(account, passkey, keep)
-    end
+    # Every account keeps a second factor: the last one cannot go.
+    with true <- passkey != nil || {:error, :not_found},
+         true <- others?(account) || {:error, :required},
+         {:ok, account} <- Accounts.confirm(account, proof),
+         do: do_remove(account, passkey, keep)
   end
 
+  defp others?(account),
+    do: Accounts.totp_enabled?(account) or Repo.aggregate(of(account), :count) > 1
+
   defp do_remove(account, passkey, keep) do
-    others? = Accounts.totp_enabled?(account) or Repo.aggregate(of(account), :count) > 1
-
-    if not others? and not Accounts.totp_optional?(account) do
-      {:error, :required}
-    else
-      # Without any second factor left, the recovery codes go too.
-      codes = if others?, do: [], else: [recovery_codes: []]
-
-      Multi.new()
-      |> Multi.delete(:passkey, passkey)
-      |> Multi.update(:account, Ecto.Changeset.change(account, codes))
-      |> Audit.add(account, "account.passkey_remove", :passkey, %{name: passkey.name})
-      |> Audit.commit(:account)
-      |> tap(fn
-        {:ok, _} -> Sessions.revoke_all(account, {:system, "credentials-changed"}, except: keep)
-        _ -> :ok
-      end)
-    end
+    Multi.new()
+    |> Multi.delete(:passkey, passkey)
+    |> Multi.put(:account, account)
+    |> Audit.add(account, "account.passkey_remove", :passkey, %{name: passkey.name})
+    |> Audit.commit(:account)
+    |> tap(fn
+      {:ok, _} -> Sessions.revoke_all(account, {:system, "credentials-changed"}, except: keep)
+      _ -> :ok
+    end)
   end
 
   @doc false
@@ -221,17 +251,21 @@ defmodule QPBX.Core.Passkeys do
   def delete_all(account), do: Repo.delete_all(of(account))
 
   @doc false
-  # The browser's origin (`Wax`'s `origin_verify_fun`): the relying party or a name under it,
-  # over HTTPS (HTTP only for localhost, in development).
+  # The browser's origin (`Wax`'s `origin_verify_fun`): over HTTPS, the portal's address or a
+  # company's, never any other name under the base domain (HTTP only for localhost, in
+  # development).
   def origin_ok?(origin, rp_id) do
     case URI.parse(origin) do
-      %URI{scheme: "https", host: host} when is_binary(host) -> under?(host, rp_id)
+      %URI{scheme: "https", host: host, port: 443} when is_binary(host) -> ours?(host)
       %URI{scheme: "http", host: "localhost"} -> rp_id == "localhost"
       _ -> false
     end
   end
 
-  defp under?(host, rp_id), do: host == rp_id or String.ends_with?(host, "." <> rp_id)
+  defp ours?(host),
+    do:
+      host == URI.parse(Application.get_env(:qpbx, :portal_url, "")).host or
+        Repo.exists?(from t in Tenant, where: t.sip_domain == ^host)
 
   ## Helpers
 

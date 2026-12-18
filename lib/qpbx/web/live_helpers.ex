@@ -2,7 +2,7 @@ defmodule QPBX.Web.LiveHelpers do
   @moduledoc "Steps several LiveViews share. A step a second page needs moves here."
   use Gettext, backend: QPBX.Web.Gettext
   import Phoenix.Component, only: [assign: 3]
-  import Phoenix.LiveView, only: [put_flash: 3]
+  import Phoenix.LiveView, only: [put_flash: 3, connected?: 1, get_connect_info: 2]
   alias QPBX.Core
 
   @doc "Issues and emails `account` a setup link, flashes where it went and assigns `setup_link`."
@@ -31,4 +31,34 @@ defmodule QPBX.Web.LiveHelpers do
     do: Enum.uniq([device | online])
 
   def online_after(online, %{device: device}), do: List.delete(online, device)
+
+  @doc """
+  Assigns `sign_in_ip`: the client's address, where wrong passwords and codes given on the page
+  count as failed sign-ins (nil: an address the platform exempts from the sign-in limits).
+  """
+  def assign_sign_in_ip(socket) do
+    ip =
+      if connected?(socket) do
+        %{address: peer} = get_connect_info(socket, :peer_data)
+        ip = QPBX.Web.RealIP.client_ip(peer, get_connect_info(socket, :x_headers) || [])
+        if QPBX.Firewall.allowlisted?(ip, "login"), do: nil, else: ip
+      end
+
+    assign(socket, :sign_in_ip, ip)
+  end
+
+  @doc "The password and current code a form sent, for `QPBX.Core.confirm_identity/2`."
+  def proof(socket, params),
+    do: %{
+      password: params["current_password"] || "",
+      code: params["current_code"] || "",
+      ip: socket.assigns.sign_in_ip
+    }
+
+  @doc "Where a refused `QPBX.Core.confirm_identity/2` shows: `{field, {message, []}}`."
+  def check_error(:password), do: {:current_password, {gettext("is not correct"), []}}
+  def check_error(:current_code), do: {:current_code, {gettext("is not valid"), []}}
+
+  def check_error(:blocked),
+    do: {:current_password, {gettext("too many wrong attempts; try again later"), []}}
 end

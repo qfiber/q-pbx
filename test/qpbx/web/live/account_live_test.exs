@@ -52,10 +52,11 @@ defmodule QPBX.Web.AccountLiveTest do
     assert {:ok, _} = Core.authenticate_user(user.email, "x" <> password())
   end
 
-  test "turn 2FA on: the codes shown once; sign in later with one of them", %{
+  test "a new phone: after a current code; the codes shown once; sign in later with one", %{
     conn: conn,
     user: user
   } do
+    {:ok, _, [current | _]} = Core.first_recovery_codes(Core.get_user(user.id))
     {:ok, view, _} = live(conn, ~p"/app/account")
     html = view |> element("#start-totp") |> render_click()
 
@@ -64,13 +65,17 @@ defmodule QPBX.Web.AccountLiveTest do
 
     secret = Base.decode32!(secret32, padding: false)
 
+    check = %{current_password: password(), current_code: "aaaaa-aaaaa", code: totp_code(secret)}
+
     assert view
-           |> form("#totp-form", check: %{current_password: "wrong", code: totp_code(secret)})
+           |> form("#totp-form", check: %{check | current_password: "wrong"})
            |> render_submit() =~ "is not correct"
+
+    assert view |> form("#totp-form", check: check) |> render_submit() =~ "is not valid"
 
     html =
       view
-      |> form("#totp-form", check: %{current_password: password(), code: totp_code(secret)})
+      |> form("#totp-form", check: %{check | current_code: current})
       |> render_submit()
 
     codes = Regex.scan(~r|<li>([a-z2-9]{5}-[a-z2-9]{5})</li>|, html, capture: :all_but_first)
@@ -90,21 +95,27 @@ defmodule QPBX.Web.AccountLiveTest do
     {user, secret} = totp_enabled(user_fixture(tenant_fixture(), "tenant_user"))
     conn = post(build_conn(), ~p"/login", login: %{email: user.email, password: password()})
     conn = recycle(post(recycle(conn), ~p"/2fa", totp: %{code: totp_code(secret)}))
+    # The next 30 seconds: the code used to sign in is not taken twice.
+    QPBX.Repo.update!(
+      Ecto.Changeset.change(Core.get_user(user.id), totp_last_used_at: ~U[2000-01-01 00:00:00Z])
+    )
+
     {:ok, view, html} = live(conn, ~p"/app/account")
     assert html =~ ~s(id="no-codes")
 
     view |> element("#new-codes-button") |> render_click()
-    html = view |> form("#check-form", check: %{current_password: password()}) |> render_submit()
+
+    html =
+      view
+      |> form("#check-form",
+        check: %{current_password: password(), current_code: totp_code(secret)}
+      )
+      |> render_submit()
+
     refute html =~ ~s(id="no-codes")
     assert html =~ "10 codes left"
 
-    # A tenant user may turn it off, after the password.
-    view |> element("#disable-totp-button") |> render_click()
-
-    html =
-      view |> form("#disable-form", check: %{current_password: password()}) |> render_submit()
-
-    assert html =~ "Two-factor authentication is off."
-    refute Core.totp_enabled?(Core.get_user(user.id))
+    # Its only second factor: no way to turn it off.
+    refute has_element?(view, "#disable-totp-button")
   end
 end

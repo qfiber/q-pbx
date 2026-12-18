@@ -4,10 +4,11 @@ defmodule QPBX.Core.LoginGuardTest do
   alias QPBX.Core.LoginGuard
   alias QPBX.Core.LoginGuard.Failure
 
-  defp ip,
-    do:
-      {10, 9, rem(System.unique_integer([:positive]), 250),
-       rem(System.unique_integer([:positive]), 250)}
+  # Both parts from one number: two calls never give the same address (until 62,500).
+  defp ip do
+    n = System.unique_integer([:positive])
+    {10, 9, rem(div(n, 250), 250), rem(n, 250)}
+  end
 
   defp key(ip), do: "ip:" <> to_string(:inet.ntoa(ip))
   defp fail(ip, n), do: Enum.map(1..n, fn _ -> LoginGuard.failure(ip) end) |> List.last()

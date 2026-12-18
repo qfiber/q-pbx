@@ -23,6 +23,9 @@ config :qpbx, QPBX.Repo,
 
 # We don't run a server during test. If one is required,
 # you can enable the server option below.
+# The portal's address in links (and as a passkey origin).
+config :qpbx, :portal_url, "https://portal.example.test"
+
 config :qpbx, QPBX.Web.Endpoint,
   http: [ip: {127, 0, 0, 1}, port: 4002],
   secret_key_base: "3BXo/2PcvQ7bIm/P/SqH1jJ89akvK9ZHaw2z1aMDz2DwJp65pQa9O+gKI6zAfg/V",

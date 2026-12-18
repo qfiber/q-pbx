@@ -7,7 +7,7 @@ defmodule QPBX.Web.TotpController do
   plug LoginProtection
   plug :require_pending
   # With 2FA already on, the password alone must not replace or skip it: only the code step.
-  plug :not_enrolled when action in [:setup, :enable, :skip, :enrol_passkey]
+  plug :not_enrolled when action in [:setup, :enable, :enrol_passkey]
 
   ## Login step
 
@@ -118,17 +118,9 @@ defmodule QPBX.Web.TotpController do
       do:
         conn
         |> delete_session(:recovery_shown)
+        |> LoginProtection.succeeded(account)
         |> Auth.log_in(account, if(Core.totp_enabled?(account), do: "totp", else: "passkey")),
       else: redirect(conn, to: ~p"/2fa")
-  end
-
-  @doc "Tenant users may skip enrolment; platform admins and tenant admins may not."
-  def skip(conn, _params) do
-    account = conn.assigns.pending
-
-    if Core.totp_optional?(account) and not Core.two_factor?(account),
-      do: Auth.log_in(conn, account),
-      else: redirect(conn, to: ~p"/2fa/setup")
   end
 
   defp render_setup(conn, secret, error) do
@@ -143,7 +135,6 @@ defmodule QPBX.Web.TotpController do
       form: Phoenix.Component.to_form(%{}, as: :totp),
       qr_svg: uri |> EQRCode.encode() |> EQRCode.svg(width: 220),
       secret: Base.encode32(secret, padding: false),
-      can_skip?: Core.totp_optional?(account),
       error: error,
       page_title: gettext("Set up two-factor authentication")
     )

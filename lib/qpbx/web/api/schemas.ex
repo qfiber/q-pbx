@@ -177,7 +177,8 @@ defmodule QPBX.Web.Api.Schemas do
   def render(list) when is_list(list), do: Enum.map(list, &render/1)
 
   def render(%mod{} = rec) when mod not in [DateTime, Date, NaiveDateTime] do
-    if function_exported?(mod, :__schema__, 1) do
+    # function_exported?/3 is false for a module not loaded yet (an embedded schema, lazily).
+    if Code.ensure_loaded?(mod) and function_exported?(mod, :__schema__, 1) do
       fields = Enum.map(shown(mod), &{&1, render(Map.get(rec, &1))})
 
       assocs =

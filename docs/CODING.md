@@ -112,6 +112,7 @@ here in the same change.
 | Weekly open hours inputs (rows of days, from, to) | `HoursFields.fields/1`, `params/1` |
 | Number format inputs | `NumberRuleFields.fields/1`, `to_form/1`, `params/1` |
 | Steps several pages share (setup link sent, an empty field as none) | `QPBX.Web.LiveHelpers` (imported in every LiveView): `setup_link_sent/3`, `blank_to_nil/1`; devices online after a registration event: `online_after/2` |
+| The current password and code before a change of credentials (counted as sign-in attempts) | `AccountParts.current_check/1` in the form; `LiveHelpers.assign_sign_in_ip/1` at mount, `proof/2` to `Core.confirm_identity/2`, `check_error/1` for its refusal |
 | Audit log table | `AuditTable.audit_table/1` |
 | A report page: the days with 7, 30 and 90 day buttons, by day (or week) and hour, CSV button | `QPBX.Web.ReportParts`; the file: `QPBX.Web.CSV.send_report/3` (any other CSV file: `send_rows/3`) |
 | Stacked columns over time, with the numbers on hover and as a table | `QPBX.Web.Chart.columns/1` (series colours `--chart-1..4` in `app.css`) |
@@ -193,7 +194,7 @@ here in the same change.
 `{conn, account}` signed in with two-factor, `signed_in_conn/3` only the conn;
 `setup :sign_in_tenant_admin` gives `%{conn, tenant, admin, scope}`), `Fixtures`
 (`tenant_fixture`, `user_fixture`, `platform_admin_fixture`, `api_key_fixture` and
-`api_token_fixture`, `totp_enabled`, `totp_code`, `live_call_fixture` and `end_live_call` for a
+`api_token_fixture`, `proof` (what My account's credential changes ask), `totp_enabled`, `totp_code`, `live_call_fixture` and `end_live_call` for a
 call in progress), fakes for the firewall helper, push,
 fax conversion and certificates; `QPBX.FakeAuthenticator`, a passkey in software (answers
 Core's WebAuthn options as a browser would). Real FreePBX backups and FusionPBX exports of the

@@ -4,8 +4,15 @@ defmodule QPBX.Web.SessionsWebTest do
   import QPBX.Fixtures
   alias QPBX.Core
 
-  defp log_in(conn, user \\ user_fixture(tenant_fixture(), "tenant_user")) do
+  # Signed in with the password and a code; again for the same `{user, secret}` as if 30 seconds
+  # later (a code is taken once).
+  defp log_in(conn, {user, secret} \\ totp_enabled(user_fixture(tenant_fixture(), "tenant_user"))) do
+    QPBX.Repo.update!(
+      Ecto.Changeset.change(Core.get_user(user.id), totp_last_used_at: ~U[2000-01-01 00:00:00Z])
+    )
+
     conn = post(conn, ~p"/login", login: %{email: user.email, password: password()})
+    conn = post(recycle(conn), ~p"/2fa", totp: %{code: totp_code(secret)})
     assert redirected_to(conn) == ~p"/app"
     {recycle(conn), user}
   end
@@ -52,9 +59,9 @@ defmodule QPBX.Web.SessionsWebTest do
   end
 
   test "the account page lists sessions and signs out the others", %{conn: conn} do
-    user = user_fixture(tenant_fixture(), "tenant_user")
-    {conn, _} = log_in(conn, user)
-    {other_conn, _} = log_in(build_conn(), user)
+    {user, _} = pair = totp_enabled(user_fixture(tenant_fixture(), "tenant_user"))
+    {conn, _} = log_in(conn, pair)
+    {other_conn, _} = log_in(build_conn(), pair)
     {:ok, view, html} = live(conn, ~p"/app/account")
     assert html =~ "This browser"
     assert length(Core.list_sessions(user)) == 2

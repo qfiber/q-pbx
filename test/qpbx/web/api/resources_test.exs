@@ -86,11 +86,11 @@ defmodule QPBX.Web.Api.ResourcesTest do
 
       refute Map.has_key?(u, "hashed_password")
 
-      assert {201, %{"data" => %{"role" => "tenant_admin"}}} =
-               api(k, :post, "/v1/tenants/#{id}/users", %{
-                 name: "Two",
-                 email: "two#{unique()}@x.test"
-               })
+      # Admins are made in the portal: no key adds one, or clears a user's 2FA.
+      assert {404, _} =
+               api(k, :post, "/v1/tenants/#{id}/users", %{name: "Two", email: "t@x.test"})
+
+      assert {404, _} = api(k, :post, "/v1/tenants/#{id}/users/#{u["id"]}/reset-2fa")
 
       assert {204, nil} = api(k, :post, "/v1/tenants/#{id}/users/#{u["id"]}/setup-link")
       assert {204, nil} = api(k, :post, "/v1/tenants/#{id}/users/#{u["id"]}/sign-out")
@@ -396,8 +396,14 @@ defmodule QPBX.Web.Api.ResourcesTest do
       ptok: k,
       plat: plat
     } do
-      assert {201, %{"data" => %{"id" => id}}} =
-               api(k, :post, "/v1/platform-admins", %{name: "Ops", email: "ops#{unique()}@x.test"})
+      # Added in the portal only: a key that could add one would make its holder an admin.
+      assert {404, _} =
+               api(k, :post, "/v1/platform-admins", %{name: "Ops", email: "ops@x.test"})
+
+      {:ok, %{id: id}} =
+        Core.create_platform_admin(%{name: "Ops", email: "ops#{unique()}@x.test"}, @actor)
+
+      assert {404, _} = api(k, :post, "/v1/platform-admins/#{id}/reset-2fa")
 
       assert {200, %{"data" => admins}} = api(k, :get, "/v1/platform-admins?limit=200")
       assert Enum.any?(admins, &(&1["id"] == id))
@@ -429,9 +435,12 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert Enum.all?(mine, &(&1["tenant_id"] == t.id))
     end
 
-    test "API keys through the API; the token comes back once", %{tok: tk, scope: scope} do
-      assert {201, %{"data" => %{"id" => id}, "token" => "qpbx_" <> _ = token}} =
-               api(tk, :post, "/v1/api-keys", %{name: "CI", scopes: ["read"]})
+    test "API keys through the API: listed and revoked, never made by a key", %{
+      tok: tk,
+      scope: scope
+    } do
+      assert {404, _} = api(tk, :post, "/v1/api-keys", %{name: "CI", scopes: ["read"]})
+      {%{id: id}, token} = api_key_fixture(scope, ["read"])
 
       assert {200, _} = api(token, :get, "/v1/me")
       assert {200, %{"data" => keys}} = api(tk, :get, "/v1/api-keys")
@@ -602,8 +611,14 @@ defmodule QPBX.Web.Api.ResourcesTest do
 
       assert eid == ext.id
 
-      assert {200, %{"data" => %{"role" => "tenant_admin", "extension_id" => nil}}} =
-               api(k, :patch, "/v1/users/#{id}", %{role: "tenant_admin", extension_id: nil})
+      assert {200, %{"data" => %{"role" => "tenant_user", "extension_id" => nil}}} =
+               api(k, :patch, "/v1/users/#{id}", %{extension_id: nil})
+
+      # A key never makes an admin (its holder would be one, past 2FA).
+      assert {400, _} = api(k, :patch, "/v1/users/#{id}", %{role: "tenant_admin"})
+
+      assert {400, _} =
+               api(k, :post, "/v1/users", %{name: "A", email: "a@x.test", role: "tenant_admin"})
 
       assert {422, %{"error" => %{"code" => "unknown_role"}}} =
                api(k, :patch, "/v1/users/#{id}", %{role: "root"})
@@ -640,7 +655,7 @@ defmodule QPBX.Web.Api.ResourcesTest do
       assert {204, nil} = api(k, :delete, "/v1/routes/#{id}")
     end
 
-    test "users: reset 2FA (a lost phone), never another tenant's user", %{tok: k} do
+    test "users: no key clears someone's 2FA", %{tok: k} do
       {201, %{"data" => %{"id" => id}}} =
         api(k, :post, "/v1/users", %{
           email: "lost#{unique()}@x.test",
@@ -651,11 +666,9 @@ defmodule QPBX.Web.Api.ResourcesTest do
       user = Core.get_user(id)
       secret = Core.new_totp_secret()
       {:ok, _} = Core.enable_totp(user, secret, totp_code(secret))
-      assert {204, nil} = api(k, :post, "/v1/users/#{id}/reset-2fa")
-      refute Core.totp_enabled?(Core.get_user(id))
-
-      other = user_fixture(tenant_fixture(), "tenant_user")
-      assert {404, _} = api(k, :post, "/v1/users/#{other.id}/reset-2fa")
+      # Cleared in the portal only.
+      assert {404, _} = api(k, :post, "/v1/users/#{id}/reset-2fa")
+      assert Core.totp_enabled?(Core.get_user(id))
     end
 
     test "recordings: rules set and read, an empty list, a live call to record not found", %{

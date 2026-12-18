@@ -20,21 +20,16 @@ defmodule QPBX.Web.Auth do
 
   ## Session lifecycle
 
-  @doc "Password accepted: start a session, or hold the account pending its TOTP step."
+  @doc """
+  Password accepted: the account waits for its second step. Every account has one: without it
+  yet, it is set up before any session starts.
+  """
   def after_password(conn, account) do
-    conn = restart(conn, account)
+    conn = conn |> restart(account) |> put_pending(account)
 
-    cond do
-      Core.two_factor?(account) ->
-        conn |> put_pending(account) |> redirect(to: ~p"/2fa")
-
-      Core.requires_totp?(account) ->
-        # Required but not enrolled yet (platform admins): enrol before any session.
-        conn |> put_pending(account) |> redirect(to: ~p"/2fa/setup")
-
-      true ->
-        log_in(conn, account)
-    end
+    if Core.two_factor?(account),
+      do: redirect(conn, to: ~p"/2fa"),
+      else: redirect(conn, to: ~p"/2fa/setup")
   end
 
   @doc "Password just set through a setup link: go to 2FA enrolment."

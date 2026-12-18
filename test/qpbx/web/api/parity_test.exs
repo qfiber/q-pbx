@@ -13,7 +13,7 @@ defmodule QPBX.Web.Api.ParityTest do
               validate_channel validate_email validate_captcha validate_push validate_update validate_syslog dismiss hide_secret edit edit_push cancel
               open refresh filter check pick compose validate_send show_token)
 
-  # A signed-in person's own sessions: an API key is not a person.
+  # A signed-in person's own sessions: an API key is not a person. And who may sign in.
   @personal %{
     "account/account_live" =>
       ~w(revoke revoke_others save_profile save_password start_totp confirm_totp disable_totp
@@ -23,7 +23,13 @@ defmodule QPBX.Web.Api.ParityTest do
     # An agent's change waits for a person: a key never approves one.
     "tenant/agent_changes_live" => ~w(approve reject set_always),
     # A person accepts the terms; finishing the welcome steps only stops the page opening.
-    "platform/welcome_live" => ~w(accept finish)
+    "platform/welcome_live" => ~w(accept finish),
+    # Who may sign in or hold a key is a signed-in person's choice: a key that could make a key
+    # or an admin, or clear someone's 2FA, would hand its holder an account past 2FA.
+    "account/api_keys_live" => ~w(save),
+    "platform/admins_live" => ~w(add reset_2fa),
+    "platform/tenant_live" => ~w(add_admin reset_2fa),
+    "tenant/users_live" => ~w(reset_2fa)
   }
 
   # The call-flow editor changes a number, a time condition, an IVR, an announcement, an
@@ -190,14 +196,11 @@ defmodule QPBX.Web.Api.ParityTest do
       "test_syslog" => "POST /v1/platform-settings/test-syslog"
     },
     "account/api_keys_live" => %{
-      "save" => "POST /v1/api-keys",
       "revoke" => "DELETE /v1/api-keys/:id"
     },
     "platform/admins_live" => %{
-      "add" => "POST /v1/platform-admins",
       "setup_link" => "POST /v1/platform-admins/:id/setup-link",
-      "sign_out" => "POST /v1/platform-admins/:id/sign-out",
-      "reset_2fa" => "POST /v1/platform-admins/:id/reset-2fa"
+      "sign_out" => "POST /v1/platform-admins/:id/sign-out"
     },
     "platform/audit_live" => %{"filter" => "GET /v1/audit"},
     "account/notifications_live" => %{"acknowledge" => "POST /v1/alerts/:id/acknowledge"},
@@ -244,10 +247,8 @@ defmodule QPBX.Web.Api.ParityTest do
     },
     "platform/tenant_live" => %{
       "save" => "PATCH /v1/tenants/:id",
-      "add_admin" => "POST /v1/tenants/:tenant_id/users",
       "setup_link" => "POST /v1/tenants/:tenant_id/users/:id/setup-link",
       "sign_out" => "POST /v1/tenants/:tenant_id/users/:id/sign-out",
-      "reset_2fa" => "POST /v1/tenants/:tenant_id/users/:id/reset-2fa",
       "delete" => "DELETE /v1/tenants/:id"
     },
     "platform/tenants_live" => %{"save" => "POST /v1/tenants"},
@@ -303,7 +304,6 @@ defmodule QPBX.Web.Api.ParityTest do
       "set_role" => "PATCH /v1/users/:id",
       "setup_link" => "POST /v1/users/:id/setup-link",
       "sign_out" => "POST /v1/users/:id/sign-out",
-      "reset_2fa" => "POST /v1/users/:id/reset-2fa",
       "delete" => "DELETE /v1/users/:id"
     },
     "tenant/webhooks_live" => %{"save" => "POST /v1/webhooks"},

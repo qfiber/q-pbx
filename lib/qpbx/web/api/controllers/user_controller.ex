@@ -1,5 +1,8 @@
 defmodule QPBX.Web.Api.UserController do
-  @moduledoc "The tenant's users (tenant keys with the admin scope), as on the Users page."
+  @moduledoc """
+  The tenant's users (tenant keys with the admin scope), as on the Users page, but for making
+  someone an admin or clearing their 2FA: those are done in the portal by a signed-in admin.
+  """
   use QPBX.Web, :api_controller
   alias QPBX.Core
   alias QPBX.Core.User
@@ -19,7 +22,12 @@ defmodule QPBX.Web.Api.UserController do
           properties: %{
             name: %{type: "string"},
             email: %{type: "string"},
-            role: %{type: "string", enum: ["tenant_admin", "tenant_user"], default: "tenant_user"},
+            role: %{
+              type: "string",
+              enum: ["tenant_user"],
+              default: "tenant_user",
+              description: "tenant admins are made in the portal"
+            },
             extension_id: %{type: ["string", "null"], format: "uuid"}
           }
         },
@@ -33,7 +41,11 @@ defmodule QPBX.Web.Api.UserController do
         body: %{
           type: "object",
           properties: %{
-            role: %{type: "string", enum: ["tenant_admin", "tenant_user"]},
+            role: %{
+              type: "string",
+              enum: ["tenant_user"],
+              description: "tenant admins are made in the portal"
+            },
             extension_id: %{type: ["string", "null"], format: "uuid", description: "null: none"}
           }
         },
@@ -49,13 +61,9 @@ defmodule QPBX.Web.Api.UserController do
   def operation(:sign_out),
     do: op("Users", "End every session of a user", "admin", :tenant, response: nil)
 
-  def operation(:reset_2fa),
-    do:
-      op("Users", "Clear a user's 2FA and recovery codes (a lost phone)", "admin", :tenant,
-        response: nil
-      )
-
   def index(conn, params), do: paged(conn, Core.list_tenant_users(scope(conn)), params)
+
+  def create(_conn, %{"role" => "tenant_admin"}), do: admins_in_portal()
 
   def create(conn, params) do
     locale = actor(conn).tenant.locale
@@ -92,9 +100,6 @@ defmodule QPBX.Web.Api.UserController do
   def sign_out(conn, %{"id" => id}),
     do: reply(conn, Core.sign_out_user(scope(conn), id, actor(conn)), 204)
 
-  def reset_2fa(conn, %{"id" => id}),
-    do: reply(conn, Core.reset_user_totp(scope(conn), id, actor(conn)), 204)
-
   defp maybe(params, key, fun) do
     case Map.fetch(params, key) do
       :error -> :ok
@@ -102,10 +107,16 @@ defmodule QPBX.Web.Api.UserController do
     end
   end
 
-  defp set_role(conn, id, role) when role in ["tenant_admin", "tenant_user"],
-    do: Core.set_user_role(scope(conn), id, role, actor(conn))
+  defp set_role(_conn, _id, "tenant_admin"), do: admins_in_portal()
+
+  defp set_role(conn, id, "tenant_user"),
+    do: Core.set_user_role(scope(conn), id, "tenant_user", actor(conn))
 
   defp set_role(_, _, _), do: {:error, :unknown_role}
+
+  # A key that could make admins would make its holder one, past 2FA.
+  defp admins_in_portal,
+    do: {:error, {:bad_request, "Tenant admins are made in the portal, by a signed-in admin."}}
 
   defp find(conn, id), do: Enum.find(Core.list_tenant_users(scope(conn)), &(&1.id == id))
 end

@@ -43,7 +43,8 @@
     that:
       - qpbx_key_provider in ['local', 'aws_kms', 'gcp_kms', 'azure_key_vault', 'vault']
       - qpbx_key_provider == 'local' or qpbx_key_backed_up | bool
-      - qpbx_key_provider != 'aws_kms' or (qpbx_kms_region and qpbx_kms_key_id and qpbx_aws_access_key_id and qpbx_aws_secret_access_key)
+      # Without an access key, the server's instance role signs (IMDSv2).
+      - qpbx_key_provider != 'aws_kms' or (qpbx_kms_region and qpbx_kms_key_id and (qpbx_aws_secret_access_key or not qpbx_aws_access_key_id))
       - qpbx_key_provider != 'gcp_kms' or (qpbx_gcp_key and qpbx_gcp_credentials_json)
       - qpbx_key_provider != 'azure_key_vault' or (qpbx_azure_key_url and qpbx_azure_tenant_id and qpbx_azure_client_id and qpbx_azure_client_secret)
       - qpbx_key_provider != 'vault' or (qpbx_vault_addr and qpbx_vault_key and qpbx_vault_role_id and qpbx_vault_secret_id)
@@ -269,6 +270,21 @@
   register: qpbx_app_key_removed
   changed_when: "'removed' in qpbx_app_key_removed.stdout"
   when: qpbx_key_provider != 'local'
+
+- name: Backups taken before
+  ansible.builtin.stat:
+    path: /etc/qpbx-backup/restic.env
+  register: qpbx_app_had_backups
+  when: qpbx_app_key_removed is changed  # noqa: no-handler
+
+# Deleting those snapshots would lose data; the operator decides.
+- name: Older backups still hold the plain master key
+  ansible.builtin.debug:
+    msg: >-
+      WARNING: backups of /etc/qpbx taken before now (restic, and the backup server's daily
+      copies) still contain the plain master key. Treat it as known to anyone who can read
+      them, or remove those snapshots (restic forget) once newer ones exist.
+  when: qpbx_app_key_removed is changed and qpbx_app_had_backups.stat.exists  # noqa: no-handler
 
 - name: Seed management IPs into the database (only if none exist yet)
   ansible.builtin.command:

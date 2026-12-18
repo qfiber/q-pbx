@@ -92,8 +92,8 @@ defmodule QPBX.Web.PasskeyLoginTest do
   end
 
   test "My account: add a passkey after the password, remove it", %{conn: conn} do
-    user = user_fixture(tenant_fixture(), "tenant_user")
-    conn = signed_in_conn(conn, user)
+    {conn, user} = signed_in(conn, user_fixture(tenant_fixture(), "tenant_user"))
+    {:ok, _, [c1, c2 | _]} = Core.first_recovery_codes(user)
     {:ok, view, _} = live(conn, ~p"/app/account")
 
     html = view |> element("#add-passkey-button") |> render_click()
@@ -101,7 +101,9 @@ defmodule QPBX.Web.PasskeyLoginTest do
 
     html =
       view
-      |> form("#add-passkey-form", check: %{name: "Laptop", current_password: password()})
+      |> form("#add-passkey-form",
+        check: %{name: "Laptop", current_password: password(), current_code: c1}
+      )
       |> render_submit(%{check: Map.take(params, ["attestation", "client_data"])})
 
     assert html =~ "Laptop"
@@ -111,7 +113,7 @@ defmodule QPBX.Web.PasskeyLoginTest do
 
     html =
       view
-      |> form("#remove-passkey-form", check: %{current_password: password()})
+      |> form("#remove-passkey-form", check: %{current_password: password(), current_code: c2})
       |> render_submit()
 
     assert html =~ "Passkey removed."

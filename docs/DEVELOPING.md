@@ -385,7 +385,10 @@ The installer asks where the master key is kept (`QPBX_KEY_STORE`: `aws`, `googl
 
 1. Back up the `cloak_key` value from `/etc/qpbx/secrets.json` somewhere safe off the server.
 2. Make the key and an identity allowed to encrypt and decrypt with it: an AWS KMS symmetric key
-   and an IAM user (`kms:Encrypt`, `kms:Decrypt`); a Google Cloud KMS key and a service account
+   and the server's instance role (leave `qpbx_aws_access_key_id` empty: no key is stored on the
+   server or in its backups) or an IAM user (`kms:Encrypt`, `kms:Decrypt`; limit the key policy
+   to the server's address and the encryption context `app=q-pbx`, `purpose=cloak-master-key`);
+   a Google Cloud KMS key and a service account
    (Cloud KMS CryptoKey Encrypter/Decrypter) with a JSON key; an Azure Key Vault RSA key and an
    app with wrap key and unwrap key; a Vault or OpenBao Transit key and an AppRole whose policy
    allows `update` on `transit/encrypt/<key>` and `transit/decrypt/<key>`.
@@ -393,7 +396,10 @@ The installer asks where the master key is kept (`QPBX_KEY_STORE`: `aws`, `googl
    `azure_key_vault`, `vault`), its settings (`group_vars/all/main.yml`: `qpbx_kms_*` and
    `qpbx_aws_*`, `qpbx_gcp_*`, `qpbx_azure_*`, `qpbx_vault_*`) and `qpbx_key_backed_up: true`,
    then run the playbook. It wraps the key, checks it unwraps, starts the app with the service,
-   and only then removes the plain key from the server.
+   and only then removes the plain key from the server. Backups taken before still hold the
+   plain key (the playbook says so): treat it as known to whoever reads them, or forget those
+   snapshots once newer ones exist. If `/etc/qpbx/master-key.kms` is lost, the playbook and
+   installer stop rather than make a new key: put it back, or the backed-up key as `cloak_key`.
 
 Going back to a local key: put the backed-up value back as `cloak_key` in
 `/etc/qpbx/secrets.json` (mode 0600), delete `/etc/qpbx/master-key.kms`, set

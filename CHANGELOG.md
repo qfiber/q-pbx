@@ -7,6 +7,34 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+### Security
+
+- Two-factor authentication is required for every account, company users included. Anyone
+  signed in without it sets it up at the next sign-in. The last second factor can no longer be
+  removed.
+
+- Changing a second factor on My account (a new phone, turning the app off, new recovery codes,
+  adding or removing a passkey) asks for a current code as well as the password. Making an API key
+  asks for one too.
+
+- API keys can no longer make API keys, platform admins or tenant admins, or clear someone's
+  two-factor authentication: `POST /v1/api-keys`, `POST /v1/platform-admins`,
+  `POST /v1/tenants/{id}/users` and the `reset-2fa` routes are gone, and `/v1/users` takes only
+  the `tenant_user` role. Those are done in the portal.
+
+- Wrong two-factor codes count against the account even from an address exempt from the sign-in
+  limits, and a right password alone no longer clears an address's failed attempts.
+
+- Passkeys: each challenge works once on any server, only the portal's and the companies'
+  addresses are accepted, and a passkey whose signature count goes back is written to the audit
+  log.
+
+- Master key in a key service: if its wrapped copy is lost, the installer and playbook stop
+  instead of making a new key (which would have made all encrypted data unreadable). AWS KMS can
+  use the server's instance role instead of stored keys. A key service's address must be HTTPS.
+  `install.sh --yes` writes the key to `/root/qpbx-master-key` instead of the screen. The app
+  writes no core or crash dumps.
+
 ### Added
 
 - Two commands on the server for getting back in: `QPBX.Release.reset_two_factor("<email>")` for an

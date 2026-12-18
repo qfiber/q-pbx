@@ -2,7 +2,8 @@ defmodule QPBX.Core.Accounts do
   @moduledoc "Platform admins and tenant users: creation, login, setup links and TOTP."
   import Ecto.Query
   alias Ecto.Multi
-  alias QPBX.Core.{Audit, Credentials, PlatformAdmin, RecoveryCodes, Tenant, User, UserRole}
+  alias QPBX.Core.{Audit, Credentials, LoginGuard, PlatformAdmin, RecoveryCodes, Tenant, User}
+  alias QPBX.Core.UserRole
   alias QPBX.Repo
 
   @setup_salt "account setup"
@@ -204,15 +205,39 @@ defmodule QPBX.Core.Accounts do
   @doc "Whether the account has a second factor: the app's codes or a passkey."
   def two_factor?(account), do: totp_enabled?(account) or QPBX.Core.Passkeys.any?(account)
 
-  @doc "Platform admins and tenant admins must use 2FA; tenant users once they have enrolled."
-  def requires_totp?(%PlatformAdmin{}), do: true
-  def requires_totp?(%User{} = user), do: admin?(user) or two_factor?(user)
+  @doc """
+  Before a change of credentials on My account: `proof` holds the current `password` and, when
+  the account has a second factor, its current `code` (from the app, or a recovery code), so a
+  stolen session and password cannot replace the factor. Wrong ones count as failed sign-ins:
+  from `ip` (nil for an address exempt from the limits), and a wrong code towards the account's
+  limit. `{:ok, account}` (the code used up), `{:error, :password | :current_code | :blocked}`.
+  """
+  def confirm(account, %{password: password, code: code, ip: ip}) do
+    cond do
+      blocked?(account, ip) ->
+        {:error, :blocked}
 
-  @doc "Whether this account may skip 2FA enrolment (tenant users only)."
-  def totp_optional?(%User{} = user), do: not admin?(user)
-  def totp_optional?(_), do: false
+      not Credentials.valid_password?(account, password) ->
+        _ = LoginGuard.failure(ip, account, :password, ip != nil)
+        {:error, :password}
 
-  defp admin?(user), do: User.role(Repo.preload(user, :user_role)) == "tenant_admin"
+      not two_factor?(account) ->
+        {:ok, account}
+
+      true ->
+        # The stored state, not the page's copy: a code used since it was loaded counts.
+        fresh = Repo.reload!(account)
+        current = %{account | totp_last_used_at: fresh.totp_last_used_at}
+
+        with {:error, _} <- verify_totp(%{current | recovery_codes: fresh.recovery_codes}, code) do
+          _ = LoginGuard.failure(ip, account, :totp, ip != nil)
+          {:error, :current_code}
+        end
+    end
+  end
+
+  defp blocked?(account, ip),
+    do: LoginGuard.totp_check(account) != :ok or (ip != nil and LoginGuard.check(ip) != :ok)
 
   @doc """
   First enrolment only (the login's 2FA step): an account that has 2FA keeps it; moving it to a

@@ -1,5 +1,8 @@
 defmodule QPBX.Web.Api.AdminController do
-  @moduledoc "Platform admins (platform keys with the admin scope)."
+  @moduledoc """
+  Platform admins (platform keys with the admin scope): listed, sent a setup link, signed out.
+  Adding one or clearing their 2FA is done in the portal by a signed-in admin.
+  """
   use QPBX.Web, :api_controller
   alias QPBX.Core
   alias QPBX.Core.PlatformAdmin
@@ -13,18 +16,6 @@ defmodule QPBX.Web.Api.AdminController do
         response: {:list, @admin}
       )
 
-  def operation(:create),
-    do:
-      op("Platform admins", "Add a platform admin (emailed a setup link)", "admin", :platform,
-        body: %{
-          type: "object",
-          required: ["name", "email"],
-          properties: %{name: %{type: "string"}, email: %{type: "string"}}
-        },
-        status: 201,
-        response: @admin
-      )
-
   def operation(:setup_link),
     do: op("Platform admins", "Email a new setup link", "admin", :platform, response: nil)
 
@@ -34,29 +25,12 @@ defmodule QPBX.Web.Api.AdminController do
         response: nil
       )
 
-  def operation(:reset_2fa),
-    do:
-      op("Platform admins", "Clear a platform admin's 2FA and recovery codes", "admin", :platform,
-        response: nil
-      )
-
   def index(conn, params), do: paged(conn, Core.list_platform_admins(), params)
-
-  def create(conn, params) do
-    with {:ok, admin} <-
-           Core.create_platform_admin(Map.take(params, ~w(name email)), actor(conn)) do
-      send_link(conn, admin)
-      data(conn, admin, 201)
-    end
-  end
 
   def setup_link(conn, %{"id" => id}), do: with_admin(id, &reply(conn, send_link(conn, &1), 204))
 
   def sign_out(conn, %{"id" => id}),
     do: with_admin(id, &reply(conn, Core.revoke_sessions(&1, actor(conn)), 204))
-
-  def reset_2fa(conn, %{"id" => id}),
-    do: with_admin(id, &reply(conn, Core.reset_totp(&1, actor(conn)), 204))
 
   defp with_admin(id, fun) do
     case Ecto.UUID.cast(id) do

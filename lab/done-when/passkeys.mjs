@@ -66,7 +66,7 @@ try {
   await submit(page, "#setup-form");
   await passkeyClick("#passkey-create");
   const codesShown = (await page.$("#recovery-form")) !== null;
-  await savedRecoveryCodes(page);
+  const codes = await savedRecoveryCodes(page);
   let s = state();
   check("set up with a passkey instead of the app; recovery codes shown and kept",
     codesShown && page.url().endsWith("/app") && !s.totp && s.passkeys.length === 1 && s.codes === 10, JSON.stringify(s));
@@ -87,16 +87,17 @@ try {
   await page.waitForSelector("[data-phx-main].phx-connected");
   await page.click("#add-passkey-button");
   await page.waitForSelector("#add-passkey-form");
-  await fill(page, { "check[name]": "Laptop B", "check[current_password]": password });
+  // Passkey-only: a recovery code is the current code a change of second factor asks for.
+  await fill(page, { "check[name]": "Laptop B", "check[current_password]": password, "check[current_code]": codes[0] });
   await page.click("#passkey-create");
   await page.waitForFunction(() => document.querySelector("#passkey-list")?.textContent.includes("Laptop B"), { timeout: 10000 }).catch(() => null);
   s = state();
-  check("My account: a second passkey added after the password", s.passkeys.includes("Laptop B") && s.passkeys.length === 2, JSON.stringify(s.passkeys));
+  check("My account: a second passkey added after the password and a recovery code", s.passkeys.includes("Laptop B") && s.passkeys.length === 2, JSON.stringify(s.passkeys));
 
   const first = await page.$eval("#passkey-list li", (li) => li.id);
   await page.click(`#${first} button`);
   await page.waitForSelector("#remove-passkey-form");
-  await fill(page, { "check[current_password]": password });
+  await fill(page, { "check[current_password]": password, "check[current_code]": codes[1] });
   await page.click("#remove-passkey");
   await page.waitForFunction(() => document.querySelectorAll("#passkey-list li").length === 1, { timeout: 10000 }).catch(() => null);
   s = state();

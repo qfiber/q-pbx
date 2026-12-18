@@ -68,8 +68,10 @@ source). Post-quantum TLS uses Debian 13's own OpenSSL 3.5. To keep a copy of th
 The installer checks the machine, then asks three things: the domain, your email (the first
 administrator) and where the master key that encrypts every secret is kept. With a key service
 (AWS KMS, Google Cloud KMS, Azure Key Vault, or your own HashiCorp Vault or OpenBao) it asks
-only what that service needs, shows the master key once to keep off the server (the way back if
-the service is lost), and the server keeps only a copy the service wrapped; `none` keeps it in
+only what that service needs (on AWS, `none` for the access key uses the server's instance
+role), shows the master key once to keep off the server (the way back if the service is lost;
+with `--yes` it is written to `/root/qpbx-master-key` instead, to copy off and delete), and the
+server keeps only a copy the service wrapped; `none` keeps it in
 a root-only file on the server. The addresses allowed to reach SSH are taken from your SSH
 session (asked only when it cannot be seen, as from a provider's web console). Everything else
 has a default: certificates from Let's Encrypt over HTTP, automatic updates as a notice at 03:00,

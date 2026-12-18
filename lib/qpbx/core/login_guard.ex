@@ -44,14 +44,19 @@ defmodule QPBX.Core.LoginGuard do
 
   @doc """
   Records a failure from `ip` (and for `account`, if known; `kind` `:totp` for a wrong 2FA
-  code). Returns `:ok` or `{:blocked, until}`.
+  code). Returns `:ok` or `{:blocked, until}`. With `count_ip?` false (an address exempt from
+  the limits) only the account's counts move: its wrong 2FA codes are limited from anywhere.
   """
-  def failure(ip, account \\ nil, kind \\ :password) do
+  def failure(ip, account \\ nil, kind \\ :password, count_ip? \\ true) do
     if account, do: count_account(account)
     if account && kind == :totp, do: count_totp(account, ip)
 
-    {:ok, result} = Repo.transaction(fn -> record(ip_key(ip), now()) end)
-    result
+    if count_ip? do
+      {:ok, result} = Repo.transaction(fn -> record(ip_key(ip), now()) end)
+      result
+    else
+      :ok
+    end
   end
 
   defp record(key, now) do

@@ -50,6 +50,59 @@ defmodule QPBX.Core.KeyProviderTest do
     assert KeyProvider.master_key() == @key
   end
 
+  test "AWS KMS without keys in the environment signs with the instance role's (IMDSv2)" do
+    System.delete_env("AWS_ACCESS_KEY_ID")
+    System.delete_env("AWS_SECRET_ACCESS_KEY")
+
+    Req.Test.stub(__MODULE__, fn conn ->
+      case {conn.method, conn.request_path} do
+        {"PUT", "/latest/api/token"} ->
+          assert Plug.Conn.get_req_header(conn, "x-aws-ec2-metadata-token-ttl-seconds") == ["300"]
+          Plug.Conn.send_resp(conn, 200, "TOKEN")
+
+        {"GET", "/latest/meta-data/iam/security-credentials/"} ->
+          assert Plug.Conn.get_req_header(conn, "x-aws-ec2-metadata-token") == ["TOKEN"]
+          Plug.Conn.send_resp(conn, 200, "qpbx-role\n")
+
+        {"GET", "/latest/meta-data/iam/security-credentials/qpbx-role"} ->
+          Plug.Conn.send_resp(
+            conn,
+            200,
+            ~s({"AccessKeyId":"ASIAROLE","SecretAccessKey":"s","Token":"session"})
+          )
+
+        {"POST", "/"} ->
+          [auth] = Plug.Conn.get_req_header(conn, "authorization")
+          assert auth =~ "Credential=ASIAROLE/"
+          assert Plug.Conn.get_req_header(conn, "x-amz-security-token") == ["session"]
+          Req.Test.json(conn, %{"CiphertextBlob" => "V1JBUFBFRA=="})
+      end
+    end)
+
+    assert {:ok, "V1JBUFBFRA=="} =
+             KeyProvider.wrap(@key,
+               source: :aws_kms,
+               region: "eu-central-1",
+               key_id: "alias/qpbx",
+               imds: "http://imds.test",
+               req_options: [plug: {Req.Test, __MODULE__}, retry: false]
+             )
+  end
+
+  test "a key service's address must be https: the plain key would cross it when wrapped" do
+    env = %{
+      "QPBX_KEY_PROVIDER" => "aws_kms",
+      "QPBX_KMS_REGION" => "eu-central-1",
+      "QPBX_KMS_KEY_ID" => "alias/qpbx"
+    }
+
+    assert KeyProvider.from_env(Map.put(env, "QPBX_KMS_ENDPOINT", "https://kms.test"))[:endpoint]
+
+    assert_raise RuntimeError, ~r/https/, fn ->
+      KeyProvider.from_env(Map.put(env, "QPBX_KMS_ENDPOINT", "http://kms.test"))
+    end
+  end
+
   test "AWS KMS: a refusal stops start-up with a clear error" do
     dir = System.tmp_dir!() |> Path.join("kms-#{System.unique_integer([:positive])}")
     File.mkdir_p!(dir)

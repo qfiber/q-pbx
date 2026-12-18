@@ -488,9 +488,7 @@ defmodule QPBX.Web.TelephonyPagesTest do
   end
 
   test "a tenant user (not admin) cannot open the configuration pages", %{conn: conn, tenant: t} do
-    user = user_fixture(t, "tenant_user")
-    conn = post(conn, ~p"/login", login: %{email: user.email, password: password()})
-    conn = recycle(conn)
+    conn = signed_in_conn(conn, user_fixture(t, "tenant_user"))
     assert {:error, {:redirect, %{to: "/app"}}} = live(conn, ~p"/app/extensions")
   end
 

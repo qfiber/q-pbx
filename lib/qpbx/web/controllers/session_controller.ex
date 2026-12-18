@@ -12,7 +12,7 @@ defmodule QPBX.Web.SessionController do
     if LoginProtection.human?(conn, params) do
       case authenticate(audience(conn), email, password) do
         {:ok, account} ->
-          conn |> LoginProtection.succeeded() |> Auth.after_password(account)
+          Auth.after_password(conn, account)
 
         :error ->
           wrong_password(conn, email)

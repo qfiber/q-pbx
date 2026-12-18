@@ -629,8 +629,6 @@ defmodule QPBX.Core do
   defdelegate new_totp_secret(), to: Accounts
   defdelegate totp_uri(account, secret), to: Accounts
   defdelegate totp_enabled?(account), to: Accounts
-  defdelegate requires_totp?(account), to: Accounts
-  defdelegate totp_optional?(account), to: Accounts
   defdelegate enable_totp(account, secret, code), to: Accounts
   defdelegate verify_totp(account, code), to: Accounts
   defdelegate two_factor?(account), to: Accounts
@@ -641,11 +639,11 @@ defmodule QPBX.Core do
   defdelegate list_passkeys(account), to: Passkeys, as: :list
   defdelegate passkeys?(account), to: Passkeys, as: :any?
   defdelegate passkey_registration(account), to: Passkeys, as: :registration_options
-  defdelegate add_passkey(account, current, challenge, params, keep), to: Passkeys, as: :add
+  defdelegate add_passkey(account, proof, challenge, params, keep), to: Passkeys, as: :add
   defdelegate enrol_passkey(account, challenge, params), to: Passkeys, as: :enrol
   defdelegate passkey_sign_in(account), to: Passkeys, as: :authentication_options
   defdelegate verify_passkey(account, challenge, params), to: Passkeys, as: :authenticate
-  defdelegate remove_passkey(account, id, current, keep), to: Passkeys, as: :remove
+  defdelegate remove_passkey(account, id, proof, keep), to: Passkeys, as: :remove
 
   @doc "True for text shaped like a recovery code (not a 6-digit code)."
   defdelegate recovery_code?(text), to: QPBX.Core.RecoveryCodes, as: :shaped?
@@ -659,9 +657,10 @@ defmodule QPBX.Core do
     to: OwnAccount,
     as: :change_password
 
-  defdelegate set_my_totp(account, current, secret, code, keep), to: OwnAccount, as: :set_totp
-  defdelegate disable_my_totp(account, current, keep), to: OwnAccount, as: :disable_totp
-  defdelegate new_recovery_codes(account, current), to: OwnAccount
+  defdelegate set_my_totp(account, proof, secret, code, keep), to: OwnAccount, as: :set_totp
+  defdelegate confirm_identity(account, proof), to: QPBX.Core.Accounts, as: :confirm
+  defdelegate disable_my_totp(account, proof, keep), to: OwnAccount, as: :disable_totp
+  defdelegate new_recovery_codes(account, proof), to: OwnAccount
   defdelegate first_recovery_codes(account), to: OwnAccount
   defdelegate recovery_codes_left(account), to: OwnAccount
   defdelegate reset_totp(account, actor), to: OwnAccount
@@ -740,7 +739,7 @@ defmodule QPBX.Core do
 
   defdelegate login_check(ip), to: QPBX.Core.LoginGuard, as: :check
 
-  defdelegate login_failed(ip, account \\ nil, kind \\ :password),
+  defdelegate login_failed(ip, account \\ nil, kind \\ :password, count_ip? \\ true),
     to: QPBX.Core.LoginGuard,
     as: :failure
 

@@ -76,12 +76,24 @@ defmodule QPBX.Core.KeyProvider do
       source when is_map_key(@env, source) ->
         blob = env["QPBX_KEY_BLOB_FILE"] || env["QPBX_KMS_BLOB_FILE"] || @blob_file
 
-        [source: String.to_existing_atom(source), blob_file: blob] ++
-          for({opt, name} <- @env[source], do: {opt, value(env, name)})
+        opts =
+          [source: String.to_existing_atom(source), blob_file: blob] ++
+            for({opt, name} <- @env[source], do: {opt, value(env, name)})
+
+        https!(opts[:endpoint] || opts[:address])
+        opts
 
       other ->
         raise "unknown QPBX_KEY_PROVIDER #{inspect(other)}"
     end
+  end
+
+  # The plain master key goes to the service when it is wrapped: never over plain HTTP.
+  defp https!(nil), do: :ok
+
+  defp https!(url) do
+    if URI.parse(url).scheme != "https",
+      do: raise("the key service's address must start with https:// (#{url})")
   end
 
   defp value(env, {name, default}), do: env[name] || default

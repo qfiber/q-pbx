@@ -1,9 +1,10 @@
 defmodule QPBX.Web.Account.AccountLive do
   @moduledoc """
   My account (`/app/account`, `/platform/account`), for everyone signed in: name and language,
-  password, two-factor authentication (a new phone, on, off where allowed), passkeys and security
-  keys, recovery codes, and the sessions. Credential changes ask for the current password and sign out the other
-  sessions. A forgotten password is not reset here: an admin sends a setup link.
+  password, two-factor authentication (a new phone, off while a passkey remains), passkeys and
+  security keys, recovery codes, and the sessions. Credential changes ask for the current password
+  (changes of a second factor its current code too, counted as sign-in attempts) and sign out the
+  other sessions. A forgotten password is not reset here: an admin sends a setup link.
   """
   use QPBX.Web, :live_view
   alias QPBX.Core
@@ -15,6 +16,7 @@ defmodule QPBX.Web.Account.AccountLive do
     {:ok,
      socket
      |> assign(page_title: gettext("My account"), totp: nil, codes: nil, confirm: nil)
+     |> assign_sign_in_ip()
      |> forms()
      |> load()}
   end
@@ -117,7 +119,7 @@ defmodule QPBX.Web.Account.AccountLive do
 
     case Core.set_my_totp(
            a,
-           c["current_password"] || "",
+           proof(socket, c),
            socket.assigns.totp,
            c["code"] || "",
            keep(socket)
@@ -137,7 +139,7 @@ defmodule QPBX.Web.Account.AccountLive do
   def handle_event("disable_totp", %{"check" => c}, socket) do
     a = socket.assigns.current_account
 
-    case Core.disable_my_totp(a, c["current_password"] || "", keep(socket)) do
+    case Core.disable_my_totp(a, proof(socket, c), keep(socket)) do
       {:ok, a} ->
         {:noreply,
          socket
@@ -152,7 +154,7 @@ defmodule QPBX.Web.Account.AccountLive do
   end
 
   def handle_event("new_codes", %{"check" => c}, socket) do
-    case Core.new_recovery_codes(socket.assigns.current_account, c["current_password"] || "") do
+    case Core.new_recovery_codes(socket.assigns.current_account, proof(socket, c)) do
       {:ok, a, codes} ->
         {:noreply,
          socket
@@ -173,7 +175,7 @@ defmodule QPBX.Web.Account.AccountLive do
     params = Map.take(c, ["attestation", "client_data", "name"])
 
     case challenge &&
-           Core.add_passkey(a, c["current_password"] || "", challenge, params, keep(socket)) do
+           Core.add_passkey(a, proof(socket, c), challenge, params, keep(socket)) do
       {:ok, a, codes} ->
         {:noreply,
          socket
@@ -194,7 +196,7 @@ defmodule QPBX.Web.Account.AccountLive do
   def handle_event("remove_passkey", %{"check" => c}, socket) do
     a = socket.assigns.current_account
 
-    case Core.remove_passkey(a, c["id"] || "", c["current_password"] || "", keep(socket)) do
+    case Core.remove_passkey(a, c["id"] || "", proof(socket, c), keep(socket)) do
       {:ok, a} ->
         {:noreply,
          socket
@@ -229,14 +231,15 @@ defmodule QPBX.Web.Account.AccountLive do
   defp failed(c, why) do
     errors =
       case why do
-        :password -> [current_password: {gettext("is not correct"), []}]
         :code -> [code: {gettext("is not valid; try the next one"), []}]
-        :required -> [current_password: {gettext("administrators must keep 2FA on"), []}]
+        w when w in [:password, :current_code, :blocked] -> [check_error(w)]
+        :required -> [current_password: {gettext("every account keeps a second factor"), []}]
         :invalid -> [name: {gettext("the passkey was not accepted; try again"), []}]
         _ -> [current_password: {gettext("could not be changed"), []}]
       end
 
-    to_form(%{"code" => c["code"], "name" => c["name"], "current_password" => ""},
+    to_form(
+      %{"code" => c["code"], "name" => c["name"], "current_password" => "", "current_code" => ""},
       as: :check,
       errors: errors,
       action: :validate
@@ -248,7 +251,6 @@ defmodule QPBX.Web.Account.AccountLive do
     assigns =
       assign(assigns,
         totp_on: Core.totp_enabled?(assigns.current_account),
-        optional: Core.totp_optional?(assigns.current_account),
         left: Core.recovery_codes_left(assigns.current_account)
       )
 
@@ -317,7 +319,6 @@ defmodule QPBX.Web.Account.AccountLive do
         <AccountParts.two_factor
           totp={@totp}
           totp_on={@totp_on}
-          optional={@optional}
           left={@left}
           confirm={@confirm}
           codes={@codes}

@@ -120,9 +120,6 @@ defmodule QPBX.Web.AuthHTML do
         action={~p"/2fa/setup/passkey"}
         label={gettext("Set up a passkey")}
       />
-      <.form :if={@can_skip?} for={%{}} action={~p"/2fa/skip"} id="totp-skip-form">
-        <.button variant="ghost" class="w-full">{gettext("Not now")}</.button>
-      </.form>
     </Layouts.auth>
     """
   end

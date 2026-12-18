@@ -27,8 +27,6 @@ defmodule QPBX.Web.PortalTest do
       admin = platform_admin_fixture()
       conn = post(conn, ~p"/platform/login", login: %{email: admin.email, password: password()})
       assert redirected_to(conn) == ~p"/2fa/setup"
-      conn = post(recycle(conn), ~p"/2fa/skip")
-      assert redirected_to(conn) == ~p"/2fa/setup"
       assert get(recycle(conn), ~p"/platform") |> redirected_to() == ~p"/platform/login"
     end
 
@@ -37,12 +35,10 @@ defmodule QPBX.Web.PortalTest do
       conn = post(conn, ~p"/login", login: %{email: admin.email, password: password()})
       assert redirected_to(conn) == ~p"/2fa/setup"
       refute html_response(get(recycle(conn), ~p"/2fa/setup"), 200) =~ "totp-skip-form"
-      conn = post(recycle(conn), ~p"/2fa/skip")
-      assert redirected_to(conn) == ~p"/2fa/setup"
       assert get(recycle(conn), ~p"/app") |> redirected_to() == ~p"/login"
     end
 
-    test "a tenant user may skip 2FA enrolment", %{conn: conn} do
+    test "a tenant user must set up 2FA too: no session before it", %{conn: conn} do
       {:ok, user} =
         Core.create_user(
           tenant_fixture(),
@@ -53,9 +49,9 @@ defmodule QPBX.Web.PortalTest do
 
       path = URI.parse(QPBX.Web.setup_url(Core.setup_token(user))).path
       conn = put(conn, path, account: %{password: password(), password_confirmation: password()})
-      assert html_response(get(recycle(conn), ~p"/2fa/setup"), 200) =~ "totp-skip-form"
-      conn = post(recycle(conn), ~p"/2fa/skip")
-      assert redirected_to(conn) == ~p"/app"
+      refute html_response(get(recycle(conn), ~p"/2fa/setup"), 200) =~ "totp-skip-form"
+      assert get(recycle(conn), ~p"/app") |> redirected_to() == ~p"/login"
+      assert post(recycle(conn), "/2fa/skip").status == 404
     end
 
     test "with only the password, 2FA already set up cannot be replaced or skipped", %{conn: conn} do
@@ -72,10 +68,8 @@ defmodule QPBX.Web.PortalTest do
       assert Core.get_user(admin.id).totp_secret == secret
       assert {:error, :already_enabled} = Core.enable_totp(admin, theirs, totp_code(theirs))
 
-      # A tenant user who turned 2FA on cannot skip it.
+      # A tenant user with 2FA on goes to the code step, nowhere else.
       conn = post(build_conn(), ~p"/login", login: %{email: user.email, password: password()})
-      assert redirected_to(conn) == ~p"/2fa"
-      conn = post(recycle(conn), ~p"/2fa/skip")
       assert redirected_to(conn) == ~p"/2fa"
       assert get(recycle(conn), ~p"/app") |> redirected_to() == ~p"/login"
     end
@@ -95,10 +89,8 @@ defmodule QPBX.Web.PortalTest do
     end
 
     test "a tenant user cannot reach platform pages", %{conn: conn} do
-      user = user_fixture(tenant_fixture(), "tenant_user")
-      conn = post(conn, ~p"/login", login: %{email: user.email, password: password()})
-      assert redirected_to(conn) == ~p"/app"
-      assert get(recycle(conn), ~p"/platform") |> redirected_to() == ~p"/platform/login"
+      conn = signed_in_conn(conn, user_fixture(tenant_fixture(), "tenant_user"))
+      assert get(conn, ~p"/platform") |> redirected_to() == ~p"/platform/login"
     end
   end
 

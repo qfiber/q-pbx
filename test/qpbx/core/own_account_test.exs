@@ -38,18 +38,18 @@ defmodule QPBX.Core.OwnAccountTest do
     assert {:ok, _} = Core.authenticate_user(user.email, "a much longer secret")
   end
 
-  test "2FA on with recovery codes; a code signs in once; a new phone; off only where optional" do
+  test "2FA on with recovery codes; a code signs in once; a new phone; never off as the last factor" do
     user = user_fixture(tenant_fixture(), "tenant_user")
     keep = with_sessions(user)
     secret = Core.new_totp_secret()
 
     assert {:error, :password} =
-             Core.set_my_totp(user, "wrong", secret, totp_code(secret), keep.id)
+             Core.set_my_totp(user, proof("", "wrong"), secret, totp_code(secret), keep.id)
 
-    assert {:error, :code} = Core.set_my_totp(user, password(), secret, "000000", keep.id)
+    assert {:error, :code} = Core.set_my_totp(user, proof(), secret, "000000", keep.id)
 
     assert {:ok, user, codes} =
-             Core.set_my_totp(user, password(), secret, totp_code(secret), keep.id)
+             Core.set_my_totp(user, proof(), secret, totp_code(secret), keep.id)
 
     assert length(codes) == 10 and Core.recovery_codes_left(user) == 10
     assert [_] = Sessions.list(user)
@@ -60,19 +60,23 @@ defmodule QPBX.Core.OwnAccountTest do
     assert Core.recovery_codes_left(user) == 9
     assert {:error, :invalid_code} = Core.verify_totp(user, first)
 
-    # A new phone: the old app's codes stop working.
+    # A new phone, only with a current code too: the old app's codes stop working.
     newer = Core.new_totp_secret()
-    assert {:ok, user, _} = Core.set_my_totp(user, password(), newer, totp_code(newer), keep.id)
+
+    assert {:error, :current_code} =
+             Core.set_my_totp(user, proof("000000"), newer, totp_code(newer), keep.id)
+
+    assert {:ok, user, codes2} =
+             Core.set_my_totp(user, proof(Enum.at(codes, 1)), newer, totp_code(newer), keep.id)
+
     assert {:error, _} = Core.verify_totp(%{user | totp_last_used_at: nil}, totp_code(secret, 2))
 
-    assert {:ok, user, fresh} = Core.new_recovery_codes(user, password())
+    assert {:error, :current_code} = Core.new_recovery_codes(user, proof())
+    assert {:ok, user, fresh} = Core.new_recovery_codes(user, proof(hd(codes2)))
     refute Enum.any?(fresh, &(&1 in codes))
 
-    assert {:ok, user} = Core.disable_my_totp(user, password(), keep.id)
-    refute Core.totp_enabled?(user)
-
-    admin = user_fixture(tenant_fixture(), "tenant_admin")
-    assert {:error, :required} = Core.disable_my_totp(admin, password(), nil)
+    assert {:error, :required} = Core.disable_my_totp(user, proof(hd(fresh)), keep.id)
+    assert Core.totp_enabled?(QPBX.Repo.reload!(user))
   end
 
   test "profile: name and language only" do

@@ -20,8 +20,8 @@ defmodule QPBX.Web.SetupController do
     with {:ok, account} <- Core.account_from_setup_token(token),
          {:human, true, _} <- {:human, LoginProtection.human?(conn, params), account},
          {:ok, account} <- Core.complete_setup(account, attrs) do
-      # Straight on to 2FA enrolment, which tenant users may skip.
-      conn |> LoginProtection.succeeded() |> Auth.start_enrolment(account)
+      # Straight on to 2FA enrolment, required for every account.
+      Auth.start_enrolment(conn, account)
     else
       :error ->
         invalid(conn)

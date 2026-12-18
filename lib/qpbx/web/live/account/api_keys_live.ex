@@ -1,11 +1,13 @@
 defmodule QPBX.Web.Account.ApiKeysLive do
   @moduledoc """
   API keys of the signed-in admin's scope: a tenant admin manages the tenant's keys, a
-  platform admin the platform's. A new key is shown once; revoking stops it at once.
+  platform admin the platform's. Making one asks for the password and a current 2FA code (a key
+  acts without a second factor). A new key is shown once; revoking stops it at once.
   """
   use QPBX.Web, :live_view
   alias QPBX.Core
   alias QPBX.Core.ApiKey
+  alias QPBX.Web.Account.AccountParts
 
   @impl true
   def mount(_params, _session, socket) do
@@ -16,6 +18,7 @@ defmodule QPBX.Web.Account.ApiKeysLive do
        new_token: nil,
        form: to_form(Core.change_api_key())
      )
+     |> assign_sign_in_ip()
      |> load()}
   end
 
@@ -30,15 +33,25 @@ defmodule QPBX.Web.Account.ApiKeysLive do
   def handle_event("save", %{"api_key" => params}, socket) do
     %{current_scope: scope, current_account: me} = socket.assigns
 
-    case Core.create_api_key(scope, params, me) do
-      {:ok, key, token} ->
-        {:noreply,
-         socket
-         |> put_flash(:info, gettext("Key %{name} created.", name: key.name))
-         |> assign(new_token: token, form: to_form(Core.change_api_key()))
-         |> load()}
+    # The form first, so a mistake there does not use up a code.
+    cs = Core.change_api_key(params)
 
-      {:error, cs} ->
+    with true <- cs.valid? || {:error, cs},
+         {:ok, me} <- Core.confirm_identity(me, proof(socket, params)),
+         {:ok, key, token} <- Core.create_api_key(scope, params, me) do
+      {:noreply,
+       socket
+       |> put_flash(:info, gettext("Key %{name} created.", name: key.name))
+       |> assign(current_account: me, new_token: token, form: to_form(Core.change_api_key()))
+       |> load()}
+    else
+      {:error, %Ecto.Changeset{} = cs} ->
+        {:noreply, assign(socket, form: to_form(Map.put(cs, :action, :insert)))}
+
+      {:error, why} ->
+        {field, {msg, opts}} = check_error(why)
+        params = Map.merge(params, %{"current_password" => "", "current_code" => ""})
+        cs = params |> Core.change_api_key() |> Ecto.Changeset.add_error(field, msg, opts)
         {:noreply, assign(socket, form: to_form(Map.put(cs, :action, :insert)))}
     end
   end
@@ -197,6 +210,9 @@ defmodule QPBX.Web.Account.ApiKeysLive do
               {msg}
             </p>
           </fieldset>
+          <div class="grid sm:grid-cols-2 gap-x-4">
+            <AccountParts.current_check form={@form} />
+          </div>
         </.section>
         <.form_actions>
           <.button variant="primary">{gettext("Create key")}</.button>

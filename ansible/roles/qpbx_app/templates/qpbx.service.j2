@@ -23,6 +23,9 @@ RuntimeDirectoryMode=0700
 Restart=on-failure
 RestartSec=5
 LimitNOFILE=65536
+# A core or crash dump would hold the master key and every decrypted secret in memory.
+LimitCORE=0
+Environment=ERL_CRASH_DUMP_SECONDS=0
 
 # No capabilities at all (nginx binds 80/443). MemoryDenyWriteExecute stays off: it breaks the BEAM JIT.
 CapabilityBoundingSet=

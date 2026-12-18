@@ -171,8 +171,12 @@ case ${A[QPBX_KEY_STORE]} in
   aws)
     ask QPBX_KMS_REGION "AWS region (e.g. eu-central-1)"
     ask QPBX_KMS_KEY_ID "The KMS key: its ID, ARN or alias (alias/qpbx)"
-    ask QPBX_AWS_ACCESS_KEY_ID "Access key of an IAM user allowed kms:Encrypt and kms:Decrypt on it"
-    ask QPBX_AWS_SECRET_ACCESS_KEY "Its secret" "" secret
+    ask QPBX_AWS_ACCESS_KEY_ID "Access key of an IAM user allowed kms:Encrypt and kms:Decrypt on it (none: this server's instance role, which keeps no key here)" "none"
+    if [[ ${A[QPBX_AWS_ACCESS_KEY_ID]} == none ]]; then
+      A[QPBX_AWS_ACCESS_KEY_ID]="" A[QPBX_AWS_SECRET_ACCESS_KEY]=""
+    else
+      ask QPBX_AWS_SECRET_ACCESS_KEY "Its secret" "" secret
+    fi
     [[ ${A[QPBX_KMS_REGION]} =~ ^[a-z]{2}(-[a-z]+)+-[0-9]+$ ]] || die "${A[QPBX_KMS_REGION]} is not an AWS region" ;;
   google)
     ask QPBX_GCP_KEY "The key's resource name (projects/…/locations/…/keyRings/…/cryptoKeys/…)"
@@ -460,7 +464,7 @@ key_vars = {
               "qpbx_vault_secret_id": "QPBX_VAULT_SECRET_ID"},
 }.get(store, {})
 for var, answer in key_vars.items():
-    v[var] = answer if var == "qpbx_key_provider" else a[answer]
+    v[var] = answer if var == "qpbx_key_provider" else a.get(answer, "")
 if key_vars:
     v["qpbx_key_backed_up"] = True
 if store == "google":
@@ -665,12 +669,20 @@ print(s["cloak_key"])
 PY
 )
   say "The master key"
-  cat <<KEY
+  if [[ $YES == 1 ]]; then
+    # Unattended runs are often logged (cloud-init, CI): the key goes to a root-only file, not
+    # the screen.
+    (umask 077; printf '%s\n' "$key" > /root/qpbx-master-key)
+    cat <<KEY
+  Written to /root/qpbx-master-key (root only). Copy it somewhere safe OFF this server, then
+  delete that file: with it, the data can be read even if the key service is lost.
+KEY
+  else
+    cat <<KEY
   Keep this somewhere safe OFF this server: with it, the data can be read even if the key
   service is lost. The server keeps only a copy wrapped by the key service.
     $key
 KEY
-  if [[ $YES != 1 ]]; then
     read -r -p "  Type yes once it is stored: " ok < /dev/tty
     [[ $ok == yes ]] || die "stopped: run the installer again once the key is stored (it shows the same key)"
   fi

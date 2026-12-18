@@ -28,7 +28,7 @@ defmodule QPBX.Web.LoginProtectionTest do
     assert build_conn() |> from(ip) |> get(~p"/login") |> Map.get(:status) == 429
 
     # Another IP, same account: the account itself is never locked.
-    assert redirected_to(attempt({198, 51, 100, 22}, user.email, password())) == ~p"/app"
+    assert redirected_to(attempt({198, 51, 100, 22}, user.email, password())) == ~p"/2fa/setup"
   end
 
   test "wrong 2FA codes count too" do
@@ -163,7 +163,30 @@ defmodule QPBX.Web.LoginProtectionTest do
     user = user_fixture(tenant_fixture(), "tenant_user")
     ip = {198, 51, 100, 5}
     for _ <- 1..7, do: attempt(ip, user.email, "wrong password!!")
-    assert redirected_to(attempt(ip, user.email, password())) == ~p"/app"
+    assert redirected_to(attempt(ip, user.email, password())) == ~p"/2fa/setup"
+  end
+
+  test "from an address exempt from the limits, wrong 2FA codes still close the account's step" do
+    allow("login", "198.51.100.64/28")
+    {user, _secret} = totp_enabled(user_fixture(tenant_fixture(), "tenant_user"))
+    ip = {198, 51, 100, 70}
+    conn = attempt(ip, user.email, password())
+
+    conn =
+      Enum.reduce(1..10, recycle(conn), fn _, c ->
+        c |> from(ip) |> post(~p"/2fa", totp: %{code: "000000"}) |> recycle()
+      end)
+
+    assert {:blocked, _} = QPBX.Core.login_totp_check(user)
+    assert conn |> from(ip) |> get(~p"/2fa") |> redirected_to() == ~p"/login"
+  end
+
+  test "a right password alone does not clear the address's failures" do
+    {user, _secret} = totp_enabled(user_fixture(tenant_fixture(), "tenant_user"))
+    ip = {198, 51, 100, 90}
+    for _ <- 1..4, do: attempt(ip, user.email, "wrong password!!")
+    assert redirected_to(attempt(ip, user.email, password())) == ~p"/2fa"
+    assert attempt(ip, user.email, "wrong password!!").status == 429
   end
 
   test "an All or HTTPS allow entry no longer skips the sign-in limits" do
@@ -233,7 +256,7 @@ defmodule QPBX.Web.LoginProtectionTest do
         |> from({198, 51, 100, 31})
         |> post(~p"/login", login: %{email: user.email, password: password()}, pow: pow)
 
-      assert redirected_to(conn) == ~p"/app"
+      assert redirected_to(conn) == ~p"/2fa/setup"
     end
   end
 end
