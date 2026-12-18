@@ -7,6 +7,7 @@ defmodule QPBX.Migration.FreePBXFeaturesTest do
   use QPBX.DataCase, async: false
   import QPBX.Fixtures
   alias QPBX.{Core, Migration}
+  alias QPBX.Migration.FreePBX.ParseFeatures
   alias QPBX.Migration.FreePBXSample
 
   @actor {:system, "test"}
@@ -47,7 +48,22 @@ defmodule QPBX.Migration.FreePBXFeaturesTest do
           %{"extension" => "0312345678", "cidnum" => "", "destination" => "app-daynight,0,1"}
         ],
         "Trunks" => %{"trunks" => [%{"channelid" => "Carrier A"}]},
-        "Routing" => [%{"name" => "Israel"}]
+        "Routing" => [
+          %{
+            "name" => "Israel",
+            "emergency_route" => "",
+            "password" => "",
+            "patterns" => [
+              %{"match_pattern_prefix" => "9", "match_pattern_pass" => "05XXXXXXXX"},
+              %{"match_pattern_prefix" => "", "match_pattern_pass" => "0[2-489]XXXXXXX"}
+            ]
+          },
+          %{
+            "name" => "Emergency",
+            "emergency_route" => "YES",
+            "patterns" => [%{"match_pattern_pass" => "1XX"}]
+          }
+        ]
       }),
       m.("Findmefollow", %{
         "tables" => %{"findmefollow" => [%{"grpnum" => "202", "grplist" => "202-0521110002#"}]},
@@ -176,7 +192,11 @@ defmodule QPBX.Migration.FreePBXFeaturesTest do
     end
 
     assert [%{status: :skipped}] = by_kind(items, :trunk)
-    assert [%{status: :skipped}] = by_kind(items, :route)
+
+    assert [%{name: "Israel", status: :partial}, %{name: "Emergency", status: :skipped}] =
+             by_kind(items, :route)
+
+    assert [%{status: :new}] = by_kind(items, :dial_rule)
     assert length(by_kind(items, :holiday)) == 4
     assert Core.list_queues(scope) == [] and Core.list_contacts(scope) == []
   end
@@ -256,10 +276,25 @@ defmodule QPBX.Migration.FreePBXFeaturesTest do
 
     assert %{number: "70", first_slot: 71, slots: 10, timeout_seconds: 45} = Core.parking(scope)
 
+    # Outbound routes: their patterns allowed, every other outside number blocked; the
+    # route's prefix 9 noted (phones dial the number itself here).
+    rules = Core.list_dial_rules(scope)
+
+    assert Enum.sort(Enum.map(rules, &{&1.pattern, &1.action})) ==
+             [{"+.", "block"}, {"05XXXXXXXX", "allow"}, {"0[2-489]XXXXXXX", "allow"}]
+
+    assert Enum.any?(hd(by_kind(items, :route)).notes, &(&1 =~ "dialled 9 before"))
+    compiled = QPBX.Core.DialRules.of(scope.tenant_id, Core.number_rule(scope))
+    assert {:allow, _, _} = Core.dial_decision(compiled, nil, "+972521234567")
+    assert {:allow, _, _} = Core.dial_decision(compiled, nil, "+97231234567")
+    assert {:block, _, _} = Core.dial_decision(compiled, nil, "+97251234567")
+    assert {:block, _, _} = Core.dial_decision(compiled, nil, "+442079460123")
+
     # Again: nothing doubles.
     assert {:ok, %{items: again}} = Migration.freepbx_import(scope, path, @actor)
     assert Enum.all?(again, &(&1.kind == :did or &1.status in [:exists, :skipped]))
     assert length(Core.list_holidays(scope)) == 4 and length(Core.list_inbound_rules(scope)) == 1
+    assert length(Core.list_dial_rules(scope)) == 3
   end
 
   test "holiday dates: the next two times each comes" do
@@ -276,5 +311,14 @@ defmodule QPBX.Migration.FreePBXFeaturesTest do
 
     assert [{~D[2026-12-31], _} | _] = Routing.dates("*|*|31|dec", today)
     assert [] = Routing.dates("*|*|x|dec", today)
+  end
+
+  test "a FreePBX 16 parking lot (not nested under settings) is read the same" do
+    lot = %{"parkext" => "70", "parkpos" => "71", "numslots" => "10", "parkingtime" => "45"}
+    want = %{number: "70", first_slot: 71, slots: 10, timeout_seconds: 45}
+    p16 = %{"Parking" => %{"configs" => lot}}
+    p17 = %{"Parking" => %{"configs" => %{"settings" => lot}}}
+    assert ParseFeatures.parse(p16).parking == want
+    assert ParseFeatures.parse(p17).parking == want
   end
 end

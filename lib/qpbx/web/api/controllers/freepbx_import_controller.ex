@@ -13,7 +13,7 @@ defmodule QPBX.Web.Api.FreePBXImportController do
         type: "string",
         enum:
           ~w(prompt extension ring_group ivr announcement holiday time_condition queue conference
-             paging did inbound_rule blocked contact parking trunk route)
+             paging did inbound_rule blocked contact parking trunk route dial_rule)
       },
       name: %{type: "string"},
       status: %{type: "string", enum: ~w(new exists partial skipped)},
@@ -56,6 +56,14 @@ defmodule QPBX.Web.Api.FreePBXImportController do
       else
         {:error, :too_large, conn} ->
           reply(conn, {:error, :too_large})
+
+        {:error, :legacy_backup} ->
+          reply(
+            conn,
+            {:error,
+             {:bad_request,
+              "a backup from FreePBX 13 or 14: restore it on FreePBX 15 or later, back it up there and import that"}}
+          )
 
         {:error, reason} ->
           reply(

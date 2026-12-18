@@ -2,6 +2,21 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-18: FreePBX outbound routes become the company's dial rules
+
+What: each pattern of a FreePBX outbound route becomes a dial rule for the whole company that
+allows it, and one rule blocks every other outside number (`+.`). Emergency routes take nothing.
+A route's prefix to strip ("9 for an outside line"), digits it prepends, its trunk, caller ID, PIN
+and times are noted in the report, not carried over.
+Why: in FreePBX a number no route matches cannot be called; here a number no rule matches is
+allowed. Without the block rule a company would suddenly reach numbers abroad or premium ones it
+never could; the most exact pattern wins, so the routes' own patterns still go through, and
+emergency numbers never meet dial rules. Trunks and the digits sent to a carrier are the
+platform's here, so phones dial the number itself.
+Rejected: allow rules alone (opens every number no route took); leaving routes out (the user asked
+for them: what a company could call is part of its setup).
+Also: Q-PBX patterns now read a bracket mixing ranges and digits (`[2-489]`), as FreePBX writes them.
+
 ## 2026-12-18: The FreePBX import carries no phones from Endpoint Manager
 
 What: #76 is done for backups without Endpoint Manager phones. Extensions keep their SIP login and

@@ -14,11 +14,12 @@ defmodule QPBX.Migration.FreePBX.Import do
   announcements, holidays, time conditions and day/night switches without destinations
   (`Import.Routing`); queues, conference rooms and paging groups (`Import.Features`); then their
   destinations and the tenant's numbers (`Import.Wiring`); last blocked numbers, contacts,
-  parking, and the trunks and routes it leaves to the platform (`Import.Company`).
+  parking, and the trunks it leaves to the platform (`Import.Company`), and the outbound routes
+  as dial rules (`Import.DialRules`).
   This module keeps the run's state and the helpers the steps share.
   """
   alias QPBX.Core
-  alias QPBX.Migration.FreePBX.Import.{Company, Extensions, Features, Routing, Wiring}
+  alias QPBX.Migration.FreePBX.Import.{Company, DialRules, Extensions, Features, Routing, Wiring}
 
   def run(scope, model, actor, apply?) do
     %{
@@ -60,6 +61,7 @@ defmodule QPBX.Migration.FreePBX.Import do
     |> Company.contacts()
     |> Company.parking()
     |> Company.platform()
+    |> DialRules.routes()
     |> then(&%{items: Enum.reverse(&1.items)})
   end
 

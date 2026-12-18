@@ -12,7 +12,8 @@ defmodule QPBX.Migration.FreePBX.Backup do
 
   `read(path)` gives `{:ok, %{json, devices_sql, voicemail_conf, sounds, greetings, music,
   version}}` (`music`: class => [{track, wav}], FreePBX's main class is "default") or
-  `{:error, reason}` (`:not_a_backup`, `{:too_large, name}`, the archive's error).
+  `{:error, reason}` (`:not_a_backup`, `:legacy_backup` for FreePBX 13 and 14's Backup & Restore,
+  `{:too_large, name}`, the archive's error).
   """
 
   @modules ~w(Core Ringgroups Ivr Announcement Recordings Timeconditions Voicemail Findmefollow
@@ -32,9 +33,7 @@ defmodule QPBX.Migration.FreePBX.Backup do
     with {:ok, table} <- :erl_tar.table(String.to_charlist(path), [:compressed, :verbose]),
          entries = for({name, :regular, size, _, _, _, _} <- table, do: {to_string(name), size}),
          wanted = Enum.filter(entries, fn {n, _} -> wanted?(n) end) ++ music(entries),
-         true <-
-           Enum.any?(wanted, fn {n, _} -> n == "modulejson/Core.json" end) ||
-             {:error, :not_a_backup},
+         :ok <- kind(entries),
          :ok <- sizes(wanted),
          {:ok, files} <-
            :erl_tar.extract(String.to_charlist(path), [
@@ -43,6 +42,23 @@ defmodule QPBX.Migration.FreePBX.Backup do
              {:files, Enum.map(wanted, fn {n, _} -> String.to_charlist(n) end)}
            ]) do
       {:ok, assemble(Map.new(files, fn {n, bin} -> {to_string(n), bin} end))}
+    end
+  end
+
+  # FreePBX 15 and later write each module's data as `modulejson/<Module>.json`; 13 and 14's
+  # Backup & Restore wrote a `manifest` and MySQL dumps instead, which this does not read.
+  defp kind(entries) do
+    names = Enum.map(entries, &elem(&1, 0))
+
+    cond do
+      "modulejson/Core.json" in names ->
+        :ok
+
+      Enum.any?(names, &String.match?(&1, ~r{\A(\./)?(manifest|mysql-\d+\.sql)\z})) ->
+        {:error, :legacy_backup}
+
+      true ->
+        {:error, :not_a_backup}
     end
   end
 

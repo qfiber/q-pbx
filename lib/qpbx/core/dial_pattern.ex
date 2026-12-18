@@ -3,8 +3,8 @@ defmodule QPBX.Core.DialPattern do
   Dial-rule patterns written the way people dial (`QPBX.Core.DialRules`), compiled against a
   tenant's `NumberRule` so that the local and the E.164 forms of a number are one rule.
 
-  Syntax: digits; `X` any digit; `N` 2-9 and `Z` 1-9 (as in FreePBX); `[2-9]` or `[135]` one
-  of those digits; a final `.` one or more digits of anything. Spaces, dashes and brackets are
+  Syntax: digits; `X` any digit; `N` 2-9 and `Z` 1-9 (as in FreePBX); `[2-9]`, `[135]` or
+  `[2-489]` one of those digits; a final `.` one or more digits of anything. Spaces, dashes and brackets are
   ignored. A pattern starts with `+` (E.164), an international prefix (`00`: numbers abroad,
   never the home country unless its code follows), the national prefix (`0`: numbers at home)
   or, when the rule has an area code, a local number.
@@ -66,21 +66,29 @@ defmodule QPBX.Core.DialPattern do
   defp scan("Z" <> rest, acc), do: scan(rest, [{:set, ?1..?9} | acc])
 
   defp scan("[" <> rest, acc) do
-    case Regex.run(~r/\A(\d)-(\d)\]|\A(\d+)\]/, rest) do
-      [all, lo, hi] when lo <= hi ->
-        <<l>> = lo
-        <<h>> = hi
-        scan(drop(rest, all), [{:set, l..h} | acc])
-
-      [all, "", "", digits] ->
-        scan(drop(rest, all), [{:set, String.to_charlist(digits)} | acc])
-
-      _ ->
-        :error
+    with [all, inner] <- Regex.run(~r/\A([\d-]+)\]/, rest),
+         {:ok, set} <- bracket(inner) do
+      scan(drop(rest, all), [{:set, set} | acc])
+    else
+      _ -> :error
     end
   end
 
   defp scan(_, _acc), do: :error
+
+  # [2-4] a range, [238] those digits, [2-489] both at once (as FreePBX writes them).
+  defp bracket(<<lo, ?-, hi>>) when lo in ?0..?9 and hi in ?0..?9 and lo <= hi, do: {:ok, lo..hi}
+  defp bracket(inner), do: bracket_digits(inner, [])
+
+  defp bracket_digits(<<lo, ?-, hi, rest::binary>>, acc)
+       when lo in ?0..?9 and hi in ?0..?9 and lo <= hi,
+       do: bracket_digits(rest, acc ++ Enum.to_list(lo..hi))
+
+  defp bracket_digits(<<d, rest::binary>>, acc) when d in ?0..?9,
+    do: bracket_digits(rest, acc ++ [d])
+
+  defp bracket_digits("", [_ | _] = acc), do: {:ok, acc |> Enum.uniq() |> Enum.sort()}
+  defp bracket_digits(_, _acc), do: :error
 
   defp drop(s, prefix), do: binary_part(s, byte_size(prefix), byte_size(s) - byte_size(prefix))
 

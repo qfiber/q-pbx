@@ -7641,7 +7641,7 @@ msgstr ""
 msgid "push is off on this server"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:114
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:121
 #, elixir-autogen, elixir-format
 msgid "A file in the backup is too large to import."
 msgstr ""
@@ -7651,31 +7651,31 @@ msgstr ""
 msgid "Already here"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:154
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:161
 #, elixir-autogen, elixir-format
 msgid "Check the backup"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:109
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:110
 #, elixir-autogen, elixir-format
 msgid "Choose the backup file first."
 msgstr ""
 
 #: lib/qpbx/web/live/csv_import_live.ex:200
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:172
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:179
 #: lib/qpbx/web/live/tenant/contacts_live.ex:129
 #, elixir-autogen, elixir-format
 msgid "Import"
 msgstr ""
 
 #: lib/qpbx/web/live/platform/tenant_import_live.ex:19
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:122
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:129
 #: lib/qpbx/web/live/platform/tenant_live.ex:184
 #, elixir-autogen, elixir-format
 msgid "Import from FreePBX"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:170
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:177
 #, elixir-autogen, elixir-format
 msgid "Import into %{tenant} now?"
 msgstr ""
@@ -7687,40 +7687,40 @@ msgid "Imported. Check the notes below."
 msgstr ""
 
 #: lib/qpbx/web/live/csv_import_live.ex:197
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:169
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:176
 #, elixir-autogen, elixir-format
 msgid "Importing..."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:124
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:131
 #, elixir-autogen, elixir-format
 msgid "Into %{tenant}: extensions with their phones' passwords, voicemail boxes and greetings, ring groups, IVR menus with their recordings, time conditions, and where the organization's numbers go. Nothing is written until you press Import; what already exists is left as it is."
 msgstr ""
 
 #: lib/qpbx/web/live/csv_import_live.ex:181
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:153
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:160
 #, elixir-autogen, elixir-format
 msgid "Reading..."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:112
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:113
 #, elixir-autogen, elixir-format
 msgid "That is not a FreePBX backup (no Core module data in it)."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:115
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:122
 #, elixir-autogen, elixir-format
 msgid "The backup could not be read."
 msgstr ""
 
 #: lib/qpbx/web/live/csv_import_live.ex:190
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:162
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:169
 #, elixir-autogen, elixir-format
 msgid "What the import would do"
 msgstr ""
 
 #: lib/qpbx/web/live/csv_import_live.ex:190
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:162
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:169
 #, elixir-autogen, elixir-format
 msgid "What was imported"
 msgstr ""
@@ -12350,7 +12350,7 @@ msgstr ""
 msgid "Most rows in a CSV file"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:144
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:151
 #, elixir-autogen, elixir-format
 msgid "The backup made by FreePBX's Backup module (a .tar.gz, up to %{mb} MB). Call records in it are not read."
 msgstr ""
@@ -12485,4 +12485,14 @@ msgstr ""
 #: lib/qpbx/web/live/platform/tenant_import_live.ex:105
 #, elixir-autogen, elixir-format
 msgid "Parking"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:108
+#, elixir-autogen, elixir-format
+msgid "Dial rule"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:117
+#, elixir-autogen, elixir-format
+msgid "A backup from FreePBX 13 or 14 cannot be imported: restore it on FreePBX 15 or later, take a backup there and import that."
 msgstr ""

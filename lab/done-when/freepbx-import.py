@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""#75 lab check: a real FreePBX 17 backup imported, and its calls on the imported company.
+"""#75 and #77 lab check: a real FreePBX 16 or 17 backup imported, and its calls on the company.
 
 The backup `lab/tools/freepbx_sample.py` made (FreePBX's own Backup module) is imported into a
 throwaway company. The report leaves out only what has no equivalent here (FreePBX's route for
 any number, the queue's join announcement, trunks and routes). The phones register with their
 FreePBX passwords; then a queue call reaches an agent, two phones meet in the conference room
 with the PIN the report gives, a page reaches the desks but not the one in do not disturb, and
-the main number follows the day/night switch, by day and after its code at night.
+the main number follows the day/night switch, by day and after its code at night. The routes'
+patterns are the company's dial rules: a mobile number goes through them, a number abroad no
+route took is blocked. On FreePBX 16 its chan_sip extension
+(109) registers with its password too.
 
 usage: freepbx-import.py <vm-ip> [backup.tar.gz]
 """
@@ -60,7 +63,7 @@ for n <- ~w(+97235551000 +97235551001 +97235551002),
 {{:ok, b}} = QPBX.Migration.FreePBX.Backup.read("{ON_SERVER}")
 secrets = for e <- QPBX.Migration.FreePBX.Parse.parse(b).extensions, into: %{{}}, do: {{e.number, e.secret}}
 items = for i <- items, do: %{{kind: i.kind, name: i.name, status: i.status, notes: i.notes}}
-IO.puts("JSON" <> Jason.encode!(%{{domain: t.sip_domain, tenant: t.id, items: items, secrets: secrets}}))
+IO.puts("JSON" <> Jason.encode!(%{{domain: t.sip_domain, tenant: t.id, admin: u.id, items: items, secrets: secrets}}))
 ''')
 
 items = S["items"]
@@ -72,7 +75,8 @@ def item(kind, start):
     return next((i for i in items if i["kind"] == kind and i["name"].startswith(start)), None)
 
 
-skipped = [(i["kind"], i["name"]) for i in items if i["status"] == "skipped" and i["kind"] not in ("trunk", "route")]
+skipped = [(i["kind"], i["name"]) for i in items if i["status"] == "skipped" and i["kind"] != "trunk"
+           and (i["kind"], i["name"]) != ("route", "Emergency")]
 check("nothing skipped but FreePBX's route for any number (trunks and routes are the platform's)",
       skipped == [("did", "any number")], skipped)
 queue = item("queue", "700") or {"notes": []}
@@ -88,6 +92,23 @@ conf = item("conference", "800") or {"notes": []}
 pin = next((m.group(1) for n in conf["notes"] if n.startswith("its PIN") and (m := re.search(r"new PIN: (\d+)", n))), "1234")
 night = next((n for n in (item("time_condition", "Night mode") or {"notes": []})["notes"] if n.startswith("day/night")), "")
 code = re.search(r"\*28(\d+)", night).group(1) if night else "?"
+
+
+def try_number(number):
+    """What 101 dialling `number` would meet ("try a number": the same rules as a real call)."""
+    return app(f'''
+s = QPBX.Core.scope_for(QPBX.Core.get_user("{S["admin"]}"))
+[e] = for e <- QPBX.Core.list_extensions(s), e.number == "101", do: e
+r = QPBX.Telephony.explain_dial(s, e.id, "{number}")
+IO.puts("JSON" <> Jason.encode!(%{{result: r.result, rule: r[:rule] && r.rule.name}}))
+''')
+
+
+got = try_number("0521234567")
+check("a mobile number (route Israel) goes through the dial rules", got["result"] != "blocked", got)
+got = try_number("+442079460123")
+check("a number abroad no route took is blocked by the imported rule",
+      got == {"result": "blocked", "rule": "Not a FreePBX route"}, got)
 
 
 def path_texts():
@@ -148,10 +169,11 @@ def rang(names, seconds):
 
 
 try:
-    for i, n in enumerate(["101", "102", "103", "104", "105", "106", "107"]):
+    for i, n in enumerate(n for n in ["101", "102", "103", "104", "105", "106", "107", "109"] if n in S["secrets"]):
         r = do(cmd="phone", name=f"p{n}", ip=f"127.0.0.{97 - i}", user=n, domain=S["domain"],
                password=S["secrets"][n], mode="ring")
-        check(f"{n} registers with its FreePBX password", r["status"] == "200", r["status"])
+        what = " (a chan_sip extension in FreePBX)" if n == "109" else ""
+        check(f"{n} registers with its FreePBX password{what}", r["status"] == "200", r["status"])
 
     r = dial("p101", "700")
     check("101 calls queue 700: the queue answers", r["status"] == "200", r["status"])

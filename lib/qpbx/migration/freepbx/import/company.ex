@@ -3,8 +3,8 @@ defmodule QPBX.Migration.FreePBX.Import.Company do
   Import steps (`QPBX.Migration.FreePBX.Import`): the company-wide pieces. Blocked numbers
   become incoming call rules for the whole company (block), Contact Manager's external contacts
   the company phonebook (matched by name), the default parking lot the company's parking
-  (numbers and time; left alone when its numbers would clash). Trunks and outbound routes are
-  listed, not taken: here they belong to the platform.
+  (numbers and time; left alone when its numbers would clash). Trunks are listed, not taken:
+  here they belong to the platform (outbound routes: `Import.DialRules`).
   """
   import QPBX.Migration.FreePBX.Import, only: [item: 5, item: 6, errors: 1, numbers: 3]
 
@@ -78,13 +78,6 @@ defmodule QPBX.Migration.FreePBX.Import.Company do
       &Enum.reduce(st.model.trunks, &1, fn t, st ->
         item(st, :trunk, t, :skipped, [
           "trunks are the platform's here: it adds the company's numbers to one"
-        ])
-      end)
-    )
-    |> then(
-      &Enum.reduce(st.model.routes, &1, fn r, st ->
-        item(st, :route, r, :skipped, [
-          "outbound routes are the platform's here; the plan says where the company may call"
         ])
       end)
     )

@@ -1968,8 +1968,8 @@ Kamailio gets its real config.
   database dump and files for the export (#78). FusionPBX only keeps an IVR key whose destination
   exists, keeps one destination row per number (a caller ID condition inside it), turns a time of
   day into minutes of the day (08:00 as 481), and ships with domain deletion switched off.
-  `lab/lib/web_forms.py` is the shared browser-like client of both scripts. Left in #74: a FreePBX
-  16 server, and fixtures trimmed into `test/fixtures/` as each importer needs them.
+  `lab/lib/web_forms.py` is the shared browser-like client of both scripts. Left in #74: fixtures
+  trimmed into `test/fixtures/` as each importer needs them (the FreePBX 16 server came with #77).
 - FreePBX import 2 (#75, 2026-12-18): the import also takes queues (strategy, times, static and
   logged-in agents, failover, the class's hold music), conference rooms (PINs Q-PBX refuses as too
   easy are replaced and reported), paging groups, day/night switches (a time condition always
@@ -1984,6 +1984,21 @@ Kamailio gets its real config.
   `lab/done-when/freepbx-import.py` imports the FreePBX 17 lab backup (25/25: the phones register
   with their FreePBX passwords, a queue call answered by an agent, the conference with the
   reported PIN, a page that skips the phone in do not disturb, day/night by day and at night).
+- FreePBX import 3 (#77, 2026-12-18): FreePBX 16 backups import with the same report as 17's,
+  chan_sip extensions keep their passwords (their secret is in the same `sip` table as PJSIP's),
+  and FreePBX 16's parking lot (not nested under `settings` as in 17) is read. FreePBX 13 and 14's
+  Backup & Restore (`manifest`, `mysql-<n>.sql`) is refused with what to do: restore it on FreePBX
+  15 or later and back it up there. The outbound routes are now the company's dial rules: each
+  pattern allowed for the whole company, one rule blocking every other outside number (`+.`), as
+  in FreePBX a number no route takes cannot be called (`docs/DECISIONS.md`, 2026-12-18); emergency
+  routes take nothing; a prefix to strip ("9 for an outside line"), prepended digits, the route's
+  caller ID, PIN and times are named in the report. Dial patterns read a bracket mixing ranges and
+  digits (`0[2-489]XXXXXXX`), as FreePBX writes them. A FreePBX 16.0.52 lab server (Debian 11,
+  Asterisk 18 with chan_sip; `lab/tools/freepbx16-install.sh`, `QPBX_LAB_DEBIAN=11`, and
+  `lab/tools/static-ip.sh` for ifupdown) has the sample company plus a chan_sip extension. Lab:
+  `lab/done-when/freepbx-import.py` passes with the FreePBX 17 backup (27/27) and the FreePBX 16 one
+  (28/28, the chan_sip phone registering), the routes' rules checked by "try a number" (a mobile
+  number through the route's rule, one abroad blocked by the imported rule).
 
 ## Next
 

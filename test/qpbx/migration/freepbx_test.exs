@@ -162,6 +162,16 @@ defmodule QPBX.Migration.FreePBXTest do
     path = Path.join(System.tmp_dir!(), "not-a-backup.tar.gz")
     :ok = :erl_tar.create(String.to_charlist(path), [{~c"hello.txt", "hi"}], [:compressed])
     assert {:error, :not_a_backup} = Migration.freepbx_dry_run(%Core.Scope{kind: :tenant}, path)
+
+    # FreePBX 13 and 14's Backup & Restore: a manifest and MySQL dumps, refused by name.
+    :ok =
+      :erl_tar.create(
+        String.to_charlist(path),
+        [{~c"manifest", "a:1:{}"}, {~c"mysql-2.sql", "-- dump"}],
+        [:compressed]
+      )
+
+    assert {:error, :legacy_backup} = Migration.freepbx_dry_run(%Core.Scope{kind: :tenant}, path)
     File.write!(path, "garbage")
     assert {:error, _} = Migration.freepbx_dry_run(%Core.Scope{kind: :tenant}, path)
   end

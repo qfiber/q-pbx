@@ -35,6 +35,10 @@ defmodule QPBX.Core.DialPatternTest do
     assert m?("0[2-4]XXXXXXX", "+97231234567")
     refute m?("0[2-4]XXXXXXX", "+97281234567")
     assert m?("0[238]XXXXXXX", "+97281234567")
+    # Ranges and digits mixed, as FreePBX writes them.
+    assert m?("0[2-489]XXXXXXX", "+97231234567")
+    assert m?("0[2-489]XXXXXXX", "+97291234567")
+    refute m?("0[2-489]XXXXXXX", "+97251234567")
     refute m?("0NXXXXXXX", "+97211234567")
     assert m?("+Z.", "+12125550100")
     assert m?("+.", "+97231234567")
@@ -45,6 +49,8 @@ defmodule QPBX.Core.DialPatternTest do
     assert {:error, {"use digits" <> _, []}} = DialPattern.compile("05.X", @il)
     assert {:error, {"use digits" <> _, []}} = DialPattern.compile("05?", @il)
     assert {:error, {"use digits" <> _, []}} = DialPattern.compile("0[9-2]", @il)
+    assert {:error, {"use digits" <> _, []}} = DialPattern.compile("0[2-]", @il)
+    assert {:error, {"use digits" <> _, []}} = DialPattern.compile("0[]", @il)
 
     assert {:error, {"start with %{national}" <> _, [national: "0", international: "00"]}} =
              DialPattern.compile("52XXXXXXX", @il)

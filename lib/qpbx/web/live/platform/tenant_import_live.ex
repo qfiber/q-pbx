@@ -105,11 +105,18 @@ defmodule QPBX.Web.Platform.TenantImportLive do
   defp kind_label(:parking), do: gettext("Parking")
   defp kind_label(:trunk), do: gettext("Trunk")
   defp kind_label(:route), do: gettext("Outbound route")
+  defp kind_label(:dial_rule), do: gettext("Dial rule")
 
   defp error_text(:no_file), do: gettext("Choose the backup file first.")
 
   defp error_text(:not_a_backup),
     do: gettext("That is not a FreePBX backup (no Core module data in it).")
+
+  defp error_text(:legacy_backup),
+    do:
+      gettext(
+        "A backup from FreePBX 13 or 14 cannot be imported: restore it on FreePBX 15 or later, take a backup there and import that."
+      )
 
   defp error_text({:too_large, _}), do: gettext("A file in the backup is too large to import.")
   defp error_text(_), do: gettext("The backup could not be read.")

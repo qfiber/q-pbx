@@ -16,7 +16,8 @@ defmodule QPBX.Migration do
   @doc """
   What importing the backup at `path` into the tenant of `scope` would do, writing nothing:
   `{:ok, %{items: [%{kind, name, status, notes}]}}` or `{:error, reason}` (the backup could not
-  be read: `:not_a_backup`, `{:too_large, name}`, an archive error). `only` takes one company's
+  be read: `:not_a_backup`, `:legacy_backup` (FreePBX 13 or 14), `{:too_large, name}`, an archive
+  error). `only` takes one company's
   part of a backup that served several (`FreePBX.Only`); nil: all of it.
   """
   def freepbx_dry_run(scope, path, only \\ nil),

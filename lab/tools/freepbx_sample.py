@@ -3,6 +3,8 @@
 web forms as an admin would (and its module functions where the page is built by JavaScript), so
 its backup looks like a real one. Everything is made up. Runs again without duplicating.
 
+On FreePBX 16 it adds 109, a chan_sip extension (17 has only PJSIP).
+
 usage: lab/tools/freepbx_sample.py <freepbx-ip>
 The admin password is in ~/.local/share/qpbx-lab/mig/freepbx-admin-password (made if missing);
 a fresh server gets that admin, its first-run wizards skipped and its firewall off.
@@ -125,6 +127,12 @@ def main():
             v.update(fmfm_ddial="enabled", fmfm_grplist="\n".join(o["followme"]),
                      fmfm_grptime="25", fmfm_strategy="ringallv2-prim")
         fp.submit("/admin/config.php?display=extensions&tech_hardware=pjsip_generic", v)
+    # Before 17, FreePBX also has chan_sip extensions; the sample keeps one.
+    if int(sh("fwconsole -V | grep -o '[0-9][0-9]*' | head -1")) < 17 and not exists(
+            "select 1 from users where extension='109'"):
+        fp.submit("/admin/config.php?display=extensions&tech_hardware=sip_generic", {
+            "extension": "109", "name": "Old desk (chan_sip)", "vm": "disabled", "callwaiting": "enabled",
+            "outboundcid": "", "devinfo_secret": f"Sample-109-{secrets.token_hex(6)}"})
     # States phones set with feature codes: forward always (*72) on 103, do not disturb on 104.
     sh("asterisk -rx 'database put CF 103 0521110003' >/dev/null; "
        "asterisk -rx 'database put DND 104 YES' >/dev/null")
@@ -258,7 +266,7 @@ def main():
     # Day/night (Call Flow Control, *280): day follows the holiday check, night is closed.
     if not exists("select 1 from daynight where ext='0' and dmode='fc_description'"):
         fp.submit("/admin/config.php?display=daynight&view=form",
-                  {"action": "add", "itemid": "0", "fc_description": "Night mode",
+                  {"action": "add", "itemid": "0", "fc_description": "Night mode", "state": "DAY",
                    **dest(0, "Time_Conditions", f"timeconditions,{holiday},1"),
                    **dest(1, "Announcements", "app-announcement-1")})
     D = fp.dests()
@@ -310,10 +318,17 @@ def main():
     backup(fp)
 
 
+def backup_jobs():
+    # FreePBX 16 makes the Backup module's table with its first job.
+    if not sql("show tables like 'kvstore_FreePBX_modules_Backup'"):
+        return []
+    return [i for i, n in sql("select `id`, `val` from kvstore_FreePBX_modules_Backup "
+                              "where `key`='backup_name'")]
+
+
 def backup(fp):
     """A backup of every module by FreePBX's Backup module, copied to the lab folder."""
-    jobs = [i for i, n in sql("select `id`, `val` from kvstore_FreePBX_modules_Backup "
-                              "where `key`='backup_name'")]
+    jobs = backup_jobs()
     if not jobs:
         items = fp.req("/admin/ajax.php?module=backup&command=backupItems&id=")
         storage = re.search(r'"value":"(Local_[^"]+)"',
@@ -321,8 +336,7 @@ def backup(fp):
         fp.req("/admin/config.php?display=backup", {
             "backup_name": "sample", "backup_description": "Sample company", "backup_items": items,
             "backup_storage[]": storage, "schedule_enabled": "no", "maintage": "0", "maintruns": "0"})
-        jobs = [i for i, n in sql("select `id`, `val` from kvstore_FreePBX_modules_Backup "
-                                  "where `key`='backup_name'")]
+        jobs = backup_jobs()
     sh(f"fwconsole backup --backup={jobs[0]} >/dev/null 2>&1")
     newest = sh("ls -t $(find /var/spool/asterisk/backup -name '*.tar.gz') | head -1").strip()
     version = sh("fwconsole -V | grep -o '[0-9][0-9.]*' | head -1").strip()

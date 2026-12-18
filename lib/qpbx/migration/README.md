@@ -17,8 +17,8 @@ through Core's and Telephony's public functions; no tables of its own.
 - Both return `{:ok, %{items: [%{kind, name, status, notes, id}]}}` (kinds `prompt`,
   `extension`, `ring_group`, `ivr`, `announcement`, `holiday`, `time_condition`, `queue`,
   `conference`, `paging`, `did`, `inbound_rule`, `blocked`, `contact`, `parking`, `trunk`,
-  `route`; status `new`, `exists`, `partial`,
-  `skipped`; notes in plain English) or `{:error, reason}` (`:not_a_backup`, `{:too_large,
+  `route`, `dial_rule`; status `new`, `exists`, `partial`,
+  `skipped`; notes in plain English) or `{:error, reason}` (`:not_a_backup`, `:legacy_backup`, `{:too_large,
   name}`, `{:unreadable, text}`, an archive error).
 
 - `csv_template(kind, scope)` / `csv_columns(kind, scope)`: a file to fill in (header and
@@ -58,6 +58,9 @@ through Core's and Telephony's public functions; no tables of its own.
   are `exists`.
 
 **How (`QPBX.Migration.FreePBX`):**
+- FreePBX 15, 16 and 17 backups (the Backup module's `.tar.gz`), PJSIP and chan_sip extensions
+  alike (the `sip` table holds both drivers' secrets); FreePBX 13 and 14's Backup & Restore
+  (`manifest`, `mysql-<n>.sql`) is refused as `:legacy_backup` (restore it on 15 or later first).
 - `Backup.read/1`: lists the `.tar.gz` and reads only what it uses into memory (no path from
   the archive touches the disk): `modulejson/{Core,Ringgroups,Ivr,Announcement,Recordings,Timeconditions,
   Voicemail,Findmefollow,Callwaiting,Callforward,Donotdisturb,Queues,Conferences,Paging,Daynight,
@@ -106,7 +109,10 @@ through Core's and Telephony's public functions; no tables of its own.
   becomes an incoming call rule on that number (send), and FreePBX's route for any number is
   reported. Last the Blacklist as incoming call rules for the whole company (block), Contact
   Manager's external contacts as the phonebook (by name), the default parking lot (left alone
-  when the same), and the trunks and outbound routes listed as the platform's. Numbers are read as dialled, else as a carrier delivers
+  when the same), the trunks listed as the platform's, and the outbound routes as dial rules
+  (`Import.DialRules`): each route's patterns allowed for the whole company and one rule
+  blocking every other outside number (`+.`; only when a route gave a pattern); emergency routes
+  take nothing; a prefix to strip, prepended digits, a caller ID match, a PIN and times are noted. Numbers are read as dialled, else as a carrier delivers
   them (a national number without its prefix, as FreePBX keeps DIDs), else as international
   without `+`. A number not yet on this server is reported (the platform adds it to a trunk).
   What exists (by number, or by name for IVRs, announcements, time conditions, recordings and

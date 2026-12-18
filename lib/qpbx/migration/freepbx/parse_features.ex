@@ -8,7 +8,9 @@ defmodule QPBX.Migration.FreePBX.ParseFeatures do
     * `daynight`: each switch (id, name, day and night destinations, feature code `*28<id>`)
     * `misc`: misc destination id => the number it dials
     * `blocked`: numbers of the Blacklist module; `contacts`: Contact Manager's external groups
-    * `parking`: the default lot, or nil; `trunks` and `routes`: names, reported only
+    * `parking`: the default lot, or nil; `trunks`: names, reported only
+    * `routes`: outbound routes (name, emergency, PIN, time group, patterns with their prefix,
+      caller ID and prepended digits)
     * per extension (`extension_states/2`): follow-me on, call forward (always, busy,
       unavailable) and do not disturb
   """
@@ -23,9 +25,9 @@ defmodule QPBX.Migration.FreePBX.ParseFeatures do
       misc: misc(get_in(j, ["Miscdests", "configs"]) || []),
       blocked: blocked(get_in(j, ["Blacklist", "configs", "data"]) || []),
       contacts: contacts(get_in(j, ["Contactmanager", "configs", "data"]) || []),
-      parking: parking(get_in(j, ["Parking", "configs", "settings"])),
+      parking: parking(get_in(j, ["Parking", "configs"])),
       trunks: names(get_in(j, ["Core", "configs", "Trunks", "trunks"]), "channelid"),
-      routes: names(get_in(j, ["Core", "configs", "Routing"]), "name")
+      routes: routes(get_in(j, ["Core", "configs", "Routing"]))
     }
   end
 
@@ -155,15 +157,41 @@ defmodule QPBX.Migration.FreePBX.ParseFeatures do
     end
   end
 
-  defp parking(nil), do: nil
+  # FreePBX 17 nests the lot under "settings"; 16 gives it as it is.
+  defp parking(%{"settings" => p}), do: parking(p)
+  defp parking(%{"parkext" => _} = p), do: lot(p)
+  defp parking(_), do: nil
 
-  defp parking(p) do
+  defp lot(p) do
     %{
       number: blank(p["parkext"]),
       first_slot: int(p["parkpos"]),
       slots: int(p["numslots"]),
       timeout_seconds: int(p["parkingtime"])
     }
+  end
+
+  defp routes(list) do
+    for r <- List.wrap(list), is_map(r) do
+      %{
+        name: blank(r["name"]) || "Route #{r["route_id"]}",
+        emergency: r["emergency_route"] in ["YES", "yes", "1", 1, true],
+        pin: blank(r["password"]) != nil,
+        time_group: r["time_group_id"] not in [nil, "", 0, "0"],
+        patterns:
+          for(
+            pt <- List.wrap(r["patterns"]),
+            is_map(pt),
+            pass = blank(pt["match_pattern_pass"]),
+            do: %{
+              pass: pass,
+              prefix: blank(pt["match_pattern_prefix"]),
+              cid: blank(pt["match_cid"]),
+              prepend: blank(pt["prepend_digits"])
+            }
+          )
+      }
+    end
   end
 
   defp names(list, key), do: for(t <- List.wrap(list), is_map(t), n = blank(t[key]), do: n)
