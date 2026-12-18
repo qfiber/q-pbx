@@ -83,9 +83,11 @@ and rolls itself back if a health check fails.
   turn, agents who log in, log out and pause, a live page per queue, reports by queue and agent
 - Conference rooms with PINs, controlled and recorded live from the portal; paging and intercom
 - Voice prompts in English and Arabic
-- Grandstream GRP26xx desk phones set themselves up from the server: the account over TLS,
-  busy-lamp keys with labels, time zone and language; "Provision now" sends a change at once;
-  HT801 and HT802 adapters too
+- Desk phones set themselves up from the server: the account over TLS, busy-lamp keys with
+  labels, voicemail, the company phonebook and the time zone; "Provision now" sends a change at
+  once. Grandstream GRP26xx phones and HT801/HT802 adapters, and (built from the makers' guides,
+  not yet tested on real phones) Yealink phones and DECT bases, Fanvil, Poly VVX and Edge E,
+  Cisco multiplatform and Snom phones and DECT bases; Unify OpenStage waits for a real phone
 - Dial rules (who may call what) and incoming rules (who may call in)
 
 **Fax**
@@ -126,7 +128,7 @@ and rolls itself back if a health check fails.
 
 ## Coming after 1.0
 
-More phones to provision (more Grandstream models, Yealink, Fanvil), automated calls from an API
+More phones checked on real hardware, automated calls from an API
 request with spoken messages, a flow builder and CRM links, one system across several servers
 and locations with failover, resellers with white-label branding, billing, single sign-on, and
 AI voice agents.
