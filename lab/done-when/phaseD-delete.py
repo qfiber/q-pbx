@@ -45,6 +45,7 @@ for t <- QPBX.Core.list_tenants(), String.starts_with?(t.slug, "del-"), do: QPBX
 a = {{:system, "lab"}}
 p = %QPBX.Core.Scope{{kind: :platform}}
 {{:ok, t}} = QPBX.Core.create_tenant(%{{name: "Delete check", slug: "{SLUG}", timezone: "UTC", locale: "en", plan_id: hd(QPBX.Core.list_plans()).id}}, a)
+{{:ok, _}} = QPBX.Core.create_dial_rule(%QPBX.Core.Scope{{kind: :tenant, tenant_id: t.id}}, %{{target_type: "tenant", pattern: "+.", action: "allow", name: "All outside numbers"}}, {{:system, "lab"}})
 {{:ok, u}} = QPBX.Core.create_user(t, %{{email: "{SLUG}@lab.test", name: "D"}}, "tenant_admin", a)
 s = QPBX.Core.scope_for(u)
 {{:ok, e}} = QPBX.Core.create_extension(s, %{{number: "101", name: "E"}}, a)

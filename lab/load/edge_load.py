@@ -77,6 +77,7 @@ SETUP = '''
 alias QPBX.Core
 a = {:system, "edge-load"}
 {:ok, t} = Core.create_tenant(%{name: "Edge load NNN", slug: "edge-load-NNN", timezone: "Asia/Jerusalem", locale: "en", plan_id: "PLAN_ID"}, a)
+{:ok, _} = QPBX.Core.create_dial_rule(%QPBX.Core.Scope{kind: :tenant, tenant_id: t.id}, %{target_type: "tenant", pattern: "+.", action: "allow", name: "All outside numbers"}, {:system, "lab"})
 IO.puts("JSON" <> Jason.encode!(%{id: t.id, domain: t.sip_domain}))
 '''
 

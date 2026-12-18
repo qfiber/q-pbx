@@ -66,6 +66,7 @@ defmodule QPBX.Telephony.ESLTest do
 
       tenant = tenant_fixture()
       scope = Core.scope_for(user_fixture(tenant))
+      allow_outside(scope)
       {:ok, e101} = Core.create_extension(scope, %{number: "101", name: "Reception"}, @actor)
 
       {:ok, e102} =
@@ -1079,6 +1080,7 @@ defmodule QPBX.Telephony.ESLTest do
       plan = plan_fixture(%{allowed_destination_classes: ["local"], minutes_local_per_hour: 5})
       t = tenant_fixture(plan_id: plan.id)
       scope = Core.scope_for(user_fixture(t))
+      allow_outside(scope)
       {:ok, e} = Core.create_extension(scope, %{number: "101", name: "A"}, @actor)
       {:ok, _, _} = Core.add_device(scope, e, %{label: "desk", kind: "desk_phone"}, @actor)
       platform = Core.scope_for(platform_admin_fixture())

@@ -232,7 +232,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `external` E.164), and a list given replaces the saved one; `no_answer_*` a destination;
   optional `number`. Extensions, ring groups, conference rooms, queues, paging groups and the phonebook's speed dials share the short numbers
   (`Dialable`: `free/4`, and `used/2` for call parking's numbers): a number taken by one is
-  refused for the others. Audit `ring_group.create/update/delete`; `ConfigChanged` kind
+  refused for the others, and so is an emergency number of the tenant's country ("is an
+  emergency number": a phone dialling it reaches the emergency service). Audit `ring_group.create/update/delete`; `ConfigChanged` kind
   `ring_groups`.
 - Conference rooms (#32, tenant scope, `QPBX.Core.Conference`, table `conferences` under RLS):
   `list_conferences/1`, `get_conference!/2`, `get_conference_any/1` (by id, any tenant's, or
@@ -306,7 +307,9 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   (names given in the user's language); `dial_decision/3` (pure, on the snapshot's compiled
   rules: the extension's own rules, then its group's, then everyone's; at the first level with
   a match the most exact pattern (`DialPattern.specificity/1`), a block over an equal allow; no
-  match: allowed). Audit `dial_rule.create/update/delete`, `dial_group.create/update/delete`;
+  match: blocked, an outside number goes out only when a rule allows it; presets include "allow
+  all outside numbers", and companies made before that rule each got one, `+.` named "All
+  outside numbers"). Audit `dial_rule.create/update/delete`, `dial_group.create/update/delete`;
   `ConfigChanged` kind `dial_rules`; the snapshot carries them compiled (`dial_rules`).
 - Incoming call rules, who can call in (tenant scope, `QPBX.Core.InboundRules`, table
   `inbound_rules`): `list_inbound_rules/1`, `get_inbound_rule!/2`, `change_inbound_rule/3`,
@@ -452,7 +455,10 @@ the platform number rule's when not given: one platform serves several countries
   countries companies are in with no enabled route, and the enabled routes with their trunk's
   name, whether it is switched on and its `emergency_location`; the countries where a company has
   a location, and per country the numbers without a carrier address; for the emergency
-  warnings, #60).
+  warnings, #60; `clashes`: companies with an emergency number inside, made before its route);
+  `emergency_numbers/1` (a tenant's country's enabled emergency numbers), `emergency_clashes/0`.
+  The platform's number rule is readable inside a tenant's transaction (RLS lets every tenant
+  read the row with no tenant; writing stays its own).
 - Call control snapshots (internal, for `QPBX.Telephony` only): `telephony_tenant/1`,
   `telephony_platform/0`, `telephony_dids/0`, `extension_addresses/1` (`{id, number,
   sip_domain}`), `extension_at/2` (SIP domain and extension number to `%{tenant_id,

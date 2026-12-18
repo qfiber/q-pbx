@@ -71,6 +71,7 @@ a = {{:system, "lab"}}
 {{:ok, tight}} = Core.create_plan(%{{name: "api-tight-{RUN}", api_rate_limit_per_minute: 3}}, a)
 mk = fn slug, plan ->
   {{:ok, t}} = Core.create_tenant(%{{name: slug, slug: slug, timezone: "Asia/Jerusalem", locale: "en", plan_id: plan.id}}, a)
+  {{:ok, _}} = QPBX.Core.create_dial_rule(%QPBX.Core.Scope{{kind: :tenant, tenant_id: t.id}}, %{{target_type: "tenant", pattern: "+.", action: "allow", name: "All outside numbers"}}, {{:system, "lab"}})
   {{:ok, u}} = Core.create_user(t, %{{email: slug <> "@x.test", name: "A"}}, "tenant_admin", a)
   Core.scope_for(u)
 end

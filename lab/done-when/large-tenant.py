@@ -54,6 +54,7 @@ alias QPBX.Core
 a = {{:system, "lab"}}
 {{:ok, plan}} = Core.create_plan(%{{name: "large-tenant-" <> Integer.to_string(System.unique_integer([:positive]))}}, a)
 {{:ok, t}} = Core.create_tenant(%{{name: "Large tenant", slug: "{SLUG}", timezone: "Asia/Jerusalem", locale: "en", plan_id: plan.id}}, a)
+{{:ok, _}} = QPBX.Core.create_dial_rule(%QPBX.Core.Scope{{kind: :tenant, tenant_id: t.id}}, %{{target_type: "tenant", pattern: "+.", action: "allow", name: "All outside numbers"}}, {{:system, "lab"}})
 IO.puts("JSON" <> Jason.encode!(%{{id: t.id, domain: t.sip_domain}}))
 ''')
 tid, domain = setup["id"], setup["domain"]

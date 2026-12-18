@@ -66,6 +66,7 @@ a = {{:system, "lab"}}
 p = %Core.Scope{{kind: :platform}}
 {{:ok, plan}} = Core.create_plan(%{{name: "{SLUG}", max_extensions: 150}}, a)
 {{:ok, t}} = Core.create_tenant(%{{name: "{SLUG}", slug: "{SLUG}", timezone: "Asia/Jerusalem", locale: "en", plan_id: plan.id}}, a)
+{{:ok, _}} = QPBX.Core.create_dial_rule(%QPBX.Core.Scope{{kind: :tenant, tenant_id: t.id}}, %{{target_type: "tenant", pattern: "+.", action: "allow", name: "All outside numbers"}}, {{:system, "lab"}})
 {{:ok, u}} = Core.create_user(t, %{{email: "{SLUG}@x.test", name: "A"}}, "tenant_admin", a)
 s = Core.scope_for(u)
 {{:ok, _}} = Core.create_ring_group(s, %{{name: "Sales", number: "600"}}, a)

@@ -5,6 +5,9 @@ defmodule QPBX.Web.EmergencyWarnings do
   monitor, `QPBX.Edge.trunk_status/0`). The platform dashboard, the numbering page and the
   `emergency` health check (whose alert reaches platform admins) show the same list.
 
+  A company number (extension, group and so on) that is also an emergency number of its country,
+  made before the route: its phones reach the emergency service instead.
+
   The caller's location: a route whose trunk sends none while companies of its country have
   locations (#61), or whose carrier keeps addresses by number while some of their numbers have
   none (#62).
@@ -18,12 +21,14 @@ defmodule QPBX.Web.EmergencyWarnings do
           | {:trunk_down, map(), String.t() | nil}
           | {:no_location_sent, map()}
           | {:numbers_unaddressed, map(), pos_integer()}
+          | {:inside_number, String.t(), [String.t()]}
 
   @doc "The warnings: from Core's emergency coverage and the trunks' up/down view."
   @spec list(map(), map()) :: [warning()]
   def list(coverage \\ Core.emergency_coverage(), trunks \\ Edge.trunk_status()) do
     Enum.map(coverage.uncovered, &{:no_routes, &1}) ++
-      Enum.flat_map(coverage.routes, &(route(&1, trunks) ++ location(&1, coverage)))
+      Enum.flat_map(coverage.routes, &(route(&1, trunks) ++ location(&1, coverage))) ++
+      for(c <- Map.get(coverage, :clashes, []), do: {:inside_number, c.tenant, c.numbers})
   end
 
   defp route(%{trunk_enabled: false} = r, _trunks), do: [{:trunk_off, r}]
@@ -71,6 +76,14 @@ defmodule QPBX.Web.EmergencyWarnings do
         number: r.number,
         cc: r.country_code,
         trunk: r.trunk_name || "?"
+      )
+
+  def text({:inside_number, tenant, numbers}),
+    do:
+      gettext(
+        "Company %{company} has %{numbers} inside, also an emergency number of its country: its phones dialling it reach the emergency service. Give it another number.",
+        company: tenant,
+        numbers: Enum.join(numbers, ", ")
       )
 
   def text({:no_routes, cc}),

@@ -22,6 +22,7 @@ for a <- QPBX.Repo.all(QPBX.Core.PlatformAdmin), String.starts_with?(a.email, "s
 const S = rpc(`${cleanup}
 a = {:system, "lab"}
 {:ok, t} = QPBX.Core.create_tenant(%{name: "Acme Dental", slug: "shots-${run}", timezone: "Asia/Jerusalem", locale: "en", plan_id: hd(QPBX.Core.list_plans()).id}, a)
+{:ok, _} = QPBX.Core.create_dial_rule(%QPBX.Core.Scope{kind: :tenant, tenant_id: t.id}, %{target_type: "tenant", pattern: "+.", action: "allow", name: "All outside numbers"}, {:system, "lab"})
 {:ok, u} = QPBX.Core.create_user(t, %{email: "shots-${run}@acme.test", name: "Dana Levi"}, "tenant_admin", a)
 s = QPBX.Core.scope_for(u)
 for {n, name} <- [{"101", "Reception"}, {"102", "Dr. Cohen"}, {"103", "Billing"}, {"104", "Lab"}],

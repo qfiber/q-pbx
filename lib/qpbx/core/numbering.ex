@@ -182,6 +182,39 @@ defmodule QPBX.Core.Numbering do
   def list_emergency,
     do: Repo.all(from e in EmergencyRoute, order_by: [e.country_code, e.number])
 
+  @doc """
+  The emergency numbers of tenant `tid`'s country (its number rule's calling code, else the
+  platform's): a phone dialling one calls the emergency service, so nothing inside may have it.
+  """
+  def emergency_numbers(tid) do
+    case Repo.one(from r in NumberRule, where: r.tenant_id == ^tid, select: r.country_code) ||
+           platform_rule().country_code do
+      nil ->
+        []
+
+      cc ->
+        Repo.all(
+          from e in EmergencyRoute,
+            where: e.enabled and e.country_code == ^cc,
+            order_by: e.number,
+            select: e.number
+        )
+    end
+  end
+
+  @doc """
+  Numbers inside a company that are also an emergency number of its country, unreachable from
+  its phones (an emergency route added after them): `[%{tenant, numbers}]`.
+  """
+  def emergency_clashes do
+    for t <- Repo.all(from t in Tenant, order_by: t.name),
+        emergency = emergency_numbers(t.id),
+        emergency != [],
+        used = QPBX.Core.Dialable.used(t.id, emergency),
+        used != [],
+        do: %{tenant: t, numbers: Enum.sort(Enum.uniq(used))}
+  end
+
   def change_emergency(attrs \\ %{}),
     do:
       EmergencyRoute.changeset(%EmergencyRoute{country_code: platform_rule().country_code}, attrs)
@@ -222,7 +255,8 @@ defmodule QPBX.Core.Numbering do
   enabled routes with their trunk (`routes`: `%{id, number, country_code, trunk_id, trunk_name,
   trunk_enabled, trunk_location}`; a deleted trunk is not enabled; `trunk_location` its
   `emergency_location`); the countries where some company has a location (`located`); and per
-  country, how many companies' numbers have no carrier address (`unaddressed`, #62). Whether a
+  country, how many companies' numbers have no carrier address (`unaddressed`, #62); the
+  companies with an emergency number inside (`clashes`: `%{tenant, numbers}`). Whether a
   trunk is up is the edge's to say.
   """
   def emergency_coverage do
@@ -266,7 +300,13 @@ defmodule QPBX.Core.Numbering do
       |> Enum.reject(&MapSet.member?(covered, &1))
       |> Enum.sort()
 
-    %{uncovered: uncovered, routes: routes, located: located, unaddressed: unaddressed}
+    %{
+      uncovered: uncovered,
+      routes: routes,
+      located: located,
+      unaddressed: unaddressed,
+      clashes: for(c <- emergency_clashes(), do: %{tenant: c.tenant.name, numbers: c.numbers})
+    }
   end
 
   def create_emergency(%Scope{kind: :platform} = scope, attrs, actor) do

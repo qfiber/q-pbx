@@ -60,6 +60,7 @@ QPBX.Repo.delete_all(from x in "plans", where: like(x.name, "rcr-%"))
 S = app(CLEANUP + f'''
 {{:ok, plan}} = Core.create_plan(%{{name: "{SLUG}", features: %{{"reach" => true}}}}, a)
 {{:ok, t}} = Core.create_tenant(%{{name: "{SLUG}", slug: "{SLUG}", timezone: "Asia/Tokyo", locale: "en", plan_id: plan.id}}, a)
+{{:ok, _}} = QPBX.Core.create_dial_rule(%QPBX.Core.Scope{{kind: :tenant, tenant_id: t.id}}, %{{target_type: "tenant", pattern: "+.", action: "allow", name: "All outside numbers"}}, {{:system, "lab"}})
 {{:ok, u}} = Core.create_user(t, %{{email: "{SLUG}@x.test", name: "A"}}, "tenant_admin", a)
 s = Core.scope_for(u)
 {{:ok, ivr}} = Core.create_ivr(s, %{{name: "Menu", system_prompt: "ivr/ivr-thank_you.wav", timeout_seconds: 8, options: [

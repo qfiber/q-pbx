@@ -21,6 +21,7 @@ const cleanup = `for t <- QPBX.Core.list_tenants(), String.starts_with?(t.slug, 
 const S = rpc(`${cleanup}
 a = {:system, "lab"}
 {:ok, t} = QPBX.Core.create_tenant(%{name: "Passkey check", slug: "${slug}", timezone: "Asia/Jerusalem", locale: "en", plan_id: hd(QPBX.Core.list_plans()).id}, a)
+{:ok, _} = QPBX.Core.create_dial_rule(%QPBX.Core.Scope{kind: :tenant, tenant_id: t.id}, %{target_type: "tenant", pattern: "+.", action: "allow", name: "All outside numbers"}, {:system, "lab"})
 {:ok, u} = QPBX.Core.create_user(t, %{email: "${slug}@acme.test", name: "Dana"}, "tenant_admin", a)
 IO.puts("JSON" <> Jason.encode!(%{email: u.email, id: u.id}))`);
 const link = ssh(`sudo /usr/local/sbin/qpbx eval 'QPBX.Release.setup_link("${S.email}")'`).trim().split("\n").pop();

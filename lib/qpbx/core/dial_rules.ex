@@ -6,8 +6,9 @@ defmodule QPBX.Core.DialRules do
 
   Deciding a number for an extension (`decide/3`): the extension's own rules first, then its
   group's, then everyone's; at the first of these levels with a matching rule, the most exact
-  pattern wins (a block over an allow when equally exact). No match anywhere: allowed (the
-  plan's destination classes and limits still apply). Order of entry never matters.
+  pattern wins (a block over an allow when equally exact). No match anywhere: blocked, as an
+  outside number goes out only when a rule allows it (and the plan's destination classes and
+  limits allow it too). Order of entry never matters.
   Emergency numbers do not reach the rules.
   """
   import Ecto.Query
@@ -152,6 +153,7 @@ defmodule QPBX.Core.DialRules do
     intl = hd(number_rule.international_prefixes)
 
     [
+      %{key: "all_outside", rules: [{"+.", "allow", :outside}]},
       %{key: "no_abroad", rules: [{intl <> ".", "block", :abroad}]},
       %{key: "no_outside", rules: [{"+.", "block", :outside}]}
     ] ++
@@ -253,9 +255,9 @@ defmodule QPBX.Core.DialRules do
   @doc """
   Whether an extension (its id, or nil for calls the tenant's routing places) may call an
   E.164 number: `{:allow | :block, rule | nil, level}`; `level` is `:extension`, `:group`,
-  `:tenant` or nil when no rule matched (allowed).
+  `:tenant` or nil when no rule matched (blocked: no rule allows it).
   """
-  def decide(nil, _ext_id, _e164), do: {:allow, nil, nil}
+  def decide(nil, _ext_id, _e164), do: {:block, nil, nil}
 
   def decide(compiled, ext_id, e164) do
     group = ext_id && compiled.members[ext_id]
@@ -265,7 +267,7 @@ defmodule QPBX.Core.DialRules do
       {:group, group && compiled.groups[group]},
       {:tenant, compiled.tenant}
     ]
-    |> Enum.find_value({:allow, nil, nil}, fn {level, rules} ->
+    |> Enum.find_value({:block, nil, nil}, fn {level, rules} ->
       case best(rules || [], e164) do
         nil -> nil
         rule -> {String.to_existing_atom(rule.action), rule, level}

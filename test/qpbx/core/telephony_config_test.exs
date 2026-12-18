@@ -403,6 +403,47 @@ defmodule QPBX.Core.TelephonyConfigTest do
       assert errors_on(cs)[:id]
     end
 
+    test "an emergency number of the company's country cannot be a number inside it",
+         %{scope: scope, platform: p} do
+      shared = trunk!(p, "192.0.2.51")
+      {:ok, _} = Core.create_extension(scope, %{number: "102", name: "Before"}, @actor)
+      {:ok, _} = Core.create_emergency_route(p, %{number: "101", trunk_id: shared.id}, @actor)
+      {:ok, _} = Core.create_emergency_route(p, %{number: "102", trunk_id: shared.id}, @actor)
+
+      # The company has no number format of its own: the platform's country (Israel).
+      assert ["101", "102"] = Core.emergency_numbers(scope.tenant_id)
+
+      assert {:error, cs} = Core.create_extension(scope, %{number: "101", name: "A"}, @actor)
+      assert "is an emergency number" in errors_on(cs).number
+
+      assert {:error, cs} =
+               Core.create_ring_group(
+                 scope,
+                 %{name: "G", number: "101", strategy: "all"},
+                 @actor
+               )
+
+      assert "is an emergency number" in errors_on(cs).number
+      assert {:ok, _} = Core.create_extension(scope, %{number: "103", name: "B"}, @actor)
+      # Another country's emergency numbers are free here.
+      {:ok, _} =
+        Core.create_emergency_route(
+          p,
+          %{number: "911", country_code: "1", trunk_id: shared.id},
+          @actor
+        )
+
+      assert {:ok, _} =
+               Core.create_ring_group(
+                 scope,
+                 %{name: "C", number: "911", strategy: "all"},
+                 @actor
+               )
+
+      # A number made before its emergency route is named for the platform.
+      assert [%{numbers: ["102"]}] = Core.emergency_clashes()
+    end
+
     test "emergency routes use platform trunks only", %{scope: scope, platform: p} do
       shared = trunk!(p, "192.0.2.50")
       mine = trunk!(scope, "198.51.100.50")

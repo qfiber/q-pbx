@@ -110,9 +110,15 @@ through Core's and Telephony's public functions; no tables of its own.
   reported. Last the Blacklist as incoming call rules for the whole company (block), Contact
   Manager's external contacts as the phonebook (by name), the default parking lot (left alone
   when the same), the trunks listed as the platform's, and the outbound routes as dial rules
-  (`Import.DialRules`): each route's patterns allowed for the whole company and one rule
-  blocking every other outside number (`+.`; only when a route gave a pattern); emergency routes
-  take nothing; a prefix to strip, prepended digits, a caller ID match, a PIN and times are noted. Numbers are read as dialled, else as a carrier delivers
+  (`Import.DialRules`): each route's patterns allowed for the whole company (any other number
+  has no rule, so it is blocked, as in FreePBX); a rule already allowing every outside number is
+  reported (`dial_rule`, partial: the routes' limits hold only once it goes); emergency routes
+  take nothing; a prefix to strip, prepended digits, a caller ID match, a PIN and times are noted
+  (#87, #88 carry them later). A number of the backup (extension, ring group, queue, conference
+  room, paging group) that is an emergency number of the company's country gets the first free
+  one above it of the same length (`Import.Renumber`, decided from the backup alone, so a second
+  run finds it); the report says so, an extension's phone login changes with it, and
+  destinations and members follow (the steps refer to everything by its FreePBX number). Numbers are read as dialled, else as a carrier delivers
   them (a national number without its prefix, as FreePBX keeps DIDs), else as international
   without `+`. A number not yet on this server is reported (the platform adds it to a trunk).
   What exists (by number, or by name for IVRs, announcements, time conditions, recordings and

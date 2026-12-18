@@ -47,6 +47,7 @@ s = app(f'''
 alias QPBX.Core
 a = {{:system, "lab"}}
 {{:ok, t}} = Core.create_tenant(%{{name: "Deleted device", slug: "{SLUG}", timezone: "Asia/Jerusalem", locale: "en", plan_id: hd(Core.list_plans()).id}}, a)
+{{:ok, _}} = QPBX.Core.create_dial_rule(%QPBX.Core.Scope{{kind: :tenant, tenant_id: t.id}}, %{{target_type: "tenant", pattern: "+.", action: "allow", name: "All outside numbers"}}, {{:system, "lab"}})
 s = %Core.Scope{{kind: :tenant, tenant_id: t.id}}
 pw = for n <- ~w(301 302 303 304), into: %{{}} do
   {{:ok, e}} = Core.create_extension(s, %{{number: n, name: "D" <> n}}, a)

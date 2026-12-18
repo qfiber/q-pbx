@@ -34,6 +34,7 @@ setup = lab.app(SSH, f'''
 alias QPBX.Core
 a = {{:system, "lab-scan"}}
 {{:ok, t}} = Core.create_tenant(%{{name: "Scan {lab.RUN}", slug: "scan-{lab.RUN}", timezone: "Asia/Jerusalem", locale: "en", plan_id: hd(Core.list_plans()).id}}, a)
+{{:ok, _}} = QPBX.Core.create_dial_rule(%QPBX.Core.Scope{{kind: :tenant, tenant_id: t.id}}, %{{target_type: "tenant", pattern: "+.", action: "allow", name: "All outside numbers"}}, {{:system, "lab"}})
 {{:ok, u}} = Core.create_user(t, %{{email: "scan-{lab.RUN}@x.test", name: "Scan"}}, "tenant_admin", a)
 s = Core.scope_for(u)
 {{:ok, e}} = Core.create_extension(s, %{{number: "201", name: "Scan"}}, a)

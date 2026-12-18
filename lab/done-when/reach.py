@@ -73,6 +73,7 @@ for f <- Path.wildcard("{TMP}/rch-*.wav"), do: File.rm(f)
 S = app(CLEANUP + f'''
 {{:ok, plan}} = Core.create_plan(%{{name: "{SLUG}"}}, a)
 {{:ok, t}} = Core.create_tenant(%{{name: "{SLUG}", slug: "{SLUG}", timezone: "Etc/UTC", locale: "en", plan_id: plan.id}}, a)
+{{:ok, _}} = QPBX.Core.create_dial_rule(%QPBX.Core.Scope{{kind: :tenant, tenant_id: t.id}}, %{{target_type: "tenant", pattern: "+.", action: "allow", name: "All outside numbers"}}, {{:system, "lab"}})
 {{:ok, u}} = Core.create_user(t, %{{email: "{SLUG}@x.test", name: "A"}}, "tenant_admin", a)
 s = Core.scope_for(u)
 exts = for n <- ~w(101 102), into: %{{}} do

@@ -109,6 +109,7 @@ S = lab.app(SSH, CLEANUP + f'''
 {{:ok, _}} = QPBX.Core.create_platform_admin(%{{email: "{ADMIN}", name: "Lab"}}, a)
 {{:ok, _, key}} = QPBX.Core.create_api_key(p, %{{name: "os-updates", scopes: ["read", "write", "admin"]}}, a)
 {{:ok, t}} = QPBX.Core.create_tenant(%{{name: "os", slug: "os-{RUN}", timezone: "Etc/UTC", locale: "en", plan_id: hd(QPBX.Core.list_plans()).id}}, a)
+{{:ok, _}} = QPBX.Core.create_dial_rule(%QPBX.Core.Scope{{kind: :tenant, tenant_id: t.id}}, %{{target_type: "tenant", pattern: "+.", action: "allow", name: "All outside numbers"}}, {{:system, "lab"}})
 {{:ok, _, tkey}} = QPBX.Core.create_api_key(%QPBX.Core.Scope{{kind: :tenant, tenant_id: t.id}}, %{{name: "x", scopes: ["read", "admin"]}}, a)
 IO.puts("JSON" <> Jason.encode!(%{{key: key, tenant: tkey}}))
 ''')

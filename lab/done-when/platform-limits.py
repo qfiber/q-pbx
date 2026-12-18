@@ -39,6 +39,7 @@ for k <- Core.list_api_keys(p), k.name == "platform-limits", do: Core.revoke_api
 
 S = lab.app(SSH, CLEANUP + f'''
 {{:ok, t}} = Core.create_tenant(%{{name: "{SLUG}", slug: "{SLUG}", timezone: "Etc/UTC", locale: "en", plan_id: hd(Core.list_plans()).id}}, a)
+{{:ok, _}} = QPBX.Core.create_dial_rule(%QPBX.Core.Scope{{kind: :tenant, tenant_id: t.id}}, %{{target_type: "tenant", pattern: "+.", action: "allow", name: "All outside numbers"}}, {{:system, "lab"}})
 s = %Core.Scope{{kind: :tenant, tenant_id: t.id}}
 {{:ok, e}} = Core.create_extension(s, %{{number: "101", name: "Desk"}}, a)
 {{:ok, d, pw}} = Core.add_device(s, e, %{{label: "", kind: "softphone"}}, a)

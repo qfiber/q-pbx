@@ -8,7 +8,7 @@ FreePBX passwords; then a queue call reaches an agent, two phones meet in the co
 with the PIN the report gives, a page reaches the desks but not the one in do not disturb, and
 the main number follows the day/night switch, by day and after its code at night. The routes'
 patterns are the company's dial rules: a mobile number goes through them, a number abroad no
-route took is blocked. On FreePBX 16 its chan_sip extension
+route took is blocked (no rule allows it). On FreePBX 16 its chan_sip extension
 (109) registers with its password too.
 
 usage: freepbx-import.py <vm-ip> [backup.tar.gz]
@@ -107,8 +107,8 @@ IO.puts("JSON" <> Jason.encode!(%{{result: r.result, rule: r[:rule] && r.rule.na
 got = try_number("0521234567")
 check("a mobile number (route Israel) goes through the dial rules", got["result"] != "blocked", got)
 got = try_number("+442079460123")
-check("a number abroad no route took is blocked by the imported rule",
-      got == {"result": "blocked", "rule": "Not a FreePBX route"}, got)
+check("a number abroad no route took is blocked: no rule allows it",
+      got == {"result": "blocked", "rule": None}, got)
 
 
 def path_texts():

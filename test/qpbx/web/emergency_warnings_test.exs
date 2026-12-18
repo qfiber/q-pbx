@@ -30,7 +30,8 @@ defmodule QPBX.Web.EmergencyWarningsTest do
              uncovered: [],
              routes: [],
              located: [],
-             unaddressed: %{}
+             unaddressed: %{},
+             clashes: []
            }
 
     assert {:not_configured, _} = Checks.emergency(trunks: %{})
@@ -57,6 +58,20 @@ defmodule QPBX.Web.EmergencyWarningsTest do
     {:ok, _} = Core.update_trunk(p, trunk, %{enabled: false}, @actor)
     assert [{:trunk_off, _} = w] = EmergencyWarnings.list(Core.emergency_coverage(), down)
     assert EmergencyWarnings.text(w) =~ "switched off or deleted"
+  end
+
+  test "a company number made before the emergency route is named", %{p: p, trunk: trunk} do
+    t = tenant_fixture(name: "Dental")
+    scope = Core.scope_for(user_fixture(t))
+    {:ok, _} = Core.create_extension(scope, %{number: "101", name: "Reception"}, @actor)
+    {:ok, _} = Core.create_emergency_route(p, %{number: "101", trunk_id: trunk.id}, @actor)
+
+    assert [{:inside_number, "Dental", ["101"]} = w] =
+             EmergencyWarnings.list(Core.emergency_coverage(), %{})
+
+    assert EmergencyWarnings.text(w) =~ "Company Dental has 101 inside"
+    assert {:error, detail} = Checks.emergency(trunks: %{})
+    assert detail =~ "Dental"
   end
 
   test "the dashboard and the numbering page show the warnings; the numbering page the carrier note",

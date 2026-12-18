@@ -21,7 +21,8 @@ defmodule QPBX.Core.Dialable do
   @doc """
   Adds an error to `field` when its number belongs to another kind in the tenant (`kind`:
   `:extension`, `:ring_group`, `:conference`, `:queue`, `:paging_group` or `:contact`) or to call parking. Two of the same kind are
-  kept apart by their table's unique index.
+  kept apart by their table's unique index. An emergency number of the tenant's country is
+  refused too: a phone dialling it reaches the emergency service, never the number inside.
   """
   def free(cs, tid, field, kind) do
     case Ecto.Changeset.get_field(cs, field) do
@@ -29,9 +30,16 @@ defmodule QPBX.Core.Dialable do
         cs
 
       number ->
-        if taken?(kind, tid, number),
-          do: Ecto.Changeset.add_error(cs, field, "is already in use"),
-          else: cs
+        cond do
+          number in QPBX.Core.Numbering.emergency_numbers(tid) ->
+            Ecto.Changeset.add_error(cs, field, "is an emergency number")
+
+          taken?(kind, tid, number) ->
+            Ecto.Changeset.add_error(cs, field, "is already in use")
+
+          true ->
+            cs
+        end
     end
   end
 

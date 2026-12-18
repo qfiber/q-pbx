@@ -19,6 +19,7 @@ const cleanup = `for t <- QPBX.Core.list_tenants(), String.starts_with?(t.slug, 
 const { token, wtoken, ext } = rpc(`${cleanup}
 a = {:system, "lab"}
 {:ok, t} = QPBX.Core.create_tenant(%{name: "apix", slug: "apix-${run}", timezone: "Asia/Jerusalem", locale: "en", plan_id: hd(QPBX.Core.list_plans()).id}, a)
+{:ok, _} = QPBX.Core.create_dial_rule(%QPBX.Core.Scope{kind: :tenant, tenant_id: t.id}, %{target_type: "tenant", pattern: "+.", action: "allow", name: "All outside numbers"}, {:system, "lab"})
 {:ok, u} = QPBX.Core.create_user(t, %{email: "apix-${run}@x.test", name: "X"}, "tenant_admin", a)
 s = QPBX.Core.scope_for(u)
 {:ok, e} = QPBX.Core.create_extension(s, %{number: "101", name: "Explorer"}, a)

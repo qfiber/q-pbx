@@ -30,8 +30,11 @@ country with no emergency route), `{:trunk_off, route}` (its trunk switched off 
 `{:trunk_down, route, reason}` (the trunk monitor sees it down), `{:no_location_sent, route}`
 (its trunk sends no location while companies of its country have some, #61),
 `{:numbers_unaddressed, route, count}` (its carrier keeps addresses by number, and that many
-companies' numbers have none, #62); `text/1` in the reader's
-language. On top of the platform dashboard and in the numbering page's emergency routes
+companies' numbers have none, #62), `{:inside_number, company, numbers}` (a company number
+that is also an emergency number of its country, made before the route); `text/1` in the
+reader's language. Company admins see their country's emergency numbers, read-only, on "Who can
+call what" (`DialRulesParts.emergency_card/1`), which also says when no rule allows an outside
+number yet. On top of the platform dashboard and in the numbering page's emergency routes
 (`Platform.EmergencyParts.warnings/1`), with a fixed note there (check with each carrier how it
 takes emergency calls and locations, and that it takes the numbers as dialled); the health check
 `emergency`. Companies see, above their locations, the extensions, devices and numbers an

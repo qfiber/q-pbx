@@ -130,6 +130,7 @@ a = {{:system, "lab"}}
 {{:ok, tr}} = QPBX.Core.create_trunk(p, %{{name: "v6-carrier-{RUN}", auth_mode: "ip", addresses: [%{{host: "{CARRIER}", port: 5090}}]}}, a)
 {{:ok, rt}} = QPBX.Core.create_trunk(p, %{{name: "v6-reg-{RUN}", auth_mode: "registration", username: "acct{RUN}", password: "reg-secret-{RUN}", addresses: [%{{host: "{REGISTRAR}", port: 5090}}]}}, a)
 {{:ok, t}} = QPBX.Core.create_tenant(%{{name: "IPv6 check", slug: "{SLUG}", timezone: "UTC", locale: "en", plan_id: hd(QPBX.Core.list_plans()).id}}, a)
+{{:ok, _}} = QPBX.Core.create_dial_rule(%QPBX.Core.Scope{{kind: :tenant, tenant_id: t.id}}, %{{target_type: "tenant", pattern: "+.", action: "allow", name: "All outside numbers"}}, {{:system, "lab"}})
 {{:ok, u}} = QPBX.Core.create_user(t, %{{email: "{SLUG}@lab.test", name: "V"}}, "tenant_admin", a)
 s = QPBX.Core.scope_for(u)
 pw = for n <- ~w(101 102 103 104), into: %{{}} do

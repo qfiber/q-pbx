@@ -8,6 +8,9 @@ defmodule QPBX.Migration.FreePBX.Import do
   there by number or name: left as it is, and used for destinations), `:partial` (created with
   something left out, said in the notes), `:skipped` (not carried over, said why).
 
+  A number of the backup that is an emergency number here gets another (`Import.Renumber`); the
+  steps refer to everything by its FreePBX number, so destinations and members follow.
+
   Steps: recordings used by IVRs and announcements, the hold music (the company's, and each
   other class a number or queue plays), and extensions with their devices, mailboxes, greetings,
   follow-me, forwarding and do not disturb (`Import.Extensions`); ring groups, IVRs,
@@ -19,7 +22,16 @@ defmodule QPBX.Migration.FreePBX.Import do
   This module keeps the run's state and the helpers the steps share.
   """
   alias QPBX.Core
-  alias QPBX.Migration.FreePBX.Import.{Company, DialRules, Extensions, Features, Routing, Wiring}
+
+  alias QPBX.Migration.FreePBX.Import.{
+    Company,
+    DialRules,
+    Extensions,
+    Features,
+    Renumber,
+    Routing,
+    Wiring
+  }
 
   def run(scope, model, actor, apply?) do
     %{
@@ -42,6 +54,8 @@ defmodule QPBX.Migration.FreePBX.Import do
       },
       # Ids this run created (only those get destinations).
       created: [],
+      # Backup numbers that are emergency numbers here => their new numbers.
+      renumber: Renumber.map(model, Core.emergency_numbers(scope.tenant_id)),
       model: Routing.prepare(model)
     }
     |> Extensions.prompts()
@@ -119,6 +133,18 @@ defmodule QPBX.Migration.FreePBX.Import do
     if Enum.all?(notes, fn n -> Enum.any?(@plain, &String.starts_with?(n, &1)) end),
       do: :new,
       else: :partial
+  end
+
+  @doc false
+  # The number a backup number has here (another when it is an emergency number here).
+  def num(st, n), do: Map.get(st.renumber, n, n)
+
+  @doc false
+  def renumbered(st, n, also \\ "") do
+    case st.renumber[n] do
+      nil -> []
+      new -> ["#{n} is an emergency number here: it is #{new} now#{also}"]
+    end
   end
 
   @doc false

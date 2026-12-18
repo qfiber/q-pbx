@@ -34,6 +34,7 @@ for t <- Core.list_tenants(), String.starts_with?(t.slug, "loc-"), do: QPBX.Tele
 S = app(CLEANUP + f'''
 a = {{:system, "lab"}}
 {{:ok, t}} = Core.create_tenant(%{{name: "{SLUG}", slug: "{SLUG}", timezone: "Asia/Jerusalem", locale: "en", plan_id: hd(Core.list_plans()).id}}, a)
+{{:ok, _}} = QPBX.Core.create_dial_rule(%QPBX.Core.Scope{{kind: :tenant, tenant_id: t.id}}, %{{target_type: "tenant", pattern: "+.", action: "allow", name: "All outside numbers"}}, {{:system, "lab"}})
 {{:ok, u}} = Core.create_user(t, %{{email: "{SLUG}@x.test", name: "L"}}, "tenant_admin", a)
 s = Core.scope_for(u)
 {{:ok, e}} = Core.create_extension(s, %{{number: "101", name: "Dana"}}, a)

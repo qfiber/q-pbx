@@ -85,6 +85,7 @@ defmodule QPBX.Web.ErrorMessages do
       ),
       dgettext_noop("errors", "has an unknown category or channel"),
       dgettext_noop("errors", "is already in use"),
+      dgettext_noop("errors", "is an emergency number"),
       dgettext_noop("errors", "is not a known time zone"),
       dgettext_noop("errors", "is not a valid IP address or prefix"),
       dgettext_noop("errors", "is not a valid URL"),

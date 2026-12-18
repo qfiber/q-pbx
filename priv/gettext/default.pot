@@ -1075,7 +1075,7 @@ msgstr ""
 #: lib/qpbx/web/live/platform/plans_live.ex:122
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:115
 #: lib/qpbx/web/live/tenant/call_reports_live.ex:191
-#: lib/qpbx/web/live/tenant/dial_rules_live.ex:183
+#: lib/qpbx/web/live/tenant/dial_rules_live.ex:184
 #: lib/qpbx/web/live/tenant/extensions_live.ex:12
 #: lib/qpbx/web/live/tenant/extensions_live.ex:66
 #: lib/qpbx/web/live/tenant/locations_live.ex:34
@@ -1284,7 +1284,7 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/call_reports_live.ex:142
 #: lib/qpbx/web/live/tenant/contacts_live.ex:150
 #: lib/qpbx/web/live/tenant/contacts_live.ex:193
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:221
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:258
 #: lib/qpbx/web/live/tenant/home_live.ex:241
 #: lib/qpbx/web/live/tenant/incoming_rules_parts.ex:156
 #: lib/qpbx/web/live/tenant/numbers_live.ex:16
@@ -6299,65 +6299,65 @@ msgstr ""
 msgid "Pick an item from the list first, or drag it here."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:103
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:137
 #, elixir-autogen, elixir-format
 msgid "%{number} is an emergency number: always allowed."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:107
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:141
 #, elixir-autogen, elixir-format
 msgid "%{number} is inside the organization (an extension, a ring group or a feature code): dial rules do not apply."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:117
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:151
 #, elixir-autogen, elixir-format
 msgid "%{number} is one of the organization's own numbers: the call stays inside."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:133
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:170
 #, elixir-autogen, elixir-format
 msgid "%{number}: allowed (%{why}), but no outbound route carries it. Add one under Outbound routes."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:141
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:178
 #, elixir-autogen, elixir-format
 msgid "%{number}: allowed (%{why}). It goes out on the route %{route} through %{trunks}."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:122
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:159
 #, elixir-autogen, elixir-format
 msgid "%{number}: blocked by %{rule}."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:126
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:163
 #, elixir-autogen, elixir-format
 msgid "%{number}: not allowed by the plan (%{class} numbers)."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_live.ex:96
+#: lib/qpbx/web/live/tenant/dial_rules_live.ex:97
 #, elixir-autogen, elixir-format
 msgid "1 rule added."
 msgid_plural "%{count} rules added."
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:176
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:213
 #: lib/qpbx/web/live/tenant/incoming_rules_parts.ex:129
 #, elixir-autogen, elixir-format
 msgid "Add a rule"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:360
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:397
 #, elixir-autogen, elixir-format
 msgid "Add an extension…"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:309
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:346
 #, elixir-autogen, elixir-format
 msgid "Add the group"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:260
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:297
 #: lib/qpbx/web/live/tenant/incoming_rules_parts.ex:214
 #, elixir-autogen, elixir-format
 msgid "Add the rule"
@@ -6368,29 +6368,24 @@ msgstr ""
 msgid "All outside numbers"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_live.ex:204
-#, elixir-autogen, elixir-format
-msgid "Allow or block numbers, written the way you dial them. Emergency numbers are always allowed."
-msgstr ""
-
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:193
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:380
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:230
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:417
 #, elixir-autogen, elixir-format
 msgid "Allowed"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:18
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:19
 #, elixir-autogen, elixir-format
 msgid "Block all outside numbers"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:17
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:18
 #, elixir-autogen, elixir-format
 msgid "Block calls abroad"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:193
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:380
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:230
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:417
 #: lib/qpbx/web/live/tenant/incoming_rules_parts.ex:103
 #: lib/qpbx/web/live/tenant/incoming_rules_parts.ex:190
 #, elixir-autogen, elixir-format
@@ -6409,239 +6404,234 @@ msgstr ""
 msgid "Calls abroad"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_live.ex:177
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:413
+#: lib/qpbx/web/live/tenant/dial_rules_live.ex:178
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:450
 #, elixir-autogen, elixir-format
 msgid "Everyone"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:417
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:454
 #, elixir-autogen, elixir-format
 msgid "Extension %{number} %{name}"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:185
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:222
 #, elixir-autogen, elixir-format
 msgid "For"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:297
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:334
 #, elixir-autogen, elixir-format
 msgid "Give several extensions the same rules, for example Reception: local numbers and mobiles only."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_live.ex:122
+#: lib/qpbx/web/live/tenant/dial_rules_live.ex:123
 #, elixir-autogen, elixir-format
 msgid "Group %{name} added. Add its extensions and its rules."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_live.ex:158
+#: lib/qpbx/web/live/tenant/dial_rules_live.ex:159
 #, elixir-autogen, elixir-format
 msgid "Group %{name} removed with its rules."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:414
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:451
 #, elixir-autogen, elixir-format
 msgid "Group: %{name}"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:233
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:270
 #: lib/qpbx/web/live/tenant/incoming_rules_parts.ex:168
 #, elixir-autogen, elixir-format
 msgid "Matches numbers like %{examples}."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:257
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:294
 #: lib/qpbx/web/live/tenant/incoming_rules_parts.ex:211
 #, elixir-autogen, elixir-format
 msgid "Name (optional)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:305
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:342
 #, elixir-autogen, elixir-format
 msgid "New group"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:371
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:408
 #, elixir-autogen, elixir-format
 msgid "No rules of its own yet: add them above, for this group."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:370
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:407
 #, elixir-autogen, elixir-format
 msgid "No rules: every number is allowed (within the plan)."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:56
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:90
 #, elixir-autogen, elixir-format
 msgid "Number dialled"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_live.ex:180
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:294
+#: lib/qpbx/web/live/tenant/dial_rules_live.ex:181
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:331
 #, elixir-autogen, elixir-format
 msgid "Permission groups"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:262
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:299
 #, elixir-autogen, elixir-format
 msgid "Quick start:"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:340
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:377
 #, elixir-autogen, elixir-format
 msgid "Remove the group"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:393
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:396
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:430
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:433
 #: lib/qpbx/web/live/tenant/incoming_rules_parts.ex:296
 #: lib/qpbx/web/live/tenant/incoming_rules_parts.ex:299
 #, elixir-autogen, elixir-format
 msgid "Remove the rule"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:337
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:374
 #, elixir-autogen, elixir-format
 msgid "Remove this group and its rules?"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_live.ex:69
+#: lib/qpbx/web/live/tenant/dial_rules_live.ex:70
 #: lib/qpbx/web/live/tenant/incoming_rules_live.ex:63
 #: lib/qpbx/web/live/tenant/incoming_rules_live.ex:102
 #, elixir-autogen, elixir-format
 msgid "Rule added. It applies to the next call."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_live.ex:82
+#: lib/qpbx/web/live/tenant/dial_rules_live.ex:83
 #: lib/qpbx/web/live/tenant/incoming_rules_live.ex:76
 #, elixir-autogen, elixir-format
 msgid "Rule removed."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:352
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:389
 #, elixir-autogen, elixir-format
 msgid "Take out of the group"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_live.ex:148
+#: lib/qpbx/web/live/tenant/dial_rules_live.ex:149
 #, elixir-autogen, elixir-format
 msgid "That extension could not be added."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:113
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:147
 #, elixir-autogen, elixir-format
 msgid "That is not a number that can be dialled from here."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_live.ex:101
+#: lib/qpbx/web/live/tenant/dial_rules_live.ex:102
 #, elixir-autogen, elixir-format
 msgid "That preset could not be added."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:44
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:78
 #, elixir-autogen, elixir-format
 msgid "The organization (a menu, a ring group)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_live.ex:231
-#, elixir-autogen, elixir-format
-msgid "The most specific rule wins: an extension's own rules first, then its group's, then everyone's; among those, the most exact pattern. No rule: allowed."
-msgstr ""
-
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:189
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:226
 #, elixir-autogen, elixir-format
 msgid "These numbers are"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_live.ex:91
+#: lib/qpbx/web/live/tenant/dial_rules_live.ex:92
 #, elixir-autogen, elixir-format
 msgid "Those rules are already there."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:37
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:71
 #, elixir-autogen, elixir-format
 msgid "Try a number"
 msgstr ""
 
 #: lib/qpbx/web/components/layouts/nav.ex:222
 #: lib/qpbx/web/live/tenant/dial_rules_live.ex:21
-#: lib/qpbx/web/live/tenant/dial_rules_live.ex:202
+#: lib/qpbx/web/live/tenant/dial_rules_live.ex:203
 #, elixir-autogen, elixir-format
 msgid "Who can call what"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:41
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:75
 #, elixir-autogen, elixir-format
 msgid "Who is calling"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:149
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:186
 #, elixir-autogen, elixir-format
 msgid "by %{rule}"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:433
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:470
 #, elixir-autogen, elixir-format
 msgid "e.g. %{examples}"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:258
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:295
 #, elixir-autogen, elixir-format
 msgid "e.g. Mobiles"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:306
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:343
 #, elixir-autogen, elixir-format
 msgid "e.g. Reception"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:148
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:185
 #, elixir-autogen, elixir-format
 msgid "no rule matches it"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:156
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:193
 #, elixir-autogen, elixir-format
 msgid "the group's rule %{name}"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:157
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:194
 #, elixir-autogen, elixir-format
 msgid "the rule for everyone %{name}"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:155
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:192
 #, elixir-autogen, elixir-format
 msgid "this extension's rule %{name}"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:283
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:320
 #, elixir-autogen, elixir-format
 msgid "1 to 9"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:282
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:319
 #, elixir-autogen, elixir-format
 msgid "2 to 9"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:250
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:287
 #, elixir-autogen, elixir-format
 msgid "For example %{mobiles} is every mobile number, %{abroad} every number abroad."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:281
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:318
 #, elixir-autogen, elixir-format
 msgid "any digit"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:285
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:322
 #, elixir-autogen, elixir-format
 msgid "at the end: anything after"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:284
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:321
 #, elixir-autogen, elixir-format
 msgid "one of those digits"
 msgstr ""
@@ -10521,7 +10511,7 @@ msgstr ""
 msgid "Check with each carrier how it takes emergency calls and the caller's location, and that it accepts the emergency numbers exactly as dialled: no prefix, no conversion to E.164."
 msgstr ""
 
-#: lib/qpbx/web/emergency_warnings.ex:78
+#: lib/qpbx/web/emergency_warnings.ex:91
 #, elixir-autogen, elixir-format
 msgid "Companies in country +%{cc} have no emergency route: their emergency calls cannot go out."
 msgstr ""
@@ -10536,12 +10526,12 @@ msgstr ""
 msgid "Emergency calls may not go out"
 msgstr ""
 
-#: lib/qpbx/web/emergency_warnings.ex:94
+#: lib/qpbx/web/emergency_warnings.ex:107
 #, elixir-autogen, elixir-format
 msgid "Emergency number %{number} (+%{cc}) goes through trunk %{trunk}, which is down (%{reason})."
 msgstr ""
 
-#: lib/qpbx/web/emergency_warnings.ex:85
+#: lib/qpbx/web/emergency_warnings.ex:98
 #, elixir-autogen, elixir-format
 msgid "Emergency number %{number} (+%{cc}) goes through trunk %{trunk}, which is switched off or deleted."
 msgstr ""
@@ -10556,7 +10546,7 @@ msgstr ""
 msgid "Extensions:"
 msgstr ""
 
-#: lib/qpbx/web/emergency_warnings.ex:99
+#: lib/qpbx/web/emergency_warnings.ex:112
 #, elixir-autogen, elixir-format
 msgid "not answering"
 msgstr ""
@@ -10586,7 +10576,7 @@ msgstr ""
 msgid "Addresses for emergency calls (CSV)"
 msgstr ""
 
-#: lib/qpbx/web/emergency_warnings.ex:58
+#: lib/qpbx/web/emergency_warnings.ex:63
 #, elixir-autogen, elixir-format
 msgid "Emergency number %{number} (+%{cc}) goes through trunk %{trunk}, which sends no location, though companies there have locations: set how the trunk carries it."
 msgstr ""
@@ -10601,7 +10591,7 @@ msgstr ""
 msgid "Numbers' addresses (CSV)"
 msgstr ""
 
-#: lib/qpbx/web/emergency_warnings.ex:67
+#: lib/qpbx/web/emergency_warnings.ex:72
 #, elixir-autogen, elixir-format
 msgid "Trunk %{trunk}'s carrier keeps an address for each number (emergency number %{number}, +%{cc}), but %{count} company number has none: give it a location with that call-back number, or the company a default."
 msgid_plural "Trunk %{trunk}'s carrier keeps an address for each number (emergency number %{number}, +%{cc}), but %{count} company numbers have none: give them a location with that call-back number, or their companies a default."
@@ -11266,7 +11256,7 @@ msgstr ""
 msgid "No prefixes yet: every number at home counts as %{kind}, costly ones too, and what plans say about the other kinds does not apply to them."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:22
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:23
 #, elixir-autogen, elixir-format
 msgid "Only this kind: %{kind}"
 msgstr ""
@@ -12495,4 +12485,49 @@ msgstr ""
 #: lib/qpbx/web/live/platform/tenant_import_live.ex:117
 #, elixir-autogen, elixir-format
 msgid "A backup from FreePBX 13 or 14 cannot be imported: restore it on FreePBX 15 or later, take a backup there and import that."
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:156
+#, elixir-autogen, elixir-format
+msgid "%{number}: blocked, as no rule allows it."
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:17
+#, elixir-autogen, elixir-format
+msgid "Allow all outside numbers"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/dial_rules_live.ex:205
+#, elixir-autogen, elixir-format
+msgid "Allow or block numbers, written the way you dial them. Only allowed numbers can be called; emergency numbers always can."
+msgstr ""
+
+#: lib/qpbx/web/emergency_warnings.ex:83
+#, elixir-autogen, elixir-format
+msgid "Company %{company} has %{numbers} inside, also an emergency number of its country: its phones dialling it reach the emergency service. Give it another number."
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:40
+#, elixir-autogen, elixir-format
+msgid "Emergency numbers"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/dial_rules_live.ex:241
+#, elixir-autogen, elixir-format
+msgid "No rule allows an outside number yet, so only emergency numbers and numbers inside the organization can be called. Add a rule or a preset."
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:43
+#, elixir-autogen, elixir-format
+msgid "Set by the platform for your country. Always allowed, whatever the rules say, and no extension or group can have one of them."
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/dial_rules_live.ex:232
+#, elixir-autogen, elixir-format
+msgid "The most specific rule wins: an extension's own rules first, then its group's, then everyone's; among those, the most exact pattern. A number no rule allows is blocked."
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/dial_rules_parts.ex:48
+#, elixir-autogen, elixir-format
+msgid "The platform has not set any for your country yet."
 msgstr ""

@@ -30,6 +30,18 @@ defmodule QPBX.Fixtures do
     tenant
   end
 
+  @doc "A rule letting the tenant's phones and routing call every outside number (none: no number)."
+  def allow_outside(%QPBX.Core.Scope{} = scope) do
+    {:ok, rule} =
+      QPBX.Core.create_dial_rule(
+        scope,
+        %{target_type: "tenant", pattern: "+.", action: "allow", name: "All outside numbers"},
+        @actor
+      )
+
+    rule
+  end
+
   def password, do: "correct horse battery"
 
   def platform_admin_fixture(attrs \\ %{}) do

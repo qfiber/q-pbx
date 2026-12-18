@@ -21,6 +21,7 @@ alias QPBX.Core
 a = {:system, "lab"}
 plan = Enum.find(Core.list_plans(), &(&1.name == "cfl-lab")) || elem(Core.create_plan(%{name: "cfl-lab", max_extensions: 10, features: %{"recording" => true}}, a), 1)
 {:ok, t} = Core.create_tenant(%{name: "Conference live", slug: "cfl-${run}", timezone: "Asia/Jerusalem", locale: "en", plan_id: plan.id}, a)
+{:ok, _} = QPBX.Core.create_dial_rule(%QPBX.Core.Scope{kind: :tenant, tenant_id: t.id}, %{target_type: "tenant", pattern: "+.", action: "allow", name: "All outside numbers"}, {:system, "lab"})
 {:ok, u} = Core.create_user(t, %{email: "cfl-${run}@x.test", name: "Dana"}, "tenant_admin", a)
 s = Core.scope_for(u)
 pw = for n <- ~w(101 102 103), into: %{} do

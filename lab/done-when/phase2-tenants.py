@@ -65,6 +65,7 @@ S = app(CLEANUP + f'''
 {{:ok, trunk}} = Core.create_trunk(p, %{{name: "xover-T-{RUN}", auth_mode: "ip", addresses: [%{{host: "127.0.0.33", port: 5093}}]}}, a)
 make = fn slug, did_number ->
   {{:ok, t}} = Core.create_tenant(%{{name: slug, slug: slug, timezone: "Asia/Jerusalem", locale: "en", plan_id: plan.id}}, a)
+  {{:ok, _}} = QPBX.Core.create_dial_rule(%QPBX.Core.Scope{{kind: :tenant, tenant_id: t.id}}, %{{target_type: "tenant", pattern: "+.", action: "allow", name: "All outside numbers"}}, {{:system, "lab"}})
   {{:ok, u}} = Core.create_user(t, %{{email: slug <> "@x.test", name: "A"}}, "tenant_admin", a)
   s = Core.scope_for(u)
   pw = for n <- ~w(101 102), into: %{{}} do

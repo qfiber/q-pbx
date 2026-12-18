@@ -101,6 +101,7 @@ S = app(CLEANUP + f'''
 alias QPBX.Core
 a = {{:system, "lab"}}
 {{:ok, t}} = Core.create_tenant(%{{name: "{SLUG}", slug: "{SLUG}", timezone: "Asia/Jerusalem", locale: "en", plan_id: hd(Core.list_plans()).id}}, a)
+{{:ok, _}} = QPBX.Core.create_dial_rule(%QPBX.Core.Scope{{kind: :tenant, tenant_id: t.id}}, %{{target_type: "tenant", pattern: "+.", action: "allow", name: "All outside numbers"}}, {{:system, "lab"}})
 {{:ok, u}} = Core.create_user(t, %{{email: "admin-{RUN}@acme.test", name: "Admin"}}, "tenant_admin", a)
 {{:ok, _, key}} = Core.create_api_key(Core.scope_for(u), %{{name: "al", scopes: ["read", "write", "admin"]}}, a)
 IO.puts("JSON" <> Jason.encode!(%{{key: key, user: u.id, email: u.email}}))

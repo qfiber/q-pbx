@@ -73,6 +73,7 @@ def wait(cond, secs):
 S = app(CLEANUP + f'''
 {{:ok, plan}} = Core.create_plan(%{{name: "{SLUG}", max_extensions: 5}}, a)
 {{:ok, t}} = Core.create_tenant(%{{name: "{SLUG}", slug: "{SLUG}", timezone: "UTC", locale: "en", plan_id: plan.id}}, a)
+{{:ok, _}} = QPBX.Core.create_dial_rule(%QPBX.Core.Scope{{kind: :tenant, tenant_id: t.id}}, %{{target_type: "tenant", pattern: "+.", action: "allow", name: "All outside numbers"}}, {{:system, "lab"}})
 {{:ok, u}} = Core.create_user(t, %{{email: "{SLUG}@x.test", name: "E"}}, "tenant_admin", a)
 {{:ok, _}} = Core.put_tenant_number_rule(p, t.id, %{{country_code: "999"}}, a)
 {{:ok, tr}} = Core.create_trunk(p, %{{name: "{SLUG}", auth_mode: "ip", addresses: [%{{host: "127.0.0.39", port: 5099}}]}}, a)

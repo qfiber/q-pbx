@@ -1989,8 +1989,9 @@ Kamailio gets its real config.
   and FreePBX 16's parking lot (not nested under `settings` as in 17) is read. FreePBX 13 and 14's
   Backup & Restore (`manifest`, `mysql-<n>.sql`) is refused with what to do: restore it on FreePBX
   15 or later and back it up there. The outbound routes are now the company's dial rules: each
-  pattern allowed for the whole company, one rule blocking every other outside number (`+.`), as
-  in FreePBX a number no route takes cannot be called (`docs/DECISIONS.md`, 2026-12-18); emergency
+  pattern allowed for the whole company (first with one rule blocking every other outside number,
+  `+.`; dropped the same day when no rule came to mean blocked), as in FreePBX a number no route
+  takes cannot be called (`docs/DECISIONS.md`, 2026-12-18); emergency
   routes take nothing; a prefix to strip ("9 for an outside line"), prepended digits, the route's
   caller ID, PIN and times are named in the report. Dial patterns read a bracket mixing ranges and
   digits (`0[2-489]XXXXXXX`), as FreePBX writes them. A FreePBX 16.0.52 lab server (Debian 11,
@@ -1999,6 +2000,25 @@ Kamailio gets its real config.
   `lab/done-when/freepbx-import.py` passes with the FreePBX 17 backup (27/27) and the FreePBX 16 one
   (28/28, the chan_sip phone registering), the routes' rules checked by "try a number" (a mobile
   number through the route's rule, one abroad blocked by the imported rule).
+
+- Dial rules and emergency numbers (2026-12-18, the user's decisions): an outside number goes out
+  only when a dial rule allows it (no rule: blocked; incoming calls unchanged). A migration gave
+  every existing company one rule allowing every outside number ("All outside numbers", `+.`), so
+  nothing changes for them; a new company starts with nothing allowed out, the page says so, and
+  a preset allows all in one click. No number inside a company (extension, ring group, room,
+  queue, paging group, speed dial) may be an emergency number of its country: a phone's call is
+  checked against emergency numbers first, so such an extension could never be reached and
+  dialling it would call the emergency service. Company admins see their country's emergency
+  numbers read-only on "Who can call what"; a number made before its emergency route is an
+  emergency warning for platform admins (dashboard, numbering page, health alert). The platform's
+  number rule is readable inside a company's transaction. The FreePBX import renumbers such a
+  number (the first free one above it of the same length, reported; the phone's login with it)
+  and reports a rule allowing everything (the routes' limits need it gone). Lab: the migration
+  gave each of the lab server's 102 companies its rule; `phase2-calls.py` 33/33 (real outbound
+  calls, failover, fallback) and `freepbx-import.py` 28/28 with the FreePBX 16 backup (a number
+  abroad blocked as no rule allows it). The lab and call-suite scripts give their companies the same allow-all rule. Later, as issues:
+  the outside-line prefix (dial 9, #87), dial rules by time, PIN and caller with a route's
+  prepended digits (#88).
 
 ## Next
 

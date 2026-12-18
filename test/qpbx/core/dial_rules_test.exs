@@ -50,8 +50,8 @@ defmodule QPBX.Core.DialRulesTest do
     assert {:allow, "05XXXXXXXX", :tenant} = decide(c, nil, "+972529999999")
   end
 
-  test "no rules: allowed; equally exact block and allow: blocked", c do
-    assert {:allow, nil, nil} = decide(c, c.a, "+97231234567")
+  test "no rules: blocked; equally exact block and allow: blocked", c do
+    assert {:block, nil, nil} = decide(c, c.a, "+97231234567")
     {:ok, _} = rule(c.s, %{pattern: "03XXXXXXX", action: "allow"})
     {:ok, _} = rule(c.s, %{target_type: "tenant", pattern: "+9723XXXXXXX", action: "block"})
     assert {:block, "+9723XXXXXXX", :tenant} = decide(c, c.a, "+97231234567")

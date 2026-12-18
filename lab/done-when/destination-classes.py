@@ -37,6 +37,7 @@ S = app(CLEANUP + f'''
 {{:ok, _}} = Core.create_number_class(p, %{{prefix: "+8816", class: "labsat"}}, a)
 {{:ok, plan}} = Core.create_plan(%{{name: "{SLUG}"}}, a)
 {{:ok, t}} = Core.create_tenant(%{{name: "{SLUG}", slug: "{SLUG}", timezone: "Etc/UTC", locale: "en", plan_id: plan.id}}, a)
+{{:ok, _}} = QPBX.Core.create_dial_rule(%QPBX.Core.Scope{{kind: :tenant, tenant_id: t.id}}, %{{target_type: "tenant", pattern: "+.", action: "allow", name: "All outside numbers"}}, {{:system, "lab"}})
 {{:ok, u}} = Core.create_user(t, %{{email: "{SLUG}@x.test", name: "A"}}, "tenant_admin", a)
 s = Core.scope_for(u)
 {{:ok, e}} = Core.create_extension(s, %{{number: "101", name: "101"}}, a)

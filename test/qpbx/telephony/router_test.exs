@@ -121,6 +121,7 @@ defmodule QPBX.Telephony.RouterTest do
       in_use: Keyword.get(opts, :in_use, MapSet.new()),
       now: Keyword.get(opts, :now)
     }
+    |> with_rules([])
   end
 
   defp group(strategy, members, opts \\ []) do
@@ -1026,9 +1027,10 @@ defmodule QPBX.Telephony.RouterTest do
 
   describe "dial rules" do
     # Rules as the snapshot carries them (QPBX.Core.DialRules.of/2).
+    # Every outside number allowed for everyone (as existing companies were given), then `rules`.
     defp with_rules(ctx, rules, members \\ %{}) do
       compiled =
-        for {type, target, pattern, action} <- rules do
+        for {type, target, pattern, action} <- [{"tenant", nil, "+.", "allow"} | rules] do
           {:ok, p} =
             QPBX.Core.DialPattern.compile(
               pattern,
@@ -1099,6 +1101,17 @@ defmodule QPBX.Telephony.RouterTest do
       assert %{op: :dial} = from_phone("039999999", ctx)
       assert %{op: :reject, note: "dial rule: 0312345XX"} = from_phone("031234567", ctx)
       assert %{op: :reject} = from_phone("0521234567", ctx)
+    end
+
+    test "no rule allows the number: refused" do
+      ctx = put_in(ctx(), [:tenant, :dial_rules, :tenant], [])
+
+      assert %{op: :reject, cause: "OUTGOING_CALL_BARRED", note: "dial rule: none allows it"} =
+               from_phone("0521234567", ctx)
+
+      # Emergency numbers and extensions never meet the rules.
+      assert %{op: :dial} = from_phone("100", ctx)
+      refute match?(%{op: :reject}, from_phone("102", ctx))
     end
 
     test "a rule's name reaches FreeSWITCH without anything that could expand" do

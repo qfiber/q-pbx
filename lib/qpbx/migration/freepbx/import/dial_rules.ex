@@ -1,10 +1,10 @@
 defmodule QPBX.Migration.FreePBX.Import.DialRules do
   @moduledoc """
   Import step (`QPBX.Migration.FreePBX.Import`): outbound routes as the company's dial rules.
-  In FreePBX a number no route matches cannot be called; here a number no rule matches is
-  allowed. So each route's patterns become rules that allow them, for everyone, and one rule
-  blocks every other outside number (`+.`; the most exact pattern wins, so the routes' patterns
-  go through). The trunk, caller ID and digits a route strips or prepends are the platform's
+  In FreePBX a number no route matches cannot be called, and here a number no rule allows is
+  blocked; so each route's patterns become rules that allow them, for everyone. A rule already
+  allowing every outside number (`+.`, as companies made before that had) is named in the
+  report, since FreePBX's limits hold only once it goes. The trunk, caller ID and digits a route strips or prepends are the platform's
   here (phones dial the number itself), and a route's PIN, times and caller ID match are not
   carried over; each is noted. Emergency routes take nothing: emergency numbers never meet
   dial rules. Rules already there (by pattern) are left alone.
@@ -13,13 +13,23 @@ defmodule QPBX.Migration.FreePBX.Import.DialRules do
 
   alias QPBX.Core
 
-  @rest "+."
-
   def routes(st) do
-    have = MapSet.new(Core.list_dial_rules(st.scope), &{&1.target_type, &1.pattern})
+    rules = Core.list_dial_rules(st.scope)
+    have = MapSet.new(rules, &{&1.target_type, &1.pattern})
     {st, allowed} = Enum.reduce(st.model.routes, {st, 0}, &route(&2, &1, have))
 
-    if allowed > 0, do: rest(st, have), else: st
+    everything =
+      Enum.find(
+        rules,
+        &(&1.target_type == "tenant" and &1.pattern == "+." and &1.action == "allow")
+      )
+
+    if allowed > 0 and everything,
+      do:
+        item(st, :dial_rule, everything.name || "+.", :partial, [
+          "it allows every outside number, so the routes' limits do not hold: remove it to keep them"
+        ]),
+      else: st
   end
 
   defp route({st, n}, %{emergency: true} = r, _have),
@@ -84,20 +94,6 @@ defmodule QPBX.Migration.FreePBX.Import.DialRules do
       ) ++
       if p.cid, do: ["#{p.pass} only for callers #{p.cid}: allowed for everyone"], else: []
   end
-
-  defp rest(st, have) do
-    label = "every other outside number blocked, as no route took it"
-    attrs = %{target_type: "tenant", pattern: @rest, action: "block", name: "Not a FreePBX route"}
-
-    cond do
-      MapSet.member?(have, {"tenant", @rest}) -> item(st, :dial_rule, label, :exists, [])
-      not st.apply -> item(st, :dial_rule, label, :new, [])
-      true -> created(st, label, Core.create_dial_rule(st.scope, attrs, st.actor))
-    end
-  end
-
-  defp created(st, label, {:ok, rule}), do: item(st, :dial_rule, label, :new, [], rule.id)
-  defp created(st, label, {:error, r}), do: item(st, :dial_rule, label, :skipped, [errors(r)])
 
   defp name(route), do: String.slice("FreePBX route #{route}", 0, 80)
 end

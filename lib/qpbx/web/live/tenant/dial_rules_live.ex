@@ -20,6 +20,7 @@ defmodule QPBX.Web.Tenant.DialRulesLive do
      |> assign(
        page_title: gettext("Who can call what"),
        number_rule: Core.number_rule(scope),
+       emergency: Core.emergency_numbers(scope.tenant_id),
        extensions: Core.list_extensions(scope),
        who: "tenant",
        try_who: "",
@@ -28,7 +29,7 @@ defmodule QPBX.Web.Tenant.DialRulesLive do
        group_form: to_form(Core.change_dial_group(%Core.DialGroup{}), as: :group)
      )
      |> load()
-     |> new_form(%{"action" => "block"})}
+     |> new_form(%{"action" => "allow"})}
   end
 
   defp load(socket) do
@@ -202,7 +203,7 @@ defmodule QPBX.Web.Tenant.DialRulesLive do
         {gettext("Who can call what")}
         <:subtitle>
           {gettext(
-            "Allow or block numbers, written the way you dial them. Emergency numbers are always allowed."
+            "Allow or block numbers, written the way you dial them. Only allowed numbers can be called; emergency numbers always can."
           )}
         </:subtitle>
       </.header>
@@ -229,9 +230,19 @@ defmodule QPBX.Web.Tenant.DialRulesLive do
         <div class="space-y-4" id="dial-rules">
           <p class="text-sm text-muted">
             {gettext(
-              "The most specific rule wins: an extension's own rules first, then its group's, then everyone's; among those, the most exact pattern. No rule: allowed."
+              "The most specific rule wins: an extension's own rules first, then its group's, then everyone's; among those, the most exact pattern. A number no rule allows is blocked."
             )}
           </p>
+          <p
+            :if={not Enum.any?(@rules, &(&1.action == "allow"))}
+            id="nothing-allowed"
+            class="rounded-[12px] border border-warning/40 bg-warning/10 p-4 text-sm"
+          >
+            {gettext(
+              "No rule allows an outside number yet, so only emergency numbers and numbers inside the organization can be called. Add a rule or a preset."
+            )}
+          </p>
+          <Text.emergency_card numbers={@emergency} rule={@number_rule} />
           <Text.rules_card
             :for={{kind, who, rules} <- sections(@rules, @groups, @extensions)}
             kind={kind}

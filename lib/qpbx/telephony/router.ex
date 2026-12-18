@@ -335,13 +335,16 @@ defmodule QPBX.Telephony.Router do
     end
   end
 
-  # The caller hears that it is not allowed; the call record names the rule.
+  # The caller hears that it is not allowed; the call record names the rule (none: no rule
+  # allows the number).
   defp blocked(rule) do
     %{
       op: :reject,
       cause: "OUTGOING_CALL_BARRED",
       say: "ivr/ivr-not_have_permission.wav",
-      note: "dial rule: " <> Helpers.fs_text(rule.name || rule.pattern),
+      note:
+        "dial rule: " <>
+          if(rule, do: Helpers.fs_text(rule.name || rule.pattern), else: "none allows it"),
       dial_rule: rule
     }
   end

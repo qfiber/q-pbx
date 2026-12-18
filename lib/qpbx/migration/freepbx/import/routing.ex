@@ -12,7 +12,17 @@ defmodule QPBX.Migration.FreePBX.Import.Routing do
   condition always open, closed by its feature code (night).
   """
   import QPBX.Migration.FreePBX.Import,
-    only: [create: 6, exists: 5, item: 5, item: 6, real: 1, to_e164: 2, errors: 1]
+    only: [
+      create: 6,
+      exists: 5,
+      item: 5,
+      item: 6,
+      num: 2,
+      real: 1,
+      renumbered: 2,
+      to_e164: 2,
+      errors: 1
+    ]
 
   alias QPBX.Core
 
@@ -34,7 +44,7 @@ defmodule QPBX.Migration.FreePBX.Import.Routing do
     Enum.reduce(st.model.ring_groups, st, fn g, st ->
       label = "#{g.number} #{g.name}"
 
-      case existing[g.number] do
+      case existing[num(st, g.number)] do
         %{} = rg -> exists(st, :ring_group, g.number, rg.id, label)
         nil -> ring_group(st, g, label)
       end
@@ -50,9 +60,11 @@ defmodule QPBX.Migration.FreePBX.Import.Routing do
           do: [],
           else: ["strategy #{g.strategy} rings all at once here"]
 
+    notes = notes ++ renumbered(st, g.number)
+
     attrs = %{
       name: String.slice(g.name, 0, 80),
-      number: g.number,
+      number: num(st, g.number),
       strategy: @strategies[g.strategy] || "all",
       ring_seconds: (g.ring_seconds || 20) |> max(5) |> min(300),
       # FreePBX's "Ring" is ringing; a music class name plays music instead.

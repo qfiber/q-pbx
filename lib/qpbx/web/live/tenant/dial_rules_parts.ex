@@ -14,12 +14,46 @@ defmodule QPBX.Web.Tenant.DialRulesParts do
         do: {{:class, c.key}, class_label(c)}
   end
 
+  defp preset_label("all_outside"), do: gettext("Allow all outside numbers")
   defp preset_label("no_abroad"), do: gettext("Block calls abroad")
   defp preset_label("no_outside"), do: gettext("Block all outside numbers")
 
   defp preset_label("only_" <> class) do
     name = class_label(class, QPBX.Core.list_destination_classes())
     gettext("Only this kind: %{kind}", kind: name)
+  end
+
+  ## Emergency numbers
+
+  attr :numbers, :list, required: true
+  attr :rule, :any, required: true
+
+  @doc "The platform's emergency numbers for the organization's country: shown, not changed here."
+  def emergency_card(assigns) do
+    ~H"""
+    <section
+      id="emergency-numbers"
+      class="rounded-[12px] border border-hairline bg-base-100 shadow-card p-5 space-y-2"
+    >
+      <h2 class="font-semibold flex items-center gap-2">
+        <.icon name="hero-shield-exclamation" class="size-5 text-error" />
+        {gettext("Emergency numbers")}
+      </h2>
+      <p class="text-sm text-muted">
+        {gettext(
+          "Set by the platform for your country. Always allowed, whatever the rules say, and no extension or group can have one of them."
+        )}
+      </p>
+      <p :if={@numbers == []} class="text-sm text-warning">
+        {gettext("The platform has not set any for your country yet.")}
+      </p>
+      <div :if={@numbers != []} class="flex flex-wrap gap-2">
+        <span :for={n <- @numbers} class="badge badge-error badge-outline font-mono" dir="ltr">
+          {n}
+        </span>
+      </div>
+    </section>
+    """
   end
 
   ## Try a number
@@ -117,6 +151,9 @@ defmodule QPBX.Web.Tenant.DialRulesParts do
       gettext("%{number} is one of the organization's own numbers: the call stays inside.",
         number: shown(e, r)
       )
+
+  def sentence(%{result: :blocked, rule: nil} = v, r),
+    do: gettext("%{number}: blocked, as no rule allows it.", number: shown(v.e164, r))
 
   def sentence(%{result: :blocked} = v, r),
     do: gettext("%{number}: blocked by %{rule}.", number: shown(v.e164, r), rule: rule_text(v))

@@ -2,19 +2,49 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-18: An outside number goes out only when a dial rule allows it
+
+What (the user's decision): a number no dial rule matches is blocked (before: allowed); incoming
+calls stay as they were (a caller no incoming rule matches is let in). Every existing company got
+one rule for everyone allowing every outside number (`+.`, "All outside numbers", by a database
+migration, not audited), so its calls go on as before and its own blocks still win. A new company
+starts with nothing allowed out; the dial rules page says so, and a preset "Allow all outside
+numbers" is one click. The plan's destination classes still apply on top.
+Why: what a company can call should be what someone chose, as on FreePBX, where a number no route
+takes cannot be called. Emergency numbers never meet dial rules.
+Rejected: seeding each existing company from its plan's classes (dial rules are patterns, a class
+is a prefix list the platform changes; one visible rule is easier to understand and remove);
+switching existing companies off until their admin adds rules (calls would stop in production).
+
+## 2026-12-18: Emergency numbers are refused as numbers inside a company
+
+What (the user's decision): an extension, ring group, conference room, queue, paging group or speed
+dial cannot have an emergency number of the company's country ("is an emergency number"). Company
+admins see their country's emergency numbers, read-only, on "Who can call what". A number made
+before its emergency route is a warning for platform admins (dashboard, numbering page, the
+`emergency` health check's alert). The platform is not forced to set emergency routes: the
+warnings of #60 stay the only push (the user chose warnings only). The FreePBX import gives such a
+number the first free one above it of the same length and reports it.
+Why: a phone's call is checked against emergency numbers first, so an extension 101 in Israel can
+never be reached: dialling it calls the ambulance service. FreePBX numbers extensions from 100.
+The platform's number rule is now readable inside a company's transaction (row-level security
+allows reading the row with no company, not writing it), as a company without its own number
+format follows the platform's country.
+Rejected for the import: skipping the extension (its mailbox, phone and destinations lost) or
+refusing the backup (the admin would have to renumber on FreePBX first).
+
 ## 2026-12-18: FreePBX outbound routes become the company's dial rules
 
 What: each pattern of a FreePBX outbound route becomes a dial rule for the whole company that
-allows it, and one rule blocks every other outside number (`+.`). Emergency routes take nothing.
-A route's prefix to strip ("9 for an outside line"), digits it prepends, its trunk, caller ID, PIN
-and times are noted in the report, not carried over.
-Why: in FreePBX a number no route matches cannot be called; here a number no rule matches is
-allowed. Without the block rule a company would suddenly reach numbers abroad or premium ones it
-never could; the most exact pattern wins, so the routes' own patterns still go through, and
-emergency numbers never meet dial rules. Trunks and the digits sent to a carrier are the
-platform's here, so phones dial the number itself.
-Rejected: allow rules alone (opens every number no route took); leaving routes out (the user asked
-for them: what a company could call is part of its setup).
+allows it; any other number then has no rule and is blocked, as in FreePBX (see "An outside number
+goes out only when a dial rule allows it"; the first version added a rule blocking `+.`, dropped
+the same day). Emergency routes take nothing. A route's prefix to strip ("9 for an outside line"),
+digits it prepends, its trunk, caller ID, PIN and times are noted in the report, not carried over
+(the outside-line prefix is #87; times, PINs, caller matches and prepended digits #88).
+Why: trunks and the digits sent to a carrier are the platform's here, so phones dial the number
+itself.
+Rejected: leaving routes out (the user asked for them: what a company could call is part of its
+setup).
 Also: Q-PBX patterns now read a bracket mixing ranges and digits (`[2-489]`), as FreePBX writes them.
 
 ## 2026-12-18: The FreePBX import carries no phones from Endpoint Manager
@@ -1566,7 +1596,7 @@ messages are written as UDP in the pcap: the SIP is what matters. Retention is a
 What: patterns in the dialling form (FreePBX's `X`, `N`, `Z`, `[..]`, `.`), compiled into E.164
 with the tenant's number rule; levels extension, permission group, everyone; at the first level
 with a match the most exact pattern wins, a block over an equally exact allow; no match:
-allowed (the plan's classes and limits still apply). A pattern written with the international
+allowed (the plan's classes and limits still apply; changed 2026-12-18: no match is blocked). A pattern written with the international
 prefix means "abroad" (the home country excluded unless its code follows), so `00.` does not
 also block local numbers. Rules are decided for the extension placing the call, including its
 own forwards and follow-me; the tenant's routing (ring groups, number destinations, IVRs)

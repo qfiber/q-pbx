@@ -102,6 +102,7 @@ alias QPBX.Core
 a = {:system, "ci"}
 {:ok, plan} = Core.create_plan(%{name: "cell", outbound_minutes_per_month: 10}, a)
 {:ok, t} = Core.create_tenant(%{name: "cell", slug: "cell", timezone: "Asia/Jerusalem", locale: "en", plan_id: plan.id}, a)
+{:ok, _} = QPBX.Core.create_dial_rule(%QPBX.Core.Scope{kind: :tenant, tenant_id: t.id}, %{target_type: "tenant", pattern: "+.", action: "allow", name: "All outside numbers"}, {:system, "lab"})
 {:ok, u} = Core.create_user(t, %{email: "cell@x.test", name: "A"}, "tenant_admin", a)
 s = Core.scope_for(u)
 pw = for n <- ~w(101 102), into: %{} do

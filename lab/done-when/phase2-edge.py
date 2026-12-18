@@ -212,6 +212,7 @@ platform = %Core.Scope{{kind: :platform}}
 for t <- Core.list_trunks(platform), String.starts_with?(t.name, "edge-"), do: Core.delete_trunk(platform, t, actor)
 {{:ok, plan}} = Core.create_plan(%{{name: "edge-{RUN}", max_extensions: 5}}, actor)
 {{:ok, t}} = Core.create_tenant(%{{name: "Edge {RUN}", slug: "edge-{RUN}", timezone: "UTC", locale: "en", plan_id: plan.id}}, actor)
+{{:ok, _}} = QPBX.Core.create_dial_rule(%QPBX.Core.Scope{{kind: :tenant, tenant_id: t.id}}, %{{target_type: "tenant", pattern: "+.", action: "allow", name: "All outside numbers"}}, {{:system, "lab"}})
 {{:ok, u}} = Core.create_user(t, %{{email: "edge-{RUN}@x.test", name: "E"}}, "tenant_admin", actor)
 scope = Core.scope_for(u)
 {{:ok, ext}} = Core.create_extension(scope, %{{number: "101", name: "Desk"}}, actor)

@@ -16,6 +16,8 @@ defmodule QPBX.Migration.FreePBX.Import.Extensions do
       status: 1,
       e164: 3,
       numbers: 3,
+      num: 2,
+      renumbered: 3,
       errors: 1
     ]
 
@@ -140,7 +142,7 @@ defmodule QPBX.Migration.FreePBX.Import.Extensions do
     st = Map.put(st, :numbers, MapSet.new(st.model.extensions, & &1.number))
 
     Enum.reduce(st.model.extensions, st, fn e, st ->
-      case existing[e.number] do
+      case existing[num(st, e.number)] do
         %{} = ext -> exists(st, :extension, e.number, ext.id, label(e))
         nil -> extension(st, e)
       end
@@ -183,7 +185,7 @@ defmodule QPBX.Migration.FreePBX.Import.Extensions do
     {no_answer, n5} = forward_target(forward[:no_answer], st, "call forward when unavailable")
 
     attrs = %{
-      number: e.number,
+      number: num(st, e.number),
       name: String.slice(e.name, 0, 100),
       external_caller_id: cid,
       call_waiting: e.call_waiting,
@@ -205,14 +207,15 @@ defmodule QPBX.Migration.FreePBX.Import.Extensions do
         do: ["follow-me numbers copied, switched off: check them"],
         else: []
 
-    {attrs, n1 ++ n2 ++ fm ++ n3 ++ n4 ++ n5}
+    moved = renumbered(st, e.number, ", and so is its phone's SIP login")
+    {attrs, moved ++ n1 ++ n2 ++ fm ++ n3 ++ n4 ++ n5}
   end
 
   # An extension of the backup as it is, else an outside number in E.164.
   defp forward_target(nil, _st, _what), do: {nil, []}
 
   defp forward_target(n, st, what) do
-    if MapSet.member?(st.numbers, n), do: {n, []}, else: e164(n, st.rule, what)
+    if MapSet.member?(st.numbers, n), do: {num(st, n), []}, else: e164(n, st.rule, what)
   end
 
   defp secret_note(nil), do: ["no SIP secret in the backup: the phone gets a new password"]
@@ -231,7 +234,7 @@ defmodule QPBX.Migration.FreePBX.Import.Extensions do
 
     case Core.add_device(st.scope, ext, attrs, st.actor) do
       {:ok, _device, password} when password == e.secret -> []
-      {:ok, _device, password} -> ["new SIP password for login #{e.number}: #{password}"]
+      {:ok, _device, password} -> ["new SIP password for login #{ext.number}: #{password}"]
       {:error, _} -> ["the device could not be added"]
     end
   end

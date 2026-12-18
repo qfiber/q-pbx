@@ -53,6 +53,7 @@ setup = app(CLEANUP + f'''
 a = {{:system, "lab"}}
 {{:ok, plan}} = QPBX.Core.create_plan(%{{name: "{SLUG}"}}, a)
 {{:ok, t}} = QPBX.Core.create_tenant(%{{name: "{SLUG}", slug: "{SLUG}", timezone: "UTC", locale: "en", plan_id: plan.id}}, a)
+{{:ok, _}} = QPBX.Core.create_dial_rule(%QPBX.Core.Scope{{kind: :tenant, tenant_id: t.id}}, %{{target_type: "tenant", pattern: "+.", action: "allow", name: "All outside numbers"}}, {{:system, "lab"}})
 {{:ok, u}} = QPBX.Core.create_user(t, %{{email: "{SLUG}@x.test", name: "A"}}, "tenant_admin", a)
 s = QPBX.Core.scope_for(u)
 pw = for n <- ~w(201 202 203 204 205), into: %{{}} do

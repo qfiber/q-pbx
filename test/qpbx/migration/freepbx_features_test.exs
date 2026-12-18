@@ -196,7 +196,8 @@ defmodule QPBX.Migration.FreePBXFeaturesTest do
     assert [%{name: "Israel", status: :partial}, %{name: "Emergency", status: :skipped}] =
              by_kind(items, :route)
 
-    assert [%{status: :new}] = by_kind(items, :dial_rule)
+    # No rule allows every outside number here, so nothing to name.
+    assert by_kind(items, :dial_rule) == []
     assert length(by_kind(items, :holiday)) == 4
     assert Core.list_queues(scope) == [] and Core.list_contacts(scope) == []
   end
@@ -276,12 +277,12 @@ defmodule QPBX.Migration.FreePBXFeaturesTest do
 
     assert %{number: "70", first_slot: 71, slots: 10, timeout_seconds: 45} = Core.parking(scope)
 
-    # Outbound routes: their patterns allowed, every other outside number blocked; the
+    # Outbound routes: their patterns allowed (any other number has no rule: blocked); the
     # route's prefix 9 noted (phones dial the number itself here).
     rules = Core.list_dial_rules(scope)
 
     assert Enum.sort(Enum.map(rules, &{&1.pattern, &1.action})) ==
-             [{"+.", "block"}, {"05XXXXXXXX", "allow"}, {"0[2-489]XXXXXXX", "allow"}]
+             [{"05XXXXXXXX", "allow"}, {"0[2-489]XXXXXXX", "allow"}]
 
     assert Enum.any?(hd(by_kind(items, :route)).notes, &(&1 =~ "dialled 9 before"))
     compiled = QPBX.Core.DialRules.of(scope.tenant_id, Core.number_rule(scope))
@@ -294,7 +295,57 @@ defmodule QPBX.Migration.FreePBXFeaturesTest do
     assert {:ok, %{items: again}} = Migration.freepbx_import(scope, path, @actor)
     assert Enum.all?(again, &(&1.kind == :did or &1.status in [:exists, :skipped]))
     assert length(Core.list_holidays(scope)) == 4 and length(Core.list_inbound_rules(scope)) == 1
-    assert length(Core.list_dial_rules(scope)) == 3
+    assert length(Core.list_dial_rules(scope)) == 2
+  end
+
+  test "a rule allowing every outside number is named: the routes' limits need it gone", %{
+    scope: scope,
+    path: path
+  } do
+    rule = allow_outside(scope)
+    assert {:ok, %{items: items}} = Migration.freepbx_dry_run(scope, path)
+
+    assert [%{name: "All outside numbers", status: :partial, notes: [note]}] =
+             by_kind(items, :dial_rule)
+
+    assert note =~ "remove it"
+    assert Core.list_dial_rules(scope) == [rule]
+  end
+
+  test "a backup number that is an emergency number here gets the next free one", %{
+    scope: scope,
+    path: path
+  } do
+    p = %Core.Scope{kind: :platform}
+
+    {:ok, trunk} =
+      Core.create_trunk(
+        p,
+        %{name: "E", auth_mode: "ip", addresses: [%{host: "192.0.2.46"}]},
+        @actor
+      )
+
+    {:ok, _} = Core.create_emergency_route(p, %{number: "202", trunk_id: trunk.id}, @actor)
+
+    assert {:ok, %{items: items}} = Migration.freepbx_import(scope, path, @actor)
+    assert %{status: :partial, notes: notes} = Enum.find(items, &(&1.name =~ ~r/^202 /))
+    # 203 is in the backup too.
+    assert "202 is an emergency number here: it is 204 now, and so is its phone's SIP login" in notes
+
+    exts = Map.new(Core.list_extensions(scope), &{&1.number, &1})
+    refute Map.has_key?(exts, "202")
+    new = exts["204"]
+    assert [%{sip_credential: %{username: "204"}}] = new.devices
+
+    # The queue and the paging group that had 202 have it under its new number.
+    [q] = Core.list_queues(scope)
+    assert Enum.any?(q.members, &(&1.extension_id == new.id))
+    [pg] = Core.list_paging_groups(scope)
+    assert new.id in pg.extension_ids
+
+    # Again: found under its new number.
+    assert {:ok, %{items: again}} = Migration.freepbx_import(scope, path, @actor)
+    assert %{status: :exists} = Enum.find(again, &(&1.name =~ ~r/^202 /))
   end
 
   test "holiday dates: the next two times each comes" do
