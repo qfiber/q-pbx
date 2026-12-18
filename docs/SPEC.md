@@ -316,7 +316,7 @@ These are the call features Q-PBX will have. Queues, conferencing and paging com
 
 **Voicemail**
 
-- Per-extension mailbox with PIN, greetings (unavailable, busy, temporary), voicemail-to-email with audio attached, web playback, and optional transcription later.
+- Per-extension mailbox with PIN, greetings (unavailable, busy, temporary), voicemail-to-email with audio attached, web playback, and optional transcription later (by an outside service, #94).
 
 **Conferencing and paging**
 
@@ -748,8 +748,8 @@ Version 1.0 is phases 1 to 4 and ends with one real tenant migrated from FreePBX
    - Let AI agents work with a tenant's PBX through what Q-PBX already exposes, in three steps, in this order:
      1. An MCP server over the `/v1` API: tools to find calls and their paths, fetch recordings and voicemail, read and change IVRs and routing, place and control calls; authenticated by a tenant API key (only that tenant, only its scopes), read-only keys by default and a separate key for changes.
         Safety rules (2026-12-03): it ships read-only first, built around the call diagnosis ("why did this call have no audio"). Write tools come later, and a set of changes always waits for a person to confirm in the portal, whatever the key allows: trunks, outbound routes, dial rules, international and premium destinations, limits and fraud settings, recording and incoming-call rules. Every change an agent makes is audited as the agent's, and the platform level is never reachable.
-     2. Transcription of recordings and voicemail, so agents analyse text (the open question below: a local model or an external service, chosen per tenant because recordings are private).
-     3. Live audio: FreeSWITCH streams a call's audio as it happens (an audio fork to a WebSocket) to streaming transcription, for live analysis; with consent and caller notice decided first.
+     2. Transcription of recordings and voicemail, so agents analyse text: outside services only (decided 2026-12-18), chosen per tenant with its own key, off by default, because recordings are private and a small server cannot run a speech model (#94).
+     3. Live audio: FreeSWITCH streams a call's audio as it happens (an audio fork to a WebSocket) to streaming transcription, for live analysis; with consent and caller notice decided first (#95).
      4. AI voice agents as a destination (added 2026-12-03; small, can come earlier): a number, IVR
         option or time condition sends the call to a SIP voice-agent service the tenant runs or
         rents (LiveKit's SIP service, for example), so an IVR can be keypresses or an AI agent. The
@@ -780,7 +780,7 @@ The order after 1.0 can change with what paying tenants ask for first. Direct AP
 - [ ] Which client migrates first? (The importer targets FreePBX 17, the version in production.)
 - [ ] Push gateway as a paid service: the pricing model (per operator, per device or per push), to be decided later. The gateway serves only qFiber today; support for other operators (keys, metering, rate limits) is built later, before it is sold.
 - [x] Should outside contributors sign a contributor agreement, so qFiber can also offer Q-PBX under commercial terms next to the AGPL? **Yes (2026-11-27):** AGPL-3.0 plus a CLA (`CLA.md`), so qFiber can dual-license.
-- [ ] Voicemail and call transcription: phase 12 (AI integrations). Should it run on a local model or an external service?
+- [x] Voicemail and call transcription: phase 12 (AI integrations). Should it run on a local model or an external service? **Outside services only (2026-12-18):** chosen per tenant with its own key (#94).
 - [ ] Do tenants need their own branding (logo and colours on the portal)?
 - [ ] Which CRM adapter comes first in phase 8: HubSpot, Zoho or Odoo?
 

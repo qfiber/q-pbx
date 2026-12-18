@@ -2674,3 +2674,11 @@ playbook wraps it, checks it unwraps, and removes the plain copy once the app ha
 Rejected: direct PKCS#11, which needs each HSM maker's native library and a separate helper
 process; an HSM is reached through Vault/OpenBao or a cloud's HSM-backed key service. Moving the
 key from the portal: the web app would hand the master key to a root process.
+
+## 2026-12-18: Transcription by outside services only
+
+Transcription of recordings and voicemail (#94), and later live call audio (#95), use outside
+services only, chosen per company with the company's own key and off by default; Q-PBX holds no
+AI keys of its own. Why: a Q-PBX server can be 1 vCPU and 1 GB, which cannot run a speech model,
+and recordings are private, so each company decides whether its audio leaves the server.
+Rejected: a local model on the server, or as an optional separate server.

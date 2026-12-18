@@ -2168,6 +2168,9 @@ Kamailio gets its real config.
   (`QPBX.Web.Health.TenantCertificate`); a refusal (`failed`) waits an hour, so a missing record
   no longer spends Let's Encrypt's 5 failed validations an hour per name. Test:
   `scripts/test/acme_tenants_test.py`.
+- #22 split (2026-12-18): single sign-on and SCIM (#92), OAuth for the MCP server so claude.ai
+  connectors can sign in (#93), transcription by outside services only (#94, decided), live call
+  audio (#95); #22 closed.
 - Backups to S3 from the welcome page (2026-12-18, #89's last check): `welcome.mjs` with
   `QPBX_WELCOME_BACKUP=s3`, 18/18 on a template clone repaired with a bundle of main, against the
   lab's S3 store. Found on the way: a folder already holding another installation's backups (a
