@@ -5,7 +5,8 @@ request (no files on disk). Grandstream phones and adapters, and the Alcatel SP2
 
 **How a phone gets its config:** the phone asks `https://<portal>/prov/cfg<mac>.xml` (Grandstream)
 or `https://<portal>/prov/<mac>.cfg` (Alcatel), the portal's own name and certificate
-(`QPBX.Web.ProvisioningController`); the file name picks the format (`format` in the request). Only a MAC registered on a device
+(`QPBX.Web.ProvisioningController`); `file/2` tells the brand from the file name and, when
+several brands ask for the same name, the phone's User-Agent (`format` in the request). Only a MAC registered on a device
 gets one. A device that gets a MAC (`QPBX.Core.Provisioned`) keeps its SIP password encrypted
 (its config must carry it), gets its own fetch password (`prov_secret`, encrypted) and a 7-day
 window in which it may fetch without it: a factory-reset phone knows no password yet. The config
@@ -17,8 +18,10 @@ the new SIP password. Zero touch: DHCP option 66 on the office router set to
 `https://<portal>/prov` points a factory-reset Grandstream at the server.
 
 **Public API:**
-- `fetch(%{format, mac, password, ip, user_agent, base_url})` (`format` `:grandstream`, the
-  default, or `:alcatel`): `{:ok, file}`, `{:error, :not_found}` (no
+- `file(name, user_agent)`: `{:ok, brand, mac}` for a file name a brand's phones ask for, else
+  `:error`; `content_type(brand)`.
+- `fetch(%{format, mac, password, ip, user_agent, base_url})` (`format` a brand, `:grandstream`
+  the default, or `:alcatel`): `{:ok, file}`, `{:error, :not_found}` (no
   such MAC, or a device whose SIP password was never kept: its MAC was set before provisioning
   existed) or `{:error, :unauthorized}`.
 - `fetches(scope, device_id, limit \\ 20)`: a device's latest fetches, its organization only;
@@ -44,6 +47,17 @@ the new SIP password. Zero touch: DHCP option 66 on the office router set to
 fetch with its result: `ok`, `first_fetch`, `password_needed`, `wrong_password`, `unknown_mac`,
 `no_password`. The web layer refuses more than 30 fetches a minute from one address or 6 for one
 MAC (429) before this, and does not log those (a flood would fill the table).
+
+**Brands (#81):** each brand is one module implementing `QPBX.Provisioning.Brand`: `files/0`
+(file-name regexes, the MAC as first capture), `user_agent/0` (a regex, or nil for the brand
+served when no other brand asking for that name matches; one brand per file name may have nil),
+`content_type/0` and `config/2`. `config/2` starts from `QPBX.Provisioning.Settings.build/2`, the
+values every brand writes (account, TLS port, registration time, a cell's edges, voicemail code,
+keys as `{:blf, ext, label}` / `:line` / `:none` or nil when unmanaged, POSIX time zone,
+language, fetch user and password, config and phonebook URLs), and only writes them in its
+format. To add a brand: the module, its entry in `@brands` in `provisioning.ex`, a test with a
+sample device's file. Grandstream's and Alcatel's files were the same byte for byte before and
+after the move to `Settings`.
 
 **Templates:** `Grandstream` writes the P-value XML (`<gs_provision>`, `cfg<mac>.xml`), which
 the phone applies without a reboot: account 1 is the device's extension (its login and kept

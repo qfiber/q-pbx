@@ -15,13 +15,18 @@ defmodule QPBX.Provisioning do
   alias QPBX.Provisioning.{Alcatel, Grandstream, Log, Phonebook}
   alias QPBX.Repo
 
+  # Each brand of phone (`QPBX.Provisioning.Brand`). For a file name several brands ask for, the
+  # one whose User-Agent matches, else the one without a User-Agent rule.
+  @brands %{grandstream: Grandstream, alcatel: Alcatel}
+
+  @type brand :: :grandstream | :alcatel
+
   @typedoc """
-  A fetch: the MAC asked for, the file's format (`:grandstream` for `cfg<mac>.xml`, `:alcatel`
-  for `<mac>.cfg`; Grandstream when left out), the password sent (nil: none), and where it came
-  from.
+  A fetch: the MAC asked for, the brand whose file it is (`file/2`; Grandstream when left out),
+  the password sent (nil: none), and where it came from.
   """
   @type request :: %{
-          optional(:format) => :grandstream | :alcatel,
+          optional(:format) => brand(),
           mac: String.t(),
           password: String.t() | nil,
           ip: String.t() | nil,
@@ -63,8 +68,33 @@ defmodule QPBX.Provisioning do
     end
   end
 
-  defp render(d, %{format: :alcatel} = req), do: Alcatel.config(d, req.base_url)
-  defp render(d, req), do: Grandstream.config(d, req.base_url)
+  defp render(d, req), do: @brands[Map.get(req, :format, :grandstream)].config(d, req.base_url)
+
+  @doc """
+  The brand and MAC of a file a phone asks for (`cfg000b82123456.xml`), told apart by the phone's
+  User-Agent when several brands ask for the same name; `:error` for any other name.
+  """
+  @spec file(String.t(), String.t() | nil) :: {:ok, brand(), String.t()} | :error
+  def file(name, user_agent) do
+    found =
+      for {brand, mod} <- @brands,
+          re <- mod.files(),
+          [_, mac] <- [Regex.run(re, name)],
+          do: {brand, mod, mac}
+
+    pick =
+      Enum.find(found, fn {_, mod, _} -> mod.user_agent() && user_agent =~ mod.user_agent() end) ||
+        Enum.find(found, fn {_, mod, _} -> is_nil(mod.user_agent()) end)
+
+    case pick do
+      {brand, _, mac} -> {:ok, brand, mac}
+      nil -> :error
+    end
+  end
+
+  @doc "The content type of a brand's files."
+  @spec content_type(brand()) :: String.t()
+  def content_type(brand), do: @brands[brand].content_type()
 
   defp log(d, req, outcome) do
     Repo.insert!(%Log{

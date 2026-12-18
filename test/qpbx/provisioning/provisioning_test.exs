@@ -271,4 +271,14 @@ defmodule QPBX.ProvisioningTest do
     assert {"Enable DST", "0"} in Alcatel.time("Asia/Kolkata")
     assert {"Time Zone Name", "UTC+5:30"} in Alcatel.time("Asia/Kolkata")
   end
+
+  test "file names: the brand and MAC; one name several brands ask for by User-Agent; others none" do
+    assert {:ok, :grandstream, "000B82123456"} = Provisioning.file("cfg000B82123456.xml", nil)
+    assert {:ok, :alcatel, "000b82123456"} = Provisioning.file("000b82123456.cfg", "anything")
+    assert :error = Provisioning.file("000b82123456.cfg.bak", nil)
+    assert :error = Provisioning.file("cfg000b8212345.xml", nil)
+    assert :error = Provisioning.file("../cfg000b82123456.xml", nil)
+    assert Provisioning.content_type(:alcatel) == "text/plain"
+    assert Provisioning.content_type(:grandstream) == "text/xml"
+  end
 end

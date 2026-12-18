@@ -29,10 +29,19 @@ defmodule QPBX.Provisioning.Grandstream do
   the same fetch settings and keep-alive (P84), and its time zone as P64 `customize` with the
   rule in P246.
   """
-  alias QPBX.Provisioning.{Ht8xx, PosixTz}
+  @behaviour QPBX.Provisioning.Brand
+  alias QPBX.Provisioning.{Ht8xx, Settings}
 
-  @doc "The XML for a device found by `QPBX.Core.provisioning_device/1`."
-  @spec config(map(), String.t()) :: String.t()
+  @impl true
+  def files, do: [~r/\Acfg([0-9a-fA-F]{12})\.xml\z/]
+
+  @impl true
+  def user_agent, do: nil
+
+  @impl true
+  def content_type, do: "text/xml"
+
+  @impl true
   def config(d, base_url) do
     [
       ~s(<?xml version="1.0" encoding="UTF-8"?>\n<gs_provision version="1">\n),
@@ -49,94 +58,87 @@ defmodule QPBX.Provisioning.Grandstream do
   # An analog adapter: its ports' accounts, its time zone, fetching from here.
   def settings(%{device: %{kind: "ata"}} = d, base_url) do
     # The adapter has no Arabic; its time zone list has a self-defined entry.
-    tz = PosixTz.rule(d.tenant.timezone)
+    s = Settings.build(d, base_url)
+    edges = if s.proxies, do: Tuple.to_list(s.proxies), else: []
 
     # P20713: send the fetch password unasked; the adapter waits for a challenge otherwise, and
     # within the first-fetch window none comes, so the window would stay open.
-    Ht8xx.settings(d, edges()) ++
+    Ht8xx.settings(d, edges) ++
       [{"P84", "20"}, {"P20713", "1"}] ++
-      fetching(d, base_url) ++ if(tz, do: [{"P64", "customize"}, {"P246", tz}], else: [])
+      fetching(s) ++ if(s.timezone, do: [{"P64", "customize"}, {"P246", s.timezone}], else: [])
   end
 
-  # Account 1 is the device's extension, over TLS with SRTP offered (spec: Grandstream defaults
-  # by provisioning); NAT keep-alive every 20 s; the phone fetches from here with its own password.
+  # Account 1 is the device's extension (spec: Grandstream defaults by provisioning); NAT
+  # keep-alive every 20 s; the phone fetches from here with its own password.
   def settings(d, base_url) do
-    name = d.extension.name || d.extension.number
+    s = Settings.build(d, base_url)
 
     [
       {"P271", "1"},
-      {"P270", name},
-      {"P47", d.tenant.sip_domain <> ":5061"},
-      {"P35", d.username},
-      {"P36", d.username},
-      {"P34", d.password},
-      {"P3", name},
+      {"P270", s.name},
+      {"P47", "#{s.domain}:#{s.port}"},
+      {"P35", s.username},
+      {"P36", s.username},
+      {"P34", s.password},
+      {"P3", s.name},
       {"P130", "2"},
       {"P183", "1"},
       {"P52", "2"},
       {"P84", "20"},
-      {"P33", d.voicemail_code || "*97"},
+      {"P33", s.voicemail},
       {"P99", "1"},
-      # Register every 2 minutes (P32, in minutes; the phone's default is 60): a phone on TLS
-      # does not notice its connection is gone when Kamailio restarts (an upgrade), and is back
-      # at its next refresh, about half that (seen on an HT802: 2.5 minutes at 5).
-      {"P32", "2"}
+      # P32 is in minutes (the phone's default 60; seen on an HT802: back 2.5 minutes after a
+      # Kamailio restart at 5).
+      {"P32", Integer.to_string(div(s.register_seconds, 60))}
     ] ++
-      proxies(edges()) ++
-      fetching(d, base_url) ++
-      phonebook(d, base_url) ++ time_and_language(d.tenant) ++ keys(d.device)
+      proxies(s) ++
+      fetching(s) ++ phonebook(s) ++ time_and_language(s) ++ keys(s.keys)
   end
 
-  # A cell's edges (`QPBX_PHONE_EDGES`, site A's first): the phone registers through the first and
-  # moves to the second when it does not answer. None on a single server.
-  defp edges, do: Application.get_env(:qpbx, QPBX.Provisioning, [])[:edges] || []
-
-  defp proxies([first, second | _]),
-    do: [{"P48", first <> ":5061"}, {"P20047", second <> ":5061"}]
+  defp proxies(%{proxies: {first, second}, port: port}),
+    do: [{"P48", "#{first}:#{port}"}, {"P20047", "#{second}:#{port}"}]
 
   defp proxies(_), do: []
 
   # From here over HTTPS, with the device's own password.
-  defp fetching(d, base_url),
+  defp fetching(s),
     do: [
       {"P212", "2"},
-      {"P237", prov_path(base_url)},
-      {"P1360", "phone"},
-      {"P1361", d.device.prov_secret}
+      {"P237", no_scheme(s.prov_url)},
+      {"P1360", s.fetch_user},
+      {"P1361", s.fetch_password}
     ]
 
   # The company phonebook (#50): over HTTPS from `<path>/phonebook.xml`, every 30 minutes,
   # replacing entries edited on the phone, with the same password.
-  defp phonebook(d, base_url),
+  defp phonebook(s),
     do: [
       {"P330", "3"},
-      {"P331", prov_path(base_url) <> "/pb/" <> d.device.mac},
+      {"P331", no_scheme(s.phonebook_url)},
       {"P332", "30"},
       {"P333", "1"},
-      {"P6713", "phone"},
-      {"P6714", d.device.prov_secret}
+      {"P6713", s.fetch_user},
+      {"P6714", s.fetch_password}
     ]
 
-  defp time_and_language(tenant) do
-    tz = PosixTz.rule(tenant.timezone)
-    lang = if tenant.locale in ["en", "ar"], do: tenant.locale
+  defp time_and_language(s) do
+    lang = if s.locale in ["en", "ar"], do: s.locale
 
-    for {p, v} <- [{"P64", tz}, {"P1362", lang}], v, do: {p, v}
+    for {p, v} <- [{"P64", s.timezone}, {"P1362", lang}], v, do: {p, v}
   end
 
-  # Keys Q-PBX manages: all sixteen set (a key cleared in the portal is cleared on the phone); key 1
-  # stays the account's line key unless it is set. Keys never set here: the phone keeps its own.
-  defp keys(%{keys_managed: false}), do: []
+  # Keys Q-PBX manages: all sixteen set (a key cleared in the portal is cleared on the phone).
+  defp keys(nil), do: []
 
-  defp keys(device) do
-    by_position = Map.new(device.keys, &{&1.position, &1})
-
-    Enum.flat_map(1..QPBX.Core.DeviceKey.max_position(), fn n ->
+  defp keys(keys) do
+    keys
+    |> Enum.with_index(1)
+    |> Enum.flat_map(fn {key, n} ->
       {mode, value, label} =
-        case by_position[n] do
-          %{extension: ext, label: label} -> {"1", ext, label || ""}
-          nil when n == 1 -> {"31", "", ""}
-          nil -> {"-1", "", ""}
+        case key do
+          {:blf, ext, label} -> {"1", ext, label}
+          :line -> {"31", "", ""}
+          :none -> {"-1", "", ""}
         end
 
       [mode_p, account_p, label_p, value_p] = key_params(n)
@@ -151,7 +153,7 @@ defmodule QPBX.Provisioning.Grandstream do
   defp key_params(n), do: for(i <- 0..3, do: "P#{23_800 + 4 * (n - 7) + i}")
 
   # Grandstream takes the path without the scheme ("portal.example.com/prov").
-  defp prov_path(base_url), do: String.replace(base_url, ~r{\Ahttps?://}, "") <> "/prov"
+  defp no_scheme(url), do: String.replace(url, ~r{\Ahttps?://}, "")
 
   defp escape(v),
     do:

@@ -1,7 +1,7 @@
 defmodule QPBX.Web.ProvisioningController do
   @moduledoc """
-  `GET /prov/cfg<mac>.xml` (Grandstream) or `GET /prov/<mac>.cfg` (Alcatel): a phone's
-  configuration (`QPBX.Provisioning.fetch/1`). The phone's
+  `GET /prov/<file>`: a phone's configuration (`QPBX.Provisioning.fetch/1`), the brand and MAC
+  told by `QPBX.Provisioning.file/2` (`cfg<mac>.xml` Grandstream, `<mac>.cfg` Alcatel). The phone's
   password comes as HTTP Basic (over HTTPS); without one, or a wrong one, once its first-fetch
   window is closed: 401 with a challenge, so the phone asks again with it. At most #{30} fetches a
   minute from one address and #{6} for one MAC (429). Any other file name: 404. The company
@@ -28,22 +28,24 @@ defmodule QPBX.Web.ProvisioningController do
   end
 
   def show(conn, %{"file" => file}) do
-    case file_name(file) do
-      {format, mac} ->
+    user_agent = conn |> get_req_header("user-agent") |> List.first()
+
+    case QPBX.Provisioning.file(file, user_agent) do
+      {:ok, format, mac} ->
         limited(conn, mac, fn mac, ip ->
           req = %{
             format: format,
             mac: mac,
             password: basic_password(conn),
             ip: ip,
-            user_agent: conn |> get_req_header("user-agent") |> List.first(),
+            user_agent: user_agent,
             base_url: QPBX.Web.Endpoint.url()
           }
 
           reply(conn, format, QPBX.Provisioning.fetch(req))
         end)
 
-      nil ->
+      :error ->
         send_resp(conn, 404, "")
     end
   end
@@ -62,18 +64,9 @@ defmodule QPBX.Web.ProvisioningController do
     end
   end
 
-  defp file_name(file) do
-    case Regex.run(~r/\A(?:cfg([0-9a-fA-F]{12})\.xml|([0-9a-fA-F]{12})\.cfg)\z/, file) do
-      [_, mac] -> {:grandstream, mac}
-      [_, "", mac] -> {:alcatel, mac}
-      nil -> nil
-    end
-  end
-
   # sobelow_skip ["XSS.SendResp"]
-  # The file is built from the database (QPBX.Provisioning.Grandstream escapes every value,
-  # QPBX.Provisioning.Alcatel keeps each on its line); nothing from the request is echoed, and it
-  # is served as XML or plain text.
+  # The file is built from the database (each brand module escapes its values or keeps each on
+  # its line); nothing from the request is echoed, and it is served as XML or plain text.
   defp reply(conn, format, {:ok, file}),
     do:
       conn
@@ -83,8 +76,10 @@ defmodule QPBX.Web.ProvisioningController do
 
   defp reply(conn, _format, error), do: reply(conn, error)
 
-  defp content_type(conn, :alcatel), do: put_resp_content_type(conn, "text/plain")
-  defp content_type(conn, _grandstream), do: put_resp_content_type(conn, "text/xml")
+  # sobelow_skip ["XSS.ContentType"]
+  # A fixed value per brand module (`QPBX.Provisioning.Brand`), never from the request.
+  defp content_type(conn, format),
+    do: put_resp_content_type(conn, QPBX.Provisioning.content_type(format))
 
   defp reply(conn, {:error, :unauthorized}),
     do:

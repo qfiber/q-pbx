@@ -15,77 +15,87 @@ defmodule QPBX.Provisioning.Alcatel do
   `Time Zone` counts quarter hours from UTC (8 is UTC+2, the default 32 UTC+8), with the summer
   time rule in `DST Start Mon/Week/Wday/Hour` (week 5 the last), as the POSIX rule's `Mm.w.d`.
   """
-  alias QPBX.Provisioning.PosixTz
+  @behaviour QPBX.Provisioning.Brand
+  alias QPBX.Provisioning.{PosixTz, Settings}
 
-  @doc "The file for a device found by `QPBX.Core.provisioning_device/1`."
-  @spec config(map(), String.t()) :: String.t()
+  @impl true
+  def files, do: [~r/\A([0-9a-fA-F]{12})\.cfg\z/]
+
+  # Served for `<mac>.cfg` when no other brand's phone asked.
+  @impl true
+  def user_agent, do: nil
+
+  @impl true
+  def content_type, do: "text/plain"
+
+  @impl true
   def config(d, base_url) do
+    s = Settings.build(d, base_url)
+
     [
       String.pad_trailing("<<VOIP CONFIG FILE>>Version:2.0002", 61),
       "",
       "<GLOBAL CONFIG MODULE>",
-      lines(time(d.tenant.timezone)),
+      lines(rule_time(s.timezone)),
       "",
       "<SIP CONFIG MODULE>",
       "--SIP Line List--  :",
-      lines(account(d)),
+      lines(account(s)),
       "",
-      keys(d.device),
+      keys(s.keys),
       "<AUTOUPDATE CONFIG MODULE>",
-      lines(fetching(d, base_url)),
+      lines(fetching(s)),
       "<<END OF FILE>>"
     ]
     |> List.flatten()
     |> Enum.map_join(&(&1 <> "\n"))
   end
 
-  # Account 1 is the device's extension over TLS 1.2 with SRTP, registering every 2 minutes (as
-  # the Grandstream phones, `QPBX.Provisioning.Grandstream`); a cell's edges as proxy and backup.
-  defp account(d) do
-    name = d.extension.name || d.extension.number
-    pw = password(d.password)
-    {proxy, backup} = proxies(d.tenant.sip_domain)
+  # Account 1 over TLS 1.2 with SRTP; a cell's edges as proxy and backup, on a single server the
+  # organization's own name and no backup.
+  defp account(s) do
+    pw = password(s.password)
+    {proxy, backup} = s.proxies || {s.domain, ""}
+    port = Integer.to_string(s.port)
 
     [
-      {"SIP1 Phone Number", d.username},
-      {"SIP1 Display Name", name},
-      {"SIP1 Register Addr", d.tenant.sip_domain},
-      {"SIP1 Register Port", "5061"},
-      {"SIP1 Register User", d.username},
+      {"SIP1 Phone Number", s.username},
+      {"SIP1 Display Name", s.name},
+      {"SIP1 Register Addr", s.domain},
+      {"SIP1 Register Port", port},
+      {"SIP1 Register User", s.username},
       {"SIP1 Register Pswd", pw},
-      {"SIP1 Register TTL", "120"},
+      {"SIP1 Register TTL", Integer.to_string(s.register_seconds)},
       {"SIP1 Enable Reg", "1"},
       {"SIP1 Proxy Addr", proxy},
-      {"SIP1 Proxy Port", "5061"},
-      {"SIP1 Proxy User", d.username},
+      {"SIP1 Proxy Port", port},
+      {"SIP1 Proxy User", s.username},
       {"SIP1 Proxy Pswd", pw},
       {"SIP1 BakProxy Addr", backup},
-      {"SIP1 BakProxy Port", "5061"},
+      {"SIP1 BakProxy Port", port},
       {"SIP1 Media Crypto", "2"},
-      {"SIP1 Signal Port", "5061"},
+      {"SIP1 Signal Port", port},
       {"SIP1 Transport", "3"},
       {"SIP1 TLS Version", "2"},
-      {"SIP1 MWI Num", d.voicemail_code || "*97"}
+      {"SIP1 MWI Num", s.voicemail}
     ]
   end
 
-  # Keys Q-PBX manages, as on the Grandstream phones: all sixteen once set (a key cleared in the
-  # portal is cleared on the phone), key 1 the account's line unless set. The phone's keys beside
-  # the screen are `Fkey1` to `Fkey28` (7 a page); 17 to 28 stay the phone's own. Never set: none.
-  # A BLF key is the phone's "BLF/NEW CALL": `<ext>@1/bc<ext>` (account 1, then the number it
-  # calls), as the phone exported one set by hand.
-  defp keys(%{keys_managed: false}), do: []
+  # Keys Q-PBX manages: all sixteen once set. The phone's keys beside the screen are `Fkey1` to
+  # `Fkey28` (7 a page); 17 to 28 stay the phone's own. A BLF key is the phone's "BLF/NEW CALL":
+  # `<ext>@1/bc<ext>` (account 1, then the number it calls), as the phone exported one set by hand.
+  defp keys(nil), do: []
 
-  defp keys(device) do
-    by_position = Map.new(device.keys, &{&1.position, &1})
-
+  defp keys(keys) do
     settings =
-      Enum.flat_map(1..QPBX.Core.DeviceKey.max_position(), fn n ->
+      keys
+      |> Enum.with_index(1)
+      |> Enum.flat_map(fn {key, n} ->
         {type, value, title} =
-          case by_position[n] do
-            %{extension: ext, label: label} -> {"1", "#{ext}@1/bc#{ext}", label || ""}
-            nil when n == 1 -> {"2", "SIP1", ""}
-            nil -> {"0", "", ""}
+          case key do
+            {:blf, ext, label} -> {"1", "#{ext}@1/bc#{ext}", label}
+            :line -> {"2", "SIP1", ""}
+            :none -> {"0", "", ""}
           end
 
         [{"Fkey#{n} Type", type}, {"Fkey#{n} Value", value}, {"Fkey#{n} Title", title}]
@@ -94,27 +104,21 @@ defmodule QPBX.Provisioning.Alcatel do
     ["<PHONE CONFIG MODULE>", "--Function Key--   :", lines(settings), ""]
   end
 
-  # A cell's edges (site A's first); on a single server the organization's own name, no backup.
-  defp proxies(domain) do
-    case Application.get_env(:qpbx, QPBX.Provisioning, [])[:edges] || [] do
-      [first, second | _] -> {first, second}
-      _ -> {domain, ""}
-    end
-  end
-
   # From here over HTTPS, with the device's own password.
-  defp fetching(d, base_url),
+  defp fetching(s),
     do: [
-      {"Download Username", "phone"},
-      {"Download Password", password(d.device.prov_secret)},
-      {"Download Server IP", base_url <> "/prov"}
+      {"Download Username", s.fetch_user},
+      {"Download Password", password(s.fetch_password)},
+      {"Download Server IP", s.prov_url}
     ]
 
   @doc false
   # The organization's time zone and summer time; nothing (the phone keeps its own) for a rule
   # this cannot express.
-  def time(tz) do
-    with rule when is_binary(rule) <- PosixTz.rule(tz),
+  def time(tz), do: rule_time(PosixTz.rule(tz))
+
+  defp rule_time(rule) do
+    with true <- is_binary(rule),
          [_, sign, h | m] <- Regex.run(~r/\A[A-Za-z]+([+-]?)(\d+)(?::(\d+))?/, rule) do
       # POSIX counts west of UTC as positive.
       minutes =

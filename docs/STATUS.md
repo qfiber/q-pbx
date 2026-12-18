@@ -1,7 +1,7 @@
 # Status
 
 **Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03; checked after two weeks (2026-12-17): healthy, the condition not met yet (critical alerts in that time, all since resolved, and few real calls). Phases 1 to 3 done.
-**Last updated:** 2026-12-17
+**Last updated:** 2026-12-18
 
 ## Phase 1 goal
 
@@ -1945,10 +1945,24 @@ Kamailio gets its real config.
 - Install guide: a "Locked out" section (#69, 2026-12-16): SSH after the administrator's address
   changed, the admin pages, a blocked sign-in. The SSH command was run on the lab server.
 
+- Provisioning: one module per brand (#81, 2026-12-18): `QPBX.Provisioning.Brand` (the files a
+  brand's phones ask for, their User-Agent, the content type, the file) and
+  `QPBX.Provisioning.Settings` (what every brand writes, built once per fetch); the brand is told
+  by the file name and, for a name several brands ask for (`<mac>.cfg`), the phone's User-Agent.
+  Grandstream's (phones and adapters) and Alcatel's files the same byte for byte before and after.
+  Phone models stay free text: the User-Agent tells the brand, and a model list waits for the
+  first brand whose models need different settings. `lab/create-vm.sh` makes Debian 12 VMs
+  (`QPBX_LAB_DEBIAN=12`) for the FreePBX 17 and FusionPBX test servers (#74).
+
 ## Next
 
 Open work is tracked on GitHub: issues, milestones and the project board
 (https://github.com/qfiber/q-pbx/milestones). This file keeps the current state and the history.
+
+- First (2026-12-18), ahead of the other open milestones: "Adoption: migration and provisioning"
+  (#74 to #86, #15, #67): the FreePBX import's gaps (queues, conferences, paging, day/night,
+  phones from Endpoint Manager, FreePBX 15 and 16), a FusionPBX import, and provisioning for
+  Yealink, Fanvil, Poly, Cisco multiplatform and Snom phones, on test servers in the lab (#74).
 
 - Cells for 100,000 devices (`docs/CLUSTER.md`): milestones "Cells 1" to "Cells 4", issues #1 to
   #11; Cells 1 to 3 done (2026-12-07); Cells 4 open (#8 to #11, #31).
