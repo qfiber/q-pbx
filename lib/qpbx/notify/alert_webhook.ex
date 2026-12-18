@@ -31,31 +31,13 @@ defmodule QPBX.Notify.AlertWebhook do
 
   defp send_it(note, ch, alert, n, max) do
     body = Jason.encode!(payload(ch.format, note, alert))
-    ts = System.os_time(:second)
 
-    headers = [
-      {"content-type", "application/json"},
-      {"x-qpbx-event-id", note.id},
-      {"x-qpbx-timestamp", Integer.to_string(ts)},
-      {"x-qpbx-signature", Signature.sign(ch.secret, ts, body)}
-    ]
-
-    started = System.monotonic_time(:millisecond)
-    result = Integrations.request(:post, ch.address, headers: headers, body: body)
-
-    log = %{
-      "at" => DateTime.utc_now(),
-      "duration_ms" => System.monotonic_time(:millisecond) - started
-    }
-
-    case result do
-      {:ok, %{status: s}} when s in 200..299 ->
-        mark(note, "sent", Map.put(log, "status", s))
+    case Signature.post(ch.address, ch.secret, body, [{"x-qpbx-event-id", note.id}]) do
+      {:ok, log} ->
+        mark(note, "sent", log)
         :ok
 
-      other ->
-        log = Map.merge(log, outcome(other))
-
+      {:error, log} ->
         if n >= max or Integrations.webhook_give_up?(note.inserted_at, n) do
           mark(note, "dead", log)
           {:cancel, :dead}
@@ -65,13 +47,6 @@ defmodule QPBX.Notify.AlertWebhook do
         end
     end
   end
-
-  defp outcome({:ok, %{status: s}}), do: %{"status" => s}
-
-  defp outcome({:error, {:blocked_address, ip}}),
-    do: %{"error" => "refused: #{ip} is an internal address"}
-
-  defp outcome({:error, reason}), do: %{"error" => reason |> inspect() |> String.slice(0, 300)}
 
   defp mark(n, status, attempt),
     do:

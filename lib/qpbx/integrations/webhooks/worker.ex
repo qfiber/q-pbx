@@ -10,11 +10,8 @@ defmodule QPBX.Integrations.Webhooks.Worker do
   import Ecto.Query
   alias QPBX.Events
   alias QPBX.Events.WebhookDeadLettered
-  alias QPBX.Integrations.OutboundHTTP
   alias QPBX.Integrations.Webhooks.{Delivery, Endpoint, Signature}
   alias QPBX.Repo
-
-  @keep_response 2_000
 
   @doc "Seconds before attempt `n + 1` after attempt `n` failed."
   def pause(n), do: min(30 * Integer.pow(2, n - 1), 6 * 3600)
@@ -40,26 +37,14 @@ defmodule QPBX.Integrations.Webhooks.Worker do
   end
 
   defp attempt(d, e, n, max) do
-    ts = System.os_time(:second)
-    started = System.monotonic_time(:millisecond)
+    headers = [{"x-qpbx-event-id", d.event_id}, {"x-qpbx-event-type", d.event_type}]
 
-    headers = [
-      {"content-type", "application/json"},
-      {"x-qpbx-event-id", d.event_id},
-      {"x-qpbx-event-type", d.event_type},
-      {"x-qpbx-timestamp", Integer.to_string(ts)},
-      {"x-qpbx-signature", Signature.sign(e.secret, ts, d.payload)}
-    ]
-
-    result = OutboundHTTP.request(:post, e.url, headers: headers, body: d.payload)
-    log = entry(result, started)
-
-    case result do
-      {:ok, %{status: s}} when s in 200..299 ->
+    case Signature.post(e.url, e.secret, d.payload, headers) do
+      {:ok, log} ->
         save(d, "delivered", log, DateTime.utc_now())
         :ok
 
-      _ ->
+      {:error, log} ->
         if n >= max or give_up?(d.inserted_at, n) do
           save(d, "dead", log, nil)
 
@@ -79,30 +64,6 @@ defmodule QPBX.Integrations.Webhooks.Worker do
         end
     end
   end
-
-  defp entry(result, started) do
-    base = %{
-      "at" => DateTime.utc_now(),
-      "duration_ms" => System.monotonic_time(:millisecond) - started
-    }
-
-    case result do
-      {:ok, %{status: s, body: b}} ->
-        Map.merge(base, %{"status" => s, "response" => String.slice(utf8(b), 0, @keep_response)})
-
-      {:error, reason} ->
-        Map.merge(base, %{"status" => nil, "error" => error_text(reason)})
-    end
-  end
-
-  defp utf8(b), do: if(String.valid?(b), do: b, else: "(binary response)")
-
-  defp error_text({:blocked_address, ip}), do: "refused: #{ip} is an internal address"
-
-  defp error_text({:connect, %{reason: r}}),
-    do: "connection failed: #{inspect(r)}" |> String.slice(0, 300)
-
-  defp error_text(reason), do: reason |> inspect() |> String.slice(0, 300)
 
   defp save(d, status, log, delivered_at) do
     Repo.update_all(from(x in Delivery, where: x.id == ^d.id),

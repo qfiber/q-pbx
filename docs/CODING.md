@@ -168,6 +168,7 @@ here in the same change.
 | Another server of the cell over SSH (the app's key, one fixed command there) | `Core.CellSSH.connect/2`, `request/2` |
 | TLS options for a connection the app opens (verified, post-quantum first) | `Core.TLS.client_opts/2`; only the groups: `Core.TLS.groups/0`; the authorities (system plus a PEM file): `Core.TLS.cacerts/1` |
 | State only the cell's leader holds (live calls, where phones are), or something to run once per cell | `Core.Leader.run/4`, `cast/3`; a once-per-cell process: add it to the leader's children in `application.ex` (or `Telephony.control_children/0`) |
+| A signed webhook POST (one try, its log) | `Integrations.Webhooks.Signature.post/4` |
 | HTTP to an address a tenant chose | `Integrations.OutboundHTTP.request/3`; saving one: `Integrations.validate_destination/2`; another protocol's host (a mail server, an AI voice agent): `Integrations.resolve_public/1`, then connect to that address (saving one: `validate_host/2`; its certificate: `check_tls/3`) |
 | Outgoing email fields (server, port, login, sender) and their checks | `Core.SmtpFields` (the platform's settings and a tenant's) |
 | IP addresses and prefixes (parse, text, ranges) | `Core.IP` |

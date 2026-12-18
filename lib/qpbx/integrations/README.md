@@ -61,7 +61,8 @@ row-level security):
   calls `Webhooks.dispatch/1`: a delivery row and an Oban job per endpoint in one transaction.
 - `Webhooks.Worker` (queue `webhooks`, 10 at once): POST with `x-qpbx-event-id`,
   `x-qpbx-event-type`, `x-qpbx-timestamp`, `x-qpbx-signature: v1=<hex HMAC-SHA256 of
-  "<timestamp>.<body>">` (`Webhooks.Signature`: `sign/3`, `valid?/6`, 5-minute tolerance);
+  "<timestamp>.<body>">` (`Webhooks.Signature`: `sign/3`, `valid?/6`, 5-minute tolerance; `post/4` sends one signed
+  try and returns its log, for these deliveries and Notify's alert webhooks);
   2xx delivers; otherwise retried after 30 s, doubling to at most 6 h apart, until `webhook_retry_hours` (the platform's limit, 24 hours)
   have passed, then dead (`WebhookDeadLettered`). Every attempt is logged on the delivery
   (time, status or error, duration, the answer's first 2 KB). Disabled or removed endpoints
