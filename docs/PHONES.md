@@ -137,6 +137,36 @@ Not yet known: whether Cisco phones trust the certificate of the portal (a Let's
 need a newer firmware), and whether the 9800 series takes the directory. The settings come from
 Cisco's administration and provisioning guides and have not been checked on a real Cisco.
 
+## Snom
+
+D series desk phones (D120 to D865) and M series DECT bases (M300, M700, M900).
+
+**By hand:** on the phone's web page, Advanced > Update: Setting URL `https://<portal>/prov/`.
+Save and reboot; the phone fetches its settings.
+
+**Without touching the phone:** Snom's redirection service (SRAPS, free for Snom customers):
+add the phone's MAC and give it a provisioning profile with the URL `https://<portal>/prov/`. A
+DECT base also takes it from DHCP option 66. As with the other brands, add the phones to Q-PBX
+first.
+
+**What a desk phone gets:** its first identity as the device's extension over TLS (5061) with
+SRTP offered, registering every 2 minutes, keep-alive every 20 seconds; a cell's two edges as its
+outbound proxies; the voicemail code; its function keys, as many as the model has (a D120 to
+D150 2, a D717 3, a D713 4, a D315 or D712 5, a D375 12, the others 16), each the line, a busy
+lamp on an extension with its label (a press picks up a call ringing there), or nothing; the
+company phonebook as its remote directory (firmware 10.1.178 or later), refreshed hourly; the
+time zone as Snom's code for it. It checks for new settings once a day, with its own
+provisioning password from then on.
+
+**A DECT base:** add each handset as a device with the base's MAC and its handset number. Each
+handset gets its extension on its own slot over TLS with SRTP; slots without a handset are
+switched off. Pair the handsets with the base as usual. No phonebook or keys for handsets yet.
+
+Not yet known: whether Snom phones trust the certificate of the portal (a Let's Encrypt one may
+need a newer firmware), and which login a desk phone sends when it fetches its settings. The
+settings come from Snom's documentation and other open-source PBXs' templates and have not been
+checked on a real Snom.
+
 ## Alcatel
 
 The SP2503G (made on Fanvil's design, with the same file format), set by hand to `https://<portal>/prov` on its web page (Auto Provision).

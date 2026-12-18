@@ -78,7 +78,7 @@ defmodule QPBX.Core.Provisioned do
 
   @doc """
   The device that fetches as `mac` (12 lowercase hex digits), with what its config needs:
-  `%{device, extension, tenant, username, password, voicemail_code, ports}`; nil when no device
+  `%{device, extension, tenant, username, password, voicemail_code, pickup_code, ports}`; nil when no device
   has that MAC. An adapter's ports are `ports` (each the same map, by port number), and the map
   itself is its lowest port's (a DECT base's handsets the same); a phone's `ports` is itself alone.
   """
@@ -89,8 +89,14 @@ defmodule QPBX.Core.Provisioned do
         nil
 
       [%{tenant: t} | _] = ports ->
-        code = QPBX.Core.FeatureCodes.codes_of(t.id)["voicemail"]
-        ports = Enum.map(ports, &Map.put(&1, :voicemail_code, code))
+        codes = QPBX.Core.FeatureCodes.codes_of(t.id)
+
+        ports =
+          Enum.map(
+            ports,
+            &Map.merge(&1, %{voicemail_code: codes["voicemail"], pickup_code: codes["pickup"]})
+          )
+
         Map.put(hd(ports), :ports, ports)
     end
   end

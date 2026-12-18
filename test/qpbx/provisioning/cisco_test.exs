@@ -46,9 +46,9 @@ defmodule QPBX.Provisioning.CiscoTest do
      )}
   end
 
-  test "<mac>.xml is Cisco's, whoever asks; Grandstream's cfg<mac>.xml stays its own" do
+  test "<mac>.xml is Cisco's when a Cisco asks (Snom's too); Grandstream's cfg<mac>.xml its own" do
     assert {:ok, :cisco, @mac} = Provisioning.file("#{@mac}.xml", @ua)
-    assert {:ok, :cisco, @mac} = Provisioning.file("#{@mac}.xml", nil)
+    assert Provisioning.file("#{@mac}.xml", nil) == :error
     assert {:ok, :grandstream, @mac} = Provisioning.file("cfg#{@mac}.xml", @ua)
   end
 

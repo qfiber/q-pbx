@@ -2098,6 +2098,17 @@ Kamailio gets its real config.
   User-Agent and directory, trust of the portal's certificate. Settings from Cisco's MPP guides;
   not checked on a phone. Lab: `phone-brands.py` 26/26.
 
+- Snom provisioning (#86, 2026-12-18): D series desk phones and M series DECT bases pointed at
+  `https://<portal>/prov/` get `snom<model>-<MAC>.htm` (and `<MAC>.xml`) in Snom's XML settings:
+  identity 1 over TLS with SRTP, a cell's edges as a failover list, voicemail, function keys up
+  to each model's count (busy lamps pick up with the company's pickup code, now part of a
+  provisioned device), the company phonebook as remote directory in Snom's tbook
+  (`/prov/pb/<mac>/snom.xml`), Snom's time zone code, a daily check with the phone's own
+  password; a base's handsets each on their slot. A lower case `<mac>.xml` without a User-Agent
+  is no longer served (Cisco's and Snom's). Not yet: a base's phonebook and second edge.
+  Settings from Snom's documentation and other PBXs' templates; not checked on a phone. Lab:
+  `phone-brands.py` 32/32.
+
 ## Next
 
 Open work is tracked on GitHub: issues, milestones and the project board

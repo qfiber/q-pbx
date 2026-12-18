@@ -9,13 +9,14 @@ defmodule QPBX.Provisioning.Phonebook do
   `<YealinkIPPhoneDirectory>`, a `<DirectoryEntry>` each with `<Name>` and a `<Telephone>` per
   number), contacts first, without groups; for Poly phones (#84) their contact directory
   (`<directory><item_list>`, an `<item>` per number with `<fn>` and `<ct>`); for Cisco MPP phones
-  (#85) Cisco's XML directory (`<CiscoIPPhoneDirectory>`, a `<DirectoryEntry>` per number).
+  (#85) Cisco's XML directory (`<CiscoIPPhoneDirectory>`, a `<DirectoryEntry>` per number); for
+  Snom phones (#86) Snom's remote directory (`<tbook>` 2.0, a `<contact>` each).
   """
   alias QPBX.Core
   alias QPBX.Core.{Numbers, Scope}
 
   @doc "A tenant's phonebook in `format`, from its contacts, extensions and numbering."
-  @spec of_tenant(:grandstream | :yealink | :poly | :cisco, map()) :: String.t()
+  @spec of_tenant(:grandstream | :yealink | :poly | :cisco | :snom, map()) :: String.t()
   def of_tenant(format, t) do
     scope = %Scope{kind: :tenant, tenant_id: t.id}
 
@@ -31,7 +32,7 @@ defmodule QPBX.Provisioning.Phonebook do
   The XML for a tenant's `contacts` and `extensions` in `format` (`:grandstream` or `:yealink`),
   (`rule`: its numbering).
   """
-  @spec xml(:grandstream | :yealink | :poly | :cisco, [map()], [map()], map()) ::
+  @spec xml(:grandstream | :yealink | :poly | :cisco | :snom, [map()], [map()], map()) ::
           String.t()
   def xml(format, contacts, extensions, rule) do
     {book, internal} = {"Contacts", "Extensions"}
@@ -71,6 +72,30 @@ defmodule QPBX.Provisioning.Phonebook do
         ]
       end,
       "</YealinkIPPhoneDirectory>\n"
+    ]
+  end
+
+  # Snom's remote XML directory (`<tbook>` version 2.0): a contact each, extensions typed so.
+  defp write(:snom, entries, _book, _internal) do
+    [
+      ~s(<?xml version="1.0" encoding="UTF-8"?>\n<tbook e="2" version="2.0" complete="true">\n),
+      for {name, company, numbers, g} <- entries do
+        type = if g == 2, do: "extension", else: "business"
+
+        [
+          ~s(<contact fav="false" vip="false" blocked="false"><first_name>),
+          escape(name),
+          "</first_name><last_name></last_name><organization>",
+          escape(company || ""),
+          "</organization><numbers>",
+          for(
+            n <- numbers,
+            do: [~s(<number no="), escape(n), ~s(" type="), type, ~s(" outgoing_id="0"/>)]
+          ),
+          "</numbers></contact>\n"
+        ]
+      end,
+      "</tbook>\n"
     ]
   end
 

@@ -2,13 +2,14 @@
 
 **Purpose:** phones fetch their configuration over HTTPS, built from the database on each
 request (no files on disk). Grandstream phones and adapters, Yealink phones and DECT bases, Fanvil
-phones, Poly VVX and Edge E phones, Cisco phones on multiplatform firmware, and the Alcatel
-SP2503G. The setup guide is `docs/PHONES.md`.
+phones, Poly VVX and Edge E phones, Cisco phones on multiplatform firmware, Snom D series phones and M
+series DECT bases, and the Alcatel SP2503G. The setup guide is `docs/PHONES.md`.
 
 **How a phone gets its config:** the phone asks `https://<portal>/prov/cfg<mac>.xml` (Grandstream)
 or `https://<portal>/prov/<mac>.cfg` (Alcatel, Yealink, Fanvil and Poly, told apart by the
 User-Agent; a request without one gets Alcatel's; a Poly then asks for `<mac>-qpbx.cfg` and
-`<mac>-directory.xml`) or `https://<portal>/prov/<mac>.xml` (Cisco MPP), the portal's own name and certificate
+`<mac>-directory.xml`) `https://<portal>/prov/<mac>.xml` (Cisco MPP; Snom, by the User-Agent) or
+`https://<portal>/prov/snom<model>-<MAC>.htm` (Snom), the portal's own name and certificate
 (`QPBX.Web.ProvisioningController`); `file/2` tells the brand from the file name and, when
 several brands ask for the same name, the phone's User-Agent (`format` in the request). Only a MAC registered on a device
 gets one. A device that gets a MAC (`QPBX.Core.Provisioned`) keeps its SIP password encrypted
@@ -187,5 +188,30 @@ Cisco's administration guide for 6800, 7800 and 8800 MPP phones, its 7800 provis
 the MPP templates of Wazo and FusionPBX; not checked on a phone. Unknown: the 9800's User-Agent
 and whether it takes the XML directory, whether the phones trust the portal's certificate
 authority, the phonebook past one page (32 entries a page).
+
+A Snom (`Snom`, #86: D series desk phones, M series DECT bases; User-Agent `Mozilla/4.0
+(compatible; snomD785-SIP …)` or `… Snom M700 …`, matched on "snom") pointed at
+`https://<portal>/prov/` asks for `snom<model>-<MAC>.htm`; a base also `<MAC>.xml` (a lower case
+`<mac>.xml` is Cisco's or Snom's by the User-Agent). Both get Snom's XML settings
+(`<settings><phone-settings>`, `idx` an identity, `perm="R"`): a desk phone's identity 1
+(`user_name`, `user_pname`, `user_pass`, `user_host` the domain, `user_outbound`
+`<host>:5061;transport=tls`, a cell's two edges as a comma failover list, `user_expiry` 120,
+`user_srtp` on with `user_savp` optional, `keepalive_interval` 20, `user_mailbox` the voicemail
+code); `<functionKeys>` from index 0, `line`, `blf <ext>|<pickup code>` (the company's `pickup`
+feature code, now in `Core.provisioning_device/1`'s map and `Settings`' `pickup`) with its label,
+or `none`, as many as the model has (`Snom.key_count/1`: D120 to D150 2, D717 3, D713 4, D315 and
+D712 5, D375 12, the rest 16); the company phonebook as remote directory 1 (`extdir_url`,
+`extdir_user`, `extdir_password`, hourly) in Snom's `<tbook>` 2.0 (`/prov/pb/<mac>/snom.xml`);
+`timezone` a code from Snom's list (`priv/provisioning/snom_timezones.txt`, from Tancredi's Snom
+template; a zone not listed gets none); `setting_server` `https://<portal>/prov/{mac}.xml` with
+`http_client_user` and `http_client_pass` (a base's `http_client_password`) the phone's,
+`update_policy` settings only, polling daily. A DECT base (devices sharing its MAC, each with its
+handset number): server 1 (`user_host`, `user_outbound`, `srv_sip_transport` tls, `user_srtp`
+and `srv_srtp_auth` on), extension N for handset N (`subscr_sip_hs_idx` N,
+`subscr_sip_ua_data_server_id` 1, `user_mailnumber`), the others `user_active` off; no keys, no
+phonebook, only a cell's first edge. Names from Snom's settings wiki, its M900/M700/M300
+provisioning guide and the Snom templates of Wazo, Tancredi and FusionPBX; not checked on a
+phone. Unknown: the HTTP login a desk phone sends for its settings, whether the phones trust the
+portal's certificate authority.
 
 **Events:** none yet.
