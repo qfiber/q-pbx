@@ -7,6 +7,9 @@
 // updates and security, and finishes: the dashboard opens. Screenshots of each step into
 // ~/.local/share/qpbx-lab/work/welcome; no CSP violations. Leaves backups on and the key
 // authorized (a throwaway server).
+// QPBX_WELCOME_BACKUP=s3: backups to the lab's S3 store instead (lab/tools/s3-store.sh, its
+// settings in s3.env): refused while the folder holds another installation's backups, then the
+// folder is emptied and the first backups land in the bucket.
 import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
 import puppeteer from "puppeteer-core";
@@ -21,6 +24,17 @@ const out = `${lab}/work/welcome`;
 mkdirSync(out, { recursive: true });
 const base = `https://portal.${domain}`;
 const desktop = { width: 1280, height: 900 };
+const viaS3 = process.env.QPBX_WELCOME_BACKUP === "s3";
+const s3 = viaS3
+  ? Object.fromEntries(readFileSync(`${lab}/s3.env`, "utf8").trim().split("\n").map((l) => l.split(/=(.*)/s).slice(0, 2)))
+  : {};
+const s3curl = (query, method = "GET") =>
+  execFileSync("curl", ["-s", "-X", method, "--cacert", `${lab}/lab-ca/ca.pem`, "--aws-sigv4", `aws:amz:${s3.QPBX_BACKUP_S3_REGION}:s3`,
+    "--user", `${s3.QPBX_BACKUP_S3_ACCESS_KEY}:${s3.QPBX_BACKUP_S3_SECRET_KEY}`, `https://${s3.QPBX_BACKUP_S3_ENDPOINT}/${s3.QPBX_BACKUP_S3_BUCKET}${query}`]).toString();
+const s3keys = (prefix) => [...s3curl(`?list-type=2&max-keys=1000&prefix=${encodeURIComponent(prefix)}`).matchAll(/<Key>([^<]*)<\/Key>/g)].map((m) => m[1]);
+const s3empty = (prefix) => {
+  for (let keys = s3keys(prefix); keys.length; keys = s3keys(prefix)) keys.forEach((k) => s3curl(`/${k.split("/").map(encodeURIComponent).join("/")}`, "DELETE"));
+};
 
 execFileSync("ssh", [...sshArgs, `debian@${backup}`, "cat > /tmp/qpbx-smtp-sink.py"], { input: readFileSync(new URL("../tools/smtp_sink.py", import.meta.url)) });
 try { rx("pkill -f qpbx-smtp-sink.py"); } catch { /* none running */ }
@@ -77,28 +91,54 @@ try {
 
   await step(page, "backups");
   check("backups: the form, a password and the tick", (await page.$("#backup-form")) !== null && (await text(page, "#backup-password"))?.length >= 30);
-  await page.select('#backup-form select[name="backup[type]"]', "sftp");
-  await page.waitForSelector("#backup-ssh-key");
-  const key = await text(page, "#backup-ssh-key");
-  check("backups: SFTP shows the server's SSH key", /^ssh-ed25519 \S+ qpbx-backup@/.test(key ?? ""), key);
-  await page.$eval('#backup-form input[name="backup[sftp_host]"]', (e, v) => { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); }, backup);
-  await sleep(500);
-  check("backups: no tick, no button", await page.$eval("#backup-form button[type=submit], #backup-form button", (b) => b.disabled));
-  await page.click('#backup-form input[name="backup[stored]"][type=checkbox]');
-  await sleep(500);
-  await shot(page, `${out}/backups-form.png`, desktop, "light", true);
-  await shot(page, `${out}/backups-phone.png`, { width: 390, height: 844 }, "dark", true);
-  await page.click("#backup-form button");
-  const refused = await waitFor(page, "#backups-failed", 60000);
-  check("backups: refused while the key is not authorized, and says what to do", refused && (await text(page, "#backups-failed")).includes("authorized keys"), await text(page, "#backups-failed"));
-  await shot(page, `${out}/backups-refused.png`, desktop, "light", true);
-
-  rx(`echo '${key}' | sudo tee -a /etc/ssh/qpbx-backup.authorized_keys >/dev/null`);
-  const password = await text(page, "#backup-password");
-  if (!(await page.$eval('#backup-form input[name="backup[stored]"][type=checkbox]', (e) => e.checked))) {
+  if (viaS3) {
+    const [host, port] = s3.QPBX_BACKUP_S3_ENDPOINT.split(":");
+    await page.select('#backup-form select[name="backup[type]"]', "s3");
+    const fill = (name, v) => page.$eval(`#backup-form [name="backup[${name}]"]`, (e, v) => { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); }, v);
+    for (const [k, v] of [["s3_endpoint", host], ["s3_port", port], ["s3_bucket", s3.QPBX_BACKUP_S3_BUCKET], ["s3_region", s3.QPBX_BACKUP_S3_REGION],
+      ["s3_access_key", s3.QPBX_BACKUP_S3_ACCESS_KEY], ["s3_secret_key", s3.QPBX_BACKUP_S3_SECRET_KEY], ["s3_ca_pem", readFileSync(`${lab}/lab-ca/ca.pem`, "utf8")]]) await fill(k, v);
+    await page.select('#backup-form select[name="backup[s3_uri_style]"]', "path");
+    await sleep(500);
+    check("backups: no tick, no button", await page.$eval("#backup-form button", (b) => b.disabled));
     await page.click('#backup-form input[name="backup[stored]"][type=checkbox]');
     await sleep(500);
+    await shot(page, `${out}/backups-s3-form.png`, desktop, "light", true);
+    const used = s3keys(`${domain}/`).length > 0;
+    if (used) {
+      await page.click("#backup-form button");
+      const refused = await waitFor(page, "#backups-failed", 240000);
+      check("backups: refused while the folder holds another installation's backups, and says so", refused && (await text(page, "#backups-failed")).includes("already holds backups"), await text(page, "#backups-failed"));
+      await shot(page, `${out}/backups-s3-refused.png`, desktop, "light", true);
+      s3empty(`${domain}/`);
+      if (!(await page.$eval('#backup-form input[name="backup[stored]"][type=checkbox]', (e) => e.checked))) {
+        await page.click('#backup-form input[name="backup[stored]"][type=checkbox]');
+        await sleep(500);
+      }
+    }
+  } else {
+    await page.select('#backup-form select[name="backup[type]"]', "sftp");
+    await page.waitForSelector("#backup-ssh-key");
+    const key = await text(page, "#backup-ssh-key");
+    check("backups: SFTP shows the server's SSH key", /^ssh-ed25519 \S+ qpbx-backup@/.test(key ?? ""), key);
+    await page.$eval('#backup-form input[name="backup[sftp_host]"]', (e, v) => { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); }, backup);
+    await sleep(500);
+    check("backups: no tick, no button", await page.$eval("#backup-form button[type=submit], #backup-form button", (b) => b.disabled));
+    await page.click('#backup-form input[name="backup[stored]"][type=checkbox]');
+    await sleep(500);
+    await shot(page, `${out}/backups-form.png`, desktop, "light", true);
+    await shot(page, `${out}/backups-phone.png`, { width: 390, height: 844 }, "dark", true);
+    await page.click("#backup-form button");
+    const refused = await waitFor(page, "#backups-failed", 60000);
+    check("backups: refused while the key is not authorized, and says what to do", refused && (await text(page, "#backups-failed")).includes("authorized keys"), await text(page, "#backups-failed"));
+    await shot(page, `${out}/backups-refused.png`, desktop, "light", true);
+
+    rx(`echo '${key}' | sudo tee -a /etc/ssh/qpbx-backup.authorized_keys >/dev/null`);
+    if (!(await page.$eval('#backup-form input[name="backup[stored]"][type=checkbox]', (e) => e.checked))) {
+      await page.click('#backup-form input[name="backup[stored]"][type=checkbox]');
+      await sleep(500);
+    }
   }
+  const password = await text(page, "#backup-password");
   await page.click("#backup-form button");
   check("backups: applying shows while the server works", await waitFor(page, "#backups-applying", 15000));
   const on = await waitFor(page, "#backups-on", 240000);
@@ -107,6 +147,11 @@ try {
   const status = ssh("sudo cat /var/lib/qpbx/backup-status/db.json /var/lib/qpbx/backup-status/files.json");
   check("backups: the first database and files backups succeeded", (status.match(/"ok": true/g) ?? []).length === 2, status);
   check("backups: the password kept is the one shown", ssh("sudo cat /etc/qpbx-backup/restic-password").trim() === password);
+  if (viaS3) {
+    const sets = s3keys(`${domain}/pgbackrest/backup/qpbx/`).filter((k) => k.endsWith("/backup.manifest"));
+    const snaps = s3keys(`${domain}/restic/snapshots/`);
+    check("backups: the database and files backups are in the bucket", sets.length > 0 && snaps.length > 0, `${sets.length} database, ${snaps.length} files`);
+  }
 
   await step(page, "updates");
   await step(page, "security");

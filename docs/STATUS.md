@@ -2168,6 +2168,14 @@ Kamailio gets its real config.
   (`QPBX.Web.Health.TenantCertificate`); a refusal (`failed`) waits an hour, so a missing record
   no longer spends Let's Encrypt's 5 failed validations an hour per name. Test:
   `scripts/test/acme_tenants_test.py`.
+- Backups to S3 from the welcome page (2026-12-18, #89's last check): `welcome.mjs` with
+  `QPBX_WELCOME_BACKUP=s3`, 18/18 on a template clone repaired with a bundle of main, against the
+  lab's S3 store. Found on the way: a folder already holding another installation's backups (a
+  server installed again under the same domain) failed with restic's raw "repository master key
+  and config already initialized"; `qpbx-backup-config` now refuses it in words (restic's wrong
+  password, pgBackRest's other database) and points at another target or `install.sh --restore`.
+  Test: `scripts/test/backup_config_test.py`. #89 closed; #90 waits for the real AWS, Google
+  and Azure key services.
 - Code scanning (2026-12-18): CodeQL's 15 open alerts were all in lab tools but one. The four
   lab TLS tools now require TLS 1.2 or newer; the rest dismissed with their reasons (SIP digest is
   MD5 by protocol, lab checks against the lab's own certificate, the backup tool's 0600 root-only
@@ -2184,7 +2192,7 @@ Kamailio gets its real config.
   release's notes (`packaging/release/changelog.sh`); the release job refuses a tag without one. pre.83 and pre.84 got their sections.
   Old releases pre.77 to pre.82 deleted from GitHub (servers keep the previous release locally
   for a rollback).
-- Released in v0.1.0-pre.84 (2026-12-18); #89 and #90 stay open for the real AWS, Google and Azure key services and the terms' review:
+- Released in v0.1.0-pre.84 (2026-12-18); #89 closed after the S3 check (below); #90 stays open for the real AWS, Google and Azure key services:
   - Installer (#89): asks the domain, the first admin's email and where the master key is kept;
     the SSH addresses from the session (asked only when unseen); the rest defaults, still given
     with `--answers`; `--restore` unchanged. Checked in a Debian 13 container up to the DNS check.

@@ -259,10 +259,22 @@ def apply(s):
         fail("the secrets file has no pgbackrest_cipher")
     if s.get("archive"):
         archiving(s)
-    run("runuser", "-u", "postgres", "--", "pgbackrest", "--stanza=qpbx", "stanza-create")
+    used = (f"the folder {s['name']} already holds backups of another database or password (another "
+            "server's, or this one's before a reinstall): use another target, or rebuild from them with "
+            "install.sh --restore")
+    stanza = run("runuser", "-u", "postgres", "--", "pgbackrest", "--stanza=qpbx", "stanza-create", check=False)
+    if stanza.returncode != 0:
+        if "do not match the database" in stanza.stdout + stanza.stderr:
+            fail(used)
+        raise subprocess.CalledProcessError(stanza.returncode, stanza.args, stanza.stdout, stanza.stderr)
     env = dict(os.environ, **dict(line.split("=", 1) for line in restic_env(s).splitlines() if "=" in line))
-    if subprocess.run(["restic", "cat", "config"], env=env, capture_output=True, text=True).returncode != 0:
+    repo = subprocess.run(["restic", "cat", "config"], env=env, capture_output=True, text=True)
+    if repo.returncode == 12:  # restic: wrong password
+        fail(used)
+    if repo.returncode == 10:  # restic: no repository yet
         subprocess.run(["restic", "init"], env=env, check=True, capture_output=True, text=True)
+    elif repo.returncode != 0:
+        raise subprocess.CalledProcessError(repo.returncode, repo.args, repo.stdout, repo.stderr)
     units(s)
     status = s["data_dir"] + "/backup-status"
     for kind in ("db", "files"):

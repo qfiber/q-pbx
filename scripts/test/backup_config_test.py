@@ -102,6 +102,44 @@ class Portal(unittest.TestCase):
         self.assertEqual(self.outcome(lambda: "on")[0]["ok"], True)
 
 
+class UsedFolder(unittest.TestCase):
+    """A target folder holding another database's or password's backups is refused in words."""
+
+    def apply(self, stanza_rc=0, stanza_out="", restic_rc=10):
+        calls = []
+
+        def fake(cmd, **_):
+            calls.append(cmd[0] if cmd[0] != "runuser" else "pgbackrest")
+            rc, out = (stanza_rc, stanza_out) if cmd[0] == "runuser" else (restic_rc, "")
+            return subprocess.CompletedProcess(cmd, 0 if cmd[1:2] == ["init"] else rc, out, "")
+        with mock.patch.object(bc, "write", lambda s: None), mock.patch.object(bc, "cipher", lambda s: "c" * 40), \
+                mock.patch.object(bc, "units", lambda s: None), mock.patch.object(bc, "put", lambda *a, **k: None), \
+                mock.patch.object(bc.subprocess, "run", fake), mock.patch.object(bc.os.path, "exists", lambda p: True):
+            bc.apply(changed())
+        return calls
+
+    def test_new_folder_is_created(self):
+        self.assertEqual(self.apply(), ["pgbackrest", "restic", "restic"])
+
+    def test_restic_with_another_password(self):
+        with self.assertRaisesRegex(bc.Refused, "already holds backups"):
+            self.apply(restic_rc=12)
+
+    def test_pgbackrest_of_another_database(self):
+        with self.assertRaisesRegex(bc.Refused, "already holds backups"):
+            self.apply(stanza_rc=28, stanza_out="ERROR: [028]: backup and archive info files exist but do not match the database")
+
+    def test_other_failures_keep_the_tool_message(self):
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.apply(restic_rc=1)
+
+    def test_message_fits_the_portal(self):
+        try:
+            self.apply(restic_rc=12)
+        except bc.Refused as e:
+            self.assertLessEqual(len(str(e)), 300)
+
+
 class Files(unittest.TestCase):
     def test_pgbackrest_single_server(self):
         conf = bc.pgbackrest_conf(S3, "cipher")

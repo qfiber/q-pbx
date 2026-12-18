@@ -22,6 +22,9 @@ wait under Unreleased until the next release takes them.
 - The install guide: the installer no longer prints a new setup link when run again (the command
   that does is named), and a section for the common problems after a fresh install.
 
+- Turning backups on with a folder that already holds another server's backups (or this server's
+  from before it was installed again) now says so and what to do, instead of a raw restic error.
+
 ## [v0.1.0-pre.84] - 2026-12-18
 
 ### Added
