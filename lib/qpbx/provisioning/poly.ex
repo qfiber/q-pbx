@@ -26,8 +26,7 @@ defmodule QPBX.Provisioning.Poly do
     * fetching: `device.prov.*` (each with its `.set`, and `device.set`): HTTPS from here with the
       phone's own password (the phone reboots once to take them), checking once a day
       (`prov.polling.*`), the directory again on a check-sync
-    * language: `lcl.ml.lang` English_United_States for an English company (Arabic's exact value
-      is not known)
+    * the phone's language is left as it is (Q-PBX sets up calling, not the screen)
 
   shortcut: Edge B phones take another format (OBi parameters, a master file per model); they are
   not served yet. shortcut: whether the phones trust the portal's certificate authority is not
@@ -87,7 +86,7 @@ defmodule QPBX.Provisioning.Poly do
     attrs =
       account(s) ++
         keys(s.keys, key_count(d.device.model)) ++
-        time(s.timezone) ++ language(s.locale) ++ fetching(s)
+        time(s.timezone) ++ fetching(s)
 
     [
       ~s(<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<polycomConfig\n),
@@ -194,9 +193,6 @@ defmodule QPBX.Provisioning.Poly do
       {p <> "dayOfWeek.lastInMonth", if(week == 5, do: "1", else: "0")},
       {p <> "time", hour}
     ]
-
-  defp language("en"), do: [{"lcl.ml.lang", "English_United_States"}]
-  defp language(_), do: []
 
   defp fetching(s),
     do: [

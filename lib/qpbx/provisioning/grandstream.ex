@@ -13,12 +13,12 @@ defmodule QPBX.Provisioning.Grandstream do
   name them; an adapter's ports their own, see `QPBX.Provisioning.Ht8xx`): the SIP server stays the tenant's domain, which tells the edge the tenant. The export leaves passwords out: P34
   (SIP password) and P1361 (config server password) are Grandstream's long-standing numbers.
 
-  Keys, time and language were found by exporting the phone's configuration before and after
-  changing keys, the time zone and the language. Key n from 1 to 6 has its mode in P(1361+2n)
+  Keys and time were found by exporting the phone's configuration before and after changing
+  keys and the time zone. Key n from 1 to 6 has its mode in P(1361+2n)
   (31 Line, 1 BLF, -1 None), its account in P(1362+2n) (0 Account 1), its label in P(1463+2n)
   and its value in P(1464+2n); keys 7 to 16 have the same four in a row from P23800 (key 7:
   P23800 mode, P23801 account, P23802 label, P23803 value; key 8 from P23804). P64 is the time
-  zone as a POSIX rule; P1362 the language (`en`, `ar`).
+  zone as a POSIX rule. The phone's language is left as it is.
 
   The company phonebook (#50): P330 download (3 HTTPS), P331 its path (host/path; the phone adds
   `phonebook.xml`), P332 every how many minutes, P333 replace entries edited on the phone, P6713
@@ -57,7 +57,7 @@ defmodule QPBX.Provisioning.Grandstream do
   @doc false
   # An analog adapter: its ports' accounts, its time zone, fetching from here.
   def settings(%{device: %{kind: "ata"}} = d, base_url) do
-    # The adapter has no Arabic; its time zone list has a self-defined entry.
+    # Its time zone list has a self-defined entry.
     s = Settings.build(d, base_url)
     edges = if s.proxies, do: Tuple.to_list(s.proxies), else: []
 
@@ -92,7 +92,7 @@ defmodule QPBX.Provisioning.Grandstream do
       {"P32", Integer.to_string(div(s.register_seconds, 60))}
     ] ++
       proxies(s) ++
-      fetching(s) ++ phonebook(s) ++ time_and_language(s) ++ keys(s.keys)
+      fetching(s) ++ phonebook(s) ++ time(s) ++ keys(s.keys)
   end
 
   defp proxies(%{proxies: {first, second}, port: port}),
@@ -121,11 +121,8 @@ defmodule QPBX.Provisioning.Grandstream do
       {"P6714", s.fetch_password}
     ]
 
-  defp time_and_language(s) do
-    lang = if s.locale in ["en", "ar"], do: s.locale
-
-    for {p, v} <- [{"P64", s.timezone}, {"P1362", lang}], v, do: {p, v}
-  end
+  defp time(%{timezone: nil}), do: []
+  defp time(s), do: [{"P64", s.timezone}]
 
   # Keys Q-PBX manages: all sixteen set (a key cleared in the portal is cleared on the phone).
   defp keys(nil), do: []

@@ -13,9 +13,7 @@ defmodule QPBX.Provisioning.Phonebook do
   alias QPBX.Core
   alias QPBX.Core.{Numbers, Scope}
 
-  @groups %{"ar" => {"جهات الاتصال", "الخطوط الداخلية"}}
-
-  @doc "A tenant's phonebook in `format`, from its contacts, extensions, numbering and language."
+  @doc "A tenant's phonebook in `format`, from its contacts, extensions and numbering."
   @spec of_tenant(:grandstream | :yealink | :poly, map()) :: String.t()
   def of_tenant(format, t) do
     scope = %Scope{kind: :tenant, tenant_id: t.id}
@@ -24,19 +22,18 @@ defmodule QPBX.Provisioning.Phonebook do
       format,
       Core.list_contacts(scope),
       Core.list_extensions(scope),
-      Core.number_rule(scope),
-      t.locale
+      Core.number_rule(scope)
     )
   end
 
   @doc """
   The XML for a tenant's `contacts` and `extensions` in `format` (`:grandstream` or `:yealink`),
-  in `locale` (`rule`: its numbering).
+  (`rule`: its numbering).
   """
-  @spec xml(:grandstream | :yealink | :poly, [map()], [map()], map(), String.t() | nil) ::
+  @spec xml(:grandstream | :yealink | :poly, [map()], [map()], map()) ::
           String.t()
-  def xml(format, contacts, extensions, rule, locale) do
-    {book, internal} = Map.get(@groups, locale, {"Contacts", "Extensions"})
+  def xml(format, contacts, extensions, rule) do
+    {book, internal} = {"Contacts", "Extensions"}
 
     entries =
       for(

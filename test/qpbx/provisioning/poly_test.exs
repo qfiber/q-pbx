@@ -109,7 +109,6 @@ defmodule QPBX.Provisioning.PolyTest do
              "device.prov.serverName" => "https://portal.example.test/prov",
              "device.prov.password.set" => "1",
              "prov.polling.period" => "86400",
-             "lcl.ml.lang" => "English_United_States",
              # London: UTC, summer time from the last Sunday of March at 1 to the last of October at 2.
              "tcpIpApp.sntp.gmtOffset" => "0",
              "tcpIpApp.sntp.daylightSavings.enable" => "1",

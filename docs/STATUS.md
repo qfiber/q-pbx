@@ -2061,7 +2061,7 @@ Kamailio gets its real config.
   W60B and W70B DECT bases (told from Alcatel's file of the same name by the User-Agent): the
   account over TLS with SRTP, a cell's edges, voicemail, keys up to each model's count, the
   company phonebook as Yealink's remote phonebook (`/prov/pb/<mac>/yealink.xml`), time zone and
-  summer time, language, a daily check. A DECT base's handsets are desk phones sharing its MAC,
+  summer time, a daily check. A DECT base's handsets are desk phones sharing its MAC,
   each with its handset number (a device's `port`, now also for them; the portal asks for it),
   account N being handset N's. The guide `docs/PHONES.md` (option 66, Yealink RPS). Settings
   from Yealink's administrator guides; not checked on a phone (none here). A fetch without a
@@ -2071,19 +2071,23 @@ Kamailio gets its real config.
   (told apart by the User-Agent) in Fanvil's text format, through the writer now shared with the
   Alcatel SP2503G (`Provisioning.VoipText`; Alcatel's file the same byte for byte): the account
   over TLS 1.2 with SRTP, keep-alive, a cell's edges, voicemail, keys up to each model's count,
-  time zone and summer time, a daily check. Not yet: the phonebook and Arabic (their names in
-  this format are unknown), the V66 and V67 (another layout). Names from the Fanvil templates of
+  time zone and summer time, a daily check. Not yet: the phonebook (its names in this format
+  are unknown), the V66 and V67 (another layout). Names from the Fanvil templates of
   NethVoice, Wazo and FusionPBX (Fanvil's documents were offline); not checked on a phone. The
   guide `docs/PHONES.md` covers FDPS. Lab: `phone-brands.py` (was `yealink.py`) 16/16.
 
 - Poly provisioning (#84, 2026-12-18): VVX (UC Software 5 and 6) and Edge E phones get the master
   `<mac>.cfg` naming `<mac>-qpbx.cfg` (their settings: the account over TLS with SRTP, a cell's
   edges as servers 1 and 2, voicemail, keys by line key category up to each model's count, time
-  zone and summer time, English, fetching here with the phone's own password, a daily check) and
+  zone and summer time, fetching here with the phone's own password, a daily check) and
   `<mac>-directory.xml` (the company phonebook). A brand's file is now told which name was asked
   for (`Brand.config/3`); a name only one brand asks for is served whatever the User-Agent. Not
-  yet: Edge B (another format), Arabic; unknown whether the phones trust the portal's
+  yet: Edge B (another format); unknown whether the phones trust the portal's
   certificate. Settings from Poly's guides; not checked on a phone. Lab: `phone-brands.py` 21/21.
+
+- Phones' language no longer set (2026-12-18, the owner's call: Q-PBX sets up calling, not the
+  screen): Grandstream's P1362, Yealink's `lang.*`, Fanvil's `Language` and Poly's `lcl.ml.lang`
+  are gone, and the phonebook's group names are English only.
 
 ## Next
 

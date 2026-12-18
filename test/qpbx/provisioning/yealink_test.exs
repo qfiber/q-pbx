@@ -74,7 +74,6 @@ defmodule QPBX.Provisioning.YealinkTest do
              "remote_phonebook.data.1.url" =>
                "https://portal.example.test/prov/pb/805ec0123456/yealink.xml",
              "features.remote_phonebook.flash_time" => "3600",
-             "lang.gui" => "English",
              "local_time.time_zone" => "+2",
              "local_time.summer_time" => "1",
              "local_time.dst_time_type" => "1",

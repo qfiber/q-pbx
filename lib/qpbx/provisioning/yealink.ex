@@ -12,7 +12,8 @@ defmodule QPBX.Provisioning.Yealink do
   `local_time.summer_time` 1 by the rule given, `dst_time_type` 1 by week, `start_time`
   `month/week/day/hour:00` with week 5 the last and day 1 Monday to 7 Sunday;
   `static.auto_provision.*` where it fetches, with the phone's own password, once a day as well.
-  The company phonebook is Yealink's remote phonebook (`<YealinkIPPhoneDirectory>`,
+  The phone's language is left as it is (Q-PBX sets up calling, not the screen). The company
+  phonebook is Yealink's remote phonebook (`<YealinkIPPhoneDirectory>`,
   `QPBX.Provisioning.Phonebook`), refreshed every hour (the shortest the phone takes) and used
   for the names of callers.
 
@@ -147,7 +148,7 @@ defmodule QPBX.Provisioning.Yealink do
     end)
   end
 
-  # Fetching, the phonebook, time and language: the same for every account of the device.
+  # Fetching, the phonebook and time: the same for every account of the device.
   defp common(s) do
     [
       {"static.auto_provision.server.url", s.prov_url <> "/"},
@@ -156,21 +157,13 @@ defmodule QPBX.Provisioning.Yealink do
       {"static.auto_provision.repeat.enable", "1"},
       {"static.auto_provision.repeat.minutes", "1440"},
       {"remote_phonebook.data.1.url", s.phonebook_url <> "/yealink.xml"},
-      {"remote_phonebook.data.1.name", phonebook_name(s.locale)},
+      {"remote_phonebook.data.1.name", "Phonebook"},
       {"remote_phonebook.data.1.username", s.fetch_user},
       {"remote_phonebook.data.1.password", s.fetch_password || ""},
       {"features.remote_phonebook.enable", "1"},
       {"features.remote_phonebook.flash_time", "3600"}
-    ] ++ time(s.timezone) ++ language(s.locale)
+    ] ++ time(s.timezone)
   end
-
-  defp phonebook_name("ar"), do: "دليل الهاتف"
-  defp phonebook_name(_), do: "Phonebook"
-
-  # The phone's web page has no Hebrew; its screen has Arabic and Hebrew (U and W models).
-  defp language("ar"), do: [{"lang.gui", "Arabic"}, {"lang.wui", "Arabic"}]
-  defp language("en"), do: [{"lang.gui", "English"}, {"lang.wui", "English"}]
-  defp language(_), do: []
 
   @doc false
   # The organization's time zone and summer time, by the rule (not the phone's own zone list).

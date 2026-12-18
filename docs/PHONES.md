@@ -1,8 +1,8 @@
 # Phones that set themselves up
 
 For company admins and whoever installs the phones. A desk phone added with its MAC fetches its
-settings from Q-PBX over HTTPS: its account, voicemail, keys, the company phonebook, time zone and
-language. Change something in the portal and the phone takes it at its next fetch, or at once with
+settings from Q-PBX over HTTPS: its account, voicemail, keys, the company phonebook and time zone. The
+phone's language is left as it is. Change something in the portal and the phone takes it at its next fetch, or at once with
 "Provision now" on the device.
 
 ## How it works
@@ -52,7 +52,7 @@ registering every 2 minutes; a cell's two edges as outbound proxy and backup; th
 and message light; its keys, as many as the model has (a T31 2, a T33 12, a T42U 15, the others
 16), each a line, a busy lamp on an extension with its label, or nothing; the company phonebook
 as its remote phonebook, refreshed every hour and used for callers' names; the time zone and
-summer time; English or Arabic. It checks for new settings once a day as well.
+summer time. It checks for new settings once a day as well.
 
 **DECT bases:** add one device per handset, all with the base's MAC, each with its handset
 number (1 to 10; a W60B has 8). Handset N gets account N: calls to that extension ring it and its
@@ -80,10 +80,9 @@ take an `https://` address there is not confirmed yet.
 registering every 2 minutes, keep-alive every 20 seconds; a cell's two edges as proxy and backup;
 the voicemail code; its keys, as many as the model has (an X1S or X3SG 2, an X3U or X303 3, an X301
 none, a V61 12, the others 16), each a line, a busy lamp on an extension with its label, or
-nothing; the time zone and summer time; English. It checks for new settings once a day.
+nothing; the time zone and summer time. It checks for new settings once a day.
 
-Not yet: the company phonebook and Arabic on Fanvil phones (the names their settings take are not
-known yet), and the V66 and V67, which lay out their settings differently. The settings come from
+Not yet: the company phonebook on Fanvil phones (the names its settings take are not known yet), and the V66 and V67, which lay out their settings differently. The settings come from
 Fanvil templates in other open-source PBXs and have not been checked on a real Fanvil.
 
 ## Poly
@@ -104,12 +103,12 @@ registering every 2 minutes, keep-alive every 20 seconds; a cell's two edges as 
 second server; the voicemail code and message light; its keys, as many as the model has (a VVX
 150 or 201 2, a 250 4, a 301, 311 or 350 6, a 4xx or 501 12, an Edge E100 8, the others 16), each a
 line, a busy lamp on an extension with its label, or nothing (changing keys reboots the phone);
-the company phonebook as its contact directory; the time zone and summer time; English. It checks
+the company phonebook as its contact directory; the time zone and summer time. It checks
 for new settings once a day.
 
 The phone takes its provisioning password from its first settings and reboots once to use it.
 Not yet known: whether Poly phones trust the certificate of the portal (a Let's Encrypt one may
-need a newer firmware), and Arabic. The settings come from Poly's administrator guides and have
+need a newer firmware). The settings come from Poly's administrator guides and have
 not been checked on a real Poly.
 
 ## Alcatel

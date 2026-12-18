@@ -183,7 +183,9 @@ defmodule QPBX.ProvisioningTest do
     assert xml =~ "<P1365>-1</P1365>" and xml =~ "<P1363>31</P1363>"
   end
 
-  test "the organization's time zone as a POSIX rule; its language", %{dev: dev} do
+  test "the organization's time zone as a POSIX rule; the phone's language left alone", %{
+    dev: dev
+  } do
     t = QPBX.Repo.get!(QPBX.Core.Tenant, dev.tenant_id)
     Repo.update!(Ecto.Changeset.change(t, timezone: "Europe/London", locale: "ar"))
     {:ok, xml} = Provisioning.fetch(req(%{}))
@@ -191,7 +193,7 @@ defmodule QPBX.ProvisioningTest do
     if File.exists?("/usr/share/zoneinfo/Europe/London"),
       do: assert(xml =~ "<P64>GMT0BST,M3.5.0/01:00:00,M10.5.0/02:00:00</P64>")
 
-    assert xml =~ "<P1362>ar</P1362>"
+    refute xml =~ "<P1362>"
   end
 
   test "an Alcatel SP2503G's file: the account over TLS 1.2 with SRTP, fetching here, the time zone, keys",

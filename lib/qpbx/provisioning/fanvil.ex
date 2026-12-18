@@ -12,8 +12,8 @@ defmodule QPBX.Provisioning.Fanvil do
   proxy and backup proxy; `*97` for voicemail; the SIP password in clear (`SIP Pswd Encryption`
   0, as the templates write it: the file only goes out over HTTPS to the phone itself). Fetching:
   `Download Server IP` the whole address (as on the Alcatel), HTTPS (`Download Protocol` 5), its
-  own password, once a day (`Download Mode` 2, `Download Interval` 24 hours). Language: English
-  (`Language` 0) only: the code for Arabic is not known. Keys as on the Alcatel, as many as the
+  own password, once a day (`Download Mode` 2, `Download Interval` 24 hours). The phone's
+  language is left as it is (Q-PBX sets up calling, not the screen). Keys as on the Alcatel, as many as the
   model has (`key_count/1`).
 
   shortcut: no company phonebook; the text format's names for it are not known (the templates
@@ -46,8 +46,7 @@ defmodule QPBX.Provisioning.Fanvil do
     s = Settings.build(d, base_url)
 
     VoipText.file([
-      {"GLOBAL CONFIG MODULE",
-       [{"SIP Pswd Encryption", "0"}] ++ language(s.locale) ++ VoipText.time(s.timezone)},
+      {"GLOBAL CONFIG MODULE", [{"SIP Pswd Encryption", "0"} | VoipText.time(s.timezone)]},
       {"SIP CONFIG MODULE", "SIP Line List", account(s)},
       {"PHONE CONFIG MODULE", "Function Key", VoipText.keys(s.keys, key_count(d.device.model))},
       {"AUTOUPDATE CONFIG MODULE", fetching(s)}
@@ -57,9 +56,6 @@ defmodule QPBX.Provisioning.Fanvil do
   @doc "How many function keys a model has that Q-PBX manages (at most 16; 16 for a model it does not know)."
   @spec key_count(String.t() | nil) :: non_neg_integer()
   def key_count(model), do: Settings.key_count(model, @keys)
-
-  defp language("en"), do: [{"Language", "0"}]
-  defp language(_), do: []
 
   defp account(s) do
     {proxy, backup} = s.proxies || {s.domain, ""}

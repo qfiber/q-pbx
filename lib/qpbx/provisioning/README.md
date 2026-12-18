@@ -42,7 +42,7 @@ the new SIP password. Zero touch: DHCP option 66 on the office router set to
   extension with a `<Telephone>` per number, no groups) (same rate limits; 401 with a challenge).
   `Phonebook` writes Grandstream's XML phonebook (`<AddressBook>`): the contacts (group 1, with
   their company and numbers the national way), then the extensions (group 2); the group names
-  in English or Arabic after the company's language. A Grandstream phone's config (not an
+  "Contacts" and "Extensions". A Grandstream phone's config (not an
   adapter's) sets P330 3 (HTTPS), P331 the path (host/path; the phone adds `phonebook.xml`),
   P332 30 minutes, P333 1 (entries edited on the phone are replaced), P6713 and P6714 its user
   and password: numbers from FreePBX's Grandstream endpoint templates (GRP2612 to GRP2670), not
@@ -61,7 +61,7 @@ a name only one brand asks for is that brand's whatever the User-Agent), `conten
 `config/3` starts from `QPBX.Provisioning.Settings.build/2`, the
 values every brand writes (account, TLS port, registration time, a cell's edges, voicemail code,
 keys as `{:blf, ext, label}` / `:line` / `:none` or nil when unmanaged, POSIX time zone,
-language, fetch user and password, config and phonebook URLs), and only writes them in its
+fetch user and password, config and phonebook URLs), and only writes them in its
 format; a model's key count from a table of names (`Settings.key_count/2`). To add a brand: the module, its entry in `@brands` in `provisioning.ex`, a test with a
 sample device's file. Grandstream's and Alcatel's files were the same byte for byte before and
 after the move to `Settings`.
@@ -83,11 +83,11 @@ them only after a reboot). `sip_proxy/0`: a cell's SIP proxy name (`QPBX_SIP_PRO
 domain>`), shown with a new device's password for phones set up by hand; nil on a single
 server. P-values checked against a GRP2612G's exported configuration (firmware 1.0.9.78);
 the module lists them. The organization's time zone as a POSIX rule (P64, `PosixTz` from the
-system tzdata, written the way the phone writes its own), the organization's language (P1362,
-`en` or `ar`). Keys (`Core.DeviceKey`, positions 1 to 16): a device whose keys were never set
+system tzdata, written the way the phone writes its own). No brand sets the phone's language: Q-PBX
+sets up calling, not the screen. Keys (`Core.DeviceKey`, positions 1 to 16): a device whose keys were never set
 keeps the phone's own; once set, all sixteen are written (BLF on an extension with its label,
 key 1 the line, the rest none), so a key cleared in the portal is cleared on the phone. Found by
-exporting a GRP2612G's configuration before and after changing keys, time and language.
+exporting a GRP2612G's configuration before and after changing keys and time.
 
 An analog adapter (kind `ata`; `Ht8xx`, HT801 and HT802) gets one config for its ports: each
 port with a device is its account (login, kept password, the organization's domain over TLS
@@ -97,7 +97,7 @@ tone, a fixed low jitter buffer, no silence suppression); a port without a devic
 off (an account left from an earlier provider stops registering). The adapter sends its fetch
 password unasked (P20713): it otherwise answers only a challenge, and none comes in the
 first-fetch window, which would then stay open. The time zone is P64
-`customize` with the POSIX rule in P246 (no Arabic on the adapter, so no language). P-values
+`customize` with the POSIX rule in P246. P-values
 read from an HT802's own settings pages (firmware 1.0.43.11), each field's name next to its
 label, port 2's by the same label as port 1's.
 
@@ -124,8 +124,7 @@ and the voicemail code; a cell's edges as outbound proxy 1 and 2 (otherwise none
 does not know 16, Q-PBX's most); `static.auto_provision.server.*` with the phone's own password
 and a daily check; the remote phonebook (refresh 3600 s, the shortest it takes; names of callers
 from it); `local_time.time_zone` (`+2`, `+5:30`) with summer time by week from the POSIX rule
-(`PosixTz.parts/1`; Yealink's days run 1 Monday to 7 Sunday); `lang.gui` and `lang.wui` English or
-Arabic (no Hebrew on the web page). A DECT base: its handsets are devices of kind `desk_phone`
+(`PosixTz.parts/1`; Yealink's days run 1 Monday to 7 Sunday). A DECT base: its handsets are devices of kind `desk_phone`
 sharing the base's MAC, each with its handset number (`port`, 1 to 10); account N and
 `handset.N.incoming_lines`, `dial_out_lines`, `dial_out_default_line` are handset N's, an account
 without a handset `enable = 0`; no keys. Names and values from Yealink's administrator guides
@@ -138,11 +137,11 @@ TLS 1.2 with SRTP as on the Alcatel, plus keep-alive (`SIP1 NAT UDPUpdate` 2, `S
 TTL` 20); the SIP password in clear (`SIP Pswd Encryption` 0, as Fanvil templates write it);
 fetching from `Download Server IP` (the whole address) over HTTPS (`Download Protocol` 5) once a
 day (`Download Mode` 2, `Download Interval` 24 hours) with its own password, no common file
-(`Download CommonConf` 0); `Language` 0 (English) for an English company; keys as many as the
+(`Download CommonConf` 0); keys as many as the
 model has (`Fanvil.key_count/1`: X1S and X3SG 2, X3U and X303 3, X301 none, V61 12, the rest 16).
 Names from the Fanvil templates of NethVoice (Tancredi), Wazo (provd) and FusionPBX (Fanvil's own
-documents were offline), not checked on a phone. Not written: the company phonebook and Arabic
-(their names in this format are not known); the V66 and V67 use another layout and get this file
+documents were offline), not checked on a phone. Not written: the company phonebook (its names in this
+format are not known); the V66 and V67 use another layout and get this file
 unchecked.
 
 A Poly (`Poly`, #84: VVX on UC Software 5 and 6, Edge E on PVOS; User-Agent `FileTransport
@@ -158,13 +157,13 @@ callback mode contact, the voicemail code); keys by `lineKey.reassignment.enable
 `unassigned`), as many as the model has (`Poly.key_count/1`: VVX 150 and 201 2, 250 4, 301, 311
 and 350 6, 4xx and 501 12, Edge E100 8, the rest 16); `tcpIpApp.sntp.gmtOffset` in seconds with
 summer time by week (`date` 1, 8, 15, 22 or `dayOfWeek.lastInMonth`, `dayOfWeek` 1 Sunday);
-`lcl.ml.lang` English_United_States for an English company; `device.prov.*` (each with `.set`,
+`device.prov.*` (each with `.set`,
 and `device.set`) fetching from here over HTTPS with its own password, `prov.polling.*` daily,
 the directory on a check-sync. `<mac>-directory.xml` is the company phonebook in Poly's contact
 directory format (`Phonebook`: an `<item>` per number with `<fn>` and `<ct>`), with the fetch
 password and the first-fetch window as the config. Names from Poly's UC Software 5.4.1
 administrator and 2019 provisioning guides, the Edge E PVOS 8.5 guide and Wazo's UC Software 6.4
 templates; not checked on a phone. Not served: Edge B (another format); unknown: whether the
-phones trust the portal's certificate authority, Arabic's language value.
+phones trust the portal's certificate authority.
 
 **Events:** none yet.

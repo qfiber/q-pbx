@@ -62,7 +62,6 @@ defmodule QPBX.Provisioning.FanvilTest do
 
     assert %{
              "SIP Pswd Encryption" => "0",
-             "Language" => "0",
              "SIP1 Phone Number" => "101",
              "SIP1 Display Name" => "Front desk",
              "SIP1 Register Port" => "5061",
