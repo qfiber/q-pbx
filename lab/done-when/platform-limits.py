@@ -30,7 +30,7 @@ CLEANUP = '''
 alias QPBX.Core
 a = {:system, "lab"}
 for t <- Core.list_tenants(), String.starts_with?(t.slug, "pl-"), do: QPBX.Telephony.delete_tenant(t, a)
-{:ok, _} = Core.update_platform_limits(%{fax_upload_mb: 20, audio_upload_mb: 5, csv_rows: 2000, backup_upload_mb: 200}, a)
+{:ok, _} = Core.update_platform_limits(%{fax_upload_mb: 20, audio_upload_mb: 5, csv_rows: 2000, backup_upload_mb: 200, provisioning_requests_per_minute: 30}, a)
 {:ok, _} = QPBX.Edge.update_settings(%{registration_min_seconds: 60, registration_max_seconds: 3600}, a)
 {:ok, _} = QPBX.Fax.update_mail_settings(%{message_mb: 10}, a)
 p = %Core.Scope{kind: :platform}
@@ -113,6 +113,24 @@ try:
     start = time.time()
     got.append(upload("/v1/extensions/import", rows.encode()))
     check("a CSV file of 5,000 rows is refused at 2,000, and checked once 10,000 is set", got == [400, 200], (got, f"{time.time() - start:.1f} s"))
+    # Phone files from one address: each a different unknown MAC (404), so only the address counts.
+    def fetches(n):
+        codes = []
+        for i in range(n):
+            req = urllib.request.Request(f"https://{S['host']}/prov/cfg{int(time.time()) % 4096:03x}{i:09x}.xml")
+            try:
+                codes.append(urllib.request.urlopen(req, context=lab.insecure_tls(), timeout=30).status)
+            except urllib.error.HTTPError as e:
+                codes.append(e.code)
+        return codes
+
+    limits("{:ok, _} = QPBX.Core.update_platform_limits(%{provisioning_requests_per_minute: 10}, a)")
+    got = fetches(12)
+    check("phone files from one address: 10 a minute, the 11th refused (429)",
+          got[:10] == [404] * 10 and got[10:] == [429, 429], got)
+    limits("{:ok, _} = QPBX.Core.update_platform_limits(%{provisioning_requests_per_minute: 40}, a)")
+    got = fetches(20)
+    check("…set to 40, the same address fetches again at once", 429 not in got, got)
 
     sizes = []
     for mb in (10, 1):

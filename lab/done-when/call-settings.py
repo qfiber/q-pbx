@@ -123,6 +123,16 @@ try:
     hang_up(r)
     check("…at most 60: heard whole, then connected", r["status"] == "200" and 35 <= took < 38, f"{r['status']} after {took:.1f} s")
 
+    # The carrier rings and never answers: how long the caller waits before the call gives up.
+    do(cmd="mode", name="carrier", mode="ring")
+    for ring in (10, 25):
+        settings(outside_ring_seconds=ring)
+        r, took = call("0521234567", wait=ring + 15)
+        hang_up(r)
+        check(f"an outside number not answering gives up after {ring} seconds",
+              r["status"] != "200" and ring - 1 <= took < ring + 4, f"{r['status']} after {took:.1f} s")
+    do(cmd="mode", name="carrier", mode="answer")
+
     settings(voicemail_max_seconds=10, voicemail_silence_seconds=30)
     first = message(16)
     check("a message is cut at the longest one, 10 seconds", first and 9 <= first[1] <= 11, first)

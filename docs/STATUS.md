@@ -2247,7 +2247,10 @@ Kamailio gets its real config.
     Settings instead of fixed values: how long an outside number rings (`outside_ring_seconds`,
     a company's call settings; emergency calls keep a minute) and how many phone settings files one
     address may fetch a minute (`provisioning_requests_per_minute`, the platform's limits; an office
-    past 30 phones was refused on a reboot). Module READMEs corrected where they had drifted.
+    past 30 phones was refused on a reboot); lab: `call-settings.py` 10/10 (a carrier that never
+    answers given up on after 10, then 25 seconds), `platform-limits.py` 12/12 (one address's
+    phone files refused after 10 a minute, then let through at 40); the splits on real calls in
+    CI's call suite. Module READMEs corrected where they had drifted.
     Splits along their own sections, no behaviour change: `Router.Outbound` (515 to 274 lines),
     `Call.Steps.Dial` and `Steps.Say` (497 to 275), `Release.Import` (429 to 384), the device
     form and the once-shown login into `DeviceProvisioningParts` (495 to under 430). Merged: one
