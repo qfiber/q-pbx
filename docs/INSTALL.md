@@ -41,18 +41,21 @@ Everything runs natively under systemd; there is no Docker on the server.
 - **Open ports** at your provider (Q-PBX manages the server's own firewall): TCP 80 and 443
   (portal and certificates), UDP and TCP 5060 and TCP 5061 (SIP), UDP 16384-32768 (audio), and
   SSH from your own address.
-- **An SMTP account** for outgoing email (account setup links, alerts, voicemail).
-- Only for the `wildcard` certificate mode (one certificate for every organization): a DNS provider that
+- **An SMTP account** for outgoing email (invitations, alerts, voicemail). It is set on the welcome
+  page after the install; the installer prints your own setup link, so it is not needed before.
+- Optional, for backups (also set on the welcome page): S3-compatible object storage (AWS S3,
+  Backblaze B2, Wasabi, Hetzner, your own MinIO or Garage; a bucket that exists) or an SFTP server.
+- Only for the `wildcard` certificate mode (one certificate for every organization; an answers
+  file option): a DNS provider that
   [acme.sh](https://github.com/acmesh-official/acme.sh/wiki/dnsapi) supports (Cloudflare, Route 53
   and many others), with an API token.
-- Optional, for backups: S3-compatible object storage (AWS S3, Backblaze B2, Wasabi, Hetzner,
-  your own MinIO or Garage; an empty bucket) or an SFTP server.
 
 ## 1. Install
 
-On the server, one command:
+On the server, install curl (a fresh Debian 13 has none), then run the installer:
 
 ```sh
+sudo apt install -y curl
 curl -fsSL https://github.com/qfiber/q-pbx/releases/latest/download/install.sh | sudo bash
 ```
 
@@ -154,8 +157,10 @@ On a running server, `sudo qpbx restore` puts its data back from its backups (fo
 
 Open the setup link the installer printed (valid for 48 hours), choose a password and set up
 two-factor authentication (an authenticator app). You are now a platform administrator at
-`https://portal.pbx.example.com/platform`. Lost the link? Run the installer again: it prints a
-new one.
+`https://portal.pbx.example.com/platform`. The first sign-in opens the welcome page: accept the
+license and terms, then set the country, outgoing email, backups, updates and sign-in protection
+(each step can be skipped and changed later). Link expired or lost? Get a new one on the server
+(see [Locked out](#locked-out)).
 
 ## 3. First steps in the portal
 
@@ -194,13 +199,58 @@ opens SSH to the whole internet: switch to SSH keys and turn password login off 
 **The administration pages answer "Not Found".** Once the firewall has an Allow entry with scope
 Admin pages, only those addresses reach them. The same command with `scope: "admin"` adds yours.
 
-**The portal refuses your sign-in.** Five failed sign-ins block your address for an hour, then
-for 24 hours if it happens again. For a forgotten password, get a new setup link on the server,
-as root (it lets its holder into your account, so keep it to yourself):
+**Forgotten password, or the setup link expired** (links last 48 hours, and a newer one cancels
+the older). Get a new setup link on the server, as root (it lets its holder choose your password,
+so keep it to yourself):
 
 ```sh
 qpbx eval 'QPBX.Release.setup_link("you@example.com")'
 ```
+
+**Lost the authenticator app.** Sign in with one of the recovery codes shown when you set it up,
+then set up the app again on My account. Without them, another platform admin can reset your
+two-factor (Platform admins). If you are the only one, as root:
+
+```sh
+qpbx eval 'QPBX.Release.reset_two_factor("you@example.com")'
+```
+
+The app, recovery codes and passkeys are removed; the next sign-in sets two-factor up again.
+
+**"Too many failed sign-ins".** Five failed sign-ins from one address block it for an hour, five
+more for 24 hours (Platform > Limits changes these); ten wrong two-factor codes refuse that step
+for 15 minutes. To lift a block at once, as root, with the blocked address:
+
+```sh
+qpbx eval 'QPBX.Release.unblock_sign_in("203.0.113.4")'
+```
+
+## Common problems
+
+**The installer stops.** It says why, and every detail is in `/etc/qpbx-install/install.log`.
+Fix the cause and run it again: it asks nothing it already knows. The usual causes: the DNS
+records do not point at the server yet (it lists which), or the machine is not a fresh Debian 13.
+
+**The browser warns about the certificate, or the portal does not open.** Let's Encrypt checks
+each name over port 80: TCP 80 and 443 must be open at your provider and the names must point at
+this server. Run the installer again once they do.
+
+**Phones do not register.** Check the provider's firewall lets UDP and TCP 5060, TCP 5061 and UDP
+16384-32768 in. Phones use `sip.pbx.example.com` with the device's login and password and the
+organization's SIP domain (`<organization>.pbx.example.com`); each organization needs its DNS
+record (or the wildcard). Too many wrong passwords ban the phone's address for a while: Security >
+SIP and fax email protection shows the bans and lifts them. A phone that registers but has no
+audio is almost always the audio ports (UDP 16384-32768) closed at the provider.
+
+**No email arrives** (invitations, alerts, voicemail). Set the mail server on the welcome page's
+Email step (or Administration > Settings) and send its test email; the page shows the server's
+answer if it fails.
+
+**The dashboard keeps opening the welcome page.** It does until someone presses Finish on its last
+step.
+
+**Where to look.** Platform > Server health shows the services, certificates, backups and disk;
+`sudo qpbx status` the version and the last upgrade; `journalctl -u qpbx` the app's log.
 
 ## Updating
 
@@ -220,8 +270,7 @@ the database). If anything fails, it puts the previous version back (and the dat
 was, if it changed), and the platform administrators get an alert. `sudo qpbx rollback` goes
 back to the version before the last upgrade by hand.
 
-**Automatic updates** (asked by the installer, changed in the portal under Administration >
-Settings > Updates): off, notify (an alert when a release is out), security releases only, or
+**Automatic updates** (the welcome page's Updates step, or Administration > Settings > Updates): off, notify (an alert when a release is out), security releases only, or
 every release, at a chosen hour. They run the same `qpbx upgrade` with its checks and rollback.
 
 With `QPBX_SERVICE_IP` set and a version before v0.1.0-pre.82, `qpbx upgrade` tests SIP on the

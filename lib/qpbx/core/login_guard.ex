@@ -100,6 +100,12 @@ defmodule QPBX.Core.LoginGuard do
     :ok
   end
 
+  @doc "Lifts the sign-in block of `ip` (an address, or an IPv6 /64 it is in) and forgets its failures."
+  def unblock(ip) do
+    {n, _} = Repo.delete_all(from(x in Failure, where: x.key == ^ip_key(ip)))
+    if n > 0, do: :ok, else: {:error, :not_found}
+  end
+
   @doc "`:ok`, or `{:blocked, until}` while the account's 2FA step is refused (too many wrong codes)."
   def totp_check(account) do
     case Repo.get(Failure, totp_key(account)) do

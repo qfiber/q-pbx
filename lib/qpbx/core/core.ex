@@ -746,6 +746,7 @@ defmodule QPBX.Core do
 
   defdelegate login_succeeded(ip, account \\ nil), to: QPBX.Core.LoginGuard, as: :success
   defdelegate login_totp_check(account), to: QPBX.Core.LoginGuard, as: :totp_check
+  defdelegate login_unblock(ip), to: QPBX.Core.LoginGuard, as: :unblock
 
   ## Audit log
 

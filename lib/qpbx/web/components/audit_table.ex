@@ -210,5 +210,6 @@ defmodule QPBX.Web.AuditTable do
   defp what("webhook.rotate_secret"), do: gettext("made a new secret for the webhook")
   defp what("webhook.resend"), do: gettext("sent a webhook delivery again to")
   defp what("webhook.delete"), do: gettext("removed the webhook")
+  defp what("login.unblocked"), do: gettext("lifted a sign-in block")
   defp what(action), do: action
 end

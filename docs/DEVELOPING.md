@@ -90,6 +90,7 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 | `scripts/test.sh` | Test suite in 4 partitions side by side, each with its own database (about 40 s; `mix precommit` uses it); `mix test` runs it in one (about 75 s), and for one file |
 | `mix precommit` | Compile with warnings as errors, format, Credo strict, Sobelow, tests |
 | `mix run -e 'QPBX.Release.create_platform_admin("you@example.com", "You")'` | Dev: first platform admin; prints its setup link (prod: `bin/qpbx eval '...'`) |
+| `qpbx eval 'QPBX.Release.setup_link("you@example.com")'` / `reset_two_factor("you@example.com")` / `unblock_sign_in("203.0.113.4")` (on a server) | Locked out: a new setup link (password), two-factor removed (set up again at the next sign-in), an address's sign-in block lifted (`docs/INSTALL.md`, Locked out) |
 | `mix dialyzer` | Dialyzer (PLT cached in `priv/plts/`) |
 | `qpbx rpc 'QPBX.Release.media_servers()'` / `qpbx rpc 'QPBX.Release.media_drain("<host>", true)'` (on an app server) | A cell's media servers (drained, connected); drain one before maintenance (its calls go on, new ones go elsewhere), `false` to put it back; also on Platform > Server health |
 | `bin/qpbx rpc 'QPBX.Release.freepbx_import("slug", "/path/backup.tar.gz")'` (on a server) | Dry run of a FreePBX backup into a tenant; add `, true` to import (also on the tenant's platform page) |

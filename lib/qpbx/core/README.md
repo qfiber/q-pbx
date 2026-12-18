@@ -165,7 +165,7 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `QPBX.Core.SessionSweeper` ends idle/expired sessions every 30 s.
 - Login limits: `login_check/1`, `login_failed/3` (IP, optional account, `:password` or
   `:totp`), `login_succeeded/2` (IP, and the account after its 2FA step),
-  `login_totp_check/1` (`QPBX.Core.LoginGuard`; an IPv6 client counts by its /64; passwords
+  `login_totp_check/1`, `login_unblock/1` (an address's block lifted; `QPBX.Release.unblock_sign_in/1`) (`QPBX.Core.LoginGuard`; an IPv6 client counts by its /64; passwords
   never lock an account, but 10 wrong 2FA codes refuse its 2FA step for 15 minutes). Publishes
   `LoginAlert`: `failed_2fa`, `account_failures` (every 5th on one account), `ip_blocked`;
   sessions publish `new_ip` for a login from an address not among the account's last 10

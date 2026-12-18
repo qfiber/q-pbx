@@ -7,6 +7,17 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+### Added
+
+- Two commands on the server for getting back in: `QPBX.Release.reset_two_factor("<email>")` for an
+  admin who lost the authenticator app, and `QPBX.Release.unblock_sign_in("<address>")` to lift a
+  sign-in block at once (both audited).
+
+### Fixed
+
+- The install guide: the installer no longer prints a new setup link when run again (the command
+  that does is named), and a section for the common problems after a fresh install.
+
 ## [v0.1.0-pre.84] - 2026-12-18
 
 ### Added

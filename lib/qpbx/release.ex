@@ -287,6 +287,36 @@ defmodule QPBX.Release do
     end)
   end
 
+  @doc """
+  Removes two-factor authentication (app, recovery codes and passkeys) from an account (email):
+  it sets two-factor up again at its next sign-in.
+  """
+  def reset_two_factor(email) do
+    with_db(fn ->
+      with %{} = account <- QPBX.Core.find_account_by_email(email),
+           {:ok, _} <- QPBX.Core.reset_totp(account, @actor) do
+        IO.puts("two-factor removed from #{email}; it is set up again at the next sign-in")
+      else
+        nil -> fail("no account with email #{email}")
+        {:error, reason} -> fail(inspect(reason))
+      end
+    end)
+  end
+
+  @doc "Lifts the portal's sign-in block on an address (blocked after failed sign-ins)."
+  def unblock_sign_in(ip) do
+    with_db(fn ->
+      with {:ok, addr} <- QPBX.Core.IP.parse(ip),
+           :ok <- QPBX.Core.login_unblock(addr) do
+        {:ok, _} = QPBX.Core.audit(@actor, "login.unblocked", nil, %{ip: ip})
+        IO.puts("sign-in from #{ip} unblocked")
+      else
+        :error -> fail("#{ip} is not an address")
+        {:error, :not_found} -> fail("#{ip} is not blocked")
+      end
+    end)
+  end
+
   defp print_link(account) do
     {:ok, token} = QPBX.Core.issue_setup_link(account, @actor)
     IO.puts(QPBX.Web.setup_url(token))

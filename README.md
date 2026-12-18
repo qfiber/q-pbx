@@ -58,15 +58,17 @@ The organization and its calls are made up.
 
 ## Install
 
-On a fresh Debian 13 server, one command installs everything (Kamailio, FreeSWITCH,
+On a fresh Debian 13 server (which has no curl until you install it), one command installs everything (Kamailio, FreeSWITCH,
 PostgreSQL, nginx, the app and its voice prompts; nothing to build, no containers):
 
 ```sh
+sudo apt install -y curl
 curl -fsSL https://github.com/qfiber/q-pbx/releases/latest/download/install.sh | sudo bash
 ```
 
-It asks for your domain, email and certificate mode, checks DNS and SMTP, verifies the
-release signature and prints your admin setup link. [`docs/INSTALL.md`](docs/INSTALL.md) has
+It asks for your domain, your email and where the master key is kept, checks DNS, verifies the
+release signature and prints your admin setup link; the rest is set on the welcome page at the
+first sign-in. [`docs/INSTALL.md`](docs/INSTALL.md) has
 the details, unattended installs and building from source. `sudo qpbx upgrade` updates the server later
 and rolls itself back if a health check fails.
 

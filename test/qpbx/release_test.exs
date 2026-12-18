@@ -31,6 +31,24 @@ defmodule QPBX.ReleaseTest do
     assert out =~ "/setup/"
   end
 
+  test "reset_two_factor removes the app and recovery codes, audited" do
+    {admin, _} = platform_admin_fixture() |> totp_enabled()
+    out = capture_io(fn -> QPBX.Release.reset_two_factor(admin.email) end)
+    assert out =~ "two-factor removed"
+    reloaded = QPBX.Core.get_platform_admin(admin.id)
+    assert reloaded.totp_secret == nil and reloaded.recovery_codes == []
+    assert Enum.any?(QPBX.Core.list_audit_logs(), &(&1.action == "account.totp_reset"))
+  end
+
+  test "unblock_sign_in lifts a block, audited" do
+    ip = {203, 0, 113, 9}
+    for _ <- 1..QPBX.Core.platform_limits().login_failures, do: QPBX.Core.login_failed(ip)
+    assert {:blocked, _} = QPBX.Core.login_check(ip)
+    assert capture_io(fn -> QPBX.Release.unblock_sign_in("203.0.113.9") end) =~ "unblocked"
+    assert QPBX.Core.login_check(ip) == :ok
+    assert Enum.any?(QPBX.Core.list_audit_logs(), &(&1.action == "login.unblocked"))
+  end
+
   test "seed_management_ips adds entries once" do
     QPBX.FakeHelper.reset()
     out = capture_io(fn -> QPBX.Release.seed_management_ips(["198.51.100.0/24"]) end)

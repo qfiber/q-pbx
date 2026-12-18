@@ -2162,6 +2162,12 @@ Kamailio gets its real config.
   that need a restart:", then what the restart puts in use one per line, then the advice in its own
   paragraph. An alert's message may now hold line breaks (a plain string among its sentences in
   `Notify.AlertText`); the portal's notifications keep them.
+- Install guide checked against the installer (2026-12-18): it no longer claimed a rerun prints a
+  new setup link; a Common problems section (installer stops, certificates, phones, audio, email,
+  the welcome page); `QPBX.Release.reset_two_factor/1` (the only admin who lost the authenticator
+  app) and `unblock_sign_in/1` (a sign-in block lifted at once), both audited. The site's install
+  page (q-pbx.org/install) rewritten to match: three questions, the welcome page, locked out,
+  common problems.
 - Releases have notes (2026-12-18): each tag's section of `CHANGELOG.md` becomes its GitHub
   release's notes (`packaging/release/changelog.sh`); the release job refuses a tag without one. pre.83 and pre.84 got their sections.
   Old releases pre.77 to pre.82 deleted from GitHub (servers keep the previous release locally
