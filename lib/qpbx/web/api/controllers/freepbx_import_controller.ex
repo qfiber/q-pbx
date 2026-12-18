@@ -13,7 +13,7 @@ defmodule QPBX.Web.Api.FreePBXImportController do
         type: "string",
         enum:
           ~w(prompt extension ring_group ivr announcement holiday time_condition queue conference
-             paging did inbound_rule blocked contact parking trunk route dial_rule)
+             paging did inbound_rule blocked contact parking trunk route dial_rule device other)
       },
       name: %{type: "string"},
       status: %{type: "string", enum: ~w(new exists partial skipped)},

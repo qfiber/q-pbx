@@ -2032,6 +2032,10 @@ Kamailio gets its real config.
   and #80). `lab/done-when/fusionpbx-import.py` 19/19 with the lab FusionPBX 5.6's sample domain:
   every phone registering with its FusionPBX password, a number ringing its extension, the phone
   in do not disturb not rung. The portal page and the API come with #80.
+  The FreePBX report also names what the backup holds in modules the import does not carry
+  (DISA, directories, PIN sets, dynamic routes, call recording rules, caller name lookup and
+  more; its users as one line, users with fax on), so nothing in a backup goes unmentioned;
+  `freepbx-import.py` 28/28 again with the FreePBX 17 backup.
 
 ## Next
 

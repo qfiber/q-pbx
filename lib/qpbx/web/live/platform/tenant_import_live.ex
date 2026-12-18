@@ -106,6 +106,8 @@ defmodule QPBX.Web.Platform.TenantImportLive do
   defp kind_label(:trunk), do: gettext("Trunk")
   defp kind_label(:route), do: gettext("Outbound route")
   defp kind_label(:dial_rule), do: gettext("Dial rule")
+  defp kind_label(:device), do: gettext("Phone")
+  defp kind_label(:other), do: gettext("Other")
 
   defp error_text(:no_file), do: gettext("Choose the backup file first.")
 

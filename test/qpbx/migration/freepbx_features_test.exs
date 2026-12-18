@@ -133,6 +133,9 @@ defmodule QPBX.Migration.FreePBXFeaturesTest do
           %{"number" => "dest", "description" => "app-blackhole,hangup,1"}
         ]
       }),
+      m.("Disa", [%{"disa_id" => 1, "displayname" => "Staff line"}]),
+      m.("Directory", %{"directories" => [], "entries" => []}),
+      m.("Userman", %{"usermantables" => %{"userman_users" => [%{"id" => 1}, %{"id" => 2}]}}),
       m.("Contactmanager", %{
         "data" => [
           %{
@@ -346,6 +349,15 @@ defmodule QPBX.Migration.FreePBXFeaturesTest do
     # Again: found under its new number.
     assert {:ok, %{items: again}} = Migration.freepbx_import(scope, path, @actor)
     assert %{status: :exists} = Enum.find(again, &(&1.name =~ ~r/^202 /))
+  end
+
+  test "what modules the import does not carry hold is named; empty ones say nothing", %{
+    scope: scope,
+    path: path
+  } do
+    assert {:ok, %{items: items}} = Migration.freepbx_dry_run(scope, path)
+    other = for i <- items, i.kind == :other, do: {i.name, i.status}
+    assert other == [{"DISA Staff line", :skipped}, {"2 FreePBX users", :skipped}]
   end
 
   test "holiday dates: the next two times each comes" do

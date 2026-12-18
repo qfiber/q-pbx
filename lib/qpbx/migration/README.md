@@ -20,7 +20,8 @@ through Core's and Telephony's public functions; no tables of its own.
 - They return `{:ok, %{items: [%{kind, name, status, notes, id}]}}` (kinds `prompt`,
   `extension`, `ring_group`, `ivr`, `announcement`, `holiday`, `time_condition`, `queue`,
   `conference`, `paging`, `did`, `inbound_rule`, `blocked`, `contact`, `parking`, `trunk`,
-  `route`, `dial_rule`; status `new`, `exists`, `partial`,
+  `route`, `dial_rule`, `device` (a phone), `other` (what a module the import does not carry
+  holds); status `new`, `exists`, `partial`,
   `skipped`; notes in plain English) or `{:error, reason}` (`:not_a_backup`, `:legacy_backup`, `{:too_large,
   name}`, `{:unreadable, text}`, an archive error).
 
@@ -126,6 +127,10 @@ through Core's and Telephony's public functions; no tables of its own.
   without `+`. A number not yet on this server is reported (the platform adds it to a trunk).
   What exists (by number, or by name for IVRs, announcements, time conditions, recordings and
   contacts; holidays by dates, rules by pattern) is left as it is and used for destinations.
+- `Unread.items/1`: what the backup holds in modules the import does not carry (DISA,
+  directories, PIN sets, dynamic routes, misc applications, call recording rules, allowlist,
+  voicemail blast, language routes, caller name lookup, ... ; FreePBX users as one line; users
+  with fax on), each a skipped `other` item; installed modules with nothing set say nothing.
 - `Only.apply/2`: one company's part (`only`): extensions, ring groups, numbers, IVRs,
   announcements, time conditions, queues, conferences, paging groups, day/night switches by
   name, contact groups by name, and `blocked: true` and `parking: true` for the company-wide ones.

@@ -18,7 +18,7 @@ defmodule QPBX.Migration.FreePBX.Parse do
   `{:announcement, id}`, `{:time_condition, id}` (a day/night switch: `"dn<id>"`), `{:queue, n}`,
   `{:conference, n}`, `{:misc, id}`, `:hangup`, `nil` (none), or `{:unsupported, text}`.
   """
-  alias QPBX.Migration.FreePBX.{ParseFeatures, Sql}
+  alias QPBX.Migration.FreePBX.{ParseFeatures, Sql, Unread}
 
   def parse(b) do
     j = b.json
@@ -39,6 +39,7 @@ defmodule QPBX.Migration.FreePBX.Parse do
       music: Map.get(b, :music, %{})
     }
     |> Map.merge(ParseFeatures.parse(j))
+    |> Map.put(:left, Unread.items(j))
   end
 
   ## Extensions

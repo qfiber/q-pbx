@@ -20,7 +20,7 @@ defmodule QPBX.Migration.FreePBX.Backup do
 
   @modules ~w(Core Ringgroups Ivr Announcement Recordings Timeconditions Voicemail Findmefollow
               Callwaiting Callforward Donotdisturb Queues Conferences Paging Daynight Miscdests
-              Blacklist Contactmanager Parking)
+              Blacklist Contactmanager Parking) ++ QPBX.Migration.FreePBX.Unread.modules()
   # Music: a track at most what a prompt takes (the platform's limit), all a share of the total.
   @max_music 40 * 1024 * 1024
   @music ~r{\Afiles/var/lib/asterisk/moh/(?:([^/.][^/]*)/)?([^/]+)\.(wav|sln16|ulaw|alaw)\z}

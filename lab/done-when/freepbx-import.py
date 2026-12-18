@@ -75,10 +75,11 @@ def item(kind, start):
     return next((i for i in items if i["kind"] == kind and i["name"].startswith(start)), None)
 
 
-skipped = [(i["kind"], i["name"]) for i in items if i["status"] == "skipped" and i["kind"] != "trunk"
+skipped = [(i["kind"], i["name"]) for i in items if i["status"] == "skipped" and i["kind"] not in ("trunk", "other")
            and (i["kind"], i["name"]) != ("route", "Emergency")]
 check("nothing skipped but FreePBX's route for any number (trunks and routes are the platform's)",
       skipped == [("did", "any number")], skipped)
+check("FreePBX's users (portal accounts) named as not carried over", item("other", "8 FreePBX users") is not None)
 queue = item("queue", "700") or {"notes": []}
 check("the queue's only note beside its agents: the join announcement",
       [n for n in queue["notes"] if not n.startswith("agents who")] == ["its join announcement is not carried over"],

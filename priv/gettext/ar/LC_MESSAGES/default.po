@@ -6279,6 +6279,7 @@ msgstr "المفتاح %{key}"
 msgid "Nowhere yet: drop or click to choose"
 msgstr "لا وجهة بعد: أفلت عنصرًا أو انقر للاختيار"
 
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:110
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:134
 #, elixir-autogen, elixir-format
 msgid "Other"
@@ -6778,6 +6779,7 @@ msgid "Other side"
 msgstr "الطرف الآخر"
 
 #: lib/qpbx/web/call_trace_parts.ex:97
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:109
 #, elixir-autogen, elixir-format
 msgid "Phone"
 msgstr "الهاتف"
@@ -7671,7 +7673,7 @@ msgstr "لا يوجد رمز محفوظ لهذه البوابة"
 msgid "push is off on this server"
 msgstr "الإشعارات متوقفة على هذا الخادم"
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:121
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:123
 #, elixir-autogen, elixir-format
 msgid "A file in the backup is too large to import."
 msgstr "أحد الملفات في النسخة الاحتياطية كبير جدًا للاستيراد."
@@ -7681,31 +7683,31 @@ msgstr "أحد الملفات في النسخة الاحتياطية كبير ج
 msgid "Already here"
 msgstr "موجود مسبقًا"
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:161
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:163
 #, elixir-autogen, elixir-format
 msgid "Check the backup"
 msgstr "افحص النسخة الاحتياطية"
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:110
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:112
 #, elixir-autogen, elixir-format
 msgid "Choose the backup file first."
 msgstr "اختر ملف النسخة الاحتياطية أولًا."
 
 #: lib/qpbx/web/live/csv_import_live.ex:200
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:179
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:181
 #: lib/qpbx/web/live/tenant/contacts_live.ex:129
 #, elixir-autogen, elixir-format
 msgid "Import"
 msgstr "استيراد"
 
 #: lib/qpbx/web/live/platform/tenant_import_live.ex:19
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:129
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:131
 #: lib/qpbx/web/live/platform/tenant_live.ex:184
 #, elixir-autogen, elixir-format
 msgid "Import from FreePBX"
 msgstr "استيراد من FreePBX"
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:177
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:179
 #, elixir-autogen, elixir-format
 msgid "Import into %{tenant} now?"
 msgstr "الاستيراد إلى %{tenant} الآن؟"
@@ -7717,40 +7719,40 @@ msgid "Imported. Check the notes below."
 msgstr "تم الاستيراد. راجع الملاحظات أدناه."
 
 #: lib/qpbx/web/live/csv_import_live.ex:197
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:176
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:178
 #, elixir-autogen, elixir-format
 msgid "Importing..."
 msgstr "جارٍ الاستيراد..."
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:131
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:133
 #, elixir-autogen, elixir-format
 msgid "Into %{tenant}: extensions with their phones' passwords, voicemail boxes and greetings, ring groups, IVR menus with their recordings, time conditions, and where the organization's numbers go. Nothing is written until you press Import; what already exists is left as it is."
 msgstr "إلى %{tenant}: التحويلات مع كلمات مرور هواتفها، وصناديق البريد الصوتي وتحياتها، ومجموعات الرنين، وقوائم IVR مع تسجيلاتها، والشروط الزمنية، ووجهات أرقام المؤسسة. لا يُكتب شيء حتى تضغط استيراد؛ وما هو موجود مسبقًا يبقى كما هو."
 
 #: lib/qpbx/web/live/csv_import_live.ex:181
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:160
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:162
 #, elixir-autogen, elixir-format
 msgid "Reading..."
 msgstr "جارٍ القراءة..."
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:113
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:115
 #, elixir-autogen, elixir-format
 msgid "That is not a FreePBX backup (no Core module data in it)."
 msgstr "هذه ليست نسخة احتياطية من FreePBX (لا تحتوي على بيانات وحدة Core)."
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:122
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:124
 #, elixir-autogen, elixir-format
 msgid "The backup could not be read."
 msgstr "تعذرت قراءة النسخة الاحتياطية."
 
 #: lib/qpbx/web/live/csv_import_live.ex:190
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:169
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:171
 #, elixir-autogen, elixir-format
 msgid "What the import would do"
 msgstr "ما سيفعله الاستيراد"
 
 #: lib/qpbx/web/live/csv_import_live.ex:190
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:169
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:171
 #, elixir-autogen, elixir-format
 msgid "What was imported"
 msgstr "ما تم استيراده"
@@ -12388,7 +12390,7 @@ msgstr "أكثر من %{rows} صف: قسّم الملف."
 msgid "Most rows in a CSV file"
 msgstr "أقصى عدد للصفوف في ملف CSV"
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:151
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:153
 #, elixir-autogen, elixir-format
 msgid "The backup made by FreePBX's Backup module (a .tar.gz, up to %{mb} MB). Call records in it are not read."
 msgstr "النسخة الاحتياطية من وحدة Backup في FreePBX (ملف ‎.tar.gz حتى %{mb} ميغابايت). لا تُقرأ سجلات المكالمات فيها."
@@ -12530,7 +12532,7 @@ msgstr "إيقاف المكالمات"
 msgid "Dial rule"
 msgstr "قاعدة اتصال"
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:117
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:119
 #, elixir-autogen, elixir-format
 msgid "A backup from FreePBX 13 or 14 cannot be imported: restore it on FreePBX 15 or later, take a backup there and import that."
 msgstr "لا يمكن استيراد نسخة احتياطية من FreePBX 13 أو 14: استعدها على FreePBX 15 أو أحدث، وخذ نسخة احتياطية هناك واستورد تلك."
