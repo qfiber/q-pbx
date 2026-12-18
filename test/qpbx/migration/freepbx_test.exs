@@ -55,8 +55,8 @@ defmodule QPBX.Migration.FreePBXTest do
     assert %{status: :skipped, notes: ["not on this server yet" <> _]} =
              by_name(items, :did, "0399999")
 
-    assert %{status: :partial, notes: [cid]} = by_name(items, :did, "031111")
-    assert cid =~ "incoming call rules"
+    assert %{status: :new, name: rule} = by_name(items, :inbound_rule, "031111")
+    assert rule =~ "callers 0501234567"
 
     assert Core.list_extensions(scope) == [] and Core.list_ring_groups(scope) == []
   end
@@ -143,11 +143,18 @@ defmodule QPBX.Migration.FreePBXTest do
     # The numbers: the main one to the time condition; the one not here is reported.
     dids = Map.new(Core.list_dids(scope), &{&1.number, &1})
     assert %{destination_type: "time_condition"} = dids["+972312345678"]
-    assert %{destination_type: "extension"} = dids["+97231111111"]
+    # Its route was for one caller only: a rule on that number, the number itself unrouted.
+    assert %{destination_type: nil, id: did_id} = dids["+97231111111"]
+
+    assert [%{did_id: ^did_id, pattern: "0501234567", action: "send", destination_id: d_id}] =
+             Core.list_inbound_rules(scope)
+
+    assert d_id == e201.id
 
     # Again: everything exists, nothing doubles.
     assert {:ok, %{items: again}} = Migration.freepbx_import(scope, path, @actor)
     assert Enum.all?(again, &(&1.kind == :did or &1.status in [:exists, :skipped]))
+    assert length(Core.list_inbound_rules(scope)) == 1
     assert length(Core.list_extensions(scope)) == 3 and length(Core.list_ring_groups(scope)) == 1
   end
 

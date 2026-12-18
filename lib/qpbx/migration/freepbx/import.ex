@@ -8,14 +8,17 @@ defmodule QPBX.Migration.FreePBX.Import do
   there by number or name: left as it is, and used for destinations), `:partial` (created with
   something left out, said in the notes), `:skipped` (not carried over, said why).
 
-  Steps: recordings used by IVRs and announcements, the hold music, and extensions with their
-  devices, mailboxes and greetings (`Import.Extensions`); ring groups, IVRs, announcements and
-  time conditions without destinations
-  (`Import.Routing`); then their destinations and the tenant's numbers (`Import.Wiring`).
+  Steps: recordings used by IVRs and announcements, the hold music (the company's, and each
+  other class a number or queue plays), and extensions with their devices, mailboxes, greetings,
+  follow-me, forwarding and do not disturb (`Import.Extensions`); ring groups, IVRs,
+  announcements, holidays, time conditions and day/night switches without destinations
+  (`Import.Routing`); queues, conference rooms and paging groups (`Import.Features`); then their
+  destinations and the tenant's numbers (`Import.Wiring`); last blocked numbers, contacts,
+  parking, and the trunks and routes it leaves to the platform (`Import.Company`).
   This module keeps the run's state and the helpers the steps share.
   """
   alias QPBX.Core
-  alias QPBX.Migration.FreePBX.Import.{Extensions, Routing, Wiring}
+  alias QPBX.Migration.FreePBX.Import.{Company, Extensions, Features, Routing, Wiring}
 
   def run(scope, model, actor, apply?) do
     %{
@@ -31,21 +34,32 @@ defmodule QPBX.Migration.FreePBX.Import do
         ivr: %{},
         announcement: %{},
         time_condition: %{},
+        queue: %{},
+        conference: %{},
+        paging: %{},
         prompt: %{}
       },
       # Ids this run created (only those get destinations).
       created: [],
-      model: model
+      model: Routing.prepare(model)
     }
     |> Extensions.prompts()
     |> Extensions.hold_music()
+    |> Extensions.music_classes()
     |> Extensions.extensions()
     |> Routing.ring_groups()
     |> Routing.ivrs()
     |> Routing.announcements()
     |> Routing.time_conditions()
+    |> Features.queues()
+    |> Features.conferences()
+    |> Features.paging()
     |> Wiring.destinations()
     |> Wiring.dids()
+    |> Company.blocked()
+    |> Company.contacts()
+    |> Company.parking()
+    |> Company.platform()
     |> then(&%{items: Enum.reverse(&1.items)})
   end
 
@@ -96,7 +110,7 @@ defmodule QPBX.Migration.FreePBX.Import do
   end
 
   # Notes that only say what was copied do not make an item partial.
-  @plain ~w(voicemail greetings greeting)
+  @plain ["voicemail", "greetings", "greeting", "PINs", "agents who", "day/night", "open except"]
 
   @doc false
   def status(notes) do

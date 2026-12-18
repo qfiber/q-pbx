@@ -9,7 +9,12 @@ defmodule QPBX.Web.Api.FreePBXImportController do
   @item %{
     type: "object",
     properties: %{
-      kind: %{type: "string", enum: ~w(prompt extension ring_group ivr time_condition did)},
+      kind: %{
+        type: "string",
+        enum:
+          ~w(prompt extension ring_group ivr announcement holiday time_condition queue conference
+             paging did inbound_rule blocked contact parking trunk route)
+      },
       name: %{type: "string"},
       status: %{type: "string", enum: ~w(new exists partial skipped)},
       notes: %{type: "array", items: %{type: "string"}}

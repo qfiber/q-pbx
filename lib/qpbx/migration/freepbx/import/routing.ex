@@ -5,10 +5,14 @@ defmodule QPBX.Migration.FreePBX.Import.Routing do
   without their destinations (`Import.Wiring` sets those once every record exists). Ring group
   strategies: `ringall` all at once, `hunt` and `memoryhunt` one after another, `random` round
   robin, others all at once (noted). Time conditions take Asterisk's `times|weekdays|monthdays|months`:
-  hours and weekdays; dates are noted, not carried over.
+  hours and weekdays; dates beside them are noted, not carried over. A time condition whose times
+  are only dates (a holiday list) becomes the company's holidays (the next two of each, FreePBX
+  repeats them yearly) and a time condition open except on holidays: open goes where FreePBX
+  went outside the dates, closed where it went on them. A day/night switch becomes a time
+  condition always open, closed by its feature code (night).
   """
   import QPBX.Migration.FreePBX.Import,
-    only: [create: 6, exists: 5, item: 5, real: 1, to_e164: 2]
+    only: [create: 6, exists: 5, item: 5, item: 6, real: 1, to_e164: 2, errors: 1]
 
   alias QPBX.Core
 
@@ -152,8 +156,36 @@ defmodule QPBX.Migration.FreePBX.Import.Routing do
 
   ## Time conditions
 
+  @doc """
+  The model's time conditions as Q-PBX makes them: holiday lists turned around (open outside
+  the dates) and day/night switches added (`id` `"dn<id>"`, open by day, closed at night), so
+  `Import.Wiring` sets their destinations like any other.
+  """
+  def prepare(model) do
+    tcs =
+      Enum.map(model.time_conditions, fn tc ->
+        if holidays?(tc.times),
+          do: %{tc | open: tc.closed, closed: tc.open} |> Map.put(:holidays, true),
+          else: tc
+      end)
+
+    switches =
+      for dn <- Map.get(model, :daynight, []),
+          do: %{
+            id: "dn" <> dn.id,
+            name: dn.name,
+            times: [],
+            open: dn.day,
+            closed: dn.night,
+            switch: true
+          }
+
+    %{model | time_conditions: tcs ++ switches}
+  end
+
   def time_conditions(st) do
     existing = Map.new(Core.list_time_conditions(st.scope), &{&1.name, &1})
+    st = holidays(st)
 
     st.model.time_conditions
     |> Enum.with_index(1)
@@ -167,9 +199,18 @@ defmodule QPBX.Migration.FreePBX.Import.Routing do
     end)
   end
 
+  # Every day, all day (a span from midnight to midnight wraps over the whole day).
+  @always [%{days: Enum.to_list(1..7), from: "00:00", to: "00:00"}]
+
   defp time_condition(st, tc, name, code) do
-    {rules, notes} = rules(tc.times)
-    attrs = %{name: name, code: code, rules: rules, use_holidays: false}
+    {rules, notes, holidays?} =
+      cond do
+        tc[:switch] -> {@always, [switch_note(tc, code)], false}
+        tc[:holidays] -> {@always, ["open except on the company's holidays"], true}
+        true -> rules(tc.times) |> then(fn {r, n} -> {r, n, false} end)
+      end
+
+    attrs = %{name: name, code: code, rules: rules, use_holidays: holidays?}
 
     create(
       st,
@@ -180,6 +221,98 @@ defmodule QPBX.Migration.FreePBX.Import.Routing do
       notes
     )
   end
+
+  # FreePBX's codes are *28<id> from 0; ours run from 1.
+  defp switch_note(tc, code),
+    do:
+      "day/night: *28#{code} switches it to night (it was *28#{String.trim_leading(tc.id, "dn")})"
+
+  ## Holidays
+
+  @months ~w(jan feb mar apr may jun jul aug sep oct nov dec)
+
+  # Times that are all dates (no hours, no weekdays): a holiday list.
+  defp holidays?([]), do: false
+
+  defp holidays?(times) do
+    Enum.all?(times, fn t ->
+      match?(
+        [h, d, _, _ | _] when h in ["*", ""] and d in ["*", ""],
+        String.split(to_string(t), "|")
+      )
+    end)
+  end
+
+  defp holidays(st) do
+    existing = MapSet.new(Core.list_holidays(st.scope), &{&1.starts_on, &1.ends_on})
+    today = Date.utc_today()
+
+    for tc <- st.model.time_conditions, tc[:holidays], t <- tc.times, reduce: st do
+      st ->
+        case dates(t, today) do
+          [] ->
+            item(st, :holiday, "#{tc.name}: #{t}", :skipped, ["date not understood"])
+
+          spans ->
+            Enum.reduce(spans, st, &holiday(&2, tc.name, &1, existing))
+        end
+    end
+  end
+
+  defp holiday(st, name, {from, to}, existing) do
+    label =
+      "#{name}: #{Date.to_iso8601(from)}" <>
+        if(to == from, do: "", else: " to #{Date.to_iso8601(to)}")
+
+    attrs = %{name: String.slice(name, 0, 80), starts_on: from, ends_on: to}
+
+    cond do
+      MapSet.member?(existing, {from, to}) -> item(st, :holiday, label, :exists, [])
+      not st.apply -> item(st, :holiday, label, :new, [])
+      true -> holiday_create(st, label, attrs)
+    end
+  end
+
+  defp holiday_create(st, label, attrs) do
+    case Core.create_holiday(st.scope, attrs, st.actor) do
+      {:ok, h} -> item(st, :holiday, label, :new, [], h.id)
+      {:error, reason} -> item(st, :holiday, label, :skipped, [errors(reason)])
+    end
+  end
+
+  @doc false
+  # `*|*|25|dec` or `*|*|10-12|apr` (or a whole month: `*|*|*|aug`): the next two times it comes
+  # (this year's when still ahead, and the year after), as {first, last} days.
+  def dates(t, today) do
+    with [_, _, mdays, month | _] <- String.split(to_string(t), "|"),
+         m when is_integer(m) <- Enum.find_index(@months, &(&1 == String.downcase(month))),
+         {:ok, {a, b}} <- mdays(mdays) do
+      year = if after?(today, m + 1, b), do: today.year + 1, else: today.year
+
+      for y <- [year, year + 1],
+          {:ok, from} <- [Date.new(y, m + 1, min(a, Calendar.ISO.days_in_month(y, m + 1)))],
+          {:ok, to} <- [Date.new(y, m + 1, min(b, Calendar.ISO.days_in_month(y, m + 1)))],
+          do: {from, to}
+    else
+      _ -> []
+    end
+  end
+
+  defp mdays(d) when d in ["*", ""], do: {:ok, {1, 31}}
+
+  defp mdays(d) do
+    case Enum.map(String.split(d, "-"), &Integer.parse/1) do
+      [{a, ""}] when a in 1..31 -> {:ok, {a, a}}
+      [{a, ""}, {b, ""}] when a in 1..31 and b in a..31//1 -> {:ok, {a, b}}
+      _ -> :error
+    end
+  end
+
+  # Whether this year's dates are already over.
+  defp after?(today, month, last_day),
+    do:
+      {today.month, today.day} >
+        {month, min(last_day, Calendar.ISO.days_in_month(today.year, month))}
 
   @days %{"mon" => 1, "tue" => 2, "wed" => 3, "thu" => 4, "fri" => 5, "sat" => 6, "sun" => 7}
 

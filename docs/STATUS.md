@@ -1970,6 +1970,20 @@ Kamailio gets its real config.
   day into minutes of the day (08:00 as 481), and ships with domain deletion switched off.
   `lab/lib/web_forms.py` is the shared browser-like client of both scripts. Left in #74: a FreePBX
   16 server, and fixtures trimmed into `test/fixtures/` as each importer needs them.
+- FreePBX import 2 (#75, 2026-12-18): the import also takes queues (strategy, times, static and
+  logged-in agents, failover, the class's hold music), conference rooms (PINs Q-PBX refuses as too
+  easy are replaced and reported), paging groups, day/night switches (a time condition always
+  open, closed by `*28<code>`; FreePBX's `*280` cannot carry over, codes run from 1, so the report
+  names the new one), holiday lists (the next two of each date as the company's holidays, the
+  time condition turned around), misc destinations (their outside number), follow-me as it was,
+  call forward and do not disturb, routes for some callers (an incoming call rule on the number;
+  before, such a route overwrote the number's own destination), every music class a number or
+  queue plays, blocked numbers, Contact Manager's external contacts and parking. The platform's
+  import page and the API know every new kind. Not taken, and said why: FreePBX's route for any
+  number, a queue's join announcement, trunks and outbound routes (the platform's here). Lab:
+  `lab/done-when/freepbx-import.py` imports the FreePBX 17 lab backup (25/25: the phones register
+  with their FreePBX passwords, a queue call answered by an agent, the conference with the
+  reported PIN, a page that skips the phone in do not disturb, day/night by day and at night).
 
 ## Next
 

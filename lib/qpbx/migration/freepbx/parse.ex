@@ -11,11 +11,14 @@ defmodule QPBX.Migration.FreePBX.Parse do
     * `ring_groups`, `ivrs` (with options), `announcements`, `time_conditions` (with their time
       group's rules),
       `recordings` (id => name and WAV)
+    * queues, conferences, paging, day/night, misc destinations, blocked numbers, contacts,
+      parking, trunks and routes (`QPBX.Migration.FreePBX.ParseFeatures`)
 
   Destinations become `{:extension, n}`, `{:voicemail, n}`, `{:ring_group, n}`, `{:ivr, id}`,
-  `{:announcement, id}`, `{:time_condition, id}`, `:hangup`, `nil` (none), or `{:unsupported, text}`.
+  `{:announcement, id}`, `{:time_condition, id}` (a day/night switch: `"dn<id>"`), `{:queue, n}`,
+  `{:conference, n}`, `{:misc, id}`, `:hangup`, `nil` (none), or `{:unsupported, text}`.
   """
-  alias QPBX.Migration.FreePBX.Sql
+  alias QPBX.Migration.FreePBX.{ParseFeatures, Sql}
 
   def parse(b) do
     j = b.json
@@ -35,6 +38,7 @@ defmodule QPBX.Migration.FreePBX.Parse do
       recordings: recordings(get_in(j, ["Recordings", "configs", "data"]) || [], b.sounds),
       music: Map.get(b, :music, %{})
     }
+    |> Map.merge(ParseFeatures.parse(j))
   end
 
   ## Extensions
@@ -70,6 +74,7 @@ defmodule QPBX.Migration.FreePBX.Parse do
         voicemail: u["voicemail"] not in [nil, "", "novm"],
         follow_me: follow_me(Enum.find(follow, &(to_string(&1["grpnum"]) == n)), n)
       }
+      |> Map.merge(ParseFeatures.extension_states(j, n))
     end
   end
 
@@ -244,14 +249,23 @@ defmodule QPBX.Migration.FreePBX.Parse do
   def dest(nil), do: nil
   def dest(""), do: nil
 
+  # Contexts whose second part is the number or id of what they reach.
+  @by_context %{
+    "from-did-direct" => :extension,
+    "ext-group" => :ring_group,
+    "timeconditions" => :time_condition,
+    "ext-queues" => :queue,
+    "ext-meetme" => :conference,
+    "ext-miscdests" => :misc
+  }
+
   def dest(text) do
     case String.split(to_string(text), ",") do
-      ["from-did-direct", n | _] -> {:extension, n}
+      [context, n | _] when is_map_key(@by_context, context) -> {@by_context[context], n}
       ["ext-local", "vm" <> rest | _] -> {:voicemail, String.replace(rest, ~r/\A[bsiu]/, "")}
-      ["ext-group", n | _] -> {:ring_group, n}
       ["ivr-" <> id | _] -> {:ivr, id}
       ["app-announcement-" <> id | _] -> {:announcement, id}
-      ["timeconditions", id | _] -> {:time_condition, id}
+      ["app-daynight", id | _] -> {:time_condition, "dn" <> id}
       ["app-blackhole" | _] -> :hangup
       _ -> {:unsupported, to_string(text)}
     end

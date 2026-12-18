@@ -71,6 +71,8 @@ defmodule QPBX.Migration.FreePBX.Import.Extensions do
         nil -> "default"
       end
 
+    st = Map.put(st, :hold_class, class)
+
     case {st.model.music[class], Enum.find(Telephony.list_prompts(st.scope), & &1.hold_music)} do
       {nil, _} when playing == [] ->
         st
@@ -83,6 +85,38 @@ defmodule QPBX.Migration.FreePBX.Import.Extensions do
 
       {tracks, nil} ->
         set_hold_music(st, class, tracks)
+    end
+  end
+
+  @doc false
+  # Classes a number or a queue plays other than the company's: each its own prompt (its first
+  # track), which that number or queue then plays.
+  def music_classes(st) do
+    existing = Map.new(Telephony.list_prompts(st.scope), &{&1.name, &1.id})
+
+    (Enum.map(st.model.dids, &Map.get(&1, :music)) ++ Enum.map(st.model.queues, & &1.music))
+    |> Enum.reject(&(&1 in [nil, "", "none", "inherit", st.hold_class]))
+    |> Enum.uniq()
+    |> Enum.reduce(st, &class_prompt(&2, &1, existing))
+  end
+
+  defp class_prompt(st, class, existing) do
+    case st.model.music[class] do
+      nil ->
+        item(st, :prompt, "hold music (#{class})", :skipped, ["its music is not in the backup"])
+
+      [{track, wav} | more] ->
+        name = String.slice(track, 0, 50) <> " (#{class} hold music from FreePBX)"
+
+        notes =
+          if more == [], do: [], else: ["#{length(more)} more tracks in #{class}: one plays"]
+
+        upload = fn -> Telephony.upload_prompt(st.scope, name, wav, st.actor) end
+
+        case existing[name] do
+          nil -> create(st, :prompt, {:music, class}, name, upload, notes)
+          id -> exists(st, :prompt, {:music, class}, id, name)
+        end
     end
   end
 
@@ -103,6 +137,7 @@ defmodule QPBX.Migration.FreePBX.Import.Extensions do
 
   def extensions(st) do
     existing = Map.new(Core.list_extensions(st.scope), &{&1.number, &1})
+    st = Map.put(st, :numbers, MapSet.new(st.model.extensions, & &1.number))
 
     Enum.reduce(st.model.extensions, st, fn e, st ->
       case existing[e.number] do
@@ -115,7 +150,7 @@ defmodule QPBX.Migration.FreePBX.Import.Extensions do
   defp label(e), do: "#{e.number} #{e.name}"
 
   defp extension(%{apply: false} = st, e) do
-    {_attrs, notes} = attrs(e, st.rule)
+    {_attrs, notes} = attrs(e, st)
     notes = notes ++ secret_note(e.secret)
 
     st
@@ -124,7 +159,7 @@ defmodule QPBX.Migration.FreePBX.Import.Extensions do
   end
 
   defp extension(st, e) do
-    {attrs, notes} = attrs(e, st.rule)
+    {attrs, notes} = attrs(e, st)
 
     case Core.create_extension(st.scope, attrs, st.actor) do
       {:ok, ext} ->
@@ -139,9 +174,13 @@ defmodule QPBX.Migration.FreePBX.Import.Extensions do
     end
   end
 
-  defp attrs(e, rule) do
-    {cid, n1} = e164(e.outbound_cid, rule, "outbound caller ID")
-    {follow, n2} = numbers(e.follow_me, rule, "follow-me number")
+  defp attrs(e, st) do
+    {cid, n1} = e164(e.outbound_cid, st.rule, "outbound caller ID")
+    {follow, n2} = numbers(e.follow_me, st.rule, "follow-me number")
+    forward = Map.get(e, :forward, %{})
+    {always, n3} = forward_target(forward[:always], st, "call forward")
+    {busy, n4} = forward_target(forward[:busy], st, "call forward when busy")
+    {no_answer, n5} = forward_target(forward[:no_answer], st, "call forward when unavailable")
 
     attrs = %{
       number: e.number,
@@ -149,7 +188,11 @@ defmodule QPBX.Migration.FreePBX.Import.Extensions do
       external_caller_id: cid,
       call_waiting: e.call_waiting,
       follow_me_numbers: follow,
-      follow_me_enabled: false
+      follow_me_enabled: follow != [] and Map.get(e, :follow_me_on, false),
+      dnd: Map.get(e, :dnd, false),
+      forward_always: always,
+      forward_busy: busy,
+      forward_no_answer: no_answer
     }
 
     attrs =
@@ -157,8 +200,19 @@ defmodule QPBX.Migration.FreePBX.Import.Extensions do
         do: Map.put(attrs, :no_answer_seconds, e.ring_seconds),
         else: attrs
 
-    fm = if follow != [], do: ["follow-me numbers copied, switched off: check them"], else: []
-    {attrs, n1 ++ n2 ++ fm}
+    fm =
+      if follow != [] and not attrs.follow_me_enabled,
+        do: ["follow-me numbers copied, switched off: check them"],
+        else: []
+
+    {attrs, n1 ++ n2 ++ fm ++ n3 ++ n4 ++ n5}
+  end
+
+  # An extension of the backup as it is, else an outside number in E.164.
+  defp forward_target(nil, _st, _what), do: {nil, []}
+
+  defp forward_target(n, st, what) do
+    if MapSet.member?(st.numbers, n), do: {n, []}, else: e164(n, st.rule, what)
   end
 
   defp secret_note(nil), do: ["no SIP secret in the backup: the phone gets a new password"]

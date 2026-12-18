@@ -1,12 +1,14 @@
 defmodule QPBX.Migration.FreePBX.Import.Wiring do
   @moduledoc """
   Import steps (`QPBX.Migration.FreePBX.Import`): the destinations of the ring groups, IVRs,
-  announcements and time conditions this run created (they point at each other, so they come last; existing ones
-  are left alone), then the tenant's numbers by number. A destination with no equivalent here
-  is left empty and noted; a number not yet on this server is reported.
+  announcements, time conditions and queues this run created (they point at each other, so they
+  come last; existing ones are left alone), then the tenant's numbers by number, with the hold
+  music FreePBX played there; a route only for some callers becomes an incoming call rule on that
+  number. A misc destination is its outside number. A destination with no equivalent here is
+  left empty and noted; a number not yet on this server is reported.
   """
   import QPBX.Migration.FreePBX.Import,
-    only: [annotate: 3, item: 5, real: 1, status: 1, to_e164: 2, errors: 1]
+    only: [annotate: 3, item: 5, item: 6, real: 1, status: 1, to_e164: 2, errors: 1]
 
   alias QPBX.Core
 
@@ -18,6 +20,7 @@ defmodule QPBX.Migration.FreePBX.Import.Wiring do
     open: {:open_type, :open_id, :open_number},
     closed: {:closed_type, :closed_id, :closed_number},
     next: {:next_type, :next_id, :next_number},
+    overflow: {:overflow_type, :overflow_id, :overflow_number},
     did: {:destination_type, :destination_id, :destination_number}
   }
 
@@ -37,6 +40,7 @@ defmodule QPBX.Migration.FreePBX.Import.Wiring do
       & &1.id,
       &fields(&2, open: &1.open, closed: &1.closed)
     )
+    |> each(:queue, st.model.queues, & &1.number, &fields(&2, overflow: &1.overflow))
   end
 
   defp ivr_fields(i, st) do
@@ -101,6 +105,9 @@ defmodule QPBX.Migration.FreePBX.Import.Wiring do
         st.actor
       )
 
+  defp save(st, :queue, id, attrs),
+    do: Core.update_queue(st.scope, find(Core.list_queues(st.scope), id), attrs, st.actor)
+
   defp find(list, id), do: Enum.find(list, &(&1.id == id))
 
   # Destination fields for each role given (nil: none), and notes for the ones with no equivalent.
@@ -132,7 +139,18 @@ defmodule QPBX.Migration.FreePBX.Import.Wiring do
     end
   end
 
-  defp target({kind, ref}, st) when kind in [:ring_group, :ivr, :announcement, :time_condition] do
+  defp target({:misc, id}, st) do
+    with n when is_binary(n) <- st.model.misc[id],
+         {:ok, e164} <- to_e164(n, st.rule) do
+      {:ok, %{type: "external", number: e164}}
+    else
+      nil -> {:skip, "misc destination #{id} is not in the backup"}
+      :error -> {:skip, "misc destination #{st.model.misc[id]} is not a phone number"}
+    end
+  end
+
+  defp target({kind, ref}, st)
+       when kind in [:ring_group, :ivr, :announcement, :time_condition, :queue, :conference] do
     case st.ids[kind][ref] do
       nil ->
         {:skip, "#{kind |> to_string() |> String.replace("_", " ")} #{ref} is not in the backup"}
@@ -146,10 +164,18 @@ defmodule QPBX.Migration.FreePBX.Import.Wiring do
 
   ## Numbers
 
+  # Routes for every caller first, then those for some callers (rules on the same numbers).
   def dids(st) do
     mine = Map.new(Core.list_dids(st.scope), &{&1.number, &1})
-    Enum.reduce(st.model.dids, st, &did(&2, &1, mine))
+    {some, every} = Enum.split_with(st.model.dids, & &1.cid)
+    Enum.reduce(every ++ some, st, &did(&2, &1, mine))
   end
+
+  defp did(st, %{number: ""}, _mine),
+    do:
+      item(st, :did, "any number", :skipped, [
+        "FreePBX's route for any number has no equivalent: each number gets its own destination"
+      ])
 
   defp did(st, d, mine) do
     case to_e164(d.number, st.rule) do
@@ -171,16 +197,44 @@ defmodule QPBX.Migration.FreePBX.Import.Wiring do
         "not on this server yet: the platform adds it to a trunk for this company first"
       ])
 
+  defp route(st, %{cid: cid} = d, did, label) when is_binary(cid) do
+    label = "#{label}, callers #{cid}"
+
+    exists? =
+      Enum.any?(Core.list_inbound_rules(st.scope), &(&1.did_id == did.id and &1.pattern == cid))
+
+    case did_destination(d.destination, st) do
+      _ when exists? ->
+        item(st, :inbound_rule, label, :exists, [])
+
+      {%{destination_type: nil}, notes} ->
+        item(st, :inbound_rule, label, :skipped, notes)
+
+      {attrs, _} when st.apply ->
+        rule = %{
+          did_id: did.id,
+          match: "number",
+          pattern: cid,
+          action: "send",
+          destination_type: attrs.destination_type,
+          destination_id: attrs[:destination_id],
+          destination_number: attrs[:destination_number]
+        }
+
+        case Core.create_inbound_rule(st.scope, rule, st.actor) do
+          {:ok, r} -> item(st, :inbound_rule, label, :new, [], r.id)
+          {:error, reason} -> item(st, :inbound_rule, label, :skipped, [errors(reason)])
+        end
+
+      _ ->
+        item(st, :inbound_rule, label, :new, [])
+    end
+  end
+
   defp route(st, d, did, label) do
     {attrs, notes} = did_destination(d.destination, st)
-
-    notes =
-      notes ++
-        if d.cid,
-          do: [
-            "the route only for callers #{d.cid} is not carried over (incoming call rules can do it)"
-          ],
-          else: []
+    music = Map.get(d, :music) && st.ids.prompt[{:music, d.music}]
+    attrs = if music, do: Map.put(attrs, :hold_prompt_id, real(music)), else: attrs
 
     if st.apply do
       case Core.set_did_destination(st.scope, did, attrs, st.actor) do

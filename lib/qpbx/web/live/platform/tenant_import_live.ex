@@ -95,6 +95,16 @@ defmodule QPBX.Web.Platform.TenantImportLive do
   defp kind_label(:announcement), do: gettext("Announcement")
   defp kind_label(:time_condition), do: gettext("Time condition")
   defp kind_label(:did), do: gettext("Number")
+  defp kind_label(:holiday), do: gettext("Holiday")
+  defp kind_label(:queue), do: gettext("Queue")
+  defp kind_label(:conference), do: gettext("Conference room")
+  defp kind_label(:paging), do: gettext("Paging group")
+  defp kind_label(:inbound_rule), do: gettext("Incoming call rule")
+  defp kind_label(:blocked), do: gettext("Blocked number")
+  defp kind_label(:contact), do: gettext("Contact")
+  defp kind_label(:parking), do: gettext("Parking")
+  defp kind_label(:trunk), do: gettext("Trunk")
+  defp kind_label(:route), do: gettext("Outbound route")
 
   defp error_text(:no_file), do: gettext("Choose the backup file first.")
 

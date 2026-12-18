@@ -1554,6 +1554,7 @@ msgstr ""
 #: lib/qpbx/web/live/platform/dids_live.ex:108
 #: lib/qpbx/web/live/platform/numbering_live.ex:325
 #: lib/qpbx/web/live/platform/numbering_live.ex:362
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:106
 #, elixir-autogen, elixir-format
 msgid "Trunk"
 msgstr ""
@@ -5162,6 +5163,7 @@ msgstr ""
 msgid "Fri"
 msgstr ""
 
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:98
 #: lib/qpbx/web/live/tenant/holidays_live.ex:84
 #, elixir-autogen, elixir-format
 msgid "Holiday"
@@ -7639,7 +7641,7 @@ msgstr ""
 msgid "push is off on this server"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:104
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:114
 #, elixir-autogen, elixir-format
 msgid "A file in the backup is too large to import."
 msgstr ""
@@ -7649,31 +7651,31 @@ msgstr ""
 msgid "Already here"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:144
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:154
 #, elixir-autogen, elixir-format
 msgid "Check the backup"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:99
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:109
 #, elixir-autogen, elixir-format
 msgid "Choose the backup file first."
 msgstr ""
 
 #: lib/qpbx/web/live/csv_import_live.ex:200
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:162
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:172
 #: lib/qpbx/web/live/tenant/contacts_live.ex:129
 #, elixir-autogen, elixir-format
 msgid "Import"
 msgstr ""
 
 #: lib/qpbx/web/live/platform/tenant_import_live.ex:19
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:112
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:122
 #: lib/qpbx/web/live/platform/tenant_live.ex:184
 #, elixir-autogen, elixir-format
 msgid "Import from FreePBX"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:160
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:170
 #, elixir-autogen, elixir-format
 msgid "Import into %{tenant} now?"
 msgstr ""
@@ -7685,40 +7687,40 @@ msgid "Imported. Check the notes below."
 msgstr ""
 
 #: lib/qpbx/web/live/csv_import_live.ex:197
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:159
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:169
 #, elixir-autogen, elixir-format
 msgid "Importing..."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:114
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:124
 #, elixir-autogen, elixir-format
 msgid "Into %{tenant}: extensions with their phones' passwords, voicemail boxes and greetings, ring groups, IVR menus with their recordings, time conditions, and where the organization's numbers go. Nothing is written until you press Import; what already exists is left as it is."
 msgstr ""
 
 #: lib/qpbx/web/live/csv_import_live.ex:181
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:143
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:153
 #, elixir-autogen, elixir-format
 msgid "Reading..."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:102
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:112
 #, elixir-autogen, elixir-format
 msgid "That is not a FreePBX backup (no Core module data in it)."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:105
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:115
 #, elixir-autogen, elixir-format
 msgid "The backup could not be read."
 msgstr ""
 
 #: lib/qpbx/web/live/csv_import_live.ex:190
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:152
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:162
 #, elixir-autogen, elixir-format
 msgid "What the import would do"
 msgstr ""
 
 #: lib/qpbx/web/live/csv_import_live.ex:190
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:152
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:162
 #, elixir-autogen, elixir-format
 msgid "What was imported"
 msgstr ""
@@ -8841,6 +8843,7 @@ msgid "All conference rooms"
 msgstr ""
 
 #: lib/qpbx/web/components/destination_fields.ex:149
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:100
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:186
 #: lib/qpbx/web/live/tenant/conferences_live.ex:129
 #: lib/qpbx/web/live/tenant/conferences_live.ex:181
@@ -9108,6 +9111,7 @@ msgid "Offers calls to"
 msgstr ""
 
 #: lib/qpbx/web/components/destination_fields.ex:144
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:99
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:185
 #: lib/qpbx/web/live/tenant/queue_reports_live.ex:75
 #: lib/qpbx/web/live/tenant/queue_reports_live.ex:126
@@ -9507,6 +9511,7 @@ msgstr ""
 msgid "Only their desk phones speak. A phone on a call or on do not disturb is left out."
 msgstr ""
 
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:101
 #: lib/qpbx/web/live/tenant/paging_groups_live.ex:125
 #: lib/qpbx/web/live/tenant/paging_groups_live.ex:168
 #, elixir-autogen, elixir-format
@@ -10006,6 +10011,7 @@ msgstr ""
 msgid "Callers from these numbers are shown by name; desk phones list them too."
 msgstr ""
 
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:104
 #: lib/qpbx/web/live/tenant/contacts_live.ex:184
 #, elixir-autogen, elixir-format
 msgid "Contact"
@@ -12344,7 +12350,7 @@ msgstr ""
 msgid "Most rows in a CSV file"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:134
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:144
 #, elixir-autogen, elixir-format
 msgid "The backup made by FreePBX's Backup module (a .tar.gz, up to %{mb} MB). Call records in it are not read."
 msgstr ""
@@ -12459,4 +12465,24 @@ msgstr ""
 #: lib/qpbx/web/live/platform/health_live.ex:74
 #, elixir-autogen, elixir-format
 msgid "Last check: %{time}"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:103
+#, elixir-autogen, elixir-format
+msgid "Blocked number"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:102
+#, elixir-autogen, elixir-format
+msgid "Incoming call rule"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:107
+#, elixir-autogen, elixir-format
+msgid "Outbound route"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:105
+#, elixir-autogen, elixir-format
+msgid "Parking"
 msgstr ""

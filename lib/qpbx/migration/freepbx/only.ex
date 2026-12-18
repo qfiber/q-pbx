@@ -2,9 +2,12 @@ defmodule QPBX.Migration.FreePBX.Only do
   @moduledoc """
   One company's part of a FreePBX backup that served several (`QPBX.Migration.freepbx_import/4`
   with `only`): `%{extensions: [numbers], ring_groups: [numbers], dids: [numbers as FreePBX
-  keeps them], ivrs: [names], announcements: [names], time_conditions: [names]}`. A kind left out takes nothing; a ring
-  group keeps only members that are this company's extensions or outside numbers. Recordings,
-  mailboxes and greetings follow what is kept (the import reads them through it).
+  keeps them], ivrs: [names], announcements: [names], time_conditions: [names], queues: [numbers],
+  conferences: [numbers], paging: [numbers], daynight: [names], contacts: [group names],
+  blocked: true, parking: true}`. A kind left out takes nothing; a ring group, queue or paging
+  group keeps only members that are this company's extensions (or, in a ring group, outside
+  numbers). Trunks and routes are not listed. Recordings, mailboxes and greetings follow what is
+  kept (the import reads them through it).
   """
 
   def apply(model, nil), do: model
@@ -27,9 +30,34 @@ defmodule QPBX.Migration.FreePBX.Only do
         announcements:
           Enum.filter(Map.get(model, :announcements, []), &(&1.name in set(only, :announcements))),
         time_conditions:
-          Enum.filter(model.time_conditions, &(&1.name in set(only, :time_conditions)))
+          Enum.filter(model.time_conditions, &(&1.name in set(only, :time_conditions))),
+        queues:
+          for(
+            q <- model.queues,
+            q.number in set(only, :queues),
+            do: %{
+              q
+              | members: Enum.filter(q.members, &(&1 in exts)),
+                dynamic: Enum.filter(q.dynamic, &(&1 in exts))
+            }
+          ),
+        conferences: Enum.filter(model.conferences, &(&1.number in set(only, :conferences))),
+        paging:
+          for(
+            p <- model.paging,
+            p.number in set(only, :paging),
+            do: %{p | members: Enum.filter(p.members, &(&1 in exts))}
+          ),
+        daynight: Enum.filter(model.daynight, &(&1.name in set(only, :daynight))),
+        contacts: Enum.filter(model.contacts, &(&1.group in set(only, :contacts))),
+        blocked: if(flag(only, :blocked), do: model.blocked, else: []),
+        parking: if(flag(only, :parking), do: model.parking),
+        trunks: [],
+        routes: []
     }
   end
+
+  defp flag(only, key), do: Map.get(only, key, Map.get(only, to_string(key))) in [true, "true"]
 
   defp set(only, key),
     do:

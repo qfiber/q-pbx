@@ -16,7 +16,8 @@ defmodule QPBX.Migration.FreePBX.Backup do
   """
 
   @modules ~w(Core Ringgroups Ivr Announcement Recordings Timeconditions Voicemail Findmefollow
-              Callwaiting Callforward)
+              Callwaiting Callforward Donotdisturb Queues Conferences Paging Daynight Miscdests
+              Blacklist Contactmanager Parking)
   @max_file 20 * 1024 * 1024
   @max_total 150 * 1024 * 1024
   # Music: a track at most what a prompt takes (the platform's limit), all a share of the total.
