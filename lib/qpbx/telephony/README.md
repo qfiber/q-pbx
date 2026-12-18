@@ -49,9 +49,10 @@ voicemail, greeting, received fax) is brought back before the app reads it (`Med
 then deleted there). SFTP is one connection per server (`Media.Sftp`, OTP's client, account
 `qpbx-files`, key and known hosts in `/etc/qpbx/fwd-ssh`). The table `media_servers` follows
 the configuration at start-up (`Media.sync/0`) and is Kamailio's dispatcher set 0 (call load,
-algorithm 10); `drain_media/2` (`QPBX.Release.media_drain/2` by `qpbx rpc`) disables a server
-there and in `pick/0`: its calls go on, new ones go elsewhere. `media_servers/0` lists them
-(drained, connected). Emits `ConfigChanged` kind `media_servers` (the edges reload the
+algorithm 10); `drain_media/3` (Platform > Server health, or `QPBX.Release.media_drain/2` by
+`qpbx rpc`) disables a server there and in `pick/0`: its calls go on, new ones go elsewhere;
+audited (`media_server.drain`, `media_server.back`), and the last server taking calls is refused
+(`{:error, :last_active}`). `media_servers/0` lists them (drained, connected, channels in use). Emits `ConfigChanged` kind `media_servers` (the edges reload the
 dispatcher). When a media server's event socket drops, its channels stay with it: back within
 30 s, the ones FreeSWITCH still has (`show channels`) go on and the others end; down longer,
 all end. An ended one's call process gets a `CHANNEL_HANGUP_COMPLETE` (cause

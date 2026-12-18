@@ -20,7 +20,7 @@ def loads():
 
 
 def drain(host, on_):
-    lab.app(APP, f'QPBX.Telephony.drain_media("{ip_of(host)}", {"true" if on_ else "false"}); IO.puts("JSON1")')
+    lab.app(APP, f'QPBX.Telephony.drain_media("{ip_of(host)}", {"true" if on_ else "false"}, {{:system, "cell test"}}); IO.puts("JSON1")')
     time.sleep(3)  # the edges reload the dispatcher
 
 

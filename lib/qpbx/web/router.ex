@@ -172,6 +172,8 @@ defmodule QPBX.Web.Router do
     post "/backups/:kind/run", BackupController, :run
     get "/server-updates", ServerUpdateController, :index
     post "/server-updates/check", ServerUpdateController, :check
+    get "/media-servers", MediaServerController, :index
+    patch "/media-servers/:host", MediaServerController, :update
     get "/email-templates", EmailTemplateController, :index
     put "/email-templates/:kind/:locale", EmailTemplateController, :update
     delete "/email-templates/:kind/:locale", EmailTemplateController, :delete

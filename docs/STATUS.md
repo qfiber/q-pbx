@@ -1913,7 +1913,7 @@ Kamailio gets its real config.
   so every carrier set to TLS was refused; fixed (a carrier's certificate is still not checked for
   its name).
 - Phone provisioning asked for by a user: Unify (Siemens) OpenStage and OpenScape Desk Phone IP
-  (#67), not started; needs a real phone.
+  (#67): built since (2026-12-18, below); open until checked on a real phone.
 - MCP write tools (#66, spec phase 12 step 1, done 2026-12-14): a company key with `write` gives
   an agent tools that change things through `/v1`: a number's destination, an IVR, a time
   condition (and forcing it open or closed), holidays, a ring group, an extension, a mailbox at
@@ -2137,6 +2137,12 @@ Kamailio gets its real config.
   refused while one does. "Try a number" shows the number without it, or that it needs it. The
   FreePBX and FusionPBX imports set it, required, when every route strips the same digits (named
   and left out when a number of the backup starts with it). Lab: `outside-prefix.py` 10/10; `phase2-calls.py` 33/33.
+- Media servers in the portal (#31, 2026-12-18): Platform > Server health lists a cell's media
+  servers (taking calls, drained or not connected, channels in use) with Drain and Put back
+  (`Telephony.drain_media/3`, also behind `QPBX.Release.media_drain/2` and `/v1/media-servers`
+  for platform keys), audited
+  (`media_server.drain`, `media_server.back`); the last server taking calls is never drained.
+  Cell test (`ci/cell/test.py`, real calls on two media servers, drained through the same function): 59/59.
 - Wake-up snooze (#71, last part, 2026-12-18): how long 5 puts a wake-up call off is the company's
   call setting `wakeup_snooze_minutes` (1 to 60, 10 by default), in the portal and `/v1`, used by
   the next call. The message no longer names the length ("press five to be called again later");

@@ -76,23 +76,52 @@ defmodule QPBX.Telephony.Media do
     announce()
   end
 
-  @doc "The media servers and whether each is drained."
-  @spec servers() :: [%{host: String.t(), draining: boolean(), connected: boolean()}]
+  @doc """
+  The media servers: whether each is drained, connected, and its channels in use (nil when not
+  connected; a call between two phones is two).
+  """
+  @spec servers() :: [
+          %{
+            host: String.t(),
+            draining: boolean(),
+            connected: boolean(),
+            channels: integer() | nil
+          }
+        ]
   def servers do
     drained = Repo.all(from m in MediaServer, where: m.draining, select: m.host)
-    for h <- hosts(), do: %{host: h, draining: h in drained, connected: Connection.connected?(h)}
+    loads = Connection.loads()
+
+    for h <- hosts(),
+        do: %{
+          host: h,
+          draining: h in drained,
+          connected: Map.has_key?(loads, h),
+          channels: loads[h]
+        }
   end
 
   @doc """
   Drains `host` (`true`: its calls go on, no new ones reach it from the edges or the app) or
-  puts it back (`false`).
+  puts it back (`false`), audited as `actor`'s. The last server taking calls is not drained:
+  new calls would have nowhere to go.
   """
-  @spec drain(String.t(), boolean()) :: :ok | {:error, :not_found}
-  def drain(host, draining?) do
-    case Repo.update_all(from(m in MediaServer, where: m.host == ^host),
-           set: [draining: draining?, updated_at: DateTime.utc_now()]
-         ) do
-      {1, _} -> announce()
+  @spec drain(String.t(), boolean(), term()) ::
+          :ok | {:error, :not_found | :last_active}
+  def drain(host, draining?, actor) do
+    others_active =
+      Repo.exists?(from m in MediaServer, where: m.host != ^host and not m.draining)
+
+    with true <- (not draining? or others_active) || {:error, :last_active},
+         {1, _} <-
+           Repo.update_all(from(m in MediaServer, where: m.host == ^host),
+             set: [draining: draining?, updated_at: DateTime.utc_now()]
+           ) do
+      action = if draining?, do: "media_server.drain", else: "media_server.back"
+      {:ok, _} = QPBX.Core.audit(actor, action, nil, %{host: host})
+      announce()
+    else
+      {:error, _} = e -> e
       _ -> {:error, :not_found}
     end
   end

@@ -243,7 +243,8 @@ defmodule QPBX.Release do
   ones reach it) or puts it back (`false`), then prints every media server.
   """
   def media_drain(host, draining?) do
-    with :ok <- QPBX.Telephony.drain_media(host, draining?), do: media_servers()
+    with :ok <- QPBX.Telephony.drain_media(host, draining?, {:system, "qpbx rpc"}),
+         do: media_servers()
   end
 
   @doc "In the running app (`bin/qpbx rpc`): prints each media server, drained, connected."

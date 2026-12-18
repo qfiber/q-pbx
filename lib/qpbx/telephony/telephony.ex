@@ -45,11 +45,14 @@ defmodule QPBX.Telephony do
   # control); these run there (`QPBX.Core.Leader.run/4`), here on a single server.
   alias QPBX.Core.Leader
 
-  @doc "The media servers: `%{host, draining, connected}` each."
+  @doc "The media servers: `%{host, draining, connected, channels}` each."
   def media_servers, do: Leader.run(Media, :servers, [])
 
-  @doc "Drains a media server (`true`: no new calls, its calls go on) or puts it back (`false`)."
-  defdelegate drain_media(host, draining?), to: Media, as: :drain
+  @doc """
+  Drains a media server (`true`: no new calls, its calls go on) or puts it back (`false`),
+  audited; `{:error, :last_active}` for the last one taking calls.
+  """
+  defdelegate drain_media(host, draining?, actor), to: Media, as: :drain
 
   @doc "Whether `ip` is one of the media servers this app drives."
   @spec media_server?(String.t()) :: boolean()

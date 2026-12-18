@@ -3,13 +3,15 @@ defmodule QPBX.Web.Platform.HealthLive do
   The server's health checks, one row each: what it checks, its result, and when it last ran
   (every 10 seconds; "Check now" runs them at once). The same results feed `/health`, the
   dashboard and the health alerts. Under them the server itself (`QPBX.Web.ServerInfo`): the
-  system, the components' versions, the operating system updates waiting on every server, and the address and token an outside monitor uses for
+  system, the cell's media servers with drain and put back (#31), the components' versions, the operating system updates waiting on every server, and the address and token an outside monitor uses for
   `/health/details` (the token sent to the browser only when shown).
   """
   use QPBX.Web, :live_view
   import QPBX.Web.Dashboard, only: [dot: 1]
   alias QPBX.Core
+  alias QPBX.Telephony
   alias QPBX.Web.{Health, ServerInfo, ServerUpdatesParts}
+  alias QPBX.Web.Platform.MediaServersParts
 
   @impl true
   def mount(_params, _session, socket) do
@@ -22,7 +24,8 @@ defmodule QPBX.Web.Platform.HealthLive do
        system: ServerInfo.system(),
        versions: if(connected?(socket), do: ServerInfo.components(), else: %{}),
        token: nil,
-       updates: Core.list_server_updates()
+       updates: Core.list_server_updates(),
+       media: Telephony.media_servers()
      )
      |> load(Health.current())}
   end
@@ -30,7 +33,10 @@ defmodule QPBX.Web.Platform.HealthLive do
   @impl true
   def handle_info(:refresh, socket),
     do:
-      {:noreply, socket |> assign(updates: Core.list_server_updates()) |> load(Health.current())}
+      {:noreply,
+       socket
+       |> assign(updates: Core.list_server_updates(), media: Telephony.media_servers())
+       |> load(Health.current())}
 
   @impl true
   def handle_event("show_token", _params, socket),
@@ -40,6 +46,13 @@ defmodule QPBX.Web.Platform.HealthLive do
     result = Health.run()
     :ok = Health.put(result)
     {:noreply, socket |> load(result) |> put_flash(:info, gettext("Checked just now."))}
+  end
+
+  def handle_event("drain", %{"host" => host, "on" => on}, socket) do
+    on = on == "true"
+    result = Telephony.drain_media(host, on, socket.assigns.current_account)
+    {kind, text} = MediaServersParts.result(result, host, on)
+    {:noreply, socket |> assign(media: Telephony.media_servers()) |> put_flash(kind, text)}
   end
 
   def handle_event("check_updates", _params, socket) do
@@ -145,6 +158,8 @@ defmodule QPBX.Web.Platform.HealthLive do
           </div>
         </.section>
       </div>
+
+      <MediaServersParts.media_servers servers={@media} />
 
       <ServerUpdatesParts.details servers={@updates} />
     </Layouts.app>

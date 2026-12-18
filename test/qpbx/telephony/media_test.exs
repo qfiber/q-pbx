@@ -70,8 +70,8 @@ defmodule QPBX.Telephony.MediaTest do
 
     Application.put_env(:qpbx, Media, hosts: ["10.9.0.1", "10.9.0.2"])
     assert Media.sync() == :ok
-    assert Media.drain("10.9.0.2", true) == :ok
-    assert Media.drain("10.9.0.9", true) == {:error, :not_found}
+    assert Media.drain("10.9.0.2", true, {:system, "t"}) == :ok
+    assert Media.drain("10.9.0.9", true, {:system, "t"}) == {:error, :not_found}
     assert_receive {:event, %QPBX.Events.ConfigChanged{kind: "media_servers"}}
 
     Application.put_env(:qpbx, Media, hosts: ["10.9.0.2", "10.9.0.3"])

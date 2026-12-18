@@ -2,6 +2,17 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-18: Media servers drained from the portal; never the last one
+
+What: #31. Platform > Server health lists the cell's media servers (taking calls, drained or not
+connected, channels in use) with Drain and Put back, the same function `qpbx rpc` uses, now
+audited; platform keys the same through `/v1/media-servers`. Draining the last server taking calls is refused, from the portal and the command line.
+Why: maintenance on a media server without a shell; a drain that leaves no server would make
+every new call fail, which nobody means. Channels, not calls: the app counts them already per
+server, and none left is what a restart waits for.
+Rejected: counting calls with `show calls` on each server every 10 seconds (one more round trip
+per server for the same answer at zero).
+
 ## 2026-12-18: The wake-up snooze is a setting; its length is said, not recorded
 
 What: #71's last item. A snoozed wake-up call waits the company's `wakeup_snooze_minutes` (10 by
