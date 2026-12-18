@@ -26,8 +26,8 @@ FreeSWITCH carries the media and fax, Kamailio sits at the SIP edge, and an Elix
 control plane with PostgreSQL drives both. You run it on your own Debian 13 server.
 
 > [!WARNING]
-> **Pre-alpha.** Features are missing and things change between commits. Use a server you can
-> throw away, not real phone service.
+> **Beta.** Runs real phone service in production, and the features for version 1.0 are in. It is
+> still being hardened: keep backups, and expect an upgrade to break something now and then.
 
 ## Screenshots
 

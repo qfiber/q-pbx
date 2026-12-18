@@ -2,6 +2,17 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-19: The beta is v0.2.0-beta.N
+
+What: Q-PBX leaves pre-alpha as a beta; its releases are tagged `v0.2.0-beta.1`, `beta.2` and so
+on, and 1.0 will be `v1.0.0`.
+Why: servers compare tags as versions (`ServerInfo.newer?/2` with Elixir's `Version`, and
+`qpbx upgrade` with `sort -V`). Pre-release words compare as text, so `v0.1.0-beta.1` would sort
+before `v0.1.0-pre.84`: no server would be offered it. Raising the minor version keeps every beta
+newer than every pre-release under both comparisons.
+Rejected: `v0.1.0-beta.1` (older than the installed pre-releases); a special case in both
+comparisons (two places to keep right for one rename).
+
 ## 2026-12-18: Backups are turned on from the portal, without Ansible
 
 What: backups' settings (an S3 store or an SFTP server, the restic password) are saved in the

@@ -7,6 +7,12 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+## [v0.2.0-beta.1] - 2026-12-19
+
+The first beta: Q-PBX runs real phone service in production and the features for version 1.0
+are in. Upgrading from a pre-release works as before (`qpbx upgrade`); this version counts as
+newer than every `v0.1.0-pre` one.
+
 ### Security
 
 - Two-factor authentication is required for every account, company users included. Anyone

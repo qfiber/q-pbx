@@ -1,9 +1,9 @@
 # Installing Q-PBX on Debian 13
 
-> **Pre-alpha.** Q-PBX is not complete in any way, shape or form. Features are missing, things
-> change from one commit to the next, upgrades can still break things, and nothing
-> here has been hardened by real-world use. Install it to try it, test it and give feedback, on a
-> server you can throw away. Do not use it for real phone service.
+> **Beta.** Q-PBX runs real phone service in production, and its features for version 1.0 are in.
+> It is still being hardened: an upgrade can still break something, and some hardware (fax
+> through an ATA, registration-based carriers) is still being tested. Keep backups, and report
+> what you find.
 
 This guide installs one Q-PBX server: Kamailio, FreeSWITCH, PostgreSQL, nginx and the Q-PBX app.
 Everything runs natively under systemd; there is no Docker on the server.
@@ -281,7 +281,7 @@ wrong address and puts the old version back. Run the installer again instead, on
 is active (it keeps your answers but has no automatic rollback, so check your backups first):
 `curl -fsSL https://github.com/qfiber/q-pbx/releases/latest/download/install.sh | sudo bash`.
 
-Pre-alpha: an update can still break things. Keep backups.
+Beta: an update can still break things. Keep backups.
 
 ## From source (developers)
 

@@ -1,7 +1,7 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03; checked after two weeks (2026-12-17): healthy, the condition not met yet (critical alerts in that time, all since resolved, and few real calls). Phases 1 to 3 done.
-**Last updated:** 2026-12-18
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03; checked after two weeks (2026-12-17): healthy, the condition not met yet (critical alerts in that time, all since resolved, and few real calls). The Meow wake-up condition met (2026-12-19). Phases 1 to 3 done. Released as a beta from v0.2.0-beta.1 (2026-12-19): 1.0's features are in; left for 1.0 are two weeks in production without a critical alert, #16 (a registration carrier) and #13 (fax through an HT802).
+**Last updated:** 2026-12-19
 
 ## Phase 1 goal
 
@@ -1397,8 +1397,9 @@ Kamailio gets its real config.
     webhooks `call.started`, `call.ringing`, `call.answered`, `call.ended`, signed, in order.
   - Condition 2, met: 20 consecutive 5-page faxes in (the peer to a fax box), 35 s each, and
     20 out (API to the peer), 43 s each, all on the first try.
-  - Conditions 3 (the Meow app woken) and 4 (two weeks in production): at go-live (4-29), by
-    the user's choice. Whole call suite in the same run: 65/65.
+  - Condition 3, met (2026-12-19): a Meow mobile app killed in the background rings within 3
+    seconds, tested by the user on a real phone. Condition 4 (two weeks in production): at
+    go-live (4-29), by the user's choice. Whole call suite in the same run: 65/65.
   - Bugs the run found and fixed: recording rules ignored for a ring group's calls (now the
     rule of the member who answered, read from its leg at the bridge; `*1` bound beforehand if
     any member is on demand); no `call.ringing` for a dial after the caller was answered (an
