@@ -175,7 +175,8 @@ folded in) and the state (`registered` until, `expired` when not renewed, `faili
 media timeout or an unconfirmed answer, or answered without any audio.
 
 **Routing (`Router`, no side effects (it reads the cache and the clock); carrier calls in `Router.Carrier`, extensions and their features in
-`Router.Extensions`, shared lookups and dial-string pieces in `Router.Helpers`, all reached
+`Router.Extensions`, calls leaving the company (outside-line prefix, emergency numbers, dial
+rules, a route's trunks) in `Router.Outbound`, shared lookups and dial-string pieces in `Router.Helpers`, all reached
 through `Router`):** phone to extension (all its devices, through Kamailio with
 `sip_route_uri`); extension features: forward always, do not disturb (busy), call waiting off
 (busy while on a call, one it answered or placed: `Calls.in_use/0`), forward on busy, forward on no answer (after `no_answer_seconds`),
@@ -791,7 +792,8 @@ TCP plain RTP, since the keys would cross the network in clear.
 - FreeSWITCH runs the applications the call process sends in order; the voicemail flow waits
   only for the last one of each batch (`play_and_get_digits` always ends a batch).
 - The call process is split: `Call` (start and calls), `Call.Channel` (channel events),
-  `Call.Routing` (deciding), `Call.Steps` and `Call.Features` (doing), `Call.Lamps` (busy
+  `Call.Routing` (deciding), `Call.Steps` (with `Steps.Dial`: admission, the bridge and what
+  follows a dial; `Steps.Say`: prompts, flows, hold music) and `Call.Features` (doing), `Call.Lamps` (busy
   lamps), `Call.Limits` (admission, minute cap, usage).
 - Lab check for call records: `lab/done-when/phase2-cdrs.py <vm-ip>`.
 - Lab check for voicemail: `lab/done-when/phase2-voicemail.py <vm-ip>`.

@@ -29,6 +29,14 @@ defmodule QPBX.Telephony.Router.Helpers do
 
   def outside_caller_id(ext, t), do: ext.external_caller_id || first_did(t)
 
+  # Calls the tenant's routing places (a ring group, a number's destination, an IVR) follow
+  # the dial rules for everyone, not those of the extension that dialled.
+  def company(ctx), do: Map.drop(ctx, [:by, :asks_pin])
+
+  # An outbound route's enabled trunks, in failover order.
+  def route_trunks(route, platform),
+    do: for(id <- route.trunk_ids, trunk = platform.trunks[id], trunk.enabled, do: trunk)
+
   def first_did(t) do
     case Enum.filter(t.dids, &is_nil(&1.alias_of_id)) |> Enum.sort_by(& &1.number) do
       [d | _] -> d.number

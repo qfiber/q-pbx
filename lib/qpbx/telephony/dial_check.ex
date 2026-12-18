@@ -72,7 +72,8 @@ defmodule QPBX.Telephony.DialCheck do
 
     with true <- Admission.class_allowed?(class, t.tenant.plan) || :class,
          %{} = route <- Numbers.select_route(e164, t.routes) do
-      trunks = for id <- route.trunk_ids, tr = platform.trunks[id], tr.enabled, do: tr.name
+      trunks =
+        route |> QPBX.Telephony.Router.Helpers.route_trunks(platform) |> Enum.map(& &1.name)
 
       if trunks == [],
         do: %{result: :no_route, e164: e164, rule: rule, level: level},
