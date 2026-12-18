@@ -29,7 +29,8 @@ defmodule QPBX.Migration.Import.Extensions do
     existing = Map.new(Telephony.list_prompts(st.scope), &{&1.name, &1.id})
 
     (Enum.map(st.model.ivrs, & &1.announcement) ++
-       Enum.map(Map.get(st.model, :announcements, []), & &1.recording))
+       Enum.map(Map.get(st.model, :announcements, []), & &1.recording) ++
+       Map.get(st.model, :keep_recordings, []))
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
     |> Enum.reduce(st, &prompt(&2, &1, st.model.recordings[&1], existing))
@@ -96,7 +97,9 @@ defmodule QPBX.Migration.Import.Extensions do
   def music_classes(st) do
     existing = Map.new(Telephony.list_prompts(st.scope), &{&1.name, &1.id})
 
-    (Enum.map(st.model.dids, &Map.get(&1, :music)) ++ Enum.map(st.model.queues, & &1.music))
+    (Enum.map(st.model.dids, &Map.get(&1, :music)) ++
+       Enum.map(st.model.queues, & &1.music) ++
+       Map.get(st.model, :music_keep, []))
     |> Enum.reject(&(&1 in [nil, "", "none", "inherit", st.hold_class]))
     |> Enum.uniq()
     |> Enum.reduce(st, &class_prompt(&2, &1, existing))

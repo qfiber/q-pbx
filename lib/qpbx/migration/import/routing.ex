@@ -9,7 +9,9 @@ defmodule QPBX.Migration.Import.Routing do
   are only dates (a holiday list) becomes the company's holidays (the next two of each, FreePBX
   repeats them yearly) and a time condition open except on holidays: open goes where FreePBX
   went outside the dates, closed where it went on them. A day/night switch becomes a time
-  condition always open, closed by its feature code (night).
+  condition always open, closed by its feature code (night); the report gives the code it had
+  (`code_was`, FreePBX's `*28<id>` when the model has none). A time condition's own `notes`
+  (what its source could not express) are added to its report line.
   """
   import QPBX.Migration.Import,
     only: [
@@ -189,7 +191,8 @@ defmodule QPBX.Migration.Import.Routing do
             times: [],
             open: dn.day,
             closed: dn.night,
-            switch: true
+            switch: true,
+            code_was: Map.get(dn, :code_was) || "*28" <> dn.id
           }
 
     %{model | time_conditions: tcs ++ switches}
@@ -222,6 +225,8 @@ defmodule QPBX.Migration.Import.Routing do
         true -> rules(tc.times) |> then(fn {r, n} -> {r, n, false} end)
       end
 
+    notes = notes ++ Map.get(tc, :notes, [])
+
     attrs = %{name: name, code: code, rules: rules, use_holidays: holidays?}
 
     create(
@@ -234,10 +239,9 @@ defmodule QPBX.Migration.Import.Routing do
     )
   end
 
-  # FreePBX's codes are *28<id> from 0; ours run from 1.
+  # Ours are *28<n> from 1 (FreePBX's *28<id> from 0; FusionPBX's call flows their own code).
   defp switch_note(tc, code),
-    do:
-      "day/night: *28#{code} switches it to night (it was *28#{String.trim_leading(tc.id, "dn")})"
+    do: "day/night: *28#{code} switches it to night (it was #{tc.code_was})"
 
   ## Holidays
 

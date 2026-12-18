@@ -2037,6 +2037,16 @@ Kamailio gets its real config.
   more; its users as one line, users with fax on), so nothing in a backup goes unmentioned;
   `freepbx-import.py` 28/28 again with the FreePBX 17 backup.
 
+- FusionPBX import 2 (#79, 2026-12-18): the call routing. Every recording and music category,
+  ring groups (each strategy, outside members, timeout destination), IVR menus (greetings, keys,
+  nested menus, exit), time conditions read from FusionPBX's dialplan details (holiday dates as
+  the company's holidays; several hour groups with their own destinations as a chain of time
+  conditions in FusionPBX's order) and call flows as day/night switches, all wired after
+  everything exists through one destination map (`FusionPBX.Dest`). Left for #80 and named in
+  the report: queues, conferences, paging. `fusionpbx-import.py` 30/30: the main number follows
+  FusionPBX's path on a real call (call flow, time condition, main menu, key 1 to the ring group,
+  nobody answering, 101's voicemail).
+
 ## Next
 
 Open work is tracked on GitHub: issues, milestones and the project board

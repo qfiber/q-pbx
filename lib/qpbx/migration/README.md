@@ -150,11 +150,21 @@ through Core's and Telephony's public functions; no tables of its own.
   whose first line registers as the extension: MAC, model from its template, busy-lamp keys;
   other keys noted), mailboxes (PIN, email, attach) and each box's chosen greeting, numbers
   (inbound destinations: the first action, plus an incoming call rule per caller ID condition),
-  blocked numbers (incoming, by number; others noted), contacts, and the first music category as
-  the company's hold music. `left`: everything else the export holds, by name (ring groups, IVRs,
-  time conditions and call flows, queues, conference centres and rooms, paging groups,
-  recordings, other music categories, devices with no line), which the import reports as
-  skipped; a number pointing at one says what it pointed at.
+  blocked numbers (incoming, by number; others noted), contacts, every recording
+  (`keep_recordings`) and music category (the first as the company's hold music, the others as
+  prompts, `music_keep`). `ParseRouting`: ring groups (simultaneous and enterprise all at once,
+  sequence and rollover one after another, random round robin; members in their delay order,
+  outside numbers kept; the timeout destination), IVR menus (greeting by recording file name,
+  keys, direct dial, timeout, wrong keys; FusionPBX's exit as both timeout and wrong-key
+  destination), time conditions read from their dialplan details (groups of dates are holidays,
+  groups with weekdays and hours are open times; neighbouring groups with the same kind and
+  destination are one time condition, each next one the previous one's closed destination, the
+  last group without times the fallback, so calls meet them in FusionPBX's order; other
+  conditions noted) and call flows as day/night switches (the report gives the new code beside
+  FusionPBX's). `Dest`: every FusionPBX destination (`transfer <number> XML <domain>`) by what its
+  number is. `left`: what this version does not carry, by name (queues, conference centres and
+  rooms, paging groups, devices with no line, outgoing blocks), reported as skipped; a key or
+  number pointing at one says what it pointed at.
 - The import steps are shared (`QPBX.Migration.Import`, below): an extension with phones gets a
   device per phone (the first with the extension's number as login, the next `<n>-phone2`, ...,
   noted), each with the FusionPBX password and keys.

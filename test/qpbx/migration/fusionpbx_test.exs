@@ -102,7 +102,75 @@ defmodule QPBX.Migration.FusionPBXTest do
           ]
         }
       ],
-      "v_ring_groups" => [%{"ring_group_extension" => "600", "ring_group_name" => "Front desk"}],
+      "v_ring_groups" => [
+        %{
+          "ring_group_uuid" => "rg1",
+          "ring_group_extension" => "600",
+          "ring_group_name" => "Front desk",
+          "ring_group_strategy" => "sequence",
+          "ring_group_call_timeout" => 30,
+          "ring_group_timeout_app" => "transfer",
+          "ring_group_timeout_data" => "*99101 XML dental"
+        }
+      ],
+      "v_ring_group_destinations" => [
+        %{"ring_group_uuid" => "rg1", "destination_number" => "102", "destination_delay" => 5},
+        %{"ring_group_uuid" => "rg1", "destination_number" => "101", "destination_delay" => 0}
+      ],
+      "v_ivr_menus" => [
+        %{
+          "ivr_menu_uuid" => "m1",
+          "ivr_menu_extension" => "5000",
+          "ivr_menu_name" => "Main menu",
+          "ivr_menu_greet_long" => "main-menu.wav",
+          "ivr_menu_timeout" => 7000,
+          "ivr_menu_max_failures" => 3,
+          "ivr_menu_exit_app" => "transfer",
+          "ivr_menu_exit_data" => "hangup"
+        }
+      ],
+      "v_ivr_menu_options" => [
+        %{
+          "ivr_menu_uuid" => "m1",
+          "ivr_menu_option_digits" => "1",
+          "ivr_menu_option_action" => "menu-exec-app",
+          "ivr_menu_option_param" => "transfer 600 XML dental"
+        },
+        %{
+          "ivr_menu_uuid" => "m1",
+          "ivr_menu_option_digits" => "2",
+          "ivr_menu_option_action" => "menu-exec-app",
+          "ivr_menu_option_param" => "transfer 700 XML dental"
+        }
+      ],
+      "v_call_center_queues" => [%{"queue_extension" => "700", "queue_name" => "Support"}],
+      "v_call_flows" => [
+        %{
+          "call_flow_extension" => "30",
+          "call_flow_name" => "Night mode",
+          "call_flow_feature_code" => "*30",
+          "call_flow_app" => "transfer",
+          "call_flow_data" => "7000 XML dental",
+          "call_flow_alternate_app" => "transfer",
+          "call_flow_alternate_data" => "*99101 XML dental"
+        }
+      ],
+      "v_dialplans" => [
+        %{
+          "dialplan_uuid" => "tc1",
+          "app_uuid" => QPBX.Migration.FusionPBX.Dest.time_conditions_app(),
+          "dialplan_number" => "7000",
+          "dialplan_name" => "Hours"
+        }
+      ],
+      "v_dialplan_details" =>
+        tc_group(100, [{"mon", "12"}, {"mday", "25"}], "*99101") ++
+          tc_group(500, [{"wday", "1-5"}, {"minute-of-day", "481-1020"}], "5000") ++
+          tc_group(505, [{"wday", "6"}, {"time-of-day", "08:00-13:00"}], "5000") ++
+          tc_group(999, [], "101"),
+      "v_recordings" => [
+        %{"recording_filename" => "main-menu.wav", "recording_name" => "Main Menu"}
+      ],
       "v_call_block" => [
         %{
           "call_block_number" => "0599999999",
@@ -119,6 +187,22 @@ defmodule QPBX.Migration.FusionPBXTest do
       "v_contacts" => [%{"contact_uuid" => "c1", "contact_organization" => "Dental Supply"}],
       "v_contact_phones" => [%{"contact_uuid" => "c1", "phone_number" => "035559001"}]
     }
+  end
+
+  defp tc_group(g, conds, to) do
+    row =
+      &%{
+        "dialplan_uuid" => "tc1",
+        "dialplan_detail_group" => g,
+        "dialplan_detail_order" => &1,
+        "dialplan_detail_tag" => &2,
+        "dialplan_detail_type" => &3,
+        "dialplan_detail_data" => &4
+      }
+
+    [row.(10, "condition", "destination_number", "^7000$")] ++
+      for({{k, v}, i} <- Enum.with_index(conds), do: row.(20 + i, "condition", k, v)) ++
+      [row.(90, "action", "transfer", "#{to} XML dental")]
   end
 
   defp ext(n, name, more) do
@@ -140,7 +224,10 @@ defmodule QPBX.Migration.FusionPBXTest do
         for({t, rows} <- tables, do: {~c"db/#{t}.json", Jason.encode!(rows)}) ++
         [
           {~c"files/voicemail/101/greeting_1.wav", @wav},
-          {~c"files/music/dental/8000/calm.wav", @wav}
+          {~c"files/music/dental/8000/calm.wav", @wav},
+          {~c"files/music/jazz/8000/sax.wav", @wav},
+          {~c"files/recordings/main-menu.wav", @wav},
+          {~c"files/recordings/spare.wav", @wav}
         ]
 
     :ok = :erl_tar.create(String.to_charlist(path), files, [:compressed])
@@ -167,7 +254,7 @@ defmodule QPBX.Migration.FusionPBXTest do
 
     assert i["0599999999 Spam"].status == :new
     assert i["1900"].notes == ["only incoming calls from a number are blocked here"]
-    assert i["600 Front desk"].status == :skipped
+    assert i["600 Front desk"].status == :new
     assert i["phone 0004f2aa0999"].notes == ["no line on it registers as an extension"]
     assert i["Dental Supply"].status == :new
 
@@ -185,6 +272,53 @@ defmodule QPBX.Migration.FusionPBXTest do
     assert {:ok, %{items: again}} = Migration.fusionpbx_import(scope, path, @actor)
     # A number's destination is set again on every run.
     refute Enum.any?(again, &(&1.status == :new and &1.kind != :did))
+  end
+
+  test "routing: ring groups, menus, time conditions in FusionPBX's order, call flows", %{
+    scope: scope,
+    path: path
+  } do
+    assert {:ok, %{items: items}} = Migration.fusionpbx_import(scope, path, @actor)
+    i = by_name(items)
+
+    assert ["key 2: the queue Support, not carried over by this version of the import"] =
+             i["Main menu"].notes
+
+    assert i["Hours"].notes == ["open except on the company's holidays"]
+    assert i["Night mode"].notes == ["day/night: *283 switches it to night (it was *30)"]
+    assert i["Main Menu"].status == :new
+    assert i["spare"].status == :new
+    assert i["sax (jazz hold music from FusionPBX)"].status == :new
+
+    [rg] = Core.list_ring_groups(scope)
+    exts = Map.new(Core.list_extensions(scope), &{&1.id, &1.number})
+    assert rg.strategy == "sequential"
+    assert Enum.map(rg.members, &exts[&1.extension_id]) == ["101", "102"]
+
+    [menu] = Core.list_ivrs(scope)
+    assert [%{key: "1", type: "ring_group"}] = menu.options
+
+    tcs = Map.new(Core.list_time_conditions(scope), &{&1.name, &1})
+    hours = tcs["Hours"]
+    assert hours.use_holidays
+    assert {hours.open_type, hours.open_id} == {"time_condition", tcs["Hours (2)"].id}
+    assert hours.closed_type == "voicemail"
+
+    two = tcs["Hours (2)"]
+    refute two.use_holidays
+
+    assert [
+             %{days: [7, 1, 2, 3, 4], from: "08:00", to: "17:00"},
+             %{days: [5], from: "08:00", to: "13:00"}
+           ] =
+             two.rules
+
+    assert {two.open_type, two.open_id} == {"ivr", menu.id}
+    assert two.closed_type == "extension"
+
+    night = tcs["Night mode"]
+    assert {night.open_type, night.open_id} == {"time_condition", hours.id}
+    assert length(Core.list_holidays(scope)) == 2
   end
 
   test "an archive that is not an export is refused", %{scope: scope} do

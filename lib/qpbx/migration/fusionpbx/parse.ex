@@ -18,36 +18,38 @@ defmodule QPBX.Migration.FusionPBX.Parse do
   what this version does not carry yet. The rest of the model is empty.
   """
 
+  alias QPBX.Migration.FusionPBX.{Dest, ParseRouting}
+
   def parse(export) do
     t = export.tables
     rows = fn name -> Map.get(t, name, []) end
-    numbers = MapSet.new(rows.("v_extensions"), & &1["extension"])
-    later = later(rows)
-    known = Map.new(later, &{&1.number, "the #{&1.what} #{&1.name}"})
+    idx = Dest.index(rows)
 
     %{
       source: "FusionPBX",
       extensions: extensions(rows),
       mailboxes: mailboxes(rows.("v_voicemails"), rows.("v_extensions")),
       greetings: greetings(rows.("v_voicemails"), export.greetings),
-      dids: Enum.flat_map(rows.("v_destinations"), &dids(&1, {numbers, known})),
+      dids: Enum.flat_map(rows.("v_destinations"), &dids(&1, idx)),
       contacts: contacts(rows.("v_contacts"), rows.("v_contact_phones")),
-      recordings: export.recordings,
+      recordings: recordings(rows.("v_recordings"), export.recordings),
+      keep_recordings: Enum.sort(Map.keys(export.recordings)),
       music: music(export.music),
-      ring_groups: [],
-      ivrs: [],
+      music_keep: export.music |> Map.keys() |> Enum.sort() |> Enum.drop(1),
+      ring_groups: ParseRouting.ring_groups(rows, idx),
+      ivrs: ParseRouting.ivrs(rows, idx),
       announcements: [],
-      time_conditions: [],
+      time_conditions: ParseRouting.time_conditions(rows, idx),
       queues: [],
       conferences: [],
       paging: [],
-      daynight: [],
+      daynight: ParseRouting.daynight(rows, idx),
       misc: [],
       blocked: blocked(rows.("v_call_block")),
       parking: nil,
       trunks: [],
       routes: [],
-      left: left(later, rows)
+      left: left(rows)
     }
   end
 
@@ -235,98 +237,38 @@ defmodule QPBX.Migration.FusionPBX.Parse do
     if String.match?(plain, ~r/\A\+?\d+\z/), do: plain
   end
 
-  defp action("transfer", data, {numbers, known}) when is_binary(data) do
-    case String.split(data, " ", trim: true) do
-      ["*99" <> box | _] ->
-        {:voicemail, box}
+  defp action(app, data, idx), do: Dest.action(app, data, idx)
 
-      [n | _] ->
-        cond do
-          MapSet.member?(numbers, n) -> {:extension, n}
-          known[n] -> {:left, "#{known[n]}, not carried over by this version of the import"}
-          true -> {:unsupported, n}
-        end
+  ## Recordings
 
-      _ ->
-        nil
-    end
+  # file name => its name and audio (files without a row too: their file name as name).
+  defp recordings(rows, files) do
+    names = Map.new(rows, &{&1["recording_filename"], blank(&1["recording_name"])})
+
+    Map.new(files, fn {file, wav} ->
+      {file, %{name: names[file] || Path.rootname(file), audio: wav}}
+    end)
   end
-
-  defp action("hangup", _data, _ctx), do: :hangup
-  defp action(nil, _data, _ctx), do: nil
-  defp action(app, data, _ctx), do: {:unsupported, String.trim("#{app} #{data}")}
 
   ## Not carried over yet
 
-  # Time conditions are dialplans of FusionPBX's Time Conditions app.
-  @time_conditions "4b821450-926b-175a-af93-a03c441818b1"
-
-  # What this version leaves for later, with the number it answers on.
-  defp later(rows) do
-    take = fn table, what, kind, number, name, filter ->
-      for r <- rows.(table),
-          filter.(r),
-          do: %{
-            what: what,
-            kind: kind,
-            number: to_string(r[number] || ""),
-            name: "#{r[number]} #{r[name]}" |> String.trim()
-          }
-    end
-
-    all = fn _ -> true end
-
-    take.(
-      "v_ring_groups",
-      "ring group",
-      :ring_group,
-      "ring_group_extension",
-      "ring_group_name",
-      all
-    ) ++
-      take.("v_ivr_menus", "IVR", :ivr, "ivr_menu_extension", "ivr_menu_name", all) ++
-      take.(
-        "v_call_flows",
-        "call flow",
-        :time_condition,
-        "call_flow_extension",
-        "call_flow_name",
-        all
-      ) ++
-      take.(
-        "v_dialplans",
-        "time condition",
-        :time_condition,
-        "dialplan_number",
-        "dialplan_name",
-        &(&1["app_uuid"] == @time_conditions)
-      ) ++
-      take.("v_call_center_queues", "queue", :queue, "queue_extension", "queue_name", all) ++
-      take.(
-        "v_conference_centers",
-        "conference centre",
-        :conference,
-        "conference_center_extension",
-        "conference_center_name",
-        all
-      ) ++
-      take.(
-        "v_paging_groups",
-        "paging group",
-        :paging,
-        "paging_group_extension",
-        "paging_group_name",
-        all
-      )
-  end
+  @later [
+    {"v_call_center_queues", :queue, "queue_extension", "queue_name"},
+    {"v_conference_centers", :conference, "conference_center_extension",
+     "conference_center_name"},
+    {"v_paging_groups", :paging, "paging_group_extension", "paging_group_name"}
+  ]
 
   # Everything in the export the import does not take, each named in the report.
-  defp left(later, rows) do
+  defp left(rows) do
     on_line = MapSet.new(rows.("v_device_lines"), & &1["device_uuid"])
 
     for(
-      l <- later,
-      do: {l.kind, l.name, "not carried over by this version of the FusionPBX import"}
+      {table, kind, number, name} <- @later,
+      r <- rows.(table),
+      do:
+        {kind, String.trim("#{r[number]} #{r[name]}"),
+         "not carried over by this version of the FusionPBX import"}
     ) ++
       for(
         r <- rows.("v_conference_rooms"),
@@ -339,23 +281,6 @@ defmodule QPBX.Migration.FusionPBX.Parse do
         do:
           {:blocked, String.trim("#{b["call_block_number"]} #{b["call_block_name"]}"),
            "only incoming calls from a number are blocked here"}
-      ) ++
-      for(
-        r <- rows.("v_recordings"),
-        do:
-          {:prompt, r["recording_name"] || r["recording_filename"],
-           "carried over with the menus that play it, in a later version"}
-      ) ++
-      for(
-        cat <-
-          rows.("v_music_on_hold")
-          |> Enum.map(& &1["music_on_hold_name"])
-          |> Enum.uniq()
-          |> Enum.sort()
-          |> Enum.drop(1),
-        do:
-          {:prompt, "hold music #{cat}",
-           "one hold music per company here: the first category plays"}
       ) ++
       for(
         d <- rows.("v_devices"),
