@@ -12,4 +12,10 @@ unless QPBX.Core.Numbering.platform_rule().country_code do
     )
 end
 
+# The welcome steps finished once here, not by every platform admin fixture: each would update
+# the one platform settings row and hold its lock for its whole test, and parallel tests queued
+# on it until one timed out.
+if is_nil(QPBX.Core.platform_settings().welcome_finished_at),
+  do: {:ok, _} = QPBX.Core.finish_welcome({:system, "test"})
+
 Ecto.Adapters.SQL.Sandbox.mode(QPBX.Repo, :manual)

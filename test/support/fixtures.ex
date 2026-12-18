@@ -57,12 +57,15 @@ defmodule QPBX.Fixtures do
         @actor
       )
 
+    # The welcome is finished for the whole test run (test_helper.exs); only a test that wants it
+    # open changes the row, inside its own transaction.
     admin =
       if welcome do
-        {:ok, _} = QPBX.Core.finish_welcome(@actor)
         {:ok, admin} = QPBX.Core.accept_terms(admin)
         admin
       else
+        settings = QPBX.Core.platform_settings()
+        QPBX.Repo.update!(Ecto.Changeset.change(settings, welcome_finished_at: nil))
         admin
       end
 
