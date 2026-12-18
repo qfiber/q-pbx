@@ -1,7 +1,70 @@
 # Changelog
 
-User-visible changes per release. Format follows [Keep a Changelog](https://keepachangelog.com/).
+User-visible changes per release, newest first. Format follows
+[Keep a Changelog](https://keepachangelog.com/). Each release's section becomes its notes on
+GitHub (and on q-pbx.org): a release is refused when its version has no section here. Changes
+wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
-Nothing released yet.
+## [v0.1.0-pre.84] - 2026-12-18
+
+### Added
+
+- A welcome page for the platform's admins: the license and terms of use first (each admin
+  accepts them once, and again when they change), then the country and number format, language,
+  outgoing email with a test email, backups, updates and sign-in protection. Every step saves by
+  itself and can be skipped.
+- Backups turned on from the portal (the welcome page or Platform > Server health > Backups): an
+  S3-compatible store or an SFTP server; the page makes up the backup password and shows it once.
+  The server sets everything up and runs the first backups, without the installer or Ansible.
+  Also through the API (`GET` and `POST /v1/backups/setup`).
+- The master key can be kept in a key service: AWS KMS, Google Cloud KMS, Azure Key Vault, or a
+  self-hosted Vault or OpenBao.
+
+### Changed
+
+- The installer asks three things: the domain, the first admin's email and where the master key
+  is kept. Everything else has a default and is set later on the welcome page.
+- The installer and `qpbx upgrade` keep only the current and the previous release on the server.
+- The "a server needs a restart" email is one line saying so, then the updates, then the advice.
+
+### Fixed
+
+- The Updates settings said "not set up by the installer" on servers that were.
+- An install on a freshly started server failed while Debian's own updates were running.
+- The sign-in protection settings showed the site key fields for the built-in check.
+
+## [v0.1.0-pre.83] - 2026-12-18
+
+### Added
+
+- Moving from FreePBX 15 to 17 and from FusionPBX: a company's extensions, voicemail, phones,
+  numbers, ring groups, menus, time conditions, day/night, queues, conferences, paging, recordings,
+  blocked numbers, contacts and outbound routes (as dial rules) imported in one step, with a dry
+  run first and a report of anything left out.
+- Phones that set themselves up: Yealink, Fanvil, Poly, Cisco (multiplatform), Snom and Unify
+  OpenStage/OpenScape, besides Grandstream and Alcatel: the account, keys, phonebook and time.
+- Dial rules by time and by PIN; an outside-line prefix (dial 9 for an outside line).
+- Reach: calls a company asks for through the API, answered by its own menu, with calling hours,
+  pacing, retries and the results.
+- Queue callback: a waiting caller hangs up and is called back in turn.
+- A cell's media servers on Platform > Server health: drain one before maintenance and put it
+  back.
+- Operating system updates checked on every server and shown to the platform's admins.
+- Limits, call settings, date formats and the wake-up snooze length set in the portal instead of
+  fixed in code.
+- No country built in: the number format, ring tone and special numbers are settings the platform
+  sets per country.
+
+### Changed
+
+- An outside number goes out only when a dial rule allows it; emergency numbers cannot be used
+  inside a company.
+- The installer shows its progress, lists the DNS names it needs, works without a wildcard DNS
+  record and refuses SSH addresses that would lock you out.
+- Provisioning leaves the phone's own language alone.
+
+### Fixed
+
+- Kamailio's allow lists missed a reload right after a ban.

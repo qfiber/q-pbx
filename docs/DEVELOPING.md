@@ -16,6 +16,9 @@ missing or looks wrong, stop and ask. Do not guess and do not change the archite
 - A task is done when `docs/STATUS.md`, any affected module `README.md`, and
   `docs/DECISIONS.md` (if a decision was made) are updated in the same commit as the code.
 - Never leave a stale statement: if code contradicts a doc, fix the doc in the same change.
+- A user-visible change adds a line under Unreleased in `CHANGELOG.md`. A release renames that
+  section to its tag (`## [v0.1.0-pre.85] - <date>`) before tagging: the section becomes the
+  release's notes on GitHub and q-pbx.org, and a tag without one is not released.
 - Work one module at a time through its public API; never reach into another module's internals.
 - Every new feature lands with tests and its events documented.
 - Tenant-facing code passes the request's `QPBX.Core.Scope` to Core; Core runs tenant scopes
@@ -94,6 +97,7 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 | `cd fwd && go test ./...` | `qpbx-fwd` unit tests |
 | `fwd/integration_test.sh` | `qpbx-fwd` against real nftables in a Debian 13 container |
 | `packaging/app/build-in-container.sh` | App, `qpbx-fwd` and `qpbx-sounds` (voice prompts in English, Arabic and Hebrew) `.deb` packages into `out/` (Debian 13 image; downloads and compiled dependencies kept in the podman volume `qpbx-build-cache`, about 35 s warm; `QPBX_BUILD_CACHE=0` builds from nothing) |
+| `packaging/release/changelog.sh <tag>` | The tag's section of `CHANGELOG.md` (the release's notes); fails when there is none |
 | `packaging/release/build-bundle.sh <version> [gpg key]` | The release bundle from `out/` (packages, playbook, collections), signed, and `install.sh` with the release key, into `out/release/` |
 | `sudo bash install.sh [--answers FILE] [--yes] [--bundle FILE --key FILE] [--source URL] [--restore [--time T]]` (on a server) | Installs Q-PBX on a fresh Debian 13 server from a release; run again to repair; `--restore` rebuilds a server from its backups instead |
 | `sudo qpbx upgrade [--version TAG] [--drain MIN]` / `qpbx rollback` / `qpbx status` / `qpbx restore [--time T]` (on a server set up by the installer) | Upgrade with guards, a snapshot, health checks and automatic rollback; back by hand; version and newest release; the data back from the backups (latest or a point in time) |
