@@ -2,6 +2,19 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-18: FusionPBX is read from an export our script writes, into the FreePBX import's model
+
+FusionPBX has no backup format of its own worth reading (its "backup" is a raw database dump and
+the whole file tree, for every domain at once). We ship `priv/migration/fusionpbx-export.sh`:
+run as root on the FusionPBX server, it only reads, and writes one domain as a `.tar.gz` of
+JSON rows per table (PostgreSQL's `json_agg`, the domain's rows only) and that domain's audio.
+The parser turns it into the model FreePBX's parser makes, so one set of import steps
+(`QPBX.Migration.Import`, moved out of `FreePBX`) carries both, with the same report. What the
+export holds that this version does not carry is listed by name in the report as skipped, so
+a platform admin sees all of it, not only what was taken. Rejected: reading a `pg_dump` in the
+app (another PBX's whole database, every domain, parsed from SQL text); a second set of import
+steps for FusionPBX (two copies of the same rules).
+
 ## 2026-12-18: An outside number goes out only when a dial rule allows it
 
 What (the user's decision): a number no dial rule matches is blocked (before: allowed); incoming

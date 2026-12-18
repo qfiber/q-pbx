@@ -1,7 +1,7 @@
 # Migration (`QPBX.Migration`)
 
 **Purpose:** bringing a tenant over from another PBX (FreePBX 15 to 17, from a backup made by its
-Backup module), and bulk imports from CSV files people fill in (extensions, numbers, the phonebook). Only
+Backup module; one FusionPBX domain, from the export our script writes), and bulk imports from CSV files people fill in (extensions, numbers, the phonebook). Only
 through Core's and Telephony's public functions; no tables of its own.
 
 **Public API:**
@@ -14,7 +14,10 @@ through Core's and Telephony's public functions; no tables of its own.
   contacts: [group names], blocked: true, parking: true}`;
   a kind left out takes nothing, a ring group keeps only this company's extensions and outside
   numbers (a queue or paging group only its extensions). `QPBX.Release.freepbx_import(slug, path, apply, only)` passes it.
-- Both return `{:ok, %{items: [%{kind, name, status, notes, id}]}}` (kinds `prompt`,
+- `fusionpbx_dry_run(scope, path)`, `fusionpbx_import(scope, path, actor)`: the same for one
+  FusionPBX domain's export (`priv/migration/fusionpbx-export.sh`); `{:error, :not_an_export}` for
+  any other archive. `QPBX.Release.fusionpbx_import(slug, path, apply)` on a server.
+- They return `{:ok, %{items: [%{kind, name, status, notes, id}]}}` (kinds `prompt`,
   `extension`, `ring_group`, `ivr`, `announcement`, `holiday`, `time_condition`, `queue`,
   `conference`, `paging`, `did`, `inbound_rule`, `blocked`, `contact`, `parking`, `trunk`,
   `route`, `dial_rule`; status `new`, `exists`, `partial`,
@@ -81,7 +84,7 @@ through Core's and Telephony's public functions; no tables of its own.
   `Import.Features`, `Import.Wiring`, `Import.Company`): the steps, in order: recordings used by
   IVRs and announcements (prompts, by name); the hold
   music (the music class the kept numbers' incoming routes and ring groups use most, else
-  "default": its first track as a prompt "<track> (hold music from FreePBX)", made the company's
+  "default": its first track as a prompt "<track> (hold music from <source>)", made the company's
   hold music; more tracks in the class are noted; left alone when the company already has hold
   music); every other class a number or queue plays, its first track as a prompt that number or
   queue plays; extensions
@@ -126,6 +129,30 @@ through Core's and Telephony's public functions; no tables of its own.
 - `Only.apply/2`: one company's part (`only`): extensions, ring groups, numbers, IVRs,
   announcements, time conditions, queues, conferences, paging groups, day/night switches by
   name, contact groups by name, and `blocked: true` and `parking: true` for the company-wide ones.
+
+**FusionPBX (`QPBX.Migration.FusionPBX`):**
+- `priv/migration/fusionpbx-export.sh <domain> [out.tar.gz]`, run as root on the FusionPBX
+  server; it only reads. One domain's rows of each table it knows (`db/<table>.json`, written by
+  PostgreSQL's `json_agg`; tables an older FusionPBX lacks are left out), its recordings, voicemail
+  greetings and music on hold, and `qpbx-export.json` (`source`, `format` 1, `domain`, `version`).
+  Not exported: users, call records, logs, gateways (the platform's trunks).
+- `Export.read/1`: the archive through `QPBX.Migration.Archive` (shared with FreePBX's reader:
+  entries listed with their sizes, only chosen ones read into memory, 20 MB a file, 150 MB in
+  all; music the lowest rate per track, 40 MB at most).
+- `Parse.parse/1`: the same model as FreePBX's (`source: "FusionPBX"`): extensions (name, SIP
+  password, outbound caller ID, ring time, voicemail on or off, follow-me and its numbers,
+  forwards always, busy and no answer, do not disturb) with their `phones` (each enabled device
+  whose first line registers as the extension: MAC, model from its template, busy-lamp keys;
+  other keys noted), mailboxes (PIN, email, attach) and each box's chosen greeting, numbers
+  (inbound destinations: the first action, plus an incoming call rule per caller ID condition),
+  blocked numbers (incoming, by number; others noted), contacts, and the first music category as
+  the company's hold music. `left`: everything else the export holds, by name (ring groups, IVRs,
+  time conditions and call flows, queues, conference centres and rooms, paging groups,
+  recordings, other music categories, devices with no line), which the import reports as
+  skipped; a number pointing at one says what it pointed at.
+- The import steps are shared (`QPBX.Migration.Import`, below): an extension with phones gets a
+  device per phone (the first with the extension's number as login, the next `<n>-phone2`, ...,
+  noted), each with the FusionPBX password and keys.
 
 **Callers:** the platform page `/platform/tenants/:id/import`, `POST
 /v1/tenants/:id/freepbx-import` (platform keys), and `QPBX.Release.freepbx_import/3` (through

@@ -1,0 +1,48 @@
+defmodule QPBX.Migration.Archive do
+  @moduledoc """
+  A `.tar.gz` another PBX wrote (a FreePBX backup, a FusionPBX export), read without unpacking
+  it: `entries/1` lists the regular files with their sizes, `read/2` reads the chosen ones into
+  memory after checking their sizes from the listing. No path from the archive reaches the disk.
+  """
+
+  # The largest file read, and all files read together.
+  @max_file 20 * 1024 * 1024
+  @max_total 150 * 1024 * 1024
+
+  @doc "`{:ok, [{name, size}]}` of the archive's regular files, or the archive's error."
+  # sobelow_skip ["DOS.Tar"]
+  def entries(path) do
+    with {:ok, table} <- :erl_tar.table(String.to_charlist(path), [:compressed, :verbose]),
+         do: {:ok, for({name, :regular, size, _, _, _, _} <- table, do: {to_string(name), size})}
+  end
+
+  @doc """
+  The `wanted` entries (`[{name, size}]` from `entries/1`) read into `%{name => binary}`, or
+  `{:error, {:too_large, name}}` (one file over 20 MB; `"backup"` for over 150 MB in all).
+  """
+  # sobelow_skip ["DOS.Tar"]
+  # Only chosen entries are read, into memory (nothing is written), after their sizes.
+  def read(path, wanted) do
+    with :ok <- sizes(wanted),
+         {:ok, files} <-
+           :erl_tar.extract(String.to_charlist(path), [
+             :compressed,
+             :memory,
+             {:files, Enum.map(wanted, fn {n, _} -> String.to_charlist(n) end)}
+           ]) do
+      {:ok, Map.new(files, fn {n, bin} -> {to_string(n), bin} end)}
+    end
+  end
+
+  defp sizes(wanted) do
+    case Enum.find(wanted, fn {_, s} -> s > @max_file end) do
+      {name, _} ->
+        {:error, {:too_large, name}}
+
+      nil ->
+        if Enum.sum(Enum.map(wanted, &elem(&1, 1))) > @max_total,
+          do: {:error, {:too_large, "backup"}},
+          else: :ok
+    end
+  end
+end

@@ -1,6 +1,6 @@
-defmodule QPBX.Migration.FreePBX.Import.Routing do
+defmodule QPBX.Migration.Import.Routing do
   @moduledoc """
-  Import steps (`QPBX.Migration.FreePBX.Import`): ring groups, IVRs, announcements and time
+  Import steps (`QPBX.Migration.Import`): ring groups, IVRs, announcements and time
   conditions,
   without their destinations (`Import.Wiring` sets those once every record exists). Ring group
   strategies: `ringall` all at once, `hunt` and `memoryhunt` one after another, `random` round
@@ -11,7 +11,7 @@ defmodule QPBX.Migration.FreePBX.Import.Routing do
   went outside the dates, closed where it went on them. A day/night switch becomes a time
   condition always open, closed by its feature code (night).
   """
-  import QPBX.Migration.FreePBX.Import,
+  import QPBX.Migration.Import,
     only: [
       create: 6,
       exists: 5,

@@ -1,12 +1,12 @@
-defmodule QPBX.Migration.FreePBX.Import.Company do
+defmodule QPBX.Migration.Import.Company do
   @moduledoc """
-  Import steps (`QPBX.Migration.FreePBX.Import`): the company-wide pieces. Blocked numbers
+  Import steps (`QPBX.Migration.Import`): the company-wide pieces. Blocked numbers
   become incoming call rules for the whole company (block), Contact Manager's external contacts
   the company phonebook (matched by name), the default parking lot the company's parking
   (numbers and time; left alone when its numbers would clash). Trunks are listed, not taken:
   here they belong to the platform (outbound routes: `Import.DialRules`).
   """
-  import QPBX.Migration.FreePBX.Import, only: [item: 5, item: 6, errors: 1, numbers: 3]
+  import QPBX.Migration.Import, only: [item: 5, item: 6, errors: 1, numbers: 3]
 
   alias QPBX.Core
 

@@ -1,4 +1,4 @@
-defmodule QPBX.Migration.FreePBX.Import do
+defmodule QPBX.Migration.Import do
   @moduledoc """
   Carries a parsed FreePBX backup (`QPBX.Migration.FreePBX.Parse`) into a tenant, through Core's
   and Telephony's public functions only. `run(scope, model, actor, apply?)`: with `apply?`
@@ -23,7 +23,7 @@ defmodule QPBX.Migration.FreePBX.Import do
   """
   alias QPBX.Core
 
-  alias QPBX.Migration.FreePBX.Import.{
+  alias QPBX.Migration.Import.{
     Company,
     DialRules,
     Extensions,
@@ -39,6 +39,8 @@ defmodule QPBX.Migration.FreePBX.Import do
       actor: actor,
       apply: apply?,
       rule: Core.number_rule(scope),
+      # The PBX the model came from, for the report's words.
+      source: Map.get(model, :source, "FreePBX"),
       items: [],
       # FreePBX reference => Q-PBX id (`:planned` in a dry run).
       ids: %{
@@ -76,7 +78,15 @@ defmodule QPBX.Migration.FreePBX.Import do
     |> Company.parking()
     |> Company.platform()
     |> DialRules.routes()
+    |> left()
     |> then(&%{items: Enum.reverse(&1.items)})
+  end
+
+  # What the backup holds that no step takes, as the source's parser named it.
+  defp left(st) do
+    Enum.reduce(Map.get(st.model, :left, []), st, fn {kind, name, why}, st ->
+      item(st, kind, name, :skipped, [why])
+    end)
   end
 
   ## Shared by the steps

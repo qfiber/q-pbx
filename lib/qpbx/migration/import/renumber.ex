@@ -1,4 +1,4 @@
-defmodule QPBX.Migration.FreePBX.Import.Renumber do
+defmodule QPBX.Migration.Import.Renumber do
   @moduledoc """
   Numbers of the backup (extensions, ring groups, queues, conference rooms, paging groups) that
   are an emergency number of the company's country here: a phone dialling one would reach the

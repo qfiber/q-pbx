@@ -1,12 +1,12 @@
-defmodule QPBX.Migration.FreePBX.Import.Extensions do
+defmodule QPBX.Migration.Import.Extensions do
   @moduledoc """
-  Import steps (`QPBX.Migration.FreePBX.Import`): the recordings IVRs announce (prompts, by
+  Import steps (`QPBX.Migration.Import`): the recordings IVRs announce (prompts, by
   name), and extensions, each with one device whose login is the extension number and whose
   password is FreePBX's secret (a new one when it is not usable, in the notes), its mailbox
   (FreePBX's PIN unless the mailbox refuses it as weak: then a new one, in the notes) and
   greetings.
   """
-  import QPBX.Migration.FreePBX.Import,
+  import QPBX.Migration.Import,
     only: [
       create: 5,
       create: 6,
@@ -108,7 +108,7 @@ defmodule QPBX.Migration.FreePBX.Import.Extensions do
         item(st, :prompt, "hold music (#{class})", :skipped, ["its music is not in the backup"])
 
       [{track, wav} | more] ->
-        name = String.slice(track, 0, 50) <> " (#{class} hold music from FreePBX)"
+        name = String.slice(track, 0, 50) <> " (#{class} hold music from #{st.source})"
 
         notes =
           if more == [], do: [], else: ["#{length(more)} more tracks in #{class}: one plays"]
@@ -123,7 +123,7 @@ defmodule QPBX.Migration.FreePBX.Import.Extensions do
   end
 
   defp set_hold_music(st, class, [{track, wav} | more]) do
-    name = String.slice(track, 0, 50) <> " (hold music from FreePBX)"
+    name = String.slice(track, 0, 50) <> " (hold music from #{st.source})"
     notes = if more == [], do: [], else: ["#{length(more)} more tracks in #{class}: one plays"]
 
     upload = fn ->
@@ -153,7 +153,7 @@ defmodule QPBX.Migration.FreePBX.Import.Extensions do
 
   defp extension(%{apply: false} = st, e) do
     {_attrs, notes} = attrs(e, st)
-    notes = notes ++ secret_note(e.secret)
+    notes = notes ++ secret_note(e.secret) ++ phone_notes(e)
 
     st
     |> put_id(:extension, e.number, :planned)
@@ -165,7 +165,9 @@ defmodule QPBX.Migration.FreePBX.Import.Extensions do
 
     case Core.create_extension(st.scope, attrs, st.actor) do
       {:ok, ext} ->
-        notes = notes ++ secret_note(e.secret) ++ device(st, ext, e) ++ mailbox(st, ext, e)
+        notes =
+          notes ++
+            secret_note(e.secret) ++ phone_notes(e) ++ device(st, ext, e) ++ mailbox(st, ext, e)
 
         st
         |> put_id(:extension, e.number, ext.id)
@@ -229,14 +231,64 @@ defmodule QPBX.Migration.FreePBX.Import.Extensions do
   # As Core takes a password brought along.
   defp usable_secret?(s), do: String.match?(s, ~r/\A[\x21-\x7e]{8,128}\z/)
 
+  # A device for each phone the backup provisioned (its MAC, model and busy-lamp keys), else one
+  # device; each keeps the backup's SIP password. The first keeps the extension's number as its
+  # login; the others get a label (`phone2`, ...), so their logins change (`phone_notes/1`).
   defp device(st, ext, e) do
-    attrs = %{label: "", kind: "desk_phone", password: e.secret}
+    case Map.get(e, :phones, []) do
+      [] ->
+        add_device(st, ext, e, %{label: "", kind: "desk_phone"}, [])
 
-    case Core.add_device(st.scope, ext, attrs, st.actor) do
-      {:ok, _device, password} when password == e.secret -> []
-      {:ok, _device, password} -> ["new SIP password for login #{ext.number}: #{password}"]
-      {:error, _} -> ["the device could not be added"]
+      phones ->
+        phones
+        |> Enum.with_index(1)
+        |> Enum.flat_map(fn {p, i} ->
+          attrs = %{label: phone_label(i), kind: "desk_phone", mac: p.mac, model: p.model}
+          add_device(st, ext, e, attrs, p.keys)
+        end)
     end
+  end
+
+  defp phone_label(1), do: ""
+  defp phone_label(i), do: "phone#{i}"
+
+  defp add_device(st, ext, e, attrs, keys) do
+    login = if attrs.label == "", do: ext.number, else: "#{ext.number}-#{attrs.label}"
+
+    case Core.add_device(st.scope, ext, Map.put(attrs, :password, e.secret), st.actor) do
+      {:ok, device, password} ->
+        if(password == e.secret,
+          do: [],
+          else: ["new SIP password for login #{login}: #{password}"]
+        ) ++
+          device_keys(st, device, keys)
+
+      {:error, cs} ->
+        ["the phone #{attrs[:mac] || login} could not be added: #{errors(cs)}"]
+    end
+  end
+
+  defp device_keys(_st, _device, []), do: []
+
+  defp device_keys(st, device, keys) do
+    case Core.save_device_keys(st.scope, device.id, keys, st.actor) do
+      {:ok, _} -> []
+      {:error, cs} -> ["its phone's keys could not be set: #{errors(cs)}"]
+    end
+  end
+
+  # What the report says of the phones before anything is made (the dry run as the import).
+  defp phone_notes(e) do
+    e
+    |> Map.get(:phones, [])
+    |> Enum.with_index(1)
+    |> Enum.flat_map(fn {p, i} ->
+      p.notes ++
+        if(i == 1,
+          do: [],
+          else: ["its phone #{p.mac} logs in as #{e.number}-#{phone_label(i)} here"]
+        )
+    end)
   end
 
   ## Mailboxes and greetings

@@ -5,7 +5,7 @@ defmodule QPBX.Migration.CSV.Rows do
   against the ones an import takes.
   """
   alias QPBX.Core.Formats
-  alias QPBX.Migration.FreePBX.Import
+  alias QPBX.Migration.Import
 
   def new(scope, actor, apply?),
     do: %{scope: scope, actor: actor, apply: apply?, items: [], seen: %{}}

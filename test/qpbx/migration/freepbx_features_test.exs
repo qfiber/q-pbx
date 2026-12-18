@@ -349,7 +349,7 @@ defmodule QPBX.Migration.FreePBXFeaturesTest do
   end
 
   test "holiday dates: the next two times each comes" do
-    alias QPBX.Migration.FreePBX.Import.Routing
+    alias QPBX.Migration.Import.Routing
     today = ~D[2026-12-26]
 
     assert [{~D[2027-12-25], ~D[2027-12-25]}, {~D[2028-12-25], ~D[2028-12-25]}] =

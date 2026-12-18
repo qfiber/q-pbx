@@ -2020,6 +2020,19 @@ Kamailio gets its real config.
   the outside-line prefix (dial 9, #87), dial rules by time, PIN and caller with a route's
   prepended digits (#88).
 
+- FusionPBX import 1 (#78, 2026-12-18): an export script we ship
+  (`priv/migration/fusionpbx-export.sh`, run as root on the FusionPBX server, read-only) writes
+  one domain as a `.tar.gz` (its rows of 41 tables as JSON, recordings, greetings, music on
+  hold). `QPBX.Migration.fusionpbx_dry_run/import` read it in memory (`Migration.Archive`, now
+  FreePBX's reader too) into the same model and through the same steps as FreePBX's (moved to
+  `QPBX.Migration.Import`): extensions with forwards, follow-me and do not disturb, voicemail,
+  phones with their MACs, models and busy-lamp keys, numbers and their caller ID rules, blocked
+  numbers, contacts and hold music. Everything else in the export is named in the report as
+  skipped (ring groups, IVRs, time conditions, the queue, conferences, paging, recordings: #79
+  and #80). `lab/done-when/fusionpbx-import.py` 19/19 with the lab FusionPBX 5.6's sample domain:
+  every phone registering with its FusionPBX password, a number ringing its extension, the phone
+  in do not disturb not rung. The portal page and the API come with #80.
+
 ## Next
 
 Open work is tracked on GitHub: issues, milestones and the project board

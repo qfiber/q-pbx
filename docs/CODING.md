@@ -171,6 +171,7 @@ here in the same change.
 | Address public (outbound requests) | `Integrations.Address` |
 | Fax variables (T.38, ECM, station id) | `Telephony.FaxVars` |
 | A program reading files or mail from outside, in its own limited process | `Fax.Limited.run/3` |
+| A `.tar.gz` from another PBX read without unpacking (sizes checked, chosen files into memory) | `Migration.Archive.entries/1`, `read/2` |
 | In call control: a tenant's extension (by id, number or device login), its logins, a DID | `Telephony.Cache.extension/3`, `logins/1`, `did/3`; never read the snapshot's `extensions` or the DID index directly |
 | Kamailio | `Edge.rpc/2`, `Edge.reload/1` |
 | An Oban queue whose jobs drive a media server (on the leader only) | `{Telephony.LeaderQueue, {queue, limit}}` in `Telephony.control_children/0` |

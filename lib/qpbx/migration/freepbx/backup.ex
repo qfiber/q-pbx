@@ -16,32 +16,22 @@ defmodule QPBX.Migration.FreePBX.Backup do
   `{:too_large, name}`, the archive's error).
   """
 
+  alias QPBX.Migration.Archive
+
   @modules ~w(Core Ringgroups Ivr Announcement Recordings Timeconditions Voicemail Findmefollow
               Callwaiting Callforward Donotdisturb Queues Conferences Paging Daynight Miscdests
               Blacklist Contactmanager Parking)
-  @max_file 20 * 1024 * 1024
-  @max_total 150 * 1024 * 1024
   # Music: a track at most what a prompt takes (the platform's limit), all a share of the total.
   @max_music 40 * 1024 * 1024
   @music ~r{\Afiles/var/lib/asterisk/moh/(?:([^/.][^/]*)/)?([^/]+)\.(wav|sln16|ulaw|alaw)\z}
   @music_formats ~w(wav sln16 ulaw alaw)
 
-  # sobelow_skip ["DOS.Tar"]
-  # Sizes are checked from the listing before anything is read, and only chosen entries are
-  # read, into memory (nothing is written).
   def read(path) do
-    with {:ok, table} <- :erl_tar.table(String.to_charlist(path), [:compressed, :verbose]),
-         entries = for({name, :regular, size, _, _, _, _} <- table, do: {to_string(name), size}),
+    with {:ok, entries} <- Archive.entries(path),
          wanted = Enum.filter(entries, fn {n, _} -> wanted?(n) end) ++ music(entries),
          :ok <- kind(entries),
-         :ok <- sizes(wanted),
-         {:ok, files} <-
-           :erl_tar.extract(String.to_charlist(path), [
-             :compressed,
-             :memory,
-             {:files, Enum.map(wanted, fn {n, _} -> String.to_charlist(n) end)}
-           ]) do
-      {:ok, assemble(Map.new(files, fn {n, bin} -> {to_string(n), bin} end))}
+         {:ok, files} <- Archive.read(path, wanted) do
+      {:ok, assemble(files)}
     end
   end
 
@@ -98,18 +88,6 @@ defmodule QPBX.Migration.FreePBX.Backup do
   # G.711 doubles when decoded to 16-bit samples.
   defp growth(fmt) when fmt in ~w(ulaw alaw), do: 2
   defp growth(_), do: 1
-
-  defp sizes(wanted) do
-    case Enum.find(wanted, fn {_, s} -> s > @max_file end) do
-      {name, _} ->
-        {:error, {:too_large, name}}
-
-      nil ->
-        if Enum.sum(Enum.map(wanted, &elem(&1, 1))) > @max_total,
-          do: {:error, {:too_large, "backup"}},
-          else: :ok
-    end
-  end
 
   defp assemble(files) do
     json =

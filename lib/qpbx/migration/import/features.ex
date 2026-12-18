@@ -1,12 +1,12 @@
-defmodule QPBX.Migration.FreePBX.Import.Features do
+defmodule QPBX.Migration.Import.Features do
   @moduledoc """
-  Import steps (`QPBX.Migration.FreePBX.Import`): queues (their failover set by
+  Import steps (`QPBX.Migration.Import`): queues (their failover set by
   `Import.Wiring`), conference rooms and paging groups, each matched by number. Queue
   strategies: `ringall` all at once, `leastrecent` longest idle, `fewestcalls` fewest calls,
   `rrmemory`, `rrordered` and `random` round robin, others longest idle (noted). Members who log
   in and out in FreePBX (dynamic) are agents like the others here, who log out by feature code.
   """
-  import QPBX.Migration.FreePBX.Import,
+  import QPBX.Migration.Import,
     only: [create: 6, exists: 5, num: 2, real: 1, renumbered: 2]
 
   alias QPBX.Core

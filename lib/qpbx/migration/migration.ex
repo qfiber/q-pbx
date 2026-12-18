@@ -11,7 +11,9 @@ defmodule QPBX.Migration do
   use Boundary, deps: [QPBX.Core, QPBX.Telephony], exports: []
 
   alias QPBX.Migration.CSV
-  alias QPBX.Migration.FreePBX.{Backup, Import, Only, Parse}
+  alias QPBX.Migration.FreePBX.{Backup, Only, Parse}
+  alias QPBX.Migration.FusionPBX
+  alias QPBX.Migration.Import
 
   @doc """
   What importing the backup at `path` into the tenant of `scope` would do, writing nothing:
@@ -26,6 +28,18 @@ defmodule QPBX.Migration do
   @doc "Imports the backup at `path` into the tenant of `scope` (audited as `actor`); the same report."
   def freepbx_import(scope, path, actor, only \\ nil),
     do: with_backup(path, &Import.run(scope, Only.apply(&1, only), actor, true))
+
+  @doc """
+  What importing the FusionPBX export at `path` (one domain, written by
+  `priv/migration/fusionpbx-export.sh`) into the tenant of `scope` would do, writing nothing; the
+  same report as `freepbx_dry_run/3`, or `{:error, reason}` (`:not_an_export`,
+  `{:too_large, name}`, an archive error).
+  """
+  def fusionpbx_dry_run(scope, path), do: with_export(path, &Import.run(scope, &1, nil, false))
+
+  @doc "Imports the FusionPBX export at `path` into the tenant of `scope` (audited as `actor`)."
+  def fusionpbx_import(scope, path, actor),
+    do: with_export(path, &Import.run(scope, &1, actor, true))
 
   @doc """
   A CSV template to fill in for `kind` (`:extensions` and `:contacts`, a tenant's; `:numbers`,
@@ -71,6 +85,13 @@ defmodule QPBX.Migration do
     if Enum.all?(rows, &Map.has_key?(&1.values, column)),
       do: :ok,
       else: {:error, if(column == "name", do: :missing_name_column, else: :missing_number_column)}
+  end
+
+  defp with_export(path, fun) do
+    with {:ok, e} <- FusionPBX.Export.read(path), do: {:ok, fun.(FusionPBX.Parse.parse(e))}
+  rescue
+    e in [ErlangError, ArgumentError, Jason.DecodeError] ->
+      {:error, {:unreadable, Exception.message(e)}}
   end
 
   defp with_backup(path, fun) do

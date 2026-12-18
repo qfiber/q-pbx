@@ -1,6 +1,6 @@
-defmodule QPBX.Migration.FreePBX.Import.DialRules do
+defmodule QPBX.Migration.Import.DialRules do
   @moduledoc """
-  Import step (`QPBX.Migration.FreePBX.Import`): outbound routes as the company's dial rules.
+  Import step (`QPBX.Migration.Import`): outbound routes as the company's dial rules.
   In FreePBX a number no route matches cannot be called, and here a number no rule allows is
   blocked; so each route's patterns become rules that allow them, for everyone. A rule already
   allowing every outside number (`+.`, as companies made before that had) is named in the
@@ -9,7 +9,7 @@ defmodule QPBX.Migration.FreePBX.Import.DialRules do
   carried over; each is noted. Emergency routes take nothing: emergency numbers never meet
   dial rules. Rules already there (by pattern) are left alone.
   """
-  import QPBX.Migration.FreePBX.Import, only: [item: 5, item: 6, errors: 1]
+  import QPBX.Migration.Import, only: [item: 5, item: 6, errors: 1]
 
   alias QPBX.Core
 
@@ -61,7 +61,7 @@ defmodule QPBX.Migration.FreePBX.Import.DialRules do
   # Taken: the pattern is a rule now (fresh: made, or to be made, by this run).
   defp pattern(p, {notes, ids, taken, fresh}, r, st, have) do
     notes = notes ++ pattern_notes(p)
-    attrs = %{target_type: "tenant", pattern: p.pass, action: "allow", name: name(r.name)}
+    attrs = %{target_type: "tenant", pattern: p.pass, action: "allow", name: name(st, r.name)}
     # Core's changeset checks the pattern and gives it as it is stored.
     cs = Core.change_dial_rule(%Core.DialRule{tenant_id: st.scope.tenant_id}, attrs, st.rule)
 
@@ -95,5 +95,5 @@ defmodule QPBX.Migration.FreePBX.Import.DialRules do
       if p.cid, do: ["#{p.pass} only for callers #{p.cid}: allowed for everyone"], else: []
   end
 
-  defp name(route), do: String.slice("FreePBX route #{route}", 0, 80)
+  defp name(st, route), do: String.slice("#{st.source} route #{route}", 0, 80)
 end

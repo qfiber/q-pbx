@@ -1,13 +1,13 @@
-defmodule QPBX.Migration.FreePBX.Import.Wiring do
+defmodule QPBX.Migration.Import.Wiring do
   @moduledoc """
-  Import steps (`QPBX.Migration.FreePBX.Import`): the destinations of the ring groups, IVRs,
+  Import steps (`QPBX.Migration.Import`): the destinations of the ring groups, IVRs,
   announcements, time conditions and queues this run created (they point at each other, so they
   come last; existing ones are left alone), then the tenant's numbers by number, with the hold
   music FreePBX played there; a route only for some callers becomes an incoming call rule on that
   number. A misc destination is its outside number. A destination with no equivalent here is
   left empty and noted; a number not yet on this server is reported.
   """
-  import QPBX.Migration.FreePBX.Import,
+  import QPBX.Migration.Import,
     only: [annotate: 3, item: 5, item: 6, real: 1, status: 1, to_e164: 2, errors: 1]
 
   alias QPBX.Core
@@ -161,6 +161,7 @@ defmodule QPBX.Migration.FreePBX.Import.Wiring do
   end
 
   defp target({:unsupported, text}, _st), do: {:skip, "#{text} has no equivalent here"}
+  defp target({:left, text}, _st), do: {:skip, text}
 
   ## Numbers
 
@@ -191,9 +192,9 @@ defmodule QPBX.Migration.FreePBX.Import.Wiring do
     end
   end
 
-  defp route(st, _d, nil, label),
+  defp route(st, d, nil, label),
     do:
-      item(st, :did, label, :skipped, [
+      item(st, :did, label <> if(d.cid, do: ", callers #{d.cid}", else: ""), :skipped, [
         "not on this server yet: the platform adds it to a trunk for this company first"
       ])
 
