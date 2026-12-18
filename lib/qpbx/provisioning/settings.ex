@@ -56,6 +56,17 @@ defmodule QPBX.Provisioning.Settings do
     }
   end
 
+  @doc "A value for a phone's XML file: markup escaped, a line break as a space."
+  def xml_escape(v),
+    do:
+      v
+      |> to_string()
+      |> String.replace("&", "&amp;")
+      |> String.replace("<", "&lt;")
+      |> String.replace(">", "&gt;")
+      |> String.replace(~s("), "&quot;")
+      |> String.replace("\n", " ")
+
   @doc """
   How many keys of a model Q-PBX manages: the count of the first entry of `table` (`{names,
   count}`) whose name the model's text contains, at most `QPBX.Core.DeviceKey.max_position/0`;

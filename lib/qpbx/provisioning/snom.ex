@@ -96,10 +96,20 @@ defmodule QPBX.Provisioning.Snom do
   @spec timezone(String.t() | nil) :: String.t() | nil
   def timezone(zone), do: @zones[zone]
 
-  defp element(k, nil, v), do: ["<", k, ~s( perm="R">), escape(v), "</", k, ">\n"]
+  defp element(k, nil, v), do: ["<", k, ~s( perm="R">), Settings.xml_escape(v), "</", k, ">\n"]
 
   defp element(k, idx, v),
-    do: ["<", k, ~s( idx="), to_string(idx), ~s(" perm="R">), escape(v), "</", k, ">\n"]
+    do: [
+      "<",
+      k,
+      ~s( idx="),
+      to_string(idx),
+      ~s(" perm="R">),
+      Settings.xml_escape(v),
+      "</",
+      k,
+      ">\n"
+    ]
 
   defp outbound(%{proxies: {first, second}, port: port}),
     do: "#{first}:#{port};transport=tls,#{second}:#{port};transport=tls"
@@ -139,9 +149,9 @@ defmodule QPBX.Provisioning.Snom do
 
       [
         ~s(<fkey idx="#{i}" context="active" label="),
-        escape(label),
+        Settings.xml_escape(label),
         ~s(" perm="R">),
-        escape(value),
+        Settings.xml_escape(value),
         "</fkey>\n"
       ]
     end)
@@ -211,14 +221,4 @@ defmodule QPBX.Provisioning.Snom do
       {"prov_polling_mode", nil, "rel"},
       {"prov_polling_period", nil, "86400"}
     ]
-
-  defp escape(v),
-    do:
-      v
-      |> to_string()
-      |> String.replace("&", "&amp;")
-      |> String.replace("<", "&lt;")
-      |> String.replace(">", "&gt;")
-      |> String.replace(~s("), "&quot;")
-      |> String.replace("\n", " ")
 end

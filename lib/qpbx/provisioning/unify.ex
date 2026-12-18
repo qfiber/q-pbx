@@ -125,10 +125,19 @@ defmodule QPBX.Provisioning.Unify do
     |> IO.iodata_to_binary()
   end
 
-  defp item({name, nil, v}), do: [~s(<Item name="), name, ~s(">), escape(v), "</Item>\n"]
+  defp item({name, nil, v}),
+    do: [~s(<Item name="), name, ~s(">), Settings.xml_escape(v), "</Item>\n"]
 
   defp item({name, i, v}),
-    do: [~s(<Item name="), name, ~s(" index="), to_string(i), ~s(">), escape(v), "</Item>\n"]
+    do: [
+      ~s(<Item name="),
+      name,
+      ~s(" index="),
+      to_string(i),
+      ~s(">),
+      Settings.xml_escape(v),
+      "</Item>\n"
+    ]
 
   @doc """
   The items written to a phone: the account (its SIP password only when `with_password`), keys
@@ -212,15 +221,6 @@ defmodule QPBX.Provisioning.Unify do
   end
 
   def time(_), do: []
-
-  defp escape(v),
-    do:
-      v
-      |> to_string()
-      |> String.replace("&", "&amp;")
-      |> String.replace("<", "&lt;")
-      |> String.replace(">", "&gt;")
-      |> String.replace(~s("), "&quot;")
 
   defp unescape(v),
     do:

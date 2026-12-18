@@ -80,7 +80,7 @@ defmodule QPBX.Provisioning.Poly do
     do:
       ~s(<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n) <>
         ~s(<APPLICATION APP_FILE_PATH="sip.ld" CONFIG_FILES="[PHONE_MAC_ADDRESS]-qpbx.cfg" ) <>
-        ~s(CONTACTS_DIRECTORY="#{escape(s.prov_url)}"/>\n)
+        ~s(CONTACTS_DIRECTORY="#{Settings.xml_escape(s.prov_url)}"/>\n)
 
   defp settings_file(s, d) do
     attrs =
@@ -90,7 +90,7 @@ defmodule QPBX.Provisioning.Poly do
 
     [
       ~s(<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<polycomConfig\n),
-      for({k, v} <- attrs, do: [" ", k, ~s(="), escape(v), ~s("\n)]),
+      for({k, v} <- attrs, do: [" ", k, ~s(="), Settings.xml_escape(v), ~s("\n)]),
       "/>\n"
     ]
     |> IO.iodata_to_binary()
@@ -210,14 +210,4 @@ defmodule QPBX.Provisioning.Poly do
       {"prov.polling.period", "86400"},
       {"voIpProt.SIP.specialEvent.checkSync.downloadDirectory", "1"}
     ]
-
-  defp escape(v),
-    do:
-      v
-      |> to_string()
-      |> String.replace("&", "&amp;")
-      |> String.replace("<", "&lt;")
-      |> String.replace(">", "&gt;")
-      |> String.replace(~s("), "&quot;")
-      |> String.replace("\n", " ")
 end

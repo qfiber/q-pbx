@@ -14,6 +14,7 @@ defmodule QPBX.Provisioning.Phonebook do
   """
   alias QPBX.Core
   alias QPBX.Core.{Numbers, Scope}
+  alias QPBX.Provisioning.Settings
 
   @doc "A tenant's phonebook in `format`, from its contacts, extensions and numbering."
   @spec of_tenant(:grandstream | :yealink | :poly | :cisco | :snom, map()) :: String.t()
@@ -65,9 +66,9 @@ defmodule QPBX.Provisioning.Phonebook do
       for {name, _company, numbers, _g} <- entries do
         [
           "<DirectoryEntry><Name>",
-          escape(name),
+          Settings.xml_escape(name),
           "</Name>",
-          for(n <- numbers, do: ["<Telephone>", escape(n), "</Telephone>"]),
+          for(n <- numbers, do: ["<Telephone>", Settings.xml_escape(n), "</Telephone>"]),
           "</DirectoryEntry>\n"
         ]
       end,
@@ -84,13 +85,19 @@ defmodule QPBX.Provisioning.Phonebook do
 
         [
           ~s(<contact fav="false" vip="false" blocked="false"><first_name>),
-          escape(name),
+          Settings.xml_escape(name),
           "</first_name><last_name></last_name><organization>",
-          escape(company || ""),
+          Settings.xml_escape(company || ""),
           "</organization><numbers>",
           for(
             n <- numbers,
-            do: [~s(<number no="), escape(n), ~s(" type="), type, ~s(" outgoing_id="0"/>)]
+            do: [
+              ~s(<number no="),
+              Settings.xml_escape(n),
+              ~s(" type="),
+              type,
+              ~s(" outgoing_id="0"/>)
+            ]
           ),
           "</numbers></contact>\n"
         ]
@@ -107,9 +114,9 @@ defmodule QPBX.Provisioning.Phonebook do
       for {name, _company, numbers, _g} <- entries, n <- numbers do
         [
           "<DirectoryEntry><Name>",
-          escape(name),
+          Settings.xml_escape(name),
           "</Name><Telephone>",
-          escape(n),
+          Settings.xml_escape(n),
           "</Telephone></DirectoryEntry>\n"
         ]
       end,
@@ -122,38 +129,36 @@ defmodule QPBX.Provisioning.Phonebook do
     [
       ~s(<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<directory>\n<item_list>\n),
       for {name, _company, numbers, _g} <- entries, n <- numbers do
-        ["<item><fn>", escape(name), "</fn><ct>", escape(n), "</ct></item>\n"]
+        [
+          "<item><fn>",
+          Settings.xml_escape(name),
+          "</fn><ct>",
+          Settings.xml_escape(n),
+          "</ct></item>\n"
+        ]
       end,
       "</item_list>\n</directory>\n"
     ]
   end
 
-  defp group(id, name), do: ["<pbgroup><id>#{id}</id><name>", escape(name), "</name></pbgroup>\n"]
+  defp group(id, name),
+    do: ["<pbgroup><id>#{id}</id><name>", Settings.xml_escape(name), "</name></pbgroup>\n"]
 
   defp contact(name, company, numbers, group) do
     [
       "<Contact><FirstName>",
-      escape(name),
+      Settings.xml_escape(name),
       "</FirstName>",
-      if(company, do: ["<Company>", escape(company), "</Company>"], else: []),
+      if(company, do: ["<Company>", Settings.xml_escape(company), "</Company>"], else: []),
       for(
         n <- numbers,
         do: [
           ~s(<Phone type="Work"><phonenumber>),
-          escape(n),
+          Settings.xml_escape(n),
           "</phonenumber><accountindex>0</accountindex></Phone>"
         ]
       ),
       "<Group>#{group}</Group></Contact>\n"
     ]
   end
-
-  defp escape(v),
-    do:
-      v
-      |> to_string()
-      |> String.replace("&", "&amp;")
-      |> String.replace("<", "&lt;")
-      |> String.replace(">", "&gt;")
-      |> String.replace(~s("), "&quot;")
 end

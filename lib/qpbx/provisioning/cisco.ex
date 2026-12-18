@@ -64,7 +64,10 @@ defmodule QPBX.Provisioning.Cisco do
 
     [
       ~s(<?xml version="1.0" encoding="UTF-8"?>\n<flat-profile>\n),
-      for({k, v} <- settings, do: ["  <", k, ~s( ua="na">), escape(v), "</", k, ">\n"]),
+      for(
+        {k, v} <- settings,
+        do: ["  <", k, ~s( ua="na">), Settings.xml_escape(v), "</", k, ">\n"]
+      ),
       "</flat-profile>\n"
     ]
     |> IO.iodata_to_binary()
@@ -185,13 +188,4 @@ defmodule QPBX.Provisioning.Cisco do
       {"Resync_From_SIP", "Yes"},
       {"Profile_Rule", "[--uid #{s.fetch_user} --pwd #{s.fetch_password}]#{s.prov_url}/$MA.xml"}
     ]
-
-  defp escape(v),
-    do:
-      v
-      |> to_string()
-      |> String.replace("&", "&amp;")
-      |> String.replace("<", "&lt;")
-      |> String.replace(">", "&gt;")
-      |> String.replace("\n", " ")
 end

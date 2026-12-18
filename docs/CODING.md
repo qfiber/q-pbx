@@ -159,6 +159,7 @@ here in the same change.
 | A company's time zone for a phone: as a POSIX rule, or its offset and summer time parts | `Provisioning.PosixTz.rule/1`, `parts/1` |
 | A phone file in Fanvil's text format (Fanvil, Alcatel): modules, time zone, function keys | `Provisioning.VoipText.file/1`, `time/1`, `keys/2` |
 | A phone model's key count from a table of model names | `Provisioning.Settings.key_count/2` |
+| A value in a phone's XML file (escaped, line breaks as spaces) | `Provisioning.Settings.xml_escape/1` |
 | The company phonebook in a brand's format | `Provisioning.Phonebook.of_tenant/2` |
 | A call the system places to an outside number (or an extension), through the company's routes and limits; whether it may call one | `Telephony.Placed.dial/1`, `callable?/2`, `emergency?/2` |
 | In call control: digits asked with a prompt | `Telephony.Answer.collect/4` |

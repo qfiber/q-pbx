@@ -48,7 +48,10 @@ defmodule QPBX.Provisioning.Grandstream do
       "  <mac>",
       d.device.mac,
       "</mac>\n  <config version=\"1\">\n",
-      for({p, v} <- settings(d, base_url), do: ["    <", p, ">", escape(v), "</", p, ">\n"]),
+      for(
+        {p, v} <- settings(d, base_url),
+        do: ["    <", p, ">", Settings.xml_escape(v), "</", p, ">\n"]
+      ),
       "  </config>\n</gs_provision>\n"
     ]
     |> IO.iodata_to_binary()
@@ -151,12 +154,4 @@ defmodule QPBX.Provisioning.Grandstream do
 
   # Grandstream takes the path without the scheme ("portal.example.com/prov").
   defp no_scheme(url), do: String.replace(url, ~r{\Ahttps?://}, "")
-
-  defp escape(v),
-    do:
-      v
-      |> to_string()
-      |> String.replace("&", "&amp;")
-      |> String.replace("<", "&lt;")
-      |> String.replace(">", "&gt;")
 end
