@@ -235,13 +235,14 @@ defmodule QPBX.Web.TelephonyPagesTest do
       assert view |> element("#secret-proxy") |> render() =~ "sip.pbx.test"
     end
 
-    test "an analog adapter's port: asked for an adapter only, shown in the list", %{
-      conn: conn,
-      scope: scope
-    } do
+    test "an analog adapter's port, a DECT base's handset: asked for those only, shown in the list",
+         %{conn: conn, scope: scope} do
       {:ok, ext} = Core.create_extension(scope, %{number: "106", name: "Lobby"}, @actor)
       {:ok, view, html} = live(conn, ~p"/app/extensions/#{ext.id}")
-      refute html =~ ~s(name="device[port]")
+      assert html =~ "DECT handset (optional)"
+
+      refute view |> form("#device-form", device: %{kind: "softphone"}) |> render_change() =~
+               ~s(name="device[port]")
 
       assert view |> form("#device-form", device: %{kind: "ata"}) |> render_change() =~
                ~s(name="device[port]")
@@ -254,6 +255,15 @@ defmodule QPBX.Web.TelephonyPagesTest do
         |> render_submit()
 
       assert html =~ "106-ata" and html =~ "port 2"
+
+      html =
+        view
+        |> form("#device-form",
+          device: %{label: "w", kind: "desk_phone", mac: "80:5E:C0:00:00:01", port: "3"}
+        )
+        |> render_submit()
+
+      assert html =~ "106-w" and html =~ "handset 3"
     end
 
     test "call types: shown when the plan has fax; a fax box is needed", %{

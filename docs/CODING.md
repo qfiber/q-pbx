@@ -156,6 +156,7 @@ here in the same change.
 | In call control: the ring tone a caller hears | `Telephony.Call.Steps.ring_tone/1` (the company's, from its number rule) |
 | A destination class's name in the portal | `UI.class_label/2`; the list: `Core.list_destination_classes/0` |
 | A country's calling code, prefixes and ring tone | `Core.Countries` |
+| A company's time zone for a phone: as a POSIX rule, or its offset and summer time parts | `Provisioning.PosixTz.rule/1`, `parts/1` |
 | A call the system places to an outside number (or an extension), through the company's routes and limits; whether it may call one | `Telephony.Placed.dial/1`, `callable?/2`, `emergency?/2` |
 | In call control: digits asked with a prompt | `Telephony.Answer.collect/4` |
 | In call control: something said to the caller (a prompt, a number, a date), in the company's language | `Telephony.Voice`: an English prompt's path, `{:number, n}`, `{:received, at, zone}`, `{:clock, h, m}`; sent through `Call.Steps.flow/2` or `say/2`, which translate |

@@ -1,33 +1,62 @@
 defmodule QPBX.Provisioning.Phonebook do
   @moduledoc """
-  The company phonebook as a Grandstream XML phonebook (#50, Grandstream's "XML Phonebook
+  The company phonebook (#50) as a Grandstream XML phonebook (Grandstream's "XML Phonebook
   Guide": `<AddressBook>`, a `<Contact>` each with `<FirstName>`, `<Company>`, `<Phone>` with
   `<phonenumber>` and `<accountindex>`, and `<Group>` naming a `<pbgroup>`). Two groups: the
   phonebook's contacts, then the extensions. Numbers are shown the national way of the
-  company's numbering (what its phones dial). Values are XML-escaped.
+  company's numbering (what its phones dial). Values are XML-escaped. For Yealink phones (#82)
+  the same entries as Yealink's remote phonebook (its administrator guide V86.60:
+  `<YealinkIPPhoneDirectory>`, a `<DirectoryEntry>` each with `<Name>` and a `<Telephone>` per
+  number), contacts first, without groups.
   """
   alias QPBX.Core.Numbers
 
   @groups %{"ar" => {"جهات الاتصال", "الخطوط الداخلية"}}
 
-  @doc "The XML for a tenant's `contacts` and `extensions`, in `locale` (`rule`: its numbering)."
-  @spec xml([map()], [map()], map(), String.t() | nil) :: String.t()
-  def xml(contacts, extensions, rule, locale) do
+  @doc """
+  The XML for a tenant's `contacts` and `extensions` in `format` (`:grandstream` or `:yealink`),
+  in `locale` (`rule`: its numbering).
+  """
+  @spec xml(:grandstream | :yealink, [map()], [map()], map(), String.t() | nil) :: String.t()
+  def xml(format, contacts, extensions, rule, locale) do
     {book, internal} = Map.get(@groups, locale, {"Contacts", "Extensions"})
 
+    entries =
+      for(
+        c <- contacts,
+        c.numbers != [],
+        do: {c.name, c.company, Enum.map(c.numbers, &Numbers.display(&1, rule)), 1}
+      ) ++ for(e <- extensions, do: {e.name || e.number, nil, [e.number], 2})
+
+    format |> write(entries, book, internal) |> IO.iodata_to_binary()
+  end
+
+  defp write(:grandstream, entries, book, internal) do
     [
       ~s(<?xml version="1.0" encoding="UTF-8"?>\n<AddressBook>\n<version>1</version>\n),
       group(1, book),
       group(2, internal),
-      for(
-        c <- contacts,
-        c.numbers != [],
-        do: contact(c.name, c.company, Enum.map(c.numbers, &Numbers.display(&1, rule)), 1)
-      ),
-      for(e <- extensions, do: contact(e.name || e.number, nil, [e.number], 2)),
+      for({name, company, numbers, g} <- entries, do: contact(name, company, numbers, g)),
       "</AddressBook>\n"
     ]
-    |> IO.iodata_to_binary()
+  end
+
+  # Yealink's remote phonebook: an entry each, its numbers as `Telephone`s (no groups: those
+  # need a menu file of their own).
+  defp write(:yealink, entries, _book, _internal) do
+    [
+      ~s(<?xml version="1.0" encoding="UTF-8"?>\n<YealinkIPPhoneDirectory>\n),
+      for {name, _company, numbers, _g} <- entries do
+        [
+          "<DirectoryEntry><Name>",
+          escape(name),
+          "</Name>",
+          for(n <- numbers, do: ["<Telephone>", escape(n), "</Telephone>"]),
+          "</DirectoryEntry>\n"
+        ]
+      end,
+      "</YealinkIPPhoneDirectory>\n"
+    ]
   end
 
   defp group(id, name), do: ["<pbgroup><id>#{id}</id><name>", escape(name), "</name></pbgroup>\n"]
@@ -57,4 +86,5 @@ defmodule QPBX.Provisioning.Phonebook do
       |> String.replace("&", "&amp;")
       |> String.replace("<", "&lt;")
       |> String.replace(">", "&gt;")
+      |> String.replace(~s("), "&quot;")
 end

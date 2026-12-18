@@ -15,14 +15,20 @@ defmodule QPBX.Core.Provisioned do
 
   @doc false
   # Inside the caller's transaction (the organization's scope): a MAC is shared only by the ports
-  # of one adapter; the database keeps the ports apart and the MAC in one organization.
+  # of one adapter, or the handsets of one DECT base (desk phones each with a handset number);
+  # the database keeps the ports apart and the MAC in one organization.
   def shared_mac(cs) do
     mac = Ecto.Changeset.get_field(cs, :mac)
     kind = Ecto.Changeset.get_field(cs, :kind)
+    handset? = kind == "desk_phone" and not is_nil(Ecto.Changeset.get_field(cs, :port))
 
     if mac &&
          Repo.exists?(
-           from d in Device, where: d.mac == ^mac and (d.kind != "ata" or ^kind != "ata")
+           from d in Device,
+             where:
+               d.mac == ^mac and
+                 not ((d.kind == "ata" and ^kind == "ata") or
+                        (d.kind == "desk_phone" and not is_nil(d.port) and ^handset?))
          ),
        do: Ecto.Changeset.add_error(cs, :mac, "has already been taken"),
        else: cs
@@ -30,7 +36,8 @@ defmodule QPBX.Core.Provisioned do
 
   @doc false
   # Inside the caller's transaction: a device with a MAC keeps `password` and opens its window.
-  # An adapter's port takes the fetch password its other port has: one config file serves both.
+  # An adapter's port (a DECT base's handset) takes the fetch password the others have: one config
+  # file serves them all.
   def enable(%Device{mac: mac} = device, %SipCredential{} = cred, password) when is_binary(mac) do
     Repo.update!(Ecto.Changeset.change(cred, password: password))
 
@@ -73,7 +80,7 @@ defmodule QPBX.Core.Provisioned do
   The device that fetches as `mac` (12 lowercase hex digits), with what its config needs:
   `%{device, extension, tenant, username, password, voicemail_code, ports}`; nil when no device
   has that MAC. An adapter's ports are `ports` (each the same map, by port number), and the map
-  itself is its lowest port's; a phone's `ports` is itself alone.
+  itself is its lowest port's (a DECT base's handsets the same); a phone's `ports` is itself alone.
   """
   @spec for_mac(String.t()) :: map() | nil
   def for_mac(mac) when is_binary(mac) do

@@ -1,10 +1,12 @@
 # Provisioning (`QPBX.Provisioning`)
 
 **Purpose:** phones fetch their configuration over HTTPS, built from the database on each
-request (no files on disk). Grandstream phones and adapters, and the Alcatel SP2503G.
+request (no files on disk). Grandstream phones and adapters, Yealink phones and DECT bases, and
+the Alcatel SP2503G. The setup guide is `docs/PHONES.md`.
 
 **How a phone gets its config:** the phone asks `https://<portal>/prov/cfg<mac>.xml` (Grandstream)
-or `https://<portal>/prov/<mac>.cfg` (Alcatel), the portal's own name and certificate
+or `https://<portal>/prov/<mac>.cfg` (Alcatel, and Yealink, told apart by the User-Agent; a
+request without one gets Alcatel's), the portal's own name and certificate
 (`QPBX.Web.ProvisioningController`); `file/2` tells the brand from the file name and, when
 several brands ask for the same name, the phone's User-Agent (`format` in the request). Only a MAC registered on a device
 gets one. A device that gets a MAC (`QPBX.Core.Provisioned`) keeps its SIP password encrypted
@@ -21,7 +23,7 @@ the new SIP password. Zero touch: DHCP option 66 on the office router set to
 - `file(name, user_agent)`: `{:ok, brand, mac}` for a file name a brand's phones ask for, else
   `:error`; `content_type(brand)`.
 - `fetch(%{format, mac, password, ip, user_agent, base_url})` (`format` a brand, `:grandstream`
-  the default, or `:alcatel`): `{:ok, file}`, `{:error, :not_found}` (no
+  the default, `:alcatel` or `:yealink`): `{:ok, file}`, `{:error, :not_found}` (no
   such MAC, or a device whose SIP password was never kept: its MAC was set before provisioning
   existed) or `{:error, :unauthorized}`.
 - `fetches(scope, device_id, limit \\ 20)`: a device's latest fetches, its organization only;
@@ -31,10 +33,12 @@ the new SIP password. Zero touch: DHCP option 66 on the office router set to
   {:refused, codes}}`. The portal's "Provision now" and `POST /v1/devices/{id}/provision` (202;
   422 without a MAC, 409 not registered or refused).
 - `sip_proxy()`: a cell's SIP proxy name (see Templates), or nil.
-- `phonebook(%{mac, password})` (#50): the company phonebook for a provisioned device, only with
-  its own fetch password (the config set it; no first-fetch window, not logged): `{:ok, xml}`,
-  `{:error, :not_found}` or `{:error, :unauthorized}`. Served at
-  `https://<portal>/prov/pb/<mac>/phonebook.xml` (same rate limits; 401 with a challenge).
+- `phonebook(%{mac, file, password})` (#50): the company phonebook for a provisioned device, only
+  with its own fetch password (the config set it; no first-fetch window, not logged): `{:ok, xml}`,
+  `{:error, :not_found}` (also a file name other than these two) or `{:error, :unauthorized}`.
+  Served at `https://<portal>/prov/pb/<mac>/phonebook.xml` (Grandstream's) and `.../yealink.xml`
+  (Yealink's remote phonebook: `<YealinkIPPhoneDirectory>`, a `<DirectoryEntry>` per contact or
+  extension with a `<Telephone>` per number, no groups) (same rate limits; 401 with a challenge).
   `Phonebook` writes Grandstream's XML phonebook (`<AddressBook>`): the contacts (group 1, with
   their company and numbers the national way), then the extensions (group 2); the group names
   in English or Arabic after the company's language. A Grandstream phone's config (not an
@@ -106,5 +110,23 @@ Grandstream phones (all sixteen once set, key 1 the line): `Fkey1` to `Fkey16` o
 the screen (7 a page; 17 to 28 stay the phone's own), BLF as `<extension>@1/bc<extension>` (account 1, the phone's "BLF/NEW CALL", the number it calls). Language is not
 set: the phone keeps its own. Names and values read from the phone's exported
 configuration before and after setting each by hand.
+
+A Yealink (`Yealink`, #82: T3x, T4x, T5x desk phones, W60B and W70B DECT bases) asks for its
+model's common file (`y0000000000XX.cfg`: 404, and it goes on) and `<mac>.cfg`, which holds
+everything in Yealink's `key = value` format after `#!version:1.0.0.1`: account 1 over TLS 5061
+(`transport_type` 2) with SRTP optional, registering every 2 minutes, keep-alive every 20 s, MWI
+and the voicemail code; a cell's edges as outbound proxy 1 and 2 (otherwise none); keys as
+`linekey.N` (15 line, 16 BLF with value and label, 0 none; `.line` 1), as many as the model has
+(`Yealink.key_count/1` from the device's model text: T31 2, T33 12, T42U 15, the rest and models it
+does not know 16, Q-PBX's most); `static.auto_provision.server.*` with the phone's own password
+and a daily check; the remote phonebook (refresh 3600 s, the shortest it takes; names of callers
+from it); `local_time.time_zone` (`+2`, `+5:30`) with summer time by week from the POSIX rule
+(`PosixTz.parts/1`; Yealink's days run 1 Monday to 7 Sunday); `lang.gui` and `lang.wui` English or
+Arabic (no Hebrew on the web page). A DECT base: its handsets are devices of kind `desk_phone`
+sharing the base's MAC, each with its handset number (`port`, 1 to 10); account N and
+`handset.N.incoming_lines`, `dial_out_lines`, `dial_out_default_line` are handset N's, an account
+without a handset `enable = 0`; no keys. Names and values from Yealink's administrator guides
+(SIP-T2/T3/T4/T5 V86.60, IP DECT V85.20 and V85.40); not checked on a phone. Unchecked too: the
+provisioning User-Agent (matched on "Yealink") and whether the phone answers the challenge.
 
 **Events:** none yet.

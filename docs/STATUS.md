@@ -2057,6 +2057,16 @@ Kamailio gets its real config.
   `fusionpbx-portal.mjs` 8/8, both lab domains imported into two companies from the portal with
   nothing skipped that Q-PBX has; `fusionpbx-import.py` 32/32.
 
+- Yealink provisioning (#82, 2026-12-18): `<mac>.cfg` for Yealink T3x, T4x and T5x phones and
+  W60B and W70B DECT bases (told from Alcatel's file of the same name by the User-Agent): the
+  account over TLS with SRTP, a cell's edges, voicemail, keys up to each model's count, the
+  company phonebook as Yealink's remote phonebook (`/prov/pb/<mac>/yealink.xml`), time zone and
+  summer time, language, a daily check. A DECT base's handsets are desk phones sharing its MAC,
+  each with its handset number (a device's `port`, now also for them; the portal asks for it),
+  account N being handset N's. The guide `docs/PHONES.md` (option 66, Yealink RPS). Settings
+  from Yealink's administrator guides; not checked on a phone (none here). A fetch without a
+  User-Agent no longer fails now that two brands ask for `<mac>.cfg`. Lab: `yealink.py` 11/11.
+
 ## Next
 
 Open work is tracked on GitHub: issues, milestones and the project board

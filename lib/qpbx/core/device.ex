@@ -11,6 +11,9 @@ defmodule QPBX.Core.Device do
   @kinds ~w(desk_phone softphone ata mobile)
   # shortcut: ports 1 and 2 (HT801, HT802, HT812); the HT814's ports 3 and 4 need their P-values.
   @ports 1..2
+  # A DECT base's handsets (Yealink W60B 8, W70B 10). shortcut: 10, a W80B multi-cell system has
+  # up to 100; raise it when one is set up.
+  @handsets 1..10
 
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :binary_id
@@ -21,7 +24,8 @@ defmodule QPBX.Core.Device do
     field :kind, :string
     field :mac, :string
     field :model, :string
-    # An analog adapter's port (kind ata with a MAC): its ports share the MAC.
+    # An analog adapter's port (kind ata with a MAC), or a DECT base's handset (kind desk_phone
+    # with a MAC, when given): they share the MAC.
     field :port, :integer
     field :push_platform, :string
     field :push_token, QPBX.Core.Encrypted.Binary, redact: true
@@ -67,14 +71,26 @@ defmodule QPBX.Core.Device do
     )
   end
 
-  # Only an adapter with a MAC has a port; port 1 unless given.
+  # An adapter with a MAC has a port, 1 unless given; a desk phone with a MAC may have one, a
+  # handset of a DECT base; nothing else has one.
   defp port(cs) do
-    if get_field(cs, :kind) == "ata" and get_field(cs, :mac) do
-      cs
-      |> then(&if(get_field(&1, :port), do: &1, else: put_change(&1, :port, 1)))
-      |> validate_inclusion(:port, @ports, message: "is 1 or 2")
-    else
-      put_change(cs, :port, nil)
+    case {get_field(cs, :kind), get_field(cs, :mac)} do
+      {_, nil} ->
+        put_change(cs, :port, nil)
+
+      {"ata", _} ->
+        cs
+        |> then(&if(get_field(&1, :port), do: &1, else: put_change(&1, :port, 1)))
+        |> validate_inclusion(:port, @ports, message: "is 1 or 2")
+
+      {"desk_phone", _} ->
+        validate_number(cs, :port,
+          greater_than_or_equal_to: @handsets.first,
+          less_than_or_equal_to: @handsets.last
+        )
+
+      _ ->
+        put_change(cs, :port, nil)
     end
   end
 

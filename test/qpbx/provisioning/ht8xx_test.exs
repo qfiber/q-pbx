@@ -120,16 +120,26 @@ defmodule QPBX.Provisioning.Ht8xxTest do
     assert "has already been taken" in errors_on(cs).mac
   end
 
-  test "a phone has no port; an adapter without a MAC neither", %{scope: scope, e1: e1} do
-    {:ok, phone, _} =
-      Core.add_device(
-        scope,
-        e1,
-        %{label: "desk", kind: "desk_phone", mac: "000b82123456", port: 2},
-        @actor
-      )
+  test "a phone has no port unless a handset of a DECT base; nothing without a MAC",
+       %{scope: scope, e1: e1, e2: e2} do
+    add = &Core.add_device(scope, &1, Map.merge(%{kind: "desk_phone"}, &2), @actor)
+    {:ok, phone, _} = add.(e1, %{label: "desk", mac: "805ec0000001"})
+    {:ok, bare, _} = add.(e1, %{label: "bare", kind: "ata", port: 2})
+    {:ok, soft, _} = add.(e1, %{label: "soft", kind: "softphone", mac: "805ec0000009", port: 2})
+    assert phone.port == nil and bare.port == nil and soft.port == nil
 
-    {:ok, bare, _} = Core.add_device(scope, e1, %{label: "bare", kind: "ata", port: 2}, @actor)
-    assert phone.port == nil and bare.port == nil
+    # A DECT base: its handsets share its MAC, each with its own number.
+    {:ok, h1, _} = add.(e1, %{label: "h1", mac: "805ec0000002", port: 1})
+    {:ok, h2, _} = add.(e2, %{label: "h2", mac: "805ec0000002", port: 2})
+    assert {h1.port, h2.port} == {1, 2}
+    assert {:error, cs} = add.(e2, %{label: "h3", mac: "805ec0000002", port: 2})
+    assert "has already been taken" in errors_on(cs).mac
+    assert {:error, cs} = add.(e2, %{label: "h3", mac: "805ec0000002"})
+    assert "has already been taken" in errors_on(cs).mac
+    assert {:error, cs} = add.(e2, %{label: "h3", mac: "805ec0000002", port: 11})
+    assert errors_on(cs).port != []
+    # A phone without a handset number keeps its MAC to itself.
+    assert {:error, cs} = add.(e2, %{label: "h4", mac: "805ec0000001", port: 1})
+    assert "has already been taken" in errors_on(cs).mac
   end
 end

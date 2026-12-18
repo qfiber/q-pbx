@@ -328,7 +328,11 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
                 </select>
               </form>
               <.chip :if={d.kind == "ata"} tone={:plain}>{kind_label(d.kind)}</.chip>
-              <span :if={d.port} class="text-xs text-muted">{gettext("port %{n}", n: d.port)}</span>
+              <span :if={d.port} class="text-xs text-muted">
+                {if d.kind == "ata",
+                  do: gettext("port %{n}", n: d.port),
+                  else: gettext("handset %{n}", n: d.port)}
+              </span>
             </:col>
             <:col :let={d} label={gettext("Location")}>
               <LocationParts.device_location
@@ -469,6 +473,13 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
                 type="select"
                 label={gettext("Port")}
                 options={[{"1", 1}, {"2", 2}]}
+              />
+              <.input
+                :if={@device_form[:kind].value in [nil, "", "desk_phone"]}
+                field={@device_form[:port]}
+                type="select"
+                label={gettext("DECT handset (optional)")}
+                options={[{gettext("Not a DECT base"), ""} | Enum.map(1..10, &{"#{&1}", &1})]}
               />
               <.button variant="primary" class="mb-2">
                 <.icon name="hero-plus" class="size-4" /> {gettext("Add device")}

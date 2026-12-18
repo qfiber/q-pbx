@@ -118,19 +118,15 @@ defmodule QPBX.Provisioning.Alcatel do
   def time(tz), do: rule_time(PosixTz.rule(tz))
 
   defp rule_time(rule) do
-    with true <- is_binary(rule),
-         [_, sign, h | m] <- Regex.run(~r/\A[A-Za-z]+([+-]?)(\d+)(?::(\d+))?/, rule) do
-      # POSIX counts west of UTC as positive.
-      minutes =
-        (String.to_integer(h) * 60 + String.to_integer(List.first(m, "0"))) *
-          if(sign == "-", do: 1, else: -1)
+    case PosixTz.parts(rule) do
+      {minutes, summer} ->
+        [
+          {"Time Zone", Integer.to_string(div(minutes, 15))},
+          {"Time Zone Name", "UTC" <> offset(minutes)}
+        ] ++ summer(summer)
 
-      [
-        {"Time Zone", Integer.to_string(div(minutes, 15))},
-        {"Time Zone Name", "UTC" <> offset(minutes)}
-      ] ++ summer(rule)
-    else
-      _ -> []
+      nil ->
+        []
     end
   end
 
@@ -140,24 +136,19 @@ defmodule QPBX.Provisioning.Alcatel do
     if rem(minutes, 60) == 0, do: sign <> h, else: "#{sign}#{h}:#{rem(abs(minutes), 60)}"
   end
 
-  # `Mm.w.d/hh:mm:ss` (PosixTz has moved a time past midnight to the next day).
-  defp summer(rule) do
-    case Regex.scan(~r/,M(\d+)\.(\d)\.(\d)\/(\d+):/, rule, capture: :all_but_first) do
-      [start, stop] ->
-        [{"Enable DST", "1"}, {"DST Min Offset", "60"}] ++
-          transition("Start", start) ++ transition("End", stop)
+  defp summer([start, stop]),
+    do:
+      [{"Enable DST", "1"}, {"DST Min Offset", "60"}] ++
+        transition("Start", start) ++ transition("End", stop)
 
-      _ ->
-        [{"Enable DST", "0"}]
-    end
-  end
+  defp summer(nil), do: [{"Enable DST", "0"}]
 
-  defp transition(which, [month, week, day, hour]),
+  defp transition(which, {month, week, day, hour}),
     do: [
-      {"DST #{which} Mon", month},
-      {"DST #{which} Week", week},
-      {"DST #{which} Wday", day},
-      {"DST #{which} Hour", Integer.to_string(String.to_integer(hour))}
+      {"DST #{which} Mon", Integer.to_string(month)},
+      {"DST #{which} Week", Integer.to_string(week)},
+      {"DST #{which} Wday", Integer.to_string(day)},
+      {"DST #{which} Hour", Integer.to_string(hour)}
     ]
 
   defp password(nil), do: ""

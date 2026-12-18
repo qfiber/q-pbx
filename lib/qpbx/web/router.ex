@@ -53,7 +53,7 @@ defmodule QPBX.Web.Router do
   # Phones fetching their configuration (QPBX.Provisioning): no session, no CSRF; the
   # controller checks the MAC, the phone's password and the rate limits.
   scope "/prov", QPBX.Web do
-    get "/pb/:mac/phonebook.xml", ProvisioningController, :phonebook
+    get "/pb/:mac/:file", ProvisioningController, :phonebook
     get "/:file", ProvisioningController, :show
   end
 

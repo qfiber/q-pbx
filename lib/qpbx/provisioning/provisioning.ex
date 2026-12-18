@@ -12,14 +12,14 @@ defmodule QPBX.Provisioning do
   import Ecto.Query
   alias QPBX.Core
   alias QPBX.Core.Scope
-  alias QPBX.Provisioning.{Alcatel, Grandstream, Log, Phonebook}
+  alias QPBX.Provisioning.{Alcatel, Grandstream, Log, Phonebook, Yealink}
   alias QPBX.Repo
 
   # Each brand of phone (`QPBX.Provisioning.Brand`). For a file name several brands ask for, the
   # one whose User-Agent matches, else the one without a User-Agent rule.
-  @brands %{grandstream: Grandstream, alcatel: Alcatel}
+  @brands %{grandstream: Grandstream, alcatel: Alcatel, yealink: Yealink}
 
-  @type brand :: :grandstream | :alcatel
+  @type brand :: :grandstream | :alcatel | :yealink
 
   @typedoc """
   A fetch: the MAC asked for, the brand whose file it is (`file/2`; Grandstream when left out),
@@ -83,7 +83,9 @@ defmodule QPBX.Provisioning do
           do: {brand, mod, mac}
 
     pick =
-      Enum.find(found, fn {_, mod, _} -> mod.user_agent() && user_agent =~ mod.user_agent() end) ||
+      Enum.find(found, fn {_, mod, _} ->
+        mod.user_agent() && is_binary(user_agent) && user_agent =~ mod.user_agent()
+      end) ||
         Enum.find(found, fn {_, mod, _} -> is_nil(mod.user_agent()) end)
 
     case pick do
@@ -107,29 +109,35 @@ defmodule QPBX.Provisioning do
     })
   end
 
-  @doc """
-  The company phonebook for a provisioned device (#50, `QPBX.Provisioning.Phonebook`): only with
-  its own fetch password, which its configuration set (no first-fetch window); `{:ok, xml}`,
-  `{:error, :not_found}` or `{:error, :unauthorized}`. Not logged: phones fetch it on a timer.
-  """
-  @spec phonebook(%{mac: String.t(), password: String.t() | nil}) ::
-          {:ok, String.t()} | {:error, :not_found | :unauthorized}
-  def phonebook(%{mac: mac, password: password}) do
-    case Core.provisioning_device(mac) do
-      %{password: pw, device: device, tenant: t} when is_binary(pw) ->
-        if is_binary(password) and Plug.Crypto.secure_compare(password, device.prov_secret || ""),
-          do: {:ok, book(t)},
-          else: {:error, :unauthorized}
+  # The phonebook's file names, each a format of `QPBX.Provisioning.Phonebook`.
+  @phonebooks %{"phonebook.xml" => :grandstream, "yealink.xml" => :yealink}
 
-      _ ->
-        {:error, :not_found}
+  @doc """
+  The company phonebook for a provisioned device (#50, `QPBX.Provisioning.Phonebook`), in the
+  format `file` names (`phonebook.xml` Grandstream's, `yealink.xml` Yealink's): only with its own
+  fetch password, which its configuration set (no first-fetch window); `{:ok, xml}`,
+  `{:error, :not_found}` (also any other file name) or `{:error, :unauthorized}`. Not logged:
+  phones fetch it on a timer.
+  """
+  @spec phonebook(%{mac: String.t(), file: String.t(), password: String.t() | nil}) ::
+          {:ok, String.t()} | {:error, :not_found | :unauthorized}
+  def phonebook(%{mac: mac, file: file, password: password}) do
+    with format when not is_nil(format) <- @phonebooks[file],
+         %{password: pw, device: device, tenant: t} when is_binary(pw) <-
+           Core.provisioning_device(mac) do
+      if is_binary(password) and Plug.Crypto.secure_compare(password, device.prov_secret || ""),
+        do: {:ok, book(format, t)},
+        else: {:error, :unauthorized}
+    else
+      _ -> {:error, :not_found}
     end
   end
 
-  defp book(t) do
+  defp book(format, t) do
     scope = %Scope{kind: :tenant, tenant_id: t.id}
 
     Phonebook.xml(
+      format,
       Core.list_contacts(scope),
       Core.list_extensions(scope),
       Core.number_rule(scope),

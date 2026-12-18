@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""#82 lab check: Yealink provisioning through nginx.
+
+A throwaway tenant: extension 101 with a Yealink T46U (MAC, keys: a busy lamp on 102), and a W70B
+DECT base with two handsets (101 and 102). Each file asked for as a Yealink asks (its User-Agent):
+the account over TLS with SRTP, the keys, fetching and the phonebook with the phone's password;
+the base's accounts per handset. The same file name without a Yealink User-Agent is Alcatel's.
+The phonebook in Yealink's format with the phone's password only. The account and password from
+the file register over SIP.
+
+usage: yealink.py <vm-ip>
+"""
+import os
+import re
+import sys
+import time
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
+import qpbx_lab as lab  # noqa: E402
+from qpbx_lab import RUN, check, results  # noqa: E402
+
+VM = sys.argv[1]
+SSH = lab.ssh_to(VM)
+SLUG = f"yl-{RUN}"
+SUFFIX = f"{int(time.time()) % 0xFFFF:04x}"
+DESK, BASE = "805ec001" + SUFFIX, "805ec002" + SUFFIX
+UA = "Yealink SIP-T46U 108.86.0.20"
+
+CLEANUP = '''
+for t <- QPBX.Core.list_tenants(), String.starts_with?(t.slug, "yl-"), do: QPBX.Telephony.delete_tenant(t, {:system, "lab"})
+'''
+
+S = lab.app(SSH, CLEANUP + f'''
+alias QPBX.Core
+a = {{:system, "lab"}}
+{{:ok, t}} = Core.create_tenant(%{{name: "{SLUG}", slug: "{SLUG}", timezone: "Asia/Jerusalem", locale: "en", plan_id: hd(Core.list_plans()).id}}, a)
+{{:ok, u}} = Core.create_user(t, %{{email: "{SLUG}@x.test", name: "A"}}, "tenant_admin", a)
+s = Core.scope_for(u)
+{{:ok, e1}} = Core.create_extension(s, %{{number: "101", name: "Reception"}}, a)
+{{:ok, e2}} = Core.create_extension(s, %{{number: "102", name: "Office"}}, a)
+{{:ok, desk, _}} = Core.add_device(s, e1, %{{label: "", kind: "desk_phone", mac: "{DESK}", model: "Yealink T46U"}}, a)
+{{:ok, _}} = Core.save_device_keys(s, desk.id, [%{{position: 2, extension: "102", label: "Office"}}], a)
+{{:ok, h1, _}} = Core.add_device(s, e1, %{{label: "h1", kind: "desk_phone", mac: "{BASE}", model: "W70B", port: 1}}, a)
+{{:ok, _, _}} = Core.add_device(s, e2, %{{label: "h2", kind: "desk_phone", mac: "{BASE}", model: "W70B", port: 2}}, a)
+{{:ok, _}} = Core.create_contact(s, %{{name: "Dana Levi", numbers: ["+972501234567"]}}, a)
+dev = &QPBX.Repo.get!(QPBX.Core.Device, &1.id)
+IO.puts("JSON" <> Jason.encode!(%{{domain: t.sip_domain, desk: dev.(desk).prov_secret, base: dev.(h1).prov_secret, portal: QPBX.Web.Endpoint.url()}}))
+''')
+
+host = re.sub(r"^https?://", "", S["portal"]).split("/")[0].split(":")[0]
+
+
+def get(path, ua=UA, user=None):
+    auth = f"-u phone:{user} " if user else ""
+    out = lab.run(SSH, f"curl -sk --resolve {host}:443:127.0.0.1 -A '{ua}' {auth}-w '\\n%{{http_code}}' https://{host}{path}").stdout
+    body, _, code = out.rpartition("\n")
+    return code.strip(), body
+
+
+def settings(body):
+    return dict(line.split(" = ", 1) for line in body.splitlines()[1:] if " = " in line)
+
+
+code, body = get(f"/prov/{DESK}.cfg")
+c = settings(body)
+check("a Yealink's <mac>.cfg: Yealink's format", code == "200" and body.startswith("#!version:1.0.0.1\n"), (code, body[:60]))
+check("the account over TLS with SRTP, every 2 minutes",
+      c.get("account.1.user_name") == "101" and c.get("account.1.sip_server.1.address") == S["domain"]
+      and c.get("account.1.sip_server.1.port") == "5061" and c.get("account.1.sip_server.1.transport_type") == "2"
+      and c.get("account.1.srtp_encryption") == "1" and c.get("account.1.sip_server.1.expires") == "120",
+      {k: v for k, v in c.items() if k.startswith("account.1.sip")})
+check("keys: line 1, a busy lamp on 102, the T46U's sixteen",
+      c.get("linekey.1.type") == "15" and c.get("linekey.2.type") == "16" and c.get("linekey.2.value") == "102"
+      and c.get("linekey.2.label") == "Office" and c.get("linekey.16.type") == "0" and "linekey.17.type" not in c,
+      {k: v for k, v in c.items() if k.startswith("linekey.2.")})
+check("fetching here and the phonebook, with the phone's own password",
+      c.get("static.auto_provision.server.url") == f"https://{host}/prov/"
+      and c.get("static.auto_provision.server.password") == S["desk"]
+      and c.get("remote_phonebook.data.1.url") == f"https://{host}/prov/pb/{DESK}/yealink.xml"
+      and c.get("remote_phonebook.data.1.password") == S["desk"],
+      c.get("remote_phonebook.data.1.url"))
+check("the time zone and summer time", c.get("local_time.time_zone") == "+2" and c.get("local_time.summer_time") == "1",
+      {k: v for k, v in c.items() if k.startswith("local_time")})
+
+code, body = get(f"/prov/{DESK}.cfg", ua="Alcatel SP2503G 1.6.0")
+check("the same name without a Yealink User-Agent: Alcatel's", code == "200" and body.startswith("<<VOIP CONFIG FILE>>"), body[:40])
+
+code, body = get(f"/prov/{BASE}.cfg")
+b = settings(body)
+check("a DECT base: handset 1's and 2's accounts, the others off, no keys",
+      b.get("account.1.user_name") == "101-h1" and b.get("account.2.user_name") == "102-h2"
+      and b.get("handset.2.incoming_lines") == "2" and b.get("account.3.enable") == "0" and "linekey.1.type" not in b,
+      {k: v for k, v in b.items() if k.startswith(("account.1.user", "account.2.user", "handset.2", "account.3"))})
+
+code, _ = get(f"/prov/pb/{DESK}/yealink.xml")
+check("the phonebook without the phone's password: 401", code == "401", code)
+code, book = get(f"/prov/pb/{DESK}/yealink.xml", user=S["desk"])
+check("with it, in Yealink's format: the contact and the extensions",
+      code == "200" and "<YealinkIPPhoneDirectory>" in book
+      and "<Name>Dana Levi</Name><Telephone>0501234567</Telephone>" in book and "<Name>Office</Name><Telephone>102</Telephone>" in book,
+      book[:300])
+
+do, ua = lab.sipua(SSH)
+try:
+    r = do(cmd="phone", name="yl101", ip="127.0.0.97", user=c["account.1.user_name"], domain=S["domain"],
+           password=c["account.1.password"], mode="answer")
+    check("the account and password from the file register", r["status"] == "200", r["status"])
+    r = do(cmd="phone", name="yl102", ip="127.0.0.98", user=b["account.2.user_name"], domain=S["domain"],
+           password=b["account.2.password"], mode="answer")
+    check("…and handset 2's from the base's", r["status"] == "200", r["status"])
+finally:
+    ua.stdin.close()
+    ua.terminate()
+
+lab.app(SSH, CLEANUP + '\nIO.puts("JSON1")')
+passed = sum(results)
+print(f"\n{passed} passed, {len(results) - passed} failed")
+sys.exit(0 if all(results) else 1)

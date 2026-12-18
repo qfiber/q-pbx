@@ -13,15 +13,18 @@ defmodule QPBX.Web.ProvisioningController do
   @per_ip 30
   @per_mac 6
 
-  @doc "`GET /prov/pb/<mac>/phonebook.xml`: the company phonebook for a Grandstream phone (#50)."
-  def phonebook(conn, %{"mac" => mac}) do
+  @doc """
+  `GET /prov/pb/<mac>/<file>`: the company phonebook (#50) in the format the file names
+  (`QPBX.Provisioning.phonebook/1`: `phonebook.xml` Grandstream's, `yealink.xml` Yealink's).
+  """
+  def phonebook(conn, %{"mac" => mac, "file" => file}) do
     if Regex.match?(~r/\A[0-9a-fA-F]{12}\z/, mac),
       do:
         limited(conn, mac, fn mac, _ip ->
           reply(
             conn,
             :grandstream,
-            QPBX.Provisioning.phonebook(%{mac: mac, password: basic_password(conn)})
+            QPBX.Provisioning.phonebook(%{mac: mac, file: file, password: basic_password(conn)})
           )
         end),
       else: send_resp(conn, 404, "")

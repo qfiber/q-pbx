@@ -10,6 +10,7 @@
   <a href="https://q-pbx.org">Website</a> ·
   <a href="docs/INSTALL.md">Install</a> ·
   <a href="docs/MIGRATION.md">Migration</a> ·
+  <a href="docs/PHONES.md">Phones</a> ·
   <a href="docs/STATUS.md">Status</a> ·
   <a href="docs/SPEC.md">Spec</a> ·
   <a href="docs/DEVELOPING.md">Developing</a>

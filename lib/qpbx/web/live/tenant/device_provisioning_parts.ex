@@ -67,7 +67,7 @@ defmodule QPBX.Web.Tenant.DeviceProvisioningParts do
     ~H"""
     <details class="rounded-box border border-base-300 p-4 text-sm" id="provisioning-guide">
       <summary class="cursor-pointer font-medium">
-        {gettext("Phones that set themselves up (Grandstream)")}
+        {gettext("Phones that set themselves up (Grandstream, Yealink)")}
       </summary>
       <ol class="mt-3 list-decimal space-y-2 ps-5">
         <li>{gettext("Add the phone as a device with its MAC (on the sticker under the phone).")}</li>
@@ -85,6 +85,15 @@ defmodule QPBX.Web.Tenant.DeviceProvisioningParts do
           </ul>
           {gettext(
             "Save and Apply, then Provision. The phone sets up its account, voicemail and keys itself."
+          )}
+        </li>
+        <li>
+          {gettext(
+            "A Yealink: on its web page, Settings → Auto Provision, Server URL (user name and password empty), then Auto Provision Now:"
+          )}
+          <code class="font-mono" dir="ltr">https://{@prov_url}/</code>
+          {gettext(
+            "Or register its MAC with Yealink's redirection service (RPS) on that address. A DECT base: one device per handset, each with the base's MAC and its handset number."
           )}
         </li>
         <li>

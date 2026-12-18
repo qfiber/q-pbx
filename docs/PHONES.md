@@ -1,0 +1,67 @@
+# Phones that set themselves up
+
+For company admins and whoever installs the phones. A desk phone added with its MAC fetches its
+settings from Q-PBX over HTTPS: its account, voicemail, keys, the company phonebook, time zone and
+language. Change something in the portal and the phone takes it at its next fetch, or at once with
+"Provision now" on the device.
+
+## How it works
+
+1. Add the phone as a device on its extension, with its MAC (on the sticker under the phone) and
+   its model. For a DECT base, add each handset as a device with the base's MAC and the handset's
+   number (see below).
+2. Point the phone at `https://<portal>/prov/` (your portal's name; the device page shows it):
+   on the phone's web page, by DHCP option 66, or for Yealink by Yealink's redirection service.
+3. The phone fetches its settings. A new MAC may fetch without a password for 7 days; the first
+   settings give the phone its own password, and from then on only that phone can fetch them. A
+   phone reset to factory settings has lost that password: give the device a new password first,
+   which allows 7 more days without one.
+
+Every fetch is listed on the device (when, from where, and whether it was let in).
+
+## DHCP option 66
+
+On the office router, set DHCP option 66 to `https://<portal>/prov/`, then reboot or
+factory-reset the phones. Grandstream and Yealink phones take an `https://` address there. The
+router's other phones (from other providers) would follow it too: set it only on a network for
+your phones, or per phone where the router allows.
+
+## Grandstream
+
+GRP26xx desk phones and HT801/HT802 analog adapters. On the phone's web page, Maintenance >
+Upgrade and Provisioning, in the Config File part: Config Upgrade Via HTTPS, Config Server Path
+`<portal>/prov` (no `https://`), user name and password empty. Save and Apply, then Provision.
+
+## Yealink
+
+T3x, T4x and T5x desk phones, and W60B and W70B DECT bases.
+
+**By hand:** on the phone's web page, Settings > Auto Provision: Server URL
+`https://<portal>/prov/`, User Name and Password empty. Confirm, then Auto Provision Now.
+
+**Without touching the phone: Yealink RPS.** Yealink's Redirection and Provisioning Service sends
+a factory-new phone to its provider at its first start. You need an RPS account (ask your Yealink
+distributor). In the RPS console, add a server with the URL `https://<portal>/prov/` and no user
+name or password, then add each phone's MAC (newer consoles also ask for its serial number) on
+that server. Add the phones to Q-PBX first: a phone that arrives within the 7 days gets its
+settings without a password. A MAC can be in only one RPS account; if another provider still holds
+it, ask them, or Yealink, to release it.
+
+**What a Yealink gets:** account 1 as the device's extension over TLS (5061) with SRTP,
+registering every 2 minutes; a cell's two edges as outbound proxy and backup; the voicemail code
+and message light; its keys, as many as the model has (a T31 2, a T33 12, a T42U 15, the others
+16), each a line, a busy lamp on an extension with its label, or nothing; the company phonebook
+as its remote phonebook, refreshed every hour and used for callers' names; the time zone and
+summer time; English or Arabic. It checks for new settings once a day as well.
+
+**DECT bases:** add one device per handset, all with the base's MAC, each with its handset
+number (1 to 10; a W60B has 8). Handset N gets account N: calls to that extension ring it and its
+calls go out from it. Handsets have no keys.
+
+The settings come from Yealink's administrator guides. They have not yet been checked on a real
+Yealink: if one does not take them, its fetches on the device page show what it asked for, and an
+issue with its model and firmware helps.
+
+## Alcatel
+
+The SP2503G, set by hand to `https://<portal>/prov` on its web page (Auto Provision).

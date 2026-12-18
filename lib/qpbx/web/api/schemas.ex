@@ -41,6 +41,11 @@ defmodule QPBX.Web.Api.Schemas do
     },
     Device => %{
       sip_username: %{type: ["string", "null"]},
+      port: %{
+        type: ["integer", "null"],
+        description:
+          "with a MAC: an analog adapter's port (1 or 2), or a DECT base's handset (1 to 10), whose devices share the MAC; null otherwise"
+      },
       keys: %{
         type: "array",
         description: "a provisioned phone's keys: each a busy lamp",

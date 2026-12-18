@@ -26,6 +26,39 @@ defmodule QPBX.Provisioning.PosixTz do
 
   def rule(_tz, _root), do: nil
 
+  @doc """
+  A rule's parts for phones that take them apart (#82): `{minutes, summer}`, the offset from UTC
+  in minutes (east of UTC positive, the way people write it) and the summer time transitions as
+  `[{month, week, day, hour}, {month, week, day, hour}]` (week 5 the last, day 0 Sunday, as in
+  `Mm.w.d`), or nil without summer time; nil for no rule.
+  """
+  @spec parts(String.t() | nil) ::
+          {integer(), [{pos_integer(), pos_integer(), 0..6, 0..23}] | nil} | nil
+  def parts(rule) do
+    with true <- is_binary(rule),
+         [_, sign, h | m] <- Regex.run(~r/\A[A-Za-z]+([+-]?)(\d+)(?::(\d+))?/, rule) do
+      # POSIX counts west of UTC as positive.
+      minutes =
+        (String.to_integer(h) * 60 + String.to_integer(List.first(m, "0"))) *
+          if(sign == "-", do: 1, else: -1)
+
+      {minutes, summer(rule)}
+    else
+      _ -> nil
+    end
+  end
+
+  # `Mm.w.d/hh:mm:ss` (`rewrite/1` has moved a time past midnight to the next day).
+  defp summer(rule) do
+    case Regex.scan(~r/,M(\d+)\.(\d)\.(\d)\/(\d+):/, rule, capture: :all_but_first) do
+      [_, _] = both ->
+        for t <- both, do: t |> Enum.map(&String.to_integer/1) |> List.to_tuple()
+
+      _ ->
+        nil
+    end
+  end
+
   @doc false
   def rewrite(rule) do
     [zone | transitions] = String.split(rule, ",")
