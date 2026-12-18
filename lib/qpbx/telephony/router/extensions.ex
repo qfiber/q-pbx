@@ -314,26 +314,8 @@ defmodule QPBX.Telephony.Router.Extensions do
          %{} = route <- Numbers.select_route(number, t.routes),
          [id | _] <- route.trunk_ids,
          %{enabled: true} = trunk <- ctx.platform.trunks[id] do
-      cid =
-        if trunk.caller_id_mode == "own_number",
-          do: trunk.default_caller_id,
-          else: caller.external || first_did(t)
-
-      [
-        carrier_leg(
-          %{
-            "sip_h_X-QPBX-Trunk-Edge" => trunk.edge_id,
-            "sip_h_X-QPBX-Tenant" => t.tenant.id,
-            "origination_caller_id_number" => cid,
-            "qpbx_trunk_id" => trunk.id,
-            "qpbx_direction" => "outbound",
-            "qpbx_callee" => number
-          }
-          |> Map.merge(carrier_from(trunk)),
-          trunk,
-          Numbers.carrier_number(route, number)
-        )
-      ]
+      vars = carrier_vars(trunk, caller.external || first_did(t), t.tenant.id, number)
+      [carrier_leg(vars, trunk, Numbers.carrier_number(route, number))]
     else
       _ -> []
     end

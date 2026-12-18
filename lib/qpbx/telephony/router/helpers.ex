@@ -83,6 +83,31 @@ defmodule QPBX.Telephony.Router.Helpers do
   defp host_port(%{host: host, port: port}) when port in [nil, 5060], do: bracket(host)
   defp host_port(%{host: host, port: port}), do: "#{bracket(host)}:#{port}"
 
+  @doc """
+  The variables of a leg to a carrier, the same for every call that reaches one: the number
+  shown (the trunk's own when it says so), as the name too, never an internal name or login;
+  the trunk's codecs only; the trunk and tenant for the trace and the CDR; the From host.
+  """
+  def carrier_vars(trunk, cid, tenant_id, callee) do
+    shown = if trunk.caller_id_mode == "own_number", do: trunk.default_caller_id, else: cid
+
+    %{
+      "sip_h_X-QPBX-Trunk-Edge" => trunk.edge_id,
+      # For the SIP trace (QPBX.Telephony.Trace.Collector); Kamailio removes it.
+      "sip_h_X-QPBX-Tenant" => tenant_id,
+      "origination_caller_id_number" => shown,
+      "origination_caller_id_name" => shown,
+      # The carrier's codecs only: otherwise FreeSWITCH offers the one the caller's phone
+      # settled on (Opus from a softphone), and a G.711-only carrier answers 488.
+      # FreeSWITCH's list form (^^:a:b): a comma would end the variable in the dial string.
+      "absolute_codec_string" => "^^:" <> Enum.join(trunk.codecs, ":"),
+      "qpbx_trunk_id" => trunk.id,
+      "qpbx_direction" => "outbound",
+      "qpbx_callee" => callee
+    }
+    |> Map.merge(carrier_from(trunk))
+  end
+
   # The From (and Remote-Party-ID) host towards a carrier, instead of FreeSWITCH's loopback
   # address: a registration trunk's registrar (the domain it registers in), else the service
   # address in the trunk's family. None known (no service address set): FreeSWITCH's own.

@@ -22,7 +22,7 @@ defmodule QPBX.Telephony.Router do
     only: [
       device_extension: 2,
       outside_caller_id: 2,
-      carrier_from: 1,
+      carrier_vars: 4,
       carrier_leg: 3
     ]
 
@@ -448,25 +448,7 @@ defmodule QPBX.Telephony.Router do
   defp trunk_dial([], _cid, last, _meta), do: last
 
   defp trunk_dial([{trunk, number} | rest], cid, last, meta) do
-    shown = if trunk.caller_id_mode == "own_number", do: trunk.default_caller_id, else: cid
-    # The name is the number too: never an internal name or login towards a carrier.
-    vars = %{
-      "sip_h_X-QPBX-Trunk-Edge" => trunk.edge_id,
-      # For the SIP trace (QPBX.Telephony.Trace.Collector); Kamailio removes it.
-      "sip_h_X-QPBX-Tenant" => meta[:tenant_id],
-      "origination_caller_id_number" => shown,
-      "origination_caller_id_name" => shown,
-      # The carrier's codecs only: otherwise FreeSWITCH offers the one the caller's phone
-      # settled on (Opus from a softphone), and a G.711-only carrier answers 488.
-      # FreeSWITCH's list form (^^:a:b): a comma would end the variable in the dial string.
-      "absolute_codec_string" => "^^:" <> Enum.join(trunk.codecs, ":"),
-      # For the CDR of this leg.
-      "qpbx_trunk_id" => trunk.id,
-      "qpbx_direction" => "outbound",
-      "qpbx_callee" => meta.e164
-    }
-
-    vars = Map.merge(vars, carrier_from(trunk))
+    vars = carrier_vars(trunk, cid, meta[:tenant_id], meta.e164)
 
     %{
       op: :dial,

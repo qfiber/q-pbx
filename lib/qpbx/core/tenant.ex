@@ -39,8 +39,6 @@ defmodule QPBX.Core.Tenant do
   @reserved ~w(www portal sip provisioning pbx api admin mail smtp imap pop webmail mx ns ns1 ns2
                ftp vpn autodiscover autoconfig status docs help support billing)
 
-  def reserved_slugs, do: @reserved
-
   def changeset(tenant, attrs, base_domain) do
     tenant
     |> cast(attrs, [

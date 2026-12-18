@@ -434,6 +434,7 @@ defmodule QPBX.Telephony.RouterTest do
       fm = walk(a, [:no_answer])
       assert fm.dial =~ "103-desk@" and fm.dial =~ "sofia/qpbx/+972501234567@127.0.0.1:5060"
       assert walk(fm, [:no_answer]).dial =~ "104-desk@"
+      carrier_leg_like_a_direct_call(fm.dial)
     end
 
     test "forwarding loops stop" do
@@ -807,6 +808,7 @@ defmodule QPBX.Telephony.RouterTest do
       assert %{op: :dial, timeout: 15, trunk_call: %{e164: "+972501234567"}} = a
       assert a.dial =~ "102-desk@" and a.dial =~ "103-desk@"
       assert a.dial =~ "sofia/qpbx/+972501234567@"
+      carrier_leg_like_a_direct_call(a.dial)
       assert %{op: :reject, cause: "NO_ANSWER"} = a.no_answer
       # The extensions rung, by number (the answering one's recording rule applies).
       assert a.ring_exts == %{"102" => "ext-102", "103" => "ext-103"}
@@ -1200,5 +1202,14 @@ defmodule QPBX.Telephony.RouterTest do
       a = from_phone("600", ctx)
       assert a.dial =~ "+972521234567" and not (a.dial =~ "+441234567890")
     end
+  end
+
+  # An outside number rung among others gets what a direct outside call gets: only the
+  # trunk's codecs, and the number as the caller's name (never an internal name).
+  defp carrier_leg_like_a_direct_call(dial) do
+    [_, vars] = Regex.run(~r/\[([^\]]*)\]sofia\/qpbx\/\+972501234567@/, dial)
+    assert vars =~ "absolute_codec_string=^^:PCMA:PCMU"
+    [_, number] = Regex.run(~r/origination_caller_id_number=([^,\]]+)/, vars)
+    assert vars =~ "origination_caller_id_name=#{number}"
   end
 end
