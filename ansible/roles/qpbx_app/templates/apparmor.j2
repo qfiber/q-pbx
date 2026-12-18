@@ -46,6 +46,8 @@ profile qpbx-app /opt/qpbx/erts-*/bin/beam.smp {
   # The system prompts (the prompt library lists and plays them).
   /usr/share/qpbx/sounds/** r,
   /etc/qpbx/qpbx.env r,
+  /etc/qpbx/dist/ r,
+  /etc/qpbx/dist/* r,
   /etc/qpbx/master-key.kms r,
   /etc/qpbx/gcp-credentials.json r,
   /etc/qpbx/vault-ca.pem r,

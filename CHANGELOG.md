@@ -35,6 +35,9 @@ wait under Unreleased until the next release takes them.
   `install.sh --yes` writes the key to `/root/qpbx-master-key` instead of the screen. The app
   writes no core or crash dumps.
 
+- In a cell, the app servers connect to each other over mutual TLS with the cell's own
+  certificate: the Erlang cookie alone no longer lets anyone on the cell's network into the app.
+
 ### Added
 
 - Two commands on the server for getting back in: `QPBX.Release.reset_two_factor("<email>")` for an

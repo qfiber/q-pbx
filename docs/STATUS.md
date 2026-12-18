@@ -2272,8 +2272,9 @@ Kamailio gets its real config.
     code. Passkeys: each challenge is spent in the database (a copied cookie cannot bring it
     back), the origin must be the portal's address or a company's, and a signature count going
     back is audited. Found on the way: `/v1` could fail to encode an embedded schema not yet loaded
-    (`Schemas.render/1`). Left for its own change: TLS for the Erlang connections between a
-    cell's app servers.
+    (`Schemas.render/1`). Then TLS for the Erlang connections between a cell's app servers:
+    mutual TLS 1.3 with the cell's own certificate (made once with the cell's secrets, its
+    authority's key not kept); a plain connection with the cookie is refused (cell test).
 
 ## Next
 

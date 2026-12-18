@@ -527,8 +527,9 @@ through Vault/OpenBao or a cloud's HSM-backed key service.
 exchange first), `cacerts/1` (the system's authorities plus an optional PEM file), `groups/0`.
 
 **A cell's app servers (cells step 6):** `Cluster` connects the nodes in `QPBX_APP_NODES`
-(`qpbx@<inside address>`, Erlang distribution on ports 9100-9105 and epmd, `rel/env.sh.eex`)
-every 5 s, so PubSub spans the cell. `Leader` runs what must run once per cell (call control,
+(`qpbx@<inside address>`, Erlang distribution on ports 9100-9105 and epmd, `rel/env.sh.eex`;
+over mutual TLS 1.3 with the cell's own certificate in `/etc/qpbx/dist`, made once with the
+cell's secrets, its authority's key not kept) every 5 s, so PubSub spans the cell. `Leader` runs what must run once per cell (call control,
 Kamailio's workers, webhooks, alert sources; the application passes them): every app server
 starts it, the one that registers the `:global` name runs the children, the others monitor it
 and register when it goes. `Leader.run/4` applies a function on the leader (here on a single

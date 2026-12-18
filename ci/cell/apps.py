@@ -104,6 +104,11 @@ def run(dom, pw):
     check("two app servers, one cluster", sa and sb and f"qpbx@{ip_of(b)}" in sa["nodes"]
           and f"qpbx@{ip_of(a)}" in sb["nodes"], f"{sa} {sb}")
     check("one leader", sa and sb and sa["leader"] and not sb["leader"], f"{sa} {sb}")
+    # The cluster's link is TLS with the cell's certificate (a node on plain TCP is refused by
+    # inet_tls itself).
+    proto = 'IO.puts("JSON" <> Jason.encode!(:init.get_argument(:proto_dist) |> elem(1) |> hd() |> hd() |> to_string()))'
+    protos = [rpc(h, proto) for h in (a, b)]
+    check("the app servers talk over TLS", protos == ["inet_tls", "inet_tls"], f"{protos}")
 
     key = rpc(b, '{:ok, k} = QPBX.Storage.put("prompts", "from site B"); IO.puts("JSON" <> Jason.encode!(k))')
     got = rpc(a, f'{{:ok, d}} = QPBX.Storage.get("{key}"); :ok = QPBX.Storage.delete("{key}"); '

@@ -124,6 +124,46 @@
   no_log: true
   notify: Restart qpbx
 
+# A cell's app servers connect over mutual TLS 1.3 with the cell's own certificate (rel/env.sh
+# turns it on when ssl_dist.conf is there): the cookie alone no longer lets anyone on the cell's
+# network into the app, and nothing between the servers reads what they send.
+- name: Erlang distribution over TLS (a cell)
+  when: qpbx_in_cell
+  block:
+    - name: Distribution certificate folder
+      ansible.builtin.file:
+        path: /etc/qpbx/dist
+        state: directory
+        owner: root
+        group: qpbx
+        mode: "0750"
+
+    - name: Distribution certificate, its key and the cell's authority
+      ansible.builtin.copy:
+        dest: "/etc/qpbx/dist/{{ item }}.pem"
+        content: "{{ qpbx_secrets.dist_tls[item] }}"
+        owner: root
+        group: qpbx
+        mode: "0640"
+      loop: [ca, cert, key]
+      no_log: true
+      notify: Restart qpbx
+
+    - name: Distribution TLS options
+      ansible.builtin.copy:
+        dest: /etc/qpbx/dist/ssl_dist.conf
+        content: |
+          [{server, [{certfile, "/etc/qpbx/dist/cert.pem"}, {keyfile, "/etc/qpbx/dist/key.pem"},
+                     {cacertfile, "/etc/qpbx/dist/ca.pem"}, {verify, verify_peer},
+                     {fail_if_no_peer_cert, true}, {versions, ['tlsv1.3']}]},
+           {client, [{certfile, "/etc/qpbx/dist/cert.pem"}, {keyfile, "/etc/qpbx/dist/key.pem"},
+                     {cacertfile, "/etc/qpbx/dist/ca.pem"}, {verify, verify_peer},
+                     {server_name_indication, disable}, {versions, ['tlsv1.3']}]}].
+        owner: root
+        group: qpbx
+        mode: "0640"
+      notify: Restart qpbx
+
 # Only migrations connect as the schema owner; the running app never sees its password.
 - name: Schema owner's credentials (migrations only, root-only)
   ansible.builtin.copy:

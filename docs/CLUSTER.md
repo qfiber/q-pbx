@@ -162,6 +162,8 @@ A single server has every role but `witness`.
   `qpbx cluster remove <server>` drains and removes one.
 - Traffic between a cell's servers (PostgreSQL, Valkey, the event socket, Erlang distribution,
   SIP between edge and media) goes over a private network or WireGuard, never in the clear.
+  Erlang distribution between app servers is also mutual TLS 1.3 with the cell's own
+  certificate (`/etc/qpbx/dist`): the cookie alone does not let anyone in.
 
 ## Upgrades (decided: canary cell first)
 
