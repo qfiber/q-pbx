@@ -159,7 +159,12 @@ defmodule QPBX.Migration.FreePBX.Parse do
   end
 
   defp ivrs(configs) do
-    entries = configs["entries"] || []
+    # FreePBX 17 keeps each IVR's keys under its id; a flat list is read too.
+    entries =
+      case configs["entries"] do
+        %{} = by_ivr -> by_ivr |> Map.values() |> List.flatten()
+        list -> List.wrap(list)
+      end
 
     for {_id, [i | _]} <- configs["ivrs"] || %{} do
       id = to_string(i["id"])

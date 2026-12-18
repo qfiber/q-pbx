@@ -1953,6 +1953,15 @@ Kamailio gets its real config.
   Phone models stay free text: the User-Agent tells the brand, and a model list waits for the
   first brand whose models need different settings. `lab/create-vm.sh` makes Debian 12 VMs
   (`QPBX_LAB_DEBIAN=12`) for the FreePBX 17 and FusionPBX test servers (#74).
+- FreePBX test server and sample company (#74, 2026-12-18, in progress): `lab/tools/freepbx_sample.py`
+  fills a FreePBX 17.0.35 lab server through its own pages and takes a backup with its Backup
+  module. The FreePBX import could not read it: FreePBX 17 keeps an IVR's keys under the IVR's id,
+  and the made-up test sample (and the production backup's IVR, which had no keys) never showed
+  it; fixed, the test sample now has the real shape. Its dry run then takes the extensions, ring
+  groups, IVRs, announcements and time conditions; the queue, conference, paging, day/night,
+  misc destination, blocked numbers, contacts, holiday dates and the caller-ID route are #75's.
+  Endpoint Manager (phones and their keys, #76) needs Sangoma's paid license, so the sample has no
+  phones yet.
 
 ## Next
 

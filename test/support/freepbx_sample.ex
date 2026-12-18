@@ -118,11 +118,14 @@ defmodule QPBX.Migration.FreePBXSample do
             }
           ]
         },
-        "entries" => [
-          %{"ivr_id" => 1, "selection" => "1", "dest" => "ext-group,600,1"},
-          %{"ivr_id" => 1, "selection" => "2", "dest" => "from-did-direct,202,1"},
-          %{"ivr_id" => 1, "selection" => "9", "dest" => "app-announcement-3,s,1"}
-        ]
+        # As FreePBX 17 writes them: each IVR's keys under its id.
+        "entries" => %{
+          "1" => [
+            %{"ivr_id" => 1, "selection" => "1", "dest" => "ext-group,600,1"},
+            %{"ivr_id" => 1, "selection" => "2", "dest" => "from-did-direct,202,1"},
+            %{"ivr_id" => 1, "selection" => "9", "dest" => "app-announcement-3,s,1"}
+          ]
+        }
       }),
       module("Announcement", [
         %{
