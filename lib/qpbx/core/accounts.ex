@@ -67,6 +67,30 @@ defmodule QPBX.Core.Accounts do
   def change_platform_admin(attrs \\ %{}), do: PlatformAdmin.changeset(%PlatformAdmin{}, attrs)
 
   def get_platform_admin(id), do: Repo.get(PlatformAdmin, id)
+
+  # Raised whenever the terms' text changes: every platform admin accepts it again.
+  @terms_version 1
+
+  @doc "The version of the terms of use and license a platform admin accepts."
+  def terms_version, do: @terms_version
+
+  @doc "Whether the platform admin accepted the current terms."
+  def terms_accepted?(%PlatformAdmin{terms_version: v}), do: v == @terms_version
+
+  @doc "Records that the platform admin accepted the current terms (audited)."
+  def accept_terms(%PlatformAdmin{} = admin) do
+    Multi.new()
+    |> Multi.update(
+      :account,
+      Ecto.Changeset.change(admin,
+        terms_version: @terms_version,
+        terms_accepted_at: DateTime.utc_now(:second)
+      )
+    )
+    |> Audit.add(admin, "platform_admin.accept_terms", :account, %{version: @terms_version})
+    |> Audit.commit(:account)
+  end
+
   def get_user(id), do: User |> Repo.get(id) |> Repo.preload([:user_role, :tenant])
   def get_user!(id), do: User |> Repo.get!(id) |> Repo.preload([:user_role, :tenant])
 

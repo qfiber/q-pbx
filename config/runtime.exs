@@ -192,21 +192,8 @@ if config_env() == :prod do
            tls_options: QPBX.Core.TLS.client_opts(smtp_host)
          ] ++ smtp_auth
 
-  # Master key: local (QPBX_CLOAK_KEY) or AWS KMS (wrapped key file, unwrapped at start-up).
-  key_provider =
-    case System.get_env("QPBX_KEY_PROVIDER", "local") do
-      "aws_kms" ->
-        [
-          source: :aws_kms,
-          region: System.fetch_env!("QPBX_KMS_REGION"),
-          key_id: System.fetch_env!("QPBX_KMS_KEY_ID"),
-          blob_file: System.get_env("QPBX_KMS_BLOB_FILE", "/etc/qpbx/master-key.kms"),
-          endpoint: System.get_env("QPBX_KMS_ENDPOINT")
-        ]
-
-      "local" ->
-        [source: :local, key: System.fetch_env!("QPBX_CLOAK_KEY")]
-    end
+  # Master key: local (QPBX_CLOAK_KEY) or wrapped by a key service, unwrapped at start-up.
+  key_provider = QPBX.Core.KeyProvider.from_env()
 
   config :qpbx, QPBX.Core.KeyProvider, key_provider
 

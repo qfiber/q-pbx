@@ -19,6 +19,8 @@ defmodule QPBX.Release do
       QPBX.Telephony
     ]
 
+  alias QPBX.Core.KeyProvider
+
   @app :qpbx
   @actor {:system, "cli"}
 
@@ -90,25 +92,23 @@ defmodule QPBX.Release do
   end
 
   @doc """
-  Wraps the current local master key with AWS KMS and prints the blob (base64) for the server
-  to keep in place of the plain key. Data stays readable: the key itself does not change.
-  Needs AWS credentials and `QPBX_KMS_REGION`/`QPBX_KMS_KEY_ID` (optional `QPBX_KMS_ENDPOINT`).
+  Wraps the current local master key (`QPBX_CLOAK_KEY`) with the key service named by
+  `QPBX_KEY_PROVIDER` and its settings (`QPBX.Core.KeyProvider.from_env/1`), checks it unwraps
+  again, and prints the blob for the server to keep in place of the plain key. Data stays
+  readable: the key itself does not change.
   """
-  def kms_wrap_key do
+  def wrap_master_key do
     load()
-
-    opts = [
-      region: System.fetch_env!("QPBX_KMS_REGION"),
-      key_id: System.fetch_env!("QPBX_KMS_KEY_ID"),
-      endpoint: System.get_env("QPBX_KMS_ENDPOINT")
-    ]
-
     {:ok, _} = Application.ensure_all_started(:req)
+    opts = KeyProvider.from_env()
     key = Base.decode64!(System.fetch_env!("QPBX_CLOAK_KEY"))
 
-    case QPBX.Core.KeyProvider.wrap(key, opts) do
-      {:ok, blob} -> IO.puts(blob)
-      {:error, reason} -> fail("KMS wrap failed: #{inspect(reason)}")
+    with {:ok, blob} <- KeyProvider.wrap(key, opts),
+         {:ok, ^key} <- KeyProvider.unwrap(blob, opts) do
+      IO.puts(blob)
+    else
+      {:ok, _} -> fail("the key service gave back another key")
+      {:error, reason} -> fail("the key service refused: #{inspect(reason)}")
     end
   end
 

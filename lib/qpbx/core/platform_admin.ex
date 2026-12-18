@@ -8,6 +8,8 @@ defmodule QPBX.Core.PlatformAdmin do
   @primary_key {:id, :binary_id, autogenerate: true}
   schema "platform_admins" do
     Credentials.fields()
+    field :terms_version, :integer
+    field :terms_accepted_at, :utc_datetime
     timestamps(type: :utc_datetime)
   end
 

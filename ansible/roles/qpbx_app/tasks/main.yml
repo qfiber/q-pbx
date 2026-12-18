@@ -9,19 +9,70 @@
       - qpbx_captcha_provider in ['pow', 'none'] or (qpbx_captcha_site_key | length > 0 and qpbx_captcha_secret | length > 0)
     fail_msg: qpbx_captcha_provider must be pow, turnstile, friendly_captcha, captcha_eu or none; outside services need site key and secret.
 
-- name: KMS settings complete, and the plain key backed up off the server
+- name: The key service's settings
+  ansible.builtin.set_fact:
+    qpbx_app_key_env: "{{ qpbx_app_key_envs[qpbx_key_provider] | dict2items | selectattr('value') | items2dict }}"
+  vars:
+    qpbx_app_key_envs:
+      local: {}
+      aws_kms:
+        QPBX_KMS_REGION: "{{ qpbx_kms_region }}"
+        QPBX_KMS_KEY_ID: "{{ qpbx_kms_key_id }}"
+        QPBX_KMS_ENDPOINT: "{{ qpbx_kms_endpoint }}"
+        AWS_ACCESS_KEY_ID: "{{ qpbx_aws_access_key_id }}"
+        AWS_SECRET_ACCESS_KEY: "{{ qpbx_aws_secret_access_key }}"
+      gcp_kms:
+        QPBX_GCP_KEY: "{{ qpbx_gcp_key }}"
+        QPBX_GCP_CREDENTIALS_FILE: /etc/qpbx/gcp-credentials.json
+      azure_key_vault:
+        QPBX_AZURE_KEY_URL: "{{ qpbx_azure_key_url }}"
+        QPBX_AZURE_TENANT_ID: "{{ qpbx_azure_tenant_id }}"
+        QPBX_AZURE_CLIENT_ID: "{{ qpbx_azure_client_id }}"
+        QPBX_AZURE_CLIENT_SECRET: "{{ qpbx_azure_client_secret }}"
+      vault:
+        QPBX_VAULT_ADDR: "{{ qpbx_vault_addr }}"
+        QPBX_VAULT_MOUNT: "{{ qpbx_vault_mount }}"
+        QPBX_VAULT_KEY: "{{ qpbx_vault_key }}"
+        QPBX_VAULT_ROLE_ID: "{{ qpbx_vault_role_id }}"
+        QPBX_VAULT_SECRET_ID: "{{ qpbx_vault_secret_id }}"
+        QPBX_VAULT_CA_FILE: "{{ '/etc/qpbx/vault-ca.pem' if qpbx_vault_ca_pem else '' }}"
+  no_log: true
+
+- name: Key service settings complete, and the plain key backed up off the server
   ansible.builtin.assert:
     that:
-      - qpbx_kms_region | length > 0
-      - qpbx_kms_key_id | length > 0
-      - qpbx_aws_access_key_id | length > 0
-      - qpbx_aws_secret_access_key | length > 0
-      - qpbx_kms_key_backed_up | bool
+      - qpbx_key_provider in ['local', 'aws_kms', 'gcp_kms', 'azure_key_vault', 'vault']
+      - qpbx_key_provider == 'local' or qpbx_key_backed_up | bool
+      - qpbx_key_provider != 'aws_kms' or (qpbx_kms_region and qpbx_kms_key_id and qpbx_aws_access_key_id and qpbx_aws_secret_access_key)
+      - qpbx_key_provider != 'gcp_kms' or (qpbx_gcp_key and qpbx_gcp_credentials_json)
+      - qpbx_key_provider != 'azure_key_vault' or (qpbx_azure_key_url and qpbx_azure_tenant_id and qpbx_azure_client_id and qpbx_azure_client_secret)
+      - qpbx_key_provider != 'vault' or (qpbx_vault_addr and qpbx_vault_key and qpbx_vault_role_id and qpbx_vault_secret_id)
     fail_msg: >-
-      aws_kms needs qpbx_kms_region, qpbx_kms_key_id and AWS credentials, and
-      qpbx_kms_key_backed_up: true once the master key from /etc/qpbx/secrets.json is stored
-      safely off the server (it is removed from the server after the switch).
-  when: qpbx_key_provider == 'aws_kms'
+      qpbx_key_provider is local, aws_kms, gcp_kms, azure_key_vault or vault, each with its
+      settings (group_vars), and a key service needs qpbx_key_backed_up: true once the master key
+      from /etc/qpbx/secrets.json is stored safely off the server (it is removed from the server
+      after the switch).
+    quiet: true
+
+- name: The key service's credential files
+  ansible.builtin.copy:
+    dest: "{{ item.dest }}"
+    content: "{{ item.content }}"
+    owner: root
+    group: qpbx
+    mode: "0640"
+  loop:
+    - dest: /etc/qpbx/gcp-credentials.json
+      content: "{{ qpbx_gcp_credentials_json if qpbx_gcp_credentials_json is string else qpbx_gcp_credentials_json | to_json }}"
+      wanted: "{{ qpbx_key_provider == 'gcp_kms' }}"
+    - dest: /etc/qpbx/vault-ca.pem
+      content: "{{ qpbx_vault_ca_pem }}"
+      wanted: "{{ qpbx_key_provider == 'vault' and qpbx_vault_ca_pem | length > 0 }}"
+  loop_control:
+    label: "{{ item.dest }}"
+  when: item.wanted | bool
+  no_log: true
+  notify: Restart qpbx
 
 - name: Wrapped master key present?
   ansible.builtin.stat:
@@ -147,22 +198,16 @@
     state: started
     daemon_reload: true
 
-- name: Wrap the current master key with KMS (the key itself does not change)
+- name: Wrap the current master key with the key service (the key itself does not change)
   ansible.builtin.command:
-    argv: [/usr/local/sbin/qpbx, eval, "QPBX.Release.kms_wrap_key()"]
-  environment:
-    QPBX_CLOAK_KEY: "{{ qpbx_secrets.cloak_key }}"
-    QPBX_KMS_REGION: "{{ qpbx_kms_region }}"
-    QPBX_KMS_KEY_ID: "{{ qpbx_kms_key_id }}"
-    QPBX_KMS_ENDPOINT: "{{ qpbx_kms_endpoint }}"
-    AWS_ACCESS_KEY_ID: "{{ qpbx_aws_access_key_id }}"
-    AWS_SECRET_ACCESS_KEY: "{{ qpbx_aws_secret_access_key }}"
+    argv: [/usr/local/sbin/qpbx, eval, "QPBX.Release.wrap_master_key()"]
+  environment: "{{ qpbx_app_key_env | combine({'QPBX_KEY_PROVIDER': qpbx_key_provider, 'QPBX_CLOAK_KEY': qpbx_secrets.cloak_key}) }}"
   register: qpbx_app_wrapped
   changed_when: true
   no_log: true
-  when: qpbx_key_provider == 'aws_kms' and not qpbx_app_kms_blob.stat.exists
+  when: qpbx_key_provider != 'local' and not qpbx_app_kms_blob.stat.exists
 
-- name: Store the wrapped key (useless without KMS access)
+- name: Store the wrapped key (useless without the key service)
   ansible.builtin.copy:
     dest: /etc/qpbx/master-key.kms
     content: "{{ qpbx_app_wrapped.stdout_lines | last }}\n"
@@ -201,8 +246,9 @@
   retries: 30
   delay: 2
 
-# Healthy above means the app unwrapped its key through KMS; only now may the plain copy go.
-- name: Remove the plain master key from the server (aws_kms)
+# Healthy above means the app unwrapped its key through the key service; only now may the plain
+# copy go.
+- name: Remove the plain master key from the server (a key service)
   ansible.builtin.shell:
     cmd: |
       set -e
@@ -222,7 +268,7 @@
       PY
   register: qpbx_app_key_removed
   changed_when: "'removed' in qpbx_app_key_removed.stdout"
-  when: qpbx_key_provider == 'aws_kms'
+  when: qpbx_key_provider != 'local'
 
 - name: Seed management IPs into the database (only if none exist yet)
   ansible.builtin.command:

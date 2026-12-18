@@ -44,12 +44,24 @@ defmodule QPBX.Fixtures do
 
   def password, do: "correct horse battery"
 
+  @doc "A platform admin who accepted the terms, the welcome steps finished; `welcome: false` neither."
   def platform_admin_fixture(attrs \\ %{}) do
+    {welcome, attrs} = attrs |> Map.new() |> Map.pop(:welcome, true)
+
     {:ok, admin} =
       QPBX.Core.create_platform_admin(
         Enum.into(attrs, %{email: "admin#{unique()}@example.com", name: "Admin"}),
         @actor
       )
+
+    admin =
+      if welcome do
+        {:ok, _} = QPBX.Core.finish_welcome(@actor)
+        {:ok, admin} = QPBX.Core.accept_terms(admin)
+        admin
+      else
+        admin
+      end
 
     with_password(admin)
   end

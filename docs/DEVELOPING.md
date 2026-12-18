@@ -366,13 +366,22 @@ the AppArmor profile `qpbx-convert` stacked on the app's (`lib/qpbx/fax/README.m
 distribution (`qpbx rpc`) and epmd listen on 127.0.0.1 only (node `qpbx@127.0.0.1`,
 `rel/env.sh.eex`).
 
-## Master key in AWS KMS
+## Master key in a key service
+
+The installer asks where the master key is kept (`QPBX_KEY_STORE`: `aws`, `google`, `azure`,
+`vault`, `none`). With Ansible:
 
 1. Back up the `cloak_key` value from `/etc/qpbx/secrets.json` somewhere safe off the server.
-2. Create a KMS key (symmetric) and an IAM user allowed `kms:Encrypt` and `kms:Decrypt` on it.
-3. Set in the inventory (credentials in Ansible Vault): `qpbx_key_provider: aws_kms`,
-   `qpbx_kms_region`, `qpbx_kms_key_id`, `qpbx_aws_access_key_id`,
-   `qpbx_aws_secret_access_key`, `qpbx_kms_key_backed_up: true`, then run the playbook.
+2. Make the key and an identity allowed to encrypt and decrypt with it: an AWS KMS symmetric key
+   and an IAM user (`kms:Encrypt`, `kms:Decrypt`); a Google Cloud KMS key and a service account
+   (Cloud KMS CryptoKey Encrypter/Decrypter) with a JSON key; an Azure Key Vault RSA key and an
+   app with wrap key and unwrap key; a Vault or OpenBao Transit key and an AppRole whose policy
+   allows `update` on `transit/encrypt/<key>` and `transit/decrypt/<key>`.
+3. Set in the inventory (credentials in Ansible Vault) `qpbx_key_provider` (`aws_kms`, `gcp_kms`,
+   `azure_key_vault`, `vault`), its settings (`group_vars/all/main.yml`: `qpbx_kms_*` and
+   `qpbx_aws_*`, `qpbx_gcp_*`, `qpbx_azure_*`, `qpbx_vault_*`) and `qpbx_key_backed_up: true`,
+   then run the playbook. It wraps the key, checks it unwraps, starts the app with the service,
+   and only then removes the plain key from the server.
 
 Going back to a local key: put the backed-up value back as `cloak_key` in
 `/etc/qpbx/secrets.json` (mode 0600), delete `/etc/qpbx/master-key.kms`, set

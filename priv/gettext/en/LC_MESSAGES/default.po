@@ -72,6 +72,7 @@ msgstr ""
 #: lib/qpbx/web/live/platform/admins_live.ex:167
 #: lib/qpbx/web/live/platform/tenant_live.ex:362
 #: lib/qpbx/web/live/platform/tenants_live.ex:157
+#: lib/qpbx/web/live/platform/welcome_parts.ex:36
 #: lib/qpbx/web/live/tenant/mailbox_live.ex:124
 #: lib/qpbx/web/live/tenant/users_live.ex:269
 #, elixir-autogen, elixir-format
@@ -264,7 +265,7 @@ msgstr ""
 
 #: lib/qpbx/web/controllers/auth_html.ex:30
 #: lib/qpbx/web/live/account/account_live.ex:282
-#: lib/qpbx/web/live/platform/settings_live.ex:176
+#: lib/qpbx/web/live/platform/email_settings_parts.ex:51
 #: lib/qpbx/web/live/tenant/extension_devices.ex:262
 #: lib/qpbx/web/live/tenant/mail_settings_live.ex:130
 #: lib/qpbx/web/live/tenant/voice_agents_live.ex:232
@@ -695,7 +696,7 @@ msgstr ""
 msgid "You will be signed out soon because of inactivity."
 msgstr ""
 
-#: lib/qpbx/web/auth.ex:291
+#: lib/qpbx/web/auth.ex:312
 #, elixir-autogen, elixir-format
 msgid "Your session has ended. Please log in again."
 msgstr ""
@@ -1334,8 +1335,8 @@ msgstr ""
 msgid "Outside number"
 msgstr ""
 
+#: lib/qpbx/web/live/platform/email_settings_parts.ex:34
 #: lib/qpbx/web/live/platform/protection_live.ex:218
-#: lib/qpbx/web/live/platform/settings_live.ex:159
 #: lib/qpbx/web/live/platform/trunks_live.ex:193
 #: lib/qpbx/web/live/tenant/extension_devices.ex:474
 #: lib/qpbx/web/live/tenant/mail_settings_live.ex:116
@@ -1426,13 +1427,13 @@ msgstr ""
 #: lib/qpbx/web/live/account/alerts_live.ex:332
 #: lib/qpbx/web/live/account/notifications_live.ex:317
 #: lib/qpbx/web/live/platform/destination_class_parts.ex:97
+#: lib/qpbx/web/live/platform/email_settings_parts.ex:68
 #: lib/qpbx/web/live/platform/emails_live.ex:218
 #: lib/qpbx/web/live/platform/fraud_live.ex:106
 #: lib/qpbx/web/live/platform/limits_live.ex:88
 #: lib/qpbx/web/live/platform/numbering_live.ex:215
 #: lib/qpbx/web/live/platform/protection_live.ex:156
 #: lib/qpbx/web/live/platform/protection_live.ex:192
-#: lib/qpbx/web/live/platform/settings_live.ex:193
 #: lib/qpbx/web/live/platform/settings_parts.ex:102
 #: lib/qpbx/web/live/platform/settings_parts.ex:180
 #: lib/qpbx/web/live/platform/settings_parts.ex:225
@@ -1441,6 +1442,7 @@ msgstr ""
 #: lib/qpbx/web/live/platform/special_number_parts.ex:60
 #: lib/qpbx/web/live/platform/tenant_live.ex:288
 #: lib/qpbx/web/live/platform/trunks_live.ex:293
+#: lib/qpbx/web/live/platform/welcome_live.ex:112
 #: lib/qpbx/web/live/tenant/announcements_live.ex:227
 #: lib/qpbx/web/live/tenant/call_settings_live.ex:147
 #: lib/qpbx/web/live/tenant/conferences_live.ex:225
@@ -1483,6 +1485,7 @@ msgstr ""
 #: lib/qpbx/web/live/platform/protection_live.ex:57
 #: lib/qpbx/web/live/platform/tenant_live.ex:72
 #: lib/qpbx/web/live/platform/tenant_number_format_live.ex:41
+#: lib/qpbx/web/live/platform/welcome_live.ex:67
 #: lib/qpbx/web/live/tenant/agent_changes_live.ex:89
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:68
 #: lib/qpbx/web/live/tenant/extension_live.ex:51
@@ -3060,6 +3063,7 @@ msgstr ""
 #: lib/qpbx/web/components/layouts/nav.ex:231
 #: lib/qpbx/web/components/server_updates_parts.ex:93
 #: lib/qpbx/web/live/account/notifications_live.ex:118
+#: lib/qpbx/web/live/platform/welcome_parts.ex:39
 #, elixir-autogen, elixir-format
 msgid "Security"
 msgstr ""
@@ -3243,6 +3247,9 @@ msgstr ""
 #: lib/qpbx/web/live/platform/backups_live.ex:16
 #: lib/qpbx/web/live/platform/backups_live.ex:50
 #: lib/qpbx/web/live/platform/health_live.ex:206
+#: lib/qpbx/web/live/platform/welcome_parts.ex:37
+#: lib/qpbx/web/live/platform/welcome_parts.ex:102
+#: lib/qpbx/web/live/platform/welcome_parts.ex:107
 #, elixir-autogen, elixir-format
 msgid "Backups"
 msgstr ""
@@ -4075,8 +4082,8 @@ msgid "Search prefixes"
 msgstr ""
 
 #: lib/qpbx/web/components/layouts/nav.ex:162
+#: lib/qpbx/web/live/platform/settings_live.ex:17
 #: lib/qpbx/web/live/platform/settings_live.ex:27
-#: lib/qpbx/web/live/platform/settings_live.ex:131
 #: lib/qpbx/web/live/tenant/parking_live.ex:94
 #: lib/qpbx/web/live/tenant/queue_live.ex:46
 #: lib/qpbx/web/live/tenant/webhook_live.ex:159
@@ -4554,7 +4561,7 @@ msgstr ""
 msgid "Check"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_live.ex:199
+#: lib/qpbx/web/live/platform/email_settings_parts.ex:74
 #, elixir-autogen, elixir-format
 msgid "Go back to the installation's email settings?"
 msgstr ""
@@ -4564,29 +4571,29 @@ msgstr ""
 msgid "Go back to the installation's sign-in check?"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_live.ex:164
+#: lib/qpbx/web/live/platform/email_settings_parts.ex:39
 #, elixir-autogen, elixir-format
 msgid "Login (empty: none)"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_live.ex:152
+#: lib/qpbx/web/live/platform/email_settings_parts.ex:27
 #, elixir-autogen, elixir-format
 msgid "Mail server"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_live.ex:231
+#: lib/qpbx/web/live/platform/email_settings_parts.ex:106
 #: lib/qpbx/web/live/platform/settings_parts.ex:236
 #: lib/qpbx/web/live/tenant/mail_settings_live.ex:168
 #, elixir-autogen, elixir-format
 msgid "Not sent: %{reason}"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_live.ex:141
+#: lib/qpbx/web/live/platform/email_settings_parts.ex:16
 #, elixir-autogen, elixir-format
 msgid "Outgoing email"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_live.ex:175
+#: lib/qpbx/web/live/platform/email_settings_parts.ex:50
 #, elixir-autogen, elixir-format
 msgid "Password (saved; empty keeps it)"
 msgstr ""
@@ -4596,7 +4603,7 @@ msgstr ""
 msgid "Proof of work (built in)"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_live.ex:119
+#: lib/qpbx/web/live/platform/settings_forms.ex:95
 #, elixir-autogen, elixir-format
 msgid "Saved. It applies at once."
 msgstr ""
@@ -4611,34 +4618,34 @@ msgstr ""
 msgid "Secret (saved; empty keeps it)"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_live.ex:208
+#: lib/qpbx/web/live/platform/email_settings_parts.ex:83
 #, elixir-autogen, elixir-format
 msgid "Send a test email to"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_live.ex:219
+#: lib/qpbx/web/live/platform/email_settings_parts.ex:94
 #, elixir-autogen, elixir-format
 msgid "Send test email"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_live.ex:186
+#: lib/qpbx/web/live/platform/email_settings_parts.ex:61
 #: lib/qpbx/web/live/tenant/mail_settings_live.ex:135
 #, elixir-autogen, elixir-format
 msgid "Sender address"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_live.ex:218
+#: lib/qpbx/web/live/platform/email_settings_parts.ex:93
 #: lib/qpbx/web/live/tenant/mail_settings_live.ex:147
 #, elixir-autogen, elixir-format
 msgid "Sending..."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_live.ex:223
+#: lib/qpbx/web/live/platform/email_settings_parts.ex:98
 #, elixir-autogen, elixir-format
 msgid "Sent. Check the inbox of %{to}."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_live.ex:133
+#: lib/qpbx/web/live/platform/settings_live.ex:29
 #, elixir-autogen, elixir-format
 msgid "Server-wide settings. An empty field uses the installation's value, shown as its hint. Changes apply at once."
 msgstr ""
@@ -4663,12 +4670,12 @@ msgstr ""
 msgid "The installation's (%{name})"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_live.ex:144
+#: lib/qpbx/web/live/platform/email_settings_parts.ex:19
 #, elixir-autogen, elixir-format
 msgid "The mail server every email goes through: alerts, voicemail, setup links. With a login, the connection must be encrypted (TLS)."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_live.ex:201
+#: lib/qpbx/web/live/platform/email_settings_parts.ex:76
 #: lib/qpbx/web/live/platform/settings_parts.ex:110
 #, elixir-autogen, elixir-format
 msgid "Use the installation's settings"
@@ -7733,6 +7740,7 @@ msgid "Security releases only"
 msgstr ""
 
 #: lib/qpbx/web/live/platform/settings_parts.ex:126
+#: lib/qpbx/web/live/platform/welcome_parts.ex:38
 #, elixir-autogen, elixir-format
 msgid "Updates"
 msgstr ""
@@ -12729,4 +12737,159 @@ msgstr ""
 #: lib/qpbx/web/live/platform/media_servers_parts.ex:75
 #, elixir-autogen, elixir-format
 msgid "This is the last media server taking calls: new calls would fail."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/welcome_parts.ex:134
+#, elixir-autogen, elixir-format
+msgid "(firewall entries with the admin pages scope)."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/welcome_live.ex:93
+#, elixir-autogen, elixir-format
+msgid "A few steps to set up this server. Each one saves by itself; skip any and come back from Settings."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/welcome_parts.ex:93
+#, elixir-autogen, elixir-format
+msgid "Accept and continue"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/welcome_parts.ex:123
+#, elixir-autogen, elixir-format
+msgid "Add a second platform admin"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/welcome_parts.ex:131
+#, elixir-autogen, elixir-format
+msgid "Allow the admin pages from your offices only"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/welcome_live.ex:106
+#, elixir-autogen, elixir-format
+msgid "Country and number format"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/welcome_parts.ex:72
+#, elixir-autogen, elixir-format
+msgid "Do no harm with it. Do not use Q-PBX for fraud, unsolicited or abusive calls and faxes, caller ID spoofing to deceive, recording or listening to calls without the consent the law requires, or anything else unlawful."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/welcome_parts.ex:48
+#, elixir-autogen, elixir-format
+msgid "Every platform admin accepts these once, and again when they change."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/welcome_parts.ex:70
+#, elixir-autogen, elixir-format
+msgid "Fair use"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/welcome_live.ex:149
+#, elixir-autogen, elixir-format
+msgid "Finish"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/welcome_live.ex:108
+#, elixir-autogen, elixir-format
+msgid "How numbers are dialled and the ring tone; companies can set their own."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/welcome_parts.ex:91
+#, elixir-autogen, elixir-format
+msgid "I have read and accept the license and these terms of use."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/welcome_parts.ex:116
+#, elixir-autogen, elixir-format
+msgid "Keep the platform reachable and safe"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/welcome_parts.ex:46
+#, elixir-autogen, elixir-format
+msgid "License and terms of use"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/welcome_live.ex:141
+#, elixir-autogen, elixir-format
+msgid "Next"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/welcome_parts.ex:104
+#, elixir-autogen, elixir-format
+msgid "Nightly encrypted backups of the database and files, off this server."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/welcome_parts.ex:118
+#, elixir-autogen, elixir-format
+msgid "Optional, and worth doing now."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/welcome_parts.ex:64
+#, elixir-autogen, elixir-format
+msgid "Provided as is"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/welcome_parts.ex:52
+#, elixir-autogen, elixir-format
+msgid "Q-PBX is free software under the GNU Affero General Public License, version 3 (AGPL-3.0). You may use, study, change and share it. If you change it and let others use it over a network, you must offer them your changed source code under the same license."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/welcome_parts.ex:61
+#, elixir-autogen, elixir-format
+msgid "Read the license"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/welcome_parts.ex:35
+#, elixir-autogen, elixir-format
+msgid "Region and language"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/welcome_live.ex:152
+#, elixir-autogen, elixir-format
+msgid "Skip the rest"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/welcome_parts.ex:34
+#, elixir-autogen, elixir-format
+msgid "Terms"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/welcome_parts.ex:66
+#, elixir-autogen, elixir-format
+msgid "The software is provided as is, without any warranty, to the extent the law allows. Its authors and contributors are not responsible for any loss or damage from using it or being unable to use it: lost or failed calls and faxes, emergency calls that do not connect, lost data or recordings, charges from carriers, fraud by others, or downtime."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/welcome_live.ex:50
+#, elixir-autogen, elixir-format
+msgid "Tick the box to accept the terms."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/welcome_live.ex:21
+#, elixir-autogen, elixir-format
+msgid "Welcome"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/welcome_live.ex:91
+#, elixir-autogen, elixir-format
+msgid "Welcome to Q-PBX"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/welcome_parts.ex:85
+#, elixir-autogen, elixir-format
+msgid "You accepted these terms."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/welcome_parts.ex:78
+#, elixir-autogen, elixir-format
+msgid "You run this server and are responsible for it: following the laws that apply to you and your customers (telecommunications, emergency calls, call recording, privacy and data protection), keeping it secure and up to date, and keeping backups. Emergency calls depend on your carriers, network and settings: test them, and tell your users where they may not work."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/welcome_parts.ex:76
+#, elixir-autogen, elixir-format
+msgid "Your responsibility"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/welcome_parts.ex:126
+#, elixir-autogen, elixir-format
+msgid "so a lost phone or password does not lock everyone out."
 msgstr ""

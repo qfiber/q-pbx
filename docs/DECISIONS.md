@@ -2641,3 +2641,16 @@ Architecture choices the spec also fixes (same date, same source):
 - The Elixir app runs without root; nftables changes go through the separate `qpbx-fwd` helper
   (three commands over a Unix socket, `CAP_NET_ADMIN` only).
 - No Docker in production; Docker only for CI integration tests and a later demo.
+
+## 2026-12-18: The installer asks three things; the master key may live in a key service
+
+The installer asks only the domain, the first admin's email and where the master key is kept;
+everything else has a default or is set on a welcome page at the first sign-in (#89). The
+master key may be kept by AWS KMS, Google Cloud KMS, Azure Key Vault or a self-hosted HashiCorp
+Vault or OpenBao (Transit, AppRole), each a small module behind `KeyProvider` speaking the
+service's HTTPS API, with no new dependency (Google's service-account token is signed with
+OTP's `:public_key`). The installer makes the key, shows it once to keep off the server, and the
+playbook wraps it, checks it unwraps, and removes the plain copy once the app has started.
+Rejected: direct PKCS#11, which needs each HSM maker's native library and a separate helper
+process; an HSM is reached through Vault/OpenBao or a cloud's HSM-backed key service. Moving the
+key from the portal: the web app would hand the master key to a root process.

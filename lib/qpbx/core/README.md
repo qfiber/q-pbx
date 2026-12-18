@@ -38,6 +38,9 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   time, so a change counts at once on every app server. Sign-in blocks, session lengths (12 hours
   and 15 minutes are the most), when alerts are raised and repeated, platform keys' requests,
   webhook retries, upload sizes.
+- Welcome steps (#89): `terms_version/0`, `terms_accepted?/1`, `accept_terms/1` (a platform
+  admin accepts the current terms; audited `platform_admin.accept_terms` with the version; a new
+  version is accepted again), `finish_welcome/1` (`welcome_finished_at`, audited).
 - Platform settings (`PlatformSettings`, one row): `platform_settings/0`,
   `change_platform_settings/2`, `update_platform_settings/2` (audited without the password and
   secret). Outgoing email (SMTP host, port, login, encrypted password, sender) and the sign-in
@@ -503,7 +506,11 @@ the platform number rule's when not given: one platform serves several countries
 `SipCredentialsChanged`, `TenantsChanged`, `ConfigChanged` (every telephony configuration
 write, after its commit). **Events consumed:** none.
 
-**Keys:** `QPBX.Core.KeyProvider` (`master_key/0`, `wrap/2`); the vault loads its key at start-up.
+**Keys:** `QPBX.Core.KeyProvider` (`master_key/0`, `wrap/2`, `unwrap/2`, `from_env/1`): the
+master key local, or wrapped by a key service (`KeyProvider.Aws`, `.Gcp`, `.Azure`, `.Transit`
+for HashiCorp Vault or OpenBao) and unwrapped at start-up; the vault loads its key then. A
+service's refusal stops the app with the reason. Direct PKCS#11 is left out: an HSM is reached
+through Vault/OpenBao or a cloud's HSM-backed key service.
 
 **TLS:** `QPBX.Core.TLS.client_opts/2` (a verified connection the app opens, post-quantum key
 exchange first), `cacerts/1` (the system's authorities plus an optional PEM file), `groups/0`.

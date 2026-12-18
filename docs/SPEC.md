@@ -601,8 +601,9 @@ These apply to every phase; `docs/STATUS.md` ("Security plan") tracks when each 
   sessions and live connections) when their password, 2FA or role changes or an admin
   revokes them. API keys are checked on every request and revocable instantly.
 - **Encryption at rest:** secrets and sensitive fields encrypted with Cloak; the master key
-  comes from a key provider: a local file by default, or AWS KMS for installations that want
-  the key off the server. Backups are encrypted, including the server's secrets file, whose
+  comes from a key provider: a local file by default, or a key service for installations that
+  want the key off the server (AWS KMS, Google Cloud KMS, Azure Key Vault, or a self-hosted
+  HashiCorp Vault or OpenBao, through which an HSM can hold it), chosen in the installer. Backups are encrypted, including the server's secrets file, whose
   backup password is kept off the server. Full-disk encryption (LUKS) is a later option.
 - **Recordings, voicemail and faxes** are encrypted at rest (a data key per file, wrapped by
   the master key) and decrypted only while streamed to an authorized user.

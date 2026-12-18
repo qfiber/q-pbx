@@ -83,9 +83,183 @@ defmodule QPBX.Core.KeyProviderTest do
 
     assert {:ok, "V1JBUFBFRA=="} =
              KeyProvider.wrap(@key,
+               source: :aws_kms,
                region: "eu-central-1",
                key_id: "k",
                req_options: [plug: {Req.Test, __MODULE__}]
              )
+  end
+
+  defp plug, do: [plug: {Req.Test, __MODULE__}, retry: false]
+
+  defp body(conn) do
+    {:ok, body, conn} = Plug.Conn.read_body(conn)
+    {conn, if(body == "", do: %{}, else: decode(conn, body))}
+  end
+
+  defp decode(conn, body) do
+    if Plug.Conn.get_req_header(conn, "content-type") |> List.first() |> String.contains?("form"),
+      do: URI.decode_query(body),
+      else: Jason.decode!(body)
+  end
+
+  test "Google Cloud KMS: a token from a JWT the service account signs, then encrypt and decrypt with the context" do
+    rsa = :public_key.generate_key({:rsa, 2048, 65_537})
+    pem = :public_key.pem_encode([:public_key.pem_entry_encode(:RSAPrivateKey, rsa)])
+    {:RSAPrivateKey, _, n, e, _, _, _, _, _, _, _} = rsa
+    pub = {:RSAPublicKey, n, e}
+    file = Path.join(System.tmp_dir!(), "gcp-#{System.unique_integer([:positive])}.json")
+
+    File.write!(
+      file,
+      Jason.encode!(%{
+        "client_email" => "qpbx@p.iam.gserviceaccount.com",
+        "private_key" => pem,
+        "token_uri" => "https://oauth2.test/token"
+      })
+    )
+
+    key_name = "projects/p/locations/global/keyRings/r/cryptoKeys/k"
+    aad = Base.encode64(Jason.encode!(KeyProvider.context()))
+
+    Req.Test.stub(__MODULE__, fn conn ->
+      {conn, b} = body(conn)
+
+      case conn.request_path do
+        "/token" ->
+          [h, c, sig] = String.split(b["assertion"], ".")
+
+          assert :public_key.verify(
+                   h <> "." <> c,
+                   :sha256,
+                   Base.url_decode64!(sig, padding: false),
+                   pub
+                 )
+
+          claims = Jason.decode!(Base.url_decode64!(c, padding: false))
+          assert claims["iss"] == "qpbx@p.iam.gserviceaccount.com"
+          assert claims["scope"] == "https://www.googleapis.com/auth/cloudkms"
+          Req.Test.json(conn, %{"access_token" => "tok"})
+
+        "/v1/" <> rest ->
+          assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer tok"]
+          assert b["additionalAuthenticatedData"] == aad
+
+          case String.split(rest, ":") do
+            [^key_name, "encrypt"] ->
+              Req.Test.json(conn, %{
+                "ciphertext" => Base.encode64("W" <> Base.decode64!(b["plaintext"]))
+              })
+
+            [^key_name, "decrypt"] ->
+              Req.Test.json(conn, %{
+                "plaintext" => Base.encode64(binary_part(Base.decode64!(b["ciphertext"]), 1, 32))
+              })
+          end
+      end
+    end)
+
+    opts = [source: :gcp_kms, key: key_name, credentials_file: file, req_options: plug()]
+    assert {:ok, blob} = KeyProvider.wrap(@key, opts)
+    assert {:ok, @key} = KeyProvider.unwrap(blob, opts)
+  end
+
+  test "Azure Key Vault: a client-credentials token, then wrapkey; the blob names the version that unwraps it" do
+    Req.Test.stub(__MODULE__, fn conn ->
+      {conn, b} = body(conn)
+
+      case conn.request_path do
+        "/tenant-1/oauth2/v2.0/token" ->
+          assert b["client_id"] == "app" and b["client_secret"] == "s3cret"
+          assert b["scope"] == "https://vault.azure.net/.default"
+          Req.Test.json(conn, %{"access_token" => "tok"})
+
+        "/keys/qpbx/wrapkey" ->
+          assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer tok"]
+          assert b["alg"] == "RSA-OAEP-256"
+
+          Req.Test.json(conn, %{
+            "kid" => "https://v.vault.azure.net/keys/qpbx/v7",
+            "value" => "WRAPPED" <> b["value"]
+          })
+
+        "/keys/qpbx/v7/unwrapkey" ->
+          "WRAPPED" <> v = b["value"]
+          Req.Test.json(conn, %{"value" => v})
+      end
+    end)
+
+    opts = [
+      source: :azure_key_vault,
+      key_url: "https://v.vault.azure.net/keys/qpbx",
+      tenant_id: "tenant-1",
+      client_id: "app",
+      client_secret: "s3cret",
+      login_url: "https://login.test/",
+      req_options: plug()
+    ]
+
+    assert {:ok, "https://v.vault.azure.net/keys/qpbx/v7 " <> _ = blob} =
+             KeyProvider.wrap(@key, opts)
+
+    assert {:ok, @key} = KeyProvider.unwrap(blob, opts)
+
+    assert {:error, :blob_for_another_key} =
+             KeyProvider.unwrap("https://evil.test/keys/x " <> "v", opts)
+  end
+
+  test "Vault or OpenBao: AppRole login, then Transit encrypt and decrypt with its token" do
+    Req.Test.stub(__MODULE__, fn conn ->
+      {conn, b} = body(conn)
+
+      case conn.request_path do
+        "/v1/auth/approle/login" ->
+          assert b == %{"role_id" => "role", "secret_id" => "sid"}
+          Req.Test.json(conn, %{"auth" => %{"client_token" => "hvs.t"}})
+
+        "/v1/transit/encrypt/qpbx" ->
+          assert Plug.Conn.get_req_header(conn, "x-vault-token") == ["hvs.t"]
+          Req.Test.json(conn, %{"data" => %{"ciphertext" => "vault:v1:" <> b["plaintext"]}})
+
+        "/v1/transit/decrypt/qpbx" ->
+          "vault:v1:" <> p = b["ciphertext"]
+          Req.Test.json(conn, %{"data" => %{"plaintext" => p}})
+      end
+    end)
+
+    opts = [
+      source: :vault,
+      address: "https://vault.test:8200/",
+      key: "qpbx",
+      role_id: "role",
+      secret_id: "sid",
+      req_options: plug()
+    ]
+
+    assert {:ok, "vault:v1:" <> _ = blob} = KeyProvider.wrap(@key, opts)
+    assert {:ok, @key} = KeyProvider.unwrap(blob, opts)
+  end
+
+  test "settings from the environment: each provider's own, a missing one named" do
+    assert [source: :local, key: "k"] = KeyProvider.from_env(%{"QPBX_CLOAK_KEY" => "k"})
+
+    assert KeyProvider.from_env(%{
+             "QPBX_KEY_PROVIDER" => "vault",
+             "QPBX_VAULT_ADDR" => "https://v",
+             "QPBX_VAULT_KEY" => "k",
+             "QPBX_VAULT_ROLE_ID" => "r",
+             "QPBX_VAULT_SECRET_ID" => "s"
+           })[:mount] == "transit"
+
+    assert_raise RuntimeError, ~r/QPBX_AZURE_TENANT_ID/, fn ->
+      KeyProvider.from_env(%{
+        "QPBX_KEY_PROVIDER" => "azure_key_vault",
+        "QPBX_AZURE_KEY_URL" => "u"
+      })
+    end
+
+    assert_raise RuntimeError, ~r/unknown/, fn ->
+      KeyProvider.from_env(%{"QPBX_KEY_PROVIDER" => "x"})
+    end
   end
 end

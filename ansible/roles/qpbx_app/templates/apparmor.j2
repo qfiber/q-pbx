@@ -47,6 +47,8 @@ profile qpbx-app /opt/qpbx/erts-*/bin/beam.smp {
   /usr/share/qpbx/sounds/** r,
   /etc/qpbx/qpbx.env r,
   /etc/qpbx/master-key.kms r,
+  /etc/qpbx/gcp-credentials.json r,
+  /etc/qpbx/vault-ca.pem r,
   {{ qpbx_tls_dir }}/fullchain.pem r,
   # Certificate expiry (health): the platform's and each tenant domain's.
   {{ qpbx_tls_dir }}/tenants/ r,

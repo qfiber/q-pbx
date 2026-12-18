@@ -62,12 +62,18 @@ Nothing has to be built and no container tool is needed (Podman is only for buil
 source). Post-quantum TLS uses Debian 13's own OpenSSL 3.5. To keep a copy of the script first:
 `curl -fsSLO …/install.sh && sudo bash install.sh`.
 
-The installer checks the machine, then asks for the domain, your email (the first
-administrator), the addresses allowed to reach SSH (yours is suggested,
-and a list without it is refused: it would lock you out), the certificate mode,
-the mail server and, if you want them, backups. It checks the answers (DNS, the DNS provider's
-token, the mail server), downloads the release, checks its signature, and installs everything.
-It takes 10 to 20 minutes, shows each part as it starts, and ends with a setup link.
+The installer checks the machine, then asks three things: the domain, your email (the first
+administrator) and where the master key that encrypts every secret is kept. With a key service
+(AWS KMS, Google Cloud KMS, Azure Key Vault, or your own HashiCorp Vault or OpenBao) it asks
+only what that service needs, shows the master key once to keep off the server (the way back if
+the service is lost), and the server keeps only a copy the service wrapped; `none` keeps it in
+a root-only file on the server. The addresses allowed to reach SSH are taken from your SSH
+session (asked only when it cannot be seen, as from a provider's web console). Everything else
+has a default: certificates from Let's Encrypt over HTTP, automatic updates as a notice at 03:00,
+the server's time zone. The mail server, the country and backups are set on the welcome page at
+the first sign-in. It checks the DNS records, downloads the release, checks its signature, and
+installs everything. It takes 10 to 20 minutes, shows each part as it starts, and ends with a
+setup link.
 
 Certificate modes: `wildcard` (Let's Encrypt over DNS, covers every organization's domain; needs your
 DNS provider's acme.sh plugin and token), `per_host` (Let's Encrypt over HTTP: one
@@ -105,7 +111,13 @@ the first company),
 `QPBX_SERVICE_IP` (an extra address of the server for SIP and audio, such as a provider's
 reserved IP your carrier already knows; add it to the server's network settings first) and
 `QPBX_FAX_MAIL_PER_MINUTE` (new connections one address may open in a minute to send faxes by email;
-30; run the installer again after changing it). `--version
+30; run the installer again after changing it), and where the master key is kept:
+`QPBX_KEY_STORE` (`none`, `aws` with `QPBX_KMS_REGION`, `QPBX_KMS_KEY_ID`,
+`QPBX_AWS_ACCESS_KEY_ID`, `QPBX_AWS_SECRET_ACCESS_KEY`; `google` with `QPBX_GCP_KEY` and
+`QPBX_GCP_CREDENTIALS_FILE`; `azure` with `QPBX_AZURE_KEY_URL`, `QPBX_AZURE_TENANT_ID`,
+`QPBX_AZURE_CLIENT_ID`, `QPBX_AZURE_CLIENT_SECRET`; `vault` with `QPBX_VAULT_ADDR`,
+`QPBX_VAULT_MOUNT` (`transit`), `QPBX_VAULT_KEY`, `QPBX_VAULT_ROLE_ID`, `QPBX_VAULT_SECRET_ID`,
+`QPBX_VAULT_CA_FILE`). `--version
 v0.1.0` installs a given release instead of the latest.
 
 **Backups:** every night the database (with continuous WAL archiving, so a restore reaches any

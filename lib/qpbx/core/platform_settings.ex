@@ -46,6 +46,7 @@ defmodule QPBX.Core.PlatformSettings do
     field :syslog_port, :integer
     field :syslog_transport, :string, default: "udp"
     # What the new company form starts with.
+    field :welcome_finished_at, :utc_datetime
     field :default_timezone, :string
     field :default_locale, :string
     # How dates and times read (QPBX.Core.DateStyle); a company may have its own.

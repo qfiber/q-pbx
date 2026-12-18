@@ -9,7 +9,7 @@ defmodule QPBX.Web.Api.ParityTest do
   # Page events that only change the form on screen, or read again what is shown (`check`:
   # the health checks run now; their results are at /health/details for code; `show_token`:
   # the monitoring token, which code already holds).
-  @ui_only ~w(validate pick_country edit_kind new_kind validate_kind validate_special validate_class validate_emergency validate_device validate_greeting
+  @ui_only ~w(validate validate_ pick_country edit_kind new_kind validate_kind validate_special validate_class validate_emergency validate_device validate_greeting
               validate_channel validate_email validate_captcha validate_push validate_update validate_syslog dismiss hide_secret edit edit_push cancel
               open refresh filter check pick compose validate_send show_token)
 
@@ -21,7 +21,9 @@ defmodule QPBX.Web.Api.ParityTest do
     # A person's own bell and settings: an API key is not a person.
     "account/notifications_live" => ~w(read read_all save_settings),
     # An agent's change waits for a person: a key never approves one.
-    "tenant/agent_changes_live" => ~w(approve reject set_always)
+    "tenant/agent_changes_live" => ~w(approve reject set_always),
+    # A person accepts the terms; finishing the welcome steps only stops the page opening.
+    "platform/welcome_live" => ~w(accept finish)
   }
 
   # The call-flow editor changes a number, a time condition, an IVR, an announcement, an
@@ -174,7 +176,7 @@ defmodule QPBX.Web.Api.ParityTest do
       "reset" => "DELETE /v1/email-templates/:kind/:locale"
     },
     "platform/limits_live" => %{"save" => "PATCH /v1/platform-limits"},
-    "platform/settings_live" => %{
+    "platform/settings_forms" => %{
       "save_email" => "PATCH /v1/platform-settings",
       "save_captcha" => "PATCH /v1/platform-settings",
       "reset_email" => "PATCH /v1/platform-settings",
@@ -221,6 +223,7 @@ defmodule QPBX.Web.Api.ParityTest do
       "save" => "PATCH /v1/fraud",
       "lift" => "DELETE /v1/fraud/blocks/:id"
     },
+    "platform/welcome_live" => %{"save_rule" => "PUT /v1/number-format"},
     "platform/numbering_live" => %{
       "save_rule" => "PUT /v1/number-format",
       "save_kind" => ["POST /v1/destination-classes", "PATCH /v1/destination-classes/:id"],

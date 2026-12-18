@@ -176,6 +176,27 @@ defmodule QPBX.Web.Auth do
     end
   end
 
+  # A platform admin who has not accepted the current terms sees only the welcome page; the
+  # dashboard opens it too until its steps are finished.
+  def on_mount(:platform_welcome, _params, _session, socket) do
+    view = socket.view
+
+    cond do
+      view == QPBX.Web.Platform.WelcomeLive ->
+        {:cont, socket}
+
+      not Core.terms_accepted?(socket.assigns.current_account) ->
+        {:halt, Phoenix.LiveView.redirect(socket, to: ~p"/platform/welcome")}
+
+      view == QPBX.Web.Platform.DashboardLive and
+          is_nil(Core.platform_settings().welcome_finished_at) ->
+        {:halt, Phoenix.LiveView.redirect(socket, to: ~p"/platform/welcome?step=region")}
+
+      true ->
+        {:cont, socket}
+    end
+  end
+
   # Live pages of platform admins: the page's request passed QPBX.Web.AdminIP; the socket's own
   # connection is checked here (a copied cookie must not reach them from elsewhere).
   # shortcut: an open page keeps working when the admin list changes, until it reconnects.

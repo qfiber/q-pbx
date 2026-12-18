@@ -422,8 +422,10 @@ defmodule QPBX.Web.Router do
     get "/calls/:id/trace", QPBX.Web.TraceController, :download, alias: false
     get "/numbers/addresses", QPBX.Web.NumberLocationsController, :export, alias: false
 
-    live_session :platform_admin, on_mount: {QPBX.Web.Auth, :platform_admin} do
+    live_session :platform_admin,
+      on_mount: [{QPBX.Web.Auth, :platform_admin}, {QPBX.Web.Auth, :platform_welcome}] do
       live "/", DashboardLive, :index
+      live "/welcome", WelcomeLive, :index
       live "/health", HealthLive, :index
       live "/health/backups", BackupsLive, :index
       live "/settings", SettingsLive, :index

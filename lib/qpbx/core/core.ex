@@ -405,6 +405,21 @@ defmodule QPBX.Core do
   def change_platform_settings(settings \\ platform_settings(), attrs \\ %{}),
     do: PlatformSettings.changeset(settings, attrs)
 
+  @doc "The welcome steps are done (or skipped): the dashboard no longer opens them (audited)."
+  def finish_welcome(actor) do
+    Repo.transaction(fn ->
+      with {:ok, s} <-
+             platform_settings()
+             |> Ecto.Changeset.change(welcome_finished_at: DateTime.utc_now(:second))
+             |> Repo.update(),
+           {:ok, _} <- audit(actor, "platform_settings.welcome_finished", nil, %{}) do
+        s
+      else
+        {:error, e} -> Repo.rollback(e)
+      end
+    end)
+  end
+
   @doc "Saves platform settings (audited, passwords and secrets left out of the audit)."
   def update_platform_settings(attrs, actor) do
     cs = change_platform_settings(platform_settings(), attrs)
@@ -567,6 +582,9 @@ defmodule QPBX.Core do
   defdelegate change_user(attrs \\ %{}), to: Accounts
   defdelegate change_platform_admin(attrs \\ %{}), to: Accounts
   defdelegate get_platform_admin(id), to: Accounts
+  defdelegate terms_version(), to: Accounts
+  defdelegate terms_accepted?(admin), to: Accounts
+  defdelegate accept_terms(admin), to: Accounts
   defdelegate get_user(id), to: Accounts
   defdelegate find_account_by_email(email), to: Accounts
   defdelegate find_account_by_email(email, kind), to: Accounts

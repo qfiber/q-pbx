@@ -6,8 +6,8 @@
 # (questions are read from the terminal, so it works through a pipe; with options:
 # ... | sudo bash -s -- --answers FILE --yes)
 #
-# It checks the machine, asks for what it needs (or reads it from --answers FILE), checks the
-# answers, downloads the signed release, installs everything with the release's own Ansible
+# It checks the machine, asks for the domain and your email (or reads them from --answers FILE),
+# checks the answers, downloads the signed release, installs everything with the release's own Ansible
 # playbook run against this server, creates the first administrator and prints the setup link.
 # Run it again after an interruption: the answers are kept in /etc/qpbx-install/answers.env
 # (root only) and every step is safe to repeat. Keep a copy of that file off the server: with
@@ -37,9 +37,16 @@
 # keep backups from deletion; 0 none), QPBX_BACKUP_S3_CA_FILE (a store with its own certificate
 # authority; never asked), QPBX_BACKUP_PASSWORD (made up when empty), QPBX_AUTO_UPDATES (off,
 # notify, security, all), QPBX_UPDATE_HOUR (0-23, server time), QPBX_COUNTRY (two letters, or a
-# calling code) and QPBX_TIMEZONE (all four changed later in the portal) and QPBX_SERVICE_IP (never asked: an extra address of this server that SIP and audio
+# calling code) and QPBX_TIMEZONE (all four changed later in the portal). Only the domain and the
+# email are asked (and the SSH addresses when this session's is unknown); the rest have defaults
+# and the portal's welcome page asks for the mail server, the country and backups. QPBX_SERVICE_IP (never asked: an extra address of this server that SIP and audio
 # use instead of its main one, e.g. a provider's reserved IP the carrier knows; empty: the main)
 # and QPBX_ROLES (never asked: comma separated edge, media, app, data, witness; empty: the first four).
+# QPBX_KEY_STORE (none, aws, google, azure, vault) and its own: QPBX_KMS_REGION, QPBX_KMS_KEY_ID,
+# QPBX_AWS_ACCESS_KEY_ID, QPBX_AWS_SECRET_ACCESS_KEY; QPBX_GCP_KEY, QPBX_GCP_CREDENTIALS_FILE;
+# QPBX_AZURE_KEY_URL, QPBX_AZURE_TENANT_ID, QPBX_AZURE_CLIENT_ID, QPBX_AZURE_CLIENT_SECRET;
+# QPBX_VAULT_ADDR, QPBX_VAULT_MOUNT, QPBX_VAULT_KEY, QPBX_VAULT_ROLE_ID, QPBX_VAULT_SECRET_ID,
+# QPBX_VAULT_CA_FILE.
 # Run through a pipe (curl | bash), bash reads the script as it goes: a command reading stdin
 # (apt, ansible, ssh) would take the rest of it. Inside braces, bash reads it all first.
 {
@@ -111,6 +118,9 @@ save() {
   mv "$ANSWERS.new" "$ANSWERS"
 }
 
+# default KEY value: an answer nobody is asked for.
+default() { [[ -n ${A[$1]+x} ]] || A[$1]=$2; }
+
 # ask KEY "question" default [secret]
 ask() {
   local key=$1 q=$2 def=${3:-} secret=${4:-} v
@@ -148,18 +158,53 @@ fi
 
 ## 2. Questions
 
-say "A few questions (Enter keeps the suggestion in brackets)"
+say "Three questions"
 ask QPBX_DOMAIN "The domain for companies (each company gets <company>.<domain>, e.g. acme.pbx.example.com)"
 [[ ${A[QPBX_DOMAIN]} =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$ ]] \
   || die "${A[QPBX_DOMAIN]} is not a domain name (lower case, no scheme)"
-ask QPBX_PORTAL_HOST "Address for managing the system (the portal)" "portal.${A[QPBX_DOMAIN]}"
-ask QPBX_SIP_HOST "Address phones connect to" "sip.${A[QPBX_DOMAIN]}"
+ask QPBX_ADMIN_EMAIL "Your email (the first administrator)"
+[[ ${A[QPBX_ADMIN_EMAIL]} =~ ^[^@[:space:]\"\\]+@[^@[:space:]\"\\]+\.[a-zA-Z]+$ ]] || die "${A[QPBX_ADMIN_EMAIL]} is not an email address"
+
+ask QPBX_KEY_STORE "Where the master key that encrypts every secret is kept: aws (AWS KMS), google (Google Cloud KMS), azure (Azure Key Vault), vault (your own HashiCorp Vault or OpenBao), none (on this server: insecure)" "none"
+case ${A[QPBX_KEY_STORE]} in
+  none) ;;
+  aws)
+    ask QPBX_KMS_REGION "AWS region (e.g. eu-central-1)"
+    ask QPBX_KMS_KEY_ID "The KMS key: its ID, ARN or alias (alias/qpbx)"
+    ask QPBX_AWS_ACCESS_KEY_ID "Access key of an IAM user allowed kms:Encrypt and kms:Decrypt on it"
+    ask QPBX_AWS_SECRET_ACCESS_KEY "Its secret" "" secret
+    [[ ${A[QPBX_KMS_REGION]} =~ ^[a-z]{2}(-[a-z]+)+-[0-9]+$ ]] || die "${A[QPBX_KMS_REGION]} is not an AWS region" ;;
+  google)
+    ask QPBX_GCP_KEY "The key's resource name (projects/…/locations/…/keyRings/…/cryptoKeys/…)"
+    ask QPBX_GCP_CREDENTIALS_FILE "Path on this server to a service account's JSON key allowed to encrypt and decrypt with it"
+    [[ ${A[QPBX_GCP_KEY]} =~ ^projects/[^/]+/locations/[^/]+/keyRings/[^/]+/cryptoKeys/[^/]+$ ]] || die "${A[QPBX_GCP_KEY]} is not a key's resource name"
+    [[ -f ${A[QPBX_GCP_CREDENTIALS_FILE]} ]] || die "no file ${A[QPBX_GCP_CREDENTIALS_FILE]}" ;;
+  azure)
+    ask QPBX_AZURE_KEY_URL "The key's URL (https://<vault>.vault.azure.net/keys/<name>)"
+    ask QPBX_AZURE_TENANT_ID "Tenant (directory) ID"
+    ask QPBX_AZURE_CLIENT_ID "Application (client) ID of an app allowed wrap key and unwrap key on it"
+    ask QPBX_AZURE_CLIENT_SECRET "Its client secret" "" secret
+    [[ ${A[QPBX_AZURE_KEY_URL]} =~ ^https://[^/]+/keys/[^/]+ ]] || die "${A[QPBX_AZURE_KEY_URL]} is not a Key Vault key's URL" ;;
+  vault)
+    ask QPBX_VAULT_ADDR "Vault or OpenBao address (https://vault.example.com:8200)"
+    ask QPBX_VAULT_MOUNT "Its Transit engine's mount" "transit"
+    ask QPBX_VAULT_KEY "The Transit key's name"
+    ask QPBX_VAULT_ROLE_ID "AppRole role ID (a role allowed to encrypt and decrypt with that key)"
+    ask QPBX_VAULT_SECRET_ID "AppRole secret ID" "" secret
+    [[ $YES == 1 ]] && default QPBX_VAULT_CA_FILE ""
+    ask QPBX_VAULT_CA_FILE "Path on this server to its CA certificate (empty: a public authority)" ""
+    [[ ${A[QPBX_VAULT_ADDR]} =~ ^https://[^/]+/?$ ]] || die "${A[QPBX_VAULT_ADDR]} is not an https:// address"
+    [[ -z ${A[QPBX_VAULT_CA_FILE]} || -f ${A[QPBX_VAULT_CA_FILE]} ]] || die "no file ${A[QPBX_VAULT_CA_FILE]}" ;;
+  *) die "the master key: aws, google, azure, vault or none" ;;
+esac
+
+default QPBX_PORTAL_HOST "portal.${A[QPBX_DOMAIN]}"
+default QPBX_SIP_HOST "sip.${A[QPBX_DOMAIN]}"
 for h in QPBX_PORTAL_HOST QPBX_SIP_HOST; do
   [[ ${A[$h]} =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ && ${A[$h]} == *.* ]] || die "${A[$h]} is not a host name (lower case, no scheme)"
 done
-ask QPBX_ADMIN_EMAIL "Your email (the first administrator)"
-[[ ${A[QPBX_ADMIN_EMAIL]} =~ ^[^@[:space:]\"\\]+@[^@[:space:]\"\\]+\.[a-zA-Z]+$ ]] || die "${A[QPBX_ADMIN_EMAIL]} is not an email address"
-ask QPBX_ADMIN_NAME "Your name" "Administrator"
+echo "  The portal: ${A[QPBX_PORTAL_HOST]}; phones connect to ${A[QPBX_SIP_HOST]}"
+default QPBX_ADMIN_NAME "Administrator"
 A[QPBX_ADMIN_NAME]=${A[QPBX_ADMIN_NAME]//[\"\\]/}
 
 # The address of this SSH session: the firewall keeps it open for SSH. sudo removes SSH_CONNECTION:
@@ -181,12 +226,13 @@ sys.exit(0 if not sys.argv[2] or any(ipaddress.ip_address(sys.argv[2]) in n for 
 PY
 }
 command -v python3 >/dev/null || { apt-get -qq update && apt-get -qq install -y python3 >/dev/null; }
+if [[ $me == *:* ]]; then mine_net=$me/128; else mine_net=${me:+$me/32}; fi
+[[ -n $mine_net ]] && default QPBX_MANAGEMENT_IPS "$mine_net"
 [[ -n ${A[QPBX_MANAGEMENT_IPS]+x} ]] || cat <<ASK
   The firewall lets only the addresses you give here reach SSH; any other is shut out.
   ${me:+You are connected from $me. }0.0.0.0/0 means everyone (only with SSH keys and no password login).
 ASK
 while :; do
-  if [[ $me == *:* ]]; then mine_net=$me/128; else mine_net=${me:+$me/32}; fi
   ask QPBX_MANAGEMENT_IPS "Addresses allowed to reach SSH (comma separated)" "$mine_net"
   rc=0
   allows "${A[QPBX_MANAGEMENT_IPS]}" "$me" || rc=$?
@@ -203,62 +249,56 @@ while :; do
   unset 'A[QPBX_MANAGEMENT_IPS]'
 done
 
-ask QPBX_CERT_MODE "Certificates: per_host (Let's Encrypt over HTTP), wildcard (over DNS, every tenant domain), selfsigned (tests)" "per_host"
+default QPBX_CERT_MODE per_host
 case ${A[QPBX_CERT_MODE]} in
   per_host | selfsigned) ;;
-  wildcard)
-    ask QPBX_ACME_DNS_PROVIDER "Your DNS provider's acme.sh plugin (dns_cf for Cloudflare)" "dns_cf"
-    ask QPBX_ACME_DNS_ENV "Its settings, as KEY=value separated by spaces (Cloudflare: CF_Token=... CF_Zone_ID=...)" "" secret ;;
+  wildcard) [[ -n ${A[QPBX_ACME_DNS_PROVIDER]:-} && -n ${A[QPBX_ACME_DNS_ENV]:-} ]] \
+    || die "wildcard certificates need QPBX_ACME_DNS_PROVIDER and QPBX_ACME_DNS_ENV" ;;
   *) die "certificates: per_host, wildcard or selfsigned" ;;
 esac
-[[ ${A[QPBX_CERT_MODE]} == selfsigned ]] || ask QPBX_ACME_EMAIL "Email for Let's Encrypt" "${A[QPBX_ADMIN_EMAIL]}"
+[[ ${A[QPBX_CERT_MODE]} == selfsigned ]] || default QPBX_ACME_EMAIL "${A[QPBX_ADMIN_EMAIL]}"
 
-ask QPBX_SMTP_HOST "Mail server for outgoing email (setup links, alerts, voicemail)"
-ask QPBX_SMTP_PORT "Its port" "587"
-ask QPBX_SMTP_USERNAME "Its login (empty: none)" ""
-[[ -n ${A[QPBX_SMTP_USERNAME]} ]] && ask QPBX_SMTP_PASSWORD "Its password" "" secret
-ask QPBX_MAIL_FROM "Sender address" "noreply@${A[QPBX_DOMAIN]}"
+# The welcome page asks for the mail server; until then the setup link is printed here.
+[[ -n ${A[QPBX_SMTP_HOST]:-} ]] && smtp_given=1 || smtp_given=0
+default QPBX_SMTP_HOST localhost
+default QPBX_SMTP_PORT 587
+default QPBX_MAIL_FROM "noreply@${A[QPBX_DOMAIN]}"
 
 # Backups. Answers from before S3 was offered have a host and no type: SFTP.
 if [[ -z ${A[QPBX_BACKUP_TYPE]:-} && -n ${A[QPBX_BACKUP_HOST]:-} ]]; then A[QPBX_BACKUP_TYPE]=sftp; fi
 if [[ $RESTORE == 1 ]]; then
   ask QPBX_BACKUP_TYPE "Where the backups to restore are: sftp (a server reached over SSH) or s3 (S3-compatible storage)" "s3"
+  case ${A[QPBX_BACKUP_TYPE]} in
+    sftp) ask QPBX_BACKUP_HOST "The SFTP server" ;;
+    s3)
+      ask QPBX_BACKUP_S3_ENDPOINT "The S3 endpoint (host name, :port when not 443; e.g. s3.eu-central-003.backblazeb2.com)"
+      ask QPBX_BACKUP_S3_BUCKET "The bucket"
+      ask QPBX_BACKUP_S3_REGION "Its region" "us-east-1"
+      ask QPBX_BACKUP_S3_ACCESS_KEY "Access key"
+      ask QPBX_BACKUP_S3_SECRET_KEY "Secret key" "" secret
+      ask QPBX_BACKUP_S3_PATH_STYLE "Bucket in the path (yes for MinIO, Garage or an address; no for AWS and most providers)" "no"
+      ask QPBX_BACKUP_LOCK_DAYS "Days the storage keeps backups from deletion (0: none; at most 21)" "14" ;;
+    *) die "a restore needs the backups: sftp or s3" ;;
+  esac
+  ask QPBX_BACKUP_PASSWORD "The backup password of the server to restore" "" secret
 else
-  ask QPBX_BACKUP_TYPE "Nightly encrypted backups: none, sftp (a server reached over SSH), s3 (S3-compatible storage: AWS, Backblaze, Wasabi, Hetzner, MinIO, Garage...)" "none"
-fi
-case ${A[QPBX_BACKUP_TYPE]} in
-  none) [[ $RESTORE == 0 ]] || die "a restore needs the backups: sftp or s3" ;;
-  sftp) ask QPBX_BACKUP_HOST "The SFTP server" ;;
-  s3)
-    ask QPBX_BACKUP_S3_ENDPOINT "The S3 endpoint (host name, :port when not 443; e.g. s3.eu-central-003.backblazeb2.com)"
-    ask QPBX_BACKUP_S3_BUCKET "The bucket (it must exist; this server writes under <bucket>/${A[QPBX_DOMAIN]}/)"
-    ask QPBX_BACKUP_S3_REGION "Its region" "us-east-1"
-    ask QPBX_BACKUP_S3_ACCESS_KEY "Access key"
-    ask QPBX_BACKUP_S3_SECRET_KEY "Secret key" "" secret
-    ask QPBX_BACKUP_S3_PATH_STYLE "Bucket in the path (yes for MinIO, Garage or an address; no for AWS and most providers)" "no"
-    ask QPBX_BACKUP_LOCK_DAYS "Days the storage keeps backups from deletion (set as lock rules at the provider; 0: none; at most 21)" "14" ;;
-  *) die "backups: none, sftp or s3" ;;
-esac
-if [[ ${A[QPBX_BACKUP_TYPE]} != none && -z ${A[QPBX_BACKUP_PASSWORD]:-} ]]; then
-  if [[ $RESTORE == 1 ]]; then
-    ask QPBX_BACKUP_PASSWORD "The backup password of the server to restore" "" secret
-  else
+  default QPBX_BACKUP_TYPE none
+  [[ ${A[QPBX_BACKUP_TYPE]} =~ ^(none|sftp|s3)$ ]] || die "backups: none, sftp or s3"
+  if [[ ${A[QPBX_BACKUP_TYPE]} != none && -z ${A[QPBX_BACKUP_PASSWORD]:-} ]]; then
     A[QPBX_BACKUP_PASSWORD]=$(head -c 24 /dev/urandom | base64 | tr -d '/+=')
     echo "  Backup password (keep a copy OFF this server; a restore needs it): ${A[QPBX_BACKUP_PASSWORD]}"
   fi
 fi
-ask QPBX_AUTO_UPDATES "Automatic updates: off, notify (an alert when a release is out), security (install security releases), all" "notify"
+default QPBX_AUTO_UPDATES notify
 [[ ${A[QPBX_AUTO_UPDATES]} =~ ^(off|notify|security|all)$ ]] || die "automatic updates: off, notify, security or all"
-ask QPBX_UPDATE_HOUR "Hour for automatic updates (0-23, server time)" "3"
+default QPBX_UPDATE_HOUR 3
 [[ ${A[QPBX_UPDATE_HOUR]} =~ ^([0-9]|1[0-9]|2[0-3])$ ]] || die "the hour is 0 to 23"
 # A new server only: the portal holds them after that, and a restored one brings its own.
 if [[ $RESTORE != 1 && ! -f $STATE/version ]]; then
-  # Not given with --yes: the portal asks before the first company.
-  [[ $YES == 1 && -z ${A[QPBX_COUNTRY]+x} ]] && A[QPBX_COUNTRY]=
-  ask QPBX_COUNTRY "Your country, for the way numbers are dialled (two letters, e.g. GB or US; one not known here: its calling code, e.g. 355)"
+  default QPBX_COUNTRY ""
   A[QPBX_COUNTRY]=${A[QPBX_COUNTRY]^^}
   [[ ${A[QPBX_COUNTRY]} =~ ^([A-Z]{2}|[1-9][0-9]{0,2}|)$ ]] || die "the country is two letters or a calling code"
-  ask QPBX_TIMEZONE "Time zone for new companies" "$(timedatectl show -p Timezone --value 2>/dev/null || echo Etc/UTC)"
+  default QPBX_TIMEZONE "$(timedatectl show -p Timezone --value 2>/dev/null || echo Etc/UTC)"
   [[ -f /usr/share/zoneinfo/${A[QPBX_TIMEZONE]} && ${A[QPBX_TIMEZONE]} =~ ^[A-Za-z0-9/_+-]+$ ]] || die "no time zone ${A[QPBX_TIMEZONE]}"
 fi
 save
@@ -315,7 +355,9 @@ if [[ ${A[QPBX_CERT_MODE]} == wildcard && ${A[QPBX_ACME_DNS_PROVIDER]} == dns_cf
     | grep -q '"success":true' || die "Cloudflare refused the token in QPBX_ACME_DNS_ENV"
   echo "  Cloudflare accepts the token"
 fi
-if timeout 8 bash -c "exec 3<>/dev/tcp/${A[QPBX_SMTP_HOST]}/${A[QPBX_SMTP_PORT]}; head -c 3 <&3" 2>/dev/null | grep -q 220; then
+if [[ $smtp_given == 0 ]]; then
+  :
+elif timeout 8 bash -c "exec 3<>/dev/tcp/${A[QPBX_SMTP_HOST]}/${A[QPBX_SMTP_PORT]}; head -c 3 <&3" 2>/dev/null | grep -q 220; then
   echo "  The mail server answers"
 else
   warn "the mail server ${A[QPBX_SMTP_HOST]}:${A[QPBX_SMTP_PORT]} does not answer (it can be changed later in the portal)"
@@ -403,6 +445,26 @@ v = {
   "qpbx_mail_from": a["QPBX_MAIL_FROM"],
 }
 v["qpbx_country"], v["qpbx_timezone"] = a.get("QPBX_COUNTRY", ""), a.get("QPBX_TIMEZONE", "")
+store = a.get("QPBX_KEY_STORE", "none")
+key_vars = {
+    "aws": {"qpbx_key_provider": "aws_kms", "qpbx_kms_region": "QPBX_KMS_REGION", "qpbx_kms_key_id": "QPBX_KMS_KEY_ID",
+            "qpbx_aws_access_key_id": "QPBX_AWS_ACCESS_KEY_ID", "qpbx_aws_secret_access_key": "QPBX_AWS_SECRET_ACCESS_KEY"},
+    "google": {"qpbx_key_provider": "gcp_kms", "qpbx_gcp_key": "QPBX_GCP_KEY"},
+    "azure": {"qpbx_key_provider": "azure_key_vault", "qpbx_azure_key_url": "QPBX_AZURE_KEY_URL",
+              "qpbx_azure_tenant_id": "QPBX_AZURE_TENANT_ID", "qpbx_azure_client_id": "QPBX_AZURE_CLIENT_ID",
+              "qpbx_azure_client_secret": "QPBX_AZURE_CLIENT_SECRET"},
+    "vault": {"qpbx_key_provider": "vault", "qpbx_vault_addr": "QPBX_VAULT_ADDR", "qpbx_vault_mount": "QPBX_VAULT_MOUNT",
+              "qpbx_vault_key": "QPBX_VAULT_KEY", "qpbx_vault_role_id": "QPBX_VAULT_ROLE_ID",
+              "qpbx_vault_secret_id": "QPBX_VAULT_SECRET_ID"},
+}.get(store, {})
+for var, answer in key_vars.items():
+    v[var] = answer if var == "qpbx_key_provider" else a[answer]
+if key_vars:
+    v["qpbx_key_backed_up"] = True
+if store == "google":
+    v["qpbx_gcp_credentials_json"] = open(a["QPBX_GCP_CREDENTIALS_FILE"]).read()
+if store == "vault" and a.get("QPBX_VAULT_CA_FILE"):
+    v["qpbx_vault_ca_pem"] = open(a["QPBX_VAULT_CA_FILE"]).read()
 if a.get("QPBX_SERVICE_IP"):
     v["qpbx_service_ipv4"] = a["QPBX_SERVICE_IP"]
 if a.get("QPBX_FAX_MAIL_PER_MINUTE"):
@@ -581,6 +643,34 @@ if [[ $RESTORE == 1 ]]; then
   Backups:     nightly again, to the same place
 DONE
   exit 0
+fi
+
+# A key service: the master key is made here, shown once to keep off the server (the way back
+# if the key service is lost), and wrapped by the playbook, which then removes this copy.
+if [[ ${A[QPBX_KEY_STORE]} != none && ! -f /etc/qpbx/master-key.kms ]]; then
+  install -d -m 0755 /etc/qpbx
+  key=$(python3 - "$(head -c 32 /dev/urandom | base64)" <<'PY'
+import json, os, sys
+path = "/etc/qpbx/secrets.json"
+s = json.load(open(path)) if os.path.exists(path) else {}
+if "cloak_key" not in s:
+    s["cloak_key"] = sys.argv[1]
+    os.umask(0o077)
+    json.dump(s, open(path + ".tmp", "w"))
+    os.replace(path + ".tmp", path)
+print(s["cloak_key"])
+PY
+)
+  say "The master key"
+  cat <<KEY
+  Keep this somewhere safe OFF this server: with it, the data can be read even if the key
+  service is lost. The server keeps only a copy wrapped by the key service.
+    $key
+KEY
+  if [[ $YES != 1 ]]; then
+    read -r -p "  Type yes once it is stored: " ok < /dev/tty
+    [[ $ok == yes ]] || die "stopped: run the installer again once the key is stored (it shows the same key)"
+  fi
 fi
 
 first_install=1

@@ -102,17 +102,30 @@ qpbx_freeswitch_deb: "{{ lookup('ansible.builtin.fileglob', qpbx_packages_dir ~ 
 qpbx_cert_mode: wildcard
 qpbx_tls_dir: /etc/qpbx/tls
 
-# Master key for encrypted fields: local (in /etc/qpbx/secrets.json) or aws_kms (only a
-# KMS-wrapped copy stays on the server). Switching to aws_kms removes the plain key from the
-# server once the app runs with KMS, so first back the key up off the server and set
-# qpbx_kms_key_backed_up: true.
+# Master key for encrypted fields: local (in /etc/qpbx/secrets.json), or held by a key service
+# (only a wrapped copy stays on the server): aws_kms, gcp_kms, azure_key_vault, or vault
+# (HashiCorp Vault or OpenBao, Transit). Switching to a key service removes the plain key from
+# the server once the app runs with it, so first back the key up off the server and set
+# qpbx_key_backed_up: true. Credentials and secrets: keep them in Ansible Vault.
 qpbx_key_provider: local
+qpbx_key_backed_up: "{{ qpbx_kms_key_backed_up | default(false) }}"
 qpbx_kms_region: ""
 qpbx_kms_key_id: ""           # key ARN or alias
 qpbx_kms_endpoint: ""         # empty = AWS; set only for a KMS-compatible test server
-qpbx_aws_access_key_id: ""    # keep in Ansible Vault
+qpbx_aws_access_key_id: ""
 qpbx_aws_secret_access_key: ""
-qpbx_kms_key_backed_up: false
+qpbx_gcp_key: ""              # projects/…/locations/…/keyRings/…/cryptoKeys/…
+qpbx_gcp_credentials_json: "" # a service account's JSON key
+qpbx_azure_key_url: ""        # https://<vault>.vault.azure.net/keys/<name>
+qpbx_azure_tenant_id: ""
+qpbx_azure_client_id: ""
+qpbx_azure_client_secret: ""
+qpbx_vault_addr: ""           # https://vault.example.com:8200
+qpbx_vault_mount: transit
+qpbx_vault_key: ""
+qpbx_vault_role_id: ""
+qpbx_vault_secret_id: ""
+qpbx_vault_ca_pem: ""         # its certificate authority, when not a public one
 
 # Requests to addresses tenants choose (webhooks, alert webhooks): HTTPS only, always. Inside
 # addresses (private, loopback, link-local...) are refused except networks listed in

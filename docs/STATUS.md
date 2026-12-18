@@ -654,7 +654,7 @@ Kamailio gets its real config.
   explorer sends requests with a typed key, shows answers and errors, no CSP violations).
 
 - CLI and portal parity (2026-11-27): every operator command of the release CLI now has a
-  portal page, apart from install-time and internal ones (`migrate`, `kms_wrap_key`,
+  portal page, apart from install-time and internal ones (`migrate`, `wrap_master_key`,
   `seed_management_ips`, `list_sip_domains`). New: platform tenant page (edit name, plan, time
   zone, language; per-tenant limit overrides against the plan's values; its users; another
   tenant admin), platform admins page (add, new setup link, sign out everywhere), audit log
@@ -2162,6 +2162,20 @@ Kamailio gets its real config.
   that need a restart:", then what the restart puts in use one per line, then the advice in its own
   paragraph. An alert's message may now hold line breaks (a plain string among its sentences in
   `Notify.AlertText`); the portal's notifications keep them.
+- In progress, not to be released until #89's backups step lands (2026-12-18):
+  - Installer (#89): asks the domain, the first admin's email and where the master key is kept;
+    the SSH addresses from the session (asked only when unseen); the rest defaults, still given
+    with `--answers`; `--restore` unchanged. Checked in a Debian 13 container up to the DNS check.
+  - Welcome page (#89, `/platform/welcome`): terms first (license, provided as is, fair use, the
+    operator's responsibility), accepted by each platform admin and again when the text changes
+    (`Core.accept_terms/1`, audited); then region and language, email, updates and security
+    steps, reusing the settings page's forms (`Platform.SettingsForms`); the dashboard opens it
+    until it is finished. Backups step to come.
+  - Master key in a key service (#90): AWS KMS, Google Cloud KMS, Azure Key Vault, Vault or
+    OpenBao (Transit, AppRole), from the installer or the inventory; the wrap checks an unwrap.
+    Tested against stand-ins of each API and a real OpenBao (TLS with its own CA, AppRole; a
+    wrong secret and an unknown CA refused). Not yet tried against the real AWS, Google and
+    Azure services.
 
 ## Next
 
