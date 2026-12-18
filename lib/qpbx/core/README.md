@@ -301,13 +301,18 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   national prefix, or a local number when the rule has an area code), compiled with the
   tenant's number rule so `077XXXXXXXX` and `+4477XXXXXXXX` are one rule.
   `list_dial_rules/1`, `create_dial_rule/3` (`target_type` `tenant`, `group` or `extension`
-  with `target_id`; `action` `allow` or `block`; optional `name`), `update_dial_rule/4`,
+  with `target_id`; `action` `allow` or `block`; optional `name`; `time_condition_id`: the rule
+  holds only while that time condition of the tenant is open, which cannot be deleted while
+  used (#88); `pins`, an allow rule's, at most 20, each `name` and `pin` (4 to 10 digits, not too
+  easy, stored as an Argon2 hash, never shown; the list given replaces it, an entry kept by its
+  `id` without a `pin`)), `update_dial_rule/4`,
   `delete_dial_rule/3`; permission groups `list_dial_groups/1`, `create_dial_group/3`,
   `update_dial_group/4` (`extension_ids` replace the list; an extension joining leaves its other
   group), `delete_dial_group/3` (with its rules); `dial_presets/1` ("mobiles only" when the
   platform's number classes have mobile prefixes at home) and `apply_dial_preset/6`
-  (names given in the user's language); `dial_decision/3` (pure, on the snapshot's compiled
-  rules: the extension's own rules, then its group's, then everyone's; at the first level with
+  (names given in the user's language); `dial_decision/4` (pure, on the snapshot's compiled
+  rules at a time, now by default: a rule whose time condition is closed is passed over; an
+  allowing rule comes with its PINs' names and hashes; the extension's own rules, then its group's, then everyone's; at the first level with
   a match the most exact pattern (`DialPattern.specificity/1`), a block over an equal allow; no
   match: blocked, an outside number goes out only when a rule allows it; presets include "allow
   all outside numbers", and companies made before that rule each got one, `+.` named "All

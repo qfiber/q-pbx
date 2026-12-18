@@ -200,6 +200,15 @@ taken (blocked, a wrong target, too many hops) goes to voicemail. A message play
 call ends (`say/2`, `say_unanswered/3`) starts with `sched_hangup +20`: `sleep` and `playback`
 are paced by the caller's audio, so a phone that sends none would otherwise hold the call. "Try a number":
 `explain_dial/3` (`DialCheck`) answers with the same functions on the same snapshot.
+A dial rule with PINs (#88): `Router.allowed/2` answers `{:pin, rule}`; when the phone
+placing the call can type it (`asks_pin`: not a forward, follow-me or a company destination,
+which such a rule refuses), the router plans `%{op: :dial_pin, rule, then}` and `DialPinFlow`
+answers, asks once, and on one of the rule's PINs runs `then` (audit `dial_rule.pin_used`
+naming whose, `pin_of`), else refuses it as the rule's block (`call.blocked`). A rule's time
+condition is read at the call's time. "Try a number" says when a PIN is needed (`pin`).
+shortcut: a call placed without a phone (click-to-call, Reach) is refused by a PIN rule; let
+the portal ask for the PIN when someone needs it.
+
 The outside-line prefix (#87, the company's call settings): `Router.without_prefix/2` takes it off
 a number a phone dials (or a phone transferring a carrier call) before anything else sees it;
 after it only an outside number is planned (9102 is not extension 102), and an emergency number

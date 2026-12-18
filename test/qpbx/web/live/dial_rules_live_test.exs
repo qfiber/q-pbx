@@ -38,6 +38,43 @@ defmodule QPBX.Web.DialRulesLiveTest do
     assert [] = Core.list_dial_rules(s)
   end
 
+  test "a rule held in a time condition's hours, asking for PINs (#88)", %{conn: conn, s: s} do
+    rules = [%{days: [1, 2, 3, 4, 5], from: "09:00", to: "17:00"}]
+    {:ok, tc} = Core.create_time_condition(s, %{name: "Office", code: 7, rules: rules}, @actor)
+    {:ok, view, _html} = live(conn, ~p"/app/dial-rules")
+
+    html =
+      view
+      |> form("#rule-form",
+        rule: %{action: "allow", pattern: "00.", time_condition_id: tc.id, pins_text: "Dana 12"}
+      )
+      |> render_submit()
+
+    assert html =~ "4 to 10 digits"
+
+    html =
+      view
+      |> form("#rule-form",
+        rule: %{
+          action: "allow",
+          pattern: "00.",
+          time_condition_id: tc.id,
+          pins_text: "Dana 4831\nLior Cohen 7290"
+        }
+      )
+      |> render_submit()
+
+    assert html =~ "Rule added" and html =~ "while Office is open" and
+             html =~ "asks for a PIN (2 people)"
+
+    refute html =~ "7290"
+
+    assert [%{time_condition_id: id, pins: [%{name: "Dana"}, %{name: "Lior Cohen"}]}] =
+             Core.list_dial_rules(s)
+
+    assert id == tc.id
+  end
+
   test "presets, a group with an extension, and try a number", %{conn: conn, s: s, ext: ext} do
     {:ok, _} =
       Core.create_number_class(

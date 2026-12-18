@@ -8,11 +8,14 @@ defmodule QPBX.Core.DialRules do
   group's, then everyone's; at the first of these levels with a matching rule, the most exact
   pattern wins (a block over an allow when equally exact). No match anywhere: blocked, as an
   outside number goes out only when a rule allows it (and the plan's destination classes and
-  limits allow it too). Order of entry never matters.
+  limits allow it too). Order of entry never matters. A rule with a time condition is passed
+  over while it is closed (#88); an allow rule with PINs lets the call through once the caller
+  types one (call control asks; `decide/4` returns the rule with its PINs' hashes).
   Emergency numbers do not reach the rules.
   """
   import Ecto.Query
-  alias QPBX.Core.{Changes, DialGroup, DialPattern, DialRule, Extension, Numbers, Owned, Scope}
+  alias QPBX.Core.{Changes, DialGroup, DialPattern, DialRule, Extension, Holiday, Numbers}
+  alias QPBX.Core.{Owned, Scope, Tenant, TimeCondition}
   alias QPBX.Repo
 
   ## Reading
@@ -64,9 +67,11 @@ defmodule QPBX.Core.DialRules do
     |> Changes.announce(tid, "dial_rules")
   end
 
-  # A group or an extension of this tenant.
+  # A group or an extension of this tenant; its time condition too.
   defp owned(cs, tid) do
-    Ecto.Changeset.validate_change(cs, :target_id, fn :target_id, id ->
+    cs
+    |> Owned.validate(:time_condition_id, TimeCondition, tid)
+    |> Ecto.Changeset.validate_change(:target_id, fn :target_id, id ->
       schema =
         case Ecto.Changeset.get_field(cs, :target_type) do
           "group" -> DialGroup
@@ -79,7 +84,8 @@ defmodule QPBX.Core.DialRules do
     end)
   end
 
-  defp summary(rule), do: Map.take(rule, [:pattern, :action, :name, :target_type, :target_id])
+  defp summary(rule),
+    do: Map.take(rule, [:pattern, :action, :name, :target_type, :target_id, :time_condition_id])
 
   ## Groups
 
@@ -219,8 +225,11 @@ defmodule QPBX.Core.DialRules do
 
   @doc false
   # For call control's snapshot (inside the tenant's scope): the rules compiled with the
-  # tenant's number rule, by level, and each extension's group.
+  # tenant's number rule, by level, and each extension's group; the time conditions rules hold
+  # in, the holidays and time zone they are read in.
   def of(tid, number_rule) do
+    times = Map.new(Repo.all(from c in TimeCondition, where: c.tenant_id == ^tid), &{&1.id, &1})
+
     rules =
       for r <- Repo.all(from r in DialRule, where: r.tenant_id == ^tid),
           {:ok, p} <- [DialPattern.compile(r.pattern, number_rule)],
@@ -231,6 +240,8 @@ defmodule QPBX.Core.DialRules do
             action: r.action,
             target_type: r.target_type,
             target_id: r.target_id,
+            time: r.time_condition_id && times[r.time_condition_id],
+            pins: for(p <- r.pins, do: %{name: p.name, hash: p.pin_hash}),
             compiled: p
           }
 
@@ -239,6 +250,9 @@ defmodule QPBX.Core.DialRules do
     end
 
     %{
+      zone: Repo.one(from t in Tenant, where: t.id == ^tid, select: t.timezone) || "Etc/UTC",
+      holidays:
+        if(times == %{}, do: [], else: Repo.all(from h in Holiday, where: h.tenant_id == ^tid)),
       tenant: Enum.filter(rules, &(&1.target_type == "tenant")),
       groups: by.("group"),
       extensions: by.("extension"),
@@ -255,11 +269,14 @@ defmodule QPBX.Core.DialRules do
   @doc """
   Whether an extension (its id, or nil for calls the tenant's routing places) may call an
   E.164 number: `{:allow | :block, rule | nil, level}`; `level` is `:extension`, `:group`,
-  `:tenant` or nil when no rule matched (blocked: no rule allows it).
+  `:tenant` or nil when no rule matched (blocked: no rule allows it). A rule whose time
+  condition is closed at `now` is passed over; an allowing rule's `pins` (name and hash) are
+  what the caller must type one of.
   """
-  def decide(nil, _ext_id, _e164), do: {:block, nil, nil}
+  def decide(compiled, ext_id, e164, now \\ DateTime.utc_now())
+  def decide(nil, _ext_id, _e164, _now), do: {:block, nil, nil}
 
-  def decide(compiled, ext_id, e164) do
+  def decide(compiled, ext_id, e164, now) do
     group = ext_id && compiled.members[ext_id]
 
     [
@@ -268,11 +285,26 @@ defmodule QPBX.Core.DialRules do
       {:tenant, compiled.tenant}
     ]
     |> Enum.find_value({:block, nil, nil}, fn {level, rules} ->
-      case best(rules || [], e164) do
+      case rules |> List.wrap() |> Enum.filter(&holds?(&1, compiled, now)) |> best(e164) do
         nil -> nil
         rule -> {String.to_existing_atom(rule.action), rule, level}
       end
     end)
+  end
+
+  defp holds?(rule, compiled, now) do
+    case Map.get(rule, :time) do
+      nil ->
+        true
+
+      tc ->
+        TimeCondition.open?(
+          tc,
+          Map.get(compiled, :holidays, []),
+          now,
+          Map.get(compiled, :zone, "Etc/UTC")
+        )
+    end
   end
 
   defp best(rules, e164) do

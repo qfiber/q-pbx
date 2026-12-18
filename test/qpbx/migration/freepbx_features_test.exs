@@ -347,6 +347,99 @@ defmodule QPBX.Migration.FreePBXFeaturesTest do
     assert Core.call_settings(scope).outside_prefix == nil
   end
 
+  test "a route's PINs, time group, caller ID match and prepended digits are carried (#88)", %{
+    scope: scope
+  } do
+    files = Map.new(modules())
+
+    edit = fn files, name, fun ->
+      Map.update!(
+        files,
+        "modulejson/#{name}.json",
+        &(&1 |> Jason.decode!() |> fun.() |> Jason.encode!())
+      )
+    end
+
+    abroad = %{
+      "route_id" => 3,
+      "name" => "Abroad",
+      "emergency_route" => "",
+      "password" => "4831",
+      "time_group_id" => 5,
+      "patterns" => [
+        %{"match_pattern_prefix" => "", "match_pattern_pass" => "00.", "match_cid" => "_20[12]"},
+        %{
+          "match_pattern_prefix" => "",
+          "match_pattern_pass" => "03XXXXXXX",
+          "prepend_digits" => "1010"
+        }
+      ]
+    }
+
+    files =
+      files
+      |> edit.("Core", &update_in(&1, ["configs", "Routing"], fn r -> r ++ [abroad] end))
+      |> edit.("Timeconditions", fn j ->
+        update_in(
+          j,
+          ["configs", "tables", "timegroups_details"],
+          &(&1 ++ [%{"timegroupid" => 5, "time" => "08:00-18:00|mon-fri|*|*"}])
+        )
+      end)
+      |> Map.merge(
+        Map.new([
+          FreePBXSample.module("Pinsets", %{
+            "listPinsets" => [
+              %{"pinsets_id" => 1, "passwords" => "5038\n7290", "description" => "Managers"}
+            ],
+            "pinsetUsage" => [%{"pinsets_id" => 1, "dispname" => "routing", "foreign_id" => 3}]
+          })
+        ])
+      )
+
+    path = FreePBXSample.write!(files)
+    on_exit(fn -> File.rm(path) end)
+    trunk = hd(Core.list_trunks(%Core.Scope{kind: :platform}))
+
+    {:ok, home} =
+      Core.create_route(
+        scope,
+        %{name: "IL", prefixes: ["+972"], destination_class: "local", trunk_ids: [trunk.id]},
+        @actor
+      )
+
+    assert {:ok, %{items: items}} = Migration.freepbx_import(scope, path, @actor)
+    route = Enum.find(items, &(&1.kind == :route and &1.name == "Abroad"))
+    assert route.status == :new, inspect(route)
+
+    [hours] = for tc <- Core.list_time_conditions(scope), tc.name == "Abroad hours", do: tc
+
+    assert [%{days: [1, 2, 3, 4, 5], from: "08:00", to: "18:00"}] =
+             Enum.map(hours.rules, &Map.take(&1, [:days, :from, :to]))
+
+    by_ext = Map.new(Core.list_extensions(scope), &{&1.id, &1.number})
+    rules = for r <- Core.list_dial_rules(scope), r.name =~ "Abroad", do: r
+    # 00. only for 201 and 202, in its hours, with its own PIN and the set's two.
+    abroad_rules = Enum.filter(rules, &(&1.pattern == "00."))
+
+    assert Enum.sort(for(r <- abroad_rules, do: {r.target_type, by_ext[r.target_id]})) == [
+             {"extension", "201"},
+             {"extension", "202"}
+           ]
+
+    assert Enum.all?(rules, &(&1.time_condition_id == hours.id))
+
+    assert Enum.map(hd(abroad_rules).pins, & &1.name) |> Enum.sort() == [
+             "Managers 1",
+             "Managers 2",
+             "Route PIN 1"
+           ]
+
+    # 1010 before 0XXXXXXXX (whose first example, 012345678, is no number here):
+    # on the company's route, which then sends them in national form.
+    assert %{strip_digits: 4, add_prefix: "10100"} = Core.get_route!(scope, home.id)
+  end
+
   test "a backup number that is an emergency number here gets the next free one", %{
     scope: scope,
     path: path

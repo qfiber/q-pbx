@@ -15,7 +15,8 @@ defmodule QPBX.Telephony.DialCheck do
     * `%{result: :blocked, e164, rule, level}`
     * `%{result: :class_refused, e164, class}` (the plan does not allow that kind of number)
     * `%{result: :no_route, e164, rule, level}`
-    * `%{result: :allowed, e164, rule, level, class, route, trunks}` (`rule` nil: no rule matched)
+    * `%{result: :allowed, e164, rule, level, class, route, trunks, pin}` (`rule` nil: no rule
+      matched; `pin`: after the caller types one of the rule's PINs, #88)
   """
   alias QPBX.Core.Numbers
   alias QPBX.Telephony.{Admission, Cache, Router}
@@ -58,7 +59,7 @@ defmodule QPBX.Telephony.DialCheck do
         %{result: :own_number, e164: e164}
 
       # The router's own check (it must agree with the decision shown).
-      action == :block or Router.allowed(e164, ctx) != :ok ->
+      action == :block or match?({:blocked, _}, Router.allowed(e164, ctx)) ->
         %{result: :blocked, e164: e164, rule: rule, level: level}
 
       true ->
@@ -82,7 +83,8 @@ defmodule QPBX.Telephony.DialCheck do
           level: level,
           class: class,
           route: route.name,
-          trunks: trunks
+          trunks: trunks,
+          pin: rule != nil and rule.pins != []
         }
     else
       :class -> %{result: :class_refused, e164: e164, class: class}

@@ -83,10 +83,15 @@ defmodule QPBX.Migration.FixturesTest do
              prompt: [new: 6, partial: 1],
              queue: [partial: 1],
              ring_group: [new: 4],
+             route: [new: 1],
              time_condition: [new: 3]
            }
 
     assert Enum.any?(Core.list_extensions(scope), &(&1.number == "101"))
+    # Its outbound route's ^(0\d{8,9})$ as the numbers it may call (#88).
+    assert scope |> Core.list_dial_rules() |> Enum.map(& &1.pattern) |> Enum.sort() ==
+             ["0XXXXXXXX", "0XXXXXXXXX"]
+
     assert {:ok, %{items: again}} = Migration.fusionpbx_import(scope, path, @actor)
     refute Enum.any?(again, &(&1.status == :new))
   end

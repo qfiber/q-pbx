@@ -79,7 +79,13 @@ defmodule QPBX.Core.TimeConditions do
         actor
       ) do
     Scope.run(scope, fn ->
-      Changes.delete(Ecto.Changeset.change(tc), actor, "time_condition.delete", %{name: tc.name})
+      tc
+      |> Ecto.Changeset.change()
+      |> Ecto.Changeset.foreign_key_constraint(:id,
+        name: :dial_rules_time_condition_id_fkey,
+        message: "is used by a dial rule"
+      )
+      |> Changes.delete(actor, "time_condition.delete", %{name: tc.name})
     end)
     |> Changes.announce(tid, "time_conditions")
   end

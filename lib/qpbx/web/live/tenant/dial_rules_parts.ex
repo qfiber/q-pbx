@@ -186,6 +186,7 @@ defmodule QPBX.Web.Tenant.DialRulesParts do
       )
 
   defp why(%{rule: nil}), do: gettext("no rule matches it")
+  defp why(%{pin: true} = v), do: gettext("by %{rule}, once a PIN is typed", rule: rule_text(v))
   defp why(v), do: gettext("by %{rule}", rule: rule_text(v))
 
   defp rule_text(%{rule: rule, level: level}) do
@@ -208,6 +209,8 @@ defmodule QPBX.Web.Tenant.DialRulesParts do
   attr :who, :string, required: true
   attr :preview, :any, default: nil
   attr :presets, :list, required: true
+  attr :time_conditions, :list, default: []
+  attr :pins, :string, default: ""
 
   def rule_form(assigns) do
     ~H"""
@@ -297,6 +300,11 @@ defmodule QPBX.Web.Tenant.DialRulesParts do
           label={gettext("Name (optional)")}
           placeholder={gettext("e.g. Mobiles")}
         />
+        <QPBX.Web.Tenant.DialRuleExtras.fields
+          form={@form}
+          time_conditions={@time_conditions}
+          pins={@pins}
+        />
         <.button variant="primary">{gettext("Add the rule")}</.button>
         <div class="flex flex-wrap items-center gap-2 mt-4 pt-3 border-t border-hairline">
           <span class="text-sm text-muted me-1">{gettext("Quick start:")}</span>
@@ -359,6 +367,7 @@ defmodule QPBX.Web.Tenant.DialRulesParts do
   attr :rules, :list, required: true
   attr :extensions, :list, required: true
   attr :number_rule, :any, required: true
+  attr :time_conditions, :list, default: []
 
   def rules_card(assigns) do
     ~H"""
@@ -423,6 +432,7 @@ defmodule QPBX.Web.Tenant.DialRulesParts do
             <p class="font-mono text-sm" dir="ltr">{r.pattern}</p>
             <p class="text-xs text-muted" dir="auto">
               {r.name}{if r.name, do: " · "}{examples(r, @number_rule)}
+              <QPBX.Web.Tenant.DialRuleExtras.notes rule={r} time_conditions={@time_conditions} />
             </p>
           </div>
           <button

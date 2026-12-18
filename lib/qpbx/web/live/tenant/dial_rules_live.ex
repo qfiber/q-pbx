@@ -9,6 +9,7 @@ defmodule QPBX.Web.Tenant.DialRulesLive do
   use QPBX.Web, :live_view
   alias QPBX.Core
   alias QPBX.Core.{DialPattern, DialRule}
+  alias QPBX.Web.Tenant.DialRuleExtras
   alias QPBX.Web.Tenant.DialRulesParts, as: Text
 
   @impl true
@@ -22,6 +23,8 @@ defmodule QPBX.Web.Tenant.DialRulesLive do
        number_rule: Core.number_rule(scope),
        emergency: Core.emergency_numbers(scope.tenant_id),
        extensions: Core.list_extensions(scope),
+       time_conditions: Core.list_time_conditions(scope),
+       pins: "",
        who: "tenant",
        try_who: "",
        try_number: "",
@@ -38,9 +41,17 @@ defmodule QPBX.Web.Tenant.DialRulesLive do
   end
 
   defp new_form(socket, params) do
-    cs = Core.change_dial_rule(%DialRule{}, params, socket.assigns.number_rule)
-    assign(socket, form: to_form(cs, as: :rule), preview: preview(params["pattern"], socket))
+    cs = Core.change_dial_rule(%DialRule{}, with_pins(params), socket.assigns.number_rule)
+
+    assign(socket,
+      form: to_form(cs, as: :rule),
+      preview: preview(params["pattern"], socket),
+      pins: params["pins_text"] || ""
+    )
   end
+
+  # The PINs typed one per line (#88).
+  defp with_pins(params), do: Map.put(params, "pins", DialRuleExtras.pins(params["pins_text"]))
 
   # What a pattern matches, as it is typed: {:ok, examples} or {:error, message}.
   defp preview(text, socket) when is_binary(text) and text != "" do
@@ -61,7 +72,7 @@ defmodule QPBX.Web.Tenant.DialRulesLive do
 
   def handle_event("add", %{"rule" => params}, socket) do
     %{current_scope: scope, current_account: actor} = socket.assigns
-    attrs = Map.merge(params, target(params["who"]))
+    attrs = params |> with_pins() |> Map.merge(target(params["who"]))
 
     case Core.create_dial_rule(scope, attrs, actor) do
       {:ok, _} ->
@@ -73,7 +84,11 @@ defmodule QPBX.Web.Tenant.DialRulesLive do
          |> recheck()}
 
       {:error, cs} ->
-        {:noreply, assign(socket, form: to_form(Map.put(cs, :action, :insert), as: :rule))}
+        {:noreply,
+         assign(socket,
+           form: to_form(Map.put(cs, :action, :insert), as: :rule),
+           pins: params["pins_text"] || ""
+         )}
     end
   end
 
@@ -223,6 +238,8 @@ defmodule QPBX.Web.Tenant.DialRulesLive do
             who={@who}
             preview={@preview}
             presets={Core.dial_presets(@number_rule)}
+            time_conditions={@time_conditions}
+            pins={@pins}
           />
           <Text.group_form form={@group_form} />
         </div>
@@ -250,6 +267,7 @@ defmodule QPBX.Web.Tenant.DialRulesLive do
             rules={rules}
             extensions={@extensions}
             number_rule={@number_rule}
+            time_conditions={@time_conditions}
           />
         </div>
       </div>

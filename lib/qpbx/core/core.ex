@@ -216,7 +216,9 @@ defmodule QPBX.Core do
     to: DialRules,
     as: :apply_preset
 
-  defdelegate dial_decision(compiled, ext_id, e164), to: DialRules, as: :decide
+  defdelegate dial_decision(compiled, ext_id, e164, now \\ DateTime.utc_now()),
+    to: DialRules,
+    as: :decide
 
   # Who may call in (QPBX.Core.InboundRules).
   alias QPBX.Core.InboundRules

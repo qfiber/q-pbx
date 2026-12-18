@@ -1054,6 +1054,22 @@ defmodule QPBX.Telephony.RouterTest do
   describe "dial rules" do
     # Rules as the snapshot carries them (QPBX.Core.DialRules.of/2).
     # Every outside number allowed for everyone (as existing companies were given), then `rules`.
+    test "a rule with PINs: the phone placing the call is asked; a forward on its behalf is refused (#88)" do
+      pin = %{name: "Dana", hash: Argon2.hash_pwd_salt("4831")}
+
+      c =
+        ctx(extensions: [ext("101"), ext("102", forward_always: "0501234567")]) |> with_rules([])
+
+      c = update_in(c, [:tenant, :dial_rules, :tenant], fn [r] -> [Map.put(r, :pins, [pin])] end)
+
+      assert %{op: :dial_pin, rule: %{pins: [^pin]}, then: %{op: :dial} = then} =
+               from_phone("0501234567", c)
+
+      assert then.dial =~ "+972501234567"
+      # 102 forwards outside: nobody there to type the PIN.
+      assert %{op: :reject} = from_phone("102", c)
+    end
+
     defp with_rules(ctx, rules, members \\ %{}) do
       compiled =
         for {type, target, pattern, action} <- [{"tenant", nil, "+.", "allow"} | rules] do

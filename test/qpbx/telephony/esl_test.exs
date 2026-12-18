@@ -1075,6 +1075,75 @@ defmodule QPBX.Telephony.ESLTest do
       assert %{app: "hangup", arg: "NORMAL_CLEARING"} = recv_sendmsg(fs, "vm-3")
     end
 
+    test "a dial rule with PINs: the right one lets the call out, audited by whose; a wrong one refuses it (#88)",
+         %{fs: fs} do
+      t = tenant_fixture()
+      scope = Core.scope_for(user_fixture(t))
+      {:ok, e} = Core.create_extension(scope, %{number: "101", name: "A"}, @actor)
+      {:ok, _, _} = Core.add_device(scope, e, %{label: "desk", kind: "desk_phone"}, @actor)
+
+      {:ok, rule} =
+        Core.create_dial_rule(
+          scope,
+          %{pattern: "+.", action: "allow", name: "Out", pins: [%{name: "Dana", pin: "4831"}]},
+          @actor
+        )
+
+      {:ok, trunk} =
+        Core.create_trunk(
+          Core.scope_for(platform_admin_fixture()),
+          %{name: "A", auth_mode: "ip", addresses: [%{host: "192.0.2.99"}]},
+          @actor
+        )
+
+      {:ok, _} =
+        Core.create_route(
+          scope,
+          %{name: "IL", prefixes: ["+972"], destination_class: "local", trunk_ids: [trunk.id]},
+          @actor
+        )
+
+      Cache.clear()
+
+      device = %{
+        "variable_sip_h_X-QPBX-Source" => "device",
+        "variable_sip_h_X-QPBX-Tenant" => t.id,
+        "variable_sip_h_X-QPBX-Auth-User" => "101-desk",
+        "Caller-Destination-Number" => "0501234567"
+      }
+
+      for {uuid, typed} <- [{"pin-1", "4831"}, {"pin-2", "1111"}] do
+        park(fs, uuid, device)
+        assert %{app: "answer"} = recv_sendmsg(fs, uuid)
+        assert %{app: "sleep"} = recv_sendmsg(fs, uuid)
+        assert %{app: "play_and_get_digits", arg: ask, event_uuid: id} = recv_sendmsg(fs, uuid)
+        assert ask =~ "qpbx_dial_pin"
+
+        event(fs, %{
+          "Event-Name" => "CHANNEL_EXECUTE_COMPLETE",
+          "Unique-ID" => uuid,
+          "Application-UUID" => id,
+          "variable_qpbx_dial_pin" => typed
+        })
+      end
+
+      assert %{app: "set"} = recv_sendmsg(fs, "pin-1")
+      assert %{app: "bridge", arg: dial} = recv_sendmsg(fs, "pin-1")
+      assert dial =~ "+972501234567"
+
+      # Refused as the rule would: told, then hung up.
+      assert %{app: "set", arg: "sip_ignore_remote_cause=true"} = recv_sendmsg(fs, "pin-2")
+
+      logs = Repo.all(from l in QPBX.Core.AuditLog, where: l.tenant_id == ^t.id)
+
+      assert %{changes: %{"pin_of" => "Dana", "rule_id" => rule_id}} =
+               Enum.find(logs, &(&1.action == "dial_rule.pin_used"))
+
+      assert rule_id == rule.id
+      assert Enum.any?(logs, &(&1.action == "call.blocked"))
+      refute Enum.any?(logs, &(inspect(&1.changes) =~ "4831"))
+    end
+
     test "call admission: a barred class is hung up; an allowed call is cut off when its minutes run out",
          %{fs: fs} do
       plan = plan_fixture(%{allowed_destination_classes: ["local"], minutes_local_per_hour: 5})

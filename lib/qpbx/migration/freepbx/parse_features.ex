@@ -9,7 +9,8 @@ defmodule QPBX.Migration.FreePBX.ParseFeatures do
     * `misc`: misc destination id => the number it dials
     * `blocked`: numbers of the Blacklist module; `contacts`: Contact Manager's external groups
     * `parking`: the default lot, or nil; `trunks`: names, reported only
-    * `routes`: outbound routes (name, emergency, PIN, time group, patterns with their prefix,
+    * `routes`: outbound routes (name, emergency, the PINs it asks for (its route password and
+      the Pin Sets module's sets on it), its time group's times, patterns with their prefix,
       caller ID and prepended digits)
     * per extension (`extension_states/2`): follow-me on, call forward (always, busy,
       unavailable) and do not disturb
@@ -27,9 +28,17 @@ defmodule QPBX.Migration.FreePBX.ParseFeatures do
       contacts: contacts(get_in(j, ["Contactmanager", "configs", "data"]) || []),
       parking: parking(get_in(j, ["Parking", "configs"])),
       trunks: names(get_in(j, ["Core", "configs", "Trunks", "trunks"]), "channelid"),
-      routes: routes(get_in(j, ["Core", "configs", "Routing"]))
+      routes: routes(j)
     }
   end
+
+  defp routes(j),
+    do:
+      routes(
+        get_in(j, ["Core", "configs", "Routing"]),
+        get_in(j, ["Timeconditions", "configs", "tables", "timegroups_details"]) || [],
+        get_in(j, ["Pinsets", "configs"]) || %{}
+      )
 
   @doc "Follow-me, call forward and do not disturb of extension `n`."
   def extension_states(j, n) do
@@ -171,13 +180,18 @@ defmodule QPBX.Migration.FreePBX.ParseFeatures do
     }
   end
 
-  defp routes(list) do
+  defp routes(list, time_details, pinsets) do
+    times = Enum.group_by(time_details, &to_string(&1["timegroupid"]), & &1["time"])
+
     for r <- List.wrap(list), is_map(r) do
+      group = r["time_group_id"]
+
       %{
         name: blank(r["name"]) || "Route #{r["route_id"]}",
         emergency: r["emergency_route"] in ["YES", "yes", "1", 1, true],
-        pin: blank(r["password"]) != nil,
-        time_group: r["time_group_id"] not in [nil, "", 0, "0"],
+        pins: route_pins(r, pinsets),
+        time_group: group not in [nil, "", 0, "0"],
+        times: times[to_string(group)] || [],
         patterns:
           for(
             pt <- List.wrap(r["patterns"]),
@@ -192,6 +206,22 @@ defmodule QPBX.Migration.FreePBX.ParseFeatures do
           )
       }
     end
+  end
+
+  # The route's own password (digits; FreePBX also takes a file's path there) and the PINs of
+  # every Pin Set used on it.
+  defp route_pins(r, pinsets) do
+    sets = Map.new(List.wrap(pinsets["listPinsets"]), &{to_string(&1["pinsets_id"]), &1})
+
+    used =
+      for u <- List.wrap(pinsets["pinsetUsage"]),
+          u["dispname"] == "routing" and to_string(u["foreign_id"]) == to_string(r["route_id"]),
+          set = sets[to_string(u["pinsets_id"])],
+          pin <- String.split(to_string(set["passwords"]), ~r/\s+/, trim: true),
+          do: %{set: blank(set["description"]), pin: pin}
+
+    own = to_string(r["password"])
+    if(String.match?(own, ~r/\A\d+\z/), do: [%{set: nil, pin: own}], else: []) ++ used
   end
 
   defp names(list, key), do: for(t <- List.wrap(list), is_map(t), n = blank(t[key]), do: n)

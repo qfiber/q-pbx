@@ -10,10 +10,21 @@ defmodule QPBX.Telephony.Call.Events do
   def started(s, action) do
     direction =
       cond do
-        s.call.source == :trunk -> "inbound"
-        reach = Reach.direction(s.call) -> reach
-        is_map(action) and is_map(action[:trunk_call]) -> "outbound"
-        true -> "internal"
+        s.call.source == :trunk ->
+          "inbound"
+
+        reach = Reach.direction(s.call) ->
+          reach
+
+        is_map(action) and is_map(action[:trunk_call]) ->
+          "outbound"
+
+        # A dial rule's PIN first (#88), then out.
+        is_map(action) and is_map(action[:then]) and is_map(action.then[:trunk_call]) ->
+          "outbound"
+
+        true ->
+          "internal"
       end
 
     s = %{s | direction: direction}

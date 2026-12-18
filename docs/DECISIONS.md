@@ -2,6 +2,23 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-18: Dial rules by time and PIN; a route's limits carried on import
+
+What: a dial rule may hold only while one of the company's time conditions is open (outside
+its hours the rule is passed over, so a lone allow rule then lets nothing through), and an
+allow rule may carry PINs, each named for who uses it (#88). A phone dialling a number such a
+rule allows is asked for one, once; the audit log names whose was used. A forward, follow-me,
+a company destination or a call placed without a phone cannot type a PIN, so such a rule
+refuses them. PINs are embedded in the rule (Argon2 hashes, at most 20), not a table. Imports
+carry FreePBX's time groups (a time condition per route), route passwords and PIN sets, caller
+ID matches (rules for the matching extensions) and prepended digits (on the company's route for
+those numbers, in national form after the digits); FusionPBX's outbound routes are now read too.
+Why: companies moving from FreePBX keep who may call abroad and when; time conditions and the
+PIN check already exist and are reused. Embedding PINs keeps them with their rule's audit.
+Rejected: a separate "override" PIN that bypasses every rule (unclear what it allows); PIN
+tries over several prompts (one try, then refused, as FreePBX); putting prepended digits on the
+dial rule (digits sent to a carrier belong to the route).
+
 ## 2026-12-18: The outside-line prefix is a company setting, taken off before anything else
 
 What: a company may set digits (one or two, often 9) that phones dial before an outside number
@@ -67,7 +84,7 @@ allows it; any other number then has no rule and is blocked, as in FreePBX (see 
 goes out only when a dial rule allows it"; the first version added a rule blocking `+.`, dropped
 the same day). Emergency routes take nothing. A route's prefix to strip ("9 for an outside line"),
 digits it prepends, its trunk, caller ID, PIN and times are noted in the report, not carried over
-(the outside-line prefix is #87, since carried over when every route strips the same digits; times, PINs, caller matches and prepended digits #88).
+(the outside-line prefix is #87, since carried over when every route strips the same digits; times, PINs, caller matches and prepended digits since carried too, #88).
 Why: trunks and the digits sent to a carrier are the platform's here, so phones dial the number
 itself.
 Rejected: leaving routes out (the user asked for them: what a company could call is part of its

@@ -455,6 +455,67 @@ defmodule QPBX.Migration.FusionPBXTest do
       ParseRouting.outside_prefix(&Map.get(tables, &1, []))
     end
 
+    test "outbound routes as patterns, with the digits the bridge adds and the PIN (#88)" do
+      tables = %{
+        "v_dialplans" => [
+          %{
+            "dialplan_uuid" => "r",
+            "dialplan_name" => "Out",
+            "app_uuid" => "8c914ec3-9fc0-8ab5-4cda-6c9288bdc9a3"
+          },
+          %{
+            "dialplan_uuid" => "x",
+            "dialplan_name" => "Odd",
+            "app_uuid" => "8c914ec3-9fc0-8ab5-4cda-6c9288bdc9a3"
+          }
+        ],
+        "v_dialplan_details" => [
+          %{
+            "dialplan_uuid" => "r",
+            "dialplan_detail_tag" => "condition",
+            "dialplan_detail_type" => "destination_number",
+            "dialplan_detail_data" => "^9(0[2-9]\\d{7,8})$"
+          },
+          %{
+            "dialplan_uuid" => "r",
+            "dialplan_detail_tag" => "action",
+            "dialplan_detail_type" => "set",
+            "dialplan_detail_data" => "pin_number=4831"
+          },
+          %{
+            "dialplan_uuid" => "r",
+            "dialplan_detail_tag" => "action",
+            "dialplan_detail_type" => "bridge",
+            "dialplan_detail_data" => "sofia/gateway/g/1010$1"
+          },
+          %{
+            "dialplan_uuid" => "x",
+            "dialplan_detail_tag" => "condition",
+            "dialplan_detail_type" => "destination_number",
+            "dialplan_detail_data" => "^(?:00|\\+)(\\d+)$"
+          },
+          %{
+            "dialplan_uuid" => "x",
+            "dialplan_detail_tag" => "action",
+            "dialplan_detail_type" => "bridge",
+            "dialplan_detail_data" => "sofia/gateway/g/$1"
+          }
+        ]
+      }
+
+      rows = &Map.get(tables, &1, [])
+
+      assert [%{name: "Out", pins: [%{pin: "4831"}], patterns: patterns}] =
+               ParseRouting.outbound_routes(rows)
+
+      assert patterns == [
+               %{pass: "0[2-9]XXXXXXX", prefix: "9", cid: nil, prepend: "1010"},
+               %{pass: "0[2-9]XXXXXXXX", prefix: "9", cid: nil, prepend: "1010"}
+             ]
+
+      assert [{:route, "Odd", _}] = ParseRouting.routes_left(rows)
+    end
+
     test "one prefix for every route; emergency routes aside; none or mixed: nil" do
       assert outbound([{"m", "^9(05\\d{8})$"}, {"l", "^9(0[2-489]\\d{7})$"}, {"e", "^(100)$"}]) ==
                "9"

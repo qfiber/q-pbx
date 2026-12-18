@@ -57,6 +57,78 @@ defmodule QPBX.Core.DialRulesTest do
     assert {:block, "+9723XXXXXXX", :tenant} = decide(c, c.a, "+97231234567")
   end
 
+  test "a rule held only while a time condition is open; the condition kept while used (#88)",
+       c do
+    weekdays = [%{days: [1, 2, 3, 4, 5], from: "09:00", to: "17:00"}]
+
+    {:ok, tc} =
+      Core.create_time_condition(c.s, %{name: "Office", code: 7, rules: weekdays}, @actor)
+
+    {:ok, _} = rule(c.s, %{pattern: "00.", action: "allow", time_condition_id: tc.id})
+    compiled = DialRules.of(c.t.id, Core.number_rule(c.s))
+    # The fixture's tenant zone: a Monday at 10:00 and at 20:00 there.
+    zone = compiled.zone
+
+    at = fn h ->
+      DateTime.new!(~D[2027-01-04], Time.new!(h, 0, 0), zone) |> DateTime.shift_zone!("Etc/UTC")
+    end
+
+    assert {:allow, %{pattern: "00."}, :tenant} =
+             Core.dial_decision(compiled, c.a.id, "+441234567890", at.(10))
+
+    assert {:block, nil, nil} = Core.dial_decision(compiled, c.a.id, "+441234567890", at.(20))
+
+    assert {:error, cs} = Core.delete_time_condition(c.s, tc, @actor)
+    assert %{id: ["is used by a dial rule"]} = errors_on(cs)
+
+    other = tenant_fixture()
+    os = Core.scope_for(user_fixture(other, "tenant_admin"))
+    assert {:error, cs} = rule(os, %{pattern: "00.", action: "allow", time_condition_id: tc.id})
+    assert %{time_condition_id: [_]} = errors_on(cs)
+  end
+
+  test "PINs: an allow rule's, checked, hashed, kept by id, never shown (#88)", c do
+    pins = [%{name: "Dana", pin: "4831"}, %{name: "Lior", pin: "7290"}]
+    {:ok, r} = rule(c.s, %{pattern: "00.", action: "allow", pins: pins})
+    assert [%{name: "Dana", pin_hash: "$argon2" <> _}, %{name: "Lior"}] = r.pins
+    assert {:allow, %{pins: [%{name: "Dana", hash: _} | _]}, _} = decide_rule(c, "+441234567890")
+
+    # The list given whole: Dana kept by her id without her PIN, Lior gone, Noa added.
+    [dana | _] = r.pins
+
+    {:ok, r2} =
+      Core.update_dial_rule(
+        c.s,
+        r,
+        %{pins: [%{id: dana.id, name: "Dana"}, %{name: "Noa", pin: "5038"}]},
+        @actor
+      )
+
+    assert [%{name: "Dana", pin_hash: hash}, %{name: "Noa"}] = r2.pins
+    assert hash == dana.pin_hash
+
+    for {attrs, field} <- [
+          {%{pattern: "01.", action: "block", pins: pins}, :pins},
+          {%{pattern: "02.", action: "allow", pins: [%{name: "A", pin: "1234"}]}, :pins},
+          {%{pattern: "03.", action: "allow", pins: [%{name: "A"}]}, :pins},
+          {%{
+             pattern: "04.",
+             action: "allow",
+             pins: [%{name: "A", pin: "4831"}, %{name: "a", pin: "7290"}]
+           }, :pins}
+        ],
+        do: assert(%{^field => [_ | _]} = errors_on(elem(rule(c.s, attrs), 1)))
+
+    json = Jason.encode!(QPBX.Web.Api.Schemas.render(r2))
+    refute json =~ "argon2" or json =~ "4831"
+    assert json =~ "Noa"
+    log = Repo.all(from l in QPBX.Core.AuditLog, where: l.tenant_id == ^c.t.id)
+    refute inspect(Enum.map(log, & &1.changes)) =~ "argon2"
+  end
+
+  defp decide_rule(c, number),
+    do: Core.dial_decision(DialRules.of(c.t.id, Core.number_rule(c.s)), nil, number)
+
   test "mistakes and other tenants' targets are refused", c do
     assert {:error, cs} = rule(c.s, %{pattern: "52XXX", action: "block"})
     assert {"start with %{national}" <> _, _} = cs.errors[:pattern]

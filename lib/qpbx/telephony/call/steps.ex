@@ -152,6 +152,9 @@ defmodule QPBX.Telephony.Call.Steps do
   def run(%{op: op} = a, s) when op in [:wakeup, :wakeup_set],
     do: QPBX.Telephony.WakeupFlow.run(a, s)
 
+  # A dial rule's PIN before the call goes out (#88).
+  def run(%{op: :dial_pin} = a, s), do: QPBX.Telephony.DialPinFlow.run(a, s)
+
   # A supervisor listening, whispering or joining (#51).
   def run(%{op: :listen} = a, s), do: QPBX.Telephony.Listen.run(a, s)
 

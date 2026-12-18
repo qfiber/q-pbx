@@ -106,6 +106,118 @@ defmodule QPBX.Migration.FusionPBX.ParseRouting do
   @outbound "8c914ec3-9fc0-8ab5-4cda-6c9288bdc9a3"
 
   @doc """
+  The outbound routes (#88) in the model's terms: name; patterns read from each route's
+  `destination_number` expression (`^9(0\\d{8,9})$` gives 0XXXXXXXX and 0XXXXXXXXX, with
+  prefix 9); digits its bridge puts before the number (`.../gateway/<id>/1010$1`); the PIN it
+  asks for (`pin_number`). Expressions this cannot read are left in `left`, by
+  `routes_left/1`.
+  """
+  def outbound_routes(rows) do
+    for {d, ds} <- outbound(rows), {:ok, patterns} <- [route_patterns(ds)] do
+      pin =
+        Enum.find_value(
+          ds,
+          &(&1["dialplan_detail_type"] == "set" && pin_number(&1["dialplan_detail_data"]))
+        )
+
+      %{
+        name: blank(d["dialplan_name"]) || "Route #{d["dialplan_number"]}",
+        emergency: false,
+        pins: if(pin, do: [%{set: nil, pin: pin}], else: []),
+        time_group: false,
+        times: [],
+        patterns:
+          for(
+            {prefix, pass} <- patterns,
+            do: %{pass: pass, prefix: prefix, cid: nil, prepend: prepend(ds)}
+          )
+      }
+    end
+  end
+
+  @doc "Outbound routes whose expression `outbound_routes/1` cannot read, for the report."
+  def routes_left(rows) do
+    for {d, ds} <- outbound(rows),
+        route_patterns(ds) == :error,
+        do:
+          {:route, blank(d["dialplan_name"]) || "Route",
+           "its number pattern is not one this server reads"}
+  end
+
+  # The enabled outbound routes that bridge somewhere, each with its details.
+  defp outbound(rows) do
+    details = Enum.group_by(rows.("v_dialplan_details"), & &1["dialplan_uuid"])
+
+    for d <- rows.("v_dialplans"),
+        d["app_uuid"] == @outbound and d["dialplan_enabled"] != false,
+        ds = details[d["dialplan_uuid"]] || [],
+        Enum.any?(ds, &(&1["dialplan_detail_type"] == "bridge")),
+        do: {d, ds}
+  end
+
+  defp route_patterns(ds) do
+    exprs =
+      for x <- ds,
+          x["dialplan_detail_tag"] == "condition" and
+            x["dialplan_detail_type"] == "destination_number",
+          do: to_string(x["dialplan_detail_data"])
+
+    parsed = Enum.map(exprs, &expression/1)
+    if exprs != [] and :error not in parsed, do: {:ok, Enum.concat(parsed)}, else: :error
+  end
+
+  # `^<prefix>(<number>)$` as `[{prefix | nil, dial pattern}]`.
+  defp expression(expr) do
+    with [_, prefix, body] <- Regex.run(~r/\A\^(?:\\\+\?)?(\d{0,2})\((.+)\)\$?\z/, expr),
+         {:ok, passes} <- tokens(body, [""]) do
+      for p <- passes, do: {blank(prefix), p}
+    else
+      _ -> :error
+    end
+  end
+
+  # Regex pieces as dial pattern text; `{n,m}` makes one pattern per length (four at most).
+  defp tokens("", acc), do: {:ok, acc}
+
+  defp tokens(rest, acc) do
+    case Regex.run(
+           ~r/\A(?:(\d)|\\d\{(\d+)(?:,(\d+))?\}|\\d(\+|\*)?|(\[[0-9\-]+\])|(\.\*|\.\+))/,
+           rest
+         ) do
+      [m, d] when d != "" -> tokens(cut(rest, m), add(acc, [d]))
+      [m, "", n] -> tokens(cut(rest, m), add(acc, [String.duplicate("X", String.to_integer(n))]))
+      [m, "", n, k] -> lengths(rest, m, acc, String.to_integer(n), String.to_integer(k))
+      [m, "", "", "", open] when open in ["+", "*"] -> tokens(cut(rest, m), add(acc, ["."]))
+      [m, "", "", "", ""] -> tokens(cut(rest, m), add(acc, ["X"]))
+      [m, "", "", "", "", class] -> tokens(cut(rest, m), add(acc, [class]))
+      [m, "", "", "", "", "", _any] -> tokens(cut(rest, m), add(acc, ["."]))
+      _ -> :error
+    end
+  end
+
+  defp lengths(rest, m, acc, n, k) when k >= n and k - n < 4,
+    do: tokens(cut(rest, m), add(acc, for(i <- n..k, do: String.duplicate("X", i))))
+
+  defp lengths(_rest, _m, _acc, _n, _k), do: :error
+
+  defp cut(rest, m), do: binary_part(rest, byte_size(m), byte_size(rest) - byte_size(m))
+  defp add(acc, pieces), do: for(a <- acc, p <- pieces, do: a <> p)
+
+  defp pin_number("pin_number=" <> pin), do: if(String.match?(pin, ~r/\A\d+\z/), do: pin)
+  defp pin_number(_), do: nil
+
+  # Digits the bridge puts before the number (`.../<digits>$1`).
+  defp prepend(ds) do
+    Enum.find_value(ds, fn x ->
+      x["dialplan_detail_type"] == "bridge" &&
+        case Regex.run(~r/\/(\d+)\$1\z/, to_string(x["dialplan_detail_data"])) do
+          [_, digits] -> digits
+          nil -> nil
+        end
+    end)
+  end
+
+  @doc """
   The digits phones dial before an outside number (#87): the one literal prefix before the
   number's group in every outbound route that bridges somewhere (`^9(0\\d{8,9})$` gives "9"),
   leaving out routes to one fixed number (emergency); nil when none or they differ.

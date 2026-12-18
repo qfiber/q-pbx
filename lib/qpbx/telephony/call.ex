@@ -81,6 +81,8 @@ defmodule QPBX.Telephony.Call do
       wakeup: nil,
       # Joining or in a conference room: QPBX.Telephony.ConferenceFlow state.
       conf: nil,
+      # Asked for a dial rule's PIN: the router's action (QPBX.Telephony.DialPinFlow).
+      pin: nil,
       # Waiting in a call queue, or talking to its agent: QPBX.Telephony.QueueFlow state.
       queue: nil,
       # The tenant's hold music file (looked up on the first dial; false: none).

@@ -2017,7 +2017,7 @@ Kamailio gets its real config.
   gave each of the lab server's 102 companies its rule; `phase2-calls.py` 33/33 (real outbound
   calls, failover, fallback) and `freepbx-import.py` 28/28 with the FreePBX 16 backup (a number
   abroad blocked as no rule allows it). The lab and call-suite scripts give their companies the same allow-all rule. Later, as issues:
-  the outside-line prefix (dial 9, #87, done), dial rules by time, PIN and caller with a route's
+  the outside-line prefix (dial 9, #87, done), dial rules by time (done, #88), PIN and caller with a route's
   prepended digits (#88).
 
 - FusionPBX import 1 (#78, 2026-12-18): an export script we ship
@@ -2137,6 +2137,16 @@ Kamailio gets its real config.
   refused while one does. "Try a number" shows the number without it, or that it needs it. The
   FreePBX and FusionPBX imports set it, required, when every route strips the same digits (named
   and left out when a number of the backup starts with it). Lab: `outside-prefix.py` 10/10; `phase2-calls.py` 33/33.
+- Dial rules by time and PIN (#88, 2026-12-18): a rule may hold only while a time condition is
+  open, and an allow rule may ask for PINs (each named, at most 20, Argon2, never shown); the
+  phone dialling is asked once and the audit log names whose PIN was used; a wrong one refuses
+  the call as the rule's block. Forwards, follow-me and calls without a phone are refused by a PIN
+  rule. Portal ("When", PINs one per line) and `/v1/dial-rules`; "Try a number" says when a PIN
+  is needed; a time condition used by a rule cannot be deleted. Imports: FreePBX routes' time
+  groups (a time condition each), route passwords and PIN sets, caller ID matches (rules for the
+  extensions matched) and prepended digits (on the company's route) are carried; FusionPBX's
+  outbound routes now become dial rules (patterns from their expressions, prepended digits, PIN).
+  Lab: `dial-rules-limits.py` 12/12; `phase2-calls.py` 33/33, `outside-prefix.py` 10/10, `freepbx-import.py` 28/28.
 
 ## Next
 

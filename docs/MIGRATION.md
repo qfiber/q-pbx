@@ -57,7 +57,9 @@ The same through the API, with a platform key: `POST /v1/tenants/{id}/freepbx-im
   their PINs, paging groups, call parking.
 - Where each number goes, including routes by caller ID; blocked numbers; the phonebook; hold
   music.
-- FreePBX's outbound routes become the company's dial rules (which numbers it may call).
+- FreePBX's and FusionPBX's outbound routes become the company's dial rules (which numbers it
+  may call), with their times, PINs and caller ID matches; digits a route adds go on the
+  company's route for those numbers.
 - "Dial 9 for an outside line": when every outbound route strips the same digits, they become the
   company's outside-line prefix (FreePBX and FusionPBX), so phones and their speed dials keep
   working.
@@ -69,7 +71,7 @@ The report names each of these with the reason, so nothing is dropped silently:
 - Users of the old portal (invite them in Q-PBX), call records, logs.
 - Trunks and gateways: carriers are the platform's in Q-PBX.
 - Settings with no Q-PBX equivalent, for example a queue's join announcement, a FusionPBX
-  conference centre's second room (give it its own number), routes by time or PIN, and modules
+  conference centre's second room (give it its own number), and modules
   such as DISA or dynamic routes.
 - A number that is an emergency number in the company's country gets the next free one, and the
   report says so.

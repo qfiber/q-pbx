@@ -124,8 +124,16 @@ through Core's and Telephony's public functions; no tables of its own.
   digits before the number's group in every outbound route's expression, `^9(...)`), it becomes
   the company's outside-line prefix, required as there (`call_settings`, #87; left out and named
   when a number of the backup starts with it, or the company has another); otherwise a prefix to
-  strip is noted, as are prepended digits, a caller ID match, a PIN and times (#88 carries them
-  later). A number of the backup (extension, ring group, queue, conference
+  strip is noted. A route's times, PINs and caller ID matches are carried
+  (`Import.RouteLimits`, #88): its time group becomes a time condition "<route> hours" the
+  rules hold in; its route password and PIN sets become the rules' PINs (named after the set;
+  one too easy or short for Q-PBX left out and named); a pattern with a caller ID match becomes
+  rules for the extensions whose numbers it matches. Digits a pattern prepends go on the
+  company's route carrying those numbers (digits to take off and add, so it sends the national
+  number after them), unless that route already changes numbers or none carries them (named).
+  FusionPBX's outbound routes come over the same way: patterns read from each route's
+  expression (`^9(0\\d{8,9})$`), the digits its bridge adds, its `pin_number`; an expression
+  this cannot read is named. A number of the backup (extension, ring group, queue, conference
   room, paging group) that is an emergency number of the company's country gets the first free
   one above it of the same length (`Import.Renumber`, decided from the backup alone, so a second
   run finds it); the report says so, an extension's phone login changes with it, and

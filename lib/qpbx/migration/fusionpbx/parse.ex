@@ -15,7 +15,7 @@ defmodule QPBX.Migration.FusionPBX.Parse do
     * `recordings`, `music`: as read (`music`: category => tracks)
 
   Routing (`ParseRouting`) and queues, conferences and paging (`ParseFeatures`) as those modules
-  say; destinations through `FusionPBX.Dest`. Trunks, routes and parking stay empty.
+  say; destinations through `FusionPBX.Dest`. Outbound routes as patterns with their prepended digits and PIN (`ParseRouting.outbound_routes/1`, #88); trunks and parking stay empty.
   """
 
   alias QPBX.Migration.FusionPBX.{Dest, ParseFeatures, ParseRouting}
@@ -49,7 +49,7 @@ defmodule QPBX.Migration.FusionPBX.Parse do
       blocked: blocked(rows.("v_call_block")),
       parking: nil,
       trunks: [],
-      routes: [],
+      routes: ParseRouting.outbound_routes(rows),
       outside_prefix: ParseRouting.outside_prefix(rows),
       left: left(rows)
     }
@@ -257,6 +257,7 @@ defmodule QPBX.Migration.FusionPBX.Parse do
     on_line = MapSet.new(rows.("v_device_lines"), & &1["device_uuid"])
 
     ParseFeatures.more_rooms(rows) ++
+      ParseRouting.routes_left(rows) ++
       for(
         b <- rows.("v_call_block") -- blockable(rows.("v_call_block")),
         do:

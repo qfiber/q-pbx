@@ -88,6 +88,8 @@ defmodule QPBX.Web.ErrorMessages do
       dgettext_noop("errors", "starts with the outside-line prefix %{prefix}"),
       dgettext_noop("errors", "the company's numbers start with it: %{numbers}"),
       dgettext_noop("errors", "one or two digits, not starting with 0"),
+      dgettext_noop("errors", "only a rule that allows asks for a PIN"),
+      dgettext_noop("errors", "is used by a dial rule"),
       dgettext_noop("errors", "is an emergency number"),
       dgettext_noop("errors", "is not a known time zone"),
       dgettext_noop("errors", "is not a valid IP address or prefix"),

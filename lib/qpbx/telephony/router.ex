@@ -59,7 +59,10 @@ defmodule QPBX.Telephony.Router do
   defp from_device(call, from, %{tenant: t} = ctx) do
     {dialed, prefixed} = without_prefix(t, call.destination)
     # Dial rules are decided for the extension that places a call (`by`).
-    ctx = ctx |> Map.put(:by, from.id) |> Map.put(:announce, Map.get(from, :announce_prompt_id))
+    # Only the phone placing the call can type a dial rule's PIN (`asks_pin`).
+    ctx =
+      Map.merge(ctx, %{by: from.id, announce: Map.get(from, :announce_prompt_id), asks_pin: true})
+
     caller = phone_caller(from, t)
 
     case emergency_dialled(ctx.platform, t, call.destination) do
@@ -359,22 +362,38 @@ defmodule QPBX.Telephony.Router do
   @doc false
   def outbound(e164, caller, ctx) do
     case allowed(e164, ctx) do
-      :ok -> routed(e164, caller, ctx)
-      {:blocked, rule} -> blocked(rule)
+      :ok ->
+        routed(e164, caller, ctx)
+
+      {:pin, rule} when ctx.asks_pin == true ->
+        %{op: :dial_pin, rule: rule, then: routed(e164, caller, ctx)}
+
+      {:pin, rule} ->
+        blocked(rule)
+
+      {:blocked, rule} ->
+        blocked(rule)
     end
   end
 
   # Calls the tenant's routing places (a ring group, a number's destination, an IVR) follow
   # the dial rules for everyone.
-  defp company(ctx), do: Map.delete(ctx, :by)
+  defp company(ctx), do: Map.drop(ctx, [:by, :asks_pin])
 
   @doc """
-  The dial rules for a number placed by `ctx[:by]` (an extension id, or nil): `:ok` or
+  The dial rules for a number placed by `ctx[:by]` (an extension id, or nil) at `ctx[:now]`:
+  `:ok`, `{:pin, rule}` (allowed once the caller types one of its PINs, #88) or
   `{:blocked, rule}` (`QPBX.Core.DialRules`).
   """
   def allowed(e164, %{tenant: t} = ctx) do
-    case QPBX.Core.dial_decision(Map.get(t, :dial_rules), ctx[:by], e164) do
+    case QPBX.Core.dial_decision(
+           Map.get(t, :dial_rules),
+           ctx[:by],
+           e164,
+           ctx[:now] || DateTime.utc_now()
+         ) do
       {:block, rule, _level} -> {:blocked, rule}
+      {:allow, %{pins: [_ | _]} = rule, _level} -> {:pin, rule}
       _ -> :ok
     end
   end

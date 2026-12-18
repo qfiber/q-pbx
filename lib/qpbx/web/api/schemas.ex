@@ -34,6 +34,28 @@ defmodule QPBX.Web.Api.Schemas do
   defp extras(_), do: %{}
 
   @extra_props %{
+    QPBX.Core.DialRule => %{
+      time_condition_id: %{
+        type: ["string", "null"],
+        format: "uuid",
+        description: "the rule holds only while this time condition is open; null: always"
+      },
+      pins: %{
+        type: "array",
+        maxItems: 20,
+        description:
+          "an allow rule asks for one of these before the call goes out (the audit log names whose); the list given replaces it: keep one by its id (no pin), add one with name and pin",
+        items: %{
+          type: "object",
+          required: ["name"],
+          properties: %{
+            id: %{type: "string", format: "uuid"},
+            name: %{type: "string", maxLength: 40, description: "who it is for"},
+            pin: %{type: "string", pattern: "^\\d{4,10}$", writeOnly: true}
+          }
+        }
+      }
+    },
     VoiceAgent => %{
       password_set: %{type: "boolean", readOnly: true},
       transport: %{type: "string", enum: VoiceAgent.transports()},
