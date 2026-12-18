@@ -194,7 +194,8 @@ here in the same change.
 `api_token_fixture`, `totp_enabled`, `totp_code`, `live_call_fixture` and `end_live_call` for a
 call in progress), fakes for the firewall helper, push,
 fax conversion and certificates; `QPBX.FakeAuthenticator`, a passkey in software (answers
-Core's WebAuthn options as a browser would).
+Core's WebAuthn options as a browser would). Real FreePBX backups and FusionPBX exports of the
+lab test servers, trimmed: `test/fixtures/migration/` (rebuilt by `lab/tools/migration_lab.py`).
 
 **Lab and CI scripts**: Python `lab/lib/qpbx_lab.py` (`LAB`, `RUN`, `check` and `results`,
 `ssh_to`, `run`, `app`, `sipua`, `recorded_call` (what a phone hears, recorded on the server), `audio_samples` and `find_clip` (a recording found in call audio), `https_receiver` (the lab HTTPS receiver on the backup VM), `insecure_tls`, `point_lab_names_at` for `*.pbx.lab.test`

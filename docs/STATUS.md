@@ -1953,7 +1953,7 @@ Kamailio gets its real config.
   Phone models stay free text: the User-Agent tells the brand, and a model list waits for the
   first brand whose models need different settings. `lab/create-vm.sh` makes Debian 12 VMs
   (`QPBX_LAB_DEBIAN=12`) for the FreePBX 17 and FusionPBX test servers (#74).
-- FreePBX test server and sample company (#74, 2026-12-18, in progress): `lab/tools/freepbx_sample.py`
+- FreePBX test server and sample company (#74, 2026-12-18): `lab/tools/freepbx_sample.py`
   fills a FreePBX 17.0.35 lab server through its own pages and takes a backup with its Backup
   module. The FreePBX import could not read it: FreePBX 17 keeps an IVR's keys under the IVR's id,
   and the made-up test sample (and the production backup's IVR, which had no keys) never showed
@@ -1962,14 +1962,14 @@ Kamailio gets its real config.
   misc destination, blocked numbers, contacts, holiday dates and the caller-ID route are #75's.
   Endpoint Manager (phones and their keys) needs Sangoma's paid license, so the sample has no
   phones; #76 is closed for backups without them (`docs/DECISIONS.md`, 2026-12-18).
-- FusionPBX test server and sample companies (#74, 2026-12-18, in progress):
+- FusionPBX test server and sample companies (#74, 2026-12-18):
   `lab/tools/fusionpbx_sample.py` fills a FusionPBX 5.5 lab server (two domains) through its own
   pages, phones with MACs and busy-lamp keys included (no license needed there), and keeps its
   database dump and files for the export (#78). FusionPBX only keeps an IVR key whose destination
   exists, keeps one destination row per number (a caller ID condition inside it), turns a time of
   day into minutes of the day (08:00 as 481), and ships with domain deletion switched off.
-  `lab/lib/web_forms.py` is the shared browser-like client of both scripts. Left in #74: fixtures
-  trimmed into `test/fixtures/` as each importer needs them (the FreePBX 16 server came with #77).
+  `lab/lib/web_forms.py` is the shared browser-like client of both scripts. The fixtures and the
+  rebuild script followed (below; the FreePBX 16 server came with #77).
 - FreePBX import 2 (#75, 2026-12-18): the import also takes queues (strategy, times, static and
   logged-in agents, failover, the class's hold music), conference rooms (PINs Q-PBX refuses as too
   easy are replaced and reported), paging groups, day/night switches (a time condition always
@@ -2117,6 +2117,17 @@ Kamailio gets its real config.
   window, which that closes. Item names from Gemeinschaft 5 and Pentagrid's published messages
   (Unify's guide was not to be had). Unknown: TLS support of the phones' firmware, SRTP's item,
   TLS's transport value, the summer time items. Lab: `phone-brands.py` 38/38.
+
+- Migration test servers rebuilt by one script, their fixtures in the tests (#74, 2026-12-18):
+  `lab/tools/migration_lab.py freepbx17|freepbx16|fusionpbx [--fresh]` makes the VM, installs the
+  PBX by its official script (skipped when installed), fills the sample company, takes the
+  FreePBX backup or the FusionPBX domains' exports and trims them into `test/fixtures/migration/`
+  (`lab/tools/migration_fixtures.py`: only what the importers read, recordings silent, no keys or
+  certificates, user manager passwords blank, lab addresses and names replaced; 20 to 40 KB
+  each). `test/qpbx/migration/fixtures_test.exs` imports all four (FreePBX 17 and 16, FusionPBX's
+  two domains): what each report says by kind and outcome, and a second run adding nothing. The
+  script ran on the three lab servers (fixtures unchanged in what they import) and rebuilt a
+  FusionPBX from a new VM.
 
 ## Next
 

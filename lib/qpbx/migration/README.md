@@ -185,6 +185,11 @@ through Core's and Telephony's public functions; no tables of its own.
 /v1/extensions/import`, `POST /v1/numbers/import`, `POST /v1/contacts/import` and their `GET
 .../import-template`.
 
+**Tests on real backups:** `test/fixtures/migration/` holds the lab test servers' FreePBX 17 and
+16 backups and FusionPBX's two domain exports, trimmed to what the importers read
+(`lab/tools/migration_fixtures.py`); `fixtures_test.exs` imports each. A change to what an
+importer reads (a new module or table) means trimming them again: `lab/tools/migration_lab.py`.
+
 **Events emitted:** none of its own (Core and Telephony announce what they create).
 **Consumed:** none.
 
