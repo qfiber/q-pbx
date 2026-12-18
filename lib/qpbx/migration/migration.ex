@@ -11,16 +11,16 @@ defmodule QPBX.Migration do
   use Boundary, deps: [QPBX.Core, QPBX.Telephony], exports: []
 
   alias QPBX.Migration.CSV
-  alias QPBX.Migration.FreePBX.{Backup, Only, Parse}
+  alias QPBX.Migration.FreePBX.{Backup, Parse}
   alias QPBX.Migration.FusionPBX
-  alias QPBX.Migration.Import
+  alias QPBX.Migration.{Import, Only}
 
   @doc """
   What importing the backup at `path` into the tenant of `scope` would do, writing nothing:
   `{:ok, %{items: [%{kind, name, status, notes}]}}` or `{:error, reason}` (the backup could not
   be read: `:not_a_backup`, `:legacy_backup` (FreePBX 13 or 14), `{:too_large, name}`, an archive
   error). `only` takes one company's
-  part of a backup that served several (`FreePBX.Only`); nil: all of it.
+  part of a backup that served several (`Only`); nil: all of it.
   """
   def freepbx_dry_run(scope, path, only \\ nil),
     do: with_backup(path, &Import.run(scope, Only.apply(&1, only), nil, false))
@@ -30,16 +30,41 @@ defmodule QPBX.Migration do
     do: with_backup(path, &Import.run(scope, Only.apply(&1, only), actor, true))
 
   @doc """
+  A dry run of the file at `path`, a FreePBX backup or a FusionPBX export (told apart by the
+  export's `qpbx-export.json`): `freepbx_dry_run/3` or `fusionpbx_dry_run/3`.
+  """
+  def backup_dry_run(scope, path) do
+    if fusionpbx?(path),
+      do: fusionpbx_dry_run(scope, path),
+      else: freepbx_dry_run(scope, path)
+  end
+
+  @doc "Imports the file at `path`, either kind (`backup_dry_run/2`), audited as `actor`."
+  def backup_import(scope, path, actor) do
+    if fusionpbx?(path),
+      do: fusionpbx_import(scope, path, actor),
+      else: freepbx_import(scope, path, actor)
+  end
+
+  defp fusionpbx?(path) do
+    case QPBX.Migration.Archive.entries(path) do
+      {:ok, entries} -> Enum.any?(entries, &(elem(&1, 0) == "qpbx-export.json"))
+      _ -> false
+    end
+  end
+
+  @doc """
   What importing the FusionPBX export at `path` (one domain, written by
   `priv/migration/fusionpbx-export.sh`) into the tenant of `scope` would do, writing nothing; the
   same report as `freepbx_dry_run/3`, or `{:error, reason}` (`:not_an_export`,
-  `{:too_large, name}`, an archive error).
+  `{:too_large, name}`, an archive error). `only` as with FreePBX.
   """
-  def fusionpbx_dry_run(scope, path), do: with_export(path, &Import.run(scope, &1, nil, false))
+  def fusionpbx_dry_run(scope, path, only \\ nil),
+    do: with_export(path, &Import.run(scope, Only.apply(&1, only), nil, false))
 
   @doc "Imports the FusionPBX export at `path` into the tenant of `scope` (audited as `actor`)."
-  def fusionpbx_import(scope, path, actor),
-    do: with_export(path, &Import.run(scope, &1, actor, true))
+  def fusionpbx_import(scope, path, actor, only \\ nil),
+    do: with_export(path, &Import.run(scope, Only.apply(&1, only), actor, true))
 
   @doc """
   A CSV template to fill in for `kind` (`:extensions` and `:contacts`, a tenant's; `:numbers`,

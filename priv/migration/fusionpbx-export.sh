@@ -42,10 +42,40 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/db" "$work/files"
 
+# Rows FusionPBX saves inside another record can lack domain_uuid: they belong to the domain
+# through that record (table: its parent and the key they share).
+declare -A parent=(
+  [v_extension_settings]="v_extensions extension_uuid"
+  [v_follow_me_destinations]="v_follow_me follow_me_uuid"
+  [v_voicemail_greetings]="v_voicemails voicemail_uuid"
+  [v_voicemail_options]="v_voicemails voicemail_uuid"
+  [v_voicemail_destinations]="v_voicemails voicemail_uuid"
+  [v_device_lines]="v_devices device_uuid"
+  [v_device_keys]="v_devices device_uuid"
+  [v_device_settings]="v_devices device_uuid"
+  [v_device_profile_keys]="v_device_profiles device_profile_uuid"
+  [v_device_profile_settings]="v_device_profiles device_profile_uuid"
+  [v_dialplan_details]="v_dialplans dialplan_uuid"
+  [v_contact_phones]="v_contacts contact_uuid"
+  [v_contact_emails]="v_contacts contact_uuid"
+  [v_contact_groups]="v_contacts contact_uuid"
+  [v_ring_group_destinations]="v_ring_groups ring_group_uuid"
+  [v_ivr_menu_options]="v_ivr_menus ivr_menu_uuid"
+  [v_call_center_tiers]="v_call_center_queues call_center_queue_uuid"
+  [v_conference_rooms]="v_conference_centers conference_center_uuid"
+  [v_paging_group_destinations]="v_paging_groups paging_group_uuid"
+)
+
 for t in "${tables[@]}"; do
   # Tables an older FusionPBX does not have are left out.
   [[ $(q -v t="$t" <<<"select to_regclass(:'t') is not null") == t ]] || continue
-  q -v u="$uuid" >"$work/db/$t.json" <<<"select coalesce(json_agg(r), '[]') from $t r where r.domain_uuid = :'u'"
+  where="r.domain_uuid = :'u'"
+  read -r p key <<<"${parent[$t]:-}"
+  if [[ -n $key && $(q -v t="${t#v_}" -v k="$key" <<<"select count(*) from information_schema.columns
+      where table_name = 'v_' || :'t' and column_name = :'k'") == 1 ]]; then
+    where="$where or (r.domain_uuid is null and r.$key in (select $key from $p where domain_uuid = :'u'))"
+  fi
+  q -v u="$uuid" >"$work/db/$t.json" <<<"select coalesce(json_agg(r), '[]') from $t r where $where"
 done
 
 setting() {

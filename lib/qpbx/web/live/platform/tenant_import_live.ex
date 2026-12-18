@@ -1,7 +1,8 @@
 defmodule QPBX.Web.Platform.TenantImportLive do
   @moduledoc """
-  Platform admin: importing a FreePBX backup into a tenant (`/platform/tenants/:id/import`,
-  `QPBX.Migration`). The backup (`.tar.gz` from FreePBX's Backup module, up to 200 MB by default) is
+  Platform admin: importing a FreePBX backup or a FusionPBX domain's export into a tenant
+  (`/platform/tenants/:id/import`, `QPBX.Migration.backup_dry_run/2` tells them apart). The file
+  (`.tar.gz` from FreePBX's Backup module or our FusionPBX export script, up to 200 MB by default) is
   uploaded and checked at once: a dry run lists what carries over, item by item, with notes.
   "Import" then does it (the same steps); the report shows what was done, new SIP passwords and
   voicemail PINs included (shown once). The uploaded file is deleted when the page closes.
@@ -16,7 +17,7 @@ defmodule QPBX.Web.Platform.TenantImportLive do
     {:ok,
      socket
      |> assign(
-       page_title: gettext("Import from FreePBX"),
+       page_title: gettext("Import from FreePBX or FusionPBX"),
        tenant: tenant,
        path: nil,
        report: nil,
@@ -57,7 +58,7 @@ defmodule QPBX.Web.Platform.TenantImportLive do
 
     case paths do
       [path] ->
-        case QPBX.Migration.freepbx_dry_run(scope(socket), path) do
+        case QPBX.Migration.backup_dry_run(scope(socket), path) do
           {:ok, report} ->
             {:noreply, assign(socket, path: path, report: report, done: false, error: nil)}
 
@@ -72,7 +73,7 @@ defmodule QPBX.Web.Platform.TenantImportLive do
   end
 
   def handle_event("import", _, %{assigns: %{path: path}} = socket) when is_binary(path) do
-    case QPBX.Migration.freepbx_import(scope(socket), path, socket.assigns.current_account) do
+    case QPBX.Migration.backup_import(scope(socket), path, socket.assigns.current_account) do
       {:ok, report} ->
         drop(socket)
 
@@ -112,7 +113,13 @@ defmodule QPBX.Web.Platform.TenantImportLive do
   defp error_text(:no_file), do: gettext("Choose the backup file first.")
 
   defp error_text(:not_a_backup),
-    do: gettext("That is not a FreePBX backup (no Core module data in it).")
+    do:
+      gettext(
+        "That is neither a FreePBX backup (no Core module data in it) nor a FusionPBX export."
+      )
+
+  defp error_text(:not_an_export),
+    do: gettext("That is not an export made by the FusionPBX export script.")
 
   defp error_text(:legacy_backup),
     do:
@@ -128,10 +135,10 @@ defmodule QPBX.Web.Platform.TenantImportLive do
     ~H"""
     <Layouts.app flash={@flash} {@shell}>
       <.header>
-        {gettext("Import from FreePBX")}
+        {gettext("Import from FreePBX or FusionPBX")}
         <:subtitle>
           {gettext(
-            "Into %{tenant}: extensions with their phones' passwords, voicemail boxes and greetings, ring groups, IVR menus with their recordings, time conditions, and where the organization's numbers go. Nothing is written until you press Import; what already exists is left as it is.",
+            "Into %{tenant}: extensions with their phones' passwords, voicemail boxes and greetings, ring groups, IVR menus with their recordings, time conditions, queues, conference rooms, paging, and where the organization's numbers go. Nothing is written until you press Import; what already exists is left as it is; whatever is not carried over is listed with the reason.",
             tenant: @tenant.name
           )}
         </:subtitle>
@@ -151,16 +158,22 @@ defmodule QPBX.Web.Platform.TenantImportLive do
       >
         <p class="text-sm text-muted">
           {gettext(
-            "The backup made by FreePBX's Backup module (a .tar.gz, up to %{mb} MB). Call records in it are not read.",
+            "The backup made by FreePBX's Backup module, or one FusionPBX domain exported by our script (a .tar.gz, up to %{mb} MB). Call records are not read.",
             mb: div(@uploads.backup.max_file_size, 1_000_000)
           )}
+        </p>
+        <p class="text-sm text-muted">
+          {gettext("FusionPBX: on its server, as root:")}
+          <code class="block mt-1 text-xs" dir="ltr">
+            curl -fsSLO https://raw.githubusercontent.com/qfiber/q-pbx/main/priv/migration/fusionpbx-export.sh &amp;&amp; bash fusionpbx-export.sh &lt;domain&gt;
+          </code>
         </p>
         <.live_file_input upload={@uploads.backup} class="file-input w-full" />
         <p :for={e <- @uploads.backup.entries} class="text-xs text-muted">
           {e.client_name} · {e.progress}%
         </p>
         <.button variant="primary" phx-disable-with={gettext("Reading...")}>
-          {gettext("Check the backup")}
+          {gettext("Check the file")}
         </.button>
         <p :if={@error} id="import-error" class="text-sm text-error">{error_text(@error)}</p>
       </form>

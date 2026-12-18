@@ -4,8 +4,8 @@ defmodule QPBX.Migration.FusionPBX.Dest do
   application, nearly always `transfer <number> XML <domain>`; the number says what it reaches.
   `index/1` maps each number of the domain to what it is; `action/3` turns an application and its
   data into `{:extension, n}`, `{:voicemail, n}` (`*99<n>`), `{:ring_group, n}`, `{:ivr, n}`,
-  `{:time_condition, n}` (a call flow: `"dn<n>"`), `:hangup`, `{:left, text}` (a record this
-  version does not carry) or `{:unsupported, text}`.
+  `{:time_condition, n}` (a call flow: `"dn<n>"`), `{:queue, n}`, `{:conference, n}`, `:hangup`,
+  `{:left, text}` (a paging group, which no call is sent to here) or `{:unsupported, text}`.
   """
 
   # Time conditions are dialplans of FusionPBX's Time Conditions app.
@@ -20,20 +20,18 @@ defmodule QPBX.Migration.FusionPBX.Dest do
       for r <- rows.(table), n = r[field], do: {to_string(n), to.(r)}
     end
 
-    left = fn what, name ->
-      &{:left, "the #{what} #{&1[name]}, not carried over by this version of the import"}
-    end
-
-    (take.("v_call_center_queues", "queue_extension", left.("queue", "queue_name")) ++
+    (take.("v_call_center_queues", "queue_extension", &{:queue, &1["queue_extension"]}) ++
        take.(
          "v_conference_centers",
          "conference_center_extension",
-         left.("conference centre", "conference_center_name")
+         &{:conference, &1["conference_center_extension"]}
        ) ++
+       take.("v_conferences", "conference_extension", &{:conference, &1["conference_extension"]}) ++
        take.(
          "v_paging_groups",
          "paging_group_extension",
-         left.("paging group", "paging_group_name")
+         &{:left,
+          "the paging group #{&1["paging_group_extension"]} #{&1["paging_group_name"]}: a call cannot be sent to a paging group here"}
        ) ++
        take.(
          "v_call_flows",

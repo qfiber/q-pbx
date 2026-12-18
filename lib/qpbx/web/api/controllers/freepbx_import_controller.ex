@@ -1,7 +1,9 @@
 defmodule QPBX.Web.Api.FreePBXImportController do
   @moduledoc """
-  Importing a FreePBX backup into a tenant (platform keys, `QPBX.Migration`): the backup is the
-  body (`application/gzip`, up to 200 MB by default); `?apply=true` imports, without it a dry run.
+  Importing a FreePBX backup (`create`) or a FusionPBX domain's export (`fusionpbx`, written by
+  `priv/migration/fusionpbx-export.sh`) into a tenant (platform keys, `QPBX.Migration`): the file is
+  the body (`application/gzip`, up to 200 MB by default); `?apply=true` imports, without it a dry
+  run.
   """
   use QPBX.Web, :api_controller
   alias QPBX.Core
@@ -39,17 +41,38 @@ defmodule QPBX.Web.Api.FreePBXImportController do
         }
       )
 
+  def operation(:fusionpbx),
+    do:
+      op(
+        "Organizations",
+        "Import one FusionPBX domain's export (the body, from priv/migration/fusionpbx-export.sh) into the tenant: a dry run, or with apply=true the import; the report item by item",
+        "admin",
+        :platform,
+        params: [
+          query("apply", "true to import; otherwise nothing is written", %{type: "boolean"})
+        ],
+        body: {:binary, ["application/gzip"]},
+        response: %{
+          "x-name": "FusionPBXImport",
+          type: "object",
+          properties: %{items: %{type: "array", items: @item}}
+        }
+      )
+
+  def create(conn, params), do: receive_file(conn, params, :freepbx)
+  def fusionpbx(conn, params), do: receive_file(conn, params, :fusionpbx)
+
   # sobelow_skip ["Traversal.FileModule"]
   # The body goes to a fresh name in the temporary folder, deleted after.
-  def create(conn, %{"id" => id} = params) do
+  defp receive_file(conn, %{"id" => id} = params, source) do
     tenant = Core.get_tenant!(id)
     scope = %Core.Scope{kind: :tenant, tenant_id: tenant.id}
-    path = Path.join(System.tmp_dir!(), "freepbx-#{Ecto.UUID.generate()}.tar.gz")
+    path = Path.join(System.tmp_dir!(), "import-#{Ecto.UUID.generate()}.tar.gz")
 
     try do
       with {:ok, conn} <- body_to(conn, path, Core.max_upload(:backup)),
            {:ok, report} <-
-             run(params["apply"] in ["true", true], scope, path, conn.assigns.api_key) do
+             run(source, params["apply"] in ["true", true], scope, path, conn.assigns.api_key) do
         data(conn, %{
           items: Enum.map(report.items, &Map.take(&1, [:kind, :name, :status, :notes]))
         })
@@ -69,7 +92,7 @@ defmodule QPBX.Web.Api.FreePBXImportController do
           reply(
             conn,
             {:error,
-             {:bad_request, "not a FreePBX backup this importer reads: #{inspect(reason)}"}}
+             {:bad_request, "not a #{what(source)} this importer reads: #{inspect(reason)}"}}
           )
       end
     after
@@ -77,8 +100,19 @@ defmodule QPBX.Web.Api.FreePBXImportController do
     end
   end
 
-  defp run(true, scope, path, actor), do: QPBX.Migration.freepbx_import(scope, path, actor)
-  defp run(false, scope, path, _actor), do: QPBX.Migration.freepbx_dry_run(scope, path)
+  defp run(:freepbx, true, scope, path, actor),
+    do: QPBX.Migration.freepbx_import(scope, path, actor)
+
+  defp run(:freepbx, false, scope, path, _actor), do: QPBX.Migration.freepbx_dry_run(scope, path)
+
+  defp run(:fusionpbx, true, scope, path, actor),
+    do: QPBX.Migration.fusionpbx_import(scope, path, actor)
+
+  defp run(:fusionpbx, false, scope, path, _actor),
+    do: QPBX.Migration.fusionpbx_dry_run(scope, path)
+
+  defp what(:freepbx), do: "FreePBX backup"
+  defp what(:fusionpbx), do: "FusionPBX export"
 
   # sobelow_skip ["Traversal.FileModule"]
   # The path is the fresh temporary name create/2 chose.

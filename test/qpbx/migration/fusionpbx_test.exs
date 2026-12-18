@@ -4,11 +4,9 @@ defmodule QPBX.Migration.FusionPBXTest do
   import QPBX.Fixtures
 
   alias QPBX.{Core, Migration}
+  alias QPBX.Migration.FusionPBXSample
 
   @actor {:system, "test"}
-  @wav <<"RIFF", 36::little-32, "WAVEfmt ", 16::little-32, 1::little-16, 1::little-16,
-         8000::little-32, 16_000::little-32, 2::little-16, 16::little-16, "data", 0::little-32>>
-
   setup do
     t = tenant_fixture()
     p = %Core.Scope{kind: :platform}
@@ -23,8 +21,7 @@ defmodule QPBX.Migration.FusionPBXTest do
     {:ok, _} =
       Core.create_did(p, %{number: "+97235551000", trunk_id: trunk.id, tenant_id: t.id}, @actor)
 
-    path = Path.join(System.tmp_dir!(), "fusion-#{System.unique_integer([:positive])}.tar.gz")
-    write_export!(path, tables())
+    path = FusionPBXSample.write!(tables())
     on_exit(fn -> File.rm(path) end)
     %{scope: Core.scope_for(user_fixture(t, "tenant_admin")), path: path}
   end
@@ -143,7 +140,81 @@ defmodule QPBX.Migration.FusionPBXTest do
           "ivr_menu_option_param" => "transfer 700 XML dental"
         }
       ],
-      "v_call_center_queues" => [%{"queue_extension" => "700", "queue_name" => "Support"}],
+      "v_call_center_queues" => [
+        %{
+          "call_center_queue_uuid" => "q1",
+          "queue_extension" => "700",
+          "queue_name" => "Support",
+          "queue_strategy" => "longest-idle-agent",
+          "queue_max_wait_time" => 240,
+          "queue_moh_sound" => "local_stream://dental/jazz",
+          "queue_greeting" => "support-wait.wav",
+          "queue_timeout_action" => "transfer:*99101 XML dental"
+        }
+      ],
+      "v_call_center_agents" => [
+        %{
+          "call_center_agent_uuid" => "a1",
+          "agent_contact" => "user/102@dental",
+          "agent_call_timeout" => 25,
+          "agent_wrap_up_time" => 15
+        },
+        %{
+          "call_center_agent_uuid" => "a2",
+          "agent_id" => "101",
+          "agent_contact" => "{x=y}sofia/gateway/x/0521110009"
+        }
+      ],
+      "v_call_center_tiers" => [
+        %{
+          "call_center_queue_uuid" => "q1",
+          "call_center_agent_uuid" => "a2",
+          "tier_level" => 2,
+          "tier_position" => 1
+        },
+        %{
+          "call_center_queue_uuid" => "q1",
+          "call_center_agent_uuid" => "a1",
+          "tier_level" => 1,
+          "tier_position" => 1
+        }
+      ],
+      "v_conference_centers" => [
+        %{
+          "conference_center_uuid" => "cc1",
+          "conference_center_extension" => "800",
+          "conference_center_name" => "Staff"
+        }
+      ],
+      "v_conference_rooms" => [
+        %{
+          "conference_center_uuid" => "cc1",
+          "conference_room_name" => "Staff",
+          "participant_pin" => "4826",
+          "moderator_pin" => "9173",
+          "wait_mod" => true
+        },
+        %{
+          "conference_center_uuid" => "cc1",
+          "conference_room_name" => "Board",
+          "participant_pin" => "5555"
+        }
+      ],
+      "v_paging_groups" => [
+        %{
+          "paging_group_uuid" => "pg1",
+          "paging_group_extension" => "900",
+          "paging_group_name" => "All desks"
+        }
+      ],
+      "v_paging_group_destinations" => [
+        %{
+          "paging_group_uuid" => "pg1",
+          "destination_number" => "101",
+          "destination_enabled" => "true"
+        },
+        %{"paging_group_uuid" => "pg1", "destination_number" => "102"}
+      ],
       "v_call_flows" => [
         %{
           "call_flow_extension" => "30",
@@ -218,21 +289,6 @@ defmodule QPBX.Migration.FusionPBXTest do
     )
   end
 
-  defp write_export!(path, tables) do
-    files =
-      [{~c"qpbx-export.json", Jason.encode!(%{source: "fusionpbx", format: 1, domain: "dental"})}] ++
-        for({t, rows} <- tables, do: {~c"db/#{t}.json", Jason.encode!(rows)}) ++
-        [
-          {~c"files/voicemail/101/greeting_1.wav", @wav},
-          {~c"files/music/dental/8000/calm.wav", @wav},
-          {~c"files/music/jazz/8000/sax.wav", @wav},
-          {~c"files/recordings/main-menu.wav", @wav},
-          {~c"files/recordings/spare.wav", @wav}
-        ]
-
-    :ok = :erl_tar.create(String.to_charlist(path), files, [:compressed])
-  end
-
   defp by_name(items), do: Map.new(items, &{&1.name, &1})
 
   test "extensions, phones, voicemail, numbers, contacts; the rest named", %{
@@ -281,8 +337,7 @@ defmodule QPBX.Migration.FusionPBXTest do
     assert {:ok, %{items: items}} = Migration.fusionpbx_import(scope, path, @actor)
     i = by_name(items)
 
-    assert ["key 2: the queue Support, not carried over by this version of the import"] =
-             i["Main menu"].notes
+    assert i["Main menu"].notes == []
 
     assert i["Hours"].notes == ["open except on the company's holidays"]
     assert i["Night mode"].notes == ["day/night: *283 switches it to night (it was *30)"]
@@ -296,7 +351,7 @@ defmodule QPBX.Migration.FusionPBXTest do
     assert Enum.map(rg.members, &exts[&1.extension_id]) == ["101", "102"]
 
     [menu] = Core.list_ivrs(scope)
-    assert [%{key: "1", type: "ring_group"}] = menu.options
+    assert [%{key: "1", type: "ring_group"}, %{key: "2", type: "queue"}] = menu.options
 
     tcs = Map.new(Core.list_time_conditions(scope), &{&1.name, &1})
     hours = tcs["Hours"]
@@ -319,6 +374,52 @@ defmodule QPBX.Migration.FusionPBXTest do
     night = tcs["Night mode"]
     assert {night.open_type, night.open_id} == {"time_condition", hours.id}
     assert length(Core.list_holidays(scope)) == 2
+  end
+
+  test "queues, conferences and paging groups", %{scope: scope, path: path} do
+    assert {:ok, %{items: items}} = Migration.fusionpbx_import(scope, path, @actor)
+    i = by_name(items)
+    exts = Map.new(Core.list_extensions(scope), &{&1.id, &1.number})
+
+    assert "its join announcement is not carried over" in i["700 Support"].notes
+    assert "its agents' tier levels are one level here" in i["700 Support"].notes
+    [q] = Core.list_queues(scope)
+
+    assert {q.strategy, q.max_wait_seconds, q.ring_seconds, q.wrapup_seconds} ==
+             {"longest_idle", 240, 25, 15}
+
+    assert Enum.map(q.members, &exts[&1.extension_id]) == ["102", "101"]
+    assert q.overflow_type == "voicemail"
+    assert q.hold_prompt_id
+
+    assert i["800 Staff"].notes == ["PINs"]
+    [c] = Core.list_conferences(scope)
+    assert c.wait_for_moderator
+    assert c.pin_hash && c.moderator_pin_hash
+
+    assert i["room Board"].notes == [
+             "one room per conference number here: give it its own number"
+           ]
+
+    [p] = Core.list_paging_groups(scope)
+    assert length(p.extension_ids) == 2
+  end
+
+  test "only: one company's part of a domain", %{scope: scope, path: path} do
+    only = %{extensions: ["101"], queues: ["700"], time_conditions: ["Hours"], contacts: true}
+    assert {:ok, %{items: items}} = Migration.fusionpbx_import(scope, path, @actor, only)
+
+    assert [%{number: "101"}] = Core.list_extensions(scope)
+    assert [q] = Core.list_queues(scope)
+    assert length(q.members) == 1
+
+    assert Enum.map(Core.list_time_conditions(scope), & &1.name) |> Enum.sort() == [
+             "Hours",
+             "Hours (2)"
+           ]
+
+    assert Core.list_ring_groups(scope) == []
+    assert by_name(items)["Dental Supply"].status == :new
   end
 
   test "an archive that is not an export is refused", %{scope: scope} do

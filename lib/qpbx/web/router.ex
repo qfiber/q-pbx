@@ -111,6 +111,7 @@ defmodule QPBX.Web.Router do
     patch "/tenants/:id", TenantController, :update
     delete "/tenants/:id", TenantController, :delete
     post "/tenants/:id/freepbx-import", FreePBXImportController, :create
+    post "/tenants/:id/fusionpbx-import", FreePBXImportController, :fusionpbx
     get "/tenants/:tenant_id/number-format", NumberingController, :tenant_format
     put "/tenants/:tenant_id/number-format", NumberingController, :put_tenant_format
     delete "/tenants/:tenant_id/number-format", NumberingController, :reset_tenant_format

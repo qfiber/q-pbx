@@ -2047,6 +2047,16 @@ Kamailio gets its real config.
   FusionPBX's path on a real call (call flow, time condition, main menu, key 1 to the ring group,
   nobody answering, 101's voicemail).
 
+- FusionPBX import 3 (#80, 2026-12-18): call center queues (strategy, agents from the tiers,
+  timeouts, hold music, timeout action), conferences (PINs, wait for the moderator) and paging
+  groups with their members; `only` for one company's part of a domain (`Migration.Only`, now
+  shared). One import page for FreePBX backups and FusionPBX exports (told apart by the file),
+  `POST /v1/tenants/:id/fusionpbx-import`, and the guide `docs/MIGRATION.md` (getting the file,
+  what comes over and what does not, the cutover). The export script now also takes rows FusionPBX
+  saves without a domain inside another record (paging members were missing). Lab:
+  `fusionpbx-portal.mjs` 8/8, both lab domains imported into two companies from the portal with
+  nothing skipped that Q-PBX has; `fusionpbx-import.py` 32/32.
+
 ## Next
 
 Open work is tracked on GitHub: issues, milestones and the project board

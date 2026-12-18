@@ -14,11 +14,11 @@ defmodule QPBX.Migration.FusionPBX.Parse do
     * `contacts`: the phonebook (organization or name, numbers)
     * `recordings`, `music`: as read (`music`: category => tracks)
 
-  Destinations: `{:extension, n}`, `{:voicemail, n}`, `:hangup`, or `{:unsupported, text}` for
-  what this version does not carry yet. The rest of the model is empty.
+  Routing (`ParseRouting`) and queues, conferences and paging (`ParseFeatures`) as those modules
+  say; destinations through `FusionPBX.Dest`. Trunks, routes and parking stay empty.
   """
 
-  alias QPBX.Migration.FusionPBX.{Dest, ParseRouting}
+  alias QPBX.Migration.FusionPBX.{Dest, ParseFeatures, ParseRouting}
 
   def parse(export) do
     t = export.tables
@@ -40,9 +40,10 @@ defmodule QPBX.Migration.FusionPBX.Parse do
       ivrs: ParseRouting.ivrs(rows, idx),
       announcements: [],
       time_conditions: ParseRouting.time_conditions(rows, idx),
-      queues: [],
-      conferences: [],
-      paging: [],
+      queues:
+        ParseFeatures.queues(rows, idx, export.music |> Map.keys() |> Enum.min(fn -> nil end)),
+      conferences: ParseFeatures.conferences(rows),
+      paging: ParseFeatures.paging(rows),
       daynight: ParseRouting.daynight(rows, idx),
       misc: [],
       blocked: blocked(rows.("v_call_block")),
@@ -250,32 +251,11 @@ defmodule QPBX.Migration.FusionPBX.Parse do
     end)
   end
 
-  ## Not carried over yet
-
-  @later [
-    {"v_call_center_queues", :queue, "queue_extension", "queue_name"},
-    {"v_conference_centers", :conference, "conference_center_extension",
-     "conference_center_name"},
-    {"v_paging_groups", :paging, "paging_group_extension", "paging_group_name"}
-  ]
-
   # Everything in the export the import does not take, each named in the report.
   defp left(rows) do
     on_line = MapSet.new(rows.("v_device_lines"), & &1["device_uuid"])
 
-    for(
-      {table, kind, number, name} <- @later,
-      r <- rows.(table),
-      do:
-        {kind, String.trim("#{r[number]} #{r[name]}"),
-         "not carried over by this version of the FusionPBX import"}
-    ) ++
-      for(
-        r <- rows.("v_conference_rooms"),
-        do:
-          {:conference, "room #{r["conference_room_name"]}",
-           "not carried over by this version of the FusionPBX import"}
-      ) ++
+    ParseFeatures.more_rooms(rows) ++
       for(
         b <- rows.("v_call_block") -- blockable(rows.("v_call_block")),
         do:

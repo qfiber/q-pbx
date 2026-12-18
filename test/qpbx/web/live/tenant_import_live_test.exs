@@ -1,10 +1,10 @@
 defmodule QPBX.Web.TenantImportLiveTest do
-  @moduledoc "Platform admin: a FreePBX backup uploaded into a tenant, checked, imported; the API."
+  @moduledoc "Platform admin: a FreePBX backup or FusionPBX export uploaded into a tenant, checked, imported; the API."
   use QPBX.Web.ConnCase, async: false
   import Phoenix.LiveViewTest
   import QPBX.Fixtures
   alias QPBX.Core
-  alias QPBX.Migration.FreePBXSample
+  alias QPBX.Migration.{FreePBXSample, FusionPBXSample}
 
   @actor {:system, "test"}
 
@@ -50,5 +50,58 @@ defmodule QPBX.Web.TenantImportLiveTest do
     assert %{"data" => %{"items" => items}} = json_response(resp, 200)
     assert Enum.any?(items, &(&1["kind"] == "extension" and &1["status"] == "exists"))
     _ = @actor
+  end
+
+  test "a FusionPBX export on the same page; its API", %{conn: conn} do
+    {conn, admin} = signed_in(conn, platform_admin_fixture())
+    t = tenant_fixture()
+    scope = Core.scope_for(user_fixture(t, "tenant_admin"))
+
+    path =
+      FusionPBXSample.write!(%{
+        "v_extensions" => [
+          %{
+            "extension" => "301",
+            "effective_caller_id_name" => "Front",
+            "password" => "Fusion-pass-301"
+          }
+        ]
+      })
+
+    on_exit(fn -> File.rm(path) end)
+
+    {:ok, view, _} = live(conn, ~p"/platform/tenants/#{t.id}/import")
+
+    view
+    |> file_input("#upload-form", :backup, [
+      %{name: "dental.tar.gz", content: File.read!(path), type: "application/gzip"}
+    ])
+    |> render_upload("dental.tar.gz")
+
+    assert view |> form("#upload-form") |> render_submit() =~ "301 Front"
+    view |> element("#do-import") |> render_click()
+    assert [%{number: "301"}] = Core.list_extensions(scope)
+
+    {:ok, _, token} =
+      Core.create_api_key(
+        %Core.Scope{kind: :platform},
+        %{name: "p", scopes: ~w(read write admin)},
+        admin
+      )
+
+    post = fn url ->
+      build_conn()
+      |> put_req_header("authorization", "Bearer " <> token)
+      |> put_req_header("content-type", "application/gzip")
+      |> post(url, File.read!(path))
+    end
+
+    assert %{"data" => %{"items" => items}} =
+             json_response(post.("/v1/tenants/#{t.id}/fusionpbx-import"), 200)
+
+    assert %{"status" => "exists"} = Enum.find(items, &(&1["kind"] == "extension"))
+
+    assert json_response(post.("/v1/tenants/#{t.id}/freepbx-import"), 400)["error"]["message"] =~
+             "not a FreePBX backup"
   end
 end

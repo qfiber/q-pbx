@@ -48,6 +48,7 @@ defmodule QPBX.Migration.Import.Features do
           else: ["agents who logged in and out: #{Enum.join(q.dynamic, ", ")}"]
         ) ++
         if(q.join_announcement, do: ["its join announcement is not carried over"], else: []) ++
+        Map.get(q, :notes, []) ++
         renumbered(st, q.number)
 
     attrs = %{

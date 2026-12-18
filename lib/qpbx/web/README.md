@@ -457,11 +457,14 @@ limits. `QPBX.Web.Captcha` (`provider/0`, `verify/2`, `widget/1`) with `Pow`, `T
 `Captcha.config/0` is the installation's settings with the platform settings page's on top
 (read at each check; if the settings cannot be read, the installation's alone).
 
-**FreePBX import:** `/platform/tenants/:id/import` (`Platform.TenantImportLive`, linked from the
-tenant's page): upload a backup (`.tar.gz`, up to the platform's `backup_upload_mb`, 200 MB; copied to the temporary folder,
+**FreePBX and FusionPBX import:** `/platform/tenants/:id/import` (`Platform.TenantImportLive`, linked from the
+tenant's page): upload a FreePBX backup or a FusionPBX export (`Migration.backup_dry_run/2` tells
+them apart) (`.tar.gz`, up to the platform's `backup_upload_mb`, 200 MB; copied to the temporary folder,
 deleted when the page closes or after the import), the dry run's report item by item, then
-Import; API `POST /v1/tenants/:id/freepbx-import` (the body; `?apply=true` imports) through
-`QPBX.Migration`.
+Import; API `POST /v1/tenants/:id/freepbx-import` and `POST /v1/tenants/:id/fusionpbx-import`
+(`FreePBXImportController`; the body; `?apply=true` imports) through `QPBX.Migration`. The page
+shows the command that downloads and runs the FusionPBX export script; the guide is
+`docs/MIGRATION.md`.
 
 **CSV import:** `QPBX.Web.CSVImportLive`, one page for four imports, each linked by an "Import"
 button on its list page: `/app/extensions/import` (live action `:extensions`),

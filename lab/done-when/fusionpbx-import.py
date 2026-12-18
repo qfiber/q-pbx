@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""#78 and #79 lab check: a FusionPBX domain's export imported, its phones and its call routing.
+"""#78, #79 and #80 lab check: a FusionPBX domain's export imported, its phones and its call routing.
 
 The export `priv/migration/fusionpbx-export.sh` wrote on the lab FusionPBX for the sample
 domain (`lab/tools/fusionpbx_sample.py`) is imported into a throwaway company. The report
 carries extensions, voicemail, phones (MAC, model, busy-lamp keys), numbers, blocked numbers,
-contacts, recordings and hold music, ring groups, IVRs, time conditions and the call flow, and
-names what it leaves for later (the queue, the conference, paging). Each phone registers with
+contacts, recordings and hold music, ring groups, IVRs, time conditions, the call flow, the
+queue with its agents, the conference room and the paging group; nothing is skipped. Each phone registers with
 its FusionPBX password; a number goes to its extension; the phone in do not disturb is not
 rung. The main number follows FusionPBX's path: the call flow (day), the time condition (not a
 holiday; open or closed by the clock in Jerusalem), the main menu, key 1 to the ring group,
@@ -29,7 +29,6 @@ EXPORT = sys.argv[2] if len(sys.argv) > 2 else f"{lab.LAB}/mig/fusionpbx-dental-
 SSH = lab.ssh_to(VM)
 SLUG = f"fusion-{RUN}"
 ON_SERVER = "/var/lib/qpbx/fusionpbx-lab-export.tar.gz"
-LATER = {"queue", "conference", "paging"}
 MAIN = "+97235551000"
 
 
@@ -77,14 +76,13 @@ def item(kind, start):
     return next((i for i in items if i["kind"] == kind and i["name"].startswith(start)), None)
 
 
-skipped = [(i["kind"], i["name"]) for i in items if i["status"] == "skipped" and i["kind"] not in LATER]
-check("nothing skipped but what a later version carries (queue, conference, paging)", skipped == [], skipped)
-check("every part left for later is named in the report",
-      {i["kind"] for i in items if i["status"] == "skipped"} == LATER)
+skipped = [(i["kind"], i["name"]) for i in items if i["status"] == "skipped"]
+check("nothing skipped", skipped == [], skipped)
 for kind, name in [("extension", "101"), ("extension", "108"), ("did", "035551001"), ("blocked", "0599999999"),
                    ("contact", "Lab Services"), ("prompt", "calm"), ("prompt", "Main Menu"), ("ring_group", "600"),
                    ("ring_group", "602"), ("ivr", "Main menu"), ("ivr", "Billing menu"), ("holiday", "Business hours"),
-                   ("time_condition", "Business hours"), ("time_condition", "Night mode")]:
+                   ("time_condition", "Business hours"), ("time_condition", "Night mode"), ("queue", "700"),
+                   ("conference", "800"), ("paging", "900")]:
     got = item(kind, name)
     check(f"{kind} {name} imported", (got or {}).get("status") in ("new", "partial"), got)
 macs = {p["number"]: p for p in S["phones"]}

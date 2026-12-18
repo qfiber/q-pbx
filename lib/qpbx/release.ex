@@ -337,10 +337,10 @@ defmodule QPBX.Release do
   The same for a FusionPBX export of one domain (`priv/migration/fusionpbx-export.sh`):
   `bin/qpbx rpc 'QPBX.Release.fusionpbx_import("acme", "/var/lib/qpbx/import/export.tar.gz")'`.
   """
-  def fusionpbx_import(slug, path, apply \\ false) do
+  def fusionpbx_import(slug, path, apply \\ false, only \\ nil) do
     run = fn
-      scope when apply -> QPBX.Migration.fusionpbx_import(scope, path, @actor)
-      scope -> QPBX.Migration.fusionpbx_dry_run(scope, path)
+      scope when apply -> QPBX.Migration.fusionpbx_import(scope, path, @actor, only)
+      scope -> QPBX.Migration.fusionpbx_dry_run(scope, path, only)
     end
 
     import_into(slug, run, apply)

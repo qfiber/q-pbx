@@ -8,7 +8,7 @@ through Core's and Telephony's public functions; no tables of its own.
 - `freepbx_dry_run(scope, path)`: what importing the backup at `path` into the scope's tenant
   would do, writing nothing.
 - `freepbx_import(scope, path, actor)`: does it. Running it again skips what exists.
-- Both take `only` (`FreePBX.Only`): one company's part of a backup that served several,
+- Both take `only` (`Only`): one company's part of a backup that served several,
   `%{extensions: [...], ring_groups: [...], dids: [...], ivrs: [names], announcements: [names],
   time_conditions: [names], queues: [...], conferences: [...], paging: [...], daynight: [names],
   contacts: [group names], blocked: true, parking: true}`;
@@ -16,7 +16,10 @@ through Core's and Telephony's public functions; no tables of its own.
   numbers (a queue or paging group only its extensions). `QPBX.Release.freepbx_import(slug, path, apply, only)` passes it.
 - `fusionpbx_dry_run(scope, path)`, `fusionpbx_import(scope, path, actor)`: the same for one
   FusionPBX domain's export (`priv/migration/fusionpbx-export.sh`); `{:error, :not_an_export}` for
-  any other archive. `QPBX.Release.fusionpbx_import(slug, path, apply)` on a server.
+  any other archive; `only` as FreePBX's. `QPBX.Release.fusionpbx_import(slug, path, apply, only)`
+  on a server.
+- `backup_dry_run(scope, path)`, `backup_import(scope, path, actor)`: either kind, told apart by
+  the export's `qpbx-export.json` (the platform's import page).
 - They return `{:ok, %{items: [%{kind, name, status, notes, id}]}}` (kinds `prompt`,
   `extension`, `ring_group`, `ivr`, `announcement`, `holiday`, `time_condition`, `queue`,
   `conference`, `paging`, `did`, `inbound_rule`, `blocked`, `contact`, `parking`, `trunk`,
@@ -131,9 +134,11 @@ through Core's and Telephony's public functions; no tables of its own.
   directories, PIN sets, dynamic routes, misc applications, call recording rules, allowlist,
   voicemail blast, language routes, caller name lookup, ... ; FreePBX users as one line; users
   with fax on), each a skipped `other` item; installed modules with nothing set say nothing.
-- `Only.apply/2`: one company's part (`only`): extensions, ring groups, numbers, IVRs,
-  announcements, time conditions, queues, conferences, paging groups, day/night switches by
-  name, contact groups by name, and `blocked: true` and `parking: true` for the company-wide ones.
+- `Only.apply/2` (`QPBX.Migration.Only`, shared with FusionPBX): one company's part (`only`):
+  extensions, ring groups, numbers, IVRs, announcements, time conditions (a FusionPBX chain
+  follows its first part's name), queues, conferences, paging groups, day/night switches by name,
+  contact groups by name (`contacts: true`: those without a group, as FusionPBX's), and
+  `blocked: true` and `parking: true` for the company-wide ones.
 
 **FusionPBX (`QPBX.Migration.FusionPBX`):**
 - `priv/migration/fusionpbx-export.sh <domain> [out.tar.gz]`, run as root on the FusionPBX
@@ -162,9 +167,13 @@ through Core's and Telephony's public functions; no tables of its own.
   last group without times the fallback, so calls meet them in FusionPBX's order; other
   conditions noted) and call flows as day/night switches (the report gives the new code beside
   FusionPBX's). `Dest`: every FusionPBX destination (`transfer <number> XML <domain>`) by what its
-  number is. `left`: what this version does not carry, by name (queues, conference centres and
-  rooms, paging groups, devices with no line, outgoing blocks), reported as skipped; a key or
-  number pointing at one says what it pointed at.
+  number is (a paging group, which no call is sent to here, is reported as such).
+  `ParseFeatures`: call center queues (strategy, agents from the tiers in level and position
+  order, their ring time and wrap-up, the longest wait, announcements, hold music category, the
+  timeout action; a greeting and more than one tier level noted), conferences (a conference
+  centre's first room on the centre's number with its PINs and "wait for the moderator"; more
+  rooms reported; plain conferences on their own numbers) and paging groups with their members.
+  `left`: devices with no line, outgoing blocks, more rooms of a centre, reported as skipped.
 - The import steps are shared (`QPBX.Migration.Import`, below): an extension with phones gets a
   device per phone (the first with the extension's number as login, the next `<n>-phone2`, ...,
   noted), each with the FusionPBX password and keys.
