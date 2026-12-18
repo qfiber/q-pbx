@@ -52,7 +52,7 @@ defmodule QPBX.Notify.Sources.Security do
     do: [
       {:raise,
        AlertText.put(
-         %{kind: "sip_attack", key: "office_ip:#{ip}", data: %{ip: ip, reason: reason}},
+         %{kind: "office_ip_limit", key: "office_ip:#{ip}", data: %{ip: ip, reason: reason}},
          {dgettext_noop("alerts", "Office IP %{ip} would have been banned"), %{ip: ip}},
          {dgettext_noop(
             "alerts",

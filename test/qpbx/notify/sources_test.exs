@@ -86,14 +86,18 @@ defmodule QPBX.Notify.SourcesTest do
       run(%EdgeBanned{ip: "198.51.100.1", reason: "flood", at: @now})
       run(%EdgeBanned{ip: "198.51.100.2", reason: "scanner", at: @now})
 
-      assert %{kind: "sip_attack", tenant_id: nil, severity: "critical", count: 2} =
+      assert %{kind: "sip_attack", tenant_id: nil, severity: "info", count: 2} =
                alert("sip_attack")
     end
 
     test "an office IP that would have been banned", %{} do
       run(%EdgeAlert{ip: "192.0.2.10", reason: "flood", at: @now})
 
-      assert %{kind: "sip_attack", title: "Office IP 192.0.2.10 would have been banned"} =
+      assert %{
+               kind: "office_ip_limit",
+               severity: "warning",
+               title: "Office IP 192.0.2.10 would have been banned"
+             } =
                alert("office_ip:192.0.2.10")
     end
 

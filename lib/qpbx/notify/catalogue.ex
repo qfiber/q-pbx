@@ -22,7 +22,9 @@ defmodule QPBX.Notify.Catalogue do
     "test" => {nil, "info", [:platform_admins, :tenant_admins]},
     "emergency_call" => {"emergency", "critical", [:tenant_admins]},
     "emergency_gap" => {"emergency", "critical", [:platform_admins]},
-    "sip_attack" => {"security", "critical", [:platform_admins, :tenant_admins]},
+    # A ban that worked: handled, and routine on the internet (hundreds a day), so information.
+    "sip_attack" => {"security", "info", [:platform_admins, :tenant_admins]},
+    "office_ip_limit" => {"security", "warning", [:platform_admins, :tenant_admins]},
     "brute_force" => {"security", "warning", [:tenant_admins, :platform_admins]},
     "unusual_activity" => {"security", "critical", [:tenant_admins, :platform_admins]},
     "fraud_block" => {"security", "critical", [:tenant_admins]},

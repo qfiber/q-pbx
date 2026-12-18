@@ -2168,6 +2168,11 @@ Kamailio gets its real config.
   (`QPBX.Web.Health.TenantCertificate`); a refusal (`failed`) waits an hour, so a missing record
   no longer spends Let's Encrypt's 5 failed validations an hour per name. Test:
   `scripts/test/acme_tenants_test.py`.
+- Alert severity (2026-12-18, from the beta review): a ban that worked (`sip_attack`: scanners,
+  floods, rate bans) is information, not critical; production had one open since 2026-12-17
+  and about 170 bans a day, so "two weeks without a critical alert" could never pass. An office
+  address spared is its own warning kind, `office_ip_limit`. A migration gives open alerts the
+  new severity.
 - #22 split (2026-12-18): single sign-on and SCIM (#92), OAuth for the MCP server so claude.ai
   connectors can sign in (#93), transcription by outside services only (#94, decided), live call
   audio (#95); #22 closed.

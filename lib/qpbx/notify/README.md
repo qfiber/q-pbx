@@ -144,8 +144,9 @@ secret}`; email: nil), `update_alert_channel/4`, `delete_alert_channel/3`,
 `actions/1` maps each bus event to alerts to raise or resolve (pure, one test per source; the
 rules by subject in `Sources.Security`, `Sources.Health`, `Sources.Usage`, `Sources.Personal`):
 `EdgeBanned` (failed SIP logins against a tenant's domain: its `brute_force`; floods,
-scanners, rate bans: one platform `sip_attack` alert, repeats grouped), `EdgeAlert` (office IP
-spared), `FraudAlert` (`fraud_block` or `unusual_activity`), `LoginAlert` (`login_new_ip`,
+scanners, rate bans: one platform `sip_attack` alert, repeats grouped; information, since a
+ban that worked needs no one), `EdgeAlert` (an office IP spared: `office_ip_limit`, a warning,
+the phones there need a look), `FraudAlert` (`fraud_block` or `unusual_activity`), `LoginAlert` (`login_new_ip`,
 `failed_2fa` to the person, platform admins included; failures on an account and blocked
 addresses: `brute_force`), `FaxMailForged` (`fax_mail_forged`, one alert per claimed sender),
 `HealthChanged` (FreeSWITCH, Kamailio, PostgreSQL: `service_down`;

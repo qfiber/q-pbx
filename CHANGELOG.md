@@ -22,6 +22,11 @@ wait under Unreleased until the next release takes them.
 - The install guide: the installer no longer prints a new setup link when run again (the command
   that does is named), and a section for the common problems after a fresh install.
 
+- A SIP scanner or flood banned by the firewall is now information, not a critical alert: the
+  ban worked and nothing needs doing (a server on the internet sees hundreds a day). An office
+  address that would have been banned is its own warning, since its phones need a look. Alerts
+  still open take the new severity at the upgrade.
+
 - Turning backups on with a folder that already holds another server's backups (or this server's
   from before it was installed again) now says so and what to do, instead of a raw restic error.
 
