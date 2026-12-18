@@ -285,18 +285,6 @@ defmodule QPBX.Web.Tenant.ExtensionLive do
           </.button>
         </.form_actions>
       </.form>
-      <script :type={Phoenix.LiveView.ColocatedHook} name=".MacInput">
-        // As people type: hex digits only, upper case, a colon every two (00:0B:82:12:34:56).
-        // The server accepts any separators anyway.
-        export default {
-          mounted() {
-            this.el.addEventListener("input", () => {
-              const hex = this.el.value.replace(/[^0-9a-fA-F]/g, "").toUpperCase().slice(0, 12)
-              this.el.value = hex.match(/.{1,2}/g)?.join(":") ?? ""
-            })
-          }
-        }
-      </script>
     </Layouts.app>
     """
   end

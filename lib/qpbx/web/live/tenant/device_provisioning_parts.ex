@@ -1,8 +1,9 @@
 defmodule QPBX.Web.Tenant.DeviceProvisioningParts do
   @moduledoc """
   Provisioning on the extension page (`QPBX.Web.Tenant.ExtensionLive`): each device's status
-  from its latest config fetch (`QPBX.Provisioning.last_fetches/2`), and how to point a phone at
-  this server (the phone's own settings, or DHCP option 66).
+  from its latest config fetch (`QPBX.Provisioning.last_fetches/2`), how to point a phone at
+  this server (the phone's own settings, or DHCP option 66), the form adding a device, and a
+  new SIP login shown once.
   """
   use QPBX.Web, :html
 
@@ -233,6 +234,113 @@ defmodule QPBX.Web.Tenant.DeviceProvisioningParts do
         </button>
       </div>
     </form>
+    """
+  end
+
+  attr :secret, :map, required: true, doc: "the new login: `username` and `password`"
+  attr :sip_domain, :string, required: true
+  attr :target, :any, required: true
+
+  @doc "A device's new SIP login, shown once right after it is made, with what a phone needs."
+  def secret(assigns) do
+    ~H"""
+    <div
+      class="rounded-[12px] border border-warning/50 bg-warm-pale p-4 space-y-2"
+      id="device-secret"
+      role="alert"
+    >
+      <p class="font-semibold text-warm-ink">
+        {gettext("Copy this password now. It is shown only once.")}
+      </p>
+      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+        <dt class="text-muted">{gettext("SIP user")}</dt>
+        <dd><code dir="ltr" id="secret-username" class="select-all">{@secret.username}</code></dd>
+        <dt class="text-muted">{gettext("Password")}</dt>
+        <dd><code dir="ltr" id="secret-password" class="select-all">{@secret.password}</code></dd>
+        <dt class="text-muted">{gettext("SIP domain")}</dt>
+        <dd><code dir="ltr" class="select-all">{@sip_domain}</code></dd>
+        <%= if proxy = QPBX.Provisioning.sip_proxy() do %>
+          <dt class="text-muted">{gettext("Outbound proxy")}</dt>
+          <dd><code dir="ltr" class="select-all" id="secret-proxy">{proxy}</code></dd>
+        <% end %>
+      </dl>
+      <button class="btn btn-sm" phx-click="hide_secret" phx-target={@target}>
+        {gettext("Done")}
+      </button>
+    </div>
+    """
+  end
+
+  @doc "A device kind in words."
+  def kind_label("desk_phone"), do: gettext("Desk phone")
+  def kind_label("softphone"), do: gettext("Softphone")
+  def kind_label("ata"), do: gettext("Analog adapter (ATA)")
+  def kind_label("mobile"), do: gettext("Mobile app")
+
+  attr :form, :any, required: true
+  attr :target, :any, required: true
+
+  @doc "Adding a device: its label, kind, MAC and model, an adapter's port or a DECT handset."
+  def add_form(assigns) do
+    ~H"""
+    <.form
+      for={@form}
+      id="device-form"
+      phx-change="validate_device"
+      phx-target={@target}
+      phx-submit="add_device"
+    >
+      <div class="grid sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto_auto] gap-x-4 items-end">
+        <.input
+          field={@form[:label]}
+          label={gettext("Label (e.g. desk; empty: login is the extension number)")}
+          dir="ltr"
+        />
+        <.input
+          field={@form[:kind]}
+          type="select"
+          label={gettext("Kind")}
+          options={Enum.map(QPBX.Core.Device.kinds(), &{kind_label(&1), &1})}
+        />
+        <.input
+          field={@form[:mac]}
+          label={gettext("MAC (optional)")}
+          dir="ltr"
+          placeholder="00:0B:82:12:34:56"
+          phx-hook=".MacInput"
+        />
+        <.input field={@form[:model]} label={gettext("Model (optional)")} />
+        <.input
+          :if={@form[:kind].value == "ata"}
+          field={@form[:port]}
+          type="select"
+          label={gettext("Port")}
+          options={[{"1", 1}, {"2", 2}]}
+        />
+        <.input
+          :if={@form[:kind].value in [nil, "", "desk_phone"]}
+          field={@form[:port]}
+          type="select"
+          label={gettext("DECT handset (optional)")}
+          options={[{gettext("Not a DECT base"), ""} | Enum.map(1..10, &{"#{&1}", &1})]}
+        />
+        <.button variant="primary" class="mb-2">
+          <.icon name="hero-plus" class="size-4" /> {gettext("Add device")}
+        </.button>
+      </div>
+    </.form>
+    <script :type={Phoenix.LiveView.ColocatedHook} name=".MacInput">
+      // As people type: hex digits only, upper case, a colon every two (00:0B:82:12:34:56).
+      // The server accepts any separators anyway.
+      export default {
+        mounted() {
+          this.el.addEventListener("input", () => {
+            const hex = this.el.value.replace(/[^0-9a-fA-F]/g, "").toUpperCase().slice(0, 12)
+            this.el.value = hex.match(/.{1,2}/g)?.join(":") ?? ""
+          })
+        }
+      }
+    </script>
     """
   end
 end

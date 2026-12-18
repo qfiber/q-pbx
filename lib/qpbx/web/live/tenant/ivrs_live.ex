@@ -89,7 +89,6 @@ defmodule QPBX.Web.Tenant.IvrsLive do
          |> put_flash(:info, gettext("%{name} saved.", name: saved.name))
          |> assign(
            ivrs: Core.list_ivrs(scope),
-           fax_boxes: Core.list_fax_boxes(scope),
            saved_id: saved.id
          )
          |> push_patch(to: ~p"/app/ivrs")}
@@ -155,10 +154,6 @@ defmodule QPBX.Web.Tenant.IvrsLive do
     ]
   end
 
-  defp key_label("*"), do: "*"
-  defp key_label("#"), do: "#"
-  defp key_label(k), do: k
-
   @impl true
   def render(%{live_action: :index} = assigns) do
     ~H"""
@@ -189,7 +184,7 @@ defmodule QPBX.Web.Tenant.IvrsLive do
         </:col>
         <:col :let={ivr} label={gettext("Keys")}>
           <span dir="ltr" class="tabular-nums">
-            {Enum.map_join(ivr.options, " ", &key_label(&1.key))}
+            {Enum.map_join(ivr.options, " ", & &1.key)}
           </span>
           <.chip :if={ivr.direct_dial} tone={:plain}>{gettext("Direct dial")}</.chip>
         </:col>

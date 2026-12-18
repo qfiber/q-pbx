@@ -219,11 +219,6 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
 
   def handle_event("hide_secret", _, socket), do: {:noreply, assign(socket, secret: nil)}
 
-  defp kind_label("desk_phone"), do: gettext("Desk phone")
-  defp kind_label("softphone"), do: gettext("Softphone")
-  defp kind_label("ata"), do: gettext("Analog adapter (ATA)")
-  defp kind_label("mobile"), do: gettext("Mobile app")
-
   defp put_push(socket, text, done) do
     %{scope: scope, account: actor, push_device: device} = socket.assigns
 
@@ -247,31 +242,12 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
   def render(assigns) do
     ~H"""
     <div>
-      <div
+      <Prov.secret
         :if={@secret}
-        class="rounded-[12px] border border-warning/50 bg-warm-pale p-4 space-y-2"
-        id="device-secret"
-        role="alert"
-      >
-        <p class="font-semibold text-warm-ink">
-          {gettext("Copy this password now. It is shown only once.")}
-        </p>
-        <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-          <dt class="text-muted">{gettext("SIP user")}</dt>
-          <dd><code dir="ltr" id="secret-username" class="select-all">{@secret.username}</code></dd>
-          <dt class="text-muted">{gettext("Password")}</dt>
-          <dd><code dir="ltr" id="secret-password" class="select-all">{@secret.password}</code></dd>
-          <dt class="text-muted">{gettext("SIP domain")}</dt>
-          <dd><code dir="ltr" class="select-all">{@account.tenant.sip_domain}</code></dd>
-          <%= if proxy = QPBX.Provisioning.sip_proxy() do %>
-            <dt class="text-muted">{gettext("Outbound proxy")}</dt>
-            <dd><code dir="ltr" class="select-all" id="secret-proxy">{proxy}</code></dd>
-          <% end %>
-        </dl>
-        <button class="btn btn-sm" phx-click="hide_secret" phx-target={@myself}>
-          {gettext("Done")}
-        </button>
-      </div>
+        secret={@secret}
+        sip_domain={@account.tenant.sip_domain}
+        target={@myself}
+      />
 
       <.section
         title={gettext("Devices")}
@@ -323,11 +299,11 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
                     value={k}
                     selected={k == d.kind}
                   >
-                    {kind_label(k)}
+                    {Prov.kind_label(k)}
                   </option>
                 </select>
               </form>
-              <.chip :if={d.kind == "ata"} tone={:plain}>{kind_label(d.kind)}</.chip>
+              <.chip :if={d.kind == "ata"} tone={:plain}>{Prov.kind_label(d.kind)}</.chip>
               <span :if={d.port} class="text-xs text-muted">
                 {if d.kind == "ata",
                   do: gettext("port %{n}", n: d.port),
@@ -440,52 +416,7 @@ defmodule QPBX.Web.Tenant.ExtensionDevices do
             target={@myself}
           />
 
-          <.form
-            for={@device_form}
-            id="device-form"
-            phx-change="validate_device"
-            phx-target={@myself}
-            phx-submit="add_device"
-          >
-            <div class="grid sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto_auto] gap-x-4 items-end">
-              <.input
-                field={@device_form[:label]}
-                label={gettext("Label (e.g. desk; empty: login is the extension number)")}
-                dir="ltr"
-              />
-              <.input
-                field={@device_form[:kind]}
-                type="select"
-                label={gettext("Kind")}
-                options={Enum.map(Core.Device.kinds(), &{kind_label(&1), &1})}
-              />
-              <.input
-                field={@device_form[:mac]}
-                label={gettext("MAC (optional)")}
-                dir="ltr"
-                placeholder="00:0B:82:12:34:56"
-                phx-hook=".MacInput"
-              />
-              <.input field={@device_form[:model]} label={gettext("Model (optional)")} />
-              <.input
-                :if={@device_form[:kind].value == "ata"}
-                field={@device_form[:port]}
-                type="select"
-                label={gettext("Port")}
-                options={[{"1", 1}, {"2", 2}]}
-              />
-              <.input
-                :if={@device_form[:kind].value in [nil, "", "desk_phone"]}
-                field={@device_form[:port]}
-                type="select"
-                label={gettext("DECT handset (optional)")}
-                options={[{gettext("Not a DECT base"), ""} | Enum.map(1..10, &{"#{&1}", &1})]}
-              />
-              <.button variant="primary" class="mb-2">
-                <.icon name="hero-plus" class="size-4" /> {gettext("Add device")}
-              </.button>
-            </div>
-          </.form>
+          <Prov.add_form form={@device_form} target={@myself} />
           <Prov.guide prov_url={@prov_url} />
         </div>
       </.section>

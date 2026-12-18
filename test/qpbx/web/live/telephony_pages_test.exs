@@ -188,7 +188,11 @@ defmodule QPBX.Web.TelephonyPagesTest do
       |> render_submit()
 
       {path, _} = assert_redirect(view)
-      {:ok, view, _} = live(conn, path)
+      {:ok, view, page} = live(conn, path)
+
+      # A colocated hook is named for the module whose template defines it: the MAC field's
+      # must be the one defined beside it.
+      assert page =~ ~s(phx-hook="QPBX.Web.Tenant.DeviceProvisioningParts.MacInput")
 
       html =
         view

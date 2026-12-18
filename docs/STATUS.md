@@ -2248,8 +2248,12 @@ Kamailio gets its real config.
     a company's call settings; emergency calls keep a minute) and how many phone settings files one
     address may fetch a minute (`provisioning_requests_per_minute`, the platform's limits; an office
     past 30 phones was refused on a reboot). Module READMEs corrected where they had drifted.
-    Still open from the reviews: file splits (router, call steps, release), the near-copies of
-    the route trunk pick and the signed webhook POST.
+    Splits along their own sections, no behaviour change: `Router.Outbound` (515 to 274 lines),
+    `Call.Steps.Dial` and `Steps.Say` (497 to 275), `Release.Import` (429 to 384), the device
+    form and the once-shown login into `DeviceProvisioningParts` (495 to under 430). Merged: one
+    trunk pick per route (`Router.Helpers.route_trunks/2`, also `DialCheck`'s), one signed webhook
+    POST (`Webhooks.Signature.post/4`) for event and alert webhooks. Found on the way: the device
+    form's MAC field never formatted as typed (its colocated hook was named for another module).
 
 ## Next
 
