@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""#82 to #84 lab check: Yealink, Fanvil and Poly provisioning through nginx.
+"""#82 to #85 lab check: Yealink, Fanvil, Poly and Cisco MPP provisioning through nginx.
 
 A throwaway tenant: extension 101 with a Yealink T46U (MAC, keys: a busy lamp on 102), a W70B
 DECT base with two handsets (101 and 102), 102 with a Fanvil X4U (keys: a busy lamp on 101), and 103 with a Poly VVX 450 (keys: a busy lamp
-on 101 at 2). Each file asked for as a Yealink asks (its User-Agent):
+on 101 at 2) and a Cisco 8851 on multiplatform firmware (keys: a busy lamp on 102 at 4). Each file asked for as a Yealink asks (its User-Agent):
 the account over TLS with SRTP, the keys, fetching and the phonebook with the phone's password;
 the base's accounts per handset. The same file name without a Yealink User-Agent is Alcatel's.
 The phonebook in Yealink's format with the phone's password only. The Fanvil's file in Fanvil's text format (account over TLS with SRTP, keys, fetching). The
-Poly's three: the master naming its settings file, the settings, the directory. The
+Poly's three: the master naming its settings file, the settings, the directory. The Cisco's
+flat profile and its XML directory. The
 accounts and passwords from the files register over SIP.
 
 usage: phone-brands.py <vm-ip>
@@ -26,6 +27,7 @@ SSH = lab.ssh_to(VM)
 SLUG = f"yl-{RUN}"
 SUFFIX = f"{int(time.time()) % 0xFFFF:04x}"
 DESK, BASE, FANVIL, POLY = "805ec001" + SUFFIX, "805ec002" + SUFFIX, "0c383e01" + SUFFIX, "0004f201" + SUFFIX
+CISCO = "00562b01" + SUFFIX
 UA = "Yealink SIP-T46U 108.86.0.20"
 
 CLEANUP = '''
@@ -49,9 +51,11 @@ s = Core.scope_for(u)
 {{:ok, e3}} = Core.create_extension(s, %{{number: "103", name: "Hall"}}, a)
 {{:ok, py, _}} = Core.add_device(s, e3, %{{label: "", kind: "desk_phone", mac: "{POLY}", model: "Polycom VVX 450"}}, a)
 {{:ok, _}} = Core.save_device_keys(s, py.id, [%{{position: 2, extension: "101", label: "Reception"}}], a)
+{{:ok, cs, _}} = Core.add_device(s, e3, %{{label: "c", kind: "desk_phone", mac: "{CISCO}", model: "CP-8851-3PCC"}}, a)
+{{:ok, _}} = Core.save_device_keys(s, cs.id, [%{{position: 4, extension: "102", label: "Office"}}], a)
 {{:ok, _}} = Core.create_contact(s, %{{name: "Dana Levi", numbers: ["+972501234567"]}}, a)
 dev = &QPBX.Repo.get!(QPBX.Core.Device, &1.id)
-IO.puts("JSON" <> Jason.encode!(%{{domain: t.sip_domain, desk: dev.(desk).prov_secret, base: dev.(h1).prov_secret, fanvil: dev.(fv).prov_secret, poly: dev.(py).prov_secret, portal: QPBX.Web.Endpoint.url()}}))
+IO.puts("JSON" <> Jason.encode!(%{{domain: t.sip_domain, desk: dev.(desk).prov_secret, base: dev.(h1).prov_secret, fanvil: dev.(fv).prov_secret, poly: dev.(py).prov_secret, cisco: dev.(cs).prov_secret, portal: QPBX.Web.Endpoint.url()}}))
 ''')
 
 host = re.sub(r"^https?://", "", S["portal"]).split("/")[0].split(":")[0]
@@ -141,6 +145,24 @@ code, body = get(f"/prov/{POLY}-directory.xml", ua=PUA, user=S["poly"])
 check("its directory: the contact and the extensions", code == "200" and "<item><fn>Dana Levi</fn><ct>0501234567</ct></item>" in body
       and "<item><fn>Hall</fn><ct>103</ct></item>" in body, body[:200])
 
+CUA = f"Cisco-CP-8851-3PCC/11.3.7 ({CISCO})"
+code, body = get(f"/prov/{CISCO}.xml", ua=CUA)
+x = dict(re.findall(r'<(\w+) ua="na">([^<]*)<', body))
+check("a Cisco's <mac>.xml: line 1 over TLS with SRTP",
+      code == "200" and x.get("User_ID_1_") == "103-c" and x.get("Proxy_1_") == S["domain"] + ":5061"
+      and x.get("SIP_Transport_1_") == "TLS" and x.get("Secure_Call_Option_1_") == "Optional",
+      {k: v for k, v in x.items() if k.endswith("_1_") and "Password" not in k})
+check("keys: line 1, a busy lamp on 102 at 4, the 8851's ten",
+      x.get("Extension_1_") == "1" and x.get("Extension_4_") == "Disabled"
+      and x.get("Extended_Function_4_") == "fnc=blf+sd;sub=102@$PROXY;nme=Office" and "Extension_11_" not in x,
+      x.get("Extended_Function_4_"))
+check("fetching itself again with its own password, its directory too",
+      x.get("Profile_Rule") == f"[--uid phone --pwd {S['cisco']}]https://{host}/prov/$MA.xml"
+      and x.get("XML_Directory_Service_URL") == f"https://{host}/prov/pb/{CISCO}/cisco.xml", x.get("XML_Directory_Service_URL"))
+code, body = get(f"/prov/pb/{CISCO}/cisco.xml", user=S["cisco"])
+check("its directory in Cisco's format", code == "200" and "<DirectoryEntry><Name>Dana Levi</Name><Telephone>0501234567</Telephone></DirectoryEntry>" in body,
+      body[:200])
+
 do, ua = lab.sipua(SSH)
 try:
     r = do(cmd="phone", name="yl101", ip="127.0.0.97", user=c["account.1.user_name"], domain=S["domain"],
@@ -155,6 +177,9 @@ try:
     r = do(cmd="phone", name="py103", ip="127.0.0.100", user=p["reg.1.auth.userId"], domain=S["domain"],
            password=p["reg.1.auth.password"], mode="answer")
     check("…and the Poly's", r["status"] == "200", r["status"])
+    r = do(cmd="phone", name="cs103", ip="127.0.0.101", user=x["User_ID_1_"], domain=S["domain"],
+           password=x["Password_1_"], mode="answer")
+    check("…and the Cisco's", r["status"] == "200", r["status"])
 finally:
     ua.stdin.close()
     ua.terminate()

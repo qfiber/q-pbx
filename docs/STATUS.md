@@ -2089,6 +2089,15 @@ Kamailio gets its real config.
   screen): Grandstream's P1362, Yealink's `lang.*`, Fanvil's `Language` and Poly's `lcl.ml.lang`
   are gone, and the phonebook's group names are English only.
 
+- Cisco provisioning (#85, 2026-12-18): phones on multiplatform firmware (6800, 7800, 8800 and
+  9800 series) pointed at `<mac>.xml` (Profile Rule `https://<portal>/prov/$MA.xml`, by hand or
+  DHCP option 66 or 160) get Cisco's flat profile: line 1 over TLS with SRTP, a cell's edges as
+  outbound proxy and alternate, voicemail, keys as extended functions up to each model's count,
+  the company phonebook as an XML directory (`/prov/pb/<mac>/cisco.xml`), time zone and summer
+  time, a daily check with the phone's own password in its Profile Rule. Unknown: the 9800's
+  User-Agent and directory, trust of the portal's certificate. Settings from Cisco's MPP guides;
+  not checked on a phone. Lab: `phone-brands.py` 26/26.
+
 ## Next
 
 Open work is tracked on GitHub: issues, milestones and the project board

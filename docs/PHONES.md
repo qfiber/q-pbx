@@ -111,6 +111,32 @@ Not yet known: whether Poly phones trust the certificate of the portal (a Let's 
 need a newer firmware). The settings come from Poly's administrator guides and have
 not been checked on a real Poly.
 
+## Cisco (multiplatform firmware)
+
+Cisco desk phones on multiplatform firmware (MPP, "3PCC"): 6821 to 6871, 7811 to 7861 and 7832,
+8811 to 8865, and the 9800 series. Phones on Cisco's enterprise (CUCM) firmware need converting to
+multiplatform firmware first.
+
+**By hand:** on the phone's web page (Admin Login, advanced), Voice > Provisioning: Profile Rule
+`https://<portal>/prov/$MA.xml` (`$MA` is the phone's MAC, filled in by the phone). Submit; the
+phone fetches its settings and resyncs.
+
+**Without touching the phone:** DHCP option 160 (or 66) set to `https://<portal>/prov/$MA.xml`.
+Cisco's own cloud redirect needs a service provider agreement with Cisco. As with the other
+brands, add the phones to Q-PBX first.
+
+**What a Cisco gets:** line 1 as the device's extension over TLS (5061) with SRTP offered,
+registering every 2 minutes, keep-alive every 20 seconds; a cell's two edges as its outbound
+proxy and the alternate; the voicemail code; its line keys, as many as the model has (a 6821 or
+7821 2, a 6841 to 6861, 7841 or 9841 4, a 6871 or 9851 6, an 8800 or 9861 10, a 7861 16), each the
+line, a busy lamp on an extension with its label (a press calls it), or nothing; the company
+phonebook as a directory; the time zone and summer time. It checks for new settings once a day,
+with its own provisioning password from then on.
+
+Not yet known: whether Cisco phones trust the certificate of the portal (a Let's Encrypt one may
+need a newer firmware), and whether the 9800 series takes the directory. The settings come from
+Cisco's administration and provisioning guides and have not been checked on a real Cisco.
+
 ## Alcatel
 
 The SP2503G (made on Fanvil's design, with the same file format), set by hand to `https://<portal>/prov` on its web page (Auto Provision).

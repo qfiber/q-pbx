@@ -2,12 +2,13 @@
 
 **Purpose:** phones fetch their configuration over HTTPS, built from the database on each
 request (no files on disk). Grandstream phones and adapters, Yealink phones and DECT bases, Fanvil
-phones, Poly VVX and Edge E phones, and the Alcatel SP2503G. The setup guide is `docs/PHONES.md`.
+phones, Poly VVX and Edge E phones, Cisco phones on multiplatform firmware, and the Alcatel
+SP2503G. The setup guide is `docs/PHONES.md`.
 
 **How a phone gets its config:** the phone asks `https://<portal>/prov/cfg<mac>.xml` (Grandstream)
 or `https://<portal>/prov/<mac>.cfg` (Alcatel, Yealink, Fanvil and Poly, told apart by the
 User-Agent; a request without one gets Alcatel's; a Poly then asks for `<mac>-qpbx.cfg` and
-`<mac>-directory.xml`), the portal's own name and certificate
+`<mac>-directory.xml`) or `https://<portal>/prov/<mac>.xml` (Cisco MPP), the portal's own name and certificate
 (`QPBX.Web.ProvisioningController`); `file/2` tells the brand from the file name and, when
 several brands ask for the same name, the phone's User-Agent (`format` in the request). Only a MAC registered on a device
 gets one. A device that gets a MAC (`QPBX.Core.Provisioned`) keeps its SIP password encrypted
@@ -165,5 +166,26 @@ password and the first-fetch window as the config. Names from Poly's UC Software
 administrator and 2019 provisioning guides, the Edge E PVOS 8.5 guide and Wazo's UC Software 6.4
 templates; not checked on a phone. Not served: Edge B (another format); unknown: whether the
 phones trust the portal's certificate authority.
+
+A Cisco on multiplatform firmware (`Cisco`, #85: 6800, 7800, 8800 and 9800 series; User-Agent
+`Cisco-CP-8851-3PCC/11.3.7 (<mac>)`, matched on "cisco"; enterprise firmware out of scope) is
+pointed at `<mac>.xml` (its own first file is named by its model, so `Profile_Rule` is set to
+`https://<portal>/prov/$MA.xml` by hand or by DHCP option 66 or 160). Cisco's flat XML
+(`<flat-profile>`, an element per setting, `ua="na"`): line 1 (`User_ID_1_`, `Auth_ID_1_`,
+`Password_1_`, `Proxy_1_` domain:5061, `SIP_Transport_1_` TLS, expires 120,
+`Secure_Call_Option_1_` Optional, NAT keep-alive every 20 s), a cell's edges as
+`Outbound_Proxy_1_` and `Alternate_Outbound_Proxy_1_`; `Voice_Mail_Number` and
+`Voice_Mail_Enable_1_`; keys as `Extension_N_` (1 for the line, else `Disabled`), `Short_Name_N_`
+and `Extended_Function_N_` (`fnc=blf+sd;sub=<ext>@$PROXY;nme=<label>`), as many as the model has
+(`Cisco.key_count/1`: 6821 and 7821 2, 6841 to 6861, 7841 and 9841 4, 6871 and 9851 6, 7811 and
+7832 none, 8800 and 9861 10, the rest 16); the company phonebook as an XML directory service
+(`/prov/pb/<mac>/cisco.xml`, `<CiscoIPPhoneDirectory>`, `XML_User_Name` and `XML_Password` the
+phone's); `Time_Zone` `GMT+02:00` and `Daylight_Saving_Time_Rule` (`start=<month>/<day>/<weekday
+1 Monday to 7 Sunday on or after the day; -1 the last>/<hour>`); fetching daily and on a
+check-sync, `Profile_Rule` itself with the phone's password (`[--uid phone --pwd …]`). Names from
+Cisco's administration guide for 6800, 7800 and 8800 MPP phones, its 7800 provisioning guide and
+the MPP templates of Wazo and FusionPBX; not checked on a phone. Unknown: the 9800's User-Agent
+and whether it takes the XML directory, whether the phones trust the portal's certificate
+authority, the phonebook past one page (32 entries a page).
 
 **Events:** none yet.

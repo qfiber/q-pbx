@@ -66,7 +66,7 @@ defmodule QPBX.Provisioning.CellEdgesTest do
     refute xml =~ "<P48>" or xml =~ "<P2333>"
   end
 
-  test "Yealink, Fanvil and Poly: the first edge, then the second", %{tenant: t} do
+  test "Yealink, Fanvil, Poly and Cisco: the first edge, then the second", %{tenant: t} do
     Application.put_env(:qpbx, Provisioning, edges: ["sip-a.example.test", "sip-b.example.test"])
     scope = Core.scope_for(user_fixture(t, "tenant_admin"))
     {:ok, ext} = Core.create_extension(scope, %{number: "301", name: "Hall"}, {:system, "test"})
@@ -92,6 +92,11 @@ defmodule QPBX.Provisioning.CellEdgesTest do
     assert poly =~ ~s(reg.1.address="301-p@#{t.sip_domain}")
     assert poly =~ ~s(reg.1.server.1.address="sip-a.example.test")
     assert poly =~ ~s(reg.1.server.2.address="sip-b.example.test")
+
+    cisco = get.("c", "00562b654321", :cisco, "00562b654321.xml")
+    assert cisco =~ ~s(<Outbound_Proxy_1_ ua="na">sip-a.example.test:5061<)
+    assert cisco =~ ~s(<Alternate_Outbound_Proxy_1_ ua="na">sip-b.example.test:5061<)
+    assert cisco =~ ~s(<Proxy_1_ ua="na">#{t.sip_domain}:5061<)
   end
 
   test "a single server: no outbound proxy" do

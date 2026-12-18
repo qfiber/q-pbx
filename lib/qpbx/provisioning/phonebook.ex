@@ -8,13 +8,14 @@ defmodule QPBX.Provisioning.Phonebook do
   the same entries as Yealink's remote phonebook (its administrator guide V86.60:
   `<YealinkIPPhoneDirectory>`, a `<DirectoryEntry>` each with `<Name>` and a `<Telephone>` per
   number), contacts first, without groups; for Poly phones (#84) their contact directory
-  (`<directory><item_list>`, an `<item>` per number with `<fn>` and `<ct>`).
+  (`<directory><item_list>`, an `<item>` per number with `<fn>` and `<ct>`); for Cisco MPP phones
+  (#85) Cisco's XML directory (`<CiscoIPPhoneDirectory>`, a `<DirectoryEntry>` per number).
   """
   alias QPBX.Core
   alias QPBX.Core.{Numbers, Scope}
 
   @doc "A tenant's phonebook in `format`, from its contacts, extensions and numbering."
-  @spec of_tenant(:grandstream | :yealink | :poly, map()) :: String.t()
+  @spec of_tenant(:grandstream | :yealink | :poly | :cisco, map()) :: String.t()
   def of_tenant(format, t) do
     scope = %Scope{kind: :tenant, tenant_id: t.id}
 
@@ -30,7 +31,7 @@ defmodule QPBX.Provisioning.Phonebook do
   The XML for a tenant's `contacts` and `extensions` in `format` (`:grandstream` or `:yealink`),
   (`rule`: its numbering).
   """
-  @spec xml(:grandstream | :yealink | :poly, [map()], [map()], map()) ::
+  @spec xml(:grandstream | :yealink | :poly | :cisco, [map()], [map()], map()) ::
           String.t()
   def xml(format, contacts, extensions, rule) do
     {book, internal} = {"Contacts", "Extensions"}
@@ -70,6 +71,24 @@ defmodule QPBX.Provisioning.Phonebook do
         ]
       end,
       "</YealinkIPPhoneDirectory>\n"
+    ]
+  end
+
+  # Cisco's XML directory (its XML services' `<CiscoIPPhoneDirectory>`): an entry per number.
+  defp write(:cisco, entries, _book, _internal) do
+    [
+      ~s(<?xml version="1.0" encoding="UTF-8"?>\n<CiscoIPPhoneDirectory>\n),
+      "<Title>Phonebook</Title>\n<Prompt>Select a number</Prompt>\n",
+      for {name, _company, numbers, _g} <- entries, n <- numbers do
+        [
+          "<DirectoryEntry><Name>",
+          escape(name),
+          "</Name><Telephone>",
+          escape(n),
+          "</Telephone></DirectoryEntry>\n"
+        ]
+      end,
+      "</CiscoIPPhoneDirectory>\n"
     ]
   end
 

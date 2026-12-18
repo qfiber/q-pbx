@@ -12,7 +12,7 @@ defmodule QPBX.Provisioning do
   import Ecto.Query
   alias QPBX.Core
   alias QPBX.Core.Scope
-  alias QPBX.Provisioning.{Alcatel, Fanvil, Grandstream, Log, Phonebook, Poly, Yealink}
+  alias QPBX.Provisioning.{Alcatel, Cisco, Fanvil, Grandstream, Log, Phonebook, Poly, Yealink}
   alias QPBX.Repo
 
   # Each brand of phone (`QPBX.Provisioning.Brand`). For a file name several brands ask for, the
@@ -22,10 +22,11 @@ defmodule QPBX.Provisioning do
     alcatel: Alcatel,
     yealink: Yealink,
     fanvil: Fanvil,
-    poly: Poly
+    poly: Poly,
+    cisco: Cisco
   }
 
-  @type brand :: :grandstream | :alcatel | :yealink | :fanvil | :poly
+  @type brand :: :grandstream | :alcatel | :yealink | :fanvil | :poly | :cisco
 
   @typedoc """
   A fetch: the MAC asked for, the brand whose file it is (`file/2`; Grandstream when left out)
@@ -125,11 +126,12 @@ defmodule QPBX.Provisioning do
   end
 
   # The phonebook's file names, each a format of `QPBX.Provisioning.Phonebook`.
-  @phonebooks %{"phonebook.xml" => :grandstream, "yealink.xml" => :yealink}
+  @phonebooks %{"phonebook.xml" => :grandstream, "yealink.xml" => :yealink, "cisco.xml" => :cisco}
 
   @doc """
   The company phonebook for a provisioned device (#50, `QPBX.Provisioning.Phonebook`), in the
-  format `file` names (`phonebook.xml` Grandstream's, `yealink.xml` Yealink's): only with its own
+  format `file` names (`phonebook.xml` Grandstream's, `yealink.xml` Yealink's, `cisco.xml`
+  Cisco's): only with its own
   fetch password, which its configuration set (no first-fetch window); `{:ok, xml}`,
   `{:error, :not_found}` (also any other file name) or `{:error, :unauthorized}`. Not logged:
   phones fetch it on a timer.
