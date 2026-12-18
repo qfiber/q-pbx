@@ -80,10 +80,14 @@ defmodule QPBX.Web.SettingsLiveTest do
 
   test "sign-in check: the saved provider wins; an outside service needs its keys", %{conn: conn} do
     {:ok, view, _} = live(conn, ~p"/platform/settings")
+    refute has_element?(view, ~s(#captcha-form input[name="captcha[captcha_site_key]"]))
+
+    # Choosing an outside service shows its key fields.
+    view |> form("#captcha-form", captcha: %{captcha_provider: "turnstile"}) |> render_change()
 
     html =
       view
-      |> form("#captcha-form", captcha: %{captcha_provider: "turnstile"})
+      |> form("#captcha-form", captcha: %{captcha_provider: "turnstile", captcha_site_key: ""})
       |> render_submit()
 
     assert html =~ "can&#39;t be blank"

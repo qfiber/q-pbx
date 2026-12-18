@@ -17,4 +17,10 @@
     deb: "/var/cache/qpbx/{{ qpbx_package_deb | basename }}"
     # qpbx rollback installs the previous release's older package.
     allow_downgrade: true
+  # A fresh server's unattended-upgrades holds the dpkg lock for minutes after boot; the apt
+  # module waits for its own lock only, not dpkg's on a .deb.
+  register: qpbx_package_install
+  until: qpbx_package_install is not failed or 'lock' not in (qpbx_package_install.stderr | default(''))
+  retries: 60
+  delay: 10
   notify: "{{ qpbx_package_notify }}"

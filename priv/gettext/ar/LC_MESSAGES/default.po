@@ -347,7 +347,7 @@ msgstr "اسم نطاق SIP"
 msgid "Save password"
 msgstr "حفظ كلمة المرور"
 
-#: lib/qpbx/web/live/platform/backup_setup.ex:191
+#: lib/qpbx/web/live/platform/backup_setup.ex:200
 #: lib/qpbx/web/live/platform/tenants_live.ex:165
 #, elixir-autogen, elixir-format
 msgid "Saving..."
@@ -1337,7 +1337,7 @@ msgid "Outside number"
 msgstr "الرقم الخارجي"
 
 #: lib/qpbx/web/live/platform/backup_setup.ex:118
-#: lib/qpbx/web/live/platform/backup_setup.ex:155
+#: lib/qpbx/web/live/platform/backup_setup.ex:164
 #: lib/qpbx/web/live/platform/email_settings_parts.ex:34
 #: lib/qpbx/web/live/platform/protection_live.ex:218
 #: lib/qpbx/web/live/platform/trunks_live.ex:193
@@ -4688,11 +4688,6 @@ msgstr "مفتاح الموقع (للخدمات الخارجية)"
 msgid "The human check on the login and account setup pages. Proof of work runs in the browser with no outside service."
 msgstr "فحص الإنسان في صفحتي تسجيل الدخول وإعداد الحساب. إثبات العمل يعمل في المتصفح دون خدمة خارجية."
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:47
-#, elixir-autogen, elixir-format
-msgid "The installation's (%{name})"
-msgstr "الخاص بالتثبيت (%{name})"
-
 #: lib/qpbx/web/live/platform/email_settings_parts.ex:19
 #, elixir-autogen, elixir-format
 msgid "The mail server every email goes through: alerts, voicemail, setup links. With a login, the connection must be encrypted (TLS)."
@@ -8016,7 +8011,7 @@ msgstr "يرسل كل مكالمة منتهية وكل فاكس لكل المؤ�
 msgid "Sent. Look for a line with message id test from qpbx."
 msgstr "أُرسل. ابحث عن سطر من qpbx بمعرّف الرسالة test."
 
-#: lib/qpbx/web/live/platform/backup_setup.ex:154
+#: lib/qpbx/web/live/platform/backup_setup.ex:163
 #: lib/qpbx/web/live/platform/health_live.ex:117
 #: lib/qpbx/web/live/platform/media_servers_parts.ex:24
 #: lib/qpbx/web/live/platform/settings_parts.ex:209
@@ -12950,12 +12945,12 @@ msgstr "حتى لا يؤدي فقدان هاتف أو كلمة مرور إلى �
 msgid "Access key"
 msgstr "مفتاح الوصول"
 
-#: lib/qpbx/web/live/platform/backup_setup.ex:156
+#: lib/qpbx/web/live/platform/backup_setup.ex:165
 #, elixir-autogen, elixir-format
 msgid "Account"
 msgstr "الحساب"
 
-#: lib/qpbx/web/live/platform/backup_setup.ex:159
+#: lib/qpbx/web/live/platform/backup_setup.ex:168
 #, elixir-autogen, elixir-format
 msgid "Add this server's key to the account's authorized keys there:"
 msgstr "أضف مفتاح هذا الخادم إلى المفاتيح المصرّح بها للحساب هناك:"
@@ -12990,7 +12985,7 @@ msgstr "نقطة الاتصال (اسم المضيف)"
 msgid "Host (AWS)"
 msgstr "المضيف (AWS)"
 
-#: lib/qpbx/web/live/platform/backup_setup.ex:187
+#: lib/qpbx/web/live/platform/backup_setup.ex:196
 #, elixir-autogen, elixir-format
 msgid "I have stored the password off this server"
 msgstr "حفظت كلمة المرور خارج هذا الخادم"
@@ -13000,7 +12995,7 @@ msgstr "حفظت كلمة المرور خارج هذا الخادم"
 msgid "Lock days (0: none)"
 msgstr "أيام القفل (0: بلا قفل)"
 
-#: lib/qpbx/web/live/platform/backup_setup.ex:147
+#: lib/qpbx/web/live/platform/backup_setup.ex:156
 #, elixir-autogen, elixir-format
 msgid "Lock days: set them only when the bucket locks objects for that long; nothing younger is then deleted."
 msgstr "أيام القفل: اضبطها فقط إذا كانت الحاوية تقفل الكائنات لهذه المدة؛ عندها لا يُحذف أي شيء أحدث منها."
@@ -13015,7 +13010,7 @@ msgstr "المسار (معظم المخازن)"
 msgid "Region"
 msgstr "المنطقة"
 
-#: lib/qpbx/web/live/platform/backup_setup.ex:171
+#: lib/qpbx/web/live/platform/backup_setup.ex:180
 #, elixir-autogen, elixir-format
 msgid "Restoring needs it, and this server may be gone by then: keep it in a password manager or a safe now. It is not shown again."
 msgstr "الاستعادة تحتاج إليها، وقد لا يكون هذا الخادم موجودًا حينها: احفظها الآن في مدير كلمات المرور أو في مكان آمن. لن تظهر مرة أخرى."
@@ -13045,7 +13040,7 @@ msgstr "جارٍ إعداد المستودعات وتشغيل النسخ الا�
 msgid "The SFTP server refused this server's key. Add the key below to the account's authorized keys, then try again."
 msgstr "رفض خادم SFTP مفتاح هذا الخادم. أضف المفتاح أدناه إلى المفاتيح المصرّح بها للحساب، ثم حاول مرة أخرى."
 
-#: lib/qpbx/web/live/platform/backup_setup.ex:169
+#: lib/qpbx/web/live/platform/backup_setup.ex:178
 #, elixir-autogen, elixir-format
 msgid "The backup password"
 msgstr "كلمة مرور النسخ الاحتياطية"
@@ -13055,7 +13050,7 @@ msgstr "كلمة مرور النسخ الاحتياطية"
 msgid "This server's backups are set up in its Ansible inventory."
 msgstr "النسخ الاحتياطية لهذا الخادم مضبوطة في ملف جرد Ansible الخاص به."
 
-#: lib/qpbx/web/live/platform/backup_setup.ex:192
+#: lib/qpbx/web/live/platform/backup_setup.ex:201
 #: lib/qpbx/web/live/platform/backups_live.ex:62
 #, elixir-autogen, elixir-format
 msgid "Turn backups on"
@@ -13065,3 +13060,13 @@ msgstr "تفعيل النسخ الاحتياطية"
 #, elixir-autogen, elixir-format
 msgid "Where to"
 msgstr "إلى أين"
+
+#: lib/qpbx/web/live/platform/backup_setup.ex:150
+#, elixir-autogen, elixir-format
+msgid "Certificate authority (PEM; only for a store with its own)"
+msgstr "جهة إصدار الشهادات (PEM؛ فقط لمخزن له جهة خاصة به)"
+
+#: lib/qpbx/web/live/platform/settings_parts.ex:47
+#, elixir-autogen, elixir-format
+msgid "As installed: %{name}"
+msgstr "كما في التثبيت: %{name}"

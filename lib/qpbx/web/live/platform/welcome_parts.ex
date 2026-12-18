@@ -61,19 +61,19 @@ defmodule QPBX.Web.Platform.WelcomeParts do
             {gettext("Read the license")}
           </a>
         </p>
-        <h3>{gettext("Provided as is")}</h3>
+        <h3 class="font-semibold pt-2">{gettext("Provided as is")}</h3>
         <p>
           {gettext(
             "The software is provided as is, without any warranty, to the extent the law allows. Its authors and contributors are not responsible for any loss or damage from using it or being unable to use it: lost or failed calls and faxes, emergency calls that do not connect, lost data or recordings, charges from carriers, fraud by others, or downtime."
           )}
         </p>
-        <h3>{gettext("Fair use")}</h3>
+        <h3 class="font-semibold pt-2">{gettext("Fair use")}</h3>
         <p>
           {gettext(
             "Do no harm with it. Do not use Q-PBX for fraud, unsolicited or abusive calls and faxes, caller ID spoofing to deceive, recording or listening to calls without the consent the law requires, or anything else unlawful."
           )}
         </p>
-        <h3>{gettext("Your responsibility")}</h3>
+        <h3 class="font-semibold pt-2">{gettext("Your responsibility")}</h3>
         <p>
           {gettext(
             "You run this server and are responsible for it: following the laws that apply to you and your customers (telecommunications, emergency calls, call recording, privacy and data protection), keeping it secure and up to date, and keeping backups. Emergency calls depend on your carriers, network and settings: test them, and tell your users where they may not work."

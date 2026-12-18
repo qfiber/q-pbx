@@ -44,7 +44,7 @@ defmodule QPBX.Web.Platform.SettingsParts do
             field={@captcha_form[:captcha_provider]}
             type="select"
             label={gettext("Check")}
-            prompt={gettext("The installation's (%{name})", name: provider_label(@captcha_default))}
+            prompt={gettext("As installed: %{name}", name: provider_label(@captcha_default))}
             options={Enum.map(PlatformSettings.captcha_providers(), &{provider_label(&1), &1})}
           />
         </div>
@@ -78,7 +78,7 @@ defmodule QPBX.Web.Platform.SettingsParts do
             )}
           </p>
         </details>
-        <div class="grid sm:grid-cols-2 gap-x-4">
+        <div :if={outside?(@captcha_form, @captcha_default)} class="grid sm:grid-cols-2 gap-x-4">
           <.input
             field={@captcha_form[:captcha_site_key]}
             label={gettext("Site key (outside services)")}

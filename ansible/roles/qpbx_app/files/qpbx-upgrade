@@ -93,7 +93,8 @@ publish() {
   local latest dir
   latest=$(latest_tag 2>/dev/null) || latest=""
   dir=$(json "$STATE/vars.json" 'd.get("qpbx_data_dir") or "/var/lib/qpbx"')/server-status
-  mkdir -p "$dir"
+  # The app reads it: under root's umask a plain mkdir would shut it out.
+  install -d -m 0750 -o root -g qpbx "$dir"
   python3 - "$WORK/state.json" "$dir/release.json.tmp" "$(current)" "$latest" <<'PY'
 import json, sys, time
 state, out, version, latest = sys.argv[1:]

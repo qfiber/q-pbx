@@ -143,11 +143,22 @@ defmodule QPBX.Web.Platform.BackupSetup do
             label={gettext("Lock days (0: none)")}
           />
         </div>
+
         <p :if={@form[:type].value != "sftp"} class="text-sm text-muted mb-4">
           {gettext(
             "Lock days: set them only when the bucket locks objects for that long; nothing younger is then deleted."
           )}
         </p>
+
+        <div :if={@form[:type].value != "sftp"}>
+          <.input
+            field={@form[:s3_ca_pem]}
+            type="textarea"
+            label={gettext("Certificate authority (PEM; only for a store with its own)")}
+            dir="ltr"
+            class="textarea w-full font-mono text-xs"
+          />
+        </div>
 
         <div :if={@form[:type].value == "sftp"}>
           <div class="grid sm:grid-cols-[2fr_1fr] gap-x-4">

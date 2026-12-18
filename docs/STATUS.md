@@ -2179,6 +2179,15 @@ Kamailio gets its real config.
     `POST /v1/backups/setup`. The backup role is now that command plus the tools: its templates
     are gone, the inventory's settings go through `qpbx-backup-config apply`. The installer also
     keeps only the current and previous releases in `/opt/qpbx-install` (as `qpbx upgrade` does).
+    Lab (`lab/done-when/welcome.mjs`, 18/18): the whole welcome page in Chrome on a repaired
+    template clone, backups to SFTP from the page. Found and fixed on the way: the page showed
+    the form again while the server was still applying (the request now stays until the result
+    is written, and `setup.json` comes after the first backups); a failing restic crashed the
+    command before it wrote a result; the S3 form had no field for a store's own certificate
+    authority; package installs failed while a fresh server's unattended-upgrades held the dpkg
+    lock (now retried); the Updates step said "not set up by the installer" on every installed
+    server, production included (`qpbx-upgrade publish` made its folder root-only); the site key
+    fields showed with the built-in check; the terms' headings were unstyled.
   - Master key in a key service (#90): AWS KMS, Google Cloud KMS, Azure Key Vault, Vault or
     OpenBao (Transit, AppRole), from the installer or the inventory; the wrap checks an unwrap.
     Tested against stand-ins of each API and a real OpenBao (TLS with its own CA, AppRole; a

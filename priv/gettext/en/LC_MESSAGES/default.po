@@ -347,7 +347,7 @@ msgstr ""
 msgid "Save password"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backup_setup.ex:191
+#: lib/qpbx/web/live/platform/backup_setup.ex:200
 #: lib/qpbx/web/live/platform/tenants_live.ex:165
 #, elixir-autogen, elixir-format
 msgid "Saving..."
@@ -1337,7 +1337,7 @@ msgid "Outside number"
 msgstr ""
 
 #: lib/qpbx/web/live/platform/backup_setup.ex:118
-#: lib/qpbx/web/live/platform/backup_setup.ex:155
+#: lib/qpbx/web/live/platform/backup_setup.ex:164
 #: lib/qpbx/web/live/platform/email_settings_parts.ex:34
 #: lib/qpbx/web/live/platform/protection_live.ex:218
 #: lib/qpbx/web/live/platform/trunks_live.ex:193
@@ -4668,11 +4668,6 @@ msgstr ""
 msgid "The human check on the login and account setup pages. Proof of work runs in the browser with no outside service."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:47
-#, elixir-autogen, elixir-format
-msgid "The installation's (%{name})"
-msgstr ""
-
 #: lib/qpbx/web/live/platform/email_settings_parts.ex:19
 #, elixir-autogen, elixir-format
 msgid "The mail server every email goes through: alerts, voicemail, setup links. With a login, the connection must be encrypted (TLS)."
@@ -7976,7 +7971,7 @@ msgstr ""
 msgid "Sent. Look for a line with message id test from qpbx."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backup_setup.ex:154
+#: lib/qpbx/web/live/platform/backup_setup.ex:163
 #: lib/qpbx/web/live/platform/health_live.ex:117
 #: lib/qpbx/web/live/platform/media_servers_parts.ex:24
 #: lib/qpbx/web/live/platform/settings_parts.ex:209
@@ -12898,12 +12893,12 @@ msgstr ""
 msgid "Access key"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backup_setup.ex:156
+#: lib/qpbx/web/live/platform/backup_setup.ex:165
 #, elixir-autogen, elixir-format
 msgid "Account"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backup_setup.ex:159
+#: lib/qpbx/web/live/platform/backup_setup.ex:168
 #, elixir-autogen, elixir-format
 msgid "Add this server's key to the account's authorized keys there:"
 msgstr ""
@@ -12938,7 +12933,7 @@ msgstr ""
 msgid "Host (AWS)"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backup_setup.ex:187
+#: lib/qpbx/web/live/platform/backup_setup.ex:196
 #, elixir-autogen, elixir-format
 msgid "I have stored the password off this server"
 msgstr ""
@@ -12948,7 +12943,7 @@ msgstr ""
 msgid "Lock days (0: none)"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backup_setup.ex:147
+#: lib/qpbx/web/live/platform/backup_setup.ex:156
 #, elixir-autogen, elixir-format
 msgid "Lock days: set them only when the bucket locks objects for that long; nothing younger is then deleted."
 msgstr ""
@@ -12963,7 +12958,7 @@ msgstr ""
 msgid "Region"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backup_setup.ex:171
+#: lib/qpbx/web/live/platform/backup_setup.ex:180
 #, elixir-autogen, elixir-format
 msgid "Restoring needs it, and this server may be gone by then: keep it in a password manager or a safe now. It is not shown again."
 msgstr ""
@@ -12993,7 +12988,7 @@ msgstr ""
 msgid "The SFTP server refused this server's key. Add the key below to the account's authorized keys, then try again."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backup_setup.ex:169
+#: lib/qpbx/web/live/platform/backup_setup.ex:178
 #, elixir-autogen, elixir-format
 msgid "The backup password"
 msgstr ""
@@ -13003,7 +12998,7 @@ msgstr ""
 msgid "This server's backups are set up in its Ansible inventory."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backup_setup.ex:192
+#: lib/qpbx/web/live/platform/backup_setup.ex:201
 #: lib/qpbx/web/live/platform/backups_live.ex:62
 #, elixir-autogen, elixir-format
 msgid "Turn backups on"
@@ -13012,4 +13007,14 @@ msgstr ""
 #: lib/qpbx/web/live/platform/backup_setup.ex:112
 #, elixir-autogen, elixir-format
 msgid "Where to"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/backup_setup.ex:150
+#, elixir-autogen, elixir-format
+msgid "Certificate authority (PEM; only for a store with its own)"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/settings_parts.ex:47
+#, elixir-autogen, elixir-format
+msgid "As installed: %{name}"
 msgstr ""

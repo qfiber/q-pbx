@@ -47,9 +47,12 @@ RULES = {
 }
 
 
+class Refused(Exception):
+    pass
+
+
 def fail(message):
-    print("qpbx-backup-config: " + message, file=sys.stderr)
-    sys.exit(1)
+    raise Refused(message)
 
 
 def get(s, path):
@@ -258,14 +261,15 @@ def apply(s):
         archiving(s)
     run("runuser", "-u", "postgres", "--", "pgbackrest", "--stanza=qpbx", "stanza-create")
     env = dict(os.environ, **dict(line.split("=", 1) for line in restic_env(s).splitlines() if "=" in line))
-    if subprocess.run(["restic", "cat", "config"], env=env, capture_output=True).returncode != 0:
-        subprocess.run(["restic", "init"], env=env, check=True, capture_output=True)
+    if subprocess.run(["restic", "cat", "config"], env=env, capture_output=True, text=True).returncode != 0:
+        subprocess.run(["restic", "init"], env=env, check=True, capture_output=True, text=True)
     units(s)
     status = s["data_dir"] + "/backup-status"
-    put(status + "/setup.json", status_setup(s), 0o640, "qpbx")
     for kind in ("db", "files"):
         if not os.path.exists(f"{status}/{kind}.json"):
             run("/usr/local/sbin/qpbx-backup", kind, check=False)
+    # Last: the portal counts backups as on once this is there.
+    put(status + "/setup.json", status_setup(s), 0o640, "qpbx")
 
 
 def load(path):
@@ -276,48 +280,51 @@ def load(path):
 
 
 def portal():
-    """The portal's settings: checked, kept with the installer's answers, applied."""
+    """The portal's settings applied; the result for the portal. The request stays until the
+    result is written, so the portal never sees neither (it would read that as off)."""
     setup_dir = sys.argv[2]
-    result = setup_dir + "/result.json"
-
-    def done(ok, detail):
-        put(result, json.dumps({"ok": ok, "at": int(time.time()), "detail": detail[-300:]}) + "\n", 0o640, "qpbx")
-        sys.exit(0 if ok else 1)
-
-    for leftover in ("request", "result.json"):
-        try:
-            os.remove(f"{setup_dir}/{leftover}")
-        except FileNotFoundError:
-            pass
     try:
-        out = run("/usr/local/sbin/qpbx", "eval", "QPBX.Release.backup_settings()").stdout.strip().splitlines()[-1]
-        v = json.load(open(STATE + "/vars.json"))
-        if v.get("qpbx_backup_enabled"):
-            done(False, "backups are on already; change them on the server")
-        if v.get("qpbx_data_cluster"):
-            done(False, "a cell's backups are set in its Ansible inventory")
-        portal_s = json.loads(out)
-        s = check({**portal_s, "name": v.get("qpbx_backup_name") or v["qpbx_domain"],
-                   "keep": {"full": 4, "daily": 7, "weekly": 4, "monthly": 6},
-                   "db_time": "*-*-* 01:30:00", "files_time": "*-*-* 02:30:00",
-                   "data_dir": v.get("qpbx_data_dir") or "/var/lib/qpbx",
-                   "pg_version": str(v.get("qpbx_pg_version") or 17), "archive": True})
-        if s["type"] == "sftp":
-            x = s["sftp"]
-            sftp_target(x)
-            probe = subprocess.run(["sftp", "-q", "-b", "-", "qpbx-backup-target"], input="ls\n",
-                                   capture_output=True, text=True, timeout=30)
-            if probe.returncode != 0:
-                done(False, "not_authorized")
-        apply(s)
-        keep_in_installer(s, v)
-        done(True, "on")
+        os.remove(setup_dir + "/result.json")
+    except FileNotFoundError:
+        pass
+    try:
+        ok, detail = True, portal_apply()
     except subprocess.CalledProcessError as e:
-        done(False, (e.stderr or e.stdout or str(e)).strip())
-    except SystemExit:
-        raise
-    except Exception as e:  # noqa: BLE001 - the portal shows why
-        done(False, str(e))
+        ok, detail = False, (e.stderr or e.stdout or str(e))
+    except Exception as e:  # noqa: BLE001 - the portal shows why (Refused included)
+        ok, detail = False, str(e)
+    detail = (detail.decode(errors="replace") if isinstance(detail, bytes) else str(detail)).strip()
+    put(setup_dir + "/result.json", json.dumps({"ok": ok, "at": int(time.time()), "detail": detail[-300:]}) + "\n",
+        0o640, "qpbx")
+    try:
+        os.remove(setup_dir + "/request")
+    except FileNotFoundError:
+        pass
+    sys.exit(0 if ok else 1)
+
+
+def portal_apply():
+    """Checked, kept with the installer's answers, applied."""
+    out = run("/usr/local/sbin/qpbx", "eval", "QPBX.Release.backup_settings()").stdout.strip().splitlines()[-1]
+    v = json.load(open(STATE + "/vars.json"))
+    if v.get("qpbx_backup_enabled"):
+        fail("backups are on already; change them on the server")
+    if v.get("qpbx_data_cluster"):
+        fail("a cell's backups are set in its Ansible inventory")
+    s = check({**json.loads(out), "name": v.get("qpbx_backup_name") or v["qpbx_domain"],
+               "keep": {"full": 4, "daily": 7, "weekly": 4, "monthly": 6},
+               "db_time": "*-*-* 01:30:00", "files_time": "*-*-* 02:30:00",
+               "data_dir": v.get("qpbx_data_dir") or "/var/lib/qpbx",
+               "pg_version": str(v.get("qpbx_pg_version") or 17), "archive": True})
+    if s["type"] == "sftp":
+        sftp_target(s["sftp"])
+        probe = subprocess.run(["sftp", "-q", "-b", "-", "qpbx-backup-target"], input="ls\n",
+                               capture_output=True, text=True, timeout=30)
+        if probe.returncode != 0:
+            fail("not_authorized")
+    apply(s)
+    keep_in_installer(s, v)
+    return "on"
 
 
 def keep_in_installer(s, v):
@@ -354,7 +361,7 @@ def keep_in_installer(s, v):
     put(STATE + "/vars.json", json.dumps(v))
 
 
-if __name__ == "__main__":
+def main():
     if os.geteuid() != 0:
         fail("run as root")
     match sys.argv[1:2]:
@@ -367,3 +374,11 @@ if __name__ == "__main__":
         case _:
             print(__doc__, file=sys.stderr)
             sys.exit(2)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Refused as e:
+        print(f"qpbx-backup-config: {e}", file=sys.stderr)
+        sys.exit(1)

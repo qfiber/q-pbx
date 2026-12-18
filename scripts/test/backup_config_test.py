@@ -1,6 +1,11 @@
 """Tests for ansible/roles/backup/files/qpbx-backup-config: the checks and the files it writes."""
 import copy
 import importlib.machinery
+import json
+import os
+import subprocess
+import tempfile
+from unittest import mock
 import importlib.util
 import pathlib
 import sys
@@ -36,7 +41,7 @@ def changed(**parts):
 
 class Check(unittest.TestCase):
     def refused(self, s):
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(bc.Refused):
             bc.check(s)
 
     def test_valid_s3_and_sftp(self):
@@ -65,6 +70,36 @@ class Archiving(unittest.TestCase):
                "archive_command = 'pgbackrest --stanza=qpbx archive-push %p'\nwal_level = replica\n")
         self.assertEqual(bc.settings_lines(old), bc.settings_lines(new))
         self.assertNotEqual(bc.settings_lines(old), bc.settings_lines(""))
+
+
+class Portal(unittest.TestCase):
+    """Every outcome writes a result for the portal and clears the request."""
+
+    def outcome(self, apply):
+        d = tempfile.mkdtemp()
+        open(d + "/request", "w").close()
+        written = {}
+        with mock.patch.object(bc, "portal_apply", apply), \
+                mock.patch.object(bc, "put", lambda path, text, *_: written.update({path: text})), \
+                mock.patch.object(sys, "argv", ["qpbx-backup-config", "portal", d]):
+            with self.assertRaises(SystemExit):
+                bc.portal()
+        return json.loads(written[d + "/result.json"]), os.path.exists(d + "/request")
+
+    def test_refused(self):
+        def refuse():
+            bc.fail("not_authorized")
+        self.assertEqual(self.outcome(refuse)[0]["detail"], "not_authorized")
+        self.assertFalse(self.outcome(refuse)[1])
+
+    def test_a_tool_failing_with_bytes(self):
+        def broken():
+            raise subprocess.CalledProcessError(1, ["restic", "init"], stderr=b"config file already exists\n")
+        result, request = self.outcome(broken)
+        self.assertEqual((result["ok"], result["detail"], request), (False, "config file already exists", False))
+
+    def test_on(self):
+        self.assertEqual(self.outcome(lambda: "on")[0]["ok"], True)
 
 
 class Files(unittest.TestCase):
