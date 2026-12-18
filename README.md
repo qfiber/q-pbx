@@ -84,12 +84,13 @@ and rolls itself back if a health check fails.
 - Call queues: position and expected wait announced, callers called back in their
   turn, agents who log in, log out and pause, a live page per queue, reports by queue and agent
 - Conference rooms with PINs, controlled and recorded live from the portal; paging and intercom
-- Voice prompts in English and Arabic
+- Voice prompts in English, Arabic and Hebrew
 - Desk phones set themselves up from the server: the account over TLS, busy-lamp keys with
   labels, voicemail, the company phonebook and the time zone; "Provision now" sends a change at
-  once. Grandstream GRP26xx phones and HT801/HT802 adapters, and (built from the makers' guides,
-  not yet tested on real phones) Yealink phones and DECT bases, Fanvil, Poly VVX and Edge E,
-  Cisco multiplatform and Snom phones and DECT bases; Unify OpenStage waits for a real phone
+  once. Grandstream GRP26xx phones, HT801/HT802 adapters and the Alcatel SP2503G, and (built
+  from the makers' guides, not yet tested on real phones) Yealink phones and DECT bases, Fanvil,
+  Poly VVX and Edge E, Cisco multiplatform, Snom phones and DECT bases, and Unify OpenStage and
+  OpenScape
 - Dial rules (who may call what) and incoming rules (who may call in)
 
 **Fax**
@@ -103,8 +104,8 @@ and rolls itself back if a health check fails.
   can both have extension 101
 - Plans with limits on calls, minutes and destinations; fraud bursts get blocked, emergency
   calls go through
-- Kamailio bans brute force and scanners, FreeSWITCH listens on localhost only
-- 2FA for admins (an authenticator app, or passkeys and security keys), encrypted secrets (master key optionally in AWS KMS), default-deny firewall
+- Kamailio bans brute force and scanners; FreeSWITCH never faces the internet
+- 2FA for admins (an authenticator app, or passkeys and security keys), encrypted secrets (master key optionally in AWS KMS, Google Cloud KMS, Azure Key Vault, or Vault or OpenBao), default-deny firewall
 - Post-quantum key exchange (hybrid ML-KEM) first on the portal, SIP over TLS and SSH; phones
   without it fall back to the classic one
 
@@ -115,6 +116,10 @@ and rolls itself back if a health check fails.
 - An MCP server for AI agents (Claude Code, Claude Desktop, Cursor): they find calls, explain why
   one failed and why a phone does not register; with a key that may write they change routing,
   while changes to who may call where wait for an admin's approval
+- Reach: calls your software asks for through the API, answered by the company's own menu,
+  within calling hours, with their results as webhooks
+- AI voice agents as a destination: a number or menu key sent to an outside agent over SIP
+  (TLS and SRTP), with a fallback when it does not answer
 - Push wake-up for the Meow mobile apps, compatible with the FreePBX module, or over UnifiedPush
 
 **Running it**
@@ -130,10 +135,9 @@ and rolls itself back if a health check fails.
 
 ## Coming after 1.0
 
-More phones checked on real hardware, automated calls from an API
-request with spoken messages, a flow builder and CRM links, one system across several servers
-and locations with failover, resellers with white-label branding, billing, single sign-on, and
-AI voice agents.
+More phones checked on real hardware, a flow builder and CRM links, many cells under one
+portal with organizations moving between them, setting up a cell from the installer, resellers
+with white-label branding, billing, and single sign-on.
 [`docs/STATUS.md`](docs/STATUS.md) tracks the plan task by task.
 
 ## License
