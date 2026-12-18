@@ -5,10 +5,13 @@ defmodule QPBX.Web.ProvisioningController do
   password comes as HTTP Basic (over HTTPS); without one, or a wrong one, once its first-fetch
   window is closed: 401 with a challenge, so the phone asks again with it. At most #{30} fetches a
   minute from one address and #{6} for one MAC (429). Any other file name: 404. The company
-  phonebook (`phonebook/2`) the same way, always with the password.
+  phonebook (`phonebook/2`) the same way, always with the password. `POST
+  /DeploymentService/LoginService`: a Unify phone's WPI messages (`workpoint/2`).
   """
   use QPBX.Web, :controller
+  alias QPBX.Provisioning
   alias QPBX.Web.Api.RateLimit
+  alias QPBX.Web.Endpoint
 
   @per_ip 30
   @per_mac 6
@@ -24,7 +27,7 @@ defmodule QPBX.Web.ProvisioningController do
           reply(
             conn,
             :grandstream,
-            QPBX.Provisioning.phonebook(%{mac: mac, file: file, password: basic_password(conn)})
+            Provisioning.phonebook(%{mac: mac, file: file, password: basic_password(conn)})
           )
         end),
       else: send_resp(conn, 404, "")
@@ -33,7 +36,7 @@ defmodule QPBX.Web.ProvisioningController do
   def show(conn, %{"file" => file}) do
     user_agent = conn |> get_req_header("user-agent") |> List.first()
 
-    case QPBX.Provisioning.file(file, user_agent) do
+    case Provisioning.file(file, user_agent) do
       {:ok, format, mac} ->
         limited(conn, mac, fn mac, ip ->
           req = %{
@@ -43,16 +46,51 @@ defmodule QPBX.Web.ProvisioningController do
             password: basic_password(conn),
             ip: ip,
             user_agent: user_agent,
-            base_url: QPBX.Web.Endpoint.url()
+            base_url: Endpoint.url()
           }
 
-          reply(conn, format, QPBX.Provisioning.fetch(req))
+          reply(conn, format, Provisioning.fetch(req))
         end)
 
       :error ->
         send_resp(conn, 404, "")
     end
   end
+
+  @doc """
+  A Unify phone's WPI message (#67, `QPBX.Provisioning.workpoint/3`): the answer as XML; 400 for
+  anything else, 413 past the largest message, and the same rate limits (per MAC once its items
+  name one).
+  """
+  def workpoint(conn, _params) do
+    ip = conn.remote_ip |> :inet.ntoa() |> to_string()
+
+    with {:ok, _} <- RateLimit.hit({:prov_ip, ip}, @per_ip),
+         {:ok, body, conn} <- read_body(conn, length: Provisioning.workpoint_max_bytes()),
+         {:ok, msg, mac} <- Provisioning.workpoint_message(body),
+         {:ok, _} <- if(mac, do: RateLimit.hit({:prov_mac, mac}, @per_mac), else: {:ok, 0}) do
+      xml(conn, Provisioning.workpoint(msg, ip, Endpoint.url()))
+    else
+      {:error, retry_after} when is_integer(retry_after) ->
+        conn |> put_resp_header("retry-after", "#{retry_after}") |> send_resp(429, "")
+
+      {:more, _, conn} ->
+        send_resp(conn, 413, "")
+
+      _ ->
+        send_resp(conn, 400, "")
+    end
+  end
+
+  # sobelow_skip ["XSS.SendResp"]
+  # Built from the database with every value escaped (`QPBX.Provisioning.Unify`); only the
+  # phone's nonce comes back, and it is checked to be letters and digits.
+  defp xml(conn, body),
+    do:
+      conn
+      |> put_resp_content_type("text/xml")
+      |> put_resp_header("cache-control", "no-store")
+      |> send_resp(200, body)
 
   # The rate limits per address and per MAC, then `fun` with the MAC (lower case) and address.
   defp limited(conn, mac, fun) do
@@ -83,7 +121,7 @@ defmodule QPBX.Web.ProvisioningController do
   # sobelow_skip ["XSS.ContentType"]
   # A fixed value per brand module (`QPBX.Provisioning.Brand`), never from the request.
   defp content_type(conn, format),
-    do: put_resp_content_type(conn, QPBX.Provisioning.content_type(format))
+    do: put_resp_content_type(conn, Provisioning.content_type(format))
 
   defp reply(conn, {:error, :unauthorized}),
     do:

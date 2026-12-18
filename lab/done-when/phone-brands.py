@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""#82 to #86 lab check: Yealink, Fanvil, Poly, Cisco MPP and Snom provisioning through nginx.
+"""#82 to #86 and #67 lab check: Yealink, Fanvil, Poly, Cisco MPP, Snom and Unify provisioning through nginx.
 
 A throwaway tenant: extension 101 with a Yealink T46U (MAC, keys: a busy lamp on 102), a W70B
 DECT base with two handsets (101 and 102), 102 with a Fanvil X4U (keys: a busy lamp on 101), and 103 with a Poly VVX 450 (keys: a busy lamp
-on 101 at 2) and a Cisco 8851 on multiplatform firmware (keys: a busy lamp on 102 at 4), and a Snom D717 on
-103 (keys: a busy lamp on 101 at 2). Each file asked for as a Yealink asks (its User-Agent):
+on 101 at 2) and a Cisco 8851 on multiplatform firmware (keys: a busy lamp on 102 at 4), a Snom D717 on
+103 (keys: a busy lamp on 101 at 2), and an OpenStage 60 on 102 (keys: a busy lamp on 103 at 2). Each file asked for as a Yealink asks (its User-Agent):
 the account over TLS with SRTP, the keys, fetching and the phonebook with the phone's password;
 the base's accounts per handset. The same file name without a Yealink User-Agent is Alcatel's.
 The phonebook in Yealink's format with the phone's password only. The Fanvil's file in Fanvil's text format (account over TLS with SRTP, keys, fetching). The
 Poly's three: the master naming its settings file, the settings, the directory. The Cisco's
 flat profile and its XML directory. The Snom's XML settings and its tbook directory. The
+OpenStage's WPI exchange (all items asked for, its settings with the password once, the end). The
 accounts and passwords from the files register over SIP.
 
 usage: phone-brands.py <vm-ip>
@@ -30,6 +31,7 @@ SUFFIX = f"{int(time.time()) % 0xFFFF:04x}"
 DESK, BASE, FANVIL, POLY = "805ec001" + SUFFIX, "805ec002" + SUFFIX, "0c383e01" + SUFFIX, "0004f201" + SUFFIX
 CISCO = "00562b01" + SUFFIX
 SNOM = "00041301" + SUFFIX
+UNIFY = "0001e301" + SUFFIX
 UA = "Yealink SIP-T46U 108.86.0.20"
 
 CLEANUP = '''
@@ -57,6 +59,8 @@ s = Core.scope_for(u)
 {{:ok, _}} = Core.save_device_keys(s, cs.id, [%{{position: 4, extension: "102", label: "Office"}}], a)
 {{:ok, sn, _}} = Core.add_device(s, e3, %{{label: "s", kind: "desk_phone", mac: "{SNOM}", model: "Snom D717"}}, a)
 {{:ok, _}} = Core.save_device_keys(s, sn.id, [%{{position: 2, extension: "101", label: "Reception"}}], a)
+{{:ok, os, _}} = Core.add_device(s, e2, %{{label: "u", kind: "desk_phone", mac: "{UNIFY}", model: "OpenStage 60"}}, a)
+{{:ok, _}} = Core.save_device_keys(s, os.id, [%{{position: 2, extension: "103", label: "Hall"}}], a)
 {{:ok, _}} = Core.create_contact(s, %{{name: "Dana Levi", numbers: ["+972501234567"]}}, a)
 dev = &QPBX.Repo.get!(QPBX.Core.Device, &1.id)
 IO.puts("JSON" <> Jason.encode!(%{{domain: t.sip_domain, desk: dev.(desk).prov_secret, base: dev.(h1).prov_secret, fanvil: dev.(fv).prov_secret, poly: dev.(py).prov_secret, cisco: dev.(cs).prov_secret, snom: dev.(sn).prov_secret, portal: QPBX.Web.Endpoint.url()}}))
@@ -186,6 +190,40 @@ code, body = get(f"/prov/pb/{SNOM}/snom.xml", user=S["snom"])
 check("its directory in Snom's tbook", code == "200" and '<number no="0501234567" type="business" outgoing_id="0"/>' in body,
       body[:200])
 
+
+
+def wpi(reason, attrs="", items=()):
+    item_xml = "".join(f'<Item name="{k}">{v}</Item>' for k, v in items)
+    body = ('<?xml version="1.0" encoding="utf-8"?><WorkpointMessage xmlns="http://www.siemens.com/DLS">'
+            f'<Message nonce="0123456789ABCDEF0123456789ABCDEF" maxItems="-1"><ReasonForContact{attrs}>{reason}'
+            f'</ReasonForContact><ItemList>{item_xml}</ItemList></Message></WorkpointMessage>')
+    out = lab.run(SSH, f"curl -sk --resolve {host}:443:127.0.0.1 -H 'Content-Type: text/xml' --data-binary @- "
+                       f"-w '\n%{{http_code}}' https://{host}/DeploymentService/LoginService", input=body).stdout
+    xml, _, code = out.rpartition("\n")
+    act = re.search(r"<Action>(\w+)</Action>", xml)
+    return code.strip(), act and act.group(1), {(k + "/" + i if i else k): v for k, i, v in
+                                                re.findall(r'<Item name="([^"]+)"(?: index="(\d+)")?>([^<]*)</Item>', xml)}
+
+
+me = [("mac-addr", ":".join(UNIFY[i:i + 2] for i in range(0, 12, 2))), ("device-type", "OpenStage 60"),
+      ("software-version", "V3 R5.21.0")]
+code, act, _ = wpi("start-up", items=me[:2])
+check("an OpenStage's start-up: all its items asked for", code == "200" and act == "ReadAllItems", (code, act))
+code, act, u = wpi("reply-to", ' action="ReadAllItems" status="accepted"', me)
+check("its items: its settings, the account over TLS with the password",
+      act == "WriteItems" and u.get("sip-user-id") == "102-u" and u.get("reg-addr") == S["domain"]
+      and u.get("reg-port") == "5061" and u.get("sip-transport-user") == "2" and bool(u.get("sip-pwd")),
+      {k: v for k, v in u.items() if "pwd" not in k and "/" not in k})
+check("keys: a busy lamp on 103 at 2, the OpenStage 60's eight",
+      u.get("function-key-def/2") == "59" and u.get("stimulus-led-control-uri/2") == "103"
+      and u.get("key-label/2") == "Hall" and "function-key-def/8" in u and "function-key-def/9" not in u,
+      {k: v for k, v in u.items() if "/" in k})
+code, act, _ = wpi("reply-to", ' action="WriteItems" status="accepted"')
+check("its confirmation: the end", act == "CleanUp", act)
+code, act, again = wpi("reply-to", ' action="ReadAllItems" status="accepted"', me)
+check("a later exchange: everything but the password", act == "WriteItems" and "sip-pwd" not in again
+      and again.get("sip-user-id") == "102-u", sorted(again)[:5])
+
 do, ua = lab.sipua(SSH)
 try:
     r = do(cmd="phone", name="yl101", ip="127.0.0.97", user=c["account.1.user_name"], domain=S["domain"],
@@ -206,6 +244,9 @@ try:
     r = do(cmd="phone", name="sn103", ip="127.0.0.102", user=n["user_name.1"], domain=S["domain"],
            password=n["user_pass.1"], mode="answer")
     check("…and the Snom's", r["status"] == "200", r["status"])
+    r = do(cmd="phone", name="os102", ip="127.0.0.103", user=u["sip-user-id"], domain=S["domain"],
+           password=u["sip-pwd"], mode="answer")
+    check("…and the OpenStage's", r["status"] == "200", r["status"])
 finally:
     ua.stdin.close()
     ua.terminate()

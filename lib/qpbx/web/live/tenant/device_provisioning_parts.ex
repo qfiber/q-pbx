@@ -67,7 +67,9 @@ defmodule QPBX.Web.Tenant.DeviceProvisioningParts do
     ~H"""
     <details class="rounded-box border border-base-300 p-4 text-sm" id="provisioning-guide">
       <summary class="cursor-pointer font-medium">
-        {gettext("Phones that set themselves up (Grandstream, Yealink, Fanvil, Poly, Cisco, Snom)")}
+        {gettext(
+          "Phones that set themselves up (Grandstream, Yealink, Fanvil, Poly, Cisco, Snom, Unify)"
+        )}
       </summary>
       <ol class="mt-3 list-decimal space-y-2 ps-5">
         <li>{gettext("Add the phone as a device with its MAC (on the sticker under the phone).")}</li>
@@ -119,6 +121,12 @@ defmodule QPBX.Web.Tenant.DeviceProvisioningParts do
             "A Snom: on its web page, Advanced → Update, Setting URL set to this address, or assign its MAC to it in Snom's SRAPS:"
           )}
           <code class="font-mono" dir="ltr">https://{@prov_url}/</code>
+        </li>
+        <li>
+          {gettext(
+            "A Unify OpenStage or OpenScape: in its Admin menu, Network → Update service (DLS), this DLS address with port 443:"
+          )}
+          <code class="font-mono" dir="ltr">{String.replace_suffix(@prov_url, "/prov", "")}</code>
         </li>
         <li>
           {gettext("Or without touching the phone: set DHCP option 66 on the office router to")}

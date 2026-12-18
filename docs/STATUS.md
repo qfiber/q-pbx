@@ -2109,6 +2109,15 @@ Kamailio gets its real config.
   Settings from Snom's documentation and other PBXs' templates; not checked on a phone. Lab:
   `phone-brands.py` 32/32.
 
+- Unify provisioning (#67, 2026-12-18; open until checked on a phone): OpenStage and OpenScape
+  Desk Phone IP phones on SIP firmware get their settings through Unify's WPI exchange at
+  `/DeploymentService/LoginService` (their DLS address, port 443): their items asked for, then
+  the account over TLS, voicemail, busy-lamp keys up to each model's count and the time zone,
+  then the end. The phones send no password, so the SIP password goes once, in the first-fetch
+  window, which that closes. Item names from Gemeinschaft 5 and Pentagrid's published messages
+  (Unify's guide was not to be had). Unknown: TLS support of the phones' firmware, SRTP's item,
+  TLS's transport value, the summer time items. Lab: `phone-brands.py` 38/38.
+
 ## Next
 
 Open work is tracked on GitHub: issues, milestones and the project board

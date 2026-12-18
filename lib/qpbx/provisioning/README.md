@@ -3,7 +3,8 @@
 **Purpose:** phones fetch their configuration over HTTPS, built from the database on each
 request (no files on disk). Grandstream phones and adapters, Yealink phones and DECT bases, Fanvil
 phones, Poly VVX and Edge E phones, Cisco phones on multiplatform firmware, Snom D series phones and M
-series DECT bases, and the Alcatel SP2503G. The setup guide is `docs/PHONES.md`.
+series DECT bases, Unify OpenStage and OpenScape Desk Phone IP phones (their WPI exchange,
+not a file), and the Alcatel SP2503G. The setup guide is `docs/PHONES.md`.
 
 **How a phone gets its config:** the phone asks `https://<portal>/prov/cfg<mac>.xml` (Grandstream)
 or `https://<portal>/prov/<mac>.cfg` (Alcatel, Yealink, Fanvil and Poly, told apart by the
@@ -31,6 +32,8 @@ the new SIP password. Zero touch: DHCP option 66 on the office router set to
   existed) or `{:error, :unauthorized}`.
 - `fetches(scope, device_id, limit \\ 20)`: a device's latest fetches, its organization only;
   `last_fetches(scope, device_ids)`: the latest of each (the extension page's status column).
+- `workpoint_message(body)`: a Unify phone's WPI message, `{:ok, message, mac | nil}` or
+  `:error`; `workpoint_max_bytes/0`; `workpoint(message, ip, base_url)`: the XML answer (#67).
 - `provision_now(scope, device_id)`: tells a provisioned, registered phone to fetch its settings
   now (`QPBX.Edge.check_sync/3`, which answers the phone's challenge with its SIP password); `:ok` or `{:error, :no_mac | :not_registered | :not_found |
   {:refused, codes}}`. The portal's "Provision now" and `POST /v1/devices/{id}/provision` (202;
@@ -213,5 +216,28 @@ phonebook, only a cell's first edge. Names from Snom's settings wiki, its M900/M
 provisioning guide and the Snom templates of Wazo, Tancredi and FusionPBX; not checked on a
 phone. Unknown: the HTTP login a desk phone sends for its settings, whether the phones trust the
 portal's certificate authority.
+
+A Unify OpenStage or OpenScape Desk Phone IP on SIP firmware (`Unify`, #67) fetches no file: it
+posts WPI messages (`<WorkpointMessage>`, items as `<Item name index>`) to
+`https://<portal>/DeploymentService/LoginService` (its DLS address with port 443, or DHCP option
+43 sub-option 3 `sdlp://<portal>:443`), `ProvisioningController.workpoint/2`. Stateless, as in
+Gemeinschaft 5: a message asking for something gets `ReadAllItems`; the phone's items (`reply-to`
+ReadAllItems, with `mac-addr` and `device-type`) get `WriteItems` with its settings, or
+`CleanUp` for a MAC that is no device here; anything else `CleanUp`; each answer
+(`<DlsMessage>`) repeats the nonce. The phone sends no password and takes any certificate, so
+its SIP password goes only once, in the device's first-fetch window, which that closes (logged
+`first_fetch`); later exchanges write the rest (`ok`); a new device password opens it again.
+Read without an XML parser: a handful of known elements by pattern, at most 512 KB, any `<!`
+(document type, entities) refused. The items: `e164` and `sip-user-id` the login, `sip-pwd`,
+`sip-name`, `display-id-unicode`, `reg-addr`/`registrar-addr` the domain and 5061,
+`sgnl-gateway-addr-user` the outbound proxy (a cell's first edge), `sip-transport-user` 2,
+`reg-ttl` 120, `realm`, `voice-mail-e164`, `blf-code` the pickup code; keys by index from 1,
+`function-key-def` 59 with `stimulus-led-control-uri` and `key-label` for a busy lamp, 0 for an
+empty key, a line key left alone, as many as the model has (`Unify.key_count/1`: OpenStage 40 6,
+60 8, 80 9, 20 none, the rest 16; the model from the phone's `device-type`); `sntp-tz-offset`
+and the summer time items as they are at the exchange. Item names from Gemeinschaft 5 (run
+against real phones) and Pentagrid's published messages; Unify's developer guide could not be
+had. Unknown until a phone is here: TLS's value in `sip-transport-user`, SRTP's item, whether the
+phones connect with the TLS nginx accepts, split messages (`fragment`), the time items.
 
 **Events:** none yet.

@@ -167,6 +167,32 @@ need a newer firmware), and which login a desk phone sends when it fetches its s
 settings come from Snom's documentation and other open-source PBXs' templates and have not been
 checked on a real Snom.
 
+## Unify (Siemens) OpenStage and OpenScape Desk Phone IP
+
+OpenStage 15, 40, 60 and 80 and OpenScape Desk Phone IP 35G and 55G (and CP phones), on SIP
+firmware (not HFA). These phones do not download a file: they talk to a provisioning service
+(Unify calls it DLS), and Q-PBX answers as one.
+
+**By hand:** on the phone's menu or web page (Admin), Network > Update service (DLS): DLS address
+your portal's name, DLS port 443. The phone contacts Q-PBX and takes its settings.
+
+**Without touching the phone:** DHCP option 43 for the vendor class `OptiIpPhone`, with
+sub-option 1 `Siemens`, 3 `sdlp://<portal>:443` (and 2, the voice VLAN, if you use one). As with
+the other brands, add the phones to Q-PBX first.
+
+**What it gets:** the device's extension as its account over TLS (5061), registering every 2
+minutes; a cell's first edge as its outbound proxy; the voicemail code; its keys, as many as the
+model has (an OpenStage 40 6, a 60 8, an 80 9), each a busy lamp on an extension with its label
+(a press picks up a call ringing there) or nothing (line keys stay as they are); the time zone.
+These phones send no password of their own, so Q-PBX gives the SIP password only once, at the
+phone's first contact after it was added; for a phone that was reset, give the device a new
+password, which lets it take it again.
+
+Not yet known: whether these phones connect with the TLS settings Q-PBX accepts (only recent
+firmware, V3R5, is likely to), the settings for SRTP and for summer time. The setting names come
+from another open-source PBX that drove these phones; Unify's developer guide could not be had,
+and nothing has been checked on a real phone yet.
+
 ## Alcatel
 
 The SP2503G (made on Fanvil's design, with the same file format), set by hand to `https://<portal>/prov` on its web page (Auto Provision).

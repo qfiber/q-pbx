@@ -57,6 +57,11 @@ defmodule QPBX.Web.Router do
     get "/:file", ProvisioningController, :show
   end
 
+  # Unify phones' WPI exchange (#67): the phone posts its messages to its DLS address.
+  scope "/DeploymentService", QPBX.Web do
+    post "/LoginService", ProvisioningController, :workpoint
+  end
+
   scope "/health", QPBX.Web do
     pipe_through :health
 

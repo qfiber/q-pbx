@@ -22,6 +22,7 @@ defmodule QPBX.Provisioning do
     Phonebook,
     Poly,
     Snom,
+    Unify,
     Yealink
   }
 
@@ -120,6 +121,77 @@ defmodule QPBX.Provisioning do
     case pick do
       {brand, _, mac} -> {:ok, brand, mac}
       nil -> :error
+    end
+  end
+
+  @doc """
+  A Unify phone's WPI message (`QPBX.Provisioning.Unify`): `{:ok, message, mac}` (the MAC its
+  items name, or nil) or `:error`; at most `workpoint_max_bytes/0`.
+  """
+  @spec workpoint_message(String.t()) :: {:ok, Unify.message(), String.t() | nil} | :error
+  def workpoint_message(body) do
+    with {:ok, msg} <- Unify.parse(body), do: {:ok, msg, Unify.mac(msg)}
+  end
+
+  @doc "The largest WPI message read."
+  @spec workpoint_max_bytes() :: pos_integer()
+  def workpoint_max_bytes, do: Unify.max_bytes()
+
+  @doc """
+  The answer to a Unify phone's message: all its items asked for, its settings once it sent them
+  (logged as a fetch; its SIP password only in the device's first-fetch window, which this
+  closes), else the end of the exchange.
+  """
+  @spec workpoint(Unify.message(), String.t() | nil, String.t()) :: String.t()
+  def workpoint(%{nonce: nonce} = msg, ip, base_url) do
+    case msg do
+      %{reason: "reply-to", action: "ReadAllItems", status: "accepted"} ->
+        case unify_settings(msg, ip, base_url) do
+          [] -> Unify.answer(nonce, "CleanUp")
+          items -> Unify.answer(nonce, "WriteItems", items)
+        end
+
+      %{reason: r} when r in ["reply-to", "local-changes"] ->
+        Unify.answer(nonce, "CleanUp")
+
+      _ ->
+        Unify.answer(nonce, "ReadAllItems")
+    end
+  end
+
+  defp unify_settings(%{items: items} = msg, ip, base_url) do
+    mac = Unify.mac(msg)
+    type = items["device-type"]
+
+    req = %{
+      mac: mac || "",
+      ip: ip,
+      user_agent: Enum.join(Enum.reject([type, items["software-version"]], &is_nil/1), " ")
+    }
+
+    d = mac && Core.provisioning_device(mac)
+
+    cond do
+      is_nil(mac) ->
+        []
+
+      is_nil(d) ->
+        log(nil, req, "unknown_mac")
+        []
+
+      is_nil(d.password) ->
+        log(d, req, "no_password")
+        []
+
+      Core.provisioning_first_fetch?(d.device) ->
+        # The phone sends nothing of its own later: the password goes out once.
+        :ok = Core.provisioning_confirmed(d.device)
+        log(d, req, "first_fetch")
+        Unify.settings(d, base_url, type, true)
+
+      true ->
+        log(d, req, "ok")
+        Unify.settings(d, base_url, type, false)
     end
   end
 
