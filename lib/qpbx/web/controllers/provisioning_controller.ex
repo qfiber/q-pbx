@@ -38,6 +38,7 @@ defmodule QPBX.Web.ProvisioningController do
         limited(conn, mac, fn mac, ip ->
           req = %{
             format: format,
+            file: file,
             mac: mac,
             password: basic_password(conn),
             ip: ip,

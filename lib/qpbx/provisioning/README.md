@@ -2,11 +2,12 @@
 
 **Purpose:** phones fetch their configuration over HTTPS, built from the database on each
 request (no files on disk). Grandstream phones and adapters, Yealink phones and DECT bases, Fanvil
-phones, and the Alcatel SP2503G. The setup guide is `docs/PHONES.md`.
+phones, Poly VVX and Edge E phones, and the Alcatel SP2503G. The setup guide is `docs/PHONES.md`.
 
 **How a phone gets its config:** the phone asks `https://<portal>/prov/cfg<mac>.xml` (Grandstream)
-or `https://<portal>/prov/<mac>.cfg` (Alcatel, Yealink and Fanvil, told apart by the User-Agent;
-a request without one gets Alcatel's), the portal's own name and certificate
+or `https://<portal>/prov/<mac>.cfg` (Alcatel, Yealink, Fanvil and Poly, told apart by the
+User-Agent; a request without one gets Alcatel's; a Poly then asks for `<mac>-qpbx.cfg` and
+`<mac>-directory.xml`), the portal's own name and certificate
 (`QPBX.Web.ProvisioningController`); `file/2` tells the brand from the file name and, when
 several brands ask for the same name, the phone's User-Agent (`format` in the request). Only a MAC registered on a device
 gets one. A device that gets a MAC (`QPBX.Core.Provisioned`) keeps its SIP password encrypted
@@ -23,7 +24,7 @@ the new SIP password. Zero touch: DHCP option 66 on the office router set to
 - `file(name, user_agent)`: `{:ok, brand, mac}` for a file name a brand's phones ask for, else
   `:error`; `content_type(brand)`.
 - `fetch(%{format, mac, password, ip, user_agent, base_url})` (`format` a brand, `:grandstream`
-  the default, `:alcatel`, `:yealink` or `:fanvil`): `{:ok, file}`, `{:error, :not_found}` (no
+  the default, `:alcatel`, `:yealink`, `:fanvil` or `:poly`; `file` the name asked for): `{:ok, file}`, `{:error, :not_found}` (no
   such MAC, or a device whose SIP password was never kept: its MAC was set before provisioning
   existed) or `{:error, :unauthorized}`.
 - `fetches(scope, device_id, limit \\ 20)`: a device's latest fetches, its organization only;
@@ -54,12 +55,14 @@ MAC (429) before this, and does not log those (a flood would fill the table).
 
 **Brands (#81):** each brand is one module implementing `QPBX.Provisioning.Brand`: `files/0`
 (file-name regexes, the MAC as first capture), `user_agent/0` (a regex, or nil for the brand
-served when no other brand asking for that name matches; one brand per file name may have nil),
-`content_type/0` and `config/2`. `config/2` starts from `QPBX.Provisioning.Settings.build/2`, the
+served when no other brand asking for that name matches; one brand per file name may have nil;
+a name only one brand asks for is that brand's whatever the User-Agent), `content_type/0` and
+`config/3` (the device, the portal's address and the file asked for: a Poly asks for three).
+`config/3` starts from `QPBX.Provisioning.Settings.build/2`, the
 values every brand writes (account, TLS port, registration time, a cell's edges, voicemail code,
 keys as `{:blf, ext, label}` / `:line` / `:none` or nil when unmanaged, POSIX time zone,
 language, fetch user and password, config and phonebook URLs), and only writes them in its
-format. To add a brand: the module, its entry in `@brands` in `provisioning.ex`, a test with a
+format; a model's key count from a table of names (`Settings.key_count/2`). To add a brand: the module, its entry in `@brands` in `provisioning.ex`, a test with a
 sample device's file. Grandstream's and Alcatel's files were the same byte for byte before and
 after the move to `Settings`.
 
@@ -141,5 +144,27 @@ Names from the Fanvil templates of NethVoice (Tancredi), Wazo (provd) and Fusion
 documents were offline), not checked on a phone. Not written: the company phonebook and Arabic
 (their names in this format are not known); the V66 and V67 use another layout and get this file
 unchecked.
+
+A Poly (`Poly`, #84: VVX on UC Software 5 and 6, Edge E on PVOS; User-Agent `FileTransport
+PolycomVVX-VVX_450-UA/...`, matched on "poly") asks for `<mac>.cfg`, the master file:
+`APP_FILE_PATH` `sip.ld` (not here: it keeps its firmware), `CONFIG_FILES`
+`[PHONE_MAC_ADDRESS]-qpbx.cfg` (`<mac>-phone.cfg` is reserved for the phone's own uploads, which
+are not taken), `CONTACTS_DIRECTORY` this server's `/prov`. `<mac>-qpbx.cfg` is one
+`<polycomConfig>` element whose attributes are the settings: `reg.1.address` `<login>@<domain>`
+with the domain (or a cell's two edges) as `reg.1.server.1` and `.2` over TLS 5061, expires 120;
+SRTP offered (`reg.1.srtp.*`, `sec.srtp.*`); `nat.keepalive.interval` 20; MWI (`msg.mwi.1.*`,
+callback mode contact, the voicemail code); keys by `lineKey.reassignment.enabled` and
+`lineKey.N.category` (`line`, `BLF` taking the next `attendant.resourceList.N` in key order,
+`unassigned`), as many as the model has (`Poly.key_count/1`: VVX 150 and 201 2, 250 4, 301, 311
+and 350 6, 4xx and 501 12, Edge E100 8, the rest 16); `tcpIpApp.sntp.gmtOffset` in seconds with
+summer time by week (`date` 1, 8, 15, 22 or `dayOfWeek.lastInMonth`, `dayOfWeek` 1 Sunday);
+`lcl.ml.lang` English_United_States for an English company; `device.prov.*` (each with `.set`,
+and `device.set`) fetching from here over HTTPS with its own password, `prov.polling.*` daily,
+the directory on a check-sync. `<mac>-directory.xml` is the company phonebook in Poly's contact
+directory format (`Phonebook`: an `<item>` per number with `<fn>` and `<ct>`), with the fetch
+password and the first-fetch window as the config. Names from Poly's UC Software 5.4.1
+administrator and 2019 provisioning guides, the Edge E PVOS 8.5 guide and Wazo's UC Software 6.4
+templates; not checked on a phone. Not served: Edge B (another format); unknown: whether the
+phones trust the portal's certificate authority, Arabic's language value.
 
 **Events:** none yet.

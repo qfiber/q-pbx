@@ -42,7 +42,7 @@ defmodule QPBX.Provisioning.Grandstream do
   def content_type, do: "text/xml"
 
   @impl true
-  def config(d, base_url) do
+  def config(d, base_url, _file) do
     [
       ~s(<?xml version="1.0" encoding="UTF-8"?>\n<gs_provision version="1">\n),
       "  <mac>",

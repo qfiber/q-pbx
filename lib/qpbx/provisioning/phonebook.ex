@@ -7,17 +7,34 @@ defmodule QPBX.Provisioning.Phonebook do
   company's numbering (what its phones dial). Values are XML-escaped. For Yealink phones (#82)
   the same entries as Yealink's remote phonebook (its administrator guide V86.60:
   `<YealinkIPPhoneDirectory>`, a `<DirectoryEntry>` each with `<Name>` and a `<Telephone>` per
-  number), contacts first, without groups.
+  number), contacts first, without groups; for Poly phones (#84) their contact directory
+  (`<directory><item_list>`, an `<item>` per number with `<fn>` and `<ct>`).
   """
-  alias QPBX.Core.Numbers
+  alias QPBX.Core
+  alias QPBX.Core.{Numbers, Scope}
 
   @groups %{"ar" => {"جهات الاتصال", "الخطوط الداخلية"}}
+
+  @doc "A tenant's phonebook in `format`, from its contacts, extensions, numbering and language."
+  @spec of_tenant(:grandstream | :yealink | :poly, map()) :: String.t()
+  def of_tenant(format, t) do
+    scope = %Scope{kind: :tenant, tenant_id: t.id}
+
+    xml(
+      format,
+      Core.list_contacts(scope),
+      Core.list_extensions(scope),
+      Core.number_rule(scope),
+      t.locale
+    )
+  end
 
   @doc """
   The XML for a tenant's `contacts` and `extensions` in `format` (`:grandstream` or `:yealink`),
   in `locale` (`rule`: its numbering).
   """
-  @spec xml(:grandstream | :yealink, [map()], [map()], map(), String.t() | nil) :: String.t()
+  @spec xml(:grandstream | :yealink | :poly, [map()], [map()], map(), String.t() | nil) ::
+          String.t()
   def xml(format, contacts, extensions, rule, locale) do
     {book, internal} = Map.get(@groups, locale, {"Contacts", "Extensions"})
 
@@ -56,6 +73,17 @@ defmodule QPBX.Provisioning.Phonebook do
         ]
       end,
       "</YealinkIPPhoneDirectory>\n"
+    ]
+  end
+
+  # A Poly's contact directory (`<mac>-directory.xml`): an item per number, the name in `fn`.
+  defp write(:poly, entries, _book, _internal) do
+    [
+      ~s(<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<directory>\n<item_list>\n),
+      for {name, _company, numbers, _g} <- entries, n <- numbers do
+        ["<item><fn>", escape(name), "</fn><ct>", escape(n), "</ct></item>\n"]
+      end,
+      "</item_list>\n</directory>\n"
     ]
   end
 

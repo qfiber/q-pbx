@@ -86,6 +86,32 @@ Not yet: the company phonebook and Arabic on Fanvil phones (the names their sett
 known yet), and the V66 and V67, which lay out their settings differently. The settings come from
 Fanvil templates in other open-source PBXs and have not been checked on a real Fanvil.
 
+## Poly
+
+VVX phones (UC Software 5 and 6: VVX 150, 250, 350, 450, 201, 301, 311, 401, 411, 501, 601) and
+Edge E phones (E100 to E550). Not yet: Edge B, which takes another format.
+
+**By hand:** on the phone's web page, Settings > Provisioning Server: Server Type HTTPS, Server
+Address `https://<portal>/prov`, user name and password empty. Save; the phone reboots and
+fetches its settings.
+
+**Without touching the phone:** DHCP option 66 (or option 160, which Poly phones try first) set to
+`https://<portal>/prov`, or Poly's zero touch service (in Poly Lens): assign the phone's MAC to
+that address there. As with the other brands, add the phones to Q-PBX first.
+
+**What a Poly gets:** account 1 as the device's extension over TLS (5061) with SRTP offered,
+registering every 2 minutes, keep-alive every 20 seconds; a cell's two edges as its first and
+second server; the voicemail code and message light; its keys, as many as the model has (a VVX
+150 or 201 2, a 250 4, a 301, 311 or 350 6, a 4xx or 501 12, an Edge E100 8, the others 16), each a
+line, a busy lamp on an extension with its label, or nothing (changing keys reboots the phone);
+the company phonebook as its contact directory; the time zone and summer time; English. It checks
+for new settings once a day.
+
+The phone takes its provisioning password from its first settings and reboots once to use it.
+Not yet known: whether Poly phones trust the certificate of the portal (a Let's Encrypt one may
+need a newer firmware), and Arabic. The settings come from Poly's administrator guides and have
+not been checked on a real Poly.
+
 ## Alcatel
 
 The SP2503G (made on Fanvil's design, with the same file format), set by hand to `https://<portal>/prov` on its web page (Auto Provision).

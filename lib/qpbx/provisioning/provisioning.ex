@@ -12,21 +12,28 @@ defmodule QPBX.Provisioning do
   import Ecto.Query
   alias QPBX.Core
   alias QPBX.Core.Scope
-  alias QPBX.Provisioning.{Alcatel, Fanvil, Grandstream, Log, Phonebook, Yealink}
+  alias QPBX.Provisioning.{Alcatel, Fanvil, Grandstream, Log, Phonebook, Poly, Yealink}
   alias QPBX.Repo
 
   # Each brand of phone (`QPBX.Provisioning.Brand`). For a file name several brands ask for, the
   # one whose User-Agent matches, else the one without a User-Agent rule.
-  @brands %{grandstream: Grandstream, alcatel: Alcatel, yealink: Yealink, fanvil: Fanvil}
+  @brands %{
+    grandstream: Grandstream,
+    alcatel: Alcatel,
+    yealink: Yealink,
+    fanvil: Fanvil,
+    poly: Poly
+  }
 
-  @type brand :: :grandstream | :alcatel | :yealink | :fanvil
+  @type brand :: :grandstream | :alcatel | :yealink | :fanvil | :poly
 
   @typedoc """
-  A fetch: the MAC asked for, the brand whose file it is (`file/2`; Grandstream when left out),
-  the password sent (nil: none), and where it came from.
+  A fetch: the MAC asked for, the brand whose file it is (`file/2`; Grandstream when left out)
+  and the file's name, the password sent (nil: none), and where it came from.
   """
   @type request :: %{
           optional(:format) => brand(),
+          optional(:file) => String.t(),
           mac: String.t(),
           password: String.t() | nil,
           ip: String.t() | nil,
@@ -68,7 +75,13 @@ defmodule QPBX.Provisioning do
     end
   end
 
-  defp render(d, req), do: @brands[Map.get(req, :format, :grandstream)].config(d, req.base_url)
+  defp render(d, req),
+    do:
+      @brands[Map.get(req, :format, :grandstream)].config(
+        d,
+        req.base_url,
+        Map.get(req, :file, "")
+      )
 
   @doc """
   The brand and MAC of a file a phone asks for (`cfg000b82123456.xml`), told apart by the phone's
@@ -82,11 +95,13 @@ defmodule QPBX.Provisioning do
           [_, mac] <- [Regex.run(re, name)],
           do: {brand, mod, mac}
 
+    # The brand whose User-Agent matches, else the one without a rule, else the only one asking.
     pick =
       Enum.find(found, fn {_, mod, _} ->
         mod.user_agent() && is_binary(user_agent) && user_agent =~ mod.user_agent()
       end) ||
-        Enum.find(found, fn {_, mod, _} -> is_nil(mod.user_agent()) end)
+        Enum.find(found, fn {_, mod, _} -> is_nil(mod.user_agent()) end) ||
+        if(match?([_], found), do: hd(found))
 
     case pick do
       {brand, _, mac} -> {:ok, brand, mac}
@@ -126,23 +141,11 @@ defmodule QPBX.Provisioning do
          %{password: pw, device: device, tenant: t} when is_binary(pw) <-
            Core.provisioning_device(mac) do
       if is_binary(password) and Plug.Crypto.secure_compare(password, device.prov_secret || ""),
-        do: {:ok, book(format, t)},
+        do: {:ok, Phonebook.of_tenant(format, t)},
         else: {:error, :unauthorized}
     else
       _ -> {:error, :not_found}
     end
-  end
-
-  defp book(format, t) do
-    scope = %Scope{kind: :tenant, tenant_id: t.id}
-
-    Phonebook.xml(
-      format,
-      Core.list_contacts(scope),
-      Core.list_extensions(scope),
-      Core.number_rule(scope),
-      t.locale
-    )
   end
 
   @doc """

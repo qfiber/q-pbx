@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""#82 and #83 lab check: Yealink and Fanvil provisioning through nginx.
+"""#82 to #84 lab check: Yealink, Fanvil and Poly provisioning through nginx.
 
 A throwaway tenant: extension 101 with a Yealink T46U (MAC, keys: a busy lamp on 102), a W70B
-DECT base with two handsets (101 and 102), and 102 with a Fanvil X4U (keys: a busy lamp on 101). Each file asked for as a Yealink asks (its User-Agent):
+DECT base with two handsets (101 and 102), 102 with a Fanvil X4U (keys: a busy lamp on 101), and 103 with a Poly VVX 450 (keys: a busy lamp
+on 101 at 2). Each file asked for as a Yealink asks (its User-Agent):
 the account over TLS with SRTP, the keys, fetching and the phonebook with the phone's password;
 the base's accounts per handset. The same file name without a Yealink User-Agent is Alcatel's.
 The phonebook in Yealink's format with the phone's password only. The Fanvil's file in Fanvil's text format (account over TLS with SRTP, keys, fetching). The
+Poly's three: the master naming its settings file, the settings, the directory. The
 accounts and passwords from the files register over SIP.
 
 usage: phone-brands.py <vm-ip>
@@ -23,7 +25,7 @@ VM = sys.argv[1]
 SSH = lab.ssh_to(VM)
 SLUG = f"yl-{RUN}"
 SUFFIX = f"{int(time.time()) % 0xFFFF:04x}"
-DESK, BASE, FANVIL = "805ec001" + SUFFIX, "805ec002" + SUFFIX, "0c383e01" + SUFFIX
+DESK, BASE, FANVIL, POLY = "805ec001" + SUFFIX, "805ec002" + SUFFIX, "0c383e01" + SUFFIX, "0004f201" + SUFFIX
 UA = "Yealink SIP-T46U 108.86.0.20"
 
 CLEANUP = '''
@@ -44,9 +46,12 @@ s = Core.scope_for(u)
 {{:ok, _, _}} = Core.add_device(s, e2, %{{label: "h2", kind: "desk_phone", mac: "{BASE}", model: "W70B", port: 2}}, a)
 {{:ok, fv, _}} = Core.add_device(s, e2, %{{label: "fv", kind: "desk_phone", mac: "{FANVIL}", model: "Fanvil X4U"}}, a)
 {{:ok, _}} = Core.save_device_keys(s, fv.id, [%{{position: 3, extension: "101", label: "Reception"}}], a)
+{{:ok, e3}} = Core.create_extension(s, %{{number: "103", name: "Hall"}}, a)
+{{:ok, py, _}} = Core.add_device(s, e3, %{{label: "", kind: "desk_phone", mac: "{POLY}", model: "Polycom VVX 450"}}, a)
+{{:ok, _}} = Core.save_device_keys(s, py.id, [%{{position: 2, extension: "101", label: "Reception"}}], a)
 {{:ok, _}} = Core.create_contact(s, %{{name: "Dana Levi", numbers: ["+972501234567"]}}, a)
 dev = &QPBX.Repo.get!(QPBX.Core.Device, &1.id)
-IO.puts("JSON" <> Jason.encode!(%{{domain: t.sip_domain, desk: dev.(desk).prov_secret, base: dev.(h1).prov_secret, fanvil: dev.(fv).prov_secret, portal: QPBX.Web.Endpoint.url()}}))
+IO.puts("JSON" <> Jason.encode!(%{{domain: t.sip_domain, desk: dev.(desk).prov_secret, base: dev.(h1).prov_secret, fanvil: dev.(fv).prov_secret, poly: dev.(py).prov_secret, portal: QPBX.Web.Endpoint.url()}}))
 ''')
 
 host = re.sub(r"^https?://", "", S["portal"]).split("/")[0].split(":")[0]
@@ -117,6 +122,25 @@ check("fetching here over HTTPS with its own password, daily",
       f.get("Download Server IP") == f"https://{host}/prov" and f.get("Download Password") == S["fanvil"]
       and f.get("Download Protocol") == "5" and f.get("Download Interval") == "24", f.get("Download Server IP"))
 
+PUA = "FileTransport PolycomVVX-VVX_450-UA/6.4.6.2685 Type/Application"
+code, body = get(f"/prov/{POLY}.cfg", ua=PUA)
+check("a Poly's master file names its settings file and the directory's place",
+      code == "200" and 'CONFIG_FILES="[PHONE_MAC_ADDRESS]-qpbx.cfg"' in body and f'CONTACTS_DIRECTORY="https://{host}/prov"' in body, body[-160:])
+code, body = get(f"/prov/{POLY}-qpbx.cfg", ua=PUA)
+p = dict(re.findall(r' ([\w.]+)="([^"]*)"', body))
+check("its settings: the account over TLS with SRTP, fetching here with its own password",
+      code == "200" and p.get("reg.1.address") == "103@" + S["domain"] and p.get("reg.1.server.1.transport") == "TLS"
+      and p.get("reg.1.server.1.port") == "5061" and p.get("reg.1.srtp.offer") == "1"
+      and p.get("device.prov.serverName") == f"https://{host}/prov" and p.get("device.prov.password") == S["poly"],
+      {k: v for k, v in p.items() if k.startswith("reg.1.server")})
+check("keys: line 1, a busy lamp on 101 at 2, the VVX 450's twelve",
+      p.get("lineKey.1.category") == "line" and p.get("lineKey.2.category") == "BLF" and p.get("attendant.resourceList.1.address") == "101"
+      and p.get("lineKey.12.category") == "unassigned" and "lineKey.13.category" not in p,
+      {k: v for k, v in p.items() if k.startswith(("lineKey.2", "attendant"))})
+code, body = get(f"/prov/{POLY}-directory.xml", ua=PUA, user=S["poly"])
+check("its directory: the contact and the extensions", code == "200" and "<item><fn>Dana Levi</fn><ct>0501234567</ct></item>" in body
+      and "<item><fn>Hall</fn><ct>103</ct></item>" in body, body[:200])
+
 do, ua = lab.sipua(SSH)
 try:
     r = do(cmd="phone", name="yl101", ip="127.0.0.97", user=c["account.1.user_name"], domain=S["domain"],
@@ -128,6 +152,9 @@ try:
     r = do(cmd="phone", name="fv102", ip="127.0.0.99", user=f["SIP1 Register User"], domain=S["domain"],
            password=f["SIP1 Register Pswd"], mode="answer")
     check("…and the Fanvil's", r["status"] == "200", r["status"])
+    r = do(cmd="phone", name="py103", ip="127.0.0.100", user=p["reg.1.auth.userId"], domain=S["domain"],
+           password=p["reg.1.auth.password"], mode="answer")
+    check("…and the Poly's", r["status"] == "200", r["status"])
 finally:
     ua.stdin.close()
     ua.terminate()

@@ -67,7 +67,7 @@ defmodule QPBX.Web.Tenant.DeviceProvisioningParts do
     ~H"""
     <details class="rounded-box border border-base-300 p-4 text-sm" id="provisioning-guide">
       <summary class="cursor-pointer font-medium">
-        {gettext("Phones that set themselves up (Grandstream, Yealink, Fanvil)")}
+        {gettext("Phones that set themselves up (Grandstream, Yealink, Fanvil, Poly)")}
       </summary>
       <ol class="mt-3 list-decimal space-y-2 ps-5">
         <li>{gettext("Add the phone as a device with its MAC (on the sticker under the phone).")}</li>
@@ -99,6 +99,12 @@ defmodule QPBX.Web.Tenant.DeviceProvisioningParts do
         <li>
           {gettext(
             "A Fanvil: on its web page, Auto Provision, server address as below with protocol HTTPS (user name and password empty), or assign its MAC to that address in Fanvil's FDPS:"
+          )}
+          <code class="font-mono" dir="ltr">https://{@prov_url}</code>
+        </li>
+        <li>
+          {gettext(
+            "A Poly: on its web page, Settings → Provisioning Server, Server Type HTTPS and this Server Address (user name and password empty):"
           )}
           <code class="font-mono" dir="ltr">https://{@prov_url}</code>
         </li>

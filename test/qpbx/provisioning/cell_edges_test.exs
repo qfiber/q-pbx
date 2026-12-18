@@ -66,6 +66,34 @@ defmodule QPBX.Provisioning.CellEdgesTest do
     refute xml =~ "<P48>" or xml =~ "<P2333>"
   end
 
+  test "Yealink, Fanvil and Poly: the first edge, then the second", %{tenant: t} do
+    Application.put_env(:qpbx, Provisioning, edges: ["sip-a.example.test", "sip-b.example.test"])
+    scope = Core.scope_for(user_fixture(t, "tenant_admin"))
+    {:ok, ext} = Core.create_extension(scope, %{number: "301", name: "Hall"}, {:system, "test"})
+
+    get = fn label, mac, format, file ->
+      attrs = %{label: label, kind: "desk_phone", mac: mac}
+      {:ok, _, _} = Core.add_device(scope, ext, attrs, {:system, "test"})
+      req = %{format: format, file: file, mac: mac, password: nil, ip: nil, user_agent: nil}
+      {:ok, body} = Provisioning.fetch(Map.put(req, :base_url, "https://portal.example.test"))
+      body
+    end
+
+    yealink = get.("y", "805ec0654321", :yealink, "805ec0654321.cfg")
+    assert yealink =~ "account.1.outbound_proxy.1.address = sip-a.example.test\n"
+    assert yealink =~ "account.1.outbound_proxy.2.address = sip-b.example.test\n"
+    assert yealink =~ "account.1.sip_server.1.address = #{t.sip_domain}\n"
+
+    fanvil = get.("f", "0c383e654321", :fanvil, "0c383e654321.cfg")
+    assert fanvil =~ "SIP1 Proxy Addr    :sip-a.example.test\n"
+    assert fanvil =~ "SIP1 BakProxy Addr :sip-b.example.test\n"
+
+    poly = get.("p", "0004f2654321", :poly, "0004f2654321-qpbx.cfg")
+    assert poly =~ ~s(reg.1.address="301-p@#{t.sip_domain}")
+    assert poly =~ ~s(reg.1.server.1.address="sip-a.example.test")
+    assert poly =~ ~s(reg.1.server.2.address="sip-b.example.test")
+  end
+
   test "a single server: no outbound proxy" do
     Application.put_env(:qpbx, Provisioning, edges: [])
     refute fetch() =~ "<P48>"

@@ -2076,6 +2076,15 @@ Kamailio gets its real config.
   NethVoice, Wazo and FusionPBX (Fanvil's documents were offline); not checked on a phone. The
   guide `docs/PHONES.md` covers FDPS. Lab: `phone-brands.py` (was `yealink.py`) 16/16.
 
+- Poly provisioning (#84, 2026-12-18): VVX (UC Software 5 and 6) and Edge E phones get the master
+  `<mac>.cfg` naming `<mac>-qpbx.cfg` (their settings: the account over TLS with SRTP, a cell's
+  edges as servers 1 and 2, voicemail, keys by line key category up to each model's count, time
+  zone and summer time, English, fetching here with the phone's own password, a daily check) and
+  `<mac>-directory.xml` (the company phonebook). A brand's file is now told which name was asked
+  for (`Brand.config/3`); a name only one brand asks for is served whatever the User-Agent. Not
+  yet: Edge B (another format), Arabic; unknown whether the phones trust the portal's
+  certificate. Settings from Poly's guides; not checked on a phone. Lab: `phone-brands.py` 21/21.
+
 ## Next
 
 Open work is tracked on GitHub: issues, milestones and the project board

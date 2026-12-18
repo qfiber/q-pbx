@@ -17,6 +17,9 @@ defmodule QPBX.Provisioning.Brand do
   @doc "The reply's content type."
   @callback content_type() :: String.t()
 
-  @doc "The file for a device found by `QPBX.Core.provisioning_device/1`."
-  @callback config(device :: map(), base_url :: String.t()) :: String.t()
+  @doc """
+  The file named `file` (one `files/0` matched) for a device found by
+  `QPBX.Core.provisioning_device/1`: most brands serve one file, a Poly two.
+  """
+  @callback config(device :: map(), base_url :: String.t(), file :: String.t()) :: String.t()
 end

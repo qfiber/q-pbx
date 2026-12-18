@@ -51,7 +51,7 @@ defmodule QPBX.Provisioning.Yealink do
   def content_type, do: "text/plain"
 
   @impl true
-  def config(d, base_url) do
+  def config(d, base_url, _file) do
     s = Settings.build(d, base_url)
 
     lines =
