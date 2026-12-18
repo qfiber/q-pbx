@@ -41,10 +41,7 @@ defmodule QPBX.Core.Trunk do
   end
 
   def codecs, do: @codecs
-  def fax_modes, do: @fax_modes
   def auth_modes, do: @auth_modes
-  def caller_id_modes, do: @caller_id_modes
-  def emergency_locations, do: @emergency_locations
 
   def changeset(trunk, attrs) do
     trunk

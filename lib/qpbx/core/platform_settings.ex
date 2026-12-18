@@ -56,9 +56,6 @@ defmodule QPBX.Core.PlatformSettings do
   end
 
   def captcha_providers, do: @captcha_providers
-  def push_providers, do: @push_providers
-  def auto_updates, do: @auto_updates
-  def syslog_transports, do: @syslog_transports
 
   @doc "The syslog server's port in use: the saved one, else the transport's usual one."
   def syslog_port(%__MODULE__{syslog_port: p}) when is_integer(p), do: p
