@@ -16,6 +16,7 @@ defmodule QPBX.Web.Platform.PlansLive do
        assign(socket,
          page_title: gettext("Plans"),
          plans: Core.list_plans(),
+         on_plan: Enum.frequencies_by(Core.list_tenants(), & &1.plan_id),
          classes: Core.list_destination_classes(),
          saved_id: nil
        )}
@@ -70,8 +71,6 @@ defmodule QPBX.Web.Platform.PlansLive do
 
   @impl true
   def render(assigns) do
-    assigns = assign(assigns, on_plan: Enum.frequencies_by(Core.list_tenants(), & &1.plan_id))
-
     ~H"""
     <Layouts.app flash={@flash} {@shell}>
       <.header>

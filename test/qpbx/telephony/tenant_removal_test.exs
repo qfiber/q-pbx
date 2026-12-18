@@ -78,7 +78,7 @@ defmodule QPBX.Telephony.TenantRemovalTest do
 
     assert call.("?confirm=wrong") |> json_response(400)
     assert Core.get_tenant(t.id)
-    assert call.("?confirm=#{t.slug}") |> response(204)
+    assert call.("?confirm=#{t.slug}") |> response(204) == ""
     assert Core.get_tenant(t.id) == nil
   end
 

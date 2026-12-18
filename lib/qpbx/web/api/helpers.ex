@@ -32,12 +32,13 @@ defmodule QPBX.Web.Api.Helpers do
   end
 
   @doc """
-  Replies to a Core result: `{:ok, rec}` or a bare record with the record (`status`), `:ok`
-  or `{:ok, _}` with 204, `nil` as not found, errors through `QPBX.Web.Api.Fallback`.
+  Replies to a Core result: `{:ok, rec}` or a bare record with the record (`status`), `:ok`,
+  `{:ok, _}` or `{:ok, _, _}` with 204 (no body), `nil` as not found, errors through `QPBX.Web.Api.Fallback`.
   """
   def reply(conn, result, status \\ 200)
   def reply(conn, :ok, _), do: send_resp(conn, 204, "")
   def reply(conn, {:ok, _}, 204), do: send_resp(conn, 204, "")
+  def reply(conn, {:ok, _, _}, 204), do: send_resp(conn, 204, "")
   def reply(conn, {:ok, rec}, status), do: data(conn, rec, status)
   def reply(conn, {:ok, rec, _}, status), do: data(conn, rec, status)
   def reply(conn, nil, _), do: Fallback.call(conn, {:error, :not_found})

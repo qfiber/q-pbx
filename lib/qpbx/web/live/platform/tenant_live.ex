@@ -135,15 +135,20 @@ defmodule QPBX.Web.Platform.TenantLive do
     tenant = socket.assigns.tenant
 
     if String.trim(typed) == tenant.slug do
-      {:ok, _, %{files: n}} = QPBX.Telephony.delete_tenant(tenant, socket.assigns.current_account)
+      case QPBX.Telephony.delete_tenant(tenant, socket.assigns.current_account) do
+        {:ok, _, %{files: n}} ->
+          {:noreply,
+           socket
+           |> put_flash(
+             :info,
+             gettext("%{name} deleted, with %{count} stored files.", name: tenant.name, count: n)
+           )
+           |> push_navigate(to: ~p"/platform/tenants")}
 
-      {:noreply,
-       socket
-       |> put_flash(
-         :info,
-         gettext("%{name} deleted, with %{count} stored files.", name: tenant.name, count: n)
-       )
-       |> push_navigate(to: ~p"/platform/tenants")}
+        {:error, _} ->
+          {:noreply,
+           put_flash(socket, :error, gettext("%{name} could not be deleted.", name: tenant.name))}
+      end
     else
       {:noreply,
        put_flash(socket, :error, gettext("Type %{slug} exactly to delete.", slug: tenant.slug))}
