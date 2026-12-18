@@ -22,6 +22,11 @@ wait under Unreleased until the next release takes them.
 - The install guide: the installer no longer prints a new setup link when run again (the command
   that does is named), and a section for the common problems after a fresh install.
 
+- How long an outside number rings before giving up is a company call setting (60 seconds by
+  default; emergency calls always ring at least a minute). How many phone settings files one
+  address may fetch a minute is a platform limit (30 by default): an office with more phones
+  behind one address was refused when they all restarted.
+
 - The company phonebook and number addresses CSV files are no longer kept by browser caches,
   like the other downloads.
 

@@ -4,7 +4,7 @@ defmodule QPBX.Notify.AlertsTest do
   import Swoosh.TestAssertions
   import QPBX.Fixtures
   alias QPBX.{Core, Notify}
-  alias QPBX.Notify.{AlertEmail, AlertWebhook}
+  alias QPBX.Notify.{AlertEmail, Alerts, AlertWebhook}
   alias QPBX.Notify.Alerts.{Alert, Notification}
 
   @actor {:system, "test"}
@@ -105,9 +105,9 @@ defmodule QPBX.Notify.AlertsTest do
 
   test "an alert resolved meanwhile is not put back by an acknowledge from an older copy", %{t: t} do
     {:ok, stale} = raise_alert(t, "brute_force", "bf:race")
-    {:ok, _} = QPBX.Notify.Alerts.resolve(stale, "system")
-    assert {:error, :not_open} = QPBX.Notify.Alerts.acknowledge(stale, "someone")
-    assert {:error, :not_open} = QPBX.Notify.Alerts.resolve(stale, "system")
+    {:ok, _} = Alerts.resolve(stale, "system")
+    assert {:error, :not_open} = Alerts.acknowledge(stale, "someone")
+    assert {:error, :not_open} = Alerts.resolve(stale, "system")
     assert %{state: "resolved"} = Repo.get!(Alert, stale.id)
   end
 

@@ -13,7 +13,7 @@ defmodule QPBX.Web.ProvisioningController do
   alias QPBX.Web.Api.RateLimit
   alias QPBX.Web.Endpoint
 
-  @per_ip 30
+  # One phone needs a few files per boot; more is someone guessing addresses.
   @per_mac 6
 
   @doc """
@@ -65,7 +65,7 @@ defmodule QPBX.Web.ProvisioningController do
   def workpoint(conn, _params) do
     ip = conn.remote_ip |> :inet.ntoa() |> to_string()
 
-    with {:ok, _} <- RateLimit.hit({:prov_ip, ip}, @per_ip),
+    with {:ok, _} <- RateLimit.hit({:prov_ip, ip}, per_ip()),
          {:ok, body, conn} <- read_body(conn, length: Provisioning.workpoint_max_bytes()),
          {:ok, msg, mac} <- Provisioning.workpoint_message(body),
          {:ok, _} <- if(mac, do: RateLimit.hit({:prov_mac, mac}, @per_mac), else: {:ok, 0}) do
@@ -97,7 +97,7 @@ defmodule QPBX.Web.ProvisioningController do
     mac = String.downcase(mac)
     ip = conn.remote_ip |> :inet.ntoa() |> to_string()
 
-    with {:ok, _} <- RateLimit.hit({:prov_ip, ip}, @per_ip),
+    with {:ok, _} <- RateLimit.hit({:prov_ip, ip}, per_ip()),
          {:ok, _} <- RateLimit.hit({:prov_mac, mac}, @per_mac) do
       fun.(mac, ip)
     else
@@ -141,4 +141,6 @@ defmodule QPBX.Web.ProvisioningController do
       _ -> nil
     end
   end
+
+  defp per_ip, do: QPBX.Core.platform_limits().provisioning_requests_per_minute
 end

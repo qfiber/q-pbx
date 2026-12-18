@@ -58,7 +58,8 @@ defmodule QPBX.Web.Platform.LimitsLive do
       {gettext("API and webhooks"), "hero-code-bracket",
        gettext("An organization's keys follow its plan."),
        api_requests_per_minute: gettext("Requests a minute for a platform key"),
-       webhook_retry_hours: gettext("A webhook is tried again for (hours)")},
+       webhook_retry_hours: gettext("A webhook is tried again for (hours)"),
+       provisioning_requests_per_minute: gettext("Phone settings files a minute from one address")},
       {gettext("Uploads"), "hero-arrow-up-tray",
        gettext(
          "A backup is kept in the server's memory while it is read: it needs that much free."

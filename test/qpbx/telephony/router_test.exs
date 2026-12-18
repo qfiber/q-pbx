@@ -460,6 +460,8 @@ defmodule QPBX.Telephony.RouterTest do
                a.dial =~ "sofia/qpbx/+97227654321@127.0.0.1:5060"
 
       assert a.dial =~ "origination_caller_id_number=+97239999999"
+      # The company's call settings: 60 seconds until it sets its own.
+      assert a.timeout == 60
       assert walk(a, [:failed]).dial =~ "sip_h_X-QPBX-Trunk-Edge=2"
       assert walk(a, [:failed, :failed]) == %{op: :reject, cause: "NORMAL_TEMPORARY_FAILURE"}
       assert walk(a, [:busy]) == %{op: :reject, cause: "USER_BUSY"}

@@ -2231,6 +2231,25 @@ Kamailio gets its real config.
     Tested against stand-ins of each API and a real OpenBao (TLS with its own CA, AppRole; a
     wrong secret and an unknown CA refused). Not yet tried against the real AWS, Google and
     Azure services.
+  - Code-quality sweep (2026-12-18), four reviews (telephony, web, core and the rest,
+    migration and scripts), each finding checked in the code and each fix proven by a test that
+    fails without it: a follow-me or ring group's outside member now reaches the carrier as a
+    direct call does (`Router.Helpers.carrier_vars/4`); fax events reached webhooks and the stream
+    twice (`Events.subscribe/1` subscribes a process to a topic once); a repeat alert's email said
+    "0 more"; an acknowledge could reopen an alert resolved meanwhile; a refused fax left its
+    converted file; the installer put the mail server's address inside a `bash -c` string; wake-up
+    calls could show a backup number; the import commands reported success for an unknown company;
+    one large recording stopped a whole import (`Migration.Archive.fits?/1`); a damaged wrapped
+    key raised instead of reading as corrupt; the phonebook and number addresses CSVs could be
+    cached (`CSV.send_rows/3`); a 204 had a body; deleting a company that could not be deleted
+    crashed the page. Shared: `Core.LocalDay.local/2` (four copies),
+    `Provisioning.Settings.xml_escape/1` (six that disagreed), `actor/1` in every API controller.
+    Settings instead of fixed values: how long an outside number rings (`outside_ring_seconds`,
+    a company's call settings; emergency calls keep a minute) and how many phone settings files one
+    address may fetch a minute (`provisioning_requests_per_minute`, the platform's limits; an office
+    past 30 phones was refused on a reboot). Module READMEs corrected where they had drifted.
+    Still open from the reviews: file splits (router, call steps, release), the near-copies of
+    the route trunk pick and the signed webhook POST.
 
 ## Next
 

@@ -55,7 +55,8 @@ the new SIP password. Zero touch: DHCP option 66 on the office router set to
 
 **Fetch log (`provisioning_logs`, row-level security; tenant NULL for an unknown MAC):** every
 fetch with its result: `ok`, `first_fetch`, `password_needed`, `wrong_password`, `unknown_mac`,
-`no_password`. The web layer refuses more than 30 fetches a minute from one address or 6 for one
+`no_password`. The web layer refuses more than the platform's `provisioning_requests_per_minute` (30) fetches a
+minute from one address or 6 for one
 MAC (429) before this, and does not log those (a flood would fill the table).
 
 **Brands (#81):** each brand is one module implementing `QPBX.Provisioning.Brand`: `files/0`

@@ -67,6 +67,20 @@ defmodule QPBX.Web.ProvisioningControllerTest do
     assert List.last(statuses) == 429
   end
 
+  test "one address fetches at most the platform's files a minute (an office's phones share one)" do
+    {:ok, _} =
+      QPBX.Core.update_platform_limits(%{provisioning_requests_per_minute: 10}, @actor)
+
+    ip = {203, 0, 113, :rand.uniform(250)}
+
+    statuses =
+      for n <- 11..21,
+          do: get(%{build_conn() | remote_ip: ip}, "/prov/cfg000b82ffff#{n}.xml").status
+
+    assert Enum.take(statuses, 10) |> Enum.uniq() == [404]
+    assert List.last(statuses) == 429
+  end
+
   test "the phonebook: with the phone's password only; contacts, then the extensions", %{
     conn: conn,
     dev: dev,

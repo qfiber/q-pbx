@@ -281,7 +281,8 @@ defmodule QPBX.Telephony.Router do
           route_id: route.id,
           tenant_id: t.tenant.id,
           # The calling extension's announcement to whoever answers (#29).
-          announce: ctx[:announce]
+          announce: ctx[:announce],
+          ring: Cache.settings(t).outside_ring_seconds
         }
 
         if trunks == [],
@@ -435,7 +436,8 @@ defmodule QPBX.Telephony.Router do
           route_id: route.id,
           tenant_id: t.tenant.id,
           # The calling extension's announcement to whoever answers (#29).
-          announce: ctx[:announce]
+          announce: ctx[:announce],
+          ring: Cache.settings(t).outside_ring_seconds
         }
 
         if trunks == [],
@@ -453,7 +455,8 @@ defmodule QPBX.Telephony.Router do
     %{
       op: :dial,
       dial: carrier_leg(vars, trunk, number),
-      timeout: 60,
+      # An emergency call never gives up sooner than a minute, whatever the company set.
+      timeout: Map.get(meta, :ring, 60),
       trunk_call: meta,
       # Its trunk's own settings (a fax's T.38 mode and ECM; the caller's location on an
       # emergency call).

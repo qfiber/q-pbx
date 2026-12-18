@@ -24,7 +24,7 @@ defmodule QPBX.Web.ContactsController do
               c.speed_dial
             ]
 
-      CSV.send_file(conn, "contacts.csv", [QPBX.Migration.csv_columns(:contacts, scope) | rows])
+      CSV.send_rows(conn, "contacts.csv", [QPBX.Migration.csv_columns(:contacts, scope) | rows])
     else
       conn |> put_status(404) |> text("Not found")
     end

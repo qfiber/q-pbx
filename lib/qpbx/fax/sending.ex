@@ -177,6 +177,8 @@ defmodule QPBX.Fax.Sending do
   # The converted file is only for a fax that goes out.
   defp unless_ok_remove(:ok, _tiff), do: :ok
 
+  # sobelow_skip ["Traversal.FileModule"]
+  # The path is the converter's, in the temporary folder prepare/1 made.
   defp unless_ok_remove(refused, tiff) do
     File.rm(tiff)
     refused

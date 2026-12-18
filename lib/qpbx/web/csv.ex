@@ -7,11 +7,11 @@ defmodule QPBX.Web.CSV do
   @doc "Sends a report's `{name, rows}` (the first row its columns) as a file named for its days."
   @spec send_report(Plug.Conn.t(), {String.t(), [list]}, map) :: Plug.Conn.t()
   def send_report(conn, {name, rows}, %{from: from, to: to}),
-    do: send_file(conn, "#{name}-#{from}-#{to}.csv", rows)
+    do: send_rows(conn, "#{name}-#{from}-#{to}.csv", rows)
 
   @doc "Sends `rows` (the first row its columns) as a CSV file, never kept by a cache."
-  @spec send_file(Plug.Conn.t(), String.t(), [list]) :: Plug.Conn.t()
-  def send_file(conn, filename, rows) do
+  @spec send_rows(Plug.Conn.t(), String.t(), [list]) :: Plug.Conn.t()
+  def send_rows(conn, filename, rows) do
     conn
     |> Plug.Conn.put_resp_header("cache-control", "private, no-store")
     |> Phoenix.Controller.send_download({:binary, Enum.map_join(rows, &line/1)},

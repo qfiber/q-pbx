@@ -187,7 +187,8 @@ else the first matching outbound route, its trunks in order with `X-QPBX-Trunk-E
 the trunk's codecs (`absolute_codec_string`) (Kamailio
 fails over across a trunk's addresses), the number rewritten for the carrier, caller ID per
 trunk (the extension's outside caller ID or the tenant's first number; `own_number` trunks
-their own; the name is the number). Dial rules (`Router.allowed/2`, `QPBX.Core.DialRules`) are
+their own; the name is the number), each trunk rung for the company's `outside_ring_seconds`
+(an emergency call 60). Dial rules (`Router.allowed/2`, `QPBX.Core.DialRules`) are
 decided for the extension placing the call (`ctx.by`): the phone dialling, or the extension
 whose forwarding or follow-me sends a call out; calls the tenant's routing sends out (a ring
 group, a number's destination, an IVR, a carrier call transferred) follow the rules for

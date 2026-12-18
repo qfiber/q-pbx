@@ -15,7 +15,7 @@ defmodule QPBX.Web.NumberLocationsController do
     scope = conn.assigns.current_scope
 
     if scope.kind == :platform or Core.User.role(conn.assigns.current_account) == "tenant_admin" do
-      CSV.send_file(conn, "number-addresses.csv", rows(scope))
+      CSV.send_rows(conn, "number-addresses.csv", rows(scope))
     else
       conn |> put_status(404) |> text("Not found")
     end

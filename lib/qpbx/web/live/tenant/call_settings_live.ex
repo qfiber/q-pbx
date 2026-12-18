@@ -64,6 +64,8 @@ defmodule QPBX.Web.Tenant.CallSettingsLive do
        wakeup_retry_minutes: gettext("Minutes between tries"),
        wakeup_ring_seconds: gettext("The phone rings for (seconds)"),
        wakeup_snooze_minutes: gettext("Called again after 5 is pressed (minutes)")},
+      {gettext("Outside calls"), "hero-phone-arrow-up-right", nil,
+       outside_ring_seconds: gettext("An outside number rings for (seconds)")},
       {gettext("Calls started from the portal"), "hero-cursor-arrow-rays", nil,
        click_ring_seconds: gettext("Your own phone rings for (seconds)")},
       {gettext("Paging and intercom"), "hero-megaphone",

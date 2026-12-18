@@ -10,6 +10,8 @@ defmodule QPBX.Core.PlatformLimits do
     `alert_repeat_minutes`, and one address gets `alert_emails_per_hour` at most;
   - `api_requests_per_minute`: a platform key's (a company's keys: its plan's);
     `webhook_retry_hours`: how long a delivery is tried;
+  - `provisioning_requests_per_minute`: phone settings files one address may fetch (an office's
+    phones share one; each phone may fetch 6);
   - `fax_upload_mb`, `audio_upload_mb`, `csv_upload_mb` (and `csv_rows`), `backup_upload_mb`: the
     largest fax document; recording or greeting; CSV file to import; FreePBX backup (megabytes of 1,000,000 bytes). nginx lets through a little over the most of each range.
   """
@@ -34,6 +36,7 @@ defmodule QPBX.Core.PlatformLimits do
     api_requests_per_minute: {30, 10_000},
     # 20 tries, at most 6 hours apart, last longer than this.
     webhook_retry_hours: {1, 48},
+    provisioning_requests_per_minute: {10, 10_000},
     fax_upload_mb: {1, 50},
     audio_upload_mb: {1, 20},
     csv_upload_mb: {1, 10},
