@@ -22,6 +22,9 @@ wait under Unreleased until the next release takes them.
 - The install guide: the installer no longer prints a new setup link when run again (the command
   that does is named), and a section for the common problems after a fresh install.
 
+- Every fax event (received, sent) reached webhooks and the live event stream twice, each copy
+  with its own id; now once.
+
 - An alert's repeat email said "0 more since" the time it was sent; it now gives the number of
   repeats and since when. Acknowledging an alert someone had just resolved no longer opens it
   again.

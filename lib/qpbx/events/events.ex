@@ -59,7 +59,16 @@ defmodule QPBX.Events do
     Phoenix.PubSub.broadcast(@pubsub, module.topic(), {:event, event})
   end
 
-  @doc "Subscribes the calling process to an event type; messages arrive as `{:event, struct}`."
-  def subscribe(module) when is_atom(module),
-    do: Phoenix.PubSub.subscribe(@pubsub, module.topic())
+  @doc """
+  Subscribes the calling process to an event type; messages arrive as `{:event, struct}`. Types
+  that share a topic (`FaxReceived` and `FaxSent`) subscribe it once: a second subscription to
+  the same topic would deliver every message twice.
+  """
+  def subscribe(module) when is_atom(module) do
+    topic = module.topic()
+
+    if Registry.keys(@pubsub, self()) |> Enum.member?(topic),
+      do: :ok,
+      else: Phoenix.PubSub.subscribe(@pubsub, topic)
+  end
 end
