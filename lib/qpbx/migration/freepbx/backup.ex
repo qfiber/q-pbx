@@ -28,7 +28,8 @@ defmodule QPBX.Migration.FreePBX.Backup do
 
   def read(path) do
     with {:ok, entries} <- Archive.entries(path),
-         wanted = Enum.filter(entries, fn {n, _} -> wanted?(n) end) ++ music(entries),
+         wanted =
+           Enum.filter(entries, &(wanted?(elem(&1, 0)) and Archive.fits?(&1))) ++ music(entries),
          :ok <- kind(entries),
          {:ok, files} <- Archive.read(path, wanted) do
       {:ok, assemble(files)}

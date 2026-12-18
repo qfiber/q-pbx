@@ -223,13 +223,8 @@ defmodule QPBX.Migration.FusionPBX.ParseRouting do
   leaving out routes to one fixed number (emergency); nil when none or they differ.
   """
   def outside_prefix(rows) do
-    details = Enum.group_by(rows.("v_dialplan_details"), & &1["dialplan_uuid"])
-
     prefixes =
-      for d <- rows.("v_dialplans"),
-          d["app_uuid"] == @outbound and d["dialplan_enabled"] != false,
-          ds = details[d["dialplan_uuid"]] || [],
-          Enum.any?(ds, &(&1["dialplan_detail_type"] == "bridge")),
+      for {_d, ds} <- outbound(rows),
           x <- ds,
           x["dialplan_detail_tag"] == "condition" and
             x["dialplan_detail_type"] == "destination_number",

@@ -20,7 +20,8 @@ defmodule QPBX.Migration.FusionPBX.Export do
   def read(path) do
     with {:ok, entries} <- Archive.entries(path),
          true <- Enum.any?(entries, &(elem(&1, 0) == @meta)) || {:error, :not_an_export},
-         wanted = Enum.filter(entries, fn {n, _} -> wanted?(n) end) ++ music(entries),
+         wanted =
+           Enum.filter(entries, &(wanted?(elem(&1, 0)) and Archive.fits?(&1))) ++ music(entries),
          {:ok, files} <- Archive.read(path, wanted),
          {:ok, %{"source" => "fusionpbx"} = meta} <- Jason.decode(files[@meta]) do
       {:ok, assemble(meta, files)}

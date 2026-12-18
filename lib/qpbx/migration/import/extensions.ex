@@ -40,7 +40,10 @@ defmodule QPBX.Migration.Import.Extensions do
     do: item(st, :prompt, "recording #{rid}", :skipped, ["not in the backup"])
 
   defp prompt(st, _rid, %{name: name, audio: nil}, _existing),
-    do: item(st, :prompt, name, :skipped, ["its audio file is not in the backup"])
+    do:
+      item(st, :prompt, name, :skipped, [
+        "its audio file is not in the backup, or is larger than a prompt may be"
+      ])
 
   defp prompt(st, rid, %{name: name, audio: audio}, existing) do
     name = String.slice(name, 0, 80)

@@ -9,6 +9,14 @@ defmodule QPBX.Migration.Archive do
   @max_file 20 * 1024 * 1024
   @max_total 150 * 1024 * 1024
 
+  @doc """
+  Whether an entry is worth reading: a recording larger than a prompt may be (the platform's
+  limit) is left out, so one long file costs only itself, not the whole import (the report then
+  names it as not read).
+  """
+  def fits?({name, size}),
+    do: not String.ends_with?(name, ".wav") or size <= QPBX.Core.max_upload(:audio)
+
   @doc "`{:ok, [{name, size}]}` of the archive's regular files, or the archive's error."
   # sobelow_skip ["DOS.Tar"]
   def entries(path) do

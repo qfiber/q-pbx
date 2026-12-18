@@ -22,6 +22,9 @@ wait under Unreleased until the next release takes them.
 - The install guide: the installer no longer prints a new setup link when run again (the command
   that does is named), and a section for the common problems after a fresh install.
 
+- A FreePBX or FusionPBX import with one recording larger than a prompt may be no longer stops
+  as a whole: that recording is left out and named in the report.
+
 - The FreePBX and FusionPBX import commands now return an error for a company that does not
   exist, instead of reporting success.
 
