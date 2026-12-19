@@ -7,6 +7,8 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+## [v0.2.0-beta.2] - 2026-12-19
+
 ### Security
 
 - Root's jobs (backups, upgrades) no longer follow links in the app's data folder when they
@@ -53,6 +55,9 @@ wait under Unreleased until the next release takes them.
   root only from the start, and never writes over an existing file.
 
 ### Fixed
+
+- After a restart of the server, phone service starts at once even when the server's IPv6 address
+  comes up late. Kamailio failed its first start then and came up some seconds later.
 
 - Running the installer again to repair a server works while the Q-PBX app is stopped. It took the
   server's own nginx for another program and refused ("port 80 is already in use").

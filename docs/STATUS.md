@@ -2340,6 +2340,11 @@ Kamailio gets its real config.
     the whole playbook, real database and file backups through `qpbx-put-status`, phone brands
     38/38, MCP writes 16/16, listen-in 16/16, faxes by email 25/25, FreePBX import 28/28. After the
     follow-up: the Reach page 19/19, faxes by email 25/25.
+  - v0.2.0-beta.2 (2026-12-19): the security sweep above, and Kamailio after a reboot: production's
+    came up before the server's IPv6 address, failed to bind and started on systemd's retry 6
+    seconds later. It now listens on an address that is not there yet (`ip_free_bind`). Lab: with
+    the address taken away the old config fails to start and the new one starts, and answers over
+    IPv6 (UDP, TCP, the TLS port) once the address is back.
 
 ## Next
 

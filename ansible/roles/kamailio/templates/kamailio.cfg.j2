@@ -46,6 +46,8 @@ tcp_send_timeout=110
 auto_aliases=no
 # Several sockets (outside and inside): pick the right one per destination.
 mhomed=1
+# After a reboot the IPv6 address can come up after Kamailio starts: listen on it anyway.
+ip_free_bind=1
 server_header="Server: Q-PBX"
 user_agent_header="User-Agent: Q-PBX"
 
