@@ -71,4 +71,5 @@ def main():
     print(f"{len(packets)} Opus packets ({len(packets) * FRAME_MS / 1000:.1f} s) in {dst}")
 
 
-main()
+if __name__ == "__main__":
+    main()

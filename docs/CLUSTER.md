@@ -215,8 +215,8 @@ About 70 transcoded calls per vCPU at full quality, against 500 or more passed t
 every call recorded, about 55 and 200. 20,000 calls all transcoded would need about 280 vCPU of
 media servers; carriers and phones sharing G.711 need a fraction of that. Recordings (MP3,
 encoded live) are made at 16 kHz (decided): at an Opus phone's own 48 kHz, 150 recorded calls
-broke up; 8 kHz would cost about a fifth less again but drop HD audio between phones. Not
-measured: SRTP (the generator cannot do it).
+broke up; 8 kHz would cost about a fifth less again but drop HD audio between phones. SRTP
+was measured on 2026-12-19, on a smaller server (`STATUS.md`, Benchmarks).
 
 **Edge** (`edge_load.py`, `tls_phones.py`): 20,000 phones, each on its own TLS connection,
 registering every 2 minutes and answering Kamailio's keep-alive every 30 s, in 100 tenants of

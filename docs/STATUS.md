@@ -46,8 +46,13 @@ Kamailio gets its real config.
   polling). On 1 vCPU / 1 GB: 100 G.711 calls (807 MB), 100 recorded (929 MB of 967), 50 Opus to
   A-law; on 2 vCPU / 2 GB: 200 G.711, 200 recorded (1,312 MB of 1,974), 100 Opus to A-law. No
   failed call, MOS 4.49 or better. Without restarts between tests the 1 GB server ran out of memory
-  and the kernel stopped the app (100 recorded calls, then on the way to 200). Not measured: SRTP
-  and SIP over TLS under load. `load.py` now also measures the audio coming back to the far end,
+  and the kernel stopped the app (100 recorded calls, then on the way to 200). Encrypted
+  calls (`load.py --phones`: phones on TLS calling each other, SRTP on both legs): 2 vCPU / 2 GB
+  carried 200 (51% CPU, against 25% for the same calls in plain RTP), 150 recorded (49%) and 200
+  recorded with no CPU to spare (79%, 99% at the busiest); 1 vCPU / 1 GB carried 100 (863 MB), but
+  ran out of memory with 100 recorded (27 of 200 calls failed, the app killed and restarted).
+  Recorded calls, encrypted or not, now and then carry 20 ms of silence from FreeSWITCH in place of
+  the voice (up to 0.2% of the packets compared). `load.py` now also measures the audio coming back to the far end,
   and samples the server without starting a command of the app's.
 - The installer repairs a server whose app is stopped (2026-12-19): the check for other programs
   on its ports runs only before the first install's answers are saved. Lab: Kamailio's

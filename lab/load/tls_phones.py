@@ -65,11 +65,11 @@ class Phone:
                 f"Contact: <sip:{self.user}@{host}:{port};transport=tls>\r\nExpires: {EVERY * 2}\r\n"
                 f"User-Agent: qpbx-load\r\n{auth}Content-Length: 0\r\n\r\n")
 
-    def authorization(self, challenge):
+    def authorization(self, challenge, method="REGISTER", uri=None):
         realm = re.search(r'realm="([^"]*)"', challenge).group(1)
         nonce = re.search(r'nonce="([^"]*)"', challenge).group(1)
-        uri = f"sip:{self.domain}"
-        ha1, ha2 = md5(f"{self.user}:{realm}:{self.password}"), md5(f"REGISTER:{uri}")
+        uri = uri or f"sip:{self.domain}"
+        ha1, ha2 = md5(f"{self.user}:{realm}:{self.password}"), md5(f"{method}:{uri}")
         extra = ""
         if re.search(r'qop="?[^",]*auth', challenge):
             cnonce = f"{random.getrandbits(32):x}"
@@ -146,9 +146,9 @@ class Phone:
                 if len(rest) < length:
                     break
                 buf = rest[length:]
-                self.handle(text)
+                self.handle(text, rest[:length].decode(errors="replace"))
 
-    def handle(self, msg):
+    def handle(self, msg, _body=""):
         first = msg.split("\r\n", 1)[0]
         if first.startswith("SIP/2.0"):
             if " REGISTER" in header(msg, "CSeq") and self.waiting and not self.waiting.done():
@@ -199,4 +199,5 @@ async def main():
     await reporter
 
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())

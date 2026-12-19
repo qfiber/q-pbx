@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Load test: N concurrent bridged calls with two-way G.711 audio through the lab server.
 
-usage: load.py <server-ip> <generator-ip> [--calls 120] [--rate 4] [--seconds 90] [--codec pcma|opus] [--record] [--key KEY]
+usage: load.py <server-ip> <generator-ip> [--calls 120] [--rate 4] [--seconds 90] [--codec pcma|opus] [--record] [--phones [--plain]] [--key KEY]
 
 --codec opus: the calling carrier offers and sends Opus only (as a softphone would; the sample
 made by opus_pcap.py), the answering one A-law only, so FreeSWITCH transcodes every call both ways.
+--phones: phones instead of a carrier (srtp_phones.py): pairs of extensions, each phone on its own TLS
+connection, with encrypted audio (SRTP) on both legs in 20 ms packets; --plain leaves the audio
+unencrypted, to compare. SIPp's own sample has 30 ms packets: compare --phones runs with each other.
 --record: the tenant records every call (its plan has recording, its rule is `always`).
 
 The generator (another machine, here the backup VM) runs SIPp as a carrier at both ends: it
@@ -28,13 +31,15 @@ import tempfile
 import threading
 import time
 
+from opus_pcap import alaw_payloads
+
 args = sys.argv[1:]
 def opt(name, default):
     return (args[args.index(name) + 1] if name in args else default)
 SERVER, GEN = args[0], args[1]
 CALLS, RATE, SECONDS = int(opt("--calls", 120)), float(opt("--rate", 4)), int(opt("--seconds", 90))
 CODEC = opt("--codec", "pcma")
-RECORD = "--record" in args
+RECORD, PHONES, PLAIN = "--record" in args, "--phones" in args, "--plain" in args
 TRUNK_CODECS = '["opus", "PCMA"]' if CODEC == "opus" else '["PCMA", "PCMU"]'
 KEY = opt("--key", os.path.expanduser("~/.local/share/qpbx-lab/id_ed25519"))
 SSH = ["ssh", "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes", "-i", KEY,
@@ -76,12 +81,30 @@ CLEANUP = '''
 alias QPBX.Core
 a = {:system, "load"}
 p = %Core.Scope{kind: :platform}
+for e <- QPBX.Firewall.list_entries(), e.reason == "load test", do: QPBX.Firewall.delete_entry(e, a)
 for d <- Core.list_dids(p), d.number == "DID_NUMBER", do: Core.delete_did(p, d, a)
 for t <- Core.list_tenants(), t.slug == "load", do: QPBX.Telephony.delete_tenant(t, a)
 for tr <- Core.list_trunks(p), String.starts_with?(tr.name, "load-"), do: Core.delete_trunk(p, tr, a)
 for pl <- Core.list_plans(), pl.name == "load", do: QPBX.Repo.delete!(pl)
 IO.puts("JSON{}")
 '''.replace("DID_NUMBER", DID)
+
+# Two phones a call; the generator's one address is allowed, as a big office's would be.
+PHONES_SETUP = f'''
+alias QPBX.Core
+a = {{:system, "load"}}
+{{:ok, _}} = QPBX.Firewall.create_entry(%{{level: "platform", kind: "allow", scope: "sip", cidr: "{GEN}", reason: "load test"}}, a)
+{{:ok, plan}} = Core.create_plan(%{{name: "load", features: %{{"recording" => {"true" if RECORD else "false"}}}}}, a)
+{{:ok, t}} = Core.create_tenant(%{{name: "Load test", slug: "load", timezone: "Asia/Jerusalem", locale: "en", plan_id: plan.id}}, a)
+s = %Core.Scope{{kind: :tenant, tenant_id: t.id}}
+{{:ok, _}} = Core.set_recording_policy(s, "tenant", nil, "{"always" if RECORD else "never"}", a)
+phones = for n <- 1000..{999 + 2 * CALLS} do
+  {{:ok, e}} = Core.create_extension(s, %{{number: Integer.to_string(n), name: "L#{{n}}"}}, a)
+  {{:ok, _, pw}} = Core.add_device(s, e, %{{label: "", kind: "softphone"}}, a)
+  "#{{n}} #{{t.sip_domain}} #{{pw}}"
+end
+IO.puts("JSON" <> Jason.encode!(%{{id: t.id, phones: phones}}))
+'''
 
 QUALITY = '''
 import Ecto.Query
@@ -210,6 +233,24 @@ def sample(stop, rows):
                          "load": out[1], "mem": out[2], "calls": out[3]})
 
 
+def put(path, data):
+    subprocess.run(SSH + [f"debian@{GEN}", f"cat > {path}"], input=data, check=True)
+
+
+def phones(work, calling):
+    """Runs srtp_phones.py on the generator; its last line is the phones' own account."""
+    flags = f"--rate {RATE} --seconds {SECONDS}" + (" --plain" if PLAIN else "")
+    with subprocess.Popen(SSH + [f"debian@{GEN}", f"cd {work} && python3 -u srtp_phones.py {SERVER} phones {flags} 2>err.log"],
+                          stdout=subprocess.PIPE, text=True) as p:
+        last = ""
+        for line in p.stdout:
+            last = line.strip() or last
+            if last == "calling":
+                calling.set()
+    calling.set()
+    return last + on(GEN, f"tail -5 {work}/err.log")
+
+
 def received(pcap, gen):
     """The far ends' view of a capture of RTP headers: each stream's sequence gaps and RFC 3550 jitter."""
     sent, streams, at = 0, {}, 24
@@ -241,8 +282,9 @@ def received(pcap, gen):
             "jitter_ms_median": round(jitter[len(jitter) // 2], 2), "jitter_ms_worst": round(jitter[-1], 2)}
 
 
-def capture(out):
+def capture(out, calling):
     """20 s of RTP headers on the generator, from the middle of the calls' plateau."""
+    calling.wait()
     time.sleep(CALLS / RATE + max(0, SECONDS - CALLS / RATE) / 2)
     got = subprocess.run(SSH + [f"debian@{GEN}", f"sudo timeout 20 tcpdump -i $(ip route get {SERVER} | grep -oP 'dev \\K\\S+') -nn -s 64 -B 16384 -w - 'udp and host {SERVER} and portrange 16384-65535' 2>/tmp/qpbx-load/tcpdump.log"],
                          capture_output=True).stdout
@@ -250,8 +292,14 @@ def capture(out):
 
 
 def main():
-    print(f"Load test ({CODEC}{', recorded' if RECORD else ''}): {CALLS} concurrent calls, {RATE}/s, {SECONDS} s each, through {SERVER} from {GEN}.")
-    tid = app(SETUP)
+    kind = ("phones, TLS, " + ("RTP" if PLAIN else "SRTP") + ", " if PHONES else "") + CODEC
+    print(f"Load test ({kind}{', recorded' if RECORD else ''}): {CALLS} concurrent calls, {RATE}/s, {SECONDS} s each, through {SERVER} from {GEN}.")
+    if PHONES:
+        app(CLEANUP)
+        made = app(PHONES_SETUP)
+        tid = made["id"] if isinstance(made, dict) else made
+    else:
+        tid = app(SETUP)
     if not isinstance(tid, str) or len(tid) != 36:
         sys.exit(f"setup failed: {tid}")
     on(GEN, "command -v sipp >/dev/null || (sudo apt-get -qq update && sudo DEBIAN_FRONTEND=noninteractive apt-get -qq install -y sip-tester)", timeout=600)
@@ -264,33 +312,50 @@ def main():
             subprocess.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "opus_pcap.py"),
                             f"{tmp}/g711a.pcap", f"{tmp}/opus.pcap"], check=True)
             subprocess.run(SSH + [f"debian@{GEN}", f"cat > {work}/opus.pcap"], input=open(f"{tmp}/opus.pcap", "rb").read(), check=True)
-    for name, uac in [("uac", True), ("uas", False)]:
+    if PHONES:
+        here = os.path.dirname(os.path.abspath(__file__))
+        with tempfile.NamedTemporaryFile() as g711:
+            g711.write(subprocess.run(SSH + [f"debian@{GEN}", "cat /usr/share/sip-tester/g711a.pcap"], capture_output=True, check=True).stdout)
+            g711.flush()
+            put(f"{work}/sample.al", alaw_payloads(g711.name))
+        for path in ("srtp_phones.py", "tls_phones.py", "../tools/srtp.py"):
+            with open(os.path.join(here, path), "rb") as f:
+                put(f"{work}/{os.path.basename(path)}", f.read())
+        put(f"{work}/phones", "\n".join(made["phones"]).encode())
+    for name, uac in [] if PHONES else [("uac", True), ("uas", False)]:
         subprocess.run(SSH + [f"debian@{GEN}", f"cat > {work}/{name}.xml"], input=scenario(name, uac), text=True, check=True)
     time.sleep(10)  # Kamailio reloads the trunks
     total = CALLS * 2  # every call that ends is replaced once
     stop, rows = threading.Event(), []
     sampler = threading.Thread(target=sample, args=(stop, rows))
     sampler.start()
-    far = {}
-    capturer = threading.Thread(target=capture, args=(far,))
+    far, calling, told = {}, threading.Event(), None
+    capturer = threading.Thread(target=capture, args=(far, calling))
     capturer.start()
     started = time.time()
-    on(GEN, f"cd {work} && sudo timeout {SECONDS * 4 + 240} sipp {SERVER}:5060 -sf uac.xml -i {GEN} -p 5090 -mi {GEN} -mp 20000 "
+    if PHONES:
+        told = phones(work, calling)
+    else:
+        calling.set()
+        on(GEN, f"cd {work} && sudo timeout {SECONDS * 4 + 240} sipp {SERVER}:5060 -sf uac.xml -i {GEN} -p 5090 -mi {GEN} -mp 20000 "
             f"-oocsf uas.xml -l {CALLS} -r {RATE} -m {total} -aa -nostdin -trace_stat -stf uac.csv -fd 5 "
             f"-trace_err -error_file err.log >/dev/null 2>&1; echo done",
-       timeout=SECONDS * 4 + 300)
+           timeout=SECONDS * 4 + 300)
     elapsed = time.time() - started
     stop.set()
     sampler.join()
     capturer.join()
     err = on(GEN, f"grep -c . {work}/err.log 2>/dev/null; grep -v '^$' {work}/err.log 2>/dev/null | head -3")
-    stat = on(GEN, f"tail -1 {work}/uac.csv; head -1 {work}/uac.csv")
+    if told:
+        print(f"\nPhones ({'SRTP' if not PLAIN else 'RTP'} over TLS signalling), {total} calls in {elapsed:.0f} s: {told}")
+    stat = "" if told else on(GEN, f"tail -1 {work}/uac.csv; head -1 {work}/uac.csv")
     lines = stat.strip().split("\n")
     if len(lines) == 2:
         values, header = lines[0].split(";"), lines[1].split(";")
         s = dict(zip(header, values))
         print(f"\nCalls: {s.get('SuccessfulCall(C)')} successful, {s.get('FailedCall(C)')} failed of {total} in {elapsed:.0f} s")
-    print("SIPp errors (lines, first ones):", err.strip().replace("\n", " | ")[:400])
+    if not told:
+        print("SIPp errors (lines, first ones):", err.strip().replace("\n", " | ")[:400])
     cores = on(SERVER, "nproc").strip()
     print(f"\nSamples (CPU idle % of {cores} cores; % of one core: FreeSWITCH, Kamailio, app, nginx; calls; load; MB used):")
     for r in rows:
