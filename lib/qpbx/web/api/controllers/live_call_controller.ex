@@ -88,13 +88,21 @@ defmodule QPBX.Web.Api.LiveCallController do
         response: %{type: "object", properties: %{call_id: %{type: "string", format: "uuid"}}}
       )
 
-  def operation(:hangup), do: op("Live calls", "Hang up a call", "calls", :any, response: nil)
+  def operation(:hangup),
+    do:
+      op(
+        "Live calls",
+        "Hang up a call (422 emergency_call for an emergency call, or another call of an extension on one)",
+        "calls",
+        :any,
+        response: nil
+      )
 
   def operation(:transfer),
     do:
       op(
         "Live calls",
-        "Blind transfer: the caller's side goes to the new destination, the other side is released",
+        "Blind transfer: the caller's side goes to the new destination, the other side is released (422 emergency_call as for hanging up)",
         "calls",
         :tenant,
         body: %{type: "object", required: ["to"], properties: %{to: @to}},

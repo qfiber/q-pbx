@@ -80,7 +80,16 @@ defmodule QPBX.Core do
   import Ecto.Query
   alias Ecto.Multi
 
-  alias QPBX.Core.{Accounts, Audit, AuditLog, BackupSettings, Plan, PlatformSettings, Tenant}
+  alias QPBX.Core.{
+    Accounts,
+    Audit,
+    AuditLog,
+    BackupSettings,
+    Changes,
+    Plan,
+    PlatformSettings,
+    Tenant
+  }
 
   alias QPBX.Repo
 
@@ -102,7 +111,7 @@ defmodule QPBX.Core do
   @doc "Updates a plan; call control picks up the new limits of its tenants at once."
   def update_plan(%Plan{} = plan, attrs, actor) do
     save(:update, Plan.changeset(plan, attrs), "plan.update", actor)
-    |> QPBX.Core.Changes.announce(nil, "plans")
+    |> Changes.announce(nil, "plans")
   end
 
   ## Call queues (QPBX.Core.Queues)
@@ -459,7 +468,14 @@ defmodule QPBX.Core do
         {:error, e} -> Repo.rollback(e)
       end
     end)
+    |> announce_recording(cs)
   end
+
+  # Call control keeps this one in memory.
+  defp announce_recording(result, %{changes: %{record_emergency_calls: _}}),
+    do: Changes.announce(result, nil, "platform_settings")
+
+  defp announce_recording(result, _cs), do: result
 
   ## Operating system updates on the servers (see QPBX.Core.ServerUpdates)
 

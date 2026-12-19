@@ -311,8 +311,10 @@ concurrent caps and the calling extension's own cap; before every bridge to a ca
 trunk dial carries `trunk_call: %{e164, class, emergency}`): emergency numbers pass (audited
 `call.emergency`; once per call, the first carrier tried, the event `call.emergency` with the
 phone's location (`Core.login_location/2`) and call-back number (the location's, else the number
-shown), and whoever listens to one of the
-caller's calls is cut off, `Listen.stop_for_emergencies/1`); otherwise the destination class must be in the plan's
+shown), and the call is made
+private, `Call.Emergency`: nobody hangs it up or transfers it, `{:error, :emergency_call}`, listens to it,
+or records it unless the platform's `record_emergency_calls` says so; the service calling back and the
+extension's other calls the same); otherwise the destination class must be in the plan's
 `allowed_destination_classes` (an empty list allows none; the classes are the platform's list,
 `Core.list_destination_classes/0`), no fraud block for a class marked `risky`, the
 outbound concurrent cap, the class's minutes per hour, day and month, the total outbound
@@ -535,7 +537,9 @@ failure; the caller's channel has `sip_ignore_remote_cause=true`, so it gets 486
 (FreeSWITCH would otherwise answer 500 from the called party's BYE).
 
 **Recording (`Call.Recorder`, `Recordings`, 4-7):** when a dial starts, the rule for it is
-settled (only with the plan's `recording` feature; route rules from `trunk_call.route_id`).
+settled (only with the plan's `recording` feature; route rules from `trunk_call.route_id`; an
+emergency call, or another call of an extension on one, only when the platform allows it:
+recording under way stops).
 A ring group's step carries `ring_exts` (number => extension id): each member's rule is known
 and the one that applies is the answering member's, read from its leg's `qpbx_callee` at the
 bridge (`*1` is bound before the dial if any member is on demand).
@@ -759,7 +763,8 @@ the leg's `origination_uuid`. Not answered: FreeSWITCH's failed BACKGROUND_JOB i
 (`uuid_kill`: a hangup message would wait behind the running bridge), `transfer_call/4`
 (`uuid_transfer <id> <target> XML public`: the caller's side is re-parked and re-routed, the
 other side released). Targets: extension numbers, E.164, feature codes, or local forms through
-the tenant's number rule; anything else is refused before FreeSWITCH sees it. Audited.
+the tenant's number rule; anything else is refused before FreeSWITCH sees it, and so is a call that is, or may carry, an
+emergency call (`{:error, :emergency_call}`). Audited.
 
 **Usage alerts (`UsageAlerts`):** after a carrier call's minutes are added, the month's
 outbound minutes against `outbound_minutes_per_month`: each threshold (the tenant's, else the

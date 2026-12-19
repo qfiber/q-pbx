@@ -504,7 +504,8 @@ platform's, `/platform/tenants/new` says so and Core refuses the company.
 
 **Platform settings:** `/platform/settings` (`Platform.SettingsLive`, Administration): what the new
 company form starts with (time zone, language),
-outgoing email with a test email, and the sign-in check with the proof-of-work strength (under
+whether emergency calls are recorded (with the warning that the law may forbid it; also a
+step of the welcome page), outgoing email with a test email, and the sign-in check with the proof-of-work strength (under
 Advanced, open when one is set)
 (presets from 30,000 to 1,500,000 numbers searched; measured in Chrome at about 250,000 tries a
 second on a fast desktop, the labels quote half that); the API is `GET/PATCH

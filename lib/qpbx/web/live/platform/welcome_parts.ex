@@ -34,6 +34,7 @@ defmodule QPBX.Web.Platform.WelcomeParts do
   defp step_name("terms"), do: gettext("Terms")
   defp step_name("region"), do: gettext("Region and language")
   defp step_name("email"), do: gettext("Email")
+  defp step_name("emergency"), do: gettext("Emergency calls")
   defp step_name("backups"), do: gettext("Backups")
   defp step_name("updates"), do: gettext("Updates")
   defp step_name("security"), do: gettext("Security")

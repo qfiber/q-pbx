@@ -2,7 +2,7 @@ defmodule QPBX.Web.LiveCallsParts do
   @moduledoc """
   Calls in progress as a table (`Tenant.LiveCallsLive`, `Platform.CallsLive`), refreshed every
   2 seconds by the page (`tick/0`). Hang up on every row; transfer only where `transfer` is set
-  (a company's own calls: the target is read with its number rules).
+  (a company's own calls: the target is read with its number rules); neither on an emergency call.
 
   Calls in progress among a page's call records (`Tenant.HomeLive`, `Tenant.CallsLive`):
   `follow/1`, `on_event/2`, `still_live/3`, `live_row/1`. A call shows as ringing, then with its
@@ -50,6 +50,7 @@ defmodule QPBX.Web.LiveCallsParts do
         <.chip tone={if c.answered, do: :ok, else: :warm}>
           {if c.answered, do: gettext("Talking"), else: gettext("Ringing")}
         </.chip>
+        <.chip :if={c[:emergency]} tone={:danger}>{gettext("Emergency call")}</.chip>
         <.chip :if={c[:recording]} tone={:accent}>{gettext("Recording")}</.chip>
       </:col>
       <:col :let={c} label={gettext("Since")}>
@@ -66,7 +67,7 @@ defmodule QPBX.Web.LiveCallsParts do
             id={c.call_id}
           />
           <.form
-            :if={@transfer}
+            :if={@transfer && !c[:emergency]}
             for={%{}}
             as={:transfer}
             id={"transfer-#{c.call_id}"}
@@ -93,6 +94,7 @@ defmodule QPBX.Web.LiveCallsParts do
             {gettext("Diagnose")}
           </.link>
           <.button
+            :if={!c[:emergency]}
             id={"hangup-#{c.call_id}"}
             phx-click="hangup"
             phx-value-id={c.call_id}
@@ -253,6 +255,16 @@ defmodule QPBX.Web.LiveCallsParts do
         socket,
         :error,
         gettext("Transfer to an extension, a phone number or a feature code.")
+      )
+
+  def result(socket, {:error, :emergency_call}, _),
+    do:
+      Phoenix.LiveView.put_flash(
+        socket,
+        :error,
+        gettext(
+          "This extension is on an emergency call: nobody else can end or move its calls until it ends."
+        )
       )
 
   def result(socket, _, _),

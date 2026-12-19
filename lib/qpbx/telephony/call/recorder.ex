@@ -10,6 +10,8 @@ defmodule QPBX.Telephony.Call.Recorder do
   member's rule; the one that applies is the answering member's, read from its leg
   (`qpbx_callee`) when the call connects (*1 is bound beforehand if any member is on demand).
 
+  An emergency call is recorded only when the platform allows it (`Call.Emergency`).
+
   State in the call: `rec: %{mode, members, bound, current: nil | %{path, started_at}, done:
   [...]}`; `members` (a ring group's step, until it connects): `%{number => mode, :other =>
   mode}`.
@@ -17,13 +19,16 @@ defmodule QPBX.Telephony.Call.Recorder do
   require Logger
   alias QPBX.Storage
   alias QPBX.Telephony.{Cache, Media, Recordings}
-  alias QPBX.Telephony.Call.Trail
+  alias QPBX.Telephony.Call.{Emergency, Trail}
   alias QPBX.Telephony.ESL.Connection
 
   @doc "Before a dial: the rule for it, and *1 bound when it is (or a ring group member's is) on demand."
   def prepare(%{tenant_id: tid} = s, action) when is_binary(tid) do
+    unrecorded? = Emergency.unrecorded?(s, action)
+    # A recorded call sent on to an emergency number stops here.
+    s = if unrecorded?, do: stop(s), else: s
     rec = s.rec || %{mode: nil, bound: false, current: nil, done: []}
-    {mode, members} = modes(tid, s, action)
+    {mode, members} = if unrecorded?, do: {"never", nil}, else: modes(tid, s, action)
     rec = rec |> Map.put(:mode, mode) |> Map.put(:members, members)
     on_demand = mode == "on_demand" or (is_map(members) and "on_demand" in Map.values(members))
 
@@ -94,9 +99,18 @@ defmodule QPBX.Telephony.Call.Recorder do
 
   def toggle(s), do: s
 
+  @doc "Starts recording, unless it may carry an emergency call (`Call.Emergency`)."
+  def start(%{rec: %{current: nil}} = s),
+    do: if(Emergency.unrecorded?(s, s.action || %{}), do: s, else: record(s))
+
+  def start(s), do: s
+
+  @doc "One of the call's extensions is on an emergency call now: stops, unless those are recorded."
+  def protect(s), do: if(Emergency.unrecorded?(s, s.action || %{}), do: stop(s), else: s)
+
   # sobelow_skip ["Traversal.FileModule"]
   # The folder is the configured temporary one; the file name a fresh UUID.
-  def start(%{rec: %{current: nil} = rec} = s) do
+  defp record(%{rec: rec} = s) do
     path = Path.join(Storage.temp_dir(), "call-#{Ecto.UUID.generate()}.mp3")
     File.mkdir_p!(Storage.temp_dir())
 
@@ -111,8 +125,6 @@ defmodule QPBX.Telephony.Call.Recorder do
         s
     end
   end
-
-  def start(s), do: s
 
   # uuid_record, then a check that the recording is attached to the call (FreeSWITCH lists it
   # among the channel's media bugs). Once a start was accepted but nothing was ever written;

@@ -61,6 +61,16 @@ defmodule QPBX.Web.WelcomeLiveTest do
     view |> form("#email-form", email: %{mail_from: "pbx@example.com"}) |> render_submit()
     assert Core.platform_settings().mail_from == "pbx@example.com"
 
+    {:ok, view, html} = live(conn, ~p"/platform/welcome?step=emergency")
+    assert html =~ "may break the law in some countries"
+    refute Core.platform_settings().record_emergency_calls
+
+    view
+    |> form("#recording-form", recording: %{record_emergency_calls: "true"})
+    |> render_submit()
+
+    assert Core.platform_settings().record_emergency_calls
+
     {:ok, view, html} = live(conn, ~p"/platform/welcome?step=security")
     assert html =~ "Add a second platform admin"
     view |> element("#welcome-finish") |> render_click()

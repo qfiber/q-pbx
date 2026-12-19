@@ -2,7 +2,7 @@ defmodule QPBX.Web.Platform.SettingsLive do
   @moduledoc """
   Platform admin: the server's settings that used to need Ansible. Outgoing email (SMTP server,
   login, sender) with a test email, the human check on the sign-in pages, automatic updates
-  (`qpbx upgrade`'s timer reads them), mobile push, and call and fax records to a syslog server
+  (`qpbx upgrade`'s timer reads them), whether emergency calls are recorded, mobile push, and call and fax records to a syslog server
   (with a test line). An empty field
   uses the installation's value (shown as its hint); passwords and secrets are never shown,
   and an empty one keeps what is saved. Changes apply at once.
@@ -47,6 +47,8 @@ defmodule QPBX.Web.Platform.SettingsLive do
       />
 
       <.update_form update_form={@update_form} release={@release} />
+
+      <.recording_form recording_form={@recording_form} />
 
       <.syslog_form syslog_form={@syslog_form} syslog_result={@syslog_result} />
 

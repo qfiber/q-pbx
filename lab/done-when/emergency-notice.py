@@ -10,7 +10,8 @@ push gateway are the HTTPS receiver on the backup VM; email goes to the lab's ma
 listen to it: not 103 with the feature code, nor the portal. With the emergency call up 101 calls
 102 (what its phone's conference button joins), and 103 cannot listen to 102 either. The admin gets the alert by email (critical, the location
 and the call-back number), as a push through the gateway, in the portal, and the alert webhook;
-`call.emergency` reaches an event webhook.
+`call.emergency` reaches an event webhook. The portal can neither hang up nor transfer those calls, and
+with the company recording every call they are not recorded, until the platform turns that on.
 
 usage: emergency-notice.py <vm-ip> <backup-ip>
 """
@@ -81,12 +82,12 @@ with open(os.path.join(HERE, "..", "tools", "smtp_sink.py")) as f:
 rx("pkill -f qpbx-smtp-sink.py")
 smtp = subprocess.Popen(RX_SSH + [f"rm -rf {MAILDIR}; exec python3 -u /tmp/qpbx-smtp-sink.py {SMTP} {MAILDIR}"])
 
-BEFORE = app('IO.puts("JSON" <> Jason.encode!(Map.take(QPBX.Core.platform_settings(), [:push_provider, :push_url, :push_notifications])))')
+BEFORE = app('IO.puts("JSON" <> Jason.encode!(Map.take(QPBX.Core.platform_settings(), [:push_provider, :push_url, :push_notifications, :record_emergency_calls])))')
 
 
 def restore():
     app(CLEANUP + f'''
-{{:ok, _}} = Core.update_platform_settings(%{{push_provider: {json.dumps(BEFORE["push_provider"])}, push_url: {json.dumps(BEFORE["push_url"])}, push_notifications: {str(BEFORE["push_notifications"]).lower()}}}, a)
+{{:ok, _}} = Core.update_platform_settings(%{{push_provider: {json.dumps(BEFORE["push_provider"])}, push_url: {json.dumps(BEFORE["push_url"])}, push_notifications: {str(BEFORE["push_notifications"]).lower()}, record_emergency_calls: {str(BEFORE["record_emergency_calls"]).lower()}}}, a)
 IO.puts("JSON{{}}")
 '''.replace("null", "nil"))
 
@@ -100,7 +101,9 @@ def stop_helpers():
 try:
     S = app(CLEANUP + f'''
 {{:ok, _}} = Core.update_platform_settings(%{{push_provider: "gateway", push_url: "https://{RX}:{PORT}/push", push_notifications: true}}, a)
-{{:ok, t}} = Core.create_tenant(%{{name: "{SLUG}", slug: "{SLUG}", timezone: "Asia/Jerusalem", locale: "en", plan_id: hd(Core.list_plans()).id}}, a)
+base = hd(Core.list_plans())
+plan = Enum.find(Core.list_plans(), &(&1.name == "em-lab")) || elem(Core.create_plan(%{{name: "em-lab", max_extensions: 10, features: Map.put(base.features || %{{}}, "recording", true)}}, a), 1)
+{{:ok, t}} = Core.create_tenant(%{{name: "{SLUG}", slug: "{SLUG}", timezone: "Asia/Jerusalem", locale: "en", plan_id: plan.id}}, a)
 {{:ok, _}} = QPBX.Core.create_dial_rule(%QPBX.Core.Scope{{kind: :tenant, tenant_id: t.id}}, %{{target_type: "tenant", pattern: "+.", action: "allow", name: "All outside numbers"}}, {{:system, "lab"}})
 {{:ok, u}} = Core.create_user(t, %{{email: "admin-{RUN}@acme.test", name: "Admin"}}, "tenant_admin", a)
 s = Core.scope_for(u)
@@ -115,6 +118,7 @@ end
 {{:ok, _}} = Core.create_did(p, %{{number: "{DID}", trunk_id: ta.id, tenant_id: t.id}}, a)
 for e <- Core.list_emergency_routes(), e.number == "100", do: Core.delete_emergency_route(p, e.id, a)
 {{:ok, _}} = Core.create_emergency_route(p, %{{number: "100", trunk_id: ta.id}}, a)
+{{:ok, _}} = Core.set_recording_policy(s, "tenant", nil, "always", a)
 {{:ok, _}} = Core.create_location(s, %{{name: "HQ", country: "IL", city: "Haifa", street: "Herzl", house_number: "10", is_default: true, callback_number: "{DID}"}}, a)
 {{:ok, _}} = Core.update_extension(s, Core.get_extension!(s, pw["103"].id), %{{may_listen: true}}, a)
 {{:ok, _, _}} = QPBX.Notify.create_alert_channel(s, %{{kind: "webhook", address: "https://{RX}:{PORT}/alert", categories: ["emergency"], min_severity: "info"}}, a)
@@ -146,6 +150,32 @@ def audited(action):
     return app(f'IO.puts("JSON" <> Jason.encode!(Enum.count(QPBX.Core.list_audit_logs(tenant_id: "{S["tenant"]}"), &(&1.action == "{action}"))))')
 
 
+def calls():
+    """101's live calls (not the listener's)."""
+    return app(f'''
+s = %QPBX.Core.Scope{{kind: :tenant, tenant_id: "{S["tenant"]}"}}
+l = for c <- QPBX.Telephony.list_live_calls(s), c.from == "101", do: Map.take(c, [:call_id, :to, :recording])
+IO.puts("JSON" <> Jason.encode!(l))''')
+
+
+def control():
+    """What the portal's hang up and transfer answer for each of them."""
+    return app(f'''
+s = %QPBX.Core.Scope{{kind: :tenant, tenant_id: "{S["tenant"]}"}}
+a = {{:system, "lab"}}
+said = fn {{:error, e}} -> inspect(e) |> String.trim_leading(":"); ok -> inspect(ok) end
+l = for c <- QPBX.Telephony.list_live_calls(s), c.from == "101" do
+  %{{to: c.to, recording: c.recording, hangup: said.(QPBX.Telephony.hangup_call(s, c.call_id, a)), transfer: said.(QPBX.Telephony.transfer_call(s, c.call_id, "103", a))}}
+end
+IO.puts("JSON" <> Jason.encode!(l))''')
+
+
+def recorded(to):
+    return app(f'''
+s = %QPBX.Core.Scope{{kind: :tenant, tenant_id: "{S["tenant"]}"}}
+IO.puts("JSON" <> Jason.encode!(Enum.count(QPBX.Telephony.list_recordings(s, %{{}}), &(&1.to == "{to}"))))''')
+
+
 def listened():
     return audited("call.listen")
 
@@ -164,6 +194,7 @@ try:
     first = do(cmd="call", **{"from": "p101", "to": "102"}, hold=True)
     sup = do(cmd="call", **{"from": "p103", "to": "*30101"}, hold=True)
     time.sleep(1)
+    check("before: 101's call is recorded", any(c["recording"] for c in calls()), calls())
     check("before: 103 listens to 101's call with 102", first["status"] == "200" and hears(first["dialog"], "p103") > 30, [first["status"], sup["status"]])
     seen_hooks()
     rx(f"rm -f {MAILDIR}/*")
@@ -180,6 +211,10 @@ try:
     portal(f'QPBX.Telephony.listen(s, "{S["e103"]}", "101", "listen", {{:system, "lab"}})')
     time.sleep(3)
     check("nor can the portal", hears(r["dialog"], "p103") < 5 and listened() == 1, listened())
+
+    live = control()
+    check("nor hang up or transfer either of 101's calls", len(live) == 2 and all(c["hangup"] == c["transfer"] == "emergency_call" for c in live), live)
+    check("neither is being recorded", live and not any(c["recording"] for c in live), live)
 
     do(cmd="bye", dialog=first["dialog"])
     time.sleep(1)
@@ -218,6 +253,17 @@ try:
     unread = app(f'IO.puts("JSON" <> Jason.encode!(QPBX.Notify.unread_count(QPBX.Core.get_user("{S["user"]}"))))')
     check("and in the portal (the bell)", unread >= 1, unread)
     check("nobody listened after it started", listened() == 1, listened())
+
+    time.sleep(5)
+    check("no recording of it is kept", recorded("100") == 0, recorded("100"))
+    check("only the part of the first call before it", recorded("102") == 1, recorded("102"))
+    app('{:ok, _} = QPBX.Core.update_platform_settings(%{record_emergency_calls: true}, {:system, "lab"})\nIO.puts("JSON{}")')
+    r = do(cmd="call", **{"from": "p101", "to": "100", "hold": True})
+    hears(r["dialog"], "p103")
+    live = control()
+    check("turned on: recorded, still not to be hung up", live and live[0]["recording"] and live[0]["hangup"] == "emergency_call", live)
+    do(cmd="bye", dialog=r["dialog"])
+    check("…and kept", wait(lambda: recorded("100") == 1, 20), recorded("100"))
 finally:
     ua.stdin.close()
     stop_helpers()

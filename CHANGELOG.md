@@ -39,6 +39,13 @@ wait under Unreleased until the next release takes them.
   portal, email, push and webhooks. Listen, whisper and join refuse an emergency call and every
   other call of an extension that is on one, and end at once when it calls an emergency number.
 
+- Nor can an admin hang up or transfer those calls, from the portal, the API or MCP: the API answers
+  422 `emergency_call`.
+
+- Emergency calls are no longer recorded, whatever a company's recording rules say. The platform can
+  turn it on in Administration > Settings or on the welcome page, which warn that it may break the law
+  in some countries.
+
 - The fax converters and the check of mailed faxes get none of the app's settings or secrets.
 
 - An archive of millions of empty files is refused by the FreePBX and FusionPBX imports instead

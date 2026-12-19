@@ -33,7 +33,8 @@ defmodule QPBX.Web.Tenant.RecordingsLive do
             extensions: Core.list_extensions(scope),
             routes: Core.list_routes(scope),
             policies: Core.recording_policies(scope),
-            retention: Core.recording_retention(scope)
+            retention: Core.recording_retention(scope),
+            emergency?: Core.platform_settings().record_emergency_calls
           ),
         else: socket
 
@@ -250,6 +251,9 @@ defmodule QPBX.Web.Tenant.RecordingsLive do
             )
           }
         >
+          <p :if={!@emergency?} id="no-emergency-recording" class="text-sm text-muted">
+            {gettext("Emergency calls are never recorded, whatever these rules say.")}
+          </p>
           <div class="divide-y divide-base-200">
             <.rule
               label={gettext("The organization (all calls)")}

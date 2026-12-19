@@ -161,7 +161,8 @@ On a running server, `sudo qpbx restore` puts its data back from its backups (fo
 Open the setup link the installer printed (valid for 48 hours), choose a password and set up
 two-factor authentication (an authenticator app). You are now a platform administrator at
 `https://portal.pbx.example.com/platform`. The first sign-in opens the welcome page: accept the
-license and terms, then set the country, outgoing email, backups, updates and sign-in protection
+license and terms, then set the country, outgoing email, whether emergency calls are recorded (off: it may break the
+law in some countries), backups, updates and sign-in protection
 (each step can be skipped and changed later). Link expired or lost? Get a new one on the server
 (see [Locked out](#locked-out)).
 

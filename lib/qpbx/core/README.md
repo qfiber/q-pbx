@@ -53,7 +53,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   captcha, proof of work as well); an empty field falls back to the
   installation's value, an empty password or secret keeps the saved one. Push:
   `push_provider` (`gateway` or `none`), `push_url` (https, no query or login; needed
-  with `gateway`; `push_host/1`), `default_timezone` and `default_locale` (what the new company form
+  with `gateway`; `push_host/1`), `record_emergency_calls` (default false; call control keeps it in
+  memory: `ConfigChanged` "platform_settings"), `default_timezone` and `default_locale` (what the new company form
   starts with),
   `push_notifications` (off by default). Automatic updates (read by `qpbx upgrade`'s hourly
   timer): `auto_update` (`off`, `notify`, `security`, `all`; off by default, the installer

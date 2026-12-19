@@ -2729,3 +2729,14 @@ Why: the one listening may be who the caller is afraid of, and their keys could 
 emergency service. The other calls count too: a phone that joined them carries the emergency call.
 Rejected: listening only, without speaking (the same danger); letting each company choose (the one
 who chooses may be the danger); a phone that only rings (the alerts tell the same).
+
+## 2026-12-19: Admins neither end, move nor, by default, record an emergency call
+
+What: hanging up and transferring are refused to every admin, the platform's too, for an emergency
+call, the service's call back and the other calls of an extension on one. They are recorded only
+with one platform setting, off at first, on the settings and welcome pages with a warning; on, the
+companies' own recording rules apply to them.
+Why: an admin may be who the caller fears, and a recording is listening afterwards. Some countries
+forbid recording these calls, and an operator elsewhere may have to keep them.
+Rejected: a setting per company (its admin would be the one choosing); allowing the platform's
+admins to hang up a stuck one (its own phone, the carrier, or a restart ends it).

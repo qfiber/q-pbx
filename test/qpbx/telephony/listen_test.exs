@@ -2,6 +2,7 @@ defmodule QPBX.Telephony.ListenTest do
   @moduledoc "Listen, whisper and barge-in (#51): the channel found, the applications, the other server's leg."
   use QPBX.DataCase, async: false
   import QPBX.Fixtures
+  alias QPBX.Telephony.Call.Emergency
   alias QPBX.Telephony.{Dialplan, Listen}
 
   setup do
@@ -46,7 +47,7 @@ defmodule QPBX.Telephony.ListenTest do
     # Asked of FreeSWITCH, which is not there: the audit says whose listening was ended.
     heard = live_call_fixture(tid, "104", "*30101", %{listening: added})
     live_call_fixture(tid, "104", "*30103", %{listening: other})
-    Listen.stop_for_emergencies(tid)
+    Emergency.protect(tid)
 
     assert [%{changes: %{"supervisor_call" => ^heard}}] =
              Enum.filter(

@@ -114,6 +114,41 @@ defmodule QPBX.Web.Platform.SettingsParts do
     """
   end
 
+  ## Emergency calls
+
+  attr :recording_form, Phoenix.HTML.Form, required: true
+
+  def recording_form(assigns) do
+    ~H"""
+    <.form for={@recording_form} id="recording-form" phx-submit="save_recording">
+      <.section
+        title={gettext("Emergency calls")}
+        icon="hero-lifebuoy"
+        hint={
+          gettext(
+            "Off, emergency calls are never recorded, whatever the companies' recording rules say. On, those rules apply to them too, and a company's admins can play the recordings."
+          )
+        }
+      >
+        <.input
+          field={@recording_form[:record_emergency_calls]}
+          type="checkbox"
+          label={gettext("Record emergency calls")}
+        />
+        <p id="recording-warning" class="alert alert-warning text-sm">
+          <.icon name="hero-exclamation-triangle" class="size-5 shrink-0" />
+          {gettext(
+            "Recording emergency calls may break the law in some countries. Check the law where your customers are before you turn it on."
+          )}
+        </p>
+      </.section>
+      <.form_actions>
+        <.button variant="primary" id="save-recording">{gettext("Save")}</.button>
+      </.form_actions>
+    </.form>
+    """
+  end
+
   ## Updates
 
   attr :update_form, Phoenix.HTML.Form, required: true

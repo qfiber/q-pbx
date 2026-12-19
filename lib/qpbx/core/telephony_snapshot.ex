@@ -97,7 +97,8 @@ defmodule QPBX.Core.TelephonySnapshot do
       risky_classes: for(%{risky: true, key: k} <- kinds, do: k),
       home_class: Enum.find_value(kinds, &(&1.home && &1.key)),
       abroad_class: Enum.find_value(kinds, &(&1.abroad && &1.key)),
-      default_rule: QPBX.Core.Numbering.platform_rule()
+      default_rule: QPBX.Core.Numbering.platform_rule(),
+      record_emergency_calls: QPBX.Core.platform_settings().record_emergency_calls
     }
   end
 

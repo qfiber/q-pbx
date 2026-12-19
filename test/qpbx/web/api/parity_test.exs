@@ -191,6 +191,7 @@ defmodule QPBX.Web.Api.ParityTest do
       "save_push" => "PATCH /v1/platform-settings",
       "save_defaults" => "PATCH /v1/platform-settings",
       "save_update" => "PATCH /v1/platform-settings",
+      "save_recording" => "PATCH /v1/platform-settings",
       "save_syslog" => "PATCH /v1/platform-settings",
       "test_syslog" => "POST /v1/platform-settings/test-syslog"
     },

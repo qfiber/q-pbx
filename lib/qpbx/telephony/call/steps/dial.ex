@@ -7,7 +7,7 @@ defmodule QPBX.Telephony.Call.Steps.Dial do
   require Logger
 
   alias QPBX.Telephony.{Cache, Prompts, PushWake, Router, VoiceAgents}
-  alias QPBX.Telephony.Call.{EmergencyLocation, Events, Recorder, Steps, Trail}
+  alias QPBX.Telephony.Call.{Emergency, EmergencyLocation, Events, Recorder, Steps, Trail}
   alias QPBX.Telephony.Call.Steps.Say
   alias QPBX.Telephony.ESL.Connection
   alias QPBX.Telephony.Router.Helpers
@@ -88,7 +88,7 @@ defmodule QPBX.Telephony.Call.Steps.Dial do
   defp bridge(action, s) do
     uuid = s.call.uuid
     id = Ecto.UUID.generate()
-    s = s |> Say.hold_music() |> Recorder.prepare(action)
+    s = s |> Say.hold_music() |> Emergency.callback(action) |> Recorder.prepare(action)
     Connection.execute(uuid, "set", "call_timeout=#{action.timeout}", Ecto.UUID.generate())
     music_while_ringing(action, s)
 

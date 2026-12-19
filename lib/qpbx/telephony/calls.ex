@@ -52,10 +52,19 @@ defmodule QPBX.Telephony.Calls do
 
   @doc "Extension ids currently on an answered call (call waiting)."
   def in_use do
-    Registry.select(QPBX.Telephony.InUse, [{{:"$1", :_, :_}, [], [:"$1"]}]) |> MapSet.new()
+    Registry.select(QPBX.Telephony.InUse, [{{:"$1", :_, :_}, [{:is_binary, :"$1"}], [:"$1"]}])
+    |> MapSet.new()
   end
 
   def mark_in_use(ext_id), do: Registry.register(QPBX.Telephony.InUse, ext_id, nil)
+
+  @doc "Marks an extension as on an emergency call, for as long as the calling process lives."
+  def mark_emergency(ext_id),
+    do: Registry.register(QPBX.Telephony.InUse, {:emergency, ext_id}, nil)
+
+  @doc "Whether one of these extensions is on an emergency call now."
+  def on_emergency?(ext_ids),
+    do: Enum.any?(ext_ids, &(Registry.lookup(QPBX.Telephony.InUse, {:emergency, &1}) != []))
 
   def count, do: DynamicSupervisor.count_children(@supervisor).active
 

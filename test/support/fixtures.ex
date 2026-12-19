@@ -153,6 +153,7 @@ defmodule QPBX.Fixtures do
     pid =
       spawn_link(fn ->
         {:ok, _} = Registry.register(QPBX.Telephony.Registry, id, nil)
+        if summary[:emergency], do: QPBX.Telephony.Calls.mark_emergency(summary.extension_id)
         send(me, {:registered, id})
         answer_summary(summary)
       end)

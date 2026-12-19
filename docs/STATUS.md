@@ -2309,7 +2309,10 @@ Kamailio gets its real config.
     failures, nor DNS), one nested too deep or with over 500 parts is refused. Nobody listens to an
     emergency call any more (the owner's decision): the phone that rang and listened (#59) is gone
     with `/v1/emergency-notify`; listen, whisper and join find neither an emergency call nor any
-    other call of an extension on one, and end when one starts.
+    other call of an extension on one, and end when one starts. Nor may an admin (company or
+    platform; portal, API or MCP) hang up or transfer those calls (`Call.Emergency`), and they are
+    recorded only with the platform's `record_emergency_calls` (off; Administration > Settings and
+    a step of the welcome page, with a warning about the law).
     Found on the way in the lab: `qpbx-backup` read the old history as root (a link the
     app left could copy a root-only file into it; now read as the app's user), and without its
     settings file it backed up nearly nothing and wrote its status under `/` (now refused). Lab:

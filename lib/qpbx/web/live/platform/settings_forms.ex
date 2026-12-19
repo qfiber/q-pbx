@@ -15,6 +15,7 @@ defmodule QPBX.Web.Platform.SettingsForms do
     push: ~w(push_provider push_url push_notifications),
     defaults: ~w(default_timezone default_locale date_format clock),
     update: ~w(auto_update auto_update_hour os_update_checks os_update_alerts),
+    recording: ~w(record_emergency_calls),
     syslog: ~w(syslog_enabled syslog_host syslog_port syslog_transport)
   }
 
@@ -25,6 +26,7 @@ defmodule QPBX.Web.Platform.SettingsForms do
     push: :push_form,
     defaults: :defaults_form,
     update: :update_form,
+    recording: :recording_form,
     syslog: :syslog_form
   }
 
@@ -71,6 +73,7 @@ defmodule QPBX.Web.Platform.SettingsForms do
   def handle_event("save_push", %{"push" => p}, socket), do: save(socket, p, :push)
   def handle_event("save_defaults", %{"defaults" => p}, socket), do: save(socket, p, :defaults)
   def handle_event("save_update", %{"update" => p}, socket), do: save(socket, p, :update)
+  def handle_event("save_recording", %{"recording" => p}, socket), do: save(socket, p, :recording)
   def handle_event("save_syslog", %{"syslog" => p}, socket), do: save(socket, p, :syslog)
 
   def handle_event("reset_email", _, socket),

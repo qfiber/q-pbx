@@ -2,7 +2,7 @@
 // install, or a template clone repaired with a new bundle).
 //   node lab/done-when/welcome.mjs <vm-ip> <backup-ip> <domain>
 // A new platform admin is sent to the terms, cannot pass without ticking them, then goes through
-// region, email (a test email caught on the backup VM), backups (SFTP to the backup VM: refused
+// region, emergency calls (recording off), email (a test email caught on the backup VM), backups (SFTP to the backup VM: refused
 // until the server's key shown on the page is authorized there, then the first backups run),
 // updates and security, and finishes: the dashboard opens. Screenshots of each step into
 // ~/.local/share/qpbx-lab/work/welcome; no CSP violations. Leaves backups on and the key
@@ -88,6 +88,11 @@ try {
   const mail = rx("cat /tmp/welcome-mail/*.eml 2>/dev/null | head -c 4000 || true");
   check("email: the test email reaches the mail server", sent && (await page.$("#test-email-ok")) !== null && mail.includes(`wel-${run}@example.test`), await text(page, "#test-email-error"));
   await shot(page, `${out}/email.png`, desktop, "light", true);
+
+  await step(page, "emergency");
+  const recording = '#recording-form input[type="checkbox"]';
+  const off = (await page.$(recording)) && !(await page.$eval(recording, (e) => e.checked));
+  check("emergency calls: not recorded at first, the warning shown", off && (await text(page, "#recording-warning"))?.includes("law"));
 
   await step(page, "backups");
   check("backups: the form, a password and the tick", (await page.$("#backup-form")) !== null && (await text(page, "#backup-password"))?.length >= 30);

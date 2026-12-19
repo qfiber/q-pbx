@@ -157,6 +157,9 @@ defmodule QPBX.Telephony.Call.Channel do
   def handle({:listened, by, mode}, s),
     do: {:noreply, Trail.add(s, %{type: "listened", number: by, mode: mode})}
 
+  # One of its extensions is on an emergency call now.
+  def handle(:emergency, s), do: {:noreply, Recorder.protect(s)}
+
   # A woken phone registered, or its wait ran out (QPBX.Telephony.PushWake).
   def handle(:push_registered, s) do
     case PushWake.registered(s) do

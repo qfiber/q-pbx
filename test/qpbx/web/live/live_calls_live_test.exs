@@ -50,6 +50,16 @@ defmodule QPBX.Web.LiveCallsLiveTest do
     end_live_call(call)
   end
 
+  test "an emergency call offers nobody to end, move or listen to it", %{conn: conn, tenant: t} do
+    ext = Ecto.UUID.generate()
+    id = live_call_fixture(t.id, "101", "100", %{extension_id: ext, emergency: true})
+    {:ok, view, _} = live(conn, ~p"/app/live-calls")
+    assert has_element?(view, "#live-#{id}", "Emergency call")
+    for what <- ~w(transfer hangup listen), do: refute(has_element?(view, "##{what}-#{id}"))
+    assert render_click(view, "hangup", %{"id" => id}) =~ "on an emergency call"
+    end_live_call(id)
+  end
+
   test "the platform lists every company's calls with the company's name", %{
     conn: conn,
     tenant: t

@@ -13,11 +13,11 @@ defmodule QPBX.Telephony.Listen do
 
   Never an emergency call, nor any other call of an extension that is on one (its phone may have
   joined the two): the one listening may be who the caller fears. It is as if there were no call,
-  and whoever listened already is cut off (`stop_for_emergencies/1`).
+  and whoever listened already is cut off (`Call.Emergency`).
   """
   alias QPBX.Core
   alias QPBX.Telephony.{Answer, Calls, Router}
-  alias QPBX.Telephony.Call.{Steps, Trail}
+  alias QPBX.Telephony.Call.{Emergency, Steps, Trail}
   alias QPBX.Telephony.ESL.Connection
 
   @modes ~w(listen whisper barge)
@@ -69,40 +69,11 @@ defmodule QPBX.Telephony.Listen do
   answered calls other than `own` that may be listened to: `{channel, media server, call id}` or nil.
   """
   def target(tid, a, own) do
-    calls = calls(tid)
-    emergency = on_emergency(calls)
-
-    Enum.find_value(calls, fn c ->
-      if c.call_id != own and c.answered and not private?(c, emergency), do: channel(c, a)
+    Enum.find_value(Calls.summaries(), fn c ->
+      if c.tenant_id == tid and c.call_id != own and c.answered and not Emergency.private?(c),
+        do: channel(c, a)
     end)
   end
-
-  @doc "Ends the tenant's listening to calls of extensions that are on an emergency call now."
-  def stop_for_emergencies(tid) do
-    calls = calls(tid)
-    emergency = on_emergency(calls)
-    private = for c <- calls, private?(c, emergency), do: c.call_id
-
-    for %{listening: id, call_id: uuid} <- calls, id in private do
-      Connection.api(uuid, "uuid_kill #{uuid} NORMAL_CLEARING")
-
-      Core.audit({:system, "telephony"}, "call.listen_ended", %Core.Tenant{id: tid}, %{
-        call_id: id,
-        supervisor_call: uuid
-      })
-    end
-
-    :ok
-  end
-
-  defp calls(tid), do: Enum.filter(Calls.summaries(), &(&1.tenant_id == tid))
-
-  defp on_emergency(calls), do: for(%{emergency: true} = c <- calls, id <- extensions(c), do: id)
-
-  defp private?(c, emergency),
-    do: c[:emergency] == true or Enum.any?(extensions(c), &(&1 in emergency))
-
-  defp extensions(c), do: Enum.reject([c.extension_id | c.rung], &is_nil/1)
 
   defp channel(c, a) do
     cond do

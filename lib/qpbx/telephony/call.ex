@@ -75,7 +75,7 @@ defmodule QPBX.Telephony.Call do
       # The channel this call is bridged to, or nil: where a supervisor listens to the extension
       # it rings (#51).
       peer: nil,
-      # The call this one listens to (#51), and whether it is an emergency call, which nobody may.
+      # The call this one listens to (#51), and whether it is an emergency call (QPBX.Telephony.Call.Emergency).
       listening: nil,
       emergency: false,
       # A wake-up call, or *68 setting one: QPBX.Telephony.WakeupFlow state.
@@ -239,8 +239,7 @@ defmodule QPBX.Telephony.Call do
       media: s.call.media,
       peer: s.peer,
       listening: s.listening,
-      # The emergency service calling back too.
-      emergency: s.emergency or Enum.any?(s.path, &(&1[:type] == "emergency_callback"))
+      emergency: s.emergency
     }
 
     {:reply, summary, s}

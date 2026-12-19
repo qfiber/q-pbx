@@ -7,6 +7,7 @@ defmodule QPBX.Telephony.Call.Limits do
   """
   require Logger
   alias QPBX.Telephony.{Admission, Cache, Usage}
+  alias QPBX.Telephony.Call.{Emergency, Events}
 
   def safe_tenant(tid) do
     Cache.tenant(tid)
@@ -55,12 +56,10 @@ defmodule QPBX.Telephony.Call.Limits do
     %{s | admitted: Map.put(s.admitted, meta.e164, left)}
   end
 
-  # Once per call (the first carrier tried). Whoever listens to one of the caller's calls is cut off,
-  # apart from the call so nothing there can hold it up.
+  # Once per call (the first carrier tried).
   defp emergency(s, meta) do
-    QPBX.Telephony.Call.Events.emergency(s, meta)
-    Task.start(fn -> QPBX.Telephony.Listen.stop_for_emergencies(s.tenant_id) end)
-    %{s | emergency: true}
+    Events.emergency(s, meta)
+    Emergency.begin(s, s.caller_ext && s.caller_ext.id)
   end
 
   # The tightest minute cap left: the carrier leg hangs up when it runs out.

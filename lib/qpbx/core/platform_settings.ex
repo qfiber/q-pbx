@@ -1,7 +1,7 @@
 defmodule QPBX.Core.PlatformSettings do
   @moduledoc """
   The platform's settings changed in the portal (one row): outgoing email, the human check
-  on the sign-in pages, automatic updates and push (the provider, the gateway's address, notification pushes;
+  on the sign-in pages, automatic updates, whether emergency calls are recorded, and push (the provider, the gateway's address, notification pushes;
   each tenant has its own token, `QPBX.Core.PushSettings`) and what a new company starts with
   (time zone, language). A field left empty falls back to the installation's value (Ansible);
   passwords and secrets are encrypted and never shown again.
@@ -45,6 +45,8 @@ defmodule QPBX.Core.PlatformSettings do
     field :syslog_host, :string
     field :syslog_port, :integer
     field :syslog_transport, :string, default: "udp"
+    # Emergency calls are recorded as any other (the companies' rules), or never.
+    field :record_emergency_calls, :boolean, default: false
     # What the new company form starts with.
     field :welcome_finished_at, :utc_datetime
     field :default_timezone, :string
@@ -79,7 +81,7 @@ defmodule QPBX.Core.PlatformSettings do
         ~w(captcha_provider captcha_site_key captcha_secret pow_max_number pow_with_captcha
            push_provider push_url push_notifications auto_update
            auto_update_hour os_update_checks os_update_alerts syslog_enabled syslog_host syslog_port
-           syslog_transport default_timezone default_locale date_format clock)a,
+           syslog_transport record_emergency_calls default_timezone default_locale date_format clock)a,
       empty_values: [""]
     )
     |> SmtpFields.validate()
@@ -111,7 +113,7 @@ defmodule QPBX.Core.PlatformSettings do
     end)
     |> validate_change(:default_timezone, &QPBX.Core.Tenant.validate_timezone/2)
     |> validate_inclusion(:default_locale, QPBX.Core.locales())
-    |> validate_required([:date_format, :clock])
+    |> validate_required([:date_format, :clock, :record_emergency_calls])
     |> validate_inclusion(:date_format, DateStyle.dates())
     |> validate_inclusion(:clock, DateStyle.clocks())
   end

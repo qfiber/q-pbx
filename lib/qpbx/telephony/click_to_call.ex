@@ -16,6 +16,7 @@ defmodule QPBX.Telephony.ClickToCall do
   alias QPBX.Core
   alias QPBX.Core.Scope
   alias QPBX.Telephony.{Cache, Calls, Router}
+  alias QPBX.Telephony.Call.Emergency
   alias QPBX.Telephony.ESL.Connection
 
   # Extension numbers, E.164 numbers and feature codes (with an extension after one); nothing
@@ -95,7 +96,7 @@ defmodule QPBX.Telephony.ClickToCall do
   end
 
   def hangup(%Scope{} = scope, call_id, actor) do
-    with {:ok, call} <- live(scope, call_id),
+    with {:ok, call} <- controllable(scope, call_id),
          # uuid_kill, not a hangup message: FreeSWITCH queues messages behind the running
          # application (the bridge of a live call).
          {:ok, _} <- Connection.api(call.call_id, "uuid_kill #{call.call_id} NORMAL_CLEARING") do
@@ -109,7 +110,7 @@ defmodule QPBX.Telephony.ClickToCall do
     to = target(scope, to)
 
     with true <- is_binary(to) || {:error, :bad_target},
-         {:ok, call} <- live(scope, call_id),
+         {:ok, call} <- controllable(scope, call_id),
          {:ok, _} <-
            Connection.api(call.call_id, "uuid_transfer #{call.call_id} #{to} XML public") do
       Core.audit(actor, "call.transfer", nil, %{
@@ -140,6 +141,12 @@ defmodule QPBX.Telephony.ClickToCall do
       :none -> {:error, :not_found}
       error -> error
     end
+  end
+
+  # Nobody but its own parties ends or moves an emergency call.
+  defp controllable(scope, call_id) do
+    with {:ok, call} <- live(scope, call_id),
+         do: if(Emergency.private?(call), do: {:error, :emergency_call}, else: {:ok, call})
   end
 
   defp live(%Scope{kind: :platform}, call_id) do

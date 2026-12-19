@@ -1,8 +1,8 @@
 defmodule QPBX.Web.Platform.WelcomeLive do
   @moduledoc """
   Platform admin: the welcome steps. The terms first (each admin, again when they change), then
-  the server's settings the installer no longer asks for: region and language, email, backups,
-  updates and sign-in security. Each step saves by itself; Finish (or skipping) stops the
+  the server's settings the installer no longer asks for: region and language, email, the recording of
+  emergency calls, backups, updates and sign-in security. Each step saves by itself; Finish (or skipping) stops the
   dashboard from opening here.
   """
   use QPBX.Web, :live_view
@@ -12,7 +12,7 @@ defmodule QPBX.Web.Platform.WelcomeLive do
   alias QPBX.Web.NumberRuleFields
   alias QPBX.Web.Platform.{SettingsForms, WelcomeParts}
 
-  @steps ~w(terms region email backups updates security)
+  @steps ~w(terms region email emergency backups updates security)
 
   @impl true
   def mount(_params, _session, socket) do
@@ -126,6 +126,8 @@ defmodule QPBX.Web.Platform.WelcomeLive do
         test_to={@test_to}
         test_result={@test_result}
       />
+
+      <.recording_form :if={@step == "emergency"} recording_form={@recording_form} />
 
       <WelcomeParts.backups :if={@step == "backups"} account={@current_account} />
 
