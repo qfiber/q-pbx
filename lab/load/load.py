@@ -267,8 +267,13 @@ def received(pcap, gen):
         clock = 48 if rtp[1] & 127 == 96 else 8  # RTP ticks in a millisecond
         transit = sec * 1000 + usec / 1000 - stamp / clock
         s = streams.setdefault((ip[16:20], ip[22:24], ssrc), {"n": 0, "lost": 0, "jitter": 0.0, "max": 0.0})
+        step = (seq - s["seq"]) & 0xFFFF if s["n"] else 1
+        if step == 0 or step >= 0x8000:  # a duplicate, or a late one already counted as lost
+            s["lost"] -= step != 0
+            s["n"] += step != 0
+            continue
         if s["n"]:
-            s["lost"] += max(0, (seq - s["seq"] - 1) & 0xFFFF if (seq - s["seq"]) & 0xFFFF < 0x8000 else 0)
+            s["lost"] += step - 1
             # A restart of the sample moves the timestamps: not jitter.
             if rtp[1] < 128 and abs(transit - s["transit"]) < 500:
                 s["jitter"] += (abs(transit - s["transit"]) - s["jitter"]) / 16
@@ -327,10 +332,10 @@ def main():
     time.sleep(10)  # Kamailio reloads the trunks
     total = CALLS * 2  # every call that ends is replaced once
     stop, rows = threading.Event(), []
-    sampler = threading.Thread(target=sample, args=(stop, rows))
+    sampler = threading.Thread(target=sample, args=(stop, rows), daemon=True)
     sampler.start()
     far, calling, told = {}, threading.Event(), None
-    capturer = threading.Thread(target=capture, args=(far, calling))
+    capturer = threading.Thread(target=capture, args=(far, calling), daemon=True)
     capturer.start()
     started = time.time()
     if PHONES:
@@ -373,8 +378,12 @@ def main():
         print(f"At the peak: CPU idle {min(idle):.0f}-{max(idle):.0f}% of {cores} cores; FreeSWITCH {max(fs):.0f}% of one core at most")
     print(f"Call records: {q}")
     print(f"Received by the far ends (20 s): {far}")
-    app(CLEANUP)
-    on(GEN, f"rm -rf {work}")
 
 
-main()
+if __name__ == "__main__":
+    try:
+        main()
+    finally:
+        if (left := app(CLEANUP)) != {}:
+            print(f"Cleanup failed, the company `load` may still be on {SERVER}: {left}")
+        on(GEN, "rm -rf /tmp/qpbx-load")

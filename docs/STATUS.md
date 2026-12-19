@@ -54,6 +54,10 @@ Kamailio gets its real config.
   Recorded calls, encrypted or not, now and then carry 20 ms of silence from FreeSWITCH in place of
   the voice (up to 0.2% of the packets compared). `load.py` now also measures the audio coming back to the far end,
   and samples the server without starting a command of the app's.
+- `load.py` reviewed (2026-12-19): a duplicated packet at the far end counted as 65,535 lost and a
+  late one as lost (the published runs all show 0 lost: unaffected); a run that fails or is
+  interrupted now removes its company, plan and firewall entry, and says so when it cannot. Lab:
+  SIPp calls, phones with SRTP, and an interrupted run leaving nothing.
 - The installer repairs a server whose app is stopped (2026-12-19): the check for other programs
   on its ports runs only before the first install's answers are saved. Lab: Kamailio's
   configuration deleted and the app stopped, all back in 57 s.
