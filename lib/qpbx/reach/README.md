@@ -43,8 +43,8 @@ retries. A waiting call is a row with `due_at`; the cell's leader looks at the d
 second, so they survive a restart. Handed to be dialled, `due_at` is null and the try is in
 `tried_at`.
 
-**Test calls** (`test: true`, #45): a company trying its own menu. The number may be one of its
-extensions (rung as an internal call); the calling hours, the calls to one number and the retries do
+**Test calls** (`test: true`, #45): a company trying its own menu. The number is one of its
+extensions (rung as an internal call) or the settings' `test_number`, the one outside number; the calling hours, the calls to one number and the retries do
 not apply, everything else does, the calls a month too.
 
 **Events emitted:** `ReachEvent` (webhooks and stream `reach.placed|answered|key|connected|ended`),

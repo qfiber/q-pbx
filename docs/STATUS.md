@@ -2300,16 +2300,20 @@ Kamailio gets its real config.
     the cookie), and the check's answer could name any file. A tar of millions of empty entries
     exhausted the node's memory while being listed; a backward class in a FreePBX route raised
     and left the uploaded copy; the FusionPBX export script wrote its archive before restricting
-    it. Not changed: an allowed fax sender is proven by its domain (now said in the module
-    docs); a Reach test call to an outside number skips the calling hours (the company's own
-    choice, opt-outs still apply); a mail-check crash is not counted against the address (a DNS outage would block big
-    mail providers); a signed fax message replayed after a 1-day retention prunes its record; an
-    emergency listener's target is the caller's first answered call (not confirmed on a real
-    call). Found on the way in the lab: `qpbx-backup` read the old history as root (a link the
+    it. Then, on the owner's decisions: a Reach test call
+    rings extensions or the one `test_number` of the company's calling rules; an allowed single
+    address needs SPF with the same envelope sender, or a signature (a provider that checks
+    neither still cannot be told apart: module docs and the portal say so); which emails became
+    faxes is kept as hashes for 11 days, whatever the box's retention (`Fax.MailSeen`); a message
+    that times out or kills the mail check is counted against its address (not the server's own
+    failures, nor DNS), one nested too deep or with over 500 parts is refused. Open: an emergency
+    listener's target is the caller's first answered call (not confirmed on a real call).
+    Found on the way in the lab: `qpbx-backup` read the old history as root (a link the
     app left could copy a root-only file into it; now read as the app's user), and without its
     settings file it backed up nearly nothing and wrote its status under `/` (now refused). Lab:
     the whole playbook, real database and file backups through `qpbx-put-status`, phone brands
-    38/38, MCP writes 16/16, listen-in 16/16, faxes by email 25/25, FreePBX import 28/28.
+    38/38, MCP writes 16/16, listen-in 16/16, faxes by email 25/25, FreePBX import 28/28. After the
+    follow-up: the Reach page 19/19, faxes by email 25/25.
 
 ## Next
 

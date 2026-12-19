@@ -38,13 +38,15 @@ arrives.
   sender is proven (`QPBX.Fax.MailCheck`: SPF or DKIM for From's domain; with DKIM alone, only for
   the addresses its signed To and Cc name, within five days of its Date) and is on a fax box's
   `allowed_senders` (the box naming the exact address wins, then the first by name that has the
-  domain). What that proves is the domain: SPF and DKIM vouch for the server that sent it, not for
-  the person, so an exact address on a shared domain (an ISP's, a hosting company's) is only as
-  safe as that provider's check of who sends as whom; inside a company's own domain, anyone that
-  domain lets send. Name exact addresses on domains the company runs. With one PDF or TIFF, or up to 20 images; at most 20 recipients, `message_mb` (10 MB; the sending server is told when it is more), and
+  domain). What that proves is the domain, not
+  the person. So where only the exact address is allowed (not its domain), SPF counts only when
+  the envelope sender is that same address, which providers check against who signed in far more
+  often than From; otherwise a signature must prove it. A provider that lets its customers write
+  any From and any envelope still cannot be told apart. With one PDF or TIFF, or up to 20 images; at most 20 recipients, `message_mb` (10 MB; the sending server is told when it is more), and
   the company's faxes an hour per sender and per box (its call settings, 30 and 100 until
   changed; a message with more recipients than that is refused for good). Then `submit/4`, the report to the sender. The same message
-  again (its sender and Message-ID, `message_key`) is not a second fax. A message that becomes no fax:
+  again (its sender and Message-ID, `message_key`) is not a second fax, also once the fax is gone: its
+  hash stays 11 days (`QPBX.Fax.MailSeen`, table `fax_mail_seen`), longer than a signature is taken. A message that becomes no fax:
   a proven sender is told why by email (`QPBX.Notify.deliver_fax_refusal/1`; the server that brought
   it hears 250), anyone else is refused with an SMTP reply, 5xx for good, 4xx to try again later. One
   address without a number stops the whole message.
@@ -78,7 +80,9 @@ logged half-way).
 **Mail check:** `priv/fax/mail_check.py` (Debian's `python3-dkim`, `python3-spf`,
 `python3-publicsuffix2`), run like the converters (`QPBX.Fax.Limited`, which passes none of the
 app's environment: a program parsing a stranger's mail never sees the master key, the database
-password or the Erlang cookie). Its answer may name only files in its own folder. The package puts a copy at
+password or the Erlang cookie). Its answer may name only files in its own folder. A message it cannot read (nested too deep, over 500 parts) is
+refused; one that runs it out of time or kills it is answered 451 and counts against the address that
+brought it, the server's own failures and DNS do not. The package puts a copy at
 `/usr/lib/qpbx/fax-mail-check`, the path that enters its AppArmor sandbox (`qpbx-mailcheck`: DNS,
 and of the app's files only that message). Its tests run in CI and by hand
 (`scripts/test/mail_check_test.py`); Elixir's tests use a fake (`config :qpbx, QPBX.Fax,

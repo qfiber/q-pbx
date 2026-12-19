@@ -21,13 +21,14 @@ defmodule QPBX.Fax.ByMailTest do
   end
 
   defp mail(verdict) do
+    {envelope, verdict} = Map.pop(verdict, :envelope, "dana@acme.test")
     verdict = Map.merge(%{from: "dana@acme.test", spf: true}, verdict)
 
     %{
       data: Jason.encode!(verdict),
       ip: "192.0.2.10",
       helo: "mx.acme.test",
-      envelope: "dana@acme.test"
+      envelope: envelope
     }
   end
 
@@ -131,6 +132,57 @@ defmodule QPBX.Fax.ByMailTest do
              "+972521234567",
              "+972529999999"
            ]
+  end
+
+  test "the same message is not faxed again once its fax is gone; forgotten after the signature's days",
+       c do
+    signed = %{spf: false, dkim_to: [c.to]}
+    assert :ok = take(c, signed)
+    Repo.delete_all(Fax.Record)
+    assert :ok = take(c, signed)
+    assert faxes(c) == []
+
+    age =
+      &Repo.update_all(Fax.MailSeen,
+        set: [inserted_at: DateTime.add(DateTime.utc_now(:second), &1, :day)]
+      )
+
+    age.(-10)
+    Fax.prune()
+    assert Repo.aggregate(Fax.MailSeen, :count) == 1
+    age.(-12)
+    Fax.prune()
+    assert Repo.aggregate(Fax.MailSeen, :count) == 0
+  end
+
+  test "an address allowed by itself: SPF needs the same envelope sender, a signature does not",
+       c do
+    other = %{envelope: "mallory@acme.test"}
+    assert {:error, "550" <> _} = take(c, other)
+    assert faxes(c) == []
+    assert {:error, "451" <> _} = take(c, Map.put(other, :temporary, true))
+    assert :ok = take(c, Map.put(other, :dkim_to, [c.to]))
+    assert :ok = take(c, %{envelope: "Dana@Acme.test", message_id: "<2@acme.test>"})
+
+    # The whole domain allowed: who in it wrote it does not matter.
+    {:ok, _} =
+      Core.create_fax_box(c.s, %{name: "All", allowed_senders: ["@acme.test"]}, @actor)
+
+    assert :ok = take(c, Map.put(other, :message_id, "<3@acme.test>"))
+    assert length(faxes(c)) == 3
+  end
+
+  test "a message that stops the check counts against who brought it, the server's failures do not",
+       c do
+    refused = fn ->
+      Repo.aggregate(from(e in Fax.MailGuard.Entry, where: e.outcome == "refused"), :count)
+    end
+
+    assert {:error, "451" <> _} = take(c, %{crash: "boom", code: 1})
+    assert refused.() == 0
+    assert {:error, "451" <> _} = take(c, %{crash: "", code: 124})
+    assert {:error, "451" <> _} = take(c, %{crash: "", code: 139})
+    assert refused.() == 2
   end
 
   test "documents: none, one that cannot be faxed, two PDFs; nothing is queued", c do

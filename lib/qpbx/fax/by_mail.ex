@@ -4,7 +4,8 @@ defmodule QPBX.Fax.ByMail do
   return). A message to `<number>@fax.<the organization's SIP domain>` becomes a fax when
 
   - its sender is proven: SPF for the envelope's domain, or a DKIM signature that covers the
-    recipient (`QPBX.Fax.MailCheck`), either one for the domain in From;
+    recipient (`QPBX.Fax.MailCheck`), either one for the domain in From. Where only the address
+    itself is allowed, not its domain, SPF counts only when the envelope names that same address;
   - that address, or its whole domain, is among a fax box's allowed senders. The box gives the
     caller ID, the tries and the retention; listed on several, the box naming the exact address
     wins, then the first by name;
@@ -25,7 +26,7 @@ defmodule QPBX.Fax.ByMail do
   require Logger
   alias QPBX.{Core, Events, Notify, Repo}
   alias QPBX.Core.Scope
-  alias QPBX.Fax.{MailCheck, MailGuard, Record, Sending}
+  alias QPBX.Fax.{MailCheck, MailGuard, MailSeen, Record, Sending}
 
   @doc "The domain an organization's faxes are mailed to, or nil when this server takes no mail."
   def domain(tenant) do
@@ -74,7 +75,7 @@ defmodule QPBX.Fax.ByMail do
 
   # `:ok`, `{:error, reply}`, or `{:refused, reason, detail}`: a proven sender can be told.
   defp decide(recipients, m, tid, mail, queue) do
-    with :ok <- proven(m, recipients, tid, mail.ip),
+    with :ok <- proven(m, recipients, tid, mail),
          {:ok, box} <- allowed(tid, m.from),
          :ok <- numbers(recipients),
          {:ok, docs, name} <- documents(m),
@@ -127,14 +128,22 @@ defmodule QPBX.Fax.ByMail do
 
       {:error, reason} ->
         Logger.error("fax by email: the check failed: #{inspect(reason)}")
+        if stopped?(reason), do: MailGuard.refused(mail.ip)
         {:error, "451 4.3.0 The message could not be checked now, try again later"}
     end
   end
 
+  # Out of time (124) or killed by a signal (128 and up): the message did that. Any other failure
+  # is the server's own (a full disk, a missing library), which must not block anyone. Nor is DNS
+  # counted: its lookups give up well before the time is out, as `temporary`.
+  defp stopped?({:mail_check, code, _}), do: code == 124 or code >= 128
+  defp stopped?(_), do: false
+
   # A signed message proves itself only for the addresses it was written to (MailCheck).
-  defp proven(m, recipients, tid, ip) do
+  defp proven(m, recipients, tid, %{ip: ip} = mail) do
     cond do
-      m.spf or (m.dkim_to && Enum.all?(recipients, &(&1.address in m.dkim_to))) ->
+      (m.spf and envelope_enough?(tid, m.from, mail.envelope)) or
+          (m.dkim_to && Enum.all?(recipients, &(&1.address in m.dkim_to))) ->
         :ok
 
       m.temporary ->
@@ -153,8 +162,15 @@ defmodule QPBX.Fax.ByMail do
         # The same words whether or not the address is allowed: it may not be its owner asking.
         {:error,
          "550 5.7.1 Not faxed: nothing proves this message is from #{m.from} " <>
-           "(SPF or DKIM of its domain; with DKIM alone, the fax address in To or Cc)"}
+           "(SPF or DKIM of its domain; SPF with the same envelope sender, DKIM with the fax address in To or Cc)"}
     end
+  end
+
+  # SPF proves the domain. Many providers check the envelope against who signed in, but not From:
+  # on a shared domain, another customer could write an allowed address there.
+  defp envelope_enough?(tid, from, envelope) do
+    senders = Enum.flat_map(Core.list_fax_boxes(scope(tid)), & &1.allowed_senders)
+    String.downcase(envelope) == from or from not in senders or domain_of(from) in senders
   end
 
   defp allowed(tid, from) do
@@ -217,7 +233,7 @@ defmodule QPBX.Fax.ByMail do
     key = :crypto.hash(:sha256, [m.from, 0, m.message_id]) |> Base.encode16(case: :lower)
     opts = [sent_by: m.from, report_email: m.from, message_key: key]
 
-    numbers = recipients |> Enum.map(& &1.to) |> Enum.uniq() |> Enum.reject(&sent?(tid, key, &1))
+    numbers = recipients |> Enum.map(& &1.to) |> Enum.uniq()
 
     one = fn to ->
       with {:ok, f} <-
@@ -232,7 +248,11 @@ defmodule QPBX.Fax.ByMail do
 
     result =
       Repo.transaction(fn ->
-        Enum.each(numbers, &with({:error, reason} <- one.(&1), do: Repo.rollback(reason)))
+        # A mail server that missed our answer sends the message again.
+        for to <- numbers,
+            MailSeen.first?(tid, key, to),
+            {:error, reason} <- [one.(to)],
+            do: Repo.rollback(reason)
       end)
 
     case result do
@@ -240,11 +260,6 @@ defmodule QPBX.Fax.ByMail do
       {:error, reason} -> failure(reason)
     end
   end
-
-  # A mail server that missed our answer sends the message again; so may someone who was sent
-  # a copy of a signed one.
-  defp sent?(tid, key, to),
-    do: Repo.get_by(Record, tenant_id: tid, message_key: key, remote_number: to) != nil
 
   defp failure(:document_type), do: {:refused, :documents, nil}
   defp failure(:too_large), do: {:refused, :too_large, nil}

@@ -58,6 +58,12 @@ class Check(unittest.TestCase):
     def test_lock_longer_than_kept(self):
         self.refused(changed(lock_days=22))
 
+    def test_a_certificate_authority_is_certificates_only(self):
+        pem = "-----BEGIN CERTIFICATE-----\nMIIB+/8=\n-----END CERTIFICATE-----\n"
+        bc.check(changed(s3={**S3["s3"], "ca_pem": pem}))
+        for bad in ("{{ lookup('pipe', 'id') }}", pem + "{{ x }}", ["x"]):
+            self.refused(changed(s3={**S3["s3"], "ca_pem": bad}))
+
     def test_sftp_needs_its_host(self):
         self.refused(changed(type="sftp"))
 
@@ -80,7 +86,7 @@ class Portal(unittest.TestCase):
         open(d + "/request", "w").close()
         written = {}
         with mock.patch.object(bc, "portal_apply", apply), \
-                mock.patch.object(bc, "put", lambda path, text, *_: written.update({path: text})), \
+                mock.patch.object(bc, "status_put", lambda d, name, text: written.update({f"{d}/{name}": text})), \
                 mock.patch.object(sys, "argv", ["qpbx-backup-config", "portal", d]):
             with self.assertRaises(SystemExit):
                 bc.portal()
@@ -114,6 +120,7 @@ class UsedFolder(unittest.TestCase):
             return subprocess.CompletedProcess(cmd, 0 if cmd[1:2] == ["init"] else rc, out, "")
         with mock.patch.object(bc, "write", lambda s: None), mock.patch.object(bc, "cipher", lambda s: "c" * 40), \
                 mock.patch.object(bc, "units", lambda s: None), mock.patch.object(bc, "put", lambda *a, **k: None), \
+                mock.patch.object(bc, "status_put", lambda *a: None), \
                 mock.patch.object(bc.subprocess, "run", fake), mock.patch.object(bc.os.path, "exists", lambda p: True):
             bc.apply(changed())
         return calls

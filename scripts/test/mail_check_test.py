@@ -158,9 +158,25 @@ class Proof(unittest.TestCase):
         self.assertFalse(check(mail())["temporary"])
 
 
+    def test_another_envelope_sender_of_the_domain(self):
+        # SPF passes for the domain alone; the signature says more, so it is looked at too.
+        r = check(mail(), GOOD_IP, "mallory@acme-co.test")
+        self.assertEqual((r["spf"], r["dkim_to"]), (True, None))
+        r = check(sign(mail()), GOOD_IP, "mallory@acme-co.test")
+        self.assertEqual((r["spf"], r["dkim_to"]), (True, [FAX.lower()]))
+
+
 class Documents(unittest.TestCase):
     def files(self, raw):
         return check(raw, GOOD_IP, "dana@acme-co.test")
+
+    def test_built_to_break_the_parser(self):
+        top = b"From: dana@acme-co.test\r\nTo: " + FAX.encode() + b"\r\nMIME-Version: 1.0\r\n"
+        deep = top + b"".join(b"Content-Type: multipart/mixed; boundary=b%d\r\n\r\n--b%d\r\n" % (i, i) for i in range(5000))
+        wide = top + b"Content-Type: multipart/mixed; boundary=b\r\n\r\n" + b"--b\r\n\r\nx\r\n" * 5000 + b"--b--\r\n"
+        for raw in (deep, wide):
+            with self.assertRaises(mail_check.Refused):
+                self.files(raw)
 
     def test_unproven_mail_is_not_opened(self):
         self.assertEqual(check(mail())["files"], [])

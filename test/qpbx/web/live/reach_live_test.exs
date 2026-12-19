@@ -134,7 +134,7 @@ defmodule QPBX.Web.ReachLiveTest do
       assert has_element?(view, row) and not has_element?(view, "#reach-#{second.id}")
     end
 
-    test "a test call: to an extension or a number, whatever the hours", %{
+    test "a test call: to an extension or the test number, whatever the hours", %{
       conn: conn,
       scope: scope,
       ivr: ivr
@@ -163,7 +163,10 @@ defmodule QPBX.Web.ReachLiveTest do
 
       assert try_it.("abc") =~ "is not a number that can be called"
       assert try_it.("101") =~ "Calling 101."
-      try_it.("0521234567")
+      assert try_it.("0521234567") =~ "is not an extension or the test number"
+      {:ok, rules, _} = live(conn, ~p"/app/reach/settings")
+      rules |> form("#reach-form", reach: %{test_number: "0521234567"}) |> render_submit()
+      assert try_it.("0521234567") =~ "Calling +972521234567."
 
       assert [%{number: "+972521234567"}, %{number: "101"}] =
                calls = Reach.list(scope, %{}, "Etc/UTC")

@@ -30,7 +30,7 @@ defmodule QPBX.Reach do
       cs =
         %Call{tenant_id: tid}
         |> Call.changeset(attrs)
-        |> callee(scope)
+        |> callee(scope, settings)
         |> menu(scope)
         |> from_number(scope, settings)
         |> then(
@@ -78,24 +78,34 @@ defmodule QPBX.Reach do
   @doc "Whether the company's plan has Reach."
   def plan?(tid), do: Core.plan_feature?(Core.get_tenant(tid), "reach")
 
-  # A test call may also ring one of the company's extensions.
-  defp callee(cs, scope) do
-    with true <- get_field(cs, :test),
-         number when is_binary(number) <- get_change(cs, :number),
-         true <- Enum.any?(Core.list_extensions(scope), &(&1.number == number)) do
-      cs
-    else
-      _ -> number(cs, scope)
+  # A test call skips the rules that spare the people called, so it rings the company itself: an
+  # extension, or the one test number of its settings.
+  defp callee(cs, scope, settings) do
+    typed = get_change(cs, :number)
+
+    cond do
+      not get_field(cs, :test) -> number(cs, scope)
+      is_binary(typed) and extension?(scope, typed) -> cs
+      true -> cs |> number(scope) |> test_number(settings)
     end
   end
 
-  defp number(cs, scope) do
-    with to when is_binary(to) <- get_change(cs, :number),
+  defp extension?(scope, number),
+    do: Enum.any?(Core.list_extensions(scope), &(&1.number == number))
+
+  defp test_number(cs, settings) do
+    if not cs.valid? or get_change(cs, :number) == settings.test_number,
+      do: cs,
+      else: add_error(cs, :number, "is not an extension or the test number of the calling rules")
+  end
+
+  defp number(cs, scope, field \\ :number) do
+    with to when is_binary(to) <- get_change(cs, field),
          {:ok, e164} <- Core.to_e164(scope, to) do
-      put_change(cs, :number, e164)
+      put_change(cs, field, e164)
     else
       nil -> cs
-      :error -> add_error(cs, :number, "is not a number that can be called")
+      :error -> add_error(cs, field, "is not a number that can be called")
     end
   end
 
@@ -185,7 +195,12 @@ defmodule QPBX.Reach do
   @doc "Saves them, audited. `{:error, :no_reach}` without Reach in the plan."
   def put_settings(%Scope{kind: :tenant, tenant_id: tid} = scope, attrs, actor) do
     if plan?(tid) do
-      cs = scope |> settings() |> Settings.changeset(attrs) |> own_number(scope)
+      cs =
+        scope
+        |> settings()
+        |> Settings.changeset(attrs)
+        |> own_number(scope)
+        |> number(scope, :test_number)
 
       Scope.run(scope, fn -> save_settings(cs, actor) end)
     else

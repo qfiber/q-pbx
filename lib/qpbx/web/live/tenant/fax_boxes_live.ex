@@ -207,7 +207,7 @@ defmodule QPBX.Web.Tenant.FaxBoxesLive do
           />
           <p class="text-xs text-muted">
             {gettext(
-              "Email is only taken when the sender's mail domain proves it is theirs (SPF or DKIM), as company mail and the large mail services do."
+              "Email is only taken when the sender's mail domain proves it is theirs (SPF or DKIM), as company mail and the large mail services do. On a mail domain you share with others, rely on this only if its provider lets nobody send as someone else."
             )}
           </p>
         </.section>

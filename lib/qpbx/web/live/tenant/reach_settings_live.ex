@@ -204,6 +204,25 @@ defmodule QPBX.Web.Tenant.ReachSettingsLive do
               />
             </div>
           </.section>
+
+          <.section
+            title={gettext("Test calls")}
+            icon="hero-beaker"
+            hint={
+              gettext(
+                "A test call skips the calling hours, so it rings only your extensions and this number."
+              )
+            }
+          >
+            <div class="grid sm:grid-cols-2 gap-x-4">
+              <.input
+                field={@form[:test_number]}
+                type="tel"
+                label={gettext("Outside number for test calls (empty: none)")}
+                dir="ltr"
+              />
+            </div>
+          </.section>
         </fieldset>
         <.form_actions :if={@in_plan}>
           <.button variant="primary">{gettext("Save")}</.button>

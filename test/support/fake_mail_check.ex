@@ -21,8 +21,8 @@ defmodule QPBX.Fax.FakeMailCheck do
       %{"refused" => text} ->
         {:error, {:refused, text}}
 
-      %{"crash" => text} ->
-        {:error, text}
+      %{"crash" => text} = m ->
+        {:error, {:mail_check, m["code"] || 1, text}}
 
       m ->
         m = Map.merge(@proven, m)

@@ -1459,7 +1459,7 @@ msgstr "مستخدم SIP"
 #: lib/qpbx/web/live/tenant/paging_groups_live.ex:214
 #: lib/qpbx/web/live/tenant/parking_live.ex:122
 #: lib/qpbx/web/live/tenant/queues_live.ex:388
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:209
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:228
 #: lib/qpbx/web/live/tenant/recordings_live.ex:302
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:306
 #: lib/qpbx/web/live/tenant/routes_live.ex:230
@@ -9842,11 +9842,6 @@ msgstr "الرقم أو الاسم"
 msgid "Went out"
 msgstr "الصادرة"
 
-#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:209
-#, elixir-autogen, elixir-format
-msgid "Email is only taken when the sender's mail domain proves it is theirs (SPF or DKIM), as company mail and the large mail services do."
-msgstr "لا تُقبل الرسالة إلا إذا أثبت نطاق بريد المرسل أنها منه (SPF أو DKIM)، كما يفعل بريد الشركات وخدمات البريد الكبرى."
-
 #: lib/qpbx/web/live/tenant/fax_boxes_live.ex:191
 #, elixir-autogen, elixir-format
 msgid "Send faxes by email"
@@ -11666,11 +11661,6 @@ msgstr "لم تُجرَ أي محاولة بعد."
 msgid "Outside the calling hours"
 msgstr "خارج ساعات الاتصال"
 
-#: lib/qpbx/web/live/tenant/reach_live.ex:175
-#, elixir-autogen, elixir-format
-msgid "Phone number or extension"
-msgstr "رقم هاتف أو تحويلة"
-
 #: lib/qpbx/web/live/tenant/reach_call_live.ex:92
 #, elixir-autogen, elixir-format
 msgid "Placed from"
@@ -13106,3 +13096,28 @@ msgstr "محاولات خاطئة كثيرة؛ حاول مرة أخرى لاحق
 #, elixir-autogen, elixir-format
 msgid "A new MAC may fetch its settings without a password once, within 7 days (for 10 minutes from that fetch): those settings give the phone its own password, and from then on only that phone can fetch them."
 msgstr "يمكن لعنوان MAC جديد جلب إعداداته دون كلمة مرور مرة واحدة خلال 7 أيام (ولمدة 10 دقائق من ذلك الجلب): تمنح تلك الإعدادات الهاتف كلمة مرور خاصة به، ومن بعدها لا يمكن لغير ذلك الهاتف جلبها."
+
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:212
+#, elixir-autogen, elixir-format
+msgid "A test call skips the calling hours, so it rings only your extensions and this number."
+msgstr "مكالمة الاختبار تتجاوز ساعات الاتصال، لذلك لا ترن إلا على تحويلاتك وعلى هذا الرقم."
+
+#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:209
+#, elixir-autogen, elixir-format
+msgid "Email is only taken when the sender's mail domain proves it is theirs (SPF or DKIM), as company mail and the large mail services do. On a mail domain you share with others, rely on this only if its provider lets nobody send as someone else."
+msgstr "لا تُقبل الرسالة إلا إذا أثبت نطاق بريد المرسل أنها منه (SPF أو DKIM)، كما يفعل بريد الشركات وخدمات البريد الكبرى. وإذا كان نطاق البريد مشتركًا مع آخرين، فلا تعتمد على ذلك إلا إذا كان مزوّده لا يسمح لأحد بالإرسال باسم غيره."
+
+#: lib/qpbx/web/live/tenant/reach_live.ex:175
+#, elixir-autogen, elixir-format
+msgid "Extension, or the test number of your calling rules"
+msgstr "تحويلة، أو رقم الاختبار في قواعد الاتصال"
+
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:221
+#, elixir-autogen, elixir-format
+msgid "Outside number for test calls (empty: none)"
+msgstr "رقم خارجي لمكالمات الاختبار (فارغ: لا يوجد)"
+
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:209
+#, elixir-autogen, elixir-format
+msgid "Test calls"
+msgstr "مكالمات الاختبار"

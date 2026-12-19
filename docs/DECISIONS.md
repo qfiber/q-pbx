@@ -2707,3 +2707,13 @@ account confirms with a recovery code (shortcut: no passkey ceremony on My accou
 Rejected: 2FA optional per company (an admin choice that leaves the weakest accounts open);
 keys making keys with fewer scopes only (the child still outlived its maker's revocation).
 
+## 2026-12-19: Reach test calls ring one outside number; a single allowed fax sender needs more than its domain
+
+What: a Reach test call may ring the company's extensions or the one `test_number` of its calling
+rules. A fax box's sender listed as a single address is proven by SPF only when the envelope sender
+is that same address, else by a DKIM signature; a whole listed domain is as before.
+Why: a test call skips the calling hours and the calls to one number, which protect the people
+called, so it must reach only the company itself. SPF vouches for a domain's servers, and providers
+check the envelope sender against who signed in more often than From.
+Rejected: test calls to extensions only (a company tries its menu from outside too); a confirmation
+by email for each fax (no provider needs it whose customers cannot write as each other).

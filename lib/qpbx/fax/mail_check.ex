@@ -6,7 +6,7 @@ defmodule QPBX.Fax.MailCheck do
   """
 
   @typedoc """
-  `from` (the address in From), `message_id`, `spf` (the envelope proves From's domain),
+  `from` (the address in From), `message_id`, `spf` (the envelope proves From's domain, not who in it),
   `automatic` (nobody wrote it: a bounce, a vacation reply, a list), `dkim_to` (the To and Cc addresses a signature of From's domain covers, or nil), `temporary`
   (a DNS lookup failed on the way), `files` (`{name, bytes}`; none when nothing is proven) and
   `other` (names of attachments that cannot be faxed).

@@ -296,6 +296,24 @@ defmodule QPBX.ReachTest do
     assert {:error, :no_reach} = Reach.put_settings(c.scope, %{}, @actor)
   end
 
+  test "a test call rings an extension or the one test number, nothing else", c do
+    {:ok, _} = Core.create_extension(c.scope, %{number: "101", name: "Desk"}, @actor)
+    settings(c.scope)
+    try_it = &Reach.submit(c.scope, %{number: &1, ivr_id: c.ivr.id, test: true}, @actor)
+
+    assert {:ok, %{number: "101"}} = try_it.("101")
+    assert {:error, %{errors: [number: {"is not an extension or" <> _, _}]}} = try_it.(@mobile)
+    assert {:error, %{valid?: false}} = Reach.put_settings(c.scope, %{test_number: "x"}, @actor)
+
+    assert %{test_number: @mobile} = settings(c.scope, %{test_number: "0521234567"})
+    assert {:ok, %{number: @mobile}} = try_it.("0521234567")
+    assert {:error, %{valid?: false}} = try_it.("+972529999999")
+    assert %{number: "+972529999999"} = ask(c, "+972529999999")
+
+    assert %{test_number: nil} = settings(c.scope, %{test_number: ""})
+    assert {:error, %{valid?: false}} = try_it.(@mobile)
+  end
+
   test "settings: defaults, the number shown, checks; the last hours can be removed", c do
     s = Reach.settings(c.scope)
     assert %{rules: [%{from: "09:00", to: "20:00"}], at_once: 5, retries: 0} = s

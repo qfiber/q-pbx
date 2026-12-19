@@ -175,6 +175,7 @@ defmodule QPBX.Fax do
   @doc "Removes faxes older than their box's retention (daily), and what the mail guard no longer needs."
   def prune do
     QPBX.Fax.MailGuard.prune()
+    QPBX.Fax.MailSeen.prune()
 
     for t <- QPBX.Core.list_tenants(),
         box <- QPBX.Core.list_fax_boxes(%Scope{kind: :tenant, tenant_id: t.id}),

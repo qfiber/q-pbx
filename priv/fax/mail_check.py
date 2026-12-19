@@ -5,11 +5,12 @@ Run by QPBX.Fax.MailCheck in its own limited process: mail_check.py MAIL OUT.jso
 MAIL is the raw message. Each document goes to a file next to it (MAIL-1, MAIL-2...); OUT.json says:
   from        the address in the one From header (its domain proven by spf or dkim below)
   message_id  the Message-ID, or a hash of the message when it has none
-  spf         the sending server may send for the envelope sender, whose domain is From's
+  spf         the sending server may send for the envelope sender, whose domain is From's (its
+              address may be another one there)
   dkim_to     the To and Cc addresses a valid DKIM signature of From's domain covers (else null):
               a signed message proves nothing about the addresses it does not cover, since
               anyone who was ever sent one can send it on somewhere else
-  temporary   not proven, and a DNS lookup failed on the way: worth another try
+  temporary   no signature proves it, and a DNS lookup failed on the way: worth another try
   automatic   no person wrote it (a bounce, a vacation reply, a mailing list): never to be answered
   files       [{path, name}], PDF, TIFF, JPEG or PNG by their first bytes
   other       the names of attachments that are none of these
@@ -23,6 +24,7 @@ import json
 import re
 import sys
 import time
+from itertools import islice
 from email.utils import getaddresses, mktime_tz, parsedate_tz
 
 import dkim
@@ -36,6 +38,8 @@ SIGNED = {"from", "to", "date", "message-id"}
 # A signed message is taken this long after its Date (mail servers retry for up to five days).
 SIGNED_FOR = 5 * 24 * 3600
 MAX_SIGNATURES = 5
+# Parts of a message: far more than any real one, few enough to look at.
+MAX_PARTS = 500
 MAGIC = (b"%PDF", b"II*\x00", b"MM\x00*", b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n")
 IMAGES = MAGIC[3:]
 # Parts mail programs add by themselves.
@@ -132,10 +136,13 @@ def check_spf(ip, helo, envelope, domain):
 def documents(raw, path):
     files, other = [], []
     message = email.message_from_bytes(raw, policy=email.policy.compat32)
+    parts = list(islice(message.walk(), MAX_PARTS + 1))
+    if len(parts) > MAX_PARTS:
+        raise Refused("the message has too many parts")
     # Pictures in a multipart/related belong to the text (a logo in the signature).
-    inside = {id(part) for parent in message.walk() if parent.get_content_type() == "multipart/related"
+    inside = {id(part) for parent in parts if parent.get_content_type() == "multipart/related"
               and parent.is_multipart() for part in parent.get_payload()}
-    for part in message.walk():
+    for part in parts:
         kind = part.get_content_type()
         attached = part.get_content_disposition() == "attachment"
         if part.is_multipart() or kind in IGNORED or (kind in ("text/plain", "text/html") and not attached):
@@ -165,11 +172,19 @@ def check(path, ip, helo, envelope):
     who = sender(found)
     domain = who.rpartition("@")[2]
     passed, spf_failed = check_spf(ip, helo, envelope, domain)
-    dkim_to, dkim_failed = (None, False) if passed else check_dkim(message, found, domain)
+    # SPF says nothing of who in the domain wrote it: with another envelope sender the signature is
+    # looked at too (QPBX.Fax.ByMail decides which it needs).
+    same = passed and envelope.lower() == who
+    dkim_to, dkim_failed = (None, False) if same else check_dkim(message, found, domain)
     proven = passed or dkim_to is not None
-    files, other = documents(raw, path) if proven else ([], [])
+    try:
+        files, other = documents(raw, path) if proven else ([], [])
+    except (Refused, OSError):
+        raise
+    except Exception:  # noqa: BLE001 - a message built to break the parser (nested too deep, ...)
+        raise Refused("the message's parts cannot be read") from None
     return {"from": who, "message_id": (found.get("message-id") or [""])[0] or hashlib.sha256(raw).hexdigest(), "spf": passed,
-            "dkim_to": dkim_to, "temporary": not proven and (spf_failed or dkim_failed),
+            "dkim_to": dkim_to, "temporary": dkim_to is None and (spf_failed or dkim_failed),
             "automatic": automatic(found, who, envelope), "files": files, "other": other}
 
 

@@ -97,6 +97,7 @@ defmodule QPBX.Web.ErrorMessages do
       dgettext_noop("errors", "is not a valid URL"),
       dgettext_noop("errors", "is not correct"),
       dgettext_noop("errors", "is not this organization's"),
+      dgettext_noop("errors", "is not an extension or the test number of the calling rules"),
       dgettext_noop("errors", "is one of the slots"),
       dgettext_noop("errors", "is too wide for an organization entry (at most /%{min})"),
       dgettext_noop("errors", "letters, digits, dot, dash or underscore"),

@@ -11,6 +11,7 @@ defmodule QPBX.Reach.Settings do
   - `at_once` and `per_minute`: pacing.
   - `retries` more tries after one of `retry_outcomes`, `retry_minutes` apart.
   - `ring_seconds` and `from_number` (nil: the company's first) for calls that do not say.
+  - `test_number` (nil: none): the one outside number a test call may ring, besides extensions.
   """
   use Ecto.Schema
   import Ecto.Changeset
@@ -47,6 +48,7 @@ defmodule QPBX.Reach.Settings do
     field :retry_minutes, :integer, default: 30
     field :ring_seconds, :integer, default: 45
     field :from_number, :string
+    field :test_number, :string
     timestamps(type: :utc_datetime)
   end
 
@@ -68,7 +70,7 @@ defmodule QPBX.Reach.Settings do
     settings
     |> cast(
       attrs,
-      [:use_holidays, :time_zone, :outside_hours, :retry_outcomes, :from_number] ++
+      [:use_holidays, :time_zone, :outside_hours, :retry_outcomes, :from_number, :test_number] ++
         Keyword.keys(@ranges),
       empty_values: [""]
     )

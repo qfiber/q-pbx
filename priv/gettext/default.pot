@@ -1459,7 +1459,7 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/paging_groups_live.ex:214
 #: lib/qpbx/web/live/tenant/parking_live.ex:122
 #: lib/qpbx/web/live/tenant/queues_live.ex:388
-#: lib/qpbx/web/live/tenant/reach_settings_live.ex:209
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:228
 #: lib/qpbx/web/live/tenant/recordings_live.ex:302
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:306
 #: lib/qpbx/web/live/tenant/routes_live.ex:230
@@ -9798,11 +9798,6 @@ msgstr ""
 msgid "Went out"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:209
-#, elixir-autogen, elixir-format
-msgid "Email is only taken when the sender's mail domain proves it is theirs (SPF or DKIM), as company mail and the large mail services do."
-msgstr ""
-
 #: lib/qpbx/web/live/tenant/fax_boxes_live.ex:191
 #, elixir-autogen, elixir-format
 msgid "Send faxes by email"
@@ -11618,11 +11613,6 @@ msgstr ""
 msgid "Outside the calling hours"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/reach_live.ex:175
-#, elixir-autogen, elixir-format
-msgid "Phone number or extension"
-msgstr ""
-
 #: lib/qpbx/web/live/tenant/reach_call_live.ex:92
 #, elixir-autogen, elixir-format
 msgid "Placed from"
@@ -13053,4 +13043,29 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:139
 #, elixir-autogen, elixir-format
 msgid "A new MAC may fetch its settings without a password once, within 7 days (for 10 minutes from that fetch): those settings give the phone its own password, and from then on only that phone can fetch them."
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:212
+#, elixir-autogen, elixir-format
+msgid "A test call skips the calling hours, so it rings only your extensions and this number."
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/fax_boxes_live.ex:209
+#, elixir-autogen, elixir-format
+msgid "Email is only taken when the sender's mail domain proves it is theirs (SPF or DKIM), as company mail and the large mail services do. On a mail domain you share with others, rely on this only if its provider lets nobody send as someone else."
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/reach_live.ex:175
+#, elixir-autogen, elixir-format
+msgid "Extension, or the test number of your calling rules"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:221
+#, elixir-autogen, elixir-format
+msgid "Outside number for test calls (empty: none)"
+msgstr ""
+
+#: lib/qpbx/web/live/tenant/reach_settings_live.ex:209
+#, elixir-autogen, elixir-format
+msgid "Test calls"
 msgstr ""

@@ -172,7 +172,7 @@ defmodule QPBX.Web.Tenant.ReachLive do
         <div class="grid sm:grid-cols-[1fr_1fr_auto] gap-x-4 items-start">
           <.input
             field={@test[:number]}
-            label={gettext("Phone number or extension")}
+            label={gettext("Extension, or the test number of your calling rules")}
             dir="ltr"
             required
           />

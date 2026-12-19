@@ -25,6 +25,15 @@ wait under Unreleased until the next release takes them.
 
 - Listening to calls through the API (`POST /v1/calls/listen`) needs the `admin` scope.
 
+- A Reach test call rings the company's extensions or the one outside test number set in its calling
+  rules (`test_number`), since it skips the calling hours. Set that number to keep testing on an
+  outside phone.
+
+- Faxes by email: where only one address is allowed, not its whole domain, SPF counts only when the
+  envelope sender is that address too, otherwise a DKIM signature must prove it. A signed message
+  cannot be sent in again once its fax was removed. A message that hangs or crashes the check counts
+  against the address that brought it.
+
 - The fax converters and the check of mailed faxes get none of the app's settings or secrets.
 
 - An archive of millions of empty files is refused by the FreePBX and FusionPBX imports instead
