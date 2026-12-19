@@ -431,11 +431,7 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   number it is (`callback`), else the default (`default`), else none. A location's create,
   update or delete puts the numbers whose address moved in `LocationChanged.numbers`
   (`Core.NumberLocations.by_number/1` before and after).
-  `Location.one_line/1`: the address on one line. Who rings on the company's emergency calls
-  (#59): `emergency_notify/1` (`%{type, id}`, nils for nobody), `set_emergency_notify/3`
-  (`emergency_notify_type` extension or ring_group and `emergency_notify_id`, the company's own;
-  type nil clears; on `tenants`, audit `tenant.emergency_notify`, announced as config kind
-  `emergency_notify`).
+  `Location.one_line/1`: the address on one line.
 - Time conditions and holidays (tenant scope, `QPBX.Core.TimeCondition`, `QPBX.Core.Holiday`):
   `list_time_conditions/1`, `get_time_condition!/2`, `change_time_condition/2`,
   `create_time_condition/3`, `update_time_condition/4`, `set_time_condition_override/4`

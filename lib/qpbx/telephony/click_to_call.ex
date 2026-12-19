@@ -18,8 +18,6 @@ defmodule QPBX.Telephony.ClickToCall do
   alias QPBX.Telephony.{Cache, Calls, Router}
   alias QPBX.Telephony.ESL.Connection
 
-  # Where the caller does not say (an emergency notice): not the company's setting.
-  @ring_seconds 30
   # Extension numbers, E.164 numbers and feature codes (with an extension after one); nothing
   # else reaches FreeSWITCH.
   @target ~r/\A(\+?[0-9]{2,20}|[*#][0-9*#]{1,15})\z/
@@ -41,11 +39,8 @@ defmodule QPBX.Telephony.ClickToCall do
     end
   end
 
-  @doc """
-  Rings the dial string `legs` (devices of the tenant); the one that answers calls `to` as a
-  call from its device (`qpbx_auth_user`, given in `extra` or on each leg). `{:ok, call_id}`.
-  """
-  def ring_legs(%Scope{tenant_id: tid}, legs, to, actor, extra, audit \\ %{}) do
+  # Rings the dial string `legs`; the one that answers calls `to` as a call from its device.
+  defp ring_legs(%Scope{tenant_id: tid}, legs, to, actor, extra, audit) do
     call_id = Ecto.UUID.generate()
 
     vars =
@@ -54,7 +49,6 @@ defmodule QPBX.Telephony.ClickToCall do
           origination_uuid: call_id,
           origination_caller_id_number: to,
           origination_caller_id_name: to,
-          originate_timeout: @ring_seconds,
           qpbx_call: "true",
           qpbx_source: "device",
           qpbx_tenant: tid,

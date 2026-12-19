@@ -1843,7 +1843,7 @@ Kamailio gets its real config.
   number; the alert `emergency_call` (critical, its own category "Emergency calls") reaches the
   company's admins by portal, email and push, and its shared recipients and alert webhooks; the
   extension or ring group the company picks (Locations page, `/v1/emergency-notify`) rings,
-  showing "Emergency <extension> <location>", and whoever answers hears the call (listen, #51).
+  showing "Emergency <extension> <location>", and whoever answers hears the call (listen, #51); removed 2026-12-19.
   Not done: a spoken message to whoever answers (it needs new recordings in the three voice
   languages; the phone's screen says it meanwhile). Lab: `emergency-notice.py`.
 - An extension's page says whether each of its devices is online (#54, done 2026-12-13): the
@@ -2306,8 +2306,10 @@ Kamailio gets its real config.
     neither still cannot be told apart: module docs and the portal say so); which emails became
     faxes is kept as hashes for 11 days, whatever the box's retention (`Fax.MailSeen`); a message
     that times out or kills the mail check is counted against its address (not the server's own
-    failures, nor DNS), one nested too deep or with over 500 parts is refused. Open: an emergency
-    listener's target is the caller's first answered call (not confirmed on a real call).
+    failures, nor DNS), one nested too deep or with over 500 parts is refused. Nobody listens to an
+    emergency call any more (the owner's decision): the phone that rang and listened (#59) is gone
+    with `/v1/emergency-notify`; listen, whisper and join find neither an emergency call nor any
+    other call of an extension on one, and end when one starts.
     Found on the way in the lab: `qpbx-backup` read the old history as root (a link the
     app left could copy a root-only file into it; now read as the app's user), and without its
     settings file it backed up nearly nothing and wrote its status under `/` (now refused). Lab:

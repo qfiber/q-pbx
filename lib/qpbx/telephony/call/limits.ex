@@ -51,21 +51,16 @@ defmodule QPBX.Telephony.Call.Limits do
   end
 
   defp admitted(s, meta, left) do
-    if meta.emergency, do: emergency(s, meta)
+    s = if meta.emergency, do: emergency(s, meta), else: s
     %{s | admitted: Map.put(s.admitted, meta.e164, left)}
   end
 
-  # Told once per call (the first carrier tried): the event, and the company's chosen phone rung
-  # to listen in, apart from the call so nothing there can hold it up (#59).
+  # Once per call (the first carrier tried). Whoever listens to one of the caller's calls is cut off,
+  # apart from the call so nothing there can hold it up.
   defp emergency(s, meta) do
-    where = QPBX.Telephony.Call.Events.emergency(s, meta)
-    by = s.caller_ext && s.caller_ext.number
-
-    if by,
-      do:
-        Task.start(fn ->
-          QPBX.Telephony.EmergencyNotice.ring(s.tenant_id, by, where && where.name)
-        end)
+    QPBX.Telephony.Call.Events.emergency(s, meta)
+    Task.start(fn -> QPBX.Telephony.Listen.stop_for_emergencies(s.tenant_id) end)
+    %{s | emergency: true}
   end
 
   # The tightest minute cap left: the carrier leg hangs up when it runs out.

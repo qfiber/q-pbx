@@ -34,6 +34,11 @@ wait under Unreleased until the next release takes them.
   cannot be sent in again once its fax was removed. A message that hangs or crashes the check counts
   against the address that brought it.
 
+- Nobody can listen to an emergency call, admins included. The phone or ring group that rang and
+  listened in on one is gone (Locations page, `/v1/emergency-notify`); the company is still told by
+  portal, email, push and webhooks. Listen, whisper and join refuse an emergency call and every
+  other call of an extension that is on one, and end at once when it calls an emergency number.
+
 - The fax converters and the check of mailed faxes get none of the app's settings or secrets.
 
 - An archive of millions of empty files is refused by the FreePBX and FusionPBX imports instead

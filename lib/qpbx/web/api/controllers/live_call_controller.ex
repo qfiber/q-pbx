@@ -121,8 +121,9 @@ defmodule QPBX.Web.Api.LiveCallController do
 
   def index(conn, _) do
     scope = scope(conn)
-    # The media server and the bridged channel are internal.
-    calls = scope |> Telephony.list_live_calls() |> Enum.map(&Map.drop(&1, [:media, :peer]))
+    # The media server, the bridged channel and who may be listened to are internal.
+    internal = [:media, :peer, :listening, :emergency]
+    calls = scope |> Telephony.list_live_calls() |> Enum.map(&Map.drop(&1, internal))
 
     whole_list(
       conn,

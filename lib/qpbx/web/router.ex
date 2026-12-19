@@ -255,8 +255,6 @@ defmodule QPBX.Web.Router do
     get "/locations/:id", LocationController, :show
     patch "/locations/:id", LocationController, :update
     delete "/locations/:id", LocationController, :delete
-    get "/emergency-notify", LocationController, :notify
-    put "/emergency-notify", LocationController, :set_notify
     patch "/contacts/:id", ContactController, :update
     delete "/contacts/:id", ContactController, :delete
     get "/wakeups", WakeupController, :index

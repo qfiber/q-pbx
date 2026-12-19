@@ -371,8 +371,6 @@ defmodule QPBX.Core do
   defdelegate unlocated(scope), to: Locations
   defdelegate number_locations(scope), to: NumberLocations, as: :list
   defdelegate number_location(scope, id), to: NumberLocations, as: :get
-  defdelegate emergency_notify(scope), to: Locations
-  defdelegate set_emergency_notify(scope, attrs, actor), to: Locations
   defdelegate set_my_device_location(scope, device_id, location_id, actor), to: QPBX.Core.Users
 
   ## Time conditions and holidays (QPBX.Core.TimeConditions)

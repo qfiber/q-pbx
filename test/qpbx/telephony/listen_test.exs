@@ -29,6 +29,32 @@ defmodule QPBX.Telephony.ListenTest do
     # listen.py.
   end
 
+  test "never an emergency call, nor another call of someone on one; a listener is cut off", %{
+    tid: tid
+  } do
+    [e101, e102, e103] = for _ <- 1..3, do: Ecto.UUID.generate()
+    find = &Listen.target(tid, %{ext_id: &1, number: &2}, nil)
+    added = live_call_fixture(tid, "101", "102", %{extension_id: e101, rung: [e102]})
+    other = live_call_fixture(tid, "103", "104", %{extension_id: e103})
+    assert {^added, _, _} = find.(e101, "101")
+
+    # Ringing already counts: the listener must be gone before the service answers.
+    live_call_fixture(tid, "101", "100", %{extension_id: e101, emergency: true, answered: false})
+    assert find.(e101, "101") == nil
+    assert {^other, _, _} = find.(e103, "103")
+
+    # Asked of FreeSWITCH, which is not there: the audit says whose listening was ended.
+    heard = live_call_fixture(tid, "104", "*30101", %{listening: added})
+    live_call_fixture(tid, "104", "*30103", %{listening: other})
+    Listen.stop_for_emergencies(tid)
+
+    assert [%{changes: %{"supervisor_call" => ^heard}}] =
+             Enum.filter(
+               QPBX.Core.list_audit_logs(tenant_id: tid),
+               &(&1.action == "call.listen_ended")
+             )
+  end
+
   test "the eavesdrop here in each mode, or a leg to the server the call is on" do
     uuid = Ecto.UUID.generate()
     here = Listen.apps(uuid, "10.0.0.1", "10.0.0.1", "listen")

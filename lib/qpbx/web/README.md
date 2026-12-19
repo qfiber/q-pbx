@@ -153,9 +153,7 @@ next attempt and last result, live from wake-up events; `/v1/wakeups`, `WakeupCo
 `/v1/contacts`; `GET /app/contacts/export`, `ContactsController`, the import's columns with
 numbers the national way), `/app/locations`, `/app/locations/new`, `/app/locations/:id`
 (`LocationsLive`, #58: the company's locations for emergency calls, an address, coordinates, a
-call-back number, office networks, the default; `/v1/locations`, `LocationController`; under
-the list, the extension or ring group that rings on an emergency call, #59, also
-`GET`/`PUT /v1/emergency-notify`; a
+call-back number, office networks, the default; `/v1/locations`, `LocationController`; a
 location on the extension form, and per device on its extension's page and on "My extension"
 as "Where I am now", `LocationParts`; `PATCH /v1/devices/:id` takes `location_id`), the prompts page's "Use as hold music"
 (`PUT /v1/prompts/hold-music`),

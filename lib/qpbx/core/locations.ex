@@ -231,29 +231,6 @@ defmodule QPBX.Core.Locations do
     end
   end
 
-  @doc "Who rings on the company's emergency calls: `%{type, id}` (both nil: nobody)."
-  def emergency_notify(%Scope{kind: :tenant, tenant_id: tid}) do
-    t = Repo.get!(QPBX.Core.Tenant, tid)
-    %{type: t.emergency_notify_type, id: t.emergency_notify_id}
-  end
-
-  @doc "Sets who rings on the company's emergency calls (an extension or ring group of its own; type nil: nobody), audited."
-  def set_emergency_notify(%Scope{kind: :tenant, tenant_id: tid} = scope, attrs, actor) do
-    Scope.run(scope, fn ->
-      cs = QPBX.Core.Tenant.emergency_notify_changeset(Repo.get!(QPBX.Core.Tenant, tid), attrs)
-
-      schema =
-        if Ecto.Changeset.get_field(cs, :emergency_notify_type) == "ring_group",
-          do: QPBX.Core.RingGroup,
-          else: Extension
-
-      cs
-      |> Owned.validate(:emergency_notify_id, schema, tid)
-      |> Changes.update(actor, "tenant.emergency_notify")
-    end)
-    |> Changes.announce(tid, "emergency_notify")
-  end
-
   @doc "The company's default location, or nil."
   def default(tid), do: Repo.one(from l in Location, where: l.tenant_id == ^tid and l.is_default)
 

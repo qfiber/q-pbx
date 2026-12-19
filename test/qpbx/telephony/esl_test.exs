@@ -3,7 +3,7 @@ defmodule QPBX.Telephony.ESLTest do
   use Oban.Testing, repo: QPBX.Repo
   import QPBX.Fixtures
   alias QPBX.Core
-  alias QPBX.Telephony.{Admission, Cache, Call, Callbacks, EmergencyNotice, PushWake, Usage}
+  alias QPBX.Telephony.{Admission, Cache, Call, Callbacks, PushWake, Usage}
   alias QPBX.Telephony.ESL.{Connection, Frame}
 
   @actor {:system, "test"}
@@ -754,53 +754,6 @@ defmodule QPBX.Telephony.ESLTest do
       assert Enum.map(events, & &1.type) == ~w(started ringing ended missed)
       assert %{disposition: "no_answer", extension_ids: [id102]} = List.last(events)
       assert id102 == e102.id
-    end
-
-    test "an emergency call rings the company's chosen phones to listen in (#59)", %{
-      fs: fs,
-      tenant: t
-    } do
-      scope = Core.scope_for(hd(Core.list_users(%Core.Scope{kind: :platform}, t)))
-      exts = Map.new(Core.list_extensions(scope), &{&1.number, &1})
-
-      {:ok, g} =
-        Core.create_ring_group(
-          scope,
-          %{
-            number: "600",
-            name: "Guards",
-            strategy: "all",
-            members: [
-              %{type: "extension", extension_id: exts["101"].id},
-              %{type: "extension", extension_id: exts["102"].id}
-            ]
-          },
-          @actor
-        )
-
-      assert EmergencyNotice.ring(t.id, "101", "HQ") == :none
-
-      {:ok, _} =
-        Core.set_emergency_notify(
-          scope,
-          %{emergency_notify_type: "ring_group", emergency_notify_id: g.id},
-          @actor
-        )
-
-      Cache.clear()
-      task = Task.async(fn -> EmergencyNotice.ring(t.id, "101", "HQ, 2nd") end)
-      cmd = recv_command(fs, Process.delete(:fs_rest) || "")
-      send_frame(fs, "Content-Type: command/reply\nReply-Text: +OK Job-UUID: j1\n\n")
-      assert {:ok, _} = Task.await(task)
-
-      # 102 rings (not 101, the caller), showing who and where; answered, it listens to 101.
-      assert cmd =~ "origination_caller_id_name='Emergency 101 HQ  2nd'"
-      assert cmd =~ "qpbx_listen=emergency" and cmd =~ "qpbx_destination=*30101"
-
-      assert cmd =~ "}[qpbx_auth_user=102-desk,qpbx_callee=102," and
-               cmd =~ "]sofia/qpbx/102-desk@"
-
-      refute cmd =~ "101-desk"
     end
 
     test "click-to-call: rings the extension, then calls the target from it; live calls; hang up and transfer",

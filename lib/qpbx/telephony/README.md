@@ -311,11 +311,8 @@ concurrent caps and the calling extension's own cap; before every bridge to a ca
 trunk dial carries `trunk_call: %{e164, class, emergency}`): emergency numbers pass (audited
 `call.emergency`; once per call, the first carrier tried, the event `call.emergency` with the
 phone's location (`Core.login_location/2`) and call-back number (the location's, else the number
-shown), and `EmergencyNotice.ring/3` in a task of its own: the extension or ring group the
-company chose rings, every device but the calling extension's, showing "Emergency <extension>
-<location>"; the answered leg dials the listen code with `qpbx_listen=emergency`, so it hears
-the call, waiting up to 20 s for the emergency service to answer,
-#59, through `ClickToCall.ring_legs/6`); otherwise the destination class must be in the plan's
+shown), and whoever listens to one of the
+caller's calls is cut off, `Listen.stop_for_emergencies/1`); otherwise the destination class must be in the plan's
 `allowed_destination_classes` (an empty list allows none; the classes are the platform's list,
 `Core.list_destination_classes/0`), no fraud block for a class marked `risky`, the
 outbound concurrent cap, the class's minutes per hour, day and month, the total outbound
@@ -638,7 +635,10 @@ company admins, without needing `may_listen`); otherwise "you do not have permis
 audited `call.listen_refused`. The channel: `Listen.target/3` over the call summaries, among the
 tenant's answered calls other than the supervisor's: the call the extension placed (its own
 channel), or the leg ringing it (the summary's `peer`, set on CHANNEL_BRIDGE from the other
-leg's `qpbx_callee`); none is `NO_USER_RESPONSE`. Found: audited `call.listen` (call, extension,
+leg's `qpbx_callee`); none is `NO_USER_RESPONSE`. An emergency call (or the
+service calling back) is never found, nor any other call of an extension on one, whose phone may have
+joined the two: summaries carry `emergency` and `listening`; an ended listener is audited
+`call.listen_ended`. Found: audited `call.listen` (call, extension,
 mode, by), `listen` on the supervisor's path and `listened` on the target's; the supervisor is
 answered and runs `eavesdrop <channel>` with DTMF on (0 listen, 1 and 2 and 3 FreeSWITCH's own
 switches, `*` stops) and is hung up when it ends. Whisper sets `eavesdrop_whisper_bleg` (into what

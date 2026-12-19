@@ -3,7 +3,7 @@
 
 Two throwaway companies in two countries: "IL" (+972: extensions 101, 102, 103; a number that
 rings 102; locations HQ, the default, with the number to call back and office network
-127.0.0.20, and Branch on 127.0.0.22; 102 rings on emergency calls; an event webhook for
+127.0.0.20, and Branch on 127.0.0.22; an event webhook for
 `call.emergency` to the HTTPS receiver on the backup VM) and "US" (+1: extension 201, its number,
 a default location). Carrier A takes Israel's 100 and sends the location with the call; carrier
 B takes the US's 911 and keeps addresses by number.
@@ -14,7 +14,7 @@ B takes the US's 911 and keeps addresses by number.
 - Locations by network and the PIDF-LO: 101 (on HQ's network) sends HQ's address, method
   Wiremap, the call-back number as the caller; 103 (on Branch's) sends Branch's. B gets no
   location; the API gives the US number its address.
-- The notification: 102 rings showing "Emergency 101 HQ"; `call.emergency` reaches the webhook
+- The notification: nobody is rung; `call.emergency` reaches the webhook
   with the location; the company has its critical alert.
 - The call-back: carrier A calling the company's number right after rings 101, not 102.
 - The app stopped: 101's emergency call still goes out through A with the company's number.
@@ -87,7 +87,6 @@ for r <- Core.list_emergency_routes(), {{r.country_code, r.number}} in [{{"972",
 {{:ok, _}} = Core.set_did_destination(s, Core.get_did!(s, did.id), %{{destination_type: "extension", destination_id: pw["102"].id}}, a)
 {{:ok, _}} = Core.create_location(s, %{{name: "HQ", country: "IL", city: "Haifa", street: "Herzl", house_number: "10", is_default: true, callback_number: "{DID_IL}", networks: ["127.0.0.20/32"]}}, a)
 {{:ok, _}} = Core.create_location(s, %{{name: "Branch", country: "IL", city: "Eilat", street: "Hatmarim", networks: ["127.0.0.22/32"]}}, a)
-{{:ok, _}} = Core.set_emergency_notify(s, %{{emergency_notify_type: "extension", emergency_notify_id: pw["102"].id}}, a)
 {{:ok, _, _}} = QPBX.Integrations.create_webhook(s, %{{url: "https://{RX}:{PORT}/event", event_types: ["call.emergency"]}}, a)
 il = %{{domain: t.sip_domain, tenant: t.id, pw: Map.new(pw, fn {{n, v}} -> {{n, v.pw}} end)}}
 ''' + company(US, "201") + f'''
@@ -140,7 +139,7 @@ try:
     check("…with HQ's address as a PIDF-LO: found by the office network (Wiremap), the call-back number as the caller",
           "<ca:A3>Haifa</ca:A3><ca:RD>Herzl</ca:RD>" in doc and "<gp:method>Wiremap</gp:method>" in doc and f'entity="tel:{DID_IL}"' in doc, doc[:400] or a.get("geolocation"))
     rung = do(cmd="seen", name="p102")["seen"]
-    check("…102 rings, showing who calls and from where", rung and '"Emergency 101 HQ"' in rung[0]["from"], rung[0]["from"] if rung else "not rung")
+    check("…no other phone rings", rung == [], rung)
     if r.get("dialog"):
         do(cmd="bye", dialog=r["dialog"])
 

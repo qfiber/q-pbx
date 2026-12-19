@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """#59 lab check: the company told of an emergency call.
 
-A throwaway tenant with extensions 101 (its user is the company's admin) and 102, a phone each,
+A throwaway tenant with extensions 101 (its user is the company's admin), 102 and 103
+(which may listen), a phone each,
 a location "HQ" (the default, with the company's number to call back), carrier A as a test
 carrier answering emergency 100. The company's alert webhook (category Emergency calls) and the
 push gateway are the HTTPS receiver on the backup VM; email goes to the lab's mail catcher there.
-The company chose 102 to ring on emergency calls.
-
-101 calls 100: the carrier answers; 102 rings showing "Emergency 101 HQ" and answers; it hears
-101's call (101's tone reaches 102). The admin gets the alert by email (critical, the location
+103 listens to 101's call with 102; 101 calls 100: the carrier answers and 103 is cut off. Nobody can
+listen to it: not 103 with the feature code, nor the portal. With the emergency call up 101 calls
+102 (what its phone's conference button joins), and 103 cannot listen to 102 either. The admin gets the alert by email (critical, the location
 and the call-back number), as a push through the gateway, in the portal, and the alert webhook;
 `call.emergency` reaches an event webhook.
 
@@ -104,7 +104,7 @@ try:
 {{:ok, _}} = QPBX.Core.create_dial_rule(%QPBX.Core.Scope{{kind: :tenant, tenant_id: t.id}}, %{{target_type: "tenant", pattern: "+.", action: "allow", name: "All outside numbers"}}, {{:system, "lab"}})
 {{:ok, u}} = Core.create_user(t, %{{email: "admin-{RUN}@acme.test", name: "Admin"}}, "tenant_admin", a)
 s = Core.scope_for(u)
-pw = for n <- ~w(101 102), into: %{{}} do
+pw = for n <- ~w(101 102 103), into: %{{}} do
   {{:ok, e}} = Core.create_extension(s, %{{number: n, name: "Ext " <> n}}, a)
   {{:ok, _d, pw}} = Core.add_device(s, e, %{{label: "desk", kind: "desk_phone"}}, a)
   {{n, %{{pw: pw, id: e.id}}}}
@@ -116,10 +116,10 @@ end
 for e <- Core.list_emergency_routes(), e.number == "100", do: Core.delete_emergency_route(p, e.id, a)
 {{:ok, _}} = Core.create_emergency_route(p, %{{number: "100", trunk_id: ta.id}}, a)
 {{:ok, _}} = Core.create_location(s, %{{name: "HQ", country: "IL", city: "Haifa", street: "Herzl", house_number: "10", is_default: true, callback_number: "{DID}"}}, a)
-{{:ok, _}} = Core.set_emergency_notify(s, %{{emergency_notify_type: "extension", emergency_notify_id: pw["102"].id}}, a)
+{{:ok, _}} = Core.update_extension(s, Core.get_extension!(s, pw["103"].id), %{{may_listen: true}}, a)
 {{:ok, _, _}} = QPBX.Notify.create_alert_channel(s, %{{kind: "webhook", address: "https://{RX}:{PORT}/alert", categories: ["emergency"], min_severity: "info"}}, a)
 {{:ok, _, _}} = QPBX.Integrations.create_webhook(s, %{{url: "https://{RX}:{PORT}/event", event_types: ["call.emergency"]}}, a)
-IO.puts("JSON" <> Jason.encode!(%{{domain: t.sip_domain, tenant: t.id, user: u.id, email: u.email, pw: Map.new(pw, fn {{n, v}} -> {{n, v.pw}} end)}}))
+IO.puts("JSON" <> Jason.encode!(%{{domain: t.sip_domain, tenant: t.id, user: u.id, e103: pw["103"].id, email: u.email, pw: Map.new(pw, fn {{n, v}} -> {{n, v.pw}} end)}}))
 ''')
 except BaseException:
     stop_helpers()
@@ -128,27 +128,66 @@ except BaseException:
 time.sleep(8)  # Kamailio takes the new domain, logins and trunk (one reload per 5 s at most)
 
 do, ua = lab.sipua(SSH)
+
+
+def hears(dialog, name):
+    """Loud packets `name` hears while `dialog` speaks for 2 seconds (about 100 if it all arrives)."""
+    do(cmd="heard", name=name)
+    do(cmd="audio", dialog=dialog, seconds=2)
+    time.sleep(0.3)
+    return do(cmd="heard", name=name)["heard"]
+
+
+def portal(code):
+    app(f's = %QPBX.Core.Scope{{kind: :tenant, tenant_id: "{S["tenant"]}"}}\n{code}\nIO.puts("JSON{{}}")')
+
+
+def audited(action):
+    return app(f'IO.puts("JSON" <> Jason.encode!(Enum.count(QPBX.Core.list_audit_logs(tenant_id: "{S["tenant"]}"), &(&1.action == "{action}"))))')
+
+
+def listened():
+    return audited("call.listen")
+
+
+def ended():
+    return audited("call.listen_ended")
+
+
 try:
-    for i, n in enumerate(["101", "102"]):
+    for i, n in enumerate(["101", "102", "103"]):
         r = do(cmd="phone", name=f"p{n}", ip=f"127.0.0.{20 + i}", user=f"{n}-desk", domain=S["domain"], password=S["pw"][n])
         check(f"phone {n} registers", r["status"] == "200", r["status"])
     do(cmd="carrier", name="A", ip="127.0.0.30", port=5090, mode="answer")
-    do(cmd="mode", name="p102", mode="answer")
+    for n in ("102", "103"):
+        do(cmd="mode", name=f"p{n}", mode="answer")
+    first = do(cmd="call", **{"from": "p101", "to": "102"}, hold=True)
+    sup = do(cmd="call", **{"from": "p103", "to": "*30101"}, hold=True)
+    time.sleep(1)
+    check("before: 103 listens to 101's call with 102", first["status"] == "200" and hears(first["dialog"], "p103") > 30, [first["status"], sup["status"]])
     seen_hooks()
     rx(f"rm -f {MAILDIR}/*")
 
     r = do(cmd="call", **{"from": "p101", "to": "100", "hold": True})
     a = do(cmd="seen", name="A")["seen"]
     check("101 calls emergency 100: the carrier answers", r["status"] == "200" and a, r["status"])
-    rung = wait(lambda: do(cmd="seen", name="p102")["seen"], 10)
-    check("102 rings, showing who calls and from where", rung and '"Emergency 101 HQ"' in rung[0]["from"], rung[0]["from"] if rung else "not rung")
+    check("the listener is cut off", wait(lambda: ended() == 1, 5), ended())
+    check("…and hears 101's other call no more", hears(first["dialog"], "p103") < 5)
+    check("the emergency call's audio reaches no listener", hears(r["dialog"], "p103") < 5)
 
-    time.sleep(2)  # 102 answered; its call is joined to 101's
-    do(cmd="heard", name="p102")
-    do(cmd="audio", dialog=r["dialog"], seconds=2)
-    time.sleep(0.3)
-    heard = do(cmd="heard", name="p102")["heard"]
-    check("102 hears 101's call", heard > 30, heard)
+    no = do(cmd="call", **{"from": "p103", "to": "*30101", "wait": 8})
+    check("103 cannot listen to it (*30101)", no["status"] != "200", no["status"])
+    portal(f'QPBX.Telephony.listen(s, "{S["e103"]}", "101", "listen", {{:system, "lab"}})')
+    time.sleep(3)
+    check("nor can the portal", hears(r["dialog"], "p103") < 5 and listened() == 1, listened())
+
+    do(cmd="bye", dialog=first["dialog"])
+    time.sleep(1)
+    added = do(cmd="call", **{"from": "p101", "to": "102"}, hold=True)
+    check("with it up, 101 calls 102 to add them", added["status"] == "200", added["status"])
+    no = do(cmd="call", **{"from": "p103", "to": "*30102", "wait": 8})
+    check("103 cannot listen to 102 either", no["status"] != "200", no["status"])
+    do(cmd="bye", dialog=added["dialog"])
     do(cmd="bye", dialog=r["dialog"])
 
     hooks = []
@@ -178,8 +217,7 @@ try:
           [m["subject"] for m in inbox] if inbox else "no email")
     unread = app(f'IO.puts("JSON" <> Jason.encode!(QPBX.Notify.unread_count(QPBX.Core.get_user("{S["user"]}"))))')
     check("and in the portal (the bell)", unread >= 1, unread)
-    listened = app(f'IO.puts("JSON" <> Jason.encode!(Enum.count(QPBX.Core.list_audit_logs(tenant_id: "{S["tenant"]}"), &(&1.action == "call.listen"))))')
-    check("the listening is audited", listened >= 1, listened)
+    check("nobody listened after it started", listened() == 1, listened())
 finally:
     ua.stdin.close()
     stop_helpers()

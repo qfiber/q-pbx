@@ -2717,3 +2717,15 @@ called, so it must reach only the company itself. SPF vouches for a domain's ser
 check the envelope sender against who signed in more often than From.
 Rejected: test calls to extensions only (a company tries its menu from outside too); a confirmation
 by email for each fax (no provider needs it whose customers cannot write as each other).
+
+## 2026-12-19: Nobody listens to an emergency call
+
+What: the phone that rang on an emergency call and listened in (2026-12-13) is removed, with its
+setting and API. Listen, whisper and join never reach an emergency call, the emergency service's
+call back, or any other call of an extension on one; a listener already there is cut off. The
+company is still told (alert, email, push, webhook), and the caller can bring a colleague in with
+their phone's own conference.
+Why: the one listening may be who the caller is afraid of, and their keys could talk over the
+emergency service. The other calls count too: a phone that joined them carries the emergency call.
+Rejected: listening only, without speaking (the same danger); letting each company choose (the one
+who chooses may be the danger); a phone that only rings (the alerts tell the same).

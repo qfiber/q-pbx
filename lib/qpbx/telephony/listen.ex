@@ -10,6 +10,10 @@ defmodule QPBX.Telephony.Listen do
   admin (`qpbx_listen`, which no SIP request can set). Refused: the supervisor is told, and it is
   audited. A call on another media server is reached by a SIP leg to that server, whose dialplan
   runs the eavesdrop (`dialplan_apps/2`), as conference rooms do.
+
+  Never an emergency call, nor any other call of an extension that is on one (its phone may have
+  joined the two): the one listening may be who the caller fears. It is as if there were no call,
+  and whoever listened already is cut off (`stop_for_emergencies/1`).
   """
   alias QPBX.Core
   alias QPBX.Telephony.{Answer, Calls, Router}
@@ -30,7 +34,7 @@ defmodule QPBX.Telephony.Listen do
         audit("call.listen_refused", s, %{extension: a.number, mode: a.mode, by: by})
         Steps.run(refused(), s)
 
-      found = find(s, a) ->
+      found = target(s.tenant_id, a, s.call.uuid) ->
         {uuid, media, call_id} = found
         audit("call.listen", s, %{call_id: call_id, extension: a.number, mode: a.mode, by: by})
         send_to_call(call_id, {:listened, by || "portal", a.mode})
@@ -38,25 +42,14 @@ defmodule QPBX.Telephony.Listen do
         for {app, arg} <- apps(uuid, media, s.call.media, a.mode),
             do: Connection.execute(s.call.uuid, app, arg, Ecto.UUID.generate(), lock: true)
 
-        Trail.add(%{s | action: nil}, %{type: "listen", number: a.number, mode: a.mode})
+        Trail.add(%{s | action: nil, listening: call_id}, %{
+          type: "listen",
+          number: a.number,
+          mode: a.mode
+        })
 
       true ->
         Steps.run(Router.reject("NO_USER_RESPONSE"), s)
-    end
-  end
-
-  # The emergency notice's listener may answer before the emergency service does: it waits for
-  # the call, up to 20 s (its own call process only).
-  defp find(s, a, tries \\ 20) do
-    case target(s.tenant_id, a, s.call.uuid) do
-      nil when tries > 1 ->
-        if s.call[:listen_wait] do
-          Process.sleep(1000)
-          find(s, a, tries - 1)
-        end
-
-      found ->
-        found
     end
   end
 
@@ -73,24 +66,55 @@ defmodule QPBX.Telephony.Listen do
 
   @doc """
   The channel to listen on for an extension (`a.ext_id`, `a.number`) in the tenant, among the
-  answered calls other than `own`: `{channel, media server, call id}` or nil.
+  answered calls other than `own` that may be listened to: `{channel, media server, call id}` or nil.
   """
   def target(tid, a, own) do
-    Enum.find_value(Calls.summaries(), fn c ->
-      cond do
-        c.tenant_id != tid or c.call_id == own or not c.answered ->
-          nil
+    calls = calls(tid)
+    emergency = on_emergency(calls)
 
-        is_binary(a.ext_id) and c.extension_id == a.ext_id ->
-          {c.call_id, c[:media], c.call_id}
-
-        match?(%{uuid: _}, c[:peer]) and callee(c.peer.uuid) == a.number ->
-          {c.peer.uuid, c[:media], c.call_id}
-
-        true ->
-          nil
-      end
+    Enum.find_value(calls, fn c ->
+      if c.call_id != own and c.answered and not private?(c, emergency), do: channel(c, a)
     end)
+  end
+
+  @doc "Ends the tenant's listening to calls of extensions that are on an emergency call now."
+  def stop_for_emergencies(tid) do
+    calls = calls(tid)
+    emergency = on_emergency(calls)
+    private = for c <- calls, private?(c, emergency), do: c.call_id
+
+    for %{listening: id, call_id: uuid} <- calls, id in private do
+      Connection.api(uuid, "uuid_kill #{uuid} NORMAL_CLEARING")
+
+      Core.audit({:system, "telephony"}, "call.listen_ended", %Core.Tenant{id: tid}, %{
+        call_id: id,
+        supervisor_call: uuid
+      })
+    end
+
+    :ok
+  end
+
+  defp calls(tid), do: Enum.filter(Calls.summaries(), &(&1.tenant_id == tid))
+
+  defp on_emergency(calls), do: for(%{emergency: true} = c <- calls, id <- extensions(c), do: id)
+
+  defp private?(c, emergency),
+    do: c[:emergency] == true or Enum.any?(extensions(c), &(&1 in emergency))
+
+  defp extensions(c), do: Enum.reject([c.extension_id | c.rung], &is_nil/1)
+
+  defp channel(c, a) do
+    cond do
+      is_binary(a.ext_id) and c.extension_id == a.ext_id ->
+        {c.call_id, c[:media], c.call_id}
+
+      match?(%{uuid: _}, c[:peer]) and callee(c.peer.uuid) == a.number ->
+        {c.peer.uuid, c[:media], c.call_id}
+
+      true ->
+        nil
+    end
   end
 
   # The extension a phone's leg rings; asked only when someone listens, not on every bridge.

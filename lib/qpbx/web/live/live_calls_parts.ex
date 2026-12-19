@@ -61,7 +61,7 @@ defmodule QPBX.Web.LiveCallsParts do
       <:action :let={c}>
         <div class="flex flex-wrap items-center justify-end gap-2">
           <.listen_buttons
-            :if={@listen && c.answered && listened(c, @listen)}
+            :if={@listen && c.answered && !c[:emergency] && listened(c, @listen)}
             number={listened(c, @listen)}
             id={c.call_id}
           />

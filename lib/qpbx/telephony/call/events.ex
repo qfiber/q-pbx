@@ -60,7 +60,7 @@ defmodule QPBX.Telephony.Call.Events do
     %{s | answered: true, answered_at: s.answered_at || DateTime.utc_now()}
   end
 
-  @doc "An emergency call goes out (#59): where the phone is and the number to call back. Returns the location (or nil)."
+  @doc "An emergency call goes out (#59): where the phone is and the number to call back."
   def emergency(s, meta) do
     {l, source} =
       if s.tenant_id && s.call.auth_user,
@@ -83,8 +83,6 @@ defmodule QPBX.Telephony.Call.Events do
           },
       callback_number: (l && l.callback_number) || shown
     })
-
-    l
   end
 
   def parked(s, slot) do
