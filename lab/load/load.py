@@ -13,12 +13,15 @@ number goes straight back out through the same trunk, where the same SIPp answer
 out-of-call scenario). Every call is two legs through Kamailio and FreeSWITCH, with audio both ways (SIPp
 plays a G.711 sample in a loop, which needs root on the generator). The server is sampled every
 5 s (calls in progress, CPU of each service, load, memory); at the end the call records give the
-audio quality (MOS, loss) FreeSWITCH measured. The tenant, its plan and trunks are removed after.
+audio quality (MOS, loss) FreeSWITCH measured on what it received. Halfway through, 20 s of the
+generator's RTP headers are captured: packets that came back against packets sent, sequence gaps
+and jitter, as the far ends hear it. The tenant, its plan and trunks are removed after.
 Installs sip-tester on the generator when it is missing.
 """
 import json
 import os
 import shlex
+import struct
 import subprocess
 import sys
 import tempfile
@@ -187,19 +190,63 @@ Content-Length: 0
 
 def sample(stop, rows):
     """Every few seconds on the server: CPU idle and each service's CPU (% of one core) over 4 s
-    from top's second pass, calls in progress (the app's call processes), load, memory used."""
+    from top's second pass, calls in progress (FreeSWITCH's RTP ports, two legs a call), load,
+    memory used. Nothing heavier: a command of the app's own would take memory from a small server."""
     top = ("top -b -n 2 -d 4 -w 250 | awk '/^top -/{n++} n==2 && /^%Cpu/{idle=$8} "
            "n==2 && $12 ~ /^(freeswitch|kamailio|beam.smp|nginx)$/ {cpu[$12]+=$9} "
            "END{printf \"%s\", idle; for (k in cpu) printf \" %s=%s\", k, cpu[k]; print \"\"}'; "
            "cut -d' ' -f1 /proc/loadavg; free -m | awk '/Mem/{print $3}'; "
-           "sudo /usr/local/sbin/qpbx rpc 'IO.puts(Registry.count(QPBX.Telephony.Registry))'")
+           "ss -Huan | awk '{n=split($4, a, \":\"); p=a[n]; if (p >= 16384 && p <= 32768 && p % 2 == 0) c++} END{print int(c/2)}'")
     while not stop.is_set():
-        out = on(SERVER, top, timeout=40).strip().split("\n")
+        try:
+            out = on(SERVER, top, timeout=40).strip().split("\n")
+        except subprocess.TimeoutExpired:
+            print("A sample took over 40 s: the server did not answer.")
+            continue
         if len(out) >= 4:
             first = out[0].split()
             rows.append({"idle": first[0] if first else "?",
                          "cpu": dict(x.split("=") for x in first[1:]),
                          "load": out[1], "mem": out[2], "calls": out[3]})
+
+
+def received(pcap, gen):
+    """The far ends' view of a capture of RTP headers: each stream's sequence gaps and RFC 3550 jitter."""
+    sent, streams, at = 0, {}, 24
+    while at + 16 <= len(pcap):
+        sec, usec, size, _ = struct.unpack_from("<IIII", pcap, at)
+        ip, at = pcap[at + 30:at + 16 + size], at + 16 + size  # past Ethernet's 14 bytes
+        rtp = ip[(ip[0] & 15) * 4 + 8:] if len(ip) > 20 else b""
+        if len(rtp) < 12 or rtp[0] >> 6 != 2 or rtp[1] & 127 not in (8, 96):
+            continue
+        if ip[12:16] == bytes(map(int, gen.split("."))):
+            sent += 1
+            continue
+        seq, stamp, ssrc = struct.unpack(">HII", rtp[2:12])
+        clock = 48 if rtp[1] & 127 == 96 else 8  # RTP ticks in a millisecond
+        transit = sec * 1000 + usec / 1000 - stamp / clock
+        s = streams.setdefault((ip[16:20], ip[22:24], ssrc), {"n": 0, "lost": 0, "jitter": 0.0, "max": 0.0})
+        if s["n"]:
+            s["lost"] += max(0, (seq - s["seq"] - 1) & 0xFFFF if (seq - s["seq"]) & 0xFFFF < 0x8000 else 0)
+            # A restart of the sample moves the timestamps: not jitter.
+            if rtp[1] < 128 and abs(transit - s["transit"]) < 500:
+                s["jitter"] += (abs(transit - s["transit"]) - s["jitter"]) / 16
+                s["max"] = max(s["max"], s["jitter"])
+        s.update(n=s["n"] + 1, seq=seq, transit=transit)
+    got = sum(s["n"] for s in streams.values())
+    jitter = sorted(s["max"] for s in streams.values()) or [0.0]
+    return {"streams": len(streams), "sent": sent, "received": got,
+            "received_pct": round(100 * got / sent, 2) if sent else None,
+            "lost": sum(s["lost"] for s in streams.values()),
+            "jitter_ms_median": round(jitter[len(jitter) // 2], 2), "jitter_ms_worst": round(jitter[-1], 2)}
+
+
+def capture(out):
+    """20 s of RTP headers on the generator, from the middle of the calls' plateau."""
+    time.sleep(CALLS / RATE + max(0, SECONDS - CALLS / RATE) / 2)
+    got = subprocess.run(SSH + [f"debian@{GEN}", f"sudo timeout 20 tcpdump -i $(ip route get {SERVER} | grep -oP 'dev \\K\\S+') -nn -s 64 -B 16384 -w - 'udp and host {SERVER} and portrange 16384-65535' 2>/tmp/qpbx-load/tcpdump.log"],
+                         capture_output=True).stdout
+    out.update(received(got, GEN), capture=on(GEN, "grep -E 'captured|dropped' /tmp/qpbx-load/tcpdump.log").replace("\n", ", "))
 
 
 def main():
@@ -220,10 +267,13 @@ def main():
     for name, uac in [("uac", True), ("uas", False)]:
         subprocess.run(SSH + [f"debian@{GEN}", f"cat > {work}/{name}.xml"], input=scenario(name, uac), text=True, check=True)
     time.sleep(10)  # Kamailio reloads the trunks
-    total = CALLS + int(RATE * 30)
+    total = CALLS * 2  # every call that ends is replaced once
     stop, rows = threading.Event(), []
     sampler = threading.Thread(target=sample, args=(stop, rows))
     sampler.start()
+    far = {}
+    capturer = threading.Thread(target=capture, args=(far,))
+    capturer.start()
     started = time.time()
     on(GEN, f"cd {work} && sudo timeout {SECONDS * 4 + 240} sipp {SERVER}:5060 -sf uac.xml -i {GEN} -p 5090 -mi {GEN} -mp 20000 "
             f"-oocsf uas.xml -l {CALLS} -r {RATE} -m {total} -aa -nostdin -trace_stat -stf uac.csv -fd 5 "
@@ -232,6 +282,7 @@ def main():
     elapsed = time.time() - started
     stop.set()
     sampler.join()
+    capturer.join()
     err = on(GEN, f"grep -c . {work}/err.log 2>/dev/null; grep -v '^$' {work}/err.log 2>/dev/null | head -3")
     stat = on(GEN, f"tail -1 {work}/uac.csv; head -1 {work}/uac.csv")
     lines = stat.strip().split("\n")
@@ -241,7 +292,7 @@ def main():
         print(f"\nCalls: {s.get('SuccessfulCall(C)')} successful, {s.get('FailedCall(C)')} failed of {total} in {elapsed:.0f} s")
     print("SIPp errors (lines, first ones):", err.strip().replace("\n", " | ")[:400])
     cores = on(SERVER, "nproc").strip()
-    print(f"\nSamples (CPU idle % of {cores} cores; % of one core: FreeSWITCH, Kamailio, app, nginx; call processes; load; MB used):")
+    print(f"\nSamples (CPU idle % of {cores} cores; % of one core: FreeSWITCH, Kamailio, app, nginx; calls; load; MB used):")
     for r in rows:
         c = r["cpu"]
         print(f"  idle {r['idle']:>5}  fs {c.get('freeswitch', '0'):>6}  kam {c.get('kamailio', '0'):>6}  "
@@ -250,12 +301,13 @@ def main():
     busy = [r for r in rows if r["calls"].isdigit() and int(r["calls"]) >= 0.9 * max(calls or [0])]
     time.sleep(15)  # call records come in after each call
     q = app(QUALITY % (tid, tid))
-    print(f"\nPeak call processes (one per call, the caller's leg): {max(calls or [0])}")
+    print(f"\nPeak calls at once: {max(calls or [0])}")
     if busy:
         idle = [float(r["idle"]) for r in busy]
         fs = [float(r["cpu"].get("freeswitch", 0)) for r in busy]
         print(f"At the peak: CPU idle {min(idle):.0f}-{max(idle):.0f}% of {cores} cores; FreeSWITCH {max(fs):.0f}% of one core at most")
     print(f"Call records: {q}")
+    print(f"Received by the far ends (20 s): {far}")
     app(CLEANUP)
     on(GEN, f"rm -rf {work}")
 

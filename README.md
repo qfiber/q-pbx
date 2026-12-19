@@ -51,7 +51,7 @@ The organization and its calls are made up.
 | | |
 | --- | --- |
 | OS | **Debian 13 (trixie)**, amd64, a fresh install |
-| Server | 1 vCPU and 1 GB RAM at least (tested with 100 calls at once); 2 vCPU and 2 GB or more for real use |
+| Server | 2 vCPU and 2 GB RAM or more for real use (200 recorded calls at once in our tests); 1 vCPU and 1 GB to try it ([benchmarks](https://q-pbx.org/benchmarks/)) |
 | Network | A public IP, a domain with a wildcard record (`*.pbx.example.com`) |
 | Ports | TCP 80, 443 · SIP UDP/TCP 5060, TLS 5061 · RTP UDP 16384–32768 |
 | Email | An SMTP account (setup links, alerts, voicemail) |

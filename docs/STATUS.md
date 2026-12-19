@@ -41,6 +41,18 @@ Kamailio gets its real config.
 
 ## Done
 
+- Benchmarks (2026-12-19, v0.2.0-beta.1; q-pbx.org/benchmarks, with the raw logs): a fresh start
+  before each test, CPU and memory read from the hypervisor (the vCPU's time less KVM's halt
+  polling). On 1 vCPU / 1 GB: 100 G.711 calls (807 MB), 100 recorded (929 MB of 967), 50 Opus to
+  A-law; on 2 vCPU / 2 GB: 200 G.711, 200 recorded (1,312 MB of 1,974), 100 Opus to A-law. No
+  failed call, MOS 4.49 or better. Without restarts between tests the 1 GB server ran out of memory
+  and the kernel stopped the app (100 recorded calls, then on the way to 200). Not measured: SRTP
+  and SIP over TLS under load. `load.py` now also measures the audio coming back to the far end,
+  and samples the server without starting a command of the app's.
+- The installer repairs a server whose app is stopped (2026-12-19): the check for other programs
+  on its ports runs only before the first install's answers are saved. Lab: Kamailio's
+  configuration deleted and the app stopped, all back in 57 s.
+
 - 4-19 Hardening and capacity (done, 2026-12-01):
   - AppArmor in enforce mode for the app, FreeSWITCH, Kamailio, nginx and qpbx-fwd. What
     complain mode logged on the lab over five boots was added, each with its reason (tenant

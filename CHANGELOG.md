@@ -54,6 +54,9 @@ wait under Unreleased until the next release takes them.
 
 ### Fixed
 
+- Running the installer again to repair a server works while the Q-PBX app is stopped. It took the
+  server's own nginx for another program and refused ("port 80 is already in use").
+
 - `qpbx upgrade` now sees a release (`v0.2.0`) as newer than its betas (`v0.2.0-beta.1`).
 
 - `install.sh --yes` writes a generated backup password to `/root/qpbx-backup-password` instead

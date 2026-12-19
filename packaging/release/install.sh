@@ -150,7 +150,8 @@ echo "  $cpus CPUs, $mem MB of memory, $((disk / 1024)) GB free on /"
 [[ $mem -ge 900 ]] || die "at least 1 GB of memory is needed"
 [[ $disk -ge 15000 ]] || die "at least 15 GB of free disk are needed"
 [[ $mem -ge 1800 && $cpus -ge 2 ]] || warn "2 CPUs and 2 GB of memory or more are recommended for real use"
-if ! systemctl is-active -q qpbx 2>/dev/null; then
+# The answers are saved after this check: with them here, the ports are Q-PBX's own (a repair).
+if [[ ! -f $ANSWERS ]]; then
   for port in 80 443 5060 5061; do
     ss -Hltnu "( sport = :$port )" | grep -q . && die "port $port is already in use: Q-PBX needs a server of its own"
   done

@@ -87,8 +87,18 @@ the server: checked every 5 minutes, and until then the organization's page says
 where; no DNS token) or `selfsigned` (for a test server only; phones and browsers will warn).
 
 The answers are kept in `/etc/qpbx-install/answers.env` (readable by root only). If the
-installer stops, fix the cause and run it again: it asks nothing it already knows, and running
-it on an installed server repairs it without changing anything that is right.
+installer stops, fix the cause and run it again: it asks nothing it already knows.
+
+To repair an installed server, run the installer with the version it has (`sudo qpbx status` shows
+it), when there are no calls:
+
+```sh
+curl -fsSL https://github.com/qfiber/q-pbx/releases/latest/download/install.sh | sudo bash -s -- --version v0.2.0-beta.1
+```
+
+It puts back what is missing or changed and leaves the rest. Without `--version` it installs the
+newest release, with none of the checks, snapshot or rollback of `sudo qpbx upgrade`: use that to
+update.
 
 Without questions (for automation), put the answers in a file and pass it:
 
