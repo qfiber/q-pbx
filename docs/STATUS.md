@@ -1145,8 +1145,6 @@ Kamailio gets its real config.
   register every 2 minutes instead of 5. In production after the change: each registers about
   once a minute, and after a Kamailio restart the adapter's ports and a GRP2612G were back in
   30, 45 and 50 s. Next: a fax through it (needs a fax machine on a port).
-- The first public release on GitHub (the install command on the site and in the README needs
-  it): waits for D-8, the voice prompts' license.
 
 ## Done recently (newest last)
 
