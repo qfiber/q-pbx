@@ -28,16 +28,19 @@ defmodule QPBX.Telephony.CallReports do
     tz = Core.my_tenant(scope).timezone
 
     with {:ok, range} <- ReportRange.parse(filters, tz) do
-      # Read before the transaction: what the cache loads must not be under its restrictions.
+      # Read outside the transaction: what the cache loads must not be under its restrictions.
       names = %{
         rule: Core.number_rule(scope),
         tenant: Cache.tenant(scope.tenant_id),
         ring_groups: Map.new(Core.list_ring_groups(scope), &{&1.id, &1.name})
       }
 
-      Scope.run(scope, fn ->
-        {:ok, build(calls(scope.tenant_id, range, tz), range, names, filters)}
-      end)
+      {:ok, report} =
+        Scope.run(scope, fn ->
+          {:ok, build(calls(scope.tenant_id, range, tz), range, names, filters)}
+        end)
+
+      {:ok, %{report | extensions: named(report.extensions, names.tenant)}}
     end
   end
 
@@ -58,7 +61,7 @@ defmodule QPBX.Telephony.CallReports do
       days: ReportRange.by(times, :day, range, @outcomes),
       hours: ReportRange.by(times, :hour, range, @outcomes),
       numbers: numbers(Repo.all(per_number(calls)), as_sent),
-      extensions: extensions(names.tenant, Repo.all(placed(calls)), Repo.all(rung(calls))),
+      extensions: extensions(Repo.all(placed(calls)), Repo.all(rung(calls))),
       ring_groups: ring_groups(names.ring_groups, calls)
     }
   end
@@ -262,19 +265,17 @@ defmodule QPBX.Telephony.CallReports do
     |> busiest(& &1.calls, & &1.number)
   end
 
-  # Those with calls in the range; no name when the extension is gone.
-  defp extensions(tenant, placed, rung) do
+  # Those with calls in the range.
+  defp extensions(placed, rung) do
     none = %{placed: 0, placed_talk: 0, answered: 0, missed: 0, answered_talk: 0}
 
     (placed ++ rung)
     |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
     |> Enum.map(fn {number, figures} ->
       f = Enum.reduce(figures, none, &Map.merge(&2, &1))
-      ext = tenant && Cache.extension(tenant, :number, number)
 
       %{
         number: number,
-        name: ext && ext.name,
         placed: f.placed,
         answered: f.answered,
         missed: f.missed,
@@ -282,6 +283,14 @@ defmodule QPBX.Telephony.CallReports do
       }
     end)
     |> busiest(&(&1.placed + &1.answered + &1.missed), & &1.number)
+  end
+
+  # No name when the extension is gone.
+  defp named(extensions, tenant) do
+    for e <- extensions do
+      ext = tenant && Cache.extension(tenant, :number, e.number)
+      Map.put(e, :name, ext && ext.name)
+    end
   end
 
   defp ring_groups(names, calls) do

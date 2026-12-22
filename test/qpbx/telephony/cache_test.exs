@@ -46,6 +46,47 @@ defmodule QPBX.Telephony.CacheTest do
     assert Cache.extension(snap, :number, "101").id == ext.id
   end
 
+  test "a change during a load: nothing read before it is found after it", %{t: t, ext: ext} do
+    me = self()
+
+    # Stops the loading process between its reading of the database and its writing the cache.
+    :telemetry.attach(
+      "cache-race",
+      [:qpbx, :repo, :query],
+      fn _, _, %{source: source}, _ ->
+        if self() != me and source == "extensions" and !Process.put(:held, true) do
+          send(me, {:loading, self()})
+          receive do: (:go -> :ok)
+        end
+      end,
+      nil
+    )
+
+    on_exit(fn -> :telemetry.detach("cache-race") end)
+    load = Task.async(fn -> Cache.tenant(t.id) end)
+    assert_receive {:loading, pid}
+    Cache.clear()
+    send(pid, :go)
+    snap = Task.await(load)
+
+    # The old load's leftovers are not served: this reads the database again.
+    Repo.update_all(from(e in Core.Extension, where: e.id == ^ext.id), set: [name: "New"])
+    assert Cache.extension(snap, :number, "101").name == "New"
+    assert Cache.extension(Cache.tenant(t.id), :id, ext.id).name == "New"
+  end
+
+  test "lookups while changes keep coming always find what exists", %{t: t, did: did} do
+    churn = Task.async(fn -> for _ <- 1..300, do: Cache.clear() end)
+
+    for _ <- 1..100 do
+      assert %{number: "101"} = Cache.extension(Cache.tenant(t.id), :number, "101")
+      assert [_] = Cache.logins(Cache.tenant(t.id))
+      assert %{} = Cache.did(:cached, :number, did.number)
+    end
+
+    Task.await(churn)
+  end
+
   test "the DID index is read by number and by id", %{t: t, did: did} do
     dids = Cache.dids()
     assert dids == :cached

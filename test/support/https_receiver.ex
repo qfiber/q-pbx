@@ -11,9 +11,10 @@ defmodule QPBX.HttpsReceiver do
   defmodule FunPlug do
     @moduledoc false
     @behaviour Plug
-    def init(fun), do: fun
+    # Wrapped: Plug's options may not be a bare function.
+    def init({fun}), do: {fun}
 
-    def call(conn, fun) do
+    def call(conn, {fun}) do
       {:ok, body, conn} = Plug.Conn.read_body(conn)
       conn = Plug.Conn.fetch_query_params(conn)
       {status, reply} = fun.(conn, body)
@@ -21,7 +22,7 @@ defmodule QPBX.HttpsReceiver do
     end
   end
 
-  def start(fun) when is_function(fun, 2), do: start({FunPlug, fun})
+  def start(fun) when is_function(fun, 2), do: start({FunPlug, {fun}})
 
   def start(plug) do
     k = [key: {:namedCurve, :secp256r1}, digest: :sha256]

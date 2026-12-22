@@ -47,6 +47,11 @@ wait under Unreleased until the next release takes them.
   without a contact. If HubSpot refuses the key or stays down, logging pauses and the company's
   admins get an alert. Not yet checked with a real HubSpot account.
 
+### Fixed
+
+- A setting saved at the very moment a company's settings were being loaded could leave its
+  extensions unreachable, or an old setting in use, until the next change.
+
 ## [v0.2.0-beta.2] - 2026-12-19
 
 ### Security

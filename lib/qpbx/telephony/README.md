@@ -254,7 +254,9 @@ platform's and the DID index, loaded on first use and all dropped on `ConfigChan
 entries, never part of a value handed out: the snapshot's `extensions` is a handle, and
 `Cache.extension(t, :id | :number | :login, key)`, `Cache.logins/1` and `Cache.did(dids, :number
 | :id, key)` copy only the entry they find (a snapshot taken before a change still works: the
-entries load again). They also take plain lists and maps, which the router's tests build. A
+entries load again). Keys carry a generation that each change moves on, so a load under way during
+a change leaves nothing that is found later. Never read it inside `Scope.run/2`: it would load under
+that tenant's restrictions. They also take plain lists and maps, which the router's tests build. A
 tenant with 20,000 extensions: the cache about 90 MB, the app 125 MB more
 (`lab/done-when/large-tenant.py`; before, every lookup copied the whole tenant and the CDR
 importer alone passed 1 GB).

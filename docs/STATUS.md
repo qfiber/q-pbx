@@ -2401,6 +2401,10 @@ Kamailio gets its real config.
   address visited, in the portal and in every email (`{product}` in the templates), field by field
   the company's, its reseller's, the platform's. A company's own at `/app/brand` or `/v1/brand` with
   the plan's `branding` feature. A test email in the wizard. Checked in the lab with R-6.
+- The call cache (2026-12-22): a change during a load could leave a snapshot without its extensions,
+  or old settings, until the next change; its keys now carry a generation (`cache_test.exs` reproduces
+  it). Found through a call-report test failing at random in CI. The report also read the cache inside
+  a tenant's transaction, which could have cached the tenant without the platform's trunks.
 - Resellers, R-7 (2026-12-22): a reseller's API keys (`/reseller/api-keys`): by themselves its
   organizations, numbers, plans, log and keys; with `X-Tenant` every company endpoint and the MCP
   server, in one of its companies. A company's alerts also reach its reseller's admins (bell,
