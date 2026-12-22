@@ -18,6 +18,23 @@ defmodule QPBX.Web.Logo do
   attr :class, :string, default: "h-8"
   attr :mark_only, :boolean, default: false, doc: "the hexagon without the name"
 
+  attr :brand, :map, default: nil, doc: "its logos (`QPBX.Core.brand/1`) instead of ours"
+
+  def logo(%{brand: %{light: %{}}} = assigns) do
+    ~H"""
+    <img
+      :for={{logo, theme} <- [{@brand.light, "brand-light"}, {@brand.dark, "brand-dark"}]}
+      src={path(logo)}
+      alt={@brand.name}
+      class={[
+        "object-contain",
+        theme,
+        if(@mark_only, do: "max-w-40 max-h-24", else: [@class, "max-w-48"])
+      ]}
+    />
+    """
+  end
+
   def logo(assigns) do
     assigns = assign(assigns, mark: @mark, text: @text)
 
@@ -46,6 +63,10 @@ defmodule QPBX.Web.Logo do
     </svg>
     """
   end
+
+  @doc "Where a brand's logo is served; its key in the address, so a new one is fetched at once."
+  def path(%{owner: id, theme: theme, key: key}),
+    do: "/brand/#{id}/#{theme}?v=#{:erlang.phash2(key)}"
 
   @qfiber_source Path.expand("../../../../priv/static/images/qfiber.svg", __DIR__)
   @external_resource @qfiber_source

@@ -13,7 +13,8 @@ defmodule QPBX.Telephony.TenantRemoval do
   alias QPBX.Telephony.Voicemail.{Greeting, Message}
 
   def delete(tenant, actor) do
-    keys = Enum.uniq(file_keys(tenant.id) ++ QPBX.Fax.tenant_file_keys(tenant.id))
+    logos = Enum.reject([tenant.logo_light, tenant.logo_dark], &is_nil/1)
+    keys = Enum.uniq(logos ++ file_keys(tenant.id) ++ QPBX.Fax.tenant_file_keys(tenant.id))
 
     with {:ok, t} <- QPBX.Core.delete_tenant(tenant, actor) do
       # shortcut: a plain hold-music copy in the temp folder (tmpfs) stays until a reboot.

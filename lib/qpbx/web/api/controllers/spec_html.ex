@@ -19,7 +19,7 @@ defmodule QPBX.Web.Api.SpecHTML do
       data-label-error={gettext("The request could not be sent.")}
       data-label-file={gettext("File")}
     >
-      <h1 class="text-2xl font-semibold">{gettext("Q-PBX API explorer")}</h1>
+      <h1 class="text-2xl font-semibold">{gettext("API explorer")}</h1>
       <p class="mt-2 text-sm opacity-80">
         {gettext(
           "Try the API with a key from the portal (API keys page). The key stays in this page and is sent only to this server."

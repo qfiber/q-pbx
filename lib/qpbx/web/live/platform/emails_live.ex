@@ -197,7 +197,7 @@ defmodule QPBX.Web.Platform.EmailsLive do
                 dir={@preview.dir}
                 class="w-full textarea font-mono text-sm"
               />
-              <p :if={Notify.email_placeholders(@kind) != []} class="text-sm text-muted">
+              <p class="text-sm text-muted">
                 {gettext("Placeholders:")}
                 <code :for={p <- Notify.email_placeholders(@kind)} class="ms-1" dir="ltr">
                   {"{" <> p <> "}"}{if p in Notify.email_required(@kind), do: "*"}

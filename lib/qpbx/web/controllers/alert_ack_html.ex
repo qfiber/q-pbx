@@ -4,7 +4,7 @@ defmodule QPBX.Web.AlertAckHTML do
 
   def show(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} locale={@locale}>
+    <Layouts.app flash={@flash} brand={@brand} locale={@locale}>
       <.header>{gettext("Acknowledge alert")}</.header>
       <p :if={@done} id="ack-done">
         {gettext(

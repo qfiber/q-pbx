@@ -159,14 +159,7 @@ defmodule QPBX.Web.Tenant.MailSettingsLive do
             {gettext("Remove")}
           </.button>
         </.form_actions>
-        <p :if={@test == :ok} id="test-ok" class="mt-4 text-sm text-success">
-          <.icon name="hero-check-circle" class="size-4" />
-          {gettext("Sent to %{email}.", email: @current_account.email)}
-        </p>
-        <p :if={match?({:error, _}, @test)} id="test-error" class="mt-4 text-sm text-error">
-          <.icon name="hero-exclamation-triangle" class="size-4" />
-          {gettext("Not sent: %{reason}", reason: elem(@test, 1))}
-        </p>
+        <.mail_test_result test={@test} to={@current_account.email} />
       </.form>
     </Layouts.app>
     """

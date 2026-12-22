@@ -4,7 +4,7 @@ defmodule QPBX.Core.TenantMail do
   needs the plan's `smtp` feature; audited without the password), and read without a scope by
   the notify area at each send (`in_use/1`).
   """
-  alias QPBX.Core.{Changes, MailSettings, Scope}
+  alias QPBX.Core.{Changes, MailSettings, Reseller, Scope}
   alias QPBX.Repo
 
   def get(%Scope{kind: :tenant, tenant_id: tid} = scope),
@@ -28,6 +28,7 @@ defmodule QPBX.Core.TenantMail do
   saved), else nil (the platform's).
   """
   def in_use(nil), do: nil
+  def in_use(%Reseller{}), do: nil
 
   def in_use(tid) do
     with true <- QPBX.Core.plan_feature?(QPBX.Core.get_tenant(tid), "smtp"),

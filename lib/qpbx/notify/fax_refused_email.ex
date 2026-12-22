@@ -20,7 +20,8 @@ defmodule QPBX.Notify.FaxRefusedEmail do
         EmailTemplates.render("fax_refused_" <> a["reason"], locale, %{
           to: a["to"],
           address: a["detail"],
-          file: a["detail"]
+          file: a["detail"],
+          tenant_id: a["tenant_id"]
         })
       end)
 

@@ -5,7 +5,7 @@ defmodule QPBX.Notify.EmailTemplatesTest do
   @actor {:system, "test"}
 
   test "built-in texts, translated, with the placeholders in braces" do
-    assert %{subject: "Set up your Q-PBX account", body: body} =
+    assert %{subject: "Set up your {product} account", body: body} =
              EmailTemplates.get("setup_link", "en")
 
     assert body =~ "Hello {name}," and body =~ "\n\n{url}\n\n"

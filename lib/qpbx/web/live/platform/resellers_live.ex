@@ -108,7 +108,7 @@ defmodule QPBX.Web.Platform.ResellersLive do
   def handle_event("delete", _, socket) do
     %{reseller: r, current_account: actor} = socket.assigns
 
-    case Core.delete_reseller(r, actor) do
+    case QPBX.Notify.delete_reseller(r, actor) do
       {:ok, _} ->
         {:noreply,
          socket

@@ -7,11 +7,10 @@ defmodule QPBX.Web.Reseller.WelcomeLive do
   """
   use QPBX.Web, :live_view
   alias QPBX.Core
+  alias QPBX.Web.BrandParts
   alias QPBX.Web.Reseller.{DomainCheck, WelcomeParts}
 
   @steps ~w(name logo address email)
-  # Twice the 512 KB a logo may be, so a larger one gets its own reason (Core.check_logo/1).
-  @logo_upload [accept: ~w(.png .webp), max_entries: 1, max_file_size: 1024 * 1024]
   @step_fields %{
     "name" => ~w(product_name support_email support_url),
     "address" => ~w(portal_domain),
@@ -22,10 +21,9 @@ defmodule QPBX.Web.Reseller.WelcomeLive do
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(page_title: gettext("Set up your brand"), steps: @steps, dns: nil)
+     |> assign(page_title: gettext("Set up your brand"), steps: @steps, dns: nil, test: nil)
      |> load(Core.get_reseller!(socket.assigns.current_scope.reseller_id))
-     |> allow_upload(:logo_light, @logo_upload)
-     |> allow_upload(:logo_dark, @logo_upload)}
+     |> BrandParts.allow_logos()}
   end
 
   defp load(socket, r),
@@ -34,7 +32,7 @@ defmodule QPBX.Web.Reseller.WelcomeLive do
   @impl true
   def handle_params(params, _uri, socket) do
     step = if params["step"] in @steps, do: params["step"], else: "name"
-    {:noreply, assign(socket, step: step, dns: nil)}
+    {:noreply, assign(socket, step: step, dns: nil, test: nil)}
   end
 
   @impl true
@@ -49,8 +47,12 @@ defmodule QPBX.Web.Reseller.WelcomeLive do
 
   # The step's fields emptied: the platform's name, address or mail server again.
   def handle_event("use_platform", _, %{assigns: %{step: "logo"}} = socket) do
-    socket = Enum.reduce(~w(light dark), socket, &put_logo(&2, &1, nil))
-    {:noreply, put_flash(socket, :info, gettext("The platform's logo is used."))}
+    %{reseller: r, current_account: actor} = socket.assigns
+
+    {:noreply,
+     socket
+     |> load(BrandParts.remove_logos(r, actor))
+     |> put_flash(:info, gettext("The platform's logo is used."))}
   end
 
   def handle_event("use_platform", _, socket) do
@@ -58,33 +60,16 @@ defmodule QPBX.Web.Reseller.WelcomeLive do
     save(socket, Map.new(fields, &{&1, nil}))
   end
 
-  # sobelow_skip ["Traversal.FileModule"]
-  # The path is LiveView's own temporary upload file.
-  def handle_event("upload_logo", %{"theme" => theme}, socket) when theme in ~w(light dark) do
-    %{reseller: r, current_account: actor} = socket.assigns
-
-    result =
-      consume_uploaded_entries(socket, String.to_existing_atom("logo_" <> theme), fn %{path: path},
-                                                                                     _ ->
-        {:ok, QPBX.Notify.put_brand_logo(r, theme, File.read!(path), actor)}
-      end)
-
-    case result do
-      [{:ok, r}] ->
-        {:noreply, socket |> load(r) |> put_flash(:info, gettext("Logo saved."))}
-
-      [{:error, :too_large}] ->
-        {:noreply, put_flash(socket, :error, gettext("A logo can be 512 KB at most."))}
-
-      [{:error, :not_an_image}] ->
-        {:noreply, put_flash(socket, :error, gettext("Only PNG or WebP pictures."))}
-
-      [{:error, _}] ->
-        {:noreply, put_flash(socket, :error, gettext("The logo could not be saved."))}
-
-      [] ->
-        {:noreply, put_flash(socket, :error, gettext("Choose a file first."))}
+  def handle_event("upload_logo", %{"theme" => theme}, socket) do
+    case BrandParts.save_logo(socket, socket.assigns.reseller, theme) do
+      {:ok, r} -> {:noreply, socket |> load(r) |> put_flash(:info, gettext("Logo saved."))}
+      {:error, message} -> {:noreply, put_flash(socket, :error, message)}
     end
+  end
+
+  def handle_event("test_email", _, socket) do
+    %{reseller: r, current_account: me, locale: locale} = socket.assigns
+    {:noreply, assign(socket, test: QPBX.Notify.send_test_email(me.email, locale, r))}
   end
 
   def handle_event("check_dns", _, socket) do
@@ -100,18 +85,12 @@ defmodule QPBX.Web.Reseller.WelcomeLive do
     {:noreply, push_navigate(socket, to: ~p"/reseller")}
   end
 
-  defp put_logo(socket, theme, nil) do
-    %{reseller: r, current_account: actor} = socket.assigns
-    {:ok, r} = QPBX.Notify.put_brand_logo(r, theme, nil, actor)
-    load(socket, r)
-  end
-
   defp save(socket, params) do
     %{reseller: r, current_account: actor} = socket.assigns
 
     case Core.update_reseller_brand(r, params, actor) do
       {:ok, r} ->
-        {:noreply, socket |> load(r) |> put_flash(:info, gettext("Saved."))}
+        {:noreply, socket |> load(r) |> assign(test: nil) |> put_flash(:info, gettext("Saved."))}
 
       {:error, cs} ->
         {:noreply, assign(socket, form: to_form(Map.put(cs, :action, :update), as: :brand))}
@@ -142,10 +121,16 @@ defmodule QPBX.Web.Reseller.WelcomeLive do
 
       <WelcomeParts.steps steps={@steps} step={@step} />
 
-      <WelcomeParts.name :if={@step == "name"} form={@form} />
-      <WelcomeParts.logo :if={@step == "logo"} reseller={@reseller} uploads={@uploads} />
+      <BrandParts.name :if={@step == "name"} form={@form} />
+      <BrandParts.logo :if={@step == "logo"} owner={@reseller} uploads={@uploads} />
       <WelcomeParts.address :if={@step == "address"} form={@form} reseller={@reseller} dns={@dns} />
-      <WelcomeParts.email :if={@step == "email"} form={@form} reseller={@reseller} />
+      <WelcomeParts.email
+        :if={@step == "email"}
+        form={@form}
+        reseller={@reseller}
+        test={@test}
+        to={@current_account.email}
+      />
 
       <div class="flex flex-wrap gap-3 border-t border-base-300 pt-4">
         <.button type="button" phx-click="use_platform" id="use-platform" class="btn btn-ghost">

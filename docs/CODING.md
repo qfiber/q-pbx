@@ -108,6 +108,7 @@ here in the same change.
 | Queue agents with their status, changed in place | `AgentStatus` (live component; a queue's with their live state, or a user's own) |
 | "Where calls go" picker; the tenant's records it offers | `DestinationFields.fields/1`; `DestinationFields.choices/1` |
 | A number input within limits; a settings page's sections of them | `UI.range_input/1`, `UI.range_sections/1` |
+| The brand (name, logo, support) on a page; its forms; a test email's result | `@brand` (every page has it) with `Logo.logo/1`; `BrandParts`; `UI.mail_test_result/1` |
 | Plan limit inputs | `PlanFields.limits/1` |
 | Weekly open hours inputs (rows of days, from, to) | `HoursFields.fields/1`, `params/1` |
 | Number format inputs | `NumberRuleFields.fields/1`, `to_form/1`, `params/1` |
@@ -132,6 +133,7 @@ here in the same change.
 | The request's scope and actor; a text error as 400 | `Api.Helpers.scope/1`, `actor/1`, `bad_request/1` |
 | Errors | `Api.Fallback` (return the error tuple), `Api.Error.send/5` for anything else |
 | Pages and cursors | `Api.Page` |
+| A logo sent as the body | `Api.Helpers.put_brand_logo/4` |
 | OpenAPI | `Api.Schemas`, `Helpers.op/5`, `query/3`, `report_days/0`, `objects/1` |
 
 **Core and the rest**

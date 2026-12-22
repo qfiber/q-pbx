@@ -6,7 +6,7 @@
   {"lib/qpbx/core/own_account.ex", :call_without_opaque},
   {"lib/qpbx/core/passkeys.ex", :call_without_opaque},
   {"lib/qpbx/core/resellers.ex", :call_without_opaque},
-  {"lib/qpbx/core/reseller_brands.ex", :call_without_opaque},
+  {"lib/qpbx/core/brands.ex", :call_without_opaque},
   {"lib/qpbx/core/suspension.ex", :call_without_opaque},
   {"lib/qpbx/web/gettext.ex", :call_without_opaque},
   {"lib/qpbx/integrations/webhooks.ex", :call_without_opaque}

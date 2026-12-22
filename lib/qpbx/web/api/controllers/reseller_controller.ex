@@ -160,20 +160,8 @@ defmodule QPBX.Web.Api.ResellerController do
         Core.update_reseller_brand(Core.get_reseller!(id), Map.delete(p, "id"), actor(conn))
       )
 
-  def put_logo(conn, %{"id" => id, "theme" => theme}) when theme in ~w(light dark) do
-    case read_body(conn, length: 512 * 1024 + 1) do
-      {:ok, bin, conn} ->
-        reply(conn, QPBX.Notify.put_brand_logo(Core.get_reseller!(id), theme, bin, actor(conn)))
-
-      {:more, _, conn} ->
-        reply(conn, {:error, :too_large})
-
-      {:error, _} ->
-        reply(conn, {:error, {:bad_request, "the picture could not be read"}})
-    end
-  end
-
-  def put_logo(conn, _), do: reply(conn, nil)
+  def put_logo(conn, %{"id" => id, "theme" => theme}),
+    do: put_brand_logo(conn, Core.get_reseller!(id), theme, & &1)
 
   def delete_logo(conn, %{"id" => id, "theme" => theme}) when theme in ~w(light dark),
     do: reply(conn, QPBX.Notify.put_brand_logo(Core.get_reseller!(id), theme, nil, actor(conn)))
@@ -181,5 +169,5 @@ defmodule QPBX.Web.Api.ResellerController do
   def delete_logo(conn, _), do: reply(conn, nil)
 
   def delete(conn, %{"id" => id}),
-    do: reply(conn, Core.delete_reseller(Core.get_reseller!(id), actor(conn)), 204)
+    do: reply(conn, QPBX.Notify.delete_reseller(Core.get_reseller!(id), actor(conn)), 204)
 end

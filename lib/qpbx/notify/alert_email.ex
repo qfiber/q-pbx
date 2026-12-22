@@ -118,7 +118,8 @@ defmodule QPBX.Notify.AlertEmail do
       count: alert.repeats,
       since: alert.notified_at && since(alert.notified_at, n.tenant_id),
       acknowledge_url: portal_url() <> "/alerts/ack/" <> n.id <> "." <> token,
-      portal_url: portal_url()
+      portal_url: portal_url(),
+      tenant_id: n.tenant_id
     }
 
     m =

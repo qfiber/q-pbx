@@ -19,9 +19,9 @@ defmodule QPBX.Notify do
   alias QPBX.Notify.{Mail, SetupLinkEmail, VoicemailEmail}
 
   @doc """
-  A reseller's logo for one theme ("light" or "dark") from an upload: checked
-  (`QPBX.Core.check_logo/1`), stored encrypted, set on the reseller (the old file removed).
-  `nil` puts the platform's back. Emails will carry it too (R-5).
+  A reseller's or company's logo for one theme ("light" or "dark") from an upload: checked
+  (`QPBX.Core.check_logo/1`), stored encrypted, set on its owner (the old file removed).
+  `nil` removes it. Emails carry it too.
   """
   def put_brand_logo(reseller, theme, nil, actor), do: set_logo(reseller, theme, nil, actor)
 
@@ -31,16 +31,34 @@ defmodule QPBX.Notify do
          do: set_logo(reseller, theme, key, actor)
   end
 
-  defp set_logo(reseller, theme, key, actor) do
-    with {:ok, reseller, old} <- QPBX.Core.put_reseller_logo(reseller, theme, key, actor) do
-      if old, do: QPBX.Storage.delete(old)
-      {:ok, reseller}
+  @doc "Deletes a reseller (`QPBX.Core.delete_reseller/2`) and its logo files."
+  def delete_reseller(reseller, actor) do
+    with {:ok, r} <- QPBX.Core.delete_reseller(reseller, actor) do
+      for key <- [r.logo_light, r.logo_dark], key, do: QPBX.Storage.delete(key)
+      {:ok, r}
     end
   end
 
-  @doc "A reseller's logo for a theme: `{:ok, content_type, bytes}`, or `:error` when it has none."
+  defp set_logo(reseller, theme, key, actor) do
+    case QPBX.Core.put_brand_logo(reseller, theme, key, actor) do
+      {:ok, reseller, old} ->
+        if old, do: QPBX.Storage.delete(old)
+        {:ok, reseller}
+
+      error ->
+        if key, do: QPBX.Storage.delete(key)
+        error
+    end
+  end
+
+  @doc "A reseller's or company's logo for a theme: `{:ok, content_type, bytes}`, or `:error` when it has none."
   def brand_logo(reseller, theme) when theme in ~w(light dark) do
-    with key when is_binary(key) <- Map.get(reseller, String.to_existing_atom("logo_" <> theme)),
+    reseller |> Map.get(String.to_existing_atom("logo_" <> theme)) |> logo_file()
+  end
+
+  @doc false
+  def logo_file(key) do
+    with true <- is_binary(key),
          {:ok, bin} <- QPBX.Storage.get(key),
          {:ok, type} <- QPBX.Core.check_logo(bin) do
       {:ok, type, bin}
@@ -187,16 +205,16 @@ defmodule QPBX.Notify do
   defdelegate installation_email(), to: QPBX.Notify.Mail, as: :installation
 
   @doc """
-  Sends a test email to `to` now, with the current settings (a tenant's own server when
-  `tenant_id` is given and it uses one): `:ok`, or `{:error, reason}` in plain words (the
+  Sends a test email to `to` now, with the current settings (a tenant's or reseller's
+  own server when `owner`, a tenant's id or a reseller, uses one): `:ok`, or `{:error, reason}` in plain words (the
   settings page shows it).
   """
-  def send_test_email(to, locale \\ "en", tenant_id \\ nil) when is_binary(to) do
-    m = QPBX.Notify.EmailTemplates.render("test", locale, %{})
-    from = Mail.sender(tenant_id)
+  def send_test_email(to, locale \\ "en", owner \\ nil) when is_binary(to) do
+    m = QPBX.Notify.EmailTemplates.render("test", locale, %{tenant_id: owner})
+    from = Mail.sender(owner)
     email = Swoosh.Email.new(to: to, from: from, subject: m.subject) |> Mail.body(m)
 
-    case Mail.deliver(email, tenant_id) do
+    case Mail.deliver(email, owner) do
       {:ok, _} -> :ok
       {:error, reason} -> {:error, QPBX.Notify.AlertEmail.readable(reason)}
     end

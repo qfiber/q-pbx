@@ -63,7 +63,7 @@ defmodule QPBX.Web.Tenant.WebhooksLive do
         {gettext("Webhooks")}
         <:subtitle>
           {gettext(
-            "Q-PBX sends events (calls, registrations, voicemail, limits) to your HTTPS addresses as they happen, signed with each endpoint's secret."
+            "Events (calls, registrations, voicemail, limits) are sent to your HTTPS addresses as they happen, signed with each endpoint's secret."
           )}
         </:subtitle>
       </.header>

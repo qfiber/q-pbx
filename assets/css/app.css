@@ -190,6 +190,13 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) .qpbx-logo { color: #8cc8d8; }
 }
+/* A brand's own logos: one picture per theme, the dark one on a night band. */
+.brand-dark, [data-theme=dark] .brand-light, .on-night .brand-light { display: none; }
+[data-theme=dark] .brand-dark, .on-night .brand-dark { display: inline-block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .brand-light { display: none; }
+  :root:not([data-theme]) .brand-dark { display: inline-block; }
+}
 
 /* Sidebar: the night band, links with an edge when current (set by app.js from the path). */
 .side-link {

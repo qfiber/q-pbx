@@ -226,7 +226,8 @@ defmodule QPBX.Web.Auth do
       current_account: account,
       current_session: current,
       current_scope: Core.scope_for(account),
-      locale: locale
+      locale: locale,
+      brand: Core.brand(account)
     )
     |> Phoenix.Component.assign(
       session_token: token,
@@ -247,6 +248,7 @@ defmodule QPBX.Web.Auth do
   defp put_shell(socket) do
     shell =
       Map.take(socket.assigns, [
+        :brand,
         :locale,
         :current_account,
         :unread,

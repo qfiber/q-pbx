@@ -71,6 +71,23 @@ defmodule QPBX.Web.UI do
   def direction_icon("outbound"), do: "hero-phone-arrow-up-right"
   def direction_icon(_), do: "hero-phone"
 
+  @doc "How a test email went (`QPBX.Notify.send_test_email/3`'s result; nil: none sent yet)."
+  attr :test, :any, required: true
+  attr :to, :string, required: true
+
+  def mail_test_result(assigns) do
+    ~H"""
+    <p :if={@test == :ok} id="test-ok" class="mt-4 text-sm text-success">
+      <.icon name="hero-check-circle" class="size-4" />
+      {gettext("Sent to %{email}.", email: @to)}
+    </p>
+    <p :if={match?({:error, _}, @test)} id="test-error" class="mt-4 text-sm text-error">
+      <.icon name="hero-exclamation-triangle" class="size-4" />
+      {gettext("Not sent: %{reason}", reason: elem(@test, 1))}
+    </p>
+    """
+  end
+
   @doc "An import row's outcome (CSV or FreePBX import) as a coloured chip."
   attr :status, :atom, required: true, values: [:new, :exists, :partial, :skipped]
 

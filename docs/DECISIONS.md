@@ -2,6 +2,16 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-22: The brand is worked out in one place, field by field
+
+What: `Core.brand/1` gives what people see: the company's (plan feature `branding`), its reseller's,
+the platform's, per field; the two logos go together. Pages take it from the signed-in account, else
+the address. With a brand of its own the "Q-PBX by qFiber" credit goes; the source code link stays.
+Email links stay on the platform's address.
+Why: one rule for pages and emails; the AGPL asks for the source offer, not our name; a custom domain
+not yet pointing here would break every setup link (R-6 will know which ones do).
+Rejected: an accent colour now (needs contrast checks on both themes; nobody asked yet).
+
 ## 2026-12-22: A reseller's brand is set up in a wizard, each step or the platform's
 
 What: a reseller admin's first sign-in opens a four-step wizard (name and support contacts, logos,

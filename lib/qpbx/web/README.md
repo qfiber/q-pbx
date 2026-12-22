@@ -387,8 +387,11 @@ checked by a test). The number format form (platform default and a tenant's own)
 live in `QPBX.Web.LiveHelpers` (`setup_link_sent/3`). Reseller admins sign in at `/reseller/login` (`Auth` `:reseller_admin`, `require_reseller_admin`)
 and use `/reseller` (`Reseller.DashboardLive`, which opens the wizard until it is finished),
 `/reseller/welcome` (`Reseller.WelcomeLive`, steps in `Reseller.WelcomeParts`, the DNS check in
-`Reseller.DomainCheck`) and `/reseller/account`. `/brand/:id/:theme` serves a reseller's logo
-(`BrandController`, public). The live socket's origins: `QPBX.Web.Origin`. API:
+`Reseller.DomainCheck`) and `/reseller/account`. `/brand/:id/:theme` serves a reseller's or company's logo
+(`BrandController`, public). `QPBX.Web.Brand` assigns `@brand` (the signed-in account's, else the
+address's) to every page: title, icon, logo, support links; one of its own hides "Q-PBX by qFiber",
+never the source link (AGPL). A company's own: `/app/brand` (`Tenant.BrandLive`, forms shared in
+`BrandParts`), `/v1/brand`, `/v1/brand/logos/:theme`. The live socket's origins: `QPBX.Web.Origin`. API:
 `PATCH /v1/resellers/:id/brand`, `PUT`/`DELETE /v1/resellers/:id/logos/:theme`. Resellers (`ResellersLive`): `/platform/resellers`, `/new` and `/:id` (name, slug, the plans it
 may use, limits, its admins invited and removed (`/v1/resellers/:id/admins`), its organizations, delete refused while it has some); the organization page
 puts a company under a reseller and the organizations list names it; API `/v1/resellers`

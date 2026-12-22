@@ -28,6 +28,7 @@ defmodule QPBX.Web.Layouts do
 
   """
   attr :flash, :map, required: true, doc: "the map of flash messages"
+  attr :brand, :map, required: true, doc: "`QPBX.Core.brand/1`"
   attr :locale, :string, default: "en"
   attr :current_account, :map, default: nil
 
@@ -47,8 +48,8 @@ defmodule QPBX.Web.Layouts do
     ~H"""
     <div class="min-h-screen bg-base-200">
       <header class="flex items-center gap-2 h-14 px-4 sm:px-6 bg-base-100 border-b border-hairline">
-        <a href={~p"/login"} id="home-logo" aria-label="Q-PBX" class="shrink-0">
-          <QPBX.Web.Logo.logo class="h-6 w-auto" />
+        <a href={~p"/login"} id="home-logo" aria-label={@brand.name} class="shrink-0">
+          <QPBX.Web.Logo.logo brand={@brand} class="h-6 w-auto" />
         </a>
         <div class="flex-1" />
         <Nav.top_tools locale={@locale} />
@@ -57,7 +58,7 @@ defmodule QPBX.Web.Layouts do
         <div class="mx-auto max-w-3xl space-y-4">{render_slot(@inner_block)}</div>
       </main>
       <footer class="px-4 pb-6 flex justify-center">
-        <.credit class="justify-center text-muted" />
+        <.credit brand={@brand} class="justify-center text-muted" />
       </footer>
     </div>
     <.flash_group flash={@flash} />
@@ -81,7 +82,7 @@ defmodule QPBX.Web.Layouts do
         "on-night fixed inset-y-0 start-0 z-40 flex flex-col w-72 bg-gradient-to-b from-night to-night-2 text-on-night",
         "transition-transform -translate-x-full rtl:translate-x-full peer-checked:translate-x-0! lg:translate-x-0!"
       ]}>
-        <Nav.sidebar groups={@groups} current_account={@current_account} />
+        <Nav.sidebar groups={@groups} current_account={@current_account} brand={@brand} />
       </aside>
       <div class="lg:ps-72 flex flex-col min-h-screen min-w-0">
         <header class="sticky top-0 z-20 flex items-center gap-2 h-14 px-4 sm:px-6 lg:px-10 bg-base-100/90 backdrop-blur border-b border-hairline">
@@ -93,8 +94,8 @@ defmodule QPBX.Web.Layouts do
           >
             <.icon name="hero-bars-3" class="size-5" />
           </label>
-          <a href={Nav.home(@current_account)} class="lg:hidden shrink-0" aria-label="Q-PBX">
-            <QPBX.Web.Logo.logo class="h-6 w-auto" />
+          <a href={Nav.home(@current_account)} class="lg:hidden shrink-0" aria-label={@brand.name}>
+            <QPBX.Web.Logo.logo brand={@brand} class="h-6 w-auto" />
           </a>
           <div class="flex-1" />
           <.link
@@ -147,6 +148,10 @@ defmodule QPBX.Web.Layouts do
   The maker's credit, the commit built (`QPBX.Web.BuildInfo`) and the source code link (AGPL-3.0, section 13: people using the platform
   over the network are offered its source). `class` sets its colour for the background.
   """
+  attr :brand, :map,
+    required: true,
+    doc: "one of its own: without our name (the source link stays)"
+
   attr :class, :string, default: nil
   attr :stacked, :boolean, default: false, doc: "two lines (the sidebar)"
 
@@ -167,6 +172,7 @@ defmodule QPBX.Web.Layouts do
       id="credit"
     >
       <a
+        :if={!@brand.own?}
         href="https://q-pbx.org"
         target="_blank"
         rel="noopener"
@@ -176,7 +182,7 @@ defmodule QPBX.Web.Layouts do
         <span>{gettext("Q-PBX by")}</span>
         <QPBX.Web.Logo.qfiber class="h-5 w-auto" />
       </a>
-      <span :if={!@stacked} aria-hidden="true">·</span>
+      <span :if={!@stacked and !@brand.own?} aria-hidden="true">·</span>
       <span class="inline-flex items-center gap-2 whitespace-nowrap">
         <a
           :if={@commit_url}
@@ -206,11 +212,35 @@ defmodule QPBX.Web.Layouts do
     """
   end
 
+  @doc "The brand's support email and link, when it has them."
+  attr :brand, :map, required: true
+  attr :class, :string, default: nil
+
+  def support(assigns) do
+    ~H"""
+    <a :if={@brand.support_email} href={"mailto:" <> @brand.support_email} class={@class}>
+      <.icon name="hero-envelope" class="side-icon size-4" />
+      <span dir="ltr" class="truncate">{@brand.support_email}</span>
+    </a>
+    <a
+      :if={@brand.support_url}
+      href={@brand.support_url}
+      target="_blank"
+      rel="noopener"
+      class={@class}
+    >
+      <.icon name="hero-lifebuoy" class="side-icon size-4" />
+      <span>{gettext("Support")}</span>
+    </a>
+    """
+  end
+
   @doc """
   The sign-in pages (login, 2FA, account setup): a night panel with the brand beside a card
   with the form; on a phone the panel is a short band above it.
   """
   attr :flash, :map, required: true
+  attr :brand, :map, required: true
   attr :locale, :string, default: "en"
   attr :platform?, :boolean, default: false
   slot :inner_block, required: true
@@ -225,8 +255,8 @@ defmodule QPBX.Web.Layouts do
         </div>
 
         <div class="relative flex items-center justify-between gap-4">
-          <a href={~p"/login"} id="home-logo" aria-label="Q-PBX">
-            <QPBX.Web.Logo.logo class="h-9 sm:h-10 w-auto" />
+          <a href={~p"/login"} id="home-logo" aria-label={@brand.name}>
+            <QPBX.Web.Logo.logo brand={@brand} class="h-9 sm:h-10 w-auto" />
           </a>
           <div class="hidden lg:block" />
         </div>
@@ -241,6 +271,7 @@ defmodule QPBX.Web.Layouts do
             </svg>
             <div class="absolute inset-0 grid place-items-center">
               <QPBX.Web.Logo.logo
+                brand={@brand}
                 mark_only
                 class="h-24 lg:h-28 w-auto drop-shadow-[0_0_24px_rgba(60,196,234,0.35)]"
               />
@@ -288,8 +319,11 @@ defmodule QPBX.Web.Layouts do
             {render_slot(@inner_block)}
           </div>
         </div>
-        <footer class="px-4 pb-6 flex justify-center">
-          <.credit class="justify-center text-muted" />
+        <footer class="px-4 pb-6 flex flex-col items-center gap-2">
+          <div class="flex flex-wrap justify-center gap-4 text-sm">
+            <.support brand={@brand} class="link" />
+          </div>
+          <.credit brand={@brand} class="justify-center text-muted" />
         </footer>
       </section>
     </div>

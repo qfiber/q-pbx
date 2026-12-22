@@ -2398,7 +2398,11 @@ Kamailio gets its real config.
   reseller's product name). Each step has "Use the platform's". The platform sets the same through
   `/v1/resellers/:id/brand` and `/logos/:theme`. Tests: `brand_test.exs`,
   `reseller_welcome_test.exs`, `origin_test.exs`. Not yet: the brand shown on sign-in pages, the
-  shell and email templates (R-5); no lab check of a real custom domain's certificate yet.
+  shell and email templates (R-5, below); no lab check of a real custom domain's certificate yet.
+- Resellers, R-5 (2026-12-22): the brand shown: on the sign-in, two-factor and setup pages by the
+  address visited, in the portal and in every email (`{product}` in the templates), field by field
+  the company's, its reseller's, the platform's. A company's own at `/app/brand` or `/v1/brand` with
+  the plan's `branding` feature. A test email in the wizard. Not checked in the lab.
 
 ## Next
 
@@ -2415,7 +2419,7 @@ Open work is tracked on GitHub: issues, milestones and the project board
   verification with a real HubSpot account** (none yet: HubSpot asks for identity verification);
   slice 2 names callers from HubSpot; click-to-call from HubSpot later. Then the reseller
   tier with white-label branding and custom domains, its design approved (`docs/RESELLERS.md`,
-  tasks R-1 to R-8): R-1, R-1b, R-2a and the onboarding wizard done 2026-12-22; next R-5 (the brand shown on sign-in pages, the shell and emails).
+  tasks R-1 to R-8): R-1, R-1b, R-2a and the onboarding wizard done 2026-12-22; R-5 done 2026-12-22; next R-2 (the reseller's own pages: its companies within its plans and limits).
 
 - Cells for 100,000 devices (`docs/CLUSTER.md`): milestones "Cells 1" to "Cells 4", issues #1 to
   #11; Cells 1 to 3 done (2026-12-07); Cells 4 open (#8 to #11, #31).

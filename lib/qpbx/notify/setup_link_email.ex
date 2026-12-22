@@ -28,7 +28,7 @@ defmodule QPBX.Notify.SetupLinkEmail do
   end
 
   def build(email, name, locale, url, tenant_id \\ nil) do
-    m = EmailTemplates.render("setup_link", locale, %{name: name, url: url})
+    m = EmailTemplates.render("setup_link", locale, %{name: name, url: url, tenant_id: tenant_id})
 
     new()
     |> to({name, email})

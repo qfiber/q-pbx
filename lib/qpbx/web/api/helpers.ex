@@ -48,6 +48,25 @@ defmodule QPBX.Web.Api.Helpers do
 
   def reply(conn, error, _), do: Fallback.call(conn, error)
 
+  @doc "Saves the request's body as `owner`'s logo (a reseller or company) and replies with `view` of it."
+  def put_brand_logo(conn, owner, theme, view) when theme in ~w(light dark) do
+    with {:ok, bin, conn} <- read_body(conn, length: 512 * 1024 + 1),
+         {:ok, owner} <- QPBX.Notify.put_brand_logo(owner, theme, bin, actor(conn)) do
+      data(conn, view.(owner))
+    else
+      {:more, _, conn} ->
+        reply(conn, {:error, :too_large})
+
+      {:error, r} when r in [:timeout, :closed] ->
+        {:error, {:bad_request, "the picture could not be read"}}
+
+      error ->
+        error
+    end
+  end
+
+  def put_brand_logo(conn, _owner, _theme, _view), do: reply(conn, nil)
+
   @doc "Spec parameter for a query filter."
   def query(name, description, schema \\ %{type: "string"}),
     do: %{name: name, in: "query", description: description, schema: schema}

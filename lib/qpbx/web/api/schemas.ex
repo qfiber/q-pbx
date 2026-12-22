@@ -221,7 +221,12 @@ defmodule QPBX.Web.Api.Schemas do
         :inserted_at,
         :updated_at,
         :edge_id,
-        :suspended_at
+        :suspended_at,
+        :logo_light,
+        :logo_dark,
+        :portal_domain,
+        :onboarded_at
+        | QPBX.Core.brand_look_fields()
       ])
       |> Map.merge(extra)
 

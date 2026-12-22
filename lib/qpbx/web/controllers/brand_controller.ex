@@ -1,5 +1,5 @@
 defmodule QPBX.Web.BrandController do
-  @moduledoc "A reseller's logo (`/brand/:id/:theme`), public: the sign-in page shows it before anyone signs in."
+  @moduledoc "A reseller's or company's logo (`/brand/:id/:theme`), public: the sign-in page shows it before anyone signs in."
   use QPBX.Web, :controller
   alias QPBX.Core
 
@@ -7,7 +7,7 @@ defmodule QPBX.Web.BrandController do
   # Only image/png or image/webp, as the bytes' own signature shows (Core.check_logo/1); nosniff.
   def show(conn, %{"id" => id, "theme" => theme}) when theme in ~w(light dark) do
     with {:ok, id} <- Ecto.UUID.cast(id),
-         %{} = r <- Core.get_reseller(id),
+         %{} = r <- Core.brand_owner(id),
          {:ok, type, bin} <- QPBX.Notify.brand_logo(r, theme) do
       conn
       |> put_resp_content_type(type, nil)

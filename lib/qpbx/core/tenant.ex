@@ -26,6 +26,12 @@ defmodule QPBX.Core.Tenant do
     # Every change an AI agent asks for waits for an admin's approval, not only the risky ones.
     field :agent_changes_approval, :boolean, default: false
     belongs_to :plan, Plan
+    # Its own brand (`QPBX.Core.Brands`).
+    field :product_name, :string
+    field :support_email, :string
+    field :support_url, :string
+    field :logo_light, :string
+    field :logo_dark, :string
     # Set by the platform (QPBX.Core.Suspension): no sign-in, no calls but emergency ones.
     field :suspended_at, :utc_datetime
     # nil: one of the platform's own companies (docs/RESELLERS.md).

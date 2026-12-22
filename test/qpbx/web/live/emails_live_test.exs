@@ -34,7 +34,7 @@ defmodule QPBX.Web.EmailsLiveTest do
 
     assert html =~ "Saved."
     assert %{subject: "مرحبا {name}"} = Notify.email_template("setup_link", "ar")
-    assert %{subject: "Set up your Q-PBX account"} = Notify.email_template("setup_link", "en")
+    assert %{subject: "Set up your {product} account"} = Notify.email_template("setup_link", "en")
 
     view |> element("#reset-template") |> render_click()
     refute Notify.email_template("setup_link", "ar").subject == "مرحبا {name}"

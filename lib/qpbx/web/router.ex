@@ -19,6 +19,7 @@ defmodule QPBX.Web.Router do
     plug :put_secure_browser_headers
     plug QPBX.Web.CSP
     plug :fetch_current_account
+    plug QPBX.Web.Brand
     plug QPBX.Web.AdminIP
   end
 
@@ -320,6 +321,10 @@ defmodule QPBX.Web.Router do
     get "/mail-settings", MailSettingsController, :show
     patch "/mail-settings", MailSettingsController, :update
     post "/mail-settings/test", MailSettingsController, :test
+    get "/brand", BrandSettingsController, :show
+    patch "/brand", BrandSettingsController, :update
+    put "/brand/logos/:theme", BrandSettingsController, :put_logo
+    delete "/brand/logos/:theme", BrandSettingsController, :delete_logo
     get "/crm/hubspot", CrmController, :show
     put "/crm/hubspot", CrmController, :update
     delete "/crm/hubspot", CrmController, :delete
@@ -560,6 +565,7 @@ defmodule QPBX.Web.Router do
       live "/incoming-rules", IncomingRulesLive, :index
       live "/mobile-push", MobilePushLive, :index
       live "/email", MailSettingsLive, :index
+      live "/brand", BrandLive, :index
       live "/crm", CrmLive, :index
       live "/prompts", PromptsLive, :index
       live "/feature-codes", FeatureCodesLive, :index

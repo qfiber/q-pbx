@@ -153,9 +153,8 @@ each with "Use the platform's", which empties that step's fields:
    its product name as the sender's name.
 
 The platform sets the same through `PATCH /v1/resellers/:id/brand` and
-`PUT`/`DELETE /v1/resellers/:id/logos/:theme`. What the wizard does not do yet: the brand on the
-sign-in pages, the portal shell and email templates (R-5), a test email from the reseller's server,
-companies' own domains (R-6).
+`PUT`/`DELETE /v1/resellers/:id/logos/:theme`. The email step sends a test email. Not yet: companies'
+own domains (R-6).
 
 ## Alerts and notifications
 
@@ -198,7 +197,7 @@ Until then a reseller and its companies live in one cell.
 | R-2 | Reseller pages: companies (create within limits and plans, change, suspend, delete), admins, audit log; the RLS policy for the reseller scope |
 | R-3 | Inside a company as its reseller: the company pages under the reseller's session, audit naming the reseller |
 | R-4 | Number pool: numbers given to a reseller and on to its companies |
-| R-5 | Brand: platform, reseller and company fields, the sign-in pages by address, the portal shell, emails, the `branding` plan feature |
+| R-5 | Brand: platform, reseller and company fields, the sign-in pages by address, the portal shell, emails, the `branding` plan feature (done 2026-12-22; left out: an accent colour, a separate favicon (the logo is used), the platform's own brand; links in emails stay on the platform's address until R-6) |
 | R-6 | Default reseller address; custom domains for resellers and companies (DNS check, certificate, nginx, Kamailio domain and TLS); admin pages by address for resellers |
 | R-7 | Reseller API keys and `X-Tenant`; alerts to reseller admins |
 | R-8 | Lab done-when (two resellers, the five conditions) |

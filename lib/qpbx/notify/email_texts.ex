@@ -8,13 +8,14 @@ defmodule QPBX.Notify.EmailTexts do
   @doc "A kind's subject and text in the current language."
   def builtin("setup_link") do
     %{
-      subject: gettext("Set up your Q-PBX account"),
+      subject: gettext("Set up your %{product} account", product: "{product}"),
       body:
         Enum.join(
           [
             gettext("Hello %{name},", name: "{name}"),
             gettext(
-              "An account was created for you on Q-PBX. Open this link to choose your password and set up two-factor authentication:"
+              "An account was created for you on %{product}. Open this link to choose your password and set up two-factor authentication:",
+              product: "{product}"
             ),
             "{url}",
             gettext("The link works once and expires in 48 hours.")
@@ -105,8 +106,11 @@ defmodule QPBX.Notify.EmailTexts do
 
   def builtin("test") do
     %{
-      subject: dgettext("default", "Q-PBX test email"),
-      body: dgettext("default", "This is a test email from Q-PBX. Email from this server works.")
+      subject: dgettext("default", "%{product} test email", product: "{product}"),
+      body:
+        dgettext("default", "This is a test email from %{product}. Email from this server works.",
+          product: "{product}"
+        )
     }
   end
 

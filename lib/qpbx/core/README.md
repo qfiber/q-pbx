@@ -108,10 +108,15 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
 - Reseller brand (`QPBX.Core.Brand` rules, `QPBX.Core.ResellerBrands`): `change_reseller_brand/2`,
   `update_reseller_brand/3` (`brand_fields/0`: product name, support email and https link, portal
   domain outside the base domain and unique, mail server and sender; audited `reseller.brand`
-  without the password), `put_reseller_logo/4` (a storage key, returns the old one),
-  `finish_reseller_onboarding/2`, `check_logo/1` (PNG or WebP, 512 KB), `brand_name/1`,
-  `reseller_default_address/1`, `reseller_mail/1` and `reseller_of_tenant/1` (a company's
-  reseller), `reseller_addresses/0` (for certificates), `reseller_domain?/1`, `get_reseller/1`.
+  without the password), `finish_reseller_onboarding/2`,
+  `check_logo/1` (PNG or WebP, 512 KB), `reseller_default_address/1`, `reseller_mail/1` (by company
+  id, or a reseller), `reseller_addresses/0` (for certificates), `reseller_domain?/1`, `get_reseller/1`.
+- The brand people see (`QPBX.Core.Brands`, R-5): `brand/1` (an account, a company or its id, a
+  reseller; else the platform's) gives `%{name, own?, support_email, support_url, light, dark}`,
+  field by field the company's (its plan's `branding` feature), its reseller's, the platform's;
+  `brand_of_host/1` by portal address, `brand_owner/1` for serving a logo. A company's own:
+  `change_tenant_brand/2`, `update_tenant_brand/3`, `put_brand_logo/4` (a reseller's too; a storage
+  key, returns the old one), `{:error, :not_in_plan}` without the feature; `brand_look_fields/0`.
 - Suspension (`QPBX.Core.Suspension`, R-1b): `suspend/2` and `resume/2` take a tenant or a
   reseller (audited `tenant.suspend`, `reseller.resume`, ...; its users' sessions end; announces
   `TenantsChanged` per company), `suspended?/1` (by itself or with its reseller). A suspended

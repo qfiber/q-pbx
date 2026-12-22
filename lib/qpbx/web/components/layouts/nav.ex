@@ -7,6 +7,7 @@ defmodule QPBX.Web.Layouts.Nav do
 
   attr :groups, :list, required: true
   attr :current_account, :map, required: true
+  attr :brand, :map, required: true
 
   @doc "The sidebar: the logo, the pages by group, the account and logout links, the credit."
   def sidebar(assigns) do
@@ -15,9 +16,9 @@ defmodule QPBX.Web.Layouts.Nav do
       href={home(@current_account)}
       class="block px-6 pt-6 pb-5"
       id="home-logo"
-      aria-label="Q-PBX"
+      aria-label={@brand.name}
     >
-      <QPBX.Web.Logo.logo class="h-8 w-auto" />
+      <QPBX.Web.Logo.logo brand={@brand} class="h-8 w-auto" />
     </a>
     <nav
       id="side-nav"
@@ -68,7 +69,8 @@ defmodule QPBX.Web.Layouts.Nav do
         <.icon name="hero-arrow-right-start-on-rectangle" class="side-icon rtl:rotate-180" />
         <span>{gettext("Log out")}</span>
       </.link>
-      <Layouts.credit stacked class="px-3 pt-3 text-on-night-muted" />
+      <Layouts.support brand={@brand} class="side-link" />
+      <Layouts.credit brand={@brand} stacked class="px-3 pt-3 text-on-night-muted" />
     </div>
     """
   end
@@ -248,6 +250,7 @@ defmodule QPBX.Web.Layouts.Nav do
          [
            {gettext("Webhooks"), ~p"/app/webhooks", "nav-webhooks", "hero-bolt"},
            {gettext("HubSpot"), ~p"/app/crm", "nav-crm", "hero-link"},
+           {gettext("Brand"), ~p"/app/brand", "nav-brand", "hero-swatch"},
            {gettext("Email server"), ~p"/app/email", "nav-email", "hero-envelope"},
            {gettext("API keys"), ~p"/app/api-keys", "nav-api-keys", "hero-key"},
            {gettext("Agent changes"), ~p"/app/agent-changes", "nav-agent-changes",

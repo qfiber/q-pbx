@@ -3,6 +3,7 @@ defmodule QPBX.Web.ResellerWelcomeTest do
   use QPBX.Web.ConnCase, async: false
   import Phoenix.LiveViewTest
   import QPBX.Fixtures
+  import Swoosh.TestAssertions
   alias QPBX.Core
 
   @png <<0x89, "PNG", 0x0D, 0x0A, 0x1A, 0x0A, "rest">>
@@ -59,6 +60,11 @@ defmodule QPBX.Web.ResellerWelcomeTest do
     |> render_submit()
 
     assert Core.get_reseller!(reseller.id).smtp_host == "mail.acme.example"
+    view |> form("#brand-form", brand: %{smtp_host: "8.8.8.8"}) |> render_submit()
+    view |> element("#test-mail") |> render_click()
+    assert has_element?(view, "#test-ok")
+    assert_email_sent(from: {"Acme Voice", "noreply@acme.example"}, to: [admin.email])
+
     view |> element("#use-platform") |> render_click()
     assert Core.get_reseller!(reseller.id).smtp_host == nil
 

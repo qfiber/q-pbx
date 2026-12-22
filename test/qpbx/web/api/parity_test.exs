@@ -25,7 +25,7 @@ defmodule QPBX.Web.Api.ParityTest do
     # A person accepts the terms; finishing the welcome steps only stops the page opening.
     "platform/welcome_live" => ~w(accept finish),
     # Finishing the reseller's wizard only stops its home opening there; the DNS check reads.
-    "reseller/welcome_live" => ~w(finish check_dns),
+    "reseller/welcome_live" => ~w(finish check_dns test_email),
     # Who may sign in or hold a key is a signed-in person's choice: a key that could make a key
     # or an admin, or clear someone's 2FA, would hand its holder an account past 2FA.
     "account/api_keys_live" => ~w(save),
@@ -107,6 +107,11 @@ defmodule QPBX.Web.Api.ParityTest do
       "save" => "PUT /v1/crm/hubspot",
       "test" => "POST /v1/crm/hubspot/test",
       "remove" => "DELETE /v1/crm/hubspot"
+    },
+    "tenant/brand_live" => %{
+      "save" => "PATCH /v1/brand",
+      "upload_logo" => "PUT /v1/brand/logos/:theme",
+      "remove_logos" => "DELETE /v1/brand/logos/:theme"
     },
     "tenant/mail_settings_live" => %{
       "save" => "PATCH /v1/mail-settings",

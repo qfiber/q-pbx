@@ -27,97 +27,6 @@ defmodule QPBX.Web.Reseller.WelcomeParts do
   defp step_name("email"), do: gettext("Email")
 
   attr :form, :any, required: true
-
-  def name(assigns) do
-    ~H"""
-    <.form for={@form} id="brand-form" phx-change="validate" phx-submit="save">
-      <.section
-        title={gettext("Name and support")}
-        icon="hero-identification"
-        hint={
-          gettext("Shown on the sign-in page, in the portal and in emails. Empty: the platform's.")
-        }
-      >
-        <div class="grid sm:grid-cols-2 gap-x-4 max-w-2xl">
-          <.input field={@form[:product_name]} label={gettext("Product name")} placeholder="Q-PBX" />
-          <.input
-            field={@form[:support_email]}
-            type="email"
-            label={gettext("Support email")}
-            dir="ltr"
-          />
-          <.input
-            field={@form[:support_url]}
-            label={gettext("Support link")}
-            placeholder="https://"
-            dir="ltr"
-          />
-        </div>
-      </.section>
-      <.form_actions><.button variant="primary">{gettext("Save")}</.button></.form_actions>
-    </.form>
-    """
-  end
-
-  attr :reseller, :any, required: true
-  attr :uploads, :any, required: true
-
-  def logo(assigns) do
-    ~H"""
-    <.section
-      title={gettext("Logo")}
-      icon="hero-photo"
-      hint={
-        gettext(
-          "PNG or WebP, 512 KB at most; one for the light theme and one for the dark. Empty: the platform's."
-        )
-      }
-    >
-      <div class="grid sm:grid-cols-2 gap-6">
-        <.form
-          :for={theme <- ~w(light dark)}
-          for={%{}}
-          id={"logo-#{theme}-form"}
-          phx-change="validate"
-          phx-submit="upload_logo"
-        >
-          <input type="hidden" name="theme" value={theme} />
-          <p class="text-sm font-medium">
-            {if theme == "light", do: gettext("Light theme"), else: gettext("Dark theme")}
-          </p>
-          <div class={[
-            "my-2 rounded-box p-4 grid place-items-center h-20",
-            theme == "dark" && "bg-neutral"
-          ]}>
-            <img
-              :if={Map.get(@reseller, String.to_existing_atom("logo_" <> theme))}
-              src={logo_path(@reseller, theme)}
-              alt={gettext("Your logo")}
-              class="max-h-12"
-            />
-            <QPBX.Web.Logo.logo
-              :if={!Map.get(@reseller, String.to_existing_atom("logo_" <> theme))}
-              class="h-8 w-auto"
-            />
-          </div>
-          <.live_file_input
-            upload={@uploads[String.to_existing_atom("logo_" <> theme)]}
-            class="file-input file-input-sm"
-          />
-          <.button class="btn btn-sm mt-2">{gettext("Upload")}</.button>
-        </.form>
-      </div>
-    </.section>
-    """
-  end
-
-  @doc "Where a reseller's logo is served; its key in the address, so a new one is fetched at once."
-  def logo_path(reseller, theme) do
-    key = Map.get(reseller, String.to_existing_atom("logo_" <> theme))
-    ~p"/brand/#{reseller.id}/#{theme}?v=#{:erlang.phash2(key)}"
-  end
-
-  attr :form, :any, required: true
   attr :reseller, :any, required: true
   attr :dns, :any, default: nil
 
@@ -171,6 +80,8 @@ defmodule QPBX.Web.Reseller.WelcomeParts do
 
   attr :form, :any, required: true
   attr :reseller, :any, required: true
+  attr :test, :any, required: true, doc: "the last test email: :ok, {:error, reason} or nil"
+  attr :to, :string, required: true
 
   def email(assigns) do
     ~H"""
@@ -199,7 +110,19 @@ defmodule QPBX.Web.Reseller.WelcomeParts do
           <.input field={@form[:mail_from]} type="email" label={gettext("Sender address")} dir="ltr" />
         </div>
       </.section>
-      <.form_actions><.button variant="primary">{gettext("Save")}</.button></.form_actions>
+      <.form_actions>
+        <.button variant="primary">{gettext("Save")}</.button>
+        <.button
+          type="button"
+          phx-click="test_email"
+          id="test-mail"
+          class="btn btn-ghost"
+          phx-disable-with={gettext("Sending...")}
+        >
+          {gettext("Send me a test email")}
+        </.button>
+      </.form_actions>
+      <.mail_test_result test={@test} to={@to} />
     </.form>
     """
   end

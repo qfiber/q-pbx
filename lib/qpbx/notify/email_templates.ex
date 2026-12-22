@@ -12,7 +12,7 @@ defmodule QPBX.Notify.EmailTemplates do
   use Gettext, backend: QPBX.Notify.Gettext
   import Ecto.Query
   alias QPBX.Core.DateStyle
-  alias QPBX.Notify.{EmailTemplate, EmailTexts}
+  alias QPBX.Notify.{EmailLayout, EmailTemplate, EmailTexts}
   alias QPBX.Repo
 
   # One email for each reason a message to a fax address was not faxed, so that all its words can
@@ -42,7 +42,7 @@ defmodule QPBX.Notify.EmailTemplates do
   @required %{"setup_link" => ~w(url)}
 
   def kinds, do: @kinds
-  def placeholders(kind), do: Map.fetch!(@placeholders, kind)
+  def placeholders(kind), do: Map.fetch!(@placeholders, kind) ++ ["product"]
   def required(kind), do: Map.get(@required, kind, [])
 
   @doc "Every kind in every language: `%{kind, locale, subject, body, edited}`."
@@ -109,7 +109,8 @@ defmodule QPBX.Notify.EmailTemplates do
 
   @doc """
   The email for `kind` in `locale` with `values` (placeholder name => text):
-  `%{subject, text, html}`. A placeholder with no value stays as written. The HTML is the
+  `%{subject, text, html, logo}`, in the brand of the `tenant_id` among the values (a company's
+  id or a reseller; `QPBX.Core.brand/1`). A placeholder with no value stays as written. The HTML is the
   branded layout (`QPBX.Notify.EmailLayout`). Options: `:tone` (an alert's colour), `:logo_src`
   (the portal's preview; emails carry the logo inside), `:template` (`%{subject, body}` to
   render instead of the saved one: the preview of unsaved words), `:heading` (the title in
@@ -122,6 +123,8 @@ defmodule QPBX.Notify.EmailTemplates do
     {tz, values} = Map.pop(values, "timezone")
     {tenant_id, values} = Map.pop(values, "tenant_id")
     values = Map.new(values, fn {k, v} -> {k, value(k, v, rtl, {tz || "Etc/UTC", tenant_id})} end)
+    brand = QPBX.Core.brand(tenant_id)
+    values = Map.put(values, "product", brand.name)
     text = fill(body, values)
 
     layout =
@@ -130,7 +133,8 @@ defmodule QPBX.Notify.EmailTemplates do
           dir: dir(locale),
           tone: opts[:tone] || tone(kind),
           button: button(kind),
-          footer: footer(kind),
+          footer: footer(kind) ++ support(brand),
+          product: brand.name,
           logo_src: opts[:logo_src]
         ]
       end)
@@ -138,7 +142,27 @@ defmodule QPBX.Notify.EmailTemplates do
     subject = fill(subject, values)
     layout = layout ++ [heading: opts[:heading] || subject, badge: opts[:badge]]
 
-    %{subject: subject, text: text <> "\n", html: QPBX.Notify.EmailLayout.html(text, layout)}
+    %{
+      subject: subject,
+      text: text <> "\n",
+      html: EmailLayout.html(text, layout),
+      logo: logo(brand)
+    }
+  end
+
+  # The dark theme's: the email's header is night-coloured.
+  defp logo(brand) do
+    case QPBX.Notify.logo_file(brand.dark && brand.dark.key) do
+      {:ok, type, bin} -> {type, bin}
+      :error -> EmailLayout.logo()
+    end
+  end
+
+  defp support(brand) do
+    case Enum.filter([brand.support_email, brand.support_url], & &1) do
+      [] -> []
+      contacts -> [gettext("Support: %{contacts}", contacts: Enum.join(contacts, " "))]
+    end
   end
 
   # A value inside a sentence keeps its own direction (Unicode FSI ... PDI) where directions
@@ -199,6 +223,7 @@ defmodule QPBX.Notify.EmailTemplates do
   @doc "Example values for the preview."
   def sample(kind) do
     %{
+      "product" => "Q-PBX",
       "name" => "Dana Levi",
       "url" => "https://portal.example.com/setup/abc123",
       "extension" => "101",

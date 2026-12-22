@@ -15,6 +15,10 @@ wait under Unreleased until the next release takes them.
 - Reseller admins: invited from the reseller's page, they sign in at `/reseller` with two-factor.
 - Reseller onboarding wizard: product name and support contacts, logos, a portal domain of its own
   and the mail server for its companies' emails, each step with "Use the platform's".
+- Brands shown: a reseller's name, logo and support contacts on the sign-in pages of its address, in
+  its organizations' portals and in their emails. An organization can have its own (Integrations >
+  Brand, or `/v1/brand`) when its plan includes "Own brand". Email templates have a `{product}`
+  placeholder; ones already reworded keep their words.
 - Suspending an organization, or a reseller with all its organizations: no sign-in, no API, no
   calls except emergency calls, until resumed (its page, or `/v1/.../suspend` and `/resume`).
 - HubSpot: a company whose plan includes CRM links pastes a HubSpot service key under

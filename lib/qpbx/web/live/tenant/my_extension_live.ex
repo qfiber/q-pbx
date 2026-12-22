@@ -83,7 +83,8 @@ defmodule QPBX.Web.Tenant.MyExtensionLive do
         {:noreply, put_flash(socket, :error, gettext("Your extension has no phone to ring."))}
 
       {:error, :bad_target} ->
-        {:noreply, put_flash(socket, :error, gettext("That is not a number Q-PBX can call."))}
+        {:noreply,
+         put_flash(socket, :error, gettext("That is not a number the system can call."))}
 
       {:error, _} ->
         {:noreply,

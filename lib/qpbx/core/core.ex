@@ -524,23 +524,28 @@ defmodule QPBX.Core do
     to: QPBX.Core.ResellerBrands,
     as: :update
 
-  defdelegate put_reseller_logo(reseller, theme, key, actor),
-    to: QPBX.Core.ResellerBrands,
-    as: :put_logo
-
   defdelegate finish_reseller_onboarding(reseller, actor),
     to: QPBX.Core.ResellerBrands,
     as: :finish
 
   defdelegate reseller_mail(tenant_id), to: QPBX.Core.ResellerBrands, as: :mail
-  defdelegate reseller_of_tenant(tenant_id), to: QPBX.Core.ResellerBrands, as: :of_tenant
   defdelegate reseller_addresses(), to: QPBX.Core.ResellerBrands, as: :addresses
   defdelegate reseller_domain?(host), to: QPBX.Core.ResellerBrands, as: :domain?
   defdelegate check_logo(binary), to: QPBX.Core.Brand, as: :logo
   defdelegate brand_fields(), to: QPBX.Core.Brand, as: :fields
   def get_reseller(id), do: QPBX.Repo.get(Reseller, id)
-  defdelegate brand_name(reseller), to: QPBX.Core.Brand, as: :name
   defdelegate reseller_default_address(reseller), to: QPBX.Core.Brand, as: :default_address
+
+  ## The brand people see, and a company's own (QPBX.Core.Brands)
+
+  alias QPBX.Core.Brands
+  defdelegate brand(account_or_owner), to: Brands, as: :of
+  defdelegate brand_of_host(host), to: Brands, as: :of_host
+  defdelegate brand_owner(id), to: Brands, as: :owner
+  defdelegate change_tenant_brand(tenant, attrs \\ %{}), to: Brands, as: :change
+  defdelegate update_tenant_brand(tenant, attrs, actor), to: Brands, as: :update
+  defdelegate put_brand_logo(owner, theme, key, actor), to: Brands, as: :put_logo
+  defdelegate brand_look_fields(), to: QPBX.Core.Brand, as: :look_fields
 
   @doc "Suspends a company, or a reseller with all its companies (`QPBX.Core.Suspension`)."
   defdelegate suspend(tenant_or_reseller, actor), to: QPBX.Core.Suspension

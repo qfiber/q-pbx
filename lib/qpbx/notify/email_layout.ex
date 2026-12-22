@@ -3,9 +3,9 @@ defmodule QPBX.Notify.EmailLayout do
   The HTML around every email (`QPBX.Notify.EmailTemplates.render/4`): a 600 px card on a light
   page, the logo on the brand's night colour, an optional strip in the alert's colour, the
   text in paragraphs, links that stand alone (or follow a short "Label:") as buttons, and a
-  footer with the portal's address and why the person gets the email. Tables and inline
+  footer with the portal's address, why the person gets the email and the brand's support. Tables and inline
   styles only: that is what email programs render. The logo is a PNG sent inside the email
-  (`cid:qpbx-logo`, `logo/0`); the portal's preview passes its own `logo_src`. Every text is
+  (`cid:qpbx-logo`, `logo/0` or the brand's); the portal's preview passes its own `logo_src`. Every text is
   escaped here.
   """
 
@@ -16,13 +16,13 @@ defmodule QPBX.Notify.EmailLayout do
   @night "#0f2b38"
   @tones %{danger: "#d64545", warning: "#e8a33d", info: "#3cc4ea", ok: "#2f9e6e"}
 
-  @doc "The logo, to attach inline: `{bytes, cid}`."
-  def logo, do: {@logo, "qpbx-logo"}
+  @doc "The platform's logo, attached inline as `qpbx-logo`: `{content_type, bytes}`."
+  def logo, do: {"image/png", @logo}
 
   @doc """
   `text`: the filled-in plain text. Options: `:dir` ("ltr" or "rtl"), `:tone` (`:danger`,
   `:warning`, `:info`, `:ok` or nil), `:button` (the label for a link alone on its line),
-  `:footer` (lines, plain text; links become clickable), `:logo_src`, `:heading` (the title
+  `:footer` (lines, plain text; links become clickable), `:logo_src`, `:product` (the logo's text), `:heading` (the title
   above the text) and `:badge` (a small label above it, in the tone's colour).
   """
   def html(text, opts) do
@@ -46,7 +46,7 @@ defmodule QPBX.Notify.EmailLayout do
     <tr><td align="center">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" dir="#{dir}" style="max-width:600px;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #dde4e9;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
     <tr><td style="background:#{@night};padding:22px 28px;text-align:#{align};">
-    <img src="#{esc(opts[:logo_src] || "cid:qpbx-logo")}" width="133" height="36" alt="Q-PBX" style="display:inline-block;border:0;height:36px;width:auto;">
+    <img src="#{esc(opts[:logo_src] || "cid:qpbx-logo")}" height="36" alt="#{esc(opts[:product] || "Q-PBX")}" style="display:inline-block;border:0;height:36px;width:auto;">
     </td></tr>
     #{strip(opts[:tone])}
     <tr><td style="padding:28px 28px 8px 28px;color:#16252d;font-size:16px;line-height:1.6;text-align:#{align};">#{heading(opts)}#{blocks}</td></tr>

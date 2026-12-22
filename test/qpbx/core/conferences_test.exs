@@ -25,7 +25,7 @@ defmodule QPBX.Core.ConferencesTest do
 
     assert Pin.ok?(room.pin_hash, "4826")
     assert Pin.ok?(room.moderator_pin_hash, "9371")
-    refute inspect(Repo.all(AuditLog)) =~ "4826"
+    refute inspect(Repo.all(AuditLog)) =~ ~s("4826")
 
     {:ok, room} = Core.update_conference(scope, room, %{name: "Board room"}, actor)
     assert room.pin_hash

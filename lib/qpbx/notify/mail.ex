@@ -29,18 +29,16 @@ defmodule QPBX.Notify.Mail do
   end
 
   @doc "A rendered email (`EmailTemplates.render/4`) as the message's parts, the logo inside."
-  def body(email, %{text: text, html: html}) do
-    {logo, cid} = QPBX.Notify.EmailLayout.logo()
-
+  def body(email, %{text: text, html: html, logo: {type, logo}}) do
     email
     |> Swoosh.Email.text_body(text)
     |> Swoosh.Email.html_body(html)
     |> Swoosh.Email.attachment(
       Swoosh.Attachment.new({:data, logo},
-        filename: "logo.png",
-        content_type: "image/png",
+        filename: "logo." <> Path.basename(type),
+        content_type: type,
         type: :inline,
-        cid: cid
+        cid: "qpbx-logo"
       )
     )
   end
@@ -68,26 +66,24 @@ defmodule QPBX.Notify.Mail do
         {QPBX.Core.get_tenant(tenant_id).name, own.mail_from}
 
       reseller = QPBX.Core.reseller_mail(tenant_id) ->
-        {QPBX.Core.brand_name(reseller), reseller.mail_from}
+        {QPBX.Core.brand(tenant_id).name, reseller.mail_from}
 
       true ->
-        platform_sender(QPBX.Core.reseller_of_tenant(tenant_id))
+        platform_sender(QPBX.Core.brand(tenant_id))
     end
   end
 
-  # The platform's address; a reseller's company sees its product name on it.
-  defp platform_sender(reseller) do
-    name = QPBX.Core.brand_name(reseller)
-
+  # The platform's address, with the brand's name on it.
+  defp platform_sender(brand) do
     case QPBX.Core.platform_settings().mail_from do
       nil ->
         case Application.get_env(:qpbx, :mail_from, {"Q-PBX", "noreply@localhost"}) do
-          {_, address} when reseller != nil -> {name, address}
+          {_, address} when brand.own? -> {brand.name, address}
           from -> from
         end
 
       address ->
-        {name, address}
+        {brand.name, address}
     end
   end
 

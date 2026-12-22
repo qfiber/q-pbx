@@ -46,8 +46,10 @@ defmodule QPBX.Web.SetupController do
   end
 
   defp render_form(conn, token, cs, error \\ nil) do
-    render(
-      conn,
+    # The link opens on the platform's address: the account names the brand.
+    conn
+    |> assign(:brand, Core.brand(cs.data))
+    |> render(
       :setup,
       [
         form: Phoenix.Component.to_form(cs, as: :account),
