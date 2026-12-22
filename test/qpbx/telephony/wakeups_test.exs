@@ -4,7 +4,7 @@ defmodule QPBX.Telephony.WakeupsTest do
   import QPBX.Fixtures
   alias QPBX.Core
   alias QPBX.Events.WakeupEvent
-  alias QPBX.Telephony.{Wakeup, WakeupFlow, Wakeups}
+  alias QPBX.Telephony.{Cache, Wakeup, WakeupFlow, Wakeups}
 
   @actor {:system, "test"}
 
@@ -89,6 +89,7 @@ defmodule QPBX.Telephony.WakeupsTest do
 
     # Phones that ring longer are waited for longer.
     {:ok, _} = Core.save_call_settings(scope, %{wakeup_ring_seconds: 60}, @actor)
+    Cache.clear()
     assert Wakeups.stale(DateTime.add(now, 90)) == []
     assert [_] = Wakeups.stale(DateTime.add(now, 91))
   end
