@@ -2369,6 +2369,17 @@ Kamailio gets its real config.
   audited. Tests: `resellers_test.exs`, `resellers_live_test.exs`. No lab check: nothing reaches
   SIP or the servers yet.
 
+- Resellers, R-1b (2026-12-22): the platform suspends a company or a whole reseller (Suspend on
+  its page; `POST /v1/tenants/:id/suspend` and `/resume`, the same under `/v1/resellers`),
+  audited. A company is suspended by itself or with its reseller (`Core.suspended?/1`): its users'
+  sessions end and sign-in is refused with the reason, its API keys get 403 `suspended` (event
+  streams close at their next check, within a minute), call admission refuses its calls (phones:
+  `OUTGOING_CALL_BARRED`; its numbers: `UNALLOCATED_NUMBER`; faxes and Reach calls with them)
+  except emergency calls, which go on. Data and registrations stay. Tests:
+  `suspension_test.exs`, `resellers_live_test.exs`. No lab check yet: the refusal is in call
+  admission, which the call suite exercises; a real call to a suspended company is for the R-2 lab
+  check.
+
 ## Next
 
 Open work is tracked on GitHub: issues, milestones and the project board
@@ -2384,7 +2395,7 @@ Open work is tracked on GitHub: issues, milestones and the project board
   verification with a real HubSpot account** (none yet: HubSpot asks for identity verification);
   slice 2 names callers from HubSpot; click-to-call from HubSpot later. Then the reseller
   tier with white-label branding and custom domains, its design approved (`docs/RESELLERS.md`,
-  tasks R-1 to R-8): R-1 done 2026-12-22; next R-1b (suspension) and R-2 (reseller admins).
+  tasks R-1 to R-8): R-1 and R-1b done 2026-12-22; next R-2 (reseller admins).
 
 - Cells for 100,000 devices (`docs/CLUSTER.md`): milestones "Cells 1" to "Cells 4", issues #1 to
   #11; Cells 1 to 3 done (2026-12-07); Cells 4 open (#8 to #11, #31).

@@ -2,7 +2,8 @@ defmodule QPBX.Telephony.Admission do
   @moduledoc """
   Call admission (toll-fraud protection), run by the call process:
 
-    * `admit_call/3` when a call starts: the tenant's total and inbound concurrent caps, and
+    * a suspended company (`QPBX.Core.Suspension`) makes and gets no call but emergency ones;
+    * `admit_call/4` when a call starts: the tenant's total and inbound concurrent caps, and
       the calling extension's own cap;
     * `admit_outbound/3` before every bridge to a carrier: emergency numbers pass (logged);
       otherwise the destination class must be allowed by the plan (none
@@ -28,8 +29,18 @@ defmodule QPBX.Telephony.Admission do
   def leave(key), do: Registry.unregister(@active, key)
   def count(key), do: length(Registry.lookup(@active, key))
 
-  @doc "A call starts: `direction` is :inbound (from a carrier) or :internal (from a phone)."
-  def admit_call(%{tenant: %{id: tid}, limits: limits}, direction, ext_id) do
+  @doc """
+  A call starts: `direction` is :inbound (from a carrier) or :internal (from a phone).
+  `emergency?`: the call is to an emergency number, which a suspended company may still make.
+  """
+  def admit_call(snapshot, direction, ext_id, emergency? \\ false)
+
+  def admit_call(%{suspended: true, tenant: %{id: tid}}, direction, _ext_id, false) do
+    Logger.info("admission: #{tid} is suspended, #{direction} call refused")
+    {:reject, if(direction == :inbound, do: "UNALLOCATED_NUMBER", else: "OUTGOING_CALL_BARRED")}
+  end
+
+  def admit_call(%{tenant: %{id: tid}, limits: limits}, direction, ext_id, _emergency?) do
     cond do
       over?(limits[:max_concurrent_calls_total], {:total, tid}) ->
         refuse(tid, :max_concurrent_calls_total, "NORMAL_CIRCUIT_CONGESTION")
@@ -60,6 +71,11 @@ defmodule QPBX.Telephony.Admission do
          do: QPBX.Telephony.EmergencyCallbacks.note(snapshot.tenant.id, shown, ext_id)
 
     {:ok, nil}
+  end
+
+  def admit_outbound(%{suspended: true, tenant: t}, trunk_call, _from) do
+    Logger.info("admission: #{t.id} is suspended, call to #{trunk_call.e164} refused")
+    {:reject, "OUTGOING_CALL_BARRED"}
   end
 
   def admit_outbound(%{tenant: t, limits: limits}, %{class: class} = trunk_call, _from) do

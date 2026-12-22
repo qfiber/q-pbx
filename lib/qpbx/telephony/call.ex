@@ -14,7 +14,7 @@ defmodule QPBX.Telephony.Call do
   alias QPBX.Telephony.{Calls, Cdrs, Parked, Router}
   alias QPBX.Telephony.ESL.Connection
   import QPBX.Telephony.Call.Lamps, only: [lamp: 6]
-  import QPBX.Telephony.Call.Limits, only: [admit_call: 3, safe_tenant: 1]
+  import QPBX.Telephony.Call.Limits, only: [admit_call: 4, safe_tenant: 1]
   import QPBX.Telephony.Call.Routing, only: [decide: 1, leave_current: 1]
   import QPBX.Telephony.Call.Steps, only: [run: 2]
 
@@ -161,7 +161,7 @@ defmodule QPBX.Telephony.Call do
     direction = if call.source == :trunk, do: :inbound, else: :internal
     s = Reach.answered(s)
 
-    case admit_call(s, direction, caller_ext && caller_ext.id) do
+    case admit_call(s, direction, caller_ext && caller_ext.id, action) do
       :ok -> {:noreply, run(action, s)}
       {:reject, cause} -> {:noreply, run(%{op: :reject, cause: cause}, s)}
     end

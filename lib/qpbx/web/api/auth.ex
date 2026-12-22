@@ -15,10 +15,20 @@ defmodule QPBX.Web.Api.Auth do
   @impl true
   def call(conn, _opts) do
     case key(conn) do
-      {:ok, key} -> limited(conn, key)
-      {:error, :expired} -> Error.send(conn, 401, "key_expired", "This API key has expired.")
-      {:error, :admin_ip} -> Error.send(conn, 404, "not_found", "Not found.")
-      _ -> Error.send(conn, 401, "unauthorized", "A valid API key is required.")
+      {:ok, key} ->
+        limited(conn, key)
+
+      {:error, :expired} ->
+        Error.send(conn, 401, "key_expired", "This API key has expired.")
+
+      {:error, :admin_ip} ->
+        Error.send(conn, 404, "not_found", "Not found.")
+
+      {:error, :suspended} ->
+        Error.send(conn, 403, "suspended", "This organization is suspended.")
+
+      _ ->
+        Error.send(conn, 401, "unauthorized", "A valid API key is required.")
     end
   end
 

@@ -513,6 +513,13 @@ defmodule QPBX.Core do
   @doc "Deletes a reseller: `{:error, :has_tenants}` while it has companies."
   defdelegate delete_reseller(reseller, actor), to: Resellers, as: :delete
 
+  @doc "Suspends a company, or a reseller with all its companies (`QPBX.Core.Suspension`)."
+  defdelegate suspend(tenant_or_reseller, actor), to: QPBX.Core.Suspension
+  @doc "Lifts a suspension."
+  defdelegate resume(tenant_or_reseller, actor), to: QPBX.Core.Suspension
+  @doc "Whether a company is suspended, by itself or with its reseller."
+  defdelegate suspended?(tenant), to: QPBX.Core.Suspension
+
   ## Tenants
 
   def list_tenants, do: Repo.all(from t in Tenant, order_by: t.name, preload: [:plan, :reseller])

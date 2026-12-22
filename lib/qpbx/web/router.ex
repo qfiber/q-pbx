@@ -116,6 +116,8 @@ defmodule QPBX.Web.Router do
     get "/tenants/:id", TenantController, :show
     patch "/tenants/:id", TenantController, :update
     delete "/tenants/:id", TenantController, :delete
+    post "/tenants/:id/suspend", TenantController, :suspend
+    post "/tenants/:id/resume", TenantController, :resume
     post "/tenants/:id/freepbx-import", FreePBXImportController, :create
     post "/tenants/:id/fusionpbx-import", FreePBXImportController, :fusionpbx
     get "/tenants/:tenant_id/number-format", NumberingController, :tenant_format
@@ -129,6 +131,8 @@ defmodule QPBX.Web.Router do
     get "/resellers/:id", ResellerController, :show
     patch "/resellers/:id", ResellerController, :update
     delete "/resellers/:id", ResellerController, :delete
+    post "/resellers/:id/suspend", ResellerController, :suspend
+    post "/resellers/:id/resume", ResellerController, :resume
     get "/plans", PlanController, :index
     post "/plans", PlanController, :create
     get "/plans/:id", PlanController, :show

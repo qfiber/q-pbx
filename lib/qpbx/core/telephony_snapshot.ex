@@ -38,6 +38,7 @@ defmodule QPBX.Core.TelephonySnapshot do
         Scope.run(scope, fn ->
           %{
             tenant: Repo.preload(tenant, :plan),
+            suspended: QPBX.Core.Suspension.suspended?(tenant),
             limits: QPBX.Core.effective_limits(tenant),
             rule: rule,
             dial_rules: QPBX.Core.DialRules.of(tenant_id, rule),

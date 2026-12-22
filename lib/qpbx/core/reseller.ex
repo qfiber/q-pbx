@@ -17,6 +17,8 @@ defmodule QPBX.Core.Reseller do
     field :slug, :string
     field :plan_ids, {:array, :binary_id}, default: []
     for limit <- @limits, do: field(limit, :integer)
+    # Suspends every company of it too (QPBX.Core.Suspension).
+    field :suspended_at, :utc_datetime
     has_many :tenants, Tenant
     timestamps(type: :utc_datetime)
   end

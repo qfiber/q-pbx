@@ -81,7 +81,8 @@ defmodule QPBX.Core.Sessions do
     with {:ok, raw} <- Base.url_decode64(token, padding: false),
          %UserSession{} = s <- Repo.get_by(UserSession, token_hash: hash(raw)),
          :ok <- live?(s),
-         %{} = account <- load(s) do
+         %{} = account <- load(s),
+         false <- suspended?(account) do
       {:ok, account, maybe_touch(s, Keyword.get(opts, :touch, true))}
     else
       {:expired, s} ->
@@ -149,6 +150,14 @@ defmodule QPBX.Core.Sessions do
     audited(actor, "session.revoke_all", account, query)
   end
 
+  @doc "Ends every session of the users a query selects (their ids), without an audit line each."
+  def end_all(user_ids) do
+    delete_and_publish(
+      from s in UserSession,
+        where: s.account_type == "user" and s.account_id in subquery(user_ids)
+    )
+  end
+
   @doc "Ends the session behind a token (log out)."
   def delete_by_token(token) do
     with {:ok, raw} <- Base.url_decode64(token, padding: false) do
@@ -204,6 +213,9 @@ defmodule QPBX.Core.Sessions do
 
   defp load(%UserSession{account_type: "user", account_id: id}),
     do: User |> Repo.get(id) |> Repo.preload([:user_role, :tenant])
+
+  defp suspended?(%User{tenant: t}), do: QPBX.Core.Suspension.suspended?(t)
+  defp suspended?(_), do: false
 
   defp type(%PlatformAdmin{}), do: "platform_admin"
   defp type(%User{}), do: "user"

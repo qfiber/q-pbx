@@ -120,9 +120,12 @@ defmodule QPBX.Core.Accounts do
   def authenticate_platform_admin(email, password),
     do: authenticate(PlatformAdmin, email, password)
 
+  @doc "`{:ok, user}`, `{:error, :suspended}` (the right password, its company suspended) or `:error`."
   def authenticate_user(email, password) do
-    with {:ok, user} <- authenticate(User, email, password),
-         do: {:ok, Repo.preload(user, [:user_role, :tenant])}
+    with {:ok, user} <- authenticate(User, email, password) do
+      user = Repo.preload(user, [:user_role, :tenant])
+      if QPBX.Core.Suspension.suspended?(user.tenant), do: {:error, :suspended}, else: {:ok, user}
+    end
   end
 
   defp authenticate(schema, email, password) when is_binary(email) and is_binary(password) do

@@ -34,6 +34,7 @@ defmodule QPBX.Web.Platform.TenantLive do
     assign(socket,
       page_title: tenant.name,
       tenant: tenant,
+      suspended?: Core.suspended?(tenant),
       certificate: TenantCertificate.state(tenant.sip_domain),
       classes: Core.list_destination_classes(),
       form: tenant_form(Core.change_tenant(tenant)),
@@ -132,6 +133,12 @@ defmodule QPBX.Web.Platform.TenantLive do
     end
   end
 
+  def handle_event(action, _, socket) when action in ~w(suspend resume) do
+    %{tenant: t, current_account: actor} = socket.assigns
+    {:ok, _} = apply(Core, String.to_existing_atom(action), [t, actor])
+    {:noreply, load(socket, Core.get_tenant!(t.id))}
+  end
+
   def handle_event("delete", %{"delete" => %{"confirm" => typed}}, socket) do
     tenant = socket.assigns.tenant
 
@@ -173,10 +180,30 @@ defmodule QPBX.Web.Platform.TenantLive do
               <span>{@tenant.plan && @tenant.plan.name}</span>
               <span aria-hidden="true">·</span>
               <span>{ngettext("1 user", "%{count} users", length(@users))}</span>
+              <.chip :if={@suspended?} tone={:danger} id="tenant-suspended">
+                {if @tenant.suspended_at,
+                  do: gettext("Suspended"),
+                  else: gettext("Suspended with its reseller")}
+              </.chip>
             </p>
           </div>
         </div>
         <div class="flex flex-wrap gap-2">
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm"
+            id="tenant-suspend"
+            phx-click={if @tenant.suspended_at, do: "resume", else: "suspend"}
+            data-confirm={
+              !@tenant.suspended_at &&
+                gettext(
+                  "Suspend this organization? It cannot sign in or call, except emergency calls."
+                )
+            }
+          >
+            <.icon name={if @tenant.suspended_at, do: "hero-play", else: "hero-pause"} class="size-4" />
+            {if @tenant.suspended_at, do: gettext("Resume"), else: gettext("Suspend")}
+          </button>
           <.link
             navigate={~p"/platform/tenants/#{@tenant.id}/number-format"}
             class="btn btn-ghost btn-sm"

@@ -15,14 +15,16 @@ defmodule QPBX.Telephony.Call.Limits do
     _ -> nil
   end
 
-  def admit_call(%{tenant_id: nil}, _direction, _ext_id), do: :ok
+  def admit_call(%{tenant_id: nil}, _direction, _ext_id, _action), do: :ok
   # Placed for a company (Reach): admitted before it was dialled.
-  def admit_call(%{call: %{reach: %{}}}, _direction, _ext_id), do: :ok
+  def admit_call(%{call: %{reach: %{}}}, _direction, _ext_id, _action), do: :ok
 
-  def admit_call(s, direction, ext_id) do
+  def admit_call(s, direction, ext_id, action) do
+    emergency? = match?(%{trunk_call: %{emergency: true}}, action)
+
     case safe_tenant(s.tenant_id) do
       nil -> :ok
-      snapshot -> Admission.admit_call(snapshot, direction, ext_id)
+      snapshot -> Admission.admit_call(snapshot, direction, ext_id, emergency?)
     end
   end
 

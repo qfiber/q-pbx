@@ -387,7 +387,9 @@ checked by a test). The number format form (platform default and a tenant's own)
 live in `QPBX.Web.LiveHelpers` (`setup_link_sent/3`). Resellers (`ResellersLive`): `/platform/resellers`, `/new` and `/:id` (name, slug, the plans it
 may use, limits, its organizations, delete refused while it has some); the organization page
 puts a company under a reseller and the organizations list names it; API `/v1/resellers`
-(platform keys; `has_tenants` on delete) and `reseller_id` on `PATCH /v1/tenants/:id`. Plans: the list, `/platform/plans/new` and `/platform/plans/:id` are
+(platform keys; `has_tenants` on delete) and `reseller_id` on `PATCH /v1/tenants/:id`. Suspend and
+Resume on the organization and reseller pages (`POST /v1/tenants/:id/suspend`, `/resume`, the same
+under `/v1/resellers/:id`); a suspended organization's sign-in says so, its keys get 403 `suspended`. Plans: the list, `/platform/plans/new` and `/platform/plans/:id` are
 separate pages.
 `lab/done-when/portal-shots.mjs` takes review screenshots (desktop and phone, light and dark,
 English and Arabic).

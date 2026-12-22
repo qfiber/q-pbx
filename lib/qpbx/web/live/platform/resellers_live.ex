@@ -66,6 +66,12 @@ defmodule QPBX.Web.Platform.ResellersLive do
     end
   end
 
+  def handle_event(action, _, socket) when action in ~w(suspend resume) do
+    %{reseller: r, current_account: actor} = socket.assigns
+    {:ok, r} = apply(Core, String.to_existing_atom(action), [r, actor])
+    {:noreply, socket |> editing(r) |> load_rows()}
+  end
+
   def handle_event("delete", _, socket) do
     %{reseller: r, current_account: actor} = socket.assigns
 
@@ -228,6 +234,21 @@ defmodule QPBX.Web.Platform.ResellersLive do
         <.form_actions>
           <.button variant="primary" id="save-reseller">
             {if @reseller.id, do: gettext("Save"), else: gettext("Create reseller")}
+          </.button>
+          <.button
+            :if={@reseller.id}
+            type="button"
+            phx-click={if @reseller.suspended_at, do: "resume", else: "suspend"}
+            id="suspend-reseller"
+            class="btn btn-ghost"
+            data-confirm={
+              !@reseller.suspended_at &&
+                gettext(
+                  "Suspend this reseller? Its organizations cannot sign in or call, except emergency calls."
+                )
+            }
+          >
+            {if @reseller.suspended_at, do: gettext("Resume"), else: gettext("Suspend")}
           </.button>
           <.button
             :if={@reseller.id}

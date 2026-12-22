@@ -16,6 +16,9 @@ defmodule QPBX.Web.SessionController do
 
         :error ->
           wrong_password(conn, email)
+
+        {:error, :suspended} ->
+          render_login(conn, gettext("This organization is suspended. Ask your provider."))
       end
     else
       fail(conn, nil, gettext("The automatic check did not pass. Please try again."))

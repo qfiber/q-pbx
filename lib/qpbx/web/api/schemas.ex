@@ -215,7 +215,14 @@ defmodule QPBX.Web.Api.Schemas do
   @doc "A request body: the record's fields without ids, timestamps or the tenant."
   def input(mod, name, required \\ [], extra \\ %{}) do
     props =
-      Map.drop(of(mod, nil, 0).properties, [:id, :tenant_id, :inserted_at, :updated_at, :edge_id])
+      Map.drop(of(mod, nil, 0).properties, [
+        :id,
+        :tenant_id,
+        :inserted_at,
+        :updated_at,
+        :edge_id,
+        :suspended_at
+      ])
       |> Map.merge(extra)
 
     %{"x-name": name, type: "object", properties: props}

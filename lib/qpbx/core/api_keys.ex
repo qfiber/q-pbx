@@ -97,11 +97,19 @@ defmodule QPBX.Core.ApiKeys do
   def authenticate("qpbx_" <> _ = token) do
     case Repo.one(from k in ApiKey, where: k.token_hash == ^hash(token), preload: [tenant: :plan]) do
       nil -> {:error, :invalid}
-      key -> if ApiKey.expired?(key), do: {:error, :expired}, else: {:ok, touch(key)}
+      key -> with :ok <- usable(key), do: {:ok, touch(key)}
     end
   end
 
   def authenticate(_), do: {:error, :invalid}
+
+  defp usable(key) do
+    cond do
+      ApiKey.expired?(key) -> {:error, :expired}
+      key.tenant && QPBX.Core.Suspension.suspended?(key.tenant) -> {:error, :suspended}
+      true -> :ok
+    end
+  end
 
   @doc """
   A key by id, as `authenticate/1` checks it (revoked keys are gone, expired ones refused): for
@@ -111,7 +119,7 @@ defmodule QPBX.Core.ApiKeys do
     with {:ok, id} <- Ecto.UUID.cast(id),
          %ApiKey{} = key <-
            Repo.one(from k in ApiKey, where: k.id == ^id, preload: [tenant: :plan]) do
-      if ApiKey.expired?(key), do: {:error, :expired}, else: {:ok, key}
+      with :ok <- usable(key), do: {:ok, key}
     else
       _ -> {:error, :invalid}
     end

@@ -306,7 +306,9 @@ its number's tenant). Attended transfers (REFER with Replaces) are done by FreeS
 itself. A 302 from a phone is followed (`sip_redirect_contact_user_0`), up to 3 times; a dial
 that rang a carrier (any `X-QPBX-Trunk-Edge` leg) ignores it and takes its failure branch.
 
-**Call admission (`Admission`, 2-6):** when a call starts, the tenant's total and inbound
+**Call admission (`Admission`, 2-6):** a suspended company (the snapshot's `suspended`, R-1b)
+has every call refused when it starts (from its phones `OUTGOING_CALL_BARRED`, to its numbers
+`UNALLOCATED_NUMBER`) and at every carrier bridge, except emergency calls. When a call starts, the tenant's total and inbound
 concurrent caps and the calling extension's own cap; before every bridge to a carrier (each
 trunk dial carries `trunk_call: %{e164, class, emergency}`): emergency numbers pass (audited
 `call.emergency`; once per call, the first carrier tried, the event `call.emergency` with the

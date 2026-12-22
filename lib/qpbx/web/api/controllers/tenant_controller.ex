@@ -65,6 +65,26 @@ defmodule QPBX.Web.Api.TenantController do
         response: nil
       )
 
+  def operation(:suspend),
+    do:
+      op(
+        "Organizations",
+        "Suspend an organization: no sign-in, no API keys, no calls but emergency ones",
+        "write",
+        :platform,
+        response: @tenant
+      )
+
+  def operation(:resume),
+    do:
+      op(
+        "Organizations",
+        "Lift an organization's suspension (one under a suspended reseller stays suspended)",
+        "write",
+        :platform,
+        response: @tenant
+      )
+
   def operation(:users),
     do:
       op("Organizations", "A tenant's users", "admin", :platform,
@@ -128,6 +148,11 @@ defmodule QPBX.Web.Api.TenantController do
       do: reply(conn, QPBX.Telephony.delete_tenant(tenant, actor(conn)), 204),
       else: {:error, {:bad_request, "Set confirm to the tenant's slug to delete it."}}
   end
+
+  def suspend(conn, %{"id" => id}),
+    do: reply(conn, Core.suspend(Core.get_tenant!(id), actor(conn)))
+
+  def resume(conn, %{"id" => id}), do: reply(conn, Core.resume(Core.get_tenant!(id), actor(conn)))
 
   def users(conn, %{"tenant_id" => id} = params),
     do: paged(conn, Core.list_users(%Core.Scope{kind: :platform}, Core.get_tenant!(id)), params)

@@ -247,7 +247,9 @@ defmodule QPBX.Web.Api.ParityTest do
     "platform/plans_live" => %{"save" => ["POST /v1/plans", "PATCH /v1/plans/:id"]},
     "platform/resellers_live" => %{
       "save" => ["POST /v1/resellers", "PATCH /v1/resellers/:id"],
-      "delete" => "DELETE /v1/resellers/:id"
+      "delete" => "DELETE /v1/resellers/:id",
+      "suspend" => "POST /v1/resellers/:id/suspend",
+      "resume" => "POST /v1/resellers/:id/resume"
     },
     "platform/protection_live" => %{
       "save" => "PATCH /v1/protection",
@@ -256,6 +258,8 @@ defmodule QPBX.Web.Api.ParityTest do
     },
     "platform/tenant_live" => %{
       "save" => "PATCH /v1/tenants/:id",
+      "suspend" => "POST /v1/tenants/:id/suspend",
+      "resume" => "POST /v1/tenants/:id/resume",
       "setup_link" => "POST /v1/tenants/:tenant_id/users/:id/setup-link",
       "sign_out" => "POST /v1/tenants/:tenant_id/users/:id/sign-out",
       "delete" => "DELETE /v1/tenants/:id"

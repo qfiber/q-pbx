@@ -25,7 +25,7 @@ platform; nothing changes for them.
 
 ## Data
 
-- `resellers`: name, slug, status (active, suspended), limits (companies, extensions in total,
+- `resellers`: name, slug, `suspended_at`, limits (companies, extensions in total,
   numbers in total, concurrent calls in total; empty is none), the plans it may give its companies,
   its brand (below), timestamps. Platform table, no `tenant_id`.
 - `reseller_admins`: an account as `platform_admins` (the same `Credentials` fields: password,
@@ -36,9 +36,10 @@ platform; nothing changes for them.
 - Plans stay the platform's; resellers make none. The platform ticks which plans a reseller may
   use; the reseller picks one of those for each company and may lower (never raise) a company's
   limits with the existing overrides.
-- `tenants.suspended_at` (new; there is no suspension of a company today): a suspended company's
-  users and API keys cannot sign in, its phones' calls are refused except emergency calls, and
-  calls to its numbers get the platform's "not in service" answer. Its data stays. The platform
+- `tenants.suspended_at`: a suspended company's users cannot sign in (their sessions end at once)
+  nor its API keys work (403 `suspended`; open event streams close within a minute), its phones'
+  calls are refused except emergency calls, and calls to its numbers are refused as not in
+  service (`UNALLOCATED_NUMBER`). Its data and its phones' registrations stay. The platform
   suspends a company or a whole reseller (every company of it with it); a reseller suspends its
   own companies.
 
@@ -169,7 +170,7 @@ Until then a reseller and its companies live in one cell.
 | # | Task |
 | --- | --- |
 | R-1 | Resellers, `tenants.reseller_id`, the plans and limits; platform pages and `/v1/resellers` (done 2026-12-22) |
-| R-1b | Suspending a company and a reseller (sign-in, API keys, calls refused but emergency ones) |
+| R-1b | Suspending a company and a reseller (sign-in, API keys, calls refused but emergency ones) (done 2026-12-22) |
 | R-2 | Reseller admins (invited by the platform) with the reseller scope and its RLS policy; their sign-in and pages: companies (create within limits and plans, change, suspend, delete), admins, audit log |
 | R-3 | Inside a company as its reseller: the company pages under the reseller's session, audit naming the reseller |
 | R-4 | Number pool: numbers given to a reseller and on to its companies |
