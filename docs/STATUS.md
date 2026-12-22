@@ -2348,6 +2348,10 @@ Kamailio gets its real config.
     day; its first run dropped the certificates of names no longer used, one by one, and the reload
     the first one started ran in the middle: the companies' HTTPS servers were gone for 75 seconds
     (repaired by hand). `qpbx-tls-reload` now runs again when certificates changed meanwhile.
+  - v0.2.0-beta.4 (2026-12-22): that fix, and an address nginx refuses is left out alone instead of
+    every company's. Lab, six names dropped one by one under real nginx, Kamailio and systemd:
+    beta.3's script failed as in production; the new one settled within 2 seconds with a kept
+    address served in all 450 samples.
 
 - HubSpot, the first CRM adapter, slice 1 (2026-12-22, spec phase 8; DECISIONS 2026-12-22):
   a company with the plan's `crm` feature pastes a HubSpot service key (Integrations > HubSpot,

@@ -112,9 +112,13 @@ class TlsReload(unittest.TestCase):
             (tenants / domain).mkdir(parents=True)
             for name in ("fullchain.pem", "privkey.pem"):
                 (tenants / domain / name).write_text("x")
-        # nginx's check: the first time, a certificate it was just given is dropped.
-        stubs = {"nginx": f"[ -d {tenants}/gone.pbx.test ] || exit 0; rm -r {tenants}/gone.pbx.test; exit 1",
-                 "systemctl": "exit 1", "chgrp": "exit 0"}
+        # The first check of nginx: a certificate it was just given is dropped. It refuses a server
+        # without its certificate; each reload notes the servers it loads.
+        reloads = tmp / "reloads"
+        stubs = {"nginx": f"rm -rf {tenants}/gone.pbx.test; for f in {sites}/*.conf; do"
+                          f" [ -d {tenants}/$(basename $f .conf) ] || exit 1; done",
+                 "systemctl": f'[ "$1" != reload ] || echo $(ls {sites}) >> {reloads}',
+                 "chgrp": "exit 0", "curl": "exit 1"}
         for name, body in stubs.items():
             (bin_ / name).write_text(f"#!/bin/sh\n{body}\n")
             (bin_ / name).chmod(0o755)
@@ -128,6 +132,8 @@ class TlsReload(unittest.TestCase):
         env = {**os.environ, "PATH": f"{bin_}:{os.environ['PATH']}"}
         subprocess.run([str(script)], env=env, capture_output=True, timeout=20)
         self.assertEqual([p.name for p in sites.iterdir()], ["kept.pbx.test.conf"])
+        # Twice (the change is looked at again), and the one kept is served all along.
+        self.assertEqual(reloads.read_text().splitlines(), ["kept.pbx.test.conf"] * 2)
 
 
 if __name__ == "__main__":
