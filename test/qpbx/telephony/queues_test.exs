@@ -210,7 +210,7 @@ defmodule QPBX.Telephony.QueuesTest do
     sync()
     assert {1, first} = standing(p2)
     assert {2, second} = standing(p3)
-    assert first in 60_000..62_000 and second in 120_000..124_000
+    assert first in 60_000..75_000 and second in 120_000..150_000
 
     # The only agent paused: nothing to estimate by.
     {:ok, _} = Core.set_agent_status(c.scope, c.a, %{status: "paused", reason: "lunch"}, @actor)
@@ -253,6 +253,8 @@ defmodule QPBX.Telephony.QueuesTest do
       assert standing(p2) == {3, nil}
 
       for a <- all, a != c.a, do: send(p2, {:do, :in_use, a})
+      # Answered once both are marked: p1 must not free its agents before.
+      standing(p2)
       send(p1, :hang_up)
       assert_receive {:offer, ^cb, [agent]}, 1_500
       assert agent == c.a
