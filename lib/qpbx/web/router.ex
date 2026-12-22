@@ -124,6 +124,11 @@ defmodule QPBX.Web.Router do
     get "/tenants/:tenant_id/users", TenantController, :users
     post "/tenants/:tenant_id/users/:id/setup-link", TenantController, :setup_link
     post "/tenants/:tenant_id/users/:id/sign-out", TenantController, :sign_out
+    get "/resellers", ResellerController, :index
+    post "/resellers", ResellerController, :create
+    get "/resellers/:id", ResellerController, :show
+    patch "/resellers/:id", ResellerController, :update
+    delete "/resellers/:id", ResellerController, :delete
     get "/plans", PlanController, :index
     post "/plans", PlanController, :create
     get "/plans/:id", PlanController, :show
@@ -434,6 +439,9 @@ defmodule QPBX.Web.Router do
       live "/tenants", TenantsLive, :index
       live "/tenants/new", TenantsLive, :new
       live "/tenants/:id", TenantLive, :show
+      live "/resellers", ResellersLive, :index
+      live "/resellers/new", ResellersLive, :new
+      live "/resellers/:id", ResellersLive, :show
       live "/tenants/:id/import", TenantImportLive, :show
       live "/tenants/:id/number-format", TenantNumberFormatLive, :show
       live "/admins", AdminsLive, :index

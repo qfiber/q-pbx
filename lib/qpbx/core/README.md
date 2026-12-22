@@ -3,7 +3,7 @@
 **Purpose:** tenants, plans, limits, users, roles, audit log, and the telephony configuration
 (extensions, devices, trunks, DIDs, routes, number rules and classes).
 
-**Public API** (`QPBX.Core`; exported schemas `Plan`, `Tenant`, `PlatformAdmin`, `User`, `AuditLog`,
+**Public API** (`QPBX.Core`; exported schemas `Plan`, `Reseller`, `Tenant`, `PlatformAdmin`, `User`, `AuditLog`,
 `SipCredential`, `Extension`, `Device`, `Trunk`, `TrunkAddress`, `Did`, `OutboundRoute`,
 `EmergencyRoute`, `NumberRule`, `NumberClass`, `ApiKey`; `Vault`, `Encrypted.Binary` (the
 Cloak field type, for other areas' encrypted columns), `Scope`, `KeyProvider`, `TLS`; `Numbers` and
@@ -89,7 +89,17 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `user_setup_link/3` and `sign_out_user/3` (a tenant admin, own users only).
 - Plans: `list_plans/0`, `get_plan!/1`, `change_plan/2`, `create_plan/2`, `update_plan/3`
   (announces `ConfigChanged` "plans", so call control uses the new limits at once).
-- Tenants: `list_tenants/0`, `get_tenant!/1`, `change_tenant/2`, `create_tenant/2`, `update_tenant/3`,
+- Resellers (platform, `QPBX.Core.Resellers`, table `resellers`; `docs/RESELLERS.md`, R-1):
+  `list_resellers/0` (`[{reseller, companies}]`), `get_reseller!/1`, `reseller_tenants/1`,
+  `change_reseller/2`, `create_reseller/2`, `update_reseller/3`, `delete_reseller/2` (audited
+  `reseller.*`; `{:error, :has_tenants}` while it has companies). A reseller: name, slug (fixed;
+  companies and resellers share the names under the base domain, `Tenant.validate_slug/2`), the
+  plans its companies may be on (`plan_ids`; one a company is on cannot be taken away), limits over
+  all its companies (`max_tenants`, `max_extensions`, `max_numbers`, `max_concurrent_calls`; nil
+  none; enforced on the reseller's own changes from R-2). A company is put under one by
+  `tenants.reseller_id` through `create_tenant/2` and `update_tenant/3` (platform only), whose plan
+  must then be one of the reseller's (`Resellers.validate_tenant/1`).
+- Tenants: `list_tenants/0` (plan and reseller loaded), `get_tenant!/1`, `change_tenant/2`, `create_tenant/2`, `update_tenant/3`,
   `create_tenant_with_admin/3` (tenant and first tenant admin in one transaction),
   `delete_tenant/2` (its rows cascade, its numbers return to the platform unassigned, its audit
   entries stay without the tenant; audited `tenant.delete` as a platform action; announces

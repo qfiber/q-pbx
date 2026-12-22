@@ -2,6 +2,7 @@ defmodule QPBX.Core.Tenant do
   @moduledoc "A company with its own SIP domain under the platform's base domain."
   use Ecto.Schema
   import Ecto.Changeset
+  import Ecto.Query, only: [from: 2]
   alias QPBX.Core.{DateStyle, Plan}
 
   @primary_key {:id, :binary_id, autogenerate: true}
@@ -25,6 +26,8 @@ defmodule QPBX.Core.Tenant do
     # Every change an AI agent asks for waits for an admin's approval, not only the risky ones.
     field :agent_changes_approval, :boolean, default: false
     belongs_to :plan, Plan
+    # nil: one of the platform's own companies (docs/RESELLERS.md).
+    belongs_to :reseller, QPBX.Core.Reseller
     timestamps(type: :utc_datetime)
   end
 
@@ -47,16 +50,13 @@ defmodule QPBX.Core.Tenant do
       :clock,
       :plan_id,
       :limit_overrides,
-      :usage_thresholds
+      :usage_thresholds,
+      :reseller_id
     ])
     |> Plan.validate_thresholds(:usage_thresholds)
     |> validate_required([:name, :slug, :timezone, :locale, :plan_id])
     |> validate_length(:name, max: 200)
-    # A single DNS label: it becomes <slug>.<base_domain>.
-    |> validate_format(:slug, ~r/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/,
-      message: "lowercase letters, digits and dashes, not starting or ending with a dash"
-    )
-    |> validate_exclusion(:slug, @reserved, message: "is used by the platform; choose another")
+    |> validate_slug(QPBX.Core.Reseller)
     |> validate_inclusion(:locale, QPBX.Core.locales())
     |> validate_inclusion(:voice_language, QPBX.Core.voice_languages())
     |> validate_inclusion(:date_format, DateStyle.dates())
@@ -66,8 +66,26 @@ defmodule QPBX.Core.Tenant do
     |> slug_fixed_after_creation()
     |> put_sip_domain(base_domain)
     |> foreign_key_constraint(:plan_id)
+    |> foreign_key_constraint(:reseller_id)
     |> unique_constraint(:slug)
     |> unique_constraint(:sip_domain)
+  end
+
+  @doc """
+  A slug: a single DNS label (it becomes `<slug>.<base domain>`), not one the platform uses, and
+  not one of `other`'s (companies and resellers share the names under the base domain).
+  """
+  def validate_slug(cs, other) do
+    cs
+    |> validate_format(:slug, ~r/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/,
+      message: "lowercase letters, digits and dashes, not starting or ending with a dash"
+    )
+    |> validate_exclusion(:slug, @reserved, message: "is used by the platform; choose another")
+    |> validate_change(:slug, fn :slug, slug ->
+      if QPBX.Repo.exists?(from x in other, where: x.slug == ^slug),
+        do: [slug: "is in use"],
+        else: []
+    end)
   end
 
   # The SIP domain is part of every stored digest hash (HA1); changing it would lock every phone out.

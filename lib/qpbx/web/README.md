@@ -384,7 +384,10 @@ from the entry's stored labels when the account or tenant is gone.
 Plan limits in groups: `QPBX.Web.PlanFields` (`limits/1`; `grouped/0` covers every limit,
 checked by a test). The number format form (platform default and a tenant's own):
 `QPBX.Web.NumberRuleFields` (`fields/1`, `to_form/1`, `params/1`). Steps several pages share
-live in `QPBX.Web.LiveHelpers` (`setup_link_sent/3`). Plans: the list, `/platform/plans/new` and `/platform/plans/:id` are
+live in `QPBX.Web.LiveHelpers` (`setup_link_sent/3`). Resellers (`ResellersLive`): `/platform/resellers`, `/new` and `/:id` (name, slug, the plans it
+may use, limits, its organizations, delete refused while it has some); the organization page
+puts a company under a reseller and the organizations list names it; API `/v1/resellers`
+(platform keys; `has_tenants` on delete) and `reseller_id` on `PATCH /v1/tenants/:id`. Plans: the list, `/platform/plans/new` and `/platform/plans/:id` are
 separate pages.
 `lab/done-when/portal-shots.mjs` takes review screenshots (desktop and phone, light and dark,
 English and Arabic).

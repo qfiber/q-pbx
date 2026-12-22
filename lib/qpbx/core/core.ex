@@ -14,6 +14,7 @@ defmodule QPBX.Core do
       CountrySpecialNumbers,
       DestinationClass,
       Plan,
+      Reseller,
       Tenant,
       AgentChange,
       PlatformAdmin,
@@ -88,6 +89,8 @@ defmodule QPBX.Core do
     Changes,
     Plan,
     PlatformSettings,
+    Reseller,
+    Resellers,
     Tenant
   }
 
@@ -496,9 +499,23 @@ defmodule QPBX.Core do
   @doc "The largest upload of a kind (`:fax`, `:audio`, `:csv`, `:backup`), in bytes."
   defdelegate max_upload(kind), to: QPBX.Core.PlatformLimits, as: :max_bytes
 
+  ## Resellers (platform; see QPBX.Core.Resellers and docs/RESELLERS.md)
+
+  @doc "Every reseller with its number of companies, by name: `[{reseller, count}]`."
+  defdelegate list_resellers(), to: Resellers, as: :list
+  defdelegate get_reseller!(id), to: Resellers, as: :get!
+  @doc "A reseller's companies, by name."
+  defdelegate reseller_tenants(reseller), to: Resellers, as: :tenants
+  defdelegate change_reseller(reseller \\ %Reseller{}, attrs \\ %{}), to: Resellers, as: :change
+  defdelegate create_reseller(attrs, actor), to: Resellers, as: :create
+  @doc "Changes a reseller; a plan one of its companies is on cannot be taken away."
+  defdelegate update_reseller(reseller, attrs, actor), to: Resellers, as: :update
+  @doc "Deletes a reseller: `{:error, :has_tenants}` while it has companies."
+  defdelegate delete_reseller(reseller, actor), to: Resellers, as: :delete
+
   ## Tenants
 
-  def list_tenants, do: Repo.all(from t in Tenant, order_by: t.name, preload: :plan)
+  def list_tenants, do: Repo.all(from t in Tenant, order_by: t.name, preload: [:plan, :reseller])
   def get_tenant!(id), do: Tenant |> Repo.get!(id) |> Repo.preload(:plan)
 
   @doc "A tenant with its plan, or nil (background jobs: it may have been removed)."
@@ -508,7 +525,7 @@ defmodule QPBX.Core do
     do: Tenant.changeset(tenant, attrs, sip_base_domain())
 
   def create_tenant(attrs, actor) do
-    cs = Tenant.changeset(%Tenant{}, attrs, sip_base_domain())
+    cs = %Tenant{} |> Tenant.changeset(attrs, sip_base_domain()) |> Resellers.validate_tenant()
 
     cs =
       if QPBX.Core.Numbering.platform_rule().country_code,
@@ -520,7 +537,9 @@ defmodule QPBX.Core do
   end
 
   def update_tenant(%Tenant{} = tenant, attrs, actor) do
-    save(:update, Tenant.changeset(tenant, attrs, sip_base_domain()), "tenant.update", actor)
+    cs = tenant |> Tenant.changeset(attrs, sip_base_domain()) |> Resellers.validate_tenant()
+
+    save(:update, cs, "tenant.update", actor)
     |> tenant_changed()
   end
 

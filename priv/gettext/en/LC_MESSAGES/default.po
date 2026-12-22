@@ -43,7 +43,7 @@ msgstr ""
 msgid "Code"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:230
+#: lib/qpbx/web/live/platform/tenant_live.ex:231
 #: lib/qpbx/web/live/platform/tenants_live.ex:124
 #, elixir-autogen, elixir-format
 msgid "Organization name"
@@ -70,7 +70,7 @@ msgstr ""
 #: lib/qpbx/web/live/account/alerts_parts.ex:267
 #: lib/qpbx/web/live/account/notifications_live.ex:228
 #: lib/qpbx/web/live/platform/admins_live.ex:167
-#: lib/qpbx/web/live/platform/tenant_live.ex:390
+#: lib/qpbx/web/live/platform/tenant_live.ex:398
 #: lib/qpbx/web/live/platform/tenants_live.ex:157
 #: lib/qpbx/web/live/platform/welcome_parts.ex:36
 #: lib/qpbx/web/live/tenant/mailbox_live.ex:124
@@ -120,9 +120,9 @@ msgstr ""
 #: lib/qpbx/web/components/layouts/nav.ex:97
 #: lib/qpbx/web/live/platform/emails_live.ex:184
 #: lib/qpbx/web/live/platform/settings_parts.ex:298
-#: lib/qpbx/web/live/platform/tenant_live.ex:241
+#: lib/qpbx/web/live/platform/tenant_live.ex:249
 #: lib/qpbx/web/live/platform/tenants_live.ex:142
-#: lib/qpbx/web/live/platform/tenants_live.ex:199
+#: lib/qpbx/web/live/platform/tenants_live.ex:208
 #, elixir-autogen, elixir-format
 msgid "Language"
 msgstr ""
@@ -196,8 +196,9 @@ msgstr ""
 #: lib/qpbx/web/live/platform/admins_live.ex:166
 #: lib/qpbx/web/live/platform/destination_class_parts.ex:58
 #: lib/qpbx/web/live/platform/plans_live.ex:172
-#: lib/qpbx/web/live/platform/tenant_live.ex:322
-#: lib/qpbx/web/live/platform/tenant_live.ex:386
+#: lib/qpbx/web/live/platform/resellers_live.ex:166
+#: lib/qpbx/web/live/platform/tenant_live.ex:330
+#: lib/qpbx/web/live/platform/tenant_live.ex:394
 #: lib/qpbx/web/live/platform/tenants_live.ex:153
 #: lib/qpbx/web/live/platform/trunks_live.ex:119
 #: lib/qpbx/web/live/platform/trunks_live.ex:154
@@ -270,7 +271,8 @@ msgstr ""
 
 #: lib/qpbx/web/live/platform/plans_live.ex:115
 #: lib/qpbx/web/live/platform/plans_live.ex:160
-#: lib/qpbx/web/live/platform/tenant_live.ex:234
+#: lib/qpbx/web/live/platform/resellers_live.ex:252
+#: lib/qpbx/web/live/platform/tenant_live.ex:235
 #: lib/qpbx/web/live/platform/tenants_live.ex:134
 #: lib/qpbx/web/live/platform/tenants_live.ex:196
 #, elixir-autogen, elixir-format
@@ -285,6 +287,7 @@ msgstr ""
 #: lib/qpbx/web/components/layouts/nav.ex:137
 #: lib/qpbx/web/live/platform/plans_live.ex:17
 #: lib/qpbx/web/live/platform/plans_live.ex:78
+#: lib/qpbx/web/live/platform/resellers_live.ex:149
 #: lib/qpbx/web/live/platform/tenants_live.ex:115
 #, elixir-autogen, elixir-format
 msgid "Plans"
@@ -380,13 +383,13 @@ msgstr ""
 msgid "Organization %{name} created. A setup link was emailed to %{email}."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:431
+#: lib/qpbx/web/live/platform/tenant_live.ex:439
 #: lib/qpbx/web/live/tenant/users_live.ex:293
 #, elixir-autogen, elixir-format
 msgid "Organization admin"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:432
+#: lib/qpbx/web/live/platform/tenant_live.ex:440
 #: lib/qpbx/web/live/tenant/users_live.ex:292
 #, elixir-autogen, elixir-format
 msgid "Organization user"
@@ -394,6 +397,8 @@ msgstr ""
 
 #: lib/qpbx/web/components/layouts/nav.ex:135
 #: lib/qpbx/web/live/platform/dashboard_live.ex:78
+#: lib/qpbx/web/live/platform/resellers_live.ex:146
+#: lib/qpbx/web/live/platform/resellers_live.ex:210
 #: lib/qpbx/web/live/platform/tenants_live.ex:21
 #: lib/qpbx/web/live/platform/tenants_live.ex:85
 #, elixir-autogen, elixir-format
@@ -413,7 +418,7 @@ msgstr ""
 
 #: lib/qpbx/web/live/account/notifications_live.ex:304
 #: lib/qpbx/web/live/platform/settings_parts.ex:294
-#: lib/qpbx/web/live/platform/tenant_live.ex:237
+#: lib/qpbx/web/live/platform/tenant_live.ex:245
 #: lib/qpbx/web/live/platform/tenants_live.ex:138
 #, elixir-autogen, elixir-format
 msgid "Time zone"
@@ -443,8 +448,8 @@ msgid "Two-factor authentication is on."
 msgstr ""
 
 #: lib/qpbx/web/live/platform/plans_live.ex:247
-#: lib/qpbx/web/live/platform/tenant_live.ex:428
-#: lib/qpbx/web/live/platform/tenant_live.ex:429
+#: lib/qpbx/web/live/platform/tenant_live.ex:436
+#: lib/qpbx/web/live/platform/tenant_live.ex:437
 #, elixir-autogen, elixir-format
 msgid "Unlimited"
 msgstr ""
@@ -488,7 +493,7 @@ msgstr ""
 #: lib/qpbx/web/live/platform/firewall_live.ex:178
 #: lib/qpbx/web/live/platform/numbering_live.ex:285
 #: lib/qpbx/web/live/platform/numbering_live.ex:367
-#: lib/qpbx/web/live/platform/tenant_live.ex:394
+#: lib/qpbx/web/live/platform/tenant_live.ex:402
 #: lib/qpbx/web/live/tenant/holidays_live.ex:72
 #: lib/qpbx/web/live/tenant/office_ips_live.ex:112
 #: lib/qpbx/web/live/tenant/reach_opt_outs_live.ex:80
@@ -544,7 +549,7 @@ msgstr ""
 msgid "Expires (UTC, optional)"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:151
+#: lib/qpbx/web/components/layouts/nav.ex:152
 #: lib/qpbx/web/live/platform/firewall_live.ex:10
 #: lib/qpbx/web/live/platform/firewall_live.ex:97
 #: lib/qpbx/web/live/platform/health_live.ex:203
@@ -912,6 +917,7 @@ msgid "Default number format"
 msgstr ""
 
 #: lib/qpbx/web/live/platform/destination_class_parts.ex:51
+#: lib/qpbx/web/live/platform/resellers_live.ex:240
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:243
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:247
 #: lib/qpbx/web/live/tenant/routes_live.ex:160
@@ -1068,9 +1074,10 @@ msgstr ""
 msgid "Extension %{number} deleted."
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:185
+#: lib/qpbx/web/components/layouts/nav.ex:186
 #: lib/qpbx/web/live/csv_import_live.ex:42
 #: lib/qpbx/web/live/platform/plans_live.ex:121
+#: lib/qpbx/web/live/platform/resellers_live.ex:216
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:115
 #: lib/qpbx/web/live/tenant/call_reports_live.ex:191
 #: lib/qpbx/web/live/tenant/dial_rules_live.ex:199
@@ -1169,7 +1176,7 @@ msgstr ""
 msgid "May show the organization's numbers, even from other carriers"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:226
+#: lib/qpbx/web/components/layouts/nav.ex:227
 #: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:278
 #: lib/qpbx/web/live/tenant/mobile_push_live.ex:18
 #: lib/qpbx/web/live/tenant/mobile_push_live.ex:90
@@ -1256,15 +1263,15 @@ msgstr ""
 msgid "Number (e.g. 100)"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:228
-#: lib/qpbx/web/live/platform/tenant_live.ex:184
+#: lib/qpbx/web/components/layouts/nav.ex:229
+#: lib/qpbx/web/live/platform/tenant_live.ex:185
 #: lib/qpbx/web/live/tenant/number_format_live.ex:9
 #: lib/qpbx/web/live/tenant/number_format_live.ex:52
 #, elixir-autogen, elixir-format
 msgid "Number format"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:143
+#: lib/qpbx/web/components/layouts/nav.ex:144
 #: lib/qpbx/web/live/platform/numbering_live.ex:15
 #: lib/qpbx/web/live/platform/numbering_live.ex:201
 #: lib/qpbx/web/live/platform/tenants_live.ex:119
@@ -1272,13 +1279,14 @@ msgstr ""
 msgid "Numbering"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:142
-#: lib/qpbx/web/components/layouts/nav.ex:199
+#: lib/qpbx/web/components/layouts/nav.ex:143
+#: lib/qpbx/web/components/layouts/nav.ex:200
 #: lib/qpbx/web/live/csv_import_live.ex:43
 #: lib/qpbx/web/live/csv_import_live.ex:44
 #: lib/qpbx/web/live/platform/dashboard_live.ex:144
 #: lib/qpbx/web/live/platform/dids_live.ex:14
 #: lib/qpbx/web/live/platform/dids_live.ex:79
+#: lib/qpbx/web/live/platform/resellers_live.ex:218
 #: lib/qpbx/web/live/tenant/call_reports_live.ex:142
 #: lib/qpbx/web/live/tenant/contacts_live.ex:150
 #: lib/qpbx/web/live/tenant/contacts_live.ex:193
@@ -1291,7 +1299,7 @@ msgstr ""
 msgid "Numbers"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:234
+#: lib/qpbx/web/components/layouts/nav.ex:235
 #: lib/qpbx/web/live/tenant/office_ips_live.ex:14
 #: lib/qpbx/web/live/tenant/office_ips_live.ex:69
 #, elixir-autogen, elixir-format
@@ -1313,7 +1321,7 @@ msgstr ""
 msgid "Only organization admins can open this page."
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:221
+#: lib/qpbx/web/components/layouts/nav.ex:222
 #: lib/qpbx/web/live/tenant/routes_live.ex:17
 #: lib/qpbx/web/live/tenant/routes_live.ex:110
 #, elixir-autogen, elixir-format
@@ -1433,6 +1441,7 @@ msgstr ""
 #: lib/qpbx/web/live/platform/numbering_live.ex:215
 #: lib/qpbx/web/live/platform/protection_live.ex:156
 #: lib/qpbx/web/live/platform/protection_live.ex:192
+#: lib/qpbx/web/live/platform/resellers_live.ex:230
 #: lib/qpbx/web/live/platform/settings_parts.ex:102
 #: lib/qpbx/web/live/platform/settings_parts.ex:146
 #: lib/qpbx/web/live/platform/settings_parts.ex:215
@@ -1440,7 +1449,7 @@ msgstr ""
 #: lib/qpbx/web/live/platform/settings_parts.ex:316
 #: lib/qpbx/web/live/platform/settings_parts.ex:371
 #: lib/qpbx/web/live/platform/special_number_parts.ex:60
-#: lib/qpbx/web/live/platform/tenant_live.ex:316
+#: lib/qpbx/web/live/platform/tenant_live.ex:324
 #: lib/qpbx/web/live/platform/trunks_live.ex:293
 #: lib/qpbx/web/live/platform/welcome_live.ex:116
 #: lib/qpbx/web/live/tenant/announcements_live.ex:227
@@ -1484,7 +1493,7 @@ msgstr ""
 #: lib/qpbx/web/live/platform/numbering_live.ex:115
 #: lib/qpbx/web/live/platform/numbering_live.ex:143
 #: lib/qpbx/web/live/platform/protection_live.ex:57
-#: lib/qpbx/web/live/platform/tenant_live.ex:74
+#: lib/qpbx/web/live/platform/tenant_live.ex:75
 #: lib/qpbx/web/live/platform/tenant_number_format_live.ex:41
 #: lib/qpbx/web/live/platform/welcome_live.ex:71
 #: lib/qpbx/web/live/tenant/agent_changes_live.ex:89
@@ -1532,6 +1541,7 @@ msgstr ""
 #: lib/qpbx/web/live/platform/dids_live.ex:114
 #: lib/qpbx/web/live/platform/dids_live.ex:157
 #: lib/qpbx/web/live/platform/fraud_live.ex:116
+#: lib/qpbx/web/live/platform/resellers_live.ex:251
 #: lib/qpbx/web/live/platform/tenants_live.ex:122
 #: lib/qpbx/web/live/platform/tenants_live.ex:181
 #, elixir-autogen, elixir-format
@@ -1578,7 +1588,7 @@ msgstr ""
 msgid "Trunk deleted."
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:141
+#: lib/qpbx/web/components/layouts/nav.ex:142
 #: lib/qpbx/web/live/platform/health_live.ex:208
 #: lib/qpbx/web/live/platform/trunks_live.ex:8
 #: lib/qpbx/web/live/platform/trunks_live.ex:100
@@ -1749,7 +1759,7 @@ msgstr ""
 msgid "Blocked organizations"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:149
+#: lib/qpbx/web/components/layouts/nav.ex:150
 #: lib/qpbx/web/live/platform/destination_class_parts.ex:27
 #: lib/qpbx/web/live/platform/fraud_live.ex:12
 #: lib/qpbx/web/live/platform/fraud_live.ex:44
@@ -1992,7 +2002,7 @@ msgstr ""
 msgid "Upload greeting"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:191
+#: lib/qpbx/web/components/layouts/nav.ex:192
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:120
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:188
 #: lib/qpbx/web/live/tenant/call_settings_live.ex:58
@@ -2044,8 +2054,8 @@ msgstr ""
 msgid "Answered"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:156
-#: lib/qpbx/web/components/layouts/nav.ex:193
+#: lib/qpbx/web/components/layouts/nav.ex:157
+#: lib/qpbx/web/components/layouts/nav.ex:194
 #: lib/qpbx/web/live/platform/calls_live.ex:18
 #: lib/qpbx/web/live/platform/calls_live.ex:45
 #: lib/qpbx/web/live/tenant/call_reports_live.ex:162
@@ -2244,7 +2254,7 @@ msgstr ""
 msgid "Invite a user"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:176
+#: lib/qpbx/web/components/layouts/nav.ex:177
 #: lib/qpbx/web/live/tenant/home_live.ex:290
 #: lib/qpbx/web/live/tenant/home_live.ex:317
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:20
@@ -2283,7 +2293,7 @@ msgstr ""
 msgid "Remove %{email}? They can no longer sign in."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:326
+#: lib/qpbx/web/live/platform/tenant_live.ex:334
 #: lib/qpbx/web/live/tenant/users_live.ex:179
 #: lib/qpbx/web/live/tenant/users_live.ex:273
 #, elixir-autogen, elixir-format
@@ -2305,8 +2315,8 @@ msgstr ""
 msgid "The organization needs at least one admin."
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:187
-#: lib/qpbx/web/live/platform/tenant_live.ex:320
+#: lib/qpbx/web/components/layouts/nav.ex:188
+#: lib/qpbx/web/live/platform/tenant_live.ex:328
 #: lib/qpbx/web/live/tenant/home_live.ex:233
 #: lib/qpbx/web/live/tenant/users_live.ex:14
 #: lib/qpbx/web/live/tenant/users_live.ex:154
@@ -2330,19 +2340,19 @@ msgstr ""
 msgid "Add a platform admin"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:381
+#: lib/qpbx/web/live/platform/tenant_live.ex:389
 #, elixir-autogen, elixir-format
 msgid "Add an organization admin"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:196
+#: lib/qpbx/web/live/platform/tenant_live.ex:197
 #: lib/qpbx/web/live/platform/tenants_live.ex:105
 #, elixir-autogen, elixir-format
 msgid "All organizations"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:158
-#: lib/qpbx/web/components/layouts/nav.ex:235
+#: lib/qpbx/web/components/layouts/nav.ex:159
+#: lib/qpbx/web/components/layouts/nav.ex:236
 #: lib/qpbx/web/live/platform/audit_live.ex:13
 #: lib/qpbx/web/live/platform/audit_live.ex:48
 #: lib/qpbx/web/live/tenant/audit_live.ex:14
@@ -2356,13 +2366,13 @@ msgstr ""
 msgid "Every change to your organization's settings, newest first."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:299
+#: lib/qpbx/web/live/platform/tenant_live.ex:307
 #, elixir-autogen, elixir-format
 msgid "Leave a field empty to use the plan's value (shown as the hint). 0 means none allowed."
 msgstr ""
 
 #: lib/qpbx/web/live/platform/admins_live.ex:142
-#: lib/qpbx/web/live/platform/tenant_live.ex:362
+#: lib/qpbx/web/live/platform/tenant_live.ex:370
 #: lib/qpbx/web/live/tenant/users_live.ex:219
 #: lib/qpbx/web/live/tenant/users_live.ex:228
 #, elixir-autogen, elixir-format
@@ -2385,7 +2395,7 @@ msgstr ""
 msgid "Platform admin"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:165
+#: lib/qpbx/web/components/layouts/nav.ex:166
 #: lib/qpbx/web/live/platform/admins_live.ex:13
 #: lib/qpbx/web/live/platform/admins_live.ex:80
 #, elixir-autogen, elixir-format
@@ -2393,21 +2403,21 @@ msgid "Platform admins"
 msgstr ""
 
 #: lib/qpbx/web/live/platform/admins_live.ex:136
-#: lib/qpbx/web/live/platform/tenant_live.ex:356
+#: lib/qpbx/web/live/platform/tenant_live.ex:364
 #: lib/qpbx/web/live/tenant/users_live.ex:221
 #, elixir-autogen, elixir-format
 msgid "Send %{email} a new setup link? It lets them choose a new password and authenticator."
 msgstr ""
 
 #: lib/qpbx/web/live/platform/admins_live.ex:151
-#: lib/qpbx/web/live/platform/tenant_live.ex:371
+#: lib/qpbx/web/live/platform/tenant_live.ex:379
 #: lib/qpbx/web/live/tenant/users_live.ex:239
 #, elixir-autogen, elixir-format
 msgid "Sign %{email} out everywhere?"
 msgstr ""
 
 #: lib/qpbx/web/live/platform/admins_live.ex:154
-#: lib/qpbx/web/live/platform/tenant_live.ex:374
+#: lib/qpbx/web/live/platform/tenant_live.ex:382
 #: lib/qpbx/web/live/tenant/users_live.ex:238
 #: lib/qpbx/web/live/tenant/users_live.ex:242
 #, elixir-autogen, elixir-format
@@ -2415,7 +2425,7 @@ msgid "Sign out everywhere"
 msgstr ""
 
 #: lib/qpbx/web/live/platform/admins_live.ex:69
-#: lib/qpbx/web/live/platform/tenant_live.ex:128
+#: lib/qpbx/web/live/platform/tenant_live.ex:129
 #: lib/qpbx/web/live/tenant/users_live.ex:120
 #, elixir-autogen, elixir-format
 msgid "Signed out of %{count} sessions."
@@ -2449,7 +2459,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: lib/qpbx/web/api/controllers/spec_controller.ex:15
-#: lib/qpbx/web/components/layouts/nav.ex:245
+#: lib/qpbx/web/components/layouts/nav.ex:246
 #: lib/qpbx/web/live/account/api_keys_live.ex:107
 #, elixir-autogen, elixir-format
 msgid "API explorer"
@@ -2461,8 +2471,8 @@ msgstr ""
 msgid "API key"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:166
-#: lib/qpbx/web/components/layouts/nav.ex:242
+#: lib/qpbx/web/components/layouts/nav.ex:167
+#: lib/qpbx/web/components/layouts/nav.ex:243
 #: lib/qpbx/web/live/account/api_keys_live.ex:17
 #: lib/qpbx/web/live/account/api_keys_live.ex:96
 #, elixir-autogen, elixir-format
@@ -2629,7 +2639,7 @@ msgstr ""
 #: lib/qpbx/web/components/server_updates_parts.ex:26
 #: lib/qpbx/web/live/account/alerts_live.ex:262
 #: lib/qpbx/web/live/platform/dashboard_live.ex:156
-#: lib/qpbx/web/live/platform/tenant_live.ex:228
+#: lib/qpbx/web/live/platform/tenant_live.ex:229
 #: lib/qpbx/web/live/tenant/webhook_live.ex:198
 #, elixir-autogen, elixir-format
 msgid "Details"
@@ -2771,7 +2781,7 @@ msgstr ""
 msgid "Webhook removed."
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:239
+#: lib/qpbx/web/components/layouts/nav.ex:240
 #: lib/qpbx/web/live/tenant/webhooks_live.ex:14
 #: lib/qpbx/web/live/tenant/webhooks_live.ex:63
 #, elixir-autogen, elixir-format
@@ -2871,8 +2881,8 @@ msgstr ""
 msgid "Alertmanager"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:157
-#: lib/qpbx/web/components/layouts/nav.ex:233
+#: lib/qpbx/web/components/layouts/nav.ex:158
+#: lib/qpbx/web/components/layouts/nav.ex:234
 #: lib/qpbx/web/live/account/alerts_live.ex:23
 #: lib/qpbx/web/live/account/alerts_live.ex:196
 #, elixir-autogen, elixir-format
@@ -2993,7 +3003,7 @@ msgstr ""
 
 #: lib/qpbx/web/components/layouts.ex:105
 #: lib/qpbx/web/components/layouts/nav.ex:65
-#: lib/qpbx/web/components/layouts/nav.ex:177
+#: lib/qpbx/web/components/layouts/nav.ex:178
 #: lib/qpbx/web/live/account/notifications_live.ex:14
 #: lib/qpbx/web/live/account/notifications_live.ex:139
 #, elixir-autogen, elixir-format
@@ -3064,8 +3074,8 @@ msgstr ""
 msgid "Resolved."
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:145
-#: lib/qpbx/web/components/layouts/nav.ex:231
+#: lib/qpbx/web/components/layouts/nav.ex:146
+#: lib/qpbx/web/components/layouts/nav.ex:232
 #: lib/qpbx/web/components/server_updates_parts.ex:93
 #: lib/qpbx/web/live/account/notifications_live.ex:118
 #: lib/qpbx/web/live/platform/welcome_parts.ex:40
@@ -3171,7 +3181,7 @@ msgstr ""
 msgid "Usage alerts at (% of the monthly outbound minutes)"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:282
+#: lib/qpbx/web/live/platform/tenant_live.ex:290
 #, elixir-autogen, elixir-format
 msgid "Usage alerts at (%); empty: the plan's"
 msgstr ""
@@ -3220,7 +3230,7 @@ msgstr ""
 msgid "%{n} plans"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:160
+#: lib/qpbx/web/components/layouts/nav.ex:161
 #, elixir-autogen, elixir-format
 msgid "Administration"
 msgstr ""
@@ -3296,7 +3306,7 @@ msgid "Customers"
 msgstr ""
 
 #: lib/qpbx/web/components/layouts/nav.ex:132
-#: lib/qpbx/web/components/layouts/nav.ex:175
+#: lib/qpbx/web/components/layouts/nav.ex:176
 #: lib/qpbx/web/live/platform/dashboard_live.ex:17
 #: lib/qpbx/web/live/tenant/home_live.ex:25
 #, elixir-autogen, elixir-format
@@ -3347,7 +3357,7 @@ msgstr ""
 msgid "Instant changes"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:237
+#: lib/qpbx/web/components/layouts/nav.ex:238
 #, elixir-autogen, elixir-format
 msgid "Integrations"
 msgstr ""
@@ -3358,7 +3368,7 @@ msgstr ""
 msgid "Latest calls"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:192
+#: lib/qpbx/web/components/layouts/nav.ex:193
 #: lib/qpbx/web/live/platform/dashboard_live.ex:87
 #: lib/qpbx/web/live/tenant/home_live.ex:169
 #: lib/qpbx/web/live/tenant/live_calls_live.ex:18
@@ -3372,7 +3382,7 @@ msgstr ""
 msgid "Main"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:173
+#: lib/qpbx/web/components/layouts/nav.ex:174
 #, elixir-autogen, elixir-format
 msgid "Me"
 msgstr ""
@@ -3382,7 +3392,7 @@ msgstr ""
 msgid "Menu"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:153
+#: lib/qpbx/web/components/layouts/nav.ex:154
 #, elixir-autogen, elixir-format
 msgid "Monitoring"
 msgstr ""
@@ -3428,7 +3438,7 @@ msgstr ""
 msgid "Platform overview"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:197
+#: lib/qpbx/web/components/layouts/nav.ex:198
 #, elixir-autogen, elixir-format
 msgid "Routing"
 msgstr ""
@@ -3448,7 +3458,7 @@ msgstr ""
 msgid "Secure by default"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:155
+#: lib/qpbx/web/components/layouts/nav.ex:156
 #: lib/qpbx/web/live/platform/backups_live.ex:56
 #: lib/qpbx/web/live/platform/dashboard_live.ex:67
 #: lib/qpbx/web/live/platform/health_live.ex:23
@@ -3462,12 +3472,12 @@ msgstr ""
 msgid "Sign in with your email and password."
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:183
+#: lib/qpbx/web/components/layouts/nav.ex:184
 #, elixir-autogen, elixir-format
 msgid "Team"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:139
+#: lib/qpbx/web/components/layouts/nav.ex:140
 #, elixir-autogen, elixir-format
 msgid "Telephony"
 msgstr ""
@@ -3639,7 +3649,7 @@ msgid_plural "%{count} organizations"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:174
+#: lib/qpbx/web/live/platform/tenant_live.ex:175
 #, elixir-autogen, elixir-format
 msgid "1 user"
 msgid_plural "%{count} users"
@@ -3662,6 +3672,7 @@ msgid "Accounts"
 msgstr ""
 
 #: lib/qpbx/web/live/platform/plans_live.ex:122
+#: lib/qpbx/web/live/platform/resellers_live.ex:223
 #, elixir-autogen, elixir-format
 msgid "Calls at once"
 msgstr ""
@@ -3717,7 +3728,7 @@ msgstr ""
 msgid "Per month"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:273
+#: lib/qpbx/web/live/platform/tenant_live.ex:281
 #, elixir-autogen, elixir-format
 msgid "Percentages of the monthly outbound minutes. Empty: the plan's."
 msgstr ""
@@ -3728,7 +3739,7 @@ msgid "Search by name or domain"
 msgstr ""
 
 #: lib/qpbx/web/live/live_calls_parts.ex:56
-#: lib/qpbx/web/live/platform/tenants_live.ex:200
+#: lib/qpbx/web/live/platform/tenants_live.ex:209
 #: lib/qpbx/web/live/tenant/parking_live.ex:88
 #, elixir-autogen, elixir-format
 msgid "Since"
@@ -3740,14 +3751,14 @@ msgid "Storage"
 msgstr ""
 
 #: lib/qpbx/web/live/platform/admins_live.ex:163
-#: lib/qpbx/web/live/platform/tenant_live.ex:383
+#: lib/qpbx/web/live/platform/tenant_live.ex:391
 #: lib/qpbx/web/live/platform/tenants_live.ex:150
 #: lib/qpbx/web/live/tenant/users_live.ex:265
 #, elixir-autogen, elixir-format
 msgid "They get an email with a link to choose a password and set up 2FA."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:271
+#: lib/qpbx/web/live/platform/tenant_live.ex:279
 #, elixir-autogen, elixir-format
 msgid "Usage alerts"
 msgstr ""
@@ -3767,10 +3778,11 @@ msgstr ""
 msgid "%{first}–%{last} of %{total}"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:163
+#: lib/qpbx/web/components/layouts/nav.ex:164
 #: lib/qpbx/web/components/plan_fields.ex:60
 #: lib/qpbx/web/live/platform/limits_live.ex:12
 #: lib/qpbx/web/live/platform/limits_live.ex:82
+#: lib/qpbx/web/live/platform/resellers_live.ex:201
 #, elixir-autogen, elixir-format
 msgid "Limits"
 msgstr ""
@@ -4090,7 +4102,7 @@ msgstr ""
 msgid "Search prefixes"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:162
+#: lib/qpbx/web/components/layouts/nav.ex:163
 #: lib/qpbx/web/live/platform/settings_live.ex:17
 #: lib/qpbx/web/live/platform/settings_live.ex:27
 #: lib/qpbx/web/live/tenant/parking_live.ex:94
@@ -4816,7 +4828,7 @@ msgstr ""
 msgid "Please try again"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:215
+#: lib/qpbx/web/components/layouts/nav.ex:216
 #: lib/qpbx/web/live/tenant/prompts_live.ex:14
 #: lib/qpbx/web/live/tenant/prompts_live.ex:91
 #, elixir-autogen, elixir-format
@@ -5033,7 +5045,7 @@ msgstr ""
 msgid "Ring group"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:207
+#: lib/qpbx/web/components/layouts/nav.ex:208
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:125
 #: lib/qpbx/web/live/tenant/call_reports_live.ex:171
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:27
@@ -5279,7 +5291,7 @@ msgstr ""
 msgid "Time condition"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:213
+#: lib/qpbx/web/components/layouts/nav.ex:214
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:126
 #: lib/qpbx/web/live/tenant/feature_codes_live.ex:50
 #: lib/qpbx/web/live/tenant/holidays_live.ex:62
@@ -5396,7 +5408,7 @@ msgstr ""
 msgid "IVR menu"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:200
+#: lib/qpbx/web/components/layouts/nav.ex:201
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:127
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:32
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:162
@@ -5621,7 +5633,7 @@ msgstr ""
 msgid "Back to the built-in text."
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:164
+#: lib/qpbx/web/components/layouts/nav.ex:165
 #: lib/qpbx/web/live/platform/emails_live.ex:16
 #: lib/qpbx/web/live/platform/emails_live.ex:146
 #: lib/qpbx/web/live/platform/emails_live.ex:157
@@ -5727,7 +5739,7 @@ msgid "Source code"
 msgstr ""
 
 #: lib/qpbx/web/live/platform/admins_live.ex:56
-#: lib/qpbx/web/live/platform/tenant_live.ex:115
+#: lib/qpbx/web/live/platform/tenant_live.ex:116
 #: lib/qpbx/web/live/tenant/users_live.ex:105
 #, elixir-autogen, elixir-format
 msgid "2FA of %{email} cleared: they set it up again at their next sign-in."
@@ -5744,7 +5756,7 @@ msgid "Change password"
 msgstr ""
 
 #: lib/qpbx/web/live/platform/admins_live.ex:120
-#: lib/qpbx/web/live/platform/tenant_live.ex:340
+#: lib/qpbx/web/live/platform/tenant_live.ex:348
 #: lib/qpbx/web/live/tenant/users_live.ex:204
 #, elixir-autogen, elixir-format
 msgid "Clear the 2FA of %{email}? They set it up again at their next sign-in, and their sessions end."
@@ -5836,8 +5848,8 @@ msgstr ""
 
 #: lib/qpbx/web/live/platform/admins_live.ex:118
 #: lib/qpbx/web/live/platform/admins_live.ex:126
-#: lib/qpbx/web/live/platform/tenant_live.ex:338
 #: lib/qpbx/web/live/platform/tenant_live.ex:346
+#: lib/qpbx/web/live/platform/tenant_live.ex:354
 #: lib/qpbx/web/live/tenant/users_live.ex:202
 #: lib/qpbx/web/live/tenant/users_live.ex:210
 #, elixir-autogen, elixir-format
@@ -5942,7 +5954,7 @@ msgstr ""
 msgid "Echo test (hear yourself)"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:219
+#: lib/qpbx/web/components/layouts/nav.ex:220
 #: lib/qpbx/web/live/tenant/feature_codes_live.ex:18
 #: lib/qpbx/web/live/tenant/feature_codes_live.ex:109
 #, elixir-autogen, elixir-format
@@ -6029,7 +6041,7 @@ msgstr ""
 msgid "Back to who parked it after (seconds)"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:216
+#: lib/qpbx/web/components/layouts/nav.ex:217
 #: lib/qpbx/web/live/tenant/parking_live.ex:19
 #: lib/qpbx/web/live/tenant/parking_live.ex:66
 #, elixir-autogen, elixir-format
@@ -6151,8 +6163,8 @@ msgstr ""
 msgid "Recording rule saved."
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:194
-#: lib/qpbx/web/components/layouts/nav.ex:256
+#: lib/qpbx/web/components/layouts/nav.ex:195
+#: lib/qpbx/web/components/layouts/nav.ex:257
 #: lib/qpbx/web/live/tenant/recordings_live.ex:20
 #: lib/qpbx/web/live/tenant/recordings_live.ex:124
 #, elixir-autogen, elixir-format
@@ -6553,7 +6565,7 @@ msgstr ""
 msgid "Try a number"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:222
+#: lib/qpbx/web/components/layouts/nav.ex:223
 #: lib/qpbx/web/live/tenant/dial_rules_live.ex:22
 #: lib/qpbx/web/live/tenant/dial_rules_live.ex:218
 #, elixir-autogen, elixir-format
@@ -7076,7 +7088,7 @@ msgstr ""
 msgid "Fax box %{name} saved."
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:206
+#: lib/qpbx/web/components/layouts/nav.ex:207
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:130
 #: lib/qpbx/web/live/tenant/fax_boxes_live.ex:20
 #: lib/qpbx/web/live/tenant/fax_boxes_live.ex:120
@@ -7090,8 +7102,8 @@ msgstr ""
 msgid "Fax removed."
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:195
-#: lib/qpbx/web/components/layouts/nav.ex:257
+#: lib/qpbx/web/components/layouts/nav.ex:196
+#: lib/qpbx/web/components/layouts/nav.ex:258
 #: lib/qpbx/web/live/tenant/faxes_live.ex:29
 #: lib/qpbx/web/live/tenant/faxes_live.ex:164
 #, elixir-autogen, elixir-format
@@ -7468,7 +7480,7 @@ msgstr ""
 msgid "Try a caller"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:224
+#: lib/qpbx/web/components/layouts/nav.ex:225
 #: lib/qpbx/web/live/tenant/incoming_rules_live.ex:23
 #: lib/qpbx/web/live/tenant/incoming_rules_live.ex:133
 #, elixir-autogen, elixir-format
@@ -7990,32 +8002,32 @@ msgstr ""
 msgid "Refused: you could no longer open the admin pages from your address. Allow your address for Admin pages first."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:144
+#: lib/qpbx/web/live/platform/tenant_live.ex:145
 #, elixir-autogen, elixir-format
 msgid "%{name} deleted, with %{count} stored files."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:414
+#: lib/qpbx/web/live/platform/tenant_live.ex:422
 #, elixir-autogen, elixir-format
 msgid "Organization address name"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:419
+#: lib/qpbx/web/live/platform/tenant_live.ex:427
 #, elixir-autogen, elixir-format
 msgid "Delete for good"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:401
+#: lib/qpbx/web/live/platform/tenant_live.ex:409
 #, elixir-autogen, elixir-format
 msgid "Delete this organization"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:404
+#: lib/qpbx/web/live/platform/tenant_live.ex:412
 #, elixir-autogen, elixir-format
 msgid "Removes its users, extensions, settings, recordings, voicemail and faxes for good. Its numbers go back to the platform, unassigned. Type %{slug} to confirm."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:154
+#: lib/qpbx/web/live/platform/tenant_live.ex:155
 #, elixir-autogen, elixir-format
 msgid "Type %{slug} exactly to delete."
 msgstr ""
@@ -8677,7 +8689,7 @@ msgstr ""
 msgid "A public address only. With a login the connection must be encrypted (STARTTLS, usually port 587)."
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:241
+#: lib/qpbx/web/components/layouts/nav.ex:242
 #: lib/qpbx/web/live/tenant/mail_settings_live.ex:18
 #: lib/qpbx/web/live/tenant/mail_settings_live.ex:79
 #, elixir-autogen, elixir-format
@@ -8812,7 +8824,7 @@ msgstr ""
 msgid "Conference room"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:211
+#: lib/qpbx/web/components/layouts/nav.ex:212
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:132
 #: lib/qpbx/web/live/tenant/conferences_live.ex:43
 #: lib/qpbx/web/live/tenant/conferences_live.ex:111
@@ -9081,7 +9093,7 @@ msgstr ""
 msgid "Queue"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:208
+#: lib/qpbx/web/components/layouts/nav.ex:209
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:131
 #: lib/qpbx/web/live/tenant/call_settings_live.ex:79
 #: lib/qpbx/web/live/tenant/feature_codes_live.ex:51
@@ -9478,7 +9490,7 @@ msgstr ""
 msgid "Paging group"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:209
+#: lib/qpbx/web/components/layouts/nav.ex:210
 #: lib/qpbx/web/live/tenant/paging_groups_live.ex:28
 #: lib/qpbx/web/live/tenant/paging_groups_live.ex:101
 #, elixir-autogen, elixir-format
@@ -9836,12 +9848,12 @@ msgstr ""
 msgid "Recordings that come with Q-PBX."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:248
+#: lib/qpbx/web/live/platform/tenant_live.ex:256
 #, elixir-autogen, elixir-format
 msgid "Same as the language"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:247
+#: lib/qpbx/web/live/platform/tenant_live.ex:255
 #, elixir-autogen, elixir-format
 msgid "Voice language (what callers hear)"
 msgstr ""
@@ -9876,7 +9888,7 @@ msgstr ""
 msgid "Announcement"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:201
+#: lib/qpbx/web/components/layouts/nav.ex:202
 #: lib/qpbx/web/live/tenant/announcements_live.ex:27
 #: lib/qpbx/web/live/tenant/announcements_live.ex:116
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:128
@@ -9994,7 +10006,7 @@ msgstr ""
 msgid "No contacts yet."
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:188
+#: lib/qpbx/web/components/layouts/nav.ex:189
 #: lib/qpbx/web/live/csv_import_live.ex:45
 #: lib/qpbx/web/live/tenant/contacts_live.ex:29
 #: lib/qpbx/web/live/tenant/contacts_live.ex:120
@@ -10200,7 +10212,7 @@ msgstr ""
 msgid "Wake-up call set."
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:190
+#: lib/qpbx/web/components/layouts/nav.ex:191
 #: lib/qpbx/web/live/tenant/call_settings_live.ex:62
 #: lib/qpbx/web/live/tenant/feature_codes_live.ex:44
 #: lib/qpbx/web/live/tenant/wakeups_live.ex:22
@@ -10325,7 +10337,7 @@ msgstr ""
 msgid "Location saved."
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:189
+#: lib/qpbx/web/components/layouts/nav.ex:190
 #: lib/qpbx/web/live/tenant/locations_live.ex:31
 #: lib/qpbx/web/live/tenant/locations_live.ex:141
 #: lib/qpbx/web/live/tenant/locations_live.ex:250
@@ -10671,7 +10683,7 @@ msgstr ""
 msgid "AI agents connected with an API key that may write change everyday settings at once. Changes to who may call where, how incoming calls are screened and what is recorded wait here for an admin. Approved, a change runs as the agent's key and the audit log names you."
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:243
+#: lib/qpbx/web/components/layouts/nav.ex:244
 #: lib/qpbx/web/live/tenant/agent_changes_live.ex:22
 #: lib/qpbx/web/live/tenant/agent_changes_live.ex:111
 #, elixir-autogen, elixir-format
@@ -10771,7 +10783,7 @@ msgstr ""
 msgid "AI voice agent %{name}"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:203
+#: lib/qpbx/web/components/layouts/nav.ex:204
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:129
 #: lib/qpbx/web/live/tenant/voice_agents_live.ex:25
 #: lib/qpbx/web/live/tenant/voice_agents_live.ex:112
@@ -11403,7 +11415,7 @@ msgstr ""
 msgid "Phone number"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:205
+#: lib/qpbx/web/components/layouts/nav.ex:206
 #: lib/qpbx/web/components/plan_fields.ex:47
 #: lib/qpbx/web/live/tenant/reach_call_live.ex:26
 #: lib/qpbx/web/live/tenant/reach_call_live.ex:62
@@ -11772,7 +11784,7 @@ msgstr ""
 msgid "Before the next agent is tried (seconds)"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:217
+#: lib/qpbx/web/components/layouts/nav.ex:218
 #: lib/qpbx/web/live/platform/tenant_import_live.ex:121
 #: lib/qpbx/web/live/tenant/call_settings_live.ex:15
 #: lib/qpbx/web/live/tenant/call_settings_live.ex:99
@@ -11967,7 +11979,7 @@ msgstr ""
 msgid "Refused messages in an hour before a block (0: never)"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:147
+#: lib/qpbx/web/components/layouts/nav.ex:148
 #: lib/qpbx/web/live/platform/protection_live.ex:13
 #: lib/qpbx/web/live/platform/protection_live.ex:77
 #, elixir-autogen, elixir-format
@@ -12231,20 +12243,20 @@ msgstr ""
 msgid "A backup is kept in the server's memory while it is read: it needs that much free."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:257
-#: lib/qpbx/web/live/platform/tenant_live.ex:264
+#: lib/qpbx/web/live/platform/tenant_live.ex:265
+#: lib/qpbx/web/live/platform/tenant_live.ex:272
 #, elixir-autogen, elixir-format
 msgid "As the platform's"
 msgstr ""
 
 #: lib/qpbx/web/live/platform/settings_parts.ex:310
-#: lib/qpbx/web/live/platform/tenant_live.ex:263
+#: lib/qpbx/web/live/platform/tenant_live.ex:271
 #, elixir-autogen, elixir-format
 msgid "Clock"
 msgstr ""
 
 #: lib/qpbx/web/live/platform/settings_parts.ex:304
-#: lib/qpbx/web/live/platform/tenant_live.ex:256
+#: lib/qpbx/web/live/platform/tenant_live.ex:264
 #, elixir-autogen, elixir-format
 msgid "Dates"
 msgstr ""
@@ -12478,7 +12490,7 @@ msgstr ""
 
 #: lib/qpbx/web/live/platform/tenant_import_live.ex:20
 #: lib/qpbx/web/live/platform/tenant_import_live.ex:150
-#: lib/qpbx/web/live/platform/tenant_live.ex:191
+#: lib/qpbx/web/live/platform/tenant_live.ex:192
 #, elixir-autogen, elixir-format
 msgid "Import from FreePBX or FusionPBX"
 msgstr ""
@@ -12986,17 +12998,17 @@ msgstr ""
 msgid "lifted a sign-in block"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:218
+#: lib/qpbx/web/live/platform/tenant_live.ex:219
 #, elixir-autogen, elixir-format
 msgid "Let's Encrypt refused this organization's certificate (%{reason}). It is tried again within the hour."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:208
+#: lib/qpbx/web/live/platform/tenant_live.ex:209
 #, elixir-autogen, elixir-format
 msgid "No certificate yet: %{reason}. Point the name at this server in DNS; it is checked every 5 minutes and the certificate is issued once it points here."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/tenant_live.ex:150
+#: lib/qpbx/web/live/platform/tenant_live.ex:151
 #, elixir-autogen, elixir-format
 msgid "%{name} could not be deleted."
 msgstr ""
@@ -13116,7 +13128,7 @@ msgstr ""
 msgid "Found"
 msgstr ""
 
-#: lib/qpbx/web/components/layouts/nav.ex:240
+#: lib/qpbx/web/components/layouts/nav.ex:241
 #: lib/qpbx/web/live/tenant/crm_live.ex:21
 #: lib/qpbx/web/live/tenant/crm_live.ex:71
 #, elixir-autogen, elixir-format
@@ -13192,4 +13204,105 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/crm_live.ex:84
 #, elixir-autogen, elixir-format
 msgid "Your plan does not include CRM links: ask your provider."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/resellers_live.ex:127
+#, elixir-autogen, elixir-format
+msgid "All resellers"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/resellers_live.ex:109
+#, elixir-autogen, elixir-format
+msgid "Companies that sell this service to their own customers, under their own name, within the plans and limits you give them."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/resellers_live.ex:230
+#, elixir-autogen, elixir-format
+msgid "Create reseller"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/resellers_live.ex:238
+#, elixir-autogen, elixir-format
+msgid "Delete this reseller?"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/resellers_live.ex:245
+#, elixir-autogen, elixir-format
+msgid "Its organizations"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/resellers_live.ex:179
+#, elixir-autogen, elixir-format
+msgid "Its organizations can only be on these plans."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/resellers_live.ex:85
+#, elixir-autogen, elixir-format
+msgid "Move its organizations to the platform or another reseller first."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/resellers_live.ex:106
+#: lib/qpbx/web/live/platform/resellers_live.ex:120
+#, elixir-autogen, elixir-format
+msgid "New reseller"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/resellers_live.ex:139
+#, elixir-autogen, elixir-format
+msgid "No resellers yet."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/resellers_live.ex:255
+#, elixir-autogen, elixir-format
+msgid "None yet. Put an organization under it on the organization's page."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/tenant_live.ex:242
+#, elixir-autogen, elixir-format
+msgid "None: the platform's own"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/resellers_live.ex:203
+#, elixir-autogen, elixir-format
+msgid "Over all its organizations together. Leave a limit empty for none."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/resellers_live.ex:177
+#, elixir-autogen, elixir-format
+msgid "Plans it may use"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/resellers_live.ex:142
+#: lib/qpbx/web/live/platform/resellers_live.ex:164
+#: lib/qpbx/web/live/platform/tenant_live.ex:241
+#: lib/qpbx/web/live/platform/tenants_live.ex:199
+#, elixir-autogen, elixir-format
+msgid "Reseller"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/resellers_live.ex:76
+#, elixir-autogen, elixir-format
+msgid "Reseller %{name} deleted."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/resellers_live.ex:60
+#, elixir-autogen, elixir-format
+msgid "Reseller %{name} saved."
+msgstr ""
+
+#: lib/qpbx/web/components/layouts/nav.ex:138
+#: lib/qpbx/web/live/platform/resellers_live.ex:16
+#: lib/qpbx/web/live/platform/resellers_live.ex:104
+#, elixir-autogen, elixir-format
+msgid "Resellers"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/resellers_live.ex:138
+#, elixir-autogen, elixir-format
+msgid "Search resellers"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/resellers_live.ex:169
+#, elixir-autogen, elixir-format
+msgid "Short name (its address)"
 msgstr ""

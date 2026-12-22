@@ -2359,6 +2359,16 @@ Kamailio gets its real config.
   key's scopes) need confirming on one. Shared for tests: `QPBX.HttpsReceiver` (the webhooks
   tests' HTTPS receiver).
 
+- Resellers, R-1 (2026-12-22, `docs/RESELLERS.md`): platform admins make resellers (Customers >
+  Resellers, `/v1/resellers`): name, slug (its default address; companies and resellers share
+  the names under the base domain), the platform's plans it may use, limits over all its
+  companies (organizations, extensions, numbers, calls at once; enforced from R-2, when the
+  reseller acts). A company is put under a reseller on its page (or `reseller_id` on
+  `PATCH /v1/tenants/:id`), and must then be on one of the reseller's plans; a plan one of its
+  companies is on cannot be taken from the reseller, nor a reseller with companies deleted. All
+  audited. Tests: `resellers_test.exs`, `resellers_live_test.exs`. No lab check: nothing reaches
+  SIP or the servers yet.
+
 ## Next
 
 Open work is tracked on GitHub: issues, milestones and the project board
@@ -2374,7 +2384,7 @@ Open work is tracked on GitHub: issues, milestones and the project board
   verification with a real HubSpot account** (none yet: HubSpot asks for identity verification);
   slice 2 names callers from HubSpot; click-to-call from HubSpot later. Then the reseller
   tier with white-label branding and custom domains, its design approved (`docs/RESELLERS.md`,
-  tasks R-1 to R-8).
+  tasks R-1 to R-8): R-1 done 2026-12-22; next R-1b (suspension) and R-2 (reseller admins).
 
 - Cells for 100,000 devices (`docs/CLUSTER.md`): milestones "Cells 1" to "Cells 4", issues #1 to
   #11; Cells 1 to 3 done (2026-12-07); Cells 4 open (#8 to #11, #31).

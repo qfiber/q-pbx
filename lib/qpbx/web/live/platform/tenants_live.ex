@@ -196,6 +196,15 @@ defmodule QPBX.Web.Platform.TenantsLive do
         <:col :let={t} label={gettext("Plan")}>
           <.chip>{t.plan.name}</.chip>
         </:col>
+        <:col :let={t} label={gettext("Reseller")}>
+          <.link
+            :if={t.reseller}
+            navigate={~p"/platform/resellers/#{t.reseller.id}"}
+            class="hover:underline"
+          >
+            {t.reseller.name}
+          </.link>
+        </:col>
         <:col :let={t} label={gettext("Language")}>{QPBX.Web.Locale.name(t.locale)}</:col>
         <:col :let={t} label={gettext("Since")}>
           <span class="text-muted">{local_time(t.inserted_at, nil, :date)}</span>

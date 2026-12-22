@@ -1,6 +1,6 @@
 defmodule QPBX.Web.Platform.TenantLive do
   @moduledoc """
-  Platform admin: one tenant. Its name, plan, time zone and language; limit overrides (empty:
+  Platform admin: one tenant. Its name, plan, reseller, time zone and language; limit overrides (empty:
   the plan's value); its users, with a new setup link or sign out everywhere for each; another
   tenant admin; deleting it (its slug typed to confirm; `QPBX.Telephony.delete_tenant/2`).
   """
@@ -19,6 +19,7 @@ defmodule QPBX.Web.Platform.TenantLive do
          socket
          |> assign(
            plans: Core.list_plans(),
+           resellers: for({r, _} <- Core.list_resellers(), do: {r.name, r.id}),
            setup_link: nil,
            admin_form: to_form(%{}, as: :admin)
          )
@@ -61,7 +62,7 @@ defmodule QPBX.Web.Platform.TenantLive do
 
     attrs =
       params
-      |> Map.take(~w(name plan_id timezone locale voice_language date_format clock))
+      |> Map.take(~w(name plan_id reseller_id timezone locale voice_language date_format clock))
       |> Map.put("limit_overrides", overrides)
       |> Map.put(
         "usage_thresholds",
@@ -233,6 +234,13 @@ defmodule QPBX.Web.Platform.TenantLive do
                 type="select"
                 label={gettext("Plan")}
                 options={Enum.map(@plans, &{&1.name, &1.id})}
+              />
+              <.input
+                field={@form[:reseller_id]}
+                type="select"
+                label={gettext("Reseller")}
+                prompt={gettext("None: the platform's own")}
+                options={@resellers}
               />
               <.input field={@form[:timezone]} label={gettext("Time zone")} dir="ltr" />
               <.input

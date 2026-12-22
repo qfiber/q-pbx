@@ -9,6 +9,9 @@ wait under Unreleased until the next release takes them.
 
 ### Added
 
+- Resellers: platform admins can create resellers (Customers > Resellers, or `/v1/resellers`),
+  choose the plans each may use and its limits, and put organizations under them. Reseller
+  admins and their own pages come next.
 - HubSpot: a company whose plan includes CRM links pastes a HubSpot service key under
   Integrations > HubSpot (or `/v1/crm/hubspot`), and every outside call is logged in HubSpot on
   the caller's contact, with a link to the call's page in the portal. Unknown numbers are logged

@@ -168,15 +168,19 @@ Until then a reseller and its companies live in one cell.
 
 | # | Task |
 | --- | --- |
-| R-1 | Resellers, reseller admins, `tenants.reseller_id`, the reseller scope and its RLS policy; platform pages to create one and invite its admin |
+| R-1 | Resellers, `tenants.reseller_id`, the plans and limits; platform pages and `/v1/resellers` (done 2026-12-22) |
 | R-1b | Suspending a company and a reseller (sign-in, API keys, calls refused but emergency ones) |
-| R-2 | Reseller sign-in and pages: companies (create within limits and plans, change, suspend, delete), admins, audit log |
+| R-2 | Reseller admins (invited by the platform) with the reseller scope and its RLS policy; their sign-in and pages: companies (create within limits and plans, change, suspend, delete), admins, audit log |
 | R-3 | Inside a company as its reseller: the company pages under the reseller's session, audit naming the reseller |
 | R-4 | Number pool: numbers given to a reseller and on to its companies |
 | R-5 | Brand: platform, reseller and company fields, the sign-in pages by address, the portal shell, emails, the `branding` plan feature |
 | R-6 | Default reseller address; custom domains for resellers and companies (DNS check, certificate, nginx, Kamailio domain and TLS); admin pages by address for resellers |
 | R-7 | Reseller API keys and `X-Tenant`; alerts to reseller admins |
 | R-8 | Lab done-when (two resellers, the five conditions) |
+
+R-1 left the reseller admins, the reseller scope and its row-level security to R-2, where they
+are first used: an invitation is no use before its admin can sign in. `ResellerChanged` comes
+with its first listener.
 
 ## Decisions (2026-12-22)
 

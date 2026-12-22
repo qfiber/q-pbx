@@ -245,6 +245,10 @@ defmodule QPBX.Web.Api.ParityTest do
       "delete_emergency" => "DELETE /v1/emergency-routes/:id"
     },
     "platform/plans_live" => %{"save" => ["POST /v1/plans", "PATCH /v1/plans/:id"]},
+    "platform/resellers_live" => %{
+      "save" => ["POST /v1/resellers", "PATCH /v1/resellers/:id"],
+      "delete" => "DELETE /v1/resellers/:id"
+    },
     "platform/protection_live" => %{
       "save" => "PATCH /v1/protection",
       "save_fax" => "PATCH /v1/fax-mail",

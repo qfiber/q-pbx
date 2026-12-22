@@ -47,7 +47,7 @@ defmodule QPBX.Web.Api.TenantController do
     do:
       op(
         "Organizations",
-        "Change a tenant (name, plan, time zone, language, voice language, limit overrides)",
+        "Change a tenant (name, plan, reseller_id: its reseller or null for the platform's own, time zone, language, voice language, limit overrides)",
         "write",
         :platform,
         body: Schemas.input(Tenant, "TenantChange"),
