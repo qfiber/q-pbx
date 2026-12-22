@@ -72,3 +72,6 @@ config :qpbx, QPBX.Core.BreachedPasswords, enabled: false
 
 # The Kamailio reloader and ban carrier react to events and timers; tests call them directly.
 config :qpbx, :edge_workers, false
+
+# Modules load on first use here (a release loads all at boot), which takes seconds on a busy machine.
+config :qpbx, QPBX.Integrations, timeout: 30_000, connect_timeout: 30_000

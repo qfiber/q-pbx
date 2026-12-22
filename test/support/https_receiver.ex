@@ -56,7 +56,12 @@ defmodule QPBX.HttpsReceiver do
     )
 
     old = Application.get_env(:qpbx, QPBX.Integrations)
-    Application.put_env(:qpbx, QPBX.Integrations, allow_cidrs: ["127.0.0.1"], ca_file: ca)
+
+    Application.put_env(
+      :qpbx,
+      QPBX.Integrations,
+      Keyword.merge(old || [], allow_cidrs: ["127.0.0.1"], ca_file: ca)
+    )
 
     on_exit(fn ->
       Application.put_env(:qpbx, QPBX.Integrations, old || [])
