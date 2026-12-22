@@ -1065,7 +1065,8 @@ defmodule QPBX.Telephony.ESLTest do
         "Caller-Destination-Number" => "0501234567"
       }
 
-      for {uuid, typed} <- [{"pin-1", "4831"}, {"pin-2", "1111"}] do
+      # One call to its end, then the other: their commands would mix.
+      type_pin = fn uuid, typed ->
         park(fs, uuid, device)
         assert %{app: "answer"} = recv_sendmsg(fs, uuid)
         assert %{app: "sleep"} = recv_sendmsg(fs, uuid)
@@ -1080,11 +1081,13 @@ defmodule QPBX.Telephony.ESLTest do
         })
       end
 
+      type_pin.("pin-1", "4831")
       assert %{app: "set"} = recv_sendmsg(fs, "pin-1")
       assert %{app: "bridge", arg: dial} = recv_sendmsg(fs, "pin-1")
       assert dial =~ "+972501234567"
 
       # Refused as the rule would: told, then hung up.
+      type_pin.("pin-2", "1111")
       assert %{app: "set", arg: "sip_ignore_remote_cause=true"} = recv_sendmsg(fs, "pin-2")
 
       logs = Repo.all(from l in QPBX.Core.AuditLog, where: l.tenant_id == ^t.id)
@@ -1094,7 +1097,12 @@ defmodule QPBX.Telephony.ESLTest do
 
       assert rule_id == rule.id
       assert Enum.any?(logs, &(&1.action == "call.blocked"))
-      refute Enum.any?(logs, &(inspect(&1.changes) =~ "4831"))
+      # The PIN's name only; as a whole value, since a random id may hold the same digits.
+      assert %{changes: %{"pins" => [%{"name" => "Dana"} = pin]}} =
+               Enum.find(logs, &(&1.action == "dial_rule.create"))
+
+      assert Map.keys(pin) == ["name"]
+      refute Enum.any?(logs, &(inspect(&1.changes) =~ ~s("4831")))
     end
 
     test "call admission: a barred class is hung up; an allowed call is cut off when its minutes run out",

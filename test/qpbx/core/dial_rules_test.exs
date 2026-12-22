@@ -120,7 +120,7 @@ defmodule QPBX.Core.DialRulesTest do
         do: assert(%{^field => [_ | _]} = errors_on(elem(rule(c.s, attrs), 1)))
 
     json = Jason.encode!(QPBX.Web.Api.Schemas.render(r2))
-    refute json =~ "argon2" or json =~ "4831"
+    refute json =~ "argon2" or json =~ ~s("4831")
     assert json =~ "Noa"
     log = Repo.all(from l in QPBX.Core.AuditLog, where: l.tenant_id == ^c.t.id)
     refute inspect(Enum.map(log, & &1.changes)) =~ "argon2"

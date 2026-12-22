@@ -67,7 +67,7 @@ defmodule QPBX.Web.DialRulesLiveTest do
     assert html =~ "Rule added" and html =~ "while Office is open" and
              html =~ "asks for a PIN (2 people)"
 
-    refute html =~ "7290"
+    refute html =~ ~r/\b7290\b/
 
     assert [%{time_condition_id: id, pins: [%{name: "Dana"}, %{name: "Lior Cohen"}]}] =
              Core.list_dial_rules(s)

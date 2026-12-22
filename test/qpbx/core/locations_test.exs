@@ -95,9 +95,10 @@ defmodule QPBX.Core.LocationsTest do
     Core.device_registered(s.tenant_id, "101-desk", "sip:192.0.2.9:5060")
     assert {%{name: "Home"}, :device} = Core.device_location(reload(phone))
     Core.device_registered(s.tenant_id, "101-desk", "sip:192.0.2.9:5061")
-    # The same place again (a new port): nothing new.
-    assert_receive {:event, %LocationChanged{change: "device"}}
-    refute_receive {:event, %LocationChanged{change: "device"}}, 50
+    # The same place again (a new port): nothing new. This phone's: other tests' come here too.
+    id = phone.id
+    assert_receive {:event, %LocationChanged{change: "device", device_id: ^id}}
+    refute_receive {:event, %LocationChanged{change: "device", device_id: ^id}}, 50
 
     # Another company's location cannot be set.
     other = Core.scope_for(user_fixture(tenant_fixture()))
