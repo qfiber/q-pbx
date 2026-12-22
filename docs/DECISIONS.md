@@ -2,6 +2,36 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-22: Resellers: the platform's plans, suspension down the tree, custom domains on top
+
+What: the reseller tier's design (`docs/RESELLERS.md`) is approved: one reseller level between the
+platform and companies, using only plans the platform ticks for it; suspending a reseller suspends
+its companies, whose emergency calls still go through; reseller admins may open their companies'
+portals as admin, audited; SIP stays on the company's default domain, and resellers and companies
+may add custom domains as a hosting panel does (default address always works, a custom one in use
+once its DNS points at the platform; Kamailio still challenges with the default domain as realm).
+A company's own brand is a plan feature (`branding`).
+Why: the platform keeps control of what is sold (plans, carriers, servers) while a reseller runs
+its customers under its own name; HA1 hashes depend on the SIP realm, so the default domain stays
+the realm and custom names are aliases.
+Rejected: resellers' own plans (a second limit system to keep in step); companies working on
+through their reseller's suspension (the platform could not stop an unpaid reseller); a reseller
+SIP domain replacing the company's (every phone's password hash would change).
+
+## 2026-12-22: HubSpot first, with a service key; recordings by portal link
+
+What: the first CRM adapter is HubSpot. A company connects with a HubSpot service key (Settings >
+Integrations > Service Keys) it pastes into Q-PBX, stored encrypted. Each outside call is logged
+on the caller's contact; a number HubSpot does not know is logged without a contact. The note
+links to the call's page in the portal, not to the audio.
+Why: HubSpot stopped new private app tokens in October 2026 and names service keys as their
+replacement; an OAuth app would need a listed HubSpot app and a platform secret. HubSpot plays a
+recording only from a public HTTPS address, and a lasting public link to call audio is a leak
+waiting; the portal link asks the reader to sign in. Creating contacts for unknown numbers would
+fill a company's CRM with spam callers.
+Rejected: Zoho or Odoo first; OAuth now (later, with click-to-call from HubSpot, which needs a
+HubSpot calling app anyway); a long-lived signed audio URL; creating contacts.
+
 ## 2026-12-19: The beta is v0.2.0-beta.N
 
 What: Q-PBX leaves pre-alpha as a beta; its releases are tagged `v0.2.0-beta.1`, `beta.2` and so

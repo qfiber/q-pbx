@@ -460,7 +460,7 @@ The portal and the public API call the same internal modules, so anything a pers
 **CRM integrations (after 1.0)**
 
 - A common adapter behaviour: contact lookup by number (screen pop and caller name), log a call with recording link, click-to-call from the CRM.
-- First adapter is still to be chosen (HubSpot, Zoho or Odoo); the others follow the same behaviour.
+- First adapter: HubSpot (2026-12-22); the others follow the same behaviour.
 - Credentials stored encrypted per tenant.
 
 ## Notifications and alerts
@@ -737,7 +737,7 @@ Version 1.0 is phases 1 to 4 and ends with one real tenant migrated from FreePBX
    - A second server in another location and a witness, Patroni, DNS SRV for phones, both addresses at the carriers, S3 file storage, Prometheus (see "High availability").
    - *Done when:* stopping the active site restores service on the other site within 60 seconds, with no change on any phone set up for two sites or any trunk.
 10. **Reseller tier**
-   - A reseller level between the platform and tenants: the platform admin creates resellers, a reseller manages its own tenants and their users, and the platform admin keeps access to everything. Design to be written and approved before this phase starts.
+   - A reseller level between the platform and tenants: the platform admin creates resellers, a reseller manages its own tenants and their users, and the platform admin keeps access to everything. Design approved 2026-12-22: `docs/RESELLERS.md`.
    - White-label branding (added 2026-12-03): the platform, a reseller or a tenant sets its own logo, colours, portal name and email sender; tenants see their reseller's brand (or the platform's).
    - *Done when:* to be defined with the design.
 11. **Billing and invoicing** (after 1.0; spec to be written and approved first)
@@ -782,7 +782,7 @@ The order after 1.0 can change with what paying tenants ask for first. Direct AP
 - [x] Should outside contributors sign a contributor agreement, so qFiber can also offer Q-PBX under commercial terms next to the AGPL? **Yes (2026-11-27):** AGPL-3.0 plus a CLA (`CLA.md`), so qFiber can dual-license.
 - [x] Voicemail and call transcription: phase 12 (AI integrations). Should it run on a local model or an external service? **Outside services only (2026-12-18):** chosen per tenant with its own key (#94).
 - [ ] Do tenants need their own branding (logo and colours on the portal)?
-- [ ] Which CRM adapter comes first in phase 8: HubSpot, Zoho or Odoo?
+- [x] Which CRM adapter comes first in phase 8: HubSpot, Zoho or Odoo? **HubSpot (2026-12-22).**
 
 **Not scheduled yet**
 

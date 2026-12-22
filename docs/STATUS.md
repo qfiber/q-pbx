@@ -1,7 +1,7 @@
 # Status
 
 **Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03; checked after two weeks (2026-12-17): healthy, the condition not met yet (critical alerts in that time, all since resolved, and few real calls). The Meow wake-up condition met (2026-12-19). Phases 1 to 3 done. Released as a beta from v0.2.0-beta.1 (2026-12-19): 1.0's features are in; left for 1.0 are two weeks in production without a critical alert, #16 (a registration carrier) and #13 (fax through an HT802).
-**Last updated:** 2026-12-19
+**Last updated:** 2026-12-22
 
 ## Phase 1 goal
 
@@ -2353,6 +2353,12 @@ Open work is tracked on GitHub: issues, milestones and the project board
   (#74 to #86, #15, #67): the FreePBX import's gaps (queues, conferences, paging, day/night,
   phones from Endpoint Manager, FreePBX 15 and 16), a FusionPBX import, and provisioning for
   Yealink, Fanvil, Poly, Cisco multiplatform and Snom phones, on test servers in the lab (#74).
+
+- For businesses and resellers (planned 2026-12-22): the HubSpot adapter first (spec phase 8's
+  first CRM adapter; DECISIONS 2026-12-22): slice 1 logs each outside call on the caller's HubSpot
+  contact, slice 2 names callers from HubSpot; click-to-call from HubSpot later. Then the reseller
+  tier with white-label branding and custom domains, its design approved (`docs/RESELLERS.md`,
+  tasks R-1 to R-8).
 
 - Cells for 100,000 devices (`docs/CLUSTER.md`): milestones "Cells 1" to "Cells 4", issues #1 to
   #11; Cells 1 to 3 done (2026-12-07); Cells 4 open (#8 to #11, #31).

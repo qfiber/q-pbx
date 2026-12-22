@@ -1,0 +1,188 @@
+# Resellers and white-label branding
+
+**Approved 2026-12-22** (spec phase 10: "Design to be written and approved before this phase
+starts"). Nothing here is built yet; the decisions on the open questions are at the end.
+
+## What it is for
+
+A reseller is a company that sells Q-PBX to its own customers under its own name: an IT provider,
+an ISP, a telecoms partner. The platform admin creates the reseller and gives it limits; the
+reseller creates and runs its companies inside those limits, and its customers see the reseller's
+name, logo and colours, never Q-PBX's or the platform's. The platform admin keeps access to
+everything.
+
+## The three levels
+
+| Level | Who | Sees and changes |
+| --- | --- | --- |
+| Platform | Platform admins (today's `platform_admins`) | Everything, as today: servers, carriers and trunks, firewall, numbering, destination classes, plans, every reseller and every company |
+| Reseller | Reseller admins (new) | Its own companies and their users, the plans and numbers the platform gave it, its brand, its companies' calls, usage and audit log |
+| Company | Company admins and users (today's tenants) | Their own company, as today |
+
+One reseller level only: a reseller cannot create resellers. A company belongs to one reseller or
+to none (the platform's own, as every company is today). Existing companies stay with the
+platform; nothing changes for them.
+
+## Data
+
+- `resellers`: name, slug, status (active, suspended), limits (companies, extensions in total,
+  numbers in total, concurrent calls in total; empty is none), the plans it may give its companies,
+  its brand (below), timestamps. Platform table, no `tenant_id`.
+- `reseller_admins`: an account as `platform_admins` (the same `Credentials` fields: password,
+  two-factor required, passkeys, recovery codes, sessions, sign-in limits), plus `reseller_id`.
+- `tenants.reseller_id` (nullable): the company's reseller.
+- `dids.reseller_id` (nullable): a number the platform gave a reseller, free for it to give to its
+  companies. The platform keeps importing numbers and handing them out, as today.
+- Plans stay the platform's; resellers make none. The platform ticks which plans a reseller may
+  use; the reseller picks one of those for each company and may lower (never raise) a company's
+  limits with the existing overrides.
+- `tenants.suspended_at` (new; there is no suspension of a company today): a suspended company's
+  users and API keys cannot sign in, its phones' calls are refused except emergency calls, and
+  calls to its numbers get the platform's "not in service" answer. Its data stays. The platform
+  suspends a company or a whole reseller (every company of it with it); a reseller suspends its
+  own companies.
+
+## Who may do what
+
+The reseller scope is a third `Scope` kind: `%Scope{kind: :reseller, reseller_id: id}`.
+
+- Reseller functions in Core take it and filter by `reseller_id` explicitly, as tenant functions
+  filter by `tenant_id`. Row-level security gets the same safety net: `Scope.run/2` sets
+  `app.reseller_id`, and a policy on `tenants`, `dids` and `resellers` hides other resellers' rows.
+- When a reseller admin works inside one of its companies, the request runs with that company's
+  tenant scope (the existing functions, RLS and audit), after one ownership check
+  (`Core.Owned`-style: the tenant's `reseller_id` is the admin's). The audit entry names the
+  reseller admin as the actor, so the company's audit log shows "Acme Telecom (your provider)".
+- Every create, change and delete checks the reseller's limits in the same transaction (as
+  `Core.Changes` does for a company's plan limits).
+- The platform's own functions are unchanged and still see every row.
+
+What a reseller can do:
+
+- Companies: create (its slug under the platform's base domain, as today), change name, plan,
+  limit overrides within the plan, time zone and language; suspend and resume; delete (the
+  existing deletion, D-7). Moving a company to another reseller, or to the platform, is the platform's only.
+- Inside a company: everything the company admin can, through the same pages (users and their
+  setup links, extensions, devices, routing, numbers from its pool). It cannot clear a company
+  user's two-factor or read their secrets, as a company admin cannot.
+- Its own numbers: give a pooled number to one of its companies, take it back.
+- Its own admins: invite, remove; each signs in with two-factor.
+- Read: its companies' live calls, call records, usage and its own audit log; a usage CSV per
+  company per month (the base for billing it does itself until phase 11).
+- Its brand and its portal address.
+
+What stays the platform's: servers and their health, carriers and trunks, outbound routes,
+numbering and destination classes, the firewall and bans, fraud rules, backups, updates, platform
+settings, plans themselves, importing numbers, FreePBX and FusionPBX imports (the platform runs
+them into a reseller's company), emergency settings.
+
+## Portal and API
+
+- Reseller pages live under `/reseller` on the reseller's own portal address (below), with their
+  own `live_session` and `on_mount` (`:reseller_admin`): dashboard (companies, calls now,
+  usage against its limits, alerts), Companies (list, new, one company's page with "Open portal
+  as admin"), Numbers, Plans (read-only: the ones it may use), Admins, Brand, Audit log.
+- "Open portal as admin" opens the company's admin pages inside the reseller's session with a bar
+  across the top naming the company and a way back; nothing in the company's own sessions changes.
+- Platform pages gain Resellers (list, new, one reseller: limits, plans, numbers, admins, its
+  companies) and a reseller column and filter on Companies.
+- `/v1`: reseller API keys (`tenant_id` nil, `reseller_id` set) for `/v1/tenants`,
+  `/v1/dids` (its pool) and, with the `X-Tenant` header naming one of its companies, every company
+  endpoint. Scopes as today. Platform keys keep working unchanged.
+
+## Brand
+
+One set of fields, kept on the platform settings, each reseller and each company:
+
+- Product name (the portal's title, emails, the browser tab), logo for light and dark themes
+  (PNG or WebP, at most 512 KB, stored through `QPBX.Storage`; no SVG: it can carry script),
+  favicon, accent colour (checked for contrast against both themes, as WCAG AA asks), support email
+  and support link (shown in the portal's help menu and emails' footer).
+- Email sender: name and address. The address needs the brand's own mail server (the company mail
+  server feature, #17, reused: a reseller sets one for all its companies), or it goes out from the
+  platform's server with only the name changed, so mail is not refused by SPF or DMARC.
+
+What a visitor sees is the first set that has a value, field by field: the company's, then its
+reseller's, then the platform's. Companies get their own brand only when their plan has the
+`branding` feature (new plan feature); otherwise they see their reseller's.
+
+Where the brand shows: the sign-in, two-factor and setup pages (chosen by the address the visitor
+came to, before anyone signs in), the portal shell, every email (`Notify.EmailTemplates` gets the
+brand's name, logo link, colour and footer), the API explorer's title. Not in voice prompts or
+phone screens (phones show the company's name already). "Q-PBX" stays only in the AGPL notice and
+source link the licence requires, in the portal's About page.
+
+## Addresses
+
+As a hosting panel does it: every reseller and company has a default address under the platform's
+base domain that always works, and may add custom domains of its own.
+
+- Defaults: a company's `<slug>.<base domain>` (portal and SIP, as today) and a reseller's
+  `<reseller slug>.<base domain>` for its pages. These never change.
+- Custom domains: a reseller (for itself or any of its companies) or a company admin adds a domain
+  it owns (`portal.acme-telecom.com`, `pbx.dental-clinic.com`). The page shows the DNS record to
+  create (a CNAME to the default address, or an A/AAAA record to the service addresses for a
+  domain's apex), and checks it: the domain is in use only once it resolves to the platform. Then
+  the certificate role gets its certificate by HTTP-01 (the per-hostname mode, P1-10, does this
+  for company addresses today) and nginx serves it; Kamailio's TLS gets it too when it is used for
+  SIP. A domain is one tenant's or one reseller's only, never another's default name, and never a
+  name under the platform's base domain.
+- On a company's custom domain the portal, provisioning and SIP all work. Phones may register to
+  it: Kamailio maps it to the company as it maps the default, and still challenges with the
+  default domain as the realm, so stored password hashes (HA1, built on the default) keep working.
+- The sign-in finds a reseller or company by the address the visitor came to, for its brand.
+- The admin-pages address rule (admin pages by address) gains a reseller row: reseller pages open
+  only on that reseller's addresses and the platform's.
+
+## Alerts and notifications
+
+- Alerts about a company (its usage, its trunks down, its phones banned) go to the company as today
+  and also to its reseller's admins when they subscribe (a new recipient level in Notify).
+- Platform alerts (servers, backups, updates) stay with the platform.
+
+## Events
+
+New: `ResellerChanged` (created, changed, suspended, deleted) and `TenantsChanged` gains
+`reseller_id`. Webhooks: none new for companies; a reseller's own webhooks (its companies created,
+suspended, over their limits) come later if asked for.
+
+## Cells
+
+A reseller is a platform row and exists in every cell (with "One portal and API across cells", #9).
+Until then a reseller and its companies live in one cell.
+
+## Done when
+
+1. The platform admin creates a reseller with limits and two plans, gives it numbers and invites
+   its admin, who signs in with two-factor on the reseller's own address, with its brand.
+2. The reseller creates a company, its admin gets a branded setup link email, a phone registers,
+   and a call reaches a number from the reseller's pool.
+3. The reseller cannot see or change another reseller's companies, the platform's own, or any
+   platform page, through the portal or the API (lab check with two resellers, and RLS tests).
+4. A limit reached (companies, extensions) is refused with its reason; a suspended reseller's admins
+   and its companies' users cannot sign in, its phones' calls are refused, and an emergency call
+   from one still goes through.
+5. Every reseller action shows in its audit log and in the company's, naming the reseller admin.
+
+## Tasks (after approval)
+
+| # | Task |
+| --- | --- |
+| R-1 | Resellers, reseller admins, `tenants.reseller_id`, the reseller scope and its RLS policy; platform pages to create one and invite its admin |
+| R-1b | Suspending a company and a reseller (sign-in, API keys, calls refused but emergency ones) |
+| R-2 | Reseller sign-in and pages: companies (create within limits and plans, change, suspend, delete), admins, audit log |
+| R-3 | Inside a company as its reseller: the company pages under the reseller's session, audit naming the reseller |
+| R-4 | Number pool: numbers given to a reseller and on to its companies |
+| R-5 | Brand: platform, reseller and company fields, the sign-in pages by address, the portal shell, emails, the `branding` plan feature |
+| R-6 | Default reseller address; custom domains for resellers and companies (DNS check, certificate, nginx, Kamailio domain and TLS); admin pages by address for resellers |
+| R-7 | Reseller API keys and `X-Tenant`; alerts to reseller admins |
+| R-8 | Lab done-when (two resellers, the five conditions) |
+
+## Decisions (2026-12-22)
+
+1. Plans: only the platform's, ticked per reseller.
+2. Suspension: suspending a reseller suspends its companies too; emergency calls still work.
+3. A reseller admin may open its companies' portals as admin (audited).
+4. The platform's SIP domain is fine for resellers' phones; custom domains, as a hosting panel
+   offers them, come on top (Addresses).
+5. A company's own brand needs the `branding` plan feature.
