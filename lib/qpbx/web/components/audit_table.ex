@@ -98,6 +98,9 @@ defmodule QPBX.Web.AuditTable do
   defp actor(%{actor_id: id, actor_type: "platform_admin"} = a, emails),
     do: emails[id] || a.actor_label || gettext("A removed platform admin")
 
+  defp actor(%{actor_id: id, actor_type: "reseller_admin"} = a, emails),
+    do: emails[id] || a.actor_label || gettext("A removed reseller admin")
+
   defp actor(%{actor_id: id} = a, emails),
     do: emails[id] || a.actor_label || gettext("A removed user")
 

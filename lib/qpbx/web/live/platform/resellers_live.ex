@@ -35,6 +35,8 @@ defmodule QPBX.Web.Platform.ResellersLive do
     assign(socket,
       reseller: r,
       tenants: if(r.id, do: Core.reseller_tenants(r), else: []),
+      admins: if(r.id, do: Core.list_reseller_admins(r), else: []),
+      admin_form: to_form(Core.change_reseller_admin(), as: :admin),
       form: to_form(Core.change_reseller(r))
     )
   end
@@ -70,6 +72,37 @@ defmodule QPBX.Web.Platform.ResellersLive do
     %{reseller: r, current_account: actor} = socket.assigns
     {:ok, r} = apply(Core, String.to_existing_atom(action), [r, actor])
     {:noreply, socket |> editing(r) |> load_rows()}
+  end
+
+  def handle_event("invite_admin", %{"admin" => p}, socket) do
+    %{reseller: r, current_account: actor} = socket.assigns
+
+    case Core.create_reseller_admin(r, p, actor) do
+      {:ok, admin} ->
+        {:ok, token} = Core.issue_setup_link(admin, actor)
+        QPBX.Web.send_setup_link(admin, token)
+
+        {:noreply,
+         socket
+         |> put_flash(
+           :info,
+           gettext("%{email} invited: a setup link is on its way.", email: admin.email)
+         )
+         |> editing(r)}
+
+      {:error, cs} ->
+        {:noreply,
+         assign(socket, admin_form: to_form(Map.put(cs, :action, :validate), as: :admin))}
+    end
+  end
+
+  def handle_event("remove_admin", %{"id" => id}, socket) do
+    %{reseller: r, current_account: actor} = socket.assigns
+
+    with %{reseller_id: rid} = admin when rid == r.id <- Core.get_reseller_admin(id),
+         do: {:ok, _} = Core.delete_reseller_admin(admin, actor)
+
+    {:noreply, editing(socket, r)}
   end
 
   def handle_event("delete", _, socket) do
@@ -262,6 +295,43 @@ defmodule QPBX.Web.Platform.ResellersLive do
           </.button>
         </.form_actions>
       </.form>
+
+      <.section
+        :if={@reseller.id}
+        title={gettext("Its admins")}
+        icon="hero-user-group"
+        hint={gettext("They sign in at /reseller with two-factor authentication.")}
+      >
+        <.table id="reseller-admins" rows={@admins}>
+          <:col :let={a} label={gettext("Name")}>{a.name}</:col>
+          <:col :let={a} label={gettext("Email")}><span dir="ltr">{a.email}</span></:col>
+          <:action :let={a}>
+            <.button
+              type="button"
+              phx-click="remove_admin"
+              phx-value-id={a.id}
+              id={"remove-admin-#{a.id}"}
+              class="btn btn-ghost btn-sm text-error"
+              data-confirm={gettext("Remove this admin?")}
+            >
+              {gettext("Remove")}
+            </.button>
+          </:action>
+        </.table>
+        <.form for={@admin_form} id="admin-form" phx-submit="invite_admin">
+          <div class="grid sm:grid-cols-[1fr_1fr_auto] gap-x-4 items-end">
+            <.input field={@admin_form[:name]} label={gettext("Name")} required />
+            <.input
+              field={@admin_form[:email]}
+              type="email"
+              label={gettext("Email")}
+              dir="ltr"
+              required
+            />
+            <.button variant="primary" class="mb-2">{gettext("Invite")}</.button>
+          </div>
+        </.form>
+      </.section>
 
       <.section :if={@reseller.id} title={gettext("Its organizations")} icon="hero-building-office-2">
         <.table

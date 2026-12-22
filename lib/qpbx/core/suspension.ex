@@ -7,7 +7,7 @@ defmodule QPBX.Core.Suspension do
   registrations stay. Audited; call control learns it through `TenantsChanged`.
   """
   import Ecto.Query
-  alias QPBX.Core.{Audit, Reseller, Sessions, Tenant, User}
+  alias QPBX.Core.{Audit, Reseller, ResellerAdmin, Sessions, Tenant, User}
   alias QPBX.Repo
 
   @doc "Whether a company is suspended, by itself or with its reseller."
@@ -38,7 +38,7 @@ defmodule QPBX.Core.Suspension do
       |> Audit.commit(:record)
 
     with {:ok, _} <- result do
-      if at, do: Sessions.end_all(from(u in User, where: u.tenant_id in ^tids, select: u.id))
+      if at, do: end_sessions(rec, tids)
       now = DateTime.utc_now()
 
       for tid <- tids,
@@ -46,6 +46,15 @@ defmodule QPBX.Core.Suspension do
     end
 
     result
+  end
+
+  defp end_sessions(rec, tids) do
+    Sessions.end_all(:user, from(u in User, where: u.tenant_id in ^tids, select: u.id))
+
+    with %Reseller{id: rid} <- rec do
+      admins = from(a in ResellerAdmin, where: a.reseller_id == ^rid, select: a.id)
+      Sessions.end_all(:reseller_admin, admins)
+    end
   end
 
   defp tenant_ids(%Reseller{id: id}),

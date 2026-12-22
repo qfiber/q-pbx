@@ -1,13 +1,14 @@
 defmodule QPBX.Core.Audit do
   @moduledoc "Writes audit entries inside the same transaction as the change."
   alias Ecto.Multi
-  alias QPBX.Core.{ApiKey, AuditLog, PlatformAdmin, User}
+  alias QPBX.Core.{ApiKey, AuditLog, PlatformAdmin, ResellerAdmin, User}
 
   # Never written to the audit log, even as changed values.
   @secret_fields ~w(hashed_password password totp_secret ha1 push_token token_hash smtp_password
                     captcha_secret recovery_codes pin pin_hash moderator_pin moderator_pin_hash)a
 
-  @type actor :: %PlatformAdmin{} | %User{} | %ApiKey{} | {:system, String.t()}
+  @type actor ::
+          %PlatformAdmin{} | %ResellerAdmin{} | %User{} | %ApiKey{} | {:system, String.t()}
 
   @doc """
   Appends an audit insert to `multi`. `target_step` names the multi step whose result is the
@@ -84,6 +85,7 @@ defmodule QPBX.Core.Audit do
   defp label(text), do: String.slice(text, 0, 200)
 
   defp actor_ref(%PlatformAdmin{id: id}), do: {"platform_admin", id}
+  defp actor_ref(%ResellerAdmin{id: id}), do: {"reseller_admin", id}
   defp actor_ref(%User{id: id}), do: {"user", id}
   defp actor_ref(%ApiKey{id: id}), do: {"api_key", id}
   defp actor_ref({:system, name}), do: {"system:" <> name, nil}

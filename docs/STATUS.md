@@ -2380,6 +2380,15 @@ Kamailio gets its real config.
   admission, which the call suite exercises; a real call to a suspended company is for the R-2 lab
   check.
 
+- Resellers, R-2a (2026-12-22): reseller admins (`reseller_admins`, accounts as platform admins:
+  password, two-factor, passkeys, recovery codes, setup links), invited on the platform's reseller
+  page or `POST /v1/resellers/:id/admins` (emailed a setup link), removed there. They sign in at
+  `/reseller/login` and see `/reseller` (their organizations against the limit) and My account;
+  platform and company pages and logins refuse them. A suspended reseller's admins are signed
+  out and refused. Scope kind `:reseller`: its transactions hide every tenant table's rows (a
+  tenant id no row has) until the company pages run in each company's scope. Tests:
+  `reseller_admins_test.exs`.
+
 ## Next
 
 Open work is tracked on GitHub: issues, milestones and the project board
@@ -2395,7 +2404,7 @@ Open work is tracked on GitHub: issues, milestones and the project board
   verification with a real HubSpot account** (none yet: HubSpot asks for identity verification);
   slice 2 names callers from HubSpot; click-to-call from HubSpot later. Then the reseller
   tier with white-label branding and custom domains, its design approved (`docs/RESELLERS.md`,
-  tasks R-1 to R-8): R-1 and R-1b done 2026-12-22; next R-2 (reseller admins).
+  tasks R-1 to R-8): R-1, R-1b and R-2a done 2026-12-22; next the reseller onboarding wizard (brand, addresses, email).
 
 - Cells for 100,000 devices (`docs/CLUSTER.md`): milestones "Cells 1" to "Cells 4", issues #1 to
   #11; Cells 1 to 3 done (2026-12-07); Cells 4 open (#8 to #11, #31).

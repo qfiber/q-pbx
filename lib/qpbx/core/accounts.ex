@@ -3,6 +3,7 @@ defmodule QPBX.Core.Accounts do
   import Ecto.Query
   alias Ecto.Multi
   alias QPBX.Core.{Audit, Credentials, LoginGuard, PlatformAdmin, RecoveryCodes, Tenant, User}
+  alias QPBX.Core.{Reseller, ResellerAdmin, Sessions}
   alias QPBX.Core.UserRole
   alias QPBX.Repo
 
@@ -23,6 +24,33 @@ defmodule QPBX.Core.Accounts do
     )
     |> Audit.commit(:account)
   end
+
+  @doc "A reseller's admin (audited `reseller_admin.create`); the caller sends the setup link."
+  def create_reseller_admin(%Reseller{id: rid}, attrs, actor) do
+    cs = ResellerAdmin.changeset(%ResellerAdmin{reseller_id: rid, locale: "en"}, attrs)
+
+    Multi.new()
+    |> Multi.insert(:account, cs)
+    |> Audit.add(actor, "reseller_admin.create", :account, Map.put(cs.changes, :reseller_id, rid))
+    |> Audit.commit(:account)
+  end
+
+  @doc "Removes a reseller's admin (audited); its sessions end with it."
+  def delete_reseller_admin(%ResellerAdmin{} = admin, actor) do
+    {:ok, _} = Sessions.revoke_all(admin, {:system, "account-removed"})
+
+    Multi.new()
+    |> Multi.delete(:account, admin)
+    |> Audit.add(actor, "reseller_admin.delete", :account, %{email: admin.email})
+    |> Audit.commit(:account)
+  end
+
+  def list_reseller_admins(%Reseller{id: rid}),
+    do: Repo.all(from a in ResellerAdmin, where: a.reseller_id == ^rid, order_by: a.email)
+
+  def change_reseller_admin(attrs \\ %{}), do: ResellerAdmin.changeset(%ResellerAdmin{}, attrs)
+
+  def get_reseller_admin(id), do: ResellerAdmin |> Repo.get(id) |> Repo.preload(:reseller)
 
   def create_user(%Tenant{} = tenant, attrs, role, actor) do
     user_cs = User.changeset(%User{tenant_id: tenant.id}, attrs)
@@ -52,7 +80,9 @@ defmodule QPBX.Core.Accounts do
     admins =
       if tenant_id,
         do: [],
-        else: Repo.all(from a in PlatformAdmin, where: a.id in ^ids, select: {a.id, a.email})
+        else:
+          Repo.all(from a in PlatformAdmin, where: a.id in ^ids, select: {a.id, a.email}) ++
+            Repo.all(from a in ResellerAdmin, where: a.id in ^ids, select: {a.id, a.email})
 
     Map.new(Repo.all(users) ++ admins)
   end
@@ -101,11 +131,9 @@ defmodule QPBX.Core.Accounts do
       Repo.get_by(User, email: email) |> Repo.preload([:user_role, :tenant])
   end
 
-  @doc "The account of one kind (`:platform_admin` or `:user`) with this email, or nil."
-  def find_account_by_email(email, kind) when is_binary(email) do
-    schema = if kind == :platform_admin, do: PlatformAdmin, else: User
-    Repo.get_by(schema, email: String.trim(email))
-  end
+  @doc "The account of one kind (`:platform_admin`, `:reseller_admin` or `:user`) with this email, or nil."
+  def find_account_by_email(email, kind) when is_binary(email),
+    do: Repo.get_by(schema(kind), email: String.trim(email))
 
   def find_account_by_email(_email, _kind), do: nil
 
@@ -116,6 +144,14 @@ defmodule QPBX.Core.Accounts do
       )
 
   ## Login
+
+  @doc "`{:ok, admin}`, `{:error, :suspended}` (its reseller suspended) or `:error`."
+  def authenticate_reseller_admin(email, password) do
+    with {:ok, admin} <- authenticate(ResellerAdmin, email, password) do
+      admin = Repo.preload(admin, :reseller)
+      if admin.reseller.suspended_at, do: {:error, :suspended}, else: {:ok, admin}
+    end
+  end
 
   def authenticate_platform_admin(email, password),
     do: authenticate(PlatformAdmin, email, password)
@@ -182,7 +218,7 @@ defmodule QPBX.Core.Accounts do
 
   # Credentials changed: no session may outlive them.
   defp revoke_sessions_on_success({:ok, _} = ok, account) do
-    {:ok, _} = QPBX.Core.Sessions.revoke_all(account, {:system, "credentials-changed"})
+    {:ok, _} = Sessions.revoke_all(account, {:system, "credentials-changed"})
     ok
   end
 
@@ -192,9 +228,15 @@ defmodule QPBX.Core.Accounts do
     do: :crypto.hash(:sha256, hash || "") |> binary_part(0, 12) |> Base.url_encode64()
 
   defp kind(%PlatformAdmin{}), do: :platform_admin
+  defp kind(%ResellerAdmin{}), do: :reseller_admin
   defp kind(%User{}), do: :user
   defp load(:platform_admin, id), do: get_platform_admin(id)
+  defp load(:reseller_admin, id), do: get_reseller_admin(id)
   defp load(:user, id), do: get_user(id)
+
+  defp schema(:platform_admin), do: PlatformAdmin
+  defp schema(:reseller_admin), do: ResellerAdmin
+  defp schema(_), do: User
 
   ## TOTP
 

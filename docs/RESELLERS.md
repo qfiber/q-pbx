@@ -171,7 +171,8 @@ Until then a reseller and its companies live in one cell.
 | --- | --- |
 | R-1 | Resellers, `tenants.reseller_id`, the plans and limits; platform pages and `/v1/resellers` (done 2026-12-22) |
 | R-1b | Suspending a company and a reseller (sign-in, API keys, calls refused but emergency ones) (done 2026-12-22) |
-| R-2 | Reseller admins (invited by the platform) with the reseller scope and its RLS policy; their sign-in and pages: companies (create within limits and plans, change, suspend, delete), admins, audit log |
+| R-2a | Reseller admins invited by the platform (its reseller page, `/v1/resellers/:id/admins`), their sign-in at `/reseller/login` with two-factor, the reseller scope, a home page (done 2026-12-22) |
+| R-2 | Reseller pages: companies (create within limits and plans, change, suspend, delete), admins, audit log; the RLS policy for the reseller scope |
 | R-3 | Inside a company as its reseller: the company pages under the reseller's session, audit naming the reseller |
 | R-4 | Number pool: numbers given to a reseller and on to its companies |
 | R-5 | Brand: platform, reseller and company fields, the sign-in pages by address, the portal shell, emails, the `branding` plan feature |

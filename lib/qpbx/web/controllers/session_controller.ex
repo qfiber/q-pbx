@@ -18,7 +18,7 @@ defmodule QPBX.Web.SessionController do
           wrong_password(conn, email)
 
         {:error, :suspended} ->
-          render_login(conn, gettext("This organization is suspended. Ask your provider."))
+          render_login(conn, suspended(audience(conn)))
       end
     else
       fail(conn, nil, gettext("The automatic check did not pass. Please try again."))
@@ -27,7 +27,13 @@ defmodule QPBX.Web.SessionController do
 
   # Counted against an account of the kind this page signs in only.
   defp wrong_password(conn, email) do
-    kind = if audience(conn) == :platform, do: :platform_admin, else: :user
+    kind =
+      case audience(conn) do
+        :platform -> :platform_admin
+        :reseller -> :reseller_admin
+        :tenant -> :user
+      end
+
     account = Core.find_account_by_email(email, kind)
     Auth.login_failed(conn, account, :password)
     fail(conn, account, gettext("Wrong email or password."))
@@ -36,7 +42,13 @@ defmodule QPBX.Web.SessionController do
   defp authenticate(:platform, email, password),
     do: Core.authenticate_platform_admin(email, password)
 
+  defp authenticate(:reseller, email, password),
+    do: Core.authenticate_reseller_admin(email, password)
+
   defp authenticate(:tenant, email, password), do: Core.authenticate_user(email, password)
+
+  defp suspended(:reseller), do: gettext("This reseller is suspended. Ask the platform.")
+  defp suspended(_), do: gettext("This organization is suspended. Ask your provider.")
 
   defp fail(conn, account, message) do
     case LoginProtection.failed(conn, account) do
@@ -49,7 +61,13 @@ defmodule QPBX.Web.SessionController do
 
   defp render_login(conn, error) do
     platform? = audience(conn) == :platform
-    action = if platform?, do: ~p"/platform/login", else: ~p"/login"
+
+    action =
+      case audience(conn) do
+        :platform -> ~p"/platform/login"
+        :reseller -> ~p"/reseller/login"
+        :tenant -> ~p"/login"
+      end
 
     render(
       conn,
@@ -64,6 +82,7 @@ defmodule QPBX.Web.SessionController do
     )
   end
 
-  defp audience(conn),
-    do: if(conn.path_info == ["platform", "login"], do: :platform, else: :tenant)
+  defp audience(%{path_info: ["platform", "login"]}), do: :platform
+  defp audience(%{path_info: ["reseller", "login"]}), do: :reseller
+  defp audience(_conn), do: :tenant
 end

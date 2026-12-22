@@ -63,6 +63,7 @@ defmodule QPBX.Web.ConnCase do
   end
 
   defp login_path(%QPBX.Core.PlatformAdmin{}), do: ~p"/platform/login"
+  defp login_path(%QPBX.Core.ResellerAdmin{}), do: ~p"/reseller/login"
   defp login_path(_account), do: ~p"/login"
 
   setup tags do

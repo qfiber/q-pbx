@@ -7,6 +7,7 @@ defmodule QPBX.Core.Passkey do
   schema "passkeys" do
     field :user_id, :binary_id
     field :platform_admin_id, :binary_id
+    field :reseller_admin_id, :binary_id
     field :tenant_id, :binary_id
     field :credential_id, :binary
     field :public_key, :binary

@@ -249,7 +249,9 @@ defmodule QPBX.Web.Api.ParityTest do
       "save" => ["POST /v1/resellers", "PATCH /v1/resellers/:id"],
       "delete" => "DELETE /v1/resellers/:id",
       "suspend" => "POST /v1/resellers/:id/suspend",
-      "resume" => "POST /v1/resellers/:id/resume"
+      "resume" => "POST /v1/resellers/:id/resume",
+      "invite_admin" => "POST /v1/resellers/:id/admins",
+      "remove_admin" => "DELETE /v1/resellers/:id/admins/:admin_id"
     },
     "platform/protection_live" => %{
       "save" => "PATCH /v1/protection",

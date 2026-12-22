@@ -6,10 +6,11 @@ defmodule QPBX.Web.Api.ResellerController do
   """
   use QPBX.Web, :api_controller
   alias QPBX.Core
-  alias QPBX.Core.Reseller
+  alias QPBX.Core.{Reseller, ResellerAdmin}
 
   @tag "Resellers"
   @reseller Schemas.of(Reseller, "Reseller", 0)
+  @admin Schemas.of(ResellerAdmin, "ResellerAdmin", 0)
 
   def operation(:index),
     do:
@@ -62,6 +63,24 @@ defmodule QPBX.Web.Api.ResellerController do
   def operation(:resume),
     do: op(@tag, "Lift a reseller's suspension", "write", :platform, response: @reseller)
 
+  def operation(:admins),
+    do:
+      op(@tag, "A reseller's admins", "read", :platform,
+        params: Page.params(),
+        response: {:list, @admin}
+      )
+
+  def operation(:invite_admin),
+    do:
+      op(@tag, "Invite a reseller admin (emailed a setup link)", "write", :platform,
+        body: Schemas.input(ResellerAdmin, "ResellerAdminInput", ["name", "email"]),
+        status: 201,
+        response: @admin
+      )
+
+  def operation(:remove_admin),
+    do: op(@tag, "Remove a reseller admin", "write", :platform, response: nil)
+
   def index(conn, params), do: paged(conn, Enum.map(Core.list_resellers(), &elem(&1, 0)), params)
   def show(conn, %{"id" => id}), do: data(conn, Core.get_reseller!(id))
   def create(conn, params), do: reply(conn, Core.create_reseller(params, actor(conn)), 201)
@@ -75,6 +94,32 @@ defmodule QPBX.Web.Api.ResellerController do
 
   def resume(conn, %{"id" => id}),
     do: reply(conn, Core.resume(Core.get_reseller!(id), actor(conn)))
+
+  def admins(conn, %{"id" => id} = params),
+    do: paged(conn, Core.list_reseller_admins(Core.get_reseller!(id)), params)
+
+  def invite_admin(conn, %{"id" => id} = params) do
+    with {:ok, admin} <-
+           Core.create_reseller_admin(
+             Core.get_reseller!(id),
+             Map.delete(params, "id"),
+             actor(conn)
+           ) do
+      {:ok, token} = Core.issue_setup_link(admin, actor(conn))
+      QPBX.Web.send_setup_link(admin, token)
+      reply(conn, {:ok, admin}, 201)
+    end
+  end
+
+  def remove_admin(conn, %{"id" => id, "admin_id" => admin_id}) do
+    case Core.get_reseller_admin(admin_id) do
+      %{reseller_id: ^id} = admin ->
+        reply(conn, Core.delete_reseller_admin(admin, actor(conn)), 204)
+
+      _ ->
+        reply(conn, nil)
+    end
+  end
 
   def delete(conn, %{"id" => id}),
     do: reply(conn, Core.delete_reseller(Core.get_reseller!(id), actor(conn)), 204)

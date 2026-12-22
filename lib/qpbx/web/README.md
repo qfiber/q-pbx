@@ -384,8 +384,9 @@ from the entry's stored labels when the account or tenant is gone.
 Plan limits in groups: `QPBX.Web.PlanFields` (`limits/1`; `grouped/0` covers every limit,
 checked by a test). The number format form (platform default and a tenant's own):
 `QPBX.Web.NumberRuleFields` (`fields/1`, `to_form/1`, `params/1`). Steps several pages share
-live in `QPBX.Web.LiveHelpers` (`setup_link_sent/3`). Resellers (`ResellersLive`): `/platform/resellers`, `/new` and `/:id` (name, slug, the plans it
-may use, limits, its organizations, delete refused while it has some); the organization page
+live in `QPBX.Web.LiveHelpers` (`setup_link_sent/3`). Reseller admins sign in at `/reseller/login` (`Auth` `:reseller_admin`, `require_reseller_admin`)
+and use `/reseller` (`Reseller.DashboardLive`) and `/reseller/account`. Resellers (`ResellersLive`): `/platform/resellers`, `/new` and `/:id` (name, slug, the plans it
+may use, limits, its admins invited and removed (`/v1/resellers/:id/admins`), its organizations, delete refused while it has some); the organization page
 puts a company under a reseller and the organizations list names it; API `/v1/resellers`
 (platform keys; `has_tenants` on delete) and `reseller_id` on `PATCH /v1/tenants/:id`. Suspend and
 Resume on the organization and reseller pages (`POST /v1/tenants/:id/suspend`, `/resume`, the same

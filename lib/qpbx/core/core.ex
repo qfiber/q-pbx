@@ -18,6 +18,7 @@ defmodule QPBX.Core do
       Tenant,
       AgentChange,
       PlatformAdmin,
+      ResellerAdmin,
       User,
       AuditLog,
       Vault,
@@ -658,6 +659,12 @@ defmodule QPBX.Core do
   defdelegate find_account_by_email(email), to: Accounts
   defdelegate find_account_by_email(email, kind), to: Accounts
   defdelegate authenticate_platform_admin(email, password), to: Accounts
+  defdelegate authenticate_reseller_admin(email, password), to: Accounts
+  defdelegate create_reseller_admin(reseller, attrs, actor), to: Accounts
+  defdelegate delete_reseller_admin(admin, actor), to: Accounts
+  defdelegate list_reseller_admins(reseller), to: Accounts
+  defdelegate change_reseller_admin(attrs \\ %{}), to: Accounts
+  defdelegate get_reseller_admin(id), to: Accounts
   defdelegate authenticate_user(email, password), to: Accounts
   defdelegate setup_token(account), to: Accounts
   defdelegate issue_setup_link(account, actor), to: Accounts

@@ -13,7 +13,7 @@ defmodule QPBX.Web.Auth do
   import Plug.Conn
   import Phoenix.Controller
   alias QPBX.Core
-  alias QPBX.Core.{IP, PlatformAdmin, User}
+  alias QPBX.Core.{IP, PlatformAdmin, ResellerAdmin, User}
   alias QPBX.Web.Locale
 
   @pending_max_age 300
@@ -123,6 +123,9 @@ defmodule QPBX.Web.Auth do
   def require_platform_admin(conn, _opts),
     do: require_kind(conn, PlatformAdmin, ~p"/platform/login")
 
+  def require_reseller_admin(conn, _opts),
+    do: require_kind(conn, ResellerAdmin, ~p"/reseller/login")
+
   def require_tenant_user(conn, _opts), do: require_kind(conn, User, ~p"/login")
 
   defp require_kind(conn, struct, login_path) do
@@ -154,10 +157,11 @@ defmodule QPBX.Web.Auth do
     end
   end
 
-  def on_mount(kind, _params, session, socket) when kind in [:platform_admin, :tenant_user] do
+  def on_mount(kind, _params, session, socket)
+      when kind in [:platform_admin, :reseller_admin, :tenant_user] do
     locale = session["locale"] || Locale.default()
     Gettext.put_locale(QPBX.Web.Gettext, locale)
-    expected = if kind == :platform_admin, do: PlatformAdmin, else: User
+    expected = expected(kind)
     token = session["session_token"]
 
     case Core.fetch_session(token) do
@@ -191,6 +195,10 @@ defmodule QPBX.Web.Auth do
         {:cont, socket}
     end
   end
+
+  defp expected(:platform_admin), do: PlatformAdmin
+  defp expected(:reseller_admin), do: ResellerAdmin
+  defp expected(:tenant_user), do: User
 
   # Live pages of platform admins: the page's request passed QPBX.Web.AdminIP; the socket's own
   # connection is checked here (a copied cookie must not reach them from elsewhere).
@@ -250,6 +258,9 @@ defmodule QPBX.Web.Auth do
   end
 
   # The notification bell: the unread count, kept current while the page is open.
+  # shortcut: reseller admins get no notifications yet, until alerts reach them (R-7).
+  defp bell(socket, %ResellerAdmin{}), do: Phoenix.Component.assign(socket, unread: 0)
+
   defp bell(socket, account) do
     if Phoenix.LiveView.connected?(socket),
       do: QPBX.Events.subscribe(QPBX.Events.NotificationsChanged)
@@ -310,16 +321,21 @@ defmodule QPBX.Web.Auth do
 
   defp login_path(:platform_admin), do: ~p"/platform/login"
   defp login_path(%PlatformAdmin{}), do: ~p"/platform/login"
+  defp login_path(:reseller_admin), do: ~p"/reseller/login"
+  defp login_path(%ResellerAdmin{}), do: ~p"/reseller/login"
   defp login_path(_), do: ~p"/login"
 
   ## Helpers
 
   def home_path(%PlatformAdmin{}), do: ~p"/platform"
+  def home_path(%ResellerAdmin{}), do: ~p"/reseller"
   def home_path(%User{}), do: ~p"/app"
 
   defp kind(%PlatformAdmin{}), do: "platform_admin"
+  defp kind(%ResellerAdmin{}), do: "reseller_admin"
   defp kind(%User{}), do: "user"
   defp load("platform_admin", id), do: Core.get_platform_admin(id)
+  defp load("reseller_admin", id), do: Core.get_reseller_admin(id)
   defp load("user", id), do: Core.get_user(id)
 
   defp locale_of(%User{tenant: %{locale: locale}}), do: locale

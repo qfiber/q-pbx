@@ -99,6 +99,12 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   none; enforced on the reseller's own changes from R-2). A company is put under one by
   `tenants.reseller_id` through `create_tenant/2` and `update_tenant/3` (platform only), whose plan
   must then be one of the reseller's (`Resellers.validate_tenant/1`).
+- Reseller admins (`QPBX.Core.ResellerAdmin`, table `reseller_admins`, R-2a): `create_reseller_admin/3`,
+  `delete_reseller_admin/2` (its sessions end), `list_reseller_admins/1`, `get_reseller_admin/1`,
+  `change_reseller_admin/1`, `authenticate_reseller_admin/2` (`{:error, :suspended}` with its
+  reseller). Same credentials as platform admins (setup links, TOTP, passkeys:
+  `passkeys.reseller_admin_id`). `Scope` kind `:reseller` (`reseller_id`); `Scope.run/2` for it
+  hides tenant tables' rows. Sessions: `end_all/2` takes the kind.
 - Suspension (`QPBX.Core.Suspension`, R-1b): `suspend/2` and `resume/2` take a tenant or a
   reseller (audited `tenant.suspend`, `reseller.resume`, ...; its users' sessions end; announces
   `TenantsChanged` per company), `suspended?/1` (by itself or with its reseller). A suspended

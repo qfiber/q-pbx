@@ -33,7 +33,7 @@ defmodule QPBX.Web.Layouts.Nav do
           navigate={path}
           id={id}
           class="side-link"
-          data-exact={path in [~p"/app", ~p"/platform"]}
+          data-exact={path in [~p"/app", ~p"/platform", ~p"/reseller"]}
         >
           <.icon name={icon} class="side-icon" />
           <span>{label}</span>
@@ -169,6 +169,13 @@ defmodule QPBX.Web.Layouts.Nav do
     ]
   end
 
+  def nav_groups(%QPBX.Core.ResellerAdmin{}) do
+    [
+      {gettext("Overview"),
+       [{gettext("Dashboard"), ~p"/reseller", "nav-dashboard", "hero-squares-2x2"}]}
+    ]
+  end
+
   def nav_groups(%QPBX.Core.User{} = user) do
     mine =
       {gettext("Me"),
@@ -274,11 +281,13 @@ defmodule QPBX.Web.Layouts.Nav do
   def notifications_path(_), do: ~p"/app/notifications"
 
   defp account_path(%QPBX.Core.PlatformAdmin{}), do: ~p"/platform/account"
+  defp account_path(%QPBX.Core.ResellerAdmin{}), do: ~p"/reseller/account"
   defp account_path(_), do: ~p"/app/account"
 
   @doc "Where the logo leads for this account (the login page without one)."
   @spec home(struct() | nil) :: String.t()
   def home(%QPBX.Core.PlatformAdmin{}), do: ~p"/platform"
+  def home(%QPBX.Core.ResellerAdmin{}), do: ~p"/reseller"
   def home(%QPBX.Core.User{}), do: ~p"/app"
   def home(_), do: ~p"/login"
 end

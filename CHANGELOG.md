@@ -12,6 +12,7 @@ wait under Unreleased until the next release takes them.
 - Resellers: platform admins can create resellers (Customers > Resellers, or `/v1/resellers`),
   choose the plans each may use and its limits, and put organizations under them. Reseller
   admins and their own pages come next.
+- Reseller admins: invited from the reseller's page, they sign in at `/reseller` with two-factor.
 - Suspending an organization, or a reseller with all its organizations: no sign-in, no API, no
   calls except emergency calls, until resumed (its page, or `/v1/.../suspend` and `/resume`).
 - HubSpot: a company whose plan includes CRM links pastes a HubSpot service key under

@@ -5,7 +5,7 @@ defmodule QPBX.Core.Sessions do
   `QPBX.Events.SessionsRevoked` so live pages disconnect immediately.
   """
   import Ecto.Query
-  alias QPBX.Core.{Audit, PlatformAdmin, PlatformLimits, User, UserSession}
+  alias QPBX.Core.{Audit, PlatformAdmin, PlatformLimits, ResellerAdmin, User, UserSession}
   alias QPBX.Events
   alias QPBX.Events.SessionsRevoked
   alias QPBX.Repo
@@ -150,11 +150,15 @@ defmodule QPBX.Core.Sessions do
     audited(actor, "session.revoke_all", account, query)
   end
 
-  @doc "Ends every session of the users a query selects (their ids), without an audit line each."
-  def end_all(user_ids) do
+  @doc """
+  Ends every session of the accounts a query selects (their ids; `kind` `:user` or
+  `:reseller_admin`), without an audit line each.
+  """
+  def end_all(kind, ids) do
+    type = to_string(kind)
+
     delete_and_publish(
-      from s in UserSession,
-        where: s.account_type == "user" and s.account_id in subquery(user_ids)
+      from s in UserSession, where: s.account_type == ^type and s.account_id in subquery(ids)
     )
   end
 
@@ -211,13 +215,18 @@ defmodule QPBX.Core.Sessions do
   defp load(%UserSession{account_type: "platform_admin", account_id: id}),
     do: Repo.get(PlatformAdmin, id)
 
+  defp load(%UserSession{account_type: "reseller_admin", account_id: id}),
+    do: ResellerAdmin |> Repo.get(id) |> Repo.preload(:reseller)
+
   defp load(%UserSession{account_type: "user", account_id: id}),
     do: User |> Repo.get(id) |> Repo.preload([:user_role, :tenant])
 
   defp suspended?(%User{tenant: t}), do: QPBX.Core.Suspension.suspended?(t)
+  defp suspended?(%ResellerAdmin{reseller: r}), do: r.suspended_at != nil
   defp suspended?(_), do: false
 
   defp type(%PlatformAdmin{}), do: "platform_admin"
+  defp type(%ResellerAdmin{}), do: "reseller_admin"
   defp type(%User{}), do: "user"
   defp hash(raw), do: :crypto.hash(:sha256, raw)
   defp now, do: DateTime.utc_now() |> DateTime.truncate(:second)

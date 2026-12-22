@@ -2,7 +2,12 @@ defmodule QPBX.Web.Router do
   use QPBX.Web, :router
 
   import QPBX.Web.Auth,
-    only: [fetch_current_account: 2, require_platform_admin: 2, require_tenant_user: 2]
+    only: [
+      fetch_current_account: 2,
+      require_platform_admin: 2,
+      require_reseller_admin: 2,
+      require_tenant_user: 2
+    ]
 
   pipeline :browser do
     plug :accepts, ["html"]
@@ -133,6 +138,9 @@ defmodule QPBX.Web.Router do
     delete "/resellers/:id", ResellerController, :delete
     post "/resellers/:id/suspend", ResellerController, :suspend
     post "/resellers/:id/resume", ResellerController, :resume
+    get "/resellers/:id/admins", ResellerController, :admins
+    post "/resellers/:id/admins", ResellerController, :invite_admin
+    delete "/resellers/:id/admins/:admin_id", ResellerController, :remove_admin
     get "/plans", PlanController, :index
     post "/plans", PlanController, :create
     get "/plans/:id", PlanController, :show
@@ -407,6 +415,8 @@ defmodule QPBX.Web.Router do
     post "/login", SessionController, :create
     get "/platform/login", SessionController, :new
     post "/platform/login", SessionController, :create
+    get "/reseller/login", SessionController, :new
+    post "/reseller/login", SessionController, :create
     delete "/logout", SessionController, :delete
 
     get "/2fa", TotpController, :show
@@ -478,6 +488,18 @@ defmodule QPBX.Web.Router do
 
         live "/alerts", QPBX.Web.Account.AlertsLive, :index, as: :platform_alerts
         live "/calls/:id", QPBX.Web.CallTraceLive, :show, as: :platform_call
+      end
+    end
+  end
+
+  scope "/reseller", QPBX.Web.Reseller do
+    pipe_through [:browser, :require_reseller_admin]
+
+    live_session :reseller_admin, on_mount: {QPBX.Web.Auth, :reseller_admin} do
+      live "/", DashboardLive, :index
+
+      scope "/", alias: false do
+        live "/account", QPBX.Web.Account.AccountLive, :index, as: :reseller_account
       end
     end
   end

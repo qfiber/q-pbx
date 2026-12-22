@@ -84,6 +84,24 @@ defmodule QPBX.Fixtures do
     with_password(user)
   end
 
+  @doc "A reseller (`attrs` its fields) and one of its admins with a password: `{reseller, admin}`."
+  def reseller_admin_fixture(attrs \\ %{}) do
+    {:ok, reseller} =
+      QPBX.Core.create_reseller(
+        Enum.into(attrs, %{name: "Reseller #{unique()}", slug: "r#{unique()}"}),
+        @actor
+      )
+
+    {:ok, admin} =
+      QPBX.Core.create_reseller_admin(
+        reseller,
+        %{email: "radmin#{unique()}@example.com", name: "Reseller admin"},
+        @actor
+      )
+
+    {reseller, admin |> with_password() |> QPBX.Repo.preload(:reseller)}
+  end
+
   defp with_password(account) do
     {:ok, account} =
       QPBX.Core.complete_setup(account, %{password: password(), password_confirmation: password()})

@@ -9,10 +9,11 @@ defmodule QPBX.Core.OwnAccount do
   """
   alias Ecto.Multi
   alias QPBX.Core.{Accounts, Audit, Credentials, Passkeys, PlatformAdmin, RecoveryCodes}
-  alias QPBX.Core.{Sessions, User}
+  alias QPBX.Core.{ResellerAdmin, Sessions, User}
 
   @doc "Name and language."
-  def update_profile(%mod{} = account, attrs, _actor) when mod in [User, PlatformAdmin] do
+  def update_profile(%mod{} = account, attrs, _actor)
+      when mod in [User, PlatformAdmin, ResellerAdmin] do
     account
     |> Ecto.Changeset.cast(attrs, [:name, :locale])
     |> Ecto.Changeset.validate_required([:name])

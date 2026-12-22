@@ -12,7 +12,7 @@ defmodule QPBX.Core.Passkeys do
   import Ecto.Query
   require Logger
   alias Ecto.Multi
-  alias QPBX.Core.{Accounts, Audit, Passkey, PlatformAdmin, RecoveryCodes}
+  alias QPBX.Core.{Accounts, Audit, Passkey, PlatformAdmin, RecoveryCodes, ResellerAdmin}
   alias QPBX.Core.{Sessions, Tenant, User}
   alias QPBX.Repo
 
@@ -286,9 +286,11 @@ defmodule QPBX.Core.Passkeys do
 
   defp of(%User{id: id}), do: from(p in Passkey, where: p.user_id == ^id)
   defp of(%PlatformAdmin{id: id}), do: from(p in Passkey, where: p.platform_admin_id == ^id)
+  defp of(%ResellerAdmin{id: id}), do: from(p in Passkey, where: p.reseller_admin_id == ^id)
 
   defp owned_by(p, %User{id: id}), do: %{p | user_id: id}
   defp owned_by(p, %PlatformAdmin{id: id}), do: %{p | platform_admin_id: id}
+  defp owned_by(p, %ResellerAdmin{id: id}), do: %{p | reseller_admin_id: id}
 
   defp name(n) when is_binary(n) do
     case n |> String.trim() |> String.slice(0, 60) do

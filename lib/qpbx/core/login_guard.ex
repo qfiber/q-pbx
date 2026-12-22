@@ -179,13 +179,15 @@ defmodule QPBX.Core.LoginGuard do
     end
   end
 
+  defp account_type(%QPBX.Core.PlatformAdmin{}), do: "platform_admin"
+  defp account_type(%QPBX.Core.ResellerAdmin{}), do: "reseller_admin"
+  defp account_type(_), do: "user"
+
   defp alert(kind, ip, account, detail \\ nil) do
     QPBX.Events.publish(%QPBX.Events.LoginAlert{
       kind: kind,
       ip: IP.to_string(ip),
-      account_type:
-        account &&
-          if(match?(%QPBX.Core.PlatformAdmin{}, account), do: "platform_admin", else: "user"),
+      account_type: account && account_type(account),
       account_id: account && account.id,
       tenant_id: account && Map.get(account, :tenant_id),
       detail: detail,
