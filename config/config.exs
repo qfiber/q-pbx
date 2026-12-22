@@ -65,7 +65,7 @@ config :qpbx, Oban,
   engine: Oban.Engines.Basic,
   repo: QPBX.Repo,
   # `fax` and `reach` run on the cell's leader only (QPBX.Telephony.LeaderQueue).
-  queues: [notify: 5, webhooks: 10, calls: 5],
+  queues: [notify: 5, webhooks: 10, calls: 5, crm: 5],
   # Completed jobs (which carry setup links) are deleted after a day.
   plugins: [
     {Oban.Plugins.Pruner, max_age: 86_400},
@@ -75,6 +75,7 @@ config :qpbx, Oban,
     {Oban.Plugins.Cron,
      crontab: [
        {"17 3 * * *", QPBX.Integrations.Webhooks.Prune},
+       {"19 3 * * *", QPBX.Integrations.Crm.Prune},
        {"0 6 1 * *", QPBX.Telephony.UsageAlerts.Summary},
        {"23 * * * *", QPBX.Telephony.Trace.Prune},
        {"41 2 * * *", QPBX.Fax.Prune},

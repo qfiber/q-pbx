@@ -25,54 +25,16 @@ defmodule QPBX.Integrations.WebhooksTest do
   end
 
   setup do
-    k = [key: {:namedCurve, :secp256r1}, digest: :sha256]
-    san = {:Extension, {2, 5, 29, 17}, false, [iPAddress: <<127, 0, 0, 1>>]}
-
-    data =
-      :public_key.pkix_test_data(%{
-        server_chain: %{root: k, intermediates: [], peer: k ++ [extensions: [san]]},
-        client_chain: %{root: k, intermediates: [], peer: k}
-      })
-
-    {:ok, pid} =
-      start_supervised(
-        {Bandit,
-         plug: Receiver,
-         scheme: :https,
-         ip: {127, 0, 0, 1},
-         port: 0,
-         startup_log: false,
-         thousand_island_options: [transport_options: data.server_config]}
-      )
-
-    {:ok, {_, port}} = ThousandIsland.listener_info(pid)
+    base = QPBX.HttpsReceiver.start(Receiver)
 
     if :ets.whereis(:qpbx_webhook_receiver) == :undefined,
       do: :ets.new(:qpbx_webhook_receiver, [:named_table, :public])
 
     :ets.insert(:qpbx_webhook_receiver, {:test, self(), 200})
 
-    # The installation trusts the test receiver: its address and its CA, as the lab does.
-    ca = Path.join(System.tmp_dir!(), "qpbx-webhook-ca-#{System.unique_integer([:positive])}.pem")
-
-    File.write!(
-      ca,
-      :public_key.pem_encode(
-        for der <- data.client_config[:cacerts], do: {:Certificate, der, :not_encrypted}
-      )
-    )
-
-    old = Application.get_env(:qpbx, QPBX.Integrations)
-    Application.put_env(:qpbx, QPBX.Integrations, allow_cidrs: ["127.0.0.1"], ca_file: ca)
-
-    on_exit(fn ->
-      Application.put_env(:qpbx, QPBX.Integrations, old || [])
-      File.rm(ca)
-    end)
-
     t = tenant_fixture()
     scope = Core.scope_for(user_fixture(t))
-    %{t: t, scope: scope, url: "https://127.0.0.1:#{port}/hook"}
+    %{t: t, scope: scope, url: base <> "/hook"}
   end
 
   defp answer(status), do: :ets.insert(:qpbx_webhook_receiver, {:test, self(), status})

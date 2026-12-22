@@ -516,7 +516,10 @@ relay token, write-only, its first 8 characters shown, "saved for another gatewa
 address moved; the wait, ringback, "Check with the gateway", a switch per extension; also on
 the extension page); API `GET/PATCH /v1/push-settings` (`token_prefix`, `token_usable`,
 `wait_seconds`, `ringback`), `POST /v1/push-settings/check` (204, 400 off or no token, 502
-with the reason). A company's own email server (#17): `/app/email` (`MailSettingsLive`, under
+with the reason). HubSpot (`/app/crm`, `CrmLive`, plan feature `crm`): the service key (write-only, checked
+when saved), on or off, a test, removing it, the latest 20 calls logged; `GET/PUT/DELETE
+/v1/crm/hubspot` (`key`, `enabled`; 404 when not connected, 422 `not_in_plan`), `POST
+/v1/crm/hubspot/test` (204, or 502 with HubSpot's reason), `GET /v1/crm/hubspot/calls`. A company's own email server (#17): `/app/email` (`MailSettingsLive`, under
 Integrations: server, port, login, write-only password, sender; "Send me a test email" to the
 signed-in admin; Remove; off with a note when the plan lacks `smtp`); API `GET/PATCH
 /v1/mail-settings` (`password_set`, `in_use`; 422 `not_in_plan`), `POST /v1/mail-settings/test`

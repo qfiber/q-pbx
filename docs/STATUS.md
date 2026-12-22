@@ -2344,6 +2344,21 @@ Kamailio gets its real config.
     the address taken away the old config fails to start and the new one starts, and answers over
     IPv6 (UDP, TCP, the TLS port) once the address is back.
 
+- HubSpot, the first CRM adapter, slice 1 (2026-12-22, spec phase 8; DECISIONS 2026-12-22):
+  a company with the plan's `crm` feature pastes a HubSpot service key (Integrations > HubSpot,
+  `/v1/crm/hubspot`); it is checked with HubSpot, stored encrypted, never shown or audited.
+  Each outside call's record is logged in HubSpot on the caller's contact (found by HubSpot's
+  calculated phone and mobile properties, national number), with direction, result, duration,
+  both numbers and a link to the call's page in the portal; a number HubSpot does not know is
+  logged without a contact. Jobs on the new `crm` queue, tried 10 times; a refused key or a call
+  failing every try pauses the connection with an alert ("CRM connection paused",
+  `CrmStatusChanged`), saving it again resumes it. The page lists the latest calls and their
+  result. Written from HubSpot's API documentation and tested against a fake HubSpot server
+  (`crm_test.exs`, `crm_live_test.exs`); **not yet tried with a real HubSpot account**, no lab
+  check: the requests (paths, the search on calculated phone properties, association type 194, the
+  key's scopes) need confirming on one. Shared for tests: `QPBX.HttpsReceiver` (the webhooks
+  tests' HTTPS receiver).
+
 ## Next
 
 Open work is tracked on GitHub: issues, milestones and the project board
@@ -2355,8 +2370,9 @@ Open work is tracked on GitHub: issues, milestones and the project board
   Yealink, Fanvil, Poly, Cisco multiplatform and Snom phones, on test servers in the lab (#74).
 
 - For businesses and resellers (planned 2026-12-22): the HubSpot adapter first (spec phase 8's
-  first CRM adapter; DECISIONS 2026-12-22): slice 1 logs each outside call on the caller's HubSpot
-  contact, slice 2 names callers from HubSpot; click-to-call from HubSpot later. Then the reseller
+  first CRM adapter; DECISIONS 2026-12-22): slice 1 (calls logged) done 2026-12-22, **needs
+  verification with a real HubSpot account** (none yet: HubSpot asks for identity verification);
+  slice 2 names callers from HubSpot; click-to-call from HubSpot later. Then the reseller
   tier with white-label branding and custom domains, its design approved (`docs/RESELLERS.md`,
   tasks R-1 to R-8).
 

@@ -1,7 +1,7 @@
 # Integrations (`QPBX.Integrations`)
 
 **Purpose:** everything that reaches out to addresses tenants choose: the one outbound HTTP
-client and webhooks (flows and CRM adapters come later).
+client, webhooks and CRM connections (flows come later).
 
 **Public API:** `request/3` (`QPBX.Integrations.OutboundHTTP`): `request(method, url, opts)` →
 `{:ok, %{status, headers, body}}` for any HTTP status, or `{:error, reason}` (`:bad_url`,
@@ -69,7 +69,8 @@ row-level security):
   are not sent to.
 - `Webhooks.Prune` (Oban cron, 03:17 daily) deletes deliveries older than 30 days.
 
-**Events:** emits `WebhookDeadLettered`; consumes for webhooks and the live stream every event
+**Events:** emits `WebhookDeadLettered` and `CrmStatusChanged`; consumes `CallRecorded` for
+CRM connections and for webhooks and the live stream every event
 in `Webhooks.Event.sources/0`: `CallEvent`, `ConferenceEvent`, `QueueEvent`, `WakeupEvent`,
 `ReachEvent`, `AgentChangeEvent`, `AgentStatusChanged`, `ExtensionRegistration`,
 `VoicemailReceived`, `RecordingReady`, `FaxReceived`, `FaxSent`, `LimitReached`,
@@ -81,6 +82,35 @@ in `Webhooks.Event.sources/0`: `CallEvent`, `ConferenceEvent`, `QueueEvent`, `Wa
 - HTTP/1.1 only, one connection per request (no pool): these are low-volume calls.
 - Webhook deliveries run in parallel, so they can arrive out of order (and a retry arrives
   later than newer events): receivers order by `created_at` and drop repeats by `id`.
+
+**CRM connections** (`QPBX.Integrations.Crm`, spec phase 8; tables `crm_connections`,
+`crm_calls`, row-level security; plan feature `crm`). HubSpot first (DECISIONS 2026-12-22).
+Written from HubSpot's API documentation and tested against a fake HubSpot; **not yet tried
+with a real HubSpot account**.
+- API (tenant scope, audited without the key): `crm_providers/0`, `get_crm/2`, `change_crm/2`,
+  `put_crm/4` (`token`, `enabled`; a new key is checked with the CRM first, and saving resumes a
+  paused connection; `{:error, :not_in_plan}`), `delete_crm/3`, `test_crm/2` (`:ok` or
+  `{:error, text}`), `crm_calls/3` (the latest logged calls). Exported schemas: `Crm.Connection`,
+  `Crm.Call`.
+- `Crm.Adapter` is the behaviour (`check/1`, `find_contact/2`, `log_call/3`); errors are
+  `{:unauthorized, text}` (the key no longer works), `{:refused, text}` (this request only) or a
+  text (tried again). `Crm.HubSpot`: a service key as bearer token to `https://api.hubapi.com`
+  (`config :qpbx, QPBX.Integrations.Crm.HubSpot, base:` for tests); contacts searched on
+  `hs_searchable_calculated_phone_number` and `_mobile_number` with the national number (a
+  listed country's from `Core.Countries.split/1`, else the number without its first 1, 2 or 3
+  digits); calls as `/crm/v3/objects/calls` (direction, status from the record's disposition,
+  duration in ms, both numbers, the body a link to `/app/calls/<call id>` on the portal, never the
+  audio), associated with the contact (type 194), or with none when HubSpot does not know the
+  number.
+- `Crm.Listener` (once per cell, off in tests) hands each `CallRecorded` to `Crm.dispatch/1`:
+  inbound and outbound calls only, for enabled, unpaused connections of a company whose plan has
+  `crm`; a `crm_calls` row (one per connection and call) and a `Crm.Worker` job (queue `crm`,
+  5 at once) in one transaction.
+- `Crm.Worker`: up to 10 tries with the webhooks' pauses. A refused key, or the last try failing,
+  pauses the connection (`paused_at`, `last_error`) and publishes `CrmStatusChanged` (the
+  "CRM connection paused" alert, resolved when it is saved again or removed); a request the CRM
+  refuses fails that call only. Calls of an off or paused connection are `skipped`.
+- `Crm.Prune` (Oban cron, 03:19 daily) deletes logged calls older than 30 days.
 
 **Call records to syslog (4-30, `QPBX.Integrations.Syslog`):** subscribes to `CallRecorded`,
 `FaxReceived` and `FaxSent`; when the platform settings switch it on (`syslog_enabled`,

@@ -2,7 +2,8 @@ defmodule QPBX.Notify.Sources.Health do
   @moduledoc """
   Health and operations alerts (for `QPBX.Notify.Sources.actions/1`): health checks
   (`HealthChanged`: FreeSWITCH, Kamailio, PostgreSQL down; disk, certificate, backups, the job
-  backlog), trunks (`TrunkStatusChanged`), a webhook given up (`WebhookDeadLettered`), a
+  backlog), trunks (`TrunkStatusChanged`), a webhook given up (`WebhookDeadLettered`), a CRM
+  connection paused (`CrmStatusChanged`; resolved when it works again), a
   wake-up call nobody confirmed after its last try (`WakeupEvent` `failed`, #52).
   Recovery resolves: a component back to ok, a trunk back up, that extension's next wake-up
   confirmed.
@@ -11,6 +12,7 @@ defmodule QPBX.Notify.Sources.Health do
 
   alias QPBX.Events.{
     AgentChangeEvent,
+    CrmStatusChanged,
     HealthChanged,
     ServerUpdatesWaiting,
     TrunkStatusChanged,
@@ -102,6 +104,22 @@ defmodule QPBX.Notify.Sources.Health do
             "alerts",
             "%{url} did not accept %{event}, and the delivery was given up after its last try. See its delivery log."
           ), %{url: w.url, event: w.event_type}}
+       )}
+    ]
+
+  def actions(%CrmStatusChanged{status: "working"} = c),
+    do: [{:resolve, c.tenant_id, "crm:#{c.provider}"}]
+
+  def actions(%CrmStatusChanged{} = c),
+    do: [
+      {:raise,
+       AlertText.put(
+         %{kind: "crm_paused", key: "crm:#{c.provider}", tenant_id: c.tenant_id, data: %{}},
+         {dgettext_noop("alerts", "CRM connection paused"), %{}},
+         {dgettext_noop(
+            "alerts",
+            "Calls are no longer logged in your CRM: %{reason}. Check its key under Integrations and save it again."
+          ), %{reason: c.reason || ""}}
        )}
     ]
 

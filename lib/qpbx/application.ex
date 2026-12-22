@@ -35,6 +35,7 @@ defmodule QPBX.Application do
           QPBX.Edge.TrunkMonitor,
           # Off in tests too: they call QPBX.Integrations.Webhooks.dispatch/1 directly.
           QPBX.Integrations.Webhooks.Dispatcher,
+          QPBX.Integrations.Crm.Listener,
           # Call and fax records to syslog (off unless set in the platform settings).
           QPBX.Integrations.Syslog,
           QPBX.Notify.Sources

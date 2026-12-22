@@ -18,6 +18,7 @@ defmodule QPBX.Events do
       ExtensionRegistration,
       LocationChanged,
       WebhookDeadLettered,
+      CrmStatusChanged,
       ApiKeysRevoked,
       NotificationsChanged,
       AlertChanged,

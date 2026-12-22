@@ -1,19 +1,21 @@
 defmodule QPBX.Integrations do
   @moduledoc """
   Public API of the integrations area: outbound requests to tenant-chosen addresses and
-  webhooks (later: flows, CRM adapters). See `lib/qpbx/integrations/README.md`.
+  webhooks and CRM connections (later: flows). See `lib/qpbx/integrations/README.md`.
   """
   use Boundary,
     deps: [QPBX.Repo, QPBX.Core, QPBX.Events],
     exports: [
       Address,
+      Crm.Call,
+      Crm.Connection,
       Webhooks.Endpoint,
       Webhooks.Delivery,
       Webhooks.Dispatcher,
       Webhooks.Signature
     ]
 
-  alias QPBX.Integrations.{OutboundHTTP, Webhooks}
+  alias QPBX.Integrations.{Crm, OutboundHTTP, Webhooks}
 
   @doc "An HTTP request to an address a tenant chose, with every safety check (`OutboundHTTP`)."
   defdelegate request(method, url, opts \\ []), to: OutboundHTTP
@@ -77,4 +79,23 @@ defmodule QPBX.Integrations do
 
   defdelegate get_webhook_delivery(scope, id), to: Webhooks, as: :get_delivery
   defdelegate resend_webhook_delivery(scope, delivery, actor), to: Webhooks, as: :resend
+
+  ## CRM connections (tenant scope, plan feature `crm`; see QPBX.Integrations.Crm)
+
+  @doc "The CRM providers Q-PBX has an adapter for (\"hubspot\")."
+  defdelegate crm_providers(), to: Crm, as: :providers
+  @doc "The company's connection to `provider`, or nil."
+  defdelegate get_crm(scope, provider), to: Crm, as: :get
+  defdelegate change_crm(conn \\ %Crm.Connection{}, attrs \\ %{}), to: Crm, as: :change
+
+  @doc """
+  Saves the key (`token`, checked with the CRM when new) and `enabled`; resumes a paused
+  connection. `{:error, :not_in_plan}` without the plan's `crm` feature.
+  """
+  defdelegate put_crm(scope, provider, attrs, actor), to: Crm, as: :put
+  defdelegate delete_crm(scope, conn, actor), to: Crm, as: :delete
+  @doc "Whether the saved key still works: `:ok` or `{:error, text}`."
+  defdelegate test_crm(scope, provider), to: Crm, as: :test
+  @doc "A connection's latest logged calls, newest first."
+  defdelegate crm_calls(scope, conn, limit \\ 50), to: Crm, as: :calls
 end

@@ -300,6 +300,11 @@ defmodule QPBX.Web.Router do
     get "/mail-settings", MailSettingsController, :show
     patch "/mail-settings", MailSettingsController, :update
     post "/mail-settings/test", MailSettingsController, :test
+    get "/crm/hubspot", CrmController, :show
+    put "/crm/hubspot", CrmController, :update
+    delete "/crm/hubspot", CrmController, :delete
+    post "/crm/hubspot/test", CrmController, :test
+    get "/crm/hubspot/calls", CrmController, :calls
     get "/incoming-rules", IncomingRuleController, :index
     post "/incoming-rules", IncomingRuleController, :create
     post "/incoming-rules/check", IncomingRuleController, :check
@@ -516,6 +521,7 @@ defmodule QPBX.Web.Router do
       live "/incoming-rules", IncomingRulesLive, :index
       live "/mobile-push", MobilePushLive, :index
       live "/email", MailSettingsLive, :index
+      live "/crm", CrmLive, :index
       live "/prompts", PromptsLive, :index
       live "/feature-codes", FeatureCodesLive, :index
       live "/parking", ParkingLive, :index

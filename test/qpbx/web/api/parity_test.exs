@@ -101,6 +101,11 @@ defmodule QPBX.Web.Api.ParityTest do
       "check" => "POST /v1/push-settings/check",
       "switch" => "PATCH /v1/extensions/:id"
     },
+    "tenant/crm_live" => %{
+      "save" => "PUT /v1/crm/hubspot",
+      "test" => "POST /v1/crm/hubspot/test",
+      "remove" => "DELETE /v1/crm/hubspot"
+    },
     "tenant/mail_settings_live" => %{
       "save" => "PATCH /v1/mail-settings",
       "remove" => "PATCH /v1/mail-settings",

@@ -16,7 +16,8 @@ defmodule QPBX.Notify.Sources do
     summary (`UsageSummary`).
   - Operations: a phone unregistered for longer than `phone_offline_minutes`
     (15 by default), an office's internet address changed with phones left at the old one
-    (`Sources.Network`), a webhook given up (`WebhookDeadLettered`), a wake-up call not
+    (`Sources.Network`), a webhook given up (`WebhookDeadLettered`), a CRM connection paused
+    (`CrmStatusChanged`), a wake-up call not
     confirmed (`WakeupEvent`).
   - Personal: missed calls and voicemail, to the user of the extension.
 
@@ -33,6 +34,7 @@ defmodule QPBX.Notify.Sources do
     AgentChangeEvent,
     CallEvent,
     CallQuality,
+    CrmStatusChanged,
     EdgeAlert,
     EdgeBanned,
     ExtensionRegistration,
@@ -64,6 +66,7 @@ defmodule QPBX.Notify.Sources do
     ServerUpdatesWaiting,
     TrunkStatusChanged,
     WebhookDeadLettered,
+    CrmStatusChanged,
     WakeupEvent,
     AgentChangeEvent
   ]

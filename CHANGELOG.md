@@ -7,6 +7,14 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+### Added
+
+- HubSpot: a company whose plan includes CRM links pastes a HubSpot service key under
+  Integrations > HubSpot (or `/v1/crm/hubspot`), and every outside call is logged in HubSpot on
+  the caller's contact, with a link to the call's page in the portal. Unknown numbers are logged
+  without a contact. If HubSpot refuses the key or stays down, logging pauses and the company's
+  admins get an alert. Not yet checked with a real HubSpot account.
+
 ## [v0.2.0-beta.2] - 2026-12-19
 
 ### Security

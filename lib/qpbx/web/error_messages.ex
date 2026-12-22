@@ -11,6 +11,7 @@ defmodule QPBX.Web.ErrorMessages do
   def messages do
     [
       dgettext_noop("errors", "is used by the platform; choose another"),
+      dgettext_noop("errors", "was refused: %{reason}"),
       dgettext_noop("errors", "is a two-letter country code, e.g. GB"),
       dgettext_noop("errors", "set the platform's number format first"),
       dgettext_noop("errors", "cannot change after it is created"),

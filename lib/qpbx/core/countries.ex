@@ -61,6 +61,20 @@ defmodule QPBX.Core.Countries do
   # Where the country is not listed or its tone is not known: ITU-T E.180's recommended one.
   @itu_tone "%(1000,4000,425)"
 
+  @doc """
+  An E.164 number split into a listed country's calling code and the national number:
+  `{"972", "35551234"}` for `+97235551234`, or nil when no listed code starts it (calling codes
+  never start one another, so the first match is the country's).
+  """
+  def split("+" <> digits) do
+    Enum.find_value(@list, fn {_, cc, _, _, _} ->
+      if String.starts_with?(digits, cc),
+        do: {cc, binary_part(digits, byte_size(cc), byte_size(digits) - byte_size(cc))}
+    end)
+  end
+
+  def split(_), do: nil
+
   @doc "The countries' two-letter codes."
   def codes, do: for({code, _, _, _, _} <- @list, do: code)
 

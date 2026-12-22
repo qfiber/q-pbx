@@ -170,6 +170,7 @@ here in the same change.
 | TLS options for a connection the app opens (verified, post-quantum first) | `Core.TLS.client_opts/2`; only the groups: `Core.TLS.groups/0`; the authorities (system plus a PEM file): `Core.TLS.cacerts/1` |
 | State only the cell's leader holds (live calls, where phones are), or something to run once per cell | `Core.Leader.run/4`, `cast/3`; a once-per-cell process: add it to the leader's children in `application.ex` (or `Telephony.control_children/0`) |
 | A signed webhook POST (one try, its log) | `Integrations.Webhooks.Signature.post/4` |
+| A CRM adapter (contact by number, log a call) | a module with `Integrations.Crm.Adapter`'s callbacks, added to `Crm`'s `@adapters` |
 | HTTP to an address a tenant chose | `Integrations.OutboundHTTP.request/3`; saving one: `Integrations.validate_destination/2`; another protocol's host (a mail server, an AI voice agent): `Integrations.resolve_public/1`, then connect to that address (saving one: `validate_host/2`; its certificate: `check_tls/3`) |
 | Outgoing email fields (server, port, login, sender) and their checks | `Core.SmtpFields` (the platform's settings and a tenant's) |
 | IP addresses and prefixes (parse, text, ranges) | `Core.IP` |
@@ -196,7 +197,7 @@ here in the same change.
 `setup :sign_in_tenant_admin` gives `%{conn, tenant, admin, scope}`), `Fixtures`
 (`tenant_fixture`, `user_fixture`, `platform_admin_fixture`, `api_key_fixture` and
 `api_token_fixture`, `proof` (what My account's credential changes ask), `totp_enabled`, `totp_code`, `live_call_fixture` and `end_live_call` for a
-call in progress), fakes for the firewall helper, push,
+call in progress), `QPBX.HttpsReceiver.start/1` (an HTTPS server on 127.0.0.1 that the outbound client trusts, for a fake webhook receiver or CRM), fakes for the firewall helper, push,
 fax conversion and certificates; `QPBX.FakeAuthenticator`, a passkey in software (answers
 Core's WebAuthn options as a browser would). Real FreePBX backups and FusionPBX exports of the
 lab test servers, trimmed: `test/fixtures/migration/` (rebuilt by `lab/tools/migration_lab.py`).
