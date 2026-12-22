@@ -27,7 +27,7 @@ defmodule QPBX.Notify.AlertEmail do
       alert = repeat_as_told(alert, args)
       email = Gettext.with_locale(QPBX.Notify.Gettext, locale, fn -> build(n, alert, token) end)
 
-      sent(n, Mail.deliver(email, n.tenant_id), attempt >= max)
+      sent(n, Mail.deliver(email, owner(n)), attempt >= max)
     else
       _ -> :ok
     end
@@ -110,6 +110,8 @@ defmodule QPBX.Notify.AlertEmail do
   def build(n, alert, token) do
     locale = Gettext.get_locale(QPBX.Notify.Gettext)
     {title, message} = QPBX.Notify.AlertText.localize(alert, locale)
+    owner = owner(n)
+    title = named(title, alert, owner)
 
     values = %{
       severity: severity(alert.severity),
@@ -119,7 +121,7 @@ defmodule QPBX.Notify.AlertEmail do
       since: alert.notified_at && since(alert.notified_at, n.tenant_id),
       acknowledge_url: portal_url(n) <> "/alerts/ack/" <> n.id <> "." <> token,
       portal_url: portal_url(n),
-      tenant_id: n.tenant_id
+      tenant_id: owner
     }
 
     m =
@@ -131,7 +133,7 @@ defmodule QPBX.Notify.AlertEmail do
 
     new()
     |> to(n.address)
-    |> from(Mail.sender(n.tenant_id))
+    |> from(Mail.sender(owner))
     |> subject(m.subject)
     |> Mail.body(m)
   end
@@ -153,5 +155,18 @@ defmodule QPBX.Notify.AlertEmail do
   defp severity("warning"), do: gettext("Warning")
   defp severity(_), do: gettext("Info")
 
-  defp portal_url(n), do: QPBX.Core.portal_url(n.tenant_id)
+  defp portal_url(n), do: QPBX.Core.portal_url(owner(n))
+
+  # Whose brand, mail server and address it uses: the recipient's reseller's or company's.
+  defp owner(%{account_type: "reseller_admin", account_id: id}) do
+    with %{reseller: r} <- QPBX.Core.get_reseller_admin(id), do: r
+  end
+
+  defp owner(n), do: n.tenant_id
+
+  # A reseller has many companies: which one.
+  defp named(title, %{tenant_id: tid}, %QPBX.Core.Reseller{}) when is_binary(tid),
+    do: QPBX.Core.get_tenant!(tid).name <> ": " <> title
+
+  defp named(title, _, _), do: title
 end

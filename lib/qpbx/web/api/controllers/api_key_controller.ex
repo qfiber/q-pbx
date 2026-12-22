@@ -1,6 +1,6 @@
 defmodule QPBX.Web.Api.ApiKeyController do
   @moduledoc """
-  API keys of the key's own scope (tenant or platform), with the admin scope: listed and revoked.
+  API keys of the key's own scope (tenant, reseller or platform), with the admin scope: listed and revoked.
   Keys are made only in the portal, by a signed-in person who gives a fresh 2FA code.
   """
   use QPBX.Web, :api_controller
@@ -12,12 +12,17 @@ defmodule QPBX.Web.Api.ApiKeyController do
   def operation(:index),
     do:
       op("API keys", "List API keys", "admin", :any,
+        reseller: true,
         params: Page.params(),
         response: {:list, @key}
       )
 
   def operation(:delete),
-    do: op("API keys", "Revoke an API key (it stops at once)", "admin", :any, response: nil)
+    do:
+      op("API keys", "Revoke an API key (it stops at once)", "admin", :any,
+        reseller: true,
+        response: nil
+      )
 
   def index(conn, params), do: paged(conn, Core.list_api_keys(scope(conn)), params)
 

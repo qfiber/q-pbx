@@ -24,6 +24,7 @@ defmodule QPBX.Web.Api.Schemas do
   # Values a schema adds to its fields.
   defp extras(%Device{sip_credential: %{username: u}}), do: %{sip_username: u}
   defp extras(%User{user_role: %{role: role}}), do: %{role: role}
+  defp extras(%ApiKey{reseller_id: r}) when is_binary(r), do: %{kind: "reseller"}
   defp extras(%ApiKey{tenant_id: tid}), do: %{kind: if(tid, do: "tenant", else: "platform")}
   defp extras(%OutboundRoute{trunk_ids: ids}), do: %{trunk_ids: ids}
 
@@ -88,7 +89,7 @@ defmodule QPBX.Web.Api.Schemas do
     },
     User => %{role: %{type: "string", enum: ["tenant_admin", "tenant_user"]}},
     Conference => %{pin_set: %{type: "boolean"}, moderator_pin_set: %{type: "boolean"}},
-    ApiKey => %{kind: %{type: "string", enum: ["tenant", "platform"]}},
+    ApiKey => %{kind: %{type: "string", enum: ["tenant", "reseller", "platform"]}},
     RingGroup => %{
       members: %{
         type: "array",

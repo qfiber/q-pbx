@@ -1,5 +1,5 @@
 defmodule QPBX.Web.Api.PlanController do
-  @moduledoc "Plans (platform keys): limits, destination classes, features."
+  @moduledoc "Plans (platform keys; a reseller's reads the ones it may give): limits, destination classes, features."
   use QPBX.Web, :api_controller
   alias QPBX.Core
   alias QPBX.Core.Plan
@@ -9,11 +9,13 @@ defmodule QPBX.Web.Api.PlanController do
   def operation(:index),
     do:
       op("Plans", "List plans", "read", :platform,
+        reseller: true,
         params: Page.params(),
         response: {:list, @plan}
       )
 
-  def operation(:show), do: op("Plans", "Get a plan", "read", :platform, response: @plan)
+  def operation(:show),
+    do: op("Plans", "Get a plan", "read", :platform, reseller: true, response: @plan)
 
   def operation(:create),
     do:
@@ -30,8 +32,12 @@ defmodule QPBX.Web.Api.PlanController do
         response: @plan
       )
 
-  def index(conn, params), do: paged(conn, Core.list_plans(), params)
-  def show(conn, %{"id" => id}), do: data(conn, Core.get_plan!(id))
+  def index(conn, params), do: paged(conn, plans(scope(conn)), params)
+  def show(conn, %{"id" => id}), do: reply(conn, Enum.find(plans(scope(conn)), &(&1.id == id)))
+
+  defp plans(%{kind: :reseller} = scope), do: Core.list_reseller_plans(scope)
+  defp plans(%{kind: :platform}), do: Core.list_plans()
+
   def create(conn, params), do: reply(conn, Core.create_plan(params, actor(conn)), 201)
 
   def update(conn, %{"id" => id} = p),

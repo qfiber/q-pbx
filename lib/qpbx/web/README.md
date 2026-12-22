@@ -282,11 +282,18 @@ names, default all; unknown ones refused), pushes `"event"` with the webhook bod
 (`QPBX.Integrations.event_message/1`), own tenant only; re-checks the key every minute
 (expiry, deleted tenant).
 
-**API keys page:** `QPBX.Web.Account.ApiKeysLive` at `/app/api-keys` (tenant admins) and
-`/platform/api-keys` (platform admins): create (name, scopes, expiry 30/90/365 days or never;
+**API keys page:** `QPBX.Web.Account.ApiKeysLive` at `/app/api-keys` (tenant admins),
+`/reseller/api-keys` (reseller admins) and `/platform/api-keys` (platform admins): create (name, scopes, expiry 30/90/365 days or never;
 the key shown once; after the password and a current 2FA code), list by prefix with last use,
 revoke. Keys are made only here: no key makes a key, a platform admin or a tenant admin, or
 clears someone's 2FA (no such `/v1` route; `/v1/users` takes the `tenant_user` role only).
+
+**Reseller keys:** `Api.Auth.key/1` turns a reseller's key into its company's for the request when
+`X-Tenant` names one (404 `no_such_tenant` for others', 400 on any other key). Without it
+`Api.Authorize` lets it call only operations with `reseller: true` (`Helpers.op/5`), whose actions
+then get a scope of kind `:reseller`: `/me`, `/api-keys`, `/audit`, `/tenants` (users, suspend), `/plans`
+(read) and `/numbers` (`tenant_id` only). `?for=reseller` shows these in the explorer. The event
+stream takes company keys only.
 
 **Webhooks pages:** `/app/webhooks` (`WebhooksLive`: list, add with the secret shown once and
 how to check a signature) and `/app/webhooks/:id` (`WebhookLive`: change, turn off, new secret,
@@ -393,7 +400,7 @@ list to choose who has a number: `NumberParts`, shared with the platform's),
 (`Auth.open_tenant/2`; its account there is a `ResellerAdmin` with `tenant` set, so match on
 `User.role/1`, not on `%User{}`; pages of a person's own redirect), `DELETE /reseller/open` leaves,
 `/reseller/welcome` (`Reseller.WelcomeLive`, steps in `Reseller.WelcomeParts`, the DNS help and
-check shared with `/app/domain` (`Tenant.DomainLive`, `/v1/domain`) in `DomainParts` and `DomainCheck`) and `/reseller/account`. `/brand/:id/:theme` serves a reseller's or company's logo
+check shared with `/app/domain` (`Tenant.DomainLive`, `/v1/domain`) in `DomainParts` and `DomainCheck`) `/reseller/notifications` (a bell too) and `/reseller/account`. `/brand/:id/:theme` serves a reseller's or company's logo
 (`BrandController`, public). `QPBX.Web.Brand` assigns `@brand` (the signed-in account's, else the
 address's) to every page: title, icon, logo, support links; one of its own hides "Q-PBX by qFiber",
 never the source link (AGPL). A company's own: `/app/brand` (`Tenant.BrandLive`, forms shared in

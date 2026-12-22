@@ -79,6 +79,10 @@ defmodule QPBX.Notify.Catalogue do
   """
   def default_channels, do: ~w(portal email push)
 
+  @doc "The same for a company's alerts by kind of account: a reseller's admins ask for email."
+  def default_channels("reseller_admin"), do: ~w(portal)
+  def default_channels(_), do: default_channels()
+
   @doc "Every channel a person can choose."
   def person_channels, do: ~w(portal email push)
 

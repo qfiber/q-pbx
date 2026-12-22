@@ -55,8 +55,9 @@ language's direction). Emails carry no credit.
   `resolve_alert_key(tenant_id, key)`: the problem went away.
 - States: open, acknowledged, resolved. Acknowledging tells webhooks only; resolving tells
   everyone told of the alert ("back to normal").
-- People: the kind's audience (`:platform_admins`, `:tenant_admins` of its tenant,
-  `:user`); each person's channels per category (`portal`, `email`; default both). A person's
+- People: the kind's audience (`:platform_admins`, `:tenant_admins` of its tenant and of its
+  reseller, `:user`; a reseller's admins by default in the portal only, email where they ticked it,
+  from the reseller's sender and naming the company; none while it is suspended); each person's channels per category (`portal`, `email`; default both). A person's
   email carries warning and critical alerts, and usage reports (thresholds, the monthly summary)
   at any severity; other info stays in the portal. Categories platform
   admins made mandatory always reach the defaults. Quiet hours (local hours in the person's

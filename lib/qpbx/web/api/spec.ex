@@ -6,7 +6,7 @@ defmodule QPBX.Web.Api.Spec do
   """
   alias QPBX.Web.Api.Schemas
 
-  @doc "The document; with `:tenant` or `:platform`, only the operations that kind of key may call."
+  @doc "The document; with `:tenant`, `:reseller` or `:platform`, only the operations that kind of key may call."
   def document(audience \\ nil) do
     {paths, schemas} =
       QPBX.Web.Router
@@ -23,7 +23,8 @@ defmodule QPBX.Web.Api.Spec do
         version: "1",
         description:
           "Send an API key as `Authorization: Bearer qpbx_...`. Tenant keys act in their " <>
-            "tenant; platform keys manage the platform. Each operation names the scope it " <>
+            "tenant; platform keys manage the platform; a reseller's key manages its " <>
+            "organizations, and acts in one of them when `X-Tenant` names it (its id). Each operation names the scope it " <>
             "needs. Lists are paged with `limit` and `cursor` (`next_cursor` is null on the " <>
             "last page). A POST with an `Idempotency-Key` header runs once; retries within " <>
             "24 hours get the first response. Errors look like " <>
@@ -43,8 +44,12 @@ defmodule QPBX.Web.Api.Spec do
 
   defp for?(route, audience) do
     route.plug not in unkeyed() and
-      (audience == nil or route.plug.operation(route.plug_opts).audience in [:any, audience])
+      callable?(route.plug.operation(route.plug_opts), audience)
   end
+
+  defp callable?(_, nil), do: true
+  defp callable?(op, :reseller), do: op[:reseller] || op.audience != :platform
+  defp callable?(op, audience), do: op.audience in [:any, audience]
 
   @doc "`/v1` controllers outside the key pipeline: the document itself and audio links."
   def unkeyed, do: [QPBX.Web.Api.SpecController, QPBX.Web.Api.VoicemailAudioController]
@@ -56,14 +61,18 @@ defmodule QPBX.Web.Api.Spec do
     status = to_string(if(is_nil(op[:response]), do: 204, else: op[:status] || 200))
 
     params =
-      path_params(path) ++ (op[:params] || []) ++ if(verb == :post, do: [idempotency()], else: [])
+      path_params(path) ++
+        (op[:params] || []) ++
+        if(verb == :post, do: [idempotency()], else: []) ++
+        if(op.audience == :platform, do: [], else: [x_tenant()])
 
     operation =
       %{
         operationId: "#{op.tag |> String.downcase() |> String.replace(" ", "_")}.#{action}",
         summary: op.summary,
         tags: [op.tag],
-        description: "Scope: `#{op.scope}`. Key: #{audience(op.audience)}.",
+        description:
+          "Scope: `#{op.scope}`. Key: #{audience(op.audience)}#{if op[:reseller], do: " or reseller"}.",
         "x-scope": op.scope,
         parameters: params,
         responses: %{
@@ -128,6 +137,14 @@ defmodule QPBX.Web.Api.Spec do
       in: "header",
       description: "Any unique string (up to 255 characters); retries with it run once",
       schema: %{type: "string", maxLength: 255}
+    }
+
+  defp x_tenant,
+    do: %{
+      name: "X-Tenant",
+      in: "header",
+      description: "A reseller's key only: the organization it acts in",
+      schema: %{type: "string", format: "uuid"}
     }
 
   defp audience(:any), do: "tenant or platform"

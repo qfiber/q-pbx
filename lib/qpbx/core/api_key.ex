@@ -1,6 +1,8 @@
 defmodule QPBX.Core.ApiKey do
   @moduledoc """
-  A key for the REST API: a tenant's (acts in that tenant) or the platform's (no tenant).
+  A key for the REST API: a tenant's (acts in that tenant), a reseller's (`reseller_id`; acts in one
+  of its companies when the request names it, `tenant` is then set on the loaded key only) or the
+  platform's (neither).
   Only a hash of the key is stored; it is shown once, when created.
   """
   use Ecto.Schema
@@ -21,6 +23,7 @@ defmodule QPBX.Core.ApiKey do
     # Form input: days until it expires, or "never".
     field :expires_in, :string, virtual: true, default: "90"
     belongs_to :tenant, QPBX.Core.Tenant
+    belongs_to :reseller, QPBX.Core.Reseller
     timestamps(type: :utc_datetime, updated_at: false)
   end
 

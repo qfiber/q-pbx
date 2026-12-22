@@ -75,6 +75,8 @@ const operation = (spec, path, method, op) => {
     if ([...query].length) url += "?" + query
 
     const headers = {authorization: "Bearer " + document.getElementById("api-key").value.trim()}
+    const tenant = document.getElementById("x-tenant")?.value.trim()
+    if (tenant) headers["x-tenant"] = tenant
     if (body) headers["content-type"] = "application/json"
     const chosen = file && file.files[0]
     // Browsers name some types differently (audio/x-wav): the API's own name for them.

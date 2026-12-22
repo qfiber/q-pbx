@@ -37,6 +37,17 @@ defmodule QPBX.Web.Api.SpecHTML do
           placeholder="qpbx_..."
         />
       </label>
+      <label :if={@for == :reseller} class="mt-4 block">
+        <span class="text-sm font-medium">
+          {gettext("Organization ID (X-Tenant), to act in one of your organizations")}
+        </span>
+        <input
+          id="x-tenant"
+          autocomplete="off"
+          dir="ltr"
+          class="input input-bordered mt-1 w-full"
+        />
+      </label>
       <div id="operations" class="mt-6 space-y-3" dir="ltr"></div>
     </main>
     <script defer src={~p"/assets/js/api_explorer.js"}>

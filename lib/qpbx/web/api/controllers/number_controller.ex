@@ -1,6 +1,7 @@
 defmodule QPBX.Web.Api.NumberController do
   @moduledoc """
-  Phone numbers (DIDs). Platform keys add, assign, change and remove them; tenant keys see
+  Phone numbers (DIDs). Platform keys add, assign, change and remove them; a reseller's key sees its
+  pool and gives them to its organizations; tenant keys see
   their own and point them at a destination. Numbers are E.164.
   """
   use QPBX.Web, :api_controller
@@ -27,12 +28,14 @@ defmodule QPBX.Web.Api.NumberController do
 
   def operation(:index),
     do:
-      op("Numbers", "List numbers (a tenant key: its own)", "read", :any,
+      op("Numbers", "List numbers (a tenant or reseller key: its own)", "read", :any,
+        reseller: true,
         params: Page.params(),
         response: {:list, @did}
       )
 
-  def operation(:show), do: op("Numbers", "Get a number", "read", :any, response: @did)
+  def operation(:show),
+    do: op("Numbers", "Get a number", "read", :any, reseller: true, response: @did)
 
   def operation(:create),
     do:
@@ -46,9 +49,10 @@ defmodule QPBX.Web.Api.NumberController do
     do:
       op(
         "Numbers",
-        "Change a number (tenant_id assigns it, reseller_id gives it to a reseller's pool; moving clears its destination)",
+        "Change a number (tenant_id assigns it, reseller_id gives it to a reseller's pool; moving clears its destination; a reseller's key: tenant_id only, one of its organizations or null)",
         "write",
         :platform,
+        reseller: true,
         body: Schemas.input(Did, "NumberInput"),
         response: @did
       )
@@ -121,7 +125,19 @@ defmodule QPBX.Web.Api.NumberController do
   def create(conn, params),
     do: reply(conn, Core.create_did(scope(conn), params, actor(conn)), 201)
 
-  def update(conn, %{"id" => id} = p),
+  def update(conn, %{"id" => id} = p) do
+    case scope(conn) do
+      %{kind: :reseller} = scope -> give(conn, scope, id, p)
+      %{kind: :platform} -> change(conn, id, p)
+    end
+  end
+
+  defp give(conn, scope, id, %{"tenant_id" => tid}),
+    do: reply(conn, Core.assign_reseller_did(scope, id, tid, actor(conn)))
+
+  defp give(_, _, _, _), do: {:error, {:bad_request, "Give tenant_id, or null to take it back."}}
+
+  defp change(conn, id, p),
     do:
       reply(
         conn,

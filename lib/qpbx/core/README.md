@@ -120,7 +120,7 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `list_reseller_tenants/1`, `get_reseller_tenant!/2` (raises for anyone else's),
   `list_reseller_plans/1`, `create_reseller_tenant/4`, `update_reseller_tenant/4` (only the fields a
   reseller may change; limit overrides below the plan's, what the platform gave above it stays),
-  `list_reseller_audit_logs/1` (`audit_logs.reseller_id`: the reseller at the time of the change),
+  `list_reseller_audit_logs/3` (`audit_logs.reseller_id`: the reseller at the time of the change),
   `reseller_account_emails/2`, `count_reseller_extensions/1`, `act_in_tenant/2` (R-3: the reseller
   admin as the admin of one of its companies, `:error` for any other; its scope is then that
   tenant's, `User.role/1` `"tenant_admin"`; it cannot clear a user's two-factor), `reseller_names/1`. `Scope.run/2` of a reseller scope sets
@@ -191,13 +191,15 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   (`QPBX.Core.RecoveryCodes`): ten, `xxxxx-xxxxx` from a 31-letter alphabet with the strong
   random generator, stored in `recovery_codes` as HMAC-SHA256 with a random salt per code
   (`v2$<salt>$<mac>`; codes stored earlier as plain SHA-256 still work), shown once.
-- API keys (`QPBX.Core.ApiKeys`; tenant scope: the tenant's keys, platform scope: keys with no
-  tenant): `list_api_keys/1`, `change_api_key/1`, `create_api_key/3` (`name`, `scopes` from
+- API keys (`QPBX.Core.ApiKeys`; tenant scope: the tenant's keys, reseller scope: the reseller's
+  (`reseller_id`), platform scope: keys with neither): `list_api_keys/1`, `change_api_key/1`, `create_api_key/3` (`name`, `scopes` from
   `ApiKey.scopes/0` (read, write, calls, fax, admin), `expires_in` 30/90/365 or "never";
   returns `{:ok, key, token}`, only the SHA-256 is stored; a key made by another key takes no
   scope beyond its maker's and expires no later than it), `revoke_api_key/3` (deletes it; publishes `ApiKeysRevoked`),
-  `authenticate_api_key/1` (`{:ok, key}` with tenant and plan, `{:error, :invalid | :expired}`;
-  last use written at most once a minute), `api_key_by_id/1` (the same checks by id, for a
+  `authenticate_api_key/1` (`{:ok, key}` with tenant and plan, `{:error, :invalid | :expired | :suspended}`;
+  last use written at most once a minute), `api_key_in_tenant/2` (a reseller's key acting in one of its
+  companies: `tenant_id` set on the struct only; `{:error, :no_company}` for others'),
+  `api_key_by_id/2` (the same checks by id, a reseller's in the given company, for a
   request the app makes for a key later: an agent's approved change), `api_rate_limit/1`.
   Agent changes (#66, `AgentChanges`, table `agent_changes`): an MCP agent's `/v1` request
   that waits for a company admin. `propose_agent_change/3` (scope, key, `tool`, `method`,

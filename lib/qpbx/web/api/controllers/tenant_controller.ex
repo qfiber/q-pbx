@@ -1,5 +1,5 @@
 defmodule QPBX.Web.Api.TenantController do
-  @moduledoc "Tenants and their users (platform keys), as on the platform's tenant pages."
+  @moduledoc "Tenants and their users, as on the platform's and a reseller's organization pages: a platform key all, a reseller's its own within its plans and limits."
   use QPBX.Web, :api_controller
   alias QPBX.Core
   alias QPBX.Core.{Tenant, User}
@@ -16,12 +16,13 @@ defmodule QPBX.Web.Api.TenantController do
   def operation(:index),
     do:
       op("Organizations", "List tenants", "read", :platform,
+        reseller: true,
         params: Page.params(),
         response: {:list, @tenant}
       )
 
   def operation(:show),
-    do: op("Organizations", "Get a tenant", "read", :platform, response: @tenant)
+    do: op("Organizations", "Get a tenant", "read", :platform, reseller: true, response: @tenant)
 
   def operation(:create),
     do:
@@ -30,6 +31,7 @@ defmodule QPBX.Web.Api.TenantController do
         "Create a tenant with its first tenant admin (emailed a setup link)",
         "write",
         :platform,
+        reseller: true,
         body:
           Schemas.input(
             Tenant,
@@ -50,6 +52,7 @@ defmodule QPBX.Web.Api.TenantController do
         "Change a tenant (name, plan, reseller_id: its reseller or null for the platform's own, time zone, language, voice language, limit overrides)",
         "write",
         :platform,
+        reseller: true,
         body: Schemas.input(Tenant, "TenantChange"),
         response: @tenant
       )
@@ -61,6 +64,7 @@ defmodule QPBX.Web.Api.TenantController do
         "Delete a tenant with everything of it (users, extensions, recordings, voicemail, faxes); its numbers become unassigned. Cannot be undone.",
         "admin",
         :platform,
+        reseller: true,
         params: [query("confirm", "The tenant's slug, to confirm", %{type: "string"})],
         response: nil
       )
@@ -72,6 +76,7 @@ defmodule QPBX.Web.Api.TenantController do
         "Suspend an organization: no sign-in, no API keys, no calls but emergency ones",
         "write",
         :platform,
+        reseller: true,
         response: @tenant
       )
 
@@ -82,12 +87,14 @@ defmodule QPBX.Web.Api.TenantController do
         "Lift an organization's suspension (one under a suspended reseller stays suspended)",
         "write",
         :platform,
+        reseller: true,
         response: @tenant
       )
 
   def operation(:users),
     do:
       op("Organizations", "A tenant's users", "admin", :platform,
+        reseller: true,
         params: Page.params(),
         response: {:list, @user}
       )
@@ -95,15 +102,30 @@ defmodule QPBX.Web.Api.TenantController do
   def operation(:setup_link),
     do:
       op("Organizations", "Email a tenant user a new setup link", "admin", :platform,
+        reseller: true,
         response: nil
       )
 
   def operation(:sign_out),
     do:
-      op("Organizations", "End every session of a tenant user", "admin", :platform, response: nil)
+      op("Organizations", "End every session of a tenant user", "admin", :platform,
+        reseller: true,
+        response: nil
+      )
 
-  def index(conn, params), do: paged(conn, Core.list_tenants(), params)
-  def show(conn, %{"id" => id}), do: data(conn, Core.get_tenant!(id))
+  def index(conn, params), do: paged(conn, tenants(scope(conn)), params)
+
+  defp tenants(%{kind: :reseller} = scope), do: Core.list_reseller_tenants(scope)
+  defp tenants(%{kind: :platform}), do: Core.list_tenants()
+
+  defp tenant!(conn, id) do
+    case scope(conn) do
+      %{kind: :reseller} = scope -> Core.get_reseller_tenant!(scope, id)
+      %{kind: :platform} -> Core.get_tenant!(id)
+    end
+  end
+
+  def show(conn, %{"id" => id}), do: data(conn, tenant!(conn, id))
 
   def create(conn, params) do
     admin =
@@ -115,7 +137,7 @@ defmodule QPBX.Web.Api.TenantController do
         ~w(name slug custom_domain timezone locale voice_language date_format clock plan_id)
       )
 
-    case Core.create_tenant_with_admin(attrs, admin, actor(conn)) do
+    case create_with_admin(scope(conn), attrs, admin, actor(conn)) do
       {:ok, %{tenant: tenant, admin: user}} ->
         {:ok, _job} =
           QPBX.Notify.deliver_setup_link(user, QPBX.Web.setup_url(user, Core.setup_token(user)))
@@ -133,19 +155,26 @@ defmodule QPBX.Web.Api.TenantController do
     end
   end
 
+  defp create_with_admin(%{kind: :reseller} = scope, attrs, admin, actor),
+    do: Core.create_reseller_tenant(scope, attrs, admin, actor)
+
+  defp create_with_admin(%{kind: :platform}, attrs, admin, actor),
+    do: Core.create_tenant_with_admin(attrs, admin, actor)
+
   def update(conn, %{"id" => id} = params),
     do:
       reply(
         conn,
-        Core.update_tenant(
-          Core.get_tenant!(id),
-          Map.drop(params, ["id", "slug"]),
-          actor(conn)
-        )
+        change(scope(conn), tenant!(conn, id), Map.drop(params, ["id", "slug"]), actor(conn))
       )
 
+  defp change(%{kind: :reseller} = scope, t, params, actor),
+    do: Core.update_reseller_tenant(scope, t.id, params, actor)
+
+  defp change(%{kind: :platform}, t, params, actor), do: Core.update_tenant(t, params, actor)
+
   def delete(conn, %{"id" => id} = params) do
-    tenant = Core.get_tenant!(id)
+    tenant = tenant!(conn, id)
 
     if params["confirm"] == tenant.slug,
       do: reply(conn, QPBX.Telephony.delete_tenant(tenant, actor(conn)), 204),
@@ -153,12 +182,12 @@ defmodule QPBX.Web.Api.TenantController do
   end
 
   def suspend(conn, %{"id" => id}),
-    do: reply(conn, Core.suspend(Core.get_tenant!(id), actor(conn)))
+    do: reply(conn, Core.suspend(tenant!(conn, id), actor(conn)))
 
-  def resume(conn, %{"id" => id}), do: reply(conn, Core.resume(Core.get_tenant!(id), actor(conn)))
+  def resume(conn, %{"id" => id}), do: reply(conn, Core.resume(tenant!(conn, id), actor(conn)))
 
   def users(conn, %{"tenant_id" => id} = params),
-    do: paged(conn, Core.list_users(%Core.Scope{kind: :platform}, Core.get_tenant!(id)), params)
+    do: paged(conn, Core.list_users(%Core.Scope{kind: :platform}, tenant!(conn, id)), params)
 
   def setup_link(conn, params), do: with_user(conn, params, &send_link(conn, &1))
 
@@ -167,7 +196,7 @@ defmodule QPBX.Web.Api.TenantController do
 
   defp with_user(conn, %{"tenant_id" => tid, "id" => id}, fun) do
     case Enum.find(
-           Core.list_users(%Core.Scope{kind: :platform}, Core.get_tenant!(tid)),
+           Core.list_users(%Core.Scope{kind: :platform}, tenant!(conn, tid)),
            &(&1.id == id)
          ) do
       nil -> {:error, :not_found}

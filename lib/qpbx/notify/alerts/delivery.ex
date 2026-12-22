@@ -2,8 +2,8 @@ defmodule QPBX.Notify.Alerts.Delivery do
   @moduledoc """
   Telling people of an alert event (for `QPBX.Notify.Alerts`): the kind's audience on the
   channels each person chose for the category (default by severity; a mandatory category
-  always reaches the defaults), plus the tenant's and the platform's shared recipients and
-  alert webhooks. Email is held back in quiet hours (not for critical alerts) and beyond
+  always reaches the defaults), the tenant's reseller's admins (the portal; email only where
+  they chose it), plus the tenant's and the platform's shared recipients and alert webhooks. Email is held back in quiet hours (not for critical alerts) and beyond
   the platform's `alert_emails_per_hour` to one address; the portal entry is always made.
   """
   import Ecto.Query
@@ -40,7 +40,7 @@ defmodule QPBX.Notify.Alerts.Delivery do
         Enum.map(Core.list_platform_admins(), &person("platform_admin", &1, nil))
 
       :tenant_admins when is_binary(tid) ->
-        tenant_admins(tid)
+        tenant_admins(tid) ++ reseller_admins(tid)
 
       :user when is_binary(uid) ->
         uid |> Core.get_user() |> List.wrap() |> Enum.map(&person("user", &1, &1.tenant_id))
@@ -64,7 +64,25 @@ defmodule QPBX.Notify.Alerts.Delivery do
   defp account(%{"account_type" => "user", "account_id" => id}),
     do: id |> Core.get_user() |> List.wrap() |> Enum.map(&person("user", &1, &1.tenant_id))
 
+  defp account(%{"account_type" => "reseller_admin", "account_id" => id}),
+    do:
+      id
+      |> Core.get_reseller_admin()
+      |> List.wrap()
+      |> Enum.map(&person("reseller_admin", &1, nil))
+
   defp account(_), do: []
+
+  # None while the reseller is suspended: they cannot sign in.
+  defp reseller_admins(tid) do
+    case Repo.preload(Core.get_tenant(tid), :reseller) do
+      %{reseller: %{suspended_at: nil} = reseller} ->
+        Enum.map(Core.list_reseller_admins(reseller), &person("reseller_admin", &1, nil))
+
+      _ ->
+        []
+    end
+  end
 
   defp tenant_admins(tid) do
     for u <- Core.list_users(%Core.Scope{kind: :platform}, %Core.Tenant{id: tid}),
@@ -89,11 +107,16 @@ defmodule QPBX.Notify.Alerts.Delivery do
 
     if pref && !pref.phone_alerts && Catalogue.phone?(alert.kind) && !mandatory,
       do: [],
-      else: chosen_channels(pref, alert, mandatory)
+      else: chosen_channels(pref, alert, mandatory, defaults(person, alert))
   end
 
-  defp chosen_channels(pref, alert, mandatory) do
-    defaults = Catalogue.default_channels()
+  # Their own sign-ins (no tenant) reach reseller admins as everyone.
+  defp defaults(%{type: type}, %Alert{tenant_id: tid}) when is_binary(tid),
+    do: Catalogue.default_channels(type)
+
+  defp defaults(_, _), do: Catalogue.default_channels()
+
+  defp chosen_channels(pref, alert, mandatory, defaults) do
     chosen = (pref && Map.get(pref.channels, alert.category)) || defaults
     chosen = if mandatory, do: Enum.uniq(chosen ++ defaults), else: chosen
 

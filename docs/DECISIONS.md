@@ -2,6 +2,17 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-22: A reseller's API key names its company in `X-Tenant`
+
+What: a key with `reseller_id` and no tenant. With `X-Tenant` it becomes that company's key for the
+request; without it only operations marked `reseller: true` answer, everything else 403. The header
+on any other key is refused. Its rate limit is the platform's. Reseller admins get their companies'
+alerts in the portal; email only for the categories they tick, also when the platform made them
+mandatory.
+Why: an endpoint nobody thought of stays closed; a platform key sent with `X-Tenant` would
+otherwise act for the whole platform; a reseller with many companies would drown in email.
+Rejected: a key per company (many secrets to keep); the company in the path (every endpoint twice).
+
 ## 2026-12-22: One own domain per company or reseller, beside its default address
 
 What: `tenants.custom_domain`, like `resellers.portal_domain`; no plan feature. The first to add a

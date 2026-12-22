@@ -76,13 +76,18 @@ defmodule QPBX.Web.Api.Idempotency do
     end
   end
 
+  # A reseller's key repeats it in the same company.
+  defp request(conn, %{reseller_id: nil}),
+    do: {conn.method, conn.request_path, conn.body_params}
+
+  defp request(conn, key),
+    do: {conn.method, conn.request_path, conn.body_params, key.tenant_id}
+
   # The same key may only repeat the same request: method, path and body.
   defp fingerprint(conn),
     do:
       :crypto.hash(
         :sha256,
-        :erlang.term_to_binary({conn.method, conn.request_path, conn.body_params}, [
-          :deterministic
-        ])
+        :erlang.term_to_binary(request(conn, conn.assigns.api_key), [:deterministic])
       )
 end

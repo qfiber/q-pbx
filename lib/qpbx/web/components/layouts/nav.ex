@@ -209,7 +209,8 @@ defmodule QPBX.Web.Layouts.Nav do
        [
          {gettext("Brand and setup"), ~p"/reseller/welcome", "nav-brand", "hero-sparkles"},
          {gettext("Admins"), ~p"/reseller/admins", "nav-admins", "hero-user-group"},
-         {gettext("Audit log"), ~p"/reseller/audit", "nav-audit", "hero-document-text"}
+         {gettext("Audit log"), ~p"/reseller/audit", "nav-audit", "hero-document-text"},
+         {gettext("API keys"), ~p"/reseller/api-keys", "nav-api-keys", "hero-key"}
        ]}
     ]
   end
@@ -323,6 +324,7 @@ defmodule QPBX.Web.Layouts.Nav do
   @doc "The notifications page for this account."
   @spec notifications_path(struct()) :: String.t()
   def notifications_path(%QPBX.Core.PlatformAdmin{}), do: ~p"/platform/notifications"
+  def notifications_path(%QPBX.Core.ResellerAdmin{}), do: ~p"/reseller/notifications"
   def notifications_path(_), do: ~p"/app/notifications"
 
   defp account_path(%QPBX.Core.PlatformAdmin{}), do: ~p"/platform/account"

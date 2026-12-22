@@ -312,8 +312,9 @@ defmodule QPBX.Web.Auth do
   end
 
   # The notification bell: the unread count, kept current while the page is open.
-  # shortcut: reseller admins get no notifications yet, until alerts reach them (R-7).
-  defp bell(socket, %ResellerAdmin{}), do: Phoenix.Component.assign(socket, unread: nil)
+  # A reseller admin inside a company: their own bell stays on their pages.
+  defp bell(socket, %ResellerAdmin{tenant_id: id}) when is_binary(id),
+    do: Phoenix.Component.assign(socket, unread: nil)
 
   defp bell(socket, account) do
     if Phoenix.LiveView.connected?(socket),

@@ -54,6 +54,8 @@ defmodule QPBX.Core.Audit do
   defp actor_label(%{name: name, email: email}) when is_binary(name),
     do: label("#{name} (#{email})")
 
+  # A company's log names the reseller behind its key.
+  defp actor_label(%ApiKey{name: name, reseller: %Reseller{name: r}}), do: label("#{name} (#{r})")
   defp actor_label(%ApiKey{name: name}), do: label(name)
   defp actor_label(_), do: nil
 
@@ -78,6 +80,7 @@ defmodule QPBX.Core.Audit do
   defp reseller_of(%Tenant{reseller_id: id}), do: id
   defp reseller_of(%ResellerAdmin{reseller_id: id}), do: id
   defp reseller_of(%Did{reseller_id: id}), do: id
+  defp reseller_of(%ApiKey{reseller_id: id}), do: id
   defp reseller_of(_), do: nil
 
   defp nonblank(v) when is_binary(v) and v != "", do: v

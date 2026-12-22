@@ -1,5 +1,6 @@
 defmodule QPBX.Web.Api.AuditController do
-  @moduledoc "The audit log: a tenant key reads its tenant's, a platform key all (or one tenant's)."
+  @moduledoc "The audit log: a tenant key reads its tenant's, a reseller's its
+  own and its organizations', a platform key all (or one tenant's)."
   use QPBX.Web, :api_controller
   alias QPBX.Core
   alias QPBX.Core.AuditLog
@@ -7,6 +8,7 @@ defmodule QPBX.Web.Api.AuditController do
   def operation(:index),
     do:
       op("Audit log", "Audit entries, newest first", "read", :any,
+        reseller: true,
         params:
           Page.params() ++
             [
@@ -24,7 +26,10 @@ defmodule QPBX.Web.Api.AuditController do
         %{kind: :tenant} = scope ->
           Core.list_my_audit_logs(scope, limit, before)
 
-        _ ->
+        %{kind: :reseller} = scope ->
+          Core.list_reseller_audit_logs(scope, limit, before)
+
+        %{kind: :platform} ->
           Core.list_audit_logs([limit: limit, before: before] ++ tenant(params["tenant_id"]))
       end
     end)

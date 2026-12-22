@@ -269,6 +269,7 @@ defmodule QPBX.Web.Account.AlertsParts do
   defp channel_label(c), do: c
 
   defp account_label("platform_admin"), do: gettext("Platform admin")
+  defp account_label("reseller_admin"), do: gettext("Reseller admin")
   defp account_label("user"), do: gettext("User")
   defp account_label(other), do: to_string(other)
 

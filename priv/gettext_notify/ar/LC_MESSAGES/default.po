@@ -42,12 +42,12 @@ msgstr "للإقرار: %{link}"
 msgid "Back to normal: %{title}"
 msgstr "عاد إلى الوضع الطبيعي: %{title}"
 
-#: lib/qpbx/notify/alert_email.ex:152
+#: lib/qpbx/notify/alert_email.ex:154
 #, elixir-autogen, elixir-format
 msgid "Critical"
 msgstr "حرج"
 
-#: lib/qpbx/notify/alert_email.ex:154
+#: lib/qpbx/notify/alert_email.ex:156
 #, elixir-autogen, elixir-format
 msgid "Info"
 msgstr "معلومة"
@@ -57,7 +57,7 @@ msgstr "معلومة"
 msgid "This alert is resolved: %{title}"
 msgstr "تم حل هذا التنبيه: %{title}"
 
-#: lib/qpbx/notify/alert_email.ex:153
+#: lib/qpbx/notify/alert_email.ex:155
 #: lib/qpbx/notify/email_templates.ex:238
 #, elixir-autogen, elixir-format
 msgid "Warning"
@@ -113,7 +113,7 @@ msgstr "تصلك هذه الرسالة بسبب إعدادات الإشعارا�
 msgid "You get this email because your mailbox sends new messages here."
 msgstr "تصلك هذه الرسالة لأن صندوق بريدك الصوتي يرسل الرسائل الجديدة إلى هنا."
 
-#: lib/qpbx/notify/alert_email.ex:129
+#: lib/qpbx/notify/alert_email.ex:131
 #, elixir-autogen, elixir-format
 msgid "Back to normal"
 msgstr "عاد إلى طبيعته"

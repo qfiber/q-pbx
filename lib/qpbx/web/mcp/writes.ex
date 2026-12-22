@@ -221,7 +221,7 @@ defmodule QPBX.Web.Mcp.Writes do
   its key, if the key still works; `from` is the approving admin's connection details.
   """
   def apply_change(change, from, admin_name) do
-    case Core.api_key_by_id(change.api_key_id) do
+    case Core.api_key_by_id(change.api_key_id, change.tenant_id) do
       {:ok, key} -> run_as(key, change, from, "MCP: #{change.tool}, approved by #{admin_name}")
       _ -> {:error, %{"message" => "the agent's key is revoked or expired"}}
     end

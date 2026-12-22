@@ -11,7 +11,8 @@ defmodule QPBX.Web.Api.Helpers do
   @doc """
   An operation: tag, summary, scope (`read`, `write`, `calls`, `fax`, `admin`), audience
   (`:tenant`, `:platform`, `:any`); options `response` (a schema, `{:list, schema}`, or nil
-  for 204), `body`, `params`, `status`, `description`.
+  for 204), `body`, `params`, `status`, `description`, `reseller` (true: also a reseller's key by
+  itself, without `X-Tenant`; the action then handles scope kind `:reseller`).
   """
   def op(tag, summary, scope, audience, opts \\ []),
     do: Map.merge(%{tag: tag, summary: summary, scope: scope, audience: audience}, Map.new(opts))

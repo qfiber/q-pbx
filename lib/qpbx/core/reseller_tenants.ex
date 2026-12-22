@@ -6,7 +6,7 @@ defmodule QPBX.Core.ResellerTenants do
   """
   import Ecto.Query
   alias QPBX.Core
-  alias QPBX.Core.{AuditLog, Plan, Reseller, ResellerAdmin, Scope, Tenant, User}
+  alias QPBX.Core.{Plan, Reseller, ResellerAdmin, Scope, Tenant, User}
   alias QPBX.Repo
 
   @fields ~w(name plan_id timezone locale voice_language date_format clock limit_overrides)
@@ -96,14 +96,9 @@ defmodule QPBX.Core.ResellerTenants do
   end
 
   @doc "The audit entries of the reseller and its companies, newest first."
-  def audit_logs(%Scope{kind: :reseller, reseller_id: rid} = scope, limit \\ 300) do
+  def audit_logs(%Scope{kind: :reseller, reseller_id: rid} = scope, limit, before) do
     Scope.run(scope, fn ->
-      Repo.all(
-        from a in AuditLog,
-          where: a.reseller_id == ^rid,
-          order_by: [desc: a.inserted_at, desc: a.id],
-          limit: ^limit
-      )
+      Repo.all(from a in Core.audit_query(limit, before), where: a.reseller_id == ^rid)
     end)
   end
 

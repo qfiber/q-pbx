@@ -27,7 +27,10 @@ defmodule QPBX.Core.Scope do
   def for_account(%User{tenant_id: id} = user),
     do: %__MODULE__{kind: :tenant, tenant_id: id, account: user}
 
-  # An API key acts in its tenant, or for the platform when it has none.
+  # An API key acts in its tenant, else for its reseller, else for the platform.
+  def for_account(%ApiKey{tenant_id: nil, reseller_id: id} = key) when is_binary(id),
+    do: %__MODULE__{kind: :reseller, reseller_id: id, account: key}
+
   def for_account(%ApiKey{tenant_id: nil} = key), do: %__MODULE__{kind: :platform, account: key}
 
   def for_account(%ApiKey{tenant_id: id} = key),

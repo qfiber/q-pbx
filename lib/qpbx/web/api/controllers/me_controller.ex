@@ -5,6 +5,7 @@ defmodule QPBX.Web.Api.MeController do
   def operation(:show),
     do:
       op("API keys", "The API key making the request", "read", :any,
+        reseller: true,
         response: Schemas.of(QPBX.Core.ApiKey, "ApiKey")
       )
 

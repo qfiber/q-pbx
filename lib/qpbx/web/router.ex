@@ -522,6 +522,11 @@ defmodule QPBX.Web.Router do
 
       scope "/", alias: false do
         live "/account", QPBX.Web.Account.AccountLive, :index, as: :reseller_account
+        live "/api-keys", QPBX.Web.Account.ApiKeysLive, :index, as: :reseller_api_keys
+
+        live "/notifications", QPBX.Web.Account.NotificationsLive, :index,
+          as: :reseller_notifications
+
         live "/tenants", QPBX.Web.Platform.TenantsLive, :index, as: :reseller_tenants
         live "/tenants/new", QPBX.Web.Platform.TenantsLive, :new, as: :reseller_tenants
         live "/tenants/:id", QPBX.Web.Reseller.TenantLive, :show, as: :reseller_tenant

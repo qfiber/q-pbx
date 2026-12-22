@@ -57,7 +57,8 @@ defmodule QPBX.Web.McpController do
   defp company_key(conn) do
     case Auth.key(conn) do
       {:ok, %{tenant_id: nil}} ->
-        {:error, 403, "a company's API key is needed; platform keys are refused"}
+        {:error, 403,
+         "a company's API key is needed (a reseller's with X-Tenant); platform keys are refused"}
 
       {:ok, key} ->
         if ApiKey.allows?(key, "read"),
@@ -66,6 +67,9 @@ defmodule QPBX.Web.McpController do
 
       {:error, :expired} ->
         {:error, 401, "this API key has expired"}
+
+      {:error, reason} when reason in [:no_company, :not_reseller] ->
+        {:error, 403, "X-Tenant names an organization of the reseller whose key this is"}
 
       _ ->
         {:error, 401, "a valid API key is required"}

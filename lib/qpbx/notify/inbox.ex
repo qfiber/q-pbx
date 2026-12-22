@@ -7,7 +7,7 @@ defmodule QPBX.Notify.Inbox do
   """
   import Ecto.Query
   alias QPBX.Core
-  alias QPBX.Core.{PlatformAdmin, Scope, User}
+  alias QPBX.Core.{PlatformAdmin, ResellerAdmin, Scope, Tenant, User}
   alias QPBX.Events
   alias QPBX.Events.NotificationsChanged
   alias QPBX.Integrations.Webhooks.Signature
@@ -288,19 +288,27 @@ defmodule QPBX.Notify.Inbox do
 
   ## Helpers
 
-  # A tenant sees its own rows; the platform its own and every tenant's (alerts) or its own
-  # (channels).
+  # A tenant sees its own rows; a reseller its companies' alerts; the platform its own and every
+  # tenant's (alerts) or its own (channels).
   defp own(q, %Scope{kind: :tenant, tenant_id: tid}), do: where(q, [x], x.tenant_id == ^tid)
 
   defp own(%Ecto.Query{from: %{source: {"alert_channels", _}}} = q, %Scope{kind: :platform}),
     do: where(q, [x], is_nil(x.tenant_id))
 
+  defp own(%Ecto.Query{from: %{source: {"alerts", _}}} = q, %Scope{kind: :reseller} = scope) do
+    mine = from t in Tenant, where: t.reseller_id == ^scope.reseller_id, select: t.id
+    where(q, [x], x.tenant_id in subquery(mine))
+  end
+
   defp own(q, %Scope{kind: :platform}), do: q
 
+  # Row-level security hides alerts in a reseller scope; `own/2` chooses the rows.
+  defp run(%Scope{kind: :reseller}, fun), do: Scope.run(%Scope{kind: :platform}, fun)
   defp run(%Scope{} = scope, fun), do: Scope.run(scope, fun)
 
   defp ref(%User{id: id}), do: {"user", id}
   defp ref(%PlatformAdmin{id: id}), do: {"platform_admin", id}
+  defp ref(%ResellerAdmin{id: id}), do: {"reseller_admin", id}
 
   defp who(%{email: email}) when is_binary(email), do: email
   defp who(%Core.ApiKey{name: name}), do: "API key " <> name

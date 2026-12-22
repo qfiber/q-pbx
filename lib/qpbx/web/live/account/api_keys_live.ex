@@ -1,7 +1,6 @@
 defmodule QPBX.Web.Account.ApiKeysLive do
   @moduledoc """
-  API keys of the signed-in admin's scope: a tenant admin manages the tenant's keys, a
-  platform admin the platform's. Making one asks for the password and a current 2FA code (a key
+  API keys of the signed-in admin's scope: the tenant's, the reseller's or the platform's. Making one asks for the password and a current 2FA code (a key
   acts without a second factor). A new key is shown once; revoking stops it at once.
   """
   use QPBX.Web, :live_view
@@ -98,12 +97,12 @@ defmodule QPBX.Web.Account.ApiKeysLive do
           {gettext(
             "Keys let your own programs use the REST API. Each key has scopes and an expiry; revoke a key to stop it at once."
           )}
-          <.link
-            href={
-              ~p"/v1/docs?#{[for: if(@current_scope.kind == :tenant, do: "tenant", else: "platform")]}"
-            }
-            class="link"
-          >
+          <span :if={@current_scope.kind == :reseller} id="x-tenant-hint">
+            {gettext(
+              "A key works on your organizations and numbers. To act inside one organization, send its ID in the X-Tenant header."
+            )}
+          </span>
+          <.link href={~p"/v1/docs?#{[for: @current_scope.kind]}"} class="link">
             {gettext("API explorer")}
           </.link>
         </:subtitle>

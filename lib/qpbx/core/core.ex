@@ -559,7 +559,11 @@ defmodule QPBX.Core do
     as: :create
 
   defdelegate update_reseller_tenant(scope, id, attrs, actor), to: ResellerTenants, as: :update
-  defdelegate list_reseller_audit_logs(scope), to: ResellerTenants, as: :audit_logs
+
+  defdelegate list_reseller_audit_logs(scope, limit \\ 300, before \\ nil),
+    to: ResellerTenants,
+    as: :audit_logs
+
   defdelegate reseller_account_emails(scope, ids), to: ResellerTenants, as: :account_emails
   defdelegate count_reseller_extensions(reseller_id), to: Resellers, as: :count_extensions
 
@@ -628,7 +632,7 @@ defmodule QPBX.Core do
   action; Kamailio and the call cache drop its domain and logins at once. Its stored files are
   not touched here: `QPBX.Telephony.delete_tenant/2` takes them too.
   """
-  def delete_tenant(%Tenant{suspended_by: "platform"}, %QPBX.Core.ResellerAdmin{}),
+  def delete_tenant(%Tenant{suspended_by: "platform"}, %{reseller_id: r}) when is_binary(r),
     do: {:error, :suspended_by_platform}
 
   def delete_tenant(%Tenant{} = tenant, actor) do
@@ -820,7 +824,8 @@ defmodule QPBX.Core do
   defdelegate create_api_key(scope, attrs, actor), to: QPBX.Core.ApiKeys, as: :create
   defdelegate revoke_api_key(scope, id, actor), to: QPBX.Core.ApiKeys, as: :revoke
   defdelegate authenticate_api_key(token), to: QPBX.Core.ApiKeys, as: :authenticate
-  defdelegate api_key_by_id(id), to: QPBX.Core.ApiKeys, as: :authenticate_id
+  defdelegate api_key_by_id(id, tenant_id), to: QPBX.Core.ApiKeys, as: :authenticate_id
+  defdelegate api_key_in_tenant(reseller_key, tenant_id), to: QPBX.Core.ApiKeys, as: :act_in
 
   # Changes AI agents asked for that wait for an admin (#66).
   defdelegate propose_agent_change(scope, key, attrs), to: QPBX.Core.AgentChanges, as: :propose
@@ -900,7 +905,8 @@ defmodule QPBX.Core do
   end
 
   # Keyset paging for the API: entries after `{inserted_at, id}`.
-  defp audit_query(limit, before) do
+  @doc false
+  def audit_query(limit, before) do
     q = from a in AuditLog, order_by: [desc: a.inserted_at, desc: a.id], limit: ^limit
 
     case before do

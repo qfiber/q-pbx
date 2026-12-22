@@ -1,13 +1,15 @@
 defmodule QPBX.Core.ApiKeys do
   @moduledoc """
-  API keys (tenant scope: the tenant's keys; platform scope: the platform's keys) and the
+  API keys (each scope its own: a tenant's, a reseller's, the platform's) and the
   check behind every API request. A key is `qpbx_` and 43 random characters; only its
   SHA-256 is stored, so it is shown once. Revoking deletes the row: the next request with it
   fails. `QPBX.Core.Idempotency` keeps POST replays per key.
   """
   import Ecto.Query
-  alias QPBX.Core.{ApiKey, Audit, Scope}
+  alias QPBX.Core.{ApiKey, Audit, Scope, Tenant}
   alias QPBX.Repo
+
+  @owner [:reseller, tenant: :plan]
 
   # Write "last used" at most this often; every request is still checked.
   @touch_every 60
@@ -26,13 +28,14 @@ defmodule QPBX.Core.ApiKeys do
     cs =
       %ApiKey{
         tenant_id: scope.tenant_id,
+        reseller_id: scope.reseller_id,
         prefix: String.slice(token, 0, 12),
         token_hash: hash(token)
       }
       |> ApiKey.changeset(attrs)
       |> within_creator(actor)
 
-    Scope.run(scope, fn ->
+    Scope.run(writer(scope), fn ->
       with {:ok, key} <- Repo.insert(cs) do
         Repo.insert!(
           Audit.entry(actor, "api_key.create", key, Map.take(key, [:name, :scopes, :expires_at]))
@@ -67,6 +70,7 @@ defmodule QPBX.Core.ApiKeys do
   @doc "Revokes (deletes) one of the scope's keys; its open event streams close at once."
   def revoke(%Scope{} = scope, id, actor) do
     scope
+    |> writer()
     |> Scope.run(fn ->
       case Repo.one(from k in own(scope), where: k.id == ^id) do
         nil ->
@@ -95,7 +99,7 @@ defmodule QPBX.Core.ApiKeys do
   `{:error, :invalid | :expired}`. Records use at most once a minute.
   """
   def authenticate("qpbx_" <> _ = token) do
-    case Repo.one(from k in ApiKey, where: k.token_hash == ^hash(token), preload: [tenant: :plan]) do
+    case Repo.one(from k in ApiKey, where: k.token_hash == ^hash(token), preload: ^@owner) do
       nil -> {:error, :invalid}
       key -> with :ok <- usable(key), do: {:ok, touch(key)}
     end
@@ -107,6 +111,7 @@ defmodule QPBX.Core.ApiKeys do
     cond do
       ApiKey.expired?(key) -> {:error, :expired}
       key.tenant && QPBX.Core.Suspension.suspended?(key.tenant) -> {:error, :suspended}
+      key.reseller && key.reseller.suspended_at -> {:error, :suspended}
       true -> :ok
     end
   end
@@ -114,19 +119,37 @@ defmodule QPBX.Core.ApiKeys do
   @doc """
   A key by id, as `authenticate/1` checks it (revoked keys are gone, expired ones refused): for
   requests the app makes itself for a key, such as an agent's change a person approved later.
+  A reseller's key acts in `tenant_id`.
   """
-  def authenticate_id(id) do
+  def authenticate_id(id, tenant_id) do
     with {:ok, id} <- Ecto.UUID.cast(id),
          %ApiKey{} = key <-
-           Repo.one(from k in ApiKey, where: k.id == ^id, preload: [tenant: :plan]) do
-      with :ok <- usable(key), do: {:ok, key}
+           Repo.one(from k in ApiKey, where: k.id == ^id, preload: ^@owner) do
+      with :ok <- usable(key), do: acting(key, tenant_id)
     else
       _ -> {:error, :invalid}
     end
   end
 
-  @doc "Requests per minute the key may make: the tenant's plan limit (nil: unlimited), or the platform's."
-  def rate_limit(%ApiKey{tenant: nil}),
+  defp acting(%ApiKey{reseller_id: nil} = key, _), do: {:ok, key}
+  defp acting(key, tenant_id), do: act_in(key, tenant_id)
+
+  @doc """
+  A reseller's key acting in one of its companies, as that company's key: `{:ok, key}`,
+  `{:error, :no_company}` for any other's, or `{:error, :suspended}`.
+  """
+  def act_in(%ApiKey{reseller_id: rid} = key, tenant_id) when is_binary(rid) do
+    with {:ok, id} <- Ecto.UUID.cast(tenant_id),
+         %Tenant{} = t <- Repo.get_by(Tenant, id: id, reseller_id: rid) do
+      key = %{key | tenant: Repo.preload(t, :plan), tenant_id: id}
+      with :ok <- usable(key), do: {:ok, key}
+    else
+      _ -> {:error, :no_company}
+    end
+  end
+
+  @doc "Requests per minute the key may make: the tenant's plan limit (nil: unlimited), or the platform's (its own and resellers' keys)."
+  def rate_limit(%ApiKey{tenant: tenant, reseller_id: rid}) when is_nil(tenant) or is_binary(rid),
     do: QPBX.Core.PlatformLimits.get().api_requests_per_minute
 
   def rate_limit(%ApiKey{tenant: tenant}),
@@ -146,7 +169,15 @@ defmodule QPBX.Core.ApiKeys do
   defp own(%Scope{kind: :tenant, tenant_id: tid}),
     do: from(k in ApiKey, where: k.tenant_id == ^tid)
 
-  defp own(%Scope{kind: :platform}), do: from(k in ApiKey, where: is_nil(k.tenant_id))
+  defp own(%Scope{kind: :reseller, reseller_id: rid}),
+    do: from(k in ApiKey, where: k.reseller_id == ^rid)
+
+  defp own(%Scope{kind: :platform}),
+    do: from(k in ApiKey, where: is_nil(k.tenant_id) and is_nil(k.reseller_id))
+
+  # A reseller scope only reads (row-level security); its rows are chosen by `own/1`.
+  defp writer(%Scope{kind: :reseller}), do: %Scope{kind: :platform}
+  defp writer(scope), do: scope
 
   defp hash(token), do: :crypto.hash(:sha256, token)
 end

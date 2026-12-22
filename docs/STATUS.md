@@ -2401,6 +2401,12 @@ Kamailio gets its real config.
   address visited, in the portal and in every email (`{product}` in the templates), field by field
   the company's, its reseller's, the platform's. A company's own at `/app/brand` or `/v1/brand` with
   the plan's `branding` feature. A test email in the wizard. Checked in the lab with R-6.
+- Resellers, R-7 (2026-12-22): a reseller's API keys (`/reseller/api-keys`): by themselves its
+  organizations, numbers, plans, log and keys; with `X-Tenant` every company endpoint and the MCP
+  server, in one of its companies. A company's alerts also reach its reseller's admins (bell,
+  `/reseller/notifications`, email by category). Not there: the live event stream (company keys
+  only), shared recipients and alert webhooks of a reseller. Lab:
+  `lab/done-when/reseller-api.py` 9/9 (a key through nginx, the MCP server, another reseller refused).
 - Resellers, R-6 (2026-12-22): an own domain for each company (`/app/domain`, the platform's company
   page, `/v1/domain`, `/v1/tenants`) as resellers have: one owner each, its certificate from the
   timer in `per_host` and now `wildcard` mode (dropped when the domain is taken off or the company
@@ -2446,7 +2452,7 @@ Open work is tracked on GitHub: issues, milestones and the project board
   slice 2 names callers from HubSpot; click-to-call from HubSpot later. Then the reseller
   tier with white-label branding and custom domains, its design approved (`docs/RESELLERS.md`,
   tasks R-1 to R-8): R-1, R-1b, R-2a and the onboarding wizard done 2026-12-22; R-5 done 2026-12-22; R-2, R-3, R-4
-  and R-6 done 2026-12-22; next R-7 (reseller API keys, alerts to reseller admins).
+  R-6 and R-7 done 2026-12-22; next R-8 (the lab done-when with two resellers).
 
 - Cells for 100,000 devices (`docs/CLUSTER.md`): milestones "Cells 1" to "Cells 4", issues #1 to
   #11; Cells 1 to 3 done (2026-12-07); Cells 4 open (#8 to #11, #31).

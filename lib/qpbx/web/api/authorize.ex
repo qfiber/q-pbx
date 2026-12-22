@@ -19,8 +19,8 @@ defmodule QPBX.Web.Api.Authorize do
     key = conn.assigns.api_key
 
     cond do
-      not audience?(op.audience, key) ->
-        Error.send(conn, 403, "wrong_key_kind", audience_message(op.audience))
+      not audience?(op, key) ->
+        Error.send(conn, 403, "wrong_key_kind", audience_message(op.audience, key))
 
       not ApiKey.allows?(key, op.scope) ->
         Error.send(conn, 403, "missing_scope", "This API key lacks the \"#{op.scope}\" scope.", %{
@@ -32,10 +32,19 @@ defmodule QPBX.Web.Api.Authorize do
     end
   end
 
-  defp audience?(:any, _), do: true
-  defp audience?(:tenant, key), do: not is_nil(key.tenant_id)
-  defp audience?(:platform, key), do: is_nil(key.tenant_id)
+  # A reseller's key without a company: only what is opened to it (`reseller: true`), so an
+  # endpoint nobody thought of stays closed.
+  defp audience?(op, %{tenant_id: nil, reseller_id: id}) when is_binary(id),
+    do: Map.get(op, :reseller, false)
 
-  defp audience_message(:tenant), do: "This endpoint needs a tenant's API key."
-  defp audience_message(:platform), do: "This endpoint needs a platform API key."
+  defp audience?(%{audience: :any}, _), do: true
+  defp audience?(%{audience: :tenant}, key), do: not is_nil(key.tenant_id)
+  defp audience?(%{audience: :platform}, key), do: is_nil(key.tenant_id)
+
+  defp audience_message(audience, %{tenant_id: nil, reseller_id: id})
+       when is_binary(id) and audience != :platform,
+       do: "Name one of the reseller's organizations (its id) in the X-Tenant header."
+
+  defp audience_message(:tenant, _), do: "This endpoint needs a tenant's API key."
+  defp audience_message(_, _), do: "This endpoint needs a platform API key."
 end

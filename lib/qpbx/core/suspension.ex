@@ -20,11 +20,11 @@ defmodule QPBX.Core.Suspension do
 
   @doc """
   Suspends a company, or a reseller with every company of it. What the platform suspended, a
-  reseller admin cannot change: `{:error, :suspended_by_platform}`.
+  reseller (its admin or API key) cannot change: `{:error, :suspended_by_platform}`.
   """
   def suspend(tenant_or_reseller, actor)
 
-  def suspend(%Tenant{suspended_by: "platform"}, %ResellerAdmin{}),
+  def suspend(%Tenant{suspended_by: "platform"}, %{reseller_id: rid}) when is_binary(rid),
     do: {:error, :suspended_by_platform}
 
   def suspend(%Tenant{} = t, actor), do: set(t, now(), "tenant.suspend", actor, [t.id])
@@ -35,7 +35,7 @@ defmodule QPBX.Core.Suspension do
   @doc "Lifts it (a company under a suspended reseller stays suspended with it)."
   def resume(tenant_or_reseller, actor)
 
-  def resume(%Tenant{suspended_by: "platform"}, %ResellerAdmin{}),
+  def resume(%Tenant{suspended_by: "platform"}, %{reseller_id: rid}) when is_binary(rid),
     do: {:error, :suspended_by_platform}
 
   def resume(%Tenant{} = t, actor), do: set(t, nil, "tenant.resume", actor, [t.id])
@@ -69,7 +69,7 @@ defmodule QPBX.Core.Suspension do
       Ecto.Changeset.put_change(
         cs,
         :suspended_by,
-        if(is_struct(actor, ResellerAdmin), do: "reseller", else: "platform")
+        if(match?(%{reseller_id: r} when is_binary(r), actor), do: "reseller", else: "platform")
       )
 
   defp put_by(cs, _), do: cs

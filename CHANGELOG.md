@@ -15,6 +15,11 @@ wait under Unreleased until the next release takes them.
 - Reseller admins: invited from the reseller's page, they sign in at `/reseller` with two-factor.
 - Reseller onboarding wizard: product name and support contacts, logos, a portal domain of its own
   and the mail server for its companies' emails, each step with "Use the platform's".
+- Reseller API keys (`/reseller/api-keys`): manage the reseller's organizations and numbers through
+  `/v1`, and with the `X-Tenant` header (an organization's ID) work inside one of them, also through
+  the MCP server.
+- Reseller admins see their organizations' alerts on a notifications page with a bell, and by email
+  for the categories they choose.
 - Own domains: an organization can have its own domain for its portal and phones (Integrations >
   Domain, or `/v1/domain`), and a reseller for its pages, beside the default address. The certificate
   comes by itself once the domain points at the server, also in the `wildcard` certificate mode.

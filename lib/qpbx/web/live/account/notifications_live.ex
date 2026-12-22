@@ -24,7 +24,9 @@ defmodule QPBX.Web.Account.NotificationsLive do
       quiet_end: pref && pref.quiet_end,
       timezone: (pref && pref.timezone) || zone(me),
       phone_alerts: !pref || pref.phone_alerts,
-      mandatory: Notify.mandatory_categories()
+      mandatory: Notify.mandatory_categories(),
+      defaults: defaults(me),
+      tenants: tenants(socket.assigns.current_scope)
     )
   end
 
@@ -48,6 +50,15 @@ defmodule QPBX.Web.Account.NotificationsLive do
     end)
     |> Enum.sort_by(& &1.inserted_at, {:desc, DateTime})
   end
+
+  defp defaults(%QPBX.Core.ResellerAdmin{}), do: Catalogue.default_channels("reseller_admin")
+  defp defaults(_), do: Catalogue.default_channels()
+
+  # A reseller's alerts are its organizations': which one each is about.
+  defp tenants(%{kind: :reseller} = scope),
+    do: Map.new(QPBX.Core.list_reseller_tenants(scope), &{&1.id, &1.name})
+
+  defp tenants(_), do: %{}
 
   defp zone(%QPBX.Core.User{tenant: %{timezone: tz}}), do: tz
   defp zone(_), do: "Etc/UTC"
@@ -113,6 +124,18 @@ defmodule QPBX.Web.Account.NotificationsLive do
   defp checked?(channels, category, channel, severity_default),
     do: channel in Map.get(channels, category, severity_default)
 
+  defp settings_hint(:reseller),
+    do:
+      gettext(
+        "Your organizations' alerts appear in the portal. Tick Email for the categories you also want by email; it carries warning and critical alerts and usage reports."
+      )
+
+  defp settings_hint(_),
+    do:
+      gettext(
+        "Email carries warning and critical alerts and usage reports; other info alerts stay in the portal. Mandatory categories always reach you both ways."
+      )
+
   @doc false
   def category_label("emergency"), do: gettext("Emergency calls")
   def category_label("security"), do: gettext("Security")
@@ -169,6 +192,7 @@ defmodule QPBX.Web.Account.NotificationsLive do
                 {elem(QPBX.Notify.alert_text(n.alert, @locale), 1)}
               </span>
               <span class="block text-xs text-muted mt-0.5">
+                <span :if={name = @tenants[n.alert.tenant_id]} dir="auto">{name} ·</span>
                 <span dir="ltr">{local_time(n.inserted_at, nil, :datetime)}</span>
                 <span :if={n.times > 1}>
                   · {gettext("first at %{time}", time: local_time(n.first_at, nil, :clock))}
@@ -213,11 +237,7 @@ defmodule QPBX.Web.Account.NotificationsLive do
           <.section
             title={gettext("My notification settings")}
             icon="hero-adjustments-horizontal"
-            hint={
-              gettext(
-                "Email carries warning and critical alerts and usage reports; other info alerts stay in the portal. Mandatory categories always reach you both ways."
-              )
-            }
+            hint={settings_hint(@current_scope.kind)}
           >
             <div class="overflow-x-auto">
               <table class="table table-sm w-auto">
@@ -244,7 +264,7 @@ defmodule QPBX.Web.Account.NotificationsLive do
                         name={"settings[channels][#{c}][]"}
                         value={ch}
                         id={"pref-#{c}-#{ch}"}
-                        checked={checked?(@channels, c, ch, Catalogue.default_channels())}
+                        checked={checked?(@channels, c, ch, @defaults)}
                       />
                     </td>
                   </tr>
