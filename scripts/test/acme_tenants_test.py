@@ -3,6 +3,7 @@ Let's Encrypt is asked only when a domain resolves to the portal's address or th
 Runs the rendered script with stand-ins for getent, ip and acme.sh. python3 scripts/test/acme_tenants_test.py"""
 import os
 import pathlib
+import re
 import subprocess
 import tempfile
 import time
@@ -34,8 +35,11 @@ case "$*" in
 esac""")
         script = TEMPLATE.read_text()
         for var, value in {"ansible_managed": "test", "qpbx_portal_host": "portal.pbx.test",
-                           "qpbx_tls_dir": str(self.tls), "certificates_webroot": "/srv/acme"}.items():
+                           "qpbx_tls_dir": str(self.tls), "certificates_webroot": "/srv/acme",
+                           "certificates_acme_config": str(self.tmp / "acme")}.items():
             script = script.replace("{{ %s }}" % var, value)
+        # As in per_host mode, without the wildcard mode's lines.
+        script = re.sub(r"{% if .*?{% endif %}\n", "", script, flags=re.S)
         self.script = self.tmp / "qpbx-acme-tenants"
         self.script.write_text(script.replace("/usr/local/sbin/qpbx-acme", str(self.bin / "qpbx-acme")))
 
@@ -61,6 +65,12 @@ esac""")
         self.assertIn("no DNS record for missing.pbx.test; point it at 198.51.100.7",
                       self.path("missing.pbx.test", "waiting").read_text())
         self.assertEqual(self.issues("missing"), [])
+
+    def test_no_longer_listed_is_dropped(self):
+        self.run_for("good.pbx.test", "local.pbx.test")
+        self.run_for("local.pbx.test")
+        self.assertFalse(self.path("good.pbx.test", "").exists())
+        self.assertTrue(self.path("local.pbx.test", "fullchain.pem").exists())
 
     def test_elsewhere_waits_without_asking(self):
         self.run_for("wrong.pbx.test")
