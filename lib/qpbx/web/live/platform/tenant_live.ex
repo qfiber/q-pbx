@@ -6,10 +6,10 @@ defmodule QPBX.Web.Platform.TenantLive do
   """
   use QPBX.Web, :live_view
   alias QPBX.Core
-  alias QPBX.Core.{Plan, User}
+  alias QPBX.Core.User
   alias QPBX.Web.Health.TenantCertificate
-  alias QPBX.Web.PlanFields
   alias QPBX.Web.Platform.PlansLive
+  alias QPBX.Web.TenantParts
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -37,34 +37,17 @@ defmodule QPBX.Web.Platform.TenantLive do
       suspended?: Core.suspended?(tenant),
       certificate: TenantCertificate.state(tenant.sip_domain),
       classes: Core.list_destination_classes(),
-      form: tenant_form(Core.change_tenant(tenant)),
+      form: TenantParts.tenant_form(Core.change_tenant(tenant)),
       users: Core.list_users(%Core.Scope{kind: :platform}, tenant)
     )
   end
 
-  # Overrides show as one field per limit (override_<limit>); empty means "the plan's".
-  defp tenant_form(cs) do
-    overrides = Ecto.Changeset.get_field(cs, :limit_overrides) || %{}
-    form = to_form(cs, as: :tenant)
-
-    extra =
-      for l <- limit_names(),
-          into: %{},
-          do: {"override_#{l}", to_string(overrides[l] || "")}
-
-    Map.update!(form, :params, &Map.merge(extra, &1))
-  end
-
-  defp limit_names, do: Enum.map(Plan.limits(), &to_string/1) ++ Plan.class_limits()
-
   @impl true
   def handle_event("save", %{"tenant" => params}, socket) do
-    overrides = PlanFields.typed(Map.new(limit_names(), &{&1, params["override_#{&1}"]}))
-
     attrs =
       params
       |> Map.take(~w(name plan_id reseller_id timezone locale voice_language date_format clock))
-      |> Map.put("limit_overrides", overrides)
+      |> Map.put("limit_overrides", TenantParts.overrides(params))
       |> Map.put(
         "usage_thresholds",
         PlansLive.parse_percents(params["usage_thresholds"])
@@ -76,7 +59,7 @@ defmodule QPBX.Web.Platform.TenantLive do
          socket |> put_flash(:info, gettext("Saved.")) |> load(Core.get_tenant!(tenant.id))}
 
       {:error, cs} ->
-        {:noreply, assign(socket, form: tenant_form(Map.put(cs, :action, :validate)))}
+        {:noreply, assign(socket, form: TenantParts.tenant_form(Map.put(cs, :action, :validate)))}
     end
   end
 
@@ -140,27 +123,7 @@ defmodule QPBX.Web.Platform.TenantLive do
   end
 
   def handle_event("delete", %{"delete" => %{"confirm" => typed}}, socket) do
-    tenant = socket.assigns.tenant
-
-    if String.trim(typed) == tenant.slug do
-      case QPBX.Telephony.delete_tenant(tenant, socket.assigns.current_account) do
-        {:ok, _, %{files: n}} ->
-          {:noreply,
-           socket
-           |> put_flash(
-             :info,
-             gettext("%{name} deleted, with %{count} stored files.", name: tenant.name, count: n)
-           )
-           |> push_navigate(to: ~p"/platform/tenants")}
-
-        {:error, _} ->
-          {:noreply,
-           put_flash(socket, :error, gettext("%{name} could not be deleted.", name: tenant.name))}
-      end
-    else
-      {:noreply,
-       put_flash(socket, :error, gettext("Type %{slug} exactly to delete.", slug: tenant.slug))}
-    end
+    {:noreply, TenantParts.delete(socket, typed, ~p"/platform/tenants")}
   end
 
   @impl true
@@ -168,42 +131,12 @@ defmodule QPBX.Web.Platform.TenantLive do
     ~H"""
     <Layouts.app flash={@flash} {@shell}>
       <header class="flex flex-wrap items-center justify-between gap-3 pb-2">
-        <div class="flex items-center gap-3 min-w-0">
-          <.avatar name={@tenant.name} size={:lg} />
-          <div class="min-w-0">
-            <h1 class="text-2xl font-semibold leading-tight tracking-tight truncate">
-              {@tenant.name}
-            </h1>
-            <p class="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted">
-              <span dir="ltr">{@tenant.sip_domain}</span>
-              <span aria-hidden="true">·</span>
-              <span>{@tenant.plan && @tenant.plan.name}</span>
-              <span aria-hidden="true">·</span>
-              <span>{ngettext("1 user", "%{count} users", length(@users))}</span>
-              <.chip :if={@suspended?} tone={:danger} id="tenant-suspended">
-                {if @tenant.suspended_at,
-                  do: gettext("Suspended"),
-                  else: gettext("Suspended with its reseller")}
-              </.chip>
-            </p>
-          </div>
-        </div>
+        <TenantParts.title tenant={@tenant} suspended?={@suspended?}>
+          <span aria-hidden="true">·</span>
+          <span>{ngettext("1 user", "%{count} users", length(@users))}</span>
+        </TenantParts.title>
         <div class="flex flex-wrap gap-2">
-          <button
-            type="button"
-            class="btn btn-ghost btn-sm"
-            id="tenant-suspend"
-            phx-click={if @tenant.suspended_at, do: "resume", else: "suspend"}
-            data-confirm={
-              !@tenant.suspended_at &&
-                gettext(
-                  "Suspend this organization? It cannot sign in or call, except emergency calls."
-                )
-            }
-          >
-            <.icon name={if @tenant.suspended_at, do: "hero-play", else: "hero-pause"} class="size-4" />
-            {if @tenant.suspended_at, do: gettext("Resume"), else: gettext("Suspend")}
-          </button>
+          <TenantParts.suspend_button tenant={@tenant} />
           <.link
             navigate={~p"/platform/tenants/#{@tenant.id}/number-format"}
             class="btn btn-ghost btn-sm"
@@ -269,36 +202,7 @@ defmodule QPBX.Web.Platform.TenantLive do
                 prompt={gettext("None: the platform's own")}
                 options={@resellers}
               />
-              <.input field={@form[:timezone]} label={gettext("Time zone")} dir="ltr" />
-              <.input
-                field={@form[:locale]}
-                type="select"
-                label={gettext("Language")}
-                options={Enum.map(Application.fetch_env!(:qpbx, :locales), &{&1.name, &1.code})}
-              />
-              <.input
-                field={@form[:voice_language]}
-                type="select"
-                label={gettext("Voice language (what callers hear)")}
-                prompt={gettext("Same as the language")}
-                options={
-                  Enum.map(Application.fetch_env!(:qpbx, :voice_languages), &{&1.name, &1.code})
-                }
-              />
-              <.input
-                field={@form[:date_format]}
-                type="select"
-                label={gettext("Dates")}
-                prompt={gettext("As the platform's")}
-                options={date_formats()}
-              />
-              <.input
-                field={@form[:clock]}
-                type="select"
-                label={gettext("Clock")}
-                prompt={gettext("As the platform's")}
-                options={clocks()}
-              />
+              <TenantParts.region form={@form} />
             </div>
           </.section>
 
@@ -322,30 +226,7 @@ defmodule QPBX.Web.Platform.TenantLive do
             </div>
           </.section>
 
-          <p
-            :for={{_k, msg} <- Keyword.take(@form.errors, [:limit_overrides])}
-            class="text-error text-sm pt-5"
-          >
-            {translate_error(msg)}
-          </p>
-          <PlanFields.limits
-            classes={@classes}
-            hint={
-              gettext(
-                "Leave a field empty to use the plan's value (shown as the hint). 0 means none allowed."
-              )
-            }
-            input={
-              fn l ->
-                %{
-                  name: "tenant[override_#{l}]",
-                  id: "override_#{l}",
-                  value: @form.params["override_#{l}"],
-                  placeholder: plan_value(@tenant.plan, l)
-                }
-              end
-            }
-          />
+          <TenantParts.limits form={@form} plan={@tenant.plan} classes={@classes} />
         </div>
         <.form_actions>
           <.button variant="primary">{gettext("Save")}</.button>
@@ -431,37 +312,10 @@ defmodule QPBX.Web.Platform.TenantLive do
         </.section>
       </.form>
 
-      <.form for={%{}} as={:delete} id="tenant-delete-form" phx-submit="delete">
-        <.section
-          title={gettext("Delete this organization")}
-          icon="hero-trash"
-          hint={
-            gettext(
-              "Removes its users, extensions, settings, recordings, voicemail and faxes for good. Its numbers go back to the platform, unassigned. Type %{slug} to confirm.",
-              slug: @tenant.slug
-            )
-          }
-        >
-          <div class="grid sm:grid-cols-[1fr_auto] gap-x-4 items-end">
-            <.input
-              name="delete[confirm]"
-              value=""
-              label={gettext("Organization address name")}
-              dir="ltr"
-              autocomplete="off"
-            />
-            <button type="submit" class="btn btn-error mb-2" id="tenant-delete">
-              {gettext("Delete for good")}
-            </button>
-          </div>
-        </.section>
-      </.form>
+      <TenantParts.delete_form tenant={@tenant} />
     </Layouts.app>
     """
   end
-
-  defp plan_value(nil, _), do: gettext("Unlimited")
-  defp plan_value(plan, l), do: to_string(Map.get(plan, l) || gettext("Unlimited"))
 
   defp role_label("tenant_admin"), do: gettext("Organization admin")
   defp role_label(_), do: gettext("Organization user")

@@ -18,18 +18,31 @@ defmodule QPBX.Core.Suspension do
   def suspended?(%Tenant{reseller_id: rid}),
     do: Repo.exists?(from r in Reseller, where: r.id == ^rid and not is_nil(r.suspended_at))
 
-  @doc "Suspends a company, or a reseller with every company of it."
+  @doc """
+  Suspends a company, or a reseller with every company of it. What the platform suspended, a
+  reseller admin cannot change: `{:error, :suspended_by_platform}`.
+  """
+  def suspend(tenant_or_reseller, actor)
+
+  def suspend(%Tenant{suspended_by: "platform"}, %ResellerAdmin{}),
+    do: {:error, :suspended_by_platform}
+
   def suspend(%Tenant{} = t, actor), do: set(t, now(), "tenant.suspend", actor, [t.id])
 
   def suspend(%Reseller{} = r, actor),
     do: set(r, now(), "reseller.suspend", actor, tenant_ids(r))
 
   @doc "Lifts it (a company under a suspended reseller stays suspended with it)."
+  def resume(tenant_or_reseller, actor)
+
+  def resume(%Tenant{suspended_by: "platform"}, %ResellerAdmin{}),
+    do: {:error, :suspended_by_platform}
+
   def resume(%Tenant{} = t, actor), do: set(t, nil, "tenant.resume", actor, [t.id])
   def resume(%Reseller{} = r, actor), do: set(r, nil, "reseller.resume", actor, tenant_ids(r))
 
   defp set(rec, at, action, actor, tids) do
-    cs = Ecto.Changeset.change(rec, suspended_at: at)
+    cs = rec |> Ecto.Changeset.change(suspended_at: at) |> put_by(actor)
 
     result =
       Ecto.Multi.new()
@@ -47,6 +60,19 @@ defmodule QPBX.Core.Suspension do
 
     result
   end
+
+  defp put_by(%{data: %Tenant{}, changes: %{suspended_at: nil}} = cs, _),
+    do: Ecto.Changeset.put_change(cs, :suspended_by, nil)
+
+  defp put_by(%{data: %Tenant{}} = cs, actor),
+    do:
+      Ecto.Changeset.put_change(
+        cs,
+        :suspended_by,
+        if(is_struct(actor, ResellerAdmin), do: "reseller", else: "platform")
+      )
+
+  defp put_by(cs, _), do: cs
 
   defp end_sessions(rec, tids) do
     Sessions.end_all(:user, from(u in User, where: u.tenant_id in ^tids, select: u.id))

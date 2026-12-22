@@ -40,6 +40,7 @@ defmodule QPBX.Core.TelephonySnapshot do
             tenant: Repo.preload(tenant, :plan),
             suspended: QPBX.Core.Suspension.suspended?(tenant),
             limits: QPBX.Core.effective_limits(tenant),
+            reseller: QPBX.Core.Resellers.call_limit(tenant),
             rule: rule,
             dial_rules: QPBX.Core.DialRules.of(tenant_id, rule),
             inbound_rules: QPBX.Core.InboundRules.of(tenant_id, rule),

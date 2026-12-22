@@ -3,8 +3,9 @@ defmodule QPBX.Telephony.Admission do
   Call admission (toll-fraud protection), run by the call process:
 
     * a suspended company (`QPBX.Core.Suspension`) makes and gets no call but emergency ones;
-    * `admit_call/4` when a call starts: the tenant's total and inbound concurrent caps, and
-      the calling extension's own cap;
+    * `admit_call/4` when a call starts: the tenant's total and inbound concurrent caps, its
+      reseller's over all its companies, and the calling extension's own cap; emergency calls
+      pass them all;
     * `admit_outbound/3` before every bridge to a carrier: emergency numbers pass (logged);
       otherwise the destination class must be allowed by the plan (none
       ticked, none allowed), no fraud block for a risky class, the outbound concurrent cap, the
@@ -31,7 +32,7 @@ defmodule QPBX.Telephony.Admission do
 
   @doc """
   A call starts: `direction` is :inbound (from a carrier) or :internal (from a phone).
-  `emergency?`: the call is to an emergency number, which a suspended company may still make.
+  `emergency?`: the call is to an emergency number, which neither a cap nor a suspension stops.
   """
   def admit_call(snapshot, direction, ext_id, emergency? \\ false)
 
@@ -40,8 +41,16 @@ defmodule QPBX.Telephony.Admission do
     {:reject, if(direction == :inbound, do: "UNALLOCATED_NUMBER", else: "OUTGOING_CALL_BARRED")}
   end
 
-  def admit_call(%{tenant: %{id: tid}, limits: limits}, direction, ext_id, _emergency?) do
+  def admit_call(%{tenant: %{id: tid}} = snapshot, direction, ext_id, true),
+    do: enter(tid, snapshot[:reseller], direction, ext_id)
+
+  def admit_call(%{tenant: %{id: tid}, limits: limits} = snapshot, direction, ext_id, false) do
+    reseller = snapshot[:reseller]
+
     cond do
+      reseller && over?(reseller.max_calls, {:reseller, reseller.id}) ->
+        refuse(tid, :reseller_max_concurrent_calls, "NORMAL_CIRCUIT_CONGESTION")
+
       over?(limits[:max_concurrent_calls_total], {:total, tid}) ->
         refuse(tid, :max_concurrent_calls_total, "NORMAL_CIRCUIT_CONGESTION")
 
@@ -52,11 +61,16 @@ defmodule QPBX.Telephony.Admission do
         refuse(tid, :max_concurrent_calls_per_extension, "USER_BUSY")
 
       true ->
-        join({:total, tid})
-        if direction == :inbound, do: join({:in, tid})
-        if ext_id, do: join({:ext, ext_id})
-        :ok
+        enter(tid, reseller, direction, ext_id)
     end
+  end
+
+  defp enter(tid, reseller, direction, ext_id) do
+    join({:total, tid})
+    if reseller, do: join({:reseller, reseller.id})
+    if direction == :inbound, do: join({:in, tid})
+    if ext_id, do: join({:ext, ext_id})
+    :ok
   end
 
   @doc """

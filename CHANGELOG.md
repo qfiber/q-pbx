@@ -15,6 +15,10 @@ wait under Unreleased until the next release takes them.
 - Reseller admins: invited from the reseller's page, they sign in at `/reseller` with two-factor.
 - Reseller onboarding wizard: product name and support contacts, logos, a portal domain of its own
   and the mail server for its companies' emails, each step with "Use the platform's".
+- Resellers create and manage their own organizations at `/reseller`, within their plans and limits
+  (organizations, extensions, calls at once), and have their admins and audit log there. A reseller
+  cannot lift a suspension the platform made.
+- Emergency calls are no longer refused when an organization is at its limit of calls at once.
 - Brands shown: a reseller's name, logo and support contacts on the sign-in pages of its address, in
   its organizations' portals and in their emails. An organization can have its own (Integrations >
   Brand, or `/v1/brand`) when its plan includes "Own brand". Email templates have a `{product}`

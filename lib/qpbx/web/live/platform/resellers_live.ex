@@ -8,6 +8,7 @@ defmodule QPBX.Web.Platform.ResellersLive do
   use QPBX.Web, :live_view
   alias QPBX.Core
   alias QPBX.Core.Reseller
+  alias QPBX.Web.ResellerAdminParts
 
   @impl true
   def mount(_params, _session, socket),
@@ -77,18 +78,9 @@ defmodule QPBX.Web.Platform.ResellersLive do
   def handle_event("invite_admin", %{"admin" => p}, socket) do
     %{reseller: r, current_account: actor} = socket.assigns
 
-    case Core.create_reseller_admin(r, p, actor) do
-      {:ok, admin} ->
-        {:ok, token} = Core.issue_setup_link(admin, actor)
-        QPBX.Web.send_setup_link(admin, token)
-
-        {:noreply,
-         socket
-         |> put_flash(
-           :info,
-           gettext("%{email} invited: a setup link is on its way.", email: admin.email)
-         )
-         |> editing(r)}
+    case ResellerAdminParts.invite(r, p, actor) do
+      {:ok, message} ->
+        {:noreply, socket |> put_flash(:info, message) |> editing(r)}
 
       {:error, cs} ->
         {:noreply,
@@ -99,9 +91,7 @@ defmodule QPBX.Web.Platform.ResellersLive do
   def handle_event("remove_admin", %{"id" => id}, socket) do
     %{reseller: r, current_account: actor} = socket.assigns
 
-    with %{reseller_id: rid} = admin when rid == r.id <- Core.get_reseller_admin(id),
-         do: {:ok, _} = Core.delete_reseller_admin(admin, actor)
-
+    ResellerAdminParts.remove(r.id, id, actor)
     {:noreply, editing(socket, r)}
   end
 
@@ -302,35 +292,7 @@ defmodule QPBX.Web.Platform.ResellersLive do
         icon="hero-user-group"
         hint={gettext("They sign in at /reseller with two-factor authentication.")}
       >
-        <.table id="reseller-admins" rows={@admins}>
-          <:col :let={a} label={gettext("Name")}>{a.name}</:col>
-          <:col :let={a} label={gettext("Email")}><span dir="ltr">{a.email}</span></:col>
-          <:action :let={a}>
-            <.button
-              type="button"
-              phx-click="remove_admin"
-              phx-value-id={a.id}
-              id={"remove-admin-#{a.id}"}
-              class="btn btn-ghost btn-sm text-error"
-              data-confirm={gettext("Remove this admin?")}
-            >
-              {gettext("Remove")}
-            </.button>
-          </:action>
-        </.table>
-        <.form for={@admin_form} id="admin-form" phx-submit="invite_admin">
-          <div class="grid sm:grid-cols-[1fr_1fr_auto] gap-x-4 items-end">
-            <.input field={@admin_form[:name]} label={gettext("Name")} required />
-            <.input
-              field={@admin_form[:email]}
-              type="email"
-              label={gettext("Email")}
-              dir="ltr"
-              required
-            />
-            <.button variant="primary" class="mb-2">{gettext("Invite")}</.button>
-          </div>
-        </.form>
+        <ResellerAdminParts.admins admins={@admins} form={@admin_form} />
       </.section>
 
       <.section :if={@reseller.id} title={gettext("Its organizations")} icon="hero-building-office-2">

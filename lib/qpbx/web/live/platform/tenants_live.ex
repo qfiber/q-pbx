@@ -1,17 +1,36 @@
 defmodule QPBX.Web.Platform.TenantsLive do
-  @moduledoc "Platform admin: list tenants and create a tenant with its first tenant admin."
+  @moduledoc """
+  Organizations listed, and created with their first admin: all of them for a platform admin
+  (`/platform/tenants`), a reseller's own within its plans and limits for its admin
+  (`/reseller/tenants`).
+  """
   use QPBX.Web, :live_view
   alias QPBX.Core
 
   @impl true
   def mount(_params, _session, socket) do
+    scope = socket.assigns.current_scope
+
     {:ok,
      assign(socket,
-       tenants: Core.list_tenants(),
-       plans: Core.list_plans(),
+       base: if(reseller?(scope), do: ~p"/reseller/tenants", else: ~p"/platform/tenants"),
+       reseller?: reseller?(scope),
+       tenants: tenants(scope),
+       plans: if(reseller?(scope), do: Core.list_reseller_plans(scope), else: Core.list_plans()),
        setup_link: nil,
        saved_id: nil
      )}
+  end
+
+  defp reseller?(scope), do: scope.kind == :reseller
+
+  defp tenants(scope),
+    do: if(reseller?(scope), do: Core.list_reseller_tenants(scope), else: Core.list_tenants())
+
+  defp create(scope, attrs, admin, actor) do
+    if reseller?(scope),
+      do: Core.create_reseller_tenant(scope, attrs, admin, actor),
+      else: Core.create_tenant_with_admin(attrs, admin, actor)
   end
 
   @impl true
@@ -26,13 +45,14 @@ defmodule QPBX.Web.Platform.TenantsLive do
 
     assign(socket,
       page_title: gettext("New organization"),
-      country?: Core.number_rule(socket.assigns.current_scope).country_code != nil,
+      country?: Core.number_rule(%Core.Scope{kind: :platform}).country_code != nil,
       form: to_form(start, as: :tenant)
     )
   end
 
   @impl true
   def handle_event("save", %{"tenant" => params}, socket) do
+    %{current_scope: scope, current_account: actor} = socket.assigns
     tenant_attrs = Map.take(params, ~w(name slug timezone locale plan_id))
 
     admin_attrs = %{
@@ -41,9 +61,9 @@ defmodule QPBX.Web.Platform.TenantsLive do
       "locale" => params["locale"]
     }
 
-    case Core.create_tenant_with_admin(tenant_attrs, admin_attrs, socket.assigns.current_account) do
+    case create(scope, tenant_attrs, admin_attrs, actor) do
       {:ok, %{tenant: tenant, admin: admin}} ->
-        tenants = Core.list_tenants()
+        tenants = tenants(scope)
         url = QPBX.Web.setup_url(Core.setup_token(admin))
         {:ok, _job} = QPBX.Notify.deliver_setup_link(admin, url)
 
@@ -61,7 +81,7 @@ defmodule QPBX.Web.Platform.TenantsLive do
            setup_link: %{email: admin.email, url: url},
            saved_id: tenant.id
          )
-         |> push_patch(to: ~p"/platform/tenants")}
+         |> push_patch(to: socket.assigns.base)}
 
       {:error, step, cs} ->
         errors = Enum.map(cs.errors, fn {field, error} -> {error_key(step, field), error} end)
@@ -91,7 +111,7 @@ defmodule QPBX.Web.Platform.TenantsLive do
         <:actions>
           <.button
             :if={@live_action == :index}
-            navigate={~p"/platform/tenants/new"}
+            navigate={@base <> "/new"}
             variant="primary"
             id="new-tenant"
           >
@@ -99,7 +119,7 @@ defmodule QPBX.Web.Platform.TenantsLive do
           </.button>
           <.link
             :if={@live_action == :new}
-            navigate={~p"/platform/tenants"}
+            navigate={@base}
             class="btn btn-ghost btn-sm"
           >
             {gettext("All organizations")}
@@ -111,12 +131,18 @@ defmodule QPBX.Web.Platform.TenantsLive do
 
       <.form :if={@live_action == :new} for={@form} id="tenant-form" phx-submit="save">
         <p :if={@plans == []} class="alert alert-warning mb-4">
-          {gettext("Create a plan first.")}
-          <.link navigate={~p"/platform/plans"} class="link">{gettext("Plans")}</.link>
+          {if @reseller?,
+            do: gettext("You have no plans to offer yet: ask your provider."),
+            else: gettext("Create a plan first.")}
+          <.link :if={!@reseller?} navigate={~p"/platform/plans"} class="link">
+            {gettext("Plans")}
+          </.link>
         </p>
         <p :if={!@country?} id="no-country" class="alert alert-warning mb-4">
           {gettext("Set the number format first.")}
-          <.link navigate={~p"/platform/numbering"} class="link">{gettext("Numbering")}</.link>
+          <.link :if={!@reseller?} navigate={~p"/platform/numbering"} class="link">
+            {gettext("Numbering")}
+          </.link>
         </p>
         <div class="divide-y divide-base-300">
           <.section title={gettext("Organization")} icon="hero-building-office-2">
@@ -176,14 +202,14 @@ defmodule QPBX.Web.Platform.TenantsLive do
         search={&(&1.name <> " " <> &1.sip_domain)}
         placeholder={gettext("Search by name or domain")}
         focus={@saved_id}
-        row_click={&JS.navigate(~p"/platform/tenants/#{&1.id}")}
+        row_click={&JS.navigate("#{@base}/#{&1.id}")}
       >
         <:col :let={t} label={gettext("Organization")}>
           <div class="flex items-center gap-3">
             <.avatar name={t.name} />
             <div class="min-w-0">
               <.link
-                navigate={~p"/platform/tenants/#{t.id}"}
+                navigate={"#{@base}/#{t.id}"}
                 class="font-semibold hover:underline"
                 id={"tenant-#{t.id}"}
               >
@@ -196,7 +222,7 @@ defmodule QPBX.Web.Platform.TenantsLive do
         <:col :let={t} label={gettext("Plan")}>
           <.chip>{t.plan.name}</.chip>
         </:col>
-        <:col :let={t} label={gettext("Reseller")}>
+        <:col :let={t} :if={!@reseller?} label={gettext("Reseller")}>
           <.link
             :if={t.reseller}
             navigate={~p"/platform/resellers/#{t.reseller.id}"}

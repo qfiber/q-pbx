@@ -44,13 +44,26 @@ defmodule QPBX.Core.Scope do
     |> unwrap()
   end
 
-  # A reseller's own rows are platform tables, filtered by reseller_id in each query; tenant
-  # tables stay hidden (a tenant id no row has) until its company pages run in that company's scope.
-  def run(%__MODULE__{kind: :reseller, reseller_id: id}, fun) when is_binary(id),
-    do: Ecto.UUID.generate() |> QPBX.Core.with_tenant(fun) |> unwrap()
+  # Companies, resellers and audit entries: only this reseller's (policies on app.reseller_id);
+  # tenant tables stay hidden (a tenant id no row has).
+  def run(%__MODULE__{kind: :reseller, reseller_id: id}, fun) when is_binary(id) do
+    Ecto.UUID.generate()
+    |> QPBX.Core.with_tenant(fn ->
+      set_reseller(Ecto.UUID.cast!(id))
+
+      with result when not (is_tuple(result) and elem(result, 0) == :error) <- fun.() do
+        set_reseller("")
+        result
+      end
+    end)
+    |> unwrap()
+  end
 
   def run(%__MODULE__{kind: :tenant, tenant_id: id}, fun) when is_binary(id),
     do: id |> QPBX.Core.with_tenant(fun) |> unwrap()
+
+  defp set_reseller(id),
+    do: QPBX.Repo.query!("SELECT set_config('app.reseller_id', $1, true)", [id])
 
   defp unwrap(result) do
     case result do

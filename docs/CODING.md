@@ -109,6 +109,7 @@ here in the same change.
 | "Where calls go" picker; the tenant's records it offers | `DestinationFields.fields/1`; `DestinationFields.choices/1` |
 | A number input within limits; a settings page's sections of them | `UI.range_input/1`, `UI.range_sections/1` |
 | The brand (name, logo, support) on a page; its forms; a test email's result | `@brand` (every page has it) with `Logo.logo/1`; `BrandParts`; `UI.mail_test_result/1` |
+| An organization's page pieces (title, region, limits, suspend, delete); a reseller's admins | `TenantParts`; `ResellerAdminParts` |
 | Plan limit inputs | `PlanFields.limits/1` |
 | Weekly open hours inputs (rows of days, from, to) | `HoursFields.fields/1`, `params/1` |
 | Number format inputs | `NumberRuleFields.fields/1`, `to_form/1`, `params/1` |

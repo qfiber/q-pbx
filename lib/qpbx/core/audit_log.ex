@@ -6,6 +6,7 @@ defmodule QPBX.Core.AuditLog do
   @foreign_key_type :binary_id
   schema "audit_logs" do
     field :tenant_id, :binary_id
+    field :reseller_id, :binary_id
     field :actor_type, :string
     field :actor_id, :binary_id
     field :action, :string

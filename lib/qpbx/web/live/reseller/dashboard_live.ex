@@ -17,7 +17,8 @@ defmodule QPBX.Web.Reseller.DashboardLive do
      assign(socket,
        page_title: gettext("Dashboard"),
        reseller: reseller,
-       tenants: Core.reseller_tenants(reseller)
+       tenants: Core.reseller_tenants(reseller),
+       extensions: Core.count_reseller_extensions(reseller.id)
      )}
   end
 
@@ -35,6 +36,12 @@ defmodule QPBX.Web.Reseller.DashboardLive do
           icon="hero-building-office-2"
           label={gettext("Organizations")}
           value={limit_text(length(@tenants), @reseller.max_tenants)}
+        />
+        <QPBX.Web.Dashboard.stat
+          id="stat-extensions"
+          icon="hero-phone"
+          label={gettext("Extensions")}
+          value={limit_text(@extensions, @reseller.max_extensions)}
         />
       </div>
     </Layouts.app>

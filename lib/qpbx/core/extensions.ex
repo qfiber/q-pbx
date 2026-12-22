@@ -17,6 +17,7 @@ defmodule QPBX.Core.Extensions do
     Locations,
     Owned,
     Provisioned,
+    Resellers,
     Scope,
     SipCredentials,
     Tenant
@@ -64,6 +65,12 @@ defmodule QPBX.Core.Extensions do
     do: Extension.changeset(ext, attrs)
 
   def create(%Scope{kind: :tenant, tenant_id: tid} = scope, attrs, actor) do
+    tid
+    |> Resellers.with_extension_room(&insert(scope, attrs, actor, &1))
+    |> changed(tid, "extensions")
+  end
+
+  defp insert(%Scope{tenant_id: tid} = scope, attrs, actor, room?) do
     Scope.run(scope, fn ->
       tenant = Repo.one!(from t in Tenant, where: t.id == ^tid, lock: "FOR UPDATE")
 
@@ -74,11 +81,11 @@ defmodule QPBX.Core.Extensions do
         |> Owned.validate(:fax_box_id, FaxBox, tid, "is not one of this organization's fax boxes")
         |> Locations.validate(tid)
 
-      with :ok <- within_limit(tenant, cs) do
+      with :ok <- within_reseller_limit(room?, cs),
+           :ok <- within_limit(tenant, cs) do
         Changes.insert(cs, actor, "extension.create")
       end
     end)
-    |> changed(tid, "extensions")
   end
 
   def update(
@@ -256,6 +263,13 @@ defmodule QPBX.Core.Extensions do
   end
 
   ## Helpers
+
+  defp within_reseller_limit(true, _cs), do: :ok
+
+  defp within_reseller_limit(false, cs),
+    do:
+      {:error,
+       Ecto.Changeset.add_error(cs, :number, "your provider's limit of extensions is reached")}
 
   defp within_limit(tenant, cs) do
     case QPBX.Core.effective_limits(tenant)[:max_extensions] do

@@ -2,6 +2,16 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-22: A reseller's limits hold whoever makes the change; emergency calls pass every call limit
+
+What: a reseller's limits are checked where the thing is made (a company, an extension by the
+company's own admin, a call), not only on the reseller's pages. Audit entries carry the reseller at
+the time, so a company that moves takes no history to the next one. The platform's suspension is
+marked as such and only the platform lifts it. An emergency call skips the concurrent-call limits.
+Why: a limit checked only on one page is no limit. A reseller's busy company must never stop
+another's emergency call, and the same holds for a company's own limit.
+Rejected: finding a reseller's entries by its current companies (shows another reseller's past).
+
 ## 2026-12-22: The brand is worked out in one place, field by field
 
 What: `Core.brand/1` gives what people see: the company's (plan feature `branding`), its reseller's,

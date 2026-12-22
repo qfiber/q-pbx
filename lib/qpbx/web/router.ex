@@ -507,9 +507,14 @@ defmodule QPBX.Web.Router do
     live_session :reseller_admin, on_mount: {QPBX.Web.Auth, :reseller_admin} do
       live "/", DashboardLive, :index
       live "/welcome", WelcomeLive, :index
+      live "/admins", AdminsLive, :index
+      live "/audit", AuditLive, :index
 
       scope "/", alias: false do
         live "/account", QPBX.Web.Account.AccountLive, :index, as: :reseller_account
+        live "/tenants", QPBX.Web.Platform.TenantsLive, :index, as: :reseller_tenants
+        live "/tenants/new", QPBX.Web.Platform.TenantsLive, :new, as: :reseller_tenants
+        live "/tenants/:id", QPBX.Web.Reseller.TenantLive, :show, as: :reseller_tenant
       end
     end
   end

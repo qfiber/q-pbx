@@ -1,7 +1,7 @@
 defmodule QPBX.Core.Audit do
   @moduledoc "Writes audit entries inside the same transaction as the change."
   alias Ecto.Multi
-  alias QPBX.Core.{ApiKey, AuditLog, PlatformAdmin, ResellerAdmin, User}
+  alias QPBX.Core.{ApiKey, AuditLog, PlatformAdmin, Reseller, ResellerAdmin, Tenant, User}
 
   # Never written to the audit log, even as changed values.
   @secret_fields ~w(hashed_password password totp_secret ha1 push_token token_hash smtp_password
@@ -34,9 +34,11 @@ defmodule QPBX.Core.Audit do
     # The target's tenant, else the actor's, else the one the details name (a platform admin
     # or a system job acting in a tenant).
     tenant_id = tenant_of(target) || tenant_of(actor) || tenant_of(changes)
+    tenant = tenant(target, tenant_id)
 
     %AuditLog{
       tenant_id: tenant_id,
+      reseller_id: reseller_of(target) || reseller_of(tenant) || reseller_of(actor),
       actor_type: actor_type,
       actor_id: actor_id,
       actor_label: actor_label(actor),
@@ -44,7 +46,7 @@ defmodule QPBX.Core.Audit do
       target_type: target && target.__struct__ |> Module.split() |> List.last(),
       target_id: target && Map.get(target, :id),
       target_label: target_label(target),
-      tenant_label: tenant_label(target, tenant_id),
+      tenant_label: tenant && label(tenant.name),
       changes: clean(changes)
     }
   end
@@ -68,15 +70,14 @@ defmodule QPBX.Core.Audit do
     |> label()
   end
 
-  defp tenant_label(%QPBX.Core.Tenant{name: name}, _), do: label(name)
-  defp tenant_label(_, nil), do: nil
+  defp tenant(%Tenant{} = t, _), do: t
+  defp tenant(_, nil), do: nil
+  defp tenant(_, id), do: QPBX.Repo.get(Tenant, id)
 
-  defp tenant_label(_, tenant_id) do
-    case QPBX.Repo.get(QPBX.Core.Tenant, tenant_id) do
-      %{name: name} -> label(name)
-      nil -> nil
-    end
-  end
+  defp reseller_of(%Reseller{id: id}), do: id
+  defp reseller_of(%Tenant{reseller_id: id}), do: id
+  defp reseller_of(%ResellerAdmin{reseller_id: id}), do: id
+  defp reseller_of(_), do: nil
 
   defp nonblank(v) when is_binary(v) and v != "", do: v
   defp nonblank(_), do: nil
@@ -90,7 +91,7 @@ defmodule QPBX.Core.Audit do
   defp actor_ref(%ApiKey{id: id}), do: {"api_key", id}
   defp actor_ref({:system, name}), do: {"system:" <> name, nil}
 
-  defp tenant_of(%QPBX.Core.Tenant{id: id}), do: id
+  defp tenant_of(%Tenant{id: id}), do: id
   defp tenant_of(%{tenant_id: id}), do: id
   defp tenant_of(_), do: nil
 

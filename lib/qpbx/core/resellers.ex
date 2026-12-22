@@ -3,13 +3,15 @@ defmodule QPBX.Core.Resellers do
   Resellers, kept by the platform (`docs/RESELLERS.md`, R-1): made, changed and deleted by
   platform admins (audited); a company is put under one with its `reseller_id`. A reseller's
   company keeps to the plans the reseller may use: a company is refused a plan the reseller does
-  not have, and a plan cannot be taken from a reseller while one of its companies is on it. A
-  reseller with companies cannot be deleted.
+  not have, and a plan cannot be taken from a reseller while one of its companies is on it. Its
+  limits hold over all its companies, whoever makes the change (companies here, extensions in
+  `Extensions.create/3`, calls in `Telephony.Admission`). A reseller with companies cannot be
+  deleted.
   """
   import Ecto.Query
   import Ecto.Changeset
   alias Ecto.Multi
-  alias QPBX.Core.{Audit, Plan, Reseller, Tenant}
+  alias QPBX.Core.{Audit, Extension, Plan, Reseller, Tenant}
   alias QPBX.Repo
 
   @doc "Every reseller with its number of companies, by name: `[{reseller, count}]`."
@@ -43,7 +45,19 @@ defmodule QPBX.Core.Resellers do
 
   def update(%Reseller{} = r, attrs, actor) do
     cs = r |> Reseller.changeset(attrs) |> plans_exist() |> plans_in_use()
-    save(:update, cs, "reseller.update", actor)
+
+    with {:ok, saved} <- save(:update, cs, "reseller.update", actor) do
+      if saved.max_concurrent_calls != r.max_concurrent_calls, do: refresh_calls(saved)
+      {:ok, saved}
+    end
+  end
+
+  # Call control keeps the calls limit with each company.
+  defp refresh_calls(r) do
+    now = DateTime.utc_now()
+
+    for t <- tenants(r),
+        do: QPBX.Events.publish(%QPBX.Events.TenantsChanged{tenant_id: t.id, at: now})
   end
 
   @doc "Deletes a reseller: `{:error, :has_tenants}` while it has companies."
@@ -61,11 +75,72 @@ defmodule QPBX.Core.Resellers do
     end
   end
 
+  @doc "Extensions of all its companies."
+  def count_extensions(id) do
+    Repo.aggregate(
+      from(e in Extension,
+        join: t in Tenant,
+        on: t.id == e.tenant_id,
+        where: t.reseller_id == ^id
+      ),
+      :count
+    )
+  end
+
+  @doc """
+  Runs `fun` with whether the company's reseller has room for another extension (true without a
+  reseller or limit), holding the reseller's row so parallel requests cannot pass the limit.
+  Outside a tenant scope only: inside one the other companies' extensions are hidden.
+  """
+  def with_extension_room(tenant_id, fun) do
+    limited =
+      from r in Reseller,
+        join: t in Tenant,
+        on: t.reseller_id == r.id,
+        where: t.id == ^tenant_id and not is_nil(r.max_extensions)
+
+    if Repo.exists?(limited) do
+      Repo.transaction(fn ->
+        r = Repo.one!(from r in limited, lock: fragment("FOR UPDATE OF ?", r))
+
+        (count_extensions(r.id) < r.max_extensions) |> fun.() |> or_rollback()
+      end)
+    else
+      fun.(true)
+    end
+  end
+
+  defp or_rollback({:ok, result}), do: result
+  defp or_rollback({:error, reason}), do: Repo.rollback(reason)
+
+  @doc "A company's reseller's limit of calls at once: `%{id, max_calls}`, or nil."
+  def call_limit(%Tenant{reseller_id: nil}), do: nil
+
+  def call_limit(%Tenant{reseller_id: id}) do
+    case Repo.get(Reseller, id) do
+      %Reseller{max_concurrent_calls: max} when is_integer(max) -> %{id: id, max_calls: max}
+      _ -> nil
+    end
+  end
+
   @doc """
   For a company's changeset: when it is (or goes) under a reseller, its plan is one the
-  reseller may use.
+  reseller may use, and the reseller has room for it.
   """
-  def validate_tenant(cs) do
+  def validate_tenant(cs), do: cs |> validate_plan() |> validate_room()
+
+  defp validate_room(cs) do
+    with rid when is_binary(rid) <- get_change(cs, :reseller_id),
+         %Reseller{max_tenants: max} when is_integer(max) <-
+           Repo.one(from r in Reseller, where: r.id == ^rid, lock: "FOR UPDATE"),
+         true <- Repo.aggregate(from(t in Tenant, where: t.reseller_id == ^rid), :count) >= max do
+      add_error(cs, :name, "the reseller's limit of %{max} organizations is reached", max: max)
+    else
+      _ -> cs
+    end
+  end
+
+  defp validate_plan(cs) do
     with rid when is_binary(rid) <- get_field(cs, :reseller_id),
          pid when is_binary(pid) <- get_field(cs, :plan_id),
          true <- changed?(cs, :reseller_id) or changed?(cs, :plan_id),

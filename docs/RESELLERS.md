@@ -41,7 +41,8 @@ platform; nothing changes for them.
   calls are refused except emergency calls, and calls to its numbers are refused as not in
   service (`UNALLOCATED_NUMBER`). Its data and its phones' registrations stay. The platform
   suspends a company or a whole reseller (every company of it with it); a reseller suspends its
-  own companies.
+  own companies, and cannot lift, or delete away, a suspension the platform made
+  (`tenants.suspended_by`).
 
 ## Who may do what
 
@@ -194,7 +195,7 @@ Until then a reseller and its companies live in one cell.
 | R-1b | Suspending a company and a reseller (sign-in, API keys, calls refused but emergency ones) (done 2026-12-22) |
 | R-2a | Reseller admins invited by the platform (its reseller page, `/v1/resellers/:id/admins`), their sign-in at `/reseller/login` with two-factor, the reseller scope, a home page (done 2026-12-22) |
 | R-W | Onboarding wizard: name, logos, portal domain, mail server, each or the platform's (done 2026-12-22) |
-| R-2 | Reseller pages: companies (create within limits and plans, change, suspend, delete), admins, audit log; the RLS policy for the reseller scope |
+| R-2 | Reseller pages: companies (create within limits and plans, change, suspend, delete), admins, audit log; the RLS policy for the reseller scope (done 2026-12-22; the number limit with R-4, usage and live calls with R-3) |
 | R-3 | Inside a company as its reseller: the company pages under the reseller's session, audit naming the reseller |
 | R-4 | Number pool: numbers given to a reseller and on to its companies |
 | R-5 | Brand: platform, reseller and company fields, the sign-in pages by address, the portal shell, emails, the `branding` plan feature (done 2026-12-22; left out: an accent colour, a separate favicon (the logo is used), the platform's own brand; links in emails stay on the platform's address until R-6) |

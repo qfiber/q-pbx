@@ -222,6 +222,7 @@ defmodule QPBX.Web.Api.Schemas do
         :updated_at,
         :edge_id,
         :suspended_at,
+        :suspended_by,
         :logo_light,
         :logo_dark,
         :portal_domain,

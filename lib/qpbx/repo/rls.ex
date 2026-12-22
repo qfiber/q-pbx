@@ -15,12 +15,39 @@ defmodule QPBX.Repo.RLS do
   @setting "NULLIF(current_setting('app.tenant_id', true), '')"
   @check "#{@setting} IS NULL OR tenant_id = #{@setting}::uuid"
 
-  def check, do: @check
+  def check(column \\ "tenant_id"), do: String.replace(@check, "tenant_id =", "#{column} =")
+
+  @reseller "NULLIF(current_setting('app.reseller_id', true), '')::uuid"
+
+  @doc "The reseller a transaction is limited to (`Scope.run/2` of a reseller scope), or NULL."
+  def reseller, do: @reseller
+
+  @doc """
+  Hides other resellers' rows of a platform table in a reseller scope; elsewhere all are seen.
+  Not for a table with `enable/2`: policies are ORed, so this one would loosen that one.
+  """
+  def enable_reseller(table, column) do
+    check = "#{@reseller} IS NULL OR #{column} = #{@reseller}"
+    force(table)
+
+    execute(
+      "CREATE POLICY reseller_isolation ON #{table} USING (#{check}) WITH CHECK (#{check})",
+      "DROP POLICY reseller_isolation ON #{table}"
+    )
+  end
 
   @doc "Enables the policy on `table`, matching the tenant on `column` (`id` for `tenants`)."
   def enable(table, column \\ "tenant_id") do
-    check = String.replace(@check, "tenant_id =", "#{column} =")
+    check = check(column)
+    force(table)
 
+    execute(
+      "CREATE POLICY tenant_isolation ON #{table} USING (#{check}) WITH CHECK (#{check})",
+      "DROP POLICY tenant_isolation ON #{table}"
+    )
+  end
+
+  defp force(table) do
     execute(
       "ALTER TABLE #{table} ENABLE ROW LEVEL SECURITY",
       "ALTER TABLE #{table} DISABLE ROW LEVEL SECURITY"
@@ -29,11 +56,6 @@ defmodule QPBX.Repo.RLS do
     execute(
       "ALTER TABLE #{table} FORCE ROW LEVEL SECURITY",
       "ALTER TABLE #{table} NO FORCE ROW LEVEL SECURITY"
-    )
-
-    execute(
-      "CREATE POLICY tenant_isolation ON #{table} USING (#{check}) WITH CHECK (#{check})",
-      "DROP POLICY tenant_isolation ON #{table}"
     )
   end
 end

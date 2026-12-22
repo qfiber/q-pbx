@@ -14,6 +14,9 @@ defmodule QPBX.Web.ErrorMessages do
       dgettext_noop("errors", "was refused: %{reason}"),
       dgettext_noop("errors", "is not one of the reseller's plans"),
       dgettext_noop("errors", "one of its organizations is on a plan you took away"),
+      dgettext_noop("errors", "the reseller's limit of %{max} organizations is reached"),
+      dgettext_noop("errors", "can only be below the plan's limits"),
+      dgettext_noop("errors", "your provider's limit of extensions is reached"),
       dgettext_noop("errors", "must start with https://"),
       dgettext_noop("errors", "is not a domain name"),
       dgettext_noop(

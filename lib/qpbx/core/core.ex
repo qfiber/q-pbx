@@ -536,6 +536,22 @@ defmodule QPBX.Core do
   def get_reseller(id), do: QPBX.Repo.get(Reseller, id)
   defdelegate reseller_default_address(reseller), to: QPBX.Core.Brand, as: :default_address
 
+  ## A reseller's own companies (QPBX.Core.ResellerTenants), in its scope
+
+  alias QPBX.Core.ResellerTenants
+  defdelegate list_reseller_tenants(scope), to: ResellerTenants, as: :list
+  defdelegate get_reseller_tenant!(scope, id), to: ResellerTenants, as: :get!
+  defdelegate list_reseller_plans(scope), to: ResellerTenants, as: :plans
+
+  defdelegate create_reseller_tenant(scope, attrs, admin_attrs, actor),
+    to: ResellerTenants,
+    as: :create
+
+  defdelegate update_reseller_tenant(scope, id, attrs, actor), to: ResellerTenants, as: :update
+  defdelegate list_reseller_audit_logs(scope), to: ResellerTenants, as: :audit_logs
+  defdelegate reseller_account_emails(scope, ids), to: ResellerTenants, as: :account_emails
+  defdelegate count_reseller_extensions(reseller_id), to: Resellers, as: :count_extensions
+
   ## The brand people see, and a company's own (QPBX.Core.Brands)
 
   alias QPBX.Core.Brands
@@ -590,6 +606,9 @@ defmodule QPBX.Core do
   action; Kamailio and the call cache drop its domain and logins at once. Its stored files are
   not touched here: `QPBX.Telephony.delete_tenant/2` takes them too.
   """
+  def delete_tenant(%Tenant{suspended_by: "platform"}, %QPBX.Core.ResellerAdmin{}),
+    do: {:error, :suspended_by_platform}
+
   def delete_tenant(%Tenant{} = tenant, actor) do
     # The entry first: it names the tenant, and the delete then clears that link as for the
     # tenant's other entries.

@@ -34,6 +34,8 @@ defmodule QPBX.Core.Tenant do
     field :logo_dark, :string
     # Set by the platform (QPBX.Core.Suspension): no sign-in, no calls but emergency ones.
     field :suspended_at, :utc_datetime
+    # "platform" or "reseller".
+    field :suspended_by, :string
     # nil: one of the platform's own companies (docs/RESELLERS.md).
     belongs_to :reseller, QPBX.Core.Reseller
     timestamps(type: :utc_datetime)

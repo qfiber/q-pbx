@@ -96,7 +96,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   companies and resellers share the names under the base domain, `Tenant.validate_slug/2`), the
   plans its companies may be on (`plan_ids`; one a company is on cannot be taken away), limits over
   all its companies (`max_tenants`, `max_extensions`, `max_numbers`, `max_concurrent_calls`; nil
-  none; enforced on the reseller's own changes from R-2). A company is put under one by
+  none; companies when one is made or moved under it, extensions in `create_extension/3`, calls
+  in `Telephony.Admission`, whoever makes the change; numbers come with R-4). A company is put under one by
   `tenants.reseller_id` through `create_tenant/2` and `update_tenant/3` (platform only), whose plan
   must then be one of the reseller's (`Resellers.validate_tenant/1`).
 - Reseller admins (`QPBX.Core.ResellerAdmin`, table `reseller_admins`, R-2a): `create_reseller_admin/3`,
@@ -111,6 +112,14 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   without the password), `finish_reseller_onboarding/2`,
   `check_logo/1` (PNG or WebP, 512 KB), `reseller_default_address/1`, `reseller_mail/1` (by company
   id, or a reseller), `reseller_addresses/0` (for certificates), `reseller_domain?/1`, `get_reseller/1`.
+- A reseller's own companies (`QPBX.Core.ResellerTenants`, R-2), all in its scope:
+  `list_reseller_tenants/1`, `get_reseller_tenant!/2` (raises for anyone else's),
+  `list_reseller_plans/1`, `create_reseller_tenant/4`, `update_reseller_tenant/4` (only the fields a
+  reseller may change; limit overrides below the plan's, what the platform gave above it stays),
+  `list_reseller_audit_logs/1` (`audit_logs.reseller_id`: the reseller at the time of the change),
+  `reseller_account_emails/2`, `count_reseller_extensions/1`. `Scope.run/2` of a reseller scope sets
+  `app.reseller_id`: the policies on `tenants`, `resellers` and `audit_logs` show only its rows. Policies
+  are ORed in PostgreSQL, so `tenants` has one for both scopes.
 - The brand people see (`QPBX.Core.Brands`, R-5): `brand/1` (an account, a company or its id, a
   reseller; else the platform's) gives `%{name, own?, support_email, support_url, light, dark}`,
   field by field the company's (its plan's `branding` feature), its reseller's, the platform's;
