@@ -46,7 +46,7 @@ defmodule QPBX.Web.Api.NumberController do
     do:
       op(
         "Numbers",
-        "Change a number (tenant_id assigns it; moving clears its destination)",
+        "Change a number (tenant_id assigns it, reseller_id gives it to a reseller's pool; moving clears its destination)",
         "write",
         :platform,
         body: Schemas.input(Did, "NumberInput"),

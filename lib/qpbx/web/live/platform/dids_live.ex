@@ -1,8 +1,8 @@
 defmodule QPBX.Web.Platform.DidsLive do
-  @moduledoc "Platform admin: phone numbers, their carrier trunk, their tenant and backup numbers."
+  @moduledoc "Platform admin: phone numbers, their carrier trunk, their tenant or reseller, and backup numbers."
   use QPBX.Web, :live_view
   alias QPBX.Core
-  alias QPBX.Web.NumberInput
+  alias QPBX.Web.{NumberInput, NumberParts}
 
   @impl true
   def mount(_params, _session, socket) do
@@ -13,7 +13,8 @@ defmodule QPBX.Web.Platform.DidsLive do
      |> assign(
        page_title: gettext("Numbers"),
        trunks: Core.list_trunks(scope),
-       tenants: Core.list_tenants()
+       tenants: Core.list_tenants(),
+       resellers: Enum.map(Core.list_resellers(), &elem(&1, 0))
      )
      |> assign(form: to_form(Core.change_did()))
      |> load()}
@@ -49,15 +50,11 @@ defmodule QPBX.Web.Platform.DidsLive do
   def handle_event("assign", %{"id" => id, "tenant_id" => tid}, socket) do
     %{current_scope: scope, current_account: actor} = socket.assigns
 
-    {:ok, _} =
-      Core.update_did(
-        scope,
-        Core.get_did!(scope, id),
-        %{tenant_id: blank_to_nil(tid)},
-        actor
-      )
-
-    {:noreply, socket |> put_flash(:info, gettext("Saved.")) |> load()}
+    {:noreply,
+     scope
+     |> Core.update_did(Core.get_did!(scope, id), owner(tid), actor)
+     |> NumberParts.assigned(socket)
+     |> load()}
   end
 
   def handle_event("delete", %{"id" => id}, socket) do
@@ -67,6 +64,10 @@ defmodule QPBX.Web.Platform.DidsLive do
     {:noreply,
      socket |> put_flash(:info, gettext("%{number} removed.", number: did.number)) |> load()}
   end
+
+  defp owner("reseller:" <> id), do: %{tenant_id: nil, reseller_id: id}
+  defp owner(""), do: %{tenant_id: nil, reseller_id: nil}
+  defp owner(tid), do: %{tenant_id: tid}
 
   defp name(list, id), do: Enum.find_value(list, "—", &(&1.id == id && &1.name))
   defp number(dids, id), do: Enum.find_value(dids, "—", &(&1.id == id && &1.number))
@@ -95,7 +96,9 @@ defmodule QPBX.Web.Platform.DidsLive do
         module={PagedTable}
         id="dids"
         rows={@dids}
-        search={&"#{&1.number} #{name(@tenants, &1.tenant_id)} #{name(@trunks, &1.trunk_id)}"}
+        search={
+          &"#{&1.number} #{name(@tenants, &1.tenant_id)} #{name(@resellers, &1.reseller_id)} #{name(@trunks, &1.trunk_id)}"
+        }
         placeholder={gettext("Search by number, organization or trunk")}
         empty={gettext("No numbers yet. Add the first one below.")}
       >
@@ -109,15 +112,7 @@ defmodule QPBX.Web.Platform.DidsLive do
           <.chip>{name(@trunks, d.trunk_id)}</.chip>
         </:col>
         <:col :let={d} label={gettext("Organization")}>
-          <span :if={d.alias_of_id}>{name(@tenants, d.tenant_id)}</span>
-          <form :if={!d.alias_of_id} phx-change="assign" phx-value-id={d.id} id={"assign-#{d.id}"}>
-            <select name="tenant_id" class="select select-sm" aria-label={gettext("Organization")}>
-              <option value="">{gettext("Not assigned")}</option>
-              <option :for={t <- @tenants} value={t.id} selected={t.id == d.tenant_id}>
-                {t.name}
-              </option>
-            </select>
-          </form>
+          <NumberParts.owner did={d} tenants={@tenants} resellers={@resellers} />
         </:col>
         <:action :let={d}>
           <.link
@@ -157,6 +152,13 @@ defmodule QPBX.Web.Platform.DidsLive do
               label={gettext("Organization")}
               prompt={gettext("Not assigned")}
               options={Enum.map(@tenants, &{&1.name, &1.id})}
+            />
+            <.input
+              field={@form[:reseller_id]}
+              type="select"
+              label={gettext("Reseller (when no organization has it yet)")}
+              prompt="—"
+              options={Enum.map(@resellers, &{&1.name, &1.id})}
             />
             <.input
               field={@form[:alias_of_id]}

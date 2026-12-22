@@ -515,6 +515,7 @@ defmodule QPBX.Web.Router do
       live "/audit", AuditLive, :index
       live "/calls", CallsLive, :index
       live "/usage", UsageLive, :index
+      live "/numbers", NumbersLive, :index
 
       scope "/", alias: false do
         live "/account", QPBX.Web.Account.AccountLive, :index, as: :reseller_account

@@ -53,7 +53,7 @@ defmodule QPBX.Web.CSVImportLiveTest do
 
     pconn = signed_in_conn(conn, platform_admin_fixture())
     {:ok, view, html} = live(pconn, ~p"/platform/numbers/import")
-    assert html =~ "number, trunk, company"
+    assert html =~ "number, trunk, reseller, company"
     upload(view, "number,trunk,company\n039990021,carrier,#{t.slug}\n")
     assert view |> element("#do-import") |> render_click() =~ "What was imported"
     assert [%{trunk_id: tid}] = Core.list_dids(Core.scope_for(user_fixture(t)))

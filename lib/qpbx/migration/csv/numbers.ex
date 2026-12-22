@@ -2,9 +2,9 @@ defmodule QPBX.Migration.CSV.Numbers do
   @moduledoc """
   Phone numbers from a CSV file, a row each, in either scope:
 
-  - platform: `number, trunk, company, destination_type, destination`. Adds the number to the
-    carrier trunk (by name) and gives it to the company (its slug or name; empty keeps it with
-    the platform), then points it where the row says. A number already here for the same
+  - platform: `number, trunk, reseller, company, destination_type, destination`. Adds the number to
+    the carrier trunk (by name) and gives it to the company (its slug or name; empty keeps it with
+    the platform, or in the pool of the reseller named), then points it where the row says. A number already here for the same
     company only gets its destination; one held for another company is not touched.
   - tenant: `number, destination_type, destination`. Points the company's numbers.
 
@@ -20,16 +20,16 @@ defmodule QPBX.Migration.CSV.Numbers do
   alias QPBX.Migration.CSV
 
   @tenant_columns ~w(number destination_type destination)
-  @platform_columns ~w(number trunk company destination_type destination)
+  @platform_columns ~w(number trunk reseller company destination_type destination)
 
   def columns(%Scope{kind: :platform}), do: @platform_columns
   def columns(%Scope{kind: :tenant}), do: @tenant_columns
 
   def template(%Scope{kind: :platform}) do
     CSV.line(@platform_columns) <>
-      CSV.line(~w(+442079460121 carrier-a acme extension 101)) <>
-      CSV.line(~w(+442079460122 carrier-a acme ring_group Sales)) <>
-      CSV.line(~w(+442079460123 carrier-a acme) ++ ["", ""])
+      CSV.line(["+442079460121", "carrier-a", "", "acme", "extension", "101"]) <>
+      CSV.line(["+442079460122", "carrier-a", "", "acme", "ring_group", "Sales"]) <>
+      CSV.line(["+442079460123", "carrier-a", "my-reseller", "", "", ""])
   end
 
   def template(%Scope{kind: :tenant}) do
@@ -42,10 +42,8 @@ defmodule QPBX.Migration.CSV.Numbers do
   def run(%Scope{kind: :platform} = scope, rows, actor, apply?) do
     ctx = %{
       trunks: Map.new(Core.list_trunks(scope), &{String.downcase(&1.name), &1.id}),
-      tenants:
-        Core.list_tenants()
-        |> Enum.flat_map(&[{String.downcase(&1.slug), &1}, {String.downcase(&1.name), &1}])
-        |> Map.new(),
+      tenants: by_name(Core.list_tenants()),
+      resellers: by_name(Enum.map(Core.list_resellers(), &elem(&1, 0))),
       dids: Map.new(Core.list_dids(scope), &{&1.number, &1}),
       rule: Core.number_rule(scope)
     }
@@ -69,6 +67,12 @@ defmodule QPBX.Migration.CSV.Numbers do
     |> report()
   end
 
+  defp by_name(records) do
+    records
+    |> Enum.flat_map(&[{String.downcase(&1.slug), &1}, {String.downcase(&1.name), &1}])
+    |> Map.new()
+  end
+
   ## Platform rows
 
   defp platform_row(st, r, ctx) do
@@ -81,10 +85,11 @@ defmodule QPBX.Migration.CSV.Numbers do
   defp platform_number(st, r, raw, number, tenant, rule, ctx) do
     with {:ok, trunk_id} <- trunk(ctx, get(r, "trunk")),
          :ok <- company(get(r, "company"), tenant),
+         {:ok, reseller_id} <- reseller(ctx, get(r, "reseller")),
          {:ok, st, dest} <- destination(st, r, tenant && tenant.id, rule) do
       case ctx.dids[number] do
         nil ->
-          add(st, raw, number, trunk_id, tenant, dest)
+          add(st, raw, did_attrs(number, trunk_id, reseller_id, tenant), dest)
 
         %{tenant_id: tid} = did when not is_nil(tenant) and tid == tenant.id ->
           point(st, did, raw, dest, :exists)
@@ -110,12 +115,27 @@ defmodule QPBX.Migration.CSV.Numbers do
   defp company(name, nil),
     do: {:error, "company: #{inspect(name)} is not a company (its slug or name)"}
 
-  defp add(%{apply: false} = st, raw, _number, _trunk_id, _tenant, dest),
+  defp reseller(_ctx, ""), do: {:ok, nil}
+
+  defp reseller(ctx, name) do
+    case ctx.resellers[String.downcase(name)] do
+      nil -> {:error, "reseller: #{inspect(name)} is not a reseller (its short name or name)"}
+      r -> {:ok, r.id}
+    end
+  end
+
+  defp did_attrs(number, trunk_id, reseller_id, tenant),
+    do: %{
+      number: number,
+      trunk_id: trunk_id,
+      reseller_id: reseller_id,
+      tenant_id: tenant && tenant.id
+    }
+
+  defp add(%{apply: false} = st, raw, _attrs, dest),
     do: item(st, :did, raw, :new, dest_notes(dest))
 
-  defp add(st, raw, number, trunk_id, tenant, dest) do
-    attrs = %{number: number, trunk_id: trunk_id, tenant_id: tenant && tenant.id}
-
+  defp add(st, raw, attrs, dest) do
     case Core.create_did(st.scope, attrs, st.actor) do
       {:ok, did} -> point(st, did, raw, dest, :new)
       {:error, cs} -> item(st, :did, raw, :skipped, [errors(cs)])

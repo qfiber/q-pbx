@@ -32,7 +32,8 @@ platform; nothing changes for them.
   two-factor required, passkeys, recovery codes, sessions, sign-in limits), plus `reseller_id`.
 - `tenants.reseller_id` (nullable): the company's reseller.
 - `dids.reseller_id` (nullable): a number the platform gave a reseller, free for it to give to its
-  companies. The platform keeps importing numbers and handing them out, as today.
+  companies. A company's number is always in its reseller's pool: it follows a company moved to
+  another reseller, and stays in the pool when taken back or when the company is deleted. The platform keeps importing numbers and handing them out, as today.
 - Plans stay the platform's; resellers make none. The platform ticks which plans a reseller may
   use; the reseller picks one of those for each company and may lower (never raise) a company's
   limits with the existing overrides.
@@ -195,9 +196,9 @@ Until then a reseller and its companies live in one cell.
 | R-1b | Suspending a company and a reseller (sign-in, API keys, calls refused but emergency ones) (done 2026-12-22) |
 | R-2a | Reseller admins invited by the platform (its reseller page, `/v1/resellers/:id/admins`), their sign-in at `/reseller/login` with two-factor, the reseller scope, a home page (done 2026-12-22) |
 | R-W | Onboarding wizard: name, logos, portal domain, mail server, each or the platform's (done 2026-12-22) |
-| R-2 | Reseller pages: companies (create within limits and plans, change, suspend, delete), admins, audit log; the RLS policy for the reseller scope (done 2026-12-22; the number limit with R-4, usage and live calls with R-3) |
+| R-2 | Reseller pages: companies (create within limits and plans, change, suspend, delete), admins, audit log; the RLS policy for the reseller scope (done 2026-12-22) |
 | R-3 | Inside a company as its reseller: the company pages under the reseller's session, audit naming the reseller; its companies' live calls and monthly usage, also as CSV (done 2026-12-22) |
-| R-4 | Number pool: numbers given to a reseller and on to its companies |
+| R-4 | Number pool: numbers given to a reseller and on to its companies; the number limit (done 2026-12-22) |
 | R-5 | Brand: platform, reseller and company fields, the sign-in pages by address, the portal shell, emails, the `branding` plan feature (done 2026-12-22; left out: an accent colour, a separate favicon (the logo is used), the platform's own brand; links in emails stay on the platform's address until R-6) |
 | R-6 | Default reseller address; custom domains for resellers and companies (DNS check, certificate, nginx, Kamailio domain and TLS); admin pages by address for resellers |
 | R-7 | Reseller API keys and `X-Tenant`; alerts to reseller admins |

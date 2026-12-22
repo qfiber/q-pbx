@@ -218,7 +218,7 @@ defmodule QPBX.Migration.CSVImportTest do
       assert is_nil(mine["+97239990002"].destination_type)
 
       assert Migration.csv_template(:numbers, scope) =~ "number,destination_type,destination"
-      assert Migration.csv_template(:numbers, @p) =~ "number,trunk,company"
+      assert Migration.csv_template(:numbers, @p) =~ "number,trunk,reseller,company"
     end
   end
 end

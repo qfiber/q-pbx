@@ -44,7 +44,7 @@ defmodule QPBX.Web.Api.CSVImportController do
     do:
       op(
         "Numbers",
-        "Import numbers from CSV (the body): a dry run, or with apply=true the import. A platform key adds them (columns number, trunk, company, destination_type, destination); a tenant key points its own (number, destination_type, destination)",
+        "Import numbers from CSV (the body): a dry run, or with apply=true the import. A platform key adds them (columns number, trunk, reseller, company, destination_type, destination); a tenant key points its own (number, destination_type, destination)",
         "write",
         :any,
         params: [@apply],

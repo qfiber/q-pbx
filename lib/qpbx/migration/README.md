@@ -51,7 +51,7 @@ through Core's and Telephony's public functions; no tables of its own.
   separated by spaces or `;`, given ones switch follow-me on); `fax_box` by name. Every value
   is checked (with the extension's own changeset) before anything is written, so the dry run
   and the import refuse the same rows, with the line and the reason.
-- `CSV.Numbers`: platform `number, trunk, company, destination_type, destination` (the trunk by
+- `CSV.Numbers`: platform `number, trunk, reseller, company, destination_type, destination` (the trunk by
   name, the company by slug or name, empty keeps the number with the platform; a number already
   here for the same company only gets its destination, one held elsewhere is refused); tenant
   `number, destination_type, destination` (the tenant's own numbers). `destination_type` is a

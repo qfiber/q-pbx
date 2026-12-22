@@ -265,6 +265,7 @@ defmodule QPBX.Web.Api.ParityTest do
       "save_fax" => "PATCH /v1/fax-mail",
       "lift" => "DELETE /v1/protection/bans/:key"
     },
+    "reseller/numbers_live" => %{"assign" => "PATCH /v1/numbers/:id"},
     "reseller/tenant_live" => %{
       "save" => "PATCH /v1/tenants/:id",
       "suspend" => "POST /v1/tenants/:id/suspend",

@@ -1,7 +1,7 @@
 defmodule QPBX.Core.Audit do
   @moduledoc "Writes audit entries inside the same transaction as the change."
   alias Ecto.Multi
-  alias QPBX.Core.{ApiKey, AuditLog, PlatformAdmin, Reseller, ResellerAdmin, Tenant, User}
+  alias QPBX.Core.{ApiKey, AuditLog, Did, PlatformAdmin, Reseller, ResellerAdmin, Tenant, User}
 
   # Never written to the audit log, even as changed values.
   @secret_fields ~w(hashed_password password totp_secret ha1 push_token token_hash smtp_password
@@ -77,6 +77,7 @@ defmodule QPBX.Core.Audit do
   defp reseller_of(%Reseller{id: id}), do: id
   defp reseller_of(%Tenant{reseller_id: id}), do: id
   defp reseller_of(%ResellerAdmin{reseller_id: id}), do: id
+  defp reseller_of(%Did{reseller_id: id}), do: id
   defp reseller_of(_), do: nil
 
   defp nonblank(v) when is_binary(v) and v != "", do: v

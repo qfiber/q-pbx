@@ -75,6 +75,9 @@ defmodule QPBX.Core.Resellers do
     end
   end
 
+  @doc "The reseller, its row held until the transaction ends: its limits checked one change at a time."
+  def lock(id), do: Repo.one(from r in Reseller, where: r.id == ^id, lock: "FOR UPDATE")
+
   @doc "Extensions of all its companies."
   def count_extensions(id) do
     Repo.aggregate(
@@ -132,7 +135,7 @@ defmodule QPBX.Core.Resellers do
   defp validate_room(cs) do
     with rid when is_binary(rid) <- get_change(cs, :reseller_id),
          %Reseller{max_tenants: max} when is_integer(max) <-
-           Repo.one(from r in Reseller, where: r.id == ^rid, lock: "FOR UPDATE"),
+           lock(rid),
          true <- Repo.aggregate(from(t in Tenant, where: t.reseller_id == ^rid), :count) >= max do
       add_error(cs, :name, "the reseller's limit of %{max} organizations is reached", max: max)
     else

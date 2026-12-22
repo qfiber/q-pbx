@@ -14,6 +14,8 @@ defmodule QPBX.Core.Did do
   schema "dids" do
     field :number, :string
     field :tenant_id, :binary_id
+    # The pool it is in (R-4): its company's reseller, or the one the platform gave it to.
+    field :reseller_id, :binary_id
     field :trunk_id, :binary_id
     field :destination_type, :string
     field :destination_id, :binary_id
@@ -27,15 +29,16 @@ defmodule QPBX.Core.Did do
 
   def destination_types, do: Destination.types()
 
-  @doc "Platform side: the number, its carrier trunk, its tenant, or the main number it backs up."
+  @doc "Platform side: the number, its carrier trunk, its tenant or reseller, or the main number it backs up."
   def platform_changeset(did, attrs) do
     did
-    |> cast(attrs, [:number, :trunk_id, :tenant_id, :alias_of_id])
+    |> cast(attrs, [:number, :trunk_id, :tenant_id, :reseller_id, :alias_of_id])
     |> validate_required([:number, :trunk_id])
     |> E164.validate(:number)
     |> unique_constraint(:number)
     |> foreign_key_constraint(:trunk_id)
     |> foreign_key_constraint(:tenant_id)
+    |> foreign_key_constraint(:reseller_id)
   end
 
   @doc """

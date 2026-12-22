@@ -596,15 +596,26 @@ defmodule QPBX.Core do
   end
 
   def update_tenant(%Tenant{} = tenant, attrs, actor) do
-    cs = tenant |> Tenant.changeset(attrs, sip_base_domain()) |> Resellers.validate_tenant()
+    Repo.transaction(fn ->
+      cs = tenant |> Tenant.changeset(attrs, sip_base_domain()) |> Resellers.validate_tenant()
 
-    save(:update, cs, "tenant.update", actor)
+      cs
+      |> save_tenant(actor)
+      |> QPBX.Core.Dids.follow_tenant(tenant)
+    end)
     |> tenant_changed()
+  end
+
+  defp save_tenant(cs, actor) do
+    case save(:update, cs, "tenant.update", actor) do
+      {:ok, saved} -> saved
+      {:error, cs} -> Repo.rollback(cs)
+    end
   end
 
   @doc """
   Deletes a tenant and everything of it (its rows cascade; its numbers go back to the
-  platform, unassigned; its audit entries stay, without the tenant). Audited as a platform
+  platform or its reseller's pool, unassigned; its audit entries stay, without the tenant). Audited as a platform
   action; Kamailio and the call cache drop its domain and logins at once. Its stored files are
   not touched here: `QPBX.Telephony.delete_tenant/2` takes them too.
   """
@@ -978,6 +989,7 @@ defmodule QPBX.Core do
 
   defdelegate list_dids(scope), to: Dids, as: :list
   defdelegate get_did!(scope, id), to: Dids, as: :get!
+  defdelegate assign_reseller_did(reseller_scope, id, tenant_id, actor), to: Dids, as: :assign
   defdelegate change_did(did \\ %QPBX.Core.Did{}, attrs \\ %{}), to: Dids, as: :change
   defdelegate change_did_destination(did, attrs \\ %{}), to: Dids, as: :change_destination
   defdelegate create_did(scope, attrs, actor), to: Dids, as: :create

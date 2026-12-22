@@ -2,6 +2,15 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-22: A company's number is always in its reseller's pool
+
+What: `dids.reseller_id` follows the company: giving a number to a reseller's company puts it in the
+reseller's pool, and a company moved to another reseller takes its numbers along (also past that
+reseller's number limit: the move is the platform's choice). Backup numbers count in the limit.
+Why: one rule for who may move a number and what the limit counts.
+Rejected: numbers the platform gave a company directly staying outside the pool (the reseller would
+see a number in its company that it cannot move).
+
 ## 2026-12-22: A reseller works in a company through its own session
 
 What: opening a company's portal keeps the company's id in the reseller admin's session cookie. The

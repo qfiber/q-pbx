@@ -15,6 +15,9 @@ wait under Unreleased until the next release takes them.
 - Reseller admins: invited from the reseller's page, they sign in at `/reseller` with two-factor.
 - Reseller onboarding wizard: product name and support contacts, logos, a portal domain of its own
   and the mail server for its companies' emails, each step with "Use the platform's".
+- Numbers for resellers: the platform gives a number to a reseller (Platform > Numbers, a `reseller`
+  column in the CSV import, or `reseller_id` on `/v1/numbers`), within the reseller's limit; the
+  reseller gives it to its organizations and takes it back on its Numbers page.
 - A reseller opens an organization's portal as its admin, from the organization's page; a bar across
   the top says whose it is and leads back. The organization's audit log names the reseller. Resellers
   also see their organizations' live calls, and each one's calls and minutes per month (also as CSV).

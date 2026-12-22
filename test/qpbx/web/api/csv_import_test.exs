@@ -103,7 +103,9 @@ defmodule QPBX.Web.Api.CSVImportTest do
     t: t,
     scope: scope
   } do
-    assert call(pk, :get, "/v1/numbers/import-template").resp_body =~ "number,trunk,company"
+    assert call(pk, :get, "/v1/numbers/import-template").resp_body =~
+             "number,trunk,reseller,company"
+
     assert call(k, :get, "/v1/numbers/import-template").resp_body =~ "number,destination_type"
 
     {:ok, _} =

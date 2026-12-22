@@ -142,7 +142,7 @@ try:
 
     # Numbers: the platform adds 10 with destinations, the tenant repoints 5.
     st, tpl = api(P, "GET", "/v1/numbers/import-template")
-    check("the platform's numbers template", st == 200 and tpl.startswith("number,trunk,company"))
+    check("the platform's numbers template", st == 200 and tpl.startswith("number,trunk,reseller,company"))
     rows = ["number,trunk,company,destination_type,destination"] + [
         f"0395500{n:02},{SLUG},{SLUG},{'extension' if n < 5 else 'ring_group'},{300 + n if n < 5 else 'sales'}" for n in range(10)]
     st, done = api(P, "POST", "/v1/numbers/import?apply=true", "\n".join(rows))

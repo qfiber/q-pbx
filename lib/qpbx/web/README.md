@@ -387,7 +387,8 @@ checked by a test). The number format form (platform default and a tenant's own)
 live in `QPBX.Web.LiveHelpers` (`setup_link_sent/3`). Reseller admins sign in at `/reseller/login` (`Auth` `:reseller_admin`, `require_reseller_admin`)
 and use `/reseller` (`Reseller.DashboardLive`, which opens the wizard until it is finished),
 `/reseller/tenants` (`Platform.TenantsLive` by scope; one: `Reseller.TenantLive`, pieces shared with
-the platform's in `TenantParts`), `/reseller/admins`, `/reseller/audit`, `/reseller/calls`,
+the platform's in `TenantParts`), `/reseller/admins`, `/reseller/audit`, `/reseller/calls`, `/reseller/numbers` (the
+list to choose who has a number: `NumberParts`, shared with the platform's),
 `/reseller/usage`; `POST /reseller/tenants/:id/open` lets the admin into `/app` as that company's
 (`Auth.open_tenant/2`; its account there is a `ResellerAdmin` with `tenant` set, so match on
 `User.role/1`, not on `%User{}`; pages of a person's own redirect), `DELETE /reseller/open` leaves,

@@ -97,7 +97,7 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   plans its companies may be on (`plan_ids`; one a company is on cannot be taken away), limits over
   all its companies (`max_tenants`, `max_extensions`, `max_numbers`, `max_concurrent_calls`; nil
   none; companies when one is made or moved under it, extensions in `create_extension/3`, calls
-  in `Telephony.Admission`, whoever makes the change; numbers come with R-4). A company is put under one by
+  in `Telephony.Admission`, numbers in `create_did/3` and `update_did/4`, whoever makes the change). A company is put under one by
   `tenants.reseller_id` through `create_tenant/2` and `update_tenant/3` (platform only), whose plan
   must then be one of the reseller's (`Resellers.validate_tenant/1`).
 - Reseller admins (`QPBX.Core.ResellerAdmin`, table `reseller_admins`, R-2a): `create_reseller_admin/3`,
@@ -282,7 +282,9 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   hold music; backup numbers move along), `delete_did/3`; tenant `set_did_destination/4` (a
   destination, below, and `hold_prompt_id`, the number's own hold music: one of the tenant's
   prompts, not checked here; not on backup numbers); `list_dids/1`, `get_did!/2`, `change_did/2`,
-  `change_did_destination/2`.
+  `change_did_destination/2`. `reseller_id` (R-4) is the pool it is in: given by the platform, or that
+  of its company's reseller (it follows the company); a reseller scope lists and reads its pool, and
+  `assign_reseller_did/4` gives one to its company or takes it back (nil).
 - Destinations (`QPBX.Core.Destination`): where a call can go, kept as three fields on the
   record that points (`<prefix>_type`, `_id`, `_number`). `types/0` (`extension`, `voicemail`
   straight to an extension's mailbox, `ring_group`, `time_condition`, `ivr`, `announcement`, `conference`, `queue`,
