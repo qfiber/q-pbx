@@ -31,6 +31,14 @@ defmodule QPBX.ReleaseTest do
     assert out =~ "/setup/"
   end
 
+  test "setup_link and reset_two_factor know a reseller's admin" do
+    {_, admin} = reseller_admin_fixture()
+    assert capture_io(fn -> QPBX.Release.setup_link(admin.email) end) =~ "/setup/"
+
+    assert capture_io(fn -> QPBX.Release.reset_two_factor(admin.email) end) =~
+             "two-factor removed"
+  end
+
   test "reset_two_factor removes the app and recovery codes, audited" do
     {admin, _} = platform_admin_fixture() |> totp_enabled()
     out = capture_io(fn -> QPBX.Release.reset_two_factor(admin.email) end)

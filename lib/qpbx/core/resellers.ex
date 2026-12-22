@@ -116,14 +116,12 @@ defmodule QPBX.Core.Resellers do
   defp or_rollback({:ok, result}), do: result
   defp or_rollback({:error, reason}), do: Repo.rollback(reason)
 
-  @doc "A company's reseller's limit of calls at once: `%{id, max_calls}`, or nil."
+  @doc "A company's reseller and its limit of calls at once, `%{id, max_calls}` (nil: none, still counted for a limit set later), or nil without one."
   def call_limit(%Tenant{reseller_id: nil}), do: nil
 
   def call_limit(%Tenant{reseller_id: id}) do
-    case Repo.get(Reseller, id) do
-      %Reseller{max_concurrent_calls: max} when is_integer(max) -> %{id: id, max_calls: max}
-      _ -> nil
-    end
+    with %Reseller{max_concurrent_calls: max} <- Repo.get(Reseller, id),
+         do: %{id: id, max_calls: max}
   end
 
   @doc """

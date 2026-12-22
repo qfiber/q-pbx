@@ -40,7 +40,7 @@ defmodule QPBX.Web.LiveCallsParts do
       {gettext("No calls right now.")}
     </p>
     <.table :if={@calls != []} id="live-calls" rows={@calls} row_id={&"live-#{&1.call_id}"}>
-      <:col :let={c} :if={@tenants} label={gettext("Company")}>
+      <:col :let={c} :if={@tenants} label={gettext("Organization")}>
         {@tenants[c.tenant_id] || "—"}
       </:col>
       <:col :let={c} label={gettext("Call")}>

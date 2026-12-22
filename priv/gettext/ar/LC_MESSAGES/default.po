@@ -1565,6 +1565,7 @@ msgid "T.38 re-INVITE"
 msgstr "T.38 عبر re-INVITE"
 
 #: lib/qpbx/web/components/audit_table.ex:32
+#: lib/qpbx/web/live/live_calls_parts.ex:43
 #: lib/qpbx/web/live/number_parts.ex:15
 #: lib/qpbx/web/live/platform/audit_live.ex:57
 #: lib/qpbx/web/live/platform/dids_live.ex:114
@@ -1574,7 +1575,7 @@ msgstr "T.38 عبر re-INVITE"
 #: lib/qpbx/web/live/platform/tenants_live.ex:148
 #: lib/qpbx/web/live/platform/tenants_live.ex:207
 #: lib/qpbx/web/live/reseller/numbers_live.ex:56
-#: lib/qpbx/web/live/reseller/usage_live.ex:65
+#: lib/qpbx/web/live/reseller/usage_live.ex:68
 #, elixir-autogen, elixir-format
 msgid "Organization"
 msgstr "المؤسسة"
@@ -2142,14 +2143,14 @@ msgid "Failed"
 msgstr "فشلت"
 
 #: lib/qpbx/web/live/live_calls_parts.ex:180
-#: lib/qpbx/web/live/reseller/usage_live.ex:66
+#: lib/qpbx/web/live/reseller/usage_live.ex:69
 #: lib/qpbx/web/live/tenant/calls_live.ex:269
 #, elixir-autogen, elixir-format
 msgid "Inbound"
 msgstr "واردة"
 
 #: lib/qpbx/web/live/live_calls_parts.ex:182
-#: lib/qpbx/web/live/reseller/usage_live.ex:68
+#: lib/qpbx/web/live/reseller/usage_live.ex:71
 #: lib/qpbx/web/live/tenant/calls_live.ex:271
 #: lib/qpbx/web/live/tenant/recordings_live.ex:112
 #, elixir-autogen, elixir-format
@@ -2205,7 +2206,7 @@ msgid "One row per call"
 msgstr "سطر واحد لكل مكالمة"
 
 #: lib/qpbx/web/live/live_calls_parts.ex:181
-#: lib/qpbx/web/live/reseller/usage_live.ex:67
+#: lib/qpbx/web/live/reseller/usage_live.ex:70
 #: lib/qpbx/web/live/tenant/calls_live.ex:270
 #, elixir-autogen, elixir-format
 msgid "Outbound"
@@ -3174,7 +3175,7 @@ msgstr "تعذّر حفظ هذه الإعدادات."
 #: lib/qpbx/web/components/layouts/nav.ex:206
 #: lib/qpbx/web/live/account/notifications_live.ex:120
 #: lib/qpbx/web/live/reseller/usage_live.ex:8
-#: lib/qpbx/web/live/reseller/usage_live.ex:33
+#: lib/qpbx/web/live/reseller/usage_live.ex:36
 #, elixir-autogen, elixir-format
 msgid "Usage"
 msgstr "الاستخدام"
@@ -8106,11 +8107,6 @@ msgstr "حذف نهائي"
 msgid "Delete this organization"
 msgstr "حذف هذه المؤسسة"
 
-#: lib/qpbx/web/live/tenant_parts.ex:184
-#, elixir-autogen, elixir-format
-msgid "Removes its users, extensions, settings, recordings, voicemail and faxes for good. Its numbers go back to the platform, unassigned. Type %{slug} to confirm."
-msgstr "يحذف مستخدميها وتحويلاتها وإعداداتها وتسجيلاتها وبريدها الصوتي وفاكساتها نهائيًا. تعود أرقامها إلى المنصّة غير مخصّصة. اكتب %{slug} للتأكيد."
-
 #: lib/qpbx/web/live/tenant_parts.ex:51
 #, elixir-autogen, elixir-format
 msgid "Type %{slug} exactly to delete."
@@ -8607,7 +8603,6 @@ msgstr "يوقظ تطبيق الهاتف النائم عند ورود مكالم
 msgid "Calls in progress now, updated every 2 seconds."
 msgstr "المكالمات الجارية الآن، تُحدَّث كل ثانيتين."
 
-#: lib/qpbx/web/live/live_calls_parts.ex:43
 #: lib/qpbx/web/live/tenant/contacts_live.ex:187
 #, elixir-autogen, elixir-format
 msgid "Company"
@@ -13720,17 +13715,12 @@ msgstr "شركتك"
 msgid "Your provider suspended this organization: ask them."
 msgstr "أوقف مزوّدك هذه المؤسسة: تواصل معه."
 
-#: lib/qpbx/web/live/reseller/usage_live.ex:25
-#, elixir-autogen, elixir-format
-msgid "%{calls} calls, %{minutes} min"
-msgstr "%{calls} مكالمة، %{minutes} دقيقة"
-
 #: lib/qpbx/web/live/tenant/audit_live.ex:33
 #, elixir-autogen, elixir-format
 msgid "%{name} (your provider)"
 msgstr "%{name} (مزوّدك)"
 
-#: lib/qpbx/web/live/reseller/usage_live.ex:34
+#: lib/qpbx/web/live/reseller/usage_live.ex:37
 #, elixir-autogen, elixir-format
 msgid "Each organization's calls and minutes in a month."
 msgstr "مكالمات كل مؤسسة ودقائقها في الشهر."
@@ -13740,17 +13730,17 @@ msgstr "مكالمات كل مؤسسة ودقائقها في الشهر."
 msgid "Leave"
 msgstr "خروج"
 
-#: lib/qpbx/web/live/reseller/usage_live.ex:45
+#: lib/qpbx/web/live/reseller/usage_live.ex:48
 #, elixir-autogen, elixir-format
 msgid "Month"
 msgstr "الشهر"
 
-#: lib/qpbx/web/live/reseller/usage_live.ex:59
+#: lib/qpbx/web/live/reseller/usage_live.ex:62
 #, elixir-autogen, elixir-format
 msgid "Month after"
 msgstr "الشهر التالي"
 
-#: lib/qpbx/web/live/reseller/usage_live.ex:50
+#: lib/qpbx/web/live/reseller/usage_live.ex:53
 #, elixir-autogen, elixir-format
 msgid "Month before"
 msgstr "الشهر السابق"
@@ -13799,3 +13789,19 @@ msgstr "ابحث بالرقم أو المؤسسة"
 #, elixir-autogen, elixir-format
 msgid "Your phone numbers and the organization that has each one. An organization's admin chooses where its calls go; moving a number clears that."
 msgstr "أرقام هواتفك والمؤسسة التي لديها كل رقم. يختار مسؤول المؤسسة وجهة مكالماته، ونقل الرقم يمسح ذلك."
+
+#: lib/qpbx/web/live/reseller/usage_live.ex:26
+#, elixir-autogen, elixir-format
+msgid "1 call, %{minutes} min"
+msgid_plural "%{count} calls, %{minutes} min"
+msgstr[0] "لا مكالمات، %{minutes} دقيقة"
+msgstr[1] "مكالمة واحدة، %{minutes} دقيقة"
+msgstr[2] "مكالمتان، %{minutes} دقيقة"
+msgstr[3] "%{count} مكالمات، %{minutes} دقيقة"
+msgstr[4] "%{count} مكالمة، %{minutes} دقيقة"
+msgstr[5] "%{count} مكالمة، %{minutes} دقيقة"
+
+#: lib/qpbx/web/live/tenant_parts.ex:184
+#, elixir-autogen, elixir-format
+msgid "Removes its users, extensions, settings, recordings, voicemail and faxes for good. Its numbers become unassigned. Type %{slug} to confirm."
+msgstr "يحذف مستخدميها وتحويلاتها وإعداداتها وتسجيلاتها وبريدها الصوتي وفاكساتها نهائيًا. تصبح أرقامها غير مخصّصة. اكتب %{slug} للتأكيد."

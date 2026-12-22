@@ -58,7 +58,7 @@ defmodule QPBX.Web.Api.TenantController do
     do:
       op(
         "Organizations",
-        "Delete a tenant with everything of it (users, extensions, recordings, voicemail, faxes); its numbers go back to the platform. Cannot be undone.",
+        "Delete a tenant with everything of it (users, extensions, recordings, voicemail, faxes); its numbers become unassigned. Cannot be undone.",
         "admin",
         :platform,
         params: [query("confirm", "The tenant's slug, to confirm", %{type: "string"})],

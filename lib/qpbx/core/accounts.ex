@@ -125,9 +125,9 @@ defmodule QPBX.Core.Accounts do
   def get_user(id), do: User |> Repo.get(id) |> Repo.preload([:user_role, :tenant])
   def get_user!(id), do: User |> Repo.get!(id) |> Repo.preload([:user_role, :tenant])
 
-  @doc "A platform admin or tenant user with this email, platform admins first."
+  @doc "The platform admin, reseller admin or tenant user with this email, the first found in that order."
   def find_account_by_email(email) do
-    Repo.get_by(PlatformAdmin, email: email) ||
+    Repo.get_by(PlatformAdmin, email: email) || Repo.get_by(ResellerAdmin, email: email) ||
       Repo.get_by(User, email: email) |> Repo.preload([:user_role, :tenant])
   end
 

@@ -2376,9 +2376,7 @@ Kamailio gets its real config.
   streams close at their next check, within a minute), call admission refuses its calls (phones:
   `OUTGOING_CALL_BARRED`; its numbers: `UNALLOCATED_NUMBER`; faxes and Reach calls with them)
   except emergency calls, which go on. Data and registrations stay. Tests:
-  `suspension_test.exs`, `resellers_live_test.exs`. No lab check yet: the refusal is in call
-  admission, which the call suite exercises; a real call to a suspended company is for the R-2 lab
-  check.
+  `suspension_test.exs`, `resellers_live_test.exs`; real calls: `lab/done-when/resellers.mjs`.
 
 - Resellers, R-2a (2026-12-22): reseller admins (`reseller_admins`, accounts as platform admins:
   password, two-factor, passkeys, recovery codes, setup links), invited on the platform's reseller
@@ -2405,15 +2403,20 @@ Kamailio gets its real config.
   the plan's `branding` feature. A test email in the wizard. Not checked in the lab.
 - Resellers, R-4 (2026-12-22): numbers given to a reseller (page, CSV, `/v1/numbers`) and on to its
   organizations (`/reseller/numbers`), the number limit (backup numbers counted), row-level security
-  on `dids` for the reseller scope. Not checked in the lab.
+  on `dids` for the reseller scope. Lab check of R-2 to R-4, `lab/done-when/resellers.mjs`: 21/21 (the
+  pages in Chrome, a carrier's call to a reseller's number, the call limit, a suspension with its
+  emergency call, a second reseller seeing nothing). Found and fixed: a reseller's call limit did not
+  count calls begun before it was set; `qpbx eval` `setup_link` and `reset_two_factor` did not find
+  reseller admins; the delete warning named the wrong owner of the numbers; "0 of 2" on dashboard
+  tiles in Arabic.
 - Resellers, R-3 (2026-12-22): "Open portal as admin" on an organization's page: the reseller admin's
   own session works in `/app` as that company's admin (audited as `tenant.open`), one company at a
   time in all tabs; live calls of all its companies and usage by month with a CSV. Known limit: a
-  deleted company's usage goes with it (take the month's CSV first). Not checked in the lab.
+  deleted company's usage goes with it (take the month's CSV first).
 - Resellers, R-2 (2026-12-22): a reseller admin's Organizations (create with a first admin, change,
   limits below the plan's, suspend, delete), Admins and Audit log pages; its limits of companies,
   extensions and calls at once enforced; row-level security for the reseller scope. An emergency call
-  no longer counts against any concurrent-call limit. Not checked in the lab.
+  no longer counts against any concurrent-call limit.
 
 ## Next
 

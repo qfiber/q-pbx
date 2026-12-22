@@ -22,7 +22,10 @@ defmodule QPBX.Web.Reseller.UsageLive do
 
   defp cell(usage, direction) do
     %{calls: calls, seconds: seconds} = usage[direction] || %{calls: 0, seconds: 0}
-    gettext("%{calls} calls, %{minutes} min", calls: calls, minutes: div(seconds, 60))
+
+    ngettext("1 call, %{minutes} min", "%{count} calls, %{minutes} min", calls,
+      minutes: div(seconds, 60)
+    )
   end
 
   @impl true

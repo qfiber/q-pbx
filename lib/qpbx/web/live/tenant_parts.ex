@@ -182,7 +182,7 @@ defmodule QPBX.Web.TenantParts do
         icon="hero-trash"
         hint={
           gettext(
-            "Removes its users, extensions, settings, recordings, voicemail and faxes for good. Its numbers go back to the platform, unassigned. Type %{slug} to confirm.",
+            "Removes its users, extensions, settings, recordings, voicemail and faxes for good. Its numbers become unassigned. Type %{slug} to confirm.",
             slug: @tenant.slug
           )
         }

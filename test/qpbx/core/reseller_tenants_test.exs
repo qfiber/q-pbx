@@ -135,8 +135,7 @@ defmodule QPBX.Core.ResellerTenantsTest do
   end
 
   test "its limits of extensions and calls hold over all its companies; emergency calls pass" do
-    %{plan: plan, admin: admin, scope: s} =
-      setup_reseller(%{max_extensions: 1, max_concurrent_calls: 1})
+    %{plan: plan, admin: admin, scope: s, reseller: r} = setup_reseller(%{max_extensions: 1})
 
     [a, b] =
       for _ <- 1..2 do
@@ -155,8 +154,10 @@ defmodule QPBX.Core.ResellerTenantsTest do
     assert {:error, cs} = add.(b)
     assert errors_on(cs).number == ["your provider's limit of extensions is reached"]
 
-    [sa, sb] = Enum.map([a, b], &Core.telephony_tenant(&1.id))
-    assert :ok = Admission.admit_call(sa, :internal, nil)
+    # A call from before the limit was set counts too.
+    assert :ok = Admission.admit_call(Core.telephony_tenant(a.id), :internal, nil)
+    {:ok, _} = Core.update_reseller(r, %{max_concurrent_calls: 1}, @actor)
+    sb = Core.telephony_tenant(b.id)
     assert {:reject, "NORMAL_CIRCUIT_CONGESTION"} = Admission.admit_call(sb, :inbound, nil)
     assert :ok = Admission.admit_call(sb, :internal, nil, true)
   end
