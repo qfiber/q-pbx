@@ -7,6 +7,12 @@ defmodule QPBX.Web.Reseller.DashboardLive do
   def mount(_params, _session, socket) do
     reseller = Core.get_reseller!(socket.assigns.current_scope.reseller_id)
 
+    if is_nil(reseller.onboarded_at),
+      do: {:ok, push_navigate(socket, to: ~p"/reseller/welcome")},
+      else: mounted(socket, reseller)
+  end
+
+  defp mounted(socket, reseller) do
     {:ok,
      assign(socket,
        page_title: gettext("Dashboard"),

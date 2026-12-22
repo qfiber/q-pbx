@@ -514,6 +514,34 @@ defmodule QPBX.Core do
   @doc "Deletes a reseller: `{:error, :has_tenants}` while it has companies."
   defdelegate delete_reseller(reseller, actor), to: Resellers, as: :delete
 
+  ## A reseller's brand, address and mail server (QPBX.Core.ResellerBrands, QPBX.Core.Brand)
+
+  defdelegate change_reseller_brand(reseller, attrs \\ %{}),
+    to: QPBX.Core.ResellerBrands,
+    as: :change
+
+  defdelegate update_reseller_brand(reseller, attrs, actor),
+    to: QPBX.Core.ResellerBrands,
+    as: :update
+
+  defdelegate put_reseller_logo(reseller, theme, key, actor),
+    to: QPBX.Core.ResellerBrands,
+    as: :put_logo
+
+  defdelegate finish_reseller_onboarding(reseller, actor),
+    to: QPBX.Core.ResellerBrands,
+    as: :finish
+
+  defdelegate reseller_mail(tenant_id), to: QPBX.Core.ResellerBrands, as: :mail
+  defdelegate reseller_of_tenant(tenant_id), to: QPBX.Core.ResellerBrands, as: :of_tenant
+  defdelegate reseller_addresses(), to: QPBX.Core.ResellerBrands, as: :addresses
+  defdelegate reseller_domain?(host), to: QPBX.Core.ResellerBrands, as: :domain?
+  defdelegate check_logo(binary), to: QPBX.Core.Brand, as: :logo
+  defdelegate brand_fields(), to: QPBX.Core.Brand, as: :fields
+  def get_reseller(id), do: QPBX.Repo.get(Reseller, id)
+  defdelegate brand_name(reseller), to: QPBX.Core.Brand, as: :name
+  defdelegate reseller_default_address(reseller), to: QPBX.Core.Brand, as: :default_address
+
   @doc "Suspends a company, or a reseller with all its companies (`QPBX.Core.Suspension`)."
   defdelegate suspend(tenant_or_reseller, actor), to: QPBX.Core.Suspension
   @doc "Lifts a suspension."

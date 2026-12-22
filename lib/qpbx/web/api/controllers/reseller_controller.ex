@@ -81,6 +81,38 @@ defmodule QPBX.Web.Api.ResellerController do
   def operation(:remove_admin),
     do: op(@tag, "Remove a reseller admin", "write", :platform, response: nil)
 
+  def operation(:brand),
+    do:
+      op(
+        @tag,
+        "Set a reseller's brand, portal domain and mail server (empty or null: the platform's)",
+        "write",
+        :platform,
+        body: %{
+          "x-name": "ResellerBrand",
+          type: "object",
+          properties: Map.new(Core.brand_fields(), &{&1, %{type: "string", nullable: true}})
+        },
+        response: @reseller
+      )
+
+  def operation(:put_logo),
+    do:
+      op(
+        @tag,
+        "Upload a reseller's logo for the light or dark theme (PNG or WebP, 512 KB at most)",
+        "write",
+        :platform,
+        body: {:binary, ["image/png", "image/webp"]},
+        response: @reseller
+      )
+
+  def operation(:delete_logo),
+    do:
+      op(@tag, "Remove a reseller's logo (the platform's is shown)", "write", :platform,
+        response: @reseller
+      )
+
   def index(conn, params), do: paged(conn, Enum.map(Core.list_resellers(), &elem(&1, 0)), params)
   def show(conn, %{"id" => id}), do: data(conn, Core.get_reseller!(id))
   def create(conn, params), do: reply(conn, Core.create_reseller(params, actor(conn)), 201)
@@ -120,6 +152,33 @@ defmodule QPBX.Web.Api.ResellerController do
         reply(conn, nil)
     end
   end
+
+  def brand(conn, %{"id" => id} = p),
+    do:
+      reply(
+        conn,
+        Core.update_reseller_brand(Core.get_reseller!(id), Map.delete(p, "id"), actor(conn))
+      )
+
+  def put_logo(conn, %{"id" => id, "theme" => theme}) when theme in ~w(light dark) do
+    case read_body(conn, length: 512 * 1024 + 1) do
+      {:ok, bin, conn} ->
+        reply(conn, QPBX.Notify.put_brand_logo(Core.get_reseller!(id), theme, bin, actor(conn)))
+
+      {:more, _, conn} ->
+        reply(conn, {:error, :too_large})
+
+      {:error, _} ->
+        reply(conn, {:error, {:bad_request, "the picture could not be read"}})
+    end
+  end
+
+  def put_logo(conn, _), do: reply(conn, nil)
+
+  def delete_logo(conn, %{"id" => id, "theme" => theme}) when theme in ~w(light dark),
+    do: reply(conn, QPBX.Notify.put_brand_logo(Core.get_reseller!(id), theme, nil, actor(conn)))
+
+  def delete_logo(conn, _), do: reply(conn, nil)
 
   def delete(conn, %{"id" => id}),
     do: reply(conn, Core.delete_reseller(Core.get_reseller!(id), actor(conn)), 204)

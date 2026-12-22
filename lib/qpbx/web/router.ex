@@ -139,6 +139,9 @@ defmodule QPBX.Web.Router do
     post "/resellers/:id/suspend", ResellerController, :suspend
     post "/resellers/:id/resume", ResellerController, :resume
     get "/resellers/:id/admins", ResellerController, :admins
+    patch "/resellers/:id/brand", ResellerController, :brand
+    put "/resellers/:id/logos/:theme", ResellerController, :put_logo
+    delete "/resellers/:id/logos/:theme", ResellerController, :delete_logo
     post "/resellers/:id/admins", ResellerController, :invite_admin
     delete "/resellers/:id/admins/:admin_id", ResellerController, :remove_admin
     get "/plans", PlanController, :index
@@ -428,6 +431,7 @@ defmodule QPBX.Web.Router do
     post "/2fa/recovery", TotpController, :recovered
 
     get "/setup/:token", SetupController, :show
+    get "/brand/:id/:theme", BrandController, :show
     put "/setup/:token", SetupController, :update
 
     # The acknowledge link in alert emails (the token is the permission).
@@ -497,6 +501,7 @@ defmodule QPBX.Web.Router do
 
     live_session :reseller_admin, on_mount: {QPBX.Web.Auth, :reseller_admin} do
       live "/", DashboardLive, :index
+      live "/welcome", WelcomeLive, :index
 
       scope "/", alias: false do
         live "/account", QPBX.Web.Account.AccountLive, :index, as: :reseller_account

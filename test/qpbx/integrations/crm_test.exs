@@ -222,7 +222,7 @@ defmodule QPBX.Integrations.CrmTest do
 
     answer.(@search, 503, "down")
     Crm.dispatch(recorded(t))
-    [call | _] = Integrations.crm_calls(scope, c)
+    call = scope |> Integrations.crm_calls(c) |> Enum.find(&(&1.status == "pending"))
     assert {:error, "HTTP 503"} = perform_job(Worker, %{"call_id" => call.id})
     assert Repo.get(Call, call.id).status == "pending"
 

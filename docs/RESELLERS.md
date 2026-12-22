@@ -135,6 +135,28 @@ base domain that always works, and may add custom domains of its own.
 - The admin-pages address rule (admin pages by address) gains a reseller row: reseller pages open
   only on that reseller's addresses and the platform's.
 
+## Onboarding wizard (2026-12-22)
+
+A reseller admin's first sign-in opens `/reseller/welcome` (the home page does until it is
+finished or skipped; it stays in the menu as Brand and setup). Four steps, each saving by itself,
+each with "Use the platform's", which empties that step's fields:
+
+1. Name: product name, support email, support link (https).
+2. Logo: PNG or WebP, 512 KB at most, one for the light theme and one for the dark; served at
+   `/brand/:id/:theme`.
+3. Address: the default `<slug>.<base domain>` shown; a domain of its own (not under the base
+   domain, one reseller's only) with the CNAME to create, a check of where it points, and its
+   certificate from the per-host certificate timer (`QPBX.Release.list_sip_domains/0` lists
+   resellers' addresses too; nginx serves each once issued). The live socket accepts it
+   (`QPBX.Web.Origin`).
+4. Email: its own mail server and sender for its companies' emails, or the platform's server with
+   its product name as the sender's name.
+
+The platform sets the same through `PATCH /v1/resellers/:id/brand` and
+`PUT`/`DELETE /v1/resellers/:id/logos/:theme`. What the wizard does not do yet: the brand on the
+sign-in pages, the portal shell and email templates (R-5), a test email from the reseller's server,
+companies' own domains (R-6).
+
 ## Alerts and notifications
 
 - Alerts about a company (its usage, its trunks down, its phones banned) go to the company as today
@@ -172,6 +194,7 @@ Until then a reseller and its companies live in one cell.
 | R-1 | Resellers, `tenants.reseller_id`, the plans and limits; platform pages and `/v1/resellers` (done 2026-12-22) |
 | R-1b | Suspending a company and a reseller (sign-in, API keys, calls refused but emergency ones) (done 2026-12-22) |
 | R-2a | Reseller admins invited by the platform (its reseller page, `/v1/resellers/:id/admins`), their sign-in at `/reseller/login` with two-factor, the reseller scope, a home page (done 2026-12-22) |
+| R-W | Onboarding wizard: name, logos, portal domain, mail server, each or the platform's (done 2026-12-22) |
 | R-2 | Reseller pages: companies (create within limits and plans, change, suspend, delete), admins, audit log; the RLS policy for the reseller scope |
 | R-3 | Inside a company as its reseller: the company pages under the reseller's session, audit naming the reseller |
 | R-4 | Number pool: numbers given to a reseller and on to its companies |

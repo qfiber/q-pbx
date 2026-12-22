@@ -24,6 +24,8 @@ defmodule QPBX.Web.Api.ParityTest do
     "tenant/agent_changes_live" => ~w(approve reject set_always),
     # A person accepts the terms; finishing the welcome steps only stops the page opening.
     "platform/welcome_live" => ~w(accept finish),
+    # Finishing the reseller's wizard only stops its home opening there; the DNS check reads.
+    "reseller/welcome_live" => ~w(finish check_dns),
     # Who may sign in or hold a key is a signed-in person's choice: a key that could make a key
     # or an admin, or clear someone's 2FA, would hand its holder an account past 2FA.
     "account/api_keys_live" => ~w(save),
@@ -257,6 +259,11 @@ defmodule QPBX.Web.Api.ParityTest do
       "save" => "PATCH /v1/protection",
       "save_fax" => "PATCH /v1/fax-mail",
       "lift" => "DELETE /v1/protection/bans/:key"
+    },
+    "reseller/welcome_live" => %{
+      "save" => "PATCH /v1/resellers/:id/brand",
+      "use_platform" => ["PATCH /v1/resellers/:id/brand", "DELETE /v1/resellers/:id/logos/:theme"],
+      "upload_logo" => "PUT /v1/resellers/:id/logos/:theme"
     },
     "platform/tenant_live" => %{
       "save" => "PATCH /v1/tenants/:id",

@@ -2389,6 +2389,17 @@ Kamailio gets its real config.
   tenant id no row has) until the company pages run in each company's scope. Tests:
   `reseller_admins_test.exs`.
 
+- Resellers, onboarding wizard (2026-12-22, `docs/RESELLERS.md`): a reseller admin's first sign-in
+  opens `/reseller/welcome`: product name and support contacts, light and dark logos (PNG or WebP,
+  512 KB; stored through `Notify.put_brand_logo/4`, served at `/brand/:id/:theme`), a portal
+  domain of its own (CNAME instructions, a DNS check, its certificate from the per-host timer, the
+  live socket's origin check by `QPBX.Web.Origin`), and the mail server its companies' emails
+  leave through (`Notify.Mail`: the company's, else the reseller's, else the platform's with the
+  reseller's product name). Each step has "Use the platform's". The platform sets the same through
+  `/v1/resellers/:id/brand` and `/logos/:theme`. Tests: `brand_test.exs`,
+  `reseller_welcome_test.exs`, `origin_test.exs`. Not yet: the brand shown on sign-in pages, the
+  shell and email templates (R-5); no lab check of a real custom domain's certificate yet.
+
 ## Next
 
 Open work is tracked on GitHub: issues, milestones and the project board
@@ -2404,7 +2415,7 @@ Open work is tracked on GitHub: issues, milestones and the project board
   verification with a real HubSpot account** (none yet: HubSpot asks for identity verification);
   slice 2 names callers from HubSpot; click-to-call from HubSpot later. Then the reseller
   tier with white-label branding and custom domains, its design approved (`docs/RESELLERS.md`,
-  tasks R-1 to R-8): R-1, R-1b and R-2a done 2026-12-22; next the reseller onboarding wizard (brand, addresses, email).
+  tasks R-1 to R-8): R-1, R-1b, R-2a and the onboarding wizard done 2026-12-22; next R-5 (the brand shown on sign-in pages, the shell and emails).
 
 - Cells for 100,000 devices (`docs/CLUSTER.md`): milestones "Cells 1" to "Cells 4", issues #1 to
   #11; Cells 1 to 3 done (2026-12-07); Cells 4 open (#8 to #11, #31).

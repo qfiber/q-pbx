@@ -37,6 +37,7 @@ defmodule QPBX.Web.ResellerAdminsTest do
 
   test "signs in at /reseller, sees its home, not the platform's or a company's", %{conn: conn} do
     {reseller, admin} = reseller_admin_fixture(%{max_tenants: 4})
+    {:ok, _} = Core.finish_reseller_onboarding(reseller, admin)
     {conn, _} = signed_in(conn, admin)
 
     {:ok, _view, html} = live(conn, ~p"/reseller")

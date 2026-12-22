@@ -11,8 +11,8 @@ defmodule QPBX.Storage do
   alias QPBX.Core.Vault
 
   @magic "QPS1"
-  @areas ~w(voicemail recordings faxes prompts)
-  @key_format ~r/\A(voicemail|recordings|faxes|prompts)\/\d{4}\/\d{2}\/[0-9a-f-]{36}\z/
+  @areas ~w(voicemail recordings faxes prompts brand)
+  @key_format ~r/\A(voicemail|recordings|faxes|prompts|brand)\/\d{4}\/\d{2}\/[0-9a-f-]{36}\z/
 
   @doc "Encrypts and stores `plain`; returns the file key."
   def put(area, plain) when area in @areas and is_binary(plain) do

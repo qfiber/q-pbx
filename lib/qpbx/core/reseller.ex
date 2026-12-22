@@ -19,6 +19,19 @@ defmodule QPBX.Core.Reseller do
     for limit <- @limits, do: field(limit, :integer)
     # Suspends every company of it too (QPBX.Core.Suspension).
     field :suspended_at, :utc_datetime
+    # Its brand, portal address and mail server (QPBX.Core.Brand); empty: the platform's.
+    field :product_name, :string
+    field :support_email, :string
+    field :support_url, :string
+    field :logo_light, :string
+    field :logo_dark, :string
+    field :portal_domain, :string
+    field :smtp_host, :string
+    field :smtp_port, :integer
+    field :smtp_username, :string
+    field :smtp_password, QPBX.Core.Encrypted.Binary, redact: true
+    field :mail_from, :string
+    field :onboarded_at, :utc_datetime
     has_many :tenants, Tenant
     timestamps(type: :utc_datetime)
   end

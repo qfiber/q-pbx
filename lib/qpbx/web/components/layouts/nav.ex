@@ -172,7 +172,9 @@ defmodule QPBX.Web.Layouts.Nav do
   def nav_groups(%QPBX.Core.ResellerAdmin{}) do
     [
       {gettext("Overview"),
-       [{gettext("Dashboard"), ~p"/reseller", "nav-dashboard", "hero-squares-2x2"}]}
+       [{gettext("Dashboard"), ~p"/reseller", "nav-dashboard", "hero-squares-2x2"}]},
+      {gettext("Your brand"),
+       [{gettext("Brand and setup"), ~p"/reseller/welcome", "nav-brand", "hero-sparkles"}]}
     ]
   end
 

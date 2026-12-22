@@ -105,6 +105,13 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   reseller). Same credentials as platform admins (setup links, TOTP, passkeys:
   `passkeys.reseller_admin_id`). `Scope` kind `:reseller` (`reseller_id`); `Scope.run/2` for it
   hides tenant tables' rows. Sessions: `end_all/2` takes the kind.
+- Reseller brand (`QPBX.Core.Brand` rules, `QPBX.Core.ResellerBrands`): `change_reseller_brand/2`,
+  `update_reseller_brand/3` (`brand_fields/0`: product name, support email and https link, portal
+  domain outside the base domain and unique, mail server and sender; audited `reseller.brand`
+  without the password), `put_reseller_logo/4` (a storage key, returns the old one),
+  `finish_reseller_onboarding/2`, `check_logo/1` (PNG or WebP, 512 KB), `brand_name/1`,
+  `reseller_default_address/1`, `reseller_mail/1` and `reseller_of_tenant/1` (a company's
+  reseller), `reseller_addresses/0` (for certificates), `reseller_domain?/1`, `get_reseller/1`.
 - Suspension (`QPBX.Core.Suspension`, R-1b): `suspend/2` and `resume/2` take a tenant or a
   reseller (audited `tenant.suspend`, `reseller.resume`, ...; its users' sessions end; announces
   `TenantsChanged` per company), `suspended?/1` (by itself or with its reseller). A suspended

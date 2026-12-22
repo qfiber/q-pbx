@@ -112,6 +112,11 @@ body}}` (title at most 120, body 500 characters; not in the relay yet). The answ
 failed, removed}`. The check posts `{}`: 400 means the token was accepted. Values are filtered
 to the gateway's character sets (`Push.Gateway` moduledoc).
 
+**Resellers' logos:** `put_brand_logo/4` (a PNG or WebP upload checked by
+`QPBX.Core.check_logo/1`, stored in the `brand` area, set on the reseller, the old file removed;
+`nil` back to the platform's) and `brand_logo/2` (`{:ok, type, bytes}` or `:error`), served at
+`/brand/:id/:theme`.
+
 **Sending email:** every email goes through `QPBX.Notify.Mail` (`deliver/1`, `sender/0`): the
 SMTP server and sender saved on the platform settings page, else the installation's, read at
 each send, over TLS with the server's certificate checked against the system's authorities by
@@ -125,7 +130,9 @@ languages or when they hold right-to-left text; a link stays bare (it may become
 `send_test_email/3` sends one now (a tenant's own server with its `tenant_id`) and returns `:ok` or
 `{:error, plain words}`. A tenant's own email server (#17): every email job carries its
 `tenant_id` (setup links a tenant user's); `Mail.deliver/2` and `Mail.sender/1` use the tenant's
-server and sender (`{tenant name, mail_from}`) when `QPBX.Core.tenant_mail/1` gives one,
+server and sender (`{tenant name, mail_from}`) when `QPBX.Core.tenant_mail/1` gives one, else
+its reseller's (`QPBX.Core.reseller_mail/1`, `{product name, mail_from}`), else the platform's
+server with the reseller's product name on the platform's address,
 resolving its host with `Integrations.resolve_public/1` and connecting to that address (the name
 kept for SNI and the certificate check), else the platform's;
 a private address reads "The mail server's address is inside a private network".

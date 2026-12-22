@@ -290,9 +290,9 @@ if config_env() == :prod do
         |> elem(1),
       port: String.to_integer(System.get_env("PORT", "4000"))
     ],
-    # The portal's live socket from the portal and from each tenant's own domain (its login
-    # and pages are served there too); other sites stay refused.
-    check_origin: ["//#{host}", "//*.#{System.fetch_env!("QPBX_SIP_BASE_DOMAIN")}"],
+    # The portal's live socket from the portal, each tenant's and reseller's address and each
+    # reseller's own domain (QPBX.Web.Origin); other sites stay refused.
+    check_origin: {QPBX.Web.Origin, :allowed?, []},
     server: true,
     secret_key_base: secret_key_base
 

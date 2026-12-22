@@ -168,13 +168,13 @@ msgstr "تصلك هذه الرسالة لأنك أرسلت هذا الفاكس."
 msgid "Your fax to %{to}: %{status}"
 msgstr "فاكسك إلى %{to}: %{status}"
 
-#: lib/qpbx/notify/notify.ex:97
+#: lib/qpbx/notify/notify.ex:128
 #, elixir-autogen, elixir-format
 msgid "not sent"
 msgstr "لم يُرسل"
 
 #: lib/qpbx/notify/email_templates.ex:211
-#: lib/qpbx/notify/notify.ex:97
+#: lib/qpbx/notify/notify.ex:128
 #, elixir-autogen, elixir-format
 msgid "sent"
 msgstr "أُرسل"

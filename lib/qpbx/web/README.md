@@ -385,7 +385,11 @@ Plan limits in groups: `QPBX.Web.PlanFields` (`limits/1`; `grouped/0` covers eve
 checked by a test). The number format form (platform default and a tenant's own):
 `QPBX.Web.NumberRuleFields` (`fields/1`, `to_form/1`, `params/1`). Steps several pages share
 live in `QPBX.Web.LiveHelpers` (`setup_link_sent/3`). Reseller admins sign in at `/reseller/login` (`Auth` `:reseller_admin`, `require_reseller_admin`)
-and use `/reseller` (`Reseller.DashboardLive`) and `/reseller/account`. Resellers (`ResellersLive`): `/platform/resellers`, `/new` and `/:id` (name, slug, the plans it
+and use `/reseller` (`Reseller.DashboardLive`, which opens the wizard until it is finished),
+`/reseller/welcome` (`Reseller.WelcomeLive`, steps in `Reseller.WelcomeParts`, the DNS check in
+`Reseller.DomainCheck`) and `/reseller/account`. `/brand/:id/:theme` serves a reseller's logo
+(`BrandController`, public). The live socket's origins: `QPBX.Web.Origin`. API:
+`PATCH /v1/resellers/:id/brand`, `PUT`/`DELETE /v1/resellers/:id/logos/:theme`. Resellers (`ResellersLive`): `/platform/resellers`, `/new` and `/:id` (name, slug, the plans it
 may use, limits, its admins invited and removed (`/v1/resellers/:id/admins`), its organizations, delete refused while it has some); the organization page
 puts a company under a reseller and the organizations list names it; API `/v1/resellers`
 (platform keys; `has_tenants` on delete) and `reseller_id` on `PATCH /v1/tenants/:id`. Suspend and

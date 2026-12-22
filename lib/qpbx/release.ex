@@ -274,7 +274,10 @@ defmodule QPBX.Release do
 
   @doc "Prints every tenant SIP domain, one per line (for per-hostname certificates)."
   def list_sip_domains do
-    with_db(fn -> Enum.each(QPBX.Core.list_tenants(), &IO.puts(&1.sip_domain)) end)
+    with_db(fn ->
+      Enum.each(QPBX.Core.list_tenants(), &IO.puts(&1.sip_domain))
+      Enum.each(QPBX.Core.reseller_addresses(), &IO.puts/1)
+    end)
   end
 
   @doc "Prints a fresh setup link for an existing platform admin or tenant user (email)."

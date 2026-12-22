@@ -2,6 +2,20 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-22: A reseller's brand is set up in a wizard, each step or the platform's
+
+What: a reseller admin's first sign-in opens a four-step wizard (name and support contacts, logos,
+portal domain, mail server). Every step saves by itself and has "Use the platform's", which empties
+its fields; an empty field means the platform's. Logos are stored through Notify (which already
+uses Storage, and will put them in emails), not by the web area. The portal's live socket checks
+origins with a function (`QPBX.Web.Origin`) so resellers' own domains connect. Reseller admins are
+their own account table (`reseller_admins`), not platform admins with a reseller id.
+Why: the user asked for a wizard with platform defaults. A separate account table fails closed:
+code that knows only platform admins and users refuses a reseller admin, where a flag on platform
+admins would have to be checked in every place a platform admin is trusted.
+Rejected: one settings page (a new reseller would not know where to start); SVG logos (they can
+carry script); a fixed origin list (each new domain would need a restart).
+
 ## 2026-12-22: Resellers: the platform's plans, suspension down the tree, custom domains on top
 
 What: the reseller tier's design (`docs/RESELLERS.md`) is approved: one reseller level between the

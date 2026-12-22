@@ -14,6 +14,12 @@ defmodule QPBX.Web.ErrorMessages do
       dgettext_noop("errors", "was refused: %{reason}"),
       dgettext_noop("errors", "is not one of the reseller's plans"),
       dgettext_noop("errors", "one of its organizations is on a plan you took away"),
+      dgettext_noop("errors", "must start with https://"),
+      dgettext_noop("errors", "is not a domain name"),
+      dgettext_noop(
+        "errors",
+        "is under the platform's own domain; it is already your default address"
+      ),
       dgettext_noop("errors", "is a two-letter country code, e.g. GB"),
       dgettext_noop("errors", "set the platform's number format first"),
       dgettext_noop("errors", "cannot change after it is created"),

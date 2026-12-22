@@ -19,6 +19,37 @@ defmodule QPBX.Notify do
   alias QPBX.Notify.{Mail, SetupLinkEmail, VoicemailEmail}
 
   @doc """
+  A reseller's logo for one theme ("light" or "dark") from an upload: checked
+  (`QPBX.Core.check_logo/1`), stored encrypted, set on the reseller (the old file removed).
+  `nil` puts the platform's back. Emails will carry it too (R-5).
+  """
+  def put_brand_logo(reseller, theme, nil, actor), do: set_logo(reseller, theme, nil, actor)
+
+  def put_brand_logo(reseller, theme, bin, actor) when is_binary(bin) do
+    with {:ok, _type} <- QPBX.Core.check_logo(bin),
+         {:ok, key} <- QPBX.Storage.put("brand", bin),
+         do: set_logo(reseller, theme, key, actor)
+  end
+
+  defp set_logo(reseller, theme, key, actor) do
+    with {:ok, reseller, old} <- QPBX.Core.put_reseller_logo(reseller, theme, key, actor) do
+      if old, do: QPBX.Storage.delete(old)
+      {:ok, reseller}
+    end
+  end
+
+  @doc "A reseller's logo for a theme: `{:ok, content_type, bytes}`, or `:error` when it has none."
+  def brand_logo(reseller, theme) when theme in ~w(light dark) do
+    with key when is_binary(key) <- Map.get(reseller, String.to_existing_atom("logo_" <> theme)),
+         {:ok, bin} <- QPBX.Storage.get(key),
+         {:ok, type} <- QPBX.Core.check_logo(bin) do
+      {:ok, type, bin}
+    else
+      _ -> :error
+    end
+  end
+
+  @doc """
   Queues the setup-link email (Oban queue `notify`). `account` needs `email`, `name` and
   `locale` (nil falls back to English). The link is stored in the job encrypted.
   """

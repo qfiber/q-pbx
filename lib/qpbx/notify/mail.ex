@@ -4,7 +4,8 @@ defmodule QPBX.Notify.Mail do
   sender address saved in the portal (`QPBX.Core.platform_settings/0`), each falling back to
   the installation's (`config :qpbx, QPBX.Notify.Mailer` and `:mail_from`). A tenant's email
   goes through the tenant's own server instead when it uses one (`QPBX.Core.tenant_mail/1`,
-  #17): its host is resolved and must be public (`QPBX.Integrations.resolve_public/1`, as for
+  #17), else its reseller's when it set one (`QPBX.Core.reseller_mail/1`; otherwise the sender's
+  name is the reseller's product name on the platform's address): its host is resolved and must be public (`QPBX.Integrations.resolve_public/1`, as for
   webhooks), and the connection goes to that address with the name kept for the certificate
   check. Read at each send, so a change applies to the next email.
   """
@@ -16,7 +17,7 @@ defmodule QPBX.Notify.Mail do
   not a public address.
   """
   def deliver(email, tenant_id \\ nil) do
-    case QPBX.Core.tenant_mail(tenant_id) do
+    case QPBX.Core.tenant_mail(tenant_id) || QPBX.Core.reseller_mail(tenant_id) do
       nil -> Mailer.deliver(email, smtp(QPBX.Core.platform_settings()))
       own -> with {:ok, opts} <- tenant_smtp(own), do: Mailer.deliver(email, opts)
     end
@@ -62,16 +63,31 @@ defmodule QPBX.Notify.Mail do
   address, else the installation's.
   """
   def sender(tenant_id \\ nil) do
-    case QPBX.Core.tenant_mail(tenant_id) do
-      nil -> platform_sender()
-      own -> {QPBX.Core.get_tenant(tenant_id).name, own.mail_from}
+    cond do
+      own = QPBX.Core.tenant_mail(tenant_id) ->
+        {QPBX.Core.get_tenant(tenant_id).name, own.mail_from}
+
+      reseller = QPBX.Core.reseller_mail(tenant_id) ->
+        {QPBX.Core.brand_name(reseller), reseller.mail_from}
+
+      true ->
+        platform_sender(QPBX.Core.reseller_of_tenant(tenant_id))
     end
   end
 
-  defp platform_sender do
+  # The platform's address; a reseller's company sees its product name on it.
+  defp platform_sender(reseller) do
+    name = QPBX.Core.brand_name(reseller)
+
     case QPBX.Core.platform_settings().mail_from do
-      nil -> Application.get_env(:qpbx, :mail_from, {"Q-PBX", "noreply@localhost"})
-      address -> {"Q-PBX", address}
+      nil ->
+        case Application.get_env(:qpbx, :mail_from, {"Q-PBX", "noreply@localhost"}) do
+          {_, address} when reseller != nil -> {name, address}
+          from -> from
+        end
+
+      address ->
+        {name, address}
     end
   end
 
