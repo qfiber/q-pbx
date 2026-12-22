@@ -3,6 +3,10 @@
 # Runs after a certificate is issued or renewed: fix permissions, then make nginx and
 # Kamailio load the new files without a restart.
 set -u
+# When the tenant certificates last changed: one issued or dropped while this runs starts nothing
+# (systemd's path unit misses it), so it is looked for at the end.
+changed() { stat -c %.Y {{ qpbx_tls_dir }}/tenants {{ qpbx_tls_dir }}/tenants/.updated 2>/dev/null; }
+before=$(changed)
 # Regular files only: chgrp and chmod would follow a link to wherever it points.
 find {{ qpbx_tls_dir }} -type f -name '*.pem' -exec chgrp qpbx-tls {} + -exec chmod 0640 {} +
 # Kamailio serves tenant certificates by SNI: rewrite its TLS profiles first.
@@ -42,3 +46,4 @@ if [ "$sum" != "$(cat /run/qpbx-kamailio-tls.sum 2>/dev/null)" ] && systemctl is
   curl -sf -m 5 -d '{"jsonrpc":"2.0","method":"tls.reload","id":1}' http://127.0.0.1:5071/RPC >/dev/null \
     && echo "$sum" > /run/qpbx-kamailio-tls.sum
 fi
+[ "$(changed)" = "$before" ] || exec "$0"

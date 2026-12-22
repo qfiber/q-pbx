@@ -99,5 +99,36 @@ esac""")
         self.assertEqual(len(self.issues("refused")), 2)
 
 
+
+class TlsReload(unittest.TestCase):
+    """qpbx-tls-reload.j2: a certificate dropped while it runs must not leave the others unserved."""
+
+    def test_a_change_while_running_is_applied_too(self):
+        tmp = pathlib.Path(tempfile.mkdtemp())
+        tenants, sites, bin_ = tmp / "tls/tenants", tmp / "sites", tmp / "bin"
+        sites.mkdir()
+        bin_.mkdir()
+        for domain in ("gone.pbx.test", "kept.pbx.test"):
+            (tenants / domain).mkdir(parents=True)
+            for name in ("fullchain.pem", "privkey.pem"):
+                (tenants / domain / name).write_text("x")
+        # nginx's check: the first time, a certificate it was just given is dropped.
+        stubs = {"nginx": f"[ -d {tenants}/gone.pbx.test ] || exit 0; rm -r {tenants}/gone.pbx.test; exit 1",
+                 "systemctl": "exit 1", "chgrp": "exit 0"}
+        for name, body in stubs.items():
+            (bin_ / name).write_text(f"#!/bin/sh\n{body}\n")
+            (bin_ / name).chmod(0o755)
+        script = tmp / "qpbx-tls-reload"
+        text = (ROOT / "ansible/roles/certificates/templates/qpbx-tls-reload.j2").read_text()
+        for old, new in {"{{ ansible_managed }}": "test", "{{ qpbx_tls_dir }}": str(tmp / "tls"),
+                         "/etc/nginx/qpbx-tenants.d": str(sites), "/usr/local/sbin/qpbx-kamailio-tls": "/nonexistent"}.items():
+            text = text.replace(old, new)
+        script.write_text(text)
+        script.chmod(0o755)
+        env = {**os.environ, "PATH": f"{bin_}:{os.environ['PATH']}"}
+        subprocess.run([str(script)], env=env, capture_output=True, timeout=20)
+        self.assertEqual([p.name for p in sites.iterdir()], ["kept.pbx.test.conf"])
+
+
 if __name__ == "__main__":
     unittest.main()

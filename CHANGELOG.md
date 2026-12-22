@@ -7,6 +7,13 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+### Fixed
+
+- Certificates dropped or issued while the server was applying others could leave organizations'
+  portal addresses with the wrong certificate, and Kamailio naming missing files, until the next change.
+  Upgrading to v0.2.0-beta.3 could cause it on a server with one certificate per address that had
+  held other names before: `sudo systemctl start qpbx-tls-apply` repairs it.
+
 ## [v0.2.0-beta.3] - 2026-12-22
 
 ### Added
