@@ -272,11 +272,10 @@ defmodule QPBX.Release do
     :ok
   end
 
-  @doc "Prints every tenant SIP domain, one per line (for per-hostname certificates)."
+  @doc "Prints every address of companies and resellers, one per line (for their certificates)."
   def list_sip_domains do
     with_db(fn ->
-      Enum.each(QPBX.Core.list_tenants(), &IO.puts(&1.sip_domain))
-      Enum.each(QPBX.Core.reseller_addresses(), &IO.puts/1)
+      Enum.each(QPBX.Core.certificate_domains(), &IO.puts/1)
     end)
   end
 
@@ -322,7 +321,7 @@ defmodule QPBX.Release do
 
   defp print_link(account) do
     {:ok, token} = QPBX.Core.issue_setup_link(account, @actor)
-    IO.puts(QPBX.Web.setup_url(token))
+    IO.puts(QPBX.Web.setup_url(account, token))
   end
 
   @spec fail(String.t()) :: no_return()

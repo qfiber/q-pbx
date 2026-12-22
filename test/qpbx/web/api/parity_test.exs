@@ -108,6 +108,7 @@ defmodule QPBX.Web.Api.ParityTest do
       "test" => "POST /v1/crm/hubspot/test",
       "remove" => "DELETE /v1/crm/hubspot"
     },
+    "tenant/domain_live" => %{"save" => "PUT /v1/domain", "check_dns" => "GET /v1/domain"},
     "tenant/brand_live" => %{
       "save" => "PATCH /v1/brand",
       "upload_logo" => "PUT /v1/brand/logos/:theme",

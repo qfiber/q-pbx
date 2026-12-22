@@ -177,11 +177,9 @@ defmodule QPBX.Integrations.Crm do
       "started_at" => DateTime.to_iso8601(e.started_at),
       "seconds" => e.billsec || 0,
       "result" => e.disposition,
-      "link" => portal_url() <> "/app/calls/" <> e.call_id
+      "link" => Core.portal_url(e.tenant_id) <> "/app/calls/" <> e.call_id
     }
   end
-
-  defp portal_url, do: Application.get_env(:qpbx, :portal_url, "http://localhost:4000")
 
   @doc "Pauses a connection (its key refused, or a call failed every try) and says so."
   def pause(%Connection{} = c, reason) do

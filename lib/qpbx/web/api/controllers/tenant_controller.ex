@@ -110,12 +110,15 @@ defmodule QPBX.Web.Api.TenantController do
       Map.merge(Map.take(params["admin"] || %{}, ~w(name email)), %{"locale" => params["locale"]})
 
     attrs =
-      Map.take(params, ~w(name slug timezone locale voice_language date_format clock plan_id))
+      Map.take(
+        params,
+        ~w(name slug custom_domain timezone locale voice_language date_format clock plan_id)
+      )
 
     case Core.create_tenant_with_admin(attrs, admin, actor(conn)) do
       {:ok, %{tenant: tenant, admin: user}} ->
         {:ok, _job} =
-          QPBX.Notify.deliver_setup_link(user, QPBX.Web.setup_url(Core.setup_token(user)))
+          QPBX.Notify.deliver_setup_link(user, QPBX.Web.setup_url(user, Core.setup_token(user)))
 
         data(conn, tenant, 201)
 

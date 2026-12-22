@@ -7,8 +7,8 @@ defmodule QPBX.Web.Reseller.WelcomeLive do
   """
   use QPBX.Web, :live_view
   alias QPBX.Core
-  alias QPBX.Web.BrandParts
-  alias QPBX.Web.Reseller.{DomainCheck, WelcomeParts}
+  alias QPBX.Web.{BrandParts, DomainCheck}
+  alias QPBX.Web.Reseller.WelcomeParts
 
   @steps ~w(name logo address email)
   @step_fields %{

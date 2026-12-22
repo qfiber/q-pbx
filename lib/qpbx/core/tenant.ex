@@ -11,6 +11,8 @@ defmodule QPBX.Core.Tenant do
     field :name, :string
     field :slug, :string
     field :sip_domain, :string
+    # Its own domain, next to the default `sip_domain` (`QPBX.Core.Addresses`).
+    field :custom_domain, :string
     field :timezone, :string
     field :locale, :string, default: "en"
     # What callers hear; nil: the `locale`.
@@ -61,8 +63,10 @@ defmodule QPBX.Core.Tenant do
       :plan_id,
       :limit_overrides,
       :usage_thresholds,
+      :custom_domain,
       :reseller_id
     ])
+    |> QPBX.Core.Addresses.validate(:custom_domain)
     |> Plan.validate_thresholds(:usage_thresholds)
     |> validate_required([:name, :slug, :timezone, :locale, :plan_id])
     |> validate_length(:name, max: 200)

@@ -54,7 +54,7 @@ profile qpbx-app /opt/qpbx/erts-*/bin/beam.smp {
   {{ qpbx_tls_dir }}/fullchain.pem r,
   # Certificate expiry (health): the platform's and each tenant domain's.
   {{ qpbx_tls_dir }}/tenants/ r,
-  {{ qpbx_tls_dir }}/tenants/*/fullchain.pem r,
+  {{ qpbx_tls_dir }}/tenants/*/{fullchain.pem,waiting,failed} r,
   # Extra certificate authorities for outbound requests (qpbx_outbound_ca_pem).
   /etc/qpbx/outbound-ca.pem r,
   # A cell: the key and host keys for the other servers' firewall helpers.

@@ -2395,12 +2395,24 @@ Kamailio gets its real config.
   leave through (`Notify.Mail`: the company's, else the reseller's, else the platform's with the
   reseller's product name). Each step has "Use the platform's". The platform sets the same through
   `/v1/resellers/:id/brand` and `/logos/:theme`. Tests: `brand_test.exs`,
-  `reseller_welcome_test.exs`, `origin_test.exs`. Not yet: the brand shown on sign-in pages, the
-  shell and email templates (R-5, below); no lab check of a real custom domain's certificate yet.
+  `reseller_welcome_test.exs`, `origin_test.exs`. Checked in the lab with
+  R-6.
 - Resellers, R-5 (2026-12-22): the brand shown: on the sign-in, two-factor and setup pages by the
   address visited, in the portal and in every email (`{product}` in the templates), field by field
   the company's, its reseller's, the platform's. A company's own at `/app/brand` or `/v1/brand` with
-  the plan's `branding` feature. A test email in the wizard. Not checked in the lab.
+  the plan's `branding` feature. A test email in the wizard. Checked in the lab with R-6.
+- Resellers, R-6 (2026-12-22): an own domain for each company (`/app/domain`, the platform's company
+  page, `/v1/domain`, `/v1/tenants`) as resellers have: one owner each, its certificate from the
+  timer in `per_host` and now `wildcard` mode (dropped when the domain is taken off or the company
+  deleted), links in emails and webhooks on it once issued, phones registering to it kept under the
+  default domain. Reseller and platform pages 404 on others' addresses. Lab, with a test ACME server
+  in wildcard mode: `domains.mjs` 13/13 (the certificate on 443 and 5061, a phone on it called,
+  calling and watching a lamp), `reseller-brand.mjs` 15/15 (the wizard, logos, the brand on its own
+  domain and its company's, another reseller refused). Found and fixed: the page said "points
+  elsewhere" when the server cannot resolve its own portal name; AppArmor kept the app from reading
+  why a certificate waits. `phase2-protect.py` 31/32: its office-address alert was replaced by port
+  bans in #26, the check corrected since. Known limits: the first to add a domain has it (no proof of
+  ownership); not tried with Let's Encrypt itself or over IPv6 (A records only).
 - Resellers, R-4 (2026-12-22): numbers given to a reseller (page, CSV, `/v1/numbers`) and on to its
   organizations (`/reseller/numbers`), the number limit (backup numbers counted), row-level security
   on `dids` for the reseller scope. Lab check of R-2 to R-4, `lab/done-when/resellers.mjs`: 21/21 (the
@@ -2433,7 +2445,8 @@ Open work is tracked on GitHub: issues, milestones and the project board
   verification with a real HubSpot account** (none yet: HubSpot asks for identity verification);
   slice 2 names callers from HubSpot; click-to-call from HubSpot later. Then the reseller
   tier with white-label branding and custom domains, its design approved (`docs/RESELLERS.md`,
-  tasks R-1 to R-8): R-1, R-1b, R-2a and the onboarding wizard done 2026-12-22; R-5 done 2026-12-22; R-2, R-3 and R-4 done 2026-12-22; next R-6 (default and custom addresses).
+  tasks R-1 to R-8): R-1, R-1b, R-2a and the onboarding wizard done 2026-12-22; R-5 done 2026-12-22; R-2, R-3, R-4
+  and R-6 done 2026-12-22; next R-7 (reseller API keys, alerts to reseller admins).
 
 - Cells for 100,000 devices (`docs/CLUSTER.md`): milestones "Cells 1" to "Cells 4", issues #1 to
   #11; Cells 1 to 3 done (2026-12-07); Cells 4 open (#8 to #11, #31).

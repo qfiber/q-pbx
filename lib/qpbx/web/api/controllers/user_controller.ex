@@ -70,7 +70,9 @@ defmodule QPBX.Web.Api.UserController do
     attrs = params |> Map.take(~w(name email role extension_id)) |> Map.put("locale", locale)
 
     with {:ok, user} <- Core.invite_user(scope(conn), attrs, actor(conn)) do
-      {:ok, _} = QPBX.Notify.deliver_setup_link(user, QPBX.Web.setup_url(Core.setup_token(user)))
+      {:ok, _} =
+        QPBX.Notify.deliver_setup_link(user, QPBX.Web.setup_url(user, Core.setup_token(user)))
+
       data(conn, find(conn, user.id), 201)
     end
   end

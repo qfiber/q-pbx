@@ -5,8 +5,8 @@
 `/v1/socket`.
 
 **Public API:** `QPBX.Web.Endpoint`, `QPBX.Web.Telemetry`, `QPBX.Web.Api.RateLimit` (started by `QPBX.Application`);
-`QPBX.Web.setup_url/1` (absolute setup-link URL built from endpoint config, usable without a
-running endpoint).
+`QPBX.Web.setup_url/2` (an account's absolute setup link, on its own address by `Core.portal_url/1`;
+usable without a running endpoint).
 
 **Health:** `QPBX.Web.Health` (exported; started by `QPBX.Application`): `current/0`, `run/1`,
 `put/1`, `overall/1`. Routes `/health` and `/health/details`. Config `:qpbx, QPBX.Web.Health`
@@ -392,8 +392,8 @@ list to choose who has a number: `NumberParts`, shared with the platform's),
 `/reseller/usage`; `POST /reseller/tenants/:id/open` lets the admin into `/app` as that company's
 (`Auth.open_tenant/2`; its account there is a `ResellerAdmin` with `tenant` set, so match on
 `User.role/1`, not on `%User{}`; pages of a person's own redirect), `DELETE /reseller/open` leaves,
-`/reseller/welcome` (`Reseller.WelcomeLive`, steps in `Reseller.WelcomeParts`, the DNS check in
-`Reseller.DomainCheck`) and `/reseller/account`. `/brand/:id/:theme` serves a reseller's or company's logo
+`/reseller/welcome` (`Reseller.WelcomeLive`, steps in `Reseller.WelcomeParts`, the DNS help and
+check shared with `/app/domain` (`Tenant.DomainLive`, `/v1/domain`) in `DomainParts` and `DomainCheck`) and `/reseller/account`. `/brand/:id/:theme` serves a reseller's or company's logo
 (`BrandController`, public). `QPBX.Web.Brand` assigns `@brand` (the signed-in account's, else the
 address's) to every page: title, icon, logo, support links; one of its own hides "Q-PBX by qFiber",
 never the source link (AGPL). A company's own: `/app/brand` (`Tenant.BrandLive`, forms shared in
@@ -449,7 +449,10 @@ request, LiveView event and every 30 s) and `live_socket_id` (`sessions:<id>`);
 `pending` holds an account between password and TOTP for 5 minutes. With a passkey, `/2fa`
 offers it beside the code field (`POST /2fa/passkey`) and `/2fa/setup` offers one instead of the
 app (`POST /2fa/setup/passkey`); the challenge sits in the session and is used once, and a
-refused passkey counts as a wrong code. The cookie is signed and
+refused passkey counts as a wrong code. On an own domain (`Core.custom_domain?/1`) no passkey is
+offered: `/2fa` names the default address. `QPBX.Web.AddressRule` (browser pipeline): `/platform`
+answers 404 on a company's or reseller's address, `/reseller` on a company's or another
+reseller's. The cookie is signed and
 encrypted (`encryption_salt` in the endpoint). `log_in/3` writes the audit entry
 `account.login` (IP, browser, `method`: `totp`, `passkey` or `recovery`) and `login_failed/3`
 `account.login_failed` for a wrong password or code (`kind`; no account when the email matched

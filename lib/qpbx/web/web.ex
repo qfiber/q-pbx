@@ -36,21 +36,14 @@ defmodule QPBX.Web do
     exports: [Endpoint, Telemetry, Health, Api.RateLimit]
 
   @doc """
-  Absolute URL of an account setup link. Built from config rather than the running endpoint,
-  so the release CLI can print links without starting the web server.
+  Absolute URL of an account's setup link, on its company's or reseller's own domain once that
+  has its certificate (`QPBX.Core.portal_url/1`); usable without the web server (release CLI).
   """
-  def setup_url(token) do
-    url = Application.get_env(:qpbx, QPBX.Web.Endpoint)[:url] || []
-    scheme = url[:scheme] || "http"
-    port = url[:port]
-    default_port? = port in [nil, 80, 443]
-    host = url[:host] || "localhost"
-    "#{scheme}://#{host}#{if default_port?, do: "", else: ":#{port}"}/setup/#{token}"
-  end
+  def setup_url(account, token), do: QPBX.Core.portal_url(account) <> "/setup/" <> token
 
   @doc "Emails `account` its setup link (token from `QPBX.Core.issue_setup_link/2`); returns the URL."
   def send_setup_link(account, token) do
-    url = setup_url(token)
+    url = setup_url(account, token)
     {:ok, _job} = QPBX.Notify.deliver_setup_link(account, url)
     url
   end

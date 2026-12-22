@@ -15,6 +15,11 @@ wait under Unreleased until the next release takes them.
 - Reseller admins: invited from the reseller's page, they sign in at `/reseller` with two-factor.
 - Reseller onboarding wizard: product name and support contacts, logos, a portal domain of its own
   and the mail server for its companies' emails, each step with "Use the platform's".
+- Own domains: an organization can have its own domain for its portal and phones (Integrations >
+  Domain, or `/v1/domain`), and a reseller for its pages, beside the default address. The certificate
+  comes by itself once the domain points at the server, also in the `wildcard` certificate mode.
+  Links in emails then use it. Passkeys keep working on the default address only.
+- Reseller and platform pages no longer open on another reseller's or an organization's address.
 - Numbers for resellers: the platform gives a number to a reseller (Platform > Numbers, a `reseller`
   column in the CSV import, or `reseller_id` on `/v1/numbers`), within the reseller's limit; the
   reseller gives it to its organizations and takes it back on its Numbers page.

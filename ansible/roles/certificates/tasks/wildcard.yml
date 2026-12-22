@@ -40,3 +40,6 @@
     modification_time: preserve
     access_time: preserve
     mode: "0644"
+
+- name: Certificates of companies' and resellers' own domains
+  ansible.builtin.include_tasks: tenants.yml

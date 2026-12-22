@@ -86,6 +86,10 @@ certificate for the portal and SIP names, and one for each organization once its
 the server: checked every 5 minutes, and until then the organization's page says what to point
 where; no DNS token) or `selfsigned` (for a test server only; phones and browsers will warn).
 
+An organization or reseller can add a domain of its own later (Integrations > Domain, or the
+reseller's setup): in `wildcard` and `per_host` mode its certificate follows once the domain points
+at the server, over HTTP, so TCP 80 must be open.
+
 The answers are kept in `/etc/qpbx-install/answers.env` (readable by root only). If the
 installer stops, fix the cause and run it again: it asks nothing it already knows.
 

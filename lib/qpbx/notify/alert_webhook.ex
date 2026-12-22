@@ -74,7 +74,7 @@ defmodule QPBX.Notify.AlertWebhook do
       groupLabels: %{alertname: a.kind},
       commonLabels: labels,
       commonAnnotations: %{summary: a.title, description: a.message},
-      externalURL: portal_url(),
+      externalURL: QPBX.Core.portal_url(a.tenant_id),
       alerts: [
         %{
           status: status,
@@ -82,7 +82,7 @@ defmodule QPBX.Notify.AlertWebhook do
           annotations: %{summary: a.title, description: a.message},
           startsAt: a.inserted_at,
           endsAt: a.resolved_at || "0001-01-01T00:00:00Z",
-          generatorURL: portal_url(),
+          generatorURL: QPBX.Core.portal_url(a.tenant_id),
           fingerprint: a.id
         }
       ]
@@ -107,10 +107,8 @@ defmodule QPBX.Notify.AlertWebhook do
         data: a.data,
         count: a.count,
         raised_at: a.inserted_at,
-        link: portal_url()
+        link: QPBX.Core.portal_url(a.tenant_id)
       }
     }
   end
-
-  defp portal_url, do: Application.get_env(:qpbx, :portal_url, "http://localhost:4000")
 end

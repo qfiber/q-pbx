@@ -503,7 +503,7 @@ route[AUTHFAIL] {
   if ($var(office) == 1) {
     $var(port_limit) = 3 * $var(s_fail_port);
   }
-  $var(reason) = "auth failures " + $td + " " + $au;
+  $var(reason) = "auth failures " + $var(realm) + " " + $au;
   $var(port_only) = 0;
   if ($var(unknown) == 1 || $var(allowed) == 1) {
     $var(port_only) = 1;
@@ -536,6 +536,15 @@ route[BAN_IP] {
   }
   $var(ban) = $si;
   route(BAN);
+}
+
+# $var(realm): the tenant's default domain for $var(dom), which may be its own domain
+# ("alias:<domain>" in domains). Passwords are stored, and phones registered, under the default.
+route[REALM] {
+  $var(realm) = $var(dom);
+  if ($sht(domains=>alias:$var(dom)) != $null) {
+    $var(realm) = $sht(domains=>alias:$var(dom));
+  }
 }
 
 # Digest authentication against the credential hashes, realm = tenant domain ($var(realm)).
@@ -577,11 +586,16 @@ route[SUBSCRIBE] {
     sl_send_reply("489", "Bad Event");
     exit;
   }
-  $var(realm) = $fd;
+  $var(dom) = $fd;
+  route(REALM);
   route(AUTH);
-  if ($rd != $fd) {
+  if ($rd != $fd && $rd != $var(realm)) {
     sl_send_reply("403", "Forbidden");
     exit;
+  }
+  # States are published under the default domain.
+  if ($rd != $var(realm)) {
+    $rd = $var(realm);
   }
   # A device logs in as <extension>-<label>; its voicemail light is its extension's mailbox
   # (published as the extension number), shared by every device of the extension.
@@ -603,11 +617,15 @@ route[PUBLISH] {
     sl_send_reply("403", "Forbidden");
     exit;
   }
-  $var(realm) = $fd;
+  $var(dom) = $fd;
+  route(REALM);
   route(AUTH);
-  if ($rd != $fd || $rU != $au) {
+  if (($rd != $fd && $rd != $var(realm)) || $rU != $au) {
     sl_send_reply("403", "Forbidden");
     exit;
+  }
+  if ($rd != $var(realm)) {
+    $rd = $var(realm);
   }
   if (!t_newtran()) {
     sl_reply_error();
@@ -680,14 +698,15 @@ route[NATDETECT] {
   }
 }
 
-# The tenant is the To domain; its SIP domain is the digest realm. A phone may register only
-# the user it authenticated as (pv_auth_check checks the To user against the auth user).
+# The tenant is the To domain; its default domain is the digest realm and the location's. A phone
+# may register only the user it authenticated as (pv_auth_check checks the To user against the auth user).
 route[REGISTER] {
   if ($sht(domains=>$td) == $null) {
     sl_send_reply("403", "Forbidden");
     exit;
   }
-  $var(realm) = $td;
+  $var(dom) = $td;
+  route(REALM);
   route(AUTH);
   if (isflagset(FLT_NATS)) {
     setbflag(FLB_NATB);
@@ -698,7 +717,7 @@ route[REGISTER] {
   # One login is one device: a new registration replaces its older contacts (a phone that
   # re-registers from a new port would otherwise be forked to twice, and a busy or redirect
   # from one branch held until the stale branch times out).
-  $var(saved) = save("location", "0x04");
+  $var(saved) = save("location", "0x04", "sip:$tU@$var(realm)");
   if ($var(saved) < 0) {
     sl_reply_error();
     exit;
@@ -721,7 +740,7 @@ route[REGISTER] {
     } else if ($var(saved) == 2) {
       $var(rep_event) = "refreshed";
     }
-    $var(rep_aor) = $tU + "@" + $td;
+    $var(rep_aor) = $tU + "@" + $var(realm);
     $var(rep_contact) = $si + ":" + $sp;
     $var(rep_proto) = $proto;
     $var(rep_ua) = "";
@@ -814,8 +833,9 @@ route[INVITE] {
     sl_send_reply("403", "Forbidden");
     exit;
   }
-  # Digest with the tenant domain as realm; the From user must be the authenticated user.
-  $var(realm) = $fd;
+  # Digest with the tenant's default domain as realm; the From user must be the authenticated user.
+  $var(dom) = $fd;
+  route(REALM);
   route(AUTH);
   append_hf("X-QPBX-Source: device\r\n");
   append_hf("X-QPBX-Tenant: $sht(domains=>$fd)\r\n");

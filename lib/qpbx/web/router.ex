@@ -21,6 +21,7 @@ defmodule QPBX.Web.Router do
     plug :fetch_current_account
     plug QPBX.Web.Brand
     plug QPBX.Web.AdminIP
+    plug QPBX.Web.AddressRule
   end
 
   pipeline :api do
@@ -321,6 +322,8 @@ defmodule QPBX.Web.Router do
     get "/mail-settings", MailSettingsController, :show
     patch "/mail-settings", MailSettingsController, :update
     post "/mail-settings/test", MailSettingsController, :test
+    get "/domain", DomainController, :show
+    put "/domain", DomainController, :update
     get "/brand", BrandSettingsController, :show
     patch "/brand", BrandSettingsController, :update
     put "/brand/logos/:theme", BrandSettingsController, :put_logo
@@ -578,6 +581,7 @@ defmodule QPBX.Web.Router do
       live "/mobile-push", MobilePushLive, :index
       live "/email", MailSettingsLive, :index
       live "/brand", BrandLive, :index
+      live "/domain", DomainLive, :index
       live "/crm", CrmLive, :index
       live "/prompts", PromptsLive, :index
       live "/feature-codes", FeatureCodesLive, :index

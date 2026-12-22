@@ -117,3 +117,24 @@ export async function setUpAccount(browser, link, base, password) {
   await savedRecoveryCodes(page);
   return page;
 }
+
+// An own domain's certificate on a lab server: issued by the timer's job where the server has it
+// (per_host or wildcard mode with a test ACME server, lab/acme/pebble.sh), else a self-signed one
+// put in its place. `issue` answers whether it was the job; `served(port)` whether it is the one
+// served for the name; `drop` once the domain is taken off.
+export function ownDomain(ssh, vm, own) {
+  const dir = `/etc/qpbx/tls/tenants/${own}`;
+  const acme = ssh("systemctl cat qpbx-acme-tenants.service >/dev/null 2>&1 && echo yes || true").trim() === "yes";
+  const job = "sudo systemctl start qpbx-acme-tenants.service";
+  return {
+    issue() {
+      ssh(acme
+        ? `echo "${vm} ${own}" | sudo tee -a /etc/hosts >/dev/null; ${job}`
+        : `sudo mkdir -p ${dir} && sudo openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 30 -subj "/CN=${own}" -addext "subjectAltName=DNS:${own}" -keyout ${dir}/privkey.pem -out ${dir}/fullchain.pem 2>/dev/null; sudo chown -R qpbx-acme:qpbx-tls ${dir}; sudo chmod 2750 ${dir}; sudo /usr/local/sbin/qpbx-tls-reload`);
+      return acme;
+    },
+    served: (port) =>
+      ssh(`openssl s_client -connect ${vm}:${port} -servername ${own} </dev/null 2>/dev/null | openssl x509 -noout -ext subjectAltName 2>/dev/null || true`).includes(own),
+    drop: () => ssh(`${acme ? job : `sudo rm -rf ${dir}; sudo /usr/local/sbin/qpbx-tls-reload`}; sudo sed -i "/ ${own}$/d" /etc/hosts`),
+  };
+}

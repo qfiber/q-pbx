@@ -117,8 +117,8 @@ defmodule QPBX.Notify.AlertEmail do
       message: message,
       count: alert.repeats,
       since: alert.notified_at && since(alert.notified_at, n.tenant_id),
-      acknowledge_url: portal_url() <> "/alerts/ack/" <> n.id <> "." <> token,
-      portal_url: portal_url(),
+      acknowledge_url: portal_url(n) <> "/alerts/ack/" <> n.id <> "." <> token,
+      portal_url: portal_url(n),
       tenant_id: n.tenant_id
     }
 
@@ -153,5 +153,5 @@ defmodule QPBX.Notify.AlertEmail do
   defp severity("warning"), do: gettext("Warning")
   defp severity(_), do: gettext("Info")
 
-  defp portal_url, do: Application.get_env(:qpbx, :portal_url, "http://localhost:4000")
+  defp portal_url(n), do: QPBX.Core.portal_url(n.tenant_id)
 end

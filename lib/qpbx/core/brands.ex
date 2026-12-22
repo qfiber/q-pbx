@@ -3,7 +3,6 @@ defmodule QPBX.Core.Brands do
   The brand people see (`docs/RESELLERS.md`, Brand): field by field the company's (its plan needs
   `branding`), else its reseller's, else the platform's; and a company's own brand, audited.
   """
-  import Ecto.Query
   alias Ecto.Multi
   alias QPBX.Core.{Audit, Brand, Reseller, ResellerAdmin, Tenant, User}
   alias QPBX.Repo
@@ -35,15 +34,7 @@ defmodule QPBX.Core.Brands do
   def of(_), do: @platform
 
   @doc "The brand of the reseller or company whose portal address `host` is."
-  def of_host(host) do
-    host = String.downcase(host)
-    slug = String.replace_suffix(host, "." <> QPBX.Core.sip_base_domain(), "")
-
-    of(
-      Repo.one(from r in Reseller, where: r.portal_domain == ^host or r.slug == ^slug, limit: 1) ||
-        Repo.get_by(Tenant, sip_domain: host)
-    )
-  end
+  def of_host(host), do: host |> QPBX.Core.Addresses.owner() |> of()
 
   @doc "The reseller or company whose logo is served under this id, or nil."
   def owner(id) do

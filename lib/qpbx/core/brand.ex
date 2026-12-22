@@ -11,7 +11,6 @@ defmodule QPBX.Core.Brand do
 
   @look ~w(product_name support_email support_url)a
   @logo_max 512 * 1024
-  @domain ~r/\A(?=.{4,253}\z)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]\z/
 
   @doc "The fields a brand form or the API sets (logos are put one by one, `logo/1`)."
   def fields, do: @look ++ [:portal_domain | SmtpFields.fields()]
@@ -26,13 +25,7 @@ defmodule QPBX.Core.Brand do
     reseller
     |> look(attrs)
     |> cast(attrs, [:portal_domain | SmtpFields.fields()], empty_values: [""])
-    |> update_change(
-      :portal_domain,
-      &(&1 && &1 |> String.trim() |> String.downcase() |> String.trim_trailing("."))
-    )
-    |> validate_format(:portal_domain, @domain, message: "is not a domain name")
-    |> validate_change(:portal_domain, &outside_platform/2)
-    |> unique_constraint(:portal_domain, message: "is in use")
+    |> QPBX.Core.Addresses.validate(:portal_domain)
     |> SmtpFields.validate()
     |> then(&if(get_field(&1, :smtp_host), do: validate_required(&1, [:mail_from]), else: &1))
   end
@@ -47,14 +40,6 @@ defmodule QPBX.Core.Brand do
       message: "must start with https://"
     )
     |> validate_length(:support_url, max: 300)
-  end
-
-  defp outside_platform(field, domain) do
-    base = QPBX.Core.sip_base_domain()
-
-    if domain == base or String.ends_with?(domain, "." <> base),
-      do: [{field, "is under the platform's own domain; it is already your default address"}],
-      else: []
   end
 
   @doc "The reseller's default address, which always works."

@@ -2,6 +2,18 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-22: One own domain per company or reseller, beside its default address
+
+What: `tenants.custom_domain`, like `resellers.portal_domain`; no plan feature. The first to add a
+domain has it. The default stays the SIP realm, the phones' stored address and what provisioning
+writes; Kamailio reads the own domain as an alias of it. Emails link to it only once its certificate
+is issued. No passkeys there: they belong to the base domain.
+Why: password hashes are built on the default domain, so an alias keeps every password; a link
+before the certificate would open a browser warning.
+Rejected: a domains table with several each (nobody asked); proving ownership by a TXT record (a
+domain that does not point here gets no certificate and does nothing); a second set of passkeys per
+domain.
+
 ## 2026-12-22: A company's number is always in its reseller's pool
 
 What: `dids.reseller_id` follows the company: giving a number to a reseller's company puts it in the

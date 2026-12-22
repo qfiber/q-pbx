@@ -2,6 +2,7 @@ defmodule QPBX.Web.Reseller.WelcomeParts do
   @moduledoc "The reseller onboarding wizard's steps (`QPBX.Web.Reseller.WelcomeLive`)."
   use QPBX.Web, :html
   alias QPBX.Core
+  alias QPBX.Web.DomainParts
 
   attr :steps, :list, required: true
   attr :step, :string, required: true
@@ -52,31 +53,17 @@ defmodule QPBX.Web.Reseller.WelcomeParts do
             dir="ltr"
           />
         </div>
-        <div :if={@reseller.portal_domain} class="text-sm space-y-2" id="dns-help">
-          <p>
-            {gettext("At your DNS provider, add a CNAME record for %{domain} pointing to %{target}.",
-              domain: @reseller.portal_domain,
-              target: @default
-            )}
-          </p>
-          <p>{gettext("Once it points here, the certificate follows within minutes.")}</p>
-          <.button type="button" phx-click="check_dns" id="check-dns" class="btn btn-sm">
-            {gettext("Check now")}
-          </.button>
-          <p :if={@dns} id="dns-state">{dns_text(@dns)}</p>
-        </div>
+        <DomainParts.dns_help
+          :if={@reseller.portal_domain}
+          domain={@reseller.portal_domain}
+          target={@default}
+          dns={@dns}
+        />
       </.section>
       <.form_actions><.button variant="primary">{gettext("Save")}</.button></.form_actions>
     </.form>
     """
   end
-
-  defp dns_text(:here), do: gettext("It points here.")
-  defp dns_text(:issued), do: gettext("It points here and its certificate is issued.")
-  defp dns_text(:none), do: gettext("No DNS record yet.")
-
-  defp dns_text({:elsewhere, ips}),
-    do: gettext("It points elsewhere: %{ips}.", ips: Enum.join(ips, ", "))
 
   attr :form, :any, required: true
   attr :reseller, :any, required: true

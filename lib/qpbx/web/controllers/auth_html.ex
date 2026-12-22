@@ -62,6 +62,10 @@ defmodule QPBX.Web.AuthHTML do
         action={~p"/2fa/passkey"}
         label={gettext("Use a passkey")}
       />
+      <p :if={@passkey_at} class="text-sm" id="passkey-elsewhere">
+        {gettext("Your passkey works on your default address:")}
+        <a href={"https://#{@passkey_at}"} class="link" dir="ltr">{@passkey_at}</a>
+      </p>
       <.form for={@form} action={~p"/2fa"} id="totp-form">
         <.input
           field={@form[:code]}
@@ -110,11 +114,12 @@ defmodule QPBX.Web.AuthHTML do
         />
         <.button variant="primary" class="w-full">{gettext("Turn on 2FA")}</.button>
       </.form>
-      <div class="divider text-xs text-muted">{gettext("or")}</div>
-      <p class="text-sm text-muted">
+      <div :if={@passkey} class="divider text-xs text-muted">{gettext("or")}</div>
+      <p :if={@passkey} class="text-sm text-muted">
         {gettext("Use a passkey instead: your phone, computer or a security key.")}
       </p>
       <.passkey_form
+        :if={@passkey}
         mode="create"
         options={@passkey}
         action={~p"/2fa/setup/passkey"}

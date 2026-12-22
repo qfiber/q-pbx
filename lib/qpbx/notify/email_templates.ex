@@ -133,7 +133,7 @@ defmodule QPBX.Notify.EmailTemplates do
           dir: dir(locale),
           tone: opts[:tone] || tone(kind),
           button: button(kind),
-          footer: footer(kind) ++ support(brand),
+          footer: [why(kind), QPBX.Core.portal_url(tenant_id) | support(brand)],
           product: brand.name,
           logo_src: opts[:logo_src]
         ]
@@ -198,8 +198,6 @@ defmodule QPBX.Notify.EmailTemplates do
   defp button("fax_received"), do: gettext("See it in the portal")
   defp button(_), do: gettext("Open the portal")
 
-  defp footer(kind), do: [why(kind), portal()]
-
   defp why("setup_link"),
     do: gettext("You get this email because an account was created for you.")
 
@@ -217,8 +215,6 @@ defmodule QPBX.Notify.EmailTemplates do
 
   defp why("test"), do: gettext("Sent from the platform's settings page to check outgoing email.")
   defp why(_), do: gettext("You get this email because of your notification settings.")
-
-  defp portal, do: Application.get_env(:qpbx, :portal_url, "http://localhost:4000")
 
   @doc "Example values for the preview."
   def sample(kind) do

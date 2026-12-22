@@ -33,7 +33,7 @@ defmodule QPBX.Web.Tenant.UsersLive do
     case Core.invite_user(scope, attrs, actor) do
       {:ok, user} ->
         {:ok, _} =
-          QPBX.Notify.deliver_setup_link(user, QPBX.Web.setup_url(Core.setup_token(user)))
+          QPBX.Notify.deliver_setup_link(user, QPBX.Web.setup_url(user, Core.setup_token(user)))
 
         {:noreply,
          socket

@@ -10,7 +10,7 @@ defmodule QPBX.Web.SessionController do
 
   def create(conn, %{"login" => %{"email" => email, "password" => password}} = params) do
     if LoginProtection.human?(conn, params) do
-      case authenticate(audience(conn), email, password) do
+      case conn |> audience() |> authenticate(email, password) |> of_address(conn) do
         {:ok, account} ->
           Auth.after_password(conn, account)
 
@@ -46,6 +46,16 @@ defmodule QPBX.Web.SessionController do
     do: Core.authenticate_reseller_admin(email, password)
 
   defp authenticate(:tenant, email, password), do: Core.authenticate_user(email, password)
+
+  # On a reseller's own address, its admins only.
+  defp of_address({:ok, %Core.ResellerAdmin{reseller_id: id}} = ok, conn) do
+    case Core.address_owner(conn.host) do
+      %Core.Reseller{id: other} when other != id -> :error
+      _ -> ok
+    end
+  end
+
+  defp of_address(result, _conn), do: result
 
   defp suspended(:reseller), do: gettext("This reseller is suspended. Ask the platform.")
   defp suspended(_), do: gettext("This organization is suspended. Ask your provider.")

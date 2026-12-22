@@ -529,12 +529,21 @@ defmodule QPBX.Core do
     as: :finish
 
   defdelegate reseller_mail(tenant_id), to: QPBX.Core.ResellerBrands, as: :mail
-  defdelegate reseller_addresses(), to: QPBX.Core.ResellerBrands, as: :addresses
-  defdelegate reseller_domain?(host), to: QPBX.Core.ResellerBrands, as: :domain?
   defdelegate check_logo(binary), to: QPBX.Core.Brand, as: :logo
   defdelegate brand_fields(), to: QPBX.Core.Brand, as: :fields
   def get_reseller(id), do: QPBX.Repo.get(Reseller, id)
   defdelegate reseller_default_address(reseller), to: QPBX.Core.Brand, as: :default_address
+
+  ## Addresses of companies and resellers (QPBX.Core.Addresses)
+
+  alias QPBX.Core.Addresses
+  defdelegate address_owner(host), to: Addresses, as: :owner
+  defdelegate custom_domain?(host), to: Addresses, as: :custom?
+  defdelegate default_host(account), to: Addresses
+  defdelegate certificate_domains(), to: Addresses, as: :all
+  defdelegate portal_url(account_or_company), to: Addresses
+  defdelegate change_tenant_domain(tenant, attrs \\ %{}), to: Addresses, as: :change
+  defdelegate update_tenant_domain(tenant, attrs, actor), to: Addresses, as: :update
 
   ## A reseller's own companies (QPBX.Core.ResellerTenants), in its scope
 
@@ -1074,9 +1083,14 @@ defmodule QPBX.Core do
 
   def extension_user(_), do: nil
 
-  @doc "The id of the tenant with this SIP domain, or nil."
+  @doc "The id of the tenant with this SIP domain (default or its own), or nil."
   def tenant_id_for_domain(domain) when is_binary(domain),
-    do: Repo.one(from t in Tenant, where: t.sip_domain == ^String.downcase(domain), select: t.id)
+    do:
+      Repo.one(
+        from t in Tenant,
+          where: ^String.downcase(domain) in [t.sip_domain, t.custom_domain],
+          select: t.id
+      )
 
   def tenant_id_for_domain(_), do: nil
 

@@ -113,8 +113,8 @@ failed, removed}`. The check posts `{}`: 400 means the token was accepted. Value
 to the gateway's character sets (`Push.Gateway` moduledoc).
 
 **Brands:** every email carries its company's brand (`QPBX.Core.brand/1`): the logo, the `{product}`
-placeholder (every kind has it), the support contacts in the footer; links stay on the platform's
-address until custom domains are checked (R-6). `send_test_email/3` takes a company's id or a
+placeholder (every kind has it), the support contacts in the footer; links go to its own domain, else its
+reseller's, once the certificate is issued (`QPBX.Core.portal_url/1`), else the platform's address. `send_test_email/3` takes a company's id or a
 reseller. `delete_reseller/2` removes its logo files too. Logos of resellers and companies:
 `put_brand_logo/4` (a PNG or WebP upload checked by
 `QPBX.Core.check_logo/1`, stored in the `brand` area, set on the reseller, the old file removed;

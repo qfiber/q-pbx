@@ -1,8 +1,8 @@
 #!/bin/sh
 # {{ ansible_managed }}
-# Issues a certificate for every tenant SIP domain listed in $1 that does not have one yet
-# (HTTP-01). Runs as qpbx-acme. Certificates land in {{ qpbx_tls_dir }}/tenants/<domain>/;
-# Kamailio uses them by SNI (phase 2).
+# Issues a certificate for every address of a company or reseller listed in $1 that does not have
+# one yet (HTTP-01), and drops those of addresses no longer listed. Runs as qpbx-acme.
+# Certificates land in {{ qpbx_tls_dir }}/tenants/<domain>/; nginx and Kamailio use them by SNI.
 # Let's Encrypt is asked only once the domain resolves to the portal's address (or this server's):
 # until then <domain>/waiting says why, for the portal, and the timer looks again in 5 minutes.
 # A refusal is written to <domain>/failed and not tried again for an hour (Let's Encrypt allows 5
@@ -14,8 +14,21 @@ addrs() { getent ahostsv4 "$1" | awk '{print $1}' | sort -u; }
 here=$( { addrs "$PORTAL"; ip -o -4 addr show scope global | awk '{sub("/.*", "", $4); print $4}'; } | sort -u)
 target=$(addrs "$PORTAL" | head -1)
 : "${target:=$(echo "$here" | head -1)}"
+# A domain taken off, or its company deleted: no longer served nor renewed.
+[ -s "$1" ] && for dir in {{ qpbx_tls_dir }}/tenants/*/; do
+  [ -d "$dir" ] || continue
+  domain=$(basename "$dir")
+  grep -qxF "$domain" "$1" && continue
+  /usr/local/sbin/qpbx-acme --remove -d "$domain" --ecc >/dev/null 2>&1 || true
+  rm -rf "$dir" "{{ certificates_acme_config }}/${domain}_ecc"
+  touch {{ qpbx_tls_dir }}/tenants/.updated
+done
 while read -r domain; do
   case $domain in *[!a-z0-9.-]*|'') continue ;; esac
+{% if qpbx_cert_mode == 'wildcard' %}
+  # The wildcard certificate covers the default addresses.
+  case $domain in *.{{ qpbx_domain }}) continue ;; esac
+{% endif %}
   dir={{ qpbx_tls_dir }}/tenants/$domain
   [ -s "$dir/fullchain.pem" ] && continue
   mkdir -p "$dir"

@@ -118,24 +118,26 @@ source link the licence requires, in the portal's About page.
 ## Addresses
 
 As a hosting panel does it: every reseller and company has a default address under the platform's
-base domain that always works, and may add custom domains of its own.
+base domain that always works, and may add one domain of its own (R-6, done 2026-12-22).
 
 - Defaults: a company's `<slug>.<base domain>` (portal and SIP, as today) and a reseller's
   `<reseller slug>.<base domain>` for its pages. These never change.
-- Custom domains: a reseller (for itself or any of its companies) or a company admin adds a domain
-  it owns (`portal.acme-telecom.com`, `pbx.dental-clinic.com`). The page shows the DNS record to
-  create (a CNAME to the default address, or an A/AAAA record to the service addresses for a
-  domain's apex), and checks it: the domain is in use only once it resolves to the platform. Then
-  the certificate role gets its certificate by HTTP-01 (the per-hostname mode, P1-10, does this
-  for company addresses today) and nginx serves it; Kamailio's TLS gets it too when it is used for
-  SIP. A domain is one tenant's or one reseller's only, never another's default name, and never a
-  name under the platform's base domain.
-- On a company's custom domain the portal, provisioning and SIP all work. Phones may register to
-  it: Kamailio maps it to the company as it maps the default, and still challenges with the
-  default domain as the realm, so stored password hashes (HA1, built on the default) keep working.
+- Own domains: a reseller (in its wizard), a company admin (Integrations > Domain, also a reseller in
+  the company's portal) or the platform adds one (`portal.acme-telecom.com`,
+  `pbx.dental-clinic.com`). The page shows the CNAME to create and checks where it points. The
+  certificate timer gets its certificate by HTTP-01 once it points here (in `per_host` and
+  `wildcard` mode), nginx and Kamailio serve it, and links in emails use it from then on (a company
+  without one: its reseller's). Taken off, its certificate goes too. A domain is one tenant's or one
+  reseller's only (the first to add it), and never a name under the platform's base domain.
+- Passkeys belong to the platform's base domain, so a browser offers none on an own domain: there
+  the two-factor page takes the app's code and names the default address for the passkey.
+- On a company's own domain the portal and SIP work; provisioning keeps the default address. Phones
+  may register to it: Kamailio maps it to the company, challenges with the default domain as the
+  realm (the stored password hashes are built on it) and keeps the phone under the default, so
+  calls and lamps are the same on both.
 - The sign-in finds a reseller or company by the address the visitor came to, for its brand.
-- The admin-pages address rule (admin pages by address) gains a reseller row: reseller pages open
-  only on that reseller's addresses and the platform's.
+- Reseller pages open only on that reseller's addresses and the platform's, platform pages only on
+  the platform's (`QPBX.Web.AddressRule`, 404 elsewhere).
 
 ## Onboarding wizard (2026-12-22)
 
@@ -148,16 +150,14 @@ each with "Use the platform's", which empties that step's fields:
    `/brand/:id/:theme`.
 3. Address: the default `<slug>.<base domain>` shown; a domain of its own (not under the base
    domain, one reseller's only) with the CNAME to create, a check of where it points, and its
-   certificate from the per-host certificate timer (`QPBX.Release.list_sip_domains/0` lists
+   certificate from the certificate timer (`QPBX.Release.list_sip_domains/0` lists
    resellers' addresses too; nginx serves each once issued). The live socket accepts it
    (`QPBX.Web.Origin`).
 4. Email: its own mail server and sender for its companies' emails, or the platform's server with
    its product name as the sender's name.
 
 The platform sets the same through `PATCH /v1/resellers/:id/brand` and
-`PUT`/`DELETE /v1/resellers/:id/logos/:theme`. The email step sends a test email. Not yet: companies'
-own domains (R-6).
-
+`PUT`/`DELETE /v1/resellers/:id/logos/:theme`. The email step sends a test email.
 ## Alerts and notifications
 
 - Alerts about a company (its usage, its trunks down, its phones banned) go to the company as today
@@ -199,8 +199,8 @@ Until then a reseller and its companies live in one cell.
 | R-2 | Reseller pages: companies (create within limits and plans, change, suspend, delete), admins, audit log; the RLS policy for the reseller scope (done 2026-12-22) |
 | R-3 | Inside a company as its reseller: the company pages under the reseller's session, audit naming the reseller; its companies' live calls and monthly usage, also as CSV (done 2026-12-22) |
 | R-4 | Number pool: numbers given to a reseller and on to its companies; the number limit (done 2026-12-22) |
-| R-5 | Brand: platform, reseller and company fields, the sign-in pages by address, the portal shell, emails, the `branding` plan feature (done 2026-12-22; left out: an accent colour, a separate favicon (the logo is used), the platform's own brand; links in emails stay on the platform's address until R-6) |
-| R-6 | Default reseller address; custom domains for resellers and companies (DNS check, certificate, nginx, Kamailio domain and TLS); admin pages by address for resellers |
+| R-5 | Brand: platform, reseller and company fields, the sign-in pages by address, the portal shell, emails, the `branding` plan feature (done 2026-12-22; left out: an accent colour, a separate favicon (the logo is used), the platform's own brand) |
+| R-6 | Default reseller address; custom domains for resellers and companies (DNS check, certificate, nginx, Kamailio domain and TLS); admin pages by address for resellers (done 2026-12-22; one own domain each) |
 | R-7 | Reseller API keys and `X-Tenant`; alerts to reseller admins |
 | R-8 | Lab done-when (two resellers, the five conditions) |
 

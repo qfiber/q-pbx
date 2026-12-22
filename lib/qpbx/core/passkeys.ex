@@ -7,13 +7,24 @@ defmodule QPBX.Core.Passkeys do
 
   A challenge is made here and kept by the web layer (session or LiveView); it is spent in the
   database when used, so a copied cookie cannot bring it back. The browser's origin is the
-  portal's address or a company's.
+  portal's address, or a company's or reseller's default one: browsers refuse a passkey of the
+  base domain on a domain of their own, where the pages offer none.
   """
   import Ecto.Query
   require Logger
   alias Ecto.Multi
-  alias QPBX.Core.{Accounts, Audit, Passkey, PlatformAdmin, RecoveryCodes, ResellerAdmin}
-  alias QPBX.Core.{Sessions, Tenant, User}
+
+  alias QPBX.Core.{
+    Accounts,
+    Addresses,
+    Audit,
+    Passkey,
+    PlatformAdmin,
+    RecoveryCodes,
+    ResellerAdmin
+  }
+
+  alias QPBX.Core.{Sessions, User}
   alias QPBX.Repo
 
   @timeout 120
@@ -252,7 +263,7 @@ defmodule QPBX.Core.Passkeys do
 
   @doc false
   # The browser's origin (`Wax`'s `origin_verify_fun`): over HTTPS, the portal's address or a
-  # company's, never any other name under the base domain (HTTP only for localhost, in
+  # company's or reseller's default one, never any other name under the base domain (HTTP only for localhost, in
   # development).
   def origin_ok?(origin, rp_id) do
     case URI.parse(origin) do
@@ -265,7 +276,7 @@ defmodule QPBX.Core.Passkeys do
   defp ours?(host),
     do:
       host == URI.parse(Application.get_env(:qpbx, :portal_url, "")).host or
-        Repo.exists?(from t in Tenant, where: t.sip_domain == ^host)
+        (not Addresses.custom?(host) and Addresses.owner(host) != nil)
 
   ## Helpers
 

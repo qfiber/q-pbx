@@ -48,8 +48,8 @@ defmodule QPBX.Core.BrandTest do
     assert Core.brand(r).name == "Acme Voice"
     audit = Repo.get_by!(AuditLog, action: "reseller.brand")
     refute Map.has_key?(audit.changes, "smtp_password")
-    assert "acme-tel.#{base}" in Core.reseller_addresses()
-    assert "portal.acme.example" in Core.reseller_addresses()
+    assert "acme-tel.#{base}" in Core.certificate_domains()
+    assert "portal.acme.example" in Core.certificate_domains()
 
     other = reseller_admin_fixture() |> elem(0)
 
@@ -64,7 +64,7 @@ defmodule QPBX.Core.BrandTest do
 
     {:ok, r} = Core.update_reseller_brand(r, %{product_name: nil, portal_domain: nil}, @actor)
     assert Core.brand(r).name == "Q-PBX"
-    refute "portal.acme.example" in Core.reseller_addresses()
+    refute "portal.acme.example" in Core.certificate_domains()
   end
 
   test "logos: PNG or WebP up to 512 KB, never SVG" do

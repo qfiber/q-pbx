@@ -46,7 +46,9 @@ defmodule QPBX.Web.Platform.TenantLive do
   def handle_event("save", %{"tenant" => params}, socket) do
     attrs =
       params
-      |> Map.take(~w(name plan_id reseller_id timezone locale voice_language date_format clock))
+      |> Map.take(
+        ~w(name plan_id reseller_id custom_domain timezone locale voice_language date_format clock)
+      )
       |> Map.put("limit_overrides", TenantParts.overrides(params))
       |> Map.put(
         "usage_thresholds",
@@ -202,6 +204,7 @@ defmodule QPBX.Web.Platform.TenantLive do
                 prompt={gettext("None: the platform's own")}
                 options={@resellers}
               />
+              <.input field={@form[:custom_domain]} label={gettext("Its own domain")} dir="ltr" />
               <TenantParts.region form={@form} />
             </div>
           </.section>

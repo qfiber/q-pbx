@@ -1,8 +1,7 @@
 defmodule QPBX.Core.ResellerBrands do
   @moduledoc """
   A reseller's brand, address and mail server as its admins set them in the onboarding wizard
-  (or the platform through `/v1`), audited; what its companies' emails leave through; the
-  addresses the certificate timer issues certificates for. Rules in `QPBX.Core.Brand`.
+  (or the platform through `/v1`), audited; what its companies' emails leave through. Rules in `QPBX.Core.Brand`.
   """
   import Ecto.Query
   alias QPBX.Core.{Brand, Brands, Reseller, Tenant}
@@ -32,16 +31,5 @@ defmodule QPBX.Core.ResellerBrands do
         on: t.reseller_id == r.id,
         where: t.id == ^tenant_id and not is_nil(r.smtp_host)
     )
-  end
-
-  @doc "Whether a host is one reseller's own portal domain."
-  def domain?(host), do: Repo.exists?(from r in Reseller, where: r.portal_domain == ^host)
-
-  @doc "Every reseller's default address and its own portal domain, for their certificates."
-  def addresses do
-    from(r in Reseller, select: {r.slug, r.portal_domain})
-    |> Repo.all()
-    |> Enum.flat_map(fn {slug, domain} -> [Brand.default_address(%{slug: slug}), domain] end)
-    |> Enum.reject(&is_nil/1)
   end
 end

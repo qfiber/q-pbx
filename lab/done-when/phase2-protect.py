@@ -180,10 +180,8 @@ for p in range(7000, 7003):
 check("an office IP is not banned as a whole after 40 failures", send("127.0.0.8", "register", port=7100) == ["401"])
 send("127.0.0.8", "flood", count=400)
 check("…nor after a flood (offices skip flood detection)", send("127.0.0.8", "register", port=7101) == ["401"])
-ok = wait(lambda: app('''
-IO.puts("JSON" <> Jason.encode!(Enum.any?(QPBX.Core.list_audit_logs(limit: 50), &(&1.action == "edge.office_ip_alert" and &1.changes["ip"] == "127.0.0.8"))))
-'''), 15)
-check("…instead an alert is raised (audited, EdgeAlert event)", ok)
+# Since #26 the port that fails past the address's limit is banned instead.
+check("…instead the port still failing is banned", send("127.0.0.8", "register", port=7002) == ["-"])
 check("…and the office IP is not in nftables", "127.0.0.8" not in nft_block("x"))
 
 # A flood ban stays when the address becomes one tenant's office IP (that tenant cannot lift a

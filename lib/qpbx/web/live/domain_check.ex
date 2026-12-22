@@ -1,7 +1,8 @@
-defmodule QPBX.Web.Reseller.DomainCheck do
+defmodule QPBX.Web.DomainCheck do
   @moduledoc """
-  Where a reseller's portal domain points, for the wizard: at the portal's addresses (and its
-  certificate issued, by the per-host certificate timer), elsewhere, or nowhere yet.
+  Where a company's or reseller's own domain points, for its page: at the portal's or this server's
+  addresses, as the certificate timer takes them (and whether its certificate is issued), elsewhere,
+  or nowhere yet.
   """
   alias QPBX.Web.Health.TenantCertificate
 
@@ -12,8 +13,13 @@ defmodule QPBX.Web.Reseller.DomainCheck do
     portal = URI.parse(Application.fetch_env!(:qpbx, :portal_url)).host
 
     case addresses(domain) do
-      [] -> :none
-      found -> if found -- addresses(portal) == [], do: here(domain), else: {:elsewhere, found}
+      [] ->
+        :none
+
+      found ->
+        if found -- (addresses(portal) ++ QPBX.Edge.service_ips()) == [],
+          do: here(domain),
+          else: {:elsewhere, found}
     end
   end
 

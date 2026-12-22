@@ -47,7 +47,7 @@ defmodule QPBX.Web.PortalTest do
           {:system, "test"}
         )
 
-      path = URI.parse(QPBX.Web.setup_url(Core.setup_token(user))).path
+      path = URI.parse(QPBX.Web.setup_url(user, Core.setup_token(user))).path
       conn = put(conn, path, account: %{password: password(), password_confirmation: password()})
       refute html_response(get(recycle(conn), ~p"/2fa/setup"), 200) =~ "totp-skip-form"
       assert get(recycle(conn), ~p"/app") |> redirected_to() == ~p"/login"
@@ -272,7 +272,7 @@ defmodule QPBX.Web.PortalTest do
         {:system, "test"}
       )
 
-    path = URI.parse(QPBX.Web.setup_url(Core.setup_token(user))).path
+    path = URI.parse(QPBX.Web.setup_url(user, Core.setup_token(user))).path
     conn = put(conn, path, account: %{password: password(), password_confirmation: password()})
     assert redirected_to(conn) == ~p"/2fa/setup"
     assert get(build_conn(), path) |> redirected_to() == ~p"/login"

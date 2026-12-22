@@ -15,6 +15,7 @@ defmodule QPBX.Web.Account.AccountParts do
   attr :check_form, :any, required: true
   attr :current_account, :map, required: true
   attr :passkeys, :list, required: true
+  attr :passkeys_here, :boolean, required: true, doc: "whether this address takes passkeys"
   attr :passkey_options, :map, default: nil, doc: "options to add a passkey, while adding one"
 
   @doc "The two-factor authentication section."
@@ -88,6 +89,7 @@ defmodule QPBX.Web.Account.AccountParts do
 
         <.passkeys
           passkeys={@passkeys}
+          passkeys_here={@passkeys_here}
           factor={@factor}
           options={@passkey_options}
           confirm={@confirm}
@@ -233,6 +235,7 @@ defmodule QPBX.Web.Account.AccountParts do
   end
 
   attr :passkeys, :list, required: true
+  attr :passkeys_here, :boolean, required: true, doc: "whether this address takes passkeys"
   attr :factor, :boolean, required: true
   attr :options, :map, required: true
   attr :confirm, :string, required: true
@@ -256,7 +259,7 @@ defmodule QPBX.Web.Account.AccountParts do
           </div>
         </div>
         <.button
-          :if={@confirm != "add_passkey"}
+          :if={@passkeys_here and @confirm != "add_passkey"}
           phx-click="ask"
           phx-value-for="add_passkey"
           id="add-passkey-button"

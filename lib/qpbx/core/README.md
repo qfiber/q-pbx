@@ -111,7 +111,11 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   domain outside the base domain and unique, mail server and sender; audited `reseller.brand`
   without the password), `finish_reseller_onboarding/2`,
   `check_logo/1` (PNG or WebP, 512 KB), `reseller_default_address/1`, `reseller_mail/1` (by company
-  id, or a reseller), `reseller_addresses/0` (for certificates), `reseller_domain?/1`, `get_reseller/1`.
+  id, or a reseller), `get_reseller/1`.
+- Addresses (`QPBX.Core.Addresses`): `address_owner/1` (whose a host is: a company, a reseller or
+  nil), `custom_domain?/1`, `default_host/1`, `certificate_domains/0`, `portal_url/1` (where links
+  for an account or company go), `change_tenant_domain/2`, `update_tenant_domain/3` (audited
+  `tenant.domain`, publishes `TenantsChanged`). One own domain each, unique across both tables.
 - A reseller's own companies (`QPBX.Core.ResellerTenants`, R-2), all in its scope:
   `list_reseller_tenants/1`, `get_reseller_tenant!/2` (raises for anyone else's),
   `list_reseller_plans/1`, `create_reseller_tenant/4`, `update_reseller_tenant/4` (only the fields a

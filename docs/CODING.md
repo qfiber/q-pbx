@@ -108,6 +108,7 @@ here in the same change.
 | Queue agents with their status, changed in place | `AgentStatus` (live component; a queue's with their live state, or a user's own) |
 | "Where calls go" picker; the tenant's records it offers | `DestinationFields.fields/1`; `DestinationFields.choices/1` |
 | A number input within limits; a settings page's sections of them | `UI.range_input/1`, `UI.range_sections/1` |
+| What an own domain needs in DNS, and where it points now | `DomainParts.dns_help/1`, `QPBX.Web.DomainCheck.state/1` |
 | The brand (name, logo, support) on a page; its forms; a test email's result | `@brand` (every page has it) with `Logo.logo/1`; `BrandParts`; `UI.mail_test_result/1` |
 | An organization's page pieces (title, region, limits, suspend, delete); a reseller's admins | `TenantParts`; `ResellerAdminParts` |
 | Who has a phone number, chosen in a list (the `assign` event and its flash) | `NumberParts.owner/1`, `assigned/2` |
@@ -142,6 +143,7 @@ here in the same change.
 
 | Need | Use |
 | --- | --- |
+| Whose address a host is; where a link for an account or company goes; an own domain's checks | `Core.address_owner/1`, `Core.portal_url/1`, `Core.Addresses.validate/2` |
 | Tenant transaction under RLS | `Core.Scope.run/2` |
 | Audited insert, update, save, delete; announce a change | `Core.Changes` |
 | An id a tenant typed is that tenant's row | `Core.Owned.validate/5`, `owned?/3`; a list of extensions: `extensions/4` |
@@ -209,7 +211,7 @@ lab test servers, trimmed: `test/fixtures/migration/` (rebuilt by `lab/tools/mig
 **Lab and CI scripts**: Python `lab/lib/qpbx_lab.py` (`LAB`, `RUN`, `check` and `results`,
 `ssh_to`, `run`, `app`, `sipua`, `recorded_call` (what a phone hears, recorded on the server), `audio_samples` and `find_clip` (a recording found in call audio), `https_receiver` (the lab HTTPS receiver on the backup VM), `insecure_tls`, `point_lab_names_at` for `*.pbx.lab.test`
 without a hosts file, `md5`, `digest`), `lab/tools/srtp.py` (encrypted call audio, the share of a tone in it); Node `lab/done-when/lib.mjs` (`sshTo`, `rpcVia`,
-`reporter`, `fill`, `submit`, `totp`, `setUpAccount`, `shot`, `sleep`, `sipuaOn` for the SIP
+`reporter`, `fill`, `submit`, `totp`, `setUpAccount`, `ownDomain`, `shot`, `sleep`, `sipuaOn` for the SIP
 agent); shell `lab/lib/lab.sh`
 (`LAB`, `LAB_SSH`); Python `lab/lib/web_forms.py` (`Browser`: a test server driven through its own
 web pages, forms sent as a browser sends them, uploads).

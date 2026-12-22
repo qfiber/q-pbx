@@ -290,6 +290,7 @@ defmodule QPBX.Web.Layouts.Nav do
            {gettext("Webhooks"), ~p"/app/webhooks", "nav-webhooks", "hero-bolt"},
            {gettext("HubSpot"), ~p"/app/crm", "nav-crm", "hero-link"},
            {gettext("Brand"), ~p"/app/brand", "nav-brand", "hero-swatch"},
+           {gettext("Domain"), ~p"/app/domain", "nav-domain", "hero-globe-alt"},
            {gettext("Email server"), ~p"/app/email", "nav-email", "hero-envelope"},
            {gettext("API keys"), ~p"/app/api-keys", "nav-api-keys", "hero-key"},
            {gettext("Agent changes"), ~p"/app/agent-changes", "nav-agent-changes",

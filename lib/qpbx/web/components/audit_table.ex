@@ -198,6 +198,7 @@ defmodule QPBX.Web.AuditTable do
   defp what("sip_credential.reset_password"), do: gettext("made a new SIP password for")
   defp what("sip_credential.delete"), do: gettext("removed the SIP login")
   defp what("tenant.create"), do: gettext("created the organization")
+  defp what("tenant.domain"), do: gettext("changed the domain of")
   defp what("tenant.open"), do: gettext("opened the portal of")
   defp what("tenant.update"), do: gettext("changed the organization")
   defp what("trunk.create"), do: gettext("added the trunk")

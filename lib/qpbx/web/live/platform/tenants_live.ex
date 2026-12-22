@@ -64,7 +64,7 @@ defmodule QPBX.Web.Platform.TenantsLive do
     case create(scope, tenant_attrs, admin_attrs, actor) do
       {:ok, %{tenant: tenant, admin: admin}} ->
         tenants = tenants(scope)
-        url = QPBX.Web.setup_url(Core.setup_token(admin))
+        url = QPBX.Web.setup_url(admin, Core.setup_token(admin))
         {:ok, _job} = QPBX.Notify.deliver_setup_link(admin, url)
 
         {:noreply,
