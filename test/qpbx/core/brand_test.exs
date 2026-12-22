@@ -158,10 +158,15 @@ defmodule QPBX.Core.BrandTest do
         @actor
       )
 
-    {:ok, _} = Notify.put_brand_logo(r, "dark", @png, @actor)
-
     {:ok, t} =
       Core.update_tenant(tenant_fixture(%{plan_id: plan.id}), %{reseller_id: r.id}, @actor)
+
+    # Without a logo its name stands there, not ours.
+    email = SetupLinkEmail.build("a@x.test", "Dana", "en", "https://p.test/s", t.id)
+    assert email.html_body =~ ">Acme Voice</span>" and email.attachments == []
+    refute email.html_body =~ "<img"
+
+    {:ok, _} = Notify.put_brand_logo(r, "dark", @png, @actor)
 
     email = SetupLinkEmail.build("a@x.test", "Dana", "en", "https://p.test/s", t.id)
     assert email.subject == "Set up your Acme Voice account"

@@ -8,8 +8,9 @@
       {assigns[:page_title]}
     </.live_title>
     <link :if={@brand.light} rel="icon" href={QPBX.Web.Logo.path(@brand.light)} />
-    <link :if={!@brand.light} rel="icon" type="image/svg+xml" href={~p"/images/logo-mark.svg"} />
-    <link :if={!@brand.light} rel="icon" sizes="16x16 32x32 48x48" href={~p"/favicon.ico"} />
+    <link :if={@brand.own? && !@brand.light} rel="icon" href="data:," />
+    <link :if={!@brand.own?} rel="icon" type="image/svg+xml" href={~p"/images/logo-mark.svg"} />
+    <link :if={!@brand.own?} rel="icon" sizes="16x16 32x32 48x48" href={~p"/favicon.ico"} />
     <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
     <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>
     </script>

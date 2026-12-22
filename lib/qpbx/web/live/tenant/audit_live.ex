@@ -13,7 +13,7 @@ defmodule QPBX.Web.Tenant.AuditLive do
      assign(socket,
        page_title: gettext("Audit log"),
        entries: entries,
-       # Only the company's own users are named; platform admins show as such.
+       # Only the company's own users are named.
        emails:
          entries
          |> Enum.map(& &1.actor_id)
@@ -22,16 +22,19 @@ defmodule QPBX.Web.Tenant.AuditLive do
      )}
   end
 
-  # A reseller's admins show as the reseller.
+  # The platform's and the reseller's admins show as that, not by name.
   defp providers(entries) do
-    by_reseller = Enum.filter(entries, &(&1.actor_type == "reseller_admin"))
-    names = Core.reseller_names(Enum.uniq(for e <- by_reseller, e.reseller_id, do: e.reseller_id))
+    for %{actor_type: type} = e <- entries,
+        type in ~w(platform_admin reseller_admin),
+        into: %{} do
+      name = e.actor_label || gettext("Reseller")
 
-    for e <- by_reseller,
-        do:
-          {e.actor_id,
-           gettext("%{name} (your provider)", name: names[e.reseller_id] || gettext("Reseller"))},
-        into: %{}
+      {e.actor_id,
+       if(type == "platform_admin",
+         do: gettext("Platform admin"),
+         else: gettext("%{name} (your provider)", name: name)
+       )}
+    end
   end
 
   @impl true

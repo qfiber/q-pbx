@@ -78,6 +78,22 @@ defmodule QPBX.Web.ResellerPortalTest do
     assert html =~ "#{c.reseller.name} (your provider)" and html =~ "opened the portal of"
     refute html =~ c.admin.email
 
+    # Nor through the API; the platform's admins neither.
+    padmin = platform_admin_fixture()
+    {:ok, _} = Core.update_tenant(Repo.get!(Tenant, c.tenant.id), %{name: "Dental 2"}, padmin)
+
+    body =
+      build_conn()
+      |> put_req_header("authorization", "Bearer " <> api_token_fixture(c.scope, ["read"]))
+      |> get(~p"/v1/audit")
+      |> response(200)
+
+    assert body =~ c.reseller.name and body =~ "Platform admin"
+    refute body =~ c.admin.email or body =~ padmin.email
+
+    {:ok, view, _} = live(conn, ~p"/app/audit")
+    refute render(view) =~ padmin.email
+
     log = Core.list_reseller_audit_logs(Core.scope_for(c.admin))
 
     assert Enum.any?(

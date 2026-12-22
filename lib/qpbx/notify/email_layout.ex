@@ -22,7 +22,7 @@ defmodule QPBX.Notify.EmailLayout do
   @doc """
   `text`: the filled-in plain text. Options: `:dir` ("ltr" or "rtl"), `:tone` (`:danger`,
   `:warning`, `:info`, `:ok` or nil), `:button` (the label for a link alone on its line),
-  `:footer` (lines, plain text; links become clickable), `:logo_src`, `:product` (the logo's text), `:heading` (the title
+  `:footer` (lines, plain text; links become clickable), `:logo_src`, `:product` (the logo's text), `:wordmark` (that text instead of a logo), `:heading` (the title
   above the text) and `:badge` (a small label above it, in the tone's colour).
   """
   def html(text, opts) do
@@ -46,7 +46,7 @@ defmodule QPBX.Notify.EmailLayout do
     <tr><td align="center">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" dir="#{dir}" style="max-width:600px;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #dde4e9;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
     <tr><td style="background:#{@night};padding:22px 28px;text-align:#{align};">
-    <img src="#{esc(opts[:logo_src] || "cid:qpbx-logo")}" height="36" alt="#{esc(opts[:product] || "Q-PBX")}" style="display:inline-block;border:0;height:36px;width:auto;">
+    #{logo(opts)}
     </td></tr>
     #{strip(opts[:tone])}
     <tr><td style="padding:28px 28px 8px 28px;color:#16252d;font-size:16px;line-height:1.6;text-align:#{align};">#{heading(opts)}#{blocks}</td></tr>
@@ -55,6 +55,16 @@ defmodule QPBX.Notify.EmailLayout do
     </td></tr></table>
     </body></html>
     """
+  end
+
+  defp logo(opts) do
+    product = esc(opts[:product] || "Q-PBX")
+
+    if opts[:wordmark],
+      do:
+        ~s(<span dir="auto" style="color:#ffffff;font-size:22px;line-height:36px;font-weight:700;">#{product}</span>),
+      else:
+        ~s(<img src="#{esc(opts[:logo_src] || "cid:qpbx-logo")}" height="36" alt="#{product}" style="display:inline-block;border:0;height:36px;width:auto;">)
   end
 
   defp heading(opts) do

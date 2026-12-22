@@ -48,6 +48,9 @@ wait under Unreleased until the next release takes them.
 
 ### Fixed
 
+- A brand with a name but no logo shows its name in the portal and in emails, not the Q-PBX logo.
+- An organization's audit log no longer names the platform's or its reseller's admins (their emails
+  were readable there or through `/v1/audit`).
 - A setting saved at the very moment a company's settings were being loaded could leave its
   extensions unreachable, or an old setting in use, until the next change.
 

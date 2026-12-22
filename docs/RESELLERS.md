@@ -106,7 +106,8 @@ One set of fields, kept on the platform settings, each reseller and each company
   platform's server with only the name changed, so mail is not refused by SPF or DMARC.
 
 What a visitor sees is the first set that has a value, field by field: the company's, then its
-reseller's, then the platform's. Companies get their own brand only when their plan has the
+reseller's, then the platform's; a name with no logo anywhere is shown as text, never beside ours.
+Companies get their own brand only when their plan has the
 `branding` feature (new plan feature); otherwise they see their reseller's.
 
 Where the brand shows: the sign-in, two-factor and setup pages (chosen by the address the visitor

@@ -882,7 +882,8 @@ defmodule QPBX.Core do
 
   @doc """
   The tenant's own audit log, newest first (tenant admins; row-level security in force);
-  `before: {inserted_at, id}` pages on from that entry.
+  `before: {inserted_at, id}` pages on from that entry. The people behind its reseller and the
+  platform are not named: `actor_label` is the reseller's name or "Platform admin".
   """
   def list_my_audit_logs(
         %QPBX.Core.Scope{kind: :tenant, tenant_id: tid} = scope,
@@ -891,6 +892,18 @@ defmodule QPBX.Core do
       ) do
     QPBX.Core.Scope.run(scope, fn ->
       Repo.all(from a in audit_query(limit, before), where: a.tenant_id == ^tid)
+    end)
+    |> outsiders_unnamed()
+  end
+
+  defp outsiders_unnamed(entries) do
+    ids = for %{actor_type: "reseller_admin", reseller_id: id} when id != nil <- entries, do: id
+    resellers = reseller_names(Enum.uniq(ids))
+
+    Enum.map(entries, fn
+      %{actor_type: "platform_admin"} = e -> %{e | actor_label: "Platform admin"}
+      %{actor_type: "reseller_admin"} = e -> %{e | actor_label: resellers[e.reseller_id]}
+      e -> e
     end)
   end
 

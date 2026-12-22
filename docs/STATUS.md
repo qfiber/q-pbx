@@ -2401,6 +2401,9 @@ Kamailio gets its real config.
   address visited, in the portal and in every email (`{product}` in the templates), field by field
   the company's, its reseller's, the platform's. A company's own at `/app/brand` or `/v1/brand` with
   the plan's `branding` feature. A test email in the wizard. Checked in the lab with R-6.
+- Brands and audit (2026-12-22): a brand with a name and no logo shows its name in the portal and in
+  emails (no Q-PBX logo or icon); a company's audit log, page and `/v1/audit`, no longer names the
+  platform's or its reseller's admins. `resellers-done.mjs` 19/19 again on this build.
 - Resellers, R-8 (2026-12-22): the five done-when conditions of `docs/RESELLERS.md` met on the lab
   server, `lab/done-when/resellers-done.mjs` 19/19 (Chrome, real emails to the mail catcher, real
   calls, a second reseller in the portal and with an API key). The parts' checks again on the same

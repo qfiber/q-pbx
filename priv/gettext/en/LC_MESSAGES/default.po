@@ -2399,12 +2399,12 @@ msgstr ""
 #: lib/qpbx/web/live/reseller/audit_live.ex:14
 #: lib/qpbx/web/live/reseller/audit_live.ex:26
 #: lib/qpbx/web/live/tenant/audit_live.ex:14
-#: lib/qpbx/web/live/tenant/audit_live.ex:42
+#: lib/qpbx/web/live/tenant/audit_live.ex:45
 #, elixir-autogen, elixir-format
 msgid "Audit log"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/audit_live.ex:44
+#: lib/qpbx/web/live/tenant/audit_live.ex:47
 #, elixir-autogen, elixir-format
 msgid "Every change to your organization's settings, newest first."
 msgstr ""
@@ -2434,6 +2434,7 @@ msgstr ""
 
 #: lib/qpbx/web/controllers/auth_html.ex:10
 #: lib/qpbx/web/live/account/alerts_parts.ex:271
+#: lib/qpbx/web/live/tenant/audit_live.ex:34
 #, elixir-autogen, elixir-format
 msgid "Platform admin"
 msgstr ""
@@ -13319,7 +13320,7 @@ msgstr ""
 #: lib/qpbx/web/live/platform/resellers_live.ex:193
 #: lib/qpbx/web/live/platform/tenant_live.ex:203
 #: lib/qpbx/web/live/platform/tenants_live.ex:225
-#: lib/qpbx/web/live/tenant/audit_live.ex:33
+#: lib/qpbx/web/live/tenant/audit_live.ex:30
 #, elixir-autogen, elixir-format
 msgid "Reseller"
 msgstr ""
@@ -13670,7 +13671,7 @@ msgstr ""
 msgid "Your provider suspended this organization: ask them."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/audit_live.ex:33
+#: lib/qpbx/web/live/tenant/audit_live.ex:35
 #, elixir-autogen, elixir-format
 msgid "%{name} (your provider)"
 msgstr ""

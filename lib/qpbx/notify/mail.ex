@@ -28,12 +28,15 @@ defmodule QPBX.Notify.Mail do
          do: {:ok, Keyword.put(smtp(own), :relay, QPBX.Core.IP.to_string(ip))}
   end
 
-  @doc "A rendered email (`EmailTemplates.render/4`) as the message's parts, the logo inside."
-  def body(email, %{text: text, html: html, logo: {type, logo}}) do
-    email
-    |> Swoosh.Email.text_body(text)
-    |> Swoosh.Email.html_body(html)
-    |> Swoosh.Email.attachment(
+  @doc "A rendered email (`EmailTemplates.render/4`) as the message's parts, the logo inside (nil: a brand without one)."
+  def body(email, %{text: text, html: html, logo: logo}),
+    do: email |> Swoosh.Email.text_body(text) |> Swoosh.Email.html_body(html) |> put_logo(logo)
+
+  defp put_logo(email, nil), do: email
+
+  defp put_logo(email, {type, logo}) do
+    Swoosh.Email.attachment(
+      email,
       Swoosh.Attachment.new({:data, logo},
         filename: "logo." <> Path.basename(type),
         content_type: type,

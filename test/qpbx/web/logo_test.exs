@@ -18,4 +18,21 @@ defmodule QPBX.Web.LogoTest do
     assert length(Regex.scan(~r/<path /, mark)) == 3
     assert mark =~ ~s(viewBox="0 0 231 268")
   end
+
+  test "a brand with a name and no logo shows its name, not our logo or icon", %{conn: conn} do
+    {r, _} = QPBX.Fixtures.reseller_admin_fixture()
+    {:ok, r} = QPBX.Core.update_reseller_brand(r, %{product_name: "Acme Voice"}, {:system, "t"})
+    brand = QPBX.Core.brand(r)
+
+    for opts <- [[brand: brand], [brand: brand, mark_only: true]] do
+      html = render_component(&Logo.logo/1, opts)
+      assert html =~ "Acme Voice"
+      refute html =~ "<svg"
+    end
+
+    conn = %{conn | host: QPBX.Core.reseller_default_address(r)}
+    html = conn |> get("/reseller/login") |> html_response(200)
+    assert html =~ ~s(rel="icon" href="data:,")
+    refute html =~ "logo-mark.svg" or html =~ ~s(aria-label="Q-PBX")
+  end
 end

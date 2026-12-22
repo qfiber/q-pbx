@@ -124,6 +124,7 @@ defmodule QPBX.Notify.EmailTemplates do
     {tenant_id, values} = Map.pop(values, "tenant_id")
     values = Map.new(values, fn {k, v} -> {k, value(k, v, rtl, {tz || "Etc/UTC", tenant_id})} end)
     brand = QPBX.Core.brand(tenant_id)
+    logo = logo(brand)
     values = Map.put(values, "product", brand.name)
     text = fill(body, values)
 
@@ -135,7 +136,8 @@ defmodule QPBX.Notify.EmailTemplates do
           button: button(kind),
           footer: [why(kind), QPBX.Core.portal_url(tenant_id) | support(brand)],
           product: brand.name,
-          logo_src: opts[:logo_src]
+          logo_src: opts[:logo_src],
+          wordmark: logo == nil
         ]
       end)
 
@@ -146,7 +148,7 @@ defmodule QPBX.Notify.EmailTemplates do
       subject: subject,
       text: text <> "\n",
       html: EmailLayout.html(text, layout),
-      logo: logo(brand)
+      logo: logo
     }
   end
 
@@ -154,7 +156,8 @@ defmodule QPBX.Notify.EmailTemplates do
   defp logo(brand) do
     case QPBX.Notify.logo_file(brand.dark && brand.dark.key) do
       {:ok, type, bin} -> {type, bin}
-      :error -> EmailLayout.logo()
+      # A brand without a logo: its name (nil), never ours.
+      :error -> if brand.own?, do: nil, else: EmailLayout.logo()
     end
   end
 

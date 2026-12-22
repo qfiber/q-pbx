@@ -35,6 +35,24 @@ defmodule QPBX.Web.Logo do
     """
   end
 
+  # A brand with a name and no logo: its name, never our logo beside it.
+  def logo(%{brand: %{own?: true}} = assigns) do
+    ~H"""
+    <span
+      dir="auto"
+      class={[
+        "qpbx-logo font-semibold",
+        if(@mark_only,
+          do: "max-w-40 text-center text-2xl break-words",
+          else: [@class, "flex max-w-48 items-center text-xl leading-6"]
+        )
+      ]}
+    >
+      <span class={!@mark_only && "truncate"}>{@brand.name}</span>
+    </span>
+    """
+  end
+
   def logo(assigns) do
     assigns = assign(assigns, mark: @mark, text: @text)
 
