@@ -2401,6 +2401,11 @@ Kamailio gets its real config.
   address visited, in the portal and in every email (`{product}` in the templates), field by field
   the company's, its reseller's, the platform's. A company's own at `/app/brand` or `/v1/brand` with
   the plan's `branding` feature. A test email in the wizard. Checked in the lab with R-6.
+- Resellers, R-8 (2026-12-22): the five done-when conditions of `docs/RESELLERS.md` met on the lab
+  server, `lab/done-when/resellers-done.mjs` 19/19 (Chrome, real emails to the mail catcher, real
+  calls, a second reseller in the portal and with an API key). The parts' checks again on the same
+  build: `resellers.mjs` 21/21, `reseller-api.py` 9/9, `reseller-brand.mjs` 15/15, `domains.mjs` 13/13
+  (self-signed certificates this time).
 - The call cache (2026-12-22): a change during a load could leave a snapshot without its extensions,
   or old settings, until the next change; its keys now carry a generation (`cache_test.exs` reproduces
   it). Found through a call-report test failing at random in CI. The report also read the cache inside
@@ -2456,7 +2461,7 @@ Open work is tracked on GitHub: issues, milestones and the project board
   slice 2 names callers from HubSpot; click-to-call from HubSpot later. Then the reseller
   tier with white-label branding and custom domains, its design approved (`docs/RESELLERS.md`,
   tasks R-1 to R-8): R-1, R-1b, R-2a and the onboarding wizard done 2026-12-22; R-5 done 2026-12-22; R-2, R-3, R-4
-  R-6 and R-7 done 2026-12-22; next R-8 (the lab done-when with two resellers).
+  R-6, R-7 and R-8 done 2026-12-22: the reseller tier is complete.
 
 - Cells for 100,000 devices (`docs/CLUSTER.md`): milestones "Cells 1" to "Cells 4", issues #1 to
   #11; Cells 1 to 3 done (2026-12-07); Cells 4 open (#8 to #11, #31).

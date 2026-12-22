@@ -202,7 +202,7 @@ Until then a reseller and its companies live in one cell.
 | R-5 | Brand: platform, reseller and company fields, the sign-in pages by address, the portal shell, emails, the `branding` plan feature (done 2026-12-22; left out: an accent colour, a separate favicon (the logo is used), the platform's own brand) |
 | R-6 | Default reseller address; custom domains for resellers and companies (DNS check, certificate, nginx, Kamailio domain and TLS); admin pages by address for resellers (done 2026-12-22; one own domain each) |
 | R-7 | Reseller API keys and `X-Tenant`; alerts to reseller admins (done 2026-12-22) |
-| R-8 | Lab done-when (two resellers, the five conditions) |
+| R-8 | Lab done-when (two resellers, the five conditions): all met 2026-12-22, `lab/done-when/resellers-done.mjs` 19/19 |
 
 R-1 left the reseller admins, the reseller scope and its row-level security to R-2, where they
 are first used: an invitation is no use before its admin can sign in. `ResellerChanged` comes

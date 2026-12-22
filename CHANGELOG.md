@@ -10,8 +10,7 @@ wait under Unreleased until the next release takes them.
 ### Added
 
 - Resellers: platform admins can create resellers (Customers > Resellers, or `/v1/resellers`),
-  choose the plans each may use and its limits, and put organizations under them. Reseller
-  admins and their own pages come next.
+  choose the plans each may use and its limits, and put organizations under them.
 - Reseller admins: invited from the reseller's page, they sign in at `/reseller` with two-factor.
 - Reseller onboarding wizard: product name and support contacts, logos, a portal domain of its own
   and the mail server for its companies' emails, each step with "Use the platform's".
