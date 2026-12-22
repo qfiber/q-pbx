@@ -71,7 +71,8 @@ defmodule QPBX.Integrations.OutboundHTTPTest do
     %{
       port: port,
       base: "https://127.0.0.1:#{port}",
-      local: [allow_cidrs: ["127.0.0.1"], cacerts: cacerts],
+      # A long time limit: a busy machine may take longer than the default.
+      local: [allow_cidrs: ["127.0.0.1"], cacerts: cacerts, timeout: 30_000],
       to_local: to_local,
       cacerts: cacerts
     }
@@ -271,17 +272,15 @@ defmodule QPBX.Integrations.OutboundHTTPTest do
     end
 
     test "size and time limits", %{base: base, local: local} do
-      # A long time limit: on a busy machine 2 MB may take longer than the default, and this checks size.
-      big = local ++ [timeout: 30_000]
-      assert {:error, :too_large} = Integrations.request(:get, base <> "/big", big)
+      assert {:error, :too_large} = Integrations.request(:get, base <> "/big", local)
 
       assert {:ok, %{body: body}} =
-               Integrations.request(:get, base <> "/big", big ++ [max_body: 3_000_000])
+               Integrations.request(:get, base <> "/big", local ++ [max_body: 3_000_000])
 
       assert byte_size(body) == 2_000_000
 
       assert {:error, :timeout} =
-               Integrations.request(:get, base <> "/slow", local ++ [timeout: 300])
+               Integrations.request(:get, base <> "/slow", Keyword.put(local, :timeout, 300))
     end
   end
 

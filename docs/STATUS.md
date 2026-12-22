@@ -2343,6 +2343,8 @@ Kamailio gets its real config.
     seconds later. It now listens on an address that is not there yet (`ip_free_bind`). Lab: with
     the address taken away the old config fails to start and the new one starts, and answers over
     IPv6 (UDP, TCP, the TLS port) once the address is back.
+  - v0.2.0-beta.3 (2026-12-22): the reseller tier (R-1 to R-8), own domains and brands, suspension,
+    HubSpot (not yet checked with a real account) and the call cache fix.
 
 - HubSpot, the first CRM adapter, slice 1 (2026-12-22, spec phase 8; DECISIONS 2026-12-22):
   a company with the plan's `crm` feature pastes a HubSpot service key (Integrations > HubSpot,

@@ -7,6 +7,8 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+## [v0.2.0-beta.3] - 2026-12-22
+
 ### Added
 
 - Resellers: platform admins can create resellers (Customers > Resellers, or `/v1/resellers`),
