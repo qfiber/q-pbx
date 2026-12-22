@@ -194,7 +194,7 @@ defmodule QPBX.Web.Tenant.UsersLive do
         </:col>
         <:action :let={u}>
           <.link
-            :if={Core.two_factor?(u)}
+            :if={Core.two_factor?(u) and is_struct(@current_account, User)}
             phx-click="reset_2fa"
             phx-value-id={u.id}
             id={"reset-2fa-#{u.id}"}

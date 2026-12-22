@@ -80,7 +80,7 @@ defmodule QPBX.Core.FaxBoxes do
   end
 
   @doc "The boxes a tenant user sees (all of them for an admin)."
-  def visible(%Scope{kind: :tenant, tenant_id: tid} = scope, %User{} = user) do
+  def visible(%Scope{kind: :tenant, tenant_id: tid} = scope, user) do
     Scope.run(scope, fn ->
       q = from b in FaxBox, where: b.tenant_id == ^tid, order_by: b.name
 

@@ -18,7 +18,8 @@ defmodule QPBX.Web.Reseller.DashboardLive do
        page_title: gettext("Dashboard"),
        reseller: reseller,
        tenants: Core.reseller_tenants(reseller),
-       extensions: Core.count_reseller_extensions(reseller.id)
+       extensions: Core.count_reseller_extensions(reseller.id),
+       live: length(QPBX.Telephony.list_live_calls(socket.assigns.current_scope))
      )}
   end
 
@@ -42,6 +43,13 @@ defmodule QPBX.Web.Reseller.DashboardLive do
           icon="hero-phone"
           label={gettext("Extensions")}
           value={limit_text(@extensions, @reseller.max_extensions)}
+        />
+        <QPBX.Web.Dashboard.stat
+          id="stat-live"
+          icon="hero-signal"
+          navigate={~p"/reseller/calls"}
+          label={gettext("Live calls")}
+          value={limit_text(@live, @reseller.max_concurrent_calls)}
         />
       </div>
     </Layouts.app>

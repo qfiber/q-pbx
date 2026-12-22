@@ -14,8 +14,24 @@ defmodule QPBX.Web.Tenant.AuditLive do
        page_title: gettext("Audit log"),
        entries: entries,
        # Only the company's own users are named; platform admins show as such.
-       emails: Core.account_emails(Enum.map(entries, & &1.actor_id), scope.tenant_id)
+       emails:
+         entries
+         |> Enum.map(& &1.actor_id)
+         |> Core.account_emails(scope.tenant_id)
+         |> Map.merge(providers(entries))
      )}
+  end
+
+  # A reseller's admins show as the reseller.
+  defp providers(entries) do
+    by_reseller = Enum.filter(entries, &(&1.actor_type == "reseller_admin"))
+    names = Core.reseller_names(Enum.uniq(for e <- by_reseller, e.reseller_id, do: e.reseller_id))
+
+    for e <- by_reseller,
+        do:
+          {e.actor_id,
+           gettext("%{name} (your provider)", name: names[e.reseller_id] || gettext("Reseller"))},
+        into: %{}
   end
 
   @impl true

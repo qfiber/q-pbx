@@ -126,7 +126,36 @@ defmodule QPBX.Web.Auth do
   def require_reseller_admin(conn, _opts),
     do: require_kind(conn, ResellerAdmin, ~p"/reseller/login")
 
+  @doc "A company's user, or its reseller's admin who opened its portal (`open_tenant/2`)."
+  def require_tenant_user(%{assigns: %{current_account: %ResellerAdmin{} = admin}} = conn, _) do
+    case Core.act_in_tenant(admin, get_session(conn, :acting_tenant)) do
+      {:ok, acting} ->
+        assign(conn, current_account: acting, current_scope: Core.scope_for(acting))
+
+      :error ->
+        conn |> redirect(to: ~p"/reseller") |> halt()
+    end
+  end
+
   def require_tenant_user(conn, _opts), do: require_kind(conn, User, ~p"/login")
+
+  @doc "Opens the portal of one of the reseller admin's companies as its admin (audited), or `:error`."
+  def open_tenant(conn, id) do
+    admin = conn.assigns.current_account
+
+    with {:ok, %{tenant: t}} <- Core.act_in_tenant(admin, id) do
+      {:ok, _} = Core.audit(admin, "tenant.open", t, %{})
+      {:ok, conn |> put_session(:acting_tenant, t.id) |> reload_live_pages()}
+    end
+  end
+
+  def leave_tenant(conn), do: conn |> delete_session(:acting_tenant) |> reload_live_pages()
+
+  # Other tabs of this session reconnect with the new cookie: none keeps showing the last company.
+  defp reload_live_pages(conn) do
+    QPBX.Web.Endpoint.broadcast(socket_id(conn.assigns.current_session.id), "disconnect", %{})
+    conn
+  end
 
   defp require_kind(conn, struct, login_path) do
     case conn.assigns[:current_account] do
@@ -165,6 +194,15 @@ defmodule QPBX.Web.Auth do
     token = session["session_token"]
 
     case Core.fetch_session(token) do
+      {:ok, %ResellerAdmin{} = admin, current} when kind == :tenant_user ->
+        mount_acting(
+          socket,
+          Core.act_in_tenant(admin, session["acting_tenant"]),
+          current,
+          token,
+          locale
+        )
+
       {:ok, %{__struct__: ^expected} = account, current} ->
         if admin_ip_ok?(kind, socket),
           do: {:cont, mount_account(socket, account, current, token, locale)},
@@ -195,6 +233,20 @@ defmodule QPBX.Web.Auth do
         {:cont, socket}
     end
   end
+
+  # A person's own pages: a reseller admin has none in a company.
+  @personal [
+    QPBX.Web.Account.AccountLive,
+    QPBX.Web.Account.NotificationsLive,
+    QPBX.Web.Tenant.MyExtensionLive
+  ]
+
+  defp mount_acting(%{view: view} = socket, {:ok, acting}, current, token, locale)
+       when view not in @personal,
+       do: {:cont, mount_account(socket, acting, current, token, locale)}
+
+  defp mount_acting(socket, _, _, _, _),
+    do: {:halt, Phoenix.LiveView.redirect(socket, to: ~p"/reseller")}
 
   defp expected(:platform_admin), do: PlatformAdmin
   defp expected(:reseller_admin), do: ResellerAdmin
@@ -261,7 +313,7 @@ defmodule QPBX.Web.Auth do
 
   # The notification bell: the unread count, kept current while the page is open.
   # shortcut: reseller admins get no notifications yet, until alerts reach them (R-7).
-  defp bell(socket, %ResellerAdmin{}), do: Phoenix.Component.assign(socket, unread: 0)
+  defp bell(socket, %ResellerAdmin{}), do: Phoenix.Component.assign(socket, unread: nil)
 
   defp bell(socket, account) do
     if Phoenix.LiveView.connected?(socket),
@@ -287,29 +339,35 @@ defmodule QPBX.Web.Auth do
   defp bell_update(_msg, socket), do: {:cont, socket}
 
   # Every user action re-checks the session (and counts as activity).
-  defp check_on_event("keepalive", _params, socket) do
-    case Core.fetch_session(socket.assigns.session_token) do
-      {:ok, _, _} -> {:halt, socket}
-      :error -> {:halt, expired(socket)}
+  defp check_on_event(event, _params, socket) do
+    cond do
+      not signed_in?(socket) -> {:halt, expired(socket)}
+      event == "keepalive" -> {:halt, socket}
+      true -> {:cont, socket}
     end
   end
 
-  defp check_on_event(_event, _params, socket) do
-    case Core.fetch_session(socket.assigns.session_token) do
-      {:ok, _, _} -> {:cont, socket}
-      :error -> {:halt, expired(socket)}
+  # A reseller admin inside a company also loses the page when the company is no longer theirs.
+  defp signed_in?(%{assigns: %{session_token: token, current_account: account}}, opts \\ []) do
+    case {Core.fetch_session(token, opts), account} do
+      {{:ok, admin, _}, %ResellerAdmin{tenant_id: id}} when is_binary(id) ->
+        match?({:ok, _}, Core.act_in_tenant(admin, id))
+
+      {{:ok, _, _}, _} ->
+        true
+
+      _ ->
+        false
     end
   end
 
   # A periodic check catches revocations made where no broadcast reaches this node (the CLI).
   defp check_on_timer(:check_session, socket) do
-    case Core.fetch_session(socket.assigns.session_token, touch: false) do
-      {:ok, _, _} ->
-        Process.send_after(self(), :check_session, @check_every)
-        {:halt, socket}
-
-      :error ->
-        {:halt, expired(socket)}
+    if signed_in?(socket, touch: false) do
+      Process.send_after(self(), :check_session, @check_every)
+      {:halt, socket}
+    else
+      {:halt, expired(socket)}
     end
   end
 

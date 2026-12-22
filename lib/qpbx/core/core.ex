@@ -542,6 +542,8 @@ defmodule QPBX.Core do
   defdelegate list_reseller_tenants(scope), to: ResellerTenants, as: :list
   defdelegate get_reseller_tenant!(scope, id), to: ResellerTenants, as: :get!
   defdelegate list_reseller_plans(scope), to: ResellerTenants, as: :plans
+  defdelegate act_in_tenant(reseller_admin, tenant_id), to: ResellerTenants, as: :act_in
+  defdelegate reseller_names(ids), to: ResellerTenants
 
   defdelegate create_reseller_tenant(scope, attrs, admin_attrs, actor),
     to: ResellerTenants,

@@ -85,37 +85,40 @@ defmodule QPBX.Web.Layouts do
         <Nav.sidebar groups={@groups} current_account={@current_account} brand={@brand} />
       </aside>
       <div class="lg:ps-72 flex flex-col min-h-screen min-w-0">
-        <header class="sticky top-0 z-20 flex items-center gap-2 h-14 px-4 sm:px-6 lg:px-10 bg-base-100/90 backdrop-blur border-b border-hairline">
-          <label
-            for="nav-drawer"
-            id="menu-button"
-            class="btn btn-ghost btn-sm btn-square lg:hidden"
-            aria-label={gettext("Menu")}
-          >
-            <.icon name="hero-bars-3" class="size-5" />
-          </label>
-          <a href={Nav.home(@current_account)} class="lg:hidden shrink-0" aria-label={@brand.name}>
-            <QPBX.Web.Logo.logo brand={@brand} class="h-6 w-auto" />
-          </a>
-          <div class="flex-1" />
-          <.link
-            :if={@unread}
-            navigate={Nav.notifications_path(@current_account)}
-            class="btn btn-ghost btn-sm btn-square indicator"
-            id="bell"
-            aria-label={gettext("Notifications")}
-          >
-            <.icon name="hero-bell" class="size-5" />
-            <span
-              :if={@unread > 0}
-              class="indicator-item badge badge-accent badge-xs font-semibold"
-              id="bell-count"
+        <div class="sticky top-0 z-20">
+          <Nav.acting_bar :if={Nav.acting?(@current_account)} tenant={@current_account.tenant} />
+          <header class="flex items-center gap-2 h-14 px-4 sm:px-6 lg:px-10 bg-base-100/90 backdrop-blur border-b border-hairline">
+            <label
+              for="nav-drawer"
+              id="menu-button"
+              class="btn btn-ghost btn-sm btn-square lg:hidden"
+              aria-label={gettext("Menu")}
             >
-              {@unread}
-            </span>
-          </.link>
-          <Nav.top_tools locale={@locale} />
-        </header>
+              <.icon name="hero-bars-3" class="size-5" />
+            </label>
+            <a href={Nav.home(@current_account)} class="lg:hidden shrink-0" aria-label={@brand.name}>
+              <QPBX.Web.Logo.logo brand={@brand} class="h-6 w-auto" />
+            </a>
+            <div class="flex-1" />
+            <.link
+              :if={@unread}
+              navigate={Nav.notifications_path(@current_account)}
+              class="btn btn-ghost btn-sm btn-square indicator"
+              id="bell"
+              aria-label={gettext("Notifications")}
+            >
+              <.icon name="hero-bell" class="size-5" />
+              <span
+                :if={@unread > 0}
+                class="indicator-item badge badge-accent badge-xs font-semibold"
+                id="bell-count"
+              >
+                {@unread}
+              </span>
+            </.link>
+            <Nav.top_tools locale={@locale} />
+          </header>
+        </div>
 
         <main class="flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
           <div class="page mx-auto max-w-6xl space-y-6">

@@ -15,6 +15,9 @@ wait under Unreleased until the next release takes them.
 - Reseller admins: invited from the reseller's page, they sign in at `/reseller` with two-factor.
 - Reseller onboarding wizard: product name and support contacts, logos, a portal domain of its own
   and the mail server for its companies' emails, each step with "Use the platform's".
+- A reseller opens an organization's portal as its admin, from the organization's page; a bar across
+  the top says whose it is and leads back. The organization's audit log names the reseller. Resellers
+  also see their organizations' live calls, and each one's calls and minutes per month (also as CSV).
 - Resellers create and manage their own organizations at `/reseller`, within their plans and limits
   (organizations, extensions, calls at once), and have their admins and audit log there. A reseller
   cannot lift a suspension the platform made.

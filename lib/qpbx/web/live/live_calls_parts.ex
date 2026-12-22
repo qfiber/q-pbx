@@ -27,6 +27,7 @@ defmodule QPBX.Web.LiveCallsParts do
   attr :tz, :string, default: nil
   attr :tenants, :map, default: nil, doc: "tenant id to name: shows a Company column"
   attr :transfer, :boolean, default: false
+  attr :hangup, :boolean, default: true
   attr :diagnosis, :string, default: nil, doc: "path the call id is appended to"
 
   attr :listen, :map,
@@ -94,7 +95,7 @@ defmodule QPBX.Web.LiveCallsParts do
             {gettext("Diagnose")}
           </.link>
           <.button
-            :if={!c[:emergency]}
+            :if={@hangup && !c[:emergency]}
             id={"hangup-#{c.call_id}"}
             phx-click="hangup"
             phx-value-id={c.call_id}

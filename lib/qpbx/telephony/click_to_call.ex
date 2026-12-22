@@ -72,9 +72,14 @@ defmodule QPBX.Telephony.ClickToCall do
     end
   end
 
-  @doc "The tenant's live calls (summaries); every tenant's for a platform scope, oldest first."
+  @doc "The tenant's live calls (summaries); a reseller's companies' or every tenant's for its or a platform scope, oldest first."
   def list(%Scope{kind: :tenant, tenant_id: tid}),
     do: Calls.summaries() |> Enum.filter(&(&1.tenant_id == tid)) |> oldest_first()
+
+  def list(%Scope{kind: :reseller} = scope) do
+    ids = MapSet.new(Core.list_reseller_tenants(scope), & &1.id)
+    Calls.summaries() |> Enum.filter(&(&1.tenant_id in ids)) |> oldest_first()
+  end
 
   def list(%Scope{kind: :platform}), do: oldest_first(Calls.summaries())
 

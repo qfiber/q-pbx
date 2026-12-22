@@ -75,6 +75,29 @@ defmodule QPBX.Web.Layouts.Nav do
     """
   end
 
+  @doc "Is this a reseller admin working inside a company (R-3)?"
+  def acting?(account),
+    do: match?(%QPBX.Core.ResellerAdmin{tenant_id: id} when id != nil, account)
+
+  attr :tenant, :map, required: true
+
+  @doc "Across the top of a company's pages for its reseller's admin: whose they are, and the way back."
+  def acting_bar(assigns) do
+    ~H"""
+    <div
+      id="acting-bar"
+      class="flex items-center gap-3 px-4 sm:px-6 lg:px-10 py-2 bg-warning text-warning-content text-sm"
+    >
+      <p class="flex-1 min-w-0 truncate">
+        {gettext("You are managing %{name} as its provider.", name: @tenant.name)}
+      </p>
+      <.link href={~p"/reseller/open"} method="delete" id="leave-tenant" class="btn btn-sm shrink-0">
+        {gettext("Leave")}
+      </.link>
+    </div>
+    """
+  end
+
   attr :locale, :string, default: "en"
 
   @doc "The language menu and theme toggle at the top of every page."
@@ -171,13 +194,15 @@ defmodule QPBX.Web.Layouts.Nav do
     ]
   end
 
-  def nav_groups(%QPBX.Core.ResellerAdmin{}) do
+  def nav_groups(%QPBX.Core.ResellerAdmin{tenant_id: nil}) do
     [
       {gettext("Overview"),
        [
          {gettext("Dashboard"), ~p"/reseller", "nav-dashboard", "hero-squares-2x2"},
          {gettext("Organizations"), ~p"/reseller/tenants", "nav-tenants",
-          "hero-building-office-2"}
+          "hero-building-office-2"},
+         {gettext("Live calls"), ~p"/reseller/calls", "nav-calls", "hero-signal"},
+         {gettext("Usage"), ~p"/reseller/usage", "nav-usage", "hero-chart-bar"}
        ]},
       {gettext("Your company"),
        [
@@ -188,14 +213,19 @@ defmodule QPBX.Web.Layouts.Nav do
     ]
   end
 
-  def nav_groups(%QPBX.Core.User{} = user) do
+  def nav_groups(user) do
+    dashboard = {gettext("Dashboard"), ~p"/app", "nav-home", "hero-squares-2x2"}
+
     mine =
-      {gettext("Me"),
-       [
-         {gettext("Dashboard"), ~p"/app", "nav-home", "hero-squares-2x2"},
-         {gettext("My extension"), ~p"/app/me", "nav-me", "hero-phone"},
-         {gettext("Notifications"), ~p"/app/notifications", "nav-notifications", "hero-bell"}
-       ]}
+      if acting?(user),
+        do: {gettext("Overview"), [dashboard]},
+        else:
+          {gettext("Me"),
+           [
+             dashboard,
+             {gettext("My extension"), ~p"/app/me", "nav-me", "hero-phone"},
+             {gettext("Notifications"), ~p"/app/notifications", "nav-notifications", "hero-bell"}
+           ]}
 
     if tenant_admin?(user) do
       [
@@ -286,7 +316,7 @@ defmodule QPBX.Web.Layouts.Nav do
 
   defp initial(_), do: "?"
 
-  defp tenant_admin?(%QPBX.Core.User{} = user), do: QPBX.Core.User.role(user) == "tenant_admin"
+  defp tenant_admin?(user), do: QPBX.Core.User.role(user) == "tenant_admin"
 
   @doc "The notifications page for this account."
   @spec notifications_path(struct()) :: String.t()
@@ -300,7 +330,8 @@ defmodule QPBX.Web.Layouts.Nav do
   @doc "Where the logo leads for this account (the login page without one)."
   @spec home(struct() | nil) :: String.t()
   def home(%QPBX.Core.PlatformAdmin{}), do: ~p"/platform"
-  def home(%QPBX.Core.ResellerAdmin{}), do: ~p"/reseller"
+  def home(%QPBX.Core.ResellerAdmin{tenant_id: nil}), do: ~p"/reseller"
+  def home(%QPBX.Core.ResellerAdmin{}), do: ~p"/app"
   def home(%QPBX.Core.User{}), do: ~p"/app"
   def home(_), do: ~p"/login"
 end

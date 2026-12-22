@@ -2,6 +2,16 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-22: A reseller works in a company through its own session
+
+What: opening a company's portal keeps the company's id in the reseller admin's session cookie. The
+`/app` pages then run with the company's tenant scope and the reseller admin as the actor; whose
+company it is gets checked on every request and page event. Opening or leaving reconnects the
+session's other tabs, so none keeps showing the last company.
+Why: every page, export and audit entry of the company works unchanged, and no user is made there.
+Rejected: a hidden user in each company (would show in its lists and outlive the reseller); the
+company in every address (all `/app` links would change).
+
 ## 2026-12-22: A reseller's limits hold whoever makes the change; emergency calls pass every call limit
 
 What: a reseller's limits are checked where the thing is made (a company, an extension by the

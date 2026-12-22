@@ -69,6 +69,15 @@ defmodule QPBX.Web.Reseller.TenantLive do
       <header class="flex flex-wrap items-center justify-between gap-3 pb-2">
         <TenantParts.title tenant={@tenant} suspended?={@suspended?} />
         <div class="flex flex-wrap gap-2">
+          <.link
+            href={~p"/reseller/tenants/#{@tenant.id}/open"}
+            method="post"
+            class="btn btn-primary btn-sm"
+            id="open-portal"
+          >
+            <.icon name="hero-arrow-top-right-on-square" class="size-4 rtl:-scale-x-100" />
+            {gettext("Open portal as admin")}
+          </.link>
           <TenantParts.suspend_button tenant={@tenant} />
           <.link navigate={~p"/reseller/tenants"} class="btn btn-ghost btn-sm">
             <.icon name="hero-arrow-left" class="size-4 rtl:rotate-180" />

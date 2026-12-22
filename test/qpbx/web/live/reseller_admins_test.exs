@@ -47,7 +47,7 @@ defmodule QPBX.Web.ResellerAdminsTest do
 
     assert {:error, {:redirect, _}} = live(conn, ~p"/platform")
     assert redirected_to(get(conn, ~p"/platform/tenants")) == ~p"/platform/login"
-    assert redirected_to(get(conn, ~p"/app")) == ~p"/login"
+    assert redirected_to(get(conn, ~p"/app")) == ~p"/reseller"
 
     # The other login pages do not take its password.
     conn2 =

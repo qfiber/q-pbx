@@ -1,5 +1,5 @@
 defmodule QPBX.Core.ResellerAdmin do
-  @moduledoc "An admin of one reseller (`docs/RESELLERS.md`, R-2): signs in at `/reseller`; two-factor is mandatory."
+  @moduledoc "An admin of one reseller (`docs/RESELLERS.md`, R-2): signs in at `/reseller`; two-factor is mandatory. `Core.act_in_tenant/2` gives one working inside a company: its `tenant` set."
   use Ecto.Schema
   import Ecto.Changeset
   require QPBX.Core.Credentials
@@ -10,6 +10,10 @@ defmodule QPBX.Core.ResellerAdmin do
   schema "reseller_admins" do
     belongs_to :reseller, QPBX.Core.Reseller
     Credentials.fields()
+    # The company it works in, as its admin (R-3); an extension it never has there.
+    field :tenant_id, :binary_id, virtual: true
+    field :tenant, :any, virtual: true
+    field :extension_id, :binary_id, virtual: true
     timestamps(type: :utc_datetime)
   end
 

@@ -136,6 +136,7 @@ defmodule QPBX.Telephony do
 
   defdelegate stream_cdrs(scope, filters, timezone, fun), to: QPBX.Telephony.Cdrs, as: :stream
   defdelegate usage_daily(scope, days \\ 31), to: QPBX.Telephony.Cdrs
+  defdelegate usage_by_tenant(reseller_scope, day), to: QPBX.Telephony.Cdrs
   defdelegate cdr_directions(), to: QPBX.Telephony.Cdrs, as: :directions
 
   ## Fraud protection (platform admins)

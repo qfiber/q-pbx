@@ -117,7 +117,9 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `list_reseller_plans/1`, `create_reseller_tenant/4`, `update_reseller_tenant/4` (only the fields a
   reseller may change; limit overrides below the plan's, what the platform gave above it stays),
   `list_reseller_audit_logs/1` (`audit_logs.reseller_id`: the reseller at the time of the change),
-  `reseller_account_emails/2`, `count_reseller_extensions/1`. `Scope.run/2` of a reseller scope sets
+  `reseller_account_emails/2`, `count_reseller_extensions/1`, `act_in_tenant/2` (R-3: the reseller
+  admin as the admin of one of its companies, `:error` for any other; its scope is then that
+  tenant's, `User.role/1` `"tenant_admin"`; it cannot clear a user's two-factor), `reseller_names/1`. `Scope.run/2` of a reseller scope sets
   `app.reseller_id`: the policies on `tenants`, `resellers` and `audit_logs` show only its rows. Policies
   are ORed in PostgreSQL, so `tenants` has one for both scopes.
 - The brand people see (`QPBX.Core.Brands`, R-5): `brand/1` (an account, a company or its id, a

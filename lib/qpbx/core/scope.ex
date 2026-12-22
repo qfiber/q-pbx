@@ -18,6 +18,9 @@ defmodule QPBX.Core.Scope do
 
   def for_account(%PlatformAdmin{} = admin), do: %__MODULE__{kind: :platform, account: admin}
 
+  def for_account(%ResellerAdmin{tenant_id: id} = admin) when is_binary(id),
+    do: %__MODULE__{kind: :tenant, tenant_id: id, account: admin}
+
   def for_account(%ResellerAdmin{reseller_id: id} = admin),
     do: %__MODULE__{kind: :reseller, reseller_id: id, account: admin}
 

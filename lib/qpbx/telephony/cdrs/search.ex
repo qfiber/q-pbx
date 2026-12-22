@@ -51,6 +51,30 @@ defmodule QPBX.Telephony.Cdrs.Search do
     end)
   end
 
+  @doc """
+  Each of a reseller's companies with its calls in the month of `day`:
+  `[%{tenant:, usage: %{direction => %{calls:, seconds:}}}]`, by name.
+  """
+  def usage_by_tenant(%Scope{kind: :reseller} = scope, %Date{} = day) do
+    tenants = QPBX.Core.list_reseller_tenants(scope)
+    ids = Enum.map(tenants, &Ecto.UUID.dump!(&1.id))
+
+    # Outside a tenant scope, which would hide these rows: limited to the reseller's own ids.
+    usage =
+      from(u in "usage_daily",
+        where: u.tenant_id in ^ids,
+        where: u.day >= ^Date.beginning_of_month(day) and u.day <= ^Date.end_of_month(day),
+        group_by: [u.tenant_id, u.direction],
+        select:
+          {type(u.tenant_id, :binary_id), u.direction,
+           %{calls: type(sum(u.calls), :integer), seconds: type(sum(u.seconds), :integer)}}
+      )
+      |> Repo.all()
+      |> Enum.group_by(&elem(&1, 0), fn {_, direction, sums} -> {direction, sums} end)
+
+    for t <- tenants, do: %{tenant: t, usage: Map.new(usage[t.id] || [])}
+  end
+
   defp query(tid, f, tz, opts) do
     filtered = filters(from(c in Cdr, as: :cdr, where: c.tenant_id == ^tid), f, tz)
 

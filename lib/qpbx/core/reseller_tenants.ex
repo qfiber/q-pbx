@@ -33,6 +33,20 @@ defmodule QPBX.Core.ResellerTenants do
     end)
   end
 
+  @doc "The reseller admin working inside one of its companies, as that company's admin; `:error` for any other's."
+  def act_in(%ResellerAdmin{reseller_id: rid} = admin, id) do
+    with {:ok, id} <- Ecto.UUID.cast(id),
+         %Tenant{} = t <- Repo.get_by(Tenant, id: id, reseller_id: rid) do
+      {:ok, %{admin | tenant: t, tenant_id: t.id}}
+    else
+      _ -> :error
+    end
+  end
+
+  @doc "Names of resellers by id (a company's audit log)."
+  def reseller_names(ids),
+    do: Map.new(Repo.all(from r in Reseller, where: r.id in ^ids, select: {r.id, r.name}))
+
   @doc "The plans it may give its companies."
   def plans(%Scope{kind: :reseller, reseller_id: rid} = scope) do
     Scope.run(scope, fn ->

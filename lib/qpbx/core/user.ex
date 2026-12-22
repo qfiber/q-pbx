@@ -3,7 +3,7 @@ defmodule QPBX.Core.User do
   use Ecto.Schema
   import Ecto.Changeset
   require QPBX.Core.Credentials
-  alias QPBX.Core.{Credentials, Tenant, UserRole}
+  alias QPBX.Core.{Credentials, ResellerAdmin, Tenant, UserRole}
 
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :binary_id
@@ -23,4 +23,6 @@ defmodule QPBX.Core.User do
   end
 
   def role(%__MODULE__{user_role: %UserRole{role: role}}), do: role
+  # Inside one of its companies (R-3).
+  def role(%ResellerAdmin{tenant_id: id}) when is_binary(id), do: "tenant_admin"
 end

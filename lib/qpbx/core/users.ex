@@ -13,6 +13,7 @@ defmodule QPBX.Core.Users do
     Extension,
     Extensions,
     Owned,
+    ResellerAdmin,
     Scope,
     Sessions,
     Tenant,
@@ -99,7 +100,9 @@ defmodule QPBX.Core.Users do
     end
   end
 
-  @doc "Clears a user's 2FA and recovery codes (a lost phone); they set it up again."
+  @doc "Clears a user's 2FA and recovery codes (a lost phone); they set it up again. Not by the company's reseller."
+  def reset_totp(%Scope{kind: :tenant}, _user_id, %ResellerAdmin{}), do: {:error, :not_allowed}
+
   def reset_totp(%Scope{kind: :tenant} = scope, user_id, actor) do
     with %User{} = user <- get(scope, user_id) || {:error, :not_found},
          do: QPBX.Core.OwnAccount.reset_totp(user, actor)

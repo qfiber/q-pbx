@@ -144,6 +144,7 @@ defmodule QPBX.Web.Tenant.HomeLive do
       </.header>
 
       <.link
+        :if={is_struct(@current_account, Core.User)}
         navigate={~p"/app/account"}
         id="account-summary"
         class={[

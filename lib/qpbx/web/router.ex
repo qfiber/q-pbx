@@ -504,11 +504,17 @@ defmodule QPBX.Web.Router do
   scope "/reseller", QPBX.Web.Reseller do
     pipe_through [:browser, :require_reseller_admin]
 
+    post "/tenants/:id/open", QPBX.Web.ResellerController, :open, alias: false
+    delete "/open", QPBX.Web.ResellerController, :leave, alias: false
+    get "/usage/export", QPBX.Web.ResellerController, :usage, alias: false
+
     live_session :reseller_admin, on_mount: {QPBX.Web.Auth, :reseller_admin} do
       live "/", DashboardLive, :index
       live "/welcome", WelcomeLive, :index
       live "/admins", AdminsLive, :index
       live "/audit", AuditLive, :index
+      live "/calls", CallsLive, :index
+      live "/usage", UsageLive, :index
 
       scope "/", alias: false do
         live "/account", QPBX.Web.Account.AccountLive, :index, as: :reseller_account

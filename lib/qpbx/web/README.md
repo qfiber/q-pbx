@@ -387,7 +387,10 @@ checked by a test). The number format form (platform default and a tenant's own)
 live in `QPBX.Web.LiveHelpers` (`setup_link_sent/3`). Reseller admins sign in at `/reseller/login` (`Auth` `:reseller_admin`, `require_reseller_admin`)
 and use `/reseller` (`Reseller.DashboardLive`, which opens the wizard until it is finished),
 `/reseller/tenants` (`Platform.TenantsLive` by scope; one: `Reseller.TenantLive`, pieces shared with
-the platform's in `TenantParts`), `/reseller/admins`, `/reseller/audit`,
+the platform's in `TenantParts`), `/reseller/admins`, `/reseller/audit`, `/reseller/calls`,
+`/reseller/usage`; `POST /reseller/tenants/:id/open` lets the admin into `/app` as that company's
+(`Auth.open_tenant/2`; its account there is a `ResellerAdmin` with `tenant` set, so match on
+`User.role/1`, not on `%User{}`; pages of a person's own redirect), `DELETE /reseller/open` leaves,
 `/reseller/welcome` (`Reseller.WelcomeLive`, steps in `Reseller.WelcomeParts`, the DNS check in
 `Reseller.DomainCheck`) and `/reseller/account`. `/brand/:id/:theme` serves a reseller's or company's logo
 (`BrandController`, public). `QPBX.Web.Brand` assigns `@brand` (the signed-in account's, else the

@@ -281,4 +281,5 @@ defmodule QPBX.Telephony.Cdrs do
   defdelegate search(scope, filters, timezone, opts \\ []), to: Search
   defdelegate stream(scope, filters, timezone, fun), to: Search
   defdelegate usage_daily(scope, days \\ 31), to: Search
+  defdelegate usage_by_tenant(reseller_scope, day), to: Search
 end
