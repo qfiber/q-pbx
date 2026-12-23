@@ -2,7 +2,7 @@ defmodule QPBX.Billing.Statement do
   @moduledoc """
   What a customer (a reseller, or a company without one) owes for a month: a section per company
   with its lines, then the discount. A `draft` is worked out again when asked; an `approved` one
-  never changes. Names and prices are copies, so it reads the same later.
+  has its number and never changes. Names and prices are copies, so it reads the same later.
   """
   use Ecto.Schema
 
@@ -59,6 +59,9 @@ defmodule QPBX.Billing.Statement do
     field :discount, :decimal
     field :total, :decimal
     field :status, :string, default: "draft"
+    # Given on approval, one after the other.
+    field :number, :integer
+    field :approved_at, :utc_datetime
     timestamps(type: :utc_datetime)
   end
 

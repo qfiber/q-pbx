@@ -48,9 +48,12 @@ Kamailio gets its real config.
   fixture); `lab/done-when/threecx-import.py` 11/11 with real calls. Desk phones must be
   provisioned again: 3CX's login names are random. Not seen on a customer's backup yet. Also fixed: every
   import's report said "not taken" for greetings it had taken.
+- Billing, B-3 (2026-12-23): the statements pages (platform and reseller), approval with a number,
+  the approved ones as CSV and `/v1/billing/statements`; a month is worked out only once it is over.
+  Next: B-4, the lab check against real calls. Not on production yet.
 - Billing, B-2 (2026-12-23): the calculation (`Billing.Charges`: by the day, plan changes,
   suspensions, included minutes, rounding by currency) and a draft statement per customer on the 2nd
-  of the month, made again on demand. Nothing shows them yet (B-3). Not on a server yet.
+  of the month, made again on demand.
 - Billing, B-1 (2026-12-23, `docs/BILLING.md`): the currency, plan prices and discounts
   (Customers > Billing, `/v1/billing`), and the hourly record of each company's day that a month will
   be charged from. Not on a server yet.

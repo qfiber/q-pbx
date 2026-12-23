@@ -150,6 +150,10 @@ defmodule QPBX.Web.Router do
     get "/billing/prices", BillingController, :index
     put "/billing/prices/:plan_id", BillingController, :update
     delete "/billing/prices/:plan_id", BillingController, :delete
+    get "/billing/statements", BillingController, :statements
+    post "/billing/statements/draft", BillingController, :draft
+    get "/billing/statements/:id", BillingController, :statement
+    post "/billing/statements/:id/approve", BillingController, :approve
     get "/billing/discounts", BillingController, :discounts
     put "/billing/discounts/tenants/:id", BillingController, :tenant_discount
     put "/billing/discounts/resellers/:id", BillingController, :reseller_discount
@@ -459,6 +463,7 @@ defmodule QPBX.Web.Router do
 
     get "/calls/:id/trace", QPBX.Web.TraceController, :download, alias: false
     get "/numbers/addresses", QPBX.Web.NumberLocationsController, :export, alias: false
+    get "/billing/statements/export", QPBX.Web.StatementsController, :export, alias: false
 
     live_session :platform_admin,
       on_mount: [{QPBX.Web.Auth, :platform_admin}, {QPBX.Web.Auth, :platform_welcome}] do
@@ -504,6 +509,12 @@ defmodule QPBX.Web.Router do
         live "/account", QPBX.Web.Account.AccountLive, :index, as: :platform_account
         live "/api-keys", QPBX.Web.Account.ApiKeysLive, :index, as: :platform_api_keys
 
+        live "/billing/statements", QPBX.Web.Account.StatementsLive, :index,
+          as: :platform_statements
+
+        live "/billing/statements/:id", QPBX.Web.Account.StatementsLive, :show,
+          as: :platform_statement
+
         live "/notifications", QPBX.Web.Account.NotificationsLive, :index,
           as: :platform_notifications
 
@@ -519,6 +530,7 @@ defmodule QPBX.Web.Router do
     post "/tenants/:id/open", QPBX.Web.ResellerController, :open, alias: false
     delete "/open", QPBX.Web.ResellerController, :leave, alias: false
     get "/usage/export", QPBX.Web.ResellerController, :usage, alias: false
+    get "/statements/export", QPBX.Web.StatementsController, :export, alias: false
 
     live_session :reseller_admin, on_mount: {QPBX.Web.Auth, :reseller_admin} do
       live "/", DashboardLive, :index
@@ -532,6 +544,8 @@ defmodule QPBX.Web.Router do
       scope "/", alias: false do
         live "/account", QPBX.Web.Account.AccountLive, :index, as: :reseller_account
         live "/api-keys", QPBX.Web.Account.ApiKeysLive, :index, as: :reseller_api_keys
+        live "/statements", QPBX.Web.Account.StatementsLive, :index, as: :reseller_statements
+        live "/statements/:id", QPBX.Web.Account.StatementsLive, :show, as: :reseller_statement
 
         live "/notifications", QPBX.Web.Account.NotificationsLive, :index,
           as: :reseller_notifications

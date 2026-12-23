@@ -134,6 +134,15 @@ defmodule QPBX.Web.Platform.BillingLive do
         <:subtitle>
           {gettext("What each plan costs a month, before tax. A plan without prices is not billed.")}
         </:subtitle>
+        <:actions>
+          <.link
+            navigate={~p"/platform/billing/statements"}
+            class="btn btn-primary btn-sm"
+            id="statements"
+          >
+            <.icon name="hero-document-currency-dollar" class="size-4" /> {gettext("Statements")}
+          </.link>
+        </:actions>
       </.header>
 
       <div class="divide-y divide-base-300">

@@ -119,6 +119,7 @@ here in the same change.
 | The current password and code before a change of credentials (counted as sign-in attempts) | `AccountParts.current_check/1` in the form; `LiveHelpers.assign_sign_in_ip/1` at mount, `proof/2` to `Core.confirm_identity/2`, `check_error/1` for its refusal |
 | Audit log table | `AuditTable.audit_table/1` |
 | A report page: the days with 7, 30 and 90 day buttons, by day (or week) and hour, CSV button | `QPBX.Web.ReportParts`; the file: `QPBX.Web.CSV.send_report/3` (any other CSV file: `send_rows/3`) |
+| A month with the one before and after | `ReportParts.month_nav/1`, `ResellerController.month/2`, `name/1` |
 | Stacked columns over time, with the numbers on hover and as a table | `QPBX.Web.Chart.columns/1` (series colours `--chart-1..4` in `app.css`) |
 | A CSV row (quoting, spreadsheet formulas) | `QPBX.Web.CSV.line/1` |
 | Dashboard tiles and meters | `Dashboard` (`stat`, `meter`, `panel`) |

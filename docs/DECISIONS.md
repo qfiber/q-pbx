@@ -12,6 +12,14 @@ way in (numbers, menu keys, overflows) following the hours, with what Q-PBX alre
 Rejected: hours on the numbers only (menu keys and overflows would ignore them); departments in
 Q-PBX (nothing else needs them); asking for the backup's password (its format is 3CX's own).
 
+## 2026-12-23: Only approved statements leave Q-PBX
+
+What: a draft is for platform admins only. Approving gives it the next number and freezes it; the CSV,
+a reseller's page and its API key hold approved ones only. What is approved is what the admin saw: a
+draft worked out again meanwhile is refused.
+Why: the accounting system must never get a figure that changes later.
+Rejected: a credit or correction inside Q-PBX (the accounting system makes those); approving by itself.
+
 ## 2026-12-23: Billing calculates; an accounting system invoices
 
 What: `docs/BILLING.md`. Statements for resellers and direct companies only: a plan's price a month by

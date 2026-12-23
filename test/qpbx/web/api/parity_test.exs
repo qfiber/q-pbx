@@ -261,6 +261,10 @@ defmodule QPBX.Web.Api.ParityTest do
         "PUT /v1/billing/discounts/resellers/:id"
       ]
     },
+    "account/statements_live" => %{
+      "draft" => "POST /v1/billing/statements/draft",
+      "approve" => "POST /v1/billing/statements/:id/approve"
+    },
     "platform/plans_live" => %{"save" => ["POST /v1/plans", "PATCH /v1/plans/:id"]},
     "platform/resellers_live" => %{
       "save" => ["POST /v1/resellers", "PATCH /v1/resellers/:id"],

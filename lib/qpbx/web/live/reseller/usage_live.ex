@@ -2,6 +2,7 @@ defmodule QPBX.Web.Reseller.UsageLive do
   @moduledoc "Reseller admin: each organization's calls and minutes in a month (`/reseller/usage`), also as CSV."
   use QPBX.Web, :live_view
   alias QPBX.Telephony
+  alias QPBX.Web.ReportParts
   alias QPBX.Web.ResellerController, as: Months
 
   @impl true
@@ -13,9 +14,8 @@ defmodule QPBX.Web.Reseller.UsageLive do
 
     {:noreply,
      assign(socket,
+       day: month,
        month: Months.name(month),
-       previous: month |> Date.add(-1) |> Months.name(),
-       next: month |> Date.end_of_month() |> Date.add(1) |> Months.name(),
        rows: Telephony.usage_by_tenant(socket.assigns.current_scope, month)
      )}
   end
@@ -45,25 +45,7 @@ defmodule QPBX.Web.Reseller.UsageLive do
           </.link>
         </:actions>
       </.header>
-      <nav class="flex items-center gap-2" aria-label={gettext("Month")}>
-        <.link
-          patch={~p"/reseller/usage?month=#{@previous}"}
-          class="btn btn-ghost btn-sm btn-square"
-          id="month-before"
-          aria-label={gettext("Month before")}
-        >
-          <.icon name="hero-chevron-left" class="size-4 rtl:rotate-180" />
-        </.link>
-        <span class="font-semibold tabular-nums" dir="ltr" id="month">{@month}</span>
-        <.link
-          patch={~p"/reseller/usage?month=#{@next}"}
-          class="btn btn-ghost btn-sm btn-square"
-          id="month-after"
-          aria-label={gettext("Month after")}
-        >
-          <.icon name="hero-chevron-right" class="size-4 rtl:rotate-180" />
-        </.link>
-      </nav>
+      <ReportParts.month_nav month={@day} path={&~p"/reseller/usage?month=#{&1}"} />
       <.table id="usage" rows={@rows} row_id={&"usage-#{&1.tenant.id}"}>
         <:col :let={r} label={gettext("Organization")}>{r.tenant.name}</:col>
         <:col :let={r} label={gettext("Inbound")}>{cell(r.usage, "inbound")}</:col>

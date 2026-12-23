@@ -12,9 +12,12 @@ wait under Unreleased until the next release takes them.
 - Import from 3CX version 20: its backup (made without a password) uploaded on an organization's
   import page, checked, then imported, as FreePBX's and FusionPBX's; also `/v1/tenants/{id}/threecx-import`
   and `QPBX.Release.threecx_import`. See `docs/MIGRATION.md`.
-- Billing, first part: a currency, prices for each plan (a month, extensions and minutes over what is
+- Billing: a currency, prices for each plan (a month, extensions and minutes over what is
   included) and discounts, under Customers > Billing and `/v1/billing`. From the upgrade on, each
-  organization's day is recorded for the monthly statements, which come in a later release.
+  organization's day is recorded, and on the 2nd a draft statement is made for each reseller and each
+  organization without one. Under Billing > Statements a platform admin reads and approves them;
+  approved ones are numbered, final, in the CSV and `/v1/billing/statements`, and shown to their
+  reseller. Q-PBX takes no payments and issues no invoices (`docs/BILLING.md`).
 
 ### Fixed
 

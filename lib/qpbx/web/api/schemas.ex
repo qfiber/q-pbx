@@ -263,6 +263,10 @@ defmodule QPBX.Web.Api.Schemas do
   defp type(:integer), do: %{type: "integer"}
   defp type(:boolean), do: %{type: "boolean"}
   defp type(:map), do: %{type: "object"}
+
+  defp type({:parameterized, {Ecto.Embedded, %{cardinality: :many, related: mod}}}),
+    do: %{type: "array", items: of(mod, nil, 0)}
+
   defp type({:array, t}), do: %{type: "array", items: type(t)}
   defp type(_), do: %{type: "string"}
 

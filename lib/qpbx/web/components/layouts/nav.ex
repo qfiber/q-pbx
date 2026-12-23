@@ -204,7 +204,8 @@ defmodule QPBX.Web.Layouts.Nav do
           "hero-building-office-2"},
          {gettext("Numbers"), ~p"/reseller/numbers", "nav-dids", "hero-hashtag"},
          {gettext("Live calls"), ~p"/reseller/calls", "nav-calls", "hero-signal"},
-         {gettext("Usage"), ~p"/reseller/usage", "nav-usage", "hero-chart-bar"}
+         {gettext("Usage"), ~p"/reseller/usage", "nav-usage", "hero-chart-bar"},
+         {gettext("Statements"), ~p"/reseller/statements", "nav-statements", "hero-banknotes"}
        ]},
       {gettext("Your company"),
        [

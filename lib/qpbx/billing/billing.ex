@@ -81,8 +81,10 @@ defmodule QPBX.Billing do
 
   ## Statements (QPBX.Billing.Statements)
 
-  defdelegate list_statements(month \\ nil), to: Statements, as: :list
+  defdelegate list_statements(scope, opts \\ []), to: Statements, as: :list
+  defdelegate get_statement(scope, id), to: Statements, as: :get
   defdelegate draft_statements(month), to: Statements, as: :draft
+  defdelegate approve_statement(statement, actor), to: Statements, as: :approve
 
   defp commit(write, actor, action, target, changes) do
     Repo.transaction(fn ->

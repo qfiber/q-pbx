@@ -35,9 +35,13 @@ statements' CSV or API.
 - On the 2nd of each month (to the 8th, should the server have been off) a draft per customer; a
   reseller's has a section per company. A draft can be worked out again from today's prices and
   discounts. A customer with nothing to charge gets none.
-- A platform admin approves it; approved, it never changes (prices, discounts or companies may).
-- CSV and `/v1/billing/statements` (platform keys), each with a fixed number. A reseller reads its own
-  approved ones.
+- A platform admin approves it (Billing > Statements); approved, it has a number, one after the
+  other, and never changes (prices, discounts or companies may). A month is worked out only once it
+  is over: from the 2nd of the next. A draft worked out again while an admin was reading it is not
+  approved until read again.
+- The month's CSV holds the approved ones: a row per charge and one for the discount (negative), so
+  a statement's rows add up to its total. `/v1/billing/statements` lists, works out and approves
+  (platform keys). A reseller reads its own approved ones: its Statements page, CSV and API key.
 
 ## Tasks
 
@@ -45,7 +49,7 @@ statements' CSV or API.
 | --- | --- |
 | B-1 | The currency, plan prices and discounts (portal and API), the companies' days (done 2026-12-23) |
 | B-2 | The calculation and the monthly drafts (done 2026-12-23) |
-| B-3 | The statements page, approval, CSV, API, the reseller's view |
+| B-3 | The statements page, approval, CSV, API, the reseller's view (done 2026-12-23) |
 | B-4 | Lab check: a statement matches the call records of real calls exactly |
 
 Left out: payments, tax, invoices, charges per number, prices per customer, suspending for unpaid

@@ -7,24 +7,97 @@ defmodule QPBX.Billing.Statements do
   alias QPBX.Billing.{Charges, Day, Discount, Price, Statement}
   alias QPBX.Billing.Statement.Section
   alias QPBX.{Core, Repo}
+  alias QPBX.Core.Scope
 
-  @doc "Statements, newest month first, then by customer; of one month when given."
-  def list(month \\ nil) do
-    q = from s in Statement, order_by: [desc: s.month, asc: s.customer_name, asc: s.id]
-    Repo.all(if month, do: where(q, month: ^Date.beginning_of_month(month)), else: q)
+  @doc """
+  Statements the scope may see (the platform all, a reseller its own approved ones), newest first.
+  Options: `month` (any day of it), `status`, `limit`, `before` (`{inserted_at, id}`).
+  """
+  def list(%Scope{} = scope, opts \\ []) do
+    q =
+      Enum.reduce(opts, visible(scope), fn
+        {_, nil}, q -> q
+        {:month, day}, q -> where(q, month: ^Date.beginning_of_month(day))
+        {:status, status}, q -> where(q, status: ^status)
+        {:limit, n}, q -> limit(q, ^n)
+        {:before, {at, id}}, q -> older(q, at, id)
+      end)
+
+    Scope.run(scope, fn -> Repo.all(order_by(q, desc: :inserted_at, desc: :id)) end)
   end
+
+  defp older(q, at, id),
+    do:
+      where(q, [s], fragment("(?, ?) < (?, ?)", s.inserted_at, s.id, ^at, type(^id, :binary_id)))
+
+  @doc "One statement the scope may see, or nil."
+  def get(%Scope{} = scope, id) do
+    case Ecto.UUID.cast(id) do
+      {:ok, id} -> Scope.run(scope, fn -> Repo.one(where(visible(scope), id: ^id)) end)
+      :error -> nil
+    end
+  end
+
+  defp visible(%Scope{kind: :platform}), do: Statement
+
+  defp visible(%Scope{kind: :reseller, reseller_id: id}),
+    do: where(Statement, reseller_id: ^id, status: "approved")
+
+  @doc """
+  Approves the draft as the caller saw it: from then on it has the next number and never changes.
+  `{:error, :approved}`, or `:changed` when it was worked out again or removed since.
+  """
+  def approve(%Statement{} = seen, actor) do
+    Repo.transaction(fn ->
+      lock()
+
+      with %{status: "draft"} = s <- Repo.get(Statement, seen.id) || {:error, :changed},
+           true <- s == seen || {:error, :changed},
+           number = (Repo.aggregate(Statement, :max, :number) || 0) + 1,
+           {:ok, s} <-
+             s
+             |> Ecto.Changeset.change(
+               status: "approved",
+               number: number,
+               approved_at: DateTime.utc_now(:second)
+             )
+             |> Repo.update(),
+           # No tenant: not in the customer's own log, and it may be deleted by now.
+           {:ok, _} <-
+             Core.audit(actor, "billing.approved", %{s | tenant_id: nil}, %{
+               number: number,
+               customer: s.customer_name,
+               month: Date.to_iso8601(s.month)
+             }) do
+        s
+      else
+        %Statement{} -> Repo.rollback(:approved)
+        {:error, reason} -> Repo.rollback(reason)
+      end
+    end)
+  end
+
+  # Drafting and approving, one at a time.
+  defp lock, do: Repo.query!("SELECT pg_advisory_xact_lock(hashtext('billing_statements'))")
+
+  @doc "Whether the month of `day` is over everywhere and its last calls are counted: from the 2nd of the next."
+  def over?(%Date{} = day, now \\ DateTime.utc_now()),
+    do: Date.diff(DateTime.to_date(now), Date.end_of_month(day)) >= 2
 
   @doc """
   Works out the month of `day` from today's prices and discounts: new drafts, the old ones again, a
-  draft with nothing left to charge removed; approved ones stay as they are. `{:ok, statements}`
-  or `{:error, :no_currency}`.
+  draft with nothing left to charge removed; approved ones stay as they are. `{:ok, statements}`,
+  `{:error, :no_currency}` or `{:error, :month_not_over}` (`over?/2`).
   """
-  def draft(%Date{} = day) do
-    month = Date.beginning_of_month(day)
+  def draft(%Date{} = day, now \\ DateTime.utc_now()) do
+    if over?(day, now),
+      do: draft_month(Date.beginning_of_month(day)),
+      else: {:error, :month_not_over}
+  end
 
+  defp draft_month(month) do
     Repo.transaction(fn ->
-      # One at a time; approving waits for the rows.
-      Repo.query!("SELECT pg_advisory_xact_lock(hashtext('billing_statements'))")
+      lock()
 
       saved =
         from(s in Statement, where: s.month == ^month, lock: "FOR UPDATE")
@@ -54,7 +127,7 @@ defmodule QPBX.Billing.Statements do
 
     if today.day in 2..8 and Repo.exists?(Price) and
          not Repo.exists?(from s in Statement, where: s.month == ^last),
-       do: draft(last),
+       do: draft(last, now),
        else: {:ok, []}
   end
 

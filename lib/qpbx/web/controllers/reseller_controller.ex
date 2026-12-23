@@ -35,11 +35,11 @@ defmodule QPBX.Web.ResellerController do
     CSV.send_rows(conn, "usage-#{name(month)}.csv", [head | rows])
   end
 
-  @doc "The month of `YYYY-MM` as its first day; this month for anything else."
-  def month(text) do
+  @doc "The month of `YYYY-MM` as its first day; `default` (this month) for anything else."
+  def month(text, default \\ Date.utc_today()) do
     case Date.from_iso8601("#{text}-01") do
       {:ok, day} -> day
-      _ -> Date.beginning_of_month(Date.utc_today())
+      _ -> Date.beginning_of_month(default)
     end
   end
 

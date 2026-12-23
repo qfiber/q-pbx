@@ -215,6 +215,10 @@ them. A device's SIP password is shown once, after creation or reset.
 - Billing (platform keys): `GET /v1/billing/prices`, `PUT/DELETE /v1/billing/prices/:plan_id`,
   `GET /v1/billing/discounts`, `PUT /v1/billing/discounts/{tenants,resellers}/:id`; the currency is
   `billing_currency` in `/v1/platform-settings` (`/platform/billing`, `Platform.BillingLive`).
+  Statements: `GET /v1/billing/statements` (`month`, `status`; also a reseller's key: its own approved
+  ones), `GET .../:id`, `POST .../draft` (`month`), `POST .../:id/approve`; pages
+  `/platform/billing/statements` and `/reseller/statements` (`Account.StatementsLive`), each with
+  `/export` (approved ones as CSV, `StatementsController`).
 - Faxes by email against abuse (platform keys): `GET/PATCH /v1/fax-mail` (also on
   `/platform/protection`).
 - Queue agents: `GET /v1/agents`, `GET/PATCH /v1/agents/:id` (the id is the extension's; `status`

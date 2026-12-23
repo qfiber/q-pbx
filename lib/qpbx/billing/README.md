@@ -1,8 +1,8 @@
 # Billing (`QPBX.Billing`)
 
 **Purpose:** what each reseller and each company without one owes a month, for an accounting system
-to invoice (`docs/BILLING.md`). So far (B-1, B-2): the plans' prices, the discounts, the companies' days and
-the monthly drafts; approving and passing them on is B-3.
+to invoice (`docs/BILLING.md`). The plans' prices, the discounts, the companies' days, the
+monthly drafts and their approval.
 
 **Public API** (platform only; every change audited):
 - `list_prices/0`, `prices(plan)` (new ones when it has none), `change_prices/2`,
@@ -10,8 +10,13 @@ the monthly drafts; approving and passing them on is B-3.
   platform settings), `delete_prices(plan, actor)` (`billing.prices_removed`; the plan is not billed).
 - `list_discounts/0`, `put_discount(tenant_or_reseller, percent, actor)` (`billing.discount`; nil:
   none; `{:error, :has_reseller}` for a reseller's company).
-- `list_statements(month \\ nil)`, `draft_statements(month)`: works the month out from today's
-  prices, replacing its drafts, never an approved one (`{:error, :no_currency}`). `Statement` has a
+- `list_statements(scope, opts)` (`month`, `status`, `limit`, `before`; newest first),
+  `get_statement(scope, id)`: the platform's all, a reseller's own approved ones.
+- `draft_statements(month)`: works the month out from today's prices, replacing its drafts, never an
+  approved one (`{:error, :no_currency}`, or `:month_not_over` before the 2nd of the next month).
+- `approve_statement(statement, actor)` (`billing.approved`): the next number, final;
+  `{:error, :changed}` when the row is no longer the one given, `:approved` when it already was.
+- `Statement` has a
   `Section` per company with its `Line`s; `Charges.lines/3` is the calculation (pure).
 
 **Tables:** `billing_prices` (by plan), `billing_discounts`, `billing_statements` (names and prices

@@ -7,7 +7,8 @@ defmodule QPBX.Billing.StatementsTest do
   alias QPBX.Core.Scope
 
   @actor {:system, "test"}
-  @month ~D[2027-04-01]
+  @month ~D[2026-04-01]
+  @platform %Scope{kind: :platform}
 
   setup do
     {:ok, _} = Core.update_platform_settings(%{billing_currency: "EUR"}, @actor)
@@ -25,7 +26,7 @@ defmodule QPBX.Billing.StatementsTest do
             tenant_id: t.id,
             tenant_name: t.name,
             plan_id: t.plan_id,
-            day: Date.new!(2027, 4, 1) |> Date.add(n - 1),
+            day: Date.new!(2026, 4, 1) |> Date.add(n - 1),
             extensions: 0,
             suspended: false,
             seconds: %{}
@@ -49,8 +50,8 @@ defmodule QPBX.Billing.StatementsTest do
     record(b, 1..15, of_reseller)
     {:ok, _} = Billing.put_discount(c.reseller, "12.5", @actor)
 
-    {:ok, _} = Billing.draft_statements(~D[2027-04-20])
-    all = Billing.list_statements(@month)
+    {:ok, _} = Billing.draft_statements(~D[2026-04-20])
+    all = Billing.list_statements(@platform, month: @month)
     direct = Enum.find(all, &(&1.tenant_id == t.id))
     resold = Enum.find(all, &(&1.reseller_id == c.reseller.id))
 
@@ -77,7 +78,7 @@ defmodule QPBX.Billing.StatementsTest do
     assert {"45.00", "5.63", "39.37"} =
              {money(resold.subtotal), money(resold.discount), money(resold.total)}
 
-    assert Billing.list_statements(~D[2027-05-01]) == []
+    assert Billing.list_statements(@platform, month: ~D[2026-05-01]) == []
 
     # The reseller's scope sees its own, a company's none of a reseller's.
     seen = fn scope -> Scope.run(scope, fn -> Enum.map(Repo.all(Statement), & &1.id) end) end
@@ -101,7 +102,7 @@ defmodule QPBX.Billing.StatementsTest do
     for t <- [a, b], do: record(t, 1..30)
     {:ok, _} = Billing.draft_statements(@month)
     get = fn t -> Repo.get_by(Statement, tenant_id: t.id) end
-    get.(a) |> Ecto.Changeset.change(status: "approved") |> Repo.update!()
+    {:ok, _} = Billing.approve_statement(get.(a), @actor)
     before = get.(b)
 
     {:ok, _} = Billing.put_prices(c.plan, %{monthly: "60"}, @actor)
@@ -117,13 +118,58 @@ defmodule QPBX.Billing.StatementsTest do
   test "last month's are made once, from the 2nd to the 8th", c do
     t = tenant_fixture(%{plan_id: c.plan.id})
     record(t, 1..30)
-    assert {:ok, []} = Statements.draft_last_month(~U[2027-05-01 12:30:00Z])
-    assert {:ok, []} = Statements.draft_last_month(~U[2027-05-09 12:30:00Z])
-    assert {:ok, [_ | _]} = Statements.draft_last_month(~U[2027-05-03 12:30:00Z])
-    assert {:ok, []} = Statements.draft_last_month(~U[2027-05-04 12:30:00Z])
+    assert {:ok, []} = Statements.draft_last_month(~U[2026-05-01 12:30:00Z])
+    assert {:ok, []} = Statements.draft_last_month(~U[2026-05-09 12:30:00Z])
+    assert {:ok, [_ | _]} = Statements.draft_last_month(~U[2026-05-03 12:30:00Z])
+    assert {:ok, []} = Statements.draft_last_month(~U[2026-05-04 12:30:00Z])
     assert [%{month: @month}] = Repo.all(from s in Statement, where: s.tenant_id == ^t.id)
 
     {:ok, _} = Core.update_platform_settings(%{billing_currency: nil}, @actor)
     assert Billing.draft_statements(@month) == {:error, :no_currency}
+  end
+
+  test "approving: numbers one after the other, only what was seen, the reseller then sees it",
+       c do
+    t = tenant_fixture(%{plan_id: c.plan.id})
+    r = tenant_fixture(%{plan_id: c.plan.id})
+    record(t, 1..30)
+    record(r, 1..30, %{reseller_id: c.reseller.id, reseller_name: c.reseller.name})
+    {:ok, _} = Billing.draft_statements(@month)
+    mine = %Scope{kind: :reseller, reseller_id: c.reseller.id}
+    direct = Repo.get_by!(Statement, tenant_id: t.id)
+    resold = Repo.get_by!(Statement, reseller_id: c.reseller.id)
+
+    assert Billing.list_statements(mine) == [] and Billing.get_statement(mine, resold.id) == nil
+
+    # Worked out again with another price while the admin was reading.
+    {:ok, _} = Billing.put_prices(c.plan, %{monthly: "60"}, @actor)
+    {:ok, _} = Billing.draft_statements(@month)
+    assert Billing.approve_statement(resold, @actor) == {:error, :changed}
+
+    fresh = Billing.get_statement(@platform, resold.id)
+
+    assert {:ok, %{number: n, approved_at: %DateTime{}}} =
+             Billing.approve_statement(fresh, @actor)
+
+    direct = Billing.get_statement(@platform, direct.id)
+    assert {:ok, %{number: next}} = Billing.approve_statement(direct, @actor)
+    assert next == n + 1
+    assert {:error, _} = Billing.approve_statement(direct, @actor)
+    approved = Billing.get_statement(@platform, direct.id)
+    assert Billing.approve_statement(approved, @actor) == {:error, :approved}
+
+    assert [%{number: ^n}] = Billing.list_statements(mine)
+    assert Billing.get_statement(mine, direct.id) == nil
+    assert Billing.get_statement(@platform, "nonsense") == nil
+
+    # The platform's log, not the company's.
+    assert [%{tenant_id: nil, changes: %{"number" => ^next}} | _] =
+             Core.list_audit_logs(limit: 1)
+  end
+
+  test "a month is worked out only once it is over, its last calls counted" do
+    assert Billing.draft_statements(Date.utc_today()) == {:error, :month_not_over}
+    refute Statements.over?(@month, ~U[2026-05-01 23:59:00Z])
+    assert Statements.over?(@month, ~U[2026-05-02 00:00:00Z])
   end
 end

@@ -5,6 +5,7 @@ defmodule QPBX.Web.ReportParts do
   `QPBX.Telephony.ReportRange`.
   """
   use QPBX.Web, :html
+  alias QPBX.Web.ResellerController
 
   # More days than this are shown by week.
   @by_day 62
@@ -108,6 +109,36 @@ defmodule QPBX.Web.ReportParts do
     |> Enum.map(&Map.delete(&1, :day))
     |> Enum.reduce(&Map.merge(&1, &2, fn _key, a, b -> a + b end))
     |> Map.put(:day, first)
+  end
+
+  attr :month, Date, required: true
+  attr :path, :any, required: true, doc: "function: the page's path for a month (`YYYY-MM`)"
+
+  @doc "A month with the one before and the one after."
+  def month_nav(assigns) do
+    ~H"""
+    <nav class="flex items-center gap-2" aria-label={gettext("Month")}>
+      <.link
+        patch={@month |> Date.add(-1) |> ResellerController.name() |> @path.()}
+        class="btn btn-ghost btn-sm btn-square"
+        id="month-before"
+        aria-label={gettext("Month before")}
+      >
+        <.icon name="hero-chevron-left" class="size-4 rtl:rotate-180" />
+      </.link>
+      <span class="font-semibold tabular-nums" dir="ltr" id="month">
+        {ResellerController.name(@month)}
+      </span>
+      <.link
+        patch={@month |> Date.end_of_month() |> Date.add(1) |> ResellerController.name() |> @path.()}
+        class="btn btn-ghost btn-sm btn-square"
+        id="month-after"
+        aria-label={gettext("Month after")}
+      >
+        <.icon name="hero-chevron-right" class="size-4 rtl:rotate-180" />
+      </.link>
+    </nav>
+    """
   end
 
   attr :v, :any, required: true
