@@ -7,6 +7,8 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+## [v0.2.0-beta.6] - 2026-12-23
+
 ### Added
 
 - Call records in `/v1/calls` have a `destination_class` on each leg to a carrier (`leg=all`): the
@@ -16,7 +18,7 @@ wait under Unreleased until the next release takes them.
 
 - Billing: a call to a ring group or follow-me with an outside number in it was charged as an outside
   call also when a phone answered, and a call under way while the app restarted was not charged.
-  Statements now count from the call records. Install this before setting prices.
+  Statements now count from the call records. Set prices only from this version on.
 
 ## [v0.2.0-beta.5] - 2026-12-23
 

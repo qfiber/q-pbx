@@ -2384,6 +2384,7 @@ Kamailio gets its real config.
   - v0.2.0-beta.5 (2026-12-23): calls and records with callers' names that are not UTF-8, billing
     (B-1 to B-3, off until a currency and prices are set) and the 3CX import. In production the same
     day, no rollback.
+  - v0.2.0-beta.6 (2026-12-23): billing counts from the call records (B-4).
 
 - HubSpot, the first CRM adapter, slice 1 (2026-12-22, spec phase 8; DECISIONS 2026-12-22):
   a company with the plan's `crm` feature pastes a HubSpot service key (Integrations > HubSpot,
