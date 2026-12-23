@@ -131,13 +131,15 @@ and rolls itself back if a health check fails.
   from them, to the latest state or any point in time
 - Imports an organization from a FreePBX 15–17 or 3CX 20 backup, or a FusionPBX domain, SIP passwords included
 - Bulk import of extensions (with their phones and voicemail) and numbers from CSV
+- Resellers with their own brand, domain and limits; monthly statements for them and for
+  organizations, as CSV or through the API, for your accounting system
 - Portal in English and Arabic (right-to-left)
 
 ## Coming after 1.0
 
 More phones checked on real hardware, a flow builder and CRM links, many cells under one
-portal with organizations moving between them, setting up a cell from the installer, resellers
-with white-label branding, billing, and single sign-on.
+portal with organizations moving between them, setting up a cell from the installer, and single
+sign-on.
 [`docs/STATUS.md`](docs/STATUS.md) tracks the plan task by task.
 
 ## License

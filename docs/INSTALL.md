@@ -97,7 +97,7 @@ To repair an installed server, run the installer with the version it has (`sudo 
 it), when there are no calls:
 
 ```sh
-curl -fsSL https://github.com/qfiber/q-pbx/releases/latest/download/install.sh | sudo bash -s -- --version v0.2.0-beta.4
+curl -fsSL https://github.com/qfiber/q-pbx/releases/latest/download/install.sh | sudo bash -s -- --version v0.2.0-beta.5
 ```
 
 It puts back what is missing or changed and leaves the rest. Without `--version` it installs the

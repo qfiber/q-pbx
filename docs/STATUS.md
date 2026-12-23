@@ -2375,6 +2375,8 @@ Kamailio gets its real config.
     every company's. Lab, six names dropped one by one under real nginx, Kamailio and systemd:
     beta.3's script failed as in production; the new one settled within 2 seconds with a kept
     address served in all 450 samples.
+  - v0.2.0-beta.5 (2026-12-23): calls and records with callers' names that are not UTF-8, billing
+    (B-1 to B-3, off until a currency and prices are set) and the 3CX import.
 
 - HubSpot, the first CRM adapter, slice 1 (2026-12-22, spec phase 8; DECISIONS 2026-12-22):
   a company with the plan's `crm` feature pastes a HubSpot service key (Integrations > HubSpot,

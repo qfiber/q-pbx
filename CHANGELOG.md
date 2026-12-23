@@ -7,6 +7,8 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+## [v0.2.0-beta.5] - 2026-12-23
+
 ### Added
 
 - Import from 3CX version 20: its backup (made without a password) uploaded on an organization's
