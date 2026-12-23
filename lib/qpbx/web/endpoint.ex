@@ -67,15 +67,27 @@ defmodule QPBX.Web.Endpoint do
   plug Plug.RequestId
   plug Plug.Telemetry, event_prefix: [:phoenix, :endpoint], log: {__MODULE__, :log_level, []}
 
-  plug Plug.Parsers,
-    parsers: [:urlencoded, :multipart, :json],
-    pass: ["*/*"],
-    json_decoder: Phoenix.json_library()
+  plug :parse
 
   plug Plug.MethodOverride
   plug Plug.Head
   plug Plug.Session, @session_options
   plug QPBX.Web.Router
+
+  @parsers [
+    parsers: [:urlencoded, :multipart, :json],
+    pass: ["*/*"],
+    json_decoder: Phoenix.json_library()
+  ]
+  @strict Plug.Parsers.init(@parsers)
+  @any_bytes Plug.Parsers.init([validate_utf8: false] ++ @parsers)
+
+  # FreeSWITCH passes a caller's name on as the carrier sent it, in any encoding: refused, the call
+  # would get the fallback dialplan. Nothing of that request is stored or shown.
+  defp parse(%{path_info: ["internal", "freeswitch" | _]} = conn, _),
+    do: Plug.Parsers.call(conn, @any_bytes)
+
+  defp parse(conn, _), do: Plug.Parsers.call(conn, @strict)
 
   @doc """
   The request log's level: none for one-time links (account setup, alert acknowledgement,

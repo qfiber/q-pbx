@@ -4,7 +4,7 @@
 A throwaway tenant with a contact (Dana Levi, 0501234567, speed dial 55) and its number pointing
 at extension 101. A test carrier calls in from the contact's number: 101 rings with the contact's
 name in the SIP From, and the call's record names the caller; another number calls in without a
-name. 101 dials 55: the carrier gets the contact's number. A desk phone's phonebook: its config
+name, then with one that is not UTF-8 (still routed and on record). 101 dials 55: the carrier gets the contact's number. A desk phone's phonebook: its config
 points at it, without the phone's password 401, with it the contact and the extensions.
 
 usage: phonebook.py <vm-ip>
@@ -95,6 +95,16 @@ try:
     check("a number not in the phonebook: no name", r["status"] == "200" and "Dana" not in frm, frm or r["status"])
     if r.get("dialog"):
         do(cmd="bye", dialog=r["dialog"])
+
+    # A Latin-1 "Müller", not UTF-8: still routed, and on record without the byte.
+    r = do(cmd="call", **{"from": UNKNOWN, "to": national, "display": b"M\xfcller".decode(errors="surrogateescape")})
+    got = do(cmd="seen", name="p101")["seen"]
+    check("a caller whose name is not UTF-8 still rings 101", r["status"] == "200" and got, r["status"])
+    if r.get("dialog"):
+        do(cmd="bye", dialog=r["dialog"])
+    time.sleep(6)  # the importer's next rounds: the newest record is this call's
+    rec = record_of(UNKNOWN)
+    check("and the call is on record", rec and rec["name"] == "Mller", rec)
 
     rec = record_of(KNOWN)
     check("the call's record names the caller", rec and rec["name"] == "Dana Levi", rec)

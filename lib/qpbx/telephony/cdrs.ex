@@ -10,6 +10,7 @@ defmodule QPBX.Telephony.Cdrs do
   alias QPBX.Repo
   alias QPBX.Telephony.Cdr
   alias QPBX.Telephony.Cdrs.Search
+  alias QPBX.Telephony.FsValue
 
   @directions ~w(inbound outbound internal)
   def directions, do: @directions
@@ -48,7 +49,7 @@ defmodule QPBX.Telephony.Cdrs do
   own (the echo test's loopback channels).
   """
   def from_json(%{"variables" => v}) do
-    v = Map.new(v, fn {k, val} -> {k, URI.decode(to_string(val))} end)
+    v = Map.new(v, fn {k, val} -> {k, FsValue.decode(val)} end)
 
     # Loopback channels (the echo test), a caller's leg into a conference room on another media
     # server (its call is on the first) and anything without its ids are not calls of their own.
@@ -122,7 +123,12 @@ defmodule QPBX.Telephony.Cdrs do
       facts: facts(v),
       disposition: disposition(answered, billsec, v["hangup_cause"])
     }
+    |> Map.new(fn {k, val} -> {k, clip(val)} end)
   end
+
+  # The columns take 255 characters; a caller chooses their name and SIP call id.
+  defp clip(text) when is_binary(text), do: String.slice(text, 0, 255)
+  defp clip(other), do: other
 
   # FreeSWITCH places a click-to-call call's first leg itself, so it is "outbound" there; it is the
   # extension's call once its phone answers (the call process tags the caller then).

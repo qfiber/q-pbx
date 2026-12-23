@@ -255,4 +255,46 @@ defmodule QPBX.Telephony.CdrsTest do
     other = Core.scope_for(user_fixture(tenant_fixture()))
     assert Cdrs.search(other, %{}, tz) == []
   end
+
+  test "a caller's name cut in the middle of a letter, or too long, is kept as text", c do
+    [cut, long, good] = for _ <- 1..3, do: Ecto.UUID.generate()
+    arabic = "المختبر"
+    half = binary_part(arabic, 0, byte_size(arabic) - 1)
+    spool(c.dir, "a.cdr.json", a_leg(c.t, cut, %{"caller_id_name" => half <> <<0>>}))
+
+    spool(
+      c.dir,
+      "b.cdr.json",
+      a_leg(c.t, long, %{
+        "caller_id_name" => String.duplicate("x", 300),
+        "sip_call_id" => String.duplicate("y", 300)
+      })
+    )
+
+    spool(c.dir, "c.cdr.json", a_leg(c.t, good))
+    assert CdrImporter.run(c.dir) == 3
+    assert File.ls!(c.dir) |> Enum.reject(&(&1 == "bad")) == []
+
+    names =
+      Repo.all(
+        from r in QPBX.Telephony.Cdr, where: r.leg_uuid in ^[cut, long], select: r.caller_name
+      )
+
+    assert Enum.sort(names) ==
+             Enum.sort([String.slice(arabic, 0..-2//1), String.duplicate("x", 255)])
+  end
+
+  test "a leg PostgreSQL refuses is put aside, the others are stored", c do
+    # A time that is none, and a duration no integer column holds.
+    spool(
+      c.dir,
+      "a.cdr.json",
+      a_leg(c.t, Ecto.UUID.generate(), %{"hangup_cause" => "X", "start_epoch" => "9999999999999"})
+    )
+
+    spool(c.dir, "b.cdr.json", a_leg(c.t, Ecto.UUID.generate()))
+    spool(c.dir, "c.cdr.json", a_leg(c.t, Ecto.UUID.generate(), %{"duration" => "99999999999"}))
+    assert CdrImporter.run(c.dir) == 1
+    assert c.dir |> Path.join("bad") |> File.ls!() |> Enum.sort() == ["a.cdr.json", "c.cdr.json"]
+  end
 end

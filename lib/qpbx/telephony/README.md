@@ -730,7 +730,7 @@ batch (`cdrs`, one row per leg, unique by leg UUID, so a re-import is harmless) 
 them, then publishes `CallQuality` for each leg whose audio was poor (`Diagnosis.poor_audio?/1`,
 the hints' rule, on FreeSWITCH's RTP and RTCP counters). While the app or Postgres is down the
 files wait: the spool is the queue. Unreadable
-files move to `bad/`. Loopback legs (echo test) are skipped; a leg whose tenant no longer
+files, and one whose values PostgreSQL refuses, move to `bad/` (logged as an error). Loopback legs (echo test) are skipped; a leg whose tenant no longer
 exists is kept without one. The call process tags the a-leg when routing starts (`export
 qpbx_tenant`, `qpbx_caller`, `qpbx_direction`; `set qpbx_destination`; `qpbx_direction=outbound`
 when a carrier is tried, also when admission refuses the call); dial legs carry `qpbx_callee` (extension number or E.164) and,

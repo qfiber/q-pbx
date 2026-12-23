@@ -25,6 +25,18 @@ defmodule QPBX.Web.FreeswitchControllerTest do
     assert body =~ ~s(continue_on_fail=true)
   end
 
+  # A carrier's Latin-1 name, or one FreeSWITCH cut in the middle of a letter.
+  test "a caller's name that is not UTF-8 still gets the dialplan", %{conn: conn} do
+    assert conn
+           |> auth(@password)
+           |> put_req_header("content-type", "application/x-www-form-urlencoded")
+           |> post(
+             "/internal/freeswitch/dialplan",
+             "section=dialplan&Caller-Caller-ID-Name=M%FCller"
+           )
+           |> response(200) =~ "park"
+  end
+
   test "refused without the password, with a wrong one, or through nginx", %{conn: conn} do
     assert conn |> post(~p"/internal/freeswitch/dialplan") |> response(403)
 

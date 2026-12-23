@@ -18,7 +18,7 @@ defmodule QPBX.Telephony.Rooms do
   require Logger
   alias QPBX.{Core, Events, Storage}
   alias QPBX.Events.ConferenceEvent
-  alias QPBX.Telephony.{ConferenceFlow, Media, Recordings}
+  alias QPBX.Telephony.{ConferenceFlow, FsValue, Media, Recordings}
   alias QPBX.Telephony.ESL.Connection
 
   @registry QPBX.Telephony.Rooms
@@ -81,7 +81,7 @@ defmodule QPBX.Telephony.Rooms do
   def live(room_id) do
     with host when is_binary(host) <- host(room_id),
          {:ok, "[" <> _ = json} <- Connection.api(host, "conference #{name(room_id)} json_list"),
-         {:ok, [conf | _]} <- Jason.decode(json) do
+         {:ok, [conf | _]} <- FsValue.json(json) do
       parse(conf)
     else
       _ -> %{live: false, locked: false, recording: false, members: []}

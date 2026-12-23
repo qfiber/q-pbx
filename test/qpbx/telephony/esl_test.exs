@@ -21,6 +21,14 @@ defmodule QPBX.Telephony.ESLTest do
 
       assert {[%{body: "+OK 1"}], ""} =
                Frame.parse("Content-Type: api/response\nContent-Length: 5\n\n+OK 1")
+
+      # A carrier's Latin-1 name in an event: the event still arrives.
+      event = ~s({"Unique-ID":"u1","Caller-Caller-ID-Name":"M\xFCller"})
+
+      assert {[%{body: %{"Unique-ID" => "u1", "Caller-Caller-ID-Name" => "Mller"}}], ""} =
+               Frame.parse(
+                 "Content-Length: #{byte_size(event)}\nContent-Type: text/event-json\n\n#{event}"
+               )
     end
   end
 

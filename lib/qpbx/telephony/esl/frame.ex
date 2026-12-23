@@ -4,6 +4,7 @@ defmodule QPBX.Telephony.ESL.Frame do
   then `Content-Length` bytes of body. `parse/1` takes a buffer and returns the complete frames
   and the rest. Event bodies (`text/event-json`) are decoded to a map.
   """
+  alias QPBX.Telephony.FsValue
 
   @type frame :: %{headers: %{String.t() => String.t()}, body: binary() | map() | nil}
 
@@ -37,14 +38,14 @@ defmodule QPBX.Telephony.ESL.Frame do
     for line <- String.split(head, "\n", trim: true),
         [k, v] <- [String.split(line, ": ", parts: 2)],
         into: %{} do
-      {k, URI.decode(v)}
+      {k, FsValue.decode(v)}
     end
   end
 
   defp body(_headers, ""), do: nil
 
   defp body(%{"Content-Type" => "text/event-json"}, body) do
-    case Jason.decode(body) do
+    case FsValue.json(body) do
       {:ok, map} -> map
       {:error, _} -> body
     end

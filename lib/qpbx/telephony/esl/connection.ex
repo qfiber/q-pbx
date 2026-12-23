@@ -13,7 +13,7 @@ defmodule QPBX.Telephony.ESL.Connection do
   """
   use GenServer
   require Logger
-  alias QPBX.Telephony.{Calls, Media}
+  alias QPBX.Telephony.{Calls, FsValue, Media}
   alias QPBX.Telephony.ESL.Frame
 
   # CHANNEL_PROGRESS(_MEDIA): the far end rings (call.ringing).
@@ -312,7 +312,7 @@ defmodule QPBX.Telephony.ESL.Connection do
 
     Task.start(fn ->
       with {:ok, json} <- api(host, "show channels as json"),
-           {:ok, %{} = list} <- Jason.decode(json) do
+           {:ok, %{} = list} <- FsValue.json(json) do
         send(me, {:alive, for(%{"uuid" => u} <- list["rows"] || [], do: u)})
       end
     end)

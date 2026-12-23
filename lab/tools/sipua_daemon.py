@@ -17,7 +17,8 @@ Commands:
                                                  (silent: answers nothing, a lost NAT mapping;
                                                  answer_bye: answers, hangs up 2 s later;
                                                  auto: answers when Call-Info asks for it, else rings)
-  {"cmd": "call", "from": N, "to": NUMBER, "hold": bool, "wait": SECONDS}
+  {"cmd": "call", "from": N, "to": NUMBER, "hold": bool, "wait": SECONDS,
+   "display": NAME}                              the caller's name; U+DCXX in it sends the byte XX
   {"cmd": "bye", "dialog": ID}                   (ID of a call N answered: N)
   {"cmd": "seen", "name": N}                     INVITEs received since the last "seen"
   {"cmd": "subscribe", "from": N, "target": EXT, "event": dialog|presence|message-summary}
@@ -115,7 +116,7 @@ class Rtp:
 class Endpoint(threading.Thread):
     def __init__(self, name, ip, port, mode, user=None, domain=None, password=None):
         super().__init__(daemon=True)
-        self.name, self.ip, self.mode, self.contact_ip = name, ip, mode, None
+        self.name, self.ip, self.mode, self.contact_ip, self.display = name, ip, mode, None, ""
         self.user, self.domain, self.password = user, domain, password
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.sock.bind((ip, port))
@@ -125,7 +126,7 @@ class Endpoint(threading.Thread):
         self.responses, self.seen, self.ringing, self.notifies = queue.Queue(), [], {}, []
 
     def send(self, msg, addr=KAMAILIO):
-        self.sock.sendto(msg.encode(), addr)
+        self.sock.sendto(msg.encode(errors="surrogateescape"), addr)
 
     def reply(self, req, addr, code, reason, extra="", body=""):
         vias = "".join(f"Via: {v}\r\n" for v in all_hdr(req, "Via"))
@@ -231,7 +232,8 @@ class Endpoint(threading.Thread):
     def request(self, method, uri, call_id, cseq, from_tag, to, extra="", body="", branch=None):
         ctype = "Content-Type: application/sdp\r\n" if body else ""
         user = self.user or self.name
-        frm = f"<sip:{user}@{self.domain or self.ip}>;tag={from_tag}"
+        name = f'"{self.display}" ' if self.display else ""
+        frm = f"{name}<sip:{user}@{self.domain or self.ip}>;tag={from_tag}"
         self.send(f"{method} {uri} SIP/2.0\r\nVia: SIP/2.0/UDP {self.ip}:{self.port};rport;branch={branch or 'z9hG4bK' + rnd(48)}\r\n"
                   f"Max-Forwards: 70\r\nFrom: {frm}\r\nTo: {to}\r\nCall-ID: {call_id}\r\nCSeq: {cseq} {method}\r\n"
                   f"Contact: <sip:{user}@{self.contact_ip or self.ip}:{self.port}>\r\n{extra}{ctype}Content-Length: {len(body)}\r\n\r\n{body}")
@@ -358,6 +360,7 @@ def handle(c):
         endpoints[c["name"]].mode = c["mode"]
         return {"status": "ok"}
     if cmd == "call":
+        endpoints[c["from"]].display = c.get("display", "")
         return endpoints[c["from"]].call(c["to"], c.get("hold", False), c.get("wait", 30),
                                          tuple(c.get("codecs", ["pcmu", "pcma"])), c.get("crypto", False))
     if cmd == "audio":

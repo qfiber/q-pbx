@@ -5,11 +5,12 @@ defmodule QPBX.Telephony.CdrImporter do
   then deletes the imported files. Files younger than 2 seconds are left for the next round
   (FreeSWITCH may still be writing them). While the database is down nothing is deleted, so
   the spool is the queue: no CDR is lost while the app or Postgres is away. A file that is
-  not valid JSON moves to `bad/` for a look by hand.
+  not valid JSON, or that PostgreSQL refuses for its values, moves to `bad/` for a look by hand:
+  one bad file never holds up the others.
   """
   use GenServer
   require Logger
-  alias QPBX.Telephony.{Cache, Cdrs, Media}
+  alias QPBX.Telephony.{Cache, Cdrs, FsValue, Media}
 
   @every_ms 2_000
   @batch 500
@@ -55,36 +56,61 @@ defmodule QPBX.Telephony.CdrImporter do
       end
       |> Enum.take(@batch)
 
-    {rows, done} =
-      Enum.reduce(files, {[], []}, fn path, {rows, done} ->
-        case read(host, path, dir) do
-          :bad -> {rows, done}
-          :skip -> {rows, [path | done]}
-          row -> {[row | rows], [path | done]}
-        end
-      end)
+    {skipped, legs} =
+      files
+      |> Enum.map(&{&1, read(host, &1, dir)})
+      |> Enum.reject(fn {_, row} -> row == :bad end)
+      |> Enum.split_with(fn {_, row} -> row == :skip end)
 
-    rows = Enum.map(rows, &known_tenant/1)
+    for {path, _} <- skipped, do: Media.delete(host, path)
+    store(for({path, row} <- legs, do: {path, known_tenant(row)}), host, dir)
+  end
+
+  defp store(legs, host, dir) do
+    rows = Enum.map(legs, &elem(&1, 1))
     timezones = for %{tenant_id: t} <- rows, t != nil, into: %{}, do: {t, timezone(t)}
     n = Cdrs.insert_batch(rows, timezones)
-    Enum.each(done, &Media.delete(host, &1))
+    for {path, _} <- legs, do: Media.delete(host, path)
     Enum.each(rows, &quality/1)
     n
+  rescue
+    # A value no column takes, in one of them: each alone, and the bad one put aside.
+    e in [Postgrex.Error, DBConnection.EncodeError] ->
+      case {bad_value?(e), legs} do
+        {true, [{path, _}]} -> put_aside(host, path, dir, e)
+        {true, _} -> legs |> Enum.map(&store([&1], host, dir)) |> Enum.sum()
+        {false, _} -> reraise e, __STACKTRACE__
+      end
+  end
+
+  # Class 22: data exception.
+  defp bad_value?(%Postgrex.Error{postgres: %{pg_code: "22" <> _}}), do: true
+  defp bad_value?(e), do: is_struct(e, DBConnection.EncodeError)
+
+  defp put_aside(host, path, dir, e) do
+    Logger.error("cdr import #{host}: #{Path.basename(path)} put aside: #{Exception.message(e)}")
+    Media.move(host, path, Path.join([dir, "bad", Path.basename(path)]))
+    0
   end
 
   defp read(host, path, dir) do
     with {:ok, body} <- Media.read(host, path),
-         {:ok, json} <- Jason.decode(body) do
+         {:ok, json} <- FsValue.json(body) do
       Cdrs.from_json(json)
     else
-      {:error, %Jason.DecodeError{}} ->
-        Media.move(host, path, Path.join([dir, "bad", Path.basename(path)]))
+      {:error, %Jason.DecodeError{} = e} ->
+        put_aside(host, path, dir, e)
         :bad
 
       # Not readable now (the server out of reach): left for the next round.
       _ ->
         :bad
     end
+  rescue
+    # Not a time, or not URL-encoded.
+    e in ArgumentError ->
+      put_aside(host, path, dir, e)
+      :bad
   end
 
   # A tenant deleted since the call (or never real): the row stays, without a tenant.

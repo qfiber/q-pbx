@@ -24,6 +24,10 @@ wait under Unreleased until the next release takes them.
 - Call diagnosis and registration history name the reseller's or organization's product, not Q-PBX,
   in the portal, the API and the text download. So do the entry in an authenticator app, a passkey's
   name and test notifications (an authenticator entry already made keeps its old name).
+- A call whose caller's name was not UTF-8 text (a carrier sending "Müller" in Latin-1) was answered with
+  a failure instead of being routed. A name cut in the middle of a letter (Arabic and Hebrew ones)
+  could keep every call record after it from being stored; they waited on the server and are stored
+  after the upgrade.
 - An import's report said a voicemail greeting was "not taken" when it was.
 
 ## [v0.2.0-beta.4] - 2026-12-22

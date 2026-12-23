@@ -48,6 +48,10 @@ Kamailio gets its real config.
   fixture); `lab/done-when/threecx-import.py` 11/11 with real calls. Desk phones must be
   provisioned again: 3CX's login names are random. Not seen on a customer's backup yet. Also fixed: every
   import's report said "not taken" for greetings it had taken.
+- Callers' names that are not UTF-8 (2026-12-23, found on the lab server while checking B-3): the
+  dialplan request was refused (the call failed) and one record held up all the others. Fixed;
+  `phonebook.py` 10/10 with a real call named in Latin-1. On production with the next release; no record
+  was held up there.
 - Billing, B-3 (2026-12-23): the statements pages (platform and reseller), approval with a number,
   the approved ones as CSV and `/v1/billing/statements`; a month is worked out only once it is over.
   Next: B-4, the lab check against real calls. Not on production yet.
