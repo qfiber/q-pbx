@@ -113,7 +113,7 @@ defmodule QPBX.Migration.Import.DialRules do
     {notes, ids, taken, fresh} =
       Enum.reduce(r.patterns, {[], [], 0, 0}, &pattern(&1, &2, r, st, have, limits))
 
-    notes = time_notes ++ pin_notes ++ notes
+    notes = time_notes ++ pin_notes ++ notes ++ Map.get(r, :notes, [])
 
     status =
       cond do

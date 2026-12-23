@@ -104,4 +104,37 @@ defmodule QPBX.Web.TenantImportLiveTest do
     assert json_response(post.("/v1/tenants/#{t.id}/freepbx-import"), 400)["error"]["message"] =~
              "not a FreePBX backup"
   end
+
+  test "a 3CX backup on the same page; its API", %{conn: conn} do
+    conn = signed_in_conn(conn, platform_admin_fixture())
+    token = api_token_fixture(%Core.Scope{kind: :platform}, ~w(read write admin))
+    t = tenant_fixture()
+    zip = File.read!("test/fixtures/migration/3cx-20.zip")
+    {:ok, view, _} = live(conn, ~p"/platform/tenants/#{t.id}/import")
+
+    upload = fn content ->
+      view
+      |> file_input("#upload-form", :backup, [
+        %{name: "clinic.zip", content: content, type: "application/zip"}
+      ])
+      |> render_upload("clinic.zip")
+
+      view |> form("#upload-form") |> render_submit()
+    end
+
+    assert upload.("PK but no zip") =~ "could not be read"
+    assert upload.(zip) =~ "101 Dana Reception"
+    assert view |> element("#do-import") |> render_click() =~ "What was imported"
+
+    post = fn body ->
+      build_conn()
+      |> put_req_header("authorization", "Bearer " <> token)
+      |> put_req_header("content-type", "application/zip")
+      |> post("/v1/tenants/#{t.id}/threecx-import", body)
+    end
+
+    assert %{"data" => %{"items" => items}} = json_response(post.(zip), 200)
+    assert %{"status" => "exists"} = Enum.find(items, &(&1["kind"] == "extension"))
+    assert json_response(post.("nothing"), 400)["error"]["message"] =~ "not a 3CX backup"
+  end
 end

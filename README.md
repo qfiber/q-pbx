@@ -129,7 +129,7 @@ and rolls itself back if a health check fails.
 - Per-call troubleshooting: the SIP ladder, pcap export, audio quality, hints in plain words
 - Nightly encrypted backups to S3-compatible storage or SFTP; one command rebuilds a server
   from them, to the latest state or any point in time
-- Imports an organization from a FreePBX 15–17 backup, SIP passwords included
+- Imports an organization from a FreePBX 15–17 or 3CX 20 backup, or a FusionPBX domain, SIP passwords included
 - Bulk import of extensions (with their phones and voicemail) and numbers from CSV
 - Portal in English and Arabic (right-to-left)
 

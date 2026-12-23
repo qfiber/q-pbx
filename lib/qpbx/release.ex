@@ -383,4 +383,10 @@ defmodule QPBX.Release do
   `bin/qpbx rpc 'QPBX.Release.fusionpbx_import("acme", "/var/lib/qpbx/import/export.tar.gz")'`.
   """
   defdelegate fusionpbx_import(slug, path, apply \\ false, only \\ nil), to: QPBX.Release.Import
+
+  @doc """
+  The same for a 3CX version 20 backup made without a password:
+  `bin/qpbx rpc 'QPBX.Release.threecx_import("acme", "/var/lib/qpbx/import/backup.zip")'`.
+  """
+  defdelegate threecx_import(slug, path, apply \\ false, only \\ nil), to: QPBX.Release.Import
 end

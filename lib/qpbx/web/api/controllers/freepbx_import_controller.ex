@@ -1,9 +1,9 @@
 defmodule QPBX.Web.Api.FreePBXImportController do
   @moduledoc """
-  Importing a FreePBX backup (`create`) or a FusionPBX domain's export (`fusionpbx`, written by
-  `priv/migration/fusionpbx-export.sh`) into a tenant (platform keys, `QPBX.Migration`): the file is
-  the body (`application/gzip`, up to 200 MB by default); `?apply=true` imports, without it a dry
-  run.
+  Importing a FreePBX backup (`create`), a FusionPBX domain's export (`fusionpbx`, written by
+  `priv/migration/fusionpbx-export.sh`) or a 3CX 20 backup (`threecx`) into a tenant (platform
+  keys, `QPBX.Migration`): the file is the body (`application/gzip`, 3CX's `application/zip`; up
+  to 200 MB by default); `?apply=true` imports, without it a dry run.
   """
   use QPBX.Web, :api_controller
   alias QPBX.Core
@@ -59,15 +59,34 @@ defmodule QPBX.Web.Api.FreePBXImportController do
         }
       )
 
+  def operation(:threecx),
+    do:
+      op(
+        "Organizations",
+        "Import a 3CX version 20 backup made without a password (the body) into the tenant: a dry run, or with apply=true the import; the report item by item",
+        "admin",
+        :platform,
+        params: [
+          query("apply", "true to import; otherwise nothing is written", %{type: "boolean"})
+        ],
+        body: {:binary, ["application/zip"]},
+        response: %{
+          "x-name": "ThreeCXImport",
+          type: "object",
+          properties: %{items: %{type: "array", items: @item}}
+        }
+      )
+
   def create(conn, params), do: receive_file(conn, params, :freepbx)
   def fusionpbx(conn, params), do: receive_file(conn, params, :fusionpbx)
+  def threecx(conn, params), do: receive_file(conn, params, :threecx)
 
   # sobelow_skip ["Traversal.FileModule"]
   # The body goes to a fresh name in the temporary folder, deleted after.
   defp receive_file(conn, %{"id" => id} = params, source) do
     tenant = Core.get_tenant!(id)
     scope = %Core.Scope{kind: :tenant, tenant_id: tenant.id}
-    path = Path.join(System.tmp_dir!(), "import-#{Ecto.UUID.generate()}.tar.gz")
+    path = Path.join(System.tmp_dir!(), "import-#{Ecto.UUID.generate()}")
 
     try do
       with {:ok, conn} <- body_to(conn, path, Core.max_upload(:backup)),
@@ -111,8 +130,14 @@ defmodule QPBX.Web.Api.FreePBXImportController do
   defp run(:fusionpbx, false, scope, path, _actor),
     do: QPBX.Migration.fusionpbx_dry_run(scope, path)
 
+  defp run(:threecx, true, scope, path, actor),
+    do: QPBX.Migration.threecx_import(scope, path, actor)
+
+  defp run(:threecx, false, scope, path, _actor), do: QPBX.Migration.threecx_dry_run(scope, path)
+
   defp what(:freepbx), do: "FreePBX backup"
   defp what(:fusionpbx), do: "FusionPBX export"
+  defp what(:threecx), do: "3CX backup"
 
   # sobelow_skip ["Traversal.FileModule"]
   # The path is the fresh temporary name create/2 chose.

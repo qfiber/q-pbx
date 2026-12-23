@@ -322,7 +322,7 @@ msgstr "خدمات مميزة"
 
 #: lib/qpbx/web/live/live_calls_parts.ex:55
 #: lib/qpbx/web/live/platform/plans_live.ex:344
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:103
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:104
 #: lib/qpbx/web/live/tenant/announcements_live.ex:137
 #: lib/qpbx/web/live/tenant/announcements_live.ex:177
 #: lib/qpbx/web/live/tenant/announcements_live.ex:182
@@ -1059,7 +1059,7 @@ msgid "Enabled"
 msgstr "مفعّل"
 
 #: lib/qpbx/web/components/destination_fields.ex:109
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:104
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:105
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:187
 #: lib/qpbx/web/live/tenant/call_reports_live.ex:89
 #: lib/qpbx/web/live/tenant/call_reports_live.ex:208
@@ -1269,7 +1269,7 @@ msgstr "ملاحظة"
 #: lib/qpbx/web/live/platform/dids_live.ex:105
 #: lib/qpbx/web/live/platform/dids_live.ex:141
 #: lib/qpbx/web/live/platform/numbering_live.ex:322
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:109
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:110
 #: lib/qpbx/web/live/reseller/numbers_live.ex:52
 #: lib/qpbx/web/live/tenant/call_reports_live.ex:157
 #: lib/qpbx/web/live/tenant/crm_live.ex:169
@@ -1611,7 +1611,7 @@ msgstr "النقل"
 #: lib/qpbx/web/live/platform/dids_live.ex:111
 #: lib/qpbx/web/live/platform/numbering_live.ex:325
 #: lib/qpbx/web/live/platform/numbering_live.ex:362
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:118
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:119
 #, elixir-autogen, elixir-format
 msgid "Trunk"
 msgstr "الخط"
@@ -5118,7 +5118,7 @@ msgid "Ring for (seconds; each member, unless all at once)"
 msgstr "مدة الرنين (بالثواني؛ لكل عضو، إلا إذا كان الكل معًا)"
 
 #: lib/qpbx/web/components/destination_fields.ex:114
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:105
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:106
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:184
 #: lib/qpbx/web/live/tenant/call_reports_live.ex:182
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:137
@@ -5269,7 +5269,7 @@ msgstr "اتباع الجدول"
 msgid "Fri"
 msgstr "الجمعة"
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:110
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:111
 #: lib/qpbx/web/live/tenant/holidays_live.ex:84
 #, elixir-autogen, elixir-format
 msgid "Holiday"
@@ -5365,7 +5365,7 @@ msgid "Thu"
 msgstr "الخميس"
 
 #: lib/qpbx/web/components/destination_fields.ex:119
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:108
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:109
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:179
 #: lib/qpbx/web/live/tenant/time_conditions_live.ex:162
 #: lib/qpbx/web/live/tenant/time_conditions_live.ex:224
@@ -5477,7 +5477,7 @@ msgid "Goes to"
 msgstr "يذهب إلى"
 
 #: lib/qpbx/web/components/destination_fields.ex:124
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:106
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:107
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:180
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:182
 #: lib/qpbx/web/live/tenant/ivrs_live.ex:227
@@ -6347,7 +6347,7 @@ msgstr "المفتاح %{key}"
 msgid "Nowhere yet: drop or click to choose"
 msgstr "لا وجهة بعد: أفلت عنصرًا أو انقر للاختيار"
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:123
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:124
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:134
 #, elixir-autogen, elixir-format
 msgid "Other"
@@ -6847,7 +6847,7 @@ msgid "Other side"
 msgstr "الطرف الآخر"
 
 #: lib/qpbx/web/call_trace_parts.ex:98
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:122
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:123
 #, elixir-autogen, elixir-format
 msgid "Phone"
 msgstr "الهاتف"
@@ -7743,7 +7743,7 @@ msgstr "لا يوجد رمز محفوظ لهذه البوابة"
 msgid "push is off on this server"
 msgstr "الإشعارات متوقفة على هذا الخادم"
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:142
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:153
 #, elixir-autogen, elixir-format
 msgid "A file in the backup is too large to import."
 msgstr "أحد الملفات في النسخة الاحتياطية كبير جدًا للاستيراد."
@@ -7753,54 +7753,54 @@ msgstr "أحد الملفات في النسخة الاحتياطية كبير ج
 msgid "Already here"
 msgstr "موجود مسبقًا"
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:125
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:126
 #, elixir-autogen, elixir-format
 msgid "Choose the backup file first."
 msgstr "اختر ملف النسخة الاحتياطية أولًا."
 
 #: lib/qpbx/web/live/csv_import_live.ex:200
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:206
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:217
 #: lib/qpbx/web/live/tenant/contacts_live.ex:129
 #, elixir-autogen, elixir-format
 msgid "Import"
 msgstr "استيراد"
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:204
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:215
 #, elixir-autogen, elixir-format
 msgid "Import into %{tenant} now?"
 msgstr "الاستيراد إلى %{tenant} الآن؟"
 
 #: lib/qpbx/web/live/csv_import_live.ex:77
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:93
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:94
 #, elixir-autogen, elixir-format
 msgid "Imported. Check the notes below."
 msgstr "تم الاستيراد. راجع الملاحظات أدناه."
 
 #: lib/qpbx/web/live/csv_import_live.ex:197
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:203
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:214
 #, elixir-autogen, elixir-format
 msgid "Importing..."
 msgstr "جارٍ الاستيراد..."
 
 #: lib/qpbx/web/live/csv_import_live.ex:181
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:187
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:198
 #, elixir-autogen, elixir-format
 msgid "Reading..."
 msgstr "جارٍ القراءة..."
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:143
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:154
 #, elixir-autogen, elixir-format
 msgid "The backup could not be read."
 msgstr "تعذرت قراءة النسخة الاحتياطية."
 
 #: lib/qpbx/web/live/csv_import_live.ex:190
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:196
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:207
 #, elixir-autogen, elixir-format
 msgid "What the import would do"
 msgstr "ما سيفعله الاستيراد"
 
 #: lib/qpbx/web/live/csv_import_live.ex:190
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:196
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:207
 #, elixir-autogen, elixir-format
 msgid "What was imported"
 msgstr "ما تم استيراده"
@@ -7877,7 +7877,7 @@ msgid "A row per number and where its calls go. Nothing is written until you pre
 msgstr "صفّ لكل رقم والوجهة التي تذهب إليها مكالماته. لا يُحفظ شيء حتى تضغط «استيراد»."
 
 #: lib/qpbx/web/live/csv_import_live.ex:182
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:188
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:199
 #, elixir-autogen, elixir-format
 msgid "Check the file"
 msgstr "افحص الملف"
@@ -8909,7 +8909,7 @@ msgid "All conference rooms"
 msgstr "كل غرف المؤتمرات"
 
 #: lib/qpbx/web/components/destination_fields.ex:149
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:112
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:113
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:186
 #: lib/qpbx/web/live/tenant/conferences_live.ex:129
 #: lib/qpbx/web/live/tenant/conferences_live.ex:181
@@ -9181,7 +9181,7 @@ msgid "Offers calls to"
 msgstr "يعرض المكالمات على"
 
 #: lib/qpbx/web/components/destination_fields.ex:144
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:111
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:112
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:185
 #: lib/qpbx/web/live/tenant/queue_reports_live.ex:75
 #: lib/qpbx/web/live/tenant/queue_reports_live.ex:126
@@ -9581,7 +9581,7 @@ msgstr "الرقم الذي تطلبه الهواتف"
 msgid "Only their desk phones speak. A phone on a call or on do not disturb is left out."
 msgstr "يُسمع الصوت من هواتفها المكتبية فقط. يُستثنى الهاتف المشغول بمكالمة أو في وضع عدم الإزعاج."
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:113
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:114
 #: lib/qpbx/web/live/tenant/paging_groups_live.ex:125
 #: lib/qpbx/web/live/tenant/paging_groups_live.ex:168
 #, elixir-autogen, elixir-format
@@ -9973,7 +9973,7 @@ msgid "An announcement, then somewhere else"
 msgstr "إعلان، ثم وجهة أخرى"
 
 #: lib/qpbx/web/components/destination_fields.ex:129
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:107
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:108
 #: lib/qpbx/web/live/tenant/announcements_live.ex:134
 #: lib/qpbx/web/live/tenant/announcements_live.ex:170
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:181
@@ -10071,7 +10071,7 @@ msgstr "رقم قصير يطلبه أي خط داخلي للاتصال بالر�
 msgid "Callers from these numbers are shown by name; desk phones list them too."
 msgstr "يظهر المتصلون من هذه الأرقام بأسمائهم، وتعرضها الهواتف المكتبية أيضًا."
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:116
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:117
 #: lib/qpbx/web/live/tenant/contacts_live.ex:184
 #: lib/qpbx/web/live/tenant/crm_live.ex:173
 #, elixir-autogen, elixir-format
@@ -11883,7 +11883,7 @@ msgid "Before the next agent is tried (seconds)"
 msgstr "قبل تجربة الموظف التالي (ثوانٍ)"
 
 #: lib/qpbx/web/components/layouts/nav.ex:270
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:121
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:122
 #: lib/qpbx/web/live/tenant/call_settings_live.ex:15
 #: lib/qpbx/web/live/tenant/call_settings_live.ex:99
 #, elixir-autogen, elixir-format
@@ -12506,32 +12506,32 @@ msgstr "تلزم إعادة التشغيل منذ %{time}."
 msgid "Last check: %{time}"
 msgstr "آخر فحص: %{time}"
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:115
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:116
 #, elixir-autogen, elixir-format
 msgid "Blocked number"
 msgstr "رقم محظور"
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:114
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:115
 #, elixir-autogen, elixir-format
 msgid "Incoming call rule"
 msgstr "قاعدة المكالمات الواردة"
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:119
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:120
 #, elixir-autogen, elixir-format
 msgid "Outbound route"
 msgstr "مسار صادر"
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:117
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:118
 #, elixir-autogen, elixir-format
 msgid "Parking"
 msgstr "إيقاف المكالمات"
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:120
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:121
 #, elixir-autogen, elixir-format
 msgid "Dial rule"
 msgstr "قاعدة اتصال"
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:138
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:149
 #, elixir-autogen, elixir-format
 msgid "A backup from FreePBX 13 or 14 cannot be imported: restore it on FreePBX 15 or later, take a backup there and import that."
 msgstr "لا يمكن استيراد نسخة احتياطية من FreePBX 13 أو 14: استعدها على FreePBX 15 أو أحدث، وخذ نسخة احتياطية هناك واستورد تلك."
@@ -12581,37 +12581,20 @@ msgstr "تفوز القاعدة الأكثر تحديدًا: قواعد التح
 msgid "The platform has not set any for your country yet."
 msgstr "لم تحدد المنصة أيًّا منها لبلدك بعد."
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:178
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:189
 #, elixir-autogen, elixir-format
 msgid "FusionPBX: on its server, as root:"
 msgstr "FusionPBX: على خادمه، بصلاحيات root:"
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:20
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:150
-#: lib/qpbx/web/live/platform/tenant_live.ex:154
-#, elixir-autogen, elixir-format
-msgid "Import from FreePBX or FusionPBX"
-msgstr "استيراد من FreePBX أو FusionPBX"
-
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:152
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:163
 #, elixir-autogen, elixir-format
 msgid "Into %{tenant}: extensions with their phones' passwords, voicemail boxes and greetings, ring groups, IVR menus with their recordings, time conditions, queues, conference rooms, paging, and where the organization's numbers go. Nothing is written until you press Import; what already exists is left as it is; whatever is not carried over is listed with the reason."
 msgstr "إلى %{tenant}: التحويلات مع كلمات مرور هواتفها، وصناديق البريد الصوتي وتحياتها، ومجموعات الرنين، وقوائم IVR مع تسجيلاتها، والشروط الزمنية، وقوائم الانتظار، وغرف المؤتمرات، والنداء، ووجهات أرقام المؤسسة. لا يُكتب شيء حتى تضغط استيراد؛ وما هو موجود مسبقًا يبقى كما هو؛ وكل ما لا يُنقل يُذكر مع السبب."
 
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:129
-#, elixir-autogen, elixir-format
-msgid "That is neither a FreePBX backup (no Core module data in it) nor a FusionPBX export."
-msgstr "هذا ليس نسخة احتياطية من FreePBX (لا توجد فيه بيانات وحدة Core) ولا تصديرًا من FusionPBX."
-
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:134
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:145
 #, elixir-autogen, elixir-format
 msgid "That is not an export made by the FusionPBX export script."
 msgstr "هذا ليس تصديرًا أنشأه نص تصدير FusionPBX."
-
-#: lib/qpbx/web/live/platform/tenant_import_live.ex:172
-#, elixir-autogen, elixir-format
-msgid "The backup made by FreePBX's Backup module, or one FusionPBX domain exported by our script (a .tar.gz, up to %{mb} MB). Call records are not read."
-msgstr "النسخة الاحتياطية من وحدة Backup في FreePBX، أو نطاق واحد من FusionPBX صدّره نصّنا البرمجي (ملف ‎.tar.gz حتى %{mb} ميغابايت). لا تُقرأ سجلات المكالمات."
 
 #: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:94
 #, elixir-autogen, elixir-format
@@ -14000,3 +13983,30 @@ msgstr "يستهلك الدقائق المشمولة"
 #, elixir-autogen, elixir-format
 msgid "What each plan costs a month, before tax. A plan without prices is not billed."
 msgstr "تكلفة كل خطة في الشهر، قبل الضريبة. الخطة بلا أسعار لا تُحتسب لها رسوم."
+
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:21
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:161
+#: lib/qpbx/web/live/platform/tenant_live.ex:154
+#, elixir-autogen, elixir-format
+msgid "Import from FreePBX, FusionPBX or 3CX"
+msgstr "استيراد من FreePBX أو FusionPBX أو 3CX"
+
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:130
+#, elixir-autogen, elixir-format
+msgid "That is not a FreePBX backup (no Core module data in it), a FusionPBX export or a 3CX backup."
+msgstr "هذا ليس نسخة احتياطية من FreePBX (لا توجد فيه بيانات وحدة Core) ولا تصديرًا من FusionPBX ولا نسخة احتياطية من 3CX."
+
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:135
+#, elixir-autogen, elixir-format
+msgid "The 3CX backup has a password or is damaged: make one without a password."
+msgstr "النسخة الاحتياطية من 3CX محمية بكلمة مرور أو تالفة: أنشئ نسخة بلا كلمة مرور."
+
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:183
+#, elixir-autogen, elixir-format
+msgid "The backup made by FreePBX's Backup module, one FusionPBX domain exported by our script (both .tar.gz), or a 3CX 20 backup made without a password (.zip); up to %{mb} MB. Call records are not read."
+msgstr "النسخة الاحتياطية من وحدة Backup في FreePBX، أو نطاق واحد من FusionPBX صدّره نصّنا البرمجي (كلاهما ‎.tar.gz)، أو نسخة احتياطية من 3CX 20 بلا كلمة مرور (‎.zip)؛ حتى %{mb} ميغابايت. لا تُقرأ سجلات المكالمات."
+
+#: lib/qpbx/web/live/platform/tenant_import_live.ex:139
+#, elixir-autogen, elixir-format
+msgid "This 3CX backup is from version %{version}: only version 20 can be imported. Update 3CX, make a backup there and import that."
+msgstr "هذه النسخة الاحتياطية من 3CX بالإصدار %{version}: يمكن استيراد الإصدار 20 فقط. حدّث 3CX وأنشئ نسخة احتياطية هناك ثم استوردها."

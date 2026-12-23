@@ -1,6 +1,6 @@
 defmodule QPBX.Release.Import do
   @moduledoc """
-  The import commands of `QPBX.Release` (FreePBX backups, FusionPBX exports), run in the
+  The import commands of `QPBX.Release` (FreePBX and 3CX backups, FusionPBX exports), run in the
   running app through `bin/qpbx rpc`: a dry run, or the import with `apply`.
   """
 
@@ -21,6 +21,16 @@ defmodule QPBX.Release.Import do
     run = fn
       scope when apply -> QPBX.Migration.fusionpbx_import(scope, path, @actor, only)
       scope -> QPBX.Migration.fusionpbx_dry_run(scope, path, only)
+    end
+
+    import_into(slug, run, apply)
+  end
+
+  @doc false
+  def threecx_import(slug, path, apply \\ false, only \\ nil) do
+    run = fn
+      scope when apply -> QPBX.Migration.threecx_import(scope, path, @actor, only)
+      scope -> QPBX.Migration.threecx_dry_run(scope, path, only)
     end
 
     import_into(slug, run, apply)

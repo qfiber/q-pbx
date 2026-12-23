@@ -1,7 +1,7 @@
 # Migration (`QPBX.Migration`)
 
 **Purpose:** bringing a tenant over from another PBX (FreePBX 15 to 17, from a backup made by its
-Backup module; one FusionPBX domain, from the export our script writes), and bulk imports from CSV files people fill in (extensions, numbers, the phonebook). Only
+Backup module; one FusionPBX domain, from the export our script writes; 3CX 20, from its backup), and bulk imports from CSV files people fill in (extensions, numbers, the phonebook). Only
 through Core's and Telephony's public functions; no tables of its own.
 
 **Public API:**
@@ -18,14 +18,18 @@ through Core's and Telephony's public functions; no tables of its own.
   FusionPBX domain's export (`priv/migration/fusionpbx-export.sh`); `{:error, :not_an_export}` for
   any other archive; `only` as FreePBX's. `QPBX.Release.fusionpbx_import(slug, path, apply, only)`
   on a server.
-- `backup_dry_run(scope, path)`, `backup_import(scope, path, actor)`: either kind, told apart by
-  the export's `qpbx-export.json` (the platform's import page).
+- `threecx_dry_run(scope, path)`, `threecx_import(scope, path, actor)`: the same for a 3CX 20
+  backup (`.zip`, made without a password); `only` as FreePBX's.
+  `QPBX.Release.threecx_import(slug, path, apply, only)` on a server.
+- `backup_dry_run(scope, path)`, `backup_import(scope, path, actor)`: any kind; a zip is 3CX's, an
+  archive with `qpbx-export.json` FusionPBX's (the platform's import page).
 - They return `{:ok, %{items: [%{kind, name, status, notes, id}]}}` (kinds `prompt`,
   `extension`, `ring_group`, `ivr`, `announcement`, `holiday`, `time_condition`, `queue`,
   `conference`, `paging`, `did`, `inbound_rule`, `blocked`, `contact`, `parking`, `trunk`,
   `route`, `dial_rule`, `device` (a phone), `other` (what a module the import does not carry
   holds); status `new`, `exists`, `partial`,
-  `skipped`; notes in plain English) or `{:error, reason}` (`:not_a_backup`, `:legacy_backup`, `{:too_large,
+  `skipped`; notes in plain English) or `{:error, reason}` (`:not_a_backup`, `:legacy_backup`,
+  `:encrypted` and `{:threecx_version, version}` (3CX), `{:too_large,
   name}`, `{:unreadable, text}`, an archive error).
 
 - `csv_template(kind, scope)` / `csv_columns(kind, scope)`: a file to fill in (header and
@@ -191,15 +195,27 @@ through Core's and Telephony's public functions; no tables of its own.
   device per phone (the first with the extension's number as login, the next `<n>-phone2`, ...,
   noted), each with the FusionPBX password and keys.
 
+**How (`QPBX.Migration.ThreeCX`):**
+- `Backup.read/1`: `<digits>Db.xml`, `httpprompts/*.wav` and `vmailprompts/<extension>/` of the
+  zip, into memory; nothing else (the licence, keys and call history stay unread). `Xml`: the
+  settings as plain maps (`xmerl`'s SAX parser; entities refused, no atoms from the file).
+- `Parse.parse/2` (with the company's number format): the import model; 3CX's own recordings and
+  menus (777, QCB) and the web meeting line are skipped.
+- `ParseRouting`: a group's holiday, break and closed routes become time conditions in front of it
+  (holidays, breaks, hours, only those that apply; the same for a number whose rule differs out
+  of hours), with exact `rules`; holidays as dates (`holidays` in the model); an outbound rule by
+  length as numbers at home and, from nine digits after the international prefix, abroad.
+- Phones: 3CX logs them in with a random name that is not carried (`docs/MIGRATION.md`).
+
 **Callers:** the platform page `/platform/tenants/:id/import`, `POST
-/v1/tenants/:id/freepbx-import` (platform keys), and `QPBX.Release.freepbx_import/3` (through
+/v1/tenants/:id/freepbx-import`, `fusionpbx-import` and `threecx-import` (platform keys), and `QPBX.Release.freepbx_import/3` (through
 `bin/qpbx rpc` on the server). CSV: `QPBX.Web.CSVImportLive` (`/app/extensions/import`,
 `/app/numbers/import`, `/app/contacts/import`, `/platform/numbers/import`), `POST
 /v1/extensions/import`, `POST /v1/numbers/import`, `POST /v1/contacts/import` and their `GET
 .../import-template`.
 
 **Tests on real backups:** `test/fixtures/migration/` holds the lab test servers' FreePBX 17 and
-16 backups and FusionPBX's two domain exports, trimmed to what the importers read
+16 backups, FusionPBX's two domain exports and a 3CX 20 backup, trimmed to what the importers read
 (`lab/tools/migration_fixtures.py`); `fixtures_test.exs` imports each. A change to what an
 importer reads (a new module or table) means trimming them again: `lab/tools/migration_lab.py`.
 

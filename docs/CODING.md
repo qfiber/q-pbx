@@ -185,7 +185,7 @@ here in the same change.
 | Address public (outbound requests) | `Integrations.Address` |
 | Fax variables (T.38, ECM, station id) | `Telephony.FaxVars` |
 | A program reading files or mail from outside, in its own limited process | `Fax.Limited.run/3` (none of the app's environment, its secrets, reaches it) |
-| A `.tar.gz` from another PBX read without unpacking (sizes checked, chosen files into memory) | `Migration.Archive.entries/2`, `read/2` |
+| A `.tar.gz` or `.zip` from another PBX read without unpacking (sizes checked, chosen files into memory) | `Migration.Archive.entries/2`, `read/2` |
 | In call control: a tenant's extension (by id, number or device login), its logins, a DID | `Telephony.Cache.extension/3`, `logins/1`, `did/3`; never read the snapshot's `extensions` or the DID index directly |
 | Kamailio | `Edge.rpc/2`, `Edge.reload/1` |
 | An Oban queue whose jobs drive a media server (on the leader only) | `{Telephony.LeaderQueue, {queue, limit}}` in `Telephony.control_children/0` |
@@ -205,7 +205,7 @@ here in the same change.
 `api_token_fixture`, `proof` (what My account's credential changes ask), `totp_enabled`, `totp_code`, `live_call_fixture` and `end_live_call` for a
 call in progress), `QPBX.HttpsReceiver.start/1` (an HTTPS server on 127.0.0.1 that the outbound client trusts, for a fake webhook receiver or CRM), fakes for the firewall helper, push,
 fax conversion and certificates; `QPBX.FakeAuthenticator`, a passkey in software (answers
-Core's WebAuthn options as a browser would). Real FreePBX backups and FusionPBX exports of the
+Core's WebAuthn options as a browser would). Real FreePBX and 3CX backups and FusionPBX exports of the
 lab test servers, trimmed: `test/fixtures/migration/` (rebuilt by `lab/tools/migration_lab.py`).
 
 **Lab and CI scripts**: Python `lab/lib/qpbx_lab.py` (`LAB`, `RUN`, `check` and `results`,

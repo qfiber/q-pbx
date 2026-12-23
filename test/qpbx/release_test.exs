@@ -135,6 +135,7 @@ defmodule QPBX.ReleaseTest do
       ExUnit.CaptureIO.capture_io(:stderr, fn ->
         assert {:error, :no_tenant} = QPBX.Release.freepbx_import("no-such", "/nowhere.tar.gz")
         assert {:error, :no_tenant} = QPBX.Release.fusionpbx_import("no-such", "/nowhere.tar.gz")
+        assert {:error, :no_tenant} = QPBX.Release.threecx_import("no-such", "/nowhere.zip")
       end)
 
     assert out =~ "no tenant no-such"

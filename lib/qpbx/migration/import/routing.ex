@@ -11,7 +11,9 @@ defmodule QPBX.Migration.Import.Routing do
   went outside the dates, closed where it went on them. A day/night switch becomes a time
   condition always open, closed by its feature code (night); the report gives the code it had
   (`code_was`, FreePBX's `*28<id>` when the model has none). A time condition's own `notes`
-  (what its source could not express) are added to its report line.
+  (what its source could not express) are added to its report line. A source with exact values
+  gives `rules` instead of `times` (or `holidays: true`), and the model's `holidays` as
+  `{name, {first, last day}}` (3CX).
   """
   import QPBX.Migration.Import,
     only: [
@@ -222,6 +224,7 @@ defmodule QPBX.Migration.Import.Routing do
       cond do
         tc[:switch] -> {@always, [switch_note(tc, code)], false}
         tc[:holidays] -> {@always, ["open except on the company's holidays"], true}
+        tc[:rules] -> {tc.rules, [], false}
         true -> rules(tc.times) |> then(fn {r, n} -> {r, n, false} end)
       end
 
@@ -262,6 +265,11 @@ defmodule QPBX.Migration.Import.Routing do
   defp holidays(st) do
     existing = MapSet.new(Core.list_holidays(st.scope), &{&1.starts_on, &1.ends_on})
     today = Date.utc_today()
+
+    st =
+      Enum.reduce(Map.get(st.model, :holidays, []), st, fn {name, span}, st ->
+        holiday(st, name, span, existing)
+      end)
 
     for tc <- st.model.time_conditions, tc[:holidays], t <- tc.times, reduce: st do
       st ->

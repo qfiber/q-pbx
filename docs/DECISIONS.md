@@ -2,6 +2,16 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-23: 3CX's office hours become time conditions in front of each group
+
+What: a 3CX ring group, queue or receptionist with its own holiday, break or closed destination
+gets up to three time conditions before it, and whatever pointed at it points at the first. Only
+version 20 backups without a password are read.
+Why: 3CX keeps hours on the destination (by department), Q-PBX in the path to it; this keeps every
+way in (numbers, menu keys, overflows) following the hours, with what Q-PBX already has.
+Rejected: hours on the numbers only (menu keys and overflows would ignore them); departments in
+Q-PBX (nothing else needs them); asking for the backup's password (its format is 3CX's own).
+
 ## 2026-12-23: Billing calculates; an accounting system invoices
 
 What: `docs/BILLING.md`. Statements for resellers and direct companies only: a plan's price a month by

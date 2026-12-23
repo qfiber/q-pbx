@@ -216,7 +216,7 @@ defmodule QPBX.Migration.Import.Extensions do
         else: []
 
     moved = renumbered(st, e.number, ", and so is its phone's SIP login")
-    {attrs, moved ++ n1 ++ n2 ++ fm ++ n3 ++ n4 ++ n5}
+    {attrs, moved ++ n1 ++ n2 ++ fm ++ n3 ++ n4 ++ n5 ++ Map.get(e, :notes, [])}
   end
 
   # An extension of the backup as it is, else an outside number in E.164.
@@ -347,7 +347,7 @@ defmodule QPBX.Migration.Import.Extensions do
   defp greetings(st, ext, e) do
     for {{box, kind}, wav} <- st.model.greetings, box == e.number do
       case Telephony.put_greeting(st.scope, ext.id, kind, wav, st.actor) do
-        {:ok, _} -> "greeting #{kind}"
+        :ok -> "greeting #{kind}"
         _ -> "greeting #{kind} not taken (not a usable WAV)"
       end
     end

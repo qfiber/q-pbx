@@ -27,7 +27,7 @@ defmodule QPBX.MixProject do
     [
       mod: {QPBX.Application, []},
       # ssh: the firewall helpers of a cell's other servers (QPBX.Firewall.Helper.Remote).
-      extra_applications: [:logger, :runtime_tools, :ssh]
+      extra_applications: [:logger, :runtime_tools, :ssh, :xmerl]
     ]
   end
 

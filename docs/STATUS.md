@@ -41,6 +41,13 @@ Kamailio gets its real config.
 
 ## Done
 
+- 3CX import (#91, 2026-12-23): a 3CX 20 backup (made without a password) on the import page,
+  `/v1/tenants/:id/threecx-import` and `QPBX.Release.threecx_import` (`Migration.ThreeCX`);
+  holiday, break and closed routes become time conditions in front of each group, queue and menu.
+  Tested on a real backup of a 3CX 20 lab system with a sample company (its trimmed copy is the
+  fixture); `lab/done-when/threecx-import.py` 11/11 with real calls. Desk phones must be
+  provisioned again: 3CX's login names are random. Not seen on a customer's backup yet. Also fixed: every
+  import's report said "not taken" for greetings it had taken.
 - Billing, B-2 (2026-12-23): the calculation (`Billing.Charges`: by the day, plan changes,
   suspensions, included minutes, rounding by currency) and a draft statement per customer on the 2nd
   of the month, made again on demand. Nothing shows them yet (B-3). Not on a server yet.
@@ -2218,7 +2225,7 @@ Kamailio gets its real config.
   MD5 by protocol, lab checks against the lab's own certificate, the backup tool's 0600 root-only
   secret files a false positive). README's features brought up to date (Hebrew prompts, the
   tested phones, key services, Reach, voice agents) and its after-1.0 list without what is done;
-  next: 3CX import is #91 (help wanted), not scheduled.
+  next: 3CX import, #91 (done 2026-12-23).
 - Install guide checked against the installer (2026-12-18): it no longer claimed a rerun prints a
   new setup link; a Common problems section (installer stops, certificates, phones, audio, email,
   the welcome page); `QPBX.Release.reset_two_factor/1` (the only admin who lost the authenticator

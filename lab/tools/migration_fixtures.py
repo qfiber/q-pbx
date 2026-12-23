@@ -9,7 +9,11 @@ and user manager passwords are blanked. A FusionPBX export (already only the tab
 our export script takes) gets its audio silenced the same way. Addresses of the lab network are
 replaced by documentation ones (`*.lab.test` names by `*.example.test`). Every value in them was made up by the sample scripts.
 
-usage: migration_fixtures.py <source.tar.gz> <fixture.tar.gz>
+A 3CX backup (.zip) holds the licence, the certificate's key, sign-in keys and the installer's
+name and email, so it is written anew: only the settings the import reads (THREECX), with
+made-up passwords and PINs, the first user renamed, and the recordings and greetings silenced.
+
+usage: migration_fixtures.py <source.tar.gz|source.zip> <fixture of the same kind>
 """
 import io
 import json
@@ -17,6 +21,8 @@ import re
 import struct
 import sys
 import tarfile
+import xml.etree.ElementTree as ET
+import zipfile
 
 MODULES = """Core Ringgroups Ivr Announcement Recordings Timeconditions Voicemail Findmefollow
     Callwaiting Callforward Donotdisturb Queues Conferences Paging Daynight Miscdests Blacklist
@@ -75,7 +81,71 @@ def files_of(src):
                 yield name, data
 
 
+# Every element and setting the 3CX import reads; anything else is dropped.
+THREECX = set("""PhoneSystem header version Parameters Parameter Tenants Tenant Properties TenantProperty
+    DNProperty Name Value Description PhoneBookEntries PhoneBookEntry FirstName LastName CompanyName
+    PhoneNumber AddressNumberOrData3 Groups Group Members Member Number Hours BreakTime PeriodsOfDay
+    PeriodOfDay OfficeHolidays OfficeHoliday Day DayEnd Month MonthEnd Year YearEnd IsRecurrent
+    OutboundRules OutboundRule OutboundRoutes OutboundRoute StripDigits Gateway Prepend DNGroups DNRanges
+    NumberLengthRanges Prefix DN Extension RingGroup Queue IVR ExternalLine EmailAddress Enabled
+    AuthPassword CurrentProfile FwdProfiles FwdProfile AvailableRoute NoAnswer Busy AllCalls To Internal
+    External NoAnswerTimeout RingMyMobile OutboundCallerID PhoneDevices PhoneDevice MAC
+    ProvisioningFilename2 VMEmailOptions VMEnabled VMPIN Destination RingStrategy RingTime
+    PollingStrategy RingTimeout MasterTimeout OnHoldFile AnnounceQueuePosition AnnouncementInterval
+    EnableIntro Forwards IVRForward ForwardType ForwardDN PromptFilename Timeout TimeoutForwardType
+    TimeoutForwardDN DIDNumbers ExternalNumber RoutingRules ExternalLineRule Conditions Condition Data
+    ForwardDestinations OfficeHoursDestination OutOfOfficeHoursDestination HolidaysDestination
+    AlterDestinationDuringOutOfOfficeHours AlterDestinationDuringHolidays HolidaysRoute
+    HolidaysRoutePromptEnabled BreakTimeRoute BreakTimeRoutePromptEnabled OutOfOfficeHoursRoute
+    OutOfOfficeHoursRoutePromptEnabled""".split())
+SETTINGS = set("""MUSICONHOLDFILE MOBILENUMBER SHARED_BLFS IVRTYPE TRANSFER_ENABLE REDIRECT_UNKNOWN_TO
+    WRAPUP_TIME CALLBACK_ENABLE_TIME WEBRTC_ACTIVE_BRIDGE DEPARTMENT_MOH_SOURCE""".split())
+
+
+def threecx_xml(data):
+    root = ET.fromstring(data)
+
+    def trim(node):
+        for child in list(node):
+            name = child.findtext("Name") or ""
+            setting = child.tag in ("Parameter", "DNProperty", "TenantProperty")
+            if child.tag not in THREECX or (
+                setting and name not in SETTINGS and not name.startswith("BLACKLIST_")
+            ):
+                node.remove(child)
+            else:
+                trim(child)
+
+    trim(root)
+    for e in root.iter():
+        n = e.findtext("Number")
+        if e.find("AuthPassword") is not None:
+            e.find("AuthPassword").text = f"Fixture-{n}"
+        if e.find("VMPIN") is not None:
+            e.find("VMPIN").text = f"58{n}7"
+    users = [e for e in root.iter("Extension") if e.find("AuthPassword") is not None]
+    owner = min(users, key=lambda e: e.findtext("Number"))
+    owner.find("FirstName").text, owner.find("LastName").text = "Clinic", "Owner"
+    owner.find("EmailAddress").text = "owner@clinic.example"
+    ET.indent(root, "")
+    return ET.tostring(root, encoding="utf-8", xml_declaration=True)
+
+
+def threecx(src, dst):
+    keep = re.compile(r"\A(\d+Db\.xml|httpprompts/[^/]+\.wav|vmailprompts/\d+/[^/]+\.(wav|xml))\Z")
+    with zipfile.ZipFile(src) as old, zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as new:
+        names = sorted({n for n in old.namelist() if keep.match(n)})
+        for name in names:
+            data = silence() if name.endswith(".wav") else old.read(name)
+            if name.endswith("Db.xml"):
+                name, data = "1Db.xml", threecx_xml(data)
+            new.writestr(zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0)), data, zipfile.ZIP_DEFLATED)
+    print(f"{dst}: {len(names)} files")
+
+
 def main(src, dst):
+    if zipfile.is_zipfile(src):
+        return threecx(src, dst)
     count = 0
     with tarfile.open(dst, "w:gz") as out:
         for name, data in files_of(src):

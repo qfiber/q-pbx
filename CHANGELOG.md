@@ -9,6 +9,9 @@ wait under Unreleased until the next release takes them.
 
 ### Added
 
+- Import from 3CX version 20: its backup (made without a password) uploaded on an organization's
+  import page, checked, then imported, as FreePBX's and FusionPBX's; also `/v1/tenants/{id}/threecx-import`
+  and `QPBX.Release.threecx_import`. See `docs/MIGRATION.md`.
 - Billing, first part: a currency, prices for each plan (a month, extensions and minutes over what is
   included) and discounts, under Customers > Billing and `/v1/billing`. From the upgrade on, each
   organization's day is recorded for the monthly statements, which come in a later release.
@@ -18,6 +21,7 @@ wait under Unreleased until the next release takes them.
 - Call diagnosis and registration history name the reseller's or organization's product, not Q-PBX,
   in the portal, the API and the text download. So do the entry in an authenticator app, a passkey's
   name and test notifications (an authenticator entry already made keeps its old name).
+- An import's report said a voicemail greeting was "not taken" when it was.
 
 ## [v0.2.0-beta.4] - 2026-12-22
 

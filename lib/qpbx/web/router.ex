@@ -127,6 +127,7 @@ defmodule QPBX.Web.Router do
     post "/tenants/:id/resume", TenantController, :resume
     post "/tenants/:id/freepbx-import", FreePBXImportController, :create
     post "/tenants/:id/fusionpbx-import", FreePBXImportController, :fusionpbx
+    post "/tenants/:id/threecx-import", FreePBXImportController, :threecx
     get "/tenants/:tenant_id/number-format", NumberingController, :tenant_format
     put "/tenants/:tenant_id/number-format", NumberingController, :put_tenant_format
     delete "/tenants/:tenant_id/number-format", NumberingController, :reset_tenant_format

@@ -152,7 +152,7 @@ defmodule QPBX.Web.Platform.TenantLive do
             id="import-link"
           >
             <.icon name="hero-arrow-down-tray" class="size-4" /> {gettext(
-              "Import from FreePBX or FusionPBX"
+              "Import from FreePBX, FusionPBX or 3CX"
             )}
           </.link>
           <.link navigate={~p"/platform/tenants"} class="btn btn-ghost btn-sm">

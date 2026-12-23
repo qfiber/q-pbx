@@ -1,8 +1,9 @@
 defmodule QPBX.Web.Platform.TenantImportLive do
   @moduledoc """
-  Platform admin: importing a FreePBX backup or a FusionPBX domain's export into a tenant
-  (`/platform/tenants/:id/import`, `QPBX.Migration.backup_dry_run/2` tells them apart). The file
-  (`.tar.gz` from FreePBX's Backup module or our FusionPBX export script, up to 200 MB by default) is
+  Platform admin: importing a FreePBX or 3CX backup or a FusionPBX domain's export into a
+  tenant (`/platform/tenants/:id/import`, `QPBX.Migration.backup_dry_run/2` tells them apart). The
+  file (`.tar.gz` from FreePBX's Backup module or our FusionPBX export script, `.zip` from 3CX, up to
+  200 MB by default) is
   uploaded and checked at once: a dry run lists what carries over, item by item, with notes.
   "Import" then does it (the same steps); the report shows what was done, new SIP passwords and
   voicemail PINs included (shown once). The uploaded file is deleted when the page closes.
@@ -17,7 +18,7 @@ defmodule QPBX.Web.Platform.TenantImportLive do
     {:ok,
      socket
      |> assign(
-       page_title: gettext("Import from FreePBX or FusionPBX"),
+       page_title: gettext("Import from FreePBX, FusionPBX or 3CX"),
        tenant: tenant,
        path: nil,
        report: nil,
@@ -25,7 +26,7 @@ defmodule QPBX.Web.Platform.TenantImportLive do
        error: nil
      )
      |> allow_upload(:backup,
-       accept: ~w(.gz),
+       accept: ~w(.gz .zip),
        max_entries: 1,
        max_file_size: Core.max_upload(:backup)
      )}
@@ -62,7 +63,7 @@ defmodule QPBX.Web.Platform.TenantImportLive do
 
     paths =
       consume_uploaded_entries(socket, :backup, fn %{path: path}, _entry ->
-        copy = Path.join(System.tmp_dir!(), "freepbx-#{Ecto.UUID.generate()}.tar.gz")
+        copy = Path.join(System.tmp_dir!(), "import-#{Ecto.UUID.generate()}")
         File.cp!(path, copy)
         {:ok, copy}
       end)
@@ -127,7 +128,17 @@ defmodule QPBX.Web.Platform.TenantImportLive do
   defp error_text(:not_a_backup),
     do:
       gettext(
-        "That is neither a FreePBX backup (no Core module data in it) nor a FusionPBX export."
+        "That is not a FreePBX backup (no Core module data in it), a FusionPBX export or a 3CX backup."
+      )
+
+  defp error_text(:encrypted),
+    do: gettext("The 3CX backup has a password or is damaged: make one without a password.")
+
+  defp error_text({:threecx_version, v}),
+    do:
+      gettext(
+        "This 3CX backup is from version %{version}: only version 20 can be imported. Update 3CX, make a backup there and import that.",
+        version: v || "?"
       )
 
   defp error_text(:not_an_export),
@@ -147,7 +158,7 @@ defmodule QPBX.Web.Platform.TenantImportLive do
     ~H"""
     <Layouts.app flash={@flash} {@shell}>
       <.header>
-        {gettext("Import from FreePBX or FusionPBX")}
+        {gettext("Import from FreePBX, FusionPBX or 3CX")}
         <:subtitle>
           {gettext(
             "Into %{tenant}: extensions with their phones' passwords, voicemail boxes and greetings, ring groups, IVR menus with their recordings, time conditions, queues, conference rooms, paging, and where the organization's numbers go. Nothing is written until you press Import; what already exists is left as it is; whatever is not carried over is listed with the reason.",
@@ -170,7 +181,7 @@ defmodule QPBX.Web.Platform.TenantImportLive do
       >
         <p class="text-sm text-muted">
           {gettext(
-            "The backup made by FreePBX's Backup module, or one FusionPBX domain exported by our script (a .tar.gz, up to %{mb} MB). Call records are not read.",
+            "The backup made by FreePBX's Backup module, one FusionPBX domain exported by our script (both .tar.gz), or a 3CX 20 backup made without a password (.zip); up to %{mb} MB. Call records are not read.",
             mb: div(@uploads.backup.max_file_size, 1_000_000)
           )}
         </p>
