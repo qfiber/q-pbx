@@ -8,7 +8,8 @@ What: `docs/BILLING.md`. Statements for resellers and direct companies only: a p
 the day, extensions and minutes over what it includes, a percentage off. No payments, tax or
 invoices. A record per company and day, refreshed hourly, is what a month is counted from.
 Why: tax invoices have their own rules in each country; the plan, extensions and suspension of a past
-day were kept nowhere, and a deleted company's usage goes with it.
+day were kept nowhere, and a deleted company's usage goes with it. The included minutes go to the
+dearest ticked class first, which no customer disputes; the order of the calls is not kept per class.
 Rejected: invoices by Q-PBX (spec phase 11 as first written); charges per number; working the month
 out from the audit log.
 

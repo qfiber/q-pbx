@@ -5,10 +5,10 @@ defmodule QPBX.Billing do
   """
   use Boundary,
     deps: [QPBX.Core, QPBX.Repo, QPBX.Telephony],
-    exports: [Price, Discount]
+    exports: [Price, Discount, Statement, Statement.Section, Statement.Line]
 
   import Ecto.Query, only: [from: 2]
-  alias QPBX.Billing.{Discount, Price}
+  alias QPBX.Billing.{Discount, Price, Statements}
   alias QPBX.Core
   alias QPBX.Core.{Plan, Reseller, Tenant}
   alias QPBX.Repo
@@ -78,6 +78,11 @@ defmodule QPBX.Billing do
         {:ok, nil}
     end
   end
+
+  ## Statements (QPBX.Billing.Statements)
+
+  defdelegate list_statements(month \\ nil), to: Statements, as: :list
+  defdelegate draft_statements(month), to: Statements, as: :draft
 
   defp commit(write, actor, action, target, changes) do
     Repo.transaction(fn ->

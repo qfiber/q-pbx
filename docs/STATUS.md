@@ -41,6 +41,9 @@ Kamailio gets its real config.
 
 ## Done
 
+- Billing, B-2 (2026-12-23): the calculation (`Billing.Charges`: by the day, plan changes,
+  suspensions, included minutes, rounding by currency) and a draft statement per customer on the 2nd
+  of the month, made again on demand. Nothing shows them yet (B-3). Not on a server yet.
 - Billing, B-1 (2026-12-23, `docs/BILLING.md`): the currency, plan prices and discounts
   (Customers > Billing, `/v1/billing`), and the hourly record of each company's day that a month will
   be charged from. Not on a server yet.
@@ -2480,7 +2483,8 @@ Open work is tracked on GitHub: issues, milestones and the project board
   tier with white-label branding and custom domains, its design approved (`docs/RESELLERS.md`,
   tasks R-1 to R-8): R-1, R-1b, R-2a and the onboarding wizard done 2026-12-22; R-5 done 2026-12-22; R-2, R-3, R-4
   R-6, R-7 and R-8 done 2026-12-22: the reseller tier is complete. Then billing (`docs/BILLING.md`,
-  tasks B-1 to B-4): B-1 done 2026-12-23; next B-2, the calculation and the monthly drafts.
+  tasks B-1 to B-4): B-1 and B-2 done 2026-12-23; next B-3, the statements page,
+  approval, CSV, API and the reseller's view.
 
 - Cells for 100,000 devices (`docs/CLUSTER.md`): milestones "Cells 1" to "Cells 4", issues #1 to
   #11; Cells 1 to 3 done (2026-12-07); Cells 4 open (#8 to #11, #31).

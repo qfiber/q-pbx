@@ -79,6 +79,8 @@ config :qpbx, Oban,
        {"0 6 1 * *", QPBX.Telephony.UsageAlerts.Summary},
        {"23 * * * *", QPBX.Telephony.Trace.Prune},
        {"7 * * * *", QPBX.Billing.Recorder},
+       # After noon UTC: the 1st is over in every time zone on the 2nd.
+       {"30 12 * * *", QPBX.Billing.Drafter},
        {"41 2 * * *", QPBX.Fax.Prune},
        {"53 2 * * *", QPBX.Telephony.Recordings.Prune},
        {"*/10 * * * *", QPBX.Telephony.ReachSweep},
