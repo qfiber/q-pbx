@@ -117,7 +117,7 @@ defmodule QPBX.Telephony.TracesTest do
     other = Core.scope_for(user_fixture(tenant_fixture(), "tenant_admin"))
     assert nil == Telephony.call_trace(other, uuid)
 
-    assert Telephony.call_trace_text(tr) =~ "udp 198.51.100.7:5060 -> 203.0.113.5:5060"
+    assert Telephony.call_trace_text(tr, "Acme") =~ "udp 198.51.100.7:5060 -> 203.0.113.5:5060"
     pcap = Telephony.call_trace_pcap(tr)
     assert <<0xA1B2C3D4::32, 2::16, 4::16, _::binary>> = pcap
     assert byte_size(pcap) > 24 + 2 * (16 + 28)

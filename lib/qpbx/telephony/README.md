@@ -72,7 +72,7 @@ removes digest secrets, SDP SRTP keys (`inline:`) and `X-QPBX-*` headers (`Trace
 SIP side ended). `call_trace/2` (`Traces`): the legs, their messages, the ladder (lanes: the
 outside parties, Q-PBX, and FreeSWITCH for platform admins; the tenant view leaves out
 Q-PBX-to-FreeSWITCH messages and masks internal addresses; `QPBX_SERVICE_IPS` tells Q-PBX's own
-addresses) and `path`; `leg_audio/1`; `call_trace_text/1`, `call_trace_pcap/1`. `Trace.Prune` (Oban,
+addresses) and `path`; `leg_audio/1`; `call_trace_text/2` (with the reader's product name), `call_trace_pcap/1`. `Trace.Prune` (Oban,
 hourly) keeps the plan's `sip_trace_days` (7 when not set).
 
 **A call's path (#21, `Call.Trail`, table `call_paths`):** the steps a call took, in order, stored

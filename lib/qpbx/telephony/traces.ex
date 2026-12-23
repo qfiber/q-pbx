@@ -296,9 +296,12 @@ defmodule QPBX.Telephony.Traces do
 
   ## Exports
 
-  @doc "The trace as text, one message after another with its time, transport and addresses."
-  def to_text(%{rows: rows, call_id: id, view: view}) do
-    header = "Q-PBX SIP trace of call #{id}\n\n"
+  @doc """
+  The trace as text, one message after another with its time, transport and addresses, headed by
+  `product` (the reader's name for us, `QPBX.Core.brand/1`).
+  """
+  def to_text(%{rows: rows, call_id: id, view: view}, product) do
+    header = "#{product} SIP trace of call #{id}\n\n"
 
     body =
       Enum.map_join(rows, "\n", fn r ->

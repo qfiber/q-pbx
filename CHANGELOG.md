@@ -7,6 +7,11 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+### Fixed
+
+- Call diagnosis and registration history name the reseller's or organization's product, not Q-PBX,
+  in the portal, the API and the text download.
+
 ## [v0.2.0-beta.4] - 2026-12-22
 
 ### Fixed

@@ -4292,7 +4292,7 @@ msgid "API key %{name}"
 msgstr "مفتاح API %{name}"
 
 #: lib/qpbx/web/components/audit_table.ex:35
-#: lib/qpbx/web/diagnosis_text.ex:16
+#: lib/qpbx/web/diagnosis_text.ex:18
 #, elixir-autogen, elixir-format
 msgid "What happened"
 msgstr "ما حدث"
@@ -6732,12 +6732,12 @@ msgstr "في النهاية: أي شيء بعدها"
 msgid "one of those digits"
 msgstr "أحد هذه الأرقام"
 
-#: lib/qpbx/web/call_trace_parts.ex:130
+#: lib/qpbx/web/call_trace_parts.ex:131
 #, elixir-autogen, elixir-format
 msgid "%{pct}% lost"
 msgstr "فُقد %{pct}%"
 
-#: lib/qpbx/web/call_trace_parts.ex:161
+#: lib/qpbx/web/call_trace_parts.ex:162
 #, elixir-autogen, elixir-format
 msgid "1 packet"
 msgid_plural "%{count} packets"
@@ -6748,12 +6748,12 @@ msgstr[3] "%{count} حزم"
 msgstr[4] "%{count} حزمة"
 msgstr[5] "%{count} حزمة"
 
-#: lib/qpbx/web/call_trace_parts.ex:125
+#: lib/qpbx/web/call_trace_parts.ex:126
 #, elixir-autogen, elixir-format
 msgid "Audio received from the other side"
 msgstr "الصوت المستلم من الطرف الآخر"
 
-#: lib/qpbx/web/call_trace_parts.ex:142
+#: lib/qpbx/web/call_trace_parts.ex:143
 #, elixir-autogen, elixir-format
 msgid "Audio sent to the other side"
 msgstr "الصوت المرسل إلى الطرف الآخر"
@@ -6771,32 +6771,32 @@ msgstr "تشخيص المكالمة"
 msgid "Call id"
 msgstr "معرّف المكالمة"
 
-#: lib/qpbx/web/call_trace_parts.ex:158
+#: lib/qpbx/web/call_trace_parts.ex:159
 #, elixir-autogen, elixir-format
 msgid "Called leg"
 msgstr "طرف المتصَل به"
 
-#: lib/qpbx/web/call_trace_parts.ex:157
+#: lib/qpbx/web/call_trace_parts.ex:158
 #, elixir-autogen, elixir-format
 msgid "Caller's leg"
 msgstr "طرف المتصل"
 
-#: lib/qpbx/web/call_trace_parts.ex:102
+#: lib/qpbx/web/call_trace_parts.ex:103
 #, elixir-autogen, elixir-format
 msgid "Carrier"
 msgstr "المزوّد"
 
-#: lib/qpbx/web/call_trace_parts.ex:100
+#: lib/qpbx/web/call_trace_parts.ex:101
 #, elixir-autogen, elixir-format
 msgid "Carrier %{name}"
 msgstr "المزوّد %{name}"
 
-#: lib/qpbx/web/live/call_trace_live.ex:134
+#: lib/qpbx/web/live/call_trace_live.ex:137
 #, elixir-autogen, elixir-format
 msgid "Click a message to see it in full. Passwords and secrets are never kept."
 msgstr "انقر على رسالة لرؤيتها كاملة. لا تُحفظ كلمات المرور والأسرار أبدًا."
 
-#: lib/qpbx/web/call_trace_parts.ex:147
+#: lib/qpbx/web/call_trace_parts.ex:148
 #, elixir-autogen, elixir-format
 msgid "Codec %{codec}"
 msgstr "الترميز %{codec}"
@@ -6812,17 +6812,17 @@ msgstr "تشخيص"
 msgid "Every SIP message of the call and what its audio did, to find out why a call failed, dropped or had no sound."
 msgstr "كل رسائل SIP للمكالمة وما حدث لصوتها، لمعرفة سبب فشل المكالمة أو انقطاعها أو غياب الصوت."
 
-#: lib/qpbx/web/live/call_trace_live.ex:129
+#: lib/qpbx/web/live/call_trace_live.ex:132
 #, elixir-autogen, elixir-format
 msgid "No SIP messages were kept for this call: they are kept for a number of days set by the plan, from when tracing started."
 msgstr "لم تُحفظ رسائل SIP لهذه المكالمة: تُحفظ لعدد أيام تحدده الباقة، منذ بدء التتبع."
 
-#: lib/qpbx/web/call_trace_parts.ex:135
+#: lib/qpbx/web/call_trace_parts.ex:136
 #, elixir-autogen, elixir-format
 msgid "No audio arrived from this side."
 msgstr "لم يصل أي صوت من هذا الطرف."
 
-#: lib/qpbx/web/call_trace_parts.ex:119
+#: lib/qpbx/web/call_trace_parts.ex:120
 #, elixir-autogen, elixir-format
 msgid "No audio on this leg."
 msgstr "لا صوت في هذا الطرف."
@@ -6832,23 +6832,23 @@ msgstr "لا صوت في هذا الطرف."
 msgid "No record of this call yet. A call's record appears a few seconds after it ends."
 msgstr "لا يوجد سجل لهذه المكالمة بعد. يظهر سجل المكالمة بعد ثوانٍ من انتهائها."
 
-#: lib/qpbx/web/call_trace_parts.ex:103
+#: lib/qpbx/web/call_trace_parts.ex:104
 #, elixir-autogen, elixir-format
 msgid "Other side"
 msgstr "الطرف الآخر"
 
-#: lib/qpbx/web/call_trace_parts.ex:97
+#: lib/qpbx/web/call_trace_parts.ex:98
 #: lib/qpbx/web/live/platform/tenant_import_live.ex:122
 #, elixir-autogen, elixir-format
 msgid "Phone"
 msgstr "الهاتف"
 
-#: lib/qpbx/web/call_trace_parts.ex:95
+#: lib/qpbx/web/call_trace_parts.ex:96
 #, elixir-autogen, elixir-format
 msgid "Phone %{who}"
 msgstr "الهاتف %{who}"
 
-#: lib/qpbx/web/live/call_trace_live.ex:127
+#: lib/qpbx/web/live/call_trace_live.ex:130
 #, elixir-autogen, elixir-format
 msgid "SIP messages"
 msgstr "رسائل SIP"
@@ -6858,143 +6858,143 @@ msgstr "رسائل SIP"
 msgid "SIP traces kept (days; empty: 7)"
 msgstr "مدة حفظ تتبعات SIP (أيام؛ فارغ: 7)"
 
-#: lib/qpbx/web/call_trace_parts.ex:149
+#: lib/qpbx/web/call_trace_parts.ex:150
 #, elixir-autogen, elixir-format
 msgid "announced %{a}"
 msgstr "أُعلن عن %{a}"
 
-#: lib/qpbx/web/call_trace_parts.ex:150
+#: lib/qpbx/web/call_trace_parts.ex:151
 #, elixir-autogen, elixir-format
 msgid "audio came from %{b}"
 msgstr "جاء الصوت من %{b}"
 
-#: lib/qpbx/web/call_trace_parts.ex:131
+#: lib/qpbx/web/call_trace_parts.ex:132
 #, elixir-autogen, elixir-format
 msgid "jitter %{ms} ms"
 msgstr "تذبذب %{ms} مللي ثانية"
 
-#: lib/qpbx/web/diagnosis_text.ex:151
+#: lib/qpbx/web/diagnosis_text.ex:156
 #, elixir-autogen, elixir-format
-msgid "%{party} accepts none of Q-PBX's audio codecs (488): enable G.711 (PCMA or PCMU) on that side."
-msgstr "%{party} لا يقبل أيًا من ترميزات الصوت في Q-PBX ‏(488): فعّل G.711 ‏(PCMA أو PCMU) على ذلك الطرف."
+msgid "%{party} accepts none of %{product}'s audio codecs (488): enable G.711 (PCMA or PCMU) on that side."
+msgstr "%{party} لا يقبل أيًا من ترميزات الصوت في %{product} ‏(488): فعّل G.711 ‏(PCMA أو PCMU) على ذلك الطرف."
 
-#: lib/qpbx/web/diagnosis_text.ex:161
+#: lib/qpbx/web/diagnosis_text.ex:167
 #, elixir-autogen, elixir-format
-msgid "%{party} asked Q-PBX to log in (%{status}): the trunk's user name or password is wrong, or the carrier expects calls from a known IP address instead."
-msgstr "%{party} طلب من Q-PBX تسجيل الدخول (%{status}): اسم المستخدم أو كلمة المرور للخط خاطئة، أو أن المزوّد يتوقع المكالمات من عنوان IP معروف بدلًا من ذلك."
+msgid "%{party} asked %{product} to log in (%{status}): the trunk's user name or password is wrong, or the carrier expects calls from a known IP address instead."
+msgstr "%{party} طلب من %{product} تسجيل الدخول (%{status}): اسم المستخدم أو كلمة المرور للخط خاطئة، أو أن المزوّد يتوقع المكالمات من عنوان IP معروف بدلًا من ذلك."
 
-#: lib/qpbx/web/diagnosis_text.ex:169
+#: lib/qpbx/web/diagnosis_text.ex:176
 #, elixir-autogen, elixir-format
 msgid "%{party} could not take the call (%{reason}): a fault or overload on that side."
 msgstr "%{party} لم يستطع استقبال المكالمة (%{reason}): عطل أو ضغط زائد على ذلك الطرف."
 
-#: lib/qpbx/web/diagnosis_text.ex:157
+#: lib/qpbx/web/diagnosis_text.ex:163
 #, elixir-autogen, elixir-format
 msgid "%{party} declined the call (603)."
 msgstr "%{party} رفض المكالمة (603)."
 
-#: lib/qpbx/web/diagnosis_text.ex:135
+#: lib/qpbx/web/diagnosis_text.ex:140
 #, elixir-autogen, elixir-format
 msgid "%{party} did not reach the number in time (408)."
 msgstr "%{party} لم يصل إلى الرقم في الوقت المحدد (408)."
 
+#: lib/qpbx/web/diagnosis_text.ex:202
+#, elixir-autogen, elixir-format
+msgid "%{party} did not send its password when %{product} asked for it: check the account on the device."
+msgstr "%{party} لم يرسل كلمة المرور عندما طلبها %{product}: افحص الحساب على الجهاز."
+
+#: lib/qpbx/web/diagnosis_text.ex:97
+#, elixir-autogen, elixir-format
+msgid "%{party} is behind NAT: it announced %{announced}, its audio came from %{actual}. %{product} followed the audio; nothing to do."
+msgstr "%{party} خلف NAT: أعلن عن %{announced}، وجاء صوته من %{actual}. تبع %{product} الصوت؛ لا حاجة لأي إجراء."
+
 #: lib/qpbx/web/diagnosis_text.ex:194
 #, elixir-autogen, elixir-format
-msgid "%{party} did not send its password when Q-PBX asked for it: check the account on the device."
-msgstr "%{party} لم يرسل كلمة المرور عندما طلبها Q-PBX: افحص الحساب على الجهاز."
+msgid "%{party} never answered %{product} at all: it is offline, its address is wrong, or a firewall drops %{product}'s messages."
+msgstr "%{party} لم يرد على %{product} إطلاقًا: إما أنه غير متصل، أو أن عنوانه خاطئ، أو أن جدار حماية يُسقط رسائل %{product}."
 
-#: lib/qpbx/web/diagnosis_text.ex:94
-#, elixir-autogen, elixir-format
-msgid "%{party} is behind NAT: it announced %{announced}, its audio came from %{actual}. Q-PBX followed the audio; nothing to do."
-msgstr "%{party} خلف NAT: أعلن عن %{announced}، وجاء صوته من %{actual}. تبع Q-PBX الصوت؛ لا حاجة لأي إجراء."
-
-#: lib/qpbx/web/diagnosis_text.ex:187
-#, elixir-autogen, elixir-format
-msgid "%{party} never answered Q-PBX at all: it is offline, its address is wrong, or a firewall drops Q-PBX's messages."
-msgstr "%{party} لم يرد على Q-PBX إطلاقًا: إما أنه غير متصل، أو أن عنوانه خاطئ، أو أن جدار حماية يُسقط رسائل Q-PBX."
-
-#: lib/qpbx/web/diagnosis_text.ex:112
+#: lib/qpbx/web/diagnosis_text.ex:116
 #, elixir-autogen, elixir-format
 msgid "%{party} never confirmed the answer (no ACK), so the call ended about 32 seconds after it was answered. This is nearly always NAT or a router's SIP ALG changing the messages: turn SIP ALG off, or have the phone use TCP or TLS."
 msgstr "%{party} لم يؤكد الرد أبدًا (لا ACK)، لذلك انتهت المكالمة بعد نحو 32 ثانية من الرد. السبب في الغالب NAT أو ميزة SIP ALG في الراوتر التي تغيّر الرسائل: أوقف SIP ALG، أو اجعل الهاتف يستخدم TCP أو TLS."
 
-#: lib/qpbx/web/diagnosis_text.ex:126
+#: lib/qpbx/web/diagnosis_text.ex:131
 #, elixir-autogen, elixir-format
 msgid "%{party} refused the call (403 Forbidden). For a carrier: check the number sent as caller ID and the trunk's account."
 msgstr "%{party} رفض المكالمة (403 ممنوع). إذا كان مزوّدًا: افحص الرقم المرسل كهوية المتصل وحساب الخط."
 
-#: lib/qpbx/web/diagnosis_text.ex:175
+#: lib/qpbx/web/diagnosis_text.ex:182
 #, elixir-autogen, elixir-format
 msgid "%{party} refused the call: %{reason}."
 msgstr "%{party} رفض المكالمة: %{reason}."
 
-#: lib/qpbx/web/diagnosis_text.ex:139
+#: lib/qpbx/web/diagnosis_text.ex:144
 #, elixir-autogen, elixir-format
 msgid "%{party} says the number cannot be reached now (480): switched off or out of reach."
 msgstr "%{party} يقول إن الرقم غير متاح الآن (480): مغلق أو خارج التغطية."
 
-#: lib/qpbx/web/diagnosis_text.ex:132
+#: lib/qpbx/web/diagnosis_text.ex:137
 #, elixir-autogen, elixir-format
 msgid "%{party} says the number does not exist (404)."
 msgstr "%{party} يقول إن الرقم غير موجود (404)."
 
-#: lib/qpbx/web/diagnosis_text.ex:145
+#: lib/qpbx/web/diagnosis_text.ex:150
 #, elixir-autogen, elixir-format
 msgid "%{party} says the number is incomplete (484): digits are missing."
 msgstr "%{party} يقول إن الرقم غير مكتمل (484): تنقصه أرقام."
 
-#: lib/qpbx/web/diagnosis_text.ex:201
+#: lib/qpbx/web/diagnosis_text.ex:210
 #, elixir-autogen, elixir-format
 msgid "%{party} sent a wrong password: check the SIP password on the device (Extensions, New password)."
 msgstr "%{party} أرسل كلمة مرور خاطئة: افحص كلمة مرور SIP على الجهاز (التحويلات، كلمة مرور جديدة)."
 
-#: lib/qpbx/web/diagnosis_text.ex:147
+#: lib/qpbx/web/diagnosis_text.ex:152
 #, elixir-autogen, elixir-format
 msgid "%{party} was busy (486)."
 msgstr "%{party} كان مشغولًا (486)."
 
-#: lib/qpbx/web/diagnosis_text.ex:119
+#: lib/qpbx/web/diagnosis_text.ex:123
 #, elixir-autogen, elixir-format
-msgid "Audio from %{party} stopped for too long, so Q-PBX ended the call: the network on that side dropped, or a NAT closed the audio path."
-msgstr "توقف الصوت من %{party} لمدة طويلة، فأنهى Q-PBX المكالمة: انقطعت الشبكة على ذلك الطرف، أو أغلق NAT مسار الصوت."
+msgid "Audio from %{party} stopped for too long, so %{product} ended the call: the network on that side dropped, or a NAT closed the audio path."
+msgstr "توقف الصوت من %{party} لمدة طويلة، فأنهى %{product} المكالمة: انقطعت الشبكة على ذلك الطرف، أو أغلق NAT مسار الصوت."
 
-#: lib/qpbx/web/diagnosis_text.ex:103
+#: lib/qpbx/web/diagnosis_text.ex:107
 #, elixir-autogen, elixir-format
 msgid "Audio from %{party} was poor (%{loss}% lost, MOS %{mos}). Usually a busy or unstable network on that side: Wi-Fi or a full upload are common causes."
 msgstr "كان الصوت من %{party} ضعيفًا (فُقد %{loss}%، MOS ‏%{mos}). السبب عادةً شبكة مزدحمة أو غير مستقرة على ذلك الطرف: من الأسباب الشائعة شبكة Wi-Fi أو رفع بيانات ممتلئ."
 
-#: lib/qpbx/web/diagnosis_text.ex:79
+#: lib/qpbx/web/diagnosis_text.ex:82
 #, elixir-autogen, elixir-format
 msgid "It announced the private address %{address}: it is behind NAT."
 msgstr "أعلن عن العنوان الخاص %{address}: إنه خلف NAT."
 
 #: lib/qpbx/web/components/reach_parts.ex:30
-#: lib/qpbx/web/diagnosis_text.ex:220
+#: lib/qpbx/web/diagnosis_text.ex:229
 #, elixir-autogen, elixir-format
 msgid "No answer"
 msgstr "لا رد"
 
-#: lib/qpbx/web/diagnosis_text.ex:87
+#: lib/qpbx/web/diagnosis_text.ex:90
 #, elixir-autogen, elixir-format
 msgid "No audio either way with %{party}, though the call was answered. A firewall between them blocks the audio, or the two sides found no common codec."
 msgstr "لا صوت في أي اتجاه مع %{party} رغم الرد على المكالمة. جدار حماية بينهما يحجب الصوت، أو لم يجد الطرفان ترميزًا مشتركًا."
 
-#: lib/qpbx/web/diagnosis_text.ex:72
+#: lib/qpbx/web/diagnosis_text.ex:74
 #, elixir-autogen, elixir-format
-msgid "No audio reached Q-PBX from %{party}. Its router or firewall blocks the audio it sends: turn off SIP ALG on that router, and allow UDP from Q-PBX's media ports."
-msgstr "لم يصل أي صوت إلى Q-PBX من %{party}. الراوتر أو جدار الحماية لديه يحجب الصوت الذي يرسله: أوقف SIP ALG في ذلك الراوتر، واسمح بـ UDP من منافذ الوسائط في Q-PBX."
+msgid "No audio reached %{product} from %{party}. Its router or firewall blocks the audio it sends: turn off SIP ALG on that router, and allow UDP from %{product}'s media ports."
+msgstr "لم يصل أي صوت إلى %{product} من %{party}. الراوتر أو جدار الحماية لديه يحجب الصوت الذي يرسله: أوقف SIP ALG في ذلك الراوتر، واسمح بـ UDP من منافذ الوسائط في %{product}."
 
-#: lib/qpbx/web/diagnosis_text.ex:283
+#: lib/qpbx/web/diagnosis_text.ex:299
 #, elixir-autogen, elixir-format
 msgid "No registration attempts kept."
 msgstr "لا توجد محاولات تسجيل محفوظة."
 
-#: lib/qpbx/web/diagnosis_text.ex:279
+#: lib/qpbx/web/diagnosis_text.ex:295
 #, elixir-autogen, elixir-format
 msgid "Not registered: the last attempt failed (%{result})."
 msgstr "غير مسجّل: فشلت آخر محاولة (%{result})."
 
-#: lib/qpbx/web/diagnosis_text.ex:18
+#: lib/qpbx/web/diagnosis_text.ex:20
 #, elixir-autogen, elixir-format
 msgid "Nothing unusual was found in this call."
 msgstr "لم يُعثر على شيء غير عادي في هذه المكالمة."
@@ -7009,37 +7009,37 @@ msgstr "المكالمات التي فيها مشكلة فقط"
 msgid "Problems"
 msgstr "المشاكل"
 
+#: lib/qpbx/web/diagnosis_text.ex:261
+#, elixir-autogen, elixir-format
+msgid "%{product} did not answer because this address is banned after failed logins or a flood. Lift the ban under Protection once the device is fixed."
+msgstr "لم يرد %{product} لأن هذا العنوان محظور بعد محاولات دخول فاشلة أو إغراق. ارفع الحظر من الحماية بعد إصلاح الجهاز."
+
+#: lib/qpbx/web/diagnosis_text.ex:268
+#, elixir-autogen, elixir-format
+msgid "%{product} did not answer: the address may be blocked by the firewall, or the request did not come through."
+msgstr "لم يرد %{product}: قد يكون العنوان محجوبًا بجدار الحماية، أو أن الطلب لم يصل."
+
 #: lib/qpbx/web/diagnosis_text.ex:249
 #, elixir-autogen, elixir-format
-msgid "Q-PBX did not answer because this address is banned after failed logins or a flood. Lift the ban under Protection once the device is fixed."
-msgstr "لم يرد Q-PBX لأن هذا العنوان محظور بعد محاولات دخول فاشلة أو إغراق. ارفع الحظر من الحماية بعد إصلاح الجهاز."
+msgid "%{product} refused it: the device's domain or user does not match its login."
+msgstr "رفضه %{product}: نطاق الجهاز أو اسم المستخدم لا يطابق بيانات دخوله."
 
-#: lib/qpbx/web/diagnosis_text.ex:255
-#, elixir-autogen, elixir-format
-msgid "Q-PBX did not answer: the address may be blocked by the firewall, or the request did not come through."
-msgstr "لم يرد Q-PBX: قد يكون العنوان محجوبًا بجدار الحماية، أو أن الطلب لم يصل."
-
-#: lib/qpbx/web/diagnosis_text.ex:239
-#, elixir-autogen, elixir-format
-msgid "Q-PBX refused it: the device's domain or user does not match its login."
-msgstr "رفضه Q-PBX: نطاق الجهاز أو اسم المستخدم لا يطابق بيانات دخوله."
-
-#: lib/qpbx/web/diagnosis_text.ex:218
+#: lib/qpbx/web/diagnosis_text.ex:227
 #, elixir-autogen, elixir-format
 msgid "Refused (403)"
 msgstr "مرفوض (403)"
 
-#: lib/qpbx/web/diagnosis_text.ex:223
+#: lib/qpbx/web/diagnosis_text.ex:232
 #, elixir-autogen, elixir-format
 msgid "Refused: %{code} %{reason}"
 msgstr "مرفوض: %{code} %{reason}"
 
-#: lib/qpbx/web/diagnosis_text.ex:214
+#: lib/qpbx/web/diagnosis_text.ex:223
 #, elixir-autogen, elixir-format
 msgid "Registered"
 msgstr "مسجّل"
 
-#: lib/qpbx/web/diagnosis_text.ex:263
+#: lib/qpbx/web/diagnosis_text.ex:277
 #, elixir-autogen, elixir-format
 msgid "Registered until %{time}."
 msgstr "مسجّل حتى %{time}."
@@ -7059,32 +7059,32 @@ msgstr "التسجيلات"
 msgid "Registrations of %{number} %{name}"
 msgstr "تسجيلات %{number} %{name}"
 
-#: lib/qpbx/web/diagnosis_text.ex:215
+#: lib/qpbx/web/diagnosis_text.ex:224
 #, elixir-autogen, elixir-format
 msgid "Signed off"
 msgstr "سجّل الخروج"
 
-#: lib/qpbx/web/diagnosis_text.ex:67
+#: lib/qpbx/web/diagnosis_text.ex:69
 #, elixir-autogen, elixir-format
 msgid "The call then went out through the next trunk."
 msgstr "ثم خرجت المكالمة عبر الخط التالي."
 
-#: lib/qpbx/web/diagnosis_text.ex:207
+#: lib/qpbx/web/diagnosis_text.ex:216
 #, elixir-autogen, elixir-format
 msgid "The call was blocked by the dial rule %{rule}."
 msgstr "حُظرت المكالمة بقاعدة الاتصال %{rule}."
 
-#: lib/qpbx/web/diagnosis_text.ex:234
+#: lib/qpbx/web/diagnosis_text.ex:243
 #, elixir-autogen, elixir-format
 msgid "The device logs in with a user name this organization does not have: check the account on the device."
 msgstr "يدخل الجهاز باسم مستخدم غير موجود في هذه المؤسسة: افحص الحساب على الجهاز."
 
-#: lib/qpbx/web/diagnosis_text.ex:281
+#: lib/qpbx/web/diagnosis_text.ex:297
 #, elixir-autogen, elixir-format
 msgid "The device signed off."
 msgstr "سجّل الجهاز الخروج."
 
-#: lib/qpbx/web/diagnosis_text.ex:243
+#: lib/qpbx/web/diagnosis_text.ex:255
 #, elixir-autogen, elixir-format
 msgid "The device tried too often in a short time: it is probably retrying a wrong password."
 msgstr "حاول الجهاز مرات كثيرة في وقت قصير: على الأرجح يكرر كلمة مرور خاطئة."
@@ -7094,12 +7094,12 @@ msgstr "حاول الجهاز مرات كثيرة في وقت قصير: على �
 msgid "This extension has no devices."
 msgstr "لا توجد أجهزة لهذه التحويلة."
 
-#: lib/qpbx/web/diagnosis_text.ex:219
+#: lib/qpbx/web/diagnosis_text.ex:228
 #, elixir-autogen, elixir-format
 msgid "Too many attempts (rate limited)"
 msgstr "محاولات كثيرة جدًا (محدودة المعدل)"
 
-#: lib/qpbx/web/diagnosis_text.ex:217
+#: lib/qpbx/web/diagnosis_text.ex:226
 #, elixir-autogen, elixir-format
 msgid "Unknown device login"
 msgstr "اسم دخول جهاز غير معروف"
@@ -7109,7 +7109,7 @@ msgstr "اسم دخول جهاز غير معروف"
 msgid "When each device logged in, from where, and why an attempt failed."
 msgstr "متى سجّل كل جهاز دخوله، ومن أين، ولماذا فشلت أي محاولة."
 
-#: lib/qpbx/web/diagnosis_text.ex:216
+#: lib/qpbx/web/diagnosis_text.ex:225
 #, elixir-autogen, elixir-format
 msgid "Wrong password"
 msgstr "كلمة مرور خاطئة"
@@ -7119,27 +7119,27 @@ msgstr "كلمة مرور خاطئة"
 msgid "for %{seconds} s"
 msgstr "لمدة %{seconds} ث"
 
-#: lib/qpbx/web/diagnosis_text.ex:46
+#: lib/qpbx/web/diagnosis_text.ex:48
 #, elixir-autogen, elixir-format
 msgid "phone %{who}"
 msgstr "الهاتف %{who}"
 
-#: lib/qpbx/web/diagnosis_text.ex:51
+#: lib/qpbx/web/diagnosis_text.ex:53
 #, elixir-autogen, elixir-format
 msgid "the carrier"
 msgstr "المزوّد"
 
-#: lib/qpbx/web/diagnosis_text.ex:49
+#: lib/qpbx/web/diagnosis_text.ex:51
 #, elixir-autogen, elixir-format
 msgid "the carrier %{name}"
 msgstr "المزوّد %{name}"
 
-#: lib/qpbx/web/diagnosis_text.ex:52
+#: lib/qpbx/web/diagnosis_text.ex:54
 #, elixir-autogen, elixir-format
 msgid "the other side"
 msgstr "الطرف الآخر"
 
-#: lib/qpbx/web/diagnosis_text.ex:228
+#: lib/qpbx/web/diagnosis_text.ex:237
 #, elixir-autogen, elixir-format
 msgid "The device sends a wrong password. Enter the current one, or make a new one on the extension's page (New password)."
 msgstr "يرسل الجهاز كلمة مرور خاطئة. أدخل الكلمة الحالية، أو أنشئ كلمة جديدة في صفحة التحويلة (كلمة مرور جديدة)."
@@ -8151,20 +8151,20 @@ msgstr "رصد محاولة دخول فاشلة لـ"
 msgid "signed in as"
 msgstr "سجّل الدخول باسم"
 
-#: lib/qpbx/web/diagnosis_text.ex:179
+#: lib/qpbx/web/diagnosis_text.ex:186
 #, elixir-autogen, elixir-format
 msgid "%{party} never answered at the address it registered from (%{address}): it is off or lost its network, or your office's internet address changed. Then it stays unreachable until it registers again: restart it."
 msgstr "لم يردّ %{party} على العنوان الذي سجّل منه (%{address}): إما أنه مطفأ أو فقد الشبكة، أو تغيّر عنوان الإنترنت لمكتبك. عندها يبقى غير قابل للوصول حتى يسجّل من جديد: أعد تشغيله."
 
-#: lib/qpbx/web/diagnosis_text.ex:267
+#: lib/qpbx/web/diagnosis_text.ex:281
 #, elixir-autogen, elixir-format
-msgid "Not registered since %{time}: the device stopped answering Q-PBX's keep-alives or stopped renewing. It is off, lost its network, or your office's internet address changed (it registers again on its own, at the latest when its registration interval comes round; restarting it is faster)."
-msgstr "غير مسجّل منذ %{time}: توقف الجهاز عن الرد على رسائل الإبقاء من Q-PBX أو عن التجديد. إما أنه مطفأ، أو فقد الشبكة، أو تغيّر عنوان الإنترنت لمكتبك (سيسجّل من جديد وحده، على الأكثر عند حلول موعد تجديد تسجيله؛ إعادة تشغيله أسرع)."
+msgid "Not registered since %{time}: the device stopped answering %{product}'s keep-alives or stopped renewing. It is off, lost its network, or your office's internet address changed (it registers again on its own, at the latest when its registration interval comes round; restarting it is faster)."
+msgstr "غير مسجّل منذ %{time}: توقف الجهاز عن الرد على رسائل الإبقاء من %{product} أو عن التجديد. إما أنه مطفأ، أو فقد الشبكة، أو تغيّر عنوان الإنترنت لمكتبك (سيسجّل من جديد وحده، على الأكثر عند حلول موعد تجديد تسجيله؛ إعادة تشغيله أسرع)."
 
-#: lib/qpbx/web/diagnosis_text.ex:274
+#: lib/qpbx/web/diagnosis_text.ex:289
 #, elixir-autogen, elixir-format
-msgid "Not reachable: it registered, but stopped answering Q-PBX's keep-alives, so Q-PBX dropped it. It is off, lost its network, or your office's internet address changed: restart it."
-msgstr "غير قابل للوصول: سجّل، لكنه توقف عن الرد على رسائل الإبقاء من Q-PBX، فأسقطه Q-PBX. إما أنه مطفأ، أو فقد الشبكة، أو تغيّر عنوان الإنترنت لمكتبك: أعد تشغيله."
+msgid "Not reachable: it registered, but stopped answering %{product}'s keep-alives, so %{product} dropped it. It is off, lost its network, or your office's internet address changed: restart it."
+msgstr "غير قابل للوصول: سجّل، لكنه توقف عن الرد على رسائل الإبقاء من %{product}، فأسقطه %{product}. إما أنه مطفأ، أو فقد الشبكة، أو تغيّر عنوان الإنترنت لمكتبك: أعد تشغيله."
 
 #: lib/qpbx/web/live/account/notifications_live.ex:295
 #, elixir-autogen, elixir-format

@@ -282,7 +282,7 @@ defmodule QPBX.Telephony do
   (tenant: its side of Q-PBX; platform: everything), or nil.
   """
   defdelegate call_trace(scope, call_uuid), to: QPBX.Telephony.Traces, as: :for_call
-  defdelegate call_trace_text(trace), to: QPBX.Telephony.Traces, as: :to_text
+  defdelegate call_trace_text(trace, product), to: QPBX.Telephony.Traces, as: :to_text
   defdelegate call_trace_pcap(trace), to: QPBX.Telephony.Traces, as: :to_pcap
   defdelegate leg_audio(leg), to: QPBX.Telephony.Traces, as: :audio
 

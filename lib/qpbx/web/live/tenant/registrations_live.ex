@@ -82,7 +82,7 @@ defmodule QPBX.Web.Tenant.RegistrationsLive do
           <span class="text-xs text-muted font-mono" dir="ltr">{d.sip_credential.username}</span>
         </div>
         <p class={["rounded-[10px] p-3 text-sm", reg_tone(reg.state)]} id={"state-#{d.id}"}>
-          {DiagnosisText.state(reg.state, @tz)}
+          {DiagnosisText.state(reg.state, @tz, @brand.name)}
         </p>
         <table :if={reg.attempts != []} class="table table-sm">
           <thead>
@@ -109,10 +109,10 @@ defmodule QPBX.Web.Tenant.RegistrationsLive do
                   · {gettext("for %{seconds} s", seconds: a.expires)}
                 </span>
                 <p
-                  :if={DiagnosisText.advice(a.result, banned?(@banned, a.from))}
+                  :if={DiagnosisText.advice(a.result, banned?(@banned, a.from), @brand.name)}
                   class="text-xs text-muted mt-1"
                 >
-                  {DiagnosisText.advice(a.result, banned?(@banned, a.from))}
+                  {DiagnosisText.advice(a.result, banned?(@banned, a.from), @brand.name)}
                 </p>
               </td>
               <td class="hidden md:table-cell text-xs text-muted">{a.user_agent}</td>

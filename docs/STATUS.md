@@ -1,7 +1,7 @@
 # Status
 
 **Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03; checked after two weeks (2026-12-17): healthy, the condition not met yet (critical alerts in that time, all since resolved, and few real calls). The Meow wake-up condition met (2026-12-19). Phases 1 to 3 done. Released as a beta from v0.2.0-beta.1 (2026-12-19): 1.0's features are in; left for 1.0 are two weeks in production without a critical alert, #16 (a registration carrier) and #13 (fax through an HT802).
-**Last updated:** 2026-12-22
+**Last updated:** 2026-12-23
 
 ## Phase 1 goal
 
@@ -41,6 +41,8 @@ Kamailio gets its real config.
 
 ## Done
 
+- Brand in the diagnosis texts (2026-12-23): hints, the ladder's column, registration states and
+  advice, and the text download say the reader's product name (`Core.brand/1`), also in `/v1`.
 - Benchmarks (2026-12-19, v0.2.0-beta.1; q-pbx.org/benchmarks, with the raw logs): a fresh start
   before each test, CPU and memory read from the hypervisor (the vCPU's time less KVM's halt
   polling). On 1 vCPU / 1 GB: 100 G.711 calls (807 MB), 100 recorded (929 MB of 967), 50 Opus to

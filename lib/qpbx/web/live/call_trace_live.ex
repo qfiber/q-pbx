@@ -112,7 +112,10 @@ defmodule QPBX.Web.CallTraceLive do
 
         <QPBX.Web.CallPathParts.path :if={@trace.path != []} steps={@trace.path} tz={@tz} />
 
-        <QPBX.Web.DiagnosisText.hints hints={QPBX.Telephony.call_hints(@trace)} />
+        <QPBX.Web.DiagnosisText.hints
+          hints={QPBX.Telephony.call_hints(@trace)}
+          product={@brand.name}
+        />
 
         <div class="grid lg:grid-cols-2 gap-4">
           <CallTraceParts.leg_card
@@ -133,7 +136,7 @@ defmodule QPBX.Web.CallTraceLive do
           <p :if={@trace.rows != []} class="text-xs text-muted mb-2">
             {gettext("Click a message to see it in full. Passwords and secrets are never kept.")}
           </p>
-          <CallTraceParts.ladder :if={@trace.rows != []} trace={@trace} />
+          <CallTraceParts.ladder :if={@trace.rows != []} trace={@trace} product={@brand.name} />
         </section>
       </div>
     </Layouts.app>

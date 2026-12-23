@@ -117,7 +117,7 @@ one-second clock, so a call shows as ringing, then "Call in progress" with its t
 counting (`answered_at`), and stays, marked ended, until its record is imported (at most 30 s). `/app/calls/:id` and `/platform/calls/:id`
 (a call's diagnosis: the path it took (`CallPathParts`, a sentence per step, also the API's
 `path`), "What
-happened" (`DiagnosisText` words each hint; the API's trace has `hints` with an
+happened" (`DiagnosisText` words each hint, with the brand's product name; the API's trace has `hints` with an
 `explanation`),
 `CallTraceLive` with `CallTraceParts`: the leg's audio in plain numbers, the SIP ladder (a
 column per party, each row opens to the message), text and pcap downloads from

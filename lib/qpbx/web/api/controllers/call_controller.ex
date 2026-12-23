@@ -192,15 +192,18 @@ defmodule QPBX.Web.Api.CallController do
           "text" ->
             conn
             |> put_resp_content_type("text/plain")
-            |> send_resp(200, Telephony.call_trace_text(tr))
+            |> send_resp(200, Telephony.call_trace_text(tr, product(conn)))
 
           _ ->
-            json(conn, %{data: render_trace(tr)})
+            json(conn, %{data: render_trace(tr, product(conn))})
         end
     end
   end
 
-  defp render_trace(tr) do
+  # What the key's company calls us, in the words of the hints.
+  defp product(conn), do: QPBX.Core.brand(scope(conn).tenant_id).name
+
+  defp render_trace(tr, product) do
     %{
       call_id: tr.call_id,
       hints:
@@ -209,7 +212,7 @@ defmodule QPBX.Web.Api.CallController do
           do: %{
             level: h.level,
             key: h.key,
-            explanation: h |> QPBX.Web.DiagnosisText.text() |> plain()
+            explanation: h |> QPBX.Web.DiagnosisText.text(product) |> plain()
           }
         ),
       path:
@@ -227,7 +230,7 @@ defmodule QPBX.Web.Api.CallController do
           lane <- tr.lanes,
           do: %{
             kind: lane.kind,
-            name: QPBX.Web.CallTraceParts.lane_label(lane),
+            name: QPBX.Web.CallTraceParts.lane_label(lane, product),
             address: lane[:address]
           }
         ),

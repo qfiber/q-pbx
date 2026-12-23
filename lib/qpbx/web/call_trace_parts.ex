@@ -7,6 +7,7 @@ defmodule QPBX.Web.CallTraceParts do
   use QPBX.Web, :html
 
   attr :trace, :map, required: true
+  attr :product, :string, required: true
 
   def ladder(assigns) do
     assigns = assign(assigns, n: length(assigns.trace.lanes))
@@ -20,7 +21,7 @@ defmodule QPBX.Web.CallTraceParts do
         >
           <span></span>
           <div :for={lane <- @trace.lanes} class="text-center px-1">
-            <p class="text-sm font-semibold" dir="auto">{lane_label(lane)}</p>
+            <p class="text-sm font-semibold" dir="auto">{lane_label(lane, @product)}</p>
             <p :if={lane[:address]} class="text-[11px] text-muted font-mono">{lane.address}</p>
           </div>
         </div>
@@ -87,20 +88,20 @@ defmodule QPBX.Web.CallTraceParts do
 
   defp seconds(ms), do: :erlang.float_to_binary(ms / 1000, decimals: 3)
 
-  @doc "A lane's name: who that party is."
-  def lane_label(%{kind: :qpbx}), do: "Q-PBX"
-  def lane_label(%{kind: :freeswitch}), do: "FreeSWITCH"
+  @doc "A lane's name: who that party is (`product`: the name of ours, the reader's brand)."
+  def lane_label(%{kind: :qpbx}, product), do: product
+  def lane_label(%{kind: :freeswitch}, _), do: "FreeSWITCH"
 
-  def lane_label(%{label: {:phone, who}}) when is_binary(who),
+  def lane_label(%{label: {:phone, who}}, _) when is_binary(who),
     do: gettext("Phone %{who}", who: who)
 
-  def lane_label(%{label: {:phone, _}}), do: gettext("Phone")
+  def lane_label(%{label: {:phone, _}}, _), do: gettext("Phone")
 
-  def lane_label(%{label: {:carrier, name}}) when is_binary(name),
+  def lane_label(%{label: {:carrier, name}}, _) when is_binary(name),
     do: gettext("Carrier %{name}", name: name)
 
-  def lane_label(%{label: {:carrier, _}}), do: gettext("Carrier")
-  def lane_label(_), do: gettext("Other side")
+  def lane_label(%{label: {:carrier, _}}, _), do: gettext("Carrier")
+  def lane_label(_, _), do: gettext("Other side")
 
   ## Audio
 

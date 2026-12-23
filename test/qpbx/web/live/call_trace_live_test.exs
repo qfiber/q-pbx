@@ -113,6 +113,43 @@ defmodule QPBX.Web.CallTraceLiveTest do
     assert html =~ "No record of this call yet"
   end
 
+  test "a brand's name instead of ours: page, text, API, both languages", c do
+    {r, _} = reseller_admin_fixture(%{plan_ids: [c.t.plan_id]})
+    {:ok, r} = Core.update_reseller_brand(r, %{product_name: "Acme Voice"}, {:system, "t"})
+    {:ok, t} = Core.update_tenant(c.t, %{reseller_id: r.id}, {:system, "t"})
+    {conn, _} = signed_in(c.conn, user_fixture(t, "tenant_admin"))
+
+    {:ok, view, html} = live(conn, ~p"/app/calls/#{c.uuid}")
+    assert html =~ "No audio reached Acme Voice from Phone"
+    assert view |> element("#ladder") |> render() =~ "Acme Voice"
+
+    text = conn |> get(~p"/app/calls/#{c.uuid}/trace?format=text") |> response(200)
+    token = api_token_fixture(Core.scope_for(user_fixture(t)), ["read"])
+    key = put_req_header(build_conn(), "authorization", "Bearer " <> token)
+    api = key |> get("/v1/calls/#{c.uuid}/trace") |> response(200)
+    api_text = key |> get("/v1/calls/#{c.uuid}/trace?format=text") |> response(200)
+    {:ok, _, ar} = conn |> get(~p"/locale/ar") |> recycle() |> live(~p"/app/calls/#{c.uuid}")
+
+    for body <- [html, text, api, api_text, ar] do
+      assert body =~ "Acme Voice"
+      refute body =~ "Q-PBX"
+      refute body =~ "%{product}"
+    end
+  end
+
+  test "a device's state and what to do about it name the brand" do
+    alias QPBX.Web.DiagnosisText
+
+    for text <- [
+          DiagnosisText.state(%{state: :not_answering}, "Etc/UTC", "Acme Voice"),
+          DiagnosisText.state(%{state: :expired, since: DateTime.utc_now()}, nil, "Acme Voice"),
+          DiagnosisText.advice(:forbidden, false, "Acme Voice"),
+          DiagnosisText.advice(:no_answer, true, "Acme Voice"),
+          DiagnosisText.advice(:no_answer, false, "Acme Voice")
+        ],
+        do: assert(text =~ "Acme Voice" and not (text =~ "Q-PBX"))
+  end
+
   test "how the call ended is in the reader's language", %{conn: conn, t: t, uuid: uuid} do
     {conn, _} = signed_in(conn, user_fixture(t, "tenant_admin"))
     {:ok, _, html} = live(conn, ~p"/app/calls/#{uuid}")

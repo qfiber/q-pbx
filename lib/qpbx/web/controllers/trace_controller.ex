@@ -17,7 +17,8 @@ defmodule QPBX.Web.TraceController do
             {QPBX.Telephony.call_trace_pcap(trace), "application/vnd.tcpdump.pcap", "pcap"}
 
           _ ->
-            {QPBX.Telephony.call_trace_text(trace), "text/plain", "txt"}
+            product = QPBX.Core.brand(conn.assigns.current_account).name
+            {QPBX.Telephony.call_trace_text(trace, product), "text/plain", "txt"}
         end
 
       conn
