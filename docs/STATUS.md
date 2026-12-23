@@ -53,7 +53,7 @@ Kamailio gets its real config.
   follow-me's call answered by a phone was billed as an outside one, and a call an app restart cut
   loose was not billed. Billing now sums the records' legs to carriers, each with its own
   `destination_class`. Known: the plans' minute caps and usage alerts still count such a group call
-  (never the bill). Billing's plan is done; the fix reaches production with the next release.
+  (never the bill). Billing's plan is done; the fix is in production since v0.2.0-beta.6.
 - Callers' names that are not UTF-8 (2026-12-23, found on the lab server while checking B-3): the
   dialplan request was refused (the call failed) and one record held up all the others. Fixed;
   `phonebook.py` 10/10 with a real call named in Latin-1. On production since v0.2.0-beta.5; no record
@@ -2384,7 +2384,8 @@ Kamailio gets its real config.
   - v0.2.0-beta.5 (2026-12-23): calls and records with callers' names that are not UTF-8, billing
     (B-1 to B-3, off until a currency and prices are set) and the 3CX import. In production the same
     day, no rollback.
-  - v0.2.0-beta.6 (2026-12-23): billing counts from the call records (B-4).
+  - v0.2.0-beta.6 (2026-12-23): billing counts from the call records (B-4). In
+    production the same day, no rollback.
 
 - HubSpot, the first CRM adapter, slice 1 (2026-12-22, spec phase 8; DECISIONS 2026-12-22):
   a company with the plan's `crm` feature pastes a HubSpot service key (Integrations > HubSpot,
