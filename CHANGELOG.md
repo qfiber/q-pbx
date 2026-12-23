@@ -7,6 +7,12 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+### Added
+
+- Billing, first part: a currency, prices for each plan (a month, extensions and minutes over what is
+  included) and discounts, under Customers > Billing and `/v1/billing`. From the upgrade on, each
+  organization's day is recorded for the monthly statements, which come in a later release.
+
 ### Fixed
 
 - Call diagnosis and registration history name the reseller's or organization's product, not Q-PBX,

@@ -54,6 +54,8 @@ defmodule QPBX.Core.PlatformSettings do
     # How dates and times read (QPBX.Core.DateStyle); a company may have its own.
     field :date_format, :string, default: "dmy"
     field :clock, :string, default: "24"
+    # What plans are priced in (QPBX.Billing), an ISO 4217 code; none: nothing can be priced.
+    field :billing_currency, :string
     timestamps(type: :utc_datetime)
   end
 
@@ -81,7 +83,7 @@ defmodule QPBX.Core.PlatformSettings do
         ~w(captcha_provider captcha_site_key captcha_secret pow_max_number pow_with_captcha
            push_provider push_url push_notifications auto_update
            auto_update_hour os_update_checks os_update_alerts syslog_enabled syslog_host syslog_port
-           syslog_transport record_emergency_calls default_timezone default_locale date_format clock)a,
+           syslog_transport record_emergency_calls default_timezone default_locale date_format clock billing_currency)a,
       empty_values: [""]
     )
     |> SmtpFields.validate()
@@ -113,6 +115,10 @@ defmodule QPBX.Core.PlatformSettings do
     end)
     |> validate_change(:default_timezone, &QPBX.Core.Tenant.validate_timezone/2)
     |> validate_inclusion(:default_locale, QPBX.Core.locales())
+    |> update_change(:billing_currency, &(&1 && &1 |> String.trim() |> String.upcase()))
+    |> validate_format(:billing_currency, ~r/\A[A-Z]{3}\z/,
+      message: "is a three-letter currency code, e.g. EUR"
+    )
     |> validate_required([:date_format, :clock, :record_emergency_calls])
     |> validate_inclusion(:date_format, DateStyle.dates())
     |> validate_inclusion(:clock, DateStyle.clocks())

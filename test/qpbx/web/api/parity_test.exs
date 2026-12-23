@@ -252,6 +252,15 @@ defmodule QPBX.Web.Api.ParityTest do
       "add_emergency" => "POST /v1/emergency-routes",
       "delete_emergency" => "DELETE /v1/emergency-routes/:id"
     },
+    "platform/billing_live" => %{
+      "save_currency" => "PATCH /v1/platform-settings",
+      "save_prices" => "PUT /v1/billing/prices/:plan_id",
+      "remove_prices" => "DELETE /v1/billing/prices/:plan_id",
+      "save_discount" => [
+        "PUT /v1/billing/discounts/tenants/:id",
+        "PUT /v1/billing/discounts/resellers/:id"
+      ]
+    },
     "platform/plans_live" => %{"save" => ["POST /v1/plans", "PATCH /v1/plans/:id"]},
     "platform/resellers_live" => %{
       "save" => ["POST /v1/resellers", "PATCH /v1/resellers/:id"],

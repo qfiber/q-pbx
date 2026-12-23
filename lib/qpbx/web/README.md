@@ -212,6 +212,9 @@ them. A device's SIP password is shown once, after creation or reset.
   `call.*` on the event stream).
 - The platform's limits (platform keys): `GET/PATCH /v1/platform-limits` (`/platform/limits`,
   `Platform.LimitsLive`, Administration).
+- Billing (platform keys): `GET /v1/billing/prices`, `PUT/DELETE /v1/billing/prices/:plan_id`,
+  `GET /v1/billing/discounts`, `PUT /v1/billing/discounts/{tenants,resellers}/:id`; the currency is
+  `billing_currency` in `/v1/platform-settings` (`/platform/billing`, `Platform.BillingLive`).
 - Faxes by email against abuse (platform keys): `GET/PATCH /v1/fax-mail` (also on
   `/platform/protection`).
 - Queue agents: `GET /v1/agents`, `GET/PATCH /v1/agents/:id` (the id is the extension's; `status`

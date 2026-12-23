@@ -2,6 +2,16 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-23: Billing calculates; an accounting system invoices
+
+What: `docs/BILLING.md`. Statements for resellers and direct companies only: a plan's price a month by
+the day, extensions and minutes over what it includes, a percentage off. No payments, tax or
+invoices. A record per company and day, refreshed hourly, is what a month is counted from.
+Why: tax invoices have their own rules in each country; the plan, extensions and suspension of a past
+day were kept nowhere, and a deleted company's usage goes with it.
+Rejected: invoices by Q-PBX (spec phase 11 as first written); charges per number; working the month
+out from the audit log.
+
 ## 2026-12-22: A reseller's API key names its company in `X-Tenant`
 
 What: a key with `reseller_id` and no tenant. With `X-Tenant` it becomes that company's key for the

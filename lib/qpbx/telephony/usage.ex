@@ -53,6 +53,21 @@ defmodule QPBX.Telephony.Usage do
     |> Map.new()
   end
 
+  @doc """
+  The companies' seconds from `from` up to `to`, per class: `%{tenant_id => %{class => seconds}}`
+  (billing). Whole UTC hours, as they are counted.
+  """
+  def between(tenant_ids, %DateTime{} = from, %DateTime{} = to) do
+    Repo.all(
+      from u in __MODULE__,
+        where: u.tenant_id in ^tenant_ids and u.hour >= ^from and u.hour < ^to,
+        group_by: [u.tenant_id, u.class],
+        select: {u.tenant_id, u.class, sum(u.seconds)}
+    )
+    |> Enum.group_by(&elem(&1, 0), fn {_, class, seconds} -> {class, seconds} end)
+    |> Map.new(fn {id, classes} -> {id, Map.new(classes)} end)
+  end
+
   defp starts(now, timezone) do
     hour = %{DateTime.truncate(now, :second) | minute: 0, second: 0}
 

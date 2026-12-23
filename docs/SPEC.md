@@ -741,8 +741,8 @@ Version 1.0 is phases 1 to 4 and ends with one real tenant migrated from FreePBX
    - White-label branding (added 2026-12-03): the platform, a reseller or a tenant sets its own logo, colours, portal name and email sender; tenants see their reseller's brand (or the platform's).
    - *Done when:* to be defined with the design.
 11. **Billing and invoicing** (after 1.0; spec to be written and approved first)
-   - Rates per destination (the rate table also allows money-based fraud caps), charges per client from the CDRs: the DIDs each client holds, their external (billable) minutes, recurring fees; invoices with call details, generated and emailed automatically each period.
-   - *Done when:* to be defined with the spec.
+   - Design approved 2026-12-23: `docs/BILLING.md`. Q-PBX works out a monthly statement per reseller and direct company (the plan's price, extensions and minutes over what it includes, a discount); an accounting system takes it by CSV or API and invoices.
+   - *Done when:* a statement matches the call records of real calls exactly (B-4).
 
 12. **AI integrations** (after 1.0; decided 2026-12-01, not needed for 1.0)
    - Let AI agents work with a tenant's PBX through what Q-PBX already exposes, in three steps, in this order:

@@ -146,6 +146,12 @@ defmodule QPBX.Web.Router do
     delete "/resellers/:id/logos/:theme", ResellerController, :delete_logo
     post "/resellers/:id/admins", ResellerController, :invite_admin
     delete "/resellers/:id/admins/:admin_id", ResellerController, :remove_admin
+    get "/billing/prices", BillingController, :index
+    put "/billing/prices/:plan_id", BillingController, :update
+    delete "/billing/prices/:plan_id", BillingController, :delete
+    get "/billing/discounts", BillingController, :discounts
+    put "/billing/discounts/tenants/:id", BillingController, :tenant_discount
+    put "/billing/discounts/resellers/:id", BillingController, :reseller_discount
     get "/plans", PlanController, :index
     post "/plans", PlanController, :create
     get "/plans/:id", PlanController, :show
@@ -472,6 +478,8 @@ defmodule QPBX.Web.Router do
       live "/tenants/:id/number-format", TenantNumberFormatLive, :show
       live "/admins", AdminsLive, :index
       live "/audit", AuditLive, :index
+      live "/billing", BillingLive, :index
+      live "/billing/plans/:id", BillingLive, :edit
       live "/plans", PlansLive, :index
       live "/plans/new", PlansLive, :new
       live "/plans/:id", PlansLive, :edit

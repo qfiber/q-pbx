@@ -1,0 +1,81 @@
+defmodule QPBX.Billing.Day do
+  @moduledoc """
+  What a company was on one of its days (its time zone), for the month's charges: its plan,
+  extensions, whether it was suspended, and the outside talk time per destination class. Written
+  every hour, so a day keeps its last hour's state and a company deleted since keeps its days.
+  """
+  use Ecto.Schema
+  import Ecto.Query
+  alias QPBX.{Core, Repo, Telephony}
+  alias QPBX.Core.LocalDay
+
+  @primary_key false
+  schema "billing_days" do
+    field :tenant_id, :binary_id, primary_key: true
+    field :day, :date, primary_key: true
+    field :tenant_name, :string
+    field :reseller_id, :binary_id
+    field :reseller_name, :string
+    field :plan_id, :binary_id
+    field :extensions, :integer
+    field :suspended, :boolean
+    field :seconds, :map, default: %{}
+  end
+
+  @type t :: %__MODULE__{}
+
+  @doc "Records every company's today, and its yesterday's talk time (calls that ended past midnight)."
+  def record(now \\ DateTime.utc_now()) do
+    counts = Core.extension_counts()
+
+    for {tz, tenants} <- Enum.group_by(Core.list_tenants(), & &1.timezone),
+        chunk <- Enum.chunk_every(tenants, 1000) do
+      today = now |> LocalDay.local(tz) |> DateTime.to_date()
+      yesterday = Date.add(today, -1)
+
+      save(rows(chunk, today, tz, counts), {:replace_all_except, [:tenant_id, :day]})
+
+      # Only a yesterday already recorded: a company is not charged for a day before it was seen.
+      known =
+        Repo.all(
+          from d in __MODULE__,
+            where: d.day == ^yesterday and d.tenant_id in ^Enum.map(chunk, & &1.id),
+            select: d.tenant_id
+        )
+
+      chunk
+      |> Enum.filter(&(&1.id in known))
+      |> rows(yesterday, tz, counts)
+      |> save({:replace, [:seconds]})
+    end
+
+    :ok
+  end
+
+  defp save(rows, on_conflict),
+    do:
+      Repo.insert_all(__MODULE__, rows,
+        on_conflict: on_conflict,
+        conflict_target: [:tenant_id, :day]
+      )
+
+  defp rows(tenants, day, tz, counts) do
+    from = LocalDay.start(day, tz)
+    to = day |> Date.add(1) |> LocalDay.start(tz)
+    seconds = Telephony.outbound_seconds(Enum.map(tenants, & &1.id), from, to)
+
+    for t <- tenants do
+      %{
+        tenant_id: t.id,
+        day: day,
+        tenant_name: t.name,
+        reseller_id: t.reseller_id,
+        reseller_name: t.reseller && t.reseller.name,
+        plan_id: t.plan_id,
+        extensions: Map.get(counts, t.id, 0),
+        suspended: Core.suspended?(t),
+        seconds: Map.get(seconds, t.id, %{})
+      }
+    end
+  end
+end

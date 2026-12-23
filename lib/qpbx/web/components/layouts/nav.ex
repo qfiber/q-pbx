@@ -160,7 +160,8 @@ defmodule QPBX.Web.Layouts.Nav do
          {gettext("Organizations"), ~p"/platform/tenants", "nav-tenants",
           "hero-building-office-2"},
          {gettext("Plans"), ~p"/platform/plans", "nav-plans", "hero-rectangle-stack"},
-         {gettext("Resellers"), ~p"/platform/resellers", "nav-resellers", "hero-briefcase"}
+         {gettext("Resellers"), ~p"/platform/resellers", "nav-resellers", "hero-briefcase"},
+         {gettext("Billing"), ~p"/platform/billing", "nav-billing", "hero-banknotes"}
        ]},
       {gettext("Telephony"),
        [

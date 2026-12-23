@@ -21,6 +21,11 @@ defmodule QPBX.Web.ErrorMessages do
       dgettext_noop("errors", "your provider's limit of extensions is reached"),
       dgettext_noop("errors", "must start with https://"),
       dgettext_noop("errors", "is not a domain name"),
+      dgettext_noop("errors", "is not a price"),
+      dgettext_noop("errors", "%{name}: not a price of a known class"),
+      dgettext_noop("errors", "choose the currency first"),
+      dgettext_noop("errors", "is a three-letter currency code, e.g. EUR"),
+      dgettext_noop("errors", "has too many decimals"),
       dgettext_noop(
         "errors",
         "is under the platform's own domain; it is already your default address"

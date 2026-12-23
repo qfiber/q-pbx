@@ -21,6 +21,7 @@ defmodule QPBX.Web do
     # Repo only for the health check's SELECT 1 and Oban backlog count; no area tables.
     deps: [
       QPBX.Core,
+      QPBX.Billing,
       QPBX.Notify,
       QPBX.Firewall,
       QPBX.Edge,

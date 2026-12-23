@@ -63,6 +63,7 @@ its public API module or its events. No module touches another module's tables o
 | `qpbx_edge` | `lib/qpbx/edge/` | `QPBX.Edge` | Kamailio integration: domains, credentials, bans, push wake-up, NAT state (started in phase 2) |
 | `qpbx_fax` | `lib/qpbx/fax/` | `QPBX.Fax` | Faxes received and sent, their jobs, document conversion (fax boxes are Core routing objects) |
 | `qpbx_reach` | `lib/qpbx/reach/` | `QPBX.Reach` | Calls placed for a company through the API, answered by its menu, and their results (Telephony places them) |
+| `qpbx_billing` | `lib/qpbx/billing/` | `QPBX.Billing` | Plan prices, discounts and what each customer owes a month (`docs/BILLING.md`) |
 | `qpbx_storage` | `lib/qpbx/storage/` | `QPBX.Storage` | `Storage` behaviour, local and S3 backends |
 | `qpbx_notify` | `lib/qpbx/notify/` | `QPBX.Notify` | Alerts, notifications, preferences, email, push |
 | `qpbx_integrations` | `lib/qpbx/integrations/` | `QPBX.Integrations` | Webhooks, flows, CRM adapters |

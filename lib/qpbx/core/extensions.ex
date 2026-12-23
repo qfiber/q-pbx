@@ -28,6 +28,13 @@ defmodule QPBX.Core.Extensions do
 
   alias QPBX.Repo
 
+  @doc "How many extensions each company has: `%{tenant_id => count}` (platform jobs)."
+  def counts,
+    do:
+      Map.new(
+        Repo.all(from e in Extension, group_by: e.tenant_id, select: {e.tenant_id, count()})
+      )
+
   def list(%Scope{kind: :tenant, tenant_id: tid} = scope) do
     Scope.run(scope, fn ->
       Repo.all(

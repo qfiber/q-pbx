@@ -962,6 +962,7 @@ defmodule QPBX.Core do
   alias QPBX.Core.{Dids, Extensions, Numbering, Routes, Trunks}
 
   defdelegate list_extensions(scope), to: Extensions, as: :list
+  defdelegate extension_counts(), to: Extensions, as: :counts
   defdelegate get_extension!(scope, id), to: Extensions, as: :get!
   defdelegate extension_names(scope, ids), to: Extensions, as: :names
 
