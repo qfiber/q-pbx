@@ -742,7 +742,7 @@ Version 1.0 is phases 1 to 4 and ends with one real tenant migrated from FreePBX
    - *Done when:* to be defined with the design.
 11. **Billing and invoicing** (after 1.0; spec to be written and approved first)
    - Design approved 2026-12-23: `docs/BILLING.md`. Q-PBX works out a monthly statement per reseller and direct company (the plan's price, extensions and minutes over what it includes, a discount); an accounting system takes it by CSV or API and invoices.
-   - *Done when:* a statement matches the call records of real calls exactly (B-4).
+   - *Done when:* a statement matches the call records of real calls exactly (B-4; done 2026-12-23).
 
 12. **AI integrations** (after 1.0; decided 2026-12-01, not needed for 1.0)
    - Let AI agents work with a tenant's PBX through what Q-PBX already exposes, in three steps, in this order:

@@ -314,7 +314,8 @@ defmodule QPBX.Telephony.Router.Extensions do
          %{} = route <- Numbers.select_route(number, t.routes),
          [id | _] <- route.trunk_ids,
          %{enabled: true} = trunk <- ctx.platform.trunks[id] do
-      vars = carrier_vars(trunk, caller.external || first_did(t), t.tenant.id, number)
+      class = Numbers.classify(number, t.rule, ctx.platform)
+      vars = carrier_vars(trunk, caller.external || first_did(t), t.tenant.id, number, class)
       [carrier_leg(vars, trunk, Numbers.carrier_number(route, number))]
     else
       _ -> []

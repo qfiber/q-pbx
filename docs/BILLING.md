@@ -27,8 +27,10 @@ statements' CSV or API.
   company moved between customers is on both statements, each for its own days.
 - An amount is rounded per line to the currency's smallest unit (two decimals, or none or three
   where the currency has them).
-- Minutes: outside calls made, added up per class, then rounded up to a whole minute; also those
-  before a suspension. Incoming, internal and emergency calls are free.
+- Minutes: the answered seconds of the call records' legs to carriers (`destination_class` in
+  `/v1/calls` with `leg=all`), added up per class, then rounded up to a whole minute; also those before a
+  suspension. A call counts on the day it started. Incoming, internal and emergency calls are free,
+  and so is a ring group's or follow-me's call that a phone answers.
 
 ## Statements
 
@@ -50,7 +52,7 @@ statements' CSV or API.
 | B-1 | The currency, plan prices and discounts (portal and API), the companies' days (done 2026-12-23) |
 | B-2 | The calculation and the monthly drafts (done 2026-12-23) |
 | B-3 | The statements page, approval, CSV, API, the reseller's view (done 2026-12-23) |
-| B-4 | Lab check: a statement matches the call records of real calls exactly |
+| B-4 | Lab check: a statement matches the call records of real calls exactly (`lab/done-when/billing.mjs`; done 2026-12-23) |
 
 Left out: payments, tax, invoices, charges per number, prices per customer, suspending for unpaid
 bills, a webhook for approved statements (maybe later).

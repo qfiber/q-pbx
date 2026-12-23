@@ -14,6 +14,8 @@ defmodule QPBX.Telephony.Cdr do
     field :caller_name, :string
     field :destination, :string
     field :trunk_id, :binary_id
+    # On a leg to a carrier, but an emergency call's: what billing counts.
+    field :destination_class, :string
     field :started_at, :utc_datetime
     field :answered_at, :utc_datetime
     field :ended_at, :utc_datetime

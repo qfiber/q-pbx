@@ -12,6 +12,15 @@ way in (numbers, menu keys, overflows) following the hours, with what Q-PBX alre
 Rejected: hours on the numbers only (menu keys and overflows would ignore them); departments in
 Q-PBX (nothing else needs them); asking for the backup's password (its format is 3CX's own).
 
+## 2026-12-23: Billing counts from the call records
+
+What: each leg to a carrier carries its number's class into its call record; a day's talk time is the
+sum of those, a call on the day it started.
+Why: a customer can check a statement against its records, and FreeSWITCH writes them whatever
+happens to the app. `call_usage` (the minute caps) is counted as calls run: real calls showed it
+billing a group call a phone answered and missing one through an app restart.
+Rejected: repairing `call_usage` for billing (two counts that can differ).
+
 ## 2026-12-23: Only approved statements leave Q-PBX
 
 What: a draft is for platform admins only. Approving gives it the next number and freezes it; the CSV,

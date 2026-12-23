@@ -497,6 +497,8 @@ defmodule QPBX.Telephony.RouterTest do
     test "emergency numbers always use their trunk" do
       a = from_phone("100", ctx(routes: []))
       assert a.dial =~ "sip_h_X-QPBX-Trunk-Edge=1" and a.dial =~ "sofia/qpbx/100@127.0.0.1:5060"
+      # Free: no class for billing.
+      refute a.dial =~ "qpbx_class"
     end
 
     test "emergency numbers of the company's own country only (#57)" do
@@ -1182,6 +1184,17 @@ defmodule QPBX.Telephony.RouterTest do
       exts = [ext("101"), ext("102", forward_no_answer: "+441234567890")]
       ctx = with_rules(ctx(extensions: exts), [{"extension", "ext-102", "00.", "block"}])
       assert %{op: :voicemail} = walk(from_phone("102", ctx), [:no_answer])
+    end
+
+    test "each carrier leg has its own number's class for billing, a phone's none" do
+      group = group("all", ["102", "+972501234567", "+97221234567"])
+      ctx = put_in(ctx(ring_groups: [group]), [:platform, :classes], %{"+97250" => "mobile"})
+      a = from_phone("600", ctx)
+      class = &List.last(Regex.run(~r/\[([^\]]*)\]sofia\/qpbx\/#{&1}/, a.dial))
+
+      assert class.("\\+972501234567") =~ "qpbx_class=mobile"
+      assert class.("\\+97221234567") =~ "qpbx_class=local"
+      refute class.("102") =~ "qpbx_class"
     end
 
     test "follow-me rings only the numbers allowed" do

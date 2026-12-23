@@ -5,12 +5,30 @@ defmodule QPBX.BillingTest do
   alias QPBX.{Billing, Core}
   alias QPBX.Billing.{Day, Recorder}
   alias QPBX.Core.AuditLog
-  alias QPBX.Telephony.Usage
+  alias QPBX.Telephony.Cdr
 
   @actor {:system, "test"}
 
   defp currency,
     do: {:ok, _} = Core.update_platform_settings(%{billing_currency: " eur "}, @actor)
+
+  defp talked(t, class, seconds, at) do
+    id = Ecto.UUID.generate()
+
+    Repo.insert!(%Cdr{
+      tenant_id: t.id,
+      leg_uuid: id,
+      call_uuid: id,
+      leg: "b",
+      direction: "outbound",
+      destination_class: class,
+      started_at: at,
+      ended_at: DateTime.add(at, seconds),
+      duration: seconds,
+      billsec: seconds,
+      disposition: "answered"
+    })
+  end
 
   defp day(t, date), do: Repo.get_by(Day, tenant_id: t.id, day: date)
 
@@ -97,8 +115,10 @@ defmodule QPBX.BillingTest do
     {:ok, _} =
       Core.create_extension(Core.scope_for(user_fixture(t)), %{number: "101", name: "A"}, @actor)
 
-    Usage.add(t.id, "local", 100, ~U[2027-05-10 20:30:00Z])
-    Usage.add(t.id, "local", 7, ~U[2027-05-10 21:30:00Z])
+    talked(t, "local", 100, ~U[2027-05-10 20:30:00Z])
+    talked(t, "local", 7, ~U[2027-05-10 21:30:00Z])
+    # Incoming, inside and emergency calls have no class.
+    talked(t, nil, 500, ~U[2027-05-10 20:31:00Z])
 
     :ok = Day.record(~U[2027-05-10 20:40:00Z])
 
@@ -110,7 +130,7 @@ defmodule QPBX.BillingTest do
     assert day(t, ~D[2027-05-09]) == nil
 
     # Past midnight: a call that started before it is added to its day, whose state stays.
-    Usage.add(t.id, "mobile", 60, ~U[2027-05-10 20:59:00Z])
+    talked(t, "mobile", 60, ~U[2027-05-10 20:59:00Z])
     {:ok, t} = Core.suspend(t, @actor)
     :ok = Day.record(~U[2027-05-10 21:40:00Z])
 

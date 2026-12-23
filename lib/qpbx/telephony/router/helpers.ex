@@ -94,9 +94,10 @@ defmodule QPBX.Telephony.Router.Helpers do
   @doc """
   The variables of a leg to a carrier, the same for every call that reaches one: the number
   shown (the trunk's own when it says so), as the name too, never an internal name or login;
-  the trunk's codecs only; the trunk and tenant for the trace and the CDR; the From host.
+  the trunk's codecs only; the trunk and tenant for the trace and the CDR; the number's
+  destination `class` for billing (nil: an emergency call, free); the From host.
   """
-  def carrier_vars(trunk, cid, tenant_id, callee) do
+  def carrier_vars(trunk, cid, tenant_id, callee, class) do
     shown = if trunk.caller_id_mode == "own_number", do: trunk.default_caller_id, else: cid
 
     %{
@@ -110,6 +111,7 @@ defmodule QPBX.Telephony.Router.Helpers do
       # FreeSWITCH's list form (^^:a:b): a comma would end the variable in the dial string.
       "absolute_codec_string" => "^^:" <> Enum.join(trunk.codecs, ":"),
       "qpbx_trunk_id" => trunk.id,
+      "qpbx_class" => class,
       "qpbx_direction" => "outbound",
       "qpbx_callee" => callee
     }

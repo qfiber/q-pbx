@@ -31,7 +31,8 @@ once, from the 2nd to the 8th.
 
 **Gotchas:**
 - Days before the first record are never made up: billing counts from the day it is installed.
-- Talk time comes from Telephony's `call_usage`, in whole UTC hours: in a time zone on the half hour,
-  the hour of midnight belongs to the day before. Emergency calls have their own class, never priced.
+- Talk time comes from the call records (`Telephony.outbound_seconds/3`), not from `call_usage`, which the
+  minute caps use: that one is counted while calls run, so it misses a call an app restart cuts loose
+  and counts a group's call that a phone answered. Records from before v0.2.0-beta.6 have no class.
 - A day the server was off all day has no record and is not charged.
 - A company made and deleted within the same hour leaves no day.

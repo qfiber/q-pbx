@@ -5,7 +5,7 @@ defmodule QPBX.Telephony.Router.Outbound do
   company's own stays inside), the dial rules, and an outbound route's trunks in failover order.
   """
   import QPBX.Telephony.Router.Helpers,
-    only: [carrier_leg: 3, carrier_vars: 4, company: 1, fs_text: 1, reject: 1, route_trunks: 2]
+    only: [carrier_leg: 3, carrier_vars: 5, company: 1, fs_text: 1, reject: 1, route_trunks: 2]
 
   alias QPBX.Core.Numbers
   alias QPBX.Telephony.{Cache, Destinations}
@@ -235,7 +235,8 @@ defmodule QPBX.Telephony.Router.Outbound do
   defp trunk_dial([], _cid, last, _meta), do: last
 
   defp trunk_dial([{trunk, number} | rest], cid, last, meta) do
-    vars = carrier_vars(trunk, cid, meta[:tenant_id], meta.e164)
+    class = if meta.emergency, do: nil, else: meta.class
+    vars = carrier_vars(trunk, cid, meta[:tenant_id], meta.e164, class)
 
     %{
       op: :dial,

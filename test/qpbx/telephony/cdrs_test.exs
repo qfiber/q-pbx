@@ -99,9 +99,12 @@ defmodule QPBX.Telephony.CdrsTest do
           "answer_epoch" => "0",
           "billsec" => "0",
           "hangup_cause" => "USER_BUSY",
-          "qpbx_trunk_id" => t.id
+          "qpbx_trunk_id" => t.id,
+          "qpbx_class" => "mobile"
         })
       )
+
+    assert row.destination_class == nil and b.destination_class == "mobile"
 
     assert %{leg: "b", disposition: "busy", destination: "+972501234567", call_uuid: ^u} = b
     # A click-to-call call: FreeSWITCH placed its first leg, and it is the extension's own call.

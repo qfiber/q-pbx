@@ -48,13 +48,19 @@ Kamailio gets its real config.
   fixture); `lab/done-when/threecx-import.py` 11/11 with real calls. Desk phones must be
   provisioned again: 3CX's login names are random. Not seen on a customer's backup yet. Also fixed: every
   import's report said "not taken" for greetings it had taken.
+- Billing, B-4 (2026-12-23): `billing.mjs` 14/14 with real calls: talk time, lines, totals, CSV and page
+  match the call records to the second. Its first run found two errors, fixed: a ring group's or
+  follow-me's call answered by a phone was billed as an outside one, and a call an app restart cut
+  loose was not billed. Billing now sums the records' legs to carriers, each with its own
+  `destination_class`. Known: the plans' minute caps and usage alerts still count such a group call
+  (never the bill). Billing's plan is done; the fix reaches production with the next release.
 - Callers' names that are not UTF-8 (2026-12-23, found on the lab server while checking B-3): the
   dialplan request was refused (the call failed) and one record held up all the others. Fixed;
   `phonebook.py` 10/10 with a real call named in Latin-1. On production since v0.2.0-beta.5; no record
   was held up there.
 - Billing, B-3 (2026-12-23): the statements pages (platform and reseller), approval with a number,
   the approved ones as CSV and `/v1/billing/statements`; a month is worked out only once it is over.
-  Next: B-4, the lab check against real calls. On production since v0.2.0-beta.5, no prices set.
+  On production since v0.2.0-beta.5, no prices set.
 - Billing, B-2 (2026-12-23): the calculation (`Billing.Charges`: by the day, plan changes,
   suspensions, included minutes, rounding by currency) and a draft statement per customer on the 2nd
   of the month, made again on demand.

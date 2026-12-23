@@ -281,7 +281,7 @@ round-robin turns start over on the new leader.
 `number`, `direction`, `disposition`, `leg`, `extension` (one extension's calls: its own a-legs
 and the legs that rang it, one row per call); `limit`, `offset`, `before: {started_at, id}`
 (keyset paging, newest first by time then id)), `stream_cdrs/4` (all matches,
-oldest first, inside a transaction), `usage_daily/2`, `usage_by_tenant/2` (a reseller's companies, one month), `outbound_seconds/3` (companies' outside talk time per class, for billing), `cdr_directions/0`; voicemail for tenant admins (scope first): `mailbox/2`, `change_mailbox/2`,
+oldest first, inside a transaction), `usage_daily/2`, `usage_by_tenant/2` (a reseller's companies, one month), `outbound_seconds/3` (companies' outside talk time per class from the records' legs to carriers, `destination_class`, for billing), `cdr_directions/0`; voicemail for tenant admins (scope first): `mailbox/2`, `change_mailbox/2`,
 `save_mailbox/4`, `delete_mailbox/3` (rows and files; call it before deleting the extension),
 `list_voicemails/2` (`{message, extension_id}`), `voicemail_audio/3`, `save_voicemail/4`,
 `delete_voicemail/4` (a last `ext_id` limits each to one extension's mailbox: a tenant user's own), `greetings/2`, `greeting_kinds/0`, `put_greeting/5` (MP3 or WAV by
@@ -330,7 +330,7 @@ the seconds the tightest cap has left. Refusals (`OUTGOING_CALL_BARRED`, 403; a 
 processes (`Registry` `QPBX.Telephony.Active`). One admission per destination number, so
 carrier failover does not count twice.
 
-**Usage (`Usage`):** outbound talk time per tenant, class and hour (`call_usage`), recorded
+**Usage (`Usage`, for the minute caps; billing uses the call records):** outbound talk time per tenant, class and hour (`call_usage`), recorded
 when a carrier call's bridge ends; day and month in the tenant's time zone.
 
 **Velocity (`Fraud`):** attempts to `risky` classes per tenant in memory: more than

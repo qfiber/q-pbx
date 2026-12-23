@@ -6,6 +6,7 @@ defmodule QPBX.Telephony.Cdrs do
   variables so a row shows the tenant, the direction and extension numbers rather than device
   logins; trunk legs carry their trunk. Searching them: `QPBX.Telephony.Cdrs.Search`.
   """
+  import Ecto.Query, only: [from: 2]
   alias QPBX.Core.LocalDay
   alias QPBX.Repo
   alias QPBX.Telephony.Cdr
@@ -112,6 +113,7 @@ defmodule QPBX.Telephony.Cdrs do
       caller_name: pick(v, ~w(qpbx_caller_name caller_id_name origination_caller_id_name)),
       destination: pick(v, destination_keys(leg)),
       trunk_id: uuid(v["qpbx_trunk_id"] || if(leg == "a", do: v["sip_h_X-QPBX-Trunk"])),
+      destination_class: v["qpbx_class"],
       started_at: started,
       answered_at: answered,
       ended_at: epoch(v["end_epoch"]) || started,
@@ -193,6 +195,23 @@ defmodule QPBX.Telephony.Cdrs do
       {:ok, u} -> u
       :error -> nil
     end
+  end
+
+  @doc """
+  The companies' answered seconds on calls to carriers started from `from` up to `to`, per
+  destination class: `%{tenant_id => %{class => seconds}}` (billing). Each carrier leg by itself: a
+  ring group's phone answering costs nothing.
+  """
+  def outbound_seconds(tenant_ids, %DateTime{} = from, %DateTime{} = to) do
+    Repo.all(
+      from c in Cdr,
+        where: c.tenant_id in ^tenant_ids and c.started_at >= ^from and c.started_at < ^to,
+        where: not is_nil(c.destination_class) and c.billsec > 0,
+        group_by: [c.tenant_id, c.destination_class],
+        select: {c.tenant_id, c.destination_class, sum(c.billsec)}
+    )
+    |> Enum.group_by(&elem(&1, 0), fn {_, class, seconds} -> {class, seconds} end)
+    |> Map.new(fn {id, classes} -> {id, Map.new(classes)} end)
   end
 
   @record_fields [
