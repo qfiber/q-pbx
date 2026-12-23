@@ -50,11 +50,11 @@ Kamailio gets its real config.
   import's report said "not taken" for greetings it had taken.
 - Callers' names that are not UTF-8 (2026-12-23, found on the lab server while checking B-3): the
   dialplan request was refused (the call failed) and one record held up all the others. Fixed;
-  `phonebook.py` 10/10 with a real call named in Latin-1. On production with the next release; no record
+  `phonebook.py` 10/10 with a real call named in Latin-1. On production since v0.2.0-beta.5; no record
   was held up there.
 - Billing, B-3 (2026-12-23): the statements pages (platform and reseller), approval with a number,
   the approved ones as CSV and `/v1/billing/statements`; a month is worked out only once it is over.
-  Next: B-4, the lab check against real calls. Not on production yet.
+  Next: B-4, the lab check against real calls. On production since v0.2.0-beta.5, no prices set.
 - Billing, B-2 (2026-12-23): the calculation (`Billing.Charges`: by the day, plan changes,
   suspensions, included minutes, rounding by currency) and a draft statement per customer on the 2nd
   of the month, made again on demand.
@@ -2376,7 +2376,8 @@ Kamailio gets its real config.
     beta.3's script failed as in production; the new one settled within 2 seconds with a kept
     address served in all 450 samples.
   - v0.2.0-beta.5 (2026-12-23): calls and records with callers' names that are not UTF-8, billing
-    (B-1 to B-3, off until a currency and prices are set) and the 3CX import.
+    (B-1 to B-3, off until a currency and prices are set) and the 3CX import. In production the same
+    day, no rollback.
 
 - HubSpot, the first CRM adapter, slice 1 (2026-12-22, spec phase 8; DECISIONS 2026-12-22):
   a company with the plan's `crm` feature pastes a HubSpot service key (Integrations > HubSpot,
