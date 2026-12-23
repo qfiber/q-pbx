@@ -79,7 +79,8 @@ defmodule QPBX.Notify.Inbox do
       category: category,
       tenant_id: scope.tenant_id,
       title: "Test notification",
-      message: "This is a test notification from Q-PBX, sent by #{who(actor)}.",
+      message:
+        "This is a test notification from #{QPBX.Core.brand(scope.tenant_id).name}, sent by #{who(actor)}.",
       data: %{}
     })
   end

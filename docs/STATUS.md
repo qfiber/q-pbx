@@ -42,7 +42,8 @@ Kamailio gets its real config.
 ## Done
 
 - Brand in the diagnosis texts (2026-12-23): hints, the ladder's column, registration states and
-  advice, and the text download say the reader's product name (`Core.brand/1`), also in `/v1`.
+  advice, and the text download say the reader's product name (`Core.brand/1`), also in `/v1`; so do
+  the authenticator app's entry, a passkey's name and test notifications.
 - Benchmarks (2026-12-19, v0.2.0-beta.1; q-pbx.org/benchmarks, with the raw logs): a fresh start
   before each test, CPU and memory read from the hypervisor (the vCPU's time less KVM's halt
   polling). On 1 vCPU / 1 GB: 100 G.711 calls (807 MB), 100 recorded (929 MB of 967), 50 Opus to

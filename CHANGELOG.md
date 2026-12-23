@@ -10,7 +10,8 @@ wait under Unreleased until the next release takes them.
 ### Fixed
 
 - Call diagnosis and registration history name the reseller's or organization's product, not Q-PBX,
-  in the portal, the API and the text download.
+  in the portal, the API and the text download. So do the entry in an authenticator app, a passkey's
+  name and test notifications (an authenticator entry already made keeps its old name).
 
 ## [v0.2.0-beta.4] - 2026-12-22
 

@@ -10,6 +10,31 @@ defmodule QPBX.Core.BrandTest do
   @actor {:system, "test"}
   @png <<0x89, "PNG", 0x0D, 0x0A, 0x1A, 0x0A, "rest">>
 
+  test "the authenticator app, a passkey and a test notification name the brand" do
+    plan = plan_fixture()
+    {r, admin} = reseller_admin_fixture(%{plan_ids: [plan.id]})
+    {:ok, r} = Core.update_reseller_brand(r, %{product_name: "Acme: Voice"}, @actor)
+
+    {:ok, t} =
+      Core.update_tenant(tenant_fixture(%{plan_id: plan.id}), %{reseller_id: r.id}, @actor)
+
+    user = user_fixture(t)
+
+    for account <- [user, Repo.reload!(admin)] do
+      assert %{host: "totp", path: "/Acme%20%20Voice:" <> _, query: q} =
+               URI.parse(Core.totp_uri(account, "secret"))
+
+      assert URI.decode_query(q)["issuer"] == "Acme  Voice"
+      assert {_, %{rp: %{name: "Acme: Voice"}}} = Core.passkey_registration(account)
+    end
+
+    {:ok, _} = Notify.send_test_notification(Core.scope_for(user), "operations", user)
+    assert [%{alert: %{message: message}}] = Notify.list_notifications(user)
+    assert message =~ "from Acme: Voice,"
+
+    assert Core.totp_uri(platform_admin_fixture(), "secret") =~ "issuer=Q-PBX"
+  end
+
   test "brand fields: checked, audited without the password, emptied back to the platform's" do
     {r, _} = reseller_admin_fixture(%{slug: "acme-tel"})
     base = Core.sip_base_domain()

@@ -9,7 +9,6 @@ defmodule QPBX.Core.Accounts do
 
   @setup_salt "account setup"
   @setup_max_age 48 * 3600
-  @totp_issuer "Q-PBX"
 
   ## Creation
 
@@ -242,8 +241,12 @@ defmodule QPBX.Core.Accounts do
 
   def new_totp_secret, do: NimbleTOTP.secret()
 
-  def totp_uri(account, secret),
-    do: NimbleTOTP.otpauth_uri("#{@totp_issuer}:#{account.email}", secret, issuer: @totp_issuer)
+  @doc "What an authenticator app reads from the QR code: the entry is named after the account's brand."
+  def totp_uri(account, secret) do
+    # A colon ends the issuer in the label.
+    issuer = String.replace(QPBX.Core.Brands.of(account).name, ":", " ")
+    NimbleTOTP.otpauth_uri("#{issuer}:#{account.email}", secret, issuer: issuer)
+  end
 
   def totp_enabled?(%{totp_secret: secret}), do: is_binary(secret)
 

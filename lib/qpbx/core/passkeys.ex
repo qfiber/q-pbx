@@ -18,6 +18,7 @@ defmodule QPBX.Core.Passkeys do
     Accounts,
     Addresses,
     Audit,
+    Brands,
     Passkey,
     PlatformAdmin,
     RecoveryCodes,
@@ -51,7 +52,7 @@ defmodule QPBX.Core.Passkeys do
     {challenge,
      %{
        challenge: b64(challenge.bytes),
-       rp: %{id: challenge.rp_id, name: "Q-PBX"},
+       rp: %{id: challenge.rp_id, name: Brands.of(account).name},
        user: %{id: b64(account.id), name: account.email, displayName: account.name},
        pubKeyCredParams: Enum.map(@algs, &%{type: "public-key", alg: &1}),
        excludeCredentials:
