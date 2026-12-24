@@ -41,6 +41,10 @@ Kamailio gets its real config.
 
 ## Done
 
+- Logs to an outside server (2026-12-24, `docs/LOGS.md`): next to call records, the audit log (from the
+  database, in commit order, marked once sent) and the server's journal (rsyslog as a forwarder, root helper
+  `qpbx-log-export`), with the log server's own CA. `lab/done-when/log-export.py`. Open: a cell's servers
+  without the app do not send theirs.
 - Single sign-on, S-1 (#92, 2026-12-24, `docs/SSO.md`): OpenID Connect per company (settings page,
   `/sso/<company>`, roles from groups, accounts at the first sign-in, "this way only" for users).
   S-2, SCIM 2.0 (`/scim/v2`): the company's directory adds, changes and disables users; a disabled user

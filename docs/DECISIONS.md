@@ -2,6 +2,18 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-24: Logs leave the server; keeping them unchangeable is the log server's part
+
+What: the audit log and the server's journal go to the syslog server the platform sets (`docs/LOGS.md`).
+Audit entries carry their transaction's number and are sent in that order, only once every earlier
+transaction is over; the place reached stays in the database while the export is off.
+Why: root on this server can change anything kept here, so only a copy elsewhere proves something. By
+time alone, an entry committed late would be skipped. An intruder who turns the export off leaves that
+line behind.
+Rejected: a hash chain in the database (root can compute it again); writing to S3 with Object Lock
+ourselves (log servers do it, and the key would be on this server); sending the audit log with Debian's
+rsyslog service (a second copy under /var/log).
+
 ## 2026-12-24: The company's directory keeps its users, not their roles or phones
 
 What: SCIM (`docs/SSO.md`) adds, changes, disables and removes users whose email is in the company's

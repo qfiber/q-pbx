@@ -50,7 +50,11 @@ defmodule QPBX.Web.Platform.SettingsLive do
 
       <.recording_form recording_form={@recording_form} />
 
-      <.syslog_form syslog_form={@syslog_form} syslog_result={@syslog_result} />
+      <.syslog_form
+        syslog_form={@syslog_form}
+        syslog_result={@syslog_result}
+        log_export={@log_export}
+      />
 
       <.defaults_form defaults_form={@defaults_form} />
       <.push_form push_form={@push_form} />

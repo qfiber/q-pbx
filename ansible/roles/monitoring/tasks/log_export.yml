@@ -1,0 +1,107 @@
+# The server's own logs to an outside log server, when the portal says so (docs/LOGS.md): rsyslog,
+# only as a forwarder of the journal under an account of its own; Debian's rsyslog service, which
+# would write the same logs a second time under /var/log, stays off.
+- name: Is rsyslog here already
+  ansible.builtin.stat:
+    path: /usr/sbin/rsyslogd
+  register: monitoring_rsyslogd
+
+- name: Debian's own rsyslog service off (before its package starts it)
+  ansible.builtin.file:
+    src: /dev/null
+    dest: /etc/systemd/system/rsyslog.service
+    state: link
+  when: not monitoring_rsyslogd.stat.exists
+
+- name: Forwarder
+  ansible.builtin.apt:
+    name: [rsyslog, rsyslog-openssl]
+    state: present
+    install_recommends: false
+
+- name: The job that sets it up from the portal's settings
+  ansible.builtin.copy:
+    src: qpbx-log-export
+    dest: /usr/local/sbin/qpbx-log-export
+    mode: "0755"
+
+- name: Where the app asks for it and reads the result
+  ansible.builtin.file:
+    path: "{{ qpbx_data_dir }}/log-export"
+    state: directory
+    owner: qpbx
+    group: qpbx
+    mode: "0750"
+
+- name: Units
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item.name }}"
+    content: "{{ item.content }}"
+    mode: "0644"
+  loop:
+    - name: qpbx-log-export.service
+      content: |
+        [Unit]
+        Description=This server's logs to an outside log server (Q-PBX)
+        After=network-online.target
+        Wants=network-online.target
+        [Service]
+        ExecStart=/usr/sbin/rsyslogd -n -f /etc/qpbx-log-export/rsyslog.conf -i NONE
+        Restart=always
+        RestartSec=10
+        DynamicUser=true
+        SupplementaryGroups=systemd-journal
+        StateDirectory=qpbx-log-export
+        NoNewPrivileges=true
+        ProtectSystem=strict
+        ProtectHome=true
+        PrivateTmp=true
+        PrivateDevices=true
+        ProtectKernelTunables=true
+        ProtectKernelModules=true
+        ProtectControlGroups=true
+        RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+        CapabilityBoundingSet=
+        MemoryMax=256M
+        [Install]
+        WantedBy=multi-user.target
+    # The settings come from the app (qpbx eval), never from the request, which only starts it.
+    - name: qpbx-log-export-setup.path
+      content: |
+        [Unit]
+        Description=Log server set in the portal
+        [Path]
+        PathExists={{ qpbx_data_dir }}/log-export/request
+        [Install]
+        WantedBy=multi-user.target
+    - name: qpbx-log-export-setup.service
+      content: |
+        [Unit]
+        Description=Forwarding of this server's logs, from the portal's settings
+        After=network-online.target
+        [Service]
+        Type=oneshot
+        TimeoutStartSec=2min
+        # Gone first: a request made meanwhile starts another run.
+        ExecStartPre=/bin/rm -f {{ qpbx_data_dir }}/log-export/request
+        ExecStart=/usr/local/sbin/qpbx-log-export {{ qpbx_data_dir }}/log-export
+    # A change made on another app server of the cell.
+    - name: qpbx-log-export-setup.timer
+      content: |
+        [Unit]
+        Description=Log server settings read again
+        [Timer]
+        OnBootSec=5min
+        OnUnitActiveSec=1h
+        [Install]
+        WantedBy=timers.target
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Requests watched
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+  loop: [qpbx-log-export-setup.path, qpbx-log-export-setup.timer]

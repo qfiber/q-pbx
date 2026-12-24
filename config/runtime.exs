@@ -222,6 +222,9 @@ if config_env() == :prod do
         ]
     end
 
+  # Where root's qpbx-log-export takes requests and leaves its result (QPBX.Core.LogExport).
+  config :qpbx, :log_export_dir, System.get_env("QPBX_DATA_DIR", "/var/lib/qpbx") <> "/log-export"
+
   # Encrypted files under the data folder; plain media only briefly in tmpfs shared with
   # FreeSWITCH (/run/qpbx-media).
   # A cell's app servers share an S3-compatible store instead (QPBX_STORAGE=s3).

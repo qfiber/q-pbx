@@ -14,6 +14,8 @@ defmodule QPBX.Core.PlatformSettings do
   @push_providers ~w(gateway none)
   @auto_updates ~w(off notify security all)
   @syslog_transports ~w(udp tcp tls)
+  # Nothing but certificates: root's qpbx-log-export writes them to a file.
+  @certificates ~r/\A\s*(-----BEGIN CERTIFICATE-----\s+[A-Za-z0-9+\/=\s]+-----END CERTIFICATE-----\s*)+\z/
 
   @primary_key {:id, :boolean, autogenerate: false}
   schema "platform_settings" do
@@ -42,6 +44,11 @@ defmodule QPBX.Core.PlatformSettings do
     # Call and fax records to a syslog server (QPBX.Integrations.Syslog); the port defaults to
     # 514 (UDP, TCP) or 6514 (TLS).
     field :syslog_enabled, :boolean, default: false
+    # There too: the audit log, and the servers' own logs (QPBX.Core.LogExport).
+    field :syslog_audit, :boolean, default: false
+    field :syslog_server_logs, :boolean, default: false
+    # The authority of a TLS server with a certificate of its own.
+    field :syslog_ca_pem, :string
     field :syslog_host, :string
     field :syslog_port, :integer
     field :syslog_transport, :string, default: "udp"
@@ -82,8 +89,8 @@ defmodule QPBX.Core.PlatformSettings do
       SmtpFields.fields() ++
         ~w(captcha_provider captcha_site_key captcha_secret pow_max_number pow_with_captcha
            push_provider push_url push_notifications auto_update
-           auto_update_hour os_update_checks os_update_alerts syslog_enabled syslog_host syslog_port
-           syslog_transport record_emergency_calls default_timezone default_locale date_format clock billing_currency)a,
+           auto_update_hour os_update_checks os_update_alerts syslog_enabled syslog_audit
+           syslog_server_logs syslog_host syslog_port syslog_transport syslog_ca_pem record_emergency_calls default_timezone default_locale date_format clock billing_currency)a,
       empty_values: [""]
     )
     |> SmtpFields.validate()
@@ -103,9 +110,14 @@ defmodule QPBX.Core.PlatformSettings do
     |> validate_format(:syslog_host, ~r/^[A-Za-z0-9.:-]+$/, message: "a host name or an address")
     |> validate_number(:syslog_port, greater_than: 0, less_than: 65_536)
     |> validate_inclusion(:syslog_transport, @syslog_transports)
+    |> validate_required([:syslog_audit, :syslog_server_logs])
     |> then(fn cs ->
-      if get_field(cs, :syslog_enabled), do: validate_required(cs, [:syslog_host]), else: cs
+      if Enum.any?(~w(syslog_enabled syslog_audit syslog_server_logs)a, &get_field(cs, &1)),
+        do: validate_required(cs, [:syslog_host]),
+        else: cs
     end)
+    |> validate_length(:syslog_ca_pem, max: 100_000)
+    |> validate_format(:syslog_ca_pem, @certificates, message: "must be certificates in PEM form")
     |> update_change(:push_url, &(&1 && String.trim(&1)))
     |> validate_change(:push_url, &https_url/2)
     |> then(fn cs ->

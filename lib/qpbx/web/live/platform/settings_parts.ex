@@ -218,20 +218,21 @@ defmodule QPBX.Web.Platform.SettingsParts do
     """
   end
 
-  ## Call records to syslog
+  ## Logs to an outside server (docs/LOGS.md)
 
   attr :syslog_form, Phoenix.HTML.Form, required: true
   attr :syslog_result, :any, default: nil
+  attr :log_export, :map, required: true
 
   def syslog_form(assigns) do
     ~H"""
     <.form for={@syslog_form} id="syslog-form" phx-change="validate_syslog" phx-submit="save_syslog">
       <.section
-        title={gettext("Call records to syslog")}
+        title={gettext("Logs to an outside server (syslog)")}
         icon="hero-document-text"
         hint={
           gettext(
-            "Sends every finished call and every fax of every organization, one line each (RFC 5424, the record as JSON), to your log server or SIEM. Lines wait here while the server cannot be reached."
+            "A copy on your log server or SIEM, where nobody with access to this server can change or delete it. One line each (RFC 5424, records as JSON). Lines wait here while it cannot be reached; use TLS so none is read or lost on the way."
           )
         }
       >
@@ -240,6 +241,44 @@ defmodule QPBX.Web.Platform.SettingsParts do
           type="checkbox"
           label={gettext("Send call and fax records")}
         />
+        <.input
+          field={@syslog_form[:syslog_audit]}
+          type="checkbox"
+          label={gettext("Send the audit log (sign-ins, and every change with who made it)")}
+        />
+        <p
+          :if={@syslog_form.data.syslog_audit}
+          id="audit-export-state"
+          class="text-xs text-muted mb-3"
+        >
+          <%= if @log_export.sent_at do %>
+            {gettext("Last sent: %{at}. Waiting: %{count}.",
+              at: local_time(@log_export.sent_at, nil),
+              count: @log_export.waiting
+            )}
+          <% else %>
+            {gettext("None sent yet. Waiting: %{count}.", count: @log_export.waiting)}
+          <% end %>
+        </p>
+        <.input
+          field={@syslog_form[:syslog_server_logs]}
+          type="checkbox"
+          label={gettext("Send this server's own logs (its services, SSH sign-ins, sudo)")}
+        />
+        <p
+          :if={@syslog_form.data.syslog_server_logs}
+          id="server-logs-state"
+          class="text-xs text-muted mb-3"
+        >
+          <%= case @log_export.server do %>
+            <% %{"error" => error} when is_binary(error) -> %>
+              <span class="text-error">{gettext("Not running: %{reason}", reason: error)}</span>
+            <% %{"on" => true} -> %>
+              {gettext("The service that sends them is running.")}
+            <% _ -> %>
+              {gettext("Starting. If this stays, update the server.")}
+          <% end %>
+        </p>
         <div class="grid gap-4 sm:grid-cols-3 max-w-2xl">
           <.input field={@syslog_form[:syslog_host]} label={gettext("Server")} dir="ltr" />
           <.input
@@ -255,6 +294,15 @@ defmodule QPBX.Web.Platform.SettingsParts do
             dir="ltr"
           />
         </div>
+        <.input
+          field={@syslog_form[:syslog_ca_pem]}
+          type="textarea"
+          rows="3"
+          label={
+            gettext("Its certificate authority (PEM), when TLS uses a certificate you made yourself")
+          }
+          dir="ltr"
+        />
       </.section>
       <.form_actions>
         <.button variant="primary" id="save-syslog">{gettext("Save")}</.button>

@@ -492,6 +492,8 @@ defmodule QPBX.Core do
     end)
   end
 
+  @log_server ~w(syslog_server_logs syslog_host syslog_port syslog_transport syslog_ca_pem)a
+
   @doc "Saves platform settings (audited, passwords and secrets left out of the audit)."
   def update_platform_settings(attrs, actor) do
     cs = change_platform_settings(platform_settings(), attrs)
@@ -505,13 +507,31 @@ defmodule QPBX.Core do
       end
     end)
     |> announce_recording(cs)
+    |> request_log_export(cs)
   end
+
+  # Root's job on this server reads where its logs go again.
+  defp request_log_export({:ok, _} = ok, cs) do
+    if Enum.any?(@log_server, &is_map_key(cs.changes, &1)), do: QPBX.Core.LogExport.request()
+    ok
+  end
+
+  defp request_log_export(error, _cs), do: error
 
   # Call control keeps this one in memory.
   defp announce_recording(result, %{changes: %{record_emergency_calls: _}}),
     do: Changes.announce(result, nil, "platform_settings")
 
   defp announce_recording(result, _cs), do: result
+
+  ## Logs to an outside server (see QPBX.Core.LogExport and docs/LOGS.md)
+
+  @doc "Audit entries the log server has not taken yet, oldest first, as `{entry, place}`."
+  defdelegate next_audit_exports(limit), to: QPBX.Core.LogExport, as: :next
+  @doc "The log server took this one and all before it."
+  defdelegate audit_exported(entry), to: QPBX.Core.LogExport, as: :sent
+  @doc "How the export is doing: `%{sent_at, waiting, server}`."
+  defdelegate log_export_state(), to: QPBX.Core.LogExport, as: :state
 
   ## Operating system updates on the servers (see QPBX.Core.ServerUpdates)
 

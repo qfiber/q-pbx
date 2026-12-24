@@ -38,6 +38,7 @@ defmodule QPBX.Web.ErrorMessages do
       dgettext_noop("errors", "is in use"),
       dgettext_noop("errors", "add at least one"),
       dgettext_noop("errors", "must be domains such as example.com"),
+      dgettext_noop("errors", "must be certificates in PEM form"),
       dgettext_noop("errors", "at most %{max} characters each"),
       dgettext_noop("errors", "the same one twice"),
       dgettext_noop("errors", "must not be below the shortest"),

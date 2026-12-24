@@ -117,13 +117,16 @@ with a real HubSpot account**.
   refuses fails that call only. Calls of an off or paused connection are `skipped`.
 - `Crm.Prune` (Oban cron, 03:19 daily) deletes logged calls older than 30 days.
 
-**Call records to syslog (4-30, `QPBX.Integrations.Syslog`):** subscribes to `CallRecorded`,
+**Records and the audit log to syslog (4-30, `QPBX.Integrations.Syslog`, `docs/LOGS.md`):** every 5 s the
+audit entries not sent yet (`syslog_audit`; `Core.next_audit_exports/1`, `audit_exported/1`; message id
+`audit`, `<133>`), marked only when the connection still stands 300 ms after; a change of server is sent to
+the old one first. For records it subscribes to `CallRecorded`,
 `FaxReceived` and `FaxSent`; when the platform settings switch it on (`syslog_enabled`,
 `syslog_host`, `syslog_port`, `syslog_transport` udp/tcp/tls), sends one RFC 5424 line per
 record: `<134>1 <time> <base domain> qpbx - call|fax - {json}` (local0.info; the JSON has the
 tenant id, slug and name, the numbers, times, durations, result). TCP and TLS keep one
 connection with RFC 6587 octet-counting frames; TLS verifies the server against the system's
-authorities. While the server cannot be reached up to 1000 lines wait in the process
+authorities and `syslog_ca_pem`. While the server cannot be reached up to 1000 lines wait in the process
 (oldest dropped first), retried every 10 s. `syslog_test/1` sends a test line with fresh
 settings (the Settings page and `POST /v1/platform-settings/test-syslog`). Gotcha: on a
 cluster every node would send each record (one sender to elect then).

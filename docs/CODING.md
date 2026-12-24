@@ -174,6 +174,7 @@ here in the same change.
 | In call control: something said to the caller (a prompt, a number, a date), in the company's language | `Telephony.Voice`: an English prompt's path, `{:number, n}`, `{:received, at, zone}`, `{:clock, h, m}`; sent through `Call.Steps.flow/2` or `say/2`, which translate |
 | A destination is valid and the tenant's | `Core.Destination.validate/3` |
 | Another server of the cell over SSH (the app's key, one fixed command there) | `Core.CellSSH.connect/2`, `request/2` |
+| The certificates in a PEM text an admin gave | `Core.TLS.certificates/1` |
 | TLS options for a connection the app opens (verified, post-quantum first) | `Core.TLS.client_opts/2`; only the groups: `Core.TLS.groups/0`; the authorities (system plus a PEM file): `Core.TLS.cacerts/1` |
 | State only the cell's leader holds (live calls, where phones are), or something to run once per cell | `Core.Leader.run/4`, `cast/3`; a once-per-cell process: add it to the leader's children in `application.ex` (or `Telephony.control_children/0`) |
 | A signed webhook POST (one try, its log) | `Integrations.Webhooks.Signature.post/4` |

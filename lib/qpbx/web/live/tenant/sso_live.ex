@@ -247,63 +247,64 @@ defmodule QPBX.Web.Tenant.SsoLive do
         </.form_actions>
       </.form>
 
-      <.section
-        :if={@settings.issuer}
-        title={gettext("Directory sync (SCIM)")}
-        icon="hero-arrow-path"
-        hint={
-          gettext(
-            "Your directory adds, changes and disables users here by itself. Someone disabled there is signed out at once."
-          )
-        }
-      >
-        <p class="text-sm mb-2" id="scim-state">
-          <%= cond do %>
-            <% is_nil(@settings.scim_token_hash) -> %>
-              {gettext("Off.")}
-            <% @settings.scim_last_used_at -> %>
-              <.icon name="hero-check-circle" class="size-4 text-success" />
-              {gettext("On. Last request:")} {local_time(@settings.scim_last_used_at, nil)}
-            <% true -> %>
-              {gettext("On. Your directory has not called yet.")}
-          <% end %>
-        </p>
-        <p class="text-sm mb-4">
-          {gettext("Tenant URL (base address) for your directory:")}
-          <code id="scim-url" class="font-mono break-all block" dir="ltr">{@scim}</code>
-        </p>
-        <div :if={@token} id="scim-token" role="status" class="rounded-[10px] bg-warm-pale p-3 mb-4">
-          <p class="text-sm text-warm-ink mb-1">
-            {gettext("The token, shown only now. Copy it to your directory:")}
+      <div :if={@settings.issuer} class="card bg-base-100 p-5 mt-6">
+        <.section
+          title={gettext("Directory sync (SCIM)")}
+          icon="hero-arrow-path"
+          hint={
+            gettext(
+              "Your directory adds, changes and disables users here by itself. Someone disabled there is signed out at once."
+            )
+          }
+        >
+          <p class="text-sm mb-2" id="scim-state">
+            <%= cond do %>
+              <% is_nil(@settings.scim_token_hash) -> %>
+                {gettext("Off.")}
+              <% @settings.scim_last_used_at -> %>
+                <.icon name="hero-check-circle" class="size-4 text-success" />
+                {gettext("On. Last request:")} {local_time(@settings.scim_last_used_at, nil)}
+              <% true -> %>
+                {gettext("On. Your directory has not called yet.")}
+            <% end %>
           </p>
-          <code id="scim-token-value" class="font-mono break-all block select-all" dir="ltr">
-            {@token}
-          </code>
-        </div>
-        <div :if={@allowed} class="flex flex-wrap gap-2">
-          <.button
-            type="button"
-            phx-click="new_token"
-            id="new-scim-token"
-            data-confirm={
-              @settings.scim_token_hash &&
-                gettext("Make a new token? The one your directory uses now stops working.")
-            }
-          >
-            {if @settings.scim_token_hash, do: gettext("New token"), else: gettext("Turn on")}
-          </.button>
-          <.button
-            :if={@settings.scim_token_hash}
-            type="button"
-            phx-click="revoke_token"
-            id="revoke-scim-token"
-            class="btn btn-ghost text-error"
-            data-confirm={gettext("Turn directory sync off? The users stay as they are.")}
-          >
-            {gettext("Turn off")}
-          </.button>
-        </div>
-      </.section>
+          <p class="text-sm mb-4">
+            {gettext("Tenant URL (base address) for your directory:")}
+            <code id="scim-url" class="font-mono break-all block" dir="ltr">{@scim}</code>
+          </p>
+          <div :if={@token} id="scim-token" role="status" class="rounded-[10px] bg-warm-pale p-3 mb-4">
+            <p class="text-sm text-warm-ink mb-1">
+              {gettext("The token, shown only now. Copy it to your directory:")}
+            </p>
+            <code id="scim-token-value" class="font-mono break-all block select-all" dir="ltr">
+              {@token}
+            </code>
+          </div>
+          <div :if={@allowed} class="flex flex-wrap gap-2">
+            <.button
+              type="button"
+              phx-click="new_token"
+              id="new-scim-token"
+              data-confirm={
+                @settings.scim_token_hash &&
+                  gettext("Make a new token? The one your directory uses now stops working.")
+              }
+            >
+              {if @settings.scim_token_hash, do: gettext("New token"), else: gettext("Turn on")}
+            </.button>
+            <.button
+              :if={@settings.scim_token_hash}
+              type="button"
+              phx-click="revoke_token"
+              id="revoke-scim-token"
+              class="btn btn-ghost text-error"
+              data-confirm={gettext("Turn directory sync off? The users stay as they are.")}
+            >
+              {gettext("Turn off")}
+            </.button>
+          </div>
+        </.section>
+      </div>
     </Layouts.app>
     """
   end

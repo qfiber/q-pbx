@@ -13,6 +13,10 @@ wait under Unreleased until the next release takes them.
   provider (Microsoft Entra ID, ADFS, Google, Okta, Keycloak), with roles from its groups and
   accounts made at the first sign-in. See `docs/SSO.md`.
 - Directory sync (SCIM 2.0): the organization's directory adds, changes and disables its users by itself.
+- The audit log and the server's own logs (services, SSH sign-ins, `sudo`) can go to an outside log server
+  over syslog, next to the call records: a copy nobody on the server can change. Nothing is skipped while it
+  is away, and turning it off is itself sent. A log server with its own certificate authority works. See
+  `docs/LOGS.md`.
 - A user can be disabled (Users page, `active` in `PATCH /v1/users/{id}`): signed out at once, no sign-in.
 
 ### Fixed

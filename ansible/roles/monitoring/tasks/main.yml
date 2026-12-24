@@ -15,3 +15,7 @@
       SystemMaxUse=2G
     mode: "0644"
   notify: Restart journald
+
+- name: The server's logs to an outside log server
+  ansible.builtin.include_tasks: log_export.yml
+  when: "'app' in qpbx_roles"

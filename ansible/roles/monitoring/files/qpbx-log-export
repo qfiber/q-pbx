@@ -1,0 +1,114 @@
+#!/usr/bin/python3
+"""This server's own logs to the log server set in the portal (docs/LOGS.md).
+
+Run as root by qpbx-log-export-setup.service, when the app leaves a request and once an hour:
+  qpbx-log-export DIR   reads the settings through the release, checks them, writes the
+                        forwarder's configuration and starts or stops it; the result for the
+                        portal goes to DIR/status.json
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+ETC = "/etc/qpbx-log-export"
+CONF = ETC + "/rsyslog.conf"
+CA = ETC + "/ca.pem"
+UNIT = "qpbx-log-export.service"
+SYSTEM_CA = "/etc/ssl/certs/ca-certificates.crt"
+HOST = r"[A-Za-z0-9:]([A-Za-z0-9.:-]*[A-Za-z0-9])?"
+PEM = r"\s*(-----BEGIN CERTIFICATE-----\s+[A-Za-z0-9+/=\s]+-----END CERTIFICATE-----\s*)+"
+
+
+def checked(s):
+    """The settings go into a configuration file: nothing but the expected shapes."""
+    if not re.fullmatch(HOST, s.get("host") or ""):
+        raise ValueError("the server's name is not valid")
+    if not isinstance(s.get("port"), int) or not 0 < s["port"] < 65536:
+        raise ValueError("the port is not valid")
+    if s.get("transport") not in ("udp", "tcp", "tls"):
+        raise ValueError("the transport is not valid")
+    if s.get("ca_pem") and not re.fullmatch(PEM, s["ca_pem"]):
+        raise ValueError("the certificate authority is not valid")
+    return s
+
+
+def config(s):
+    tls = s["transport"] == "tls"
+    lines = [
+        "# Written by qpbx-log-export from the portal's settings.",
+        'global(workDirectory="/var/lib/qpbx-log-export" maxMessageSize="64k"'
+        + (f' defaultNetstreamDriverCAFile="{CA}"' if tls else "") + ")",
+        # From now on the first time, then from where it stopped.
+        'module(load="imjournal" StateFile="journal" IgnorePreviousMessages="on"'
+        ' Ratelimit.Interval="0" PersistStateInterval="100")',
+        f'action(type="omfwd" target="{s["host"]}" port="{s["port"]}"'
+        f' protocol="{"udp" if s["transport"] == "udp" else "tcp"}"',
+        '  template="RSYSLOG_SyslogProtocol23Format"',
+    ]
+    if s["transport"] != "udp":
+        lines.append('  TCP_Framing="octet-counted" KeepAlive="on"')
+    if tls:
+        lines.append('  StreamDriver="ossl" StreamDriverMode="1" StreamDriverAuthMode="x509/name"'
+                     f' StreamDriverPermittedPeers="{s["host"]}"')
+    # Kept on disk while the log server is away.
+    lines.append('  action.resumeRetryCount="-1" queue.type="LinkedList" queue.filename="forward"'
+                 ' queue.maxDiskSpace="1g" queue.saveOnShutdown="on")')
+    return "\n".join(lines) + "\n"
+
+
+def put(path, text):
+    """Whether the file changed."""
+    try:
+        with open(path) as f:
+            if f.read() == text:
+                return False
+    except FileNotFoundError:
+        pass
+    with open(path + ".tmp", "w") as f:
+        f.write(text)
+    os.chmod(path + ".tmp", 0o644)
+    os.replace(path + ".tmp", path)
+    return True
+
+
+def run(*cmd):
+    return subprocess.run(cmd, text=True, capture_output=True)
+
+
+def apply(s):
+    if not s.get("on"):
+        run("systemctl", "disable", "--now", UNIT)
+        return False
+    checked(s)
+    os.makedirs(ETC, mode=0o755, exist_ok=True)
+    with open(SYSTEM_CA) as f:
+        authorities = f.read() + "\n" + (s.get("ca_pem") or "")
+    changed = [put(CA, authorities), put(CONF, config(s))]
+    run("systemctl", "enable", UNIT)
+    run("systemctl", "restart" if any(changed) else "start", UNIT)
+    time.sleep(2)
+    if run("systemctl", "is-active", UNIT).stdout.strip() != "active":
+        raise ValueError("the service does not start; see journalctl -u " + UNIT)
+    return True
+
+
+def main(folder):
+    result = {"on": False, "error": None}
+    try:
+        out = run("/usr/local/sbin/qpbx", "eval", "QPBX.Release.log_export_settings()")
+        if out.returncode != 0:
+            raise ValueError("the settings could not be read")
+        result["on"] = apply(json.loads(out.stdout.strip().splitlines()[-1]))
+    except Exception as e:
+        result["error"] = str(e)[:300]
+    result["at"] = int(time.time())
+    subprocess.run(["/usr/local/sbin/qpbx-put-status", folder, "status.json"],
+                   input=json.dumps(result).encode(), check=True)
+    sys.exit(1 if result["error"] else 0)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

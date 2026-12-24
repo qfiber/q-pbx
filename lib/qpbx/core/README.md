@@ -60,7 +60,9 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   timer): `auto_update` (`off`, `notify`, `security`, `all`; off by default, the installer
   sets the answer it was given) and `auto_update_hour` (0-23, server time; default 3). Syslog:
   `syslog_enabled`, `syslog_host` (needed to switch it on), `syslog_port` (`syslog_port/1`: else
-  514, or 6514 for TLS), `syslog_transport` (`udp`, `tcp`, `tls`). Tenants' tokens: `push_settings/1`,
+  514, or 6514 for TLS), `syslog_transport` (`udp`, `tcp`, `tls`), `syslog_ca_pem`, `syslog_audit`, `syslog_server_logs`
+  (`QPBX.Core.LogExport`: `next_audit_exports/1`, `audit_exported/1`, `log_export_state/0`; a change leaves
+  `log-export/request` in the data folder for root's `qpbx-log-export`). Tenants' tokens: `push_settings/1`,
   A tenant's own email server (#17, `QPBX.Core.TenantMail`; schema `QPBX.Core.MailSettings`,
   table `tenant_mail_settings` under RLS, the fields and checks shared with the platform's
   through `QPBX.Core.SmtpFields`): `mail_settings/1`, `change_mail_settings/2`,

@@ -131,6 +131,86 @@ defmodule QPBX.Integrations.SyslogTest do
     assert %{size: 0, retry: nil} = :sys.get_state(pid)
   end
 
+  defp audit_to(port) do
+    {:ok, s} =
+      Core.update_platform_settings(
+        %{
+          syslog_audit: true,
+          syslog_host: "127.0.0.1",
+          syslog_port: port,
+          syslog_transport: "tcp"
+        },
+        @actor
+      )
+
+    s
+  end
+
+  test "the audit log: every entry in order, kept while the server is away, also turning it off" do
+    # Starts from now: nothing older is sent.
+    {:ok, _} = Core.audit(@actor, "test.old", nil, %{})
+    {:ok, listen} = :gen_tcp.listen(0, [:binary, active: false, reuseaddr: true])
+    {:ok, port} = :inet.port(listen)
+    pid = start_supervised!(Syslog)
+    audit_to(port)
+    send(pid, :audit)
+    :sys.get_state(pid)
+    # In a test everything is one transaction, which the starting place includes.
+    t = tenant_fixture()
+    {:ok, _} = Core.audit(@actor, "test.new", t, %{password: "s3cret", limit: 5})
+    send(pid, :audit)
+    {:ok, conn} = :gen_tcp.accept(listen, 2_000)
+    :sys.get_state(pid)
+    assert %{waiting: 0, sent_at: %DateTime{}} = Core.log_export_state()
+
+    {:ok, data} = :gen_tcp.recv(conn, 0, 2_000)
+    assert data =~ ~r/<133>1 \S+ \S+ qpbx - audit - \{/
+    assert data =~ "test.new" and data =~ t.name and not (data =~ "s3cret")
+
+    # The server goes away: the next entries wait, and none is lost to the closed connection.
+    :gen_tcp.close(conn)
+    :gen_tcp.close(listen)
+    {:ok, _} = Core.audit(@actor, "test.away", t, %{})
+    send(pid, :audit)
+    :sys.get_state(pid)
+    assert %{waiting: 1} = Core.log_export_state()
+    {:ok, listen} = :gen_tcp.listen(port, [:binary, active: false, reuseaddr: true])
+    send(pid, :audit)
+    {:ok, conn} = :gen_tcp.accept(listen, 2_000)
+    assert [line] = recv_lines(conn, 1)
+    assert json(line)["action"] == "test.away" and json(line)["target"]["name"] == t.name
+
+    # Whoever turns it off is told on: that entry still goes.
+    {:ok, _} = Core.update_platform_settings(%{syslog_audit: false}, @actor)
+    send(pid, :audit)
+    assert [line] = recv_lines(conn, 1)
+
+    assert %{"action" => "platform_settings.update", "changes" => %{"syslog_audit" => false}} =
+             json(line)
+
+    # Off, entries wait; on again, they are sent.
+    {:ok, _} = Core.audit(@actor, "test.off", nil, %{})
+    send(pid, :audit)
+    :sys.get_state(pid)
+    assert %{waiting: 1} = Core.log_export_state()
+    audit_to(port)
+    send(pid, :audit)
+
+    assert Enum.map(recv_lines(conn, 2), &json(&1)["action"]) ==
+             ["test.off", "platform_settings.update"]
+  end
+
+  test "an audit entry too long for a log server says so instead of being cut in the middle" do
+    entry = %Core.AuditLog{
+      id: Ecto.UUID.generate(),
+      action: "x",
+      inserted_at: DateTime.utc_now(),
+      changes: %{text: String.duplicate("a", 9_000)}
+    }
+
+    assert %{"action" => "x", "changes" => %{"cut" => _}} = json(Syslog.audit_line(entry))
+  end
+
   # Octet-counted lines from a TCP stream, as many as asked for.
   defp recv_lines(conn, n, buf \\ "", acc \\ [])
   defp recv_lines(_conn, 0, _buf, acc), do: Enum.reverse(acc)
@@ -157,6 +237,12 @@ defmodule QPBX.Integrations.SyslogTest do
              Core.update_platform_settings(%{syslog_transport: "carrier-pigeon"}, @actor)
 
     assert {:error, _} = Core.update_platform_settings(%{syslog_port: 70_000}, @actor)
+
+    assert {:error, _} =
+             Core.update_platform_settings(%{syslog_audit: true, syslog_host: ""}, @actor)
+
+    assert {:error, cs} = Core.update_platform_settings(%{syslog_ca_pem: "text"}, @actor)
+    assert %{syslog_ca_pem: [_]} = errors_on(cs)
     {:ok, s} = Core.update_platform_settings(%{syslog_transport: "tls"}, @actor)
     assert Core.PlatformSettings.syslog_port(s) == 6514
   end

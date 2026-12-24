@@ -260,6 +260,23 @@ defmodule QPBX.Release do
     end)
   end
 
+  @doc "Prints where this server's own logs go as one JSON line, for the root command `qpbx-log-export`."
+  def log_export_settings do
+    with_db(fn ->
+      s = QPBX.Core.platform_settings()
+
+      %{
+        on: s.syslog_server_logs,
+        host: s.syslog_host,
+        port: QPBX.Core.PlatformSettings.syslog_port(s),
+        transport: s.syslog_transport,
+        ca_pem: s.syslog_ca_pem
+      }
+      |> Jason.encode!()
+      |> IO.puts()
+    end)
+  end
+
   @doc "In the running app (`bin/qpbx rpc`): prints each media server, drained, connected."
   def media_servers do
     for m <- QPBX.Telephony.media_servers() do

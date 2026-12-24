@@ -16,7 +16,9 @@ defmodule QPBX.Web.Platform.SettingsForms do
     defaults: ~w(default_timezone default_locale date_format clock),
     update: ~w(auto_update auto_update_hour os_update_checks os_update_alerts),
     recording: ~w(record_emergency_calls),
-    syslog: ~w(syslog_enabled syslog_host syslog_port syslog_transport)
+    syslog:
+      ~w(syslog_enabled syslog_audit syslog_server_logs syslog_host syslog_port syslog_transport
+         syslog_ca_pem)
   }
 
   @areas Map.new(@fields, fn {as, _} -> {Atom.to_string(as), as} end)
@@ -51,7 +53,7 @@ defmodule QPBX.Web.Platform.SettingsForms do
       for as <- Map.keys(@fields),
           do: {@form_keys[as], to_form(Core.change_platform_settings(s), as: as)}
 
-    assign(socket, [{:settings, s} | forms])
+    assign(socket, [{:settings, s}, {:log_export, Core.log_export_state()} | forms])
   end
 
   @doc "Handles a settings form's event."

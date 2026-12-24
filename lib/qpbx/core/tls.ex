@@ -25,10 +25,15 @@ defmodule QPBX.Core.TLS do
   # sobelow_skip ["Traversal.FileModule"]
   defp extra_cacerts(path) do
     case File.read(path) do
-      {:ok, pem} -> for {:Certificate, der, _} <- :public_key.pem_decode(pem), do: der
+      {:ok, pem} -> certificates(pem)
       {:error, _} -> []
     end
   end
+
+  @doc "The certificates in a PEM text (nil: none), to add to `cacerts/1`."
+  @spec certificates(String.t() | nil) :: [binary()]
+  def certificates(pem),
+    do: for({:Certificate, der, _} <- :public_key.pem_decode(pem || ""), do: der)
 
   @doc "The key exchange groups for a TLS client, post-quantum first (`supported_groups`)."
   @spec groups() :: [atom()]

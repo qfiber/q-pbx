@@ -213,7 +213,7 @@ defmodule QPBX.Web.SettingsLiveTest do
     {:ok, sock} = :gen_udp.open(0, [:binary, active: true, ip: {127, 0, 0, 1}])
     {:ok, port} = :inet.port(sock)
     {:ok, view, html} = live(conn, ~p"/platform/settings")
-    assert html =~ "Call records to syslog"
+    assert html =~ "Logs to an outside server (syslog)"
 
     html =
       view
