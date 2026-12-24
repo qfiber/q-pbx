@@ -17,6 +17,9 @@ wait under Unreleased until the next release takes them.
 
 - A call to a ring group or follow-me with an outside number in it no longer uses the plan's minutes, nor is
   cut off when they run out, when a desk phone answers it.
+- With the plan's minutes used up or no outbound call free, a ring group or follow-me rings its phones
+  without the outside numbers, and a forward to an outside number is skipped (voicemail, for example).
+  The whole call was refused before.
 
 ## [v0.2.0-beta.6] - 2026-12-23
 

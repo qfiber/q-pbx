@@ -1216,6 +1216,15 @@ defmodule QPBX.Telephony.ESLTest do
       assert talk.("call-8", "102") == {secs, 0}
       assert {more, 1} = talk.("call-9", "+97227654321")
       assert more > secs
+
+      # The minutes used up: the group's phone still rings, without the outside number.
+      Usage.add(t.id, "local", 300, DateTime.utc_now())
+      Process.delete(:cdr_tags)
+      park(fs, "call-10", Map.put(device, "Caller-Destination-Number", "600"))
+      assert %{app: "set", arg: "call_timeout=" <> _} = recv_sendmsg(fs, "call-10")
+      assert %{app: "bridge", arg: dial} = recv_sendmsg(fs, "call-10")
+      assert dial =~ "102-desk@" and not (dial =~ "+97227654321")
+      refute "set qpbx_direction=outbound" in Process.get(:cdr_tags, [])
     end
 
     test "a call nobody can route is hung up with its cause; calls not parked by us are left alone",

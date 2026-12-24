@@ -122,20 +122,21 @@ defmodule QPBX.Telephony.Router.Extensions do
         else: voicemail(ext, :unavailable, reject("NO_ANSWER"))
 
     if ext.follow_me_enabled and ext.follow_me_numbers != [] do
-      case follow_me_dial(ext, caller, ctx) do
-        nil ->
+      case follow_me_legs(ext, caller, ctx) do
+        [] ->
           final
 
-        dial ->
+        legs ->
           %{
             op: :dial,
-            dial: dial,
+            dial: globals(caller) <> Enum.join(legs, ","),
             timeout: ext.no_answer_seconds,
             trunk_call: follow_me_meta(ext, ctx),
             busy: final,
             no_answer: final,
             failed: final
           }
+          |> without_outside(legs, caller, final)
       end
     else
       final
@@ -171,6 +172,9 @@ defmodule QPBX.Telephony.Router.Extensions do
         otherwise
 
       action ->
+        # Refused by call admission: the call goes on as if there were no forward.
+        action = if action[:trunk_call], do: Map.put(action, :refused, otherwise), else: action
+
         Trail.via(action, %{
           type: "forward",
           number: ext.number,
@@ -246,16 +250,27 @@ defmodule QPBX.Telephony.Router.Extensions do
     |> Enum.max_by(&Enum.find_index(ctx.platform.class_order, fn c -> c == &1.class end))
   end
 
-  defp follow_me_dial(ext, caller, %{tenant: t} = ctx) do
-    legs =
-      Enum.flat_map(ext.follow_me_numbers, fn n ->
-        case extension(t, n) do
-          %{} = other -> device_legs(other, t)
-          nil -> outside_leg(n, caller, ctx)
-        end
-      end)
+  defp follow_me_legs(ext, caller, %{tenant: t} = ctx) do
+    Enum.flat_map(ext.follow_me_numbers, fn n ->
+      case extension(t, n) do
+        %{} = other -> device_legs(other, t)
+        nil -> outside_leg(n, caller, ctx)
+      end
+    end)
+  end
 
-    if legs == [], do: nil, else: globals(caller) <> Enum.join(legs, ",")
+  # What to do when call admission refuses the outside numbers rung here (minutes used up, no free
+  # outbound call): `refused`, the phones alone, else the next step.
+  def without_outside(%{trunk_call: nil} = action, _legs, _caller, _next), do: action
+
+  def without_outside(action, legs, caller, next) do
+    refused =
+      case Enum.reject(legs, &(&1 =~ ",qpbx_class=")) do
+        [] -> next
+        phones -> %{action | dial: globals(caller) <> Enum.join(phones, ","), trunk_call: nil}
+      end
+
+    Map.put(action, :refused, refused)
   end
 
   def device_legs(ext, t) do

@@ -111,6 +111,7 @@ defmodule QPBX.Telephony.RingGroups do
       no_answer: next,
       failed: next
     }
+    |> Router.without_outside(legs, caller, next)
   end
 
   defp push_members(exts, %{tenant: t}) do

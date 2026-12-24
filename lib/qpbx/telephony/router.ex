@@ -244,6 +244,8 @@ defmodule QPBX.Telephony.Router do
   @doc false
   defdelegate outside_meta(numbers, ctx), to: Extensions
   @doc false
+  defdelegate without_outside(action, legs, caller, next), to: Extensions
+  @doc false
   defdelegate device_legs(ext, t), to: Extensions
   @doc false
   defdelegate refresh_device_legs(dial), to: Extensions

@@ -147,6 +147,8 @@ try:
     check("a local call is cut off when the hour's minute runs out (our BYE finds no call)", held["status"] == "200" and bye != "200", f"BYE after {time.time() - started:.0f}s: {bye}")
     r = call("p101", "02-765-4321")
     check("…and the next local call is refused (403)", r["status"] == "403", r["status"])
+    r = call("p101", "600")
+    check("…a ring group with a local number still rings its phone", r["status"] == "200", r["status"])
     check("…while mobile (its own cap: none) still goes out", call("p101", "0501234567")["status"] == "200")
     used = app(f'IO.puts("JSON" <> Jason.encode!(QPBX.Telephony.Usage.used("{setup["t1"]}", "Asia/Jerusalem")))')
     check("talk time is recorded per class", (used.get("local") or {}).get("hour", 0) >= 55, str(used))

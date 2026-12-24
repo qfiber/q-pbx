@@ -16,10 +16,13 @@ defmodule QPBX.Telephony.Call.Steps.Dial do
 
   @doc "A dial to a carrier: call admission first (once per destination number), then the dial."
   def carrier(%{trunk_call: %{} = meta} = action, s) do
-    # A call to a carrier is outbound in its CDR, also when admission refuses it.
-    Connection.execute(s.call.uuid, "set", "qpbx_direction=outbound", Ecto.UUID.generate())
+    admitted = admit_outbound(meta, s)
 
-    case admit_outbound(meta, s) do
+    # A call to a carrier is outbound in its CDR, also when admission refuses it.
+    unless match?({{:reject, _, _}, %{refused: _}}, {admitted, action}),
+      do: Connection.execute(s.call.uuid, "set", "qpbx_direction=outbound", Ecto.UUID.generate())
+
+    case admitted do
       {:ok, left, s} ->
         action
         |> limit_duration(left)
@@ -27,8 +30,9 @@ defmodule QPBX.Telephony.Call.Steps.Dial do
         |> EmergencyLocation.put(meta, s)
         |> dial(s)
 
+      # A ring group, follow-me or forward goes on without its outside numbers.
       {:reject, cause, s} ->
-        Steps.run(%{op: :reject, cause: cause}, s)
+        Steps.run(action[:refused] || %{op: :reject, cause: cause}, s)
     end
   end
 

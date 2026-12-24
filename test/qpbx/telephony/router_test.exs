@@ -806,6 +806,24 @@ defmodule QPBX.Telephony.RouterTest do
           )
         )
 
+    test "refused by call admission: the phones alone, else the next step; a forward: as if none" do
+      a = from_phone("600", group_ctx(group("all", ["102", "+972501234567"])))
+      assert a.refused.dial =~ "102-desk@" and not (a.refused.dial =~ "+972501234567")
+      assert a.refused.trunk_call == nil
+
+      a = from_phone("600", group_ctx(group("sequential", ["+972501234567", "102"])))
+      assert a.refused.dial =~ "102-desk@"
+      refute Map.has_key?(from_phone("600", group_ctx(group("all", ["102"]))), :refused)
+
+      e = ext("102", follow_me_enabled: true, follow_me_numbers: ["103", "+972501234567"])
+      a = walk(from_phone("102", ctx(extensions: [ext("101"), e, ext("103")])), [:no_answer])
+      assert a.refused.dial =~ "103-desk@" and not (a.refused.dial =~ "+972501234567")
+
+      e = ext("102", forward_no_answer: "+972501234567")
+      a = walk(from_phone("102", ctx(extensions: [ext("101"), e])), [:no_answer])
+      assert a.trunk_call.e164 == "+972501234567" and a.refused.op == :voicemail
+    end
+
     test "ring all: every member's phones at once for the group's time; an outside member through a trunk" do
       g = group("all", ["102", "103", "+972501234567"])
       a = from_phone("600", group_ctx(g))
