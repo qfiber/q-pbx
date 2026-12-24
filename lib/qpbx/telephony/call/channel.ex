@@ -24,7 +24,7 @@ defmodule QPBX.Telephony.Call.Channel do
 
   alias QPBX.Telephony.ESL.Connection
   import QPBX.Telephony.Call.Lamps, only: [lamp: 6, caller_lamp: 2, lamps_off: 1]
-  import QPBX.Telephony.Call.Limits, only: [stop_talking: 1]
+  import QPBX.Telephony.Call.Limits, only: [start_talking: 2, stop_talking: 1]
 
   import QPBX.Telephony.Call.Routing,
     only: [
@@ -258,12 +258,13 @@ defmodule QPBX.Telephony.Call.Channel do
         {:event, "CHANNEL_BRIDGE", e},
         %{action: %{trunk_call: %{emergency: false} = meta}} = s
       ) do
-    s = Events.answered(%{s | talking: {meta, DateTime.utc_now()}})
     uncap_playback(meta, e)
 
     {:noreply,
      s
      |> Trail.answered(e)
+     |> start_talking(meta)
+     |> Events.answered()
      |> caller_busy()
      |> caller_lamp("confirmed")
      |> Recorder.connected(e)}

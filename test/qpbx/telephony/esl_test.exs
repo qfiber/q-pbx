@@ -1163,7 +1163,7 @@ defmodule QPBX.Telephony.ESLTest do
 
       assert "export qpbx_direction=internal" in tags and "set qpbx_direction=outbound" in tags
       assert dial =~ "qpbx_direction=outbound" and dial =~ "qpbx_trunk_id=#{trunk.id}"
-      assert dial =~ "{execute_on_answer='sched_hangup +300 ALLOTTED_TIMEOUT'}"
+      assert dial =~ ",execute_on_answer='sched_hangup +300 ALLOTTED_TIMEOUT',qpbx_class=local,"
       # The request line names the carrier; Kamailio is reached through sip_route_uri.
       assert dial =~ "sip_route_uri=sip:127.0.0.1:5060]sofia/qpbx/+97227654321@192.0.2.99"
 
@@ -1174,6 +1174,48 @@ defmodule QPBX.Telephony.ESLTest do
       assert %{command: "hangup"} = recv_sendmsg(fs, "call-7")
       assert %{"local" => %{hour: secs}} = Usage.used(t.id, t.timezone)
       assert secs >= 1
+
+      # A phone and an outside number rung together: minutes and their cap only for the carrier.
+      {:ok, e2} = Core.create_extension(scope, %{number: "102", name: "B"}, @actor)
+      {:ok, _, _} = Core.add_device(scope, e2, %{label: "desk", kind: "desk_phone"}, @actor)
+
+      members = [
+        %{type: "extension", extension_id: e2.id},
+        %{type: "external", number: "+97227654321"}
+      ]
+
+      {:ok, _} =
+        Core.create_ring_group(scope, %{name: "G", number: "600", members: members}, @actor)
+
+      Cache.clear()
+
+      talk = fn uuid, answered_by ->
+        park(fs, uuid, Map.put(device, "Caller-Destination-Number", "600"))
+        assert %{app: "set"} = recv_sendmsg(fs, uuid)
+        assert %{app: "bridge", arg: dial, event_uuid: id} = recv_sendmsg(fs, uuid)
+        [_, phone] = Regex.run(~r/\[([^\]]*)\]sofia\/qpbx\/102/, dial)
+        assert dial =~ "sched_hangup" and not (phone =~ "sched_hangup")
+        refute dial =~ ~r/\{[^}]*sched_hangup/
+
+        bridge = %{"Event-Name" => "CHANNEL_BRIDGE", "Unique-ID" => uuid}
+        event(fs, Map.put(bridge, "Other-Leg-Unique-ID", "far"))
+
+        assert recv_command(fs, Process.delete(:fs_rest) || "") ==
+                 "api uuid_getvar far qpbx_callee"
+
+        length = "Content-Length: #{byte_size(answered_by)}"
+        send_frame(fs, "Content-Type: api/response\n#{length}\n\n#{answered_by}")
+        Process.sleep(1_100)
+        slots = QPBX.Telephony.Admission.count({:out, t.id})
+        complete(fs, uuid, id, "SUCCESS")
+        assert %{command: "hangup"} = recv_sendmsg(fs, uuid)
+        %{"local" => %{hour: now}} = Usage.used(t.id, t.timezone)
+        {now, slots}
+      end
+
+      assert talk.("call-8", "102") == {secs, 0}
+      assert {more, 1} = talk.("call-9", "+97227654321")
+      assert more > secs
     end
 
     test "a call nobody can route is hung up with its cause; calls not parked by us are left alone",

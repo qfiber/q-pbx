@@ -64,14 +64,27 @@ defmodule QPBX.Telephony.Call.Limits do
     Emergency.begin(s, s.caller_ext && s.caller_ext.id)
   end
 
-  # The tightest minute cap left: the carrier leg hangs up when it runs out.
+  # The tightest minute cap left: a carrier's leg hangs up when it runs out, a phone rung with it not.
   def limit_duration(action, nil), do: action
 
   def limit_duration(%{dial: dial} = action, left) do
     var = "execute_on_answer='sched_hangup +#{max(left, 1)} ALLOTTED_TIMEOUT'"
 
-    %{action | dial: QPBX.Telephony.Router.Helpers.put_global(dial, var)}
+    %{action | dial: String.replace(dial, ",qpbx_class=", "," <> var <> ",qpbx_class=")}
   end
+
+  # Connected (`Trail.answered/2` before it). A phone rung with an outside number (ring group,
+  # follow-me) answered: no minutes used, and the outbound slot is free again.
+  def start_talking(%{path: [%{numbers: [_, _ | _], by: by} | _]} = s, meta) when is_binary(by) do
+    if by =~ ~r/\A\d/ do
+      Admission.leave({:out, s.tenant_id})
+      s
+    else
+      %{s | talking: {meta, DateTime.utc_now()}}
+    end
+  end
+
+  def start_talking(s, meta), do: %{s | talking: {meta, DateTime.utc_now()}}
 
   # A carrier call ended (or this call did): its talk time goes to the usage, its slot is freed.
   def stop_talking(%{talking: {meta, since}} = s) do

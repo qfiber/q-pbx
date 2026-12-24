@@ -323,8 +323,9 @@ extension's other calls the same); otherwise the destination class must be in th
 `allowed_destination_classes` (an empty list allows none; the classes are the platform's list,
 `Core.list_destination_classes/0`), no fraud block for a class marked `risky`, the
 outbound concurrent cap, the class's minutes per hour, day and month, the total outbound
-minutes per day and month. Admitted calls get `execute_on_answer='sched_hangup +N'` with
-the seconds the tightest cap has left. Refusals (`OUTGOING_CALL_BARRED`, 403; a full cap
+minutes per day and month. Admitted calls get `execute_on_answer='sched_hangup +N'` on
+their carrier legs with the seconds the tightest cap has left; a phone rung with an outside number (ring
+group, follow-me) that answers uses no minutes and frees the outbound slot (`Call.Limits.start_talking/2`). Refusals (`OUTGOING_CALL_BARRED`, 403; a full cap
 `NORMAL_CIRCUIT_CONGESTION`, 503, which reaches phones as 500 through Kamailio) are audited
 (`call.refused`) and announced (`LimitReached`). Concurrency is counted from live call
 processes (`Registry` `QPBX.Telephony.Active`). One admission per destination number, so

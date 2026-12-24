@@ -77,6 +77,7 @@ for e <- Core.list_emergency_routes(), e.number == "100", do: Core.delete_emerge
 {{:ok, did}} = Core.create_did(p, %{{number: "{DID}", trunk_id: trunk.id, tenant_id: t1.id}}, a)
 e102 = Enum.find(Core.list_extensions(s1), &(&1.number == "102"))
 {{:ok, _}} = Core.set_did_destination(s1, Core.get_did!(s1, did.id), %{{destination_type: "extension", destination_id: e102.id}}, a)
+{{:ok, _}} = Core.create_ring_group(s1, %{{name: "Desk", number: "600", strategy: "all", ring_seconds: 15, members: [%{{type: "extension", extension_id: e102.id}}, %{{type: "external", number: "+97227654321"}}]}}, a)
 {{:ok, _}} = QPBX.Telephony.update_fraud_settings(%{{international_spike_calls: 3, quiet_start_hour: 0, quiet_end_hour: 0, block_hours: 1}}, a)
 IO.puts("JSON" <> Jason.encode!(%{{d1: t1.sip_domain, d2: t2.sip_domain, t1: t1.id, t2: t2.id, pw1: pw1, pw2: pw2}}))
 ''')
@@ -123,6 +124,19 @@ try:
     check("emergency 100 goes out even with the outbound slot taken", r["status"] == "200" and any("100@" in s["ruri"] for s in a_seen), r["status"])
     if held.get("dialog"):
         do(cmd="bye", dialog=held["dialog"])
+
+    # A ring group of a phone and an outside number, the phone answering: no minutes, no cut-off,
+    # the outbound slot free.
+    time.sleep(1)
+    do(cmd="mode", name="A", mode="ring")
+    held = call("p101", "600", hold=True)
+    time.sleep(65)
+    slots = app(f'IO.puts("JSON" <> Jason.encode!(QPBX.Telephony.Admission.count({{:out, "{setup["t1"]}"}})))')
+    bye = do(cmd="bye", dialog=held["dialog"])["status"] if held.get("dialog") else "none"
+    do(cmd="mode", name="A", mode="answer")
+    check("a ring group's call a phone answered is not cut off by the minutes", held["status"] == "200" and bye == "200", f"{held['status']}, BYE after 65s: {bye}")
+    check("…and holds no outbound slot", slots == 0, str(slots))
+    time.sleep(1)
 
     # Minute cap: 1 local minute per hour; a call is cut off when it runs out, then refused.
     used = app(f'IO.puts("JSON" <> Jason.encode!(QPBX.Telephony.Usage.used("{setup["t1"]}", "Asia/Jerusalem")))')
