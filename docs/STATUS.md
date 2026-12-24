@@ -2395,6 +2395,8 @@ Kamailio gets its real config.
     day, no rollback.
   - v0.2.0-beta.6 (2026-12-23): billing counts from the call records (B-4). In
     production the same day, no rollback.
+  - v0.2.0-beta.7 (2026-12-24): single sign-on, SCIM, disabled users, logs to an outside server, and
+    ring groups ringing their phones when outside numbers are refused.
 
 - HubSpot, the first CRM adapter, slice 1 (2026-12-22, spec phase 8; DECISIONS 2026-12-22):
   a company with the plan's `crm` feature pastes a HubSpot service key (Integrations > HubSpot,

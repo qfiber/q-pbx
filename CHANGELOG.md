@@ -7,6 +7,8 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+## [v0.2.0-beta.7] - 2026-12-24
+
 ### Added
 
 - Single sign-on: an organization's people sign in to the portal through its own OpenID Connect
