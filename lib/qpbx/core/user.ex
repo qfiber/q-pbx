@@ -12,6 +12,8 @@ defmodule QPBX.Core.User do
     belongs_to :tenant, Tenant
     # The user's own extension (nil: none yet); set by a tenant admin.
     field :extension_id, :binary_id
+    # Who this is at the company's single sign-on provider (QPBX.Core.Sso), once signed in there.
+    field :sso_subject, :string, redact: true
     has_one :user_role, UserRole
     timestamps(type: :utc_datetime)
   end

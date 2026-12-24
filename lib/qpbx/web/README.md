@@ -559,7 +559,9 @@ when saved), on or off, a test, removing it, the latest 20 calls logged; `GET/PU
 Integrations: server, port, login, write-only password, sender; "Send me a test email" to the
 signed-in admin; Remove; off with a note when the plan lacks `smtp`); API `GET/PATCH
 /v1/mail-settings` (`password_set`, `in_use`; 422 `not_in_plan`), `POST /v1/mail-settings/test`
-(`{to}`: 204, or 502 with the reason in plain words).
+(`{to}`: 204, or 502 with the reason in plain words). Single sign-on (#92, `docs/SSO.md`):
+`/app/single-sign-on` (`SsoLive`, portal only), `GET /sso/:org` and `/sso/callback` (`SsoController`, on the
+company's portal address; `Auth.after_sso/2` starts the session without our second factor).
 
 **Content-Security-Policy:** `QPBX.Web.CSP` (browser pipeline). No inline scripts: put JS in
 `assets/js` or `priv/static`. A new outside script host goes into its provider entry.

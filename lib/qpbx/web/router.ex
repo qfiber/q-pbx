@@ -441,6 +441,9 @@ defmodule QPBX.Web.Router do
     post "/reseller/login", SessionController, :create
     delete "/logout", SessionController, :delete
 
+    get "/sso/callback", SsoController, :callback
+    get "/sso/:org", SsoController, :start
+
     get "/2fa", TotpController, :show
     post "/2fa", TotpController, :verify
     post "/2fa/passkey", TotpController, :passkey
@@ -601,6 +604,7 @@ defmodule QPBX.Web.Router do
       end
 
       live "/users", UsersLive, :index
+      live "/single-sign-on", SsoLive, :show
       live "/audit", AuditLive, :index
       live "/numbers", NumbersLive, :index
       live "/numbers/:id/flow", CallFlowLive, :show

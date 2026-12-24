@@ -67,6 +67,11 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `put_mail_settings/3` (needs the plan feature `smtp`, else `{:error, :not_in_plan}`; a server
   needs `mail_from`; an empty password keeps the saved one; audit `mail_settings.update`
   without it), `tenant_mail/1` (the settings when the plan has `smtp` and a server is saved, else nil).
+  Single sign-on (#92, `QPBX.Core.Sso`, `docs/SSO.md`; schema `QPBX.Core.SsoSettings`, table
+  `tenant_sso_settings` under RLS; no row: off): `sso_settings/1`, `change_sso/2`, `put_sso/4` and
+  `delete_sso/2` (audit `sso.update`, `sso.delete`; `{:error, :not_allowed}` unless the actor is the
+  company's own user), `sso_of/1` (by slug), `sso_only?/1` (no password for this account),
+  `sso_sign_in/2` (the account of verified claims: linked in `users.sso_subject`, matched or made).
   `push_settings_of/1` (jobs), `change_push_settings/2`, `put_push_settings/3` (`QPBX.Core.MobilePush`; schema `QPBX.Core.PushSettings`,
   table `push_settings` under RLS: `push_token` encrypted, bound to the gateway host it was
   saved with (`push_token_host`), `wait_seconds` 3-30, `ringback`; an empty token keeps the

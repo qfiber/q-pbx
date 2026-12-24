@@ -239,6 +239,7 @@ defmodule QPBX.Web.Layouts.Nav do
            {gettext("Extensions"), ~p"/app/extensions", "nav-extensions",
             "hero-phone-arrow-up-right"},
            {gettext("Users"), ~p"/app/users", "nav-users", "hero-users"},
+           {gettext("Single sign-on"), ~p"/app/single-sign-on", "nav-sso", "hero-finger-print"},
            {gettext("Phonebook"), ~p"/app/contacts", "nav-contacts", "hero-book-open"},
            {gettext("Locations"), ~p"/app/locations", "nav-locations", "hero-map-pin"},
            {gettext("Wake-up calls"), ~p"/app/wakeups", "nav-wakeups", "hero-bell-alert"},

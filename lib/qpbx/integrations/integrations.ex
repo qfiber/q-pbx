@@ -15,7 +15,7 @@ defmodule QPBX.Integrations do
       Webhooks.Signature
     ]
 
-  alias QPBX.Integrations.{Crm, OutboundHTTP, Webhooks}
+  alias QPBX.Integrations.{Crm, Oidc, OutboundHTTP, Webhooks}
 
   @doc "An HTTP request to an address a tenant chose, with every safety check (`OutboundHTTP`)."
   defdelegate request(method, url, opts \\ []), to: OutboundHTTP
@@ -34,6 +34,14 @@ defmodule QPBX.Integrations do
 
   @doc "Connects to a host at `ip` with TLS and checks its certificate (`OutboundHTTP.check_tls/3`)."
   defdelegate check_tls(host, ip, port), to: OutboundHTTP
+
+  @doc "An OpenID Connect provider's issuer and endpoints (`QPBX.Integrations.Oidc`, #92)."
+  defdelegate oidc_discover(issuer), to: Oidc, as: :discover
+  defdelegate oidc_flow(), to: Oidc, as: :new_flow
+  defdelegate oidc_authorize_url(settings, redirect_uri, flow), to: Oidc, as: :authorize_url
+
+  @doc "Who signed in, from the `code` the provider sent back: `{:ok, claims}` or `{:error, reason}`."
+  defdelegate oidc_claims(settings, code, redirect_uri, flow), to: Oidc, as: :claims
 
   @doc """
   A bus event as webhooks and the event stream carry it: `{tenant_id, type, message}`

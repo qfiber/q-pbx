@@ -1,7 +1,7 @@
 defmodule QPBX.Web.SessionController do
   use QPBX.Web, :controller
   alias QPBX.Core
-  alias QPBX.Web.{Auth, LoginProtection}
+  alias QPBX.Web.{Auth, LoginProtection, SsoController}
 
   plug :put_view, QPBX.Web.AuthHTML
   plug LoginProtection when action in [:new, :create]
@@ -19,6 +19,9 @@ defmodule QPBX.Web.SessionController do
 
         {:error, :suspended} ->
           render_login(conn, suspended(audience(conn)))
+
+        {:error, :sso_only} ->
+          render_login(conn, gettext("Your organization signs in with single sign-on."))
       end
     else
       fail(conn, nil, gettext("The automatic check did not pass. Please try again."))
@@ -45,7 +48,11 @@ defmodule QPBX.Web.SessionController do
   defp authenticate(:reseller, email, password),
     do: Core.authenticate_reseller_admin(email, password)
 
-  defp authenticate(:tenant, email, password), do: Core.authenticate_user(email, password)
+  defp authenticate(:tenant, email, password) do
+    with {:ok, user} <- Core.authenticate_user(email, password) do
+      if Core.sso_only?(user), do: {:error, :sso_only}, else: {:ok, user}
+    end
+  end
 
   # On a reseller's own address, its admins only.
   defp of_address({:ok, %Core.ResellerAdmin{reseller_id: id}} = ok, conn) do
@@ -86,6 +93,7 @@ defmodule QPBX.Web.SessionController do
         form: Phoenix.Component.to_form(%{"email" => ""}, as: :login),
         action: action,
         platform?: platform?,
+        sso: if(audience(conn) == :tenant, do: SsoController.org(conn)),
         error: error,
         page_title: gettext("Log in")
       ] ++ LoginProtection.captcha_assigns(conn)

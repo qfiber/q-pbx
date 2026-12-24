@@ -7,6 +7,17 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+### Added
+
+- Single sign-on: an organization's people sign in to the portal through its own OpenID Connect
+  provider (Microsoft Entra ID, ADFS, Google, Okta, Keycloak), with roles from its groups and
+  accounts made at the first sign-in. See `docs/SSO.md`.
+
+### Fixed
+
+- A call to a ring group or follow-me with an outside number in it no longer uses the plan's minutes, nor is
+  cut off when they run out, when a desk phone answers it.
+
 ## [v0.2.0-beta.6] - 2026-12-23
 
 ### Added

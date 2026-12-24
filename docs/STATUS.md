@@ -1,7 +1,7 @@
 # Status
 
 **Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03; checked after two weeks (2026-12-17): healthy, the condition not met yet (critical alerts in that time, all since resolved, and few real calls). The Meow wake-up condition met (2026-12-19). Phases 1 to 3 done. Released as a beta from v0.2.0-beta.1 (2026-12-19): 1.0's features are in; left for 1.0 are two weeks in production without a critical alert, #16 (a registration carrier) and #13 (fax through an HT802).
-**Last updated:** 2026-12-23
+**Last updated:** 2026-12-24
 
 ## Phase 1 goal
 
@@ -41,6 +41,9 @@ Kamailio gets its real config.
 
 ## Done
 
+- Single sign-on, S-1 (#92, 2026-12-24, `docs/SSO.md`): OpenID Connect per company (settings page,
+  `/sso/<company>`, roles from groups, accounts at the first sign-in, "this way only" for users).
+  Tested against a simulated provider over HTTPS, not yet a real one. Next: S-2, SCIM.
 - 3CX import (#91, 2026-12-23): a 3CX 20 backup (made without a password) on the import page,
   `/v1/tenants/:id/threecx-import` and `QPBX.Release.threecx_import` (`Migration.ThreeCX`);
   holiday, break and closed routes become time conditions in front of each group, queue and menu.
@@ -52,8 +55,8 @@ Kamailio gets its real config.
   match the call records to the second. Its first run found two errors, fixed: a ring group's or
   follow-me's call answered by a phone was billed as an outside one, and a call an app restart cut
   loose was not billed. Billing now sums the records' legs to carriers, each with its own
-  `destination_class`. Known: the plans' minute caps and usage alerts still count such a group call
-  (never the bill). Billing's plan is done; the fix is in production since v0.2.0-beta.6.
+  `destination_class`. The plans' minute caps and usage alerts counted
+  such a group call too, and cut it off: fixed 2026-12-24. Billing's plan is done; the fix is in production since v0.2.0-beta.6.
 - Callers' names that are not UTF-8 (2026-12-23, found on the lab server while checking B-3): the
   dialplan request was refused (the call failed) and one record held up all the others. Fixed;
   `phonebook.py` 10/10 with a real call named in Latin-1. On production since v0.2.0-beta.5; no record

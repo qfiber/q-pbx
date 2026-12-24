@@ -31,7 +31,8 @@ defmodule QPBX.Web.Api.ParityTest do
     "account/api_keys_live" => ~w(save),
     "platform/admins_live" => ~w(add reset_2fa),
     "platform/tenant_live" => ~w(add_admin reset_2fa),
-    "tenant/users_live" => ~w(reset_2fa)
+    "tenant/users_live" => ~w(reset_2fa),
+    "tenant/sso_live" => ~w(save remove)
   }
 
   # The call-flow editor changes a number, a time condition, an IVR, an announcement, an

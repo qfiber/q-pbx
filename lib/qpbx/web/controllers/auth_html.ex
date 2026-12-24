@@ -15,6 +15,13 @@ defmodule QPBX.Web.AuthHTML do
         <p class="text-sm text-muted">{gettext("Sign in with your email and password.")}</p>
       </div>
       <p :if={@error} class="alert alert-error" role="alert">{@error}</p>
+      <div :if={@sso} class="space-y-3">
+        <.link href={~p"/sso/#{@sso}"} id="sso-login" class="btn btn-primary w-full">
+          <.icon name="hero-finger-print" class="size-5" />
+          {gettext("Sign in with your organization's account")}
+        </.link>
+        <div class="divider text-xs text-muted">{gettext("or")}</div>
+      </div>
       <.form for={@form} action={@action} id="login-form" class="space-y-1">
         <.input
           field={@form[:email]}

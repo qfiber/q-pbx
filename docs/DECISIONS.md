@@ -2,6 +2,17 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-24: Single sign-on is set by the company's own admins, in the portal only
+
+What: `docs/SSO.md`. No `/v1` route and no access for a reseller inside the company. Organization
+admins keep password and second factor even when single sign-on is required. People are matched
+by the provider's ID, by email only the first time.
+Why: whoever sets the provider can sign in as anyone in the company; keys and resellers may not do
+that elsewhere either. An admin's password is the way back when the provider is down. Email
+addresses move between people, the ID does not.
+Rejected: finding the company from an email typed on the login page (it tells strangers who has an
+account); a plan feature for it (nobody asked); a JWT library (two algorithms, OTP does both).
+
 ## 2026-12-23: 3CX's office hours become time conditions in front of each group
 
 What: a 3CX ring group, queue or receptionist with its own holiday, break or closed destination

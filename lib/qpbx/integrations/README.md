@@ -17,6 +17,11 @@ the host's name (an AI voice agent, #68). `check_destination/1` checks a URL wit
 turns a refusal into the field's error. Exported: `QPBX.Integrations.Address` (`public?/1`,
 `allowed?/2`, `in_cidr?/2`; the range math is `QPBX.Core.IP`'s).
 
+OpenID Connect sign-in with a company's provider (#92, `QPBX.Integrations.Oidc`): `oidc_discover/1`
+(issuer and endpoints, kept in `Core.SsoSettings`), `oidc_flow/0`, `oidc_authorize_url/3`,
+`oidc_claims/4` (code to verified claims; the userinfo endpoint when the ID token lacks email or
+groups).
+
 **What it guarantees:**
 - HTTPS only, always (no setting turns plain HTTP on); no credentials in the URL.
 - The host is resolved here (both families) and every answer must be a public address; one

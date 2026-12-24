@@ -32,6 +32,20 @@ defmodule QPBX.Web.Auth do
       else: redirect(conn, to: ~p"/2fa/setup")
   end
 
+  @doc "Signed in through the company's single sign-on: its provider did the second factor."
+  def after_sso(conn, %User{} = user), do: conn |> restart(user) |> log_in(user, "sso")
+
+  @doc "Writes a single sign-on that failed, and why, into the company's audit log."
+  def sso_failed(conn, tenant, reason) do
+    meta = %{ip: IP.to_string(conn.remote_ip), user_agent: user_agent(conn), kind: :sso}
+    reason = if is_atom(reason), do: reason, else: inspect(reason)
+
+    {:ok, _} =
+      Core.audit({:system, "login"}, "account.sso_failed", tenant, Map.put(meta, :reason, reason))
+
+    conn
+  end
+
   @doc "Password just set through a setup link: go to 2FA enrolment."
   def start_enrolment(conn, account) do
     conn
@@ -42,7 +56,7 @@ defmodule QPBX.Web.Auth do
 
   @doc """
   Starts the account's session and writes the audit entry `account.login` (IP, browser and
-  `method`, the second step used: `"totp"`, `"passkey"`, `"recovery"` or `"none"`).
+  `method`, the second step used: `"totp"`, `"passkey"`, `"recovery"`, `"none"`, or `"sso"`).
   """
   def log_in(conn, account, method \\ "none") do
     meta = %{ip: IP.to_string(conn.remote_ip), user_agent: user_agent(conn)}

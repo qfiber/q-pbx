@@ -283,6 +283,17 @@ defmodule QPBX.Web.Account.AccountLive do
         </.section>
 
         <.section
+          :if={!@current_account.hashed_password}
+          title={gettext("Sign-in")}
+          icon="hero-finger-print"
+        >
+          <p class="text-sm">
+            {gettext("You sign in with your organization's account; its password is changed there.")}
+          </p>
+        </.section>
+
+        <.section
+          :if={@current_account.hashed_password}
           title={gettext("Password")}
           icon="hero-key"
           hint={gettext("At least 12 characters. Your other sessions are signed out.")}
@@ -319,6 +330,7 @@ defmodule QPBX.Web.Account.AccountLive do
         </.section>
 
         <AccountParts.two_factor
+          :if={@current_account.hashed_password}
           totp={@totp}
           totp_on={@totp_on}
           left={@left}

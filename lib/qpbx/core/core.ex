@@ -48,6 +48,7 @@ defmodule QPBX.Core do
       Pin,
       ApiKey,
       MailSettings,
+      SsoSettings,
       PlatformSettings,
       RingGroup,
       RingGroup.Member,
@@ -255,6 +256,23 @@ defmodule QPBX.Core do
   defdelegate put_mail_settings(scope, attrs, actor), to: TenantMail, as: :put
   @doc "The tenant's server when its emails go through it, else nil (the platform's)."
   defdelegate tenant_mail(tenant_id), to: TenantMail, as: :in_use
+
+  ## Single sign-on of a company's users (QPBX.Core.Sso, #92)
+
+  alias QPBX.Core.Sso
+  @doc "The company's single sign-on settings (new ones when it is off)."
+  defdelegate sso_settings(scope), to: Sso, as: :get
+  defdelegate change_sso(settings, attrs \\ %{}), to: Sso, as: :change
+
+  @doc "Saves them with the provider's endpoints; `{:error, :not_allowed}` unless by the company's own user."
+  defdelegate put_sso(scope, changeset, found, actor), to: Sso, as: :put
+  defdelegate delete_sso(scope, actor), to: Sso, as: :delete
+  @doc "`{tenant, settings}` of the company with this slug and single sign-on, or nil."
+  defdelegate sso_of(slug), to: Sso, as: :of_slug
+  @doc "Whether this account signs in through single sign-on only."
+  defdelegate sso_only?(account), to: Sso, as: :only?
+  @doc "The account of a person the provider proved: `{:ok, user}` or `{:error, reason}`."
+  defdelegate sso_sign_in(settings, claims), to: Sso, as: :sign_in
 
   ## Mobile wake-up (QPBX.Core.MobilePush)
 

@@ -11,13 +11,19 @@ defmodule QPBX.Web.SetupController do
 
   def show(conn, %{"token" => token}) do
     case Core.account_from_setup_token(token) do
-      {:ok, account} -> render_form(conn, token, Core.change_password(account))
-      :error -> invalid(conn)
+      {:ok, account} ->
+        if Core.sso_only?(account),
+          do: to_sso(conn, account),
+          else: render_form(conn, token, Core.change_password(account))
+
+      :error ->
+        invalid(conn)
     end
   end
 
   def update(conn, %{"token" => token, "account" => attrs} = params) do
     with {:ok, account} <- Core.account_from_setup_token(token),
+         {:sso, false, _} <- {:sso, Core.sso_only?(account), account},
          {:human, true, _} <- {:human, LoginProtection.human?(conn, params), account},
          {:ok, account} <- Core.complete_setup(account, attrs) do
       # Straight on to 2FA enrolment, required for every account.
@@ -25,6 +31,9 @@ defmodule QPBX.Web.SetupController do
     else
       :error ->
         invalid(conn)
+
+      {:sso, true, account} ->
+        to_sso(conn, account)
 
       {:human, false, account} ->
         case LoginProtection.failed(conn, account) do
@@ -44,6 +53,9 @@ defmodule QPBX.Web.SetupController do
         render_form(conn, token, cs)
     end
   end
+
+  # The company requires single sign-on: no password to choose.
+  defp to_sso(conn, account), do: redirect(conn, to: ~p"/sso/#{account.tenant.slug}")
 
   defp render_form(conn, token, cs, error \\ nil) do
     # The link opens on the platform's address: the account names the brand.
