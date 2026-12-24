@@ -12,6 +12,8 @@ wait under Unreleased until the next release takes them.
 - Single sign-on: an organization's people sign in to the portal through its own OpenID Connect
   provider (Microsoft Entra ID, ADFS, Google, Okta, Keycloak), with roles from its groups and
   accounts made at the first sign-in. See `docs/SSO.md`.
+- Directory sync (SCIM 2.0): the organization's directory adds, changes and disables its users by itself.
+- A user can be disabled (Users page, `active` in `PATCH /v1/users/{id}`): signed out at once, no sign-in.
 
 ### Fixed
 

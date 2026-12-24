@@ -274,6 +274,20 @@ defmodule QPBX.Core do
   @doc "The account of a person the provider proved: `{:ok, user}` or `{:error, reason}`."
   defdelegate sso_sign_in(settings, claims), to: Sso, as: :sign_in
 
+  ## Users kept by the company's directory (QPBX.Core.Scim)
+
+  @doc "A new token for the company's directory: `{:ok, token}`, shown once; only by the company's own user."
+  defdelegate new_scim_token(scope, actor), to: QPBX.Core.Scim, as: :new_token
+  defdelegate revoke_scim_token(scope, actor), to: QPBX.Core.Scim, as: :revoke_token
+  @doc "The settings of the company behind a directory's token."
+  defdelegate authenticate_scim(token), to: QPBX.Core.Scim, as: :authenticate
+  @doc "Users the directory sees: `{total, users}`."
+  defdelegate scim_users(settings, filter, offset, limit), to: QPBX.Core.Scim, as: :list
+  defdelegate scim_user(settings, id), to: QPBX.Core.Scim, as: :fetch
+  defdelegate create_scim_user(settings, attrs), to: QPBX.Core.Scim, as: :create
+  defdelegate update_scim_user(settings, user, attrs), to: QPBX.Core.Scim, as: :update
+  defdelegate delete_scim_user(settings, user), to: QPBX.Core.Scim, as: :delete
+
   ## Mobile wake-up (QPBX.Core.MobilePush)
 
   alias QPBX.Core.MobilePush
@@ -818,6 +832,11 @@ defmodule QPBX.Core do
     as: :set_extension
 
   defdelegate set_user_role(scope, user_id, role, actor), to: QPBX.Core.Users, as: :set_role
+  @doc "Lets a user sign in (true) or no longer (false: their sessions end at once)."
+  defdelegate set_user_active(scope, user_id, active, actor),
+    to: QPBX.Core.Users,
+    as: :set_active
+
   defdelegate delete_user(scope, user_id, actor), to: QPBX.Core.Users, as: :delete
 
   @doc "A tenant admin issues a new setup link for one of the tenant's users: `{:ok, user, token}`."

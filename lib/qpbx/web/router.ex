@@ -87,6 +87,21 @@ defmodule QPBX.Web.Router do
     get "/docs", SpecController, :docs
   end
 
+  # A company's directory (SCIM); the controller checks its token.
+  scope "/scim/v2", QPBX.Web do
+    get "/Users", ScimController, :index
+    post "/Users", ScimController, :create
+    get "/Users/:id", ScimController, :show
+    put "/Users/:id", ScimController, :replace
+    patch "/Users/:id", ScimController, :update
+    delete "/Users/:id", ScimController, :delete
+    get "/Groups", ScimController, :groups
+    get "/ServiceProviderConfig", ScimController, :config
+    get "/ResourceTypes", ScimController, :resource_types
+    get "/Schemas", ScimController, :schemas
+    match :*, "/*path", ScimController, :unknown
+  end
+
   # A voicemail's audio for a short-lived signed link (the link is the permission).
   scope "/v1", QPBX.Web.Api do
     get "/voicemail-audio/:token", VoicemailAudioController, :show

@@ -37,7 +37,7 @@ defmodule QPBX.Web.Api.UserController do
 
   def operation(:update),
     do:
-      op("Users", "Change a user's role or own extension", "admin", :tenant,
+      op("Users", "Change a user's role or own extension, or disable them", "admin", :tenant,
         body: %{
           type: "object",
           properties: %{
@@ -46,7 +46,8 @@ defmodule QPBX.Web.Api.UserController do
               enum: ["tenant_user"],
               description: "tenant admins are made in the portal"
             },
-            extension_id: %{type: ["string", "null"], format: "uuid", description: "null: none"}
+            extension_id: %{type: ["string", "null"], format: "uuid", description: "null: none"},
+            active: %{type: "boolean", description: "false: signed out at once, no sign-in"}
           }
         },
         response: @user
@@ -84,7 +85,8 @@ defmodule QPBX.Web.Api.UserController do
              params,
              "extension_id",
              &Core.set_user_extension(scope(conn), id, &1, actor(conn))
-           ) do
+           ),
+         :ok <- maybe(params, "active", &set_active(conn, id, &1)) do
       if u = find(conn, id), do: data(conn, u), else: {:error, :not_found}
     end
   end
@@ -108,6 +110,11 @@ defmodule QPBX.Web.Api.UserController do
       {:ok, value} -> with({:ok, _} <- fun.(value), do: :ok)
     end
   end
+
+  defp set_active(conn, id, active) when is_boolean(active),
+    do: Core.set_user_active(scope(conn), id, active, actor(conn))
+
+  defp set_active(_, _, _), do: {:error, {:bad_request, "active must be true or false."}}
 
   defp set_role(_conn, _id, "tenant_admin"), do: admins_in_portal()
 

@@ -25,6 +25,10 @@ defmodule QPBX.Core.SsoSettings do
     field :groups_claim, :string, default: "groups"
     field :admin_groups, {:array, :string}, default: []
     field :user_groups, {:array, :string}, default: []
+
+    # The directory's token for /scim/v2 (QPBX.Core.Scim); nil: off.
+    field :scim_token_hash, :binary, redact: true
+    field :scim_last_used_at, :utc_datetime
     timestamps(type: :utc_datetime)
   end
 

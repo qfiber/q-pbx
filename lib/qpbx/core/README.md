@@ -72,6 +72,11 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `delete_sso/2` (audit `sso.update`, `sso.delete`; `{:error, :not_allowed}` unless the actor is the
   company's own user), `sso_of/1` (by slug), `sso_only?/1` (no password for this account),
   `sso_sign_in/2` (the account of verified claims: linked in `users.sso_subject`, matched or made).
+  The company's directory (SCIM, `QPBX.Core.Scim`): `new_scim_token/2`, `revoke_scim_token/2` (company's own
+  user only; audit `scim.token`, `scim.token_revoke`), `authenticate_scim/1` (the settings behind a token),
+  `scim_users/4`, `scim_user/2`, `create_scim_user/2`, `update_scim_user/3`, `delete_scim_user/2` (users in the
+  company's domains only; never a role). `set_user_active/4`: a user disabled (`users.disabled_at`: sessions
+  ended, no sign-in or setup link; audit `user.disable`, `user.enable`); the last admin stays.
   `push_settings_of/1` (jobs), `change_push_settings/2`, `put_push_settings/3` (`QPBX.Core.MobilePush`; schema `QPBX.Core.PushSettings`,
   table `push_settings` under RLS: `push_token` encrypted, bound to the gateway host it was
   saved with (`push_token_host`), `wait_seconds` 3-30, `ringback`; an empty token keeps the

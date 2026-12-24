@@ -761,7 +761,7 @@ Version 1.0 is phases 1 to 4 and ends with one real tenant migrated from FreePBX
    - Single sign-on with OpenID Connect, set per tenant (Microsoft Entra ID, Active Directory through ADFS, Google, Okta, Keycloak): the tenant's allowed email domains, directory groups mapped to Q-PBX roles, accounts created on first sign-in. Two-factor authentication moves to the identity provider for those accounts; local accounts keep Q-PBX's own. A local platform administrator always works (when a provider is down).
    - User provisioning with SCIM 2.0: the directory creates, updates and disables users (and optionally their extensions); disabling someone revokes their sessions at once.
    - SAML and direct LDAP to a domain controller only when a customer asks (Entra ID and ADFS speak OpenID Connect; LDAP from a hosted PBX needs a tunnel into each customer's network).
-   - Design: `docs/SSO.md`. OpenID Connect built 2026-12-24 (S-1); SCIM is S-2.
+   - Design: `docs/SSO.md`. OpenID Connect (S-1) and SCIM for users (S-2) built 2026-12-24; their extensions are left alone.
    - *Done when:* a person of a real provider signs in, gets their role from a group, and loses their session at once when the directory disables them.
 
 14. **Call paths and reports** (after 1.0, right after provisioning; decided 2026-12-03)

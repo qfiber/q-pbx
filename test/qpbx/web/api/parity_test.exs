@@ -32,7 +32,7 @@ defmodule QPBX.Web.Api.ParityTest do
     "platform/admins_live" => ~w(add reset_2fa),
     "platform/tenant_live" => ~w(add_admin reset_2fa),
     "tenant/users_live" => ~w(reset_2fa),
-    "tenant/sso_live" => ~w(save remove)
+    "tenant/sso_live" => ~w(save remove new_token revoke_token)
   }
 
   # The call-flow editor changes a number, a time condition, an IVR, an announcement, an
@@ -355,6 +355,7 @@ defmodule QPBX.Web.Api.ParityTest do
       "invite" => "POST /v1/users",
       "set_extension" => "PATCH /v1/users/:id",
       "set_role" => "PATCH /v1/users/:id",
+      "set_active" => "PATCH /v1/users/:id",
       "setup_link" => "POST /v1/users/:id/setup-link",
       "sign_out" => "POST /v1/users/:id/sign-out",
       "delete" => "DELETE /v1/users/:id"

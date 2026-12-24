@@ -43,7 +43,9 @@ Kamailio gets its real config.
 
 - Single sign-on, S-1 (#92, 2026-12-24, `docs/SSO.md`): OpenID Connect per company (settings page,
   `/sso/<company>`, roles from groups, accounts at the first sign-in, "this way only" for users).
-  Tested against a simulated provider over HTTPS, not yet a real one. Next: S-2, SCIM.
+  S-2, SCIM 2.0 (`/scim/v2`): the company's directory adds, changes and disables users; a disabled user
+  is signed out at once (also on the Users page and in `/v1/users`). `lab/done-when/sso.mjs` with a real
+  Keycloak (SCIM by its documented requests: Keycloak does not send any). Not tried from Entra ID or Okta.
 - 3CX import (#91, 2026-12-23): a 3CX 20 backup (made without a password) on the import page,
   `/v1/tenants/:id/threecx-import` and `QPBX.Release.threecx_import` (`Migration.ThreeCX`);
   holiday, break and closed routes become time conditions in front of each group, queue and menu.

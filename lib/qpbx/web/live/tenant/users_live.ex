@@ -124,6 +124,11 @@ defmodule QPBX.Web.Tenant.UsersLive do
     end
   end
 
+  def handle_event("set_active", %{"id" => id, "active" => active}, socket) do
+    %{current_scope: scope, current_account: actor} = socket.assigns
+    {:noreply, result(socket, Core.set_user_active(scope, id, active == "true", actor))}
+  end
+
   def handle_event("delete", %{"id" => id}, socket),
     do:
       {:noreply,
@@ -141,7 +146,7 @@ defmodule QPBX.Web.Tenant.UsersLive do
       |> load()
 
   defp result(socket, {:error, :self}),
-    do: put_flash(socket, :error, gettext("You cannot remove yourself."))
+    do: put_flash(socket, :error, gettext("You cannot remove or disable yourself."))
 
   defp result(socket, {:error, _}),
     do: socket |> put_flash(:error, gettext("That did not work.")) |> load()
@@ -172,6 +177,7 @@ defmodule QPBX.Web.Tenant.UsersLive do
             <.avatar name={u.name} size={:sm} />
             <div class="min-w-0">
               <span class="font-medium">{u.name}</span>
+              <.chip :if={u.disabled_at} tone={:warm}>{gettext("Disabled")}</.chip>
               <span class="block text-xs text-muted truncate" dir="ltr">{u.email}</span>
             </div>
           </div>
@@ -240,6 +246,33 @@ defmodule QPBX.Web.Tenant.UsersLive do
           >
             <.icon name="hero-arrow-right-start-on-rectangle" class="size-4 rtl:rotate-180" />
             <span class="sr-only">{gettext("Sign out everywhere")}</span>
+          </.link>
+        </:action>
+        <:action :let={u}>
+          <.link
+            :if={u.id != @current_account.id}
+            phx-click="set_active"
+            phx-value-id={u.id}
+            phx-value-active={to_string(u.disabled_at != nil)}
+            id={"set-active-#{u.id}"}
+            class="btn btn-ghost btn-xs"
+            title={if u.disabled_at, do: gettext("Enable"), else: gettext("Disable")}
+            data-confirm={
+              if u.disabled_at,
+                do: gettext("Let %{email} sign in again?", email: u.email),
+                else:
+                  gettext("Disable %{email}? They are signed out now and cannot sign in.",
+                    email: u.email
+                  )
+            }
+          >
+            <.icon
+              name={if u.disabled_at, do: "hero-lock-open", else: "hero-lock-closed"}
+              class="size-4"
+            />
+            <span class="sr-only">
+              {if u.disabled_at, do: gettext("Enable"), else: gettext("Disable")}
+            </span>
           </.link>
         </:action>
         <:action :let={u}>

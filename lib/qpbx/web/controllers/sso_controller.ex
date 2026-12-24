@@ -102,6 +102,8 @@ defmodule QPBX.Web.SsoController do
   defp message(:no_group),
     do: gettext("Your account is not in a group that may use this portal.")
 
+  defp message(:disabled), do: gettext("Your account is disabled. Ask your administrator.")
+
   defp message(:no_account),
     do: gettext("You have no account here yet. Ask your administrator.")
 

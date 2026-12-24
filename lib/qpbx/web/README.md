@@ -561,7 +561,8 @@ signed-in admin; Remove; off with a note when the plan lacks `smtp`); API `GET/P
 /v1/mail-settings` (`password_set`, `in_use`; 422 `not_in_plan`), `POST /v1/mail-settings/test`
 (`{to}`: 204, or 502 with the reason in plain words). Single sign-on (#92, `docs/SSO.md`):
 `/app/single-sign-on` (`SsoLive`, portal only), `GET /sso/:org` and `/sso/callback` (`SsoController`, on the
-company's portal address; `Auth.after_sso/2` starts the session without our second factor).
+company's portal address; `Auth.after_sso/2` starts the session without our second factor). `/scim/v2`
+(`ScimController`, `QPBX.Web.Scim`): SCIM 2.0 for the company's directory, with the token made on that page.
 
 **Content-Security-Policy:** `QPBX.Web.CSP` (browser pipeline). No inline scripts: put JS in
 `assets/js` or `priv/static`. A new outside script host goes into its provider entry.

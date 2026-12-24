@@ -10,6 +10,7 @@ defmodule QPBX.Core.Users do
   alias QPBX.Core.{
     Accounts,
     Audit,
+    Changes,
     Extension,
     Extensions,
     Owned,
@@ -74,10 +75,27 @@ defmodule QPBX.Core.Users do
     end
   end
 
-  @doc "Removes a user and ends their sessions."
-  def delete(%Scope{kind: :tenant, account: me} = scope, user_id, actor) do
+  @doc "Lets a user sign in, or no longer: their sessions end at once. Phones are not affected."
+  def set_active(%Scope{kind: :tenant} = scope, user_id, active, actor) when is_boolean(active) do
     with %User{} = user <- get(scope, user_id) || {:error, :not_found},
-         true <- user.id != me.id || {:error, :self},
+         true <- active != is_nil(user.disabled_at) || {:ok, Accounts.get_user!(user.id)},
+         true <- (active or not me?(scope, user)) || {:error, :self},
+         :ok <- if(active, do: :ok, else: keeps_an_admin(scope, user, nil)) do
+      cs = Ecto.Changeset.change(user, disabled_at: unless(active, do: DateTime.utc_now(:second)))
+      action = if active, do: "user.enable", else: "user.disable"
+      {:ok, _} = Scope.run(scope, fn -> Changes.update(cs, actor, action) end)
+      unless active, do: {:ok, _} = Sessions.revoke_all(user, {:system, "account-disabled"})
+      {:ok, Accounts.get_user!(user.id)}
+    end
+  end
+
+  defp me?(%Scope{account: %{id: id}}, user), do: user.id == id
+  defp me?(_, _), do: false
+
+  @doc "Removes a user and ends their sessions."
+  def delete(%Scope{kind: :tenant} = scope, user_id, actor) do
+    with %User{} = user <- get(scope, user_id) || {:error, :not_found},
+         true <- not me?(scope, user) || {:error, :self},
          :ok <- keeps_an_admin(scope, user, nil) do
       Sessions.revoke_all(user, actor)
 
@@ -177,11 +195,16 @@ defmodule QPBX.Core.Users do
 
   # Demoting or removing `user` must leave the tenant at least one admin.
   defp keeps_an_admin(%Scope{tenant_id: tid} = scope, %User{} = user, new_role) do
-    if User.role(user) == "tenant_admin" and new_role != "tenant_admin" do
+    if User.role(user) == "tenant_admin" and is_nil(user.disabled_at) and
+         new_role != "tenant_admin" do
       admins =
         Scope.run(scope, fn ->
           Repo.aggregate(
-            from(r in UserRole, where: r.tenant_id == ^tid and r.role == "tenant_admin"),
+            from(r in UserRole,
+              join: u in User,
+              on: u.id == r.user_id,
+              where: r.tenant_id == ^tid and r.role == "tenant_admin" and is_nil(u.disabled_at)
+            ),
             :count
           )
         end)

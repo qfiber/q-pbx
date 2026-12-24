@@ -14,6 +14,11 @@ defmodule QPBX.Core.User do
     field :extension_id, :binary_id
     # Who this is at the company's single sign-on provider (QPBX.Core.Sso), once signed in there.
     field :sso_subject, :string, redact: true
+    # Set: may not sign in, by the company's directory or an admin.
+    field :disabled_at, :utc_datetime
+    # What the company's directory calls this person (QPBX.Core.Scim); nil: not kept by it.
+    field :scim_username, :string
+    field :scim_external_id, :string
     has_one :user_role, UserRole
     timestamps(type: :utc_datetime)
   end

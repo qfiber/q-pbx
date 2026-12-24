@@ -2,6 +2,16 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-24: The company's directory keeps its users, not their roles or phones
+
+What: SCIM (`docs/SSO.md`) adds, changes, disables and removes users whose email is in the company's
+domains; no groups, no roles, no extensions. Its token is made by the company's own admins only.
+Why: a token that could make admins would hand its holder an account past the second factor, as
+with API keys; roles already follow the groups in a sign-in. A phone in an office is often shared,
+and switching it off with a person's account would surprise.
+Rejected: SCIM groups (a second source for roles); deleting instead of disabling (their voicemail
+and history link would go); a token usable without single sign-on (no domains to hold it to).
+
 ## 2026-12-24: Single sign-on is set by the company's own admins, in the portal only
 
 What: `docs/SSO.md`. No `/v1` route and no access for a reseller inside the company. Organization

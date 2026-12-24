@@ -80,7 +80,7 @@ defmodule QPBX.Core.Sso do
   else the company's with their email (linked now), else a new one. Their role follows their
   groups when admin groups are set. `{:error, reason}`: `:suspended`, `:email_missing`,
   `:email_unverified`, `:email_domain`, `:too_many_groups`, `:no_group`, `:no_account`,
-  `:other_account`.
+  `:other_account`, `:disabled`.
   """
   def sign_in(%SsoSettings{} = s, %{"sub" => sub} = claims) do
     tenant = Repo.get!(Tenant, s.tenant_id)
@@ -88,8 +88,12 @@ defmodule QPBX.Core.Sso do
     with :ok <- if(Suspension.suspended?(tenant), do: {:error, :suspended}, else: :ok),
          {:ok, email} <- email(s, claims),
          {:ok, role} <- role(s, claims),
-         {:ok, user} <- account(s, tenant, sub, email, claims, role) do
+         {:ok, user} <- account(s, tenant, sub, email, claims, role),
+         nil <- user.disabled_at do
       {:ok, with_role(user, role)}
+    else
+      %DateTime{} -> {:error, :disabled}
+      error -> error
     end
   end
 

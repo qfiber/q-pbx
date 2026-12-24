@@ -39,18 +39,40 @@ The redirect address changes when the portal gets an own domain: register the ne
   sets the provider can sign in as anyone in the company).
 - Every sign-in, refusal (with its reason) and change is in the audit log.
 
+## Directory sync (SCIM 2.0)
+
+On the same page, once single sign-on is set up, **Directory sync** makes a token (shown once) for
+the directory, which then adds, changes, disables and removes users by itself:
+
+| Directory | Where | Settings |
+| --- | --- | --- |
+| Entra ID | Enterprise application > Provisioning > Automatic | Tenant URL as shown on the page with `?aadOptscim062020` added, the token as Secret Token; turn group provisioning off |
+| Okta | Application > Provisioning > SCIM | The base address, unique identifier `userName`, HTTP Header with the token; push of new users, profile updates |
+| Others | | `<portal>/scim/v2`, a bearer token |
+
+- Someone disabled in the directory is signed out at once and cannot sign in, by password either.
+  An admin can do the same on **Users** (`active` in `PATCH /v1/users/:id`).
+- The directory reaches only users whose email is in the company's domains; one the company already
+  had with that email is taken over. The last admin who can sign in is never disabled or removed.
+- It never sets a role: groups do, at sign-in. No email is sent to users it adds.
+- Phones are not affected: a disabled person's devices keep working until an admin removes them.
+- Turned on without **Create an account at the first sign-in**, only people the directory sent come in.
+- `/scim/v2/Users` (GET with `attribute eq "value"`, POST, PUT, PATCH, DELETE),
+  `ServiceProviderConfig`, `ResourceTypes`, `Schemas`; `Groups` is always empty. Limited to the
+  platform's API requests a minute.
+
 ## Limits
 
-- Someone disabled at the provider cannot sign in again, but a session already open lasts until it
-  ends by itself. Sign them out on **Users**. SCIM will do it at once.
+- Without directory sync, someone disabled at the provider cannot sign in again, but a session
+  already open lasts until it ends. Disable them on **Users**.
 - Platform and reseller admins sign in with a password. ID tokens signed with RS256 or ES256.
 
 ## Steps
 
 | Step | What | State |
 | --- | --- | --- |
-| S-1 | Sign-in with OpenID Connect, as above | Done 2026-12-24, tested against a simulated provider; a real one still to try |
-| S-2 | SCIM 2.0: the directory creates, changes and disables users (and their extensions) | Open |
+| S-1 | Sign-in with OpenID Connect, as above | Done 2026-12-24, checked with Keycloak in the lab |
+| S-2 | SCIM 2.0: the directory creates, changes and disables users | Done 2026-12-24, checked with the requests Entra ID and Okta document; not yet from those services |
 
 Done when: a person of a real provider (Keycloak in the lab) signs in, gets their role from a group,
-and loses their session at once when the directory disables them.
+and loses their session at once when the directory disables them: `lab/done-when/sso.mjs`.

@@ -20,6 +20,9 @@ defmodule QPBX.Web.SessionController do
         {:error, :suspended} ->
           render_login(conn, suspended(audience(conn)))
 
+        {:error, :disabled} ->
+          render_login(conn, gettext("Your account is disabled. Ask your administrator."))
+
         {:error, :sso_only} ->
           render_login(conn, gettext("Your organization signs in with single sign-on."))
       end

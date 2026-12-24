@@ -155,11 +155,16 @@ defmodule QPBX.Core.Accounts do
   def authenticate_platform_admin(email, password),
     do: authenticate(PlatformAdmin, email, password)
 
-  @doc "`{:ok, user}`, `{:error, :suspended}` (the right password, its company suspended) or `:error`."
+  @doc "`{:ok, user}`, `{:error, :suspended | :disabled}` (the right password, its company suspended or the user disabled) or `:error`."
   def authenticate_user(email, password) do
     with {:ok, user} <- authenticate(User, email, password) do
       user = Repo.preload(user, [:user_role, :tenant])
-      if QPBX.Core.Suspension.suspended?(user.tenant), do: {:error, :suspended}, else: {:ok, user}
+
+      cond do
+        QPBX.Core.Suspension.suspended?(user.tenant) -> {:error, :suspended}
+        user.disabled_at -> {:error, :disabled}
+        true -> {:ok, user}
+      end
     end
   end
 
@@ -189,6 +194,7 @@ defmodule QPBX.Core.Accounts do
            Plug.Crypto.verify(secret(), @setup_salt, token, max_age: @setup_max_age),
          {kind, id, fp, n} <- with_counter(payload),
          %{} = account <- load(kind, id),
+         nil <- Map.get(account, :disabled_at),
          true <- n == account.setup_link_counter,
          true <- Plug.Crypto.secure_compare(fp, fingerprint(account)) do
       {:ok, account}

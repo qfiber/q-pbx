@@ -221,6 +221,7 @@ defmodule QPBX.Core.Sessions do
   defp load(%UserSession{account_type: "user", account_id: id}),
     do: User |> Repo.get(id) |> Repo.preload([:user_role, :tenant])
 
+  defp suspended?(%User{disabled_at: at}) when at != nil, do: true
   defp suspended?(%User{tenant: t}), do: QPBX.Core.Suspension.suspended?(t)
   defp suspended?(%ResellerAdmin{reseller: r}), do: r.suspended_at != nil
   defp suspended?(_), do: false

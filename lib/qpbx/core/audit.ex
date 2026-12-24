@@ -5,7 +5,7 @@ defmodule QPBX.Core.Audit do
 
   # Never written to the audit log, even as changed values.
   @secret_fields ~w(hashed_password password totp_secret ha1 push_token token_hash smtp_password
-                    captcha_secret client_secret sso_subject recovery_codes pin pin_hash moderator_pin moderator_pin_hash)a
+                    captcha_secret client_secret sso_subject scim_token_hash recovery_codes pin pin_hash moderator_pin moderator_pin_hash)a
 
   @type actor ::
           %PlatformAdmin{} | %ResellerAdmin{} | %User{} | %ApiKey{} | {:system, String.t()}
