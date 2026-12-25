@@ -2,6 +2,13 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-26: The directory is a role of its own, never beside another
+
+What: `qpbx_roles: [directory]` (#9, G-1) puts PostgreSQL, the app without telephony and nginx on one server; the
+playbook refuses it with any other role or server. Its authority is made before nginx is configured.
+Why: a problem in one cell must not take the portal from the other cells' customers.
+Rejected: the directory inside a cell; an authority made at the first join (nginx could not check yet).
+
 ## 2026-12-26: A cell is known by its certificate, and removing the cell ends it
 
 What: the directory's own authority signs one certificate per cell (#9, G-1), for a hundred years, against a

@@ -1,7 +1,7 @@
 # Directory (`QPBX.Directory`)
 
 **Purpose:** the small server in front of several cells that knows which they are (#9,
-`docs/DIRECTORY.md`), and a cell's membership of one. So far step G-1, the app's part: cells are
+`docs/DIRECTORY.md`), and a cell's membership of one. So far step G-1: cells are
 invited, join with a certificate, and send a heartbeat; and the server it runs on (role `directory`).
 An installation is neither the directory nor in one unless told so: then no process, no route (404) and no page.
 
