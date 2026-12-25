@@ -280,8 +280,8 @@ class Endpoint(threading.Thread):
         if code != "200":
             self.ack_negative(r, uri, call_id, tag, branch)
             return {"status": code}
-        # 2xx: ACK (and later BYE) along the route set, to the far end's Contact.
-        routes = "".join(f"Route: {v}\r\n" for v in all_hdr(r, "Record-Route"))
+        # 2xx: ACK (and later BYE) along the route set (the caller's: reversed), to the far end's Contact.
+        routes = "".join(f"Route: {v}\r\n" for v in reversed(all_hdr(r, "Record-Route")))
         target = re.search(r"<([^>]+)>", hdr(r, "Contact")).group(1)
         to = hdr(r, "To")
         self.request("ACK", target, call_id, cseq, tag, to, routes)

@@ -1,7 +1,7 @@
 # Status
 
 **Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03; checked after two weeks (2026-12-17): healthy, the condition not met yet (critical alerts in that time, all since resolved, and few real calls). The Meow wake-up condition met (2026-12-19). Phases 1 to 3 done. Released as a beta from v0.2.0-beta.1 (2026-12-19): 1.0's features are in; left for 1.0 are two weeks in production without a critical alert, #16 (a registration carrier) and #13 (fax through an HT802).
-**Last updated:** 2026-12-24
+**Last updated:** 2026-12-25
 
 ## Phase 1 goal
 
@@ -41,13 +41,20 @@ Kamailio gets its real config.
 
 ## Done
 
+- Cells from the installer, step 2 (#8, 2026-12-25): `qpbx cluster remove` (calls drained, database and
+  Valkey moved, its vote out of etcd and Sentinel; `--lost`), and a new server taking the place.
+  `lab/done-when/cluster-remove.py` 21/21 on three VMs, after `cluster.py` 19/19 again. Found on the way: a
+  server for phones only, invited by a single server, was installed at once and failed (it now waits for the
+  cell's three votes), and the lab's simulated caller sent its Route headers in the wrong order, which only
+  shows between two servers (`lab/tools/sipua_daemon.py`). Not tried: a removed server with only the
+  media role.
 - Cells from the installer, step 1 (#8, 2026-12-25, `docs/CLUSTER.md`): `qpbx cluster invite|status|apply`,
   `install.sh --join`, role `cell_net` (WireGuard), local files moved to S3. `lab/done-when/cluster.py` 19/19
   on three VMs: a single server with a company and phones grew into a cell, calls between its servers, a
   restart and a database failover. Found on the way: AppArmor kept the app from the S3 store's CA file, and
   changed firewall rules were loaded only at the end of a run; a former primary that held writes the other
   never got did not rejoin (Patroni could not log in to compare histories; `ci/cell/test.py` failed on it
-  now and then and makes that case every time now). Open in #8: `qpbx cluster remove`, upgrades of a cell
+  now and then and makes that case every time now). Open in #8: upgrades of a cell
   (`qpbx upgrade` refuses there; the ordered ones are #11), rebuilding a cell from its backups, a master
   key in a key service. Not tried: `per_host` and `wildcard` certificates copied between real servers, NAT.
 - Logs to an outside server (2026-12-24, `docs/LOGS.md`): next to call records, the audit log (from the

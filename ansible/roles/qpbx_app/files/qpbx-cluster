@@ -5,6 +5,10 @@
         prints the command that joins the server at ADDRESS, good for 24 hours and from there
         only. ROLES: full (edge,media,app,data), witness, or a comma separated list.
         --address: how that server reaches this one, when not the address it routes from.
+  qpbx cluster remove NAME [--drain MINUTES] [--lost] [--yes]
+        takes a server out: no new calls there, its calls waited for (10 minutes at most), the
+        database moved off it, its services stopped, the others told. --lost: it is gone for good
+        and does not answer. The address of an invited server withdraws its invitation.
   qpbx cluster status     every server: its roles, its services, the database's primary
   qpbx cluster apply      install what changed on every server again (after a failure)
 
@@ -12,7 +16,8 @@ The first server keeps the list (/etc/qpbx-install/cluster.json) and installs th
 this release's own playbook, over a WireGuard network between them. A second app server needs an
 S3-compatible store for the files (asked for by its invitation, or QPBX_STORAGE_S3_ENDPOINT,
 _BUCKET, _REGION, _ACCESS_KEY, _SECRET_KEY, _PATH_STYLE and _CA_FILE in --answers). Two servers
-with the database need a witness: they wait for it.
+with the database need a witness, any other server these three: they wait for them. Without one of these three a cell works on, but
+nothing takes over when another fails: invite a new one.
 """
 import argparse
 import base64
@@ -26,6 +31,7 @@ import shutil
 import subprocess
 import sys
 import time
+import urllib.request
 
 STATE = "/etc/qpbx-install"
 FILE = STATE + "/cluster.json"
@@ -34,6 +40,7 @@ AUTH = "/root/.ssh/authorized_keys"
 WG = "/etc/wireguard/qpbx0"
 LOG, RESULT = "/var/log/qpbx-cluster.log", STATE + "/cluster_apply.json"
 UNIT = "qpbx-cluster-apply"
+PATRONI = "/etc/patroni/17-main.yml"
 PORT = 51820
 ROLES = ["edge", "media", "app", "data", "witness"]
 UNITS = {"edge": ["kamailio"], "media": ["freeswitch"], "app": ["qpbx", "nginx"],
@@ -93,6 +100,11 @@ def variables():
 
 # --- the list ---------------------------------------------------------------------------------
 
+def votes(servers):
+    """The servers that vote on which database is the primary (one: a single server, no vote)."""
+    return [s for s in servers if {"data", "witness"} & set(s["roles"])]
+
+
 def problem(servers, s3):
     """Why these servers are no cell the playbook can install (None: they are)."""
     data = [s for s in servers if "data" in s["roles"]]
@@ -103,10 +115,15 @@ def problem(servers, s3):
         return "a cell has one witness"
     if sum("app" in s["roles"] for s in servers) > 1 and not s3:
         return "a second app server needs the files in S3"
+    # A cell that lost one of its three votes works on until a new one joins.
+    if len(votes(servers)) == 2 and all(s.get("applied") for s in votes(servers)):
+        return None
     if len(data) == 2 and not witness:
         return "two servers with the database need a witness"
     if witness and len(data) < 2:
         return "a witness needs two servers with the database"
+    if len(servers) > 1 and len(data) < 2:
+        return "a cell needs two servers with the database and a witness"
     return None
 
 
@@ -187,6 +204,7 @@ def write_inventory(c=None):
     # Extra variables would win on every server: these belong to one each.
     for key in ("qpbx_roles", "qpbx_service_ipv4"):
         v.pop(key, None)
+    v["qpbx_cell_degraded"] = len(votes(servers)) == 2
     v["qpbx_join_ips"] = sorted({i["address"] for i in c["invites"]} | {s["address"] for s in c["servers"] if s not in servers})
     if s3:
         host, _, port = s3.partition(":")
@@ -215,6 +233,10 @@ def write_inventory(c=None):
 
 
 # --- inviting and joining ---------------------------------------------------------------------
+
+def known(c):
+    put(KNOWN, "".join(f"{s['cell_ip']} {s['host']}\n" for s in c["servers"] if s.get("host")))
+
 
 def authorized(keep):
     """The invitations' keys in root's authorized_keys: only those of `keep`."""
@@ -290,7 +312,8 @@ def invite(args):
             pub = " ".join(f.read().split()[:2])
         os.remove(tmp)
         os.remove(tmp + ".pub")
-        used = {s["cell_ip"] for s in c["servers"] + c["invites"]}
+        # Never a removed server's: the others know its SSH host key by that address.
+        used = {s["cell_ip"] for s in c["servers"] + c["invites"]} | set(c.get("retired", []))
         cell_ip = next(str(h) for h in ipaddress.ip_network(c["network"]).hosts() if str(h) not in used)
         c["invites"].append({"id": ident, "address": ip, "roles": roles, "cell_ip": cell_ip, "pub": pub, "expires": int(time.time()) + 86400})
         save(c)
@@ -330,7 +353,7 @@ def session(ident):
             c["servers"].append({"name": name, "address": i["address"], "cell_ip": i["cell_ip"], "roles": i["roles"], "key": key,
                                  "host": host, "invite": ident, "applied": False})
             save(c)
-            put(KNOWN, "".join(f"{s['cell_ip']} {s['host']}\n" for s in c["servers"] if s.get("host")))
+            known(c)
             wireguard(c)
             write_inventory(c)
             first = c["servers"][0]
@@ -468,6 +491,175 @@ def certs():
             print(f"certificates not copied to {s['name']}: {r.stderr.decode()[-300:]}", file=sys.stderr)
 
 
+# --- removing ---------------------------------------------------------------------------------
+
+def get(url, body=None):
+    """JSON from another server's Patroni or etcd; None when it does not answer."""
+    try:
+        with urllib.request.urlopen(url, json.dumps(body).encode() if body is not None else None, timeout=5) as r:
+            return json.load(r)
+    except (OSError, ValueError):
+        return None
+
+
+def wait(what, seconds, every=3):
+    until = time.time() + seconds
+    while not what():
+        if time.time() > until:
+            return False
+        time.sleep(every)
+    return True
+
+
+def is_primary(s):
+    return (get(f"http://{s['cell_ip']}:8008/patroni") or {}).get("role") in ("primary", "master")
+
+
+def rpc(code):
+    return must("/usr/local/sbin/qpbx", "rpc", code)
+
+
+def unremovable(servers, s):
+    """Why the cell cannot do without `s` (None: it can)."""
+    rest = [x for x in servers if x is not s and x.get("applied")]
+    if s.get("first"):
+        return "this is the cell's first server: it installs the others"
+    if not s.get("applied"):
+        if s in votes(servers) and len(votes(rest)) < 2 and os.path.exists(PATRONI):
+            return "the first installation of the cell stopped halfway: finish it first (qpbx cluster apply)"
+        return None
+    for role in ROLES[:4]:
+        if not any(role in x["roles"] for x in rest):
+            return f"it is the last one with the role {role}"
+    if s in votes(servers) and len(votes(rest)) < 2:
+        return "the cell has only two of its three database votes: invite a new one first (a cell does not go back to a single database server)"
+    return None
+
+
+def drain(s, minutes):
+    print("No new calls there; waiting for its calls to end", flush=True)
+    rpc(f':ok = QPBX.Release.media_drain("{s["cell_ip"]}", true)')
+
+    def quiet():  # asked of the app server that leads; no answer from FreeSWITCH: no calls to wait for
+        out = rpc(f'IO.puts("channels #{{Enum.find_value(QPBX.Telephony.media_servers(), 0, &(&1.host == "{s["cell_ip"]}" && &1.channels)) || 0}}")')
+        return "channels 0" in out.splitlines()
+
+    if not wait(quiet, minutes * 60, 10):
+        print(f"Still calls after {minutes} minutes: they end now", flush=True)
+
+
+def move_data(s, rest, up):
+    """The database's and Valkey's primaries off `s`; stops unless a survivor has the database."""
+    keeper = next(x for x in rest if "data" in x["roles"])
+    if up and is_primary(s):
+        print(f"Moving the database to {keeper['name']}", flush=True)
+        r = ssh(keeper, f"runuser -u postgres -- patronictl -c {PATRONI} switchover qpbx --leader {s['name']} --candidate {keeper['name']} --force")
+        if r.returncode:
+            die(f"the database did not move: {(r.stdout + r.stderr).strip()[-400:]}")
+    if not wait(lambda: is_primary(keeper), 60):
+        die(f"the database on {keeper['name']} is not the primary: nothing removed (qpbx cluster status)")
+    master = "valkey-cli -p 26379 sentinel get-master-addr-by-name qpbx | head -1"
+    if ssh(keeper, master).stdout.strip() == s["cell_ip"]:
+        ssh(keeper, "valkey-cli -p 26379 sentinel failover qpbx")
+        if not wait(lambda: ssh(keeper, master).stdout.strip() == keeper["cell_ip"], 60):
+            die("Valkey did not move: nothing removed")
+
+
+# Its data and secrets stay: erasing a machine is its owner's to do. WireGuard goes last, on its own:
+# this command arrives through it.
+# The leading app server fetches the last call records from here before the rest stops.
+# It may be anywhere in its installation when it never finished: what is not there is skipped.
+RETIRE = r"""
+systemctl disable -q --now kamailio 2>/dev/null
+systemctl disable -q --now freeswitch 2>/dev/null && sleep 15
+for u in $(systemctl list-unit-files --no-legend 'qpbx*' | awk '{print $1}' | grep -v @) \
+    nginx postfix patroni@17-main etcd valkey-server valkey-sentinel; do
+  systemctl disable -q --now "$u" 2>/dev/null
+done
+sed -i '/ qpbx-cluster$/d' /root/.ssh/authorized_keys
+systemd-run -q --on-active=3 sh -c 'systemctl disable --now wg-quick@qpbx0; rm -f /etc/wireguard/qpbx0.*'
+! systemctl is-active -q patroni@17-main qpbx freeswitch kamailio
+"""
+
+
+def leave_votes(s, rest):
+    """etcd and Sentinel forget `s`, so that the votes left are the only ones counted."""
+    api = f"http://{votes(rest)[0]['cell_ip']}:2379/v3/cluster/member/"
+    for m in (get(api + "list", {}) or {}).get("members", []):
+        if f"http://{s['cell_ip']}:2380" in m["peerURLs"] and not get(api + "remove", {"ID": m["ID"]}):
+            die("etcd did not remove its vote: run this again")
+    for x in votes(rest):
+        ssh(x, "valkey-cli -p 26379 sentinel reset qpbx")
+        time.sleep(10)  # each finds the others again before the next forgets them
+
+
+def forget(c, s):
+    c["servers"] = [x for x in c["servers"] if x is not s]
+    c["invites"] = [i for i in c["invites"] if i["id"] != s.get("invite")]
+    c.setdefault("retired", []).append(s["cell_ip"])
+    save(c)
+    known(c)
+    authorized(c["invites"])
+    wireguard(c)
+    write_inventory(c)
+
+
+def remove(args):
+    with locked():
+        c = load()
+        s = next((x for x in c["servers"] if args.name in (x["name"], x["address"])), None)
+        if not s:
+            if not any(i["address"] == args.name for i in c["invites"]):
+                die(f"no server {args.name} (qpbx cluster status lists them)")
+            c["invites"] = [i for i in c["invites"] if i["address"] != args.name]
+            save(c)
+            authorized(c["invites"])
+            write_inventory(c)
+            print("The invitation is withdrawn.")
+            return 0
+        why = unremovable(c["servers"], s)
+        if why:
+            die(why)
+        if not run("systemctl", "is-active", "-q", UNIT).returncode:
+            die("an installation is running: wait for it")
+        rest = [x for x in c["servers"] if x is not s and x.get("applied")]
+        voter = s in votes(c["servers"]) and len(votes(rest)) > 1
+        up = ssh(s, "true").returncode == 0
+        serves = s.get("applied")
+        if not up and not args.lost:
+            die(f"{s['name']} does not answer. If it is gone for good, add --lost; if not, start it first")
+        if voter and not all((get(f"http://{x['cell_ip']}:2379/health") or {}).get("health") == "true" for x in votes(rest)):
+            die("the other servers with a database vote must be running: nothing removed (qpbx cluster status)")
+        if serves and not args.yes:
+            print(f"{s['name']} ({', '.join(s['roles'])}) leaves the cell: its services stop and the others' settings change,\n"
+                  "which may cut calls."
+                  + (" Until a new one joins, nothing takes over when another server fails." if voter else ""))
+            if input("Type its name to go on: ").strip() != s["name"]:
+                return 1
+        if serves and up and "media" in s["roles"]:
+            drain(s, args.drain)
+        if serves and "data" in s["roles"]:
+            try:
+                move_data(s, rest, up)
+            except SystemExit:
+                if up and "media" in s["roles"]:
+                    rpc(f'QPBX.Release.media_drain("{s["cell_ip"]}", false)')
+                raise
+        if up:
+            print("Stopping its services", flush=True)
+            if ssh(s, RETIRE).returncode:
+                die("its services did not stop: run this again")
+        if voter:
+            leave_votes(s, rest)
+        forget(c, s)
+    rc = apply()
+    print(f"{s['name']} is out of the cell. It still holds a copy of the data and the installation's secrets: erase it\n"
+          "before it is used for anything else"
+          + (", and keep it off if it comes back." if not up else ".")
+          + (" Take it out of your DNS records." if "edge" in s["roles"] or "app" in s["roles"] else ""))
+    return rc
+
+
 def status():
     c = load()
     if not c["servers"]:
@@ -480,7 +672,7 @@ def status():
             state = "joined, not installed yet"
         else:
             units = sorted({u for r in s["roles"] for u in UNITS[r]} | {"qpbx-fwd"})
-            if len([x for x in c["servers"] if x.get("applied") and "data" in x["roles"]]) < 2:
+            if len(votes([x for x in c["servers"] if x.get("applied")])) < 2:
                 units = [u for u in units if u not in UNITS["data"]] + (["postgresql"] if "data" in s["roles"] else [])
             r = ssh(s, f"for u in {' '.join(units)}; do echo $u $(systemctl is-active $u); done; "
                        f"curl -s -m 3 http://{s['cell_ip']}:8008/patroni | grep -o '\"role\": *\"[a-z_]*\"'")
@@ -495,6 +687,9 @@ def status():
             if role:
                 state += ", database " + ("primary" if role[1] in ("master", "primary") else "replica")
         print(f"{s['name']:<20} {s['address']:<16} {s['cell_ip']:<14} {','.join(s['roles']):<22} {state}")
+    if len(votes([s for s in c["servers"] if s.get("applied")])) == 2:
+        gone = "witness" if not any("witness" in s["roles"] for s in c["servers"]) else "second server with the database"
+        print(f"\nNothing takes over when a server with a database vote fails: invite a new {gone}.")
     for i in c["invites"]:
         if i["expires"] > time.time() and not any(s.get("invite") == i["id"] for s in c["servers"]):
             print(f"{'(invited)':<20} {i['address']:<16} {i['cell_ip']:<14} {','.join(i['roles']):<22} until {time.strftime('%F %H:%M', time.localtime(i['expires']))}")
@@ -513,6 +708,11 @@ def main():
     i.add_argument("--roles", required=True)
     i.add_argument("--address")
     i.add_argument("--answers")
+    r = sub.add_parser("remove")
+    r.add_argument("name")
+    r.add_argument("--drain", type=int, default=10)
+    r.add_argument("--lost", action="store_true")
+    r.add_argument("--yes", action="store_true")
     for name in ("status", "apply", "apply-now", "inventory", "certs"):
         sub.add_parser(name)
     sub.add_parser("session").add_argument("id")
@@ -525,6 +725,8 @@ def main():
         die("this is a single server: qpbx cluster invite adds another")
     if args.cmd == "invite":
         invite(args)
+    elif args.cmd == "remove":
+        sys.exit(remove(args))
     elif args.cmd == "session":
         session(args.id)
     elif args.cmd == "apply":

@@ -321,10 +321,22 @@ Other roles (`edge`, `media`, `app`, `data`) and DNS for two servers: `docs/CLUS
 
 After that, run every `qpbx cluster` command and the installer on the first server only: it holds the
 list of servers, their settings and the key it installs them with. Keep a copy of
-`/etc/qpbx-install` off it, somewhere private. Not there yet: removing a server, `qpbx upgrade` and
+`/etc/qpbx-install` off it, somewhere private. Not there yet: `qpbx upgrade` and
 restoring a whole cell from its backups. To update a cell, run the new release's `install.sh` on the
 first server when there are no calls; it updates every server, without a snapshot or rollback. A
 master key in a key service does not work with a cell yet.
+
+**Taking a server out, or replacing a failed one.** On the first server, at a quiet hour:
+
+```sh
+sudo qpbx cluster remove NAME          # as qpbx cluster status names it
+sudo qpbx cluster remove NAME --lost   # it is gone for good and does not answer
+```
+
+New calls go to the others, its calls get 10 minutes to end (`--drain MINUTES`), the database moves
+to the other server and its services stop. Then invite its replacement, a fresh server, as above:
+until it has joined, nothing takes over when another server fails. The removed machine still holds a
+copy of the data and the installation's secrets: erase it. The first server cannot be removed.
 
 ## From source (developers)
 

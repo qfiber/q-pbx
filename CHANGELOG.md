@@ -14,6 +14,8 @@ wait under Unreleased until the next release takes them.
   a cell that survives the loss of a server, with its organizations and phones as they were. Everything
   between the servers goes over WireGuard. `qpbx cluster status` shows them. See `docs/INSTALL.md`, More than
   one server.
+- `qpbx cluster remove` takes a server out of a cell: its calls end first, the database moves to the other
+  server, and a new server can take its place. `--lost` for one that failed for good.
 
 ### Fixed
 

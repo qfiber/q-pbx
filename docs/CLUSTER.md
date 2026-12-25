@@ -157,13 +157,22 @@ Every installation starts as a single server, a cell of one. Its first invitatio
   for 24 hours, and can only join.
 - `install.sh --join` checks the machine, exchanges WireGuard keys, lets the first server's key in
   as root from its inside address, and shows the installation as the first server runs it.
-- Two servers with the database wait for the witness, whichever order they join in. A second app
+- Two servers with the database and any other server wait until the cell has its two databases and
+  the witness, whichever order they join in. A second app
   server needs S3: asked at its invitation; the first server's files are moved there and each is
   removed locally once read back.
 - Certificates: the first server gets them and copies them to the others after every renewal.
 - `qpbx cluster status` shows every server, its roles and health; `qpbx cluster apply` runs the
-  installation again. Not built yet: `qpbx cluster remove <server>`, and running the cell from
-  another server when the first is lost for good (until then: a copy of its `/etc/qpbx-install`).
+  installation again.
+- `qpbx cluster remove <server>`: no new calls there, its calls waited for (`--drain`, 10 minutes),
+  the database and Valkey moved off it, its services stopped, its vote taken out of etcd and
+  Sentinel, the playbook on the rest. `--lost` for one that is gone. Refused: the first server, the
+  last one with a role, and a second vote of the three. A cell with two votes works on but nothing
+  takes over (`qpbx cluster status` says so) until an invited server takes the place: etcd learns it
+  as a new member, the database is copied to it. An inside address is never given twice (the others
+  know a server's SSH host key by it).
+- Not built yet: running the cell from another server when the first is lost for good (until then: a
+  copy of its `/etc/qpbx-install`), and going back from a cell to a single server.
 - Traffic between a cell's servers (PostgreSQL, Valkey, the event socket, Erlang distribution,
   SIP between edge and media) goes over WireGuard (role `cell_net`, 10.213.x.0/24), or a private
   network in an inventory of your own, never in the clear.

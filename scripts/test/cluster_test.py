@@ -32,7 +32,7 @@ class Cluster(unittest.TestCase):
         p = cluster.problem
         self.assertIsNone(p([self.a], False))
         self.assertIsNone(p([self.a, self.b, self.w], True))
-        self.assertIsNone(p([self.a, server("e", ["edge"], 4)], False))
+        self.assertIn("needs two", p([self.a, server("e", ["edge"], 4)], False))
         self.assertIn("S3", p([self.a, self.b, self.w], False))
         self.assertIn("need a witness", p([self.a, self.b], True))
         self.assertIn("needs two", p([self.a, self.w], True))
@@ -43,8 +43,31 @@ class Cluster(unittest.TestCase):
         edge = server("e", ["edge"], 4)
         self.assertEqual(names([self.a, self.b]), ["a"])
         self.assertEqual(names([self.a, self.w]), ["a"])
-        self.assertEqual(names([self.a, self.b, edge]), ["a", "e"])
+        self.assertEqual(names([self.a, self.b, edge]), ["a"])
         self.assertEqual(names([self.a, self.w, self.b]), ["a", "w", "b"])
+
+    def test_a_cell_without_one_vote_works_on(self):
+        self.b["applied"] = self.w["applied"] = True
+        new = server("c", FULL, 5)
+        for left in ([self.a, self.b], [self.a, self.w]):
+            self.assertIsNone(cluster.problem(left, True))
+            self.assertEqual(cluster.ready(left, True), left)
+        self.assertEqual(cluster.ready([self.a, self.w, new], True), [self.a, self.w, new])
+
+    def test_what_can_be_removed(self):
+        self.b["applied"] = self.w["applied"] = True
+        why = cluster.unremovable
+        edge = server("e", ["edge"], 4, applied=True)
+        cell = [self.a, self.b, self.w, edge]
+        self.assertIn("first server", why(cell, self.a))
+        for s in (self.b, self.w, edge):
+            self.assertIsNone(why(cell, s))
+        self.assertIn("two of its three", why([self.a, self.w], self.w))
+        self.assertIn("two of its three", why([self.a, self.b], self.b))
+        self.assertIsNone(why([self.a, edge], edge))
+        only = server("m", ["media"], 5, applied=True)
+        self.assertIn("role media", why([server("a", ["edge", "app", "data"], 1, applied=True, first=True), only], only))
+        self.assertIsNone(why([self.a, self.w, server("c", FULL, 6)], server("c", FULL, 6)))
 
     def test_inventory(self):
         with open(self.dir.name + "/vars.json", "w") as f:

@@ -13,7 +13,9 @@
         fail_msg: "qpbx_roles takes edge, media, app, data and witness (got {{ qpbx_roles }})."
     - name: A cell's votes are odd and its data servers two at most
       ansible.builtin.assert:
-        that: not qpbx_data_cluster or (qpbx_vote_hosts | length is odd and qpbx_data_hosts | length == 2)
+        that: >-
+          not qpbx_data_cluster or (qpbx_vote_hosts | length is odd and qpbx_data_hosts | length == 2)
+          or (qpbx_cell_degraded and qpbx_vote_hosts | length == 2 and qpbx_data_hosts | length > 0)
         fail_msg: A cell has two data servers and a witness (three votes).
     - name: Several app servers share their files in S3
       ansible.builtin.assert:

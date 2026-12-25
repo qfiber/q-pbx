@@ -7,5 +7,5 @@ ETCD_INITIAL_ADVERTISE_PEER_URLS=http://{{ qpbx_cell_ip }}:2380
 ETCD_ADVERTISE_CLIENT_URLS=http://{{ qpbx_cell_ip }}:2379
 ETCD_INITIAL_CLUSTER={% for h in qpbx_vote_hosts %}{{ h }}=http://{{ hostvars[h].qpbx_cell_ip }}:2380{{ ',' if not loop.last }}{% endfor %}
 
-ETCD_INITIAL_CLUSTER_STATE=new
+ETCD_INITIAL_CLUSTER_STATE={{ 'existing' if etcd_running else 'new' }}
 ETCD_INITIAL_CLUSTER_TOKEN=qpbx

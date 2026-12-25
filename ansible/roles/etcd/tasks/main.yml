@@ -25,12 +25,32 @@
     state: absent
   when: etcd_ours.rc != 0
 
+# A new server in a cell that already votes (it replaces one that was removed) joins its etcd: the
+# running members must know it before it starts, and it must not start a vote of its own.
+- name: Which servers vote already
+  ansible.builtin.set_fact:
+    etcd_running: "{{ qpbx_vote_hosts | map('extract', hostvars) | selectattr('etcd_ours', 'defined')
+      | selectattr('etcd_ours.rc', 'eq', 0) | map(attribute='qpbx_cell_ip') | list }}"
+
+- name: Known to the running members
+  ansible.builtin.shell: |
+    set -o pipefail
+    api=http://{{ etcd_running | first }}:2379/v3/cluster/member
+    peer=http://{{ qpbx_cell_ip }}:2380
+    curl -sf -d '{}' "$api/list" | grep -qF "\"$peer\"" || curl -sf -d "{\"peerURLs\": [\"$peer\"]}" "$api/add"
+  args:
+    executable: /bin/bash
+  changed_when: true
+  when: etcd_ours.rc != 0 and etcd_running | length > 0
+
+# Written once: etcd keeps its members itself after the first start.
 - name: Settings
   ansible.builtin.template:
     src: etcd.j2
     dest: /etc/default/etcd
     mode: "0644"
   register: etcd_settings
+  when: etcd_ours.rc != 0
 
 # Every member starts in the same task, so the first ones find a quorum.
 - name: Running
