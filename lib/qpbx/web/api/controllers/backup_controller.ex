@@ -82,10 +82,5 @@ defmodule QPBX.Web.Api.BackupController do
     end
   end
 
-  def run(conn, %{"kind" => kind}) do
-    case Backups.status_dir() do
-      nil -> reply(conn, {:error, :not_configured})
-      dir -> reply(conn, Backups.request(dir, kind, actor(conn)))
-    end
-  end
+  def run(conn, %{"kind" => kind}), do: reply(conn, Backups.request(kind, actor(conn)))
 end

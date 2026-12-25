@@ -11,8 +11,9 @@
 
 SETTINGS is a JSON file: name, type (s3 or sftp), password, s3 {endpoint, port, bucket, region,
 access_key, secret_key, uri_style, ca_pem} or sftp {host, port, user}, keep {full, daily, weekly,
-monthly}, lock_days, db_time, files_time, data_dir, pg_version, pg_hosts (a cell's data servers,
-on a backup server without a database), archive (WAL archiving set here: not in a cell), cipher
+monthly}, lock_days, db_time, files_time, data_dir, pg_version, pg_hosts (a cell's other data
+servers, on its backup server: whichever is primary is backed up), pg_local (false: no database
+here), archive (WAL archiving set here: not in a cell), cipher
 (optional: pgBackRest's, else read from the secrets file).
 """
 import json
@@ -153,10 +154,11 @@ def pgbackrest_conf(s, cipher_pass):
     lines += ["log-level-console=info", "log-level-file=off", "", "[qpbx]"]
     path = f"/var/lib/postgresql/{s['pg_version']}/main"
     hosts = s.get("pg_hosts") or []
-    for i, h in enumerate(hosts, 1):
-        lines += [f"pg{i}-host={h}", f"pg{i}-host-user=postgres", f"pg{i}-path={path}"]
-    if not hosts:
+    local = s.get("pg_local", True)
+    if local:
         lines.append(f"pg1-path={path}")
+    for i, h in enumerate(hosts, 2 if local else 1):
+        lines += [f"pg{i}-host={h}", f"pg{i}-host-user=postgres", f"pg{i}-path={path}"]
     return "\n".join(lines) + "\n"
 
 

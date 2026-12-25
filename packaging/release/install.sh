@@ -572,8 +572,9 @@ all:
           ansible_connection: local
           ansible_python_interpreter: /usr/bin/python3
 INV
-# A cell's first server: its other servers too.
-[[ ! -f $STATE/cluster.json ]] || python3 "$dir/ansible/roles/qpbx_app/files/qpbx-cluster" inventory
+# A cell's first server: its other servers too; else only where its files are.
+cluster=("python3" "$dir/ansible/roles/qpbx_app/files/qpbx-cluster")
+if [[ -f $STATE/cluster.json ]]; then "${cluster[@]}" inventory; else "${cluster[@]}" storage; fi
 # What the playbook is doing, from its output: a line for each part as it starts, on a terminal a
 # moving line below it (the step, its number and the time), and a failure with its reason.
 # (In a variable: Python's input is the playbook's output.)
@@ -720,11 +721,13 @@ if [[ $RESTORE == 1 ]]; then
   BOOK=restore.yml run_playbook -e qpbx_restore_confirm=yes -e qpbx_restore_overwrite=yes \
     ${RESTORE_TIME:+-e "{\"qpbx_restore_target_time\": \"$RESTORE_TIME\"}"}
   echo "$version" > "$STATE/version"
+  "${cluster[@]}" storage # the backups may know a store these answers do not
   say "Q-PBX $version is restored"
   cat <<DONE
   Portal:      https://$portal (the accounts, tenants and phones are those of the backup)
   Phones:      $sip: if this server has a new address, point the DNS records at it
   Backups:     nightly again, to the same place
+  A cell comes back as this one server: add the others again with qpbx cluster invite (fresh machines)
 DONE
   exit 0
 fi

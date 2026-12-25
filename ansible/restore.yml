@@ -10,12 +10,22 @@
 #
 #   ansible-playbook restore.yml -e qpbx_restore_confirm=yes
 #
+# A cell's backups come back as a single server too (its files stay in the S3 store): restore with
+# an inventory of one server, all roles on it, then add the others (qpbx cluster invite, or
+# site.yml with the cell's inventory): the database is copied to them as when the cell was made.
+# Turn the old servers off first: two installations must not write to one repository.
+#
 # It refuses a machine that already has a secrets file (an installed server) unless
 # -e qpbx_restore_overwrite=yes.
 - name: Restore - prepare the new server
   hosts: qpbx
   become: true
   pre_tasks:
+    - name: One server
+      ansible.builtin.assert:
+        that: groups['qpbx'] | length == 1
+        fail_msg: A cell is restored as a single server and grows again from it (see the top of restore.yml).
+
     - name: Confirmed, and backups are configured
       ansible.builtin.assert:
         that:
@@ -82,6 +92,49 @@
         executable: /bin/bash
       changed_when: true
 
+    # The old cell's servers: their host keys and certificates mean nothing here (site.yml makes
+    # what a new cell needs).
+    - name: Nothing left of the old cell
+      ansible.builtin.file:
+        path: "/etc/qpbx/{{ item }}"
+        state: absent
+      loop: [fwd-ssh, dist]
+
+    # Answers or an inventory from before the files moved to S3 do not name the store; the
+    # restored settings do.
+    - name: Where the restored server kept its files
+      ansible.builtin.shell: |
+        set -a; . /etc/qpbx/qpbx.env; set +a
+        python3 -c '
+        import json, os
+        e = os.environ
+        store = {}
+        if e.get("QPBX_STORAGE") == "s3":
+            for k in ("endpoint", "port", "bucket", "prefix", "region", "uri_style", "access_key", "secret_key"):
+                store[k] = e["QPBX_S3_" + k.upper()]
+            store["ca_pem"] = open(e["QPBX_S3_CA_FILE"]).read() if e.get("QPBX_S3_CA_FILE") else ""
+        print(json.dumps(store))'
+      register: restore_store
+      changed_when: false
+      no_log: true
+
+    - name: The same store again
+      ansible.builtin.set_fact:
+        qpbx_storage_type: s3
+        qpbx_storage_s3_endpoint: "{{ store.endpoint }}"
+        qpbx_storage_s3_port: "{{ store.port | int }}"
+        qpbx_storage_s3_bucket: "{{ store.bucket }}"
+        qpbx_storage_s3_prefix: "{{ store.prefix }}"
+        qpbx_storage_s3_region: "{{ store.region }}"
+        qpbx_storage_s3_uri_style: "{{ store.uri_style }}"
+        qpbx_storage_s3_access_key: "{{ store.access_key }}"
+        qpbx_storage_s3_secret_key: "{{ store.secret_key }}"
+        qpbx_storage_s3_ca_pem: "{{ store.ca_pem }}"
+      vars:
+        store: "{{ restore_store.stdout | from_json }}"
+      no_log: true
+      when: restore_store.stdout | from_json | length > 0 and qpbx_storage_type != 's3'
+
     - name: The pgBackRest settings (with the restored cipher)
       ansible.builtin.include_role:
         name: backup
@@ -135,11 +188,13 @@
         name: qpbx
         state: restarted
 
-    - name: Healthy (the restore is done when the server answers ok)
+    # Degraded is enough: DNS may still name the lost server, a carrier may not answer yet.
+    - name: Healthy (the restore is done when nothing critical is down)
       ansible.builtin.uri:
         url: http://127.0.0.1:4000/health
         return_content: true
+        status_code: [200, 503]
       register: restore_health
-      until: restore_health.status == 200 and '"ok"' in restore_health.content
+      until: restore_health.json.status | default('down') in ['ok', 'degraded']
       retries: 60
       delay: 5

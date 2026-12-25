@@ -106,6 +106,7 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 | `sudo qpbx cluster invite ADDRESS --roles full\|witness\|…` / `qpbx cluster status` / `qpbx cluster apply` / `qpbx cluster remove NAME [--lost]` (on a server set up by the installer) | More servers in the installation: prints the `install.sh --join` command for the new one; takes one out (`docs/CLUSTER.md`, Installer) |
 | `lab/done-when/cluster.py <first-ip> <second-ip> <witness-ip>` | #8 lab check: a single server grows into a three-machine cell with the installer alone (what each needs first is at its top; about 6 minutes) |
 | `lab/done-when/cluster-remove.py <first-ip> <second-ip> <witness-ip> <second-vm> <witness-vm>` | #8 lab check, on the cell the one above leaves: the second server leaves during two calls and a fresh one takes its place, a witness lost for good is replaced (needs a VM snapshot `fresh` of both; about 13 minutes) |
+| `lab/done-when/cluster-restore.py <first-ip> <second-ip> <witness-ip> <spare-ip> <first-vm> <second-vm> <witness-vm>` | #8 lab check: a cell with backups to S3 is lost whole and rebuilt from them on a fourth machine, then grows into a cell again (what it needs first is at its top; about 12 minutes) |
 | `scripts/test/cluster_test.py` | Tests for `qpbx cluster`'s rules and inventory |
 | `packaging/freeswitch/build-in-container.sh` | FreeSWITCH `.deb` into `out/` (Debian 13, FreeSWITCH 1.11, about 10 minutes) |
 | `lab/create-vm.sh` | Local Debian 13 lab VM (libvirt, bridged to `br0`; `QPBX_LAB_NET=network=default` for NAT) |

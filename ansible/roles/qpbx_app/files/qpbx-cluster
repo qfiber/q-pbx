@@ -195,25 +195,74 @@ def firewall(c):
                 must("nft", "insert", "rule", "inet", "qpbx", "input", *rule.split())
 
 
+def storage_vars(a):
+    """The playbook's variables for the S3 file store in the answers ({}: files on this server)."""
+    s3 = a.get("QPBX_STORAGE_S3_ENDPOINT", "")
+    if not s3:
+        return {}
+    host, _, port = s3.partition(":")
+    ca = a.get("QPBX_STORAGE_S3_CA_FILE", "")
+    if ca:
+        with open(ca) as f:
+            ca = f.read()
+    return {"qpbx_storage_type": "s3", "qpbx_storage_s3_endpoint": host, "qpbx_storage_s3_port": int(port or 443),
+            "qpbx_storage_s3_bucket": a["QPBX_STORAGE_S3_BUCKET"], "qpbx_storage_s3_region": a.get("QPBX_STORAGE_S3_REGION") or "us-east-1",
+            "qpbx_storage_s3_access_key": a["QPBX_STORAGE_S3_ACCESS_KEY"], "qpbx_storage_s3_secret_key": a["QPBX_STORAGE_S3_SECRET_KEY"],
+            "qpbx_storage_s3_uri_style": "path" if a.get("QPBX_STORAGE_S3_PATH_STYLE", "no").lower() in ("yes", "y", "true") else "host",
+            "qpbx_storage_s3_ca_pem": ca}
+
+
+def single_storage(settings="/etc/qpbx/qpbx.env"):
+    """A single server's S3 file store (it was a cell, or was restored from one's backups) in the variables."""
+    env = {}
+    if os.path.exists(settings):
+        with open(settings) as f:
+            env = dict(x.rstrip("\n").split("=", 1) for x in f if "=" in x)
+    keep_storage(env)
+    a = answers()
+    # Before a restore the answers may name a certificate this machine does not have yet.
+    if store_ca_missing(a):
+        return
+    put(STATE + "/vars.json", json.dumps({**variables(), **storage_vars(a)}))
+
+
+def store_ca_missing(a):
+    ca = a.get("QPBX_STORAGE_S3_CA_FILE")
+    return bool(ca) and not os.path.exists(ca)
+
+
+def keep_storage(env):
+    """The store in the app's settings into the answers, when these do not have it (an older copy)."""
+    a = answers()
+    if env.get("QPBX_STORAGE") != "s3" or (a.get("QPBX_STORAGE_S3_ENDPOINT") and not store_ca_missing(a)):
+        return
+    ca = env.get("QPBX_S3_CA_FILE", "")
+    if ca:
+        with open(ca) as f:
+            put(STATE + "/storage-ca.pem", f.read())
+        ca = STATE + "/storage-ca.pem"
+    a.update({"QPBX_STORAGE_S3_ENDPOINT": f"{env['QPBX_S3_ENDPOINT']}:{env['QPBX_S3_PORT']}", "QPBX_STORAGE_S3_CA_FILE": ca,
+              "QPBX_STORAGE_S3_PATH_STYLE": "yes" if env["QPBX_S3_URI_STYLE"] == "path" else "no",
+              **{f"QPBX_STORAGE_S3_{k}": env[f"QPBX_S3_{k}"] for k in ("BUCKET", "REGION", "ACCESS_KEY", "SECRET_KEY")}})
+    write_answers(a)
+
+
+def write_answers(a):
+    put(STATE + "/answers.env", "".join(f'{k}="{v}"\n' for k, v in a.items()))
+
+
 def write_inventory(c=None):
     """The inventory and variables every playbook run here uses (also qpbx upgrade and install.sh)."""
     c = c or load()
     a, v = answers(), variables()
-    s3 = a.get("QPBX_STORAGE_S3_ENDPOINT", "")
-    servers = ready(c["servers"], bool(s3))
+    store = storage_vars(a)
+    servers = ready(c["servers"], bool(store))
     # Extra variables would win on every server: these belong to one each.
     for key in ("qpbx_roles", "qpbx_service_ipv4"):
         v.pop(key, None)
     v["qpbx_cell_degraded"] = len(votes(servers)) == 2
     v["qpbx_join_ips"] = sorted({i["address"] for i in c["invites"]} | {s["address"] for s in c["servers"] if s not in servers})
-    if s3:
-        host, _, port = s3.partition(":")
-        ca = a.get("QPBX_STORAGE_S3_CA_FILE", "")
-        v.update(qpbx_storage_type="s3", qpbx_storage_s3_endpoint=host, qpbx_storage_s3_port=int(port or 443),
-                 qpbx_storage_s3_bucket=a["QPBX_STORAGE_S3_BUCKET"], qpbx_storage_s3_region=a.get("QPBX_STORAGE_S3_REGION") or "us-east-1",
-                 qpbx_storage_s3_access_key=a["QPBX_STORAGE_S3_ACCESS_KEY"], qpbx_storage_s3_secret_key=a["QPBX_STORAGE_S3_SECRET_KEY"],
-                 qpbx_storage_s3_uri_style="path" if a.get("QPBX_STORAGE_S3_PATH_STYLE", "no").lower() in ("yes", "y", "true") else "host",
-                 qpbx_storage_s3_ca_pem=open(ca).read() if ca else "")
+    v.update(store)
     put(STATE + "/vars.json", json.dumps(v))
     hosts = {}
     for s in servers:
@@ -271,7 +320,7 @@ def storage(a, given):
     if r.returncode:
         die(f"the S3 endpoint does not answer over HTTPS: {r.stderr.strip()}")
     a.update(new)
-    put(STATE + "/answers.env", "".join(f'{k}="{v}"\n' for k, v in a.items()))
+    write_answers(a)
 
 
 def invite(args):
@@ -329,6 +378,8 @@ def invite(args):
           f"curl -fsSL https://github.com/qfiber/q-pbx/releases/download/{version}/install.sh | sudo bash -s -- --join {token}\n")
     print(f"The servers must reach each other on UDP {PORT}, and that one this one on TCP 22: open them in the\n"
           "provider's firewall if there is one. Whoever has this command and that address can join: keep it private.")
+    if a.get("QPBX_BACKUP_TYPE", "none") == "none":
+        print("\nBackups are off. Turn them on first (Platform > Server health > Backups): in a cell the portal cannot.")
     if why:
         print(f"\nStill missing: {why}. They are installed once it has joined.")
 
@@ -713,10 +764,13 @@ def main():
     r.add_argument("--drain", type=int, default=10)
     r.add_argument("--lost", action="store_true")
     r.add_argument("--yes", action="store_true")
-    for name in ("status", "apply", "apply-now", "inventory", "certs"):
+    for name in ("status", "apply", "apply-now", "inventory", "certs", "storage"):
         sub.add_parser(name)
     sub.add_parser("session").add_argument("id")
     args = p.parse_args()
+    if args.cmd == "storage":
+        single_storage()
+        return
     if not os.path.exists(STATE + "/version"):
         die("run this on the cell's first server, set up by the installer")
     if args.cmd in (None, "status"):

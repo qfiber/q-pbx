@@ -23,6 +23,32 @@
   ansible.builtin.command: ssh-keygen -q -t ed25519 -N "" -C "qpbx-backup@{{ qpbx_backup_name }}" -f /etc/qpbx-backup/id_ed25519
   args:
     creates: /etc/qpbx-backup/id_ed25519
+  when: inventory_hostname == qpbx_backup_runner
+
+# A cell's data servers archive their WAL to the target themselves: with the same key, so that one
+# key is authorized there by hand and a server that joins later needs nothing.
+- name: The cell's backup key
+  ansible.builtin.slurp:
+    src: "/etc/qpbx-backup/{{ item }}"
+  loop: [id_ed25519, id_ed25519.pub]
+  register: backup_cell_key
+  delegate_to: "{{ qpbx_backup_runner }}"
+  no_log: true
+  when: inventory_hostname != qpbx_backup_runner
+
+- name: The same key on this server (one it already has stays)
+  ansible.builtin.copy:
+    dest: "/etc/qpbx-backup/{{ item.item }}"
+    content: "{{ item.content | b64decode }}"
+    owner: postgres
+    group: postgres
+    mode: "0600"
+    force: false
+  loop: "{{ backup_cell_key.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  no_log: true
+  when: inventory_hostname != qpbx_backup_runner
 
 # Owned by postgres (pgBackRest) at 0600: OpenSSH (restic, as root) refuses a key its group
 # can read, but accepts one another user owns.

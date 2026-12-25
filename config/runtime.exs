@@ -113,8 +113,12 @@ if config_env() == :prod do
       name: System.get_env("QPBX_SIP_PROXY"),
       edges: String.split(System.get_env("QPBX_PHONE_EDGES", ""), ",", trim: true)
     ],
-    # Status files written by the backup jobs (unset: backups not configured on this server).
-    backups: [status_dir: System.get_env("QPBX_BACKUP_STATUS_DIR")]
+    # Status files written by the backup jobs (unset: backups not configured), and in a cell the
+    # app server that runs them, when it is another one.
+    backups: [
+      status_dir: System.get_env("QPBX_BACKUP_STATUS_DIR"),
+      node: System.get_env("QPBX_BACKUP_NODE")
+    ]
 
   # What `qpbx status` shows (version, newest release, last upgrade), written by qpbx-upgrade.
   config :qpbx, QPBX.Web.ServerInfo,

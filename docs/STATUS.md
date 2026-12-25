@@ -41,6 +41,12 @@ Kamailio gets its real config.
 
 ## Done
 
+- Cells from the installer, step 3 (#8, 2026-12-25): a whole cell from its backups, as a single server that
+  grows again. `lab/done-when/cluster-restore.py` 16/16: three servers lost, back on a fresh one in 4 minutes
+  with the last change before the loss, then a cell again. Found on the way: an installer cell's backups
+  failed as soon as the database was on another server than the first, and the others called them "not
+  set up"; the restore wanted perfect health. Open: `qpbx restore` in place on a cell (it refuses and says
+  how). Not tried: SFTP backups in a cell made by the installer (`ci/cell/test.py` covers the roles).
 - Cells from the installer, step 2 (#8, 2026-12-25): `qpbx cluster remove` (calls drained, database and
   Valkey moved, its vote out of etcd and Sentinel; `--lost`), and a new server taking the place.
   `lab/done-when/cluster-remove.py` 21/21 on three VMs, after `cluster.py` 19/19 again. Found on the way: a
@@ -55,7 +61,7 @@ Kamailio gets its real config.
   changed firewall rules were loaded only at the end of a run; a former primary that held writes the other
   never got did not rejoin (Patroni could not log in to compare histories; `ci/cell/test.py` failed on it
   now and then and makes that case every time now). Open in #8: upgrades of a cell
-  (`qpbx upgrade` refuses there; the ordered ones are #11), rebuilding a cell from its backups, a master
+  (`qpbx upgrade` refuses there; the ordered ones are #11), a master
   key in a key service. Not tried: `per_host` and `wildcard` certificates copied between real servers, NAT.
 - Logs to an outside server (2026-12-24, `docs/LOGS.md`): next to call records, the audit log (from the
   database, in commit order, marked once sent) and the server's journal (rsyslog as a forwarder, root helper

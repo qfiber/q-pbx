@@ -417,7 +417,7 @@ rollback() {
 # The data (database, /etc/qpbx, the data folder) back from the backups, over this server.
 restore() {
   local time="" yes=0
-  in_cell && die "a cell cannot be restored in place yet"
+  in_cell && die "a cell is restored on a fresh machine: turn its servers off, run install.sh --restore there, then invite the others again (docs/INSTALL.md)"
   # JSON below: the time has a space, which -e key=value would cut at.
   while [[ $# -gt 0 ]]; do
     case $1 in

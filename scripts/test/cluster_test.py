@@ -69,6 +69,25 @@ class Cluster(unittest.TestCase):
         self.assertIn("role media", why([server("a", ["edge", "app", "data"], 1, applied=True, first=True), only], only))
         self.assertIsNone(why([self.a, self.w, server("c", FULL, 6)], server("c", FULL, 6)))
 
+    def test_a_restored_server_keeps_its_file_store(self):
+        with tempfile.TemporaryDirectory() as d:
+            cluster.STATE = d
+            env = {"STORAGE": "s3", "S3_ENDPOINT": "s3.example.test", "S3_PORT": "9000", "S3_BUCKET": "files", "S3_REGION": "r1",
+                   "S3_URI_STYLE": "path", "S3_ACCESS_KEY": "ak", "S3_SECRET_KEY": "sk=", "S3_CA_FILE": d + "/ca"}
+            for name, text in (("ca", "PEM"), ("vars.json", "{}"), ("env", "".join(f"QPBX_{k}={v}\n" for k, v in env.items()))):
+                with open(f"{d}/{name}", "w") as f:
+                    f.write(text)
+            # Answers from before the cell, and later ones naming a certificate this machine has not.
+            for old in ("", 'QPBX_STORAGE_S3_ENDPOINT="x"\nQPBX_STORAGE_S3_CA_FILE="/nowhere"\n'):
+                with open(d + "/answers.env", "w") as f:
+                    f.write('QPBX_DOMAIN="example.test"\n' + old)
+                cluster.single_storage(d + "/env")
+                v = cluster.variables()
+                self.assertEqual((v["qpbx_storage_s3_endpoint"], v["qpbx_storage_s3_port"], v["qpbx_storage_s3_uri_style"]),
+                                 ("s3.example.test", 9000, "path"))
+                self.assertEqual((v["qpbx_storage_s3_secret_key"], v["qpbx_storage_s3_ca_pem"]), ("sk=", "PEM"))
+                self.assertEqual(cluster.answers()["QPBX_DOMAIN"], "example.test")
+
     def test_inventory(self):
         with open(self.dir.name + "/vars.json", "w") as f:
             json.dump({"qpbx_domain": "pbx.example.com", "qpbx_roles": FULL, "qpbx_service_ipv4": "192.0.2.9"}, f)

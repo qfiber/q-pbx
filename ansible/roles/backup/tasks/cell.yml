@@ -53,6 +53,7 @@
   ansible.builtin.shell: |
     set -o pipefail
     touch /etc/qpbx-backup/cell_known_hosts
+    chmod 0644 /etc/qpbx-backup/cell_known_hosts  # postgres reads it, whatever the umask here
     for ip in {{ qpbx_data_ips | join(' ') }}; do
       if ! ssh-keygen -F "$ip" -f /etc/qpbx-backup/cell_known_hosts >/dev/null; then
         ssh-keyscan -t ed25519 "$ip" | grep -v '^#' >> /etc/qpbx-backup/cell_known_hosts

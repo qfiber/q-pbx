@@ -171,6 +171,12 @@ Every installation starts as a single server, a cell of one. Its first invitatio
   takes over (`qpbx cluster status` says so) until an invited server takes the place: etcd learns it
   as a new member, the database is copied to it. An inside address is never given twice (the others
   know a server's SSH host key by it).
+- Backups: the first server makes them, of whichever database server is primary (pgBackRest over
+  SSH); every data server archives its own WAL. The other app servers ask that one for their state
+  (`QPBX_BACKUP_NODE`), so the portal and the alerts are right on all.
+- A cell lost as a whole comes back as a single server (`install.sh --restore` on a fresh machine: the
+  database, `/etc/qpbx`, the data folder; the files are still in S3, whose settings come from the
+  backup) and grows again by invitations.
 - Not built yet: running the cell from another server when the first is lost for good (until then: a
   copy of its `/etc/qpbx-install`), and going back from a cell to a single server.
 - Traffic between a cell's servers (PostgreSQL, Valkey, the event socket, Erlang distribution,

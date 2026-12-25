@@ -16,12 +16,17 @@ wait under Unreleased until the next release takes them.
   one server.
 - `qpbx cluster remove` takes a server out of a cell: its calls end first, the database moves to the other
   server, and a new server can take its place. `--lost` for one that failed for good.
+- A whole cell can be rebuilt from its backups: `install.sh --restore` brings it back as one server with
+  everything, and `qpbx cluster invite` adds the others again.
 
 ### Fixed
 
 - In a cell, a database server that died while it was the primary, with changes the other had not received
   yet, never came back as its copy: the cell went on with one database and no failover left. It is now
   copied again by itself. On an existing cell, run the playbook once.
+- In a cell, the state of the backups is shown on every app server, not only on the one that makes them.
+- `install.sh --restore` stopped with an error when only something minor was wrong, such as DNS records
+  still pointing at the lost server. It now fails only when something critical is down.
 - A file store (S3) with its own certificate authority could not be used: the app was not allowed to read
   that certificate.
 

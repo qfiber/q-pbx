@@ -321,8 +321,9 @@ Other roles (`edge`, `media`, `app`, `data`) and DNS for two servers: `docs/CLUS
 
 After that, run every `qpbx cluster` command and the installer on the first server only: it holds the
 list of servers, their settings and the key it installs them with. Keep a copy of
-`/etc/qpbx-install` off it, somewhere private. Not there yet: `qpbx upgrade` and
-restoring a whole cell from its backups. To update a cell, run the new release's `install.sh` on the
+`/etc/qpbx-install` off it, somewhere private. Turn backups on before the first invitation: in a cell
+the portal cannot (add `QPBX_BACKUP_*` to `/etc/qpbx-install/answers.env` and run the installer
+again). Not there yet: `qpbx upgrade`. To update a cell, run the new release's `install.sh` on the
 first server when there are no calls; it updates every server, without a snapshot or rollback. A
 master key in a key service does not work with a cell yet.
 
@@ -337,6 +338,12 @@ New calls go to the others, its calls get 10 minutes to end (`--drain MINUTES`),
 to the other server and its services stop. Then invite its replacement, a fresh server, as above:
 until it has joined, nothing takes over when another server fails. The removed machine still holds a
 copy of the data and the installation's secrets: erase it. The first server cannot be removed.
+
+**The whole cell lost, or its data put back to an earlier time.** Turn off every old server that still
+runs (two installations must not write to the same backups), then restore on one fresh machine as in
+[Restore](#restore), with `--time` for an earlier moment. It comes back as a single server with
+everything, its files still in the S3 store. Point the DNS records at it and invite the others again
+(fresh machines).
 
 ## From source (developers)
 

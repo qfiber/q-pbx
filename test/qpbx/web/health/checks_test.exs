@@ -138,6 +138,9 @@ defmodule QPBX.Web.Health.ChecksTest do
     assert {:ok, "db: 1 h ago, files: 2 h ago"} = Checks.backups(status_dir: dir)
     put.("files", %{ok: true, at: now - 30 * 3600})
     assert {:warning, _} = Checks.backups(status_dir: dir)
+    # A cell's other app servers ask the one that runs them.
+    assert {:warning, _} = Checks.backups(status_dir: dir, node: to_string(node()))
+    assert {:error, "the server" <> _} = Checks.backups(status_dir: dir, node: "qpbx@192.0.2.1")
     put.("files", %{ok: false, at: now, detail: "repository unreachable"})
     assert {:error, detail} = Checks.backups(status_dir: dir)
     assert detail =~ "files: last run failed (repository unreachable)"

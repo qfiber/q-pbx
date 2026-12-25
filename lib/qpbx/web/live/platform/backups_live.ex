@@ -9,26 +9,24 @@ defmodule QPBX.Web.Platform.BackupsLive do
 
   @impl true
   def mount(_params, _session, socket) do
-    dir = Backups.status_dir()
+    %{setup: setup, kinds: kinds} = Backups.overview()
 
     {:ok,
      assign(socket,
        page_title: gettext("Backups"),
-       configured: dir != nil and Backups.setup(dir) != nil,
-       setup: dir && Backups.setup(dir),
-       kinds: if(dir, do: Backups.details(dir), else: [])
+       configured: setup != nil,
+       setup: setup,
+       kinds: kinds
      )}
   end
 
   @impl true
   def handle_event("run", %{"kind" => kind}, socket) do
-    dir = Backups.status_dir()
-
-    case dir && Backups.request(dir, kind, socket.assigns.current_account) do
+    case Backups.request(kind, socket.assigns.current_account) do
       :ok ->
         {:noreply,
          socket
-         |> assign(kinds: Backups.details(dir))
+         |> assign(kinds: Backups.overview().kinds)
          |> put_flash(
            :info,
            gettext("Started. It takes a few minutes; reload this page to see the result.")

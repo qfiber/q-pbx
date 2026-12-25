@@ -439,7 +439,8 @@ target, schedule, what is kept, the lock). Backups count as set up once `setup.j
 (the status folder exists before). While they are off, `Platform.BackupSetup` (a live component,
 also on the welcome page) turns them on: `Health.Backups.turn_on/2` saves the settings through
 Core and leaves `backup-setup/request` for root's `qpbx-backup-setup.path`; `setup_state/0`
-follows the result (`backup-setup/result.json`) and gives the SSH key for an SFTP target. The
+follows the result (`backup-setup/result.json`) and gives the SSH key for an SFTP target. In a cell the
+app servers that do not run the backups ask the one that does (`node`, `QPBX_BACKUP_NODE`). The
 same through `GET` and `POST /v1/backups/setup` (platform keys; 422 `already_on`). "Back up now" (and `POST /v1/backups/:kind/run`, platform
 keys with `admin`; 422 `running` or `not_configured`) leaves `request-<kind>` in the status
 folder, audited as `backup.requested`; root's `qpbx-backup-request.path` starts that backup and

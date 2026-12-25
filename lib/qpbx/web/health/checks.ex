@@ -4,6 +4,7 @@ defmodule QPBX.Web.Health.Checks do
   `:error` or `:not_configured`, and must finish quickly (the runner also enforces a timeout).
   """
   alias QPBX.Web.EmergencyWarnings
+  alias QPBX.Web.Health.Backups
   alias QPBX.Web.Health.TenantCertificate
   import Ecto.Query
 
@@ -87,6 +88,12 @@ defmodule QPBX.Web.Health.Checks do
   when the last success is older than `:max_age_hours` (default 26: a nightly job plus slack).
   """
   def backups(opts) do
+    {node, opts} = Keyword.pop(opts, :node)
+    down = {:error, "the server that runs them does not answer"}
+    Backups.there(node, {__MODULE__, :backups, [opts]}, down, fn -> backups_here(opts) end)
+  end
+
+  defp backups_here(opts) do
     dir = Keyword.get(opts, :status_dir)
 
     # The folder is there before backups are turned on; setup.json says they are.

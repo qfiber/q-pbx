@@ -158,12 +158,14 @@ class Files(unittest.TestCase):
 
     def test_pgbackrest_cell_and_sftp(self):
         s = changed(type="sftp", sftp={"host": "b.example.test", "port": 22, "user": "u"}, lock_days=0,
-                    pg_hosts=["10.0.0.2", "10.0.0.3"])
+                    pg_hosts=["10.0.0.2", "10.0.0.3"], pg_local=False)
         conf = bc.pgbackrest_conf(s, "c")
         self.assertIn("repo1-path=/data/pbx.example.test/pgbackrest\n", conf)
         self.assertIn("pg2-host=10.0.0.3\n", conf)
         self.assertNotIn("resume=n", conf)
         self.assertIn("pg1-host=10.0.0.2\npg1-host-user=postgres\n", conf)
+        both = bc.pgbackrest_conf(changed(pg_hosts=["10.0.0.2"], pg_local=True), "c")
+        self.assertIn("pg1-path=/var/lib/postgresql/17/main\npg2-host=10.0.0.2\n", both)
 
     def test_restic(self):
         env = bc.restic_env(S3)

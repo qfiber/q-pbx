@@ -2,6 +2,16 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-25: A lost cell comes back as a single server and grows again
+
+What: `install.sh --restore` on a cell's backups makes one server with all roles; the others are invited
+again (#8). `restore.yml` refuses an inventory of several servers.
+Why: a cell's backup is one database, one `/etc/qpbx` and one data folder, and growing from one server
+is already built and tested. Service is back after one machine, not three.
+Cost: no in-place restore of a cell to an earlier time: it takes a fresh machine.
+Rejected: restoring into Patroni directly (its state in etcd has to be wiped and rebuilt on three
+servers, a second way to make a cell that is used only in a disaster).
+
 ## 2026-12-25: A cell's first server installs the others, over SSH and WireGuard
 
 What: `qpbx cluster` (#8, `docs/CLUSTER.md`, Installer). Roles are given at the invitation, not on the
