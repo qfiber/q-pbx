@@ -99,3 +99,8 @@
   ansible.builtin.command: ufw reload
   changed_when: false
   when: nftables_ufw.rc == 0
+
+# Now, not at the end of the play: on a server that becomes part of a cell, the others reach its
+# database and etcd only through the new rules.
+- name: Changed rules loaded
+  ansible.builtin.meta: flush_handlers

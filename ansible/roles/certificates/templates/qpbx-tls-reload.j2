@@ -50,7 +50,9 @@ systemctl is-active -q nginx && systemctl reload nginx || true
 # just read the files, so one extra reload is all a lost sum costs.
 sum=$(find {{ qpbx_tls_dir }} -type f -name '*.pem' -print0 | sort -z | xargs -0 cat /etc/kamailio/tls.cfg 2>/dev/null | sha256sum | cut -d' ' -f1)
 if [ "$sum" != "$(cat /run/qpbx-kamailio-tls.sum 2>/dev/null)" ] && systemctl is-active -q kamailio; then
-  curl -sf -m 5 -d '{"jsonrpc":"2.0","method":"tls.reload","id":1}' http://127.0.0.1:5071/RPC >/dev/null \
+  curl -sf -m 5 -d '{"jsonrpc":"2.0","method":"tls.reload","id":1}' http://{{ qpbx_inside_ip }}:5071/RPC >/dev/null \
     && echo "$sum" > /run/qpbx-kamailio-tls.sum
 fi
+# The server that runs `qpbx cluster` gets the cell's certificates: the others take a copy.
+[ ! -f /etc/qpbx-install/cluster.json ] || /usr/local/sbin/qpbx-cluster certs
 [ "$(changed)" = "$before" ] || exec "$0"

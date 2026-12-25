@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+[Interface]
+Address = {{ qpbx_cell_ip }}/24
+ListenPort = {{ qpbx_wg_port }}
+PrivateKey = {{ cell_net_key.content | b64decode | trim }}
+{% for h in groups['qpbx'] if h != inventory_hostname %}
+
+[Peer]
+# {{ h }}
+PublicKey = {{ hostvars[h].qpbx_wg_key }}
+Endpoint = {{ hostvars[h].qpbx_wg_address }}:{{ qpbx_wg_port }}
+AllowedIPs = {{ hostvars[h].qpbx_cell_ip }}/32
+PersistentKeepalive = 25
+{% endfor %}

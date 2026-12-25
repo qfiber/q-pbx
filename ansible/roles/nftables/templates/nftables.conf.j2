@@ -31,6 +31,15 @@ table inet qpbx {
     # SSH: management IPs only.
     tcp dport 22 ip saddr @allow_ssh_v4 accept
     tcp dport 22 ip6 saddr @allow_ssh_v6 accept
+{% if qpbx_join_ips %}
+    # Servers invited into the cell: their one-time key runs the enrolment and nothing else.
+    tcp dport 22 ip saddr { {{ qpbx_join_ips | join(', ') }} } accept
+{% endif %}
+{% set wg = (groups['qpbx'] | map('extract', hostvars) | selectattr('qpbx_wg_address', 'defined') | map(attribute='qpbx_wg_address') | list + qpbx_join_ips) | unique %}
+{% if qpbx_wg_key is defined and wg %}
+    # WireGuard between the cell's servers.
+    udp dport {{ qpbx_wg_port }} ip saddr { {{ wg | join(', ') }} } accept
+{% endif %}
 {% if qpbx_in_cell %}
 
     # A packet claiming a cell server's address must come in where that address is routed: the

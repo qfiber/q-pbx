@@ -7,6 +7,22 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+### Added
+
+- More than one server from the installer: `qpbx cluster invite` on an installed server prints the command
+  that joins another one (a second full server, a witness, or single roles), and the installation grows into
+  a cell that survives the loss of a server, with its organizations and phones as they were. Everything
+  between the servers goes over WireGuard. `qpbx cluster status` shows them. See `docs/INSTALL.md`, More than
+  one server.
+
+### Fixed
+
+- In a cell, a database server that died while it was the primary, with changes the other had not received
+  yet, never came back as its copy: the cell went on with one database and no failover left. It is now
+  copied again by itself. On an existing cell, run the playbook once.
+- A file store (S3) with its own certificate authority could not be used: the app was not allowed to read
+  that certificate.
+
 ## [v0.2.0-beta.7] - 2026-12-24
 
 ### Added

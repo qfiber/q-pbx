@@ -27,6 +27,8 @@
   # kamailio, freeswitch; no tags: everything (a new server, or the end of a phase).
   roles:
     - hardening
+    - role: cell_net
+      when: qpbx_wg_key is defined
     - nftables
     - role: etcd
       when: qpbx_data_cluster and inventory_hostname in qpbx_vote_hosts

@@ -1,0 +1,52 @@
+# A cell the installer built (qpbx cluster): its servers talk over WireGuard, each to every other,
+# so nothing between them (PostgreSQL, etcd, Valkey, SIP, the event socket) crosses the network in
+# the clear. The server's own key was made when it joined; the others' come from the inventory.
+- name: WireGuard tools
+  ansible.builtin.apt:
+    name: wireguard-tools
+    state: present
+
+- name: This server's key (made by the installer)
+  ansible.builtin.slurp:
+    src: /etc/wireguard/qpbx0.key
+  register: cell_net_key
+  no_log: true
+
+- name: Unit drop-in folder
+  ansible.builtin.file:
+    path: /etc/systemd/system/wg-quick@qpbx0.service.d
+    state: directory
+    mode: "0755"
+
+- name: Up before the services that listen on the cell's address
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/wg-quick@qpbx0.service.d/qpbx.conf
+    content: |
+      [Unit]
+      Before=etcd.service patroni@{{ qpbx_pg_version }}-main.service valkey-server.service valkey-sentinel.service
+      Before=freeswitch.service kamailio.service qpbx.service nginx.service
+    mode: "0644"
+  register: cell_net_order
+
+- name: The cell's servers
+  ansible.builtin.template:
+    src: qpbx0.conf.j2
+    dest: /etc/wireguard/qpbx0.conf
+    mode: "0600"
+  no_log: true
+  register: cell_net_conf
+
+- name: Running
+  ansible.builtin.systemd:
+    name: wg-quick@qpbx0
+    enabled: true
+    state: started
+    daemon_reload: "{{ cell_net_order.changed }}"
+
+# In place: a restart would cut the connection Ansible is using.
+- name: Changed servers taken over without a restart
+  ansible.builtin.shell: wg syncconf qpbx0 <(wg-quick strip qpbx0)
+  args:
+    executable: /bin/bash
+  changed_when: true
+  when: cell_net_conf.changed  # noqa: no-handler

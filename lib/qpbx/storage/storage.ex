@@ -9,6 +9,7 @@ defmodule QPBX.Storage do
   use Boundary, deps: [QPBX.Core], exports: []
 
   alias QPBX.Core.Vault
+  alias QPBX.Storage.{Local, S3}
 
   @magic "QPS1"
   @areas ~w(voicemail recordings faxes prompts brand)
@@ -33,7 +34,7 @@ defmodule QPBX.Storage do
   @doc "The decrypted contents of a stored file."
   def get(key) do
     with :ok <- valid_key(key),
-         {:ok, blob} <- backend().read(key) do
+         {:ok, blob} <- read(key) do
       decrypt(blob)
     end
   end
@@ -61,7 +62,45 @@ defmodule QPBX.Storage do
   end
 
   def delete(key) do
-    with :ok <- valid_key(key), do: backend().delete(key)
+    with :ok <- valid_key(key), :ok <- backend().delete(key), do: Local.delete(key)
+  end
+
+  @doc """
+  Copies this server's files to S3, once it is the backend (a server that grew into a cell);
+  each is removed here after it was read back whole. Safe to run again.
+  """
+  @spec move_to_s3() :: %{moved: non_neg_integer(), failed: non_neg_integer()}
+  def move_to_s3 do
+    root = config(:root)
+
+    results =
+      for area <- @areas,
+          path <- Path.wildcard(Path.join([root, area, "*", "*", "*"])),
+          key = Path.relative_to(path, root),
+          valid_key(key) == :ok,
+          do: move(key)
+
+    %{moved: Enum.count(results, &(&1 == :ok)), failed: Enum.count(results, &(&1 != :ok))}
+  end
+
+  defp move(key) do
+    with {:ok, blob} <- Local.read(key),
+         :ok <- S3.write(key, blob),
+         {:ok, ^blob} <- S3.read(key) do
+      Local.delete(key)
+    else
+      # Deleted meanwhile.
+      {:error, :enoent} -> S3.delete(key)
+      _ -> :error
+    end
+  end
+
+  # Files from before S3 stay readable until move_to_s3/0 has moved them.
+  defp read(key) do
+    case backend().read(key) do
+      {:error, :enoent} -> Local.read(key)
+      other -> other
+    end
   end
 
   @doc "Where plain media lives briefly (tmpfs on servers, shared with FreeSWITCH)."

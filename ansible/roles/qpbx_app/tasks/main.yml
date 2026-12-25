@@ -184,7 +184,9 @@
       # Usage: qpbx eval 'QPBX.Release.setup_link("someone@example.com")'
       # qpbx migrate: the database migrations (the service runs them before it starts).
       # qpbx upgrade | rollback | status | restore: qpbx-upgrade (servers set up by the installer).
+      # qpbx cluster: more servers in this installation (qpbx-cluster).
       case "$1" in
+        cluster) shift; exec /usr/local/sbin/qpbx-cluster "$@" ;;
         upgrade | rollback | status | restore) exec /usr/local/sbin/qpbx-upgrade "$@" ;;
       esac
       set -a
@@ -204,6 +206,12 @@
   ansible.builtin.copy:
     src: qpbx-upgrade
     dest: /usr/local/sbin/qpbx-upgrade
+    mode: "0750"
+
+- name: Cell command (qpbx cluster)
+  ansible.builtin.copy:
+    src: qpbx-cluster
+    dest: /usr/local/sbin/qpbx-cluster
     mode: "0750"
 
 # Root's jobs (upgrades, backups) write what the app shows into the app's data folder; this

@@ -1,0 +1,541 @@
+#!/usr/bin/env python3
+"""qpbx cluster: more servers in this installation (docs/CLUSTER.md, Installer).
+
+  qpbx cluster invite ADDRESS --roles ROLES [--address OURS] [--answers FILE]
+        prints the command that joins the server at ADDRESS, good for 24 hours and from there
+        only. ROLES: full (edge,media,app,data), witness, or a comma separated list.
+        --address: how that server reaches this one, when not the address it routes from.
+  qpbx cluster status     every server: its roles, its services, the database's primary
+  qpbx cluster apply      install what changed on every server again (after a failure)
+
+The first server keeps the list (/etc/qpbx-install/cluster.json) and installs the others with
+this release's own playbook, over a WireGuard network between them. A second app server needs an
+S3-compatible store for the files (asked for by its invitation, or QPBX_STORAGE_S3_ENDPOINT,
+_BUCKET, _REGION, _ACCESS_KEY, _SECRET_KEY, _PATH_STYLE and _CA_FILE in --answers). Two servers
+with the database need a witness: they wait for it.
+"""
+import argparse
+import base64
+import fcntl
+import ipaddress
+import json
+import os
+import re
+import secrets
+import shutil
+import subprocess
+import sys
+import time
+
+STATE = "/etc/qpbx-install"
+FILE = STATE + "/cluster.json"
+KEY, KNOWN = STATE + "/cluster_key", STATE + "/cluster_known_hosts"
+AUTH = "/root/.ssh/authorized_keys"
+WG = "/etc/wireguard/qpbx0"
+LOG, RESULT = "/var/log/qpbx-cluster.log", STATE + "/cluster_apply.json"
+UNIT = "qpbx-cluster-apply"
+PORT = 51820
+ROLES = ["edge", "media", "app", "data", "witness"]
+UNITS = {"edge": ["kamailio"], "media": ["freeswitch"], "app": ["qpbx", "nginx"],
+         "data": ["patroni@17-main", "etcd", "valkey-server", "valkey-sentinel"], "witness": ["etcd", "valkey-sentinel"]}
+
+
+def die(text):
+    sys.exit("error: " + text)
+
+
+def run(*args, **kw):
+    return subprocess.run(args, text=True, capture_output=True, **kw)
+
+
+def must(*args, **kw):
+    r = run(*args, **kw)
+    if r.returncode:
+        die(f"{' '.join(args[:3])}: {(r.stderr or r.stdout).strip()[-400:]}")
+    return r.stdout.strip()
+
+
+def put(path, text, mode=0o600):
+    tmp = path + ".new"
+    with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode), "w") as f:
+        f.write(text)
+    os.chmod(tmp, mode)
+    os.replace(tmp, path)
+
+
+def load():
+    if not os.path.exists(FILE):
+        return {"network": None, "servers": [], "invites": []}
+    with open(FILE) as f:
+        return json.load(f)
+
+
+def save(c):
+    put(FILE, json.dumps(c, indent=1))
+
+
+def locked():
+    """One change to the list at a time (two servers may join at once)."""
+    f = open("/run/qpbx-cluster.lock", "w")
+    fcntl.flock(f, fcntl.LOCK_EX)
+    return f
+
+
+def answers(path=None):
+    with open(path or STATE + "/answers.env") as f:
+        return dict(re.findall(r'^(QPBX_[A-Z0-9_]+)="?(.*?)"?$', f.read(), re.M))
+
+
+def variables():
+    with open(STATE + "/vars.json") as f:
+        return json.load(f)
+
+
+# --- the list ---------------------------------------------------------------------------------
+
+def problem(servers, s3):
+    """Why these servers are no cell the playbook can install (None: they are)."""
+    data = [s for s in servers if "data" in s["roles"]]
+    witness = [s for s in servers if "witness" in s["roles"]]
+    if len(data) > 2:
+        return "a cell has two servers with the database at most"
+    if len(witness) > 1:
+        return "a cell has one witness"
+    if sum("app" in s["roles"] for s in servers) > 1 and not s3:
+        return "a second app server needs the files in S3"
+    if len(data) == 2 and not witness:
+        return "two servers with the database need a witness"
+    if witness and len(data) < 2:
+        return "a witness needs two servers with the database"
+    return None
+
+
+def ready(servers, s3):
+    """The servers to install now: those joined, without the ones waiting for another to join."""
+    if not problem(servers, s3):
+        return servers
+    held = [s for s in servers if s.get("applied") or not {"data", "witness"} & set(s["roles"])]
+    return held if not problem(held, s3) else [s for s in servers if s.get("applied")]
+
+
+def network():
+    """A /24 for the cell that this server does not route anywhere yet."""
+    routes = [ipaddress.ip_network(r["dst"], strict=False) for r in json.loads(must("ip", "-j", "-4", "route"))
+              if r["dst"] != "default"]
+    for third in range(77, 255):
+        net = ipaddress.ip_network(f"10.213.{third}.0/24")
+        if not any(net.overlaps(r) for r in routes):
+            return str(net)
+    die("no free network in 10.213.0.0/16")
+
+
+def init(c, address):
+    """This server as the cell's first."""
+    if c["servers"]:
+        return
+    v = variables()
+    if v.get("qpbx_key_provider", "local") != "local":
+        die("the master key is in a key service: servers of a cell cannot share it yet")
+    if not shutil.which("wg"):
+        must("apt-get", "-qq", "update")
+        must("apt-get", "-qq", "install", "-y", "wireguard-tools", env={**os.environ, "DEBIAN_FRONTEND": "noninteractive"})
+    if not os.path.exists(KEY):
+        must("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "qpbx-cluster", "-f", KEY)
+    if not os.path.exists(WG + ".key"):
+        put(WG + ".key", must("wg", "genkey") + "\n")
+    c["network"] = network()
+    first = {"name": must("hostname", "-s"), "address": address, "cell_ip": str(ipaddress.ip_network(c["network"])[1]),
+             "roles": v.get("qpbx_roles") or ROLES[:4], "applied": True, "key": wg_public(), "first": True}
+    if v.get("qpbx_service_ipv4"):
+        first["service_ip"] = v["qpbx_service_ipv4"]
+    c["servers"] = [first]
+
+
+def wg_public():
+    with open(WG + ".key") as f:
+        return must("wg", "pubkey", input=f.read())
+
+
+def wireguard(c):
+    """This server's side of the network; the playbook writes the same file on every server."""
+    me = c["servers"][0]
+    with open(WG + ".key") as f:
+        text = f"[Interface]\nAddress = {me['cell_ip']}/24\nListenPort = {PORT}\nPrivateKey = {f.read().strip()}\n"
+    for s in c["servers"][1:]:
+        text += (f"\n[Peer]\nPublicKey = {s['key']}\nEndpoint = {s['address']}:{PORT}\n"
+                 f"AllowedIPs = {s['cell_ip']}/32\nPersistentKeepalive = 25\n")
+    put(WG + ".conf", text)
+    must("systemctl", "enable", "-q", "--now", "wg-quick@qpbx0")
+    must("bash", "-c", "wg syncconf qpbx0 <(wg-quick strip qpbx0)")
+
+
+def firewall(c):
+    """Invited servers let in now; the playbook writes the same rules (qpbx_join_ips)."""
+    rules = must("nft", "list", "chain", "inet", "qpbx", "input")
+    for ip in {s["address"] for s in c["servers"][1:]} | {i["address"] for i in c["invites"]}:
+        for rule in (f"ip saddr {ip} tcp dport 22 accept", f"ip saddr {ip} udp dport {PORT} accept"):
+            if rule not in rules:
+                must("nft", "insert", "rule", "inet", "qpbx", "input", *rule.split())
+
+
+def write_inventory(c=None):
+    """The inventory and variables every playbook run here uses (also qpbx upgrade and install.sh)."""
+    c = c or load()
+    a, v = answers(), variables()
+    s3 = a.get("QPBX_STORAGE_S3_ENDPOINT", "")
+    servers = ready(c["servers"], bool(s3))
+    # Extra variables would win on every server: these belong to one each.
+    for key in ("qpbx_roles", "qpbx_service_ipv4"):
+        v.pop(key, None)
+    v["qpbx_join_ips"] = sorted({i["address"] for i in c["invites"]} | {s["address"] for s in c["servers"] if s not in servers})
+    if s3:
+        host, _, port = s3.partition(":")
+        ca = a.get("QPBX_STORAGE_S3_CA_FILE", "")
+        v.update(qpbx_storage_type="s3", qpbx_storage_s3_endpoint=host, qpbx_storage_s3_port=int(port or 443),
+                 qpbx_storage_s3_bucket=a["QPBX_STORAGE_S3_BUCKET"], qpbx_storage_s3_region=a.get("QPBX_STORAGE_S3_REGION") or "us-east-1",
+                 qpbx_storage_s3_access_key=a["QPBX_STORAGE_S3_ACCESS_KEY"], qpbx_storage_s3_secret_key=a["QPBX_STORAGE_S3_SECRET_KEY"],
+                 qpbx_storage_s3_uri_style="path" if a.get("QPBX_STORAGE_S3_PATH_STYLE", "no").lower() in ("yes", "y", "true") else "host",
+                 qpbx_storage_s3_ca_pem=open(ca).read() if ca else "")
+    put(STATE + "/vars.json", json.dumps(v))
+    hosts = {}
+    for s in servers:
+        h = {"qpbx_roles": s["roles"], "qpbx_cell_ip": s["cell_ip"], "qpbx_wg_key": s["key"], "qpbx_wg_address": s["address"],
+             "qpbx_cert_holder": bool(s.get("first")), "ansible_python_interpreter": "/usr/bin/python3"}
+        if s.get("service_ip"):
+            h["qpbx_service_ipv4"] = s["service_ip"]
+        if s.get("first"):
+            h["ansible_connection"] = "local"
+        else:
+            h.update(ansible_host=s["cell_ip"], ansible_user="root", ansible_ssh_private_key_file=KEY,
+                     ansible_ssh_common_args=f"-o UserKnownHostsFile={KNOWN} -o IdentitiesOnly=yes -o ServerAliveInterval=15")
+        hosts[s["name"]] = h
+    # JSON is YAML.
+    put(STATE + "/inventory.yml", json.dumps({"all": {"children": {"qpbx": {"hosts": hosts}}}}, indent=1))
+    return servers
+
+
+# --- inviting and joining ---------------------------------------------------------------------
+
+def authorized(keep):
+    """The invitations' keys in root's authorized_keys: only those of `keep`."""
+    os.makedirs(os.path.dirname(AUTH), mode=0o700, exist_ok=True)
+    lines = open(AUTH).read().splitlines() if os.path.exists(AUTH) else []
+    lines = [x for x in lines if not re.search(r" qpbx-invite-[0-9a-f]+$", x)]
+    for i in keep:
+        until = time.strftime("%Y%m%d%H%M%SZ", time.gmtime(i["expires"]))
+        lines.append(f'restrict,from="{i["address"]}",expiry-time="{until}",'
+                     f'command="/usr/local/sbin/qpbx-cluster session {i["id"]}" {i["pub"]} qpbx-invite-{i["id"]}')
+    put(AUTH, "\n".join(lines) + "\n")
+
+
+def storage(a, given):
+    """Where a cell's files go, asked for once; the answers join the installer's."""
+    asked = [("ENDPOINT", "The S3 endpoint for recordings, voicemail and faxes (host name, :port when not 443)", None),
+             ("BUCKET", "The bucket (it must exist)", None), ("REGION", "Its region", "us-east-1"),
+             ("ACCESS_KEY", "Access key", None), ("SECRET_KEY", "Secret key", None),
+             ("PATH_STYLE", "Bucket in the path (yes for MinIO, Garage or an address; no for AWS and most providers)", "no")]
+    new = {"QPBX_STORAGE_S3_CA_FILE": given.get("QPBX_STORAGE_S3_CA_FILE", "")}
+    for name, question, default in asked:
+        key = "QPBX_STORAGE_S3_" + name
+        value = given.get(key)
+        if value is None and sys.stdin.isatty():
+            value = input(f"{question}{f' [{default}]' if default else ''}: ").strip()
+        value = value or default
+        if not value or '"' in value:
+            die(f"{key} is missing: the files of two app servers are kept in S3")
+        new[key] = value
+    ca = new["QPBX_STORAGE_S3_CA_FILE"]
+    r = run("curl", "-sS", "-o", "/dev/null", "--max-time", "10", *(["--cacert", ca] if ca else []), f"https://{new['QPBX_STORAGE_S3_ENDPOINT']}/")
+    if r.returncode:
+        die(f"the S3 endpoint does not answer over HTTPS: {r.stderr.strip()}")
+    a.update(new)
+    put(STATE + "/answers.env", "".join(f'{k}="{v}"\n' for k, v in a.items()))
+
+
+def invite(args):
+    try:
+        ip = str(ipaddress.IPv4Address(args.server))
+    except ValueError:
+        die(f"{args.server} is not an IPv4 address")
+    roles = ROLES[:4] if args.roles == "full" else sorted(set(args.roles.split(",")), key=lambda r: ROLES.index(r) if r in ROLES else 9)
+    if not set(roles) <= set(ROLES) or ("witness" in roles and len(roles) > 1):
+        die("roles: full, witness, or some of edge,media,app,data")
+    given = answers(args.answers) if args.answers else {}
+    with locked():
+        c = load()
+        ours = args.address or json.loads(must("ip", "-j", "route", "get", ip))[0]["prefsrc"]
+        if ip == ours:
+            die(f"{ip} is this server")
+        if any(s["address"] == ip for s in c["servers"]):
+            die(f"{ip} is in the cell already")
+        if "no" == dict(x.split(None, 1) for x in must("sshd", "-T", "-C", f"user=root,host={ip},addr={ip}").splitlines() if " " in x)["permitrootlogin"]:
+            die("SSH here refuses root, also with a key. Allow it from that server only: put\n"
+                f"  Match User root Address {ip}\n    PermitRootLogin prohibit-password\n"
+                "at the end of /etc/ssh/sshd_config, then: systemctl reload ssh")
+        init(c, ours)
+        c["invites"] = [i for i in c["invites"] if i["expires"] > time.time() and i["address"] != ip]
+        a = answers()
+        servers = c["servers"] + c["invites"] + [{"roles": roles}]
+        if sum("app" in s["roles"] for s in servers) > 1 and not a.get("QPBX_STORAGE_S3_ENDPOINT"):
+            storage(a, given)
+        why = problem(servers, True)
+        if why and "need" not in why:
+            die(why)
+        ident = secrets.token_hex(4)
+        tmp = f"/run/qpbx-invite-{ident}"
+        must("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "", "-f", tmp)
+        with open(tmp) as f:
+            private = f.read()
+        with open(tmp + ".pub") as f:
+            pub = " ".join(f.read().split()[:2])
+        os.remove(tmp)
+        os.remove(tmp + ".pub")
+        used = {s["cell_ip"] for s in c["servers"] + c["invites"]}
+        cell_ip = next(str(h) for h in ipaddress.ip_network(c["network"]).hosts() if str(h) not in used)
+        c["invites"].append({"id": ident, "address": ip, "roles": roles, "cell_ip": cell_ip, "pub": pub, "expires": int(time.time()) + 86400})
+        save(c)
+        wireguard(c)
+        firewall(c)
+        authorized(c["invites"])
+        write_inventory(c)
+    with open("/etc/ssh/ssh_host_ed25519_key.pub") as f:
+        host = " ".join(f.read().split()[:2])
+    token = base64.urlsafe_b64encode(json.dumps({"to": ours, "host": host, "key": private, "network": c["network"]}).encode()).decode()
+    version = open(STATE + "/version").read().strip()
+    print(f"On {ip}, a fresh Debian 13 server ({', '.join(roles)}), within 24 hours:\n\n"
+          f"curl -fsSL https://github.com/qfiber/q-pbx/releases/download/{version}/install.sh | sudo bash -s -- --join {token}\n")
+    print(f"The servers must reach each other on UDP {PORT}, and that one this one on TCP 22: open them in the\n"
+          "provider's firewall if there is one. Whoever has this command and that address can join: keep it private.")
+    if why:
+        print(f"\nStill missing: {why}. They are installed once it has joined.")
+
+
+def session(ident):
+    """What an invited server may do here, over SSH with its one-time key."""
+    command = os.environ.get("SSH_ORIGINAL_COMMAND", "")
+    if command == "join":
+        with locked():
+            c = load()
+            i = next((i for i in c["invites"] if i["id"] == ident and i["expires"] > time.time()), None)
+            if not i:
+                die("the invitation is no longer valid: make a new one (qpbx cluster invite)")
+            hello = json.loads(sys.stdin.read(4096))
+            name, key, host = hello["name"], hello["key"], hello["host"]
+            if not (re.fullmatch(r"[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?", name) and re.fullmatch(r"[A-Za-z0-9+/]{43}=", key)
+                    and re.fullmatch(r"ssh-ed25519 [A-Za-z0-9+/=]+", host)):
+                die("the server's name must be lower case letters, digits and dashes (hostnamectl hostname NAME)")
+            c["servers"] = [s for s in c["servers"] if s.get("invite") != ident]
+            if any(s["name"] == name for s in c["servers"]):
+                die(f"a server of the cell is called {name} already: give this one another name (hostnamectl hostname NAME)")
+            c["servers"].append({"name": name, "address": i["address"], "cell_ip": i["cell_ip"], "roles": i["roles"], "key": key,
+                                 "host": host, "invite": ident, "applied": False})
+            save(c)
+            put(KNOWN, "".join(f"{s['cell_ip']} {s['host']}\n" for s in c["servers"] if s.get("host")))
+            wireguard(c)
+            write_inventory(c)
+            first = c["servers"][0]
+            with open(KEY + ".pub") as f:
+                print(json.dumps({"cell_ip": i["cell_ip"], "peer": {"key": first["key"], "cell_ip": first["cell_ip"]}, "ssh": f.read().strip()}))
+    elif command == "apply":
+        sys.exit(apply(ident))
+    else:
+        die("this key only joins the cell")
+
+
+# --- installing -------------------------------------------------------------------------------
+
+def apply(ident=None):
+    """The playbook on every server, in a unit of its own (a lost connection does not stop it)."""
+    c = load()
+    servers = write_inventory(c)
+    waiting = [s for s in c["servers"] if s not in servers]
+    if ident and any(s.get("invite") == ident for s in waiting):
+        why = problem(c["servers"], bool(answers().get("QPBX_STORAGE_S3_ENDPOINT")))
+        print(f"This server has joined and waits: {why}. It is installed once that one has joined too.")
+        finish(ident)
+        return 0
+    if run("systemctl", "is-active", "-q", UNIT).returncode:
+        for f in (LOG, RESULT):
+            if os.path.exists(f):
+                os.remove(f)
+        must("systemd-run", "-q", "--collect", f"--unit={UNIT}", "-E", "HOME=/root", "-p", f"StandardOutput=append:{LOG}",
+             "-p", f"StandardError=append:{LOG}", "/usr/local/sbin/qpbx-cluster", "apply-now")
+    print(f"Installing on {', '.join(s['name'] for s in servers)} (every detail: {LOG} on {c['servers'][0]['name']})", flush=True)
+    follow()
+    if not os.path.exists(RESULT):
+        print("The installation was interrupted: run qpbx cluster apply on the first server")
+        return 1
+    with open(RESULT) as f:
+        r = json.load(f)
+    # Joined while an installation for the others ran: now this one's.
+    if r["ok"] and ident and any(s.get("invite") == ident and not s["applied"] for s in load()["servers"]):
+        return apply(ident)
+    print(r["message"])
+    return 0 if r["ok"] else 1
+
+
+def follow():
+    """The log as it grows: each part as it starts, and failures."""
+    shown, failed, at = set(), False, 0
+    while True:
+        running = run("systemctl", "is-active", "-q", UNIT).returncode == 0
+        if os.path.exists(LOG):
+            with open(LOG, errors="replace") as f:
+                f.seek(at)
+                text = f.read()
+            whole = text.rfind("\n") + 1
+            at += len(text[:whole].encode())
+            for line in text[:whole].splitlines():
+                m = re.match(r"TASK \[([a-z_]+) : ", line)
+                if m and m[1] not in shown:
+                    shown.add(m[1])
+                    print("  " + m[1], flush=True)
+                failed = line.startswith(("fatal:", "failed:")) or (failed and line.startswith(" "))
+                if failed:
+                    print("    " + line[:600], flush=True)
+        if not running:
+            return
+        time.sleep(2)
+
+
+def finish(ident):
+    """The invitation is used: its key goes."""
+    with locked():
+        c = load()
+        c["invites"] = [i for i in c["invites"] if i["id"] != ident]
+        save(c)
+        authorized(c["invites"])
+
+
+def apply_now():
+    lock = open("/run/qpbx-upgrade.lock", "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    result = {"ok": False, "message": f"The installation failed. Fix the cause, then run: qpbx cluster apply (the log: {LOG})"}
+    try:
+        with locked():
+            c = load()
+            servers = write_inventory(c)
+        release = "/opt/qpbx-install/" + open(STATE + "/version").read().strip()
+        env = {**os.environ, "ANSIBLE_CONFIG": release + "/ansible/ansible.cfg", "ANSIBLE_COLLECTIONS_PATH": release + "/collections",
+               "ANSIBLE_DEPRECATION_WARNINGS": "False"}
+        run("systemctl", "reset-failed", "qpbx", "kamailio", "freeswitch", "nginx", "qpbx-fwd")
+        if subprocess.run(["ansible-playbook", "-i", STATE + "/inventory.yml", "site.yml", "-e", f"@{STATE}/vars.json"],
+                          cwd=release + "/ansible", env=env).returncode:
+            return
+        names = [s["name"] for s in servers]
+        with locked():
+            c = load()
+            done = {s.get("invite") for s in c["servers"] if s["name"] in names}
+            for s in c["servers"]:
+                s["applied"] = s.get("applied") or s["name"] in names
+            c["invites"] = [i for i in c["invites"] if i["id"] not in done]
+            save(c)
+            authorized(c["invites"])
+            write_inventory(c)
+        certs()
+        message = f"The cell is installed: {', '.join(names)}. On the first server, qpbx cluster status shows it."
+        if answers().get("QPBX_STORAGE_S3_ENDPOINT"):
+            r = run("/usr/local/sbin/qpbx", "rpc", "QPBX.Release.files_to_s3()")
+            print(r.stdout, r.stderr, flush=True)
+            if r.returncode or "failed: 0" not in r.stdout:
+                message += "\nNot every file reached S3; they are still served from the first server. Run again: qpbx rpc 'QPBX.Release.files_to_s3()'"
+        result = {"ok": True, "message": message}
+    finally:
+        put(RESULT, json.dumps(result))
+
+
+def ssh(s, command, **kw):
+    if s.get("first"):
+        return run("bash", "-c", command, **kw)
+    return run("ssh", "-i", KEY, "-o", f"UserKnownHostsFile={KNOWN}", "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes",
+               "-o", "ConnectTimeout=5", f"root@{s['cell_ip']}", command, **kw)
+
+
+def certs():
+    """This server's certificates on the others that serve phones or the portal."""
+    d = "/etc/qpbx/tls"
+    pack = subprocess.run(["tar", "cC", d, "--exclude=.acme*", "."], capture_output=True).stdout
+    take = (f"set -e; [ -d {d}/tenants ] || exit 0; n=$(mktemp -d); trap 'rm -rf $n' EXIT; tar xC $n; "
+            f"diff -rq --exclude='.*' $n {d} >/dev/null && exit 0; "
+            f"for t in {d}/tenants/*/; do [ -d \"$n/tenants/$(basename \"$t\")\" ] || rm -rf \"$t\"; done; "
+            f"chown -R qpbx-acme:qpbx-tls $n; cp -a $n/. {d}/; /usr/local/sbin/qpbx-tls-reload")
+    for s in load()["servers"]:
+        if s.get("first") or not s.get("applied") or not {"edge", "app"} & set(s["roles"]):
+            continue
+        r = subprocess.run(["ssh", "-i", KEY, "-o", f"UserKnownHostsFile={KNOWN}", "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes",
+                            "-o", "ConnectTimeout=5", f"root@{s['cell_ip']}", take], input=pack, capture_output=True)
+        if r.returncode:
+            print(f"certificates not copied to {s['name']}: {r.stderr.decode()[-300:]}", file=sys.stderr)
+
+
+def status():
+    c = load()
+    if not c["servers"]:
+        print("A single server (qpbx cluster invite adds another).")
+        return 0
+    bad = 0
+    print(f"{'SERVER':<20} {'ADDRESS':<16} {'INSIDE':<14} {'ROLES':<22} STATE")
+    for s in c["servers"]:
+        if not s.get("applied"):
+            state = "joined, not installed yet"
+        else:
+            units = sorted({u for r in s["roles"] for u in UNITS[r]} | {"qpbx-fwd"})
+            if len([x for x in c["servers"] if x.get("applied") and "data" in x["roles"]]) < 2:
+                units = [u for u in units if u not in UNITS["data"]] + (["postgresql"] if "data" in s["roles"] else [])
+            r = ssh(s, f"for u in {' '.join(units)}; do echo $u $(systemctl is-active $u); done; "
+                       f"curl -s -m 3 http://{s['cell_ip']}:8008/patroni | grep -o '\"role\": *\"[a-z_]*\"'")
+            down = [x.split()[0] for x in r.stdout.splitlines() if " " in x and not x.startswith('"') and x.split()[-1] != "active"]
+            role = re.search(r'"role": *"([a-z_]+)"', r.stdout)
+            if units[0] not in r.stdout:
+                state, bad = "unreachable", 1
+            elif down:
+                state, bad = "not running: " + ", ".join(down), 1
+            else:
+                state = "ok"
+            if role:
+                state += ", database " + ("primary" if role[1] in ("master", "primary") else "replica")
+        print(f"{s['name']:<20} {s['address']:<16} {s['cell_ip']:<14} {','.join(s['roles']):<22} {state}")
+    for i in c["invites"]:
+        if i["expires"] > time.time() and not any(s.get("invite") == i["id"] for s in c["servers"]):
+            print(f"{'(invited)':<20} {i['address']:<16} {i['cell_ip']:<14} {','.join(i['roles']):<22} until {time.strftime('%F %H:%M', time.localtime(i['expires']))}")
+    return bad
+
+
+def main():
+    os.umask(0o077)
+    os.environ["PATH"] = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"  # sshd's has no sbin
+    if os.getuid():
+        die("run as root (sudo qpbx cluster ...)")
+    p = argparse.ArgumentParser(prog="qpbx cluster", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="cmd", metavar="COMMAND")
+    i = sub.add_parser("invite")
+    i.add_argument("server", metavar="ADDRESS")
+    i.add_argument("--roles", required=True)
+    i.add_argument("--address")
+    i.add_argument("--answers")
+    for name in ("status", "apply", "apply-now", "inventory", "certs"):
+        sub.add_parser(name)
+    sub.add_parser("session").add_argument("id")
+    args = p.parse_args()
+    if not os.path.exists(STATE + "/version"):
+        die("run this on the cell's first server, set up by the installer")
+    if args.cmd in (None, "status"):
+        sys.exit(status())
+    if args.cmd != "invite" and not os.path.exists(FILE):
+        die("this is a single server: qpbx cluster invite adds another")
+    if args.cmd == "invite":
+        invite(args)
+    elif args.cmd == "session":
+        session(args.id)
+    elif args.cmd == "apply":
+        sys.exit(apply())
+    elif args.cmd == "apply-now":
+        apply_now()
+    elif args.cmd == "inventory":
+        write_inventory()
+    elif args.cmd == "certs":
+        certs()
+
+
+if __name__ == "__main__":
+    main()

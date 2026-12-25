@@ -70,4 +70,4 @@
     daemon_reload: true
 
 - name: Certificate for the chosen mode
-  ansible.builtin.include_tasks: "{{ qpbx_cert_mode }}.yml"
+  ansible.builtin.include_tasks: "{{ qpbx_cert_mode if qpbx_cert_holder else 'selfsigned' }}.yml"

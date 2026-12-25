@@ -298,6 +298,34 @@ is active (it keeps your answers but has no automatic rollback, so check your ba
 
 Beta: an update can still break things. Keep backups.
 
+## More than one server
+
+An installed server can grow into a cell without reinstalling: a second full server that takes over
+when the first fails, and a small witness (1 GB of memory is enough) whose vote decides which one is
+right when they lose sight of each other. Best in three places. You need two more fresh Debian 13
+servers, an S3-compatible store for recordings, voicemail and faxes (both servers use them), UDP
+51820 open between all three (WireGuard: everything between them goes through it) and TCP 22 on the
+first server open to the others. Do it when there are no calls: the services restart.
+
+On the first server, for each of the others (it asks for the S3 store once):
+
+```sh
+sudo qpbx cluster invite 198.51.100.7 --roles full
+sudo qpbx cluster invite 203.0.113.9 --roles witness
+```
+
+Each prints a command to run on that server, good for 24 hours and from that address only. Whoever
+has it can join, so keep it private. The second server waits for the witness; then the first
+installs both. `sudo qpbx cluster status` shows every server and which database is the primary.
+Other roles (`edge`, `media`, `app`, `data`) and DNS for two servers: `docs/CLUSTER.md`.
+
+After that, run every `qpbx cluster` command and the installer on the first server only: it holds the
+list of servers, their settings and the key it installs them with. Keep a copy of
+`/etc/qpbx-install` off it, somewhere private. Not there yet: removing a server, `qpbx upgrade` and
+restoring a whole cell from its backups. To update a cell, run the new release's `install.sh` on the
+first server when there are no calls; it updates every server, without a snapshot or rollback. A
+master key in a key service does not work with a cell yet.
+
 ## From source (developers)
 
 Only for working on Q-PBX itself: the installer above needs none of this. Instead of a

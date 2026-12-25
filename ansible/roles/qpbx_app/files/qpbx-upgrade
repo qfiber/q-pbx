@@ -40,6 +40,10 @@ die() { say "error: $*"; exit 1; }
   exit 1
 }
 mkdir -p "$WORK/snapshots" && chmod 700 "$WORK"
+# shortcut: a cell's servers are not upgraded one by one yet; until then the installer does them
+# all at once, with no snapshot or rollback.
+in_cell() { [[ -f $STATE/cluster.json ]] && [[ $(json "$STATE/cluster.json" 'sum(bool(s.get("applied")) for s in d["servers"])') -gt 1 ]]; }
+CELL="on a cell, run the new release's install.sh on this server when there are no calls: it updates every server"
 lock() {
   exec 9> /run/qpbx-upgrade.lock
   flock -n 9 || { echo "an upgrade is already running" >&2; exit 1; }
@@ -320,6 +324,12 @@ upgrade() {
     return 0
   fi
 
+  if in_cell; then
+    [[ $auto == 1 ]] || die "$CELL"
+    app_rpc "QPBX.Release.upgrade_alert(\"release_available\", $(str "$tag"), $(str "Automatic updates do not cover a cell yet: $CELL."))"
+    return 0
+  fi
+
   say "upgrade from $from: checking"
   local free
   # The disks the health check watches (/ and the data folder).
@@ -388,6 +398,7 @@ upgrade() {
 
 rollback() {
   local prev snap
+  in_cell && die "a cell cannot be rolled back yet"
   prev=$(json "$WORK/state.json" 'd.get("previous", "")' 2>/dev/null) || true
   [[ -n $prev ]] || die "no upgrade to roll back"
   # shellcheck disable=SC2012 # our own dated folders
@@ -406,6 +417,7 @@ rollback() {
 # The data (database, /etc/qpbx, the data folder) back from the backups, over this server.
 restore() {
   local time="" yes=0
+  in_cell && die "a cell cannot be restored in place yet"
   # JSON below: the time has a space, which -e key=value would cut at.
   while [[ $# -gt 0 ]]; do
     case $1 in

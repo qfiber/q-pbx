@@ -1,4 +1,5 @@
-# Labs, and the bootstrap for per_host mode until the first real certificate is installed.
+# Labs, and the bootstrap until the first real certificate is installed (per_host mode) or copied
+# here (a cell's servers that do not get the certificates themselves).
 - name: Self-signed certificate
   ansible.builtin.command:
     cmd: >-

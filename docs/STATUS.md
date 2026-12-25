@@ -41,6 +41,15 @@ Kamailio gets its real config.
 
 ## Done
 
+- Cells from the installer, step 1 (#8, 2026-12-25, `docs/CLUSTER.md`): `qpbx cluster invite|status|apply`,
+  `install.sh --join`, role `cell_net` (WireGuard), local files moved to S3. `lab/done-when/cluster.py` 19/19
+  on three VMs: a single server with a company and phones grew into a cell, calls between its servers, a
+  restart and a database failover. Found on the way: AppArmor kept the app from the S3 store's CA file, and
+  changed firewall rules were loaded only at the end of a run; a former primary that held writes the other
+  never got did not rejoin (Patroni could not log in to compare histories; `ci/cell/test.py` failed on it
+  now and then and makes that case every time now). Open in #8: `qpbx cluster remove`, upgrades of a cell
+  (`qpbx upgrade` refuses there; the ordered ones are #11), rebuilding a cell from its backups, a master
+  key in a key service. Not tried: `per_host` and `wildcard` certificates copied between real servers, NAT.
 - Logs to an outside server (2026-12-24, `docs/LOGS.md`): next to call records, the audit log (from the
   database, in commit order, marked once sent) and the server's journal (rsyslog as a forwarder, root helper
   `qpbx-log-export`), with the log server's own CA. `lab/done-when/log-export.py`. Open: a cell's servers

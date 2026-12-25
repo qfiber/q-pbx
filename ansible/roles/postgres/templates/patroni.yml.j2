@@ -45,6 +45,10 @@ postgresql:
     replication:
       username: qpbx_replicator
       password: "{{ qpbx_secrets.db_replication_password }}"
+    # Asks the primary only whether it is one (no pg_rewind here); by default the superuser would.
+    rewind:
+      username: qpbx_replicator
+      password: "{{ qpbx_secrets.db_replication_password }}"
   parameters:
     unix_socket_directories: /var/run/postgresql
 {% if qpbx_backup_enabled %}

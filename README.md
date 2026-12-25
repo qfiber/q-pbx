@@ -137,9 +137,8 @@ and rolls itself back if a health check fails.
 
 ## Coming after 1.0
 
-More phones checked on real hardware, a flow builder and CRM links, many cells under one
-portal with organizations moving between them, setting up a cell from the installer, and single
-sign-on.
+More phones checked on real hardware, a flow builder and CRM links, and many cells under one
+portal with organizations moving between them.
 [`docs/STATUS.md`](docs/STATUS.md) tracks the plan task by task.
 
 ## License

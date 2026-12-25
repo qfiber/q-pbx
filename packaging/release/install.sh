@@ -25,6 +25,8 @@
 #   --restore        rebuild a server from its backups on this fresh machine (the same answers,
 #                    the backup password included); the latest state, or with
 #   --time TIME      the state at TIME ("2026-12-01 18:00:00+00")
+#   --join TOKEN     make this fresh machine a server of an existing installation: the whole
+#                    command comes from `qpbx cluster invite` on its first server
 #
 # Answers: QPBX_DOMAIN (the base of companies' addresses), QPBX_PORTAL_HOST and QPBX_SIP_HOST
 # (default portal.<domain> and sip.<domain>), QPBX_ADMIN_EMAIL, QPBX_ADMIN_NAME, QPBX_MANAGEMENT_IPS (comma separated),
@@ -63,6 +65,7 @@ YES=0
 GIVEN=""
 RESTORE=0
 RESTORE_TIME=""
+JOIN=""
 
 # The release signing key (armored), filled in when a release is built.
 # BEGIN RELEASE KEY
@@ -83,7 +86,8 @@ while [[ $# -gt 0 ]]; do
     --source) SOURCE=${2%/}; shift 2 ;;
     --restore) RESTORE=1; shift ;;
     --time) RESTORE_TIME=$2; shift 2 ;;
-    -h | --help) sed -n '2,38p' "$0"; exit 0 ;;
+    --join) JOIN=$2; shift 2 ;;
+    -h | --help) sed -n '2,40p' "$0"; exit 0 ;;
     *) die "unknown option $1 (see --help)" ;;
   esac
 done
@@ -151,10 +155,74 @@ echo "  $cpus CPUs, $mem MB of memory, $((disk / 1024)) GB free on /"
 [[ $disk -ge 15000 ]] || die "at least 15 GB of free disk are needed"
 [[ $mem -ge 1800 && $cpus -ge 2 ]] || warn "2 CPUs and 2 GB of memory or more are recommended for real use"
 # The answers are saved after this check: with them here, the ports are Q-PBX's own (a repair).
-if [[ ! -f $ANSWERS ]]; then
+if [[ ! -f $ANSWERS && ! -d $STATE/join ]]; then
   for port in 80 443 5060 5061; do
     ss -Hltnu "( sport = :$port )" | grep -q . && die "port $port is already in use: Q-PBX needs a server of its own"
   done
+fi
+
+## Joining a cell: its first server installs this one, over WireGuard.
+
+if [[ -n $JOIN ]]; then
+  [[ ! -f $STATE/version ]] || die "this server is an installation of its own: a server that joins is a fresh one"
+  say "Joining the cell"
+  apt-get -qq update
+  DEBIAN_FRONTEND=noninteractive apt-get -qq install -y wireguard-tools openssh-server python3 python3-apt curl >/dev/null
+  umask 077
+  mkdir -p "$STATE/join" /etc/wireguard /root/.ssh
+  first=$(python3 - "$JOIN" "$STATE/join" <<'PY'
+import base64, ipaddress, json, os, subprocess, sys
+try:
+    t = json.loads(base64.urlsafe_b64decode(sys.argv[1]))
+    net = ipaddress.ip_network(t["network"])
+except ValueError:
+    sys.exit("the token is not whole: copy the command again")
+for r in json.loads(subprocess.check_output(["ip", "-j", "-4", "route"])):
+    if r["dst"] != "default" and r["dev"] != "qpbx0" and net.overlaps(ipaddress.ip_network(r["dst"], strict=False)):
+        sys.exit(f"this server's network {r['dst']} overlaps the cell's {net}")
+open(sys.argv[2] + "/key", "w").write(t["key"])
+open(sys.argv[2] + "/known_hosts", "w").write(f"{t['to']} {t['host']}\n")
+print(t["to"])
+PY
+) || die "this server cannot join"
+  if [[ $(sshd -T -C user=root,host="$first",addr=10.213.0.1 | sed -n 's/^permitrootlogin //p') == @(no|forced-commands-only) ]]; then
+    die "SSH here refuses root, also with a key. The cell's first server needs it, from its inside network only: put
+  Match User root Address 10.213.0.0/16
+    PermitRootLogin prohibit-password
+at the end of /etc/ssh/sshd_config, then: systemctl reload ssh, and run this again"
+  fi
+  [[ -s /etc/wireguard/qpbx0.key ]] || wg genkey > /etc/wireguard/qpbx0.key
+  cell() {
+    ssh -i "$STATE/join/key" -o UserKnownHostsFile="$STATE/join/known_hosts" -o IdentitiesOnly=yes -o BatchMode=yes \
+      -o ConnectTimeout=10 -o ServerAliveInterval=15 "root@$first" "$1"
+  }
+  python3 - "$(hostname -s)" "$(wg pubkey < /etc/wireguard/qpbx0.key)" "$(cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)" <<'PY' > "$STATE/join/hello"
+import json, sys
+print(json.dumps(dict(zip(("name", "key", "host"), sys.argv[1:]))))
+PY
+  cell join < "$STATE/join/hello" > "$STATE/join/reply" \
+    || die "the first server ($first) did not take this one (its TCP 22 must be open from here, and the invitation less than 24 hours old)"
+  python3 - "$STATE/join/reply" "$first" <<'PY'
+import json, os, sys
+r, first = json.load(open(sys.argv[1])), sys.argv[2]
+key = open("/etc/wireguard/qpbx0.key").read().strip()
+with open("/etc/wireguard/qpbx0.conf", "w") as f:
+    f.write(f"[Interface]\nAddress = {r['cell_ip']}/24\nListenPort = 51820\nPrivateKey = {key}\n\n"
+            f"[Peer]\nPublicKey = {r['peer']['key']}\nEndpoint = {first}:51820\n"
+            f"AllowedIPs = {r['peer']['cell_ip']}/32\nPersistentKeepalive = 25\n")
+path = "/root/.ssh/authorized_keys"
+lines = [x for x in open(path).read().splitlines() if not x.endswith(" qpbx-cluster")] if os.path.exists(path) else []
+lines.append(f'from="{r["peer"]["cell_ip"]}",restrict {r["ssh"]}')
+open(path, "w").write("\n".join(lines) + "\n")
+PY
+  systemctl enable -q wg-quick@qpbx0
+  systemctl restart wg-quick@qpbx0
+  inside=$(sed -n 's|^AllowedIPs = \(.*\)/32|\1|p' /etc/wireguard/qpbx0.conf)
+  ping -c 1 -W 15 "$inside" >/dev/null 2>&1 || ping -c 3 -W 5 "$inside" >/dev/null 2>&1 \
+    || die "WireGuard to $first does not work: UDP 51820 must be open between the servers, both ways"
+  say "The first server takes over (10 to 20 minutes; it goes on if this connection is lost)"
+  cell apply || die "not installed: see above. After fixing the cause, run qpbx cluster apply on the first server"
+  exit 0
 fi
 
 ## 2. Questions
@@ -504,6 +572,8 @@ all:
           ansible_connection: local
           ansible_python_interpreter: /usr/bin/python3
 INV
+# A cell's first server: its other servers too.
+[[ ! -f $STATE/cluster.json ]] || python3 "$dir/ansible/roles/qpbx_app/files/qpbx-cluster" inventory
 # What the playbook is doing, from its output: a line for each part as it starts, on a terminal a
 # moving line below it (the step, its number and the time), and a failure with its reason.
 # (In a variable: Python's input is the playbook's output.)

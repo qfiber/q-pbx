@@ -4,7 +4,8 @@
 Phones register with digest auth, place calls (answering 401/407), and answer incoming calls in
 a chosen way; carriers answer OPTIONS and treat incoming INVITEs the same way. Every endpoint
 records the INVITEs it receives. Runs on the lab server so each endpoint can have its own
-loopback address (Kamailio tells carriers from phones by source address).
+loopback address (Kamailio tells carriers from phones by source address); with an address as
+argument, from anywhere against the Kamailio there.
 
 Commands:
   {"cmd": "phone", "name": N, "ip": IP, "user": U, "domain": D, "password": P, "mode": M,
@@ -40,7 +41,7 @@ import sys
 import threading
 import time
 
-KAMAILIO = ("127.0.0.1", 5060)
+KAMAILIO = (sys.argv[1] if len(sys.argv) > 1 else "127.0.0.1", 5060)
 def md5(s):
     return hashlib.md5(s.encode()).hexdigest()
 def rnd(bits=32):

@@ -146,22 +146,27 @@ A single server has every role but `witness`.
 
 ## Installer
 
-`install.sh` asks one more question first: **a single server, a new cell, or join a cell**.
+Every installation starts as a single server, a cell of one. Its first invitation makes it a cell
+(built 2026-12-25; how to use it: `INSTALL.md`, More than one server).
 
-- **Single server:** today's install, every role on one machine.
-- **New cell:** the first server of a cell; it creates the cell's secrets, its certificate
-  authority for traffic between its servers, and prints a **join token (decided)**.
-- **Join:** `install.sh --join <token> --role edge|media|app|data|witness` (or several roles).
-  The token carries only the first server's address, the fingerprint of the cell's certificate
-  authority (so the new server knows it reached the real one) and a one-time secret. The cell
-  keeps its server list (servers, roles, addresses) in its database; with the secret, the new
-  server gets that list, its roles' settings and its own certificate, and installs its roles
-  with the release's own Ansible, as today. The cell then tells its other servers about the new
-  one (edges add a media server, firewalls open what it needs, app servers connect to it).
-- `qpbx cluster status` shows every server of the cell, its roles and health;
-  `qpbx cluster remove <server>` drains and removes one.
+- **The first server installs the others.** It keeps the list of servers
+  (`/etc/qpbx-install/cluster.json`) and runs the release's own playbook on all of them.
+- `qpbx cluster invite <address> --roles full|witness|edge,media,…` prints `install.sh --join <token>`
+  (**join token: decided**). The token holds the first server's address, its SSH host key (so the new
+  server knows it reached the real one) and a one-time SSH key that works from that address only,
+  for 24 hours, and can only join.
+- `install.sh --join` checks the machine, exchanges WireGuard keys, lets the first server's key in
+  as root from its inside address, and shows the installation as the first server runs it.
+- Two servers with the database wait for the witness, whichever order they join in. A second app
+  server needs S3: asked at its invitation; the first server's files are moved there and each is
+  removed locally once read back.
+- Certificates: the first server gets them and copies them to the others after every renewal.
+- `qpbx cluster status` shows every server, its roles and health; `qpbx cluster apply` runs the
+  installation again. Not built yet: `qpbx cluster remove <server>`, and running the cell from
+  another server when the first is lost for good (until then: a copy of its `/etc/qpbx-install`).
 - Traffic between a cell's servers (PostgreSQL, Valkey, the event socket, Erlang distribution,
-  SIP between edge and media) goes over a private network or WireGuard, never in the clear.
+  SIP between edge and media) goes over WireGuard (role `cell_net`, 10.213.x.0/24), or a private
+  network in an inventory of your own, never in the clear.
   Erlang distribution between app servers is also mutual TLS 1.3 with the cell's own
   certificate (`/etc/qpbx/dist`): the cookie alone does not let anyone in.
 

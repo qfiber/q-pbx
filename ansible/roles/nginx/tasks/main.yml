@@ -159,7 +159,7 @@
   ansible.builtin.include_role:
     name: certificates
     tasks_from: per_host_issue
-  when: qpbx_cert_mode == 'per_host'
+  when: qpbx_cert_mode == 'per_host' and qpbx_cert_holder
 
 # Tenant domains whose certificate already exists get their HTTPS server now (later ones when
 # their certificate arrives).

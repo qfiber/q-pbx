@@ -16,6 +16,7 @@ defmodule QPBX.Release do
       QPBX.Web,
       QPBX.Migration,
       QPBX.Notify,
+      QPBX.Storage,
       QPBX.Telephony
     ]
 
@@ -384,6 +385,15 @@ defmodule QPBX.Release do
       config = Application.get_env(@app, QPBX.Repo, [])
       Application.put_env(@app, QPBX.Repo, Keyword.put(config, :url, url))
     end
+  end
+
+  @doc """
+  Files kept on this server moved to the S3 store, after it became the backend (`qpbx cluster`
+  runs it): `bin/qpbx rpc 'QPBX.Release.files_to_s3()'` prints how many.
+  """
+  def files_to_s3 do
+    %{moved: moved, failed: failed} = QPBX.Storage.move_to_s3()
+    IO.puts("moved: #{moved}, failed: #{failed}")
   end
 
   @doc """

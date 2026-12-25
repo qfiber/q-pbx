@@ -310,8 +310,11 @@ def run(secret):
           valkey_role(a, secret) == "master" and valkey_role(b, secret) == "slave" and valkey_master(secret) == ip_of(a),
           f"{valkey_role(a, secret)}, {valkey_role(b, secret)}, sentinel {valkey_master(secret)}")
 
-    # 2. Site A's data server stops hard.
+    # 2. Site A's data server stops hard, with writes site B never got.
+    on(b, "pkill -STOP -f '[w]alreceiver'")
+    sql(a, "create table never_sent (t text); insert into never_sent select repeat('x', 100) from generate_series(1, 500)")
     sh(["podman", "kill", a])
+    on(b, "pkill -CONT -f '[w]alreceiver'")
     t = wait(lambda: pg_primary(b) is True, 90)
     check("PostgreSQL: site B promoted after site A stopped", t is not None and t <= 45, f"{t:.0f} s" if t else "not in 90 s")
     t = wait(app_write, 60)
@@ -330,6 +333,8 @@ def run(secret):
              on(b, "runuser -u postgres -- psql -qAtc \"select state from pg_stat_replication\"").stdout.strip() == "streaming",
              180)
     check("PostgreSQL: site A rejoins as a replica of site B", t is not None, f"{t:.0f} s" if t is not None else "")
+    left = on(a, "runuser -u postgres -- psql -d qpbx -qAtc \"select to_regclass('never_sent') is null\"").stdout.strip()
+    check("PostgreSQL: its writes site B never got are gone (copied again)", left == "t", left)
     t = wait(lambda: valkey_role(a, secret) == "slave", 60)
     check("Valkey: site A rejoins as a replica", t is not None)
     held = on("cell-app", "runuser -u postgres -- pgbackrest --stanza=qpbx info --output=json").stdout

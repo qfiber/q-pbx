@@ -75,6 +75,26 @@ defmodule QPBX.Storage.S3Test do
     assert :ok = Storage.delete(key)
   end
 
+  test "files from before S3 are read, moved to it and deleted", %{store: store} do
+    root = Path.join(System.tmp_dir!(), "qpbx-s3-#{System.unique_integer([:positive])}")
+    on_exit(fn -> File.rm_rf!(root) end)
+    s3 = Keyword.put(Application.get_env(:qpbx, Storage), :root, root)
+    Application.put_env(:qpbx, Storage, Keyword.put(s3, :backend, Storage.Local))
+    {:ok, key} = Storage.put("faxes", "old fax")
+    {:ok, gone} = Storage.put("faxes", "deleted fax")
+    Application.put_env(:qpbx, Storage, s3)
+
+    assert {:ok, "old fax"} = Storage.get(key)
+    assert :ok = Storage.delete(gone)
+    assert {:error, :enoent} = Storage.get(gone)
+
+    assert Storage.move_to_s3() == %{moved: 1, failed: 0}
+    refute File.exists?(Path.join(root, key))
+    assert Agent.get(store, & &1.objects["/files/cell-1/" <> key])
+    assert {:ok, "old fax"} = Storage.get(key)
+    assert Storage.move_to_s3() == %{moved: 0, failed: 0}
+  end
+
   test "host style puts the bucket in the host name", %{store: store} do
     cfg = Application.get_env(:qpbx, Storage)
     Application.put_env(:qpbx, Storage, put_in(cfg, [:s3, :uri_style], "host"))

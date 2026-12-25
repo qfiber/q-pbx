@@ -2,6 +2,20 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-25: A cell's first server installs the others, over SSH and WireGuard
+
+What: `qpbx cluster` (#8, `docs/CLUSTER.md`, Installer). Roles are given at the invitation, not on the
+server that joins. No separate "new cell" install and no `cluster init`: the first invitation does it.
+Why: the playbook already builds a whole cell from one place, in the right order across servers
+(database, then its replica; votes together). SSH gives the pinned address, the one-time key and the
+encryption without a new network service. The first server deciding the roles keeps a leaked token
+from choosing them.
+Cost: the first server's key is root on the others, and losing that server loses the way to change the
+cell (calls go on) unless `/etc/qpbx-install` was copied.
+Rejected: each server running its own Ansible with settings it is sent (no order across servers, the
+secrets on every machine, a new API for it); the server list in the database (needed when it is down);
+a certificate authority for every service (WireGuard covers them all at once).
+
 ## 2026-12-24: Logs leave the server; keeping them unchangeable is the log server's part
 
 What: the audit log and the server's journal go to the syslog server the platform sets (`docs/LOGS.md`).

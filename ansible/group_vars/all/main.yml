@@ -7,11 +7,14 @@
 qpbx_roles: [edge, media, app, data]
 
 # A cell: several hosts in the qpbx group, each with its own qpbx_roles (docs/CLUSTER.md). Its
-# servers reach each other on qpbx_cell_ip (a private network or WireGuard: etcd, PostgreSQL
-# replication and Valkey between them are not encrypted yet).
-# shortcut: plain traffic between a cell's servers; TLS with the cell's certificate authority
-# arrives with the join tokens (cells step 7).
+# servers reach each other on qpbx_cell_ip, where etcd, PostgreSQL and Valkey are not encrypted:
+# a private network, or the WireGuard network `qpbx cluster` builds (role cell_net, which the
+# hosts' qpbx_wg_key and qpbx_wg_address switch on).
 qpbx_cell_ip: "{{ ansible_facts.default_ipv4.address }}"
+qpbx_wg_port: 51820
+# Servers invited into the cell (`qpbx cluster invite`): let in to SSH (their key runs the
+# enrolment only) and WireGuard before they are in the inventory.
+qpbx_join_ips: []
 qpbx_cell_first: "{{ groups['qpbx'][0] }}"
 qpbx_cell_hostvars: "{{ groups['qpbx'] | map('extract', hostvars) | list }}"
 qpbx_data_hosts: "{{ qpbx_cell_hostvars | selectattr('qpbx_roles', 'contains', 'data') | map(attribute='inventory_hostname') | list }}"
@@ -100,6 +103,9 @@ qpbx_freeswitch_deb: "{{ lookup('ansible.builtin.fileglob', qpbx_packages_dir ~ 
 
 # Certificates: selfsigned (labs), wildcard (DNS-01) or per_host (HTTP-01).
 qpbx_cert_mode: wildcard
+# In a cell built by `qpbx cluster` one server gets the certificates (DNS leads there) and copies
+# them to the others, which have this false.
+qpbx_cert_holder: true
 qpbx_tls_dir: /etc/qpbx/tls
 
 # Master key for encrypted fields: local (in /etc/qpbx/secrets.json), or held by a key service
