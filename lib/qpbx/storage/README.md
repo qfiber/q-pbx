@@ -10,7 +10,7 @@ prompts, brand (resellers' logos, through `QPBX.Notify.put_brand_logo/4`); key `
 file was changed, `{:error, :bad_key}` for a key that is not ours); `delete(key)`;
 `decrypt_to_temp(key, extension)` → `{:ok, path}` (for FreeSWITCH to play) and `discard(path)`
 (removes only files in the temporary folder); `temp_dir/0`; `move_to_s3/0` → `%{moved, failed}`
-(this server's files copied to S3 and removed here once read back; until then `get` falls back to
+(this server's files copied to S3 and removed here once read back, one run at a time; until then `get` falls back to
 the local copy; `QPBX.Release.files_to_s3/0` runs it). The data key is wrapped before the
 file leaves the server, so an S3 store never holds a readable file.
 
