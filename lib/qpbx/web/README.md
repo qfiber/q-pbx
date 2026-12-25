@@ -349,6 +349,11 @@ tenant's time zone). Linked from the Calls page with its days.
 `X-QPBX-Secret` equal to `QPBX.Edge.event_secret/0` (refused while unset); hands the report
 to `QPBX.Edge.registration_report/1` (204, or 422 for an unknown extension).
 
+**Cells of a directory:** `POST /directory/join` and `/directory/heartbeat` (`DirectoryController`,
+`QPBX.Directory`): 404 unless this installation is a directory; the heartbeat needs
+`X-Cell-Fingerprint`, taken only when the connection itself comes from loopback
+(`RealIP.loopback?/1` on the peer, not on `remote_ip`).
+
 **FreeSWITCH:** `POST /internal/freeswitch/dialplan` (`FreeswitchController`): loopback only
 (a request through nginx carries the client's address) and HTTP basic auth with FreeSWITCH's
 password; answers `QPBX.Telephony.dialplan_xml/1`. nginx returns 404 for `/internal/`.

@@ -12,6 +12,7 @@ defmodule QPBX.Release do
     deps: [
       QPBX.Repo,
       QPBX.Core,
+      QPBX.Directory,
       QPBX.Firewall,
       QPBX.Web,
       QPBX.Migration,
@@ -416,4 +417,25 @@ defmodule QPBX.Release do
   `bin/qpbx rpc 'QPBX.Release.threecx_import("acme", "/var/lib/qpbx/import/backup.zip")'`.
   """
   defdelegate threecx_import(slug, path, apply \\ false, only \\ nil), to: QPBX.Release.Import
+
+  @doc """
+  On the directory (`docs/DIRECTORY.md`): invites a cell and prints its token, shown once:
+  `bin/qpbx rpc 'QPBX.Release.directory_invite("cell-1", "https://cell-1.example.com")'`.
+  """
+  defdelegate directory_invite(name, address), to: QPBX.Release.Directory, as: :invite
+
+  @doc "On the directory (`bin/qpbx rpc`): prints each cell, invited or joined, and when last seen."
+  defdelegate directory_cells(), to: QPBX.Release.Directory, as: :cells
+
+  @doc "On the directory (`bin/qpbx rpc`): removes a cell; its certificate stops working at once."
+  defdelegate directory_remove(name), to: QPBX.Release.Directory, as: :remove
+
+  @doc """
+  On a cell: joins the directory with the token it printed:
+  `bin/qpbx rpc 'QPBX.Release.directory_join("https://directory.example.com", "TOKEN")'`.
+  """
+  defdelegate directory_join(address, token), to: QPBX.Release.Directory, as: :join
+
+  @doc "On a cell (`bin/qpbx rpc`): prints its directory, the last success and the last error."
+  defdelegate directory_status(), to: QPBX.Release.Directory, as: :status
 end

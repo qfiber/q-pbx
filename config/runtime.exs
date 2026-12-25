@@ -48,6 +48,12 @@ if config_env() == :prod do
       |> String.split(",", trim: true)
       |> Enum.map(&String.trim/1)
 
+  # Whether this installation is the directory of several cells (QPBX.Directory). A cell checks its
+  # directory's certificate by the system's authorities and the outbound ones.
+  config :qpbx, QPBX.Directory,
+    enabled: System.get_env("QPBX_DIRECTORY") == "true",
+    ca_file: System.get_env("QPBX_OUTBOUND_CA_FILE")
+
   # Kamailio's JSON-RPC; a cell lists every edge (comma separated), the first the default.
   edge_urls =
     System.get_env("QPBX_KAMAILIO_JSONRPC_URL", "http://127.0.0.1:5071/RPC")

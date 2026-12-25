@@ -1,0 +1,73 @@
+defmodule QPBX.Release.Directory do
+  @moduledoc """
+  The directory's commands of `QPBX.Release` (#9), run in the running app through `bin/qpbx rpc`:
+  an error is printed and returned, never `fail/1`, whose halt would stop the app.
+  """
+  alias QPBX.Directory
+
+  @actor {:system, "cli"}
+
+  @doc false
+  def invite(name, address) do
+    with :ok <- on_directory() do
+      case Directory.invite_cell(%{name: name, address: address}, @actor) do
+        {:ok, _cell, token} -> IO.puts(token)
+        {:error, cs} -> error(inspect(cs.errors))
+      end
+    end
+  end
+
+  @doc false
+  def cells do
+    with :ok <- on_directory() do
+      Enum.each(Directory.list_cells(), fn c ->
+        IO.puts("#{c.name}\t#{c.address}\t#{state(c)}\tlast seen #{c.last_seen_at || "never"}")
+      end)
+    end
+  end
+
+  defp state(%{joined_at: nil} = c), do: "invited until #{c.token_expires_at}"
+  defp state(c), do: "joined #{c.joined_at}"
+
+  @doc false
+  def remove(name) do
+    with :ok <- on_directory() do
+      case Directory.remove_cell(name, @actor) do
+        {:ok, _} -> IO.puts("removed #{name}")
+        {:error, :not_found} -> error("no cell #{name}")
+      end
+    end
+  end
+
+  @doc false
+  def join(address, token) do
+    case Directory.join(address, token, @actor) do
+      {:ok, m} -> IO.puts("joined #{m.address}")
+      {:error, reason} -> error(reason)
+    end
+  end
+
+  @doc false
+  def status do
+    case Directory.membership() do
+      nil ->
+        IO.puts("in no directory")
+
+      m ->
+        IO.puts("directory\t#{m.address}")
+        IO.puts("last success\t#{m.last_success_at || "never"}")
+
+        IO.puts(
+          "last error\t#{if m.last_error, do: "#{m.last_error_at} #{m.last_error}", else: "none"}"
+        )
+    end
+  end
+
+  defp on_directory,
+    do: if(Directory.enabled?(), do: :ok, else: error("this installation is not the directory"))
+
+  defp error(text) do
+    IO.puts("error: " <> text)
+    {:error, text}
+  end
+end

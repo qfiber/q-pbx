@@ -28,7 +28,22 @@ defmodule QPBX.Core.LeaderTest do
          ]}
     }
 
-    {:ok, candidate} = Leader.start_link([child])
+    # Chooses not to start until told otherwise (a cell in no directory).
+    {:ok, wanted} = Agent.start_link(fn -> false end)
+
+    dormant = %{
+      id: :dormant,
+      start:
+        {Kernel, :apply,
+         [
+           fn ->
+             if Agent.get(wanted, & &1), do: Agent.start_link(fn -> nil end), else: :ignore
+           end,
+           []
+         ]}
+    }
+
+    {:ok, candidate} = Leader.start_link([child, dormant])
     refute_receive {:started, _}, 200
 
     # The application's leader goes, and stays gone (killed, its supervisor would restart it at
@@ -37,6 +52,11 @@ defmodule QPBX.Core.LeaderTest do
     :ok = Supervisor.terminate_child(QPBX.Supervisor, Leader)
     assert_receive {:started, _}, 5_000
     assert :global.whereis_name(Leader) == candidate
+    assert Leader.start_child(:dormant) == {:ok, :undefined}
+    Agent.update(wanted, fn _ -> true end)
+    assert {:ok, pid} = Leader.start_child(:dormant)
+    assert is_pid(pid)
+    assert Leader.start_child(:dormant) == {:error, :running}
 
     # Back to the application's: it starts again (waiting), the candidate goes.
     {:ok, _} = Supervisor.restart_child(QPBX.Supervisor, Leader)

@@ -51,6 +51,14 @@ defmodule QPBX.Core.Leader do
     end
   end
 
+  @doc "Starts, on the leader, a child that chose not to start before (`:ignore`)."
+  @spec start_child(term()) :: {:ok, pid() | :undefined} | {:error, term()}
+  def start_child(id), do: GenServer.call({:global, @name}, {:start_child, id})
+
+  @impl true
+  def handle_call({:start_child, id}, _from, s),
+    do: {:reply, Supervisor.restart_child(s.sup, id), s}
+
   @impl true
   def init(children) do
     Process.flag(:trap_exit, true)

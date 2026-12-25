@@ -41,6 +41,11 @@ Kamailio gets its real config.
 
 ## Done
 
+- The directory, step G-1, the app's part (#9, 2026-12-25, `lib/qpbx/directory/README.md`): cells invited with
+  a one-time token, joining with a certificate signed by the directory's own authority, a heartbeat from
+  the cell's leader. Off unless `QPBX_DIRECTORY=true`. Tested in ExUnit only, over real TLS with a stand-in
+  for nginx. Left of G-1: the `directory` role, nginx checking the certificates and setting
+  `X-Cell-Fingerprint` (do not turn it on before), a lab check.
 - Cells, faults fixed before release (#8, 2026-12-25), found by a code review and a security check of steps 1
   to 3: two moves of files to S3 at once could delete one; S3 keys were not tried; a first installation that
   stopped before etcd ran could not go on; a cell installed halfway could be upgraded; a removal could not

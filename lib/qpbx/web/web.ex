@@ -22,6 +22,7 @@ defmodule QPBX.Web do
     deps: [
       QPBX.Core,
       QPBX.Billing,
+      QPBX.Directory,
       QPBX.Notify,
       QPBX.Firewall,
       QPBX.Edge,

@@ -8,6 +8,7 @@ defmodule QPBX.Application do
     deps: [
       QPBX.Repo,
       QPBX.Core,
+      QPBX.Directory,
       QPBX.Firewall,
       QPBX.Edge,
       QPBX.Telephony,
@@ -41,7 +42,9 @@ defmodule QPBX.Application do
           QPBX.Notify.Sources
         ],
         else: []
-      ) ++ QPBX.Telephony.control_children()
+      ) ++
+        QPBX.Telephony.control_children() ++
+        if(workers?, do: [QPBX.Directory.Heartbeat], else: [])
 
     children = [
       QPBX.Web.Telemetry,

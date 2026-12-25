@@ -64,6 +64,7 @@ its public API module or its events. No module touches another module's tables o
 | `qpbx_fax` | `lib/qpbx/fax/` | `QPBX.Fax` | Faxes received and sent, their jobs, document conversion (fax boxes are Core routing objects) |
 | `qpbx_reach` | `lib/qpbx/reach/` | `QPBX.Reach` | Calls placed for a company through the API, answered by its menu, and their results (Telephony places them) |
 | `qpbx_billing` | `lib/qpbx/billing/` | `QPBX.Billing` | Plan prices, discounts and what each customer owes a month (`docs/BILLING.md`) |
+| `qpbx_directory` | `lib/qpbx/directory/` | `QPBX.Directory` | The directory's cells, their invitations and certificates; a cell's membership and heartbeat (`docs/DIRECTORY.md`) |
 | `qpbx_storage` | `lib/qpbx/storage/` | `QPBX.Storage` | `Storage` behaviour, local and S3 backends |
 | `qpbx_notify` | `lib/qpbx/notify/` | `QPBX.Notify` | Alerts, notifications, preferences, email, push |
 | `qpbx_integrations` | `lib/qpbx/integrations/` | `QPBX.Integrations` | Webhooks, flows, CRM adapters |
@@ -94,6 +95,7 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 | `qpbx eval 'QPBX.Release.setup_link("you@example.com")'` / `reset_two_factor("you@example.com")` / `unblock_sign_in("203.0.113.4")` (on a server) | Locked out: a new setup link (password), two-factor removed (set up again at the next sign-in), an address's sign-in block lifted (`docs/INSTALL.md`, Locked out) |
 | `mix dialyzer` | Dialyzer (PLT cached in `priv/plts/`); CI runs it with `MIX_ENV=test`, which also checks `test/support` |
 | `qpbx rpc 'QPBX.Release.media_servers()'` / `qpbx rpc 'QPBX.Release.media_drain("<host>", true)'` (on an app server) | A cell's media servers (drained, connected); drain one before maintenance (its calls go on, new ones go elsewhere), `false` to put it back; also on Platform > Server health |
+| `qpbx rpc 'QPBX.Release.directory_invite("<name>", "https://<cell>")'` / `directory_cells()` / `directory_remove("<name>")` (on the directory), `directory_join("https://<directory>", "<token>")` / `directory_status()` (on a cell) | The directory of several cells (`lib/qpbx/directory/README.md`): a cell invited (prints its one-time token), listed, removed; the cell joining, and how its heartbeats go. Not for use before the `directory` role exists in Ansible |
 | `bin/qpbx rpc 'QPBX.Release.freepbx_import("slug", "/path/backup.tar.gz")'` (on a server; `threecx_import` with a 3CX 20 `.zip`) | Dry run of a FreePBX or 3CX backup into a tenant; add `, true` to import (also on the tenant's platform page) |
 | `scripts/check_boundary_enforced.sh` | Proves a cross-boundary reference fails the build |
 | `cd fwd && go test ./...` | `qpbx-fwd` unit tests |

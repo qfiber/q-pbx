@@ -57,6 +57,13 @@ defmodule QPBX.Web.Router do
     post "/registration", KamailioController, :registration
   end
 
+  # A directory's cells (QPBX.Directory): the controller checks their certificate, and that this
+  # installation is a directory (404 otherwise).
+  scope "/directory", QPBX.Web do
+    post "/join", DirectoryController, :join
+    post "/heartbeat", DirectoryController, :heartbeat
+  end
+
   # Phones fetching their configuration (QPBX.Provisioning): no session, no CSRF; the
   # controller checks the MAC, the phone's password and the rate limits.
   scope "/prov", QPBX.Web do
