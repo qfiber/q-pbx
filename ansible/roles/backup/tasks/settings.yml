@@ -46,7 +46,7 @@
       pg_version: "{{ qpbx_pg_version | string }}"
       pg_hosts: "{{ (qpbx_data_hosts | difference([inventory_hostname]) | map('extract', hostvars, 'qpbx_cell_ip') | list)
         if (qpbx_data_cluster and inventory_hostname == qpbx_backup_runner) else [] }}"
-      pg_local: "{{ 'data' in qpbx_roles }}"
+      pg_local: "{{ 'data' in qpbx_parts }}"
       archive: "{{ not qpbx_data_cluster }}"
 
 - name: Applied

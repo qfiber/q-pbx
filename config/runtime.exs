@@ -50,14 +50,20 @@ if config_env() == :prod do
 
   # Whether this installation is the directory of several cells (QPBX.Directory). A cell checks its
   # directory's certificate by the system's authorities and the outbound ones.
+  directory? = System.get_env("QPBX_DIRECTORY") == "true"
+
   config :qpbx, QPBX.Directory,
-    enabled: System.get_env("QPBX_DIRECTORY") == "true",
+    enabled: directory?,
     ca_file: System.get_env("QPBX_OUTBOUND_CA_FILE")
 
-  # Kamailio's JSON-RPC; a cell lists every edge (comma separated), the first the default.
+  # Kamailio's JSON-RPC; a cell lists every edge (comma separated), the first the default. A
+  # directory has neither Kamailio nor FreeSWITCH.
   edge_urls =
-    System.get_env("QPBX_KAMAILIO_JSONRPC_URL", "http://127.0.0.1:5071/RPC")
-    |> String.split(",", trim: true)
+    if directory?,
+      do: [],
+      else:
+        System.get_env("QPBX_KAMAILIO_JSONRPC_URL", "http://127.0.0.1:5071/RPC")
+        |> String.split(",", trim: true)
 
   # The addresses inside the cell (its servers): Kamailio's reports and HEP come from its edges,
   # and a call trace counts them as Q-PBX's own side. Empty on a single server (the loopback).
@@ -80,7 +86,7 @@ if config_env() == :prod do
     sip_proxy: System.get_env("QPBX_SIP_PROXY")
 
   config :qpbx, QPBX.Edge,
-    jsonrpc_url: hd(edge_urls),
+    jsonrpc_url: List.first(edge_urls),
     jsonrpc_urls: edge_urls,
     cell_ips: cell_ips,
     # Kamailio sends it with its registration reports (POST /internal/kamailio/registration).
@@ -107,11 +113,12 @@ if config_env() == :prod do
       event_socket:
         for(
           host <- media_hosts,
+          not directory?,
           do: {host, String.to_integer(System.get_env("QPBX_FS_ESL_PORT", "8021"))}
         )
     ],
     kamailio: [
-      jsonrpc_url: System.get_env("QPBX_KAMAILIO_JSONRPC_URL", "http://127.0.0.1:5071/RPC")
+      jsonrpc_url: List.first(edge_urls)
     ],
     nginx: [address: {"127.0.0.1", 443}],
     # A cell's SIP name (QPBX_SIP_PROXY, sip.<base domain>) and its edges as phones reach them.
@@ -133,7 +140,7 @@ if config_env() == :prod do
   # Call control: the event socket to the local FreeSWITCH, and the password FreeSWITCH's
   # mod_xml_curl sends when asking for a dialplan.
   config :qpbx, QPBX.Telephony,
-    esl: true,
+    esl: not directory?,
     # Where FreeSWITCH sends calls when the phone's edge is not known (Kamailio: this server's, or
     # the cell's first edge) and where Kamailio reaches FreeSWITCH.
     edge: System.get_env("QPBX_EDGE_SIP", "127.0.0.1"),

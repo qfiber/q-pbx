@@ -52,6 +52,22 @@
     mode: "0644"
   notify: Reload nginx
 
+- name: The directory's authority (made now if there is none; only its certificate)
+  ansible.builtin.command:
+    argv: [/usr/local/sbin/qpbx, eval, QPBX.Release.directory_authority()]
+  register: nginx_directory_authority
+  changed_when: false
+  when: "'directory' in qpbx_roles"
+
+- name: The authority nginx checks the cells' certificates against
+  ansible.builtin.copy:
+    dest: /etc/nginx/qpbx-directory-ca.pem
+    content: "{{ nginx_directory_authority.stdout }}\n"
+    mode: "0644"
+    validate: openssl x509 -noout -in %s
+  when: "'directory' in qpbx_roles"
+  notify: Reload nginx
+
 - name: The portal's settings, shared by every HTTPS name
   ansible.builtin.template:
     src: qpbx-site.inc.j2

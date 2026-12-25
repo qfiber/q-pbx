@@ -431,6 +431,18 @@ defmodule QPBX.Release do
   defdelegate directory_remove(name), to: QPBX.Release.Directory, as: :remove
 
   @doc """
+  On the directory: prints its authority's certificate (PEM), made if there is none yet, never its
+  key; Ansible gives it to nginx: `bin/qpbx eval 'QPBX.Release.directory_authority()'`.
+  """
+  def directory_authority do
+    with_db(fn ->
+      if QPBX.Directory.enabled?(),
+        do: IO.write(QPBX.Directory.authority_certificate()),
+        else: fail("this installation is not the directory")
+    end)
+  end
+
+  @doc """
   On a cell: joins the directory with the token it printed, asked for or read from standard input:
   `bin/qpbx rpc 'QPBX.Release.directory_join("https://directory.example.com")'`.
   """

@@ -132,6 +132,15 @@ defmodule QPBX.DirectoryTest do
     assert Repo.get(Cell, cell.id).token_hash == :crypto.hash(:sha256, secret)
   end
 
+  test "the command for nginx prints the authority's certificate, the same each time, and no key" do
+    print = fn -> capture_io(&QPBX.Release.directory_authority/0) end
+    pem = print.()
+    assert [{:Certificate, der, :not_encrypted}] = :public_key.pem_decode(pem)
+    assert der == Authority.get().certificate
+    refute pem =~ "KEY"
+    assert print.() == pem
+  end
+
   test "a token works once, for a day, and only whole" do
     {cell, token} = invite()
     request = X509.request(X509.new_key())

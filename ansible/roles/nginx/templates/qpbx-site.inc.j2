@@ -9,6 +9,11 @@
   ssl_ecdh_curve {{ qpbx_tls_groups }};
   ssl_session_cache shared:SSL:10m;
   ssl_session_tickets off;
+{% if 'directory' in qpbx_roles %}
+  # The cells' certificates (QPBX.Directory); anyone else comes without one.
+  ssl_client_certificate /etc/nginx/qpbx-directory-ca.pem;
+  ssl_verify_client optional;
+{% endif %}
 
   # HSTS comes from the app (force_ssl), on every response it sends; one header, not two.
   # Small bodies everywhere; the uploads below get what the app accepts, plus a little.
@@ -35,7 +40,7 @@
   proxy_set_header X-Forwarded-For $remote_addr;
   proxy_set_header X-Forwarded-Proto https;
   # Only a directory's own nginx names a cell's certificate (QPBX.Directory).
-  proxy_set_header X-Cell-Certificate "";
+  proxy_set_header X-Cell-Certificate {{ '$qpbx_cell_certificate' if 'directory' in qpbx_roles else '""' }};
   proxy_set_header Upgrade $http_upgrade;
   proxy_set_header Connection $connection_upgrade;
   # LiveView keeps a WebSocket open.
@@ -51,6 +56,14 @@
     proxy_pass http://127.0.0.1:4000;
   }
 
+{% if 'directory' in qpbx_roles %}
+  # Cells joining with a token. A prefix: the app takes a slash at the end too.
+  location /directory/join {
+    limit_req zone=qpbx_signin burst=10 nodelay;
+    proxy_pass http://127.0.0.1:4000;
+  }
+
+{% endif %}
   # API uploads (the most the app can be set to take, in brackets): a fax to send (50 MB),
   # prompts and voicemail greetings (20 MB), CSV imports (10 MB), a FreePBX backup (1000 MB,
   # passed on as it arrives).

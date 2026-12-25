@@ -8,7 +8,7 @@ defmodule QPBX.Directory do
 
   require Logger
   alias QPBX.Core.Leader
-  alias QPBX.Directory.{Cells, Heartbeat, Membership}
+  alias QPBX.Directory.{Authority, Cells, Heartbeat, Membership}
 
   @doc "Whether this installation is the directory (`QPBX_DIRECTORY=true`)."
   @spec enabled?() :: boolean()
@@ -40,6 +40,14 @@ defmodule QPBX.Directory do
   `:ok`, or `{:error, :unknown_cell}` for any that is not a cell's here.
   """
   defdelegate cell_seen(escaped_pem), to: Cells, as: :seen
+
+  @doc """
+  The certificate (PEM) of the directory's own authority, made if there is none yet: nginx checks
+  the cells' certificates against it. Never its key.
+  """
+  @spec authority_certificate() :: String.t()
+  def authority_certificate,
+    do: :public_key.pem_encode([{:Certificate, Authority.get().certificate, :not_encrypted}])
 
   ## On a cell
 

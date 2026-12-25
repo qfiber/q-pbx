@@ -48,8 +48,9 @@ Every server installs the same release; the installer turns roles on.
 | `app` | Elixir: portal, API, call control of every media server, jobs | portal and API load, calls per second |
 | `data` | PostgreSQL (Patroni), Valkey | writes; two per cell (one per site) |
 | `witness` | etcd and Valkey Sentinel votes only | never; one small VM in a third place, which can vote for several cells |
+| `directory` | PostgreSQL and the app as the directory of several cells, nginx; no telephony ([DIRECTORY.md](DIRECTORY.md)) | never; a server of its own, in no cell: with no other role and alone in its inventory |
 
-A single server has every role but `witness`.
+A single server has every role but `witness` and `directory`.
 
 ## How each part works in a cell
 

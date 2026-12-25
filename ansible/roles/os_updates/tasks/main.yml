@@ -15,13 +15,13 @@
 
 - name: The app servers reach this server's result over SSH
   ansible.builtin.include_tasks: relay.yml
-  when: "'app' not in qpbx_roles"
+  when: "'app' not in qpbx_parts"
 
 - name: Where a check is asked for
   ansible.builtin.file:
     path: /var/lib/qpbx-os-updates/requests
     state: directory
-    owner: "{{ 'qpbx' if 'app' in qpbx_roles else 'qpbx-updates' }}"
+    owner: "{{ 'qpbx' if 'app' in qpbx_parts else 'qpbx-updates' }}"
     group: root
     mode: "0700"
 

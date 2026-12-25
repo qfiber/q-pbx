@@ -6,6 +6,7 @@ certificates_acme_config: /var/lib/qpbx-acme
 certificates_webroot: /var/lib/qpbx-acme-webroot
 # Platform names covered by the per_host certificate: the base domain itself only when it points
 # at this server (qpbx_cert_bare_domain; not when it is a website elsewhere). The first is the
-# certificate's main name.
-certificates_platform_names: "{{ ([qpbx_domain] if qpbx_cert_bare_domain else []) + [qpbx_portal_host, qpbx_sip_host, 'provisioning.' ~ qpbx_domain] }}"
+# certificate's main name. A directory has no SIP, and phones do not go through it yet.
+certificates_platform_names: "{{ ([qpbx_domain] if qpbx_cert_bare_domain else []) + [qpbx_portal_host]
+  + ([] if 'directory' in qpbx_roles else [qpbx_sip_host, 'provisioning.' ~ qpbx_domain]) }}"
 certificates_main_name: "{{ certificates_platform_names | first }}"

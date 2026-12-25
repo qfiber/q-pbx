@@ -4,7 +4,11 @@
 # The app and Kamailio reach the cell's data servers (the primary, wherever it is); FreeSWITCH, the
 # app and Kamailio still reach each other on 127.0.0.1, so `edge`, `media` and `app` share a server
 # until cells steps 4 to 6.
+# directory: the server in front of several cells (docs/DIRECTORY.md), alone on it and in its
+# inventory.
 qpbx_roles: [edge, media, app, data]
+# What a directory server is made of: PostgreSQL and the app with nginx, neither in any cell.
+qpbx_parts: "{{ ['app', 'data'] if 'directory' in qpbx_roles else qpbx_roles }}"
 
 # A cell: several hosts in the qpbx group, each with its own qpbx_roles (docs/CLUSTER.md). Its
 # servers reach each other on qpbx_cell_ip, where etcd, PostgreSQL and Valkey are not encrypted:

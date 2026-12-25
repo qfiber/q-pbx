@@ -296,7 +296,7 @@ the installed prompts, by the English one's path; the full set also holds joke p
 these are offered), `system_prompt?/1`, `system_prompt_file/2` (its file in the company's
 language);
 `child_spec/1` (started by the application; the event socket only with `config :qpbx,
-QPBX.Telephony, esl: true`, i.e. production).
+QPBX.Telephony, esl: true`, i.e. production, except a directory).
 
 **Echo test, transfers, redirects:** `*43` (from a phone) bridges to a FreeSWITCH loopback
 channel (`loopback/qpbx-echo-<language>/public/XML`); `Dialplan` serves that destination only to loopback

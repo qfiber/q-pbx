@@ -9,6 +9,14 @@ real_ip_header {{ nginx_cdn_header }};
 real_ip_recursive on;
 {% endif %}
 
+{% if 'directory' in qpbx_roles %}
+# A cell's certificate, for the app: only one the directory's authority signed, else empty.
+map $ssl_client_verify $qpbx_cell_certificate {
+  SUCCESS $ssl_client_escaped_cert;
+  default "";
+}
+
+{% endif %}
 map $http_upgrade $connection_upgrade {
   default upgrade;
   ''      close;

@@ -41,11 +41,17 @@ Kamailio gets its real config.
 
 ## Done
 
+- The directory, step G-1, its server (#9, 2026-12-26): role `directory` (PostgreSQL, the app without
+  telephony, nginx checking the cells' certificates), refused beside any other role or server; the
+  authority made before nginx (`QPBX.Release.directory_authority()`). `ci/roles/test.sh directory`: cells
+  join and send heartbeats through real nginx; none, a self-made, a forged and a removed one refused.
+  Found on the way: the playbook failed on a server alone with `media`, `data` or `witness` (the update
+  checks' key, the portal's backup setup), fixed.
+  Not tried: a real server, backups and a restore there, certificates other than self-signed. Not built:
+  the installer and `qpbx cluster` for it, the standby.
 - The directory, step G-1, the app's part (#9, 2026-12-25, `lib/qpbx/directory/README.md`): cells invited with
   a one-time token, joining with a certificate signed by the directory's own authority, a heartbeat from
-  the cell's leader. Off unless `QPBX_DIRECTORY=true`. Tested in ExUnit only, over real TLS with a stand-in
-  for nginx. Left of G-1: the `directory` role, nginx checking the certificates and setting
-  `X-Cell-Certificate` (do not turn it on before), a lab check.
+  the cell's leader. Off unless `QPBX_DIRECTORY=true`. Left of G-1: a lab check.
 - Cells, faults fixed before release (#8, 2026-12-25), found by a code review and a security check of steps 1
   to 3: two moves of files to S3 at once could delete one; S3 keys were not tried; a first installation that
   stopped before etcd ran could not go on; a cell installed halfway could be upgraded; a removal could not

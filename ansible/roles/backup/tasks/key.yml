@@ -9,7 +9,7 @@
     system: true
     home: /var/lib/postgresql
     shell: /bin/bash
-  when: "'data' not in qpbx_roles"
+  when: "'data' not in qpbx_parts"
 
 - name: Backup folder
   ansible.builtin.file:

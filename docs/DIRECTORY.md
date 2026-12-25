@@ -1,7 +1,7 @@
 # The directory: one portal and API for several cells (#9)
 
-**Approved 2026-12-25. Built so far: the app's part of G-1 (`lib/qpbx/directory/README.md`), not yet
-usable.** The decisions it starts from are in
+**Approved 2026-12-25. Built so far: G-1 (`lib/qpbx/directory/README.md`): a directory server that cells
+join, which does nothing more yet.** The decisions it starts from are in
 [CLUSTER.md](CLUSTER.md): every company lives in one cell; one portal and API for all; the directory
 runs on its own server with a standby; phones and calls never depend on it.
 

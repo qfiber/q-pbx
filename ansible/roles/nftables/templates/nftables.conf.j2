@@ -80,7 +80,7 @@ table inet qpbx {
 {% endfor %}
 
     # HTTPS portal, API and provisioning (80 only redirects and answers ACME challenges).
-{% if 'app' in qpbx_roles or 'edge' in qpbx_roles %}
+{% if 'app' in qpbx_parts or 'edge' in qpbx_parts %}
     tcp dport { 80, 443 } ip saddr @allow_https_v4 accept
     tcp dport { 80, 443 } ip6 saddr @allow_https_v6 accept
     tcp dport { 80, 443 } ip saddr @block_https_v4 drop
@@ -113,10 +113,10 @@ table inet qpbx {
   ('tcp dport 8021', 'media', ['root', 'qpbx', 'freeswitch']),
   ('meta l4proto { tcp, udp } th dport { 5080, 5082 }', 'media', ['root', 'kamailio', 'freeswitch']),
   ('udp dport ' ~ qpbx_hep_port, 'app', ['root', 'kamailio']),
-] | selectattr(1, 'in', qpbx_roles) | list %}
+] | selectattr(1, 'in', qpbx_parts) | list %}
 {% set nftables_owners = {'app': ['qpbx', 'www-data'], 'data': ['postgres'], 'edge': ['kamailio'], 'media': ['freeswitch'], 'witness': []} %}
 {% set nftables_accounts = ansible_facts.getent_passwd | default({}) | list %}
-{% set nftables_needed = qpbx_roles | map('extract', nftables_owners) | flatten %}
+{% set nftables_needed = qpbx_parts | map('extract', nftables_owners) | flatten %}
 {# etcd, Patroni and Sentinel ask nobody who they are, here or on the cell's other servers. #}
 {% set nftables_votes = [
   ('tcp dport { 2379, 2380, 8008 }', ['root', 'etcd', 'postgres']),

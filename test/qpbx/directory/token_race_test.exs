@@ -8,6 +8,19 @@ defmodule QPBX.Directory.TokenRaceTest do
   alias QPBX.Directory.{Authority, Cell, X509}
   alias QPBX.Repo
 
+  test "several at once make one authority" do
+    on_exit(fn -> Sandbox.unboxed_run(Repo, fn -> Repo.delete_all(Authority) end) end)
+
+    certificates =
+      1..4
+      |> Enum.map(fn _ ->
+        Task.async(fn -> Sandbox.unboxed_run(Repo, &Directory.authority_certificate/0) end)
+      end)
+      |> Task.await_many()
+
+    assert [_] = Enum.uniq(certificates)
+  end
+
   test "of several uses of a token at once one gets a certificate" do
     on_exit(fn ->
       Sandbox.unboxed_run(Repo, fn ->
