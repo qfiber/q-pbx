@@ -14,6 +14,10 @@ table inet qpbx {
   set {{ kind }}_{{ scope }}_v4 { type ipv4_addr; flags interval{{ ', timeout' if kind == 'block' else '' }};{% if kind == 'allow' and scope == 'ssh' and v4 %} elements = { {{ v4 | join(', ') }} };{% endif %} }
   set {{ kind }}_{{ scope }}_v6 { type ipv6_addr; flags interval{{ ', timeout' if kind == 'block' else '' }};{% if kind == 'allow' and scope == 'ssh' and v6 %} elements = { {{ v6 | join(', ') }} };{% endif %} }
 {% endfor %}{% endfor %}
+{% set wg = (groups['qpbx'] | map('extract', hostvars) | selectattr('qpbx_wg_address', 'defined') | map(attribute='qpbx_wg_address') | list + qpbx_join_ips) | unique %}
+  # Servers invited into the cell, and all of its servers (`qpbx cluster` changes both at once).
+  set cell_join_v4 { type ipv4_addr;{% if qpbx_join_ips %} elements = { {{ qpbx_join_ips | join(', ') }} };{% endif %} }
+  set cell_peers_v4 { type ipv4_addr;{% if wg %} elements = { {{ wg | join(', ') }} };{% endif %} }
 {% if 'app' in qpbx_roles and qpbx_fax_mail %}
   # New mail connections by address, counted here.
   set mail_rate_v4 { type ipv4_addr; flags dynamic, timeout; timeout 2m; size 65535; }
@@ -31,15 +35,10 @@ table inet qpbx {
     # SSH: management IPs only.
     tcp dport 22 ip saddr @allow_ssh_v4 accept
     tcp dport 22 ip6 saddr @allow_ssh_v6 accept
-{% if qpbx_join_ips %}
-    # Servers invited into the cell: their one-time key runs the enrolment and nothing else.
-    tcp dport 22 ip saddr { {{ qpbx_join_ips | join(', ') }} } accept
-{% endif %}
-{% set wg = (groups['qpbx'] | map('extract', hostvars) | selectattr('qpbx_wg_address', 'defined') | map(attribute='qpbx_wg_address') | list + qpbx_join_ips) | unique %}
-{% if qpbx_wg_key is defined and wg %}
+    # Invited servers: their one-time key runs the enrolment and nothing else.
+    tcp dport 22 ip saddr @cell_join_v4 accept
     # WireGuard between the cell's servers.
-    udp dport {{ qpbx_wg_port }} ip saddr { {{ wg | join(', ') }} } accept
-{% endif %}
+    udp dport {{ qpbx_wg_port }} ip saddr @cell_peers_v4 accept
 {% if qpbx_in_cell %}
 
     # A packet claiming a cell server's address must come in where that address is routed: the
@@ -116,7 +115,13 @@ table inet qpbx {
 {% set nftables_owners = {'app': ['qpbx', 'www-data'], 'data': ['postgres'], 'edge': ['kamailio'], 'media': ['freeswitch'], 'witness': []} %}
 {% set nftables_accounts = ansible_facts.getent_passwd | default({}) | list %}
 {% set nftables_needed = qpbx_roles | map('extract', nftables_owners) | flatten %}
-{% if nftables_rules and nftables_needed | difference(nftables_accounts) | length == 0 %}
+{# etcd, Patroni and Sentinel ask nobody who they are, here or on the cell's other servers. #}
+{% set nftables_votes = [
+  ('tcp dport { 2379, 2380, 8008 }', ['root', 'etcd', 'postgres']),
+  ('tcp dport { 6379, 26379 }', ['root', 'valkey']),
+] if qpbx_data_cluster else [] %}
+{% set nftables_needed = nftables_needed + (['etcd', 'valkey'] if qpbx_data_cluster and inventory_hostname in qpbx_vote_hosts else []) %}
+{% if (nftables_rules or nftables_votes) and nftables_needed | difference(nftables_accounts) | length == 0 %}
 
   # Services on this machine that take anyone who can connect (the app's port, Kamailio's
   # JSON-RPC, FreeSWITCH's SIP and event socket, PostgreSQL, the app's HEP collector): only
@@ -124,8 +129,14 @@ table inet qpbx {
   # server: at the end of site.yml); accounts of roles it does not run are left out.
   chain output {
     type filter hook output priority filter; policy accept;
-    oif != "lo" accept
     ct state established,related accept
+{% for to in ['oif "lo"', 'ip daddr { ' ~ qpbx_cell_ips | join(', ') ~ ' }'] if nftables_votes %}
+{% for match, users in nftables_votes %}
+    {{ to }} {{ match }} meta skuid { {{ users | select('in', nftables_accounts) | join(', ') }} } accept
+    {{ to }} {{ match }} counter reject
+{% endfor %}
+{% endfor %}
+    oif != "lo" accept
 {% for match, role, users in nftables_rules %}
     {{ match }} meta skuid { {{ users | select('in', nftables_accounts) | join(', ') }} } accept
 {% endfor %}

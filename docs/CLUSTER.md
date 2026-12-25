@@ -177,6 +177,13 @@ Every installation starts as a single server, a cell of one. Its first invitatio
 - A cell lost as a whole comes back as a single server (`install.sh --restore` on a fresh machine: the
   database, `/etc/qpbx`, the data folder; the files are still in S3, whose settings come from the
   backup) and grows again by invitations.
+- Who reaches what: etcd, Patroni and Sentinel ask nobody who they are, so the firewall lets only their own
+  accounts (and root) connect to them, on every server. A server's `secrets.json` holds only what its
+  roles use (the witness: Valkey's password), and PostgreSQL answers only app and edge servers.
+- The first server checks the cell daily (`qpbx-cluster-daily.timer`): certificates to a server that was
+  off when they changed, expired invitations withdrawn. Certificates are copied as the certificates'
+  account, never as root.
+- An S3 store is used only after a test file was written, read back and deleted there.
 - Not built yet: running the cell from another server when the first is lost for good (until then: a
   copy of its `/etc/qpbx-install`), and going back from a cell to a single server.
 - Traffic between a cell's servers (PostgreSQL, Valkey, the event socket, Erlang distribution,

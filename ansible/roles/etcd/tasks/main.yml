@@ -8,7 +8,7 @@
 
 # The package starts a one-member etcd of its own; its data cannot join the cell's.
 - name: Is the cell's member set up here
-  ansible.builtin.command: grep -q "^ETCD_INITIAL_CLUSTER_TOKEN=qpbx" /etc/default/etcd
+  ansible.builtin.shell: grep -q "^ETCD_INITIAL_CLUSTER_TOKEN=qpbx" /etc/default/etcd && grep "^ETCD_INITIAL_CLUSTER=" /etc/default/etcd
   register: etcd_ours
   changed_when: false
   failed_when: false
@@ -26,18 +26,22 @@
   when: etcd_ours.rc != 0
 
 # A new server in a cell that already votes (it replaces one that was removed) joins its etcd: the
-# running members must know it before it starts, and it must not start a vote of its own.
+# running members must know it before it starts, and it must not start a vote of its own. A server
+# that the others started with is not new: their first installation stopped before it started too,
+# and they answer nothing until it does.
 - name: Which servers vote already
   ansible.builtin.set_fact:
-    etcd_running: "{{ qpbx_vote_hosts | map('extract', hostvars) | selectattr('etcd_ours', 'defined')
-      | selectattr('etcd_ours.rc', 'eq', 0) | map(attribute='qpbx_cell_ip') | list }}"
+    etcd_running: "{{ [] if etcd_set | map(attribute='etcd_ours.stdout') | select('search', '//' ~ (qpbx_cell_ip | regex_escape) ~ ':2380') | list
+      else etcd_set | map(attribute='qpbx_cell_ip') | list }}"
+  vars:
+    etcd_set: "{{ qpbx_vote_hosts | map('extract', hostvars) | selectattr('etcd_ours', 'defined') | selectattr('etcd_ours.rc', 'eq', 0) | list }}"
 
 - name: Known to the running members
   ansible.builtin.shell: |
     set -o pipefail
     api=http://{{ etcd_running | first }}:2379/v3/cluster/member
     peer=http://{{ qpbx_cell_ip }}:2380
-    curl -sf -d '{}' "$api/list" | grep -qF "\"$peer\"" || curl -sf -d "{\"peerURLs\": [\"$peer\"]}" "$api/add"
+    curl -sf -m 10 -d '{}' "$api/list" | grep -qF "\"$peer\"" || curl -sf -m 10 -d "{\"peerURLs\": [\"$peer\"]}" "$api/add"
   args:
     executable: /bin/bash
   changed_when: true

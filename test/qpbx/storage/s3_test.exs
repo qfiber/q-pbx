@@ -95,6 +95,20 @@ defmodule QPBX.Storage.S3Test do
     assert Storage.move_to_s3() == %{moved: 0, failed: 0}
   end
 
+  test "a file moved by two at once is kept", %{store: store} do
+    root = Path.join(System.tmp_dir!(), "qpbx-s3-#{System.unique_integer([:positive])}")
+    on_exit(fn -> File.rm_rf!(root) end)
+    s3 = Keyword.put(Application.get_env(:qpbx, Storage), :root, root)
+    Application.put_env(:qpbx, Storage, Keyword.put(s3, :backend, Storage.Local))
+    keys = for n <- 1..30, do: elem(Storage.put("faxes", "fax #{n}"), 1)
+    Application.put_env(:qpbx, Storage, s3)
+
+    moved = 1..4 |> Enum.map(fn _ -> Task.async(&Storage.move_to_s3/0) end) |> Task.await_many()
+    assert Enum.sum_by(moved, & &1.moved) == 30
+    assert map_size(Agent.get(store, & &1.objects)) == 30
+    for key <- keys, do: assert({:ok, "fax " <> _} = Storage.get(key))
+  end
+
   test "host style puts the bucket in the host name", %{store: store} do
     cfg = Application.get_env(:qpbx, Storage)
     Application.put_env(:qpbx, Storage, put_in(cfg, [:s3, :uri_style], "host"))

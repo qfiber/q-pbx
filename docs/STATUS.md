@@ -41,6 +41,13 @@ Kamailio gets its real config.
 
 ## Done
 
+- Cells, faults fixed before release (#8, 2026-12-25), found by a code review and a security check of steps 1
+  to 3: two moves of files to S3 at once could delete one; S3 keys were not tried; a first installation that
+  stopped before etcd ran could not go on; a cell installed halfway could be upgraded; a removal could not
+  be run again; certificates were copied as root and a missed copy never retried; etcd, Patroni and
+  Sentinel took any local account; the witness held every secret; the removal did not say which keys still
+  work. `lab/done-when/cluster-faults.py` causes most of them. Not built: changing the master key; an alert
+  when the S3 store stops taking files.
 - Cells from the installer, step 3 (#8, 2026-12-25): a whole cell from its backups, as a single server that
   grows again. `lab/done-when/cluster-restore.py` 16/16: three servers lost, back on a fresh one in 4 minutes
   with the last change before the loss, then a cell again. Found on the way: an installer cell's backups

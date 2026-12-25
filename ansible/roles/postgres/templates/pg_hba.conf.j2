@@ -5,7 +5,8 @@ local   all        postgres                   peer
 host    qpbx       qpbx,qpbx_owner,qpbx_kamailio  127.0.0.1/32  scram-sha-256
 host    qpbx       qpbx,qpbx_owner,qpbx_kamailio  ::1/128       scram-sha-256
 {% if qpbx_data_cluster %}
-# The cell: replication between the data servers; the Q-PBX roles from the cell's servers.
+# The cell: replication between the data servers; the Q-PBX roles from the servers that
+# use them.
 # On itself and in the primary's empty "postgres" database Patroni looks whether this copy's
 # history went another way (a primary that died with writes the other never got): without both, such
 # a copy is never made again.
@@ -13,7 +14,10 @@ host    replication  qpbx_replicator  127.0.0.1/32  scram-sha-256
 {% for h in qpbx_data_hosts %}
 host    replication,postgres  qpbx_replicator  {{ hostvars[h].qpbx_cell_ip }}/32  scram-sha-256
 {% endfor %}
-{% for h in groups['qpbx'] %}
-host    qpbx       qpbx,qpbx_owner,qpbx_kamailio  {{ hostvars[h].qpbx_cell_ip }}/32  scram-sha-256
+{% for h in qpbx_app_hosts %}
+host    qpbx       qpbx,qpbx_owner  {{ hostvars[h].qpbx_cell_ip }}/32  scram-sha-256
+{% endfor %}
+{% for h in qpbx_edge_hosts %}
+host    qpbx       qpbx_kamailio    {{ hostvars[h].qpbx_cell_ip }}/32  scram-sha-256
 {% endfor %}
 {% endif %}

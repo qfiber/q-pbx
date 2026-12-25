@@ -2,6 +2,15 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-25: In a cell the firewall says which accounts reach etcd, Patroni and Sentinel
+
+What: on every cell server only root and the services' own accounts may connect to ports 2379, 2380, 8008,
+6379 and 26379, here or on another server (the `output` chain).
+Why: these services have no login, and whoever writes to them controls the database. One of the web or phone
+services broken into must not be enough.
+Rejected: logins for etcd and Patroni's API: more secrets on every server, readable by the same accounts
+that are let in now.
+
 ## 2026-12-25: A lost cell comes back as a single server and grows again
 
 What: `install.sh --restore` on a cell's backups makes one server with all roles; the others are invited

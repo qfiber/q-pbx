@@ -50,3 +50,40 @@
     executable: /bin/bash
   changed_when: true
   when: cell_net_conf.changed  # noqa: no-handler
+
+# On the first server: a server that was off when a certificate was renewed gets it a day later,
+# before the old one runs out; expired invitations go.
+- name: Daily check of the cell
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/qpbx-cluster-daily.{{ item.unit }}
+    content: "{{ item.content }}"
+    mode: "0644"
+  loop:
+    - unit: service
+      content: |
+        [Unit]
+        Description=Q-PBX cell: certificates on every server, expired invitations
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/local/sbin/qpbx-cluster daily
+    - unit: timer
+      content: |
+        [Unit]
+        Description=Daily check of the Q-PBX cell
+        [Timer]
+        OnCalendar=*-*-* 04:20
+        RandomizedDelaySec=15min
+        Persistent=true
+        [Install]
+        WantedBy=timers.target
+  loop_control:
+    label: "{{ item.unit }}"
+  when: qpbx_cert_holder
+
+- name: Daily check on
+  ansible.builtin.systemd:
+    name: qpbx-cluster-daily.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: qpbx_cert_holder

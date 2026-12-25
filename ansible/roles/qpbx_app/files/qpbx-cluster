@@ -186,13 +186,21 @@ def wireguard(c):
     must("bash", "-c", "wg syncconf qpbx0 <(wg-quick strip qpbx0)")
 
 
-def firewall(c):
-    """Invited servers let in now; the playbook writes the same rules (qpbx_join_ips)."""
-    rules = must("nft", "list", "chain", "inet", "qpbx", "input")
-    for ip in {s["address"] for s in c["servers"][1:]} | {i["address"] for i in c["invites"]}:
-        for rule in (f"ip saddr {ip} tcp dport 22 accept", f"ip saddr {ip} udp dport {PORT} accept"):
-            if rule not in rules:
-                must("nft", "insert", "rule", "inet", "qpbx", "input", *rule.split())
+def joining(c, servers):
+    """Addresses let in to join: invitations still good, and servers that wait for another."""
+    return ({i["address"] for i in c["invites"] if i["expires"] > time.time()}
+            | {s["address"] for s in c["servers"] if s not in servers})
+
+
+def firewall(c, servers):
+    """Who may join and who is in the cell, now; the playbook writes the same sets."""
+    join = joining(c, servers)
+    text = ""
+    for name, ips in (("cell_join_v4", join), ("cell_peers_v4", join | {s["address"] for s in c["servers"][1:]})):
+        text += f"flush set inet qpbx {name}\n"
+        if ips:
+            text += f"add element inet qpbx {name} {{ {', '.join(sorted(ips))} }}\n"
+    must("nft", "-f", "-", input=text)
 
 
 def storage_vars(a):
@@ -261,7 +269,7 @@ def write_inventory(c=None):
     for key in ("qpbx_roles", "qpbx_service_ipv4"):
         v.pop(key, None)
     v["qpbx_cell_degraded"] = len(votes(servers)) == 2
-    v["qpbx_join_ips"] = sorted({i["address"] for i in c["invites"]} | {s["address"] for s in c["servers"] if s not in servers})
+    v["qpbx_join_ips"] = sorted(joining(c, servers))
     v.update(store)
     put(STATE + "/vars.json", json.dumps(v))
     hosts = {}
@@ -315,12 +323,33 @@ def storage(a, given):
         if not value or '"' in value:
             die(f"{key} is missing: the files of two app servers are kept in S3")
         new[key] = value
-    ca = new["QPBX_STORAGE_S3_CA_FILE"]
-    r = run("curl", "-sS", "-o", "/dev/null", "--max-time", "10", *(["--cacert", ca] if ca else []), f"https://{new['QPBX_STORAGE_S3_ENDPOINT']}/")
-    if r.returncode:
-        die(f"the S3 endpoint does not answer over HTTPS: {r.stderr.strip()}")
+    check_store(new)
     a.update(new)
     write_answers(a)
+
+
+def check_store(a):
+    """A test file written, read back and deleted, before anything is kept there."""
+    s3 = {k: a.get("QPBX_STORAGE_S3_" + k, "") for k in ("ENDPOINT", "BUCKET", "REGION", "ACCESS_KEY", "SECRET_KEY", "PATH_STYLE", "CA_FILE")}
+    name, text = "qpbx-check-" + secrets.token_hex(8), secrets.token_hex(16)
+    in_path = s3["PATH_STYLE"].lower() in ("yes", "y", "true")
+    url = f"https://{s3['ENDPOINT']}/{s3['BUCKET']}/{name}" if in_path else f"https://{s3['BUCKET']}.{s3['ENDPOINT']}/{name}"
+    for method, what in (("PUT", "written"), ("GET", "read"), ("DELETE", "deleted")):
+        settings = {"url": url, "request": method, "user": f"{s3['ACCESS_KEY']}:{s3['SECRET_KEY']}", "max-time": "20",
+                    "aws-sigv4": f"aws:amz:{s3['REGION'] or 'us-east-1'}:s3", "write-out": "\\n%{http_code}"}
+        if s3["CA_FILE"]:
+            settings["cacert"] = s3["CA_FILE"]
+        if method == "PUT":
+            settings["data"] = text
+        # On standard input: the keys are not in the process list.
+        r = run("curl", "-sS", "-K", "-", input="".join(f'{k} = "{v if k == "write-out" else v.replace(chr(92), chr(92) * 2)}"\n' for k, v in settings.items()))
+        if r.returncode:
+            die(f"the S3 store does not answer: {r.stderr.strip()[-300:]}")
+        body, _, code = r.stdout.rpartition("\n")
+        if not code.startswith("2") or (method == "GET" and body != text):
+            why = re.search(r"<Code>(.*?)</Code>", body)
+            die(f"a test file could not be {what} in the S3 store (bucket {s3['BUCKET']}): {code}{' ' + why[1] if why else ''}. "
+                "Check the bucket, the region and that the key may write, read and delete")
 
 
 def invite(args):
@@ -335,6 +364,9 @@ def invite(args):
     with locked():
         c = load()
         ours = args.address or json.loads(must("ip", "-j", "route", "get", ip))[0]["prefsrc"]
+        if c["servers"] and ours != c["servers"][0]["address"]:
+            die(f"the cell knows this server as {c['servers'][0]['address']}, and {ip} would reach it as {ours}. All its servers use one\n"
+                f"address for each: if {ip} reaches that one too, add --address {c['servers'][0]['address']}")
         if ip == ours:
             die(f"{ip} is this server")
         if any(s["address"] == ip for s in c["servers"]):
@@ -347,8 +379,13 @@ def invite(args):
         c["invites"] = [i for i in c["invites"] if i["expires"] > time.time() and i["address"] != ip]
         a = answers()
         servers = c["servers"] + c["invites"] + [{"roles": roles}]
-        if sum("app" in s["roles"] for s in servers) > 1 and not a.get("QPBX_STORAGE_S3_ENDPOINT"):
-            storage(a, given)
+        if sum("app" in s["roles"] for s in servers) > 1:
+            if not a.get("QPBX_STORAGE_S3_ENDPOINT"):
+                storage(a, given)
+            elif any(given.get(k, a[k]) != a[k] for k in ("QPBX_STORAGE_S3_ENDPOINT", "QPBX_STORAGE_S3_BUCKET")):
+                die(f"the files are kept in {a['QPBX_STORAGE_S3_BUCKET']} at {a['QPBX_STORAGE_S3_ENDPOINT']} already ({STATE}/answers.env)")
+            else:
+                check_store(a)
         why = problem(servers, True)
         if why and "need" not in why:
             die(why)
@@ -367,9 +404,8 @@ def invite(args):
         c["invites"].append({"id": ident, "address": ip, "roles": roles, "cell_ip": cell_ip, "pub": pub, "expires": int(time.time()) + 86400})
         save(c)
         wireguard(c)
-        firewall(c)
+        firewall(c, write_inventory(c))
         authorized(c["invites"])
-        write_inventory(c)
     with open("/etc/ssh/ssh_host_ed25519_key.pub") as f:
         host = " ".join(f.read().split()[:2])
     token = base64.urlsafe_b64encode(json.dumps({"to": ours, "host": host, "key": private, "network": c["network"]}).encode()).decode()
@@ -406,7 +442,7 @@ def session(ident):
             save(c)
             known(c)
             wireguard(c)
-            write_inventory(c)
+            firewall(c, write_inventory(c))
             first = c["servers"][0]
             with open(KEY + ".pub") as f:
                 print(json.dumps({"cell_ip": i["cell_ip"], "peer": {"key": first["key"], "cell_ip": first["cell_ip"]}, "ssh": f.read().strip()}))
@@ -429,9 +465,9 @@ def apply(ident=None):
         finish(ident)
         return 0
     if run("systemctl", "is-active", "-q", UNIT).returncode:
-        for f in (LOG, RESULT):
-            if os.path.exists(f):
-                os.remove(f)
+        put(LOG, "")  # root's only: systemd would make it readable by all
+        if os.path.exists(RESULT):
+            os.remove(RESULT)
         must("systemd-run", "-q", "--collect", f"--unit={UNIT}", "-E", "HOME=/root", "-p", f"StandardOutput=append:{LOG}",
              "-p", f"StandardError=append:{LOG}", "/usr/local/sbin/qpbx-cluster", "apply-now")
     print(f"Installing on {', '.join(s['name'] for s in servers)} (every detail: {LOG} on {c['servers'][0]['name']})", flush=True)
@@ -489,6 +525,9 @@ def apply_now():
         with locked():
             c = load()
             servers = write_inventory(c)
+            # One that joined while the last installation ran was dropped from these by it.
+            wireguard(c)
+            firewall(c, servers)
         release = "/opt/qpbx-install/" + open(STATE + "/version").read().strip()
         env = {**os.environ, "ANSIBLE_CONFIG": release + "/ansible/ansible.cfg", "ANSIBLE_COLLECTIONS_PATH": release + "/collections",
                "ANSIBLE_DEPRECATION_WARNINGS": "False"}
@@ -525,21 +564,50 @@ def ssh(s, command, **kw):
                "-o", "ConnectTimeout=5", f"root@{s['cell_ip']}", command, **kw)
 
 
+# Both ends as the certificates' own account: what it left in its folder (a link, say) reaches
+# nothing it could not write there itself. Root only reloads the services, when something changed.
+TAKE_CERTS = r"""
+[ -d /etc/qpbx/tls/tenants ] || exit 0
+cd / && runuser -u qpbx-acme -- sh -c '
+set -e; umask 027; d=/etc/qpbx/tls; n=$(mktemp -d); trap "rm -rf $n" EXIT
+tar xC $n
+diff -rq --exclude=".*" $n $d >/dev/null && exit 0
+for t in $d/tenants/*/; do [ -d "$n/tenants/$(basename "$t")" ] || rm -rf "$t"; done
+tar cC $n . | tar xC $d --no-overwrite-dir
+exit 3'
+case $? in 0) ;; 3) /usr/local/sbin/qpbx-tls-reload ;; *) exit 1 ;; esac
+"""
+
+
 def certs():
-    """This server's certificates on the others that serve phones or the portal."""
-    d = "/etc/qpbx/tls"
-    pack = subprocess.run(["tar", "cC", d, "--exclude=.acme*", "."], capture_output=True).stdout
-    take = (f"set -e; [ -d {d}/tenants ] || exit 0; n=$(mktemp -d); trap 'rm -rf $n' EXIT; tar xC $n; "
-            f"diff -rq --exclude='.*' $n {d} >/dev/null && exit 0; "
-            f"for t in {d}/tenants/*/; do [ -d \"$n/tenants/$(basename \"$t\")\" ] || rm -rf \"$t\"; done; "
-            f"chown -R qpbx-acme:qpbx-tls $n; cp -a $n/. {d}/; /usr/local/sbin/qpbx-tls-reload")
+    """This server's certificates on the others that serve phones or the portal; 1 when one has not got them."""
+    pack = subprocess.run(["runuser", "-u", "qpbx-acme", "--", "tar", "cC", "/etc/qpbx/tls", "--exclude=.acme*", "."], capture_output=True, cwd="/")
+    if pack.returncode:
+        print(f"certificates not read: {pack.stderr.decode()[-300:]}", file=sys.stderr)
+        return 1
+    bad = 0
     for s in load()["servers"]:
         if s.get("first") or not s.get("applied") or not {"edge", "app"} & set(s["roles"]):
             continue
         r = subprocess.run(["ssh", "-i", KEY, "-o", f"UserKnownHostsFile={KNOWN}", "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes",
-                            "-o", "ConnectTimeout=5", f"root@{s['cell_ip']}", take], input=pack, capture_output=True)
+                            "-o", "ConnectTimeout=5", f"root@{s['cell_ip']}", TAKE_CERTS], input=pack.stdout, capture_output=True)
         if r.returncode:
-            print(f"certificates not copied to {s['name']}: {r.stderr.decode()[-300:]}", file=sys.stderr)
+            bad = 1
+            print(f"certificates not copied to {s['name']} (tried again every day): {r.stderr.decode()[-300:]}", file=sys.stderr)
+    return bad
+
+
+def daily():
+    """What a missed moment left: certificates a server that was off did not get, expired invitations."""
+    with locked():
+        c = load()
+        good = [i for i in c["invites"] if i["expires"] > time.time()]
+        if good != c["invites"]:
+            c["invites"] = good
+            save(c)
+            authorized(good)
+            firewall(c, write_inventory(c))
+    return certs()
 
 
 # --- removing ---------------------------------------------------------------------------------
@@ -616,8 +684,7 @@ def move_data(s, rest, up):
             die("Valkey did not move: nothing removed")
 
 
-# Its data and secrets stay: erasing a machine is its owner's to do. WireGuard goes last, on its own:
-# this command arrives through it.
+# Its data and secrets stay: erasing a machine is its owner's to do.
 # The leading app server fetches the last call records from here before the rest stops.
 # It may be anywhere in its installation when it never finished: what is not there is skipped.
 RETIRE = r"""
@@ -627,16 +694,22 @@ for u in $(systemctl list-unit-files --no-legend 'qpbx*' | awk '{print $1}' | gr
     nginx postfix patroni@17-main etcd valkey-server valkey-sentinel; do
   systemctl disable -q --now "$u" 2>/dev/null
 done
+! systemctl is-active -q patroni@17-main etcd valkey-server valkey-sentinel qpbx freeswitch kamailio nginx
+"""
+# The last thing done there: until then the removal can run again.
+CUT = r"""
 sed -i '/ qpbx-cluster$/d' /root/.ssh/authorized_keys
 systemd-run -q --on-active=3 sh -c 'systemctl disable --now wg-quick@qpbx0; rm -f /etc/wireguard/qpbx0.*'
-! systemctl is-active -q patroni@17-main qpbx freeswitch kamailio
 """
 
 
 def leave_votes(s, rest):
     """etcd and Sentinel forget `s`, so that the votes left are the only ones counted."""
     api = f"http://{votes(rest)[0]['cell_ip']}:2379/v3/cluster/member/"
-    for m in (get(api + "list", {}) or {}).get("members", []):
+    listed = []
+    if not wait(lambda: listed.append(get(api + "list", {})) or listed[-1], 60):
+        die("etcd does not name its members: run this again")
+    for m in listed[-1]["members"]:
         if f"http://{s['cell_ip']}:2380" in m["peerURLs"] and not get(api + "remove", {"ID": m["ID"]}):
             die("etcd did not remove its vote: run this again")
     for x in votes(rest):
@@ -652,7 +725,13 @@ def forget(c, s):
     known(c)
     authorized(c["invites"])
     wireguard(c)
-    write_inventory(c)
+    firewall(c, write_inventory(c))
+
+
+# What a removed server's disk still opens, with nothing changed since.
+CREDENTIALS = """Its disk holds passwords and keys that still work. If you cannot erase it yourself, or somebody else may have
+read it, replace them (docs/INSTALL.md, "After a server you cannot erase"): the keys of the S3 store and of the
+backups, the certificates' keys, the carriers' and phones' passwords."""
 
 
 def remove(args):
@@ -665,7 +744,7 @@ def remove(args):
             c["invites"] = [i for i in c["invites"] if i["address"] != args.name]
             save(c)
             authorized(c["invites"])
-            write_inventory(c)
+            firewall(c, write_inventory(c))
             print("The invitation is withdrawn.")
             return 0
         why = unremovable(c["servers"], s)
@@ -702,12 +781,23 @@ def remove(args):
                 die("its services did not stop: run this again")
         if voter:
             leave_votes(s, rest)
+        elif not serves and s in votes(c["servers"]) and not os.path.exists(PATRONI):
+            # The first installation stopped before the database moved in: etcd holds nothing yet, and
+            # starts again with the servers there are (roles/etcd).
+            for x in votes(c["servers"]):
+                if x is not s:
+                    ssh(x, "sed -i /^ETCD_INITIAL_CLUSTER_TOKEN=/d /etc/default/etcd 2>/dev/null")
+        if up:
+            ssh(s, CUT)
         forget(c, s)
     rc = apply()
+    if rc:
+        print(f"{s['name']} is off the list, but the other servers let it in until this succeeds: qpbx cluster apply")
     print(f"{s['name']} is out of the cell. It still holds a copy of the data and the installation's secrets: erase it\n"
           "before it is used for anything else"
           + (", and keep it off if it comes back." if not up else ".")
-          + (" Take it out of your DNS records." if "edge" in s["roles"] or "app" in s["roles"] else ""))
+          + (" Take it out of your DNS records." if "edge" in s["roles"] or "app" in s["roles"] else "")
+          + ("\n" + CREDENTIALS if serves else ""))
     return rc
 
 
@@ -764,7 +854,7 @@ def main():
     r.add_argument("--drain", type=int, default=10)
     r.add_argument("--lost", action="store_true")
     r.add_argument("--yes", action="store_true")
-    for name in ("status", "apply", "apply-now", "inventory", "certs", "storage"):
+    for name in ("status", "apply", "apply-now", "inventory", "certs", "daily", "storage"):
         sub.add_parser(name)
     sub.add_parser("session").add_argument("id")
     args = p.parse_args()
@@ -784,13 +874,17 @@ def main():
     elif args.cmd == "session":
         session(args.id)
     elif args.cmd == "apply":
+        if answers().get("QPBX_STORAGE_S3_ENDPOINT"):
+            check_store(answers())
         sys.exit(apply())
     elif args.cmd == "apply-now":
         apply_now()
     elif args.cmd == "inventory":
         write_inventory()
     elif args.cmd == "certs":
-        certs()
+        sys.exit(certs())
+    elif args.cmd == "daily":
+        sys.exit(daily())
 
 
 if __name__ == "__main__":

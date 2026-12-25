@@ -42,7 +42,11 @@ die() { say "error: $*"; exit 1; }
 mkdir -p "$WORK/snapshots" && chmod 700 "$WORK"
 # shortcut: a cell's servers are not upgraded one by one yet; until then the installer does them
 # all at once, with no snapshot or rollback.
-in_cell() { [[ -f $STATE/cluster.json ]] && [[ $(json "$STATE/cluster.json" 'sum(bool(s.get("applied")) for s in d["servers"])') -gt 1 ]]; }
+# From the moment its first installation starts, finished or not.
+in_cell() {
+  [[ -f $STATE/cluster.json ]] || return 1
+  [[ -e /etc/patroni/17-main.yml || $(json "$STATE/inventory.yml" 'len(d["all"]["children"]["qpbx"]["hosts"])') -gt 1 ]]
+}
 CELL="on a cell, run the new release's install.sh on this server when there are no calls: it updates every server"
 lock() {
   exec 9> /run/qpbx-upgrade.lock

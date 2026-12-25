@@ -67,10 +67,15 @@ defmodule QPBX.Storage do
 
   @doc """
   Copies this server's files to S3, once it is the backend (a server that grew into a cell);
-  each is removed here after it was read back whole. Safe to run again.
+  each is removed here after it was read back whole. Safe to run again; one at a time (a second
+  waits for the first).
   """
   @spec move_to_s3() :: %{moved: non_neg_integer(), failed: non_neg_integer()}
   def move_to_s3 do
+    :global.trans({__MODULE__, self()}, &move_all/0, [node()])
+  end
+
+  defp move_all do
     root = config(:root)
 
     results =
@@ -84,13 +89,20 @@ defmodule QPBX.Storage do
   end
 
   defp move(key) do
-    with {:ok, blob} <- Local.read(key),
-         :ok <- S3.write(key, blob),
+    case Local.read(key) do
+      {:ok, blob} -> move(key, blob)
+      # Gone since it was listed: nothing was written, and S3 may hold the only copy.
+      {:error, :enoent} -> :ok
+      _ -> :error
+    end
+  end
+
+  defp move(key, blob) do
+    with :ok <- S3.write(key, blob),
          {:ok, ^blob} <- S3.read(key) do
-      Local.delete(key)
+      # Only its owner's delete/1 takes the local copy while we hold the lock: ours came after it.
+      if Local.read(key) == {:error, :enoent}, do: S3.delete(key), else: Local.delete(key)
     else
-      # Deleted meanwhile.
-      {:error, :enoent} -> S3.delete(key)
       _ -> :error
     end
   end

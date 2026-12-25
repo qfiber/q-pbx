@@ -337,7 +337,26 @@ sudo qpbx cluster remove NAME --lost   # it is gone for good and does not answer
 New calls go to the others, its calls get 10 minutes to end (`--drain MINUTES`), the database moves
 to the other server and its services stop. Then invite its replacement, a fresh server, as above:
 until it has joined, nothing takes over when another server fails. The removed machine still holds a
-copy of the data and the installation's secrets: erase it. The first server cannot be removed.
+copy of the data and the installation's secrets: erase it. If the removal stops halfway, run it again.
+The first server cannot be removed.
+
+<a id="after-a-server-you-cannot-erase"></a>
+**After a server you cannot erase** (a failed one the provider keeps, a stolen one). It is no longer let
+into the cell, but its disk holds keys that work from anywhere until you replace them:
+
+1. The S3 store of the files and the backups: make new access keys at the provider and delete the old
+   ones. Put the new ones in `/etc/qpbx-install/answers.env` on the first server
+   (`QPBX_STORAGE_S3_*`, `QPBX_BACKUP_S3_*`) and run the installer again. For backups over SFTP: take
+   the key out of the target's `authorized_keys`, delete `/etc/qpbx-backup/id_ed25519*` on every server,
+   run the installer again and authorize the new key.
+2. The certificates: ask your certificate authority to revoke them. For new ones with new keys, delete
+   on the first server their folders `/var/lib/qpbx-acme/*_ecc` and `/etc/qpbx/tls/tenants/*`, and
+   `/etc/qpbx/tls/.acme-installed*`, then run the installer again.
+3. The passwords in its copy of the database: the carriers' (at the carrier, then on the trunk), the
+   phones', and the keys of webhooks and other services.
+
+The master key cannot be changed yet. It opens only what somebody has a copy of: that disk, and backups
+or files read with the old keys.
 
 **The whole cell lost, or its data put back to an earlier time.** Turn off every old server that still
 runs (two installations must not write to the same backups), then restore on one fresh machine as in
