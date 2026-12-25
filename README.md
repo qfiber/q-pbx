@@ -106,6 +106,8 @@ and rolls itself back if a health check fails.
   calls go through
 - Kamailio bans brute force and scanners; FreeSWITCH never faces the internet
 - 2FA for admins (an authenticator app, or passkeys and security keys), encrypted secrets (master key optionally in AWS KMS, Google Cloud KMS, Azure Key Vault, or Vault or OpenBao), default-deny firewall
+- Single sign-on with OpenID Connect, and users kept in step with the directory (SCIM)
+- The audit log and the server's own logs copied to an outside log server
 - Post-quantum key exchange (hybrid ML-KEM) first on the portal, SIP over TLS and SSH; phones
   without it fall back to the classic one
 
@@ -129,6 +131,7 @@ and rolls itself back if a health check fails.
 - Per-call troubleshooting: the SIP ladder, pcap export, audio quality, hints in plain words
 - Nightly encrypted backups to S3-compatible storage or SFTP; one command rebuilds a server
   from them, to the latest state or any point in time
+- One server, or a cell of several across two sites with failover ([docs/CLUSTER.md](docs/CLUSTER.md))
 - Imports an organization from a FreePBX 15–17 or 3CX 20 backup, or a FusionPBX domain, SIP passwords included
 - Bulk import of extensions (with their phones and voicemail) and numbers from CSV
 - Resellers with their own brand, domain and limits; monthly statements for them and for
@@ -137,8 +140,8 @@ and rolls itself back if a health check fails.
 
 ## Coming after 1.0
 
-More phones checked on real hardware, a flow builder and CRM links, and many cells under one
-portal with organizations moving between them.
+More phones checked on real hardware, a flow builder and CRM links, many cells under one portal with
+organizations moving between them, upgrading a cell one server at a time, and ARM servers.
 [`docs/STATUS.md`](docs/STATUS.md) tracks the plan task by task.
 
 ## License
