@@ -40,10 +40,14 @@ defmodule QPBX.Release.Directory do
   end
 
   @doc false
-  def join(address, token) do
-    case Directory.join(address, token, @actor) do
-      {:ok, m} -> IO.puts("joined #{m.address}")
-      {:error, reason} -> error(reason)
+  def join(address) do
+    # From standard input: arguments show in the process list and in sudo's log.
+    with token when is_binary(token) <- IO.gets("Token: "),
+         {:ok, m} <- Directory.join(address, String.trim(token), @actor) do
+      IO.puts("joined #{m.address}")
+    else
+      {:error, reason} when is_binary(reason) -> error(reason)
+      _ -> error("no token given")
     end
   end
 

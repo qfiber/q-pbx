@@ -55,12 +55,18 @@ defmodule QPBX.Directory.Cells do
   end
 
   @spec seen(String.t()) :: :ok | {:error, :unknown_cell}
-  def seen(fingerprint) do
-    from(c in Cell, where: c.fingerprint == ^fingerprint)
-    |> Repo.update_all(set: [last_seen_at: now()])
-    |> case do
-      {1, _} -> :ok
-      {0, _} -> {:error, :unknown_cell}
+  def seen(escaped_pem) do
+    with {:ok, certificate} <- X509.from_escaped_pem(escaped_pem),
+         %Authority{certificate: authority} <- Repo.get(Authority, true),
+         true <- X509.signed?(certificate, authority),
+         fingerprint = X509.fingerprint(certificate),
+         {1, _} <-
+           Repo.update_all(from(c in Cell, where: c.fingerprint == ^fingerprint),
+             set: [last_seen_at: now()]
+           ) do
+      :ok
+    else
+      _ -> {:error, :unknown_cell}
     end
   end
 

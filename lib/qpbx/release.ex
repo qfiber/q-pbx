@@ -431,10 +431,10 @@ defmodule QPBX.Release do
   defdelegate directory_remove(name), to: QPBX.Release.Directory, as: :remove
 
   @doc """
-  On a cell: joins the directory with the token it printed:
-  `bin/qpbx rpc 'QPBX.Release.directory_join("https://directory.example.com", "TOKEN")'`.
+  On a cell: joins the directory with the token it printed, asked for or read from standard input:
+  `bin/qpbx rpc 'QPBX.Release.directory_join("https://directory.example.com")'`.
   """
-  defdelegate directory_join(address, token), to: QPBX.Release.Directory, as: :join
+  defdelegate directory_join(address), to: QPBX.Release.Directory, as: :join
 
   @doc "On a cell (`bin/qpbx rpc`): prints its directory, the last success and the last error."
   defdelegate directory_status(), to: QPBX.Release.Directory, as: :status

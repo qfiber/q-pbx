@@ -2,6 +2,17 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-26: A cell is known by its certificate, and removing the cell ends it
+
+What: the directory's own authority signs one certificate per cell (#9, G-1), for a hundred years, against a
+token that works once within 24 hours. nginx passes the whole certificate on; the app checks who signed
+it and compares its SHA-256. The cell checks the directory by its web certificate.
+Why: the directory looks the cell up on every request, so a removal counts at once and nothing has to be
+renewed on a cell nobody watches. SHA-256 of the whole certificate, because the fingerprint nginx makes
+itself is SHA-1, which is broken for collisions.
+Rejected: nginx's fingerprint; short certificates with renewal (a cell cut off for long would lose its
+place); the token in the command (process list, sudo's log).
+
 ## 2026-12-25: The directory says which cell, and nothing more
 
 What: `docs/DIRECTORY.md` (#9). A small server in front of the cells finds a request's cell and passes it on;

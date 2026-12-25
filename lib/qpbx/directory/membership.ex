@@ -11,6 +11,10 @@ defmodule QPBX.Directory.Membership do
 
   @type t :: %__MODULE__{}
 
+  # As `QPBX.Integrations.OutboundHTTP`.
+  @max_body 1_000_000
+  @refused "refused by the directory (401)"
+
   @primary_key {:id, :boolean, autogenerate: false}
   schema "directory_membership" do
     field :address, :string
@@ -44,6 +48,15 @@ defmodule QPBX.Directory.Membership do
         },
         actor
       )
+    else
+      # A join cut off halfway has used the token up: only a new invitation helps.
+      {:error, @refused} ->
+        {:error,
+         @refused <>
+           ": the token is wrong, used or expired. Remove the cell on the directory and invite it again"}
+
+      error ->
+        error
     end
   end
 
@@ -109,6 +122,7 @@ defmodule QPBX.Directory.Membership do
       json: body,
       # A pool kept open would go on with the certificate it connected with.
       headers: [connection: "close"],
+      into: &collect/2,
       retry: false,
       redirect: false,
       receive_timeout: 10_000,
@@ -117,11 +131,18 @@ defmodule QPBX.Directory.Membership do
     ]
     |> Req.post()
     |> case do
+      {:ok, %{body: :too_large}} -> {:error, "the answer is larger than 1 MB"}
       {:ok, %{status: 200, body: %{} = reply}} -> {:ok, reply}
-      {:ok, %{status: 401}} -> {:error, "refused by the directory (401)"}
+      {:ok, %{status: 401}} -> {:error, @refused}
       {:ok, %{status: status}} -> {:error, "answered with status #{status}"}
       {:error, e} -> {:error, e |> Exception.message() |> String.slice(0, 300)}
     end
+  end
+
+  defp collect({:data, data}, {request, response}) do
+    if byte_size(response.body) + byte_size(data) > @max_body,
+      do: {:halt, {request, %{response | body: :too_large}}},
+      else: {:cont, {request, update_in(response.body, &(&1 <> data))}}
   end
 
   defp config, do: Application.get_env(:qpbx, QPBX.Directory, [])

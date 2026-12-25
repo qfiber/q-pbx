@@ -600,8 +600,8 @@ cell's secrets, its authority's key not kept) every 5 s, so PubSub spans the cel
 Kamailio's workers, webhooks, alert sources; the application passes them): every app server
 starts it, the one that registers the `:global` name runs the children, the others monitor it
 and register when it goes. `Leader.run/4` applies a function on the leader (here on a single
-server or before an election), `cast/3` without waiting, `leader?/0`; `start_child/1` starts a child
-that chose not to start before (`:ignore`). When two halves of a cut
+server or before an election), `cast/3` without waiting, `leader?/0`; `start_child/1` (through `run/4`)
+starts a child that chose not to start before (`:ignore`). When two halves of a cut
 cluster meet again, `:global` keeps one registration and kills the other process; its children
 stop with it.
 

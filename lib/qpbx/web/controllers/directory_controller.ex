@@ -1,8 +1,8 @@
 defmodule QPBX.Web.DirectoryController do
   @moduledoc """
   What the cells ask of the directory (`QPBX.Directory`): joining with a token, and with their
-  certificate a heartbeat. nginx ends TLS, checks the certificate against the directory's
-  authority and gives its fingerprint in `X-Cell-Fingerprint`, always overwriting the client's.
+  certificate a heartbeat. nginx ends TLS, so the client has shown it holds the certificate's key,
+  and gives the certificate in `X-Cell-Certificate`, always overwriting the client's.
   On an installation that is no directory these routes do not exist.
   """
   use QPBX.Web, :controller
@@ -39,8 +39,8 @@ defmodule QPBX.Web.DirectoryController do
   # The connection's own peer: `remote_ip` is already the client's (`RealIP`).
   defp authenticate_cell(conn, _) do
     with true <- RealIP.loopback?(get_peer_data(conn).address),
-         [fingerprint] <- get_req_header(conn, "x-cell-fingerprint"),
-         :ok <- Directory.cell_seen(String.downcase(fingerprint)) do
+         [certificate] <- get_req_header(conn, "x-cell-certificate"),
+         :ok <- Directory.cell_seen(certificate) do
       conn
     else
       _ -> refuse(conn, 401, "unknown_cell")

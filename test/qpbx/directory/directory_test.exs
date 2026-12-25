@@ -13,20 +13,27 @@ defmodule QPBX.DirectoryTest do
 
   defmodule Nginx do
     @moduledoc false
-    # Ends TLS, checks the client's certificate (the listener does), passes its fingerprint on.
+    # Ends TLS, checks the client's certificate (the listener does), passes it on.
     @behaviour Plug
     def init(opts), do: opts
 
     def call(conn, _) do
-      conn = Plug.Conn.delete_req_header(conn, "x-cell-fingerprint")
+      conn = Plug.Conn.delete_req_header(conn, "x-cell-certificate")
 
       conn =
         case Plug.Conn.get_peer_data(conn).ssl_cert do
           nil -> conn
-          der -> Plug.Conn.put_req_header(conn, "x-cell-fingerprint", X509.fingerprint(der))
+          der -> Plug.Conn.put_req_header(conn, "x-cell-certificate", escaped(der))
         end
 
       Endpoint.call(conn, Endpoint.init([]))
+    end
+
+    # As `$ssl_client_escaped_cert`.
+    def escaped(der, type \\ :Certificate) do
+      [{type, der, :not_encrypted}]
+      |> :public_key.pem_encode()
+      |> URI.encode(&URI.char_unreserved?/1)
     end
   end
 
@@ -63,13 +70,13 @@ defmodule QPBX.DirectoryTest do
     {cell, token} = invite()
     key = X509.new_key()
     {:ok, certificate, _} = Directory.accept_cell(token, X509.request(key))
-    {cell, X509.fingerprint(certificate)}
+    {cell, certificate}
   end
 
-  defp beat_from(peer, fingerprint) do
+  defp beat_from(peer, certificate) do
     build_conn()
     |> Plug.Test.put_peer_data(%{address: peer, port: 1, ssl_cert: nil})
-    |> put_req_header("x-cell-fingerprint", fingerprint)
+    |> put_req_header("x-cell-certificate", certificate)
     # The client's address as nginx names it, or as a caller claims it.
     |> put_req_header("x-real-ip", "127.0.0.1")
     |> post("/directory/heartbeat")
@@ -183,21 +190,83 @@ defmodule QPBX.DirectoryTest do
     assert {:error, :not_found} = Directory.remove_cell("nobody", @actor)
   end
 
-  test "the fingerprint counts only from this server's nginx, whatever the caller claims" do
-    {_, fingerprint} = joined_cell()
-    assert %{"time" => time} = beat_from({127, 0, 0, 1}, fingerprint) |> json_response(200)
+  test "the certificate counts only from this server's nginx, whatever the caller claims" do
+    {_, der} = joined_cell()
+    certificate = Nginx.escaped(der)
+    assert %{"time" => time} = beat_from({127, 0, 0, 1}, certificate) |> json_response(200)
     assert {:ok, _, 0} = DateTime.from_iso8601(time)
-    assert beat_from({127, 0, 0, 1}, String.upcase(fingerprint)).status == 200
 
     for peer <- [{203, 0, 113, 9}, {10, 0, 0, 2}, {0, 0, 0, 0, 0, 0xFFFF, 0x7F00, 1}],
-        do: assert(beat_from(peer, fingerprint).status == 401)
+        do: assert(beat_from(peer, certificate).status == 401)
 
-    assert beat_from({127, 0, 0, 1}, "").status == 401
-    assert beat_from({127, 0, 0, 1}, String.duplicate("0", 40)).status == 401
     assert post(build_conn(), "/directory/heartbeat").status == 401
 
     {:ok, _} = Directory.remove_cell("cell-1", @actor)
-    assert beat_from({127, 0, 0, 1}, fingerprint).status == 401
+    assert beat_from({127, 0, 0, 1}, certificate).status == 401
+  end
+
+  test "a certificate that cannot be read, or that another authority signed, is refused" do
+    {cell, der} = joined_cell()
+    certificate = Nginx.escaped(der)
+
+    for bad <- [
+          "",
+          "%",
+          "%zz",
+          "%FF%00",
+          "x",
+          X509.fingerprint(der),
+          binary_part(certificate, 0, 300),
+          certificate <> certificate,
+          certificate <> String.duplicate("%20", 3_000),
+          Nginx.escaped(binary_part(der, 0, 100)),
+          Nginx.escaped(der <> <<0>>),
+          Nginx.escaped("junk"),
+          Nginx.escaped(der, :CertificationRequest)
+        ],
+        do: assert(beat_from({127, 0, 0, 1}, bad).status == 401)
+
+    # Even one whose fingerprint were known.
+    other = X509.new_key()
+    {:ok, public} = X509.requested_key(X509.request(other))
+    forged = X509.issue("cell-1", public, other)
+
+    Repo.update_all(from(c in Cell, where: c.id == ^cell.id),
+      set: [fingerprint: X509.fingerprint(forged)]
+    )
+
+    assert beat_from({127, 0, 0, 1}, Nginx.escaped(forged)).status == 401
+  end
+
+  test "a certificate is valid from the day before" do
+    {_, der} = joined_cell()
+    tbs = der |> :public_key.pkix_decode_cert(:otp) |> elem(1)
+    {:Validity, {:utcTime, from}, _} = elem(tbs, 5)
+    assert to_string(from) =~ ~r/\A\d{6}000000Z\z/
+    <<y::binary-2, m::binary-2, d::binary-2, _::binary>> = to_string(from)
+    assert Date.diff(Date.utc_today(), Date.from_iso8601!("20#{y}-#{m}-#{d}")) == 1
+  end
+
+  @tag :capture_log
+  test "without a leader the cell joins all the same" do
+    url = nginx()
+    {_, token} = invite()
+    :ok = Supervisor.terminate_child(QPBX.Supervisor, QPBX.Core.Leader)
+    on_exit(fn -> Supervisor.restart_child(QPBX.Supervisor, QPBX.Core.Leader) end)
+    assert {:ok, %Membership{address: ^url}} = Directory.join(url, token, @actor)
+    # What the next leader does.
+    assert {:ok, pid} = Heartbeat.start_link([])
+    GenServer.stop(pid)
+  end
+
+  test "an answer over 1 MB is not read" do
+    body = Jason.encode!(%{time: String.duplicate("x", 1_000_000)})
+
+    url =
+      trust(QPBX.HttpsReceiver.start(fn _conn, _body -> {200, body} end))
+
+    assert {:error, error} = Membership.join(url, "x.y", @actor)
+    assert error =~ "larger than 1 MB"
   end
 
   test "joining over HTTP: refusals" do
@@ -288,6 +357,7 @@ defmodule QPBX.DirectoryTest do
     refute Repo.exists?(Authority)
   end
 
+  @tag :capture_log
   test "the release commands: invite, list, join, remove" do
     url = nginx()
 
@@ -298,8 +368,12 @@ defmodule QPBX.DirectoryTest do
     assert capture_io(&QPBX.Release.directory_cells/0) =~ ~r/cell-1\thttps:\/\/a.test\tinvited/
 
     # The test's leader has no heartbeat among its children: the join stands all the same.
-    assert capture_io(fn -> QPBX.Release.directory_join(url, token) end) == "joined #{url}\n"
-    assert capture_io(fn -> QPBX.Release.directory_join(url, token) end) =~ "error: refused"
+    leader = :global.whereis_name(QPBX.Core.Leader)
+    join = fn input -> capture_io(input, fn -> QPBX.Release.directory_join(url) end) end
+    assert join.("") =~ "error: no token given"
+    assert join.(token <> "\n") =~ "joined #{url}\n"
+    assert join.(token <> "\n") =~ ~r/error: refused.*Remove the cell .* invite it again/
+    assert :global.whereis_name(QPBX.Core.Leader) == leader
     assert capture_io(&QPBX.Release.directory_cells/0) =~ "joined 2"
     assert capture_io(&QPBX.Release.directory_status/0) =~ url
     assert capture_io(fn -> QPBX.Release.directory_remove("cell-1") end) == "removed cell-1\n"

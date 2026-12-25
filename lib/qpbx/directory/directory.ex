@@ -6,7 +6,9 @@ defmodule QPBX.Directory do
   """
   use Boundary, deps: [QPBX.Repo, QPBX.Core], exports: [Cell, Membership, Heartbeat]
 
-  alias QPBX.Directory.{Cells, Membership}
+  require Logger
+  alias QPBX.Core.Leader
+  alias QPBX.Directory.{Cells, Heartbeat, Membership}
 
   @doc "Whether this installation is the directory (`QPBX_DIRECTORY=true`)."
   @spec enabled?() :: boolean()
@@ -33,8 +35,11 @@ defmodule QPBX.Directory do
   """
   defdelegate accept_cell(token, request), to: Cells, as: :accept
 
-  @doc "Notes a sign of life from the cell whose certificate has this fingerprint."
-  defdelegate cell_seen(fingerprint), to: Cells, as: :seen
+  @doc """
+  Notes a sign of life from the cell with this certificate, URL-escaped PEM as nginx gives it:
+  `:ok`, or `{:error, :unknown_cell}` for any that is not a cell's here.
+  """
+  defdelegate cell_seen(escaped_pem), to: Cells, as: :seen
 
   ## On a cell
 
@@ -45,10 +50,24 @@ defmodule QPBX.Directory do
   @spec join(String.t(), String.t(), term()) :: {:ok, Membership.t()} | {:error, String.t()}
   def join(address, token, actor) do
     with {:ok, membership} <- Membership.join(address, token, actor) do
-      QPBX.Core.Leader.start_child(QPBX.Directory.Heartbeat)
+      start_heartbeat()
       {:ok, membership}
     end
   end
+
+  # The cell has joined whatever comes of this: a leader that starts later reads the membership.
+  defp start_heartbeat do
+    case Leader.run(Leader, :start_child, [Heartbeat]) do
+      {:ok, _} -> :ok
+      {:error, :running} -> :ok
+      other -> heartbeat_waits(other)
+    end
+  catch
+    _kind, reason -> heartbeat_waits(reason)
+  end
+
+  defp heartbeat_waits(reason),
+    do: Logger.warning("directory heartbeat starts with the next leader: #{inspect(reason)}")
 
   @doc "This cell's membership with its last success and last error, or nil."
   defdelegate membership(), to: Membership, as: :get

@@ -351,7 +351,7 @@ to `QPBX.Edge.registration_report/1` (204, or 422 for an unknown extension).
 
 **Cells of a directory:** `POST /directory/join` and `/directory/heartbeat` (`DirectoryController`,
 `QPBX.Directory`): 404 unless this installation is a directory; the heartbeat needs
-`X-Cell-Fingerprint`, taken only when the connection itself comes from loopback
+`X-Cell-Certificate`, taken only when the connection itself comes from loopback
 (`RealIP.loopback?/1` on the peer, not on `remote_ip`).
 
 **FreeSWITCH:** `POST /internal/freeswitch/dialplan` (`FreeswitchController`): loopback only

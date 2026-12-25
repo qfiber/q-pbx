@@ -52,11 +52,14 @@ defmodule QPBX.Core.LeaderTest do
     :ok = Supervisor.terminate_child(QPBX.Supervisor, Leader)
     assert_receive {:started, _}, 5_000
     assert :global.whereis_name(Leader) == candidate
-    assert Leader.start_child(:dormant) == {:ok, :undefined}
+    start = fn id -> Leader.run(Leader, :start_child, [id]) end
+    assert start.(:dormant) == {:ok, :undefined}
     Agent.update(wanted, fn _ -> true end)
-    assert {:ok, pid} = Leader.start_child(:dormant)
+    assert {:ok, pid} = start.(:dormant)
     assert is_pid(pid)
-    assert Leader.start_child(:dormant) == {:error, :running}
+    assert start.(:dormant) == {:error, :running}
+    assert start.(:unknown) == {:error, :not_found}
+    assert :global.whereis_name(Leader) == candidate
 
     # Back to the application's: it starts again (waiting), the candidate goes.
     {:ok, _} = Supervisor.restart_child(QPBX.Supervisor, Leader)

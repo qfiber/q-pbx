@@ -51,13 +51,16 @@ defmodule QPBX.Core.Leader do
     end
   end
 
-  @doc "Starts, on the leader, a child that chose not to start before (`:ignore`)."
+  @doc """
+  Starts a child that chose not to start before (`:ignore`); call it with `run/4`, on the leader.
+  Nothing is sent to the leader that one of an older release would not know: only the caller fails.
+  """
   @spec start_child(term()) :: {:ok, pid() | :undefined} | {:error, term()}
-  def start_child(id), do: GenServer.call({:global, @name}, {:start_child, id})
-
-  @impl true
-  def handle_call({:start_child, id}, _from, s),
-    do: {:reply, Supervisor.restart_child(s.sup, id), s}
+  def start_child(id) do
+    if leader?(),
+      do: Supervisor.restart_child(:sys.get_state(:global.whereis_name(@name)).sup, id),
+      else: {:error, :no_leader}
+  end
 
   @impl true
   def init(children) do
