@@ -742,7 +742,10 @@ if [[ ${A[QPBX_KEY_STORE]} != none && ! -f /etc/qpbx/master-key.kms ]]; then
 import json, os, sys
 path = "/etc/qpbx/secrets.json"
 s = json.load(open(path)) if os.path.exists(path) else {}
-if "cloak_key" not in s:
+if s and "cloak_key" not in s:
+    sys.exit("the master key is missing: /etc/qpbx/master-key.kms is gone. Put it back, or the backed-up key "
+             "as cloak_key in /etc/qpbx/secrets.json, then run the installer again")
+if not s:
     s["cloak_key"] = sys.argv[1]
     os.umask(0o077)
     json.dump(s, open(path + ".tmp", "w"))
@@ -776,6 +779,8 @@ previous=$(cat "$STATE/version" 2>/dev/null || true)
 backup_ready && backups_into_vars
 run_playbook
 echo "$version" > "$STATE/version"
+# The playbook wrote the servers as they were when it started: one invited since is let in again.
+[[ ! -f $STATE/cluster.json ]] || "${cluster[@]}" daily || true
 # Kept, as qpbx upgrade does: this release and the one before it (a rollback needs its packages).
 for d in /opt/qpbx-install/*/; do
   [[ $d == "/opt/qpbx-install/$version/" || $d == "/opt/qpbx-install/$previous/" ]] || rm -rf "$d"

@@ -270,7 +270,9 @@ restore_db() {
     return 1
   fi
   say "the upgraded database is kept as $keep (drop it when done: sudo -u postgres dropdb $keep)"
-  tar xzf "$1/etc-qpbx.tar.gz" -C /
+  # Not the folders other accounts own: root writing there would follow a link put in meanwhile, and
+  # an upgrade changes nothing in them.
+  tar xzf "$1/etc-qpbx.tar.gz" -C / --exclude=etc/qpbx/tls --exclude=etc/qpbx/fwd-ssh
 }
 
 playbook() { # playbook VERSION [BOOK [ARGS...]]: that release's playbook with the saved answers

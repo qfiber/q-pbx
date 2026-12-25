@@ -34,6 +34,8 @@
   proxy_set_header X-Real-IP $remote_addr;
   proxy_set_header X-Forwarded-For $remote_addr;
   proxy_set_header X-Forwarded-Proto https;
+  # Only a directory's own nginx names a cell's certificate (QPBX.Directory).
+  proxy_set_header X-Cell-Certificate "";
   proxy_set_header Upgrade $http_upgrade;
   proxy_set_header Connection $connection_upgrade;
   # LiveView keeps a WebSocket open.

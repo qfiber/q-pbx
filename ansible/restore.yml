@@ -71,6 +71,15 @@
       vars:
         qpbx_backup_before_restore: true
 
+    # Restoring over an installed server: root writes into these two accounts' folders next, so nothing
+    # of theirs runs meanwhile and no link of theirs is left to follow (site.yml starts them again).
+    - name: Nothing of the app's accounts in the way # noqa: command-instead-of-module
+      ansible.builtin.shell: |
+        systemctl stop qpbx 'qpbx-acme*' 2>/dev/null
+        for u in qpbx qpbx-acme; do id -u "$u" >/dev/null 2>&1 && pkill -KILL -u "$u"; done
+        for d in /etc/qpbx {{ qpbx_data_dir }}; do [ ! -d "$d" ] || find "$d/" -type l -delete || exit 1; done
+      changed_when: true
+
     # The latest snapshot, or for a point in time the newest one taken at or before it (the
     # files then match the database).
     - name: Files from the snapshot (secrets first, before anything could generate new ones)

@@ -163,7 +163,7 @@ def whole():
     print(out, flush=True)
     check("the lost witness is removed", rc == 0 and healthy(2))
     check("a fresh one takes its place", fresh(VM_W, W, "witness") and healthy(3))
-    votes = run(SSH[W], "curl -s -d '{}' http://127.0.0.1:2379/v3/cluster/member/list; valkey-cli -p 26379 sentinel master qpbx").stdout
+    votes = run(SSH[W], "sudo curl -s -d '{}' http://127.0.0.1:2379/v3/cluster/member/list; sudo valkey-cli -p 26379 sentinel master qpbx").stdout
     fields = votes.split("\n")
     count = {k: fields[fields.index(k) + 1] for k in ("num-slaves", "num-other-sentinels") if k in fields}
     check("three votes in etcd and in Sentinel, none left over",

@@ -233,7 +233,7 @@ def single_storage(settings="/etc/qpbx/qpbx.env"):
     if store_ca_missing(a):
         return
     if a == given:
-        check_new_store(a)
+        check_store(a)
     put(STATE + "/vars.json", json.dumps({**variables(), **storage_vars(a)}))
 
 
@@ -337,15 +337,10 @@ def storage(a, given):
     write_answers(a)
 
 
-def check_new_store(a):
-    """The store in the answers tried when the last installation used other settings."""
-    v = variables()
-    if any(v.get(k) != x for k, x in storage_vars(a).items()):
-        check_store(a)
-
-
 def check_store(a):
     """A test file written, read back and deleted, before anything is kept there."""
+    if not a.get("QPBX_STORAGE_S3_ENDPOINT"):
+        return
     s3 = {k: a.get("QPBX_STORAGE_S3_" + k, "") for k in ("ENDPOINT", "BUCKET", "REGION", "ACCESS_KEY", "SECRET_KEY", "PATH_STYLE", "CA_FILE")}
     name, text = "qpbx-check-" + secrets.token_hex(8), secrets.token_hex(16)
     in_path = s3["PATH_STYLE"].lower() in ("yes", "y", "true")
@@ -624,6 +619,7 @@ def daily():
         c["invites"] = [i for i in c["invites"] if i["expires"] > time.time()]
         save(c)
         authorized(c["invites"])
+        wireguard(c)
         firewall(c, write_inventory(c))
     return certs()
 
@@ -892,12 +888,12 @@ def main():
     elif args.cmd == "session":
         session(args.id)
     elif args.cmd == "apply":
-        check_new_store(answers())
+        check_store(answers())
         sys.exit(apply())
     elif args.cmd == "apply-now":
         apply_now()
     elif args.cmd == "inventory":
-        check_new_store(answers())
+        check_store(answers())
         write_inventory()
     elif args.cmd == "certs":
         sys.exit(certs())

@@ -350,8 +350,8 @@ into the cell, but its disk holds keys that work from anywhere until you replace
    the key out of the target's `authorized_keys`, delete `/etc/qpbx-backup/id_ed25519*` on every server,
    run the installer again, authorize the new key it prints, and run it once more (backups are off until then).
 2. The certificates: ask your certificate authority to revoke them. For new ones with new keys, delete
-   on the first server their folders `/var/lib/qpbx-acme/*_ecc` and `/etc/qpbx/tls/tenants/*`, and
-   `/etc/qpbx/tls/.acme-installed*`, then run the installer again.
+   on the first server their folders (`sudo sh -c 'rm -rf /var/lib/qpbx-acme/*_ecc /etc/qpbx/tls/tenants/*
+   /etc/qpbx/tls/.acme-installed*'`, on one line), then run the installer again.
 3. The key that signs sign-ins and voicemail links, and the token of `/health/details` (a monitor that
    uses it needs the new one). On the first server, then run the installer again; everyone signs in anew:
 
