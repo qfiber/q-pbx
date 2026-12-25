@@ -348,12 +348,19 @@ into the cell, but its disk holds keys that work from anywhere until you replace
    ones. Put the new ones in `/etc/qpbx-install/answers.env` on the first server
    (`QPBX_STORAGE_S3_*`, `QPBX_BACKUP_S3_*`) and run the installer again. For backups over SFTP: take
    the key out of the target's `authorized_keys`, delete `/etc/qpbx-backup/id_ed25519*` on every server,
-   run the installer again and authorize the new key.
+   run the installer again, authorize the new key it prints, and run it once more (backups are off until then).
 2. The certificates: ask your certificate authority to revoke them. For new ones with new keys, delete
    on the first server their folders `/var/lib/qpbx-acme/*_ecc` and `/etc/qpbx/tls/tenants/*`, and
    `/etc/qpbx/tls/.acme-installed*`, then run the installer again.
-3. The passwords in its copy of the database: the carriers' (at the carrier, then on the trunk), the
-   phones', and the keys of webhooks and other services.
+3. The key that signs sign-ins and voicemail links, and the token of `/health/details` (a monitor that
+   uses it needs the new one). On the first server, then run the installer again; everyone signs in anew:
+
+   ```sh
+   sudo python3 -c 'import json; p = "/etc/qpbx/secrets.json"; d = json.load(open(p)); d.pop("secret_key_base"); d.pop("health_token"); json.dump(d, open(p, "w"))'
+   ```
+4. What its copy of the database holds: the carriers' passwords (at the carrier, then on the trunk), the
+   phones', the mail server's, the keys of webhooks, API clients and other services, and people's portal
+   passwords and two-factor (the master key on that disk opens the second factors).
 
 The master key cannot be changed yet. It opens only what somebody has a copy of: that disk, and backups
 or files read with the old keys.

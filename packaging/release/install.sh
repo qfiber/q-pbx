@@ -646,6 +646,8 @@ PY
 # run_playbook [extra -e arguments]  (BOOK=restore.yml for a restore)
 run_playbook() {
   local rc steps
+  # Several runs in a row restart the services more often than systemd allows by itself.
+  systemctl reset-failed qpbx kamailio freeswitch nginx qpbx-fwd 2>/dev/null || true
   local run=(env ANSIBLE_CONFIG="$dir/ansible/ansible.cfg" ANSIBLE_COLLECTIONS_PATH="$dir/collections"
     ANSIBLE_DEPRECATION_WARNINGS=False ansible-playbook -i "$STATE/inventory.yml" "${BOOK:-site.yml}" -e "@$STATE/vars.json" "$@")
   echo "  Every detail: sudo tail -f $STATE/install.log"

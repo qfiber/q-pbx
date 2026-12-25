@@ -13,10 +13,9 @@
   register: certificates_acme_src
 
 - name: Install acme.sh
+  # Root's part writes nothing in qpbx-acme's folder (main.yml): the wrapper names that one.
   ansible.builtin.command:
-    cmd: >-
-      ./acme.sh --install --nocron --no-profile --home {{ certificates_acme_home }}
-      --config-home {{ certificates_acme_config }} {% if qpbx_acme_email %}--accountemail {{ qpbx_acme_email }}{% endif %}
+    cmd: ./acme.sh --install --nocron --no-profile --home {{ certificates_acme_home }} --config-home {{ certificates_acme_home }}/install
     chdir: /usr/local/src/acme.sh
   when: certificates_acme_src.changed  # noqa: no-handler
   changed_when: true
@@ -37,11 +36,23 @@
     owner: qpbx-acme
     group: qpbx-acme
     mode: "0700"
-    recurse: true
+
+- name: Address the certificate authority writes to
+  become: true
+  become_user: qpbx-acme
+  ansible.builtin.lineinfile:
+    path: "{{ certificates_acme_config }}/account.conf"
+    regexp: "^ACCOUNT_EMAIL="
+    line: "ACCOUNT_EMAIL='{{ qpbx_acme_email }}'"
+    create: true
+    mode: "0600"
+  when: qpbx_acme_email | length > 0
 
 # acme.sh remembers each certificate's webroot for renewals; installs before 1b-8 used
 # /var/lib/qpbx/acme, which qpbx-acme cannot write.
 - name: Certificate settings saved by acme.sh
+  become: true
+  become_user: qpbx-acme
   ansible.builtin.find:
     paths: "{{ certificates_acme_config }}"
     patterns: "*.conf"
@@ -50,6 +61,8 @@
   register: certificates_domain_confs
 
 - name: Point saved renewals at the current webroot
+  become: true
+  become_user: qpbx-acme
   ansible.builtin.replace:
     path: "{{ item.path }}"
     regexp: "/var/lib/qpbx/acme"
@@ -60,10 +73,18 @@
 
 - name: Webroot for HTTP-01 answers (nginx reads it)
   ansible.builtin.file:
-    path: "{{ certificates_webroot }}/.well-known/acme-challenge"
+    path: "{{ certificates_webroot }}"
     state: directory
     owner: qpbx-acme
     group: qpbx-acme
+    mode: "0755"
+
+- name: Folder for the answers
+  become: true
+  become_user: qpbx-acme
+  ansible.builtin.file:
+    path: "{{ certificates_webroot }}/.well-known/acme-challenge"
+    state: directory
     mode: "0755"
 
 - name: Wrapper with the server and options this installation uses

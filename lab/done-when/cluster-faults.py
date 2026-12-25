@@ -76,10 +76,15 @@ check("the first installation fails on both new servers", p.returncode != 0 and 
 check("its log is root's only", failed[2] == "600", failed[2])
 p = sh(A, QPBX + "rollback --yes")  # as an upgrade is, but with no newer release here to try it with
 check("a cell installed halfway counts as one", p.returncode != 0 and "a cell cannot" in p.stdout + p.stderr, (p.stdout + p.stderr).strip()[-160:])
+check("its local ports stay closed to other accounts", "5071" in sh(A, "sudo nft list chain inet qpbx output").stdout)
 for ip in (B, W):
     sh(ip, "sudo systemctl stop hold")
+sh(A, "sudo runuser -u qpbx-acme -- ln -s /usr/local/sbin /etc/qpbx/tls/y")
 p = sh(A, QPBX + "cluster apply 2>&1")
 check("run again, it finishes", p.returncode == 0 and healthy(3), p.stdout.strip()[-300:])
+owner = sh(A, "stat -c %U /usr/local/sbin /usr/local/sbin/qpbx-tls-reload").stdout.split()
+check("and a link in the certificates' folder gives that account nothing", owner == ["root", "root"], owner)
+sh(A, "sudo rm /etc/qpbx/tls/y")
 
 # Certificates.
 root_file = "/usr/local/sbin/qpbx-tls-reload"
@@ -137,5 +142,13 @@ check("which goes on when run again", p.returncode == 0 and "is out of the cell"
 time.sleep(5)
 check("and leaves the removed server no way in", B not in sh(A, SETS).stdout and "qpbx-cluster" not in sh(B, "sudo cat /root/.ssh/authorized_keys").stdout
       and healthy(2, 6))
+# docs/INSTALL.md, "After a server you cannot erase", step 3.
+sh(A, "sudo python3 -c 'import json; p = \"/etc/qpbx/secrets.json\"; d = json.load(open(p)); d.pop(\"secret_key_base\"); d.pop(\"health_token\"); "
+      "json.dump(d, open(p, \"w\"))'")
+p = sh(A, QPBX + "cluster apply")
+now = json.loads(sh(A, "sudo cat /etc/qpbx/secrets.json").stdout)
+used = sh(A, "sudo grep ^SECRET_KEY_BASE= /etc/qpbx/qpbx.env").stdout.strip().split("=", 1)[-1]
+check("the signing key is replaced, the master key kept", p.returncode == 0 and now["cloak_key"] == held[A]["cloak_key"]
+      and used == now["secret_key_base"] != held[A]["secret_key_base"] and healthy(2, 6))
 print(f"{sum(results)}/{len(results)} checks passed")
 sys.exit(0 if all(results) else 1)

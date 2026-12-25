@@ -2,6 +2,18 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-25: The directory says which cell, and nothing more
+
+What: `docs/DIRECTORY.md` (#9). A small server in front of the cells finds a request's cell and passes it on;
+cells sign people in, check keys and serve pages as today, and keep copies of plans, resellers and
+settings. Names and numbers are reserved in the directory. The portal asks for the email first. A
+reseller's calls at once are one limit over all cells, given out in shares.
+Why: a cell goes on whole without it, and a fault or break-in there reaches no company's data.
+Cost: with the directory down, cells add no users, phones, numbers or keys, and a share held by a cell that
+is cut off cannot be used elsewhere.
+Rejected: signing in at the directory (it would hold every password); a limit per cell (a reseller in two
+cells would get it twice); asking the directory about each call (calls would depend on it).
+
 ## 2026-12-25: In a cell the firewall says which accounts reach etcd, Patroni and Sentinel
 
 What: on every cell server only root and the services' own accounts may connect to ports 2379, 2380, 8008,

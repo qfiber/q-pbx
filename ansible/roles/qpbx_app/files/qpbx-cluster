@@ -226,12 +226,21 @@ def single_storage(settings="/etc/qpbx/qpbx.env"):
     if os.path.exists(settings):
         with open(settings) as f:
             env = dict(x.rstrip("\n").split("=", 1) for x in f if "=" in x)
+    given = answers()
     keep_storage(env)
     a = answers()
     # Before a restore the answers may name a certificate this machine does not have yet.
     if store_ca_missing(a):
         return
+    if a == given:
+        check_new_store(a)
     put(STATE + "/vars.json", json.dumps({**variables(), **storage_vars(a)}))
+
+
+def place(a):
+    """Where the store in the answers is: host, port and bucket."""
+    v = storage_vars({**a, "QPBX_STORAGE_S3_CA_FILE": ""})
+    return [v["qpbx_storage_s3_" + k] for k in ("endpoint", "port", "bucket")]
 
 
 def store_ca_missing(a):
@@ -328,6 +337,13 @@ def storage(a, given):
     write_answers(a)
 
 
+def check_new_store(a):
+    """The store in the answers tried when the last installation used other settings."""
+    v = variables()
+    if any(v.get(k) != x for k, x in storage_vars(a).items()):
+        check_store(a)
+
+
 def check_store(a):
     """A test file written, read back and deleted, before anything is kept there."""
     s3 = {k: a.get("QPBX_STORAGE_S3_" + k, "") for k in ("ENDPOINT", "BUCKET", "REGION", "ACCESS_KEY", "SECRET_KEY", "PATH_STYLE", "CA_FILE")}
@@ -382,7 +398,7 @@ def invite(args):
         if sum("app" in s["roles"] for s in servers) > 1:
             if not a.get("QPBX_STORAGE_S3_ENDPOINT"):
                 storage(a, given)
-            elif any(given.get(k, a[k]) != a[k] for k in ("QPBX_STORAGE_S3_ENDPOINT", "QPBX_STORAGE_S3_BUCKET")):
+            elif place({**a, **given}) != place(a):
                 die(f"the files are kept in {a['QPBX_STORAGE_S3_BUCKET']} at {a['QPBX_STORAGE_S3_ENDPOINT']} already ({STATE}/answers.env)")
             else:
                 check_store(a)
@@ -544,7 +560,6 @@ def apply_now():
             c["invites"] = [i for i in c["invites"] if i["id"] not in done]
             save(c)
             authorized(c["invites"])
-            write_inventory(c)
         certs()
         message = f"The cell is installed: {', '.join(names)}. On the first server, qpbx cluster status shows it."
         if answers().get("QPBX_STORAGE_S3_ENDPOINT"):
@@ -555,6 +570,11 @@ def apply_now():
         result = {"ok": True, "message": message}
     finally:
         put(RESULT, json.dumps(result))
+        # The playbook wrote these as they were when it started: one invited or joined since is let in again.
+        with locked():
+            c = load()
+            wireguard(c)
+            firewall(c, write_inventory(c))
 
 
 def ssh(s, command, **kw):
@@ -598,15 +618,13 @@ def certs():
 
 
 def daily():
-    """What a missed moment left: certificates a server that was off did not get, expired invitations."""
+    """What a missed moment left (and a restart): certificates not copied, invitations expired or shut out."""
     with locked():
         c = load()
-        good = [i for i in c["invites"] if i["expires"] > time.time()]
-        if good != c["invites"]:
-            c["invites"] = good
-            save(c)
-            authorized(good)
-            firewall(c, write_inventory(c))
+        c["invites"] = [i for i in c["invites"] if i["expires"] > time.time()]
+        save(c)
+        authorized(c["invites"])
+        firewall(c, write_inventory(c))
     return certs()
 
 
@@ -731,7 +749,7 @@ def forget(c, s):
 # What a removed server's disk still opens, with nothing changed since.
 CREDENTIALS = """Its disk holds passwords and keys that still work. If you cannot erase it yourself, or somebody else may have
 read it, replace them (docs/INSTALL.md, "After a server you cannot erase"): the keys of the S3 store and of the
-backups, the certificates' keys, the carriers' and phones' passwords."""
+backups, the certificates' keys, the key that signs links, and the passwords in the database."""
 
 
 def remove(args):
@@ -874,12 +892,12 @@ def main():
     elif args.cmd == "session":
         session(args.id)
     elif args.cmd == "apply":
-        if answers().get("QPBX_STORAGE_S3_ENDPOINT"):
-            check_store(answers())
+        check_new_store(answers())
         sys.exit(apply())
     elif args.cmd == "apply-now":
         apply_now()
     elif args.cmd == "inventory":
+        check_new_store(answers())
         write_inventory()
     elif args.cmd == "certs":
         sys.exit(certs())

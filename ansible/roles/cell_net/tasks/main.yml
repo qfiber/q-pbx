@@ -52,7 +52,7 @@
   when: cell_net_conf.changed  # noqa: no-handler
 
 # On the first server: a server that was off when a certificate was renewed gets it a day later,
-# before the old one runs out; expired invitations go.
+# before the old one runs out; expired invitations go, and those still good are let in after a restart.
 - name: Daily check of the cell
   ansible.builtin.copy:
     dest: /etc/systemd/system/qpbx-cluster-daily.{{ item.unit }}
@@ -72,6 +72,7 @@
         Description=Daily check of the Q-PBX cell
         [Timer]
         OnCalendar=*-*-* 04:20
+        OnBootSec=1min
         RandomizedDelaySec=15min
         Persistent=true
         [Install]

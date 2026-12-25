@@ -14,9 +14,11 @@ table inet qpbx {
   set {{ kind }}_{{ scope }}_v4 { type ipv4_addr; flags interval{{ ', timeout' if kind == 'block' else '' }};{% if kind == 'allow' and scope == 'ssh' and v4 %} elements = { {{ v4 | join(', ') }} };{% endif %} }
   set {{ kind }}_{{ scope }}_v6 { type ipv6_addr; flags interval{{ ', timeout' if kind == 'block' else '' }};{% if kind == 'allow' and scope == 'ssh' and v6 %} elements = { {{ v6 | join(', ') }} };{% endif %} }
 {% endfor %}{% endfor %}
-{% set wg = (groups['qpbx'] | map('extract', hostvars) | selectattr('qpbx_wg_address', 'defined') | map(attribute='qpbx_wg_address') | list + qpbx_join_ips) | unique %}
+{# Invited servers talk to the first one only. #}
+{% set join = qpbx_join_ips if inventory_hostname == qpbx_cell_first else [] %}
+{% set wg = (groups['qpbx'] | map('extract', hostvars) | selectattr('qpbx_wg_address', 'defined') | map(attribute='qpbx_wg_address') | list + join) | unique %}
   # Servers invited into the cell, and all of its servers (`qpbx cluster` changes both at once).
-  set cell_join_v4 { type ipv4_addr;{% if qpbx_join_ips %} elements = { {{ qpbx_join_ips | join(', ') }} };{% endif %} }
+  set cell_join_v4 { type ipv4_addr;{% if join %} elements = { {{ join | join(', ') }} };{% endif %} }
   set cell_peers_v4 { type ipv4_addr;{% if wg %} elements = { {{ wg | join(', ') }} };{% endif %} }
 {% if 'app' in qpbx_roles and qpbx_fax_mail %}
   # New mail connections by address, counted here.
@@ -119,8 +121,7 @@ table inet qpbx {
 {% set nftables_votes = [
   ('tcp dport { 2379, 2380, 8008 }', ['root', 'etcd', 'postgres']),
   ('tcp dport { 6379, 26379 }', ['root', 'valkey']),
-] if qpbx_data_cluster else [] %}
-{% set nftables_needed = nftables_needed + (['etcd', 'valkey'] if qpbx_data_cluster and inventory_hostname in qpbx_vote_hosts else []) %}
+] if qpbx_data_cluster and (inventory_hostname not in qpbx_vote_hosts or ['etcd', 'valkey'] | difference(nftables_accounts) | length == 0) else [] %}
 {% if (nftables_rules or nftables_votes) and nftables_needed | difference(nftables_accounts) | length == 0 %}
 
   # Services on this machine that take anyone who can connect (the app's port, Kamailio's

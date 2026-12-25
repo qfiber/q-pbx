@@ -7,8 +7,9 @@ set -u
 # (systemd's path unit misses it), so it is looked for at the end.
 changed() { stat -c %.Y {{ qpbx_tls_dir }}/tenants {{ qpbx_tls_dir }}/tenants/.updated 2>/dev/null; }
 before=$(changed)
-# Regular files only: chgrp and chmod would follow a link to wherever it points.
-find {{ qpbx_tls_dir }} -type f -name '*.pem' -exec chgrp qpbx-tls {} + -exec chmod 0640 {} +
+# As the folder's owner: a link swapped in while this runs must not lead root to another file.
+cd /
+runuser -u qpbx-acme -G qpbx-tls -- find {{ qpbx_tls_dir }} -type f -name '*.pem' -exec chgrp qpbx-tls {} + -exec chmod 0640 {} +
 # Kamailio serves tenant certificates by SNI: rewrite its TLS profiles first.
 [ -x /usr/local/sbin/qpbx-kamailio-tls ] && /usr/local/sbin/qpbx-kamailio-tls
 # Each tenant domain with its own certificate gets an HTTPS server of its own (the portal's

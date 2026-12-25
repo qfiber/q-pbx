@@ -15,21 +15,22 @@
     home: "{{ certificates_acme_config }}"
     create_home: false
 
+# Root touches only the folder itself. What is in it (and in acme.sh's own) is written as
+# qpbx-acme: a link that account leaves there would lead root's hand to any file.
 - name: TLS folder (written by qpbx-acme, read by the qpbx-tls group)
   ansible.builtin.file:
-    path: "{{ item }}"
+    path: "{{ qpbx_tls_dir }}"
     state: directory
     owner: qpbx-acme
     group: qpbx-tls
     mode: "2750"
-  loop: ["{{ qpbx_tls_dir }}", "{{ qpbx_tls_dir }}/tenants"]
 
-- name: Existing certificate files owned by qpbx-acme (installs before 1b-8 used root)
-  ansible.builtin.file:
-    path: "{{ qpbx_tls_dir }}"
-    owner: qpbx-acme
-    group: qpbx-tls
-    recurse: true
+- name: Folder for the companies' certificates
+  become: true
+  become_user: qpbx-acme
+  ansible.builtin.shell: umask 027; mkdir {{ qpbx_tls_dir }}/tenants
+  args:
+    creates: "{{ qpbx_tls_dir }}/tenants"
 
 - name: Reload script (fix permissions, reload nginx and Kamailio)
   ansible.builtin.template:

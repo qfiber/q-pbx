@@ -134,7 +134,7 @@ A single server has every role but `witness`.
 - Files (recordings, voicemail, faxes, prompts) in any **S3-compatible store (decided)**, asked
   for by the installer; a single server keeps the local folder as today.
 
-**The directory and the front door**
+**The directory and the front door** (the design: [DIRECTORY.md](DIRECTORY.md))
 - The directory holds only what spans cells: tenants and their cell, platform admins, plans,
   and the cells themselves. It is small and changes rarely. When someone signs in at the portal
   or calls the API, it says which cell the tenant lives in, and the request goes there.

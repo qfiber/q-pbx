@@ -133,6 +133,11 @@ class Cluster(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "written"):
             cluster.check_store({**a, "QPBX_STORAGE_S3_ACCESS_KEY": "other"})
 
+    def test_the_same_store_written_two_ways(self):
+        a = {"QPBX_STORAGE_S3_" + k: k for k in ("ENDPOINT", "BUCKET", "ACCESS_KEY", "SECRET_KEY")}
+        self.assertEqual(cluster.place(a), cluster.place({**a, "QPBX_STORAGE_S3_ENDPOINT": "ENDPOINT:443"}))
+        self.assertNotEqual(cluster.place(a), cluster.place({**a, "QPBX_STORAGE_S3_BUCKET": "other"}))
+
     def test_a_vote_is_never_forgotten_unasked(self):
         self.b["applied"] = self.w["applied"] = True
         asked = []

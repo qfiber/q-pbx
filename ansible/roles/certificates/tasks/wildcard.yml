@@ -34,12 +34,11 @@
     creates: "{{ qpbx_tls_dir }}/.acme-installed-wildcard-v2"
 
 - name: Mark the ACME certificate as installed (replaces the bootstrap one)
-  ansible.builtin.file:
-    path: "{{ qpbx_tls_dir }}/.acme-installed-wildcard-v2"
-    state: touch
-    modification_time: preserve
-    access_time: preserve
-    mode: "0644"
+  become: true
+  become_user: qpbx-acme
+  ansible.builtin.command:
+    argv: [touch, "{{ qpbx_tls_dir }}/.acme-installed-wildcard-v2"]
+    creates: "{{ qpbx_tls_dir }}/.acme-installed-wildcard-v2"
 
 - name: Certificates of companies' and resellers' own domains
   ansible.builtin.include_tasks: tenants.yml

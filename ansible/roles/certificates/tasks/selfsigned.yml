@@ -1,6 +1,8 @@
 # Labs, and the bootstrap until the first real certificate is installed (per_host mode) or copied
 # here (a cell's servers that do not get the certificates themselves).
 - name: Self-signed certificate
+  become: true
+  become_user: qpbx-acme
   ansible.builtin.command:
     cmd: >-
       openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 825
@@ -9,10 +11,11 @@
       -keyout {{ qpbx_tls_dir }}/privkey.pem -out {{ qpbx_tls_dir }}/fullchain.pem
     creates: "{{ qpbx_tls_dir }}/fullchain.pem"
 
+# Their group is the folder's.
 - name: Key and certificate permissions
+  become: true
+  become_user: qpbx-acme
   ansible.builtin.file:
     path: "{{ qpbx_tls_dir }}/{{ item }}"
-    owner: qpbx-acme
-    group: qpbx-tls
     mode: "0640"
   loop: [privkey.pem, fullchain.pem]

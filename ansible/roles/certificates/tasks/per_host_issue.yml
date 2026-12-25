@@ -18,9 +18,8 @@
     creates: "{{ qpbx_tls_dir }}/.acme-installed-{{ certificates_main_name }}"
 
 - name: Mark the ACME certificate as installed (replaces the bootstrap one)
-  ansible.builtin.file:
-    path: "{{ qpbx_tls_dir }}/.acme-installed-{{ certificates_main_name }}"
-    state: touch
-    modification_time: preserve
-    access_time: preserve
-    mode: "0644"
+  become: true
+  become_user: qpbx-acme
+  ansible.builtin.command:
+    argv: [touch, "{{ qpbx_tls_dir }}/.acme-installed-{{ certificates_main_name }}"]
+    creates: "{{ qpbx_tls_dir }}/.acme-installed-{{ certificates_main_name }}"
