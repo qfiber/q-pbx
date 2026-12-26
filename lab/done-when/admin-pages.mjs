@@ -80,8 +80,8 @@ try {
   check("from here (management network): an address allowed for admin pages", added.status === 201, `${added.status}`);
 
   check("from elsewhere: the platform login answers 404", fromServer(`portal.${domain}/platform/login`) === "404");
-  const cookie = (await admin.cookies()).find((c) => c.name === "_qpbx_key");
-  check("from elsewhere: the platform admin's cookie gets 404", fromServer(`portal.${domain}/platform`, `-H 'cookie: _qpbx_key=${cookie.value}'`) === "404");
+  const cookie = (await admin.cookies()).find((c) => c.name === "__Host-_qpbx_key");
+  check("from elsewhere: the platform admin's cookie gets 404", fromServer(`portal.${domain}/platform`, `-H 'cookie: __Host-_qpbx_key=${cookie.value}'`) === "404");
   check("from elsewhere: the platform key gets 404", fromServer(`portal.${domain}/v1/me`, `-H 'authorization: Bearer ${S.key}'`) === "404");
   check("from elsewhere: the company login still answers", fromServer(`${slug}.${domain}/login`) === "200");
   check("from here: the platform page still connects", await connected(admin, `${portal}/platform/firewall`));

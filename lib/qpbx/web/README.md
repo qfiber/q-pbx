@@ -365,7 +365,10 @@ nginx which cell a request is for (`X-Original-URI` and the client's own headers
 `AuthHTML.find_cell/1` (the email only, with the human check and the blocks of `LoginProtection`); the answer is
 `to_cell/1`, a link to `Directory.login_cell/2`'s address with the email in the fragment, followed by script
 (`data-continue` in `app.js`; a redirect would be held against `form-action`). It is alike for an email nobody has,
-and counts as no failed sign-in. No cell joined: a message. On any installation the sign-in form takes an `#email=`
+and counts as no failed sign-in, nor does a human check that did not pass. A platform admin's email is as unknown as
+any; the page links to `/platform/login` where the admin list allows the visitor. No cell joined: a message. A cell of a
+directory links from `/login` and `/reseller/login` back to the directory's ("Use another email"), not on a company's or
+reseller's own address. On any installation the sign-in form takes an `#email=`
 from the address into its field (at most 255 characters) and out of the address bar. A language chosen on the directory
 is not carried over. `/platform/login` does not change.
 
@@ -488,7 +491,9 @@ refused passkey counts as a wrong code. On an own domain (`Core.custom_domain?/1
 offered: `/2fa` names the default address. `QPBX.Web.AddressRule` (browser pipeline): `/platform`
 answers 404 on a company's or reseller's address, `/reseller` on a company's or another
 reseller's. The cookie is signed and
-encrypted (`encryption_salt` in the endpoint). `log_in/3` writes the audit entry
+encrypted (`encryption_salt` in the endpoint); in production its name is `__Host-_qpbx_key`, which no other host can
+set (`_qpbx_key` where `:secure_cookies` is off). Signing out, and a second step that ended, lead to the account's own
+kind of sign-in page. `log_in/3` writes the audit entry
 `account.login` (IP, browser, `method`: `totp`, `passkey` or `recovery`) and `login_failed/3`
 `account.login_failed` for a wrong password or code (`kind`; no account when the email matched
 none; what was typed is never written). A failed login looks up only the kind of account its

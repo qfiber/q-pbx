@@ -26,7 +26,7 @@ directory's web certificate by the system's authorities and those of `QPBX_OUTBO
   `reseller_admin_email`, `api_key` and `scim_token` (SHA-256 in lower-case hex, never the key itself).
   An email is one cell's in both of its kinds; within that cell both may be in use.
 - `login_cell(kind, email)` (`user_email` or `reseller_admin_email`): the cell where that person signs in. For an
-  email no joined cell has (unknown, or in a removed cell) one of the joined cells all the same, always the same one: the highest
+  email no joined cell has (unknown, or in a removed cell) one of the joined cells all the same, the same one while the cells stay the same: the highest
   keyed hash (`:token_secret`) of cell, kind and email, so a new cell moves only the emails it wins. nil: no cell
   has joined. A page must not tell the two apart.
 - `key_cell(kind, key, organization)`: the cell of an API key or SCIM token (`api_key`, `scim_token`; the key
@@ -108,7 +108,7 @@ or no such header.
   cell's own address. Nor any page of a cell's portal: they would share the web origin of the platform's pages here.
 - **Signing in** (`QPBX.Web.SessionController`): `/login` and `/reseller/login` ask for the email only, and the page
   after leads to the same path on `login_cell/2`'s address, the email in the fragment, where the cell's page takes it
-  from. `/platform/login` signs in here. The links a cell makes (setup, voicemail audio, alerts, single sign-on) are
+  from. That page, on the cell's shared address, links back here ("Use another email") for one mistyped. `/platform/login` signs in here. The links a cell makes (setup, voicemail audio, alerts, single sign-on) are
   on the company's own address or the cell's.
 
 **Tables:** `directory_refusals` (on a cell, below), `directory_entries` (the index: a kind and value once, its cell, the organization's id there),
@@ -122,10 +122,11 @@ vault; they stay in the database of the installation that made them.
 - A company's user or reseller's admin whose account is on the directory itself (an installation that was one
   before) does not sign in at `/login` or `/reseller/login` any more: their email leads to a cell like any other. A
   session already open lasts until it ends. Moving them into a cell is step G-8.
-- An email's answer changes when it is added to a cell or taken out: whoever asks for the same one before and after may
-  notice.
-- A cell under the same parent domain as the directory could, broken into, set cookies there (never read any): give
-  the directory a domain of its own if that matters.
+- Accepted: when a cell joins, some of the emails nobody has move to it, and whoever asked for them before and after
+  knows that they have no account (one that a cell has never moves for that). An email added to a cell or taken out may
+  change its answer too.
+- A cell under the same parent domain as the directory could, broken into, set cookies there (never read any), but not
+  the session's: browsers refuse a `__Host-` name from another host.
 - Upgrade the directory before its cells: a cell asks for what its own release knows, and an older directory
   may not answer it; until then the cell adds no names.
 - nginx in front of the directory (role `nginx`) checks client certificates against the directory's

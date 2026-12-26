@@ -167,7 +167,7 @@ defmodule QPBX.Web.TotpController do
       nil ->
         conn
         |> put_flash(:error, gettext("Please log in again."))
-        |> redirect(to: ~p"/login")
+        |> redirect(to: Auth.pending_login_path(conn))
         |> halt()
 
       account ->
@@ -188,6 +188,6 @@ defmodule QPBX.Web.TotpController do
     conn
     |> delete_session(:pending)
     |> put_flash(:error, gettext("Too many wrong codes. Try again in 15 minutes."))
-    |> redirect(to: ~p"/login")
+    |> redirect(to: Auth.pending_login_path(conn))
   end
 end

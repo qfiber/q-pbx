@@ -60,7 +60,7 @@ defmodule QPBX.Directory do
 
   @doc """
   The cell where the person with this email signs in (`kind`: `user_email` or `reseller_admin_email`):
-  its own, or for an email nobody has one that is always the same; nil when no cell has joined.
+  its own, or for an email nobody has the same one while the cells stay the same; nil when no cell has joined.
   """
   defdelegate login_cell(kind, email), to: Index
 

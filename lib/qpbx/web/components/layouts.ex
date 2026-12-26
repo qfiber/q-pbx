@@ -246,6 +246,7 @@ defmodule QPBX.Web.Layouts do
   attr :brand, :map, required: true
   attr :locale, :string, default: "en"
   attr :platform?, :boolean, default: false
+  attr :login, :string, default: "/login", doc: "the sign-in page the logo leads to"
   slot :inner_block, required: true
 
   def auth(assigns) do
@@ -258,7 +259,7 @@ defmodule QPBX.Web.Layouts do
         </div>
 
         <div class="relative flex items-center justify-between gap-4">
-          <a href={~p"/login"} id="home-logo" aria-label={@brand.name}>
+          <a href={@login} id="home-logo" aria-label={@brand.name}>
             <QPBX.Web.Logo.logo brand={@brand} class="h-9 sm:h-10 w-auto" />
           </a>
           <div class="hidden lg:block" />

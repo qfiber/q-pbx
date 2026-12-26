@@ -225,6 +225,7 @@ print(urllib.parse.urlencode({"_csrf_token": re.search(r'name="_csrf_token"[^>]*
                               "pow": base64.b64encode(json.dumps(c).encode()).decode(),
                               "login[email]": "nobody@ci.test"}), end="")
 EOF
+check "the session cookie is one no other host can set" "$(grep -cP "^#HttpOnly_$host\tFALSE\t/\tTRUE\t\d+\t__Host-_qpbx_key\t" jar)" 1
 check "the next one leads to a cell" \
   "$(ask /login -b jar -d @form) $(grep -cE "href=\"https://($host|cell-3.example.com)/login#email=nobody%40ci.test\"" answer)" "200 1"
 check "with the email in no log" "$(grep -c nobody /var/log/nginx/access.log) $(journalctl --no-pager -u qpbx | grep -c nobody@ci)" "0 0"

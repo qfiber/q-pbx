@@ -4,7 +4,13 @@ defmodule QPBX.Web.AuthHTML do
 
   def login(assigns) do
     ~H"""
-    <Layouts.auth flash={@flash} brand={@brand} locale={@locale} platform?={@platform?}>
+    <Layouts.auth
+      flash={@flash}
+      brand={@brand}
+      locale={@locale}
+      platform?={@platform?}
+      login={@action}
+    >
       <div class="space-y-1">
         <p class="text-sm font-semibold uppercase tracking-wider text-secondary">
           {if @platform?, do: gettext("Platform admin"), else: gettext("Welcome back")}
@@ -46,6 +52,9 @@ defmodule QPBX.Web.AuthHTML do
       <p class="text-xs text-muted">
         {gettext("Forgot your password? Ask your administrator for a new setup link.")}
       </p>
+      <.link :if={@other_email} href={@other_email} id="other-email" class="link text-sm">
+        {gettext("Use another email")}
+      </.link>
     </Layouts.auth>
     """
   end
@@ -53,7 +62,7 @@ defmodule QPBX.Web.AuthHTML do
   @doc "On the directory of several cells: the email, which finds the cell to sign in at."
   def find_cell(assigns) do
     ~H"""
-    <Layouts.auth flash={@flash} brand={@brand} locale={@locale}>
+    <Layouts.auth flash={@flash} brand={@brand} locale={@locale} login={@action}>
       <.header>
         {gettext("Log in")}
         <:subtitle>{gettext("Enter your email. The password comes on the next page.")}</:subtitle>
@@ -74,6 +83,14 @@ defmodule QPBX.Web.AuthHTML do
           {gettext("Continue")} <.icon name="hero-arrow-right" class="size-4 rtl:rotate-180" />
         </.button>
       </.form>
+      <.link
+        :if={@platform_login?}
+        href={~p"/platform/login"}
+        id="platform-login"
+        class="link text-xs text-muted"
+      >
+        {gettext("Platform admin")}
+      </.link>
     </Layouts.auth>
     """
   end
@@ -81,7 +98,7 @@ defmodule QPBX.Web.AuthHTML do
   @doc "On to the cell's own sign-in page, by itself (`data-continue` in app.js) or with a click."
   def to_cell(assigns) do
     ~H"""
-    <Layouts.auth flash={@flash} brand={@brand} locale={@locale}>
+    <Layouts.auth flash={@flash} brand={@brand} locale={@locale} login={@action}>
       <.header>
         {gettext("Log in")}
         <:subtitle>

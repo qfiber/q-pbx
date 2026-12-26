@@ -128,6 +128,11 @@ if (emailField && givenEmail !== null) {
   history.replaceState(null, "", location.pathname + location.search)
 }
 
+// Back to a form the browser kept as it was left, its challenge used up: a new one.
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted && document.querySelector("input[data-pow-challenge]")) location.reload()
+})
+
 // Captcha.eu: its SDK adds the captcha_at_solution field and holds the submit until solved.
 window.addEventListener("load", () => {
   document.querySelectorAll("[data-captcha-eu-key]").forEach((el) => {

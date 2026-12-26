@@ -169,6 +169,107 @@ defmodule QPBX.Web.CellLoginTest do
     refute html =~ "to-cell"
   end
 
+  test "a human check that did not pass is not counted" do
+    old = Application.get_env(:qpbx, QPBX.Web.Captcha)
+    Application.put_env(:qpbx, QPBX.Web.Captcha, provider: :pow)
+    on_exit(fn -> Application.put_env(:qpbx, QPBX.Web.Captcha, old) end)
+
+    for path <- ["/login", "/reseller/login"], _ <- 1..7 do
+      html = "a@b.test" |> ask(path) |> html_response(200)
+      assert html =~ "automatic check did not pass"
+      # Firefox would fill a used answer in again.
+      assert html =~ ~r/<input[^>]+name="pow"[^>]+autocomplete="off"/
+    end
+
+    assert Repo.all(Failure) == []
+    # The platform's own sign-in counts, as before.
+    post(build_conn(), ~p"/platform/login", login: %{email: "a@b.test", password: "x"})
+    assert [_] = Repo.all(Failure)
+  end
+
+  test "a platform admin finds their own page, and their email is as unknown as any", %{a: a} do
+    admin = platform_admin_fixture()
+    {conn, _} = signed_in(build_conn(), admin)
+    out = delete(conn, ~p"/logout")
+    assert redirected_to(out) == ~p"/platform/login"
+    html = out |> recycle() |> get(~p"/platform/login") |> html_response(200)
+    assert html |> LazyHTML.from_document() |> hrefs("#home-logo") == ["/platform/login"]
+
+    for path <- ["/login", "/reseller/login"] do
+      html = build_conn() |> get(path) |> html_response(200) |> LazyHTML.from_document()
+      assert hrefs(html, "#platform-login") == ["/platform/login"]
+      assert hrefs(html, "#home-logo") == [path]
+    end
+
+    has(a, "user_email", "known@example.com")
+    page = fn email -> email |> ask() |> html_response(200) |> normal(email) end
+    host = cell_of(ask(admin.email))
+    other = Enum.find(1..100, &(cell_of(ask("nobody#{&1}@example.com")) == host))
+    assert page.(admin.email) == page.("nobody#{other}@example.com")
+  end
+
+  test "the platform's page is not named to an address it is closed to" do
+    entry = %{level: "platform", kind: "allow", scope: "admin", cidr: "127.0.0.1", reason: "t"}
+    {:ok, _} = QPBX.Firewall.create_entry(entry, @actor)
+    assert build_conn() |> get(~p"/login") |> html_response(200) =~ "platform-login"
+    conn = %{build_conn() | remote_ip: {198, 51, 100, 9}}
+    refute conn |> get(~p"/login") |> html_response(200) =~ "platform-login"
+  end
+
+  describe "on a cell of a directory" do
+    setup do
+      Application.put_env(:qpbx, Directory, [])
+
+      Repo.insert!(%Directory.Membership{
+        id: true,
+        address: "https://directory.example.test",
+        private_key: "k",
+        certificate: "c",
+        authority: "a"
+      })
+
+      :persistent_term.put({Directory.Reservations, :member}, true)
+      :ok
+    end
+
+    defp other_email(conn, path) do
+      html = conn |> get(path) |> html_response(200)
+      assert html =~ "login[password]"
+      html |> LazyHTML.from_document() |> hrefs("#other-email")
+    end
+
+    test "its shared pages lead back to the directory's, for an email mistyped there" do
+      for path <- ["/login", "/reseller/login"],
+          do:
+            assert(other_email(build_conn(), path) == ["https://directory.example.test" <> path])
+
+      # Also after a wrong password.
+      login = %{email: "ann@example.com", password: "wrong"}
+      html = build_conn() |> post(~p"/login", login: login) |> html_response(200)
+      assert html =~ "other-email"
+      assert other_email(build_conn(), "/platform/login") == []
+    end
+
+    test "not a company's or reseller's own address, nor an installation in no directory" do
+      # The organizations are made before the cell joins: the directory's address answers nobody.
+      :persistent_term.put({Directory.Reservations, :member}, false)
+      tenant = tenant_fixture()
+      {reseller, _} = reseller_admin_fixture()
+      :persistent_term.put({Directory.Reservations, :member}, true)
+      own = QPBX.Core.Brand.default_address(reseller)
+
+      for {host, path} <- [
+            {tenant.sip_domain, "/login"},
+            {own, "/login"},
+            {own, "/reseller/login"}
+          ],
+          do: assert(other_email(%{build_conn() | host: host}, path) == [])
+
+      :persistent_term.put({Directory.Reservations, :member}, false)
+      assert other_email(build_conn(), "/login") == []
+    end
+  end
+
   test "pages that need an account lead to the email page", %{conn: conn} do
     for {path, to} <- [
           {"/", "/login"},

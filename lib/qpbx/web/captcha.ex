@@ -117,7 +117,14 @@ defmodule QPBX.Web.Captcha do
 
     ~H"""
     <%= if @pow do %>
-      <input type="hidden" name="pow" value="" data-pow-challenge={Jason.encode!(@challenge)} />
+      <%!-- autocomplete off: Firefox would put the used answer back when someone returns to the page. --%>
+      <input
+        type="hidden"
+        name="pow"
+        value=""
+        autocomplete="off"
+        data-pow-challenge={Jason.encode!(@challenge)}
+      />
       <p data-pow-status hidden class="text-sm text-muted mb-2 flex items-center gap-2" role="status">
         <span class="loading loading-spinner loading-sm"></span>
         {gettext("Checking security, please wait…")}

@@ -69,8 +69,9 @@ down, a cell refuses only what needs a reservation (a new company, number, phone
 - A cell can read and reserve for its own companies only: one broken into does not list the others'
   customers. It is told only so often an hour that a name is taken, and holds only so many names (platform
   limits). The directory never holds a cell's master key or signing key.
-- An email address nobody has gets the same next page as any other: one of the cells, always the same for that
-  address, chosen with a secret of the directory. The email goes to the cell in the address's fragment, which no
+- An email address nobody has gets the same next page as any other: one of the cells, the same each time for that
+  address while the cells stay the same, chosen with a secret of the directory. Accepted: when a cell joins, some
+  unknown emails move to it, and whoever asked before and after knows that those have no account. The email goes to the cell in the address's fragment, which no
   server, log or referrer sees.
 - Every page of a cell is on the cell's own address. Through the directory, all the cells' pages and the platform's
   would be one web origin, and one cell broken into could act there as a platform admin.

@@ -29,6 +29,31 @@ defmodule QPBX.Web.SessionsWebTest do
     assert get(recycle(conn), ~p"/app") |> redirected_to() == ~p"/login"
   end
 
+  test "each kind of account goes back to its own sign-in page" do
+    {_, reseller_admin} = reseller_admin_fixture()
+
+    for {account, page} <- [
+          {platform_admin_fixture(), "/platform/login"},
+          {reseller_admin, "/reseller/login"},
+          {user_fixture(tenant_fixture(), "tenant_user"), "/login"}
+        ] do
+      {conn, _} = signed_in(build_conn(), account)
+      assert conn |> delete(~p"/logout") |> redirected_to() == page
+
+      # The second step, once it took too long.
+      late = {kind(account), account.id, System.os_time(:second) - 1000}
+      conn = Plug.Test.init_test_session(build_conn(), pending: late)
+      assert conn |> get(~p"/2fa") |> redirected_to() == page
+    end
+
+    assert build_conn() |> delete(~p"/logout") |> redirected_to() == ~p"/login"
+    assert build_conn() |> get(~p"/2fa") |> redirected_to() == ~p"/login"
+  end
+
+  defp kind(%Core.PlatformAdmin{}), do: "platform_admin"
+  defp kind(%Core.ResellerAdmin{}), do: "reseller_admin"
+  defp kind(%Core.User{}), do: "user"
+
   test "a revoked session loses access on its next request", %{conn: conn} do
     {conn, user} = log_in(conn)
     assert get(conn, ~p"/app").status == 200

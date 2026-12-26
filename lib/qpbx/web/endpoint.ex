@@ -3,15 +3,18 @@ defmodule QPBX.Web.Endpoint do
 
   # The session is stored in the cookie, signed and encrypted (keys derived from
   # secret_key_base with these salts): it can be neither read nor changed.
+  # Where cookies are secure (production) its name takes the __Host- prefix: browsers then refuse one that
+  # another host of the same parent domain sets (a cell broken into, beside its directory).
+  @secure Application.compile_env(:qpbx, :secure_cookies, false)
   @session_options [
     store: :cookie,
-    key: "_qpbx_key",
+    key: if(@secure, do: "__Host-_qpbx_key", else: "_qpbx_key"),
     signing_salt: "8bgIwNNl",
     encryption_salt: "Qm3vT9kXzR2pLw7a",
     same_site: "Lax",
     # The cookie carries only the session token; the server decides when it ends.
     http_only: true,
-    secure: Application.compile_env(:qpbx, :secure_cookies, false),
+    secure: @secure,
     max_age: 12 * 3600
   ]
 

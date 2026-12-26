@@ -74,7 +74,8 @@ defmodule QPBX.Web.Auth do
   def log_out(conn) do
     if token = get_session(conn, :session_token), do: Core.end_session(token)
     locale = get_session(conn, :locale)
-    conn |> renew_session() |> put_session(:locale, locale) |> redirect(to: ~p"/login")
+    path = login_path(conn.assigns.current_account)
+    conn |> renew_session() |> put_session(:locale, locale) |> redirect(to: path)
   end
 
   @doc "Topic every LiveView of one session listens on; a broadcast there disconnects them."
@@ -116,6 +117,14 @@ defmodule QPBX.Web.Auth do
       load(kind, id)
     else
       _ -> nil
+    end
+  end
+
+  @doc "The sign-in page of the account whose TOTP step this was, also when it took too long."
+  def pending_login_path(conn) do
+    case get_session(conn, :pending) do
+      {kind, _id, _at} -> login_path(kind)
+      nil -> login_path(nil)
     end
   end
 
@@ -394,9 +403,9 @@ defmodule QPBX.Web.Auth do
     |> Phoenix.LiveView.redirect(to: login_path(socket.assigns.current_account))
   end
 
-  defp login_path(:platform_admin), do: ~p"/platform/login"
+  defp login_path(kind) when kind in [:platform_admin, "platform_admin"], do: ~p"/platform/login"
   defp login_path(%PlatformAdmin{}), do: ~p"/platform/login"
-  defp login_path(:reseller_admin), do: ~p"/reseller/login"
+  defp login_path(kind) when kind in [:reseller_admin, "reseller_admin"], do: ~p"/reseller/login"
   defp login_path(%ResellerAdmin{}), do: ~p"/reseller/login"
   defp login_path(_), do: ~p"/login"
 

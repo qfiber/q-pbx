@@ -32,8 +32,8 @@ one cell, never every customer, and each cell stays small enough to reason about
 - **A single server is a cell of one**, and grows into a real cell without reinstalling (decided):
   `qpbx cluster init` turns it into the cell's first server, and others join it.
 - **One portal and API for every tenant (decided):** a small global **directory** knows each
-  tenant's cell. The portal and API in front send each request to the tenant's cell; phones get
-  their cell's SIP names through provisioning and DNS.
+  tenant's cell. It passes API requests on to that cell, and sends a person who signs in to the cell's own
+  address; phones get their cell's SIP names through provisioning and DNS.
 - **Tenants can move between cells with a short outage (decided):** the tenant's rows and files
   are copied to the new cell, its DNS and phones repointed; its calls pause for a minute or two.
 
@@ -137,13 +137,15 @@ A single server has every role but `witness` and `directory`.
 
 **The directory and the front door** (the design: [DIRECTORY.md](DIRECTORY.md))
 - The directory holds only what spans cells: tenants and their cell, platform admins, plans,
-  and the cells themselves. It is small and changes rarely. When someone signs in at the portal
-  or calls the API, it says which cell the tenant lives in, and the request goes there.
-- If it is down, phones and calls keep working (cells never depend on it); signing in, the API
-  and new tenants wait for it.
+  and the cells themselves. It is small and changes rarely. An API request it passes on to
+  the tenant's cell; someone who signs in at the shared portal gives their email there and goes on to their
+  cell's own address.
+- If it is down, phones, calls and the portal on a cell's or company's own address keep working (cells never
+  depend on it), signing in there included; the shared sign-in page, the API through the directory and new tenants
+  wait for it.
 - **It runs on its own server (decided)**, not inside a cell, so a problem in one cell never takes
   the portal away from the others' customers; with a standby copy in a second site like a cell,
-  so one failed machine does not stop every customer's sign-in.
+  so one failed machine does not close the shared sign-in page and API to every customer.
 
 ## Installer
 

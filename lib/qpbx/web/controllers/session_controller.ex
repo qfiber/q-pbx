@@ -89,9 +89,10 @@ defmodule QPBX.Web.SessionController do
       LoginProtection.human?(conn, conn.params) ->
         conn |> to_cell(conn.params["login"]) |> halt()
 
+      # Not counted: nobody signs in here, which would start an office's count over.
       true ->
         conn
-        |> fail(nil, gettext("The automatic check did not pass. Please try again."))
+        |> render_login(gettext("The automatic check did not pass. Please try again."))
         |> halt()
     end
   end
@@ -114,7 +115,13 @@ defmodule QPBX.Web.SessionController do
         # browser would hold a redirect against the form's CSP (form-action).
         fragment = "#email=" <> URI.encode(email, &URI.char_unreserved?/1)
         url = address <> login_path(conn) <> fragment
-        render(conn, :to_cell, url: url, host: host, page_title: gettext("Log in"))
+
+        render(conn, :to_cell,
+          url: url,
+          host: host,
+          action: login_path(conn),
+          page_title: gettext("Log in")
+        )
     end
   end
 
@@ -132,6 +139,13 @@ defmodule QPBX.Web.SessionController do
     end
   end
 
+  # A mistyped email led here from the directory: its page again. Not from a company's or reseller's own address.
+  defp other_email(conn) do
+    if audience(conn) != :platform and Directory.Reservations.member?() and
+         is_nil(Core.address_owner(conn.host)),
+       do: Directory.membership().address <> login_path(conn)
+  end
+
   defp render_login(conn, error) do
     render(
       conn,
@@ -140,6 +154,8 @@ defmodule QPBX.Web.SessionController do
         form: Phoenix.Component.to_form(%{"email" => ""}, as: :login),
         action: login_path(conn),
         platform?: audience(conn) == :platform,
+        platform_login?: QPBX.Firewall.admin_allowed?(conn.remote_ip),
+        other_email: other_email(conn),
         sso: if(audience(conn) == :tenant, do: SsoController.org(conn)),
         error: error,
         page_title: gettext("Log in")

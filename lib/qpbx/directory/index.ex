@@ -40,8 +40,8 @@ defmodule QPBX.Directory.Index do
 
   @doc """
   The cell where the person with this email signs in (`kind`: `user_email` or `reseller_admin_email`).
-  For an email that no joined cell has, one of them all the same, always the same one, so that the answer does not
-  tell. nil: no cell has joined.
+  For an email that no joined cell has, one of them all the same, the same while the cells stay the same, so that the answer
+  does not tell. nil: no cell has joined.
   """
   @spec login_cell(String.t(), String.t()) :: Cell.t() | nil
   def login_cell(kind, email) when kind in @emails do
