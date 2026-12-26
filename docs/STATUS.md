@@ -49,7 +49,8 @@ Kamailio gets its real config.
   is told of 1,000 taken names an hour and holds 200,000 at most (platform limits, a directory's only); an email
   is one cell's in both kinds of account; an import stops when the directory does not answer, and run again
   adds the rest. Tested with one installation as directory and cell over HTTPS,
-  and four cells racing for the same names. Not tried: two real cells, a long list, through nginx.
+  four cells racing for the same names, and through real nginx (`ci/roles/test.sh directory`). Not tried: two real
+  cells, a long list. Open: a cap on users and API keys per company.
 - The directory, step G-1, its server (#9, 2026-12-26): role `directory` (PostgreSQL, the app without
   telephony, nginx checking the cells' certificates), refused beside any other role or server; the
   authority made before nginx (`QPBX.Release.directory_authority()`). `ci/roles/test.sh directory`: cells
