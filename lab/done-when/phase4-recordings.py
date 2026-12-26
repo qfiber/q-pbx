@@ -7,7 +7,8 @@ the tenant's time zone. Through the API, by HTTPS through nginx: each filter (da
 dialled, extension, direction) and a filter refused; the retention read, a value past the
 plan's most refused, 30 days set. Then the daily prune runs as Oban runs it (a job of the
 worker the cron entry names): the recordings older than 30 days are gone, rows and files on
-disk, the rest kept. Removed at the end.
+disk, the rest kept. Then recordings kept at least 5 days (#98): none younger removed by hand or by a
+full storage, a new one still stored, the alert raised. Removed at the end.
 
 usage: phase4-recordings.py <vm-ip>
 """
@@ -104,7 +105,7 @@ try:
     check("a filter that does not fit is refused", found(direction="sideways") == 400)
 
     st, r = api("GET", "/v1/recording-retention")
-    check("retention: the plan's 60 days in force", st == 200 and r["data"] == {"days": None, "max": 60, "in_force": 60}, r)
+    check("retention: the plan's 60 days in force", st == 200 and r["data"] == {"days": None, "max": 60, "min_days": None, "in_force": 60}, r)
     st, _ = api("PUT", "/v1/recording-retention", {"days": 61})
     check("more than the plan's most is refused", st == 422, st)
     st, r = api("PUT", "/v1/recording-retention", {"days": 30})
@@ -128,6 +129,34 @@ end) |> then(&IO.puts("JSON" <> Jason.encode!(&1)))''')
     check("the prune job runs", done == "completed", done)
     check("past 30 days: gone from the list", found() == sorted(["+972501234567>201", "201>+97239990001", "201>202"]))
     check("their files are gone from storage, the rest kept", on_disk() == [True, True, True, False, False, False])
+
+    # #98: kept at least 5 days, then a full storage (a plan of 0 GB).
+    st, r = api("PUT", "/v1/recording-retention", {"min_days": 31})
+    check("at least: more than the days kept is refused", st == 422, r)
+    st, r = api("PUT", "/v1/recording-retention", {"min_days": 5})
+    check("at least 5 days set, the 30 stay", st == 200 and (r["data"]["min_days"], r["data"]["days"]) == (5, 30), r)
+    ids = {r["to"]: r["id"] for r in api("GET", "/v1/recordings")[1]["data"]}
+    st, r = api("DELETE", "/v1/recordings/" + ids["201"])
+    check("one from yesterday cannot be removed by hand", st == 409, r)
+    S["files"].append(app(f'''
+t = QPBX.Core.get_tenant!("{S["tid"]}")
+{{:ok, _}} = QPBX.Core.update_tenant(t, %{{limit_overrides: %{{"recording_storage_gb" => 0}}}}, {{:system, "lab"}})
+path = Path.join(QPBX.Storage.temp_dir(), "call-#{{Ecto.UUID.generate()}}.mp3")
+File.write!(path, :crypto.strong_rand_bytes(4096))
+{{:ok, r}} = QPBX.Telephony.Recordings.store(path, %{{tenant_id: t.id, call_id: Ecto.UUID.generate(), direction: "inbound",
+  from: "+972501111111", to: "201", extension_ids: [], started_at: DateTime.utc_now(), format: "mp3"}})
+IO.puts("JSON" <> Jason.encode!(r.file_key))'''))
+    check("storage full: the new one is stored, the 10 days old one makes room, the younger stay",
+          found() == sorted(["+972501234567>201", "201>+97239990001", "+972501111111>201"]), found())
+    check("the same for their files", on_disk() == [True, True, False, False, False, False, True])
+    st, r = api("GET", "/v1/recording-storage")
+    check("the storage over the plan is shown", st == 200 and r["data"]["over_bytes"] == 3 * 4096, r)
+    time.sleep(2)
+    told = app(f'''
+import Ecto.Query
+a = QPBX.Repo.all(from a in QPBX.Notify.Alerts.Alert, where: a.tenant_id == ^"{S["tid"]}", select: [a.kind, a.severity, a.state, a.message])
+IO.puts("JSON" <> Jason.encode!(a))''')
+    check("the company's critical alert is open", [a[:3] for a in told] == [["recording_storage_full", "critical", "open"]], told)
 finally:
     app(f'for k <- {json.dumps(S["files"])}, do: QPBX.Storage.delete(k)\n' + CLEANUP + 'IO.puts("JSON{}")')
 

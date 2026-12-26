@@ -13,7 +13,7 @@ defmodule QPBX.Notify.Sources do
     crashes of one kind of process within 5 minutes by default, from `QPBX.Notify.CrashWatch`);
     operating system updates or a restart waiting (`ServerUpdatesWaiting`).
   - Usage: thresholds (`UsageThresholdReached`), limits reached (`LimitReached`), the monthly
-    summary (`UsageSummary`).
+    summary (`UsageSummary`), recording storage nearly full or full (`RecordingStorageChecked`).
   - Operations: a phone unregistered for longer than `phone_offline_minutes`
     (15 by default), an office's internet address changed with phones left at the old one
     (`Sources.Network`), a webhook given up (`WebhookDeadLettered`), a CRM connection paused
@@ -46,6 +46,7 @@ defmodule QPBX.Notify.Sources do
   }
 
   alias QPBX.Events.{
+    RecordingStorageChecked,
     ServerUpdatesWaiting,
     TrunkStatusChanged,
     UsageSummary,
@@ -70,7 +71,7 @@ defmodule QPBX.Notify.Sources do
     WakeupEvent,
     AgentChangeEvent
   ]
-  @usage [UsageThresholdReached, UsageSummary, LimitReached]
+  @usage [UsageThresholdReached, UsageSummary, LimitReached, RecordingStorageChecked]
   @personal [CallEvent, VoicemailReceived]
   @sources @security ++ @health ++ @usage ++ @personal ++ [ExtensionRegistration, CallQuality]
 

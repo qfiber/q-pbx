@@ -557,7 +557,12 @@ so a second toggle within 2 s is ignored), and `Telephony.record_call/4` (the AP
 same; after each start `uuid_buglist` must show the recording attached, else it is started
 once more and the reply logged. When the call ends, each stretch recorded is stored once FreeSWITCH has finished writing
 it (its size stops changing): encrypted (`recordings` area), `recordings` row with the call's
-`call_id`, `RecordingReady`, then the plan's `recording_storage_gb` enforced (oldest first).
+`call_id`, `RecordingReady`, then the plan's `recording_storage_gb` enforced (`Recordings.Space`): the oldest
+go first, but none younger than the company's `recording_min_days` (#98): then new ones are still
+stored, over the plan. `recording_space/1` (`%{used_bytes, limit_bytes, left_bytes, kept_bytes, over_bytes}`; over: what must be kept and does not fit);
+`RecordingStorageChecked` after each stored or removed recording and nightly. `delete_recording/3`
+refuses a younger one (`{:error, :must_be_kept}`); `recording_kept_until/2` says when it may go.
+Only deleting the company removes them all.
 Under 1 KB (a call with no audio) is not kept. Admins see all recordings, a user those of
 calls their extension was on; call records link to them (`recordings_for_calls/2`).
 `list_recordings(scope, filters)` (4-27; `Recordings.Filters`): `after`/`before` (days in the

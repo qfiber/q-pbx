@@ -319,7 +319,7 @@ defmodule QPBX.Core do
   defdelegate recording_modes(), to: QPBX.Core.RecordingPolicies, as: :modes
   defdelegate recording_retention(scope), to: QPBX.Core.RecordingRetention, as: :get
 
-  defdelegate set_recording_retention(scope, days, actor),
+  defdelegate set_recording_retention(scope, attrs, actor),
     to: QPBX.Core.RecordingRetention,
     as: :set
 

@@ -635,7 +635,7 @@ msgstr "السبب"
 #: lib/qpbx/web/live/tenant/queues_live.ex:160
 #: lib/qpbx/web/live/tenant/queues_live.ex:280
 #: lib/qpbx/web/live/tenant/reach_opt_outs_live.ex:107
-#: lib/qpbx/web/live/tenant/recordings_live.ex:235
+#: lib/qpbx/web/live/tenant/recordings_live.ex:243
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:159
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:268
 #: lib/qpbx/web/live/tenant/time_conditions_live.ex:201
@@ -1070,7 +1070,7 @@ msgstr "مفعّل"
 #: lib/qpbx/web/live/tenant/call_reports_live.ex:208
 #: lib/qpbx/web/live/tenant/extensions_live.ex:86
 #: lib/qpbx/web/live/tenant/queues_live.ex:269
-#: lib/qpbx/web/live/tenant/recordings_live.ex:168
+#: lib/qpbx/web/live/tenant/recordings_live.ex:172
 #: lib/qpbx/web/live/tenant/registrations_live.ex:64
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:243
 #: lib/qpbx/web/live/tenant/users_live.ex:193
@@ -1280,7 +1280,7 @@ msgstr "ملاحظة"
 #: lib/qpbx/web/live/tenant/crm_live.ex:169
 #: lib/qpbx/web/live/tenant/extensions_live.ex:118
 #: lib/qpbx/web/live/tenant/faxes_live.ex:253
-#: lib/qpbx/web/live/tenant/recordings_live.ex:157
+#: lib/qpbx/web/live/tenant/recordings_live.ex:161
 #, elixir-autogen, elixir-format
 msgid "Number"
 msgstr "الرقم"
@@ -1473,7 +1473,7 @@ msgstr "مستخدم SIP"
 #: lib/qpbx/web/live/platform/email_settings_parts.ex:68
 #: lib/qpbx/web/live/platform/emails_live.ex:224
 #: lib/qpbx/web/live/platform/fraud_live.ex:106
-#: lib/qpbx/web/live/platform/limits_live.ex:116
+#: lib/qpbx/web/live/platform/limits_live.ex:117
 #: lib/qpbx/web/live/platform/numbering_live.ex:227
 #: lib/qpbx/web/live/platform/protection_live.ex:156
 #: lib/qpbx/web/live/platform/protection_live.ex:192
@@ -1512,7 +1512,7 @@ msgstr "مستخدم SIP"
 #: lib/qpbx/web/live/tenant/parking_live.ex:122
 #: lib/qpbx/web/live/tenant/queues_live.ex:388
 #: lib/qpbx/web/live/tenant/reach_settings_live.ex:228
-#: lib/qpbx/web/live/tenant/recordings_live.ex:306
+#: lib/qpbx/web/live/tenant/recordings_parts.ex:44
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:306
 #: lib/qpbx/web/live/tenant/routes_live.ex:230
 #: lib/qpbx/web/live/tenant/sso_live.ex:237
@@ -1914,7 +1914,7 @@ msgstr "إرسال الرسائل الجديدة بالبريد إلى (اختي
 #: lib/qpbx/web/live/tenant/incoming_rules_parts.ex:145
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:216
 #: lib/qpbx/web/live/tenant/reach_live.ex:214
-#: lib/qpbx/web/live/tenant/recordings_live.ex:149
+#: lib/qpbx/web/live/tenant/recordings_live.ex:153
 #: lib/qpbx/web/live/tenant/registrations_live.ex:91
 #: lib/qpbx/web/live/tenant/voicemail_live.ex:64
 #, elixir-autogen, elixir-format
@@ -1958,7 +1958,7 @@ msgstr "المدة"
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:226
 #: lib/qpbx/web/live/tenant/prompts_live.ex:114
 #: lib/qpbx/web/live/tenant/prompts_live.ex:192
-#: lib/qpbx/web/live/tenant/recordings_live.ex:213
+#: lib/qpbx/web/live/tenant/recordings_live.ex:217
 #: lib/qpbx/web/live/tenant/voicemail_live.ex:78
 #, elixir-autogen, elixir-format
 msgid "Listen"
@@ -2130,7 +2130,7 @@ msgstr "اليوم"
 #: lib/qpbx/web/live/tenant/calls_live.ex:137
 #: lib/qpbx/web/live/tenant/calls_live.ex:195
 #: lib/qpbx/web/live/tenant/calls_live.ex:253
-#: lib/qpbx/web/live/tenant/recordings_live.ex:181
+#: lib/qpbx/web/live/tenant/recordings_live.ex:185
 #, elixir-autogen, elixir-format
 msgid "Direction"
 msgstr "الاتجاه"
@@ -2170,7 +2170,7 @@ msgstr "واردة"
 #: lib/qpbx/web/live/live_calls_parts.ex:182
 #: lib/qpbx/web/live/reseller/usage_live.ex:53
 #: lib/qpbx/web/live/tenant/calls_live.ex:271
-#: lib/qpbx/web/live/tenant/recordings_live.ex:112
+#: lib/qpbx/web/live/tenant/recordings_live.ex:116
 #, elixir-autogen, elixir-format
 msgid "Internal"
 msgstr "داخلية"
@@ -2263,7 +2263,7 @@ msgstr "مدة المحادثة"
 #: lib/qpbx/web/components/report_parts.ex:54
 #: lib/qpbx/web/live/tenant/calls_live.ex:132
 #: lib/qpbx/web/live/tenant/reach_live.ex:215
-#: lib/qpbx/web/live/tenant/recordings_live.ex:153
+#: lib/qpbx/web/live/tenant/recordings_live.ex:157
 #, elixir-autogen, elixir-format
 msgid "To"
 msgstr "إلى"
@@ -2604,7 +2604,7 @@ msgstr "الاسم (ما الذي يستخدم هذا المفتاح)"
 
 #: lib/qpbx/web/live/account/api_keys_live.ex:85
 #: lib/qpbx/web/live/account/api_keys_live.ex:159
-#: lib/qpbx/web/live/tenant/recordings_live.ex:116
+#: lib/qpbx/web/live/tenant/recordings_live.ex:120
 #, elixir-autogen, elixir-format
 msgid "Never"
 msgstr "أبدًا"
@@ -2850,7 +2850,7 @@ msgstr "خطافات الويب"
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:262
 #: lib/qpbx/web/live/tenant/reach_live.ex:180
 #: lib/qpbx/web/live/tenant/reach_live.ex:260
-#: lib/qpbx/web/live/tenant/recordings_live.ex:207
+#: lib/qpbx/web/live/tenant/recordings_live.ex:211
 #, elixir-autogen, elixir-format
 msgid "Call"
 msgstr "اتصال"
@@ -3853,7 +3853,7 @@ msgstr "%{first}–%{last} من %{total}"
 #: lib/qpbx/web/components/layouts/nav.ex:190
 #: lib/qpbx/web/components/plan_fields.ex:60
 #: lib/qpbx/web/live/platform/limits_live.ex:16
-#: lib/qpbx/web/live/platform/limits_live.ex:105
+#: lib/qpbx/web/live/platform/limits_live.ex:106
 #: lib/qpbx/web/live/platform/resellers_live.ex:239
 #, elixir-autogen, elixir-format
 msgid "Limits"
@@ -6213,90 +6213,90 @@ msgstr "حوّل مكالمة إلى %{number} لإيقافها في خانة ف
 msgid "changed call parking"
 msgstr "غيّر إيقاف المكالمات"
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:115
+#: lib/qpbx/web/live/tenant/recordings_live.ex:119
 #, elixir-autogen, elixir-format
 msgid "Always"
 msgstr "دائمًا"
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:138
+#: lib/qpbx/web/live/tenant/recordings_live.ex:142
 #, elixir-autogen, elixir-format
 msgid "Call recording is not part of your plan; calls are not recorded."
 msgstr "تسجيل المكالمات ليس ضمن باقتك؛ لا تُسجَّل المكالمات."
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:223
+#: lib/qpbx/web/live/tenant/recordings_live.ex:227
 #, elixir-autogen, elixir-format
 msgid "Download"
 msgstr "تنزيل"
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:351
+#: lib/qpbx/web/live/tenant/recordings_live.ex:316
 #, elixir-autogen, elixir-format
 msgid "Like the organization"
 msgstr "مثل المؤسسة"
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:203
+#: lib/qpbx/web/live/tenant/recordings_live.ex:207
 #, elixir-autogen, elixir-format
 msgid "No recordings yet."
 msgstr "لا توجد تسجيلات بعد."
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:117
+#: lib/qpbx/web/live/tenant/recordings_live.ex:121
 #, elixir-autogen, elixir-format
 msgid "On demand (*1 during the call)"
 msgstr "عند الطلب (‎*1‎ أثناء المكالمة)"
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:127
+#: lib/qpbx/web/live/tenant/recordings_live.ex:131
 #, elixir-autogen, elixir-format
 msgid "Recorded calls of the organization. When calls are recorded is set below."
 msgstr "المكالمات المسجّلة للمؤسسة. متى تُسجَّل المكالمات يُضبط أدناه."
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:128
+#: lib/qpbx/web/live/tenant/recordings_live.ex:132
 #, elixir-autogen, elixir-format
 msgid "Recorded calls of your extension."
 msgstr "المكالمات المسجّلة لتحويلتك."
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:78
+#: lib/qpbx/web/live/tenant/recordings_live.ex:86
 #, elixir-autogen, elixir-format
 msgid "Recording removed."
 msgstr "تمت إزالة التسجيل."
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:97
+#: lib/qpbx/web/live/tenant/recordings_live.ex:106
 #, elixir-autogen, elixir-format
 msgid "Recording rule saved."
 msgstr "تم حفظ قاعدة التسجيل."
 
 #: lib/qpbx/web/components/layouts/nav.ex:249
 #: lib/qpbx/web/components/layouts/nav.ex:313
-#: lib/qpbx/web/live/tenant/recordings_live.ex:20
-#: lib/qpbx/web/live/tenant/recordings_live.ex:124
+#: lib/qpbx/web/live/tenant/recordings_live.ex:21
+#: lib/qpbx/web/live/tenant/recordings_live.ex:128
 #, elixir-autogen, elixir-format
 msgid "Recordings"
 msgstr "التسجيلات"
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:233
+#: lib/qpbx/web/live/tenant/recordings_live.ex:241
 #, elixir-autogen, elixir-format
 msgid "Remove this recording?"
 msgstr "إزالة هذا التسجيل؟"
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:275
+#: lib/qpbx/web/live/tenant/recordings_live.ex:283
 #, elixir-autogen, elixir-format
 msgid "Route: %{name}"
 msgstr "المسار: %{name}"
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:101
+#: lib/qpbx/web/live/tenant/recordings_live.ex:110
 #, elixir-autogen, elixir-format
 msgid "That rule could not be saved."
 msgstr "تعذّر حفظ هذه القاعدة."
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:259
+#: lib/qpbx/web/live/tenant/recordings_live.ex:267
 #, elixir-autogen, elixir-format
 msgid "The organization (all calls)"
 msgstr "المؤسسة (كل المكالمات)"
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:249
+#: lib/qpbx/web/live/tenant/recordings_live.ex:257
 #, elixir-autogen, elixir-format
 msgid "The most specific rule wins: the extension called, then the calling extension, then the route, then the organization's."
 msgstr "تُطبَّق القاعدة الأكثر تحديدًا: التحويلة المطلوبة، ثم التحويلة المتصلة، ثم المسار، ثم قاعدة المؤسسة."
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:246
+#: lib/qpbx/web/live/tenant/recordings_live.ex:254
 #, elixir-autogen, elixir-format
 msgid "When calls are recorded"
 msgstr "متى تُسجَّل المكالمات"
@@ -7972,53 +7972,53 @@ msgstr "الملف ليس نصًا بترميز UTF-8. احفظه في جدول 
 msgid "The first row must name the columns, with a \"number\" column among them."
 msgstr "يجب أن يحمل الصف الأول أسماء الأعمدة، ومنها عمود \"number\"."
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:170
-#: lib/qpbx/web/live/tenant/recordings_live.ex:183
+#: lib/qpbx/web/live/tenant/recordings_live.ex:174
+#: lib/qpbx/web/live/tenant/recordings_live.ex:187
 #, elixir-autogen, elixir-format
 msgid "Any"
 msgstr "الكل"
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:108
+#: lib/qpbx/web/live/tenant/recordings_parts.ex:78
 #, elixir-autogen, elixir-format
 msgid "Days: 1 to %{max} (your plan's most)."
 msgstr "الأيام: من 1 إلى %{max} (الحد الأقصى في خطتك)."
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:105
+#: lib/qpbx/web/live/tenant/recordings_parts.ex:77
 #, elixir-autogen, elixir-format
 msgid "Days: 1 to 3650."
 msgstr "الأيام: من 1 إلى 3650."
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:291
+#: lib/qpbx/web/live/tenant/recordings_parts.ex:16
 #, elixir-autogen, elixir-format
 msgid "How long recordings are kept"
 msgstr "مدة الاحتفاظ بالتسجيلات"
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:110
+#: lib/qpbx/web/live/tenant/recordings_live.ex:114
 #, elixir-autogen, elixir-format
 msgid "Incoming"
 msgstr "واردة"
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:322
+#: lib/qpbx/web/live/tenant/recordings_parts.ex:113
 #, elixir-autogen, elixir-format
 msgid "Kept %{days} days, your plan's most. You can choose fewer; older ones are removed every night."
 msgstr "تُحفظ %{days} يومًا، وهو الحد الأقصى في خطتك. يمكنك اختيار مدة أقصر؛ تُحذف الأقدم كل ليلة."
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:329
+#: lib/qpbx/web/live/tenant/recordings_parts.ex:120
 #, elixir-autogen, elixir-format
 msgid "Kept %{days} days; older ones are removed every night. Empty: your plan's."
 msgstr "تُحفظ %{days} يومًا؛ تُحذف الأقدم كل ليلة. اتركه فارغًا لاعتماد مدة خطتك."
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:316
+#: lib/qpbx/web/live/tenant/recordings_parts.ex:107
 #, elixir-autogen, elixir-format
 msgid "Kept with no time limit (only your plan's storage applies). Set days to remove older recordings every night."
 msgstr "تُحفظ دون حد زمني (تنطبق مساحة التخزين في خطتك فقط). حدّد عدد الأيام لحذف التسجيلات الأقدم كل ليلة."
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:202
+#: lib/qpbx/web/live/tenant/recordings_live.ex:206
 #, elixir-autogen, elixir-format
 msgid "No recordings match."
 msgstr "لا توجد تسجيلات مطابقة."
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:111
+#: lib/qpbx/web/live/tenant/recordings_live.ex:115
 #, elixir-autogen, elixir-format
 msgid "Outgoing"
 msgstr "صادرة"
@@ -8028,15 +8028,10 @@ msgstr "صادرة"
 msgid "Recordings kept at most (days; empty: no limit)"
 msgstr "أقصى مدة لحفظ التسجيلات (بالأيام؛ فارغ: دون حد)"
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:67
+#: lib/qpbx/web/live/tenant/recordings_live.ex:75
 #, elixir-autogen, elixir-format
 msgid "Retention saved."
 msgstr "حُفظت مدة الاحتفاظ."
-
-#: lib/qpbx/web/live/tenant/recordings_live.ex:305
-#, elixir-autogen, elixir-format
-msgid "days"
-msgstr "يومًا"
 
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:206
 #, elixir-autogen, elixir-format
@@ -8916,7 +8911,7 @@ msgstr "كل غرف المؤتمرات"
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:186
 #: lib/qpbx/web/live/tenant/conferences_live.ex:129
 #: lib/qpbx/web/live/tenant/conferences_live.ex:181
-#: lib/qpbx/web/live/tenant/recordings_live.ex:113
+#: lib/qpbx/web/live/tenant/recordings_live.ex:117
 #, elixir-autogen, elixir-format
 msgid "Conference room"
 msgstr "غرفة المؤتمرات"
@@ -12149,17 +12144,17 @@ msgstr "يطلب الهاتف مدة بقائه مسجَّلًا، وما كان
 msgid "A phone offline for (minutes)"
 msgstr "هاتف غير متصل لمدة (دقائق)"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:66
+#: lib/qpbx/web/live/platform/limits_live.ex:67
 #, elixir-autogen, elixir-format
 msgid "A webhook is tried again for (hours)"
 msgstr "تُعاد محاولة الويب هوك لمدة (ساعات)"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:63
+#: lib/qpbx/web/live/platform/limits_live.ex:64
 #, elixir-autogen, elixir-format
 msgid "API and webhooks"
 msgstr "واجهة البرمجة والويب هوك"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:64
+#: lib/qpbx/web/live/platform/limits_live.ex:65
 #, elixir-autogen, elixir-format
 msgid "An organization's keys follow its plan."
 msgstr "مفاتيح كل مؤسسة تتبع باقتها."
@@ -12174,7 +12169,7 @@ msgstr "عدد المكالمات إلى الأنواع المعلَّمة ال�
 msgid "Calls with poor audio in one organization"
 msgstr "مكالمات بصوت رديء في مؤسسة واحدة"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:57
+#: lib/qpbx/web/live/platform/limits_live.ex:58
 #, elixir-autogen, elixir-format
 msgid "Crashes of one part of the system"
 msgstr "أعطال جزء واحد من النظام"
@@ -12184,7 +12179,7 @@ msgstr "أعطال جزء واحد من النظام"
 msgid "Document (PDF or TIFF), or images (JPEG or PNG, a page each); up to %{mb} MB"
 msgstr "مستند (PDF أو TIFF)، أو صور (JPEG أو PNG، صفحة لكل صورة)، حتى %{mb} ميغابايت"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:62
+#: lib/qpbx/web/live/platform/limits_live.ex:63
 #, elixir-autogen, elixir-format
 msgid "Emails to one address in an hour"
 msgstr "رسائل البريد إلى عنوان واحد في الساعة"
@@ -12204,12 +12199,12 @@ msgstr "محاولات الدخول الفاشلة من عنوان واحد تح
 msgid "First block (hours)"
 msgstr "الحظر الأول (ساعات)"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:106
+#: lib/qpbx/web/live/platform/limits_live.ex:107
 #, elixir-autogen, elixir-format
 msgid "For the whole platform. A change applies at once."
 msgstr "للمنصة كلها. يسري أي تغيير فورًا."
 
-#: lib/qpbx/web/live/platform/limits_live.ex:59
+#: lib/qpbx/web/live/platform/limits_live.ex:60
 #, elixir-autogen, elixir-format
 msgid "How often alerts are told"
 msgstr "وتيرة إرسال التنبيهات"
@@ -12219,12 +12214,12 @@ msgstr "وتيرة إرسال التنبيهات"
 msgid "Largest documents in one email (MB)"
 msgstr "أكبر حجم للمستندات في رسالة واحدة (ميغابايت)"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:72
+#: lib/qpbx/web/live/platform/limits_live.ex:73
 #, elixir-autogen, elixir-format
 msgid "Largest fax document (MB)"
 msgstr "أكبر مستند فاكس (ميغابايت)"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:73
+#: lib/qpbx/web/live/platform/limits_live.ex:74
 #, elixir-autogen, elixir-format
 msgid "Largest recording or greeting (MB)"
 msgstr "أكبر تسجيل أو ترحيب (ميغابايت)"
@@ -12244,7 +12239,7 @@ msgstr "مرات الحظر التالية (ساعات)"
 msgid "Phone registrations"
 msgstr "تسجيل الهواتف"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:65
+#: lib/qpbx/web/live/platform/limits_live.ex:66
 #, elixir-autogen, elixir-format
 msgid "Requests a minute for a platform key"
 msgstr "الطلبات في الدقيقة لمفتاح المنصة"
@@ -12291,12 +12286,12 @@ msgstr "المستند أكبر من %{mb} ميغابايت."
 msgid "The file is larger than %{mb} MB."
 msgstr "الملف أكبر من %{mb} ميغابايت."
 
-#: lib/qpbx/web/live/platform/limits_live.ex:61
+#: lib/qpbx/web/live/platform/limits_live.ex:62
 #, elixir-autogen, elixir-format
 msgid "The same alert again after (minutes)"
 msgstr "التنبيه نفسه مرة أخرى بعد (دقائق)"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:68
+#: lib/qpbx/web/live/platform/limits_live.ex:69
 #, elixir-autogen, elixir-format
 msgid "Uploads"
 msgstr "الملفات المرفوعة"
@@ -12306,7 +12301,7 @@ msgstr "الملفات المرفوعة"
 msgid "WAV or MP3, up to %{mb} MB. Short and clear works best for callers."
 msgstr "WAV أو MP3، حتى %{mb} ميغابايت. القصير والواضح أفضل للمتصلين."
 
-#: lib/qpbx/web/live/platform/limits_live.ex:60
+#: lib/qpbx/web/live/platform/limits_live.ex:61
 #, elixir-autogen, elixir-format
 msgid "What is held back by email is always in the portal."
 msgstr "ما لا يُرسل بالبريد يظهر دائمًا في البوابة."
@@ -12327,7 +12322,7 @@ msgid "changed the platform's limits"
 msgstr "غيّر حدود المنصة"
 
 #: lib/qpbx/web/live/platform/limits_live.ex:55
-#: lib/qpbx/web/live/platform/limits_live.ex:58
+#: lib/qpbx/web/live/platform/limits_live.ex:59
 #, elixir-autogen, elixir-format
 msgid "…within (minutes)"
 msgstr "…خلال (دقائق)"
@@ -12342,7 +12337,7 @@ msgstr "12 ساعة (4:30 PM)"
 msgid "24 hours (16:30)"
 msgstr "24 ساعة (16:30)"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:69
+#: lib/qpbx/web/live/platform/limits_live.ex:70
 #, elixir-autogen, elixir-format
 msgid "A backup is kept in the server's memory while it is read: it needs that much free."
 msgstr "تبقى النسخة الاحتياطية في ذاكرة الخادم أثناء قراءتها، فيلزم توفر هذا القدر من الذاكرة."
@@ -12375,12 +12370,12 @@ msgstr "يوم/شهر/سنة (31/12/2026)"
 msgid "Expires (UTC)"
 msgstr "ينتهي (UTC)"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:75
+#: lib/qpbx/web/live/platform/limits_live.ex:76
 #, elixir-autogen, elixir-format
 msgid "Largest CSV file to import (MB)"
 msgstr "أكبر ملف CSV للاستيراد (ميغابايت)"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:74
+#: lib/qpbx/web/live/platform/limits_live.ex:75
 #, elixir-autogen, elixir-format
 msgid "Largest FreePBX backup (MB)"
 msgstr "أكبر نسخة احتياطية من FreePBX (ميغابايت)"
@@ -12395,7 +12390,7 @@ msgstr "شهر/يوم/سنة (12/31/2026)"
 msgid "More than %{rows} rows: split the file."
 msgstr "أكثر من %{rows} صف: قسّم الملف."
 
-#: lib/qpbx/web/live/platform/limits_live.ex:76
+#: lib/qpbx/web/live/platform/limits_live.ex:77
 #, elixir-autogen, elixir-format
 msgid "Most rows in a CSV file"
 msgstr "أقصى عدد للصفوف في ملف CSV"
@@ -13118,7 +13113,7 @@ msgstr "يرنّ الرقم الخارجي لمدة (بالثواني)"
 msgid "Outside calls"
 msgstr "المكالمات الخارجية"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:67
+#: lib/qpbx/web/live/platform/limits_live.ex:68
 #, elixir-autogen, elixir-format
 msgid "Phone settings files a minute from one address"
 msgstr "ملفات إعدادات الهواتف في الدقيقة من عنوان واحد"
@@ -13183,7 +13178,7 @@ msgstr "يُنبَّه مشرفو الشركة (البوابة والبريد ا
 msgid "Emergency call"
 msgstr "مكالمة طوارئ"
 
-#: lib/qpbx/web/live/tenant/recordings_live.ex:255
+#: lib/qpbx/web/live/tenant/recordings_live.ex:263
 #, elixir-autogen, elixir-format
 msgid "Emergency calls are never recorded, whatever these rules say."
 msgstr "لا تُسجَّل مكالمات الطوارئ أبدًا، مهما كانت هذه القواعد."
@@ -14516,22 +14511,22 @@ msgstr "الخدمة التي ترسلها تعمل."
 msgid "Your account cannot be made at the moment. Try again in a few minutes."
 msgstr "لا يمكن إنشاء حسابك في الوقت الحالي. حاول مرة أخرى بعد بضع دقائق."
 
-#: lib/qpbx/web/live/platform/limits_live.ex:95
+#: lib/qpbx/web/live/platform/limits_live.ex:96
 #, elixir-autogen, elixir-format
 msgid "Answers in an hour that a name is taken"
 msgstr "إجابات بأن الاسم محجوز في الساعة"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:90
+#: lib/qpbx/web/live/platform/limits_live.ex:91
 #, elixir-autogen, elixir-format
 msgid "Directory"
 msgstr "الدليل"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:91
+#: lib/qpbx/web/live/platform/limits_live.ex:92
 #, elixir-autogen, elixir-format
 msgid "For each cell. One that asks for many names of other cells is refused for an hour."
 msgstr "لكل خلية. الخلية التي تطلب أسماء كثيرة تخص خلايا أخرى تُرفض طلباتها لمدة ساعة."
 
-#: lib/qpbx/web/live/platform/limits_live.ex:94
+#: lib/qpbx/web/live/platform/limits_live.ex:95
 #, elixir-autogen, elixir-format
 msgid "Names a cell may hold"
 msgstr "الأسماء التي يمكن للخلية حجزها"
@@ -14541,17 +14536,17 @@ msgstr "الأسماء التي يمكن للخلية حجزها"
 msgid "The import stopped: the central directory does not take new names now. What was imported until then is below. Import the same file again later to add the rest."
 msgstr "توقف الاستيراد: الدليل المركزي لا يقبل أسماء جديدة الآن. ما تم استيراده حتى ذلك الحين مذكور أدناه. استورد الملف نفسه مرة أخرى لاحقًا لإضافة الباقي."
 
-#: lib/qpbx/web/live/platform/limits_live.ex:84
+#: lib/qpbx/web/live/platform/limits_live.ex:85
 #, elixir-autogen, elixir-format
 msgid "An organization or reseller that tries many names already in use elsewhere can add none for an hour."
 msgstr "المؤسسة أو الموزع الذي يجرّب أسماء كثيرة مستخدمة في مكان آخر لا يمكنه إضافة أي اسم لمدة ساعة."
 
-#: lib/qpbx/web/live/platform/limits_live.ex:83
+#: lib/qpbx/web/live/platform/limits_live.ex:84
 #, elixir-autogen, elixir-format
 msgid "Names in the central directory"
 msgstr "الأسماء في الدليل المركزي"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:86
+#: lib/qpbx/web/live/platform/limits_live.ex:87
 #, elixir-autogen, elixir-format
 msgid "Names in use elsewhere, tried in an hour"
 msgstr "الأسماء المستخدمة في مكان آخر التي جُرّبت في ساعة"
@@ -14620,3 +14615,63 @@ msgstr "لا تأخذ هذه الخلية إعدادات دليلها وتستم
 #, elixir-autogen, elixir-format
 msgid "This cell refuses its directory's settings. Until it takes them, they can be changed here; then the directory's replace them. The reason:"
 msgstr "ترفض هذه الخلية إعدادات دليلها. يمكن تغييرها هنا إلى أن تقبلها، ثم تحل إعدادات الدليل محلها. السبب:"
+
+#: lib/qpbx/web/live/tenant/recordings_parts.ex:56
+#, elixir-autogen, elixir-format
+msgid "%{over} GB over your plan. Ask your provider for more storage."
+msgstr "%{over} غيغابايت فوق باقتك. اطلب من مزوّدك مساحة تخزين أكبر."
+
+#: lib/qpbx/web/live/tenant/recordings_parts.ex:83
+#, elixir-autogen, elixir-format
+msgid "%{used} GB used."
+msgstr "%{used} غيغابايت مستخدمة."
+
+#: lib/qpbx/web/live/tenant/recordings_parts.ex:87
+#, elixir-autogen, elixir-format
+msgid "%{used} of %{allowed} GB used; %{left} GB left."
+msgstr "استُخدم %{used} من %{allowed} غيغابايت؛ بقي %{left} غيغابايت."
+
+#: lib/qpbx/web/live/platform/limits_live.ex:57
+#, elixir-autogen, elixir-format
+msgid "An organization's recording storage used (%)"
+msgstr "المستخدم من مساحة تسجيلات مؤسسة (%)"
+
+#: lib/qpbx/web/live/tenant/recordings_parts.ex:34
+#, elixir-autogen, elixir-format
+msgid "Keep at least (days)"
+msgstr "الاحتفاظ مدة لا تقل عن (أيام)"
+
+#: lib/qpbx/web/live/tenant/recordings_parts.ex:70
+#, elixir-autogen, elixir-format
+msgid "Keep at least: no more than the %{days} days recordings are kept."
+msgstr "الحد الأدنى للاحتفاظ: لا يزيد عن مدة الاحتفاظ بالتسجيلات (%{days} يومًا)."
+
+#: lib/qpbx/web/live/tenant/recordings_parts.ex:47
+#, elixir-autogen, elixir-format
+msgid "Keep at least: no younger recording can be removed, by hand or for lack of space. Empty: no minimum."
+msgstr "الحد الأدنى للاحتفاظ: لا يمكن إزالة تسجيل أحدث من ذلك، لا يدويًا ولا لضيق المساحة. فارغ: بلا حد أدنى."
+
+#: lib/qpbx/web/live/tenant/recordings_live.ex:233
+#, elixir-autogen, elixir-format
+msgid "Kept until %{date}"
+msgstr "محفوظ حتى %{date}"
+
+#: lib/qpbx/web/live/tenant/recordings_parts.ex:22
+#, elixir-autogen, elixir-format
+msgid "Remove after (days)"
+msgstr "الإزالة بعد (أيام)"
+
+#: lib/qpbx/web/live/tenant/recordings_parts.ex:81
+#, elixir-autogen, elixir-format
+msgid "This recording is younger than the days recordings are kept at least."
+msgstr "هذا التسجيل أحدث من الحد الأدنى لمدة الاحتفاظ بالتسجيلات."
+
+#: lib/qpbx/web/live/tenant/recordings_parts.ex:98
+#, elixir-autogen, elixir-format
+msgid "When it is full, only recordings older than %{days} days are removed, oldest first. Younger ones are kept and calls are still recorded, over your plan; your administrators and your provider are told."
+msgstr "عند امتلائها تُزال فقط التسجيلات الأقدم من %{days} يومًا، بدءًا بالأقدم. أما الأحدث فتبقى ويستمر تسجيل المكالمات فوق باقتك، ويُبلَّغ مسؤولوك ومزوّدك."
+
+#: lib/qpbx/web/live/tenant/recordings_parts.ex:94
+#, elixir-autogen, elixir-format
+msgid "When it is full, the oldest recordings are removed, whatever their age."
+msgstr "عند امتلائها تُزال أقدم التسجيلات مهما كان عمرها."

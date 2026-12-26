@@ -265,7 +265,7 @@ A plan is a named set of limits. The platform admin assigns one plan per tenant 
 | Max extensions | Portal and API on create |
 | Max concurrent calls (inbound, outbound, total) | Call admission in Elixir before bridging |
 | Max queues, IVRs, conferences | Portal and API on create |
-| Recording and fax storage (GB) | Upload jobs; oldest-first retention when over |
+| Recording and fax storage (GB) | Upload jobs; oldest-first retention when over; recordings never younger than the days the company keeps them at least |
 | Outbound minutes or spend per day/month | Call admission (see Security) |
 | Allowed destination classes | Outbound routing (a list the platform edits; local, mobile, international, premium to begin with) |
 | SIP trace retention (days) | Troubleshooting: how long a call's SIP messages and a device's registration history are kept |

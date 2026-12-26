@@ -14,7 +14,7 @@ defmodule QPBX.Notify.Catalogue do
               os_security_update os_updates)
   @conditions ~w(service_down queue_backlog trunk_down disk backup_failed certificate_expiring
                  device_offline address_changed failover upgrade_failed release_available
-                 emergency_gap)
+                 emergency_gap recording_storage recording_storage_full)
   @categories ~w(emergency security health usage operations personal)
   @severities ~w(info warning critical)
 
@@ -47,6 +47,8 @@ defmodule QPBX.Notify.Catalogue do
     "usage_threshold" => {"usage", "info", [:tenant_admins]},
     "limit_reached" => {"usage", "critical", [:tenant_admins]},
     "usage_summary" => {"usage", "info", [:tenant_admins]},
+    "recording_storage" => {"usage", "warning", [:tenant_admins, :platform_admins]},
+    "recording_storage_full" => {"usage", "critical", [:tenant_admins, :platform_admins]},
     "device_offline" => {"operations", "warning", [:tenant_admins]},
     "address_changed" => {"operations", "warning", [:tenant_admins]},
     "poor_call_quality" => {"health", "warning", [:tenant_admins]},

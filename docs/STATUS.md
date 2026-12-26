@@ -41,6 +41,11 @@ Kamailio gets its real config.
 
 ## Done
 
+- Recordings that must be kept (#98, 2026-12-26): the company's days at least (`tenants.recording_min_days`, Recordings page,
+  `/v1/recording-retention`), respected by the storage limit (`Recordings.Space`), the nightly prune and the Remove button
+  (`/v1` 409); storage used and left on the page and at `/v1/recording-storage`; alerts nearly full (platform limit
+  `recording_storage_percent`) and when what must be kept does not fit. Lab (`lab/done-when/phase4-recordings.py`): 22/22.
+
 - The directory, step G-5 part 1 (#9, 2026-12-26, `lib/qpbx/directory/README.md`): plans and prices, destination classes,
   prefixes, number format, special numbers, platform limits, email texts, currency, date format and clock are
   changed on the directory only. The heartbeat's answer has their version; a cell with another one takes all of it in one

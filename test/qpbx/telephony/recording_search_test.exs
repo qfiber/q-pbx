@@ -68,12 +68,17 @@ defmodule QPBX.Telephony.RecordingSearchTest do
   end
 
   test "retention: the plan's most, the tenant's choice within it", %{s: s, t: t} do
-    assert Core.recording_retention(s) == %{days: nil, max: 90, in_force: 90}
-    assert {:ok, %{days: 30, in_force: 30}} = Core.set_recording_retention(s, 30, @actor)
-    assert {:error, cs} = Core.set_recording_retention(s, 91, @actor)
+    assert Core.recording_retention(s) == %{days: nil, max: 90, min_days: nil, in_force: 90}
+
+    assert {:ok, %{days: 30, in_force: 30}} =
+             Core.set_recording_retention(s, %{"days" => 30}, @actor)
+
+    assert {:error, cs} = Core.set_recording_retention(s, %{"days" => 91}, @actor)
     assert %{recording_retention_days: [_]} = errors_on(cs)
-    assert {:error, _} = Core.set_recording_retention(s, 0, @actor)
-    assert {:ok, %{days: nil, in_force: 90}} = Core.set_recording_retention(s, nil, @actor)
+    assert {:error, _} = Core.set_recording_retention(s, %{"days" => 0}, @actor)
+
+    assert {:ok, %{days: nil, in_force: 90}} =
+             Core.set_recording_retention(s, %{"days" => nil}, @actor)
 
     # The platform raises this tenant's limit; no plan limit at all means no time limit.
     {:ok, _} =
@@ -84,7 +89,17 @@ defmodule QPBX.Telephony.RecordingSearchTest do
       )
 
     assert {:ok, %{days: 365, max: 400, in_force: 365}} =
-             Core.set_recording_retention(s, 365, @actor)
+             Core.set_recording_retention(s, %{"days" => 365}, @actor)
+  end
+
+  test "kept at least: no more than the days recordings are kept; the other one stays", %{s: s} do
+    set = &Core.set_recording_retention(s, &1, @actor)
+    assert {:ok, %{days: nil, min_days: 60, in_force: 90}} = set.(%{"min_days" => 60})
+    assert {:error, cs} = set.(%{"days" => 59})
+    assert %{recording_min_days: [_]} = errors_on(cs)
+    assert {:error, _} = set.(%{"min_days" => 91})
+    assert {:ok, %{days: 60, min_days: 60}} = set.(%{"days" => 60})
+    assert {:ok, %{days: 60, min_days: nil}} = set.(%{"min_days" => nil})
   end
 
   test "the daily prune removes recordings past the days in force, files included", %{
@@ -105,7 +120,7 @@ defmodule QPBX.Telephony.RecordingSearchTest do
     assert {2, _} = old
     # 90 days in force: nothing to remove.
     assert Recordings.prune() == 0
-    {:ok, _} = Core.set_recording_retention(s, 30, @actor)
+    {:ok, _} = Core.set_recording_retention(s, %{"days" => 30}, @actor)
     assert Recordings.prune() == 2
     assert ids(Telephony.list_recordings(s)) == ids([c])
     assert {:error, _} = Storage.get(a.file_key)

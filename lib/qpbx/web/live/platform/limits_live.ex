@@ -54,6 +54,7 @@ defmodule QPBX.Web.Platform.LimitsLive do
        poor_calls: gettext("Calls with poor audio in one organization"),
        poor_calls_minutes: gettext("…within (minutes)"),
        phone_offline_minutes: gettext("A phone offline for (minutes)"),
+       recording_storage_percent: gettext("An organization's recording storage used (%)"),
        crashes: gettext("Crashes of one part of the system"),
        crashes_minutes: gettext("…within (minutes)")},
       {gettext("How often alerts are told"), "hero-envelope",

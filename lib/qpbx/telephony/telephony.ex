@@ -355,6 +355,11 @@ defmodule QPBX.Telephony do
   defdelegate recording_audio(scope, id), to: QPBX.Telephony.Recordings, as: :audio
   defdelegate delete_recording(scope, id, actor), to: QPBX.Telephony.Recordings, as: :delete
   defdelegate recordings_for_calls(scope, call_ids), to: QPBX.Telephony.Recordings, as: :for_calls
+  defdelegate recording_space(scope), to: QPBX.Telephony.Recordings, as: :space
+
+  defdelegate recording_kept_until(recording, min_days),
+    to: QPBX.Telephony.Recordings.Space,
+    as: :kept_until
 
   @doc "The supervision tree of call control (started by the application)."
   def child_spec(_) do

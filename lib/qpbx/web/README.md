@@ -133,9 +133,9 @@ elsewhere with the destination picker), quick buttons "let in only the callers l
 "block private callers"; rules listed by number in the order they decide; parts in
 `IncomingRulesParts`; `/v1/incoming-rules`, `POST /v1/incoming-rules/check`), `/app/recordings` (everyone: recordings to search (from and to days, number, extension for
 admins, direction; the list's server-side filters), play and download, admins also remove them,
-set the rules and how long recordings are kept; `?id=` opens on one; audio at
+set the rules, how long recordings are kept and at least, and see the storage they take (`RecordingsParts`); `?id=` opens on one; audio at
 `/app/recordings/:id/audio`; `/v1/recordings` (the same filters as query parameters),
-`/v1/recording-retention`, `/v1/recording-rules`, `POST /v1/calls/:id/recording`; the call history links each recorded
+`/v1/recording-retention`, `/v1/recording-storage`, `/v1/recording-rules`, `POST /v1/calls/:id/recording`; the call history links each recorded
 call), `/app/parking` (the calls parked now, kept up to date from call events, and the settings;
 `/v1/parking`, `/v1/parking/calls`), `/app/call-settings` (`CallSettingsLive`, #71: the times and tries of the
 company's calls, its queue agents' pause reasons, its limits on faxes by email; `/v1/call-settings`), `/app/feature-codes` (each code, its default beside a changed one; `/v1/feature-codes`),

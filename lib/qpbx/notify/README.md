@@ -169,6 +169,8 @@ disk, certificate, backups, job backlog; `emergency`: `emergency_gap`, category 
 critical, a condition, for platform admins, #60; ok again resolves), `TrunkStatusChanged`
 (`trunk_down`, resolved when up), `UsageThresholdReached` (severity info, warning from 90%,
 critical at 100% with "emergency numbers still work"), `LimitReached`, `UsageSummary`,
+`RecordingStorageChecked` (`recording_storage`, warning, from the platform's `recording_storage_percent`, and
+`recording_storage_full`, critical, over the plan: conditions for the company's and the platform's admins, #98),
 `WebhookDeadLettered`, `WakeupEvent` (`failed`: `wakeup_failed` for the company's admins,
 operations, warning, keyed by the extension; that extension's next `confirmed` resolves it, #52),
 `AgentChangeEvent` (`proposed`: `agent_change` for the company's admins, operations, warning,

@@ -61,6 +61,19 @@ defmodule QPBX.Web.RecordingsLiveTest do
     html = view |> element("#retention-form") |> render_submit(%{"days" => "45"})
     assert html =~ "Retention saved." and html =~ "Kept 45 days"
     assert Core.recording_retention(s).in_force == 45
+
+    # Kept at least: no Remove button, and a click from a page opened before is refused.
+    html =
+      view |> element("#retention-form") |> render_submit(%{"days" => "45", "min_days" => "46"})
+
+    assert html =~ "no more than the 45 days"
+    view |> element("#retention-form") |> render_submit(%{"days" => "45", "min_days" => "30"})
+    assert has_element?(view, "#kept-#{rec.id}")
+    refute has_element?(view, "#delete-#{rec.id}")
+    assert render_click(view, "delete", %{"id" => rec.id}) =~ "younger than the days"
+    assert has_element?(view, "#recording-storage")
+
+    view |> element("#retention-form") |> render_submit(%{"days" => "45", "min_days" => ""})
     view |> element("#delete-#{rec.id}") |> render_click()
     assert QPBX.Telephony.list_recordings(s) == []
   end

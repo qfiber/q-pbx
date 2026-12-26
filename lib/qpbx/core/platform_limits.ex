@@ -6,7 +6,8 @@ defmodule QPBX.Core.PlatformLimits do
     `login_next_block_hours`; a session ends `session_hours` after sign-in, or after
     `session_idle_minutes` without activity (12 hours and 15 minutes are the most: ASVS);
   - alerts: `poor_calls` within `poor_calls_minutes`, `crashes` of one kind of process within
-    `crashes_minutes`, a phone away for `phone_offline_minutes`; repeats are told once in
+    `crashes_minutes`, a phone away for `phone_offline_minutes`, a company's recordings filling
+    `recording_storage_percent` of its storage; repeats are told once in
     `alert_repeat_minutes`, and one address gets `alert_emails_per_hour` at most;
   - `api_requests_per_minute`: a platform key's (a company's keys: its plan's);
     `webhook_retry_hours`: how long a delivery is tried;
@@ -35,6 +36,7 @@ defmodule QPBX.Core.PlatformLimits do
     crashes: {2, 50},
     crashes_minutes: {1, 60},
     phone_offline_minutes: {1, 1440},
+    recording_storage_percent: {50, 95},
     alert_repeat_minutes: {5, 1440},
     alert_emails_per_hour: {1, 500},
     api_requests_per_minute: {30, 10_000},

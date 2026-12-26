@@ -25,6 +25,8 @@ defmodule QPBX.Core.Tenant do
     field :usage_thresholds, {:array, :integer}
     # nil: the plan's recording retention (`QPBX.Core.RecordingRetention`).
     field :recording_retention_days, :integer
+    # Nothing younger is removed, by hand or for lack of space; nil: no minimum.
+    field :recording_min_days, :integer
     # Every change an AI agent asks for waits for an admin's approval, not only the risky ones.
     field :agent_changes_approval, :boolean, default: false
     belongs_to :plan, Plan

@@ -30,6 +30,10 @@ wait under Unreleased until the next release takes them.
   stops trusting it.
 - The link in the emails with a setup or acknowledge link must stand alone on its line when you reword them; texts saved before are
   still sent, except one with the link inside another address: the built-in text is sent instead.
+- A company can set the days its recordings are kept at least: no younger one is removed, by hand or because the storage is
+  full; calls are then still recorded, over the plan. The Recordings page and `/v1/recording-storage` show the storage
+  used and left; the company's admins and the platform get an alert when it is nearly full (80%, under Limits) and when
+  it is over (#98).
 
 ### Changed
 

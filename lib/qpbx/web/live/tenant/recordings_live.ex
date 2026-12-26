@@ -2,12 +2,13 @@ defmodule QPBX.Web.Tenant.RecordingsLive do
   @moduledoc """
   Call recordings (`/app/recordings`): search (dates, number, extension, direction), listen,
   download; tenant admins also remove them, set when calls are recorded (the tenant's default,
-  and an extension's or a route's own) and how long they are kept. A user sees the recordings
+  and an extension's or a route's own) and how long they are kept, and see the storage they take. A user sees the recordings
   of their own extension's calls. `?id=` opens on one recording (from the call history).
   """
   use QPBX.Web, :live_view
   alias QPBX.{Core, Telephony}
   alias QPBX.Core.User
+  import QPBX.Web.Tenant.RecordingsParts
 
   @impl true
   def mount(_params, _session, socket) do
@@ -42,6 +43,11 @@ defmodule QPBX.Web.Tenant.RecordingsLive do
   end
 
   defp load(socket) do
+    socket =
+      if socket.assigns.admin?,
+        do: assign(socket, space: Telephony.recording_space(socket.assigns.current_scope)),
+        else: socket
+
     case Telephony.list_recordings(socket.assigns.current_scope, socket.assigns.filters) do
       {:error, message} -> assign(socket, recordings: [], filter_error: message)
       list -> assign(socket, recordings: list, filter_error: nil)
@@ -57,11 +63,13 @@ defmodule QPBX.Web.Tenant.RecordingsLive do
   def handle_event("filter", %{"f" => f}, socket),
     do: {:noreply, socket |> assign(filters: Map.take(f, @filters)) |> load()}
 
-  def handle_event("retention", %{"days" => days}, %{assigns: %{admin?: true}} = socket) do
+  def handle_event("retention", params, %{assigns: %{admin?: true}} = socket) do
     %{current_scope: scope, current_account: actor} = socket.assigns
-    days = blank_to_nil(days)
 
-    case Core.set_recording_retention(scope, days, actor) do
+    attrs =
+      params |> Map.take(~w(days min_days)) |> Map.new(fn {k, v} -> {k, blank_to_nil(v)} end)
+
+    case Core.set_recording_retention(scope, attrs, actor) do
       {:ok, r} ->
         {:noreply,
          socket |> put_flash(:info, gettext("Retention saved.")) |> assign(retention: r)}
@@ -76,6 +84,7 @@ defmodule QPBX.Web.Tenant.RecordingsLive do
 
     case Telephony.delete_recording(scope, id, actor) do
       {:ok, _} -> {:noreply, socket |> put_flash(:info, gettext("Recording removed.")) |> load()}
+      {:error, :must_be_kept} -> {:noreply, put_flash(socket, :error, must_be_kept())}
       _ -> {:noreply, socket}
     end
   end
@@ -101,11 +110,6 @@ defmodule QPBX.Web.Tenant.RecordingsLive do
         {:noreply, put_flash(socket, :error, gettext("That rule could not be saved."))}
     end
   end
-
-  defp retention_error(_cs, %{max: nil}), do: gettext("Days: 1 to 3650.")
-
-  defp retention_error(_cs, %{max: max}),
-    do: gettext("Days: 1 to %{max} (your plan's most).", max: max)
 
   defp direction_label("inbound"), do: gettext("Incoming")
   defp direction_label("outbound"), do: gettext("Outgoing")
@@ -224,8 +228,12 @@ defmodule QPBX.Web.Tenant.RecordingsLive do
           </a>
         </:action>
         <:action :let={r}>
+          <% kept = @admin? && Telephony.recording_kept_until(r, @retention.min_days) %>
+          <span :if={kept} id={"kept-#{r.id}"} class="text-xs text-muted">
+            {gettext("Kept until %{date}", date: local_time(kept, @timezone, :date))}
+          </span>
           <.link
-            :if={@admin?}
+            :if={@admin? and !kept}
             phx-click="delete"
             phx-value-id={r.id}
             id={"delete-#{r.id}"}
@@ -282,53 +290,10 @@ defmodule QPBX.Web.Tenant.RecordingsLive do
         </.section>
       </section>
 
-      <section
-        :if={@admin?}
-        id="recording-retention"
-        class="rounded-[12px] border border-hairline bg-base-100 shadow-card p-5 sm:p-6 mt-6"
-      >
-        <.section
-          title={gettext("How long recordings are kept")}
-          icon="hero-clock"
-          hint={retention_hint(@retention)}
-        >
-          <form phx-submit="retention" id="retention-form" class="flex flex-wrap items-center gap-3">
-            <input
-              type="number"
-              name="days"
-              min="1"
-              max={@retention.max || 3650}
-              value={@retention.days}
-              placeholder={@retention.max && to_string(@retention.max)}
-              class="input input-sm w-32"
-            />
-            <span class="text-sm">{gettext("days")}</span>
-            <.button>{gettext("Save")}</.button>
-          </form>
-        </.section>
-      </section>
+      <.retention :if={@admin?} retention={@retention} space={@space} />
     </Layouts.app>
     """
   end
-
-  defp retention_hint(%{max: nil, days: nil}),
-    do:
-      gettext(
-        "Kept with no time limit (only your plan's storage applies). Set days to remove older recordings every night."
-      )
-
-  defp retention_hint(%{max: max, days: nil}),
-    do:
-      gettext(
-        "Kept %{days} days, your plan's most. You can choose fewer; older ones are removed every night.",
-        days: max
-      )
-
-  defp retention_hint(%{in_force: days}),
-    do:
-      gettext("Kept %{days} days; older ones are removed every night. Empty: your plan's.",
-        days: days
-      )
 
   attr :label, :string, required: true
   attr :type, :string, required: true

@@ -1,11 +1,12 @@
 defmodule QPBX.Notify.Sources.Usage do
   @moduledoc """
   Usage alerts (for `QPBX.Notify.Sources.actions/1`): thresholds (`UsageThresholdReached`),
-  limits reached (`LimitReached`), the monthly summary (`UsageSummary`).
+  limits reached (`LimitReached`), the monthly summary (`UsageSummary`), recording storage
+  (`RecordingStorageChecked`: nearly full and full are two alerts, so the second is told too).
   """
   use Gettext, backend: QPBX.Notify.Gettext
   alias QPBX.Core.DateStyle
-  alias QPBX.Events.{LimitReached, UsageSummary, UsageThresholdReached}
+  alias QPBX.Events.{LimitReached, RecordingStorageChecked, UsageSummary, UsageThresholdReached}
   alias QPBX.Notify.AlertText
 
   @doc "The alerts a usage event calls for."
@@ -91,7 +92,71 @@ defmodule QPBX.Notify.Sources.Usage do
        )}
     ]
 
+  def actions(%RecordingStorageChecked{} = s), do: full(s) ++ near(s)
+
   def actions(_), do: []
+
+  defp full(%{full: "yes"} = s),
+    do: [
+      storage_alert(
+        s,
+        "recording_storage_full",
+        dgettext_noop("alerts", "Recording storage is full: %{name}"),
+        dgettext_noop(
+          "alerts",
+          "Recordings take %{used} GB, %{over} GB more than the plan's %{allowed} GB."
+        )
+      )
+    ]
+
+  defp full(%{full: "no"} = s), do: [{:resolve, s.tenant_id, "recording_storage_full"}]
+  defp full(_almost), do: []
+
+  # Full says it all: not two alerts at once.
+  defp near(%{near: "yes", full: full} = s) when full != "yes",
+    do: [
+      storage_alert(
+        s,
+        "recording_storage",
+        dgettext_noop("alerts", "Recording storage is nearly full: %{name}"),
+        dgettext_noop(
+          "alerts",
+          "Recordings take %{used} of the plan's %{allowed} GB; %{left} GB are left."
+        )
+      )
+    ]
+
+  defp near(%{near: "no"} = s), do: [{:resolve, s.tenant_id, "recording_storage"}]
+  defp near(_), do: []
+
+  defp storage_alert(s, kind, title, text) do
+    data = %{
+      used: gb(s.used_bytes),
+      allowed: gb(s.limit_bytes),
+      left: gb(max(s.limit_bytes - s.used_bytes, 0)),
+      # Up: the recording that fills it is a few MB, and "0 GB more" says nothing.
+      over: tenths(Float.ceil(s.over_bytes / 1_000_000_000, 1))
+    }
+
+    {:raise,
+     AlertText.put(
+       %{kind: kind, key: kind, tenant_id: s.tenant_id, data: data},
+       {title, %{name: s.tenant_name}},
+       [{text, data}, when_full(s)]
+     )}
+  end
+
+  defp when_full(%{min_days: nil}),
+    do: {dgettext_noop("alerts", "When it is full, the oldest recordings are removed."), %{}}
+
+  defp when_full(%{min_days: days}),
+    do:
+      {dgettext_noop(
+         "alerts",
+         "When it is full, only recordings older than %{days} days are removed. Younger ones are kept and calls are still recorded, over the plan: more storage is needed."
+       ), %{days: days}}
+
+  defp gb(bytes), do: tenths(bytes / 1_000_000_000)
 
   # What each limit's alert says: the Reach calls of the month, else the outbound minutes.
   defp title("reach_calls_per_month"),
@@ -136,7 +201,7 @@ defmodule QPBX.Notify.Sources.Usage do
     do:
       DateStyle.text(Date.from_iso8601!(u.month <> "-01"), nil, :month, DateStyle.of(u.tenant_id))
 
-  # A number of minutes to a tenth; whole numbers without ".0".
+  # A number to a tenth; whole numbers without ".0".
   defp tenths(v) do
     m = Float.round(v / 1, 1)
     if m == trunc(m), do: trunc(m), else: m

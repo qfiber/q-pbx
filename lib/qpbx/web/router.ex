@@ -446,6 +446,7 @@ defmodule QPBX.Web.Router do
     put "/recording-rules", RecordingController, :set_rule
     get "/recording-retention", RecordingController, :retention
     put "/recording-retention", RecordingController, :set_retention
+    get "/recording-storage", RecordingController, :storage
     get "/usage/daily", CallController, :usage
     get "/webhooks", WebhookController, :index
     post "/webhooks", WebhookController, :create

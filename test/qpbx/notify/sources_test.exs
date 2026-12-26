@@ -17,6 +17,7 @@ defmodule QPBX.Notify.SourcesTest do
   }
 
   alias QPBX.Events.{
+    RecordingStorageChecked,
     TrunkStatusChanged,
     UsageSummary,
     UsageThresholdReached,
@@ -420,6 +421,50 @@ defmodule QPBX.Notify.SourcesTest do
 
       assert %{kind: "usage_summary", message: "outbound: 3 calls, 2 answered, 9 minutes."} =
                alert("summary:2026-10")
+    end
+  end
+
+  describe "recording storage" do
+    defp storage(t, near, full, used, min_days \\ nil),
+      do:
+        run(%RecordingStorageChecked{
+          tenant_id: t.id,
+          tenant_name: t.name,
+          near: near,
+          full: full,
+          used_bytes: used * 100_000_000,
+          over_bytes: if(full == "yes", do: used * 100_000_000 - 999_000_000, else: 0),
+          limit_bytes: 1_000_000_000,
+          min_days: min_days,
+          at: @now
+        })
+
+    test "told when nearly full and again when full, to the company and the platform", %{
+      t: t,
+      admin: admin
+    } do
+      platform = platform_admin_fixture()
+      storage(t, "yes", "no", 8, 30)
+      assert %{severity: "warning", state: "open", message: m} = alert("recording_storage")
+      assert m =~ "8" and m =~ "0.2 GB are left" and m =~ "older than 30 days"
+      # Still nearly full: the same alert, nobody told again.
+      storage(t, "yes", "almost", 9, 30)
+      assert [_] = Notify.list_notifications(admin)
+
+      # A MB over is not "0 GB more".
+      storage(t, "yes", "yes", 10, 30)
+      assert %{severity: "critical", title: title} = full = alert("recording_storage_full")
+      assert title =~ t.name and full.message =~ "0.1 GB more"
+      assert [_, _] = Notify.list_notifications(admin)
+      assert [_, _] = Notify.list_notifications(platform)
+
+      storage(t, "yes", "almost", 10, 30)
+      assert alert("recording_storage_full").state == "open"
+      storage(t, "almost", "no", 7)
+      assert alert("recording_storage_full").state == "resolved"
+      assert alert("recording_storage").state == "open"
+      storage(t, "no", "no", 1)
+      assert alert("recording_storage").state == "resolved"
     end
   end
 

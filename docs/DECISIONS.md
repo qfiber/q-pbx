@@ -2,6 +2,17 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-26: Recordings a company must keep go over its plan's storage
+
+What (#98): a company sets the days its recordings are kept at least. Nothing younger is removed, by hand, for lack of
+space or because the plan's most was lowered later. When storage is full and nothing is old enough, calls are still
+recorded, over the plan, and the company's and the platform's admins get a critical alert. The company's own admins may
+lower the days; the audit log has it. Without a minimum the oldest still go first, as before.
+Why: a law can require recordings to be kept, and a company cannot bring one back.
+Cost: the server's disk or S3 store carries what is over until the plan is raised.
+Rejected: no more recording when full (the company then breaks the same law without a word); a margin above the plan (the
+same, later); only the platform lowering the days (every correction would need it).
+
 ## 2026-12-26: A cell copies the platform's settings whole, or refuses them whole
 
 What (#9, G-5 part 1): the heartbeat answers with a hash of all the settings; a cell with another one takes them whole, in

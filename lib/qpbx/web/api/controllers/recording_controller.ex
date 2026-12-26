@@ -1,7 +1,7 @@
 defmodule QPBX.Web.Api.RecordingController do
   @moduledoc """
   Call recordings (tenant keys): list (with filters), audio, delete; the rules for when calls
-  are recorded; how long they are kept; start and stop recording a live call whose rule is "on
+  are recorded; how long they are kept and the storage they take; start and stop recording a live call whose rule is "on
   demand".
   """
   use QPBX.Web, :api_controller
@@ -30,7 +30,27 @@ defmodule QPBX.Web.Api.RecordingController do
     properties: %{
       days: %{type: ["integer", "null"], description: "the company's choice; null: the plan's"},
       max: %{type: ["integer", "null"], description: "the plan's most; null: no limit"},
+      min_days: %{
+        type: ["integer", "null"],
+        description:
+          "none younger than this is removed, by hand or when storage is full; null: no minimum"
+      },
       in_force: %{type: ["integer", "null"], description: "kept this many days; null: no limit"}
+    }
+  }
+
+  @storage %{
+    "x-name": "RecordingStorage",
+    type: "object",
+    properties: %{
+      used_bytes: %{type: "integer"},
+      limit_bytes: %{type: ["integer", "null"], description: "the plan's; null: no limit"},
+      left_bytes: %{type: ["integer", "null"]},
+      kept_bytes: %{type: "integer", description: "younger than min_days, so not removed"},
+      over_bytes: %{
+        type: "integer",
+        description: "how much of kept_bytes is over the plan"
+      }
     }
   }
 
@@ -69,16 +89,28 @@ defmodule QPBX.Web.Api.RecordingController do
     do:
       op(
         "Recordings",
-        "Set how long recordings are kept (days 1 to the plan's most; null: the plan's). Older ones are removed in the daily prune",
+        "Set how long recordings are kept (days 1 to the plan's most; null: the plan's; older ones are removed in the daily prune) and at least (min_days, no more than days; null: no minimum). One not given stays as it is",
         "admin",
         :tenant,
         body: %{
           "x-name": "RecordingRetentionInput",
           type: "object",
-          required: ["days"],
-          properties: %{days: %{type: ["integer", "null"]}}
+          properties: %{
+            days: %{type: ["integer", "null"]},
+            min_days: %{type: ["integer", "null"]}
+          }
         },
         response: @retention
+      )
+
+  def operation(:storage),
+    do:
+      op(
+        "Recordings",
+        "The storage recordings take, and what is left of the plan's",
+        "read",
+        :tenant,
+        response: @storage
       )
 
   def operation(:audio),
@@ -88,7 +120,14 @@ defmodule QPBX.Web.Api.RecordingController do
       )
 
   def operation(:delete),
-    do: op("Recordings", "Remove a recording", "admin", :tenant, response: nil)
+    do:
+      op(
+        "Recordings",
+        "Remove a recording (409 must_be_kept while younger than the retention's min_days)",
+        "admin",
+        :tenant,
+        response: nil
+      )
 
   def operation(:rules),
     do: op("Recordings", "When calls are recorded", "read", :tenant, response: @rules)
@@ -138,8 +177,10 @@ defmodule QPBX.Web.Api.RecordingController do
     do:
       reply(
         conn,
-        Core.set_recording_retention(scope(conn), params["days"], actor(conn))
+        Core.set_recording_retention(scope(conn), params, actor(conn))
       )
+
+  def storage(conn, _), do: data(conn, Telephony.recording_space(scope(conn)))
 
   def audio(conn, %{"id" => id}) do
     with {:ok, _} <- Ecto.UUID.cast(id),

@@ -32,6 +32,11 @@ defmodule QPBX.Web.Api.Fallback do
     Error.send(conn, 409, "set_by_directory", message)
   end
 
+  def call(conn, {:error, :must_be_kept}) do
+    message = "The recording is younger than the days recordings are kept at least (min_days)."
+    Error.send(conn, 409, "must_be_kept", message)
+  end
+
   # An outside service (the mail server) refused: the reason in plain words.
   def call(conn, {:error, {:bad_gateway, message}}),
     do: Error.send(conn, 502, "upstream_failed", message)

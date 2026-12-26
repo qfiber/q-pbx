@@ -81,6 +81,7 @@ defmodule QPBX.Web.ErrorMessages do
       dgettext_noop("errors", "cannot contain %{characters}"),
       dgettext_noop("errors", "digits, X for any digit, * and #; 2 to 20 each"),
       dgettext_noop("errors", "1 to %{number} days"),
+      dgettext_noop("errors", "is more than the days recordings are kept (%{days})"),
       dgettext_noop("errors", "1 to 3 digits, e.g. 44"),
       dgettext_noop("errors", "12 hex digits"),
       dgettext_noop("errors", "is not a UnifiedPush address"),

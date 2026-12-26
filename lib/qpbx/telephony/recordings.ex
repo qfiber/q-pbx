@@ -2,8 +2,9 @@ defmodule QPBX.Telephony.Recordings do
   @moduledoc """
   Call recordings: stored encrypted (`QPBX.Storage`, area `recordings`) when a recorded call
   ends, linked to its call by `call_id`, announced with `RecordingReady` (`recording.ready`).
-  Kept within the plan's `recording_storage_gb`: past it, the oldest go first; and for the
-  tenant's retention days (`QPBX.Core.RecordingRetention`), pruned daily (`prune/0`). Tenant
+  Kept within the plan's `recording_storage_gb` (`QPBX.Telephony.Recordings.Space`), and for the
+  tenant's retention days (`QPBX.Core.RecordingRetention`), pruned daily (`prune/0`); one
+  younger than the days they are kept at least is never removed, also not by hand. Tenant
   admins see every recording of the tenant; a user sees those of calls their extension was on.
   Lists take filters (`list/2`).
   """
@@ -13,7 +14,7 @@ defmodule QPBX.Telephony.Recordings do
   alias QPBX.Core.Scope
   alias QPBX.Events.RecordingReady
   alias QPBX.Telephony.Recording
-  alias QPBX.Telephony.Recordings.Filters
+  alias QPBX.Telephony.Recordings.{Filters, Space}
 
   @doc """
   Stores a finished recording (`path`, a plain file in the temporary folder, removed here).
@@ -54,7 +55,7 @@ defmodule QPBX.Telephony.Recordings do
         at: rec.inserted_at
       })
 
-      enforce_quota(rec.tenant_id)
+      Space.make_room(rec.tenant_id)
       {:ok, rec}
     end
   after
@@ -109,12 +110,24 @@ defmodule QPBX.Telephony.Recordings do
          do: {:ok, bytes, r.format}
   end
 
-  @doc "Removes a recording and its file (tenant admins)."
+  @doc "How much of its storage the company's recordings take: `Space.of/1`."
+  def space(%Scope{kind: :tenant, tenant_id: tid}), do: Space.of(Core.get_tenant!(tid))
+
+  @doc """
+  Removes a recording and its file (tenant admins); `{:error, :must_be_kept}` while it is
+  younger than the days recordings are kept at least.
+  """
   def delete(%Scope{kind: :tenant} = scope, id, actor) do
     with %Recording{} = r <- get(scope, id) || {:error, :not_found},
+         tenant = Core.get_tenant!(r.tenant_id),
+         nil <- Space.kept_until(r, tenant.recording_min_days),
          {:ok, _} <- Scope.run(scope, fn -> remove(r, actor) end) do
       Storage.delete(r.file_key)
+      Space.tell(tenant)
       {:ok, r}
+    else
+      %DateTime{} -> {:error, :must_be_kept}
+      error -> error
     end
   end
 
@@ -138,68 +151,38 @@ defmodule QPBX.Telephony.Recordings do
 
   defp mine(query, _scope), do: query
 
-  # Past the plan's storage, the oldest recordings go first.
-  defp enforce_quota(tid) do
-    tenant = Core.get_tenant!(tid)
-
-    case Core.effective_limits(tenant)[:recording_storage_gb] do
-      gb when is_integer(gb) ->
-        Core.with_tenant(tid, fn -> trim(tid, gb * 1_000_000_000) end)
-
-      _ ->
-        :ok
+  @doc """
+  Daily: each tenant's recordings older than its retention days go, files included; then how
+  full its storage is, announced.
+  """
+  def prune do
+    # Each read again at its turn: its days may have changed since the first.
+    for %{id: id} <- Core.list_tenants(), t = Core.get_tenant(id), reduce: 0 do
+      n ->
+        gone = expire(t, Core.recording_retention_days(t))
+        Space.tell(t)
+        n + gone
     end
   end
 
-  defp trim(tid, max) do
-    rows =
-      Repo.all(
-        from r in Recording,
-          where: r.tenant_id == ^tid,
-          order_by: [desc: r.started_at],
-          select: {r.id, r.size, r.file_key}
-      )
+  defp expire(_tenant, nil), do: 0
 
-    {_, gone} =
-      Enum.reduce(rows, {0, []}, fn {id, size, key}, {total, gone} ->
-        if total + size > max, do: {total, [{id, key} | gone]}, else: {total + size, gone}
+  defp expire(t, days) do
+    cutoff = DateTime.add(DateTime.utc_now(), -days * 86_400)
+
+    # The rows go in one transaction; their files after (a file left behind is only space).
+    {:ok, gone} =
+      Core.with_tenant(t.id, fn ->
+        q = from r in Recording, where: r.tenant_id == ^t.id and r.started_at < ^cutoff
+        {_, keys} = Repo.delete_all(select(q, [r], r.file_key))
+        keys
       end)
 
-    for {id, key} <- gone do
-      Repo.delete_all(from r in Recording, where: r.id == ^id)
-      Storage.delete(key)
-    end
+    Enum.each(gone, &Storage.delete/1)
 
     if gone != [],
-      do:
-        Logger.info("recordings: tenant #{tid} over its storage, #{length(gone)} oldest removed")
+      do: Logger.info("recordings: tenant #{t.id}, #{length(gone)} past #{days} days removed")
 
-    :ok
-  end
-
-  @doc "Daily: each tenant's recordings older than its retention days go, files included."
-  def prune do
-    for t <- Core.list_tenants(),
-        days = Core.recording_retention_days(t),
-        is_integer(days),
-        reduce: 0 do
-      n ->
-        cutoff = DateTime.add(DateTime.utc_now(), -days * 86_400)
-
-        # The rows go in one transaction; their files after (a file left behind is only space).
-        {:ok, gone} =
-          Core.with_tenant(t.id, fn ->
-            q = from r in Recording, where: r.tenant_id == ^t.id and r.started_at < ^cutoff
-            {_, keys} = Repo.delete_all(select(q, [r], r.file_key))
-            keys
-          end)
-
-        Enum.each(gone, &Storage.delete/1)
-
-        if gone != [],
-          do: Logger.info("recordings: tenant #{t.id}, #{length(gone)} past #{days} days removed")
-
-        n + length(gone)
-    end
+    length(gone)
   end
 end
