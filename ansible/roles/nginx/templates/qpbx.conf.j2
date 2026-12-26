@@ -10,9 +10,9 @@ real_ip_recursive on;
 {% endif %}
 
 {% if 'directory' in qpbx_roles %}
-# A cell's certificate, for the app: only one the directory's authority signed, else empty.
-map $ssl_client_verify $qpbx_cell_certificate {
-  SUCCESS $ssl_client_escaped_cert;
+# A cell's certificate, for the app here: only one the directory's authority signed, else empty.
+map "$ssl_client_verify:$qpbx_to_cell" $qpbx_cell_certificate {
+  "SUCCESS:" $ssl_client_escaped_cert;
   default "";
 }
 
@@ -30,10 +30,26 @@ map $qpbx_to_cell $qpbx_host {
   "" $host;
   default $qpbx_to_cell;
 }
-# What a cell answers must not run as a page of the directory's own portal.
-map $qpbx_to_cell $qpbx_cell_policy {
-  "" "";
-  default sandbox;
+# The visitor's session here, and the page they come from, are not for a cell.
+map $qpbx_to_cell $qpbx_cookie {
+  "" $http_cookie;
+  default "";
+}
+map $qpbx_to_cell $qpbx_referer {
+  "" $http_referer;
+  default "";
+}
+# What a cell answers must not run as a page of the directory's own portal; on the answers from here
+# too, or a visitor could tell a known MAC. Only the API explorer is a page, and has the app's policy.
+map "$qpbx_api:$qpbx_to_cell:$uri" $qpbx_api_policy {
+  "~^1::/v1/docs/?$" "";
+  "~^1:" sandbox;
+  default "";
+}
+# As the app sends it (force_ssl): a cell does not choose it.
+map $qpbx_api $qpbx_api_hsts {
+  1 "max-age=31536000";
+  default "";
 }
 
 {% endif %}

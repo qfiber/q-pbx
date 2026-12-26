@@ -41,6 +41,12 @@ Kamailio gets its real config.
 
 ## Done
 
+- The directory, step G-3, the front door (#9, 2026-12-26, `lib/qpbx/directory/README.md`): its nginx asks the
+  app which cell a request is for (`/v1`, MCP, event stream, SCIM, provisioning) and passes it there over
+  verified TLS with a certificate of its own, without the visitor's cookie; a cell takes the client's address
+  only from that certificate, and its nginx learns the authority at the join, without the playbook. Tested
+  through real nginx (`ci/roles/test.sh directory`) and by hand with a separate cell. Not tried: AppArmor, a
+  cell with several app servers, a CDN in front of a cell, real phones.
 - The directory, step G-2, the index (#9, 2026-12-26, `lib/qpbx/directory/README.md`): a cell reserves slugs,
   domains, numbers, MACs, emails and key hashes in the directory before writing them (portal, `/v1`, imports,
   SCIM, single sign-on), releases them after the commit, and compares its whole list every hour. A name another

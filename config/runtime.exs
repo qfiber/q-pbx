@@ -54,7 +54,8 @@ if config_env() == :prod do
 
   config :qpbx, QPBX.Directory,
     enabled: directory?,
-    ca_file: System.get_env("QPBX_OUTBOUND_CA_FILE")
+    ca_file: System.get_env("QPBX_OUTBOUND_CA_FILE"),
+    authority_dir: System.get_env("QPBX_DIRECTORY_AUTHORITY_DIR")
 
   # Kamailio's JSON-RPC; a cell lists every edge (comma separated), the first the default. A
   # directory has neither Kamailio nor FreeSWITCH.

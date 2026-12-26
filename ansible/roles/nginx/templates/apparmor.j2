@@ -8,6 +8,7 @@ profile qpbx-nginx /usr/sbin/nginx {
   include <abstractions/base>
   include <abstractions/nameservice>
   include <abstractions/openssl>
+  include <abstractions/ssl_certs>
   capability net_bind_service,
   capability setuid,
   capability setgid,

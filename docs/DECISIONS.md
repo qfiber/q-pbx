@@ -2,6 +2,19 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-26: The directory passes a request on only where nobody disputes it, and shields its portal from the cells
+
+What (#9, G-3): a key follows `X-Tenant` to another cell only when exactly one cell holds that organization and
+the key's own cell has nothing of it. A cell gets no cookie of the visitor's; what it answers runs in a sandbox,
+sets no cookies and loses the headers that act on a whole site. The cells know the directory's nginx by the
+subject of a certificate the directory's authority signed, a name no cell can have.
+Why: a cell may claim any organization, and one broken into must reach neither the other cells' keys nor the
+sessions of the shared portal.
+Cost: the front's key cannot be revoked at the cells; only a new authority ends it, and every cell joins again.
+Clients with an expired or weak certificate get 400 on everything but phone settings, on the directory and on
+every cell that has joined.
+Rejected: the sandbox on a cell's answers only (it told a known MAC from an unknown one).
+
 ## 2026-12-26: A removed cell keeps its names, and a cell learns and holds only so many
 
 What (#9, G-2): removing a cell ends its certificate and frees nothing; joining again under the same name gives

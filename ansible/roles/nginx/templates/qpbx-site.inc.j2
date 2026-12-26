@@ -3,7 +3,10 @@
 {% if 'directory' in qpbx_roles %}
     auth_request /internal/directory/cell;
     auth_request_set $qpbx_cell $upstream_http_x_qpbx_cell;
-    proxy_hide_header Set-Cookie;
+    auth_request_set $qpbx_api 1;
+{% for header in ['Set-Cookie', 'Strict-Transport-Security', 'Clear-Site-Data', 'Alt-Svc', 'NEL', 'Report-To', 'Reporting-Endpoints'] %}
+    proxy_hide_header {{ header }};
+{% endfor %}
     proxy_pass $qpbx_upstream;
 {% else %}
     proxy_pass http://127.0.0.1:4000;
@@ -22,7 +25,8 @@
   # Client certificates, in a directory only: its own server's, or a cell's (tasks/directory.yml).
   include /etc/nginx/qpbx-directory.d/*.conf;
 
-  # HSTS comes from the app (force_ssl), on every response it sends; one header, not two.
+  # HSTS comes from the app (force_ssl), on every response it sends; one header, not two. (A
+  # directory's API locations hide it and send their own.)
   # Small bodies everywhere; the uploads below get what the app accepts, plus a little.
   # (Uploads in the portal go over its WebSocket, in small pieces.)
   client_max_body_size 1m;
@@ -48,6 +52,10 @@
   proxy_set_header X-Forwarded-Proto https;
   # Only a directory's own nginx names a cell's certificate (QPBX.Directory).
   proxy_set_header X-Cell-Certificate {{ '$qpbx_cell_certificate' if 'directory' in qpbx_roles else '""' }};
+{% if 'directory' in qpbx_roles %}
+  proxy_set_header Cookie $qpbx_cookie;
+  proxy_set_header Referer $qpbx_referer;
+{% endif %}
   proxy_set_header Upgrade $http_upgrade;
   proxy_set_header Connection $connection_upgrade;
   # LiveView keeps a WebSocket open.
@@ -85,12 +93,13 @@
   proxy_ssl_server_name on;
   proxy_ssl_verify on;
   proxy_ssl_verify_depth 5;
-  proxy_ssl_trusted_certificate /etc/nginx/qpbx-cells-ca.pem;
+  proxy_ssl_trusted_certificate {{ '/etc/nginx/qpbx-cells-ca.pem' if qpbx_outbound_ca_pem else '/etc/ssl/certs/ca-certificates.crt' }};
   proxy_ssl_certificate /etc/nginx/qpbx-directory-front.pem;
   proxy_ssl_certificate_key /etc/nginx/qpbx-directory-front.pem;
   # A cell chooses no location of this server.
   proxy_ignore_headers X-Accel-Redirect;
-  add_header Content-Security-Policy $qpbx_cell_policy always;
+  add_header Content-Security-Policy $qpbx_api_policy always;
+  add_header Strict-Transport-Security $qpbx_api_hsts always;
 
   # Cells joining with a token. A prefix: the app takes a slash at the end too.
   location /directory/join {

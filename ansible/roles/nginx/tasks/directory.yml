@@ -7,6 +7,12 @@
     state: directory
     mode: "0755"
 
+- name: What goes there once there is an authority
+  ansible.builtin.copy:
+    src: client-certificates.conf
+    dest: /etc/nginx/qpbx-client-certificates.conf
+    mode: "0644"
+
 - name: The directory itself
   when: "'directory' in qpbx_roles"
   block:
@@ -24,15 +30,10 @@
         validate: openssl x509 -noout -in %s
       notify: Reload nginx
 
-    # optional_no_ca: a phone may show its factory's certificate; the maps take only SUCCESS.
     - name: Client certificates asked for
       ansible.builtin.copy:
+        src: client-certificates.conf
         dest: /etc/nginx/qpbx-directory.d/client-certificates.conf
-        content: |
-          # Written by qpbx-directory-authority.
-          ssl_client_certificate /etc/nginx/qpbx-directory-ca.pem;
-          ssl_verify_client optional_no_ca;
-          error_page 495 = @client_certificate;
         mode: "0644"
       notify: Reload nginx
 
@@ -61,17 +62,19 @@
       when: nginx_directory_front.rc != 0
       notify: Reload nginx
 
-    - name: The authorities of the cells' web certificates (as the app's)
-      ansible.builtin.command:
-        cmd: cat /etc/ssl/certs/ca-certificates.crt {{ '/etc/qpbx/outbound-ca.pem' if qpbx_outbound_ca_pem else '' }}
+    # nginx takes one file: the system's own when there is nothing to add to it.
+    - name: The authorities of the cells' web certificates, the extra ones too
+      ansible.builtin.command: cat /etc/ssl/certs/ca-certificates.crt /etc/qpbx/outbound-ca.pem
       register: nginx_cells_ca
       changed_when: false
+      when: qpbx_outbound_ca_pem | length > 0
 
     - name: The authorities nginx checks the cells against
       ansible.builtin.copy:
         dest: /etc/nginx/qpbx-cells-ca.pem
         content: "{{ nginx_cells_ca.stdout }}\n"
         mode: "0644"
+      when: qpbx_outbound_ca_pem | length > 0
       notify: Reload nginx
 
     - name: The server's nameservers, for nginx to find the cells

@@ -121,7 +121,8 @@ here="1 198.51.100.7"
 
 check "a key's request is answered" "$(ask '/v1/me?n=key' -H "$key")" 200
 check "by its cell, which has the client's address" "$(seen n=key)" "$through"
-check "in no page of the directory's" "$(grep -ci '^content-security-policy: sandbox' headers)" 1
+# (Once from each pass here, since the cell is a directory too.)
+check "in no page of the directory's" "$(grep -i '^content-security-policy:' headers | tr -d '\r' | sort -fu)" "content-security-policy: sandbox"
 check "an unknown key's" "$(ask '/v1/me?n=unknown' -H 'Authorization: Bearer qpbx_x')" 401
 check "stays here" "$(seen n=unknown)" "$here"
 check "as one without a key" "$(ask '/v1/openapi.json?n=none') $(seen n=none)" "200 $here"
@@ -170,6 +171,47 @@ for path in /internal/directory/cell //internal/directory/cell /v1/../internal/d
   check "nobody else asks which cell ($path)" "$(ask "$path" -H "$key" -H 'X-Original-URI: /v1/me') $(grep -ci '^x-qpbx-cell' headers)" "404 0"
 done
 
+# What a cell must not get from a visitor, nor give one. Asked by the directory (itself again), nginx adds
+# the headers a cell broken into could.
+cat > /etc/nginx/sites-enabled/ci <<'EOF'
+log_format ci '$arg_n|$http_cookie|$http_referer|$http_x_cell_certificate';
+map $qpbx_front $ci_cell { 1 x; default ""; }
+EOF
+cat > /etc/nginx/qpbx.d/ci.conf <<'EOF'
+access_log /var/log/nginx/access.log qpbx;
+access_log /var/log/nginx/ci.log ci;
+add_header Set-Cookie $ci_cell always;
+add_header Strict-Transport-Security $ci_cell always;
+add_header Clear-Site-Data $ci_cell always;
+add_header Alt-Svc $ci_cell always;
+add_header NEL $ci_cell always;
+add_header Report-To $ci_cell always;
+add_header Reporting-Endpoints $ci_cell always;
+EOF
+systemctl reload nginx
+sleep 2
+bad='^(set-cookie|strict-transport-security|clear-site-data|alt-svc|nel|report-to|reporting-endpoints): x'
+hsts() { grep -i '^strict-transport-security:' headers | tr -d '\r'; }
+header_names() { tail -n +2 headers | cut -d: -f1 | tr '[:upper:]' '[:lower:]' | sort -u | xargs; }
+visitor=("${third[@]}" -b 'session=secret' -e "$url/setup/token")
+check "a known phone's contacts without its password" "$(ask "/prov/pb/$mac/phonebook.xml?n=visitor" "${visitor[@]}")" 401
+check "its cell gets no cookie, page or certificate of the visitor's" "$(grep ^visitor /var/log/nginx/ci.log | xargs)" \
+  "visitor|-|-|- visitor|session=secret|$url/setup/token|-"
+known=$(header_names)
+known_hsts=$(hsts)
+check "and gives none of the headers that act on the whole site" "$(grep -ciE "$bad" headers)" 0
+ask '/v1/me' "${front[@]}" -H 'X-Real-IP: 203.0.113.9' > /dev/null
+check "which it did send" "$(grep -ciE "$bad" headers)" 7
+check "an unknown phone's" "$(ask '/prov/pb/000b82000000/phonebook.xml')" 401
+check "has the same headers" "$(header_names)" "$known"
+check "sandboxed too" "$(grep -ci '^content-security-policy: sandbox' headers)" 1
+check "but not the API explorer" "$(ask /v1/docs) $(grep -ci '^content-security-policy: sandbox' headers)" "200 0"
+curl -s -o /dev/null -c jar --cacert /etc/qpbx/outbound-ca.pem "$url/locale/ar"
+check "the portal here gets its cookie" "$(ask /login -b jar) $(grep -c 'dir="rtl"' answer)" "200 1"
+check "and sends the same one HSTS header" "$(hsts)" "$known_hsts"
+rm /etc/nginx/sites-enabled/ci /etc/nginx/qpbx.d/ci.conf
+systemctl reload nginx
+
 # As on a cell, whose nginx learns the authority from the app after the join; root checks what it is given.
 given=/var/lib/qpbx/directory/authority.pem
 site=/etc/nginx/qpbx-directory.d/client-certificates.conf
@@ -181,6 +223,7 @@ leave() { # a file, as the app's user would leave it; until root's job has ended
     sleep 0.2
   done
 }
+cp "$ca" directory.pem
 openssl req -x509 -new -key own.key -subj '/CN=Another directory' -days 9 -out another.pem
 cat "$ca" another.pem > two.pem
 { cat "$ca"; echo 'load_module x;'; } > more.pem
@@ -203,6 +246,26 @@ for _ in $(seq 50); do [[ -e $site ]] && break; sleep 0.2; done
 sleep 2
 check "the app gives nginx the directory's" "$(sha256sum "$ca" "$site")" "$sum"
 check "which is used at once" "$(beat "${third[@]}")" 200
+
+reloads() { journalctl --no-pager -u nginx | grep -c 'Reloaded nginx'; }
+before=$(reloads)
+leave directory.pem
+check "the same again costs no reload" "$(reloads)" "$before"
+mkdir -p /run/systemd/system/nginx.service.d
+printf '[Service]\nExecReload=\nExecReload=/bin/false\n' > /run/systemd/system/nginx.service.d/ci.conf
+systemctl daemon-reload
+leave another.pem
+sleep 2
+check "written, but nginx did not reload" \
+  "$(openssl x509 -noout -subject -in "$ca") $(beat "${third[@]}")" "subject=CN=Another directory 200"
+rm /run/systemd/system/nginx.service.d/ci.conf
+systemctl daemon-reload
+leave another.pem
+sleep 2
+check "left again, it does" "$(beat "${third[@]}")" 401
+leave directory.pem
+sleep 2
+check "and has the directory's again" "$(sha256sum "$ca" "$site") $(beat "${third[@]}")" "$sum 200"
 
 for path in /directory/join /directory/join/; do
   codes=$(for _ in $(seq 25); do post "$path"; echo; done | sort | uniq -c | tr -s ' \n' ' ')

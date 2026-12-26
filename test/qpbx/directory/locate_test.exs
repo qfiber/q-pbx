@@ -90,6 +90,12 @@ defmodule QPBX.Directory.LocateTest do
     assert to.("qpbx_a", "' or 1=1") == "cell-a.example.test"
     assert to.("qpbx_c", @org) == nil
 
+    # The key's own cell has something of it, though no slug: another's claim changes nothing.
+    claimed = Ecto.UUID.generate()
+    has(a, "number", "+12025550123", claimed)
+    has(b, "slug", "claimed-too", claimed)
+    assert to.("qpbx_a", claimed) == "cell-a.example.test"
+
     # Two cells say it is theirs: no key goes to another cell for that, nor once one is removed.
     has(cell("cell-c"), "slug", "claimed", @org)
     assert to.("qpbx_a", @org) == "cell-a.example.test"
@@ -181,15 +187,11 @@ defmodule QPBX.Directory.LocateTest do
     assert {:error, :unknown_cell} = Directory.cell_seen(DirectoryNginx.escaped(der))
   end
 
-  test "a cell leaves its directory's authority for nginx once, and again when it changes" do
+  test "a cell leaves its directory's authority for nginx once, again after an hour and when it changes" do
     dir = Path.join(System.tmp_dir!(), "authority-#{System.unique_integer([:positive])}")
     File.mkdir_p!(dir)
-    System.put_env("QPBX_DIRECTORY_AUTHORITY_DIR", dir)
-
-    on_exit(fn ->
-      System.delete_env("QPBX_DIRECTORY_AUTHORITY_DIR")
-      File.rm_rf!(dir)
-    end)
+    on_exit(fn -> File.rm_rf!(dir) end)
+    Application.put_env(:qpbx, Directory, enabled: true, authority_dir: dir)
 
     left = Path.join(dir, "authority.pem")
     # In no directory.
@@ -201,9 +203,17 @@ defmodule QPBX.Directory.LocateTest do
     Nginx.leave()
     refute File.exists?(left)
 
-    Application.put_env(:qpbx, Directory, [])
+    Application.put_env(:qpbx, Directory, authority_dir: dir)
     Nginx.leave()
     assert taken(left) == Directory.membership().authority
+    Nginx.leave()
+    refute File.exists?(left)
+
+    # Root's job may have failed.
+    {authority, at} = :persistent_term.get({Nginx, :left})
+    :persistent_term.put({Nginx, :left}, {authority, at - 3600})
+    Nginx.leave()
+    assert taken(left) == authority
     Nginx.leave()
     refute File.exists?(left)
 

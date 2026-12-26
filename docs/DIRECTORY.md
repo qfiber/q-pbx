@@ -1,7 +1,8 @@
 # The directory: one portal and API for several cells (#9)
 
 **Approved 2026-12-25. Built so far (`lib/qpbx/directory/README.md`): G-1, a directory server that cells
-join, and G-2, the index: cells reserve names there. It passes no request on yet.** The decisions it starts from are in
+join; G-2, the index: cells reserve names there; and G-3, the front door: the API, MCP, the event stream, SCIM and
+phone provisioning reach the right cell.** The decisions it starts from are in
 [CLUSTER.md](CLUSTER.md): every company lives in one cell; one portal and API for all; the directory
 runs on its own server with a standby; phones and calls never depend on it.
 
@@ -24,7 +25,7 @@ address, and passes the request there with TLS. WebSockets and uploads go the sa
 | `/v1`, MCP, the event stream | the key's SHA-256, or `X-Tenant` with a reseller's key |
 | The shared portal, signed in | a cookie that names the cell (the cell still checks the session) |
 | The shared portal, signing in | the email address, asked for first, on a page of its own |
-| Phone provisioning | the MAC address |
+| Phone provisioning | the MAC address; Unify phones use the cell's own address, since theirs is only in the request's body |
 | Setup, voicemail and alert links | the cell's name in new links; older ones only on the cell's own address |
 | SSO's return, SCIM | the company in the state; the token's SHA-256 |
 | Faxes by email | the company's name in the address: its DNS leads to the cell |

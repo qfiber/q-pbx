@@ -4,7 +4,8 @@
 Run as root by qpbx-directory-authority.path when the app leaves DIR/authority.pem. The folder is
 the app's: its user could leave a link or anything else there, so nothing here follows a link, and
 only what openssl reads as one valid certificate signed by itself reaches nginx, as openssl writes
-it. A configuration nginx refuses is taken back.
+it. A configuration nginx refuses is taken back. The app leaves it again every hour: nginx is reloaded
+only when LOADED does not say that it has just this.
 """
 import os
 import re
@@ -15,12 +16,9 @@ import tempfile
 
 CA = "/etc/nginx/qpbx-directory-ca.pem"
 SITE = "/etc/nginx/qpbx-directory.d/client-certificates.conf"
+SITE_SOURCE = "/etc/nginx/qpbx-client-certificates.conf"
+LOADED = "/etc/nginx/qpbx-directory.loaded"
 PID = "/run/nginx/nginx.pid"
-SITE_TEXT = f"""# Written by qpbx-directory-authority.
-ssl_client_certificate {CA};
-ssl_verify_client optional_no_ca;
-error_page 495 = @client_certificate;
-"""
 PEM = rb"\s*-----BEGIN CERTIFICATE-----[A-Za-z0-9+/=\s]+-----END CERTIFICATE-----\s*"
 MAX = 8192
 
@@ -72,9 +70,10 @@ def put(path, data):
 
 
 def main(folder):
-    new = {CA: certificate(take(folder)), SITE: SITE_TEXT.encode()}
+    new = {CA: certificate(take(folder)), SITE: read(SITE_SOURCE)}
     old = {path: read(path) for path in new}
-    if new == old:
+    loaded = new[CA] + new[SITE]
+    if new == old and read(LOADED) == loaded:
         return
     for path, data in new.items():
         put(path, data)
@@ -87,6 +86,7 @@ def main(folder):
             put(path, data)
         sys.exit("nginx refuses it: " + test.stderr.strip())
     subprocess.run(["systemctl", "try-reload-or-restart", "nginx"], check=True)
+    put(LOADED, loaded)
     print("nginx has the directory's authority")
 
 

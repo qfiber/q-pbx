@@ -26,8 +26,8 @@ directory's web certificate by the system's authorities and those of `QPBX_OUTBO
   An email is one cell's in both of its kinds; within that cell both may be in use.
 - `key_cell(kind, key, organization)`: the cell of an API key or SCIM token (`api_key`, `scim_token`; the key
   itself, never logged or kept), or nil. With an `organization` (`X-Tenant`) the one cell that holds it; the
-  key's own when none or several do, since a cell may claim any id: a key goes to another cell only when
-  nobody disputes whose the organization is.
+  key's own when it has any name of that organization, or when none or several others do, since a cell may claim
+  any id: a key goes to another cell only when nobody disputes whose the organization is.
 - `reserve_names(cell, entries, ticket)`: all or none, `{:ok, %{taken: [], new: names}}` (`new`: the ones it
   did not have) or the `taken` ones; an entry the cell has keeps its organization. `release_names/3`: only
   the cell's own. `replace_names(cell, entries, ticket, last)`: a page of its whole list, which corrects
@@ -86,15 +86,19 @@ or no such header.
   asks for each request. No cell known: the directory's own app answers, as to any unknown key or phone.
 - **To the cell:** TLS 1.2 or newer, its web certificate checked by name against the system's authorities and
   `qpbx_outbound_ca_pem`, the name found through the server's own nameservers as they were when the playbook
-  ran (never `/etc/hosts`). A request that came from a directory's nginx is never passed on again. A cell's answer
-  sets no cookie, and runs as no page of the directory's portal (`Content-Security-Policy: sandbox`).
+  ran (never `/etc/hosts`). A request that came from a directory's nginx is never passed on again. The cell gets
+  no cookie, referrer or cell certificate of the visitor's: the session here is the directory's only.
+- **A cell's answer** sets no cookie, runs as no page of the directory's portal (`Content-Security-Policy: sandbox`),
+  and none of its headers that act on the whole site arrive (`Clear-Site-Data`, `Alt-Svc`, `NEL`, `Report-To`,
+  `Reporting-Endpoints`; HSTS is nginx's own). The directory's own answers there have the same headers, or they
+  would tell a known MAC from an unknown one; only `/v1/docs`, a page, has no sandbox.
 - **The client's address on a cell:** its nginx takes `X-Real-IP` for the app, its limits and its log only with a
   certificate that its directory's authority signed under the front's exact name, and only a real address that is
   not this server's own. For everyone else the connection's.
-- **The authority reaches a cell's nginx without the playbook:** after a join and once per start each app server of the
-  cell (told by the heartbeat, within a minute) leaves it in `QPBX_DIRECTORY_AUTHORITY_DIR`; root's
+- **The authority reaches a cell's nginx without the playbook:** after a join, once per start and every hour each app
+  server of the cell (told by the heartbeat, within a minute) leaves it in `QPBX_DIRECTORY_AUTHORITY_DIR`; root's
   `qpbx-directory-authority` checks it, tests nginx's configuration and reloads it, or takes it back
-  (`journalctl -u qpbx-directory-authority`). Until then the cell sees the directory's address for every client.
+  (`journalctl -u qpbx-directory-authority`); one nginx has already costs no reload. Until then the cell sees the directory's address for every client.
 - **Not through the directory:** Unify phones (`/DeploymentService` names the MAC only in the body): give them the
   cell's own address. The portal, single sign-on and links come with G-4.
 
@@ -111,11 +115,18 @@ vault; they stay in the database of the installation that made them.
 - nginx in front of the directory (role `nginx`) checks client certificates against the directory's
   authority (`ssl_verify_client optional_no_ca`: a phone may show its factory's certificate and still get its settings) and always
   overwrites `X-Cell-Certificate` with `$ssl_client_escaped_cert`, empty unless `$ssl_client_verify` is `SUCCESS`:
-  never set it, or trust a subject, without that. An expired or too weak certificate gets 400, but on `GET /prov/`. A location that sets a
+  never set it, or trust a subject, without that. A location that sets a
   `proxy_set_header` of its own loses all of the site's: repeat this one there. A certificate is public:
   only nginx saw that the client holds its key. The app takes the header from loopback only, but cannot tell nginx's from one nginx
   passed on. A CDN in front would end TLS and lose the certificates.
-- The front's key cannot be revoked at the cells: whoever has it can name any client address there (not sign in).
+- Once nginx asks for client certificates (on the directory, and on a cell that has joined), a client that shows
+  an expired or too weak one gets 400 on every page and API of that server; only `GET /prov/` answers it as if
+  it showed none. That is nginx's own check, before any location. It includes a Unify phone's
+  `POST /DeploymentService` and a browser whose user picks such a certificate.
+- With `qpbx_outbound_ca_pem` the directory's nginx checks the cells against a copy of the system's authorities
+  made by the playbook: run it again after Debian's `ca-certificates` changes. Without it nginx reads the
+  system's own file, at each reload.
+- The front is known by its certificate's subject. Its key cannot be revoked at the cells: whoever has it can name any client address there (not sign in).
   Taken from the server, it is worthless only once the directory has a new authority and every cell joined again.
 - A CDN in front of a cell loses the front's certificate too: the directory must reach the cell itself.
 - Joining shares the sign-in forms' limit in nginx: 10 a minute from one address after a burst of 10.

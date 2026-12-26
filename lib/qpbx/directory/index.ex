@@ -40,8 +40,8 @@ defmodule QPBX.Directory.Index do
 
   @doc """
   The cell an API key or SCIM token (`kind`; the key itself) belongs to; with an `organization` the
-  one that holds it. Any cell can claim an organization, so one that several have changes nothing: the
-  key would go to a cell that is not its own.
+  one that holds it, its own first if that has any name of it. Any cell can claim an organization, so
+  one that several others have changes nothing: the key would go to a cell that is not its own.
   """
   @spec key_cell(String.t(), String.t(), String.t() | nil) :: Cell.t() | nil
   def key_cell(kind, key, organization) when kind in @hashes do
@@ -52,16 +52,10 @@ defmodule QPBX.Directory.Index do
   # Every organization has a slug, and the primary key starts with the kind.
   defp holder(organization, own) do
     with {:ok, id} <- Ecto.UUID.cast(organization),
-         [%{removed_at: nil} = cell] <-
-           Repo.all(
-             from c in Cell,
-               where:
-                 c.id in subquery(
-                   from e in Entry,
-                     where: e.kind == "slug" and e.organization_id == ^id,
-                     select: e.cell_id
-                 )
-           ) do
+         names = from(e in Entry, where: e.organization_id == ^id),
+         slugs = from(e in names, where: e.kind == "slug", select: e.cell_id),
+         [%{removed_at: nil} = cell] <- Repo.all(from c in Cell, where: c.id in subquery(slugs)),
+         false <- Repo.exists?(from e in names, where: e.cell_id == ^own.id) do
       cell
     else
       _ -> own
