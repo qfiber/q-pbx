@@ -20,7 +20,7 @@ defmodule QPBX.Telephony.Call.Steps do
     VoicemailFlow
   }
 
-  alias QPBX.Telephony.Call.{FaxCall, Features, Reach, Trail}
+  alias QPBX.Telephony.Call.{FaxCall, Features, Reach, Recorder, Trail}
   alias QPBX.Telephony.Call.Steps.{Dial, Say}
   alias QPBX.Telephony.ESL.Connection
   import QPBX.Telephony.Call.Limits, only: [safe_tenant: 1]
@@ -163,14 +163,14 @@ defmodule QPBX.Telephony.Call.Steps do
 
       path ->
         keys = if ann.skippable, do: "0123456789*#", else: "none"
+        {record, s} = Recorder.announcement(s)
 
         flow(
           Answer.apps() ++
             [
               {"set", "playback_terminators=#{keys}"},
-              {"set", "transfer_ringback=#{ring_tone(s)}"},
-              {"playback", path}
-            ],
+              {"set", "transfer_ringback=#{ring_tone(s)}"}
+            ] ++ record ++ [{"playback", path}],
           %{s | played: a.next, action: a}
         )
     end

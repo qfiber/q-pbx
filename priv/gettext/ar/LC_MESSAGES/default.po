@@ -11910,11 +11910,6 @@ msgstr "لمدة (دقائق)"
 msgid "For phones that do not answer by themselves."
 msgstr "للهواتف التي لا تجيب تلقائيًا."
 
-#: lib/qpbx/web/live/tenant/extension_live.ex:163
-#, elixir-autogen, elixir-format
-msgid "Keep it short: the caller hears ringing until it ends. Only its first %{n} seconds are played."
-msgstr "اجعله قصيراً: يسمع المتصل الرنين حتى ينتهي. تُشغَّل أول %{n} ثانية منه فقط."
-
 #: lib/qpbx/web/live/tenant/call_settings_live.ex:59
 #, elixir-autogen, elixir-format
 msgid "Longest message (seconds)"
@@ -14675,3 +14670,8 @@ msgstr "عند امتلائها تُزال فقط التسجيلات الأقد�
 #, elixir-autogen, elixir-format
 msgid "When it is full, the oldest recordings are removed, whatever their age."
 msgstr "عند امتلائها تُزال أقدم التسجيلات مهما كان عمرها."
+
+#: lib/qpbx/web/live/tenant/extension_live.ex:163
+#, elixir-autogen, elixir-format
+msgid "Keep it short: the caller hears ringing until it ends. Only its first %{n} seconds are played. When this extension forwards a call outside and the call is recorded, it is played there too."
+msgstr "اجعله قصيراً: يسمع المتصل الرنين حتى ينتهي. تُشغَّل أول %{n} ثانية منه فقط. وعندما يحوّل هذا الرقم الداخلي مكالمة إلى خارج الشركة وتكون المكالمة مسجَّلة، يُشغَّل هناك أيضاً."

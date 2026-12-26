@@ -14,9 +14,10 @@ Commands:
   {"cmd": "unregister", "name": N}                REGISTER with Expires: 0
   {"cmd": "register", "name": N}                  REGISTER again (same address and port)
   {"cmd": "answer", "name": N}                    answers the calls ringing on N (mode ring)
-  {"cmd": "mode", "name": N, "mode": M}          M: answer | busy | ring | 503 | silent | answer_bye | auto
+  {"cmd": "mode", "name": N, "mode": M}          M: answer | busy | ring | 503 | silent | answer_bye | answer_late | auto
                                                  (silent: answers nothing, a lost NAT mapping;
                                                  answer_bye: answers, hangs up 2 s later;
+                                                 answer_late: answers after 8 s;
                                                  auto: answers when Call-Info asks for it, else rings)
   {"cmd": "call", "from": N, "to": NUMBER, "hold": bool, "wait": SECONDS,
    "display": NAME}                              the caller's name; U+DCXX in it sends the byte XX
@@ -182,6 +183,9 @@ class Endpoint(threading.Thread):
             self.reply(msg, addr, 180, "Ringing", f"Contact: <sip:{self.name}@{self.ip}:{self.port}>\r\n")
             self.ringing[hdr(msg, "Call-ID")] = msg
             self.ring_addr = addr
+        elif self.mode == "answer_late":
+            self.reply(msg, addr, 180, "Ringing", f"Contact: <sip:{self.name}@{self.ip}:{self.port}>\r\n")
+            threading.Timer(8, self.pick_up, (msg, addr)).start()
         else:
             self.reply(msg, addr, 180, "Ringing", f"Contact: <sip:{self.name}@{self.ip}:{self.port}>\r\n")
             self.pick_up(msg, addr)

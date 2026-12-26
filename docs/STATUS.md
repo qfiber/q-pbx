@@ -41,6 +41,14 @@ Kamailio gets its real config.
 
 ## Done
 
+- The recording notice is part of the recording (#99, 2026-12-26): an announcement on a call in, and an extension's message on
+  a call out, are recorded as the other party hears them and joined in front of the call's recording
+  (`Call.Recorder`, `Recordings.Mp3`); forwarded and follow-me calls that are recorded play the forwarding extension's.
+  A call transferred outside while it is recorded plays it too, and its recording starts anew with it.
+  A message now plays whole to a party that answers just before the ring time ends. Lab
+  (`lab/done-when/recording-notice.py`): 35/35, `announce.py` 10/10, `announcements.py` 8/8. Not tried: a cell whose
+  FreeSWITCH is on another server.
+
 - Recordings that must be kept (#98, 2026-12-26): the company's days at least (`tenants.recording_min_days`, Recordings page,
   `/v1/recording-retention`), respected by the storage limit (`Recordings.Space`), the nightly prune and the Remove button
   (`/v1` 409); storage used and left on the page and at `/v1/recording-storage`; alerts nearly full (platform limit

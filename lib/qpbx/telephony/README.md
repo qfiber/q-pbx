@@ -528,17 +528,19 @@ form (`liberal-dtmf`: RFC 2833, SIP INFO, in-band).
 **Recording before connecting (#29):** a phone's call out (to a number or a special number,
 through `Router.outbound` or `special`) carries its extension's `announce_prompt_id` in
 `trunk_call.announce`; an extension's forwarding or follow-me does not (it goes out on that
-extension's behalf). The call step adds `group_confirm_key=exec` and
+extension's behalf), but has the forwarding extension's own in `trunk_call.notice`, played only when the
+call is one always recorded (#99). The call step (`Call.Steps.Dial`) adds `group_confirm_key=exec` and
 `group_confirm_file='playback file_string://silence_stream://1000!<file>'` (a second of
-silence first: a mobile's audio often opens a moment after it answers) to each carrier attempt's dial (`Router.Helpers.put_global/2`,
-shared with the duration limit): FreeSWITCH answers the carrier's leg, plays the file to it, then
+silence first: a mobile's audio often opens a moment after it answers) to each outside leg (a phone rung with
+it by follow-me is connected at once): FreeSWITCH answers the carrier's leg, plays the file to it, then
 bridges, so the caller hears ringing until then. At most 30 seconds of it, the company's
 `announce_max_seconds`
 (`playback_timeout_sec`, with `playback_timeout_as_success`); the call process clears that
 variable on the carrier's channel when the bridge comes up (hold music played to it later is
 not cut). The file is `Prompts.play_file/2`, a plain copy
 like the hold music's (`prompt-<id>.<format>`) removed with the prompt; a prompt not the
-tenant's or deleted plays nothing. The called party hanging up during it ends the originate with
+tenant's or deleted plays nothing. The ring time is each leg's (`leg_timeout`), and `call_timeout` longer by the message, so one that
+answered late still hears all of it. The called party hanging up during it ends the originate with
 `NORMAL_CLEARING`, which `Call.outcome/1` counts as busy (no other trunk tried), not as a carrier
 failure; the caller's channel has `sip_ignore_remote_cause=true`, so it gets 486 from that cause
 (FreeSWITCH would otherwise answer 500 from the called party's BYE).
@@ -563,6 +565,14 @@ stored, over the plan. `recording_space/1` (`%{used_bytes, limit_bytes, left_byt
 `RecordingStorageChecked` after each stored or removed recording and nightly. `delete_recording/3`
 refuses a younger one (`{:error, :must_be_kept}`); `recording_kept_until/2` says when it may go.
 Only deleting the company removes them all.
+What the other party hears before the call is connected is part of the recording (#99): an announcement
+is recorded on the caller's channel as it plays when any rule of the company is `always` (whom the call
+reaches is not known yet), a message to the called party on each leg from its answer
+(`execute_on_answer_heard`) when the dial's rule is `always` or
+the call is being recorded already (transferred: the recording then ends and a new one opens with the message). When the call is connected and recorded, those files are
+joined in front of its first stretch (`Recordings.Mp3`: frames of the same rate, the tags left out); else they are
+deleted when the call ends. A greeting of a menu, a queue's prompts and a call recorded with `*1` are not covered. The
+recording's `started_at` stays the moment it was connected; its duration is measured from the audio.
 Under 1 KB (a call with no audio) is not kept. Admins see all recordings, a user those of
 calls their extension was on; call records link to them (`recordings_for_calls/2`).
 `list_recordings(scope, filters)` (4-27; `Recordings.Filters`): `after`/`before` (days in the

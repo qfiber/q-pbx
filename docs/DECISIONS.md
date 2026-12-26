@@ -2,6 +2,16 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-26: The notice is recorded as it is heard, and joined to the recording
+
+What (#99): what the other party hears before the call is connected is recorded on their own channel, in a file of its own,
+and put in front of the call's recording when that is stored. A call that turns out not to be recorded has it deleted.
+Forwarded and follow-me calls play the forwarding extension's notice, only when recorded.
+Why: the recording itself must show the notice was heard; only a recording of the channel does.
+Cost: an incoming call's announcement is recorded for a moment before it is known whether the call is.
+Rejected: putting the prompt's own file in front (it would say the notice was heard when the caller had cut it off);
+recording from the first moment (menus, ringing and the voicemail too); only a line in the call's record.
+
 ## 2026-12-26: Recordings a company must keep go over its plan's storage
 
 What (#98): a company sets the days its recordings are kept at least. Nothing younger is removed, by hand, for lack of

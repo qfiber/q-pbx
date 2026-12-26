@@ -14,7 +14,7 @@ defmodule QPBX.Telephony.Recordings do
   alias QPBX.Core.Scope
   alias QPBX.Events.RecordingReady
   alias QPBX.Telephony.Recording
-  alias QPBX.Telephony.Recordings.{Filters, Space}
+  alias QPBX.Telephony.Recordings.{Filters, Mp3, Space}
 
   @doc """
   Stores a finished recording (`path`, a plain file in the temporary folder, removed here).
@@ -26,7 +26,9 @@ defmodule QPBX.Telephony.Recordings do
     with {:ok, audio} <- File.read(path),
          true <- byte_size(audio) > 1024 || {:error, :empty} do
       {:ok, key} = Storage.put("recordings", audio)
-      seconds = max(DateTime.diff(DateTime.utc_now(), info.started_at), 0)
+
+      seconds =
+        Mp3.seconds(audio) || max(DateTime.diff(DateTime.utc_now(), info.started_at), 0)
 
       {:ok, rec} =
         Core.with_tenant(info.tenant_id, fn ->

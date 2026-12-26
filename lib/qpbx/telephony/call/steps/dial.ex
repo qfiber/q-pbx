@@ -24,11 +24,8 @@ defmodule QPBX.Telephony.Call.Steps.Dial do
 
     case admitted do
       {:ok, left, s} ->
-        action
-        |> limit_duration(left)
-        |> announce(meta, s)
-        |> EmergencyLocation.put(meta, s)
-        |> dial(s)
+        {action, s} = action |> limit_duration(left) |> announce(meta, s)
+        action |> EmergencyLocation.put(meta, s) |> dial(s)
 
       # A ring group, follow-me or forward goes on without its outside numbers.
       {:reject, cause, s} ->
@@ -38,11 +35,21 @@ defmodule QPBX.Telephony.Call.Steps.Dial do
 
   # The calling extension's announcement (#29): FreeSWITCH plays it to the answering party and
   # bridges when it ends (`group_confirm_key=exec`), at most `announce_max_seconds` of it; the caller
-  # hears ringing until then.
-  defp announce(action, %{announce: id, tenant_id: tid}, s) when is_binary(id) do
-    case Prompts.play_file(tid, id) do
+  # hears ringing until then. A call an extension forwards, or its follow-me, plays that
+  # extension's only when the call is recorded (#99); a recorded one records it too.
+  defp announce(action, meta, s) do
+    recorded? = Recorder.recorded?(s, action)
+
+    case meta[:announce] || (recorded? && meta[:notice]) do
+      id when is_binary(id) -> announce(action, meta, id, recorded?, s)
+      _ -> {action, s}
+    end
+  end
+
+  defp announce(action, meta, id, recorded?, s) do
+    case Prompts.play_file(s.tenant_id, id) do
       nil ->
-        action
+        {action, s}
 
       path ->
         # The called party hanging up during it fails the dial: the caller is refused from its
@@ -54,23 +61,34 @@ defmodule QPBX.Telephony.Call.Steps.Dial do
           Ecto.UUID.generate()
         )
 
-        dial =
-          action.dial
-          |> Helpers.put_global("playback_timeout_as_success=true")
-          |> Helpers.put_global(
-            "playback_timeout_sec=#{Cache.settings(tid).announce_max_seconds}"
-          )
-          # A second of silence first: a mobile's audio often opens a moment after it answers.
-          |> Helpers.put_global(
-            "group_confirm_file='playback file_string://silence_stream://1000!#{path}'"
-          )
-          |> Helpers.put_global("group_confirm_key=exec")
-
-        %{action | dial: dial}
+        {dial, s} = announced_legs(action.dial, path, recorded?, s)
+        # The ring time counts for each leg: one that answered late still hears all of it.
+        dial = Helpers.put_global(dial, "leg_timeout=#{action.timeout}")
+        timeout = action.timeout + message_seconds(s) + 1
+        {%{action | dial: dial, timeout: timeout, trunk_call: Map.put(meta, :announce, id)}, s}
     end
   end
 
-  defp announce(action, _meta, _s), do: action
+  # On the outside legs only: a phone rung with them (follow-me) is connected at once.
+  defp announced_legs(dial, path, recorded?, s) do
+    # A second of silence first: a mobile's audio often opens a moment after it answers.
+    message =
+      ",playback_timeout_as_success=true" <>
+        ",playback_timeout_sec=#{Cache.settings(s.tenant_id).announce_max_seconds}" <>
+        ",group_confirm_timeout=#{message_seconds(s)}" <>
+        ",group_confirm_file='playback file_string://silence_stream://1000!#{path}'" <>
+        ",group_confirm_key=exec"
+
+    [first | rest] = String.split(dial, ",qpbx_class=")
+
+    Enum.reduce(rest, {first, s}, fn leg, {dial, s} ->
+      {record, s} = if recorded?, do: Recorder.answered_leg(s), else: {"", s}
+      {dial <> message <> record <> ",qpbx_class=" <> leg, s}
+    end)
+  end
+
+  # The silence and the longest message, and a little more.
+  defp message_seconds(s), do: Cache.settings(s.tenant_id).announce_max_seconds + 3
 
   @doc "Dials (after waking a push app, if any), its phones as they are registered now."
   def dial(%{op: :dial} = action, s) do
@@ -138,6 +156,7 @@ defmodule QPBX.Telephony.Call.Steps.Dial do
 
   @doc "An announcement ended: keys go back to FreeSWITCH's default (hold music), then `next`."
   def announced(next, s) do
+    s = Recorder.announcement_ended(s)
     Connection.execute(s.call.uuid, "unset", "playback_terminators", Ecto.UUID.generate())
     Steps.run(next, s)
   end

@@ -34,6 +34,9 @@ wait under Unreleased until the next release takes them.
   full; calls are then still recorded, over the plan. The Recordings page and `/v1/recording-storage` show the storage
   used and left; the company's admins and the platform get an alert when it is nearly full (80%, under Limits) and when
   it is over (#98).
+- With a rule that records every call, the recording begins with the notice the other party heard: an announcement on an
+  incoming call, or the recording an extension plays to whoever it calls. Recorded calls that an extension forwards
+  outside, or its follow-me, play that extension's notice too (#99).
 
 ### Changed
 

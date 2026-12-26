@@ -1133,7 +1133,24 @@ defmodule QPBX.Telephony.RouterTest do
 
       assert %{op: :dial, trunk_call: %{announce: ^hello}} = from_phone("0521234567", ctx)
       # Not the forwarded call of an extension it rang: that goes out on 102's behalf.
-      assert %{op: :dial, trunk_call: %{announce: nil}} = from_phone("102", ctx)
+      assert %{op: :dial, trunk_call: %{announce: nil, notice: nil}} = from_phone("102", ctx)
+
+      # 102's own, kept apart: played only when the call is recorded (#99).
+      own = Ecto.UUID.generate()
+
+      for ext <- [
+            ext("102", forward_always: "+972501234567", announce_prompt_id: own, devices: []),
+            ext("102",
+              follow_me_enabled: true,
+              follow_me_numbers: ["+972501234567"],
+              announce_prompt_id: own,
+              devices: []
+            )
+          ] do
+        ctx = ctx(extensions: [ext("101", announce_prompt_id: hello), ext])
+        assert %{op: :dial, trunk_call: %{notice: ^own} = meta} = from_phone("102", ctx)
+        assert meta[:announce] == nil
+      end
 
       assert %{op: :dial, trunk_call: %{announce: nil}} =
                from_phone("0521234567", ctx(extensions: [ext("101")]))

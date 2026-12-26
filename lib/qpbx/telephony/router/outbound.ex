@@ -217,6 +217,8 @@ defmodule QPBX.Telephony.Router.Outbound do
       tenant_id: t.tenant.id,
       # The calling extension's announcement to whoever answers (#29).
       announce: ctx[:announce],
+      # On a call it forwards: only when recorded (#99).
+      notice: ctx[:notice],
       ring: Cache.settings(t).outside_ring_seconds
     }
 

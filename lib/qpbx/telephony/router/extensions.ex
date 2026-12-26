@@ -35,8 +35,12 @@ defmodule QPBX.Telephony.Router.Extensions do
   defp fax_of(_ext, _caller, _ctx, _hops), do: nil
 
   defp ring_audio(ext, caller, %{tenant: t} = ctx, hops) do
-    # Its forwarding and follow-me go out on its behalf, without the caller's announcement.
-    ctx = ctx |> Map.put(:by, ext.id) |> Map.drop([:announce, :asks_pin])
+    # Its forwarding and follow-me go out on its behalf: without the caller's announcement, with
+    # its own when the call is recorded (`notice`).
+    ctx =
+      ctx
+      |> Map.merge(%{by: ext.id, notice: Map.get(ext, :announce_prompt_id)})
+      |> Map.drop([:announce, :asks_pin])
 
     cond do
       ext.forward_always ->
@@ -244,7 +248,8 @@ defmodule QPBX.Telephony.Router.Extensions do
       &%{
         e164: &1,
         class: Numbers.classify(&1, t.rule, ctx.platform),
-        emergency: false
+        emergency: false,
+        notice: ctx[:notice]
       }
     )
     |> Enum.max_by(&Enum.find_index(ctx.platform.class_order, fn c -> c == &1.class end))
