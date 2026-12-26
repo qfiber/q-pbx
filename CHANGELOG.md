@@ -18,6 +18,8 @@ wait under Unreleased until the next release takes them.
   server, and a new server can take its place. `--lost` for one that failed for good.
 - A whole cell can be rebuilt from its backups: `install.sh --restore` brings it back as one server with
   everything, and `qpbx cluster invite` adds the others again.
+- A plan limits a company's users (1,000) and API keys (100), or the platform may change or remove the limit; also per
+  company. Existing plans get these limits, or as many as their largest company has already.
 - A directory of several cells passes API, MCP, event stream, SCIM and phone provisioning requests to the
   right cell.
 

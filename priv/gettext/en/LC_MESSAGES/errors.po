@@ -373,27 +373,27 @@ msgstr ""
 msgid "the plan allows %{max} extensions"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:181
+#: lib/qpbx/web/error_messages.ex:183
 #, elixir-autogen, elixir-format
 msgid "unknown placeholder: %{names}"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:182
+#: lib/qpbx/web/error_messages.ex:184
 #, elixir-autogen, elixir-format
 msgid "unknown trunk"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:184
+#: lib/qpbx/web/error_messages.ex:186
 #, elixir-autogen, elixir-format
 msgid "used by an emergency route"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:185
+#: lib/qpbx/web/error_messages.ex:187
 #, elixir-autogen, elixir-format
 msgid "used by an outbound route"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:186
+#: lib/qpbx/web/error_messages.ex:188
 #, elixir-autogen, elixir-format
 msgid "uses numbers already taken: %{numbers}"
 msgstr ""
@@ -413,12 +413,12 @@ msgstr ""
 msgid "start with %{national} for numbers at home, %{international} for numbers abroad, or +"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:180
+#: lib/qpbx/web/error_messages.ex:182
 #, elixir-autogen, elixir-format
 msgid "there is already a rule for this pattern here"
 msgstr ""
 
-#: lib/qpbx/web/error_messages.ex:183
+#: lib/qpbx/web/error_messages.ex:185
 #, elixir-autogen, elixir-format
 msgid "use digits, X, N, Z, [2-9] and a dot at the end only"
 msgstr ""
@@ -847,4 +847,14 @@ msgstr ""
 #: lib/qpbx/web/error_messages.ex:22
 #, elixir-autogen, elixir-format
 msgid "cannot be saved: too many names already in use elsewhere were tried. Try again in an hour"
+msgstr ""
+
+#: lib/qpbx/web/error_messages.ex:181
+#, elixir-autogen, elixir-format
+msgid "the plan allows %{max} API keys"
+msgstr ""
+
+#: lib/qpbx/web/error_messages.ex:180
+#, elixir-autogen, elixir-format
+msgid "the plan allows %{max} users"
 msgstr ""

@@ -25,6 +25,19 @@ defmodule QPBX.Core.ApiKeysTest do
     refute Map.has_key?(audit.changes, "token_hash")
   end
 
+  test "as many keys as the plan allows; a new plan has a limit, null takes it away", c do
+    assert %{max_api_keys: 100, max_users: 1000} = plan_fixture()
+    assert %{max_api_keys: nil} = plan_fixture(max_api_keys: nil)
+    {:ok, _} = Core.update_tenant(c.t, %{limit_overrides: %{"max_api_keys" => 1}}, @actor)
+    {key, _} = api_key_fixture(c.scope)
+    assert {:error, cs} = Core.create_api_key(c.scope, %{name: "2", scopes: ["read"]}, @actor)
+    assert %{name: ["the plan allows 1 API keys"]} = errors_on(cs)
+    {:ok, _} = Core.revoke_api_key(c.scope, key.id, @actor)
+    api_key_fixture(c.scope)
+    # The platform's own are not a company's.
+    for _ <- 1..2, do: api_key_fixture(%Core.Scope{kind: :platform})
+  end
+
   test "scopes must be known and at least one; expiry from the choice", %{scope: scope} do
     assert {:error, cs} = Core.create_api_key(scope, %{name: "x", scopes: []}, @actor)
     assert %{scopes: ["pick at least one scope"]} = errors_on(cs)

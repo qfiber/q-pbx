@@ -2,6 +2,15 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-26: Plans limit users and API keys, with a default
+
+What: `max_users` (1,000) and `max_api_keys` (100) in every plan; empty is no limit, as with the others. Existing plans
+get the default, or their largest company's count when that is higher. Disabled users and expired keys count.
+Why: any admin of a company, or its single sign-on, makes them without end, and in a directory each takes one of the
+names its cell may hold.
+Rejected: no default, as the other limits have (nobody would set it); a limit for resellers' own keys (the platform
+chooses its resellers).
+
 ## 2026-12-26: The directory passes a request on only where nobody disputes it, and shields its portal from the cells
 
 What (#9, G-3): a key follows `X-Tenant` to another cell only when exactly one cell holds that organization and

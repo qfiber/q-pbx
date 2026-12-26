@@ -2,9 +2,9 @@ defmodule QPBX.Core.Accounts do
   @moduledoc "Platform admins and tenant users: creation, login, setup links and TOTP."
   import Ecto.Query
   alias Ecto.Multi
-  alias QPBX.Core.{Audit, Credentials, LoginGuard, PlatformAdmin, RecoveryCodes, Tenant, User}
+  alias QPBX.Core.{Audit, Credentials, LoginGuard, PlanLimit, PlatformAdmin, RecoveryCodes}
   alias QPBX.Core.{Reseller, ResellerAdmin, Reservations, Sessions}
-  alias QPBX.Core.UserRole
+  alias QPBX.Core.{Tenant, User, UserRole}
   alias QPBX.Repo
 
   @setup_salt "account setup"
@@ -78,6 +78,7 @@ defmodule QPBX.Core.Accounts do
     role_cs = UserRole.changeset(%UserRole{tenant_id: tenant.id}, %{role: role})
 
     Multi.new()
+    |> Multi.run(:room, fn _, _ -> room(tenant.id, user_cs) end)
     |> Multi.insert(:account, user_cs)
     |> Multi.insert(:role, fn %{account: user} ->
       Ecto.Changeset.put_change(role_cs, :user_id, user.id)
@@ -88,6 +89,14 @@ defmodule QPBX.Core.Accounts do
       {:ok, user} -> {:ok, get_user!(user.id)}
       error -> error
     end
+  end
+
+  defp room(tenant_id, cs) do
+    tenant = PlanLimit.lock(tenant_id)
+
+    with :ok <-
+           PlanLimit.check(tenant, :max_users, User, cs, :email, "the plan allows %{max} users"),
+         do: {:ok, tenant}
   end
 
   def change_user(attrs \\ %{}), do: User.changeset(%User{}, attrs)

@@ -11,7 +11,7 @@ msgstr ""
 "Language: ar\n"
 "Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5);\n"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:319
+#: lib/qpbx/web/live/platform/plans_live.ex:321
 #, elixir-autogen, elixir-format
 msgid "API requests per minute"
 msgstr "طلبات API في الدقيقة"
@@ -32,7 +32,7 @@ msgstr "فئات الوجهات المسموح بها"
 msgid "Attempting to reconnect"
 msgstr "جارٍ محاولة إعادة الاتصال"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:342
+#: lib/qpbx/web/live/platform/plans_live.ex:344
 #, elixir-autogen, elixir-format
 msgid "CRM"
 msgstr "إدارة علاقات العملاء (CRM)"
@@ -90,13 +90,13 @@ msgid "Enter the 6-digit code from your authenticator app."
 msgstr "أدخل الرمز المكوّن من 6 أرقام من تطبيق المصادقة."
 
 #: lib/qpbx/web/live/account/api_keys_live.ex:79
-#: lib/qpbx/web/live/platform/plans_live.ex:341
+#: lib/qpbx/web/live/platform/plans_live.ex:343
 #: lib/qpbx/web/live/platform/trunks_live.ex:243
 #, elixir-autogen, elixir-format
 msgid "Fax"
 msgstr "الفاكس"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:315
+#: lib/qpbx/web/live/platform/plans_live.ex:317
 #, elixir-autogen, elixir-format
 msgid "Fax storage (GB)"
 msgstr "مساحة تخزين الفاكس (غيغابايت)"
@@ -112,7 +112,7 @@ msgstr "الميزات"
 msgid "First organization admin"
 msgstr "أول مسؤول للمؤسسة"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:343
+#: lib/qpbx/web/live/platform/plans_live.ex:345
 #, elixir-autogen, elixir-format
 msgid "Flow builder"
 msgstr "منشئ التدفقات"
@@ -155,7 +155,7 @@ msgstr "تسجيل الدخول"
 msgid "Log out"
 msgstr "تسجيل الخروج"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:306
+#: lib/qpbx/web/live/platform/plans_live.ex:308
 #, elixir-autogen, elixir-format
 msgid "Max IVRs"
 msgstr "الحد الأقصى لقوائم الرد الآلي"
@@ -175,7 +175,7 @@ msgstr "الحد الأقصى للمكالمات الواردة المتزامن
 msgid "Max concurrent outbound calls"
 msgstr "الحد الأقصى للمكالمات الصادرة المتزامنة"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:307
+#: lib/qpbx/web/live/platform/plans_live.ex:309
 #, elixir-autogen, elixir-format
 msgid "Max conferences"
 msgstr "الحد الأقصى للمؤتمرات"
@@ -185,7 +185,7 @@ msgstr "الحد الأقصى للمؤتمرات"
 msgid "Max extensions"
 msgstr "الحد الأقصى للتحويلات الداخلية"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:305
+#: lib/qpbx/web/live/platform/plans_live.ex:307
 #, elixir-autogen, elixir-format
 msgid "Max queues"
 msgstr "الحد الأقصى لطوابير الانتظار"
@@ -257,12 +257,12 @@ msgstr "مؤسسة جديدة"
 msgid "Or enter this key by hand:"
 msgstr "أو أدخل هذا المفتاح يدويًا:"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:316
+#: lib/qpbx/web/live/platform/plans_live.ex:318
 #, elixir-autogen, elixir-format
 msgid "Outbound minutes per day"
 msgstr "الدقائق الصادرة في اليوم"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:317
+#: lib/qpbx/web/live/platform/plans_live.ex:319
 #, elixir-autogen, elixir-format
 msgid "Outbound minutes per month"
 msgstr "الدقائق الصادرة في الشهر"
@@ -321,7 +321,7 @@ msgid "Premium"
 msgstr "خدمات مميزة"
 
 #: lib/qpbx/web/live/live_calls_parts.ex:55
-#: lib/qpbx/web/live/platform/plans_live.ex:344
+#: lib/qpbx/web/live/platform/plans_live.ex:346
 #: lib/qpbx/web/live/platform/tenant_import_live.ex:104
 #: lib/qpbx/web/live/tenant/announcements_live.ex:137
 #: lib/qpbx/web/live/tenant/announcements_live.ex:177
@@ -332,7 +332,7 @@ msgstr "خدمات مميزة"
 msgid "Recording"
 msgstr "التسجيل"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:308
+#: lib/qpbx/web/live/platform/plans_live.ex:310
 #, elixir-autogen, elixir-format
 msgid "Recording storage (GB)"
 msgstr "مساحة تخزين التسجيلات (غيغابايت)"
@@ -1778,7 +1778,7 @@ msgstr "الكل"
 msgid "Label (e.g. desk; empty: login is the extension number)"
 msgstr "التسمية (مثلًا desk؛ إن تُركت فارغة فاسم الدخول هو رقم التحويلة)"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:326
+#: lib/qpbx/web/live/platform/plans_live.ex:328
 #, elixir-autogen, elixir-format
 msgid "%{class} minutes per %{period}"
 msgstr "دقائق %{class} في %{period}"
@@ -1816,7 +1816,7 @@ msgstr "الحماية من الاحتيال"
 msgid "Lift the block of %{tenant}?"
 msgstr "رفع الحظر عن %{tenant}؟"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:322
+#: lib/qpbx/web/live/platform/plans_live.ex:324
 #, elixir-autogen, elixir-format
 msgid "Max concurrent calls per extension"
 msgstr "الحد الأقصى للمكالمات المتزامنة لكل تحويلة"
@@ -1843,17 +1843,17 @@ msgstr "نهاية ساعات الهدوء (0-23)"
 msgid "Quiet hours start (organization's time zone, 0-23)"
 msgstr "بداية ساعات الهدوء (بتوقيت المؤسسة، 0-23)"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:338
+#: lib/qpbx/web/live/platform/plans_live.ex:340
 #, elixir-autogen, elixir-format
 msgid "day"
 msgstr "اليوم"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:337
+#: lib/qpbx/web/live/platform/plans_live.ex:339
 #, elixir-autogen, elixir-format
 msgid "hour"
 msgstr "الساعة"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:339
+#: lib/qpbx/web/live/platform/plans_live.ex:341
 #, elixir-autogen, elixir-format
 msgid "month"
 msgstr "الشهر"
@@ -3779,17 +3779,17 @@ msgstr "الدقائق الصادرة"
 msgid "Outbound minutes for each kind of number, per hour, day and month."
 msgstr "الدقائق الصادرة لكل نوع من الأرقام، في الساعة واليوم والشهر."
 
-#: lib/qpbx/web/live/platform/plans_live.ex:334
+#: lib/qpbx/web/live/platform/plans_live.ex:336
 #, elixir-autogen, elixir-format
 msgid "Per day"
 msgstr "في اليوم"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:333
+#: lib/qpbx/web/live/platform/plans_live.ex:335
 #, elixir-autogen, elixir-format
 msgid "Per hour"
 msgstr "في الساعة"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:335
+#: lib/qpbx/web/live/platform/plans_live.ex:337
 #, elixir-autogen, elixir-format
 msgid "Per month"
 msgstr "في الشهر"
@@ -6864,7 +6864,7 @@ msgstr "الهاتف %{who}"
 msgid "SIP messages"
 msgstr "رسائل SIP"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:310
+#: lib/qpbx/web/live/platform/plans_live.ex:312
 #, elixir-autogen, elixir-format
 msgid "SIP traces kept (days; empty: 7)"
 msgstr "مدة حفظ تتبعات SIP (أيام؛ فارغ: 7)"
@@ -7322,7 +7322,7 @@ msgstr "اختر صندوق الفاكس الذي يُرسل منه."
 msgid "Every fax"
 msgstr "كل الفاكسات"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:309
+#: lib/qpbx/web/live/platform/plans_live.ex:311
 #, elixir-autogen, elixir-format
 msgid "Fax pages sent per month"
 msgstr "صفحات الفاكس المرسلة شهريًا"
@@ -8013,7 +8013,7 @@ msgstr "لا توجد تسجيلات مطابقة."
 msgid "Outgoing"
 msgstr "صادرة"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:313
+#: lib/qpbx/web/live/platform/plans_live.ex:315
 #, elixir-autogen, elixir-format
 msgid "Recordings kept at most (days; empty: no limit)"
 msgstr "أقصى مدة لحفظ التسجيلات (بالأيام؛ فارغ: دون حد)"
@@ -8796,7 +8796,7 @@ msgstr "اسم الدخول (اختياري)"
 msgid "Not set: emails go through the provider's server."
 msgstr "غير مُعدّ: تُرسل الرسائل عبر خادم المزوّد."
 
-#: lib/qpbx/web/live/platform/plans_live.ex:345
+#: lib/qpbx/web/live/platform/plans_live.ex:347
 #, elixir-autogen, elixir-format
 msgid "Own email server"
 msgstr "خادم بريد خاص"
@@ -11389,7 +11389,7 @@ msgstr "الأرقام الخاصة في بلدان أخرى"
 msgid "Special numbers, comma-separated (X: any digit, e.g. 1XX, *XXXX)"
 msgstr "الأرقام الخاصة، مفصولة بفواصل (X: أي رقم، مثل 1XX و*XXXX)"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:347
+#: lib/qpbx/web/live/platform/plans_live.ex:349
 #, elixir-autogen, elixir-format
 msgid "Reach (calls placed through the API)"
 msgstr "Reach (مكالمات تُجرى عبر الواجهة البرمجية)"
@@ -11520,7 +11520,7 @@ msgstr "رقم الهاتف"
 msgid "Reach"
 msgstr "Reach"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:318
+#: lib/qpbx/web/live/platform/plans_live.ex:320
 #, elixir-autogen, elixir-format
 msgid "Reach calls per month"
 msgstr "مكالمات Reach في الشهر"
@@ -13637,7 +13637,7 @@ msgstr "العلامة التجارية"
 msgid "Events (calls, registrations, voicemail, limits) are sent to your HTTPS addresses as they happen, signed with each endpoint's secret."
 msgstr "تُرسَل الأحداث (المكالمات والتسجيلات والبريد الصوتي والحدود) إلى عناوين HTTPS الخاصة بك فور وقوعها، موقّعة بسر كل نقطة استقبال."
 
-#: lib/qpbx/web/live/platform/plans_live.ex:346
+#: lib/qpbx/web/live/platform/plans_live.ex:348
 #, elixir-autogen, elixir-format
 msgid "Own brand"
 msgstr "علامة تجارية خاصة"
@@ -14237,7 +14237,7 @@ msgstr "الدخول بحساب مؤسستك"
 msgid "Single sign-on"
 msgstr "الدخول الموحّد"
 
-#: lib/qpbx/web/controllers/sso_controller.ex:120
+#: lib/qpbx/web/controllers/sso_controller.ex:123
 #, elixir-autogen, elixir-format
 msgid "Single sign-on did not work. Try again, or ask your administrator."
 msgstr "لم ينجح الدخول الموحّد. حاول مرة أخرى أو اسأل المسؤول."
@@ -14257,7 +14257,7 @@ msgstr "لم يستجب المزوّد على عنوان المُصدِر. يج�
 msgid "The provider names itself differently. Check the issuer address."
 msgstr "يعرّف المزوّد نفسه بعنوان مختلف. تحقّق من عنوان المُصدِر."
 
-#: lib/qpbx/web/controllers/sso_controller.ex:117
+#: lib/qpbx/web/controllers/sso_controller.ex:120
 #, elixir-autogen, elixir-format
 msgid "The sign-in was cancelled or refused by your organization."
 msgstr "أُلغي تسجيل الدخول أو رفضته مؤسستك."
@@ -14500,7 +14500,7 @@ msgstr "قيد التشغيل. إذا بقيت هذه الرسالة فحدّث 
 msgid "The service that sends them is running."
 msgstr "الخدمة التي ترسلها تعمل."
 
-#: lib/qpbx/web/controllers/sso_controller.ex:114
+#: lib/qpbx/web/controllers/sso_controller.ex:117
 #, elixir-autogen, elixir-format
 msgid "Your account cannot be made at the moment. Try again in a few minutes."
 msgstr "لا يمكن إنشاء حسابك في الوقت الحالي. حاول مرة أخرى بعد بضع دقائق."
@@ -14544,3 +14544,18 @@ msgstr "الأسماء في الدليل المركزي"
 #, elixir-autogen, elixir-format
 msgid "Names in use elsewhere, tried in an hour"
 msgstr "الأسماء المستخدمة في مكان آخر التي جُرّبت في ساعة"
+
+#: lib/qpbx/web/live/platform/plans_live.ex:306
+#, elixir-autogen, elixir-format
+msgid "Max API keys"
+msgstr "الحد الأقصى لمفاتيح الواجهة البرمجية"
+
+#: lib/qpbx/web/live/platform/plans_live.ex:305
+#, elixir-autogen, elixir-format
+msgid "Max users"
+msgstr "الحد الأقصى للمستخدمين"
+
+#: lib/qpbx/web/controllers/sso_controller.ex:114
+#, elixir-autogen, elixir-format
+msgid "Your organization has no room for more users. Ask your administrator."
+msgstr "لا مكان لمستخدمين آخرين في مؤسستك. راجع المسؤول."

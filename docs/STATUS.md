@@ -41,6 +41,9 @@ Kamailio gets its real config.
 
 ## Done
 
+- Plans limit a company's users and API keys (`max_users`, `max_api_keys`, 2026-12-26, #9): 1,000 and 100 unless the
+  platform changes or empties them, wherever they are made (portal, `/v1`, single sign-on, SCIM). `Core.PlanLimit`
+  replaces four copies of the check.
 - The directory, step G-3, the front door (#9, 2026-12-26, `lib/qpbx/directory/README.md`): its nginx asks the
   app which cell a request is for (`/v1`, MCP, event stream, SCIM, provisioning) and passes it there over
   verified TLS with a certificate of its own, without the visitor's cookie; a cell takes the client's address

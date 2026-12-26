@@ -6,7 +6,18 @@ defmodule QPBX.Core.Scim do
   at sign-in. The protocol itself is `QPBX.Web.Scim`.
   """
   import Ecto.Query, only: [from: 2, where: 3]
-  alias QPBX.Core.{Accounts, Changes, Reservations, Scope, SsoSettings, Suspension, Tenant}
+
+  alias QPBX.Core.{
+    Accounts,
+    Changes,
+    PlanLimit,
+    Reservations,
+    Scope,
+    SsoSettings,
+    Suspension,
+    Tenant
+  }
+
   alias QPBX.Core.{User, Users}
   alias QPBX.Repo
 
@@ -90,7 +101,7 @@ defmodule QPBX.Core.Scim do
   @doc """
   Makes the person's account, or takes over the one the company already has with their email.
   `attrs`: `:user_name`, `:email`, `:name`, `:external_id`, `:active`. `{:error, :taken}` when the
-  user name or the email is someone else's, `:email_domain`, `:last_admin`, `:directory_unavailable`
+  user name or the email is someone else's, `:email_domain`, `:last_admin`, `:user_limit` (the plan's), `:directory_unavailable`
   (`QPBX.Core.Reservations`) or a changeset.
   """
   def create(%SsoSettings{} = s, attrs) do
@@ -111,6 +122,7 @@ defmodule QPBX.Core.Scim do
     end)
     |> refused()
     |> taken()
+    |> full()
   end
 
   defp place(%{tenant_id: tid} = s, %User{tenant_id: tid, scim_username: nil} = user, attrs),
@@ -185,6 +197,11 @@ defmodule QPBX.Core.Scim do
   end
 
   defp taken(ok), do: ok
+
+  defp full({:error, %Ecto.Changeset{} = cs} = error),
+    do: if(PlanLimit.reached?(cs), do: {:error, :user_limit}, else: error)
+
+  defp full(result), do: result
 
   defp active(s, user, active) when is_boolean(active),
     do: Users.set_active(scope(s), user.id, active, @actor)

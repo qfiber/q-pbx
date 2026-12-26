@@ -397,27 +397,27 @@ msgstr "تسمح الباقة بـ %{max} من قوائم الرد الآلي"
 msgid "the plan allows %{max} extensions"
 msgstr "تسمح الباقة بـ %{max} من التحويلات"
 
-#: lib/qpbx/web/error_messages.ex:181
+#: lib/qpbx/web/error_messages.ex:183
 #, elixir-autogen, elixir-format
 msgid "unknown placeholder: %{names}"
 msgstr "عنصر نائب غير معروف: %{names}"
 
-#: lib/qpbx/web/error_messages.ex:182
+#: lib/qpbx/web/error_messages.ex:184
 #, elixir-autogen, elixir-format
 msgid "unknown trunk"
 msgstr "خط غير معروف"
 
-#: lib/qpbx/web/error_messages.ex:184
+#: lib/qpbx/web/error_messages.ex:186
 #, elixir-autogen, elixir-format
 msgid "used by an emergency route"
 msgstr "مستخدم في مسار طوارئ"
 
-#: lib/qpbx/web/error_messages.ex:185
+#: lib/qpbx/web/error_messages.ex:187
 #, elixir-autogen, elixir-format
 msgid "used by an outbound route"
 msgstr "مستخدم في مسار صادر"
 
-#: lib/qpbx/web/error_messages.ex:186
+#: lib/qpbx/web/error_messages.ex:188
 #, elixir-autogen, elixir-format
 msgid "uses numbers already taken: %{numbers}"
 msgstr "يستخدم أرقامًا محجوزة بالفعل: %{numbers}"
@@ -437,12 +437,12 @@ msgstr "أدخل نمطًا"
 msgid "start with %{national} for numbers at home, %{international} for numbers abroad, or +"
 msgstr "ابدأ بـ %{national} للأرقام المحلية، أو %{international} للأرقام في الخارج، أو +"
 
-#: lib/qpbx/web/error_messages.ex:180
+#: lib/qpbx/web/error_messages.ex:182
 #, elixir-autogen, elixir-format
 msgid "there is already a rule for this pattern here"
 msgstr "توجد قاعدة لهذا النمط هنا بالفعل"
 
-#: lib/qpbx/web/error_messages.ex:183
+#: lib/qpbx/web/error_messages.ex:185
 #, elixir-autogen, elixir-format
 msgid "use digits, X, N, Z, [2-9] and a dot at the end only"
 msgstr "استخدم الأرقام و X و N و Z و [2-9]، ونقطة في النهاية فقط"
@@ -872,3 +872,13 @@ msgstr "لا يمكن الحفظ: تم بلوغ حد من حدود الدليل 
 #, elixir-autogen, elixir-format
 msgid "cannot be saved: too many names already in use elsewhere were tried. Try again in an hour"
 msgstr "لا يمكن الحفظ: جُرّبت أسماء كثيرة مستخدمة في مكان آخر. حاول مرة أخرى بعد ساعة"
+
+#: lib/qpbx/web/error_messages.ex:181
+#, elixir-autogen, elixir-format
+msgid "the plan allows %{max} API keys"
+msgstr "تسمح الباقة بـ %{max} من مفاتيح الواجهة البرمجية"
+
+#: lib/qpbx/web/error_messages.ex:180
+#, elixir-autogen, elixir-format
+msgid "the plan allows %{max} users"
+msgstr "تسمح الباقة بـ %{max} من المستخدمين"

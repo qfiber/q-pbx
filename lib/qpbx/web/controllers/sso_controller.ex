@@ -110,6 +110,9 @@ defmodule QPBX.Web.SsoController do
   defp message(:other_account),
     do: gettext("This email address belongs to another account. Ask your administrator.")
 
+  defp message(:user_limit),
+    do: gettext("Your organization has no room for more users. Ask your administrator.")
+
   defp message(:directory_unavailable),
     do: gettext("Your account cannot be made at the moment. Try again in a few minutes.")
 

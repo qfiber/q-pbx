@@ -178,7 +178,13 @@ defmodule QPBX.Web.SsoTest do
     assert redirected_to(conn) == "/app"
     assert refused?(sign_in(c, %{email: "a@acme.test", sub: "s-2"}))
 
-    {:ok, _} = Core.suspend(c.tenant, {:system, "test"})
+    {:ok, tenant} =
+      Core.update_tenant(c.tenant, %{limit_overrides: %{"max_users" => 1}}, {:system, "test"})
+
+    assert refused?(sign_in(c, %{email: "new@acme.test", sub: "s-3"})) and
+             reason() == "user_limit"
+
+    {:ok, _} = Core.suspend(tenant, {:system, "test"})
     assert refused?(sign_in(c, %{email: "a@acme.test"})) and reason() == "suspended"
   end
 

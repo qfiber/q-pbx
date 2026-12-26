@@ -176,6 +176,9 @@ defmodule QPBX.Web.ScimController do
   defp reply(conn, {:error, :last_admin}, _),
     do: error(conn, 400, "The organization needs at least one admin.", "mutability")
 
+  defp reply(conn, {:error, :user_limit}, _),
+    do: error(conn, 403, "The organization's plan allows no more users.")
+
   defp reply(conn, {:error, :directory_unavailable}, _),
     do: error(conn, 503, "Nothing can be added at the moment; try again in a few minutes.")
 

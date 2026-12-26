@@ -6,7 +6,7 @@ defmodule QPBX.Core.Queues do
   the next call.
   """
   import Ecto.Query
-  alias QPBX.Core.{Changes, Dialable, Owned, Queue, Scope, Tenant}
+  alias QPBX.Core.{Changes, Dialable, Owned, PlanLimit, Queue, Scope}
   alias QPBX.Repo
 
   def list(%Scope{kind: :tenant, tenant_id: tid} = scope),
@@ -22,7 +22,7 @@ defmodule QPBX.Core.Queues do
 
   def create(%Scope{kind: :tenant, tenant_id: tid} = scope, attrs, actor) do
     Scope.run(scope, fn ->
-      tenant = Repo.one!(from t in Tenant, where: t.id == ^tid, lock: "FOR UPDATE")
+      tenant = PlanLimit.lock(tid)
       cs = %Queue{tenant_id: tid} |> Queue.changeset(attrs) |> checked(tid)
 
       with :ok <- within_limit(tenant, cs),
@@ -63,17 +63,6 @@ defmodule QPBX.Core.Queues do
     Owned.extensions(cs, :members, ids, tid)
   end
 
-  defp within_limit(tenant, cs) do
-    case QPBX.Core.effective_limits(tenant)[:max_queues] do
-      nil ->
-        :ok
-
-      max ->
-        if Repo.aggregate(from(q in Queue, where: q.tenant_id == ^tenant.id), :count) < max,
-          do: :ok,
-          else:
-            {:error,
-             Ecto.Changeset.add_error(cs, :name, "the plan allows %{max} queues", max: max)}
-    end
-  end
+  defp within_limit(tenant, cs),
+    do: PlanLimit.check(tenant, :max_queues, Queue, cs, :name, "the plan allows %{max} queues")
 end

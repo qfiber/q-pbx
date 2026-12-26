@@ -4,7 +4,7 @@ defmodule QPBX.Core.Ivrs do
   announce `ConfigChanged` (kind `ivrs`) so call control uses them on the next call.
   """
   import Ecto.Query
-  alias QPBX.Core.{Changes, Ivr, Scope, Tenant}
+  alias QPBX.Core.{Changes, Ivr, PlanLimit, Scope}
   alias QPBX.Repo
 
   def list(%Scope{kind: :tenant, tenant_id: tid} = scope),
@@ -20,7 +20,7 @@ defmodule QPBX.Core.Ivrs do
 
   def create(%Scope{kind: :tenant, tenant_id: tid} = scope, attrs, actor) do
     Scope.run(scope, fn ->
-      tenant = Repo.one!(from t in Tenant, where: t.id == ^tid, lock: "FOR UPDATE")
+      tenant = PlanLimit.lock(tid)
       cs = Ivr.changeset(%Ivr{tenant_id: tid}, attrs)
 
       with :ok <- within_limit(tenant, cs), do: Changes.insert(cs, actor, "ivr.create")
@@ -45,16 +45,6 @@ defmodule QPBX.Core.Ivrs do
     |> Changes.announce(tid, "ivrs")
   end
 
-  defp within_limit(tenant, cs) do
-    case QPBX.Core.effective_limits(tenant)[:max_ivrs] do
-      nil ->
-        :ok
-
-      max ->
-        if Repo.aggregate(from(i in Ivr, where: i.tenant_id == ^tenant.id), :count) < max,
-          do: :ok,
-          else:
-            {:error, Ecto.Changeset.add_error(cs, :name, "the plan allows %{max} IVRs", max: max)}
-    end
-  end
+  defp within_limit(tenant, cs),
+    do: PlanLimit.check(tenant, :max_ivrs, Ivr, cs, :name, "the plan allows %{max} IVRs")
 end

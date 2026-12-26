@@ -5,7 +5,7 @@ defmodule QPBX.Core.Conferences do
   announce `ConfigChanged` (kind `conferences`) so call control uses them on the next call.
   """
   import Ecto.Query
-  alias QPBX.Core.{Changes, Conference, Dialable, Scope, Tenant}
+  alias QPBX.Core.{Changes, Conference, Dialable, PlanLimit, Scope}
   alias QPBX.Repo
 
   def list(%Scope{kind: :tenant, tenant_id: tid} = scope),
@@ -25,7 +25,7 @@ defmodule QPBX.Core.Conferences do
 
   def create(%Scope{kind: :tenant, tenant_id: tid} = scope, attrs, actor) do
     Scope.run(scope, fn ->
-      tenant = Repo.one!(from t in Tenant, where: t.id == ^tid, lock: "FOR UPDATE")
+      tenant = PlanLimit.lock(tid)
       cs = %Conference{tenant_id: tid} |> Conference.changeset(attrs) |> free(tid)
 
       with :ok <- within_limit(tenant, cs),
@@ -62,19 +62,14 @@ defmodule QPBX.Core.Conferences do
 
   defp free(cs, tid), do: Dialable.free(cs, tid, :number, :conference)
 
-  defp within_limit(tenant, cs) do
-    case QPBX.Core.effective_limits(tenant)[:max_conferences] do
-      nil ->
-        :ok
-
-      max ->
-        if Repo.aggregate(from(c in Conference, where: c.tenant_id == ^tenant.id), :count) < max,
-          do: :ok,
-          else:
-            {:error,
-             Ecto.Changeset.add_error(cs, :name, "the plan allows %{max} conference rooms",
-               max: max
-             )}
-    end
-  end
+  defp within_limit(tenant, cs),
+    do:
+      PlanLimit.check(
+        tenant,
+        :max_conferences,
+        Conference,
+        cs,
+        :name,
+        "the plan allows %{max} conference rooms"
+      )
 end

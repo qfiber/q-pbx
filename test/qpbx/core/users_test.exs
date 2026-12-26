@@ -14,6 +14,18 @@ defmodule QPBX.Core.UsersTest do
     %{t: t, admin: admin, scope: scope, e101: e101, e102: e102}
   end
 
+  test "as many users as the plan allows, also through single sign-on's way in", %{t: t, scope: s} do
+    {:ok, t} = Core.update_tenant(t, %{limit_overrides: %{"max_users" => 2}}, @actor)
+    invite = &Core.invite_user(s, %{"name" => "U", "email" => &1}, @actor)
+    [a, b] = for _ <- 1..2, do: "u#{unique()}@x.test"
+    assert {:ok, user} = invite.(a)
+    assert {:error, cs} = invite.(b)
+    assert %{email: ["the plan allows 2 users"]} = errors_on(cs)
+    assert {:error, _} = Core.create_user(t, %{email: b, name: "B"}, "tenant_admin", @actor)
+    {:ok, _} = Core.delete_user(s, user.id, @actor)
+    assert {:ok, _} = invite.(b)
+  end
+
   test "a role change ends the user's sessions", %{scope: scope, t: t} do
     user = user_fixture(t, "tenant_user")
     {token, _} = Core.create_session(user)

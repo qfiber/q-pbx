@@ -177,6 +177,8 @@ defmodule QPBX.Web.ErrorMessages do
       dgettext_noop("errors", "must differ from the participants' PIN"),
       dgettext_noop("errors", "needs a moderator PIN"),
       dgettext_noop("errors", "the plan allows %{max} extensions"),
+      dgettext_noop("errors", "the plan allows %{max} users"),
+      dgettext_noop("errors", "the plan allows %{max} API keys"),
       dgettext_noop("errors", "there is already a rule for this pattern here"),
       dgettext_noop("errors", "unknown placeholder: %{names}"),
       dgettext_noop("errors", "unknown trunk"),

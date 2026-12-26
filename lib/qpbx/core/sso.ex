@@ -5,8 +5,8 @@ defmodule QPBX.Core.Sso do
   `QPBX.Integrations.Oidc`. A provider only ever opens accounts of its own company.
   """
   import Ecto.Query
-  alias QPBX.Core.{Accounts, Changes, Reservations, Scope, SsoSettings, Suspension, Tenant}
-  alias QPBX.Core.{User, Users}
+  alias QPBX.Core.{Accounts, Changes, PlanLimit, Reservations, Scope, SsoSettings, Suspension}
+  alias QPBX.Core.{Tenant, User, Users}
   alias QPBX.Repo
 
   @actor {:system, "sso"}
@@ -182,9 +182,11 @@ defmodule QPBX.Core.Sso do
         link(user, sub)
 
       {:error, cs} ->
-        if Reservations.refusal(cs) in [:unavailable, :limited],
-          do: {:error, :directory_unavailable},
-          else: {:error, :other_account}
+        cond do
+          PlanLimit.reached?(cs) -> {:error, :user_limit}
+          Reservations.refusal(cs) in [:unavailable, :limited] -> {:error, :directory_unavailable}
+          true -> {:error, :other_account}
+        end
     end
   end
 

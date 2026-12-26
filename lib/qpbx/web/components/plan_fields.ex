@@ -13,7 +13,7 @@ defmodule QPBX.Web.PlanFields do
   alias QPBX.Web.Platform.PlansLive
 
   @groups [
-    {:accounts, "hero-users", ~w(max_extensions max_queues max_ivrs max_conferences)a},
+    {:accounts, "hero-users", ~w(max_extensions max_users max_queues max_ivrs max_conferences)a},
     {:calls, "hero-phone",
      ~w(max_concurrent_calls_total max_concurrent_calls_inbound max_concurrent_calls_outbound
         max_concurrent_calls_per_extension)a},
@@ -22,7 +22,7 @@ defmodule QPBX.Web.PlanFields do
     {:storage, "hero-circle-stack",
      ~w(recording_storage_gb recording_retention_days fax_storage_gb fax_pages_per_month
         sip_trace_days)a},
-    {:api, "hero-code-bracket", ~w(api_rate_limit_per_minute)a}
+    {:api, "hero-code-bracket", ~w(max_api_keys api_rate_limit_per_minute)a}
   ]
 
   @doc "Every limit in the groups (a test checks none is missing)."

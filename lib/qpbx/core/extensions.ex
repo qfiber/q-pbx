@@ -16,13 +16,13 @@ defmodule QPBX.Core.Extensions do
     FaxBox,
     Locations,
     Owned,
+    PlanLimit,
     Provisioned,
     Resellers,
     Reservations,
     Scope,
     SipCredential,
-    SipCredentials,
-    Tenant
+    SipCredentials
   }
 
   # Kinds a device may move between (`set_device_kind/4`).
@@ -81,7 +81,7 @@ defmodule QPBX.Core.Extensions do
 
   defp insert(%Scope{tenant_id: tid} = scope, attrs, actor, room?) do
     Scope.run(scope, fn ->
-      tenant = Repo.one!(from t in Tenant, where: t.id == ^tid, lock: "FOR UPDATE")
+      tenant = PlanLimit.lock(tid)
 
       cs =
         %Extension{tenant_id: tid}
@@ -324,21 +324,16 @@ defmodule QPBX.Core.Extensions do
       {:error,
        Ecto.Changeset.add_error(cs, :number, "your provider's limit of extensions is reached")}
 
-  defp within_limit(tenant, cs) do
-    case QPBX.Core.effective_limits(tenant)[:max_extensions] do
-      nil ->
-        :ok
-
-      max ->
-        count = Repo.aggregate(from(e in Extension, where: e.tenant_id == ^tenant.id), :count)
-
-        if count < max,
-          do: :ok,
-          else:
-            {:error,
-             Ecto.Changeset.add_error(cs, :number, "the plan allows %{max} extensions", max: max)}
-    end
-  end
+  defp within_limit(tenant, cs),
+    do:
+      PlanLimit.check(
+        tenant,
+        :max_extensions,
+        Extension,
+        cs,
+        :number,
+        "the plan allows %{max} extensions"
+      )
 
   # The SIP username is derived from the label: a clash means the label is taken.
   defp label_taken({:error, %Ecto.Changeset{}}, cs), do: {:error, label_error(cs)}

@@ -63,8 +63,8 @@ directory's web certificate by the system's authorities and those of `QPBX_OUTBO
   is taken, the cell refuses its new names itself, so it cannot use up the cell's own
   `directory_taken_per_hour`. Counted for all app servers in `directory_refusals`; the platform's admins, keys and
   commands count against nobody. Keep it well below the directory's limit.
-- **Open, for the owner to decide:** nothing limits how many users or keys one company makes, so one can
-  still use up the names its cell may hold.
+- How many users and API keys one company makes, and so how many of its cell's names it takes, its plan limits
+  (`max_users`, `max_api_keys`).
 
 **Commands** (`bin/qpbx rpc`): `QPBX.Release.directory_invite/2` (a removed cell's name: `:same_cell` third), `directory_cells/0`,
 `directory_remove/1`, `directory_release/1` on the directory, `directory_authority/0` there too (`bin/qpbx eval`; what Ansible

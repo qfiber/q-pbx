@@ -6,7 +6,7 @@ defmodule QPBX.Core.ApiKeys do
   fails. `QPBX.Core.Idempotency` keeps POST replays per key.
   """
   import Ecto.Query
-  alias QPBX.Core.{ApiKey, Audit, Reservations, Scope, Tenant}
+  alias QPBX.Core.{ApiKey, Audit, PlanLimit, Reservations, Scope, Tenant}
   alias QPBX.Repo
 
   @owner [:reseller, tenant: :plan]
@@ -41,7 +41,8 @@ defmodule QPBX.Core.ApiKeys do
 
   defp insert(scope, cs, actor) do
     Scope.run(writer(scope), fn ->
-      with {:ok, key} <- Repo.insert(cs) do
+      with :ok <- room(scope, cs),
+           {:ok, key} <- Repo.insert(cs) do
         Repo.insert!(
           Audit.entry(actor, "api_key.create", key, Map.take(key, [:name, :scopes, :expires_at]))
         )
@@ -49,6 +50,15 @@ defmodule QPBX.Core.ApiKeys do
         {:ok, key}
       end
     end)
+  end
+
+  # A company's keys only: the platform's and the resellers' are made by people the platform trusts.
+  defp room(%Scope{tenant_id: nil}, _cs), do: :ok
+
+  defp room(%Scope{tenant_id: tid}, cs) do
+    tid
+    |> PlanLimit.lock()
+    |> PlanLimit.check(:max_api_keys, ApiKey, cs, :name, "the plan allows %{max} API keys")
   end
 
   # A key made by another key gets no scope beyond its maker's, and expires no later than it

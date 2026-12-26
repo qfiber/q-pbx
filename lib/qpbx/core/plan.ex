@@ -9,18 +9,21 @@ defmodule QPBX.Core.Plan do
   alias QPBX.Core.DestinationClasses
 
   @periods ~w(hour day month)
-  @limits ~w(max_extensions max_concurrent_calls_inbound max_concurrent_calls_outbound
+  @limits ~w(max_extensions max_users max_api_keys max_concurrent_calls_inbound max_concurrent_calls_outbound
              max_concurrent_calls_total max_concurrent_calls_per_extension max_queues max_ivrs
              max_conferences recording_storage_gb fax_storage_gb outbound_minutes_per_day
              outbound_minutes_per_month api_rate_limit_per_minute sip_trace_days fax_pages_per_month
              recording_retention_days reach_calls_per_month)a
+  @defaults %{max_users: 1000, max_api_keys: 100}
   @features ~w(fax crm flow_builder recording smtp reach branding)
 
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :binary_id
   schema "plans" do
     field :name, :string
-    for limit <- @limits, do: field(limit, :integer)
+
+    # Users and keys have a limit unless the platform takes it away: any admin of a company makes them.
+    for limit <- @limits, do: field(limit, :integer, default: @defaults[limit])
     field :class_minutes, :map, default: %{}
     field :allowed_destination_classes, {:array, :string}, default: []
     field :features, :map, default: %{}

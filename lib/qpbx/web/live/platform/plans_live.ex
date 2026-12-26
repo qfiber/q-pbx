@@ -302,6 +302,8 @@ defmodule QPBX.Web.Platform.PlansLive do
   def limit_label(:max_concurrent_calls_inbound), do: gettext("Max concurrent inbound calls")
   def limit_label(:max_concurrent_calls_outbound), do: gettext("Max concurrent outbound calls")
   def limit_label(:max_concurrent_calls_total), do: gettext("Max concurrent calls")
+  def limit_label(:max_users), do: gettext("Max users")
+  def limit_label(:max_api_keys), do: gettext("Max API keys")
   def limit_label(:max_queues), do: gettext("Max queues")
   def limit_label(:max_ivrs), do: gettext("Max IVRs")
   def limit_label(:max_conferences), do: gettext("Max conferences")

@@ -72,6 +72,14 @@ defmodule QPBX.Web.ScimTest do
     assert {401, _} = scim(c, :get, "/Users")
   end
 
+  test "no more people than the plan allows", c do
+    {:ok, _} =
+      Core.update_tenant(c.tenant, %{limit_overrides: %{"max_users" => 1}}, {:system, "t"})
+
+    assert {403, %{"detail" => detail}} = scim(c, :post, "/Users", dana(c))
+    assert detail =~ "no more users"
+  end
+
   test "a person made, found, changed and removed", c do
     assert {200, %{"totalResults" => 0}} = find(c, ~s(userName eq "dana.upn@#{c.domain}"))
     assert {201, %{"id" => id} = made} = scim(c, :post, "/Users", dana(c))

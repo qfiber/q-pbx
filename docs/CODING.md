@@ -147,6 +147,7 @@ here in the same change.
 | Whose address a host is; where a link for an account or company goes; an own domain's checks | `Core.address_owner/1`, `Core.portal_url/1`, `Core.Addresses.validate/2` |
 | Tenant transaction under RLS | `Core.Scope.run/2` |
 | Audited insert, update, save, delete; announce a change | `Core.Changes` |
+| As many of a kind as the company's plan allows | `Core.PlanLimit.lock/1`, `check/6` in the transaction that adds it |
 | Writing or deleting a name no two organizations may share (slug, domain, number, MAC, email, key hash) | `Core.Reservations.write/3`, `delete/2` around the write, never inside a transaction; a new such field: a row in its `@sources` |
 | An id a tenant typed is that tenant's row | `Core.Owned.validate/5`, `owned?/3`; a list of extensions: `extensions/4` |
 | When a day starts in a time zone; a local time in UTC; a moment in local time; the first and last day typed in a filter | `Core.LocalDay.start/2`, `at/3`, `local/2`; `first/2`, `after_last/2` |
