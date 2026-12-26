@@ -9,18 +9,18 @@ defmodule QPBX.Web.Reseller.TenantLive do
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
-    {:ok,
-     socket
-     |> assign(plans: Core.list_reseller_plans(socket.assigns.current_scope))
-     |> load(id)}
+    {:ok, load(socket, id)}
   end
 
   defp load(socket, id) do
-    tenant = Core.get_reseller_tenant!(socket.assigns.current_scope, id)
+    scope = socket.assigns.current_scope
+    tenant = Core.get_reseller_tenant!(scope, id)
+    offered = Core.offered_plans(Core.list_reseller_plans(scope))
 
     assign(socket,
       page_title: tenant.name,
       tenant: tenant,
+      plans: Enum.uniq_by([tenant.plan | offered], & &1.id),
       suspended?: Core.suspended?(tenant),
       classes: Core.list_destination_classes(),
       form: TenantParts.tenant_form(Core.change_tenant(tenant))

@@ -2,6 +2,24 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-26: A cell copies the platform's settings whole, or refuses them whole
+
+What (#9, G-5 part 1): the heartbeat answers with a hash of all the settings; a cell with another one takes them whole, in
+one transaction through its own changesets, or not at all. A copy never silently makes a refused call allowed, an expensive
+number cheap, a risky class not risky, or a billed company unbilled: when it would, against what the cell decided itself,
+nothing is written and the error says what to add or change on the directory. The cell is read-only from its first
+copy on. A plan or class only the cell has stays while something uses it, marked as its own. An empty kind on the
+directory removes nothing of the cell's own. Companies that followed the cell's number format get it as their own when the
+directory's differs. A cell that leaves keeps the copies as its own.
+Why: a cell must work from its last copy, and nothing may cost a company money because the cell joined. Once a value came
+from the directory, changing it is its admin's decision, as on any single installation.
+Cost: a value an older cell does not know stops its copying until it is upgraded. A cell with its own prefixes, classes or
+currency joins only after the lists are made alike by hand. Limits, date format, clock and emails are replaced without
+asking, and noted in the audit log.
+Rejected: merging the cell's rows into the directory's (nobody would know whose rule a call follows); a "take it anyway"
+(it would be pressed); sending single changes (one lost leaves a cell different for good); a table of versions on the
+directory (the hash needs none); converting prices.
+
 ## 2026-12-26: No page of a cell's portal goes through the directory
 
 What (#9, G-4): the directory asks for the email and sends the browser to the cell's own address (changes 2026-12-25,

@@ -1,11 +1,11 @@
 # Directory (`QPBX.Directory`)
 
 **Purpose:** the small server in front of several cells that knows which they are (#9,
-`docs/DIRECTORY.md`), and a cell's membership of one. So far steps G-1 to G-4: cells are
+`docs/DIRECTORY.md`), and a cell's membership of one. So far steps G-1 to G-4 and part 1 of G-5: cells are
 invited, join with a certificate, and send a heartbeat; the server it runs on (role `directory`);
 the index: a name is reserved there before a cell uses it; the front door: its nginx passes the
-API, MCP, the event stream, SCIM and phone provisioning to the right cell; and signing in: the email here, the
-rest on the cell's own address.
+API, MCP, the event stream, SCIM and phone provisioning to the right cell; signing in: the email here, the
+rest on the cell's own address; and the platform's settings, changed on the directory only and copied to every cell.
 An installation is neither the directory nor in one unless told so: then no process, no route (404) and no page.
 
 **Setting:** `QPBX_DIRECTORY=true` in the app's environment makes this installation the directory
@@ -49,6 +49,7 @@ directory's web certificate by the system's authorities and those of `QPBX_OUTBO
   `:invalid_request` (the token stays usable).
 - `cell_seen(escaped_pem)`: notes a sign of life from the cell with this certificate: `{:ok, cell}`, or
   `{:error, :unknown_cell}`: not signed by the directory's authority, removed, unreadable, over 8 KB.
+- `settings_version/0`, `settings_part(n)`: the settings its cells copy (below).
 - `authority_certificate/0`: the authority's certificate (PEM), made when there is none; for nginx.
 - `front_certificate/0`: a new certificate and key (PEM) under the name `Q-PBX directory front`, by which the
   cells' nginx knows the directory's. No cell can have that name; it is kept nowhere else.
@@ -59,11 +60,16 @@ directory's web certificate by the system's authorities and those of `QPBX_OUTBO
   heartbeat (none, or one of an older release), the cell has joined all the same and the next leader
   starts it.
 - `membership/0`: the directory's address, `last_success_at`, `last_error_at`, `last_error`, and of the last
-  comparison of names `reconciled_at`, `conflict_count`, `conflicts` (the first 1,000); or nil.
+  comparison of names `reconciled_at`, `conflict_count`, `conflicts` (the first 1,000); of the copied settings
+  `settings_version`, `settings_at`, `settings_error`, `settings_error_at`; or nil.
+- `managed_by/0`: the address of the directory that decides the platform's settings here, or nil: before the first copy, and on the
+  directory itself, a cell of its own or not.
+- `leave/1`: out of the directory, whether it answers or not (`{:ok, address}`); `settings_refused/2`: keeps a cell's error
+  beside it, on the directory (`settings_error` of the cell).
 - `QPBX.Directory.Reservations`: what Core asks (`QPBX.Core.Reservations`). `reserve/3` gives up after a few
   seconds, asking again meanwhile while the index is busy with another request of the cell; `member?/0` reads the database once per start, then memory.
 
-- `directory_taken_per_organization` (100, `Core.PlatformLimits`, shown on a cell only): once the directory told
+- `directory_taken_per_organization` (100, `Core.PlatformLimits`, the directory's as every limit, shown there and on its cells): once the directory told
   one organization (a company, or a reseller in any of its companies) so many times within an hour that a name
   is taken, the cell refuses its new names itself, so it cannot use up the cell's own
   `directory_taken_per_hour`. Counted for all app servers in `directory_refusals`; the platform's admins, keys and
@@ -74,16 +80,63 @@ directory's web certificate by the system's authorities and those of `QPBX_OUTBO
 **Commands** (`bin/qpbx rpc`): `QPBX.Release.directory_invite/2` (a removed cell's name: `:same_cell` third), `directory_cells/0`,
 `directory_remove/1`, `directory_release/1` on the directory, `directory_authority/0` there too (`bin/qpbx eval`; what Ansible
 gives nginx) and `directory_front_certificate/0` (its key too: Ansible runs it when nginx has none of the present authority); `directory_join/1` (asks for the token, or reads it from standard input: arguments show in
-the process list and in sudo's log), `directory_status/0` on a cell.
+the process list and in sudo's log), `directory_status/0` and `directory_leave/0` on a cell.
 
 **HTTP** (`QPBX.Web.DirectoryController`): `POST /directory/join` (`token`, `request`: base64 DER; answers
-`certificate`, `authority`). With the cell's certificate: `POST /directory/heartbeat` (answers `time`), and
+`certificate`, `authority`). With the cell's certificate: `POST /directory/heartbeat` (`settings_error`; answers `time` and `settings`, their version),
+`/directory/settings` (`part`, from 0: answers `version`, `parts` and the `part` in base64; 422 `invalid_request`), and
 `/directory/index/reserve`, `/release` and `/replace` (`entries` of `kind`, `value`, `organization`;
 `ticket`; `last` with replace; the first answers `taken` and `new`, the last `taken` and
 `full`; 401 `unknown_cell`, 409 `too_many_names`, 422 `invalid_request`, 429 `too_many_taken`, 429 `busy`: another request of this cell is
 at the index, ask again).
 `GET /internal/directory/cell` (nginx's `auth_request` only): always 200, the cell's host and port in `X-QPBX-Cell`,
 or no such header.
+
+**The platform's settings** (`QPBX.Directory.Settings`, G-5 part 1):
+- **What:** plans and their prices, destination classes, prefixes, the number format, special numbers by country,
+  platform limits (not `directory_names_per_cell` and `directory_taken_per_hour`, the directory's own), reworded
+  emails, and of the platform's settings the billing currency, date format and clock. No secret, nothing of a company. Each
+  area gives and takes its part (`Core.SharedSettings`, `Billing`, `Notify`); this module moves it.
+- **When:** the heartbeat's answer has the SHA-256 of the whole as JSON. A cell with another one asks for it, in parts of
+  600 kB (an answer holds 1 MB; thousands of prefixes or long emails in every language are more), 30 MB at most;
+  also once per start, since a newer release may know fields the one before ignored.
+- **How:** one transaction with the membership's row locked, so several app servers write it once; the same changesets as a
+  change typed here; one audit entry (`directory.settings_applied`: the kinds `changed`, and in `old_<kind>` what is no
+  more: removed or changed prefixes, special numbers, plans, prices and emails, the limits, date format and clock as they
+  were; 50 of a kind, then the count); then `ConfigChanged` as for any change, and after each start for every kind, since
+  the last leader may have ended before it told call control. Anything invalid refuses the whole: `settings_error`, the old
+  copy goes on, and the next heartbeat tries again. What the cell's release does not know is ignored (fields, features,
+  emails, languages); a kind the directory does not send stays; a value it does not know (a new date format) refuses
+  the whole until it is upgraded. The directory makes the JSON once for 5 seconds, anew after a change on that server.
+- **A copy never silently makes a refused call allowed, an expensive number cheap, a risky class not risky, or a billed
+  company unbilled.** When it would, all of it is refused, and `settings_error` says what to add or change on the
+  directory. Refused is, against what the cell decided itself (`Core.SharedCheck`, `Billing`):
+  - a prefix of the cell's that would be of another class; a prefix only the directory has whose numbers would be of a cheaper class
+    (by the classes' order), of one no longer risky, or of one a company's plan allows while it did not allow the last;
+  - another class for the numbers at home or abroad that match no prefix, a class that loses its risky mark;
+  - special numbers of a country that differ, where the cell has a list or a company (they skip a plan's classes);
+  - another billing currency while a plan of the cell's own has a price, also before the directory has one;
+  - a plan of the same id that companies are on and that differs, in what it allows or costs (after leaving a directory).
+  There is no merging and no confirming. What once came from the directory is its admin's to change: later changes are taken.
+- **Where it shows:** the cell's platform dashboard, `directory_status()`, and on the directory `directory_cells()`
+  (each heartbeat carries the last error).
+- **Read-only in the cell** from the first copy on: `{:error, :directory}`, 409 `set_by_directory` in `/v1`, no save
+  buttons in the portal. Until then its admin can still change everything, and so put right what was refused.
+- **What the cell had when it joined:** the directory's wins with the same id or key. A row only the cell has goes unless
+  something uses it (a plan: a company, a reseller, or days not billed yet; a class: a prefix, route or plan; special
+  numbers: a company's country); then it stays as the cell's own, read-only too, and is not offered for new companies. Its plan
+  gets " (this cell)" after a name the directory has as well.
+- **An empty kind on the directory empties nothing:** without any plan, prefix, special number or email there, the cell's
+  own stay. No number format there: the cell's goes on. Another one: companies that followed the cell's get
+  it as their own. The currency comes with the directory's first price.
+- **Set on the directory before a cell joins**, since the cell's own are replaced without asking: the platform limits, the
+  date format and clock, reworded emails; and what would refuse the copy (above): classes, prefixes, special numbers, currency.
+- **Leaving** (`directory_leave()` on the cell, also when the directory is lost or has removed it): every copied row and value
+  becomes the cell's own, as it was last copied, and can be changed there again. Joining another directory does the same
+  with what the last one decided. No name is freed or changed; the directory keeps them for the cell until it removes and
+  releases it. The cell's nginx goes on taking the client's address from the old directory's: remove
+  `/etc/nginx/qpbx-directory-ca.pem` and `/etc/nginx/qpbx-directory.d/client-certificates.conf` and reload nginx.
+- A directory that is its own cell copies nothing from itself.
 
 **The front door** (role `nginx`):
 - **Which cell:** `/v1` and `/mcp` by the API key (and `X-Tenant`), `/v1/socket` by the key in
@@ -127,6 +180,8 @@ vault; they stay in the database of the installation that made them.
   change its answer too.
 - A cell under the same parent domain as the directory could, broken into, set cookies there (never read any), but not
   the session's: browsers refuse a `__Host-` name from another host.
+- Set plans, prefixes, currency and prices on the directory before a cell with companies joins it: until they are
+  like the cell's own where it matters, the cell refuses the copy and says what differs.
 - Upgrade the directory before its cells: a cell asks for what its own release knows, and an older directory
   may not answer it; until then the cell adds no names.
 - nginx in front of the directory (role `nginx`) checks client certificates against the directory's

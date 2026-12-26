@@ -12,7 +12,8 @@ defmodule QPBX.Core.Numbering do
     EmergencyRoute,
     Location,
     NumberClass,
-    NumberLocations
+    NumberLocations,
+    SharedSettings
   }
 
   alias QPBX.Core.{NumberRule, Scope, Tenant, Trunk}
@@ -53,7 +54,7 @@ defmodule QPBX.Core.Numbering do
     do: save_rule(scope, attrs, actor, &keep_country/1)
 
   def put_rule(%Scope{kind: :platform} = scope, attrs, actor),
-    do: save_rule(scope, attrs, actor, & &1)
+    do: with(:ok <- SharedSettings.changeable(), do: save_rule(scope, attrs, actor, & &1))
 
   @doc "The platform saves a tenant's rule, its country included."
   def put_tenant_rule(%Scope{kind: :platform}, tid, attrs, actor),
@@ -124,7 +125,10 @@ defmodule QPBX.Core.Numbering do
     do: CountrySpecialNumbers.changeset(%CountrySpecialNumbers{}, attrs)
 
   @doc "Saves a country's special numbers, in place of the ones it had."
-  def put_special(%Scope{kind: :platform} = scope, attrs, actor) do
+  def put_special(%Scope{kind: :platform} = scope, attrs, actor),
+    do: with(:ok <- SharedSettings.changeable(), do: save_special(scope, attrs, actor))
+
+  defp save_special(scope, attrs, actor) do
     country = Ecto.Changeset.get_field(change_special(attrs), :country_code)
 
     Scope.run(scope, fn ->
@@ -150,10 +154,12 @@ defmodule QPBX.Core.Numbering do
   end
 
   def delete_special(%Scope{kind: :platform} = scope, id, actor) do
-    Scope.run(scope, fn ->
-      Changes.delete(Repo.get!(CountrySpecialNumbers, id), actor, "special_numbers.delete")
-    end)
-    |> Changes.announce(nil, "number_rules")
+    with :ok <- SharedSettings.changeable() do
+      Scope.run(scope, fn ->
+        Changes.delete(Repo.get!(CountrySpecialNumbers, id), actor, "special_numbers.delete")
+      end)
+      |> Changes.announce(nil, "number_rules")
+    end
   end
 
   ## Destination class prefixes (platform)
@@ -162,19 +168,23 @@ defmodule QPBX.Core.Numbering do
   def change_class(attrs \\ %{}), do: NumberClass.changeset(%NumberClass{}, attrs)
 
   def create_class(%Scope{kind: :platform} = scope, attrs, actor) do
-    Scope.run(scope, fn ->
-      %NumberClass{}
-      |> NumberClass.changeset(attrs)
-      |> Changes.insert(actor, "number_class.create")
-    end)
-    |> Changes.announce(nil, "number_classes")
+    with :ok <- SharedSettings.changeable() do
+      Scope.run(scope, fn ->
+        %NumberClass{}
+        |> NumberClass.changeset(attrs)
+        |> Changes.insert(actor, "number_class.create")
+      end)
+      |> Changes.announce(nil, "number_classes")
+    end
   end
 
   def delete_class(%Scope{kind: :platform} = scope, id, actor) do
-    Scope.run(scope, fn ->
-      Changes.delete(Repo.get!(NumberClass, id), actor, "number_class.delete")
-    end)
-    |> Changes.announce(nil, "number_classes")
+    with :ok <- SharedSettings.changeable() do
+      Scope.run(scope, fn ->
+        Changes.delete(Repo.get!(NumberClass, id), actor, "number_class.delete")
+      end)
+      |> Changes.announce(nil, "number_classes")
+    end
   end
 
   ## Emergency routes (platform)

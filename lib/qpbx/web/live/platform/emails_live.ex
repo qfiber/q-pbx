@@ -13,7 +13,9 @@ defmodule QPBX.Web.Platform.EmailsLive do
   def mount(_params, _session, socket),
     do:
       {:ok,
-       assign(socket, page_title: gettext("Emails"), templates: Notify.list_email_templates())}
+       socket
+       |> managed(~w(save reset))
+       |> assign(page_title: gettext("Emails"), templates: Notify.list_email_templates())}
 
   @impl true
   def handle_params(params, _uri, socket) do
@@ -151,6 +153,8 @@ defmodule QPBX.Web.Platform.EmailsLive do
         </:subtitle>
       </.header>
 
+      <.directory_note address={@managed_by} />
+
       <div class="grid lg:grid-cols-[18rem_1fr] gap-6 items-start">
         <nav
           class="rounded-[12px] border border-hairline bg-base-100 p-2"
@@ -188,15 +192,17 @@ defmodule QPBX.Web.Platform.EmailsLive do
 
           <.form for={@form} id="template-form" phx-change="validate" phx-submit="save">
             <.section title={label(@kind)} icon="hero-envelope" hint={hint(@kind)}>
-              <.input field={@form[:subject]} label={gettext("Subject")} dir={@preview.dir} />
-              <.input
-                field={@form[:body]}
-                type="textarea"
-                rows="10"
-                label={gettext("Text")}
-                dir={@preview.dir}
-                class="w-full textarea font-mono text-sm"
-              />
+              <fieldset disabled={@managed_by != nil}>
+                <.input field={@form[:subject]} label={gettext("Subject")} dir={@preview.dir} />
+                <.input
+                  field={@form[:body]}
+                  type="textarea"
+                  rows="10"
+                  label={gettext("Text")}
+                  dir={@preview.dir}
+                  class="w-full textarea font-mono text-sm"
+                />
+              </fieldset>
               <p class="text-sm text-muted">
                 {gettext("Placeholders:")}
                 <code :for={p <- Notify.email_placeholders(@kind)} class="ms-1" dir="ltr">
@@ -205,7 +211,7 @@ defmodule QPBX.Web.Platform.EmailsLive do
                 <span :if={Notify.email_required(@kind) != []}>{gettext("(* must stay)")}</span>
               </p>
             </.section>
-            <.form_actions>
+            <.form_actions :if={!@managed_by}>
               <.button
                 :if={@edited}
                 type="button"

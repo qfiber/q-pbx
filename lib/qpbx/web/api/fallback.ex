@@ -27,6 +27,11 @@ defmodule QPBX.Web.Api.Fallback do
   def call(conn, {:error, {:bad_request, message}}),
     do: Error.send(conn, 400, "bad_request", message)
 
+  def call(conn, {:error, :directory}) do
+    message = "This is set for all cells on their directory: #{QPBX.Directory.managed_by()}."
+    Error.send(conn, 409, "set_by_directory", message)
+  end
+
   # An outside service (the mail server) refused: the reason in plain words.
   def call(conn, {:error, {:bad_gateway, message}}),
     do: Error.send(conn, 502, "upstream_failed", message)

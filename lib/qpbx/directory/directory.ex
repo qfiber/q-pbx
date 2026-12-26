@@ -4,11 +4,14 @@ defmodule QPBX.Directory do
   cells that knows which they are, and a cell's membership of one. An installation is neither
   unless told so. See `lib/qpbx/directory/README.md`.
   """
-  use Boundary, deps: [QPBX.Repo, QPBX.Core], exports: [Cell, Membership, Heartbeat, Reservations]
+  use Boundary,
+    deps: [QPBX.Repo, QPBX.Core, QPBX.Billing, QPBX.Notify],
+    exports: [Cell, Membership, Heartbeat, Reservations]
 
   require Logger
   alias QPBX.Core.Leader
   alias QPBX.Directory.{Authority, Cells, Heartbeat, Index, Membership}
+  alias QPBX.Directory.{Reservations, Settings}
 
   @doc "Whether this installation is the directory (`QPBX_DIRECTORY=true`)."
   @spec enabled?() :: boolean()
@@ -52,6 +55,9 @@ defmodule QPBX.Directory do
   """
   defdelegate cell_seen(escaped_pem), to: Cells, as: :seen
 
+  @doc "Keeps beside the cell why it does not take the settings, as its heartbeat says; nil: it does."
+  defdelegate settings_refused(cell, text), to: Cells, as: :refused
+
   @doc """
   The cell a name is in (`kind` and `value` as in `QPBX.Core.Reservations`), or nil; never a
   removed one.
@@ -85,6 +91,12 @@ defmodule QPBX.Directory do
   (`full`: some did not fit in what a cell may hold) or an error as above.
   """
   defdelegate replace_names(cell, entries, ticket, last), to: Index, as: :replace
+
+  @doc "The version of the settings the cells copy from here (`QPBX.Directory.Settings`)."
+  defdelegate settings_version(), to: Settings, as: :version
+
+  @doc "A part of them, from 0: `{:ok, %{version, parts, part}}` or `{:error, :invalid_request}`."
+  defdelegate settings_part(n), to: Settings, as: :part
 
   @doc """
   The certificate (PEM) of the directory's own authority, made if there is none yet: nginx checks
@@ -129,6 +141,18 @@ defmodule QPBX.Directory do
   defp heartbeat_waits(reason),
     do: Logger.warning("directory heartbeat starts with the next leader: #{inspect(reason)}")
 
+  @doc """
+  Leaves the directory, audited, also when it is lost or has removed this cell: `{:ok, address}` or
+  `{:error, text}`. The settings copied from it stay as the cell's own, to be changed here again. No name is
+  freed or changed: the directory keeps them until it removes and releases the cell.
+  """
+  @spec leave(term()) :: {:ok, String.t()} | {:error, String.t()}
+  defdelegate leave(actor), to: Membership
+
   @doc "This cell's membership with its last success and last error, or nil."
   defdelegate membership(), to: Membership, as: :get
+
+  @doc "The address of the directory that decides the platform's settings here, or nil: they are changed here."
+  @spec managed_by() :: String.t() | nil
+  def managed_by, do: if(Reservations.managed?(), do: Membership.get().address)
 end

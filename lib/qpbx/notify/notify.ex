@@ -234,6 +234,15 @@ defmodule QPBX.Notify do
   defdelegate render_email(kind, locale, values, opts \\ []), to: EmailTemplates, as: :render
   defdelegate email_sample(kind), to: EmailTemplates, as: :sample
 
+  @doc "The email texts' part of what a directory copies to its cells (`QPBX.Core.SharedSettings`)."
+  defdelegate shared_settings(), to: EmailTemplates, as: :shared
+
+  @doc "Writes that part in a cell, in the caller's transaction: `{:ok, changed}` or `{:error, text}`."
+  defdelegate apply_shared_settings(content), to: EmailTemplates, as: :apply_shared
+
+  @doc "The copied email texts are the cell's own from here on, in the caller's transaction."
+  defdelegate own_shared_settings(), to: EmailTemplates, as: :own
+
   ## Alerts (QPBX.Notify.Alerts) and the service around them (QPBX.Notify.Inbox)
 
   alias QPBX.Notify.{Alerts, Inbox}

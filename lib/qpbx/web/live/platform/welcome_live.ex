@@ -67,6 +67,9 @@ defmodule QPBX.Web.Platform.WelcomeLive do
     %{current_scope: scope, current_account: admin} = socket.assigns
 
     case Core.put_number_rule(scope, NumberRuleFields.params(params), admin) do
+      {:error, :directory} ->
+        {:noreply, socket |> set_by_directory() |> load_rule()}
+
       {:ok, _} ->
         {:noreply, socket |> put_flash(:info, gettext("Saved.")) |> load_rule()}
 
@@ -105,17 +108,22 @@ defmodule QPBX.Web.Platform.WelcomeLive do
       <WelcomeParts.terms :if={@step == "terms"} accepted={@accepted} />
 
       <div :if={@step == "region"} class="space-y-6">
+        <.directory_note address={@managed_by} />
         <.form for={@rule_form} id="rule-form" phx-submit="save_rule">
           <.section
             title={gettext("Country and number format")}
             icon="hero-globe-alt"
             hint={gettext("How numbers are dialled and the ring tone; companies can set their own.")}
           >
-            <NumberRuleFields.fields form={@rule_form} special={false} />
+            <fieldset disabled={@managed_by != nil}>
+              <NumberRuleFields.fields form={@rule_form} special={false} />
+            </fieldset>
           </.section>
-          <.form_actions><.button variant="primary">{gettext("Save")}</.button></.form_actions>
+          <.form_actions :if={!@managed_by}>
+            <.button variant="primary">{gettext("Save")}</.button>
+          </.form_actions>
         </.form>
-        <.defaults_form defaults_form={@defaults_form} />
+        <.defaults_form defaults_form={@defaults_form} managed_by={@managed_by} />
       </div>
 
       <.email_form

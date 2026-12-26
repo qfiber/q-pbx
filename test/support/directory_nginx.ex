@@ -9,6 +9,33 @@ defmodule QPBX.DirectoryNginx do
   alias QPBX.Directory
   alias QPBX.Web.Endpoint
 
+  defmodule Elsewhere do
+    @moduledoc false
+    @behaviour Plug
+    import Plug.Conn
+
+    @impl true
+    def init(opts), do: opts
+
+    @impl true
+    def call(conn, {test, version, part}) do
+      {:ok, body, conn} = read_body(conn)
+      body = Jason.decode!(body)
+
+      if conn.request_path == "/directory/heartbeat" do
+        send(test, {:heartbeat, body})
+        answer(conn, Map.reject(%{time: "now", settings: version}, fn {_, v} -> v == nil end))
+      else
+        send(test, {:asked, body["part"]})
+        answer(conn, part.(body["part"]))
+      end
+    end
+
+    defp answer(conn, reply) do
+      conn |> put_resp_content_type("application/json") |> send_resp(200, Jason.encode!(reply))
+    end
+  end
+
   @impl true
   def init(opts), do: opts
 
@@ -40,7 +67,11 @@ defmodule QPBX.DirectoryNginx do
       Application.put_env(:qpbx, Directory, old || [])
       :persistent_term.erase({Directory.Reservations, :member})
       :persistent_term.erase({Directory.Nginx, :left})
+      :persistent_term.erase({Directory.Settings, :taken})
+      Directory.Settings.changing()
     end)
+
+    Directory.Settings.changing()
 
     Application.put_env(:qpbx, Directory, enabled: true)
   end
@@ -59,6 +90,60 @@ defmodule QPBX.DirectoryNginx do
     ca = Application.get_env(:qpbx, QPBX.Integrations)[:ca_file]
     Application.put_env(:qpbx, Directory, enabled: true, ca_file: ca)
     url
+  end
+
+  @doc """
+  From here on this installation is a cell only, of a directory elsewhere whose settings are `content`
+  (as `content/0` gives them): each request for them is sent to the test as `{:asked, part}`.
+  """
+  def cell_of(content, parts \\ 1) do
+    json = Jason.encode!(content)
+    version = :sha256 |> :crypto.hash(json) |> Base.encode16(case: :lower)
+    size = div(byte_size(json) - 1, parts) + 1
+
+    cell_at(version, fn n ->
+      from = n * size
+      part = binary_part(json, from, min(size, byte_size(json) - from))
+      %{version: version, parts: parts, part: Base.encode64(part)}
+    end)
+
+    version
+  end
+
+  @doc "The same with any `version` in the heartbeat's answer (nil: an older directory) and `part`, its answer for each."
+  def cell_at(version, part) do
+    address = start({Elsewhere, {self(), version, part}})
+    QPBX.Repo.update_all(Directory.Membership, set: [address: address])
+    cell()
+  end
+
+  @doc "`cell_of/2` and a heartbeat: the membership after it."
+  def copy(content) do
+    cell_of(content)
+    Directory.Membership.beat()
+    Directory.membership()
+  end
+
+  @doc "From here on this installation is no directory any more."
+  def cell do
+    config = Application.get_env(:qpbx, Directory)
+    Application.put_env(:qpbx, Directory, Keyword.put(config, :enabled, false))
+  end
+
+  @doc "The settings of this installation as its cells get them."
+  def content do
+    Directory.Settings.changing()
+    {:ok, %{parts: 1, part: part}} = Directory.settings_part(0)
+    part |> Base.decode64!() |> Jason.decode!()
+  end
+
+  @doc "This installation joins itself, as the cell `here`."
+  def join do
+    actor = {:system, "test"}
+    cell = %{name: "here", address: "https://here.example.test"}
+    {:ok, _, token} = Directory.invite_cell(cell, actor)
+    {:ok, _} = Directory.join(start(), token, actor)
+    :ok
   end
 
   @doc "An address nobody listens on."

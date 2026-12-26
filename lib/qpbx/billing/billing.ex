@@ -8,9 +8,9 @@ defmodule QPBX.Billing do
     exports: [Price, Discount, Statement, Statement.Section, Statement.Line]
 
   import Ecto.Query, only: [from: 2]
-  alias QPBX.Billing.{Discount, Price, Statements}
+  alias QPBX.Billing.{Discount, Price, SharedPrices, Statements}
   alias QPBX.Core
-  alias QPBX.Core.{Plan, Reseller, Tenant}
+  alias QPBX.Core.{Plan, Reseller, SharedSettings, Tenant}
   alias QPBX.Repo
 
   ## Prices
@@ -32,15 +32,31 @@ defmodule QPBX.Billing do
 
   @doc "Saves a plan's prices, audited: from then on it is billed."
   def put_prices(%Plan{} = plan, attrs, actor) do
-    cs = plan |> prices() |> change_prices(attrs)
-    commit(fn -> Repo.insert_or_update(cs) end, actor, "billing.prices", plan, texts(cs.changes))
+    with :ok <- SharedSettings.changeable() do
+      cs = plan |> prices() |> change_prices(attrs)
+
+      commit(
+        fn -> Repo.insert_or_update(cs) end,
+        actor,
+        "billing.prices",
+        plan,
+        texts(cs.changes)
+      )
+    end
   end
 
   @doc "Takes a plan's prices away, audited: it is not billed any more. nil when it has none."
   def delete_prices(%Plan{} = plan, actor) do
-    with %Price{} = price <- Repo.get(Price, plan.id),
+    with :ok <- SharedSettings.changeable(),
+         %Price{} = price <- Repo.get(Price, plan.id),
          do: commit(fn -> Repo.delete(price) end, actor, "billing.prices_removed", plan, %{})
   end
+
+  ## The prices a directory copies to its cells (QPBX.Billing.SharedPrices)
+
+  defdelegate shared_settings(), to: SharedPrices, as: :export
+  defdelegate apply_shared_settings(content, own, was), to: SharedPrices, as: :put
+  defdelegate billed_plans(), to: SharedPrices
 
   ## Discounts
 

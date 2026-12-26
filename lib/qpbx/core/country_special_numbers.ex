@@ -12,6 +12,8 @@ defmodule QPBX.Core.CountrySpecialNumbers do
   schema "country_special_numbers" do
     field :country_code, :string
     field :numbers, {:array, :string}
+    # In a cell, a copy of its directory's (QPBX.Core.SharedSettings).
+    field :from_directory, :boolean, default: false
     timestamps(type: :utc_datetime)
   end
 

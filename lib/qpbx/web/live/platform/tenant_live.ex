@@ -18,7 +18,6 @@ defmodule QPBX.Web.Platform.TenantLive do
         {:ok,
          socket
          |> assign(
-           plans: Core.list_plans(),
            resellers: for({r, _} <- Core.list_resellers(), do: {r.name, r.id}),
            setup_link: nil,
            admin_form: to_form(%{}, as: :admin)
@@ -34,6 +33,7 @@ defmodule QPBX.Web.Platform.TenantLive do
     assign(socket,
       page_title: tenant.name,
       tenant: tenant,
+      plans: Enum.uniq_by([tenant.plan | Core.offered_plans(Core.list_plans())], & &1.id),
       suspended?: Core.suspended?(tenant),
       certificate: TenantCertificate.state(tenant.sip_domain),
       classes: Core.list_destination_classes(),

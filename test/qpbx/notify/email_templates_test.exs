@@ -1,6 +1,7 @@
 defmodule QPBX.Notify.EmailTemplatesTest do
   use QPBX.DataCase, async: true
-  alias QPBX.Notify.{EmailTemplates, SetupLinkEmail}
+  alias QPBX.Notify.{EmailTemplate, EmailTemplates, SetupLinkEmail}
+  alias QPBX.Repo
 
   @actor {:system, "test"}
 
@@ -26,13 +27,13 @@ defmodule QPBX.Notify.EmailTemplatesTest do
              EmailTemplates.save(
                "setup_link",
                "en",
-               %{subject: "Welcome to Acme Phones", body: "Hi {name}!\n\nStart here: {url}"},
+               %{subject: "Welcome to Acme Phones", body: "Hi {name}!\n\nStart here:\n{url}"},
                @actor
              )
 
     email = SetupLinkEmail.build("a@x.test", "Dana <D>", "en", "https://p.test/setup/t")
     assert email.subject == "Welcome to Acme Phones"
-    assert email.text_body == "Hi Dana <D>!\n\nStart here: https://p.test/setup/t\n"
+    assert email.text_body == "Hi Dana <D>!\n\nStart here:\nhttps://p.test/setup/t\n"
     assert email.html_body =~ "Hi Dana &lt;D&gt;!"
     # "Short label: link" is a button with that label.
     assert email.html_body =~ ~r{<a href="https://p.test/setup/t"[^>]*>Start here</a>}
@@ -49,6 +50,32 @@ defmodule QPBX.Notify.EmailTemplatesTest do
 
     assert SetupLinkEmail.build("a@x.test", "D", "en", "https://p.test/s").subject ==
              "Set up your Q-PBX account"
+  end
+
+  test "a link with a one-time token stands alone on its line; an older text is still sent" do
+    for %{kind: kind, locale: locale} <- EmailTemplates.list(),
+        do: assert(EmailTemplates.change(kind, locale).valid?, "#{kind} #{locale}")
+
+    for {kind, link} <- [
+          {"setup_link", "{url}"},
+          {"alert_raised", "{acknowledge_url}"},
+          {"alert_repeated", "{acknowledge_url}"}
+        ],
+        {subject, body} <- [
+          {"S", "Here:\nhttps://other.test/?to=#{link}"},
+          {"S", "#{link}.other.test\n#{link}"},
+          {"S #{link}", link}
+        ] do
+      assert {:error, cs} =
+               EmailTemplates.save(kind, "en", %{subject: subject, body: body}, @actor)
+
+      assert "#{link} must be alone on its line" in errors_on(cs).body
+    end
+
+    body = "Hi {name}, open {url} now"
+    Repo.insert!(%EmailTemplate{kind: "setup_link", locale: "en", subject: "S", body: body})
+    email = SetupLinkEmail.build("a@x.test", "Dana", "en", "https://p.test/setup/t")
+    assert email.text_body == "Hi Dana, open https://p.test/setup/t now\n"
   end
 
   test "unknown placeholders, a missing required one, a two-line subject are refused" do

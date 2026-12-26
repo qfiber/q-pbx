@@ -4,9 +4,11 @@ defmodule QPBX.Directory.Reservations do
   the reconciliation that puts right what a rolled back change or a lost release left behind.
   """
   @behaviour QPBX.Core.Reservations
+  import Ecto.Query
   require Logger
   alias QPBX.Core.Reservations
-  alias QPBX.Directory.{Index, Membership, Nginx, Refusals}
+  alias QPBX.Directory
+  alias QPBX.Directory.{Index, Membership, Nginx, Refusals, Settings}
   alias QPBX.Repo
 
   @key {__MODULE__, :member}
@@ -24,6 +26,16 @@ defmodule QPBX.Directory.Reservations do
     end
   end
 
+  # From the first copy on: until then an admin here can put right what refuses it.
+  @impl true
+  def managed? do
+    member?() and not Directory.enabled?() and
+      Repo.exists?(from m in Membership, where: not is_nil(m.settings_version))
+  end
+
+  @impl true
+  def settings_changing, do: Settings.changing()
+
   @doc """
   Every app server of the cell learns that it is a member, and tells its nginx: at joining, and with
   each heartbeat.
@@ -39,6 +51,17 @@ defmodule QPBX.Directory.Reservations do
     :persistent_term.put(@key, true)
     Nginx.leave()
   end
+
+  @doc "Every app server learns that the cell is in no directory any more."
+  @spec left() :: :ok
+  def left do
+    left_here()
+    :erpc.multicast(Node.list(), __MODULE__, :left_here, [])
+    :ok
+  end
+
+  @doc false
+  def left_here, do: :persistent_term.put(@key, false)
 
   @impl true
   def reserve(entries, ticket, organization) do

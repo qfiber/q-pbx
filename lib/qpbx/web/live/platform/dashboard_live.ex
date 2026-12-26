@@ -6,7 +6,7 @@ defmodule QPBX.Web.Platform.DashboardLive do
   """
   use QPBX.Web, :live_view
   import QPBX.Web.Dashboard
-  alias QPBX.{Core, Edge, Notify, Telephony}
+  alias QPBX.{Core, Directory, Edge, Notify, Telephony}
   alias QPBX.Web.Health
 
   @refresh 15_000
@@ -27,6 +27,7 @@ defmodule QPBX.Web.Platform.DashboardLive do
     alerts = Notify.list_alerts(scope, %{"state" => "open"}, 50)
     health = Health.current()
     dids = Core.list_dids(scope)
+    membership = Directory.membership()
 
     assign(socket,
       tenants: length(Core.list_tenants()),
@@ -42,6 +43,7 @@ defmodule QPBX.Web.Platform.DashboardLive do
       numbers: length(dids),
       assigned: Enum.count(dids, & &1.tenant_id),
       health: health,
+      settings_error: membership && membership.settings_error,
       emergency: QPBX.Web.EmergencyWarnings.list(Core.emergency_coverage(), status),
       components: health.components |> Enum.sort_by(&elem(&1, 0))
     )
@@ -58,6 +60,20 @@ defmodule QPBX.Web.Platform.DashboardLive do
 
       <div id="dashboard" class="space-y-6">
         <QPBX.Web.Platform.EmergencyParts.warnings warnings={@emergency} link />
+        <div
+          :if={@settings_error}
+          id="settings-refused"
+          role="alert"
+          class="alert alert-warning text-sm"
+        >
+          <.icon name="hero-exclamation-triangle" class="size-5" />
+          <p>
+            {gettext(
+              "This cell does not take its directory's settings and goes on with the ones it has:"
+            )}
+            <span class="block break-words" dir="ltr">{@settings_error}</span>
+          </p>
+        </div>
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <.stat
             id="stat-health"

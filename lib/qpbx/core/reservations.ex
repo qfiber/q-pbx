@@ -17,6 +17,12 @@ defmodule QPBX.Core.Reservations do
   @doc "Whether this installation is a cell of a directory: asked before every write, so from memory."
   @callback member?() :: boolean()
 
+  @doc "Whether a directory decides the platform's settings here (`QPBX.Core.SharedSettings`)."
+  @callback managed?() :: boolean()
+
+  @doc "One of these settings is about to change here."
+  @callback settings_changing() :: :ok
+
   @doc """
   Reserves all or none, within a few seconds: `{:ok, new}`, the names this cell did not have before.
   `:limited`: the directory refused for a limit of its own; `:tried_often`: `organization`, whose

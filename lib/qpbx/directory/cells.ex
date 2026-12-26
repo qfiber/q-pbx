@@ -120,6 +120,19 @@ defmodule QPBX.Directory.Cells do
     end
   end
 
+  # The cell's own words, which a terminal shows: one line of text.
+  @spec refused(Cell.t(), term()) :: :ok
+  def refused(cell, text) do
+    text =
+      if is_binary(text),
+        do: text |> String.replace(~r/[^[:print:]]+/u, " ") |> String.slice(0, 1000)
+
+    if text != cell.settings_error,
+      do: Repo.update_all(from(c in Cell, where: c.id == ^cell.id), set: [settings_error: text])
+
+    :ok
+  end
+
   # The row stays locked until the token is gone: of two uses at once the second finds none.
   defp invited(token) do
     with true <- is_binary(token),

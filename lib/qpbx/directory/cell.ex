@@ -18,6 +18,8 @@ defmodule QPBX.Directory.Cell do
     field :joined_at, :utc_datetime
     field :last_seen_at, :utc_datetime
     field :removed_at, :utc_datetime
+    # Why it does not take the platform's settings, as it said last (QPBX.Directory.Settings).
+    field :settings_error, :string
     # How often it was told that a name is taken, in the hour from taken_since on.
     field :taken_since, :utc_datetime
     field :taken_count, :integer, default: 0

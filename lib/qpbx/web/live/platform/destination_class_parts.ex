@@ -4,6 +4,7 @@ defmodule QPBX.Web.Platform.DestinationClassParts do
 
   attr :kinds, :list, required: true
   attr :form, Phoenix.HTML.Form, required: true
+  attr :managed_by, :string, required: true
 
   def kinds(assigns) do
     ~H"""
@@ -19,6 +20,7 @@ defmodule QPBX.Web.Platform.DestinationClassParts do
       <.table id="kinds" rows={@kinds} row_id={&"kind-#{&1.key}"}>
         <:col :let={k} label={gettext("Kind")}>
           <span class="font-semibold">{class_label(k)}</span>
+          <.cell_own row={k} managed_by={@managed_by} />
           <span class="block text-xs text-muted" dir="ltr">{k.key}</span>
         </:col>
         <:col :let={k} label={gettext("Order")}>{k.position}</:col>
@@ -30,7 +32,7 @@ defmodule QPBX.Web.Platform.DestinationClassParts do
             <.chip :if={k.abroad} tone={:accent}>{gettext("Other numbers abroad")}</.chip>
           </div>
         </:col>
-        <:action :let={k}>
+        <:action :let={k} :if={!@managed_by}>
           <.link
             phx-click="edit_kind"
             phx-value-id={k.id}
@@ -40,7 +42,7 @@ defmodule QPBX.Web.Platform.DestinationClassParts do
             <.icon name="hero-pencil-square" class="size-4" /> {gettext("Edit")}
           </.link>
         </:action>
-        <:action :let={k}>
+        <:action :let={k} :if={!@managed_by}>
           <.link
             phx-click="delete_kind"
             phx-value-id={k.id}
@@ -53,7 +55,14 @@ defmodule QPBX.Web.Platform.DestinationClassParts do
         </:action>
       </.table>
 
-      <.form for={@form} id="kind-form" phx-change="validate_kind" phx-submit="save_kind" class="mt-4">
+      <.form
+        :if={!@managed_by}
+        for={@form}
+        id="kind-form"
+        phx-change="validate_kind"
+        phx-submit="save_kind"
+        class="mt-4"
+      >
         <div class="grid sm:grid-cols-3 gap-x-4">
           <.input field={@form[:name]} label={gettext("Name")} required />
           <.input

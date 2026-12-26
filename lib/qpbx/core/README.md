@@ -99,6 +99,14 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   CLI's `setup_link` uses it too), `account_emails/2` (names for the audit log; with a tenant
   id only its users), `list_my_audit_logs/2` (a tenant's own, under row-level security),
   `user_setup_link/3` and `sign_out_user/3` (a tenant admin, own users only).
+- Settings a directory decides for its cells (`QPBX.Core.SharedSettings`, #9): plans, destination and number classes,
+  the platform's number format, special numbers, platform limits, and `billing_currency`, `date_format` and `clock` of
+  the platform's settings. In a cell, once it has a copy, every function here that changes them answers `{:error, :directory}` (`changeable/0`);
+  a company's own number format stays its own. `export/0` and `put/2` are the directory's side and the cell's,
+  `rows`, `write`, `drop` and `changed` (the kinds that changed, with what is no more) what Billing and Notify build theirs on
+  (`lib/qpbx/directory/README.md`). `Core.SharedCheck` compares what is decided about calls before and after `put/2` and refuses
+  it; `own/0` makes the copies the cell's own when it leaves.
+  `offered_plans/1`: which of these plans a new company may get there.
 - Plans: `list_plans/0`, `get_plan!/1`, `change_plan/2`, `create_plan/2`, `update_plan/3`
   (announces `ConfigChanged` "plans", so call control uses the new limits at once).
 - Resellers (platform, `QPBX.Core.Resellers`, table `resellers`; `docs/RESELLERS.md`, R-1):
@@ -572,7 +580,7 @@ the platform number rule's when not given: one platform serves several countries
   `:taken`, `:unavailable`, `:limited`; `:directory_unavailable` from single sign-on and SCIM). What the write
   would refuse is checked first, in the function given to `write/3` (`refers/2`: foreign keys): it runs in a
   directory's cell only. Also the behaviour the directory
-  implements (`member?/0`, `reserve/3`, `release/2`), set by `config :qpbx, QPBX.Core.Reservations`.
+  implements (`member?/0`, `managed?/0`, `reserve/3`, `release/2`), set by `config :qpbx, QPBX.Core.Reservations`.
   Never call a guarded function inside a transaction: the request would hold it open.
 - `with_tenant/2`: run a function with row-level security scoped to one tenant; a function
   returning `{:error, _}` rolls the transaction back and gets its error back.

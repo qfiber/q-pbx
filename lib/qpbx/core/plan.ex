@@ -17,6 +17,8 @@ defmodule QPBX.Core.Plan do
   @defaults %{max_users: 1000, max_api_keys: 100}
   @features ~w(fax crm flow_builder recording smtp reach branding)
 
+  @type t :: %__MODULE__{}
+
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :binary_id
   schema "plans" do
@@ -29,6 +31,8 @@ defmodule QPBX.Core.Plan do
     field :features, :map, default: %{}
     # Usage alerts at these percentages of a limit (outbound minutes per month).
     field :usage_thresholds, {:array, :integer}, default: [50, 80, 90, 100]
+    # In a cell, a copy of its directory's (QPBX.Core.SharedSettings).
+    field :from_directory, :boolean, default: false
     timestamps(type: :utc_datetime)
   end
 

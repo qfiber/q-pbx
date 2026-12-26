@@ -4,6 +4,7 @@ defmodule QPBX.Web.Platform.SpecialNumberParts do
 
   attr :rows, :list, required: true
   attr :form, Phoenix.HTML.Form, required: true
+  attr :managed_by, :string, required: true
 
   def special(assigns) do
     ~H"""
@@ -19,11 +20,12 @@ defmodule QPBX.Web.Platform.SpecialNumberParts do
       <.table :if={@rows != []} id="special" rows={@rows} row_id={&"special-#{&1.country_code}"}>
         <:col :let={s} label={gettext("Country code")}>
           <span class="font-semibold tabular-nums" dir="ltr">+{s.country_code}</span>
+          <.cell_own row={s} managed_by={@managed_by} />
         </:col>
         <:col :let={s} label={gettext("Special numbers")}>
           <span class="text-sm" dir="ltr">{Enum.join(s.numbers, ", ")}</span>
         </:col>
-        <:action :let={s}>
+        <:action :let={s} :if={!@managed_by}>
           <.link
             phx-click="delete_special"
             phx-value-id={s.id}
@@ -35,6 +37,7 @@ defmodule QPBX.Web.Platform.SpecialNumberParts do
         </:action>
       </.table>
       <.form
+        :if={!@managed_by}
         for={@form}
         id="special-form"
         phx-change="validate_special"

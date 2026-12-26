@@ -325,6 +325,7 @@ defmodule QPBX.Web.Platform.SettingsParts do
   ## Time, dates and language
 
   attr :defaults_form, Phoenix.HTML.Form, required: true
+  attr :managed_by, :string, required: true
 
   def defaults_form(assigns) do
     ~H"""
@@ -351,14 +352,20 @@ defmodule QPBX.Web.Platform.SettingsParts do
             type="select"
             label={gettext("Dates")}
             options={date_formats()}
+            disabled={@managed_by != nil}
           />
           <.input
             field={@defaults_form[:clock]}
             type="select"
             label={gettext("Clock")}
             options={clocks()}
+            disabled={@managed_by != nil}
           />
         </div>
+        <p :if={@managed_by} id="clock-by-directory" class="text-sm text-muted">
+          {gettext("Dates and clock are set for all cells on their directory:")}
+          <a href={@managed_by <> "/platform/settings"} class="link" dir="ltr">{@managed_by}</a>
+        </p>
       </.section>
       <.form_actions>
         <.button variant="primary" id="save-defaults">{gettext("Save")}</.button>

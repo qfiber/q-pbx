@@ -4,7 +4,8 @@ defmodule QPBX.Core.DestinationClasses do
   prefix, a route, a plan, or for numbers matching no prefix) cannot be deleted.
   """
   import Ecto.Query
-  alias QPBX.Core.{Changes, DestinationClass, Plan, Scope, Tenant}
+  alias QPBX.Core.{Changes, DestinationClass, NumberClass, OutboundRoute, Plan}
+  alias QPBX.Core.{Scope, SharedSettings, Tenant}
   alias QPBX.Repo
 
   @doc "Every class, cheap to costly."
@@ -22,41 +23,50 @@ defmodule QPBX.Core.DestinationClasses do
     do: save(scope, change(class, attrs), actor, "destination_class.update")
 
   defp save(scope, cs, actor, action) do
-    Scope.run(scope, fn ->
-      # One class each: choosing this one takes it from the other.
-      for field <- [:home, :abroad], cs.valid?, Ecto.Changeset.get_change(cs, field) do
-        Repo.update_all(from(c in DestinationClass, where: field(c, ^field)),
-          set: [{field, false}]
-        )
-      end
+    with :ok <- SharedSettings.changeable(),
+         do: scope |> Scope.run(fn -> save_one(cs, actor, action) end) |> announce()
+  end
 
-      Changes.save(cs, actor, action)
-    end)
-    |> announce()
+  defp save_one(cs, actor, action) do
+    # One class each: choosing this one takes it from the other.
+    for field <- [:home, :abroad], cs.valid?, Ecto.Changeset.get_change(cs, field) do
+      Repo.update_all(from(c in DestinationClass, where: field(c, ^field)), set: [{field, false}])
+    end
+
+    Changes.save(cs, actor, action)
   end
 
   def delete(%Scope{kind: :platform} = scope, %DestinationClass{} = class, actor) do
-    Scope.run(scope, fn ->
-      in_plan? =
-        Repo.exists?(from p in Plan, where: ^class.key in p.allowed_destination_classes)
+    with :ok <- SharedSettings.changeable(),
+         do: scope |> Scope.run(fn -> delete_unused(class, actor) end) |> announce()
+  end
 
-      cs =
-        class
-        |> Ecto.Changeset.change()
-        |> Ecto.Changeset.foreign_key_constraint(:key,
-          name: :number_classes_class_fkey,
-          message: "is in use"
-        )
-        |> Ecto.Changeset.foreign_key_constraint(:key,
-          name: :outbound_routes_destination_class_fkey,
-          message: "is in use"
-        )
+  defp delete_unused(class, actor) do
+    cs =
+      class
+      |> Ecto.Changeset.change()
+      |> Ecto.Changeset.foreign_key_constraint(:key,
+        name: :number_classes_class_fkey,
+        message: "is in use"
+      )
+      |> Ecto.Changeset.foreign_key_constraint(:key,
+        name: :outbound_routes_destination_class_fkey,
+        message: "is in use"
+      )
 
-      if in_plan? or class.home or class.abroad,
-        do: {:error, Ecto.Changeset.add_error(cs, :key, "is in use")},
-        else: remove(cs, actor)
-    end)
-    |> announce()
+    if used?(class),
+      do: {:error, Ecto.Changeset.add_error(cs, :key, "is in use")},
+      else: remove(cs, actor)
+  end
+
+  defp in_plan?(class),
+    do: Repo.exists?(from p in Plan, where: ^class.key in p.allowed_destination_classes)
+
+  @doc "Whether a class is in use, so it cannot be deleted."
+  def used?(%DestinationClass{} = class) do
+    class.home or class.abroad or in_plan?(class) or
+      Repo.exists?(from c in NumberClass, where: c.class == ^class.key) or
+      Repo.exists?(from r in OutboundRoute, where: r.destination_class == ^class.key)
   end
 
   defp remove(cs, actor) do
@@ -66,8 +76,8 @@ defmodule QPBX.Core.DestinationClasses do
     end
   end
 
-  # Minute caps of a class that is gone would fail the next save of their plan or company.
-  defp forget_limits(key) do
+  @doc "Minute caps of a class that is gone would fail the next save of their plan or company."
+  def forget_limits(key) do
     limits = for p <- Plan.periods(), do: Plan.class_minutes_limit(key, p)
 
     Repo.update_all(

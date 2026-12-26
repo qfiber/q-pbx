@@ -13,7 +13,9 @@ defmodule QPBX.Web.Platform.PlansLive do
   def mount(_params, _session, socket),
     do:
       {:ok,
-       assign(socket,
+       socket
+       |> managed(["save"])
+       |> assign(
          page_title: gettext("Plans"),
          plans: Core.list_plans(),
          on_plan: Enum.frequencies_by(Core.list_tenants(), & &1.plan_id),
@@ -76,6 +78,7 @@ defmodule QPBX.Web.Platform.PlansLive do
       <.header>
         {cond do
           @live_action == :index -> gettext("Plans")
+          @managed_by && @plan.id -> gettext("Plan %{name}", name: @plan.name)
           @plan.id -> gettext("Edit plan %{name}", name: @plan.name)
           true -> gettext("New plan")
         end}
@@ -89,7 +92,7 @@ defmodule QPBX.Web.Platform.PlansLive do
         </:subtitle>
         <:actions>
           <.link
-            :if={@live_action == :index}
+            :if={@live_action == :index and !@managed_by}
             patch={~p"/platform/plans/new"}
             class="btn btn-primary"
             id="new-plan"
@@ -101,6 +104,8 @@ defmodule QPBX.Web.Platform.PlansLive do
           </.link>
         </:actions>
       </.header>
+
+      <.directory_note address={@managed_by} />
 
       <.live_component
         :if={@live_action == :index}
@@ -114,6 +119,7 @@ defmodule QPBX.Web.Platform.PlansLive do
       >
         <:col :let={p} label={gettext("Plan")}>
           <span class="font-semibold">{p.name}</span>
+          <.cell_own row={p} managed_by={@managed_by} />
           <span class="block text-xs text-muted">
             {ngettext("1 organization", "%{count} organizations", Map.get(@on_plan, p.id, 0))}
           </span>
@@ -143,7 +149,8 @@ defmodule QPBX.Web.Platform.PlansLive do
             id={"edit-plan-#{p.id}"}
             class="btn btn-ghost btn-sm"
           >
-            <.icon name="hero-pencil-square" class="size-4" /> {gettext("Edit")}
+            <.icon name={if @managed_by, do: "hero-eye", else: "hero-pencil-square"} class="size-4" />
+            {if @managed_by, do: gettext("View"), else: gettext("Edit")}
           </.link>
         </:action>
       </.live_component>
@@ -155,7 +162,7 @@ defmodule QPBX.Web.Platform.PlansLive do
         phx-change="validate"
         phx-submit="save"
       >
-        <div class="divide-y divide-base-300">
+        <fieldset disabled={@managed_by != nil} class="divide-y divide-base-300">
           <.section
             title={gettext("Plan")}
             icon="hero-rectangle-stack"
@@ -230,8 +237,8 @@ defmodule QPBX.Web.Platform.PlansLive do
               />
             </div>
           </.section>
-        </div>
-        <.form_actions>
+        </fieldset>
+        <.form_actions :if={!@managed_by}>
           <.button variant="primary">
             {if @plan.id, do: gettext("Save plan"), else: gettext("Create plan")}
           </.button>

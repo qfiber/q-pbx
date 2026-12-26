@@ -19,6 +19,8 @@ defmodule QPBX.Core.DestinationClass do
     field :in_new_plans, :boolean, default: false
     field :home, :boolean, default: false
     field :abroad, :boolean, default: false
+    # In a cell, a copy of its directory's (QPBX.Core.SharedSettings).
+    field :from_directory, :boolean, default: false
     timestamps(type: :utc_datetime)
   end
 

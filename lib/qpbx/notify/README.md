@@ -22,10 +22,12 @@ or `file` it is about). Queue `notify`.
 (`email_placeholders/1`; `email_required/1` must stay, e.g. the setup link's `{url}`). A
 platform admin rewords one per language (`save_email_template/4`, audit
 `email_template.update`; refused with unknown or missing placeholders, a subject on more than
-one line) or puts it back (`reset_email_template/3`, `email_template.reset`). Unreworded ones
+one line, or a link with a one-time token, the setup link's `{url}` or an alert's `{acknowledge_url}`, not alone on its line;
+a text saved before that rule is still sent) or puts it back (`reset_email_template/3`, `email_template.reset`). Unreworded ones
 are the built-in text (`EmailTexts`), translated (`email_template/2` gives the one in use;
 `list_email_templates/0` all). `render_email/4` fills it in; the HTML part is the branded
-layout (`QPBX.Notify.EmailLayout`: tables and inline styles; the logo, a PNG sent inside the
+layout (in a cell of a directory the texts are the directory's: both changes answer `{:error, :directory}`;
+`shared_settings/0`, `apply_shared_settings/1` and `own_shared_settings/0` copy them; `QPBX.Notify.EmailLayout`: tables and inline styles; the logo, a PNG sent inside the
 email as `cid:qpbx-logo` by `Mail.body/2`; a heading, the subject or an alert's title under its
 severity; a colour strip for alerts; the first link alone on a line, or after a short
 "Label:", as a button; a footer with why the person gets it and the portal's address; the

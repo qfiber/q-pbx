@@ -1,0 +1,197 @@
+defmodule QPBX.Directory.ReadOnlyTest do
+  @moduledoc "In a cell, what its directory decides is only read: in Core, Billing and Notify, the API and the portal."
+  use QPBX.Web.ConnCase, async: false
+  import ExUnit.CaptureIO
+  import Phoenix.LiveViewTest
+  import QPBX.Fixtures
+  alias QPBX.{Billing, Core, Directory, DirectoryNginx, Notify, Repo}
+  alias QPBX.Core.{NumberRule, Scope}
+
+  @moduletag :capture_log
+  @actor {:system, "t"}
+  @platform %Scope{kind: :platform}
+  @refused {:error, :directory}
+
+  setup %{conn: conn} do
+    DirectoryNginx.setup_directory()
+    DirectoryNginx.join()
+    {:ok, plan} = Core.create_plan(%{name: "Basic"}, @actor)
+    {:ok, _} = Core.update_platform_settings(%{billing_currency: "ILS"}, @actor)
+    prices = %{monthly: "10", included_extensions: 0, extension_price: "1", included_minutes: 0}
+    {:ok, _} = Billing.put_prices(plan, prices, @actor)
+    {:ok, prefix} = Core.create_number_class(@platform, %{prefix: "+44", class: "local"}, @actor)
+
+    {:ok, special} =
+      Core.put_special_numbers(@platform, %{country_code: "49", numbers: ["11X"]}, @actor)
+
+    {conn, admin} = signed_in(conn, platform_admin_fixture())
+    token = api_token_fixture(@platform, ~w(read write admin))
+
+    %{conn: conn, admin: admin, token: token, plan: plan, prefix: prefix, special: special}
+  end
+
+  defp cell do
+    DirectoryNginx.cell()
+    Repo.update_all(Directory.Membership, set: [settings_version: "1"])
+    assert "https://" <> _ = address = Directory.managed_by()
+    address
+  end
+
+  defp api(token, method, path, body \\ %{}) do
+    conn =
+      build_conn()
+      |> put_req_header("authorization", "Bearer " <> token)
+      |> put_req_header("content-type", "application/json")
+      |> dispatch(QPBX.Web.Endpoint, method, "/v1" <> path, Jason.encode!(body))
+
+    {conn.status, if(conn.resp_body != "", do: Jason.decode!(conn.resp_body))}
+  end
+
+  test "the directory itself, also when it is a cell of its own, changes them as ever", %{
+    plan: plan
+  } do
+    assert Directory.managed_by() == nil
+    assert {:ok, _} = Core.update_plan(plan, %{name: "More"}, @actor)
+  end
+
+  test "every function that changes them", %{plan: plan, prefix: prefix, special: special} do
+    before = DirectoryNginx.content()
+    class = hd(Core.list_destination_classes())
+    cell()
+
+    for change <- [
+          fn -> Core.create_plan(%{name: "New"}, @actor) end,
+          fn -> Core.update_plan(plan, %{name: "New"}, @actor) end,
+          fn -> Core.put_number_rule(@platform, %{country_code: "1"}, @actor) end,
+          fn -> Core.create_number_class(@platform, %{prefix: "+1", class: "local"}, @actor) end,
+          fn -> Core.delete_number_class(@platform, prefix.id, @actor) end,
+          fn ->
+            Core.put_special_numbers(@platform, %{country_code: "1", numbers: ["911"]}, @actor)
+          end,
+          fn -> Core.delete_special_numbers(@platform, special.id, @actor) end,
+          fn -> Core.create_destination_class(@platform, %{key: "sat", name: "Sat"}, @actor) end,
+          fn -> Core.update_destination_class(@platform, class, %{name: "X"}, @actor) end,
+          fn -> Core.delete_destination_class(@platform, class, @actor) end,
+          fn -> Core.update_platform_limits(%{session_hours: 3}, @actor) end,
+          fn -> Core.update_platform_settings(%{clock: "12"}, @actor) end,
+          fn -> Billing.put_prices(plan, %{monthly: "1"}, @actor) end,
+          fn -> Billing.delete_prices(plan, @actor) end,
+          fn -> Notify.save_email_template("test", "en", %{subject: "S", body: "B"}, @actor) end,
+          fn -> Notify.reset_email_template("test", "en", @actor) end
+        ],
+        do: assert(change.() == @refused)
+
+    assert DirectoryNginx.content() == before
+    Repo.delete_all(NumberRule)
+    out = capture_io(fn -> QPBX.Release.first_settings("GB", "Europe/London") end)
+    assert out =~ "the directory of the cells sets it"
+  end
+
+  test "a company's number format and the cell's other settings stay its own", %{plan: plan} do
+    tenant = tenant_fixture(%{plan_id: plan.id})
+    own = %Scope{kind: :tenant, tenant_id: tenant.id}
+    cell()
+    assert {:ok, _} = Core.put_number_rule(own, %{area_code: "4"}, @actor)
+
+    assert {:ok, _} =
+             Core.put_tenant_number_rule(@platform, tenant.id, %{country_code: "44"}, @actor)
+
+    assert {:ok, _} = Core.reset_tenant_number_rule(@platform, tenant.id, @actor)
+    clock = Core.platform_settings().clock
+
+    assert {:ok, _} =
+             Core.update_platform_settings(%{timezone: "Europe/London", clock: clock}, @actor)
+
+    assert {:ok, _} = Billing.put_discount(tenant, "5", @actor)
+  end
+
+  test "the API answers 409 and names the directory", c do
+    %{token: token, plan: plan, prefix: prefix, special: special} = c
+    class = hd(Core.list_destination_classes())
+    address = cell()
+
+    for {method, path, body} <- [
+          {:post, "/plans", %{name: "New"}},
+          {:patch, "/plans/#{plan.id}", %{name: "New"}},
+          {:put, "/billing/prices/#{plan.id}", %{monthly: "1"}},
+          {:delete, "/billing/prices/#{plan.id}", %{}},
+          {:post, "/destination-classes", %{key: "sat", name: "Sat"}},
+          {:patch, "/destination-classes/#{class.id}", %{name: "X"}},
+          {:delete, "/destination-classes/#{class.id}", %{}},
+          {:post, "/number-classes", %{prefix: "+1", class: "local"}},
+          {:delete, "/number-classes/#{prefix.id}", %{}},
+          {:put, "/special-numbers", %{country_code: "1", numbers: ["911"]}},
+          {:delete, "/special-numbers/#{special.id}", %{}},
+          {:patch, "/platform-settings", %{date_format: "ymd"}},
+          {:patch, "/platform-limits", %{session_hours: 3}},
+          {:put, "/email-templates/test/en", %{subject: "S", body: "B"}},
+          {:delete, "/email-templates/test/en", %{}}
+        ] do
+      assert {409, %{"error" => %{"code" => "set_by_directory", "message" => message}}} =
+               api(token, method, path, body)
+
+      assert message =~ address
+    end
+
+    assert {200, %{"data" => [plan]}} = api(token, :get, "/plans")
+    refute is_map_key(plan, "from_directory")
+    assert {200, %{"data" => limits}} = api(token, :get, "/platform-limits")
+    assert is_map_key(limits, "directory_taken_per_organization")
+    refute is_map_key(limits, "directory_names_per_cell")
+  end
+
+  @pages [
+    {"/platform/plans", ["#new-plan"]},
+    {"/platform/numbering",
+     ["#rule-form button", "#class-form", "#kind-form", "#special-form", "#edit-kind-local"]},
+    {"/platform/limits", ["#limits-form button"]},
+    {"/platform/billing", ["#currency-form button"]},
+    {"/platform/emails?kind=test&locale=en", ["#template-form button"]}
+  ]
+
+  test "the pages stay to be read, say where, and have nothing to save", %{conn: conn, plan: plan} do
+    pages = [
+      {"/platform/plans/#{plan.id}", ["#plan-form button"]},
+      {"/platform/billing/plans/#{plan.id}", ["#price-form button", "#remove-prices"]} | @pages
+    ]
+
+    for {path, saves} <- pages do
+      {:ok, view, _} = live(conn, path)
+      refute has_element?(view, "#set-by-directory")
+      for save <- saves, do: assert({save, has_element?(view, save)} == {save, true})
+    end
+
+    address = cell()
+
+    for {path, saves} <- pages do
+      {:ok, view, _} = live(conn, path)
+      assert has_element?(view, ~s|#set-by-directory a[href="#{address}/platform"]|)
+      for save <- saves, do: refute(has_element?(view, save))
+    end
+
+    {:ok, view, _} = live(conn, "/platform/plans")
+    assert render(view) =~ "This cell"
+    {:ok, view, _} = live(conn, "/platform/settings")
+    assert has_element?(view, "#clock-by-directory a")
+    assert has_element?(view, "[name='defaults[clock]'][disabled]")
+  end
+
+  test "a page opened before the cell joined saves nothing", %{conn: conn, plan: plan} do
+    {:ok, limits, _} = live(conn, "/platform/limits")
+    {:ok, settings, _} = live(conn, "/platform/settings")
+    {:ok, prices, _} = live(conn, "/platform/billing/plans/#{plan.id}")
+    before = DirectoryNginx.content()
+    cell()
+    refused = "set for all cells on their directory"
+
+    assert limits
+           |> form("#limits-form", platform_limits: %{session_hours: "3"})
+           |> render_submit() =~ refused
+
+    assert settings |> form("#defaults-form", defaults: %{clock: "12"}) |> render_submit() =~
+             refused
+
+    assert prices |> form("#price-form", price: %{monthly: "3"}) |> render_submit() =~ refused
+    assert DirectoryNginx.content() == before
+  end
+end

@@ -14,6 +14,8 @@ defmodule QPBX.Core.ReservationsTest do
     @moduledoc false
     @behaviour QPBX.Core.Reservations
     def member?, do: config().member
+    def managed?, do: false
+    def settings_changing, do: :ok
 
     def reserve(entries, ticket, organization) do
       send(config().pid, {:acting, organization})

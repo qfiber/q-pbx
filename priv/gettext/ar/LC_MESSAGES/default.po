@@ -11,7 +11,7 @@ msgstr ""
 "Language: ar\n"
 "Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5);\n"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:321
+#: lib/qpbx/web/live/platform/plans_live.ex:328
 #, elixir-autogen, elixir-format
 msgid "API requests per minute"
 msgstr "طلبات API في الدقيقة"
@@ -21,7 +21,7 @@ msgstr "طلبات API في الدقيقة"
 msgid "Actions"
 msgstr "الإجراءات"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:190
+#: lib/qpbx/web/live/platform/plans_live.ex:197
 #, elixir-autogen, elixir-format
 msgid "Allowed destination classes"
 msgstr "فئات الوجهات المسموح بها"
@@ -32,7 +32,7 @@ msgstr "فئات الوجهات المسموح بها"
 msgid "Attempting to reconnect"
 msgstr "جارٍ محاولة إعادة الاتصال"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:344
+#: lib/qpbx/web/live/platform/plans_live.ex:351
 #, elixir-autogen, elixir-format
 msgid "CRM"
 msgstr "إدارة علاقات العملاء (CRM)"
@@ -44,23 +44,23 @@ msgid "Code"
 msgstr "الرمز"
 
 #: lib/qpbx/web/live/platform/tenant_live.ex:193
-#: lib/qpbx/web/live/platform/tenants_live.ex:150
+#: lib/qpbx/web/live/platform/tenants_live.ex:153
 #: lib/qpbx/web/live/reseller/tenant_live.ex:93
 #, elixir-autogen, elixir-format
 msgid "Organization name"
 msgstr "اسم المؤسسة"
 
-#: lib/qpbx/web/live/platform/tenants_live.ex:136
+#: lib/qpbx/web/live/platform/tenants_live.ex:139
 #, elixir-autogen, elixir-format
 msgid "Create a plan first."
 msgstr "أنشئ خطة أولًا."
 
-#: lib/qpbx/web/live/platform/plans_live.ex:236
+#: lib/qpbx/web/live/platform/plans_live.ex:243
 #, elixir-autogen, elixir-format
 msgid "Create plan"
 msgstr "إنشاء خطة"
 
-#: lib/qpbx/web/live/platform/tenants_live.ex:192
+#: lib/qpbx/web/live/platform/tenants_live.ex:195
 #, elixir-autogen, elixir-format
 msgid "Create organization"
 msgstr "إنشاء مؤسسة"
@@ -73,7 +73,7 @@ msgstr "إنشاء مؤسسة"
 #: lib/qpbx/web/live/account/notifications_live.ex:248
 #: lib/qpbx/web/live/platform/admins_live.ex:167
 #: lib/qpbx/web/live/platform/tenant_live.ex:309
-#: lib/qpbx/web/live/platform/tenants_live.ex:183
+#: lib/qpbx/web/live/platform/tenants_live.ex:186
 #: lib/qpbx/web/live/platform/welcome_parts.ex:36
 #: lib/qpbx/web/live/reseller/welcome_parts.ex:28
 #: lib/qpbx/web/live/reseller/welcome_parts.ex:77
@@ -91,29 +91,29 @@ msgid "Enter the 6-digit code from your authenticator app."
 msgstr "أدخل الرمز المكوّن من 6 أرقام من تطبيق المصادقة."
 
 #: lib/qpbx/web/live/account/api_keys_live.ex:79
-#: lib/qpbx/web/live/platform/plans_live.ex:343
+#: lib/qpbx/web/live/platform/plans_live.ex:350
 #: lib/qpbx/web/live/platform/trunks_live.ex:243
 #, elixir-autogen, elixir-format
 msgid "Fax"
 msgstr "الفاكس"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:317
+#: lib/qpbx/web/live/platform/plans_live.ex:324
 #, elixir-autogen, elixir-format
 msgid "Fax storage (GB)"
 msgstr "مساحة تخزين الفاكس (غيغابايت)"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:133
-#: lib/qpbx/web/live/platform/plans_live.ex:211
+#: lib/qpbx/web/live/platform/plans_live.ex:139
+#: lib/qpbx/web/live/platform/plans_live.ex:218
 #, elixir-autogen, elixir-format
 msgid "Features"
 msgstr "الميزات"
 
-#: lib/qpbx/web/live/platform/tenants_live.ex:174
+#: lib/qpbx/web/live/platform/tenants_live.ex:177
 #, elixir-autogen, elixir-format
 msgid "First organization admin"
 msgstr "أول مسؤول للمؤسسة"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:345
+#: lib/qpbx/web/live/platform/plans_live.ex:352
 #, elixir-autogen, elixir-format
 msgid "Flow builder"
 msgstr "منشئ التدفقات"
@@ -124,17 +124,17 @@ msgid "International"
 msgstr "دولي"
 
 #: lib/qpbx/web/components/layouts/nav.ex:122
-#: lib/qpbx/web/live/platform/emails_live.ex:184
-#: lib/qpbx/web/live/platform/settings_parts.ex:346
-#: lib/qpbx/web/live/platform/tenants_live.ex:168
-#: lib/qpbx/web/live/platform/tenants_live.ex:234
+#: lib/qpbx/web/live/platform/emails_live.ex:188
+#: lib/qpbx/web/live/platform/settings_parts.ex:347
+#: lib/qpbx/web/live/platform/tenants_live.ex:171
+#: lib/qpbx/web/live/platform/tenants_live.ex:237
 #: lib/qpbx/web/live/tenant_parts.ex:92
 #, elixir-autogen, elixir-format
 msgid "Language"
 msgstr "اللغة"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:168
-#: lib/qpbx/web/live/platform/plans_live.ex:177
+#: lib/qpbx/web/live/platform/plans_live.ex:175
+#: lib/qpbx/web/live/platform/plans_live.ex:184
 #, elixir-autogen, elixir-format
 msgid "Leave a limit empty for unlimited."
 msgstr "اترك الحد فارغًا ليكون غير محدود."
@@ -159,37 +159,37 @@ msgstr "تسجيل الدخول"
 msgid "Log out"
 msgstr "تسجيل الخروج"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:308
+#: lib/qpbx/web/live/platform/plans_live.ex:315
 #, elixir-autogen, elixir-format
 msgid "Max IVRs"
 msgstr "الحد الأقصى لقوائم الرد الآلي"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:304
+#: lib/qpbx/web/live/platform/plans_live.ex:311
 #, elixir-autogen, elixir-format
 msgid "Max concurrent calls"
 msgstr "الحد الأقصى للمكالمات المتزامنة"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:302
+#: lib/qpbx/web/live/platform/plans_live.ex:309
 #, elixir-autogen, elixir-format
 msgid "Max concurrent inbound calls"
 msgstr "الحد الأقصى للمكالمات الواردة المتزامنة"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:303
+#: lib/qpbx/web/live/platform/plans_live.ex:310
 #, elixir-autogen, elixir-format
 msgid "Max concurrent outbound calls"
 msgstr "الحد الأقصى للمكالمات الصادرة المتزامنة"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:309
+#: lib/qpbx/web/live/platform/plans_live.ex:316
 #, elixir-autogen, elixir-format
 msgid "Max conferences"
 msgstr "الحد الأقصى للمؤتمرات"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:301
+#: lib/qpbx/web/live/platform/plans_live.ex:308
 #, elixir-autogen, elixir-format
 msgid "Max extensions"
 msgstr "الحد الأقصى للتحويلات الداخلية"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:307
+#: lib/qpbx/web/live/platform/plans_live.ex:314
 #, elixir-autogen, elixir-format
 msgid "Max queues"
 msgstr "الحد الأقصى لطوابير الانتظار"
@@ -203,12 +203,12 @@ msgstr "جوال"
 #: lib/qpbx/web/live/account/api_keys_live.ex:149
 #: lib/qpbx/web/live/platform/admins_live.ex:98
 #: lib/qpbx/web/live/platform/admins_live.ex:166
-#: lib/qpbx/web/live/platform/destination_class_parts.ex:58
-#: lib/qpbx/web/live/platform/plans_live.ex:172
-#: lib/qpbx/web/live/platform/resellers_live.ex:195
+#: lib/qpbx/web/live/platform/destination_class_parts.ex:67
+#: lib/qpbx/web/live/platform/plans_live.ex:179
+#: lib/qpbx/web/live/platform/resellers_live.ex:201
 #: lib/qpbx/web/live/platform/tenant_live.ex:241
 #: lib/qpbx/web/live/platform/tenant_live.ex:305
-#: lib/qpbx/web/live/platform/tenants_live.ex:179
+#: lib/qpbx/web/live/platform/tenants_live.ex:182
 #: lib/qpbx/web/live/platform/trunks_live.ex:119
 #: lib/qpbx/web/live/platform/trunks_live.ex:154
 #: lib/qpbx/web/live/reseller/welcome_parts.ex:25
@@ -243,15 +243,15 @@ msgstr "الاسم"
 msgid "New password (at least 12 characters)"
 msgstr "كلمة مرور جديدة (12 حرفًا على الأقل)"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:80
-#: lib/qpbx/web/live/platform/plans_live.ex:97
+#: lib/qpbx/web/live/platform/plans_live.ex:83
+#: lib/qpbx/web/live/platform/plans_live.ex:100
 #, elixir-autogen, elixir-format
 msgid "New plan"
 msgstr "خطة جديدة"
 
-#: lib/qpbx/web/live/platform/tenants_live.ex:47
-#: lib/qpbx/web/live/platform/tenants_live.ex:105
-#: lib/qpbx/web/live/platform/tenants_live.ex:118
+#: lib/qpbx/web/live/platform/tenants_live.ex:50
+#: lib/qpbx/web/live/platform/tenants_live.ex:108
+#: lib/qpbx/web/live/platform/tenants_live.ex:121
 #, elixir-autogen, elixir-format
 msgid "New organization"
 msgstr "مؤسسة جديدة"
@@ -261,12 +261,12 @@ msgstr "مؤسسة جديدة"
 msgid "Or enter this key by hand:"
 msgstr "أو أدخل هذا المفتاح يدويًا:"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:318
+#: lib/qpbx/web/live/platform/plans_live.ex:325
 #, elixir-autogen, elixir-format
 msgid "Outbound minutes per day"
 msgstr "الدقائق الصادرة في اليوم"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:319
+#: lib/qpbx/web/live/platform/plans_live.ex:326
 #, elixir-autogen, elixir-format
 msgid "Outbound minutes per month"
 msgstr "الدقائق الصادرة في الشهر"
@@ -282,29 +282,29 @@ msgstr "الدقائق الصادرة في الشهر"
 msgid "Password"
 msgstr "كلمة المرور"
 
-#: lib/qpbx/web/live/platform/billing_live.ex:173
-#: lib/qpbx/web/live/platform/billing_live.ex:261
-#: lib/qpbx/web/live/platform/plans_live.ex:115
-#: lib/qpbx/web/live/platform/plans_live.ex:160
-#: lib/qpbx/web/live/platform/resellers_live.ex:305
+#: lib/qpbx/web/live/platform/billing_live.ex:181
+#: lib/qpbx/web/live/platform/billing_live.ex:277
+#: lib/qpbx/web/live/platform/plans_live.ex:120
+#: lib/qpbx/web/live/platform/plans_live.ex:167
+#: lib/qpbx/web/live/platform/resellers_live.ex:314
 #: lib/qpbx/web/live/platform/tenant_live.ex:197
-#: lib/qpbx/web/live/platform/tenants_live.ex:160
-#: lib/qpbx/web/live/platform/tenants_live.ex:222
+#: lib/qpbx/web/live/platform/tenants_live.ex:163
+#: lib/qpbx/web/live/platform/tenants_live.ex:225
 #: lib/qpbx/web/live/reseller/tenant_live.ex:97
 #, elixir-autogen, elixir-format
 msgid "Plan"
 msgstr "الخطة"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:57
+#: lib/qpbx/web/live/platform/plans_live.ex:59
 #, elixir-autogen, elixir-format
 msgid "Plan %{name} created."
 msgstr "تم إنشاء الخطة %{name}."
 
 #: lib/qpbx/web/components/layouts/nav.ex:162
-#: lib/qpbx/web/live/platform/plans_live.ex:17
-#: lib/qpbx/web/live/platform/plans_live.ex:78
-#: lib/qpbx/web/live/platform/resellers_live.ex:178
-#: lib/qpbx/web/live/platform/tenants_live.ex:138
+#: lib/qpbx/web/live/platform/plans_live.ex:19
+#: lib/qpbx/web/live/platform/plans_live.ex:80
+#: lib/qpbx/web/live/platform/resellers_live.ex:184
+#: lib/qpbx/web/live/platform/tenants_live.ex:141
 #, elixir-autogen, elixir-format
 msgid "Plans"
 msgstr "الخطط"
@@ -325,7 +325,7 @@ msgid "Premium"
 msgstr "خدمات مميزة"
 
 #: lib/qpbx/web/live/live_calls_parts.ex:55
-#: lib/qpbx/web/live/platform/plans_live.ex:346
+#: lib/qpbx/web/live/platform/plans_live.ex:353
 #: lib/qpbx/web/live/platform/tenant_import_live.ex:104
 #: lib/qpbx/web/live/tenant/announcements_live.ex:137
 #: lib/qpbx/web/live/tenant/announcements_live.ex:177
@@ -336,7 +336,7 @@ msgstr "خدمات مميزة"
 msgid "Recording"
 msgstr "التسجيل"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:310
+#: lib/qpbx/web/live/platform/plans_live.ex:317
 #, elixir-autogen, elixir-format
 msgid "Recording storage (GB)"
 msgstr "مساحة تخزين التسجيلات (غيغابايت)"
@@ -351,7 +351,7 @@ msgstr "أعد إدخال كلمة المرور"
 msgid "SIP domain"
 msgstr "نطاق SIP"
 
-#: lib/qpbx/web/live/platform/tenants_live.ex:152
+#: lib/qpbx/web/live/platform/tenants_live.ex:155
 #, elixir-autogen, elixir-format
 msgid "SIP domain name"
 msgstr "اسم نطاق SIP"
@@ -362,7 +362,7 @@ msgid "Save password"
 msgstr "حفظ كلمة المرور"
 
 #: lib/qpbx/web/live/platform/backup_setup.ex:202
-#: lib/qpbx/web/live/platform/tenants_live.ex:191
+#: lib/qpbx/web/live/platform/tenants_live.ex:194
 #, elixir-autogen, elixir-format
 msgid "Saving..."
 msgstr "جارٍ الحفظ..."
@@ -384,7 +384,7 @@ msgstr "إعداد المصادقة الثنائية"
 msgid "Set up your account"
 msgstr "إعداد حسابك"
 
-#: lib/qpbx/web/components/ui.ex:293
+#: lib/qpbx/web/components/ui.ex:317
 #, elixir-autogen, elixir-format
 msgid "Setup link for %{email} (also emailed). It works once and expires in 48 hours:"
 msgstr "رابط الإعداد لـ %{email} (أُرسل بالبريد أيضًا). يعمل مرة واحدة وتنتهي صلاحيته خلال 48 ساعة:"
@@ -394,7 +394,7 @@ msgstr "رابط الإعداد لـ %{email} (أُرسل بالبريد أيض�
 msgid "Something went wrong!"
 msgstr "حدث خطأ ما!"
 
-#: lib/qpbx/web/live/platform/tenants_live.ex:74
+#: lib/qpbx/web/live/platform/tenants_live.ex:77
 #, elixir-autogen, elixir-format
 msgid "Organization %{name} created. A setup link was emailed to %{email}."
 msgstr "تم إنشاء المؤسسة %{name}. أُرسل رابط الإعداد إلى %{email}."
@@ -414,12 +414,12 @@ msgstr "مستخدم المؤسسة"
 #: lib/qpbx/web/components/layouts/nav.ex:160
 #: lib/qpbx/web/components/layouts/nav.ex:203
 #: lib/qpbx/web/live/number_parts.ex:26
-#: lib/qpbx/web/live/platform/billing_live.ex:113
-#: lib/qpbx/web/live/platform/dashboard_live.ex:78
-#: lib/qpbx/web/live/platform/resellers_live.ex:175
-#: lib/qpbx/web/live/platform/resellers_live.ex:239
-#: lib/qpbx/web/live/platform/tenants_live.ex:40
-#: lib/qpbx/web/live/platform/tenants_live.ex:105
+#: lib/qpbx/web/live/platform/billing_live.ex:118
+#: lib/qpbx/web/live/platform/dashboard_live.ex:94
+#: lib/qpbx/web/live/platform/resellers_live.ex:181
+#: lib/qpbx/web/live/platform/resellers_live.ex:248
+#: lib/qpbx/web/live/platform/tenants_live.ex:43
+#: lib/qpbx/web/live/platform/tenants_live.ex:108
 #: lib/qpbx/web/live/reseller/dashboard_live.ex:39
 #, elixir-autogen, elixir-format
 msgid "Organizations"
@@ -437,8 +437,8 @@ msgid "This setup link is invalid or has expired. Ask your administrator for a n
 msgstr "رابط الإعداد هذا غير صالح أو منتهي الصلاحية. اطلب رابطًا جديدًا من المسؤول."
 
 #: lib/qpbx/web/live/account/notifications_live.ex:324
-#: lib/qpbx/web/live/platform/settings_parts.ex:342
-#: lib/qpbx/web/live/platform/tenants_live.ex:164
+#: lib/qpbx/web/live/platform/settings_parts.ex:343
+#: lib/qpbx/web/live/platform/tenants_live.ex:167
 #: lib/qpbx/web/live/tenant_parts.ex:88
 #, elixir-autogen, elixir-format
 msgid "Time zone"
@@ -467,7 +467,7 @@ msgstr "المصادقة الثنائية غير مفعّلة."
 msgid "Two-factor authentication is on."
 msgstr "المصادقة الثنائية مفعّلة."
 
-#: lib/qpbx/web/live/platform/plans_live.ex:247
+#: lib/qpbx/web/live/platform/plans_live.ex:254
 #: lib/qpbx/web/live/tenant_parts.ex:152
 #: lib/qpbx/web/live/tenant_parts.ex:153
 #, elixir-autogen, elixir-format
@@ -508,11 +508,11 @@ msgstr "تمت إزالة %{cidr}."
 #: lib/qpbx/web/live/account/account_parts.ex:268
 #: lib/qpbx/web/live/account/alerts_parts.ex:214
 #: lib/qpbx/web/live/platform/admins_live.ex:168
-#: lib/qpbx/web/live/platform/destination_class_parts.ex:97
+#: lib/qpbx/web/live/platform/destination_class_parts.ex:106
 #: lib/qpbx/web/live/platform/dids_live.ex:172
 #: lib/qpbx/web/live/platform/firewall_live.ex:178
-#: lib/qpbx/web/live/platform/numbering_live.ex:285
-#: lib/qpbx/web/live/platform/numbering_live.ex:367
+#: lib/qpbx/web/live/platform/numbering_live.ex:300
+#: lib/qpbx/web/live/platform/numbering_live.ex:390
 #: lib/qpbx/web/live/platform/tenant_live.ex:313
 #: lib/qpbx/web/live/tenant/holidays_live.ex:72
 #: lib/qpbx/web/live/tenant/office_ips_live.ex:112
@@ -585,7 +585,7 @@ msgstr "عنوان IP أو نطاق"
 
 #: lib/qpbx/web/live/account/alerts_parts.ex:112
 #: lib/qpbx/web/live/account/alerts_parts.ex:165
-#: lib/qpbx/web/live/platform/destination_class_parts.ex:20
+#: lib/qpbx/web/live/platform/destination_class_parts.ex:21
 #: lib/qpbx/web/live/platform/firewall_live.ex:120
 #: lib/qpbx/web/live/platform/firewall_live.ex:161
 #: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:302
@@ -610,9 +610,9 @@ msgstr "السبب"
 #: lib/qpbx/web/live/account/alerts_parts.ex:149
 #: lib/qpbx/web/live/platform/dids_live.ex:125
 #: lib/qpbx/web/live/platform/firewall_live.ex:144
-#: lib/qpbx/web/live/platform/numbering_live.ex:260
-#: lib/qpbx/web/live/platform/numbering_live.ex:335
-#: lib/qpbx/web/live/platform/special_number_parts.ex:33
+#: lib/qpbx/web/live/platform/numbering_live.ex:274
+#: lib/qpbx/web/live/platform/numbering_live.ex:358
+#: lib/qpbx/web/live/platform/special_number_parts.ex:35
 #: lib/qpbx/web/live/platform/trunks_live.ex:208
 #: lib/qpbx/web/live/reseller_admin_parts.ex:40
 #: lib/qpbx/web/live/tenant/announcements_live.ex:147
@@ -754,7 +754,7 @@ msgid "%{name} (shared carrier)"
 msgstr "%{name} (مزوّد مشترك)"
 
 #: lib/qpbx/web/live/platform/dids_live.ex:38
-#: lib/qpbx/web/live/platform/numbering_live.ex:166
+#: lib/qpbx/web/live/platform/numbering_live.ex:173
 #, elixir-autogen, elixir-format
 msgid "%{number} added."
 msgstr "تمت إضافة %{number}."
@@ -769,7 +769,7 @@ msgstr "تمت إزالة %{number}."
 msgid "%{number} saved."
 msgstr "تم حفظ %{number}."
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:70
+#: lib/qpbx/web/live/platform/numbering_live.ex:77
 #, elixir-autogen, elixir-format
 msgid "%{prefix} added."
 msgstr "تمت إضافة %{prefix}."
@@ -881,8 +881,8 @@ msgstr "تذهب المكالمات إلى"
 #: lib/qpbx/web/live/account/account_parts.ex:193
 #: lib/qpbx/web/live/account/account_parts.ex:308
 #: lib/qpbx/web/live/account/account_parts.ex:345
-#: lib/qpbx/web/live/platform/destination_class_parts.ex:100
-#: lib/qpbx/web/live/platform/plans_live.ex:239
+#: lib/qpbx/web/live/platform/destination_class_parts.ex:109
+#: lib/qpbx/web/live/platform/plans_live.ex:246
 #: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:233
 #: lib/qpbx/web/live/tenant/device_push_parts.ex:55
 #: lib/qpbx/web/live/tenant/fax_boxes_live.ex:215
@@ -901,9 +901,9 @@ msgstr "خط المزوّد"
 
 #: lib/qpbx/web/components/destination_fields.ex:79
 #: lib/qpbx/web/components/number_rule_fields.ex:60
-#: lib/qpbx/web/live/platform/billing_live.ex:222
+#: lib/qpbx/web/live/platform/billing_live.ex:236
 #: lib/qpbx/web/live/platform/dids_live.ex:146
-#: lib/qpbx/web/live/platform/numbering_live.ex:363
+#: lib/qpbx/web/live/platform/numbering_live.ex:386
 #: lib/qpbx/web/live/platform/trunks_live.ex:160
 #: lib/qpbx/web/live/tenant/announcements_live.ex:178
 #: lib/qpbx/web/live/tenant/queues_live.ex:270
@@ -913,8 +913,8 @@ msgstr "خط المزوّد"
 msgid "Choose"
 msgstr "اختر"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:245
-#: lib/qpbx/web/live/platform/numbering_live.ex:280
+#: lib/qpbx/web/live/platform/numbering_live.ex:259
+#: lib/qpbx/web/live/platform/numbering_live.ex:295
 #: lib/qpbx/web/live/tenant/routes_live.ex:137
 #, elixir-autogen, elixir-format
 msgid "Class"
@@ -935,13 +935,13 @@ msgstr "انسخ كلمة المرور هذه الآن. فهي تُعرض مرة
 msgid "Create"
 msgstr "إنشاء"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:209
+#: lib/qpbx/web/live/platform/numbering_live.ex:218
 #, elixir-autogen, elixir-format
 msgid "Default number format"
 msgstr "تنسيق الأرقام الافتراضي"
 
-#: lib/qpbx/web/live/platform/destination_class_parts.ex:51
-#: lib/qpbx/web/live/platform/resellers_live.ex:284
+#: lib/qpbx/web/live/platform/destination_class_parts.ex:53
+#: lib/qpbx/web/live/platform/resellers_live.ex:293
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:244
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:248
 #: lib/qpbx/web/live/tenant/routes_live.ex:160
@@ -1034,9 +1034,9 @@ msgstr "تم"
 msgid "Each extension rings all of its devices. Each device has its own SIP login."
 msgstr "كل تحويلة ترنّ على جميع أجهزتها. لكل جهاز حساب SIP خاص به."
 
-#: lib/qpbx/web/live/platform/billing_live.ex:186
-#: lib/qpbx/web/live/platform/destination_class_parts.ex:40
-#: lib/qpbx/web/live/platform/plans_live.ex:146
+#: lib/qpbx/web/live/platform/billing_live.ex:200
+#: lib/qpbx/web/live/platform/destination_class_parts.ex:42
+#: lib/qpbx/web/live/platform/plans_live.ex:153
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:296
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:299
 #: lib/qpbx/web/live/tenant/fax_boxes_live.ex:247
@@ -1051,7 +1051,7 @@ msgid "Edit route"
 msgstr "تعديل المسار"
 
 #: lib/qpbx/web/live/platform/emergency_parts.ex:22
-#: lib/qpbx/web/live/platform/numbering_live.ex:297
+#: lib/qpbx/web/live/platform/numbering_live.ex:320
 #, elixir-autogen, elixir-format
 msgid "Emergency routes"
 msgstr "مسارات الطوارئ"
@@ -1101,8 +1101,8 @@ msgstr "تم حذف التحويلة %{number}."
 
 #: lib/qpbx/web/components/layouts/nav.ex:239
 #: lib/qpbx/web/live/csv_import_live.ex:42
-#: lib/qpbx/web/live/platform/plans_live.ex:121
-#: lib/qpbx/web/live/platform/resellers_live.ex:245
+#: lib/qpbx/web/live/platform/plans_live.ex:127
+#: lib/qpbx/web/live/platform/resellers_live.ex:254
 #: lib/qpbx/web/live/reseller/dashboard_live.ex:45
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:115
 #: lib/qpbx/web/live/tenant/call_reports_live.ex:191
@@ -1265,15 +1265,15 @@ msgstr "لا توجد أرقام بعد."
 msgid "Not assigned"
 msgstr "غير مخصّص"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:252
-#: lib/qpbx/web/live/platform/numbering_live.ex:283
+#: lib/qpbx/web/live/platform/numbering_live.ex:266
+#: lib/qpbx/web/live/platform/numbering_live.ex:298
 #, elixir-autogen, elixir-format
 msgid "Note"
 msgstr "ملاحظة"
 
 #: lib/qpbx/web/live/platform/dids_live.ex:105
 #: lib/qpbx/web/live/platform/dids_live.ex:141
-#: lib/qpbx/web/live/platform/numbering_live.ex:322
+#: lib/qpbx/web/live/platform/numbering_live.ex:345
 #: lib/qpbx/web/live/platform/tenant_import_live.ex:110
 #: lib/qpbx/web/live/reseller/numbers_live.ex:52
 #: lib/qpbx/web/live/tenant/call_reports_live.ex:157
@@ -1285,7 +1285,7 @@ msgstr "ملاحظة"
 msgid "Number"
 msgstr "الرقم"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:355
+#: lib/qpbx/web/live/platform/numbering_live.ex:378
 #, elixir-autogen, elixir-format
 msgid "Number (e.g. 100)"
 msgstr "الرقم (مثلًا 100)"
@@ -1299,9 +1299,9 @@ msgid "Number format"
 msgstr "تنسيق الأرقام"
 
 #: lib/qpbx/web/components/layouts/nav.ex:170
-#: lib/qpbx/web/live/platform/numbering_live.ex:15
-#: lib/qpbx/web/live/platform/numbering_live.ex:201
-#: lib/qpbx/web/live/platform/tenants_live.ex:144
+#: lib/qpbx/web/live/platform/numbering_live.ex:20
+#: lib/qpbx/web/live/platform/numbering_live.ex:208
+#: lib/qpbx/web/live/platform/tenants_live.ex:147
 #, elixir-autogen, elixir-format
 msgid "Numbering"
 msgstr "الترقيم"
@@ -1311,10 +1311,10 @@ msgstr "الترقيم"
 #: lib/qpbx/web/components/layouts/nav.ex:254
 #: lib/qpbx/web/live/csv_import_live.ex:43
 #: lib/qpbx/web/live/csv_import_live.ex:44
-#: lib/qpbx/web/live/platform/dashboard_live.ex:144
+#: lib/qpbx/web/live/platform/dashboard_live.ex:160
 #: lib/qpbx/web/live/platform/dids_live.ex:14
 #: lib/qpbx/web/live/platform/dids_live.ex:80
-#: lib/qpbx/web/live/platform/resellers_live.ex:247
+#: lib/qpbx/web/live/platform/resellers_live.ex:256
 #: lib/qpbx/web/live/reseller/dashboard_live.ex:52
 #: lib/qpbx/web/live/reseller/numbers_live.ex:13
 #: lib/qpbx/web/live/reseller/numbers_live.ex:37
@@ -1388,7 +1388,7 @@ msgstr "المنفذ"
 msgid "Position"
 msgstr "الترتيب"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:242
+#: lib/qpbx/web/live/platform/numbering_live.ex:255
 #, elixir-autogen, elixir-format
 msgid "Prefix"
 msgstr "البادئة"
@@ -1466,28 +1466,28 @@ msgstr "مستخدم SIP"
 #: lib/qpbx/web/live/account/alerts_live.ex:332
 #: lib/qpbx/web/live/account/notifications_live.ex:337
 #: lib/qpbx/web/live/brand_parts.ex:74
-#: lib/qpbx/web/live/platform/billing_live.ex:167
-#: lib/qpbx/web/live/platform/billing_live.ex:234
-#: lib/qpbx/web/live/platform/billing_live.ex:334
-#: lib/qpbx/web/live/platform/destination_class_parts.ex:97
+#: lib/qpbx/web/live/platform/billing_live.ex:175
+#: lib/qpbx/web/live/platform/billing_live.ex:248
+#: lib/qpbx/web/live/platform/billing_live.ex:350
+#: lib/qpbx/web/live/platform/destination_class_parts.ex:106
 #: lib/qpbx/web/live/platform/email_settings_parts.ex:68
-#: lib/qpbx/web/live/platform/emails_live.ex:218
+#: lib/qpbx/web/live/platform/emails_live.ex:224
 #: lib/qpbx/web/live/platform/fraud_live.ex:106
-#: lib/qpbx/web/live/platform/limits_live.ex:107
-#: lib/qpbx/web/live/platform/numbering_live.ex:215
+#: lib/qpbx/web/live/platform/limits_live.ex:116
+#: lib/qpbx/web/live/platform/numbering_live.ex:227
 #: lib/qpbx/web/live/platform/protection_live.ex:156
 #: lib/qpbx/web/live/platform/protection_live.ex:192
-#: lib/qpbx/web/live/platform/resellers_live.ex:259
+#: lib/qpbx/web/live/platform/resellers_live.ex:268
 #: lib/qpbx/web/live/platform/settings_parts.ex:102
 #: lib/qpbx/web/live/platform/settings_parts.ex:146
 #: lib/qpbx/web/live/platform/settings_parts.ex:215
 #: lib/qpbx/web/live/platform/settings_parts.ex:308
-#: lib/qpbx/web/live/platform/settings_parts.ex:364
-#: lib/qpbx/web/live/platform/settings_parts.ex:419
-#: lib/qpbx/web/live/platform/special_number_parts.ex:60
+#: lib/qpbx/web/live/platform/settings_parts.ex:371
+#: lib/qpbx/web/live/platform/settings_parts.ex:426
+#: lib/qpbx/web/live/platform/special_number_parts.ex:63
 #: lib/qpbx/web/live/platform/tenant_live.ex:235
 #: lib/qpbx/web/live/platform/trunks_live.ex:293
-#: lib/qpbx/web/live/platform/welcome_live.ex:116
+#: lib/qpbx/web/live/platform/welcome_live.ex:123
 #: lib/qpbx/web/live/reseller/tenant_live.ex:105
 #: lib/qpbx/web/live/reseller/welcome_parts.ex:63
 #: lib/qpbx/web/live/reseller/welcome_parts.ex:101
@@ -1528,16 +1528,16 @@ msgstr "حفظ"
 #: lib/qpbx/web/live/account/alerts_live.ex:173
 #: lib/qpbx/web/live/account/notifications_live.ex:113
 #: lib/qpbx/web/live/number_parts.ex:38
-#: lib/qpbx/web/live/platform/billing_live.ex:103
+#: lib/qpbx/web/live/platform/billing_live.ex:108
 #: lib/qpbx/web/live/platform/fraud_live.ex:29
-#: lib/qpbx/web/live/platform/limits_live.ex:27
-#: lib/qpbx/web/live/platform/numbering_live.ex:53
-#: lib/qpbx/web/live/platform/numbering_live.ex:115
-#: lib/qpbx/web/live/platform/numbering_live.ex:143
+#: lib/qpbx/web/live/platform/limits_live.ex:32
+#: lib/qpbx/web/live/platform/numbering_live.ex:60
+#: lib/qpbx/web/live/platform/numbering_live.ex:122
+#: lib/qpbx/web/live/platform/numbering_live.ex:150
 #: lib/qpbx/web/live/platform/protection_live.ex:57
 #: lib/qpbx/web/live/platform/tenant_live.ex:61
 #: lib/qpbx/web/live/platform/tenant_number_format_live.ex:41
-#: lib/qpbx/web/live/platform/welcome_live.ex:71
+#: lib/qpbx/web/live/platform/welcome_live.ex:74
 #: lib/qpbx/web/live/reseller/tenant_live.ex:37
 #: lib/qpbx/web/live/reseller/welcome_live.ex:93
 #: lib/qpbx/web/live/tenant/agent_changes_live.ex:89
@@ -1588,16 +1588,16 @@ msgstr "T.38 عبر re-INVITE"
 #: lib/qpbx/web/live/platform/dids_live.ex:114
 #: lib/qpbx/web/live/platform/dids_live.ex:152
 #: lib/qpbx/web/live/platform/fraud_live.ex:116
-#: lib/qpbx/web/live/platform/resellers_live.ex:304
-#: lib/qpbx/web/live/platform/tenants_live.ex:148
-#: lib/qpbx/web/live/platform/tenants_live.ex:207
+#: lib/qpbx/web/live/platform/resellers_live.ex:313
+#: lib/qpbx/web/live/platform/tenants_live.ex:151
+#: lib/qpbx/web/live/platform/tenants_live.ex:210
 #: lib/qpbx/web/live/reseller/numbers_live.ex:56
 #: lib/qpbx/web/live/reseller/usage_live.ex:50
 #, elixir-autogen, elixir-format
 msgid "Organization"
 msgstr "المؤسسة"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:211
+#: lib/qpbx/web/live/platform/numbering_live.ex:220
 #, elixir-autogen, elixir-format
 msgid "Organizations use this unless they set their own."
 msgstr "تستخدم المؤسسات هذا ما لم تضبط إعدادها الخاص."
@@ -1615,8 +1615,8 @@ msgid "Transport"
 msgstr "النقل"
 
 #: lib/qpbx/web/live/platform/dids_live.ex:111
-#: lib/qpbx/web/live/platform/numbering_live.ex:325
-#: lib/qpbx/web/live/platform/numbering_live.ex:362
+#: lib/qpbx/web/live/platform/numbering_live.ex:348
+#: lib/qpbx/web/live/platform/numbering_live.ex:385
 #: lib/qpbx/web/live/platform/tenant_import_live.ex:119
 #, elixir-autogen, elixir-format
 msgid "Trunk"
@@ -1783,7 +1783,7 @@ msgstr "الكل"
 msgid "Label (e.g. desk; empty: login is the extension number)"
 msgstr "التسمية (مثلًا desk؛ إن تُركت فارغة فاسم الدخول هو رقم التحويلة)"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:328
+#: lib/qpbx/web/live/platform/plans_live.ex:335
 #, elixir-autogen, elixir-format
 msgid "%{class} minutes per %{period}"
 msgstr "دقائق %{class} في %{period}"
@@ -1809,7 +1809,7 @@ msgid "Blocked organizations"
 msgstr "المؤسسات المحظورة"
 
 #: lib/qpbx/web/components/layouts/nav.ex:176
-#: lib/qpbx/web/live/platform/destination_class_parts.ex:27
+#: lib/qpbx/web/live/platform/destination_class_parts.ex:29
 #: lib/qpbx/web/live/platform/fraud_live.ex:12
 #: lib/qpbx/web/live/platform/fraud_live.ex:44
 #, elixir-autogen, elixir-format
@@ -1821,7 +1821,7 @@ msgstr "الحماية من الاحتيال"
 msgid "Lift the block of %{tenant}?"
 msgstr "رفع الحظر عن %{tenant}؟"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:324
+#: lib/qpbx/web/live/platform/plans_live.ex:331
 #, elixir-autogen, elixir-format
 msgid "Max concurrent calls per extension"
 msgstr "الحد الأقصى للمكالمات المتزامنة لكل تحويلة"
@@ -1848,17 +1848,17 @@ msgstr "نهاية ساعات الهدوء (0-23)"
 msgid "Quiet hours start (organization's time zone, 0-23)"
 msgstr "بداية ساعات الهدوء (بتوقيت المؤسسة، 0-23)"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:340
+#: lib/qpbx/web/live/platform/plans_live.ex:347
 #, elixir-autogen, elixir-format
 msgid "day"
 msgstr "اليوم"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:339
+#: lib/qpbx/web/live/platform/plans_live.ex:346
 #, elixir-autogen, elixir-format
 msgid "hour"
 msgstr "الساعة"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:341
+#: lib/qpbx/web/live/platform/plans_live.ex:348
 #, elixir-autogen, elixir-format
 msgid "month"
 msgstr "الشهر"
@@ -2268,22 +2268,22 @@ msgstr "مدة المحادثة"
 msgid "To"
 msgstr "إلى"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:165
+#: lib/qpbx/web/live/platform/plans_live.ex:172
 #, elixir-autogen, elixir-format
 msgid "Changes apply at once to every organization on this plan; an organization's own overrides still win."
 msgstr "تسري التغييرات فورًا على كل مؤسسة في هذه الخطة؛ وتبقى الأولوية لاستثناءات المؤسسة الخاصة."
 
-#: lib/qpbx/web/live/platform/plans_live.ex:79
+#: lib/qpbx/web/live/platform/plans_live.ex:82
 #, elixir-autogen, elixir-format
 msgid "Edit plan %{name}"
 msgstr "تعديل الخطة %{name}"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:56
+#: lib/qpbx/web/live/platform/plans_live.ex:58
 #, elixir-autogen, elixir-format
 msgid "Plan %{name} saved."
 msgstr "تم حفظ الخطة %{name}."
 
-#: lib/qpbx/web/live/platform/plans_live.ex:236
+#: lib/qpbx/web/live/platform/plans_live.ex:243
 #, elixir-autogen, elixir-format
 msgid "Save plan"
 msgstr "حفظ الخطة"
@@ -2326,7 +2326,7 @@ msgstr "لا توجد تحويلة مرتبطة بحسابك بعد. اطلب م
 
 #: lib/qpbx/web/live/account/notifications_live.ex:308
 #: lib/qpbx/web/live/account/notifications_live.ex:317
-#: lib/qpbx/web/live/platform/settings_parts.ex:448
+#: lib/qpbx/web/live/platform/settings_parts.ex:455
 #: lib/qpbx/web/live/tenant/conferences_live.ex:141
 #: lib/qpbx/web/live/tenant/crm_live.ex:176
 #: lib/qpbx/web/live/tenant/device_provisioning_parts.ex:198
@@ -2380,7 +2380,7 @@ msgid "Users"
 msgstr "المستخدمون"
 
 #: lib/qpbx/web/live/tenant/users_live.ex:90
-#: lib/qpbx/web/live_helpers.ex:14
+#: lib/qpbx/web/live_helpers.ex:17
 #, elixir-autogen, elixir-format
 msgid "A setup link was emailed to %{email}."
 msgstr "تم إرسال رابط إعداد إلى %{email}."
@@ -2396,7 +2396,7 @@ msgid "Add an organization admin"
 msgstr "إضافة مسؤول مؤسسة"
 
 #: lib/qpbx/web/live/platform/tenant_live.ex:159
-#: lib/qpbx/web/live/platform/tenants_live.ex:125
+#: lib/qpbx/web/live/platform/tenants_live.ex:128
 #: lib/qpbx/web/live/reseller/tenant_live.ex:84
 #, elixir-autogen, elixir-format
 msgid "All organizations"
@@ -2695,7 +2695,7 @@ msgstr "عمليات التسليم"
 
 #: lib/qpbx/web/components/server_updates_parts.ex:26
 #: lib/qpbx/web/live/account/alerts_live.ex:262
-#: lib/qpbx/web/live/platform/dashboard_live.ex:156
+#: lib/qpbx/web/live/platform/dashboard_live.ex:172
 #: lib/qpbx/web/live/platform/tenant_live.ex:191
 #: lib/qpbx/web/live/reseller/tenant_live.ex:91
 #: lib/qpbx/web/live/tenant/webhook_live.ex:198
@@ -2753,7 +2753,7 @@ msgstr "غير موجود."
 #: lib/qpbx/web/live/account/account_parts.ex:48
 #: lib/qpbx/web/live/account/alerts_parts.ex:128
 #: lib/qpbx/web/live/platform/settings_parts.ex:176
-#: lib/qpbx/web/live/platform/settings_parts.ex:391
+#: lib/qpbx/web/live/platform/settings_parts.ex:398
 #: lib/qpbx/web/live/tenant/webhook_live.ex:128
 #: lib/qpbx/web/live/tenant/webhooks_live.ex:92
 #, elixir-autogen, elixir-format
@@ -3231,7 +3231,7 @@ msgstr "من أُبلغ"
 msgid "to"
 msgstr "إلى"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:226
+#: lib/qpbx/web/live/platform/plans_live.ex:233
 #, elixir-autogen, elixir-format
 msgid "Usage alerts at (% of the monthly outbound minutes)"
 msgstr "تنبيهات الاستخدام عند (% من الدقائق الصادرة الشهرية)"
@@ -3254,23 +3254,23 @@ msgstr "ملف"
 msgid "%{n} answered"
 msgstr "%{n} تم الرد عليها"
 
-#: lib/qpbx/web/live/platform/dashboard_live.ex:147
+#: lib/qpbx/web/live/platform/dashboard_live.ex:163
 #, elixir-autogen, elixir-format
 msgid "%{n} assigned to organizations"
 msgstr "%{n} مخصصة للمؤسسات"
 
-#: lib/qpbx/web/live/platform/dashboard_live.ex:71
+#: lib/qpbx/web/live/platform/dashboard_live.ex:87
 #, elixir-autogen, elixir-format
 msgid "%{n} components checked"
 msgstr "تم فحص %{n} مكونات"
 
-#: lib/qpbx/web/live/platform/dashboard_live.ex:126
+#: lib/qpbx/web/live/platform/dashboard_live.ex:142
 #: lib/qpbx/web/live/tenant/home_live.ex:218
 #, elixir-autogen, elixir-format
 msgid "%{n} critical"
 msgstr "%{n} حرجة"
 
-#: lib/qpbx/web/live/platform/dashboard_live.ex:112
+#: lib/qpbx/web/live/platform/dashboard_live.ex:128
 #, elixir-autogen, elixir-format
 msgid "%{n} down"
 msgstr "%{n} متوقفة"
@@ -3280,7 +3280,7 @@ msgstr "%{n} متوقفة"
 msgid "%{n} extensions"
 msgstr "%{n} تحويلات داخلية"
 
-#: lib/qpbx/web/live/platform/dashboard_live.ex:81
+#: lib/qpbx/web/live/platform/dashboard_live.ex:97
 #, elixir-autogen, elixir-format
 msgid "%{n} plans"
 msgstr "%{n} خطط"
@@ -3290,7 +3290,7 @@ msgstr "%{n} خطط"
 msgid "Administration"
 msgstr "الإدارة"
 
-#: lib/qpbx/web/live/platform/dashboard_live.ex:171
+#: lib/qpbx/web/live/platform/dashboard_live.ex:187
 #: lib/qpbx/web/live/tenant/home_live.ex:264
 #, elixir-autogen, elixir-format
 msgid "All alerts"
@@ -3304,7 +3304,7 @@ msgstr "كل التنبيهات"
 msgid "All calls"
 msgstr "كل المكالمات"
 
-#: lib/qpbx/web/live/platform/dashboard_live.ex:182
+#: lib/qpbx/web/live/platform/dashboard_live.ex:198
 #: lib/qpbx/web/live/tenant/home_live.ex:278
 #, elixir-autogen, elixir-format
 msgid "All clear: no open alerts."
@@ -3325,7 +3325,7 @@ msgstr "المهام الخلفية"
 msgid "Backups"
 msgstr "النسخ الاحتياطية"
 
-#: lib/qpbx/web/live/platform/dashboard_live.ex:134
+#: lib/qpbx/web/live/platform/dashboard_live.ex:150
 #, elixir-autogen, elixir-format
 msgid "Blocked addresses"
 msgstr "العناوين المحظورة"
@@ -3350,7 +3350,7 @@ msgstr "الشهادات"
 msgid "Close the menu"
 msgstr "إغلاق القائمة"
 
-#: lib/qpbx/web/live/platform/dashboard_live.ex:154
+#: lib/qpbx/web/live/platform/dashboard_live.ex:170
 #, elixir-autogen, elixir-format
 msgid "Components"
 msgstr "المكونات"
@@ -3370,7 +3370,7 @@ msgstr "العملاء"
 msgid "Dashboard"
 msgstr "لوحة المعلومات"
 
-#: lib/qpbx/web/live/platform/dashboard_live.ex:196
+#: lib/qpbx/web/live/platform/dashboard_live.ex:212
 #: lib/qpbx/web/live/platform/health_live.ex:185
 #, elixir-autogen, elixir-format
 msgid "Degraded"
@@ -3381,14 +3381,14 @@ msgstr "أداء منخفض"
 msgid "Disk space"
 msgstr "مساحة القرص"
 
-#: lib/qpbx/web/live/platform/dashboard_live.ex:197
+#: lib/qpbx/web/live/platform/dashboard_live.ex:213
 #: lib/qpbx/web/live/platform/health_live.ex:186
 #: lib/qpbx/web/live/platform/trunks_live.ex:325
 #, elixir-autogen, elixir-format
 msgid "Down"
 msgstr "متوقف"
 
-#: lib/qpbx/web/live/platform/dashboard_live.ex:56
+#: lib/qpbx/web/live/platform/dashboard_live.ex:58
 #, elixir-autogen, elixir-format
 msgid "Everything running on this server, at a glance."
 msgstr "كل ما يعمل على هذا الخادم، بنظرة واحدة."
@@ -3398,7 +3398,7 @@ msgstr "كل ما يعمل على هذا الخادم، بنظرة واحدة."
 msgid "Forgot your password? Ask your administrator for a new setup link."
 msgstr "نسيت كلمة المرور؟ اطلب من المسؤول رابط إعداد جديدًا."
 
-#: lib/qpbx/web/live/platform/dashboard_live.ex:195
+#: lib/qpbx/web/live/platform/dashboard_live.ex:211
 #: lib/qpbx/web/live/platform/health_live.ex:184
 #, elixir-autogen, elixir-format
 msgid "Healthy"
@@ -3427,7 +3427,7 @@ msgstr "آخر المكالمات"
 
 #: lib/qpbx/web/components/layouts/nav.ex:206
 #: lib/qpbx/web/components/layouts/nav.ex:247
-#: lib/qpbx/web/live/platform/dashboard_live.ex:87
+#: lib/qpbx/web/live/platform/dashboard_live.ex:103
 #: lib/qpbx/web/live/reseller/calls_live.ex:14
 #: lib/qpbx/web/live/reseller/calls_live.ex:29
 #: lib/qpbx/web/live/reseller/dashboard_live.ex:59
@@ -3463,15 +3463,15 @@ msgstr "المراقبة"
 msgid "My latest calls"
 msgstr "آخر مكالماتي"
 
-#: lib/qpbx/web/live/platform/emails_live.ex:106
+#: lib/qpbx/web/live/platform/emails_live.ex:108
 #: lib/qpbx/web/live/tenant/home_live.ex:226
 #: lib/qpbx/web/live/tenant/home_live.ex:301
 #, elixir-autogen, elixir-format
 msgid "New voicemail"
 msgstr "بريد صوتي جديد"
 
-#: lib/qpbx/web/live/platform/dashboard_live.ex:121
-#: lib/qpbx/web/live/platform/dashboard_live.ex:169
+#: lib/qpbx/web/live/platform/dashboard_live.ex:137
+#: lib/qpbx/web/live/platform/dashboard_live.ex:185
 #: lib/qpbx/web/live/tenant/home_live.ex:213
 #: lib/qpbx/web/live/tenant/home_live.ex:262
 #, elixir-autogen, elixir-format
@@ -3490,13 +3490,13 @@ msgstr "الدقائق الصادرة هذا الشهر"
 msgid "Overview"
 msgstr "نظرة عامة"
 
-#: lib/qpbx/web/live/platform/dashboard_live.ex:96
+#: lib/qpbx/web/live/platform/dashboard_live.ex:112
 #: lib/qpbx/web/live/tenant/home_live.ex:203
 #, elixir-autogen, elixir-format
 msgid "Phones online"
 msgstr "الهواتف المتصلة"
 
-#: lib/qpbx/web/live/platform/dashboard_live.ex:55
+#: lib/qpbx/web/live/platform/dashboard_live.ex:57
 #, elixir-autogen, elixir-format
 msgid "Platform overview"
 msgstr "نظرة عامة على المنصة"
@@ -3511,7 +3511,7 @@ msgstr "التوجيه"
 msgid "Run the whole platform from one place."
 msgstr "أدِر المنصة كلها من مكان واحد."
 
-#: lib/qpbx/web/live/platform/dashboard_live.ex:137
+#: lib/qpbx/web/live/platform/dashboard_live.ex:153
 #, elixir-autogen, elixir-format
 msgid "SIP bans in force"
 msgstr "حظر SIP سارٍ"
@@ -3523,7 +3523,7 @@ msgstr "آمن افتراضيًا"
 
 #: lib/qpbx/web/components/layouts/nav.ex:182
 #: lib/qpbx/web/live/platform/backups_live.ex:54
-#: lib/qpbx/web/live/platform/dashboard_live.ex:67
+#: lib/qpbx/web/live/platform/dashboard_live.ex:83
 #: lib/qpbx/web/live/platform/health_live.ex:23
 #: lib/qpbx/web/live/platform/health_live.ex:73
 #, elixir-autogen, elixir-format
@@ -3545,12 +3545,12 @@ msgstr "الفريق"
 msgid "Telephony"
 msgstr "الاتصالات"
 
-#: lib/qpbx/web/live/platform/dashboard_live.ex:164
+#: lib/qpbx/web/live/platform/dashboard_live.ex:180
 #, elixir-autogen, elixir-format
 msgid "The first check has not run yet."
 msgstr "لم يُجرَ الفحص الأول بعد."
 
-#: lib/qpbx/web/live/platform/dashboard_live.ex:106
+#: lib/qpbx/web/live/platform/dashboard_live.ex:122
 #, elixir-autogen, elixir-format
 msgid "Trunks up"
 msgstr "الخطوط العاملة"
@@ -3570,7 +3570,7 @@ msgstr "مرحبًا بعودتك"
 msgid "Your phone system, wherever you are."
 msgstr "نظام هاتفك، أينما كنت."
 
-#: lib/qpbx/web/live/platform/dashboard_live.ex:113
+#: lib/qpbx/web/live/platform/dashboard_live.ex:129
 #, elixir-autogen, elixir-format
 msgid "all carriers answering"
 msgstr "كل مزودي الخدمة يستجيبون"
@@ -3580,12 +3580,12 @@ msgstr "كل مزودي الخدمة يستجيبون"
 msgid "no monthly cap"
 msgstr "بلا حد شهري"
 
-#: lib/qpbx/web/live/platform/dashboard_live.ex:111
+#: lib/qpbx/web/live/platform/dashboard_live.ex:127
 #, elixir-autogen, elixir-format
 msgid "no trunks yet"
 msgstr "لا توجد خطوط بعد"
 
-#: lib/qpbx/web/live/platform/dashboard_live.ex:127
+#: lib/qpbx/web/live/platform/dashboard_live.ex:143
 #: lib/qpbx/web/live/tenant/home_live.ex:219
 #, elixir-autogen, elixir-format
 msgid "nothing critical"
@@ -3597,7 +3597,7 @@ msgstr "لا شيء حرج"
 msgid "of %{n}"
 msgstr "من %{n}"
 
-#: lib/qpbx/web/live/platform/dashboard_live.ex:99
+#: lib/qpbx/web/live/platform/dashboard_live.ex:115
 #, elixir-autogen, elixir-format
 msgid "registered now"
 msgstr "مسجّلة الآن"
@@ -3607,7 +3607,7 @@ msgstr "مسجّلة الآن"
 msgid "right now"
 msgstr "الآن"
 
-#: lib/qpbx/web/live/platform/dashboard_live.ex:90
+#: lib/qpbx/web/live/platform/dashboard_live.ex:106
 #, elixir-autogen, elixir-format
 msgid "right now, all organizations"
 msgstr "الآن، كل المؤسسات"
@@ -3705,8 +3705,8 @@ msgstr "قاعدة البيانات تستجيب لاستعلام."
 msgid "What it checks"
 msgstr "ما الذي يفحصه"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:118
-#: lib/qpbx/web/live/platform/tenants_live.ex:109
+#: lib/qpbx/web/live/platform/plans_live.ex:124
+#: lib/qpbx/web/live/platform/tenants_live.ex:112
 #, elixir-autogen, elixir-format
 msgid "1 organization"
 msgid_plural "%{count} organizations"
@@ -3728,7 +3728,7 @@ msgstr[3] "%{count} مستخدمين"
 msgstr[4] "%{count} مستخدمًا"
 msgstr[5] "%{count} مستخدم"
 
-#: lib/qpbx/web/live/platform/tenants_live.ex:108
+#: lib/qpbx/web/live/platform/tenants_live.ex:111
 #, elixir-autogen, elixir-format
 msgid "An organization on this platform, with its own SIP domain, plan and admin."
 msgstr "مؤسسة على هذه المنصة، لها نطاق SIP وخطة ومسؤول خاص بها."
@@ -3743,8 +3743,8 @@ msgstr "واجهة البرمجة"
 msgid "Accounts"
 msgstr "الحسابات"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:122
-#: lib/qpbx/web/live/platform/resellers_live.ex:252
+#: lib/qpbx/web/live/platform/plans_live.ex:128
+#: lib/qpbx/web/live/platform/resellers_live.ex:261
 #, elixir-autogen, elixir-format
 msgid "Calls at once"
 msgstr "مكالمات متزامنة"
@@ -3755,17 +3755,17 @@ msgstr "مكالمات متزامنة"
 msgid "Calls at the same time"
 msgstr "المكالمات المتزامنة"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:128
+#: lib/qpbx/web/live/platform/plans_live.ex:134
 #, elixir-autogen, elixir-format
 msgid "Destinations"
 msgstr "الوجهات"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:183
+#: lib/qpbx/web/live/platform/plans_live.ex:190
 #, elixir-autogen, elixir-format
 msgid "Destinations and features"
 msgstr "الوجهات والميزات"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:125
+#: lib/qpbx/web/live/platform/plans_live.ex:131
 #, elixir-autogen, elixir-format
 msgid "Minutes a month"
 msgstr "دقائق شهريًا"
@@ -3785,17 +3785,17 @@ msgstr "الدقائق الصادرة"
 msgid "Outbound minutes for each kind of number, per hour, day and month."
 msgstr "الدقائق الصادرة لكل نوع من الأرقام، في الساعة واليوم والشهر."
 
-#: lib/qpbx/web/live/platform/plans_live.ex:336
+#: lib/qpbx/web/live/platform/plans_live.ex:343
 #, elixir-autogen, elixir-format
 msgid "Per day"
 msgstr "في اليوم"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:335
+#: lib/qpbx/web/live/platform/plans_live.ex:342
 #, elixir-autogen, elixir-format
 msgid "Per hour"
 msgstr "في الساعة"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:337
+#: lib/qpbx/web/live/platform/plans_live.ex:344
 #, elixir-autogen, elixir-format
 msgid "Per month"
 msgstr "في الشهر"
@@ -3805,13 +3805,13 @@ msgstr "في الشهر"
 msgid "Percentages of the monthly outbound minutes. Empty: the plan's."
 msgstr "نسب مئوية من الدقائق الصادرة الشهرية. فارغ: قيم الخطة."
 
-#: lib/qpbx/web/live/platform/tenants_live.ex:203
+#: lib/qpbx/web/live/platform/tenants_live.ex:206
 #, elixir-autogen, elixir-format
 msgid "Search by name or domain"
 msgstr "ابحث بالاسم أو النطاق"
 
 #: lib/qpbx/web/live/live_calls_parts.ex:57
-#: lib/qpbx/web/live/platform/tenants_live.ex:235
+#: lib/qpbx/web/live/platform/tenants_live.ex:238
 #: lib/qpbx/web/live/tenant/parking_live.ex:88
 #, elixir-autogen, elixir-format
 msgid "Since"
@@ -3824,7 +3824,7 @@ msgstr "التخزين"
 
 #: lib/qpbx/web/live/platform/admins_live.ex:163
 #: lib/qpbx/web/live/platform/tenant_live.ex:302
-#: lib/qpbx/web/live/platform/tenants_live.ex:176
+#: lib/qpbx/web/live/platform/tenants_live.ex:179
 #: lib/qpbx/web/live/tenant/users_live.ex:298
 #, elixir-autogen, elixir-format
 msgid "They get an email with a link to choose a password and set up 2FA."
@@ -3835,12 +3835,12 @@ msgstr "يصلهم بريد إلكتروني برابط لاختيار كلمة 
 msgid "Usage alerts"
 msgstr "تنبيهات الاستخدام"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:85
+#: lib/qpbx/web/live/platform/plans_live.ex:88
 #, elixir-autogen, elixir-format
 msgid "What an organization may use. An organization's own overrides win over its plan."
 msgstr "ما يمكن للمؤسسة استخدامه. قيم المؤسسة الخاصة تتقدم على خطتها."
 
-#: lib/qpbx/web/live/platform/plans_live.ex:185
+#: lib/qpbx/web/live/platform/plans_live.ex:192
 #, elixir-autogen, elixir-format
 msgid "Where organizations on this plan may call, and what they get."
 msgstr "إلى أين يمكن لمؤسسات هذه الخطة الاتصال، وما الذي تحصل عليه."
@@ -3852,9 +3852,9 @@ msgstr "%{first}–%{last} من %{total}"
 
 #: lib/qpbx/web/components/layouts/nav.ex:190
 #: lib/qpbx/web/components/plan_fields.ex:60
-#: lib/qpbx/web/live/platform/limits_live.ex:12
-#: lib/qpbx/web/live/platform/limits_live.ex:100
-#: lib/qpbx/web/live/platform/resellers_live.ex:230
+#: lib/qpbx/web/live/platform/limits_live.ex:16
+#: lib/qpbx/web/live/platform/limits_live.ex:105
+#: lib/qpbx/web/live/platform/resellers_live.ex:239
 #, elixir-autogen, elixir-format
 msgid "Limits"
 msgstr "الحدود"
@@ -3977,7 +3977,7 @@ msgstr "الإغراق والمعدلات"
 msgid "Forwarding"
 msgstr "التحويل"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:203
+#: lib/qpbx/web/live/platform/numbering_live.ex:210
 #, elixir-autogen, elixir-format
 msgid "How numbers are written, what kind of destination each is, and emergency calls."
 msgstr "كيف تُكتب الأرقام، ونوع وجهة كل منها، ومكالمات الطوارئ."
@@ -4012,7 +4012,7 @@ msgstr "لا توجد تنبيهات. كل شيء على ما يرام."
 msgid "No devices yet. Add one below."
 msgstr "لا توجد أجهزة بعد. أضف جهازًا أدناه."
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:317
+#: lib/qpbx/web/live/platform/numbering_live.ex:340
 #, elixir-autogen, elixir-format
 msgid "No emergency numbers yet."
 msgstr "لا توجد أرقام طوارئ بعد."
@@ -4042,7 +4042,7 @@ msgstr "لا توجد أرقام بعد. أضف الأول أدناه."
 msgid "No office addresses yet."
 msgstr "لا توجد عناوين مكاتب بعد."
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:240
+#: lib/qpbx/web/live/platform/numbering_live.ex:253
 #, elixir-autogen, elixir-format
 msgid "No prefixes yet."
 msgstr "لا توجد بادئات بعد."
@@ -4170,12 +4170,12 @@ msgstr "ابحث في المفاتيح"
 msgid "Search notifications"
 msgstr "ابحث في الإشعارات"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:111
+#: lib/qpbx/web/live/platform/plans_live.ex:116
 #, elixir-autogen, elixir-format
 msgid "Search plans"
 msgstr "ابحث في الخطط"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:239
+#: lib/qpbx/web/live/platform/numbering_live.ex:252
 #, elixir-autogen, elixir-format
 msgid "Search prefixes"
 msgstr "ابحث في البادئات"
@@ -4221,7 +4221,7 @@ msgstr "يرن هاتفك أولًا؛ أجب ثم يُطلب الرقم."
 msgid "every number"
 msgstr "كل الأرقام"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:100
+#: lib/qpbx/web/live/platform/plans_live.ex:103
 #, elixir-autogen, elixir-format
 msgid "All plans"
 msgstr "كل الخطط"
@@ -4702,12 +4702,12 @@ msgstr "البريد الصادر"
 msgid "Password (saved; empty keeps it)"
 msgstr "كلمة المرور (محفوظة؛ الفارغ يبقيها)"
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:444
+#: lib/qpbx/web/live/platform/settings_parts.ex:451
 #, elixir-autogen, elixir-format
 msgid "Proof of work (built in)"
 msgstr "إثبات العمل (مدمج)"
 
-#: lib/qpbx/web/live/platform/settings_forms.ex:108
+#: lib/qpbx/web/live/platform/settings_forms.ex:110
 #, elixir-autogen, elixir-format
 msgid "Saved. It applies at once."
 msgstr "تم الحفظ. يسري فورًا."
@@ -4782,7 +4782,7 @@ msgstr "خادم البريد الذي تمر عبره كل الرسائل: ال
 msgid "Use the installation's settings"
 msgstr "استخدام إعدادات التثبيت"
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:438
+#: lib/qpbx/web/live/platform/settings_parts.ex:445
 #, elixir-autogen, elixir-format
 msgid "Light (about 0.2 s)"
 msgstr "خفيف (نحو 0.2 ث)"
@@ -5692,122 +5692,122 @@ msgstr "Q-PBX من"
 msgid "Source code (AGPL-3.0)"
 msgstr "الشيفرة المصدرية (AGPL-3.0)"
 
-#: lib/qpbx/web/live/platform/emails_live.ex:205
+#: lib/qpbx/web/live/platform/emails_live.ex:211
 #, elixir-autogen, elixir-format
 msgid "(* must stay)"
 msgstr "(* يجب أن يبقى)"
 
-#: lib/qpbx/web/live/platform/emails_live.ex:105
+#: lib/qpbx/web/live/platform/emails_live.ex:107
 #, elixir-autogen, elixir-format
 msgid "Account setup link"
 msgstr "رابط إعداد الحساب"
 
-#: lib/qpbx/web/live/platform/emails_live.ex:116
+#: lib/qpbx/web/live/platform/emails_live.ex:118
 #, elixir-autogen, elixir-format
 msgid "Alert raised"
 msgstr "بدء تنبيه"
 
-#: lib/qpbx/web/live/platform/emails_live.ex:117
+#: lib/qpbx/web/live/platform/emails_live.ex:119
 #, elixir-autogen, elixir-format
 msgid "Alert repeated"
 msgstr "تكرار تنبيه"
 
-#: lib/qpbx/web/live/platform/emails_live.ex:118
+#: lib/qpbx/web/live/platform/emails_live.ex:120
 #, elixir-autogen, elixir-format
 msgid "Alert resolved"
 msgstr "انتهاء تنبيه"
 
-#: lib/qpbx/web/live/platform/emails_live.ex:216
+#: lib/qpbx/web/live/platform/emails_live.ex:222
 #, elixir-autogen, elixir-format
 msgid "Back to the built-in text"
 msgstr "العودة إلى النص المدمج"
 
-#: lib/qpbx/web/live/platform/emails_live.ex:100
+#: lib/qpbx/web/live/platform/emails_live.ex:102
 #, elixir-autogen, elixir-format
 msgid "Back to the built-in text."
 msgstr "تمت العودة إلى النص المدمج."
 
 #: lib/qpbx/web/components/layouts/nav.ex:191
-#: lib/qpbx/web/live/platform/emails_live.ex:16
-#: lib/qpbx/web/live/platform/emails_live.ex:146
-#: lib/qpbx/web/live/platform/emails_live.ex:157
+#: lib/qpbx/web/live/platform/emails_live.ex:18
+#: lib/qpbx/web/live/platform/emails_live.ex:148
+#: lib/qpbx/web/live/platform/emails_live.ex:161
 #, elixir-autogen, elixir-format
 msgid "Emails"
 msgstr "رسائل البريد"
 
-#: lib/qpbx/web/live/platform/emails_live.ex:214
+#: lib/qpbx/web/live/platform/emails_live.ex:220
 #, elixir-autogen, elixir-format
 msgid "Go back to the built-in text for this language?"
 msgstr "العودة إلى النص المدمج لهذه اللغة؟"
 
-#: lib/qpbx/web/live/platform/emails_live.ex:201
+#: lib/qpbx/web/live/platform/emails_live.ex:207
 #, elixir-autogen, elixir-format
 msgid "Placeholders:"
 msgstr "العناصر النائبة:"
 
-#: lib/qpbx/web/live/platform/emails_live.ex:224
+#: lib/qpbx/web/live/platform/emails_live.ex:230
 #, elixir-autogen, elixir-format
 msgid "Preview, with example values"
 msgstr "معاينة بقيم مثال"
 
-#: lib/qpbx/web/live/platform/emails_live.ex:170
+#: lib/qpbx/web/live/platform/emails_live.ex:174
 #, elixir-autogen, elixir-format
 msgid "Reworded: %{languages}"
 msgstr "مُعاد صياغتها: %{languages}"
 
-#: lib/qpbx/web/live/platform/emails_live.ex:84
+#: lib/qpbx/web/live/platform/emails_live.ex:86
 #, elixir-autogen, elixir-format
 msgid "Saved. The next %{email} email uses it."
 msgstr "تم الحفظ. تستخدمه رسالة «%{email}» التالية."
 
-#: lib/qpbx/web/live/platform/emails_live.ex:134
+#: lib/qpbx/web/live/platform/emails_live.ex:136
 #, elixir-autogen, elixir-format
 msgid "Sent by “Send a test email” on the settings page."
 msgstr "تُرسل عبر «إرسال رسالة تجريبية» في صفحة الإعدادات."
 
-#: lib/qpbx/web/live/platform/emails_live.ex:121
+#: lib/qpbx/web/live/platform/emails_live.ex:123
 #, elixir-autogen, elixir-format
 msgid "Sent to a new user to choose a password and set up 2FA."
 msgstr "تُرسل إلى مستخدم جديد لاختيار كلمة مرور وإعداد المصادقة الثنائية."
 
-#: lib/qpbx/web/live/platform/emails_live.ex:122
+#: lib/qpbx/web/live/platform/emails_live.ex:124
 #, elixir-autogen, elixir-format
 msgid "Sent when a mailbox with an email address gets a message."
 msgstr "تُرسل عندما يتلقى صندوق بريد صوتي له عنوان بريد إلكتروني رسالة."
 
-#: lib/qpbx/web/live/platform/emails_live.ex:133
+#: lib/qpbx/web/live/platform/emails_live.ex:135
 #, elixir-autogen, elixir-format
 msgid "Sent when an alert is back to normal."
 msgstr "تُرسل عندما يعود الوضع إلى طبيعته بعد تنبيه."
 
-#: lib/qpbx/web/live/platform/emails_live.ex:131
+#: lib/qpbx/web/live/platform/emails_live.ex:133
 #, elixir-autogen, elixir-format
 msgid "Sent when an alert starts."
 msgstr "تُرسل عند بدء تنبيه."
 
-#: lib/qpbx/web/live/platform/emails_live.ex:132
+#: lib/qpbx/web/live/platform/emails_live.ex:134
 #, elixir-autogen, elixir-format
 msgid "Sent when an open alert happens again."
 msgstr "تُرسل عندما يتكرر تنبيه مفتوح."
 
-#: lib/qpbx/web/live/platform/emails_live.ex:191
-#: lib/qpbx/web/live/platform/emails_live.ex:227
+#: lib/qpbx/web/live/platform/emails_live.ex:196
+#: lib/qpbx/web/live/platform/emails_live.ex:233
 #, elixir-autogen, elixir-format
 msgid "Subject"
 msgstr "الموضوع"
 
-#: lib/qpbx/web/live/platform/emails_live.ex:119
+#: lib/qpbx/web/live/platform/emails_live.ex:121
 #, elixir-autogen, elixir-format
 msgid "Test email"
 msgstr "رسالة تجريبية"
 
 #: lib/qpbx/web/live/call_trace_live.ex:101
-#: lib/qpbx/web/live/platform/emails_live.ex:196
+#: lib/qpbx/web/live/platform/emails_live.ex:201
 #, elixir-autogen, elixir-format
 msgid "Text"
 msgstr "النص"
 
-#: lib/qpbx/web/live/platform/emails_live.ex:148
+#: lib/qpbx/web/live/platform/emails_live.ex:150
 #, elixir-autogen, elixir-format
 msgid "The words of the emails the platform sends, in each language. Untouched ones use the built-in text."
 msgstr "نصوص رسائل البريد التي ترسلها المنصة بكل لغة. ما لم يُعدَّل منها يستخدم النص المدمج."
@@ -5973,7 +5973,7 @@ msgstr "تم إعداد المصادقة الثنائية على هذا الها
 msgid "could not be changed"
 msgstr "تعذّر التغيير"
 
-#: lib/qpbx/web/live_helpers.ex:73
+#: lib/qpbx/web/live_helpers.ex:100
 #, elixir-autogen, elixir-format
 msgid "is not correct"
 msgstr "غير صحيحة"
@@ -6872,7 +6872,7 @@ msgstr "الهاتف %{who}"
 msgid "SIP messages"
 msgstr "رسائل SIP"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:312
+#: lib/qpbx/web/live/platform/plans_live.ex:319
 #, elixir-autogen, elixir-format
 msgid "SIP traces kept (days; empty: 7)"
 msgstr "مدة حفظ تتبعات SIP (أيام؛ فارغ: 7)"
@@ -7228,7 +7228,7 @@ msgstr "الفاكسات التي استقبلتها صناديق الفاكس. 
 msgid "Keep faxes for (days; empty: until removed)"
 msgstr "احتفظ بالفاكسات لمدة (أيام؛ فارغ: حتى الإزالة)"
 
-#: lib/qpbx/web/live/platform/emails_live.ex:107
+#: lib/qpbx/web/live/platform/emails_live.ex:109
 #, elixir-autogen, elixir-format
 msgid "New fax"
 msgstr "فاكس جديد"
@@ -7280,7 +7280,7 @@ msgstr "إزالة صندوق الفاكس %{name}؟ الأرقام التي ت�
 msgid "Remove this fax?"
 msgstr "إزالة هذا الفاكس؟"
 
-#: lib/qpbx/web/live/platform/emails_live.ex:130
+#: lib/qpbx/web/live/platform/emails_live.ex:132
 #, elixir-autogen, elixir-format
 msgid "Sent to a fax box's recipients with each fax as a PDF."
 msgstr "يُرسل إلى مستلمي صندوق الفاكس مع كل فاكس بصيغة PDF."
@@ -7290,6 +7290,8 @@ msgstr "يُرسل إلى مستلمي صندوق الفاكس مع كل فاك�
 msgid "That fax could not be removed."
 msgstr "تعذرت إزالة هذا الفاكس."
 
+#: lib/qpbx/web/live/platform/billing_live.ex:200
+#: lib/qpbx/web/live/platform/plans_live.ex:153
 #: lib/qpbx/web/live/tenant/faxes_live.ex:297
 #, elixir-autogen, elixir-format
 msgid "View"
@@ -7330,12 +7332,12 @@ msgstr "اختر صندوق الفاكس الذي يُرسل منه."
 msgid "Every fax"
 msgstr "كل الفاكسات"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:311
+#: lib/qpbx/web/live/platform/plans_live.ex:318
 #, elixir-autogen, elixir-format
 msgid "Fax pages sent per month"
 msgstr "صفحات الفاكس المرسلة شهريًا"
 
-#: lib/qpbx/web/live/platform/emails_live.ex:108
+#: lib/qpbx/web/live/platform/emails_live.ex:110
 #, elixir-autogen, elixir-format
 msgid "Fax sent or not"
 msgstr "أُرسل الفاكس أم لا"
@@ -7363,7 +7365,7 @@ msgstr "الدقائق بين المحاولات"
 msgid "Send a fax"
 msgstr "إرسال فاكس"
 
-#: lib/qpbx/web/live/platform/emails_live.ex:125
+#: lib/qpbx/web/live/platform/emails_live.ex:127
 #, elixir-autogen, elixir-format
 msgid "Sent to whoever sent a fax: whether it went, and why not."
 msgstr "تُرسل إلى من أرسل الفاكس: هل وصل، ولماذا لم يصل."
@@ -7605,7 +7607,7 @@ msgstr "تُكتب كما في قواعد الاتصال: X أي رقم، ونق
 msgid "e.g. Spam caller"
 msgstr "مثلًا: متصل مزعج"
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:411
+#: lib/qpbx/web/live/platform/settings_parts.ex:418
 #, elixir-autogen, elixir-format
 msgid "Also push notifications (missed calls, voicemail, warnings)"
 msgstr "أرسل الإشعارات أيضًا (المكالمات الفائتة، البريد الصوتي، التحذيرات)"
@@ -7624,7 +7626,7 @@ msgstr "تحقق مع البوابة"
 msgid "Checking..."
 msgstr "جارٍ التحقق..."
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:378
+#: lib/qpbx/web/live/platform/settings_parts.ex:385
 #, elixir-autogen, elixir-format
 msgid "Mobile push"
 msgstr "إشعارات الجوال"
@@ -7634,17 +7636,17 @@ msgstr "إشعارات الجوال"
 msgid "Not accepted: %{reason}"
 msgstr "غير مقبول: %{reason}"
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:390
+#: lib/qpbx/web/live/platform/settings_parts.ex:397
 #, elixir-autogen, elixir-format
 msgid "Push"
 msgstr "الإشعارات"
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:391
+#: lib/qpbx/web/live/platform/settings_parts.ex:398
 #, elixir-autogen, elixir-format
 msgid "Push gateway"
 msgstr "بوابة الإشعارات"
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:414
+#: lib/qpbx/web/live/platform/settings_parts.ex:421
 #, elixir-autogen, elixir-format
 msgid "Switch this on only when the gateway delivers notification pushes."
 msgstr "فعّل هذا فقط عندما تدعم البوابة إرسال الإشعارات."
@@ -7654,7 +7656,7 @@ msgstr "فعّل هذا فقط عندما تدعم البوابة إرسال ا�
 msgid "The gateway accepted the token. Nothing was pushed."
 msgstr "قبلت البوابة الرمز. لم يُرسل أي إشعار."
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:404
+#: lib/qpbx/web/live/platform/settings_parts.ex:411
 #, elixir-autogen, elixir-format
 msgid "Each organization pastes its own token (made for its SIP domain) on its Mobile app page. A token is sent only to the gateway it was saved for: changing the address to another server makes every organization paste theirs again."
 msgstr "تلصق كل مؤسسة رمزها الخاص (المُنشأ لنطاق SIP الخاص بها) في صفحة تطبيق الجوال. يُرسل الرمز فقط إلى البوابة التي حُفظ لها: تغيير العنوان إلى خادم آخر يجعل كل مؤسسة تلصق رمزها من جديد."
@@ -7782,7 +7784,7 @@ msgstr "استيراد"
 msgid "Import into %{tenant} now?"
 msgstr "الاستيراد إلى %{tenant} الآن؟"
 
-#: lib/qpbx/web/live_helpers.ex:24
+#: lib/qpbx/web/live_helpers.ex:51
 #, elixir-autogen, elixir-format
 msgid "Imported. Check the notes below."
 msgstr "تم الاستيراد. راجع الملاحظات أدناه."
@@ -8021,7 +8023,7 @@ msgstr "لا توجد تسجيلات مطابقة."
 msgid "Outgoing"
 msgstr "صادرة"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:315
+#: lib/qpbx/web/live/platform/plans_live.ex:322
 #, elixir-autogen, elixir-format
 msgid "Recordings kept at most (days; empty: no limit)"
 msgstr "أقصى مدة لحفظ التسجيلات (بالأيام؛ فارغ: دون حد)"
@@ -8407,7 +8409,7 @@ msgstr "%{days} يوم %{hours} ساعة"
 msgid "%{free} GB free of %{total} GB"
 msgstr "%{free} غيغابايت متاحة من %{total} غيغابايت"
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:470
+#: lib/qpbx/web/live/platform/settings_parts.ex:477
 #, elixir-autogen, elixir-format
 msgid "(installed)"
 msgstr "(مثبّت)"
@@ -8417,27 +8419,27 @@ msgstr "(مثبّت)"
 msgid "An uptime monitor can read every check as JSON from this address, with the token as a bearer token (Authorization: Bearer <token>). /health alone answers 200 or 503 with no token."
 msgstr "يمكن لأداة مراقبة خارجية قراءة كل الفحوص بصيغة JSON من هذا العنوان، مع الرمز كرمز حامل (Authorization: Bearer <token>). أما ‎/health وحده فيجيب 200 أو 503 دون رمز."
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:461
+#: lib/qpbx/web/live/platform/settings_parts.ex:468
 #, elixir-autogen, elixir-format
 msgid "Could not be checked"
 msgstr "تعذّر التحقق"
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:506
+#: lib/qpbx/web/live/platform/settings_parts.ex:513
 #, elixir-autogen, elixir-format
 msgid "Failed, rollback failed"
 msgstr "فشلت، وفشلت الإعادة"
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:505
+#: lib/qpbx/web/live/platform/settings_parts.ex:512
 #, elixir-autogen, elixir-format
 msgid "Failed, rolled back"
 msgstr "فشلت، وأُعيدت النسخة السابقة"
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:457
+#: lib/qpbx/web/live/platform/settings_parts.ex:464
 #, elixir-autogen, elixir-format
 msgid "Installed"
 msgstr "المثبّت"
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:473
+#: lib/qpbx/web/live/platform/settings_parts.ex:480
 #, elixir-autogen, elixir-format
 msgid "Last upgrade"
 msgstr "آخر ترقية"
@@ -8452,7 +8454,7 @@ msgstr "الحِمل (1، 5، 15 دقيقة)"
 msgid "Memory"
 msgstr "الذاكرة"
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:459
+#: lib/qpbx/web/live/platform/settings_parts.ex:466
 #, elixir-autogen, elixir-format
 msgid "Newest release"
 msgstr "أحدث إصدار"
@@ -8462,7 +8464,7 @@ msgstr "أحدث إصدار"
 msgid "No token set: /health/details is off."
 msgstr "لا يوجد رمز: ‎/health/details معطّل."
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:475
+#: lib/qpbx/web/live/platform/settings_parts.ex:482
 #, elixir-autogen, elixir-format
 msgid "None yet"
 msgstr "لا شيء بعد"
@@ -8472,12 +8474,12 @@ msgstr "لا شيء بعد"
 msgid "Outside monitoring"
 msgstr "المراقبة الخارجية"
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:507
+#: lib/qpbx/web/live/platform/settings_parts.ex:514
 #, elixir-autogen, elixir-format
 msgid "Rolled back by hand"
 msgstr "أُعيدت يدوياً"
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:464
+#: lib/qpbx/web/live/platform/settings_parts.ex:471
 #, elixir-autogen, elixir-format
 msgid "Run qpbx upgrade on the server"
 msgstr "شغّل qpbx upgrade على الخادم"
@@ -8492,7 +8494,7 @@ msgstr "إظهار الرمز"
 msgid "System"
 msgstr "النظام"
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:493
+#: lib/qpbx/web/live/platform/settings_parts.ex:500
 #, elixir-autogen, elixir-format
 msgid "This server was not set up by the installer: its version is the package Ansible installed."
 msgstr "لم يُعدّ هذا الخادم بواسطة المثبّت: إصداره هو الحزمة التي ثبّتها Ansible."
@@ -8502,7 +8504,7 @@ msgstr "لم يُعدّ هذا الخادم بواسطة المثبّت: إصد�
 msgid "Up for"
 msgstr "يعمل منذ"
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:504
+#: lib/qpbx/web/live/platform/settings_parts.ex:511
 #, elixir-autogen, elixir-format
 msgid "Upgraded"
 msgstr "تمت الترقية"
@@ -8607,7 +8609,7 @@ msgstr "يقبل nginx (البوابة وواجهة API وتهيئة الهوا�
 msgid "Advanced"
 msgstr "متقدم"
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:381
+#: lib/qpbx/web/live/platform/settings_parts.ex:388
 #, elixir-autogen, elixir-format
 msgid "Wakes a sleeping mobile app for an incoming call, through a push gateway that holds the app's push keys."
 msgstr "يوقظ تطبيق الهاتف النائم عند ورود مكالمة، عبر بوابة إشعارات تحمل مفاتيح الإشعارات الخاصة بالتطبيق."
@@ -8804,7 +8806,7 @@ msgstr "اسم الدخول (اختياري)"
 msgid "Not set: emails go through the provider's server."
 msgstr "غير مُعدّ: تُرسل الرسائل عبر خادم المزوّد."
 
-#: lib/qpbx/web/live/platform/plans_live.ex:347
+#: lib/qpbx/web/live/platform/plans_live.ex:354
 #, elixir-autogen, elixir-format
 msgid "Own email server"
 msgstr "خادم بريد خاص"
@@ -8864,12 +8866,12 @@ msgstr "اطلب إثبات العمل أيضاً (يجب اجتياز الفح�
 msgid "Checking security, please wait…"
 msgstr "جارٍ التحقق الأمني، يرجى الانتظار…"
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:441
+#: lib/qpbx/web/live/platform/settings_parts.ex:448
 #, elixir-autogen, elixir-format
 msgid "Maximum (about 4 s)"
 msgstr "أقصى (نحو 4 ث)"
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:439
+#: lib/qpbx/web/live/platform/settings_parts.ex:446
 #, elixir-autogen, elixir-format
 msgid "Medium (about 0.5 s)"
 msgstr "متوسط (نحو 0.5 ث)"
@@ -8879,7 +8881,7 @@ msgstr "متوسط (نحو 0.5 ث)"
 msgid "Normal, about 1 s (the default)"
 msgstr "عادي، نحو 1 ث (الافتراضي)"
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:440
+#: lib/qpbx/web/live/platform/settings_parts.ex:447
 #, elixir-autogen, elixir-format
 msgid "Strong (about 2 s)"
 msgstr "قوي (نحو 2 ث)"
@@ -10330,15 +10332,15 @@ msgstr "غير متصل"
 msgid "Online"
 msgstr "متصل"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:319
-#: lib/qpbx/web/live/platform/numbering_live.ex:348
-#: lib/qpbx/web/live/platform/special_number_parts.ex:20
-#: lib/qpbx/web/live/platform/special_number_parts.ex:47
+#: lib/qpbx/web/live/platform/numbering_live.ex:342
+#: lib/qpbx/web/live/platform/numbering_live.ex:371
+#: lib/qpbx/web/live/platform/special_number_parts.ex:21
+#: lib/qpbx/web/live/platform/special_number_parts.ex:50
 #, elixir-autogen, elixir-format
 msgid "Country code"
 msgstr "رمز الدولة"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:300
+#: lib/qpbx/web/live/platform/numbering_live.ex:323
 #, elixir-autogen, elixir-format
 msgid "Emergency numbers always go out through their trunk and skip spend and minute limits. Each is for one country: the companies whose number format has that country code."
 msgstr "أرقام الطوارئ تخرج دائمًا عبر خطها ولا تخضع لحدود الإنفاق والدقائق. كل رقم لدولة واحدة: الشركات التي يحمل تنسيق أرقامها رمز تلك الدولة."
@@ -10560,7 +10562,7 @@ msgstr "عندما يتصل هاتف برقم الطوارئ"
 msgid "An emergency call from these would carry no location. Set a default location, or one for each."
 msgstr "مكالمة طوارئ من هذه لن تحمل أي موقع. عيّن موقعًا افتراضيًا، أو موقعًا لكل منها."
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:309
+#: lib/qpbx/web/live/platform/numbering_live.ex:332
 #, elixir-autogen, elixir-format
 msgid "Check with each carrier how it takes emergency calls and the caller's location, and that it accepts the emergency numbers exactly as dialled: no prefix, no conversion to E.164."
 msgstr "تحقق مع كل مزوّد كيف يستقبل مكالمات الطوارئ وموقع المتصل، وأنه يقبل أرقام الطوارئ كما طُلبت تمامًا: بلا بادئة وبلا تحويل إلى E.164."
@@ -11061,7 +11063,7 @@ msgstr "فنلندا"
 msgid "France"
 msgstr "فرنسا"
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:398
+#: lib/qpbx/web/live/platform/settings_parts.ex:405
 #, elixir-autogen, elixir-format
 msgid "Gateway address"
 msgstr "عنوان البوابة"
@@ -11167,7 +11169,7 @@ msgstr "بولندا"
 msgid "Portugal"
 msgstr "البرتغال"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:273
+#: lib/qpbx/web/live/platform/numbering_live.ex:288
 #, elixir-autogen, elixir-format
 msgid "Prefix (e.g. +447)"
 msgstr "البادئة (مثلًا +447)"
@@ -11197,7 +11199,7 @@ msgstr "السعودية"
 msgid "Serbia"
 msgstr "صربيا"
 
-#: lib/qpbx/web/live/platform/tenants_live.ex:142
+#: lib/qpbx/web/live/platform/tenants_live.ex:145
 #, elixir-autogen, elixir-format
 msgid "Set the number format first."
 msgstr "حدّد تنسيق الأرقام أولًا."
@@ -11267,7 +11269,7 @@ msgstr "تُستخدم لقراءة الأرقام المكتوبة بالطري
 msgid "Country (two letters, e.g. GB)"
 msgstr "الدولة (حرفان، مثل GB)"
 
-#: lib/qpbx/web/live/platform/destination_class_parts.ex:82
+#: lib/qpbx/web/live/platform/destination_class_parts.ex:91
 #, elixir-autogen, elixir-format
 msgid "Allowed in new plans"
 msgstr "مسموح في الخطط الجديدة"
@@ -11277,42 +11279,42 @@ msgstr "مسموح في الخطط الجديدة"
 msgid "Block calls to marked kinds in quiet hours"
 msgstr "حظر المكالمات إلى الأنواع المحددة في ساعات الهدوء"
 
-#: lib/qpbx/web/live/platform/destination_class_parts.ex:61
+#: lib/qpbx/web/live/platform/destination_class_parts.ex:70
 #, elixir-autogen, elixir-format
 msgid "Code for the API (e.g. satellite)"
 msgstr "الرمز المستخدم في API (مثل satellite)"
 
-#: lib/qpbx/web/live/platform/destination_class_parts.ex:49
+#: lib/qpbx/web/live/platform/destination_class_parts.ex:51
 #, elixir-autogen, elixir-format
 msgid "Delete %{name}?"
 msgstr "حذف %{name}؟"
 
-#: lib/qpbx/web/live/platform/destination_class_parts.ex:92
+#: lib/qpbx/web/live/platform/destination_class_parts.ex:101
 #, elixir-autogen, elixir-format
 msgid "For numbers abroad that match no prefix"
 msgstr "للأرقام خارج البلد التي لا تطابق أي بادئة"
 
-#: lib/qpbx/web/live/platform/destination_class_parts.ex:87
+#: lib/qpbx/web/live/platform/destination_class_parts.ex:96
 #, elixir-autogen, elixir-format
 msgid "For numbers at home that match no prefix"
 msgstr "للأرقام داخل البلد التي لا تطابق أي بادئة"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:130
+#: lib/qpbx/web/live/platform/numbering_live.ex:137
 #, elixir-autogen, elixir-format
 msgid "In use: by prefixes, a route, a plan, or for numbers matching no prefix."
 msgstr "قيد الاستخدام: في بادئات أو مسار أو خطة، أو للأرقام التي لا تطابق أي بادئة."
 
-#: lib/qpbx/web/live/platform/destination_class_parts.ex:11
+#: lib/qpbx/web/live/platform/destination_class_parts.ex:12
 #, elixir-autogen, elixir-format
 msgid "Kinds of numbers"
 msgstr "أنواع الأرقام"
 
-#: lib/qpbx/web/live/platform/destination_class_parts.ex:28
+#: lib/qpbx/web/live/platform/destination_class_parts.ex:30
 #, elixir-autogen, elixir-format
 msgid "New plans"
 msgstr "الخطط الجديدة"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:229
+#: lib/qpbx/web/live/platform/numbering_live.ex:242
 #, elixir-autogen, elixir-format
 msgid "No prefixes yet: every number at home counts as %{kind}, costly ones too, and what plans say about the other kinds does not apply to them."
 msgstr "لا توجد بادئات بعد: كل رقم داخل البلد يُحسب من نوع %{kind}، حتى الأرقام المكلفة، ولا ينطبق عليها ما تحدده الخطط للأنواع الأخرى."
@@ -11322,27 +11324,27 @@ msgstr "لا توجد بادئات بعد: كل رقم داخل البلد يُ�
 msgid "Only this kind: %{kind}"
 msgstr "هذا النوع فقط: %{kind}"
 
-#: lib/qpbx/web/live/platform/destination_class_parts.ex:24
+#: lib/qpbx/web/live/platform/destination_class_parts.ex:26
 #, elixir-autogen, elixir-format
 msgid "Order"
 msgstr "الترتيب"
 
-#: lib/qpbx/web/live/platform/destination_class_parts.ex:70
+#: lib/qpbx/web/live/platform/destination_class_parts.ex:79
 #, elixir-autogen, elixir-format
 msgid "Order, cheap to costly"
 msgstr "الترتيب، من الأرخص إلى الأغلى"
 
-#: lib/qpbx/web/live/platform/destination_class_parts.ex:30
+#: lib/qpbx/web/live/platform/destination_class_parts.ex:32
 #, elixir-autogen, elixir-format
 msgid "Other numbers abroad"
 msgstr "الأرقام الأخرى خارج البلد"
 
-#: lib/qpbx/web/live/platform/destination_class_parts.ex:29
+#: lib/qpbx/web/live/platform/destination_class_parts.ex:31
 #, elixir-autogen, elixir-format
 msgid "Other numbers at home"
 msgstr "الأرقام الأخرى داخل البلد"
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:219
+#: lib/qpbx/web/live/platform/numbering_live.ex:232
 #, elixir-autogen, elixir-format
 msgid "Prefixes"
 msgstr "البادئات"
@@ -11357,47 +11359,47 @@ msgstr "قواعد للمكالمات إلى أنواع الأرقام المح�
 msgid "Spike of costly calls"
 msgstr "ارتفاع مفاجئ في المكالمات المكلفة"
 
-#: lib/qpbx/web/live/platform/destination_class_parts.ex:25
+#: lib/qpbx/web/live/platform/destination_class_parts.ex:27
 #, elixir-autogen, elixir-format
 msgid "Used for"
 msgstr "يُستخدم من أجل"
 
-#: lib/qpbx/web/live/platform/destination_class_parts.ex:77
+#: lib/qpbx/web/live/platform/destination_class_parts.ex:86
 #, elixir-autogen, elixir-format
 msgid "Watched and blocked by fraud protection"
 msgstr "تراقبه الحماية من الاحتيال وتحظره"
 
-#: lib/qpbx/web/live/platform/destination_class_parts.ex:14
+#: lib/qpbx/web/live/platform/destination_class_parts.ex:15
 #, elixir-autogen, elixir-format
 msgid "What plans allow or refuse, and cap the minutes of. From cheap to costly: when several numbers ring at once, the costliest counts."
 msgstr "ما تسمح به الخطط أو ترفضه وتحدد دقائقه. من الأرخص إلى الأغلى: عندما ترن عدة أرقام معًا يُحسب أغلاها."
 
-#: lib/qpbx/web/live/platform/numbering_live.ex:222
+#: lib/qpbx/web/live/platform/numbering_live.ex:235
 #, elixir-autogen, elixir-format
 msgid "Which prefixes are of which kind: the longest matching one decides. A number matching none is of the kinds chosen below for numbers at home and abroad."
 msgstr "أي البادئات من أي نوع: البادئة الأطول المطابقة هي التي تحدد. الرقم الذي لا يطابق أيًّا منها يكون من النوع المختار أدناه للأرقام داخل البلد أو خارجه."
 
-#: lib/qpbx/web/live/platform/special_number_parts.ex:14
+#: lib/qpbx/web/live/platform/special_number_parts.ex:15
 #, elixir-autogen, elixir-format
 msgid "For organizations whose number format has another country code. They are sent to the carrier as dialled and count as calls at home. Without a list here, such an organization has none."
 msgstr "للمؤسسات التي يحمل تنسيق أرقامها رمز بلد آخر. تُرسل إلى المزوّد كما تُطلب وتُحسب مكالمات داخل البلد. من دون قائمة هنا لا تكون لدى هذه المؤسسة أرقام خاصة."
 
-#: lib/qpbx/web/live/platform/special_number_parts.ex:23
+#: lib/qpbx/web/live/platform/special_number_parts.ex:25
 #, elixir-autogen, elixir-format
 msgid "Special numbers"
 msgstr "الأرقام الخاصة"
 
-#: lib/qpbx/web/live/platform/special_number_parts.ex:11
+#: lib/qpbx/web/live/platform/special_number_parts.ex:12
 #, elixir-autogen, elixir-format
 msgid "Special numbers in other countries"
 msgstr "الأرقام الخاصة في بلدان أخرى"
 
-#: lib/qpbx/web/live/platform/special_number_parts.ex:56
+#: lib/qpbx/web/live/platform/special_number_parts.ex:59
 #, elixir-autogen, elixir-format
 msgid "Special numbers, comma-separated (X: any digit, e.g. 1XX, *XXXX)"
 msgstr "الأرقام الخاصة، مفصولة بفواصل (X: أي رقم، مثل 1XX و*XXXX)"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:349
+#: lib/qpbx/web/live/platform/plans_live.ex:356
 #, elixir-autogen, elixir-format
 msgid "Reach (calls placed through the API)"
 msgstr "Reach (مكالمات تُجرى عبر الواجهة البرمجية)"
@@ -11528,7 +11530,7 @@ msgstr "رقم الهاتف"
 msgid "Reach"
 msgstr "Reach"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:320
+#: lib/qpbx/web/live/platform/plans_live.ex:327
 #, elixir-autogen, elixir-format
 msgid "Reach calls per month"
 msgstr "مكالمات Reach في الشهر"
@@ -12087,7 +12089,7 @@ msgstr "الرسائل المرفوضة في الساعة قبل الحظر (0: 
 msgid "SIP and fax email protection"
 msgstr "حماية SIP وبريد الفاكس"
 
-#: lib/qpbx/web/live/platform/emails_live.ex:128
+#: lib/qpbx/web/live/platform/emails_live.ex:130
 #, elixir-autogen, elixir-format
 msgid "Sent to whoever emailed a document to a fax address that could not be faxed."
 msgstr "تُرسل إلى من أرسل بالبريد الإلكتروني إلى عنوان فاكس مستندًا تعذر إرساله بالفاكس."
@@ -12097,42 +12099,42 @@ msgstr "تُرسل إلى من أرسل بالبريد الإلكتروني إل
 msgid "changed the limits on faxes by email"
 msgstr "غيّر حدود الفاكسات عبر البريد الإلكتروني"
 
-#: lib/qpbx/web/live/platform/emails_live.ex:113
+#: lib/qpbx/web/live/platform/emails_live.ex:115
 #, elixir-autogen, elixir-format
 msgid "Not faxed: document cannot be read"
 msgstr "لم يُرسل بالفاكس: تتعذر قراءة المستند"
 
-#: lib/qpbx/web/live/platform/emails_live.ex:114
+#: lib/qpbx/web/live/platform/emails_live.ex:116
 #, elixir-autogen, elixir-format
 msgid "Not faxed: document too large"
 msgstr "لم يُرسل بالفاكس: المستند كبير جدًا"
 
-#: lib/qpbx/web/live/platform/emails_live.ex:110
+#: lib/qpbx/web/live/platform/emails_live.ex:112
 #, elixir-autogen, elixir-format
 msgid "Not faxed: no fax number"
 msgstr "لم يُرسل بالفاكس: لا يوجد رقم فاكس"
 
-#: lib/qpbx/web/live/platform/emails_live.ex:112
+#: lib/qpbx/web/live/platform/emails_live.ex:114
 #, elixir-autogen, elixir-format
 msgid "Not faxed: nothing attached"
 msgstr "لم يُرسل بالفاكس: لا يوجد مرفق"
 
-#: lib/qpbx/web/live/platform/emails_live.ex:109
+#: lib/qpbx/web/live/platform/emails_live.ex:111
 #, elixir-autogen, elixir-format
 msgid "Not faxed: sender not allowed"
 msgstr "لم يُرسل بالفاكس: مرسل غير مسموح له"
 
-#: lib/qpbx/web/live/platform/emails_live.ex:115
+#: lib/qpbx/web/live/platform/emails_live.ex:117
 #, elixir-autogen, elixir-format
 msgid "Not faxed: too many numbers"
 msgstr "لم يُرسل بالفاكس: أرقام كثيرة"
 
-#: lib/qpbx/web/live/platform/emails_live.ex:111
+#: lib/qpbx/web/live/platform/emails_live.ex:113
 #, elixir-autogen, elixir-format
 msgid "Not faxed: wrong kind of file"
 msgstr "لم يُرسل بالفاكس: نوع ملف غير مناسب"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:43
+#: lib/qpbx/web/live/platform/limits_live.ex:48
 #, elixir-autogen, elixir-format
 msgid "12 hours and 15 minutes are the most. A new length counts from the next sign-in."
 msgstr "12 ساعة و15 دقيقة هي الحد الأقصى. تسري المدة الجديدة من تسجيل الدخول التالي."
@@ -12142,22 +12144,22 @@ msgstr "12 ساعة و15 دقيقة هي الحد الأقصى. تسري الم�
 msgid "A phone asks how long it stays registered; less or more than these becomes these. Shorter finds a phone that is gone sooner, and means more traffic."
 msgstr "يطلب الهاتف مدة بقائه مسجَّلًا، وما كان أقل أو أكثر من هذين الحدّين يُضبط عليهما. المدة الأقصر تكشف الهاتف الغائب أسرع وتزيد حركة البيانات."
 
-#: lib/qpbx/web/live/platform/limits_live.ex:51
+#: lib/qpbx/web/live/platform/limits_live.ex:56
 #, elixir-autogen, elixir-format
 msgid "A phone offline for (minutes)"
 msgstr "هاتف غير متصل لمدة (دقائق)"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:61
+#: lib/qpbx/web/live/platform/limits_live.ex:66
 #, elixir-autogen, elixir-format
 msgid "A webhook is tried again for (hours)"
 msgstr "تُعاد محاولة الويب هوك لمدة (ساعات)"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:58
+#: lib/qpbx/web/live/platform/limits_live.ex:63
 #, elixir-autogen, elixir-format
 msgid "API and webhooks"
 msgstr "واجهة البرمجة والويب هوك"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:59
+#: lib/qpbx/web/live/platform/limits_live.ex:64
 #, elixir-autogen, elixir-format
 msgid "An organization's keys follow its plan."
 msgstr "مفاتيح كل مؤسسة تتبع باقتها."
@@ -12167,12 +12169,12 @@ msgstr "مفاتيح كل مؤسسة تتبع باقتها."
 msgid "Calls to marked kinds that count as a spike"
 msgstr "عدد المكالمات إلى الأنواع المعلَّمة الذي يُعد ارتفاعًا مفاجئًا"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:49
+#: lib/qpbx/web/live/platform/limits_live.ex:54
 #, elixir-autogen, elixir-format
 msgid "Calls with poor audio in one organization"
 msgstr "مكالمات بصوت رديء في مؤسسة واحدة"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:52
+#: lib/qpbx/web/live/platform/limits_live.ex:57
 #, elixir-autogen, elixir-format
 msgid "Crashes of one part of the system"
 msgstr "أعطال جزء واحد من النظام"
@@ -12182,32 +12184,32 @@ msgstr "أعطال جزء واحد من النظام"
 msgid "Document (PDF or TIFF), or images (JPEG or PNG, a page each); up to %{mb} MB"
 msgstr "مستند (PDF أو TIFF)، أو صور (JPEG أو PNG، صفحة لكل صورة)، حتى %{mb} ميغابايت"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:57
+#: lib/qpbx/web/live/platform/limits_live.ex:62
 #, elixir-autogen, elixir-format
 msgid "Emails to one address in an hour"
 msgstr "رسائل البريد إلى عنوان واحد في الساعة"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:39
+#: lib/qpbx/web/live/platform/limits_live.ex:44
 #, elixir-autogen, elixir-format
 msgid "Failed sign-ins before a block"
 msgstr "محاولات الدخول الفاشلة قبل الحظر"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:38
+#: lib/qpbx/web/live/platform/limits_live.ex:43
 #, elixir-autogen, elixir-format
 msgid "Failed sign-ins from one address block it, the second time for longer."
 msgstr "محاولات الدخول الفاشلة من عنوان واحد تحظره، وفي المرة الثانية لمدة أطول."
 
-#: lib/qpbx/web/live/platform/limits_live.ex:40
+#: lib/qpbx/web/live/platform/limits_live.ex:45
 #, elixir-autogen, elixir-format
 msgid "First block (hours)"
 msgstr "الحظر الأول (ساعات)"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:101
+#: lib/qpbx/web/live/platform/limits_live.ex:106
 #, elixir-autogen, elixir-format
 msgid "For the whole platform. A change applies at once."
 msgstr "للمنصة كلها. يسري أي تغيير فورًا."
 
-#: lib/qpbx/web/live/platform/limits_live.ex:54
+#: lib/qpbx/web/live/platform/limits_live.ex:59
 #, elixir-autogen, elixir-format
 msgid "How often alerts are told"
 msgstr "وتيرة إرسال التنبيهات"
@@ -12217,12 +12219,12 @@ msgstr "وتيرة إرسال التنبيهات"
 msgid "Largest documents in one email (MB)"
 msgstr "أكبر حجم للمستندات في رسالة واحدة (ميغابايت)"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:67
+#: lib/qpbx/web/live/platform/limits_live.ex:72
 #, elixir-autogen, elixir-format
 msgid "Largest fax document (MB)"
 msgstr "أكبر مستند فاكس (ميغابايت)"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:68
+#: lib/qpbx/web/live/platform/limits_live.ex:73
 #, elixir-autogen, elixir-format
 msgid "Largest recording or greeting (MB)"
 msgstr "أكبر تسجيل أو ترحيب (ميغابايت)"
@@ -12232,7 +12234,7 @@ msgstr "أكبر تسجيل أو ترحيب (ميغابايت)"
 msgid "Longest (seconds)"
 msgstr "الأطول (ثوانٍ)"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:41
+#: lib/qpbx/web/live/platform/limits_live.ex:46
 #, elixir-autogen, elixir-format
 msgid "Next blocks (hours)"
 msgstr "مرات الحظر التالية (ساعات)"
@@ -12242,12 +12244,12 @@ msgstr "مرات الحظر التالية (ساعات)"
 msgid "Phone registrations"
 msgstr "تسجيل الهواتف"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:60
+#: lib/qpbx/web/live/platform/limits_live.ex:65
 #, elixir-autogen, elixir-format
 msgid "Requests a minute for a platform key"
 msgstr "الطلبات في الدقيقة لمفتاح المنصة"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:42
+#: lib/qpbx/web/live/platform/limits_live.ex:47
 #, elixir-autogen, elixir-format
 msgid "Sessions"
 msgstr "الجلسات"
@@ -12263,17 +12265,17 @@ msgid "Shortest (seconds)"
 msgstr "الأقصر (ثوانٍ)"
 
 #: lib/qpbx/web/live/account/account_live.ex:287
-#: lib/qpbx/web/live/platform/limits_live.ex:37
+#: lib/qpbx/web/live/platform/limits_live.ex:42
 #, elixir-autogen, elixir-format
 msgid "Sign-in"
 msgstr "تسجيل الدخول"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:46
+#: lib/qpbx/web/live/platform/limits_live.ex:51
 #, elixir-autogen, elixir-format
 msgid "Signed out after (hours)"
 msgstr "تسجيل الخروج بعد (ساعات)"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:47
+#: lib/qpbx/web/live/platform/limits_live.ex:52
 #, elixir-autogen, elixir-format
 msgid "Signed out without activity after (minutes)"
 msgstr "تسجيل الخروج دون نشاط بعد (دقائق)"
@@ -12284,17 +12286,17 @@ msgid "The document is larger than %{mb} MB."
 msgstr "المستند أكبر من %{mb} ميغابايت."
 
 #: lib/qpbx/web/live/csv_import_live.ex:113
-#: lib/qpbx/web/live_helpers.ex:20
+#: lib/qpbx/web/live_helpers.ex:47
 #, elixir-autogen, elixir-format
 msgid "The file is larger than %{mb} MB."
 msgstr "الملف أكبر من %{mb} ميغابايت."
 
-#: lib/qpbx/web/live/platform/limits_live.ex:56
+#: lib/qpbx/web/live/platform/limits_live.ex:61
 #, elixir-autogen, elixir-format
 msgid "The same alert again after (minutes)"
 msgstr "التنبيه نفسه مرة أخرى بعد (دقائق)"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:63
+#: lib/qpbx/web/live/platform/limits_live.ex:68
 #, elixir-autogen, elixir-format
 msgid "Uploads"
 msgstr "الملفات المرفوعة"
@@ -12304,12 +12306,12 @@ msgstr "الملفات المرفوعة"
 msgid "WAV or MP3, up to %{mb} MB. Short and clear works best for callers."
 msgstr "WAV أو MP3، حتى %{mb} ميغابايت. القصير والواضح أفضل للمتصلين."
 
-#: lib/qpbx/web/live/platform/limits_live.ex:55
+#: lib/qpbx/web/live/platform/limits_live.ex:60
 #, elixir-autogen, elixir-format
 msgid "What is held back by email is always in the portal."
 msgstr "ما لا يُرسل بالبريد يظهر دائمًا في البوابة."
 
-#: lib/qpbx/web/live/platform/limits_live.ex:48
+#: lib/qpbx/web/live/platform/limits_live.ex:53
 #, elixir-autogen, elixir-format
 msgid "When an alert is raised"
 msgstr "متى يصدر التنبيه"
@@ -12324,8 +12326,8 @@ msgstr "خلال (دقائق)"
 msgid "changed the platform's limits"
 msgstr "غيّر حدود المنصة"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:50
-#: lib/qpbx/web/live/platform/limits_live.ex:53
+#: lib/qpbx/web/live/platform/limits_live.ex:55
+#: lib/qpbx/web/live/platform/limits_live.ex:58
 #, elixir-autogen, elixir-format
 msgid "…within (minutes)"
 msgstr "…خلال (دقائق)"
@@ -12340,7 +12342,7 @@ msgstr "12 ساعة (4:30 PM)"
 msgid "24 hours (16:30)"
 msgstr "24 ساعة (16:30)"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:64
+#: lib/qpbx/web/live/platform/limits_live.ex:69
 #, elixir-autogen, elixir-format
 msgid "A backup is kept in the server's memory while it is read: it needs that much free."
 msgstr "تبقى النسخة الاحتياطية في ذاكرة الخادم أثناء قراءتها، فيلزم توفر هذا القدر من الذاكرة."
@@ -12351,13 +12353,13 @@ msgstr "تبقى النسخة الاحتياطية في ذاكرة الخادم 
 msgid "As the platform's"
 msgstr "كما في المنصة"
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:358
+#: lib/qpbx/web/live/platform/settings_parts.ex:360
 #: lib/qpbx/web/live/tenant_parts.ex:112
 #, elixir-autogen, elixir-format
 msgid "Clock"
 msgstr "الساعة"
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:352
+#: lib/qpbx/web/live/platform/settings_parts.ex:353
 #: lib/qpbx/web/live/tenant_parts.ex:105
 #, elixir-autogen, elixir-format
 msgid "Dates"
@@ -12373,12 +12375,12 @@ msgstr "يوم/شهر/سنة (31/12/2026)"
 msgid "Expires (UTC)"
 msgstr "ينتهي (UTC)"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:70
+#: lib/qpbx/web/live/platform/limits_live.ex:75
 #, elixir-autogen, elixir-format
 msgid "Largest CSV file to import (MB)"
 msgstr "أكبر ملف CSV للاستيراد (ميغابايت)"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:69
+#: lib/qpbx/web/live/platform/limits_live.ex:74
 #, elixir-autogen, elixir-format
 msgid "Largest FreePBX backup (MB)"
 msgstr "أكبر نسخة احتياطية من FreePBX (ميغابايت)"
@@ -12393,17 +12395,17 @@ msgstr "شهر/يوم/سنة (12/31/2026)"
 msgid "More than %{rows} rows: split the file."
 msgstr "أكثر من %{rows} صف: قسّم الملف."
 
-#: lib/qpbx/web/live/platform/limits_live.ex:71
+#: lib/qpbx/web/live/platform/limits_live.ex:76
 #, elixir-autogen, elixir-format
 msgid "Most rows in a CSV file"
 msgstr "أقصى عدد للصفوف في ملف CSV"
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:336
+#: lib/qpbx/web/live/platform/settings_parts.ex:337
 #, elixir-autogen, elixir-format
 msgid "The time zone and language a new organization starts with; platform pages show times in this zone. Dates and the clock are for everyone, unless an organization has its own."
 msgstr "المنطقة الزمنية واللغة اللتان تبدأ بهما المؤسسة الجديدة، وتعرض صفحات المنصة الأوقات بهذه المنطقة. شكل التواريخ والساعة للجميع، ما لم يكن للمؤسسة شكلها الخاص."
 
-#: lib/qpbx/web/live/platform/settings_parts.ex:333
+#: lib/qpbx/web/live/platform/settings_parts.ex:334
 #, elixir-autogen, elixir-format
 msgid "Time, dates and language"
 msgstr "الوقت والتواريخ واللغة"
@@ -12801,7 +12803,7 @@ msgstr "هذا آخر خادم وسائط يستقبل المكالمات: ست�
 msgid "(firewall entries with the admin pages scope)."
 msgstr "(إدخالات جدار الحماية بنطاق صفحات الإدارة)."
 
-#: lib/qpbx/web/live/platform/welcome_live.ex:97
+#: lib/qpbx/web/live/platform/welcome_live.ex:100
 #, elixir-autogen, elixir-format
 msgid "A few steps to set up this server. Each one saves by itself; skip any and come back from Settings."
 msgstr "بضع خطوات لإعداد هذا الخادم. تُحفظ كل خطوة وحدها؛ تخطَّ أيًّا منها وعد إليها من الإعدادات."
@@ -12821,7 +12823,7 @@ msgstr "أضف مسؤول منصة ثانيًا"
 msgid "Allow the admin pages from your offices only"
 msgstr "اسمح بصفحات الإدارة من مكاتبك فقط"
 
-#: lib/qpbx/web/live/platform/welcome_live.ex:110
+#: lib/qpbx/web/live/platform/welcome_live.ex:114
 #, elixir-autogen, elixir-format
 msgid "Country and number format"
 msgstr "الدولة وصيغة الأرقام"
@@ -12841,13 +12843,13 @@ msgstr "يوافق عليها كل مسؤول منصة مرة واحدة، وم�
 msgid "Fair use"
 msgstr "الاستخدام المقبول"
 
-#: lib/qpbx/web/live/platform/welcome_live.ex:155
+#: lib/qpbx/web/live/platform/welcome_live.ex:163
 #: lib/qpbx/web/live/reseller/welcome_live.ex:143
 #, elixir-autogen, elixir-format
 msgid "Finish"
 msgstr "إنهاء"
 
-#: lib/qpbx/web/live/platform/welcome_live.ex:112
+#: lib/qpbx/web/live/platform/welcome_live.ex:116
 #, elixir-autogen, elixir-format
 msgid "How numbers are dialled and the ring tone; companies can set their own."
 msgstr "طريقة طلب الأرقام ونغمة الرنين؛ يمكن للشركات ضبط ما يخصها."
@@ -12867,7 +12869,7 @@ msgstr "حافظ على المنصة متاحة وآمنة"
 msgid "License and terms of use"
 msgstr "الترخيص وشروط الاستخدام"
 
-#: lib/qpbx/web/live/platform/welcome_live.ex:147
+#: lib/qpbx/web/live/platform/welcome_live.ex:155
 #: lib/qpbx/web/live/reseller/welcome_live.ex:140
 #, elixir-autogen, elixir-format
 msgid "Next"
@@ -12903,7 +12905,7 @@ msgstr "اقرأ الترخيص"
 msgid "Region and language"
 msgstr "المنطقة واللغة"
 
-#: lib/qpbx/web/live/platform/welcome_live.ex:158
+#: lib/qpbx/web/live/platform/welcome_live.ex:166
 #: lib/qpbx/web/live/reseller/welcome_live.ex:146
 #, elixir-autogen, elixir-format
 msgid "Skip the rest"
@@ -12929,7 +12931,7 @@ msgstr "ضع علامة في المربع للموافقة على الشروط."
 msgid "Welcome"
 msgstr "مرحبًا"
 
-#: lib/qpbx/web/live/platform/welcome_live.ex:95
+#: lib/qpbx/web/live/platform/welcome_live.ex:98
 #, elixir-autogen, elixir-format
 msgid "Welcome to Q-PBX"
 msgstr "مرحبًا بك في Q-PBX"
@@ -13110,13 +13112,13 @@ msgstr "تعذّر حذف %{name}."
 msgid "An outside number rings for (seconds)"
 msgstr "يرنّ الرقم الخارجي لمدة (بالثواني)"
 
-#: lib/qpbx/web/live/platform/billing_live.ex:290
+#: lib/qpbx/web/live/platform/billing_live.ex:306
 #: lib/qpbx/web/live/tenant/call_settings_live.ex:67
 #, elixir-autogen, elixir-format
 msgid "Outside calls"
 msgstr "المكالمات الخارجية"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:62
+#: lib/qpbx/web/live/platform/limits_live.ex:67
 #, elixir-autogen, elixir-format
 msgid "Phone settings files a minute from one address"
 msgstr "ملفات إعدادات الهواتف في الدقيقة من عنوان واحد"
@@ -13131,12 +13133,12 @@ msgstr "الرمز الحالي (من التطبيق، أو رمز استردا�
 msgid "every account keeps a second factor"
 msgstr "يحتفظ كل حساب بعامل ثانٍ"
 
-#: lib/qpbx/web/live_helpers.ex:74
+#: lib/qpbx/web/live_helpers.ex:101
 #, elixir-autogen, elixir-format
 msgid "is not valid"
 msgstr "غير صالح"
 
-#: lib/qpbx/web/live_helpers.ex:77
+#: lib/qpbx/web/live_helpers.ex:104
 #, elixir-autogen, elixir-format
 msgid "too many wrong attempts; try again later"
 msgstr "محاولات خاطئة كثيرة؛ حاول مرة أخرى لاحقًا"
@@ -13299,32 +13301,32 @@ msgstr "اختبار المفتاح"
 msgid "Your plan does not include CRM links: ask your provider."
 msgstr "خطتك لا تشمل الربط مع أنظمة CRM: اسأل مزود الخدمة."
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:156
+#: lib/qpbx/web/live/platform/resellers_live.ex:162
 #, elixir-autogen, elixir-format
 msgid "All resellers"
 msgstr "كل الموزعين"
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:138
+#: lib/qpbx/web/live/platform/resellers_live.ex:144
 #, elixir-autogen, elixir-format
 msgid "Companies that sell this service to their own customers, under their own name, within the plans and limits you give them."
 msgstr "شركات تبيع هذه الخدمة لعملائها باسمها الخاص، ضمن الخطط والحدود التي تمنحها لها."
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:259
+#: lib/qpbx/web/live/platform/resellers_live.ex:268
 #, elixir-autogen, elixir-format
 msgid "Create reseller"
 msgstr "إنشاء موزع"
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:282
+#: lib/qpbx/web/live/platform/resellers_live.ex:291
 #, elixir-autogen, elixir-format
 msgid "Delete this reseller?"
 msgstr "حذف هذا الموزع؟"
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:298
+#: lib/qpbx/web/live/platform/resellers_live.ex:307
 #, elixir-autogen, elixir-format
 msgid "Its organizations"
 msgstr "مؤسساته"
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:208
+#: lib/qpbx/web/live/platform/resellers_live.ex:214
 #, elixir-autogen, elixir-format
 msgid "Its organizations can only be on these plans."
 msgstr "لا يمكن أن تكون مؤسساته إلا على هذه الخطط."
@@ -13334,18 +13336,18 @@ msgstr "لا يمكن أن تكون مؤسساته إلا على هذه الخط
 msgid "Move its organizations to the platform or another reseller first."
 msgstr "انقل مؤسساته إلى المنصة أو إلى موزع آخر أولًا."
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:135
-#: lib/qpbx/web/live/platform/resellers_live.ex:149
+#: lib/qpbx/web/live/platform/resellers_live.ex:141
+#: lib/qpbx/web/live/platform/resellers_live.ex:155
 #, elixir-autogen, elixir-format
 msgid "New reseller"
 msgstr "موزع جديد"
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:168
+#: lib/qpbx/web/live/platform/resellers_live.ex:174
 #, elixir-autogen, elixir-format
 msgid "No resellers yet."
 msgstr "لا يوجد موزعون بعد."
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:308
+#: lib/qpbx/web/live/platform/resellers_live.ex:317
 #, elixir-autogen, elixir-format
 msgid "None yet. Put an organization under it on the organization's page."
 msgstr "لا شيء بعد. ضع مؤسسة تحته من صفحة المؤسسة."
@@ -13355,20 +13357,20 @@ msgstr "لا شيء بعد. ضع مؤسسة تحته من صفحة المؤسس�
 msgid "None: the platform's own"
 msgstr "لا أحد: تابعة للمنصة"
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:232
+#: lib/qpbx/web/live/platform/resellers_live.ex:241
 #, elixir-autogen, elixir-format
 msgid "Over all its organizations together. Leave a limit empty for none."
 msgstr "على كل مؤسساته معًا. اترك الحد فارغًا لعدم التقييد."
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:206
+#: lib/qpbx/web/live/platform/resellers_live.ex:212
 #, elixir-autogen, elixir-format
 msgid "Plans it may use"
 msgstr "الخطط التي يمكنه استخدامها"
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:171
-#: lib/qpbx/web/live/platform/resellers_live.ex:193
+#: lib/qpbx/web/live/platform/resellers_live.ex:177
+#: lib/qpbx/web/live/platform/resellers_live.ex:199
 #: lib/qpbx/web/live/platform/tenant_live.ex:203
-#: lib/qpbx/web/live/platform/tenants_live.ex:225
+#: lib/qpbx/web/live/platform/tenants_live.ex:228
 #: lib/qpbx/web/live/tenant/audit_live.ex:30
 #, elixir-autogen, elixir-format
 msgid "Reseller"
@@ -13386,30 +13388,30 @@ msgstr "تم حفظ الموزع %{name}."
 
 #: lib/qpbx/web/components/layouts/nav.ex:163
 #: lib/qpbx/web/live/number_parts.ex:17
-#: lib/qpbx/web/live/platform/billing_live.ex:112
+#: lib/qpbx/web/live/platform/billing_live.ex:117
 #: lib/qpbx/web/live/platform/resellers_live.ex:17
-#: lib/qpbx/web/live/platform/resellers_live.ex:133
+#: lib/qpbx/web/live/platform/resellers_live.ex:139
 #, elixir-autogen, elixir-format
 msgid "Resellers"
 msgstr "الموزعون"
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:167
+#: lib/qpbx/web/live/platform/resellers_live.ex:173
 #, elixir-autogen, elixir-format
 msgid "Search resellers"
 msgstr "ابحث في الموزعين"
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:198
+#: lib/qpbx/web/live/platform/resellers_live.ex:204
 #, elixir-autogen, elixir-format
 msgid "Short name (its address)"
 msgstr "الاسم المختصر (عنوانه)"
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:274
+#: lib/qpbx/web/live/platform/resellers_live.ex:283
 #: lib/qpbx/web/live/tenant_parts.ex:170
 #, elixir-autogen, elixir-format
 msgid "Resume"
 msgstr "استئناف"
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:274
+#: lib/qpbx/web/live/platform/resellers_live.ex:283
 #: lib/qpbx/web/live/tenant_parts.ex:170
 #, elixir-autogen, elixir-format
 msgid "Suspend"
@@ -13420,7 +13422,7 @@ msgstr "إيقاف مؤقت"
 msgid "Suspend this organization? It cannot sign in or call, except emergency calls."
 msgstr "إيقاف هذه المؤسسة مؤقتًا؟ لن تتمكن من تسجيل الدخول أو الاتصال، باستثناء مكالمات الطوارئ."
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:269
+#: lib/qpbx/web/live/platform/resellers_live.ex:278
 #, elixir-autogen, elixir-format
 msgid "Suspend this reseller? Its organizations cannot sign in or call, except emergency calls."
 msgstr "إيقاف هذا الموزع مؤقتًا؟ لن تتمكن مؤسساته من تسجيل الدخول أو الاتصال، باستثناء مكالمات الطوارئ."
@@ -13456,7 +13458,7 @@ msgstr "%{n} من %{max}"
 msgid "A removed reseller admin"
 msgstr "مسؤول موزع محذوف"
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:291
+#: lib/qpbx/web/live/platform/resellers_live.ex:300
 #, elixir-autogen, elixir-format
 msgid "Its admins"
 msgstr "مسؤولوه"
@@ -13466,7 +13468,7 @@ msgstr "مسؤولوه"
 msgid "Remove this admin?"
 msgstr "إزالة هذا المسؤول؟"
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:293
+#: lib/qpbx/web/live/platform/resellers_live.ex:302
 #, elixir-autogen, elixir-format
 msgid "They sign in at /reseller with two-factor authentication."
 msgstr "يسجلون الدخول عبر ‎/reseller‎ بالمصادقة الثنائية."
@@ -13645,7 +13647,7 @@ msgstr "العلامة التجارية"
 msgid "Events (calls, registrations, voicemail, limits) are sent to your HTTPS addresses as they happen, signed with each endpoint's secret."
 msgstr "تُرسَل الأحداث (المكالمات والتسجيلات والبريد الصوتي والحدود) إلى عناوين HTTPS الخاصة بك فور وقوعها، موقّعة بسر كل نقطة استقبال."
 
-#: lib/qpbx/web/live/platform/plans_live.ex:348
+#: lib/qpbx/web/live/platform/plans_live.ex:355
 #, elixir-autogen, elixir-format
 msgid "Own brand"
 msgstr "علامة تجارية خاصة"
@@ -13707,7 +13709,7 @@ msgstr "كل تغيير في علامتك التجارية ومؤسساتك، ا
 msgid "They manage your organizations and your brand."
 msgstr "يديرون مؤسساتك وعلامتك التجارية."
 
-#: lib/qpbx/web/live/platform/tenants_live.ex:135
+#: lib/qpbx/web/live/platform/tenants_live.ex:138
 #, elixir-autogen, elixir-format
 msgid "You have no plans to offer yet: ask your provider."
 msgstr "لا توجد باقات يمكنك تقديمها بعد: اطلبها من مزوّدك."
@@ -13861,135 +13863,135 @@ msgstr "مدير لدى الموزع"
 msgid "Your organizations' alerts appear in the portal. Tick Email for the categories you also want by email; it carries warning and critical alerts and usage reports."
 msgstr "تظهر تنبيهات مؤسساتك في البوابة. حدّد البريد الإلكتروني للفئات التي تريدها بالبريد أيضًا؛ ويحمل البريد التحذيرات والتنبيهات الحرجة وتقارير الاستخدام."
 
-#: lib/qpbx/web/live/platform/billing_live.ex:315
+#: lib/qpbx/web/live/platform/billing_live.ex:331
 #, elixir-autogen, elixir-format
 msgid "%{kind}: price a minute"
 msgstr "%{kind}: سعر الدقيقة"
 
-#: lib/qpbx/web/live/platform/billing_live.ex:174
+#: lib/qpbx/web/live/platform/billing_live.ex:184
 #, elixir-autogen, elixir-format
 msgid "A month"
 msgstr "في الشهر"
 
 #: lib/qpbx/web/components/layouts/nav.ex:164
 #: lib/qpbx/web/live/account/statements_live.ex:125
-#: lib/qpbx/web/live/platform/billing_live.ex:11
-#: lib/qpbx/web/live/platform/billing_live.ex:133
-#: lib/qpbx/web/live/platform/billing_live.ex:254
+#: lib/qpbx/web/live/platform/billing_live.ex:15
+#: lib/qpbx/web/live/platform/billing_live.ex:138
+#: lib/qpbx/web/live/platform/billing_live.ex:268
 #, elixir-autogen, elixir-format
 msgid "Billing"
 msgstr "الفوترة"
 
 #: lib/qpbx/web/live/account/statements_live.ex:75
-#: lib/qpbx/web/live/platform/billing_live.ex:250
+#: lib/qpbx/web/live/platform/billing_live.ex:264
 #, elixir-autogen, elixir-format
 msgid "Choose the currency on the Billing page first."
 msgstr "اختر العملة في صفحة الفوترة أولًا."
 
-#: lib/qpbx/web/live/platform/billing_live.ex:150
+#: lib/qpbx/web/live/platform/billing_live.ex:157
 #, elixir-autogen, elixir-format
 msgid "Currency"
 msgstr "العملة"
 
-#: lib/qpbx/web/live/platform/billing_live.ex:162
+#: lib/qpbx/web/live/platform/billing_live.ex:169
 #, elixir-autogen, elixir-format
 msgid "Currency code"
 msgstr "رمز العملة"
 
 #: lib/qpbx/web/live/account/statements_live.ex:149
-#: lib/qpbx/web/live/platform/billing_live.ex:207
 #: lib/qpbx/web/live/platform/billing_live.ex:221
+#: lib/qpbx/web/live/platform/billing_live.ex:235
 #, elixir-autogen, elixir-format
 msgid "Customer"
 msgstr "العميل"
 
 #: lib/qpbx/web/live/account/statements_live.ex:219
-#: lib/qpbx/web/live/platform/billing_live.ex:208
+#: lib/qpbx/web/live/platform/billing_live.ex:222
 #, elixir-autogen, elixir-format
 msgid "Discount"
 msgstr "الخصم"
 
-#: lib/qpbx/web/live/platform/billing_live.ex:232
+#: lib/qpbx/web/live/platform/billing_live.ex:246
 #, elixir-autogen, elixir-format
 msgid "Discount (%); empty: none"
 msgstr "الخصم (%)؛ فارغ: بلا خصم"
 
-#: lib/qpbx/web/live/platform/billing_live.ex:193
+#: lib/qpbx/web/live/platform/billing_live.ex:207
 #, elixir-autogen, elixir-format
 msgid "Discounts"
 msgstr "الخصومات"
 
-#: lib/qpbx/web/live/platform/billing_live.ex:283
+#: lib/qpbx/web/live/platform/billing_live.ex:299
 #, elixir-autogen, elixir-format
 msgid "Each extension more, a month"
 msgstr "كل تحويلة إضافية، في الشهر"
 
-#: lib/qpbx/web/live/platform/billing_live.ex:275
+#: lib/qpbx/web/live/platform/billing_live.ex:291
 #, elixir-autogen, elixir-format
 msgid "Extensions included"
 msgstr "التحويلات المشمولة"
 
-#: lib/qpbx/web/live/platform/billing_live.ex:249
+#: lib/qpbx/web/live/platform/billing_live.ex:263
 #, elixir-autogen, elixir-format
 msgid "In %{currency}, before tax."
 msgstr "بعملة %{currency}، قبل الضريبة."
 
-#: lib/qpbx/web/live/platform/billing_live.ex:303
+#: lib/qpbx/web/live/platform/billing_live.ex:319
 #, elixir-autogen, elixir-format
 msgid "Minutes included"
 msgstr "الدقائق المشمولة"
 
-#: lib/qpbx/web/live/platform/billing_live.ex:178
+#: lib/qpbx/web/live/platform/billing_live.ex:188
 #, elixir-autogen, elixir-format
 msgid "Not billed"
 msgstr "لا تُحتسب له رسوم"
 
-#: lib/qpbx/web/live/platform/billing_live.ex:152
+#: lib/qpbx/web/live/platform/billing_live.ex:159
 #, elixir-autogen, elixir-format
 msgid "One for the whole platform. Changing it does not convert the prices."
 msgstr "عملة واحدة للمنصة كلها. تغييرها لا يحوّل الأسعار."
 
-#: lib/qpbx/web/live/platform/billing_live.ex:268
+#: lib/qpbx/web/live/platform/billing_live.ex:284
 #, elixir-autogen, elixir-format
 msgid "Price a month"
 msgstr "السعر الشهري"
 
-#: lib/qpbx/web/live/platform/billing_live.ex:171
+#: lib/qpbx/web/live/platform/billing_live.ex:179
 #, elixir-autogen, elixir-format
 msgid "Prices"
 msgstr "الأسعار"
 
-#: lib/qpbx/web/live/platform/billing_live.ex:246
+#: lib/qpbx/web/live/platform/billing_live.ex:260
 #, elixir-autogen, elixir-format
 msgid "Prices of %{name}"
 msgstr "أسعار %{name}"
 
-#: lib/qpbx/web/live/platform/billing_live.ex:343
+#: lib/qpbx/web/live/platform/billing_live.ex:359
 #, elixir-autogen, elixir-format
 msgid "Remove the prices"
 msgstr "إزالة الأسعار"
 
-#: lib/qpbx/web/live/platform/billing_live.ex:340
+#: lib/qpbx/web/live/platform/billing_live.ex:356
 #, elixir-autogen, elixir-format
 msgid "Stop billing this plan?"
 msgstr "هل تريد إيقاف احتساب رسوم هذه الخطة؟"
 
-#: lib/qpbx/web/live/platform/billing_live.ex:196
+#: lib/qpbx/web/live/platform/billing_live.ex:210
 #, elixir-autogen, elixir-format
 msgid "Taken off the whole statement. A reseller's organizations are on the reseller's statement."
 msgstr "يُخصم من كشف الحساب كله. مؤسسات الموزع تظهر في كشف حساب الموزع."
 
-#: lib/qpbx/web/live/platform/billing_live.ex:293
+#: lib/qpbx/web/live/platform/billing_live.ex:309
 #, elixir-autogen, elixir-format
 msgid "Ticked kinds use the included minutes first; the others are charged from the first minute. Incoming, internal and emergency calls are free."
 msgstr "الأنواع المحددة تستهلك الدقائق المشمولة أولًا؛ أما الأخرى فتُحتسب من الدقيقة الأولى. المكالمات الواردة والداخلية ومكالمات الطوارئ مجانية."
 
-#: lib/qpbx/web/live/platform/billing_live.ex:328
+#: lib/qpbx/web/live/platform/billing_live.ex:344
 #, elixir-autogen, elixir-format
 msgid "Uses the included minutes"
 msgstr "يستهلك الدقائق المشمولة"
 
-#: lib/qpbx/web/live/platform/billing_live.ex:135
+#: lib/qpbx/web/live/platform/billing_live.ex:140
 #, elixir-autogen, elixir-format
 msgid "What each plan costs a month, before tax. A plan without prices is not billed."
 msgstr "تكلفة كل خطة في الشهر، قبل الضريبة. الخطة بلا أسعار لا تُحتسب لها رسوم."
@@ -14077,6 +14079,7 @@ msgid "No statements."
 msgstr "لا توجد كشوف."
 
 #: lib/qpbx/web/live/account/statements_live.ex:86
+#: lib/qpbx/web/live/platform/plans_live.ex:81
 #, elixir-autogen, elixir-format
 msgid "Plan %{name}"
 msgstr "الخطة %{name}"
@@ -14095,7 +14098,7 @@ msgstr "الكمية"
 #: lib/qpbx/web/live/account/statements_live.ex:17
 #: lib/qpbx/web/live/account/statements_live.ex:114
 #: lib/qpbx/web/live/account/statements_live.ex:182
-#: lib/qpbx/web/live/platform/billing_live.ex:143
+#: lib/qpbx/web/live/platform/billing_live.ex:148
 #, elixir-autogen, elixir-format
 msgid "Statements"
 msgstr "كشوف الحساب"
@@ -14513,52 +14516,52 @@ msgstr "الخدمة التي ترسلها تعمل."
 msgid "Your account cannot be made at the moment. Try again in a few minutes."
 msgstr "لا يمكن إنشاء حسابك في الوقت الحالي. حاول مرة أخرى بعد بضع دقائق."
 
-#: lib/qpbx/web/live/platform/limits_live.ex:90
+#: lib/qpbx/web/live/platform/limits_live.ex:95
 #, elixir-autogen, elixir-format
 msgid "Answers in an hour that a name is taken"
 msgstr "إجابات بأن الاسم محجوز في الساعة"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:85
+#: lib/qpbx/web/live/platform/limits_live.ex:90
 #, elixir-autogen, elixir-format
 msgid "Directory"
 msgstr "الدليل"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:86
+#: lib/qpbx/web/live/platform/limits_live.ex:91
 #, elixir-autogen, elixir-format
 msgid "For each cell. One that asks for many names of other cells is refused for an hour."
 msgstr "لكل خلية. الخلية التي تطلب أسماء كثيرة تخص خلايا أخرى تُرفض طلباتها لمدة ساعة."
 
-#: lib/qpbx/web/live/platform/limits_live.ex:89
+#: lib/qpbx/web/live/platform/limits_live.ex:94
 #, elixir-autogen, elixir-format
 msgid "Names a cell may hold"
 msgstr "الأسماء التي يمكن للخلية حجزها"
 
-#: lib/qpbx/web/live_helpers.ex:30
+#: lib/qpbx/web/live_helpers.ex:57
 #, elixir-autogen, elixir-format
 msgid "The import stopped: the central directory does not take new names now. What was imported until then is below. Import the same file again later to add the rest."
 msgstr "توقف الاستيراد: الدليل المركزي لا يقبل أسماء جديدة الآن. ما تم استيراده حتى ذلك الحين مذكور أدناه. استورد الملف نفسه مرة أخرى لاحقًا لإضافة الباقي."
 
-#: lib/qpbx/web/live/platform/limits_live.ex:79
+#: lib/qpbx/web/live/platform/limits_live.ex:84
 #, elixir-autogen, elixir-format
 msgid "An organization or reseller that tries many names already in use elsewhere can add none for an hour."
 msgstr "المؤسسة أو الموزع الذي يجرّب أسماء كثيرة مستخدمة في مكان آخر لا يمكنه إضافة أي اسم لمدة ساعة."
 
-#: lib/qpbx/web/live/platform/limits_live.ex:78
+#: lib/qpbx/web/live/platform/limits_live.ex:83
 #, elixir-autogen, elixir-format
 msgid "Names in the central directory"
 msgstr "الأسماء في الدليل المركزي"
 
-#: lib/qpbx/web/live/platform/limits_live.ex:81
+#: lib/qpbx/web/live/platform/limits_live.ex:86
 #, elixir-autogen, elixir-format
 msgid "Names in use elsewhere, tried in an hour"
 msgstr "الأسماء المستخدمة في مكان آخر التي جُرّبت في ساعة"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:306
+#: lib/qpbx/web/live/platform/plans_live.ex:313
 #, elixir-autogen, elixir-format
 msgid "Max API keys"
 msgstr "الحد الأقصى لمفاتيح الواجهة البرمجية"
 
-#: lib/qpbx/web/live/platform/plans_live.ex:305
+#: lib/qpbx/web/live/platform/plans_live.ex:312
 #, elixir-autogen, elixir-format
 msgid "Max users"
 msgstr "الحد الأقصى للمستخدمين"
@@ -14587,3 +14590,28 @@ msgstr "صفحة تسجيل الدخول الخاصة بك على هذا الع�
 #, elixir-autogen, elixir-format
 msgid "Use another email"
 msgstr "استخدم بريدًا إلكترونيًا آخر"
+
+#: lib/qpbx/web/live/platform/settings_parts.ex:366
+#, elixir-autogen, elixir-format
+msgid "Dates and clock are set for all cells on their directory:"
+msgstr "التواريخ والساعة تُضبط لجميع الخلايا في دليلها:"
+
+#: lib/qpbx/web/live_helpers.ex:42
+#, elixir-autogen, elixir-format
+msgid "Not saved: this is set for all cells on their directory."
+msgstr "لم يُحفظ: هذا يُضبط لجميع الخلايا في دليلها."
+
+#: lib/qpbx/web/components/ui.ex:277
+#, elixir-autogen, elixir-format
+msgid "Set for all cells on their directory, and only read here. Change it there:"
+msgstr "يُضبط لجميع الخلايا في دليلها، وهنا للقراءة فقط. غيّره هناك:"
+
+#: lib/qpbx/web/components/ui.ex:290
+#, elixir-autogen, elixir-format
+msgid "This cell's own"
+msgstr "خاص بهذه الخلية"
+
+#: lib/qpbx/web/live/platform/dashboard_live.ex:71
+#, elixir-autogen, elixir-format
+msgid "This cell does not take its directory's settings and goes on with the ones it has:"
+msgstr "لا تأخذ هذه الخلية إعدادات دليلها وتستمر بما لديها:"

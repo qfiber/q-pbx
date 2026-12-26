@@ -81,12 +81,13 @@ defmodule QPBX.Web.Api.SettingsController do
   # A directory's and its cells' own mean nothing anywhere else.
   defp shown(limits) do
     directory = [:directory_names_per_cell, :directory_taken_per_hour]
-    hidden = if QPBX.Directory.enabled?(), do: [], else: directory
 
     hidden =
-      if QPBX.Directory.Reservations.member?(),
-        do: hidden,
-        else: [:directory_taken_per_organization | hidden]
+      cond do
+        QPBX.Directory.enabled?() -> []
+        QPBX.Directory.Reservations.member?() -> directory
+        true -> [:directory_taken_per_organization | directory]
+      end
 
     limits |> Schemas.render() |> Map.drop(hidden)
   end

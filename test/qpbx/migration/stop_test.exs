@@ -14,6 +14,8 @@ defmodule QPBX.Migration.StopTest do
     @moduledoc false
     @behaviour QPBX.Core.Reservations
     def member?, do: true
+    def managed?, do: false
+    def settings_changing, do: :ok
     def release(_, _), do: :ok
 
     # Answers `left` more times, then no more.

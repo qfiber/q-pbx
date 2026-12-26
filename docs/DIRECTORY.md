@@ -2,8 +2,9 @@
 
 **Approved 2026-12-25. Built so far (`lib/qpbx/directory/README.md`): G-1, a directory server that cells
 join; G-2, the index: cells reserve names there; G-3, the front door: the API, MCP, the event stream, SCIM and
-phone provisioning reach the right cell; and G-4, signing in: the directory asks for the email and sends the person
-on to their cell.** The decisions it starts from are in
+phone provisioning reach the right cell; G-4, signing in: the directory asks for the email and sends the person
+on to their cell; and G-5 part 1: plans, prices, number formats and classes, limits and email texts are changed on the
+directory and copied to every cell.** The decisions it starts from are in
 [CLUSTER.md](CLUSTER.md): every company lives in one cell; one portal and API for all; the directory
 runs on its own server with a standby; phones and calls never depend on it.
 
@@ -41,7 +42,8 @@ A company's portal on its own address works also while the directory is down.
   cell removed from the directory keeps its names until they are freed by hand, and finds nobody meanwhile.
 - **What the business decides once:** platform admins, plans, resellers and their admins, prices, number
   formats and classes, platform limits, email texts. The directory is the only one that changes them;
-  every cell keeps a copy and works from it, so a cell cut off goes on with the last one.
+  every cell keeps a copy and works from it, so a cell cut off goes on with the last one. A copy that would let a
+  refused call through or leave a company unbilled is refused, until the directory has what it lacks.
 - **Not there:** anything a company owns, and what describes a cell's machines (trunks, firewall, bans,
   media servers, backups, updates). Those stay in the cell.
 
@@ -88,7 +90,7 @@ Each lands with tests, a lab check, and a review by the reviewer and security ag
 | G-2 | The index: reservations and the cells' changes | with G-3 |
 | G-3 | The front door: nginx and "which cell" for `/v1`, MCP, stream, provisioning | with G-2 |
 | G-4 | Signing in through the shared portal: the email here, the rest at the cell's address; links | with G-5 |
-| G-5 | Plans, resellers and settings copied to the cells | with G-4 |
+| G-5 | Copied to the cells: part 1, plans and settings (built); part 2, resellers and their admins, platform admins | with G-4 |
 | G-6 | Platform and reseller pages across cells | with G-7 |
 | G-7 | Statements, alerts and audit across cells; the shares of a reseller's calls | with G-6 |
 | G-8 | An existing installation becomes the first cell; the standby; done-when with two cells | alone |

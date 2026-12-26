@@ -41,6 +41,15 @@ Kamailio gets its real config.
 
 ## Done
 
+- The directory, step G-5 part 1 (#9, 2026-12-26, `lib/qpbx/directory/README.md`): plans and prices, destination classes,
+  prefixes, number format, special numbers, platform limits, email texts, currency, date format and clock are
+  changed on the directory only. The heartbeat's answer has their version; a cell with another one takes all of it in one
+  transaction or none, and from the first copy on only reads them (portal, `/v1` 409, commands). A copy that would let a
+  refused call through, make an expensive number cheap or a risky class not risky, or leave a billed company unbilled is
+  refused whole and says what the directory lacks (dashboard, `directory_status()`, `directory_cells()`).
+  `directory_leave()` takes a cell out, its copies then its own. Tested through real nginx with a second database as the
+  cell (`ci/roles/test.sh directory`). Not tried: two machines, a cell with several app servers, a real call after a
+  copy. Part 2: resellers and admins.
 - Plans limit a company's users and API keys (`max_users`, `max_api_keys`, 2026-12-26, #9): 1,000 and 100 unless the
   platform changes or empties them, wherever they are made (portal, `/v1`, single sign-on, SCIM). `Core.PlanLimit`
   replaces four copies of the check.

@@ -8,7 +8,12 @@ defmodule QPBX.Web.Platform.BillingLive do
 
   @impl true
   def mount(_params, _session, socket),
-    do: {:ok, socket |> assign(page_title: gettext("Billing")) |> load()}
+    do:
+      {:ok,
+       socket
+       |> managed(~w(save_currency save_prices remove_prices))
+       |> assign(page_title: gettext("Billing"))
+       |> load()}
 
   @impl true
   def handle_params(%{"id" => id}, _uri, socket) do
@@ -145,6 +150,8 @@ defmodule QPBX.Web.Platform.BillingLive do
         </:actions>
       </.header>
 
+      <.directory_note address={@managed_by} />
+
       <div class="divide-y divide-base-300">
         <.section
           title={gettext("Currency")}
@@ -163,14 +170,17 @@ defmodule QPBX.Web.Platform.BillingLive do
               placeholder="EUR"
               maxlength="3"
               dir="ltr"
+              disabled={@managed_by != nil}
             />
-            <.button class="btn btn-primary mb-2">{gettext("Save")}</.button>
+            <.button :if={!@managed_by} class="btn btn-primary mb-2">{gettext("Save")}</.button>
           </.form>
         </.section>
 
         <.section title={gettext("Prices")} icon="hero-rectangle-stack">
           <.table id="prices" rows={@plans} row_id={&"price-#{&1.id}"}>
-            <:col :let={p} label={gettext("Plan")}>{p.name}</:col>
+            <:col :let={p} label={gettext("Plan")}>
+              {p.name} <.cell_own row={p} managed_by={@managed_by} />
+            </:col>
             <:col :let={p} label={gettext("A month")}>
               <span :if={@prices[p.id]} dir="ltr">
                 {amount(@prices[p.id].monthly)} {@currency}
@@ -183,7 +193,11 @@ defmodule QPBX.Web.Platform.BillingLive do
                 id={"edit-price-#{p.id}"}
                 class="btn btn-ghost btn-sm"
               >
-                <.icon name="hero-pencil-square" class="size-4" /> {gettext("Edit")}
+                <.icon
+                  name={if @managed_by, do: "hero-eye", else: "hero-pencil-square"}
+                  class="size-4"
+                />
+                {if @managed_by, do: gettext("View"), else: gettext("Edit")}
               </.link>
             </:action>
           </.table>
@@ -256,8 +270,10 @@ defmodule QPBX.Web.Platform.BillingLive do
         </:actions>
       </.header>
 
+      <.directory_note address={@managed_by} />
+
       <.form for={@form} id="price-form" phx-change="validate" phx-submit="save_prices">
-        <div class="divide-y divide-base-300">
+        <fieldset disabled={@managed_by != nil} class="divide-y divide-base-300">
           <.section title={gettext("Plan")} icon="hero-rectangle-stack">
             <div class="grid sm:grid-cols-3 gap-x-4">
               <.input
@@ -329,8 +345,8 @@ defmodule QPBX.Web.Platform.BillingLive do
               </label>
             </div>
           </.section>
-        </div>
-        <.form_actions>
+        </fieldset>
+        <.form_actions :if={!@managed_by}>
           <.button variant="primary">{gettext("Save")}</.button>
           <button
             :if={@prices[@plan.id]}

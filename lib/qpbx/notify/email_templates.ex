@@ -11,7 +11,7 @@ defmodule QPBX.Notify.EmailTemplates do
   """
   use Gettext, backend: QPBX.Notify.Gettext
   import Ecto.Query
-  alias QPBX.Core.DateStyle
+  alias QPBX.Core.{DateStyle, SharedSettings}
   alias QPBX.Notify.{EmailLayout, EmailTemplate, EmailTexts}
   alias QPBX.Repo
 
@@ -40,6 +40,12 @@ defmodule QPBX.Notify.EmailTemplates do
                 })
 
   @required %{"setup_link" => ~w(url)}
+  # Links that carry a one-time token: nothing beside one on its line could make it part of another address.
+  @secret_links %{
+    "setup_link" => "url",
+    "alert_raised" => "acknowledge_url",
+    "alert_repeated" => "acknowledge_url"
+  }
 
   def kinds, do: @kinds
   def placeholders(kind), do: Map.fetch!(@placeholders, kind) ++ ["product"]
@@ -67,12 +73,12 @@ defmodule QPBX.Notify.EmailTemplates do
 
   @doc "Rewords a kind in a language. `{:ok, template}` or `{:error, changeset}`."
   def save(kind, locale, attrs, actor) when kind in @kinds do
-    with :ok <- known_locale(locale) do
+    with :ok <- known_locale(locale), :ok <- SharedSettings.changeable() do
       t =
         Repo.get_by(EmailTemplate, kind: kind, locale: locale) ||
           %EmailTemplate{kind: kind, locale: locale}
 
-      cs = t |> EmailTemplate.changeset(attrs) |> check_placeholders(kind)
+      cs = checked(t, attrs)
 
       Repo.transaction(fn -> store(cs, kind, locale, actor) end)
     end
@@ -92,9 +98,11 @@ defmodule QPBX.Notify.EmailTemplates do
 
   @doc "Back to the built-in text."
   def reset(kind, locale, actor) when kind in @kinds do
-    Repo.delete_all(from t in EmailTemplate, where: t.kind == ^kind and t.locale == ^locale)
-    QPBX.Core.audit(actor, "email_template.reset", nil, %{kind: kind, locale: locale})
-    :ok
+    with :ok <- SharedSettings.changeable() do
+      Repo.delete_all(from t in EmailTemplate, where: t.kind == ^kind and t.locale == ^locale)
+      QPBX.Core.audit(actor, "email_template.reset", nil, %{kind: kind, locale: locale})
+      :ok
+    end
   end
 
   def reset(_kind, _locale, _actor), do: {:error, :not_found}
@@ -102,10 +110,41 @@ defmodule QPBX.Notify.EmailTemplates do
   def change(kind, locale, attrs \\ %{}) do
     %{subject: s, body: b} = get(kind, locale)
 
-    %EmailTemplate{kind: kind, locale: locale, subject: s, body: b}
-    |> EmailTemplate.changeset(attrs)
-    |> check_placeholders(kind)
+    checked(%EmailTemplate{kind: kind, locale: locale, subject: s, body: b}, attrs)
   end
+
+  defp checked(t, attrs),
+    do: t |> EmailTemplate.changeset(attrs) |> check_placeholders(t.kind) |> check_link(t.kind)
+
+  @doc "The reworded emails, for the cells of a directory (`QPBX.Core.SharedSettings`)."
+  def shared do
+    texts = SharedSettings.rows(EmailTemplate, [:kind, :locale])
+    %{"email_texts" => Enum.filter(texts, &known?(&1.kind, &1.locale))}
+  end
+
+  @doc "Writes the directory's over this cell's, in the caller's transaction; an email or language unknown here is left out."
+  def apply_shared(%{"email_texts" => rows}) when is_list(rows) do
+    rows = Enum.reject(rows, &(is_map(&1) and not known?(&1["kind"], &1["locale"])))
+    key = [:kind, :locale]
+
+    SharedSettings.changed(&shared/0, fn ->
+      with :ok <- SharedSettings.drop(EmailTemplate, key, rows) do
+        new = &%EmailTemplate{kind: &1["kind"], locale: &1["locale"]}
+        SharedSettings.write(EmailTemplate, key, rows, &checked/2, new)
+      end
+    end)
+  end
+
+  def apply_shared(%{"email_texts" => _}), do: {:error, "email_templates: not a list of records"}
+  def apply_shared(_), do: {:ok, %{}}
+
+  @doc "The copied ones are the cell's own from here on (`QPBX.Core.SharedSettings.own/0`)."
+  def own do
+    Repo.update_all(EmailTemplate, set: [from_directory: false])
+    :ok
+  end
+
+  defp known?(kind, locale), do: kind in @kinds and locale in locales()
 
   @doc """
   The email for `kind` in `locale` with `values` (placeholder name => text):
@@ -272,6 +311,21 @@ defmodule QPBX.Notify.EmailTemplates do
         Ecto.Changeset.add_error(cs, :body, "must contain %{names}",
           names: Enum.map_join(missing, ", ", &"{#{&1}}")
         )
+  end
+
+  defp check_link(cs, kind) when not is_map_key(@secret_links, kind), do: cs
+
+  defp check_link(cs, kind) do
+    link = "{#{@secret_links[kind]}}"
+    lines = cs |> Ecto.Changeset.get_field(:body) |> to_string() |> String.split("\n")
+    beside = Enum.reject(lines, &(String.trim(&1) == link))
+
+    if Enum.any?(
+         ["#{Ecto.Changeset.get_field(cs, :subject)}" | beside],
+         &String.contains?(&1, link)
+       ),
+       do: Ecto.Changeset.add_error(cs, :body, "%{name} must be alone on its line", name: link),
+       else: cs
   end
 
   defp known_locale(locale), do: if(locale in locales(), do: :ok, else: {:error, :not_found})

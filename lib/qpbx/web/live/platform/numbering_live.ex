@@ -7,12 +7,19 @@ defmodule QPBX.Web.Platform.NumberingLive do
   alias QPBX.Core
   alias QPBX.Web.NumberRuleFields
 
+  # Emergency routes are not among them: they go out through this cell's own trunks.
+  @directorys ~w(save_rule add_class delete_class save_kind delete_kind save_special delete_special)
+
   @impl true
   def mount(_params, _session, socket) do
     trunks = Core.list_trunks(socket.assigns.current_scope)
 
     {:ok,
-     socket |> assign(page_title: gettext("Numbering"), trunks: trunks) |> reset_forms() |> load()}
+     socket
+     |> managed(@directorys)
+     |> assign(page_title: gettext("Numbering"), trunks: trunks)
+     |> reset_forms()
+     |> load()}
   end
 
   defp load(socket) do
@@ -204,15 +211,21 @@ defmodule QPBX.Web.Platform.NumberingLive do
         </:subtitle>
       </.header>
 
+      <.directory_note address={@managed_by} />
+
       <.form for={@rule_form} id="rule-form" phx-submit="save_rule">
         <.section
           title={gettext("Default number format")}
           icon="hero-hashtag"
           hint={gettext("Organizations use this unless they set their own.")}
         >
-          <NumberRuleFields.fields form={@rule_form} />
+          <fieldset disabled={@managed_by != nil}>
+            <NumberRuleFields.fields form={@rule_form} />
+          </fieldset>
         </.section>
-        <.form_actions><.button variant="primary">{gettext("Save")}</.button></.form_actions>
+        <.form_actions :if={!@managed_by}>
+          <.button variant="primary">{gettext("Save")}</.button>
+        </.form_actions>
       </.form>
 
       <.section
@@ -241,6 +254,7 @@ defmodule QPBX.Web.Platform.NumberingLive do
           >
             <:col :let={c} label={gettext("Prefix")}>
               <span class="font-semibold tabular-nums" dir="ltr">{c.prefix}</span>
+              <.cell_own row={c} managed_by={@managed_by} />
             </:col>
             <:col :let={c} label={gettext("Class")}>
               <.chip tone={
@@ -250,7 +264,7 @@ defmodule QPBX.Web.Platform.NumberingLive do
               </.chip>
             </:col>
             <:col :let={c} label={gettext("Note")}><span class="text-muted">{c.note}</span></:col>
-            <:action :let={c}>
+            <:action :let={c} :if={!@managed_by}>
               <.link
                 phx-click="delete_class"
                 phx-value-id={c.id}
@@ -262,6 +276,7 @@ defmodule QPBX.Web.Platform.NumberingLive do
             </:action>
           </.live_component>
           <.form
+            :if={!@managed_by}
             for={@class_form}
             id="class-form"
             phx-change="validate_class"
@@ -289,9 +304,17 @@ defmodule QPBX.Web.Platform.NumberingLive do
         </div>
       </.section>
 
-      <QPBX.Web.Platform.DestinationClassParts.kinds kinds={@kinds} form={@kind_form} />
+      <QPBX.Web.Platform.DestinationClassParts.kinds
+        kinds={@kinds}
+        form={@kind_form}
+        managed_by={@managed_by}
+      />
 
-      <QPBX.Web.Platform.SpecialNumberParts.special rows={@special} form={@special_form} />
+      <QPBX.Web.Platform.SpecialNumberParts.special
+        rows={@special}
+        form={@special_form}
+        managed_by={@managed_by}
+      />
 
       <.section
         title={gettext("Emergency routes")}

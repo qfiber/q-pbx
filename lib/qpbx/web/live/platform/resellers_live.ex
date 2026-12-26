@@ -116,6 +116,12 @@ defmodule QPBX.Web.Platform.ResellersLive do
     end
   end
 
+  # And the ones it may use already.
+  defp offered(plans, reseller) do
+    offered = Core.offered_plans(plans)
+    Enum.filter(plans, &(&1 in offered or &1.id in reseller.plan_ids))
+  end
+
   # Limits left empty are none; the hidden "" keeps an empty plan list a list.
   defp params(p),
     do:
@@ -208,7 +214,10 @@ defmodule QPBX.Web.Platform.ResellersLive do
             hint={gettext("Its organizations can only be on these plans.")}
           >
             <input type="hidden" name="reseller[plan_ids][]" value="" />
-            <label :for={p <- @plans} class="flex items-center gap-2 py-1 text-sm cursor-pointer">
+            <label
+              :for={p <- offered(@plans, @reseller)}
+              class="flex items-center gap-2 py-1 text-sm cursor-pointer"
+            >
               <input
                 type="checkbox"
                 name="reseller[plan_ids][]"

@@ -8,7 +8,7 @@ defmodule QPBX.Directory.Heartbeat do
   # Killed at once on shutdown: a request on its way would hold up the leader's hand-over.
   use GenServer, shutdown: :brutal_kill
   require Logger
-  alias QPBX.Directory.{Membership, Reservations}
+  alias QPBX.Directory.{Membership, Reservations, Settings}
 
   @first 5_000
   @interval 60_000
@@ -17,6 +17,7 @@ defmodule QPBX.Directory.Heartbeat do
 
   @impl true
   def init(nil) do
+    Settings.started()
     Process.send_after(self(), :beat, @first)
     {:ok, nil}
   end

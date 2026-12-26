@@ -23,6 +23,12 @@ wait under Unreleased until the next release takes them.
 - A directory of several cells passes API, MCP, event stream, SCIM and phone provisioning requests to the
   right cell.
 - With several cells, the shared sign-in page asks for the email and leads to the right cell's own sign-in page (#9).
+- In a directory of several cells, plans, prices, number formats and classes, platform limits and email texts are changed
+  once, on the directory; every cell takes them within a minute and shows them read-only. A cell refuses them, and says why,
+  when they would let a refused call through, make an expensive number cheap or leave a company unbilled.
+  `directory_leave()` takes a cell out of its directory.
+- The link in the emails with a setup or acknowledge link must stand alone on its line when you reword them; texts saved before are
+  still sent.
 
 ### Changed
 

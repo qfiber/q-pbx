@@ -67,6 +67,7 @@ defmodule QPBX.Web.Router do
   scope "/directory", QPBX.Web do
     post "/join", DirectoryController, :join
     post "/heartbeat", DirectoryController, :heartbeat
+    post "/settings", DirectoryController, :settings
     post "/index/reserve", DirectoryController, :reserve
     post "/index/release", DirectoryController, :release
     post "/index/replace", DirectoryController, :replace

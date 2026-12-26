@@ -9,7 +9,12 @@ defmodule QPBX.Web.Platform.LimitsLive do
 
   @impl true
   def mount(_params, _session, socket),
-    do: {:ok, socket |> assign(page_title: gettext("Limits")) |> load(Core.platform_limits())}
+    do:
+      {:ok,
+       socket
+       |> managed(["save"])
+       |> assign(page_title: gettext("Limits"))
+       |> load(Core.platform_limits())}
 
   defp load(socket, limits),
     do: assign(socket, limits: limits, form: to_form(Core.change_platform_limits(limits)))
@@ -70,8 +75,8 @@ defmodule QPBX.Web.Platform.LimitsLive do
        csv_upload_mb: gettext("Largest CSV file to import (MB)"),
        csv_rows: gettext("Most rows in a CSV file")}
     ] ++
-      if(QPBX.Directory.enabled?(), do: [directory()], else: []) ++
-      if(QPBX.Directory.Reservations.member?(), do: [cell()], else: [])
+      if(QPBX.Directory.enabled?(), do: [directory(), cell()], else: []) ++
+      if(QPBX.Directory.managed_by(), do: [cell()], else: [])
   end
 
   defp cell do
@@ -101,9 +106,13 @@ defmodule QPBX.Web.Platform.LimitsLive do
         <:subtitle>{gettext("For the whole platform. A change applies at once.")}</:subtitle>
       </.header>
 
+      <.directory_note address={@managed_by} />
+
       <.form for={@form} id="limits-form" phx-change="validate" phx-submit="save">
-        <.range_sections form={@form} sections={@sections} range={&PlatformLimits.range/1} />
-        <.form_actions>
+        <fieldset disabled={@managed_by != nil}>
+          <.range_sections form={@form} sections={@sections} range={&PlatformLimits.range/1} />
+        </fieldset>
+        <.form_actions :if={!@managed_by}>
           <.button variant="primary">{gettext("Save")}</.button>
         </.form_actions>
       </.form>

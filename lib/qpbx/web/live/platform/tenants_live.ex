@@ -16,7 +16,10 @@ defmodule QPBX.Web.Platform.TenantsLive do
        base: if(reseller?(scope), do: ~p"/reseller/tenants", else: ~p"/platform/tenants"),
        reseller?: reseller?(scope),
        tenants: tenants(scope),
-       plans: if(reseller?(scope), do: Core.list_reseller_plans(scope), else: Core.list_plans()),
+       plans:
+         Core.offered_plans(
+           if(reseller?(scope), do: Core.list_reseller_plans(scope), else: Core.list_plans())
+         ),
        setup_link: nil,
        saved_id: nil
      )}

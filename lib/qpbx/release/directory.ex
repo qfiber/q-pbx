@@ -33,11 +33,14 @@ defmodule QPBX.Release.Directory do
       Enum.each(Directory.list_cells(), fn c ->
         IO.puts(
           "#{c.name}\t#{c.address}\t#{state(c)}\tholds #{c.entries} names\t" <>
-            "last seen #{c.last_seen_at || "never"}"
+            "last seen #{c.last_seen_at || "never"}#{refused(c)}"
         )
       end)
     end
   end
+
+  defp refused(%{settings_error: nil}), do: ""
+  defp refused(c), do: "\n\tsettings refused: #{c.settings_error}"
 
   defp state(%{removed_at: %DateTime{} = at, token_hash: nil}), do: "removed #{at}"
 
@@ -81,6 +84,20 @@ defmodule QPBX.Release.Directory do
   end
 
   @doc false
+  def leave do
+    case Directory.leave(@actor) do
+      {:ok, address} ->
+        IO.puts(
+          "left #{address}. Its plans, prices, number formats and classes, limits and emails are this cell's own now. " <>
+            "The names stay as they are; the directory keeps them for this cell until directory_remove and directory_release there"
+        )
+
+      {:error, text} ->
+        error(text)
+    end
+  end
+
+  @doc false
   def status do
     case Directory.membership() do
       nil ->
@@ -92,6 +109,12 @@ defmodule QPBX.Release.Directory do
 
         IO.puts(
           "last error\t#{if m.last_error, do: "#{m.last_error_at} #{m.last_error}", else: "none"}"
+        )
+
+        IO.puts("settings copied\t#{m.settings_at || "never"}")
+
+        IO.puts(
+          "settings error\t#{if m.settings_error, do: "#{m.settings_error_at} #{m.settings_error}", else: "none"}"
         )
 
         IO.puts("names compared\t#{m.reconciled_at || "never"}")

@@ -162,6 +162,10 @@ defmodule QPBX.Release do
   end
 
   defp saved({:ok, _}, what), do: IO.puts("set #{what}")
+
+  defp saved({:error, :directory}, what),
+    do: IO.puts("#{what}: the directory of the cells sets it")
+
   defp saved({:error, cs}, what), do: fail("#{what}: #{inspect(cs.errors)}")
 
   ## Upgrades (`qpbx upgrade`, `qpbx-upgrade` in the app role)
@@ -468,6 +472,12 @@ defmodule QPBX.Release do
   `bin/qpbx rpc 'QPBX.Release.directory_join("https://directory.example.com")'`.
   """
   defdelegate directory_join(address), to: QPBX.Release.Directory, as: :join
+
+  @doc """
+  On a cell (`bin/qpbx rpc`): leaves its directory, also one that is lost or has removed the cell. What was
+  copied from it is the cell's own from then on; no name is freed or changed.
+  """
+  defdelegate directory_leave(), to: QPBX.Release.Directory, as: :leave
 
   @doc "On a cell (`bin/qpbx rpc`): prints its directory, the last success and the last error."
   defdelegate directory_status(), to: QPBX.Release.Directory, as: :status

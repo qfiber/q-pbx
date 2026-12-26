@@ -97,6 +97,56 @@ check "its number stays taken" "$(names reserve 4 "${third[@]}")" "200 1"
 rpc 'QPBX.Release.directory_release("cell-2")' > /dev/null
 check "until it is freed" "$(names reserve 5 "${third[@]}")" "200 0"
 
+# What the platform decides once: the app once more as a real cell, on a copy of the database, asks the
+# directory through its nginx.
+hba=$(runuser -u postgres -- psql -tAc 'show hba_file')
+cp -a "$hba" "$work/hba"
+echo 'host far qpbx samehost scram-sha-256' >> "$hba"
+runuser -u postgres -- createdb -O qpbx_owner far
+runuser -u postgres -- pg_dump qpbx | runuser -u postgres -- psql -q far > /dev/null
+systemctl reload postgresql
+far() { # Elixir, run in the cell
+  (
+    set -a
+    # shellcheck source=/dev/null
+    . /etc/qpbx/qpbx.env
+    set +a
+    export DATABASE_URL=${DATABASE_URL%/qpbx}/far QPBX_DIRECTORY=false HOME=/var/lib/qpbx RELEASE_TMP=/tmp
+    cd /var/lib/qpbx && runuser -u qpbx -- /opt/qpbx/bin/qpbx eval "
+      Application.load(:qpbx)
+      {:ok, _} = Application.ensure_all_started([:cloak_ecto, :phoenix_pubsub, :plug_crypto, :req, :ecto_sql, :postgrex])
+      {:ok, _} = Supervisor.start_link([QPBX.Core.Vault, {Phoenix.PubSub, name: QPBX.PubSub}, QPBX.Repo], strategy: :one_for_one)
+      $1"
+  )
+}
+plans='for p <- QPBX.Core.list_plans(), do: IO.puts("plan #{p.name} #{p.max_users} #{p.from_directory}")'
+settings() { post /directory/settings -H 'Content-Type: application/json' -d '{"part": 0}' "$@"; }
+rpc 'QPBX.Release.directory_invite("far", "https://far.example.com")' > token
+check "a cell of its own joins" "$(far "QPBX.Release.directory_join(\"$url\")" < token | grep -o 'joined .*')" "joined $url"
+rpc 'QPBX.Core.create_plan(%{name: "Office", max_users: 10}, {:system, "ci"})' > /dev/null
+platform='s = %QPBX.Core.Scope{kind: :platform}; a = {:system, "ci"}'
+far "$platform; {:ok, _} = QPBX.Core.create_destination_class(s, %{key: \"costly\", name: \"Costly\", position: 900, risky: true, abroad: true}, a)" > /dev/null
+check "a copy that makes calls abroad cheaper is refused, all of it" \
+  "$(far "QPBX.Directory.Membership.beat(); QPBX.Release.directory_status(); $plans" | grep -oE 'abroad are costly here|^plan .*' | sort -u)" "abroad are costly here"
+far "$platform; [c] = for %{key: \"international\"} = c <- QPBX.Core.list_destination_classes(), do: c
+  {:ok, _} = QPBX.Core.update_destination_class(s, c, %{abroad: true}, a)" > /dev/null
+check "a plan made on the directory is there after a heartbeat" \
+  "$(far "QPBX.Directory.Membership.beat(); $plans" | grep ^plan)" "plan Office 10 true"
+rpc '[p] = QPBX.Core.list_plans(); QPBX.Core.update_plan(p, %{max_users: 20}, {:system, "ci"})' > /dev/null
+check "the directory says which cell refused, and why" "$(rpc 'QPBX.Release.directory_cells()' | grep -c 'settings refused: .*costly')" 1
+check "and a change of it" "$(far "QPBX.Directory.Membership.beat(); $plans" | grep ^plan)" "plan Office 20 true"
+check "which the cell itself cannot make" \
+  "$(far 'QPBX.Directory.Membership.beat(); [p] = QPBX.Core.list_plans(); IO.inspect(QPBX.Core.update_plan(p, %{max_users: 1}, {:system, "ci"}))' | tail -1)" \
+  "{:error, :directory}"
+check "its status says so" "$(far 'QPBX.Release.directory_status()' | grep -cE '^settings (copied.20|error.none)')" 2
+check "having left it changes them itself" \
+  "$(far "QPBX.Release.directory_leave(); [p] = QPBX.Core.list_plans(); {:ok, p} = QPBX.Core.update_plan(p, %{max_users: 1}, {:system, \"ci\"}); IO.inspect(p.max_users)" | tail -1)" 1
+check "a cell with its certificate gets them" "$(settings "${third[@]}")" 200
+check "without one nobody does" "$(settings) $(settings -H "$forged") $(settings "${own[@]}")" "401 401 401"
+runuser -u postgres -- dropdb far
+cat "$work/hba" > "$hba"
+systemctl reload postgresql
+
 # The front door: this server is also a cell again, at its own address, with a company of its own. The
 # client has an address of its own; the access log has a line for each time nginx got the request.
 ip addr add 198.51.100.7/32 dev lo

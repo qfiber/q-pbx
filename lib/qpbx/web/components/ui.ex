@@ -267,6 +267,30 @@ defmodule QPBX.Web.UI do
     """
   end
 
+  attr :address, :string, required: true, doc: "`@managed_by`; nil: nothing shown"
+
+  @doc "In a cell of a directory: where what the page shows is changed (`LiveHelpers.managed/2`)."
+  def directory_note(assigns) do
+    ~H"""
+    <p :if={@address} id="set-by-directory" class="alert alert-info text-sm mb-4">
+      <span>
+        {gettext("Set for all cells on their directory, and only read here. Change it there:")}
+        <a href={@address <> "/platform"} class="link" dir="ltr">{@address}</a>
+      </span>
+    </p>
+    """
+  end
+
+  attr :row, :map, required: true
+  attr :managed_by, :string, required: true
+
+  @doc "Marks a row the cell had before it joined its directory, which has no such row."
+  def cell_own(assigns) do
+    ~H"""
+    <.chip :if={@managed_by && !@row.from_directory}>{gettext("This cell's own")}</.chip>
+    """
+  end
+
   slot :inner_block, required: true
 
   @doc "The bar under a form's sections: its buttons."

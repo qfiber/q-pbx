@@ -163,7 +163,12 @@ defmodule QPBX.Notify.EmailTexts do
   defp refused("recipients"),
     do: gettext("It was for more fax numbers than the company allows in an hour.")
 
-  defp acknowledge, do: gettext("Acknowledge: %{link}", link: "{acknowledge_url}")
+  # Under its label: the layout makes both one button.
+  defp acknowledge,
+    do:
+      "Acknowledge: %{link}"
+      |> gettext(link: "\n{acknowledge_url}")
+      |> String.replace(" \n", "\n")
 
   defp settings,
     do: gettext("Your notification settings are in the portal: %{url}", url: "{portal_url}")

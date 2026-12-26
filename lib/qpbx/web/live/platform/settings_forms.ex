@@ -8,6 +8,7 @@ defmodule QPBX.Web.Platform.SettingsForms do
   import Phoenix.Component, only: [assign: 2, to_form: 2]
   import Phoenix.LiveView, only: [put_flash: 3]
   alias QPBX.Core
+  alias QPBX.Web.LiveHelpers
 
   @fields %{
     email: ~w(smtp_host smtp_port smtp_username smtp_password mail_from),
@@ -35,6 +36,7 @@ defmodule QPBX.Web.Platform.SettingsForms do
   @doc "The forms' assigns."
   def mount(socket) do
     socket
+    |> LiveHelpers.managed([])
     |> assign(
       installation: QPBX.Notify.installation_email(),
       captcha_default: Application.get_env(:qpbx, QPBX.Web.Captcha, [])[:provider] || :pow,
@@ -106,6 +108,10 @@ defmodule QPBX.Web.Platform.SettingsForms do
          ) do
       {:ok, _} ->
         {:noreply, socket |> put_flash(:info, gettext("Saved. It applies at once.")) |> load()}
+
+      # Its dates and clock changed on a page opened before the cell joined.
+      {:error, :directory} ->
+        {:noreply, socket |> LiveHelpers.set_by_directory() |> load()}
 
       {:error, %Ecto.Changeset{} = cs} ->
         {:noreply,

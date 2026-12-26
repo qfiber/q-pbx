@@ -16,11 +16,12 @@ defmodule QPBX.Core.PlatformLimits do
     largest fax document; recording or greeting; CSV file to import; FreePBX backup (megabytes of 1,000,000 bytes). nginx lets through a little over the most of each range;
   - `directory_names_per_cell`, `directory_taken_per_hour`: on the directory of several cells only
     (`QPBX.Directory`), the names a cell may hold and how often it is told that one is taken;
-    `directory_taken_per_organization`: in such a cell, how much of that one organization may use.
+    `directory_taken_per_organization`: in such a cell, how much of that one organization may use
+    (the directory's, copied to its cells as all the others are: `QPBX.Core.SharedSettings`).
   """
   use Ecto.Schema
   import Ecto.Changeset
-  alias QPBX.Core.{Audit, Formats}
+  alias QPBX.Core.{Audit, Formats, SharedSettings}
   alias QPBX.Repo
 
   @ranges [
@@ -83,10 +84,12 @@ defmodule QPBX.Core.PlatformLimits do
   end
 
   @doc "Changes the given ones, audited."
-  @spec update(map(), term()) :: {:ok, t()} | {:error, Ecto.Changeset.t()}
+  @spec update(map(), term()) :: {:ok, t()} | {:error, Ecto.Changeset.t() | :directory}
   def update(attrs, actor) do
-    cs = changeset(get(), attrs)
+    with :ok <- SharedSettings.changeable(), do: get() |> changeset(attrs) |> save(actor)
+  end
 
+  defp save(cs, actor) do
     Repo.transaction(fn ->
       with {:ok, limits} <- Repo.update(cs),
            {:ok, _} <- Repo.insert(Audit.entry(actor, "platform_limits.update", nil, cs.changes)) do

@@ -14,7 +14,7 @@ defmodule QPBX.Web.EmailsLiveTest do
 
     html =
       render_change(view, "validate", %{
-        "template" => %{"subject" => "مرحبا {name}", "body" => "ادخل: {url}"}
+        "template" => %{"subject" => "مرحبا {name}", "body" => "ادخل:\r\n{url}"}
       })
 
     # The preview fills in the example values.
@@ -29,7 +29,7 @@ defmodule QPBX.Web.EmailsLiveTest do
 
     html =
       view
-      |> form("#template-form", template: %{subject: "مرحبا {name}", body: "ادخل: {url}"})
+      |> form("#template-form", template: %{subject: "مرحبا {name}", body: "ادخل:\r\n{url}"})
       |> render_submit()
 
     assert html =~ "Saved."

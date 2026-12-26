@@ -9,6 +9,8 @@ defmodule QPBX.Notify.EmailTemplate do
     field :locale, :string
     field :subject, :string
     field :body, :string
+    # In a cell, a copy of its directory's (QPBX.Core.SharedSettings).
+    field :from_directory, :boolean, default: false
     timestamps(type: :utc_datetime)
   end
 

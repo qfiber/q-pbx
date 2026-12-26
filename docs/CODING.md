@@ -117,6 +117,7 @@ here in the same change.
 | Number format inputs | `NumberRuleFields.fields/1`, `to_form/1`, `params/1` |
 | Steps several pages share (setup link sent, an empty field as none) | `QPBX.Web.LiveHelpers` (imported in every LiveView): `setup_link_sent/3`, `blank_to_nil/1`; devices online after a registration event: `online_after/2` |
 | The current password and code before a change of credentials (counted as sign-in attempts) | `AccountParts.current_check/1` in the form; `LiveHelpers.assign_sign_in_ip/1` at mount, `proof/2` to `Core.confirm_identity/2`, `check_error/1` for its refusal |
+| A page of what a cell's directory decides (read-only there, its events refused, a line with the address) | `LiveHelpers.managed/2`, `UI.directory_note/1`, `UI.cell_own/1` |
 | Audit log table | `AuditTable.audit_table/1` |
 | A report page: the days with 7, 30 and 90 day buttons, by day (or week) and hour, CSV button | `QPBX.Web.ReportParts`; the file: `QPBX.Web.CSV.send_report/3` (any other CSV file: `send_rows/3`) |
 | A month with the one before and after | `ReportParts.month_nav/1`, `ResellerController.month/2`, `name/1` |
@@ -155,6 +156,7 @@ here in the same change.
 | A tool for AI agents (MCP) | a row in `QPBX.Web.Mcp.Tools`' list naming its `/v1` endpoint (read-only `GET`), or in `QPBX.Web.Mcp.Writes`' (a change: `:now` or `:approval`); a `/v1` request run inside the app for a key: `Mcp.Request.run/7` |
 | A report's range of days from its filters; a row per day or hour | `Telephony.ReportRange.parse/2`, `by/4` |
 | An email address; a short number (extension, group, parking); numbers within limits (`validate_ranges/2`) | `Core.Formats` |
+| Something a directory decides for its cells: refuse its change in a cell; copy a table of it | `Core.SharedSettings.changeable/0`; `rows/3`, `write/5`, `drop/4`, `changed/2`; what a copy may never do to calls: `Core.SharedCheck` |
 | A limit of the whole platform (sign-in, alerts, API, upload sizes) | `Core.PlatformLimits` (a field with its range), read through `Core.platform_limits/0` |
 | In call control: a time or a number of tries a company may change | `Core.CallSettings` (a field with its default and range), read through `Telephony.Cache.settings/1`; outside call control `Core.call_settings/1` |
 | A queue agent's status or pause reason in words | `Tenant.AgentStatus.label/2`, `reason_name/1` |
@@ -208,7 +210,7 @@ here in the same change.
 `setup :sign_in_tenant_admin` gives `%{conn, tenant, admin, scope}`), `Fixtures`
 (`tenant_fixture`, `user_fixture`, `platform_admin_fixture`, `api_key_fixture` and
 `api_token_fixture`, `proof` (what My account's credential changes ask), `totp_enabled`, `totp_code`, `live_call_fixture` and `end_live_call` for a
-call in progress), `QPBX.HttpsReceiver.start/1` (an HTTPS server on 127.0.0.1 that the outbound client trusts, for a fake webhook receiver or CRM), `QPBX.DirectoryNginx` (this installation as a directory and its cell), fakes for the firewall helper, push,
+call in progress), `QPBX.HttpsReceiver.start/1` (an HTTPS server on 127.0.0.1 that the outbound client trusts, for a fake webhook receiver or CRM), `QPBX.DirectoryNginx` (this installation as a directory and its cell, or a cell of one elsewhere; `copy/1` its settings), `QPBX.SharedSettingsHelpers` (plans, prices, prefixes and classes for such a copy), fakes for the firewall helper, push,
 fax conversion and certificates; `QPBX.FakeAuthenticator`, a passkey in software (answers
 Core's WebAuthn options as a browser would). Real FreePBX and 3CX backups and FusionPBX exports of the
 lab test servers, trimmed: `test/fixtures/migration/` (rebuilt by `lab/tools/migration_lab.py`).

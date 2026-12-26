@@ -68,6 +68,7 @@ defmodule QPBX.Core do
       ParkingLot,
       CallSettings,
       PlatformLimits,
+      SharedSettings,
       DateStyle,
       CellSSH,
       ServerUpdate,
@@ -95,6 +96,7 @@ defmodule QPBX.Core do
     Reseller,
     Resellers,
     Reservations,
+    SharedSettings,
     Tenant,
     User
   }
@@ -113,13 +115,27 @@ defmodule QPBX.Core do
     %Plan{allowed_destination_classes: classes}
   end
 
-  def create_plan(attrs, actor),
-    do: save(:insert, Plan.changeset(new_plan(), attrs), "plan.create", actor)
+  @doc """
+  The `plans` offered for a new company: in a cell of a directory the directory's, once there are any
+  among them; its own stay for the companies on them.
+  """
+  @spec offered_plans([Plan.t()]) :: [Plan.t()]
+  def offered_plans(plans) do
+    theirs = Enum.filter(plans, & &1.from_directory)
+    if theirs == [] or SharedSettings.changeable() == :ok, do: plans, else: theirs
+  end
+
+  def create_plan(attrs, actor) do
+    with :ok <- SharedSettings.changeable(),
+         do: save(:insert, Plan.changeset(new_plan(), attrs), "plan.create", actor)
+  end
 
   @doc "Updates a plan; call control picks up the new limits of its tenants at once."
   def update_plan(%Plan{} = plan, attrs, actor) do
-    save(:update, Plan.changeset(plan, attrs), "plan.update", actor)
-    |> Changes.announce(nil, "plans")
+    with :ok <- SharedSettings.changeable() do
+      save(:update, Plan.changeset(plan, attrs), "plan.update", actor)
+      |> Changes.announce(nil, "plans")
+    end
   end
 
   ## Call queues (QPBX.Core.Queues)
@@ -500,7 +516,10 @@ defmodule QPBX.Core do
   @doc "Saves platform settings (audited, passwords and secrets left out of the audit)."
   def update_platform_settings(attrs, actor) do
     cs = change_platform_settings(platform_settings(), attrs)
+    with :ok <- SharedSettings.changeable(cs), do: save_platform_settings(cs, actor)
+  end
 
+  defp save_platform_settings(cs, actor) do
     Repo.transaction(fn ->
       with {:ok, s} <- Repo.update(cs),
            {:ok, _} <- audit(actor, "platform_settings.update", nil, cs.changes) do

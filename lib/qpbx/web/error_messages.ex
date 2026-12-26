@@ -153,6 +153,7 @@ defmodule QPBX.Web.ErrorMessages do
       dgettext_noop("errors", "must be one line"),
       dgettext_noop("errors", "must be percentages from 1 to 100"),
       dgettext_noop("errors", "must contain %{names}"),
+      dgettext_noop("errors", "%{name} must be alone on its line"),
       dgettext_noop("errors", "must start with https://"),
       dgettext_noop("errors", "pick at least one category"),
       dgettext_noop("errors", "pick at least one day"),

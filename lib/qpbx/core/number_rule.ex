@@ -21,6 +21,8 @@ defmodule QPBX.Core.NumberRule do
     field :special_numbers, {:array, :string}, default: []
     # The country whose ring tone callers hear; empty: the country code's.
     field :ring_tone, :string
+    # In a cell, a copy of its directory's (QPBX.Core.SharedSettings).
+    field :from_directory, :boolean, default: false
     timestamps(type: :utc_datetime)
   end
 

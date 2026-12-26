@@ -13,6 +13,8 @@ defmodule QPBX.Core.NumberClass do
     field :prefix, :string
     field :class, :string
     field :note, :string
+    # In a cell, a copy of its directory's (QPBX.Core.SharedSettings).
+    field :from_directory, :boolean, default: false
     timestamps(type: :utc_datetime)
   end
 

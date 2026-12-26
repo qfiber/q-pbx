@@ -2,8 +2,11 @@ defmodule QPBX.Web.LiveHelpers do
   @moduledoc "Steps several LiveViews share. A step a second page needs moves here."
   use Gettext, backend: QPBX.Web.Gettext
   import Phoenix.Component, only: [assign: 3]
-  import Phoenix.LiveView, only: [put_flash: 3, connected?: 1, get_connect_info: 2]
-  alias QPBX.Core
+
+  import Phoenix.LiveView,
+    only: [attach_hook: 4, put_flash: 3, connected?: 1, get_connect_info: 2]
+
+  alias QPBX.{Core, Directory}
 
   @doc "Issues and emails `account` a setup link, flashes where it went and assigns `setup_link`."
   def setup_link_sent(socket, account, actor) do
@@ -14,6 +17,30 @@ defmodule QPBX.Web.LiveHelpers do
     |> put_flash(:info, gettext("A setup link was emailed to %{email}.", email: account.email))
     |> assign(:setup_link, %{email: account.email, url: url})
   end
+
+  @doc """
+  For a page of what a cell's directory decides (`QPBX.Core.SharedSettings`): assigns `managed_by`, its
+  address or nil (`UI.directory_note/1` says so), and refuses the `events` that would change it.
+  """
+  def managed(socket, events) do
+    socket
+    |> assign(:managed_by, Directory.managed_by())
+    |> attach_hook(:managed, :handle_event, fn event, _params, socket ->
+      # Asked again: the cell may have joined since the page was opened.
+      if event in events and Directory.managed_by(),
+        do: {:halt, socket |> assign(:managed_by, Directory.managed_by()) |> set_by_directory()},
+        else: {:cont, socket}
+    end)
+  end
+
+  @doc "Says that a change was refused as the directory's."
+  def set_by_directory(socket),
+    do:
+      put_flash(
+        socket,
+        :error,
+        gettext("Not saved: this is set for all cells on their directory.")
+      )
 
   @doc "What an uploaded recording or greeting past the platform's limit says."
   def too_large,

@@ -6,7 +6,7 @@ defmodule QPBX.Directory.Membership do
   use Ecto.Schema
   import Ecto.Query
   alias QPBX.Core
-  alias QPBX.Directory.{Cell, Reservations, X509}
+  alias QPBX.Directory.{Cell, Reservations, Settings, X509}
   alias QPBX.Repo
 
   @type t :: %__MODULE__{}
@@ -44,6 +44,12 @@ defmodule QPBX.Directory.Membership do
     field :reconcile_tries, :integer, default: 0
     field :conflict_count, :integer, default: 0
     field :conflicts, {:array, :map}, default: []
+
+    # The copy of the directory's settings here (QPBX.Directory.Settings), and why the last try failed.
+    field :settings_version, :string
+    field :settings_at, :utc_datetime
+    field :settings_error, :string
+    field :settings_error_at, :utc_datetime
     timestamps(type: :utc_datetime)
   end
 
@@ -80,20 +86,34 @@ defmodule QPBX.Directory.Membership do
     end
   end
 
-  @doc "Tells the directory this cell is there and keeps how it went; nothing without a membership."
+  @doc """
+  Tells the directory this cell is there and keeps how it went, then takes its settings if they changed;
+  nothing without a membership.
+  """
   @spec beat() :: :ok
   def beat do
-    with %__MODULE__{} = m <- get() do
-      Reservations.joined()
-
-      case post(m.address, "/directory/heartbeat", %{}, identity(m)) do
-        {:ok, %{"time" => _}} -> note(m, last_success_at: DateTime.utc_now(:second))
-        {:ok, _} -> note(m, error("unexpected answer"))
-        {:error, text} -> note(m, error(text))
-      end
+    case get() do
+      # Left, maybe while the last one was on its way or an app server was out of reach.
+      nil -> Reservations.left()
+      m -> beat(m)
     end
+  end
 
-    :ok
+  defp beat(m) do
+    Reservations.joined()
+
+    # For the directory's admin, who has to change something there.
+    case post(m.address, "/directory/heartbeat", Map.take(m, [:settings_error]), identity(m)) do
+      {:ok, %{"time" => _} = reply} ->
+        note(m, last_success_at: DateTime.utc_now(:second))
+        Settings.follow(m, reply["settings"])
+
+      {:ok, _} ->
+        note(m, error("unexpected answer"))
+
+      {:error, text} ->
+        note(m, error(text))
+    end
   end
 
   @doc "A reconciliation starts: cut off or failed, the next one waits as after a failure."
@@ -123,8 +143,9 @@ defmodule QPBX.Directory.Membership do
 
   defp error(text), do: [last_error_at: DateTime.utc_now(:second), last_error: text]
 
-  # Not on a membership that replaced this one meanwhile.
-  defp note(m, fields) do
+  @doc "Keeps `fields`, but not on a membership that replaced this one meanwhile."
+  @spec note(t(), keyword()) :: :ok
+  def note(m, fields) do
     Repo.update_all(from(x in __MODULE__, where: x.certificate == ^m.certificate), set: fields)
     :ok
   end
@@ -175,9 +196,36 @@ defmodule QPBX.Directory.Membership do
     end
   end
 
+  @doc """
+  Out of the directory, audited, whether it answers or not: `{:ok, address}` or `{:error, text}`. What was
+  copied from it stays as the cell's own; the directory keeps the cell's names until it removes and releases it.
+  """
+  @spec leave(term()) :: {:ok, String.t()} | {:error, String.t()}
+  def leave(actor) do
+    left =
+      Repo.transaction(fn ->
+        case Repo.delete_all(from m in __MODULE__, select: m.address) do
+          {1, [address]} ->
+            Settings.own()
+            {:ok, _} = Core.audit(actor, "directory.left", nil, %{address: address})
+            address
+
+          {0, _} ->
+            Repo.rollback("in no directory")
+        end
+      end)
+
+    with {:ok, _} <- left, do: Reservations.left()
+    left
+  end
+
   defp save(membership, actor) do
     {:ok, saved} =
       Repo.transaction(fn ->
+        # Another directory never decided what the last one did.
+        old = get()
+        if old && old.address != membership.address, do: Settings.own()
+
         saved =
           Repo.insert!(membership,
             on_conflict: {:replace_all_except, [:id, :inserted_at]},
