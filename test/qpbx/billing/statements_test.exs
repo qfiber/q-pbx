@@ -1,6 +1,6 @@
 defmodule QPBX.Billing.StatementsTest do
   @moduledoc "The monthly drafts: a customer each, sections, discounts, made again, left once approved."
-  use QPBX.DataCase, async: true
+  use QPBX.DataCase, async: false
   import QPBX.Fixtures
   alias QPBX.{Billing, Core}
   alias QPBX.Billing.{Day, Statement, Statements}

@@ -1,6 +1,6 @@
 defmodule QPBX.BillingTest do
   @moduledoc "Plan prices, discounts, and the hourly record of the companies' days."
-  use QPBX.DataCase, async: true
+  use QPBX.DataCase, async: false
   import QPBX.Fixtures
   alias QPBX.{Billing, Core}
   alias QPBX.Billing.{Day, Recorder}

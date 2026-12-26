@@ -1,6 +1,6 @@
 defmodule QPBX.Core.DateStyleTest do
   @moduledoc "How dates and times are written: the platform's way, a company's own, and no other in pages."
-  use QPBX.DataCase, async: true
+  use QPBX.DataCase, async: false
   import QPBX.Fixtures
   alias QPBX.Core
   alias QPBX.Core.DateStyle
