@@ -71,8 +71,31 @@ check "the certificate in a header only" "$(beat -H "$forged")" 401
 check "with a self-made certificate" "$(beat "${own[@]}")" 400
 check "self-made, the real one in a header" "$(beat "${own[@]}" -H "$forged")" 400
 check "a header only, by another path" "$(post //directory/heartbeat/ -H "$forged")" 401
+# The index: a third cell wants the second one's number.
+token=$(rpc 'QPBX.Release.directory_invite("cell-3", "https://cell-3.example.com")')
+new_key third.key
+openssl req -new -key third.key -subj /CN=cell-3 -outform DER -out third.csr
+printf '{"token": "%s", "request": "%s"}' "$token" "$(base64 -w0 third.csr)" > join.json
+post /directory/join -H 'Content-Type: application/json' -d @join.json > /dev/null
+python3 -c 'import base64, json, sys; sys.stdout.buffer.write(base64.b64decode(json.load(open("answer"))["certificate"]))' \
+  | openssl x509 -inform DER -out third.pem
+third=(--cert third.pem --key third.key)
+names() { # reserve|release, ticket, curl's arguments: the status and how many names are taken
+  printf '%s %s' "$(post "/directory/index/$1" -H 'Content-Type: application/json' "${@:3}" \
+    -d '{"entries": [{"kind": "number", "value": "+12025550123", "organization": null}], "ticket": '"$2"'}')" \
+    "$(python3 -c 'import json; print(len(json.load(open("answer")).get("taken", [])))')"
+}
+check "a cell reserves a number" "$(names reserve 1 "${cell[@]}")" "200 0"
+check "another cell is told it is taken" "$(names reserve 1 "${third[@]}")" "200 1"
+names release 9 "${third[@]}" > /dev/null
+check "and cannot release it" "$(names reserve 2 "${third[@]}")" "200 1"
+check "nobody asks the index without a certificate" "$(names reserve 3 -H "$forged")" "401 0"
+
 rpc 'QPBX.Release.directory_remove("cell-2")' > /dev/null
 check "after the cell's removal" "$(beat "${cell[@]}")" 401
+check "its number stays taken" "$(names reserve 4 "${third[@]}")" "200 1"
+rpc 'QPBX.Release.directory_release("cell-2")' > /dev/null
+check "until it is freed" "$(names reserve 5 "${third[@]}")" "200 0"
 
 for path in /directory/join /directory/join/; do
   codes=$(for _ in $(seq 25); do post "$path"; echo; done | sort | uniq -c | tr -s ' \n' ' ')
