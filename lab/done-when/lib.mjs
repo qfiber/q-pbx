@@ -105,7 +105,7 @@ export async function shot(page, path, viewport, theme, full) {
 }
 
 // A new account's setup link opened in its own browser context: password, two-factor set up,
-// recovery codes saved. The signed-in page.
+// recovery codes saved. The signed-in page, with its `totpSecret`.
 export async function setUpAccount(browser, link, base, password) {
   const page = await (await browser.createBrowserContext()).newPage();
   await page.goto(link.replace(/^https?:\/\/[^/]+/, base), { waitUntil: "networkidle0" });
@@ -115,6 +115,7 @@ export async function setUpAccount(browser, link, base, password) {
   await fill(page, { "totp[code]": totp(secret) });
   await submit(page, "#totp-setup-form");
   await savedRecoveryCodes(page);
+  page.totpSecret = secret;
   return page;
 }
 

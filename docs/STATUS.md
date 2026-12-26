@@ -50,8 +50,9 @@ Kamailio gets its real config.
   Another order of classes is refused too. While a copy is refused so, the cell's settings can be changed there.
   `directory_leave()` takes a cell out, its copies then its own, and each app server's nginx stops trusting the directory; a
   directory made anew at the same address counts as another. Tested through real nginx with a second database as the
-  cell (`ci/roles/test.sh directory`). Not tried: two machines, a cell with several app servers, a real call after a
-  copy. Part 2: resellers and admins.
+  cell (`ci/roles/test.sh directory`), and on three lab servers, a directory and two cells (`lab/done-when/directory.mjs`
+  23/23: settings, sign-in in Chrome, the directory down, a cell leaving). Not tried: a cell with several app servers, a
+  real call after a copy. Part 2: resellers and admins.
 - Plans limit a company's users and API keys (`max_users`, `max_api_keys`, 2026-12-26, #9): 1,000 and 100 unless the
   platform changes or empties them, wherever they are made (portal, `/v1`, single sign-on, SCIM). `Core.PlanLimit`
   replaces four copies of the check.
@@ -59,8 +60,8 @@ Kamailio gets its real config.
   `/reseller/login` on a directory ask for the email and send the person to their cell's own address, the email in
   the fragment; an unknown email gets a cell too. The cell's page leads back for a mistyped one. Signing out leads
   to the account's own kind of sign-in page; the session cookie is `__Host-_qpbx_key` in production. nginx limits
-  `/reseller/login` as `/login`. Tested through real nginx (`ci/roles/test.sh directory`), in Chrome and Firefox.
-  Not tried: two real servers, Safari.
+  `/reseller/login` as `/login`. Tested through real nginx (`ci/roles/test.sh directory`), in Chrome and Firefox,
+  and on three lab servers. Not tried: Safari.
 - The directory, step G-3, the front door (#9, 2026-12-26, `lib/qpbx/directory/README.md`): its nginx asks the
   app which cell a request is for (`/v1`, MCP, event stream, SCIM, provisioning) and passes it there over
   verified TLS with a certificate of its own, without the visitor's cookie; a cell takes the client's address
