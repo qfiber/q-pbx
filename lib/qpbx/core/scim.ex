@@ -41,7 +41,7 @@ defmodule QPBX.Core.Scim do
 
     # No single sign-on: nothing to reserve, and the write says so.
     new = fn -> with({:error, :no_sso} <- change.(), do: []) end
-    Reservations.write(new, fn -> Scope.run(scope, write) end)
+    Reservations.write(new, actor, fn -> Scope.run(scope, write) end)
   end
 
   @doc "The company's settings behind a directory's token: `{:ok, settings}`, `{:error, :suspended}` or `:error`."
@@ -106,7 +106,7 @@ defmodule QPBX.Core.Scim do
       %User{tenant_id: tenant.id} |> User.changeset(profile) |> names(attrs) |> free_here()
     end
 
-    Reservations.write(checked, fn ->
+    Reservations.write(checked, @actor, fn ->
       Repo.transact(fn -> insert(s, tenant, profile, attrs) end)
     end)
     |> refused()
@@ -139,7 +139,7 @@ defmodule QPBX.Core.Scim do
 
     if cs.changes == %{},
       do: {:ok, user},
-      else: fn -> free_here(cs) end |> Reservations.write(update) |> refused() |> taken()
+      else: fn -> free_here(cs) end |> Reservations.write(@actor, update) |> refused() |> taken()
   end
 
   defp names(%{data: user} = cs, attrs) do

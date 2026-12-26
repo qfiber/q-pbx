@@ -69,7 +69,16 @@ defmodule QPBX.Web.Platform.LimitsLive do
        backup_upload_mb: gettext("Largest FreePBX backup (MB)"),
        csv_upload_mb: gettext("Largest CSV file to import (MB)"),
        csv_rows: gettext("Most rows in a CSV file")}
-    ] ++ if(QPBX.Directory.enabled?(), do: [directory()], else: [])
+    ] ++
+      if(QPBX.Directory.enabled?(), do: [directory()], else: []) ++
+      if(QPBX.Directory.Reservations.member?(), do: [cell()], else: [])
+  end
+
+  defp cell do
+    {gettext("Names in the central directory"), "hero-identification",
+     gettext(
+       "An organization or reseller that tries many names already in use elsewhere can add none for an hour."
+     ), directory_taken_per_organization: gettext("Names in use elsewhere, tried in an hour")}
   end
 
   defp directory do

@@ -16,8 +16,8 @@ directory's web certificate by the system's authorities and those of `QPBX_OUTBO
   host): `{:ok, cell, token}`, the token shown once, valid once and for a day (`directory.cell_invited`).
 - `list_cells/0` (each with `entries`, how many names it holds); `remove_cell(name, actor)`
   (`directory.cell_removed`): the certificate, or the unused token, stops at once. The cell keeps its row
-  (`removed_at`) and its names, taken for the others; `invite_cell/2` with the same name gives them back
-  when it joins. `release_cell(name, actor)` (`directory.cell_released`) frees the names of a removed one and
+  (`removed_at`) and its names, taken for the others; `invite_cell/3` with the same name, only with
+  `same_cell?` true (else `{:error, {:removed, names}}`, how many it holds), gives them back when it joins. `release_cell(name, actor)` (`directory.cell_released`) frees the names of a removed one and
   forgets it; `{:error, :not_removed}` for any other.
 - `lookup(kind, value)`: the cell a name is in, or nil, also when that cell is removed. A kind is a namespace: `slug` (companies and
   resellers), `domain` (SIP domains and own domains of both), `number`, `mac`, `user_email`,
@@ -48,10 +48,18 @@ directory's web certificate by the system's authorities and those of `QPBX_OUTBO
   starts it.
 - `membership/0`: the directory's address, `last_success_at`, `last_error_at`, `last_error`, and of the last
   comparison of names `reconciled_at`, `conflict_count`, `conflicts` (the first 1,000); or nil.
-- `QPBX.Directory.Reservations`: what Core asks (`QPBX.Core.Reservations`). `reserve/2` gives up after a few
-  seconds; `member?/0` reads the database once per start, then memory.
+- `QPBX.Directory.Reservations`: what Core asks (`QPBX.Core.Reservations`). `reserve/3` gives up after a few
+  seconds, asking again meanwhile while the index is busy with another request of the cell; `member?/0` reads the database once per start, then memory.
 
-**Commands** (`bin/qpbx rpc`): `QPBX.Release.directory_invite/2`, `directory_cells/0`,
+- `directory_taken_per_organization` (100, `Core.PlatformLimits`, shown on a cell only): once the directory told
+  one organization (a company, or a reseller in any of its companies) so many times within an hour that a name
+  is taken, the cell refuses its new names itself, so it cannot use up the cell's own
+  `directory_taken_per_hour`. Counted for all app servers in `directory_refusals`; the platform's admins, keys and
+  commands count against nobody. Keep it well below the directory's limit.
+- **Open, for the owner to decide:** nothing limits how many users or keys one company makes, so one can
+  still use up the names its cell may hold.
+
+**Commands** (`bin/qpbx rpc`): `QPBX.Release.directory_invite/2` (a removed cell's name: `:same_cell` third), `directory_cells/0`,
 `directory_remove/1`, `directory_release/1` on the directory, `directory_authority/0` there too (`bin/qpbx eval`; what Ansible
 gives nginx); `directory_join/1` (asks for the token, or reads it from standard input: arguments show in
 the process list and in sudo's log), `directory_status/0` on a cell.
@@ -60,9 +68,10 @@ the process list and in sudo's log), `directory_status/0` on a cell.
 `certificate`, `authority`). With the cell's certificate: `POST /directory/heartbeat` (answers `time`), and
 `/directory/index/reserve`, `/release` and `/replace` (`entries` of `kind`, `value`, `organization`;
 `ticket`; `last` with replace; the first answers `taken` and `new`, the last `taken` and
-`full`; 401 `unknown_cell`, 409 `too_many_names`, 422 `invalid_request`, 429 `too_many_taken`).
+`full`; 401 `unknown_cell`, 409 `too_many_names`, 422 `invalid_request`, 429 `too_many_taken`, 429 `busy`: another request of this cell is
+at the index, ask again).
 
-**Tables:** `directory_entries` (the index: a kind and value once, its cell, the organization's id there),
+**Tables:** `directory_refusals` (on a cell, below), `directory_entries` (the index: a kind and value once, its cell, the organization's id there),
 `directory_cells`, `directory_authority` (one row: the directory's own certificate authority,
 made when first asked for: by Ansible, before nginx), `directory_membership` (one row, on a cell). Private keys are encrypted with the
 vault; they stay in the database of the installation that made them.
@@ -91,12 +100,13 @@ vault; they stay in the database of the installation that made them.
 - **Reconciliation:** the leader sends the whole list after a join and then every hour, beside the
   heartbeat. A change that fails gives its new names up at once; one stays taken for the other cells until the
   next comparison only when its release was lost, the change was cut off (it may have been written), or the
-  directory's answer to the reservation did not arrive. A name another cell has is kept on both sides and
+  directory's answer to the reservation did not arrive. A comparison that failed is tried again after 5
+  minutes, then 10, 20, 40, then every hour. A name another cell has is kept on both sides and
   shown by `directory_status()`.
 - Within a cell its own database decides who has a name; a number moved between two of its companies is
   corrected in the index by the next reconciliation.
 - A cell removed on the directory goes on as it is, but can add no names until it joins again. Invite its name
-  again only for that cell (or its rebuilt server): the first comparison after the join frees every name
+  again (`:same_cell`) only for that cell (or its rebuilt server): the first comparison after the join frees every name
   that is not on the joining cell's list.
 - Changes of the index run one at a time over all cells (an advisory lock), so that the limits and the two
   kinds of email hold for requests at the same moment.

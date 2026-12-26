@@ -12,7 +12,7 @@ defmodule QPBX.Core.ResellerBrands do
   @doc "Saves brand fields (`Brand.fields/0`); an empty one goes back to the platform's."
   def update(%Reseller{} = r, attrs, actor) do
     cs = Brand.changeset(r, attrs)
-    Reservations.write(cs, fn -> Brands.save(cs, "reseller.brand", actor) end)
+    Reservations.write(cs, actor, fn -> Brands.save(cs, "reseller.brand", actor) end)
   end
 
   @doc "The wizard is done: the reseller's home opens instead of it."

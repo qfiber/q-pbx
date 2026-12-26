@@ -45,6 +45,7 @@ defmodule QPBX.Web.DirectoryController do
   defp answer(conn, :ok), do: json(conn, %{})
   defp answer(conn, {:ok, reply}), do: json(conn, reply)
   defp answer(conn, {:error, :unknown_cell}), do: refuse(conn, 401, "unknown_cell")
+  defp answer(conn, {:error, :busy}), do: refuse(conn, 429, "busy")
   defp answer(conn, {:error, :too_many_names}), do: refuse(conn, 409, "too_many_names")
   defp answer(conn, {:error, :too_many_taken}), do: refuse(conn, 429, "too_many_taken")
   defp answer(conn, {:error, :invalid_request}), do: refuse(conn, 422, "invalid_request")

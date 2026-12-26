@@ -78,14 +78,17 @@ defmodule QPBX.Web.Api.SettingsController do
          do: data(conn, shown(limits))
   end
 
-  # The directory's own mean nothing anywhere else.
+  # A directory's and its cells' own mean nothing anywhere else.
   defp shown(limits) do
-    if QPBX.Directory.enabled?(),
-      do: limits,
-      else:
-        limits
-        |> Schemas.render()
-        |> Map.drop([:directory_names_per_cell, :directory_taken_per_hour])
+    directory = [:directory_names_per_cell, :directory_taken_per_hour]
+    hidden = if QPBX.Directory.enabled?(), do: [], else: directory
+
+    hidden =
+      if QPBX.Directory.Reservations.member?(),
+        do: hidden,
+        else: [:directory_taken_per_organization | hidden]
+
+    limits |> Schemas.render() |> Map.drop(hidden)
   end
 
   def test_email(conn, %{"to" => to}) when is_binary(to) do

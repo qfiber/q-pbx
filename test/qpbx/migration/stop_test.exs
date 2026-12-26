@@ -17,7 +17,7 @@ defmodule QPBX.Migration.StopTest do
     def release(_, _), do: :ok
 
     # Answers `left` more times, then no more.
-    def reserve(entries, _ticket) do
+    def reserve(entries, _ticket, _organization) do
       send(Agent.get(__MODULE__, & &1.pid), :asked)
 
       if Agent.get_and_update(__MODULE__, &{&1.left > 0, %{&1 | left: &1.left - 1}}),

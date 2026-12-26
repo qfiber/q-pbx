@@ -548,11 +548,23 @@ defmodule QPBX.Web.TelephonyPagesTest do
 
       # The directory's own only there.
       refute has_element?(view, "[name='platform_limits[directory_names_per_cell]']")
+      refute has_element?(view, "[name='platform_limits[directory_taken_per_organization]']")
       QPBX.DirectoryNginx.setup_directory()
+      QPBX.Directory.Reservations.joined()
       {:ok, view, _} = live(conn, ~p"/platform/limits")
-      form = form(view, "#limits-form", platform_limits: %{directory_names_per_cell: "5000"})
+
+      form =
+        form(view, "#limits-form",
+          platform_limits: %{
+            directory_names_per_cell: "5000",
+            directory_taken_per_organization: "50"
+          }
+        )
+
       assert render_submit(form) =~ "Saved."
-      assert QPBX.Core.platform_limits().directory_names_per_cell == 5000
+
+      assert %{directory_names_per_cell: 5000, directory_taken_per_organization: 50} =
+               QPBX.Core.platform_limits()
     end
 
     test "dates read the platform's way, and follow the setting", %{conn: conn} do

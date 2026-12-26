@@ -35,7 +35,7 @@ defmodule QPBX.Core.ApiKeys do
       |> ApiKey.changeset(attrs)
       |> within_creator(actor)
 
-    with {:ok, key} <- Reservations.write(cs, fn -> insert(scope, cs, actor) end),
+    with {:ok, key} <- Reservations.write(cs, actor, fn -> insert(scope, cs, actor) end),
          do: {:ok, key, token}
   end
 

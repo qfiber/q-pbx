@@ -2,7 +2,7 @@ defmodule QPBX.Core.Reservations do
   @moduledoc """
   Names no two organizations may share, in any cell of a directory (#9, `docs/DIRECTORY.md`): slugs,
   domains, numbers, MACs, email addresses, and the hashes of API keys and SCIM tokens. In a cell that
-  is a member, `write/2` reserves a new one in the directory before it is written, outside any
+  is a member, `write/3` reserves a new one in the directory before it is written, outside any
   transaction, and `delete/2` gives up what is gone after the commit. Core knows the directory only
   as this behaviour (`config :qpbx, QPBX.Core.Reservations`); in no directory both only run the write.
   """
@@ -19,11 +19,12 @@ defmodule QPBX.Core.Reservations do
 
   @doc """
   Reserves all or none, within a few seconds: `{:ok, new}`, the names this cell did not have before.
-  `:limited`: the directory refused for a limit of its own. `ticket` grows with time in this cell: a
+  `:limited`: the directory refused for a limit of its own; `:tried_often`: `organization`, whose
+  doing it is (nil: the platform's), was told too often this hour that a name is taken. `ticket` grows with time in this cell: a
   release never undoes a reservation with a later one.
   """
-  @callback reserve([entry()], ticket :: integer()) ::
-              {:ok, [name()]} | {:taken, [name()]} | :unavailable | :limited
+  @callback reserve([entry()], ticket :: integer(), organization :: String.t() | nil) ::
+              {:ok, [name()]} | {:taken, [name()]} | :unavailable | :limited | :tried_often
 
   @callback release([entry()], ticket :: integer()) :: :ok
 
@@ -50,13 +51,13 @@ defmodule QPBX.Core.Reservations do
   Runs `write`, in a directory's cell only once the new names in `changesets` (one, a list, or a
   function making them) are reserved, and releases the ones it replaced, or when `write` answers
   with an error the ones reserved for it. Refused, it returns `{:error, changeset}` as for a name
-  taken here (`refusal/1` tells why). A function is called in a directory's cell only: the place to
+  taken here (`refusal/1` tells why), counted against the organization of `actor`. A function is called in a directory's cell only: the place to
   check there what else `write` would refuse.
   """
-  @spec write(term(), (-> result)) :: result | {:error, Changeset.t()} when result: term()
-  def write(changesets, write) do
+  @spec write(term(), term(), (-> result)) :: result | {:error, Changeset.t()} when result: term()
+  def write(changesets, actor, write) do
     if impl().member?(),
-      do: reserved(changesets |> value() |> List.wrap(), write, ticket()),
+      do: reserved(changesets |> value() |> List.wrap(), actor, write, ticket()),
       else: write.()
   end
 
@@ -74,7 +75,7 @@ defmodule QPBX.Core.Reservations do
 
   @doc """
   Why a changeset was refused: `:taken`, `:unavailable` (the directory did not answer), `:limited`
-  (a limit of the directory) or nil.
+  (a limit of the directory, or of the names of others an organization may try) or nil.
   """
   @spec refusal(Changeset.t()) :: :taken | :unavailable | :limited | nil
   def refusal(%Changeset{errors: errors}),
@@ -99,7 +100,7 @@ defmodule QPBX.Core.Reservations do
   @spec all() :: Enumerable.t()
   def all, do: Stream.flat_map(@sources, &rows/1)
 
-  defp reserved(changesets, write, ticket) do
+  defp reserved(changesets, actor, write, ticket) do
     old =
       for cs <- changesets,
           Ecto.get_meta(cs.data, :state) == :loaded,
@@ -110,30 +111,40 @@ defmodule QPBX.Core.Reservations do
     new = Enum.reject(current, fn {_, _, e} -> in?(e, old) end)
     kept = Enum.map(current, &elem(&1, 2))
 
-    with {:ok, made} <- reserve(new, Enum.find(changesets, &(not &1.valid?)), ticket) do
+    with {:ok, made} <- reserve(new, Enum.find(changesets, &(not &1.valid?)), actor, ticket) do
       made = for {_, _, e} <- new, name(e) in made, do: e
       # Raised, it may have been written: the reconciliation decides.
       write.() |> release(Enum.reject(old, &in?(&1, kept)), ticket) |> undo(made, ticket)
     end
   end
 
-  defp reserve([], _invalid, _ticket), do: {:ok, []}
-  defp reserve(_new, %Changeset{} = invalid, _ticket), do: {:error, with_action(invalid)}
+  defp reserve([], _invalid, _actor, _ticket), do: {:ok, []}
+  defp reserve(_new, %Changeset{} = invalid, _, _), do: {:error, with_action(invalid)}
 
-  defp reserve(new, nil, ticket) do
+  defp reserve(new, nil, actor, ticket) do
     case Enum.filter(new, &used_here?/1) do
-      [] -> ask(new, ticket)
+      [] -> ask(new, actor, ticket)
       used -> refuse(used, :taken)
     end
   end
 
-  defp ask(new, ticket) do
-    case impl().reserve(Enum.map(new, &elem(&1, 2)), ticket) do
+  defp ask(new, actor, ticket) do
+    entries = Enum.map(new, &elem(&1, 2))
+
+    case impl().reserve(entries, ticket, acting(actor, entries)) do
       {:ok, made} -> {:ok, made}
       {:taken, names} -> new |> Enum.filter(&(name(elem(&1, 2)) in names)) |> refuse(:taken)
       why -> refuse(new, why)
     end
   end
+
+  # A reseller's doings in its companies are its own: it could make a new one for each try.
+  defp acting(%ResellerAdmin{reseller_id: id}, _), do: id
+  defp acting(%ApiKey{} = key, _), do: key.reseller_id || key.tenant_id
+  defp acting(%User{tenant_id: id}, _), do: id
+  # The company's own identity provider.
+  defp acting({:system, by}, [entry | _]) when by in ["scim", "sso"], do: entry.organization
+  defp acting(_platform, _), do: nil
 
   # An adapter's ports share a MAC.
   defp used_here?({_, _, %{kind: "mac"}}), do: false
@@ -246,6 +257,15 @@ defmodule QPBX.Core.Reservations do
       cs,
       field,
       "cannot be saved: a limit of the central directory is reached. Ask the platform's administrator",
+      reservation: :limited
+    )
+  end
+
+  defp error(cs, field, :tried_often) do
+    Changeset.add_error(
+      cs,
+      field,
+      "cannot be saved: too many names already in use elsewhere were tried. Try again in an hour",
       reservation: :limited
     )
   end

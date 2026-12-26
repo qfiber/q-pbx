@@ -8,17 +8,20 @@ defmodule QPBX.Directory.Cells do
   # As long as an invitation of `qpbx cluster`.
   @token_seconds 86_400
 
-  @spec invite(map(), term()) :: {:ok, Cell.t(), String.t()} | {:error, Ecto.Changeset.t()}
-  def invite(attrs, actor) do
+  @spec invite(map(), term(), boolean()) ::
+          {:ok, Cell.t(), String.t()}
+          | {:error, Ecto.Changeset.t() | {:removed, non_neg_integer()}}
+  def invite(attrs, actor, same_cell?) do
     secret = 32 |> :crypto.strong_rand_bytes() |> Base.url_encode64(padding: false)
     expires = DateTime.add(now(), @token_seconds)
 
     invite = fn ->
-      attrs
-      |> removed()
-      |> Cell.changeset(attrs)
-      |> Ecto.Changeset.change(token_hash: hash(secret), token_expires_at: expires)
-      |> Repo.insert_or_update()
+      with %Cell{} = cell <- known(attrs, same_cell?) do
+        cell
+        |> Cell.changeset(attrs)
+        |> Ecto.Changeset.change(token_hash: hash(secret), token_expires_at: expires)
+        |> Repo.insert_or_update()
+      end
     end
 
     with {:ok, cell} <- audited(invite, actor, "directory.cell_invited", [:address]),
@@ -26,11 +29,12 @@ defmodule QPBX.Directory.Cells do
   end
 
   # A removed cell of that name comes back with its names once it joins.
-  defp removed(attrs) do
+  defp known(attrs, same_cell?) do
     name = %Cell{} |> Cell.changeset(attrs) |> Ecto.Changeset.get_field(:name)
 
     case name && locked(name) do
-      %Cell{removed_at: %DateTime{}} = cell -> cell
+      %Cell{removed_at: %DateTime{}} = cell when same_cell? -> cell
+      %Cell{removed_at: %DateTime{}} = cell -> {:error, {:removed, counted(cell).entries}}
       _ -> %Cell{}
     end
   end
@@ -105,11 +109,11 @@ defmodule QPBX.Directory.Cells do
     with {:ok, certificate} <- X509.from_escaped_pem(escaped_pem),
          %Authority{certificate: authority} <- Repo.get(Authority, true),
          true <- X509.signed?(certificate, authority),
-         fingerprint = X509.fingerprint(certificate),
-         {1, [cell]} <-
-           Repo.update_all(from(c in Cell, where: c.fingerprint == ^fingerprint, select: c),
-             set: [last_seen_at: now()]
-           ) do
+         %Cell{} = cell <- Repo.get_by(Cell, fingerprint: X509.fingerprint(certificate)) do
+      # Locked by another of its requests (QPBX.Directory.Index), which noted it as well.
+      free = from c in Cell, where: c.id == ^cell.id, lock: "FOR UPDATE SKIP LOCKED", select: c.id
+
+      Repo.update_all(from(c in Cell, where: c.id in subquery(free)), set: [last_seen_at: now()])
       {:ok, cell}
     else
       _ -> {:error, :unknown_cell}

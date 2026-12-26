@@ -193,9 +193,9 @@ them. A device's SIP password is shown once, after creation or reset.
   hours and replayed (`idempotent-replayed: true`); another body with the same key is 422
   `idempotency_key_reused`; 409 while the first runs; 5xx responses are not kept.
 - In a cell of a directory that does not answer, adding a name (a company, number, phone, user, key) is 503
-  `directory_unavailable`, and 503 `directory_limited` at a limit of the directory; a name another cell has is
+  `directory_unavailable`, and 503 `directory_limited` at a limit of the directory or of what one organization may try there; a name another cell has is
   the same 422 as one taken here. An import then ends with `stopped: true` in its report. The directory's own
-  limits are in `/v1/platform-limits` on a directory only.
+  limits are in `/v1/platform-limits` on a directory only, a cell's on a cell only.
 - Records: `QPBX.Web.Api.Schemas.render/1` and `of/3` / `input/4` (OpenAPI) derive both the
   JSON and its schema from the Ecto schema; redacted fields and a fixed list of secret names
   (password hashes, TOTP secrets, PIN hashes, file keys) are never rendered; loaded has-many

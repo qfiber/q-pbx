@@ -15,7 +15,8 @@ defmodule QPBX.Core.PlatformLimits do
   - `fax_upload_mb`, `audio_upload_mb`, `csv_upload_mb` (and `csv_rows`), `backup_upload_mb`: the
     largest fax document; recording or greeting; CSV file to import; FreePBX backup (megabytes of 1,000,000 bytes). nginx lets through a little over the most of each range;
   - `directory_names_per_cell`, `directory_taken_per_hour`: on the directory of several cells only
-    (`QPBX.Directory`), the names a cell may hold and how often it is told that one is taken.
+    (`QPBX.Directory`), the names a cell may hold and how often it is told that one is taken;
+    `directory_taken_per_organization`: in such a cell, how much of that one organization may use.
   """
   use Ecto.Schema
   import Ecto.Changeset
@@ -45,7 +46,8 @@ defmodule QPBX.Core.PlatformLimits do
     csv_rows: {1, 10_000},
     backup_upload_mb: {10, 1000},
     directory_names_per_cell: {1_000, 2_000_000},
-    directory_taken_per_hour: {100, 100_000}
+    directory_taken_per_hour: {100, 100_000},
+    directory_taken_per_organization: {10, 1_000}
   ]
 
   @primary_key {:id, :boolean, autogenerate: false}

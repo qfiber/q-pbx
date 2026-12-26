@@ -156,6 +156,7 @@ defmodule QPBX.Core.Extensions do
     result =
       Reservations.write(
         fn -> Scope.run(scope, fn -> ext |> new_device(attrs) |> free_here(ext) end) end,
+        actor,
         fn -> Scope.run(scope, fn -> insert_device(ext, attrs, actor) end) end
       )
 

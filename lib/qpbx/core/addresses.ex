@@ -53,7 +53,7 @@ defmodule QPBX.Core.Addresses do
     cs = change(t, attrs)
     write = fn -> Repo.transact(fn -> Changes.update(cs, actor, "tenant.domain") end) end
 
-    with {:ok, saved} <- Reservations.write(cs, write) do
+    with {:ok, saved} <- Reservations.write(cs, actor, write) do
       QPBX.Events.publish(%QPBX.Events.TenantsChanged{tenant_id: t.id, at: DateTime.utc_now()})
       {:ok, saved}
     end

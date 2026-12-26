@@ -15,7 +15,8 @@ defmodule QPBX.Core.ReservationsTest do
     @behaviour QPBX.Core.Reservations
     def member?, do: config().member
 
-    def reserve(entries, ticket) do
+    def reserve(entries, ticket, organization) do
+      send(config().pid, {:acting, organization})
       # Never a transaction, so never a lock, held open while the directory is asked.
       send(config().pid, {:reserved, entries, ticket, QPBX.Repo.in_transaction?()})
 
@@ -362,7 +363,7 @@ defmodule QPBX.Core.ReservationsTest do
     write = fn email, fun ->
       %User{tenant_id: t.id}
       |> User.changeset(%{email: email, name: "U"})
-      |> Reservations.write(fun)
+      |> Reservations.write(@actor, fun)
     end
 
     for error <- [{:error, :no}, {:error, :step, :no}] do
@@ -393,6 +394,31 @@ defmodule QPBX.Core.ReservationsTest do
     end)
 
     refute_receive {:released, _, _}, 200
+  end
+
+  test "whose doing a reservation is", %{tenant: t, scope: scope} do
+    directory(false)
+    user = user_fixture(t)
+    {reseller, admin} = reseller_admin_fixture()
+    directory(true)
+
+    for {actor, id} <- [
+          {user, t.id},
+          {%ApiKey{tenant_id: t.id}, t.id},
+          {admin, reseller.id},
+          {%ApiKey{tenant_id: t.id, reseller_id: reseller.id}, reseller.id},
+          {{:system, "sso"}, t.id},
+          {{:system, "scim"}, t.id},
+          {%Core.PlatformAdmin{id: Ecto.UUID.generate()}, nil},
+          {%ApiKey{}, nil},
+          {{:system, "cli"}, nil}
+        ] do
+      %User{tenant_id: scope.tenant_id}
+      |> User.changeset(%{email: "a@example.com", name: "U"})
+      |> Reservations.write(actor, fn -> :ok end)
+
+      assert_received {:acting, ^id}
+    end
   end
 
   test "every name in use, with its organization", %{tenant: t, scope: scope} do

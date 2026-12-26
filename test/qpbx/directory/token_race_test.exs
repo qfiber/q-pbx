@@ -2,10 +2,12 @@ defmodule QPBX.Directory.TokenRaceTest do
   # Real connections, not the sandbox's one, or the uses would only take turns.
   use ExUnit.Case, async: false
   import Ecto.Query
+  import QPBX.Fixtures
   alias Ecto.Adapters.SQL.Sandbox
   alias QPBX.Core.AuditLog
   alias QPBX.Directory
-  alias QPBX.Directory.{Authority, Cell, Entry, X509}
+  alias QPBX.Directory.{Authority, Cell, Entry, Membership, X509}
+  alias QPBX.DirectoryNginx
   alias QPBX.Repo
 
   @moduletag :capture_log
@@ -84,15 +86,86 @@ defmodule QPBX.Directory.TokenRaceTest do
 
     page = fn range -> for n <- range, do: %{"kind" => "slug", "value" => "p#{n}"} end
     pages = [1..300, 301..600, 601..900, 901..1200]
-    results = at_once(pages, &Directory.reserve_names(cell, page.(&1), 1))
+    results = at_once(pages, &reserve(cell, page.(&1)))
     assert Enum.count(results, &match?({:ok, _}, &1)) == 3
     assert Enum.count(results, &(&1 == {:error, :too_many_names})) == 1
 
     held = Sandbox.unboxed_run(Repo, fn -> Repo.all(from e in Entry, select: e.value) end)
     taken = held |> Enum.take(30) |> Enum.map(&%{"kind" => "slug", "value" => &1})
-    results = at_once(1..5, fn _ -> Directory.reserve_names(other, taken, 1) end)
+    results = at_once(1..5, fn _ -> reserve(other, taken) end)
     assert Enum.count(results, &match?({:ok, %{taken: [_ | _]}}, &1)) == 3
     assert Enum.count(results, &(&1 == {:error, :too_many_taken})) == 2
+  end
+
+  # As a cell does: again while another of its requests is at it.
+  defp reserve(cell, names) do
+    with {:error, :busy} <- Directory.reserve_names(cell, names, 1) do
+      Process.sleep(10)
+      reserve(cell, names)
+    end
+  end
+
+  test "a cell's request does not wait for another of its own; two admins saving at once both succeed" do
+    # Every process its own connection, the web server's too.
+    Sandbox.mode(Repo, :auto)
+    on_exit(fn -> Sandbox.mode(Repo, :manual) end)
+    [cell] = cells(1)
+    DirectoryNginx.setup_directory()
+    tenant = tenant_fixture()
+
+    on_exit(fn ->
+      Sandbox.unboxed_run(Repo, fn ->
+        for schema <- [Membership, Authority, AuditLog], do: Repo.delete_all(schema)
+        Repo.delete!(tenant)
+        Repo.delete!(Repo.get!(QPBX.Core.Plan, tenant.plan_id))
+      end)
+    end)
+
+    {:ok, _, token} =
+      Directory.invite_cell(%{name: "here", address: "https://here.test"}, {:system, "t"})
+
+    {:ok, m} = Directory.join(DirectoryNginx.start(), token, {:system, "t"})
+    here = Repo.get_by!(Cell, name: "here")
+    test = self()
+
+    holding =
+      Task.async(fn ->
+        Repo.transaction(fn ->
+          Repo.one!(from c in Cell, where: c.id == ^here.id, lock: "FOR UPDATE")
+          send(test, :locked)
+          Process.sleep(800)
+        end)
+      end)
+
+    assert_receive :locked, 2_000
+
+    {micros, results} =
+      :timer.tc(fn ->
+        [
+          Directory.cell_seen(DirectoryNginx.escaped(m.certificate)),
+          Directory.reserve_names(here, [%{"kind" => "slug", "value" => "x"}], 1),
+          Directory.reserve_names(cell, [%{"kind" => "slug", "value" => "x"}], 1)
+        ]
+      end)
+
+    assert [{:ok, _}, {:error, :busy}, {:ok, %{taken: []}}] = results
+    assert micros < 400_000
+
+    scope = %QPBX.Core.Scope{kind: :tenant, tenant_id: tenant.id}
+
+    saved =
+      1..2
+      |> Enum.map(fn n ->
+        Task.async(fn ->
+          user = %{email: "race-#{n}@example.com", name: "U"}
+          QPBX.Core.invite_user(scope, user, {:system, "t"})
+        end)
+      end)
+      |> Task.await_many()
+
+    assert [{:ok, _}, {:ok, _}] = saved
+    Task.await(holding)
+    assert Directory.lookup("user_email", "race-2@example.com").name == "here"
   end
 
   defp at_once(list, fun) do

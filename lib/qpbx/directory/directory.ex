@@ -18,9 +18,11 @@ defmodule QPBX.Directory do
 
   @doc """
   Invites a cell (`name`, `address`: its `https://` address), audited: `{:ok, cell, token}`. The
-  token works once, for a day, and is not kept.
+  token works once, for a day, and is not kept. The name of a removed cell is
+  `{:error, {:removed, names}}`, how many names it holds, unless `same_cell?`: once it joins they are
+  its again, and its first comparison frees those not on its list.
   """
-  defdelegate invite_cell(attrs, actor), to: Cells, as: :invite
+  defdelegate invite_cell(attrs, actor, same_cell? \\ false), to: Cells, as: :invite
 
   @doc "Every cell, joined, only invited or removed, by name, with how many names it holds."
   defdelegate list_cells(), to: Cells, as: :list
@@ -59,7 +61,7 @@ defmodule QPBX.Directory do
   @doc """
   Reserves names for a cell, all or none: `{:ok, %{taken: taken, new: new}}` (`taken` empty:
   reserved, `new` the ones it did not have) or `{:error, reason}`: `:invalid_request`,
-  `:unknown_cell`, `:too_many_taken` (told so too often this hour), `:too_many_names`.
+  `:unknown_cell`, `:busy` (another request of the cell is at it: again), `:too_many_taken` (told so too often this hour), `:too_many_names`.
   """
   defdelegate reserve_names(cell, entries, ticket), to: Index, as: :reserve
 

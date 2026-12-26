@@ -564,15 +564,15 @@ the platform number rule's when not given: one platform serves several countries
 - Inside Core: `Owned` (`owned?/3`, `validate/5`) is the one check that an id a tenant typed
   is that tenant's row; `Changes.insert/update/save/delete` are the audited writes.
 - `QPBX.Core.Reservations` (#9): the names no two organizations may share in any cell of a directory (slugs,
-  domains, numbers, MACs, emails, key and token hashes; the list is `@sources`). `write/2` and `delete/2`
+  domains, numbers, MACs, emails, key and token hashes; the list is `@sources`). `write/3` (with the actor, whose organization a refusal counts against) and `delete/2`
   go around every write of one: in a directory's cell a new name is reserved first, outside any
   transaction, and one given up is released after the commit; when the write answers with an error, the ones
   newly reserved for it are; elsewhere they only run the write. Refused, it is the changeset error of a name
   taken here, or "cannot be saved" when the directory does not answer or is at a limit (`refusal/1`:
   `:taken`, `:unavailable`, `:limited`; `:directory_unavailable` from single sign-on and SCIM). What the write
-  would refuse is checked first, in the function given to `write/2` (`refers/2`: foreign keys): it runs in a
+  would refuse is checked first, in the function given to `write/3` (`refers/2`: foreign keys): it runs in a
   directory's cell only. Also the behaviour the directory
-  implements (`member?/0`, `reserve/2`, `release/2`), set by `config :qpbx, QPBX.Core.Reservations`.
+  implements (`member?/0`, `reserve/3`, `release/2`), set by `config :qpbx, QPBX.Core.Reservations`.
   Never call a guarded function inside a transaction: the request would hold it open.
 - `with_tenant/2`: run a function with row-level security scoped to one tenant; a function
   returning `{:error, _}` rolls the transaction back and gets its error back.

@@ -339,6 +339,9 @@ defmodule QPBX.DirectoryTest do
     assert capture_io(&QPBX.Release.directory_status/0) =~ url
     assert capture_io(fn -> QPBX.Release.directory_remove("cell-1") end) =~ "removed cell-1"
     assert capture_io(&QPBX.Release.directory_cells/0) =~ ~r/removed 2.*\tholds 0 names/
+    again = &capture_io(fn -> QPBX.Release.directory_invite("cell-1", "https://a.test", &1) end)
+    assert again.(nil) =~ ~r/error: .*holds 0 names.*:same_cell.*frees every name/
+    assert again.(:same_cell) =~ ~r/\A[\w-]+\.[\w-]+\n\z/
     release = fn -> QPBX.Release.directory_release("cell-1") end
     assert capture_io(release) =~ "freed the 0 names of cell-1"
     assert capture_io(release) =~ "error: no cell"

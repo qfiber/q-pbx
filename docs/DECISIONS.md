@@ -7,12 +7,14 @@ Newest first. Each entry: date, what, why, alternatives rejected.
 What (#9, G-2): removing a cell ends its certificate and frees nothing; joining again under the same name gives
 its names back; freeing them is a command of its own (`directory_release`), audited. A cell gets 1,000 "taken"
 answers an hour and holds 200,000 names at most, both platform limits, counted in the database. An email is one
-cell's, as a user's and as a reseller admin's.
+cell's, as a user's and as a reseller admin's. In a cell one organization uses at most 100 of those answers an
+hour; the name of a removed cell is invited again only by saying it is the same cell.
 Why: a removed cell's phones and customers go on, so its names given to another would be in use twice. A cell
 broken into could otherwise test lists of emails and numbers against the other cells, or fill the index. The
 shared portal finds the cell by the email alone, so two cells cannot both have it.
 Cost: past the hourly limit the cell adds no names, free ones neither, until the hour ends (answering for
 those would tell them apart); index changes run one at a time over all cells.
+Open: whether a company's users and keys get a most of their own.
 Rejected: freeing the names at removal; counting in memory (a restart or a second process starts again).
 
 ## 2026-12-26: A name is reserved before the write, outside its transaction, and put right every hour

@@ -28,7 +28,7 @@ defmodule QPBX.Core.Accounts do
   def create_reseller_admin(%Reseller{id: rid}, attrs, actor) do
     cs = ResellerAdmin.changeset(%ResellerAdmin{reseller_id: rid, locale: "en"}, attrs)
 
-    Reservations.write(cs, fn ->
+    Reservations.write(cs, actor, fn ->
       Multi.new()
       |> Multi.insert(:account, cs)
       |> Audit.add(
@@ -68,7 +68,7 @@ defmodule QPBX.Core.Accounts do
       ]
     end
 
-    Reservations.write(checked, fn -> insert_user(tenant, attrs, role, actor) end)
+    Reservations.write(checked, actor, fn -> insert_user(tenant, attrs, role, actor) end)
   end
 
   @doc false

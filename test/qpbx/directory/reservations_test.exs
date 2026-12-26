@@ -7,7 +7,7 @@ defmodule QPBX.Directory.ReservationsTest do
   import QPBX.Fixtures
   alias QPBX.{Core, Directory, DirectoryNginx}
   alias QPBX.Core.{Scope, User}
-  alias QPBX.Directory.{Entry, Heartbeat, Membership, Reservations}
+  alias QPBX.Directory.{Entry, Heartbeat, Membership, Refusals, Reservations}
   alias QPBX.Repo
 
   @moduletag :capture_log
@@ -43,7 +43,7 @@ defmodule QPBX.Directory.ReservationsTest do
 
   # As if an hour, and the longest time a change is being written, had passed.
   defp later do
-    Repo.update_all(Membership, set: [reconciled_at: ~U[2026-01-01 00:00:00Z]])
+    Repo.update_all(Membership, set: [reconcile_after: nil])
     Repo.update_all(Entry, set: [ticket: 1])
   end
 
@@ -212,7 +212,7 @@ defmodule QPBX.Directory.ReservationsTest do
     # Reserved, then the write was cut off.
     write = fn answer ->
       cs = User.changeset(%User{tenant_id: tenant.id}, %{email: "x@example.com", name: "X"})
-      Core.Reservations.write(cs, answer)
+      Core.Reservations.write(cs, @actor, answer)
     end
 
     assert_raise RuntimeError, fn -> write.(fn -> raise "cut off" end) end
@@ -284,9 +284,71 @@ defmodule QPBX.Directory.ReservationsTest do
     assert %{reconciled_at: nil, last_error: "reconciliation: " <> _} = Directory.membership()
     assert cell_of("slug", "left") == "here"
 
+    # Not at once, and later each time, up to the usual hour.
+    wait = fn -> DateTime.diff(Directory.membership().reconcile_after, DateTime.utc_now()) end
+    assert_in_delta wait.(), 300, 10
     address(m.address)
     Reservations.reconcile()
+    assert cell_of("slug", "left") == "here"
+
+    address(DirectoryNginx.closed())
+
+    for seconds <- [600, 1200, 2400, 3600, 3600] do
+      Repo.update_all(Membership, set: [reconcile_after: DateTime.utc_now(:second)])
+      Reservations.reconcile()
+      assert_in_delta wait.(), seconds, 10
+    end
+
+    address(m.address)
+    Repo.update_all(Membership, set: [reconcile_after: nil])
+    Reservations.reconcile()
     assert cell_of("slug", "left") == nil
+    assert %{reconcile_tries: 0} = Directory.membership()
+    assert_in_delta wait.(), 3600, 10
+  end
+
+  test "an organization that tries many names of other cells stops only itself, for an hour" do
+    [one, two] =
+      for _ <- 1..2 do
+        user = user_fixture(tenant_fixture())
+        {%Scope{kind: :tenant, tenant_id: user.tenant_id}, user}
+      end
+
+    {_, token} = api_key_fixture(elem(one, 0), ["read", "write", "admin"])
+    join()
+    theirs("user_email", "taken@example.com")
+    {:ok, _} = Core.update_platform_limits(%{directory_taken_per_organization: 10}, @actor)
+
+    invite = fn {scope, _}, email, actor ->
+      case Core.invite_user(scope, %{email: email, name: "U"}, actor) do
+        {:ok, _} -> :ok
+        {:error, cs} -> {Core.Reservations.refusal(cs), cs.errors[:email] |> elem(0)}
+      end
+    end
+
+    admin = elem(one, 1)
+    # The platform's own tries are nobody's.
+    for _ <- 1..11, do: assert({:taken, _} = invite.(one, "taken@example.com", @actor))
+    for _ <- 1..10, do: assert({:taken, _} = invite.(one, "taken@example.com", admin))
+
+    assert {:limited, "cannot be saved: too many names" <> _} =
+             invite.(one, "free@example.com", admin)
+
+    conn =
+      build_conn()
+      |> put_req_header("authorization", "Bearer " <> token)
+      |> post("/v1/users", %{email: "free@example.com", name: "N"})
+
+    assert %{"error" => %{"code" => "directory_limited"}} = json_response(conn, 503)
+
+    assert invite.(two, "two@example.com", elem(two, 1)) == :ok
+    assert invite.(one, "platform@example.com", @actor) == :ok
+
+    hour_ago = DateTime.add(DateTime.utc_now(:second), -3600)
+    Repo.update_all(Refusals, set: [since: hour_ago])
+    assert invite.(one, "free@example.com", admin) == :ok
+    assert {:taken, _} = invite.(one, "taken@example.com", admin)
+    assert %{count: 1} = Repo.one(Refusals)
   end
 
   test "the heartbeat starts the reconciliation" do

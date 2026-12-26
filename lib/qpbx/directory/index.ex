@@ -19,7 +19,7 @@ defmodule QPBX.Directory.Index do
   @emails ~w(user_email reseller_admin_email)
 
   @type name :: %{kind: String.t(), value: String.t()}
-  @type refused :: :invalid_request | :unknown_cell | :too_many_taken | :too_many_names
+  @type refused :: :invalid_request | :unknown_cell | :busy | :too_many_taken | :too_many_names
 
   @doc "The most entries in one request."
   @spec max_entries() :: pos_integer()
@@ -105,8 +105,9 @@ defmodule QPBX.Directory.Index do
   defp older(cell, ticket),
     do: from(e in Entry, where: e.cell_id == ^cell.id and e.ticket < ^ticket)
 
-  # The cell's row stays locked, so two of its requests at once count each other. A refusal is
-  # committed too: it was counted.
+  # The cell's row stays locked, so two of its requests at once count each other; the second is told
+  # to come again, or a cell's requests could hold every database connection while they wait. A
+  # refusal is committed too: it was counted.
   defp write(cell, rows, fun) do
     {:ok, answer} =
       Repo.transaction(fn ->
@@ -123,8 +124,10 @@ defmodule QPBX.Directory.Index do
   end
 
   defp locked(%{id: id}) do
-    case Repo.one(from c in Cell, where: c.id == ^id and is_nil(c.removed_at), lock: "FOR UPDATE") do
-      nil -> {:error, :unknown_cell}
+    cell = from c in Cell, where: c.id == ^id and is_nil(c.removed_at)
+
+    case Repo.one(lock(cell, "FOR UPDATE SKIP LOCKED")) do
+      nil -> {:error, if(Repo.exists?(cell), do: :busy, else: :unknown_cell)}
       cell -> {:ok, new_hour(cell)}
     end
   end

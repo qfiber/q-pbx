@@ -16,9 +16,9 @@ defmodule QPBX.Directory.IndexTest do
     {:ok, a: cell("cell-a"), b: cell("cell-b")}
   end
 
-  defp cell(name) do
-    {:ok, _, token} =
-      Directory.invite_cell(%{name: name, address: "https://#{name}.example.test"}, @actor)
+  defp cell(name, same? \\ false) do
+    attrs = %{name: name, address: "https://#{name}.example.test"}
+    {:ok, _, token} = Directory.invite_cell(attrs, @actor, same?)
 
     {:ok, certificate, _} = Directory.accept_cell(token, X509.request(X509.new_key()))
     DirectoryNginx.escaped(certificate)
@@ -236,13 +236,14 @@ defmodule QPBX.Directory.IndexTest do
 
     # Invited is not joined yet, and the invitation can be taken back.
     attrs = %{name: "cell-a", address: "https://new.example.test"}
-    {:ok, _, unused} = Directory.invite_cell(attrs, @actor)
+    assert {:error, {:removed, 2}} = Directory.invite_cell(attrs, @actor)
+    {:ok, _, unused} = Directory.invite_cell(attrs, @actor, true)
     assert cell_of("slug", "one") == nil
     {:ok, _} = Directory.remove_cell("cell-a", @actor)
     request = X509.request(X509.new_key())
     assert {:error, :invalid_token} = Directory.accept_cell(unused, request)
 
-    a = cell("cell-a")
+    a = cell("cell-a", true)
     assert cell_of("slug", "one") == "cell-a"
     assert [%{removed_at: nil, entries: 2}, _] = Directory.list_cells()
     assert reserve(a, [entry("slug", "one"), entry("slug", "four")]) == []

@@ -1468,7 +1468,7 @@ msgstr ""
 #: lib/qpbx/web/live/platform/email_settings_parts.ex:68
 #: lib/qpbx/web/live/platform/emails_live.ex:218
 #: lib/qpbx/web/live/platform/fraud_live.ex:106
-#: lib/qpbx/web/live/platform/limits_live.ex:98
+#: lib/qpbx/web/live/platform/limits_live.ex:107
 #: lib/qpbx/web/live/platform/numbering_live.ex:215
 #: lib/qpbx/web/live/platform/protection_live.ex:156
 #: lib/qpbx/web/live/platform/protection_live.ex:192
@@ -3835,7 +3835,7 @@ msgstr ""
 #: lib/qpbx/web/components/layouts/nav.ex:190
 #: lib/qpbx/web/components/plan_fields.ex:60
 #: lib/qpbx/web/live/platform/limits_live.ex:12
-#: lib/qpbx/web/live/platform/limits_live.ex:91
+#: lib/qpbx/web/live/platform/limits_live.ex:100
 #: lib/qpbx/web/live/platform/resellers_live.ex:230
 #, elixir-autogen, elixir-format
 msgid "Limits"
@@ -12146,7 +12146,7 @@ msgstr ""
 msgid "First block (hours)"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/limits_live.ex:92
+#: lib/qpbx/web/live/platform/limits_live.ex:101
 #, elixir-autogen, elixir-format
 msgid "For the whole platform. A change applies at once."
 msgstr ""
@@ -14449,22 +14449,22 @@ msgstr ""
 msgid "Your account cannot be made at the moment. Try again in a few minutes."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/limits_live.ex:81
+#: lib/qpbx/web/live/platform/limits_live.ex:90
 #, elixir-autogen, elixir-format
 msgid "Answers in an hour that a name is taken"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/limits_live.ex:76
+#: lib/qpbx/web/live/platform/limits_live.ex:85
 #, elixir-autogen, elixir-format
 msgid "Directory"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/limits_live.ex:77
+#: lib/qpbx/web/live/platform/limits_live.ex:86
 #, elixir-autogen, elixir-format
 msgid "For each cell. One that asks for many names of other cells is refused for an hour."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/limits_live.ex:80
+#: lib/qpbx/web/live/platform/limits_live.ex:89
 #, elixir-autogen, elixir-format
 msgid "Names a cell may hold"
 msgstr ""
@@ -14472,4 +14472,19 @@ msgstr ""
 #: lib/qpbx/web/live_helpers.ex:30
 #, elixir-autogen, elixir-format
 msgid "The import stopped: the central directory does not take new names now. What was imported until then is below. Import the same file again later to add the rest."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/limits_live.ex:79
+#, elixir-autogen, elixir-format
+msgid "An organization or reseller that tries many names already in use elsewhere can add none for an hour."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/limits_live.ex:78
+#, elixir-autogen, elixir-format
+msgid "Names in the central directory"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/limits_live.ex:81
+#, elixir-autogen, elixir-format
+msgid "Names in use elsewhere, tried in an hour"
 msgstr ""

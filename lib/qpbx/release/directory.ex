@@ -8,11 +8,21 @@ defmodule QPBX.Release.Directory do
   @actor {:system, "cli"}
 
   @doc false
-  def invite(name, address) do
+  def invite(name, address, same \\ nil) do
     with :ok <- on_directory() do
-      case Directory.invite_cell(%{name: name, address: address}, @actor) do
-        {:ok, _cell, token} -> IO.puts(token)
-        {:error, cs} -> error(inspect(cs.errors))
+      case Directory.invite_cell(%{name: name, address: address}, @actor, same == :same_cell) do
+        {:ok, _cell, token} ->
+          IO.puts(token)
+
+        {:error, {:removed, names}} ->
+          error(
+            "#{name} is a removed cell that holds #{names} names. If this is the same cell, add " <>
+              ":same_cell as the third argument: once it has joined, its first comparison frees " <>
+              "every name that is not on its list. If it is another one, choose another name"
+          )
+
+        {:error, cs} ->
+          error(inspect(cs.errors))
       end
     end
   end

@@ -19,6 +19,10 @@ defmodule QPBX.Web.ErrorMessages do
         "errors",
         "cannot be saved: a limit of the central directory is reached. Ask the platform's administrator"
       ),
+      dgettext_noop(
+        "errors",
+        "cannot be saved: too many names already in use elsewhere were tried. Try again in an hour"
+      ),
       dgettext_noop("errors", "was refused: %{reason}"),
       dgettext_noop("errors", "is not one of the reseller's plans"),
       dgettext_noop("errors", "one of its organizations is on a plan you took away"),

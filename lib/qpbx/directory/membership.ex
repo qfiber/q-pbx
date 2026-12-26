@@ -13,12 +13,18 @@ defmodule QPBX.Directory.Membership do
 
   # As `QPBX.Integrations.OutboundHTTP`.
   @max_body 1_000_000
+  @request_timeout 15_000
   @refused "refused by the directory (401)"
   # Why the directory refuses a cell that is one (`QPBX.Directory.Index`).
   @limits %{
     "too_many_names" => "this cell holds as many names as the directory lets it",
     "too_many_taken" => "this cell asked for too many names of other cells; again within the hour"
   }
+  # Another request of this cell is at the index: again after a moment.
+  @busy "busy with another request of this cell"
+  # Between two comparisons, and after the first one that failed (then doubled), in seconds.
+  @hour 3600
+  @after_failure 300
   # Kept to be shown; the count is of all.
   @conflicts 1_000
 
@@ -33,6 +39,9 @@ defmodule QPBX.Directory.Membership do
     field :last_error, :string
     # The last reconciliation (QPBX.Directory.Reservations), and the names another cell had then.
     field :reconciled_at, :utc_datetime
+    # When the next may start, and how many were tried since the last that went well.
+    field :reconcile_after, :utc_datetime
+    field :reconcile_tries, :integer, default: 0
     field :conflict_count, :integer, default: 0
     field :conflicts, {:array, :map}, default: []
     timestamps(type: :utc_datetime)
@@ -87,6 +96,15 @@ defmodule QPBX.Directory.Membership do
     :ok
   end
 
+  @doc "A reconciliation starts: cut off or failed, the next one waits as after a failure."
+  @spec reconciling(t()) :: :ok
+  def reconciling(m) do
+    wait = min(@after_failure * 2 ** min(m.reconcile_tries, 10), @hour)
+    note(m, reconcile_tries: m.reconcile_tries + 1, reconcile_after: in_seconds(wait))
+  end
+
+  defp in_seconds(seconds), do: DateTime.add(DateTime.utc_now(:second), seconds)
+
   @doc "Keeps how a reconciliation went: `{:ok, conflicts, full}` or `{:error, text}`."
   @spec reconciled(t(), {:ok, [map()], boolean()} | {:error, String.t()}) :: :ok
   def reconciled(m, {:ok, conflicts, full}) do
@@ -94,6 +112,8 @@ defmodule QPBX.Directory.Membership do
 
     note(m,
       reconciled_at: DateTime.utc_now(:second),
+      reconcile_after: in_seconds(@hour),
+      reconcile_tries: 0,
       conflict_count: length(conflicts),
       conflicts: Enum.take(conflicts, @conflicts)
     )
@@ -113,14 +133,29 @@ defmodule QPBX.Directory.Membership do
   @spec limit?(String.t()) :: boolean()
   def limit?(error), do: error in Map.values(@limits)
 
-  @doc "Asks the directory with this cell's certificate; `timeouts` over the usual ones."
+  @doc """
+  Asks the directory with this cell's certificate; `timeouts` over the usual ones. Again within
+  `request_timeout` while it is busy with another request of this cell.
+  """
   @spec ask(String.t(), map(), keyword()) :: {:ok, map()} | {:error, String.t()}
   def ask(path, body, timeouts \\ []) do
     case get() do
       nil -> {:error, "in no directory"}
-      m -> post(m.address, path, body, identity(m), timeouts)
+      m -> ask(m, path, body, timeouts, now() + (timeouts[:request_timeout] || @request_timeout))
     end
   end
+
+  defp ask(m, path, body, timeouts, deadline) do
+    timeouts = Keyword.put(timeouts, :request_timeout, max(deadline - now(), 1))
+
+    with {:error, @busy} = busy <- post(m.address, path, body, identity(m), timeouts) do
+      # Not in step with the request it waits for.
+      Process.sleep(50 + :rand.uniform(100))
+      if now() < deadline, do: ask(m, path, body, timeouts, deadline), else: busy
+    end
+  end
+
+  defp now, do: System.monotonic_time(:millisecond)
 
   defp identity(m), do: [cert: m.certificate, key: {:ECPrivateKey, m.private_key}]
 
@@ -170,7 +205,7 @@ defmodule QPBX.Directory.Membership do
       retry: false,
       redirect: false,
       receive_timeout: timeouts[:receive_timeout] || 10_000,
-      request_timeout: timeouts[:request_timeout] || 15_000,
+      request_timeout: timeouts[:request_timeout] || @request_timeout,
       connect_options: [timeout: timeouts[:connect_timeout] || 5_000, transport_opts: tls]
     ]
     |> Req.post()
@@ -187,6 +222,9 @@ defmodule QPBX.Directory.Membership do
 
       {:ok, %{status: 401}} ->
         {:error, @refused}
+
+      {:ok, %{body: %{"error" => "busy"}}} ->
+        {:error, @busy}
 
       {:ok, %{body: %{"error" => limit}}} when is_map_key(@limits, limit) ->
         {:error, @limits[limit]}

@@ -421,8 +421,12 @@ defmodule QPBX.Release do
   @doc """
   On the directory (`docs/DIRECTORY.md`): invites a cell and prints its token, shown once:
   `bin/qpbx rpc 'QPBX.Release.directory_invite("cell-1", "https://cell-1.example.com")'`.
+  The name of a removed cell only with `:same_cell` after the address, when it is that cell: its first
+  comparison frees the names it no longer has.
   """
-  defdelegate directory_invite(name, address), to: QPBX.Release.Directory, as: :invite
+  defdelegate directory_invite(name, address, same \\ nil),
+    to: QPBX.Release.Directory,
+    as: :invite
 
   @doc """
   On the directory (`bin/qpbx rpc`): prints each cell, invited, joined or removed, how many names it
@@ -432,7 +436,7 @@ defmodule QPBX.Release do
 
   @doc """
   On the directory (`bin/qpbx rpc`): removes a cell; its certificate stops working at once. Its names
-  stay taken: `directory_invite/2` with the same name gives them back to it when it joins.
+  stay taken: `directory_invite/3` with the same name and `:same_cell` gives them back to it when it joins.
   """
   defdelegate directory_remove(name), to: QPBX.Release.Directory, as: :remove
 

@@ -6,11 +6,10 @@ defmodule QPBX.Directory.Reservations do
   @behaviour QPBX.Core.Reservations
   require Logger
   alias QPBX.Core.Reservations
-  alias QPBX.Directory.{Index, Membership}
+  alias QPBX.Directory.{Index, Membership, Refusals}
   alias QPBX.Repo
 
   @key {__MODULE__, :member}
-  @every_seconds 3600
   # A change reserves, then writes: far longer than any takes, in microseconds.
   @being_written 600_000_000
   # A person waits for it.
@@ -36,7 +35,18 @@ defmodule QPBX.Directory.Reservations do
   def joined_here, do: :persistent_term.put(@key, true)
 
   @impl true
-  def reserve(entries, ticket) do
+  def reserve(entries, ticket, organization) do
+    # Read before, counted after: requests at once pass the most by as many as are on their way.
+    if Refusals.spent?(organization) do
+      :tried_often
+    else
+      answer = reserve(entries, ticket)
+      with {:taken, names} <- answer, do: Refusals.count(organization, length(names))
+      answer
+    end
+  end
+
+  defp reserve(entries, ticket) do
     asked = Enum.map(entries, &{&1.kind, &1.value})
 
     case ask("reserve", entries, ticket, @quick) do
@@ -69,11 +79,12 @@ defmodule QPBX.Directory.Reservations do
 
   @doc """
   Sends the cell's whole list when the last time is an hour ago (or it has just joined), and keeps
-  the names another cell has. Runs on the leader (`QPBX.Directory.Heartbeat`).
+  the names another cell has; after a failure it waits, longer each time, up to the hour. Runs on the leader (`QPBX.Directory.Heartbeat`).
   """
   @spec reconcile() :: :ok
   def reconcile do
-    with %Membership{} = m <- Membership.get(), true <- due?(m.reconciled_at) do
+    with %Membership{} = m <- Membership.get(), true <- due?(m.reconcile_after) do
+      Membership.reconciling(m)
       # Before the list is read: what is reserved from now on, or is being written, stays.
       ticket = System.os_time(:microsecond) - @being_written
 
@@ -90,7 +101,7 @@ defmodule QPBX.Directory.Reservations do
   end
 
   defp due?(nil), do: true
-  defp due?(at), do: DateTime.diff(DateTime.utc_now(), at) >= @every_seconds
+  defp due?(at), do: not DateTime.before?(DateTime.utc_now(), at)
 
   defp continue({:ok, _, _} = ok), do: {:cont, ok}
   defp continue(error), do: {:halt, error}
