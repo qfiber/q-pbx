@@ -13,30 +13,73 @@ defmodule QPBX.Directory.Cells do
     secret = 32 |> :crypto.strong_rand_bytes() |> Base.url_encode64(padding: false)
     expires = DateTime.add(now(), @token_seconds)
 
-    cs = Cell.changeset(%Cell{token_hash: hash(secret), token_expires_at: expires}, attrs)
+    invite = fn ->
+      attrs
+      |> removed()
+      |> Cell.changeset(attrs)
+      |> Ecto.Changeset.change(token_hash: hash(secret), token_expires_at: expires)
+      |> Repo.insert_or_update()
+    end
 
-    with {:ok, cell} <-
-           audited(fn -> Repo.insert(cs) end, actor, "directory.cell_invited", [:address]),
+    with {:ok, cell} <- audited(invite, actor, "directory.cell_invited", [:address]),
          do: {:ok, cell, cell.id <> "." <> secret}
   end
 
+  # A removed cell of that name comes back with its names once it joins.
+  defp removed(attrs) do
+    name = %Cell{} |> Cell.changeset(attrs) |> Ecto.Changeset.get_field(:name)
+
+    case name && locked(name) do
+      %Cell{removed_at: %DateTime{}} = cell -> cell
+      _ -> %Cell{}
+    end
+  end
+
+  defp locked(name), do: Repo.one(from c in Cell, where: c.name == ^name, lock: "FOR UPDATE")
+
   @spec list() :: [Cell.t()]
-  def list, do: Repo.all(from c in Cell, order_by: c.name)
+  def list do
+    held = Repo.all(from e in Entry, group_by: e.cell_id, select: {e.cell_id, count()})
+    held = Map.new(held)
+    for c <- Repo.all(from c in Cell, order_by: c.name), do: %{c | entries: held[c.id] || 0}
+  end
 
   @spec remove(String.t(), term()) :: {:ok, Cell.t()} | {:error, :not_found}
   def remove(name, actor) do
     remove = fn ->
-      case Repo.one(from c in Cell, where: c.name == ^name, lock: "FOR UPDATE") do
-        nil -> {:error, :not_found}
-        # Its names go with it.
-        cell -> Repo.delete(%{cell | entries: Repo.aggregate(names(cell), :count)})
-      end
+      with %Cell{} = cell <- locked(name) || {:error, :not_found},
+           {:ok, _} <- cell |> Ecto.Changeset.change(ended(cell)) |> Repo.update(),
+           do: {:ok, counted(cell)}
     end
 
     audited(remove, actor, "directory.cell_removed", [:address, :fingerprint, :entries])
   end
 
-  defp names(cell), do: from(e in Entry, where: e.cell_id == ^cell.id)
+  defp ended(cell) do
+    [
+      removed_at: cell.removed_at || now(),
+      fingerprint: nil,
+      token_hash: nil,
+      token_expires_at: nil
+    ]
+  end
+
+  @spec release(String.t(), term()) :: {:ok, Cell.t()} | {:error, :not_found | :not_removed}
+  def release(name, actor) do
+    release = fn ->
+      case locked(name) do
+        nil -> {:error, :not_found}
+        %Cell{removed_at: nil} -> {:error, :not_removed}
+        # Its names go with the row.
+        cell -> cell |> counted() |> Repo.delete()
+      end
+    end
+
+    audited(release, actor, "directory.cell_released", [:address, :entries])
+  end
+
+  defp counted(cell),
+    do: %{cell | entries: Repo.aggregate(from(e in Entry, where: e.cell_id == ^cell.id), :count)}
 
   @spec accept(term(), term()) ::
           {:ok, binary(), binary()} | {:error, :invalid_token | :invalid_request}
@@ -94,7 +137,8 @@ defmodule QPBX.Directory.Cells do
         token_hash: nil,
         token_expires_at: nil,
         fingerprint: X509.fingerprint(certificate),
-        joined_at: now()
+        joined_at: now(),
+        removed_at: nil
       )
 
     audited(

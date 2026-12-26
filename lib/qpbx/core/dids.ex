@@ -15,7 +15,8 @@ defmodule QPBX.Core.Dids do
     ResellerTenants,
     Reservations,
     Scope,
-    Tenant
+    Tenant,
+    Trunk
   }
 
   alias QPBX.Repo
@@ -54,7 +55,7 @@ defmodule QPBX.Core.Dids do
   ## Platform
 
   def create(%Scope{kind: :platform} = scope, attrs, actor) do
-    Reservations.write(fn -> checked(%Did{}, attrs) end, fn ->
+    Reservations.write(fn -> %Did{} |> checked(attrs) |> refers() end, fn ->
       Scope.run(scope, fn -> %Did{} |> checked(attrs) |> Changes.insert(actor, "did.create") end)
     end)
     |> announce()
@@ -63,9 +64,12 @@ defmodule QPBX.Core.Dids do
   defp checked(did, attrs),
     do: did |> Did.platform_changeset(attrs) |> check_alias() |> check_reseller()
 
+  defp refers(cs),
+    do: Reservations.refers(cs, trunk_id: Trunk, tenant_id: Tenant, reseller_id: Reseller)
+
   @doc "Moving a number to another tenant (or none) clears its destination and hold music; its backup numbers move with it. Taken from a company it stays in the reseller's pool, unless `reseller_id` is given."
   def update(%Scope{kind: :platform} = scope, %Did{} = did, attrs, actor) do
-    Reservations.write(fn -> checked(did, attrs) end, fn ->
+    Reservations.write(fn -> did |> checked(attrs) |> refers() end, fn ->
       Scope.run(scope, fn -> save(did, attrs, actor) end)
     end)
     |> announce(did.tenant_id)

@@ -22,14 +22,20 @@ defmodule QPBX.Directory do
   """
   defdelegate invite_cell(attrs, actor), to: Cells, as: :invite
 
-  @doc "Every cell, joined or only invited, by name."
+  @doc "Every cell, joined, only invited or removed, by name, with how many names it holds."
   defdelegate list_cells(), to: Cells, as: :list
 
   @doc """
-  Removes a cell by name, audited: its certificate (or unused token) stops working at once, and its
-  names go with it.
+  Removes a cell by name, audited: its certificate (or unused token) stops working at once. It keeps
+  its names, taken for every other cell, and has them back when it is invited again and joins.
   """
   defdelegate remove_cell(name, actor), to: Cells, as: :remove
+
+  @doc """
+  Frees the names of a removed cell and forgets it, audited: `{:error, :not_removed}` for one that is
+  not removed.
+  """
+  defdelegate release_cell(name, actor), to: Cells, as: :release
 
   @doc """
   A cell joins with its token and its certificate request (DER): `{:ok, certificate, authority}`,
@@ -44,19 +50,26 @@ defmodule QPBX.Directory do
   """
   defdelegate cell_seen(escaped_pem), to: Cells, as: :seen
 
-  @doc "The cell a name is in (`kind` and `value` as in `QPBX.Core.Reservations`), or nil."
+  @doc """
+  The cell a name is in (`kind` and `value` as in `QPBX.Core.Reservations`), or nil; never a
+  removed one.
+  """
   defdelegate lookup(kind, value), to: Index
 
   @doc """
-  Reserves names for a cell, all or none: `{:ok, taken}` (`[]`: reserved) or
-  `{:error, :invalid_request}`.
+  Reserves names for a cell, all or none: `{:ok, %{taken: taken, new: new}}` (`taken` empty:
+  reserved, `new` the ones it did not have) or `{:error, reason}`: `:invalid_request`,
+  `:unknown_cell`, `:too_many_taken` (told so too often this hour), `:too_many_names`.
   """
   defdelegate reserve_names(cell, entries, ticket), to: Index, as: :reserve
 
   @doc "Releases a cell's own names among `entries`."
   defdelegate release_names(cell, entries, ticket), to: Index, as: :release
 
-  @doc "A page of a cell's whole list of names; the `last` one ends it: `{:ok, taken}` as above."
+  @doc """
+  A page of a cell's whole list of names; the `last` one ends it: `{:ok, %{taken: taken, full: full}}`
+  (`full`: some did not fit in what a cell may hold) or an error as above.
+  """
   defdelegate replace_names(cell, entries, ticket, last), to: Index, as: :replace
 
   @doc """

@@ -54,7 +54,7 @@ defmodule QPBX.Release.Import do
     {:error, reason}
   end
 
-  defp print_import(slug, {:ok, %{items: items}}, apply) do
+  defp print_import(slug, {:ok, %{items: items, stopped: stopped}}, apply) do
     IO.puts(
       if apply, do: "Imported into #{slug}:", else: "Dry run for #{slug} (nothing written):"
     )
@@ -64,6 +64,15 @@ defmodule QPBX.Release.Import do
       Enum.each(i.notes, &IO.puts("      " <> &1))
     end
 
-    :ok
+    if stopped do
+      IO.puts(
+        :stderr,
+        "error: stopped, the central directory reserved no more: run it again later"
+      )
+
+      {:error, :stopped}
+    else
+      :ok
+    end
   end
 end

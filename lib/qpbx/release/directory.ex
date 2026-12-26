@@ -21,10 +21,18 @@ defmodule QPBX.Release.Directory do
   def cells do
     with :ok <- on_directory() do
       Enum.each(Directory.list_cells(), fn c ->
-        IO.puts("#{c.name}\t#{c.address}\t#{state(c)}\tlast seen #{c.last_seen_at || "never"}")
+        IO.puts(
+          "#{c.name}\t#{c.address}\t#{state(c)}\tholds #{c.entries} names\t" <>
+            "last seen #{c.last_seen_at || "never"}"
+        )
       end)
     end
   end
+
+  defp state(%{removed_at: %DateTime{} = at, token_hash: nil}), do: "removed #{at}"
+
+  defp state(%{removed_at: %DateTime{} = at} = c),
+    do: "removed #{at}, invited until #{c.token_expires_at}"
 
   defp state(%{joined_at: nil} = c), do: "invited until #{c.token_expires_at}"
   defp state(c), do: "joined #{c.joined_at}"
@@ -33,8 +41,19 @@ defmodule QPBX.Release.Directory do
   def remove(name) do
     with :ok <- on_directory() do
       case Directory.remove_cell(name, @actor) do
-        {:ok, _} -> IO.puts("removed #{name}")
+        {:ok, cell} -> IO.puts("removed #{name}, which keeps its #{cell.entries} names")
         {:error, :not_found} -> error("no cell #{name}")
+      end
+    end
+  end
+
+  @doc false
+  def release(name) do
+    with :ok <- on_directory() do
+      case Directory.release_cell(name, @actor) do
+        {:ok, cell} -> IO.puts("freed the #{cell.entries} names of #{name}")
+        {:error, :not_found} -> error("no cell #{name}")
+        {:error, :not_removed} -> error("#{name} is not removed")
       end
     end
   end

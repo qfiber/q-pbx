@@ -23,7 +23,7 @@ through Core's and Telephony's public functions; no tables of its own.
   `QPBX.Release.threecx_import(slug, path, apply, only)` on a server.
 - `backup_dry_run(scope, path)`, `backup_import(scope, path, actor)`: any kind; a zip is 3CX's, an
   archive with `qpbx-export.json` FusionPBX's (the platform's import page).
-- They return `{:ok, %{items: [%{kind, name, status, notes, id}]}}` (kinds `prompt`,
+- They return `{:ok, %{items: [%{kind, name, status, notes, id}], stopped: false}}` (kinds `prompt`,
   `extension`, `ring_group`, `ivr`, `announcement`, `holiday`, `time_condition`, `queue`,
   `conference`, `paging`, `did`, `inbound_rule`, `blocked`, `contact`, `parking`, `trunk`,
   `route`, `dial_rule`, `device` (a phone), `other` (what a module the import does not carry
@@ -39,6 +39,10 @@ through Core's and Telephony's public functions; no tables of its own.
   shape (item kinds `extension`, `did`, and `file` for columns the import does not take) or
   `{:error, reason}`: `:empty`, `:too_large`, `:too_many_rows` (the platform's `csv_upload_mb`, 2, and `csv_rows`, 2,000), `:not_utf8`,
   `:unclosed_quote`, `:missing_number_column`.
+
+- In a cell of a directory (#9) every import ends at the first name the directory did not reserve because it
+  is away or at a limit (`Stop`): `stopped: true`, the last item says why, what came before it is imported. An
+  extension whose phone could not be reserved is removed again, so the same import run later adds both.
 
 **CSV (`QPBX.Migration.CSV`):**
 - `CSV.parse/3`: RFC 4180 quoting, CRLF or LF, a byte-order mark, `;` as the separator when the

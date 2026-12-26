@@ -1,5 +1,8 @@
 defmodule QPBX.Directory.Cell do
-  @moduledoc "A cell the directory knows: invited (it has a token) or joined (it has a certificate)."
+  @moduledoc """
+  A cell the directory knows: invited (it has a token), joined (it has a certificate) or removed
+  (it keeps its names; invited again it stays removed until it joins).
+  """
   use Ecto.Schema
   import Ecto.Changeset
 
@@ -14,7 +17,11 @@ defmodule QPBX.Directory.Cell do
     field :fingerprint, :string
     field :joined_at, :utc_datetime
     field :last_seen_at, :utc_datetime
-    # How many names went with a removed one.
+    field :removed_at, :utc_datetime
+    # How often it was told that a name is taken, in the hour from taken_since on.
+    field :taken_since, :utc_datetime
+    field :taken_count, :integer, default: 0
+    # How many names it holds.
     field :entries, :integer, virtual: true
     timestamps(type: :utc_datetime)
   end

@@ -18,7 +18,9 @@ defmodule QPBX.Core.ReservationsTest do
     def reserve(entries, ticket) do
       # Never a transaction, so never a lock, held open while the directory is asked.
       send(config().pid, {:reserved, entries, ticket, QPBX.Repo.in_transaction?()})
-      config().answer
+
+      with :ok <- config().answer,
+           do: {:ok, Enum.map(entries, &{&1.kind, &1.value}) -- Map.get(config(), :held, [])}
     end
 
     def release(entries, ticket) do
@@ -232,7 +234,8 @@ defmodule QPBX.Core.ReservationsTest do
           {:unavailable, :directory_unavailable}
         ] do
       directory(true, answer)
-      assert {:error, ^error} = Core.create_scim_user(s, %{attrs | email: "bob@example.com"})
+      bob = %{user_name: "bob", email: "bob@example.com"}
+      assert {:error, ^error} = Core.create_scim_user(s, bob)
       assert {:error, ^error} = Core.update_scim_user(s, ann, %{email: "bob@example.com"})
     end
 
@@ -321,6 +324,75 @@ defmodule QPBX.Core.ReservationsTest do
     assert {:error, cs} = Core.invite_user(scope, %{email: "no", name: "U"}, @actor)
     assert errors_on(cs).email == ["must be a valid email"]
     refute_received {:reserved, _, _, _}
+  end
+
+  test "what the write would refuse is refused before the directory is asked", ctx do
+    %{tenant: t, scope: scope, platform: platform} = ctx
+    directory(false)
+    ext = extension(scope)
+    trunk = trunk(platform)
+    user = user_fixture(t)
+    {:ok, _} = Core.create_did(platform, %{number: "+442079460123", trunk_id: trunk.id}, @actor)
+    {:ok, _} = Core.create_reseller(%{name: "R", slug: "one"}, @actor)
+    phone = &%{label: &1, kind: "desk_phone", mac: &2}
+    {:ok, _, _} = Core.add_device(scope, ext, phone.("", "001122334455"), @actor)
+    s = %SsoSettings{tenant_id: t.id, email_domains: ["example.com"]}
+    {:ok, _} = Core.create_scim_user(s, %{user_name: "ann", email: "ann@example.com"})
+    directory(true)
+
+    none = Ecto.UUID.generate()
+    wrong = fn {:error, cs} -> Map.keys(errors_on(cs)) end
+    assert wrong.(Core.add_device(scope, ext, phone.("", "001122334466"), @actor)) == [:label]
+    assert wrong.(Core.add_device(scope, ext, phone.("two", "001122334455"), @actor)) == [:mac]
+    did = &%{number: &1, trunk_id: &2}
+    assert wrong.(Core.create_did(platform, did.("+442079460123", trunk.id), @actor)) == [:number]
+    assert wrong.(Core.create_did(platform, did.("+442079460124", none), @actor)) == [:trunk_id]
+    assert wrong.(Core.create_reseller(%{name: "R", slug: "two"}, @actor)) == [:name]
+    again = %{email: user.email, name: "U"}
+    assert wrong.(Core.invite_user(scope, again, @actor)) == [:email]
+
+    org = %{name: "N", slug: "n", timezone: "Etc/UTC", locale: "en", plan_id: none}
+    assert wrong.(Core.create_tenant(org, @actor)) == [:plan_id]
+    ann = %{user_name: "ann", email: "other@example.com"}
+    assert {:error, :taken} = Core.create_scim_user(s, ann)
+    refute_received {:reserved, _, _, _}
+  end
+
+  test "a write that fails gives up the names it newly reserved, and only those", %{tenant: t} do
+    write = fn email, fun ->
+      %User{tenant_id: t.id}
+      |> User.changeset(%{email: email, name: "U"})
+      |> Reservations.write(fun)
+    end
+
+    for error <- [{:error, :no}, {:error, :step, :no}] do
+      assert write.("a@example.com", fn -> error end) == error
+      {names, _, ticket} = reserved()
+      after_it = ticket + 1
+      assert {^names, ^after_it} = released()
+    end
+
+    # Reserved before, by another change or one whose fate is unknown.
+    Application.put_env(:qpbx, Fake, %{
+      member: true,
+      answer: :ok,
+      pid: self(),
+      held: [{"user_email", "a@example.com"}]
+    })
+
+    write.("a@example.com", fn -> {:error, :no} end)
+    refute_receive {:released, _, _}, 200
+
+    # Raised, or written all the same: not for this to say.
+    directory(true)
+    assert_raise RuntimeError, fn -> write.("b@example.com", fn -> raise "x" end) end
+
+    write.("c@example.com", fn ->
+      Repo.insert!(%User{tenant_id: t.id, email: "c@example.com", name: "U", locale: "en"})
+      {:error, :no}
+    end)
+
+    refute_receive {:released, _, _}, 200
   end
 
   test "every name in use, with its organization", %{tenant: t, scope: scope} do

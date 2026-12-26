@@ -1,23 +1,31 @@
 defmodule QPBX.Directory.Index do
   @moduledoc """
   The directory's index: which cell a name is in (`QPBX.Core.Reservations` lists the kinds). A cell
-  changes its own entries only; of another's it learns that a name is taken, nothing more.
+  changes its own entries only; of another's it learns that a name is taken, nothing more, and that
+  so often an hour (`directory_taken_per_hour`), and it holds `directory_names_per_cell` at most.
   """
   import Ecto.Query
+  require Logger
+  alias QPBX.Core
   alias QPBX.Directory.{Cell, Entry}
   alias QPBX.Repo
 
   @kinds ~w(slug domain number mac user_email reseller_admin_email api_key scim_token)
   @hashes ~w(api_key scim_token)
   @max_entries 500
-  @max_ticket 9_223_372_036_854_775_807
+  # Half of a bigint: `put/2` still counts on from it.
+  @max_ticket 4_611_686_018_427_387_903
+  # One person's email signs in at one cell, whichever kind of account it is.
+  @emails ~w(user_email reseller_admin_email)
 
   @type name :: %{kind: String.t(), value: String.t()}
+  @type refused :: :invalid_request | :unknown_cell | :too_many_taken | :too_many_names
 
   @doc "The most entries in one request."
   @spec max_entries() :: pos_integer()
   def max_entries, do: @max_entries
 
+  @doc "The cell a name is in; a removed one is nowhere to send anyone."
   @spec lookup(String.t(), String.t()) :: Cell.t() | nil
   def lookup(kind, value) do
     value = String.downcase(value)
@@ -25,22 +33,36 @@ defmodule QPBX.Directory.Index do
     Repo.one(
       from e in Entry,
         join: c in assoc(e, :cell),
-        where: e.kind == ^kind and e.value == ^value,
+        where: e.kind == ^kind and e.value == ^value and is_nil(c.removed_at),
         select: c
     )
   end
 
-  @doc "All of them or none: `{:ok, taken}`, the names another cell has (none: reserved)."
-  @spec reserve(Cell.t(), term(), term()) :: {:ok, [name()]} | {:error, :invalid_request}
+  @doc """
+  All of them or none: `taken` are the names another cell has (none: reserved), `new` the ones the
+  cell did not have before. An entry the cell has keeps its organization.
+  """
+  @spec reserve(Cell.t(), term(), term()) ::
+          {:ok, %{taken: [name()], new: [name()]}} | {:error, refused()}
   def reserve(cell, entries, ticket) do
     with {:ok, rows} <- rows(cell, entries, ticket) do
-      {_, taken} = Repo.transaction(fn -> put_all(cell, rows) end)
-      {:ok, taken}
+      write(cell, rows, fn
+        %{taken: [_ | _] = taken} ->
+          {:ok, %{taken: names(taken), new: []}}
+
+        %{over: [_ | _]} ->
+          {:error, :too_many_names}
+
+        %{own: own, new: new} ->
+          # Counts on: a release from before this one's answer does not take it.
+          put(own ++ new,
+            ticket: dynamic([e], fragment("greatest(? + 1, EXCLUDED.ticket)", e.ticket))
+          )
+
+          {:ok, %{taken: [], new: names(new)}}
+      end)
     end
   end
-
-  defp put_all(cell, rows),
-    do: with([_ | _] = taken <- put(cell, rows), do: Repo.rollback(taken))
 
   @doc "Gives up the cell's own among them, but none reserved again since `ticket`."
   @spec release(Cell.t(), term(), term()) :: :ok | {:error, :invalid_request}
@@ -57,55 +79,143 @@ defmodule QPBX.Directory.Index do
   end
 
   @doc """
-  A page of the cell's whole list: what is free is taken, `{:ok, taken}` as in `reserve/3`. With
-  the `last` page the cell's entries that were on none go, except ones reserved since `ticket`,
-  the same on every page.
+  A page of the cell's whole list: what is free is taken, `taken` as in `reserve/3`, and `full`
+  when some did not fit in what the cell may hold. With the `last` page the cell's entries that were
+  on none go, except ones reserved since `ticket`, the same on every page.
   """
   @spec replace(Cell.t(), term(), term(), boolean()) ::
-          {:ok, [name()]} | {:error, :invalid_request}
+          {:ok, %{taken: [name()], full: boolean()}} | {:error, refused()}
   def replace(cell, entries, ticket, last) do
-    with {:ok, rows} <- rows(cell, entries, ticket) do
-      taken = put(cell, rows)
+    with {:ok, rows} <- rows(cell, entries, ticket),
+         {:ok, answer} <- write(cell, rows, &replace_page/1) do
       if last, do: Repo.delete_all(older(cell, ticket), timeout: 60_000)
-      {:ok, taken}
+      {:ok, answer}
     end
+  end
+
+  defp replace_page(%{own: own, new: new, over: over, taken: taken}) do
+    put(own ++ new,
+      ticket: dynamic([e], fragment("greatest(?, EXCLUDED.ticket)", e.ticket)),
+      organization_id: dynamic(fragment("EXCLUDED.organization_id"))
+    )
+
+    {:ok, %{taken: names(taken), full: over != []}}
   end
 
   defp older(cell, ticket),
     do: from(e in Entry, where: e.cell_id == ^cell.id and e.ticket < ^ticket)
 
-  # The unique key decides between two cells at once; the one that comes second changes no row.
-  defp put(cell, rows) do
-    ours =
-      from e in Entry,
-        where: e.cell_id == ^cell.id,
-        update: [
-          set: [
-            organization_id: fragment("EXCLUDED.organization_id"),
-            ticket: fragment("greatest(?, EXCLUDED.ticket)", e.ticket)
-          ]
-        ]
+  # The cell's row stays locked, so two of its requests at once count each other. A refusal is
+  # committed too: it was counted.
+  defp write(cell, rows, fun) do
+    {:ok, answer} =
+      Repo.transaction(fn ->
+        limits = Core.platform_limits()
 
-    {_, kept} =
-      Repo.insert_all(Entry, rows,
-        on_conflict: ours,
-        conflict_target: [:kind, :value],
-        returning: [:kind, :value]
-      )
+        with {:ok, cell} <- locked(cell),
+             :ok <- charge(cell, 0, limits),
+             names = sort(cell, rows, limits.directory_names_per_cell),
+             :ok <- charge(cell, length(names.taken), limits),
+             do: fun.(names)
+      end)
 
-    Enum.map(rows, &name/1) -- Enum.map(kept, &name/1)
+    answer
   end
 
+  defp locked(%{id: id}) do
+    case Repo.one(from c in Cell, where: c.id == ^id and is_nil(c.removed_at), lock: "FOR UPDATE") do
+      nil -> {:error, :unknown_cell}
+      cell -> {:ok, new_hour(cell)}
+    end
+  end
+
+  defp new_hour(cell) do
+    now = DateTime.utc_now(:second)
+
+    if cell.taken_since && DateTime.diff(now, cell.taken_since) < 3600,
+      do: cell,
+      else: %{cell | taken_since: now, taken_count: 0}
+  end
+
+  # Past the most nothing is answered for the rest of the hour, free or taken: either would tell.
+  defp charge(%{taken_count: count}, _, %{directory_taken_per_hour: most}) when count > most,
+    do: {:error, :too_many_taken}
+
+  defp charge(_cell, 0, _limits), do: :ok
+
+  defp charge(cell, taken, %{directory_taken_per_hour: most}) do
+    count = min(cell.taken_count + taken, most + 1)
+
+    Repo.update_all(from(c in Cell, where: c.id == ^cell.id),
+      set: [taken_since: cell.taken_since, taken_count: count]
+    )
+
+    if count > most do
+      Logger.warning("directory: #{cell.name} asked for too many names of other cells")
+      {:ok, _} = Core.audit({:system, "directory"}, "directory.taken_limit", cell, %{most: most})
+      {:error, :too_many_taken}
+    else
+      :ok
+    end
+  end
+
+  # `own`: the cell has them; `taken`: another has; `new`: free, and `over` those of them too many.
+  defp sort(cell, rows, most) do
+    held = Repo.aggregate(from(e in Entry, where: e.cell_id == ^cell.id), :count)
+
+    # Until the end of the transaction, so that what is free stays free, an email in both its kinds.
+    # shortcut: one change at a time over all cells, lock per name when cells wait for each other
+    Repo.query!("SELECT pg_advisory_xact_lock(hashtext('directory_entries'))")
+    cells = cells_of(rows)
+    {own, others} = Enum.split_with(rows, &(cells[{&1.kind, &1.value}] == cell.id))
+
+    {taken, free} =
+      Enum.split_with(others, fn row ->
+        Enum.any?(same(row.kind), &(Map.get(cells, {&1, row.value}, cell.id) != cell.id))
+      end)
+
+    {new, over} = Enum.split(free, max(most - held, 0))
+    near(cell, held, length(new), most, over)
+    %{own: own, taken: taken, new: new, over: over}
+  end
+
+  defp cells_of(rows) do
+    kinds = rows |> Enum.flat_map(&same(&1.kind)) |> Enum.uniq()
+    values = rows |> Enum.map(& &1.value) |> Enum.uniq()
+    names = from e in Entry, where: e.kind in ^kinds and e.value in ^values
+    Map.new(Repo.all(from e in names, select: {{e.kind, e.value}, e.cell_id}))
+  end
+
+  defp same(kind) when kind in @emails, do: @emails
+  defp same(kind), do: [kind]
+
+  defp near(cell, held, _new, most, [_ | _]),
+    do: Logger.warning("directory: #{cell.name} holds #{held} names, no more than #{most} fit")
+
+  defp near(cell, held, new, most, []) do
+    near = div(most * 9, 10)
+
+    if held < near and held + new >= near,
+      do: Logger.warning("directory: #{cell.name} holds #{held + new} of at most #{most} names")
+  end
+
+  defp put(rows, changes) do
+    Repo.insert_all(Entry, rows,
+      on_conflict: from(Entry, update: ^[set: changes]),
+      conflict_target: [:kind, :value]
+    )
+  end
+
+  defp names(rows), do: Enum.map(rows, &name/1)
   defp name(%{kind: kind, value: value}), do: %{kind: kind, value: value}
 
-  # Sorted: two requests with the same names wait for each other, never in a circle.
   defp rows(cell, entries, ticket)
        when is_list(entries) and length(entries) <= @max_entries and ticket in 0..@max_ticket do
     rows = Enum.map(entries, &row(&1, cell, ticket))
 
     if nil in rows,
       do: {:error, :invalid_request},
-      else: {:ok, rows |> Enum.uniq_by(&name/1) |> Enum.sort_by(&{&1.kind, &1.value})}
+      else: {:ok, Enum.uniq_by(rows, &name/1)}
   end
 
   defp rows(_cell, _entries, _ticket), do: {:error, :invalid_request}

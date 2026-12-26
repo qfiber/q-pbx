@@ -22,6 +22,7 @@ defmodule QPBX.Migration.Import.Extensions do
     ]
 
   alias QPBX.{Core, Telephony}
+  alias QPBX.Migration.Stop
 
   ## Prompts
 
@@ -261,7 +262,12 @@ defmodule QPBX.Migration.Import.Extensions do
   defp add_device(st, ext, e, attrs, keys) do
     login = if attrs.label == "", do: ext.number, else: "#{ext.number}-#{attrs.label}"
 
-    case Core.add_device(st.scope, ext, Map.put(attrs, :password, e.secret), st.actor) do
+    undo = fn -> Core.delete_extension(st.scope, ext, st.actor) end
+
+    st.scope
+    |> Core.add_device(ext, Map.put(attrs, :password, e.secret), st.actor)
+    |> Stop.at(st, :extension, label(e), undo)
+    |> case do
       {:ok, device, password} ->
         if(password == e.secret,
           do: [],

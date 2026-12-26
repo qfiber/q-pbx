@@ -12,16 +12,18 @@ defmodule QPBX.Core.Reservations do
   alias QPBX.Repo
 
   @type entry :: %{kind: String.t(), value: String.t(), organization: String.t() | nil}
+  @type name :: {kind :: String.t(), value :: String.t()}
 
   @doc "Whether this installation is a cell of a directory: asked before every write, so from memory."
   @callback member?() :: boolean()
 
   @doc """
-  Reserves all or none, within a few seconds. `ticket` grows with time in this cell: a release never
-  undoes a reservation with a later one.
+  Reserves all or none, within a few seconds: `{:ok, new}`, the names this cell did not have before.
+  `:limited`: the directory refused for a limit of its own. `ticket` grows with time in this cell: a
+  release never undoes a reservation with a later one.
   """
   @callback reserve([entry()], ticket :: integer()) ::
-              :ok | {:taken, [{kind :: String.t(), value :: String.t()}]} | :unavailable
+              {:ok, [name()]} | {:taken, [name()]} | :unavailable | :limited
 
   @callback release([entry()], ticket :: integer()) :: :ok
 
@@ -46,8 +48,10 @@ defmodule QPBX.Core.Reservations do
 
   @doc """
   Runs `write`, in a directory's cell only once the new names in `changesets` (one, a list, or a
-  function making them) are reserved, and releases the ones it replaced. Refused, it returns
-  `{:error, changeset}` as for a name taken here (`refusal/1` tells why).
+  function making them) are reserved, and releases the ones it replaced, or when `write` answers
+  with an error the ones reserved for it. Refused, it returns `{:error, changeset}` as for a name
+  taken here (`refusal/1` tells why). A function is called in a directory's cell only: the place to
+  check there what else `write` would refuse.
   """
   @spec write(term(), (-> result)) :: result | {:error, Changeset.t()} when result: term()
   def write(changesets, write) do
@@ -68,14 +72,28 @@ defmodule QPBX.Core.Reservations do
     end
   end
 
-  @doc "Why the directory refused a changeset: `:taken`, `:unavailable` (it did not answer), or nil."
-  @spec refusal(Changeset.t()) :: :taken | :unavailable | nil
+  @doc """
+  Why a changeset was refused: `:taken`, `:unavailable` (the directory did not answer), `:limited`
+  (a limit of the directory) or nil.
+  """
+  @spec refusal(Changeset.t()) :: :taken | :unavailable | :limited | nil
   def refusal(%Changeset{errors: errors}),
     do: Enum.find_value(errors, fn {_, {_, opts}} -> opts[:reservation] end)
 
   @doc "A new record's id, known before it is written: a reservation names its organization."
   @spec with_id(Changeset.t(), String.t()) :: Changeset.t()
   def with_id(cs, id), do: %{cs | data: %{cs.data | id: id}}
+
+  @doc "Before a reservation: the records `cs` newly points to exist, as the write's foreign keys ask."
+  @spec refers(Changeset.t(), [{atom(), module()}]) :: Changeset.t()
+  def refers(cs, schemas) do
+    Enum.reduce(schemas, cs, fn {field, schema}, cs ->
+      Changeset.validate_change(cs, field, &exists(schema, &1, &2))
+    end)
+  end
+
+  defp exists(schema, field, id),
+    do: if(Repo.get(schema, id), do: [], else: [{field, "does not exist"}])
 
   @doc "Every name in use here, read in pages as it is consumed (the platform's view)."
   @spec all() :: Enumerable.t()
@@ -92,19 +110,37 @@ defmodule QPBX.Core.Reservations do
     new = Enum.reject(current, fn {_, _, e} -> in?(e, old) end)
     kept = Enum.map(current, &elem(&1, 2))
 
-    with :ok <- reserve(new, Enum.find(changesets, &(not &1.valid?)), ticket),
-         do: release(write.(), Enum.reject(old, &in?(&1, kept)), ticket)
+    with {:ok, made} <- reserve(new, Enum.find(changesets, &(not &1.valid?)), ticket) do
+      made = for {_, _, e} <- new, name(e) in made, do: e
+      # Raised, it may have been written: the reconciliation decides.
+      write.() |> release(Enum.reject(old, &in?(&1, kept)), ticket) |> undo(made, ticket)
+    end
   end
 
-  defp reserve([], _invalid, _ticket), do: :ok
+  defp reserve([], _invalid, _ticket), do: {:ok, []}
   defp reserve(_new, %Changeset{} = invalid, _ticket), do: {:error, with_action(invalid)}
 
   defp reserve(new, nil, ticket) do
-    case impl().reserve(Enum.map(new, &elem(&1, 2)), ticket) do
-      :ok -> :ok
-      {:taken, names} -> new |> Enum.filter(&(name(elem(&1, 2)) in names)) |> refuse(:taken)
-      :unavailable -> refuse(new, :unavailable)
+    case Enum.filter(new, &used_here?/1) do
+      [] -> ask(new, ticket)
+      used -> refuse(used, :taken)
     end
+  end
+
+  defp ask(new, ticket) do
+    case impl().reserve(Enum.map(new, &elem(&1, 2)), ticket) do
+      {:ok, made} -> {:ok, made}
+      {:taken, names} -> new |> Enum.filter(&(name(elem(&1, 2)) in names)) |> refuse(:taken)
+      why -> refuse(new, why)
+    end
+  end
+
+  # An adapter's ports share a MAC.
+  defp used_here?({_, _, %{kind: "mac"}}), do: false
+
+  defp used_here?({cs, field, %{kind: kind, value: value}}) do
+    value = stored(kind, value)
+    Repo.exists?(from s in cs.data.__struct__, where: field(s, ^field) == ^value)
   end
 
   defp entries({:organization, id}) do
@@ -160,10 +196,15 @@ defmodule QPBX.Core.Reservations do
 
   defp set(schema, field), do: from(s in schema, where: not is_nil(field(s, ^field)))
 
+  defp release(result, gone, ticket), do: give_up_after(result, :ok, gone, ticket)
+
+  # One past the reservation's: another change that reserved the same name meanwhile keeps it.
+  defp undo(result, made, ticket), do: give_up_after(result, :error, made, ticket + 1)
+
   # Nobody waits for it; one that is lost is put right by the next reconciliation.
-  defp release(result, gone, ticket) do
-    if gone != [] and is_tuple(result) and elem(result, 0) == :ok,
-      do: {:ok, _} = Task.start(fn -> gone |> unused() |> give_up(ticket) end)
+  defp give_up_after(result, outcome, names, ticket) do
+    if names != [] and is_tuple(result) and elem(result, 0) == outcome,
+      do: {:ok, _} = Task.start(fn -> names |> unused() |> give_up(ticket) end)
 
     result
   end
@@ -197,6 +238,15 @@ defmodule QPBX.Core.Reservations do
       field,
       "cannot be saved now: the central directory does not answer. Try again in a few minutes",
       reservation: :unavailable
+    )
+  end
+
+  defp error(cs, field, :limited) do
+    Changeset.add_error(
+      cs,
+      field,
+      "cannot be saved: a limit of the central directory is reached. Ask the platform's administrator",
+      reservation: :limited
     )
   end
 

@@ -19,6 +19,20 @@ defmodule QPBX.Web.LiveHelpers do
   def too_large,
     do: gettext("The file is larger than %{mb} MB.", mb: Core.platform_limits().audio_upload_mb)
 
+  @doc "Says how an import (`QPBX.Migration`) ended."
+  def imported(socket, %{stopped: false}),
+    do: put_flash(socket, :info, gettext("Imported. Check the notes below."))
+
+  def imported(socket, %{stopped: true}) do
+    put_flash(
+      socket,
+      :error,
+      gettext(
+        "The import stopped: the central directory does not take new names now. What was imported until then is below. Import the same file again later to add the rest."
+      )
+    )
+  end
+
   @doc "A form field left empty means none: `\"\"` becomes `nil`, anything else is kept."
   def blank_to_nil(""), do: nil
   def blank_to_nil(value), do: value

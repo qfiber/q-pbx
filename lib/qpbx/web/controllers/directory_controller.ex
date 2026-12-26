@@ -30,23 +30,24 @@ defmodule QPBX.Web.DirectoryController do
 
   # The cell is the certificate's, whatever the body says.
   def reserve(conn, params),
-    do: taken(conn, Directory.reserve_names(cell(conn), params["entries"], params["ticket"]))
+    do: answer(conn, Directory.reserve_names(cell(conn), params["entries"], params["ticket"]))
 
   def replace(conn, params) do
     last = params["last"] == true
     entries = params["entries"]
-    taken(conn, Directory.replace_names(cell(conn), entries, params["ticket"], last))
+    answer(conn, Directory.replace_names(cell(conn), entries, params["ticket"], last))
   end
 
   def release(conn, params) do
-    case Directory.release_names(cell(conn), params["entries"], params["ticket"]) do
-      :ok -> json(conn, %{})
-      {:error, :invalid_request} -> refuse(conn, 422, "invalid_request")
-    end
+    answer(conn, Directory.release_names(cell(conn), params["entries"], params["ticket"]))
   end
 
-  defp taken(conn, {:ok, taken}), do: json(conn, %{taken: taken})
-  defp taken(conn, {:error, :invalid_request}), do: refuse(conn, 422, "invalid_request")
+  defp answer(conn, :ok), do: json(conn, %{})
+  defp answer(conn, {:ok, reply}), do: json(conn, reply)
+  defp answer(conn, {:error, :unknown_cell}), do: refuse(conn, 401, "unknown_cell")
+  defp answer(conn, {:error, :too_many_names}), do: refuse(conn, 409, "too_many_names")
+  defp answer(conn, {:error, :too_many_taken}), do: refuse(conn, 429, "too_many_taken")
+  defp answer(conn, {:error, :invalid_request}), do: refuse(conn, 422, "invalid_request")
 
   defp cell(conn), do: conn.assigns.cell
 

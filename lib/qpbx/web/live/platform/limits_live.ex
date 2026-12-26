@@ -69,7 +69,16 @@ defmodule QPBX.Web.Platform.LimitsLive do
        backup_upload_mb: gettext("Largest FreePBX backup (MB)"),
        csv_upload_mb: gettext("Largest CSV file to import (MB)"),
        csv_rows: gettext("Most rows in a CSV file")}
-    ]
+    ] ++ if(QPBX.Directory.enabled?(), do: [directory()], else: [])
+  end
+
+  defp directory do
+    {gettext("Directory"), "hero-server-stack",
+     gettext(
+       "For each cell. One that asks for many names of other cells is refused for an hour."
+     ),
+     directory_names_per_cell: gettext("Names a cell may hold"),
+     directory_taken_per_hour: gettext("Answers in an hour that a name is taken")}
   end
 
   @impl true

@@ -545,6 +545,14 @@ defmodule QPBX.Web.TelephonyPagesTest do
 
       assert render_submit(form.(%{session_hours: "8"})) =~ "Saved."
       assert QPBX.Core.platform_limits().session_hours == 8
+
+      # The directory's own only there.
+      refute has_element?(view, "[name='platform_limits[directory_names_per_cell]']")
+      QPBX.DirectoryNginx.setup_directory()
+      {:ok, view, _} = live(conn, ~p"/platform/limits")
+      form = form(view, "#limits-form", platform_limits: %{directory_names_per_cell: "5000"})
+      assert render_submit(form) =~ "Saved."
+      assert QPBX.Core.platform_limits().directory_names_per_cell == 5000
     end
 
     test "dates read the platform's way, and follow the setting", %{conn: conn} do

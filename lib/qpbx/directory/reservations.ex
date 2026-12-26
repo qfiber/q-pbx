@@ -39,19 +39,23 @@ defmodule QPBX.Directory.Reservations do
   def reserve(entries, ticket) do
     asked = Enum.map(entries, &{&1.kind, &1.value})
 
-    with {:ok, %{"taken" => [_ | _] = taken}} <- ask("reserve", entries, ticket, @quick),
-         [_ | _] = names <-
-           for(%{"kind" => k, "value" => v} <- taken, {k, v} in asked, do: {k, v}) do
-      {:taken, names}
-    else
-      {:ok, %{"taken" => []}} -> :ok
-      other -> unavailable(other)
+    case ask("reserve", entries, ticket, @quick) do
+      {:ok, %{"taken" => [], "new" => new}} when is_list(new) -> {:ok, among(new, asked)}
+      {:ok, %{"taken" => [_ | _] = taken}} -> taken |> among(asked) |> taken()
+      {:ok, _} -> refused("unexpected answer")
+      {:error, text} -> refused(text)
     end
   end
 
-  defp unavailable(answer) do
-    Logger.warning("directory: nothing reserved: #{inspect(answer)}")
-    :unavailable
+  defp taken([]), do: refused("names nobody asked for are taken")
+  defp taken(names), do: {:taken, names}
+
+  defp among(names, asked),
+    do: for(%{"kind" => k, "value" => v} <- names, {k, v} in asked, do: {k, v})
+
+  defp refused(text) do
+    Logger.warning("directory: nothing reserved: #{text}")
+    if Membership.limit?(text), do: :limited, else: :unavailable
   end
 
   @impl true
@@ -75,8 +79,8 @@ defmodule QPBX.Directory.Reservations do
 
       Reservations.all()
       |> Stream.chunk_every(Index.max_entries())
-      |> Enum.reduce_while({:ok, []}, fn page, {:ok, conflicts} ->
-        page |> replace(ticket, false, conflicts) |> continue()
+      |> Enum.reduce_while({:ok, [], false}, fn page, so_far ->
+        page |> replace(ticket, false, so_far) |> continue()
       end)
       |> finish(ticket)
       |> then(&Membership.reconciled(m, &1))
@@ -88,17 +92,22 @@ defmodule QPBX.Directory.Reservations do
   defp due?(nil), do: true
   defp due?(at), do: DateTime.diff(DateTime.utc_now(), at) >= @every_seconds
 
-  defp continue({:ok, _} = ok), do: {:cont, ok}
+  defp continue({:ok, _, _} = ok), do: {:cont, ok}
   defp continue(error), do: {:halt, error}
 
-  defp finish({:ok, conflicts}, ticket), do: replace([], ticket, true, conflicts)
+  defp finish({:ok, _, _} = so_far, ticket), do: replace([], ticket, true, so_far)
   defp finish(error, _ticket), do: error
 
-  defp replace(page, ticket, last, conflicts) do
+  defp replace(page, ticket, last, {:ok, conflicts, full}) do
     case Membership.ask("/directory/index/replace", %{entries: page, ticket: ticket, last: last}) do
-      {:ok, %{"taken" => taken}} when is_list(taken) -> {:ok, taken ++ conflicts}
-      {:ok, _} -> {:error, "unexpected answer"}
-      error -> error
+      {:ok, %{"taken" => taken} = reply} when is_list(taken) ->
+        {:ok, taken ++ conflicts, full or reply["full"] == true}
+
+      {:ok, _} ->
+        {:error, "unexpected answer"}
+
+      error ->
+        error
     end
   end
 

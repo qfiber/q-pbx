@@ -34,8 +34,9 @@ A company's portal on its own address works also while the directory is down.
 ## What the directory holds
 
 - **An index:** company, cell, addresses, and for keys, SCIM tokens, MACs, numbers and email addresses what
-  finds them. A name or number is reserved there before a cell uses it, so it stays unique everywhere.
-  Keys and tokens only as hashes.
+  finds them. A name or number is reserved there before a cell uses it, so it stays unique everywhere; an
+  email address is in one cell, whether a user's or a reseller admin's. Keys and tokens only as hashes. A
+  cell removed from the directory keeps its names until they are freed by hand, and finds nobody meanwhile.
 - **What the business decides once:** platform admins, plans, resellers and their admins, prices, number
   formats and classes, platform limits, email texts. The directory is the only one that changes them;
   every cell keeps a copy and works from it, so a cell cut off goes on with the last one.
@@ -64,7 +65,8 @@ down, a cell refuses only what needs a reservation (a new company, number, phone
 - The directory and each cell know each other by a certificate made when the cell joins (a one-time
   token, as for servers). A cell takes a client's address only from a request with the directory's.
 - A cell can read and reserve for its own companies only: one broken into does not list the others'
-  customers. The directory never holds a cell's master key or signing key.
+  customers. It is told only so often an hour that a name is taken, and holds only so many names (platform
+  limits). The directory never holds a cell's master key or signing key.
 - An email address nobody has gets the same next page as any other.
 - A platform admin is signed in at the directory and enters a cell with a one-time pass of 30 seconds,
   written to both audit logs.

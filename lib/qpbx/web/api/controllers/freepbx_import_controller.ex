@@ -23,6 +23,8 @@ defmodule QPBX.Web.Api.FreePBXImportController do
     }
   }
 
+  @report %{items: %{type: "array", items: @item}, stopped: import_stopped()}
+
   def operation(:create),
     do:
       op(
@@ -37,7 +39,7 @@ defmodule QPBX.Web.Api.FreePBXImportController do
         response: %{
           "x-name": "FreePBXImport",
           type: "object",
-          properties: %{items: %{type: "array", items: @item}}
+          properties: @report
         }
       )
 
@@ -55,7 +57,7 @@ defmodule QPBX.Web.Api.FreePBXImportController do
         response: %{
           "x-name": "FusionPBXImport",
           type: "object",
-          properties: %{items: %{type: "array", items: @item}}
+          properties: @report
         }
       )
 
@@ -73,7 +75,7 @@ defmodule QPBX.Web.Api.FreePBXImportController do
         response: %{
           "x-name": "ThreeCXImport",
           type: "object",
-          properties: %{items: %{type: "array", items: @item}}
+          properties: @report
         }
       )
 
@@ -92,9 +94,7 @@ defmodule QPBX.Web.Api.FreePBXImportController do
       with {:ok, conn} <- body_to(conn, path, Core.max_upload(:backup)),
            {:ok, report} <-
              run(source, params["apply"] in ["true", true], scope, path, actor(conn)) do
-        data(conn, %{
-          items: Enum.map(report.items, &Map.take(&1, [:kind, :name, :status, :notes]))
-        })
+        import_report(conn, report)
       else
         {:error, :too_large, conn} ->
           reply(conn, {:error, :too_large})

@@ -74,7 +74,7 @@ defmodule QPBX.Web.CSVImportLive do
       {:ok, report} ->
         {:noreply,
          socket
-         |> put_flash(:info, gettext("Imported. Check the notes below."))
+         |> imported(report)
          |> assign(text: nil, report: report, done: true)}
 
       {:error, reason} ->

@@ -288,6 +288,15 @@ defmodule QPBX.Web.Api.ResourcesTest do
                api(k, :patch, "/v1/platform-limits", %{login_failures: 4})
 
       assert {422, _} = api(k, :patch, "/v1/platform-limits", %{session_hours: 24})
+
+      # The directory's own only there.
+      {200, %{"data" => limits}} = api(k, :get, "/v1/platform-limits")
+      refute Map.has_key?(limits, "directory_names_per_cell")
+      QPBX.DirectoryNginx.setup_directory()
+
+      assert {200, %{"data" => %{"directory_names_per_cell" => 200_000}}} =
+               api(k, :get, "/v1/platform-limits")
+
       assert {200, %{"data" => %{"block_hours" => _}}} = api(k, :get, "/v1/fraud")
 
       assert {200, %{"data" => %{"block_hours" => 6}}} =

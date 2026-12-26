@@ -14,6 +14,11 @@ defmodule QPBX.Directory.Membership do
   # As `QPBX.Integrations.OutboundHTTP`.
   @max_body 1_000_000
   @refused "refused by the directory (401)"
+  # Why the directory refuses a cell that is one (`QPBX.Directory.Index`).
+  @limits %{
+    "too_many_names" => "this cell holds as many names as the directory lets it",
+    "too_many_taken" => "this cell asked for too many names of other cells; again within the hour"
+  }
   # Kept to be shown; the count is of all.
   @conflicts 1_000
 
@@ -82,9 +87,11 @@ defmodule QPBX.Directory.Membership do
     :ok
   end
 
-  @doc "Keeps how a reconciliation went: `{:ok, conflicts}` or `{:error, text}`."
-  @spec reconciled(t(), {:ok, [map()]} | {:error, String.t()}) :: :ok
-  def reconciled(m, {:ok, conflicts}) do
+  @doc "Keeps how a reconciliation went: `{:ok, conflicts, full}` or `{:error, text}`."
+  @spec reconciled(t(), {:ok, [map()], boolean()} | {:error, String.t()}) :: :ok
+  def reconciled(m, {:ok, conflicts, full}) do
+    if full, do: reconciled(m, {:error, @limits["too_many_names"]})
+
     note(m,
       reconciled_at: DateTime.utc_now(:second),
       conflict_count: length(conflicts),
@@ -101,6 +108,10 @@ defmodule QPBX.Directory.Membership do
     Repo.update_all(from(x in __MODULE__, where: x.certificate == ^m.certificate), set: fields)
     :ok
   end
+
+  @doc "Whether an error of `ask/3` is a limit of the directory's, not a failure."
+  @spec limit?(String.t()) :: boolean()
+  def limit?(error), do: error in Map.values(@limits)
 
   @doc "Asks the directory with this cell's certificate; `timeouts` over the usual ones."
   @spec ask(String.t(), map(), keyword()) :: {:ok, map()} | {:error, String.t()}
@@ -163,12 +174,28 @@ defmodule QPBX.Directory.Membership do
       connect_options: [timeout: timeouts[:connect_timeout] || 5_000, transport_opts: tls]
     ]
     |> Req.post()
-    |> case do
-      {:ok, %{body: :too_large}} -> {:error, "the answer is larger than 1 MB"}
-      {:ok, %{status: 200, body: %{} = reply}} -> {:ok, reply}
-      {:ok, %{status: 401}} -> {:error, @refused}
-      {:ok, %{status: status}} -> {:error, "answered with status #{status}"}
-      {:error, e} -> {:error, e |> Exception.message() |> String.slice(0, 300)}
+    |> answer()
+  end
+
+  defp answer(result) do
+    case result do
+      {:ok, %{body: :too_large}} ->
+        {:error, "the answer is larger than 1 MB"}
+
+      {:ok, %{status: 200, body: %{} = reply}} ->
+        {:ok, reply}
+
+      {:ok, %{status: 401}} ->
+        {:error, @refused}
+
+      {:ok, %{body: %{"error" => limit}}} when is_map_key(@limits, limit) ->
+        {:error, @limits[limit]}
+
+      {:ok, %{status: status}} ->
+        {:error, "answered with status #{status}"}
+
+      {:error, e} ->
+        {:error, e |> Exception.message() |> String.slice(0, 300)}
     end
   end
 

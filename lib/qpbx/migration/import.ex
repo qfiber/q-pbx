@@ -3,7 +3,7 @@ defmodule QPBX.Migration.Import do
   Carries a parsed FreePBX backup (`QPBX.Migration.FreePBX.Parse`) into a tenant, through Core's
   and Telephony's public functions only. `run(scope, model, actor, apply?)`: with `apply?`
   false nothing is written and the report says what would happen (the dry run); with true the
-  same steps are taken. The result is `%{items: [item]}` in the order of the steps, each
+  same steps are taken. The result is `%{items: [item], stopped: false}` (true: `QPBX.Migration.Stop`) in the order of the steps, each
   `%{kind, name, status, notes, id}`: status `:new` (created, or would be), `:exists` (already
   there by number or name: left as it is, and used for destinations), `:partial` (created with
   something left out, said in the notes), `:skipped` (not carried over, said why).
@@ -22,6 +22,7 @@ defmodule QPBX.Migration.Import do
   This module keeps the run's state and the helpers the steps share.
   """
   alias QPBX.Core
+  alias QPBX.Migration.Stop
 
   alias QPBX.Migration.Import.{
     Company,
@@ -33,7 +34,10 @@ defmodule QPBX.Migration.Import do
     Wiring
   }
 
-  def run(scope, model, actor, apply?) do
+  def run(scope, model, actor, apply?),
+    do: Stop.run(fn -> steps(scope, model, actor, apply?) end)
+
+  defp steps(scope, model, actor, apply?) do
     %{
       scope: scope,
       actor: actor,

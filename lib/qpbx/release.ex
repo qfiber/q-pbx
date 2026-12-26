@@ -424,11 +424,20 @@ defmodule QPBX.Release do
   """
   defdelegate directory_invite(name, address), to: QPBX.Release.Directory, as: :invite
 
-  @doc "On the directory (`bin/qpbx rpc`): prints each cell, invited or joined, and when last seen."
+  @doc """
+  On the directory (`bin/qpbx rpc`): prints each cell, invited, joined or removed, how many names it
+  holds and when it was last seen.
+  """
   defdelegate directory_cells(), to: QPBX.Release.Directory, as: :cells
 
-  @doc "On the directory (`bin/qpbx rpc`): removes a cell; its certificate stops working at once."
+  @doc """
+  On the directory (`bin/qpbx rpc`): removes a cell; its certificate stops working at once. Its names
+  stay taken: `directory_invite/2` with the same name gives them back to it when it joins.
+  """
   defdelegate directory_remove(name), to: QPBX.Release.Directory, as: :remove
+
+  @doc "On the directory (`bin/qpbx rpc`): frees the names of a removed cell, which is gone for good."
+  defdelegate directory_release(name), to: QPBX.Release.Directory, as: :release
 
   @doc """
   On the directory: prints its authority's certificate (PEM), made if there is none yet, never its

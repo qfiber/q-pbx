@@ -17,7 +17,7 @@ defmodule QPBX.Migration.CSV.Numbers do
   import QPBX.Migration.CSV.Rows
   alias QPBX.Core
   alias QPBX.Core.Scope
-  alias QPBX.Migration.CSV
+  alias QPBX.Migration.{CSV, Stop}
 
   @tenant_columns ~w(number destination_type destination)
   @platform_columns ~w(number trunk reseller company destination_type destination)
@@ -136,7 +136,7 @@ defmodule QPBX.Migration.CSV.Numbers do
     do: item(st, :did, raw, :new, dest_notes(dest))
 
   defp add(st, raw, attrs, dest) do
-    case Core.create_did(st.scope, attrs, st.actor) do
+    case st.scope |> Core.create_did(attrs, st.actor) |> Stop.at(st, :did, raw) do
       {:ok, did} -> point(st, did, raw, dest, :new)
       {:error, cs} -> item(st, :did, raw, :skipped, [errors(cs)])
     end

@@ -182,7 +182,7 @@ defmodule QPBX.Core.Sso do
         link(user, sub)
 
       {:error, cs} ->
-        if Reservations.refusal(cs) == :unavailable,
+        if Reservations.refusal(cs) in [:unavailable, :limited],
           do: {:error, :directory_unavailable},
           else: {:error, :other_account}
     end

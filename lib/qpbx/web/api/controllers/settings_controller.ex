@@ -36,7 +36,7 @@ defmodule QPBX.Web.Api.SettingsController do
     do:
       op(
         "Settings",
-        "The platform's limits: sign-in, sessions, alerts, API, uploads",
+        "The platform's limits: sign-in, sessions, alerts, API, uploads; on a directory its cells' (directory_...)",
         "read",
         :platform,
         response: Schemas.of(PlatformLimits, "PlatformLimits")
@@ -71,10 +71,22 @@ defmodule QPBX.Web.Api.SettingsController do
   def update(conn, params),
     do: reply(conn, Core.update_platform_settings(params, actor(conn)))
 
-  def limits(conn, _), do: data(conn, Core.platform_limits())
+  def limits(conn, _), do: data(conn, shown(Core.platform_limits()))
 
-  def update_limits(conn, params),
-    do: reply(conn, Core.update_platform_limits(params, actor(conn)))
+  def update_limits(conn, params) do
+    with {:ok, limits} <- Core.update_platform_limits(params, actor(conn)),
+         do: data(conn, shown(limits))
+  end
+
+  # The directory's own mean nothing anywhere else.
+  defp shown(limits) do
+    if QPBX.Directory.enabled?(),
+      do: limits,
+      else:
+        limits
+        |> Schemas.render()
+        |> Map.drop([:directory_names_per_cell, :directory_taken_per_hour])
+  end
 
   def test_email(conn, %{"to" => to}) when is_binary(to) do
     case Notify.send_test_email(String.trim(to)) do

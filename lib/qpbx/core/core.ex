@@ -653,7 +653,10 @@ defmodule QPBX.Core do
 
   def create_tenant(attrs, actor) do
     id = Ecto.UUID.generate()
-    Reservations.write(fn -> new_tenant(id, attrs) end, fn -> insert_tenant(id, attrs, actor) end)
+
+    Reservations.write(fn -> id |> new_tenant(attrs) |> refers() end, fn ->
+      insert_tenant(id, attrs, actor)
+    end)
   end
 
   defp insert_tenant(id, attrs, actor),
@@ -670,11 +673,13 @@ defmodule QPBX.Core do
     Reservations.with_id(cs, id)
   end
 
+  defp refers(cs), do: Reservations.refers(cs, plan_id: Plan, reseller_id: Reseller)
+
   defp checked_tenant(tenant, attrs),
     do: tenant |> Tenant.changeset(attrs, sip_base_domain()) |> Resellers.validate_tenant()
 
   def update_tenant(%Tenant{} = tenant, attrs, actor) do
-    Reservations.write(fn -> checked_tenant(tenant, attrs) end, fn ->
+    Reservations.write(fn -> tenant |> checked_tenant(attrs) |> refers() end, fn ->
       Repo.transaction(fn ->
         tenant
         |> checked_tenant(attrs)
@@ -745,7 +750,10 @@ defmodule QPBX.Core do
 
     Reservations.write(
       fn ->
-        [new_tenant(id, tenant_attrs), User.changeset(%User{tenant_id: id}, admin_attrs)]
+        [
+          id |> new_tenant(tenant_attrs) |> refers(),
+          User.changeset(%User{tenant_id: id}, admin_attrs)
+        ]
       end,
       fn -> insert_tenant_with_admin(id, tenant_attrs, admin_attrs, actor) end
     )

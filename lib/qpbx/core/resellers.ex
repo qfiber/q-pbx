@@ -41,7 +41,8 @@ defmodule QPBX.Core.Resellers do
       |> plans_exist()
       |> Reservations.with_id(Ecto.UUID.generate())
 
-    Reservations.write(cs, fn -> save(:insert, cs, "reseller.create", actor) end)
+    checked = fn -> unsafe_validate_unique(cs, :name, Repo) end
+    Reservations.write(checked, fn -> save(:insert, cs, "reseller.create", actor) end)
   end
 
   def update(%Reseller{} = r, attrs, actor) do

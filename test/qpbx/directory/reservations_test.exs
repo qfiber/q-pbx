@@ -31,7 +31,7 @@ defmodule QPBX.Directory.ReservationsTest do
   # Another cell has a name.
   defp theirs(kind, value) do
     {cell, _} = invite("there")
-    {:ok, []} = Directory.reserve_names(cell, [%{"kind" => kind, "value" => value}], 1)
+    {:ok, %{taken: []}} = Directory.reserve_names(cell, [%{"kind" => kind, "value" => value}], 1)
     cell
   end
 
@@ -194,6 +194,7 @@ defmodule QPBX.Directory.ReservationsTest do
 
     # Not again within the hour; then the conflict is gone once the other cell gave the name up.
     {:ok, _} = Directory.remove_cell(there.name, @actor)
+    {:ok, _} = Directory.release_cell(there.name, @actor)
     Reservations.reconcile()
     assert Directory.membership().conflict_count == 1
     later()
@@ -208,12 +209,13 @@ defmodule QPBX.Directory.ReservationsTest do
     join()
     theirs("slug", "theirs")
 
-    # Reserved, then the write failed.
-    assert {:error, :rolled_back} =
-             Core.Reservations.write(
-               User.changeset(%User{tenant_id: tenant.id}, %{email: "x@example.com", name: "X"}),
-               fn -> Repo.transaction(fn -> Repo.rollback(:rolled_back) end) end
-             )
+    # Reserved, then the write was cut off.
+    write = fn answer ->
+      cs = User.changeset(%User{tenant_id: tenant.id}, %{email: "x@example.com", name: "X"})
+      Core.Reservations.write(cs, answer)
+    end
+
+    assert_raise RuntimeError, fn -> write.(fn -> raise "cut off" end) end
 
     assert cell_of("user_email", "x@example.com") == "here"
     # Just now: it may still be on its way into the database.
@@ -234,6 +236,35 @@ defmodule QPBX.Directory.ReservationsTest do
     assert cell_of("user_email", "y@example.com") == nil
     assert cell_of("slug", tenant.slug) == "here"
     assert cell_of("slug", "theirs") == "there"
+
+    # One that failed needs no reconciliation.
+    assert {:error, :rolled_back} = write.(fn -> {:error, :rolled_back} end)
+    eventually(fn -> cell_of("user_email", "x@example.com") == nil end)
+  end
+
+  test "at a limit of the directory the cell says so, and compares what it can" do
+    scope = %Scope{kind: :tenant, tenant_id: tenant_fixture().id}
+    {_, token} = api_key_fixture(scope, ["read", "write", "admin"])
+    join()
+    {:ok, _} = Core.update_platform_limits(%{directory_names_per_cell: 1000}, @actor)
+    here = Repo.one!(Directory.Cell)
+
+    for range <- [1..500, 501..1000] do
+      names = for n <- range, do: %{"kind" => "slug", "value" => "s#{n}"}
+      {:ok, _} = Directory.reserve_names(here, names, System.os_time(:microsecond))
+    end
+
+    conn =
+      build_conn()
+      |> put_req_header("authorization", "Bearer " <> token)
+      |> post("/v1/users", %{email: "n@example.com", name: "N"})
+
+    assert %{"error" => %{"code" => "directory_limited"} = error} = json_response(conn, 503)
+    assert ["cannot be saved: a limit" <> _] = error["details"]["email"]
+
+    Reservations.reconcile()
+    assert %{reconciled_at: %DateTime{}, last_error: error} = Directory.membership()
+    assert error =~ "holds as many names"
   end
 
   test "a reconciliation cut off removes nothing and is tried again" do
@@ -241,7 +272,7 @@ defmodule QPBX.Directory.ReservationsTest do
     join()
     m = Directory.membership()
 
-    {:ok, []} =
+    {:ok, %{taken: []}} =
       Directory.reserve_names(
         Repo.one!(from c in Directory.Cell, where: c.name == "here"),
         [%{"kind" => "slug", "value" => "left"}],

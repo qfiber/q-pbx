@@ -101,6 +101,20 @@ defmodule QPBX.Web.Api.Helpers do
   def whole_list(conn, items),
     do: Phoenix.Controller.json(conn, %{data: Schemas.render(items), next_cursor: nil})
 
+  @doc "An import's report (`QPBX.Migration`), item by item."
+  def import_report(conn, report) do
+    items = Enum.map(report.items, &Map.take(&1, [:kind, :name, :status, :notes]))
+    data(conn, %{items: items, stopped: report.stopped})
+  end
+
+  @doc "Spec schema of `stopped` in it."
+  def import_stopped,
+    do: %{
+      type: "boolean",
+      description:
+        "true: the import ended at the last item, since the directory of this installation's cells did not reserve its name; the same import again adds the rest"
+    }
+
   @doc "The request's scope (from its API key)."
   def scope(conn), do: conn.assigns.current_scope
 

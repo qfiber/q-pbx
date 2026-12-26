@@ -11,7 +11,7 @@ defmodule QPBX.Migration do
   """
   use Boundary, deps: [QPBX.Core, QPBX.Telephony], exports: []
 
-  alias QPBX.Migration.{Archive, Import, Only, ThreeCX}
+  alias QPBX.Migration.{Archive, Import, Only, Stop, ThreeCX}
   alias QPBX.Migration.CSV
   alias QPBX.Migration.FreePBX.{Backup, Parse}
   alias QPBX.Migration.FusionPBX
@@ -124,7 +124,7 @@ defmodule QPBX.Migration do
     with {:ok, rows} <-
            CSV.parse(text, QPBX.Core.max_upload(:csv), QPBX.Core.platform_limits().csv_rows),
          :ok <- has_column(rows, column) do
-      {:ok, mod.run(scope, rows, actor, apply?)}
+      {:ok, Stop.run(fn -> mod.run(scope, rows, actor, apply?) end)}
     end
   end
 

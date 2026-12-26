@@ -2,9 +2,10 @@ defmodule QPBX.Directory.IndexTest do
   @moduledoc "The directory's index as cells reach it, and what they may do there."
   use QPBX.Web.ConnCase, async: false
   import Ecto.Query
+  alias QPBX.Core
   alias QPBX.Core.AuditLog
   alias QPBX.Directory
-  alias QPBX.Directory.{Entry, X509}
+  alias QPBX.Directory.{Cell, Entry, X509}
   alias QPBX.DirectoryNginx
   alias QPBX.Repo
 
@@ -47,8 +48,23 @@ defmodule QPBX.Directory.IndexTest do
     assert reserve(a, [entry("slug", "acme", org), entry("number", "+442079460123")]) == []
     assert cell_of("slug", "ACME") == "cell-a"
     assert Repo.get_by(Entry, value: "acme").organization_id == org
-    # Again, for the same organization.
-    assert reserve(a, [entry("slug", "acme", org)]) == []
+
+    # Again, with one new name: which that is, is told, and the entry there keeps its organization.
+    again = %{
+      entries: [entry("slug", "Acme", Ecto.UUID.generate()), entry("slug", "more")],
+      ticket: 50
+    }
+
+    assert ask(a, "reserve", again) ==
+             %{"taken" => [], "new" => [%{"kind" => "slug", "value" => "more"}]}
+
+    assert %{organization_id: ^org, ticket: 101} = Repo.get_by(Entry, value: "acme")
+
+    # Only the whole list corrects it.
+    moved = Ecto.UUID.generate()
+    replace = %{entries: [entry("slug", "acme", moved)], ticket: 60, last: false}
+    assert ask(a, "replace", replace) == %{"taken" => [], "full" => false}
+    assert %{organization_id: ^moved, ticket: 101} = Repo.get_by(Entry, value: "acme")
 
     # The body's own idea of who asks counts for nothing.
     body = %{
@@ -58,16 +74,77 @@ defmodule QPBX.Directory.IndexTest do
       cell_id: Directory.lookup("slug", "acme").id
     }
 
-    assert ask(b, "reserve", body) == %{"taken" => [%{"kind" => "slug", "value" => "acme"}]}
+    assert ask(b, "reserve", body) ==
+             %{"taken" => [%{"kind" => "slug", "value" => "acme"}], "new" => []}
+
     assert cell_of("slug", "acme") == "cell-a"
     assert cell_of("slug", "other") == nil
   end
 
-  test "a kind is a namespace of its own", %{a: a, b: b} do
-    assert reserve(a, [entry("user_email", "x@example.com")]) == []
-    assert reserve(b, [entry("reseller_admin_email", "X@example.com")]) == []
-    assert [%{"value" => "x@example.com"}] = reserve(b, [entry("user_email", "X@Example.com")])
-    assert cell_of("reseller_admin_email", "x@example.com") == "cell-b"
+  test "a kind is a namespace of its own; an email is one cell's in both of its kinds",
+       %{a: a, b: b} do
+    assert reserve(a, [entry("slug", "x.example"), entry("user_email", "x@example.com")]) == []
+    assert reserve(b, [entry("domain", "x.example")]) == []
+
+    for kind <- ~w(user_email reseller_admin_email) do
+      taken = [%{"kind" => kind, "value" => "x@example.com"}]
+      assert reserve(b, [entry(kind, "X@Example.com")]) == taken
+      page = %{entries: [entry(kind, "x@example.com")], ticket: 1, last: false}
+      assert ask(b, "replace", page)["taken"] == taken
+    end
+
+    assert reserve(a, [entry("reseller_admin_email", "x@example.com")]) == []
+    assert cell_of("reseller_admin_email", "x@example.com") == "cell-a"
+  end
+
+  defp limit(attrs), do: {:ok, _} = Core.update_platform_limits(attrs, @actor)
+  defp slugs(range, name \\ "s"), do: for(n <- range, do: entry("slug", "#{name}#{n}"))
+
+  @tag :capture_log
+  test "a cell is told so often an hour that a name is taken, then nothing", %{a: a, b: b} do
+    limit(%{directory_taken_per_hour: 100})
+    assert reserve(a, slugs(1..200)) == []
+
+    # A few lasting conflicts leave a cell all it needs, reserving and comparing alike.
+    for _ <- 1..5, do: assert(length(reserve(b, slugs(1..10))) == 10)
+    page = %{entries: slugs(1..50), ticket: 1, last: false}
+    assert length(ask(b, "replace", page)["taken"]) == 50
+    assert reserve(b, slugs(1..2, "free")) == []
+
+    refused = %{"error" => "too_many_taken"}
+    ask_for = &%{entries: [entry("slug", &1)], ticket: 1, last: true}
+    assert ask(b, "reserve", ask_for.("s1"), 429) == refused
+    # Neither would tell the free ones from the others, and nothing goes with a last page.
+    assert ask(b, "reserve", ask_for.("free3"), 429) == refused
+    assert ask(b, "replace", ask_for.("s1"), 429) == refused
+    assert cell_of("slug", "free1") == "cell-b"
+    assert cell_of("slug", "free3") == nil
+    assert reserve(a, slugs(3..3, "free")) == []
+
+    entries = from l in AuditLog, where: l.action == "directory.taken_limit"
+    assert Repo.aggregate(entries, :count) == 1
+
+    Repo.update_all(Cell, set: [taken_since: DateTime.add(DateTime.utc_now(:second), -3600)])
+    assert [_] = reserve(b, slugs(1..1))
+  end
+
+  @tag :capture_log
+  test "a cell holds so many names; what it gives up makes room", %{a: a} do
+    limit(%{directory_names_per_cell: 1000})
+    assert reserve(a, slugs(1..500)) == []
+    assert reserve(a, slugs(501..999)) == []
+
+    body = %{entries: slugs(999..1001), ticket: 100}
+    assert ask(a, "reserve", body, 409) == %{"error" => "too_many_names"}
+    assert cell_of("slug", "s1000") == nil
+    # What it has already it may ask for again.
+    assert reserve(a, slugs(1..500)) == []
+
+    page = %{entries: slugs(1..1) ++ slugs(1000..1002), ticket: 200, last: true}
+    assert ask(a, "replace", page) == %{"taken" => [], "full" => true}
+    assert Repo.aggregate(Entry, :count) == 2
+    assert ask(a, "replace", page) == %{"taken" => [], "full" => false}
+    assert Repo.aggregate(Entry, :count) == 4
   end
 
   test "a cell releases its own only, and none it reserved again since", %{a: a, b: b} do
@@ -145,14 +222,41 @@ defmodule QPBX.Directory.IndexTest do
         do: ask(certificate, action, %{entries: [entry("slug", "x")], ticket: 1}, 401)
   end
 
-  test "a removed cell's names go with it, audited", %{a: a, b: b} do
+  defp audited(action),
+    do: Repo.all(from l in AuditLog, where: l.action == ^action, select: l.changes)
+
+  test "a removed cell keeps its names, for itself once it joins again", %{a: a, b: b} do
     reserve(a, [entry("slug", "one"), entry("slug", "two")])
-    reserve(b, [entry("slug", "three")])
     {:ok, _} = Directory.remove_cell("cell-a", @actor)
 
-    assert [%{value: "three"}] = Repo.all(Entry)
-    removed = Repo.one(from l in AuditLog, where: l.action == "directory.cell_removed")
-    assert removed.changes["entries"] == 2
+    assert [%{"entries" => 2}] = audited("directory.cell_removed")
+    assert cell_of("slug", "one") == nil
+    assert [_] = reserve(b, [entry("slug", "one")])
+    assert [%{entries: 2, removed_at: %DateTime{}}, %{entries: 0}] = Directory.list_cells()
+
+    # Invited is not joined yet, and the invitation can be taken back.
+    attrs = %{name: "cell-a", address: "https://new.example.test"}
+    {:ok, _, unused} = Directory.invite_cell(attrs, @actor)
+    assert cell_of("slug", "one") == nil
+    {:ok, _} = Directory.remove_cell("cell-a", @actor)
+    request = X509.request(X509.new_key())
+    assert {:error, :invalid_token} = Directory.accept_cell(unused, request)
+
+    a = cell("cell-a")
+    assert cell_of("slug", "one") == "cell-a"
+    assert [%{removed_at: nil, entries: 2}, _] = Directory.list_cells()
+    assert reserve(a, [entry("slug", "one"), entry("slug", "four")]) == []
+  end
+
+  test "a removed cell's names are freed by a command of its own, audited", %{a: a, b: b} do
+    reserve(a, [entry("slug", "one"), entry("slug", "two")])
+    assert {:error, :not_removed} = Directory.release_cell("cell-a", @actor)
+    assert {:error, :not_found} = Directory.release_cell("nobody", @actor)
+    {:ok, _} = Directory.remove_cell("cell-a", @actor)
+    assert {:ok, %{entries: 2}} = Directory.release_cell("cell-a", @actor)
+
+    assert [%{"entries" => 2}] = audited("directory.cell_released")
     assert reserve(b, [entry("slug", "one")]) == []
+    assert [%{name: "cell-b"}] = Directory.list_cells()
   end
 end

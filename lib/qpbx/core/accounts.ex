@@ -61,9 +61,14 @@ defmodule QPBX.Core.Accounts do
   def get_reseller_admin(id), do: ResellerAdmin |> Repo.get(id) |> Repo.preload(:reseller)
 
   def create_user(%Tenant{} = tenant, attrs, role, actor) do
-    Reservations.write(fn -> User.changeset(%User{tenant_id: tenant.id}, attrs) end, fn ->
-      insert_user(tenant, attrs, role, actor)
-    end)
+    checked = fn ->
+      [
+        User.changeset(%User{tenant_id: tenant.id}, attrs),
+        UserRole.changeset(%UserRole{tenant_id: tenant.id}, %{role: role})
+      ]
+    end
+
+    Reservations.write(checked, fn -> insert_user(tenant, attrs, role, actor) end)
   end
 
   @doc false

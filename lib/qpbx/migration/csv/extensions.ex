@@ -9,7 +9,7 @@ defmodule QPBX.Migration.CSV.Extensions do
   import QPBX.Migration.CSV.Rows
   alias QPBX.{Core, Telephony}
   alias QPBX.Core.Formats
-  alias QPBX.Migration.CSV
+  alias QPBX.Migration.{CSV, Stop}
 
   @columns ~w(number name caller_id sip_password mac voicemail voicemail_pin voicemail_email
               call_waiting dnd ring_seconds forward_always forward_busy forward_no_answer
@@ -196,7 +196,7 @@ defmodule QPBX.Migration.CSV.Extensions do
   defp extension(st, label, plan) do
     case Core.create_extension(st.scope, plan.attrs, st.actor) do
       {:ok, ext} ->
-        notes = phone(st, ext, plan) ++ mailbox(st, ext, plan.voicemail)
+        notes = phone(st, ext, label, plan) ++ mailbox(st, ext, plan.voicemail)
         failed = Enum.any?(notes, &String.starts_with?(&1, ["phone not added", "voicemail not"]))
         status = if failed, do: :partial, else: :new
         item(st, :extension, label, status, notes, ext.id)
@@ -219,10 +219,13 @@ defmodule QPBX.Migration.CSV.Extensions do
     pw ++ vm
   end
 
-  defp phone(st, ext, plan) do
+  defp phone(st, ext, label, plan) do
     attrs = %{label: "", kind: "desk_phone", password: plan.password, mac: blank(plan.mac)}
 
-    case Core.add_device(st.scope, ext, attrs, st.actor) do
+    st.scope
+    |> Core.add_device(ext, attrs, st.actor)
+    |> Stop.at(st, :extension, label, fn -> Core.delete_extension(st.scope, ext, st.actor) end)
+    |> case do
       {:ok, _device, password} when password == plan.password ->
         []
 

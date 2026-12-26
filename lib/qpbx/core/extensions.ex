@@ -20,6 +20,7 @@ defmodule QPBX.Core.Extensions do
     Resellers,
     Reservations,
     Scope,
+    SipCredential,
     SipCredentials,
     Tenant
   }
@@ -154,7 +155,7 @@ defmodule QPBX.Core.Extensions do
       ) do
     result =
       Reservations.write(
-        fn -> Scope.run(scope, fn -> new_device(ext, attrs) end) end,
+        fn -> Scope.run(scope, fn -> ext |> new_device(attrs) |> free_here(ext) end) end,
         fn -> Scope.run(scope, fn -> insert_device(ext, attrs, actor) end) end
       )
 
@@ -170,6 +171,35 @@ defmodule QPBX.Core.Extensions do
     %Device{tenant_id: ext.tenant_id, extension_id: ext.id}
     |> Device.changeset(attrs)
     |> Provisioned.shared_mac()
+  end
+
+  # What the database would refuse in `insert_device/3`, asked before a reservation.
+  defp free_here(%{valid?: false} = cs, _ext), do: cs
+
+  defp free_here(cs, ext) do
+    device = Ecto.Changeset.apply_changes(cs)
+    login = Device.username(ext.number, device.label)
+
+    logins =
+      from c in SipCredential, where: c.tenant_id == ^ext.tenant_id and c.username == ^login
+
+    cond do
+      Repo.exists?(logins) ->
+        label_error(cs)
+
+      device.mac && port_used?(device) ->
+        Ecto.Changeset.add_error(cs, :mac, "has already been taken")
+
+      true ->
+        cs
+    end
+  end
+
+  defp port_used?(%{mac: mac, port: port}) do
+    Repo.exists?(
+      from d in Device,
+        where: d.mac == ^mac and fragment("coalesce(?, 0)", d.port) == ^(port || 0)
+    )
   end
 
   defp insert_device(ext, attrs, actor) do
@@ -310,16 +340,16 @@ defmodule QPBX.Core.Extensions do
   end
 
   # The SIP username is derived from the label: a clash means the label is taken.
-  defp label_taken({:error, %Ecto.Changeset{}}, cs),
-    do:
-      {:error,
-       Ecto.Changeset.add_error(
-         cs,
-         :label,
-         "already used on this extension (or its login is taken)"
-       )}
-
+  defp label_taken({:error, %Ecto.Changeset{}}, cs), do: {:error, label_error(cs)}
   defp label_taken(ok, _cs), do: ok
+
+  defp label_error(cs) do
+    Ecto.Changeset.add_error(
+      cs,
+      :label,
+      "already used on this extension (or its login is taken)"
+    )
+  end
 
   defp changed(result, tid, kind), do: Changes.announce(result, tid, kind)
 end

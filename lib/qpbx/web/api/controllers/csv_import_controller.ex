@@ -21,7 +21,7 @@ defmodule QPBX.Web.Api.CSVImportController do
   @report %{
     "x-name": "CSVImport",
     type: "object",
-    properties: %{items: %{type: "array", items: @item}}
+    properties: %{items: %{type: "array", items: @item}, stopped: import_stopped()}
   }
 
   @apply query("apply", "true to import; otherwise nothing is written", %{type: "boolean"})
@@ -102,7 +102,7 @@ defmodule QPBX.Web.Api.CSVImportController do
   defp run(conn, kind, params) do
     with {:ok, text, conn} <- body(conn),
          {:ok, report} <- import(params["apply"] in ["true", true], kind, conn, text) do
-      data(conn, %{items: Enum.map(report.items, &Map.take(&1, [:kind, :name, :status, :notes]))})
+      import_report(conn, report)
     else
       {:error, :too_large, conn} -> reply(conn, {:error, :too_large})
       {:error, reason} -> reply(conn, {:error, {:bad_request, message(reason)}})

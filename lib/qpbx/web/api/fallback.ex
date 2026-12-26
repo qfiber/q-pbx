@@ -6,11 +6,17 @@ defmodule QPBX.Web.Api.Fallback do
 
   def call(conn, {:error, %Ecto.Changeset{} = cs}) do
     {status, code, message} =
-      if Reservations.refusal(cs) == :unavailable,
-        do:
+      case Reservations.refusal(cs) do
+        :unavailable ->
           {503, "directory_unavailable",
-           "The central directory does not answer; try again later."},
-        else: {422, "invalid", "The request has invalid fields."}
+           "The central directory does not answer; try again later."}
+
+        :limited ->
+          {503, "directory_limited", "A limit of the central directory is reached."}
+
+        _ ->
+          {422, "invalid", "The request has invalid fields."}
+      end
 
     Error.send(conn, status, code, message, Error.changeset_details(cs))
   end

@@ -45,7 +45,10 @@ Kamailio gets its real config.
   domains, numbers, MACs, emails and key hashes in the directory before writing them (portal, `/v1`, imports,
   SCIM, single sign-on), releases them after the commit, and compares its whole list every hour. A name another
   cell has is refused as one taken here; with the directory down nothing new is added, the rest goes on. An
-  installation in no directory does not change. Tested with one installation as directory and cell over HTTPS,
+  installation in no directory does not change. A removed cell keeps its names until `directory_release`; a cell
+  is told of 1,000 taken names an hour and holds 200,000 at most (platform limits, a directory's only); an email
+  is one cell's in both kinds of account; an import stops when the directory does not answer, and run again
+  adds the rest. Tested with one installation as directory and cell over HTTPS,
   and four cells racing for the same names. Not tried: two real cells, a long list, through nginx.
 - The directory, step G-1, its server (#9, 2026-12-26): role `directory` (PostgreSQL, the app without
   telephony, nginx checking the cells' certificates), refused beside any other role or server; the

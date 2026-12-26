@@ -102,10 +102,15 @@ defmodule QPBX.Core.Scim do
     tenant = Repo.get!(Tenant, s.tenant_id)
     profile = %{email: attrs.email, name: attrs[:name] || attrs.email, locale: tenant.locale}
 
-    Reservations.write(fn -> User.changeset(%User{tenant_id: tenant.id}, profile) end, fn ->
+    checked = fn ->
+      %User{tenant_id: tenant.id} |> User.changeset(profile) |> names(attrs) |> free_here()
+    end
+
+    Reservations.write(checked, fn ->
       Repo.transact(fn -> insert(s, tenant, profile, attrs) end)
     end)
     |> refused()
+    |> taken()
   end
 
   defp place(%{tenant_id: tid} = s, %User{tenant_id: tid, scim_username: nil} = user, attrs),
@@ -129,35 +134,42 @@ defmodule QPBX.Core.Scim do
   end
 
   defp profile(user, attrs) do
-    cs =
-      user
-      |> User.changeset(Map.take(attrs, [:email, :name]))
-      |> Ecto.Changeset.cast(
-        %{
-          scim_username: attrs[:user_name] || user.scim_username || user.email,
-          scim_external_id: Map.get(attrs, :external_id, user.scim_external_id)
-        },
-        [:scim_username, :scim_external_id]
-      )
-      |> Ecto.Changeset.validate_length(:scim_username, max: 320)
-      |> Ecto.Changeset.validate_length(:scim_external_id, max: 500)
-      |> Ecto.Changeset.unique_constraint(:scim_username,
-        name: :users_tenant_id_scim_username_index
-      )
-
-    update = fn -> Changes.update(cs, @actor, "user.update") end
+    cs = user |> User.changeset(Map.take(attrs, [:email, :name])) |> names(attrs)
+    update = fn -> Repo.transact(fn -> Changes.update(cs, @actor, "user.update") end) end
 
     if cs.changes == %{},
       do: {:ok, user},
-      else: cs |> Reservations.write(fn -> Repo.transact(update) end) |> refused() |> taken()
+      else: fn -> free_here(cs) end |> Reservations.write(update) |> refused() |> taken()
   end
+
+  defp names(%{data: user} = cs, attrs) do
+    email = user.email || Ecto.Changeset.get_field(cs, :email)
+
+    cs
+    |> Ecto.Changeset.cast(
+      %{
+        scim_username: attrs[:user_name] || user.scim_username || email,
+        scim_external_id: Map.get(attrs, :external_id, user.scim_external_id)
+      },
+      [:scim_username, :scim_external_id]
+    )
+    |> Ecto.Changeset.validate_length(:scim_username, max: 320)
+    |> Ecto.Changeset.validate_length(:scim_external_id, max: 500)
+    |> Ecto.Changeset.unique_constraint(:scim_username,
+      name: :users_tenant_id_scim_username_index
+    )
+  end
+
+  # Before a reservation, what the index would refuse.
+  defp free_here(cs),
+    do: Ecto.Changeset.unsafe_validate_unique(cs, [:tenant_id, :scim_username], Repo)
 
   # The directory's refusal of an email (`QPBX.Core.Reservations`).
   defp refused({:error, %Ecto.Changeset{} = cs} = error) do
     case Reservations.refusal(cs) do
       :taken -> {:error, :taken}
-      :unavailable -> {:error, :directory_unavailable}
       nil -> error
+      _ -> {:error, :directory_unavailable}
     end
   end
 
@@ -165,9 +177,11 @@ defmodule QPBX.Core.Scim do
 
   # A name in use is a conflict; anything else wrong stays a changeset.
   defp taken({:error, %Ecto.Changeset{errors: errors}} = error) do
-    if Enum.any?(errors, fn {_, {_, opts}} -> opts[:constraint] == :unique end),
-      do: {:error, :taken},
-      else: error
+    if Enum.any?(errors, fn {_, {_, opts}} ->
+         opts[:constraint] == :unique or opts[:validation] == :unsafe_unique
+       end),
+       do: {:error, :taken},
+       else: error
   end
 
   defp taken(ok), do: ok

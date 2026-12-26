@@ -308,6 +308,7 @@ defmodule QPBX.DirectoryTest do
         assert {:error, _} = QPBX.Release.directory_invite("cell-1", "https://a.test")
         assert {:error, _} = QPBX.Release.directory_cells()
         assert {:error, _} = QPBX.Release.directory_remove("cell-1")
+        assert {:error, _} = QPBX.Release.directory_release("cell-1")
         QPBX.Release.directory_status()
       end)
 
@@ -336,7 +337,11 @@ defmodule QPBX.DirectoryTest do
     assert :global.whereis_name(QPBX.Core.Leader) == leader
     assert capture_io(&QPBX.Release.directory_cells/0) =~ "joined 2"
     assert capture_io(&QPBX.Release.directory_status/0) =~ url
-    assert capture_io(fn -> QPBX.Release.directory_remove("cell-1") end) == "removed cell-1\n"
+    assert capture_io(fn -> QPBX.Release.directory_remove("cell-1") end) =~ "removed cell-1"
+    assert capture_io(&QPBX.Release.directory_cells/0) =~ ~r/removed 2.*\tholds 0 names/
+    release = fn -> QPBX.Release.directory_release("cell-1") end
+    assert capture_io(release) =~ "freed the 0 names of cell-1"
+    assert capture_io(release) =~ "error: no cell"
     assert capture_io(fn -> QPBX.Release.directory_remove("cell-1") end) =~ "error: no cell"
     assert capture_io(fn -> QPBX.Release.directory_invite("X Y", "a") end) =~ "error: "
   end
