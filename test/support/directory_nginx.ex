@@ -39,6 +39,7 @@ defmodule QPBX.DirectoryNginx do
     on_exit(fn ->
       Application.put_env(:qpbx, Directory, old || [])
       :persistent_term.erase({Directory.Reservations, :member})
+      :persistent_term.erase({Directory.Nginx, :left})
     end)
 
     Application.put_env(:qpbx, Directory, enabled: true)

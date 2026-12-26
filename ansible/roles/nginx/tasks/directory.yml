@@ -1,0 +1,126 @@
+# The directory of several cells (docs/DIRECTORY.md). On the directory: the authority nginx checks the
+# cells against, and the certificate it shows them. On any other server: how nginx learns the
+# authority of a directory the installation joins later, without the playbook.
+- name: The site's settings for client certificates (none in no directory)
+  ansible.builtin.file:
+    path: /etc/nginx/qpbx-directory.d
+    state: directory
+    mode: "0755"
+
+- name: The directory itself
+  when: "'directory' in qpbx_roles"
+  block:
+    - name: The directory's authority (made now if there is none; only its certificate)
+      ansible.builtin.command:
+        argv: [/usr/local/sbin/qpbx, eval, QPBX.Release.directory_authority()]
+      register: nginx_directory_authority
+      changed_when: false
+
+    - name: The authority nginx checks the cells' certificates against
+      ansible.builtin.copy:
+        dest: /etc/nginx/qpbx-directory-ca.pem
+        content: "{{ nginx_directory_authority.stdout }}\n"
+        mode: "0644"
+        validate: openssl x509 -noout -in %s
+      notify: Reload nginx
+
+    # optional_no_ca: a phone may show its factory's certificate; the maps take only SUCCESS.
+    - name: Client certificates asked for
+      ansible.builtin.copy:
+        dest: /etc/nginx/qpbx-directory.d/client-certificates.conf
+        content: |
+          # Written by qpbx-directory-authority.
+          ssl_client_certificate /etc/nginx/qpbx-directory-ca.pem;
+          ssl_verify_client optional_no_ca;
+          error_page 495 = @client_certificate;
+        mode: "0644"
+      notify: Reload nginx
+
+    - name: Is the certificate for the cells there, of this authority
+      ansible.builtin.command: openssl verify -CAfile /etc/nginx/qpbx-directory-ca.pem /etc/nginx/qpbx-directory-front.pem
+      register: nginx_directory_front
+      changed_when: false
+      failed_when: false
+
+    - name: A new certificate for the cells
+      ansible.builtin.command:
+        argv: [/usr/local/sbin/qpbx, eval, QPBX.Release.directory_front_certificate()]
+      register: nginx_directory_new_front
+      changed_when: true
+      no_log: true
+      when: nginx_directory_front.rc != 0
+
+    - name: The certificate and its key, for nginx only
+      ansible.builtin.copy:
+        dest: /etc/nginx/qpbx-directory-front.pem
+        content: "{{ nginx_directory_new_front.stdout }}\n"
+        owner: www-data
+        group: www-data
+        mode: "0400"
+      no_log: true
+      when: nginx_directory_front.rc != 0
+      notify: Reload nginx
+
+    - name: The authorities of the cells' web certificates (as the app's)
+      ansible.builtin.command:
+        cmd: cat /etc/ssl/certs/ca-certificates.crt {{ '/etc/qpbx/outbound-ca.pem' if qpbx_outbound_ca_pem else '' }}
+      register: nginx_cells_ca
+      changed_when: false
+
+    - name: The authorities nginx checks the cells against
+      ansible.builtin.copy:
+        dest: /etc/nginx/qpbx-cells-ca.pem
+        content: "{{ nginx_cells_ca.stdout }}\n"
+        mode: "0644"
+      notify: Reload nginx
+
+    - name: The server's nameservers, for nginx to find the cells
+      ansible.builtin.set_fact:
+        nginx_resolvers: "{{ ansible_facts.dns.nameservers | default([]) | reject('search', '%') | map('ansible.utils.ipwrap') | list }}"
+
+    - name: A nameserver is known
+      ansible.builtin.assert:
+        that: nginx_resolvers | length > 0
+        fail_msg: nginx needs a nameserver in /etc/resolv.conf to find the cells.
+
+- name: The job that gives nginx the authority
+  ansible.builtin.copy:
+    src: qpbx-directory-authority
+    dest: /usr/local/sbin/qpbx-directory-authority
+    mode: "0755"
+
+- name: Where the app leaves it
+  ansible.builtin.file:
+    path: "{{ qpbx_data_dir }}/directory"
+    state: directory
+    owner: qpbx
+    group: qpbx
+    mode: "0750"
+
+- name: Units
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item.name }}"
+    content: "{{ item.content }}"
+    mode: "0644"
+  loop:
+    - name: qpbx-directory-authority.path
+      content: |
+        [Unit]
+        Description=The authority of the directory this cell joined, left by the app
+        [Path]
+        PathExists={{ qpbx_data_dir }}/directory/authority.pem
+        [Install]
+        WantedBy=multi-user.target
+    - name: qpbx-directory-authority.service
+      content: |
+        [Unit]
+        Description=The directory's authority given to nginx
+        After=nginx.service
+        # Refused files in a row must not stop it for good.
+        StartLimitIntervalSec=0
+        [Service]
+        Type=oneshot
+        TimeoutStartSec=1min
+        ExecStart=/usr/local/sbin/qpbx-directory-authority {{ qpbx_data_dir }}/directory
+  loop_control:
+    label: "{{ item.name }}"

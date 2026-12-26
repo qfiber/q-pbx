@@ -357,7 +357,9 @@ to `QPBX.Edge.registration_report/1` (204, or 422 for an unknown extension).
 `/directory/index/reserve`, `release`, `replace` (`DirectoryController`,
 `QPBX.Directory`): 404 unless this installation is a directory; all but joining need
 `X-Cell-Certificate`, taken only when the connection itself comes from loopback
-(`RealIP.loopback?/1` on the peer, not on `remote_ip`).
+(`RealIP.loopback?/1` on the peer, not on `remote_ip`). `GET /internal/directory/cell` tells the directory's
+nginx which cell a request is for (`X-Original-URI` and the client's own headers; answer in `X-QPBX-Cell`):
+403 for anything nginx passed on for a client.
 
 **FreeSWITCH:** `POST /internal/freeswitch/dialplan` (`FreeswitchController`): loopback only
 (a request through nginx carries the client's address) and HTTP basic auth with FreeSWITCH's

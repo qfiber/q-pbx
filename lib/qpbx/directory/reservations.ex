@@ -6,7 +6,7 @@ defmodule QPBX.Directory.Reservations do
   @behaviour QPBX.Core.Reservations
   require Logger
   alias QPBX.Core.Reservations
-  alias QPBX.Directory.{Index, Membership, Refusals}
+  alias QPBX.Directory.{Index, Membership, Nginx, Refusals}
   alias QPBX.Repo
 
   @key {__MODULE__, :member}
@@ -24,7 +24,10 @@ defmodule QPBX.Directory.Reservations do
     end
   end
 
-  @doc "Every app server of the cell learns that it is a member: at joining, and with each heartbeat."
+  @doc """
+  Every app server of the cell learns that it is a member, and tells its nginx: at joining, and with
+  each heartbeat.
+  """
   @spec joined() :: :ok
   def joined do
     joined_here()
@@ -32,7 +35,10 @@ defmodule QPBX.Directory.Reservations do
   end
 
   @doc false
-  def joined_here, do: :persistent_term.put(@key, true)
+  def joined_here do
+    :persistent_term.put(@key, true)
+    Nginx.leave()
+  end
 
   @impl true
   def reserve(entries, ticket, organization) do

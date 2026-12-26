@@ -1,9 +1,10 @@
 # Directory (`QPBX.Directory`)
 
 **Purpose:** the small server in front of several cells that knows which they are (#9,
-`docs/DIRECTORY.md`), and a cell's membership of one. So far steps G-1 and G-2: cells are
+`docs/DIRECTORY.md`), and a cell's membership of one. So far steps G-1 to G-3: cells are
 invited, join with a certificate, and send a heartbeat; the server it runs on (role `directory`);
-and the index: a name is reserved there before a cell uses it.
+the index: a name is reserved there before a cell uses it; and the front door: its nginx passes the
+API, MCP, the event stream, SCIM and phone provisioning to the right cell.
 An installation is neither the directory nor in one unless told so: then no process, no route (404) and no page.
 
 **Setting:** `QPBX_DIRECTORY=true` in the app's environment makes this installation the directory
@@ -23,6 +24,10 @@ directory's web certificate by the system's authorities and those of `QPBX_OUTBO
   resellers), `domain` (SIP domains and own domains of both), `number`, `mac`, `user_email`,
   `reseller_admin_email`, `api_key` and `scim_token` (SHA-256 in lower-case hex, never the key itself).
   An email is one cell's in both of its kinds; within that cell both may be in use.
+- `key_cell(kind, key, organization)`: the cell of an API key or SCIM token (`api_key`, `scim_token`; the key
+  itself, never logged or kept), or nil. With an `organization` (`X-Tenant`) the one cell that holds it; the
+  key's own when none or several do, since a cell may claim any id: a key goes to another cell only when
+  nobody disputes whose the organization is.
 - `reserve_names(cell, entries, ticket)`: all or none, `{:ok, %{taken: [], new: names}}` (`new`: the ones it
   did not have) or the `taken` ones; an entry the cell has keeps its organization. `release_names/3`: only
   the cell's own. `replace_names(cell, entries, ticket, last)`: a page of its whole list, which corrects
@@ -40,6 +45,8 @@ directory's web certificate by the system's authorities and those of `QPBX_OUTBO
 - `cell_seen(escaped_pem)`: notes a sign of life from the cell with this certificate: `{:ok, cell}`, or
   `{:error, :unknown_cell}`: not signed by the directory's authority, removed, unreadable, over 8 KB.
 - `authority_certificate/0`: the authority's certificate (PEM), made when there is none; for nginx.
+- `front_certificate/0`: a new certificate and key (PEM) under the name `Q-PBX directory front`, by which the
+  cells' nginx knows the directory's. No cell can have that name; it is kept nowhere else.
 
 **Public API, on a cell:**
 - `join(address, token, actor)` (`directory.joined`): in the running app; starts the heartbeat. Joining
@@ -61,7 +68,7 @@ directory's web certificate by the system's authorities and those of `QPBX_OUTBO
 
 **Commands** (`bin/qpbx rpc`): `QPBX.Release.directory_invite/2` (a removed cell's name: `:same_cell` third), `directory_cells/0`,
 `directory_remove/1`, `directory_release/1` on the directory, `directory_authority/0` there too (`bin/qpbx eval`; what Ansible
-gives nginx); `directory_join/1` (asks for the token, or reads it from standard input: arguments show in
+gives nginx) and `directory_front_certificate/0` (its key too: Ansible runs it when nginx has none of the present authority); `directory_join/1` (asks for the token, or reads it from standard input: arguments show in
 the process list and in sudo's log), `directory_status/0` on a cell.
 
 **HTTP** (`QPBX.Web.DirectoryController`): `POST /directory/join` (`token`, `request`: base64 DER; answers
@@ -70,6 +77,26 @@ the process list and in sudo's log), `directory_status/0` on a cell.
 `ticket`; `last` with replace; the first answers `taken` and `new`, the last `taken` and
 `full`; 401 `unknown_cell`, 409 `too_many_names`, 422 `invalid_request`, 429 `too_many_taken`, 429 `busy`: another request of this cell is
 at the index, ask again).
+`GET /internal/directory/cell` (nginx's `auth_request` only): always 200, the cell's host and port in `X-QPBX-Cell`,
+or no such header.
+
+**The front door** (role `nginx`):
+- **Which cell:** `/v1` and `/mcp` by the API key (and `X-Tenant`), `/v1/socket` by the key in
+  `Sec-WebSocket-Protocol`, `/scim/v2` by its token, `/prov` by the MAC in the file's name or the phonebook's path. nginx
+  asks for each request. No cell known: the directory's own app answers, as to any unknown key or phone.
+- **To the cell:** TLS 1.2 or newer, its web certificate checked by name against the system's authorities and
+  `qpbx_outbound_ca_pem`, the name found through the server's own nameservers as they were when the playbook
+  ran (never `/etc/hosts`). A request that came from a directory's nginx is never passed on again. A cell's answer
+  sets no cookie, and runs as no page of the directory's portal (`Content-Security-Policy: sandbox`).
+- **The client's address on a cell:** its nginx takes `X-Real-IP` for the app, its limits and its log only with a
+  certificate that its directory's authority signed under the front's exact name, and only a real address that is
+  not this server's own. For everyone else the connection's.
+- **The authority reaches a cell's nginx without the playbook:** after a join and once per start each app server of the
+  cell (told by the heartbeat, within a minute) leaves it in `QPBX_DIRECTORY_AUTHORITY_DIR`; root's
+  `qpbx-directory-authority` checks it, tests nginx's configuration and reloads it, or takes it back
+  (`journalctl -u qpbx-directory-authority`). Until then the cell sees the directory's address for every client.
+- **Not through the directory:** Unify phones (`/DeploymentService` names the MAC only in the body): give them the
+  cell's own address. The portal, single sign-on and links come with G-4.
 
 **Tables:** `directory_refusals` (on a cell, below), `directory_entries` (the index: a kind and value once, its cell, the organization's id there),
 `directory_cells`, `directory_authority` (one row: the directory's own certificate authority,
@@ -82,11 +109,15 @@ vault; they stay in the database of the installation that made them.
 - Upgrade the directory before its cells: a cell asks for what its own release knows, and an older directory
   may not answer it; until then the cell adds no names.
 - nginx in front of the directory (role `nginx`) checks client certificates against the directory's
-  authority (`ssl_verify_client optional`, never `optional_no_ca`; one it did not sign gets 400) and always
-  overwrites `X-Cell-Certificate` with `$ssl_client_escaped_cert`, empty without one. A location that sets a
+  authority (`ssl_verify_client optional_no_ca`: a phone may show its factory's certificate and still get its settings) and always
+  overwrites `X-Cell-Certificate` with `$ssl_client_escaped_cert`, empty unless `$ssl_client_verify` is `SUCCESS`:
+  never set it, or trust a subject, without that. An expired or too weak certificate gets 400, but on `GET /prov/`. A location that sets a
   `proxy_set_header` of its own loses all of the site's: repeat this one there. A certificate is public:
   only nginx saw that the client holds its key. The app takes the header from loopback only, but cannot tell nginx's from one nginx
   passed on. A CDN in front would end TLS and lose the certificates.
+- The front's key cannot be revoked at the cells: whoever has it can name any client address there (not sign in).
+  Taken from the server, it is worthless only once the directory has a new authority and every cell joined again.
+- A CDN in front of a cell loses the front's certificate too: the directory must reach the cell itself.
 - Joining shares the sign-in forms' limit in nginx: 10 a minute from one address after a burst of 10.
 - The app checks again that its own authority signed the certificate, and knows a cell by the SHA-256 of
   the whole certificate.

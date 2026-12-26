@@ -16,6 +16,26 @@ map $ssl_client_verify $qpbx_cell_certificate {
   default "";
 }
 
+# Where a request goes: the cell the app named (qpbx-site.inc), else the app here. One that comes
+# from a directory's nginx stays here, whatever the cell: a cell's address may lead back to us.
+map "$qpbx_front:$qpbx_cell" $qpbx_to_cell {
+  "~^0:(?<qpbx_found>.+)$" $qpbx_found;
+  default "";
+}
+map $qpbx_to_cell $qpbx_upstream {
+  "" http://127.0.0.1:4000;
+  default https://$qpbx_to_cell;
+}
+map $qpbx_to_cell $qpbx_host {
+  "" $host;
+  default $qpbx_to_cell;
+}
+# What a cell answers must not run as a page of the directory's own portal.
+map $qpbx_to_cell $qpbx_cell_policy {
+  "" "";
+  default sandbox;
+}
+
 {% endif %}
 map $http_upgrade $connection_upgrade {
   default upgrade;

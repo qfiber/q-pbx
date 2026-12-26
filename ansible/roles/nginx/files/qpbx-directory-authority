@@ -1,0 +1,94 @@
+#!/usr/bin/python3
+"""A cell's nginx learns the authority of the directory it joined: qpbx-directory-authority DIR.
+
+Run as root by qpbx-directory-authority.path when the app leaves DIR/authority.pem. The folder is
+the app's: its user could leave a link or anything else there, so nothing here follows a link, and
+only what openssl reads as one valid certificate signed by itself reaches nginx, as openssl writes
+it. A configuration nginx refuses is taken back.
+"""
+import os
+import re
+import stat
+import subprocess
+import sys
+import tempfile
+
+CA = "/etc/nginx/qpbx-directory-ca.pem"
+SITE = "/etc/nginx/qpbx-directory.d/client-certificates.conf"
+PID = "/run/nginx/nginx.pid"
+SITE_TEXT = f"""# Written by qpbx-directory-authority.
+ssl_client_certificate {CA};
+ssl_verify_client optional_no_ca;
+error_page 495 = @client_certificate;
+"""
+PEM = rb"\s*-----BEGIN CERTIFICATE-----[A-Za-z0-9+/=\s]+-----END CERTIFICATE-----\s*"
+MAX = 8192
+
+
+def take(folder):
+    """The file's content; it is gone first, so that one left meanwhile starts another run."""
+    d = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        os.rename("authority.pem", ".taken", src_dir_fd=d, dst_dir_fd=d)
+        f = os.open(".taken", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=d)
+        try:
+            os.unlink(".taken", dir_fd=d)
+            if not stat.S_ISREG(os.fstat(f).st_mode):
+                sys.exit("not a file")
+            return os.read(f, MAX + 1)
+        finally:
+            os.close(f)
+    finally:
+        os.close(d)
+
+
+def certificate(data):
+    if len(data) > MAX or not re.fullmatch(PEM, data):
+        sys.exit("not one certificate")
+    pem = subprocess.run(["openssl", "x509"], input=data, stdout=subprocess.PIPE, check=True).stdout
+    with tempfile.NamedTemporaryFile() as f:
+        f.write(pem)
+        f.flush()
+        subprocess.run(["openssl", "verify", "-CAfile", f.name, f.name], check=True)
+    return pem
+
+
+def read(path):
+    try:
+        with open(path, "rb") as f:
+            return f.read()
+    except FileNotFoundError:
+        return None
+
+
+def put(path, data):
+    if data is None:
+        os.unlink(path)
+        return
+    with open(path + ".tmp", "wb") as f:
+        f.write(data)
+    os.chmod(path + ".tmp", 0o644)
+    os.replace(path + ".tmp", path)
+
+
+def main(folder):
+    new = {CA: certificate(take(folder)), SITE: SITE_TEXT.encode()}
+    old = {path: read(path) for path in new}
+    if new == old:
+        return
+    for path, data in new.items():
+        put(path, data)
+    test = subprocess.run(["nginx", "-t", "-q"], capture_output=True, text=True)
+    # The test makes one as root when nginx is not running, which then cannot start.
+    if os.path.exists(PID) and os.stat(PID).st_uid == 0:
+        os.unlink(PID)
+    if test.returncode != 0:
+        for path, data in old.items():
+            put(path, data)
+        sys.exit("nginx refuses it: " + test.stderr.strip())
+    subprocess.run(["systemctl", "try-reload-or-restart", "nginx"], check=True)
+    print("nginx has the directory's authority")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

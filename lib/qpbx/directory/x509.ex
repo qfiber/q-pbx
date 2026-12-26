@@ -20,6 +20,10 @@ defmodule QPBX.Directory.X509 do
   def new_key,
     do: :public_key.der_encode(:ECPrivateKey, :public_key.generate_key({:namedCurve, @p256}))
 
+  @doc "The public key (its point) of a private one."
+  @spec public(der()) :: binary()
+  def public(key), do: key |> decode_key() |> elem(4)
+
   @doc "A certificate request for a key. The directory names the certificate, not the request."
   @spec request(der()) :: der()
   def request(key) do
@@ -68,7 +72,7 @@ defmodule QPBX.Directory.X509 do
     ])
   end
 
-  @doc "A cell's client certificate, signed with the authority's key."
+  @doc "A client certificate (a cell's, or the directory front's), signed with the authority's key."
   @spec issue(String.t(), binary(), der()) :: der()
   def issue(name, public, authority_key) do
     sign(name, public, authority_key, [
@@ -159,6 +163,5 @@ defmodule QPBX.Directory.X509 do
   end
 
   defp decode_key(key), do: :public_key.der_decode(:ECPrivateKey, key)
-  defp public(key), do: key |> decode_key() |> elem(4)
   defp encode_info(info), do: :public_key.der_encode(:CertificationRequestInfo, info)
 end

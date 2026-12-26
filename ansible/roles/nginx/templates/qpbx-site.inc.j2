@@ -1,4 +1,14 @@
 # {{ ansible_managed }}
+{% macro api_backend() %}
+{% if 'directory' in qpbx_roles %}
+    auth_request /internal/directory/cell;
+    auth_request_set $qpbx_cell $upstream_http_x_qpbx_cell;
+    proxy_hide_header Set-Cookie;
+    proxy_pass $qpbx_upstream;
+{% else %}
+    proxy_pass http://127.0.0.1:4000;
+{% endif %}
+{% endmacro %}
 # The portal and API behind every HTTPS name: the main server and each tenant domain with its
 # own certificate (/etc/nginx/qpbx-tenants.d/, written by qpbx-tls-reload).
   ssl_protocols TLSv1.2 TLSv1.3;
@@ -9,11 +19,8 @@
   ssl_ecdh_curve {{ qpbx_tls_groups }};
   ssl_session_cache shared:SSL:10m;
   ssl_session_tickets off;
-{% if 'directory' in qpbx_roles %}
-  # The cells' certificates (QPBX.Directory); anyone else comes without one.
-  ssl_client_certificate /etc/nginx/qpbx-directory-ca.pem;
-  ssl_verify_client optional;
-{% endif %}
+  # Client certificates, in a directory only: its own server's, or a cell's (tasks/directory.yml).
+  include /etc/nginx/qpbx-directory.d/*.conf;
 
   # HSTS comes from the app (force_ssl), on every response it sends; one header, not two.
   # Small bodies everywhere; the uploads below get what the app accepts, plus a little.
@@ -34,10 +41,10 @@
   }
 
   proxy_http_version 1.1;
-  proxy_set_header Host $host;
+  proxy_set_header Host {{ '$qpbx_host' if 'directory' in qpbx_roles else '$host' }};
   # Overwrite, never append: the app trusts X-Real-IP from localhost only.
-  proxy_set_header X-Real-IP $remote_addr;
-  proxy_set_header X-Forwarded-For $remote_addr;
+  proxy_set_header X-Real-IP $qpbx_client;
+  proxy_set_header X-Forwarded-For $qpbx_client;
   proxy_set_header X-Forwarded-Proto https;
   # Only a directory's own nginx names a cell's certificate (QPBX.Directory).
   proxy_set_header X-Cell-Certificate {{ '$qpbx_cell_certificate' if 'directory' in qpbx_roles else '""' }};
@@ -57,6 +64,34 @@
   }
 
 {% if 'directory' in qpbx_roles %}
+  # Which cell: the app beside answers with X-QPBX-Cell, or without it when it knows none. No
+  # X-Real-IP, as from no client.
+  location = /internal/directory/cell {
+    internal;
+    proxy_pass http://127.0.0.1:4000;
+    # The request's own location has its limit; here only its length arrives, not its body.
+    client_max_body_size 0;
+    proxy_pass_request_body off;
+    proxy_set_header Host $host;
+    proxy_set_header Content-Length "";
+    proxy_set_header X-Real-IP "";
+    proxy_set_header X-Forwarded-For "";
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Cell-Certificate "";
+    proxy_set_header X-Original-URI $request_uri;
+  }
+  # The cells: their web certificates checked, this server's own shown.
+  resolver {{ nginx_resolvers | join(' ') }};
+  proxy_ssl_server_name on;
+  proxy_ssl_verify on;
+  proxy_ssl_verify_depth 5;
+  proxy_ssl_trusted_certificate /etc/nginx/qpbx-cells-ca.pem;
+  proxy_ssl_certificate /etc/nginx/qpbx-directory-front.pem;
+  proxy_ssl_certificate_key /etc/nginx/qpbx-directory-front.pem;
+  # A cell chooses no location of this server.
+  proxy_ignore_headers X-Accel-Redirect;
+  add_header Content-Security-Policy $qpbx_cell_policy always;
+
   # Cells joining with a token. A prefix: the app takes a slash at the end too.
   location /directory/join {
     limit_req zone=qpbx_signin burst=10 nodelay;
@@ -69,18 +104,27 @@
   # passed on as it arrives).
   location = /v1/faxes {
     client_max_body_size 51m;
-    proxy_pass http://127.0.0.1:4000;
-  }
+{{ api_backend() }}  }
   location ~ ^/v1/(prompts$|extensions/[^/]+/greetings/) {
     client_max_body_size 21m;
-    proxy_pass http://127.0.0.1:4000;
-  }
+{{ api_backend() }}  }
   location ~ ^/v1/(numbers|extensions|contacts)/import$ {
     client_max_body_size 11m;
-    proxy_pass http://127.0.0.1:4000;
-  }
+{{ api_backend() }}  }
   location ~ ^/v1/tenants/[^/]+/(freepbx|fusionpbx|threecx)-import$ {
     client_max_body_size 1001m;
     proxy_request_buffering off;
-    proxy_pass http://127.0.0.1:4000;
-  }
+{{ api_backend() }}  }
+{% if 'directory' in qpbx_roles %}
+  # The other requests a key or a phone's address leads to its cell.
+  location ~ ^/(v1|mcp|scim/v2|prov)(/|$) {
+{{ api_backend() }}  }
+{% endif %}
+  # A phone's factory certificate that is expired or too weak even to be ignored (nginx: 495): it
+  # still gets its settings, as without one; nothing else does.
+  location @client_certificate {
+    set $qpbx_asked "$request_method $http_content_length $uri";
+    if ($qpbx_asked !~ "^(GET|HEAD)  /prov/") {
+      return 400;
+    }
+{{ api_backend() }}  }

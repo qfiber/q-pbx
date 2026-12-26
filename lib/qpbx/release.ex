@@ -447,10 +447,18 @@ defmodule QPBX.Release do
   On the directory: prints its authority's certificate (PEM), made if there is none yet, never its
   key; Ansible gives it to nginx: `bin/qpbx eval 'QPBX.Release.directory_authority()'`.
   """
-  def directory_authority do
+  def directory_authority, do: print_on_directory(&QPBX.Directory.authority_certificate/0)
+
+  @doc """
+  On the directory: prints a new certificate and its key for its nginx, by which the cells know it;
+  Ansible runs it when there is none: `bin/qpbx eval 'QPBX.Release.directory_front_certificate()'`.
+  """
+  def directory_front_certificate, do: print_on_directory(&QPBX.Directory.front_certificate/0)
+
+  defp print_on_directory(pem) do
     with_db(fn ->
       if QPBX.Directory.enabled?(),
-        do: IO.write(QPBX.Directory.authority_certificate()),
+        do: IO.write(pem.()),
         else: fail("this installation is not the directory")
     end)
   end

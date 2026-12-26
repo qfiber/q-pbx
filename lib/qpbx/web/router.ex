@@ -57,6 +57,11 @@ defmodule QPBX.Web.Router do
     post "/registration", KamailioController, :registration
   end
 
+  # A directory's own nginx, for every request it may pass to a cell; the controller checks the source.
+  scope "/internal/directory", QPBX.Web do
+    get "/cell", DirectoryController, :locate
+  end
+
   # A directory's cells (QPBX.Directory): the controller checks their certificate, and that this
   # installation is a directory (404 otherwise).
   scope "/directory", QPBX.Web do

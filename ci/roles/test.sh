@@ -9,8 +9,9 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 name=qpbx-ci
+net=$name-roles
 work=$(mktemp -d)
-trap 'rm -rf "$work"; [[ ${KEEP:-0} == 1 ]] || podman rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'rm -rf "$work"; [[ ${KEEP:-0} == 1 ]] || { podman rm -f "$name"; podman network rm "$net"; } >/dev/null 2>&1 || true' EXIT
 ssh-keygen -q -t ed25519 -N "" -f "$work/key"
 podman build -q -t qpbx-ci-server "$root/ci/calls" >/dev/null
 
@@ -55,10 +56,12 @@ EOF
     refused -i "$work/beside.yml" -l qpbx-ci -e '{"qpbx_roles": ["directory"]}'
 }
 
+# A network of its own has a DNS server: the directory's nginx finds the cell, itself, by name there.
+podman network exists "$net" || podman network create "$net" >/dev/null
 [[ $# -gt 0 ]] || set -- media data witness directory
 for role in "$@"; do
   podman rm -f "$name" >/dev/null 2>&1 || true
-  podman run -d --name "$name" --privileged --systemd=always -p 127.0.0.1:2222:22 qpbx-ci-server >/dev/null
+  podman run -d --name "$name" --network "$net" --network-alias portal.pbx.ci.test --privileged --systemd=always -p 127.0.0.1:2222:22 qpbx-ci-server >/dev/null
   for _ in $(seq 30); do podman exec "$name" systemctl is-system-running 2>/dev/null | grep -qE "running|degraded" && break; sleep 1; done
   podman cp "$work/key.pub" "$name:/home/debian/.ssh/authorized_keys"
   podman exec "$name" bash -c "chown debian: /home/debian/.ssh/authorized_keys && chmod 600 /home/debian/.ssh/authorized_keys"

@@ -68,8 +68,8 @@ check "heartbeat with the certificate" "$(beat "${cell[@]}")" 200
 check "with it and a header of the caller's" "$(beat "${cell[@]}" -H 'X-Cell-Certificate: x')" 200
 check "without a certificate" "$(beat)" 401
 check "the certificate in a header only" "$(beat -H "$forged")" 401
-check "with a self-made certificate" "$(beat "${own[@]}")" 400
-check "self-made, the real one in a header" "$(beat "${own[@]}" -H "$forged")" 400
+check "with a self-made certificate" "$(beat "${own[@]}")" 401
+check "self-made, the real one in a header" "$(beat "${own[@]}" -H "$forged")" 401
 check "a header only, by another path" "$(post //directory/heartbeat/ -H "$forged")" 401
 # The index: a third cell wants the second one's number.
 token=$(rpc 'QPBX.Release.directory_invite("cell-3", "https://cell-3.example.com")')
@@ -96,6 +96,113 @@ check "after the cell's removal" "$(beat "${cell[@]}")" 401
 check "its number stays taken" "$(names reserve 4 "${third[@]}")" "200 1"
 rpc 'QPBX.Release.directory_release("cell-2")' > /dev/null
 check "until it is freed" "$(names reserve 5 "${third[@]}")" "200 0"
+
+# The front door: this server is also a cell again, at its own address, with a company of its own. The
+# client has an address of its own; the access log has a line for each time nginx got the request.
+ip addr add 198.51.100.7/32 dev lo
+rpc "QPBX.Release.directory_invite(\"home\", \"$url\")" > token
+rpc "QPBX.Release.directory_join(\"$url\")" < token > /dev/null
+mac=000b82aabbcc
+rpc "a = {:system, \"ci\"}
+{:ok, plan} = QPBX.Core.create_plan(%{name: \"ci\", max_extensions: 10}, a)
+{:ok, t} = QPBX.Core.create_tenant(%{name: \"CI\", slug: \"ci\", timezone: \"UTC\", locale: \"en\", plan_id: plan.id}, a)
+scope = %QPBX.Core.Scope{kind: :tenant, tenant_id: t.id}
+{:ok, ext} = QPBX.Core.create_extension(scope, %{number: \"101\", name: \"Desk\"}, a)
+{:ok, _, _} = QPBX.Core.add_device(scope, ext, %{label: \"\", kind: \"desk_phone\", mac: \"$mac\"}, a)
+{:ok, _, token} = QPBX.Core.create_api_key(scope, %{name: \"ci\", scopes: [\"read\", \"write\"]}, a)
+IO.puts(token)" | grep -o 'qpbx_.*' > api-key
+key="Authorization: Bearer $(cat api-key)"
+ask() { # path, curl's arguments: the status
+  curl -s --path-as-is -D headers -o answer -w '%{http_code}' --interface 198.51.100.7 --cacert /etc/qpbx/outbound-ca.pem "$url$1" "${@:2}"
+}
+seen() { grep -F "$1" /var/log/nginx/access.log | cut -d' ' -f1 | uniq -c | xargs; } # times and address, of the log's lines
+through="2 198.51.100.7"
+here="1 198.51.100.7"
+
+check "a key's request is answered" "$(ask '/v1/me?n=key' -H "$key")" 200
+check "by its cell, which has the client's address" "$(seen n=key)" "$through"
+check "in no page of the directory's" "$(grep -ci '^content-security-policy: sandbox' headers)" 1
+check "an unknown key's" "$(ask '/v1/me?n=unknown' -H 'Authorization: Bearer qpbx_x')" 401
+check "stays here" "$(seen n=unknown)" "$here"
+check "as one without a key" "$(ask '/v1/openapi.json?n=none') $(seen n=none)" "200 $here"
+ask '/v1/me?n=forged' -H "$key" -H 'X-Real-IP: 203.0.113.9' > /dev/null
+check "a client cannot name its address" "$(seen n=forged)" "$through"
+ask '/v1/me?n=cell' "${third[@]}" -H "$key" -H 'X-Real-IP: 203.0.113.9' > /dev/null
+check "nor a cell the client's" "$(seen n=cell)" "$through"
+front=(--cert /etc/nginx/qpbx-directory-front.pem -H "$key")
+check "the directory's nginx can, and is not sent on again" \
+  "$(ask '/v1/me?n=front' "${front[@]}" -H 'X-Real-IP: 203.0.113.9') $(seen n=front)" "200 1 203.0.113.9"
+check "an IPv6 one too" "$(ask '/v1/me?n=v6' "${front[@]}" -H 'X-Real-IP: 2001:db8::7') $(seen n=v6)" "200 1 2001:db8::7"
+n=0
+for bad in 'X-Real-IP;' 'X-Real-IP: x' 'X-Real-IP: 127.0.0.1' 'X-Real-IP: ::1' 'X-Real-IP: ::ffff:127.0.0.1' 'X-Real-IP: 1.2.3.4, 5.6.7.8' 'X-Real-IP: 1.2.3.4:5' 'X-Other: x'; do
+  n=$((n + 1))
+  ask "/v1/me?n=bad$n" "${front[@]}" -H "$bad" > /dev/null
+  check "but no such address ($bad)" "$(seen "n=bad$n")" "$here"
+done
+check "its key is nginx's only" "$(stat -c '%U %a' /etc/nginx/qpbx-directory-front.pem)" "www-data 400"
+
+initialize='{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}'
+check "MCP through the directory" \
+  "$(ask '/mcp?n=mcp' -H "$key" -H 'Content-Type: application/json' -d "$initialize") $(seen n=mcp)" "200 $through"
+check "SCIM with an unknown token" "$(ask '/scim/v2/Users?n=scim' -H 'Authorization: Bearer x') $(seen n=scim)" "401 $here"
+encoded=$(tr -d '\n' < api-key | base64 -w0 | tr -d =)
+upgrade=(--http1.1 -m 3 -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==')
+ask '/v1/socket/websocket?vsn=2.0.0&n=ws' "${upgrade[@]}" -H "Sec-WebSocket-Protocol: phoenix, base64url.bearer.phx.$encoded" > /dev/null
+check "the event stream's WebSocket" "$(head -1 headers | tr -d '\r') $(seen n=ws)" "HTTP/1.1 101 Switching Protocols $through"
+ask '/v1/socket/websocket?vsn=2.0.0&n=wx' "${upgrade[@]}" -H 'Sec-WebSocket-Protocol: phoenix, base64url.bearer.phx.eA' > /dev/null
+check "and an unknown key's" "$(head -1 headers | cut -d' ' -f2) $(seen n=wx)" "403 $here"
+head -c 2000000 /dev/zero > big
+upload=(-H "$key" -H 'Content-Type: application/octet-stream' --data-binary @big)
+check "2 MB to an upload path reach the cell" "$(ask '/v1/prompts?name=x&n=up' "${upload[@]}" | grep -c 413) $(seen n=up)" "0 $through"
+check "and to an import" \
+  "$(ask '/v1/tenants/x/freepbx-import?n=import' "${upload[@]}" | grep -c 413) $(seen n=import)" "0 $through"
+check "not to another" "$(ask '/v1/me' "${upload[@]}")" 413
+
+check "a phone gets its settings" "$(ask "/prov/cfg$mac.xml?n=prov") $(seen n=prov)" "200 $through"
+check "with its address in the app" "$(runuser -u postgres -- psql -tA qpbx -c "select ip from provisioning_logs where mac = '$mac'")" 198.51.100.7
+check "an unknown phone" "$(ask '/prov/cfg000b82000000.xml?n=nophone') $(seen n=nophone)" "401 $here"
+check "with a self-made certificate too" "$(ask "/prov/cfg$mac.xml" "${own[@]}")" 200
+openssl req -x509 -newkey rsa:1024 -sha1 -nodes -keyout old.key -subj /CN=phone -not_before 20200101000000Z -not_after 20210101000000Z -out old.pem 2>/dev/null
+old=(--ciphers DEFAULT@SECLEVEL=0 --cert old.pem --key old.key)
+check "or an expired weak one" "$(ask "/prov/cfg$mac.xml?n=old" "${old[@]}") $(seen n=old)" "200 $through"
+check "which gets nothing else" "$(ask '/v1/me' "${old[@]}" -H "$key") $(ask "/prov/cfg$mac.xml" "${old[@]}" -d x) $(beat "${old[@]}")" "400 400 400"
+for path in /internal/directory/cell //internal/directory/cell /v1/../internal/directory/cell /%69nternal/directory/cell; do
+  check "nobody else asks which cell ($path)" "$(ask "$path" -H "$key" -H 'X-Original-URI: /v1/me') $(grep -ci '^x-qpbx-cell' headers)" "404 0"
+done
+
+# As on a cell, whose nginx learns the authority from the app after the join; root checks what it is given.
+given=/var/lib/qpbx/directory/authority.pem
+site=/etc/nginx/qpbx-directory.d/client-certificates.conf
+sum=$(sha256sum "$ca" "$site")
+leave() { # a file, as the app's user would leave it; until root's job has ended
+  runuser -u qpbx -- cp -P "$1" "$given"
+  for _ in $(seq 50); do
+    [[ -e $given || -L $given || $(systemctl is-active qpbx-directory-authority.service) == activating ]] || break
+    sleep 0.2
+  done
+}
+openssl req -x509 -new -key own.key -subj '/CN=Another directory' -days 9 -out another.pem
+cat "$ca" another.pem > two.pem
+{ cat "$ca"; echo 'load_module x;'; } > more.pem
+ln -s /etc/nginx/qpbx-directory-front.pem link.pem
+chmod -R a+rX .
+for bad in big two.pem more.pem link.pem third.pem old.pem; do
+  leave "$bad"
+  check "nginx keeps its authority ($bad)" "$(sha256sum "$ca" "$site")" "$sum"
+done
+echo 'no_such_directive;' > /etc/nginx/qpbx.d/broken.conf
+leave another.pem
+check "also when nginx refuses the new one" "$(sha256sum "$ca" "$site")" "$sum"
+rm /etc/nginx/qpbx.d/broken.conf
+leave another.pem
+check "another directory's replaces it" "$(openssl x509 -noout -subject -in "$ca")" "subject=CN=Another directory"
+rm "$ca" "$site"
+systemctl reload nginx
+rpc ':persistent_term.erase({QPBX.Directory.Nginx, :left}); QPBX.Directory.Reservations.joined_here()' > /dev/null
+for _ in $(seq 50); do [[ -e $site ]] && break; sleep 0.2; done
+sleep 2
+check "the app gives nginx the directory's" "$(sha256sum "$ca" "$site")" "$sum"
+check "which is used at once" "$(beat "${third[@]}")" 200
 
 for path in /directory/join /directory/join/; do
   codes=$(for _ in $(seq 25); do post "$path"; echo; done | sort | uniq -c | tr -s ' \n' ' ')

@@ -39,6 +39,36 @@ defmodule QPBX.Directory.Index do
   end
 
   @doc """
+  The cell an API key or SCIM token (`kind`; the key itself) belongs to; with an `organization` the
+  one that holds it. Any cell can claim an organization, so one that several have changes nothing: the
+  key would go to a cell that is not its own.
+  """
+  @spec key_cell(String.t(), String.t(), String.t() | nil) :: Cell.t() | nil
+  def key_cell(kind, key, organization) when kind in @hashes do
+    with %Cell{} = own <- lookup(kind, :sha256 |> :crypto.hash(key) |> Base.encode16()),
+         do: holder(organization, own)
+  end
+
+  # Every organization has a slug, and the primary key starts with the kind.
+  defp holder(organization, own) do
+    with {:ok, id} <- Ecto.UUID.cast(organization),
+         [%{removed_at: nil} = cell] <-
+           Repo.all(
+             from c in Cell,
+               where:
+                 c.id in subquery(
+                   from e in Entry,
+                     where: e.kind == "slug" and e.organization_id == ^id,
+                     select: e.cell_id
+                 )
+           ) do
+      cell
+    else
+      _ -> own
+    end
+  end
+
+  @doc """
   All of them or none: `taken` are the names another cell has (none: reserved), `new` the ones the
   cell did not have before. An entry the cell has keeps its organization.
   """

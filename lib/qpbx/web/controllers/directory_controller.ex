@@ -4,14 +4,16 @@ defmodule QPBX.Web.DirectoryController do
   certificate a heartbeat and the changes of their names (`QPBX.Directory.Index`). nginx ends
   TLS, so the client has shown it holds the certificate's key, and gives the certificate in
   `X-Cell-Certificate`, always overwriting the client's.
-  On an installation that is no directory these routes do not exist.
+  `locate/2` is nginx's own question, which cell a client's request is for (`auth_request`, role
+  `nginx`). On an installation that is no directory these routes do not exist.
   """
   use QPBX.Web, :controller
   alias QPBX.Directory
+  alias QPBX.Provisioning
   alias QPBX.Web.RealIP
 
   plug :directory_only
-  plug :authenticate_cell when action != :join
+  plug :authenticate_cell when action not in [:join, :locate]
 
   def join(conn, params) do
     with {:ok, request} <- Base.decode64(to_string_or_empty(params["request"])),
@@ -41,6 +43,74 @@ defmodule QPBX.Web.DirectoryController do
   def release(conn, params) do
     answer(conn, Directory.release_names(cell(conn), params["entries"], params["ticket"]))
   end
+
+  @doc """
+  `GET /internal/directory/cell`: 200, with the cell's host (and port) in `X-QPBX-Cell`; without it the
+  directory itself answers the request, as any with an unknown key or phone. The path comes as the
+  client sent it (`X-Original-URI`) and is read as the router of a cell will read it.
+  """
+  def locate(conn, _params) do
+    # Not the peer: a request nginx passed on for someone else carries that client's address.
+    if RealIP.loopback?(conn.remote_ip) do
+      case conn |> header("x-original-uri") |> segments() |> located(conn) do
+        %{address: "https://" <> host} -> put_resp_header(conn, "x-qpbx-cell", host)
+        nil -> conn
+      end
+      |> send_resp(200, "")
+    else
+      send_resp(conn, 403, "")
+    end
+  end
+
+  defp segments(uri) do
+    [path | _] = String.split(uri, "?", parts: 2)
+    path |> String.split("/", trim: true) |> Enum.map(&URI.decode/1)
+  rescue
+    # Not percent-encoding: a cell answers 400.
+    ArgumentError -> []
+  end
+
+  defp located(["v1", "socket" | _], conn), do: key_cell("api_key", socket_key(conn))
+
+  defp located([top | _], conn) when top in ["v1", "mcp"],
+    do: key_cell("api_key", bearer(conn), header(conn, "x-tenant"))
+
+  defp located(["scim", "v2" | _], conn), do: key_cell("scim_token", bearer(conn))
+
+  defp located(["prov", "pb", mac, _file], _conn),
+    do: if(mac =~ ~r/\A[0-9a-fA-F]{12}\z/, do: Directory.lookup("mac", mac))
+
+  defp located(["prov", file], conn) do
+    case Provisioning.file(file, header(conn, "user-agent")) do
+      {:ok, _brand, mac} -> Directory.lookup("mac", mac)
+      :error -> nil
+    end
+  end
+
+  defp located(_, _conn), do: nil
+
+  defp key_cell(kind, key, organization \\ nil),
+    do: if(key, do: Directory.key_cell(kind, key, organization))
+
+  # As `QPBX.Web.Api.Auth` and `ScimController` read it.
+  defp bearer(conn) do
+    case header(conn, "authorization") do
+      "Bearer " <> token -> String.trim(token)
+      _ -> nil
+    end
+  end
+
+  # As Phoenix reads it for `QPBX.Web.Api.EventSocket`.
+  defp socket_key(conn) do
+    listed = conn |> header("sec-websocket-protocol") |> Plug.Conn.Utils.list()
+
+    with [encoded] <- for("base64url.bearer.phx." <> key <- listed, do: key),
+         {:ok, key} <- Base.decode64(encoded, padding: false),
+         do: key,
+         else: (_ -> nil)
+  end
+
+  defp header(conn, name), do: conn |> get_req_header(name) |> List.first("")
 
   defp answer(conn, :ok), do: json(conn, %{})
   defp answer(conn, {:ok, reply}), do: json(conn, reply)

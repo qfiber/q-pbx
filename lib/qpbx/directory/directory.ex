@@ -59,6 +59,12 @@ defmodule QPBX.Directory do
   defdelegate lookup(kind, value), to: Index
 
   @doc """
+  The cell to send a request with an API key or SCIM token to (`kind`: `api_key`, `scim_token`; the
+  key itself), or nil: unknown, or in a removed cell. `organization`: the id in `X-Tenant`, or nil.
+  """
+  defdelegate key_cell(kind, key, organization \\ nil), to: Index
+
+  @doc """
   Reserves names for a cell, all or none: `{:ok, %{taken: taken, new: new}}` (`taken` empty:
   reserved, `new` the ones it did not have) or `{:error, reason}`: `:invalid_request`,
   `:unknown_cell`, `:busy` (another request of the cell is at it: again), `:too_many_taken` (told so too often this hour), `:too_many_names`.
@@ -81,6 +87,13 @@ defmodule QPBX.Directory do
   @spec authority_certificate() :: String.t()
   def authority_certificate,
     do: :public_key.pem_encode([{:Certificate, Authority.get().certificate, :not_encrypted}])
+
+  @doc """
+  A new certificate and its key (PEM), signed by the authority, by which the cells' nginx knows this
+  directory's (role `nginx`). Neither is kept here.
+  """
+  @spec front_certificate() :: String.t()
+  defdelegate front_certificate(), to: Authority, as: :front
 
   ## On a cell
 
