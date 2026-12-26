@@ -2,6 +2,18 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-26: No page of a cell's portal goes through the directory
+
+What (#9, G-4): the directory asks for the email and sends the browser to the cell's own address (changes 2026-12-25,
+where it passed every request on). The session cookie takes the `__Host-` prefix, so a cell cannot set it for the
+directory.
+Why: passed through, all cells' pages and the platform's would share one web origin, and one cell broken into could
+act as a platform admin.
+Accepted: when a cell joins, some unknown emails move to it and are then known to have no account; everyone signs in
+once more after the upgrade.
+Rejected: a cookie naming the cell, with nginx passing the portal on; a redirect after the form (Chrome holds it
+against `form-action`, which would have to name the cells).
+
 ## 2026-12-26: Plans limit users and API keys, with a default
 
 What: `max_users` (1,000) and `max_api_keys` (100) in every plan; empty is no limit, as with the others. Existing plans

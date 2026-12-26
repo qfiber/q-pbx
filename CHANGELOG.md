@@ -22,6 +22,13 @@ wait under Unreleased until the next release takes them.
   company. Existing plans get these limits, or as many as their largest company has already.
 - A directory of several cells passes API, MCP, event stream, SCIM and phone provisioning requests to the
   right cell.
+- With several cells, the shared sign-in page asks for the email and leads to the right cell's own sign-in page (#9).
+
+### Changed
+
+- Everyone is signed out once by this upgrade: the session cookie has a new name that no other host can set.
+- Signing out leads platform and reseller admins to their own sign-in page.
+- The reseller sign-in form has the same request limit in nginx as the other sign-in forms.
 
 ### Fixed
 
