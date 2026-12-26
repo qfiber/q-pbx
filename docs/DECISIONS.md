@@ -2,6 +2,18 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-26: A name is reserved before the write, outside its transaction, and put right every hour
+
+What: a cell asks the directory for new names first, then writes; gives them up after the commit; and
+sends its whole list after joining and every hour (#9, G-2). Each request carries the cell's own clock:
+a release leaves a name reserved again since, and the hourly list leaves the last ten minutes'
+reservations alone. A name two cells have is shown on the one that came second, and nothing is changed.
+Why: a slow directory then holds no database lock, and a crash between the two steps costs only a name
+kept too long, never the same name given twice.
+Cost: after a failed write or a lost release, the other cells cannot use that name for up to about an hour.
+Rejected: asking inside the transaction (locks held while waiting); a second call to confirm each write (it
+can be lost too, so the hourly list stays needed); a queue of releases in the database (the list does it).
+
 ## 2026-12-26: The directory is a role of its own, never beside another
 
 What: `qpbx_roles: [directory]` (#9, G-1) puts PostgreSQL, the app without telephony and nginx on one server; the

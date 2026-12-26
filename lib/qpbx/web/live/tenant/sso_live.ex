@@ -69,8 +69,14 @@ defmodule QPBX.Web.Tenant.SsoLive do
 
   def handle_event("new_token", _, socket) do
     case Core.new_scim_token(socket.assigns.current_scope, socket.assigns.current_account) do
-      {:ok, token} -> {:noreply, socket |> assign(token: token) |> load()}
-      _ -> {:noreply, put_flash(socket, :error, problem(:not_allowed))}
+      {:ok, token} ->
+        {:noreply, socket |> assign(token: token) |> load()}
+
+      {:error, %Ecto.Changeset{errors: [{_, error} | _]}} ->
+        {:noreply, put_flash(socket, :error, translate_error(error))}
+
+      _ ->
+        {:noreply, put_flash(socket, :error, problem(:not_allowed))}
     end
   end
 

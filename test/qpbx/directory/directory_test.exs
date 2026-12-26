@@ -6,64 +6,18 @@ defmodule QPBX.DirectoryTest do
   alias QPBX.Core.AuditLog
   alias QPBX.Directory
   alias QPBX.Directory.{Authority, Cell, Heartbeat, Membership, X509}
+  alias QPBX.DirectoryNginx, as: Nginx
   alias QPBX.Repo
-  alias QPBX.Web.Endpoint
 
   @actor {:system, "t"}
 
-  defmodule Nginx do
-    @moduledoc false
-    # Ends TLS, checks the client's certificate (the listener does), passes it on.
-    @behaviour Plug
-    def init(opts), do: opts
-
-    def call(conn, _) do
-      conn = Plug.Conn.delete_req_header(conn, "x-cell-certificate")
-
-      conn =
-        case Plug.Conn.get_peer_data(conn).ssl_cert do
-          nil -> conn
-          der -> Plug.Conn.put_req_header(conn, "x-cell-certificate", escaped(der))
-        end
-
-      Endpoint.call(conn, Endpoint.init([]))
-    end
-
-    # As `$ssl_client_escaped_cert`.
-    def escaped(der, type \\ :Certificate) do
-      [{type, der, :not_encrypted}]
-      |> :public_key.pem_encode()
-      |> URI.encode(&URI.char_unreserved?/1)
-    end
-  end
-
-  setup do
-    old = Application.get_env(:qpbx, Directory)
-    on_exit(fn -> Application.put_env(:qpbx, Directory, old || []) end)
-    Application.put_env(:qpbx, Directory, enabled: true)
-  end
+  setup do: QPBX.DirectoryNginx.setup_directory()
 
   defp invite(name \\ "cell-1") do
     {:ok, cell, token} =
       Directory.invite_cell(%{name: name, address: "https://#{name}.example.test/"}, @actor)
 
     {cell, token}
-  end
-
-  defp trust(url) do
-    ca = Application.get_env(:qpbx, QPBX.Integrations)[:ca_file]
-    Application.put_env(:qpbx, Directory, enabled: true, ca_file: ca)
-    url
-  end
-
-  defp nginx do
-    trust(
-      QPBX.HttpsReceiver.start(Nginx,
-        verify: :verify_peer,
-        fail_if_no_peer_cert: false,
-        cacerts: [Authority.get().certificate]
-      )
-    )
   end
 
   defp joined_cell do
@@ -85,7 +39,7 @@ defmodule QPBX.DirectoryTest do
   defp audit(action), do: Repo.one(from a in AuditLog, where: a.action == ^action)
 
   test "a cell joins over TLS, its certificate carries its heartbeat, and removed it is refused" do
-    url = nginx()
+    url = Nginx.start()
     {cell, token} = invite()
     assert cell.address == "https://cell-1.example.test"
 
@@ -115,7 +69,7 @@ defmodule QPBX.DirectoryTest do
 
   test "private keys are encrypted in the database, the token only a hash" do
     {_, token} = invite()
-    url = nginx()
+    url = Nginx.start()
     {:ok, m} = Membership.join(url, token, @actor)
 
     for {table, key} <- [
@@ -258,7 +212,7 @@ defmodule QPBX.DirectoryTest do
 
   @tag :capture_log
   test "without a leader the cell joins all the same" do
-    url = nginx()
+    url = Nginx.start()
     {_, token} = invite()
     :ok = Supervisor.terminate_child(QPBX.Supervisor, QPBX.Core.Leader)
     on_exit(fn -> Supervisor.restart_child(QPBX.Supervisor, QPBX.Core.Leader) end)
@@ -272,7 +226,7 @@ defmodule QPBX.DirectoryTest do
     body = Jason.encode!(%{time: String.duplicate("x", 1_000_000)})
 
     url =
-      trust(QPBX.HttpsReceiver.start(fn _conn, _body -> {200, body} end))
+      Nginx.start(fn _conn, _body -> {200, body} end)
 
     assert {:error, error} = Membership.join(url, "x.y", @actor)
     assert error =~ "larger than 1 MB"
@@ -288,15 +242,13 @@ defmodule QPBX.DirectoryTest do
   end
 
   test "a directory that is down leaves an error, and the last success stays" do
-    url = nginx()
+    url = Nginx.start()
     {_, token} = invite()
     {:ok, _} = Membership.join(url, token, @actor)
     Membership.beat()
 
-    {:ok, socket} = :gen_tcp.listen(0, ip: {127, 0, 0, 1})
-    {:ok, port} = :inet.port(socket)
-    :gen_tcp.close(socket)
-    Repo.update_all(Membership, set: [address: "https://127.0.0.1:#{port}"])
+    closed = Nginx.closed()
+    Repo.update_all(Membership, set: [address: closed])
 
     pid = start_supervised!(Heartbeat)
     send(pid, :beat)
@@ -305,7 +257,7 @@ defmodule QPBX.DirectoryTest do
     assert m.last_success_at && m.last_error_at && m.last_error =~ "refused"
     assert capture_io(&QPBX.Release.directory_status/0) =~ m.last_error
 
-    assert {:error, _} = Membership.join("https://127.0.0.1:#{port}", "x.y", @actor)
+    assert {:error, _} = Membership.join(closed, "x.y", @actor)
     assert {:error, _} = Membership.join("http://directory.example.test", "x.y", @actor)
     assert Directory.membership().certificate == m.certificate
   end
@@ -314,12 +266,10 @@ defmodule QPBX.DirectoryTest do
     me = self()
 
     url =
-      trust(
-        QPBX.HttpsReceiver.start(fn _conn, _body ->
-          send(me, {:asked, self()})
-          receive(do: (:answer -> {200, "{}"}))
-        end)
-      )
+      Nginx.start(fn _conn, _body ->
+        send(me, {:asked, self()})
+        receive(do: (:answer -> {200, "{}"}))
+      end)
 
     key = X509.new_key()
     {:ok, public} = X509.requested_key(X509.request(key))
@@ -347,7 +297,8 @@ defmodule QPBX.DirectoryTest do
 
     unknown = post(build_conn(), "/no-such")
 
-    for path <- ["/directory/join", "/directory/heartbeat"] do
+    for path <- ~w(join heartbeat index/reserve index/release index/replace) do
+      path = "/directory/" <> path
       conn = post(build_conn(), path)
       assert {conn.status, conn.resp_body} == {404, unknown.resp_body}
     end
@@ -368,7 +319,7 @@ defmodule QPBX.DirectoryTest do
 
   @tag :capture_log
   test "the release commands: invite, list, join, remove" do
-    url = nginx()
+    url = Nginx.start()
 
     token =
       capture_io(fn -> QPBX.Release.directory_invite("cell-1", "https://a.test") end)

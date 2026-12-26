@@ -6,7 +6,7 @@ defmodule QPBX.Directory.Membership do
   use Ecto.Schema
   import Ecto.Query
   alias QPBX.Core
-  alias QPBX.Directory.{Cell, X509}
+  alias QPBX.Directory.{Cell, Reservations, X509}
   alias QPBX.Repo
 
   @type t :: %__MODULE__{}
@@ -14,6 +14,8 @@ defmodule QPBX.Directory.Membership do
   # As `QPBX.Integrations.OutboundHTTP`.
   @max_body 1_000_000
   @refused "refused by the directory (401)"
+  # Kept to be shown; the count is of all.
+  @conflicts 1_000
 
   @primary_key {:id, :boolean, autogenerate: false}
   schema "directory_membership" do
@@ -24,6 +26,10 @@ defmodule QPBX.Directory.Membership do
     field :last_success_at, :utc_datetime
     field :last_error_at, :utc_datetime
     field :last_error, :string
+    # The last reconciliation (QPBX.Directory.Reservations), and the names another cell had then.
+    field :reconciled_at, :utc_datetime
+    field :conflict_count, :integer, default: 0
+    field :conflicts, {:array, :map}, default: []
     timestamps(type: :utc_datetime)
   end
 
@@ -64,22 +70,48 @@ defmodule QPBX.Directory.Membership do
   @spec beat() :: :ok
   def beat do
     with %__MODULE__{} = m <- get() do
-      now = DateTime.utc_now(:second)
-      identity = [cert: m.certificate, key: {:ECPrivateKey, m.private_key}]
+      Reservations.joined()
 
-      result =
-        case post(m.address, "/directory/heartbeat", %{}, identity) do
-          {:ok, %{"time" => _}} -> [last_success_at: now]
-          {:ok, _} -> [last_error_at: now, last_error: "unexpected answer"]
-          {:error, text} -> [last_error_at: now, last_error: text]
-        end
-
-      # Not on a membership that replaced this one meanwhile.
-      Repo.update_all(from(x in __MODULE__, where: x.certificate == ^m.certificate), set: result)
+      case post(m.address, "/directory/heartbeat", %{}, identity(m)) do
+        {:ok, %{"time" => _}} -> note(m, last_success_at: DateTime.utc_now(:second))
+        {:ok, _} -> note(m, error("unexpected answer"))
+        {:error, text} -> note(m, error(text))
+      end
     end
 
     :ok
   end
+
+  @doc "Keeps how a reconciliation went: `{:ok, conflicts}` or `{:error, text}`."
+  @spec reconciled(t(), {:ok, [map()]} | {:error, String.t()}) :: :ok
+  def reconciled(m, {:ok, conflicts}) do
+    note(m,
+      reconciled_at: DateTime.utc_now(:second),
+      conflict_count: length(conflicts),
+      conflicts: Enum.take(conflicts, @conflicts)
+    )
+  end
+
+  def reconciled(m, {:error, text}), do: note(m, error("reconciliation: " <> text))
+
+  defp error(text), do: [last_error_at: DateTime.utc_now(:second), last_error: text]
+
+  # Not on a membership that replaced this one meanwhile.
+  defp note(m, fields) do
+    Repo.update_all(from(x in __MODULE__, where: x.certificate == ^m.certificate), set: fields)
+    :ok
+  end
+
+  @doc "Asks the directory with this cell's certificate; `timeouts` over the usual ones."
+  @spec ask(String.t(), map(), keyword()) :: {:ok, map()} | {:error, String.t()}
+  def ask(path, body, timeouts \\ []) do
+    case get() do
+      nil -> {:error, "in no directory"}
+      m -> post(m.address, path, body, identity(m), timeouts)
+    end
+  end
+
+  defp identity(m), do: [cert: m.certificate, key: {:ECPrivateKey, m.private_key}]
 
   defp origin(address) do
     with :error <- Cell.origin(address),
@@ -110,11 +142,12 @@ defmodule QPBX.Directory.Membership do
         saved
       end)
 
+    Reservations.joined()
     {:ok, saved}
   end
 
   # Verified like every connection the app opens; `identity` is this cell's own certificate.
-  defp post(address, path, body, identity) do
+  defp post(address, path, body, identity, timeouts \\ []) do
     tls = Core.TLS.client_opts(URI.parse(address).host, config()[:ca_file]) ++ identity
 
     [
@@ -125,9 +158,9 @@ defmodule QPBX.Directory.Membership do
       into: &collect/2,
       retry: false,
       redirect: false,
-      receive_timeout: 10_000,
-      request_timeout: 15_000,
-      connect_options: [timeout: 5_000, transport_opts: tls]
+      receive_timeout: timeouts[:receive_timeout] || 10_000,
+      request_timeout: timeouts[:request_timeout] || 15_000,
+      connect_options: [timeout: timeouts[:connect_timeout] || 5_000, transport_opts: tls]
     ]
     |> Req.post()
     |> case do

@@ -176,6 +176,9 @@ defmodule QPBX.Web.ScimController do
   defp reply(conn, {:error, :last_admin}, _),
     do: error(conn, 400, "The organization needs at least one admin.", "mutability")
 
+  defp reply(conn, {:error, :directory_unavailable}, _),
+    do: error(conn, 503, "Nothing can be added at the moment; try again in a few minutes.")
+
   defp reply(conn, {:error, :not_found}, _), do: error(conn, 404, "No such user.")
   defp reply(conn, {:error, _}, _), do: error(conn, 400, "A value is not valid.", "invalidValue")
 

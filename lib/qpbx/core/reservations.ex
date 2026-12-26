@@ -1,0 +1,221 @@
+defmodule QPBX.Core.Reservations do
+  @moduledoc """
+  Names no two organizations may share, in any cell of a directory (#9, `docs/DIRECTORY.md`): slugs,
+  domains, numbers, MACs, email addresses, and the hashes of API keys and SCIM tokens. In a cell that
+  is a member, `write/2` reserves a new one in the directory before it is written, outside any
+  transaction, and `delete/2` gives up what is gone after the commit. Core knows the directory only
+  as this behaviour (`config :qpbx, QPBX.Core.Reservations`); in no directory both only run the write.
+  """
+  import Ecto.Query
+  alias Ecto.Changeset
+  alias QPBX.Core.{ApiKey, Device, Did, Reseller, ResellerAdmin, SsoSettings, Tenant, User}
+  alias QPBX.Repo
+
+  @type entry :: %{kind: String.t(), value: String.t(), organization: String.t() | nil}
+
+  @doc "Whether this installation is a cell of a directory: asked before every write, so from memory."
+  @callback member?() :: boolean()
+
+  @doc """
+  Reserves all or none, within a few seconds. `ticket` grows with time in this cell: a release never
+  undoes a reservation with a later one.
+  """
+  @callback reserve([entry()], ticket :: integer()) ::
+              :ok | {:taken, [{kind :: String.t(), value :: String.t()}]} | :unavailable
+
+  @callback release([entry()], ticket :: integer()) :: :ok
+
+  # {kind, schema, field, whose it is}. A kind is a namespace: a value is in use once in it.
+  @sources [
+    {"slug", Tenant, :slug, [:id]},
+    {"slug", Reseller, :slug, [:id]},
+    {"domain", Tenant, :sip_domain, [:id]},
+    {"domain", Tenant, :custom_domain, [:id]},
+    {"domain", Reseller, :portal_domain, [:id]},
+    {"number", Did, :number, [:tenant_id, :reseller_id]},
+    {"mac", Device, :mac, [:tenant_id]},
+    {"user_email", User, :email, [:tenant_id]},
+    {"reseller_admin_email", ResellerAdmin, :email, [:reseller_id]},
+    {"api_key", ApiKey, :token_hash, [:tenant_id, :reseller_id]},
+    {"scim_token", SsoSettings, :scim_token_hash, [:tenant_id]}
+  ]
+
+  # Where a form shows what is wrong with a field it does not have.
+  @shown_at %{sip_domain: :slug, token_hash: :name}
+  @page 500
+
+  @doc """
+  Runs `write`, in a directory's cell only once the new names in `changesets` (one, a list, or a
+  function making them) are reserved, and releases the ones it replaced. Refused, it returns
+  `{:error, changeset}` as for a name taken here (`refusal/1` tells why).
+  """
+  @spec write(term(), (-> result)) :: result | {:error, Changeset.t()} when result: term()
+  def write(changesets, write) do
+    if impl().member?(),
+      do: reserved(changesets |> value() |> List.wrap(), write, ticket()),
+      else: write.()
+  end
+
+  @doc "Runs `delete`, then releases the names of `gone`: records, `{:organization, id}`, or a function giving them."
+  @spec delete(term(), (-> result)) :: result when result: term()
+  def delete(gone, delete) do
+    if impl().member?() do
+      ticket = ticket()
+      entries = gone |> value() |> List.wrap() |> Enum.flat_map(&entries/1)
+      release(delete.(), entries, ticket)
+    else
+      delete.()
+    end
+  end
+
+  @doc "Why the directory refused a changeset: `:taken`, `:unavailable` (it did not answer), or nil."
+  @spec refusal(Changeset.t()) :: :taken | :unavailable | nil
+  def refusal(%Changeset{errors: errors}),
+    do: Enum.find_value(errors, fn {_, {_, opts}} -> opts[:reservation] end)
+
+  @doc "A new record's id, known before it is written: a reservation names its organization."
+  @spec with_id(Changeset.t(), String.t()) :: Changeset.t()
+  def with_id(cs, id), do: %{cs | data: %{cs.data | id: id}}
+
+  @doc "Every name in use here, read in pages as it is consumed (the platform's view)."
+  @spec all() :: Enumerable.t()
+  def all, do: Stream.flat_map(@sources, &rows/1)
+
+  defp reserved(changesets, write, ticket) do
+    old =
+      for cs <- changesets,
+          Ecto.get_meta(cs.data, :state) == :loaded,
+          e <- entries(cs.data),
+          do: e
+
+    current = for cs <- changesets, {f, e} <- named(Changeset.apply_changes(cs)), do: {cs, f, e}
+    new = Enum.reject(current, fn {_, _, e} -> in?(e, old) end)
+    kept = Enum.map(current, &elem(&1, 2))
+
+    with :ok <- reserve(new, Enum.find(changesets, &(not &1.valid?)), ticket),
+         do: release(write.(), Enum.reject(old, &in?(&1, kept)), ticket)
+  end
+
+  defp reserve([], _invalid, _ticket), do: :ok
+  defp reserve(_new, %Changeset{} = invalid, _ticket), do: {:error, with_action(invalid)}
+
+  defp reserve(new, nil, ticket) do
+    case impl().reserve(Enum.map(new, &elem(&1, 2)), ticket) do
+      :ok -> :ok
+      {:taken, names} -> new |> Enum.filter(&(name(elem(&1, 2)) in names)) |> refuse(:taken)
+      :unavailable -> refuse(new, :unavailable)
+    end
+  end
+
+  defp entries({:organization, id}) do
+    for {_, schema, field, owners} = source <- @sources,
+        owned = Enum.reduce(owners, dynamic(false), &dynamic([s], field(s, ^&1) == ^id or ^&2)),
+        row <- Repo.all(from s in set(schema, field), where: ^owned),
+        do: entry(source, row)
+  end
+
+  defp entries(record), do: Enum.map(named(record), &elem(&1, 1))
+
+  defp named(%schema{} = record) do
+    for {_, ^schema, field, _} = source <- @sources,
+        Map.get(record, field) != nil,
+        do: {field, entry(source, record)}
+  end
+
+  defp entry({kind, _, field, owners}, row) do
+    %{
+      kind: kind,
+      value: text(kind, Map.get(row, field)),
+      organization: Enum.find_value(owners, &Map.get(row, &1))
+    }
+  end
+
+  defp text(kind, hash) when kind in ["api_key", "scim_token"],
+    do: Base.encode16(hash, case: :lower)
+
+  defp text(_, value), do: String.downcase(value)
+
+  defp stored(kind, hash) when kind in ["api_key", "scim_token"],
+    do: Base.decode16!(hash, case: :lower)
+
+  defp stored(_, value), do: value
+
+  defp rows({_, schema, field, owners} = source) do
+    [pk] = schema.__schema__(:primary_key)
+    fields = Enum.uniq([pk, field | owners])
+
+    nil
+    |> Stream.unfold(fn last ->
+      page = from s in set(schema, field), order_by: field(s, ^pk), limit: @page
+      page = if last, do: where(page, [s], field(s, ^pk) > ^last), else: page
+
+      case Repo.all(select(page, [s], map(s, ^fields))) do
+        [] -> nil
+        rows -> {rows, rows |> List.last() |> Map.fetch!(pk)}
+      end
+    end)
+    |> Stream.concat()
+    |> Stream.map(&entry(source, &1))
+  end
+
+  defp set(schema, field), do: from(s in schema, where: not is_nil(field(s, ^field)))
+
+  # Nobody waits for it; one that is lost is put right by the next reconciliation.
+  defp release(result, gone, ticket) do
+    if gone != [] and is_tuple(result) and elem(result, 0) == :ok,
+      do: {:ok, _} = Task.start(fn -> gone |> unused() |> give_up(ticket) end)
+
+    result
+  end
+
+  defp give_up([], _ticket), do: :ok
+  defp give_up(unused, ticket), do: impl().release(unused, ticket)
+
+  # An adapter's other port still has the MAC; a deleted organization's numbers stay.
+  defp unused(entries) do
+    used =
+      for {kind, schema, field, _} <- @sources,
+          values = for(%{kind: ^kind, value: v} <- entries, do: stored(kind, v)),
+          values != [],
+          value <-
+            Repo.all(
+              from s in schema, where: field(s, ^field) in ^values, select: field(s, ^field)
+            ),
+          do: %{kind: kind, value: text(kind, value)}
+
+    Enum.reject(entries, &in?(&1, used))
+  end
+
+  defp refuse([{cs, _, _} | _] = refused, why) do
+    fields = for {^cs, field, _} <- refused, uniq: true, do: Map.get(@shown_at, field, field)
+    {:error, fields |> Enum.reduce(cs, &error(&2, &1, why)) |> with_action()}
+  end
+
+  defp error(cs, field, :unavailable) do
+    Changeset.add_error(
+      cs,
+      field,
+      "cannot be saved now: the central directory does not answer. Try again in a few minutes",
+      reservation: :unavailable
+    )
+  end
+
+  defp error(cs, field, :taken) when field in [:custom_domain, :portal_domain],
+    do: Changeset.add_error(cs, field, "is in use", reservation: :taken)
+
+  defp error(cs, field, :taken),
+    do: Changeset.add_error(cs, field, "has already been taken", reservation: :taken)
+
+  # As the Repo leaves a changeset it refused.
+  defp with_action(cs),
+    do: %{cs | action: if(Ecto.get_meta(cs.data, :state) == :loaded, do: :update, else: :insert)}
+
+  defp in?(entry, entries), do: Enum.any?(entries, &(name(&1) == name(entry)))
+  defp name(%{kind: kind, value: value}), do: {kind, value}
+
+  defp value(fun) when is_function(fun, 0), do: fun.()
+  defp value(value), do: value
+
+  defp ticket, do: System.os_time(:microsecond)
+  defp impl, do: Application.fetch_env!(:qpbx, __MODULE__)
+end

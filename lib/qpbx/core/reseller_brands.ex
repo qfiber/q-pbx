@@ -4,14 +4,16 @@ defmodule QPBX.Core.ResellerBrands do
   (or the platform through `/v1`), audited; what its companies' emails leave through. Rules in `QPBX.Core.Brand`.
   """
   import Ecto.Query
-  alias QPBX.Core.{Brand, Brands, Reseller, Tenant}
+  alias QPBX.Core.{Brand, Brands, Reseller, Reservations, Tenant}
   alias QPBX.Repo
 
   def change(%Reseller{} = r, attrs \\ %{}), do: Brand.changeset(r, attrs)
 
   @doc "Saves brand fields (`Brand.fields/0`); an empty one goes back to the platform's."
-  def update(%Reseller{} = r, attrs, actor),
-    do: r |> Brand.changeset(attrs) |> Brands.save("reseller.brand", actor)
+  def update(%Reseller{} = r, attrs, actor) do
+    cs = Brand.changeset(r, attrs)
+    Reservations.write(cs, fn -> Brands.save(cs, "reseller.brand", actor) end)
+  end
 
   @doc "The wizard is done: the reseller's home opens instead of it."
   def finish(%Reseller{} = r, actor),

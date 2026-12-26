@@ -15,6 +15,7 @@ defmodule QPBX.Core.Users do
     Extensions,
     Owned,
     ResellerAdmin,
+    Reservations,
     Scope,
     Sessions,
     Tenant,
@@ -99,16 +100,20 @@ defmodule QPBX.Core.Users do
          :ok <- keeps_an_admin(scope, user, nil) do
       Sessions.revoke_all(user, actor)
 
-      Scope.run(scope, fn ->
-        Repo.delete!(user)
-
-        Repo.insert!(
-          Audit.entry(actor, "user.delete", nil, %{email: user.email, tenant_id: user.tenant_id})
-        )
-
-        {:ok, user}
-      end)
+      Reservations.delete(user, fn -> remove(scope, user, actor) end)
     end
+  end
+
+  defp remove(scope, user, actor) do
+    Scope.run(scope, fn ->
+      Repo.delete!(user)
+
+      Repo.insert!(
+        Audit.entry(actor, "user.delete", nil, %{email: user.email, tenant_id: user.tenant_id})
+      )
+
+      {:ok, user}
+    end)
   end
 
   def setup_link(%Scope{kind: :tenant} = scope, user_id, actor) do

@@ -1,7 +1,7 @@
 # Status
 
 **Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03; checked after two weeks (2026-12-17): healthy, the condition not met yet (critical alerts in that time, all since resolved, and few real calls). The Meow wake-up condition met (2026-12-19). Phases 1 to 3 done. Released as a beta from v0.2.0-beta.1 (2026-12-19): 1.0's features are in; left for 1.0 are two weeks in production without a critical alert, #16 (a registration carrier) and #13 (fax through an HT802).
-**Last updated:** 2026-12-25
+**Last updated:** 2026-12-26
 
 ## Phase 1 goal
 
@@ -41,6 +41,12 @@ Kamailio gets its real config.
 
 ## Done
 
+- The directory, step G-2, the index (#9, 2026-12-26, `lib/qpbx/directory/README.md`): a cell reserves slugs,
+  domains, numbers, MACs, emails and key hashes in the directory before writing them (portal, `/v1`, imports,
+  SCIM, single sign-on), releases them after the commit, and compares its whole list every hour. A name another
+  cell has is refused as one taken here; with the directory down nothing new is added, the rest goes on. An
+  installation in no directory does not change. Tested with one installation as directory and cell over HTTPS,
+  and four cells racing for the same names. Not tried: two real cells, a long list, through nginx.
 - The directory, step G-1, its server (#9, 2026-12-26): role `directory` (PostgreSQL, the app without
   telephony, nginx checking the cells' certificates), refused beside any other role or server; the
   authority made before nginx (`QPBX.Release.directory_authority()`). `ci/roles/test.sh directory`: cells

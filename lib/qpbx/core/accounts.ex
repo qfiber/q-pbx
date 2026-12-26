@@ -3,7 +3,7 @@ defmodule QPBX.Core.Accounts do
   import Ecto.Query
   alias Ecto.Multi
   alias QPBX.Core.{Audit, Credentials, LoginGuard, PlatformAdmin, RecoveryCodes, Tenant, User}
-  alias QPBX.Core.{Reseller, ResellerAdmin, Sessions}
+  alias QPBX.Core.{Reseller, ResellerAdmin, Reservations, Sessions}
   alias QPBX.Core.UserRole
   alias QPBX.Repo
 
@@ -28,20 +28,29 @@ defmodule QPBX.Core.Accounts do
   def create_reseller_admin(%Reseller{id: rid}, attrs, actor) do
     cs = ResellerAdmin.changeset(%ResellerAdmin{reseller_id: rid, locale: "en"}, attrs)
 
-    Multi.new()
-    |> Multi.insert(:account, cs)
-    |> Audit.add(actor, "reseller_admin.create", :account, Map.put(cs.changes, :reseller_id, rid))
-    |> Audit.commit(:account)
+    Reservations.write(cs, fn ->
+      Multi.new()
+      |> Multi.insert(:account, cs)
+      |> Audit.add(
+        actor,
+        "reseller_admin.create",
+        :account,
+        Map.put(cs.changes, :reseller_id, rid)
+      )
+      |> Audit.commit(:account)
+    end)
   end
 
   @doc "Removes a reseller's admin (audited); its sessions end with it."
   def delete_reseller_admin(%ResellerAdmin{} = admin, actor) do
     {:ok, _} = Sessions.revoke_all(admin, {:system, "account-removed"})
 
-    Multi.new()
-    |> Multi.delete(:account, admin)
-    |> Audit.add(actor, "reseller_admin.delete", :account, %{email: admin.email})
-    |> Audit.commit(:account)
+    Reservations.delete(admin, fn ->
+      Multi.new()
+      |> Multi.delete(:account, admin)
+      |> Audit.add(actor, "reseller_admin.delete", :account, %{email: admin.email})
+      |> Audit.commit(:account)
+    end)
   end
 
   def list_reseller_admins(%Reseller{id: rid}),
@@ -52,6 +61,14 @@ defmodule QPBX.Core.Accounts do
   def get_reseller_admin(id), do: ResellerAdmin |> Repo.get(id) |> Repo.preload(:reseller)
 
   def create_user(%Tenant{} = tenant, attrs, role, actor) do
+    Reservations.write(fn -> User.changeset(%User{tenant_id: tenant.id}, attrs) end, fn ->
+      insert_user(tenant, attrs, role, actor)
+    end)
+  end
+
+  @doc false
+  # For a caller's own transaction, the email reserved before it (`QPBX.Core.Reservations`).
+  def insert_user(%Tenant{} = tenant, attrs, role, actor) do
     user_cs = User.changeset(%User{tenant_id: tenant.id}, attrs)
     role_cs = UserRole.changeset(%UserRole{tenant_id: tenant.id}, %{role: role})
 

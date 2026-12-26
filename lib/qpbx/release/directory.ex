@@ -64,6 +64,11 @@ defmodule QPBX.Release.Directory do
         IO.puts(
           "last error\t#{if m.last_error, do: "#{m.last_error_at} #{m.last_error}", else: "none"}"
         )
+
+        IO.puts("names compared\t#{m.reconciled_at || "never"}")
+        IO.puts("names another cell has\t#{m.conflict_count}")
+        for %{"kind" => kind, "value" => value} <- m.conflicts, do: IO.puts("\t#{kind}\t#{value}")
+        :ok
     end
   end
 

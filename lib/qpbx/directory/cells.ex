@@ -2,7 +2,7 @@ defmodule QPBX.Directory.Cells do
   @moduledoc "The directory's side: its cells, their invitations and their certificates."
   import Ecto.Query
   alias QPBX.Core
-  alias QPBX.Directory.{Authority, Cell, X509}
+  alias QPBX.Directory.{Authority, Cell, Entry, X509}
   alias QPBX.Repo
 
   # As long as an invitation of `qpbx cluster`.
@@ -28,12 +28,15 @@ defmodule QPBX.Directory.Cells do
     remove = fn ->
       case Repo.one(from c in Cell, where: c.name == ^name, lock: "FOR UPDATE") do
         nil -> {:error, :not_found}
-        cell -> Repo.delete(cell)
+        # Its names go with it.
+        cell -> Repo.delete(%{cell | entries: Repo.aggregate(names(cell), :count)})
       end
     end
 
-    audited(remove, actor, "directory.cell_removed", [:address, :fingerprint])
+    audited(remove, actor, "directory.cell_removed", [:address, :fingerprint, :entries])
   end
+
+  defp names(cell), do: from(e in Entry, where: e.cell_id == ^cell.id)
 
   @spec accept(term(), term()) ::
           {:ok, binary(), binary()} | {:error, :invalid_token | :invalid_request}
@@ -54,17 +57,17 @@ defmodule QPBX.Directory.Cells do
     with {:ok, {certificate, authority}} <- result, do: {:ok, certificate, authority}
   end
 
-  @spec seen(String.t()) :: :ok | {:error, :unknown_cell}
+  @spec seen(String.t()) :: {:ok, Cell.t()} | {:error, :unknown_cell}
   def seen(escaped_pem) do
     with {:ok, certificate} <- X509.from_escaped_pem(escaped_pem),
          %Authority{certificate: authority} <- Repo.get(Authority, true),
          true <- X509.signed?(certificate, authority),
          fingerprint = X509.fingerprint(certificate),
-         {1, _} <-
-           Repo.update_all(from(c in Cell, where: c.fingerprint == ^fingerprint),
+         {1, [cell]} <-
+           Repo.update_all(from(c in Cell, where: c.fingerprint == ^fingerprint, select: c),
              set: [last_seen_at: now()]
            ) do
-      :ok
+      {:ok, cell}
     else
       _ -> {:error, :unknown_cell}
     end

@@ -6,7 +6,7 @@ defmodule QPBX.Core.ApiKeys do
   fails. `QPBX.Core.Idempotency` keeps POST replays per key.
   """
   import Ecto.Query
-  alias QPBX.Core.{ApiKey, Audit, Scope, Tenant}
+  alias QPBX.Core.{ApiKey, Audit, Reservations, Scope, Tenant}
   alias QPBX.Repo
 
   @owner [:reseller, tenant: :plan]
@@ -35,6 +35,11 @@ defmodule QPBX.Core.ApiKeys do
       |> ApiKey.changeset(attrs)
       |> within_creator(actor)
 
+    with {:ok, key} <- Reservations.write(cs, fn -> insert(scope, cs, actor) end),
+         do: {:ok, key, token}
+  end
+
+  defp insert(scope, cs, actor) do
     Scope.run(writer(scope), fn ->
       with {:ok, key} <- Repo.insert(cs) do
         Repo.insert!(
@@ -44,10 +49,6 @@ defmodule QPBX.Core.ApiKeys do
         {:ok, key}
       end
     end)
-    |> case do
-      {:ok, key} -> {:ok, key, token}
-      error -> error
-    end
   end
 
   # A key made by another key gets no scope beyond its maker's, and expires no later than it
@@ -69,18 +70,10 @@ defmodule QPBX.Core.ApiKeys do
 
   @doc "Revokes (deletes) one of the scope's keys; its open event streams close at once."
   def revoke(%Scope{} = scope, id, actor) do
-    scope
-    |> writer()
-    |> Scope.run(fn ->
-      case Repo.one(from k in own(scope), where: k.id == ^id) do
-        nil ->
-          {:error, :not_found}
+    one = from k in own(scope), where: k.id == ^id
 
-        key ->
-          Repo.delete!(key)
-          Repo.insert!(Audit.entry(actor, "api_key.revoke", key, %{name: key.name}))
-          {:ok, key}
-      end
+    Reservations.delete(fn -> Repo.all(one) end, fn ->
+      Scope.run(writer(scope), fn -> remove(Repo.one(one), actor) end)
     end)
     |> tap(fn
       {:ok, key} ->
@@ -92,6 +85,14 @@ defmodule QPBX.Core.ApiKeys do
       _ ->
         :ok
     end)
+  end
+
+  defp remove(nil, _actor), do: {:error, :not_found}
+
+  defp remove(key, actor) do
+    Repo.delete!(key)
+    Repo.insert!(Audit.entry(actor, "api_key.revoke", key, %{name: key.name}))
+    {:ok, key}
   end
 
   @doc """

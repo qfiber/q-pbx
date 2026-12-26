@@ -1,8 +1,9 @@
 # Directory (`QPBX.Directory`)
 
 **Purpose:** the small server in front of several cells that knows which they are (#9,
-`docs/DIRECTORY.md`), and a cell's membership of one. So far step G-1: cells are
-invited, join with a certificate, and send a heartbeat; and the server it runs on (role `directory`).
+`docs/DIRECTORY.md`), and a cell's membership of one. So far steps G-1 and G-2: cells are
+invited, join with a certificate, and send a heartbeat; the server it runs on (role `directory`);
+and the index: a name is reserved there before a cell uses it.
 An installation is neither the directory nor in one unless told so: then no process, no route (404) and no page.
 
 **Setting:** `QPBX_DIRECTORY=true` in the app's environment makes this installation the directory
@@ -13,12 +14,19 @@ directory's web certificate by the system's authorities and those of `QPBX_OUTBO
 **Public API, on the directory** (changes audited):
 - `invite_cell(attrs, actor)` (`name`: lower-case letters, digits and dashes; `address`: `https://` and a
   host): `{:ok, cell, token}`, the token shown once, valid once and for a day (`directory.cell_invited`).
-- `list_cells/0`; `remove_cell(name, actor)` (`directory.cell_removed`): the certificate, or the unused
-  token, stops at once.
+- `list_cells/0`; `remove_cell(name, actor)` (`directory.cell_removed`, with how many names it had): the
+  certificate, or the unused token, stops at once, and its names go with it.
+- `lookup(kind, value)`: the cell a name is in, or nil. A kind is a namespace: `slug` (companies and
+  resellers), `domain` (SIP domains and own domains of both), `number`, `mac`, `user_email`,
+  `reseller_admin_email`, `api_key` and `scim_token` (SHA-256 in lower-case hex, never the key itself).
+- `reserve_names(cell, entries, ticket)`: all or none, `{:ok, taken}` (`[]`: reserved);
+  `release_names/3`: only the cell's own; `replace_names(cell, entries, ticket, last)`: a page of its whole
+  list, the last one removing what was on none. At most 500 entries each, `{:error, :invalid_request}`
+  otherwise.
 - `accept_cell(token, request)`: the certificate for a cell's request, and the authority's (all DER)
   (`directory.cell_joined`). `{:error, :invalid_token}` for an unknown, used or expired one, or
   `:invalid_request` (the token stays usable).
-- `cell_seen(escaped_pem)`: notes a sign of life from the cell with this certificate, or
+- `cell_seen(escaped_pem)`: notes a sign of life from the cell with this certificate: `{:ok, cell}`, or
   `{:error, :unknown_cell}`: not signed by the directory's authority, removed, unreadable, over 8 KB.
 - `authority_certificate/0`: the authority's certificate (PEM), made when there is none; for nginx.
 
@@ -27,7 +35,10 @@ directory's web certificate by the system's authorities and those of `QPBX_OUTBO
   again (after a removal, with a new token) replaces the membership. When the leader cannot start the
   heartbeat (none, or one of an older release), the cell has joined all the same and the next leader
   starts it.
-- `membership/0`: the directory's address, `last_success_at`, `last_error_at`, `last_error`; or nil.
+- `membership/0`: the directory's address, `last_success_at`, `last_error_at`, `last_error`, and of the last
+  comparison of names `reconciled_at`, `conflict_count`, `conflicts` (the first 1,000); or nil.
+- `QPBX.Directory.Reservations`: what Core asks (`QPBX.Core.Reservations`). `reserve/2` gives up after a few
+  seconds; `member?/0` reads the database once per start, then memory.
 
 **Commands** (`bin/qpbx rpc`): `QPBX.Release.directory_invite/2`, `directory_cells/0`,
 `directory_remove/1` on the directory, `directory_authority/0` there too (`bin/qpbx eval`; what Ansible
@@ -35,9 +46,12 @@ gives nginx); `directory_join/1` (asks for the token, or reads it from standard 
 the process list and in sudo's log), `directory_status/0` on a cell.
 
 **HTTP** (`QPBX.Web.DirectoryController`): `POST /directory/join` (`token`, `request`: base64 DER; answers
-`certificate`, `authority`) and `POST /directory/heartbeat` (the cell's certificate; answers `time`).
+`certificate`, `authority`). With the cell's certificate: `POST /directory/heartbeat` (answers `time`), and
+`/directory/index/reserve`, `/release` and `/replace` (`entries` of `kind`, `value`, `organization`;
+`ticket`; `last` with replace; the first and last answer `taken`; 422 `invalid_request`).
 
-**Tables:** `directory_cells`, `directory_authority` (one row: the directory's own certificate authority,
+**Tables:** `directory_entries` (the index: a kind and value once, its cell, the organization's id there),
+`directory_cells`, `directory_authority` (one row: the directory's own certificate authority,
 made when first asked for: by Ansible, before nginx), `directory_membership` (one row, on a cell). Private keys are encrypted with the
 vault; they stay in the database of the installation that made them.
 
@@ -56,5 +70,15 @@ vault; they stay in the database of the installation that made them.
 - A join cut off after the directory signed (its answer lost) has used the token up: remove the cell on
   the directory and invite it again.
 - Certificates last a hundred years, as the cell's own between its servers: removing the cell ends one.
+- **Tickets:** every reservation and release carries the cell's clock in microseconds, read before its write.
+  A release leaves a name reserved again since; the comparison leaves what was reserved in the ten
+  minutes before it began, which may still be on its way into the database. App servers of one cell need
+  the same time (NTP).
+- **Reconciliation:** the leader sends the whole list after a join and then every hour, beside the
+  heartbeat. Until then a name left by a rolled back change or a lost release stays taken for the other
+  cells. A name another cell has is kept on both sides and shown by `directory_status()`.
+- Within a cell its own database decides who has a name; a number moved between two of its companies is
+  corrected in the index by the next reconciliation.
+- A cell removed on the directory goes on as it is, but can add no names until it joins again.
 - The heartbeat runs on the cell's leader, last among its children, and nothing waits for it. It is
   killed at once on shutdown so a slow directory cannot hold up a hand-over.

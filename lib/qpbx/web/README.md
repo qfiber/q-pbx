@@ -192,6 +192,8 @@ them. A device's SIP password is shown once, after creation or reset.
 - POST with `Idempotency-Key` (`QPBX.Web.Api.Idempotency`): the first response is kept 24
   hours and replayed (`idempotent-replayed: true`); another body with the same key is 422
   `idempotency_key_reused`; 409 while the first runs; 5xx responses are not kept.
+- In a cell of a directory that does not answer, adding a name (a company, number, phone, user, key) is 503
+  `directory_unavailable`; a name another cell has is the same 422 as one taken here.
 - Records: `QPBX.Web.Api.Schemas.render/1` and `of/3` / `input/4` (OpenAPI) derive both the
   JSON and its schema from the Ecto schema; redacted fields and a fixed list of secret names
   (password hashes, TOTP secrets, PIN hashes, file keys) are never rendered; loaded has-many
@@ -349,8 +351,9 @@ tenant's time zone). Linked from the Calls page with its days.
 `X-QPBX-Secret` equal to `QPBX.Edge.event_secret/0` (refused while unset); hands the report
 to `QPBX.Edge.registration_report/1` (204, or 422 for an unknown extension).
 
-**Cells of a directory:** `POST /directory/join` and `/directory/heartbeat` (`DirectoryController`,
-`QPBX.Directory`): 404 unless this installation is a directory; the heartbeat needs
+**Cells of a directory:** `POST /directory/join`, `/directory/heartbeat` and
+`/directory/index/reserve`, `release`, `replace` (`DirectoryController`,
+`QPBX.Directory`): 404 unless this installation is a directory; all but joining need
 `X-Cell-Certificate`, taken only when the connection itself comes from loopback
 (`RealIP.loopback?/1` on the peer, not on `remote_ip`).
 

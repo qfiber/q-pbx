@@ -5,7 +5,8 @@ defmodule QPBX.Core.Sso do
   `QPBX.Integrations.Oidc`. A provider only ever opens accounts of its own company.
   """
   import Ecto.Query
-  alias QPBX.Core.{Accounts, Changes, Scope, SsoSettings, Suspension, Tenant, User, Users}
+  alias QPBX.Core.{Accounts, Changes, Reservations, Scope, SsoSettings, Suspension, Tenant}
+  alias QPBX.Core.{User, Users}
   alias QPBX.Repo
 
   @actor {:system, "sso"}
@@ -34,19 +35,21 @@ defmodule QPBX.Core.Sso do
 
   @doc "Turns single sign-on off."
   def delete(%Scope{kind: :tenant} = scope, %User{} = actor) do
-    Scope.run(scope, fn ->
-      case Repo.get(SsoSettings, scope.tenant_id) do
-        nil ->
-          {:error, :not_found}
+    settings = fn -> Repo.get(SsoSettings, scope.tenant_id) end
 
-        s ->
-          unlink(scope)
-          Changes.delete(s, actor, "sso.delete", %{issuer: s.issuer})
-      end
+    Reservations.delete(settings, fn ->
+      Scope.run(scope, fn -> remove(settings.(), scope, actor) end)
     end)
   end
 
   def delete(_, _), do: {:error, :not_allowed}
+
+  defp remove(nil, _scope, _actor), do: {:error, :not_found}
+
+  defp remove(s, scope, actor) do
+    unlink(scope)
+    Changes.delete(s, actor, "sso.delete", %{issuer: s.issuer})
+  end
 
   defp unlink(%Scope{tenant_id: tid}) do
     Repo.update_all(from(u in User, where: u.tenant_id == ^tid and not is_nil(u.sso_subject)),
@@ -80,7 +83,7 @@ defmodule QPBX.Core.Sso do
   else the company's with their email (linked now), else a new one. Their role follows their
   groups when admin groups are set. `{:error, reason}`: `:suspended`, `:email_missing`,
   `:email_unverified`, `:email_domain`, `:too_many_groups`, `:no_group`, `:no_account`,
-  `:other_account`, `:disabled`.
+  `:other_account`, `:disabled`, `:directory_unavailable` (a new account, `QPBX.Core.Reservations`).
   """
   def sign_in(%SsoSettings{} = s, %{"sub" => sub} = claims) do
     tenant = Repo.get!(Tenant, s.tenant_id)
@@ -175,8 +178,13 @@ defmodule QPBX.Core.Sso do
     attrs = %{email: email, name: name}
 
     case Accounts.create_user(tenant, attrs, role || "tenant_user", @actor) do
-      {:ok, user} -> link(user, sub)
-      {:error, _changeset} -> {:error, :other_account}
+      {:ok, user} ->
+        link(user, sub)
+
+      {:error, cs} ->
+        if Reservations.refusal(cs) == :unavailable,
+          do: {:error, :directory_unavailable},
+          else: {:error, :other_account}
     end
   end
 

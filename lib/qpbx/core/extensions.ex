@@ -18,6 +18,7 @@ defmodule QPBX.Core.Extensions do
     Owned,
     Provisioned,
     Resellers,
+    Reservations,
     Scope,
     SipCredentials,
     Tenant
@@ -122,14 +123,18 @@ defmodule QPBX.Core.Extensions do
         %Extension{tenant_id: tid} = ext,
         actor
       ) do
+    devices = fn -> Repo.all(from d in Device, where: d.extension_id == ^ext.id) end
+
+    delete = fn ->
+      ext = Repo.preload(ext, [devices: :sip_credential], force: true)
+      Repo.delete!(ext)
+      for d <- ext.devices, do: SipCredentials.remove(d.sip_credential, actor)
+      Repo.insert!(Audit.entry(actor, "extension.delete", ext, %{number: ext.number}))
+      {:ok, ext}
+    end
+
     {:ok, _} =
-      Scope.run(scope, fn ->
-        ext = Repo.preload(ext, [devices: :sip_credential], force: true)
-        Repo.delete!(ext)
-        for d <- ext.devices, do: SipCredentials.remove(d.sip_credential, actor)
-        Repo.insert!(Audit.entry(actor, "extension.delete", ext, %{number: ext.number}))
-        {:ok, ext}
-      end)
+      Reservations.delete(devices, fn -> Scope.run(scope, delete) end)
       |> changed(tid, "extensions")
 
     SipCredentials.announce(tid)
@@ -148,33 +153,10 @@ defmodule QPBX.Core.Extensions do
         actor
       ) do
     result =
-      Scope.run(scope, fn ->
-        cs =
-          %Device{tenant_id: tid, extension_id: ext.id}
-          |> Device.changeset(attrs)
-          |> Provisioned.shared_mac()
-
-        with {:ok, _} <- Ecto.Changeset.apply_action(cs, :insert),
-             label = Ecto.Changeset.get_field(cs, :label),
-             {:ok, cred, password} <-
-               SipCredentials.insert(
-                 tid,
-                 %{username: Device.username(ext.number, label)},
-                 actor,
-                 given_password(attrs)
-               )
-               |> label_taken(cs),
-             {:ok, device} <-
-               cs |> Ecto.Changeset.put_change(:sip_credential_id, cred.id) |> Repo.insert() do
-          device = Provisioned.enable(device, cred, password)
-
-          Repo.insert!(
-            Audit.entry(actor, "device.create", device, %{label: device.label, kind: device.kind})
-          )
-
-          {:ok, %{device | sip_credential: cred}, password}
-        end
-      end)
+      Reservations.write(
+        fn -> Scope.run(scope, fn -> new_device(ext, attrs) end) end,
+        fn -> Scope.run(scope, fn -> insert_device(ext, attrs, actor) end) end
+      )
 
     with {:ok, _, _} <- result do
       SipCredentials.announce(tid)
@@ -182,6 +164,37 @@ defmodule QPBX.Core.Extensions do
     end
 
     result
+  end
+
+  defp new_device(ext, attrs) do
+    %Device{tenant_id: ext.tenant_id, extension_id: ext.id}
+    |> Device.changeset(attrs)
+    |> Provisioned.shared_mac()
+  end
+
+  defp insert_device(ext, attrs, actor) do
+    cs = new_device(ext, attrs)
+
+    with {:ok, _} <- Ecto.Changeset.apply_action(cs, :insert),
+         label = Ecto.Changeset.get_field(cs, :label),
+         {:ok, cred, password} <-
+           SipCredentials.insert(
+             ext.tenant_id,
+             %{username: Device.username(ext.number, label)},
+             actor,
+             given_password(attrs)
+           )
+           |> label_taken(cs),
+         {:ok, device} <-
+           cs |> Ecto.Changeset.put_change(:sip_credential_id, cred.id) |> Repo.insert() do
+      device = Provisioned.enable(device, cred, password)
+
+      Repo.insert!(
+        Audit.entry(actor, "device.create", device, %{label: device.label, kind: device.kind})
+      )
+
+      {:ok, %{device | sip_credential: cred}, password}
+    end
   end
 
   # A password brought along (a migration keeps the old PBX's, so phones need no new one): used
@@ -192,23 +205,25 @@ defmodule QPBX.Core.Extensions do
   end
 
   def delete_device(%Scope{kind: :tenant, tenant_id: tid} = scope, device_id, actor) do
-    device =
-      Scope.run(scope, fn ->
-        device =
-          Repo.one!(
-            from d in Device,
-              where: d.id == ^device_id and d.tenant_id == ^tid,
-              preload: :sip_credential
-          )
+    result =
+      Reservations.delete(fn -> get_device(scope, device_id) end, fn ->
+        Scope.run(scope, fn ->
+          device =
+            Repo.one!(
+              from d in Device,
+                where: d.id == ^device_id and d.tenant_id == ^tid,
+                preload: :sip_credential
+            )
 
-        Repo.delete!(device)
-        SipCredentials.remove(device.sip_credential, actor)
-        Repo.insert!(Audit.entry(actor, "device.delete", device, %{label: device.label}))
-        device
+          Repo.delete!(device)
+          SipCredentials.remove(device.sip_credential, actor)
+          Repo.insert!(Audit.entry(actor, "device.delete", device, %{label: device.label}))
+          {:ok, device}
+        end)
       end)
 
     SipCredentials.announce(tid)
-    changed({:ok, device}, tid, "devices")
+    changed(result, tid, "devices")
   end
 
   @doc "One of the organization's devices, with its SIP login; nil when it is not one of them."

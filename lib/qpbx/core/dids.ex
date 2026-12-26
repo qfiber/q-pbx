@@ -6,7 +6,18 @@ defmodule QPBX.Core.Dids do
   gives it to its companies; a company's number is always in its reseller's pool.
   """
   import Ecto.Query
-  alias QPBX.Core.{Changes, Did, Reseller, Resellers, ResellerTenants, Scope, Tenant}
+
+  alias QPBX.Core.{
+    Changes,
+    Did,
+    Reseller,
+    Resellers,
+    ResellerTenants,
+    Reservations,
+    Scope,
+    Tenant
+  }
+
   alias QPBX.Repo
 
   def list(%Scope{kind: :platform}), do: Repo.all(from d in Did, order_by: d.number)
@@ -43,43 +54,49 @@ defmodule QPBX.Core.Dids do
   ## Platform
 
   def create(%Scope{kind: :platform} = scope, attrs, actor) do
-    Scope.run(scope, fn ->
-      %Did{}
-      |> Did.platform_changeset(attrs)
-      |> check_alias()
-      |> check_reseller()
-      |> Changes.insert(actor, "did.create")
+    Reservations.write(fn -> checked(%Did{}, attrs) end, fn ->
+      Scope.run(scope, fn -> %Did{} |> checked(attrs) |> Changes.insert(actor, "did.create") end)
     end)
     |> announce()
   end
 
+  defp checked(did, attrs),
+    do: did |> Did.platform_changeset(attrs) |> check_alias() |> check_reseller()
+
   @doc "Moving a number to another tenant (or none) clears its destination and hold music; its backup numbers move with it. Taken from a company it stays in the reseller's pool, unless `reseller_id` is given."
   def update(%Scope{kind: :platform} = scope, %Did{} = did, attrs, actor) do
-    old_tenant = did.tenant_id
-
-    Scope.run(scope, fn ->
-      cs = did |> Did.platform_changeset(attrs) |> check_alias() |> check_reseller()
-
-      cs =
-        if Ecto.Changeset.get_change(cs, :tenant_id, old_tenant) != old_tenant,
-          do: clear_destination(cs),
-          else: cs
-
-      with {:ok, did} <- Changes.update(cs, actor, "did.update") do
-        Repo.update_all(from(a in Did, where: a.alias_of_id == ^did.id),
-          set: [tenant_id: did.tenant_id, reseller_id: did.reseller_id]
-        )
-
-        {:ok, did}
-      end
+    Reservations.write(fn -> checked(did, attrs) end, fn ->
+      Scope.run(scope, fn -> save(did, attrs, actor) end)
     end)
-    |> announce(old_tenant)
+    |> announce(did.tenant_id)
   end
 
-  def delete(%Scope{kind: :platform} = scope, %Did{} = did, actor),
-    do:
+  defp save(%Did{tenant_id: old_tenant} = did, attrs, actor) do
+    cs = checked(did, attrs)
+
+    cs =
+      if Ecto.Changeset.get_change(cs, :tenant_id, old_tenant) != old_tenant,
+        do: clear_destination(cs),
+        else: cs
+
+    with {:ok, did} <- Changes.update(cs, actor, "did.update") do
+      Repo.update_all(from(a in Did, where: a.alias_of_id == ^did.id),
+        set: [tenant_id: did.tenant_id, reseller_id: did.reseller_id]
+      )
+
+      {:ok, did}
+    end
+  end
+
+  def delete(%Scope{kind: :platform} = scope, %Did{id: id} = did, actor) do
+    # Its backup numbers go with it.
+    gone = fn -> Repo.all(from d in Did, where: d.id == ^id or d.alias_of_id == ^id) end
+
+    Reservations.delete(gone, fn ->
       Scope.run(scope, fn -> Changes.delete(did, actor, "did.delete", %{number: did.number}) end)
-      |> announce()
+    end)
+    |> announce()
+  end
 
   ## Reseller
 

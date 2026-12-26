@@ -1510,7 +1510,7 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/recordings_live.ex:306
 #: lib/qpbx/web/live/tenant/ring_groups_live.ex:306
 #: lib/qpbx/web/live/tenant/routes_live.ex:230
-#: lib/qpbx/web/live/tenant/sso_live.ex:231
+#: lib/qpbx/web/live/tenant/sso_live.ex:237
 #: lib/qpbx/web/live/tenant/time_conditions_live.ex:298
 #: lib/qpbx/web/live/tenant/voice_agents_live.ex:262
 #: lib/qpbx/web/live/tenant/webhook_live.ex:162
@@ -2147,7 +2147,7 @@ msgid "Export CSV"
 msgstr ""
 
 #: lib/qpbx/web/components/ui.ex:53
-#: lib/qpbx/web/live/platform/backups_live.ex:138
+#: lib/qpbx/web/live/platform/backups_live.ex:136
 #: lib/qpbx/web/live/tenant/crm_live.ex:190
 #: lib/qpbx/web/live/tenant/faxes_live.ex:150
 #: lib/qpbx/web/live/tenant/faxes_live.ex:238
@@ -2794,8 +2794,8 @@ msgstr ""
 #: lib/qpbx/web/live/account/account_parts.ex:173
 #: lib/qpbx/web/live/account/account_parts.ex:190
 #: lib/qpbx/web/live/account/alerts_parts.ex:138
-#: lib/qpbx/web/live/tenant/sso_live.ex:245
-#: lib/qpbx/web/live/tenant/sso_live.ex:303
+#: lib/qpbx/web/live/tenant/sso_live.ex:251
+#: lib/qpbx/web/live/tenant/sso_live.ex:309
 #: lib/qpbx/web/live/tenant/webhook_live.ex:136
 #, elixir-autogen, elixir-format
 msgid "Turn off"
@@ -2803,7 +2803,7 @@ msgstr ""
 
 #: lib/qpbx/web/live/account/account_parts.ex:50
 #: lib/qpbx/web/live/account/alerts_parts.ex:138
-#: lib/qpbx/web/live/tenant/sso_live.ex:293
+#: lib/qpbx/web/live/tenant/sso_live.ex:299
 #: lib/qpbx/web/live/tenant/webhook_live.ex:136
 #, elixir-autogen, elixir-format
 msgid "Turn on"
@@ -3307,7 +3307,7 @@ msgstr ""
 
 #: lib/qpbx/web/live/platform/backup_setup.ex:79
 #: lib/qpbx/web/live/platform/backups_live.ex:16
-#: lib/qpbx/web/live/platform/backups_live.ex:50
+#: lib/qpbx/web/live/platform/backups_live.ex:48
 #: lib/qpbx/web/live/platform/health_live.ex:206
 #: lib/qpbx/web/live/platform/welcome_parts.ex:38
 #: lib/qpbx/web/live/platform/welcome_parts.ex:105
@@ -3512,7 +3512,7 @@ msgid "Secure by default"
 msgstr ""
 
 #: lib/qpbx/web/components/layouts/nav.ex:182
-#: lib/qpbx/web/live/platform/backups_live.ex:56
+#: lib/qpbx/web/live/platform/backups_live.ex:54
 #: lib/qpbx/web/live/platform/dashboard_live.ex:67
 #: lib/qpbx/web/live/platform/health_live.ex:23
 #: lib/qpbx/web/live/platform/health_live.ex:73
@@ -3669,7 +3669,7 @@ msgstr ""
 msgid "OK"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:136
+#: lib/qpbx/web/live/platform/backups_live.ex:134
 #: lib/qpbx/web/live/platform/health_live.ex:110
 #: lib/qpbx/web/live/tenant/faxes_live.ex:256
 #: lib/qpbx/web/live/tenant/reach_call_live.ex:110
@@ -7571,7 +7571,7 @@ msgstr ""
 #: lib/qpbx/web/live/tenant/crm_live.ex:132
 #: lib/qpbx/web/live/tenant/crm_live.ex:141
 #: lib/qpbx/web/live/tenant/mobile_push_live.ex:160
-#: lib/qpbx/web/live/tenant/sso_live.ex:230
+#: lib/qpbx/web/live/tenant/sso_live.ex:236
 #, elixir-autogen, elixir-format
 msgid "Checking..."
 msgstr ""
@@ -7622,7 +7622,7 @@ msgid "Make a PBX token in the Meow licence portal (Phone push) for this organiz
 msgstr ""
 
 #: lib/qpbx/web/live/tenant/mobile_push_live.ex:134
-#: lib/qpbx/web/live/tenant/sso_live.ex:293
+#: lib/qpbx/web/live/tenant/sso_live.ex:299
 #, elixir-autogen, elixir-format
 msgid "New token"
 msgstr ""
@@ -8285,12 +8285,12 @@ msgstr ""
 msgid "A phone reset to factory settings has lost that password: give the device a new password first, which allows 7 more days without it."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:163
+#: lib/qpbx/web/live/platform/backups_live.ex:161
 #, elixir-autogen, elixir-format
 msgid "Backups held"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:191
+#: lib/qpbx/web/live/platform/backups_live.ex:189
 #, elixir-autogen, elixir-format
 msgid "Database"
 msgstr ""
@@ -8300,52 +8300,52 @@ msgstr ""
 msgid "Details and logs"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:192
+#: lib/qpbx/web/live/platform/backups_live.ex:190
 #, elixir-autogen, elixir-format
 msgid "Files"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:144
+#: lib/qpbx/web/live/platform/backups_live.ex:142
 #, elixir-autogen, elixir-format
 msgid "Last line"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:125
+#: lib/qpbx/web/live/platform/backups_live.ex:123
 #, elixir-autogen, elixir-format
 msgid "No backup has run yet."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:153
+#: lib/qpbx/web/live/platform/backups_live.ex:151
 #, elixir-autogen, elixir-format
 msgid "Output of the last failed run"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:160
+#: lib/qpbx/web/live/platform/backups_live.ex:158
 #, elixir-autogen, elixir-format
 msgid "Output of the last run"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:133
+#: lib/qpbx/web/live/platform/backups_live.ex:131
 #, elixir-autogen, elixir-format
 msgid "Started"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:138
+#: lib/qpbx/web/live/platform/backups_live.ex:136
 #, elixir-autogen, elixir-format
 msgid "Succeeded"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:141
+#: lib/qpbx/web/live/platform/backups_live.ex:139
 #, elixir-autogen, elixir-format
 msgid "Took"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:199
+#: lib/qpbx/web/live/platform/backups_live.ex:197
 #, elixir-autogen, elixir-format
 msgid "pgBackRest: a full backup on Sundays, the changes since then on other nights; the database's changes are archived all day, so a restore reaches any moment."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:205
+#: lib/qpbx/web/live/platform/backups_live.ex:203
 #, elixir-autogen, elixir-format
 msgid "restic: the settings (/etc/qpbx) and the data folder (recordings, voicemail, faxes)."
 msgstr ""
@@ -8465,82 +8465,82 @@ msgstr ""
 msgid "on %{n} CPUs"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:78
+#: lib/qpbx/web/live/platform/backups_live.ex:76
 #, elixir-autogen, elixir-format
 msgid "Database %{db}, files %{files}"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:85
+#: lib/qpbx/web/live/platform/backups_live.ex:83
 #, elixir-autogen, elixir-format
 msgid "Database: the last %{full} weekly full backups with everything since. Files: %{daily} daily, %{weekly} weekly, %{monthly} monthly copies."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:83
+#: lib/qpbx/web/live/platform/backups_live.ex:81
 #, elixir-autogen, elixir-format
 msgid "Kept"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:93
+#: lib/qpbx/web/live/platform/backups_live.ex:91
 #, elixir-autogen, elixir-format
 msgid "Lock"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:96
+#: lib/qpbx/web/live/platform/backups_live.ex:94
 #, elixir-autogen, elixir-format
 msgid "None: this server's key could delete its backups."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:76
+#: lib/qpbx/web/live/platform/backups_live.ex:74
 #, elixir-autogen, elixir-format
 msgid "Schedule (server time)"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:72
+#: lib/qpbx/web/live/platform/backups_live.ex:70
 #, elixir-autogen, elixir-format
 msgid "Setup"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:74
+#: lib/qpbx/web/live/platform/backups_live.ex:72
 #, elixir-autogen, elixir-format
 msgid "Target"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:98
+#: lib/qpbx/web/live/platform/backups_live.ex:96
 #, elixir-autogen, elixir-format
 msgid "The storage refuses to delete backups younger than %{days} days."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:116
+#: lib/qpbx/web/live/platform/backups_live.ex:114
 #, elixir-autogen, elixir-format
 msgid "Back up now"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:41
+#: lib/qpbx/web/live/platform/backups_live.ex:39
 #, elixir-autogen, elixir-format
 msgid "Backups are not set up on this server."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:119
+#: lib/qpbx/web/live/platform/backups_live.ex:117
 #, elixir-autogen, elixir-format
 msgid "Running"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:114
+#: lib/qpbx/web/live/platform/backups_live.ex:112
 #, elixir-autogen, elixir-format
 msgid "Start this backup now?"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:34
+#: lib/qpbx/web/live/platform/backups_live.ex:32
 #, elixir-autogen, elixir-format
 msgid "Started. It takes a few minutes; reload this page to see the result."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:38
+#: lib/qpbx/web/live/platform/backups_live.ex:36
 #, elixir-autogen, elixir-format
 msgid "That backup is already running."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:52
+#: lib/qpbx/web/live/platform/backups_live.ex:50
 #, elixir-autogen, elixir-format
 msgid "The database and the files are backed up every night; either can run now too."
 msgstr ""
@@ -9251,7 +9251,7 @@ msgstr ""
 msgid "changed the queue status of"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/backups_live.ex:121
+#: lib/qpbx/web/live/platform/backups_live.ex:119
 #: lib/qpbx/web/live/tenant/agent_status.ex:122
 #, elixir-autogen, elixir-format
 msgid "since %{time}"
@@ -13006,7 +13006,7 @@ msgid "This server's backups are set up in its Ansible inventory."
 msgstr ""
 
 #: lib/qpbx/web/live/platform/backup_setup.ex:203
-#: lib/qpbx/web/live/platform/backups_live.ex:62
+#: lib/qpbx/web/live/platform/backups_live.ex:60
 #, elixir-autogen, elixir-format
 msgid "Turn backups on"
 msgstr ""
@@ -14073,94 +14073,94 @@ msgstr ""
 msgid "Work out the drafts"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:157
+#: lib/qpbx/web/live/tenant/sso_live.ex:163
 #, elixir-autogen, elixir-format
 msgid "Client ID"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:169
+#: lib/qpbx/web/live/tenant/sso_live.ex:175
 #, elixir-autogen, elixir-format
 msgid "Client secret"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:168
+#: lib/qpbx/web/live/tenant/sso_live.ex:174
 #, elixir-autogen, elixir-format
 msgid "Client secret (saved; type to replace)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:189
+#: lib/qpbx/web/live/tenant/sso_live.ex:195
 #, elixir-autogen, elixir-format
 msgid "Create an account at the first sign-in"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:182
+#: lib/qpbx/web/live/tenant/sso_live.ex:188
 #, elixir-autogen, elixir-format
 msgid "Email domains, one a line"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:224
+#: lib/qpbx/web/live/tenant/sso_live.ex:230
 #, elixir-autogen, elixir-format
 msgid "Groups claim"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:214
+#: lib/qpbx/web/live/tenant/sso_live.ex:220
 #, elixir-autogen, elixir-format
 msgid "Groups of organization admins (empty: roles are set here)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:221
+#: lib/qpbx/web/live/tenant/sso_live.ex:227
 #, elixir-autogen, elixir-format
 msgid "Groups of organization users (empty: everyone)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:149
+#: lib/qpbx/web/live/tenant/sso_live.ex:155
 #, elixir-autogen, elixir-format
 msgid "Issuer address"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:144
+#: lib/qpbx/web/live/tenant/sso_live.ex:150
 #, elixir-autogen, elixir-format
 msgid "It changes when your portal gets its own domain."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:137
-#: lib/qpbx/web/live/tenant/sso_live.ex:263
+#: lib/qpbx/web/live/tenant/sso_live.ex:143
+#: lib/qpbx/web/live/tenant/sso_live.ex:269
 #, elixir-autogen, elixir-format
 msgid "Off."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:134
+#: lib/qpbx/web/live/tenant/sso_live.ex:140
 #, elixir-autogen, elixir-format
 msgid "On. Give your people this sign-in link:"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:89
-#: lib/qpbx/web/live/tenant/sso_live.ex:121
+#: lib/qpbx/web/live/tenant/sso_live.ex:95
+#: lib/qpbx/web/live/tenant/sso_live.ex:127
 #, elixir-autogen, elixir-format
 msgid "Only the organization's own admins can change single sign-on."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:204
+#: lib/qpbx/web/live/tenant/sso_live.ex:210
 #, elixir-autogen, elixir-format
 msgid "Optional. Names as the provider sends them, one a line; Entra ID sends each group's object ID."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:127
+#: lib/qpbx/web/live/tenant/sso_live.ex:133
 #, elixir-autogen, elixir-format
 msgid "Provider"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:141
+#: lib/qpbx/web/live/tenant/sso_live.ex:147
 #, elixir-autogen, elixir-format
 msgid "Redirect address to register at the provider:"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:129
+#: lib/qpbx/web/live/tenant/sso_live.ex:135
 #, elixir-autogen, elixir-format
 msgid "Register Q-PBX there as a web application, then copy its details here."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:201
+#: lib/qpbx/web/live/tenant/sso_live.ex:207
 #, elixir-autogen, elixir-format
 msgid "Roles from groups"
 msgstr ""
@@ -14177,12 +14177,12 @@ msgstr ""
 
 #: lib/qpbx/web/components/layouts/nav.ex:242
 #: lib/qpbx/web/live/tenant/sso_live.ex:20
-#: lib/qpbx/web/live/tenant/sso_live.ex:108
+#: lib/qpbx/web/live/tenant/sso_live.ex:114
 #, elixir-autogen, elixir-format
 msgid "Single sign-on"
 msgstr ""
 
-#: lib/qpbx/web/controllers/sso_controller.ex:117
+#: lib/qpbx/web/controllers/sso_controller.ex:120
 #, elixir-autogen, elixir-format
 msgid "Single sign-on did not work. Try again, or ask your administrator."
 msgstr ""
@@ -14192,22 +14192,22 @@ msgstr ""
 msgid "Single sign-on is off."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:98
+#: lib/qpbx/web/live/tenant/sso_live.ex:104
 #, elixir-autogen, elixir-format
 msgid "The provider did not answer at the issuer address. It must be public and HTTPS."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:92
+#: lib/qpbx/web/live/tenant/sso_live.ex:98
 #, elixir-autogen, elixir-format
 msgid "The provider names itself differently. Check the issuer address."
 msgstr ""
 
-#: lib/qpbx/web/controllers/sso_controller.ex:114
+#: lib/qpbx/web/controllers/sso_controller.ex:117
 #, elixir-autogen, elixir-format
 msgid "The sign-in was cancelled or refused by your organization."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:95
+#: lib/qpbx/web/live/tenant/sso_live.ex:101
 #, elixir-autogen, elixir-format
 msgid "There is no OpenID Connect provider at the issuer address."
 msgstr ""
@@ -14227,17 +14227,17 @@ msgstr ""
 msgid "This sign-in took too long. Please try again."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:240
+#: lib/qpbx/web/live/tenant/sso_live.ex:246
 #, elixir-autogen, elixir-format
 msgid "Turn single sign-on off? People without a password need a setup link to sign in."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:195
+#: lib/qpbx/web/live/tenant/sso_live.ex:201
 #, elixir-autogen, elixir-format
 msgid "Users sign in this way only (admins keep their password, as a way back in)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:177
+#: lib/qpbx/web/live/tenant/sso_live.ex:183
 #, elixir-autogen, elixir-format
 msgid "Who may sign in"
 msgstr ""
@@ -14267,7 +14267,7 @@ msgstr ""
 msgid "Your organization's portal does not accept this email address."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:110
+#: lib/qpbx/web/live/tenant/sso_live.ex:116
 #, elixir-autogen, elixir-format
 msgid "Your people sign in with their work account: Microsoft Entra ID, ADFS, Google, Okta, Keycloak or any OpenID Connect provider. It also does the two-factor check."
 msgstr ""
@@ -14292,12 +14292,12 @@ msgstr ""
 msgid "turned single sign-on off"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:252
+#: lib/qpbx/web/live/tenant/sso_live.ex:258
 #, elixir-autogen, elixir-format
 msgid "Directory sync (SCIM)"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:80
+#: lib/qpbx/web/live/tenant/sso_live.ex:86
 #, elixir-autogen, elixir-format
 msgid "Directory sync is off."
 msgstr ""
@@ -14324,32 +14324,32 @@ msgstr ""
 msgid "Let %{email} sign in again?"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:290
+#: lib/qpbx/web/live/tenant/sso_live.ex:296
 #, elixir-autogen, elixir-format
 msgid "Make a new token? The one your directory uses now stops working."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:266
+#: lib/qpbx/web/live/tenant/sso_live.ex:272
 #, elixir-autogen, elixir-format
 msgid "On. Last request:"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:268
+#: lib/qpbx/web/live/tenant/sso_live.ex:274
 #, elixir-autogen, elixir-format
 msgid "On. Your directory has not called yet."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:272
+#: lib/qpbx/web/live/tenant/sso_live.ex:278
 #, elixir-autogen, elixir-format
 msgid "Tenant URL (base address) for your directory:"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:277
+#: lib/qpbx/web/live/tenant/sso_live.ex:283
 #, elixir-autogen, elixir-format
 msgid "The token, shown only now. Copy it to your directory:"
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:301
+#: lib/qpbx/web/live/tenant/sso_live.ex:307
 #, elixir-autogen, elixir-format
 msgid "Turn directory sync off? The users stay as they are."
 msgstr ""
@@ -14365,7 +14365,7 @@ msgstr ""
 msgid "Your account is disabled. Ask your administrator."
 msgstr ""
 
-#: lib/qpbx/web/live/tenant/sso_live.ex:255
+#: lib/qpbx/web/live/tenant/sso_live.ex:261
 #, elixir-autogen, elixir-format
 msgid "Your directory adds, changes and disables users here by itself. Someone disabled there is signed out at once."
 msgstr ""
@@ -14443,4 +14443,9 @@ msgstr ""
 #: lib/qpbx/web/live/platform/settings_parts.ex:277
 #, elixir-autogen, elixir-format
 msgid "The service that sends them is running."
+msgstr ""
+
+#: lib/qpbx/web/controllers/sso_controller.ex:114
+#, elixir-autogen, elixir-format
+msgid "Your account cannot be made at the moment. Try again in a few minutes."
 msgstr ""

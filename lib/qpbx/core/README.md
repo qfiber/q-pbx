@@ -563,6 +563,14 @@ the platform number rule's when not given: one platform serves several countries
   `validate_short_number/2`) for every area.
 - Inside Core: `Owned` (`owned?/3`, `validate/5`) is the one check that an id a tenant typed
   is that tenant's row; `Changes.insert/update/save/delete` are the audited writes.
+- `QPBX.Core.Reservations` (#9): the names no two organizations may share in any cell of a directory (slugs,
+  domains, numbers, MACs, emails, key and token hashes; the list is `@sources`). `write/2` and `delete/2`
+  go around every write of one: in a directory's cell a new name is reserved first, outside any
+  transaction, and one given up is released after the commit; elsewhere they only run the write. Refused,
+  it is the changeset error of a name taken here, or "cannot be saved now" when the directory does not
+  answer (`refusal/1`; `:directory_unavailable` from single sign-on and SCIM). Also the behaviour the directory
+  implements (`member?/0`, `reserve/2`, `release/2`), set by `config :qpbx, QPBX.Core.Reservations`.
+  Never call a guarded function inside a transaction: the request would hold it open.
 - `with_tenant/2`: run a function with row-level security scoped to one tenant; a function
   returning `{:error, _}` rolls the transaction back and gets its error back.
 - Scopes: `scope_for/1` (`QPBX.Core.Scope`: `:platform` or `:tenant`); scoped reads

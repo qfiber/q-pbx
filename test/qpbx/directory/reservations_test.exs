@@ -1,0 +1,274 @@
+defmodule QPBX.Directory.ReservationsTest do
+  @moduledoc "A cell's names in a real directory, over HTTPS: this installation plays both parts."
+  use QPBX.Web.ConnCase, async: false
+  import Ecto.Query
+  import ExUnit.CaptureIO
+  import Phoenix.LiveViewTest
+  import QPBX.Fixtures
+  alias QPBX.{Core, Directory, DirectoryNginx}
+  alias QPBX.Core.{Scope, User}
+  alias QPBX.Directory.{Entry, Heartbeat, Membership, Reservations}
+  alias QPBX.Repo
+
+  @moduletag :capture_log
+  @actor {:system, "t"}
+
+  setup do: DirectoryNginx.setup_directory()
+
+  defp join do
+    {_, token} = invite("here")
+    {:ok, _} = Directory.join(DirectoryNginx.start(), token, @actor)
+    :ok
+  end
+
+  defp invite(name) do
+    {:ok, cell, token} =
+      Directory.invite_cell(%{name: name, address: "https://#{name}.example.test"}, @actor)
+
+    {cell, token}
+  end
+
+  # Another cell has a name.
+  defp theirs(kind, value) do
+    {cell, _} = invite("there")
+    {:ok, []} = Directory.reserve_names(cell, [%{"kind" => kind, "value" => value}], 1)
+    cell
+  end
+
+  defp cell_of(kind, value) do
+    with %{name: name} <- Directory.lookup(kind, value), do: name
+  end
+
+  defp address(url), do: Repo.update_all(Membership, set: [address: url])
+
+  # As if an hour, and the longest time a change is being written, had passed.
+  defp later do
+    Repo.update_all(Membership, set: [reconciled_at: ~U[2026-01-01 00:00:00Z]])
+    Repo.update_all(Entry, set: [ticket: 1])
+  end
+
+  defp eventually(fun, tries \\ 100) do
+    cond do
+      fun.() -> :ok
+      tries == 0 -> flunk("did not happen")
+      true -> Process.sleep(20) && eventually(fun, tries - 1)
+    end
+  end
+
+  test "a new name is reserved, one of another cell's refused, a deleted one released" do
+    tenant = tenant_fixture()
+    scope = %Scope{kind: :tenant, tenant_id: tenant.id}
+    join()
+    theirs("user_email", "taken@example.com")
+
+    {:ok, user} = Core.invite_user(scope, %{email: "Mine@example.com", name: "U"}, @actor)
+    assert cell_of("user_email", "mine@example.com") == "here"
+    assert Repo.get_by(Entry, value: "mine@example.com").organization_id == tenant.id
+
+    assert {:error, cs} =
+             Core.invite_user(scope, %{email: "Taken@example.com", name: "U"}, @actor)
+
+    assert [email: {"has already been taken", _}] = cs.errors
+    refute Repo.get_by(User, email: "taken@example.com")
+
+    {:ok, _} = Core.delete_user(scope, user.id, @actor)
+    eventually(fn -> cell_of("user_email", "mine@example.com") == nil end)
+    assert cell_of("user_email", "taken@example.com") == "there"
+  end
+
+  test "a directory that is down, or never answers: refused soon, deletions and the rest go on" do
+    tenant = tenant_fixture()
+    scope = %Scope{kind: :tenant, tenant_id: tenant.id}
+    {_, token} = api_key_fixture(scope, ["read", "write", "admin"])
+    old = user_fixture(tenant, "tenant_user")
+    join()
+
+    hangs = DirectoryNginx.start(fn _conn, _body -> receive(do: (:never -> {200, "{}"})) end)
+
+    for url <- [DirectoryNginx.closed(), hangs] do
+      address(url)
+
+      {micros, result} =
+        :timer.tc(fn -> Core.invite_user(scope, %{email: "n@example.com", name: "N"}, @actor) end)
+
+      assert {:error, %Ecto.Changeset{errors: [email: {"cannot be saved now" <> _, _}]}} = result
+      assert micros < 7_000_000
+      refute Repo.get_by(User, email: "n@example.com")
+    end
+
+    address(DirectoryNginx.closed())
+
+    # Through /v1: not kept for the same Idempotency-Key, so a retry can go through.
+    conn =
+      build_conn()
+      |> put_req_header("authorization", "Bearer " <> token)
+      |> put_req_header("idempotency-key", "once")
+      |> post("/v1/users", %{email: "n@example.com", name: "N"})
+
+    assert %{"error" => %{"code" => "directory_unavailable", "details" => %{"email" => [_]}}} =
+             json_response(conn, 503)
+
+    address(hangs)
+    {micros, {:ok, _}} = :timer.tc(fn -> Core.delete_user(scope, old.id, @actor) end)
+    assert micros < 1_000_000
+    assert {:ok, _} = Core.create_extension(scope, %{number: "101", name: "A"}, @actor)
+  end
+
+  test "the portal says so on the form" do
+    %{conn: conn, scope: scope} = QPBX.Web.ConnCase.sign_in_tenant_admin(%{conn: build_conn()})
+    join()
+    address(DirectoryNginx.closed())
+    {:ok, view, _} = live(conn, ~p"/app/users")
+    user = %{name: "N", email: "n@example.com", role: "tenant_user"}
+    html = view |> form("#invite-form", user: user) |> render_submit()
+    assert html =~ "the central directory does not answer"
+    refute Repo.get_by(User, email: "n@example.com")
+
+    Repo.insert!(%Core.SsoSettings{
+      tenant_id: scope.tenant_id,
+      issuer: "https://i.example",
+      client_id: "c",
+      client_secret: "s",
+      provider: %{},
+      email_domains: ["example.com"]
+    })
+
+    {:ok, view, _} = live(conn, ~p"/app/single-sign-on")
+    assert render_click(view, "new_token") =~ "the central directory does not answer"
+  end
+
+  test "SCIM is asked to try again later" do
+    tenant = tenant_fixture()
+
+    Repo.insert!(%Core.SsoSettings{
+      tenant_id: tenant.id,
+      issuer: "https://i.example",
+      client_id: "c",
+      client_secret: "s",
+      provider: %{},
+      email_domains: ["example.com"],
+      scim_token_hash: :crypto.hash(:sha256, "scim_x")
+    })
+
+    join()
+    address(DirectoryNginx.closed())
+
+    assert build_conn()
+           |> put_req_header("authorization", "Bearer scim_x")
+           |> post("/scim/v2/Users", %{
+             userName: "n@example.com",
+             emails: [%{value: "n@example.com"}]
+           })
+           |> Map.fetch!(:status) == 503
+  end
+
+  test "an answer that makes no sense is no reservation" do
+    scope = %Scope{kind: :tenant, tenant_id: tenant_fixture().id}
+    join()
+
+    for body <- [~s({}), ~s({"taken":[1]}), ~s({"taken":[{"kind":"slug","value":"x"}]})] do
+      address(DirectoryNginx.start(fn _conn, _body -> {200, body} end))
+      result = Core.invite_user(scope, %{email: "n@example.com", name: "N"}, @actor)
+      assert {:error, %Ecto.Changeset{} = cs} = result
+      assert Core.Reservations.refusal(cs) == :unavailable
+    end
+  end
+
+  test "joining with names another cell has: kept, shown, and changed by nobody" do
+    tenant = tenant_fixture(%{slug: "both"})
+    user = user_fixture(tenant)
+    there = theirs("slug", "both")
+    join()
+    assert capture_io(&QPBX.Release.directory_status/0) =~ "names compared\tnever"
+
+    assert Reservations.reconcile() == :ok
+    assert cell_of("user_email", user.email) == "here"
+    assert cell_of("domain", tenant.sip_domain) == "here"
+    assert cell_of("slug", "both") == "there"
+    assert %{conflict_count: 1, conflicts: [%{"kind" => "slug"}]} = Directory.membership()
+
+    status = capture_io(&QPBX.Release.directory_status/0)
+    assert status =~ "names another cell has\t1\n\tslug\tboth\n"
+    refute status =~ "there"
+    assert Core.get_tenant(tenant.id).slug == "both"
+
+    # Not again within the hour; then the conflict is gone once the other cell gave the name up.
+    {:ok, _} = Directory.remove_cell(there.name, @actor)
+    Reservations.reconcile()
+    assert Directory.membership().conflict_count == 1
+    later()
+    Reservations.reconcile()
+    assert Directory.membership().conflict_count == 0
+    assert cell_of("slug", "both") == "here"
+  end
+
+  test "reconciliation removes what was never written or not released, nothing being written" do
+    tenant = tenant_fixture()
+    scope = %Scope{kind: :tenant, tenant_id: tenant.id}
+    join()
+    theirs("slug", "theirs")
+
+    # Reserved, then the write failed.
+    assert {:error, :rolled_back} =
+             Core.Reservations.write(
+               User.changeset(%User{tenant_id: tenant.id}, %{email: "x@example.com", name: "X"}),
+               fn -> Repo.transaction(fn -> Repo.rollback(:rolled_back) end) end
+             )
+
+    assert cell_of("user_email", "x@example.com") == "here"
+    # Just now: it may still be on its way into the database.
+    Reservations.reconcile()
+    assert cell_of("user_email", "x@example.com") == "here"
+
+    {:ok, user} = Core.invite_user(scope, %{email: "y@example.com", name: "Y"}, @actor)
+    url = Directory.membership().address
+    address(DirectoryNginx.closed())
+    {:ok, _} = Core.delete_user(scope, user.id, @actor)
+    Process.sleep(200)
+    address(url)
+    assert cell_of("user_email", "y@example.com") == "here"
+
+    later()
+    Reservations.reconcile()
+    assert cell_of("user_email", "x@example.com") == nil
+    assert cell_of("user_email", "y@example.com") == nil
+    assert cell_of("slug", tenant.slug) == "here"
+    assert cell_of("slug", "theirs") == "there"
+  end
+
+  test "a reconciliation cut off removes nothing and is tried again" do
+    tenant_fixture()
+    join()
+    m = Directory.membership()
+
+    {:ok, []} =
+      Directory.reserve_names(
+        Repo.one!(from c in Directory.Cell, where: c.name == "here"),
+        [%{"kind" => "slug", "value" => "left"}],
+        1
+      )
+
+    address(DirectoryNginx.closed())
+    Reservations.reconcile()
+    assert %{reconciled_at: nil, last_error: "reconciliation: " <> _} = Directory.membership()
+    assert cell_of("slug", "left") == "here"
+
+    address(m.address)
+    Reservations.reconcile()
+    assert cell_of("slug", "left") == nil
+  end
+
+  test "the heartbeat starts the reconciliation" do
+    tenant = tenant_fixture()
+    join()
+    send(start_supervised!(Heartbeat), :beat)
+    eventually(fn -> Directory.membership().reconciled_at != nil end)
+    assert cell_of("slug", tenant.slug) == "here"
+  end
+
+  test "a join makes a member of an installation already asked" do
+    refute Reservations.member?()
+    join()
+    assert Reservations.member?()
+  end
+end

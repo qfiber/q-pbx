@@ -11,7 +11,7 @@ defmodule QPBX.Core.Resellers do
   import Ecto.Query
   import Ecto.Changeset
   alias Ecto.Multi
-  alias QPBX.Core.{Audit, Extension, Plan, Reseller, Tenant}
+  alias QPBX.Core.{Audit, Extension, Plan, Reseller, Reservations, Tenant}
   alias QPBX.Repo
 
   @doc "Every reseller with its number of companies, by name: `[{reseller, count}]`."
@@ -34,14 +34,15 @@ defmodule QPBX.Core.Resellers do
 
   def change(%Reseller{} = r \\ %Reseller{}, attrs \\ %{}), do: Reseller.changeset(r, attrs)
 
-  def create(attrs, actor),
-    do:
-      save(
-        :insert,
-        %Reseller{} |> Reseller.changeset(attrs) |> plans_exist(),
-        "reseller.create",
-        actor
-      )
+  def create(attrs, actor) do
+    cs =
+      %Reseller{}
+      |> Reseller.changeset(attrs)
+      |> plans_exist()
+      |> Reservations.with_id(Ecto.UUID.generate())
+
+    Reservations.write(cs, fn -> save(:insert, cs, "reseller.create", actor) end)
+  end
 
   def update(%Reseller{} = r, attrs, actor) do
     cs = r |> Reseller.changeset(attrs) |> plans_exist() |> plans_in_use()
@@ -65,13 +66,15 @@ defmodule QPBX.Core.Resellers do
     if Repo.exists?(from t in Tenant, where: t.reseller_id == ^r.id) do
       {:error, :has_tenants}
     else
-      Multi.new()
-      |> Multi.insert(
-        :audit,
-        Audit.entry(actor, "reseller.delete", r, %{name: r.name, slug: r.slug})
-      )
-      |> Multi.delete(:record, r)
-      |> Audit.commit(:record)
+      Reservations.delete({:organization, r.id}, fn ->
+        Multi.new()
+        |> Multi.insert(
+          :audit,
+          Audit.entry(actor, "reseller.delete", r, %{name: r.name, slug: r.slug})
+        )
+        |> Multi.delete(:record, r)
+        |> Audit.commit(:record)
+      end)
     end
   end
 

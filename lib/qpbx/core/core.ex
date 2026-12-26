@@ -28,6 +28,7 @@ defmodule QPBX.Core do
       KeyProvider,
       TLS,
       Leader,
+      Reservations,
       LocalDay,
       WholeList,
       Cluster,
@@ -93,7 +94,9 @@ defmodule QPBX.Core do
     PlatformSettings,
     Reseller,
     Resellers,
-    Tenant
+    Reservations,
+    Tenant,
+    User
   }
 
   alias QPBX.Repo
@@ -649,24 +652,35 @@ defmodule QPBX.Core do
     do: Tenant.changeset(tenant, attrs, sip_base_domain())
 
   def create_tenant(attrs, actor) do
-    cs = %Tenant{} |> Tenant.changeset(attrs, sip_base_domain()) |> Resellers.validate_tenant()
+    id = Ecto.UUID.generate()
+    Reservations.write(fn -> new_tenant(id, attrs) end, fn -> insert_tenant(id, attrs, actor) end)
+  end
+
+  defp insert_tenant(id, attrs, actor),
+    do: save(:insert, new_tenant(id, attrs), "tenant.create", actor) |> tenant_changed()
+
+  defp new_tenant(id, attrs) do
+    cs = checked_tenant(%Tenant{}, attrs)
 
     cs =
       if QPBX.Core.Numbering.platform_rule().country_code,
         do: cs,
         else: Ecto.Changeset.add_error(cs, :base, "set the platform's number format first")
 
-    save(:insert, cs, "tenant.create", actor)
-    |> tenant_changed()
+    Reservations.with_id(cs, id)
   end
 
-  def update_tenant(%Tenant{} = tenant, attrs, actor) do
-    Repo.transaction(fn ->
-      cs = tenant |> Tenant.changeset(attrs, sip_base_domain()) |> Resellers.validate_tenant()
+  defp checked_tenant(tenant, attrs),
+    do: tenant |> Tenant.changeset(attrs, sip_base_domain()) |> Resellers.validate_tenant()
 
-      cs
-      |> save_tenant(actor)
-      |> QPBX.Core.Dids.follow_tenant(tenant)
+  def update_tenant(%Tenant{} = tenant, attrs, actor) do
+    Reservations.write(fn -> checked_tenant(tenant, attrs) end, fn ->
+      Repo.transaction(fn ->
+        tenant
+        |> checked_tenant(attrs)
+        |> save_tenant(actor)
+        |> QPBX.Core.Dids.follow_tenant(tenant)
+      end)
     end)
     |> tenant_changed()
   end
@@ -688,15 +702,17 @@ defmodule QPBX.Core do
     do: {:error, :suspended_by_platform}
 
   def delete_tenant(%Tenant{} = tenant, actor) do
-    # The entry first: it names the tenant, and the delete then clears that link as for the
-    # tenant's other entries.
-    Multi.new()
-    |> Multi.insert(
-      :audit,
-      Audit.entry(actor, "tenant.delete", tenant, %{name: tenant.name, slug: tenant.slug})
-    )
-    |> Multi.delete(:record, tenant)
-    |> Audit.commit(:record)
+    Reservations.delete({:organization, tenant.id}, fn ->
+      # The entry first: it names the tenant, and the delete then clears that link as for the
+      # tenant's other entries.
+      Multi.new()
+      |> Multi.insert(
+        :audit,
+        Audit.entry(actor, "tenant.delete", tenant, %{name: tenant.name, slug: tenant.slug})
+      )
+      |> Multi.delete(:record, tenant)
+      |> Audit.commit(:record)
+    end)
     |> case do
       {:ok, t} ->
         announce_tenant(t.id)
@@ -725,10 +741,26 @@ defmodule QPBX.Core do
   without an admin. Returns `{:ok, %{tenant: t, admin: u}}` or `{:error, :tenant | :admin, changeset}`.
   """
   def create_tenant_with_admin(tenant_attrs, admin_attrs, actor) do
+    id = Ecto.UUID.generate()
+
+    Reservations.write(
+      fn ->
+        [new_tenant(id, tenant_attrs), User.changeset(%User{tenant_id: id}, admin_attrs)]
+      end,
+      fn -> insert_tenant_with_admin(id, tenant_attrs, admin_attrs, actor) end
+    )
+    |> case do
+      {:error, %{data: %User{}} = cs} -> {:error, :admin, cs}
+      {:error, cs} -> {:error, :tenant, cs}
+      result -> result
+    end
+  end
+
+  defp insert_tenant_with_admin(id, tenant_attrs, admin_attrs, actor) do
     Repo.transaction(fn ->
-      with {:ok, tenant} <- create_tenant(tenant_attrs, actor) |> tag(:tenant),
+      with {:ok, tenant} <- insert_tenant(id, tenant_attrs, actor) |> tag(:tenant),
            {:ok, admin} <-
-             Accounts.create_user(tenant, admin_attrs, "tenant_admin", actor) |> tag(:admin) do
+             Accounts.insert_user(tenant, admin_attrs, "tenant_admin", actor) |> tag(:admin) do
         %{tenant: Repo.preload(tenant, :plan), admin: admin}
       else
         {:error, step, cs} -> Repo.rollback({step, cs})

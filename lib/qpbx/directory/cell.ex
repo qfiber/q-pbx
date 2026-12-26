@@ -14,6 +14,8 @@ defmodule QPBX.Directory.Cell do
     field :fingerprint, :string
     field :joined_at, :utc_datetime
     field :last_seen_at, :utc_datetime
+    # How many names went with a removed one.
+    field :entries, :integer, virtual: true
     timestamps(type: :utc_datetime)
   end
 

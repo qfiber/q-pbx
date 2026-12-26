@@ -11,6 +11,10 @@ defmodule QPBX.Web.ErrorMessages do
   def messages do
     [
       dgettext_noop("errors", "is used by the platform; choose another"),
+      dgettext_noop(
+        "errors",
+        "cannot be saved now: the central directory does not answer. Try again in a few minutes"
+      ),
       dgettext_noop("errors", "was refused: %{reason}"),
       dgettext_noop("errors", "is not one of the reseller's plans"),
       dgettext_noop("errors", "one of its organizations is on a plan you took away"),

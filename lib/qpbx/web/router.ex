@@ -62,6 +62,9 @@ defmodule QPBX.Web.Router do
   scope "/directory", QPBX.Web do
     post "/join", DirectoryController, :join
     post "/heartbeat", DirectoryController, :heartbeat
+    post "/index/reserve", DirectoryController, :reserve
+    post "/index/release", DirectoryController, :release
+    post "/index/replace", DirectoryController, :replace
   end
 
   # Phones fetching their configuration (QPBX.Provisioning): no session, no CSRF; the

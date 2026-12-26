@@ -1,8 +1,9 @@
 defmodule QPBX.Web.DirectoryController do
   @moduledoc """
   What the cells ask of the directory (`QPBX.Directory`): joining with a token, and with their
-  certificate a heartbeat. nginx ends TLS, so the client has shown it holds the certificate's key,
-  and gives the certificate in `X-Cell-Certificate`, always overwriting the client's.
+  certificate a heartbeat and the changes of their names (`QPBX.Directory.Index`). nginx ends
+  TLS, so the client has shown it holds the certificate's key, and gives the certificate in
+  `X-Cell-Certificate`, always overwriting the client's.
   On an installation that is no directory these routes do not exist.
   """
   use QPBX.Web, :controller
@@ -27,6 +28,28 @@ defmodule QPBX.Web.DirectoryController do
 
   def heartbeat(conn, _params), do: json(conn, %{time: DateTime.utc_now()})
 
+  # The cell is the certificate's, whatever the body says.
+  def reserve(conn, params),
+    do: taken(conn, Directory.reserve_names(cell(conn), params["entries"], params["ticket"]))
+
+  def replace(conn, params) do
+    last = params["last"] == true
+    entries = params["entries"]
+    taken(conn, Directory.replace_names(cell(conn), entries, params["ticket"], last))
+  end
+
+  def release(conn, params) do
+    case Directory.release_names(cell(conn), params["entries"], params["ticket"]) do
+      :ok -> json(conn, %{})
+      {:error, :invalid_request} -> refuse(conn, 422, "invalid_request")
+    end
+  end
+
+  defp taken(conn, {:ok, taken}), do: json(conn, %{taken: taken})
+  defp taken(conn, {:error, :invalid_request}), do: refuse(conn, 422, "invalid_request")
+
+  defp cell(conn), do: conn.assigns.cell
+
   defp to_string_or_empty(text) when is_binary(text), do: text
   defp to_string_or_empty(_), do: ""
 
@@ -40,8 +63,8 @@ defmodule QPBX.Web.DirectoryController do
   defp authenticate_cell(conn, _) do
     with true <- RealIP.loopback?(get_peer_data(conn).address),
          [certificate] <- get_req_header(conn, "x-cell-certificate"),
-         :ok <- Directory.cell_seen(certificate) do
-      conn
+         {:ok, cell} <- Directory.cell_seen(certificate) do
+      assign(conn, :cell, cell)
     else
       _ -> refuse(conn, 401, "unknown_cell")
     end

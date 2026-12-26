@@ -6,7 +6,8 @@ defmodule QPBX.Core.Scim do
   at sign-in. The protocol itself is `QPBX.Web.Scim`.
   """
   import Ecto.Query, only: [from: 2, where: 3]
-  alias QPBX.Core.{Accounts, Changes, Scope, SsoSettings, Suspension, Tenant, User, Users}
+  alias QPBX.Core.{Accounts, Changes, Reservations, Scope, SsoSettings, Suspension, Tenant}
+  alias QPBX.Core.{User, Users}
   alias QPBX.Repo
 
   @actor {:system, "scim"}
@@ -29,17 +30,18 @@ defmodule QPBX.Core.Scim do
   def revoke_token(_, _), do: {:error, :not_allowed}
 
   defp save(%Scope{tenant_id: tid} = scope, hash, actor, action) do
-    Scope.run(scope, fn ->
-      case Repo.get(SsoSettings, tid) do
-        nil ->
-          {:error, :no_sso}
+    change = fn ->
+      with %SsoSettings{} = s <- Repo.get(SsoSettings, tid) || {:error, :no_sso},
+           do: Ecto.Changeset.change(s, scim_token_hash: hash, scim_last_used_at: nil)
+    end
 
-        s ->
-          s
-          |> Ecto.Changeset.change(scim_token_hash: hash, scim_last_used_at: nil)
-          |> Changes.update(actor, action)
-      end
-    end)
+    write = fn ->
+      with %Ecto.Changeset{} = cs <- change.(), do: Changes.update(cs, actor, action)
+    end
+
+    # No single sign-on: nothing to reserve, and the write says so.
+    new = fn -> with({:error, :no_sso} <- change.(), do: []) end
+    Reservations.write(new, fn -> Scope.run(scope, write) end)
   end
 
   @doc "The company's settings behind a directory's token: `{:ok, settings}`, `{:error, :suspended}` or `:error`."
@@ -88,25 +90,31 @@ defmodule QPBX.Core.Scim do
   @doc """
   Makes the person's account, or takes over the one the company already has with their email.
   `attrs`: `:user_name`, `:email`, `:name`, `:external_id`, `:active`. `{:error, :taken}` when the
-  user name or the email is someone else's, `:email_domain`, `:last_admin` or a changeset.
+  user name or the email is someone else's, `:email_domain`, `:last_admin`, `:directory_unavailable`
+  (`QPBX.Core.Reservations`) or a changeset.
   """
   def create(%SsoSettings{} = s, attrs) do
     with :ok <- in_domains(s, attrs[:email]),
          do: place(s, Repo.get_by(User, email: attrs.email), attrs)
   end
 
-  defp place(s, nil, attrs), do: Repo.transact(fn -> insert(s, attrs) end)
+  defp place(s, nil, attrs) do
+    tenant = Repo.get!(Tenant, s.tenant_id)
+    profile = %{email: attrs.email, name: attrs[:name] || attrs.email, locale: tenant.locale}
+
+    Reservations.write(fn -> User.changeset(%User{tenant_id: tenant.id}, profile) end, fn ->
+      Repo.transact(fn -> insert(s, tenant, profile, attrs) end)
+    end)
+    |> refused()
+  end
 
   defp place(%{tenant_id: tid} = s, %User{tenant_id: tid, scim_username: nil} = user, attrs),
     do: update(s, user, attrs)
 
   defp place(_, _, _), do: {:error, :taken}
 
-  defp insert(s, attrs) do
-    tenant = Repo.get!(Tenant, s.tenant_id)
-    profile = %{email: attrs.email, name: attrs[:name] || attrs.email, locale: tenant.locale}
-
-    with {:ok, user} <- Accounts.create_user(tenant, profile, "tenant_user", @actor),
+  defp insert(s, tenant, profile, attrs) do
+    with {:ok, user} <- Accounts.insert_user(tenant, profile, "tenant_user", @actor),
          do: update(s, user, attrs)
   end
 
@@ -137,10 +145,23 @@ defmodule QPBX.Core.Scim do
         name: :users_tenant_id_scim_username_index
       )
 
+    update = fn -> Changes.update(cs, @actor, "user.update") end
+
     if cs.changes == %{},
       do: {:ok, user},
-      else: Repo.transact(fn -> Changes.update(cs, @actor, "user.update") end) |> taken()
+      else: cs |> Reservations.write(fn -> Repo.transact(update) end) |> refused() |> taken()
   end
+
+  # The directory's refusal of an email (`QPBX.Core.Reservations`).
+  defp refused({:error, %Ecto.Changeset{} = cs} = error) do
+    case Reservations.refusal(cs) do
+      :taken -> {:error, :taken}
+      :unavailable -> {:error, :directory_unavailable}
+      nil -> error
+    end
+  end
+
+  defp refused(result), do: result
 
   # A name in use is a conflict; anything else wrong stays a changeset.
   defp taken({:error, %Ecto.Changeset{errors: errors}} = error) do

@@ -7,7 +7,7 @@ defmodule QPBX.Core.Addresses do
   """
   import Ecto.Changeset, except: [change: 1, change: 2]
   import Ecto.Query
-  alias QPBX.Core.{Brand, Changes, Reseller, ResellerAdmin, Tenant, User}
+  alias QPBX.Core.{Brand, Changes, Reseller, ResellerAdmin, Reservations, Tenant, User}
   alias QPBX.Repo
 
   @domain ~r/\A(?=.{4,240}\z)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]\z/
@@ -50,9 +50,10 @@ defmodule QPBX.Core.Addresses do
 
   @doc "Sets or removes (nil) a company's own domain, audited; Kamailio learns it at once."
   def update(%Tenant{} = t, attrs, actor) do
-    write = fn -> t |> change(attrs) |> Changes.update(actor, "tenant.domain") end
+    cs = change(t, attrs)
+    write = fn -> Repo.transact(fn -> Changes.update(cs, actor, "tenant.domain") end) end
 
-    with {:ok, saved} <- Repo.transact(write) do
+    with {:ok, saved} <- Reservations.write(cs, write) do
       QPBX.Events.publish(%QPBX.Events.TenantsChanged{tenant_id: t.id, at: DateTime.utc_now()})
       {:ok, saved}
     end
