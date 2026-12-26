@@ -150,7 +150,7 @@ defmodule QPBX.Web.Platform.BillingLive do
         </:actions>
       </.header>
 
-      <.directory_note address={@managed_by} />
+      <.directory_note address={@managed_by} refusal={@directory_refusal} />
 
       <div class="divide-y divide-base-300">
         <.section
@@ -270,7 +270,7 @@ defmodule QPBX.Web.Platform.BillingLive do
         </:actions>
       </.header>
 
-      <.directory_note address={@managed_by} />
+      <.directory_note address={@managed_by} refusal={@directory_refusal} />
 
       <.form for={@form} id="price-form" phx-change="validate" phx-submit="save_prices">
         <fieldset disabled={@managed_by != nil} class="divide-y divide-base-300">

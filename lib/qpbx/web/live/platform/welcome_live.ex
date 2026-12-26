@@ -108,7 +108,7 @@ defmodule QPBX.Web.Platform.WelcomeLive do
       <WelcomeParts.terms :if={@step == "terms"} accepted={@accepted} />
 
       <div :if={@step == "region"} class="space-y-6">
-        <.directory_note address={@managed_by} />
+        <.directory_note address={@managed_by} refusal={@directory_refusal} />
         <.form for={@rule_form} id="rule-form" phx-submit="save_rule">
           <.section
             title={gettext("Country and number format")}

@@ -58,7 +58,7 @@ defmodule QPBX.Notify.EmailTemplates do
     for kind <- @kinds, locale <- locales() do
       case saved[{kind, locale}] do
         nil -> Map.merge(default(kind, locale), %{kind: kind, locale: locale, edited: false})
-        t -> %{kind: kind, locale: locale, subject: t.subject, body: t.body, edited: true}
+        t -> Map.merge(in_use(t), %{kind: kind, locale: locale, edited: true})
       end
     end
   end
@@ -67,9 +67,40 @@ defmodule QPBX.Notify.EmailTemplates do
   def get(kind, locale) when kind in @kinds do
     case Repo.get_by(EmailTemplate, kind: kind, locale: locale) do
       nil -> default(kind, locale)
-      t -> %{subject: t.subject, body: t.body}
+      t -> in_use(t)
     end
   end
+
+  # Never sent, however it was saved or copied: a token that goes to another address.
+  defp in_use(t) do
+    if link_inside_address?(t),
+      do: default(t.kind, t.locale),
+      else: %{subject: t.subject, body: t.body}
+  end
+
+  @doc "Reworded emails sent with the built-in text, since theirs has a one-time link in another address."
+  @spec not_used() :: [String.t()]
+  def not_used do
+    for t <- Repo.all(from t in EmailTemplate, order_by: [t.kind, t.locale]),
+        link_inside_address?(t),
+        do: "#{t.kind} #{t.locale}"
+  end
+
+  # An older text may have the link in a sentence: then only what ends one may touch it.
+  defp link_inside_address?(%{kind: kind} = t) when is_map_key(@secret_links, kind) do
+    link = "{#{@secret_links[kind]}}"
+
+    "#{t.subject} #{t.body}"
+    |> String.split()
+    |> Enum.any?(&(String.contains?(&1, link) and not alone?(&1, link)))
+  end
+
+  defp link_inside_address?(_), do: false
+
+  defp alone?(word, link),
+    do:
+      String.starts_with?(word, link) and
+        String.replace_prefix(word, link, "") =~ ~r/\A[.,;:!?)،؛؟]*\z/u
 
   @doc "Rewords a kind in a language. `{:ok, template}` or `{:error, changeset}`."
   def save(kind, locale, attrs, actor) when kind in @kinds do
@@ -78,7 +109,7 @@ defmodule QPBX.Notify.EmailTemplates do
         Repo.get_by(EmailTemplate, kind: kind, locale: locale) ||
           %EmailTemplate{kind: kind, locale: locale}
 
-      cs = checked(t, attrs)
+      cs = t |> checked(attrs) |> check_link(kind)
 
       Repo.transaction(fn -> store(cs, kind, locale, actor) end)
     end
@@ -110,11 +141,12 @@ defmodule QPBX.Notify.EmailTemplates do
   def change(kind, locale, attrs \\ %{}) do
     %{subject: s, body: b} = get(kind, locale)
 
-    checked(%EmailTemplate{kind: kind, locale: locale, subject: s, body: b}, attrs)
+    %EmailTemplate{kind: kind, locale: locale, subject: s, body: b}
+    |> checked(attrs)
+    |> check_link(kind)
   end
 
-  defp checked(t, attrs),
-    do: t |> EmailTemplate.changeset(attrs) |> check_placeholders(t.kind) |> check_link(t.kind)
+  defp checked(t, attrs), do: t |> EmailTemplate.changeset(attrs) |> check_placeholders(t.kind)
 
   @doc "The reworded emails, for the cells of a directory (`QPBX.Core.SharedSettings`)."
   def shared do

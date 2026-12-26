@@ -26,11 +26,13 @@ defmodule QPBX.Directory.Reservations do
     end
   end
 
-  # From the first copy on: until then an admin here can put right what refuses it.
+  # From the first copy on, but not while one is refused: an admin here can put right what refuses it.
   @impl true
   def managed? do
     member?() and not Directory.enabled?() and
-      Repo.exists?(from m in Membership, where: not is_nil(m.settings_version))
+      Repo.exists?(
+        from m in Membership, where: not is_nil(m.settings_version) and not m.settings_refused
+      )
   end
 
   @impl true
@@ -61,7 +63,10 @@ defmodule QPBX.Directory.Reservations do
   end
 
   @doc false
-  def left_here, do: :persistent_term.put(@key, false)
+  def left_here do
+    :persistent_term.put(@key, false)
+    Nginx.leave()
+  end
 
   @impl true
   def reserve(entries, ticket, organization) do

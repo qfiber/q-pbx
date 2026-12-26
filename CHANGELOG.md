@@ -25,10 +25,11 @@ wait under Unreleased until the next release takes them.
 - With several cells, the shared sign-in page asks for the email and leads to the right cell's own sign-in page (#9).
 - In a directory of several cells, plans, prices, number formats and classes, platform limits and email texts are changed
   once, on the directory; every cell takes them within a minute and shows them read-only. A cell refuses them, and says why,
-  when they would let a refused call through, make an expensive number cheap or leave a company unbilled.
-  `directory_leave()` takes a cell out of its directory.
+  when they would let a refused call through, make an expensive number cheap or leave a company unbilled;
+  until it takes them they can be changed in the cell. `directory_leave()` takes a cell out of its directory, and its nginx
+  stops trusting it.
 - The link in the emails with a setup or acknowledge link must stand alone on its line when you reword them; texts saved before are
-  still sent.
+  still sent, except one with the link inside another address: the built-in text is sent instead.
 
 ### Changed
 

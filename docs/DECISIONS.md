@@ -8,9 +8,10 @@ What (#9, G-5 part 1): the heartbeat answers with a hash of all the settings; a 
 one transaction through its own changesets, or not at all. A copy never silently makes a refused call allowed, an expensive
 number cheap, a risky class not risky, or a billed company unbilled: when it would, against what the cell decided itself,
 nothing is written and the error says what to add or change on the directory. The cell is read-only from its first
-copy on. A plan or class only the cell has stays while something uses it, marked as its own. An empty kind on the
+copy on, except while the last copy was refused for such a reason: else nobody could put right what refuses it there. A plan or class only the cell has stays while something uses it, marked as its own. An empty kind on the
 directory removes nothing of the cell's own. Companies that followed the cell's number format get it as their own when the
-directory's differs. A cell that leaves keeps the copies as its own.
+directory's differs. A cell that leaves keeps the copies as its own. An email text with its one-time link inside
+another address does not refuse a copy: the cell sends its built-in text instead, so one old text stops nothing.
 Why: a cell must work from its last copy, and nothing may cost a company money because the cell joined. Once a value came
 from the directory, changing it is its admin's decision, as on any single installation.
 Cost: a value an older cell does not know stops its copying until it is upgraded. A cell with its own prefixes, classes or

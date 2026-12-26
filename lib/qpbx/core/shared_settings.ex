@@ -77,10 +77,10 @@ defmodule QPBX.Core.SharedSettings do
 
   @doc """
   Writes Core's part of the directory's settings, in the caller's transaction, which it rolls back on an
-  error: `{:ok, changed}` as `changed/2`, or `{:error, text}`. A kind that is missing, and a
+  error: `{:ok, changed}` as `changed/2`, `{:error, text}` or `{:refused, text}` (`QPBX.Core.SharedCheck`). A kind that is missing, and a
   field unknown here, changes nothing. `billed`: ids of plans Billing still needs.
   """
-  @spec put(content(), [String.t()]) :: {:ok, content()} | {:error, String.t()}
+  @spec put(content(), [String.t()]) :: {:ok, content()} | {:error | :refused, String.t()}
   def put(content, billed) do
     before = SharedCheck.today()
 

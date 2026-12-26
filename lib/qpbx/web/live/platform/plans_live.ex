@@ -105,7 +105,7 @@ defmodule QPBX.Web.Platform.PlansLive do
         </:actions>
       </.header>
 
-      <.directory_note address={@managed_by} />
+      <.directory_note address={@managed_by} refusal={@directory_refusal} />
 
       <.live_component
         :if={@live_action == :index}

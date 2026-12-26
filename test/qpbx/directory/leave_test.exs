@@ -7,7 +7,7 @@ defmodule QPBX.Directory.LeaveTest do
   import QPBX.SharedSettingsHelpers
   alias QPBX.{Core, Directory, DirectoryNginx, Notify, Repo}
   alias QPBX.Core.{AuditLog, Scope}
-  alias QPBX.Directory.Membership
+  alias QPBX.Directory.{Membership, X509}
 
   @moduletag :capture_log
   @actor {:system, "t"}
@@ -84,6 +84,69 @@ defmodule QPBX.Directory.LeaveTest do
     assert m.settings_error =~ "plans companies here are on, other than the directory's: Basic"
     assert %{settings_error: nil} = DirectoryNginx.copy(content)
     assert Core.get_plan!(row["id"]).allowed_destination_classes == ["local"]
+  end
+
+  test "a directory lost and made anew at the same address: what the last one decided is the cell's own" do
+    {:ok, _} = Core.put_number_rule(@platform, %{country_code: "972"}, @actor)
+    seeds = DirectoryNginx.content()
+    listed = Map.put(seeds, "number_classes", [prefix_row("+9721900", "premium")])
+    assert %{settings_error: nil} = DirectoryNginx.copy(listed)
+    %{address: address, authority: last} = Directory.membership()
+
+    # The same address, another authority; what join/3 does with its answer.
+    anew = X509.authority(X509.new_key())
+    refute anew == last
+    Repo.update_all(Membership, set: [authority: anew])
+    Application.put_env(:qpbx, Directory, enabled: true)
+    Directory.remove_cell("here", @actor)
+
+    {:ok, _, token} =
+      Directory.invite_cell(%{name: "here", address: "https://here.example.test"}, @actor, true)
+
+    url = DirectoryNginx.start()
+    Repo.update_all(Membership, set: [address: url])
+    refute url == address
+    {:ok, %{address: ^url}} = Directory.join(url, token, @actor)
+
+    assert [%{prefix: "+9721900", from_directory: false}] =
+             Enum.filter(Core.list_number_classes(), &(&1.prefix == "+9721900"))
+
+    # Empty there: nothing of the cell's own goes.
+    assert %{settings_error: nil} = DirectoryNginx.copy(seeds)
+
+    assert Enum.any?(Core.list_number_classes(), &(&1.prefix == "+9721900"))
+  end
+
+  test "each app server's nginx is told that it trusts no directory, and of a rejoined one at once" do
+    dir = Path.join(System.tmp_dir!(), "left-#{System.unique_integer([:positive])}")
+    File.mkdir_p!(dir)
+    on_exit(fn -> File.rm_rf!(dir) end)
+    config = Application.get_env(:qpbx, Directory)
+
+    Application.put_env(
+      :qpbx,
+      Directory,
+      Keyword.merge(config, enabled: false, authority_dir: dir)
+    )
+
+    file = Path.join(dir, "authority.pem")
+    old = Directory.membership()
+
+    Directory.Reservations.joined()
+    assert "-----BEGIN" <> _ = File.read!(file)
+    leave()
+    assert File.read!(file) == "none\n"
+
+    # The same directory again, within the hour.
+    Repo.insert!(old |> Map.from_struct() |> then(&struct(Membership, Map.delete(&1, :__meta__))))
+    Directory.Reservations.joined()
+    assert "-----BEGIN" <> _ = File.read!(file)
+
+    # An app server that was off when the cell left.
+    Repo.delete_all(Membership)
+    :persistent_term.erase({Directory.Nginx, :left})
+    Directory.tell_nginx()
+    assert File.read!(file) == "none\n"
   end
 
   defp copies do

@@ -211,7 +211,7 @@ defmodule QPBX.Web.Platform.NumberingLive do
         </:subtitle>
       </.header>
 
-      <.directory_note address={@managed_by} />
+      <.directory_note address={@managed_by} refusal={@directory_refusal} />
 
       <.form for={@rule_form} id="rule-form" phx-submit="save_rule">
         <.section

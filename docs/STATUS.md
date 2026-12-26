@@ -47,7 +47,9 @@ Kamailio gets its real config.
   transaction or none, and from the first copy on only reads them (portal, `/v1` 409, commands). A copy that would let a
   refused call through, make an expensive number cheap or a risky class not risky, or leave a billed company unbilled is
   refused whole and says what the directory lacks (dashboard, `directory_status()`, `directory_cells()`).
-  `directory_leave()` takes a cell out, its copies then its own. Tested through real nginx with a second database as the
+  Another order of classes is refused too. While a copy is refused so, the cell's settings can be changed there.
+  `directory_leave()` takes a cell out, its copies then its own, and each app server's nginx stops trusting the directory; a
+  directory made anew at the same address counts as another. Tested through real nginx with a second database as the
   cell (`ci/roles/test.sh directory`). Not tried: two machines, a cell with several app servers, a real call after a
   copy. Part 2: resellers and admins.
 - Plans limit a company's users and API keys (`max_users`, `max_api_keys`, 2026-12-26, #9): 1,000 and 100 unless the

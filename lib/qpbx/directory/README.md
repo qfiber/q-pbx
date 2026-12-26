@@ -114,6 +114,8 @@ or no such header.
   - a prefix of the cell's that would be of another class; a prefix only the directory has whose numbers would be of a cheaper class
     (by the classes' order), of one no longer risky, or of one a company's plan allows while it did not allow the last;
   - another class for the numbers at home or abroad that match no prefix, a class that loses its risky mark;
+  - another order of two classes the cell had, unless both came from the directory (numbers rung at once are admitted on
+    the costliest: by position, then key);
   - special numbers of a country that differ, where the cell has a list or a company (they skip a plan's classes);
   - another billing currency while a plan of the cell's own has a price, also before the directory has one;
   - a plan of the same id that companies are on and that differs, in what it allows or costs (after leaving a directory).
@@ -121,7 +123,11 @@ or no such header.
 - **Where it shows:** the cell's platform dashboard, `directory_status()`, and on the directory `directory_cells()`
   (each heartbeat carries the last error).
 - **Read-only in the cell** from the first copy on: `{:error, :directory}`, 409 `set_by_directory` in `/v1`, no save
-  buttons in the portal. Until then its admin can still change everything, and so put right what was refused.
+  buttons in the portal. Until then, and whenever the last copy was refused for one of the reasons above (not after a network
+  or any other error), its admin can change everything (the pages say why), and so put right what was refused. The next
+  copy taken replaces it.
+- **Email texts:** one with its one-time link inside another address (`https://evil.example/?{url}`) is copied but never
+  sent; the built-in text is, and the audit entry of the copy names it (`emails_built_in`). It stops nothing else.
 - **What the cell had when it joined:** the directory's wins with the same id or key. A row only the cell has goes unless
   something uses it (a plan: a company, a reseller, or days not billed yet; a class: a prefix, route or plan; special
   numbers: a company's country); then it stays as the cell's own, read-only too, and is not offered for new companies. Its plan
@@ -132,10 +138,9 @@ or no such header.
 - **Set on the directory before a cell joins**, since the cell's own are replaced without asking: the platform limits, the
   date format and clock, reworded emails; and what would refuse the copy (above): classes, prefixes, special numbers, currency.
 - **Leaving** (`directory_leave()` on the cell, also when the directory is lost or has removed it): every copied row and value
-  becomes the cell's own, as it was last copied, and can be changed there again. Joining another directory does the same
-  with what the last one decided. No name is freed or changed; the directory keeps them for the cell until it removes and
-  releases it. The cell's nginx goes on taking the client's address from the old directory's: remove
-  `/etc/nginx/qpbx-directory-ca.pem` and `/etc/nginx/qpbx-directory.d/client-certificates.conf` and reload nginx.
+  becomes the cell's own, as it was last copied, and can be changed there again. Joining another directory, also one made
+  anew at the same address (another authority), does the same with what the last one decided. No name is freed or changed; the directory keeps them for the cell until it removes and
+  releases it. The nginx of each app server stops trusting the directory by itself (below).
 - A directory that is its own cell copies nothing from itself.
 
 **The front door** (role `nginx`):
@@ -157,6 +162,8 @@ or no such header.
   server of the cell (told by the heartbeat, within a minute) leaves it in `QPBX_DIRECTORY_AUTHORITY_DIR`; root's
   `qpbx-directory-authority` checks it, tests nginx's configuration and reloads it, or takes it back
   (`journalctl -u qpbx-directory-authority`); one nginx has already costs no reload. Until then the cell sees the directory's address for every client.
+  In no directory the app leaves the word `none` instead, at leaving and at each start (so also on a server that was off
+  then): root's job removes both files and reloads nginx, and does nothing when there are none.
 - **Not through the directory:** Unify phones (`/DeploymentService` names the MAC only in the body): give them the
   cell's own address. Nor any page of a cell's portal: they would share the web origin of the platform's pages here.
 - **Signing in** (`QPBX.Web.SessionController`): `/login` and `/reseller/login` ask for the email only, and the page

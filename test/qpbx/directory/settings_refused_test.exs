@@ -6,9 +6,10 @@ defmodule QPBX.Directory.SettingsRefusedTest do
   use QPBX.DataCase, async: false
   import QPBX.Fixtures
   import QPBX.SharedSettingsHelpers
-  alias QPBX.{Billing, Core, DirectoryNginx, Notify, Repo}
+  alias QPBX.{Billing, Core, Directory, DirectoryNginx, Notify, Repo}
   alias QPBX.Core.{Numbers, Scope}
   alias QPBX.Telephony.{Admission, Fraud}
+  alias QPBX.Telephony.Router.Extensions
 
   @moduletag :capture_log
   @actor {:system, "t"}
@@ -142,6 +143,140 @@ defmodule QPBX.Directory.SettingsRefusedTest do
              DirectoryNginx.copy(Map.put(c.seeds, "destination_classes", calm))
 
     refute "costly" in Core.telephony_platform().risky_classes
+  end
+
+  test "the order of classes, by which numbers rung at once are admitted", c do
+    %{seeds: seeds, own: own} = c
+    prefix("+9721900", "premium")
+    prefix("+97255", "mobile")
+
+    {:ok, _} =
+      Core.update_plan(own, %{allowed_destination_classes: ["mobile", "premium"]}, @actor)
+
+    rung = ["+972551234567", "+972190012345"]
+    allow_outside(%Scope{kind: :tenant, tenant_id: c.tenant.id})
+
+    costliest = fn ->
+      tenant = Core.telephony_tenant(c.tenant.id)
+      ctx = %{tenant: tenant, platform: Core.telephony_platform()}
+      Extensions.outside_meta(rung, ctx).class
+    end
+
+    rows = [prefix_row("+9721900", "premium"), prefix_row("+97255", "mobile")]
+    theirs = Map.put(seeds, "number_classes", rows)
+    assert costliest.() == "premium"
+
+    # The two swapped, then both at one place, where the key decides.
+    at = Map.new(theirs["destination_classes"], &{&1["key"], &1["position"]})
+    premium = at["premium"]
+    swapped = %{"mobile" => premium, "premium" => at["mobile"]}
+    refused(moved(theirs, swapped), "order of classes: ")
+    assert costliest.() == "premium"
+
+    # One only the cell has, which its plan keeps.
+    class("abc", %{position: premium + 1})
+    allowed = ["mobile", "premium", "abc"]
+    {:ok, _} = Core.update_plan(own, %{allowed_destination_classes: allowed}, @actor)
+    text = refused(moved(theirs, %{"premium" => premium + 2}), "order of classes: ")
+    assert text =~ "abc is after premium here and before it on the directory"
+    assert costliest.() == "premium"
+
+    # Numbered in another way, in the same order.
+    same = Map.new(at, fn {key, p} -> {key, if(p > premium, do: p + 5, else: p)} end)
+    assert %{settings_error: nil} = DirectoryNginx.copy(moved(theirs, same))
+    assert costliest.() == "premium"
+  end
+
+  test "classes at one place are ordered by their key, here and there", c do
+    class("aaa", %{position: 500})
+    class("bbb", %{position: 500})
+    classes = c.seeds["destination_classes"]
+    mine = &Map.merge(a_class(c.seeds), %{"key" => &1, "name" => &1, "position" => &2})
+
+    theirs =
+      &Map.put(c.seeds, "destination_classes", classes ++ [mine.("aaa", &1), mine.("bbb", &2)])
+
+    refused(theirs.(501, 500), "bbb is after aaa here and before it on the directory")
+    assert %{settings_error: nil} = DirectoryNginx.copy(theirs.(500, 501))
+  end
+
+  defp a_class(content), do: Enum.find(content["destination_classes"], &(&1["key"] == "premium"))
+
+  defp moved(content, positions) do
+    Map.update!(content, "destination_classes", fn rows ->
+      for r <- rows, do: %{r | "position" => positions[r["key"]] || r["position"]}
+    end)
+  end
+
+  test "a cell that follows and refuses the next copy can be changed until it takes one", c do
+    # The cell's own, which the directory has too from the second copy on.
+    class("costly", %{position: 900, risky: true})
+    prefix("+883", "costly")
+    assert %{settings_error: nil} = DirectoryNginx.copy(c.seeds)
+    follows = {:error, :directory}
+    assert Core.SharedSettings.changeable() == follows
+    assert Directory.refusal() == nil
+
+    row = Map.merge(a_class(c.seeds), %{"key" => "costly", "name" => "C"})
+    row = Map.merge(row, %{"position" => 900, "risky" => false})
+    calm = Map.update!(c.seeds, "destination_classes", &(&1 ++ [row]))
+    assert %{settings_error: error} = DirectoryNginx.copy(calm)
+    assert error =~ "classes risky here and not on the directory: costly"
+    assert error =~ "can be changed in the cell too"
+    assert Directory.refusal() == error
+    assert Directory.managed_by() == nil
+    assert Core.SharedSettings.changeable() == :ok
+
+    # The directory is away: the refusal stands.
+    Repo.update_all(Directory.Membership, set: [address: DirectoryNginx.closed()])
+    Directory.Membership.beat()
+    assert Core.SharedSettings.changeable() == :ok
+
+    # Put right here; what else was changed meanwhile goes with the copy.
+    costly = Enum.find(Core.list_destination_classes(), &(&1.key == "costly"))
+    {:ok, _} = Core.update_destination_class(@platform, costly, %{risky: false}, @actor)
+    {:ok, _} = Core.update_platform_limits(%{session_hours: 3}, @actor)
+    assert %{settings_error: nil, settings_refused: false} = DirectoryNginx.copy(calm)
+    refute Core.platform_limits().session_hours == 3
+    assert Core.SharedSettings.changeable() == follows
+
+    # Any other error leaves it closed.
+    broken = %{"platform_settings" => %{"clock" => "36"}}
+    assert %{settings_error: "" <> _, settings_refused: false} = DirectoryNginx.copy(broken)
+    assert Core.SharedSettings.changeable() == follows
+  end
+
+  test "the version it follows, sent again after a refusal, replaces what was changed meanwhile",
+       c do
+    class("costly", %{position: 900, risky: true})
+    prefix("+883", "costly")
+    assert %{settings_error: nil} = DirectoryNginx.copy(c.seeds)
+    row = Map.merge(a_class(c.seeds), %{"key" => "costly", "name" => "C"})
+    calm = Map.update!(c.seeds, "destination_classes", &(&1 ++ [%{row | "risky" => false}]))
+    assert %{settings_refused: true} = DirectoryNginx.copy(calm)
+    {:ok, _} = Core.update_platform_limits(%{session_hours: 3}, @actor)
+    assert %{settings_error: nil} = DirectoryNginx.copy(c.seeds)
+    refute Core.platform_limits().session_hours == 3
+  end
+
+  test "an old email text stops nothing, and one with its link in another address is never sent",
+       c do
+    text = &%{"kind" => &1, "locale" => "en", "subject" => "S", "body" => &2}
+    built_in = Notify.EmailTemplates.get("alert_raised", "en")
+    old = "Open {url} now, or {url}."
+    bad = "https://evil.example/?{acknowledge_url}"
+    texts = [text.("setup_link", old), text.("alert_raised", bad)]
+    content = Map.merge(c.seeds, %{"email_texts" => texts, "plans" => [plan_row("New")]})
+    assert %{settings_error: nil} = DirectoryNginx.copy(content)
+    assert "New" in Enum.map(Core.list_plans(), & &1.name)
+    assert Notify.EmailTemplates.get("setup_link", "en").body == old
+    assert Notify.EmailTemplates.get("alert_raised", "en") == built_in
+    assert [%{"emails_built_in" => ["alert_raised en"]}] = applied()
+
+    for bad <- ["x{url}", "<{url}>", "{url}@evil.example", "{url}{url}", "{url}.evil.example"] do
+      DirectoryNginx.copy(Map.put(c.seeds, "email_texts", [text.("setup_link", bad)]))
+      refute Notify.EmailTemplates.get("setup_link", "en").body == bad
+    end
   end
 
   test "special numbers, which no plan's classes hold back", c do

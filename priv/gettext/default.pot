@@ -384,7 +384,7 @@ msgstr ""
 msgid "Set up your account"
 msgstr ""
 
-#: lib/qpbx/web/components/ui.ex:317
+#: lib/qpbx/web/components/ui.ex:326
 #, elixir-autogen, elixir-format
 msgid "Setup link for %{email} (also emailed). It works once and expires in 48 hours:"
 msgstr ""
@@ -5945,7 +5945,7 @@ msgstr ""
 msgid "could not be changed"
 msgstr ""
 
-#: lib/qpbx/web/live_helpers.ex:100
+#: lib/qpbx/web/live_helpers.ex:106
 #, elixir-autogen, elixir-format
 msgid "is not correct"
 msgstr ""
@@ -7744,7 +7744,7 @@ msgstr ""
 msgid "Import into %{tenant} now?"
 msgstr ""
 
-#: lib/qpbx/web/live_helpers.ex:51
+#: lib/qpbx/web/live_helpers.ex:57
 #, elixir-autogen, elixir-format
 msgid "Imported. Check the notes below."
 msgstr ""
@@ -12238,7 +12238,7 @@ msgid "The document is larger than %{mb} MB."
 msgstr ""
 
 #: lib/qpbx/web/live/csv_import_live.ex:113
-#: lib/qpbx/web/live_helpers.ex:47
+#: lib/qpbx/web/live_helpers.ex:53
 #, elixir-autogen, elixir-format
 msgid "The file is larger than %{mb} MB."
 msgstr ""
@@ -13081,12 +13081,12 @@ msgstr ""
 msgid "every account keeps a second factor"
 msgstr ""
 
-#: lib/qpbx/web/live_helpers.ex:101
+#: lib/qpbx/web/live_helpers.ex:107
 #, elixir-autogen, elixir-format
 msgid "is not valid"
 msgstr ""
 
-#: lib/qpbx/web/live_helpers.ex:104
+#: lib/qpbx/web/live_helpers.ex:110
 #, elixir-autogen, elixir-format
 msgid "too many wrong attempts; try again later"
 msgstr ""
@@ -14480,7 +14480,7 @@ msgstr ""
 msgid "Names a cell may hold"
 msgstr ""
 
-#: lib/qpbx/web/live_helpers.ex:57
+#: lib/qpbx/web/live_helpers.ex:63
 #, elixir-autogen, elixir-format
 msgid "The import stopped: the central directory does not take new names now. What was imported until then is below. Import the same file again later to add the rest."
 msgstr ""
@@ -14540,17 +14540,17 @@ msgstr ""
 msgid "Dates and clock are set for all cells on their directory:"
 msgstr ""
 
-#: lib/qpbx/web/live_helpers.ex:42
+#: lib/qpbx/web/live_helpers.ex:48
 #, elixir-autogen, elixir-format
 msgid "Not saved: this is set for all cells on their directory."
 msgstr ""
 
-#: lib/qpbx/web/components/ui.ex:277
+#: lib/qpbx/web/components/ui.ex:278
 #, elixir-autogen, elixir-format
 msgid "Set for all cells on their directory, and only read here. Change it there:"
 msgstr ""
 
-#: lib/qpbx/web/components/ui.ex:290
+#: lib/qpbx/web/components/ui.ex:299
 #, elixir-autogen, elixir-format
 msgid "This cell's own"
 msgstr ""
@@ -14558,4 +14558,9 @@ msgstr ""
 #: lib/qpbx/web/live/platform/dashboard_live.ex:71
 #, elixir-autogen, elixir-format
 msgid "This cell does not take its directory's settings and goes on with the ones it has:"
+msgstr ""
+
+#: lib/qpbx/web/components/ui.ex:284
+#, elixir-autogen, elixir-format
+msgid "This cell refuses its directory's settings. Until it takes them, they can be changed here; then the directory's replace them. The reason:"
 msgstr ""

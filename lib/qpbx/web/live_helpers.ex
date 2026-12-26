@@ -20,15 +20,21 @@ defmodule QPBX.Web.LiveHelpers do
 
   @doc """
   For a page of what a cell's directory decides (`QPBX.Core.SharedSettings`): assigns `managed_by`, its
-  address or nil (`UI.directory_note/1` says so), and refuses the `events` that would change it.
+  address or nil, and `directory_refusal` (`UI.directory_note/1` says so), and refuses the `events` that would change it.
   """
   def managed(socket, events) do
     socket
     |> assign(:managed_by, Directory.managed_by())
+    |> assign(:directory_refusal, Directory.refusal())
     |> attach_hook(:managed, :handle_event, fn event, _params, socket ->
       # Asked again: the cell may have joined since the page was opened.
       if event in events and Directory.managed_by(),
-        do: {:halt, socket |> assign(:managed_by, Directory.managed_by()) |> set_by_directory()},
+        do:
+          {:halt,
+           socket
+           |> assign(:managed_by, Directory.managed_by())
+           |> assign(:directory_refusal, nil)
+           |> set_by_directory()},
         else: {:cont, socket}
     end)
   end

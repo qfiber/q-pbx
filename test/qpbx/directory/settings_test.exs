@@ -238,11 +238,11 @@ defmodule QPBX.Directory.SettingsTest do
     assert_received {:heartbeat, %{"settings_error" => ^text}}
 
     [cell] = Directory.list_cells()
-    Directory.settings_refused(cell, text <> "\e[2J\n")
+    Directory.settings_refused(cell, text <> "\e[2J\u202E\u2066\n")
     Application.put_env(:qpbx, Directory, enabled: true)
     out = capture_io(fn -> QPBX.Release.directory_cells() end)
     assert out =~ "settings refused: " <> text
-    refute out =~ "\e"
+    refute out =~ ~r/\e|\p{Cf}/u
     Directory.settings_refused(hd(Directory.list_cells()), nil)
     refute capture_io(fn -> QPBX.Release.directory_cells() end) =~ "refused"
 

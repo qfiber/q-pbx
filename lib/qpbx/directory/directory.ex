@@ -11,7 +11,7 @@ defmodule QPBX.Directory do
   require Logger
   alias QPBX.Core.Leader
   alias QPBX.Directory.{Authority, Cells, Heartbeat, Index, Membership}
-  alias QPBX.Directory.{Reservations, Settings}
+  alias QPBX.Directory.{Nginx, Reservations, Settings}
 
   @doc "Whether this installation is the directory (`QPBX_DIRECTORY=true`)."
   @spec enabled?() :: boolean()
@@ -151,6 +151,28 @@ defmodule QPBX.Directory do
 
   @doc "This cell's membership with its last success and last error, or nil."
   defdelegate membership(), to: Membership, as: :get
+
+  @doc "Why this cell refuses its directory's settings, which can be changed here meanwhile; or nil."
+  @spec refusal() :: String.t() | nil
+  def refusal do
+    with false <- enabled?(),
+         %{settings_refused: true, settings_error: text} <- membership(),
+         do: text,
+         else: (_ -> nil)
+  end
+
+  @doc """
+  Every app server at its start: its nginx may have missed that the cell joined a directory or left it.
+  """
+  @spec tell_nginx() :: :ok
+  def tell_nginx do
+    Nginx.leave()
+  rescue
+    # The database is away; no heartbeat of a cell in no directory would look again.
+    _ ->
+      Process.sleep(60_000)
+      tell_nginx()
+  end
 
   @doc "The address of the directory that decides the platform's settings here, or nil: they are changed here."
   @spec managed_by() :: String.t() | nil

@@ -25,6 +25,7 @@ defmodule QPBX.Directory.Settings do
   # Until when it is used, in milliseconds. By itself: only a number is replaced without a cost.
   @fresh {__MODULE__, :fresh}
   @fresh_for 5_000
+  @until ". Until a copy is taken, all of these settings can be changed in the cell too"
   # Old values of a kind in one audit entry.
   @audited 50
 
@@ -95,8 +96,8 @@ defmodule QPBX.Directory.Settings do
     cond do
       # An older directory has none; one that is its own cell has its admin's last change already.
       not is_binary(version) or Directory.enabled?() -> :ok
-      version != m.settings_version or not taken?() -> take(m, version)
-      m.settings_error -> Membership.note(m, settings_error: nil, settings_error_at: nil)
+      # The version it has too, after an error: what was changed here while it was refused goes.
+      version != m.settings_version or not taken?() or m.settings_error != nil -> take(m, version)
       true -> :ok
     end
   end
@@ -111,12 +112,16 @@ defmodule QPBX.Directory.Settings do
   defp taken?, do: :persistent_term.get(@taken, false)
 
   defp take(m, version) do
-    with {:ok, content} <- fetch(version, 0, []),
+    with {:content, {:ok, content}} <- {:content, fetch(version, 0, [])},
          {:ok, changed} <- put(m, version, content) do
       SharedSettings.announce(if(taken?(), do: Map.keys(changed), else: :all))
       :persistent_term.put(@taken, true)
     else
-      {:error, text} -> failed(m, text)
+      # Nothing came: the last refusal, and its reason, stand.
+      {:content, {:error, text}} when m.settings_refused -> warn(text)
+      {:content, {:error, text}} -> failed(m, text, false)
+      {:error, {:refused, text}} -> failed(m, text <> @until, true)
+      {:error, text} -> failed(m, text, false)
     end
   end
 
@@ -159,7 +164,11 @@ defmodule QPBX.Directory.Settings do
 
   defp put(m, version, content) do
     Repo.transaction(fn ->
-      with {:error, text} <- put_locked(m, version, content), do: Repo.rollback(text)
+      case put_locked(m, version, content) do
+        {:error, text} -> Repo.rollback(text)
+        {:refused, _} = refused -> Repo.rollback(refused)
+        changed -> changed
+      end
     end)
   rescue
     # A plan deleted while a company was put on it, a value the database refuses: all of it later.
@@ -175,10 +184,11 @@ defmodule QPBX.Directory.Settings do
          {:ok, changed} <- areas(content) do
       if changed != %{} or before != version, do: audit(changed)
       taken = [settings_version: version, settings_at: DateTime.utc_now(:second)]
-      Repo.update_all(mine, set: taken ++ [settings_error: nil, settings_error_at: nil])
+      fine = [settings_refused: false, settings_error: nil, settings_error_at: nil]
+      Repo.update_all(mine, set: taken ++ fine)
       changed
     else
-      {:error, text} -> {:error, text}
+      {kind, text} when kind in [:error, :refused] -> {kind, text}
       # Replaced, or taken by another server, meanwhile.
       _ -> %{}
     end
@@ -197,6 +207,8 @@ defmodule QPBX.Directory.Settings do
   defp audit(changed) do
     old = for {kind, old} <- changed, old not in [nil, [], %{}], do: {"old_" <> kind, most(old)}
     details = Map.new([{"changed", Map.keys(changed)} | old])
+    built_in = Notify.email_templates_not_used()
+    details = if built_in == [], do: details, else: Map.put(details, "emails_built_in", built_in)
     {:ok, _} = Core.audit({:system, "directory"}, "directory.settings_applied", nil, details)
   end
 
@@ -205,11 +217,17 @@ defmodule QPBX.Directory.Settings do
 
   defp most(old), do: old
 
-  defp failed(m, text) do
-    Logger.warning("directory: settings not taken: #{text}")
-    text = String.slice(text, 0, 1000)
-    Membership.note(m, settings_error: text, settings_error_at: DateTime.utc_now(:second))
+  defp failed(m, text, refused?) do
+    warn(text)
+
+    Membership.note(m,
+      settings_refused: refused?,
+      settings_error: String.slice(text, 0, 1000),
+      settings_error_at: DateTime.utc_now(:second)
+    )
   end
+
+  defp warn(text), do: Logger.warning("directory: settings not taken: #{text}")
 
   defp hash(json), do: :sha256 |> :crypto.hash(json) |> Base.encode16(case: :lower)
 end

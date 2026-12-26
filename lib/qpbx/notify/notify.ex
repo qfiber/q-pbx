@@ -240,6 +240,9 @@ defmodule QPBX.Notify do
   @doc "Writes that part in a cell, in the caller's transaction: `{:ok, changed}` or `{:error, text}`."
   defdelegate apply_shared_settings(content), to: EmailTemplates, as: :apply_shared
 
+  @doc "The reworded emails whose built-in text is sent instead: theirs would send a one-time link elsewhere."
+  defdelegate email_templates_not_used(), to: EmailTemplates, as: :not_used
+
   @doc "The copied email texts are the cell's own from here on, in the caller's transaction."
   defdelegate own_shared_settings(), to: EmailTemplates, as: :own
 

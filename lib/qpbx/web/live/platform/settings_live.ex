@@ -56,6 +56,7 @@ defmodule QPBX.Web.Platform.SettingsLive do
         log_export={@log_export}
       />
 
+      <.directory_note refusal={@directory_refusal} />
       <.defaults_form defaults_form={@defaults_form} managed_by={@managed_by} />
       <.push_form push_form={@push_form} />
     </Layouts.app>

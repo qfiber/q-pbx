@@ -384,7 +384,7 @@ msgstr "إعداد المصادقة الثنائية"
 msgid "Set up your account"
 msgstr "إعداد حسابك"
 
-#: lib/qpbx/web/components/ui.ex:317
+#: lib/qpbx/web/components/ui.ex:326
 #, elixir-autogen, elixir-format
 msgid "Setup link for %{email} (also emailed). It works once and expires in 48 hours:"
 msgstr "رابط الإعداد لـ %{email} (أُرسل بالبريد أيضًا). يعمل مرة واحدة وتنتهي صلاحيته خلال 48 ساعة:"
@@ -5973,7 +5973,7 @@ msgstr "تم إعداد المصادقة الثنائية على هذا الها
 msgid "could not be changed"
 msgstr "تعذّر التغيير"
 
-#: lib/qpbx/web/live_helpers.ex:100
+#: lib/qpbx/web/live_helpers.ex:106
 #, elixir-autogen, elixir-format
 msgid "is not correct"
 msgstr "غير صحيحة"
@@ -7784,7 +7784,7 @@ msgstr "استيراد"
 msgid "Import into %{tenant} now?"
 msgstr "الاستيراد إلى %{tenant} الآن؟"
 
-#: lib/qpbx/web/live_helpers.ex:51
+#: lib/qpbx/web/live_helpers.ex:57
 #, elixir-autogen, elixir-format
 msgid "Imported. Check the notes below."
 msgstr "تم الاستيراد. راجع الملاحظات أدناه."
@@ -12286,7 +12286,7 @@ msgid "The document is larger than %{mb} MB."
 msgstr "المستند أكبر من %{mb} ميغابايت."
 
 #: lib/qpbx/web/live/csv_import_live.ex:113
-#: lib/qpbx/web/live_helpers.ex:47
+#: lib/qpbx/web/live_helpers.ex:53
 #, elixir-autogen, elixir-format
 msgid "The file is larger than %{mb} MB."
 msgstr "الملف أكبر من %{mb} ميغابايت."
@@ -13133,12 +13133,12 @@ msgstr "الرمز الحالي (من التطبيق، أو رمز استردا�
 msgid "every account keeps a second factor"
 msgstr "يحتفظ كل حساب بعامل ثانٍ"
 
-#: lib/qpbx/web/live_helpers.ex:101
+#: lib/qpbx/web/live_helpers.ex:107
 #, elixir-autogen, elixir-format
 msgid "is not valid"
 msgstr "غير صالح"
 
-#: lib/qpbx/web/live_helpers.ex:104
+#: lib/qpbx/web/live_helpers.ex:110
 #, elixir-autogen, elixir-format
 msgid "too many wrong attempts; try again later"
 msgstr "محاولات خاطئة كثيرة؛ حاول مرة أخرى لاحقًا"
@@ -14536,7 +14536,7 @@ msgstr "لكل خلية. الخلية التي تطلب أسماء كثيرة ت
 msgid "Names a cell may hold"
 msgstr "الأسماء التي يمكن للخلية حجزها"
 
-#: lib/qpbx/web/live_helpers.ex:57
+#: lib/qpbx/web/live_helpers.ex:63
 #, elixir-autogen, elixir-format
 msgid "The import stopped: the central directory does not take new names now. What was imported until then is below. Import the same file again later to add the rest."
 msgstr "توقف الاستيراد: الدليل المركزي لا يقبل أسماء جديدة الآن. ما تم استيراده حتى ذلك الحين مذكور أدناه. استورد الملف نفسه مرة أخرى لاحقًا لإضافة الباقي."
@@ -14596,17 +14596,17 @@ msgstr "استخدم بريدًا إلكترونيًا آخر"
 msgid "Dates and clock are set for all cells on their directory:"
 msgstr "التواريخ والساعة تُضبط لجميع الخلايا في دليلها:"
 
-#: lib/qpbx/web/live_helpers.ex:42
+#: lib/qpbx/web/live_helpers.ex:48
 #, elixir-autogen, elixir-format
 msgid "Not saved: this is set for all cells on their directory."
 msgstr "لم يُحفظ: هذا يُضبط لجميع الخلايا في دليلها."
 
-#: lib/qpbx/web/components/ui.ex:277
+#: lib/qpbx/web/components/ui.ex:278
 #, elixir-autogen, elixir-format
 msgid "Set for all cells on their directory, and only read here. Change it there:"
 msgstr "يُضبط لجميع الخلايا في دليلها، وهنا للقراءة فقط. غيّره هناك:"
 
-#: lib/qpbx/web/components/ui.ex:290
+#: lib/qpbx/web/components/ui.ex:299
 #, elixir-autogen, elixir-format
 msgid "This cell's own"
 msgstr "خاص بهذه الخلية"
@@ -14615,3 +14615,8 @@ msgstr "خاص بهذه الخلية"
 #, elixir-autogen, elixir-format
 msgid "This cell does not take its directory's settings and goes on with the ones it has:"
 msgstr "لا تأخذ هذه الخلية إعدادات دليلها وتستمر بما لديها:"
+
+#: lib/qpbx/web/components/ui.ex:284
+#, elixir-autogen, elixir-format
+msgid "This cell refuses its directory's settings. Until it takes them, they can be changed here; then the directory's replace them. The reason:"
+msgstr "ترفض هذه الخلية إعدادات دليلها. يمكن تغييرها هنا إلى أن تقبلها، ثم تحل إعدادات الدليل محلها. السبب:"

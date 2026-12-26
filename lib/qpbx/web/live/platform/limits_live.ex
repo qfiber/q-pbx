@@ -106,7 +106,7 @@ defmodule QPBX.Web.Platform.LimitsLive do
         <:subtitle>{gettext("For the whole platform. A change applies at once.")}</:subtitle>
       </.header>
 
-      <.directory_note address={@managed_by} />
+      <.directory_note address={@managed_by} refusal={@directory_refusal} />
 
       <.form for={@form} id="limits-form" phx-change="validate" phx-submit="save">
         <fieldset disabled={@managed_by != nil}>

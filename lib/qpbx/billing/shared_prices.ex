@@ -46,11 +46,11 @@ defmodule QPBX.Billing.SharedPrices do
   end
 
   @doc """
-  Writes the directory's prices, in the caller's transaction and after Core's part: `{:ok, changed}` or
-  `{:error, text}`. `own`: the ids of the plans that were the cell's own before it, `was`: the currency.
+  Writes the directory's prices, in the caller's transaction and after Core's part: `{:ok, changed}`,
+  `{:error, text}`, or `{:refused, text}` for a company's sake. `own`: the ids of the plans that were the cell's own before it, `was`: the currency.
   """
   @spec put(SharedSettings.content(), [String.t()], String.t() | nil) ::
-          {:ok, SharedSettings.content()} | {:error, String.t()}
+          {:ok, SharedSettings.content()} | {:error | :refused, String.t()}
   def put(content, own, was) do
     plans = Core.list_plans()
     names = for %{id: id, name: name} <- plans, id in own, into: %{}, do: {id, name}
@@ -70,7 +70,7 @@ defmodule QPBX.Billing.SharedPrices do
     if before == %{} or was == nil or there in [nil, was],
       do: :ok,
       else:
-        {:error,
+        {:refused,
          "the billing currency is #{was} here, for plans with prices (#{of(before, names)}), " <>
            "and #{there} on the directory: choose #{was} there"}
   end
@@ -83,7 +83,7 @@ defmodule QPBX.Billing.SharedPrices do
         :ok
 
       other ->
-        {:error,
+        {:refused,
          "plans with another price here than on the directory, or none there: #{of(other, names)}"}
     end
   end

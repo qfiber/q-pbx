@@ -176,6 +176,28 @@ defmodule QPBX.Directory.ReadOnlyTest do
     assert has_element?(view, "[name='defaults[clock]'][disabled]")
   end
 
+  test "while a copy is refused the pages say why and save, here and in the API", c do
+    cell()
+    refused = [settings_refused: true, settings_error: "prefixes: +44"]
+    Repo.update_all(Directory.Membership, set: refused)
+
+    for {path, saves} <- [{"/platform/settings", ["#save-defaults"]} | @pages] do
+      {:ok, view, _} = live(c.conn, path)
+      refute has_element?(view, "#set-by-directory")
+      assert has_element?(view, "#directory-refused", "prefixes: +44")
+      for save <- saves, do: assert(has_element?(view, save))
+    end
+
+    {:ok, view, _} = live(c.conn, "/platform/limits")
+    view |> form("#limits-form", platform_limits: %{session_hours: "3"}) |> render_submit()
+    assert Core.platform_limits().session_hours == 3
+    assert {200, _} = api(c.token, :patch, "/plans/#{c.plan.id}", %{name: "New"})
+
+    Repo.update_all(Directory.Membership, set: [settings_refused: false])
+    {:ok, view, _} = live(c.conn, "/platform/limits")
+    refute has_element?(view, "#directory-refused")
+  end
+
   test "a page opened before the cell joined saves nothing", %{conn: conn, plan: plan} do
     {:ok, limits, _} = live(conn, "/platform/limits")
     {:ok, settings, _} = live(conn, "/platform/settings")

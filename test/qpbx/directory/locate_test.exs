@@ -194,7 +194,7 @@ defmodule QPBX.Directory.LocateTest do
     Application.put_env(:qpbx, Directory, enabled: true, authority_dir: dir)
 
     left = Path.join(dir, "authority.pem")
-    # In no directory.
+    # A directory in no directory.
     assert Nginx.leave() == :ok
     refute File.exists?(left)
 

@@ -33,7 +33,7 @@ defmodule QPBX.Core.SharedCheck do
   end
 
   @doc "`:ok`, or what the directory lacks, for its admin to add or change there."
-  @spec check(map()) :: :ok | {:error, String.t()}
+  @spec check(map()) :: :ok | {:refused, String.t()}
   def check(before) do
     now = today()
 
@@ -41,12 +41,13 @@ defmodule QPBX.Core.SharedCheck do
            prefixes(before, now),
            unlisted(before, now),
            risky(before, now),
+           order(before, now),
            special_numbers(before, now),
            plans(before, now)
          ]
          |> Enum.reject(&is_nil/1) do
       [] -> :ok
-      wrong -> {:error, Enum.join(wrong, "; ")}
+      wrong -> {:refused, Enum.join(wrong, "; ")}
     end
   end
 
@@ -124,7 +125,7 @@ defmodule QPBX.Core.SharedCheck do
   defp looser?(was, is, before, now) do
     {old, new} = {now.classes[was] || before.classes[was], now.classes[is]}
 
-    (before.classes[was].risky and not new.risky) or new.position < old.position or
+    (before.classes[was].risky and not new.risky) or place(new) < place(old) or
       Enum.any?(
         before.plans,
         &(is in &1.allowed_destination_classes and was not in &1.allowed_destination_classes)
@@ -149,6 +150,21 @@ defmodule QPBX.Core.SharedCheck do
     end
     |> named("classes risky here and not on the directory", "mark them there")
   end
+
+  # Numbers rung at once are admitted on their costliest class.
+  defp order(before, now) do
+    kept = for {key, c} <- before.classes, there = now.classes[key], do: {c, there}
+
+    for {a, a_there} <- kept, {b, b_there} <- kept, place(a) < place(b) do
+      if place(a_there) > place(b_there) and not (a.from_directory and b.from_directory),
+        do: "#{b.key} is after #{a.key} here and before it on the directory"
+    end
+    |> Enum.filter(& &1)
+    |> named("order of classes", "give them the same order there")
+  end
+
+  # As `QPBX.Core.DestinationClasses.list/0`.
+  defp place(class), do: {class.position, class.key}
 
   ## Special numbers, which skip a plan's classes
 

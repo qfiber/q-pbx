@@ -153,7 +153,7 @@ defmodule QPBX.Web.Platform.EmailsLive do
         </:subtitle>
       </.header>
 
-      <.directory_note address={@managed_by} />
+      <.directory_note address={@managed_by} refusal={@directory_refusal} />
 
       <div class="grid lg:grid-cols-[18rem_1fr] gap-6 items-start">
         <nav

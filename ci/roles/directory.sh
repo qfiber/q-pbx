@@ -105,6 +105,15 @@ echo 'host far qpbx samehost scram-sha-256' >> "$hba"
 runuser -u postgres -- createdb -O qpbx_owner far
 runuser -u postgres -- pg_dump qpbx | runuser -u postgres -- psql -q far > /dev/null
 systemctl reload postgresql
+given=/var/lib/qpbx/directory/authority.pem
+site=/etc/nginx/qpbx-directory.d/client-certificates.conf
+sum=$(sha256sum "$ca" "$site")
+taken() { # until root's job has taken what the app left, and ended
+  for _ in $(seq 50); do
+    [[ -e $given || -L $given || $(systemctl is-active qpbx-directory-authority.service) == activating ]] || break
+    sleep 0.2
+  done
+}
 far() { # Elixir, run in the cell
   (
     set -a
@@ -141,6 +150,17 @@ check "which the cell itself cannot make" \
 check "its status says so" "$(far 'QPBX.Release.directory_status()' | grep -cE '^settings (copied.20|error.none)')" 2
 check "having left it changes them itself" \
   "$(far "QPBX.Release.directory_leave(); [p] = QPBX.Core.list_plans(); {:ok, p} = QPBX.Core.update_plan(p, %{max_users: 1}, {:system, \"ci\"}); IO.inspect(p.max_users)" | tail -1)" 1
+taken
+check "and its nginx trusts the directory no more" \
+  "$([[ -e $ca || -e $site ]] || echo gone) $(nginx -t 2>&1 | grep -c successful) $(systemctl is-active nginx)" "gone 1 active"
+far 'QPBX.Directory.tell_nginx()' > /dev/null
+taken
+check "told again, it does nothing" "$(systemctl show -P Result qpbx-directory-authority.service)" success
+rpc 'QPBX.Release.directory_remove("far")' > /dev/null
+rpc 'QPBX.Release.directory_invite("far", "https://far.example.com", :same_cell)' | tail -1 > token
+check "it joins again" "$(far "QPBX.Release.directory_join(\"$url\")" < token | grep -o 'joined .*')" "joined $url"
+taken
+check "and its nginx trusts the directory at once" "$(sha256sum "$ca" "$site")" "$sum"
 check "a cell with its certificate gets them" "$(settings "${third[@]}")" 200
 check "without one nobody does" "$(settings) $(settings -H "$forged") $(settings "${own[@]}")" "401 401 401"
 runuser -u postgres -- dropdb far
@@ -281,15 +301,9 @@ check "the next one leads to a cell" \
 check "with the email in no log" "$(grep -c nobody /var/log/nginx/access.log) $(journalctl --no-pager -u qpbx | grep -c nobody@ci)" "0 0"
 
 # As on a cell, whose nginx learns the authority from the app after the join; root checks what it is given.
-given=/var/lib/qpbx/directory/authority.pem
-site=/etc/nginx/qpbx-directory.d/client-certificates.conf
-sum=$(sha256sum "$ca" "$site")
 leave() { # a file, as the app's user would leave it; until root's job has ended
   runuser -u qpbx -- cp -P "$1" "$given"
-  for _ in $(seq 50); do
-    [[ -e $given || -L $given || $(systemctl is-active qpbx-directory-authority.service) == activating ]] || break
-    sleep 0.2
-  done
+  taken
 }
 cp "$ca" directory.pem
 openssl req -x509 -new -key own.key -subj '/CN=Another directory' -days 9 -out another.pem

@@ -4,7 +4,8 @@
 Run as root by qpbx-directory-authority.path when the app leaves DIR/authority.pem. The folder is
 the app's: its user could leave a link or anything else there, so nothing here follows a link, and
 only what openssl reads as one valid certificate signed by itself reaches nginx, as openssl writes
-it. A configuration nginx refuses is taken back. The app leaves it again every hour: nginx is reloaded
+it. The word none instead: the server is in no directory any more, and both files go. A configuration
+nginx refuses is taken back. The app leaves it again every hour: nginx is reloaded
 only when LOADED does not say that it has just this.
 """
 import os
@@ -20,6 +21,7 @@ SITE_SOURCE = "/etc/nginx/qpbx-client-certificates.conf"
 LOADED = "/etc/nginx/qpbx-directory.loaded"
 PID = "/run/nginx/nginx.pid"
 PEM = rb"\s*-----BEGIN CERTIFICATE-----[A-Za-z0-9+/=\s]+-----END CERTIFICATE-----\s*"
+NONE = b"none\n"
 MAX = 8192
 
 
@@ -61,7 +63,8 @@ def read(path):
 
 def put(path, data):
     if data is None:
-        os.unlink(path)
+        if os.path.exists(path):
+            os.unlink(path)
         return
     with open(path + ".tmp", "wb") as f:
         f.write(data)
@@ -70,10 +73,12 @@ def put(path, data):
 
 
 def main(folder):
-    new = {CA: certificate(take(folder)), SITE: read(SITE_SOURCE)}
+    data = take(folder)
+    none = data == NONE
+    new = {SITE: None, CA: None} if none else {CA: certificate(data), SITE: read(SITE_SOURCE)}
     old = {path: read(path) for path in new}
-    loaded = new[CA] + new[SITE]
-    if new == old and read(LOADED) == loaded:
+    loaded = b"" if none else new[CA] + new[SITE]
+    if new == old and (read(LOADED) or b"") == loaded:
         return
     for path, data in new.items():
         put(path, data)
@@ -87,7 +92,7 @@ def main(folder):
         sys.exit("nginx refuses it: " + test.stderr.strip())
     subprocess.run(["systemctl", "try-reload-or-restart", "nginx"], check=True)
     put(LOADED, loaded)
-    print("nginx has the directory's authority")
+    print("nginx trusts no directory" if none else "nginx has the directory's authority")
 
 
 if __name__ == "__main__":

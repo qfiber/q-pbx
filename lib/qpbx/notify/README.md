@@ -23,7 +23,8 @@ or `file` it is about). Queue `notify`.
 platform admin rewords one per language (`save_email_template/4`, audit
 `email_template.update`; refused with unknown or missing placeholders, a subject on more than
 one line, or a link with a one-time token, the setup link's `{url}` or an alert's `{acknowledge_url}`, not alone on its line;
-a text saved before that rule is still sent) or puts it back (`reset_email_template/3`, `email_template.reset`). Unreworded ones
+a text saved before that rule is still sent, unless its link is inside another address: then the built-in text goes out,
+`email_templates_not_used/0`) or puts it back (`reset_email_template/3`, `email_template.reset`). Unreworded ones
 are the built-in text (`EmailTexts`), translated (`email_template/2` gives the one in use;
 `list_email_templates/0` all). `render_email/4` fills it in; the HTML part is the branded
 layout (in a cell of a directory the texts are the directory's: both changes answer `{:error, :directory}`;

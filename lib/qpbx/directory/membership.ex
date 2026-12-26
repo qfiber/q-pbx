@@ -49,6 +49,8 @@ defmodule QPBX.Directory.Membership do
     field :settings_version, :string
     field :settings_at, :utc_datetime
     field :settings_error, :string
+    # By what a copy may not do to the cell's own (QPBX.Core.SharedCheck), not by any other error.
+    field :settings_refused, :boolean, default: false
     field :settings_error_at, :utc_datetime
     timestamps(type: :utc_datetime)
   end
@@ -222,9 +224,9 @@ defmodule QPBX.Directory.Membership do
   defp save(membership, actor) do
     {:ok, saved} =
       Repo.transaction(fn ->
-        # Another directory never decided what the last one did.
+        # Another directory, also one made anew at the same address, never decided what the last one did.
         old = get()
-        if old && old.address != membership.address, do: Settings.own()
+        if old && old.authority != membership.authority, do: Settings.own()
 
         saved =
           Repo.insert!(membership,

@@ -125,7 +125,7 @@ defmodule QPBX.Directory.Cells do
   def refused(cell, text) do
     text =
       if is_binary(text),
-        do: text |> String.replace(~r/[^[:print:]]+/u, " ") |> String.slice(0, 1000)
+        do: text |> String.replace(~r/(?:[^[:print:]]|\p{Cf})+/u, " ") |> String.slice(0, 1000)
 
     if text != cell.settings_error,
       do: Repo.update_all(from(c in Cell, where: c.id == ^cell.id), set: [settings_error: text])
