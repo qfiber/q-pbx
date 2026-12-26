@@ -363,7 +363,7 @@ uploads (`/v1/faxes` 21 MB, prompts and greetings 6 MB, CSV imports 3 MB, a Free
 201 MB passed straight to the app); portal uploads go over the WebSocket. Bodies that do not fit
 in memory are buffered under `/var/lib/nginx`. Clients get 15 s for headers and between body
 reads, at most 100 connections from one address, and the sign-in forms (`/login`,
-`/platform/login`, `/2fa`, `/setup/`) 10 POST or PUT a minute after a burst of 10 (429 past
+`/platform/login`, `/reseller/login`, `/2fa`, `/setup/`) 10 POST or PUT a minute after a burst of 10 (429 past
 that). The access log has the `qpbx` format: one-time links (`/setup/`, `/alerts/ack/`,
 `/v1/voicemail-audio/`) without their token, in the request and the referrer. TLS 1.2 uses
 ECDHE with AES-GCM or ChaCha20 only (Kamailio's server side too). The key exchange is

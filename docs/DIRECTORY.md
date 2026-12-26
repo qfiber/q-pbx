@@ -1,33 +1,34 @@
 # The directory: one portal and API for several cells (#9)
 
 **Approved 2026-12-25. Built so far (`lib/qpbx/directory/README.md`): G-1, a directory server that cells
-join; G-2, the index: cells reserve names there; and G-3, the front door: the API, MCP, the event stream, SCIM and
-phone provisioning reach the right cell.** The decisions it starts from are in
+join; G-2, the index: cells reserve names there; G-3, the front door: the API, MCP, the event stream, SCIM and
+phone provisioning reach the right cell; and G-4, signing in: the directory asks for the email and sends the person
+on to their cell.** The decisions it starts from are in
 [CLUSTER.md](CLUSTER.md): every company lives in one cell; one portal and API for all; the directory
 runs on its own server with a standby; phones and calls never depend on it.
 
 ## The idea
 
 A cell stays what it is today: a whole Q-PBX that signs its people in, checks its API keys and serves
-its pages. In front of the cells stands a small server that only answers **which cell**, and passes the
-request on. It never handles a call, and sees no company's calls, recordings or settings.
+its pages. In front of the cells stands a small server that only answers **which cell**: it passes an API
+request or a phone's on, and sends a person who signs in to their cell's own address. It never handles a call, and sees no company's calls, recordings or settings.
 
 A single server or a single cell needs none of this and does not change.
 
 ## Finding the cell
 
-nginx on the directory asks the app beside it once per request (`auth_request`), gets the cell's
+For the API and phones, nginx on the directory asks the app beside it once per request (`auth_request`), gets the cell's
 address, and passes the request there with TLS. WebSockets and uploads go the same way.
 
 | Request | How the cell is found |
 | --- | --- |
 | A company's or reseller's own address | DNS leads straight to the cell, not through the directory |
 | `/v1`, MCP, the event stream | the key's SHA-256, or `X-Tenant` with a reseller's key |
-| The shared portal, signed in | a cookie that names the cell (the cell still checks the session) |
-| The shared portal, signing in | the email address, asked for first, on a page of its own |
+| The shared portal, signing in | the email address, the only thing the directory asks; the browser goes on to the cell's own address for the password and everything after |
+| The shared portal, signed in | not through the directory: the person is on the cell's own address |
 | Phone provisioning | the MAC address; Unify phones use the cell's own address, since theirs is only in the request's body |
-| Setup, voicemail and alert links | the cell's name in new links; older ones only on the cell's own address |
-| SSO's return, SCIM | the company in the state; the token's SHA-256 |
+| Setup, voicemail and alert links, SSO's start and return | made in the cell, they lead to the company's or the cell's own address |
+| SCIM | the token's SHA-256 |
 | Faxes by email | the company's name in the address: its DNS leads to the cell |
 
 A company's portal on its own address works also while the directory is down.
@@ -68,7 +69,11 @@ down, a cell refuses only what needs a reservation (a new company, number, phone
 - A cell can read and reserve for its own companies only: one broken into does not list the others'
   customers. It is told only so often an hour that a name is taken, and holds only so many names (platform
   limits). The directory never holds a cell's master key or signing key.
-- An email address nobody has gets the same next page as any other.
+- An email address nobody has gets the same next page as any other: one of the cells, always the same for that
+  address, chosen with a secret of the directory. The email goes to the cell in the address's fragment, which no
+  server, log or referrer sees.
+- Every page of a cell is on the cell's own address. Through the directory, all the cells' pages and the platform's
+  would be one web origin, and one cell broken into could act there as a platform admin.
 - A platform admin is signed in at the directory and enters a cell with a one-time pass of 30 seconds,
   written to both audit logs.
 
@@ -81,7 +86,7 @@ Each lands with tests, a lab check, and a review by the reviewer and security ag
 | G-1 | The `directory` role, cells joining it, certificates both ways | alone: everything stands on it |
 | G-2 | The index: reservations and the cells' changes | with G-3 |
 | G-3 | The front door: nginx and "which cell" for `/v1`, MCP, stream, provisioning | with G-2 |
-| G-4 | Signing in through the shared portal, SSO and links | with G-5 |
+| G-4 | Signing in through the shared portal: the email here, the rest at the cell's address; links | with G-5 |
 | G-5 | Plans, resellers and settings copied to the cells | with G-4 |
 | G-6 | Platform and reseller pages across cells | with G-7 |
 | G-7 | Statements, alerts and audit across cells; the shares of a reseller's calls | with G-6 |
@@ -90,7 +95,8 @@ Each lands with tests, a lab check, and a review by the reviewer and security ag
 ## Decided (2026-12-25)
 
 1. The shared portal asks for the email first and the password on the next page: the directory never sees
-   a password.
+   a password. Changed on 2026-12-26: the next page is on the cell's own address, and no page of a cell is passed
+   through the directory (Security, above).
 2. A reseller's calls at once are counted over all cells, by shares (above).
 3. The platform admin chooses a new company's cell; the one with the most room is offered.
 4. A cell that cannot reach the directory adds no users, phones, numbers or keys until it is back:

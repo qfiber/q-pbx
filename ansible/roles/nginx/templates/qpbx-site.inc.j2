@@ -66,7 +66,7 @@
   }
 
   # Sign-in, two-factor and account setup forms.
-  location ~ ^/(login|platform/login|2fa|setup/) {
+  location ~ ^/(login|platform/login|reseller/login|2fa|setup/) {
     limit_req zone=qpbx_signin burst=10 nodelay;
     proxy_pass http://127.0.0.1:4000;
   }

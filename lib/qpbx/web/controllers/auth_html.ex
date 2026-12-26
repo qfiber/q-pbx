@@ -50,6 +50,52 @@ defmodule QPBX.Web.AuthHTML do
     """
   end
 
+  @doc "On the directory of several cells: the email, which finds the cell to sign in at."
+  def find_cell(assigns) do
+    ~H"""
+    <Layouts.auth flash={@flash} brand={@brand} locale={@locale}>
+      <.header>
+        {gettext("Log in")}
+        <:subtitle>{gettext("Enter your email. The password comes on the next page.")}</:subtitle>
+      </.header>
+      <p :if={@error} class="alert alert-error" role="alert">{@error}</p>
+      <.form for={@form} action={@action} id="find-cell-form" class="space-y-1">
+        <.input
+          field={@form[:email]}
+          type="email"
+          label={gettext("Email")}
+          autocomplete="username"
+          dir="ltr"
+          maxlength="255"
+          required
+        />
+        <QPBX.Web.Captcha.widget form="find-cell-form" challenge={@captcha_challenge} />
+        <.button variant="primary" class="w-full mt-3">
+          {gettext("Continue")} <.icon name="hero-arrow-right" class="size-4 rtl:rotate-180" />
+        </.button>
+      </.form>
+    </Layouts.auth>
+    """
+  end
+
+  @doc "On to the cell's own sign-in page, by itself (`data-continue` in app.js) or with a click."
+  def to_cell(assigns) do
+    ~H"""
+    <Layouts.auth flash={@flash} brand={@brand} locale={@locale}>
+      <.header>
+        {gettext("Log in")}
+        <:subtitle>
+          {gettext("Your sign-in page is at this address:")}
+          <span dir="ltr" class="font-semibold break-all">{@host}</span>
+        </:subtitle>
+      </.header>
+      <.link href={@url} id="to-cell" data-continue class="btn btn-primary w-full">
+        {gettext("Continue")} <.icon name="hero-arrow-right" class="size-4 rtl:rotate-180" />
+      </.link>
+    </Layouts.auth>
+    """
+  end
+
   def totp(assigns) do
     ~H"""
     <Layouts.auth flash={@flash} brand={@brand} locale={@locale}>

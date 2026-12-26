@@ -361,6 +361,14 @@ to `QPBX.Edge.registration_report/1` (204, or 422 for an unknown extension).
 nginx which cell a request is for (`X-Original-URI` and the client's own headers; answer in `X-QPBX-Cell`):
 403 for anything nginx passed on for a client.
 
+**Signing in on a directory** (`QPBX.Directory.enabled?/0`, `SessionController`): `/login` and `/reseller/login` show
+`AuthHTML.find_cell/1` (the email only, with the human check and the blocks of `LoginProtection`); the answer is
+`to_cell/1`, a link to `Directory.login_cell/2`'s address with the email in the fragment, followed by script
+(`data-continue` in `app.js`; a redirect would be held against `form-action`). It is alike for an email nobody has,
+and counts as no failed sign-in. No cell joined: a message. On any installation the sign-in form takes an `#email=`
+from the address into its field (at most 255 characters) and out of the address bar. A language chosen on the directory
+is not carried over. `/platform/login` does not change.
+
 **FreeSWITCH:** `POST /internal/freeswitch/dialplan` (`FreeswitchController`): loopback only
 (a request through nginx carries the client's address) and HTTP basic auth with FreeSWITCH's
 password; answers `QPBX.Telephony.dialplan_xml/1`. nginx returns 404 for `/internal/`.

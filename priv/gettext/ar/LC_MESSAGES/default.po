@@ -37,8 +37,8 @@ msgstr "جارٍ محاولة إعادة الاتصال"
 msgid "CRM"
 msgstr "إدارة علاقات العملاء (CRM)"
 
-#: lib/qpbx/web/controllers/auth_html.ex:79
-#: lib/qpbx/web/controllers/auth_html.ex:117
+#: lib/qpbx/web/controllers/auth_html.ex:125
+#: lib/qpbx/web/controllers/auth_html.ex:163
 #, elixir-autogen, elixir-format
 msgid "Code"
 msgstr "الرمز"
@@ -66,6 +66,7 @@ msgid "Create organization"
 msgstr "إنشاء مؤسسة"
 
 #: lib/qpbx/web/controllers/auth_html.ex:29
+#: lib/qpbx/web/controllers/auth_html.ex:66
 #: lib/qpbx/web/live/account/alerts_parts.ex:114
 #: lib/qpbx/web/live/account/alerts_parts.ex:166
 #: lib/qpbx/web/live/account/alerts_parts.ex:267
@@ -84,7 +85,7 @@ msgstr "إنشاء مؤسسة"
 msgid "Email"
 msgstr "البريد الإلكتروني"
 
-#: lib/qpbx/web/controllers/auth_html.ex:61
+#: lib/qpbx/web/controllers/auth_html.ex:107
 #, elixir-autogen, elixir-format
 msgid "Enter the 6-digit code from your authenticator app."
 msgstr "أدخل الرمز المكوّن من 6 أرقام من تطبيق المصادقة."
@@ -145,7 +146,10 @@ msgstr "محلي"
 
 #: lib/qpbx/web/controllers/auth_html.ex:13
 #: lib/qpbx/web/controllers/auth_html.ex:43
-#: lib/qpbx/web/controllers/session_controller.ex:101
+#: lib/qpbx/web/controllers/auth_html.ex:58
+#: lib/qpbx/web/controllers/auth_html.ex:86
+#: lib/qpbx/web/controllers/session_controller.ex:117
+#: lib/qpbx/web/controllers/session_controller.ex:145
 #, elixir-autogen, elixir-format
 msgid "Log in"
 msgstr "تسجيل الدخول"
@@ -234,7 +238,7 @@ msgstr "جوال"
 msgid "Name"
 msgstr "الاسم"
 
-#: lib/qpbx/web/controllers/auth_html.ex:217
+#: lib/qpbx/web/controllers/auth_html.ex:263
 #, elixir-autogen, elixir-format
 msgid "New password (at least 12 characters)"
 msgstr "كلمة مرور جديدة (12 حرفًا على الأقل)"
@@ -252,7 +256,7 @@ msgstr "خطة جديدة"
 msgid "New organization"
 msgstr "مؤسسة جديدة"
 
-#: lib/qpbx/web/controllers/auth_html.ex:109
+#: lib/qpbx/web/controllers/auth_html.ex:155
 #, elixir-autogen, elixir-format
 msgid "Or enter this key by hand:"
 msgstr "أو أدخل هذا المفتاح يدويًا:"
@@ -337,7 +341,7 @@ msgstr "التسجيل"
 msgid "Recording storage (GB)"
 msgstr "مساحة تخزين التسجيلات (غيغابايت)"
 
-#: lib/qpbx/web/controllers/auth_html.ex:224
+#: lib/qpbx/web/controllers/auth_html.ex:270
 #, elixir-autogen, elixir-format
 msgid "Repeat the password"
 msgstr "أعد إدخال كلمة المرور"
@@ -352,7 +356,7 @@ msgstr "نطاق SIP"
 msgid "SIP domain name"
 msgstr "اسم نطاق SIP"
 
-#: lib/qpbx/web/controllers/auth_html.ex:229
+#: lib/qpbx/web/controllers/auth_html.ex:275
 #, elixir-autogen, elixir-format
 msgid "Save password"
 msgstr "حفظ كلمة المرور"
@@ -363,18 +367,18 @@ msgstr "حفظ كلمة المرور"
 msgid "Saving..."
 msgstr "جارٍ الحفظ..."
 
-#: lib/qpbx/web/controllers/auth_html.ex:103
+#: lib/qpbx/web/controllers/auth_html.ex:149
 #, elixir-autogen, elixir-format
 msgid "Scan this code with an authenticator app, then enter the 6-digit code it shows."
 msgstr "امسح هذا الرمز بتطبيق مصادقة، ثم أدخل الرمز المكوّن من 6 أرقام الذي يظهره."
 
-#: lib/qpbx/web/controllers/auth_html.ex:101
+#: lib/qpbx/web/controllers/auth_html.ex:147
 #: lib/qpbx/web/controllers/totp_controller.ex:148
 #, elixir-autogen, elixir-format
 msgid "Set up two-factor authentication"
 msgstr "إعداد المصادقة الثنائية"
 
-#: lib/qpbx/web/controllers/auth_html.ex:209
+#: lib/qpbx/web/controllers/auth_html.ex:255
 #: lib/qpbx/web/controllers/setup_controller.ex:71
 #, elixir-autogen, elixir-format
 msgid "Set up your account"
@@ -440,12 +444,12 @@ msgstr "رابط الإعداد هذا غير صالح أو منتهي الصل�
 msgid "Time zone"
 msgstr "المنطقة الزمنية"
 
-#: lib/qpbx/web/controllers/auth_html.ex:122
+#: lib/qpbx/web/controllers/auth_html.ex:168
 #, elixir-autogen, elixir-format
 msgid "Turn on 2FA"
 msgstr "تفعيل المصادقة الثنائية"
 
-#: lib/qpbx/web/controllers/auth_html.ex:57
+#: lib/qpbx/web/controllers/auth_html.ex:103
 #: lib/qpbx/web/controllers/totp_controller.ex:63
 #: lib/qpbx/web/live/account/account_parts.ex:28
 #, elixir-autogen, elixir-format
@@ -470,7 +474,7 @@ msgstr "المصادقة الثنائية مفعّلة."
 msgid "Unlimited"
 msgstr "غير محدود"
 
-#: lib/qpbx/web/controllers/auth_html.ex:86
+#: lib/qpbx/web/controllers/auth_html.ex:132
 #, elixir-autogen, elixir-format
 msgid "Verify"
 msgstr "تحقّق"
@@ -480,7 +484,7 @@ msgstr "تحقّق"
 msgid "We can't find the internet"
 msgstr "تعذّر الاتصال بالإنترنت"
 
-#: lib/qpbx/web/controllers/session_controller.ex:45
+#: lib/qpbx/web/controllers/session_controller.ex:46
 #, elixir-autogen, elixir-format
 msgid "Wrong email or password."
 msgstr "البريد الإلكتروني أو كلمة المرور غير صحيحة."
@@ -726,13 +730,14 @@ msgstr "انتهت جلستك. يرجى تسجيل الدخول مرة أخرى.
 msgid "Your sessions"
 msgstr "جلساتك"
 
-#: lib/qpbx/web/controllers/session_controller.ex:30
+#: lib/qpbx/web/controllers/session_controller.ex:31
+#: lib/qpbx/web/controllers/session_controller.ex:94
 #: lib/qpbx/web/controllers/setup_controller.ex:48
 #, elixir-autogen, elixir-format
 msgid "The automatic check did not pass. Please try again."
 msgstr "لم ينجح التحقق التلقائي. يرجى المحاولة مرة أخرى."
 
-#: lib/qpbx/web/controllers/auth_html.ex:238
+#: lib/qpbx/web/controllers/auth_html.ex:284
 #: lib/qpbx/web/login_protection.ex:63
 #, elixir-autogen, elixir-format
 msgid "Too many attempts"
@@ -5860,7 +5865,9 @@ msgstr "الرمز من التطبيق"
 msgid "Confirm"
 msgstr "تأكيد"
 
-#: lib/qpbx/web/controllers/auth_html.ex:199
+#: lib/qpbx/web/controllers/auth_html.ex:74
+#: lib/qpbx/web/controllers/auth_html.ex:93
+#: lib/qpbx/web/controllers/auth_html.ex:245
 #: lib/qpbx/web/live/account/account_parts.ex:343
 #, elixir-autogen, elixir-format
 msgid "Continue"
@@ -5877,12 +5884,12 @@ msgstr "كلمة المرور الحالية"
 msgid "Forgot your password? An administrator sends you a new setup link."
 msgstr "نسيت كلمة المرور؟ يرسل لك المسؤول رابط إعداد جديدًا."
 
-#: lib/qpbx/web/controllers/auth_html.ex:197
+#: lib/qpbx/web/controllers/auth_html.ex:243
 #, elixir-autogen, elixir-format
 msgid "I have saved these codes somewhere safe."
 msgstr "حفظت هذه الرموز في مكان آمن."
 
-#: lib/qpbx/web/controllers/auth_html.ex:182
+#: lib/qpbx/web/controllers/auth_html.ex:228
 #, elixir-autogen, elixir-format
 msgid "If you lose your phone, each code signs you in once instead of the 6-digit code. They are shown only now."
 msgstr "إذا فقدت هاتفك، فكل رمز يُدخلك مرة واحدة بدل الرمز المكوّن من 6 أرقام. تُعرض الآن فقط."
@@ -5892,7 +5899,7 @@ msgstr "إذا فقدت هاتفك، فكل رمز يُدخلك مرة واحد�
 msgid "Language (the portal and your emails)"
 msgstr "اللغة (البوابة ورسائل بريدك)"
 
-#: lib/qpbx/web/controllers/auth_html.ex:89
+#: lib/qpbx/web/controllers/auth_html.ex:135
 #, elixir-autogen, elixir-format
 msgid "Lost your phone? Enter one of your recovery codes instead."
 msgstr "فقدت هاتفك؟ أدخل أحد رموز الاسترداد بدلًا من ذلك."
@@ -5944,7 +5951,7 @@ msgstr "الملف الشخصي"
 msgid "Reset 2FA"
 msgstr "إعادة ضبط المصادقة الثنائية"
 
-#: lib/qpbx/web/controllers/auth_html.ex:180
+#: lib/qpbx/web/controllers/auth_html.ex:226
 #: lib/qpbx/web/controllers/totp_controller.ex:117
 #, elixir-autogen, elixir-format
 msgid "Save your recovery codes"
@@ -10683,12 +10690,12 @@ msgstr "أُزيل مفتاح المرور."
 msgid "Passkeys and security keys"
 msgstr "مفاتيح المرور ومفاتيح الأمان"
 
-#: lib/qpbx/web/controllers/auth_html.ex:133
+#: lib/qpbx/web/controllers/auth_html.ex:179
 #, elixir-autogen, elixir-format
 msgid "Set up a passkey"
 msgstr "إعداد مفتاح مرور"
 
-#: lib/qpbx/web/controllers/auth_html.ex:160
+#: lib/qpbx/web/controllers/auth_html.ex:206
 #, elixir-autogen, elixir-format
 msgid "The passkey did not answer. Try again, or use another key."
 msgstr "لم يستجب مفتاح المرور. حاول مرة أخرى، أو استخدم مفتاحًا آخر."
@@ -10708,17 +10715,17 @@ msgstr "لم يُعدّ مفتاح المرور. حاول مرة أخرى."
 msgid "Turn off the authenticator app"
 msgstr "إيقاف تطبيق المصادقة"
 
-#: lib/qpbx/web/controllers/auth_html.ex:70
+#: lib/qpbx/web/controllers/auth_html.ex:116
 #, elixir-autogen, elixir-format
 msgid "Use a passkey"
 msgstr "استخدام مفتاح مرور"
 
-#: lib/qpbx/web/controllers/auth_html.ex:126
+#: lib/qpbx/web/controllers/auth_html.ex:172
 #, elixir-autogen, elixir-format
 msgid "Use a passkey instead: your phone, computer or a security key."
 msgstr "استخدم مفتاح مرور بدلًا من ذلك: هاتفك أو حاسوبك أو مفتاح أمان."
 
-#: lib/qpbx/web/controllers/auth_html.ex:60
+#: lib/qpbx/web/controllers/auth_html.ex:106
 #, elixir-autogen, elixir-format
 msgid "Use your passkey or security key, or enter a code."
 msgstr "استخدم مفتاح المرور أو مفتاح الأمان، أو أدخل رمزًا."
@@ -10749,7 +10756,7 @@ msgid "not used yet"
 msgstr "لم يُستخدم بعد"
 
 #: lib/qpbx/web/controllers/auth_html.ex:23
-#: lib/qpbx/web/controllers/auth_html.ex:124
+#: lib/qpbx/web/controllers/auth_html.ex:170
 #, elixir-autogen, elixir-format
 msgid "or"
 msgstr "أو"
@@ -12400,7 +12407,7 @@ msgstr "المنطقة الزمنية واللغة اللتان تبدأ بهم�
 msgid "Time, dates and language"
 msgstr "الوقت والتواريخ واللغة"
 
-#: lib/qpbx/web/controllers/auth_html.ex:240
+#: lib/qpbx/web/controllers/auth_html.ex:286
 #, elixir-autogen, elixir-format
 msgid "Too many failed attempts from your network. Try again after %{time}."
 msgstr "محاولات فاشلة كثيرة من شبكتك. حاول مرة أخرى بعد %{time}."
@@ -13427,7 +13434,7 @@ msgstr "موقوفة"
 msgid "Suspended with its reseller"
 msgstr "موقوفة مع موزعها"
 
-#: lib/qpbx/web/controllers/session_controller.ex:71
+#: lib/qpbx/web/controllers/session_controller.ex:72
 #: lib/qpbx/web/controllers/sso_controller.ex:97
 #, elixir-autogen, elixir-format
 msgid "This organization is suspended. Ask your provider."
@@ -13463,7 +13470,7 @@ msgstr "إزالة هذا المسؤول؟"
 msgid "They sign in at /reseller with two-factor authentication."
 msgstr "يسجلون الدخول عبر ‎/reseller‎ بالمصادقة الثنائية."
 
-#: lib/qpbx/web/controllers/session_controller.ex:70
+#: lib/qpbx/web/controllers/session_controller.ex:71
 #, elixir-autogen, elixir-format
 msgid "This reseller is suspended. Ask the platform."
 msgstr "هذا الموزع موقوف. تواصل مع المنصة."
@@ -13823,7 +13830,7 @@ msgstr "للبوابة، ويمكن للهواتف التسجيل عليه أي�
 msgid "Its own domain"
 msgstr "نطاقها الخاص"
 
-#: lib/qpbx/web/controllers/auth_html.ex:73
+#: lib/qpbx/web/controllers/auth_html.ex:119
 #, elixir-autogen, elixir-format
 msgid "Your passkey works on your default address:"
 msgstr "يعمل مفتاح المرور على عنوانك الافتراضي:"
@@ -14312,7 +14319,7 @@ msgstr "أنت تدخل بحساب مؤسستك؛ وتُغيَّر كلمة مر
 msgid "Your account is not in a group that may use this portal."
 msgstr "حسابك ليس في مجموعة يُسمح لها باستخدام هذه البوابة."
 
-#: lib/qpbx/web/controllers/session_controller.ex:27
+#: lib/qpbx/web/controllers/session_controller.ex:28
 #, elixir-autogen, elixir-format
 msgid "Your organization signs in with single sign-on."
 msgstr "مؤسستك تستخدم الدخول الموحّد."
@@ -14414,7 +14421,7 @@ msgstr "إيقاف مزامنة الدليل؟ يبقى المستخدمون ك�
 msgid "You cannot remove or disable yourself."
 msgstr "لا يمكنك إزالة نفسك أو تعطيل حسابك."
 
-#: lib/qpbx/web/controllers/session_controller.ex:24
+#: lib/qpbx/web/controllers/session_controller.ex:25
 #: lib/qpbx/web/controllers/sso_controller.ex:105
 #, elixir-autogen, elixir-format
 msgid "Your account is disabled. Ask your administrator."
@@ -14559,3 +14566,18 @@ msgstr "الحد الأقصى للمستخدمين"
 #, elixir-autogen, elixir-format
 msgid "Your organization has no room for more users. Ask your administrator."
 msgstr "لا مكان لمستخدمين آخرين في مؤسستك. راجع المسؤول."
+
+#: lib/qpbx/web/controllers/auth_html.ex:59
+#, elixir-autogen, elixir-format
+msgid "Enter your email. The password comes on the next page."
+msgstr "أدخل بريدك الإلكتروني. كلمة المرور في الصفحة التالية."
+
+#: lib/qpbx/web/controllers/session_controller.ex:107
+#, elixir-autogen, elixir-format
+msgid "Signing in is not possible at the moment. Try again later, or ask your provider."
+msgstr "تسجيل الدخول غير ممكن حاليًا. حاول لاحقًا أو تواصل مع مزود الخدمة."
+
+#: lib/qpbx/web/controllers/auth_html.ex:88
+#, elixir-autogen, elixir-format
+msgid "Your sign-in page is at this address:"
+msgstr "صفحة تسجيل الدخول الخاصة بك على هذا العنوان:"

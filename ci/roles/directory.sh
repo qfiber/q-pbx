@@ -212,6 +212,23 @@ check "and sends the same one HSTS header" "$(hsts)" "$known_hsts"
 rm /etc/nginx/sites-enabled/ci /etc/nginx/qpbx.d/ci.conf
 systemctl reload nginx
 
+# Signing in: the email alone, then the page that leads to a cell's own address.
+curl -s -c jar --cacert /etc/qpbx/outbound-ca.pem "$url/login" > page
+check "the sign-in page asks for the email only" "$(grep -c 'login\[email\]' page) $(grep -c 'login\[password\]' page)" "1 0"
+python3 - > form <<'EOF'
+import base64, hashlib, html, json, re, urllib.parse
+page = html.unescape(open("page").read())
+c = json.loads(re.search(r'data-pow-challenge="(\{.*?\})"', page)[1])
+c["number"] = next(n for n in range(c.pop("maxnumber") + 1)
+                   if hashlib.sha256(f"{c['salt']}{n}".encode()).hexdigest() == c["challenge"])
+print(urllib.parse.urlencode({"_csrf_token": re.search(r'name="_csrf_token"[^>]*value="([^"]+)"', page)[1],
+                              "pow": base64.b64encode(json.dumps(c).encode()).decode(),
+                              "login[email]": "nobody@ci.test"}), end="")
+EOF
+check "the next one leads to a cell" \
+  "$(ask /login -b jar -d @form) $(grep -cE "href=\"https://($host|cell-3.example.com)/login#email=nobody%40ci.test\"" answer)" "200 1"
+check "with the email in no log" "$(grep -c nobody /var/log/nginx/access.log) $(journalctl --no-pager -u qpbx | grep -c nobody@ci)" "0 0"
+
 # As on a cell, whose nginx learns the authority from the app after the join; root checks what it is given.
 given=/var/lib/qpbx/directory/authority.pem
 site=/etc/nginx/qpbx-directory.d/client-certificates.conf
@@ -267,8 +284,8 @@ leave directory.pem
 sleep 2
 check "and has the directory's again" "$(sha256sum "$ca" "$site") $(beat "${third[@]}")" "$sum 200"
 
-for path in /directory/join /directory/join/; do
+for path in /directory/join /directory/join/ /reseller/login; do
   codes=$(for _ in $(seq 25); do post "$path"; echo; done | sort | uniq -c | tr -s ' \n' ' ')
-  check "joining is limited ($path)" "$(grep -c ' 429' <<< "$codes")" 1
+  check "joining and signing in are limited ($path)" "$(grep -c ' 429' <<< "$codes")" 1
 done
 exit $failed

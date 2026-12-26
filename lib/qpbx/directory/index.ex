@@ -39,6 +39,32 @@ defmodule QPBX.Directory.Index do
   end
 
   @doc """
+  The cell where the person with this email signs in (`kind`: `user_email` or `reseller_admin_email`).
+  For an email that no joined cell has, one of them all the same, always the same one, so that the answer does not
+  tell. nil: no cell has joined.
+  """
+  @spec login_cell(String.t(), String.t()) :: Cell.t() | nil
+  def login_cell(kind, email) when kind in @emails do
+    email = String.downcase(email)
+    # Picked for a known email too: both answers take as long.
+    picked = pick(kind, email)
+    if(fits?(kind, email), do: lookup(kind, email)) || picked
+  end
+
+  # The highest keyed hash wins, so a new cell moves only the emails it wins. With the kind in it: one pick for
+  # both sign-in pages would show who is known on one of them.
+  defp pick(kind, email) do
+    secret = Application.fetch_env!(:qpbx, :token_secret)
+    joined = from c in Cell, where: not is_nil(c.joined_at) and is_nil(c.removed_at)
+
+    Enum.max_by(
+      Repo.all(joined),
+      &:crypto.mac(:hmac, :sha256, secret, "login cell:#{&1.id}:#{kind}:#{email}"),
+      fn -> nil end
+    )
+  end
+
+  @doc """
   The cell an API key or SCIM token (`kind`; the key itself) belongs to; with an `organization` the
   one that holds it, its own first if that has any name of it. Any cell can claim an organization, so
   one that several others have changes nothing: the key would go to a cell that is not its own.

@@ -59,6 +59,12 @@ defmodule QPBX.Directory do
   defdelegate lookup(kind, value), to: Index
 
   @doc """
+  The cell where the person with this email signs in (`kind`: `user_email` or `reseller_admin_email`):
+  its own, or for an email nobody has one that is always the same; nil when no cell has joined.
+  """
+  defdelegate login_cell(kind, email), to: Index
+
+  @doc """
   The cell to send a request with an API key or SCIM token to (`kind`: `api_key`, `scim_token`; the
   key itself), or nil: unknown, or in a removed cell. `organization`: the id in `X-Tenant`, or nil.
   """

@@ -116,6 +116,18 @@ document.addEventListener("submit", async (e) => {
   form.requestSubmit()
 }, true)
 
+// Signing in through a directory of several cells: its page goes on to the cell's by itself, and that one
+// takes the email from the address's fragment, untrusted text, into its field and out of the address bar.
+const onward = document.querySelector("a[data-continue]")
+if (onward) location.replace(onward.href)
+
+const emailField = document.querySelector("#login-form input[type=email]")
+const givenEmail = new URLSearchParams(location.hash.slice(1)).get("email")
+if (emailField && givenEmail !== null) {
+  emailField.value = givenEmail.slice(0, 255)
+  history.replaceState(null, "", location.pathname + location.search)
+}
+
 // Captcha.eu: its SDK adds the captcha_at_solution field and holds the submit until solved.
 window.addEventListener("load", () => {
   document.querySelectorAll("[data-captcha-eu-key]").forEach((el) => {

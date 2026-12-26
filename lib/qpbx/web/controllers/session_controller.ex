@@ -1,10 +1,11 @@
 defmodule QPBX.Web.SessionController do
   use QPBX.Web, :controller
-  alias QPBX.Core
+  alias QPBX.{Core, Directory}
   alias QPBX.Web.{Auth, LoginProtection, SsoController}
 
   plug :put_view, QPBX.Web.AuthHTML
   plug LoginProtection when action in [:new, :create]
+  plug :find_cell when action == :create
 
   def new(conn, _params), do: render_login(conn, nil)
 
@@ -79,23 +80,66 @@ defmodule QPBX.Web.SessionController do
 
   def delete(conn, _params), do: Auth.log_out(conn)
 
+  # On the directory of several cells: the person goes on to their cell's own address.
+  defp find_cell(conn, _) do
+    cond do
+      not in_a_cell?(conn) ->
+        conn
+
+      LoginProtection.human?(conn, conn.params) ->
+        conn |> to_cell(conn.params["login"]) |> halt()
+
+      true ->
+        conn
+        |> fail(nil, gettext("The automatic check did not pass. Please try again."))
+        |> halt()
+    end
+  end
+
+  defp to_cell(conn, %{"email" => email}) when is_binary(email) and byte_size(email) <= 255 do
+    email = String.trim(email)
+    kind = if audience(conn) == :reseller, do: "reseller_admin_email", else: "user_email"
+
+    case Directory.login_cell(kind, email) do
+      nil ->
+        render_login(
+          conn,
+          gettext(
+            "Signing in is not possible at the moment. Try again later, or ask your provider."
+          )
+        )
+
+      %{address: "https://" <> host = address} ->
+        # In the fragment: no server, log or referrer sees the email. A page and not a redirect: the
+        # browser would hold a redirect against the form's CSP (form-action).
+        fragment = "#email=" <> URI.encode(email, &URI.char_unreserved?/1)
+        url = address <> login_path(conn) <> fragment
+        render(conn, :to_cell, url: url, host: host, page_title: gettext("Log in"))
+    end
+  end
+
+  # Nothing a browser's email field sends.
+  defp to_cell(conn, _), do: render_login(conn, nil)
+
+  # Companies and resellers live in the cells; the platform's admins sign in here.
+  defp in_a_cell?(conn), do: Directory.enabled?() and audience(conn) != :platform
+
+  defp login_path(conn) do
+    case audience(conn) do
+      :platform -> ~p"/platform/login"
+      :reseller -> ~p"/reseller/login"
+      :tenant -> ~p"/login"
+    end
+  end
+
   defp render_login(conn, error) do
-    platform? = audience(conn) == :platform
-
-    action =
-      case audience(conn) do
-        :platform -> ~p"/platform/login"
-        :reseller -> ~p"/reseller/login"
-        :tenant -> ~p"/login"
-      end
-
     render(
       conn,
-      :login,
+      if(in_a_cell?(conn), do: :find_cell, else: :login),
       [
         form: Phoenix.Component.to_form(%{"email" => ""}, as: :login),
-        action: action,
-        platform?: platform?,
+        action: login_path(conn),
+        platform?: audience(conn) == :platform,
         sso: if(audience(conn) == :tenant, do: SsoController.org(conn)),
         error: error,
         page_title: gettext("Log in")

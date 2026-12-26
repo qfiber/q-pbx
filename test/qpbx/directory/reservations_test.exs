@@ -115,6 +115,8 @@ defmodule QPBX.Directory.ReservationsTest do
   end
 
   test "the portal says so on the form" do
+    # Signed in as on a cell: a directory sends its users to theirs. `join/0` makes it one again.
+    Application.put_env(:qpbx, Directory, [])
     %{conn: conn, scope: scope} = QPBX.Web.ConnCase.sign_in_tenant_admin(%{conn: build_conn()})
     join()
     address(DirectoryNginx.closed())

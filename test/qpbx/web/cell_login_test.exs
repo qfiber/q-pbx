@@ -1,0 +1,196 @@
+defmodule QPBX.Web.CellLoginTest do
+  @moduledoc "Signing in on the directory of several cells: the email, then the cell's own address."
+  use QPBX.Web.ConnCase, async: false
+  import QPBX.Fixtures
+  alias QPBX.Core.LoginGuard.Failure
+  alias QPBX.{Directory, DirectoryNginx, Repo}
+
+  @actor {:system, "t"}
+
+  setup do
+    DirectoryNginx.setup_directory()
+    {:ok, a: cell("cell-a"), b: cell("cell-b", ":8443")}
+  end
+
+  defp cell(name, port \\ "") do
+    attrs = %{name: name, address: "https://#{name}.example.test#{port}"}
+    {:ok, cell, _} = Directory.invite_cell(attrs, @actor)
+    joined = [joined_at: DateTime.utc_now(:second), removed_at: nil]
+    cell |> Ecto.Changeset.change(joined) |> Repo.update!()
+  end
+
+  defp has(cell, kind, email) do
+    entry = %{"kind" => kind, "value" => email, "organization" => nil}
+    {:ok, %{taken: []}} = Directory.reserve_names(cell, [entry], 1)
+  end
+
+  defp ask(email, path \\ "/login"), do: post(build_conn(), path, login: %{email: email})
+
+  # Where the page leads: its one link out.
+  defp target(conn) do
+    [url] = conn |> html_response(200) |> LazyHTML.from_document() |> hrefs("#to-cell")
+    url
+  end
+
+  defp hrefs(html, selector), do: html |> LazyHTML.query(selector) |> LazyHTML.attribute("href")
+
+  defp cell_of(conn), do: conn |> target() |> URI.parse() |> Map.fetch!(:host)
+
+  test "both pages ask for the email only; the platform's admins sign in here", %{conn: conn} do
+    for path <- ["/login", "/reseller/login"] do
+      html = conn |> get(path) |> html_response(200)
+      assert html =~ ~s(action="#{path}")
+      assert html =~ ~s(name="login[email]")
+      refute html =~ "password]"
+    end
+
+    assert conn |> get(~p"/platform/login") |> html_response(200) =~ "login[password]"
+    {conn, _} = signed_in(conn, platform_admin_fixture())
+    assert conn |> get(~p"/platform/account") |> html_response(200)
+  end
+
+  test "an email leads to its cell's own sign-in page, itself only in the fragment", %{a: a, b: b} do
+    has(a, "user_email", "ann+1@example.com")
+    has(b, "reseller_admin_email", "bob@example.com")
+
+    conn = ask(" Ann+1@Example.com ")
+    assert target(conn) == "https://cell-a.example.test/login#email=Ann%2B1%40Example.com"
+    assert get_resp_header(conn, "location") == []
+    # Nowhere else on the page, nor in a header or cookie.
+    assert conn.resp_body |> String.split(~r/ann(\+|%2B)1/i) |> length() == 2
+    refute inspect(conn.resp_headers) =~ ~r/ann/i
+    # The policy is the usual one: no cell is named in it.
+    [policy] = get_resp_header(conn, "content-security-policy")
+    assert policy == QPBX.Web.CSP.policy(:none)
+
+    assert target(ask("bob@example.com", "/reseller/login")) ==
+             "https://cell-b.example.test:8443/reseller/login#email=bob%40example.com"
+  end
+
+  test "an email nobody has gets the same page, and always the same cell", %{a: a} do
+    emails = for n <- 1..40, do: "nobody#{n}@example.com"
+    first = Map.new(emails, &{&1, cell_of(ask(&1))})
+
+    assert first |> Map.values() |> Enum.uniq() |> Enum.sort() ==
+             ~w(cell-a.example.test cell-b.example.test)
+
+    for email <- emails, do: assert(cell_of(ask(String.upcase(email))) == first[email])
+
+    # Which one says nothing of the other page's, or who is known on one of them would show.
+    assert Enum.any?(emails, &(cell_of(ask(&1, "/reseller/login")) != first[&1]))
+
+    # The same page as a known one's, but for the address.
+    has(a, "user_email", "known@example.com")
+    cell_a = Enum.find(emails, &(first[&1] == "cell-a.example.test"))
+    page = fn email -> email |> ask() |> html_response(200) |> normal(email) end
+    assert page.("known@example.com") == page.(cell_a)
+
+    # A new cell moves only the emails that are now its own.
+    cell("cell-c")
+
+    moved = for e <- emails, new = cell_of(ask(e)), new != first[e], do: new
+    assert Enum.uniq(moved) == ["cell-c.example.test"]
+    assert length(moved) < 30
+  end
+
+  defp normal(html, email) do
+    html
+    |> String.replace(URI.encode(email, &URI.char_unreserved?/1), "EMAIL")
+    |> String.replace(~r/csrf-token" content="[^"]+"/, "")
+  end
+
+  test "an email of a removed cell leads to another; a cell that never joined to nobody", %{a: a} do
+    {:ok, _, _} = Directory.invite_cell(%{name: "new", address: "https://new.test"}, @actor)
+    has(a, "user_email", "ann@example.com")
+    {:ok, _} = Directory.remove_cell("cell-a", @actor)
+    emails = ["ann@example.com" | for(n <- 1..20, do: "nobody#{n}@example.com")]
+    for email <- emails, do: assert(cell_of(ask(email)) == "cell-b.example.test")
+
+    {:ok, _} = Directory.remove_cell("cell-b", @actor)
+
+    for path <- ["/login", "/reseller/login"] do
+      html = "ann@example.com" |> ask(path) |> html_response(200)
+      assert html =~ "Signing in is not possible at the moment"
+      refute html =~ "to-cell"
+    end
+  end
+
+  test "whatever is typed, the link leads to a cell" do
+    for email <- [
+          "",
+          "@evil.test",
+          "x@y.test\"><script>alert(1)</script>",
+          "a@b.test#/../..//evil.test?x=1&y=%00",
+          "nul\0@example.com",
+          "https://evil.test/",
+          "javascript:alert(1)",
+          "ünï@例え.test"
+        ] do
+      conn = ask(email)
+      uri = conn |> target() |> URI.parse()
+      assert {uri.scheme, uri.path, uri.query, uri.userinfo} == {"https", "/login", nil, nil}
+      assert uri.host in ~w(cell-a.example.test cell-b.example.test)
+      assert URI.decode_query(uri.fragment) == %{"email" => email}
+      refute conn.resp_body =~ "<script>alert"
+    end
+
+    long = String.duplicate("a", 300) <> "@example.com"
+
+    for login <- [%{email: long}, %{email: %{x: "1"}}, %{email: ["a"]}, %{}, "x"] do
+      html = build_conn() |> post("/login", login: login) |> html_response(200)
+      assert html =~ "find-cell-form"
+    end
+  end
+
+  test "asking signs nobody in and counts against nobody, also a local account" do
+    user = user_fixture(tenant_fixture(), "tenant_user")
+    login = %{email: user.email, password: password()}
+    conn = post(build_conn(), ~p"/login", login: login)
+    assert target(conn) =~ "example.test"
+    refute get_session(conn, :pending)
+
+    for _ <- 1..12, do: assert(ask(user.email).status == 200)
+    assert Repo.all(Failure) == []
+  end
+
+  test "a blocked address is blocked here too, and the human check is asked for" do
+    from = fn ip -> %{build_conn() | remote_ip: ip} end
+    blocked = {198, 51, 100, 131}
+    for _ <- 1..5, do: from.(blocked) |> get("/setup/bogus-token")
+    assert (from.(blocked) |> get(~p"/login")).status == 429
+    assert (from.(blocked) |> post(~p"/login", login: %{email: "a@b.test"})).status == 429
+
+    old = Application.get_env(:qpbx, QPBX.Web.Captcha)
+    Application.put_env(:qpbx, QPBX.Web.Captcha, provider: :pow)
+    on_exit(fn -> Application.put_env(:qpbx, QPBX.Web.Captcha, old) end)
+    assert build_conn() |> get(~p"/login") |> html_response(200) =~ "data-pow-challenge"
+    html = "a@b.test" |> ask() |> html_response(200)
+    assert html =~ "automatic check did not pass"
+    refute html =~ "to-cell"
+  end
+
+  test "pages that need an account lead to the email page", %{conn: conn} do
+    for {path, to} <- [
+          {"/", "/login"},
+          {"/app", "/login"},
+          {"/app/users", "/login"},
+          {"/2fa", "/login"},
+          {"/2fa/setup", "/login"},
+          {"/setup/x", "/login"},
+          {"/sso/nobody", "/login"},
+          {"/sso/callback", "/login"},
+          {"/reseller", "/reseller/login"}
+        ],
+        do: assert(conn |> get(path) |> redirected_to() == to, path)
+  end
+
+  test "an installation that is no directory signs in as ever", %{conn: conn} do
+    Application.put_env(:qpbx, Directory, [])
+    assert conn |> get(~p"/login") |> html_response(200) =~ "login[password]"
+    assert conn |> get(~p"/reseller/login") |> html_response(200) =~ "login[password]"
+    user = user_fixture(tenant_fixture(), "tenant_user")
+    login = %{email: user.email, password: password()}
+    assert conn |> post(~p"/login", login: login) |> redirected_to() == ~p"/2fa/setup"
+    assert_raise Phoenix.ActionClauseError, fn -> ask("a@b.test") end
+  end
+end

@@ -1,10 +1,11 @@
 # Directory (`QPBX.Directory`)
 
 **Purpose:** the small server in front of several cells that knows which they are (#9,
-`docs/DIRECTORY.md`), and a cell's membership of one. So far steps G-1 to G-3: cells are
+`docs/DIRECTORY.md`), and a cell's membership of one. So far steps G-1 to G-4: cells are
 invited, join with a certificate, and send a heartbeat; the server it runs on (role `directory`);
-the index: a name is reserved there before a cell uses it; and the front door: its nginx passes the
-API, MCP, the event stream, SCIM and phone provisioning to the right cell.
+the index: a name is reserved there before a cell uses it; the front door: its nginx passes the
+API, MCP, the event stream, SCIM and phone provisioning to the right cell; and signing in: the email here, the
+rest on the cell's own address.
 An installation is neither the directory nor in one unless told so: then no process, no route (404) and no page.
 
 **Setting:** `QPBX_DIRECTORY=true` in the app's environment makes this installation the directory
@@ -24,6 +25,10 @@ directory's web certificate by the system's authorities and those of `QPBX_OUTBO
   resellers), `domain` (SIP domains and own domains of both), `number`, `mac`, `user_email`,
   `reseller_admin_email`, `api_key` and `scim_token` (SHA-256 in lower-case hex, never the key itself).
   An email is one cell's in both of its kinds; within that cell both may be in use.
+- `login_cell(kind, email)` (`user_email` or `reseller_admin_email`): the cell where that person signs in. For an
+  email no joined cell has (unknown, or in a removed cell) one of the joined cells all the same, always the same one: the highest
+  keyed hash (`:token_secret`) of cell, kind and email, so a new cell moves only the emails it wins. nil: no cell
+  has joined. A page must not tell the two apart.
 - `key_cell(kind, key, organization)`: the cell of an API key or SCIM token (`api_key`, `scim_token`; the key
   itself, never logged or kept), or nil. With an `organization` (`X-Tenant`) the one cell that holds it; the
   key's own when it has any name of that organization, or when none or several others do, since a cell may claim
@@ -100,7 +105,11 @@ or no such header.
   `qpbx-directory-authority` checks it, tests nginx's configuration and reloads it, or takes it back
   (`journalctl -u qpbx-directory-authority`); one nginx has already costs no reload. Until then the cell sees the directory's address for every client.
 - **Not through the directory:** Unify phones (`/DeploymentService` names the MAC only in the body): give them the
-  cell's own address. The portal, single sign-on and links come with G-4.
+  cell's own address. Nor any page of a cell's portal: they would share the web origin of the platform's pages here.
+- **Signing in** (`QPBX.Web.SessionController`): `/login` and `/reseller/login` ask for the email only, and the page
+  after leads to the same path on `login_cell/2`'s address, the email in the fragment, where the cell's page takes it
+  from. `/platform/login` signs in here. The links a cell makes (setup, voicemail audio, alerts, single sign-on) are
+  on the company's own address or the cell's.
 
 **Tables:** `directory_refusals` (on a cell, below), `directory_entries` (the index: a kind and value once, its cell, the organization's id there),
 `directory_cells`, `directory_authority` (one row: the directory's own certificate authority,
@@ -110,6 +119,13 @@ vault; they stay in the database of the installation that made them.
 **Events:** none emitted or consumed.
 
 **Gotchas:**
+- A company's user or reseller's admin whose account is on the directory itself (an installation that was one
+  before) does not sign in at `/login` or `/reseller/login` any more: their email leads to a cell like any other. A
+  session already open lasts until it ends. Moving them into a cell is step G-8.
+- An email's answer changes when it is added to a cell or taken out: whoever asks for the same one before and after may
+  notice.
+- A cell under the same parent domain as the directory could, broken into, set cookies there (never read any): give
+  the directory a domain of its own if that matters.
 - Upgrade the directory before its cells: a cell asks for what its own release knows, and an older directory
   may not answer it; until then the cell adds no names.
 - nginx in front of the directory (role `nginx`) checks client certificates against the directory's
