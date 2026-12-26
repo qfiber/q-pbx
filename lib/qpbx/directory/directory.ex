@@ -162,16 +162,20 @@ defmodule QPBX.Directory do
   end
 
   @doc """
-  Every app server at its start: its nginx may have missed that the cell joined a directory or left it.
+  Runs on every app server: its nginx may have missed that the cell joined a directory or left it, or
+  refused the change. A cell in no directory has no heartbeat that would look again.
   """
-  @spec tell_nginx() :: :ok
-  def tell_nginx do
-    Nginx.leave()
-  rescue
-    # The database is away; no heartbeat of a cell in no directory would look again.
-    _ ->
-      Process.sleep(60_000)
-      tell_nginx()
+  @spec tell_nginx(pos_integer()) :: no_return()
+  def tell_nginx(every \\ 60_000) do
+    try do
+      Nginx.leave()
+    rescue
+      # The database is away.
+      _ -> :ok
+    end
+
+    Process.sleep(every)
+    tell_nginx(every)
   end
 
   @doc "The address of the directory that decides the platform's settings here, or nil: they are changed here."

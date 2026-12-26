@@ -162,7 +162,7 @@ or no such header.
   server of the cell (told by the heartbeat, within a minute) leaves it in `QPBX_DIRECTORY_AUTHORITY_DIR`; root's
   `qpbx-directory-authority` checks it, tests nginx's configuration and reloads it, or takes it back
   (`journalctl -u qpbx-directory-authority`); one nginx has already costs no reload. Until then the cell sees the directory's address for every client.
-  In no directory the app leaves the word `none` instead, at leaving and at each start (so also on a server that was off
+  In no directory the app leaves the word `none` instead, at leaving, once per start and every hour (so also on a server that was off
   then): root's job removes both files and reloads nginx, and does nothing when there are none.
 - **Not through the directory:** Unify phones (`/DeploymentService` names the MAC only in the body): give them the
   cell's own address. Nor any page of a cell's portal: they would share the web origin of the platform's pages here.

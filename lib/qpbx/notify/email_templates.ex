@@ -86,12 +86,15 @@ defmodule QPBX.Notify.EmailTemplates do
         do: "#{t.kind} #{t.locale}"
   end
 
+  # Only what ends an address in the email layout too: it joins what a Unicode space parts.
+  @spaces [" ", "\t", "\r", "\n"]
+
   # An older text may have the link in a sentence: then only what ends one may touch it.
   defp link_inside_address?(%{kind: kind} = t) when is_map_key(@secret_links, kind) do
     link = "{#{@secret_links[kind]}}"
 
     "#{t.subject} #{t.body}"
-    |> String.split()
+    |> String.split(@spaces)
     |> Enum.any?(&(String.contains?(&1, link) and not alone?(&1, link)))
   end
 
@@ -350,7 +353,7 @@ defmodule QPBX.Notify.EmailTemplates do
   defp check_link(cs, kind) do
     link = "{#{@secret_links[kind]}}"
     lines = cs |> Ecto.Changeset.get_field(:body) |> to_string() |> String.split("\n")
-    beside = Enum.reject(lines, &(String.trim(&1) == link))
+    beside = Enum.reject(lines, &(String.split(&1, @spaces, trim: true) == [link]))
 
     if Enum.any?(
          ["#{Ecto.Changeset.get_field(cs, :subject)}" | beside],

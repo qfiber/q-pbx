@@ -145,8 +145,30 @@ defmodule QPBX.Directory.LeaveTest do
     # An app server that was off when the cell left.
     Repo.delete_all(Membership)
     :persistent_term.erase({Directory.Nginx, :left})
-    Directory.tell_nginx()
+    start_supervised!({Task, fn -> Directory.tell_nginx(10) end})
+    {nil, at} = left_for_nginx()
     assert File.read!(file) == "none\n"
+
+    # Root's job took it, but nginx refused the change: again after an hour.
+    File.rm!(file)
+    Process.sleep(50)
+    refute File.exists?(file)
+    :persistent_term.put({Directory.Nginx, :left}, {nil, at - 3600})
+    assert {nil, again} = left_for_nginx(at - 3600)
+    assert again >= at
+    assert File.read!(file) == "none\n"
+  end
+
+  # What was left last, once it is not the one of `before`.
+  defp left_for_nginx(before \\ nil, tries \\ 200) do
+    case :persistent_term.get({Directory.Nginx, :left}, nil) do
+      {_, at} = left when at != before ->
+        left
+
+      _ when tries > 0 ->
+        Process.sleep(10)
+        left_for_nginx(before, tries - 1)
+    end
   end
 
   defp copies do

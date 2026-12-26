@@ -72,6 +72,32 @@ defmodule QPBX.Notify.EmailTemplatesTest do
       assert "#{link} must be alone on its line" in errors_on(cs).body
     end
 
+    # The spaces Unicode adds end no address in the email's HTML.
+    for code <- [0x85, 0xA0, 0x1680, 0x2003, 0x2028, 0x2029, 0x205F, 0x3000] do
+      space = <<code::utf8>>
+      body = "https://evil.test/?u=#{space}{url}"
+
+      assert {:error, _} =
+               EmailTemplates.save("setup_link", "en", %{subject: "S", body: body}, @actor)
+
+      assert {:error, _} =
+               EmailTemplates.save(
+                 "setup_link",
+                 "en",
+                 %{subject: "S", body: space <> "{url}"},
+                 @actor
+               )
+
+      old =
+        Repo.insert!(%EmailTemplate{kind: "setup_link", locale: "en", subject: "S", body: body})
+
+      assert EmailTemplates.not_used() == ["setup_link en"]
+      email = SetupLinkEmail.build("a@x.test", "Dana", "en", "https://p.test/setup/t")
+      refute email.html_body =~ "evil.test"
+      refute email.text_body =~ "evil.test"
+      Repo.delete!(old)
+    end
+
     body = "Hi {name}, open {url} now"
     Repo.insert!(%EmailTemplate{kind: "setup_link", locale: "en", subject: "S", body: body})
     email = SetupLinkEmail.build("a@x.test", "Dana", "en", "https://p.test/setup/t")

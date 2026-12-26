@@ -57,7 +57,6 @@ defmodule QPBX.Application do
       QPBX.Firewall.Sync,
       QPBX.Telephony,
       {QPBX.Core.Leader, once},
-      # Ends at once.
       if(workers?, do: {Task, &QPBX.Directory.tell_nginx/0}),
       QPBX.Notify.Push.Breaker,
       QPBX.Web.Health,

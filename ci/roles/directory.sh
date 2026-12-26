@@ -153,7 +153,7 @@ check "having left it changes them itself" \
 taken
 check "and its nginx trusts the directory no more" \
   "$([[ -e $ca || -e $site ]] || echo gone) $(nginx -t 2>&1 | grep -c successful) $(systemctl is-active nginx)" "gone 1 active"
-far 'QPBX.Directory.tell_nginx()' > /dev/null
+far 'QPBX.Directory.Nginx.leave()' > /dev/null
 taken
 check "told again, it does nothing" "$(systemctl show -P Result qpbx-directory-authority.service)" success
 rpc 'QPBX.Release.directory_remove("far")' > /dev/null
