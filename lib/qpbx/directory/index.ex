@@ -49,7 +49,7 @@ defmodule QPBX.Directory.Index do
          do: holder(organization, own)
   end
 
-  # Every organization has a slug, and the primary key starts with the kind.
+  # Every organization has a slug.
   defp holder(organization, own) do
     with {:ok, id} <- Ecto.UUID.cast(organization),
          names = from(e in Entry, where: e.organization_id == ^id),
