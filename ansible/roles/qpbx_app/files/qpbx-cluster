@@ -151,11 +151,9 @@ def init(c, address):
     if c["servers"]:
         return
     v = variables()
-    if v.get("qpbx_key_provider", "local") != "local":
-        die("the master key is in a key service: servers of a cell cannot share it yet")
     if not shutil.which("wg"):
         must("apt-get", "-qq", "update")
-        must("apt-get", "-qq", "install", "-y", "wireguard-tools", env={**os.environ, "DEBIAN_FRONTEND": "noninteractive"})
+        must("apt-get", "-qq", "-o", "DPkg::Lock::Timeout=600", "install", "-y", "wireguard-tools", env={**os.environ, "DEBIAN_FRONTEND": "noninteractive"})
     if not os.path.exists(KEY):
         must("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "qpbx-cluster", "-f", KEY)
     if not os.path.exists(WG + ".key"):
@@ -745,7 +743,7 @@ def forget(c, s):
 # What a removed server's disk still opens, with nothing changed since.
 CREDENTIALS = """Its disk holds passwords and keys that still work. If you cannot erase it yourself, or somebody else may have
 read it, replace them (docs/INSTALL.md, "After a server you cannot erase"): the keys of the S3 store and of the
-backups, the certificates' keys, the key that signs links, and the passwords in the database."""
+backups, a key service's login, the certificates' keys, the key that signs links, and the passwords in the database."""
 
 
 def remove(args):

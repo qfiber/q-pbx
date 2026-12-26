@@ -103,6 +103,13 @@ Kamailio gets its real config.
 - The directory, step G-1, the app's part (#9, 2026-12-25, `lib/qpbx/directory/README.md`): cells invited with
   a one-time token, joining with a certificate signed by the directory's own authority, a heartbeat from
   the cell's leader. Off unless `QPBX_DIRECTORY=true`. Left of G-1: a lab check.
+- A cell with its master key in a key service (#8, #90, 2026-12-26): every app server holds the first one's wrapped
+  copy. `lab/done-when/cluster-key-service.py` with the real AWS KMS and with OpenBao (`lab/tools/openbao.sh`): installed,
+  grown, refused, a server lost and replaced, the whole cell lost and rebuilt (OpenBao 21/21 in one run; AWS the same steps in
+  two). The playbook's own check of a first server without the app, or a directory, with a key service: not tried. Found on the way: no install with a key
+  service got past Ansible's check of its settings; a dead server's database connections (kept two hours) left none for the
+  other's Kamailio, which ended and was not started again; a server joining while Debian updated itself stopped. #90
+  is closed with these two; Google Cloud KMS and Azure Key Vault are tested against stand-ins of their APIs only.
 - Cells, faults fixed before release (#8, 2026-12-25), found by a code review and a security check of steps 1
   to 3: two moves of files to S3 at once could delete one; S3 keys were not tried; a first installation that
   stopped before etcd ran could not go on; a cell installed halfway could be upgraded; a removal could not
@@ -131,8 +138,7 @@ Kamailio gets its real config.
   changed firewall rules were loaded only at the end of a run; a former primary that held writes the other
   never got did not rejoin (Patroni could not log in to compare histories; `ci/cell/test.py` failed on it
   now and then and makes that case every time now). Open in #8: upgrades of a cell
-  (`qpbx upgrade` refuses there; the ordered ones are #11), a master
-  key in a key service. Not tried: `per_host` and `wildcard` certificates copied between real servers, NAT.
+  (`qpbx upgrade` refuses there; the ordered ones are #11). Not tried: `per_host` and `wildcard` certificates copied between real servers, NAT.
 - Logs to an outside server (2026-12-24, `docs/LOGS.md`): next to call records, the audit log (from the
   database, in commit order, marked once sent) and the server's journal (rsyslog as a forwarder, root helper
   `qpbx-log-export`), with the log server's own CA. `lab/done-when/log-export.py`. Open: a cell's servers
@@ -2332,8 +2338,7 @@ Kamailio gets its real config.
   server installed again under the same domain) failed with restic's raw "repository master key
   and config already initialized"; `qpbx-backup-config` now refuses it in words (restic's wrong
   password, pgBackRest's other database) and points at another target or `install.sh --restore`.
-  Test: `scripts/test/backup_config_test.py`. #89 closed; #90 waits for the real AWS, Google
-  and Azure key services.
+  Test: `scripts/test/backup_config_test.py`. #89 closed; #90 followed on 2026-12-26.
 - Code scanning (2026-12-18): CodeQL's 15 open alerts were all in lab tools but one. The four
   lab TLS tools now require TLS 1.2 or newer; the rest dismissed with their reasons (SIP digest is
   MD5 by protocol, lab checks against the lab's own certificate, the backup tool's 0600 root-only
@@ -2350,7 +2355,7 @@ Kamailio gets its real config.
   release's notes (`packaging/release/changelog.sh`); the release job refuses a tag without one. pre.83 and pre.84 got their sections.
   Old releases pre.77 to pre.82 deleted from GitHub (servers keep the previous release locally
   for a rollback).
-- Released in v0.1.0-pre.84 (2026-12-18); #89 closed after the S3 check (below); #90 stays open for the real AWS, Google and Azure key services:
+- Released in v0.1.0-pre.84 (2026-12-18); #89 closed after the S3 check (below); #90 closed on 2026-12-26:
   - Installer (#89): asks the domain, the first admin's email and where the master key is kept;
     the SSH addresses from the session (asked only when unseen); the rest defaults, still given
     with `--answers`; `--restore` unchanged. Checked in a Debian 13 container up to the DNS check.
@@ -2379,8 +2384,8 @@ Kamailio gets its real config.
   - Master key in a key service (#90): AWS KMS, Google Cloud KMS, Azure Key Vault, Vault or
     OpenBao (Transit, AppRole), from the installer or the inventory; the wrap checks an unwrap.
     Tested against stand-ins of each API and a real OpenBao (TLS with its own CA, AppRole; a
-    wrong secret and an unknown CA refused). Not yet tried against the real AWS, Google and
-    Azure services.
+    wrong secret and an unknown CA refused). Tried against the real AWS KMS on
+    2026-12-26; not against the real Google and Azure services.
   - Code-quality sweep (2026-12-18), four reviews (telephony, web, core and the rest,
     migration and scripts), each finding checked in the code and each fix proven by a test that
     fails without it: a follow-me or ring group's outside member now reaches the carrier as a

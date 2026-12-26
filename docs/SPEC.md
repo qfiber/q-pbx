@@ -102,7 +102,7 @@ Q-PBX is built as separate modules with clear boundaries that talk through defin
 
 **Isolation at the server level**
 
-- Kamailio, FreeSWITCH, the Elixir app, PostgreSQL and the firewall helper are separate systemd services with `Restart=on-failure` and restart limits.
+- Kamailio, FreeSWITCH, the Elixir app, PostgreSQL and the firewall helper are separate systemd services that systemd restarts, with restart limits.
 - **If the Elixir app is down:** calls in progress continue, because media lives in FreeSWITCH. Kamailio keeps registrations in its own memory. New calls use a minimal static fallback dialplan in FreeSWITCH (`mod_xml_curl` falls back to it when Elixir does not answer) that plays a "temporarily unavailable" message or sends DIDs to the carrier's failover number.
 - **If FreeSWITCH is down:** the portal, API, fax inbox, notifications and provisioning keep working, and a critical alert goes out.
 - **If PostgreSQL is down:** Elixir serves routing from its ETS cache for existing config, queues writes such as CDRs, and alerts.

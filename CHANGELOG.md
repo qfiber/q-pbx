@@ -18,6 +18,7 @@ wait under Unreleased until the next release takes them.
   server, and a new server can take its place. `--lost` for one that failed for good.
 - A whole cell can be rebuilt from its backups: `install.sh --restore` brings it back as one server with
   everything, and `qpbx cluster invite` adds the others again.
+- A cell's master key can be kept in a key service: every app server holds the same wrapped copy, none the key itself.
 - A plan limits a company's users (1,000) and API keys (100), or the platform may change or remove the limit; also per
   company. Existing plans get these limits, or as many as their largest company has already.
 - A directory of several cells passes API, MCP, event stream, SCIM and phone provisioning requests to the
@@ -49,6 +50,12 @@ wait under Unreleased until the next release takes them.
 - In a cell, a database server that died while it was the primary, with changes the other had not received
   yet, never came back as its copy: the cell went on with one database and no failover left. It is now
   copied again by itself. On an existing cell, run the playbook once.
+- Setting up a server with its master key in a key service stopped with an error
+  ("Conditionals must have a boolean result").
+- In a cell, a server that died could take the others' phone service with it: its connections to the database stayed
+  open for two hours, none were left for the SIP edge, which then ended and was not started again. The database lets
+  go of them within two minutes and takes 300 (`qpbx_pg_max_connections`); the edge is always started again. On an existing cell, run the playbook once.
+- Installing or joining a server while Debian installs its own updates waits for them instead of stopping.
 - In a cell, the state of the backups is shown on every app server, not only on the one that makes them.
 - `install.sh --restore` stopped with an error when only something minor was wrong, such as DNS records
   still pointing at the lost server. It now fails only when something critical is down.

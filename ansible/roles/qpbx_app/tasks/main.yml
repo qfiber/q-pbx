@@ -44,10 +44,11 @@
       - qpbx_key_provider in ['local', 'aws_kms', 'gcp_kms', 'azure_key_vault', 'vault']
       - qpbx_key_provider == 'local' or qpbx_key_backed_up | bool
       # Without an access key, the server's instance role signs (IMDSv2).
-      - qpbx_key_provider != 'aws_kms' or (qpbx_kms_region and qpbx_kms_key_id and (qpbx_aws_secret_access_key or not qpbx_aws_access_key_id))
-      - qpbx_key_provider != 'gcp_kms' or (qpbx_gcp_key and qpbx_gcp_credentials_json)
-      - qpbx_key_provider != 'azure_key_vault' or (qpbx_azure_key_url and qpbx_azure_tenant_id and qpbx_azure_client_id and qpbx_azure_client_secret)
-      - qpbx_key_provider != 'vault' or (qpbx_vault_addr and qpbx_vault_key and qpbx_vault_role_id and qpbx_vault_secret_id)
+      - qpbx_key_provider != 'aws_kms' or [qpbx_kms_region, qpbx_kms_key_id] is all
+      - qpbx_key_provider != 'aws_kms' or qpbx_aws_secret_access_key | length > 0 or qpbx_aws_access_key_id | length == 0
+      - qpbx_key_provider != 'gcp_kms' or [qpbx_gcp_key, qpbx_gcp_credentials_json] is all
+      - qpbx_key_provider != 'azure_key_vault' or [qpbx_azure_key_url, qpbx_azure_tenant_id, qpbx_azure_client_id, qpbx_azure_client_secret] is all
+      - qpbx_key_provider != 'vault' or [qpbx_vault_addr, qpbx_vault_key, qpbx_vault_role_id, qpbx_vault_secret_id] is all
     fail_msg: >-
       qpbx_key_provider is local, aws_kms, gcp_kms, azure_key_vault or vault, each with its
       settings (group_vars), and a key service needs qpbx_key_backed_up: true once the master key
@@ -73,6 +74,31 @@
     label: "{{ item.dest }}"
   when: item.wanted | bool
   no_log: true
+  notify: Restart qpbx
+
+# A cell's app servers share one wrapped key, held by its first server also when that has no app.
+- name: The first server's wrapped master key?
+  ansible.builtin.stat:
+    path: /etc/qpbx/master-key.kms
+  delegate_to: "{{ qpbx_cell_first }}"
+  register: qpbx_app_first_blob
+  when: qpbx_key_provider != 'local' and inventory_hostname != qpbx_cell_first
+
+- name: Read it
+  ansible.builtin.slurp:
+    src: /etc/qpbx/master-key.kms
+  delegate_to: "{{ qpbx_cell_first }}"
+  register: qpbx_app_first_key
+  when: qpbx_app_first_blob.stat.exists | default(false)
+
+- name: The same wrapped master key here
+  ansible.builtin.copy:
+    dest: /etc/qpbx/master-key.kms
+    content: "{{ qpbx_app_first_key.content | b64decode }}"
+    owner: root
+    group: qpbx
+    mode: "0640"
+  when: qpbx_app_first_blob.stat.exists | default(false)
   notify: Restart qpbx
 
 - name: Wrapped master key present?
@@ -265,10 +291,14 @@
     state: started
     daemon_reload: true
 
+# The key is read here on the server: Ansible's `environment` is part of a command line, which sudo logs.
+# The service's settings come from qpbx.env (the qpbx command reads it).
 - name: Wrap the current master key with the key service (the key itself does not change)
-  ansible.builtin.command:
-    argv: [/usr/local/sbin/qpbx, eval, "QPBX.Release.wrap_master_key()"]
-  environment: "{{ qpbx_app_key_env | combine({'QPBX_KEY_PROVIDER': qpbx_key_provider, 'QPBX_CLOAK_KEY': qpbx_secrets.cloak_key}) }}"
+  ansible.builtin.shell: |
+    set -e
+    QPBX_CLOAK_KEY=$(python3 -c 'import json; print(json.load(open("/etc/qpbx/secrets.json"))["cloak_key"])')
+    export QPBX_CLOAK_KEY
+    exec /usr/local/sbin/qpbx eval 'QPBX.Release.wrap_master_key()'
   register: qpbx_app_wrapped
   changed_when: true
   no_log: true
@@ -283,6 +313,24 @@
     mode: "0640"
   when: qpbx_app_wrapped is changed  # noqa: no-handler
   notify: Restart qpbx
+
+# In every run, not only the one that wrapped it: the plain copy there goes below.
+- name: The wrapped key, for a first server without the app
+  ansible.builtin.slurp:
+    src: /etc/qpbx/master-key.kms
+  register: qpbx_app_own_key
+  when: qpbx_key_provider != 'local' and 'app' not in hostvars[qpbx_cell_first].qpbx_parts and not ansible_check_mode
+
+- name: The wrapped key there too (for app servers added later)
+  ansible.builtin.copy:
+    dest: /etc/qpbx/master-key.kms
+    content: "{{ qpbx_app_own_key.content | b64decode }}"
+    owner: root
+    group: root
+    mode: "0600"
+    force: false
+  delegate_to: "{{ qpbx_cell_first }}"
+  when: qpbx_app_own_key is not skipped
 
 - name: Unit
   ansible.builtin.template:
@@ -314,7 +362,7 @@
   delay: 2
 
 # Healthy above means the app unwrapped its key through the key service; only now may the plain
-# copy go.
+# copy go: here, and on a first server without the app (one with it does this itself).
 - name: Remove the plain master key from the server (a key service)
   ansible.builtin.shell:
     cmd: |
@@ -333,6 +381,9 @@
           os.replace(tmp, path)
           print("removed")
       PY
+  delegate_to: "{{ item }}"
+  loop: "{{ [inventory_hostname] + ([] if 'app' in hostvars[qpbx_cell_first].qpbx_parts else [qpbx_cell_first]) }}"
+  throttle: 1
   register: qpbx_app_key_removed
   changed_when: "'removed' in qpbx_app_key_removed.stdout"
   when: qpbx_key_provider != 'local'

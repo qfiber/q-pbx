@@ -116,6 +116,19 @@
   retries: 60
   delay: 5
 
+# Cells made before this setting get it here (bootstrap.dcs is read once); Patroni notices within loop_wait.
+- name: Room for every server's connections
+  ansible.builtin.shell: |
+    set -e
+    out=$(patronictl -c /etc/patroni/{{ qpbx_pg_version }}-main.yml edit-config qpbx -p max_connections={{ qpbx_pg_max_connections }} --force 2>&1) ||
+      { echo "$out" >&2; exit 1; }
+    case $out in *"Not changed"*) echo same ;; *) sleep 15 ;; esac
+  register: postgres_patroni_connections
+  changed_when: "'same' not in postgres_patroni_connections.stdout"
+  become: true
+  become_user: postgres
+  when: inventory_hostname == qpbx_data_hosts[0]
+
 # Settings such as archive_mode take effect only after a restart, which Patroni does on request.
 - name: Restart where Patroni says a setting waits for one
   ansible.builtin.shell: |

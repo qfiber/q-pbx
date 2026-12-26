@@ -7,6 +7,8 @@ Wants=postgresql.service
 After=postgresql.service
 
 [Service]
+# It ends as if all were well when one of its processes fails (no database connection left).
+Restart=always
 RestartSec=5
 # Shared memory (MB): TLS keeps a context per tenant certificate in every process; Debian's
 # 64 MB runs short with a few tenants ("not enough memory for safe operation").

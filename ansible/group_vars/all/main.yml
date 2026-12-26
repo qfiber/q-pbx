@@ -179,6 +179,8 @@ qpbx_fax_mail_connections_per_minute: 30
 qpbx_data_dir: /var/lib/qpbx
 # PostgreSQL: Debian's own (17 in Debian 13).
 qpbx_pg_version: "17"
+# Most connections PostgreSQL takes in a cell, or restored from a backup: each edge's Kamailio uses about 45. Raise it for more than four edges.
+qpbx_pg_max_connections: 300
 # Where the app keeps its files (voicemail, recordings, faxes, prompts; encrypted): local (the
 # data folder) or s3, which a cell with more than one app server needs (every app server reads
 # them). The bucket must exist; files go under <bucket>/<qpbx_storage_s3_prefix>/. Keys in Vault.

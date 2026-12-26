@@ -72,6 +72,17 @@ JOIN=""
 RELEASE_KEY=""
 # END RELEASE KEY
 
+# A fresh server is often installing Debian's own updates: wait for them (10 minutes at most).
+apt_update() {
+  local said=0 i
+  for ((i = 0; i < 120; i++)); do
+    [[ $(systemctl is-active apt-daily.service apt-daily-upgrade.service) == *activating* ]] || break
+    ((said++)) || echo "  Waiting for Debian's own updates to finish"
+    sleep 5
+  done
+  apt-get -qq update
+}
+apt_install() { DEBIAN_FRONTEND=noninteractive apt-get -qq -o DPkg::Lock::Timeout=600 install -y "$@"; }
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 warn() { printf '\033[33m! %s\033[0m\n' "$*" >&2; }
 die() { printf '\033[31mX %s\033[0m\n' "$*" >&2; exit 1; }
@@ -166,8 +177,8 @@ fi
 if [[ -n $JOIN ]]; then
   [[ ! -f $STATE/version ]] || die "this server is an installation of its own: a server that joins is a fresh one"
   say "Joining the cell"
-  apt-get -qq update
-  DEBIAN_FRONTEND=noninteractive apt-get -qq install -y wireguard-tools openssh-server python3 python3-apt curl >/dev/null
+  apt_update
+  apt_install wireguard-tools openssh-server python3 python3-apt curl >/dev/null
   umask 077
   mkdir -p "$STATE/join" /etc/wireguard /root/.ssh
   first=$(python3 - "$JOIN" "$STATE/join" <<'PY'
@@ -298,7 +309,7 @@ if not nets: sys.exit(2)
 sys.exit(0 if not sys.argv[2] or any(ipaddress.ip_address(sys.argv[2]) in n for n in nets) else 1)
 PY
 }
-command -v python3 >/dev/null || { apt-get -qq update && apt-get -qq install -y python3 >/dev/null; }
+command -v python3 >/dev/null || { apt_update && apt_install python3 >/dev/null; }
 if [[ $me == *:* ]]; then mine_net=$me/128; else mine_net=${me:+$me/32}; fi
 [[ -n $mine_net ]] && default QPBX_MANAGEMENT_IPS "$mine_net"
 [[ -n ${A[QPBX_MANAGEMENT_IPS]+x} ]] || cat <<ASK
@@ -386,8 +397,8 @@ echo "  Answers saved in $ANSWERS (root only)."
 ## 3. Checking the answers
 
 say "Checking the answers"
-apt-get -qq update
-DEBIAN_FRONTEND=noninteractive apt-get -qq install -y --no-install-recommends \
+apt_update
+apt_install --no-install-recommends \
   ansible-core python3-netaddr gpgv gpg curl ca-certificates dnsutils openssl >/dev/null
 
 mine=$(ip -o addr show scope global | awk '{sub("/.*","",$4); print $4}')

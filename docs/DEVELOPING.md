@@ -110,6 +110,7 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 | `lab/done-when/cluster-remove.py <first-ip> <second-ip> <witness-ip> <second-vm> <witness-vm>` | #8 lab check, on the cell the one above leaves: the second server leaves during two calls and a fresh one takes its place, a witness lost for good is replaced (needs a VM snapshot `fresh` of both; about 13 minutes) |
 | `lab/done-when/cluster-faults.py <first-ip> <second-ip> <witness-ip>` | #8 lab check: a cell when things go wrong (S3 keys refused, a first installation stopped halfway and run again, a link among the certificates, a certificate missed by a server that was off, which accounts reach etcd and Patroni, a removal stopped halfway); same machines as `cluster.py` (about 15 minutes) |
 | `lab/done-when/cluster-restore.py <first-ip> <second-ip> <witness-ip> <spare-ip> <first-vm> <second-vm> <witness-vm>` | #8 lab check: a cell with backups to S3 is lost whole and rebuilt from them on a fourth machine, then grows into a cell again (what it needs first is at its top; about 12 minutes) |
+| `lab/done-when/cluster-key-service.py <first-ip> <second-ip> <witness-ip> <first-vm> <second-vm> <witness-vm>` | #8 lab check: a cell whose master key is in AWS KMS: installed as a single server, grown, its second server lost and replaced, the whole cell lost and rebuilt from its backups; the plain key on no server (the login of an IAM user in `~/.local/share/qpbx-lab/aws-kms.env`, or `KEY_ENV=openbao.env` after `lab/tools/openbao.sh <backup-ip>`; about 35 minutes) |
 | `scripts/test/cluster_test.py` | Tests for `qpbx cluster`'s rules and inventory |
 | `packaging/freeswitch/build-in-container.sh` | FreeSWITCH `.deb` into `out/` (Debian 13, FreeSWITCH 1.11, about 10 minutes) |
 | `lab/create-vm.sh` | Local Debian 13 lab VM (libvirt, bridged to `br0`; `QPBX_LAB_NET=network=default` for NAT) |
@@ -423,6 +424,10 @@ The installer asks where the master key is kept (`QPBX_KEY_STORE`: `aws`, `googl
    snapshots once newer ones exist. If `/etc/qpbx/master-key.kms` is lost, the playbook and
    installer stop rather than make a new key: put it back, or the backed-up key as `cloak_key`.
 
+In a cell the first server hands the wrapped key to every app server, so each must be let in by the key's
+policy (an instance role on each when no access key is set).
+
 Going back to a local key: put the backed-up value back as `cloak_key` in
-`/etc/qpbx/secrets.json` (mode 0600), delete `/etc/qpbx/master-key.kms`, set
+`/etc/qpbx/secrets.json` (mode 0600; in a cell on the first server), delete `/etc/qpbx/master-key.kms`
+(in a cell on every server that has one; also when moving to another key or service), set
 `qpbx_key_provider: local` and run the playbook.

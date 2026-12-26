@@ -241,5 +241,6 @@ UDP ones (TCP and TLS phones read as offline until they reconnect on their own, 
 (`qpbx_kamailio_shm_mb`): TLS keeps a context per tenant certificate in every process. The
 health check (`Checks.kamailio`, `core.shmmem`) errors under 20% or 16 MB free; the server's
 `qpbx-kamailio-guard` timer restarts Kamailio under 10 MB (OpenSSL's TLS stops working around a
-known bug there); a crash is systemd's (`Restart=on-failure`).
+known bug there); a crash is systemd's (`Restart=always`: Kamailio ends
+as if all were well when one of its processes cannot start).
 

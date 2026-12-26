@@ -221,7 +221,7 @@ d=/var/tmp/qpbx-restore; rm -rf $d; install -d -o postgres -m 0700 $d
 runuser -u postgres -- pgbackrest --stanza=qpbx --pg1-path=$d restore >/dev/null
 printf '' > $d/postgresql.conf; echo 'local all all trust' > $d/pg_hba.conf; chown postgres: $d/*.conf
 runuser -u postgres -- /usr/lib/postgresql/17/bin/pg_ctl -D $d -w -t 120 -l $d/log \
-  -o "-p 5499 -k /var/tmp -c listen_addresses= -c archive_mode=off -c hba_file=$d/pg_hba.conf" start >/dev/null
+  -o "-p 5499 -k /var/tmp -c listen_addresses= -c max_connections=300 -c archive_mode=off -c hba_file=$d/pg_hba.conf" start >/dev/null
 for _ in $(seq 60); do
   runuser -u postgres -- psql -h /var/tmp -p 5499 -d qpbx -qAtc 'select pg_is_in_recovery()' | grep -q f && break; sleep 1
 done

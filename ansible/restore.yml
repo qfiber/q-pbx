@@ -162,6 +162,19 @@
         {{ '--type=time --target="' ~ qpbx_restore_target_time ~ '" --target-action=promote' if qpbx_restore_target_time is defined else '' }}
       changed_when: true
 
+    # Recovery refuses a server that takes fewer connections than the one backed up (a cell's takes more).
+    - name: At least as many connections as the database had
+      ansible.builtin.shell: |
+        set -eo pipefail
+        had=$(/usr/lib/postgresql/{{ qpbx_pg_version }}/bin/pg_controldata /var/lib/postgresql/{{ qpbx_pg_version }}/main |
+          awk '/max_connections setting/ {print $3}')
+        [ "${had:-0}" -gt {{ qpbx_pg_max_connections }} ] || had={{ qpbx_pg_max_connections }}
+        echo "max_connections = $had" > /etc/postgresql/{{ qpbx_pg_version }}/main/conf.d/qpbx-restore.conf
+        chmod 0644 /etc/postgresql/{{ qpbx_pg_version }}/main/conf.d/qpbx-restore.conf
+      args:
+        executable: /bin/bash
+      changed_when: true
+
     - name: Database started (replays the archived WAL, then accepts writes)
       ansible.builtin.systemd:
         name: postgresql@{{ qpbx_pg_version }}-main

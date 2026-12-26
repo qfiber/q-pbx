@@ -187,6 +187,8 @@ Every installation starts as a single server, a cell of one. Its first invitatio
   off when they changed, expired invitations withdrawn. Certificates are copied as the certificates'
   account, never as root.
 - An S3 store is used only after a test file was written, read back and deleted there.
+- A master key in a key service: the first server hands its wrapped copy to every app server (they hold the same
+  one); the plain key is on none. The witness, edges and media servers get neither it nor the service's login.
 - Not built yet: running the cell from another server when the first is lost for good (until then: a
   copy of its `/etc/qpbx-install`), and going back from a cell to a single server.
 - Traffic between a cell's servers (PostgreSQL, Valkey, the event socket, Erlang distribution,

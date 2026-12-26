@@ -324,8 +324,12 @@ list of servers, their settings and the key it installs them with. Keep a copy o
 `/etc/qpbx-install` off it, somewhere private. Turn backups on before the first invitation: in a cell
 the portal cannot (add `QPBX_BACKUP_*` to `/etc/qpbx-install/answers.env` and run the installer
 again). Not there yet: `qpbx upgrade`. To update a cell, run the new release's `install.sh` on the
-first server when there are no calls; it updates every server, without a snapshot or rollback. A
-master key in a key service does not work with a cell yet.
+first server when there are no calls; it updates every server, without a snapshot or rollback.
+
+A master key in a key service: the first server hands its wrapped copy to every server with the app,
+which unwraps it at each start. So each must reach the service: allow its address where the key's policy or your
+firewall names addresses, and without an AWS access key (instance role) give every such server a role that may
+use the key.
 
 **Taking a server out, or replacing a failed one.** On the first server, at a quiet hour:
 
@@ -349,18 +353,21 @@ into the cell, but its disk holds keys that work from anywhere until you replace
    (`QPBX_STORAGE_S3_*`, `QPBX_BACKUP_S3_*`) and run the installer again. For backups over SFTP: take
    the key out of the target's `authorized_keys`, delete `/etc/qpbx-backup/id_ed25519*` on every server,
    run the installer again, authorize the new key it prints, and run it once more (backups are off until then).
-2. The certificates: ask your certificate authority to revoke them. For new ones with new keys, delete
+2. The login of a key service, if the master key is in one: a new access key (or secret) at the provider, the
+   old one deleted; the new one in `/etc/qpbx-install/answers.env`, then the installer again. With an instance
+   role: take it off the lost server. Until then whoever has the disk can still get the master key.
+3. The certificates: ask your certificate authority to revoke them. For new ones with new keys, delete
    on the first server their folders (`sudo sh -c 'rm -rf /var/lib/qpbx-acme/*_ecc /etc/qpbx/tls/tenants/*
    /etc/qpbx/tls/.acme-installed*'`, on one line), then run the installer again.
-3. The key that signs sign-ins and voicemail links, and the token of `/health/details` (a monitor that
+4. The key that signs sign-ins and voicemail links, and the token of `/health/details` (a monitor that
    uses it needs the new one). On the first server, then run the installer again; everyone signs in anew:
 
    ```sh
    sudo python3 -c 'import json; p = "/etc/qpbx/secrets.json"; d = json.load(open(p)); d.pop("secret_key_base"); d.pop("health_token"); json.dump(d, open(p, "w"))'
    ```
-4. What its copy of the database holds: the carriers' passwords (at the carrier, then on the trunk), the
+5. What its copy of the database holds: the carriers' passwords (at the carrier, then on the trunk), the
    phones', the mail server's, the keys of webhooks, API clients and other services, and people's portal
-   passwords and two-factor (the master key on that disk opens the second factors).
+   passwords and two-factor (the master key opens the second factors; one in a key service only until step 2 is done).
 
 The master key cannot be changed yet. It opens only what somebody has a copy of: that disk, and backups
 or files read with the old keys.
