@@ -1,4 +1,11 @@
+# From GitHub: with galaxy.ansible.com down (2026-12-26 to 28) nothing could be checked or released.
 collections:
-  - name: community.postgresql
-  - name: ansible.posix
-  - name: ansible.utils
+  - name: https://github.com/ansible-collections/community.postgresql.git
+    type: git
+    version: 5.1.5
+  - name: https://github.com/ansible-collections/ansible.posix.git
+    type: git
+    version: 2.2.2
+  - name: https://github.com/ansible-collections/ansible.utils.git
+    type: git
+    version: v6.1.1

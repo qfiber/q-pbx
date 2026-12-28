@@ -1,7 +1,7 @@
 # Status
 
 **Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03; checked after two weeks (2026-12-17): healthy, the condition not met yet (critical alerts in that time, all since resolved, and few real calls). The Meow wake-up condition met (2026-12-19). Phases 1 to 3 done. Released as a beta from v0.2.0-beta.1 (2026-12-19): 1.0's features are in; left for 1.0 are two weeks in production without a critical alert, #16 (a registration carrier) and #13 (fax through an HT802).
-**Last updated:** 2026-12-26
+**Last updated:** 2026-12-28
 
 ## Phase 1 goal
 
@@ -41,6 +41,8 @@ Kamailio gets its real config.
 
 ## Done
 
+- The Ansible collections come from GitHub at fixed versions (2026-12-28): Ansible Galaxy was down for days (503), and with it
+  CI, the call tests and the release bundle, which all installed them from there.
 - The recording notice is part of the recording (#99, 2026-12-26): an announcement on a call in, and an extension's message on
   a call out, are recorded as the other party hears them and joined in front of the call's recording
   (`Call.Recorder`, `Recordings.Mp3`); forwarded and follow-me calls that are recorded play the forwarding extension's.
