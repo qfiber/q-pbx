@@ -7,6 +7,8 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+## [v0.2.0-beta.8] - 2026-12-28
+
 ### Added
 
 - More than one server from the installer: `qpbx cluster invite` on an installed server prints the command

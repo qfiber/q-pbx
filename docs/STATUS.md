@@ -2497,6 +2497,8 @@ Kamailio gets its real config.
   - v0.2.0-beta.7 (2026-12-24): single sign-on, SCIM, disabled users, logs to an outside server, and
     ring groups ringing their phones when outside numbers are refused. In production the same day, no
     rollback.
+  - v0.2.0-beta.8 (2026-12-28): recordings a company must keep and the notice inside the recording (#98, #99), cells from
+    the installer (#8), the directory of several cells (#9), limits on users and API keys.
 
 - HubSpot, the first CRM adapter, slice 1 (2026-12-22, spec phase 8; DECISIONS 2026-12-22):
   a company with the plan's `crm` feature pastes a HubSpot service key (Integrations > HubSpot,
