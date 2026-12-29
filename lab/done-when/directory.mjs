@@ -4,8 +4,8 @@
 // and trust each other's portal.<domain> (names in /etc/hosts, a common test CA). What an earlier run left is
 // taken back first. Cell b first gets a premium prefix the directory lacks (which has another: an empty list
 // there takes nothing away). Both join; a company's name is in one cell only; an email leads from the
-// directory to its cell, where the person signs in, an unknown one always to the same cell; cell b refuses the
-// directory's settings, saying why, stays editable and keeps the prefix premium until the directory has it; then
+// directory to its cell, where the person signs in, an unknown one always to the same cell; a reseller's admin
+// signs in on the directory itself (directory-passes.mjs goes on into the cells); cell b refuses the directory's settings, saying why, stays editable and keeps the prefix premium until the directory has it; then
 // plans and limits are copied and read-only; with the directory down people sign in at their cell, and only a
 // new company waits; cell b leaves, stops trusting the directory and changes its own settings again.
 import puppeteer from "puppeteer-core";
@@ -46,6 +46,7 @@ const prefix = (server, prefix, cls) => server.rpc(`
 IO.puts("JSON1")`);
 const cleanUp = (server) => server.rpc(`
 for c <- QPBX.Core.list_number_classes(), c.prefix in ["+972199", "+972188"], do: QPBX.Core.delete_number_class(${platform}, c.id, ${actor})
+for {%{slug: "dm-" <> _} = r, 0} <- QPBX.Core.list_resellers(), do: QPBX.Notify.delete_reseller(r, ${actor})
 IO.puts("JSON1")`);
 const link = (server, code) => server.ssh(`sudo /usr/local/sbin/qpbx eval 'QPBX.Release.${code}'`).trim().split("\n").pop();
 
@@ -106,6 +107,17 @@ try {
   const nobody = [];
   for (let i = 0; i < 2; i++) nobody.push(new URL((await ask(`nobody-${run}@none.test`)).url()).host);
   check("an email nobody has leads to a cell too, always the same", nobody[0] === nobody[1] && [a.host, b.host].includes(nobody[0]), nobody[0]);
+  dir.rpc(`
+{:ok, r} = QPBX.Core.create_reseller(%{name: "Dm", slug: "dm-${run}"}, ${actor})
+{:ok, r} = QPBX.Core.finish_reseller_onboarding(r, ${actor})
+{:ok, _} = QPBX.Core.create_reseller_admin(r, %{name: "Rita", email: "rita-${run}@r.test"}, ${actor})
+IO.puts("JSON1")`);
+  const rita = await setUpAccount(browser, link(dir, `setup_link("rita-${run}@r.test")`), dir.url, password);
+  await rita.goto(dir.url + "/reseller", { waitUntil: "networkidle0" });
+  check("a reseller's admin signs in on the directory", rita.url() === dir.url + "/reseller", rita.url());
+  const p5 = await fresh();
+  await p5.goto(a.url + "/reseller/login", { waitUntil: "networkidle0" });
+  check("and a cell's reseller page leads there", (await p5.$eval("#on-directory", (e) => e.href)) === dir.url + "/reseller");
 
   plan(dir, gold);
   check("cell b refuses the directory's settings", await until(() => state(b).refused), state(b).error);
