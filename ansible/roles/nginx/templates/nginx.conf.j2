@@ -1,9 +1,11 @@
 # {{ ansible_managed }}
 # Runs as www-data (no root master): see /etc/systemd/system/nginx.service.d/qpbx.conf.
 # Without root the master cannot switch users; naming www-data stops nginx from assuming
-# "nobody" for the temp folders it creates.
+# "nobody" for the temp folders it creates (the service itself warns that it ignores this line).
 user www-data;
 worker_processes auto;
+# The service's LimitNOFILE, also for `nginx -t` outside it.
+worker_rlimit_nofile 65536;
 pid /run/nginx/nginx.pid;
 error_log /var/log/nginx/error.log warn;
 include /etc/nginx/modules-enabled/*.conf;

@@ -14822,6 +14822,6 @@ msgid "removed the directory's account"
 msgstr "أزال حساب الدليل"
 
 #: lib/qpbx/web/live/platform/resellers_live.ex:336
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Its admins can open only these cells, and only these get its mail server's password and its logos. A cell you take off keeps the password it has: change it at the mail server if you no longer trust that cell."
-msgstr "لا يستطيع مسؤولوه فتح غير هذه الخلايا، وهي وحدها تحصل على كلمة مرور خادم بريده وعلى شعاراته."
+msgstr "لا يستطيع مسؤولوه فتح غير هذه الخلايا، وهي وحدها تحصل على كلمة مرور خادم بريده وعلى شعاراته. الخلية التي تزيلها تحتفظ بكلمة المرور التي لديها: غيّرها في خادم البريد إن لم تعد تثق بتلك الخلية."

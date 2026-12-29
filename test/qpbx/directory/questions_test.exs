@@ -4,6 +4,7 @@ defmodule QPBX.Directory.QuestionsTest do
   import QPBX.Fixtures
   alias QPBX.{Core, Directory, DirectoryNginx, Repo}
   alias QPBX.Directory.{Authority, Cell, Membership, X509}
+  alias QPBX.Web.Health
 
   @moduletag :capture_log
   @actor {:system, "t"}
@@ -33,14 +34,14 @@ defmodule QPBX.Directory.QuestionsTest do
   end
 
   test "its health names only what is not in order" do
-    kept = QPBX.Web.Health.current()
-    on_exit(fn -> QPBX.Web.Health.put(kept) end)
+    kept = Health.current()
+    on_exit(fn -> Health.put(kept) end)
     components = %{postgres: :ok, nginx: :not_configured, disk: :warning, kamailio: :error}
 
     components =
       Map.new(components, fn {name, status} -> {name, %{status: status, detail: ""}} end)
 
-    QPBX.Web.Health.put(%{status: "down", components: components, checked_at: nil})
+    Health.put(%{status: "down", components: components, checked_at: nil})
 
     assert [{_, {:ok, %{"status" => "down", "failing" => failing}}}] =
              Directory.ask_cells("health")

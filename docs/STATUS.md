@@ -1,7 +1,7 @@
 # Status
 
 **Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03; checked after two weeks (2026-12-17): healthy, the condition not met yet (critical alerts in that time, all since resolved, and few real calls). The Meow wake-up condition met (2026-12-19). Phases 1 to 3 done. Released as a beta from v0.2.0-beta.1 (2026-12-19): 1.0's features are in; left for 1.0 are two weeks in production without a critical alert, #16 (a registration carrier) and #13 (fax through an HT802).
-**Last updated:** 2026-12-29
+**Last updated:** 2026-12-30
 
 ## Phase 1 goal
 
@@ -1151,7 +1151,7 @@ Kamailio gets its real config.
   and reseller admins sign in on the directory and enter a cell with a one-time pass, their passwords and second factors
   staying there. Both parts built and reviewed, the reviews' findings fixed: a platform admin chooses the cells of each reseller, people removed
   on the directory leave the cells, a cell can remove its own admin of a copied reseller, a copy with days to be billed stays when the
-  cell leaves, and the reseller sign-in says where admins of a reseller kept in one cell go. The lab check is still to do. A reseller's own address will lead to the directory, not to a cell (agreed 2026-12-29). G-6 begun beside it (branch `g6`): the directory asks every
+  cell leaves, and the reseller sign-in says where admins of a reseller kept in one cell go. In the lab (2026-12-29, a directory and two cells, `lab/done-when/directory-passes.mjs`) everything held but three small faults, fixed since. A reseller's own address will lead to the directory, not to a cell (agreed 2026-12-29). G-6 begun beside it (branch `g6`): the directory asks every
   cell at once and a cell answers with its companies, calls and health (tested, not in the lab); its pages wait for the
   passes. Then G-7 and G-8. No blockers.
 - Cells step 1, measurements (#1, #2; 2026-12-05), results in `docs/CLUSTER.md` (Measurements).
@@ -2514,6 +2514,10 @@ Kamailio gets its real config.
   - v0.2.0-beta.8 (2026-12-28): recordings a company must keep and the notice inside the recording (#98, #99), cells from
     the installer (#8), the directory of several cells (#9), limits on users and API keys.
   - v0.2.0-beta.9 (2026-12-29): upgrades while the nightly file backup cleans up; a dead server's backup lock.
+  - v0.2.0-beta.10 (2026-12-30): the portal's CSS and JavaScript, missing from beta.8's and beta.9's packages: Tailwind's
+    installer refused GitHub's new certificate chain and the build went on (#100). The build now fetches it with curl,
+    checks its SHA-256, and stops when a release lacks these files.
+  - Unreleased (2026-12-30): nginx's warnings about the open file limit and `listen ... http2` gone, the browser tab's icon served (#100).
 
 - HubSpot, the first CRM adapter, slice 1 (2026-12-22, spec phase 8; DECISIONS 2026-12-22):
   a company with the plan's `crm` feature pastes a HubSpot service key (Integrations > HubSpot,

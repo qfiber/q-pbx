@@ -20,6 +20,20 @@ wait under Unreleased until the next release takes them.
 - In a directory of several cells, a reseller's own address leads to the directory, where its admins sign in. Admins of a reseller
   that is still kept in one cell sign in at that cell's own address, and the sign-in page says so.
 
+### Fixed
+
+- nginx no longer warns about its open file limit and the old way to turn HTTP/2 on. The warning about "user" stays: that
+  line keeps `nginx -t` run by root from giving nginx's folders to another account (#100).
+- The portal's icon in the browser tab.
+
+## [v0.2.0-beta.10] - 2026-12-30
+
+### Fixed
+
+- The portal of v0.2.0-beta.8 and v0.2.0-beta.9 had no styles and refused every sign-in and setup link with "The automatic
+  check did not pass": the packages were built without the portal's CSS and JavaScript. Calls and phones
+  were not affected. On a server with one of these, run `sudo qpbx upgrade` (#100).
+
 ## [v0.2.0-beta.9] - 2026-12-29
 
 ### Fixed
