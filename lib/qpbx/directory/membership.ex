@@ -6,13 +6,11 @@ defmodule QPBX.Directory.Membership do
   use Ecto.Schema
   import Ecto.Query
   alias QPBX.Core
-  alias QPBX.Directory.{Cell, Reservations, Settings, X509}
+  alias QPBX.Directory.{Cell, Client, Reservations, Settings, X509}
   alias QPBX.Repo
 
   @type t :: %__MODULE__{}
 
-  # As `QPBX.Integrations.OutboundHTTP`.
-  @max_body 1_000_000
   @request_timeout 15_000
   @refused "refused by the directory (401)"
   # Why the directory refuses a cell that is one (`QPBX.Directory.Index`).
@@ -242,56 +240,13 @@ defmodule QPBX.Directory.Membership do
     {:ok, saved}
   end
 
-  # Verified like every connection the app opens; `identity` is this cell's own certificate.
   defp post(address, path, body, identity, timeouts \\ []) do
-    tls = Core.TLS.client_opts(URI.parse(address).host, config()[:ca_file]) ++ identity
-
-    [
-      url: address <> path,
-      json: body,
-      # A pool kept open would go on with the certificate it connected with.
-      headers: [connection: "close"],
-      into: &collect/2,
-      retry: false,
-      redirect: false,
-      receive_timeout: timeouts[:receive_timeout] || 10_000,
-      request_timeout: timeouts[:request_timeout] || @request_timeout,
-      connect_options: [timeout: timeouts[:connect_timeout] || 5_000, transport_opts: tls]
-    ]
-    |> Req.post()
-    |> answer()
-  end
-
-  defp answer(result) do
-    case result do
-      {:ok, %{body: :too_large}} ->
-        {:error, "the answer is larger than 1 MB"}
-
-      {:ok, %{status: 200, body: %{} = reply}} ->
-        {:ok, reply}
-
-      {:ok, %{status: 401}} ->
-        {:error, @refused}
-
-      {:ok, %{body: %{"error" => "busy"}}} ->
-        {:error, @busy}
-
-      {:ok, %{body: %{"error" => limit}}} when is_map_key(@limits, limit) ->
-        {:error, @limits[limit]}
-
-      {:ok, %{status: status}} ->
-        {:error, "answered with status #{status}"}
-
-      {:error, e} ->
-        {:error, e |> Exception.message() |> String.slice(0, 300)}
+    case Client.post(address, path, body, identity, timeouts) do
+      {:error, {401, _}} -> {:error, @refused}
+      {:error, {_, "busy"}} -> {:error, @busy}
+      {:error, {_, limit}} when is_map_key(@limits, limit) -> {:error, @limits[limit]}
+      {:error, {status, _}} -> {:error, "answered with status #{status}"}
+      result -> result
     end
   end
-
-  defp collect({:data, data}, {request, response}) do
-    if byte_size(response.body) + byte_size(data) > @max_body,
-      do: {:halt, {request, %{response | body: :too_large}}},
-      else: {:cont, {request, update_in(response.body, &(&1 <> data))}}
-  end
-
-  defp config, do: Application.get_env(:qpbx, QPBX.Directory, [])
 end

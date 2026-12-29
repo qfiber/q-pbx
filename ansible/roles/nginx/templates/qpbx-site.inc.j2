@@ -50,8 +50,8 @@
   proxy_set_header X-Real-IP $qpbx_client;
   proxy_set_header X-Forwarded-For $qpbx_client;
   proxy_set_header X-Forwarded-Proto https;
-  # Only a directory's own nginx names a cell's certificate (QPBX.Directory).
-  proxy_set_header X-Cell-Certificate {{ '$qpbx_cell_certificate' if 'directory' in qpbx_roles else '""' }};
+  # A directory's nginx names a cell's certificate, a cell's only its directory's own; never the client.
+  proxy_set_header X-Cell-Certificate {{ '$qpbx_cell_certificate' if 'directory' in qpbx_roles else '$qpbx_questions_certificate' }};
 {% if 'directory' in qpbx_roles %}
   proxy_set_header Cookie $qpbx_cookie;
   proxy_set_header Referer $qpbx_referer;

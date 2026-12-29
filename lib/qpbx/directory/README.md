@@ -49,6 +49,9 @@ directory's web certificate by the system's authorities and those of `QPBX_OUTBO
   `:invalid_request` (the token stays usable).
 - `cell_seen(escaped_pem)`: notes a sign of life from the cell with this certificate: `{:ok, cell}`, or
   `{:error, :unknown_cell}`: not signed by the directory's authority, removed, unreadable, over 8 KB.
+- `ask_cells(question, params)` (G-6): every joined cell asked the same at once, `[{cell, {:ok, answer} | {:error, text}}]` by
+  name within about 5 seconds, 20 MB an answer. Only reads (`QPBX.Web.CellController`: `companies`, `calls`, `health`;
+  `reseller`: one reseller's companies only).
 - `settings_version/0`, `settings_part(n)`: the settings its cells copy (below).
 - `authority_certificate/0`: the authority's certificate (PEM), made when there is none; for nginx.
 - `front_certificate/0`: a new certificate and key (PEM) under the name `Q-PBX directory front`, by which the
@@ -62,6 +65,9 @@ directory's web certificate by the system's authorities and those of `QPBX_OUTBO
 - `membership/0`: the directory's address, `last_success_at`, `last_error_at`, `last_error`, and of the last
   comparison of names `reconciled_at`, `conflict_count`, `conflicts` (the first 1,000); of the copied settings
   `settings_version`, `settings_at`, `settings_error`, `settings_error_at`; or nil.
+- `asked_by_directory?(escaped_pem)`: whether a certificate is its directory's own, asking (`POST /cell/<question>`, 404 for
+  everyone else): signed by its authority under the name `Q-PBX directory questions`, which no cell has and the front's nginx
+  does not use either, since that passes on the requests of others. The app checks it, not only nginx.
 - `managed_by/0`: the address of the directory that decides the platform's settings here, or nil: before the first copy, and on the
   directory itself, a cell of its own or not.
 - `leave/1`: out of the directory, whether it answers or not (`{:ok, address}`); `settings_refused/2`: keeps a cell's error

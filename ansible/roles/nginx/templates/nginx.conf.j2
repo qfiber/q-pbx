@@ -35,6 +35,11 @@ http {
     "SUCCESS:CN=Q-PBX directory front" 1;
     default 0;
   }
+  # The directory asking this cell (QPBX.Directory.Questions): its certificate, which the app checks again.
+  map "$ssl_client_verify:$ssl_client_s_dn" $qpbx_questions_certificate {
+    "SUCCESS:CN=Q-PBX directory questions" $ssl_client_escaped_cert;
+    default "";
+  }
   map $qpbx_front $qpbx_front_client {
     1 $http_x_real_ip;
     default "";
