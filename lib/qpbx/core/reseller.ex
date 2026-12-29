@@ -32,6 +32,8 @@ defmodule QPBX.Core.Reseller do
     field :smtp_password, QPBX.Core.Encrypted.Binary, redact: true
     field :mail_from, :string
     field :onboarded_at, :utc_datetime
+    # A copy of the directory's, in a cell of it.
+    field :from_directory, :boolean, default: false
     has_many :tenants, Tenant
     timestamps(type: :utc_datetime)
   end

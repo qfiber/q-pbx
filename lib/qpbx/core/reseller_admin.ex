@@ -10,6 +10,8 @@ defmodule QPBX.Core.ResellerAdmin do
   schema "reseller_admins" do
     belongs_to :reseller, QPBX.Core.Reseller
     Credentials.fields()
+    # Signs in at the directory and came here with its pass: no password or second factor here.
+    field :from_directory, :boolean, default: false
     # The company it works in, as its admin (R-3); an extension it never has there.
     field :tenant_id, :binary_id, virtual: true
     field :tenant, :any, virtual: true
