@@ -1149,8 +1149,7 @@ Kamailio gets its real config.
 
 - The directory, step G-5 part 2 (#9, started 2026-12-29): resellers kept on the directory and copied to every cell; platform
   and reseller admins sign in on the directory and enter a cell with a one-time pass, their passwords and second factors
-  staying there. So far only the `from_directory` columns; both parts are being built, nothing reviewed or tried in the
-  lab yet. A reseller's own address will lead to the directory, not to a cell (agreed 2026-12-29). G-6 begun beside it (branch `g6`): the directory asks every
+  staying there. Both parts built and merged; the reviews and the lab check are still to do. A reseller's own address will lead to the directory, not to a cell (agreed 2026-12-29). G-6 begun beside it (branch `g6`): the directory asks every
   cell at once and a cell answers with its companies, calls and health (tested, not in the lab); its pages wait for the
   passes. Then G-7 and G-8. No blockers.
 - Cells step 1, measurements (#1, #2; 2026-12-05), results in `docs/CLUSTER.md` (Measurements).

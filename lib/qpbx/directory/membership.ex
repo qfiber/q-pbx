@@ -6,7 +6,8 @@ defmodule QPBX.Directory.Membership do
   use Ecto.Schema
   import Ecto.Query
   alias QPBX.Core
-  alias QPBX.Directory.{Cell, Client, Passes, Reservations, Settings, X509}
+  alias QPBX.Directory.{Cell, Client, Passes, Resellers, Reservations, Settings, X509}
+  alias QPBX.Notify
   alias QPBX.Repo
 
   @type t :: %__MODULE__{}
@@ -114,6 +115,7 @@ defmodule QPBX.Directory.Membership do
         note(m, last_success_at: DateTime.utc_now(:second))
         Passes.over(sessions, reply["ended"])
         Settings.follow(m, reply["settings"])
+        Resellers.follow()
 
       {:ok, _} ->
         note(m, error("unexpected answer"))
@@ -215,25 +217,29 @@ defmodule QPBX.Directory.Membership do
       Repo.transaction(fn ->
         case Repo.delete_all(from m in __MODULE__, select: m.address) do
           {1, [address]} ->
-            Settings.own()
+            files = Settings.own()
             {:ok, _} = Core.audit(actor, "directory.left", nil, %{address: address})
-            address
+            {address, files}
 
           {0, _} ->
             Repo.rollback("in no directory")
         end
       end)
 
-    with {:ok, _} <- left, do: Reservations.left()
-    left
+    with {:ok, {address, files}} <- left do
+      Reservations.left()
+      Notify.delete_logos(files)
+      {:ok, address}
+    end
   end
 
   defp save(membership, actor) do
-    {:ok, saved} =
+    {:ok, {saved, files}} =
       Repo.transaction(fn ->
         # Another directory, also one made anew at the same address, never decided what the last one did.
         old = get()
-        if old && old.authority != membership.authority, do: Settings.own()
+        another? = old != nil and old.authority != membership.authority
+        files = if another?, do: Settings.own(), else: []
 
         saved =
           Repo.insert!(membership,
@@ -242,9 +248,10 @@ defmodule QPBX.Directory.Membership do
           )
 
         {:ok, _} = Core.audit(actor, "directory.joined", nil, %{address: saved.address})
-        saved
+        {saved, files}
       end)
 
+    Notify.delete_logos(files)
     Reservations.joined()
     {:ok, saved}
   end

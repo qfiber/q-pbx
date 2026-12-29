@@ -1,6 +1,6 @@
 defmodule QPBX.Directory.Settings do
   @moduledoc """
-  What the platform decides once (plans, prices, number formats and classes, limits, email texts), kept
+  What the platform decides once (plans, prices, resellers, number formats and classes, limits, email texts), kept
   alike in every cell: each area gives and takes its own part (`QPBX.Core.SharedSettings`,
   `QPBX.Billing`, `QPBX.Notify`). The directory's heartbeat answer names the version, the SHA-256 of
   the whole as JSON; a cell that has another one asks for it, in parts, and writes all of it or nothing:
@@ -114,7 +114,7 @@ defmodule QPBX.Directory.Settings do
   defp take(m, version) do
     with {:content, {:ok, content}} <- {:content, fetch(version, 0, [])},
          {:ok, changed} <- put(m, version, content) do
-      SharedSettings.announce(if(taken?(), do: Map.keys(changed), else: :all))
+      SharedSettings.announce(if(taken?(), do: changed, else: :all))
       :persistent_term.put(@taken, true)
     else
       # Nothing came: the last refusal, and its reason, stand.
@@ -125,12 +125,12 @@ defmodule QPBX.Directory.Settings do
     end
   end
 
-  @doc "What was copied is the cell's own from here on, in the caller's transaction."
-  @spec own() :: :ok
+  @doc "As `SharedSettings.own/0`, of every area."
+  @spec own() :: [String.t()]
   def own do
-    :ok = SharedSettings.own()
     :ok = Notify.own_shared_settings()
     :ok = Core.leave_directory_accounts()
+    SharedSettings.own()
   end
 
   defp fetch(version, n, got) do
@@ -199,7 +199,9 @@ defmodule QPBX.Directory.Settings do
     own = for %{from_directory: false, id: id} <- Core.list_plans(), do: id
     currency = Core.platform_settings().billing_currency
 
-    with {:ok, core} <- SharedSettings.put(content, Billing.billed_plans()),
+    billed = Billing.billed_plans() ++ Billing.billed_resellers()
+
+    with {:ok, core} <- SharedSettings.put(content, billed),
          {:ok, prices} <- Billing.apply_shared_settings(content, own, currency),
          {:ok, emails} <- Notify.apply_shared_settings(content),
          do: {:ok, core |> Map.merge(prices) |> Map.merge(emails)}

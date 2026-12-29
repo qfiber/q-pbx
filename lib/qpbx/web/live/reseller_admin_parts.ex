@@ -21,6 +21,7 @@ defmodule QPBX.Web.ResellerAdminParts do
   attr :admins, :list, required: true
   attr :form, :any, required: true
   attr :me, :string, default: nil, doc: "the signed-in admin's id: no Remove beside it"
+  attr :read_only, :boolean, default: false
 
   def admins(assigns) do
     ~H"""
@@ -29,7 +30,7 @@ defmodule QPBX.Web.ResellerAdminParts do
       <:col :let={a} label={gettext("Email")}><span dir="ltr">{a.email}</span></:col>
       <:action :let={a}>
         <.button
-          :if={a.id != @me}
+          :if={a.id != @me && !@read_only}
           type="button"
           phx-click="remove_admin"
           phx-value-id={a.id}
@@ -41,7 +42,7 @@ defmodule QPBX.Web.ResellerAdminParts do
         </.button>
       </:action>
     </.table>
-    <.form for={@form} id="admin-form" phx-submit="invite_admin">
+    <.form :if={!@read_only} for={@form} id="admin-form" phx-submit="invite_admin">
       <div class="grid sm:grid-cols-[1fr_1fr_auto] gap-x-4 items-end">
         <.input field={@form[:name]} label={gettext("Name")} required />
         <.input

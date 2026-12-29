@@ -14,6 +14,8 @@ defmodule QPBX.Core.ReservationsTest do
     @moduledoc false
     @behaviour QPBX.Core.Reservations
     def member?, do: config().member
+    def directory?, do: false
+    def beside_cells(_names, write), do: write.()
     def managed?, do: false
     def settings_changing, do: :ok
 

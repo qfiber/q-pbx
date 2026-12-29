@@ -16,6 +16,7 @@ defmodule QPBX.Notify do
     ]
 
   use Gettext, backend: QPBX.Notify.Gettext
+  alias QPBX.Core.SharedResellers
   alias QPBX.Notify.{Mail, SetupLinkEmail, VoicemailEmail}
 
   @doc """
@@ -23,24 +24,44 @@ defmodule QPBX.Notify do
   (`QPBX.Core.check_logo/1`), stored encrypted, set on its owner (the old file removed).
   `nil` removes it. Emails carry it too.
   """
-  def put_brand_logo(reseller, theme, nil, actor), do: set_logo(reseller, theme, nil, actor)
+  def put_brand_logo(reseller, theme, bin, actor),
+    do: store_logo(bin, &QPBX.Core.put_brand_logo(reseller, theme, &1, actor))
 
-  def put_brand_logo(reseller, theme, bin, actor) when is_binary(bin) do
+  @doc "The same for a reseller copied from a directory (`QPBX.Core.SharedResellers`)."
+  def copy_brand_logo(reseller, theme, bin),
+    do: store_logo(bin, &SharedResellers.put_logo(reseller, theme, &1))
+
+  defp store_logo(nil, put), do: set_logo(nil, put)
+
+  defp store_logo(bin, put) when is_binary(bin) do
     with {:ok, _type} <- QPBX.Core.check_logo(bin),
          {:ok, key} <- QPBX.Storage.put("brand", bin),
-         do: set_logo(reseller, theme, key, actor)
+         do: set_logo(key, put)
   end
 
   @doc "Deletes a reseller (`QPBX.Core.delete_reseller/2`) and its logo files."
-  def delete_reseller(reseller, actor) do
-    with {:ok, r} <- QPBX.Core.delete_reseller(reseller, actor) do
-      for key <- [r.logo_light, r.logo_dark], key, do: QPBX.Storage.delete(key)
-      {:ok, r}
-    end
+  def delete_reseller(reseller, actor),
+    do: reseller |> QPBX.Core.delete_reseller(actor) |> without_logos()
+
+  @doc "The same for a copy its directory has no more."
+  def remove_copied_reseller(reseller),
+    do: reseller |> SharedResellers.remove() |> without_logos()
+
+  defp without_logos({:ok, r}) do
+    delete_logos([r.logo_light, r.logo_dark])
+    {:ok, r}
   end
 
-  defp set_logo(reseller, theme, key, actor) do
-    case QPBX.Core.put_brand_logo(reseller, theme, key, actor) do
+  defp without_logos(error), do: error
+
+  @doc "Deletes logo files (nil: none) that no reseller or company has any more."
+  def delete_logos(keys) do
+    for key <- keys, key, do: QPBX.Storage.delete(key)
+    :ok
+  end
+
+  defp set_logo(key, put) do
+    case put.(key) do
       {:ok, reseller, old} ->
         if old, do: QPBX.Storage.delete(old)
         {:ok, reseller}

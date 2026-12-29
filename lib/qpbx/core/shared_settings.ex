@@ -22,6 +22,7 @@ defmodule QPBX.Core.SharedSettings do
     Reseller,
     Reservations,
     SharedCheck,
+    SharedResellers,
     Tenant
   }
 
@@ -49,8 +50,16 @@ defmodule QPBX.Core.SharedSettings do
     if directory.managed?(), do: {:error, :directory}, else: directory.settings_changing()
   end
 
-  @doc "The same for a change of the platform's settings: only a few of them are the directory's."
-  @spec changeable(Changeset.t()) :: :ok | {:error, :directory}
+  @doc """
+  The same for a change of the platform's settings: only a few of them are the directory's; and for a
+  reseller: the cell's own from before it joined stays its own.
+  """
+  @spec changeable(Changeset.t() | Reseller.t()) :: :ok | {:error, :directory}
+  def changeable(%Reseller{id: id}) do
+    copy? = id == nil or Repo.exists?(from r in Reseller, where: r.id == ^id and r.from_directory)
+    with {:error, _} = refused <- changeable(), do: if(copy?, do: refused, else: :ok)
+  end
+
   def changeable(%Changeset{changes: changes}),
     do: if(Enum.any?(@settings, &is_map_key(changes, &1)), do: changeable(), else: :ok)
 
@@ -58,6 +67,7 @@ defmodule QPBX.Core.SharedSettings do
   def export do
     %{
       "plans" => rows(Plan, [:id], [:id]),
+      "resellers" => SharedResellers.export(),
       "destination_classes" => rows(DestinationClass, [:key]),
       "number_classes" => rows(NumberClass, [:prefix]),
       "special_numbers" => rows(CountrySpecialNumbers, [:country_code]),
@@ -78,7 +88,7 @@ defmodule QPBX.Core.SharedSettings do
   @doc """
   Writes Core's part of the directory's settings, in the caller's transaction, which it rolls back on an
   error: `{:ok, changed}` as `changed/2`, `{:error, text}` or `{:refused, text}` (`QPBX.Core.SharedCheck`). A kind that is missing, and a
-  field unknown here, changes nothing. `billed`: ids of plans Billing still needs.
+  field unknown here, changes nothing. `billed`: ids of plans and resellers Billing still needs.
   """
   @spec put(content(), [String.t()]) :: {:ok, content()} | {:error | :refused, String.t()}
   def put(content, billed) do
@@ -99,7 +109,10 @@ defmodule QPBX.Core.SharedSettings do
          :ok <- special_numbers(content["special_numbers"]),
          :ok <- drop(NumberClass, [:prefix], prefixes),
          :ok <- write(NumberClass, [:prefix], prefixes, &NumberClass.changeset/2),
-         :ok <- plans(content["plans"], billed),
+         {:ok, plans} <- plans(content["plans"]),
+         :ok <- SharedResellers.write(content["resellers"], billed),
+         # Last: a plan taken from a reseller above may go with it.
+         :ok <- drop(Plan, [:id], plans, &(&1.id in billed or plan_used?(&1.id))),
          :ok <- drop_classes(classes),
          :ok <- limits(content["platform_limits"]),
          do: settings(content["platform_settings"], content["prices"])
@@ -109,8 +122,8 @@ defmodule QPBX.Core.SharedSettings do
   Runs `write` and tells which kinds of `export` it changed, each with what is no more: the rows or
   fields as they were.
   """
-  @spec changed((-> content()), (-> :ok | {:error, String.t()})) ::
-          {:ok, content()} | {:error, String.t()}
+  @spec changed((-> content()), (-> :ok | {:error | :refused, String.t()})) ::
+          {:ok, content()} | {:error | :refused, String.t()}
   def changed(export, write) do
     before = export.()
 
@@ -124,23 +137,32 @@ defmodule QPBX.Core.SharedSettings do
   defp old(before, _now), do: before
 
   @doc "Tells call control what `put/2` changed, or of every kind, after the commit."
-  @spec announce([String.t()] | :all) :: :ok
-  def announce(:all), do: @announced |> Map.keys() |> announce()
-
-  def announce(changed) do
-    for kind <- changed |> Enum.flat_map(&Map.get(@announced, &1, [])) |> Enum.uniq(),
-        do: Changes.announce({:ok, nil}, nil, kind)
-
-    :ok
+  @spec announce(content() | :all) :: :ok
+  def announce(:all) do
+    @announced |> Map.keys() |> announce_kinds()
+    SharedResellers.announce(:all)
   end
 
-  @doc "What was copied is the cell's own from here on, in the caller's transaction."
-  @spec own() :: :ok
+  def announce(changed) do
+    changed |> Map.keys() |> announce_kinds()
+    changed |> Map.get("resellers", []) |> SharedResellers.announce()
+  end
+
+  defp announce_kinds(kinds) do
+    for kind <- kinds |> Enum.flat_map(&Map.get(@announced, &1, [])) |> Enum.uniq(),
+        do: Changes.announce({:ok, nil}, nil, kind)
+  end
+
+  @doc """
+  What was copied is the cell's own from here on, in the caller's transaction. The files nobody needs
+  any more, to be deleted after it.
+  """
+  @spec own() :: [String.t()]
   def own do
     for schema <- [Plan, DestinationClass, NumberClass, CountrySpecialNumbers, NumberRule],
         do: Repo.update_all(schema, set: [from_directory: false])
 
-    :ok
+    SharedResellers.own()
   end
 
   @doc """
@@ -195,7 +217,8 @@ defmodule QPBX.Core.SharedSettings do
   defp key_of(%_{} = row, key), do: Enum.map(key, &Map.fetch!(row, &1))
   defp key_of(row, key), do: Enum.map(key, &row[Atom.to_string(&1)])
 
-  defp records(schema, rows) do
+  @doc false
+  def records(schema, rows) do
     if is_list(rows) and Enum.all?(rows, &is_map/1),
       do: :ok,
       else: {:error, "#{schema.__schema__(:source)}: not a list of records"}
@@ -325,17 +348,22 @@ defmodule QPBX.Core.SharedSettings do
 
   ## Plans
 
-  defp plans(nil, _billed), do: :ok
+  defp plans(nil), do: {:ok, nil}
 
-  defp plans(rows, billed) do
-    with :ok <- records(Plan, rows),
-         ids = for(row <- rows, do: Ecto.UUID.cast(row["id"])),
-         true <- Enum.all?(ids, &(&1 != :error)) || {:error, "plans: id is invalid"},
-         rows = Enum.zip_with(rows, ids, fn row, {:ok, id} -> %{row | "id" => id} end),
-         :ok <- drop(Plan, [:id], rows, &(&1.id in billed or plan_used?(&1.id))) do
+  defp plans(rows) do
+    with :ok <- records(Plan, rows), {:ok, rows} <- with_ids(Plan, rows) do
       free_names(rows)
-      write(Plan, [:id], rows, &plan/2, &%Plan{id: &1["id"]})
+      with :ok <- write(Plan, [:id], rows, &plan/2, &%Plan{id: &1["id"]}), do: {:ok, rows}
     end
+  end
+
+  @doc false
+  def with_ids(schema, rows) do
+    ids = for row <- rows, do: Ecto.UUID.cast(row["id"])
+
+    if :error in ids,
+      do: {:error, "#{schema.__schema__(:source)}: id is invalid"},
+      else: {:ok, Enum.zip_with(rows, ids, fn row, {:ok, id} -> %{row | "id" => id} end)}
   end
 
   defp plan_used?(id) do

@@ -69,6 +69,7 @@ defmodule QPBX.Core do
       CallSettings,
       PlatformLimits,
       SharedSettings,
+      SharedResellers,
       DateStyle,
       CellSSH,
       ServerUpdate,

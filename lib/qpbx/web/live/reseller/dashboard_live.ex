@@ -7,7 +7,8 @@ defmodule QPBX.Web.Reseller.DashboardLive do
   def mount(_params, _session, socket) do
     reseller = Core.get_reseller!(socket.assigns.current_scope.reseller_id)
 
-    if is_nil(reseller.onboarded_at),
+    # A directory's is set up there.
+    if is_nil(reseller.onboarded_at) and not reseller.from_directory,
       do: {:ok, push_navigate(socket, to: ~p"/reseller/welcome")},
       else: mounted(socket, reseller)
   end

@@ -173,8 +173,9 @@ suspended, over their limits) come later if asked for.
 
 ## Cells
 
-A reseller is a platform row and exists in every cell (with "One portal and API across cells", #9).
-Until then a reseller and its companies live in one cell.
+With a directory (#9, `docs/DIRECTORY.md`) a reseller is made and changed there, and every cell has a copy; its companies may be in
+several cells. Its limits are checked by each cell alone until steps G-6 and G-7. Without one, a reseller and its companies live in
+one installation.
 
 ## Done when
 

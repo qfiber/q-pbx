@@ -3,7 +3,9 @@ defmodule QPBX.Core.Reservations do
   Names no two organizations may share, in any cell of a directory (#9, `docs/DIRECTORY.md`): slugs,
   domains, numbers, MACs, email addresses, and the hashes of API keys and SCIM tokens. In a cell that
   is a member, `write/3` reserves a new one in the directory before it is written, outside any
-  transaction, and `delete/2` gives up what is gone after the commit. Core knows the directory only
+  transaction, and `delete/2` gives up what is gone after the commit. On the directory itself `write/3`
+  writes a name of its resellers only while no cell has it. A copy of a directory's reseller has its names
+  there, not in the cell. Core knows the directory only
   as this behaviour (`config :qpbx, QPBX.Core.Reservations`); in no directory both only run the write.
   """
   import Ecto.Query
@@ -16,6 +18,16 @@ defmodule QPBX.Core.Reservations do
 
   @doc "Whether this installation is a cell of a directory: asked before every write, so from memory."
   @callback member?() :: boolean()
+
+  @doc "Whether this installation is the directory, and no cell of its own."
+  @callback directory?() :: boolean()
+
+  @doc """
+  On the directory: runs `write`, in a transaction in which no cell can reserve anything, unless a cell has one
+  of the names.
+  """
+  @callback beside_cells([name()], write :: (-> result)) :: result | {:taken, [name()]}
+            when result: {:ok, term()} | {:error, term()}
 
   @doc "Whether a directory decides the platform's settings here (`QPBX.Core.SharedSettings`)."
   @callback managed?() :: boolean()
@@ -49,6 +61,9 @@ defmodule QPBX.Core.Reservations do
     {"scim_token", SsoSettings, :scim_token_hash, [:tenant_id]}
   ]
 
+  # What a directory has of its own.
+  @shared [Reseller, ResellerAdmin]
+
   # Where a form shows what is wrong with a field it does not have.
   @shown_at %{sip_domain: :slug, token_hash: :name}
   @page 500
@@ -57,14 +72,40 @@ defmodule QPBX.Core.Reservations do
   Runs `write`, in a directory's cell only once the new names in `changesets` (one, a list, or a
   function making them) are reserved, and releases the ones it replaced, or when `write` answers
   with an error the ones reserved for it. Refused, it returns `{:error, changeset}` as for a name
-  taken here (`refusal/1` tells why), counted against the organization of `actor`. A function is called in a directory's cell only: the place to
-  check there what else `write` would refuse.
+  taken here (`refusal/1` tells why), counted against the organization of `actor`. A function is called in a directory's cell and on the
+  directory only: the place to check there what else `write` would refuse.
   """
   @spec write(term(), term(), (-> result)) :: result | {:error, Changeset.t()} when result: term()
   def write(changesets, actor, write) do
-    if impl().member?(),
-      do: reserved(changesets |> value() |> List.wrap(), actor, write, ticket()),
-      else: write.()
+    cond do
+      impl().member?() -> reserved(changesets |> value() |> List.wrap(), actor, write, ticket())
+      impl().directory?() -> changesets |> value() |> List.wrap() |> on_directory(write)
+      true -> write.()
+    end
+  end
+
+  # Companies live in the cells: only its resellers and their admins have names there.
+  defp on_directory(changesets, write) do
+    {_old, _current, new} =
+      changesets |> Enum.filter(&(&1.data.__struct__ in @shared)) |> names()
+
+    if new == [] or Enum.any?(changesets, &(not &1.valid?)) do
+      write.()
+    else
+      names = for {_, _, e} <- new, do: name(e)
+
+      with {:taken, taken} <- impl().beside_cells(names, write),
+           do: new |> Enum.filter(&among?(&1, taken)) |> refuse(:taken)
+    end
+  end
+
+  defp among?({_, _, e}, names), do: name(e) in names
+
+  @doc "Those of `names` that a reseller of this installation, or an admin of one, has: on the directory, its own."
+  @spec shared([name()]) :: [name()]
+  def shared(names) do
+    entries = for {kind, value} <- names, do: %{kind: kind, value: value}
+    @sources |> Enum.filter(&(elem(&1, 1) in @shared)) |> in_use(entries) |> Enum.map(&name/1)
   end
 
   @doc "Runs `delete`, then releases the names of `gone`: records, `{:organization, id}`, or a function giving them."
@@ -107,14 +148,7 @@ defmodule QPBX.Core.Reservations do
   def all, do: Stream.flat_map(@sources, &rows/1)
 
   defp reserved(changesets, actor, write, ticket) do
-    old =
-      for cs <- changesets,
-          Ecto.get_meta(cs.data, :state) == :loaded,
-          e <- entries(cs.data),
-          do: e
-
-    current = for cs <- changesets, {f, e} <- named(Changeset.apply_changes(cs)), do: {cs, f, e}
-    new = Enum.reject(current, fn {_, _, e} -> in?(e, old) end)
+    {old, current, new} = names(changesets)
     kept = Enum.map(current, &elem(&1, 2))
 
     with {:ok, made} <- reserve(new, Enum.find(changesets, &(not &1.valid?)), actor, ticket) do
@@ -122,6 +156,18 @@ defmodule QPBX.Core.Reservations do
       # Raised, it may have been written: the reconciliation decides.
       write.() |> release(Enum.reject(old, &in?(&1, kept)), ticket) |> undo(made, ticket)
     end
+  end
+
+  # The names before, those after (with where they are written), and which of them are new.
+  defp names(changesets) do
+    old =
+      for cs <- changesets,
+          Ecto.get_meta(cs.data, :state) == :loaded,
+          e <- entries(cs.data),
+          do: e
+
+    current = for cs <- changesets, {f, e} <- named(Changeset.apply_changes(cs)), do: {cs, f, e}
+    {old, current, Enum.reject(current, fn {_, _, e} -> in?(e, old) end)}
   end
 
   defp reserve([], _invalid, _actor, _ticket), do: {:ok, []}
@@ -169,6 +215,9 @@ defmodule QPBX.Core.Reservations do
 
   defp entries(record), do: Enum.map(named(record), &elem(&1, 1))
 
+  # The directory has its names.
+  defp named(%{from_directory: true}), do: []
+
   defp named(%schema{} = record) do
     for {_, ^schema, field, _} = source <- @sources,
         Map.get(record, field) != nil,
@@ -211,7 +260,14 @@ defmodule QPBX.Core.Reservations do
     |> Stream.map(&entry(source, &1))
   end
 
-  defp set(schema, field), do: from(s in schema, where: not is_nil(field(s, ^field)))
+  # But for what is a copy of the directory's, where its names are.
+  defp set(schema, field) do
+    set = from s in schema, where: not is_nil(field(s, ^field))
+
+    if :from_directory in schema.__schema__(:fields),
+      do: where(set, [s], not s.from_directory),
+      else: set
+  end
 
   defp release(result, gone, ticket), do: give_up_after(result, :ok, gone, ticket)
 
@@ -231,17 +287,21 @@ defmodule QPBX.Core.Reservations do
 
   # An adapter's other port still has the MAC; a deleted organization's numbers stay.
   defp unused(entries) do
-    used =
-      for {kind, schema, field, _} <- @sources,
-          values = for(%{kind: ^kind, value: v} <- entries, do: stored(kind, v)),
-          values != [],
-          value <-
-            Repo.all(
-              from s in schema, where: field(s, ^field) in ^values, select: field(s, ^field)
-            ),
-          do: %{kind: kind, value: text(kind, value)}
-
+    used = in_use(@sources, entries)
     Enum.reject(entries, &in?(&1, used))
+  end
+
+  defp in_use(sources, entries) do
+    for {kind, schema, field, _} <- sources,
+        values = for(%{kind: ^kind, value: v} <- entries, do: stored(kind, v)),
+        values != [],
+        value <-
+          Repo.all(
+            from s in set(schema, field),
+              where: field(s, ^field) in ^values,
+              select: field(s, ^field)
+          ),
+        do: %{kind: kind, value: text(kind, value)}
   end
 
   defp refuse([{cs, _, _} | _] = refused, why) do

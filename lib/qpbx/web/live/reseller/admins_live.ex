@@ -7,7 +7,13 @@ defmodule QPBX.Web.Reseller.AdminsLive do
   @impl true
   def mount(_params, _session, socket) do
     reseller = Core.get_reseller!(socket.assigns.current_scope.reseller_id)
-    {:ok, socket |> assign(page_title: gettext("Admins"), reseller: reseller) |> load()}
+
+    {:ok,
+     socket
+     |> assign(page_title: gettext("Admins"), reseller: reseller)
+     |> managed(~w(invite_admin remove_admin), &directorys_reseller?/1)
+     |> then(&assign(&1, :read_only, directorys_reseller?(&1)))
+     |> load()}
   end
 
   defp load(socket),
@@ -41,7 +47,13 @@ defmodule QPBX.Web.Reseller.AdminsLive do
         {gettext("Admins")}
         <:subtitle>{gettext("They manage your organizations and your brand.")}</:subtitle>
       </.header>
-      <ResellerAdminParts.admins admins={@admins} form={@form} me={@current_account.id} />
+      <.directory_note address={@read_only && @managed_by} area="/reseller" />
+      <ResellerAdminParts.admins
+        admins={@admins}
+        form={@form}
+        me={@current_account.id}
+        read_only={@read_only}
+      />
     </Layouts.app>
     """
   end

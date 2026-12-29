@@ -74,6 +74,20 @@ defmodule QPBX.Web.CellLoginTest do
              "https://cell-b.example.test:8443/login#email=bob%40example.com"
   end
 
+  test "on a reseller's address its brand, and the person sent on as ever", %{conn: conn, a: a} do
+    {:ok, r} = QPBX.Core.create_reseller(%{name: "Acme", slug: "acme"}, @actor)
+    {:ok, r} = QPBX.Core.update_reseller_brand(r, %{product_name: "Acme Voice"}, @actor)
+    has(a, "user_email", "ann@example.com")
+    host = QPBX.Core.reseller_default_address(r)
+
+    for path <- ["/login", "/reseller/login"],
+        do: assert(%{conn | host: host} |> get(path) |> html_response(200) =~ "Acme Voice")
+
+    answer = post(%{conn | host: host}, "/login", login: %{email: "ann@example.com"})
+    assert target(answer) =~ "https://cell-a.example.test/login#"
+    assert html_response(answer, 200) =~ "Acme Voice"
+  end
+
   test "an email nobody has gets the same page, and always the same cell", %{a: a} do
     emails = for n <- 1..40, do: "nobody#{n}@example.com"
     first = Map.new(emails, &{&1, cell_of(ask(&1))})

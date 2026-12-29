@@ -21,14 +21,15 @@ defmodule QPBX.Web.LiveHelpers do
   @doc """
   For a page of what a cell's directory decides (`QPBX.Core.SharedSettings`): assigns `managed_by`, its
   address or nil, and `directory_refusal` (`UI.directory_note/1` says so), and refuses the `events` that would change it.
+  `theirs?`: whether the directory decides what the page (its socket) shows, when that is not always so.
   """
-  def managed(socket, events) do
+  def managed(socket, events, theirs? \\ fn _socket -> true end) do
     socket
     |> assign(:managed_by, Directory.managed_by())
     |> assign(:directory_refusal, Directory.refusal())
     |> attach_hook(:managed, :handle_event, fn event, _params, socket ->
       # Asked again: the cell may have joined since the page was opened.
-      if event in events and Directory.managed_by(),
+      if (event in events and Directory.managed_by()) && theirs?.(socket),
         do:
           {:halt,
            socket
@@ -38,6 +39,10 @@ defmodule QPBX.Web.LiveHelpers do
         else: {:cont, socket}
     end)
   end
+
+  @doc "Whether the page's `reseller` (one without an id: a new one) is only the directory's to change, for `managed/3`."
+  def directorys_reseller?(socket),
+    do: Core.SharedSettings.changeable(socket.assigns.reseller) != :ok
 
   @doc "Says that a change was refused as the directory's."
   def set_by_directory(socket),

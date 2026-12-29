@@ -117,7 +117,7 @@ here in the same change.
 | Number format inputs | `NumberRuleFields.fields/1`, `to_form/1`, `params/1` |
 | Steps several pages share (setup link sent, an empty field as none) | `QPBX.Web.LiveHelpers` (imported in every LiveView): `setup_link_sent/3`, `blank_to_nil/1`; devices online after a registration event: `online_after/2` |
 | The current password and code before a change of credentials (counted as sign-in attempts) | `AccountParts.current_check/1` in the form; `LiveHelpers.assign_sign_in_ip/1` at mount, `proof/2` to `Core.confirm_identity/2`, `check_error/1` for its refusal |
-| A page of what a cell's directory decides (read-only there, its events refused, a line with the address) | `LiveHelpers.managed/2`, `UI.directory_note/1`, `UI.cell_own/1` |
+| A page of what a cell's directory decides (read-only there, its events refused, a line with the address) | `LiveHelpers.managed/3` (a reseller's: with `directorys_reseller?/1`), `UI.directory_note/1`, `UI.cell_own/1` |
 | Routes only a directory of several cells has | plug `QPBX.Web.DirectoryOnly` |
 | Refuse a change to an account that is on the directory (`from_directory`) | `Core.DirectoryAccounts.own/1` |
 | Audit log table | `AuditTable.audit_table/1` |

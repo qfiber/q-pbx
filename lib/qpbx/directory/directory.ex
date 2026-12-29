@@ -11,7 +11,7 @@ defmodule QPBX.Directory do
   require Logger
   alias QPBX.Core.Leader
   alias QPBX.Directory.{Authority, Cells, Heartbeat, Index, Membership}
-  alias QPBX.Directory.{Nginx, Passes, Questions, Reservations, Settings}
+  alias QPBX.Directory.{Nginx, Passes, Questions, Resellers, Reservations, Settings}
 
   @doc "Whether this installation is the directory (`QPBX_DIRECTORY=true`)."
   @spec enabled?() :: boolean()
@@ -123,6 +123,12 @@ defmodule QPBX.Directory do
 
   @doc "A part of them, from 0: `{:ok, %{version, parts, part}}` or `{:error, :invalid_request}`."
   defdelegate settings_part(n), to: Settings, as: :part
+
+  @doc """
+  What the settings leave out of a reseller, for a cell: `part` `password`, `logo_light` or `logo_dark`.
+  `{:ok, %{mark, value}}`, the value in base64 or nil, or `{:error, :invalid_request}`.
+  """
+  defdelegate reseller_part(id, part), to: Resellers, as: :part
 
   @doc """
   The certificate (PEM) of the directory's own authority, made if there is none yet: nginx checks

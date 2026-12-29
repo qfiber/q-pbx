@@ -3,7 +3,8 @@ defmodule QPBX.Web.Reseller.WelcomeLive do
   A reseller admin's onboarding wizard (`/reseller/welcome`): its product name and support
   contacts, its logos, its portal address and the mail server its companies' emails leave
   through. Each step saves by itself and has "Use the platform's", which empties its fields.
-  The home page opens here until Finish (or skipping); it stays reachable as Brand and setup.
+  The home page opens here until Finish (or skipping); it stays reachable as Brand and setup. In a cell a
+  directory's reseller only reads it, without the address, which leads to the directory.
   """
   use QPBX.Web, :live_view
   alias QPBX.Core
@@ -17,12 +18,19 @@ defmodule QPBX.Web.Reseller.WelcomeLive do
     "email" => ~w(smtp_host smtp_port smtp_username smtp_password mail_from)
   }
 
+  @changes ~w(save use_platform upload_logo finish)
+
   @impl true
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(page_title: gettext("Set up your brand"), steps: @steps, dns: nil, test: nil)
+     |> assign(page_title: gettext("Set up your brand"), dns: nil, test: nil)
      |> load(Core.get_reseller!(socket.assigns.current_scope.reseller_id))
+     |> managed(@changes, &directorys_reseller?/1)
+     |> then(&assign(&1, :read_only, directorys_reseller?(&1)))
+     |> then(
+       &assign(&1, :steps, if(&1.assigns.read_only, do: @steps -- ["address"], else: @steps))
+     )
      |> BrandParts.allow_logos()}
   end
 
@@ -31,7 +39,7 @@ defmodule QPBX.Web.Reseller.WelcomeLive do
 
   @impl true
   def handle_params(params, _uri, socket) do
-    step = if params["step"] in @steps, do: params["step"], else: "name"
+    step = if params["step"] in socket.assigns.steps, do: params["step"], else: "name"
     {:noreply, assign(socket, step: step, dns: nil, test: nil)}
   end
 
@@ -97,8 +105,8 @@ defmodule QPBX.Web.Reseller.WelcomeLive do
     end
   end
 
-  defp next(step) do
-    case Enum.drop_while(@steps, &(&1 != step)) do
+  defp next(steps, step) do
+    case Enum.drop_while(steps, &(&1 != step)) do
       [_, n | _] -> ~p"/reseller/welcome?step=#{n}"
       _ -> nil
     end
@@ -106,7 +114,7 @@ defmodule QPBX.Web.Reseller.WelcomeLive do
 
   @impl true
   def render(assigns) do
-    assigns = assign(assigns, next: next(assigns.step))
+    assigns = assign(assigns, next: next(assigns.steps, assigns.step))
 
     ~H"""
     <Layouts.app flash={@flash} {@shell}>
@@ -119,30 +127,45 @@ defmodule QPBX.Web.Reseller.WelcomeLive do
         </:subtitle>
       </.header>
 
+      <.directory_note address={@read_only && @managed_by} area="/reseller" />
       <WelcomeParts.steps steps={@steps} step={@step} />
 
-      <BrandParts.name :if={@step == "name"} form={@form} />
-      <BrandParts.logo :if={@step == "logo"} owner={@reseller} uploads={@uploads} />
-      <WelcomeParts.address :if={@step == "address"} form={@form} reseller={@reseller} dns={@dns} />
-      <WelcomeParts.email
-        :if={@step == "email"}
-        form={@form}
-        reseller={@reseller}
-        test={@test}
-        to={@current_account.email}
-      />
+      <fieldset disabled={@read_only}>
+        <BrandParts.name :if={@step == "name"} form={@form} />
+        <BrandParts.logo :if={@step == "logo"} owner={@reseller} uploads={@uploads} />
+        <WelcomeParts.address :if={@step == "address"} form={@form} reseller={@reseller} dns={@dns} />
+        <WelcomeParts.email
+          :if={@step == "email"}
+          form={@form}
+          reseller={@reseller}
+          test={@test}
+          to={@current_account.email}
+        />
+      </fieldset>
 
       <div class="flex flex-wrap gap-3 border-t border-base-300 pt-4">
-        <.button type="button" phx-click="use_platform" id="use-platform" class="btn btn-ghost">
+        <.button
+          :if={!@read_only}
+          type="button"
+          phx-click="use_platform"
+          id="use-platform"
+          class="btn btn-ghost"
+        >
           {gettext("Use the platform's")}
         </.button>
         <.link :if={@next} patch={@next} id="welcome-next" class="btn btn-primary">
           {gettext("Next")} <.icon name="hero-arrow-right" class="size-4 rtl:rotate-180" />
         </.link>
-        <.button :if={!@next} variant="primary" phx-click="finish" id="welcome-finish">
+        <.button :if={!@next && !@read_only} variant="primary" phx-click="finish" id="welcome-finish">
           {gettext("Finish")}
         </.button>
-        <.button :if={@next} type="button" phx-click="finish" id="welcome-skip" class="btn btn-ghost">
+        <.button
+          :if={@next && !@read_only}
+          type="button"
+          phx-click="finish"
+          id="welcome-skip"
+          class="btn btn-ghost"
+        >
           {gettext("Skip the rest")}
         </.button>
       </div>

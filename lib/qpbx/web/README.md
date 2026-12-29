@@ -353,7 +353,7 @@ tenant's time zone). Linked from the Calls page with its days.
 `X-QPBX-Secret` equal to `QPBX.Edge.event_secret/0` (refused while unset); hands the report
 to `QPBX.Edge.registration_report/1` (204, or 422 for an unknown extension).
 
-**Cells of a directory:** `POST /directory/join`, `/directory/heartbeat`, `/directory/pass` and
+**Cells of a directory:** `POST /directory/join`, `/directory/heartbeat`, `/directory/settings`, `/directory/reseller`, `/directory/pass` and
 `/directory/index/reserve`, `release`, `replace` (`DirectoryController`,
 `QPBX.Directory`): 404 unless this installation is a directory (plug `QPBX.Web.DirectoryOnly`); all but joining need
 `X-Cell-Certificate`, taken only when the connection itself comes from loopback
@@ -448,7 +448,8 @@ may use, limits, its admins invited and removed (`/v1/resellers/:id/admins`), it
 puts a company under a reseller and the organizations list names it; API `/v1/resellers`
 (platform keys; `has_tenants` on delete) and `reseller_id` on `PATCH /v1/tenants/:id`. Suspend and
 Resume on the organization and reseller pages (`POST /v1/tenants/:id/suspend`, `/resume`, the same
-under `/v1/resellers/:id`); a suspended organization's sign-in says so, its keys get 403 `suspended`. Plans: the list, `/platform/plans/new` and `/platform/plans/:id` are
+under `/v1/resellers/:id`); a suspended organization's sign-in says so, its keys get 403 `suspended`. In a cell of a directory its resellers are only
+read on all these pages (`LiveHelpers.managed/3`; their own wizard without the address) and 409 `set_by_directory` in `/v1`. Plans: the list, `/platform/plans/new` and `/platform/plans/:id` are
 separate pages.
 `lab/done-when/portal-shots.mjs` takes review screenshots (desktop and phone, light and dark,
 English and Arabic).

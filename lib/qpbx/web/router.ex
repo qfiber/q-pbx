@@ -80,6 +80,7 @@ defmodule QPBX.Web.Router do
     post "/heartbeat", DirectoryController, :heartbeat
     post "/settings", DirectoryController, :settings
     post "/pass", DirectoryController, :pass
+    post "/reseller", DirectoryController, :reseller
     post "/index/reserve", DirectoryController, :reserve
     post "/index/release", DirectoryController, :release
     post "/index/replace", DirectoryController, :replace

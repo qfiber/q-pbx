@@ -34,6 +34,11 @@ defmodule QPBX.Core.Reseller do
     field :onboarded_at, :utc_datetime
     # A copy of the directory's, in a cell of it.
     field :from_directory, :boolean, default: false
+    # Of its password and logos there, and the one of those here (QPBX.Core.SharedResellers).
+    field :directory_mark, :string
+    field :directory_mark_taken, :string
+    # The directory has it no more; it stays while something here hangs on it.
+    field :directory_removed_at, :utc_datetime
     has_many :tenants, Tenant
     timestamps(type: :utc_datetime)
   end
@@ -59,11 +64,9 @@ defmodule QPBX.Core.Reseller do
   end
 
   # Its default address, and the names of its companies' portals later, hang on it.
-  defp slug_fixed(%{data: %{id: id}} = cs) when not is_nil(id) do
-    if get_change(cs, :slug),
+  defp slug_fixed(cs) do
+    if Ecto.get_meta(cs.data, :state) == :loaded and get_change(cs, :slug) != nil,
       do: add_error(cs, :slug, "cannot change after it is created"),
       else: cs
   end
-
-  defp slug_fixed(cs), do: cs
 end

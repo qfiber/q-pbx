@@ -123,7 +123,8 @@ reseller. `delete_reseller/2` removes its logo files too. Logos of resellers and
 `put_brand_logo/4` (a PNG or WebP upload checked by
 `QPBX.Core.check_logo/1`, stored in the `brand` area, set on the reseller, the old file removed;
 `nil` back to the platform's) and `brand_logo/2` (`{:ok, type, bytes}` or `:error`), served at
-`/brand/:id/:theme`.
+`/brand/:id/:theme`. For `QPBX.Directory`, a reseller copied from one: `copy_brand_logo/3`,
+`remove_copied_reseller/1`, and `delete_logos/1` of files nobody has any more.
 
 **Sending email:** every email goes through `QPBX.Notify.Mail` (`deliver/1`, `sender/0`): the
 SMTP server and sender saved on the platform settings page, else the installation's, read at

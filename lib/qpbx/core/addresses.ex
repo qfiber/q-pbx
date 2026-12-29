@@ -3,7 +3,8 @@ defmodule QPBX.Core.Addresses do
   The addresses of companies and resellers (`docs/RESELLERS.md`, Addresses): the default
   `<slug>.<base domain>`, which always works, and one domain of their own
   (`tenants.custom_domain`, `resellers.portal_domain`). Whose address a host is, the domains to
-  get certificates for, and the address to put in links.
+  get certificates for, and the address to put in links. In a cell a copied reseller has none: its
+  addresses lead to the directory.
   """
   import Ecto.Changeset, except: [change: 1, change: 2]
   import Ecto.Query
@@ -64,14 +65,16 @@ defmodule QPBX.Core.Addresses do
     host = String.downcase(host)
     slug = String.replace_suffix(host, "." <> QPBX.Core.sip_base_domain(), "")
 
-    Repo.one(from r in Reseller, where: r.portal_domain == ^host or r.slug == ^slug, limit: 1) ||
+    Repo.one(from r in here(), where: r.portal_domain == ^host or r.slug == ^slug, limit: 1) ||
       Repo.one(from t in Tenant, where: t.sip_domain == ^host or t.custom_domain == ^host)
   end
+
+  defp here, do: from(r in Reseller, where: not r.from_directory)
 
   @doc "Whether `host` is a company's or reseller's own domain, not one under the base domain."
   def custom?(host),
     do:
-      Repo.exists?(from r in Reseller, where: r.portal_domain == ^host) or
+      Repo.exists?(from r in here(), where: r.portal_domain == ^host) or
         Repo.exists?(from t in Tenant, where: t.custom_domain == ^host)
 
   @doc "The default address of the account's company or reseller; the portal's for anyone else."
@@ -87,7 +90,7 @@ defmodule QPBX.Core.Addresses do
     tenants = Repo.all(from t in Tenant, select: {t.sip_domain, t.custom_domain})
 
     resellers =
-      for {slug, own} <- Repo.all(from r in Reseller, select: {r.slug, r.portal_domain}),
+      for {slug, own} <- Repo.all(from r in here(), select: {r.slug, r.portal_domain}),
           do: {Brand.default_address(%{slug: slug}), own}
 
     for {default, own} <- tenants ++ resellers, d <- [default, own], d, do: d
@@ -112,7 +115,8 @@ defmodule QPBX.Core.Addresses do
   defp own_domains(id) when is_binary(id) do
     Repo.one(
       from t in Tenant,
-        left_join: r in assoc(t, :reseller),
+        left_join: r in ^here(),
+        on: r.id == t.reseller_id,
         where: t.id == ^id,
         select: [t.custom_domain, r.portal_domain]
     ) || []

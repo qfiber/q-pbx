@@ -4,7 +4,7 @@ defmodule QPBX.Core.Brands do
   `branding`), else its reseller's, else the platform's; and a company's own brand, audited.
   """
   alias Ecto.Multi
-  alias QPBX.Core.{Audit, Brand, Reseller, ResellerAdmin, Tenant, User}
+  alias QPBX.Core.{Audit, Brand, Reseller, ResellerAdmin, SharedSettings, Tenant, User}
   alias QPBX.Repo
 
   @platform %{
@@ -59,7 +59,13 @@ defmodule QPBX.Core.Brands do
   Sets a reseller's or company's logo key (`theme` "light" or "dark"; nil removes it):
   `{:ok, owner, old_key}`; the caller removes the old file.
   """
-  def put_logo(owner, theme, key, actor) when theme in ~w(light dark) do
+  def put_logo(%Reseller{} = r, theme, key, actor),
+    do: with(:ok <- SharedSettings.changeable(r), do: set_logo(r, theme, key, actor))
+
+  def put_logo(owner, theme, key, actor), do: set_logo(owner, theme, key, actor)
+
+  @doc false
+  def set_logo(owner, theme, key, actor) when theme in ~w(light dark) do
     field = String.to_existing_atom("logo_" <> theme)
     action = if is_struct(owner, Reseller), do: "reseller.logo", else: "tenant.logo"
 

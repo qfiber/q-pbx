@@ -2,12 +2,13 @@ defmodule QPBX.Directory.Index do
   @moduledoc """
   The directory's index: which cell a name is in (`QPBX.Core.Reservations` lists the kinds). A cell
   changes its own entries only; of another's it learns that a name is taken, nothing more, and that
-  so often an hour (`directory_taken_per_hour`), and it holds `directory_names_per_cell` at most.
+  so often an hour (`directory_taken_per_hour`), and it holds `directory_names_per_cell` at most. The names of
+  the directory's own resellers and their admins are not in it: both sides look at the other under its lock.
   """
   import Ecto.Query
   require Logger
   alias QPBX.Core
-  alias QPBX.Directory.{Cell, Entry}
+  alias QPBX.Directory.{Cell, Entry, Reservations}
   alias QPBX.Repo
 
   @kinds ~w(slug domain number mac user_email reseller_admin_email api_key scim_token)
@@ -114,6 +115,31 @@ defmodule QPBX.Directory.Index do
     end
   end
 
+  @doc """
+  Writes something of the directory's own with these names, unless a cell has one of them: `write` runs in the
+  transaction that keeps every cell from reserving, which an error of it rolls back.
+  """
+  @spec beside_cells([{String.t(), String.t()}], (-> result)) ::
+          result | {:taken, [{String.t(), String.t()}]}
+        when result: {:ok, term()} | {:error, term()}
+  def beside_cells(names, write) do
+    result =
+      Repo.transaction(fn ->
+        lock_names()
+        cells = names |> with_same() |> cells_with()
+
+        with [] <- Enum.filter(names, &held?(&1, cells)),
+             {:ok, written} <- write.() do
+          written
+        else
+          [_ | _] = taken -> Repo.rollback({:taken, taken})
+          {:error, reason} -> Repo.rollback(reason)
+        end
+      end)
+
+    with {:error, {:taken, _} = taken} <- result, do: taken
+  end
+
   @doc "Gives up the cell's own among them, but none reserved again since `ticket`."
   @spec release(Cell.t(), term(), term()) :: :ok | {:error, :invalid_request}
   def release(cell, entries, ticket) do
@@ -218,13 +244,13 @@ defmodule QPBX.Directory.Index do
 
     # Until the end of the transaction, so that what is free stays free, an email in both its kinds.
     # shortcut: one change at a time over all cells, lock per name when cells wait for each other
-    Repo.query!("SELECT pg_advisory_xact_lock(hashtext('directory_entries'))")
-    cells = cells_of(rows)
-    {own, others} = Enum.split_with(rows, &(cells[{&1.kind, &1.value}] == cell.id))
+    lock_names()
+    cells = holders(rows)
+    {own, others} = Enum.split_with(rows, &(cells[key(&1)] == cell.id))
 
     {taken, free} =
       Enum.split_with(others, fn row ->
-        Enum.any?(same(row.kind), &(Map.get(cells, {&1, row.value}, cell.id) != cell.id))
+        Enum.any?(with_same([key(row)]), &(Map.get(cells, &1, cell.id) != cell.id))
       end)
 
     {new, over} = Enum.split(free, max(most - held, 0))
@@ -232,15 +258,32 @@ defmodule QPBX.Directory.Index do
     %{own: own, taken: taken, new: new, over: over}
   end
 
-  defp cells_of(rows) do
-    kinds = rows |> Enum.flat_map(&same(&1.kind)) |> Enum.uniq()
-    values = rows |> Enum.map(& &1.value) |> Enum.uniq()
+  defp lock_names, do: Repo.query!("SELECT pg_advisory_xact_lock(hashtext('directory_entries'))")
+
+  # The cell of each name, nil: the directory itself. One a cell had before the directory did stays the cell's.
+  defp holders(rows) do
+    names = rows |> Enum.map(&key/1) |> with_same()
+
+    # A directory that is a cell of its own has them among that cell's.
+    own = if Reservations.member?(), do: [], else: Core.Reservations.shared(names)
+    own |> Map.new(&{&1, nil}) |> Map.merge(cells_with(names))
+  end
+
+  defp cells_with(names) do
+    kinds = names |> Enum.map(&elem(&1, 0)) |> Enum.uniq()
+    values = names |> Enum.map(&elem(&1, 1)) |> Enum.uniq()
     names = from e in Entry, where: e.kind in ^kinds and e.value in ^values
     Map.new(Repo.all(from e in names, select: {{e.kind, e.value}, e.cell_id}))
   end
 
+  defp held?(name, cells), do: Enum.any?(with_same([name]), &cells[&1])
+
+  defp with_same(names), do: for({kind, value} <- names, same <- same(kind), do: {same, value})
+
   defp same(kind) when kind in @emails, do: @emails
   defp same(kind), do: [kind]
+
+  defp key(%{kind: kind, value: value}), do: {kind, value}
 
   defp near(cell, held, _new, most, [_ | _]),
     do: Logger.warning("directory: #{cell.name} holds #{held} names, no more than #{most} fit")

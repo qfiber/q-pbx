@@ -3,18 +3,23 @@ defmodule QPBX.Web.Platform.ResellersLive do
   Platform admin: resellers (`/platform/resellers`), a new one (`/new`) or one (`/:id`): its
   name, slug (fixed once made), the plans it may give its companies, its limits over all of them,
   its companies, and deleting it (refused while it has companies). A company is put under a
-  reseller on the company's page.
+  reseller on the company's page. In a cell a directory's are only read.
   """
   use QPBX.Web, :live_view
   alias QPBX.Core
   alias QPBX.Core.Reseller
   alias QPBX.Web.ResellerAdminParts
 
+  @changes ~w(save suspend resume invite_admin remove_admin delete)
+
   @impl true
   def mount(_params, _session, socket),
     do:
       {:ok,
-       assign(socket, page_title: gettext("Resellers"), plans: Core.list_plans()) |> load_rows()}
+       socket
+       |> assign(page_title: gettext("Resellers"), plans: Core.list_plans())
+       |> managed(@changes, &directorys_reseller?/1)
+       |> load_rows()}
 
   defp load_rows(socket),
     do:
@@ -40,6 +45,7 @@ defmodule QPBX.Web.Platform.ResellersLive do
       admin_form: to_form(Core.change_reseller_admin(), as: :admin),
       form: to_form(Core.change_reseller(r))
     )
+    |> then(&assign(&1, :read_only, directorys_reseller?(&1)))
   end
 
   @impl true
@@ -147,7 +153,7 @@ defmodule QPBX.Web.Platform.ResellersLive do
         </:subtitle>
         <:actions>
           <.link
-            :if={@live_action == :index}
+            :if={@live_action == :index && !@managed_by}
             patch={~p"/platform/resellers/new"}
             class="btn btn-primary"
             id="new-reseller"
@@ -163,6 +169,16 @@ defmodule QPBX.Web.Platform.ResellersLive do
           </.link>
         </:actions>
       </.header>
+      <.directory_note address={@read_only && @managed_by} refusal={@directory_refusal} />
+      <p
+        :if={@reseller.directory_removed_at}
+        id="removed-there"
+        class="alert alert-warning text-sm mb-4"
+      >
+        {gettext(
+          "The directory has this reseller no more. It goes from this cell once it has no organizations and numbers here and its last months are billed."
+        )}
+      </p>
 
       <.live_component
         :if={@live_action == :index}
@@ -176,6 +192,10 @@ defmodule QPBX.Web.Platform.ResellersLive do
       >
         <:col :let={row} label={gettext("Reseller")}>
           <span class="font-semibold">{row.reseller.name}</span>
+          <.cell_own row={row.reseller} managed_by={@managed_by} />
+          <.chip :if={row.reseller.directory_removed_at} tone={:warm}>
+            {gettext("Removed on the directory")}
+          </.chip>
           <span class="block text-xs text-muted" dir="ltr">{row.reseller.slug}</span>
         </:col>
         <:col :let={row} label={gettext("Organizations")}>
@@ -195,7 +215,7 @@ defmodule QPBX.Web.Platform.ResellersLive do
         phx-change="validate"
         phx-submit="save"
       >
-        <div class="divide-y divide-base-300">
+        <fieldset disabled={@read_only} class="divide-y divide-base-300">
           <.section title={gettext("Reseller")} icon="hero-briefcase">
             <div class="grid sm:grid-cols-2 gap-x-4 max-w-2xl">
               <.input field={@form[:name]} label={gettext("Name")} required />
@@ -262,8 +282,8 @@ defmodule QPBX.Web.Platform.ResellersLive do
               />
             </div>
           </.section>
-        </div>
-        <.form_actions>
+        </fieldset>
+        <.form_actions :if={!@read_only}>
           <.button variant="primary" id="save-reseller">
             {if @reseller.id, do: gettext("Save"), else: gettext("Create reseller")}
           </.button>
@@ -301,7 +321,7 @@ defmodule QPBX.Web.Platform.ResellersLive do
         icon="hero-user-group"
         hint={gettext("They sign in at /reseller with two-factor authentication.")}
       >
-        <ResellerAdminParts.admins admins={@admins} form={@admin_form} />
+        <ResellerAdminParts.admins admins={@admins} form={@admin_form} read_only={@read_only} />
       </.section>
 
       <.section :if={@reseller.id} title={gettext("Its organizations")} icon="hero-building-office-2">
