@@ -18,10 +18,17 @@ defmodule QPBX.Web.Account.AccountLive do
      |> assign(page_title: gettext("My account"), totp: nil, codes: nil, confirm: nil)
      # A browser makes no passkey of the base domain on a domain of a company's own.
      |> assign(passkeys_here: not Core.custom_domain?(socket.host_uri.host))
+     |> assign(directory: directory(socket.assigns.current_account))
      |> assign_sign_in_ip()
      |> forms()
      |> load()}
   end
+
+  # The address where this account is managed, or nil: here.
+  defp directory(%{from_directory: true}),
+    do: with(%{address: address} <- QPBX.Directory.membership(), do: address)
+
+  defp directory(_account), do: nil
 
   defp load(socket) do
     assign(socket,
@@ -44,9 +51,14 @@ defmodule QPBX.Web.Account.AccountLive do
 
   defp keep(socket), do: socket.assigns.current_session.id
 
+  # Core refuses these changes as well.
+  @impl true
+  def handle_event(event, _params, %{assigns: %{directory: address}} = socket)
+      when address != nil and event not in ["revoke", "revoke_others"],
+      do: {:noreply, socket}
+
   ## Profile
 
-  @impl true
   def handle_event("save_profile", %{"profile" => attrs}, socket) do
     a = socket.assigns.current_account
 
@@ -262,11 +274,23 @@ defmodule QPBX.Web.Account.AccountLive do
         {gettext("My account")}
         <:subtitle>
           <span dir="ltr">{@current_account.email}</span>
-          · {gettext("Forgot your password? An administrator sends you a new setup link.")}
+          <span :if={!@directory}>
+            · {gettext("Forgot your password? An administrator sends you a new setup link.")}
+          </span>
         </:subtitle>
       </.header>
 
-      <section class="rounded-[12px] border border-hairline bg-base-100 shadow-card p-5 sm:p-6 divide-y divide-base-300">
+      <p :if={@directory} id="on-directory" class="alert alert-info text-sm">
+        <span>
+          {gettext("This account is managed on the directory: name, password and second factor.")}
+          <a href={@directory} class="link" dir="ltr">{@directory}</a>
+        </span>
+      </p>
+
+      <section
+        :if={!@directory}
+        class="rounded-[12px] border border-hairline bg-base-100 shadow-card p-5 sm:p-6 divide-y divide-base-300"
+      >
         <.section title={gettext("Profile")} icon="hero-user-circle">
           <.form for={@profile_form} id="profile-form" phx-submit="save_profile">
             <div class="grid sm:grid-cols-2 gap-x-4">

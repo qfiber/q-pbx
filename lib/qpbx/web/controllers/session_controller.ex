@@ -80,7 +80,7 @@ defmodule QPBX.Web.SessionController do
 
   def delete(conn, _params), do: Auth.log_out(conn)
 
-  # On the directory of several cells: the person goes on to their cell's own address.
+  # On the directory of several cells: a company's person goes on to their cell's own address.
   defp find_cell(conn, _) do
     cond do
       not in_a_cell?(conn) ->
@@ -99,9 +99,8 @@ defmodule QPBX.Web.SessionController do
 
   defp to_cell(conn, %{"email" => email}) when is_binary(email) and byte_size(email) <= 255 do
     email = String.trim(email)
-    kind = if audience(conn) == :reseller, do: "reseller_admin_email", else: "user_email"
 
-    case Directory.login_cell(kind, email) do
+    case Directory.login_cell("user_email", email) do
       nil ->
         render_login(
           conn,
@@ -120,6 +119,7 @@ defmodule QPBX.Web.SessionController do
           url: url,
           host: host,
           action: login_path(conn),
+          intro: gettext("Your sign-in page is at this address:"),
           page_title: gettext("Log in")
         )
     end
@@ -128,8 +128,8 @@ defmodule QPBX.Web.SessionController do
   # Nothing a browser's email field sends.
   defp to_cell(conn, _), do: render_login(conn, nil)
 
-  # Companies and resellers live in the cells; the platform's admins sign in here.
-  defp in_a_cell?(conn), do: Directory.enabled?() and audience(conn) != :platform
+  # Companies live in the cells; the platform's admins and the resellers' sign in here.
+  defp in_a_cell?(conn), do: Directory.enabled?() and audience(conn) == :tenant
 
   defp login_path(conn) do
     case audience(conn) do
@@ -139,11 +139,19 @@ defmodule QPBX.Web.SessionController do
     end
   end
 
-  # A mistyped email led here from the directory: its page again. Not from a company's or reseller's own address.
-  defp other_email(conn) do
-    if audience(conn) != :platform and Directory.Reservations.member?() and
-         is_nil(Core.address_owner(conn.host)),
-       do: Directory.membership().address <> login_path(conn)
+  # In a cell, on its shared address: back to the directory's email page after a mistyped one, or to where an
+  # admin whose account is there opens this cell.
+  defp directory(conn) do
+    if Directory.Reservations.member?() and is_nil(Core.address_owner(conn.host)) do
+      path =
+        case audience(conn) do
+          :platform -> ~p"/platform/cells"
+          :reseller -> ~p"/reseller"
+          :tenant -> ~p"/login"
+        end
+
+      Directory.membership().address <> path
+    end
   end
 
   defp render_login(conn, error) do
@@ -155,7 +163,8 @@ defmodule QPBX.Web.SessionController do
         action: login_path(conn),
         platform?: audience(conn) == :platform,
         platform_login?: QPBX.Firewall.admin_allowed?(conn.remote_ip),
-        other_email: other_email(conn),
+        directory: directory(conn),
+        shared_email?: audience(conn) == :tenant,
         sso: if(audience(conn) == :tenant, do: SsoController.org(conn)),
         error: error,
         page_title: gettext("Log in")

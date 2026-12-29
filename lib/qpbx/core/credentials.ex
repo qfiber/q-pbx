@@ -4,6 +4,7 @@ defmodule QPBX.Core.Credentials do
   password (Argon2) and TOTP 2FA.
   """
   import Ecto.Changeset
+  import Ecto.Query, only: [from: 2]
 
   @min_password 12
   @max_password 256
@@ -34,8 +35,15 @@ defmodule QPBX.Core.Credentials do
     |> validate_length(:email, max: 160)
     |> validate_length(:name, max: 200)
     |> validate_inclusion(:locale, QPBX.Core.locales())
-    |> unsafe_validate_unique(:email, QPBX.Repo)
+    |> unsafe_validate_unique(:email, QPBX.Repo, query: own(cs.data.__struct__))
     |> unique_constraint(:email)
+  end
+
+  # An account of the directory's in this cell (`from_directory`) may have the same one.
+  defp own(schema) do
+    if :from_directory in schema.__schema__(:fields),
+      do: from(a in schema, where: not a.from_directory),
+      else: schema
   end
 
   def password_changeset(account, attrs) do

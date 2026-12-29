@@ -106,6 +106,11 @@ defmodule QPBX.Web.LiveHelpers do
   def check_error(:password), do: {:current_password, {gettext("is not correct"), []}}
   def check_error(:current_code), do: {:current_code, {gettext("is not valid"), []}}
 
+  def check_error(:directory_account),
+    do:
+      {:current_password,
+       {gettext("is on the directory: this needs an account of this cell"), []}}
+
   def check_error(:blocked),
     do: {:current_password, {gettext("too many wrong attempts; try again later"), []}}
 end

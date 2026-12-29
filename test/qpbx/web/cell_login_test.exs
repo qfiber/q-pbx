@@ -24,7 +24,7 @@ defmodule QPBX.Web.CellLoginTest do
     {:ok, %{taken: []}} = Directory.reserve_names(cell, [entry], 1)
   end
 
-  defp ask(email, path \\ "/login"), do: post(build_conn(), path, login: %{email: email})
+  defp ask(email), do: post(build_conn(), "/login", login: %{email: email})
 
   # Where the page leads: its one link out.
   defp target(conn) do
@@ -36,22 +36,29 @@ defmodule QPBX.Web.CellLoginTest do
 
   defp cell_of(conn), do: conn |> target() |> URI.parse() |> Map.fetch!(:host)
 
-  test "both pages ask for the email only; the platform's admins sign in here", %{conn: conn} do
-    for path <- ["/login", "/reseller/login"] do
-      html = conn |> get(path) |> html_response(200)
-      assert html =~ ~s(action="#{path}")
-      assert html =~ ~s(name="login[email]")
-      refute html =~ "password]"
-    end
+  test "companies' page asks for the email only; the platform's and resellers' admins sign in here",
+       %{
+         conn: conn
+       } do
+    html = conn |> get(~p"/login") |> html_response(200)
+    assert html =~ ~s(action="/login")
+    assert html =~ ~s(name="login[email]")
+    refute html =~ "password]"
 
-    assert conn |> get(~p"/platform/login") |> html_response(200) =~ "login[password]"
-    {conn, _} = signed_in(conn, platform_admin_fixture())
-    assert conn |> get(~p"/platform/account") |> html_response(200)
+    {reseller, reseller_admin} = reseller_admin_fixture()
+    {:ok, _} = QPBX.Core.finish_reseller_onboarding(reseller, reseller_admin)
+
+    for {area, admin} <- [{"/platform", platform_admin_fixture()}, {"/reseller", reseller_admin}] do
+      assert build_conn() |> get(area <> "/login") |> html_response(200) =~ "login[password]"
+      {conn, _} = signed_in(build_conn(), admin)
+      assert conn |> get(area <> "/account") |> html_response(200)
+      assert conn |> get(area) |> html_response(200)
+    end
   end
 
   test "an email leads to its cell's own sign-in page, itself only in the fragment", %{a: a, b: b} do
+    has(b, "user_email", "bob@example.com")
     has(a, "user_email", "ann+1@example.com")
-    has(b, "reseller_admin_email", "bob@example.com")
 
     conn = ask(" Ann+1@Example.com ")
     assert target(conn) == "https://cell-a.example.test/login#email=Ann%2B1%40Example.com"
@@ -63,8 +70,8 @@ defmodule QPBX.Web.CellLoginTest do
     [policy] = get_resp_header(conn, "content-security-policy")
     assert policy == QPBX.Web.CSP.policy(:none)
 
-    assert target(ask("bob@example.com", "/reseller/login")) ==
-             "https://cell-b.example.test:8443/reseller/login#email=bob%40example.com"
+    assert target(ask("bob@example.com")) ==
+             "https://cell-b.example.test:8443/login#email=bob%40example.com"
   end
 
   test "an email nobody has gets the same page, and always the same cell", %{a: a} do
@@ -75,9 +82,6 @@ defmodule QPBX.Web.CellLoginTest do
              ~w(cell-a.example.test cell-b.example.test)
 
     for email <- emails, do: assert(cell_of(ask(String.upcase(email))) == first[email])
-
-    # Which one says nothing of the other page's, or who is known on one of them would show.
-    assert Enum.any?(emails, &(cell_of(ask(&1, "/reseller/login")) != first[&1]))
 
     # The same page as a known one's, but for the address.
     has(a, "user_email", "known@example.com")
@@ -108,11 +112,9 @@ defmodule QPBX.Web.CellLoginTest do
 
     {:ok, _} = Directory.remove_cell("cell-b", @actor)
 
-    for path <- ["/login", "/reseller/login"] do
-      html = "ann@example.com" |> ask(path) |> html_response(200)
-      assert html =~ "Signing in is not possible at the moment"
-      refute html =~ "to-cell"
-    end
+    html = "ann@example.com" |> ask() |> html_response(200)
+    assert html =~ "Signing in is not possible at the moment"
+    refute html =~ "to-cell"
   end
 
   test "whatever is typed, the link leads to a cell" do
@@ -174,8 +176,8 @@ defmodule QPBX.Web.CellLoginTest do
     Application.put_env(:qpbx, QPBX.Web.Captcha, provider: :pow)
     on_exit(fn -> Application.put_env(:qpbx, QPBX.Web.Captcha, old) end)
 
-    for path <- ["/login", "/reseller/login"], _ <- 1..7 do
-      html = "a@b.test" |> ask(path) |> html_response(200)
+    for _ <- 1..7 do
+      html = "a@b.test" |> ask() |> html_response(200)
       assert html =~ "automatic check did not pass"
       # Firefox would fill a used answer in again.
       assert html =~ ~r/<input[^>]+name="pow"[^>]+autocomplete="off"/
@@ -195,11 +197,9 @@ defmodule QPBX.Web.CellLoginTest do
     html = out |> recycle() |> get(~p"/platform/login") |> html_response(200)
     assert html |> LazyHTML.from_document() |> hrefs("#home-logo") == ["/platform/login"]
 
-    for path <- ["/login", "/reseller/login"] do
-      html = build_conn() |> get(path) |> html_response(200) |> LazyHTML.from_document()
-      assert hrefs(html, "#platform-login") == ["/platform/login"]
-      assert hrefs(html, "#home-logo") == [path]
-    end
+    html = build_conn() |> get(~p"/login") |> html_response(200) |> LazyHTML.from_document()
+    assert hrefs(html, "#platform-login") == ["/platform/login"]
+    assert hrefs(html, "#home-logo") == ["/login"]
 
     has(a, "user_email", "known@example.com")
     page = fn email -> email |> ask() |> html_response(200) |> normal(email) end
@@ -232,22 +232,24 @@ defmodule QPBX.Web.CellLoginTest do
       :ok
     end
 
-    defp other_email(conn, path) do
+    defp on_directory(conn, path) do
       html = conn |> get(path) |> html_response(200)
       assert html =~ "login[password]"
-      html |> LazyHTML.from_document() |> hrefs("#other-email")
+      html |> LazyHTML.from_document() |> hrefs("#on-directory")
     end
 
-    test "its shared pages lead back to the directory's, for an email mistyped there" do
-      for path <- ["/login", "/reseller/login"],
-          do:
-            assert(other_email(build_conn(), path) == ["https://directory.example.test" <> path])
+    test "its shared pages lead to the directory's: another email, or where admins open the cell" do
+      for {path, to} <- [
+            {"/login", "/login"},
+            {"/reseller/login", "/reseller"},
+            {"/platform/login", "/platform/cells"}
+          ],
+          do: assert(on_directory(build_conn(), path) == ["https://directory.example.test" <> to])
 
       # Also after a wrong password.
       login = %{email: "ann@example.com", password: "wrong"}
       html = build_conn() |> post(~p"/login", login: login) |> html_response(200)
-      assert html =~ "other-email"
-      assert other_email(build_conn(), "/platform/login") == []
+      assert html =~ "on-directory"
     end
 
     test "not a company's or reseller's own address, nor an installation in no directory" do
@@ -263,10 +265,10 @@ defmodule QPBX.Web.CellLoginTest do
             {own, "/login"},
             {own, "/reseller/login"}
           ],
-          do: assert(other_email(%{build_conn() | host: host}, path) == [])
+          do: assert(on_directory(%{build_conn() | host: host}, path) == [])
 
       :persistent_term.put({Directory.Reservations, :member}, false)
-      assert other_email(build_conn(), "/login") == []
+      assert on_directory(build_conn(), "/login") == []
     end
   end
 

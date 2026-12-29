@@ -107,6 +107,12 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   (`lib/qpbx/directory/README.md`). `Core.SharedCheck` compares what is decided about calls before and after `put/2` and refuses
   it; `own/0` makes the copies the cell's own when it leaves.
   `offered_plans/1`: which of these plans a new company may get there.
+- A directory's people in its cell (`QPBX.Core.DirectoryAccounts`, #9): `enter/2` makes or updates the platform or reseller admin
+  with the directory's id (`from_directory`, no password or second factor) and starts their session (audit `account.login`,
+  method `directory`); `{:error, :own_account | :no_reseller | :suspended}`. Emails are unique among this installation's own
+  accounts only: a directory's may repeat one, and a search by email finds the own one first. What changes such an account
+  or its credentials (setup link, password, 2FA, passkeys, profile, `confirm_identity/2`) is `{:error, :directory_account}`.
+  `leave_directory_accounts/0` removes them and their sessions.
 - Plans: `list_plans/0`, `get_plan!/1`, `change_plan/2`, `create_plan/2`, `update_plan/3`
   (announces `ConfigChanged` "plans", so call control uses the new limits at once).
 - Resellers (platform, `QPBX.Core.Resellers`, table `resellers`; `docs/RESELLERS.md`, R-1):
@@ -239,7 +245,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   an unfinished claim given up after a minute.
 - Sessions: `create_session/2`, `fetch_session/2` (`touch: false` for checks that are not
   activity), `list_sessions/1`, `revoke_session/3`, `revoke_sessions/3` (`except:`),
-  `end_session/1`, `session_idle_timeout/0`. A setup link and 2FA set up at sign-in revoke all
+  `end_session/1`, `session_idle_timeout/0`, `fetch_session_by_id/2` (as `fetch_session/2`, for one a cell asks about);
+  in a cell those begun with a directory's pass: `pass_sessions/0`, `end_pass_sessions/1`. A setup link and 2FA set up at sign-in revoke all
   sessions; changes on My account keep the session in use.
   `QPBX.Core.SessionSweeper` ends idle/expired sessions every 30 s.
 - Login limits: `login_check/1`, `login_failed/4` (IP, optional account, `:password` or

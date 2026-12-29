@@ -52,8 +52,10 @@ defmodule QPBX.Web.AuthHTML do
       <p class="text-xs text-muted">
         {gettext("Forgot your password? Ask your administrator for a new setup link.")}
       </p>
-      <.link :if={@other_email} href={@other_email} id="other-email" class="link text-sm">
-        {gettext("Use another email")}
+      <.link :if={@directory} href={@directory} id="on-directory" class="link text-sm">
+        {if @shared_email?,
+          do: gettext("Use another email"),
+          else: gettext("Sign in on the directory")}
       </.link>
     </Layouts.auth>
     """
@@ -95,20 +97,41 @@ defmodule QPBX.Web.AuthHTML do
     """
   end
 
-  @doc "On to the cell's own sign-in page, by itself (`data-continue` in app.js) or with a click."
+  @doc "On to a cell's own address, by itself (`data-continue` in app.js) or with a click; `intro` says what for."
   def to_cell(assigns) do
     ~H"""
     <Layouts.auth flash={@flash} brand={@brand} locale={@locale} login={@action}>
       <.header>
-        {gettext("Log in")}
+        {@page_title}
         <:subtitle>
-          {gettext("Your sign-in page is at this address:")}
+          {@intro}
           <span dir="ltr" class="font-semibold break-all">{@host}</span>
         </:subtitle>
       </.header>
       <.link href={@url} id="to-cell" data-continue class="btn btn-primary w-full">
         {gettext("Continue")} <.icon name="hero-arrow-right" class="size-4 rtl:rotate-180" />
       </.link>
+    </Layouts.auth>
+    """
+  end
+
+  @doc "In a cell, for someone the directory sent with a pass (app.js takes it from the address into the form)."
+  def enter(assigns) do
+    ~H"""
+    <Layouts.auth flash={@flash} brand={@brand} locale={@locale}>
+      <.header>
+        {gettext("Open cell")}
+        <:subtitle :if={!@error}>
+          {gettext("Continue only if you have just opened this cell on the directory yourself.")}
+        </:subtitle>
+      </.header>
+      <p :if={@error} class="alert alert-error" role="alert">{@error}</p>
+      <.form :if={!@error} for={%{}} action={~p"/enter"} id="enter-form">
+        <input type="hidden" name="token" value="" autocomplete="off" />
+        <.button variant="primary" class="w-full">
+          {gettext("Continue")} <.icon name="hero-arrow-right" class="size-4 rtl:rotate-180" />
+        </.button>
+      </.form>
     </Layouts.auth>
     """
   end

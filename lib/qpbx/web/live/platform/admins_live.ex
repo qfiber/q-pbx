@@ -38,11 +38,11 @@ defmodule QPBX.Web.Platform.AdminsLive do
 
   def handle_event("setup_link", %{"id" => id}, socket) do
     case Core.get_platform_admin(id) do
-      nil ->
-        {:noreply, socket}
-
-      admin ->
+      %{from_directory: false} = admin ->
         {:noreply, setup_link_sent(socket, admin, socket.assigns.current_account)}
+
+      _ ->
+        {:noreply, socket}
     end
   end
 
@@ -106,7 +106,10 @@ defmodule QPBX.Web.Platform.AdminsLive do
         </:col>
         <:col :let={a} label={gettext("Two-factor")}>
           <.chip :if={Core.two_factor?(a)} tone={:ok}>{gettext("On")}</.chip>
-          <.chip :if={!Core.two_factor?(a)} tone={:warm}>{gettext("Not set up yet")}</.chip>
+          <.chip :if={a.from_directory}>{gettext("Signs in on the directory")}</.chip>
+          <.chip :if={!a.from_directory and !Core.two_factor?(a)} tone={:warm}>
+            {gettext("Not set up yet")}
+          </.chip>
         </:col>
         <:action :let={a}>
           <.link
@@ -128,6 +131,7 @@ defmodule QPBX.Web.Platform.AdminsLive do
         </:action>
         <:action :let={a}>
           <.link
+            :if={!a.from_directory}
             phx-click="setup_link"
             phx-value-id={a.id}
             id={"setup-link-#{a.id}"}

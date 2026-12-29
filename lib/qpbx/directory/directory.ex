@@ -11,7 +11,7 @@ defmodule QPBX.Directory do
   require Logger
   alias QPBX.Core.Leader
   alias QPBX.Directory.{Authority, Cells, Heartbeat, Index, Membership}
-  alias QPBX.Directory.{Nginx, Reservations, Settings}
+  alias QPBX.Directory.{Nginx, Passes, Reservations, Settings}
 
   @doc "Whether this installation is the directory (`QPBX_DIRECTORY=true`)."
   @spec enabled?() :: boolean()
@@ -29,6 +29,26 @@ defmodule QPBX.Directory do
 
   @doc "Every cell, joined, only invited or removed, by name, with how many names it holds."
   defdelegate list_cells(), to: Cells, as: :list
+
+  @doc "The cells that can be entered: joined, not removed, by name."
+  @spec joined_cells() :: [QPBX.Directory.Cell.t()]
+  def joined_cells,
+    do: Enum.filter(list_cells(), &(&1.joined_at != nil and is_nil(&1.removed_at)))
+
+  @doc """
+  A pass into a joined cell for a platform admin or a reseller's admin in their live session here, audited:
+  `{:ok, address, token}`, good once and for 30 seconds, or `{:error, :not_found}`. Only its hash is kept.
+  """
+  defdelegate issue_pass(cell_name, account, session), to: Passes, as: :issue
+
+  @doc """
+  Whose pass this is, for the cell that shows it: `{:ok, person}` (never a secret), once, or
+  `{:error, :invalid_pass}`: unknown, another cell's, used, expired, or their session here is over.
+  """
+  defdelegate redeem_pass(cell, token), to: Passes, as: :redeem
+
+  @doc "Which of the sessions a cell lists (`QPBX.Directory.Passes`) are over here: `{:ok, ids}` or `{:error, :invalid_request}`."
+  defdelegate ended_sessions(cell, sessions), to: Passes, as: :ended
 
   @doc """
   Removes a cell by name, audited: its certificate (or unused token) stops working at once. It keeps
@@ -148,6 +168,18 @@ defmodule QPBX.Directory do
   """
   @spec leave(term()) :: {:ok, String.t()} | {:error, String.t()}
   defdelegate leave(actor), to: Membership
+
+  @doc """
+  Asks the directory whose pass `token` is, which uses it up: `{:ok, person}` or
+  `{:error, :invalid_pass | :unavailable}`. Nobody is signed in yet: `enter/2`.
+  """
+  defdelegate take_pass(token), to: Passes, as: :take
+
+  @doc """
+  Starts the session of the person `take_pass/1` gave: `{:ok, account, token, session}` or `{:error, reason}`
+  as `QPBX.Core.enter/2`. `meta`: `ip`, `user_agent`.
+  """
+  defdelegate enter(person, meta), to: Passes
 
   @doc "This cell's membership with its last success and last error, or nil."
   defdelegate membership(), to: Membership, as: :get

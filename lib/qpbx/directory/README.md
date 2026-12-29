@@ -5,7 +5,8 @@
 invited, join with a certificate, and send a heartbeat; the server it runs on (role `directory`);
 the index: a name is reserved there before a cell uses it; the front door: its nginx passes the
 API, MCP, the event stream, SCIM and phone provisioning to the right cell; signing in: the email here, the
-rest on the cell's own address; and the platform's settings, changed on the directory only and copied to every cell.
+rest on the cell's own address; and the platform's settings, changed on the directory only and copied to every cell; and its admins and
+resellers' admins, who sign in here and enter a cell with a one-time pass.
 An installation is neither the directory nor in one unless told so: then no process, no route (404) and no page.
 
 **Setting:** `QPBX_DIRECTORY=true` in the app's environment makes this installation the directory
@@ -16,6 +17,9 @@ directory's web certificate by the system's authorities and those of `QPBX_OUTBO
 **Public API, on the directory** (changes audited):
 - `invite_cell(attrs, actor)` (`name`: lower-case letters, digits and dashes; `address`: `https://` and a
   host): `{:ok, cell, token}`, the token shown once, valid once and for a day (`directory.cell_invited`).
+- `joined_cells/0`: those that can be entered. `issue_pass(cell_name, account, session)` (`directory.pass_issued`, with the
+  cell's name): `{:ok, address, token}` for a platform admin or a reseller's admin in their session here; `redeem_pass(cell,
+  token)`: who they are, or `{:error, :invalid_pass}`; `ended_sessions(cell, sessions)` (Entering a cell, below).
 - `list_cells/0` (each with `entries`, how many names it holds); `remove_cell(name, actor)`
   (`directory.cell_removed`): the certificate, or the unused token, stops at once. The cell keeps its row
   (`removed_at`) and its names, taken for the others; `invite_cell/3` with the same name, only with
@@ -166,12 +170,30 @@ or no such header.
   then): root's job removes both files and reloads nginx, and does nothing when there are none.
 - **Not through the directory:** Unify phones (`/DeploymentService` names the MAC only in the body): give them the
   cell's own address. Nor any page of a cell's portal: they would share the web origin of the platform's pages here.
-- **Signing in** (`QPBX.Web.SessionController`): `/login` and `/reseller/login` ask for the email only, and the page
+- **Signing in** (`QPBX.Web.SessionController`): `/login` asks for the email only, and the page
   after leads to the same path on `login_cell/2`'s address, the email in the fragment, where the cell's page takes it
-  from. That page, on the cell's shared address, links back here ("Use another email") for one mistyped. `/platform/login` signs in here. The links a cell makes (setup, voicemail audio, alerts, single sign-on) are
+  from. That page, on the cell's shared address, links back here ("Use another email") for one mistyped. `/platform/login`
+  and `/reseller/login` sign in here, with password and second factor; a cell's link here ("Sign in on the directory"). The links a cell makes (setup, voicemail audio, alerts, single sign-on) are
   on the company's own address or the cell's.
 
-**Tables:** `directory_refusals` (on a cell, below), `directory_entries` (the index: a kind and value once, its cell, the organization's id there),
+**Entering a cell** (`QPBX.Directory.Passes`): platform admins and resellers' admins have their password and second factor
+on the directory only, so a cell broken into gives nobody else's login.
+- **The pass:** 32 random bytes, kept as a SHA-256; for one cell, good once and for 30 seconds, only while the session it was
+  asked in is live and the reseller not suspended. "Open" on Platform > Cells or a reseller's home page leads to the cell's
+  `/enter` with the pass in the fragment; a click there sends it, and the cell asks `POST /directory/pass` with its
+  certificate. The answer: pass id, kind, id, email, name, locale, reseller id. Every refusal is the same 422 `invalid_pass`.
+- **In the cell:** `take_pass(token)` (`{:error, :invalid_pass | :unavailable}`), then `enter(person, meta)`
+  (`Core.enter/2`): the account row with the directory's id and `from_directory`, without password or second factor, and a
+  session marked with the pass. The cell's own list of admin addresses still applies, and it asks for no second factor. An email
+  one of the cell's own admins has: two accounts, each its own.
+- **The end:** each heartbeat lists the sessions begun with a pass (`sessions`: pass `id`, `used` in the last minute; 500 at
+  most, more in further heartbeats); the answer's `ended` are over here (signed out, run out, account removed, reseller suspended,
+  or no pass of that cell) and end in the cell; those in use keep the session here in use. Up to a minute late. With the
+  directory out of reach they go on under the cell's own idle and longest time.
+- **Leaving** removes these accounts and ends their sessions in the cell. The audit log keeps their names, their API keys go on.
+- Passes are deleted a day after they expire (`Passes.Prune`, nightly): no session lasts longer than 12 hours.
+
+**Tables:** `directory_passes` (above), `directory_refusals` (on a cell, below), `directory_entries` (the index: a kind and value once, its cell, the organization's id there),
 `directory_cells`, `directory_authority` (one row: the directory's own certificate authority,
 made when first asked for: by Ansible, before nginx), `directory_membership` (one row, on a cell). Private keys are encrypted with the
 vault; they stay in the database of the installation that made them.
@@ -179,8 +201,8 @@ vault; they stay in the database of the installation that made them.
 **Events:** none emitted or consumed.
 
 **Gotchas:**
-- A company's user or reseller's admin whose account is on the directory itself (an installation that was one
-  before) does not sign in at `/login` or `/reseller/login` any more: their email leads to a cell like any other. A
+- A company's user whose account is on the directory itself (an installation that was one
+  before) does not sign in at `/login` any more: their email leads to a cell like any other. A
   session already open lasts until it ends. Moving them into a cell is step G-8.
 - Accepted: when a cell joins, some of the emails nobody has move to it, and whoever asked for them before and after
   knows that they have no account (one that a cell has never moves for that). An email added to a cell or taken out may
@@ -213,6 +235,9 @@ vault; they stay in the database of the installation that made them.
   the whole certificate.
 - A join cut off after the directory signed (its answer lost) has used the token up: remove the cell on
   the directory and invite it again.
+- A cell the directory removed gets no more answers to its heartbeats: sessions begun with a pass go on there until their own
+  end, or until the cell leaves. A cell still needs an admin of its own (`create_platform_admin`) for when the directory is down.
+- A directory's person cannot make an API key in a cell: that asks for the password, which the cell does not have.
 - Certificates last a hundred years, as the cell's own between its servers: removing the cell ends one.
 - **Tickets:** every reservation and release carries the cell's clock in microseconds, read before its write.
   A release leaves a name reserved again since; the comparison leaves what was reserved in the ten

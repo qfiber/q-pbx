@@ -19,6 +19,7 @@ defmodule QPBX.Core.Passkeys do
     Addresses,
     Audit,
     Brands,
+    DirectoryAccounts,
     Passkey,
     PlatformAdmin,
     RecoveryCodes,
@@ -78,9 +79,11 @@ defmodule QPBX.Core.Passkeys do
   none yet. Every session of the account ends, as with the app's first code.
   """
   def enrol(account, challenge, params) do
-    if Accounts.two_factor?(account),
-      do: {:error, :already_enabled},
-      else: save(account, challenge, params, [])
+    with :ok <- DirectoryAccounts.own(account) do
+      if Accounts.two_factor?(account),
+        do: {:error, :already_enabled},
+        else: save(account, challenge, params, [])
+    end
   end
 
   defp save(account, challenge, params, revoke_opts) do

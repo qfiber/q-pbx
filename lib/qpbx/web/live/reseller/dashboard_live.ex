@@ -17,6 +17,7 @@ defmodule QPBX.Web.Reseller.DashboardLive do
      assign(socket,
        page_title: gettext("Dashboard"),
        reseller: reseller,
+       cells: if(QPBX.Directory.enabled?(), do: QPBX.Directory.joined_cells(), else: []),
        tenants: Core.reseller_tenants(reseller),
        extensions: Core.count_reseller_extensions(reseller.id),
        numbers: length(Core.list_dids(socket.assigns.current_scope)),
@@ -60,6 +61,23 @@ defmodule QPBX.Web.Reseller.DashboardLive do
           value={limit_text(@live, @reseller.max_concurrent_calls)}
         />
       </div>
+      <section :if={@cells != []} id="cells" class="pt-6 space-y-3">
+        <h2 class="font-semibold">{gettext("Cells")}</h2>
+        <p class="text-sm text-muted">
+          {gettext("Your organizations live in these. Open one to manage those in it.")}
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <.link
+            :for={c <- @cells}
+            href={~p"/reseller/cells/#{c.name}/open"}
+            method="post"
+            id={"open-#{c.name}"}
+            class="btn btn-sm"
+          >
+            {gettext("Open")} <span dir="ltr">{c.name}</span>
+          </.link>
+        </div>
+      </section>
     </Layouts.app>
     """
   end

@@ -870,6 +870,11 @@ defmodule QPBX.Core do
   defdelegate verify_totp(account, code), to: Accounts
   defdelegate two_factor?(account), to: Accounts
 
+  ## Accounts of a directory's people in its cells (QPBX.Core.DirectoryAccounts)
+
+  defdelegate enter(person, meta), to: QPBX.Core.DirectoryAccounts
+  defdelegate leave_directory_accounts(), to: QPBX.Core.DirectoryAccounts, as: :leave
+
   ## Passkeys and security keys (QPBX.Core.Passkeys)
 
   alias QPBX.Core.Passkeys
@@ -973,6 +978,9 @@ defmodule QPBX.Core do
 
   defdelegate create_session(account, meta \\ %{}), to: QPBX.Core.Sessions, as: :create
   defdelegate fetch_session(token, opts \\ []), to: QPBX.Core.Sessions, as: :fetch
+  defdelegate fetch_session_by_id(id, opts), to: QPBX.Core.Sessions, as: :fetch_by_id
+  defdelegate pass_sessions(), to: QPBX.Core.Sessions, as: :passes
+  defdelegate end_pass_sessions(ids), to: QPBX.Core.Sessions, as: :end_passes
   defdelegate list_sessions(account), to: QPBX.Core.Sessions, as: :list
   defdelegate revoke_session(account, session_id, actor), to: QPBX.Core.Sessions, as: :revoke
   defdelegate revoke_sessions(account, actor, opts \\ []), to: QPBX.Core.Sessions, as: :revoke_all

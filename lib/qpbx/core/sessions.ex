@@ -22,7 +22,13 @@ defmodule QPBX.Core.Sessions do
     min(Application.get_env(:qpbx, :session_idle_timeout, limit), limit)
   end
 
-  @doc "Starts a session. Returns `{token, session}`; the token goes in the cookie only."
+  # A cell's heartbeat asks its directory once a minute; "last seen" is up to @touch_every behind.
+  @in_use 60 + @touch_every
+
+  @doc """
+  Starts a session. Returns `{token, session}`; the token goes in the cookie only. `meta`: `ip`, `user_agent`
+  and, for one begun with a directory's pass, `directory_pass`, its id.
+  """
   def create(account, meta \\ %{}) do
     token = :crypto.strong_rand_bytes(32)
     now = now()
@@ -35,6 +41,7 @@ defmodule QPBX.Core.Sessions do
         tenant_id: Map.get(account, :tenant_id),
         ip: meta[:ip],
         user_agent: meta[:user_agent] && String.slice(meta[:user_agent], 0, 255),
+        directory_pass_id: meta[:directory_pass],
         last_seen_at: now,
         expires_at: DateTime.add(now, PlatformLimits.get().session_hours * 3600)
       })
@@ -78,8 +85,19 @@ defmodule QPBX.Core.Sessions do
   def fetch(token, opts \\ [])
 
   def fetch(token, opts) when is_binary(token) do
-    with {:ok, raw} <- Base.url_decode64(token, padding: false),
-         %UserSession{} = s <- Repo.get_by(UserSession, token_hash: hash(raw)),
+    case Base.url_decode64(token, padding: false) do
+      {:ok, raw} -> UserSession |> Repo.get_by(token_hash: hash(raw)) |> checked(opts)
+      :error -> :error
+    end
+  end
+
+  def fetch(_, _), do: :error
+
+  @doc "The same for a session known by its id: one a directory's cell asks about."
+  def fetch_by_id(id, opts), do: UserSession |> Repo.get(id) |> checked(opts)
+
+  defp checked(session, opts) do
+    with %UserSession{} = s <- session,
          :ok <- live?(s),
          %{} = account <- load(s),
          false <- suspended?(account) do
@@ -93,8 +111,6 @@ defmodule QPBX.Core.Sessions do
         :error
     end
   end
-
-  def fetch(_, _), do: :error
 
   defp live?(s) do
     now = now()
@@ -161,6 +177,25 @@ defmodule QPBX.Core.Sessions do
       from s in UserSession, where: s.account_type == ^type and s.account_id in subquery(ids)
     )
   end
+
+  @doc "The sessions begun with a directory's pass: its `id` and whether it was `used` since the last heartbeat."
+  @spec passes() :: [%{id: String.t(), used: boolean()}]
+  def passes do
+    since = DateTime.add(now(), -@in_use)
+
+    Repo.all(
+      from s in UserSession,
+        where: not is_nil(s.directory_pass_id),
+        select: %{id: s.directory_pass_id, used: s.last_seen_at >= ^since}
+    )
+  end
+
+  @doc "Ends the sessions begun with these passes, or with any."
+  def end_passes,
+    do: delete_and_publish(from s in UserSession, where: not is_nil(s.directory_pass_id))
+
+  def end_passes(ids),
+    do: delete_and_publish(from s in UserSession, where: s.directory_pass_id in ^ids)
 
   @doc "Ends the session behind a token (log out)."
   def delete_by_token(token) do

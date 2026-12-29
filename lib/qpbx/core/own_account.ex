@@ -8,12 +8,16 @@ defmodule QPBX.Core.OwnAccount do
   link. `reset_totp/2` is the admin's way back for someone who lost their phone and codes.
   """
   alias Ecto.Multi
-  alias QPBX.Core.{Accounts, Audit, Credentials, Passkeys, PlatformAdmin, RecoveryCodes}
-  alias QPBX.Core.{ResellerAdmin, Sessions, User}
+  alias QPBX.Core.{Accounts, Audit, Credentials, DirectoryAccounts, Passkeys, PlatformAdmin}
+  alias QPBX.Core.{RecoveryCodes, ResellerAdmin, Sessions, User}
 
-  @doc "Name and language."
+  @doc "Name and language; `{:error, :directory_account}` for one whose are the directory's."
   def update_profile(%mod{} = account, attrs, _actor)
       when mod in [User, PlatformAdmin, ResellerAdmin] do
+    with :ok <- DirectoryAccounts.own(account), do: save_profile(account, attrs)
+  end
+
+  defp save_profile(account, attrs) do
     account
     |> Ecto.Changeset.cast(attrs, [:name, :locale])
     |> Ecto.Changeset.validate_required([:name])
@@ -110,6 +114,10 @@ defmodule QPBX.Core.OwnAccount do
   at their next sign-in (required for admins). Every session of theirs ends.
   """
   def reset_totp(account, actor) do
+    with :ok <- DirectoryAccounts.own(account), do: do_reset_totp(account, actor)
+  end
+
+  defp do_reset_totp(account, actor) do
     result =
       Multi.new()
       |> Multi.update(

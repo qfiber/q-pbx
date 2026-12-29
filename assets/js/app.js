@@ -121,12 +121,16 @@ document.addEventListener("submit", async (e) => {
 const onward = document.querySelector("a[data-continue]")
 if (onward) location.replace(onward.href)
 
-const emailField = document.querySelector("#login-form input[type=email]")
-const givenEmail = new URLSearchParams(location.hash.slice(1)).get("email")
-if (emailField && givenEmail !== null) {
-  emailField.value = givenEmail.slice(0, 255)
+// The same for the pass of someone who opened this cell on the directory (/enter).
+const fromFragment = (name, selector) => {
+  const field = document.querySelector(selector)
+  const given = new URLSearchParams(location.hash.slice(1)).get(name)
+  if (!field || given === null) return
+  field.value = given.slice(0, 255)
   history.replaceState(null, "", location.pathname + location.search)
 }
+fromFragment("email", "#login-form input[type=email]")
+fromFragment("pass", "#enter-form input[name=token]")
 
 // Back to a form the browser kept as it was left, its challenge used up: a new one.
 window.addEventListener("pageshow", (e) => {

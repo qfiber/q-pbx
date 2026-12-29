@@ -353,24 +353,32 @@ tenant's time zone). Linked from the Calls page with its days.
 `X-QPBX-Secret` equal to `QPBX.Edge.event_secret/0` (refused while unset); hands the report
 to `QPBX.Edge.registration_report/1` (204, or 422 for an unknown extension).
 
-**Cells of a directory:** `POST /directory/join`, `/directory/heartbeat` and
+**Cells of a directory:** `POST /directory/join`, `/directory/heartbeat`, `/directory/pass` and
 `/directory/index/reserve`, `release`, `replace` (`DirectoryController`,
-`QPBX.Directory`): 404 unless this installation is a directory; all but joining need
+`QPBX.Directory`): 404 unless this installation is a directory (plug `QPBX.Web.DirectoryOnly`); all but joining need
 `X-Cell-Certificate`, taken only when the connection itself comes from loopback
 (`RealIP.loopback?/1` on the peer, not on `remote_ip`). `GET /internal/directory/cell` tells the directory's
 nginx which cell a request is for (`X-Original-URI` and the client's own headers; answer in `X-QPBX-Cell`):
 403 for anything nginx passed on for a client.
 
-**Signing in on a directory** (`QPBX.Directory.enabled?/0`, `SessionController`): `/login` and `/reseller/login` show
+**Signing in on a directory** (`QPBX.Directory.enabled?/0`, `SessionController`): `/login` shows
 `AuthHTML.find_cell/1` (the email only, with the human check and the blocks of `LoginProtection`); the answer is
 `to_cell/1`, a link to `Directory.login_cell/2`'s address with the email in the fragment, followed by script
 (`data-continue` in `app.js`; a redirect would be held against `form-action`). It is alike for an email nobody has,
 and counts as no failed sign-in, nor does a human check that did not pass. A platform admin's email is as unknown as
 any; the page links to `/platform/login` where the admin list allows the visitor. No cell joined: a message. A cell of a
-directory links from `/login` and `/reseller/login` back to the directory's ("Use another email"), not on a company's or
-reseller's own address. On any installation the sign-in form takes an `#email=`
+directory links from `/login` back to the directory's ("Use another email"), and from `/platform/login` and `/reseller/login`
+to where the directory opens it ("Sign in on the directory"), not on a company's or reseller's own address. On any installation the sign-in form takes an `#email=`
 from the address into its field (at most 255 characters) and out of the address bar. A language chosen on the directory
-is not carried over. `/platform/login` does not change.
+is not carried over. `/platform/login` and `/reseller/login` sign in on the directory as anywhere.
+
+**Entering a cell** (`CellController`, `QPBX.Directory`'s README): on the directory `/platform/cells` (`Platform.CellsLive`) and the
+reseller's home page list the cells; `POST /platform/cells/:name/open` or `/reseller/cells/:name/open` answers `to_cell/1`, a page
+that leads to the cell's `/enter#pass=…`. There (404 unless in a directory, and on a company's or reseller's own address)
+`app.js` moves the pass into the form and out of the address bar, and the person's click posts it: `Auth.enter/2` signs them
+in without a second factor. A pass that does not work counts as a failed sign-in; a directory that does not answer does not. A
+platform admin's address must be on the cell's admin list, if it has one. Their `My account` in the cell offers only its
+sessions and the directory's address; the admins list no setup link.
 
 **FreeSWITCH:** `POST /internal/freeswitch/dialplan` (`FreeswitchController`): loopback only
 (a request through nginx carries the client's address) and HTTP basic auth with FreeSWITCH's

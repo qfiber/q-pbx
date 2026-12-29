@@ -1,7 +1,8 @@
 defmodule QPBX.Web.DirectoryController do
   @moduledoc """
   What the cells ask of the directory (`QPBX.Directory`): joining with a token, and with their
-  certificate a heartbeat, the platform's settings (`QPBX.Directory.Settings`) and the changes of their names (`QPBX.Directory.Index`). nginx ends
+  certificate a heartbeat, the platform's settings (`QPBX.Directory.Settings`), whose pass someone brings
+  (`QPBX.Directory.Passes`) and the changes of their names (`QPBX.Directory.Index`). nginx ends
   TLS, so the client has shown it holds the certificate's key, and gives the certificate in
   `X-Cell-Certificate`, always overwriting the client's.
   `locate/2` is nginx's own question, which cell a client's request is for (`auth_request`, role
@@ -12,7 +13,7 @@ defmodule QPBX.Web.DirectoryController do
   alias QPBX.Provisioning
   alias QPBX.Web.RealIP
 
-  plug :directory_only
+  plug QPBX.Web.DirectoryOnly
   plug :authenticate_cell when action not in [:join, :locate]
 
   def join(conn, params) do
@@ -29,9 +30,19 @@ defmodule QPBX.Web.DirectoryController do
   end
 
   def heartbeat(conn, params) do
-    Directory.settings_refused(cell(conn), params["settings_error"])
-    json(conn, %{time: DateTime.utc_now(), settings: Directory.settings_version()})
+    # A cell of an older release lists none.
+    case Directory.ended_sessions(cell(conn), params["sessions"] || []) do
+      {:ok, ended} ->
+        Directory.settings_refused(cell(conn), params["settings_error"])
+        version = Directory.settings_version()
+        json(conn, %{time: DateTime.utc_now(), settings: version, ended: ended})
+
+      error ->
+        answer(conn, error)
+    end
   end
+
+  def pass(conn, params), do: answer(conn, Directory.redeem_pass(cell(conn), params["token"]))
 
   def settings(conn, params), do: answer(conn, Directory.settings_part(params["part"]))
 
@@ -123,18 +134,13 @@ defmodule QPBX.Web.DirectoryController do
   defp answer(conn, {:error, :busy}), do: refuse(conn, 429, "busy")
   defp answer(conn, {:error, :too_many_names}), do: refuse(conn, 409, "too_many_names")
   defp answer(conn, {:error, :too_many_taken}), do: refuse(conn, 429, "too_many_taken")
+  defp answer(conn, {:error, :invalid_pass}), do: refuse(conn, 422, "invalid_pass")
   defp answer(conn, {:error, :invalid_request}), do: refuse(conn, 422, "invalid_request")
 
   defp cell(conn), do: conn.assigns.cell
 
   defp to_string_or_empty(text) when is_binary(text), do: text
   defp to_string_or_empty(_), do: ""
-
-  defp directory_only(conn, _) do
-    if Directory.enabled?(),
-      do: conn,
-      else: raise(Phoenix.Router.NoRouteError, conn: conn, router: QPBX.Web.Router)
-  end
 
   # The connection's own peer: `remote_ip` is already the client's (`RealIP`).
   defp authenticate_cell(conn, _) do

@@ -62,12 +62,24 @@ defmodule QPBX.Web.Router do
     get "/cell", DirectoryController, :locate
   end
 
+  # On the directory: its people open a cell.
+  scope "/", QPBX.Web do
+    pipe_through [:browser, :require_platform_admin, QPBX.Web.DirectoryOnly]
+    post "/platform/cells/:name/open", CellController, :open
+  end
+
+  scope "/", QPBX.Web do
+    pipe_through [:browser, :require_reseller_admin, QPBX.Web.DirectoryOnly]
+    post "/reseller/cells/:name/open", CellController, :open
+  end
+
   # A directory's cells (QPBX.Directory): the controller checks their certificate, and that this
   # installation is a directory (404 otherwise).
   scope "/directory", QPBX.Web do
     post "/join", DirectoryController, :join
     post "/heartbeat", DirectoryController, :heartbeat
     post "/settings", DirectoryController, :settings
+    post "/pass", DirectoryController, :pass
     post "/index/reserve", DirectoryController, :reserve
     post "/index/release", DirectoryController, :release
     post "/index/replace", DirectoryController, :replace
@@ -473,6 +485,10 @@ defmodule QPBX.Web.Router do
     post "/reseller/login", SessionController, :create
     delete "/logout", SessionController, :delete
 
+    # In a cell: someone signed in on the directory comes with a pass (404 in no directory).
+    get "/enter", CellController, :enter
+    post "/enter", CellController, :confirm
+
     get "/sso/callback", SsoController, :callback
     get "/sso/:org", SsoController, :start
 
@@ -518,6 +534,12 @@ defmodule QPBX.Web.Router do
       live "/tenants/:id/import", TenantImportLive, :show
       live "/tenants/:id/number-format", TenantNumberFormatLive, :show
       live "/admins", AdminsLive, :index
+
+      scope "/" do
+        pipe_through QPBX.Web.DirectoryOnly
+        live "/cells", CellsLive, :index
+      end
+
       live "/audit", AuditLive, :index
       live "/billing", BillingLive, :index
       live "/billing/plans/:id", BillingLive, :edit

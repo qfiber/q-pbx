@@ -6,7 +6,7 @@ defmodule QPBX.Directory.Membership do
   use Ecto.Schema
   import Ecto.Query
   alias QPBX.Core
-  alias QPBX.Directory.{Cell, Reservations, Settings, X509}
+  alias QPBX.Directory.{Cell, Passes, Reservations, Settings, X509}
   alias QPBX.Repo
 
   @type t :: %__MODULE__{}
@@ -89,8 +89,8 @@ defmodule QPBX.Directory.Membership do
   end
 
   @doc """
-  Tells the directory this cell is there and keeps how it went, then takes its settings if they changed;
-  nothing without a membership.
+  Tells the directory this cell is there and keeps how it went, ends the sessions begun with its passes that are
+  over there, then takes its settings if they changed; nothing without a membership.
   """
   @spec beat() :: :ok
   def beat do
@@ -103,11 +103,18 @@ defmodule QPBX.Directory.Membership do
 
   defp beat(m) do
     Reservations.joined()
+    for sessions <- Passes.asked(), do: beat(m, sessions)
+    :ok
+  end
 
-    # For the directory's admin, who has to change something there.
-    case post(m.address, "/directory/heartbeat", Map.take(m, [:settings_error]), identity(m)) do
+  defp beat(m, sessions) do
+    # The error: for the directory's admin, who has to change something there.
+    body = %{settings_error: m.settings_error, sessions: sessions}
+
+    case post(m.address, "/directory/heartbeat", body, identity(m)) do
       {:ok, %{"time" => _} = reply} ->
         note(m, last_success_at: DateTime.utc_now(:second))
+        Passes.over(sessions, reply["ended"])
         Settings.follow(m, reply["settings"])
 
       {:ok, _} ->
@@ -160,7 +167,7 @@ defmodule QPBX.Directory.Membership do
   Asks the directory with this cell's certificate; `timeouts` over the usual ones. Again within
   `request_timeout` while it is busy with another request of this cell.
   """
-  @spec ask(String.t(), map(), keyword()) :: {:ok, map()} | {:error, String.t()}
+  @spec ask(String.t(), map(), keyword()) :: {:ok, map()} | {:error, String.t() | :invalid_pass}
   def ask(path, body, timeouts \\ []) do
     case get() do
       nil -> {:error, "in no directory"}
@@ -275,6 +282,9 @@ defmodule QPBX.Directory.Membership do
 
       {:ok, %{body: %{"error" => "busy"}}} ->
         {:error, @busy}
+
+      {:ok, %{body: %{"error" => "invalid_pass"}}} ->
+        {:error, :invalid_pass}
 
       {:ok, %{body: %{"error" => limit}}} when is_map_key(@limits, limit) ->
         {:error, @limits[limit]}

@@ -154,7 +154,7 @@ defmodule QPBX.Web.Layouts.Nav do
   def nav_groups(%QPBX.Core.PlatformAdmin{}) do
     [
       {gettext("Overview"),
-       [{gettext("Dashboard"), ~p"/platform", "nav-dashboard", "hero-squares-2x2"}]},
+       [{gettext("Dashboard"), ~p"/platform", "nav-dashboard", "hero-squares-2x2"} | cells()]},
       {gettext("Customers"),
        [
          {gettext("Organizations"), ~p"/platform/tenants", "nav-tenants",
@@ -341,4 +341,11 @@ defmodule QPBX.Web.Layouts.Nav do
   def home(%QPBX.Core.ResellerAdmin{}), do: ~p"/app"
   def home(%QPBX.Core.User{}), do: ~p"/app"
   def home(_), do: ~p"/login"
+
+  # The directory's only.
+  defp cells do
+    if QPBX.Directory.enabled?(),
+      do: [{gettext("Cells"), ~p"/platform/cells", "nav-cells", "hero-cube-transparent"}],
+      else: []
+  end
 end

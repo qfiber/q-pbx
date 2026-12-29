@@ -2,7 +2,8 @@ defmodule QPBX.Core.Accounts do
   @moduledoc "Platform admins and tenant users: creation, login, setup links and TOTP."
   import Ecto.Query
   alias Ecto.Multi
-  alias QPBX.Core.{Audit, Credentials, LoginGuard, PlanLimit, PlatformAdmin, RecoveryCodes}
+  alias QPBX.Core.{Audit, Credentials, DirectoryAccounts, LoginGuard, PlanLimit}
+  alias QPBX.Core.{PlatformAdmin, RecoveryCodes}
   alias QPBX.Core.{Reseller, ResellerAdmin, Reservations, Sessions}
   alias QPBX.Core.{Tenant, User, UserRole}
   alias QPBX.Repo
@@ -119,10 +120,15 @@ defmodule QPBX.Core.Accounts do
 
   def list_platform_admins, do: Repo.all(from a in PlatformAdmin, order_by: a.email)
 
-  @doc "A fresh setup link token for an account (audited); the caller sends or shows it."
+  @doc """
+  A fresh setup link token for an account (audited); the caller sends or shows it.
+  `{:error, :directory_account}`: its password is on the directory.
+  """
   def issue_setup_link(account, actor) do
-    {:ok, _} = actor |> Audit.entry("account.setup_link_issued", account, %{}) |> Repo.insert()
-    {:ok, setup_token(account)}
+    with :ok <- DirectoryAccounts.own(account) do
+      {:ok, _} = actor |> Audit.entry("account.setup_link_issued", account, %{}) |> Repo.insert()
+      {:ok, setup_token(account)}
+    end
   end
 
   def change_platform_admin(attrs \\ %{}), do: PlatformAdmin.changeset(%PlatformAdmin{}, attrs)
@@ -155,17 +161,38 @@ defmodule QPBX.Core.Accounts do
   def get_user(id), do: User |> Repo.get(id) |> Repo.preload([:user_role, :tenant])
   def get_user!(id), do: User |> Repo.get!(id) |> Repo.preload([:user_role, :tenant])
 
-  @doc "The platform admin, reseller admin or tenant user with this email, the first found in that order."
+  @doc """
+  The platform admin, reseller admin or tenant user with this email, the first found in that order; one of this
+  installation's own before a directory's.
+  """
   def find_account_by_email(email) do
-    Repo.get_by(PlatformAdmin, email: email) || Repo.get_by(ResellerAdmin, email: email) ||
-      Repo.get_by(User, email: email) |> Repo.preload([:user_role, :tenant])
+    found =
+      Enum.filter(
+        [by_email(PlatformAdmin, email), by_email(ResellerAdmin, email), by_email(User, email)],
+        & &1
+      )
+
+    account = Enum.find(found, &(DirectoryAccounts.own(&1) == :ok)) || List.first(found)
+    if is_struct(account, User), do: Repo.preload(account, [:user_role, :tenant]), else: account
   end
 
   @doc "The account of one kind (`:platform_admin`, `:reseller_admin` or `:user`) with this email, or nil."
   def find_account_by_email(email, kind) when is_binary(email),
-    do: Repo.get_by(schema(kind), email: String.trim(email))
+    do: kind |> schema() |> by_email(String.trim(email))
 
   def find_account_by_email(_email, _kind), do: nil
+
+  defp by_email(User, email), do: Repo.get_by(User, email: email)
+
+  # A directory's person whose email went to another there: the one who entered last.
+  defp by_email(schema, email) do
+    Repo.one(
+      from a in schema,
+        where: a.email == ^email,
+        order_by: [asc: a.from_directory, desc: a.updated_at],
+        limit: 1
+    )
+  end
 
   def list_users(%Tenant{id: tenant_id}),
     do:
@@ -200,7 +227,7 @@ defmodule QPBX.Core.Accounts do
   end
 
   defp authenticate(schema, email, password) when is_binary(email) and is_binary(password) do
-    account = Repo.get_by(schema, email: String.trim(email))
+    account = by_email(schema, String.trim(email))
     if Credentials.valid_password?(account, password), do: {:ok, account}, else: :error
   end
 
@@ -225,6 +252,7 @@ defmodule QPBX.Core.Accounts do
            Plug.Crypto.verify(secret(), @setup_salt, token, max_age: @setup_max_age),
          {kind, id, fp, n} <- with_counter(payload),
          %{} = account <- load(kind, id),
+         :ok <- DirectoryAccounts.own(account),
          nil <- Map.get(account, :disabled_at),
          true <- n == account.setup_link_counter,
          true <- Plug.Crypto.secure_compare(fp, fingerprint(account)) do
@@ -245,11 +273,13 @@ defmodule QPBX.Core.Accounts do
 
   @doc "Sets the password from a setup link. Every existing session of the account ends."
   def complete_setup(account, attrs) do
-    Multi.new()
-    |> Multi.update(:account, Credentials.password_changeset(account, attrs))
-    |> Audit.add(account, "account.setup", :account, %{})
-    |> Audit.commit(:account)
-    |> revoke_sessions_on_success(account)
+    with :ok <- DirectoryAccounts.own(account) do
+      Multi.new()
+      |> Multi.update(:account, Credentials.password_changeset(account, attrs))
+      |> Audit.add(account, "account.setup", :account, %{})
+      |> Audit.commit(:account)
+      |> revoke_sessions_on_success(account)
+    end
   end
 
   # Credentials changed: no session may outlive them.
@@ -295,10 +325,14 @@ defmodule QPBX.Core.Accounts do
   the account has a second factor, its current `code` (from the app, or a recovery code), so a
   stolen session and password cannot replace the factor. Wrong ones count as failed sign-ins:
   from `ip` (nil for an address exempt from the limits), and a wrong code towards the account's
-  limit. `{:ok, account}` (the code used up), `{:error, :password | :current_code | :blocked}`.
+  limit. `{:ok, account}` (the code used up), `{:error, :password | :current_code | :blocked}`, or
+  `{:error, :directory_account}`: this cell knows neither of them.
   """
   def confirm(account, %{password: password, code: code, ip: ip}) do
     cond do
+      DirectoryAccounts.own(account) != :ok ->
+        {:error, :directory_account}
+
       blocked?(account, ip) ->
         {:error, :blocked}
 
@@ -330,6 +364,7 @@ defmodule QPBX.Core.Accounts do
   """
   def enable_totp(account, secret, code) do
     cond do
+      DirectoryAccounts.own(account) != :ok -> {:error, :directory_account}
       two_factor?(Repo.reload!(account)) -> {:error, :already_enabled}
       valid_code?(secret, code, nil) -> do_enable_totp(account, secret)
       true -> {:error, :invalid_code}

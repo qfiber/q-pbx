@@ -25,6 +25,7 @@ defmodule QPBX.Release do
 
   @app :qpbx
   @actor {:system, "cli"}
+  @on_directory "this account is on the directory of the cells: run this there"
 
   @doc """
   Runs migrations. In production they connect as the schema owner
@@ -48,6 +49,8 @@ defmodule QPBX.Release do
     with_db(fn ->
       case QPBX.Core.find_account_by_email(email) do
         nil -> create_platform_admin(email, name)
+        # The directory's, who has no password here.
+        %{from_directory: true} -> create_platform_admin(email, name)
         _ -> IO.puts("exists")
       end
     end)
@@ -323,6 +326,7 @@ defmodule QPBX.Release do
         IO.puts("two-factor removed from #{email}; it is set up again at the next sign-in")
       else
         nil -> fail("no account with email #{email}")
+        {:error, :directory_account} -> fail(@on_directory)
         {:error, reason} -> fail(inspect(reason))
       end
     end)
@@ -343,8 +347,10 @@ defmodule QPBX.Release do
   end
 
   defp print_link(account) do
-    {:ok, token} = QPBX.Core.issue_setup_link(account, @actor)
-    IO.puts(QPBX.Web.setup_url(account, token))
+    case QPBX.Core.issue_setup_link(account, @actor) do
+      {:ok, token} -> IO.puts(QPBX.Web.setup_url(account, token))
+      {:error, :directory_account} -> fail(@on_directory)
+    end
   end
 
   @spec fail(String.t()) :: no_return()

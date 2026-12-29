@@ -25,6 +25,26 @@ defmodule QPBX.ReleaseTest do
              issued
   end
 
+  test "first_platform_admin makes the cell's own beside a directory's of the same email" do
+    {:ok, _, _, _} =
+      QPBX.Core.enter(
+        %{
+          pass: Ecto.UUID.generate(),
+          kind: "platform_admin",
+          id: Ecto.UUID.generate(),
+          email: "first@x.test",
+          name: "First",
+          locale: "en"
+        },
+        %{}
+      )
+
+    assert capture_io(fn -> QPBX.Release.first_platform_admin("first@x.test", "First") end) =~
+             "/setup/"
+
+    assert QPBX.Core.find_account_by_email("first@x.test").from_directory == false
+  end
+
   test "setup_link prints a link for an existing tenant user" do
     user = user_fixture()
     out = capture_io(fn -> QPBX.Release.setup_link(user.email) end)

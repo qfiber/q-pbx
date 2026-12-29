@@ -41,7 +41,7 @@ defmodule QPBX.Web.Api.AdminController do
 
   # Emailed only: returning it would hand the account to whoever holds the key.
   defp send_link(conn, account) do
-    {:ok, token} = Core.issue_setup_link(account, actor(conn))
-    {:ok, QPBX.Web.send_setup_link(account, token)}
+    with {:ok, token} <- Core.issue_setup_link(account, actor(conn)),
+         do: {:ok, QPBX.Web.send_setup_link(account, token)}
   end
 end

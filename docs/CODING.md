@@ -118,6 +118,8 @@ here in the same change.
 | Steps several pages share (setup link sent, an empty field as none) | `QPBX.Web.LiveHelpers` (imported in every LiveView): `setup_link_sent/3`, `blank_to_nil/1`; devices online after a registration event: `online_after/2` |
 | The current password and code before a change of credentials (counted as sign-in attempts) | `AccountParts.current_check/1` in the form; `LiveHelpers.assign_sign_in_ip/1` at mount, `proof/2` to `Core.confirm_identity/2`, `check_error/1` for its refusal |
 | A page of what a cell's directory decides (read-only there, its events refused, a line with the address) | `LiveHelpers.managed/2`, `UI.directory_note/1`, `UI.cell_own/1` |
+| Routes only a directory of several cells has | plug `QPBX.Web.DirectoryOnly` |
+| Refuse a change to an account that is on the directory (`from_directory`) | `Core.DirectoryAccounts.own/1` |
 | Audit log table | `AuditTable.audit_table/1` |
 | A report page: the days with 7, 30 and 90 day buttons, by day (or week) and hour, CSV button | `QPBX.Web.ReportParts`; the file: `QPBX.Web.CSV.send_report/3` (any other CSV file: `send_rows/3`) |
 | A month with the one before and after | `ReportParts.month_nav/1`, `ResellerController.month/2`, `name/1` |

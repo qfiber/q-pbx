@@ -62,7 +62,21 @@ defmodule QPBX.Web.Auth do
     meta = %{ip: IP.to_string(conn.remote_ip), user_agent: user_agent(conn)}
     {token, session} = Core.create_session(account, meta)
     {:ok, _} = Core.audit(account, "account.login", account, Map.put(meta, :method, method))
+    signed_in(conn, account, token, session)
+  end
 
+  @doc """
+  In a cell: someone the directory vouched for (`QPBX.Directory.take_pass/1`), signed in: the second factor was
+  asked for there. `{:ok, conn}` or `{:error, reason}` as `QPBX.Directory.enter/2`.
+  """
+  def enter(conn, person) do
+    meta = %{ip: IP.to_string(conn.remote_ip), user_agent: user_agent(conn)}
+
+    with {:ok, account, token, session} <- QPBX.Directory.enter(person, meta),
+         do: {:ok, conn |> restart(account) |> signed_in(account, token, session)}
+  end
+
+  defp signed_in(conn, account, token, session) do
     conn
     |> delete_session(:pending)
     |> configure_session(renew: true)
