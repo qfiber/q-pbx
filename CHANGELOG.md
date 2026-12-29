@@ -7,6 +7,12 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+### Fixed
+
+- nginx no longer warns about its open file limit and the old way to turn HTTP/2 on. The warning about "user" stays: that
+  line keeps `nginx -t` run by root from giving nginx's folders to another account (#100).
+- The portal's icon in the browser tab.
+
 ## [v0.2.0-beta.10] - 2026-12-30
 
 ### Fixed
