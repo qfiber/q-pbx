@@ -34,6 +34,9 @@ defmodule QPBX.Web.Health do
 
   def start_link(opts), do: GenServer.start_link(__MODULE__, opts, name: __MODULE__)
 
+  @doc "The names of what it checks."
+  def components, do: @components
+
   @doc "The cached `%{status: ..., components: ..., checked_at: ...}`, or a `down` result before the first run."
   def current do
     case :ets.whereis(@table) != :undefined && :ets.lookup(@table, :result) do

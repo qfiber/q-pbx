@@ -43,23 +43,10 @@ defmodule QPBX.Web.LiveCallsParts do
       <:col :let={c} :if={@tenants} label={gettext("Organization")}>
         {@tenants[c.tenant_id] || "—"}
       </:col>
-      <:col :let={c} label={gettext("Call")}>
-        <span dir="ltr">{c.from || "—"} → {c.to || "—"}</span>
-      </:col>
+      <:col :let={c} label={gettext("Call")}><.parties call={c} /></:col>
       <:col :let={c} label={gettext("Direction")}>{direction(c.direction)}</:col>
-      <:col :let={c} label={gettext("State")}>
-        <.chip tone={if c.answered, do: :ok, else: :warm}>
-          {if c.answered, do: gettext("Talking"), else: gettext("Ringing")}
-        </.chip>
-        <.chip :if={c[:emergency]} tone={:danger}>{gettext("Emergency call")}</.chip>
-        <.chip :if={c[:recording]} tone={:accent}>{gettext("Recording")}</.chip>
-      </:col>
-      <:col :let={c} label={gettext("Since")}>
-        {local_time(c.started_at, @tz, :clock_seconds)}
-        <span class="text-muted ms-1">
-          ({duration(max(DateTime.diff(DateTime.utc_now(), c.started_at), 0))})
-        </span>
-      </:col>
+      <:col :let={c} label={gettext("State")}><.state call={c} /></:col>
+      <:col :let={c} label={gettext("Since")}><.since call={c} tz={@tz} /></:col>
       <:action :let={c}>
         <div class="flex flex-wrap items-center justify-end gap-2">
           <.listen_buttons
@@ -107,6 +94,41 @@ defmodule QPBX.Web.LiveCallsParts do
         </div>
       </:action>
     </.table>
+    """
+  end
+
+  attr :call, :map, required: true
+
+  @doc "Who calls whom."
+  def parties(assigns) do
+    ~H"""
+    <span dir="ltr">{@call.from || "—"} → {@call.to || "—"}</span>
+    """
+  end
+
+  attr :call, :map, required: true
+
+  @doc "Whether it is answered, an emergency call, recorded."
+  def state(assigns) do
+    ~H"""
+    <.chip tone={if @call.answered, do: :ok, else: :warm}>
+      {if @call.answered, do: gettext("Talking"), else: gettext("Ringing")}
+    </.chip>
+    <.chip :if={@call[:emergency]} tone={:danger}>{gettext("Emergency call")}</.chip>
+    <.chip :if={@call[:recording]} tone={:accent}>{gettext("Recording")}</.chip>
+    """
+  end
+
+  attr :call, :map, required: true
+  attr :tz, :string, default: nil
+
+  @doc "Since when, and for how long."
+  def since(assigns) do
+    ~H"""
+    {local_time(@call.started_at, @tz, :clock_seconds)}
+    <span class="text-muted ms-1">
+      ({duration(max(DateTime.diff(DateTime.utc_now(), @call.started_at), 0))})
+    </span>
     """
   end
 
@@ -177,10 +199,11 @@ defmodule QPBX.Web.LiveCallsParts do
     """
   end
 
-  defp direction("inbound"), do: gettext("Inbound")
-  defp direction("outbound"), do: gettext("Outbound")
-  defp direction("internal"), do: gettext("Internal")
-  defp direction(_), do: "—"
+  @doc "A call's direction in words."
+  def direction("inbound"), do: gettext("Inbound")
+  def direction("outbound"), do: gettext("Outbound")
+  def direction("internal"), do: gettext("Internal")
+  def direction(_), do: "—"
 
   attr :number, :string, required: true, doc: "the extension to listen to"
   attr :id, :string, required: true

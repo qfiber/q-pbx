@@ -204,13 +204,5 @@ defmodule QPBX.Web.Platform.DashboardLive do
     """
   end
 
-  defp health_tone("ok"), do: :ok
-  defp health_tone("degraded"), do: :warm
-  defp health_tone(_), do: :danger
-
-  defp health_label("ok"), do: gettext("Healthy")
-  defp health_label("degraded"), do: gettext("Degraded")
-  defp health_label(_), do: gettext("Down")
-
   defp component(name), do: QPBX.Web.Platform.HealthLive.component(name)
 end

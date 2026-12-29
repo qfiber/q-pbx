@@ -1,11 +1,68 @@
 defmodule QPBX.Web.Platform.CellsLive do
-  @moduledoc "On the directory (`/platform/cells`): the cells that joined, each to be opened with a pass (`CellController`)."
+  @moduledoc """
+  On the directory (`/platform/cells`): the cells that joined with the health of their servers, asked again every few
+  seconds, each to be opened with a pass (`CellController`).
+  """
   use QPBX.Web, :live_view
   alias QPBX.Directory
+  alias QPBX.Web.{CellsParts, Health}
+  alias QPBX.Web.Platform.HealthLive
+
+  # As often as a cell checks itself.
+  @again 10_000
 
   @impl true
   def mount(_params, _session, socket),
-    do: {:ok, assign(socket, page_title: gettext("Cells"), cells: Directory.joined_cells())}
+    do: {:ok, socket |> assign(page_title: gettext("Cells"), health: nil) |> load()}
+
+  defp load(socket) do
+    socket
+    |> assign(cells: Directory.joined_cells())
+    |> CellsParts.ask(fn _scope -> Directory.cells_health() end)
+  end
+
+  @impl true
+  def handle_async(:cells, {:ok, health}, socket) do
+    Process.send_after(self(), :ask, @again)
+    {:noreply, assign(socket, health: health)}
+  end
+
+  @impl true
+  def handle_info(:ask, socket), do: {:noreply, load(socket)}
+
+  # A newer release's check goes by its own name.
+  defp component(name),
+    do: Health.components() |> Enum.find(name, &(to_string(&1) == name)) |> HealthLive.component()
+
+  attr :answer, :any, required: true, doc: "nil: not there yet"
+
+  defp health(%{answer: {:ok, health}} = assigns) do
+    assigns = assign(assigns, :health, health)
+
+    ~H"""
+    <.chip tone={health_tone(@health.status)}>{health_label(@health.status)}</.chip>
+    <span :if={@health.failing != []} class="block text-xs max-w-md break-words">
+      {Enum.map_join(@health.failing, ", ", &component/1)}
+    </span>
+    <span class="block text-xs text-muted">
+      {ngettext("1 call now", "%{count} calls now", @health.calls)} ·
+      <span dir="ltr">{@health.release}</span>
+    </span>
+    """
+  end
+
+  defp health(%{answer: {:error, _}} = assigns) do
+    ~H"""
+    <.chip tone={:danger}>{gettext("No answer")}</.chip>
+    <span class="block text-xs max-w-md break-words" dir="ltr">{elem(@answer, 1)}</span>
+    """
+  end
+
+  defp health(assigns) do
+    ~H"""
+    <span class="text-muted">...</span>
+    """
+  end
 
   @impl true
   def render(assigns) do
@@ -33,7 +90,19 @@ defmodule QPBX.Web.Platform.CellsLive do
             {c.settings_error}
           </span>
         </:col>
+        <:col :let={c} label={gettext("Server health")}>
+          <div id={"health-#{c.name}"}><.health answer={@health && @health[c.name]} /></div>
+        </:col>
         <:action :let={c}>
+          <CellsParts.open
+            scope={@current_scope}
+            cell={c.name}
+            page="health"
+            id={"open-health-#{c.name}"}
+            class="btn btn-sm"
+          >
+            {gettext("Server health")}
+          </CellsParts.open>
           <.link
             href={~p"/platform/cells/#{c.name}/open"}
             method="post"

@@ -82,7 +82,7 @@ defmodule QPBX.Web.Platform.HealthLive do
       </.header>
 
       <div class="flex flex-wrap items-center gap-3 text-sm" id="overall">
-        <span class={["badge", overall_class(@health.status)]}>{overall(@health.status)}</span>
+        <span class={["badge", overall_class(@health.status)]}>{health_label(@health.status)}</span>
         <span :if={@health.checked_at} class="text-muted">
           {gettext("Last check: %{time}",
             time: local_time(@health.checked_at, nil, :seconds)
@@ -180,10 +180,6 @@ defmodule QPBX.Web.Platform.HealthLive do
   defp memory(_), do: "—"
 
   defp gb(bytes), do: :erlang.float_to_binary(bytes / 1_073_741_824, decimals: 1)
-
-  defp overall("ok"), do: gettext("Healthy")
-  defp overall("degraded"), do: gettext("Degraded")
-  defp overall(_), do: gettext("Down")
 
   defp overall_class("ok"), do: "badge-success"
   defp overall_class("degraded"), do: "badge-warning"

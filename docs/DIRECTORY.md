@@ -3,9 +3,10 @@
 **Approved 2026-12-25. Built so far (`lib/qpbx/directory/README.md`): G-1, a directory server that cells
 join; G-2, the index: cells reserve names there; G-3, the front door: the API, MCP, the event stream, SCIM and
 phone provisioning reach the right cell; G-4, signing in: the directory asks for the email and sends the person
-on to their cell; and G-5 part 1: plans, prices, number formats and classes, limits and email texts are changed on the
+on to their cell; G-5 part 1: plans, prices, number formats and classes, limits and email texts are changed on the
 directory and copied to every cell; and part 2: so are resellers, each let into the cells a platform admin chooses, while platform
-admins and resellers' admins sign in once on the directory and open each cell from there.** The decisions it starts from are in
+admins and resellers' admins sign in once on the directory and open each cell from there; and G-6: the platform's and the resellers' pages show the
+companies, live calls and health of all cells, and a reseller's limits on companies, extensions and numbers count over them.** The decisions it starts from are in
 [CLUSTER.md](CLUSTER.md): every company lives in one cell; one portal and API for all; the directory
 runs on its own server with a standby; phones and calls never depend on it.
 
@@ -54,11 +55,13 @@ down, a cell refuses only what needs a reservation (a new company, number, phone
 
 ## Pages and reports across cells
 
-- **Companies, resellers, plans, numbers:** from the directory.
-- **Live calls, phones, health, alerts, audit:** asked of every cell at once; a cell that does not answer
+- **Resellers, plans:** from the directory.
+- **Companies, live calls, health; later alerts and audit:** asked of every cell at once; a cell that does not answer
   is named, and the others are shown.
-- **One cell's machines:** the same pages as today, with the cell chosen at the top.
-- **A reseller's limits:** companies, extensions and numbers are counted in the directory. **Calls at once
+- **Changes, and one cell's machines:** in the cell, on the same pages as today. A row on the directory opens its page there with a
+  pass; a new company starts with choosing the cell.
+- **A reseller's limits:** companies, extensions and numbers are counted in the directory: each cell sends its
+  counts every minute and is told what the others have, so two cells may together go over within the same minute. **Calls at once
   are one limit over all cells (decided):** the directory gives each cell a share, and the shares never add up
   to more than the limit. A cell checks a call against its own share, without asking anyone. It asks for
   more before the share is full, and the directory takes unused calls from another cell once that cell has
@@ -83,7 +86,9 @@ down, a cell refuses only what needs a reservation (a new company, number, phone
   seconds, written to both audit logs. No cell gets their password or second factor; signed out at the directory, they
   are out of the cells within about a minute; removed there, their accounts in the cells go too.
 - A reseller may be in the cells a platform admin chose on the directory, none at first: only those get its mail server's password
-  and logos, and only those its admins can open.
+  and logos, and only those its admins can open, are asked for its companies, and count towards its limits.
+- What a cell answers is checked for shape and size and shown as text. A broken cell counts as one that did not answer: it cannot hide
+  the others, nor show a reseller another's company as its own.
 
 ## Order of work
 
@@ -96,7 +101,7 @@ Each lands with tests, a lab check, and a review by the reviewer and security ag
 | G-3 | The front door: nginx and "which cell" for `/v1`, MCP, stream, provisioning | with G-2 |
 | G-4 | Signing in through the shared portal: the email here, the rest at the cell's address; links | with G-5 |
 | G-5 | Copied to the cells: part 1, plans and settings (built); part 2, resellers, their admins and platform admins (built) | with G-4 |
-| G-6 | Platform and reseller pages across cells | with G-7 |
+| G-6 | Platform and reseller pages across cells; a reseller's limits over them (built) | with G-7 |
 | G-7 | Statements, alerts and audit across cells; the shares of a reseller's calls | with G-6 |
 | G-8 | An existing installation becomes the first cell; the standby; done-when with two cells | alone |
 

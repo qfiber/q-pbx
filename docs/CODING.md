@@ -100,9 +100,11 @@ here in the same change.
 | A date or time (the reader's zone and format; never `Calendar.strftime`, a test checks); a duration | `UI.local_time/3` by shape, `UI.duration/1`; outside the portal `Core.DateStyle.text/4`, `named/4` |
 | An import row's outcome | `UI.import_status/1` |
 | Buttons, inputs, header, table, list, icon, changeset errors | `CoreComponents` (`web/components/core_components.ex`), `translate_error/1` |
-| Chips, avatars, sections, field groups, form actions, colours for a state | `UI` (`web/components/ui.ex`): `tone/1`, `severity_tone/1`, `state_tone/1`, `agent_tone/1`, `event_label/1`, `disposition_label/1`. New `*_tone`/`*_label` mappings go here. |
+| Chips, avatars, sections, field groups, form actions, colours for a state | `UI` (`web/components/ui.ex`): `tone/1`, `severity_tone/1`, `state_tone/1`, `agent_tone/1`, `health_tone/1`, `health_label/1`, `event_label/1`, `disposition_label/1`. New `*_tone`/`*_label` mappings go here. |
 | A list with search and pages | `PagedTable` (live component), `Pager` |
 | Calls in progress: a table; or rows among call records, live from call events | `LiveCallsParts.calls/1`; `follow/1`, `on_event/2`, `still_live/3`, `live_row/1` |
+| One call's numbers, state, time so far, direction | `LiveCallsParts.parties/1`, `state/1`, `since/1`, `direction/1` |
+| A directory's page over all cells: asking them, the silent ones named, the way into one; which page of a cell a pass opens | `CellsParts.ask/2`, `silent/1`, `open/1`; `QPBX.Web.CellPage` |
 | Listen, Whisper and Join for an extension's call (rings the admin's own phone) | `LiveCallsParts.listen_buttons/1`, `listen/4` |
 | A device's location: where it is now and a list to set it | `LocationParts.device_location/1`, `now_of/1`, `result/1` |
 | Queue agents with their status, changed in place | `AgentStatus` (live component; a queue's with their live state, or a user's own) |
@@ -158,6 +160,8 @@ here in the same change.
 | A tool for AI agents (MCP) | a row in `QPBX.Web.Mcp.Tools`' list naming its `/v1` endpoint (read-only `GET`), or in `QPBX.Web.Mcp.Writes`' (a change: `:now` or `:approval`); a `/v1` request run inside the app for a key: `Mcp.Request.run/7` |
 | A report's range of days from its filters; a row per day or hour | `Telephony.ReportRange.parse/2`, `by/4` |
 | An email address; a short number (extension, group, parking); numbers within limits (`validate_ranges/2`) | `Core.Formats` |
+| How much of its limits a reseller uses, over all cells | `Directory.reseller_use/1`; what the limits add from the other cells: `Core.ResellerUse` |
+| A text a cell sent, shown on the directory | `Directory.Cells.line/2` (one line, cut) |
 | Something a directory decides for its cells: refuse its change in a cell; copy a table of it | `Core.SharedSettings.changeable/0`; `rows/3`, `write/5`, `drop/4`, `changed/2`; what a copy may never do to calls: `Core.SharedCheck` |
 | A limit of the whole platform (sign-in, alerts, API, upload sizes) | `Core.PlatformLimits` (a field with its range), read through `Core.platform_limits/0` |
 | In call control: a time or a number of tries a company may change | `Core.CallSettings` (a field with its default and range), read through `Telephony.Cache.settings/1`; outside call control `Core.call_settings/1` |

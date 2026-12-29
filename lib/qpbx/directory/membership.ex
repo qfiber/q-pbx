@@ -6,7 +6,18 @@ defmodule QPBX.Directory.Membership do
   use Ecto.Schema
   import Ecto.Query
   alias QPBX.Core
-  alias QPBX.Directory.{Cell, Client, Passes, Resellers, Reservations, Settings, X509}
+
+  alias QPBX.Directory.{
+    Cell,
+    Client,
+    Passes,
+    Resellers,
+    ResellerUse,
+    Reservations,
+    Settings,
+    X509
+  }
+
   alias QPBX.Notify
   alias QPBX.Repo
 
@@ -89,7 +100,8 @@ defmodule QPBX.Directory.Membership do
 
   @doc """
   Tells the directory this cell is there and keeps how it went, ends the sessions begun with its passes that are
-  over there, removes the accounts it has no more, then takes its settings if they changed; nothing without a membership.
+  over there, removes the accounts it has no more, keeps what its resellers have in the other cells, then takes its
+  settings if they changed; nothing without a membership.
   """
   @spec beat() :: :ok
   def beat do
@@ -102,16 +114,26 @@ defmodule QPBX.Directory.Membership do
 
   defp beat(m) do
     Reservations.joined()
-    for asked <- Passes.asked(), do: beat(m, asked)
+    for asked <- asked(Passes.asked(), ResellerUse.lists()), do: beat(m, asked)
     :ok
   end
 
-  defp beat(m, {sessions, accounts}) do
+  # At least one heartbeat, and as many as the longest of the lists needs.
+  defp asked([], []), do: []
+
+  defp asked(passes, resellers) do
+    {{sessions, accounts}, passes} = List.pop_at(passes, 0, {[], []})
+    {counts, resellers} = List.pop_at(resellers, 0, [])
+    [{sessions, accounts, counts} | asked(passes, resellers)]
+  end
+
+  defp beat(m, {sessions, accounts, counts}) do
     # The error: for the directory's admin, who has to change something there.
     body = %{
       settings_error: m.settings_error,
       sessions: sessions,
-      accounts: Enum.map(accounts, &Map.take(&1, [:id, :kind, :email]))
+      accounts: Enum.map(accounts, &Map.take(&1, [:id, :kind, :email])),
+      resellers: counts
     }
 
     case post(m.address, "/directory/heartbeat", body, identity(m)) do
@@ -119,6 +141,7 @@ defmodule QPBX.Directory.Membership do
         note(m, last_success_at: DateTime.utc_now(:second))
         Passes.over(sessions, reply["ended"])
         Passes.removed(accounts, reply["gone"])
+        ResellerUse.take(counts, reply["resellers"])
         Settings.follow(m, reply["settings"])
         Resellers.follow()
 

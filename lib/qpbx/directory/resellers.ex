@@ -51,8 +51,15 @@ defmodule QPBX.Directory.Resellers do
   end
 
   defp replace(%{id: id} = r, chosen, actor) do
-    Repo.delete_all(from rc in ResellerCell, where: rc.reseller_id == ^id)
-    Repo.insert_all(ResellerCell, Enum.map(chosen, &%{reseller_id: id, cell_id: &1.id}))
+    ids = Enum.map(chosen, & &1.id)
+
+    Repo.delete_all(
+      from rc in ResellerCell, where: rc.reseller_id == ^id and rc.cell_id not in ^ids
+    )
+
+    # Those that stay keep their counts.
+    rows = Enum.map(ids, &%{reseller_id: id, cell_id: &1})
+    Repo.insert_all(ResellerCell, rows, on_conflict: :nothing)
     changes = %{cells: Enum.map(chosen, & &1.name)}
     {:ok, _} = Core.audit(actor, "reseller.update", r, changes)
   end

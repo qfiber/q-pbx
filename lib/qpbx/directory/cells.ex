@@ -123,18 +123,30 @@ defmodule QPBX.Directory.Cells do
     end
   end
 
-  # The cell's own words, which a terminal shows: one line of text.
   @spec refused(Cell.t(), term()) :: :ok
   def refused(cell, text) do
-    text =
-      if is_binary(text),
-        do: text |> String.replace(~r/(?:[^[:print:]]|\p{Cf})+/u, " ") |> String.slice(0, 1000)
+    text = line(text, 1000)
 
     if text != cell.settings_error,
       do: Repo.update_all(from(c in Cell, where: c.id == ^cell.id), set: [settings_error: text])
 
     :ok
   end
+
+  @doc "A cell's own words, which a page or a terminal shows, as one line of text; nil for anything else."
+  @spec line(term(), pos_integer()) :: String.t() | nil
+  def line(text, most \\ 255)
+
+  # By codepoints: one letter may carry megabytes of accents.
+  def line(text, most) when is_binary(text),
+    do:
+      text
+      |> Stream.unfold(&String.next_codepoint/1)
+      |> Enum.take(most)
+      |> Enum.join()
+      |> String.replace(~r/(?:[^[:print:]]|\p{Cf})+/u, " ")
+
+  def line(_, _most), do: nil
 
   # The row stays locked until the token is gone: of two uses at once the second finds none.
   defp invited(token) do

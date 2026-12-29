@@ -545,9 +545,15 @@ defmodule QPBX.Web.Router do
       live "/tenants/:id/number-format", TenantNumberFormatLive, :show
       live "/admins", AdminsLive, :index
 
-      scope "/" do
+      scope "/cells" do
         pipe_through QPBX.Web.DirectoryOnly
-        live "/cells", CellsLive, :index
+        live "/", CellsLive, :index
+
+        scope "/", alias: false do
+          live "/companies", QPBX.Web.Cells.CompaniesLive, :index, as: :platform_cells
+          live "/companies/new", QPBX.Web.Cells.CompaniesLive, :new, as: :platform_cells
+          live "/calls", QPBX.Web.Cells.CallsLive, :index, as: :platform_cells
+        end
       end
 
       live "/audit", AuditLive, :index
@@ -607,6 +613,13 @@ defmodule QPBX.Web.Router do
       live "/calls", CallsLive, :index
       live "/usage", UsageLive, :index
       live "/numbers", NumbersLive, :index
+
+      scope "/cells", alias: false do
+        pipe_through QPBX.Web.DirectoryOnly
+        live "/companies", QPBX.Web.Cells.CompaniesLive, :index, as: :reseller_cells
+        live "/companies/new", QPBX.Web.Cells.CompaniesLive, :new, as: :reseller_cells
+        live "/calls", QPBX.Web.Cells.CallsLive, :index, as: :reseller_cells
+      end
 
       scope "/", alias: false do
         live "/account", QPBX.Web.Account.AccountLive, :index, as: :reseller_account

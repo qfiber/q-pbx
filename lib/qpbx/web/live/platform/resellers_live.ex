@@ -3,7 +3,8 @@ defmodule QPBX.Web.Platform.ResellersLive do
   Platform admin: resellers (`/platform/resellers`), a new one (`/new`) or one (`/:id`): its
   name, slug (fixed once made), the plans it may give its companies, its limits over all of them,
   its companies, and deleting it (refused while it has companies). A company is put under a
-  reseller on the company's page. On a directory also the cells it may be in; in a cell a directory's are only read.
+  reseller on the company's page. On a directory also the cells it may be in, and its
+  companies counted over all of them; in a cell a directory's are only read.
   """
   use QPBX.Web, :live_view
   alias QPBX.{Core, Directory}
@@ -21,11 +22,14 @@ defmodule QPBX.Web.Platform.ResellersLive do
        |> managed(@changes, &directorys_reseller?/1)
        |> load_rows()}
 
-  defp load_rows(socket),
-    do:
-      assign(socket,
-        rows: for({r, n} <- Core.list_resellers(), do: %{id: r.id, reseller: r, count: n})
-      )
+  defp load_rows(socket) do
+    resellers = for {r, _} <- Core.list_resellers(), do: r
+    used = Directory.reseller_use(resellers)
+
+    assign(socket,
+      rows: for(r <- resellers, do: %{id: r.id, reseller: r, count: used[r.id].tenants})
+    )
+  end
 
   @impl true
   def handle_params(%{"id" => id}, _uri, socket) do
@@ -366,7 +370,11 @@ defmodule QPBX.Web.Platform.ResellersLive do
         <ResellerAdminParts.admins admins={@admins} form={@admin_form} read_only={@read_only} />
       </.section>
 
-      <.section :if={@reseller.id} title={gettext("Its organizations")} icon="hero-building-office-2">
+      <.section
+        :if={@reseller.id && (!@cells || @tenants != [])}
+        title={gettext("Its organizations")}
+        icon="hero-building-office-2"
+      >
         <.table
           id="reseller-tenants"
           rows={@tenants}

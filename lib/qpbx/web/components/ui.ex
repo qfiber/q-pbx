@@ -41,6 +41,15 @@ defmodule QPBX.Web.UI do
   def agent_tone("unreachable"), do: :danger
   def agent_tone(_), do: :plain
 
+  @doc "An installation's health as `/health` tells it (`QPBX.Web.Health`): its tone and its name."
+  def health_tone("ok"), do: :ok
+  def health_tone("degraded"), do: :warm
+  def health_tone(_), do: :danger
+
+  def health_label("ok"), do: gettext("Healthy")
+  def health_label("degraded"), do: gettext("Degraded")
+  def health_label(_), do: gettext("Down")
+
   @doc "What a notification was about: raised (empty), repeated, back to normal."
   def event_label("resolved"), do: gettext("Back to normal")
   def event_label("repeated"), do: gettext("Repeated")

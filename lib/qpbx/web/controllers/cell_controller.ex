@@ -7,28 +7,30 @@ defmodule QPBX.Web.CellController do
   """
   use QPBX.Web, :controller
   alias QPBX.{Core, Directory, Firewall}
-  alias QPBX.Web.{Auth, LoginProtection}
+  alias QPBX.Web.{Auth, CellPage, LoginProtection}
 
   plug :put_view, QPBX.Web.AuthHTML
   plug :cell_only when action in [:enter, :confirm]
   plug LoginProtection when action in [:enter, :confirm]
 
-  def open(conn, %{"name" => name}) do
+  @doc "`page` and `id` (`QPBX.Web.CellPage`): where in the cell; none: its first page."
+  def open(conn, %{"name" => name} = params) do
     %{current_account: account, current_session: session} = conn.assigns
     home = Auth.home_path(account)
 
-    case Directory.issue_pass(name, account, session) do
+    with {:ok, page} <- CellPage.to(session.account_type, params["page"], params["id"]),
+         {:ok, "https://" <> host = address, token} <-
+           Directory.issue_pass(name, account, session, page) do
       # A page and not a redirect: the browser would hold that against the form's CSP (form-action).
-      {:ok, "https://" <> host = address, token} ->
-        render(conn, :to_cell,
-          url: address <> ~p"/enter" <> "#pass=" <> token,
-          host: host,
-          action: home,
-          intro: gettext("You are signed in to the cell at this address:"),
-          page_title: gettext("Open cell")
-        )
-
-      {:error, :not_found} ->
+      render(conn, :to_cell,
+        url: address <> ~p"/enter" <> "#pass=" <> token,
+        host: host,
+        action: home,
+        intro: gettext("You are signed in to the cell at this address:"),
+        page_title: gettext("Open cell")
+      )
+    else
+      _ ->
         conn
         |> put_flash(:error, gettext("This cell cannot be opened now."))
         |> redirect(to: home)

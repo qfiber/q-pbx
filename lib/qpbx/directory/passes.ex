@@ -25,14 +25,17 @@ defmodule QPBX.Directory.Passes do
           email: String.t(),
           name: String.t(),
           locale: String.t() | nil,
-          reseller_id: String.t() | nil
+          reseller_id: String.t() | nil,
+          page: String.t() | nil
         }
 
   ## On the directory
 
-  @spec issue(String.t(), struct(), UserSession.t()) ::
+  @spec issue(String.t(), struct(), UserSession.t(), String.t() | nil) ::
           {:ok, String.t(), String.t()} | {:error, :not_found}
-  def issue(name, %{id: id} = account, %UserSession{account_id: id, account_type: kind} = session)
+  def issue(name, account, session, page \\ nil)
+
+  def issue(name, %{id: id} = account, %UserSession{account_id: id, account_type: kind} = s, page)
       when kind in @kinds do
     token = 32 |> :crypto.strong_rand_bytes() |> Base.url_encode64(padding: false)
     joined = from c in Cell, where: not is_nil(c.joined_at) and is_nil(c.removed_at)
@@ -47,11 +50,12 @@ defmodule QPBX.Directory.Passes do
           token_hash: hash(token),
           account_type: kind,
           account_id: id,
-          session_id: session.id,
+          session_id: s.id,
+          page: page,
           expires_at: DateTime.add(DateTime.utc_now(), @seconds)
         })
 
-      details = %{address: cell.address, pass_id: pass.id}
+      details = %{address: cell.address, pass_id: pass.id, page: page}
       {:ok, _} = Core.audit(account, "directory.pass_issued", cell, details)
       cell.address
     end
@@ -81,7 +85,8 @@ defmodule QPBX.Directory.Passes do
          email: account.email,
          name: account.name,
          locale: account.locale,
-         reseller_id: Map.get(account, :reseller_id)
+         reseller_id: Map.get(account, :reseller_id),
+         page: pass.page
        }}
     else
       _ -> {:error, :invalid_pass}
@@ -187,7 +192,8 @@ defmodule QPBX.Directory.Passes do
          {:ok, id} <- Ecto.UUID.cast(reply["id"]),
          {:ok, reseller} <- reseller(kind, reply["reseller_id"]) do
       person = %{pass: pass, kind: kind, id: id, email: email, name: name}
-      {:ok, Map.merge(person, %{locale: reply["locale"], reseller_id: reseller})}
+      more = %{locale: reply["locale"], reseller_id: reseller, page: reply["page"]}
+      {:ok, Map.merge(person, more)}
     else
       :error -> {:error, :unavailable}
     end

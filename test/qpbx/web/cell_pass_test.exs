@@ -123,6 +123,46 @@ defmodule QPBX.Web.CellPassTest do
       refute has_element?(view, "#reseller-cells")
     end
 
+    test "a pass opens a page of the fixed list, its path made here" do
+      {conn, _} = signed_in(build_conn(), platform_admin_fixture())
+      {theirs, _} = signed_in(build_conn(), reseller_admin())
+      id = Ecto.UUID.generate()
+
+      for {conn, kind, query, page} <- [
+            {conn, "platform", "page=company&id=#{id}", "/platform/tenants/#{id}"},
+            {conn, "platform", "page=new_company", "/platform/tenants/new"},
+            {conn, "platform", "page=calls", "/platform/calls"},
+            {conn, "platform", "page=health", "/platform/health"},
+            {theirs, "reseller", "page=company&id=#{id}", "/reseller/tenants/#{id}"},
+            {theirs, "reseller", "page=new_company", "/reseller/tenants/new"},
+            {theirs, "reseller", "page=calls", "/reseller/calls"},
+            {theirs, "reseller", "", nil}
+          ] do
+        {_, uri, token} = open(conn, "/#{kind}/cells/here/open?#{query}")
+        assert uri.path == "/enter"
+        here = Enum.find(Directory.list_cells(), &(&1.name == "here"))
+        assert {:ok, %{page: ^page}} = Directory.redeem_pass(here, token)
+      end
+
+      entries = Repo.all(where(AuditLog, action: "directory.pass_issued"))
+      assert Enum.any?(entries, &(&1.changes["page"] == "/platform/health"))
+      before = Repo.aggregate(Directory.Pass, :count)
+
+      for {conn, kind, query} <- [
+            {conn, "platform", "page=/platform/admins"},
+            {conn, "platform", "page=admins"},
+            {conn, "platform", "page=company"},
+            {conn, "platform", "page=company&id=../admins"},
+            {conn, "platform", "page[]=calls"},
+            {theirs, "reseller", "page=health"}
+          ] do
+        refused = post(conn, "/#{kind}/cells/here/open?#{query}")
+        assert redirected_to(refused) == "/#{kind}"
+      end
+
+      assert Repo.aggregate(Directory.Pass, :count) == before
+    end
+
     test "nobody else can, nor from an address the platform's pages are closed to" do
       for path <- ["/platform/cells/here/open", "/reseller/cells/here/open"],
           do: assert(build_conn() |> post(path) |> redirected_to() =~ "/login")
@@ -174,6 +214,36 @@ defmodule QPBX.Web.CellPassTest do
 
       assert conn |> recycle() |> get(~p"/platform/tenants") |> html_response(200) =~
                to_string(copy.name)
+    end
+
+    test "the page is one of those the cell knows, else the first" do
+      id = Ecto.UUID.generate()
+
+      person = %{
+        kind: "platform_admin",
+        id: Ecto.UUID.generate(),
+        email: "elsewhere@example.com",
+        name: "A",
+        locale: "en",
+        reseller_id: nil
+      }
+
+      for {page, to} <- [
+            {"/platform/tenants/#{id}", "/platform/tenants/#{id}"},
+            {"/platform/calls", "/platform/calls"},
+            {"/reseller/calls", "/platform"},
+            {"/platform/admins", "/platform"},
+            {"/platform/tenants/#{id}/..", "/platform"},
+            {"//evil.test/platform/tenants/#{id}", "/platform"},
+            {"https://evil.test", "/platform"},
+            {"/platform/tenants/\r\nx", "/platform"},
+            {["/platform/calls"], "/platform"},
+            {nil, "/platform"}
+          ] do
+        answer = Map.merge(person, %{pass: Ecto.UUID.generate(), page: page})
+        DirectoryNginx.cell_at(nil, fn _ -> answer end)
+        assert redirected_to(enter(token())) == to
+      end
     end
 
     test "a pass the directory refuses signs nobody in" do

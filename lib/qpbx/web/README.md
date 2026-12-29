@@ -381,6 +381,16 @@ in without a second factor. A pass that does not work counts as a failed sign-in
 platform admin's address must be on the cell's admin list, if it has one. Their `My account` in the cell offers only its
 sessions and the directory's address; the admins list no setup link.
 
+`?page=` (`company` with `id`, `new_company`, `calls`, `health`) opens that page there: `CellPage` makes the path, and checks it again in the cell.
+
+**Pages over all cells** (on a directory only, else 404; read-only, each row opens its page in the cell): `/platform/cells/companies`
+and `/reseller/cells/companies` (`Cells.CompaniesLive`; `/new` chooses the cell of a new one, for the platform the one with the
+fewest extensions first), `/platform/cells/calls` and `/reseller/cells/calls` (`Cells.CallsLive`, asked again 3 seconds after each
+answer), and each cell's health on `/platform/cells` (every 10 seconds). The cells are asked beside the page
+(`CellsParts.ask/2`); a silent one is named, to a reseller without the reason. The menu's Organizations and Calls lead there, a reseller's
+Numbers is left out, and `/platform/tenants/new` goes on to the choice of the cell. The directory's own organizations, if any, are linked below the list.
+A reseller's home page and `/platform/resellers` show its use over all cells (`Directory.reseller_use/1`).
+
 **FreeSWITCH:** `POST /internal/freeswitch/dialplan` (`FreeswitchController`): loopback only
 (a request through nginx carries the client's address) and HTTP basic auth with FreeSWITCH's
 password; answers `QPBX.Telephony.dialplan_xml/1`. nginx returns 404 for `/internal/`.

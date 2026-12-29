@@ -1,12 +1,13 @@
 # Directory (`QPBX.Directory`)
 
 **Purpose:** the small server in front of several cells that knows which they are (#9,
-`docs/DIRECTORY.md`), and a cell's membership of one. So far steps G-1 to G-4 and of G-5 the settings and resellers: cells are
+`docs/DIRECTORY.md`), and a cell's membership of one. So far steps G-1 to G-6: cells are
 invited, join with a certificate, and send a heartbeat; the server it runs on (role `directory`);
 the index: a name is reserved there before a cell uses it; the front door: its nginx passes the
 API, MCP, the event stream, SCIM and phone provisioning to the right cell; signing in: the email here, the
 rest on the cell's own address; the platform's settings and resellers, changed on the directory only and copied to every cell; and its admins and
-resellers' admins, who sign in here and enter a cell with a one-time pass.
+resellers' admins, who sign in here and enter a cell with a one-time pass; its pages over all cells, and a reseller's limits counted
+over them.
 An installation is neither the directory nor in one unless told so: then no process, no route (404) and no page.
 
 **Setting:** `QPBX_DIRECTORY=true` in the app's environment makes this installation the directory
@@ -18,10 +19,15 @@ directory's web certificate by the system's authorities and those of `QPBX_OUTBO
 - `invite_cell(attrs, actor)` (`name`: lower-case letters, digits and dashes; `address`: `https://` and a
   host): `{:ok, cell, token}`, the token shown once, valid once and for a day (`directory.cell_invited`).
 - `joined_cells/0`: those that can be entered; `reseller_cells(reseller_id)`: those a reseller may be in, none until a platform admin
-  chooses them (`put_reseller_cells(reseller, names, actor)`, on its page; audited as `reseller.update`). `issue_pass(cell_name, account, session)` (`directory.pass_issued`, with the
-  cell's name): `{:ok, address, token}` for a platform admin or a reseller's admin in their session here; `redeem_pass(cell,
+  chooses them (`put_reseller_cells(reseller, names, actor)`, on its page; audited as `reseller.update`). `issue_pass(cell_name, account, session, page)` (`directory.pass_issued`, with the
+  cell's name and the `page` it opens, nil for the first): `{:ok, address, token}` for a platform admin or a reseller's admin in their session here; `redeem_pass(cell,
   token)`: who they are, or `{:error, :invalid_pass}`; `ended_sessions(cell, sessions)` and
   `gone_accounts(cell, accounts)` (Entering a cell, below).
+- `all_companies(scope)`, `all_calls(scope)` (G-6, `Overview`): `%{rows, answered: names, silent: [{name, text}]}` of all cells for a
+  platform admin's scope; for a reseller's its own, asked only of the cells it may be in. `cells_health/0`: by cell name
+  `{:ok, %{status, failing, release, calls}}` or `{:error, text}`. A cell is not trusted: one odd row, or another reseller's
+  company, and the whole cell counts as silent ("unexpected answer"); its texts are cut to 255 characters on one line (`Cells.line/2`).
+- `reseller_counts(cell, counts)` and, on every installation, `reseller_use(resellers)` (Limits over the cells, below).
 - `list_cells/0` (each with `entries`, how many names it holds); `remove_cell(name, actor)`
   (`directory.cell_removed`): the certificate, or the unused token, stops at once. The cell keeps its row
   (`removed_at`) and its names, taken for the others; `invite_cell/3` with the same name, only with
@@ -63,7 +69,7 @@ directory's web certificate by the system's authorities and those of `QPBX_OUTBO
   `{:error, :unknown_cell}`: not signed by the directory's authority, removed, unreadable, over 8 KB.
 - `ask_cells(question, params)` (G-6): every joined cell asked the same at once, `[{cell, {:ok, answer} | {:error, text}}]` by
   name within about 5 seconds, 20 MB an answer. Only reads (`QPBX.Web.CellAnswersController`: `companies`, `calls`, `health`;
-  `reseller`: one reseller's companies only).
+  `reseller`: one reseller's companies only, asked of the cells it may be in and of no other).
 - `settings_version/0`, `settings_part(n)`: the settings its cells copy (below).
 - `authority_certificate/0`: the authority's certificate (PEM), made when there is none; for nginx.
 - `front_certificate/0`: a new certificate and key (PEM) under the name `Q-PBX directory front`, by which the
@@ -101,8 +107,8 @@ gives nginx) and `directory_front_certificate/0` (its key too: Ansible runs it w
 the process list and in sudo's log), `directory_status/0` and `directory_leave/0` on a cell.
 
 **HTTP** (`QPBX.Web.DirectoryController`): `POST /directory/join` (`token`, `request`: base64 DER; answers
-`certificate`, `authority`). With the cell's certificate: `POST /directory/heartbeat` (`settings_error`, `sessions`, `accounts`; answers `time`,
-`settings`, their version, `ended` and `gone`),
+`certificate`, `authority`). With the cell's certificate: `POST /directory/heartbeat` (`settings_error`, `sessions`, `accounts`, `resellers`; answers `time`,
+`settings`, their version, `ended`, `gone` and `resellers`; 422 `invalid_request`),
 `/directory/settings` (`part`, from 0: answers `version`, `parts` and the `part` in base64; 422 `invalid_request`),
 `/directory/reseller` (`id`, `part`: answers `mark` and `value`; 422 `invalid_request`), and
 `/directory/index/reserve`, `/release` and `/replace` (`entries` of `kind`, `value`, `organization`;
@@ -184,9 +190,15 @@ settings above.
   of the same id as the cell's own with companies whose limits or suspension differ (after leaving a directory).
 - **Removed there:** the copy stays as last copied, shown as removed, until it has no company, number or day to be billed here;
   it goes with the next heartbeat. The directory refuses deleting one only for companies in its own
-  database: it does not know the cells' until step G-6.
-- **Limits** on companies, extensions, numbers and calls are checked by each cell alone, so over several cells a reseller
-  can have each limit once per cell: until G-6 (the count) and G-7 (calls at once).
+  database, not by the cells' counts.
+- **Limits over the cells** (`ResellerUse`, G-6): each heartbeat gives the companies, extensions and numbers of each copied reseller
+  (`resellers`: `id`, `tenants`, `extensions`, `numbers`; 500 at most, more in further heartbeats). The directory keeps them in
+  `directory_reseller_cells`, only for a reseller that may be in that cell, and answers for each of those what it has elsewhere, the
+  directory's own included. The cell keeps that on its copy (`elsewhere_*`) and adds it where Core checks the limit, under the same
+  lock. Accepted: two cells may together go over within the same minute; a silent cell counts with its last numbers; with the
+  directory down the last totals hold; a cell can overstate its counts, for resellers let into it only. Counts go with a removed cell
+  or one the reseller is taken out of; leaving the directory sets the totals to 0. An answer without the field (an older
+  release), of another shape or about others changes nothing. Calls at once are still each cell's alone (G-7).
 - **Addresses:** a reseller's own domain and default address lead to the directory, where its admins sign in with its brand on the
   page. So in a cell links of its companies use their own address, and no certificate is asked for the reseller's.
 - **Leaving:** those with a company or days to be billed become the cell's own, password and logos as last copied; the others go, and numbers in
@@ -227,11 +239,13 @@ on the directory only, so a cell broken into gives nobody else's login.
 - **The pass:** 32 random bytes, kept as a SHA-256; for one cell, good once and for 30 seconds, only while the session it was
   asked in is live, the reseller not suspended and one that may be in that cell (looked at when it is given and when it is used). "Open" on Platform > Cells or a reseller's home page leads to the cell's
   `/enter` with the pass in the fragment; a click there sends it, and the cell asks `POST /directory/pass` with its
-  certificate. The answer: pass id, kind, id, email, name, locale, reseller id. Every refusal is the same 422 `invalid_pass`.
+  certificate. The answer: pass id, kind, id, email, name, locale, reseller id, page. Every refusal is the same 422 `invalid_pass`.
 - **In the cell:** `take_pass(token)` (`{:error, :invalid_pass | :unavailable}`), then `enter(person, meta)`
   (`Core.enter/2`): the account row with the directory's id and `from_directory`, without password or second factor, and a
   session marked with the pass. The cell's own list of admin addresses still applies, and it asks for no second factor. An email
   one of the cell's own admins has: two accounts, each its own.
+- **The page:** the directory builds it from a fixed list of kinds and an id (`QPBX.Web.CellPage`), and the cell takes only a path on
+  its own such list, else its first page.
 - **The end:** each heartbeat lists the sessions begun with a pass (`sessions`: pass `id`, `used` in the last minute; 500 at
   most, more in further heartbeats); the answer's `ended` are over here (signed out, run out, account removed, reseller suspended,
   or no pass of that cell) and end in the cell; those in use keep the session here in use. Up to a minute late. With the
@@ -244,7 +258,7 @@ on the directory only, so a cell broken into gives nobody else's login.
 - **Leaving** removes these accounts and ends their sessions in the cell. The audit log keeps their names, their API keys go on.
 - Passes are deleted a day after they expire (`Passes.Prune`, nightly): no session lasts longer than 12 hours.
 
-**Tables:** `directory_passes` and `directory_reseller_cells` (above), `directory_refusals` (on a cell, below), `directory_entries` (the index: a kind and value once, its cell, the organization's id there),
+**Tables:** `directory_passes` and `directory_reseller_cells` (which cells, and the last counts; above), `directory_refusals` (on a cell, below), `directory_entries` (the index: a kind and value once, its cell, the organization's id there),
 `directory_cells`, `directory_authority` (one row: the directory's own certificate authority,
 made when first asked for: by Ansible, before nginx), `directory_membership` (one row, on a cell). Private keys are encrypted with the
 vault; they stay in the database of the installation that made them.

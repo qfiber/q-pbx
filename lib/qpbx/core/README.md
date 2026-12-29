@@ -153,7 +153,7 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `list_reseller_plans/1`, `create_reseller_tenant/4`, `update_reseller_tenant/4` (only the fields a
   reseller may change; limit overrides below the plan's, what the platform gave above it stays),
   `list_reseller_audit_logs/3` (`audit_logs.reseller_id`: the reseller at the time of the change),
-  `reseller_account_emails/2`, `count_reseller_extensions/1`, `act_in_tenant/2` (R-3: the reseller
+  `reseller_account_emails/2`, `act_in_tenant/2` (R-3: the reseller
   admin as the admin of one of its companies, `:error` for any other; its scope is then that
   tenant's, `User.role/1` `"tenant_admin"`; it cannot clear a user's two-factor), `reseller_names/1`. `Scope.run/2` of a reseller scope sets
   `app.reseller_id`: the policies on `tenants`, `resellers` and `audit_logs` show only its rows. Policies
@@ -164,6 +164,9 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `brand_of_host/1` by portal address, `brand_owner/1` for serving a logo. A company's own:
   `change_tenant_brand/2`, `update_tenant_brand/3`, `put_brand_logo/4` (a reseller's too; a storage
   key, returns the old one), `{:error, :not_in_plan}` without the feature; `brand_look_fields/0`.
+- A reseller's use of its limits (`QPBX.Core.ResellerUse`): `reseller_use_here/1` (by id: `tenants`, `extensions`, `numbers` in this
+  installation), `reseller_use_elsewhere/1` (in the directory's other cells, as last told; the limits add it),
+  `copied_reseller_ids/0` and `put_reseller_use_elsewhere/1` for the heartbeat. Pages use `QPBX.Directory.reseller_use/1`, the total.
 - Suspension (`QPBX.Core.Suspension`, R-1b): `suspend/2` and `resume/2` take a tenant or a
   reseller (audited `tenant.suspend`, `reseller.resume`, ...; its users' sessions end; announces
   `TenantsChanged` per company), `suspended?/1` (by itself or with its reseller). A suspended

@@ -4,8 +4,9 @@ defmodule QPBX.Core.Resellers do
   platform admins (audited); a company is put under one with its `reseller_id`. A reseller's
   company keeps to the plans the reseller may use: a company is refused a plan the reseller does
   not have, and a plan cannot be taken from a reseller while one of its companies is on it. Its
-  limits hold over all its companies in this installation, whoever makes the change (companies here, extensions in
-  `Extensions.create/3`, calls in `Telephony.Admission`). A reseller with companies cannot be
+  limits hold over all its companies, in a directory's other cells too but for calls (`QPBX.Core.ResellerUse`),
+  whoever makes the change (companies here, extensions in `Extensions.create/3`, numbers in `Dids`, calls in
+  `Telephony.Admission`). A reseller with companies cannot be
   deleted. In a cell of a directory only the directory makes and changes them (`QPBX.Core.SharedResellers`).
   """
   import Ecto.Query
@@ -85,8 +86,7 @@ defmodule QPBX.Core.Resellers do
   @doc "The reseller, its row held until the transaction ends: its limits checked one change at a time."
   def lock(id), do: Repo.one(from r in Reseller, where: r.id == ^id, lock: "FOR UPDATE")
 
-  @doc "Extensions of all its companies."
-  def count_extensions(id) do
+  defp count_extensions(id) do
     Repo.aggregate(
       from(e in Extension,
         join: t in Tenant,
@@ -113,7 +113,9 @@ defmodule QPBX.Core.Resellers do
       Repo.transaction(fn ->
         r = Repo.one!(from r in limited, lock: fragment("FOR UPDATE OF ?", r))
 
-        (count_extensions(r.id) < r.max_extensions) |> fun.() |> or_rollback()
+        (count_extensions(r.id) + r.elsewhere_extensions < r.max_extensions)
+        |> fun.()
+        |> or_rollback()
       end)
     else
       fun.(true)
@@ -139,9 +141,10 @@ defmodule QPBX.Core.Resellers do
 
   defp validate_room(cs) do
     with rid when is_binary(rid) <- get_change(cs, :reseller_id),
-         %Reseller{max_tenants: max} when is_integer(max) <-
+         %Reseller{max_tenants: max, elsewhere_tenants: elsewhere} when is_integer(max) <-
            lock(rid),
-         true <- Repo.aggregate(from(t in Tenant, where: t.reseller_id == ^rid), :count) >= max do
+         here = Repo.aggregate(from(t in Tenant, where: t.reseller_id == ^rid), :count),
+         true <- here + elsewhere >= max do
       add_error(cs, :name, "the reseller's limit of %{max} organizations is reached", max: max)
     else
       _ -> cs

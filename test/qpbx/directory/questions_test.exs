@@ -22,6 +22,10 @@ defmodule QPBX.Directory.QuestionsTest do
     other = tenant_fixture()
     mine |> Ecto.Changeset.change(reseller_id: r.id) |> Repo.update!()
 
+    # Asked for a reseller only where it may be.
+    assert Directory.ask_cells("companies", %{reseller: r.id}) == []
+    :ok = Directory.put_reseller_cells(r, ["here"], @actor)
+
     assert [{%{name: "here"}, {:ok, %{"companies" => all}}}] = Directory.ask_cells("companies")
     assert Enum.sort(Enum.map(all, & &1["id"])) == Enum.sort([mine.id, other.id])
 

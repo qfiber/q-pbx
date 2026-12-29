@@ -14,6 +14,10 @@ wait under Unreleased until the next release takes them.
   cells within about a minute.
 - Resellers are made and changed on the directory and copied to every cell, where they are read-only. A platform admin chooses on the
   reseller's page which cells it may be in; only those get its mail server's password and logos.
+- The directory shows the organizations, live calls and server health of all cells on one page each, and resellers' admins their own
+  organizations and calls. A row opens its page in the cell; a cell that does not answer is named. A new organization
+  starts with choosing its cell.
+- A reseller's limits on organizations, extensions and numbers count over all cells of a directory, and its pages show the total.
 
 ### Changed
 

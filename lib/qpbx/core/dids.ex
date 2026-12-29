@@ -182,8 +182,9 @@ defmodule QPBX.Core.Dids do
   defp check_room(%{data: did} = cs, rid) do
     moving = 1 + count(from d in Did, where: d.alias_of_id == ^(did.id || rid))
 
-    with %Reseller{max_numbers: max} when is_integer(max) <- Resellers.lock(rid),
-         true <- count(from d in Did, where: d.reseller_id == ^rid) + moving > max do
+    with %Reseller{max_numbers: max} = r when is_integer(max) <- Resellers.lock(rid),
+         here = count(from d in Did, where: d.reseller_id == ^rid),
+         true <- here + r.elsewhere_numbers + moving > max do
       Ecto.Changeset.add_error(
         cs,
         :reseller_id,

@@ -93,7 +93,8 @@ defmodule QPBX.Directory.PassesTest do
              email: c.admin.email,
              name: c.admin.name,
              locale: c.admin.locale,
-             reseller_id: nil
+             reseller_id: nil,
+             page: nil
            }
 
     assert Directory.redeem_pass(c.here, token) == {:error, :invalid_pass}
@@ -164,7 +165,10 @@ defmodule QPBX.Directory.PassesTest do
     assert ask.(mine, "x").resp_body == refused.resp_body
     assert %{"email" => email} = reply = ask.(mine, token) |> json_response(200)
     assert email == to_string(c.admin.email)
-    assert reply |> Map.keys() |> Enum.sort() == ~w(email id kind locale name pass reseller_id)
+
+    assert reply |> Map.keys() |> Enum.sort() ==
+             ~w(email id kind locale name page pass reseller_id)
+
     assert ask.(mine, token).resp_body == refused.resp_body
 
     Application.put_env(:qpbx, Directory, [])

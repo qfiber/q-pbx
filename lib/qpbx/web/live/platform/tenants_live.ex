@@ -5,7 +5,7 @@ defmodule QPBX.Web.Platform.TenantsLive do
   (`/reseller/tenants`).
   """
   use QPBX.Web, :live_view
-  alias QPBX.Core
+  alias QPBX.{Core, Directory}
 
   @impl true
   def mount(_params, _session, socket) do
@@ -37,8 +37,15 @@ defmodule QPBX.Web.Platform.TenantsLive do
   end
 
   @impl true
-  def handle_params(_params, _url, socket),
-    do: {:noreply, apply_action(socket, socket.assigns.live_action)}
+  def handle_params(_params, _url, %{assigns: %{live_action: action}} = socket) do
+    # A directory's are made in a cell.
+    if action == :new and Directory.enabled?(),
+      do: {:noreply, push_navigate(socket, to: new_in_cell(socket.assigns.current_scope))},
+      else: {:noreply, apply_action(socket, action)}
+  end
+
+  defp new_in_cell(%{kind: :reseller}), do: ~p"/reseller/cells/companies/new"
+  defp new_in_cell(_), do: ~p"/platform/cells/companies/new"
 
   defp apply_action(socket, :index), do: assign(socket, page_title: gettext("Organizations"))
 

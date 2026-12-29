@@ -12,6 +12,8 @@ defmodule QPBX.Directory.Pass do
     field :account_type, :string
     field :account_id, :binary_id
     field :session_id, :binary_id
+    # The page it opens there (`QPBX.Web.CellPage`), nil: the first.
+    field :page, :string
     field :expires_at, :utc_datetime_usec
     field :used_at, :utc_datetime_usec
     timestamps(type: :utc_datetime, updated_at: false)

@@ -1,7 +1,7 @@
 defmodule QPBX.Web.Reseller.DashboardLive do
   @moduledoc "A reseller admin's home (`/reseller`): its organizations against its limits."
   use QPBX.Web, :live_view
-  alias QPBX.Core
+  alias QPBX.{Core, Directory}
 
   @impl true
   def mount(_params, _session, socket) do
@@ -18,11 +18,9 @@ defmodule QPBX.Web.Reseller.DashboardLive do
      assign(socket,
        page_title: gettext("Dashboard"),
        reseller: reseller,
-       cells:
-         if(QPBX.Directory.enabled?(), do: QPBX.Directory.reseller_cells(reseller.id), else: []),
-       tenants: Core.reseller_tenants(reseller),
-       extensions: Core.count_reseller_extensions(reseller.id),
-       numbers: length(Core.list_dids(socket.assigns.current_scope)),
+       directory?: Directory.enabled?(),
+       cells: if(Directory.enabled?(), do: Directory.reseller_cells(reseller.id), else: []),
+       used: Directory.reseller_use([reseller])[reseller.id],
        live: length(QPBX.Telephony.list_live_calls(socket.assigns.current_scope))
      )}
   end
@@ -33,29 +31,34 @@ defmodule QPBX.Web.Reseller.DashboardLive do
     <Layouts.app flash={@flash} {@shell}>
       <.header>
         {@reseller.name}
-        <:subtitle>{gettext("Your organizations and what is left of your limits.")}</:subtitle>
+        <:subtitle>
+          {if @directory? or @reseller.from_directory,
+            do: gettext("What is left of your limits, over all cells together."),
+            else: gettext("Your organizations and what is left of your limits.")}
+        </:subtitle>
       </.header>
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <QPBX.Web.Dashboard.stat
           id="stat-tenants"
           icon="hero-building-office-2"
           label={gettext("Organizations")}
-          value={limit_text(length(@tenants), @reseller.max_tenants)}
+          value={limit_text(@used.tenants, @reseller.max_tenants)}
         />
         <QPBX.Web.Dashboard.stat
           id="stat-extensions"
           icon="hero-phone"
           label={gettext("Extensions")}
-          value={limit_text(@extensions, @reseller.max_extensions)}
+          value={limit_text(@used.extensions, @reseller.max_extensions)}
         />
         <QPBX.Web.Dashboard.stat
           id="stat-numbers"
           icon="hero-hashtag"
-          navigate={~p"/reseller/numbers"}
+          navigate={if !@directory?, do: ~p"/reseller/numbers"}
           label={gettext("Numbers")}
-          value={limit_text(@numbers, @reseller.max_numbers)}
+          value={limit_text(@used.numbers, @reseller.max_numbers)}
         />
         <QPBX.Web.Dashboard.stat
+          :if={!@directory?}
           id="stat-live"
           icon="hero-signal"
           navigate={~p"/reseller/calls"}

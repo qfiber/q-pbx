@@ -640,7 +640,16 @@ defmodule QPBX.Core do
     as: :audit_logs
 
   defdelegate reseller_account_emails(scope, ids), to: ResellerTenants, as: :account_emails
-  defdelegate count_reseller_extensions(reseller_id), to: Resellers, as: :count_extensions
+
+  ## How much of its limits a reseller uses (QPBX.Core.ResellerUse)
+
+  alias QPBX.Core.ResellerUse
+  @doc "Companies, extensions and numbers of these resellers in this installation, by id."
+  defdelegate reseller_use_here(ids), to: ResellerUse, as: :here
+  @doc "And of one in the other cells of a directory, as it said last."
+  defdelegate reseller_use_elsewhere(reseller), to: ResellerUse, as: :elsewhere
+  defdelegate copied_reseller_ids(), to: ResellerUse, as: :copied
+  defdelegate put_reseller_use_elsewhere(uses), to: ResellerUse, as: :put_elsewhere
 
   ## The brand people see, and a company's own (QPBX.Core.Brands)
 

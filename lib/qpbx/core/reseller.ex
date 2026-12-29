@@ -39,6 +39,11 @@ defmodule QPBX.Core.Reseller do
     field :directory_mark_taken, :string
     # The directory has it no more; it stays while something here hangs on it.
     field :directory_removed_at, :utc_datetime
+
+    # What it has in the directory's other cells, which its limits count too (QPBX.Core.ResellerUse).
+    field :elsewhere_tenants, :integer, default: 0
+    field :elsewhere_extensions, :integer, default: 0
+    field :elsewhere_numbers, :integer, default: 0
     has_many :tenants, Tenant
     timestamps(type: :utc_datetime)
   end

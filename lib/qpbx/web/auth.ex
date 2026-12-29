@@ -14,7 +14,7 @@ defmodule QPBX.Web.Auth do
   import Phoenix.Controller
   alias QPBX.Core
   alias QPBX.Core.{IP, PlatformAdmin, ResellerAdmin, User}
-  alias QPBX.Web.Locale
+  alias QPBX.Web.{CellPage, Locale}
 
   @pending_max_age 300
 
@@ -73,16 +73,19 @@ defmodule QPBX.Web.Auth do
     meta = %{ip: IP.to_string(conn.remote_ip), user_agent: user_agent(conn)}
 
     with {:ok, account, token, session} <- QPBX.Directory.enter(person, meta),
-         do: {:ok, conn |> restart(account) |> signed_in(account, token, session)}
+         do: {:ok, conn |> restart(account) |> signed_in(account, token, session, page(person))}
   end
 
-  defp signed_in(conn, account, token, session) do
+  # The page the directory asked for, if it is one of those it may.
+  defp page(%{kind: kind, page: page}), do: if(CellPage.known?(kind, page), do: page)
+
+  defp signed_in(conn, account, token, session, page \\ nil) do
     conn
     |> delete_session(:pending)
     |> configure_session(renew: true)
     |> put_session(:session_token, token)
     |> put_session(:live_socket_id, socket_id(session.id))
-    |> redirect(to: home_path(account))
+    |> redirect(to: page || home_path(account))
   end
 
   def log_out(conn) do

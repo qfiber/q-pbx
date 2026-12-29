@@ -34,10 +34,12 @@ defmodule QPBX.Web.DirectoryController do
 
     # A cell of an older release lists none.
     with {:ok, ended} <- Directory.ended_sessions(cell, params["sessions"] || []),
-         {:ok, gone} <- Directory.gone_accounts(cell, params["accounts"] || []) do
+         {:ok, gone} <- Directory.gone_accounts(cell, params["accounts"] || []),
+         {:ok, elsewhere} <- Directory.reseller_counts(cell, params["resellers"] || []) do
       Directory.settings_refused(cell, params["settings_error"])
+      reply = %{ended: ended, gone: gone, resellers: elsewhere}
       version = Directory.settings_version()
-      json(conn, %{time: DateTime.utc_now(), settings: version, ended: ended, gone: gone})
+      json(conn, Map.merge(reply, %{time: DateTime.utc_now(), settings: version}))
     else
       error -> answer(conn, error)
     end

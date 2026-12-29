@@ -2,6 +2,18 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-29: A reseller's limits count over the cells by the heartbeat; changes stay in the cell
+
+What (#9, G-6): each cell sends its counts per copied reseller with its heartbeat, is told the total of the others, and checks its own
+plus theirs. The directory's pages over all cells only show; a row opens its page in the cell, whose path both sides take from a
+fixed list. A cell whose answer has one row that is wrong counts as silent, whole.
+Why: a cell asks nobody when it makes a company or an extension, so it works with the directory down; and one place
+changes a company, its cell. Leaving out only the wrong rows would hide that the list is not complete.
+Cost: two cells may together go over a limit within the same minute; a cell can overstate a reseller's counts, only for those let
+into it; an extension of a cell long silent still counts.
+Rejected: asking the directory before each change (its failure would stop work in every cell); editing on the directory; telling
+a cell totals of resellers that may not be in it.
+
 ## 2026-12-29: A platform admin chooses the cells of each reseller
 
 What (#9, G-5 part 2): the directory keeps for each reseller the cells it may be in, none at first. Only those get its mail

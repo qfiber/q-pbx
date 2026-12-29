@@ -11,7 +11,17 @@ defmodule QPBX.Directory do
   require Logger
   alias QPBX.Core.Leader
   alias QPBX.Directory.{Authority, Cells, Heartbeat, Index, Membership}
-  alias QPBX.Directory.{Nginx, Passes, Questions, Resellers, Reservations, Settings}
+
+  alias QPBX.Directory.{
+    Nginx,
+    Overview,
+    Passes,
+    Questions,
+    Resellers,
+    ResellerUse,
+    Reservations,
+    Settings
+  }
 
   @doc "Whether this installation is the directory (`QPBX_DIRECTORY=true`)."
   @spec enabled?() :: boolean()
@@ -21,9 +31,22 @@ defmodule QPBX.Directory do
 
   @doc """
   Asks every joined cell the same at once (`QPBX.Web.CellAnswersController` lists the questions):
-  `[{cell, {:ok, answer} | {:error, text}}]` by name, within about 5 seconds.
+  `[{cell, {:ok, answer} | {:error, text}}]` by name, within about 5 seconds. With `reseller` (an id) in
+  `params` only the cells that reseller may be in.
   """
   defdelegate ask_cells(question, params \\ %{}), to: Questions, as: :ask
+
+  @doc """
+  The companies of all cells for a platform admin's scope, for a reseller's its own in the cells it may be in, read as
+  untrusted: `%{rows: rows, answered: names, silent: [{name, text}]}` (`QPBX.Directory.Overview`).
+  """
+  defdelegate all_companies(scope), to: Overview, as: :companies
+
+  @doc "The same with their calls in progress, oldest first."
+  defdelegate all_calls(scope), to: Overview, as: :calls
+
+  @doc "Each joined cell's name with `{:ok, health}` (`status`, `failing`, `release`, `calls`) or `{:error, text}`."
+  defdelegate cells_health(), to: Overview, as: :health
 
   @doc """
   Invites a cell (`name`, `address`: its `https://` address), audited: `{:ok, cell, token}`. The
@@ -44,9 +67,9 @@ defmodule QPBX.Directory do
   @doc """
   A pass into a joined cell for a platform admin or a reseller's admin in their live session here, audited:
   `{:ok, address, token}`, good once and for 30 seconds, or `{:error, :not_found}`, also for a cell their
-  reseller may not be in. Only its hash is kept.
+  reseller may not be in. Only its hash is kept. `page`: the path it opens there (`QPBX.Web.CellPage`), nil: the first.
   """
-  defdelegate issue_pass(cell_name, account, session), to: Passes, as: :issue
+  defdelegate issue_pass(cell_name, account, session, page \\ nil), to: Passes, as: :issue
 
   @doc """
   Whose pass this is, for the cell that shows it: `{:ok, person}` (never a secret), once, or
@@ -143,6 +166,15 @@ defmodule QPBX.Directory do
 
   @doc "Sets them by name, audited as `reseller.update`; a name of no joined cell is left out."
   defdelegate put_reseller_cells(reseller, names, actor), to: Resellers, as: :put_cells
+
+  @doc """
+  Keeps what a cell's heartbeat counts of its resellers (`id`, `tenants`, `extensions`, `numbers`), of those that
+  may be in it: `{:ok, counts}`, for each what it has in the other cells, or `{:error, :invalid_request}`.
+  """
+  defdelegate reseller_counts(cell, counts), to: ResellerUse, as: :counted
+
+  @doc "How many `tenants`, `extensions` and `numbers` these resellers have over all cells, by id; in no directory: here."
+  defdelegate reseller_use(resellers), to: ResellerUse, as: :all
 
   @doc """
   The certificate (PEM) of the directory's own authority, made if there is none yet: nginx checks

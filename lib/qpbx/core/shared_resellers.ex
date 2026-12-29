@@ -225,7 +225,10 @@ defmodule QPBX.Core.SharedResellers do
         from_directory: false,
         directory_mark: nil,
         directory_mark_taken: nil,
-        directory_removed_at: nil
+        directory_removed_at: nil,
+        elsewhere_tenants: 0,
+        elsewhere_extensions: 0,
+        elsewhere_numbers: 0
       ]
     )
 
