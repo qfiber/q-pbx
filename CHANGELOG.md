@@ -7,6 +7,8 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+## [v0.2.0-beta.9] - 2026-12-29
+
 ### Fixed
 
 - An upgrade failed, and was rolled back, while the nightly file backup was cleaning up: with a storage that locks its

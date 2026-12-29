@@ -46,7 +46,8 @@ Kamailio gets its real config.
   prune repacked small young files and then retried deleting them against the bucket lock for up to two hours; it now
   repacks nothing under a lock (`--max-repack-size 0`), `qpbx-backup-config apply` and a restore read without a lock, and a
   backup first removes a dead server's lock. Reproduced and checked with restic 0.18.0 in a Debian 13 container
-  (young files removed: 28 before, 0 after; backup and restore after a prune killed halfway). Not tried: a whole server restore.
+  (young files removed: 28 before, 0 after) and on the lab server (upgrade step under a running prune; backup and file
+  restore after a prune killed halfway). Not tried: a whole server rebuilt with a dead server's lock left.
 - The Ansible collections come from GitHub at fixed versions (2026-12-28): Ansible Galaxy was down for days (503), and with it
   CI, the call tests and the release bundle, which all installed them from there.
 - The recording notice is part of the recording (#99, 2026-12-26): an announcement on a call in, and an extension's message on
@@ -2505,6 +2506,7 @@ Kamailio gets its real config.
     rollback.
   - v0.2.0-beta.8 (2026-12-28): recordings a company must keep and the notice inside the recording (#98, #99), cells from
     the installer (#8), the directory of several cells (#9), limits on users and API keys.
+  - v0.2.0-beta.9 (2026-12-29): upgrades while the nightly file backup cleans up; a dead server's backup lock.
 
 - HubSpot, the first CRM adapter, slice 1 (2026-12-22, spec phase 8; DECISIONS 2026-12-22):
   a company with the plan's `crm` feature pastes a HubSpot service key (Integrations > HubSpot,
