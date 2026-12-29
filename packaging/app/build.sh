@@ -17,11 +17,26 @@ if [[ -d /cache ]]; then
   [[ -d /cache/_build ]] && cp -a /cache/_build _build
   export MIX_HOME=/cache/mix HEX_HOME=/cache/hex GOCACHE=/cache/go/build GOMODCACHE=/cache/go/mod
 fi
-mix local.hex --force >/dev/null && mix local.rebar --force >/dev/null
+# One command a line: set -e does not see a failure left of &&.
+mix local.hex --force >/dev/null
+mix local.rebar --force >/dev/null
 mix deps.get --only prod
 mix compile
-mix assets.setup && mix assets.deploy
+# Fetched here, not by mix tailwind.install: that refuses GitHub's certificate chain (limited to depth 2).
+tailwind=$(sed -nE '/^config :tailwind,/,/version:/s/^ *version: "([^"]+)",/\1/p' config/config.exs)
+if [[ ! -x _build/tailwind-linux-x64-$tailwind ]]; then
+  curl -fsSL --retry 3 -o /tmp/tailwind "https://github.com/tailwindlabs/tailwindcss/releases/download/v$tailwind/tailwindcss-linux-x64"
+  # Of 4.1.12: a new version in config.exs needs its own.
+  echo "5eeee66ea237eae9a160fa3314fd0cf76ab993551a99fafb16fa1db6c6b90289  /tmp/tailwind" | sha256sum -c - >/dev/null
+  install -D -m 0755 /tmp/tailwind "_build/tailwind-linux-x64-$tailwind"
+fi
+mix assets.setup
+mix assets.deploy
 mix release --overwrite
+# Without these the portal has no styles and nobody can sign in.
+for f in cache_manifest.json assets/css/app.css assets/js/app.js; do
+  [[ -s $(echo _build/prod/rel/qpbx/lib/qpbx-*/priv/static)/$f ]] || { echo "the release has no $f" >&2; exit 1; }
+done
 if [[ -d /cache ]]; then rm -rf /cache/_build && cp -a _build /cache/_build; fi
 version=$(sed -nE 's/^\s*version: "([^"]+)",/\1/p' mix.exs | head -1)
 # Build stamp, so every build is a new package version (apt upgrades even without a version bump).

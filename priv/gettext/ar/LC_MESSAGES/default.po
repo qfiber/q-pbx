@@ -514,7 +514,7 @@ msgstr "تمت إزالة %{cidr}."
 #: lib/qpbx/web/live/account/alerts_parts.ex:214
 #: lib/qpbx/web/live/platform/admins_live.ex:172
 #: lib/qpbx/web/live/platform/destination_class_parts.ex:106
-#: lib/qpbx/web/live/platform/dids_live.ex:172
+#: lib/qpbx/web/live/platform/dids_live.ex:183
 #: lib/qpbx/web/live/platform/firewall_live.ex:178
 #: lib/qpbx/web/live/platform/numbering_live.ex:300
 #: lib/qpbx/web/live/platform/numbering_live.ex:390
@@ -613,7 +613,7 @@ msgstr "السبب"
 #: lib/qpbx/web/live/account/account_parts.ex:289
 #: lib/qpbx/web/live/account/account_parts.ex:306
 #: lib/qpbx/web/live/account/alerts_parts.ex:149
-#: lib/qpbx/web/live/platform/dids_live.ex:125
+#: lib/qpbx/web/live/platform/dids_live.ex:136
 #: lib/qpbx/web/live/platform/firewall_live.ex:144
 #: lib/qpbx/web/live/platform/numbering_live.ex:274
 #: lib/qpbx/web/live/platform/numbering_live.ex:358
@@ -758,13 +758,13 @@ msgstr "تمت إضافة %{cidr}."
 msgid "%{name} (shared carrier)"
 msgstr "%{name} (مزوّد مشترك)"
 
-#: lib/qpbx/web/live/platform/dids_live.ex:38
+#: lib/qpbx/web/live/platform/dids_live.ex:40
 #: lib/qpbx/web/live/platform/numbering_live.ex:173
 #, elixir-autogen, elixir-format
 msgid "%{number} added."
 msgstr "تمت إضافة %{number}."
 
-#: lib/qpbx/web/live/platform/dids_live.ex:65
+#: lib/qpbx/web/live/platform/dids_live.ex:67
 #, elixir-autogen, elixir-format
 msgid "%{number} removed."
 msgstr "تمت إزالة %{number}."
@@ -779,7 +779,7 @@ msgstr "تم حفظ %{number}."
 msgid "%{prefix} added."
 msgstr "تمت إضافة %{prefix}."
 
-#: lib/qpbx/web/live/platform/dids_live.ex:132
+#: lib/qpbx/web/live/platform/dids_live.ex:143
 #, elixir-autogen, elixir-format
 msgid "Add a number"
 msgstr "إضافة رقم"
@@ -843,7 +843,7 @@ msgstr "تمت العودة إلى الإعداد الافتراضي للمنص�
 msgid "Backup number: calls to it go where its main number goes. Ask the main number's carrier to forward to it when this PBX does not answer."
 msgstr "رقم احتياطي: المكالمات إليه تذهب إلى حيث يذهب رقمه الرئيسي. اطلب من مزوّد الرقم الرئيسي تحويل المكالمات إليه عندما لا يردّ هذا المقسم."
 
-#: lib/qpbx/web/live/platform/dids_live.ex:166
+#: lib/qpbx/web/live/platform/dids_live.ex:177
 #, elixir-autogen, elixir-format
 msgid "Backup of (optional)"
 msgstr "احتياطي لـ (اختياري)"
@@ -899,7 +899,7 @@ msgstr "تذهب المكالمات إلى"
 msgid "Cancel"
 msgstr "إلغاء"
 
-#: lib/qpbx/web/live/platform/dids_live.ex:145
+#: lib/qpbx/web/live/platform/dids_live.ex:156
 #, elixir-autogen, elixir-format
 msgid "Carrier trunk"
 msgstr "خط المزوّد"
@@ -907,7 +907,7 @@ msgstr "خط المزوّد"
 #: lib/qpbx/web/components/destination_fields.ex:79
 #: lib/qpbx/web/components/number_rule_fields.ex:60
 #: lib/qpbx/web/live/platform/billing_live.ex:236
-#: lib/qpbx/web/live/platform/dids_live.ex:146
+#: lib/qpbx/web/live/platform/dids_live.ex:157
 #: lib/qpbx/web/live/platform/numbering_live.ex:386
 #: lib/qpbx/web/live/platform/trunks_live.ex:160
 #: lib/qpbx/web/live/tenant/announcements_live.ex:178
@@ -1267,7 +1267,7 @@ msgid "No numbers yet."
 msgstr "لا توجد أرقام بعد."
 
 #: lib/qpbx/web/live/number_parts.ex:16
-#: lib/qpbx/web/live/platform/dids_live.ex:153
+#: lib/qpbx/web/live/platform/dids_live.ex:164
 #, elixir-autogen, elixir-format
 msgid "Not assigned"
 msgstr "غير مخصّص"
@@ -1278,8 +1278,8 @@ msgstr "غير مخصّص"
 msgid "Note"
 msgstr "ملاحظة"
 
-#: lib/qpbx/web/live/platform/dids_live.ex:105
-#: lib/qpbx/web/live/platform/dids_live.ex:141
+#: lib/qpbx/web/live/platform/dids_live.ex:116
+#: lib/qpbx/web/live/platform/dids_live.ex:152
 #: lib/qpbx/web/live/platform/numbering_live.ex:345
 #: lib/qpbx/web/live/platform/tenant_import_live.ex:110
 #: lib/qpbx/web/live/reseller/numbers_live.ex:52
@@ -1321,7 +1321,7 @@ msgstr "الترقيم"
 #: lib/qpbx/web/live/csv_import_live.ex:44
 #: lib/qpbx/web/live/platform/dashboard_live.ex:160
 #: lib/qpbx/web/live/platform/dids_live.ex:14
-#: lib/qpbx/web/live/platform/dids_live.ex:80
+#: lib/qpbx/web/live/platform/dids_live.ex:82
 #: lib/qpbx/web/live/platform/resellers_live.ex:293
 #: lib/qpbx/web/live/reseller/dashboard_live.ex:57
 #: lib/qpbx/web/live/reseller/numbers_live.ex:13
@@ -1431,7 +1431,7 @@ msgstr "كلمة مرور التسجيل (فارغ: إبقاء الحالية)"
 msgid "Registration user"
 msgstr "مستخدم التسجيل"
 
-#: lib/qpbx/web/live/platform/dids_live.ex:123
+#: lib/qpbx/web/live/platform/dids_live.ex:134
 #, elixir-autogen, elixir-format
 msgid "Remove %{number}?"
 msgstr "إزالة %{number}؟"
@@ -1596,8 +1596,8 @@ msgstr "T.38 عبر re-INVITE"
 #: lib/qpbx/web/live/live_calls_parts.ex:43
 #: lib/qpbx/web/live/number_parts.ex:15
 #: lib/qpbx/web/live/platform/audit_live.ex:57
-#: lib/qpbx/web/live/platform/dids_live.ex:114
-#: lib/qpbx/web/live/platform/dids_live.ex:152
+#: lib/qpbx/web/live/platform/dids_live.ex:125
+#: lib/qpbx/web/live/platform/dids_live.ex:163
 #: lib/qpbx/web/live/platform/fraud_live.ex:116
 #: lib/qpbx/web/live/platform/resellers_live.ex:383
 #: lib/qpbx/web/live/platform/tenants_live.ex:158
@@ -1625,7 +1625,7 @@ msgstr "الإعداد الافتراضي للمنصة. الحفظ ينشئ نس
 msgid "Transport"
 msgstr "النقل"
 
-#: lib/qpbx/web/live/platform/dids_live.ex:111
+#: lib/qpbx/web/live/platform/dids_live.ex:122
 #: lib/qpbx/web/live/platform/numbering_live.ex:348
 #: lib/qpbx/web/live/platform/numbering_live.ex:385
 #: lib/qpbx/web/live/platform/tenant_import_live.ex:119
@@ -3911,7 +3911,7 @@ msgstr[3] "%{count} أجهزة"
 msgstr[4] "%{count} جهازًا"
 msgstr[5] "%{count} جهاز"
 
-#: lib/qpbx/web/live/platform/dids_live.ex:135
+#: lib/qpbx/web/live/platform/dids_live.ex:146
 #, elixir-autogen, elixir-format
 msgid "A backup number routes like its main number and belongs to the same organization."
 msgstr "الرقم الاحتياطي يُوجَّه مثل رقمه الرئيسي ويتبع المؤسسة نفسها."
@@ -3942,7 +3942,7 @@ msgstr "التوفر"
 msgid "Backup number"
 msgstr "رقم احتياطي"
 
-#: lib/qpbx/web/live/platform/dids_live.ex:108
+#: lib/qpbx/web/live/platform/dids_live.ex:119
 #, elixir-autogen, elixir-format
 msgid "Backup of %{number}"
 msgstr "احتياطي لـ %{number}"
@@ -4052,7 +4052,7 @@ msgstr "لا توجد تحويلات بعد. أنشئ الأولى أدناه."
 msgid "No keys yet."
 msgstr "لا توجد مفاتيح بعد."
 
-#: lib/qpbx/web/live/platform/dids_live.ex:103
+#: lib/qpbx/web/live/platform/dids_live.ex:112
 #, elixir-autogen, elixir-format
 msgid "No numbers yet. Add the first one below."
 msgstr "لا توجد أرقام بعد. أضف الأول أدناه."
@@ -4108,7 +4108,7 @@ msgstr "لم يُرسل شيء بعد."
 msgid "Number changes"
 msgstr "تعديلات الرقم"
 
-#: lib/qpbx/web/live/platform/dids_live.ex:82
+#: lib/qpbx/web/live/platform/dids_live.ex:84
 #, elixir-autogen, elixir-format
 msgid "Phone numbers held at carriers, and the organization each one rings."
 msgstr "أرقام الهاتف لدى مزودي الخدمة، والمؤسسة التي يرن لها كل منها."
@@ -4176,7 +4176,7 @@ msgstr "ابحث بالاسم أو البريد الإلكتروني"
 msgid "Search by number or name"
 msgstr "ابحث بالرقم أو الاسم"
 
-#: lib/qpbx/web/live/platform/dids_live.ex:102
+#: lib/qpbx/web/live/platform/dids_live.ex:109
 #, elixir-autogen, elixir-format
 msgid "Search by number, organization or trunk"
 msgstr "ابحث بالرقم أو المؤسسة أو الخط"
@@ -7949,7 +7949,7 @@ msgstr "استورد ملفًا آخر"
 msgid "Import extensions"
 msgstr "استيراد التحويلات"
 
-#: lib/qpbx/web/live/platform/dids_live.ex:91
+#: lib/qpbx/web/live/platform/dids_live.ex:98
 #: lib/qpbx/web/live/tenant/extensions_live.ex:72
 #: lib/qpbx/web/live/tenant/numbers_live.ex:89
 #, elixir-autogen, elixir-format
@@ -10648,7 +10648,7 @@ msgstr "يُرسَل مع المكالمة (PIDF-LO، NG911 وNG112)"
 msgid "The caller's location"
 msgstr "موقع المتصل"
 
-#: lib/qpbx/web/live/platform/dids_live.ex:86
+#: lib/qpbx/web/live/platform/dids_live.ex:88
 #, elixir-autogen, elixir-format
 msgid "Addresses for emergency calls (CSV)"
 msgstr "العناوين لمكالمات الطوارئ (CSV)"
@@ -13492,7 +13492,7 @@ msgstr "إزالة هذا المسؤول؟"
 msgid "They sign in at /reseller with two-factor authentication."
 msgstr "يسجلون الدخول عبر ‎/reseller‎ بالمصادقة الثنائية."
 
-#: lib/qpbx/web/controllers/cell_controller.ex:82
+#: lib/qpbx/web/controllers/cell_controller.ex:83
 #: lib/qpbx/web/controllers/session_controller.ex:71
 #, elixir-autogen, elixir-format
 msgid "This reseller is suspended. Ask the platform."
@@ -13805,7 +13805,7 @@ msgstr "الرقم الاحتياطي يتبع رقمه الأساسي."
 msgid "No numbers yet: your provider gives them to you."
 msgstr "لا توجد أرقام بعد: يمنحها لك مزوّدك."
 
-#: lib/qpbx/web/live/platform/dids_live.ex:159
+#: lib/qpbx/web/live/platform/dids_live.ex:170
 #, elixir-autogen, elixir-format
 msgid "Reseller (when no organization has it yet)"
 msgstr "الموزع (إن لم تكن لدى مؤسسة بعد)"
@@ -14740,7 +14740,7 @@ msgstr "لم تنضم أي خلية."
 
 #: lib/qpbx/web/controllers/auth_html.ex:126
 #: lib/qpbx/web/controllers/cell_controller.ex:30
-#: lib/qpbx/web/controllers/cell_controller.ex:88
+#: lib/qpbx/web/controllers/cell_controller.ex:89
 #: lib/qpbx/web/live/cells/calls_live.ex:58
 #: lib/qpbx/web/live/cells/companies_live.ex:121
 #: lib/qpbx/web/live/cells/companies_live.ex:157
@@ -14748,7 +14748,7 @@ msgstr "لم تنضم أي خلية."
 msgid "Open cell"
 msgstr "فتح الخلية"
 
-#: lib/qpbx/web/controllers/cell_controller.ex:77
+#: lib/qpbx/web/controllers/cell_controller.ex:78
 #, elixir-autogen, elixir-format
 msgid "Platform admins cannot sign in to this cell from your address."
 msgstr "لا يمكن لمديري المنصة تسجيل الدخول إلى هذه الخلية من عنوانك."
@@ -14768,12 +14768,12 @@ msgstr "يسجّل الدخول في الدليل"
 msgid "Taken"
 msgstr "مأخوذة"
 
-#: lib/qpbx/web/controllers/cell_controller.ex:74
+#: lib/qpbx/web/controllers/cell_controller.ex:75
 #, elixir-autogen, elixir-format
 msgid "The directory does not answer. Try again in a few minutes."
 msgstr "الدليل لا يستجيب. حاول مرة أخرى بعد بضع دقائق."
 
-#: lib/qpbx/web/controllers/cell_controller.ex:85
+#: lib/qpbx/web/controllers/cell_controller.ex:86
 #, elixir-autogen, elixir-format
 msgid "This account belongs to this cell itself. Sign in here with its password."
 msgstr "هذا الحساب تابع لهذه الخلية نفسها. سجّل الدخول هنا بكلمة مروره."
@@ -14788,7 +14788,7 @@ msgstr "يُدار هذا الحساب في الدليل: الاسم وكلمة 
 msgid "This cell cannot be opened now."
 msgstr "لا يمكن فتح هذه الخلية الآن."
 
-#: lib/qpbx/web/controllers/cell_controller.ex:68
+#: lib/qpbx/web/controllers/cell_controller.ex:69
 #, elixir-autogen, elixir-format
 msgid "This pass was used or has expired. Open the cell on the directory again."
 msgstr "استُخدم هذا التصريح أو انتهت صلاحيته. افتح الخلية من الدليل مرة أخرى."
@@ -14803,7 +14803,7 @@ msgstr "ستدخل إلى الخلية بحسابك على هذا العنوان
 msgid "Your organizations live in these. Open one to manage those in it."
 msgstr "مؤسساتك موجودة في هذه الخلايا. افتح واحدة لإدارة المؤسسات التي فيها."
 
-#: lib/qpbx/web/controllers/cell_controller.ex:80
+#: lib/qpbx/web/controllers/cell_controller.ex:81
 #, elixir-autogen, elixir-format
 msgid "Your reseller is not in this cell yet. Ask the platform."
 msgstr "الموزّع الذي تتبعه غير موجود في هذه الخلية بعد. راجع إدارة المنصة."
@@ -14837,11 +14837,6 @@ msgstr "مسؤولو الموزّع المحفوظ في خلية واحدة يس
 #, elixir-autogen, elixir-format
 msgid "Cells it may be in"
 msgstr "الخلايا التي يمكنه أن يكون فيها"
-
-#: lib/qpbx/web/live/platform/resellers_live.ex:340
-#, elixir-autogen, elixir-format
-msgid "Its admins can open only these cells, and only these get its mail server's password and its logos."
-msgstr "لا يستطيع مسؤولوه فتح غير هذه الخلايا، وهي وحدها تحصل على كلمة مرور خادم بريده وعلى شعاراته."
 
 #: lib/qpbx/web/components/audit_table.ex:119
 #, elixir-autogen, elixir-format
@@ -14920,3 +14915,13 @@ msgstr "ما تبقى من حدودك، في جميع الخلايا معًا."
 #, elixir-autogen, elixir-format
 msgid "You cannot be in any cell yet. Ask the platform."
 msgstr "لا يمكنك العمل في أي خلية بعد. راجع إدارة المنصة."
+
+#: lib/qpbx/web/live/platform/resellers_live.ex:340
+#, elixir-autogen, elixir-format
+msgid "Its admins can open only these cells, and only these get its mail server's password and its logos. A cell you take off keeps the password it has: change it at the mail server if you no longer trust that cell."
+msgstr "لا يستطيع مسؤولوه فتح غير هذه الخلايا، وهي وحدها تحصل على كلمة مرور خادم بريده وعلى شعاراته. الخلية التي تزيلها تحتفظ بكلمة المرور التي لديها: غيّرها في خادم البريد إن لم تعد تثق بتلك الخلية."
+
+#: lib/qpbx/web/live/platform/dids_live.ex:113
+#, elixir-autogen, elixir-format
+msgid "Numbers are added in a cell, not on the directory."
+msgstr "تُضاف الأرقام في خلية، لا في الدليل."

@@ -28,7 +28,7 @@ if [ -d /etc/nginx/qpbx-tenants.d ]; then
     case $d in *[!a-z0-9.-]*|'') continue ;; esac
     [ -s "$dir/fullchain.pem" ] && [ -s "$dir/privkey.pem" ] || continue
     printf '%s\n' "# Written by qpbx-tls-reload: $d with its own certificate." "server {" \
-      "  listen 443 ssl http2;" "  listen [::]:443 ssl http2;" "  server_name $d;" \
+      "  listen 443 ssl;" "  listen [::]:443 ssl;" "  http2 on;" "  server_name $d;" \
       "  ssl_certificate {{ qpbx_tls_dir }}/tenants/$d/fullchain.pem;" \
       "  ssl_certificate_key {{ qpbx_tls_dir }}/tenants/$d/privkey.pem;" \
       "  include /etc/nginx/qpbx-site.inc;" "}" > /etc/nginx/qpbx-tenants.d/$d.conf

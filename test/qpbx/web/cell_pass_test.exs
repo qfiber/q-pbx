@@ -318,6 +318,16 @@ defmodule QPBX.Web.CellPassTest do
       assert enter("junk", from).status == 429
     end
 
+    test "a good pass forgets the wrong ones before it" do
+      known_elsewhere(platform_admin_fixture(), "/platform/cells/here/open")
+      from = %{build_conn() | remote_ip: {198, 51, 100, 78}}
+      almost = Core.platform_limits().login_failures - 1
+      for _ <- 1..almost, do: enter("junk", from)
+      assert redirected_to(enter(token(), from)) == ~p"/platform"
+      for _ <- 1..almost, do: enter("junk", from)
+      assert get(from, ~p"/enter").status == 200
+    end
+
     test "the cell's own rule of addresses for platform admins holds, before anything is made" do
       admin = known_elsewhere(platform_admin_fixture(), "/platform/cells/here/open")
       entry = %{level: "platform", kind: "allow", scope: "admin", cidr: "192.0.2.7", reason: "t"}

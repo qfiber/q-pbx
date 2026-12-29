@@ -326,6 +326,15 @@ defmodule QPBX.Web.CellsPagesTest do
     refute render(view) =~ "Most room"
   end
 
+  test "numbers are not added on a directory, but in a cell or without one", %{conn: conn} do
+    {conn, _} = signed_in(conn, platform_admin_fixture())
+    {:ok, view, _} = live(conn, ~p"/platform/numbers")
+    refute has_element?(view, "#did-form, #csv-import")
+    DirectoryNginx.cell()
+    {:ok, view, _} = live(conn, ~p"/platform/numbers")
+    assert has_element?(view, "#did-form")
+  end
+
   test "calls are asked again after each answer" do
     cells(%{"a" => holds([], [call("dental", %{answered: false})])})
     view = page(platform_admin_fixture(), ~p"/platform/cells/calls")

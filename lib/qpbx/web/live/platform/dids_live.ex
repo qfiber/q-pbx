@@ -12,6 +12,8 @@ defmodule QPBX.Web.Platform.DidsLive do
      socket
      |> assign(
        page_title: gettext("Numbers"),
+       # A directory that is no cell has old ones at most.
+       adds?: not QPBX.Directory.Reservations.directory?(),
        trunks: Core.list_trunks(scope),
        tenants: Core.list_tenants(),
        resellers: Enum.map(Core.list_resellers(), &elem(&1, 0))
@@ -87,7 +89,12 @@ defmodule QPBX.Web.Platform.DidsLive do
               "Addresses for emergency calls (CSV)"
             )}
           </.link>
-          <.link navigate={~p"/platform/numbers/import"} class="btn btn-sm" id="csv-import">
+          <.link
+            :if={@adds?}
+            navigate={~p"/platform/numbers/import"}
+            class="btn btn-sm"
+            id="csv-import"
+          >
             <.icon name="hero-arrow-up-tray" class="size-4" /> {gettext("Import from CSV")}
           </.link>
         </:actions>
@@ -100,7 +107,11 @@ defmodule QPBX.Web.Platform.DidsLive do
           &"#{&1.number} #{name(@tenants, &1.tenant_id)} #{name(@resellers, &1.reseller_id)} #{name(@trunks, &1.trunk_id)}"
         }
         placeholder={gettext("Search by number, organization or trunk")}
-        empty={gettext("No numbers yet. Add the first one below.")}
+        empty={
+          if @adds?,
+            do: gettext("No numbers yet. Add the first one below."),
+            else: gettext("Numbers are added in a cell, not on the directory.")
+        }
       >
         <:col :let={d} label={gettext("Number")}>
           <span class="font-semibold tabular-nums" dir="ltr">{d.number}</span>
@@ -127,7 +138,7 @@ defmodule QPBX.Web.Platform.DidsLive do
         </:action>
       </.live_component>
 
-      <.form for={@form} id="did-form" phx-change="validate" phx-submit="save">
+      <.form :if={@adds?} for={@form} id="did-form" phx-change="validate" phx-submit="save">
         <.section
           title={gettext("Add a number")}
           icon="hero-plus"

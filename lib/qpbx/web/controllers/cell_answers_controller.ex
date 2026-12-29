@@ -11,6 +11,7 @@ defmodule QPBX.Web.CellAnswersController do
   alias QPBX.Web.{Health, RealIP}
 
   plug :directory_only
+  plug :one_reseller
 
   @call ~w(call_id tenant_id from to direction answered started_at emergency recording)a
 
@@ -51,17 +52,25 @@ defmodule QPBX.Web.CellAnswersController do
 
     json(conn, %{
       status: status,
-      failing:
-        for({name, %{status: s}} <- components, s not in ["ok", "not_configured"], do: name),
+      failing: for({name, %{status: s}} <- components, s not in [:ok, :not_configured], do: name),
       release: :qpbx |> Application.spec(:vsn) |> to_string(),
       calls: Telephony.active_calls()
     })
   end
 
-  defp companies(%{"reseller" => id}) when is_binary(id),
+  defp companies(%{"reseller" => id}),
     do: Enum.filter(Core.list_tenants(), &(&1.reseller_id == id))
 
   defp companies(_), do: Core.list_tenants()
+
+  # Never everyone's for one that cannot be read.
+  defp one_reseller(%{params: %{"reseller" => id}} = conn, _) do
+    if is_binary(id) and match?({:ok, _}, Ecto.UUID.cast(id)),
+      do: conn,
+      else: conn |> put_status(422) |> json(%{error: "invalid_request"}) |> halt()
+  end
+
+  defp one_reseller(conn, _), do: conn
 
   defp directory_only(conn, _) do
     with true <- RealIP.loopback?(get_peer_data(conn).address),

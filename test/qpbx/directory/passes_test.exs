@@ -286,9 +286,16 @@ defmodule QPBX.Directory.PassesTest do
 
   test "removed on the directory, the cell ends the sessions begun with its passes", c do
     {_, token} = entered(c.admin, c.session)
+
+    copy =
+      platform_admin_fixture() |> Ecto.Changeset.change(from_directory: true) |> Repo.update!()
+
+    own = platform_admin_fixture()
     {:ok, _} = Directory.remove_cell("here", @actor)
     Membership.beat()
     refute live?(token)
+    refute Core.get_platform_admin(copy.id)
+    assert Core.get_platform_admin(own.id)
   end
 
   test "a directory that is down, or of an older release, ends nothing", c do

@@ -149,8 +149,12 @@ defmodule QPBX.Directory.Membership do
         note(m, error("unexpected answer"))
 
       {:error, text} ->
-        # Removed there: nobody can end these from the directory any more.
-        if text == @refused, do: Core.end_pass_sessions(Enum.map(sessions, & &1.id))
+        # Removed there: nobody can end these from the directory any more, nor stop their alerts.
+        if text == @refused do
+          Core.end_pass_sessions(Enum.map(sessions, & &1.id))
+          Core.remove_directory_accounts(accounts)
+        end
+
         note(m, error(text))
     end
   end

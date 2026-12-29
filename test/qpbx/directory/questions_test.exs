@@ -4,6 +4,7 @@ defmodule QPBX.Directory.QuestionsTest do
   import QPBX.Fixtures
   alias QPBX.{Core, Directory, DirectoryNginx, Repo}
   alias QPBX.Directory.{Authority, Cell, Membership, X509}
+  alias QPBX.Web.Health
 
   @moduletag :capture_log
   @actor {:system, "t"}
@@ -64,6 +65,32 @@ defmodule QPBX.Directory.QuestionsTest do
 
     pools = ask.()
     for _ <- 1..4, do: assert(ask.() == pools)
+  end
+
+  test "its health names only what is not in order" do
+    kept = Health.current()
+    on_exit(fn -> Health.put(kept) end)
+    components = %{postgres: :ok, nginx: :not_configured, disk: :warning, kamailio: :error}
+
+    components =
+      Map.new(components, fn {name, status} -> {name, %{status: status, detail: ""}} end)
+
+    Health.put(%{status: "down", components: components, checked_at: nil})
+
+    assert [{_, {:ok, %{status: "down", failing: failing}}}] = Directory.ask_cells("health")
+
+    assert Enum.sort(failing) == ["disk", "kamailio"]
+  end
+
+  test "a reseller that cannot be read is nobody, not everyone", ctx do
+    tenant_fixture()
+    key = X509.public(X509.new_key())
+    asking = X509.issue("Q-PBX directory questions", key, Authority.get().private_key)
+
+    for id <- ["", "nope", %{a: 1}], question <- ~w(companies calls) do
+      conn = put_req_header(ctx.conn, "x-cell-certificate", DirectoryNginx.escaped(asking))
+      assert conn |> post("/cell/#{question}", reseller: id) |> json_response(422)
+    end
   end
 
   test "calls and health" do

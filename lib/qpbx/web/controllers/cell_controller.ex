@@ -43,7 +43,8 @@ defmodule QPBX.Web.CellController do
     with {:ok, person} <- Directory.take_pass(params["token"]),
          :ok <- address_allowed(conn, person),
          {:ok, conn} <- Auth.enter(conn, person) do
-      conn
+      # Its failures were expired passes: an office would end up blocked.
+      LoginProtection.succeeded(conn, nil)
     else
       {:error, :invalid_pass} -> invalid(conn)
       {:error, reason} -> render_enter(conn, refusal(reason))

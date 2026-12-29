@@ -308,8 +308,8 @@ vault; they stay in the database of the installation that made them.
   the whole certificate.
 - A join cut off after the directory signed (its answer lost) has used the token up: remove the cell on
   the directory and invite it again.
-- A cell the directory removed gets no more answers to its heartbeats: sessions begun with a pass end at the first one refused.
-  The accounts stay until it leaves. A cell still needs an admin of its own (`create_platform_admin`) for when the directory is down.
+- A cell the directory removed gets no more answers to its heartbeats: sessions begun with a pass end at the first one refused,
+  and the accounts from the directory go (made again when it joins again and they enter). A cell still needs an admin of its own (`create_platform_admin`) for when the directory is down.
 - A directory's person cannot make an API key in a cell: that asks for the password, which the cell does not have.
 - Certificates last a hundred years, as the cell's own between its servers: removing the cell ends one.
 - **Tickets:** every reservation and release carries the cell's clock in microseconds, read before its write.
