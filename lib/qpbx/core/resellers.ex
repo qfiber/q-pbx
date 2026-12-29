@@ -4,14 +4,15 @@ defmodule QPBX.Core.Resellers do
   platform admins (audited); a company is put under one with its `reseller_id`. A reseller's
   company keeps to the plans the reseller may use: a company is refused a plan the reseller does
   not have, and a plan cannot be taken from a reseller while one of its companies is on it. Its
-  limits hold over all its companies, whoever makes the change (companies here, extensions in
+  limits hold over all its companies in this installation, whoever makes the change (companies here, extensions in
   `Extensions.create/3`, calls in `Telephony.Admission`). A reseller with companies cannot be
-  deleted.
+  deleted. In a cell of a directory only the directory makes and changes them (`QPBX.Core.SharedResellers`).
   """
   import Ecto.Query
   import Ecto.Changeset
   alias Ecto.Multi
-  alias QPBX.Core.{Audit, Extension, Plan, Reseller, Reservations, Tenant}
+  alias QPBX.Core.{Audit, Extension, Plan, Reseller, Reservations, SharedSettings, Suspension}
+  alias QPBX.Core.Tenant
   alias QPBX.Repo
 
   @doc "Every reseller with its number of companies, by name: `[{reseller, count}]`."
@@ -42,41 +43,43 @@ defmodule QPBX.Core.Resellers do
       |> Reservations.with_id(Ecto.UUID.generate())
 
     checked = fn -> unsafe_validate_unique(cs, :name, Repo) end
-    Reservations.write(checked, actor, fn -> save(:insert, cs, "reseller.create", actor) end)
+
+    with :ok <- SharedSettings.changeable() do
+      Reservations.write(checked, actor, fn -> save(:insert, cs, "reseller.create", actor) end)
+    end
   end
 
   def update(%Reseller{} = r, attrs, actor) do
     cs = r |> Reseller.changeset(attrs) |> plans_exist() |> plans_in_use()
 
-    with {:ok, saved} <- save(:update, cs, "reseller.update", actor) do
-      if saved.max_concurrent_calls != r.max_concurrent_calls, do: refresh_calls(saved)
+    with :ok <- SharedSettings.changeable(r),
+         {:ok, saved} <- save(:update, cs, "reseller.update", actor) do
+      # Call control keeps the calls limit with each company.
+      if saved.max_concurrent_calls != r.max_concurrent_calls, do: Suspension.follow(saved)
       {:ok, saved}
     end
   end
 
-  # Call control keeps the calls limit with each company.
-  defp refresh_calls(r) do
-    now = DateTime.utc_now()
-
-    for t <- tenants(r),
-        do: QPBX.Events.publish(%QPBX.Events.TenantsChanged{tenant_id: t.id, at: now})
-  end
-
   @doc "Deletes a reseller: `{:error, :has_tenants}` while it has companies."
   def delete(%Reseller{} = r, actor) do
-    if Repo.exists?(from t in Tenant, where: t.reseller_id == ^r.id) do
-      {:error, :has_tenants}
-    else
-      Reservations.delete({:organization, r.id}, fn ->
-        Multi.new()
-        |> Multi.insert(
-          :audit,
-          Audit.entry(actor, "reseller.delete", r, %{name: r.name, slug: r.slug})
-        )
-        |> Multi.delete(:record, r)
-        |> Audit.commit(:record)
-      end)
+    with :ok <- SharedSettings.changeable(r) do
+      if Repo.exists?(from t in Tenant, where: t.reseller_id == ^r.id),
+        do: {:error, :has_tenants},
+        else: remove(r, actor)
     end
+  end
+
+  @doc false
+  def remove(%Reseller{} = r, actor) do
+    Reservations.delete({:organization, r.id}, fn ->
+      Multi.new()
+      |> Multi.insert(
+        :audit,
+        Audit.entry(actor, "reseller.delete", r, %{name: r.name, slug: r.slug})
+      )
+      |> Multi.delete(:record, r)
+      |> Audit.commit(:record)
+    end)
   end
 
   @doc "The reseller, its row held until the transaction ends: its limits checked one change at a time."
@@ -157,7 +160,8 @@ defmodule QPBX.Core.Resellers do
     end
   end
 
-  defp plans_exist(cs) do
+  @doc false
+  def plans_exist(cs) do
     validate_change(cs, :plan_ids, fn :plan_ids, ids ->
       found = Repo.aggregate(from(p in Plan, where: p.id in ^ids), :count)
       if found == length(ids), do: [], else: [plan_ids: "has an invalid entry"]

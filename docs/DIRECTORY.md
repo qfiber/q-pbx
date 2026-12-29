@@ -4,7 +4,7 @@
 join; G-2, the index: cells reserve names there; G-3, the front door: the API, MCP, the event stream, SCIM and
 phone provisioning reach the right cell; G-4, signing in: the directory asks for the email and sends the person
 on to their cell; and G-5 part 1: plans, prices, number formats and classes, limits and email texts are changed on the
-directory and copied to every cell.** The decisions it starts from are in
+directory and copied to every cell; so are resellers, but for their admins.** The decisions it starts from are in
 [CLUSTER.md](CLUSTER.md): every company lives in one cell; one portal and API for all; the directory
 runs on its own server with a standby; phones and calls never depend on it.
 
@@ -23,7 +23,8 @@ address, and passes the request there with TLS. WebSockets and uploads go the sa
 
 | Request | How the cell is found |
 | --- | --- |
-| A company's or reseller's own address | DNS leads straight to the cell, not through the directory |
+| A company's own address | DNS leads straight to the cell, not through the directory |
+| A reseller's own address | DNS leads to the directory: its companies may be in several cells |
 | `/v1`, MCP, the event stream | the key's SHA-256, or `X-Tenant` with a reseller's key |
 | The shared portal, signing in | the email address, the only thing the directory asks; the browser goes on to the cell's own address for the password and everything after |
 | The shared portal, signed in | not through the directory: the person is on the cell's own address |
@@ -90,7 +91,7 @@ Each lands with tests, a lab check, and a review by the reviewer and security ag
 | G-2 | The index: reservations and the cells' changes | with G-3 |
 | G-3 | The front door: nginx and "which cell" for `/v1`, MCP, stream, provisioning | with G-2 |
 | G-4 | Signing in through the shared portal: the email here, the rest at the cell's address; links | with G-5 |
-| G-5 | Copied to the cells: part 1, plans and settings (built); part 2, resellers and their admins, platform admins | with G-4 |
+| G-5 | Copied to the cells: part 1, plans and settings (built); part 2, resellers (built), their admins, platform admins | with G-4 |
 | G-6 | Platform and reseller pages across cells | with G-7 |
 | G-7 | Statements, alerts and audit across cells; the shares of a reseller's calls | with G-6 |
 | G-8 | An existing installation becomes the first cell; the standby; done-when with two cells | alone |

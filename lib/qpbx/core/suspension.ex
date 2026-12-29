@@ -7,7 +7,7 @@ defmodule QPBX.Core.Suspension do
   registrations stay. Audited; call control learns it through `TenantsChanged`.
   """
   import Ecto.Query
-  alias QPBX.Core.{Audit, Reseller, ResellerAdmin, Sessions, Tenant, User}
+  alias QPBX.Core.{Audit, Reseller, ResellerAdmin, Sessions, SharedSettings, Tenant, User}
   alias QPBX.Repo
 
   @doc "Whether a company is suspended, by itself or with its reseller."
@@ -29,8 +29,10 @@ defmodule QPBX.Core.Suspension do
 
   def suspend(%Tenant{} = t, actor), do: set(t, now(), "tenant.suspend", actor, [t.id])
 
-  def suspend(%Reseller{} = r, actor),
-    do: set(r, now(), "reseller.suspend", actor, tenant_ids(r))
+  def suspend(%Reseller{} = r, actor) do
+    with :ok <- SharedSettings.changeable(r),
+         do: set(r, now(), "reseller.suspend", actor, tenant_ids(r))
+  end
 
   @doc "Lifts it (a company under a suspended reseller stays suspended with it)."
   def resume(tenant_or_reseller, actor)
@@ -39,7 +41,11 @@ defmodule QPBX.Core.Suspension do
     do: {:error, :suspended_by_platform}
 
   def resume(%Tenant{} = t, actor), do: set(t, nil, "tenant.resume", actor, [t.id])
-  def resume(%Reseller{} = r, actor), do: set(r, nil, "reseller.resume", actor, tenant_ids(r))
+
+  def resume(%Reseller{} = r, actor) do
+    with :ok <- SharedSettings.changeable(r),
+         do: set(r, nil, "reseller.resume", actor, tenant_ids(r))
+  end
 
   defp set(rec, at, action, actor, tids) do
     cs = rec |> Ecto.Changeset.change(suspended_at: at) |> put_by(actor)
@@ -50,15 +56,25 @@ defmodule QPBX.Core.Suspension do
       |> Audit.add(actor, action, :record, cs)
       |> Audit.commit(:record)
 
-    with {:ok, _} <- result do
-      if at, do: end_sessions(rec, tids)
-      now = DateTime.utc_now()
-
-      for tid <- tids,
-          do: QPBX.Events.publish(%QPBX.Events.TenantsChanged{tenant_id: tid, at: now})
-    end
-
+    with {:ok, saved} <- result, do: follow(saved, tids)
     result
+  end
+
+  @doc """
+  After a change of a reseller that call control or its sessions go by (its suspension, its calls
+  limit), also one copied from a directory: ends the sessions if it is suspended, and tells call control.
+  """
+  @spec follow(Reseller.t()) :: :ok
+  def follow(%Reseller{} = r), do: follow(r, tenant_ids(r))
+
+  defp follow(rec, tids) do
+    if rec.suspended_at, do: end_sessions(rec, tids)
+    now = DateTime.utc_now()
+
+    for tid <- tids,
+        do: QPBX.Events.publish(%QPBX.Events.TenantsChanged{tenant_id: tid, at: now})
+
+    :ok
   end
 
   defp put_by(%{data: %Tenant{}, changes: %{suspended_at: nil}} = cs, _),
@@ -73,6 +89,9 @@ defmodule QPBX.Core.Suspension do
       )
 
   defp put_by(cs, _), do: cs
+
+  @doc false
+  def end_sessions(%Reseller{} = r), do: end_sessions(r, tenant_ids(r))
 
   defp end_sessions(rec, tids) do
     Sessions.end_all(:user, from(u in User, where: u.tenant_id in ^tids, select: u.id))

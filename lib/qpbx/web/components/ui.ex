@@ -268,7 +268,11 @@ defmodule QPBX.Web.UI do
   end
 
   attr :address, :string, default: nil, doc: "`@managed_by`; nil: not shown"
-  attr :refusal, :string, required: true, doc: "`@directory_refusal`; nil: not shown"
+  attr :refusal, :string, default: nil, doc: "`@directory_refusal`; nil: not shown"
+
+  attr :area, :string,
+    default: "/platform",
+    doc: "whose pages there: the platform's or a reseller's"
 
   @doc "In a cell of a directory: where what the page shows is changed (`LiveHelpers.managed/2`)."
   def directory_note(assigns) do
@@ -276,7 +280,7 @@ defmodule QPBX.Web.UI do
     <p :if={@address} id="set-by-directory" class="alert alert-info text-sm mb-4">
       <span>
         {gettext("Set for all cells on their directory, and only read here. Change it there:")}
-        <a href={@address <> "/platform"} class="link" dir="ltr">{@address}</a>
+        <a href={@address <> @area} class="link" dir="ltr">{@address}</a>
       </span>
     </p>
     <div :if={@refusal} id="directory-refused" role="alert" class="alert alert-warning text-sm mb-4">

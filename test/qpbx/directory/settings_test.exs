@@ -61,6 +61,7 @@ defmodule QPBX.Directory.SettingsTest do
     {:ok, _} =
       Notify.save_email_template("test", "en", %{subject: "Hi", body: "From {product}"}, @actor)
 
+    {:ok, _} = Core.create_reseller(%{name: "R", slug: "rs", plan_ids: [basic.id]}, @actor)
     content = DirectoryNginx.content()
 
     refute content["platform_limits"]["directory_names_per_cell"]
@@ -74,7 +75,8 @@ defmodule QPBX.Directory.SettingsTest do
           NumberClass,
           CountrySpecialNumbers,
           NumberRule,
-          QPBX.Notify.EmailTemplate
+          QPBX.Notify.EmailTemplate,
+          Core.Reseller
         ],
         do: Repo.delete_all(schema)
 

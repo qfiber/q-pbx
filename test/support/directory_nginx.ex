@@ -22,12 +22,25 @@ defmodule QPBX.DirectoryNginx do
       {:ok, body, conn} = read_body(conn)
       body = Jason.decode!(body)
 
-      if conn.request_path == "/directory/heartbeat" do
-        send(test, {:heartbeat, body})
-        answer(conn, Map.reject(%{time: "now", settings: version}, fn {_, v} -> v == nil end))
-      else
-        send(test, {:asked, body["part"]})
-        answer(conn, part.(body["part"]))
+      case conn.request_path do
+        "/directory/heartbeat" ->
+          send(test, {:heartbeat, body})
+          answer(conn, Map.reject(%{time: "now", settings: version}, fn {_, v} -> v == nil end))
+
+        "/directory/reseller" ->
+          send(test, {:asked_reseller, body["id"], body["part"]})
+
+          case Application.fetch_env!(:qpbx, __MODULE__).(body["id"], body["part"]) do
+            %{} = reply -> answer(conn, reply)
+            status -> send_resp(conn, status, "{}")
+          end
+
+        "/directory/settings" ->
+          send(test, {:asked, body["part"]})
+          answer(conn, part.(body["part"]))
+
+        "/directory/index/" <> _ ->
+          answer(conn, %{taken: [], new: []})
       end
     end
 
@@ -115,6 +128,12 @@ defmodule QPBX.DirectoryNginx do
     address = start({Elsewhere, {self(), version, part}})
     QPBX.Repo.update_all(Directory.Membership, set: [address: address])
     cell()
+  end
+
+  @doc "What the directory elsewhere answers for a reseller's id and part: a map, or an error's status."
+  def reseller_parts(answer) do
+    Application.put_env(:qpbx, Elsewhere, answer)
+    on_exit(fn -> Application.delete_env(:qpbx, Elsewhere) end)
   end
 
   @doc "`cell_of/2` and a heartbeat: the membership after it."

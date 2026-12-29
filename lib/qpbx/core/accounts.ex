@@ -4,7 +4,7 @@ defmodule QPBX.Core.Accounts do
   alias Ecto.Multi
   alias QPBX.Core.{Audit, Credentials, LoginGuard, PlanLimit, PlatformAdmin, RecoveryCodes}
   alias QPBX.Core.{Reseller, ResellerAdmin, Reservations, Sessions}
-  alias QPBX.Core.{Tenant, User, UserRole}
+  alias QPBX.Core.{SharedSettings, Tenant, User, UserRole}
   alias QPBX.Repo
 
   @setup_salt "account setup"
@@ -25,32 +25,36 @@ defmodule QPBX.Core.Accounts do
   end
 
   @doc "A reseller's admin (audited `reseller_admin.create`); the caller sends the setup link."
-  def create_reseller_admin(%Reseller{id: rid}, attrs, actor) do
+  def create_reseller_admin(%Reseller{id: rid} = reseller, attrs, actor) do
     cs = ResellerAdmin.changeset(%ResellerAdmin{reseller_id: rid, locale: "en"}, attrs)
 
-    Reservations.write(cs, actor, fn ->
-      Multi.new()
-      |> Multi.insert(:account, cs)
-      |> Audit.add(
-        actor,
-        "reseller_admin.create",
-        :account,
-        Map.put(cs.changes, :reseller_id, rid)
-      )
-      |> Audit.commit(:account)
-    end)
+    with :ok <- SharedSettings.changeable(reseller) do
+      Reservations.write(cs, actor, fn ->
+        Multi.new()
+        |> Multi.insert(:account, cs)
+        |> Audit.add(
+          actor,
+          "reseller_admin.create",
+          :account,
+          Map.put(cs.changes, :reseller_id, rid)
+        )
+        |> Audit.commit(:account)
+      end)
+    end
   end
 
   @doc "Removes a reseller's admin (audited); its sessions end with it."
   def delete_reseller_admin(%ResellerAdmin{} = admin, actor) do
-    {:ok, _} = Sessions.revoke_all(admin, {:system, "account-removed"})
+    with :ok <- SharedSettings.changeable(%Reseller{id: admin.reseller_id}) do
+      {:ok, _} = Sessions.revoke_all(admin, {:system, "account-removed"})
 
-    Reservations.delete(admin, fn ->
-      Multi.new()
-      |> Multi.delete(:account, admin)
-      |> Audit.add(actor, "reseller_admin.delete", :account, %{email: admin.email})
-      |> Audit.commit(:account)
-    end)
+      Reservations.delete(admin, fn ->
+        Multi.new()
+        |> Multi.delete(:account, admin)
+        |> Audit.add(actor, "reseller_admin.delete", :account, %{email: admin.email})
+        |> Audit.commit(:account)
+      end)
+    end
   end
 
   def list_reseller_admins(%Reseller{id: rid}),

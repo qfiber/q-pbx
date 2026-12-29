@@ -176,6 +176,115 @@ defmodule QPBX.Directory.ReadOnlyTest do
     assert has_element?(view, "[name='defaults[clock]'][disabled]")
   end
 
+  @logo <<0x89, "PNG", 0x0D, 0x0A, 0x1A, 0x0A, "rest">>
+
+  # The directory's, with an admin, and the cell's own.
+  defp resellers do
+    {r, admin} = reseller_admin_fixture(%{name: "Acme", slug: "acme"})
+    {:ok, own} = Core.create_reseller(%{name: "Mine", slug: "mine"}, @actor)
+    Repo.update!(Ecto.Changeset.change(r, from_directory: true))
+    {Core.get_reseller!(r.id), admin, own}
+  end
+
+  test "a directory's reseller in the API; the cell's own stays changeable", %{token: token} do
+    {r, admin, own} = resellers()
+    cell()
+
+    for {method, path, body} <- [
+          {:post, "/resellers", %{name: "New", slug: "new"}},
+          {:patch, "/resellers/#{r.id}", %{name: "X"}},
+          {:post, "/resellers/#{r.id}/suspend", %{}},
+          {:post, "/resellers/#{r.id}/resume", %{}},
+          {:patch, "/resellers/#{r.id}/brand", %{product_name: "X"}},
+          {:delete, "/resellers/#{r.id}/logos/light", %{}},
+          {:post, "/resellers/#{r.id}/admins", %{name: "B", email: "b@example.com"}},
+          {:delete, "/resellers/#{r.id}/admins/#{admin.id}", %{}},
+          {:delete, "/resellers/#{r.id}", %{}}
+        ] do
+      assert {409, %{"error" => %{"code" => "set_by_directory"}}} =
+               api(token, method, path, body)
+    end
+
+    logo =
+      build_conn()
+      |> put_req_header("authorization", "Bearer " <> token)
+      |> put_req_header("content-type", "image/png")
+      |> put("/v1/resellers/#{r.id}/logos/light", @logo)
+
+    assert json_response(logo, 409)["error"]["code"] == "set_by_directory"
+
+    assert {200, %{"data" => shown}} = api(token, :get, "/resellers/#{r.id}")
+    assert Enum.filter(Map.keys(shown), &(&1 =~ "directory")) == []
+    assert {200, _} = api(token, :patch, "/resellers/#{own.id}", %{max_tenants: 3})
+    assert {200, _} = api(token, :post, "/resellers/#{own.id}/suspend")
+  end
+
+  test "a directory's reseller on the platform's pages, also ones opened before", %{conn: conn} do
+    {r, _, own} = resellers()
+    saves = ["#save-reseller", "#suspend-reseller", "#delete-reseller", "#admin-form"]
+    {:ok, before, _} = live(conn, "/platform/resellers/#{r.id}")
+    for save <- saves, do: assert({save, has_element?(before, save)} == {save, true})
+    address = cell()
+
+    {:ok, view, html} = live(conn, "/platform/resellers")
+    assert html =~ "This cell"
+    refute has_element?(view, "#new-reseller")
+    {:ok, view, _} = live(conn, "/platform/resellers/#{r.id}")
+    assert has_element?(view, ~s|#set-by-directory a[href="#{address}/platform"]|)
+    for save <- saves, do: refute(has_element?(view, save))
+
+    for {event, params} <- [
+          {"save", %{"reseller" => %{"name" => "X"}}},
+          {"suspend", %{}},
+          {"invite_admin", %{"admin" => %{"name" => "B", "email" => "b@example.com"}}},
+          {"delete", %{}}
+        ],
+        do: assert(render_click(before, event, params) =~ "on their directory")
+
+    assert %{name: "Acme", suspended_at: nil} = Core.get_reseller!(r.id)
+
+    {:ok, view, _} = live(conn, "/platform/resellers/#{own.id}")
+    refute has_element?(view, "#set-by-directory")
+    assert view |> element("#suspend-reseller") |> render_click()
+    assert Core.get_reseller!(own.id).suspended_at
+
+    Repo.update!(Ecto.Changeset.change(r, directory_removed_at: DateTime.utc_now(:second)))
+    assert conn |> live("/platform/resellers") |> elem(2) =~ "Removed on the directory"
+    {:ok, view, _} = live(conn, "/platform/resellers/#{r.id}")
+    assert has_element?(view, "#removed-there")
+  end
+
+  test "a directory's reseller on its own pages" do
+    {r, admin, _} = resellers()
+    address = cell()
+    # A directory asks for the email only.
+    {conn, _} = signed_in(build_conn(), admin)
+
+    # Its setup is on the directory.
+    assert {:ok, _, _} = live(conn, "/reseller")
+    {:ok, view, _} = live(conn, "/reseller/admins")
+    assert has_element?(view, ~s|#set-by-directory a[href="#{address}/reseller"]|)
+    refute has_element?(view, "#admin-form")
+
+    for step <- ~w(name logo address email) do
+      {:ok, view, _} = live(conn, "/reseller/welcome?step=#{step}")
+      assert has_element?(view, "#set-by-directory")
+      assert has_element?(view, "fieldset[disabled]")
+      refute has_element?(view, "#use-platform")
+      refute has_element?(view, "#welcome-finish")
+      refute has_element?(view, "#welcome-skip")
+
+      for {event, params} <- [
+            {"save", %{"brand" => %{"product_name" => "X"}}},
+            {"finish", %{}},
+            {"use_platform", %{}}
+          ],
+          do: assert(render_click(view, event, params) =~ "on their directory")
+    end
+
+    assert Core.get_reseller!(r.id) == r
+  end
+
   test "while a copy is refused the pages say why and save, here and in the API", c do
     cell()
     refused = [settings_refused: true, settings_error: "prefixes: +44"]

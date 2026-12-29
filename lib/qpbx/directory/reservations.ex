@@ -26,6 +26,12 @@ defmodule QPBX.Directory.Reservations do
     end
   end
 
+  @impl true
+  def directory?, do: Directory.enabled?() and not member?()
+
+  @impl true
+  def beside_cells(names, write), do: Index.beside_cells(names, write)
+
   # From the first copy on, but not while one is refused: an admin here can put right what refuses it.
   @impl true
   def managed? do

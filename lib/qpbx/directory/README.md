@@ -1,11 +1,11 @@
 # Directory (`QPBX.Directory`)
 
 **Purpose:** the small server in front of several cells that knows which they are (#9,
-`docs/DIRECTORY.md`), and a cell's membership of one. So far steps G-1 to G-4 and part 1 of G-5: cells are
+`docs/DIRECTORY.md`), and a cell's membership of one. So far steps G-1 to G-4 and of G-5 the settings and resellers: cells are
 invited, join with a certificate, and send a heartbeat; the server it runs on (role `directory`);
 the index: a name is reserved there before a cell uses it; the front door: its nginx passes the
 API, MCP, the event stream, SCIM and phone provisioning to the right cell; signing in: the email here, the
-rest on the cell's own address; and the platform's settings, changed on the directory only and copied to every cell.
+rest on the cell's own address; and the platform's settings and resellers, changed on the directory only and copied to every cell.
 An installation is neither the directory nor in one unless told so: then no process, no route (404) and no page.
 
 **Setting:** `QPBX_DIRECTORY=true` in the app's environment makes this installation the directory
@@ -38,6 +38,11 @@ directory's web certificate by the system's authorities and those of `QPBX_OUTBO
   the cell's own. `replace_names(cell, entries, ticket, last)`: a page of its whole list, which corrects
   organizations, the last one removing what was on none: `{:ok, %{taken: names, full: boolean}}`. At most
   500 entries each, `{:error, :invalid_request}` otherwise.
+  To each a name of one of the directory's own resellers or their admins is taken. They are not in the index: a cell's request
+  looks at them, and `Core.Reservations.write/3` on the directory at the index (`beside_cells/2`), both under the index's lock.
+  One a cell had before the directory did stays the cell's.
+- `reseller_part(id, part)`: a reseller's `password` (of its mail server), `logo_light` or `logo_dark`, for a cell:
+  `{:ok, %{mark, value}}`, the value in base64 or nil.
 - **Limits** (`Core.PlatformLimits`, shown on Platform > Limits and in `/v1/platform-limits` of a directory only):
   `directory_names_per_cell` (200,000): past it a reservation is `{:error, :too_many_names}`, a page takes what
   fits (`full`); a warning in the log at nine tenths. `directory_taken_per_hour` (1,000): how many names an
@@ -84,7 +89,8 @@ the process list and in sudo's log), `directory_status/0` and `directory_leave/0
 
 **HTTP** (`QPBX.Web.DirectoryController`): `POST /directory/join` (`token`, `request`: base64 DER; answers
 `certificate`, `authority`). With the cell's certificate: `POST /directory/heartbeat` (`settings_error`; answers `time` and `settings`, their version),
-`/directory/settings` (`part`, from 0: answers `version`, `parts` and the `part` in base64; 422 `invalid_request`), and
+`/directory/settings` (`part`, from 0: answers `version`, `parts` and the `part` in base64; 422 `invalid_request`),
+`/directory/reseller` (`id`, `part`: answers `mark` and `value`; 422 `invalid_request`), and
 `/directory/index/reserve`, `/release` and `/replace` (`entries` of `kind`, `value`, `organization`;
 `ticket`; `last` with replace; the first answers `taken` and `new`, the last `taken` and
 `full`; 401 `unknown_cell`, 409 `too_many_names`, 422 `invalid_request`, 429 `too_many_taken`, 429 `busy`: another request of this cell is
@@ -142,6 +148,30 @@ or no such header.
   anew at the same address (another authority), does the same with what the last one decided. No name is freed or changed; the directory keeps them for the cell until it removes and
   releases it. The nginx of each app server stops trusting the directory by itself (below).
 - A directory that is its own cell copies nothing from itself.
+
+**Resellers** (`Core.SharedResellers`, `QPBX.Directory.Resellers`, G-5): made and changed on the directory only, a kind of the
+settings above.
+- **What:** name, short name, plans, limits, suspension, product name, support contacts, mail server and sender. Not its own domain,
+  onboarding or admins. The mail server's password and the logos are not in the settings, only a mark (keyed with
+  `:token_secret`) that is another with each of them. A cell asks for them one by one (a logo has 512 KB, an answer 1 MB),
+  for resellers with a company in it whose mark is not the one it took last: after each heartbeat, so also within a minute
+  of a first company, and again until all came (a warning in the log names the reseller). Between a new mail server and its password
+  the cell uses the old password. Any joined cell can ask for any reseller's.
+- **A change acts as one typed in the cell** (`Core.Suspension.follow/1`): a suspension ends sessions, refuses keys and
+  calls; a calls limit reaches call control. A plan taken from it while a company here is on it: the company keeps it.
+- **In the cell** a copy cannot be changed, suspended, branded, given admins or deleted, nor a new reseller made. Companies
+  under it, its numbers and API keys are the cell's. A reseller the cell had before stays its own and changeable (moving it up: G-8).
+- **Refused** is a copy with a name or short name that a reseller or company of the cell's own has (the text says which), and one
+  of the same id as the cell's own with companies whose limits or suspension differ (after leaving a directory).
+- **Removed there:** the copy stays as last copied, shown as removed, until it has no company, number or day to be billed here;
+  it goes with the next heartbeat. The directory refuses deleting one only for companies in its own
+  database: it does not know the cells' until step G-6.
+- **Limits** on companies, extensions, numbers and calls are checked by each cell alone, so over several cells a reseller
+  can have each limit once per cell: until G-6 (the count) and G-7 (calls at once).
+- **Addresses:** a reseller's own domain and default address lead to the directory, where its admins sign in with its brand on the
+  page. So in a cell links of its companies use their own address, and no certificate is asked for the reseller's.
+- **Leaving:** those with a company become the cell's own, password and logos as last copied; the others go, and numbers in
+  their pool are the platform's again.
 
 **The front door** (role `nginx`):
 - **Which cell:** `/v1` and `/mcp` by the API key (and `X-Tenant`), `/v1/socket` by the key in

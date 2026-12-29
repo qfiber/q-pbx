@@ -35,6 +35,9 @@ defmodule QPBX.Web.DirectoryController do
 
   def settings(conn, params), do: answer(conn, Directory.settings_part(params["part"]))
 
+  def reseller(conn, params),
+    do: answer(conn, Directory.reseller_part(params["id"], params["part"]))
+
   # The cell is the certificate's, whatever the body says.
   def reserve(conn, params),
     do: answer(conn, Directory.reserve_names(cell(conn), params["entries"], params["ticket"]))

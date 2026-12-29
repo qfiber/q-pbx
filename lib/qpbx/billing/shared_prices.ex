@@ -31,18 +31,24 @@ defmodule QPBX.Billing.SharedPrices do
 
   @doc "Plans with a price whose days are not billed for good yet: this month's and last month's."
   @spec billed_plans() :: [String.t()]
-  def billed_plans do
+  def billed_plans, do: Repo.all(from d in billed(), distinct: true, select: d.plan_id)
+
+  @doc "Resellers of such days."
+  @spec billed_resellers() :: [String.t()]
+  def billed_resellers do
+    Repo.all(
+      from d in billed(),
+        where: not is_nil(d.reseller_id),
+        distinct: true,
+        select: d.reseller_id
+    )
+  end
+
+  defp billed do
     since =
       Date.utc_today() |> Date.beginning_of_month() |> Date.add(-1) |> Date.beginning_of_month()
 
-    Repo.all(
-      from d in Day,
-        join: p in Price,
-        on: p.plan_id == d.plan_id,
-        where: d.day >= ^since,
-        distinct: true,
-        select: d.plan_id
-    )
+    from d in Day, join: p in Price, on: p.plan_id == d.plan_id, where: d.day >= ^since
   end
 
   @doc """

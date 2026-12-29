@@ -105,7 +105,10 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   a company's own number format stays its own. `export/0` and `put/2` are the directory's side and the cell's,
   `rows`, `write`, `drop` and `changed` (the kinds that changed, with what is no more) what Billing and Notify build theirs on
   (`lib/qpbx/directory/README.md`). `Core.SharedCheck` compares what is decided about calls before and after `put/2` and refuses
-  it; `own/0` makes the copies the cell's own when it leaves.
+  it; `own/0` makes the copies the cell's own when it leaves (and answers the logo files left to delete).
+  Resellers are among them (`QPBX.Core.SharedResellers`): `changeable/1` with a reseller tells whether it is the directory's
+  (`{:error, :directory}` from every change of it, its brand and its admins) or the cell's own; their password and logos come
+  by `put_password/2` and `put_logo/3` for those `wanting/0`; `gone/1` are those to remove.
   `offered_plans/1`: which of these plans a new company may get there.
 - Plans: `list_plans/0`, `get_plan!/1`, `change_plan/2`, `create_plan/2`, `update_plan/3`
   (announces `ConfigChanged` "plans", so call control uses the new limits at once).
@@ -135,7 +138,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
 - Addresses (`QPBX.Core.Addresses`): `address_owner/1` (whose a host is: a company, a reseller or
   nil), `custom_domain?/1`, `default_host/1`, `certificate_domains/0`, `portal_url/1` (where links
   for an account or company go), `change_tenant_domain/2`, `update_tenant_domain/3` (audited
-  `tenant.domain`, publishes `TenantsChanged`). One own domain each, unique across both tables.
+  `tenant.domain`, publishes `TenantsChanged`). One own domain each, unique across both tables. A reseller copied from a
+  directory has none here: its addresses lead there.
 - A reseller's own companies (`QPBX.Core.ResellerTenants`, R-2), all in its scope:
   `list_reseller_tenants/1`, `get_reseller_tenant!/2` (raises for anyone else's),
   `list_reseller_plans/1`, `create_reseller_tenant/4`, `update_reseller_tenant/4` (only the fields a
@@ -582,8 +586,9 @@ the platform number rule's when not given: one platform serves several countries
   taken here, or "cannot be saved" when the directory does not answer or is at a limit (`refusal/1`:
   `:taken`, `:unavailable`, `:limited`; `:directory_unavailable` from single sign-on and SCIM). What the write
   would refuse is checked first, in the function given to `write/3` (`refers/2`: foreign keys): it runs in a
-  directory's cell only. Also the behaviour the directory
-  implements (`member?/0`, `managed?/0`, `reserve/3`, `release/2`), set by `config :qpbx, QPBX.Core.Reservations`.
+  directory's cell and on the directory only. On the directory itself `write/3` writes a reseller's or its admin's names only while no
+  cell has them (`beside_cells/2`); `shared/1` tells which of some names they have. Those of copied ones are not the cell's. Also the behaviour the directory
+  implements (`member?/0`, `directory?/0`, `managed?/0`, `beside_cells/2`, `reserve/3`, `release/2`), set by `config :qpbx, QPBX.Core.Reservations`.
   Never call a guarded function inside a transaction: the request would hold it open.
 - `with_tenant/2`: run a function with row-level security scoped to one tenant; a function
   returning `{:error, _}` rolls the transaction back and gets its error back.

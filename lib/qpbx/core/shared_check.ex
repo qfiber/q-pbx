@@ -7,7 +7,8 @@ defmodule QPBX.Core.SharedCheck do
   """
   import Ecto.Query
 
-  alias QPBX.Core.{CountrySpecialNumbers, DestinationClass, NumberClass, NumberRule, Plan, Tenant}
+  alias QPBX.Core.{CountrySpecialNumbers, DestinationClass, NumberClass, NumberRule, Plan}
+  alias QPBX.Core.{Reseller, Tenant}
   alias QPBX.Repo
 
   @named 5
@@ -28,7 +29,11 @@ defmodule QPBX.Core.SharedCheck do
       countries: countries,
       special: special(lists, platform),
       plans:
-        Repo.all(from p in Plan, where: p.id in subquery(from t in Tenant, select: t.plan_id))
+        Repo.all(from p in Plan, where: p.id in subquery(from t in Tenant, select: t.plan_id)),
+      resellers:
+        Repo.all(
+          from r in Reseller, where: r.id in subquery(from t in Tenant, select: t.reseller_id)
+        )
     }
   end
 
@@ -43,7 +48,8 @@ defmodule QPBX.Core.SharedCheck do
            risky(before, now),
            order(before, now),
            special_numbers(before, now),
-           plans(before, now)
+           plans(before, now),
+           resellers(before, now)
          ]
          |> Enum.reject(&is_nil/1) do
       [] -> :ok
@@ -205,8 +211,26 @@ defmodule QPBX.Core.SharedCheck do
     |> named("plans companies here are on, other than the directory's", "make them alike")
   end
 
-  defp named([], _what, _advice), do: nil
-  defp named(all, what, advice), do: "#{what}: #{few(all)}: #{advice}"
+  # The same for its resellers: suspended or limited here since, they are not let go by the copy.
+  defp resellers(before, now) do
+    after_copy = for %{from_directory: true} = r <- now.resellers, into: %{}, do: {r.id, r}
+    decided = &{Map.take(&1, Reseller.limits()), &1.suspended_at != nil}
+
+    for(
+      %{from_directory: false} = r <- before.resellers,
+      copy = after_copy[r.id],
+      decided.(r) != decided.(copy),
+      do: r.name
+    )
+    |> named(
+      "resellers of companies here, limited or suspended other than on the directory",
+      "make them alike"
+    )
+  end
+
+  @doc false
+  def named([], _what, _advice), do: nil
+  def named(all, what, advice), do: "#{what}: #{few(all)}: #{advice}"
 
   defp few(all) do
     more = length(all) - @named

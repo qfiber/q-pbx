@@ -10,7 +10,7 @@ monthly drafts and their approval.
   platform settings), `delete_prices(plan, actor)` (`billing.prices_removed`; the plan is not billed).
 - In a cell of a directory the prices and the currency are the directory's (`{:error, :directory}`); discounts and
   statements stay the cell's. `shared_settings/0`, `apply_shared_settings(content, own_plan_ids, currency_before)` (refused when a plan
-  of the cell's own would be in another currency or lose its price) and `billed_plans/0` are for `QPBX.Directory`.
+  of the cell's own would be in another currency or lose its price) , `billed_plans/0` and `billed_resellers/0` are for `QPBX.Directory`.
 - `list_discounts/0`, `put_discount(tenant_or_reseller, percent, actor)` (`billing.discount`; nil:
   none; `{:error, :has_reseller}` for a reseller's company).
 - `list_statements(scope, opts)` (`month`, `status`, `limit`, `before`; newest first),

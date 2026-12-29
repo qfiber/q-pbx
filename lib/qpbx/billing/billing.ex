@@ -57,6 +57,7 @@ defmodule QPBX.Billing do
   defdelegate shared_settings(), to: SharedPrices, as: :export
   defdelegate apply_shared_settings(content, own, was), to: SharedPrices, as: :put
   defdelegate billed_plans(), to: SharedPrices
+  defdelegate billed_resellers(), to: SharedPrices
 
   ## Discounts
 
