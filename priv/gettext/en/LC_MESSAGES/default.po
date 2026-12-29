@@ -13419,7 +13419,7 @@ msgstr ""
 msgid "They sign in at /reseller with two-factor authentication."
 msgstr ""
 
-#: lib/qpbx/web/controllers/cell_controller.ex:80
+#: lib/qpbx/web/controllers/cell_controller.ex:81
 #: lib/qpbx/web/controllers/session_controller.ex:71
 #, elixir-autogen, elixir-format
 msgid "This reseller is suspended. Ask the platform."
@@ -14660,12 +14660,12 @@ msgstr ""
 
 #: lib/qpbx/web/controllers/auth_html.ex:126
 #: lib/qpbx/web/controllers/cell_controller.ex:28
-#: lib/qpbx/web/controllers/cell_controller.ex:86
+#: lib/qpbx/web/controllers/cell_controller.ex:87
 #, elixir-autogen, elixir-format
 msgid "Open cell"
 msgstr ""
 
-#: lib/qpbx/web/controllers/cell_controller.ex:75
+#: lib/qpbx/web/controllers/cell_controller.ex:76
 #, elixir-autogen, elixir-format
 msgid "Platform admins cannot sign in to this cell from your address."
 msgstr ""
@@ -14685,12 +14685,12 @@ msgstr ""
 msgid "Taken"
 msgstr ""
 
-#: lib/qpbx/web/controllers/cell_controller.ex:72
+#: lib/qpbx/web/controllers/cell_controller.ex:73
 #, elixir-autogen, elixir-format
 msgid "The directory does not answer. Try again in a few minutes."
 msgstr ""
 
-#: lib/qpbx/web/controllers/cell_controller.ex:83
+#: lib/qpbx/web/controllers/cell_controller.ex:84
 #, elixir-autogen, elixir-format
 msgid "This account belongs to this cell itself. Sign in here with its password."
 msgstr ""
@@ -14705,7 +14705,7 @@ msgstr ""
 msgid "This cell cannot be opened now."
 msgstr ""
 
-#: lib/qpbx/web/controllers/cell_controller.ex:66
+#: lib/qpbx/web/controllers/cell_controller.ex:67
 #, elixir-autogen, elixir-format
 msgid "This pass was used or has expired. Open the cell on the directory again."
 msgstr ""
@@ -14720,7 +14720,7 @@ msgstr ""
 msgid "Your organizations live in these. Open one to manage those in it."
 msgstr ""
 
-#: lib/qpbx/web/controllers/cell_controller.ex:78
+#: lib/qpbx/web/controllers/cell_controller.ex:79
 #, elixir-autogen, elixir-format
 msgid "Your reseller is not in this cell yet. Ask the platform."
 msgstr ""
@@ -14755,11 +14755,6 @@ msgstr ""
 msgid "Cells it may be in"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:336
-#, elixir-autogen, elixir-format
-msgid "Its admins can open only these cells, and only these get its mail server's password and its logos."
-msgstr ""
-
 #: lib/qpbx/web/components/audit_table.ex:119
 #, elixir-autogen, elixir-format
 msgid "gave a cell the mail server password of"
@@ -14768,4 +14763,9 @@ msgstr ""
 #: lib/qpbx/web/components/audit_table.ex:116
 #, elixir-autogen, elixir-format
 msgid "removed the directory's account"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/resellers_live.ex:336
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Its admins can open only these cells, and only these get its mail server's password and its logos. A cell you take off keeps the password it has: change it at the mail server if you no longer trust that cell."
 msgstr ""

@@ -32,6 +32,29 @@ defmodule QPBX.Directory.QuestionsTest do
     assert {one["id"], one["reseller_id"]} == {mine.id, r.id}
   end
 
+  test "its health names only what is not in order" do
+    kept = QPBX.Web.Health.current()
+    on_exit(fn -> QPBX.Web.Health.put(kept) end)
+    components = %{postgres: :ok, nginx: :not_configured, disk: :warning, kamailio: :error}
+
+    components =
+      Map.new(components, fn {name, status} -> {name, %{status: status, detail: ""}} end)
+
+    QPBX.Web.Health.put(%{status: "down", components: components, checked_at: nil})
+
+    assert [{_, {:ok, %{"status" => "down", "failing" => failing}}}] =
+             Directory.ask_cells("health")
+
+    assert Enum.sort(failing) == ["disk", "kamailio"]
+  end
+
+  test "a reseller that cannot be read is nobody, not everyone" do
+    tenant_fixture()
+
+    for id <- [nil, "nope", %{a: 1}],
+        do: assert([{_, {:error, _}}] = Directory.ask_cells("companies", %{reseller: id}))
+  end
+
   test "calls and health" do
     assert [{_, {:ok, %{"calls" => []}}}] = Directory.ask_cells("calls")
 

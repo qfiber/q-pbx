@@ -334,7 +334,7 @@ defmodule QPBX.Web.Platform.ResellersLive do
           icon="hero-cube-transparent"
           hint={
             gettext(
-              "Its admins can open only these cells, and only these get its mail server's password and its logos."
+              "Its admins can open only these cells, and only these get its mail server's password and its logos. A cell you take off keeps the password it has: change it at the mail server if you no longer trust that cell."
             )
           }
         >
