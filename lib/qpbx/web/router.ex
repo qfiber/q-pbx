@@ -193,6 +193,8 @@ defmodule QPBX.Web.Router do
     post "/resellers/:id/suspend", ResellerController, :suspend
     post "/resellers/:id/resume", ResellerController, :resume
     get "/resellers/:id/admins", ResellerController, :admins
+    get "/resellers/:id/cells", ResellerController, :cells
+    put "/resellers/:id/cells", ResellerController, :put_cells
     patch "/resellers/:id/brand", ResellerController, :brand
     put "/resellers/:id/logos/:theme", ResellerController, :put_logo
     delete "/resellers/:id/logos/:theme", ResellerController, :delete_logo

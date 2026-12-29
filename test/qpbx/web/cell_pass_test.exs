@@ -29,9 +29,10 @@ defmodule QPBX.Web.CellPassTest do
     {conn, uri, URI.decode_query(uri.fragment)["pass"]}
   end
 
-  # Past the welcome page.
+  # Past the welcome page, of a reseller that may be in the cell.
   defp reseller_admin do
     {reseller, admin} = reseller_admin_fixture()
+    :ok = Directory.put_reseller_cells(reseller, ["here"], @actor)
     {:ok, _} = Core.finish_reseller_onboarding(reseller, admin)
     admin
   end
@@ -88,6 +89,38 @@ defmodule QPBX.Web.CellPassTest do
 
       # Not by the platform's way in.
       assert conn |> post("/platform/cells/here/open") |> response(302)
+    end
+
+    test "a platform admin chooses the cells of a reseller, whose admins see no other" do
+      {reseller, admin} = reseller_admin_fixture()
+      {:ok, _} = Core.finish_reseller_onboarding(reseller, admin)
+      {theirs, _} = signed_in(build_conn(), admin)
+      refute theirs |> get(~p"/reseller") |> html_response(200) =~ "open-here"
+      assert theirs |> post("/reseller/cells/here/open") |> redirected_to() == ~p"/reseller"
+
+      {conn, platform} = signed_in(build_conn(), platform_admin_fixture())
+      {:ok, view, _} = live(conn, ~p"/platform/resellers/#{reseller.id}")
+      refute has_element?(view, "#in-here[checked]")
+      view |> form("#reseller-cells", cells: ["here"]) |> render_submit()
+      assert has_element?(view, "#in-here[checked]")
+      assert [%{name: "here"}] = Directory.reseller_cells(reseller.id)
+      entry = Repo.get_by!(AuditLog, action: "reseller.update", target_id: reseller.id)
+      assert {entry.actor_id, entry.changes} == {platform.id, %{"cells" => ["here"]}}
+
+      # Saved as it was: no second entry.
+      view |> form("#reseller-cells", cells: ["here"]) |> render_submit()
+      assert Repo.aggregate(where(AuditLog, action: "reseller.update"), :count) == 1
+      assert theirs |> get(~p"/reseller") |> html_response(200) =~ "open-here"
+
+      render_submit(view, "save_cells", %{"cells" => [""]})
+      refute has_element?(view, "#in-here[checked]")
+      assert Directory.reseller_cells(reseller.id) == []
+
+      {:ok, view, _} = live(conn, ~p"/platform/resellers/new")
+      refute has_element?(view, "#reseller-cells")
+      DirectoryNginx.cell()
+      {:ok, view, _} = live(conn, ~p"/platform/resellers/#{reseller.id}")
+      refute has_element?(view, "#reseller-cells")
     end
 
     test "nobody else can, nor from an address the platform's pages are closed to" do
@@ -151,6 +184,7 @@ defmodule QPBX.Web.CellPassTest do
 
     test "a reseller's admin, whose reseller must be here and not suspended" do
       {reseller, admin} = reseller_admin_fixture()
+      :ok = Directory.put_reseller_cells(reseller, ["here"], @actor)
       admin = known_elsewhere(admin, "/reseller/cells/here/open")
       conn = enter(token())
       assert redirected_to(conn) == ~p"/reseller"

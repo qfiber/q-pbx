@@ -165,6 +165,8 @@ defmodule QPBX.Web.SessionController do
         platform_login?: QPBX.Firewall.admin_allowed?(conn.remote_ip),
         directory: directory(conn),
         shared_email?: audience(conn) == :tenant,
+        # Said to everyone: a refused email shows nothing about who has an account.
+        some_in_cells?: Directory.enabled?() and audience(conn) == :reseller,
         sso: if(audience(conn) == :tenant, do: SsoController.org(conn)),
         error: error,
         page_title: gettext("Log in")

@@ -7,14 +7,14 @@ defmodule QPBX.Directory.Passes do
   import Ecto.Query
   alias QPBX.Core
   alias QPBX.Core.UserSession
-  alias QPBX.Directory.{Cell, Membership, Pass}
+  alias QPBX.Directory.{Cell, Membership, Pass, Resellers}
   alias QPBX.Repo
 
   @seconds 30
   # Longer than any session lasts (`Core.PlatformLimits`, 12 hours).
   @kept 86_400
   @kinds ~w(platform_admin reseller_admin)
-  @most_sessions 500
+  @most 500
   # A person waits for it.
   @quick [receive_timeout: 5_000, request_timeout: 8_000]
 
@@ -38,7 +38,8 @@ defmodule QPBX.Directory.Passes do
     joined = from c in Cell, where: not is_nil(c.joined_at) and is_nil(c.removed_at)
 
     issue = fn ->
-      cell = Repo.get_by(joined, name: name) || Repo.rollback(:not_found)
+      cell = Repo.get_by(joined, name: name)
+      if is_nil(cell) or not may_enter?(account, kind, cell), do: Repo.rollback(:not_found)
 
       pass =
         Repo.insert!(%Pass{
@@ -70,7 +71,8 @@ defmodule QPBX.Directory.Passes do
         select: p
 
     with {1, [pass]} <- Repo.update_all(unused, set: [used_at: now]),
-         {:ok, account, _} <- Core.fetch_session_by_id(pass.session_id, touch: false) do
+         {:ok, account, _} <- Core.fetch_session_by_id(pass.session_id, touch: false),
+         true <- may_enter?(account, pass.account_type, cell) do
       {:ok,
        %{
          pass: pass.id,
@@ -88,12 +90,15 @@ defmodule QPBX.Directory.Passes do
 
   def redeem(_cell, _token), do: {:error, :invalid_pass}
 
+  defp may_enter?(%{reseller_id: id}, "reseller_admin", cell), do: Resellers.in_cell?(id, cell)
+  defp may_enter?(_account, "platform_admin", _cell), do: true
+
   @doc """
   Which of a cell's sessions (`id`, the pass each began with; `used` in the last minute) are over here. Those in
   use keep the session here in use too. A pass of another cell is as unknown as any.
   """
   @spec ended(Cell.t(), term()) :: {:ok, [String.t()]} | {:error, :invalid_request}
-  def ended(cell, sessions) when is_list(sessions) and length(sessions) <= @most_sessions do
+  def ended(cell, sessions) when is_list(sessions) and length(sessions) <= @most do
     asked =
       for %{"id" => id, "used" => used} when is_boolean(used) <- sessions,
           {:ok, id} <- [Ecto.UUID.cast(id)],
@@ -120,6 +125,34 @@ defmodule QPBX.Directory.Passes do
       )
     )
   end
+
+  @doc """
+  Which of the accounts a cell has from here (`id`, `kind`, `email`) it should have no more: removed, under
+  another email, or of a reseller that may not be in that cell.
+  """
+  @spec gone(Cell.t(), term()) :: {:ok, [String.t()]} | {:error, :invalid_request}
+  def gone(cell, accounts) when is_list(accounts) and length(accounts) <= @most do
+    asked =
+      for %{"id" => id, "kind" => kind, "email" => email} when kind in @kinds <- accounts,
+          is_binary(email) and byte_size(email) <= 1_000,
+          {:ok, id} <- [Ecto.UUID.cast(id)],
+          do: %{id: id, kind: kind, email: String.downcase(email)}
+
+    if length(asked) == length(accounts) do
+      resellers = Resellers.of_cell(cell)
+
+      known =
+        for a <- Core.admins(Enum.map(asked, & &1.id)),
+            a.kind == "platform_admin" or a.reseller_id in resellers,
+            do: %{id: a.id, kind: a.kind, email: String.downcase(a.email)}
+
+      {:ok, for(a <- asked, a not in known, do: a.id)}
+    else
+      {:error, :invalid_request}
+    end
+  end
+
+  def gone(_cell, _accounts), do: {:error, :invalid_request}
 
   defp live?(nil, _used), do: false
 
@@ -185,13 +218,13 @@ defmodule QPBX.Directory.Passes do
     with {:ok, {account, token, session}} <- entered, do: {:ok, account, token, session}
   end
 
-  @doc "What the heartbeats ask about, in lists the directory takes; at least one, maybe empty."
-  @spec asked() :: [[map()]]
+  @doc "What the heartbeats ask about, sessions and accounts, in lists the directory takes; at least one pair."
+  @spec asked() :: [{[map()], [map()]}]
   def asked do
-    case Enum.chunk_every(Core.pass_sessions(), @most_sessions) do
-      [] -> [[]]
-      lists -> lists
-    end
+    sessions = Enum.chunk_every(Core.pass_sessions(), @most)
+    accounts = Enum.chunk_every(Core.directory_accounts(), @most)
+    last = max(max(length(sessions), length(accounts)), 1) - 1
+    for n <- 0..last, do: {Enum.at(sessions, n, []), Enum.at(accounts, n, [])}
   end
 
   @doc "Ends the sessions the directory says are over, of those it was asked about."
@@ -203,6 +236,18 @@ defmodule QPBX.Directory.Passes do
 
   # A directory of an older release.
   def over(_asked, _), do: :ok
+
+  @doc "Removes the accounts the directory says are gone; none unless its answer is only of those it was asked about."
+  @spec removed([map()], term()) :: :ok
+  def removed(asked, gone) when is_list(gone) do
+    if gone -- Enum.map(asked, & &1.id) == [],
+      do: Core.remove_directory_accounts(Enum.filter(asked, &(&1.id in gone)))
+
+    :ok
+  end
+
+  # A directory of an older release.
+  def removed(_asked, _), do: :ok
 
   defp hash(token), do: :crypto.hash(:sha256, token)
 end

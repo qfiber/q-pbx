@@ -37,8 +37,8 @@ msgstr "جارٍ محاولة إعادة الاتصال"
 msgid "CRM"
 msgstr "إدارة علاقات العملاء (CRM)"
 
-#: lib/qpbx/web/controllers/auth_html.ex:165
-#: lib/qpbx/web/controllers/auth_html.ex:203
+#: lib/qpbx/web/controllers/auth_html.ex:168
+#: lib/qpbx/web/controllers/auth_html.ex:206
 #, elixir-autogen, elixir-format
 msgid "Code"
 msgstr "الرمز"
@@ -66,7 +66,7 @@ msgid "Create organization"
 msgstr "إنشاء مؤسسة"
 
 #: lib/qpbx/web/controllers/auth_html.ex:35
-#: lib/qpbx/web/controllers/auth_html.ex:77
+#: lib/qpbx/web/controllers/auth_html.ex:80
 #: lib/qpbx/web/live/account/alerts_parts.ex:114
 #: lib/qpbx/web/live/account/alerts_parts.ex:166
 #: lib/qpbx/web/live/account/alerts_parts.ex:267
@@ -77,15 +77,15 @@ msgstr "إنشاء مؤسسة"
 #: lib/qpbx/web/live/platform/welcome_parts.ex:36
 #: lib/qpbx/web/live/reseller/welcome_parts.ex:28
 #: lib/qpbx/web/live/reseller/welcome_parts.ex:77
-#: lib/qpbx/web/live/reseller_admin_parts.ex:30
-#: lib/qpbx/web/live/reseller_admin_parts.ex:51
+#: lib/qpbx/web/live/reseller_admin_parts.ex:33
+#: lib/qpbx/web/live/reseller_admin_parts.ex:54
 #: lib/qpbx/web/live/tenant/mailbox_live.ex:124
 #: lib/qpbx/web/live/tenant/users_live.ex:302
 #, elixir-autogen, elixir-format
 msgid "Email"
 msgstr "البريد الإلكتروني"
 
-#: lib/qpbx/web/controllers/auth_html.ex:147
+#: lib/qpbx/web/controllers/auth_html.ex:150
 #, elixir-autogen, elixir-format
 msgid "Enter the 6-digit code from your authenticator app."
 msgstr "أدخل الرمز المكوّن من 6 أرقام من تطبيق المصادقة."
@@ -146,9 +146,9 @@ msgstr "محلي"
 
 #: lib/qpbx/web/controllers/auth_html.ex:19
 #: lib/qpbx/web/controllers/auth_html.ex:49
-#: lib/qpbx/web/controllers/auth_html.ex:69
+#: lib/qpbx/web/controllers/auth_html.ex:72
 #: lib/qpbx/web/controllers/session_controller.ex:123
-#: lib/qpbx/web/controllers/session_controller.ex:170
+#: lib/qpbx/web/controllers/session_controller.ex:172
 #, elixir-autogen, elixir-format
 msgid "Log in"
 msgstr "تسجيل الدخول"
@@ -205,15 +205,15 @@ msgstr "جوال"
 #: lib/qpbx/web/live/platform/cells_live.ex:22
 #: lib/qpbx/web/live/platform/destination_class_parts.ex:67
 #: lib/qpbx/web/live/platform/plans_live.ex:179
-#: lib/qpbx/web/live/platform/resellers_live.ex:221
+#: lib/qpbx/web/live/platform/resellers_live.ex:234
 #: lib/qpbx/web/live/platform/tenant_live.ex:241
 #: lib/qpbx/web/live/platform/tenant_live.ex:305
 #: lib/qpbx/web/live/platform/tenants_live.ex:182
 #: lib/qpbx/web/live/platform/trunks_live.ex:119
 #: lib/qpbx/web/live/platform/trunks_live.ex:154
 #: lib/qpbx/web/live/reseller/welcome_parts.ex:25
-#: lib/qpbx/web/live/reseller_admin_parts.ex:29
-#: lib/qpbx/web/live/reseller_admin_parts.ex:47
+#: lib/qpbx/web/live/reseller_admin_parts.ex:32
+#: lib/qpbx/web/live/reseller_admin_parts.ex:50
 #: lib/qpbx/web/live/tenant/announcements_live.ex:172
 #: lib/qpbx/web/live/tenant/conferences_live.ex:183
 #: lib/qpbx/web/live/tenant/contacts_live.ex:146
@@ -238,7 +238,7 @@ msgstr "جوال"
 msgid "Name"
 msgstr "الاسم"
 
-#: lib/qpbx/web/controllers/auth_html.ex:303
+#: lib/qpbx/web/controllers/auth_html.ex:306
 #, elixir-autogen, elixir-format
 msgid "New password (at least 12 characters)"
 msgstr "كلمة مرور جديدة (12 حرفًا على الأقل)"
@@ -256,7 +256,7 @@ msgstr "خطة جديدة"
 msgid "New organization"
 msgstr "مؤسسة جديدة"
 
-#: lib/qpbx/web/controllers/auth_html.ex:195
+#: lib/qpbx/web/controllers/auth_html.ex:198
 #, elixir-autogen, elixir-format
 msgid "Or enter this key by hand:"
 msgstr "أو أدخل هذا المفتاح يدويًا:"
@@ -286,7 +286,7 @@ msgstr "كلمة المرور"
 #: lib/qpbx/web/live/platform/billing_live.ex:277
 #: lib/qpbx/web/live/platform/plans_live.ex:120
 #: lib/qpbx/web/live/platform/plans_live.ex:167
-#: lib/qpbx/web/live/platform/resellers_live.ex:334
+#: lib/qpbx/web/live/platform/resellers_live.ex:376
 #: lib/qpbx/web/live/platform/tenant_live.ex:197
 #: lib/qpbx/web/live/platform/tenants_live.ex:163
 #: lib/qpbx/web/live/platform/tenants_live.ex:225
@@ -303,7 +303,7 @@ msgstr "تم إنشاء الخطة %{name}."
 #: lib/qpbx/web/components/layouts/nav.ex:162
 #: lib/qpbx/web/live/platform/plans_live.ex:19
 #: lib/qpbx/web/live/platform/plans_live.ex:80
-#: lib/qpbx/web/live/platform/resellers_live.ex:204
+#: lib/qpbx/web/live/platform/resellers_live.ex:217
 #: lib/qpbx/web/live/platform/tenants_live.ex:141
 #, elixir-autogen, elixir-format
 msgid "Plans"
@@ -341,7 +341,7 @@ msgstr "التسجيل"
 msgid "Recording storage (GB)"
 msgstr "مساحة تخزين التسجيلات (غيغابايت)"
 
-#: lib/qpbx/web/controllers/auth_html.ex:310
+#: lib/qpbx/web/controllers/auth_html.ex:313
 #, elixir-autogen, elixir-format
 msgid "Repeat the password"
 msgstr "أعد إدخال كلمة المرور"
@@ -356,7 +356,7 @@ msgstr "نطاق SIP"
 msgid "SIP domain name"
 msgstr "اسم نطاق SIP"
 
-#: lib/qpbx/web/controllers/auth_html.ex:315
+#: lib/qpbx/web/controllers/auth_html.ex:318
 #, elixir-autogen, elixir-format
 msgid "Save password"
 msgstr "حفظ كلمة المرور"
@@ -367,18 +367,18 @@ msgstr "حفظ كلمة المرور"
 msgid "Saving..."
 msgstr "جارٍ الحفظ..."
 
-#: lib/qpbx/web/controllers/auth_html.ex:189
+#: lib/qpbx/web/controllers/auth_html.ex:192
 #, elixir-autogen, elixir-format
 msgid "Scan this code with an authenticator app, then enter the 6-digit code it shows."
 msgstr "امسح هذا الرمز بتطبيق مصادقة، ثم أدخل الرمز المكوّن من 6 أرقام الذي يظهره."
 
-#: lib/qpbx/web/controllers/auth_html.ex:187
+#: lib/qpbx/web/controllers/auth_html.ex:190
 #: lib/qpbx/web/controllers/totp_controller.ex:148
 #, elixir-autogen, elixir-format
 msgid "Set up two-factor authentication"
 msgstr "إعداد المصادقة الثنائية"
 
-#: lib/qpbx/web/controllers/auth_html.ex:295
+#: lib/qpbx/web/controllers/auth_html.ex:298
 #: lib/qpbx/web/controllers/setup_controller.ex:71
 #, elixir-autogen, elixir-format
 msgid "Set up your account"
@@ -416,11 +416,11 @@ msgstr "مستخدم المؤسسة"
 #: lib/qpbx/web/live/number_parts.ex:26
 #: lib/qpbx/web/live/platform/billing_live.ex:118
 #: lib/qpbx/web/live/platform/dashboard_live.ex:94
-#: lib/qpbx/web/live/platform/resellers_live.ex:201
-#: lib/qpbx/web/live/platform/resellers_live.ex:268
+#: lib/qpbx/web/live/platform/resellers_live.ex:214
+#: lib/qpbx/web/live/platform/resellers_live.ex:281
 #: lib/qpbx/web/live/platform/tenants_live.ex:43
 #: lib/qpbx/web/live/platform/tenants_live.ex:108
-#: lib/qpbx/web/live/reseller/dashboard_live.ex:41
+#: lib/qpbx/web/live/reseller/dashboard_live.ex:42
 #, elixir-autogen, elixir-format
 msgid "Organizations"
 msgstr "المؤسسات"
@@ -444,12 +444,12 @@ msgstr "رابط الإعداد هذا غير صالح أو منتهي الصل�
 msgid "Time zone"
 msgstr "المنطقة الزمنية"
 
-#: lib/qpbx/web/controllers/auth_html.ex:208
+#: lib/qpbx/web/controllers/auth_html.ex:211
 #, elixir-autogen, elixir-format
 msgid "Turn on 2FA"
 msgstr "تفعيل المصادقة الثنائية"
 
-#: lib/qpbx/web/controllers/auth_html.ex:143
+#: lib/qpbx/web/controllers/auth_html.ex:146
 #: lib/qpbx/web/controllers/totp_controller.ex:63
 #: lib/qpbx/web/live/account/account_parts.ex:28
 #, elixir-autogen, elixir-format
@@ -474,7 +474,7 @@ msgstr "المصادقة الثنائية مفعّلة."
 msgid "Unlimited"
 msgstr "غير محدود"
 
-#: lib/qpbx/web/controllers/auth_html.ex:172
+#: lib/qpbx/web/controllers/auth_html.ex:175
 #, elixir-autogen, elixir-format
 msgid "Verify"
 msgstr "تحقّق"
@@ -614,7 +614,7 @@ msgstr "السبب"
 #: lib/qpbx/web/live/platform/numbering_live.ex:358
 #: lib/qpbx/web/live/platform/special_number_parts.ex:35
 #: lib/qpbx/web/live/platform/trunks_live.ex:208
-#: lib/qpbx/web/live/reseller_admin_parts.ex:41
+#: lib/qpbx/web/live/reseller_admin_parts.ex:44
 #: lib/qpbx/web/live/tenant/announcements_live.ex:147
 #: lib/qpbx/web/live/tenant/conference_now.ex:79
 #: lib/qpbx/web/live/tenant/conferences_live.ex:157
@@ -737,7 +737,7 @@ msgstr "جلساتك"
 msgid "The automatic check did not pass. Please try again."
 msgstr "لم ينجح التحقق التلقائي. يرجى المحاولة مرة أخرى."
 
-#: lib/qpbx/web/controllers/auth_html.ex:324
+#: lib/qpbx/web/controllers/auth_html.ex:327
 #: lib/qpbx/web/login_protection.ex:63
 #, elixir-autogen, elixir-format
 msgid "Too many attempts"
@@ -941,7 +941,7 @@ msgid "Default number format"
 msgstr "تنسيق الأرقام الافتراضي"
 
 #: lib/qpbx/web/live/platform/destination_class_parts.ex:53
-#: lib/qpbx/web/live/platform/resellers_live.ex:313
+#: lib/qpbx/web/live/platform/resellers_live.ex:326
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:244
 #: lib/qpbx/web/live/tenant/my_extension_live.ex:248
 #: lib/qpbx/web/live/tenant/routes_live.ex:160
@@ -1102,8 +1102,8 @@ msgstr "تم حذف التحويلة %{number}."
 #: lib/qpbx/web/components/layouts/nav.ex:239
 #: lib/qpbx/web/live/csv_import_live.ex:42
 #: lib/qpbx/web/live/platform/plans_live.ex:127
-#: lib/qpbx/web/live/platform/resellers_live.ex:274
-#: lib/qpbx/web/live/reseller/dashboard_live.ex:47
+#: lib/qpbx/web/live/platform/resellers_live.ex:287
+#: lib/qpbx/web/live/reseller/dashboard_live.ex:48
 #: lib/qpbx/web/live/tenant/call_flow_live.ex:115
 #: lib/qpbx/web/live/tenant/call_reports_live.ex:191
 #: lib/qpbx/web/live/tenant/dial_rules_live.ex:199
@@ -1314,8 +1314,8 @@ msgstr "الترقيم"
 #: lib/qpbx/web/live/platform/dashboard_live.ex:160
 #: lib/qpbx/web/live/platform/dids_live.ex:14
 #: lib/qpbx/web/live/platform/dids_live.ex:80
-#: lib/qpbx/web/live/platform/resellers_live.ex:276
-#: lib/qpbx/web/live/reseller/dashboard_live.ex:54
+#: lib/qpbx/web/live/platform/resellers_live.ex:289
+#: lib/qpbx/web/live/reseller/dashboard_live.ex:55
 #: lib/qpbx/web/live/reseller/numbers_live.ex:13
 #: lib/qpbx/web/live/reseller/numbers_live.ex:37
 #: lib/qpbx/web/live/tenant/call_reports_live.ex:142
@@ -1477,7 +1477,8 @@ msgstr "مستخدم SIP"
 #: lib/qpbx/web/live/platform/numbering_live.ex:227
 #: lib/qpbx/web/live/platform/protection_live.ex:156
 #: lib/qpbx/web/live/platform/protection_live.ex:192
-#: lib/qpbx/web/live/platform/resellers_live.ex:288
+#: lib/qpbx/web/live/platform/resellers_live.ex:301
+#: lib/qpbx/web/live/platform/resellers_live.ex:356
 #: lib/qpbx/web/live/platform/settings_parts.ex:102
 #: lib/qpbx/web/live/platform/settings_parts.ex:146
 #: lib/qpbx/web/live/platform/settings_parts.ex:215
@@ -1588,7 +1589,7 @@ msgstr "T.38 عبر re-INVITE"
 #: lib/qpbx/web/live/platform/dids_live.ex:114
 #: lib/qpbx/web/live/platform/dids_live.ex:152
 #: lib/qpbx/web/live/platform/fraud_live.ex:116
-#: lib/qpbx/web/live/platform/resellers_live.ex:333
+#: lib/qpbx/web/live/platform/resellers_live.ex:375
 #: lib/qpbx/web/live/platform/tenants_live.ex:151
 #: lib/qpbx/web/live/platform/tenants_live.ex:210
 #: lib/qpbx/web/live/reseller/numbers_live.ex:56
@@ -2298,7 +2299,7 @@ msgstr "تمت دعوة %{email}: رابط الإعداد في الطريق."
 msgid "A user linked to an extension sees its voicemail and calls, and sets its forwarding, under My extension."
 msgstr "المستخدم المرتبط بتحويلة يرى بريدها الصوتي ومكالماتها، ويضبط تحويل المكالمات لها، في صفحة تحويلتي."
 
-#: lib/qpbx/web/live/reseller_admin_parts.ex:55
+#: lib/qpbx/web/live/reseller_admin_parts.ex:58
 #: lib/qpbx/web/live/tenant/users_live.ex:317
 #, elixir-autogen, elixir-format
 msgid "Invite"
@@ -2444,7 +2445,7 @@ msgid "Nothing recorded yet."
 msgstr "لم يُسجَّل شيء بعد."
 
 #: lib/qpbx/web/controllers/auth_html.ex:16
-#: lib/qpbx/web/controllers/auth_html.ex:94
+#: lib/qpbx/web/controllers/auth_html.ex:97
 #: lib/qpbx/web/live/account/alerts_parts.ex:271
 #: lib/qpbx/web/live/tenant/audit_live.ex:34
 #, elixir-autogen, elixir-format
@@ -3067,7 +3068,7 @@ msgstr "الإشعارات"
 #: lib/qpbx/web/live/call_trace_live.ex:75
 #: lib/qpbx/web/live/platform/calls_live.ex:62
 #: lib/qpbx/web/live/platform/cells_live.ex:43
-#: lib/qpbx/web/live/reseller/dashboard_live.ex:78
+#: lib/qpbx/web/live/reseller/dashboard_live.ex:79
 #: lib/qpbx/web/live/tenant/time_conditions_live.ex:167
 #, elixir-autogen, elixir-format
 msgid "Open"
@@ -3433,7 +3434,7 @@ msgstr "آخر المكالمات"
 #: lib/qpbx/web/live/platform/dashboard_live.ex:103
 #: lib/qpbx/web/live/reseller/calls_live.ex:14
 #: lib/qpbx/web/live/reseller/calls_live.ex:29
-#: lib/qpbx/web/live/reseller/dashboard_live.ex:61
+#: lib/qpbx/web/live/reseller/dashboard_live.ex:62
 #: lib/qpbx/web/live/tenant/home_live.ex:170
 #: lib/qpbx/web/live/tenant/live_calls_live.ex:18
 #: lib/qpbx/web/live/tenant/live_calls_live.ex:55
@@ -3747,7 +3748,7 @@ msgid "Accounts"
 msgstr "الحسابات"
 
 #: lib/qpbx/web/live/platform/plans_live.ex:128
-#: lib/qpbx/web/live/platform/resellers_live.ex:281
+#: lib/qpbx/web/live/platform/resellers_live.ex:294
 #, elixir-autogen, elixir-format
 msgid "Calls at once"
 msgstr "مكالمات متزامنة"
@@ -3857,7 +3858,7 @@ msgstr "%{first}–%{last} من %{total}"
 #: lib/qpbx/web/components/plan_fields.ex:60
 #: lib/qpbx/web/live/platform/limits_live.ex:16
 #: lib/qpbx/web/live/platform/limits_live.ex:106
-#: lib/qpbx/web/live/platform/resellers_live.ex:259
+#: lib/qpbx/web/live/platform/resellers_live.ex:272
 #, elixir-autogen, elixir-format
 msgid "Limits"
 msgstr "الحدود"
@@ -4318,212 +4319,212 @@ msgstr "مفتاح API %{name}"
 msgid "What happened"
 msgstr "ما حدث"
 
-#: lib/qpbx/web/components/audit_table.ex:123
+#: lib/qpbx/web/components/audit_table.ex:128
 #, elixir-autogen, elixir-format
 msgid "added the alert recipient"
 msgstr "أضاف مستلم التنبيهات"
 
-#: lib/qpbx/web/components/audit_table.ex:158
+#: lib/qpbx/web/components/audit_table.ex:163
 #, elixir-autogen, elixir-format
 msgid "added the destination prefix"
 msgstr "أضاف بادئة الوجهة"
 
-#: lib/qpbx/web/components/audit_table.ex:129
+#: lib/qpbx/web/components/audit_table.ex:134
 #, elixir-autogen, elixir-format
 msgid "added the device"
 msgstr "أضاف الجهاز"
 
-#: lib/qpbx/web/components/audit_table.ex:143
+#: lib/qpbx/web/components/audit_table.ex:148
 #, elixir-autogen, elixir-format
 msgid "added the emergency number"
 msgstr "أضاف رقم الطوارئ"
 
-#: lib/qpbx/web/components/audit_table.ex:148
+#: lib/qpbx/web/components/audit_table.ex:153
 #, elixir-autogen, elixir-format
 msgid "added the firewall entry"
 msgstr "أضاف إدخال الجدار الناري"
 
-#: lib/qpbx/web/components/audit_table.ex:131
+#: lib/qpbx/web/components/audit_table.ex:136
 #, elixir-autogen, elixir-format
 msgid "added the number"
 msgstr "أضاف الرقم"
 
-#: lib/qpbx/web/components/audit_table.ex:165
+#: lib/qpbx/web/components/audit_table.ex:170
 #, elixir-autogen, elixir-format
 msgid "added the platform admin"
 msgstr "أضاف مسؤول المنصة"
 
-#: lib/qpbx/web/components/audit_table.ex:211
+#: lib/qpbx/web/components/audit_table.ex:216
 #, elixir-autogen, elixir-format
 msgid "added the trunk"
 msgstr "أضاف الخط"
 
-#: lib/qpbx/web/components/audit_table.ex:214
+#: lib/qpbx/web/components/audit_table.ex:219
 #, elixir-autogen, elixir-format
 msgid "added the user"
 msgstr "أضاف المستخدم"
 
-#: lib/qpbx/web/components/audit_table.ex:223
+#: lib/qpbx/web/components/audit_table.ex:228
 #, elixir-autogen, elixir-format
 msgid "added the webhook"
 msgstr "أضاف خطاف الويب"
 
-#: lib/qpbx/web/components/audit_table.ex:146
+#: lib/qpbx/web/components/audit_table.ex:151
 #, elixir-autogen, elixir-format
 msgid "changed extension"
 msgstr "غيّر التحويلة"
 
-#: lib/qpbx/web/components/audit_table.ex:142
+#: lib/qpbx/web/components/audit_table.ex:147
 #, elixir-autogen, elixir-format
 msgid "changed the SIP protection settings"
 msgstr "غيّر إعدادات حماية SIP"
 
-#: lib/qpbx/web/components/audit_table.ex:124
+#: lib/qpbx/web/components/audit_table.ex:129
 #, elixir-autogen, elixir-format
 msgid "changed the alert recipient"
 msgstr "غيّر مستلم التنبيهات"
 
-#: lib/qpbx/web/components/audit_table.ex:152
+#: lib/qpbx/web/components/audit_table.ex:157
 #, elixir-autogen, elixir-format
 msgid "changed the fraud protection settings"
 msgstr "غيّر إعدادات الحماية من الاحتيال"
 
-#: lib/qpbx/web/components/audit_table.ex:126
+#: lib/qpbx/web/components/audit_table.ex:131
 #, elixir-autogen, elixir-format
 msgid "changed the mandatory alert categories"
 msgstr "غيّر فئات التنبيهات الإلزامية"
 
-#: lib/qpbx/web/components/audit_table.ex:132
+#: lib/qpbx/web/components/audit_table.ex:137
 #, elixir-autogen, elixir-format
 msgid "changed the number"
 msgstr "غيّر الرقم"
 
-#: lib/qpbx/web/components/audit_table.ex:161
+#: lib/qpbx/web/components/audit_table.ex:166
 #, elixir-autogen, elixir-format
 msgid "changed the number format"
 msgstr "غيّر تنسيق الأرقام"
 
-#: lib/qpbx/web/components/audit_table.ex:164
+#: lib/qpbx/web/components/audit_table.ex:169
 #, elixir-autogen, elixir-format
 msgid "changed the plan"
 msgstr "غيّر الخطة"
 
-#: lib/qpbx/web/components/audit_table.ex:218
+#: lib/qpbx/web/components/audit_table.ex:223
 #, elixir-autogen, elixir-format
 msgid "changed the role of"
 msgstr "غيّر دور"
 
-#: lib/qpbx/web/components/audit_table.ex:200
+#: lib/qpbx/web/components/audit_table.ex:205
 #, elixir-autogen, elixir-format
 msgid "changed the route"
 msgstr "غيّر المسار"
 
-#: lib/qpbx/web/components/audit_table.ex:210
+#: lib/qpbx/web/components/audit_table.ex:215
 #, elixir-autogen, elixir-format
 msgid "changed the organization"
 msgstr "غيّر المؤسسة"
 
-#: lib/qpbx/web/components/audit_table.ex:212
+#: lib/qpbx/web/components/audit_table.ex:217
 #, elixir-autogen, elixir-format
 msgid "changed the trunk"
 msgstr "غيّر الخط"
 
-#: lib/qpbx/web/components/audit_table.ex:155
+#: lib/qpbx/web/components/audit_table.ex:160
 #, elixir-autogen, elixir-format
 msgid "changed the voicemail of"
 msgstr "غيّر البريد الصوتي لـ"
 
-#: lib/qpbx/web/components/audit_table.ex:224
+#: lib/qpbx/web/components/audit_table.ex:229
 #, elixir-autogen, elixir-format
 msgid "changed the webhook"
 msgstr "غيّر خطاف الويب"
 
-#: lib/qpbx/web/components/audit_table.ex:133
+#: lib/qpbx/web/components/audit_table.ex:138
 #, elixir-autogen, elixir-format
 msgid "changed where calls go for"
 msgstr "غيّر وجهة المكالمات لـ"
 
-#: lib/qpbx/web/components/audit_table.ex:145
+#: lib/qpbx/web/components/audit_table.ex:150
 #, elixir-autogen, elixir-format
 msgid "created extension"
 msgstr "أنشأ التحويلة"
 
-#: lib/qpbx/web/components/audit_table.ex:127
+#: lib/qpbx/web/components/audit_table.ex:132
 #, elixir-autogen, elixir-format
 msgid "created the API key"
 msgstr "أنشأ مفتاح API"
 
-#: lib/qpbx/web/components/audit_table.ex:204
+#: lib/qpbx/web/components/audit_table.ex:209
 #, elixir-autogen, elixir-format
 msgid "created the SIP login"
 msgstr "أنشأ حساب SIP"
 
-#: lib/qpbx/web/components/audit_table.ex:163
+#: lib/qpbx/web/components/audit_table.ex:168
 #, elixir-autogen, elixir-format
 msgid "created the plan"
 msgstr "أنشأ الخطة"
 
-#: lib/qpbx/web/components/audit_table.ex:199
+#: lib/qpbx/web/components/audit_table.ex:204
 #, elixir-autogen, elixir-format
 msgid "created the route"
 msgstr "أنشأ المسار"
 
-#: lib/qpbx/web/components/audit_table.ex:207
+#: lib/qpbx/web/components/audit_table.ex:212
 #, elixir-autogen, elixir-format
 msgid "created the organization"
 msgstr "أنشأ المؤسسة"
 
-#: lib/qpbx/web/components/audit_table.ex:222
+#: lib/qpbx/web/components/audit_table.ex:227
 #, elixir-autogen, elixir-format
 msgid "deleted a voicemail of"
 msgstr "حذف رسالة صوتية لـ"
 
-#: lib/qpbx/web/components/audit_table.ex:147
+#: lib/qpbx/web/components/audit_table.ex:152
 #, elixir-autogen, elixir-format
 msgid "deleted extension"
 msgstr "حذف التحويلة"
 
-#: lib/qpbx/web/components/audit_table.ex:201
+#: lib/qpbx/web/components/audit_table.ex:206
 #, elixir-autogen, elixir-format
 msgid "deleted the route"
 msgstr "حذف المسار"
 
-#: lib/qpbx/web/components/audit_table.ex:213
+#: lib/qpbx/web/components/audit_table.ex:218
 #, elixir-autogen, elixir-format
 msgid "deleted the trunk"
 msgstr "حذف الخط"
 
-#: lib/qpbx/web/components/audit_table.ex:149
+#: lib/qpbx/web/components/audit_table.ex:154
 #, elixir-autogen, elixir-format
 msgid "extended the firewall entry"
 msgstr "مدّد إدخال الجدار الناري"
 
-#: lib/qpbx/web/components/audit_table.ex:135
+#: lib/qpbx/web/components/audit_table.ex:140
 #, elixir-autogen, elixir-format
 msgid "lifted the SIP ban of"
 msgstr "رفع حظر SIP عن"
 
-#: lib/qpbx/web/components/audit_table.ex:151
+#: lib/qpbx/web/components/audit_table.ex:156
 #, elixir-autogen, elixir-format
 msgid "lifted the fraud block of"
 msgstr "رفع حظر الاحتيال عن"
 
-#: lib/qpbx/web/components/audit_table.ex:219
+#: lib/qpbx/web/components/audit_table.ex:224
 #, elixir-autogen, elixir-format
 msgid "linked an extension to"
 msgstr "ربط تحويلة بـ"
 
-#: lib/qpbx/web/components/audit_table.ex:221
+#: lib/qpbx/web/components/audit_table.ex:226
 #, elixir-autogen, elixir-format
 msgid "listened to a voicemail of"
 msgstr "استمع إلى رسالة صوتية لـ"
 
-#: lib/qpbx/web/components/audit_table.ex:205
+#: lib/qpbx/web/components/audit_table.ex:210
 #, elixir-autogen, elixir-format
 msgid "made a new SIP password for"
 msgstr "أنشأ كلمة مرور SIP جديدة لـ"
 
-#: lib/qpbx/web/components/audit_table.ex:225
+#: lib/qpbx/web/components/audit_table.ex:230
 #, elixir-autogen, elixir-format
 msgid "made a new secret for the webhook"
 msgstr "أنشأ سرًا جديدًا لخطاف الويب"
@@ -4533,62 +4534,62 @@ msgstr "أنشأ سرًا جديدًا لخطاف الويب"
 msgid "no"
 msgstr "لا"
 
-#: lib/qpbx/web/components/audit_table.ex:154
+#: lib/qpbx/web/components/audit_table.ex:159
 #, elixir-autogen, elixir-format
 msgid "removed a greeting of"
 msgstr "حذف تحية لـ"
 
-#: lib/qpbx/web/components/audit_table.ex:206
+#: lib/qpbx/web/components/audit_table.ex:211
 #, elixir-autogen, elixir-format
 msgid "removed the SIP login"
 msgstr "حذف حساب SIP"
 
-#: lib/qpbx/web/components/audit_table.ex:125
+#: lib/qpbx/web/components/audit_table.ex:130
 #, elixir-autogen, elixir-format
 msgid "removed the alert recipient"
 msgstr "حذف مستلم التنبيهات"
 
-#: lib/qpbx/web/components/audit_table.ex:159
+#: lib/qpbx/web/components/audit_table.ex:164
 #, elixir-autogen, elixir-format
 msgid "removed the destination prefix"
 msgstr "حذف بادئة الوجهة"
 
-#: lib/qpbx/web/components/audit_table.ex:130
+#: lib/qpbx/web/components/audit_table.ex:135
 #, elixir-autogen, elixir-format
 msgid "removed the device"
 msgstr "حذف الجهاز"
 
-#: lib/qpbx/web/components/audit_table.ex:144
+#: lib/qpbx/web/components/audit_table.ex:149
 #, elixir-autogen, elixir-format
 msgid "removed the emergency number"
 msgstr "حذف رقم الطوارئ"
 
-#: lib/qpbx/web/components/audit_table.ex:150
+#: lib/qpbx/web/components/audit_table.ex:155
 #, elixir-autogen, elixir-format
 msgid "removed the firewall entry"
 msgstr "حذف إدخال الجدار الناري"
 
-#: lib/qpbx/web/components/audit_table.ex:134
+#: lib/qpbx/web/components/audit_table.ex:139
 #, elixir-autogen, elixir-format
 msgid "removed the number"
 msgstr "حذف الرقم"
 
-#: lib/qpbx/web/components/audit_table.ex:220
+#: lib/qpbx/web/components/audit_table.ex:225
 #, elixir-autogen, elixir-format
 msgid "removed the user"
 msgstr "حذف المستخدم"
 
-#: lib/qpbx/web/components/audit_table.ex:156
+#: lib/qpbx/web/components/audit_table.ex:161
 #, elixir-autogen, elixir-format
 msgid "removed the voicemail of"
 msgstr "حذف البريد الصوتي لـ"
 
-#: lib/qpbx/web/components/audit_table.ex:227
+#: lib/qpbx/web/components/audit_table.ex:232
 #, elixir-autogen, elixir-format
 msgid "removed the webhook"
 msgstr "حذف خطاف الويب"
 
-#: lib/qpbx/web/components/audit_table.ex:128
+#: lib/qpbx/web/components/audit_table.ex:133
 #, elixir-autogen, elixir-format
 msgid "revoked the API key"
 msgstr "ألغى مفتاح API"
@@ -4598,7 +4599,7 @@ msgstr "ألغى مفتاح API"
 msgid "saw repeated failed logins for"
 msgstr "رصد محاولات دخول فاشلة متكررة لـ"
 
-#: lib/qpbx/web/components/audit_table.ex:157
+#: lib/qpbx/web/components/audit_table.ex:162
 #, elixir-autogen, elixir-format
 msgid "sent a notification again to"
 msgstr "أعاد إرسال إشعار إلى"
@@ -4608,12 +4609,12 @@ msgstr "أعاد إرسال إشعار إلى"
 msgid "sent a setup link to"
 msgstr "أرسل رابط إعداد إلى"
 
-#: lib/qpbx/web/components/audit_table.ex:226
+#: lib/qpbx/web/components/audit_table.ex:231
 #, elixir-autogen, elixir-format
 msgid "sent a webhook delivery again to"
 msgstr "أعاد إرسال خطاف ويب إلى"
 
-#: lib/qpbx/web/components/audit_table.ex:160
+#: lib/qpbx/web/components/audit_table.ex:165
 #, elixir-autogen, elixir-format
 msgid "set the number format"
 msgstr "حدّد تنسيق الأرقام"
@@ -4623,12 +4624,12 @@ msgstr "حدّد تنسيق الأرقام"
 msgid "set up their account"
 msgstr "أعدّ حسابه"
 
-#: lib/qpbx/web/components/audit_table.ex:202
+#: lib/qpbx/web/components/audit_table.ex:207
 #, elixir-autogen, elixir-format
 msgid "signed out a session of"
 msgstr "أنهى جلسة لـ"
 
-#: lib/qpbx/web/components/audit_table.ex:203
+#: lib/qpbx/web/components/audit_table.ex:208
 #, elixir-autogen, elixir-format
 msgid "signed out every session of"
 msgstr "أنهى كل جلسات"
@@ -4638,17 +4639,17 @@ msgstr "أنهى كل جلسات"
 msgid "turned on two-factor authentication"
 msgstr "فعّل المصادقة الثنائية"
 
-#: lib/qpbx/web/components/audit_table.ex:153
+#: lib/qpbx/web/components/audit_table.ex:158
 #, elixir-autogen, elixir-format
 msgid "uploaded a greeting for"
 msgstr "رفع تحية لـ"
 
-#: lib/qpbx/web/components/audit_table.ex:138
+#: lib/qpbx/web/components/audit_table.ex:143
 #, elixir-autogen, elixir-format
 msgid "was warned about failed logins from the office address"
 msgstr "نُبّه إلى محاولات دخول فاشلة من عنوان المكتب"
 
-#: lib/qpbx/web/components/audit_table.ex:162
+#: lib/qpbx/web/components/audit_table.ex:167
 #, elixir-autogen, elixir-format
 msgid "went back to the default number format"
 msgstr "عاد إلى تنسيق الأرقام الافتراضي"
@@ -5023,12 +5024,12 @@ msgstr "رفع تسجيل"
 msgid "Your call is being transferred"
 msgstr "يتم تحويل مكالمتك"
 
-#: lib/qpbx/web/components/audit_table.ex:167
+#: lib/qpbx/web/components/audit_table.ex:172
 #, elixir-autogen, elixir-format
 msgid "removed the prompt"
 msgstr "حذف التسجيل"
 
-#: lib/qpbx/web/components/audit_table.ex:166
+#: lib/qpbx/web/components/audit_table.ex:171
 #, elixir-autogen, elixir-format
 msgid "uploaded the prompt"
 msgstr "رفع التسجيل"
@@ -5185,17 +5186,17 @@ msgstr "تذهب المكالمة إلى"
 msgid "When nobody answers"
 msgstr "عندما لا يرد أحد"
 
-#: lib/qpbx/web/components/audit_table.ex:187
+#: lib/qpbx/web/components/audit_table.ex:192
 #, elixir-autogen, elixir-format
 msgid "changed the ring group"
 msgstr "غيّر مجموعة الرنين"
 
-#: lib/qpbx/web/components/audit_table.ex:186
+#: lib/qpbx/web/components/audit_table.ex:191
 #, elixir-autogen, elixir-format
 msgid "created the ring group"
 msgstr "أنشأ مجموعة الرنين"
 
-#: lib/qpbx/web/components/audit_table.ex:188
+#: lib/qpbx/web/components/audit_table.ex:193
 #, elixir-autogen, elixir-format
 msgid "deleted the ring group"
 msgstr "حذف مجموعة الرنين"
@@ -5422,32 +5423,32 @@ msgstr "عند الفتح"
 msgid "Where calls go"
 msgstr "وجهة المكالمات"
 
-#: lib/qpbx/web/components/audit_table.ex:184
+#: lib/qpbx/web/components/audit_table.ex:189
 #, elixir-autogen, elixir-format
 msgid "added the holiday"
 msgstr "أضاف العطلة"
 
-#: lib/qpbx/web/components/audit_table.ex:181
+#: lib/qpbx/web/components/audit_table.ex:186
 #, elixir-autogen, elixir-format
 msgid "changed the time condition"
 msgstr "غيّر الشرط الزمني"
 
-#: lib/qpbx/web/components/audit_table.ex:180
+#: lib/qpbx/web/components/audit_table.ex:185
 #, elixir-autogen, elixir-format
 msgid "created the time condition"
 msgstr "أنشأ الشرط الزمني"
 
-#: lib/qpbx/web/components/audit_table.ex:183
+#: lib/qpbx/web/components/audit_table.ex:188
 #, elixir-autogen, elixir-format
 msgid "deleted the time condition"
 msgstr "حذف الشرط الزمني"
 
-#: lib/qpbx/web/components/audit_table.ex:185
+#: lib/qpbx/web/components/audit_table.ex:190
 #, elixir-autogen, elixir-format
 msgid "removed the holiday"
 msgstr "أزال العطلة"
 
-#: lib/qpbx/web/components/audit_table.ex:182
+#: lib/qpbx/web/components/audit_table.ex:187
 #, elixir-autogen, elixir-format
 msgid "switched the time condition by hand"
 msgstr "بدّل الشرط الزمني يدويًا"
@@ -5580,17 +5581,17 @@ msgstr "مفاتيح خاطئة"
 msgid "Your prompts"
 msgstr "تسجيلاتك"
 
-#: lib/qpbx/web/components/audit_table.ex:178
+#: lib/qpbx/web/components/audit_table.ex:183
 #, elixir-autogen, elixir-format
 msgid "changed the IVR menu"
 msgstr "غيّر قائمة الرد الآلي"
 
-#: lib/qpbx/web/components/audit_table.ex:177
+#: lib/qpbx/web/components/audit_table.ex:182
 #, elixir-autogen, elixir-format
 msgid "created the IVR menu"
 msgstr "أنشأ قائمة الرد الآلي"
 
-#: lib/qpbx/web/components/audit_table.ex:179
+#: lib/qpbx/web/components/audit_table.ex:184
 #, elixir-autogen, elixir-format
 msgid "deleted the IVR menu"
 msgstr "حذف قائمة الرد الآلي"
@@ -5645,7 +5646,7 @@ msgstr "أثناء رنين وجهة المفتاح"
 msgid "Wrong-key message"
 msgstr "رسالة المفتاح الخاطئ"
 
-#: lib/qpbx/web/components/audit_table.ex:168
+#: lib/qpbx/web/components/audit_table.ex:173
 #, elixir-autogen, elixir-format
 msgid "changed the music on hold"
 msgstr "غيّر موسيقى الانتظار"
@@ -5816,12 +5817,12 @@ msgstr "النص"
 msgid "The words of the emails the platform sends, in each language. Untouched ones use the built-in text."
 msgstr "نصوص رسائل البريد التي ترسلها المنصة بكل لغة. ما لم يُعدَّل منها يستخدم النص المدمج."
 
-#: lib/qpbx/web/components/audit_table.ex:170
+#: lib/qpbx/web/components/audit_table.ex:175
 #, elixir-autogen, elixir-format
 msgid "put an email back to the built-in text"
 msgstr "أعاد رسالة بريد إلى النص المدمج"
 
-#: lib/qpbx/web/components/audit_table.ex:169
+#: lib/qpbx/web/components/audit_table.ex:174
 #, elixir-autogen, elixir-format
 msgid "reworded an email"
 msgstr "أعاد صياغة رسالة بريد"
@@ -5870,10 +5871,10 @@ msgstr "الرمز من التطبيق"
 msgid "Confirm"
 msgstr "تأكيد"
 
-#: lib/qpbx/web/controllers/auth_html.ex:85
-#: lib/qpbx/web/controllers/auth_html.ex:112
-#: lib/qpbx/web/controllers/auth_html.ex:132
-#: lib/qpbx/web/controllers/auth_html.ex:285
+#: lib/qpbx/web/controllers/auth_html.ex:88
+#: lib/qpbx/web/controllers/auth_html.ex:115
+#: lib/qpbx/web/controllers/auth_html.ex:135
+#: lib/qpbx/web/controllers/auth_html.ex:288
 #: lib/qpbx/web/live/account/account_parts.ex:343
 #, elixir-autogen, elixir-format
 msgid "Continue"
@@ -5890,12 +5891,12 @@ msgstr "كلمة المرور الحالية"
 msgid "Forgot your password? An administrator sends you a new setup link."
 msgstr "نسيت كلمة المرور؟ يرسل لك المسؤول رابط إعداد جديدًا."
 
-#: lib/qpbx/web/controllers/auth_html.ex:283
+#: lib/qpbx/web/controllers/auth_html.ex:286
 #, elixir-autogen, elixir-format
 msgid "I have saved these codes somewhere safe."
 msgstr "حفظت هذه الرموز في مكان آمن."
 
-#: lib/qpbx/web/controllers/auth_html.ex:268
+#: lib/qpbx/web/controllers/auth_html.ex:271
 #, elixir-autogen, elixir-format
 msgid "If you lose your phone, each code signs you in once instead of the 6-digit code. They are shown only now."
 msgstr "إذا فقدت هاتفك، فكل رمز يُدخلك مرة واحدة بدل الرمز المكوّن من 6 أرقام. تُعرض الآن فقط."
@@ -5905,7 +5906,7 @@ msgstr "إذا فقدت هاتفك، فكل رمز يُدخلك مرة واحد�
 msgid "Language (the portal and your emails)"
 msgstr "اللغة (البوابة ورسائل بريدك)"
 
-#: lib/qpbx/web/controllers/auth_html.ex:175
+#: lib/qpbx/web/controllers/auth_html.ex:178
 #, elixir-autogen, elixir-format
 msgid "Lost your phone? Enter one of your recovery codes instead."
 msgstr "فقدت هاتفك؟ أدخل أحد رموز الاسترداد بدلًا من ذلك."
@@ -5957,7 +5958,7 @@ msgstr "الملف الشخصي"
 msgid "Reset 2FA"
 msgstr "إعادة ضبط المصادقة الثنائية"
 
-#: lib/qpbx/web/controllers/auth_html.ex:266
+#: lib/qpbx/web/controllers/auth_html.ex:269
 #: lib/qpbx/web/controllers/totp_controller.ex:117
 #, elixir-autogen, elixir-format
 msgid "Save your recovery codes"
@@ -6131,7 +6132,7 @@ msgstr "ما تطلبه الهواتف لاستخدام ميزة. اترك ال�
 msgid "Your voicemail"
 msgstr "بريدك الصوتي"
 
-#: lib/qpbx/web/components/audit_table.ex:171
+#: lib/qpbx/web/components/audit_table.ex:176
 #, elixir-autogen, elixir-format
 msgid "changed the feature codes"
 msgstr "غيّر رموز الميزات"
@@ -6213,7 +6214,7 @@ msgstr "الخانات أرقام قصيرة مثل التحويلات؛ يضي�
 msgid "Transfer a call to %{number} to park it in a free slot, or to a slot directly; dial the slot from any phone to take it."
 msgstr "حوّل مكالمة إلى %{number} لإيقافها في خانة فارغة، أو إلى خانة مباشرة؛ اطلب الخانة من أي هاتف لاستلامها."
 
-#: lib/qpbx/web/components/audit_table.ex:172
+#: lib/qpbx/web/components/audit_table.ex:177
 #, elixir-autogen, elixir-format
 msgid "changed call parking"
 msgstr "غيّر إيقاف المكالمات"
@@ -6306,17 +6307,17 @@ msgstr "تُطبَّق القاعدة الأكثر تحديدًا: التحوي�
 msgid "When calls are recorded"
 msgstr "متى تُسجَّل المكالمات"
 
-#: lib/qpbx/web/components/audit_table.ex:174
+#: lib/qpbx/web/components/audit_table.ex:179
 #, elixir-autogen, elixir-format
 msgid "changed when calls are recorded"
 msgstr "غيّر متى تُسجَّل المكالمات"
 
-#: lib/qpbx/web/components/audit_table.ex:175
+#: lib/qpbx/web/components/audit_table.ex:180
 #, elixir-autogen, elixir-format
 msgid "removed a recording"
 msgstr "أزال تسجيلًا"
 
-#: lib/qpbx/web/components/audit_table.ex:176
+#: lib/qpbx/web/components/audit_table.ex:181
 #, elixir-autogen, elixir-format
 msgid "started or stopped recording a call"
 msgstr "بدأ أو أوقف تسجيل مكالمة"
@@ -8153,7 +8154,7 @@ msgstr "حدود تسجيل الدخول: مُتجاوَزة"
 msgid "Too many wrong codes. Try again in 15 minutes."
 msgstr "رموز خاطئة كثيرة. حاول مرة أخرى بعد 15 دقيقة."
 
-#: lib/qpbx/web/components/audit_table.ex:116
+#: lib/qpbx/web/components/audit_table.ex:121
 #, elixir-autogen, elixir-format
 msgid "saw a failed sign-in for"
 msgstr "رصد محاولة دخول فاشلة لـ"
@@ -9003,17 +9004,17 @@ msgstr "عند انضمام مشرف"
 msgid "When the first caller joins"
 msgstr "عند انضمام أول متصل"
 
-#: lib/qpbx/web/components/audit_table.ex:197
+#: lib/qpbx/web/components/audit_table.ex:202
 #, elixir-autogen, elixir-format
 msgid "changed the conference room"
 msgstr "غيّر غرفة المؤتمرات"
 
-#: lib/qpbx/web/components/audit_table.ex:196
+#: lib/qpbx/web/components/audit_table.ex:201
 #, elixir-autogen, elixir-format
 msgid "created the conference room"
 msgstr "أنشأ غرفة المؤتمرات"
 
-#: lib/qpbx/web/components/audit_table.ex:198
+#: lib/qpbx/web/components/audit_table.ex:203
 #, elixir-autogen, elixir-format
 msgid "deleted the conference room"
 msgstr "حذف غرفة المؤتمرات"
@@ -9225,17 +9226,17 @@ msgstr "الموظف المتفرغ منذ أطول وقت"
 msgid "The agent with the fewest calls today"
 msgstr "الموظف صاحب أقل عدد من المكالمات اليوم"
 
-#: lib/qpbx/web/components/audit_table.ex:190
+#: lib/qpbx/web/components/audit_table.ex:195
 #, elixir-autogen, elixir-format
 msgid "changed the queue"
 msgstr "عدّل الطابور"
 
-#: lib/qpbx/web/components/audit_table.ex:189
+#: lib/qpbx/web/components/audit_table.ex:194
 #, elixir-autogen, elixir-format
 msgid "created the queue"
 msgstr "أنشأ الطابور"
 
-#: lib/qpbx/web/components/audit_table.ex:191
+#: lib/qpbx/web/components/audit_table.ex:196
 #, elixir-autogen, elixir-format
 msgid "deleted the queue"
 msgstr "حذف الطابور"
@@ -9299,7 +9300,7 @@ msgstr "الطوابير: توقف مؤقت أو متابعة"
 msgid "Status of %{name}"
 msgstr "حالة %{name}"
 
-#: lib/qpbx/web/components/audit_table.ex:195
+#: lib/qpbx/web/components/audit_table.ex:200
 #, elixir-autogen, elixir-format
 msgid "changed the queue status of"
 msgstr "غيّر حالة الطابور لـ"
@@ -9608,17 +9609,17 @@ msgstr "البحث في مجموعات النداء"
 msgid "Speaking through a phone"
 msgstr "التحدث عبر هاتف"
 
-#: lib/qpbx/web/components/audit_table.ex:193
+#: lib/qpbx/web/components/audit_table.ex:198
 #, elixir-autogen, elixir-format
 msgid "changed the paging group"
 msgstr "غيّر مجموعة النداء"
 
-#: lib/qpbx/web/components/audit_table.ex:192
+#: lib/qpbx/web/components/audit_table.ex:197
 #, elixir-autogen, elixir-format
 msgid "created the paging group"
 msgstr "أنشأ مجموعة النداء"
 
-#: lib/qpbx/web/components/audit_table.ex:194
+#: lib/qpbx/web/components/audit_table.ex:199
 #, elixir-autogen, elixir-format
 msgid "deleted the paging group"
 msgstr "حذف مجموعة النداء"
@@ -10694,12 +10695,12 @@ msgstr "أُزيل مفتاح المرور."
 msgid "Passkeys and security keys"
 msgstr "مفاتيح المرور ومفاتيح الأمان"
 
-#: lib/qpbx/web/controllers/auth_html.ex:219
+#: lib/qpbx/web/controllers/auth_html.ex:222
 #, elixir-autogen, elixir-format
 msgid "Set up a passkey"
 msgstr "إعداد مفتاح مرور"
 
-#: lib/qpbx/web/controllers/auth_html.ex:246
+#: lib/qpbx/web/controllers/auth_html.ex:249
 #, elixir-autogen, elixir-format
 msgid "The passkey did not answer. Try again, or use another key."
 msgstr "لم يستجب مفتاح المرور. حاول مرة أخرى، أو استخدم مفتاحًا آخر."
@@ -10719,17 +10720,17 @@ msgstr "لم يُعدّ مفتاح المرور. حاول مرة أخرى."
 msgid "Turn off the authenticator app"
 msgstr "إيقاف تطبيق المصادقة"
 
-#: lib/qpbx/web/controllers/auth_html.ex:156
+#: lib/qpbx/web/controllers/auth_html.ex:159
 #, elixir-autogen, elixir-format
 msgid "Use a passkey"
 msgstr "استخدام مفتاح مرور"
 
-#: lib/qpbx/web/controllers/auth_html.ex:212
+#: lib/qpbx/web/controllers/auth_html.ex:215
 #, elixir-autogen, elixir-format
 msgid "Use a passkey instead: your phone, computer or a security key."
 msgstr "استخدم مفتاح مرور بدلًا من ذلك: هاتفك أو حاسوبك أو مفتاح أمان."
 
-#: lib/qpbx/web/controllers/auth_html.ex:146
+#: lib/qpbx/web/controllers/auth_html.ex:149
 #, elixir-autogen, elixir-format
 msgid "Use your passkey or security key, or enter a code."
 msgstr "استخدم مفتاح المرور أو مفتاح الأمان، أو أدخل رمزًا."
@@ -10760,7 +10761,7 @@ msgid "not used yet"
 msgstr "لم يُستخدم بعد"
 
 #: lib/qpbx/web/controllers/auth_html.ex:29
-#: lib/qpbx/web/controllers/auth_html.ex:210
+#: lib/qpbx/web/controllers/auth_html.ex:213
 #, elixir-autogen, elixir-format
 msgid "or"
 msgstr "أو"
@@ -11981,7 +11982,7 @@ msgstr "عدد رموز الاجتماع الخاطئة قبل إنهاء الم
 msgid "Your own phone rings for (seconds)"
 msgstr "مدة رنين هاتفك (ثوانٍ)"
 
-#: lib/qpbx/web/components/audit_table.ex:173
+#: lib/qpbx/web/components/audit_table.ex:178
 #, elixir-autogen, elixir-format
 msgid "changed the call settings"
 msgstr "غيّر إعدادات المكالمات"
@@ -12090,7 +12091,7 @@ msgstr "حماية SIP وبريد الفاكس"
 msgid "Sent to whoever emailed a document to a fax address that could not be faxed."
 msgstr "تُرسل إلى من أرسل بالبريد الإلكتروني إلى عنوان فاكس مستندًا تعذر إرساله بالفاكس."
 
-#: lib/qpbx/web/components/audit_table.ex:141
+#: lib/qpbx/web/components/audit_table.ex:146
 #, elixir-autogen, elixir-format
 msgid "changed the limits on faxes by email"
 msgstr "غيّر حدود الفاكسات عبر البريد الإلكتروني"
@@ -12317,7 +12318,7 @@ msgstr "متى يصدر التنبيه"
 msgid "Within (minutes)"
 msgstr "خلال (دقائق)"
 
-#: lib/qpbx/web/components/audit_table.ex:140
+#: lib/qpbx/web/components/audit_table.ex:145
 #, elixir-autogen, elixir-format
 msgid "changed the platform's limits"
 msgstr "غيّر حدود المنصة"
@@ -12406,7 +12407,7 @@ msgstr "المنطقة الزمنية واللغة اللتان تبدأ بهم�
 msgid "Time, dates and language"
 msgstr "الوقت والتواريخ واللغة"
 
-#: lib/qpbx/web/controllers/auth_html.ex:326
+#: lib/qpbx/web/controllers/auth_html.ex:329
 #, elixir-autogen, elixir-format
 msgid "Too many failed attempts from your network. Try again after %{time}."
 msgstr "محاولات فاشلة كثيرة من شبكتك. حاول مرة أخرى بعد %{time}."
@@ -13083,7 +13084,7 @@ msgstr "جهة إصدار الشهادات (PEM؛ فقط لمخزن له جهة 
 msgid "As installed: %{name}"
 msgstr "كما في التثبيت: %{name}"
 
-#: lib/qpbx/web/components/audit_table.ex:228
+#: lib/qpbx/web/components/audit_table.ex:233
 #, elixir-autogen, elixir-format
 msgid "lifted a sign-in block"
 msgstr "رفع حظر تسجيل الدخول"
@@ -13297,53 +13298,53 @@ msgstr "اختبار المفتاح"
 msgid "Your plan does not include CRM links: ask your provider."
 msgstr "خطتك لا تشمل الربط مع أنظمة CRM: اسأل مزود الخدمة."
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:168
+#: lib/qpbx/web/live/platform/resellers_live.ex:181
 #, elixir-autogen, elixir-format
 msgid "All resellers"
 msgstr "كل الموزعين"
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:150
+#: lib/qpbx/web/live/platform/resellers_live.ex:163
 #, elixir-autogen, elixir-format
 msgid "Companies that sell this service to their own customers, under their own name, within the plans and limits you give them."
 msgstr "شركات تبيع هذه الخدمة لعملائها باسمها الخاص، ضمن الخطط والحدود التي تمنحها لها."
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:288
+#: lib/qpbx/web/live/platform/resellers_live.ex:301
 #, elixir-autogen, elixir-format
 msgid "Create reseller"
 msgstr "إنشاء موزع"
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:311
+#: lib/qpbx/web/live/platform/resellers_live.ex:324
 #, elixir-autogen, elixir-format
 msgid "Delete this reseller?"
 msgstr "حذف هذا الموزع؟"
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:327
+#: lib/qpbx/web/live/platform/resellers_live.ex:369
 #, elixir-autogen, elixir-format
 msgid "Its organizations"
 msgstr "مؤسساته"
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:234
+#: lib/qpbx/web/live/platform/resellers_live.ex:247
 #, elixir-autogen, elixir-format
 msgid "Its organizations can only be on these plans."
 msgstr "لا يمكن أن تكون مؤسساته إلا على هذه الخطط."
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:120
+#: lib/qpbx/web/live/platform/resellers_live.ex:133
 #, elixir-autogen, elixir-format
 msgid "Move its organizations to the platform or another reseller first."
 msgstr "انقل مؤسساته إلى المنصة أو إلى موزع آخر أولًا."
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:147
-#: lib/qpbx/web/live/platform/resellers_live.ex:161
+#: lib/qpbx/web/live/platform/resellers_live.ex:160
+#: lib/qpbx/web/live/platform/resellers_live.ex:174
 #, elixir-autogen, elixir-format
 msgid "New reseller"
 msgstr "موزع جديد"
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:190
+#: lib/qpbx/web/live/platform/resellers_live.ex:203
 #, elixir-autogen, elixir-format
 msgid "No resellers yet."
 msgstr "لا يوجد موزعون بعد."
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:337
+#: lib/qpbx/web/live/platform/resellers_live.ex:379
 #, elixir-autogen, elixir-format
 msgid "None yet. Put an organization under it on the organization's page."
 msgstr "لا شيء بعد. ضع مؤسسة تحته من صفحة المؤسسة."
@@ -13353,18 +13354,18 @@ msgstr "لا شيء بعد. ضع مؤسسة تحته من صفحة المؤسس�
 msgid "None: the platform's own"
 msgstr "لا أحد: تابعة للمنصة"
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:261
+#: lib/qpbx/web/live/platform/resellers_live.ex:274
 #, elixir-autogen, elixir-format
 msgid "Over all its organizations together. Leave a limit empty for none."
 msgstr "على كل مؤسساته معًا. اترك الحد فارغًا لعدم التقييد."
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:232
+#: lib/qpbx/web/live/platform/resellers_live.ex:245
 #, elixir-autogen, elixir-format
 msgid "Plans it may use"
 msgstr "الخطط التي يمكنه استخدامها"
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:193
-#: lib/qpbx/web/live/platform/resellers_live.ex:219
+#: lib/qpbx/web/live/platform/resellers_live.ex:206
+#: lib/qpbx/web/live/platform/resellers_live.ex:232
 #: lib/qpbx/web/live/platform/tenant_live.ex:203
 #: lib/qpbx/web/live/platform/tenants_live.ex:228
 #: lib/qpbx/web/live/tenant/audit_live.ex:30
@@ -13372,12 +13373,13 @@ msgstr "الخطط التي يمكنه استخدامها"
 msgid "Reseller"
 msgstr "الموزع"
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:111
+#: lib/qpbx/web/live/platform/resellers_live.ex:124
 #, elixir-autogen, elixir-format
 msgid "Reseller %{name} deleted."
 msgstr "تم حذف الموزع %{name}."
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:69
+#: lib/qpbx/web/live/platform/resellers_live.ex:71
+#: lib/qpbx/web/live/platform/resellers_live.ex:93
 #, elixir-autogen, elixir-format
 msgid "Reseller %{name} saved."
 msgstr "تم حفظ الموزع %{name}."
@@ -13386,28 +13388,28 @@ msgstr "تم حفظ الموزع %{name}."
 #: lib/qpbx/web/live/number_parts.ex:17
 #: lib/qpbx/web/live/platform/billing_live.ex:117
 #: lib/qpbx/web/live/platform/resellers_live.ex:20
-#: lib/qpbx/web/live/platform/resellers_live.ex:145
+#: lib/qpbx/web/live/platform/resellers_live.ex:158
 #, elixir-autogen, elixir-format
 msgid "Resellers"
 msgstr "الموزعون"
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:189
+#: lib/qpbx/web/live/platform/resellers_live.ex:202
 #, elixir-autogen, elixir-format
 msgid "Search resellers"
 msgstr "ابحث في الموزعين"
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:224
+#: lib/qpbx/web/live/platform/resellers_live.ex:237
 #, elixir-autogen, elixir-format
 msgid "Short name (its address)"
 msgstr "الاسم المختصر (عنوانه)"
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:303
+#: lib/qpbx/web/live/platform/resellers_live.ex:316
 #: lib/qpbx/web/live/tenant_parts.ex:170
 #, elixir-autogen, elixir-format
 msgid "Resume"
 msgstr "استئناف"
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:303
+#: lib/qpbx/web/live/platform/resellers_live.ex:316
 #: lib/qpbx/web/live/tenant_parts.ex:170
 #, elixir-autogen, elixir-format
 msgid "Suspend"
@@ -13418,7 +13420,7 @@ msgstr "إيقاف مؤقت"
 msgid "Suspend this organization? It cannot sign in or call, except emergency calls."
 msgstr "إيقاف هذه المؤسسة مؤقتًا؟ لن تتمكن من تسجيل الدخول أو الاتصال، باستثناء مكالمات الطوارئ."
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:298
+#: lib/qpbx/web/live/platform/resellers_live.ex:311
 #, elixir-autogen, elixir-format
 msgid "Suspend this reseller? Its organizations cannot sign in or call, except emergency calls."
 msgstr "إيقاف هذا الموزع مؤقتًا؟ لن تتمكن مؤسساته من تسجيل الدخول أو الاتصال، باستثناء مكالمات الطوارئ."
@@ -13439,12 +13441,12 @@ msgstr "موقوفة مع موزعها"
 msgid "This organization is suspended. Ask your provider."
 msgstr "هذه المؤسسة موقوفة. تواصل مع مزود الخدمة."
 
-#: lib/qpbx/web/live/reseller_admin_parts.ex:11
+#: lib/qpbx/web/live/reseller_admin_parts.ex:14
 #, elixir-autogen, elixir-format
 msgid "%{email} invited: a setup link is on its way."
 msgstr "تمت دعوة %{email}: رابط الإعداد في الطريق."
 
-#: lib/qpbx/web/live/reseller/dashboard_live.ex:87
+#: lib/qpbx/web/live/reseller/dashboard_live.ex:88
 #, elixir-autogen, elixir-format
 msgid "%{n} of %{max}"
 msgstr "%{n} من %{max}"
@@ -13454,17 +13456,17 @@ msgstr "%{n} من %{max}"
 msgid "A removed reseller admin"
 msgstr "مسؤول موزع محذوف"
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:320
+#: lib/qpbx/web/live/platform/resellers_live.ex:362
 #, elixir-autogen, elixir-format
 msgid "Its admins"
 msgstr "مسؤولوه"
 
-#: lib/qpbx/web/live/reseller_admin_parts.ex:39
+#: lib/qpbx/web/live/reseller_admin_parts.ex:42
 #, elixir-autogen, elixir-format
 msgid "Remove this admin?"
 msgstr "إزالة هذا المسؤول؟"
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:322
+#: lib/qpbx/web/live/platform/resellers_live.ex:364
 #, elixir-autogen, elixir-format
 msgid "They sign in at /reseller with two-factor authentication."
 msgstr "يسجلون الدخول عبر ‎/reseller‎ بالمصادقة الثنائية."
@@ -13475,7 +13477,7 @@ msgstr "يسجلون الدخول عبر ‎/reseller‎ بالمصادقة ال
 msgid "This reseller is suspended. Ask the platform."
 msgstr "هذا الموزع موقوف. تواصل مع المنصة."
 
-#: lib/qpbx/web/live/reseller/dashboard_live.ex:35
+#: lib/qpbx/web/live/reseller/dashboard_live.ex:36
 #, elixir-autogen, elixir-format
 msgid "Your organizations and what is left of your limits."
 msgstr "مؤسساتك وما تبقى من حدودك."
@@ -13767,7 +13769,7 @@ msgstr "أنت تدير %{name} بصفتك مزوّدها."
 msgid "Your organizations' calls in progress, updated every 2 seconds. To end or move one, open its organization's portal."
 msgstr "مكالمات مؤسساتك الجارية، تُحدَّث كل ثانيتين. لإنهاء مكالمة أو تحويلها، افتح بوابة مؤسستها."
 
-#: lib/qpbx/web/components/audit_table.ex:209
+#: lib/qpbx/web/components/audit_table.ex:214
 #, elixir-autogen, elixir-format
 msgid "opened the portal of"
 msgstr "فتح بوابة"
@@ -13830,12 +13832,12 @@ msgstr "للبوابة، ويمكن للهواتف التسجيل عليه أي�
 msgid "Its own domain"
 msgstr "نطاقها الخاص"
 
-#: lib/qpbx/web/controllers/auth_html.ex:159
+#: lib/qpbx/web/controllers/auth_html.ex:162
 #, elixir-autogen, elixir-format
 msgid "Your passkey works on your default address:"
 msgstr "يعمل مفتاح المرور على عنوانك الافتراضي:"
 
-#: lib/qpbx/web/components/audit_table.ex:208
+#: lib/qpbx/web/components/audit_table.ex:213
 #, elixir-autogen, elixir-format
 msgid "changed the domain of"
 msgstr "غيّر نطاق"
@@ -14335,22 +14337,22 @@ msgstr "بوابة مؤسستك لا تقبل عنوان البريد الإلك
 msgid "Your people sign in with their work account: Microsoft Entra ID, ADFS, Google, Okta, Keycloak or any OpenID Connect provider. It also does the two-factor check."
 msgstr "يدخل موظفوك بحساب العمل: Microsoft Entra ID أو ADFS أو Google أو Okta أو Keycloak أو أي مزوّد OpenID Connect. ويتولّى المزوّد أيضًا التحقق بخطوتين."
 
-#: lib/qpbx/web/components/audit_table.ex:118
+#: lib/qpbx/web/components/audit_table.ex:123
 #, elixir-autogen, elixir-format
 msgid "changed the single sign-on settings"
 msgstr "غيّر إعدادات الدخول الموحّد"
 
-#: lib/qpbx/web/components/audit_table.ex:122
+#: lib/qpbx/web/components/audit_table.ex:127
 #, elixir-autogen, elixir-format
 msgid "linked to the organization's sign-in the account"
 msgstr "ربط بالدخول الموحّد للمؤسسة الحساب"
 
-#: lib/qpbx/web/components/audit_table.ex:117
+#: lib/qpbx/web/components/audit_table.ex:122
 #, elixir-autogen, elixir-format
 msgid "saw a failed single sign-on for"
 msgstr "رصد محاولة دخول موحّد فاشلة لـ"
 
-#: lib/qpbx/web/components/audit_table.ex:119
+#: lib/qpbx/web/components/audit_table.ex:124
 #, elixir-autogen, elixir-format
 msgid "turned single sign-on off"
 msgstr "أوقف الدخول الموحّد"
@@ -14433,27 +14435,27 @@ msgstr "حسابك معطّل. تواصل مع المسؤول."
 msgid "Your directory adds, changes and disables users here by itself. Someone disabled there is signed out at once."
 msgstr "يضيف دليلك المستخدمين ويعدّلهم ويعطّلهم هنا تلقائيًا. ومن يُعطَّل هناك يُسجَّل خروجه فورًا."
 
-#: lib/qpbx/web/components/audit_table.ex:215
+#: lib/qpbx/web/components/audit_table.ex:220
 #, elixir-autogen, elixir-format
 msgid "changed the user"
 msgstr "عدّل المستخدم"
 
-#: lib/qpbx/web/components/audit_table.ex:216
+#: lib/qpbx/web/components/audit_table.ex:221
 #, elixir-autogen, elixir-format
 msgid "disabled the user"
 msgstr "عطّل المستخدم"
 
-#: lib/qpbx/web/components/audit_table.ex:217
+#: lib/qpbx/web/components/audit_table.ex:222
 #, elixir-autogen, elixir-format
 msgid "enabled the user"
 msgstr "فعّل المستخدم"
 
-#: lib/qpbx/web/components/audit_table.ex:120
+#: lib/qpbx/web/components/audit_table.ex:125
 #, elixir-autogen, elixir-format
 msgid "made a new directory sync token for"
 msgstr "أنشأ رمزًا جديدًا لمزامنة الدليل لـ"
 
-#: lib/qpbx/web/components/audit_table.ex:121
+#: lib/qpbx/web/components/audit_table.ex:126
 #, elixir-autogen, elixir-format
 msgid "turned directory sync off for"
 msgstr "أوقف مزامنة الدليل لـ"
@@ -14568,7 +14570,7 @@ msgstr "الحد الأقصى للمستخدمين"
 msgid "Your organization has no room for more users. Ask your administrator."
 msgstr "لا مكان لمستخدمين آخرين في مؤسستك. راجع المسؤول."
 
-#: lib/qpbx/web/controllers/auth_html.ex:70
+#: lib/qpbx/web/controllers/auth_html.ex:73
 #, elixir-autogen, elixir-format
 msgid "Enter your email. The password comes on the next page."
 msgstr "أدخل بريدك الإلكتروني. كلمة المرور في الصفحة التالية."
@@ -14583,7 +14585,7 @@ msgstr "تسجيل الدخول غير ممكن حاليًا. حاول لاحق�
 msgid "Your sign-in page is at this address:"
 msgstr "صفحة تسجيل الدخول الخاصة بك على هذا العنوان:"
 
-#: lib/qpbx/web/controllers/auth_html.ex:57
+#: lib/qpbx/web/controllers/auth_html.ex:60
 #, elixir-autogen, elixir-format
 msgid "Use another email"
 msgstr "استخدم بريدًا إلكترونيًا آخر"
@@ -14686,12 +14688,12 @@ msgstr "اجعله قصيراً: يسمع المتصل الرنين حتى ين�
 #: lib/qpbx/web/components/layouts/nav.ex:348
 #: lib/qpbx/web/live/platform/cells_live.ex:8
 #: lib/qpbx/web/live/platform/cells_live.ex:15
-#: lib/qpbx/web/live/reseller/dashboard_live.ex:66
+#: lib/qpbx/web/live/reseller/dashboard_live.ex:67
 #, elixir-autogen, elixir-format
 msgid "Cells"
 msgstr "الخلايا"
 
-#: lib/qpbx/web/controllers/auth_html.ex:125
+#: lib/qpbx/web/controllers/auth_html.ex:128
 #, elixir-autogen, elixir-format
 msgid "Continue only if you have just opened this cell on the directory yourself."
 msgstr "تابع فقط إذا كنت قد فتحت هذه الخلية بنفسك من الدليل قبل قليل."
@@ -14707,11 +14709,12 @@ msgid "Last heard from"
 msgstr "آخر اتصال منها"
 
 #: lib/qpbx/web/live/platform/cells_live.ex:20
+#: lib/qpbx/web/live/platform/resellers_live.ex:353
 #, elixir-autogen, elixir-format
 msgid "No cell has joined."
 msgstr "لم تنضم أي خلية."
 
-#: lib/qpbx/web/controllers/auth_html.ex:123
+#: lib/qpbx/web/controllers/auth_html.ex:126
 #: lib/qpbx/web/controllers/cell_controller.ex:28
 #: lib/qpbx/web/controllers/cell_controller.ex:86
 #, elixir-autogen, elixir-format
@@ -14723,7 +14726,7 @@ msgstr "فتح الخلية"
 msgid "Platform admins cannot sign in to this cell from your address."
 msgstr "لا يمكن لمديري المنصة تسجيل الدخول إلى هذه الخلية من عنوانك."
 
-#: lib/qpbx/web/controllers/auth_html.ex:58
+#: lib/qpbx/web/controllers/auth_html.ex:61
 #, elixir-autogen, elixir-format
 msgid "Sign in on the directory"
 msgstr "تسجيل الدخول في الدليل"
@@ -14768,7 +14771,7 @@ msgstr "استُخدم هذا التصريح أو انتهت صلاحيته. ا�
 msgid "You are signed in to the cell at this address:"
 msgstr "ستدخل إلى الخلية بحسابك على هذا العنوان:"
 
-#: lib/qpbx/web/live/reseller/dashboard_live.ex:68
+#: lib/qpbx/web/live/reseller/dashboard_live.ex:69
 #, elixir-autogen, elixir-format
 msgid "Your organizations live in these. Open one to manage those in it."
 msgstr "مؤسساتك موجودة في هذه الخلايا. افتح واحدة لإدارة المؤسسات التي فيها."
@@ -14788,12 +14791,37 @@ msgstr "موجودة في الدليل: يحتاج هذا إلى حساب تاب
 msgid "opened the cell"
 msgstr "فتح الخلية"
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:197
+#: lib/qpbx/web/live/platform/resellers_live.ex:210
 #, elixir-autogen, elixir-format
 msgid "Removed on the directory"
 msgstr "حُذف في الدليل"
 
-#: lib/qpbx/web/live/platform/resellers_live.ex:178
+#: lib/qpbx/web/live/platform/resellers_live.ex:191
 #, elixir-autogen, elixir-format
 msgid "The directory has this reseller no more. It goes from this cell once it has no organizations and numbers here and its last months are billed."
 msgstr "لم يعد هذا الموزع موجودًا في الدليل. يُحذف من هذه الخلية عندما لا تبقى له فيها مؤسسات ولا أرقام وتُحتسب فواتير أشهره الأخيرة."
+
+#: lib/qpbx/web/controllers/auth_html.ex:56
+#, elixir-autogen, elixir-format
+msgid "Admins of a reseller that is kept in one cell sign in at that cell's own address."
+msgstr "مسؤولو الموزّع المحفوظ في خلية واحدة يسجّلون الدخول على عنوان تلك الخلية نفسها."
+
+#: lib/qpbx/web/live/platform/resellers_live.ex:333
+#, elixir-autogen, elixir-format
+msgid "Cells it may be in"
+msgstr "الخلايا التي يمكنه أن يكون فيها"
+
+#: lib/qpbx/web/live/platform/resellers_live.ex:336
+#, elixir-autogen, elixir-format
+msgid "Its admins can open only these cells, and only these get its mail server's password and its logos."
+msgstr "لا يستطيع مسؤولوه فتح غير هذه الخلايا، وهي وحدها تحصل على كلمة مرور خادم بريده وعلى شعاراته."
+
+#: lib/qpbx/web/components/audit_table.ex:119
+#, elixir-autogen, elixir-format
+msgid "gave a cell the mail server password of"
+msgstr "أعطى خلية كلمة مرور خادم البريد الخاصة بـ"
+
+#: lib/qpbx/web/components/audit_table.ex:116
+#, elixir-autogen, elixir-format
+msgid "removed the directory's account"
+msgstr "أزال حساب الدليل"

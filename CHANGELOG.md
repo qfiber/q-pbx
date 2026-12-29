@@ -7,6 +7,19 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+### Added
+
+- In a directory of several cells, platform admins and resellers' admins sign in once, on the directory, and open each cell from
+  there; no cell gets their password or second factor. Signed out or removed on the directory, they are out of the
+  cells within about a minute.
+- Resellers are made and changed on the directory and copied to every cell, where they are read-only. A platform admin chooses on the
+  reseller's page which cells it may be in; only those get its mail server's password and logos.
+
+### Changed
+
+- In a directory of several cells, a reseller's own address leads to the directory, where its admins sign in. Admins of a reseller
+  that is still kept in one cell sign in at that cell's own address, and the sign-in page says so.
+
 ## [v0.2.0-beta.9] - 2026-12-29
 
 ### Fixed

@@ -113,6 +113,11 @@ defmodule QPBX.Web.AuditTable do
   defp what("account.login_failures_alert"), do: gettext("saw repeated failed logins for")
   defp what("account.login"), do: gettext("signed in as")
   defp what("directory.pass_issued"), do: gettext("opened the cell")
+  defp what("directory.account_removed"), do: gettext("removed the directory's account")
+
+  defp what("directory.reseller_password"),
+    do: gettext("gave a cell the mail server password of")
+
   defp what("account.login_failed"), do: gettext("saw a failed sign-in for")
   defp what("account.sso_failed"), do: gettext("saw a failed single sign-on for")
   defp what("sso.update"), do: gettext("changed the single sign-on settings")

@@ -178,6 +178,21 @@ defmodule QPBX.Core.Sessions do
     )
   end
 
+  @doc "Deletes every session of `account` in the caller's transaction: their ids, for `announce/1` after it."
+  def delete_of(account) do
+    delete_and_return(
+      from s in UserSession,
+        where: s.account_type == ^type(account) and s.account_id == ^account.id
+    )
+  end
+
+  @doc "Tells the live pages of these deleted sessions."
+  @spec announce([String.t()]) :: :ok
+  def announce(ids) do
+    publish(ids)
+    :ok
+  end
+
   @doc "The sessions begun with a directory's pass: its `id` and whether it was `used` since the last heartbeat."
   @spec passes() :: [%{id: String.t(), used: boolean()}]
   def passes do

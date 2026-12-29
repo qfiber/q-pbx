@@ -11,7 +11,7 @@ defmodule QPBX.Web.Reseller.AdminsLive do
     {:ok,
      socket
      |> assign(page_title: gettext("Admins"), reseller: reseller)
-     |> managed(~w(invite_admin remove_admin), &directorys_reseller?/1)
+     |> managed(~w(invite_admin), &directorys_reseller?/1)
      |> then(&assign(&1, :read_only, directorys_reseller?(&1)))
      |> load()}
   end

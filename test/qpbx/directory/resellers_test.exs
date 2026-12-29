@@ -7,7 +7,7 @@ defmodule QPBX.Directory.ResellersTest do
   import QPBX.SharedSettingsHelpers
   alias QPBX.{Billing, Core, Directory, DirectoryNginx, Events, Notify, Repo}
   alias QPBX.Core.{AuditLog, Did, Reseller, ResellerAdmin, Scope, SharedResellers, SharedSettings}
-  alias QPBX.Directory.Membership
+  alias QPBX.Directory.{Membership, X509}
 
   @moduletag :capture_log
   @actor {:system, "t"}
@@ -341,17 +341,10 @@ defmodule QPBX.Directory.ResellersTest do
           @actor
         )
 
+      :ok = Directory.put_reseller_cells(r, ["here"], @actor)
       certificate = DirectoryNginx.escaped(Directory.membership().certificate)
 
-      ask = fn certificate, body, status ->
-        build_conn()
-        |> Plug.Test.put_peer_data(%{address: {127, 0, 0, 1}, port: 1, ssl_cert: nil})
-        |> put_req_header("x-cell-certificate", certificate)
-        |> put_req_header("content-type", "application/json")
-        |> post("/directory/reseller", Jason.encode!(body))
-        |> json_response(status)
-      end
-
+      ask = &asked/3
       mark = SharedResellers.mark(r)
       password = Base.encode64(@password)
 
@@ -378,6 +371,64 @@ defmodule QPBX.Directory.ResellersTest do
 
       {:ok, _} = Directory.remove_cell("here", @actor)
       assert ask.(certificate, %{id: r.id, part: "password"}, 401) == %{"error" => "unknown_cell"}
+    end
+
+    defp asked(certificate, body, status) do
+      build_conn()
+      |> Plug.Test.put_peer_data(%{address: {127, 0, 0, 1}, port: 1, ssl_cert: nil})
+      |> put_req_header("x-cell-certificate", certificate)
+      |> put_req_header("content-type", "application/json")
+      |> post("/directory/reseller", Jason.encode!(body))
+      |> json_response(status)
+    end
+
+    test "only a cell the reseller may be in gets any; a password given is audited", %{r: r} do
+      r = brand(r)
+      here = DirectoryNginx.escaped(Directory.membership().certificate)
+
+      {:ok, _, token} =
+        Directory.invite_cell(%{name: "other", address: "https://other.test"}, @actor)
+
+      {:ok, der, _} = Directory.accept_cell(token, X509.request(X509.new_key()))
+      other = DirectoryNginx.escaped(der)
+      body = %{id: r.id, part: "password"}
+      unknown = asked(here, %{body | id: Ecto.UUID.generate()}, 422)
+
+      # None until one is chosen.
+      assert asked(here, body, 422) == unknown
+      :ok = Directory.put_reseller_cells(r, ["here", "nobody"], @actor)
+      for part <- ~w(password logo_light), do: asked(here, %{body | part: part}, 200)
+
+      for part <- ~w(password logo_light),
+          do: assert(asked(other, %{body | part: part}, 422) == unknown)
+
+      assert [%{target_id: id, changes: %{"cell" => "here"}} = entry] =
+               Repo.all(from a in AuditLog, where: a.action == "directory.reseller_password")
+
+      assert id == r.id
+      refute inspect(entry) =~ @password
+      refute Jason.encode!(DirectoryNginx.content()) =~ "\"here\""
+
+      # Removed and invited again, it starts with none.
+      {:ok, _} = Directory.remove_cell("here", @actor)
+      assert Directory.reseller_cells(r.id) == []
+      attrs = %{name: "here", address: "https://here.example.test"}
+      {:ok, _, token} = Directory.invite_cell(attrs, @actor, true)
+      {:ok, der, _} = Directory.accept_cell(token, X509.request(X509.new_key()))
+      assert Directory.reseller_cells(r.id) == []
+      assert asked(DirectoryNginx.escaped(der), body, 422) == unknown
+    end
+
+    test "a cell refused them keeps what it has, and its heartbeat goes on", %{r: r, plan: plan} do
+      {content, r} = copied(brand(r))
+      company(r, plan)
+      parts(content, r.id, %{"password" => @password})
+      Membership.beat()
+      newer = put_row(content, r.id, %{"directory_mark" => "newer"})
+      DirectoryNginx.reseller_parts(fn _, _ -> 422 end)
+      assert %{last_error: nil, settings_error: nil} = DirectoryNginx.copy(newer)
+      assert_received {:asked_reseller, _, "password"}
+      assert Core.get_reseller!(r.id).smtp_password == @password
     end
   end
 
@@ -425,7 +476,10 @@ defmodule QPBX.Directory.ResellersTest do
 
       # Also with the record of a page opened before.
       for r <- [r, stale], answer <- changes.(r), do: assert(answer == refused)
-      assert Core.delete_reseller_admin(admin, @actor) == refused
+      assert Core.delete_reseller_admin(admin, @actor) == {:error, :directory_account}
+      here = %ResellerAdmin{reseller_id: r.id, email: "own@acme.example", name: "O", locale: "en"}
+      assert {:ok, _} = here |> Repo.insert!() |> Core.delete_reseller_admin(@actor)
+      assert [%{from_directory: true}] = Core.list_reseller_admins(r)
       assert Notify.delete_reseller(r, @actor) == refused
       assert Core.get_reseller!(r.id) == r
 
@@ -543,6 +597,24 @@ defmodule QPBX.Directory.ResellersTest do
       assert own.logo_light == idle_logo
       assert {:ok, _} = Core.update_reseller(own, %{name: "Mine now"}, @actor)
       assert Core.address_owner(Core.reseller_default_address(own)).id == own.id
+    end
+
+    test "one without a company but with days to be billed stays, and its discount", c do
+      {_, r} = copied(c.r)
+      t = company(r, c.plan)
+      Repo.update_all(Membership, set: [settings_refused: true])
+      currency("ILS")
+      price(c.plan)
+      Repo.update_all(Membership, set: [settings_refused: false])
+      {:ok, _} = Billing.put_discount(r, "5", @actor)
+      :ok = Billing.Day.record()
+      {:ok, _} = Core.update_tenant(Core.get_tenant!(t.id), %{reseller_id: nil}, @actor)
+      assert Billing.billed_resellers() == [r.id]
+      [discount] = Billing.list_discounts()
+      {:ok, _} = Directory.leave(@actor)
+      own = Core.get_reseller!(r.id)
+      refute own.from_directory
+      assert Billing.list_discounts() == [discount]
     end
 
     test "joining again: one let go here since is refused until alike, then followed", %{

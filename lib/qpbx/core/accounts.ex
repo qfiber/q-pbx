@@ -44,9 +44,12 @@ defmodule QPBX.Core.Accounts do
     end
   end
 
-  @doc "Removes a reseller's admin (audited); its sessions end with it."
+  @doc """
+  Removes a reseller's admin (audited); its sessions end with it. In a cell also one of its own whose reseller is
+  the directory's; `{:error, :directory_account}` for one that is there.
+  """
   def delete_reseller_admin(%ResellerAdmin{} = admin, actor) do
-    with :ok <- SharedSettings.changeable(%Reseller{id: admin.reseller_id}) do
+    with :ok <- DirectoryAccounts.own(admin) do
       {:ok, _} = Sessions.revoke_all(admin, {:system, "account-removed"})
 
       Reservations.delete(admin, fn ->

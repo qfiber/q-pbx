@@ -188,6 +188,7 @@ defmodule QPBX.Directory.ReadOnlyTest do
 
   test "a directory's reseller in the API; the cell's own stays changeable", %{token: token} do
     {r, admin, own} = resellers()
+    copy = its_copy(r)
     cell()
 
     for {method, path, body} <- [
@@ -198,7 +199,6 @@ defmodule QPBX.Directory.ReadOnlyTest do
           {:patch, "/resellers/#{r.id}/brand", %{product_name: "X"}},
           {:delete, "/resellers/#{r.id}/logos/light", %{}},
           {:post, "/resellers/#{r.id}/admins", %{name: "B", email: "b@example.com"}},
-          {:delete, "/resellers/#{r.id}/admins/#{admin.id}", %{}},
           {:delete, "/resellers/#{r.id}", %{}}
         ] do
       assert {409, %{"error" => %{"code" => "set_by_directory"}}} =
@@ -217,7 +217,69 @@ defmodule QPBX.Directory.ReadOnlyTest do
     assert Enum.filter(Map.keys(shown), &(&1 =~ "directory")) == []
     assert {200, _} = api(token, :patch, "/resellers/#{own.id}", %{max_tenants: 3})
     assert {200, _} = api(token, :post, "/resellers/#{own.id}/suspend")
+    assert {204, _} = api(token, :delete, "/resellers/#{r.id}/admins/#{admin.id}")
+
+    assert {422, %{"error" => %{"code" => "directory_account"}}} =
+             api(token, :delete, "/resellers/#{r.id}/admins/#{copy.id}")
   end
+
+  test "a directory's API chooses the cells of a reseller; a cell has no such thing", c do
+    {r, _, _} = resellers()
+    path = "/resellers/#{r.id}/cells"
+    assert {200, %{"data" => %{"cells" => []}}} = api(c.token, :get, path)
+
+    assert {200, %{"data" => %{"cells" => ["here"]}}} =
+             api(c.token, :put, path, %{cells: ["here", "nobody"]})
+
+    assert {200, %{"data" => %{"cells" => ["here"]}}} = api(c.token, :get, path)
+
+    for bad <- [%{}, %{cells: "here"}, %{cells: [1]}],
+        do: assert({400, _} = api(c.token, :put, path, bad))
+
+    read = api_token_fixture(@platform, ~w(read))
+    assert {403, _} = api(read, :put, path, %{cells: []})
+    assert [%{name: "here"}] = Directory.reseller_cells(r.id)
+    cell()
+    assert {404, _} = api(c.token, :put, path, %{cells: []})
+  end
+
+  defp its_copy(r) do
+    Repo.insert!(%Core.ResellerAdmin{
+      reseller_id: r.id,
+      email: "copy@example.com",
+      name: "C",
+      locale: "en",
+      from_directory: true
+    })
+  end
+
+  test "an admin the cell itself has of a directory's reseller can be removed on both pages", c do
+    {r, admin, _} = resellers()
+    copy = its_copy(r)
+    {theirs, _} = signed_in(build_conn(), admin)
+    [second, third] = for n <- ["b", "c"], do: own_admin(r, "#{n}@example.com")
+    cell()
+
+    for {conn, path, gone} <- [
+          {c.conn, "/platform/resellers/#{r.id}", second},
+          {theirs, "/reseller/admins", third}
+        ] do
+      {:ok, view, _} = live(conn, path)
+      refute has_element?(view, "#remove-admin-#{copy.id}")
+      refute has_element?(view, "#admin-form")
+      view |> element("#remove-admin-#{gone.id}") |> render_click()
+      refute has_element?(view, "#remove-admin-#{gone.id}")
+      refute Core.get_reseller_admin(gone.id)
+      render_click(view, "remove_admin", %{"id" => copy.id})
+      assert Core.get_reseller_admin(copy.id)
+      new = %{"admin" => %{"name" => "N", "email" => "n@example.com"}}
+      assert render_click(view, "invite_admin", new) =~ "on their directory"
+    end
+  end
+
+  defp own_admin(r, email),
+    do:
+      Repo.insert!(%Core.ResellerAdmin{reseller_id: r.id, email: email, name: "O", locale: "en"})
 
   test "a directory's reseller on the platform's pages, also ones opened before", %{conn: conn} do
     {r, _, own} = resellers()

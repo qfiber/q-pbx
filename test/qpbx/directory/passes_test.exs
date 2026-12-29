@@ -20,6 +20,13 @@ defmodule QPBX.Directory.PassesTest do
     {:ok, admin: admin, session: session(admin), here: cell("here")}
   end
 
+  # A reseller that may be in the cell `here`, and its admin.
+  defp reseller_here do
+    {reseller, admin} = reseller_admin_fixture()
+    :ok = Directory.put_reseller_cells(reseller, ["here"], @actor)
+    {reseller, admin}
+  end
+
   defp session(account), do: account |> Core.create_session(%{}) |> elem(1)
   defp cell(name), do: Enum.find(Directory.list_cells(), &(&1.name == name))
 
@@ -90,7 +97,7 @@ defmodule QPBX.Directory.PassesTest do
            }
 
     assert Directory.redeem_pass(c.here, token) == {:error, :invalid_pass}
-    {reseller, admin} = reseller_admin_fixture()
+    {reseller, admin} = reseller_here()
     assert {:ok, person} = Directory.redeem_pass(c.here, pass(admin, session(admin)))
     assert %{kind: "reseller_admin", reseller_id: id} = person
     assert id == reseller.id
@@ -112,7 +119,7 @@ defmodule QPBX.Directory.PassesTest do
     Core.revoke_sessions(c.admin, @actor)
     assert Directory.redeem_pass(c.here, signed_out) == {:error, :invalid_pass}
 
-    {reseller, admin} = reseller_admin_fixture()
+    {reseller, admin} = reseller_here()
     suspended = pass(admin, session(admin))
 
     Repo.update_all(where(Reseller, id: ^reseller.id),
@@ -123,6 +130,19 @@ defmodule QPBX.Directory.PassesTest do
 
     for junk <- [nil, "", 7, %{}, "x"],
         do: assert(Directory.redeem_pass(c.here, junk) == {:error, :invalid_pass})
+  end
+
+  test "a reseller's admin only gets into the cells it may be in, also when that ends meanwhile",
+       c do
+    other_cell()
+    {reseller, admin} = reseller_here()
+    session = session(admin)
+    assert Directory.issue_pass("other", admin, session) == {:error, :not_found}
+    token = pass(admin, session)
+    :ok = Directory.put_reseller_cells(reseller, ["other"], @actor)
+    assert Directory.redeem_pass(c.here, token) == {:error, :invalid_pass}
+    assert Directory.issue_pass("here", admin, session) == {:error, :not_found}
+    assert {:ok, "https://other.test", _} = Directory.issue_pass("other", admin, session)
   end
 
   test "over HTTP: the cell's own certificate only, and every refusal the same", c do
@@ -253,7 +273,8 @@ defmodule QPBX.Directory.PassesTest do
 
   test "more sessions than one list holds are asked about in several", c do
     for _ <- 1..501, do: Core.create_session(c.admin, %{directory_pass: Ecto.UUID.generate()})
-    assert Passes.asked() |> Enum.map(&length/1) == [500, 1]
+    [{first, []}, {second, []}] = Passes.asked()
+    assert {length(first), length(second)} == {500, 1}
     Membership.beat()
     assert Core.pass_sessions() == []
     assert Directory.membership().last_error == nil
@@ -314,6 +335,111 @@ defmodule QPBX.Directory.PassesTest do
 
     assert entry.actor_label =~ to_string(admin.email)
     assert Directory.enter(person, %{}) == {:error, :invalid_pass}
+  end
+
+  describe "the accounts a cell has from here" do
+    defp asked(account, kind, attrs \\ %{}),
+      do: Map.merge(%{"id" => account.id, "kind" => kind, "email" => account.email}, attrs)
+
+    test "are gone once removed, under another email, or their reseller may not be there", c do
+      {reseller, admin} = reseller_here()
+      {other, _} = other_cell()
+      gone = fn cell, a -> with {:ok, ids} <- Directory.gone_accounts(cell, [a]), do: ids end
+      platform = asked(c.admin, "platform_admin")
+      its = asked(admin, "reseller_admin")
+
+      assert gone.(c.here, platform) == []
+      assert gone.(other, platform) == []
+      assert gone.(c.here, %{platform | "email" => String.upcase(c.admin.email)}) == []
+      assert gone.(c.here, %{platform | "email" => "other@example.com"}) == [c.admin.id]
+      assert gone.(c.here, %{platform | "kind" => "reseller_admin"}) == [c.admin.id]
+      assert gone.(c.here, its) == []
+      assert gone.(other, its) == [admin.id]
+      :ok = Directory.put_reseller_cells(reseller, [], @actor)
+      assert gone.(c.here, its) == [admin.id]
+      Repo.delete!(c.admin)
+      assert gone.(c.here, platform) == [c.admin.id]
+    end
+
+    test "are asked about in a list bounded and whole", c do
+      one = asked(c.admin, "platform_admin")
+      assert Directory.gone_accounts(c.here, List.duplicate(one, 500)) == {:ok, []}
+
+      for bad <- [
+            List.duplicate(one, 501),
+            [one, %{one | "id" => "x"}],
+            [%{one | "kind" => "user"}],
+            [%{one | "email" => nil}],
+            [%{one | "email" => String.duplicate("a", 1_001)}],
+            [Map.delete(one, "email")],
+            ["x"],
+            %{}
+          ],
+          do: assert(Directory.gone_accounts(c.here, bad) == {:error, :invalid_request})
+    end
+
+    test "leave the cell with their sessions at the next heartbeat; the cell's own stay" do
+      {reseller, admin} = reseller_here()
+      {copy, token} = entered(admin, session(admin))
+      own = own_admin(reseller)
+      {own_token, _} = Core.create_session(own, %{})
+      Membership.beat()
+      assert Core.get_reseller_admin(copy.id)
+
+      :ok = Directory.put_reseller_cells(reseller, [], @actor)
+      QPBX.Events.subscribe(QPBX.Events.SessionsRevoked)
+      Membership.beat()
+      assert_receive {:event, %QPBX.Events.SessionsRevoked{}}
+      refute Core.get_reseller_admin(copy.id)
+      refute live?(token)
+      assert live?(own_token)
+      assert Enum.map(Core.list_reseller_admins(reseller), & &1.id) == [own.id]
+      entry = Repo.one!(where(AuditLog, action: "directory.account_removed"))
+      assert {entry.target_id, entry.target_label} == {copy.id, to_string(copy.email)}
+      assert Directory.membership().last_error == nil
+    end
+
+    test "stay without a proper answer: an older directory, none, or one that names others", c do
+      {copy, token} = entered(c.admin, c.session)
+      own = platform_admin_fixture()
+      Repo.update_all(Membership, set: [address: DirectoryNginx.closed()])
+      Membership.beat()
+
+      for gone <- [nil, "x", %{}, [%{}], [copy.id, own.id], [copy.id, 7], %{copy.id => true}] do
+        DirectoryNginx.cell_at(%{gone: gone}, fn _ -> %{} end)
+        Membership.beat()
+        id = copy.id
+        assert_received {:heartbeat, %{"accounts" => [%{"id" => ^id} = sent]}}
+        assert Enum.sort(Map.keys(sent)) == ~w(email id kind)
+        assert Core.get_platform_admin(id)
+      end
+
+      assert live?(token)
+      DirectoryNginx.cell_at(%{gone: [copy.id]}, fn _ -> %{} end)
+      Membership.beat()
+      refute Core.get_platform_admin(copy.id)
+      refute live?(token)
+      assert Core.get_platform_admin(own.id)
+    end
+
+    test "stay when they entered while the directory was asked", c do
+      {:ok, person} = c.admin |> pass(c.session) |> Directory.take_pass()
+      Repo.delete!(c.admin)
+      {:ok, _, _, _} = Directory.enter(person, %{})
+      listed = Core.directory_accounts()
+      {:ok, _, token, _} = Directory.enter(%{person | pass: Ecto.UUID.generate()}, %{})
+      Core.remove_directory_accounts(listed)
+      assert Core.get_platform_admin(c.admin.id)
+      assert live?(token)
+      Core.remove_directory_accounts(Core.directory_accounts())
+      refute Core.get_platform_admin(c.admin.id)
+    end
+
+    defp own_admin(reseller) do
+      attrs = %{name: "Own", email: "own@example.com"}
+      {:ok, own} = Core.create_reseller_admin(reseller, attrs, @actor)
+      own
+    end
   end
 
   test "old passes go at night", c do

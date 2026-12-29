@@ -43,7 +43,8 @@ defmodule QPBX.Directory do
 
   @doc """
   A pass into a joined cell for a platform admin or a reseller's admin in their live session here, audited:
-  `{:ok, address, token}`, good once and for 30 seconds, or `{:error, :not_found}`. Only its hash is kept.
+  `{:ok, address, token}`, good once and for 30 seconds, or `{:error, :not_found}`, also for a cell their
+  reseller may not be in. Only its hash is kept.
   """
   defdelegate issue_pass(cell_name, account, session), to: Passes, as: :issue
 
@@ -55,6 +56,12 @@ defmodule QPBX.Directory do
 
   @doc "Which of the sessions a cell lists (`QPBX.Directory.Passes`) are over here: `{:ok, ids}` or `{:error, :invalid_request}`."
   defdelegate ended_sessions(cell, sessions), to: Passes, as: :ended
+
+  @doc """
+  Which of the accounts a cell copied from here (`id`, `kind`, `email`) are no more: removed, under another email, or
+  of a reseller that may not be in that cell: `{:ok, ids}` or `{:error, :invalid_request}`.
+  """
+  defdelegate gone_accounts(cell, accounts), to: Passes, as: :gone
 
   @doc """
   Removes a cell by name, audited: its certificate (or unused token) stops working at once. It keeps
@@ -126,9 +133,16 @@ defmodule QPBX.Directory do
 
   @doc """
   What the settings leave out of a reseller, for a cell: `part` `password`, `logo_light` or `logo_dark`.
-  `{:ok, %{mark, value}}`, the value in base64 or nil, or `{:error, :invalid_request}`.
+  `{:ok, %{mark, value}}`, the value in base64 or nil, or `{:error, :invalid_request}`, also for a reseller that may
+  not be in this cell.
   """
-  defdelegate reseller_part(id, part), to: Resellers, as: :part
+  defdelegate reseller_part(cell, id, part), to: Resellers, as: :part
+
+  @doc "The joined cells a reseller may be in (`Core.Reseller` id), by name; none until a platform admin chooses."
+  defdelegate reseller_cells(reseller_id), to: Resellers, as: :cells
+
+  @doc "Sets them by name, audited as `reseller.update`; a name of no joined cell is left out."
+  defdelegate put_reseller_cells(reseller, names, actor), to: Resellers, as: :put_cells
 
   @doc """
   The certificate (PEM) of the directory's own authority, made if there is none yet: nginx checks

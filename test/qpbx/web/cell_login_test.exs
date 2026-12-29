@@ -56,6 +56,19 @@ defmodule QPBX.Web.CellLoginTest do
     end
   end
 
+  test "resellers' admins are told where one kept in a cell signs in, whatever they type" do
+    page = fn -> build_conn() |> get("/reseller/login") |> html_response(200) end
+    assert page.() =~ ~s(id="in-its-cell")
+
+    refused =
+      post(build_conn(), "/reseller/login", login: %{email: "x@example.com", password: "wrong"})
+
+    assert html_response(refused, 200) =~ ~s(id="in-its-cell")
+    refute build_conn() |> get("/platform/login") |> html_response(200) =~ "in-its-cell"
+    DirectoryNginx.cell()
+    refute page.() =~ "in-its-cell"
+  end
+
   test "an email leads to its cell's own sign-in page, itself only in the fragment", %{a: a, b: b} do
     has(b, "user_email", "bob@example.com")
     has(a, "user_email", "ann+1@example.com")

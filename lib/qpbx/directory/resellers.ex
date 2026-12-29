@@ -1,26 +1,85 @@
 defmodule QPBX.Directory.Resellers do
   @moduledoc """
   What the settings (`QPBX.Directory.Settings`) leave out of a reseller: its mail server's password and its
-  logos. A cell asks for each with its certificate, for the resellers that have a company in it.
+  logos. A cell asks for each with its certificate, for the resellers that have a company in it, and gets
+  them only for those a platform admin lets into that cell.
   """
   require Logger
-  alias QPBX.{Billing, Core, Notify}
+  import Ecto.Query
+  alias QPBX.{Billing, Core, Notify, Repo}
   alias QPBX.Core.{Reseller, SharedResellers}
-  alias QPBX.Directory.Membership
+  alias QPBX.Directory.{Cell, Membership, ResellerCell}
 
   ## On the directory
 
-  @doc "One part of a reseller (`password`, `logo_light`, `logo_dark`) in base64, nil: it has none; with its mark."
-  @spec part(term(), term()) ::
+  @doc "The joined cells a reseller may be in, by name."
+  @spec cells(String.t()) :: [Cell.t()]
+  def cells(reseller_id) do
+    Repo.all(
+      from c in joined(),
+        join: rc in ResellerCell,
+        on: rc.cell_id == c.id,
+        where: rc.reseller_id == ^reseller_id,
+        order_by: c.name
+    )
+  end
+
+  @doc "Whether it may be in this cell."
+  @spec in_cell?(String.t(), Cell.t()) :: boolean()
+  def in_cell?(reseller_id, %Cell{id: cell_id}),
+    do:
+      Repo.exists?(from rc in ResellerCell, where: [reseller_id: ^reseller_id, cell_id: ^cell_id])
+
+  @doc "Ids of the resellers that may be in this cell."
+  @spec of_cell(Cell.t()) :: [String.t()]
+  def of_cell(%Cell{id: id}),
+    do: Repo.all(from rc in ResellerCell, where: rc.cell_id == ^id, select: rc.reseller_id)
+
+  @doc "Lets a reseller into the joined cells of these names and no other, audited."
+  @spec put_cells(Reseller.t(), [String.t()], term()) :: :ok
+  def put_cells(%Reseller{id: id} = r, names, actor) do
+    {:ok, _} =
+      Repo.transaction(fn ->
+        # One change at a time, and none beside the removal of a cell.
+        joined = Repo.all(from c in joined(), order_by: c.id, lock: "FOR UPDATE")
+        before = Enum.map(cells(id), & &1.name)
+        chosen = joined |> Enum.filter(&(&1.name in names)) |> Enum.sort_by(& &1.name)
+        if Enum.map(chosen, & &1.name) != before, do: replace(r, chosen, actor)
+      end)
+
+    :ok
+  end
+
+  defp replace(%{id: id} = r, chosen, actor) do
+    Repo.delete_all(from rc in ResellerCell, where: rc.reseller_id == ^id)
+    Repo.insert_all(ResellerCell, Enum.map(chosen, &%{reseller_id: id, cell_id: &1.id}))
+    changes = %{cells: Enum.map(chosen, & &1.name)}
+    {:ok, _} = Core.audit(actor, "reseller.update", r, changes)
+  end
+
+  defp joined, do: from(c in Cell, where: not is_nil(c.joined_at) and is_nil(c.removed_at))
+
+  @doc """
+  One part of a reseller (`password`, `logo_light`, `logo_dark`) in base64, nil: it has none; with its mark. The
+  same refusal for one that may not be in this cell as for one nobody knows. A password given is audited.
+  """
+  @spec part(Cell.t(), term(), term()) ::
           {:ok, %{mark: String.t() | nil, value: String.t() | nil}} | {:error, :invalid_request}
-  def part(id, part) do
+  def part(cell, id, part) do
     with {:ok, id} <- Ecto.UUID.cast(id),
+         true <- in_cell?(id, cell),
          %Reseller{} = r <- Core.get_reseller(id),
          {:ok, value} <- value(r, part) do
+      if part == "password" and value, do: given(r, cell)
       {:ok, %{mark: SharedResellers.mark(r), value: value && Base.encode64(value)}}
     else
       _ -> {:error, :invalid_request}
     end
+  end
+
+  defp given(r, cell) do
+    details = %{cell: cell.name}
+    {:ok, _} = Core.audit({:system, "directory"}, "directory.reseller_password", r, details)
   end
 
   defp value(r, "password"), do: {:ok, r.smtp_password}

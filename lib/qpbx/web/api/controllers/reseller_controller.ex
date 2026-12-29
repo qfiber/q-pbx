@@ -5,11 +5,19 @@ defmodule QPBX.Web.Api.ResellerController do
   `reseller_id` on `PATCH /v1/tenants/:id`.
   """
   use QPBX.Web, :api_controller
-  alias QPBX.Core
+  alias QPBX.{Core, Directory}
   alias QPBX.Core.{Reseller, ResellerAdmin}
+
+  plug QPBX.Web.DirectoryOnly when action in [:cells, :put_cells]
 
   @tag "Resellers"
   @reseller Schemas.of(Reseller, "Reseller", 0)
+  @cells %{
+    "x-name": "ResellerCells",
+    type: "object",
+    properties: %{cells: %{type: "array", items: %{type: "string"}}},
+    required: ["cells"]
+  }
   @admin Schemas.of(ResellerAdmin, "ResellerAdmin", 0)
 
   def operation(:index),
@@ -68,6 +76,27 @@ defmodule QPBX.Web.Api.ResellerController do
       op(@tag, "A reseller's admins", "read", :platform,
         params: Page.params(),
         response: {:list, @admin}
+      )
+
+  def operation(:cells),
+    do:
+      op(
+        @tag,
+        "On a directory: the cells a reseller may be in (404 elsewhere)",
+        "read",
+        :platform,
+        response: @cells
+      )
+
+  def operation(:put_cells),
+    do:
+      op(
+        @tag,
+        "On a directory: choose the cells a reseller may be in, by name (one that has not joined is left out)",
+        "write",
+        :platform,
+        body: @cells,
+        response: @cells
       )
 
   def operation(:invite_admin),
@@ -129,6 +158,26 @@ defmodule QPBX.Web.Api.ResellerController do
 
   def admins(conn, %{"id" => id} = params),
     do: paged(conn, Core.list_reseller_admins(Core.get_reseller!(id)), params)
+
+  def cells(conn, %{"id" => id}), do: its_cells(conn, Core.get_reseller!(id))
+
+  def put_cells(conn, %{"id" => id} = params) do
+    reseller = Core.get_reseller!(id)
+
+    with {:ok, names} <- names(params["cells"]) do
+      :ok = Directory.put_reseller_cells(reseller, names, actor(conn))
+      its_cells(conn, reseller)
+    end
+  end
+
+  defp names(names) do
+    if is_list(names) and Enum.all?(names, &is_binary/1),
+      do: {:ok, names},
+      else: bad_request({:error, "cells must be a list of names"})
+  end
+
+  defp its_cells(conn, %{id: id}),
+    do: data(conn, %{cells: Enum.map(Directory.reseller_cells(id), & &1.name)})
 
   def invite_admin(conn, %{"id" => id} = params) do
     with {:ok, admin} <-

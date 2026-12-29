@@ -30,15 +30,16 @@ defmodule QPBX.Web.DirectoryController do
   end
 
   def heartbeat(conn, params) do
-    # A cell of an older release lists none.
-    case Directory.ended_sessions(cell(conn), params["sessions"] || []) do
-      {:ok, ended} ->
-        Directory.settings_refused(cell(conn), params["settings_error"])
-        version = Directory.settings_version()
-        json(conn, %{time: DateTime.utc_now(), settings: version, ended: ended})
+    cell = cell(conn)
 
-      error ->
-        answer(conn, error)
+    # A cell of an older release lists none.
+    with {:ok, ended} <- Directory.ended_sessions(cell, params["sessions"] || []),
+         {:ok, gone} <- Directory.gone_accounts(cell, params["accounts"] || []) do
+      Directory.settings_refused(cell, params["settings_error"])
+      version = Directory.settings_version()
+      json(conn, %{time: DateTime.utc_now(), settings: version, ended: ended, gone: gone})
+    else
+      error -> answer(conn, error)
     end
   end
 
@@ -47,7 +48,7 @@ defmodule QPBX.Web.DirectoryController do
   def settings(conn, params), do: answer(conn, Directory.settings_part(params["part"]))
 
   def reseller(conn, params),
-    do: answer(conn, Directory.reseller_part(params["id"], params["part"]))
+    do: answer(conn, Directory.reseller_part(cell(conn), params["id"], params["part"]))
 
   # The cell is the certificate's, whatever the body says.
   def reserve(conn, params),

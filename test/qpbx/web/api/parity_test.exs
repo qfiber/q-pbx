@@ -272,6 +272,7 @@ defmodule QPBX.Web.Api.ParityTest do
       "delete" => "DELETE /v1/resellers/:id",
       "suspend" => "POST /v1/resellers/:id/suspend",
       "resume" => "POST /v1/resellers/:id/resume",
+      "save_cells" => "PUT /v1/resellers/:id/cells",
       "invite_admin" => "POST /v1/resellers/:id/admins",
       "remove_admin" => "DELETE /v1/resellers/:id/admins/:admin_id"
     },

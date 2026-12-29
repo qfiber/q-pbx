@@ -2,7 +2,7 @@ defmodule QPBX.Directory.Cells do
   @moduledoc "The directory's side: its cells, their invitations and their certificates."
   import Ecto.Query
   alias QPBX.Core
-  alias QPBX.Directory.{Authority, Cell, Entry, X509}
+  alias QPBX.Directory.{Authority, Cell, Entry, ResellerCell, X509}
   alias QPBX.Repo
 
   # As long as an invitation of `qpbx cluster`.
@@ -52,8 +52,11 @@ defmodule QPBX.Directory.Cells do
   def remove(name, actor) do
     remove = fn ->
       with %Cell{} = cell <- locked(name) || {:error, :not_found},
-           {:ok, _} <- cell |> Ecto.Changeset.change(ended(cell)) |> Repo.update(),
-           do: {:ok, counted(cell)}
+           {:ok, _} <- cell |> Ecto.Changeset.change(ended(cell)) |> Repo.update() do
+        # Invited again, it gets its resellers only from a platform admin.
+        Repo.delete_all(from rc in ResellerCell, where: rc.cell_id == ^cell.id)
+        {:ok, counted(cell)}
+      end
     end
 
     audited(remove, actor, "directory.cell_removed", [:address, :fingerprint, :entries])

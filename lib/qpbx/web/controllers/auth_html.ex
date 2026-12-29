@@ -52,6 +52,9 @@ defmodule QPBX.Web.AuthHTML do
       <p class="text-xs text-muted">
         {gettext("Forgot your password? Ask your administrator for a new setup link.")}
       </p>
+      <p :if={@some_in_cells?} id="in-its-cell" class="text-xs text-muted">
+        {gettext("Admins of a reseller that is kept in one cell sign in at that cell's own address.")}
+      </p>
       <.link :if={@directory} href={@directory} id="on-directory" class="link text-sm">
         {if @shared_email?,
           do: gettext("Use another email"),

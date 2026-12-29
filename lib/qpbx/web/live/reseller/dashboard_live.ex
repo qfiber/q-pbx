@@ -18,7 +18,8 @@ defmodule QPBX.Web.Reseller.DashboardLive do
      assign(socket,
        page_title: gettext("Dashboard"),
        reseller: reseller,
-       cells: if(QPBX.Directory.enabled?(), do: QPBX.Directory.joined_cells(), else: []),
+       cells:
+         if(QPBX.Directory.enabled?(), do: QPBX.Directory.reseller_cells(reseller.id), else: []),
        tenants: Core.reseller_tenants(reseller),
        extensions: Core.count_reseller_extensions(reseller.id),
        numbers: length(Core.list_dids(socket.assigns.current_scope)),

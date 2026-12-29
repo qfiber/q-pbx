@@ -155,14 +155,14 @@ defmodule QPBX.Core.SharedSettings do
 
   @doc """
   What was copied is the cell's own from here on, in the caller's transaction. The files nobody needs
-  any more, to be deleted after it.
+  any more, to be deleted after it. `billed`: ids of resellers Billing still needs.
   """
-  @spec own() :: [String.t()]
-  def own do
+  @spec own([String.t()]) :: [String.t()]
+  def own(billed) do
     for schema <- [Plan, DestinationClass, NumberClass, CountrySpecialNumbers, NumberRule],
         do: Repo.update_all(schema, set: [from_directory: false])
 
-    SharedResellers.own()
+    SharedResellers.own(billed)
   end
 
   @doc """

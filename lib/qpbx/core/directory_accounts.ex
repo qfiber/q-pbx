@@ -9,6 +9,8 @@ defmodule QPBX.Core.DirectoryAccounts do
   alias QPBX.Core.{Audit, PlatformAdmin, Reseller, ResellerAdmin, Sessions}
   alias QPBX.Repo
 
+  @kinds %{"platform_admin" => PlatformAdmin, "reseller_admin" => ResellerAdmin}
+
   @doc "`:ok` for an account of this installation's own, else `{:error, :directory_account}`."
   @spec own(struct()) :: :ok | {:error, :directory_account}
   def own(%{from_directory: true}), do: {:error, :directory_account}
@@ -75,6 +77,63 @@ defmodule QPBX.Core.DirectoryAccounts do
           conflict_target: :id,
           returning: true
         )
+    end
+  end
+
+  @doc "On the directory: the platform's and resellers' admins with these ids."
+  @spec admins([String.t()]) :: [
+          %{id: String.t(), kind: String.t(), email: String.t(), reseller_id: String.t() | nil}
+        ]
+  def admins(ids) do
+    platform = from a in PlatformAdmin, where: a.id in ^ids, select: map(a, [:id, :email])
+    resellers = from a in ResellerAdmin, where: a.id in ^ids
+
+    for(a <- Repo.all(platform), do: Map.merge(a, %{kind: "platform_admin", reseller_id: nil})) ++
+      for a <- Repo.all(select(resellers, [a], map(a, [:id, :email, :reseller_id]))),
+          do: Map.put(a, :kind, "reseller_admin")
+  end
+
+  @doc "In a cell: the directory's accounts here, for its heartbeat to ask about; `row`: for `remove/1`."
+  @spec list() :: [%{id: String.t(), kind: String.t(), email: String.t(), row: String.t()}]
+  def list do
+    for {kind, schema} <- @kinds,
+        a <-
+          Repo.all(
+            from a in schema,
+              where: a.from_directory,
+              order_by: a.id,
+              select: %{id: a.id, email: a.email, row: fragment("xmin::text")}
+          ),
+        do: Map.put(a, :kind, kind)
+  end
+
+  @doc """
+  Removes these of `list/0`, which the directory has no more, with their sessions (audited
+  `directory.account_removed`). They are made again when they enter; their alert choices wait for that.
+  """
+  @spec remove([map()]) :: :ok
+  def remove(listed) do
+    {:ok, sessions} = Repo.transaction(fn -> Enum.flat_map(listed, &remove_one/1) end)
+    Sessions.announce(sessions)
+  end
+
+  defp remove_one(%{kind: kind, id: id, row: row}) do
+    # Whoever entered since it was listed has another version of the row (Postgres's xmin), and stays.
+    same =
+      from a in @kinds[kind],
+        where: a.id == ^id and a.from_directory and fragment("xmin::text") == ^row,
+        select: a
+
+    case Repo.delete_all(same) do
+      {1, [account]} ->
+        Repo.insert!(
+          Audit.entry({:system, "directory"}, "directory.account_removed", account, %{})
+        )
+
+        Sessions.delete_of(account)
+
+      {0, _} ->
+        []
     end
   end
 

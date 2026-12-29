@@ -206,17 +206,17 @@ defmodule QPBX.Core.SharedResellers do
   end
 
   @doc """
-  The copies are the cell's own from here on, in the caller's transaction; one without a company goes.
-  The files of those that went, to be deleted after it.
+  The copies are the cell's own from here on, in the caller's transaction; one without a company goes,
+  unless it is in `billed`. The files of those that went, to be deleted after it.
   """
-  @spec own() :: [String.t()]
-  def own do
+  @spec own([String.t()]) :: [String.t()]
+  def own(billed) do
     copies = from r in Reseller, where: r.from_directory
 
     {_, logos} =
       Repo.delete_all(
         from r in copies,
-          where: r.id not in subquery(with_companies()),
+          where: r.id not in subquery(with_companies()) and r.id not in ^billed,
           select: [r.logo_light, r.logo_dark]
       )
 

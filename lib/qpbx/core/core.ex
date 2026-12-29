@@ -897,6 +897,9 @@ defmodule QPBX.Core do
 
   defdelegate enter(person, meta), to: QPBX.Core.DirectoryAccounts
   defdelegate leave_directory_accounts(), to: QPBX.Core.DirectoryAccounts, as: :leave
+  defdelegate directory_accounts(), to: QPBX.Core.DirectoryAccounts, as: :list
+  defdelegate remove_directory_accounts(listed), to: QPBX.Core.DirectoryAccounts, as: :remove
+  defdelegate admins(ids), to: QPBX.Core.DirectoryAccounts
 
   ## Passkeys and security keys (QPBX.Core.Passkeys)
 

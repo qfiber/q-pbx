@@ -370,10 +370,11 @@ any; the page links to `/platform/login` where the admin list allows the visitor
 directory links from `/login` back to the directory's ("Use another email"), and from `/platform/login` and `/reseller/login`
 to where the directory opens it ("Sign in on the directory"), not on a company's or reseller's own address. On any installation the sign-in form takes an `#email=`
 from the address into its field (at most 255 characters) and out of the address bar. A language chosen on the directory
-is not carried over. `/platform/login` and `/reseller/login` sign in on the directory as anywhere.
+is not carried over. `/platform/login` and `/reseller/login` sign in on the directory as anywhere; the latter says there that admins
+of a reseller kept in one cell sign in at that cell's own address.
 
 **Entering a cell** (`CellController`, `QPBX.Directory`'s README): on the directory `/platform/cells` (`Platform.CellsLive`) and the
-reseller's home page list the cells; `POST /platform/cells/:name/open` or `/reseller/cells/:name/open` answers `to_cell/1`, a page
+reseller's home page (only those chosen for it on `/platform/resellers/:id` or by `PUT /v1/resellers/:id/cells`, both on a directory only) list the cells; `POST /platform/cells/:name/open` or `/reseller/cells/:name/open` answers `to_cell/1`, a page
 that leads to the cell's `/enter#pass=…`. There (404 unless in a directory, and on a company's or reseller's own address)
 `app.js` moves the pass into the form and out of the address bar, and the person's click posts it: `Auth.enter/2` signs them
 in without a second factor. A pass that does not work counts as a failed sign-in; a directory that does not answer does not. A
@@ -449,7 +450,8 @@ puts a company under a reseller and the organizations list names it; API `/v1/re
 (platform keys; `has_tenants` on delete) and `reseller_id` on `PATCH /v1/tenants/:id`. Suspend and
 Resume on the organization and reseller pages (`POST /v1/tenants/:id/suspend`, `/resume`, the same
 under `/v1/resellers/:id`); a suspended organization's sign-in says so, its keys get 403 `suspended`. In a cell of a directory its resellers are only
-read on all these pages (`LiveHelpers.managed/3`; their own wizard without the address) and 409 `set_by_directory` in `/v1`. Plans: the list, `/platform/plans/new` and `/platform/plans/:id` are
+read on all these pages (`LiveHelpers.managed/3`; their own wizard without the address) and 409 `set_by_directory` in `/v1`; only
+an admin the cell itself has there can be removed (one of the directory's: 422 `directory_account`). Plans: the list, `/platform/plans/new` and `/platform/plans/:id` are
 separate pages.
 `lab/done-when/portal-shots.mjs` takes review screenshots (desktop and phone, light and dark,
 English and Arabic).

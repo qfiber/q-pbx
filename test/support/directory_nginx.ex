@@ -25,7 +25,8 @@ defmodule QPBX.DirectoryNginx do
       case conn.request_path do
         "/directory/heartbeat" ->
           send(test, {:heartbeat, body})
-          answer(conn, Map.reject(%{time: "now", settings: version}, fn {_, v} -> v == nil end))
+          fields = if is_map(version), do: version, else: %{settings: version}
+          answer(conn, Map.reject(Map.put(fields, :time, "now"), fn {_, v} -> v == nil end))
 
         "/directory/reseller" ->
           send(test, {:asked_reseller, body["id"], body["part"]})
@@ -126,7 +127,10 @@ defmodule QPBX.DirectoryNginx do
     version
   end
 
-  @doc "The same with any `version` in the heartbeat's answer (nil: an older directory) and `part`, its answer for each."
+  @doc """
+  The same with any `version` in the heartbeat's answer (nil: an older directory; a map: the
+  answer's fields) and `part`, its answer for each.
+  """
   def cell_at(version, part) do
     address = start({Elsewhere, {self(), version, part}})
     QPBX.Repo.update_all(Directory.Membership, set: [address: address])

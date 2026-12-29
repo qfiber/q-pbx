@@ -1,5 +1,8 @@
 defmodule QPBX.Web.ResellerAdminParts do
-  @moduledoc "A reseller's admins, listed, invited and removed: on its platform page and on its own."
+  @moduledoc """
+  A reseller's admins, listed, invited and removed: on its platform page and on its own. In a cell one of its own
+  can be removed, whoever's the reseller is; the directory's are removed there.
+  """
   use QPBX.Web, :html
   alias QPBX.Core
 
@@ -21,7 +24,7 @@ defmodule QPBX.Web.ResellerAdminParts do
   attr :admins, :list, required: true
   attr :form, :any, required: true
   attr :me, :string, default: nil, doc: "the signed-in admin's id: no Remove beside it"
-  attr :read_only, :boolean, default: false
+  attr :read_only, :boolean, default: false, doc: "no invitation: the reseller is a directory's"
 
   def admins(assigns) do
     ~H"""
@@ -30,7 +33,7 @@ defmodule QPBX.Web.ResellerAdminParts do
       <:col :let={a} label={gettext("Email")}><span dir="ltr">{a.email}</span></:col>
       <:action :let={a}>
         <.button
-          :if={a.id != @me && !@read_only}
+          :if={a.id != @me && !a.from_directory}
           type="button"
           phx-click="remove_admin"
           phx-value-id={a.id}

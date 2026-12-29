@@ -130,7 +130,7 @@ defmodule QPBX.Directory.Settings do
   def own do
     :ok = Notify.own_shared_settings()
     :ok = Core.leave_directory_accounts()
-    SharedSettings.own()
+    SharedSettings.own(Billing.billed_resellers())
   end
 
   defp fetch(version, n, got) do

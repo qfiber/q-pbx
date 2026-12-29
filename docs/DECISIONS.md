@@ -2,6 +2,17 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-29: A platform admin chooses the cells of each reseller
+
+What (#9, G-5 part 2): the directory keeps for each reseller the cells it may be in, none at first. Only those get its mail
+server's password and logos, and only those its admins can open. Removing a cell takes it off every list. The list stays on the
+directory. An account the directory has no more is deleted in the cells its person entered, and made again if they enter again.
+Why: a cell needs a reseller's password only when the reseller works there, and the cell's own word that it has a company
+of theirs is no proof. An account left behind would go on getting that cell's alerts.
+Cost: one more step before a reseller's first company in a cell; until then its emails there have no password for its server.
+Rejected: every cell getting every reseller's; following the companies a cell says it has; ending only the sessions of a removed
+person; deleting anyone without the directory's clear answer.
+
 ## 2026-12-29: A reseller's address leads to the directory, and its admins sign in there
 
 What (#9, G-5 part 2; changes 2026-12-25, where it led to a cell): in a directory, resellers' admins sign in at the directory

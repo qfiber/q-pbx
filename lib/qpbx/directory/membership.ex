@@ -89,7 +89,7 @@ defmodule QPBX.Directory.Membership do
 
   @doc """
   Tells the directory this cell is there and keeps how it went, ends the sessions begun with its passes that are
-  over there, then takes its settings if they changed; nothing without a membership.
+  over there, removes the accounts it has no more, then takes its settings if they changed; nothing without a membership.
   """
   @spec beat() :: :ok
   def beat do
@@ -102,18 +102,23 @@ defmodule QPBX.Directory.Membership do
 
   defp beat(m) do
     Reservations.joined()
-    for sessions <- Passes.asked(), do: beat(m, sessions)
+    for asked <- Passes.asked(), do: beat(m, asked)
     :ok
   end
 
-  defp beat(m, sessions) do
+  defp beat(m, {sessions, accounts}) do
     # The error: for the directory's admin, who has to change something there.
-    body = %{settings_error: m.settings_error, sessions: sessions}
+    body = %{
+      settings_error: m.settings_error,
+      sessions: sessions,
+      accounts: Enum.map(accounts, &Map.take(&1, [:id, :kind, :email]))
+    }
 
     case post(m.address, "/directory/heartbeat", body, identity(m)) do
       {:ok, %{"time" => _} = reply} ->
         note(m, last_success_at: DateTime.utc_now(:second))
         Passes.over(sessions, reply["ended"])
+        Passes.removed(accounts, reply["gone"])
         Settings.follow(m, reply["settings"])
         Resellers.follow()
 

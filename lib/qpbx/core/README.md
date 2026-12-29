@@ -105,9 +105,10 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   a company's own number format stays its own. `export/0` and `put/2` are the directory's side and the cell's,
   `rows`, `write`, `drop` and `changed` (the kinds that changed, with what is no more) what Billing and Notify build theirs on
   (`lib/qpbx/directory/README.md`). `Core.SharedCheck` compares what is decided about calls before and after `put/2` and refuses
-  it; `own/0` makes the copies the cell's own when it leaves (and answers the logo files left to delete).
+  it; `own/1` makes the copies the cell's own when it leaves (and answers the logo files left to delete),
+  a reseller without a company only when Billing still needs it (the ids it is given).
   Resellers are among them (`QPBX.Core.SharedResellers`): `changeable/1` with a reseller tells whether it is the directory's
-  (`{:error, :directory}` from every change of it, its brand and its admins) or the cell's own; their password and logos come
+  (`{:error, :directory}` from every change of it and its brand, and a new admin) or the cell's own; their password and logos come
   by `put_password/2` and `put_logo/3` for those `wanting/0`; `gone/1` are those to remove.
   `offered_plans/1`: which of these plans a new company may get there.
 - A directory's people in its cell (`QPBX.Core.DirectoryAccounts`, #9): `enter/2` makes or updates the platform or reseller admin
@@ -115,7 +116,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   method `directory`); `{:error, :own_account | :no_reseller | :suspended}`. Emails are unique among this installation's own
   accounts only: a directory's may repeat one, and a search by email finds the own one first. What changes such an account
   or its credentials (setup link, password, 2FA, passkeys, profile, `confirm_identity/2`) is `{:error, :directory_account}`.
-  `leave_directory_accounts/0` removes them and their sessions.
+  `leave_directory_accounts/0` removes them and their sessions; `remove_directory_accounts/1` those of `directory_accounts/0` the
+  directory has no more, unless they entered since (audit `directory.account_removed`). `admins/1`, on the directory: who has these ids.
 - Plans: `list_plans/0`, `get_plan!/1`, `change_plan/2`, `create_plan/2`, `update_plan/3`
   (announces `ConfigChanged` "plans", so call control uses the new limits at once).
 - Resellers (platform, `QPBX.Core.Resellers`, table `resellers`; `docs/RESELLERS.md`, R-1):
@@ -130,7 +132,7 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `tenants.reseller_id` through `create_tenant/2` and `update_tenant/3` (platform only), whose plan
   must then be one of the reseller's (`Resellers.validate_tenant/1`).
 - Reseller admins (`QPBX.Core.ResellerAdmin`, table `reseller_admins`, R-2a): `create_reseller_admin/3`,
-  `delete_reseller_admin/2` (its sessions end), `list_reseller_admins/1`, `get_reseller_admin/1`,
+  `delete_reseller_admin/2` (its sessions end; in a cell also its own admin of a directory's reseller), `list_reseller_admins/1`, `get_reseller_admin/1`,
   `change_reseller_admin/1`, `authenticate_reseller_admin/2` (`{:error, :suspended}` with its
   reseller). Same credentials as platform admins (setup links, TOTP, passkeys:
   `passkeys.reseller_admin_id`). `Scope` kind `:reseller` (`reseller_id`); `Scope.run/2` for it

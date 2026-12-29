@@ -3,14 +3,14 @@ defmodule QPBX.Web.Platform.ResellersLive do
   Platform admin: resellers (`/platform/resellers`), a new one (`/new`) or one (`/:id`): its
   name, slug (fixed once made), the plans it may give its companies, its limits over all of them,
   its companies, and deleting it (refused while it has companies). A company is put under a
-  reseller on the company's page. In a cell a directory's are only read.
+  reseller on the company's page. On a directory also the cells it may be in; in a cell a directory's are only read.
   """
   use QPBX.Web, :live_view
-  alias QPBX.Core
+  alias QPBX.{Core, Directory}
   alias QPBX.Core.Reseller
   alias QPBX.Web.ResellerAdminParts
 
-  @changes ~w(save suspend resume invite_admin remove_admin delete)
+  @changes ~w(save suspend resume invite_admin delete)
 
   @impl true
   def mount(_params, _session, socket),
@@ -42,6 +42,8 @@ defmodule QPBX.Web.Platform.ResellersLive do
       reseller: r,
       tenants: if(r.id, do: Core.reseller_tenants(r), else: []),
       admins: if(r.id, do: Core.list_reseller_admins(r), else: []),
+      cells: if(r.id && Directory.enabled?(), do: Directory.joined_cells()),
+      its_cells: if(r.id, do: Enum.map(Directory.reseller_cells(r.id), & &1.name), else: []),
       admin_form: to_form(Core.change_reseller_admin(), as: :admin),
       form: to_form(Core.change_reseller(r))
     )
@@ -79,6 +81,17 @@ defmodule QPBX.Web.Platform.ResellersLive do
     %{reseller: r, current_account: actor} = socket.assigns
     {:ok, r} = apply(Core, String.to_existing_atom(action), [r, actor])
     {:noreply, socket |> editing(r) |> load_rows()}
+  end
+
+  def handle_event("save_cells", %{"cells" => names}, %{assigns: %{cells: cells}} = socket)
+      when is_list(names) and is_list(cells) do
+    %{reseller: r, current_account: actor} = socket.assigns
+    :ok = Directory.put_reseller_cells(r, names, actor)
+
+    {:noreply,
+     socket
+     |> put_flash(:info, gettext("Reseller %{name} saved.", name: r.name))
+     |> editing(r)}
   end
 
   def handle_event("invite_admin", %{"admin" => p}, socket) do
@@ -314,6 +327,35 @@ defmodule QPBX.Web.Platform.ResellersLive do
           </.button>
         </.form_actions>
       </.form>
+
+      <form :if={@cells} id="reseller-cells" phx-submit="save_cells">
+        <.section
+          title={gettext("Cells it may be in")}
+          icon="hero-cube-transparent"
+          hint={
+            gettext(
+              "Its admins can open only these cells, and only these get its mail server's password and its logos."
+            )
+          }
+        >
+          <input type="hidden" name="cells[]" value="" />
+          <label :for={c <- @cells} class="flex items-center gap-2 py-1 text-sm cursor-pointer">
+            <input
+              type="checkbox"
+              name="cells[]"
+              value={c.name}
+              id={"in-#{c.name}"}
+              checked={c.name in @its_cells}
+              class="checkbox checkbox-sm checkbox-primary"
+            />
+            <span dir="ltr">{c.name}</span>
+          </label>
+          <p :if={@cells == []} class="text-sm text-muted">{gettext("No cell has joined.")}</p>
+        </.section>
+        <.form_actions :if={@cells != []}>
+          <.button variant="primary" id="save-cells">{gettext("Save")}</.button>
+        </.form_actions>
+      </form>
 
       <.section
         :if={@reseller.id}
