@@ -2,6 +2,16 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-29: A reseller's address leads to the directory, and its admins sign in there
+
+What (#9, G-5 part 2; changes 2026-12-25, where it led to a cell): in a directory, resellers' admins sign in at the directory
+as platform admins do, and enter a cell with a one-time pass. A company under such a reseller has its own domain or its
+default address in links, never the reseller's.
+Why: a reseller can have companies in several cells, so no one cell is the right one; and a cell broken into must not
+hold the password or second factor of someone who works in others.
+Cost: with the directory down a reseller's address does not open; its companies' own addresses, phones and calls do.
+Rejected: copying the admins' logins to every cell; choosing one cell per reseller.
+
 ## 2026-12-26: The notice is recorded as it is heard, and joined to the recording
 
 What (#99): what the other party hears before the call is connected is recorded on their own channel, in a file of its own,

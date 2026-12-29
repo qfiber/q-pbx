@@ -11,13 +11,19 @@ defmodule QPBX.Directory do
   require Logger
   alias QPBX.Core.Leader
   alias QPBX.Directory.{Authority, Cells, Heartbeat, Index, Membership}
-  alias QPBX.Directory.{Nginx, Passes, Reservations, Settings}
+  alias QPBX.Directory.{Nginx, Passes, Questions, Reservations, Settings}
 
   @doc "Whether this installation is the directory (`QPBX_DIRECTORY=true`)."
   @spec enabled?() :: boolean()
   def enabled?, do: Application.get_env(:qpbx, __MODULE__, [])[:enabled] == true
 
   ## On the directory
+
+  @doc """
+  Asks every joined cell the same at once (`QPBX.Web.CellAnswersController` lists the questions):
+  `[{cell, {:ok, answer} | {:error, text}}]` by name, within about 5 seconds.
+  """
+  defdelegate ask_cells(question, params \\ %{}), to: Questions, as: :ask
 
   @doc """
   Invites a cell (`name`, `address`: its `https://` address), audited: `{:ok, cell, token}`. The
@@ -209,6 +215,9 @@ defmodule QPBX.Directory do
     Process.sleep(every)
     tell_nginx(every)
   end
+
+  @doc "Whether a client's certificate (nginx's URL-escaped PEM) is this cell's directory asking."
+  defdelegate asked_by_directory?(escaped_pem), to: Questions, as: :directory?
 
   @doc "The address of the directory that decides the platform's settings here, or nil: they are changed here."
   @spec managed_by() :: String.t() | nil

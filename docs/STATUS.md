@@ -1147,6 +1147,12 @@ Kamailio gets its real config.
 
 ## In progress
 
+- The directory, step G-5 part 2 (#9, started 2026-12-29): resellers kept on the directory and copied to every cell; platform
+  and reseller admins sign in on the directory and enter a cell with a one-time pass, their passwords and second factors
+  staying there. So far only the `from_directory` columns; both parts are being built, nothing reviewed or tried in the
+  lab yet. A reseller's own address will lead to the directory, not to a cell (agreed 2026-12-29). G-6 begun beside it (branch `g6`): the directory asks every
+  cell at once and a cell answers with its companies, calls and health (tested, not in the lab); its pages wait for the
+  passes. Then G-7 and G-8. No blockers.
 - Cells step 1, measurements (#1, #2; 2026-12-05), results in `docs/CLUSTER.md` (Measurements).
   Transcoding (`lab/load/load.py --codec opus`): about 70 Opus-to-A-law calls per vCPU at MOS 4.5,
   against 500 or more passed through; with every call recorded about 55 and 200, after

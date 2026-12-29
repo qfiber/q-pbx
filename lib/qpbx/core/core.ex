@@ -662,6 +662,28 @@ defmodule QPBX.Core do
   ## Tenants
 
   def list_tenants, do: Repo.all(from t in Tenant, order_by: t.name, preload: [:plan, :reseller])
+
+  @doc "How many extensions and numbers each company has: `%{tenant_id => %{extensions: n, numbers: n}}`; one with neither is left out."
+  @spec count_by_tenant() :: %{String.t() => %{extensions: integer(), numbers: integer()}}
+  def count_by_tenant do
+    count = fn schema ->
+      Map.new(
+        Repo.all(
+          from r in schema,
+            where: not is_nil(r.tenant_id),
+            group_by: r.tenant_id,
+            select: {r.tenant_id, count()}
+        )
+      )
+    end
+
+    {extensions, numbers} = {count.(QPBX.Core.Extension), count.(QPBX.Core.Did)}
+
+    for id <- Enum.uniq(Map.keys(extensions) ++ Map.keys(numbers)), into: %{} do
+      {id, %{extensions: extensions[id] || 0, numbers: numbers[id] || 0}}
+    end
+  end
+
   def get_tenant!(id), do: Tenant |> Repo.get!(id) |> Repo.preload(:plan)
 
   @doc "A tenant with its plan, or nil (background jobs: it may have been removed)."

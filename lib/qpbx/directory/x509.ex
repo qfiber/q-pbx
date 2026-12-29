@@ -86,6 +86,15 @@ defmodule QPBX.Directory.X509 do
   @spec signed?(der(), der()) :: boolean()
   def signed?(certificate, authority), do: signed_key(certificate, authority) != nil
 
+  @doc "Whether `certificate` has exactly this subject."
+  @spec named?(der(), String.t()) :: boolean()
+  def named?(certificate, name) do
+    {:Certificate, tbs, _, _} = :public_key.pkix_decode_cert(certificate, :plain)
+    elem(tbs, 6) == name(name)
+  rescue
+    _ -> false
+  end
+
   @doc "Whether `certificate` is for `key` and signed by `authority`."
   @spec issued?(der(), der(), der()) :: boolean()
   def issued?(certificate, authority, key),

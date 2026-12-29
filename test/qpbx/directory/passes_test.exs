@@ -259,6 +259,13 @@ defmodule QPBX.Directory.PassesTest do
     assert Directory.membership().last_error == nil
   end
 
+  test "removed on the directory, the cell ends the sessions begun with its passes", c do
+    {_, token} = entered(c.admin, c.session)
+    {:ok, _} = Directory.remove_cell("here", @actor)
+    Membership.beat()
+    refute live?(token)
+  end
+
   test "a directory that is down, or of an older release, ends nothing", c do
     {_, token} = entered(c.admin, c.session)
     Repo.delete_all(where(UserSession, id: ^c.session.id))

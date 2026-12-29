@@ -23,7 +23,8 @@ address, and passes the request there with TLS. WebSockets and uploads go the sa
 
 | Request | How the cell is found |
 | --- | --- |
-| A company's or reseller's own address | DNS leads straight to the cell, not through the directory |
+| A company's own address | DNS leads straight to the cell, not through the directory |
+| A reseller's own address | DNS leads to the directory: its admins sign in there, its companies' users give their email and go on to their cell |
 | `/v1`, MCP, the event stream | the key's SHA-256, or `X-Tenant` with a reseller's key |
 | The shared portal, signing in | the email address, the only thing the directory asks; the browser goes on to the cell's own address for the password and everything after |
 | The shared portal, signed in | not through the directory: the person is on the cell's own address |
@@ -77,8 +78,9 @@ down, a cell refuses only what needs a reservation (a new company, number, phone
   server, log or referrer sees.
 - Every page of a cell is on the cell's own address. Through the directory, all the cells' pages and the platform's
   would be one web origin, and one cell broken into could act there as a platform admin.
-- A platform admin is signed in at the directory and enters a cell with a one-time pass of 30 seconds,
-  written to both audit logs.
+- Platform admins and resellers' admins are signed in at the directory and enter a cell with a one-time pass of 30
+  seconds, written to both audit logs. No cell gets their password or second factor; signed out at the directory, they
+  are out of the cells within about a minute.
 
 ## Order of work
 
@@ -104,3 +106,4 @@ Each lands with tests, a lab check, and a review by the reviewer and security ag
 3. The platform admin chooses a new company's cell; the one with the most room is offered.
 4. A cell that cannot reach the directory adds no users, phones, numbers or keys until it is back:
    otherwise the same name could be given in two cells.
+5. A reseller's own address leads to the directory, not to a cell: its companies can be in several (2026-12-29).

@@ -85,6 +85,13 @@ defmodule QPBX.Web.Router do
     post "/index/replace", DirectoryController, :replace
   end
 
+  # What a cell answers its directory; the controller checks that it is the one asking.
+  scope "/cell", QPBX.Web do
+    post "/companies", CellAnswersController, :companies
+    post "/calls", CellAnswersController, :calls
+    post "/health", CellAnswersController, :health
+  end
+
   # Phones fetching their configuration (QPBX.Provisioning): no session, no CSRF; the
   # controller checks the MAC, the phone's password and the rate limits.
   scope "/prov", QPBX.Web do
