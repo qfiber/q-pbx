@@ -1,7 +1,7 @@
 # Status
 
 **Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03; checked after two weeks (2026-12-17): healthy, the condition not met yet (critical alerts in that time, all since resolved, and few real calls). The Meow wake-up condition met (2026-12-19). Phases 1 to 3 done. Released as a beta from v0.2.0-beta.1 (2026-12-19): 1.0's features are in; left for 1.0 are two weeks in production without a critical alert, #16 (a registration carrier) and #13 (fax through an HT802).
-**Last updated:** 2026-12-28
+**Last updated:** 2026-12-29
 
 ## Phase 1 goal
 
@@ -41,6 +41,12 @@ Kamailio gets its real config.
 
 ## Done
 
+- An upgrade and the nightly file backup no longer get in each other's way (2026-12-29): on a server with S3 backups under a
+  bucket lock, the automatic upgrade to beta.8 found restic's repository locked (exit 11) and rolled back. The
+  prune repacked small young files and then retried deleting them against the bucket lock for up to two hours; it now
+  repacks nothing under a lock (`--max-repack-size 0`), `qpbx-backup-config apply` and a restore read without a lock, and a
+  backup first removes a dead server's lock. Reproduced and checked with restic 0.18.0 in a Debian 13 container
+  (young files removed: 28 before, 0 after; backup and restore after a prune killed halfway). Not tried: a whole server restore.
 - The Ansible collections come from GitHub at fixed versions (2026-12-28): Ansible Galaxy was down for days (503), and with it
   CI, the call tests and the release bundle, which all installed them from there.
 - The recording notice is part of the recording (#99, 2026-12-26): an announcement on a call in, and an extension's message on

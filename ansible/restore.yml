@@ -81,14 +81,14 @@
       changed_when: true
 
     # The latest snapshot, or for a point in time the newest one taken at or before it (the
-    # files then match the database).
+    # files then match the database). Without a lock: the lost server may have left its own.
     - name: Files from the snapshot (secrets first, before anything could generate new ones)
       ansible.builtin.shell: |
         set -euo pipefail
         set -a; . /etc/qpbx-backup/restic.env; set +a
         snap=latest
         {% if qpbx_restore_target_time is defined %}
-        snap=$(restic snapshots --tag qpbx --json | python3 -c '
+        snap=$(restic snapshots --no-lock --tag qpbx --json | python3 -c '
         import datetime, json, sys
         target = datetime.datetime.fromisoformat(sys.argv[1].replace(" ", "T"))
         if target.tzinfo is None: target = target.replace(tzinfo=datetime.timezone.utc)
@@ -96,7 +96,7 @@
         print(max(snaps, key=lambda s: s["time"])["id"] if snaps else "")' "{{ qpbx_restore_target_time }}")
         [[ -n $snap ]] || { echo "no file snapshot at or before {{ qpbx_restore_target_time }}" >&2; exit 1; }
         {% endif %}
-        restic restore "$snap" --tag qpbx --target / --include /etc/qpbx --include {{ qpbx_data_dir }}
+        restic restore "$snap" --no-lock --tag qpbx --target / --include /etc/qpbx --include {{ qpbx_data_dir }}
       args:
         executable: /bin/bash
       changed_when: true

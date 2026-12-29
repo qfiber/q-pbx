@@ -7,6 +7,15 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+### Fixed
+
+- An upgrade failed, and was rolled back, while the nightly file backup was cleaning up: with a storage that locks its
+  backups the cleanup could run for two hours, over the 3:00 of automatic updates. The upgrade no longer waits for
+  the backup's lock, and the cleanup no longer tries to delete files the storage protects (those already tried
+  are gone after the lock's days).
+- A server that died during that cleanup left a lock behind: every later file backup failed, and so did a restore. Backups
+  now remove a lock whose server is gone, and a restore needs none.
+
 ## [v0.2.0-beta.8] - 2026-12-28
 
 ### Added

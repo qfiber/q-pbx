@@ -115,7 +115,10 @@ class UsedFolder(unittest.TestCase):
         calls = []
 
         def fake(cmd, **_):
+            nonlocal restic_rc
             calls.append(cmd[0] if cmd[0] != "runuser" else "pgbackrest")
+            if cmd[:2] == ["restic", "cat"] and "--no-lock" not in cmd:
+                restic_rc = 11  # restic: locked, by the nightly cleanup
             rc, out = (stanza_rc, stanza_out) if cmd[0] == "runuser" else (restic_rc, "")
             return subprocess.CompletedProcess(cmd, 0 if cmd[1:2] == ["init"] else rc, out, "")
         with mock.patch.object(bc, "write", lambda s: None), mock.patch.object(bc, "cipher", lambda s: "c" * 40), \
@@ -127,6 +130,9 @@ class UsedFolder(unittest.TestCase):
 
     def test_new_folder_is_created(self):
         self.assertEqual(self.apply(), ["pgbackrest", "restic", "restic"])
+
+    def test_a_running_cleanup_does_not_stop_an_upgrade(self):
+        self.assertEqual(self.apply(restic_rc=0), ["pgbackrest", "restic"])
 
     def test_restic_with_another_password(self):
         with self.assertRaisesRegex(bc.Refused, "already holds backups"):

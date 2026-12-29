@@ -18,16 +18,20 @@ run() {
     db)
       # Full on Sundays and when none exists yet, else differential.
       type="diff"
-      if [[ $(date +%u) == 7 ]] || ! runuser -u postgres -- pgbackrest --stanza=qpbx info --output=json | grep -q '"type":"full"'; then
+      if [[ $(date +%u) == 7 ]] || ! grep -q '"type":"full"' < <(runuser -u postgres -- pgbackrest --stanza=qpbx info --output=json); then
         type=full
       fi
       runuser -u postgres -- pgbackrest --stanza=qpbx --type=$type backup ;;
     files)
       # With a lock: every snapshot of the lock period kept, and only data no snapshot uses any
-      # more removed (never repacked), which is always older than the lock.
+      # more removed, which is always older than the lock. Nothing repacked: restic would then delete
+      # the young files it repacked, and retry each for 15 minutes.
       lock=()
-      [[ $lock_days -gt 0 ]] && lock=(--keep-within "${lock_days}d" --max-unused unlimited)
-      restic backup --tag qpbx /etc/qpbx "${status_dir%/backup-status}" &&
+      [[ $lock_days -gt 0 ]] && lock=(--keep-within "${lock_days}d" --max-unused unlimited --max-repack-size 0)
+      # A server that died during a cleanup left its lock, which would stop every later backup;
+      # only locks whose owner is gone are removed.
+      restic unlock &&
+        restic backup --tag qpbx /etc/qpbx "${status_dir%/backup-status}" &&
         restic forget --tag qpbx --prune \
           --keep-daily "$keep_daily" --keep-weekly "$keep_weekly" --keep-monthly "$keep_monthly" "${lock[@]}" ;;
     *) echo "usage: qpbx-backup db|files" >&2; return 2 ;;
@@ -45,7 +49,7 @@ echo "$out"
 # The backups there are now, for the portal's backup page.
 case $kind in
   db) info=$(timeout 120 runuser -u postgres -- pgbackrest --stanza=qpbx info 2>&1) ;;
-  files) info=$(timeout 120 restic snapshots --tag qpbx --compact 2>&1) ;;
+  files) info=$(timeout 120 restic snapshots --no-lock --tag qpbx --compact 2>&1) ;;
 esac
 # A failure's first error line says why; otherwise the last line.
 detail=$(echo "$out" | grep -v '^\s*$' | tail -1)

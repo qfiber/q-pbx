@@ -281,7 +281,8 @@ def apply(s):
             fail(used)
         raise subprocess.CalledProcessError(stanza.returncode, stanza.args, stanza.stdout, stanza.stderr)
     env = dict(os.environ, **dict(line.split("=", 1) for line in restic_env(s).splitlines() if "=" in line))
-    repo = subprocess.run(["restic", "cat", "config"], env=env, capture_output=True, text=True)
+    # Without a lock: the nightly cleanup may hold it while an upgrade runs this.
+    repo = subprocess.run(["restic", "cat", "config", "--no-lock"], env=env, capture_output=True, text=True)
     if repo.returncode == 12:  # restic: wrong password
         fail(used)
     if repo.returncode == 10:  # restic: no repository yet
