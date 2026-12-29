@@ -21,6 +21,7 @@ wait under Unreleased until the next release takes them.
 
 ### Changed
 
+- A directory refuses new organizations and numbers of its own, also by the API and CSV: they are made in a cell.
 - In a directory of several cells, a reseller's own address leads to the directory, where its admins sign in. Admins of a reseller
   that is still kept in one cell sign in at that cell's own address, and the sign-in page says so.
 

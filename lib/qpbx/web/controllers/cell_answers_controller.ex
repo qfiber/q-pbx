@@ -32,10 +32,13 @@ defmodule QPBX.Web.CellAnswersController do
 
   @doc "Its calls in progress, each with its company's name."
   def calls(conn, params) do
-    names = Map.new(companies(params), &{&1.id, &1.name})
+    live = Telephony.list_live_calls(%Scope{kind: :platform})
+
+    names =
+      live |> Enum.map(& &1.tenant_id) |> Enum.uniq() |> Core.tenant_names(params["reseller"])
 
     calls =
-      for c <- Telephony.list_live_calls(%Scope{kind: :platform}),
+      for c <- live,
           name = names[c.tenant_id],
           do: c |> Map.take(@call) |> Map.put(:company, name)
 

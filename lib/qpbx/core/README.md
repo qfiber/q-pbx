@@ -164,6 +164,7 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `brand_of_host/1` by portal address, `brand_owner/1` for serving a logo. A company's own:
   `change_tenant_brand/2`, `update_tenant_brand/3`, `put_brand_logo/4` (a reseller's too; a storage
   key, returns the old one), `{:error, :not_in_plan}` without the feature; `brand_look_fields/0`.
+- `tenant_names/2`: names of companies by id, with a reseller's id only of its own.
 - A reseller's use of its limits (`QPBX.Core.ResellerUse`): `reseller_use_here/1` (by id: `tenants`, `extensions`, `numbers` in this
   installation), `reseller_use_elsewhere/1` (in the directory's other cells, as last told; the limits add it),
   `copied_reseller_ids/0` and `put_reseller_use_elsewhere/1` for the heartbeat. Pages use `QPBX.Directory.reseller_use/1`, the total.
@@ -599,7 +600,7 @@ the platform number rule's when not given: one platform serves several countries
   `:taken`, `:unavailable`, `:limited`; `:directory_unavailable` from single sign-on and SCIM). What the write
   would refuse is checked first, in the function given to `write/3` (`refers/2`: foreign keys): it runs in a
   directory's cell and on the directory only. On the directory itself `write/3` writes a reseller's or its admin's names only while no
-  cell has them (`beside_cells/2`); `shared/1` tells which of some names they have. Those of copied ones are not the cell's. Also the behaviour the directory
+  cell has them (`beside_cells/2`) and refuses every new company and number, which are made in a cell; `shared/1` tells which of some names they have. Those of copied ones are not the cell's. Also the behaviour the directory
   implements (`member?/0`, `directory?/0`, `managed?/0`, `beside_cells/2`, `reserve/3`, `release/2`), set by `config :qpbx, QPBX.Core.Reservations`.
   Never call a guarded function inside a transaction: the request would hold it open.
 - `with_tenant/2`: run a function with row-level security scoped to one tenant; a function

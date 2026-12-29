@@ -172,7 +172,7 @@ defmodule QPBX.Web.CellLoginTest do
   end
 
   test "asking signs nobody in and counts against nobody, also a local account" do
-    user = user_fixture(tenant_fixture(), "tenant_user")
+    user = user_fixture(DirectoryNginx.older(fn -> tenant_fixture() end), "tenant_user")
     login = %{email: user.email, password: password()}
     conn = post(build_conn(), ~p"/login", login: login)
     assert target(conn) =~ "example.test"

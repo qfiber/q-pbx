@@ -39,7 +39,11 @@ defmodule QPBX.Web.Api.NumberController do
 
   def operation(:create),
     do:
-      op("Numbers", "Add a number at a carrier trunk", "write", :platform,
+      op(
+        "Numbers",
+        "Add a number at a carrier trunk. Refused on a directory (422): a number is added in one of its cells",
+        "write",
+        :platform,
         body: Schemas.input(Did, "NumberInput", ~w(number trunk_id)),
         status: 201,
         response: @did

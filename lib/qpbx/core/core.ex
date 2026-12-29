@@ -694,6 +694,14 @@ defmodule QPBX.Core do
     end
   end
 
+  @doc "Names of these companies by id; with a reseller's id only of its own."
+  @spec tenant_names([String.t()], String.t() | nil) :: %{String.t() => String.t()}
+  def tenant_names(ids, reseller_id \\ nil) do
+    names = from t in Tenant, where: t.id in ^ids, select: {t.id, t.name}
+    names = if reseller_id, do: where(names, reseller_id: ^reseller_id), else: names
+    Map.new(Repo.all(names))
+  end
+
   def get_tenant!(id), do: Tenant |> Repo.get!(id) |> Repo.preload(:plan)
 
   @doc "A tenant with its plan, or nil (background jobs: it may have been removed)."

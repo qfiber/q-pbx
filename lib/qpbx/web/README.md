@@ -388,7 +388,8 @@ and `/reseller/cells/companies` (`Cells.CompaniesLive`; `/new` chooses the cell 
 fewest extensions first), `/platform/cells/calls` and `/reseller/cells/calls` (`Cells.CallsLive`, asked again 3 seconds after each
 answer), and each cell's health on `/platform/cells` (every 10 seconds). The cells are asked beside the page
 (`CellsParts.ask/2`); a silent one is named, to a reseller without the reason. The menu's Organizations and Calls lead there, a reseller's
-Numbers is left out, and `/platform/tenants/new` goes on to the choice of the cell. The directory's own organizations, if any, are linked below the list.
+Numbers is left out, and `/platform/tenants/new` goes on to the choice of the cell. The directory's own organizations, if any, are linked below the list;
+it makes no new organization or number, also by `/v1` and CSV (422 or the row's error: made in a cell).
 A reseller's home page and `/platform/resellers` show its use over all cells (`Directory.reseller_use/1`).
 
 **FreeSWITCH:** `POST /internal/freeswitch/dialplan` (`FreeswitchController`): loopback only

@@ -16,6 +16,12 @@ defmodule QPBX.Directory.QuestionsTest do
     %{here: here}
   end
 
+  # What was answered is shared for a few seconds.
+  defp fresh do
+    pid = Process.whereis(Directory.Answers)
+    for {key, _} <- :sys.get_state(pid).answers, do: send(pid, {:forget, key})
+  end
+
   test "its companies with what they use, all or one reseller's" do
     {:ok, r} = Core.create_reseller(%{name: "R", slug: "rs"}, @actor)
     mine = tenant_fixture()
@@ -26,24 +32,50 @@ defmodule QPBX.Directory.QuestionsTest do
     assert Directory.ask_cells("companies", %{reseller: r.id}) == []
     :ok = Directory.put_reseller_cells(r, ["here"], @actor)
 
-    assert [{%{name: "here"}, {:ok, %{"companies" => all}}}] = Directory.ask_cells("companies")
-    assert Enum.sort(Enum.map(all, & &1["id"])) == Enum.sort([mine.id, other.id])
+    assert [{%{name: "here"}, {:ok, all}}] = Directory.ask_cells("companies")
+    assert Enum.sort(Enum.map(all, & &1.id)) == Enum.sort([mine.id, other.id])
 
-    assert [{_, {:ok, %{"companies" => [one]}}}] =
+    assert [{_, {:ok, [one]}}] =
              Directory.ask_cells("companies", %{reseller: r.id})
 
-    assert %{"extensions" => 0, "numbers" => 0, "suspended" => false} = one
-    assert {one["id"], one["reseller_id"]} == {mine.id, r.id}
+    assert %{extensions: 0, numbers: 0, suspended: false} = one
+    assert {one.id, one.reseller_id} == {mine.id, r.id}
+  end
+
+  test "a call has its company's name, only of the reseller asked for" do
+    {:ok, r} = Core.create_reseller(%{name: "R", slug: "rs"}, @actor)
+    :ok = Directory.put_reseller_cells(r, ["here"], @actor)
+    mine = tenant_fixture()
+    other = tenant_fixture()
+    mine |> Ecto.Changeset.change(reseller_id: r.id) |> Repo.update!()
+    for t <- [mine, other], do: live_call_fixture(t.id, "100", "101")
+
+    assert [{_, {:ok, [_, _]}}] = Directory.ask_cells("calls")
+    assert [{_, {:ok, [call]}}] = Directory.ask_cells("calls", %{reseller: r.id})
+    assert {call.company, call.direction, call.from} == {mine.name, "inbound", "100"}
+  end
+
+  test "however often it is asked, one connection pool for a cell" do
+    ask = fn ->
+      for question <- ~w(companies calls health), do: Directory.ask_cells(question)
+      fresh()
+      DynamicSupervisor.count_children(Req.FinchSupervisor).active
+    end
+
+    pools = ask.()
+    for _ <- 1..4, do: assert(ask.() == pools)
   end
 
   test "calls and health" do
-    assert [{_, {:ok, %{"calls" => []}}}] = Directory.ask_cells("calls")
+    assert [{_, {:ok, []}}] = Directory.ask_cells("calls")
 
-    assert [{_, {:ok, %{"status" => _, "failing" => _, "calls" => 0}}}] =
+    assert [{_, {:ok, %{status: _, failing: _, calls: 0}}}] =
              Directory.ask_cells("health")
   end
 
   test "a cell that does not answer is named, the others answer", %{here: here} do
+    fresh()
+
     {:ok, away, _} =
       Directory.invite_cell(%{name: "away", address: "https://away.example.test"}, @actor)
 

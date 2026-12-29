@@ -172,7 +172,6 @@ defmodule QPBX.Directory.ResellerUseTest do
       for bad <- [
             nil,
             "x",
-            [],
             [%{"id" => r.id}],
             [counts(r.id, -1, 0, 0)],
             [counts(r.id, 7, 7, 7), counts(own.id, 7, 7, 7)]
@@ -180,6 +179,29 @@ defmodule QPBX.Directory.ResellerUseTest do
         assert told(r, bad).elsewhere_tenants == 3
         assert Repo.get!(Reseller, own.id).elsewhere_tenants == 0
       end
+    end
+
+    test "one the directory does not name, or has no more, has nothing elsewhere", c do
+      other = reseller(c.plan)
+      content = DirectoryNginx.content()
+      r = copy(c.r, %{elsewhere_tenants: 3, elsewhere_extensions: 3, elsewhere_numbers: 3})
+      other = copy(other, %{elsewhere_tenants: 3})
+      assert told(r, [counts(other.id, 5, 5, 5)]).elsewhere_tenants == 0
+      assert Repo.get!(Reseller, other.id).elsewhere_tenants == 5
+      assert told(r, []).elsewhere_numbers == 0
+      assert Repo.get!(Reseller, other.id).elsewhere_tenants == 0
+
+      # Kept for its company, deleted there.
+      company(r, c.plan)
+      r |> Ecto.Changeset.change(elsewhere_tenants: 3) |> Repo.update!()
+
+      content =
+        update_in(content["resellers"], fn rows -> Enum.reject(rows, &(&1["id"] == r.id)) end)
+
+      assert %{settings_error: nil} = DirectoryNginx.copy(content)
+
+      assert %{directory_removed_at: %DateTime{}, elsewhere_tenants: 0} =
+               Repo.get!(Reseller, r.id)
     end
 
     test "the limits on companies, extensions and numbers count the others'", c do

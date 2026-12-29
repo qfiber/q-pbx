@@ -5,59 +5,104 @@ defmodule QPBX.Directory.Questions do
   passes on the requests of others.
   """
   require Logger
-  alias QPBX.Directory.{Authority, Cells, Client, Membership, Resellers, X509}
+  import Ecto.Query
+  alias QPBX.Directory.{Answer, Answers, Authority, Cell, Client, Membership, Resellers, X509}
+  alias QPBX.Repo
 
   @name "Q-PBX directory questions"
   @timeout 5_000
-  # A cell's companies, a few hundred bytes each.
-  @max_body 20_000_000
+  # Of one cell's answer while it is read; the largest honest one takes less than half.
+  @max_heap_bytes 128_000_000
+  # Far less than a certificate lasts (X509).
+  @identity_days 365
 
   @doc """
-  Each joined cell with its answer or why there is none, by name; the slowest has 5 seconds. With `reseller` in
-  `params` only the cells it may be in: no other is asked, so none can answer.
+  Each joined cell with its answer (read by `QPBX.Directory.Answer`) or why there is none, by name; the slowest has 5
+  seconds. With `reseller` in `params` only the cells it may be in: no other is asked, so none can answer. Those who
+  ask the same of the same cells within a few seconds share one answer (`QPBX.Directory.Answers`).
   """
-  @spec ask(String.t(), map()) :: [{QPBX.Directory.Cell.t(), {:ok, map()} | {:error, String.t()}}]
+  @spec ask(String.t(), map()) ::
+          [{Cell.t(), {:ok, [map()] | map()} | {:error, String.t()}}]
   def ask(question, params \\ %{}) do
-    all = if id = params[:reseller], do: Resellers.cells(id), else: Cells.list()
-    cells = for %{fingerprint: "" <> _, removed_at: nil} = cell <- all, do: cell
-    identity = if cells != [], do: identity()
+    cells = if id = params[:reseller], do: Resellers.cells(id), else: joined()
+    cells = for %{fingerprint: "" <> _} = cell <- cells, do: cell
+    asked = for c <- cells, do: {c.id, c.address, c.fingerprint}
 
-    cells
-    |> Task.async_stream(&ask_one(&1, question, params, identity),
+    # The cells are in the key: one taken off a list is gone at once.
+    if cells == [],
+      do: [],
+      else: Answers.shared({question, params, asked}, fn -> ask_all(cells, question, params) end)
+  end
+
+  defp joined, do: Repo.all(from c in Cell, where: is_nil(c.removed_at), order_by: c.name)
+
+  defp ask_all(cells, question, params) do
+    identity = identity()
+
+    Answers.tasks()
+    |> Task.Supervisor.async_stream_nolink(cells, &ask_one(&1, question, params, identity),
       max_concurrency: 20,
       timeout: @timeout + 1_000,
       on_timeout: :kill_task
     )
     |> Enum.zip_with(cells, fn
       {:ok, answer}, cell -> {cell, answer}
-      {:exit, _}, cell -> {cell, {:error, "no answer in time"}}
+      {:exit, :timeout}, cell -> {cell, {:error, "no answer in time"}}
+      {:exit, :killed}, cell -> {cell, {:error, "its answer takes too much memory"}}
+      {:exit, _}, cell -> {cell, {:error, "unexpected answer"}}
     end)
   end
 
   defp ask_one(cell, question, params, identity) do
+    Process.flag(:max_heap_size, %{
+      size: div(@max_heap_bytes, :erlang.system_info(:wordsize)),
+      kill: true,
+      error_logger: false,
+      include_shared_binaries: true
+    })
+
     timeouts = [
       connect_timeout: 3_000,
       receive_timeout: @timeout,
       request_timeout: @timeout,
-      max_body: @max_body
+      max_body: Answer.most_bytes(question)
     ]
 
     case Client.post(cell.address, "/cell/" <> question, params, identity, timeouts) do
+      {:ok, answer} -> Answer.read(question, answer, params)
       {:error, {404, _}} -> {:error, "its release does not know this question"}
       {:error, {status, _}} -> {:error, "answered with status #{status}"}
-      answer -> answer
+      error -> error
     end
   rescue
-    # Linked to who asks: one cell's odd answer would take the others' with it.
     e ->
       Logger.warning("directory: #{cell.name} not asked: #{inspect(e.__struct__)}")
       {:error, "unexpected answer"}
   end
 
+  # Kept, one per authority: Req keeps a connection pool for every certificate it ever saw. The lock: two asked at
+  # the same moment use the same.
   defp identity do
+    authority = Authority.get()
+    today = Date.utc_today()
+    kept = fn -> kept(authority, today) || new_identity(authority, today) end
+    :global.trans({__MODULE__, self()}, kept, [node()])
+  end
+
+  defp kept(%{certificate: authority}, today) do
+    with {^authority, made, identity} <- :persistent_term.get(__MODULE__, nil),
+         # Also anew when the clock was ahead when it was made.
+         true <- Date.diff(today, made) in 0..@identity_days,
+         do: identity,
+         else: (_ -> nil)
+  end
+
+  defp new_identity(authority, today) do
     key = X509.new_key()
-    certificate = X509.issue(@name, X509.public(key), Authority.get().private_key)
-    [cert: certificate, key: {:ECPrivateKey, key}]
+    certificate = X509.issue(@name, X509.public(key), authority.private_key)
+    identity = [cert: certificate, key: {:ECPrivateKey, key}]
+    :persistent_term.put(__MODULE__, {authority.certificate, today, identity})
+    identity
   end
 
   @doc "In a cell: whether a client's certificate (nginx's URL-escaped PEM) is its directory asking."

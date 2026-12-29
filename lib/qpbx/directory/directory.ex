@@ -13,6 +13,7 @@ defmodule QPBX.Directory do
   alias QPBX.Directory.{Authority, Cells, Heartbeat, Index, Membership}
 
   alias QPBX.Directory.{
+    Answers,
     Nginx,
     Overview,
     Passes,
@@ -27,11 +28,16 @@ defmodule QPBX.Directory do
   @spec enabled?() :: boolean()
   def enabled?, do: Application.get_env(:qpbx, __MODULE__, [])[:enabled] == true
 
+  @doc "What the application runs on a directory; nothing elsewhere."
+  @spec children() :: [Supervisor.child_spec() | {module(), term()} | module()]
+  def children, do: if(enabled?(), do: Answers.children(), else: [])
+
   ## On the directory
 
   @doc """
   Asks every joined cell the same at once (`QPBX.Web.CellAnswersController` lists the questions):
-  `[{cell, {:ok, answer} | {:error, text}}]` by name, within about 5 seconds. With `reseller` (an id) in
+  `[{cell, {:ok, rows or health} | {:error, text}}]` by name, within about 5 seconds, checked (`QPBX.Directory.Answer`)
+  and shared by all who ask the same within 2.5 seconds. With `reseller` (an id) in
   `params` only the cells that reseller may be in.
   """
   defdelegate ask_cells(question, params \\ %{}), to: Questions, as: :ask

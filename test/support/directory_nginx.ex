@@ -91,6 +91,17 @@ defmodule QPBX.DirectoryNginx do
     Directory.Settings.changing()
 
     Application.put_env(:qpbx, Directory, enabled: true)
+    for child <- Directory.children(), do: start_supervised!(child)
+    :ok
+  end
+
+  @doc "What `make` makes here, as from before this installation became a directory, which makes no company or number."
+  def older(make) do
+    config = Application.get_env(:qpbx, Directory)
+    cell()
+    made = make.()
+    Application.put_env(:qpbx, Directory, config)
+    made
   end
 
   @doc "Starts it, or another HTTPS server (`QPBX.HttpsReceiver`), in the directory's place: its address."

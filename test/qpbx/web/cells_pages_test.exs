@@ -158,7 +158,8 @@ defmodule QPBX.Web.CellsPagesTest do
       "empty" => fn _, _ -> %{} end,
       "nonsense" => fn _, _ -> %{companies: "all", calls: %{}} end,
       "one-off" => fn _, _ -> %{companies: bad, calls: [call("x"), 1]} end,
-      "path" => fn _, _ -> %{companies: path, calls: late} end
+      "path" => fn _, _ -> %{companies: path, calls: late} end,
+      "way" => fn _, _ -> %{companies: 1, calls: [call("x", %{direction: "up"})]} end
     }
 
     cells(Map.put(broken, "good", holds([dental], [call("dental")])))
@@ -182,6 +183,64 @@ defmodule QPBX.Web.CellsPagesTest do
     refute render(view) =~ "answered with"
     refute has_element?(view, "#silent-text")
     assert render(view) =~ "Nothing in the cells that answered."
+  end
+
+  test "an answer of too many rows, bytes or terms is that cell's alone" do
+    long = %{name: String.duplicate("n", 200), sip_domain: String.duplicate("d", 60)}
+    rows = fn n -> for _ <- 1..n, do: company("x", long) end
+    # Small on the wire, large once read.
+    bomb = "{\"companies\":[" <> String.duplicate("{\"\":[0]},", 490_000) <> "0]}"
+
+    cells(%{
+      "bomb" => fn _, _ -> {200, bomb} end,
+      "full" => holds(rows.(10_000)),
+      "large" => fn _, _ -> {200, String.duplicate(" ", 5_000_001)} end,
+      "many" => holds(rows.(10_001)),
+      "talks" => fn _, _ -> {200, String.duplicate(" ", 64_001)} end
+    })
+
+    assert %{answered: ["full"], silent: silent, rows: [_ | _]} =
+             Directory.all_companies(@platform)
+
+    silent = Map.new(silent)
+    assert silent["bomb"] =~ "too much memory"
+    assert silent["large"] =~ "larger than 5 MB"
+    assert silent["many"] =~ "unexpected"
+    assert %{"talks" => {:error, "the answer is larger than 64 KB"}} = Directory.cells_health()
+
+    # The browser gets a page of them.
+    html = render(page(platform_admin_fixture(), ~p"/platform/cells/companies"))
+    assert html |> String.split("id=\"company-full-") |> length() == 26
+  end
+
+  test "pages that ask the same share one answer, no reseller another's", c do
+    {other, _} = reseller_admin_fixture()
+    scopes = for r <- [c.reseller, other], do: %Scope{kind: :reseller, reseller_id: r.id}
+    held = for r <- [c.reseller, other], do: company("of-#{r.id}", %{reseller_id: r.id})
+    slow = fn question, body -> Process.sleep(200) && holds(held).(question, body) end
+    cells(%{"a" => slow, "b" => holds([])})
+    for r <- [c.reseller, other], do: :ok = Directory.put_reseller_cells(r, ["a", "b"], @actor)
+
+    answers =
+      for(
+        _ <- 1..5,
+        scope <- scopes,
+        do: Task.async(fn -> {scope, Directory.all_companies(scope)} end)
+      )
+      |> Task.await_many()
+
+    for {scope, %{rows: rows}} <- answers,
+        do: assert(Enum.map(rows, & &1.reseller_id) == [scope.reseller_id])
+
+    # And within the seconds after it.
+    [scope, _] = scopes
+    Directory.all_companies(scope)
+    for r <- [c.reseller.id, other.id], do: assert_received({:asked, "a", _, %{"reseller" => ^r}})
+    refute_received {:asked, "a", _, _}
+
+    # Taken out of the cell, nothing of it comes from what was shared.
+    :ok = Directory.put_reseller_cells(c.reseller, ["b"], @actor)
+    assert %{rows: [], answered: ["b"], silent: []} = Directory.all_companies(scope)
   end
 
   test "a cell that never answers is waited for 5 seconds only" do
@@ -272,9 +331,7 @@ defmodule QPBX.Web.CellsPagesTest do
     view = page(platform_admin_fixture(), ~p"/platform/cells/calls")
     assert has_element?(view, "#cell-calls", "Ringing")
     assert_received {:asked, "a", "calls", _}
-    send(view.pid, :ask)
-    render_async(view, 5_000)
-    assert_received {:asked, "a", "calls", _}
+    assert_receive {:asked, "a", "calls", _}, 5_000
   end
 
   test "each cell's health beside it" do

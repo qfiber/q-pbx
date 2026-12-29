@@ -108,13 +108,17 @@ defmodule QPBX.Directory.ResellerUse do
         do: for({id, use} <- Core.reseller_use_here(ids), do: Map.put(use, :id, id))
   end
 
-  @doc "Keeps the directory's answer; nothing of it unless all is proper and about those it was asked about."
+  @doc """
+  Keeps the directory's answer; nothing of it unless all is proper and about those it was asked about. One it does not
+  name may not be in this cell, and has nothing elsewhere that counts here.
+  """
   @spec take([map()], term()) :: :ok
   def take(asked, answer) do
     with {:ok, rows} <- read(answer),
          uses = Map.new(rows, &Map.pop!(&1, :id)),
-         [] <- Map.keys(uses) -- Enum.map(asked, & &1.id) do
-      Core.put_reseller_use_elsewhere(uses)
+         ids = Enum.map(asked, & &1.id),
+         [] <- Map.keys(uses) -- ids do
+      ids |> Map.new(&{&1, @none}) |> Map.merge(uses) |> Core.put_reseller_use_elsewhere()
     else
       # Also a directory of an older release.
       _ -> :ok

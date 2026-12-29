@@ -23,6 +23,8 @@ defmodule QPBX.Web.ErrorMessages do
         "errors",
         "cannot be saved: too many names already in use elsewhere were tried. Try again in an hour"
       ),
+      dgettext_noop("errors", "a new organization is made in a cell, not on the directory"),
+      dgettext_noop("errors", "a new number is added in a cell, not on the directory"),
       dgettext_noop("errors", "was refused: %{reason}"),
       dgettext_noop("errors", "is not one of the reseller's plans"),
       dgettext_noop("errors", "one of its organizations is on a plan you took away"),

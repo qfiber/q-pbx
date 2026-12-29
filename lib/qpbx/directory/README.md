@@ -67,9 +67,16 @@ directory's web certificate by the system's authorities and those of `QPBX_OUTBO
   `:invalid_request` (the token stays usable).
 - `cell_seen(escaped_pem)`: notes a sign of life from the cell with this certificate: `{:ok, cell}`, or
   `{:error, :unknown_cell}`: not signed by the directory's authority, removed, unreadable, over 8 KB.
-- `ask_cells(question, params)` (G-6): every joined cell asked the same at once, `[{cell, {:ok, answer} | {:error, text}}]` by
-  name within about 5 seconds, 20 MB an answer. Only reads (`QPBX.Web.CellAnswersController`: `companies`, `calls`, `health`;
+- `ask_cells(question, params)` (G-6): every joined cell asked the same at once, `[{cell, {:ok, rows or health} | {:error, text}}]` by
+  name within about 5 seconds. Only reads (`QPBX.Web.CellAnswersController`: `companies`, `calls`, `health`;
   `reseller`: one reseller's companies only, asked of the cells it may be in and of no other).
+  Each answer is fetched and checked (`Answer`) in a process of its own with at most 128 MB, whose end is that cell's silence alone: 64 KB
+  for `health`, 5 MB and 10,000 rows for `companies` and `calls` (a cell is made for 1,000 devices, `docs/CLUSTER.md`; ten times that, 500
+  bytes a row). Who asks the same of the same cells within 2.5 seconds shares one answer (`Answers`, with `children/0` started on a
+  directory only); the reseller and its cells are part of what is the same. The certificate it asks with is kept in memory, one per
+  authority and at most a year old: Req keeps a connection pool for each one it has seen.
+- **No companies or numbers of its own:** `Core.Reservations` refuses a new one on a directory that is no cell; those there from before
+  stay readable, changeable and deletable.
 - `settings_version/0`, `settings_part(n)`: the settings its cells copy (below).
 - `authority_certificate/0`: the authority's certificate (PEM), made when there is none; for nginx.
 - `front_certificate/0`: a new certificate and key (PEM) under the name `Q-PBX directory front`, by which the
@@ -197,8 +204,9 @@ settings above.
   directory's own included. The cell keeps that on its copy (`elsewhere_*`) and adds it where Core checks the limit, under the same
   lock. Accepted: two cells may together go over within the same minute; a silent cell counts with its last numbers; with the
   directory down the last totals hold; a cell can overstate its counts, for resellers let into it only. Counts go with a removed cell
-  or one the reseller is taken out of; leaving the directory sets the totals to 0. An answer without the field (an older
-  release), of another shape or about others changes nothing. Calls at once are still each cell's alone (G-7).
+  or one the reseller is taken out of; leaving the directory sets the totals to 0, and so do an answer that does not name the reseller (it
+  may not be in this cell) and its removal there. An answer without the field (an older release), of another shape or about others
+  changes nothing. Calls at once are still each cell's alone (G-7).
 - **Addresses:** a reseller's own domain and default address lead to the directory, where its admins sign in with its brand on the
   page. So in a cell links of its companies use their own address, and no certificate is asked for the reseller's.
 - **Leaving:** those with a company or days to be billed become the cell's own, password and logos as last copied; the others go, and numbers in

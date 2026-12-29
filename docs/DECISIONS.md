@@ -10,7 +10,8 @@ fixed list. A cell whose answer has one row that is wrong counts as silent, whol
 Why: a cell asks nobody when it makes a company or an extension, so it works with the directory down; and one place
 changes a company, its cell. Leaving out only the wrong rows would hide that the list is not complete.
 Cost: two cells may together go over a limit within the same minute; a cell can overstate a reseller's counts, only for those let
-into it; an extension of a cell long silent still counts.
+into it; an extension of a cell long silent still counts. The directory itself makes no company or number: it has no call control. A cell
+with more than 10,000 companies or calls at once, ten times what a cell is made for, is not shown.
 Rejected: asking the directory before each change (its failure would stop work in every cell); editing on the directory; telling
 a cell totals of resellers that may not be in it.
 

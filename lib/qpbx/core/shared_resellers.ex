@@ -59,7 +59,12 @@ defmodule QPBX.Core.SharedResellers do
         from(r in Reseller,
           where: r.from_directory and is_nil(r.directory_removed_at) and r.id not in ^ids
         ),
-        set: [directory_removed_at: DateTime.utc_now(:second)]
+        set: [
+          directory_removed_at: DateTime.utc_now(:second),
+          elsewhere_tenants: 0,
+          elsewhere_extensions: 0,
+          elsewhere_numbers: 0
+        ]
       )
 
       SharedSettings.write(Reseller, [:id], rows, &changeset/2, &%Reseller{id: &1["id"]})

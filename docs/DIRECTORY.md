@@ -88,7 +88,8 @@ down, a cell refuses only what needs a reservation (a new company, number, phone
 - A reseller may be in the cells a platform admin chose on the directory, none at first: only those get its mail server's password
   and logos, and only those its admins can open, are asked for its companies, and count towards its limits.
 - What a cell answers is checked for shape and size and shown as text. A broken cell counts as one that did not answer: it cannot hide
-  the others, nor show a reseller another's company as its own.
+  the others, nor show a reseller another's company as its own, and its answer is limited in bytes, rows and memory.
+- New companies and numbers are made in a cell only; the directory refuses them.
 
 ## Order of work
 

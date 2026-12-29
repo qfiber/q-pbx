@@ -111,7 +111,7 @@ defmodule QPBX.Directory.TokenRaceTest do
     on_exit(fn -> Sandbox.mode(Repo, :manual) end)
     [cell] = cells(1)
     DirectoryNginx.setup_directory()
-    tenant = tenant_fixture()
+    tenant = DirectoryNginx.older(fn -> tenant_fixture() end)
 
     on_exit(fn ->
       Sandbox.unboxed_run(Repo, fn ->

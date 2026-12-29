@@ -34,12 +34,15 @@ defmodule QPBX.Directory.Client do
   end
 
   defp answer({:ok, %{body: :too_large}}, max),
-    do: {:error, "the answer is larger than #{div(max, 1_000_000)} MB"}
+    do: {:error, "the answer is larger than #{size(max)}"}
 
   defp answer({:ok, %{status: 200, body: %{} = reply}}, _), do: {:ok, reply}
   defp answer({:ok, %{status: status, body: %{"error" => e}}}, _), do: {:error, {status, e}}
   defp answer({:ok, %{status: status}}, _), do: {:error, {status, nil}}
   defp answer({:error, e}, _), do: {:error, e |> Exception.message() |> String.slice(0, 300)}
+
+  defp size(bytes) when bytes < 1_000_000, do: "#{div(bytes, 1_000)} KB"
+  defp size(bytes), do: "#{div(bytes, 1_000_000)} MB"
 
   defp collect({:data, data}, {request, response}, max) do
     if byte_size(response.body) + byte_size(data) > max,

@@ -56,7 +56,7 @@ defmodule QPBX.Directory.ReservationsTest do
   end
 
   test "a new name is reserved, one of another cell's refused, a deleted one released" do
-    tenant = tenant_fixture()
+    tenant = DirectoryNginx.older(fn -> tenant_fixture() end)
     scope = %Scope{kind: :tenant, tenant_id: tenant.id}
     join()
     theirs("user_email", "taken@example.com")
@@ -77,7 +77,7 @@ defmodule QPBX.Directory.ReservationsTest do
   end
 
   test "a directory that is down, or never answers: refused soon, deletions and the rest go on" do
-    tenant = tenant_fixture()
+    tenant = DirectoryNginx.older(fn -> tenant_fixture() end)
     scope = %Scope{kind: :tenant, tenant_id: tenant.id}
     {_, token} = api_key_fixture(scope, ["read", "write", "admin"])
     old = user_fixture(tenant, "tenant_user")
@@ -140,7 +140,7 @@ defmodule QPBX.Directory.ReservationsTest do
   end
 
   test "SCIM is asked to try again later" do
-    tenant = tenant_fixture()
+    tenant = DirectoryNginx.older(fn -> tenant_fixture() end)
 
     Repo.insert!(%Core.SsoSettings{
       tenant_id: tenant.id,
@@ -165,7 +165,7 @@ defmodule QPBX.Directory.ReservationsTest do
   end
 
   test "an answer that makes no sense is no reservation" do
-    scope = %Scope{kind: :tenant, tenant_id: tenant_fixture().id}
+    scope = %Scope{kind: :tenant, tenant_id: DirectoryNginx.older(fn -> tenant_fixture() end).id}
     join()
 
     for body <- [~s({}), ~s({"taken":[1]}), ~s({"taken":[{"kind":"slug","value":"x"}]})] do
@@ -177,7 +177,7 @@ defmodule QPBX.Directory.ReservationsTest do
   end
 
   test "joining with names another cell has: kept, shown, and changed by nobody" do
-    tenant = tenant_fixture(%{slug: "both"})
+    tenant = DirectoryNginx.older(fn -> tenant_fixture(%{slug: "both"}) end)
     user = user_fixture(tenant)
     there = theirs("slug", "both")
     join()
@@ -206,7 +206,7 @@ defmodule QPBX.Directory.ReservationsTest do
   end
 
   test "reconciliation removes what was never written or not released, nothing being written" do
-    tenant = tenant_fixture()
+    tenant = DirectoryNginx.older(fn -> tenant_fixture() end)
     scope = %Scope{kind: :tenant, tenant_id: tenant.id}
     join()
     theirs("slug", "theirs")
@@ -245,7 +245,7 @@ defmodule QPBX.Directory.ReservationsTest do
   end
 
   test "at a limit of the directory the cell says so, and compares what it can" do
-    scope = %Scope{kind: :tenant, tenant_id: tenant_fixture().id}
+    scope = %Scope{kind: :tenant, tenant_id: DirectoryNginx.older(fn -> tenant_fixture() end).id}
     {_, token} = api_key_fixture(scope, ["read", "write", "admin"])
     join()
     {:ok, _} = Core.update_platform_limits(%{directory_names_per_cell: 1000}, @actor)
@@ -270,7 +270,7 @@ defmodule QPBX.Directory.ReservationsTest do
   end
 
   test "a reconciliation cut off removes nothing and is tried again" do
-    tenant_fixture()
+    DirectoryNginx.older(fn -> tenant_fixture() end)
     join()
     m = Directory.membership()
 
@@ -312,7 +312,7 @@ defmodule QPBX.Directory.ReservationsTest do
   test "an organization that tries many names of other cells stops only itself, for an hour" do
     [one, two] =
       for _ <- 1..2 do
-        user = user_fixture(tenant_fixture())
+        user = user_fixture(DirectoryNginx.older(fn -> tenant_fixture() end))
         {%Scope{kind: :tenant, tenant_id: user.tenant_id}, user}
       end
 
@@ -354,7 +354,7 @@ defmodule QPBX.Directory.ReservationsTest do
   end
 
   test "the heartbeat starts the reconciliation" do
-    tenant = tenant_fixture()
+    tenant = DirectoryNginx.older(fn -> tenant_fixture() end)
     join()
     send(start_supervised!(Heartbeat), :beat)
     eventually(fn -> Directory.membership().reconciled_at != nil end)

@@ -28,7 +28,7 @@ defmodule QPBX.Web.Api.TenantController do
     do:
       op(
         "Organizations",
-        "Create a tenant with its first tenant admin (emailed a setup link)",
+        "Create a tenant with its first tenant admin (emailed a setup link). Refused on a directory (422): a company is made in one of its cells",
         "write",
         :platform,
         reseller: true,

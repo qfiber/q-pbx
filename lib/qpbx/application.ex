@@ -65,13 +65,14 @@ defmodule QPBX.Application do
       QPBX.Web.Api.RateLimit,
       # Faxes sent by email, where Postfix hands them over (nil without its port).
       QPBX.Fax.MailDoor.child_spec(queue: &QPBX.Telephony.send_fax/1),
+      QPBX.Directory.children(),
       QPBX.Web.Endpoint
     ]
 
     # See https://hexdocs.pm/elixir/Supervisor.html
     # for other strategies and supported options
     opts = [strategy: :one_for_one, name: QPBX.Supervisor]
-    Supervisor.start_link(Enum.filter(children, & &1), opts)
+    Supervisor.start_link(children |> List.flatten() |> Enum.filter(& &1), opts)
   end
 
   # Tell Phoenix to update the endpoint configuration

@@ -161,7 +161,7 @@ here in the same change.
 | A report's range of days from its filters; a row per day or hour | `Telephony.ReportRange.parse/2`, `by/4` |
 | An email address; a short number (extension, group, parking); numbers within limits (`validate_ranges/2`) | `Core.Formats` |
 | How much of its limits a reseller uses, over all cells | `Directory.reseller_use/1`; what the limits add from the other cells: `Core.ResellerUse` |
-| A text a cell sent, shown on the directory | `Directory.Cells.line/2` (one line, cut) |
+| A question to all cells: its answer's limits and checks | `Directory.Answer` (bytes, rows, shape), asked through `Directory.Questions`; a text a cell sent: `Directory.Cells.line/2` (one line, cut) |
 | Something a directory decides for its cells: refuse its change in a cell; copy a table of it | `Core.SharedSettings.changeable/0`; `rows/3`, `write/5`, `drop/4`, `changed/2`; what a copy may never do to calls: `Core.SharedCheck` |
 | A limit of the whole platform (sign-in, alerts, API, upload sizes) | `Core.PlatformLimits` (a field with its range), read through `Core.platform_limits/0` |
 | In call control: a time or a number of tries a company may change | `Core.CallSettings` (a field with its default and range), read through `Telephony.Cache.settings/1`; outside call control `Core.call_settings/1` |

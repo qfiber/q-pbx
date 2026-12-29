@@ -1151,7 +1151,7 @@ Kamailio gets its real config.
   and reseller admins sign in on the directory and enter a cell with a one-time pass, their passwords and second factors
   staying there. Both parts built and reviewed, the reviews' findings fixed: a platform admin chooses the cells of each reseller, people removed
   on the directory leave the cells, a cell can remove its own admin of a copied reseller, a copy with days to be billed stays when the
-  cell leaves, and the reseller sign-in says where admins of a reseller kept in one cell go. The lab check is still to do. A reseller's own address will lead to the directory, not to a cell (agreed 2026-12-29). G-6 built on it (tested, not in the lab): read-only pages over all cells for platform admins and
+  cell leaves, and the reseller sign-in says where admins of a reseller kept in one cell go. The lab check is still to do. A reseller's own address will lead to the directory, not to a cell (agreed 2026-12-29). G-6 built on it and reviewed, the reviews' findings fixed (tested, not in the lab): read-only pages over all cells for platform admins and
   resellers' admins (companies, live calls, health; a silent or broken cell named), each row opening its page in the cell through a
   pass, a new company starting with its cell, and a reseller's limits on companies, extensions and numbers counted over the cells.
   Then G-7 and G-8. No blockers.

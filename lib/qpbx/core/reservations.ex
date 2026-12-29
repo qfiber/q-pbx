@@ -73,7 +73,8 @@ defmodule QPBX.Core.Reservations do
   function making them) are reserved, and releases the ones it replaced, or when `write` answers
   with an error the ones reserved for it. Refused, it returns `{:error, changeset}` as for a name
   taken here (`refusal/1` tells why), counted against the organization of `actor`. A function is called in a directory's cell and on the
-  directory only: the place to check there what else `write` would refuse.
+  directory only: the place to check there what else `write` would refuse. The directory, being no cell, refuses every new
+  company and number.
   """
   @spec write(term(), term(), (-> result)) :: result | {:error, Changeset.t()} when result: term()
   def write(changesets, actor, write) do
@@ -86,6 +87,23 @@ defmodule QPBX.Core.Reservations do
 
   # Companies live in the cells: only its resellers and their admins have names there.
   defp on_directory(changesets, write) do
+    case Enum.find(changesets, &made_in_a_cell?/1) do
+      nil -> beside_cells(changesets, write)
+      cs -> {:error, cs |> in_a_cell() |> with_action()}
+    end
+  end
+
+  defp made_in_a_cell?(%{data: %schema{} = data}),
+    do: schema in [Tenant, Did] and Ecto.get_meta(data, :state) == :built
+
+  defp in_a_cell(%{data: %Tenant{}} = cs),
+    do:
+      Changeset.add_error(cs, :name, "a new organization is made in a cell, not on the directory")
+
+  defp in_a_cell(cs),
+    do: Changeset.add_error(cs, :number, "a new number is added in a cell, not on the directory")
+
+  defp beside_cells(changesets, write) do
     {_old, _current, new} =
       changesets |> Enum.filter(&(&1.data.__struct__ in @shared)) |> names()
 
