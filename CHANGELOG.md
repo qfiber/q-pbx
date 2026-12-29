@@ -7,6 +7,14 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+## [v0.2.0-beta.10] - 2026-12-30
+
+### Fixed
+
+- The portal of v0.2.0-beta.8 and v0.2.0-beta.9 had no styles and refused every sign-in and setup link with "The automatic
+  check did not pass": the packages were built without the portal's CSS and JavaScript. Calls and phones
+  were not affected. On a server with one of these, run `sudo qpbx upgrade` (#100).
+
 ## [v0.2.0-beta.9] - 2026-12-29
 
 ### Fixed

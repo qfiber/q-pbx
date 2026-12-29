@@ -1,7 +1,7 @@
 # Status
 
 **Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03; checked after two weeks (2026-12-17): healthy, the condition not met yet (critical alerts in that time, all since resolved, and few real calls). The Meow wake-up condition met (2026-12-19). Phases 1 to 3 done. Released as a beta from v0.2.0-beta.1 (2026-12-19): 1.0's features are in; left for 1.0 are two weeks in production without a critical alert, #16 (a registration carrier) and #13 (fax through an HT802).
-**Last updated:** 2026-12-29
+**Last updated:** 2026-12-30
 
 ## Phase 1 goal
 
@@ -2507,6 +2507,9 @@ Kamailio gets its real config.
   - v0.2.0-beta.8 (2026-12-28): recordings a company must keep and the notice inside the recording (#98, #99), cells from
     the installer (#8), the directory of several cells (#9), limits on users and API keys.
   - v0.2.0-beta.9 (2026-12-29): upgrades while the nightly file backup cleans up; a dead server's backup lock.
+  - v0.2.0-beta.10 (2026-12-30): the portal's CSS and JavaScript, missing from beta.8's and beta.9's packages: Tailwind's
+    installer refused GitHub's new certificate chain and the build went on (#100). The build now fetches it with curl,
+    checks its SHA-256, and stops when a release lacks these files.
 
 - HubSpot, the first CRM adapter, slice 1 (2026-12-22, spec phase 8; DECISIONS 2026-12-22):
   a company with the plan's `crm` feature pastes a HubSpot service key (Integrations > HubSpot,
