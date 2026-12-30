@@ -59,6 +59,12 @@ defmodule QPBX.Billing.Statement do
     field :discount, :decimal
     field :total, :decimal
     field :status, :string, default: "draft"
+
+    # Beside an approved one of the same month: for companies whose days came after it (`docs/BILLING.md`).
+    field :further, :boolean, default: false
+
+    # Its companies with nothing to charge when it was made: a price set later brings them on no further one.
+    field :free, {:array, :binary_id}
     # Given on approval, one after the other.
     field :number, :integer
     field :approved_at, :utc_datetime

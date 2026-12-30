@@ -20,6 +20,14 @@ defmodule QPBX.Billing.Day do
     field :extensions, :integer
     field :suspended, :boolean
     field :seconds, :map, default: %{}
+
+    # On a plan or under a reseller of this installation's own: in a cell it bills the company's month itself
+    # (`QPBX.Billing.Handover`).
+    field :own, :boolean, default: false
+
+    # On a directory (`QPBX.Billing.Source`): the cell it came from, nil: here; and whether its cell billed it itself.
+    field :cell_id, :binary_id
+    field :billed, :boolean, default: false
   end
 
   @type t :: %__MODULE__{}
@@ -72,10 +80,20 @@ defmodule QPBX.Billing.Day do
         reseller_id: t.reseller_id,
         reseller_name: t.reseller && t.reseller.name,
         plan_id: t.plan_id,
+        own: own?(t.plan, day) or own?(t.reseller, day),
         extensions: Map.get(counts, t.id, 0),
         suspended: Core.suspended?(t),
         seconds: Map.get(seconds, t.id, %{})
       }
     end
   end
+
+  defp own?(nil, _day), do: false
+  defp own?(%{from_directory: false}, _day), do: true
+
+  # A reseller the directory deleted: its companies' month then is still billed there.
+  defp own?(%{directory_removed_at: %DateTime{} = at}, day),
+    do: Date.before?(DateTime.to_date(at), Date.beginning_of_month(day))
+
+  defp own?(_, _day), do: false
 end

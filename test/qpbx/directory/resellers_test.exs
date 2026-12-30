@@ -606,6 +606,7 @@ defmodule QPBX.Directory.ResellersTest do
       currency("ILS")
       price(c.plan)
       Repo.update_all(Membership, set: [settings_refused: false])
+      # Off what this cell bills itself.
       {:ok, _} = Billing.put_discount(r, "5", @actor)
       :ok = Billing.Day.record()
       {:ok, _} = Core.update_tenant(Core.get_tenant!(t.id), %{reseller_id: nil}, @actor)

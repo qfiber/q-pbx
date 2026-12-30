@@ -25,8 +25,7 @@ defmodule QPBX.DirectoryNginx do
       case conn.request_path do
         "/directory/heartbeat" ->
           send(test, {:heartbeat, body})
-          fields = if is_map(version), do: version, else: %{settings: version}
-          answer(conn, Map.reject(Map.put(fields, :time, "now"), fn {_, v} -> v == nil end))
+          answer(conn, version |> fields() |> Map.put(:time, "now"))
 
         "/directory/reseller" ->
           send(test, {:asked_reseller, body["id"], body["part"]})
@@ -35,6 +34,10 @@ defmodule QPBX.DirectoryNginx do
             %{} = reply -> answer(conn, reply)
             status -> send_resp(conn, status, "{}")
           end
+
+        "/directory/shares" ->
+          send(test, {:shares, body["shares"]})
+          shares(conn, version, body["shares"])
 
         "/directory/pass" ->
           answer(conn, part.(nil))
@@ -47,6 +50,14 @@ defmodule QPBX.DirectoryNginx do
           answer(conn, %{taken: [], new: []})
       end
     end
+
+    defp fields(%{} = version), do: version |> Map.delete(:shares) |> given()
+    defp fields(version), do: given(%{settings: version})
+    defp given(fields), do: Map.reject(fields, fn {_, v} -> v == nil end)
+
+    # `version`: a map with a `shares` function, or an older directory.
+    defp shares(conn, %{shares: shares}, asked), do: answer(conn, %{shares: shares.(asked)})
+    defp shares(conn, _version, _asked), do: send_resp(conn, 404, "{}")
 
     defp answer(conn, reply) do
       conn |> put_resp_content_type("application/json") |> send_resp(200, Jason.encode!(reply))

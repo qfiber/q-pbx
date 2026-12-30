@@ -86,9 +86,12 @@ config :qpbx, Oban,
        {"30 12 * * *", QPBX.Billing.Drafter},
        {"41 2 * * *", QPBX.Fax.Prune},
        {"47 2 * * *", QPBX.Directory.Passes.Prune},
+       {"17 * * * *", QPBX.Directory.BillingDays.Collect},
+       {"49 2 * * *", QPBX.Notify.CellAlerts.Prune},
        {"53 2 * * *", QPBX.Telephony.Recordings.Prune},
        {"*/10 * * * *", QPBX.Telephony.ReachSweep},
        {"*/5 * * * *", QPBX.Core.ServerUpdates.Sweep},
+       {"*/5 * * * *", QPBX.Notify.Alerts.Blocked},
        {"37 * * * *", QPBX.Core.AgentChanges.Prune}
      ]}
   ]

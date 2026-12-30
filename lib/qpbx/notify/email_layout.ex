@@ -33,7 +33,7 @@ defmodule QPBX.Notify.EmailLayout do
     {blocks, _} =
       text
       |> String.split(~r/\n\s*\n/, trim: true)
-      |> Enum.map_reduce(false, &block(&1, &2, opts[:button], align))
+      |> Enum.map_reduce(false, &block(&1, &2, opts[:button], dir))
 
     blocks = Enum.join(blocks)
 
@@ -49,7 +49,7 @@ defmodule QPBX.Notify.EmailLayout do
     #{logo(opts)}
     </td></tr>
     #{strip(opts[:tone])}
-    <tr><td style="padding:28px 28px 8px 28px;color:#16252d;font-size:16px;line-height:1.6;text-align:#{align};">#{heading(opts)}#{blocks}</td></tr>
+    <tr><td style="padding:28px 28px 8px 28px;color:#16252d;font-size:16px;line-height:1.6;text-align:#{align};">#{heading(opts, dir)}#{blocks}</td></tr>
     <tr><td style="padding:16px 28px 26px 28px;border-top:1px solid #eef2f5;color:#6b7c86;font-size:12px;line-height:1.6;text-align:#{align};">#{footer(opts[:footer] || [])}</td></tr>
     </table>
     </td></tr></table>
@@ -67,7 +67,7 @@ defmodule QPBX.Notify.EmailLayout do
         ~s(<img src="#{esc(opts[:logo_src] || "cid:qpbx-logo")}" height="36" alt="#{product}" style="display:inline-block;border:0;height:36px;width:auto;">)
   end
 
-  defp heading(opts) do
+  defp heading(opts, dir) do
     badge =
       case opts[:badge] do
         nil ->
@@ -83,7 +83,7 @@ defmodule QPBX.Notify.EmailLayout do
       if opts[:heading] in [nil, ""],
         do: "",
         else:
-          ~s(<h1 dir="auto" style="margin:0 0 20px 0;font-size:22px;line-height:1.3;font-weight:700;color:#0f2b38;">#{esc(opts[:heading])}</h1>)
+          ~s(<h1 dir="#{text_dir(opts[:heading], dir)}" style="margin:0 0 20px 0;font-size:22px;line-height:1.3;font-weight:700;color:#0f2b38;">#{esc(opts[:heading])}</h1>)
 
     badge <> title
   end
@@ -96,12 +96,13 @@ defmodule QPBX.Notify.EmailLayout do
 
   # A link alone, or "Short label: link", is a button (the first one only); anything else is a
   # paragraph. Returns {html, a button made yet}.
-  defp block(paragraph, done, label, align) do
+  defp block(paragraph, done, label, dir) do
     p = String.trim(paragraph)
+    align = if dir == "rtl", do: "right", else: "left"
 
     cond do
       done ->
-        {paragraph(p), true}
+        {paragraph(p, dir), true}
 
       Regex.match?(~r{\Ahttps?://\S+\z}, p) ->
         {button(label || p, p, align), true}
@@ -111,13 +112,17 @@ defmodule QPBX.Notify.EmailLayout do
         {button(l, url, align), true}
 
       true ->
-        {paragraph(p), false}
+        {paragraph(p, dir), false}
     end
   end
 
-  defp paragraph(p),
+  # "auto" goes by the first letter: wrong for Arabic text that begins with a Latin name.
+  defp text_dir(text, "rtl"), do: if(text =~ ~r/\p{Arabic}|\p{Hebrew}/u, do: "rtl", else: "auto")
+  defp text_dir(_, _), do: "auto"
+
+  defp paragraph(p, dir),
     do:
-      ~s(<p dir="auto" style="margin:0 0 18px 0;">#{p |> esc() |> links("#0b6e8f") |> String.replace("\n", "<br>")}</p>)
+      ~s(<p dir="#{text_dir(p, dir)}" style="margin:0 0 18px 0;">#{p |> esc() |> links("#0b6e8f") |> String.replace("\n", "<br>")}</p>)
 
   defp button(label, url, align) do
     """

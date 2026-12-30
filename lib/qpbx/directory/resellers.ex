@@ -8,7 +8,7 @@ defmodule QPBX.Directory.Resellers do
   import Ecto.Query
   alias QPBX.{Billing, Core, Notify, Repo}
   alias QPBX.Core.{Reseller, SharedResellers}
-  alias QPBX.Directory.{Cell, Membership, ResellerCell}
+  alias QPBX.Directory.{Cell, Membership, ResellerCell, ResellerMonth}
 
   ## On the directory
 
@@ -35,6 +35,50 @@ defmodule QPBX.Directory.Resellers do
   def of_cell(%Cell{id: id}),
     do: Repo.all(from rc in ResellerCell, where: rc.cell_id == ^id, select: rc.reseller_id)
 
+  @doc "Notes which resellers may be in this cell in the month of `today`: a company of one taken out or deleted later is billed for it."
+  @spec note(Cell.t(), Date.t()) :: :ok
+  def note(%Cell{} = cell, today \\ Date.utc_today()) do
+    month = Date.beginning_of_month(today)
+
+    rows =
+      for {id, name} <- now(cell),
+          do: %{cell_id: cell.id, reseller_id: id, month: month, name: name, cell: cell.name}
+
+    Repo.insert_all(ResellerMonth, rows,
+      on_conflict: {:replace, [:name]},
+      conflict_target: [:cell_id, :reseller_id, :month]
+    )
+
+    :ok
+  end
+
+  @doc """
+  The names of the resellers whose companies in this cell are billed for a month: those that may be in it now or could at
+  some time in that month or in the one before; and of any month the deleted ones that were let into it, or into an earlier
+  cell of its name: it sends their companies' days until it has heard of the deletion, and bills them itself from the month after.
+  """
+  @spec noted(Cell.t(), Date.t()) :: %{String.t() => String.t()}
+  def noted(%Cell{id: id, name: name} = cell, month) do
+    known = for {r, _} <- Core.list_resellers(), do: r.id
+    months = [Date.shift(month, month: -1), month]
+
+    from(m in ResellerMonth,
+      where:
+        (m.cell_id == ^id and m.month in ^months) or
+          (m.cell == ^name and m.reseller_id not in ^known),
+      order_by: m.month,
+      select: {m.reseller_id, m.name}
+    )
+    |> Repo.all()
+    |> Map.new()
+    |> Map.merge(now(cell))
+  end
+
+  defp now(cell) do
+    ids = of_cell(cell)
+    for {r, _} <- Core.list_resellers(), r.id in ids, into: %{}, do: {r.id, r.name}
+  end
+
   @doc "Lets a reseller into the joined cells of these names and no other, audited."
   @spec put_cells(Reseller.t(), [String.t()], term()) :: :ok
   def put_cells(%Reseller{id: id} = r, names, actor) do
@@ -60,6 +104,7 @@ defmodule QPBX.Directory.Resellers do
     # Those that stay keep their counts.
     rows = Enum.map(ids, &%{reseller_id: id, cell_id: &1})
     Repo.insert_all(ResellerCell, rows, on_conflict: :nothing)
+    for cell <- chosen, do: note(cell)
     changes = %{cells: Enum.map(chosen, & &1.name)}
     {:ok, _} = Core.audit(actor, "reseller.update", r, changes)
   end

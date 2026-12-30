@@ -80,7 +80,11 @@ defmodule QPBX.Web.Api.SettingsController do
 
   # A directory's and its cells' own mean nothing anywhere else.
   defp shown(limits) do
-    directory = [:directory_names_per_cell, :directory_taken_per_hour]
+    directory = [
+      :directory_names_per_cell,
+      :directory_taken_per_hour,
+      :directory_silent_minutes
+    ]
 
     hidden =
       cond do

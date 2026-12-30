@@ -48,6 +48,50 @@ defmodule QPBX.Core.ResellerUse do
     )
   end
 
+  @doc """
+  Every reseller here with its limit of calls at once and its share of it in this cell (nil: never told one), the number of
+  the directory's last raise and its `proof`, and whether it is the directory's (`copied`).
+  """
+  @spec call_shares() :: [map()]
+  def call_shares do
+    Repo.all(
+      from r in Reseller,
+        order_by: r.id,
+        select: %{
+          id: r.id,
+          limit: r.max_concurrent_calls,
+          share: r.calls_share,
+          grant: r.calls_grant,
+          proof: r.calls_proof,
+          copied: r.from_directory and is_nil(r.directory_removed_at)
+        }
+    )
+  end
+
+  @doc "Keeps a copy's new share if it still has the one it `had`: whether it did."
+  @spec put_call_share(map(), map()) :: boolean()
+  def put_call_share(had, %{share: share, grant: grant, proof: proof}) do
+    same =
+      from r in Reseller,
+        where: r.id == ^had.id and r.from_directory and is_nil(r.directory_removed_at),
+        where: r.calls_grant == ^had.grant,
+        where: fragment("? IS NOT DISTINCT FROM ?", r.calls_share, ^had.share)
+
+    # Most answers change nothing.
+    set = [calls_share: share, calls_grant: grant, calls_proof: proof]
+
+    (had.share == share and had.grant == grant and had.proof == proof) or
+      match?({1, _}, Repo.update_all(same, set: set))
+  end
+
+  @doc "The directory's numbers start again: after a cell joined one, which may know it as a new cell."
+  @spec joined() :: :ok
+  def joined do
+    copies = from r in Reseller, where: r.from_directory
+    Repo.update_all(copies, set: [calls_grant: 0, calls_proof: nil])
+    :ok
+  end
+
   @doc "Keeps what the directory says these copies have in the other cells."
   @spec put_elsewhere(%{String.t() => t()}) :: :ok
   def put_elsewhere(uses) do

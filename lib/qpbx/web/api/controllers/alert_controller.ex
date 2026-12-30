@@ -54,7 +54,11 @@ defmodule QPBX.Web.Api.AlertController do
 
   def operation(:resend),
     do:
-      op("Alerts", "Send an email or webhook notification again", "write", :any,
+      op(
+        "Alerts",
+        "Send an email or webhook notification again (429 `too_many_emails` when the address had its emails of the hour)",
+        "write",
+        :any,
         status: 201,
         response: @note
       )

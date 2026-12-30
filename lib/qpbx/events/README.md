@@ -23,7 +23,7 @@
 | `QPBX.Events.HealthChanged` | `health` | 1 | `component`, `status`, `previous`, `detail`, `at` | `QPBX.Web` (`Health`, a status held two runs) |
 | `QPBX.Events.UsageThresholdReached` | `usage` | 1 | `id`, `tenant_id`, `limit`, `percent`, `used`, `allowed` (minutes, or calls for `reach_calls_per_month`), `period_end`, `run_out`, `at` | `QPBX.Telephony` (`UsageAlerts`); also the `usage.threshold_reached` webhook |
 | `QPBX.Events.UsageSummary` | `usage_summary` | 1 | `tenant_id`, `month`, `totals`, `at` | `QPBX.Telephony` (monthly cron) |
-| `QPBX.Events.LoginAlert` | `logins` | 1 | `kind` (new_ip, failed_2fa, account_failures, ip_blocked), `account_type`, `account_id`, `tenant_id`, `ip`, `detail`, `at` | `QPBX.Core` (sessions, login limits) |
+| `QPBX.Events.LoginAlert` | `logins` | 1 | `kind` (new_ip, failed_2fa, account_failures, ip_blocked), `account_type`, `account_id`, `tenant_id`, `ip`, `detail`, `until` (a block's end), `at` | `QPBX.Core` (sessions, login limits) |
 | `QPBX.Events.WebhookDeadLettered` | `webhooks` | 1 | `tenant_id`, `endpoint_id`, `delivery_id`, `event_type`, `url`, `at` | `QPBX.Integrations` (a delivery given up after the platform's `webhook_retry_hours`) |
 | `QPBX.Events.CrmStatusChanged` | `crm` | 1 | `tenant_id`, `provider` (hubspot), `status` (paused, working), `reason`, `at` | `QPBX.Integrations` (a CRM connection paused: its key refused or a call failed every try; working again when saved or removed) |
 | `QPBX.Events.LimitReached` | `limits` | 1 | `tenant_id`, `limit`, `detail`, `at` | `QPBX.Telephony` (a call refused by admission) |

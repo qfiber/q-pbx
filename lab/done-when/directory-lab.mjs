@@ -1,8 +1,8 @@
-// What the lab checks of a directory and its two cells share (directory-passes.mjs, directory-overview.mjs): the
-// servers <directory-ip> <cell-a-ip> <cell-b-ip> of the command line, a browser that finds their names, passes, and
-// phones that call each other all the time.
+// What the lab checks of a directory and its two cells share (directory-*.mjs): the
+// servers <directory-ip> <cell-a-ip> <cell-b-ip> of the command line, a browser that finds their names, passes, the pages
+// over all cells, and phones that call each other all the time.
 import puppeteer from "puppeteer-core";
-import { reporter, rpcVia, sipuaOn, sleep, sshTo, submit } from "./lib.mjs";
+import { reporter, rpcVia, setUpAccount, shot, sipuaOn, sleep, sshTo, submit } from "./lib.mjs";
 
 export const [dir, a, b] = process.argv.slice(2).map((ip) => {
   const ssh = sshTo(ip);
@@ -150,7 +150,7 @@ export const join = async () => {
   for (const cell of [a, b]) { if (cli(cell, "directory_status()") !== "in no directory") cli(cell, "directory_leave()"); cleanUp(cell); }
   cleanUp(dir);
   const listed = cli(dir, "directory_cells()");
-  for (const n of ["a", "b"]) if (new RegExp("^" + n + "\\t", "m").test(listed)) { if (!new RegExp("^" + n + "\\t.*removed", "m").test(listed)) cli(dir, 'directory_remove("' + n + '")'); cli(dir, 'directory_release("' + n + '")'); }
+  for (const [, n] of listed.matchAll(/^([a-z0-9-]+)\t/gm)) { if (!new RegExp("^" + n + "\\t.*removed", "m").test(listed)) cli(dir, 'directory_remove("' + n + '")'); cli(dir, 'directory_release("' + n + '")'); }
   const planId = plan();
   for (const [n, cell] of [["a", a], ["b", b]]) {
     const token = cli(dir, 'directory_invite("' + n + '", "' + cell.url + '")').split("\n").pop();
@@ -160,3 +160,75 @@ export const join = async () => {
   check("both cells joined and have the directory's plan", await until(() => has(a) && has(b)), [a, b].map((c) => cli(c, "directory_status()").match(/settings error\t.*/)?.[0]).join(" | "));
   return planId;
 };
+
+export const platform = "%QPBX.Core.Scope{kind: :platform}";
+export const eq = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+export const list = (names) => "[" + names.map((n) => '"' + n + '"').join() + "]";
+export const newReseller = (name, planId, limits) => dir.rpc(
+  '{:ok, r} = QPBX.Core.create_reseller(%{name: "Dp ' + name + '", slug: "dp-' + name.toLowerCase() + "-" + run + '", plan_ids: ["' + planId + '"]' + limits + "}, " + actor + ")\n" +
+  ':ok = QPBX.Directory.put_reseller_cells(r, ["a", "b"], ' + actor + ")\n{:ok, _} = QPBX.Core.finish_reseller_onboarding(r, " + actor + ")\n" + json("r.id"));
+export const tick = (id, names) => dir.rpc(':ok = QPBX.Directory.put_reseller_cells(QPBX.Core.get_reseller!("' + id + '"), ' + list(names) + ", " + actor + ");" + json("1"));
+export const terms = (server, email) => server.rpc('{:ok, _} = QPBX.Core.accept_terms(QPBX.Repo.get_by!(QPBX.Core.PlatformAdmin, email: "' + email + '"));' + json("1"));
+export const platformAdmin = async (server, name) => {
+  const email = "dp-" + name + "-" + run + "@dir.test";
+  const page = watch(await setUpAccount(browser, link(server, 'create_platform_admin("' + email + '", "' + name + '")'), server.url, password));
+  terms(server, email);
+  return page;
+};
+export const resellerAdmin = async (name, id) => {
+  const email = "dp-" + name + "-" + run + "@r.test";
+  dir.rpc('{:ok, _} = QPBX.Core.create_reseller_admin(QPBX.Core.get_reseller!("' + id + '"), %{name: "' + name + '", email: "' + email + '"}, ' + actor + ");" + json("1"));
+  return watch(await setUpAccount(browser, link(dir, 'setup_link("' + email + '")'), dir.url, password));
+};
+// A page of the directory once the cells have answered, and how long that took.
+export const page = async (p, path) => {
+  const start = Date.now();
+  await p.bringToFront();
+  await p.goto(dir.url + path, { waitUntil: "domcontentloaded" });
+  const shown = Date.now() - start;
+  await p.waitForFunction(() => document.querySelector("[data-phx-main].phx-connected") && !document.querySelector("#asking-cells"), { timeout: 20000 });
+  await sleep(300);
+  return { shown, answered: Date.now() - start };
+};
+// A table's cells as text, without the column of buttons.
+export const rows = (p, table) => p.$$eval("#" + table + " tr:has(td)", (l) => l.map((r) => [...r.cells].slice(0, -1).map((c) => c.innerText.replace(/\s+/g, " ").trim())));
+export const key = (server, scope) => server.rpc("{:ok, _, k} = QPBX.Core.create_api_key(" + scope + ', %{name: "dp-' + run + '", scopes: ["read", "write", "admin"]}, ' + actor + ");" + json("k"));
+export const v1 = (server, k, method, path, body, tenant) => curl(server, "-X " + method + " -H 'Authorization: Bearer " + k + "' " + (tenant ? "-H 'X-Tenant: " + tenant + "' " : "") + "-H 'Content-Type: application/json' -d '" + JSON.stringify(body) + "' " + server.url + "/v1" + path);
+export const status = (answer) => answer.slice(-3);
+export const idOf = (answer) => JSON.parse(answer.slice(0, -4)).data.id;
+export const search = async (p, id, q) => {
+  await p.bringToFront();
+  await p.$eval("#" + id + "-search input", (e, v) => { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); }, q);
+  await sleep(1500);
+};
+// A button of a page that leads into a cell, followed to the end in a tab of its own.
+export const follow = async (p, path, sel, q) => {
+  const tab = await beside(p);
+  await page(tab, path);
+  if (q) await search(tab, path.endsWith("calls") ? "cell-calls" : "companies", q);
+  await press(tab, sel);
+  await tab.waitForSelector("#enter-form", { timeout: 20000 });
+  await sleep(500);
+  await goOn(tab);
+  return tab;
+};
+// Full pictures of a page into `shots`: both languages, a wide window and a phone's.
+export const shooter = (shots) => async (p, name, path) => {
+  const over = [];
+  for (const locale of ["en", "ar"]) {
+    await p.goto(dir.url + "/locale/" + locale, { waitUntil: "networkidle0" });
+    for (const [size, viewport] of [["wide", { width: 1280, height: 900 }], ["phone", { width: 390, height: 844, isMobile: true, hasTouch: true }]]) {
+      await p.setViewport(viewport);
+      await page(p, path);
+      const by = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      if (by > 1) over.push(locale + " " + size + " by " + by);
+      await shot(p, shots + "/" + name + "-" + locale + "-" + size + ".png", viewport, "light", true);
+    }
+  }
+  await p.setViewport({ width: 1280, height: 900 });
+  await p.goto(dir.url + "/locale/en", { waitUntil: "networkidle0" });
+  check("the " + name + " page fits its window, both languages, wide and phone", over.length === 0, over.join(", "));
+};
+// A cell's counts go with its heartbeat, and come to the other cell with its own next one.
+export const BOTH = 140;
+export const running = (server) => { try { return server.rpc(json("true")); } catch { return false; } };

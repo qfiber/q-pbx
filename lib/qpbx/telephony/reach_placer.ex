@@ -2,7 +2,7 @@ defmodule QPBX.Telephony.ReachPlacer do
   @moduledoc """
   Hands Reach's waiting calls (`QPBX.Reach`, #44) to `ReachDial`, once per cell
   (`Telephony.control_children/0`): every second, each company's calls that are due, as many as
-  its pacing, its plan's free lines and the cell's own cap let through. The calls wait in the
+  its pacing, the free lines of its plan and its reseller, and the cell's own cap let through. The calls wait in the
   database, so a restart or another leader goes on where this one stopped.
   """
   use GenServer
@@ -53,7 +53,7 @@ defmodule QPBX.Telephony.ReachPlacer do
   # One company's trouble is not the others'.
   defp place(tid, room, now) do
     %{tenant: tenant, limits: limits} = snapshot = Cache.tenant(tid)
-    calls = Reach.take(tenant, limits, min(room, free_lines(tid, limits)), now)
+    calls = Reach.take(tenant, limits, min(room, free_lines(snapshot)), now)
     for call <- calls, do: %{reach_id: call.id} |> ReachDial.new() |> Oban.insert!()
     usage(snapshot, Enum.count(calls, &(&1.tried_at == [])), now)
     length(calls)
@@ -63,12 +63,27 @@ defmodule QPBX.Telephony.ReachPlacer do
       0
   end
 
-  defp free_lines(tid, limits) do
-    for {limit, key} <- [max_concurrent_calls_total: :total, max_concurrent_calls_outbound: :out],
-        cap = limits[limit],
-        reduce: @dialling do
-      free -> min(free, cap - Admission.count({key, tid}))
-    end
+  # Of the plan and of the company's reseller.
+  defp free_lines(%{tenant: %{id: tid}, limits: limits} = snapshot) do
+    Enum.min([
+      @dialling,
+      free(limits[:max_concurrent_calls_total], {:total, tid}),
+      free(limits[:max_concurrent_calls_outbound], {:out, tid}),
+      reseller_free(snapshot[:reseller])
+    ])
+  end
+
+  # nil, no limit, is more than any number.
+  defp free(cap, key), do: cap && cap - Admission.count(key)
+
+  defp reseller_free(nil), do: nil
+
+  defp reseller_free(%{id: id} = reseller) do
+    free = free(Admission.calls_cap(reseller), {:reseller, id})
+
+    # Its calls wait, refused by nobody: a cell of a directory asks for a larger share all the same.
+    if free <= 0, do: Cache.reseller_refused(id)
+    free
   end
 
   defp usage(_snapshot, 0, _now), do: :ok

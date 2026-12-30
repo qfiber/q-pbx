@@ -151,6 +151,24 @@ defmodule QPBX.ReachTest do
     assert Enum.all?(calls, &(get(&1).due_at == nil))
   end
 
+  test "never past its reseller's calls at once, in a cell its share of them", c do
+    attrs = %{name: "R", slug: "reseller-r", plan_ids: [c.plan.id], max_concurrent_calls: 2}
+    {:ok, r} = Core.create_reseller(attrs, @actor)
+    {:ok, _} = Core.update_tenant(c.t, %{reseller_id: r.id}, @actor)
+    Cache.clear()
+    settings(c.scope)
+    for n <- numbers(3), do: ask(c, n)
+    Admission.join({:reseller, r.id})
+    :ok = QPBX.Telephony.put_call_shares(%{r.id => 1})
+    ReachPlacer.tick(DateTime.utc_now())
+    assert handed() == 0
+    # The cell asks its directory for more, though no call was refused.
+    assert QPBX.Telephony.reseller_refused?(r.id)
+    :ok = QPBX.Telephony.put_call_shares(%{r.id => nil})
+    ReachPlacer.tick(DateTime.utc_now())
+    assert handed() == 1
+  end
+
   test "never past the plan's lines; a call the last line was taken from waits again", c do
     {:ok, _} = Core.update_plan(c.plan, %{max_concurrent_calls_outbound: 1}, @actor)
     Cache.clear()

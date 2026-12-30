@@ -1,14 +1,14 @@
 defmodule QPBX.Web.CellAnswersController do
   @moduledoc """
   What a cell answers its directory (`QPBX.Directory.ask_cells/2`), for its pages over all cells (#9, G-6):
-  `POST /cell/<question>`, only reads. The directory shows a certificate of its own, which nginx gives in
+  `POST /cell/<question>`, only reads (but for `own_before` of `days`). The directory shows a certificate of its own, which nginx gives in
   `X-Cell-Certificate` (always overwriting the client's) and the app checks; for anyone else, and in no
   directory, these routes do not exist. `reseller` in the body: only that reseller's companies.
   """
   use QPBX.Web, :controller
-  alias QPBX.{Core, Directory, Telephony}
+  alias QPBX.{Billing, Core, Directory, Telephony}
   alias QPBX.Core.Scope
-  alias QPBX.Web.{Health, RealIP}
+  alias QPBX.Web.{CellHistory, Health, RealIP}
 
   plug :directory_only
   plug :one_reseller
@@ -41,7 +41,10 @@ defmodule QPBX.Web.CellAnswersController do
     calls =
       for c <- live,
           name = names[c.tenant_id],
-          do: c |> Map.take(@call) |> Map.put(:company, name)
+          do:
+            c
+            |> Map.take(@call)
+            |> Map.merge(%{company: name, from: Directory.line(c.from), to: Directory.line(c.to)})
 
     json(conn, %{calls: calls})
   end
@@ -58,6 +61,41 @@ defmodule QPBX.Web.CellAnswersController do
     })
   end
 
+  @doc "Its alerts, a page of them, the open ones first."
+  def alerts(conn, params), do: history(conn, "alerts", params)
+
+  @doc "Its audit log, a page of it."
+  def audit(conn, params), do: history(conn, "audit", params)
+
+  defp history(conn, question, params) do
+    case CellHistory.answer(question, params) do
+      {:ok, answer} -> json(conn, answer)
+      :error -> invalid(conn)
+    end
+  end
+
+  @doc """
+  Its companies' days `from`..`to` for the directory's statements (`QPBX.Billing.days_for_directory/2`). `own_before`:
+  months before this one the directory does not bill.
+  """
+  def days(conn, params) do
+    with {:ok, from} <- date(params["from"]),
+         {:ok, to} <- date(params["to"]),
+         :ok <- own_before(params) do
+      json(conn, Billing.days_for_directory(from, to))
+    else
+      _ -> invalid(conn)
+    end
+  end
+
+  defp own_before(%{"own_before" => month}),
+    do: with({:ok, month} <- date(month), do: Billing.billed_here_before(month))
+
+  defp own_before(_), do: :ok
+
+  defp date(text) when is_binary(text), do: Date.from_iso8601(text)
+  defp date(_), do: :error
+
   defp companies(%{"reseller" => id}),
     do: Enum.filter(Core.list_tenants(), &(&1.reseller_id == id))
 
@@ -67,10 +105,13 @@ defmodule QPBX.Web.CellAnswersController do
   defp one_reseller(%{params: %{"reseller" => id}} = conn, _) do
     if is_binary(id) and match?({:ok, _}, Ecto.UUID.cast(id)),
       do: conn,
-      else: conn |> put_status(422) |> json(%{error: "invalid_request"}) |> halt()
+      else: invalid(conn)
   end
 
   defp one_reseller(conn, _), do: conn
+
+  defp invalid(conn),
+    do: conn |> put_status(422) |> json(%{error: "invalid_request"}) |> halt()
 
   defp directory_only(conn, _) do
     with true <- RealIP.loopback?(get_peer_data(conn).address),

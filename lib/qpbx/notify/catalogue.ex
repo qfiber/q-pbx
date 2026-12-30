@@ -11,10 +11,11 @@ defmodule QPBX.Notify.Catalogue do
   is open is not news, so it is counted without telling anyone again.
   """
   @notices ~w(emergency_call login_new_ip failed_2fa usage_threshold usage_summary missed_call voicemail
-              os_security_update os_updates)
+              os_security_update os_updates cell_notice)
   @conditions ~w(service_down queue_backlog trunk_down disk backup_failed certificate_expiring
                  device_offline address_changed failover upgrade_failed release_available
-                 emergency_gap recording_storage recording_storage_full)
+                 emergency_gap recording_storage recording_storage_full cell_silent
+                 cell_more)
   @categories ~w(emergency security health usage operations personal)
   @severities ~w(info warning critical)
 
@@ -41,6 +42,11 @@ defmodule QPBX.Notify.Catalogue do
     "backup_failed" => {"health", "warning", [:platform_admins]},
     "upgrade_failed" => {"health", "critical", [:platform_admins]},
     "release_available" => {"operations", "info", [:platform_admins]},
+    # On a directory: a cell not heard of, and what its cells tell of their own (`Notify.CellAlerts`).
+    "cell_silent" => {"health", "critical", [:platform_admins]},
+    "cell_more" => {"operations", "warning", [:platform_admins]},
+    "cell_alert" => {nil, "warning", [:platform_admins]},
+    "cell_notice" => {nil, "warning", [:platform_admins]},
     "os_security_update" => {"security", "warning", [:platform_admins]},
     "os_updates" => {"operations", "warning", [:platform_admins]},
     "certificate_expiring" => {"health", "warning", [:platform_admins]},
@@ -71,6 +77,14 @@ defmodule QPBX.Notify.Catalogue do
 
   @doc "`{category, severity, audience}` of a kind (`test`: the category is chosen when sent)."
   def kind(kind), do: Map.fetch!(@kinds, kind)
+
+  @doc "The kinds that a company's admins, and its reseller's, are told of."
+  def for_company_admins,
+    do: for({kind, {_, _, audience}} <- @kinds, :tenant_admins in audience, do: kind)
+
+  @doc "The kinds that platform admins are told of."
+  def for_platform_admins,
+    do: for({kind, {_, _, audience}} <- @kinds, :platform_admins in audience, do: kind)
 
   @doc """
   A person's channels when they chose none: the portal, email and push (push reaches only a

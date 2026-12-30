@@ -34,6 +34,7 @@ defmodule QPBX.Web.TelephonyPagesTest do
       refute has_element?(view, "input[name='extension[push_wake]']")
 
       view |> element("#push-#{dev.id}") |> render_click()
+      assert has_element?(view, "#push-form #push-novadialer")
 
       assert view |> form("#push-form", %{push: "https://ntfy.sh/x"}) |> render_submit() =~
                "That is not a push address"

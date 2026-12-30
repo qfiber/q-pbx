@@ -18,20 +18,42 @@ defmodule QPBX.Directory.Questions do
 
   @doc """
   Each joined cell with its answer (read by `QPBX.Directory.Answer`) or why there is none, by name; the slowest has 5
-  seconds. With `reseller` in `params` only the cells it may be in: no other is asked, so none can answer. Those who
+  seconds, and longer while other questions of `by`, the account that asks, are before it. With `reseller` in `params` only
+  the cells it may be in: no other is asked, so none can answer; with `only` just the one of that name. Those who
   ask the same of the same cells within a few seconds share one answer (`QPBX.Directory.Answers`).
   """
-  @spec ask(String.t(), map()) ::
+  @spec ask(String.t(), map(), term(), String.t() | nil) ::
           [{Cell.t(), {:ok, [map()] | map()} | {:error, String.t()}}]
-  def ask(question, params \\ %{}) do
+  def ask(question, params \\ %{}, by \\ nil, only \\ nil) do
     cells = if id = params[:reseller], do: Resellers.cells(id), else: joined()
-    cells = for %{fingerprint: "" <> _} = cell <- cells, do: cell
+    cells = for %{fingerprint: "" <> _} = cell <- cells, only in [nil, cell.name], do: cell
     asked = for c <- cells, do: {c.id, c.address, c.fingerprint}
+
+    who = {if(id = params[:reseller], do: {:reseller, id}, else: :platform), by}
 
     # The cells are in the key: one taken off a list is gone at once.
     if cells == [],
       do: [],
-      else: Answers.shared({question, params, asked}, fn -> ask_all(cells, question, params) end)
+      else: shared(who, {question, params, asked}, fn -> ask_all(cells, question, params) end)
+  end
+
+  # Replaced by another page of the same person: again a little later, for as long as this one is open.
+  defp shared(who, key, ask) do
+    case Answers.shared(who, key, ask) do
+      {:ok, answer} ->
+        answer
+
+      :replaced ->
+        Process.sleep(1_000)
+        shared(who, key, ask)
+    end
+  end
+
+  @doc "The same of one cell, not shared; from a process that may wait."
+  @spec ask_cell(Cell.t(), String.t(), map()) :: {:ok, [map()] | map()} | {:error, String.t()}
+  def ask_cell(cell, question, params) do
+    [{_cell, answer}] = ask_all([cell], question, params)
+    answer
   end
 
   defp joined, do: Repo.all(from c in Cell, where: is_nil(c.removed_at), order_by: c.name)
@@ -41,7 +63,7 @@ defmodule QPBX.Directory.Questions do
 
     Answers.tasks()
     |> Task.Supervisor.async_stream_nolink(cells, &ask_one(&1, question, params, identity),
-      max_concurrency: 20,
+      max_concurrency: Answers.cells_at_once(),
       timeout: @timeout + 1_000,
       on_timeout: :kill_task
     )

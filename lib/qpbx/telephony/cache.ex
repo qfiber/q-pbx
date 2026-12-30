@@ -147,6 +147,30 @@ defmodule QPBX.Telephony.Cache do
   def next_turn(group_id),
     do: :ets.update_counter(@table, {:turn, group_id}, 1, {{:turn, group_id}, -1})
 
+  @doc """
+  This cell's share of a reseller's calls at once (nil: the whole limit): what `put_call_shares/1` said last, before it
+  what the snapshot's `reseller` was loaded with.
+  """
+  def call_share(%{id: id, share: loaded}) do
+    case :ets.lookup(@table, {:call_share, id}) do
+      [{_, share}] -> share
+      [] -> loaded
+    end
+  end
+
+  @doc "Shares by reseller id, for the next call; kept across `clear/0`."
+  def put_call_shares(shares) do
+    :ets.insert(@table, for({id, share} <- shares, do: {{:call_share, id}, share}))
+    :ok
+  end
+
+  @doc "Notes that a reseller's calls at once were full for a call; kept across `clear/0`."
+  def reseller_refused(id), do: :ets.insert(@table, {{:reseller_refused, id}, true})
+  def reseller_refused?(id), do: :ets.member(@table, {:reseller_refused, id})
+
+  def clear_reseller_refused(ids),
+    do: Enum.each(ids, &:ets.delete(@table, {:reseller_refused, &1}))
+
   defp fetch(gen, key, load) do
     case :ets.lookup(@table, {gen, key}) do
       [{_, value}] ->

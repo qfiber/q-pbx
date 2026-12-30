@@ -21,8 +21,15 @@ defmodule QPBX.Web.Reseller.DashboardLive do
        directory?: Directory.enabled?(),
        cells: if(Directory.enabled?(), do: Directory.reseller_cells(reseller.id), else: []),
        used: Directory.reseller_use([reseller])[reseller.id],
-       live: length(QPBX.Telephony.list_live_calls(socket.assigns.current_scope))
+       live: live(socket.assigns.current_scope)
      )}
+  end
+
+  # On a directory as the cells said last, within about a minute.
+  defp live(scope) do
+    if Directory.enabled?(),
+      do: Enum.sum_by(Directory.reseller_calls(scope.reseller_id), & &1.used),
+      else: length(QPBX.Telephony.list_live_calls(scope))
   end
 
   @impl true
@@ -58,11 +65,10 @@ defmodule QPBX.Web.Reseller.DashboardLive do
           value={limit_text(@used.numbers, @reseller.max_numbers)}
         />
         <QPBX.Web.Dashboard.stat
-          :if={!@directory?}
           id="stat-live"
           icon="hero-signal"
-          navigate={~p"/reseller/calls"}
-          label={gettext("Live calls")}
+          navigate={if @directory?, do: ~p"/reseller/cells/calls", else: ~p"/reseller/calls"}
+          label={if @directory?, do: gettext("Calls at once"), else: gettext("Live calls")}
           value={limit_text(@live, @reseller.max_concurrent_calls)}
         />
       </div>

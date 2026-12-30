@@ -9,12 +9,12 @@ import puppeteer from "puppeteer-core";
 import { dropPlatformAdmins, reporter, rpcVia, setUpAccount, sipuaOn, sleep, sshTo } from "./lib.mjs";
 
 const vm = process.argv[2];
-const domain = "pbx.lab.test";
-const portal = `https://portal.${domain}`;
 const run = Date.now().toString(36);
 const did = "+9724" + String(Date.now()).slice(-7);
 const ssh = sshTo(vm);
 const rpc = rpcVia(ssh);
+const portal = rpc(`IO.puts("JSON" <> Jason.encode!(Application.get_env(:qpbx, :portal_url)))`);
+const domain = portal.replace("https://portal.", "");
 const now = new Date();
 const last = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
 const month = last.toISOString().slice(0, 7);

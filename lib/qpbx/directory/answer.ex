@@ -3,13 +3,21 @@ defmodule QPBX.Directory.Answer do
   A cell's answer to a question of the directory (`QPBX.Directory.Questions`), read as untrusted: of the shape and size
   asked for, or `{:error, text}` as a whole. Its texts are cut and made one line.
   """
-  alias QPBX.Directory.Cells
+  alias QPBX.Directory.{Cells, DayAnswer, History}
 
   @unexpected {:error, "unexpected answer"}
   # Ten times the devices a cell is made for (docs/CLUSTER.md: 1,000), were each a company's only one.
   @most_rows 10_000
   # At most 500 bytes a row; a health answer is a few hundred.
-  @most_bytes %{"companies" => 5_000_000, "calls" => 5_000_000, "health" => 64_000}
+  @most_bytes %{
+    "companies" => 5_000_000,
+    "calls" => 5_000_000,
+    "days" => 10_000_000,
+    # A hundred rows with their texts in every language.
+    "alerts" => 2_000_000,
+    "audit" => 1_000_000,
+    "health" => 64_000
+  }
   @most_failing 50
   @highest 1_000_000_000
   @directions ~w(inbound outbound internal)
@@ -18,7 +26,7 @@ defmodule QPBX.Directory.Answer do
   @spec most_bytes(String.t()) :: pos_integer()
   def most_bytes(question), do: Map.get(@most_bytes, question, 64_000)
 
-  @doc "Its rows (`companies`, `calls`) or its health."
+  @doc "Its rows (`companies`, `calls`), its alerts or audit entries, its health or its companies' days for billing."
   @spec read(String.t(), map(), map()) :: {:ok, [map()] | map()} | {:error, String.t()}
   def read("companies", answer, params) do
     with {:ok, rows} <- rows(answer["companies"], &company(&1, params)),
@@ -27,6 +35,13 @@ defmodule QPBX.Directory.Answer do
 
   def read("calls", answer, params), do: rows(answer["calls"], &call(&1, params))
   def read("health", answer, _params), do: health(answer)
+
+  def read("days", answer, params),
+    do: with(:error <- DayAnswer.read(answer, params), do: @unexpected)
+
+  def read(question, answer, params) when question in ~w(alerts audit),
+    do: with(:error <- History.rows(question, answer, params), do: @unexpected)
+
   def read(_question, _answer, _params), do: @unexpected
 
   defp rows(rows, read) when is_list(rows) and length(rows) <= @most_rows do

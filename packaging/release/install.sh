@@ -414,7 +414,7 @@ for name in "$portal" "$sip" "provisioning.$domain"; do
     printf '    \033[31mMISSING\033[0m  %s\n' "$name"
     missing+=("$name")
   elif ! grep -qxF -f <(tr ' ' '\n' <<< "$ips") <(echo "$mine"); then
-    printf '    \033[33mCHECK\033[0m    %s points at %s, this server has %s: fine behind NAT, wrong otherwise\n' \
+    printf '    \033[33mCHECK\033[0m    %s points at %s, this server has %s: behind NAT calls with the outside may have no sound, otherwise it is wrong\n' \
       "$name" "$ips" "$(paste -sd ' ' <<< "$mine")"
   else
     printf '    \033[32mOK\033[0m       %s  %s\n' "$name" "$ips"

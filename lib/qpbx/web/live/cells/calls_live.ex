@@ -14,7 +14,7 @@ defmodule QPBX.Web.Cells.CallsLive do
   def mount(_params, _session, socket),
     do: {:ok, socket |> assign(page_title: gettext("Live calls"), answer: nil) |> ask()}
 
-  defp ask(socket), do: CellsParts.ask(socket, &Directory.all_calls/1)
+  defp ask(socket), do: CellsParts.ask(socket, &Directory.all_calls/2)
 
   @impl true
   def handle_async(:cells, {:ok, answer}, socket) do

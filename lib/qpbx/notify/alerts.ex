@@ -5,20 +5,23 @@ defmodule QPBX.Notify.Alerts do
   - `raise/1`: an alert by kind (`QPBX.Notify.Catalogue`) and key. A key that is still open
     (not resolved) is the same alert: the repeat is counted, and recipients hear of repeats at
     most every 15 minutes (`QPBX.Core.PlatformLimits`), grouped ("37 more since 14:02").
+    One that got worse is told again at once, also when it was acknowledged before, but not over and over
+    (`QPBX.Notify.Alerts.Told`); one that got better only shows it.
   - `acknowledge/2`, `resolve/2`: state changes; a resolved alert tells everyone told of it
-    ("back to normal"); webhooks also hear of acknowledgements.
+    ("back to normal"); webhooks also hear of acknowledgements. Those about blocked addresses end by themselves
+    (`resolve_blocked/0`).
   - Recipients: the kind's audience (platform admins, the tenant's admins, the alert's user)
     on the channels each person chose for the category (default by severity; a mandatory
     category always reaches the defaults), plus the tenant's and the platform's shared
     recipients and alert webhooks for the category and severity. A person's email carries
     warning and critical alerts and usage reports (`Catalogue.person_email?/2`). Email is held back in quiet
-    hours (not for critical alerts) and beyond 20 emails an hour to one address (the same limits); the portal
+    hours (not for critical alerts) and beyond 20 emails an hour to one address (the same limits; critical alerts have their own); the portal
     entry is always made (`QPBX.Notify.Alerts.Delivery`).
   """
   import Ecto.Query
   alias QPBX.Events
   alias QPBX.Events.AlertChanged
-  alias QPBX.Notify.Alerts.{Alert, Delivery, Preference, Rule}
+  alias QPBX.Notify.Alerts.{Alert, Delivery, Preference, Rule, Told}
   alias QPBX.Notify.Catalogue
   alias QPBX.Repo
 
@@ -29,16 +32,17 @@ defmodule QPBX.Notify.Alerts do
 
   @doc """
   Raises (or repeats) an alert. `attrs`: `kind`, `key`, `title`, `message`, and optionally
-  `tenant_id`, `user_id`, `data`, `category` and `severity` (the catalogue's otherwise).
+  `tenant_id`, `user_id`, `data`, `category` and `severity` (the catalogue's otherwise), `times` (a repeat of
+  several at once).
   `{:ok, alert}`.
   """
   def raise(%{kind: kind, key: key} = attrs) do
-    {category, severity, _} = Catalogue.kind(kind)
+    {category, _, _} = Catalogue.kind(kind)
     tid = attrs[:tenant_id]
 
     case open_alert(tid, key) do
       nil ->
-        row = new_row(kind, category, severity, attrs)
+        row = new_row(kind, category, attrs)
 
         # The partial unique index allows one unresolved alert per key: a concurrent raise of
         # the same key loses here and becomes a repeat.
@@ -56,9 +60,10 @@ defmodule QPBX.Notify.Alerts do
     end
   end
 
-  defp new_row(kind, category, severity, attrs) do
+  defp new_row(kind, category, attrs) do
     now = DateTime.utc_now()
     notice = Catalogue.notice?(kind)
+    severity = severity(attrs)
 
     %{
       id: Ecto.UUID.generate(),
@@ -66,7 +71,7 @@ defmodule QPBX.Notify.Alerts do
       key: attrs.key,
       kind: kind,
       category: attrs[:category] || category || "operations",
-      severity: attrs[:severity] || severity,
+      severity: severity,
       title: attrs.title,
       message: attrs.message,
       data: attrs[:data] || %{},
@@ -77,6 +82,7 @@ defmodule QPBX.Notify.Alerts do
       count: 1,
       repeats: 0,
       notified_at: now,
+      told_at: Told.now(nil, severity),
       inserted_at: now,
       updated_at: now
     }
@@ -84,18 +90,59 @@ defmodule QPBX.Notify.Alerts do
 
   defp repeat(alert, attrs) do
     now = DateTime.utc_now()
+    times = attrs[:times] || 1
+    severity = severity(attrs)
 
-    {1, [alert]} =
-      Repo.update_all(
-        from(a in Alert, where: a.id == ^alert.id, select: a),
-        inc: [count: 1, repeats: 1],
-        set: [message: attrs.message, data: attrs[:data] || alert.data, updated_at: now]
-      )
+    set = [
+      severity: severity,
+      title: attrs.title,
+      message: attrs.message,
+      data: attrs[:data] || alert.data,
+      updated_at: now
+    ]
 
+    # Two at once that both make it worse tell it once: the second finds another severity.
+    same =
+      from a in Alert,
+        where: a.id == ^alert.id and a.severity == ^alert.severity and a.state != "resolved",
+        select: a
+
+    changed =
+      if news?(alert, severity),
+        do: tell_raised(same, inc: [count: times], set: set ++ worse(alert, severity, now)),
+        else: Repo.update_all(same, inc: [count: times, repeats: times], set: set)
+
+    case changed do
+      {:ok, _} = told -> told
+      {1, [alert]} -> repeated(alert, now)
+      {0, _} -> __MODULE__.raise(attrs)
+    end
+  end
+
+  defp severity(%{severity: severity}) when is_binary(severity), do: severity
+  defp severity(%{kind: kind}), do: kind |> Catalogue.kind() |> elem(1)
+
+  defp news?(alert, severity),
+    do: not Catalogue.at_least?(alert.severity, severity) and not Told.already?(alert, severity)
+
+  # Someone who acknowledged it as it was has not seen this.
+  defp worse(alert, severity, now) do
+    [
+      state: "open",
+      acknowledged_at: nil,
+      acknowledged_by: nil,
+      acknowledged_as: nil,
+      repeats: 0,
+      notified_at: now,
+      told_at: Told.now(alert, severity)
+    ]
+  end
+
+  defp repeated(alert, now) do
     if repeat_notice?(alert, now) do
       {1, _} =
         Repo.update_all(from(a in Alert, where: a.id == ^alert.id),
-          set: [repeats: 0, notified_at: now]
+          set: [repeats: 0, notified_at: now, told_at: Told.now(alert, alert.severity)]
         )
 
       # The notice says how many repeats since the last one, and since when: the counts from
@@ -133,7 +180,12 @@ defmodule QPBX.Notify.Alerts do
   # alert resolved meanwhile (by a source, by someone else) is never put back.
   def acknowledge(%Alert{} = alert, by) do
     alert.id
-    |> change_if(["open"], state: "acknowledged", acknowledged_at: now(), acknowledged_by: by)
+    |> change_if(["open"],
+      state: "acknowledged",
+      acknowledged_at: now(),
+      acknowledged_by: by,
+      acknowledged_as: alert.severity
+    )
     |> told("acknowledged")
   end
 
@@ -161,11 +213,48 @@ defmodule QPBX.Notify.Alerts do
     end
   end
 
+  @doc """
+  Resolves the alerts about blocked addresses and failed logins that are over: when the block ends (`until` in the data),
+  or a day after the last repeat. A ban by Kamailio comes again as long as the phone tries, so its end is no sign.
+  """
+  @spec resolve_blocked() :: :ok
+  def resolve_blocked do
+    now = DateTime.utc_now()
+    day_ago = DateTime.add(now, -1, :day)
+
+    over =
+      from a in Alert,
+        where: a.kind in ~w(brute_force sip_attack) and a.state != "resolved",
+        where:
+          fragment("(?->>'until')::timestamptz < ?", a.data, type(^now, :utc_datetime_usec)) or
+            (is_nil(fragment("?->>'until'", a.data)) and a.updated_at < ^day_ago)
+
+    over |> Repo.all() |> Enum.each(&resolve(&1, "system"))
+  end
+
   defp now, do: DateTime.utc_now() |> DateTime.truncate(:second)
 
   ## Telling people
 
-  defp announce(alert, event) do
+  @doc "Tells everyone of an alert's event."
+  def announce(alert, event), do: publish(alert, event, Delivery.deliver(alert, event))
+
+  @doc """
+  Updates the alert of this query and tells everyone that it was raised, both or neither: cut off in between, the next
+  `raise/1` finds it as it was. `{:ok, alert}`, or `{0, _}` when the query has none.
+  """
+  @spec tell_raised(Ecto.Query.t(), keyword()) :: {:ok, Alert.t()} | {0, term()}
+  def tell_raised(query, updates) do
+    {:ok, result} =
+      Repo.transaction(fn ->
+        with {1, [alert]} <- Repo.update_all(query, updates),
+             do: {alert, Delivery.deliver(alert, "raised")}
+      end)
+
+    with {%Alert{} = alert, bells} <- result, do: {:ok, publish(alert, "raised", bells)}
+  end
+
+  defp publish(alert, event, bells) do
     Events.publish(%AlertChanged{
       alert_id: alert.id,
       tenant_id: alert.tenant_id,
@@ -176,13 +265,9 @@ defmodule QPBX.Notify.Alerts do
       at: DateTime.utc_now()
     })
 
-    Delivery.deliver(alert, event)
+    Enum.each(bells, &Events.publish/1)
     alert
   end
-
-  @doc false
-  # Every notification for one alert event: see `QPBX.Notify.Alerts.Delivery`.
-  defdelegate deliver(alert, event), to: Delivery
 
   ## Preferences and rules
 

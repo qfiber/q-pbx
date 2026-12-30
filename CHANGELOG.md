@@ -17,14 +17,32 @@ wait under Unreleased until the next release takes them.
 - The directory shows the organizations, live calls and server health of all cells on one page each, and resellers' admins their own
   organizations and calls. A row opens its page in the cell; a cell that does not answer is named. A new organization
   starts with choosing its cell.
+- The directory shows the alerts and the audit log of all cells and its own on one page each, newest first and by cell, and resellers' admins their
+  own organizations'. An alert's row opens that alert in its cell, to acknowledge and resolve it.
+- On a directory, a cell not heard of for some minutes is an alert (Platform > Limits: 10 by default), and so is
+  what is wrong with a cell's own servers: every platform admin there hears of it by their own choices, with the cell's name.
 - A reseller's limits on organizations, extensions and numbers count over all cells of a directory, and its pages show the total.
+- A reseller's limit on calls at once is one limit over all cells of a directory: each cell gets a share and asks for more before it is
+  full. The reseller's pages on the directory show the calls and, for platform admins, each cell's share.
+- In a directory of several cells, the monthly statements are made on the directory from the days of all cells, one for each customer.
+  A month is worked out by itself only once every cell gave all of it; Statements names the cells that are missing, and an
+  admin may work it out without them (`anyway` in the API). A reseller's discount is set on the directory, an organization's without one in its cell.
+  Organizations whose days come after their reseller's month was approved are on a further statement (`further` with every statement in the API, false in an installation in no directory, and in a directory or its cells a last column in the CSV).
+  An organization on a plan or under a reseller of a cell's own is billed in that cell, for the whole month. The days of a removed cell can be dropped
+  on Billing (`/v1/billing/removed-cells`), but for months with approved statements of its organizations and those it gave under another name too. Months a cell says
+  the directory bills from before it was known there wait for an admin to accept or refuse them (`/v1/billing/claimed-months`).
 - The platform dashboard of a new server shows the first steps to a working extension, until there is one (#101).
+- A device's UnifiedPush form also says where to copy the address in NovaDialer (#101).
 
 ### Changed
 
 - A directory refuses new organizations and numbers of its own, also by the API and CSV: they are made in a cell.
 - In a directory of several cells, a reseller's own address leads to the directory, where its admins sign in. Admins of a reseller
   that is still kept in one cell sign in at that cell's own address, and the sign-in page says so.
+- Alert emails to one address are limited per hour by severity: alerts as severe or worse count, and critical ones have a limit of their
+  own (60, or the platform's when that is more).
+- Alert emails are limited per organization, also when sent again; those to the platform's own people count by themselves.
+- An organization's delivery log lists its own recipients (a reseller's its admins too).
 
 ### Fixed
 
@@ -33,6 +51,13 @@ wait under Unreleased until the next release takes them.
 - The portal's icon in the browser tab.
 - An organization moved under a reseller counts with its extensions against the reseller's limit.
 - The count under long lists reads in the right order in Arabic.
+- Arabic emails whose title or a paragraph begins with a Latin name read from right to left.
+- The audit log says "signed in" of a sign-in, no longer "signed in as" with nothing after it.
+- An answered Reach call counts towards the calls at once of the organization's reseller, and Reach places no more calls than that
+  limit leaves room for. A queue callback counts as one call, not two.
+- A warning that turns critical (a disk that fills up, say) is shown as critical and told again, also when it was acknowledged as a warning.
+- Alerts about blocked addresses and failed logins end by themselves: one about an address blocked at sign-in when the block
+  ends, the others a day after it last happened. Those older than a day end with the upgrade, without an email for each.
 
 ## [v0.2.0-beta.10] - 2026-12-30
 

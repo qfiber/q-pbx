@@ -18,7 +18,7 @@ defmodule QPBX.Web.Platform.CellsLive do
   defp load(socket) do
     socket
     |> assign(cells: Directory.joined_cells())
-    |> CellsParts.ask(fn _scope -> Directory.cells_health() end)
+    |> CellsParts.ask(fn _scope, by -> Directory.cells_health(by) end)
   end
 
   @impl true

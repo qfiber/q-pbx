@@ -1,8 +1,8 @@
 defmodule QPBX.Directory.Cells do
   @moduledoc "The directory's side: its cells, their invitations and their certificates."
   import Ecto.Query
-  alias QPBX.Core
-  alias QPBX.Directory.{Authority, Cell, Entry, ResellerCell, X509}
+  alias QPBX.{Billing, Core}
+  alias QPBX.Directory.{Authority, CallShare, Cell, Entry, ResellerCell, X509}
   alias QPBX.Repo
 
   # As long as an invitation of `qpbx cluster`.
@@ -75,6 +75,8 @@ defmodule QPBX.Directory.Cells do
            {:ok, _} <- cell |> Ecto.Changeset.change(ended(cell)) |> Repo.update() do
         # Invited again, it gets its resellers only from a platform admin.
         Repo.delete_all(from rc in ResellerCell, where: rc.cell_id == ^cell.id)
+        Repo.delete_all(from s in CallShare, where: s.cell_id == ^cell.id)
+        Billing.cell_gone(cell.id)
         {:ok, counted(cell)}
       end
     end
@@ -87,7 +89,9 @@ defmodule QPBX.Directory.Cells do
       removed_at: cell.removed_at || now(),
       fingerprint: nil,
       token_hash: nil,
-      token_expires_at: nil
+      token_expires_at: nil,
+      alerts: [],
+      open_alerts: nil
     ]
   end
 
@@ -143,14 +147,16 @@ defmodule QPBX.Directory.Cells do
     end
   end
 
-  @spec refused(Cell.t(), term()) :: :ok
+  @spec refused(Cell.t(), term()) :: :ok | {:error, :busy | :unknown_cell}
   def refused(cell, text) do
     text = line(text, 1000)
 
-    if text != cell.settings_error,
-      do: Repo.update_all(from(c in Cell, where: c.id == ^cell.id), set: [settings_error: text])
+    alone(cell, fn cell ->
+      if text != cell.settings_error,
+        do: Repo.update_all(from(c in Cell, where: c.id == ^cell.id), set: [settings_error: text])
 
-    :ok
+      :ok
+    end)
   end
 
   @doc "A cell's own words, which a page or a terminal shows, as one line of text; nil for anything else."
@@ -167,6 +173,65 @@ defmodule QPBX.Directory.Cells do
       |> String.replace(~r/(?:[^[:print:]]|\p{Cf})+/u, " ")
 
   def line(_, _most), do: nil
+
+  @doc "An alert's texts as a cell gives them, `%{locale => [title, message]}` with `\"en\"`: those of the languages here, cut, on one line and without links; or nil."
+  @spec texts(term()) :: %{String.t() => [String.t()]} | nil
+  def texts(%{"en" => _} = texts) do
+    known = for %{code: l} <- Application.fetch_env!(:qpbx, :locales), t = texts[l], do: {l, t}
+
+    if Enum.all?(known, &match?({_, [t, m]} when is_binary(t) and is_binary(m), &1)),
+      do: Map.new(known, fn {l, [t, m]} -> {l, [words(t, 150, l), words(m, 1_000, l)]} end)
+  end
+
+  def texts(_), do: nil
+
+  # Without links: the directory's emails and pages have only its own.
+  defp words(text, most, "en"),
+    do: ~r/[\x{2066}-\x{2069}]/u |> Regex.replace(text, "") |> plain(most) |> without_links()
+
+  # Its values keep their own direction: the characters around each stay, and are closed where the text is cut.
+  defp words(text, most, _locale) do
+    {words, _, open} =
+      ~r/[\x{2068}\x{2069}]/u
+      |> Regex.split(text, include_captures: true)
+      |> Enum.reduce({"", most, 0}, &isolated/2)
+
+    without_links(words) <> String.duplicate("\u{2069}", open)
+  end
+
+  defp isolated(_, {_, left, _} = cut) when left <= 0, do: cut
+  defp isolated("\u{2068}", {words, left, open}), do: {words <> "\u{2068}", left - 1, open + 1}
+  defp isolated("\u{2069}", {_, _, 0} = words), do: words
+  defp isolated("\u{2069}", {words, left, open}), do: {words <> "\u{2069}", left - 1, open - 1}
+
+  defp isolated("", words), do: words
+
+  defp isolated(part, {words, left, open}) do
+    part = plain(part, left)
+    {words <> part, left - length(String.codepoints(part)), open}
+  end
+
+  # Full-width letters and the like as plain ones, which may be more of them.
+  defp plain(text, most),
+    do: text |> line(most) |> String.normalize(:nfkc) |> line(most)
+
+  # In this order: an address with `//`, the web's with any slashes, `//` alone, mailto and www, a name with a path.
+  @link ~r"""
+  (?: [a-z][a-z0-9+.-]*:[\s\p{Cf}]*//
+    | https?:(?:[\s\p{Cf}/\\]*[/\\]|(?=\S))
+    | (?<![^\s\p{Cf}])//(?=\S)
+    | mailto:
+    | \bwww\.
+    | [\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.\p{L}{2,}(?::\d+)?/
+  )[^\s\x{2068}\x{2069}]*
+  """iux
+
+  # The marks of direction inside stay: each has its other half.
+  defp without_links(text) do
+    Regex.replace(@link, text, fn link ->
+      "…" <> String.replace(link, ~r/[^\x{2068}\x{2069}]/u, "")
+    end)
+  end
 
   # The row stays locked until the token is gone: of two uses at once the second finds none.
   defp invited(token) do

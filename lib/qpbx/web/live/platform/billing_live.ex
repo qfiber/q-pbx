@@ -4,7 +4,8 @@ defmodule QPBX.Web.Platform.BillingLive do
   `/platform/billing/plans/:id`) and the discounts of resellers and companies without one.
   """
   use QPBX.Web, :live_view
-  alias QPBX.{Billing, Core}
+  alias QPBX.{Billing, Core, Directory}
+  alias QPBX.Web.Platform.LeftOverParts
 
   @impl true
   def mount(_params, _session, socket),
@@ -37,7 +38,7 @@ defmodule QPBX.Web.Platform.BillingLive do
 
   defp load(socket) do
     settings = Core.platform_settings()
-    resellers = for {r, _} <- Core.list_resellers(), do: r
+    resellers = Enum.map(Core.list_resellers(), &elem(&1, 0))
     direct = Enum.filter(Core.list_tenants(), &is_nil(&1.reseller_id))
 
     assign(socket,
@@ -49,7 +50,8 @@ defmodule QPBX.Web.Platform.BillingLive do
         Map.new(resellers, &{"reseller:" <> &1.id, &1})
         |> Map.merge(Map.new(direct, &{"tenant:" <> &1.id, &1})),
       discounts: Map.new(Billing.list_discounts(), &{owner_key(&1), &1.percent}),
-      discount_form: to_form(%{}, as: :discount)
+      discount_form: to_form(%{}, as: :discount),
+      left_over: Directory.cells_left_over()
     )
   end
 
@@ -101,6 +103,16 @@ defmodule QPBX.Web.Platform.BillingLive do
 
       # Put under a reseller since the page was opened.
       {:error, _} ->
+        {:noreply, load(socket)}
+    end
+  end
+
+  def handle_event("drop_days", %{"id" => id}, socket) do
+    case Directory.drop_days(id, socket.assigns.current_account) do
+      {:ok, dropped} ->
+        {:noreply, socket |> put_flash(:info, LeftOverParts.dropped(dropped)) |> load()}
+
+      {:error, :not_found} ->
         {:noreply, load(socket)}
     end
   end
@@ -212,6 +224,15 @@ defmodule QPBX.Web.Platform.BillingLive do
             )
           }
         >
+          <p
+            :if={@managed_by || Directory.enabled?()}
+            id="discounts-elsewhere"
+            class="text-sm text-muted mb-3"
+          >
+            {gettext(
+              "The statements of the directory take a reseller's discount from the directory, and that of an organization without a reseller from its cell. A reseller's discount here is off what is billed here."
+            )}
+          </p>
           <.table
             :if={@discounts != %{}}
             id="discounts"
@@ -248,6 +269,8 @@ defmodule QPBX.Web.Platform.BillingLive do
             <.button class="btn btn-primary mb-2">{gettext("Save")}</.button>
           </.form>
         </.section>
+
+        <LeftOverParts.removed :if={@left_over != []} left_over={@left_over} />
       </div>
     </Layouts.app>
     """

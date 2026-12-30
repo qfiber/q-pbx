@@ -337,6 +337,7 @@ defmodule QPBX.Telephony.ESLTest do
     test "a queue callback (#53): asked for while waiting, called back in turn, put through to the agent kept; not answered, given up",
          %{fs: fs, tenant: tenant} do
       %{scope: scope} = reach_fixture(tenant)
+      reseller = reseller_of(tenant)
       start_supervised!(QPBX.Telephony.Queues)
       start_supervised!({Task.Supervisor, name: Callbacks.Turns})
       QPBX.Events.subscribe(QPBX.Events.QueueEvent)
@@ -468,6 +469,8 @@ defmodule QPBX.Telephony.ESLTest do
       reach_result(fs, cmd, "+OK #{uuid}")
       %{event_uuid: id} = until_app(fs, uuid, "playback")
       assert %{waiting: 1, callbacks: []} = QPBX.Telephony.queue_live(scope, q.id)
+      # One call, though two processes have it.
+      assert lines(tenant, reseller) == {1, 1, 1}
       done.(uuid, id, %{})
       # The words over, the agent kept for them rings.
       assert %{app: "playback", arg: "tone_stream://" <> _} = recv_sendmsg(fs, uuid)
@@ -489,6 +492,7 @@ defmodule QPBX.Telephony.ESLTest do
 
       hung_up.(uuid)
       wait_until(fn -> Registry.lookup(QPBX.Telephony.Registry, uuid) == [] end)
+      wait_until(fn -> lines(tenant, reseller) == {0, 0, 0} end)
 
       # The next one is not answered: one try only, so it is given up.
       {:ok, _} = Core.set_agent_status(scope, e102, %{status: "logged_out"}, @actor)
@@ -1862,6 +1866,7 @@ defmodule QPBX.Telephony.ESLTest do
     test "Reach: the first carrier fails, the next one's answer gets the menu; keys, connected and the result are told",
          %{fs: fs, tenant: tenant} do
       %{scope: scope, ivr: ivr} = reach_fixture(tenant)
+      reseller = reseller_of(tenant)
       QPBX.Events.subscribe(QPBX.Events.ReachEvent)
 
       {:ok, c} =
@@ -1901,6 +1906,7 @@ defmodule QPBX.Telephony.ESLTest do
       assert %{arg: "sip_h_X-QPBX-Trunk-Edge"} = until_app(fs, uuid, "unset")
       %{event_uuid: menu} = until_app(fs, uuid, "play_and_get_digits")
       assert_receive {:event, %{type: "answered", call_id: ^uuid, number: "+972521234567"}}
+      assert lines(tenant, reseller) == {1, 1, 1}
       key.("9", 1, menu)
       assert_receive {:event, %{type: "key", key: %{key: "9", valid: false, menu: "Reach menu"}}}
       %{event_uuid: menu} = until_app(fs, uuid, "play_and_get_digits")
@@ -2024,6 +2030,21 @@ defmodule QPBX.Telephony.ESLTest do
 
       assert %{command: "hangup", cause: "UNALLOCATED_NUMBER"} = recv_sendmsg(fs, "call-3")
     end
+  end
+
+  defp reseller_of(tenant) do
+    attrs = %{name: "R", slug: "reseller-r", plan_ids: [tenant.plan_id]}
+    {:ok, reseller} = Core.create_reseller(attrs, @actor)
+    {:ok, _} = Core.update_tenant(tenant, %{reseller_id: reseller.id}, @actor)
+    Cache.clear()
+    reseller
+  end
+
+  # Calls counted: of the company, its outside ones, its reseller's.
+  defp lines(tenant, reseller) do
+    [total: tenant.id, out: tenant.id, reseller: reseller.id]
+    |> Enum.map(&Admission.count/1)
+    |> List.to_tuple()
   end
 
   # A company with Reach: two carriers, a number and a menu whose key 1 rings 101.

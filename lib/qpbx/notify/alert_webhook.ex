@@ -11,7 +11,7 @@ defmodule QPBX.Notify.AlertWebhook do
   import Ecto.Query
   alias QPBX.Integrations
   alias QPBX.Integrations.Webhooks.Signature
-  alias QPBX.Notify.Alerts.{Alert, Channel, Notification}
+  alias QPBX.Notify.Alerts.{Alert, Channel, Notification, Told}
   alias QPBX.Repo
 
   @impl Oban.Worker
@@ -61,7 +61,8 @@ defmodule QPBX.Notify.AlertWebhook do
 
     labels = %{
       alertname: a.kind,
-      severity: a.severity,
+      # As it was told, also when it changed meanwhile: receivers know an alert by its labels.
+      severity: Told.last(a),
       category: a.category,
       tenant_id: a.tenant_id || "platform"
     }

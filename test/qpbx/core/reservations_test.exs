@@ -17,6 +17,7 @@ defmodule QPBX.Core.ReservationsTest do
     def directory?, do: false
     def beside_cells(_names, write), do: write.()
     def managed?, do: false
+    def tells_alerts?, do: false
     def settings_changing, do: :ok
 
     def reserve(entries, ticket, organization) do

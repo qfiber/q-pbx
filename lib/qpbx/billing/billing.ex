@@ -5,10 +5,21 @@ defmodule QPBX.Billing do
   """
   use Boundary,
     deps: [QPBX.Core, QPBX.Repo, QPBX.Telephony],
-    exports: [Price, Discount, Statement, Statement.Section, Statement.Line]
+    exports: [Price, Discount, Source, Statement, Statement.Section, Statement.Line]
 
   import Ecto.Query, only: [from: 2]
-  alias QPBX.Billing.{Discount, Price, SharedPrices, Statements}
+
+  alias QPBX.Billing.{
+    Claims,
+    Discount,
+    Handover,
+    LeftOver,
+    Price,
+    SharedPrices,
+    Source,
+    Statements
+  }
+
   alias QPBX.Core
   alias QPBX.Core.{Plan, Reseller, SharedSettings, Tenant}
   alias QPBX.Repo
@@ -66,7 +77,8 @@ defmodule QPBX.Billing do
 
   @doc """
   Sets the percentage off a reseller's or a company's statements (nil or "": none), audited.
-  `{:error, :has_reseller}` for a reseller's company: its reseller is the customer.
+  `{:error, :has_reseller}` for a reseller's company: its reseller is the customer. In a cell a reseller's is off what the
+  cell bills itself.
   """
   def put_discount(%Tenant{reseller_id: rid}, _percent, _actor) when is_binary(rid),
     do: {:error, :has_reseller}
@@ -100,8 +112,49 @@ defmodule QPBX.Billing do
 
   defdelegate list_statements(scope, opts \\ []), to: Statements, as: :list
   defdelegate get_statement(scope, id), to: Statements, as: :get
-  defdelegate draft_statements(month), to: Statements, as: :draft
+  defdelegate draft_statements(month, anyway \\ nil), to: Statements, as: :draft
   defdelegate approve_statement(statement, actor), to: Statements, as: :approve
+  defdelegate over_cells?(), to: Statements
+
+  ## Over several cells (`docs/BILLING.md`). On the directory, for `QPBX.Directory.BillingDays`: the cells' days
+
+  defdelegate open_cell_months(cell, since, today), to: Source, as: :open
+  defdelegate cell_billed_since(cell, since, today), to: Source, as: :since
+  defdelegate wanted_days(cell_id, today, done), to: Source, as: :wanted
+  defdelegate take_days(cell_id, month, range, answer), to: Source, as: :take
+  defdelegate approved_in_cell(cell_id, approved), to: Source, as: :approved
+  defdelegate cell_discounts(cell_id, discounts), to: Source, as: :discounts
+  defdelegate cell_gave_none(cell_id, text), to: Source, as: :failed
+  defdelegate cell_gone(cell_id), to: Source, as: :gone
+  defdelegate cells_of_days(tenant_ids), to: Source, as: :cells_of
+  defdelegate billable_plans(), to: Source, as: :plans
+  defdelegate days_left_over(joined), to: LeftOver, as: :list
+  defdelegate drop_days(cell, actor), to: LeftOver, as: :drop
+  defdelegate claimed_months(), to: Claims, as: :list
+  defdelegate accept_months(cell_id, from, actor), to: Claims, as: :accept
+  defdelegate refuse_months(cell_id, from, actor), to: Claims, as: :refuse
+  defdelegate cell_own_before(cell_id), to: Claims, as: :own_before
+
+  @doc "The cells of a month (its first day) with what they gave of it, by name (`QPBX.Billing.Source`)."
+  defdelegate month_cells(month), to: Source, as: :of_month
+  @doc "Whether the month's statements wait for this one."
+  defdelegate cell_missing?(source), to: Source, as: :held?
+
+  ## In a cell (QPBX.Billing.Handover)
+
+  defdelegate joined_directory(authority), to: Handover, as: :joined
+  defdelegate left_directory(), to: Handover, as: :left
+  defdelegate billed_here_before(month), to: Handover, as: :own_before
+  defdelegate days_for_directory(from, to), to: Handover, as: :answer
+
+  @doc "Who bills a month (its first day): `:directory`, `:left` (a directory this cell has left) or nil: this installation."
+  defdelegate whose_month(month), to: Handover, as: :whose
+
+  @doc "Whether companies are billed here in a month (its first day) that a directory bills: on plans or under resellers of this cell's own."
+  def billed_here?(month), do: Repo.exists?(Handover.own(month))
+
+  @doc "The first month this cell's directory bills, or nil."
+  defdelegate directory_since(), to: Handover, as: :since
 
   defp commit(write, actor, action, target, changes) do
     Repo.transaction(fn ->

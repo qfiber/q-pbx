@@ -12,7 +12,7 @@ defmodule QPBX.Notify.AlertEmail do
   require Ecto.Query
   alias QPBX.Core.DateStyle
   alias QPBX.Notify.Alerts.{Alert, Notification}
-  alias QPBX.Notify.{EmailTemplates, Mail}
+  alias QPBX.Notify.{CellAlerts, EmailTemplates, Mail}
   alias QPBX.Repo
 
   @impl Oban.Worker
@@ -119,7 +119,7 @@ defmodule QPBX.Notify.AlertEmail do
       message: message,
       count: alert.repeats,
       since: alert.notified_at && since(alert.notified_at, n.tenant_id),
-      acknowledge_url: portal_url(n) <> "/alerts/ack/" <> n.id <> "." <> token,
+      acknowledge_url: acknowledge_url(n, alert, token),
       portal_url: portal_url(n),
       tenant_id: owner
     }
@@ -154,6 +154,13 @@ defmodule QPBX.Notify.AlertEmail do
   defp severity("critical"), do: gettext("Critical")
   defp severity("warning"), do: gettext("Warning")
   defp severity(_), do: gettext("Info")
+
+  # A cell's is acknowledged there: the page of it here opens it in the cell.
+  defp acknowledge_url(n, alert, token) do
+    if CellAlerts.of_cell?(alert),
+      do: portal_url(n) <> "/platform/alerts/" <> alert.id,
+      else: portal_url(n) <> "/alerts/ack/" <> n.id <> "." <> token
+  end
 
   defp portal_url(n), do: QPBX.Core.portal_url(owner(n))
 

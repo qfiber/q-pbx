@@ -88,9 +88,10 @@ defmodule QPBX.Core.LoginGuard do
     Logger.warning("login: blocking #{f.key} for #{hours} h after #{n} failures")
 
     "ip:" <> ip = f.key
-    alert("ip_blocked", ip, nil, "#{hours} h")
+    until = DateTime.add(now, hours * 3600)
+    alert("ip_blocked", ip, nil, "#{hours} h", until)
 
-    %{f | failures: 0, strikes: strikes, blocked_until: DateTime.add(now, hours * 3600)}
+    %{f | failures: 0, strikes: strikes, blocked_until: until}
   end
 
   defp maybe_block(f, _now, _limits), do: f
@@ -183,7 +184,7 @@ defmodule QPBX.Core.LoginGuard do
   defp account_type(%QPBX.Core.ResellerAdmin{}), do: "reseller_admin"
   defp account_type(_), do: "user"
 
-  defp alert(kind, ip, account, detail \\ nil) do
+  defp alert(kind, ip, account, detail \\ nil, until \\ nil) do
     QPBX.Events.publish(%QPBX.Events.LoginAlert{
       kind: kind,
       ip: IP.to_string(ip),
@@ -191,6 +192,7 @@ defmodule QPBX.Core.LoginGuard do
       account_id: account && account.id,
       tenant_id: account && Map.get(account, :tenant_id),
       detail: detail,
+      until: until,
       at: DateTime.utc_now()
     })
   end

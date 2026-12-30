@@ -149,7 +149,7 @@ defmodule QPBX.Notify.Sources.Security do
     do: [
       {:raise,
        AlertText.put(
-         %{kind: "brute_force", key: "portal_ip:#{e.ip}", data: %{ip: e.ip}},
+         %{kind: "brute_force", key: "portal_ip:#{e.ip}", data: %{ip: e.ip, until: e.until}},
          {dgettext_noop("alerts", "Address blocked after failed portal logins"), %{}},
          {dgettext_noop("alerts", "%{ip} is blocked for %{time} after failed logins."),
           %{ip: e.ip, time: e.detail}}

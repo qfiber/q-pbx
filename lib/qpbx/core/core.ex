@@ -651,6 +651,16 @@ defmodule QPBX.Core do
   defdelegate copied_reseller_ids(), to: ResellerUse, as: :copied
   defdelegate put_reseller_use_elsewhere(uses), to: ResellerUse, as: :put_elsewhere
 
+  @doc "Every reseller with its limit of calls at once and its share of it in a directory's cell (`QPBX.Directory.CallShares`)."
+  defdelegate reseller_call_shares(), to: ResellerUse, as: :call_shares
+  @doc "Keeps a new share, unless another server did meanwhile (false)."
+  defdelegate put_reseller_call_share(had, now), to: ResellerUse, as: :put_call_share
+  @doc "After joining a directory: its numbers of the shares it gave start again."
+  defdelegate reseller_shares_joined(), to: ResellerUse, as: :joined
+
+  @doc "`[{id, limit of calls at once}]` of these resellers, their rows held until the transaction ends."
+  defdelegate lock_reseller_limits(ids), to: Resellers, as: :lock_limits
+
   ## The brand people see, and a company's own (QPBX.Core.Brands)
 
   alias QPBX.Core.Brands
@@ -921,6 +931,11 @@ defmodule QPBX.Core do
   defdelegate directory_accounts(), to: QPBX.Core.DirectoryAccounts, as: :list
   defdelegate remove_directory_accounts(listed), to: QPBX.Core.DirectoryAccounts, as: :remove
   defdelegate admins(ids), to: QPBX.Core.DirectoryAccounts
+
+  @doc "In a cell: whether its directory tells these people of the alerts of no company."
+  @spec directory_tells_alerts?() :: boolean()
+  def directory_tells_alerts?,
+    do: Application.fetch_env!(:qpbx, QPBX.Core.Reservations).tells_alerts?()
 
   ## Passkeys and security keys (QPBX.Core.Passkeys)
 

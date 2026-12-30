@@ -63,7 +63,10 @@ defmodule QPBX.Core.SharedResellers do
           directory_removed_at: DateTime.utc_now(:second),
           elsewhere_tenants: 0,
           elsewhere_extensions: 0,
-          elsewhere_numbers: 0
+          elsewhere_numbers: 0,
+          calls_share: nil,
+          calls_grant: 0,
+          calls_proof: nil
         ]
       )
 
@@ -233,7 +236,10 @@ defmodule QPBX.Core.SharedResellers do
         directory_removed_at: nil,
         elsewhere_tenants: 0,
         elsewhere_extensions: 0,
-        elsewhere_numbers: 0
+        elsewhere_numbers: 0,
+        calls_share: nil,
+        calls_grant: 0,
+        calls_proof: nil
       ]
     )
 

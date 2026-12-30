@@ -5,7 +5,7 @@ defmodule QPBX.Notify.AlertsTest do
   import QPBX.Fixtures
   alias QPBX.{Core, Notify}
   alias QPBX.Notify.{AlertEmail, Alerts, AlertWebhook}
-  alias QPBX.Notify.Alerts.{Alert, Notification}
+  alias QPBX.Notify.Alerts.{Alert, Channel, Notification}
 
   @actor {:system, "test"}
 
@@ -201,6 +201,191 @@ defmodule QPBX.Notify.AlertsTest do
     emails = to(admin, "email")
     assert Enum.count(emails, &(&1.status == "pending")) == 20
     assert Enum.count(emails, &(&1.reason == "rate_cap")) == 2
+  end
+
+  test "small alerts take none of the emails of serious ones, which have a limit of their own", %{
+    t: t,
+    admin: admin
+  } do
+    for i <- 1..21, do: {:ok, _} = raise_alert(t, "device_offline", "off:#{i}")
+    pending = fn -> Enum.count(to(admin, "email"), &(&1.status == "pending")) end
+    assert pending.() == 20
+    for i <- 1..61, do: {:ok, _} = raise_alert(t, "fraud_block", "f:#{i}")
+    assert pending.() == 80
+  end
+
+  describe "an alert that gets worse" do
+    setup %{t: t} do
+      for {name, least} <- [{"all", "info"}, {"critical", "critical"}] do
+        Repo.insert!(%Channel{
+          tenant_id: t.id,
+          kind: "webhook",
+          address: "https://#{name}.example.com",
+          categories: ["health"],
+          min_severity: least,
+          secret: "s"
+        })
+      end
+
+      :ok
+    end
+
+    defp disk(t, severity),
+      do: raise_alert(t, "trunk_down", "disk", %{severity: severity, title: "Disk #{severity}"})
+
+    defp hooks(name) do
+      Repo.all(
+        from n in Notification,
+          where: n.channel == "webhook" and n.address == ^"https://#{name}.example.com",
+          order_by: n.inserted_at,
+          select: n.event
+      )
+    end
+
+    # Told so long ago.
+    defp earlier(minutes) do
+      for a <- Repo.all(Alert) do
+        told = Map.new(a.told_at, fn {s, at} -> {s, at - minutes * 60} end)
+        at = DateTime.add(a.notified_at, -minutes * 60)
+        a |> Ecto.Changeset.change(told_at: told, notified_at: at) |> Repo.update!()
+      end
+    end
+
+    test "is told again at once, also to who asked for critical ones only, who hear that it is over",
+         %{t: t, admin: admin} do
+      {:ok, a} = disk(t, "warning")
+      assert {hooks("all"), hooks("critical")} == {["raised"], []}
+      {:ok, _} = disk(t, "critical")
+      {:ok, _} = disk(t, "critical")
+
+      assert [%{id: id, severity: "critical", title: "Disk critical", state: "open", count: 3}] =
+               Repo.all(Alert)
+
+      assert id == a.id
+      assert hooks("critical") == ["raised"]
+      assert [_, %{event: "raised"} = n] = to(admin, "email")
+      assert AlertEmail.build(n, Repo.get!(Alert, id), "t").subject == "[Critical] Disk critical"
+      assert AlertWebhook.payload("generic", n, Repo.get!(Alert, id)).alert.severity == "critical"
+
+      # Better: only shown.
+      {:ok, %{severity: "warning"}} = disk(t, "warning")
+      assert hooks("all") == ["raised", "raised"]
+      {:ok, _} = Alerts.resolve(Repo.get!(Alert, id), "t")
+      assert hooks("critical") == ["raised", "resolved"]
+    end
+
+    test "is told again when it was acknowledged as it was, and not when as critical", %{
+      t: t,
+      admin: admin,
+      scope: scope
+    } do
+      {:ok, a} = disk(t, "warning")
+      {:ok, _} = Notify.acknowledge_alert(scope, a.id, admin)
+      {:ok, _} = disk(t, "critical")
+      assert %{state: "open", acknowledged_by: nil} = Repo.get!(Alert, a.id)
+      assert [_, %{event: "raised"}] = to(admin)
+
+      {:ok, _} = Notify.acknowledge_alert(scope, a.id, admin)
+      {:ok, _} = disk(t, "warning")
+      earlier(60)
+      {:ok, _} = disk(t, "critical")
+      assert %{state: "acknowledged", severity: "critical"} = Repo.get!(Alert, a.id)
+      assert [_, _] = to(admin)
+    end
+
+    test "acknowledged as less than it becomes, it is told whatever the times say, once", %{
+      t: t,
+      admin: admin,
+      scope: scope
+    } do
+      {:ok, _} = disk(t, "critical")
+      {:ok, a} = disk(t, "warning")
+      {:ok, _} = Notify.acknowledge_alert(scope, a.id, admin)
+      for _ <- 1..3, do: {:ok, _} = disk(t, "critical")
+      assert [%{event: "raised"}, %{event: "raised"}] = to(admin)
+      assert %{state: "open", severity: "critical"} = Repo.get!(Alert, a.id)
+    end
+
+    test "up and down all the time is told at its first rise, then once in the repeat time", %{
+      t: t,
+      admin: admin
+    } do
+      for {key, less, more} <- [{"c", "warning", "critical"}, {"w", "info", "warning"}] do
+        before = length(to(admin))
+
+        flap = fn ->
+          for _ <- 1..10,
+              s <- [less, more],
+              do: {:ok, _} = raise_alert(t, "trunk_down", key, %{severity: s})
+
+          length(to(admin)) - before
+        end
+
+        assert flap.() == 2
+        earlier(6)
+        assert flap.() == 2
+        earlier(10)
+        assert flap.() == 3
+      end
+    end
+
+    test "is as before when nobody could be told, and told the next time", %{t: t, admin: admin} do
+      {:ok, a} = disk(t, "warning")
+
+      Repo.query!(
+        "ALTER TABLE notifications ADD CONSTRAINT none CHECK (event = 'none') NOT VALID"
+      )
+
+      assert_raise Ecto.ConstraintError, fn -> disk(t, "critical") end
+      assert %{severity: "warning", count: 1} = Repo.get!(Alert, a.id)
+      Repo.query!("ALTER TABLE notifications DROP CONSTRAINT none")
+      {:ok, _} = disk(t, "critical")
+      assert [_, %{event: "raised"}] = to(admin)
+    end
+
+    test "Alertmanager hears that it is over with the severity it was told last", %{t: t} do
+      severity = fn a ->
+        hd(AlertWebhook.payload("alertmanager", nil, a).alerts).labels.severity
+      end
+
+      {:ok, a} = disk(t, "warning")
+      assert severity.(a) == "warning"
+      {:ok, a} = disk(t, "critical")
+      assert severity.(a) == "critical"
+      {:ok, a} = disk(t, "warning")
+      assert a.severity == "warning"
+      {:ok, a} = Alerts.resolve(a, "t")
+      assert severity.(a) == "critical"
+    end
+
+    test "those open at the upgrade are not told again, and are told to be over", %{
+      t: t,
+      admin: admin,
+      scope: scope
+    } do
+      {:ok, a} = disk(t, "critical")
+      {:ok, b} = raise_alert(t, "trunk_down", "b")
+      {:ok, _} = Notify.acknowledge_alert(scope, b.id, admin)
+      Repo.update_all(Alert, set: [told_at: %{}, acknowledged_as: nil])
+
+      # Known already when this run migrated the database.
+      migration = Module.concat(QPBX.Repo.Migrations, "AlertsToldAt")
+      file = "priv/repo/migrations/20270215090000_alerts_told_at.exs"
+      Code.ensure_loaded?(migration) || Code.require_file(file)
+
+      Repo.query!(migration.open_ones())
+      assert Repo.get!(Alert, a.id).told_at == a.told_at
+      assert %{acknowledged_as: "critical"} = Repo.get!(Alert, b.id)
+
+      for s <- ~w(warning critical),
+          key <- ~w(disk b),
+          do: {:ok, _} = raise_alert(t, "trunk_down", key, %{severity: s})
+
+      assert length(to(admin)) == 2
+      {:ok, _} = raise_alert(t, "trunk_down", "disk", %{severity: "warning"})
+      {:ok, _} = Alerts.resolve(a, "t")
+      assert hooks("critical") == ["raised", "raised", "acknowledged", "resolved"]
+    end
   end
 
   test "email: the recipient's language, an acknowledge link that works once; resolved says back to normal",

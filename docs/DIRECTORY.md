@@ -6,7 +6,8 @@ phone provisioning reach the right cell; G-4, signing in: the directory asks for
 on to their cell; G-5 part 1: plans, prices, number formats and classes, limits and email texts are changed on the
 directory and copied to every cell; and part 2: so are resellers, each let into the cells a platform admin chooses, while platform
 admins and resellers' admins sign in once on the directory and open each cell from there; and G-6: the platform's and the resellers' pages show the
-companies, live calls and health of all cells, and a reseller's limits on companies, extensions and numbers count over them.** The decisions it starts from are in
+companies, live calls and health of all cells, and a reseller's limits on companies, extensions and numbers count over them; and G-7: the monthly statements, the alerts
+and the audit log of all cells, a reseller's calls at once as one limit over them, and an alert for a silent cell.** The decisions it starts from are in
 [CLUSTER.md](CLUSTER.md): every company lives in one cell; one portal and API for all; the directory
 runs on its own server with a standby; phones and calls never depend on it.
 
@@ -56,18 +57,24 @@ down, a cell refuses only what needs a reservation (a new company, number, phone
 ## Pages and reports across cells
 
 - **Resellers, plans:** from the directory.
-- **Companies, live calls, health; later alerts and audit:** asked of every cell at once; a cell that does not answer
+- **Companies, live calls, health, alerts, audit log:** asked of every cell at once; a cell that does not answer
   is named, and the others are shown.
+- **Alerts about the cells themselves** (built)**:** a cell not heard of for 10 minutes (a platform limit) is an alert on the directory. Each cell
+  tells its alerts of no company with the heartbeat; the directory tells the 20 most serious in full to its platform admins, shared recipients
+  and webhooks, named with the cell, and counts the rest; they are acknowledged in the cell. After three minutes without a good heartbeat the cell writes to its people itself.
 - **Changes, and one cell's machines:** in the cell, on the same pages as today. A row on the directory opens its page there with a
   pass; a new company starts with choosing the cell.
 - **A reseller's limits:** companies, extensions and numbers are counted in the directory: each cell sends its
   counts every minute and is told what the others have, so two cells may together go over within about two minutes. **Calls at once
   are one limit over all cells (decided):** the directory gives each cell a share, and the shares never add up
   to more than the limit. A cell checks a call against its own share, without asking anyone. It asks for
-  more before the share is full, and the directory takes unused calls from another cell once that cell has
-  given them up. A cell that is cut off keeps its last share, so calls never wait for the directory; until
-  it is back the others cannot have that share.
-- **Statements:** each cell counts its days as now; the directory adds them up and drafts.
+  more before the share is full, and the directory gives it what the others do not use, once they have
+  given it up: all but one for each other cell with companies of the reseller, within about two minutes. A cell that is cut
+  off keeps its last share, so calls never wait for the directory; until it is back or removed the others cannot have that
+  share. A cell let in or upgraded late goes by the whole limit until there is room for its calls, a minute or two as a rule and five
+  at most (built).
+- **Statements** (built)**:** each cell counts its days as now; the directory adds them up and drafts, a month only once every cell gave
+  all of it (`BILLING.md`, Over several cells: also who bills the month a cell joins or leaves in).
 
 ## Security
 
@@ -87,6 +94,9 @@ down, a cell refuses only what needs a reservation (a new company, number, phone
   are out of the cells within about a minute; removed there, their accounts in the cells go too.
 - A reseller may be in the cells a platform admin chose on the directory, none at first: only those get its mail server's password
   and logos, and only those its admins can open, are asked for its companies, and count towards its limits.
+- A cell that always says it is full keeps what the other cells do not use of a reseller's calls, all but one for each with companies, until
+  it is removed; taken out of the reseller's cells, it can still keep the share it has. Accepted, so that an honest reseller can use its whole
+  limit in one cell. It takes no call another cell has in progress, and touches only resellers that may be in it or have a share there.
 - What a cell answers is checked for shape and size and shown as text. A broken cell counts as one that did not answer: it cannot hide
   the others, nor show a reseller another's company as its own, and its answer is limited in bytes, rows and memory.
 - New companies and numbers are made in a cell only; the directory refuses them.
@@ -103,7 +113,7 @@ Each lands with tests, a lab check, and a review by the reviewer and security ag
 | G-4 | Signing in through the shared portal: the email here, the rest at the cell's address; links | with G-5 |
 | G-5 | Copied to the cells: part 1, plans and settings (built); part 2, resellers, their admins and platform admins (built) | with G-4 |
 | G-6 | Platform and reseller pages across cells; a reseller's limits over them (built) | with G-7 |
-| G-7 | Statements, alerts and audit across cells; the shares of a reseller's calls | with G-6 |
+| G-7 | Statements, alerts and audit across cells; the shares of a reseller's calls (built) | with G-6 |
 | G-8 | An existing installation becomes the first cell; the standby; done-when with two cells | alone |
 
 ## Decided (2026-12-25)

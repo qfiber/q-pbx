@@ -14,6 +14,8 @@ defmodule QPBX.Directory.Reservations do
   @key {__MODULE__, :member}
   # A change reserves, then writes: far longer than any takes, in microseconds.
   @being_written 600_000_000
+  # Seconds: three heartbeats.
+  @out_of_reach 180
   # A person waits for it.
   @quick [connect_timeout: 2_000, receive_timeout: 3_000, request_timeout: 4_000]
 
@@ -39,6 +41,15 @@ defmodule QPBX.Directory.Reservations do
       Repo.exists?(
         from m in Membership, where: not is_nil(m.settings_version) and not m.settings_refused
       )
+  end
+
+  # While no heartbeat reaches it the cell tells them itself: twice after an outage rather than not at all.
+  @impl true
+  def tells_alerts? do
+    since = DateTime.add(DateTime.utc_now(), -@out_of_reach)
+
+    member?() and
+      Repo.exists?(from m in Membership, where: m.tells_alerts and m.last_success_at > ^since)
   end
 
   @impl true

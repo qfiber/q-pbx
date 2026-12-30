@@ -9,6 +9,7 @@ defmodule QPBX.Notify.AlertText do
   inside an Arabic sentence; an alert without sentences (raised before, or by hand) keeps its
   English words.
   """
+  use Gettext, backend: QPBX.Notify.Gettext
 
   @fsi "\u2068"
   @pdi "\u2069"
@@ -29,7 +30,36 @@ defmodule QPBX.Notify.AlertText do
     |> Map.update(:data, %{i18n: i18n}, &Map.put(&1 || %{}, :i18n, i18n))
   end
 
+  @doc """
+  The same for texts that come translated, from a cell of a directory: `texts` by locale, each `[title, message]`, with
+  `"en"`. The titles and messages name the cell.
+  """
+  def put_texts(attrs, texts, cell) do
+    texts = Map.new(texts, fn {locale, [t, m]} -> {locale, of_cell(locale, cell, t, m)} end)
+    [title, message] = texts["en"]
+    data = Map.put(attrs.data, "texts", texts)
+    Map.merge(attrs, %{title: title, message: message, data: data})
+  end
+
+  defp of_cell(locale, cell, title, message) do
+    # English needs no isolating, and programs read it.
+    own = &if(locale == "en", do: &1, else: @fsi <> &1 <> @pdi)
+
+    Gettext.with_locale(QPBX.Notify.Gettext, locale, fn ->
+      [
+        dgettext("alerts", "Cell %{cell}: %{title}", cell: own.(cell), title: own.(title)),
+        dgettext("alerts", "Cell %{cell} says: %{message}",
+          cell: own.(cell),
+          message: own.(message)
+        )
+      ]
+    end)
+  end
+
   @doc "`{title, message}` in `locale`."
+  def localize(%{data: %{"texts" => %{"en" => en} = texts}}, locale),
+    do: List.to_tuple(texts[locale] || en)
+
   def localize(%{data: %{"i18n" => %{"title" => t, "message" => m}}} = alert, locale) do
     Gettext.with_locale(QPBX.Notify.Gettext, locale, fn ->
       {translate(t), join(List.wrap(m), &translate/1)}
@@ -44,6 +74,15 @@ defmodule QPBX.Notify.AlertText do
     do: localize(%{alert | data: %{"i18n" => stringify(i18n)}}, locale)
 
   def localize(alert, _locale), do: {alert.title, alert.message}
+
+  @doc "In every language, `%{locale => [title, message]}`: what a cell gives its directory."
+  @spec texts(struct()) :: %{String.t() => [String.t()]}
+  def texts(alert) do
+    for %{code: locale} <- Application.fetch_env!(:qpbx, :locales), into: %{} do
+      {title, message} = localize(alert, locale)
+      {locale, [title, message || ""]}
+    end
+  end
 
   defp stringify(%{} = m), do: Map.new(m, fn {k, v} -> {to_string(k), stringify(v)} end)
   defp stringify(l) when is_list(l), do: Enum.map(l, &stringify/1)

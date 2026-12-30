@@ -17,6 +17,7 @@ defmodule QPBX.Core.PlatformLimits do
     largest fax document; recording or greeting; CSV file to import; FreePBX backup (megabytes of 1,000,000 bytes). nginx lets through a little over the most of each range;
   - `directory_names_per_cell`, `directory_taken_per_hour`: on the directory of several cells only
     (`QPBX.Directory`), the names a cell may hold and how often it is told that one is taken;
+    `directory_silent_minutes`, also only there: a cell not heard of for so long is an alert;
     `directory_taken_per_organization`: in such a cell, how much of that one organization may use
     (the directory's, copied to its cells as all the others are: `QPBX.Core.SharedSettings`).
   """
@@ -50,6 +51,8 @@ defmodule QPBX.Core.PlatformLimits do
     backup_upload_mb: {10, 1000},
     directory_names_per_cell: {1_000, 2_000_000},
     directory_taken_per_hour: {100, 100_000},
+    # Heartbeats are a minute apart, and an upgrade or a restart takes a few.
+    directory_silent_minutes: {3, 1440},
     directory_taken_per_organization: {10, 1_000}
   ]
 

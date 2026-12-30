@@ -420,3 +420,33 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "When it is full, the oldest recordings are removed."
 msgstr ""
+
+#: lib/qpbx/notify/alert_text.ex:50
+#, elixir-autogen, elixir-format
+msgid "Cell %{cell}: %{title}"
+msgstr ""
+
+#: lib/qpbx/notify/cell_alerts/follow.ex:94
+#, elixir-autogen, elixir-format
+msgid "Cell not heard of: %{cell}"
+msgstr ""
+
+#: lib/qpbx/notify/cell_alerts/follow.ex:97
+#, elixir-autogen, elixir-format
+msgid "The cell %{cell} has not been heard of for %{minutes} minutes. Its calls may go on. Check its servers and its connection to the directory; until it is back, its other alerts do not arrive here."
+msgstr ""
+
+#: lib/qpbx/notify/cell_alerts/follow.ex:117
+#, elixir-autogen, elixir-format
+msgid "%{count} more alerts are open in the cell %{cell} than are shown here. Open the cell to see them all."
+msgstr ""
+
+#: lib/qpbx/notify/alert_text.ex:51
+#, elixir-autogen, elixir-format
+msgid "Cell %{cell} says: %{message}"
+msgstr ""
+
+#: lib/qpbx/notify/cell_alerts/follow.ex:114
+#, elixir-autogen, elixir-format
+msgid "More open alerts in cell %{cell}"
+msgstr ""

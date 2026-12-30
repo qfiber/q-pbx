@@ -44,6 +44,12 @@ defmodule QPBX.Core.Reseller do
     field :elsewhere_tenants, :integer, default: 0
     field :elsewhere_extensions, :integer, default: 0
     field :elsewhere_numbers, :integer, default: 0
+
+    # Its calls at once in this cell of a directory, nil: never told; the last raise and the directory's hash of it
+    # (QPBX.Directory.Sharing).
+    field :calls_share, :integer
+    field :calls_grant, :integer, default: 0
+    field :calls_proof, :string
     has_many :tenants, Tenant
     timestamps(type: :utc_datetime)
   end

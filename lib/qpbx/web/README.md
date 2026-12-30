@@ -217,12 +217,14 @@ them. A device's SIP password is shown once, after creation or reset.
 - The platform's limits (platform keys): `GET/PATCH /v1/platform-limits` (`/platform/limits`,
   `Platform.LimitsLive`, Administration).
 - Billing (platform keys): `GET /v1/billing/prices`, `PUT/DELETE /v1/billing/prices/:plan_id`,
+  on a directory `GET /v1/billing/removed-cells`, `DELETE /v1/billing/removed-cells/:id`, `GET /v1/billing/claimed-months`,
+  `POST /v1/billing/claimed-months/:id/{accept,refuse}` (`from`),
   `GET /v1/billing/discounts`, `PUT /v1/billing/discounts/{tenants,resellers}/:id`; the currency is
   `billing_currency` in `/v1/platform-settings` (`/platform/billing`, `Platform.BillingLive`).
   Statements: `GET /v1/billing/statements` (`month`, `status`; also a reseller's key: its own approved
   ones), `GET .../:id`, `POST .../draft` (`month`), `POST .../:id/approve`; pages
   `/platform/billing/statements` and `/reseller/statements` (`Account.StatementsLive`), each with
-  `/export` (approved ones as CSV, `StatementsController`).
+  `/export` (approved ones as CSV, `StatementsController`; its last column, `further`, only on a directory or in a cell that is or was in one).
 - Faxes by email against abuse (platform keys): `GET/PATCH /v1/fax-mail` (also on
   `/platform/protection`).
 - Queue agents: `GET /v1/agents`, `GET/PATCH /v1/agents/:id` (the id is the extension's; `status`
@@ -324,7 +326,8 @@ renders `<Layouts.app flash={@flash} {@shell}>`. `Account.NotificationsLive` (`/
 (channels per category, quiet hours, time zone); a user reaches it under Me, a platform admin
 next to My account (it is theirs, not the platform's). `Account.AlertsLive` (`/app/alerts` tenant
 admins, `/platform/alerts`): alerts with filters, acknowledge, resolve, who was told and resend,
-a test notification, shared recipients and alert webhooks; platform: mandatory categories.
+a test notification, shared recipients and alert webhooks; platform: mandatory categories. On a directory a cell's alert
+is not acknowledged or resolved here (422 `in_its_cell` in the API): its row, as in the notifications, and its own page here, where its email leads, open the same alert in the cell, the one that counts what is not shown here the cell's list.
 `AlertAckController`: `GET /alerts/ack/:link` (a page with a button: mail scanners open links)
 and `POST` (acknowledges; no login, the token is the permission). API: `/v1/alerts` (+
 `/:id`, `/acknowledge`, `/resolve`, `/notifications`, `test`), `/v1/notifications/:id/resend`,
@@ -353,7 +356,7 @@ tenant's time zone). Linked from the Calls page with its days.
 `X-QPBX-Secret` equal to `QPBX.Edge.event_secret/0` (refused while unset); hands the report
 to `QPBX.Edge.registration_report/1` (204, or 422 for an unknown extension).
 
-**Cells of a directory:** `POST /directory/join`, `/directory/heartbeat`, `/directory/settings`, `/directory/reseller`, `/directory/pass` and
+**Cells of a directory:** `POST /directory/join`, `/directory/heartbeat`, `/directory/settings`, `/directory/reseller`, `/directory/pass`, `/directory/shares` and
 `/directory/index/reserve`, `release`, `replace` (`DirectoryController`,
 `QPBX.Directory`): 404 unless this installation is a directory (plug `QPBX.Web.DirectoryOnly`); all but joining need
 `X-Cell-Certificate`, taken only when the connection itself comes from loopback
@@ -381,16 +384,22 @@ in without a second factor. A pass that does not work counts as a failed sign-in
 platform admin's address must be on the cell's admin list, if it has one. Their `My account` in the cell offers only its
 sessions and the directory's address; the admins list no setup link.
 
-`?page=` (`company` with `id`, `new_company`, `calls`, `health`) opens that page there: `CellPage` makes the path, and checks it again in the cell.
+`?page=` (`company` and `alert` with `id`, `new_company`, `calls`, `alerts`, `audit`, `health`) opens that page there: `CellPage` makes the path, and checks it again in the cell.
 
 **Pages over all cells** (on a directory only, else 404; read-only, each row opens its page in the cell): `/platform/cells/companies`
 and `/reseller/cells/companies` (`Cells.CompaniesLive`; `/new` chooses the cell of a new one, for the platform the one with the
 fewest extensions first), `/platform/cells/calls` and `/reseller/cells/calls` (`Cells.CallsLive`, asked again 3 seconds after each
 answer), and each cell's health on `/platform/cells` (every 10 seconds). The cells are asked beside the page
-(`CellsParts.ask/2`); a silent one is named, to a reseller without the reason. The menu's Organizations and Calls lead there, a reseller's
+(`CellsParts.ask/2`, after a page's first question a fifth of a second later, so that paging fast asks for the last page only); a silent one is named, to a reseller without the reason. `/platform/cells/alerts` and `/reseller/cells/alerts`
+(`Cells.AlertsLive`: the open ones first, by cell, state, category and severity), `/platform/cells/audit` (by cell and organization) and
+`/reseller/cells/audit` (`Cells.AuditLive`, by cell): 100 rows a page of all cells and the directory's own together (without the cells' alerts that the directory tells: they come from their cells), `?before=` further back
+(`Directory.all_history/4`; `CellHistory` answers for a cell and for the directory itself, only what the pages show, each text cut). An alert's
+row opens that alert where it is (`Account.AlertLive`, `/platform/alerts/:id` and `/reseller/alerts/:id`), to acknowledge and resolve. The menu's Organizations, Calls, Alerts and Audit log lead there, a reseller's
 Numbers is left out, and `/platform/tenants/new` goes on to the choice of the cell. The directory's own organizations, if any, are linked below the list;
 it makes no new organization or number, also by `/v1` and CSV (422 or the row's error: made in a cell).
-A reseller's home page and `/platform/resellers` show its use over all cells (`Directory.reseller_use/1`).
+A reseller's home page and `/platform/resellers` show its use over all cells (`Directory.reseller_use/1`). On a directory
+both show its calls at once of its limit (`Directory.reseller_calls/1`), the platform's page with each cell's share
+and a hint when the limit is lower than the number of cells the reseller may be in.
 
 **FreeSWITCH:** `POST /internal/freeswitch/dialplan` (`FreeswitchController`): loopback only
 (a request through nginx carries the client's address) and HTTP basic auth with FreeSWITCH's

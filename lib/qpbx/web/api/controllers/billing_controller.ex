@@ -4,7 +4,7 @@ defmodule QPBX.Web.Api.BillingController do
   monthly statements (a reseller's key reads its own approved ones). The currency is `billing_currency` in the platform settings. Amounts are decimal strings.
   """
   use QPBX.Web, :api_controller
-  alias QPBX.{Billing, Core}
+  alias QPBX.{Billing, Core, Directory}
   alias QPBX.Billing.{Discount, Price, Statement}
 
   @tag "Billing"
@@ -12,6 +12,7 @@ defmodule QPBX.Web.Api.BillingController do
   @discount Schemas.of(Discount, "Discount")
   @statement Schemas.of(Statement, "Statement")
   @month %{type: "string", format: "date", description: "any day of the month"}
+  @months %{type: "array", items: %{type: "string", format: "date"}}
 
   def operation(:index),
     do:
@@ -72,14 +73,22 @@ defmodule QPBX.Web.Api.BillingController do
     do:
       op(
         @tag,
-        "Work out a month's drafts again from today's prices and discounts; approved statements stay (422 month_not_over before the 2nd of the next month, no_currency)",
+        "Work out a month's drafts again from today's prices and discounts; approved statements stay (422 month_not_over before the 2nd of the next month, no_currency; only with anyway: cells_missing on a directory whose cells did not give all of the month, was_in_directory in a cell that has left the directory which billed it; 409 set_by_directory in a cell whose directory bills the month, unless companies on plans or under resellers of the cell's own are billed there)",
         "admin",
         :platform,
         body: %{
           "x-name": "StatementDraftInput",
           type: "object",
           required: ["month"],
-          properties: %{month: @month}
+          properties: %{
+            month: @month,
+            anyway: %{
+              type: "boolean",
+              default: false,
+              description:
+                "without the days of the cells that did not give all of the month (audited with their names)"
+            }
+          }
         },
         response: nil
       )
@@ -92,6 +101,69 @@ defmodule QPBX.Web.Api.BillingController do
         "admin",
         :platform,
         response: @statement
+      )
+
+  def operation(:removed_cells),
+    do:
+      op(
+        @tag,
+        "On a directory: the removed cells with days that are on no approved statement. months can be dropped, with days of so many companies; those in stay cannot, since companies of the cell are on approved statements of them or the cell gave them under another name too",
+        "read",
+        :platform,
+        response:
+          objects(%{
+            id: %{type: "string", format: "uuid"},
+            name: %{type: "string"},
+            companies: %{type: "integer"},
+            months: @months,
+            stay: @months
+          })
+      )
+
+  def operation(:drop_days),
+    do:
+      op(
+        @tag,
+        "Drop those days of a removed cell: it bills these months itself, and drafts are made without them",
+        "admin",
+        :platform,
+        response: %{
+          type: "object",
+          properties: %{days: %{type: "integer"}, months: @months, stay: @months}
+        }
+      )
+
+  def operation(:claimed_months),
+    do:
+      op(
+        @tag,
+        "On a directory: the cells that say it bills months from before it knew them; nobody does until these are accepted or refused",
+        "read",
+        :platform,
+        response:
+          objects(%{
+            id: %{type: "string", format: "uuid"},
+            name: %{type: "string"},
+            months: @months
+          })
+      )
+
+  def operation(:accept_months),
+    do: decide_op("Accept a cell's months: its days of them are asked for and billed here")
+
+  def operation(:refuse_months),
+    do: decide_op("Refuse a cell's months: the cell is told that they are its own to bill")
+
+  defp decide_op(summary),
+    do:
+      op(@tag, summary <> " (422 changed when from is not the first of them)", "admin", :platform,
+        body: %{
+          "x-name": "ClaimedMonthsInput",
+          type: "object",
+          required: ["from"],
+          properties: %{from: %{type: "string", format: "date"}}
+        },
+        response: nil
       )
 
   defp discount_op(summary),
@@ -118,6 +190,18 @@ defmodule QPBX.Web.Api.BillingController do
 
   def discounts(conn, _), do: whole_list(conn, Billing.list_discounts())
 
+  def removed_cells(conn, _), do: whole_list(conn, Directory.cells_left_over())
+
+  def drop_days(conn, %{"id" => id}), do: reply(conn, Directory.drop_days(id, actor(conn)))
+
+  def claimed_months(conn, _), do: whole_list(conn, Billing.claimed_months())
+
+  def accept_months(conn, %{"id" => id} = p),
+    do: reply(conn, Billing.accept_months(id, p["from"], actor(conn)), 204)
+
+  def refuse_months(conn, %{"id" => id} = p),
+    do: reply(conn, Billing.refuse_months(id, p["from"], actor(conn)), 204)
+
   def tenant_discount(conn, %{"id" => id} = p), do: discount(conn, Core.get_tenant!(id), p)
   def reseller_discount(conn, %{"id" => id} = p), do: discount(conn, Core.get_reseller!(id), p)
 
@@ -138,9 +222,15 @@ defmodule QPBX.Web.Api.BillingController do
 
   def draft(conn, p) do
     case month(p["month"]) do
-      {:ok, %Date{} = month} -> reply(conn, Billing.draft_statements(month), 204)
-      {:ok, nil} -> {:error, {:bad_request, "month is required"}}
-      error -> error
+      {:ok, %Date{} = month} ->
+        anyway = if p["anyway"] == true, do: actor(conn)
+        reply(conn, Billing.draft_statements(month, anyway), 204)
+
+      {:ok, nil} ->
+        {:error, {:bad_request, "month is required"}}
+
+      error ->
+        error
     end
   end
 

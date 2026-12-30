@@ -174,8 +174,8 @@ suspended, over their limits) come later if asked for.
 ## Cells
 
 With a directory (#9, `docs/DIRECTORY.md`) a reseller is made and changed there, and every cell has a copy; its companies may be in
-several cells. Its limits on companies, extensions and numbers count over all of them; the one on calls at once is each cell's
-alone until step G-7. Without one, a reseller and its companies live in
+several cells. Its limits on companies, extensions and numbers count over all of them, and so does the one on calls at once, given
+out to the cells in shares. Without one, a reseller and its companies live in
 one installation.
 
 ## Done when

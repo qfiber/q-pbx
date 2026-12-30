@@ -38,9 +38,25 @@ Everything runs natively under systemd; there is no Docker on the server.
   After that, **every new organization needs its own record before you create it** (and
   `fax.<organization>.pbx.example.com` to send faxes by email): without it its phones cannot
   connect and it gets no certificate.
-- **Open ports** at your provider (Q-PBX manages the server's own firewall): TCP 80 and 443
-  (portal and certificates), UDP and TCP 5060 and TCP 5061 (SIP), UDP 16384-32768 (audio), and
-  SSH from your own address.
+- **Open ports** at your provider, router or virtual machine host (Q-PBX manages the server's own firewall).
+  Towards the server, on the same port numbers:
+
+  | Port | For | From |
+  | --- | --- | --- |
+  | TCP 443 | Portal, API and phone provisioning | Anyone who uses them |
+  | TCP 80 | Let's Encrypt's check, and leading browsers to 443 | Anywhere |
+  | UDP and TCP 5060 | SIP: phones and carriers | Your phones and carriers |
+  | TCP 5061 | SIP over TLS | Your phones and carriers |
+  | UDP 16384-32768 | Audio of calls, and faxes | Your phones and carriers |
+  | TCP 25 | Only to send faxes by email | Anywhere |
+  | TCP 22 | SSH | Your own address only |
+
+  From the server, if you limit that too: DNS (53), time (UDP 123), TCP 80 and 443 (updates, certificates,
+  push), your mail server's port (often 587), and SIP and audio to your phones and carriers on any port.
+
+  The public address must be on the server itself. Behind a router that translates addresses (NAT), forwarding these ports
+  is not enough: the server names its own private address for the audio, so calls with phones and carriers outside
+  may have no sound. Give a virtual machine a bridged network and a public address of its own.
 - **An SMTP account** for outgoing email (invitations, alerts, voicemail). It is set on the welcome
   page after the install; the installer prints your own setup link, so it is not needed before.
 - Optional, for backups (also set on the welcome page): S3-compatible object storage (AWS S3,

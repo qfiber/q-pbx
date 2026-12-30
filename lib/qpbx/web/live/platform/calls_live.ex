@@ -59,7 +59,7 @@ defmodule QPBX.Web.Platform.CallsLive do
           class="input w-full font-mono"
           dir="ltr"
         />
-        <.button>{gettext("Open")}</.button>
+        <.button>{pgettext("button", "Open")}</.button>
       </.form>
 
       <LiveCallsParts.calls calls={@calls} tenants={@tenants} diagnosis="/platform/calls/" />

@@ -37,7 +37,7 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `platform_limits.update`), `max_upload/1` (`:fax`, `:audio`, `:csv`, `:backup`, in bytes). Read from the database each
   time, so a change counts at once on every app server. Sign-in blocks, session lengths (12 hours
   and 15 minutes are the most), when alerts are raised and repeated, platform keys' requests,
-  webhook retries, upload sizes, and on a directory of cells its cells' names (`QPBX.Directory`).
+  webhook retries, upload sizes, and on a directory of cells its cells' names and when a silent one is an alert (`QPBX.Directory`).
 - Welcome steps (#89): `terms_version/0`, `terms_accepted?/1`, `accept_terms/1` (a platform
   admin accepts the current terms; audited `platform_admin.accept_terms` with the version; a new
   version is accepted again; accepted on the directory it is accepted in the cells an admin enters), `finish_welcome/1` (`welcome_finished_at`, audited).
@@ -168,6 +168,9 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
 - A reseller's use of its limits (`QPBX.Core.ResellerUse`): `reseller_use_here/1` (by id: `tenants`, `extensions`, `numbers` in this
   installation), `reseller_use_elsewhere/1` (in the directory's other cells, as last told; the limits add it),
   `copied_reseller_ids/0` and `put_reseller_use_elsewhere/1` for the heartbeat. Pages use `QPBX.Directory.reseller_use/1`, the total.
+  Calls at once: `reseller_call_shares/0` (each reseller's limit and this cell's share of it, `calls_share`, nil: the whole),
+  `put_reseller_call_share/2`, `reseller_shares_joined/0` after joining a directory, and `lock_reseller_limits/1` for the directory's
+  side (`QPBX.Directory.CallShares`).
 - Suspension (`QPBX.Core.Suspension`, R-1b): `suspend/2` and `resume/2` take a tenant or a
   reseller (audited `tenant.suspend`, `reseller.resume`, ...; its users' sessions end; announces
   `TenantsChanged` per company), `suspended?/1` (by itself or with its reseller). A suspended

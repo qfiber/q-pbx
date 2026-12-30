@@ -217,6 +217,10 @@ defmodule QPBX.Web.Api.ParityTest do
       "sign_out" => "POST /v1/platform-admins/:id/sign-out"
     },
     "platform/audit_live" => %{"filter" => "GET /v1/audit"},
+    "account/alert_live" => %{
+      "acknowledge" => "POST /v1/alerts/:id/acknowledge",
+      "resolve" => "POST /v1/alerts/:id/resolve"
+    },
     "account/notifications_live" => %{"acknowledge" => "POST /v1/alerts/:id/acknowledge"},
     "account/alerts_live" => %{
       "acknowledge" => "POST /v1/alerts/:id/acknowledge",
@@ -257,6 +261,7 @@ defmodule QPBX.Web.Api.ParityTest do
       "save_currency" => "PATCH /v1/platform-settings",
       "save_prices" => "PUT /v1/billing/prices/:plan_id",
       "remove_prices" => "DELETE /v1/billing/prices/:plan_id",
+      "drop_days" => "DELETE /v1/billing/removed-cells/:id",
       "save_discount" => [
         "PUT /v1/billing/discounts/tenants/:id",
         "PUT /v1/billing/discounts/resellers/:id"

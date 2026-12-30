@@ -11,6 +11,9 @@ defmodule QPBX.Web.AuditTable do
     default: nil,
     doc: "tenant id => name; adds a tenant column (platform view)"
 
+  slot :col, doc: "one more column", do: attr(:label, :string)
+  slot :action
+
   def audit_table(assigns) do
     ~H"""
     <.live_component
@@ -32,6 +35,7 @@ defmodule QPBX.Web.AuditTable do
       <:col :let={a} :if={@tenants} label={gettext("Organization")}>
         <span class="text-sm">{tenant(a, @tenants)}</span>
       </:col>
+      <:col :let={a} :for={col <- @col} label={col.label}>{render_slot(col, a)}</:col>
       <:col :let={a} label={gettext("What happened")}>
         <p class="text-sm">
           <span class="font-semibold">{actor(a, @emails)}</span>
@@ -42,10 +46,11 @@ defmodule QPBX.Web.AuditTable do
         </p>
         <div :if={shown_changes(a.changes) != []} class="mt-1 flex flex-wrap gap-1">
           <.chip :for={{k, v} <- shown_changes(a.changes)} tone={:plain}>
-            <span class="opacity-70">{k}:</span> <span dir="ltr">{v}</span>
+            <span class="opacity-70">{k}:</span> <span dir="ltr">{value(v)}</span>
           </.chip>
         </div>
       </:col>
+      <:action :let={a} :for={action <- @action}>{render_slot(action, a)}</:action>
     </.live_component>
     """
   end
@@ -64,22 +69,26 @@ defmodule QPBX.Web.AuditTable do
     "#{actor(a, emails)} #{what(a.action)} #{a.target_label} #{tenant}"
   end
 
-  # The changed values worth reading, as short "field: value" pairs (ids left out).
-  defp shown_changes(map) when map == %{}, do: []
+  @doc "The changed values worth reading, as short `{field, true | false | text}` pairs (ids left out); those already so as they are."
+  @spec shown_changes(map() | [{String.t(), boolean() | String.t()}]) ::
+          [{String.t(), boolean() | String.t()}]
+  def shown_changes(pairs) when is_list(pairs), do: pairs
 
-  defp shown_changes(map) do
+  def shown_changes(map) do
     map
     |> Enum.reject(fn {k, v} ->
       is_map(v) or v in [nil, "", []] or String.ends_with?(to_string(k), "_id")
     end)
     |> Enum.take(6)
-    |> Enum.map(fn {k, v} -> {String.replace(to_string(k), "_", " "), value(v)} end)
+    |> Enum.map(fn {k, v} -> {String.replace(to_string(k), "_", " "), short(v)} end)
   end
 
   defp value(true), do: gettext("yes")
   defp value(false), do: gettext("no")
-  defp value(v) when is_list(v), do: v |> Enum.map_join(", ", &item/1) |> String.slice(0, 60)
-  defp value(v), do: v |> item() |> String.slice(0, 60)
+  defp value(text), do: text
+
+  defp short(v) when is_boolean(v), do: v
+  defp short(v), do: v |> item() |> QPBX.Directory.line(60)
 
   # A list's items can be maps (a trunk's addresses): their values, side by side.
   defp item(m) when is_map(m), do: m |> Map.values() |> Enum.map_join(" ", &item/1)
@@ -111,7 +120,19 @@ defmodule QPBX.Web.AuditTable do
   defp what("account.passkey_remove"), do: gettext("removed the passkey")
   defp what("account.setup_link_issued"), do: gettext("sent a setup link to")
   defp what("account.login_failures_alert"), do: gettext("saw repeated failed logins for")
-  defp what("account.login"), do: gettext("signed in as")
+  defp what("account.login"), do: gettext("signed in")
+
+  defp what("billing.drafted_incomplete"),
+    do: gettext("worked out a month's statements without some cells")
+
+  defp what("billing.days_dropped"), do: gettext("dropped the billing days of a removed cell")
+
+  defp what("billing.months_accepted"),
+    do: gettext("accepted months a cell says are billed on the directory")
+
+  defp what("billing.months_refused"),
+    do: gettext("refused months a cell says are billed on the directory")
+
   defp what("directory.pass_issued"), do: gettext("opened the cell")
   defp what("directory.account_removed"), do: gettext("removed the directory's account")
 

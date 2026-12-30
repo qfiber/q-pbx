@@ -29,7 +29,7 @@ defmodule QPBX.Web.Cells.CompaniesLive do
          ),
        answer: nil
      )
-     |> CellsParts.ask(&Directory.all_companies/1)}
+     |> CellsParts.ask(&Directory.all_companies/2)}
   end
 
   defp own(%{kind: :platform}), do: Core.list_tenants()

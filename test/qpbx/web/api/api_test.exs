@@ -20,6 +20,26 @@ defmodule QPBX.Web.ApiTest do
     %{t: t, scope: scope, e101: e101, token: token}
   end
 
+  test "what the cells and the alerts keep for themselves is in no schema and no answer", %{t: t} do
+    alias QPBX.Billing.Statement
+    alias QPBX.Notify.Alerts.Alert
+    alias QPBX.Web.Api.Schemas
+
+    own = %{
+      Core.Reseller => ~w(calls_share calls_grant calls_proof)a,
+      Statement => ~w(free)a,
+      Alert => ~w(told_at acknowledged_as)a
+    }
+
+    for {mod, fields} <- own do
+      assert fields -- mod.__schema__(:fields) == []
+      answer = mod |> struct(id: t.id) |> Schemas.render()
+
+      for shown <- [Schemas.of(mod).properties, Schemas.input(mod, "X").properties, answer],
+          do: assert(Map.take(shown, fields) == %{})
+    end
+  end
+
   describe "keys" do
     test "no key, a wrong key and an expired key get 401 in the error format", %{
       conn: conn,

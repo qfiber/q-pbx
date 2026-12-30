@@ -4,8 +4,8 @@ defmodule QPBX.Telephony.Admission do
 
     * a suspended company (`QPBX.Core.Suspension`) makes and gets no call but emergency ones;
     * `admit_call/4` when a call starts: the tenant's total and inbound concurrent caps, its
-      reseller's over all its companies, and the calling extension's own cap; emergency calls
-      pass them all;
+      reseller's over all its companies (in a cell of a directory the cell's share of it, the refusal's
+      detail then `cell_share`), and the calling extension's own cap; emergency calls pass them all;
     * `admit_outbound/3` before every bridge to a carrier: emergency numbers pass (logged);
       otherwise the destination class must be allowed by the plan (none
       ticked, none allowed), no fraud block for a risky class, the outbound concurrent cap, the
@@ -48,8 +48,15 @@ defmodule QPBX.Telephony.Admission do
     reseller = snapshot[:reseller]
 
     cond do
-      reseller && over?(reseller.max_calls, {:reseller, reseller.id}) ->
-        refuse(tid, :reseller_max_concurrent_calls, "NORMAL_CIRCUIT_CONGESTION")
+      reseller && over?(calls_cap(reseller), {:reseller, reseller.id}) ->
+        Cache.reseller_refused(reseller.id)
+
+        refuse(
+          tid,
+          :reseller_max_concurrent_calls,
+          "NORMAL_CIRCUIT_CONGESTION",
+          share_detail(reseller)
+        )
 
       over?(limits[:max_concurrent_calls_total], {:total, tid}) ->
         refuse(tid, :max_concurrent_calls_total, "NORMAL_CIRCUIT_CONGESTION")
@@ -64,6 +71,13 @@ defmodule QPBX.Telephony.Admission do
         enter(tid, reseller, direction, ext_id)
     end
   end
+
+  @doc "The most calls at once a snapshot's `reseller` may have here: in a cell of a directory its share of the limit."
+  def calls_cap(%{max_calls: nil}), do: nil
+  # A share of nil (never told one) is more than any number.
+  def calls_cap(%{max_calls: max} = reseller), do: min(Cache.call_share(reseller), max)
+
+  defp share_detail(r), do: if(calls_cap(r) < r.max_calls, do: "cell_share")
 
   defp enter(tid, reseller, direction, ext_id) do
     join({:total, tid})

@@ -307,7 +307,7 @@ defmodule QPBX.Directory.SettingsRefusedTest do
     end
 
     defp draft do
-      {:ok, _} = Billing.Statements.draft(~D[2026-11-10], ~U[2026-12-05 12:00:00Z])
+      {:ok, _} = Billing.Statements.draft(~D[2026-11-10], false, ~U[2026-12-05 12:00:00Z])
 
       for s <- Repo.all(Billing.Statement),
           do: {s.currency, Decimal.to_string(Decimal.normalize(s.total), :normal)}

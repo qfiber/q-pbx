@@ -1154,7 +1154,25 @@ Kamailio gets its real config.
   cell leaves, and the reseller sign-in says where admins of a reseller kept in one cell go. In the lab (2026-12-29, a directory and two cells, `lab/done-when/directory-passes.mjs`) everything held but three small faults, fixed since. A reseller's own address will lead to the directory, not to a cell (agreed 2026-12-29). G-6 built on it and reviewed, the reviews' findings fixed, checked in the lab on 2026-12-30 (`lab/done-when/directory-overview.mjs`: servers stopped and frozen, limits over two cells, ten minutes of open pages, 2,000 companies): read-only pages over all cells for platform admins and
   resellers' admins (companies, live calls, health; a silent or broken cell named), each row opening its page in the cell through a
   pass, a new company starting with its cell, and a reseller's limits on companies, extensions and numbers counted over the cells.
-  Then G-7 and G-8. No blockers.
+  G-7, first half built (2026-12-30, tested): a reseller's calls at once are one limit over all cells, given out in
+  shares with the heartbeat and, when a share is nearly full, every few seconds; a test plays cells and directory with lost, late and
+  repeated messages. Reviewed, the findings fixed: what nobody uses goes to the cells that ask (a full cell gets the limit less one for
+  each other cell with companies, checked for limits 1 to 100 over 1 to 10 cells), a cell heard of late is told nothing until there is room, for
+  five minutes at most, a number the directory never gave counts for nothing, one request per cell at a time, and answered Reach calls count towards the reseller's
+  limit. Known limit: calls that go on through an app restart are not counted afterwards. Built on it (2026-12-30, tested): a cell not heard of is an alert on the directory, and a cell's alerts of no company are told there to every platform admin; serious ones
+  never wait behind small ones, all open ones are counted, and the cell tells them itself while the directory is away.
+  An alert that gets worse is told again, its rise and its telling in one transaction; alert emails are limited by severity and per organization, the platform's own people apart; alerts about blocked addresses end by themselves.
+  G-7, second half (tested): the statements are made on the directory from the days its cells give, a month only once
+  every cell gave all of it, and who bills the month a cell joins, leaves or is removed in is settled (`docs/BILLING.md`);
+  and the alerts and the audit log of all cells are read on the directory. Reviewed twice, the findings fixed (2026-12-30, tested): companies on a cell's own plans or under its own resellers are billed
+  by the cell for the whole month, every stay in a directory is remembered, a cell invited anew and a reseller deleted lose no days, a waiting month is asked for until it is settled, a removed cell's days can be dropped, an alert's row opens that alert.
+  Checked again (2026-12-30, tested): companies that come after a customer's month was approved are on a further statement, dropped days are asked for again when the cell comes back,
+  a deleted reseller's days are taken from the cells it was let into until they have heard of it, a price set after an approval brings no company onto a further statement; only whole months without approved statements, and not given under another name too, can be dropped of a removed cell, and months that only
+  a cell's word puts on the directory wait for an admin; a random test of two cells against one installation is in the suite.
+  G-7 is built, both halves together, and checked in the lab (2026-12-30, a directory and two cells): a reseller's calls, statements,
+  alerts and audit log over all cells (`lab/done-when/directory-calls.mjs` 30/30, `directory-statements.mjs` 31/31,
+  `directory-alerts.mjs` 34/34), the earlier directory checks and `billing.mjs` again; small faults in texts, fixed. Known: a cell
+  removed in the middle of a month is still listed on Billing with that month to drop, though it bills it itself. Next: G-8. No blockers.
 - Cells step 1, measurements (#1, #2; 2026-12-05), results in `docs/CLUSTER.md` (Measurements).
   Transcoding (`lab/load/load.py --codec opus`): about 70 Opus-to-A-law calls per vCPU at MOS 4.5,
   against 500 or more passed through; with every call recorded about 55 and 200, after
@@ -2625,6 +2643,8 @@ Kamailio gets its real config.
   no longer counts against any concurrent-call limit.
 - First steps on the platform dashboard (#101, 2026-12-30): a plan, an organization, an extension in its own portal, each with its
   link, shown until any extension exists; `docs/INSTALL.md`'s first steps say which portal each is in and that a carrier is not needed for them.
+  A device's UnifiedPush form names NovaDialer's steps beside Meow's.
+- `docs/INSTALL.md` lists every port with what it is for, and says that a server behind NAT is not enough for calls with the outside (#102).
 
 ## Next
 

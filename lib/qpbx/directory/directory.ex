@@ -5,15 +5,24 @@ defmodule QPBX.Directory do
   unless told so. See `lib/qpbx/directory/README.md`.
   """
   use Boundary,
-    deps: [QPBX.Repo, QPBX.Core, QPBX.Billing, QPBX.Notify],
-    exports: [Cell, Membership, Heartbeat, Reservations]
+    deps: [
+      QPBX.Repo,
+      QPBX.Core,
+      QPBX.Billing,
+      QPBX.Notify,
+      QPBX.Telephony
+    ],
+    exports: [Cell, Membership, Heartbeat, Reservations, Watch]
 
   require Logger
+  alias QPBX.Billing
   alias QPBX.Core.Leader
-  alias QPBX.Directory.{Authority, Cells, Heartbeat, Index, Membership}
+  alias QPBX.Directory.{Authority, BillingDays, Cells, Heartbeat, Index, Membership}
 
   alias QPBX.Directory.{
     Answers,
+    CallShares,
+    History,
     Nginx,
     Overview,
     Passes,
@@ -21,7 +30,8 @@ defmodule QPBX.Directory do
     Resellers,
     ResellerUse,
     Reservations,
-    Settings
+    Settings,
+    Watch
   }
 
   @doc "Whether this installation is the directory (`QPBX_DIRECTORY=true`)."
@@ -38,21 +48,41 @@ defmodule QPBX.Directory do
   Asks every joined cell the same at once (`QPBX.Web.CellAnswersController` lists the questions):
   `[{cell, {:ok, rows or health} | {:error, text}}]` by name, within about 5 seconds, checked (`QPBX.Directory.Answer`)
   and shared by all who ask the same within 2.5 seconds. With `reseller` (an id) in
-  `params` only the cells that reseller may be in.
+  `params` only the cells that reseller may be in. `by`, here and below: the id of the account that asks, which has one
+  question running at a time (`QPBX.Directory.Answers`).
   """
-  defdelegate ask_cells(question, params \\ %{}), to: Questions, as: :ask
+  defdelegate ask_cells(question, params \\ %{}, by \\ nil), to: Questions, as: :ask
 
   @doc """
   The companies of all cells for a platform admin's scope, for a reseller's its own in the cells it may be in, read as
   untrusted: `%{rows: rows, answered: names, silent: [{name, text}]}` (`QPBX.Directory.Overview`).
   """
-  defdelegate all_companies(scope), to: Overview, as: :companies
+  defdelegate all_companies(scope, by \\ nil), to: Overview, as: :companies
 
   @doc "The same with their calls in progress, oldest first."
-  defdelegate all_calls(scope), to: Overview, as: :calls
+  defdelegate all_calls(scope, by \\ nil), to: Overview, as: :calls
+
+  @doc """
+  A page of all cells' `"alerts"` (the open ones first) or `"audit"` entries and the directory's own, newest first, for the
+  same scopes: `%{rows, older, answered, silent}`. `params`: `before` (the `older` of the page before) and the filters
+  `state`, `category`, `severity`, `tenant` or `cell` (a name; `:directory`: the directory itself). `own` answers for the
+  directory itself what a cell is asked.
+  """
+  defdelegate all_history(question, scope, params, own, by \\ nil), to: Overview, as: :history
+
+  @doc "The names of the cells a scope's pages show: all, or those a reseller may be in."
+  defdelegate cells_of(scope), to: Overview, as: :cells
+
+  @doc "A text as a cell or the directory takes it from the other: one line, at most so many characters (code points)."
+  defdelegate line(text, most \\ 255), to: Cells
+  @doc "The same for an alert's texts in every language."
+  defdelegate texts(texts), to: Cells
+
+  @doc "The `before` of a page as `{open?, at, id}`: `{:ok, place}`, nil for the first page, or `:error`."
+  defdelegate history_place(text), to: History, as: :read_place
 
   @doc "Each joined cell's name with `{:ok, health}` (`status`, `failing`, `release`, `calls`) or `{:error, text}`."
-  defdelegate cells_health(), to: Overview, as: :health
+  defdelegate cells_health(by \\ nil), to: Overview, as: :health
 
   @doc """
   Invites a cell (`name`, `address`: its `https://` address), audited: `{:ok, cell, token}`. The
@@ -98,6 +128,20 @@ defmodule QPBX.Directory do
   """
   defdelegate remove_cell(name, actor), to: Cells, as: :remove
 
+  @doc "Removed cells with days for billing here that can be dropped: `%{id, name, companies, months, stay}` (`QPBX.Billing.LeftOver`)."
+  @spec cells_left_over() :: [map()]
+  def cells_left_over,
+    do: if(enabled?(), do: Billing.days_left_over(joined_cells()), else: [])
+
+  @doc "Drops the days of such a one, audited: it bills them itself. `{:ok, %{days, months, stay}}`, the months that went and those that stay."
+  @spec drop_days(String.t(), term()) :: {:ok, map()} | {:error, term()}
+  def drop_days(cell_id, actor) do
+    case Enum.find(cells_left_over(), &(&1.id == cell_id)) do
+      nil -> {:error, :not_found}
+      cell -> BillingDays.drop(cell, actor)
+    end
+  end
+
   @doc """
   Frees the names of a removed cell and forgets it, audited: `{:error, :not_removed}` for one that is
   not removed.
@@ -119,6 +163,24 @@ defmodule QPBX.Directory do
 
   @doc "Keeps beside the cell why it does not take the settings, as its heartbeat says; nil: it does."
   defdelegate settings_refused(cell, text), to: Cells, as: :refused
+
+  @doc "Keeps a cell's alerts of no company, as its heartbeat tells them, for `QPBX.Directory.Watch`."
+  defdelegate cell_alerts(cell, alerts, open \\ nil), to: Watch, as: :told
+
+  @doc """
+  Keeps what a cell's heartbeat says, as one request of the cell's (`:busy` while another is at it): `{:ok, counts}` as
+  `reseller_counts/2`.
+  """
+  @spec heartbeat(QPBX.Directory.Cell.t(), map()) ::
+          {:ok, [map()]} | {:error, :invalid_request | :busy | :unknown_cell}
+  def heartbeat(cell, said) do
+    Cells.alone(cell, fn cell ->
+      with {:ok, elsewhere} <- reseller_counts(cell, said["resellers"] || []),
+           :ok <- settings_refused(cell, said["settings_error"]),
+           :ok <- cell_alerts(cell, said["alerts"], said["open_alerts"]),
+           do: {:ok, elsewhere}
+    end)
+  end
 
   @doc """
   The cell a name is in (`kind` and `value` as in `QPBX.Core.Reservations`), or nil; never a
@@ -181,6 +243,16 @@ defmodule QPBX.Directory do
 
   @doc "How many `tenants`, `extensions` and `numbers` these resellers have over all cells, by id; in no directory: here."
   defdelegate reseller_use(resellers), to: ResellerUse, as: :all
+
+  @doc """
+  Takes a cell's reports of its resellers' calls (`id`, `calls`, the `share` it has, `grant`: the last raise it took, its `proof`,
+  `asking`: it needs more) and answers its shares: `{:ok, [%{id, share, grant, proof}]}` or `{:error, reason}`, `:busy` while another
+  request of the cell is at it (`QPBX.Directory.CallShares`).
+  """
+  defdelegate share_calls(cell, reports), to: CallShares, as: :reported
+
+  @doc "A reseller's calls at once by cell, as each said last: `[%{cell: name, used, share}]`."
+  defdelegate reseller_calls(reseller_id), to: CallShares, as: :of
 
   @doc """
   The certificate (PEM) of the directory's own authority, made if there is none yet: nginx checks

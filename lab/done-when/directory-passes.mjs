@@ -32,12 +32,6 @@ try {
   check("Open on the Cells page leads to the cell's own address, the pass not left in it", inA.url() === a.url + "/enter", inA.url());
   await goOn(inA);
   check("a click there and the platform admin is in cell a, without a password", inA.url().startsWith(a.url + "/platform") && !/login/.test(at(inA)), inA.url());
-  // The terms are accepted once in each cell too.
-  if (at(inA) === "/platform/welcome") {
-    await press(inA, '#terms-form input[type="checkbox"]');
-    await press(inA, "#accept-terms");
-    await sleep(2000);
-  }
   await open(inA, a, "/platform/tenants");
   check("and sees its companies", (await text(inA, "main")).includes("dp-one-" + run), at(inA));
 

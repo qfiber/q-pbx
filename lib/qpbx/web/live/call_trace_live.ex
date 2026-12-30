@@ -72,7 +72,7 @@ defmodule QPBX.Web.CallTraceLive do
           class="input w-full font-mono"
           dir="ltr"
         />
-        <.button>{gettext("Open")}</.button>
+        <.button>{pgettext("button", "Open")}</.button>
       </.form>
 
       <p :if={@id && is_nil(@trace)} class="text-sm text-muted" id="no-trace">

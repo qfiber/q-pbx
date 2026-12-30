@@ -14,6 +14,7 @@ defmodule QPBX.Web.Account.AlertsLive do
 
   alias QPBX.Notify
   alias QPBX.Notify.Catalogue
+  alias QPBX.Web.CellsParts
 
   @impl true
   def mount(_params, _session, socket) do
@@ -183,6 +184,10 @@ defmodule QPBX.Web.Account.AlertsLive do
       ok when ok == :ok or elem(ok, 0) == :ok ->
         {:noreply, socket |> put_flash(:info, message) |> load()}
 
+      {:error, :too_many_emails} ->
+        text = gettext("This address already got its alert emails of the hour. Try again later.")
+        {:noreply, socket |> put_flash(:error, text) |> load()}
+
       _ ->
         {:noreply, socket |> put_flash(:error, gettext("That could not be done.")) |> load()}
     end
@@ -264,7 +269,7 @@ defmodule QPBX.Web.Account.AlertsLive do
         </:action>
         <:action :let={a}>
           <.link
-            :if={a.state == "open"}
+            :if={a.state == "open" and not Notify.cell_alert?(a)}
             phx-click="acknowledge"
             phx-value-id={a.id}
             id={"ack-#{a.id}"}
@@ -275,7 +280,7 @@ defmodule QPBX.Web.Account.AlertsLive do
         </:action>
         <:action :let={a}>
           <.link
-            :if={a.state != "resolved"}
+            :if={a.state != "resolved" and not Notify.cell_alert?(a)}
             phx-click="resolve"
             phx-value-id={a.id}
             id={"resolve-#{a.id}"}
@@ -283,6 +288,7 @@ defmodule QPBX.Web.Account.AlertsLive do
           >
             {gettext("Resolve")}
           </.link>
+          <CellsParts.open_alert alert={a} scope={@current_scope} id={"cell-#{a.id}"} />
         </:action>
       </.live_component>
 

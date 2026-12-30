@@ -51,14 +51,18 @@ defmodule QPBX.Web.Platform.LimitsLive do
        session_hours: gettext("Signed out after (hours)"),
        session_idle_minutes: gettext("Signed out without activity after (minutes)")},
       {gettext("When an alert is raised"), "hero-bell-alert", nil,
-       poor_calls: gettext("Calls with poor audio in one organization"),
-       poor_calls_minutes: gettext("…within (minutes)"),
-       phone_offline_minutes: gettext("A phone offline for (minutes)"),
-       recording_storage_percent: gettext("An organization's recording storage used (%)"),
-       crashes: gettext("Crashes of one part of the system"),
-       crashes_minutes: gettext("…within (minutes)")},
+       [
+         poor_calls: gettext("Calls with poor audio in one organization"),
+         poor_calls_minutes: gettext("…within (minutes)"),
+         phone_offline_minutes: gettext("A phone offline for (minutes)"),
+         recording_storage_percent: gettext("An organization's recording storage used (%)"),
+         crashes: gettext("Crashes of one part of the system"),
+         crashes_minutes: gettext("…within (minutes)")
+       ] ++ silent()},
       {gettext("How often alerts are told"), "hero-envelope",
-       gettext("What is held back by email is always in the portal."),
+       gettext(
+         "What is held back by email is always in the portal. Critical alerts have a limit of their own: 60 an hour, or yours if it is higher. Each organization's emails count by themselves."
+       ),
        alert_repeat_minutes: gettext("The same alert again after (minutes)"),
        alert_emails_per_hour: gettext("Emails to one address in an hour")},
       {gettext("API and webhooks"), "hero-code-bracket",
@@ -78,6 +82,12 @@ defmodule QPBX.Web.Platform.LimitsLive do
     ] ++
       if(QPBX.Directory.enabled?(), do: [directory(), cell()], else: []) ++
       if(QPBX.Directory.managed_by(), do: [cell()], else: [])
+  end
+
+  defp silent do
+    if QPBX.Directory.enabled?(),
+      do: [directory_silent_minutes: gettext("A cell not heard of for (minutes)")],
+      else: []
   end
 
   defp cell do

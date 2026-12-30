@@ -35,7 +35,7 @@ defmodule QPBX.Directory.ResellerUse do
   def counted(cell, counts) do
     case read(counts) do
       {:ok, []} ->
-        {:ok, []}
+        Cells.alone(cell, fn _ -> {:ok, []} end)
 
       # Not beside its removal or a change of who may be in it.
       {:ok, rows} ->

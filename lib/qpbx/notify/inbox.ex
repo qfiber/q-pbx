@@ -11,8 +11,8 @@ defmodule QPBX.Notify.Inbox do
   alias QPBX.Events
   alias QPBX.Events.NotificationsChanged
   alias QPBX.Integrations.Webhooks.Signature
-  alias QPBX.Notify.{AlertEmail, Alerts, AlertWebhook}
-  alias QPBX.Notify.Alerts.{Alert, Channel, Notification}
+  alias QPBX.Notify.{AlertEmail, Alerts, AlertWebhook, Catalogue, CellAlerts}
+  alias QPBX.Notify.Alerts.{Alert, Channel, Delivery, Notification, Told}
   alias QPBX.Repo
 
   ## Alerts
@@ -22,6 +22,43 @@ defmodule QPBX.Notify.Inbox do
     q = from a in Alert, order_by: [desc: a.inserted_at], limit: ^limit
     q = Enum.reduce(~w(state category severity), q, fn f, q -> filter(q, f, filters[f]) end)
     run(scope, fn -> Repo.all(own(q, scope)) end)
+  end
+
+  @doc """
+  The same, the open ones first, for the pages over several cells: those after `before` (`{open?, inserted_at, id}`, nil:
+  from the first). A reseller gets those its companies' admins are told of, no one person's. A cell's told here are left
+  out: the cell gives them itself.
+  """
+  def history(%Scope{} = scope, filters, before, limit) do
+    q =
+      from a in Alert,
+        where: a.kind not in ^CellAlerts.of_cells(),
+        order_by: [desc: a.state == "open", desc: a.inserted_at, desc: a.id],
+        limit: ^limit
+
+    q = Enum.reduce(~w(state category severity), q, fn f, q -> filter(q, f, filters[f]) end)
+    q = if scope.kind == :reseller, do: told_admins(q), else: q
+    run(scope, fn -> Repo.all(q |> older(before) |> own(scope)) end)
+  end
+
+  defp told_admins(q), do: where(q, [a], a.kind in ^Catalogue.for_company_admins())
+
+  defp older(q, nil), do: q
+
+  defp older(q, {open?, at, id}) do
+    where(
+      q,
+      [a],
+      fragment(
+        "(? = 'open', ?, ?) < (?, ?, ?)",
+        a.state,
+        a.inserted_at,
+        a.id,
+        ^open?,
+        ^at,
+        type(^id, :binary_id)
+      )
+    )
   end
 
   defp filter(q, _f, v) when v in [nil, ""], do: q
@@ -48,7 +85,7 @@ defmodule QPBX.Notify.Inbox do
   defp with_alert(scope, id, fun) do
     case alert(scope, id) do
       nil -> {:error, :not_found}
-      a -> fun.(a)
+      a -> if CellAlerts.of_cell?(a), do: {:error, :in_its_cell}, else: fun.(a)
     end
   end
 
@@ -219,7 +256,7 @@ defmodule QPBX.Notify.Inbox do
 
   ## Delivery log
 
-  @doc "Every notification of one of the scope's alerts (people and channels), newest first."
+  @doc "Every notification of one of the scope's alerts to its own people and channels, newest first."
   def deliveries(%Scope{} = scope, alert_id) do
     case alert(scope, alert_id) do
       nil ->
@@ -227,17 +264,40 @@ defmodule QPBX.Notify.Inbox do
 
       a ->
         Repo.all(
-          from n in Notification, where: n.alert_id == ^a.id, order_by: [desc: n.inserted_at]
+          from n in theirs(scope), where: n.alert_id == ^a.id, order_by: [desc: n.inserted_at]
         )
     end
   end
 
-  @doc "Sends one email or webhook notification again (a new notification, same alert and event)."
+  # Others hear of a company's alerts too: the platform's people and channels, and its reseller's.
+  defp theirs(%Scope{kind: :platform}), do: Notification
+
+  defp theirs(%Scope{} = scope) do
+    companys =
+      from n in Notification,
+        left_join: c in Channel,
+        on: c.id == n.alert_channel_id,
+        where: n.account_type == "user" or c.tenant_id == n.tenant_id
+
+    if scope.kind == :reseller do
+      admins = from r in ResellerAdmin, where: r.reseller_id == ^scope.reseller_id, select: r.id
+      own = dynamic([n], n.account_type == "reseller_admin" and n.account_id in subquery(admins))
+      or_where(companys, ^own)
+    else
+      companys
+    end
+  end
+
+  @doc """
+  Sends one email or webhook notification again (a new notification, same alert and event). `{:error, :too_many_emails}`
+  when the address had its emails of the hour.
+  """
   def resend(%Scope{} = scope, notification_id, actor) do
     with {:ok, nid} <- Ecto.UUID.cast(notification_id),
          %Notification{channel: ch} = n when ch in ["email", "webhook"] <-
-           Repo.get(Notification, nid),
-         %Alert{} <- alert(scope, n.alert_id) do
+           Repo.one(from n in theirs(scope), where: n.id == ^nid),
+         %Alert{} = alert <- alert(scope, n.alert_id),
+         :ok <- room(n, alert) do
       copy =
         Repo.insert!(%{
           n
@@ -260,9 +320,18 @@ defmodule QPBX.Notify.Inbox do
       enqueue(copy)
       {:ok, copy}
     else
+      {:error, :too_many_emails} = error -> error
       _ -> {:error, :not_found}
     end
   end
+
+  defp room(%{channel: "email"} = n, alert) do
+    if Delivery.over_cap?(n, %{alert | severity: Told.worst(alert)}),
+      do: {:error, :too_many_emails},
+      else: :ok
+  end
+
+  defp room(_webhook, _alert), do: :ok
 
   defp enqueue(%Notification{channel: "webhook"} = n),
     do: {:ok, _} = Oban.insert(AlertWebhook.new(%{"notification_id" => n.id}))

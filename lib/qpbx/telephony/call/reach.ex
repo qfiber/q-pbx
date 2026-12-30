@@ -9,6 +9,7 @@ defmodule QPBX.Telephony.Call.Reach do
   of another kind as it is.
   """
   require Logger
+  import QPBX.Telephony.Call.Limits, only: [safe_tenant: 1]
   alias QPBX.Telephony.{Admission, Cache, Destinations, Usage, UsageAlerts}
   alias QPBX.Telephony.ESL.Connection
   alias QPBX.Telephony.Router.Carrier
@@ -67,8 +68,8 @@ defmodule QPBX.Telephony.Call.Reach do
 
   @doc "The call process has it (admitted before it was dialled): its slots, its time, its step."
   def answered(%{call: %{reach: %{id: id}}} = s) do
-    Admission.join({:total, s.tenant_id})
-    if s.call.reach.class, do: Admission.join({:out, s.tenant_id})
+    # A callback's own process stays with the call and keeps its slots (`Callbacks.Turn`).
+    if id, do: slots(s)
 
     # FreeSWITCH copies the caller's sip_h_* to every phone the call then rings: with this one
     # Kamailio would send them all to the carrier.
@@ -79,6 +80,13 @@ defmodule QPBX.Telephony.Call.Reach do
   end
 
   def answered(s), do: s
+
+  defp slots(%{tenant_id: tid} = s) do
+    reseller = safe_tenant(tid)[:reseller]
+    Admission.join({:total, tid})
+    if reseller, do: Admission.join({:reseller, reseller.id})
+    if s.call.reach.class, do: Admission.join({:out, tid})
+  end
 
   @doc "The call ends when the plan's minutes do (again after a transfer, which cancels it)."
   def cap(%{call: %{uuid: uuid, reach: %{left: left, since: since}}} = s) when is_integer(left) do

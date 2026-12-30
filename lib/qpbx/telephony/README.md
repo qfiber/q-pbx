@@ -309,7 +309,9 @@ itself. A 302 from a phone is followed (`sip_redirect_contact_user_0`), up to 3 
 that rang a carrier (any `X-QPBX-Trunk-Edge` leg) ignores it and takes its failure branch.
 
 **Call admission (`Admission`, 2-6):** an emergency call passes every concurrent cap; a reseller's
-`max_concurrent_calls` counts over all its companies (the snapshot's `reseller`); a suspended company (the snapshot's `suspended`, R-1b)
+`max_concurrent_calls` counts over all its companies (the snapshot's `reseller`), in a cell of a directory up to the cell's share of it
+(`put_call_shares/1` keeps the shares in memory, `reseller_calls/1` counts, `reseller_refused?/1` tells that one was refused, or a Reach call held back, for it, all on the leader; before the first, the share in the database;
+the refusal's detail is then `cell_share`); a suspended company (the snapshot's `suspended`, R-1b)
 has every call refused when it starts (from its phones `OUTGOING_CALL_BARRED`, to its numbers
 `UNALLOCATED_NUMBER`) and at every carrier bridge, except emergency calls. When a call starts, the tenant's total and inbound
 concurrent caps and the calling extension's own cap; before every bridge to a carrier (each
@@ -329,7 +331,7 @@ group, follow-me) that answers uses no minutes and frees the outbound slot (`Cal
 group, follow-me or forward, the action's `refused` runs instead (the phones alone, else the next step). Refusals (`OUTGOING_CALL_BARRED`, 403; a full cap
 `NORMAL_CIRCUIT_CONGESTION`, 503, which reaches phones as 500 through Kamailio) are audited
 (`call.refused`) and announced (`LimitReached`). Concurrency is counted from live call
-processes (`Registry` `QPBX.Telephony.Active`). One admission per destination number, so
+processes (`Registry` `QPBX.Telephony.Active`); calls that go on through a restart of the app are not counted afterwards (known limit). One admission per destination number, so
 carrier failover does not count twice.
 
 **Usage (`Usage`, for the minute caps; billing uses the call records):** outbound talk time per tenant, class and hour (`call_usage`), recorded
@@ -606,12 +608,13 @@ no slot free: straight back. `Telephony.parked_calls/1` lists them (portal, API)
 phone's call (`Router.outbound`), admitted, and the route's trunks tried: `originate ... &park()`
 with `qpbx_source=reach` and `qpbx_placed=<id>`, the result in its BACKGROUND_JOB (busy and no
 answer are final, a failure goes to the next trunk). Answered, the parked leg is a call with source
-`:reach`, whose outside costs `Call.Reach` holds.
+`:reach`, whose outside costs `Call.Reach` holds. Its slots (the company's, its reseller's, the outbound one) go to the call
+process for a Reach call; a callback's stay with its own process (`Callbacks.Turn`), which lasts as long as the call.
 
 **Reach (`ReachPlacer`, `ReachDial`, `Call.Reach`, `ReachSweep`, #43, #44):** `reach_call/3` checks a company's call
 (`QPBX.Reach.submit/3`); it waits in the database until the company's rules let it go.
 `ReachPlacer` (leader only) asks `QPBX.Reach.take/4` every second for the due ones, within the
-company's pacing, the plan's free lines and 100 ringing at once in a cell shared among the
+company's pacing, the free lines of its plan and its reseller, and 100 ringing at once in a cell shared among the
 companies, queues `ReachDial` for each (Oban queue `reach`, leader only, never run twice) and
 counts them for the plan's usage alerts. A plan's last line taken meanwhile puts the call back. The job places it (`Placed`). Answered, the
 parked leg has `call.reach` (the call's id, menu, recording, class

@@ -104,7 +104,7 @@ here in the same change.
 | A list with search and pages | `PagedTable` (live component), `Pager` |
 | Calls in progress: a table; or rows among call records, live from call events | `LiveCallsParts.calls/1`; `follow/1`, `on_event/2`, `still_live/3`, `live_row/1` |
 | One call's numbers, state, time so far, direction | `LiveCallsParts.parties/1`, `state/1`, `since/1`, `direction/1` |
-| A directory's page over all cells: asking them, the silent ones named, the way into one; which page of a cell a pass opens | `CellsParts.ask/2`, `silent/1`, `open/1`; `QPBX.Web.CellPage` |
+| A directory's page over all cells: asking them, the silent ones named, the way into one, pages further back; which page of a cell a pass opens | `CellsParts.ask/2`, `silent/1`, `open/1`, `pages/1`; `QPBX.Web.CellPage` |
 | Listen, Whisper and Join for an extension's call (rings the admin's own phone) | `LiveCallsParts.listen_buttons/1`, `listen/4` |
 | A device's location: where it is now and a list to set it | `LocationParts.device_location/1`, `now_of/1`, `result/1` |
 | Queue agents with their status, changed in place | `AgentStatus` (live component; a queue's with their live state, or a user's own) |
@@ -161,8 +161,9 @@ here in the same change.
 | A report's range of days from its filters; a row per day or hour | `Telephony.ReportRange.parse/2`, `by/4` |
 | An email address; a short number (extension, group, parking); numbers within limits (`validate_ranges/2`) | `Core.Formats` |
 | How much of its limits a reseller uses, over all cells | `Directory.reseller_use/1`; what the limits add from the other cells: `Core.ResellerUse` |
-| A question to all cells: its answer's limits and checks | `Directory.Answer` (bytes, rows, shape), asked through `Directory.Questions`; a text a cell sent: `Directory.Cells.line/2` (one line, cut) |
+| A question to all cells: its answer's limits and checks | `Directory.Answer` (bytes, rows, shape), asked through `Directory.Questions`; a text a cell sent, or sends: `Directory.line/2` (one line, cut by code points) |
 | Something a directory decides for its cells: refuse its change in a cell; copy a table of it | `Core.SharedSettings.changeable/0`; `rows/3`, `write/5`, `drop/4`, `changed/2`; what a copy may never do to calls: `Core.SharedCheck` |
+| A text that a cell or its directory takes from the other: one line, cut | `Directory.line/2`; an alert's in every language `Directory.texts/1` |
 | A limit of the whole platform (sign-in, alerts, API, upload sizes) | `Core.PlatformLimits` (a field with its range), read through `Core.platform_limits/0` |
 | In call control: a time or a number of tries a company may change | `Core.CallSettings` (a field with its default and range), read through `Telephony.Cache.settings/1`; outside call control `Core.call_settings/1` |
 | A queue agent's status or pause reason in words | `Tenant.AgentStatus.label/2`, `reason_name/1` |
@@ -216,7 +217,7 @@ here in the same change.
 `setup :sign_in_tenant_admin` gives `%{conn, tenant, admin, scope}`), `Fixtures`
 (`tenant_fixture`, `user_fixture`, `platform_admin_fixture`, `api_key_fixture` and
 `api_token_fixture`, `proof` (what My account's credential changes ask), `totp_enabled`, `totp_code`, `live_call_fixture` and `end_live_call` for a
-call in progress), `QPBX.HttpsReceiver.start/1` (an HTTPS server on 127.0.0.1 that the outbound client trusts, for a fake webhook receiver or CRM), `QPBX.DirectoryNginx` (this installation as a directory and its cell, or a cell of one elsewhere; `copy/1` its settings), `QPBX.SharedSettingsHelpers` (plans, prices, prefixes and classes for such a copy), fakes for the firewall helper, push,
+call in progress), `QPBX.HttpsReceiver.start/1` (an HTTPS server on 127.0.0.1 that the outbound client trusts, for a fake webhook receiver or CRM), `QPBX.DirectoryNginx` (this installation as a directory and its cell, or a cell of one elsewhere; `copy/1` its settings), `QPBX.MadeUpCells.cells/1` (cells of this directory answering its questions as a test says), `QPBX.SharedSettingsHelpers` (plans, prices, prefixes and classes for such a copy), fakes for the firewall helper, push,
 fax conversion and certificates; `QPBX.FakeAuthenticator`, a passkey in software (answers
 Core's WebAuthn options as a browser would). Real FreePBX and 3CX backups and FusionPBX exports of the
 lab test servers, trimmed: `test/fixtures/migration/` (rebuilt by `lab/tools/migration_lab.py`).

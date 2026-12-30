@@ -140,17 +140,34 @@ defmodule QPBX.Directory.TokenRaceTest do
     assert_receive :locked, 2_000
     counts = %{"id" => Ecto.UUID.generate(), "tenants" => 0, "extensions" => 0, "numbers" => 0}
 
+    report = %{
+      "id" => Ecto.UUID.generate(),
+      "calls" => 0,
+      "share" => 0,
+      "grant" => 0,
+      "asking" => false
+    }
+
     {micros, results} =
       :timer.tc(fn ->
         [
           Directory.cell_seen(DirectoryNginx.escaped(m.certificate)),
           Directory.reserve_names(here, [%{"kind" => "slug", "value" => "x"}], 1),
           Directory.reseller_counts(here, [counts]),
+          Directory.share_calls(here, [report]),
+          Directory.reseller_counts(here, []),
+          Directory.settings_refused(here, "text"),
+          Directory.cell_alerts(here, []),
+          Directory.heartbeat(here, %{}),
           Directory.reserve_names(cell, [%{"kind" => "slug", "value" => "x"}], 1)
         ]
       end)
 
-    assert [{:ok, _}, {:error, :busy}, {:error, :busy}, {:ok, %{taken: []}}] = results
+    {[{:ok, _}], rest} = Enum.split(results, 1)
+    assert {:ok, %{taken: []}} = List.last(rest)
+    assert rest |> Enum.drop(-1) |> Enum.uniq() == [{:error, :busy}]
+    assert length(rest) == 8
+
     assert micros < 400_000
 
     scope = %QPBX.Core.Scope{kind: :tenant, tenant_id: tenant.id}

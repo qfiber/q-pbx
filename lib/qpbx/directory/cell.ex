@@ -23,6 +23,10 @@ defmodule QPBX.Directory.Cell do
     # How often it was told that a name is taken, in the hour from taken_since on.
     field :taken_since, :utc_datetime
     field :taken_count, :integer, default: 0
+    # Its alerts of no company, as it said last (QPBX.Directory.Watch).
+    field :alerts, {:array, :map}, default: [], load_in_query: false
+    # The ids of all that are open there.
+    field :open_alerts, {:array, :binary_id}, load_in_query: false
     # How many names it holds.
     field :entries, :integer, virtual: true
     timestamps(type: :utc_datetime)

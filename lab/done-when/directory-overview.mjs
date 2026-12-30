@@ -9,98 +9,22 @@
 // Screenshots, English and Arabic, wide and phone, into ~/.local/share/qpbx-lab/work/overview. About 19 minutes.
 import { mkdirSync, writeFileSync } from "node:fs";
 import {
-  dir, a, b, run, password, check, done, actor, json, cli, link, until, MINUTE, company, carrier, browser, csp, watch,
-  beside, text, at, press, open, goOn, calls, phones, mayTry, keepCalling, quiet, join, curl,
+  dir, a, b, run, check, done, actor, json, cli, until, MINUTE, BOTH, company, carrier, browser, csp, eq, list, platform,
+  beside, text, at, press, open, goOn, calls, phones, mayTry, keepCalling, quiet, join, curl, newReseller, tick, platformAdmin,
+  resellerAdmin, page, rows, search, follow, shooter, key, v1, status, idOf, running,
 } from "./directory-lab.mjs";
-import { fill, lab, setUpAccount, shot, sipuaOn, sleep, submit } from "./lib.mjs";
+import { fill, lab, sipuaOn, sleep, submit } from "./lib.mjs";
 
 const shots = lab + "/work/overview";
 mkdirSync(shots, { recursive: true });
-const platform = "%QPBX.Core.Scope{kind: :platform}";
+const shotAll = shooter(shots);
 const cells = { a, b };
-const eq = (x, y) => JSON.stringify(x) === JSON.stringify(y);
-const list = (names) => "[" + names.map((n) => '"' + n + '"').join() + "]";
 
 // What a cell really holds, to compare the pages with.
 const truth = (cell) => cell.rpc("import Ecto.Query\n" +
   json("for t <- QPBX.Core.list_tenants(), do: %{name: t.name, ext: QPBX.Repo.aggregate(from(e in QPBX.Core.Extension, where: e.tenant_id == ^t.id), :count)}"));
-const newReseller = (name, planId, limits) => dir.rpc(
-  '{:ok, r} = QPBX.Core.create_reseller(%{name: "Dp ' + name + '", slug: "dp-' + name.toLowerCase() + "-" + run + '", plan_ids: ["' + planId + '"]' + limits + "}, " + actor + ")\n" +
-  ':ok = QPBX.Directory.put_reseller_cells(r, ["a", "b"], ' + actor + ")\n{:ok, _} = QPBX.Core.finish_reseller_onboarding(r, " + actor + ")\n" + json("r.id"));
-const tick = (id, names) => dir.rpc(':ok = QPBX.Directory.put_reseller_cells(QPBX.Core.get_reseller!("' + id + '"), ' + list(names) + ", " + actor + ");" + json("1"));
 const setReseller = (id, what) => dir.rpc("{:ok, _} = QPBX.Core." + what + '(QPBX.Core.get_reseller!("' + id + '"), ' + actor + ");" + json("1"));
-const terms = (server, email) => server.rpc('{:ok, _} = QPBX.Core.accept_terms(QPBX.Repo.get_by!(QPBX.Core.PlatformAdmin, email: "' + email + '"));' + json("1"));
-const platformAdmin = async (server, name) => {
-  const email = "dp-" + name + "-" + run + "@dir.test";
-  const page = watch(await setUpAccount(browser, link(server, 'create_platform_admin("' + email + '", "' + name + '")'), server.url, password));
-  terms(server, email);
-  return page;
-};
-const resellerAdmin = async (name, id) => {
-  const email = "dp-" + name + "-" + run + "@r.test";
-  dir.rpc('{:ok, _} = QPBX.Core.create_reseller_admin(QPBX.Core.get_reseller!("' + id + '"), %{name: "' + name + '", email: "' + email + '"}, ' + actor + ");" + json("1"));
-  return watch(await setUpAccount(browser, link(dir, 'setup_link("' + email + '")'), dir.url, password));
-};
-// A page of the directory once the cells have answered, and how long that took.
-const page = async (p, path) => {
-  const start = Date.now();
-  await p.bringToFront();
-  await p.goto(dir.url + path, { waitUntil: "domcontentloaded" });
-  const shown = Date.now() - start;
-  await p.waitForFunction(() => document.querySelector("[data-phx-main].phx-connected") && !document.querySelector("#asking-cells"), { timeout: 20000 });
-  await sleep(300);
-  return { shown, answered: Date.now() - start };
-};
-// A table's cells as text, without the column of buttons.
-const rows = (p, table) => p.$$eval("#" + table + " tr:has(td)", (l) => l.map((r) => [...r.cells].slice(0, -1).map((c) => c.innerText.replace(/\s+/g, " ").trim())));
-const search = async (p, id, q) => {
-  await p.bringToFront();
-  await p.$eval("#" + id + "-search input", (e, v) => { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); }, q);
-  await sleep(1500);
-};
-// A button of a page that leads into a cell, followed to the end in a tab of its own.
-const follow = async (p, path, sel, q) => {
-  const tab = await beside(p);
-  await page(tab, path);
-  if (q) await search(tab, path.endsWith("calls") ? "cell-calls" : "companies", q);
-  await press(tab, sel);
-  await tab.waitForSelector("#enter-form", { timeout: 20000 });
-  await sleep(500);
-  await goOn(tab);
-  return tab;
-};
-// The terms are accepted once in each cell.
-const agree = async (p) => {
-  if (at(p) !== "/platform/welcome") return;
-  await press(p, "#terms-form input[type=checkbox]");
-  await press(p, "#accept-terms");
-  await sleep(2500);
-};
-const shotAll = async (p, name, path) => {
-  const over = [];
-  for (const locale of ["en", "ar"]) {
-    await p.goto(dir.url + "/locale/" + locale, { waitUntil: "networkidle0" });
-    for (const [size, viewport] of [["wide", { width: 1280, height: 900 }], ["phone", { width: 390, height: 844, isMobile: true, hasTouch: true }]]) {
-      await p.setViewport(viewport);
-      await page(p, path);
-      const by = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-      if (by > 1) over.push(locale + " " + size + " by " + by);
-      await shot(p, shots + "/" + name + "-" + locale + "-" + size + ".png", viewport, "light", true);
-    }
-  }
-  await p.setViewport({ width: 1280, height: 900 });
-  await p.goto(dir.url + "/locale/en", { waitUntil: "networkidle0" });
-  check("the " + name + " page fits its window, both languages, wide and phone", over.length === 0, over.join(", "));
-};
-const key = (server, scope) => server.rpc("{:ok, _, k} = QPBX.Core.create_api_key(" + scope + ', %{name: "dp-' + run + '", scopes: ["read", "write", "admin"]}, ' + actor + ");" + json("k"));
-const v1 = (server, k, method, path, body, tenant) => curl(server, "-X " + method + " -H 'Authorization: Bearer " + k + "' " + (tenant ? "-H 'X-Tenant: " + tenant + "' " : "") + "-H 'Content-Type: application/json' -d '" + JSON.stringify(body) + "' " + server.url + "/v1" + path);
-const status = (answer) => answer.slice(-3);
-const idOf = (answer) => JSON.parse(answer.slice(0, -4)).data.id;
 const elsewhere = (cell, id) => cell.rpc(json('(case QPBX.Core.get_reseller("' + id + '") do nil -> nil; r -> [r.elsewhere_tenants, r.elsewhere_extensions, r.elsewhere_numbers] end)'));
-// A cell's counts go with its heartbeat, and come to the other cell with its own next one.
-const BOTH = 140;
-const running = (server) => { try { return server.rpc(json("true")); } catch { return false; } };
-
 try {
   const planId = await join();
   const one = company(a, "dp-one-" + run, planId), two = company(b, "dp-two-" + run, planId);
@@ -143,11 +67,7 @@ try {
   // ---- Into the cells
   const over = "/platform/cells/companies";
   const into = await follow(boss, over, "#open-a-" + pa.id, "dp-pa-" + run);
-  const landed = at(into);
-  await agree(into);
-  const intoB = await follow(boss, over, "#open-b-" + pb.id, "dp-pb-" + run);
-  await agree(intoB);
-  check("the first time in a cell its terms come first", landed === "/platform/welcome" && [into, intoB].every((p) => /\/platform/.test(at(p)) && !/login/.test(at(p))), "after them " + into.url() + " and " + intoB.url());
+  check("the terms accepted on the directory are not asked for again in a cell", !/welcome|login/.test(at(into)), into.url());
   const again = await follow(boss, over, "#open-a-" + pa.id, "dp-pa-" + run);
   check("then a company opens its own page in its cell", again.url() === a.url + "/platform/tenants/" + pa.id && (await text(again, "main")).includes("dp-pa-" + run), again.url());
   const other = await follow(boss, over, "#open-b-" + pb.id, "dp-pb-" + run);

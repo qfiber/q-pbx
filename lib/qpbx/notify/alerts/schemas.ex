@@ -2,6 +2,8 @@ defmodule QPBX.Notify.Alerts.Alert do
   @moduledoc "One problem (or personal notice), with its state and how often it repeated."
   use Ecto.Schema
 
+  @type t :: %__MODULE__{}
+
   @primary_key {:id, :binary_id, autogenerate: true}
   @foreign_key_type :binary_id
   schema "alerts" do
@@ -18,8 +20,12 @@ defmodule QPBX.Notify.Alerts.Alert do
     field :count, :integer, default: 1
     field :repeats, :integer, default: 0
     field :notified_at, :utc_datetime_usec
+    # QPBX.Notify.Alerts.Told
+    field :told_at, :map, default: %{}
     field :acknowledged_at, :utc_datetime
     field :acknowledged_by, :string
+    # The severity it had then.
+    field :acknowledged_as, :string
     field :resolved_at, :utc_datetime
     timestamps(type: :utc_datetime_usec)
   end

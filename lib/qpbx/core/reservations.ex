@@ -32,6 +32,9 @@ defmodule QPBX.Core.Reservations do
   @doc "Whether a directory decides the platform's settings here (`QPBX.Core.SharedSettings`)."
   @callback managed?() :: boolean()
 
+  @doc "In a cell: whether the directory tells its people of this cell's alerts of no company (`QPBX.Notify.CellAlerts`)."
+  @callback tells_alerts?() :: boolean()
+
   @doc "One of these settings is about to change here."
   @callback settings_changing() :: :ok
 

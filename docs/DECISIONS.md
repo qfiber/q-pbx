@@ -2,6 +2,64 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-30: The directory bills whole months, and a statement once approved stays as it is
+
+What (#9, G-7): in a directory of several cells the statements are made there from the days the cells give, from the month a cell
+joins; the cell bills again from the month it leaves in. A company on a plan or under a reseller of a cell's own on any day of a month
+is billed by that cell for all of it. Companies whose days come after their customer's month was approved go on a further statement
+with the same discount, only in a directory or a cell that is or was in one. A company that was there at the
+approval with nothing to charge stays off it, also when its plan is given a price later. A deleted reseller's days are taken from the cells it was let into until they have heard of it.
+Of a removed cell only whole months can be dropped, none with a company of it on an approved statement or
+which the cell also gave under another name: the two together have all of it. Months that only a cell's word puts
+on the directory (it came back under another name) are billed there once a platform admin accepts them; refused, the cell is told that they are its own.
+Why: one customer gets one bill whatever the number of cells, no company is billed twice or by nobody, and what a customer was sent
+cannot change under them.
+Cost: a silent cell holds up the month until it is back or an admin works it out without it; now and then a customer gets two statements for a month.
+Rejected: splitting a month by day between cell and directory; changing an approved statement; leaving late companies unbilled; refusing
+the days of a deleted reseller, or taking them from any cell; dropping part of a month, after which the cell bills approved companies again;
+taking a cell's word for months from before it was known, or passing them over in silence.
+
+## 2026-12-30: Alerts are told by the worst they were, limited per organization, and end by themselves
+
+What (#9, G-7): an alert keeps when it was told at each severity; holds, limits and "back to normal" go by the worst told, not by the severity of now. The hourly limit of
+emails to one address counts each organization's alerts by themselves, all organizations' together up to ten times the limit, and what goes to the platform's
+own people apart from what goes to the recipients of organizations and resellers. Alerts about SIP bans end a day after the last repeat, not with the ban.
+Why: an alert that goes up and down is told once for each rise that is news, and each organization and the platform have their own share of emails. A phone
+that keeps trying is banned again at once, so an alert that ended with the ban would come back all day.
+Cost: such an alert stays open for a day after the last try; an admin of many organizations can get more emails in an hour than the limit says.
+Rejected: going by the severity of now; one limit for everything sent to an address; ending with the ban.
+
+## 2026-12-30: A reseller's calls at once are shared out, and what nobody uses goes to the cell that asks
+
+What (#9, G-7): the directory gives each cell a share of the limit, never more than the limit together, and a cell checks a call against its own
+share. Free calls go to the cells that ask; every other cell with companies of the reseller keeps one. A cell cut off keeps its share
+until it is back or removed.
+Why: a call must never wait for the directory, and a reseller whose calls are all in one cell must be able to use nearly its whole limit there.
+Cost: a cell that always says it is full keeps what the others do not use; the first call in a cell without a share can be refused for up to
+about two minutes; a cell never told a share goes by the whole limit, for five minutes at most while the directory answers.
+Rejected: asking the directory at each call; the same fixed part for every cell; giving a silent cell's share to the others, which it may still be using.
+
+## 2026-12-30: The cells' alerts and audit log are read in the cells, and the directory tells its people of a cell's own alerts
+
+What (#9, G-7): the directory's pages of all alerts and of the audit log ask every cell each time and keep nothing. The alerts about a cell itself, of
+no company, come with its heartbeat: the directory tells the 20 most serious in full to its platform admins, counts the rest in one more alert, and tells that a cell is
+silent; the cell then writes about those 20 to its own admins only. After three minutes without a good heartbeat the cell tells the accounts copied from the
+directory itself, also what was left to the directory since then and is still open. They are acknowledged in the cell, and shown on the page of all cells' alerts as the cell's, not twice.
+Why: what a cell logged stays in one place, and a platform admin hears of a problem from one place, by their own choices, with the cell's name; and rather
+twice after an outage than not at all.
+Cost: a silent cell's entries are missing from the pages (it is named) until it is back; what the cell told while the directory was away, and is still open, the directory tells again.
+Rejected: copying the alerts and audit log of every cell to the directory; every cell writing to the same platform admins; the cell staying quiet
+while it is cut off from the directory; acknowledging on the directory,
+which would need a way to change something in a cell.
+
+## 2026-12-30: The terms accepted on the directory are accepted in its cells
+
+What (#9): a platform admin's pass into a cell carries the version of the terms they accepted on the directory. When it is the cell's current one, the cell does
+not ask again; when is in the directory's audit log.
+Why: it is the same person, the same terms and the same operator.
+Cost: a cell of another release, with other terms, still asks.
+Rejected: asking again in each cell.
+
 ## 2026-12-29: A reseller's limits count over the cells by the heartbeat; changes stay in the cell
 
 What (#9, G-6): each cell sends its counts per copied reseller with its heartbeat, is told the total of the others, and checks its own

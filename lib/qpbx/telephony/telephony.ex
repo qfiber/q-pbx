@@ -152,6 +152,21 @@ defmodule QPBX.Telephony do
   @doc "The password FreeSWITCH must send with dialplan requests."
   def curl_password, do: Application.get_env(:qpbx, __MODULE__, [])[:curl_password]
 
+  @doc "A reseller's calls in progress over all its companies here; on the leader."
+  @spec reseller_calls(String.t()) :: non_neg_integer()
+  def reseller_calls(id), do: QPBX.Telephony.Admission.count({:reseller, id})
+
+  @doc "This cell's shares of resellers' calls at once, by id (nil: the whole limit), from the next call on; on the leader."
+  @spec put_call_shares(%{String.t() => non_neg_integer() | nil}) :: :ok
+  defdelegate put_call_shares(shares), to: QPBX.Telephony.Cache
+
+  @doc "Whether a call of the reseller's was refused, or a Reach call held back, since it was cleared: its calls at once were full; on the leader."
+  @spec reseller_refused?(String.t()) :: boolean()
+  defdelegate reseller_refused?(id), to: QPBX.Telephony.Cache
+
+  @spec clear_reseller_refused([String.t()]) :: :ok
+  defdelegate clear_reseller_refused(ids), to: QPBX.Telephony.Cache
+
   @doc "Calls in progress."
   def active_calls, do: Leader.run(Calls, :count, [])
 

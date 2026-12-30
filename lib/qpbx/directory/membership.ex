@@ -5,7 +5,7 @@ defmodule QPBX.Directory.Membership do
   """
   use Ecto.Schema
   import Ecto.Query
-  alias QPBX.Core
+  alias QPBX.{Billing, Core, Directory}
 
   alias QPBX.Directory.{
     Cell,
@@ -35,6 +35,8 @@ defmodule QPBX.Directory.Membership do
   # Between two comparisons, and after the first one that failed (then doubled), in seconds.
   @hour 3600
   @after_failure 300
+  # Seconds: the directory raises what a heartbeat brought half a minute later at most.
+  @untold 30
   # Kept to be shown; the count is of all.
   @conflicts 1_000
 
@@ -62,6 +64,9 @@ defmodule QPBX.Directory.Membership do
     # By what a copy may not do to the cell's own (QPBX.Core.SharedCheck), not by any other error.
     field :settings_refused, :boolean, default: false
     field :settings_error_at, :utc_datetime
+
+    # Whether the directory tells its people of this cell's alerts, as it answered last; an older one does not.
+    field :tells_alerts, :boolean, default: false
     timestamps(type: :utc_datetime)
   end
 
@@ -128,17 +133,26 @@ defmodule QPBX.Directory.Membership do
   end
 
   defp beat(m, {sessions, accounts, counts}) do
+    # Before the list: one raised in between would be open there and not told.
+    open = Notify.open_for_directory()
+
     # The error: for the directory's admin, who has to change something there.
     body = %{
       settings_error: m.settings_error,
       sessions: sessions,
       accounts: Enum.map(accounts, &Map.take(&1, [:id, :kind, :email])),
-      resellers: counts
+      resellers: counts,
+      alerts: Notify.alerts_for_directory(),
+      open_alerts: open
     }
 
     case ask(m, "/directory/heartbeat", body, [], now() + @request_timeout) do
       {:ok, %{"time" => _} = reply} ->
-        note(m, last_success_at: DateTime.utc_now(:second))
+        note(m,
+          last_success_at: DateTime.utc_now(:second),
+          tells_alerts: reply["alerts"] == true
+        )
+
         Passes.over(sessions, reply["ended"])
         Passes.removed(accounts, reply["gone"])
         ResellerUse.take(counts, reply["resellers"])
@@ -146,7 +160,7 @@ defmodule QPBX.Directory.Membership do
         Resellers.follow()
 
       {:ok, _} ->
-        note(m, error("unexpected answer"))
+        failed(m, "unexpected answer")
 
       {:error, text} ->
         # Removed there: nobody can end these from the directory any more, nor stop their alerts.
@@ -155,8 +169,16 @@ defmodule QPBX.Directory.Membership do
           Core.remove_directory_accounts(accounts)
         end
 
-        note(m, error(text))
+        failed(m, text)
     end
+  end
+
+  # Out of reach for longer: the cell tells the directory's people what it had left to it.
+  defp failed(m, text) do
+    note(m, error(text))
+
+    if m.tells_alerts and not Core.directory_tells_alerts?(),
+      do: Notify.tell_held_alerts(DateTime.add(m.last_success_at, -@untold))
   end
 
   @doc "A reconciliation starts: cut off or failed, the next one waits as after a failure."
@@ -250,6 +272,7 @@ defmodule QPBX.Directory.Membership do
         case Repo.delete_all(from m in __MODULE__, select: m.address) do
           {1, [address]} ->
             files = Settings.own()
+            Billing.left_directory()
             {:ok, _} = Core.audit(actor, "directory.left", nil, %{address: address})
             {address, files}
 
@@ -279,6 +302,9 @@ defmodule QPBX.Directory.Membership do
             conflict_target: :id
           )
 
+        # A directory that is its own cell bills as the directory.
+        unless Directory.enabled?(), do: Billing.joined_directory(saved.authority)
+        :ok = Core.reseller_shares_joined()
         {:ok, _} = Core.audit(actor, "directory.joined", nil, %{address: saved.address})
         {saved, files}
       end)

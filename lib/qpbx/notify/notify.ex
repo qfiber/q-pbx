@@ -269,7 +269,7 @@ defmodule QPBX.Notify do
 
   ## Alerts (QPBX.Notify.Alerts) and the service around them (QPBX.Notify.Inbox)
 
-  alias QPBX.Notify.{Alerts, Inbox}
+  alias QPBX.Notify.{Alerts, CellAlerts, Inbox}
 
   @doc """
   The time zone times in a tenant's emails are shown in (its own; UTC for the platform or a
@@ -287,12 +287,32 @@ defmodule QPBX.Notify do
   @doc "An alert's `{title, message}` in `locale` (`QPBX.Notify.AlertText`): the portal shows these."
   defdelegate alert_text(alert, locale), to: QPBX.Notify.AlertText, as: :localize
 
+  @doc "The same in every language for a cell's directory (`QPBX.Notify.AlertText.texts/1`)."
+  defdelegate alert_texts(alert), to: QPBX.Notify.AlertText, as: :texts
+
   @doc "Raises or repeats an alert (sources): see `QPBX.Notify.Alerts.raise/1`."
   defdelegate raise_alert(attrs), to: Alerts, as: :raise
   @doc "Resolves the open alert with this key, if any (the problem went away)."
   defdelegate resolve_alert_key(tenant_id, key), to: Alerts, as: :resolve_key
 
+  @doc "In a directory's cell: its alerts of no company, for the heartbeat (`QPBX.Notify.CellAlerts`)."
+  defdelegate alerts_for_directory(), to: CellAlerts, as: :told
+  @doc "The ids of all that are open, also those not among them."
+  defdelegate open_for_directory(), to: CellAlerts, as: :open
+  @doc "How many of them a cell tells at most, and of those ids."
+  defdelegate most_cell_alerts(), to: CellAlerts, as: :most
+  defdelegate most_open_cell_alerts(), to: CellAlerts, as: :most_open
+
+  @doc "In a cell whose directory is out of reach: tells its people of what was left to it since then and is still open."
+  defdelegate tell_held_alerts(since), to: QPBX.Notify.Alerts.Delivery, as: :tell_held
+  @doc "On a directory: raises and resolves the alerts of its cells."
+  defdelegate follow_cells(cells), to: CellAlerts.Follow, as: :follow
+
+  @doc "Whether an alert here is a cell's: acknowledged and resolved there, `{:error, :in_its_cell}` here."
+  defdelegate cell_alert?(alert), to: CellAlerts, as: :of_cell?
+
   defdelegate list_alerts(scope, filters \\ %{}, limit \\ 100), to: Inbox, as: :alerts
+  defdelegate alert_history(scope, filters, before, limit), to: Inbox, as: :history
   defdelegate get_alert(scope, id), to: Inbox, as: :alert
   defdelegate acknowledge_alert(scope, id, actor), to: Inbox, as: :acknowledge
   defdelegate resolve_alert(scope, id, actor), to: Inbox, as: :resolve

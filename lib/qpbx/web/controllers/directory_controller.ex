@@ -2,7 +2,7 @@ defmodule QPBX.Web.DirectoryController do
   @moduledoc """
   What the cells ask of the directory (`QPBX.Directory`): joining with a token, and with their
   certificate a heartbeat, the platform's settings (`QPBX.Directory.Settings`), whose pass someone brings
-  (`QPBX.Directory.Passes`) and the changes of their names (`QPBX.Directory.Index`). nginx ends
+  (`QPBX.Directory.Passes`), its shares of resellers' calls (`QPBX.Directory.CallShares`) and the changes of their names (`QPBX.Directory.Index`). nginx ends
   TLS, so the client has shown it holds the certificate's key, and gives the certificate in
   `X-Cell-Certificate`, always overwriting the client's.
   `locate/2` is nginx's own question, which cell a client's request is for (`auth_request`, role
@@ -35,9 +35,9 @@ defmodule QPBX.Web.DirectoryController do
     # A cell of an older release lists none.
     with {:ok, ended} <- Directory.ended_sessions(cell, params["sessions"] || []),
          {:ok, gone} <- Directory.gone_accounts(cell, params["accounts"] || []),
-         {:ok, elsewhere} <- Directory.reseller_counts(cell, params["resellers"] || []) do
-      Directory.settings_refused(cell, params["settings_error"])
-      reply = %{ended: ended, gone: gone, resellers: elsewhere}
+         {:ok, elsewhere} <- Directory.heartbeat(cell, params) do
+      # `alerts`: taken, so the cell leaves telling the directory's people of them to us.
+      reply = %{ended: ended, gone: gone, resellers: elsewhere, alerts: true}
       version = Directory.settings_version()
       json(conn, Map.merge(reply, %{time: DateTime.utc_now(), settings: version}))
     else
@@ -46,6 +46,13 @@ defmodule QPBX.Web.DirectoryController do
   end
 
   def pass(conn, params), do: answer(conn, Directory.redeem_pass(cell(conn), params["token"]))
+
+  def shares(conn, params) do
+    case Directory.share_calls(cell(conn), params["shares"]) do
+      {:ok, shares} -> json(conn, %{shares: shares})
+      error -> answer(conn, error)
+    end
+  end
 
   def settings(conn, params), do: answer(conn, Directory.settings_part(params["part"]))
 

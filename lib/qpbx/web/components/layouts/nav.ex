@@ -152,11 +152,14 @@ defmodule QPBX.Web.Layouts.Nav do
   @doc "The sidebar's pages, grouped by what people come to do: `{title, [{label, path, id, icon}]}`."
   @spec nav_groups(struct()) :: [{String.t(), [{String.t(), String.t(), String.t(), String.t()}]}]
   def nav_groups(%QPBX.Core.PlatformAdmin{}) do
-    # On the directory the companies and calls are those of its cells.
-    {tenants, calls} =
+    # On the directory these are of all its cells.
+    {tenants, calls, alerts, audit} =
       if QPBX.Directory.enabled?(),
-        do: {~p"/platform/cells/companies", ~p"/platform/cells/calls"},
-        else: {~p"/platform/tenants", ~p"/platform/calls"}
+        do:
+          {~p"/platform/cells/companies", ~p"/platform/cells/calls", ~p"/platform/cells/alerts",
+           ~p"/platform/cells/audit"},
+        else:
+          {~p"/platform/tenants", ~p"/platform/calls", ~p"/platform/alerts", ~p"/platform/audit"}
 
     [
       {gettext("Overview"),
@@ -186,8 +189,8 @@ defmodule QPBX.Web.Layouts.Nav do
        [
          {gettext("Server health"), ~p"/platform/health", "nav-health", "hero-heart"},
          {gettext("Calls"), calls, "nav-calls", "hero-signal"},
-         {gettext("Alerts"), ~p"/platform/alerts", "nav-alerts", "hero-bell-alert"},
-         {gettext("Audit log"), ~p"/platform/audit", "nav-audit", "hero-document-text"}
+         {gettext("Alerts"), alerts, "nav-alerts", "hero-bell-alert"},
+         {gettext("Audit log"), audit, "nav-audit", "hero-document-text"}
        ]},
       {gettext("Administration"),
        [
@@ -203,11 +206,15 @@ defmodule QPBX.Web.Layouts.Nav do
   def nav_groups(%QPBX.Core.ResellerAdmin{tenant_id: nil}) do
     numbers = {gettext("Numbers"), ~p"/reseller/numbers", "nav-dids", "hero-hashtag"}
 
-    # Its numbers are in the cells too, with no page over all of them.
-    {tenants, numbers, calls} =
+    # Its numbers are in the cells too, with no page over all of them. The bell here rings for none of a cell's alerts.
+    alerts = {gettext("Alerts"), ~p"/reseller/cells/alerts", "nav-alerts", "hero-bell-alert"}
+
+    {tenants, numbers, calls, alerts, audit} =
       if QPBX.Directory.enabled?(),
-        do: {~p"/reseller/cells/companies", [], ~p"/reseller/cells/calls"},
-        else: {~p"/reseller/tenants", [numbers], ~p"/reseller/calls"}
+        do:
+          {~p"/reseller/cells/companies", [], ~p"/reseller/cells/calls", [alerts],
+           ~p"/reseller/cells/audit"},
+        else: {~p"/reseller/tenants", [numbers], ~p"/reseller/calls", [], ~p"/reseller/audit"}
 
     [
       {gettext("Overview"),
@@ -216,8 +223,9 @@ defmodule QPBX.Web.Layouts.Nav do
          {gettext("Organizations"), tenants, "nav-tenants", "hero-building-office-2"}
        ] ++
          numbers ++
+         [{gettext("Live calls"), calls, "nav-calls", "hero-signal"}] ++
+         alerts ++
          [
-           {gettext("Live calls"), calls, "nav-calls", "hero-signal"},
            {gettext("Usage"), ~p"/reseller/usage", "nav-usage", "hero-chart-bar"},
            {gettext("Statements"), ~p"/reseller/statements", "nav-statements", "hero-banknotes"}
          ]},
@@ -225,7 +233,7 @@ defmodule QPBX.Web.Layouts.Nav do
        [
          {gettext("Brand and setup"), ~p"/reseller/welcome", "nav-brand", "hero-sparkles"},
          {gettext("Admins"), ~p"/reseller/admins", "nav-admins", "hero-user-group"},
-         {gettext("Audit log"), ~p"/reseller/audit", "nav-audit", "hero-document-text"},
+         {gettext("Audit log"), audit, "nav-audit", "hero-document-text"},
          {gettext("API keys"), ~p"/reseller/api-keys", "nav-api-keys", "hero-key"}
        ]}
     ]

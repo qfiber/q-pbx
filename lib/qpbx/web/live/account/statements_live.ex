@@ -6,6 +6,7 @@ defmodule QPBX.Web.Account.StatementsLive do
   """
   use QPBX.Web, :live_view
   alias QPBX.{Billing, Core}
+  alias QPBX.Web.Account.StatementParts
   alias QPBX.Web.{ReportParts, ResellerController}
 
   @impl true
@@ -45,15 +46,38 @@ defmodule QPBX.Web.Account.StatementsLive do
         do: Enum.sort_by(all, & &1.customer_name),
         else: Enum.sort_by(all, & &1.month, {:desc, Date})
 
-    assign(socket, statements: sorted)
+    assign(socket, statements: sorted, cells: StatementParts.of_month(month))
   end
 
   @impl true
-  def handle_event("draft", _, %{assigns: %{platform?: true}} = socket) do
+  def handle_event("draft", params, %{assigns: %{platform?: true}} = socket) do
+    # Only for what the page said was missing when it was confirmed.
     socket =
-      case Billing.draft_statements(socket.assigns.month) do
+      case Billing.draft_statements(
+             socket.assigns.month,
+             if(params["anyway"] == "true", do: socket.assigns.current_account)
+           ) do
         {:ok, _} -> put_flash(socket, :info, gettext("The month's drafts are worked out."))
         {:error, reason} -> put_flash(socket, :error, error_text(reason))
+      end
+
+    {:noreply, load(socket)}
+  end
+
+  def handle_event(event, %{"id" => id, "from" => from}, %{assigns: %{platform?: true}} = socket)
+      when event in ~w(accept_months refuse_months) do
+    decide =
+      if event == "accept_months",
+        do: &Billing.accept_months/3,
+        else: &Billing.refuse_months/3
+
+    socket =
+      case decide.(id, from, socket.assigns.current_account) do
+        {:ok, _} ->
+          put_flash(socket, :info, gettext("Saved."))
+
+        {:error, :changed} ->
+          put_flash(socket, :error, gettext("The months have changed. Read them again."))
       end
 
     {:noreply, load(socket)}
@@ -76,6 +100,17 @@ defmodule QPBX.Web.Account.StatementsLive do
 
   defp error_text(:month_not_over),
     do: gettext("A month can be worked out from the 2nd of the next one.")
+
+  defp error_text(:directory), do: gettext("The directory of this cell bills this month.")
+
+  defp error_text({:cells_missing, names}),
+    do:
+      gettext("Not worked out: %{cells} did not give all of the month.",
+        cells: Enum.join(names, ", ")
+      )
+
+  defp error_text(:was_in_directory),
+    do: gettext("Not worked out: the directory this cell has left billed this month.")
 
   defp error_text(_),
     do: gettext("The statement has changed since you opened it. Read it again, then approve it.")
@@ -103,6 +138,7 @@ defmodule QPBX.Web.Account.StatementsLive do
     <.chip :if={@s.status == "approved"} tone={:ok}>
       {gettext("Approved, no. %{number}", number: @s.number)}
     </.chip>
+    <.chip :if={@s.further}>{gettext("Further statement")}</.chip>
     """
   end
 
@@ -131,12 +167,20 @@ defmodule QPBX.Web.Account.StatementsLive do
           >
             <.icon name="hero-arrow-down-tray" class="size-4" /> CSV
           </.link>
-          <button :if={@platform?} id="draft" phx-click="draft" class="btn btn-primary btn-sm">
+          <button
+            :if={@platform? and @cells.here?}
+            id="draft"
+            phx-click="draft"
+            phx-value-anyway={StatementParts.confirm(@cells) && "true"}
+            data-confirm={StatementParts.confirm(@cells)}
+            class="btn btn-primary btn-sm"
+          >
             {gettext("Work out the drafts")}
           </button>
         </:actions>
       </.header>
       <ReportParts.month_nav :if={@month} month={@month} path={&"#{@base}?month=#{&1}"} />
+      <StatementParts.note state={@cells} platform?={@platform?} />
       <p :if={@statements == []} class="text-muted py-6" id="no-statements">
         {gettext("No statements.")}
       </p>
@@ -156,7 +200,7 @@ defmodule QPBX.Web.Account.StatementsLive do
         <:col :let={s} label={gettext("Status")}><.status s={s} /></:col>
         <:action :let={s}>
           <.link navigate={"#{@base}/#{s.id}"} id={"open-#{s.id}"} class="btn btn-ghost btn-sm">
-            {gettext("Open")}
+            {pgettext("button", "Open")}
           </.link>
         </:action>
       </.table>
@@ -169,7 +213,14 @@ defmodule QPBX.Web.Account.StatementsLive do
     <Layouts.app flash={@flash} {@shell}>
       <.header>
         {@s.customer_name}, {local_time(@s.month, nil, :month)}
-        <:subtitle><.status s={@s} /></:subtitle>
+        <:subtitle>
+          <.status s={@s} />
+          <span :if={@s.further} id="further" class="block mt-1">
+            {gettext(
+              "For organizations that came after another statement of this customer for the month was approved."
+            )}
+          </span>
+        </:subtitle>
         <:actions>
           <.link
             navigate={

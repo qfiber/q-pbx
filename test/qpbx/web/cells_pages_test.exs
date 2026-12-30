@@ -3,8 +3,10 @@ defmodule QPBX.Web.CellsPagesTest do
   use QPBX.Web.ConnCase, async: false
   import Phoenix.LiveViewTest
   import QPBX.Fixtures
-  alias QPBX.{Core, Directory, DirectoryNginx, Repo}
+  import QPBX.MadeUpCells, only: [cells: 1, cell: 2]
+  alias QPBX.{Core, Directory, DirectoryNginx}
   alias QPBX.Core.Scope
+  alias QPBX.Web.CellsParts
 
   @moduletag :capture_log
   @actor {:system, "t"}
@@ -15,48 +17,6 @@ defmodule QPBX.Web.CellsPagesTest do
     {reseller, admin} = reseller_admin_fixture()
     {:ok, reseller} = Core.finish_reseller_onboarding(reseller, admin)
     %{reseller: reseller, admin: admin}
-  end
-
-  defmodule Answering do
-    @moduledoc false
-    @behaviour Plug
-    import Plug.Conn
-
-    @impl true
-    def init(opts), do: opts
-
-    @impl true
-    def call(conn, {test, answers}) do
-      ["cells", name, "cell", question] = conn.path_info
-      {:ok, body, conn} = read_body(conn)
-      body = Jason.decode!(body)
-      send(test, {:asked, name, question, body})
-      conn = put_resp_content_type(conn, "application/json")
-
-      case answers[name].(question, body) do
-        {status, text} -> send_resp(conn, status, text)
-        answer -> send_resp(conn, 200, Jason.encode!(answer))
-      end
-    end
-  end
-
-  # Cells by name with what each answers to a question and its body, all on one server.
-  defp cells(answers) do
-    url = DirectoryNginx.start({Answering, {self(), answers}})
-    for {name, _} <- answers, do: cell(name, url <> "/cells/" <> name)
-  end
-
-  defp cell(name, address) do
-    {:ok, cell, _} =
-      Directory.invite_cell(%{name: name, address: "https://#{name}.test"}, @actor)
-
-    cell
-    |> Ecto.Changeset.change(
-      fingerprint: name,
-      joined_at: DateTime.utc_now(:second),
-      address: address
-    )
-    |> Repo.update!()
   end
 
   defp company(name, attrs \\ %{}) do
@@ -185,6 +145,11 @@ defmodule QPBX.Web.CellsPagesTest do
     refute render(view) =~ "answered with"
     refute has_element?(view, "#silent-text")
     assert render(view) =~ "Nothing in the cells that answered."
+  end
+
+  test "why a cell is silent: a stopped app in words, what is rare as it is" do
+    assert CellsParts.why("answered with status 502") =~ "stopped or starting"
+    assert CellsParts.why("answered with status 418") == "answered with status 418"
   end
 
   test "an answer of too many rows, bytes or terms is that cell's alone" do

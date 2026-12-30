@@ -21,7 +21,8 @@ defmodule QPBX.Web.Api.Schemas do
   @hidden ~w(hashed_password password totp_secret totp_last_used_at token_hash ha1 pin pin_hash
              sso_subject scim_username scim_external_id file_key recording_key push_token expires_in fingerprint told_about weekly_told_at
              from_directory directory_mark directory_mark_taken directory_removed_at
-             elsewhere_tenants elsewhere_extensions elsewhere_numbers)a
+             elsewhere_tenants elsewhere_extensions elsewhere_numbers
+             calls_share calls_grant calls_proof free told_at acknowledged_as)a
 
   # Values a schema adds to its fields.
   defp extras(%Device{sip_credential: %{username: u}}), do: %{sip_username: u}

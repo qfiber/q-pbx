@@ -77,6 +77,7 @@ defmodule QPBX.Web.StatementsLiveTest do
     all = platform |> get(csv) |> response(200)
     assert all =~ ~s("'=Direct, Ltd")
     assert all =~ ",discount,,,,,,,,-3.01\r\n"
+    refute all =~ "further"
 
     # A statement's rows add up to its total.
     n = statement(:reseller_id, c.reseller.id).number

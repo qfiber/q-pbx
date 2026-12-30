@@ -80,6 +80,7 @@ defmodule QPBX.Web.Router do
     post "/heartbeat", DirectoryController, :heartbeat
     post "/settings", DirectoryController, :settings
     post "/pass", DirectoryController, :pass
+    post "/shares", DirectoryController, :shares
     post "/reseller", DirectoryController, :reseller
     post "/index/reserve", DirectoryController, :reserve
     post "/index/release", DirectoryController, :release
@@ -91,6 +92,9 @@ defmodule QPBX.Web.Router do
     post "/companies", CellAnswersController, :companies
     post "/calls", CellAnswersController, :calls
     post "/health", CellAnswersController, :health
+    post "/days", CellAnswersController, :days
+    post "/alerts", CellAnswersController, :alerts
+    post "/audit", CellAnswersController, :audit
   end
 
   # Phones fetching their configuration (QPBX.Provisioning): no session, no CSRF; the
@@ -210,6 +214,11 @@ defmodule QPBX.Web.Router do
     get "/billing/discounts", BillingController, :discounts
     put "/billing/discounts/tenants/:id", BillingController, :tenant_discount
     put "/billing/discounts/resellers/:id", BillingController, :reseller_discount
+    get "/billing/removed-cells", BillingController, :removed_cells
+    delete "/billing/removed-cells/:id", BillingController, :drop_days
+    get "/billing/claimed-months", BillingController, :claimed_months
+    post "/billing/claimed-months/:id/accept", BillingController, :accept_months
+    post "/billing/claimed-months/:id/refuse", BillingController, :refuse_months
     get "/plans", PlanController, :index
     post "/plans", PlanController, :create
     get "/plans/:id", PlanController, :show
@@ -553,6 +562,8 @@ defmodule QPBX.Web.Router do
           live "/companies", QPBX.Web.Cells.CompaniesLive, :index, as: :platform_cells
           live "/companies/new", QPBX.Web.Cells.CompaniesLive, :new, as: :platform_cells
           live "/calls", QPBX.Web.Cells.CallsLive, :index, as: :platform_cells
+          live "/alerts", QPBX.Web.Cells.AlertsLive, :index, as: :platform_cells
+          live "/audit", QPBX.Web.Cells.AuditLive, :index, as: :platform_cells
         end
       end
 
@@ -592,6 +603,7 @@ defmodule QPBX.Web.Router do
           as: :platform_notifications
 
         live "/alerts", QPBX.Web.Account.AlertsLive, :index, as: :platform_alerts
+        live "/alerts/:id", QPBX.Web.Account.AlertLive, :show, as: :platform_alert
         live "/calls/:id", QPBX.Web.CallTraceLive, :show, as: :platform_call
       end
     end
@@ -619,6 +631,8 @@ defmodule QPBX.Web.Router do
         live "/companies", QPBX.Web.Cells.CompaniesLive, :index, as: :reseller_cells
         live "/companies/new", QPBX.Web.Cells.CompaniesLive, :new, as: :reseller_cells
         live "/calls", QPBX.Web.Cells.CallsLive, :index, as: :reseller_cells
+        live "/alerts", QPBX.Web.Cells.AlertsLive, :index, as: :reseller_cells
+        live "/audit", QPBX.Web.Cells.AuditLive, :index, as: :reseller_cells
       end
 
       scope "/", alias: false do
@@ -630,6 +644,7 @@ defmodule QPBX.Web.Router do
         live "/notifications", QPBX.Web.Account.NotificationsLive, :index,
           as: :reseller_notifications
 
+        live "/alerts/:id", QPBX.Web.Account.AlertLive, :show, as: :reseller_alert
         live "/tenants", QPBX.Web.Platform.TenantsLive, :index, as: :reseller_tenants
         live "/tenants/new", QPBX.Web.Platform.TenantsLive, :new, as: :reseller_tenants
         live "/tenants/:id", QPBX.Web.Reseller.TenantLive, :show, as: :reseller_tenant

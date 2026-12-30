@@ -143,6 +143,12 @@ defmodule QPBX.Notify.EmailTemplatesTest do
 
     assert alert.html =~ ~s(dir="rtl") and alert.html =~ "#d64545"
 
+    # Arabic that begins with a Latin name is still read from the right; plain English is not.
+    for {title, dir} <- [{"FreeSWITCH لا يعمل", "rtl"}, {"FreeSWITCH is down", "auto"}] do
+      mail = EmailTemplates.render("alert_raised", "ar", %{title: title, message: "M"}, [])
+      assert mail.html =~ ~s(<h1 dir="#{dir}")
+    end
+
     # A long sentence ending in a link stays a sentence, its link clickable.
     resolved =
       EmailTemplates.render("alert_resolved", "en", %{title: "T", portal_url: "https://p.test"})

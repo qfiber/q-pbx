@@ -4,40 +4,112 @@ defmodule QPBX.Notify.Alerts.Delivery do
   channels each person chose for the category (default by severity; a mandatory category
   always reaches the defaults), the tenant's reseller's admins (the portal; email only where
   they chose it), plus the tenant's and the platform's shared recipients and alert webhooks. Email is held back in quiet hours (not for critical alerts) and beyond
-  the platform's `alert_emails_per_hour` to one address; the portal entry is always made.
+  the platform's `alert_emails_per_hour` to one address (alerts as severe or worse count, and critical ones have at least 60); the portal entry is always made.
   """
   import Ecto.Query
   alias QPBX.Core
-  alias QPBX.Events
   alias QPBX.Events.NotificationsChanged
-  alias QPBX.Notify.{AlertEmail, Alerts, AlertWebhook, Catalogue, Push, PushNotification}
-  alias QPBX.Notify.Alerts.{Alert, Channel, Notification, Preference}
+
+  alias QPBX.Notify.{
+    AlertEmail,
+    Alerts,
+    AlertWebhook,
+    Catalogue,
+    CellAlerts,
+    Push,
+    PushNotification
+  }
+
+  alias QPBX.Notify.Alerts.{Alert, Channel, Notification, Preference, Told}
   alias QPBX.Repo
 
-  @doc false
-  # Every notification for one alert event: people, shared recipients, webhooks.
+  # So many companies' worth of emails an hour to one address.
+  @companies 10
+
+  @doc """
+  Every notification for one alert event: people, shared recipients, webhooks. Returns the events for the bells of those
+  who have it in the portal, to publish once this is in the database.
+  """
+  @spec deliver(Alert.t(), String.t()) :: [struct()]
   def deliver(alert, event) do
+    alert = as_told(alert, event)
     people = if event == "acknowledged", do: [], else: people(alert)
     mandatory = Alerts.mandatory?(alert.category)
+    there? = CellAlerts.told?(alert) and Core.directory_tells_alerts?()
 
-    for person <- people,
-        channel <- channels(person, alert, mandatory),
-        do: notify_person(alert, event, person, channel)
+    told =
+      for person <- people,
+          channel <- channels(person, alert, mandatory),
+          channel == "portal" or not person.copied or here?(alert, event, person, there?),
+          do: notify_person(alert, event, person, channel)
 
     for ch <- shared(alert),
         event != "acknowledged" or ch.kind == "webhook",
         do: notify_channel(alert, event, ch)
 
+    for %NotificationsChanged{} = bell <- told, do: bell
+  end
+
+  @doc """
+  In a cell whose directory is out of reach: the emails about its alerts of no company raised since then and still open
+  that the directory's people did not get, each once, the most serious first. One over the limit of emails waits for the next call.
+  """
+  def tell_held(since) do
+    held =
+      from a in Alert,
+        where: is_nil(a.tenant_id) and a.kind in ^CellAlerts.kinds(),
+        where: a.state == "open" and a.notified_at > ^since
+
+    for alert <- held |> Repo.all() |> Enum.sort_by(&seriousness/1),
+        %{copied: true} = person <- people(alert),
+        "email" in channels(person, alert, Alerts.mandatory?(alert.category)),
+        untold?(alert, person),
+        do: notify_person(alert, "raised", person, "email")
+
     :ok
   end
 
-  defp people(%Alert{kind: kind, tenant_id: tid, user_id: uid, data: data}) do
+  defp seriousness(alert),
+    do: Enum.count(Catalogue.severities(), &Catalogue.at_least?(&1, alert.severity))
+
+  # One over the limit is logged once, not at every call.
+  defp untold?(alert, person) do
+    case Repo.all(from n in emails(alert, person), where: n.inserted_at >= ^alert.notified_at) do
+      [] -> true
+      sent -> Enum.all?(sent, &capped?/1) and hold_back(alert, person, hd(sent)) != "rate_cap"
+    end
+  end
+
+  # Who was told at its worst hears of the rest, also when it got better meanwhile.
+  defp as_told(alert, event) when event in ~w(resolved acknowledged),
+    do: %{alert | severity: Told.worst(alert)}
+
+  defp as_told(alert, _event), do: alert
+
+  # Whether the cell itself writes to one of the directory's people: when the directory does not (`there?`), and that
+  # it is over to those it wrote to.
+  defp here?(alert, "resolved", person, _there?), do: emailed?(alert, person)
+  defp here?(_alert, _event, _person, there?), do: not there?
+
+  defp emailed?(alert, person), do: not Enum.all?(Repo.all(emails(alert, person)), &capped?/1)
+
+  defp capped?(notification), do: notification.reason == "rate_cap"
+
+  defp emails(alert, person) do
+    from n in Notification,
+      where: n.alert_id == ^alert.id and n.account_id == ^person.id and n.channel == "email"
+  end
+
+  defp people(%Alert{kind: kind, tenant_id: tid, user_id: uid, data: data} = alert) do
     {_, _, audience} = Catalogue.kind(kind)
 
     audience
     |> Enum.flat_map(fn
       :platform_admins ->
-        Enum.map(Core.list_platform_admins(), &person("platform_admin", &1, nil))
+        own? = CellAlerts.own?(alert)
+
+        for a <- Core.list_platform_admins(),
+            do: %{person("platform_admin", a, nil) | copied: own? and a.from_directory}
 
       :tenant_admins when is_binary(tid) ->
         tenant_admins(tid) ++ reseller_admins(tid)
@@ -96,7 +168,9 @@ defmodule QPBX.Notify.Alerts.Delivery do
       id: account.id,
       email: account.email,
       locale: account.locale,
-      tenant_id: tid
+      tenant_id: tid,
+      # One of the directory's people, about a cell's own alert (`CellAlerts`).
+      copied: false
     }
 
   # The person's channels for the category (default by severity); quiet hours and the cap
@@ -150,11 +224,11 @@ defmodule QPBX.Notify.Alerts.Delivery do
       status: "sent"
     })
 
-    Events.publish(%NotificationsChanged{
+    %NotificationsChanged{
       account_type: person.type,
       account_id: person.id,
       at: DateTime.utc_now()
-    })
+    }
   end
 
   defp notify_person(alert, event, person, "email") do
@@ -168,7 +242,7 @@ defmodule QPBX.Notify.Alerts.Delivery do
       address: person.email
     }
 
-    case hold_back(alert, person, person.email) do
+    case hold_back(alert, person, base) do
       nil -> email(base, person.locale, alert)
       reason -> insert(%{base | status: "skipped", reason: reason})
     end
@@ -225,7 +299,7 @@ defmodule QPBX.Notify.Alerts.Delivery do
       address: ch.address
     }
 
-    if over_cap?(ch.address),
+    if over_cap?(base, alert),
       do: insert(%{base | status: "skipped", reason: "rate_cap"}),
       else: email(base, "en", alert)
   end
@@ -266,10 +340,10 @@ defmodule QPBX.Notify.Alerts.Delivery do
     n
   end
 
-  defp hold_back(alert, person, address) do
+  defp hold_back(alert, person, email) do
     cond do
       alert.severity != "critical" and quiet?(person) -> "quiet_hours"
-      over_cap?(address) -> "rate_cap"
+      over_cap?(email, alert) -> "rate_cap"
       true -> nil
     end
   end
@@ -289,17 +363,63 @@ defmodule QPBX.Notify.Alerts.Delivery do
   defp tenant_zone(nil), do: "Etc/UTC"
   defp tenant_zone(tid), do: Core.get_tenant!(tid).timezone
 
-  defp over_cap?(address) do
+  @doc """
+  Whether the address of an email had those of the hour. Those to the platform's own people and channels count apart
+  from those to the recipients of companies and resellers. Only those about alerts told at this severity or worse count, so small
+  ones hold up no serious one, and each company's, the platform's own and those about each cell of a directory by
+  themselves. All companies' together have a bound of ten times as many.
+  """
+  @spec over_cap?(Ecto.Schema.t(), Alert.t()) :: boolean()
+  def over_cap?(email, alert) do
     since = DateTime.add(DateTime.utc_now(), -3600)
+    severe = Enum.filter(Catalogue.severities(), &Catalogue.at_least?(&1, alert.severity))
 
-    Repo.aggregate(
-      from(n in Notification,
+    sent =
+      from n in Notification,
+        join: a in assoc(n, :alert),
+        left_join: c in Channel,
+        on: c.id == n.alert_channel_id,
         where:
-          n.channel == "email" and n.address == ^address and n.inserted_at > ^since and
-            n.status in ["pending", "sent"]
-      ),
-      :count
-    ) >= QPBX.Core.platform_limits().alert_emails_per_hour
+          ^platforms?(email) ==
+            (fragment("coalesce(?, '')", n.account_type) == "platform_admin" or
+               (not is_nil(c.id) and is_nil(c.tenant_id))),
+        where:
+          n.channel == "email" and fragment("lower(?) = lower(?)", n.address, ^email.address) and
+            n.inserted_at > ^since and
+            n.status in ["pending", "sent"],
+        where: a.severity in ^severe or fragment("? \\?| ?", a.told_at, ^severe)
+
+    cap = email_cap(alert.severity)
+
+    Repo.aggregate(about_same(sent, alert), :count) >= cap or
+      (alert.tenant_id != nil and
+         Repo.aggregate(where(sent, [_, a], not is_nil(a.tenant_id)), :count) >= cap * @companies)
+  end
+
+  defp platforms?(%{account_type: "platform_admin"}), do: true
+  defp platforms?(%{alert_channel_id: nil}), do: false
+
+  defp platforms?(%{alert_channel_id: id}),
+    do: Repo.exists?(from c in Channel, where: c.id == ^id and is_nil(c.tenant_id))
+
+  defp about_same(sent, alert) do
+    if alert.kind in CellAlerts.about_cells() do
+      cell = alert.key |> String.split(":") |> Enum.take(2) |> Enum.join(":")
+      where(sent, [_, a], like(a.key, ^"#{cell}%"))
+    else
+      sent
+      |> where([_, a], a.kind not in ^CellAlerts.about_cells())
+      |> where(
+        [_, a],
+        fragment("? IS NOT DISTINCT FROM ?", a.tenant_id, type(^alert.tenant_id, :binary_id))
+      )
+    end
+  end
+
+  # The most critical ones about one cell in an hour are more than any outage has here too.
+  defp email_cap(severity) do
+    limit = Core.platform_limits().alert_emails_per_hour
+    if severity == "critical", do: max(limit, CellAlerts.most(severity)), else: limit
   end
 
   defp insert(n), do: Repo.insert!(n)

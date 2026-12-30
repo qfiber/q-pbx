@@ -1,13 +1,13 @@
 # Directory (`QPBX.Directory`)
 
 **Purpose:** the small server in front of several cells that knows which they are (#9,
-`docs/DIRECTORY.md`), and a cell's membership of one. So far steps G-1 to G-6: cells are
+`docs/DIRECTORY.md`), and a cell's membership of one. So far steps G-1 to G-7: cells are
 invited, join with a certificate, and send a heartbeat; the server it runs on (role `directory`);
 the index: a name is reserved there before a cell uses it; the front door: its nginx passes the
 API, MCP, the event stream, SCIM and phone provisioning to the right cell; signing in: the email here, the
 rest on the cell's own address; the platform's settings and resellers, changed on the directory only and copied to every cell; and its admins and
-resellers' admins, who sign in here and enter a cell with a one-time pass; its pages over all cells, and a reseller's limits counted
-over them.
+resellers' admins, who sign in here and enter a cell with a one-time pass; its pages over all cells, a reseller's limits, calls at once included,
+over them, the statements made from their days, and the alerts about them.
 An installation is neither the directory nor in one unless told so: then no process, no route (404) and no page.
 
 **Setting:** `QPBX_DIRECTORY=true` in the app's environment makes this installation the directory
@@ -23,11 +23,19 @@ directory's web certificate by the system's authorities and those of `QPBX_OUTBO
   cell's name and the `page` it opens, nil for the first): `{:ok, address, token}` for a platform admin or a reseller's admin in their session here; `redeem_pass(cell,
   token)`: who they are, or `{:error, :invalid_pass}`; `ended_sessions(cell, sessions)` and
   `gone_accounts(cell, accounts)` (Entering a cell, below).
-- `all_companies(scope)`, `all_calls(scope)` (G-6, `Overview`): `%{rows, answered: names, silent: [{name, text}]}` of all cells for a
-  platform admin's scope; for a reseller's its own, asked only of the cells it may be in. `cells_health/0`: by cell name
+- `all_companies(scope, by)`, `all_calls(scope, by)` (G-6, `Overview`): `%{rows, answered: names, silent: [{name, text}]}` of all cells for a
+  platform admin's scope; for a reseller's its own, asked only of the cells it may be in. `cells_health(by)`: by cell name
   `{:ok, %{status, failing, release, calls}}` or `{:error, text}`. A cell is not trusted: one odd row, or another reseller's
   company, and the whole cell counts as silent ("unexpected answer"); its texts are cut to 255 characters on one line (`Cells.line/2`).
+- `all_history(question, scope, params, own, by)` (G-7, `History`): a page of 100 `"alerts"` (the open ones first) or `"audit"` entries of
+  all cells and, by `own`, of the directory itself, newest first: `%{rows, older, answered, silent}`. Every cell is asked for its newest rows
+  after the same place (time and id of the last row shown, and whether it was open), so none is lost or repeated;
+  `older` is that place for the next page, `history_place/1` reads it. A row from before the place, outside the filters, of another
+  reseller or dated more than five minutes ahead, and the whole cell counts as silent. `params.cell`: only that one's, `:directory`: only
+  the directory's own; `cells_of(scope)`: the names to choose from. `line(text, most)`: how both sides cut a text, `texts(texts)` an alert's. The texts of an alert come in every language the cell has.
 - `reseller_counts(cell, counts)` and, on every installation, `reseller_use(resellers)` (Limits over the cells, below).
+- `share_calls(cell, reports)`: a cell's reports of its resellers' calls, answered with its shares; `reseller_calls(reseller_id)`:
+  `[%{cell: name, used, share}]`, as each cell said last (Calls at once, below).
 - `list_cells/0` (each with `entries`, how many names it holds); `remove_cell(name, actor)`
   (`directory.cell_removed`): the certificate, or the unused token, stops at once. The cell keeps its row
   (`removed_at`) and its names, taken for the others; `invite_cell/3` with the same name, only with
@@ -67,13 +75,15 @@ directory's web certificate by the system's authorities and those of `QPBX_OUTBO
   `:invalid_request` (the token stays usable).
 - `cell_seen(escaped_pem)`: notes a sign of life from the cell with this certificate: `{:ok, cell}`, or
   `{:error, :unknown_cell}`: not signed by the directory's authority, removed, unreadable, over 8 KB.
-- `ask_cells(question, params)` (G-6): every joined cell asked the same at once, `[{cell, {:ok, rows or health} | {:error, text}}]` by
-  name within about 5 seconds. Only reads (`QPBX.Web.CellAnswersController`: `companies`, `calls`, `health`;
+- `ask_cells(question, params, by)` (G-6): every joined cell asked the same at once, `[{cell, {:ok, rows or health} | {:error, text}}]` by
+  name within about 5 seconds. Only reads (`QPBX.Web.CellAnswersController`: `companies`, `calls`, `health`, `alerts`, `audit`, `days`;
   `reseller`: one reseller's companies only, asked of the cells it may be in and of no other).
   Each answer is fetched and checked (`Answer`) in a process of its own with at most 128 MB, whose end is that cell's silence alone: 64 KB
   for `health`, 5 MB and 10,000 rows for `companies` and `calls` (a cell is made for 1,000 devices, `docs/CLUSTER.md`; ten times that, 500
-  bytes a row). Who asks the same of the same cells within 2.5 seconds shares one answer (`Answers`, with `children/0` started on a
-  directory only); the reseller and its cells are part of what is the same. The certificate it asks with is kept in memory, one per
+  bytes a row), 2 MB for `alerts`, 1 MB for `audit`, 10 MB for `days`. Who asks the same of the same cells within 2.5 seconds shares one answer (`Answers`, with `children/0` started on a
+  directory only); the reseller and its cells are part of what is the same. `by` (above too): the id of the account that asks. It has one
+  question running at a time and its newest one waiting, which takes the place of an older one (that page asks again a second
+  later); 10 of resellers' admins, three of them of one reseller, and 20 of the platform's run at once, the others wait their turn. Billing's questions do not wait for them. The certificate it asks with is kept in memory, one per
   authority and at most a year old: Req keeps a connection pool for each one it has seen.
 - **No companies or numbers of its own:** `Core.Reservations` refuses a new one on a directory that is no cell; those there from before
   stay readable, changeable and deletable.
@@ -114,20 +124,39 @@ gives nginx) and `directory_front_certificate/0` (its key too: Ansible runs it w
 the process list and in sudo's log), `directory_status/0` and `directory_leave/0` on a cell.
 
 **HTTP** (`QPBX.Web.DirectoryController`): `POST /directory/join` (`token`, `request`: base64 DER; answers
-`certificate`, `authority`). With the cell's certificate: `POST /directory/heartbeat` (`settings_error`, `sessions`, `accounts`, `resellers`; answers `time`,
-`settings`, their version, `ended`, `gone` and `resellers`; 422 `invalid_request`),
+`certificate`, `authority`). With the cell's certificate: `POST /directory/heartbeat` (`settings_error`, `sessions`, `accounts`, `resellers`, `alerts`, `open_alerts`; answers `time`,
+`settings`, their version, `ended`, `gone`, `resellers` and `alerts` (true: taken); 422 `invalid_request`),
 `/directory/settings` (`part`, from 0: answers `version`, `parts` and the `part` in base64; 422 `invalid_request`),
-`/directory/reseller` (`id`, `part`: answers `mark` and `value`; 422 `invalid_request`), and
+`/directory/reseller` (`id`, `part`: answers `mark` and `value`; 422 `invalid_request`),
+`/directory/shares` (`shares`: `id`, `calls`, `share`, `grant`, `asking`, `proof`, 500 at most; answers `shares`: `id`, `share`, `grant`, `proof`;
+422 `invalid_request`), and
 `/directory/index/reserve`, `/release` and `/replace` (`entries` of `kind`, `value`, `organization`;
 `ticket`; `last` with replace; the first answers `taken` and `new`, the last `taken` and
 `full`; 401 `unknown_cell`, 409 `too_many_names`, 422 `invalid_request`, 429 `too_many_taken`, 429 `busy`: another request of this cell is
-at the index, ask again).
+at the directory, ask again; the heartbeat's counts and the shares too).
 `GET /internal/directory/cell` (nginx's `auth_request` only): always 200, the cell's host and port in `X-QPBX-Cell`,
 or no such header.
 
+**Alerts** (`Watch`, on the directory's leader, every 30 seconds; the alerts themselves: `QPBX.Notify.CellAlerts`):
+- **A silent cell:** one that joined and was not heard of for `directory_silent_minutes` (10, from 3; `Core.PlatformLimits`, the directory's own, not copied)
+  is an alert there, over when it was heard again or is removed. The minutes count from the directory's own start, and again from when it could look again
+  after more than 90 seconds without its database. A fault of the directory's own nginx or network looks the same as every cell's silence.
+- **A cell's alerts of no company** come with each heartbeat (`alerts`: `id`, `key`, `kind`, `category`, `severity`, `open`, `notice`, `count`,
+  `raised_at`, `texts`, each language's written by the cell itself; the first 20; `open_alerts`: the ids of all that are open, read before the list, the first 2,000) and are kept beside
+  the cell. One of another shape is left out, never the heartbeat refused; texts are cut (title 150, message 1,000 characters), on one line, the characters around their values closed, as `all_history`'s (`texts/1`), and without links:
+  addresses with `//` or `http:`, `mailto:`, `www.` and a name with a path (`example.com/x`), also in full-width letters. A bare name (`example.com`, an email
+  address) stays, since alerts name servers and certificates; a mail program may make a link of it. Without
+  `alerts` (an older release) nothing is known: what it said last stays, also of a cell set back to an older release. A silent cell's stay open.
+- **One at a time:** what a heartbeat brings is written as one request of the cell's (`heartbeat/2`; else `busy`).
+- **Who tells whom:** the directory answers `alerts: true`, and the cell then sends the accounts copied from it no email about the 20 it tells in full;
+  about others, and to its own admins and recipients, as before. With an older directory, or without a good heartbeat for 3 minutes, the cell tells them
+  itself, first with the next heartbeat that fails what was raised since the last good one and is still open. What it told and is still open when the directory is back,
+  the directory tells a second time.
+- An address that is a shared recipient in the cell and on the directory gets both.
+
 **The platform's settings** (`QPBX.Directory.Settings`, G-5 part 1):
 - **What:** plans and their prices, destination classes, prefixes, the number format, special numbers by country,
-  platform limits (not `directory_names_per_cell` and `directory_taken_per_hour`, the directory's own), reworded
+  platform limits (not `directory_names_per_cell`, `directory_taken_per_hour` and `directory_silent_minutes`, the directory's own), reworded
   emails, and of the platform's settings the billing currency, date format and clock. No secret, nothing of a company. Each
   area gives and takes its part (`Core.SharedSettings`, `Billing`, `Notify`); this module moves it.
 - **When:** the heartbeat's answer has the SHA-256 of the whole as JSON. A cell with another one asks for it, in parts of
@@ -208,7 +237,60 @@ settings above.
   or one the reseller is taken out of; leaving the directory sets the totals to 0, and so do an answer that does not name the reseller (it
   may not be in this cell) and its removal there. An answer without the field (an older release), of another shape or about others
   changes nothing. On the directory itself its own limit check sees only its own companies (those from before it became one): moving
-  one under a reseller there does not look at the cells' totals. Calls at once are still each cell's alone (G-7).
+  one under a reseller there does not look at the cells' totals.
+- **Calls at once** (`CallShares`, its rules in `Sharing`, G-7) are one limit over all cells, given out in shares that never add up to
+  more than it. A cell's call admission goes by its own share, in memory, and asks nobody.
+  - **The directory's rows** (`directory_call_shares`: reseller, cell): `share`, the most the cell may believe it has; `grant`, the
+    number of the last raise (`raised_at`); `used`, its calls, and `asking`, whether it needs more, as it said last (`heard_at`). One cell at
+    a time for a reseller, all resellers of a report in one transaction.
+  - **What each cell should have** is worked out at each report, not kept: (1) one for each cell with calls, that asks, or with companies of
+    the reseller (`tenants` of its last count), in this order while the limit has not one for each; (2) its calls in progress; (3) what is
+    free, evenly to those that ask; (4) what nobody asks for, evenly to those with companies. So a full cell beside idle ones has
+    the limit less one for each other cell with companies, within two minutes. When more cells need calls than the limit has, the
+    one that waits longest is next and the one that had its turn longest gives way: its calls go on, no new one starts there.
+  - **The exchange:** `POST /directory/shares` beside each heartbeat for every copied reseller, and every 5 seconds at most for
+    those whose share is nearly full, or that refused a call or held back a Reach call. The cell sends `calls`, `share` (at least its calls),
+    `grant`, `asking` and `proof`, and is told `share`, `grant` and `proof`. A raise is written here first, with the next number; the cell takes
+    more only with a number it has not had. Told less, it starts no call over it from then on, and reports again; the
+    row here goes down only on a report with the row's own number. So a message lost, late or repeated gives no call twice.
+    429 `busy` while another request of the cell is at the directory: sent again, for 15 seconds.
+  - **`proof`:** the row's share and a keyed hash (`:token_secret`) of reseller, cell, the certificate it joined with, share and number, kept
+    by the cell and sent back. A directory restored from a backup believes a number higher than its own only with it, and at most that
+    share; any other is ignored, with one warning in the log per report (the cell's name and how many). Joining (also again) starts the cell's numbers over. With another
+    `:token_secret` it believes none: its cells leave and join again.
+  - **In the cell** the share is on its copy of the reseller (`calls_share`, `calls_grant`, `calls_proof`), for the next leader or app server.
+    Emergency calls always pass, and count. A refusal is `reseller_max_concurrent_calls` with `cell_share` as its detail. A cell restored from
+    a backup, with an older number, holds what it is told, not what it believes, apart from its calls in progress; until the
+    first answer it goes by what it had.
+  - **A cell never told a share** (let in late, just upgraded, or the first minutes after the directory is) goes by the whole limit, and
+    is told nothing until there is room for its calls and one more, or for all it should have: a minute or two as a rule. After five minutes
+    it is told what it really has, also when that is none (another cell holds the whole limit). Until then the reseller may pass its limit
+    by that cell's calls. When the other cell is cut off or broken, removing it frees its calls. For a cell not heard of yet the
+    others keep nothing free.
+  - **A cell without companies or calls of the reseller** has no share. Its first company's first call can be refused for up to about two minutes
+    (measured: 24 to 113 seconds), until another cell has given one up; a refused call asks for one within 5 seconds.
+  - **The limit** should be at least the number of cells with companies of the reseller. With fewer, a call can be refused in one cell
+    while others have calls free; the reseller's page says so when it is lower than the number of cells the reseller may be in.
+  - **A cell cut off** keeps its share, and the others cannot have it until the cell is back or removed. After 150 seconds without a report
+    the others share all the rest: nothing more is kept for it.
+  - **A cell that always says it is full**, broken or not, keeps what the others do not use, and leaves each of them one: so that an
+    honest reseller can use its whole limit in one cell. That ends when the cell is removed. It touches only resellers that may be in it
+    or have a share there.
+  - **A lower limit** ends no call: the shares come down as the cells give up, nobody gets more meanwhile. No limit: no shares; the
+    last ones stay for when one is set again.
+  - **A cell the reseller is taken out of** keeps its share until another cell asks for what it does not use, then its calls and one, and gets no
+    more; also when it only says it has calls: removing the cell ends that. One without a share here (never told, or removed and
+    not chosen again) is told nothing and not counted: it goes on with what it has.
+  - **A removed cell's** share is free at once; invited and joined again, it starts from nothing. Its companies can still call with it until the cell leaves the directory (then the
+    whole limit is the cell's alone), so together they may pass the limit by that share.
+  - **A reseller removed on the directory:** its copy's share goes with it, the companies left have its last limit whole.
+  - **Known limit:** calls that go on through a restart of the app are not counted afterwards (nor by any other limit on calls at once):
+    the cell reports none of them, so its share can go to another cell while they last.
+  - **Over the limit for a while:** a cell never told a share uses the whole limit: before its first exchange (seconds after the
+    copy of a new reseller, or after an upgrade), or for as long as it or the directory is of an older release. After the
+    directory's database is restored from a backup, until every cell has reported (about a minute): it believes a cell with a higher number,
+    and gives nobody more until the sum fits. After a cell's is, until its first exchange. As with every
+    limit, two calls starting in the same instant may both take the last place.
 - **Addresses:** a reseller's own domain and default address lead to the directory, where its admins sign in with its brand on the
   page. So in a cell links of its companies use their own address, and no certificate is asked for the reseller's.
 - **Leaving:** those with a company or days to be billed become the cell's own, password and logos as last copied; the others go, and numbers in
@@ -268,12 +350,27 @@ on the directory only, so a cell broken into gives nobody else's login.
 - **Leaving** removes these accounts and ends their sessions in the cell. The audit log keeps their names, their API keys go on.
 - Passes are deleted a day after they expire (`Passes.Prune`, nightly): no session lasts longer than 12 hours.
 
-**Tables:** `directory_passes` and `directory_reseller_cells` (which cells, and the last counts; above), `directory_refusals` (on a cell, below), `directory_entries` (the index: a kind and value once, its cell, the organization's id there),
+**The cells' days for billing** (`BillingDays`, G-7; `docs/BILLING.md`, Over several cells): on the directory `BillingDays.Collect` (Oban
+cron, hourly, queue `calls`) asks one cell after the other `POST /cell/days` (`from`, `to`; a week and 10,000 rows at most, whole
+days, none that is not two days over) for what it has not given yet, by `Questions.ask_cell/3`.
+- The answer: `since` (the first month the directory bills it), `through`, `days`, `own` (the companies the cell bills itself in that
+  month), `approved` (month and company of the cell's own approved statements) and `discounts` (of companies without a reseller, now). `DayAnswer` reads it whole or not at all: ranges, dates within those asked for, a percentage by its text.
+- A company is left out, and its month waits, when its days came from another cell the directory still knows or the directory itself, when the index has
+  it elsewhere (before any of its days are here), when its reseller may not be in that cell (nor could at any time in that month or the one before:
+  `directory_reseller_months`, noted every hour and with each choice of a reseller's cells; one deleted since is taken for any month from those it was let into, and from a later one of the same name: the cell sends
+  its companies until it has heard of it), or when the directory does not have its
+  plan. Its reseller's name is the directory's. The month is asked for again for as long as it waits: this one and last every hour, older ones once a day. One round
+  runs at a time and begins no further month of a cell after five minutes; the next goes on from there. Nothing is kept of a cell removed meanwhile.
+- A cell that is silent, broken or older keeps its months open, with the reason; the others go on.
+- `cells_left_over/0`: removed cells with days that can be dropped, by whole months (`QPBX.Billing.LeftOver`); `drop_days(cell_id, actor)` drops them.
+- After an admin refused months a cell claims, the first question of each round has `own_before`, the month before which the cell bills itself; it answers a later `since` from then on.
+
+**Tables:** `directory_passes` and `directory_reseller_cells` (which cells, and the last counts; above), `directory_reseller_months` (which could be in a cell in a month), `directory_call_shares` (Calls at once, above), `directory_refusals` (on a cell, below), `directory_entries` (the index: a kind and value once, its cell, the organization's id there),
 `directory_cells`, `directory_authority` (one row: the directory's own certificate authority,
 made when first asked for: by Ansible, before nginx), `directory_membership` (one row, on a cell). Private keys are encrypted with the
 vault; they stay in the database of the installation that made them.
 
-**Events:** none emitted or consumed.
+**Events:** none emitted. Consumed: `LimitReached`, in a cell (a call refused for its share: ask for more).
 
 **Gotchas:**
 - A company's user whose account is on the directory itself (an installation that was one

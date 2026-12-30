@@ -44,7 +44,7 @@ defmodule QPBX.Application do
         else: []
       ) ++
         QPBX.Telephony.control_children() ++
-        if(workers?, do: [QPBX.Directory.Heartbeat], else: [])
+        if(workers?, do: [QPBX.Directory.Heartbeat, QPBX.Directory.Watch], else: [])
 
     children = [
       QPBX.Web.Telemetry,

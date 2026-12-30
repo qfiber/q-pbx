@@ -4,7 +4,7 @@ defmodule QPBX.Core.Resellers do
   platform admins (audited); a company is put under one with its `reseller_id`. A reseller's
   company keeps to the plans the reseller may use: a company is refused a plan the reseller does
   not have, and a plan cannot be taken from a reseller while one of its companies is on it. Its
-  limits hold over all its companies, in a directory's other cells too but for calls (`QPBX.Core.ResellerUse`),
+  limits hold over all its companies, in a directory's other cells too (`QPBX.Core.ResellerUse`),
   whoever makes the change (companies here, extensions in `Extensions.create/3`, numbers in `Dids`, calls in
   `Telephony.Admission`). A reseller with companies cannot be
   deleted. In a cell of a directory only the directory makes and changes them (`QPBX.Core.SharedResellers`).
@@ -86,6 +86,17 @@ defmodule QPBX.Core.Resellers do
   @doc "The reseller, its row held until the transaction ends: its limits checked one change at a time."
   def lock(id), do: Repo.one(from r in Reseller, where: r.id == ^id, lock: "FOR UPDATE")
 
+  @doc "The limit of calls at once of each of these, by id, their rows held until the transaction ends."
+  def lock_limits(ids) do
+    Repo.all(
+      from r in Reseller,
+        where: r.id in ^ids,
+        order_by: r.id,
+        lock: "FOR UPDATE",
+        select: {r.id, r.max_concurrent_calls}
+    )
+  end
+
   defp count_extensions(id) do
     Repo.aggregate(
       from(e in Extension,
@@ -125,12 +136,15 @@ defmodule QPBX.Core.Resellers do
   defp or_rollback({:ok, result}), do: result
   defp or_rollback({:error, reason}), do: Repo.rollback(reason)
 
-  @doc "A company's reseller and its limit of calls at once, `%{id, max_calls}` (nil: none, still counted for a limit set later), or nil without one."
+  @doc """
+  A company's reseller and its limit of calls at once, `%{id, max_calls, share}` (nil: none, still counted for a limit set
+  later), or nil without one. `share`: this cell's part of it (`QPBX.Directory.CallShares`), nil: the whole.
+  """
   def call_limit(%Tenant{reseller_id: nil}), do: nil
 
   def call_limit(%Tenant{reseller_id: id}) do
-    with %Reseller{max_concurrent_calls: max} <- Repo.get(Reseller, id),
-         do: %{id: id, max_calls: max}
+    with %Reseller{max_concurrent_calls: max, calls_share: share} <- Repo.get(Reseller, id),
+         do: %{id: id, max_calls: max, share: share}
   end
 
   @doc """

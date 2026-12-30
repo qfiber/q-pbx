@@ -32,9 +32,19 @@ defmodule QPBX.Web.Api.Fallback do
     Error.send(conn, 409, "set_by_directory", message)
   end
 
+  def call(conn, {:error, {:cells_missing, names}}) do
+    message = "These cells did not give all of the month: #{Enum.join(names, ", ")}."
+    Error.send(conn, 422, "cells_missing", message, %{cells: names})
+  end
+
   def call(conn, {:error, :must_be_kept}) do
     message = "The recording is younger than the days recordings are kept at least (min_days)."
     Error.send(conn, 409, "must_be_kept", message)
+  end
+
+  def call(conn, {:error, :too_many_emails}) do
+    message = "This address already got its alert emails of the hour; try again later."
+    Error.send(conn, 429, "too_many_emails", message)
   end
 
   # An outside service (the mail server) refused: the reason in plain words.

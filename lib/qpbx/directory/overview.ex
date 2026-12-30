@@ -5,7 +5,8 @@ defmodule QPBX.Directory.Overview do
   company, counts as one that did not answer, and the others are shown (`QPBX.Directory.Answer`).
   """
   alias QPBX.Core.Scope
-  alias QPBX.Directory.Questions
+  alias QPBX.Directory
+  alias QPBX.Directory.{History, Questions, Resellers}
 
   @type answer :: %{
           rows: [map()],
@@ -13,24 +14,36 @@ defmodule QPBX.Directory.Overview do
           silent: [{String.t(), String.t()}]
         }
 
-  @spec companies(Scope.t()) :: answer()
-  def companies(scope), do: collect("companies", asking(scope))
+  @spec companies(Scope.t(), term()) :: answer()
+  def companies(scope, by \\ nil), do: collect("companies", asking(scope), by)
 
-  @spec calls(Scope.t()) :: answer()
-  def calls(scope) do
-    answer = collect("calls", asking(scope))
+  @spec calls(Scope.t(), term()) :: answer()
+  def calls(scope, by \\ nil) do
+    answer = collect("calls", asking(scope), by)
     %{answer | rows: Enum.sort_by(answer.rows, & &1.started_at, DateTime)}
   end
 
-  @spec health() :: %{String.t() => {:ok, map()} | {:error, String.t()}}
-  def health, do: Map.new(Questions.ask("health"), fn {cell, answer} -> {cell.name, answer} end)
+  @spec history(String.t(), Scope.t(), map(), (map() -> {:ok, map()} | :error), term()) :: map()
+  def history(question, scope, params, own, by \\ nil),
+    do: History.page(question, Map.merge(params, asking(scope)), own, by)
+
+  @doc "Names of the cells a scope sees."
+  @spec cells(Scope.t()) :: [String.t()]
+  def cells(%Scope{kind: :platform}), do: Enum.map(Directory.joined_cells(), & &1.name)
+
+  def cells(%Scope{kind: :reseller, reseller_id: id}),
+    do: id |> Resellers.cells() |> Enum.map(& &1.name)
+
+  @spec health(term()) :: %{String.t() => {:ok, map()} | {:error, String.t()}}
+  def health(by \\ nil),
+    do: Map.new(Questions.ask("health", %{}, by), fn {cell, answer} -> {cell.name, answer} end)
 
   # Never everybody's for a scope that is neither.
   defp asking(%Scope{kind: :platform}), do: %{}
   defp asking(%Scope{kind: :reseller, reseller_id: id}) when is_binary(id), do: %{reseller: id}
 
-  defp collect(question, params) do
-    answers = Questions.ask(question, params)
+  defp collect(question, params, by) do
+    answers = Questions.ask(question, params, by)
 
     %{
       rows: for({cell, {:ok, rows}} <- answers, row <- rows, do: Map.put(row, :cell, cell.name)),

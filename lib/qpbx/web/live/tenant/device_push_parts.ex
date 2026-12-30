@@ -25,6 +25,11 @@ defmodule QPBX.Web.Tenant.DevicePushParts do
           "In the Meow app: Settings, Waking up for calls, choose UnifiedPush, then tap Push address for your PBX to copy it, and paste it here. Calls then wake the phone straight from this server. Saving it also turns on waking for this extension."
         )}
       </p>
+      <p class="text-sm text-muted" id="push-novadialer">
+        {gettext(
+          "In NovaDialer: in the settings of Push Wake-Up, choose UnifiedPush, turn on Encrypted Web Push and save. Then tap Copy URL on the Push Wake-Up card (it copies the keys too) and paste it here."
+        )}
+      </p>
       <p :if={QPBX.Core.device_push?(@device)} class="text-sm" id="push-set">
         <.chip tone={:ok}>{gettext("Address saved")}</.chip>
         {gettext("Paste a new one to replace it.")}

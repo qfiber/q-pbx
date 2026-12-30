@@ -54,8 +54,14 @@ defmodule QPBX.Release.Directory do
   def remove(name) do
     with :ok <- on_directory() do
       case Directory.remove_cell(name, @actor) do
-        {:ok, cell} -> IO.puts("removed #{name}, which keeps its #{cell.entries} names")
-        {:error, :not_found} -> error("no cell #{name}")
+        {:ok, cell} ->
+          IO.puts(
+            "removed #{name}, which keeps its #{cell.entries} names. The months it had not given all days of are billed " <>
+              "there, once it has left too (directory_leave)"
+          )
+
+        {:error, :not_found} ->
+          error("no cell #{name}")
       end
     end
   end
@@ -89,6 +95,7 @@ defmodule QPBX.Release.Directory do
       {:ok, address} ->
         IO.puts(
           "left #{address}. Its plans, prices, number formats and classes, limits and emails are this cell's own now. " <>
+            "It makes its statements itself again, from this month on. " <>
             "The names stay as they are; the directory keeps them for this cell until directory_remove and directory_release there"
         )
 

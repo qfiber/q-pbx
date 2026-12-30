@@ -47,6 +47,7 @@ defmodule QPBX.Web.Platform.ResellersLive do
       tenants: if(r.id, do: Core.reseller_tenants(r), else: []),
       admins: if(r.id, do: Core.list_reseller_admins(r), else: []),
       cells: if(r.id && Directory.enabled?(), do: Directory.joined_cells()),
+      calls: if(r.id && Directory.enabled?(), do: Directory.reseller_calls(r.id), else: []),
       its_cells: if(r.id, do: Enum.map(Directory.reseller_cells(r.id), & &1.name), else: []),
       admin_form: to_form(Core.change_reseller_admin(), as: :admin),
       form: to_form(Core.change_reseller(r))
@@ -143,6 +144,12 @@ defmodule QPBX.Web.Platform.ResellersLive do
   defp offered(plans, reseller) do
     offered = Core.offered_plans(plans)
     Enum.filter(plans, &(&1 in offered or &1.id in reseller.plan_ids))
+  end
+
+  # Each cell needs one of them to take a call.
+  defp fewer_than_cells?(form, cells) do
+    calls = Ecto.Changeset.get_field(form.source, :max_concurrent_calls)
+    calls != nil and calls < length(cells)
   end
 
   # Limits left empty are none; the hidden "" keeps an empty plan list a list.
@@ -297,6 +304,36 @@ defmodule QPBX.Web.Platform.ResellersLive do
                 min="0"
                 label={gettext("Calls at once")}
               />
+            </div>
+            <p
+              :if={fewer_than_cells?(@form, @its_cells)}
+              id="calls-below-cells"
+              class="max-w-2xl text-sm text-warning"
+            >
+              {gettext(
+                "Fewer calls at once than cells it may be in (%{count}): a call can be refused in one cell while others have calls free.",
+                count: length(@its_cells)
+              )}
+            </p>
+            <div :if={@calls != []} id="call-shares" class="max-w-2xl text-sm space-y-2">
+              <p>
+                {gettext("Calls at once now: %{used} of %{limit}",
+                  used: Enum.sum_by(@calls, & &1.used),
+                  limit: limit_value(@reseller.max_concurrent_calls)
+                )}
+              </p>
+              <.table id="call-shares-table" rows={@calls}>
+                <:col :let={c} label={gettext("Cell")}><span dir="ltr">{c.cell}</span></:col>
+                <:col :let={c} label={gettext("Calls")}>{c.used}</:col>
+                <:col :let={c} :if={@reseller.max_concurrent_calls} label={gettext("Its share")}>
+                  {c.share}
+                </:col>
+              </.table>
+              <p class="text-muted">
+                {gettext(
+                  "As each cell said last, up to a minute ago. A cell that is cut off keeps its share."
+                )}
+              </p>
             </div>
           </.section>
         </fieldset>

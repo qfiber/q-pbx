@@ -8,6 +8,7 @@ defmodule QPBX.Web.Account.NotificationsLive do
   use QPBX.Web, :live_view
   alias QPBX.Notify
   alias QPBX.Notify.Catalogue
+  alias QPBX.Web.CellsParts
 
   @impl true
   def mount(_params, _session, socket),
@@ -221,7 +222,7 @@ defmodule QPBX.Web.Account.NotificationsLive do
         </:action>
         <:action :let={n}>
           <.link
-            :if={n.alert.state == "open"}
+            :if={n.alert.state == "open" and not Notify.cell_alert?(n.alert)}
             phx-click="acknowledge"
             phx-value-id={n.alert.id}
             id={"ack-#{n.id}"}
@@ -229,6 +230,7 @@ defmodule QPBX.Web.Account.NotificationsLive do
           >
             {gettext("Acknowledge")}
           </.link>
+          <CellsParts.open_alert alert={n.alert} scope={@current_scope} id={"cell-#{n.id}"} />
         </:action>
       </.live_component>
 
