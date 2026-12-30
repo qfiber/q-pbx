@@ -173,7 +173,7 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `TenantsChanged` per company), `suspended?/1` (by itself or with its reseller). A suspended
   company's users get `{:error, :suspended}` from `authenticate_user/2`, its sessions no longer
   fetch, its API keys get `{:error, :suspended}`; the telephony snapshot carries `suspended`.
-- Tenants: `list_tenants/0` (plan and reseller loaded), `get_tenant!/1`, `change_tenant/2`, `create_tenant/2`, `update_tenant/3`,
+- Tenants: `list_tenants/0` (plan and reseller loaded), `any_extension?/0` (whether any company has one), `get_tenant!/1`, `change_tenant/2`, `create_tenant/2`, `update_tenant/3`,
   `create_tenant_with_admin/3` (tenant and first tenant admin in one transaction),
   `delete_tenant/2` (its rows cascade, its numbers return to the platform unassigned, its audit
   entries stay without the tenant; audited `tenant.delete` as a platform action; announces

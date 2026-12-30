@@ -2623,6 +2623,8 @@ Kamailio gets its real config.
   limits below the plan's, suspend, delete), Admins and Audit log pages; its limits of companies,
   extensions and calls at once enforced; row-level security for the reseller scope. An emergency call
   no longer counts against any concurrent-call limit.
+- First steps on the platform dashboard (#101, 2026-12-30): a plan, an organization, an extension in its own portal, each with its
+  link, shown until any extension exists; `docs/INSTALL.md`'s first steps say which portal each is in and that a carrier is not needed for them.
 
 ## Next
 

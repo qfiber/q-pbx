@@ -182,17 +182,26 @@ law in some countries), backups, updates and sign-in protection
 
 ## 3. First steps in the portal
 
-1. **Plans** (Administration): a plan sets what an organization may do (extensions, concurrent calls,
+There are two portals: the platform's (`/platform`: plans, organizations, trunks, numbers) and each
+organization's own (`/app`: its extensions, phones and call flows). Extensions are made in the second.
+
+Extensions that call each other (no carrier needed):
+
+1. Platform, **Plans**: a plan sets what an organization may do (extensions, concurrent calls,
    destinations, minutes, fax, recording).
-2. **Trunks**: your SIP carrier, by IP address or by registration.
-3. **Organizations**: create one with a plan; invite its administrator (they get a setup link by
-   email).
-4. **Numbers**: add your phone numbers (DIDs) on a trunk and give them to the organization.
-5. As the organization's administrator: **Extensions** with a device each (the portal shows the SIP
-   login and password once), **Outbound routes**, and where each number's calls go (the call-flow
+2. Platform, **Organizations**: create one with a plan and its first administrator (they get a setup
+   link by email; the page shows it too).
+3. As that administrator, in the organization's portal: **Extensions**, with a device each (the portal
+   shows the SIP login and password once).
+4. Point a phone at `sip.pbx.example.com` (UDP or TCP 5060, TLS 5061) with the device's login,
+   password and the organization's SIP domain. `*43` is an echo test.
+
+Calls to and from outside:
+
+1. Platform, **Trunks**: your SIP carrier, by IP address or by registration.
+2. Platform, **Numbers**: add your phone numbers (DIDs) on a trunk and give them to the organization.
+3. In the organization's portal: **Outbound routes**, and where each number's calls go (the call-flow
    editor on each number).
-6. Point a phone at `sip.pbx.example.com` (UDP or TCP 5060, TLS 5061) with the device's login,
-   password and the organization's SIP domain.
 
 The API reference and its explorer are at `https://portal.pbx.example.com/v1/docs` (the
 OpenAPI document at `/v1/openapi.json`); API keys are made in the portal.

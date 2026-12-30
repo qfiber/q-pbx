@@ -1,6 +1,7 @@
 defmodule QPBX.Web.Platform.DashboardLive do
   @moduledoc """
-  The platform dashboard: what could stop emergency calls on top (#60); tenants, live calls,
+  The platform dashboard: what could stop emergency calls on top (#60), then the first steps until
+  an extension exists (#101); tenants, live calls,
   phones online, trunks, open alerts, active bans and the server's health, each card opening its
   page; the health of every component and the open alerts below. Refreshed every 15 seconds.
   """
@@ -32,6 +33,8 @@ defmodule QPBX.Web.Platform.DashboardLive do
     assign(socket,
       tenants: length(Core.list_tenants()),
       plans: length(Core.list_plans()),
+      # A directory has no organizations of its own: they are made in its cells.
+      first_steps: not Directory.enabled?() and not Core.any_extension?(),
       live: Telephony.active_calls(),
       online: length(Edge.registered_devices()),
       trunks: length(trunks),
@@ -74,6 +77,7 @@ defmodule QPBX.Web.Platform.DashboardLive do
             <span class="block break-words" dir="ltr">{@settings_error}</span>
           </p>
         </div>
+        <QPBX.Web.Platform.FirstStepsParts.guide :if={@first_steps} plans={@plans} tenants={@tenants} />
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <.stat
             id="stat-health"

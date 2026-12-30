@@ -70,6 +70,25 @@ defmodule QPBX.Web.DashboardTest do
            |> follow_redirect(conn, ~p"/platform/tenants")
   end
 
+  test "the first steps lead to an extension, and are gone once there is one", %{conn: conn} do
+    {conn, _} = signed_in(conn, platform_admin_fixture())
+    {:ok, view, _} = live(conn, ~p"/platform")
+    assert has_element?(view, "#first-step-1 a[href='/platform/plans/new']")
+    refute has_element?(view, "#first-step-2 a")
+    refute has_element?(view, "#first-step-3 a")
+
+    t = tenant_fixture()
+    send(view.pid, :refresh)
+    refute has_element?(view, "#first-step-1 a")
+    refute has_element?(view, "#first-step-2 a")
+    assert has_element?(view, "#first-step-3 a[href='/platform/tenants']")
+
+    s = Core.scope_for(user_fixture(t, "tenant_admin"))
+    {:ok, _} = Core.create_extension(s, %{number: "100", name: "Front desk"}, @actor)
+    send(view.pid, :refresh)
+    refute has_element?(view, "#first-steps")
+  end
+
   test "the health page: every check with what it checks, its result; check now", %{conn: conn} do
     {conn, _} = signed_in(conn, platform_admin_fixture())
     {:ok, view, html} = live(conn, ~p"/platform/health")

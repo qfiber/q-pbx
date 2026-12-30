@@ -18,6 +18,7 @@ wait under Unreleased until the next release takes them.
   organizations and calls. A row opens its page in the cell; a cell that does not answer is named. A new organization
   starts with choosing its cell.
 - A reseller's limits on organizations, extensions and numbers count over all cells of a directory, and its pages show the total.
+- The platform dashboard of a new server shows the first steps to a working extension, until there is one (#101).
 
 ### Changed
 

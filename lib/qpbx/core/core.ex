@@ -694,6 +694,10 @@ defmodule QPBX.Core do
     end
   end
 
+  @doc "Whether any company has an extension yet (the platform's view)."
+  @spec any_extension?() :: boolean()
+  def any_extension?, do: Repo.exists?(QPBX.Core.Extension)
+
   @doc "Names of these companies by id; with a reseller's id only of its own."
   @spec tenant_names([String.t()], String.t() | nil) :: %{String.t() => String.t()}
   def tenant_names(ids, reseller_id \\ nil) do

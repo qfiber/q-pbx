@@ -469,7 +469,8 @@ English and Arabic).
 
 **Dashboards:** `/app` (`Tenant.HomeLive`) and `/platform` (`Platform.DashboardLive`), cards
 from `QPBX.Web.Dashboard` that open their page (live calls and phones online have none: plain
-cards), refreshed every 15 seconds; on a directory's cell `/platform` says on top why it does not take the directory's settings. `/platform/health` (`Platform.HealthLive`): every health
+cards), refreshed every 15 seconds; `/platform` shows the first steps (plan, organization, extension;
+`Platform.FirstStepsParts`) until any extension exists, never on a directory; on a directory's cell `/platform` says on top why it does not take the directory's settings. `/platform/health` (`Platform.HealthLive`): every health
 check with what it checks, its result and the last run; "Check now" runs them at once.
 Under the checks, the server (`QPBX.Web.ServerInfo`: operating system, uptime, load, memory from
 `/proc`; FreeSWITCH's, Kamailio's and PostgreSQL's versions) and the `/health/details` address
