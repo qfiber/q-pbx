@@ -5,162 +5,18 @@
 // taken back first. Phones in a company of each cell call each other every few seconds from the first to the last
 // check. At the end both cells are in no directory. About 15 minutes.
 import { readFileSync } from "node:fs";
-import puppeteer from "puppeteer-core";
-import { fill, reporter, rpcVia, setUpAccount, sipuaOn, sleep, sshTo, submit } from "./lib.mjs";
+import {
+  dir, a, b, run, password, check, done, actor, json, cli, link, until, MINUTE, company, carrier,
+  reseller, accounts, audited, asked, browser, csp, watch, fresh, beside, text, at, press, open, passes,
+  openCell, goOn, pass, use, signedIn, calls, phones, mayTry, keepCalling, quiet, join, curl,
+} from "./directory-lab.mjs";
+import { fill, sipuaOn, sleep, setUpAccount } from "./lib.mjs";
 
-const [dir, a, b] = process.argv.slice(2).map((ip) => {
-  const ssh = sshTo(ip);
-  const host = ssh("sudo grep -h ^PHX_HOST= /etc/qpbx/*.env").trim().split("=")[1];
-  return { ip, ssh, rpc: rpcVia(ssh), host, url: "https://" + host };
-});
-const run = Date.now().toString(36);
-const password = "dp-password-" + run;
 const mailSecret = "dp-mail-secret-" + run;
-const { check, done } = reporter();
-const actor = '{:system, "lab"}';
-const json = (value) => "IO.puts(\"JSON\" <> Jason.encode!(" + value + "))";
-const cli = (server, code) => server.ssh("sudo /usr/local/sbin/qpbx rpc 'QPBX.Release." + code + "'").trim();
-const link = (server, code) => server.ssh("sudo /usr/local/sbin/qpbx eval 'QPBX.Release." + code + "'").trim().split("\n").pop();
-const until = async (what, seconds = 90) => {
-  const start = Date.now();
-  while (Date.now() - start < seconds * 1000) {
-    if (await what()) return Math.max(1, Math.round((Date.now() - start) / 1000));
-    await sleep(3000);
-  }
-  return false;
-};
-const MINUTE = 80; // a heartbeat a minute, and the look at its result
-
-const cleanUp = (server) => server.rpc(`
-for t <- QPBX.Core.list_tenants(), String.starts_with?(t.slug, "dp-"), do: QPBX.Telephony.delete_tenant(t, ${actor})
-for {r, _} <- QPBX.Core.list_resellers(), String.starts_with?(r.slug, "dp-"), do: QPBX.Notify.delete_reseller(r, ${actor})
-p = %QPBX.Core.Scope{kind: :platform}
-for old <- QPBX.Core.list_trunks(p), String.starts_with?(old.name, "dp-") do
-  for e <- QPBX.Core.list_emergency_routes(), e.trunk_id == old.id, do: QPBX.Core.delete_emergency_route(p, e.id, ${actor})
-  QPBX.Core.delete_trunk(p, old, ${actor})
-end
-for m <- [QPBX.Core.PlatformAdmin, QPBX.Core.ResellerAdmin], x <- QPBX.Repo.all(m), String.starts_with?(x.email, "dp-"), do: QPBX.Repo.delete!(x)
-${json("1")}`);
-const plan = () => dir.rpc(`
-{:ok, p} = QPBX.Core.create_plan(%{name: "dp ${run}", allowed_destination_classes: ["local", "mobile"]}, ${actor})
-${json("p.id")}`);
-// A company with two phones; its emergency calls go to the carrier on 127.0.0.30.
-const company = (cell, slug, planId, reseller) => cell.rpc(`
-{:ok, t} = QPBX.Core.create_tenant(%{name: "${slug}", slug: "${slug}", timezone: "Asia/Jerusalem", locale: "en", plan_id: "${planId}"${reseller ? `, reseller_id: "${reseller}"` : ""}}, ${actor})
-s = %QPBX.Core.Scope{kind: :tenant, tenant_id: t.id}
-pw = for n <- ["101", "102"], into: %{} do
-  {:ok, e} = QPBX.Core.create_extension(s, %{number: n, name: n}, ${actor})
-  {:ok, _, pw} = QPBX.Core.add_device(s, e, %{label: "desk", kind: "desk_phone"}, ${actor})
-  {n, pw}
-end
-${json("%{id: t.id, domain: t.sip_domain, pw: pw}")}`);
-const carrier = (cell) => cell.rpc(`
-p = %QPBX.Core.Scope{kind: :platform}
-{:ok, tr} = QPBX.Core.create_trunk(p, %{name: "dp-${run}", auth_mode: "ip", addresses: [%{host: "127.0.0.30", port: 5090}]}, ${actor})
-r = QPBX.Core.create_emergency_route(p, %{number: "100", trunk_id: tr.id}, ${actor})
-${json("elem(r, 0)")}`);
-const reseller = (cell, id) => cell.rpc(`
-r = QPBX.Core.get_reseller("${id}")
-logo = r && r.logo_light && (case QPBX.Notify.brand_logo(r, "light") do {:ok, _, bin} -> byte_size(bin); e -> inspect(e) end)
-${json("r && %{name: r.name, copy: r.from_directory, suspended: r.suspended_at != nil, mail: r.smtp_password, host: r.smtp_host, logo: logo, brand: r.product_name}")}`);
-const accounts = (cell) => cell.rpc(`
-import Ecto.Query
-n = fn m -> QPBX.Repo.all(from x in m, where: x.from_directory, select: x.email) end
-${json('%{admins: n.(QPBX.Core.PlatformAdmin) ++ n.(QPBX.Core.ResellerAdmin), sessions: QPBX.Repo.aggregate(from(s in QPBX.Core.UserSession, where: not is_nil(s.directory_pass_id)), :count), resellers: length(QPBX.Core.list_resellers())}')}`);
-const audited = (server, action) => server.rpc(json(`Enum.count(QPBX.Core.list_audit_logs(limit: 500), &(&1.action == "${action}"))`));
-const asked = (question) => dir.rpc(`
-{us, answers} = :timer.tc(fn -> QPBX.Directory.ask_cells("${question}") end)
-${json("%{ms: div(us, 1000), cells: Map.new(answers, fn {c, {:ok, r}} -> {c.name, r}; {c, {:error, e}} -> {c.name, %{error: e}} end)}")}`);
-
-const browser = await puppeteer.launch({
-  executablePath: "/usr/bin/google-chrome",
-  headless: true,
-  args: ["--host-resolver-rules=" + [dir, a, b].map((s) => "MAP " + s.host + " " + s.ip).join(","), "--ignore-certificate-errors"],
-});
-const csp = [];
-const watch = (page) => {
-  page.setViewport({ width: 1280, height: 900 });
-  page.on("console", (m) => /Content Security Policy|Refused to/.test(m.text()) && csp.push(m.text()));
-  page.on("dialog", (d) => d.accept());
-  return page;
-};
-const fresh = async () => watch(await (await browser.createBrowserContext()).newPage());
-const beside = async (page) => watch(await page.browserContext().newPage());
-const text = (page, sel = "body") => page.$eval(sel, (e) => e.textContent.replace(/\s+/g, " ").trim()).catch(() => "");
-const at = (page) => new URL(page.url()).pathname;
-const press = async (page, sel) => { await page.bringToFront(); await page.waitForSelector(sel, { timeout: 15000 }); await page.click(sel); };
-const open = (page, server, path) => page.goto(server.url + path, { waitUntil: "networkidle0" });
-const passes = [];
-// "Open" beside a cell, as far as the cell's page that asks to continue.
-const openCell = async (page, home, name) => {
-  await open(page, dir, home);
-  await press(page, "#open-" + name);
-  await page.waitForSelector("#enter-form", { timeout: 20000 });
-  await sleep(500);
-};
-const goOn = async (page) => { await page.bringToFront(); await submit(page, "#enter-form"); };
-// A pass given by the directory, not followed: what a thief of it would hold.
-const pass = async (page, home, name) => {
-  await open(page, dir, home);
-  const url = await page.evaluate(async (id) => {
-    const l = document.querySelector("#open-" + id);
-    const body = new URLSearchParams({ _csrf_token: l.dataset.csrf, _method: "post" });
-    const html = await (await fetch(l.dataset.to, { method: "POST", body })).text();
-    return new DOMParser().parseFromString(html, "text/html").querySelector("a[data-continue]")?.getAttribute("href");
-  }, name);
-  passes.push(url.split("#pass=")[1]);
-  return passes.at(-1);
-};
-const use = async (cell, token) => {
-  const page = await fresh();
-  await open(page, cell, "/enter#pass=" + token);
-  await goOn(page);
-  return { page, at: at(page), said: await text(page, "[role=alert]") };
-};
-const signedIn = async (page) => { await page.reload({ waitUntil: "networkidle0" }); return !/login/.test(at(page)); };
-
-// Two phones of a company call each other over and over; what is not answered is kept with its time.
-const calls = { made: 0, failed: [] };
-const phones = [];
-const loops = [];
-// Refused passes count as failed sign-ins: five and this address waits an hour.
-const mayTry = () => {
-  for (const s of [dir, a, b])
-    s.rpc('{:ok, ip} = :inet.parse_address(~c"' + s.ssh("echo $SSH_CONNECTION").split(" ")[0] + '"); QPBX.Core.login_unblock(ip); QPBX.Core.login_succeeded(ip);' + json("1"));
-};
-let ringing = true;
-const keepCalling = async (cell, name, c) => {
-  const ua = sipuaOn(cell.ip);
-  phones.push(ua);
-  for (const [n, ip] of [["101", "127.0.0.81"], ["102", "127.0.0.82"]])
-    await ua.send({ cmd: "phone", name: "p" + n, ip, user: n + "-desk", domain: c.domain, password: c.pw[n] });
-  loops.push((async () => {
-    for (let n = 1; ringing; n++) {
-      const call = await ua.send({ cmd: "call", from: "p101", to: "102", hold: true, wait: 10 });
-      calls.made++;
-      if (call.status === "200") { await sleep(1500); await ua.send({ cmd: "bye", dialog: call.dialog }); }
-      else calls.failed.push(name + " " + call.status + " " + new Date().toISOString().slice(11, 19) + " " + cell.mayFail);
-      // Their registrations last ten minutes.
-      if (n % 30 === 0) for (const name of ["p101", "p102"]) await ua.send({ cmd: "register", name });
-      await sleep(4000);
-    }
-  })());
-};
-const curl = (from, args) => from.ssh("curl -sk -m 15 -w ' %{http_code}' " + args + " || true").trim();
 
 try {
   // ---- As it was before, and joined
-  for (const cell of [a, b]) { if (cli(cell, "directory_status()") !== "in no directory") cli(cell, "directory_leave()"); cleanUp(cell); }
-  cleanUp(dir);
-  const listed = cli(dir, "directory_cells()");
-  for (const n of ["a", "b"]) if (new RegExp("^" + n + "\\t", "m").test(listed)) { if (!new RegExp("^" + n + "\\t.*removed", "m").test(listed)) cli(dir, 'directory_remove("' + n + '")'); cli(dir, 'directory_release("' + n + '")'); }
-  const planId = plan();
-  for (const [n, cell] of [["a", a], ["b", b]]) {
-    const token = cli(dir, 'directory_invite("' + n + '", "' + cell.url + '")').split("\n").pop();
-    cell.ssh("echo '" + token + "' | sudo /usr/local/sbin/qpbx rpc 'QPBX.Release.directory_join(\"" + dir.url + "\")'");
-  }
-  const has = (cell) => cell.rpc(json('QPBX.Repo.get(QPBX.Core.Plan, "' + planId + '") != nil'));
-  check("both cells joined and have the directory's plan", await until(() => has(a) && has(b)), [a, b].map((c) => cli(c, "directory_status()").match(/settings error\t.*/)?.[0]).join(" | "));
+  const planId = await join();
   const [ca, cb] = [company(a, "dp-one-" + run, planId), company(b, "dp-two-" + run, planId)];
   await sleep(9000); // Kamailio takes the new domains and logins
   await keepCalling(a, "a", ca);
@@ -423,6 +279,8 @@ ${json("1")}`);
   check("a cell that leaves keeps its reseller as its own, with its password and logo", !kept.copy && kept.mail === mailSecret && kept.logo > 0, JSON.stringify({ ...kept, mail: "" }));
   check("and can change it", / 200$/.test(v1("PATCH", "/resellers/" + id, '{"name":"Dp Own"}')) && reseller(a, id).name === "Dp Own");
   check("the directory's accounts and sessions are gone from it", accounts(a).admins.length === 0 && accounts(a).sessions === 0, JSON.stringify(accounts(a)));
+  // Their registrations last ten minutes.
+  await callee.send({ cmd: "register", name: "r102" });
   const own = await call("102");
   check("its company calls as before", own === "200", own);
 
@@ -437,8 +295,7 @@ ${json("1")}`);
   const codes = dir.ssh("for i in $(seq 25); do curl -sk -o /dev/null -w '%{http_code} ' -X POST -d x=1 " + a.url + "/enter; done").trim().split(" ");
   check("nginx's sign-in limit covers /enter", codes.filter((c) => c === "429").length >= 10 && codes[0] !== "429", codes.join(" "));
 } finally {
-  ringing = false;
-  await Promise.all(loops);
+  await quiet();
   const bad = calls.failed.filter((f) => !f.endsWith("expected"));
   check("phones in both cells called each other throughout", calls.made > 60 && bad.length === 0, calls.made + " calls, not answered: " + (calls.failed.join(", ") || "none"));
   for (const p of phones) p.kill();
