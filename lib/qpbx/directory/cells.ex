@@ -41,6 +41,26 @@ defmodule QPBX.Directory.Cells do
 
   defp locked(name), do: Repo.one(from c in Cell, where: c.name == ^name, lock: "FOR UPDATE")
 
+  @doc """
+  What `fun` answers a request of the cell, in a transaction with the cell's row locked. The second of two of its requests at
+  once is told to come again (`:busy`): waiting, they could hold every database connection.
+  """
+  @spec alone(Cell.t(), (Cell.t() -> answer)) :: answer | {:error, :busy | :unknown_cell}
+        when answer: term()
+  def alone(cell, fun) do
+    {:ok, answer} = Repo.transaction(fn -> with({:ok, cell} <- lock(cell), do: fun.(cell)) end)
+    answer
+  end
+
+  defp lock(%{id: id}) do
+    cell = from c in Cell, where: c.id == ^id and is_nil(c.removed_at)
+
+    case Repo.one(lock(cell, "FOR UPDATE SKIP LOCKED")) do
+      nil -> {:error, if(Repo.exists?(cell), do: :busy, else: :unknown_cell)}
+      cell -> {:ok, cell}
+    end
+  end
+
   @spec list() :: [Cell.t()]
   def list do
     held = Repo.all(from e in Entry, group_by: e.cell_id, select: {e.cell_id, count()})

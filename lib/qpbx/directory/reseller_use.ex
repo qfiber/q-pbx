@@ -8,7 +8,7 @@ defmodule QPBX.Directory.ResellerUse do
   alias QPBX.Core
   alias QPBX.Core.Reseller
   alias QPBX.Directory
-  alias QPBX.Directory.{Cell, ResellerCell}
+  alias QPBX.Directory.{Cell, Cells, ResellerCell}
   alias QPBX.Repo
 
   # As many as in the heartbeat's other lists.
@@ -28,21 +28,25 @@ defmodule QPBX.Directory.ResellerUse do
 
   @doc """
   Keeps a cell's counts, of the resellers that may be in it only, and answers for each of those what it has in the
-  other cells: `{:ok, counts}` or `{:error, :invalid_request}`.
+  other cells: `{:ok, counts}` or `{:error, reason}`, `:busy` while another request of the cell is at it.
   """
-  @spec counted(Cell.t(), term()) :: {:ok, [map()]} | {:error, :invalid_request}
+  @spec counted(Cell.t(), term()) ::
+          {:ok, [map()]} | {:error, :invalid_request | :busy | :unknown_cell}
   def counted(cell, counts) do
     case read(counts) do
-      {:ok, []} -> {:ok, []}
-      {:ok, rows} -> Repo.transaction(fn -> keep(cell, rows) end)
-      :error -> {:error, :invalid_request}
+      {:ok, []} ->
+        {:ok, []}
+
+      # Not beside its removal or a change of who may be in it.
+      {:ok, rows} ->
+        Cells.alone(cell, &{:ok, keep(&1, rows)})
+
+      :error ->
+        {:error, :invalid_request}
     end
   end
 
   defp keep(%{id: cell_id}, rows) do
-    # Not beside its removal or a change of who may be in it.
-    Repo.one(from c in Cell, where: c.id == ^cell_id, select: c.id, lock: "FOR UPDATE")
-
     {_, ids} =
       Repo.update_all(
         from(rc in ResellerCell,

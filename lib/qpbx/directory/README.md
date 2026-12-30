@@ -199,7 +199,8 @@ settings above.
   it goes with the next heartbeat. The directory refuses deleting one only for companies in its own
   database, not by the cells' counts.
 - **Limits over the cells** (`ResellerUse`, G-6): each heartbeat gives the companies, extensions and numbers of each copied reseller
-  (`resellers`: `id`, `tenants`, `extensions`, `numbers`; 500 at most, more in further heartbeats). The directory keeps them in
+  (`resellers`: `id`, `tenants`, `extensions`, `numbers`; 500 at most, more in further heartbeats; 429 `busy` while another request
+  of the cell is at the directory: the cell sends it again, for 15 seconds). The directory keeps them in
   `directory_reseller_cells`, only for a reseller that may be in that cell, and answers for each of those what it has elsewhere, the
   directory's own included. The cell keeps that on its copy (`elsewhere_*`) and adds it where Core checks the limit, under the same
   lock. Accepted: two cells may together go over within the same minute; a silent cell counts with its last numbers; with the

@@ -8,7 +8,7 @@ defmodule QPBX.Directory.Index do
   import Ecto.Query
   require Logger
   alias QPBX.Core
-  alias QPBX.Directory.{Cell, Entry, Reservations}
+  alias QPBX.Directory.{Cell, Cells, Entry, Reservations}
   alias QPBX.Repo
 
   @kinds ~w(slug domain number mac user_email reseller_admin_email api_key scim_token)
@@ -181,31 +181,18 @@ defmodule QPBX.Directory.Index do
   defp older(cell, ticket),
     do: from(e in Entry, where: e.cell_id == ^cell.id and e.ticket < ^ticket)
 
-  # The cell's row stays locked, so two of its requests at once count each other; the second is told
-  # to come again, or a cell's requests could hold every database connection while they wait. A
-  # refusal is committed too: it was counted.
+  # The cell's row stays locked, so two of its requests at once count each other. A refusal is committed too: it was
+  # counted.
   defp write(cell, rows, fun) do
-    {:ok, answer} =
-      Repo.transaction(fn ->
-        limits = Core.platform_limits()
+    Cells.alone(cell, fn cell ->
+      limits = Core.platform_limits()
+      cell = new_hour(cell)
 
-        with {:ok, cell} <- locked(cell),
-             :ok <- charge(cell, 0, limits),
-             names = sort(cell, rows, limits.directory_names_per_cell),
-             :ok <- charge(cell, length(names.taken), limits),
-             do: fun.(names)
-      end)
-
-    answer
-  end
-
-  defp locked(%{id: id}) do
-    cell = from c in Cell, where: c.id == ^id and is_nil(c.removed_at)
-
-    case Repo.one(lock(cell, "FOR UPDATE SKIP LOCKED")) do
-      nil -> {:error, if(Repo.exists?(cell), do: :busy, else: :unknown_cell)}
-      cell -> {:ok, new_hour(cell)}
-    end
+      with :ok <- charge(cell, 0, limits),
+           names = sort(cell, rows, limits.directory_names_per_cell),
+           :ok <- charge(cell, length(names.taken), limits),
+           do: fun.(names)
+    end)
   end
 
   defp new_hour(cell) do

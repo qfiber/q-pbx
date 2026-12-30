@@ -136,7 +136,7 @@ defmodule QPBX.Directory.Membership do
       resellers: counts
     }
 
-    case post(m.address, "/directory/heartbeat", body, identity(m)) do
+    case ask(m, "/directory/heartbeat", body, [], now() + @request_timeout) do
       {:ok, %{"time" => _} = reply} ->
         note(m, last_success_at: DateTime.utc_now(:second))
         Passes.over(sessions, reply["ended"])

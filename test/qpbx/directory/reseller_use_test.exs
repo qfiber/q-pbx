@@ -6,6 +6,23 @@ defmodule QPBX.Directory.ResellerUseTest do
   alias QPBX.Core.{Reseller, Scope}
   alias QPBX.Directory.Membership
 
+  defmodule BusyOnce do
+    @moduledoc false
+    import Plug.Conn
+    def init(asked), do: asked
+
+    def call(conn, asked) do
+      :counters.add(asked, 1, 1)
+
+      {status, body} =
+        if :counters.get(asked, 1) == 1,
+          do: {429, ~s({"error":"busy"})},
+          else: {200, ~s({"time":"now"})}
+
+      conn |> put_resp_content_type("application/json") |> send_resp(status, body)
+    end
+  end
+
   @moduletag :capture_log
   @actor {:system, "t"}
   @platform %Scope{kind: :platform}
@@ -99,6 +116,12 @@ defmodule QPBX.Directory.ResellerUseTest do
 
       {:ok, _} = Directory.remove_cell("b", @actor)
       assert use_of(r).tenants == 0
+    end
+
+    test "a removed cell counts nothing any more", %{r: r} do
+      a = cell("a")
+      {:ok, _} = Directory.remove_cell("a", @actor)
+      assert Directory.reseller_counts(a, [counts(r.id, 1, 1, 1)]) == {:error, :unknown_cell}
     end
 
     test "a list of another shape is refused whole, by the heartbeat too", %{r: r} do
@@ -249,6 +272,16 @@ defmodule QPBX.Directory.ResellerUseTest do
       r = Repo.get!(Reseller, r.id)
       refute r.from_directory
       assert {r.elsewhere_tenants, r.elsewhere_extensions, r.elsewhere_numbers} == {0, 0, 0}
+    end
+
+    test "its heartbeat goes again while the directory is busy with another request of this cell" do
+      asked = :counters.new(1, [])
+      address = DirectoryNginx.start({BusyOnce, asked})
+      Repo.update_all(Membership, set: [address: address])
+      DirectoryNginx.cell()
+      Membership.beat()
+      assert :counters.get(asked, 1) == 2
+      assert %{last_error: nil, last_success_at: %DateTime{}} = Directory.membership()
     end
 
     test "501 copies go in two heartbeats", %{r: r} do
