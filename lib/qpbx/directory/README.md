@@ -247,7 +247,7 @@ on the directory only, so a cell broken into gives nobody else's login.
 - **The pass:** 32 random bytes, kept as a SHA-256; for one cell, good once and for 30 seconds, only while the session it was
   asked in is live, the reseller not suspended and one that may be in that cell (looked at when it is given and when it is used). "Open" on Platform > Cells or a reseller's home page leads to the cell's
   `/enter` with the pass in the fragment; a click there sends it, and the cell asks `POST /directory/pass` with its
-  certificate. The answer: pass id, kind, id, email, name, locale, reseller id, page. Every refusal is the same 422 `invalid_pass`.
+  certificate. The answer: pass id, kind, id, email, name, locale, reseller id, the version of the terms they accepted, page. Every refusal is the same 422 `invalid_pass`.
 - **In the cell:** `take_pass(token)` (`{:error, :invalid_pass | :unavailable}`), then `enter(person, meta)`
   (`Core.enter/2`): the account row with the directory's id and `from_directory`, without password or second factor, and a
   session marked with the pass. The cell's own list of admin addresses still applies, and it asks for no second factor. An email

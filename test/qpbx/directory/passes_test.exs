@@ -94,6 +94,7 @@ defmodule QPBX.Directory.PassesTest do
              name: c.admin.name,
              locale: c.admin.locale,
              reseller_id: nil,
+             terms_version: Core.terms_version(),
              page: nil
            }
 
@@ -167,7 +168,7 @@ defmodule QPBX.Directory.PassesTest do
     assert email == to_string(c.admin.email)
 
     assert reply |> Map.keys() |> Enum.sort() ==
-             ~w(email id kind locale name page pass reseller_id)
+             ~w(email id kind locale name page pass reseller_id terms_version)
 
     assert ask.(mine, token).resp_body == refused.resp_body
 

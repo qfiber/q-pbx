@@ -351,6 +351,36 @@ defmodule QPBX.Web.CellPassTest do
       assert enter("x").status == 404
     end
 
+    test "terms accepted on the directory are accepted here, older ones are not" do
+      here = Enum.find(Directory.list_cells(), &(&1.name == "here"))
+      {conn, admin} = signed_in(build_conn(), platform_admin_fixture())
+      {:ok, _} = Core.accept_terms(admin)
+      {_, _, token} = open(conn, "/platform/cells/here/open")
+      {:ok, %{terms_version: version} = person} = Directory.redeem_pass(here, token)
+      assert version == Core.terms_version()
+      Repo.delete!(admin)
+
+      for {told, accepted?} <- [
+            {version - 1, false},
+            {nil, false},
+            {"1", false},
+            {version, true},
+            {nil, true}
+          ] do
+        DirectoryNginx.cell_at(nil, fn _ ->
+          %{person | terms_version: told, pass: Ecto.UUID.generate()}
+        end)
+
+        entered = token() |> enter() |> recycle()
+        assert admin.id |> Core.get_platform_admin() |> Core.terms_accepted?() == accepted?
+        page = get(entered, ~p"/platform/tenants")
+
+        if accepted?,
+          do: html_response(page, 200),
+          else: assert(redirected_to(page) == ~p"/platform/welcome")
+      end
+    end
+
     test "My account says where it is managed and offers no change; signing out devices works" do
       admin = known_elsewhere(platform_admin_fixture(), "/platform/cells/here/open")
       conn = token() |> enter() |> recycle()

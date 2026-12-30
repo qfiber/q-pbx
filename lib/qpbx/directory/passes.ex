@@ -26,6 +26,7 @@ defmodule QPBX.Directory.Passes do
           name: String.t(),
           locale: String.t() | nil,
           reseller_id: String.t() | nil,
+          terms_version: integer() | nil,
           page: String.t() | nil
         }
 
@@ -86,6 +87,7 @@ defmodule QPBX.Directory.Passes do
          name: account.name,
          locale: account.locale,
          reseller_id: Map.get(account, :reseller_id),
+         terms_version: Map.get(account, :terms_version),
          page: pass.page
        }}
     else
@@ -193,7 +195,7 @@ defmodule QPBX.Directory.Passes do
          {:ok, reseller} <- reseller(kind, reply["reseller_id"]) do
       person = %{pass: pass, kind: kind, id: id, email: email, name: name}
       more = %{locale: reply["locale"], reseller_id: reseller, page: reply["page"]}
-      {:ok, Map.merge(person, more)}
+      {:ok, person |> Map.merge(more) |> Map.put(:terms_version, reply["terms_version"])}
     else
       :error -> {:error, :unavailable}
     end
