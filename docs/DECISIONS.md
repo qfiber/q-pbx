@@ -2,6 +2,15 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-30: A certificate got outside Q-PBX is handed over by a command
+
+What (#102): certificate mode `external`: the installer takes a certificate and key from two files, and `qpbx certificate` puts each
+renewal in use after checking it (key, names, dates). The playbook takes the files again only when they are newer than what is in use.
+Let's Encrypt over HTTP stays for the names it does not cover.
+Why: the operator's tool knows when it renewed; a refused file must never replace a certificate that works, nor stop an upgrade.
+Rejected: watching the operator's files (half-written ones, folders the services may not read); pointing nginx and Kamailio at them;
+no Let's Encrypt at all, which would leave organizations' own domains without a certificate.
+
 ## 2026-12-30: An existing installation becomes a cell, and hands its settings and resellers up once
 
 What (#9, G-8): the installation stays where it is and becomes the first cell of a new, empty directory, which takes its plans, settings and resellers with

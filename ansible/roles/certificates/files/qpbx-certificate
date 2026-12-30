@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# A certificate got outside Q-PBX (qpbx_cert_mode external), checked and put into use:
+#
+#   qpbx certificate FULLCHAIN KEY    both PEM files on this server; run it after every renewal
+#
+# The server's own certificate comes first in FULLCHAIN, the intermediate ones after it.
+# qpbx-certificate check FULLCHAIN KEY only checks (the installer; the names in QPBX_CERT_NAMES), and
+# qpbx-certificate given FULLCHAIN KEY is the playbook's: files older than the certificate in use change nothing.
+set -euo pipefail
+umask 077
+
+TLS=${QPBX_TLS_DIR:-/etc/qpbx/tls}
+NAMES=${QPBX_CERT_NAMES_FILE:-/etc/qpbx/certificate-names}
+
+warn() { echo "warning: $*" >&2; }
+die() { echo "error: $*" >&2; exit 1; }
+
+action=put
+case ${1:-} in check | given) action=$1; shift ;; esac
+[[ $# == 2 ]] || die "usage: qpbx certificate FULLCHAIN KEY"
+if [[ -n ${QPBX_CERT_NAMES:-} ]]; then
+  read -r -a names <<< "$QPBX_CERT_NAMES"
+else
+  [[ -f $NAMES ]] || die "this server does not take a certificate from outside: set QPBX_CERT_MODE=external in the installer's answers and run the installer again (in a cell, on its first server)"
+  mapfile -t names < "$NAMES"
+fi
+
+# Copies, so that what is checked is what is put in place.
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+cert=$work/fullchain.pem key=$work/privkey.pem
+
+ends() { date -d "$(openssl x509 -in "$1" -noout -enddate | cut -d= -f2)" +%s; }
+covers() { [[ $(openssl x509 -in "$cert" -noout -checkhost "$1") == *"does match"* ]]; }
+
+# Says what is wrong and answers 1.
+usable() {
+  wrong() { echo "error: $*" >&2; return 1; }
+  cat -- "$1" > "$cert" && cat -- "$2" > "$key" || return 1
+  openssl x509 -in "$cert" -noout 2> /dev/null || { wrong "$1 has no certificate in PEM form"; return 1; }
+  openssl pkey -in "$key" -noout -passin pass: 2> /dev/null \
+    || { wrong "$2 cannot be read: it is not a key in PEM form, or it has a passphrase"; return 1; }
+  [[ $(openssl x509 -in "$cert" -noout -pubkey) == "$(openssl pkey -in "$key" -pubout -passin pass:)" ]] \
+    || { wrong "the key does not belong to the first certificate in $1 (the server's own comes first)"; return 1; }
+  openssl x509 -in "$cert" -noout -checkend 0 > /dev/null \
+    || { wrong "the certificate expired on $(date -d "@$(ends "$cert")" +%F)"; return 1; }
+  local name missing=()
+  for name in "${names[@]}"; do
+    if [[ $name == \*.* ]]; then
+      covers "any-name.${name#\*.}" || warn "the certificate does not cover $name: companies' addresses under it get theirs from Let's Encrypt over HTTP"
+    else
+      covers "$name" || missing+=("$name")
+    fi
+  done
+  [[ ${#missing[@]} == 0 ]] || { wrong "the certificate does not cover ${missing[*]}"; return 1; }
+  openssl verify -untrusted "$cert" "$cert" > /dev/null 2>&1 \
+    || warn "this server cannot verify the certificate: its intermediate certificates are missing from the file, or its authority is your own (phones and browsers must know it)"
+}
+
+if [[ $action == check ]]; then
+  usable "$1" "$2"
+  exit
+fi
+
+in_use=0
+[[ ! -e $TLS/.external ]] || in_use=1
+if [[ $action == given ]]; then
+  if [[ ! -r $1 || ! -r $2 ]]; then
+    [[ $in_use == 1 ]] || warn "$1 or $2 is not there: a self-signed certificate until qpbx certificate is run"
+    exit 0
+  fi
+  if [[ $in_use == 1 ]]; then
+    # Never fails an upgrade over files nobody looks after any more.
+    new=$(ends "$1" 2> /dev/null) || exit 0
+    [[ $new -gt $(ends "$TLS/fullchain.pem") ]] || exit 0
+    usable "$1" "$2" || { warn "the certificate in use stays"; exit 0; }
+  else
+    usable "$1" "$2" || exit 1
+  fi
+else
+  usable "$1" "$2" || exit 1
+fi
+
+# As the folder's owner: a link that account left there must not lead root to another file.
+as_owner() { runuser -u qpbx-acme -- "$@"; }
+cd /
+for f in privkey.pem fullchain.pem; do
+  # shellcheck disable=SC2016 # $1 is for the inner shell
+  as_owner sh -c 'umask 027; cat > "$1"' sh "$TLS/$f.new" < "$work/$f"
+done
+as_owner mv "$TLS/privkey.pem.new" "$TLS/privkey.pem"
+as_owner mv "$TLS/fullchain.pem.new" "$TLS/fullchain.pem"
+as_owner touch "$TLS/.external"
+# nginx and Kamailio take it now (a first installation has neither yet).
+[[ ! -x /usr/local/sbin/qpbx-tls-reload ]] || /usr/local/sbin/qpbx-tls-reload
+echo "In use until $(date -d "@$(ends "$cert")" +%F)."

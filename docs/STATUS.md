@@ -41,6 +41,12 @@ Kamailio gets its real config.
 
 ## Done
 
+- Certificate mode `external` (#102, 2026-12-30): the operator's own certificate, handed over by `qpbx certificate`
+  (`scripts/test/certificate_test.py`). Lab, a fresh server and its installer: a certificate without the right names refused before
+  anything is installed; installed with a good one; a renewal during an encrypted call (920 packets back, none broken, nothing
+  restarted), two wrong ones refused; to `per_host` (Pebble) and back: without a wildcard the companies keep their own certificates,
+  with one they are dropped, a Let's Encrypt renewal leaves it alone, and a repair without the files keeps it.
+  Not tried: a cell's other servers taking the copy, a certificate of a public authority.
 - A cell's leader after a cut link (2026-12-30, `Core.Leader`): when a leader started anew just as the link to the other app server came back, its
   registration went over the other's there, before `:global` compared the two halves; that one kept its children and watched nobody, so both ran the
   once-per-cell work and it never took over again. Each now looks every 2 s whether the name is still its own. Two nodes with the link cut and healed

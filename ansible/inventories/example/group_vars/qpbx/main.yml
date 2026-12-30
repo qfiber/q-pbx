@@ -10,7 +10,8 @@ qpbx_domain: pbx.example.com
 qpbx_management_ips: ["198.51.100.7/32"]
 
 # Certificates: wildcard (Let's Encrypt over DNS-01, covers every tenant domain; needs your DNS
-# provider's API), per_host (HTTP-01, portal and sip names only) or selfsigned (tests only).
+# provider's API), per_host (HTTP-01, portal and sip names only), external (your own: qpbx_cert_file and
+# qpbx_cert_key_file, paths on the server) or selfsigned (tests only).
 qpbx_cert_mode: wildcard
 qpbx_acme_email: admin@example.com
 qpbx_acme_dns_provider: dns_cf          # an acme.sh DNS plugin; credentials in vault.yml

@@ -100,10 +100,26 @@ Certificate modes: `wildcard` (Let's Encrypt over DNS, covers every organization
 DNS provider's acme.sh plugin and token), `per_host` (Let's Encrypt over HTTP: one
 certificate for the portal and SIP names, and one for each organization once its name points at
 the server: checked every 5 minutes, and until then the organization's page says what to point
-where; no DNS token) or `selfsigned` (for a test server only; phones and browsers will warn).
+where; no DNS token), `external` (your own certificate, see below) or `selfsigned` (for a test server
+only; phones and browsers will warn).
+
+With `external` you get and renew the certificate yourself, with any tool or authority. Put it on the server as
+two PEM files: the certificate followed by its intermediate ones (`QPBX_CERT_FILE`), and its key without a
+passphrase (`QPBX_CERT_KEY_FILE`). It must cover the portal's name, the SIP name and
+`provisioning.<domain>`; with `*.<domain>` it covers every organization too, otherwise each gets a certificate from
+Let's Encrypt over HTTP, as own domains always do. The installer checks all this before it changes anything. After each renewal run
+
+```sh
+sudo qpbx certificate /path/to/fullchain.pem /path/to/privkey.pem
+```
+
+for example as your tool's deploy hook. It checks the new one, puts it in use without ending calls, and copies it to the other
+servers of a cell; a certificate it refuses leaves the one in use. Server health warns before it expires. To move
+an installed server to it, set these three answers in `/etc/qpbx-install/answers.env` and run the installer with the
+version it has (below); Let's Encrypt's certificate for these names is then no longer renewed.
 
 An organization or reseller can add a domain of its own later (Integrations > Domain, or the
-reseller's setup): in `wildcard` and `per_host` mode its certificate follows once the domain points
+reseller's setup): in every mode but `selfsigned` its certificate follows once the domain points
 at the server, over HTTP, so TCP 80 must be open.
 
 The answers are kept in `/etc/qpbx-install/answers.env` (readable by root only). If the
@@ -132,7 +148,7 @@ with `KEY=value` lines: `QPBX_DOMAIN` (the base of the organizations' addresses:
 system and the one phones connect to; default `portal.<domain>` and `sip.<domain>`; they may
 be under another domain), `QPBX_ADMIN_EMAIL`, `QPBX_ADMIN_NAME`,
 `QPBX_MANAGEMENT_IPS` (comma separated; allowed SSH only, as firewall entries with scope SSH),
-`QPBX_CERT_MODE`, `QPBX_ACME_EMAIL`,
+`QPBX_CERT_MODE`, `QPBX_CERT_FILE` and `QPBX_CERT_KEY_FILE` (external), `QPBX_ACME_EMAIL`,
 `QPBX_ACME_DNS_PROVIDER` and `QPBX_ACME_DNS_ENV` (wildcard), `QPBX_SMTP_HOST`, `QPBX_SMTP_PORT`,
 `QPBX_SMTP_USERNAME`, `QPBX_SMTP_PASSWORD`, `QPBX_MAIL_FROM`, `QPBX_BACKUP_TYPE` (`none`,
 `sftp`, `s3`), `QPBX_BACKUP_HOST` (sftp), `QPBX_BACKUP_S3_ENDPOINT` (`host` or `host:port`),

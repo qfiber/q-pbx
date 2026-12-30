@@ -30,7 +30,8 @@
 #
 # Answers: QPBX_DOMAIN (the base of companies' addresses), QPBX_PORTAL_HOST and QPBX_SIP_HOST
 # (default portal.<domain> and sip.<domain>), QPBX_ADMIN_EMAIL, QPBX_ADMIN_NAME, QPBX_MANAGEMENT_IPS (comma separated),
-# QPBX_CERT_MODE (per_host, wildcard, selfsigned), QPBX_ACME_EMAIL, QPBX_ACME_DNS_PROVIDER and
+# QPBX_CERT_MODE (per_host, wildcard, external, selfsigned), QPBX_CERT_FILE and QPBX_CERT_KEY_FILE (external:
+# paths on this server to your own certificate, with its intermediate ones, and its key), QPBX_ACME_EMAIL, QPBX_ACME_DNS_PROVIDER and
 # QPBX_ACME_DNS_ENV (wildcard: e.g. dns_cf and "CF_Token=... CF_Zone_ID=..."), QPBX_SMTP_HOST,
 # QPBX_SMTP_PORT, QPBX_SMTP_USERNAME, QPBX_SMTP_PASSWORD, QPBX_MAIL_FROM, QPBX_BACKUP_TYPE (none,
 # sftp, s3), QPBX_BACKUP_HOST (sftp), QPBX_BACKUP_S3_ENDPOINT (host[:port]), QPBX_BACKUP_S3_BUCKET,
@@ -338,7 +339,10 @@ case ${A[QPBX_CERT_MODE]} in
   per_host | selfsigned) ;;
   wildcard) [[ -n ${A[QPBX_ACME_DNS_PROVIDER]:-} && -n ${A[QPBX_ACME_DNS_ENV]:-} ]] \
     || die "wildcard certificates need QPBX_ACME_DNS_PROVIDER and QPBX_ACME_DNS_ENV" ;;
-  *) die "certificates: per_host, wildcard or selfsigned" ;;
+  external)
+    ask QPBX_CERT_FILE "Path on this server to your certificate, followed by its intermediate ones (PEM)"
+    ask QPBX_CERT_KEY_FILE "Path on this server to its key (PEM, without a passphrase)" ;;
+  *) die "certificates: per_host, wildcard, external or selfsigned" ;;
 esac
 [[ ${A[QPBX_CERT_MODE]} == selfsigned ]] || default QPBX_ACME_EMAIL "${A[QPBX_ADMIN_EMAIL]}"
 
@@ -431,6 +435,8 @@ fi
 if [[ ${#missing[@]} -gt 0 ]]; then
   if [[ ${A[QPBX_CERT_MODE]} == selfsigned ]]; then
     warn "missing in DNS: ${missing[*]} (fine for a test install)"
+  elif [[ ${A[QPBX_CERT_MODE]} == external ]]; then
+    warn "missing in DNS: ${missing[*]}. The certificate does not need them, but browsers and phones do"
   else
     die "missing in DNS: ${missing[*]}. Add them, then run the installer again (your answers are kept)"
   fi
@@ -512,6 +518,13 @@ version=$(cat "$release/VERSION")
 dir=/opt/qpbx-install/$version
 rm -rf "$dir" && mkdir -p /opt/qpbx-install && mv "$release" "$dir"
 echo "  Q-PBX $version"
+# Once a certificate is in use, a file that expired or went away no longer stops a repair.
+if [[ ${A[QPBX_CERT_MODE]} == external && $RESTORE != 1 && ! -e /etc/qpbx/tls/.external ]]; then
+  QPBX_CERT_NAMES="$portal $sip provisioning.$domain *.$domain" \
+    bash "$dir/ansible/roles/certificates/files/qpbx-certificate" check "${A[QPBX_CERT_FILE]}" "${A[QPBX_CERT_KEY_FILE]}" \
+    || die "the certificate cannot be used (QPBX_CERT_FILE, QPBX_CERT_KEY_FILE)"
+  echo "  Certificate checked"
+fi
 
 ## 5. Install
 
@@ -564,6 +577,8 @@ if a.get("QPBX_FAX_MAIL_PER_MINUTE"):
 if a.get("QPBX_ROLES"):
     v["qpbx_roles"] = [r.strip() for r in a["QPBX_ROLES"].split(",") if r.strip()]
 v["qpbx_cert_bare_domain"] = os.environ.get("QPBX_BARE_HERE") == "1"
+if a["QPBX_CERT_MODE"] == "external":
+    v["qpbx_cert_file"], v["qpbx_cert_key_file"] = a["QPBX_CERT_FILE"], a["QPBX_CERT_KEY_FILE"]
 if a["QPBX_CERT_MODE"] == "wildcard":
     v["qpbx_acme_dns_provider"] = a["QPBX_ACME_DNS_PROVIDER"]
     v["qpbx_acme_dns_env"] = dict(p.split("=", 1) for p in a.get("QPBX_ACME_DNS_ENV", "").split() if "=" in p)

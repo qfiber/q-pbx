@@ -14,20 +14,31 @@ addrs() { getent ahostsv4 "$1" | awk '{print $1}' | sort -u; }
 here=$( { addrs "$PORTAL"; ip -o -4 addr show scope global | awk '{sub("/.*", "", $4); print $4}'; } | sort -u)
 target=$(addrs "$PORTAL" | head -1)
 : "${target:=$(echo "$here" | head -1)}"
+drop() {
+  /usr/local/sbin/qpbx-acme --remove -d "$1" --ecc >/dev/null 2>&1 || true
+  rm -rf "{{ qpbx_tls_dir }}/tenants/$1" "{{ certificates_acme_config }}/${1}_ecc"
+  touch {{ qpbx_tls_dir }}/tenants/.updated
+}
 # A domain taken off, or its company deleted: no longer served nor renewed.
 [ -s "$1" ] && for dir in {{ qpbx_tls_dir }}/tenants/*/; do
   [ -d "$dir" ] || continue
   domain=$(basename "$dir")
   grep -qxF "$domain" "$1" && continue
-  /usr/local/sbin/qpbx-acme --remove -d "$domain" --ecc >/dev/null 2>&1 || true
-  rm -rf "$dir" "{{ certificates_acme_config }}/${domain}_ecc"
-  touch {{ qpbx_tls_dir }}/tenants/.updated
+  drop "$domain"
 done
 while read -r domain; do
   case $domain in *[!a-z0-9.-]*|'') continue ;; esac
 {% if qpbx_cert_mode == 'wildcard' %}
   # The wildcard certificate covers the default addresses.
   case $domain in *.{{ qpbx_domain }}) continue ;; esac
+{% elif qpbx_cert_mode == 'external' %}
+  # The operator's certificate may cover the default addresses.
+  case $domain in *.{{ qpbx_domain }})
+    if openssl x509 -in {{ qpbx_tls_dir }}/fullchain.pem -noout -checkhost "$domain" | grep "does match" >/dev/null; then
+      [ ! -d "{{ qpbx_tls_dir }}/tenants/$domain" ] || drop "$domain"
+      continue
+    fi ;;
+  esac
 {% endif %}
   dir={{ qpbx_tls_dir }}/tenants/$domain
   [ -s "$dir/fullchain.pem" ] && continue

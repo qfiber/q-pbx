@@ -37,6 +37,8 @@ wait under Unreleased until the next release takes them.
   sign in there only (`docs/DIRECTORY.md`). The email that asks them to is a template of its own.
 - Cells are invited on the directory's Cells page as well.
 - The platform dashboard of a new server shows the first steps to a working extension, until there is one (#101).
+- Your own certificate, got and renewed outside Q-PBX: certificate mode `external` in the installer, and
+  `qpbx certificate` to put each renewal in use (#102).
 - A device's UnifiedPush form also says where to copy the address in NovaDialer (#101).
 - A directory can have a standby in a second site, with a small witness in a third (with Ansible, `docs/DIRECTORY.md`): when one server stops, the
   shared sign-in page, the API and what the cells ask go on at the other within about a minute, without a DNS change. A running directory gets one without

@@ -112,8 +112,11 @@ qpbx_fwd_deb: "{{ lookup('ansible.builtin.fileglob', qpbx_packages_dir ~ '/qpbx-
 qpbx_sounds_deb: "{{ lookup('ansible.builtin.fileglob', qpbx_packages_dir ~ '/qpbx-sounds_*_all.deb', wantlist=True) | sort | last }}"
 qpbx_freeswitch_deb: "{{ lookup('ansible.builtin.fileglob', qpbx_packages_dir ~ '/qpbx-freeswitch_*_amd64.deb', wantlist=True) | sort | last }}"
 
-# Certificates: selfsigned (labs), wildcard (DNS-01) or per_host (HTTP-01).
+# Certificates: selfsigned (labs), wildcard (DNS-01), per_host (HTTP-01) or external (your own, renewed by
+# you: two PEM files on the server, and `qpbx certificate FULLCHAIN KEY` there after each renewal).
 qpbx_cert_mode: wildcard
+qpbx_cert_file: ""
+qpbx_cert_key_file: ""
 # In a cell built by `qpbx cluster` one server gets the certificates (DNS leads there) and copies
 # them to the others, which have this false.
 qpbx_cert_holder: true

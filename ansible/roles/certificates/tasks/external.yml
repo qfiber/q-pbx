@@ -1,0 +1,47 @@
+# The operator's own certificate, renewed outside Q-PBX: `qpbx certificate` puts each new one in place.
+# Let's Encrypt still gives what it does not cover: domains of companies' and resellers' own.
+- name: ACME client
+  ansible.builtin.include_tasks: acme.yml
+
+- name: Bootstrap certificate so the app can start without one
+  ansible.builtin.include_tasks: selfsigned.yml
+
+# The base domain is left out: it may be a website elsewhere.
+- name: Names the certificate has to cover (the last one only should)
+  ansible.builtin.copy:
+    dest: /etc/qpbx/certificate-names
+    content: |
+      {% for name in certificates_platform_names | reject('equalto', qpbx_domain) %}
+      {{ name }}
+      {% endfor %}
+      *.{{ qpbx_domain }}
+    mode: "0644"
+
+# From per_host or wildcard mode: a renewal would replace the certificate given.
+- name: Let's Encrypt's certificate for the platform's names is not renewed any more
+  become: true
+  become_user: qpbx-acme
+  ansible.builtin.shell: |
+    for name in "$DOMAIN" "$PORTAL" "*.$DOMAIN"; do
+      dir="{{ certificates_acme_config }}/${name}_ecc"
+      [ -d "$dir" ] || continue
+      /usr/local/sbin/qpbx-acme --remove -d "$name" --ecc || true
+      rm -rf "$dir"
+      echo dropped
+    done
+    rm -f {{ qpbx_tls_dir }}/.acme-installed-*
+  environment:
+    DOMAIN: "{{ qpbx_domain }}"
+    PORTAL: "{{ qpbx_portal_host }}"
+  register: certificates_dropped
+  changed_when: "'dropped' in certificates_dropped.stdout"
+
+- name: The certificate given
+  ansible.builtin.command:
+    argv: [/usr/local/sbin/qpbx-certificate, given, "{{ qpbx_cert_file }}", "{{ qpbx_cert_key_file }}"]
+  register: certificates_given
+  changed_when: "'In use' in certificates_given.stdout"
+  when: qpbx_cert_file | length > 0
+
+- name: Certificates of companies' and resellers' own domains
+  ansible.builtin.include_tasks: tenants.yml

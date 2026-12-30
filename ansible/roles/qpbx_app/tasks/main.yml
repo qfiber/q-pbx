@@ -212,8 +212,10 @@
       # qpbx migrate: the database migrations (the service runs them before it starts).
       # qpbx upgrade | rollback | status | restore: qpbx-upgrade (servers set up by the installer).
       # qpbx cluster: more servers in this installation (qpbx-cluster).
+      # qpbx certificate: a certificate got outside Q-PBX (qpbx-certificate).
       case "$1" in
         cluster) shift; exec /usr/local/sbin/qpbx-cluster "$@" ;;
+        certificate) shift; exec /usr/local/sbin/qpbx-certificate "$@" ;;
         upgrade | rollback | status | restore) exec /usr/local/sbin/qpbx-upgrade "$@" ;;
       esac
       set -a

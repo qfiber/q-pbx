@@ -176,4 +176,4 @@
 - name: Tenant domains' HTTPS servers
   ansible.builtin.command: /usr/local/sbin/qpbx-tls-reload
   changed_when: false
-  when: qpbx_cert_mode == 'per_host'
+  when: qpbx_cert_mode in ['per_host', 'external']

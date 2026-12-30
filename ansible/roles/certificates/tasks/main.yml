@@ -70,5 +70,26 @@
     state: started
     daemon_reload: true
 
+- name: Command for a certificate got elsewhere (qpbx certificate)
+  ansible.builtin.copy:
+    src: qpbx-certificate
+    dest: /usr/local/sbin/qpbx-certificate
+    mode: "0750"
+
+- name: Not used by the other modes
+  when: qpbx_cert_mode != 'external' or not qpbx_cert_holder
+  block:
+    - name: The command refuses
+      ansible.builtin.file:
+        path: /etc/qpbx/certificate-names
+        state: absent
+
+    - name: No certificate counts as the operator's
+      become: true
+      become_user: qpbx-acme
+      ansible.builtin.file:
+        path: "{{ qpbx_tls_dir }}/.external"
+        state: absent
+
 - name: Certificate for the chosen mode
   ansible.builtin.include_tasks: "{{ qpbx_cert_mode if qpbx_cert_holder else 'selfsigned' }}.yml"

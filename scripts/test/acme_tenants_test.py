@@ -38,10 +38,11 @@ esac""")
                            "qpbx_tls_dir": str(self.tls), "certificates_webroot": "/srv/acme",
                            "certificates_acme_config": str(self.tmp / "acme")}.items():
             script = script.replace("{{ %s }}" % var, value)
-        # As in per_host mode, without the wildcard mode's lines.
-        script = re.sub(r"{% if .*?{% endif %}\n", "", script, flags=re.S)
+        script = script.replace("{{ qpbx_domain }}", "pbx.test").replace("/usr/local/sbin/qpbx-acme", str(self.bin / "qpbx-acme"))
         self.script = self.tmp / "qpbx-acme-tenants"
-        self.script.write_text(script.replace("/usr/local/sbin/qpbx-acme", str(self.bin / "qpbx-acme")))
+        # As in per_host mode, without the other modes' lines; and as in external mode.
+        self.script.write_text(re.sub(r"{% if .*?{% endif %}\n", "", script, flags=re.S))
+        self.external = re.sub(r"{% if .*?{% elif [^\n]*'external' %}\n(.*?){% endif %}\n", r"\1", script, flags=re.S)
 
     def stub(self, name, body):
         p = self.bin / name
@@ -71,6 +72,17 @@ esac""")
         self.run_for("local.pbx.test")
         self.assertFalse(self.path("good.pbx.test", "").exists())
         self.assertTrue(self.path("local.pbx.test", "fullchain.pem").exists())
+
+    def test_the_operators_certificate_replaces_what_it_covers(self):
+        self.run_for("good.pbx.test")
+        self.script.write_text(self.external)
+        for names, kept in (("DNS:portal.pbx.test", True), ("DNS:*.pbx.test", False)):
+            subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-nodes",
+                            "-subj", "/CN=test", "-addext", f"subjectAltName={names}", "-keyout", os.devnull,
+                            "-out", self.tls / "fullchain.pem"], check=True, capture_output=True)
+            self.run_for("good.pbx.test")
+            self.assertEqual(self.path("good.pbx.test", "fullchain.pem").exists(), kept, names)
+        self.assertEqual(len(self.issues("good")), 1)
 
     def test_elsewhere_waits_without_asking(self):
         self.run_for("wrong.pbx.test")

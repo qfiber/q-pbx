@@ -111,6 +111,8 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 | `lab/done-when/cluster-faults.py <first-ip> <second-ip> <witness-ip>` | #8 lab check: a cell when things go wrong (S3 keys refused, a first installation stopped halfway and run again, a link among the certificates, a certificate missed by a server that was off, which accounts reach etcd and Patroni, a removal stopped halfway); same machines as `cluster.py` (about 15 minutes) |
 | `lab/done-when/cluster-restore.py <first-ip> <second-ip> <witness-ip> <spare-ip> <first-vm> <second-vm> <witness-vm>` | #8 lab check: a cell with backups to S3 is lost whole and rebuilt from them on a fourth machine, then grows into a cell again (what it needs first is at its top; about 12 minutes) |
 | `lab/done-when/cluster-key-service.py <first-ip> <second-ip> <witness-ip> <first-vm> <second-vm> <witness-vm>` | #8 lab check: a cell whose master key is in AWS KMS: installed as a single server, grown, its second server lost and replaced, the whole cell lost and rebuilt from its backups; the plain key on no server (the login of an IAM user in `~/.local/share/qpbx-lab/aws-kms.env`, or `KEY_ENV=openbao.env` after `lab/tools/openbao.sh <backup-ip>`; about 35 minutes) |
+| `sudo qpbx certificate FULLCHAIN KEY` (on a server in `external` certificate mode) | Checks a certificate got outside Q-PBX and puts it in use; run after every renewal (`docs/INSTALL.md`) |
+| `scripts/test/certificate_test.py` | Tests for `qpbx certificate` |
 | `scripts/test/cluster_test.py` | Tests for `qpbx cluster`'s rules and inventory |
 | `packaging/freeswitch/build-in-container.sh` | FreeSWITCH `.deb` into `out/` (Debian 13, FreeSWITCH 1.11, about 10 minutes) |
 | `lab/create-vm.sh` | Local Debian 13 lab VM (libvirt, bridged to `br0`; `QPBX_LAB_NET=network=default` for NAT) |
@@ -288,7 +290,7 @@ scripts or docs; the API stays in, since the suite sets everything up through `/
 `ansible/site.yml` builds a whole server from the packages in `out/`. Set the inventory
 (`ansible/inventories/<env>/`): `qpbx_domain`, `qpbx_management_ips` (allowed SSH, seeded as
 firewall entries with scope `ssh`; must include the machine running Ansible, or the run stops
-before touching the firewall), `qpbx_cert_mode`, SMTP
+before touching the firewall), `qpbx_cert_mode` (`external`: also `qpbx_cert_file` and `qpbx_cert_key_file`, paths on the server), SMTP
 settings, `qpbx_country` and `qpbx_timezone` (what a new server starts with: its number format and
 the new company form; used once, then the portal's), the human check (`qpbx_captcha_provider`: `pow`, `turnstile`, `friendly_captcha`,
 `captcha_eu` or `none`, with site key and secret for the outside services; email and the

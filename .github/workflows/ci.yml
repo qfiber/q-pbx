@@ -137,9 +137,11 @@ jobs:
         run: python scripts/test/log_export_test.py
       - name: The tenant certificate script
         run: python scripts/test/acme_tenants_test.py
+      - name: The command for certificates got elsewhere
+        run: python scripts/test/certificate_test.py
       - name: The check of mailed faxes' senders
         run: |
           sudo apt-get update -qq && sudo apt-get install -qqy python3-dkim python3-spf python3-publicsuffix2 >/dev/null
           /usr/bin/python3 scripts/test/mail_check_test.py
       - name: Shell
-        run: shellcheck -x $(git ls-files '*.sh') lab/lib/lab.sh ansible/roles/qpbx_app/files/qpbx-upgrade ansible/roles/backup_target/files/qpbx-backup-snapshot
+        run: shellcheck -x $(git ls-files '*.sh') lab/lib/lab.sh ansible/roles/qpbx_app/files/qpbx-upgrade ansible/roles/certificates/files/qpbx-certificate ansible/roles/backup_target/files/qpbx-backup-snapshot
