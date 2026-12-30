@@ -2566,7 +2566,8 @@ Kamailio gets its real config.
   - v0.2.0-beta.10 (2026-12-30): the portal's CSS and JavaScript, missing from beta.8's and beta.9's packages: Tailwind's
     installer refused GitHub's new certificate chain and the build went on (#100). The build now fetches it with curl,
     checks its SHA-256, and stops when a release lacks these files.
-  - Unreleased (2026-12-30): nginx's warnings about the open file limit and `listen ... http2` gone, the browser tab's icon served (#100).
+  - v0.2.0-beta.11 (2026-12-30): the directory of several cells whole (#9: resellers, statements, alerts and limits over the cells, a running
+    server as the first cell, a standby), certificates got outside Q-PBX (#102), first steps on a new server (#101), nginx's warnings about the open file limit and `listen ... http2` gone, the browser tab's icon served (#100).
 
 - HubSpot, the first CRM adapter, slice 1 (2026-12-22, spec phase 8; DECISIONS 2026-12-22):
   a company with the plan's `crm` feature pastes a HubSpot service key (Integrations > HubSpot,

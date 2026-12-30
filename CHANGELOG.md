@@ -7,6 +7,8 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+## [v0.2.0-beta.11] - 2026-12-30
+
 ### Added
 
 - In a directory of several cells, platform admins and resellers' admins sign in once, on the directory, and open each cell from
