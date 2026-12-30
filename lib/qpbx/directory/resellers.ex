@@ -96,6 +96,10 @@ defmodule QPBX.Directory.Resellers do
 
   defp replace(%{id: id} = r, chosen, actor) do
     ids = Enum.map(chosen, & &1.id)
+    out = for c <- cells(id), c.id not in ids, do: c.id
+    pull = [resellers_out: id]
+    Repo.update_all(from(c in Cell, where: c.id in ^(ids ++ out)), pull: pull)
+    Repo.update_all(from(c in Cell, where: c.id in ^out), push: pull)
 
     Repo.delete_all(
       from rc in ResellerCell, where: rc.reseller_id == ^id and rc.cell_id not in ^ids

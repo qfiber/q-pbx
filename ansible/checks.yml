@@ -1,0 +1,123 @@
+# What each server holds already, before site.yml writes anything: the first server of the inventory
+# gives the others its secrets, and the first with the data role its database. A failure stops
+# every server, not only the one it is about.
+# Asked by each server of itself and of those two: they may be left out of the run (--limit).
+- name: What the servers hold
+  ansible.builtin.shell:
+    executable: /bin/bash
+    cmd: |
+      python3 - <<'PY'
+      import glob, hashlib, json, os, subprocess
+
+      def ask(db, query):
+          ran = subprocess.run(["timeout", "30", "runuser", "-u", "postgres", "--", "psql", "-XqAt", "-d", db, "-c", query],
+                               cwd="/", env={**os.environ, "PGCONNECT_TIMEOUT": "5"}, capture_output=True, text=True)
+          return ran.stdout.strip() if ran.returncode == 0 else None
+
+      def database():
+          """none; empty (the package's own); other; installed; companies; unread."""
+          at = glob.glob("/var/lib/postgresql/*/main/PG_VERSION")
+          if not at:
+              return "none"
+          # The databases anyone made have numbers from 16384 on: seen also while PostgreSQL is stopped.
+          if not any(n.isdigit() and int(n) >= 16384 for p in at for n in os.listdir(os.path.dirname(p) + "/base")):
+              return "empty"
+          for db, query in (("postgres", "select count(*) = 1 from pg_database where datname = 'qpbx'"),
+                            ("qpbx", "select to_regclass('public.tenants') is not null")):
+              found = ask(db, query)
+              if found != "t":
+                  return "unread" if found is None else "other"
+          return {None: "unread", "f": "installed", "t": "companies"}[ask("qpbx", "select exists (select from public.tenants)")]
+
+      path = "/etc/qpbx/secrets.json"
+      secrets = json.load(open(path)) if os.path.exists(path) else {}
+      env = open("/etc/qpbx/qpbx.env").read().split() if os.path.exists("/etc/qpbx/qpbx.env") else []
+      print(json.dumps({
+          "secrets": {k: hashlib.sha256(json.dumps(v, sort_keys=True).encode()).hexdigest() for k, v in secrets.items()},
+          "wrapped": os.path.exists("/etc/qpbx/master-key.kms"),
+          "database": database(),
+          "patroni": bool(glob.glob("/etc/patroni/*-main.yml")),
+          "directory": "QPBX_DIRECTORY=true" in env,
+      }))
+      PY
+  delegate_to: "{{ item }}"
+  loop: "{{ ([inventory_hostname, qpbx_cell_first] + qpbx_data_hosts[:1]) | unique }}"
+  register: site_holds
+  changed_when: false
+  check_mode: false
+  any_errors_fatal: true
+  no_log: true
+
+- name: By server
+  ansible.builtin.set_fact:
+    site_held_by: "{{ dict(site_holds.results | map(attribute='item') | zip(site_holds.results | map(attribute='stdout') | map('from_json'))) }}"
+  no_log: true
+
+- name: What this one holds
+  ansible.builtin.set_fact:
+    site_held: "{{ site_held_by[inventory_hostname] }}"
+  no_log: true
+
+- name: The first server has the installation when any server has one
+  ansible.builtin.assert:
+    that: site_held.secrets | length == 0 or first.secrets | length > 0
+    fail_msg: >-
+      {{ inventory_hostname }} belongs to an installation and {{ qpbx_cell_first }}, the first server of the inventory, does not: it would
+      make new secrets and a new database for all. Put a server of the running installation first. Nothing was changed.
+  vars:
+    first: "{{ site_held_by[qpbx_cell_first] }}"
+  any_errors_fatal: true
+
+- name: The first server has its master key
+  ansible.builtin.assert:
+    that: site_held.secrets | length == 0 or 'cloak_key' in site_held.secrets or site_held.wrapped
+    fail_msg: >-
+      The first server of the inventory has secrets but no master key: put one with the app first, or put back master-key.kms or the
+      backed-up key (docs/DEVELOPING.md, Master key in a key service). Nothing was changed.
+  when: inventory_hostname == qpbx_cell_first
+  any_errors_fatal: true
+
+# Each server has the secrets of its roles only; a password somebody changed on the first one is no other installation.
+- name: One installation
+  ansible.builtin.assert:
+    that: >-
+      both | length == 0
+      or (same | length > 0 and ('cloak_key' not in both or 'cloak_key' in same))
+    fail_msg: >-
+      {{ inventory_hostname }} and {{ qpbx_cell_first }}, the first server of the inventory, belong to different installations: their
+      secrets are not the same. Take the wrong one out, or erase it if nothing on it is needed. Nothing was changed.
+  vars:
+    first: "{{ site_held_by[qpbx_cell_first].secrets }}"
+    both: "{{ site_held.secrets | list | intersect(first | list) }}"
+    same: "{{ site_held.secrets | dict2items | intersect(first | dict2items) | map(attribute='key') | list }}"
+  any_errors_fatal: true
+
+- name: The database is where the others copy it from
+  ansible.builtin.assert:
+    that: >-
+      site_held.database in ['none', 'empty'] or inventory_hostname == qpbx_data_hosts[0]
+      or (site_held.patroni and site_held_by[qpbx_data_hosts[0]].database not in ['none', 'empty'])
+    fail_msg: >-
+      {{ inventory_hostname }} has a database, and the others would copy that of {{ qpbx_data_hosts[0] }}, the first server of the
+      inventory with one, over it. Put {{ inventory_hostname }} first if its database is the right one, else erase the server.
+      Nothing was changed.
+  when: qpbx_data_cluster and 'data' in qpbx_parts
+  any_errors_fatal: true
+
+# The firewall of a directory closes the phones' ports.
+- name: A server with companies never becomes a directory
+  ansible.builtin.assert:
+    that: site_held.database != 'companies' and (site_held.database != 'unread' or site_held.directory)
+    fail_msg: "{{ site_has_companies if site_held.database == 'companies' else site_unread }} Nothing was changed."
+    success_msg: >-
+      {{ 'The database cannot be read now, so whether it has companies was not checked; this server is a directory already: going on.'
+         if site_held.database == 'unread' else 'No companies here.' }}
+  vars:
+    site_has_companies: >-
+      This server has companies: it cannot become a directory, but it can be the first cell of one on
+      another server (docs/DIRECTORY.md).
+    site_unread: >-
+      This server has a database that cannot be read now, so nobody can tell whether it has companies, and a
+      server with companies must not become a directory. Start PostgreSQL and run this again.
+  when: "'directory' in qpbx_roles"
+  any_errors_fatal: true

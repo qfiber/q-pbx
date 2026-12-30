@@ -2,41 +2,63 @@ defmodule QPBX.Directory.Cells do
   @moduledoc "The directory's side: its cells, their invitations and their certificates."
   import Ecto.Query
   alias QPBX.{Billing, Core}
-  alias QPBX.Directory.{Authority, CallShare, Cell, Entry, ResellerCell, X509}
+  alias QPBX.Directory.{Authority, CallShare, Cell, Entry, HandUp, ResellerCell, X509}
   alias QPBX.Repo
 
   # As long as an invitation of `qpbx cluster`.
   @token_seconds 86_400
 
-  @spec invite(map(), term(), boolean()) ::
+  @spec invite(map(), term(), boolean() | :first_cell) ::
           {:ok, Cell.t(), String.t()}
-          | {:error, Ecto.Changeset.t() | {:removed, non_neg_integer()}}
-  def invite(attrs, actor, same_cell?) do
+          | {:error, Ecto.Changeset.t() | {:removed, non_neg_integer()} | {:not_new, [tuple()]}}
+  def invite(attrs, actor, known) do
+    first? = known == :first_cell
     secret = 32 |> :crypto.strong_rand_bytes() |> Base.url_encode64(padding: false)
+    secret = if first?, do: HandUp.mark() <> secret, else: secret
     expires = DateTime.add(now(), @token_seconds)
 
     invite = fn ->
-      with %Cell{} = cell <- known(attrs, same_cell?) do
+      with %Cell{} = cell <- known(attrs, known) do
         cell
         |> Cell.changeset(attrs)
+        |> Ecto.Changeset.change(hand_up: hand_up(cell, first?))
         |> Ecto.Changeset.change(token_hash: hash(secret), token_expires_at: expires)
         |> Repo.insert_or_update()
       end
     end
 
-    with {:ok, cell} <- audited(invite, actor, "directory.cell_invited", [:address]),
+    fields = if first?, do: [:address, :hand_up], else: [:address]
+
+    with {:ok, cell} <- audited(invite, actor, "directory.cell_invited", fields),
          do: {:ok, cell, cell.id <> "." <> secret}
+  end
+
+  defp hand_up(_cell, true), do: "awaited"
+  defp hand_up(%{hand_up: "done"}, _), do: "done"
+  defp hand_up(_cell, _), do: nil
+
+  # The one that has not handed up yet is invited again as often as it takes, joined, removed or not.
+  defp known(attrs, :first_cell) do
+    cell = invited_as(attrs) || %Cell{}
+
+    case HandUp.there(cell.id) do
+      [] -> cell
+      there -> {:error, {:not_new, there}}
+    end
   end
 
   # A removed cell of that name comes back with its names once it joins.
   defp known(attrs, same_cell?) do
-    name = %Cell{} |> Cell.changeset(attrs) |> Ecto.Changeset.get_field(:name)
-
-    case name && locked(name) do
+    case invited_as(attrs) do
       %Cell{removed_at: %DateTime{}} = cell when same_cell? -> cell
       %Cell{removed_at: %DateTime{}} = cell -> {:error, {:removed, counted(cell).entries}}
       _ -> %Cell{}
     end
+  end
+
+  defp invited_as(attrs) do
+    name = %Cell{} |> Cell.changeset(attrs) |> Ecto.Changeset.get_field(:name)
+    name && locked(name)
   end
 
   defp locked(name), do: Repo.one(from c in Cell, where: c.name == ^name, lock: "FOR UPDATE")

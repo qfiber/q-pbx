@@ -11,12 +11,28 @@
       ansible.builtin.assert:
         that: qpbx_roles | length > 0 and qpbx_roles | difference(['edge', 'media', 'app', 'data', 'witness', 'directory']) | length == 0
         fail_msg: "qpbx_roles takes edge, media, app, data, witness and directory (got {{ qpbx_roles }})."
-    - name: A directory is a server of its own
+    - name: A directory is a server of its own, or two and a witness
       ansible.builtin.assert:
         that: >-
-          qpbx_cell_hostvars | selectattr('qpbx_roles', 'contains', 'directory') | length == 0
-          or (qpbx_roles | length == 1 and not qpbx_in_cell)
-        fail_msg: The directory role goes with no other role, and in an inventory without other servers.
+          qpbx_directory_hosts | length == 0
+          or (qpbx_roles in [['directory'], ['witness']]
+              and [qpbx_directory_hosts | length, qpbx_witness_hosts | length] in [[1, 0], [2, 1]])
+        fail_msg: The directory role goes with no other role, and in an inventory of its own, alone or two of them and a witness.
+    - name: Two directory servers and their witness talk over a private network
+      ansible.builtin.assert:
+        that: >-
+          qpbx_cell_ips | length == 3 and qpbx_cell_ips | map('ansible.utils.ipaddr') | select | length == 3
+          and qpbx_cell_ips | map('ansible.utils.ipaddr', 'public') | select | length == 0
+        fail_msg: >-
+          Set qpbx_cell_ip of all three servers to their addresses in an encrypted network between them, not public
+          ones: what they tell each other (the database, the votes) is not encrypted by itself. docs/DIRECTORY.md, The standby,
+          has the settings for WireGuard.
+      when: qpbx_directory_hosts | length > 1
+      any_errors_fatal: true
+    # Before anything is written, on any server.
+    - name: What the servers hold already
+      ansible.builtin.import_tasks: checks.yml
+      tags: [always]
     - name: A cell's votes are odd and its data servers two at most
       ansible.builtin.assert:
         that: >-
@@ -29,7 +45,7 @@
         fail_msg: A cell with more than one app server needs qpbx_storage_type s3 (every app server reads the files).
     - name: At least one media server
       ansible.builtin.assert:
-        that: qpbx_media_hosts | length >= 1 or not qpbx_in_cell
+        that: qpbx_media_hosts | length >= 1 or not qpbx_in_cell or qpbx_directory_hosts | length > 0
         fail_msg: A cell needs a server with the media role.
   # Tags limit a deploy to what changed: --tags app (the app's package and settings),
   # kamailio, freeswitch; no tags: everything (a new server, or the end of a phase).
@@ -43,7 +59,7 @@
     - role: postgres
       when: "'data' in qpbx_parts"
     - role: valkey
-      when: qpbx_data_cluster and inventory_hostname in qpbx_vote_hosts
+      when: qpbx_valkey and inventory_hostname in qpbx_vote_hosts
     - role: storage
       when: "'app' in qpbx_parts or 'media' in qpbx_parts"
     - role: certificates

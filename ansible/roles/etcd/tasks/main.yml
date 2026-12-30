@@ -28,13 +28,29 @@
 # A new server in a cell that already votes (it replaces one that was removed) joins its etcd: the
 # running members must know it before it starts, and it must not start a vote of its own. A server
 # that the others started with is not new: their first installation stopped before it started too,
-# and they answer nothing until it does.
+# and they answer nothing until it does. One that they answer without is new again: it was taken out,
+# and stands at the address of the one before; one they know without a name was added and has not started yet.
+- name: Members as the others have them
+  ansible.builtin.shell: |
+    for ip in {{ etcd_set | map(attribute='qpbx_cell_ip') | join(' ') }}; do
+      curl -sf -m 10 -d '{}' "http://$ip:2379/v3/cluster/member/list" && exit
+    done
+  register: etcd_members
+  changed_when: false
+  failed_when: false
+  vars: &etcd_set
+    etcd_set: "{{ qpbx_vote_hosts | map('extract', hostvars) | selectattr('etcd_ours', 'defined')
+      | selectattr('etcd_ours.rc', 'eq', 0) | list }}"
+  when: etcd_ours.rc != 0
+
 - name: Which servers vote already
   ansible.builtin.set_fact:
-    etcd_running: "{{ [] if etcd_set | map(attribute='etcd_ours.stdout') | select('search', '//' ~ (qpbx_cell_ip | regex_escape) ~ ':2380') | list
-      else etcd_set | map(attribute='qpbx_cell_ip') | list }}"
+    etcd_running: "{{ [] if not taken_out and etcd_set | map(attribute='etcd_ours.stdout')
+      | select('search', '//' ~ (qpbx_cell_ip | regex_escape) ~ ':2380') | list else etcd_set | map(attribute='qpbx_cell_ip') | list }}"
   vars:
-    etcd_set: "{{ qpbx_vote_hosts | map('extract', hostvars) | selectattr('etcd_ours', 'defined') | selectattr('etcd_ours.rc', 'eq', 0) | list }}"
+    <<: *etcd_set
+    started: '"name":"[^"]+","peerURLs":\["http://{{ qpbx_cell_ip | regex_escape }}:2380"'
+    taken_out: "{{ 'peerURLs' in etcd_members.stdout | default('') and etcd_members.stdout is not search(started) }}"
 
 - name: Known to the running members
   ansible.builtin.shell: |

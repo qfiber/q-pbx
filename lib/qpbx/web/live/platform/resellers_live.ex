@@ -11,7 +11,7 @@ defmodule QPBX.Web.Platform.ResellersLive do
   alias QPBX.Core.Reseller
   alias QPBX.Web.ResellerAdminParts
 
-  @changes ~w(save suspend resume invite_admin delete)
+  @changes ~w(save suspend resume invite_admin send_setup_links delete)
 
   @impl true
   def mount(_params, _session, socket),
@@ -110,6 +110,19 @@ defmodule QPBX.Web.Platform.ResellersLive do
         {:noreply,
          assign(socket, admin_form: to_form(Map.put(cs, :action, :validate), as: :admin))}
     end
+  end
+
+  def handle_event("send_setup_links", _, socket) do
+    %{reseller: r, current_account: actor} = socket.assigns
+    sent = ResellerAdminParts.send_setup_links(r, actor)
+
+    {:noreply,
+     socket
+     |> put_flash(
+       :info,
+       ngettext("One setup link is on its way.", "%{count} setup links are on their way.", sent)
+     )
+     |> editing(r)}
   end
 
   def handle_event("remove_admin", %{"id" => id}, socket) do
@@ -405,6 +418,11 @@ defmodule QPBX.Web.Platform.ResellersLive do
         hint={gettext("They sign in at /reseller with two-factor authentication.")}
       >
         <ResellerAdminParts.admins admins={@admins} form={@admin_form} read_only={@read_only} />
+        <ResellerAdminParts.without_password
+          :if={!@read_only}
+          admins={@admins}
+          directory?={@cells != nil}
+        />
       </.section>
 
       <.section

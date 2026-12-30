@@ -9,6 +9,7 @@ RUN apt-get update -qq \
  && useradd -m -s /bin/bash debian \
  && echo "debian ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/debian \
  && mkdir -p /home/debian/.ssh && chmod 700 /home/debian/.ssh && chown debian: /home/debian/.ssh \
- && systemctl enable ssh
+ && systemctl enable ssh \
+ && rm -f /var/lib/dbus/machine-id && : > /etc/machine-id
 STOPSIGNAL SIGRTMIN+3
 CMD ["/sbin/init"]

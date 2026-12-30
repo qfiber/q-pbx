@@ -2,6 +2,36 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-30: An existing installation becomes a cell, and hands its settings and resellers up once
+
+What (#9, G-8): the installation stays where it is and becomes the first cell of a new, empty directory, which takes its plans, settings and resellers with
+the same ids in one transaction, or nothing, and only when its own export is then the same. The body goes in parts of 600 kB. The first
+cell copies nothing before that. Resellers' admins are made on the directory without a password. They go on signing in at the cell until their account there has a password and a second factor;
+then the cell's loses its own, for good, and is a copy like any other. Leaving gives it back without a password. An admin the cell gave the reseller while it was out of
+the directory stays the cell's own: `directory_status()` names them, and only the cell can remove them.
+Taking a reseller out of a cell ends its admins' accounts there; removing the cell, maybe by mistake, does not.
+A reseller's own address goes on in the cell until the directory has a certificate for it. Its discount goes up too. The cell bills the month of the move.
+Why: nothing is typed twice, no call, price or address changes on the day of the move, and an admin who never reads the email is not locked out.
+Cost: with the directory down these admins cannot sign in to the cell; after leaving they need a setup link; both servers need the same release.
+Rejected: turning the installation into the directory (its addresses, phones and keys would all have to move); copying passwords and second factors
+up; one large request (nginx takes 1 MB); merging with what a directory already has; two sign-ins for one person (a password changed or a second factor reset in one place would not reach the other); ending the
+cell's sign-in on the day of the move, before they have another; deleting an admin the directory never had.
+
+## 2026-12-30: The directory's standby is a cell's data failover behind one name with two addresses
+
+What (#9, G-8): two servers with the role `directory` and a witness in one inventory: PostgreSQL under Patroni, both apps one cluster, files in S3, no
+Valkey. Both addresses are in the DNS under the directory's name. A cell asks the address that answered last and goes on to the other when it gets no answer in
+its part of the time, or a 5xx. Each server has its own web certificate and front certificate, and passes on a certificate authority's question it does not know.
+Why: everything but the client and that question was there and tested for cells; no DNS change and no address that moves between two sites is needed.
+Patroni's synchronous mode, for the directory only: a sign-out, a removal or a name that was answered must not come undone. A server whose app is away or cannot write
+refuses HTTPS by its own firewall table; the rule is measured anew all the time and in no file, so it is in nobody's way (nginx, the playbook, renewals, an upgrade).
+The heartbeat's answer carries the database's timeline, and another one starts the comparison of names.
+Cost: a request of a cell can arrive twice (each of them already had to bear a lost answer); a change waits for the other site, and up to 11 s when the standby
+goes away without a word; while the primary runs alone it is the only copy.
+Rejected: Patroni's strict mode, in which a dead standby stops every change; stopping nginx on a server that cannot serve, which an admin, the playbook or a renewal
+would start again; a DNS change at each failure (slow, and one more service to depend on); an address moved by BGP or the provider (not everyone has one); copying the web
+certificate between the servers, which needs a key from one to the other that `qpbx cluster` has and an inventory by hand has not; Valkey there, which nothing on a directory uses.
+
 ## 2026-12-30: The directory bills whole months, and a statement once approved stays as it is
 
 What (#9, G-7): in a directory of several cells the statements are made there from the days the cells give, from the month a cell

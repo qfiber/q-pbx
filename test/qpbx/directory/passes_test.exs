@@ -95,6 +95,7 @@ defmodule QPBX.Directory.PassesTest do
              locale: c.admin.locale,
              reseller_id: nil,
              terms_version: Core.terms_version(),
+             handed_up: false,
              page: nil
            }
 
@@ -103,6 +104,19 @@ defmodule QPBX.Directory.PassesTest do
     assert {:ok, person} = Directory.redeem_pass(c.here, pass(admin, session(admin)))
     assert %{kind: "reseller_admin", reseller_id: id} = person
     assert id == reseller.id
+  end
+
+  test "is refused for a cell removed and back until the reseller is let into it again" do
+    {reseller, admin} = reseller_here()
+    session = session(admin)
+    {:ok, _} = Directory.remove_cell("here", @actor)
+    cell = %{name: "here", address: "https://here.example.test"}
+    {:ok, _, token} = Directory.invite_cell(cell, @actor, true)
+    request = Directory.X509.request(Directory.X509.new_key())
+    {:ok, _, _} = Directory.accept_cell(token, request)
+    assert Directory.issue_pass("here", admin, session) == {:error, :not_found}
+    :ok = Directory.put_reseller_cells(reseller, ["here"], @actor)
+    assert {:ok, _, _} = Directory.issue_pass("here", admin, session)
   end
 
   test "is refused to another cell, which does not use it up", c do
@@ -168,7 +182,7 @@ defmodule QPBX.Directory.PassesTest do
     assert email == to_string(c.admin.email)
 
     assert reply |> Map.keys() |> Enum.sort() ==
-             ~w(email id kind locale name page pass reseller_id terms_version)
+             ~w(email handed_up id kind locale name page pass reseller_id terms_version)
 
     assert ask.(mine, token).resp_body == refused.resp_body
 
@@ -422,7 +436,7 @@ defmodule QPBX.Directory.PassesTest do
         Membership.beat()
         id = copy.id
         assert_received {:heartbeat, %{"accounts" => [%{"id" => ^id} = sent]}}
-        assert Enum.sort(Map.keys(sent)) == ~w(email id kind)
+        assert Enum.sort(Map.keys(sent)) == ~w(email id kind own)
         assert Core.get_platform_admin(id)
       end
 

@@ -361,6 +361,47 @@ defmodule QPBX.Directory.ReservationsTest do
     assert cell_of("slug", tenant.slug) == "here"
   end
 
+  test "another database at the directory: the names are compared at once, also when it moved meanwhile" do
+    tenant = DirectoryNginx.older(fn -> tenant_fixture() end)
+    join()
+    due? = fn -> Directory.membership().reconcile_after == nil end
+
+    Reservations.reconcile()
+    refute due?.()
+    # Heard for the first time, as after an upgrade; then the same again.
+    for _ <- 1..2 do
+      Membership.beat()
+      assert Directory.membership().database == Directory.database_history()
+      refute due?.()
+    end
+
+    # The directory is back at a moment before the name was reserved.
+    Repo.delete_all(from e in Entry, where: e.value == ^tenant.slug)
+    Repo.update_all(Membership, set: [database: "0000000A"])
+    before = Directory.membership()
+    Membership.beat()
+    assert due?.()
+    Reservations.reconcile()
+    assert cell_of("slug", tenant.slug) == "here"
+    refute due?.()
+
+    # A comparison that began before that.
+    Membership.reconciled(before, {:ok, [], false})
+    assert due?.()
+  end
+
+  test "a directory of an older release says nothing of its database" do
+    DirectoryNginx.older(fn -> tenant_fixture() end)
+    join()
+    Reservations.reconcile()
+
+    address(DirectoryNginx.start({DirectoryNginx.Elsewhere, {self(), nil, nil}}))
+
+    Membership.beat()
+    assert %{database: nil, last_success_at: %DateTime{}} = m = Directory.membership()
+    assert m.reconcile_after != nil
+  end
+
   test "a join makes a member of an installation already asked" do
     refute Reservations.member?()
     join()

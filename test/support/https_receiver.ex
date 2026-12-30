@@ -3,8 +3,9 @@ defmodule QPBX.HttpsReceiver do
   An HTTPS server on 127.0.0.1 for a test, with its own certificate authority, trusted by
   `QPBX.Integrations.OutboundHTTP` (its address allowed and its CA added, as the lab does) until
   the test ends. `start/1` takes a plug (a module, `{module, opts}`, or a function of the conn
-  and its body answering `{status, body}`), and TLS options over its own, and returns the server's
-  base URL.
+  and its body answering `{status, body}`), and TLS options over its own (and `ip`, to listen
+  elsewhere), and returns the server's base URL. Its certificate is also for
+  `receiver.example.test`.
   """
   use Boundary, top_level?: true, check: [in: false, out: false]
   import ExUnit.Callbacks
@@ -27,8 +28,12 @@ defmodule QPBX.HttpsReceiver do
   def start(fun, tls) when is_function(fun, 2), do: start({FunPlug, {fun}}, tls)
 
   def start(plug, tls) do
+    {ip, tls} = Keyword.pop(tls, :ip, {127, 0, 0, 1})
     k = [key: {:namedCurve, :secp256r1}, digest: :sha256]
-    san = {:Extension, {2, 5, 29, 17}, false, [iPAddress: <<127, 0, 0, 1>>]}
+
+    san =
+      {:Extension, {2, 5, 29, 17}, false,
+       [iPAddress: <<127, 0, 0, 1>>, dNSName: ~c"receiver.example.test"]}
 
     data =
       :public_key.pkix_test_data(%{
@@ -41,7 +46,7 @@ defmodule QPBX.HttpsReceiver do
         {Bandit,
          plug: plug,
          scheme: :https,
-         ip: {127, 0, 0, 1},
+         ip: ip,
          port: 0,
          startup_log: false,
          thousand_island_options: [transport_options: Keyword.merge(data.server_config, tls)]}

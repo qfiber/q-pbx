@@ -111,13 +111,19 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   (`{:error, :directory}` from every change of it and its brand, and a new admin) or the cell's own; their password and logos come
   by `put_password/2` and `put_logo/3` for those `wanting/0`; `gone/1` are those to remove.
   `offered_plans/1`: which of these plans a new company may get there.
-- A directory's people in its cell (`QPBX.Core.DirectoryAccounts`, #9): `enter/2` makes or updates the platform or reseller admin
+- An installation that becomes the first cell of a new directory (`QPBX.Core.HandedUp`, G-8): in the cell `give/0` (its resellers' domain, mail password,
+  onboarding and admins; marks the resellers `moved` and the admins `handed_up`), on the directory `made/0` (what an admin made there already), `emails/1` (which of them are of admins that came so), `begin/1` and `take/1`. The admins stay the
+  cell's own accounts beside the directory's of the same id: listed in `directory_accounts/0` with `own: true`, not among the reserved names.
+  `finish_directory_accounts/1` makes copies of those the directory has with a password and a second factor: theirs here go, with passkeys, recovery codes, unused setup
+  links and the sessions not begun with a pass (audit `directory.account_finished`). `admins_only_here/0`: emails of a copied reseller's admins the directory does not have.
+- A directory's people in its cell (`QPBX.Core.DirectoryAccounts`, #9): `enter/2` makes (`handed_up` when the pass says so and the reseller is `moved`) or updates the platform or reseller admin
   with the directory's id (`from_directory`, no password or second factor) and starts their session (audit `account.login`,
   method `directory`); `{:error, :own_account | :no_reseller | :suspended}`. Emails are unique among this installation's own
   accounts only: a directory's may repeat one, and a search by email finds the own one first. What changes such an account
   or its credentials (setup link, password, 2FA, passkeys, profile, `confirm_identity/2`) is `{:error, :directory_account}`.
-  `leave_directory_accounts/0` removes them and their sessions; `remove_directory_accounts/1` those of `directory_accounts/0` the
-  directory has no more, unless they entered since (audit `directory.account_removed`). `admins/1`, on the directory: who has these ids.
+  `leave_directory_accounts/0` removes them and their sessions, but gives back those `handed_up` as the cell's own, without a password; `remove_directory_accounts/1` those of `directory_accounts/0` the
+  directory has no more, unless a copy entered since (audit `directory.account_removed`). `admins/1`, on the directory: who has these ids, and
+  whether the account is `finished` (a password and a second factor).
 - Plans: `list_plans/0`, `get_plan!/1`, `change_plan/2`, `create_plan/2`, `update_plan/3`
   (announces `ConfigChanged` "plans", so call control uses the new limits at once).
 - Resellers (platform, `QPBX.Core.Resellers`, table `resellers`; `docs/RESELLERS.md`, R-1):
@@ -147,7 +153,8 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   nil), `custom_domain?/1`, `default_host/1`, `certificate_domains/0`, `portal_url/1` (where links
   for an account or company go), `change_tenant_domain/2`, `update_tenant_domain/3` (audited
   `tenant.domain`, publishes `TenantsChanged`). One own domain each, unique across both tables. A reseller copied from a
-  directory has none here: its addresses lead there.
+  directory has none here: its addresses lead there; one that was this cell's own before (`moved`) keeps them, never in links, its own domain
+  until the directory has a certificate for it (`Addresses.issued?/1`; the copy brings a hash of the domain until then).
 - A reseller's own companies (`QPBX.Core.ResellerTenants`, R-2), all in its scope:
   `list_reseller_tenants/1`, `get_reseller_tenant!/2` (raises for anyone else's),
   `list_reseller_plans/1`, `create_reseller_tenant/4`, `update_reseller_tenant/4` (only the fields a
@@ -648,7 +655,9 @@ and register when it goes. `Leader.run/4` applies a function on the leader (here
 server or before an election), `cast/3` without waiting, `leader?/0`; `start_child/1` (through `run/4`)
 starts a child that chose not to start before (`:ignore`). When two halves of a cut
 cluster meet again, `:global` keeps one registration and kills the other process; its children
-stop with it.
+stop with it. The name can also go without a word (a leader that starts anew just as the link comes back
+registers on the other side too, over the one there, before `:global` compares the halves), so each looks
+every 2 s: one without the name ends its children and waits, and one that finds the name free takes it.
 
 **Gotchas:**
 - New tenant tables get `QPBX.Repo.RLS.enable/1` in their migration, and every tenant-facing

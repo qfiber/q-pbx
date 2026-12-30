@@ -10,6 +10,7 @@ defmodule QPBX.Core.Leader do
   require Logger
 
   @name __MODULE__
+  @check_ms 2_000
 
   def child_spec(children),
     do: %{id: __MODULE__, start: {__MODULE__, :start_link, [children]}, type: :supervisor}
@@ -65,7 +66,7 @@ defmodule QPBX.Core.Leader do
   @impl true
   def init(children) do
     Process.flag(:trap_exit, true)
-    {:ok, %{children: children, sup: nil}, {:continue, :elect}}
+    {:ok, %{children: children, sup: nil, watched: nil}, {:continue, :elect}}
   end
 
   # A server starting meets the others before its first election: registering alone and meeting
@@ -74,30 +75,54 @@ defmodule QPBX.Core.Leader do
   def handle_continue(:elect, s) do
     QPBX.Core.Cluster.connect()
     :global.sync()
+    Process.send_after(self(), :check, @check_ms)
     elect(s)
   end
 
+  # The name can go to another without a word: one that registers just as a cut link comes back
+  # takes it on this side too, before :global compares the two halves' names.
   @impl true
-  def handle_info(:elect, s), do: elect(s)
-  def handle_info({:DOWN, _, :process, _, _}, s), do: elect(s)
+  def handle_info(:check, s) do
+    Process.send_after(self(), :check, @check_ms)
+    elect(s)
+  end
+
+  def handle_info({:DOWN, _, :process, pid, _}, %{watched: pid} = s),
+    do: elect(%{s | watched: nil})
+
   # Its children's supervisor gave up: so does this, and the restart elects again.
   def handle_info({:EXIT, sup, reason}, %{sup: sup} = s), do: {:stop, reason, s}
   def handle_info(_msg, s), do: {:noreply, s}
 
   defp elect(s) do
-    case :global.register_name(@name, self()) do
-      :yes ->
-        Logger.info("cell leader: #{node()}")
-        {:ok, sup} = Supervisor.start_link(s.children, strategy: :one_for_one)
-        {:noreply, %{s | sup: sup}}
+    me = self()
 
-      :no ->
-        case :global.whereis_name(@name) do
-          :undefined -> Process.send_after(self(), :elect, 1_000)
-          pid -> Process.monitor(pid)
-        end
-
-        {:noreply, s}
+    case :global.whereis_name(@name) do
+      ^me -> {:noreply, s}
+      :undefined -> if :global.register_name(@name, me) == :yes, do: lead(s), else: {:noreply, s}
+      pid -> follow(s, pid)
     end
+  end
+
+  # The children of one that lost the name and has it again went on.
+  defp lead(%{sup: nil} = s) do
+    Logger.info("cell leader: #{node()}")
+    {:ok, sup} = Supervisor.start_link(s.children, strategy: :one_for_one)
+    {:noreply, %{s | sup: sup}}
+  end
+
+  defp lead(s), do: {:noreply, s}
+
+  defp follow(%{sup: nil, watched: pid} = s, pid), do: {:noreply, s}
+
+  defp follow(%{sup: nil} = s, pid) do
+    Process.monitor(pid)
+    {:noreply, %{s | watched: pid}}
+  end
+
+  defp follow(s, pid) do
+    Logger.warning("cell leader no longer: #{node(pid)} is")
+    Supervisor.stop(s.sup, :shutdown)
+    follow(%{s | sup: nil}, pid)
   end
 end

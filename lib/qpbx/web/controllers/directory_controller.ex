@@ -35,11 +35,17 @@ defmodule QPBX.Web.DirectoryController do
     # A cell of an older release lists none.
     with {:ok, ended} <- Directory.ended_sessions(cell, params["sessions"] || []),
          {:ok, gone} <- Directory.gone_accounts(cell, params["accounts"] || []),
+         {:ok, finished} <- Directory.finished_accounts(cell, params["accounts"] || []),
          {:ok, elsewhere} <- Directory.heartbeat(cell, params) do
       # `alerts`: taken, so the cell leaves telling the directory's people of them to us.
-      reply = %{ended: ended, gone: gone, resellers: elsewhere, alerts: true}
-      version = Directory.settings_version()
-      json(conn, Map.merge(reply, %{time: DateTime.utc_now(), settings: version}))
+      reply = %{ended: ended, gone: gone, finished: finished, resellers: elsewhere, alerts: true}
+      version = Directory.settings_version(cell)
+      database = Directory.database_history()
+
+      json(
+        conn,
+        Map.merge(reply, %{time: DateTime.utc_now(), settings: version, database: database})
+      )
     else
       error -> answer(conn, error)
     end
@@ -55,6 +61,8 @@ defmodule QPBX.Web.DirectoryController do
   end
 
   def settings(conn, params), do: answer(conn, Directory.settings_part(params["part"]))
+
+  def hand_up(conn, params), do: answer(conn, Directory.take_hand_up(cell(conn), params))
 
   def reseller(conn, params),
     do: answer(conn, Directory.reseller_part(cell(conn), params["id"], params["part"]))

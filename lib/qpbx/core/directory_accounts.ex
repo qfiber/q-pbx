@@ -3,13 +3,36 @@ defmodule QPBX.Core.DirectoryAccounts do
   Platform admins and resellers' admins whose accounts are on the directory of the cells (#9, G-5), in a cell:
   a row with the directory's id and `from_directory`, without password or second factor, made when they
   enter with a pass (`QPBX.Directory.Passes`). Everything about the account is changed on the directory:
-  here it is `{:error, :directory_account}`.
+  here it is `{:error, :directory_account}`. The admins a reseller had here before it was handed up to the directory
+  (`QPBX.Core.HandedUp`) have one account in both places: the one here keeps its password and second factor until the one
+  there has both, and is a copy from then on (`finish/1`).
   """
   import Ecto.Query
-  alias QPBX.Core.{Accounts, Audit, PlatformAdmin, Reseller, ResellerAdmin, Sessions}
+
+  alias QPBX.Core.{
+    Accounts,
+    Audit,
+    HandedUp,
+    Passkey,
+    Passkeys,
+    PlatformAdmin,
+    Reseller,
+    ResellerAdmin
+  }
+
+  alias QPBX.Core.Sessions
   alias QPBX.Repo
 
   @kinds %{"platform_admin" => PlatformAdmin, "reseller_admin" => ResellerAdmin}
+
+  @type listed :: %{
+          id: String.t(),
+          kind: String.t(),
+          email: String.t(),
+          row: String.t(),
+          own: boolean(),
+          copy: boolean()
+        }
 
   @doc "`:ok` for an account of this installation's own, else `{:error, :directory_account}`."
   @spec own(struct()) :: :ok | {:error, :directory_account}
@@ -18,7 +41,8 @@ defmodule QPBX.Core.DirectoryAccounts do
 
   @doc """
   The session of a person the directory vouched for (audited `account.login`): `{:ok, account, token, session}`.
-  `:own_account`: the id is an account of this installation, which is never changed; `:no_reseller`: it is not in
+  `:own_account`: the id is an account of this installation, which is never changed (but an admin of that very reseller,
+  a copy, had it here before and enters as themselves); `:no_reseller`: it is not in
   this cell; `:suspended`: it is, here. An email that one of the cell's own admins has changes nothing: they
   stay two accounts.
   """
@@ -56,9 +80,18 @@ defmodule QPBX.Core.DirectoryAccounts do
 
   defp put(%{kind: "reseller_admin", reseller_id: id} = person) do
     case Repo.get(Reseller, id) do
-      nil -> {:error, :no_reseller}
-      %{suspended_at: %DateTime{}} -> {:error, :suspended}
-      _ -> put(%ResellerAdmin{reseller_id: id}, person, [:reseller_id])
+      nil ->
+        {:error, :no_reseller}
+
+      %{suspended_at: %DateTime{}} ->
+        {:error, :suspended}
+
+      # Removed here in between, one that came with this cell's hand-up is still one of those.
+      %{moved: true} when person.handed_up ->
+        put(%ResellerAdmin{reseller_id: id, handed_up: true}, person, [:reseller_id, :handed_up])
+
+      _ ->
+        put(%ResellerAdmin{reseller_id: id}, person, [:reseller_id])
     end
   end
 
@@ -75,6 +108,12 @@ defmodule QPBX.Core.DirectoryAccounts do
       })
 
     case Repo.get(schema, person.id) do
+      %ResellerAdmin{from_directory: false, handed_up: true, reseller_id: id} = own
+      when id == account.reseller_id ->
+        if Repo.exists?(from r in Reseller, where: r.id == ^id and r.from_directory),
+          do: {:ok, own},
+          else: {:error, :own_account}
+
       %{from_directory: false} ->
         {:error, :own_account}
 
@@ -87,51 +126,81 @@ defmodule QPBX.Core.DirectoryAccounts do
     end
   end
 
-  @doc "On the directory: the platform's and resellers' admins with these ids."
+  @doc "On the directory: the platform's and resellers' admins with these ids; `finished`: with a password and a second factor."
   @spec admins([String.t()]) :: [
-          %{id: String.t(), kind: String.t(), email: String.t(), reseller_id: String.t() | nil}
+          %{
+            id: String.t(),
+            kind: String.t(),
+            email: String.t(),
+            reseller_id: String.t() | nil,
+            finished: boolean()
+          }
         ]
   def admins(ids) do
-    platform = from a in PlatformAdmin, where: a.id in ^ids, select: map(a, [:id, :email])
-    resellers = from a in ResellerAdmin, where: a.id in ^ids
+    passkeys =
+      from p in Passkey,
+        where: p.platform_admin_id == parent_as(:a).id or p.reseller_admin_id == parent_as(:a).id
 
-    for(a <- Repo.all(platform), do: Map.merge(a, %{kind: "platform_admin", reseller_id: nil})) ++
-      for a <- Repo.all(select(resellers, [a], map(a, [:id, :email, :reseller_id]))),
-          do: Map.put(a, :kind, "reseller_admin")
-  end
-
-  @doc "In a cell: the directory's accounts here, for its heartbeat to ask about; `row`: for `remove/1`."
-  @spec list() :: [%{id: String.t(), kind: String.t(), email: String.t(), row: String.t()}]
-  def list do
     for {kind, schema} <- @kinds,
-        a <-
+        {a, finished} <-
           Repo.all(
             from a in schema,
-              where: a.from_directory,
-              order_by: a.id,
-              select: %{id: a.id, email: a.email, row: fragment("xmin::text")}
-          ),
-        do: Map.put(a, :kind, kind)
+              as: :a,
+              where: a.id in ^ids,
+              select:
+                {a,
+                 not is_nil(a.hashed_password) and
+                   (not is_nil(a.totp_secret) or exists(passkeys))}
+          ) do
+      %{
+        id: a.id,
+        kind: kind,
+        email: a.email,
+        reseller_id: Map.get(a, :reseller_id),
+        finished: finished
+      }
+    end
   end
+
+  @doc """
+  In a cell: the directory's accounts here, for its heartbeat to ask about; `own`: one from before its reseller was
+  handed up, a `copy` by now or not; `row`: for `remove/1`.
+  """
+  @spec list() :: [listed()]
+  def list do
+    for {kind, schema} <- @kinds,
+        {a, row} <-
+          Repo.all(from a in theirs(schema), order_by: a.id, select: {a, fragment("xmin::text")}) do
+      %{
+        id: a.id,
+        kind: kind,
+        email: a.email,
+        row: row,
+        own: Map.get(a, :handed_up, false),
+        copy: a.from_directory
+      }
+    end
+  end
+
+  defp theirs(ResellerAdmin) do
+    from a in ResellerAdmin,
+      where: a.from_directory or a.id in subquery(select(HandedUp.admins(), [a], a.id))
+  end
+
+  defp theirs(schema), do: from(a in schema, where: a.from_directory)
 
   @doc """
   Removes these of `list/0`, which the directory has no more, with their sessions (audited
   `directory.account_removed`). They are made again when they enter; their alert choices wait for that.
   """
-  @spec remove([map()]) :: :ok
+  @spec remove([listed()]) :: :ok
   def remove(listed) do
     {:ok, sessions} = Repo.transaction(fn -> Enum.flat_map(listed, &remove_one/1) end)
     Sessions.announce(sessions)
   end
 
-  defp remove_one(%{kind: kind, id: id, row: row}) do
-    # Whoever entered since it was listed has another version of the row (Postgres's xmin), and stays.
-    same =
-      from a in @kinds[kind],
-        where: a.id == ^id and a.from_directory and fragment("xmin::text") == ^row,
-        select: a
-
-    case Repo.delete_all(same) do
+  defp remove_one(%{id: id} = listed) do
+    case Repo.delete_all(from a in same(listed), where: a.id == ^id, select: a) do
       {1, [account]} ->
         Repo.insert!(
           Audit.entry({:system, "directory"}, "directory.account_removed", account, %{})
@@ -144,13 +213,72 @@ defmodule QPBX.Core.DirectoryAccounts do
     end
   end
 
-  @doc "The cell is in that directory no more: its people's accounts and sessions here go, in the caller's transaction."
+  # Whoever entered since it was listed has another version of the row (Postgres's xmin), and stays; not an account from
+  # before the hand-up, whose row changes with every sign-in here.
+  defp same(%{kind: kind, copy: true, row: row}),
+    do: from(a in theirs(@kinds[kind]), where: fragment("xmin::text") == ^row)
+
+  defp same(%{kind: kind}), do: theirs(@kinds[kind])
+
+  @doc """
+  The directory has these `own` ones of `list/0` with a password and a second factor, under this `email`: they are copies from
+  here on, without either and without the sessions begun with them (audited `directory.account_finished`). A copy already
+  only gets its email.
+  """
+  @spec finish([%{id: String.t(), email: String.t()}]) :: :ok
+  def finish(finished) do
+    {:ok, sessions} =
+      Repo.transaction(fn ->
+        for %{id: id, email: email} <- finished,
+            a <- Repo.all(from a in HandedUp.admins(), where: a.id == ^id, lock: "FOR UPDATE"),
+            session <- finish(a, email),
+            do: session
+      end)
+
+    Sessions.announce(sessions)
+  end
+
+  defp finish(%{from_directory: true} = copy, email) do
+    copy |> Ecto.Changeset.change(email: email) |> Repo.update!()
+    []
+  end
+
+  defp finish(own, email) do
+    copy =
+      own
+      |> Ecto.Changeset.change(
+        email: email,
+        from_directory: true,
+        hashed_password: nil,
+        totp_secret: nil,
+        totp_last_used_at: nil,
+        recovery_codes: [],
+        setup_link_counter: own.setup_link_counter + 1
+      )
+      |> Repo.update!()
+
+    Passkeys.delete_all(copy)
+    Repo.insert!(Audit.entry({:system, "directory"}, "directory.account_finished", copy, %{}))
+    Sessions.delete_of(copy, :without_pass)
+  end
+
+  @doc """
+  The cell is in that directory no more: its people's accounts and sessions here go, in the caller's transaction. Those
+  this cell had before stay, its own again and without a password, unless another of its own has the email by now.
+  """
   @spec leave() :: :ok
   def leave do
     Sessions.end_passes()
+    Repo.delete_all(from a in PlatformAdmin, where: a.from_directory)
+    Repo.delete_all(from a in ResellerAdmin, where: a.from_directory and not a.handed_up)
 
-    for schema <- [PlatformAdmin, ResellerAdmin],
-        do: Repo.delete_all(from a in schema, where: a.from_directory)
+    for a <- Repo.all(from a in ResellerAdmin, where: a.from_directory, order_by: a.id) do
+      same = from o in ResellerAdmin, where: o.email == ^a.email and not o.from_directory
+
+      if Repo.exists?(same),
+        do: Repo.delete!(a),
+        else: a |> Ecto.Changeset.change(from_directory: false) |> Repo.update!()
+    end
 
     :ok
   end

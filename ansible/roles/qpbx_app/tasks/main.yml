@@ -98,6 +98,7 @@
     owner: root
     group: qpbx
     mode: "0640"
+    backup: true
   when: qpbx_app_first_blob.stat.exists | default(false)
   notify: Restart qpbx
 

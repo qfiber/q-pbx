@@ -18,6 +18,11 @@ bootstrap:
     loop_wait: 10
     retry_timeout: 10
     maximum_lag_on_failover: 1048576
+{% if qpbx_directory_hosts | length > 1 %}
+    # A change is done once both of a directory's servers have it (one when the other is gone): a name given, a
+    # sign-out or a removal is not taken back by a failover.
+    synchronous_mode: true
+{% endif %}
     postgresql:
       use_pg_rewind: false
       parameters:
@@ -56,6 +61,10 @@ postgresql:
     tcp_keepalives_idle: 60
     tcp_keepalives_interval: 10
     tcp_keepalives_count: 3
+{% if qpbx_directory_hosts | length > 1 %}
+    # Changes wait for the other server until this says it is gone, and Patroni's next look.
+    wal_sender_timeout: 10s
+{% endif %}
 {% if qpbx_backup_enabled %}
     # WAL to the backup repository, from whichever server is primary (the backup role).
     archive_mode: "on"

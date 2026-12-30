@@ -21,14 +21,17 @@ defmodule QPBX.Notify.SetupLinkEmail do
   defp send_link(%{"email" => email, "name" => name, "locale" => locale} = args, url) do
     tid = args["tenant_id"]
 
-    case email |> build(name, locale, url, tid) |> Mail.deliver(tid) do
+    # A job of an older release names no kind.
+    kind = args["kind"] || "setup_link"
+
+    case email |> build(name, locale, url, tid, kind) |> Mail.deliver(tid) do
       {:ok, _} -> :ok
       {:error, reason} -> {:error, reason}
     end
   end
 
-  def build(email, name, locale, url, tenant_id \\ nil) do
-    m = EmailTemplates.render("setup_link", locale, %{name: name, url: url, tenant_id: tenant_id})
+  def build(email, name, locale, url, tenant_id \\ nil, kind \\ "setup_link") do
+    m = EmailTemplates.render(kind, locale, %{name: name, url: url, tenant_id: tenant_id})
 
     new()
     |> to({name, email})

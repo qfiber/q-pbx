@@ -105,6 +105,7 @@ defmodule QPBX.Web.Platform.EmailsLive do
   end
 
   defp label("setup_link"), do: gettext("Account setup link")
+  defp label("setup_link_moved"), do: gettext("Account setup link after a move")
   defp label("voicemail"), do: gettext("New voicemail")
   defp label("fax_received"), do: gettext("New fax")
   defp label("fax_report"), do: gettext("Fax sent or not")
@@ -121,6 +122,11 @@ defmodule QPBX.Web.Platform.EmailsLive do
   defp label("test"), do: gettext("Test email")
 
   defp hint("setup_link"), do: gettext("Sent to a new user to choose a password and set up 2FA.")
+
+  defp hint("setup_link_moved"),
+    do:
+      gettext("Sent by a directory to a reseller's admin who has signed in at a cell until now.")
+
   defp hint("voicemail"), do: gettext("Sent when a mailbox with an email address gets a message.")
 
   defp hint("fax_report"),

@@ -79,4 +79,43 @@ defmodule QPBX.Core.LeaderTest do
     wait.(wait, 100)
     assert Leader.leader?()
   end
+
+  test "one that loses the name without being told ends its children, and takes over again later" do
+    me = self()
+
+    child = %{
+      id: :probe,
+      start:
+        {Task, :start_link, [fn -> send(me, {:started, self()}) && Process.sleep(:infinity) end]}
+    }
+
+    {:ok, candidate} = Leader.start_link([child])
+    :ok = Supervisor.terminate_child(QPBX.Supervisor, Leader)
+    assert_receive {:started, first}, 5_000
+
+    # What another node's registration brings here over a link that has just come back.
+    other = spawn(fn -> Process.sleep(:infinity) end)
+    ref = Process.monitor(first)
+    resolve = &:global.random_exit_name/3
+    GenServer.call(:global_name_server, {:register, Leader, other, resolve})
+    assert :global.whereis_name(Leader) == other
+    assert_receive {:DOWN, ^ref, :process, _, :shutdown}, 5_000
+    refute_receive {:started, _}, 2_500
+
+    Process.exit(other, :kill)
+    assert_receive {:started, second}, 5_000
+    assert :global.whereis_name(Leader) == candidate
+
+    # The name gone and nobody has it: registered again, the children go on.
+    :global.unregister_name(Leader)
+    Process.sleep(2_500)
+    assert :global.whereis_name(Leader) == candidate
+    assert Process.alive?(second)
+
+    Process.unlink(candidate)
+    GenServer.stop(candidate)
+    {:ok, _} = Supervisor.restart_child(QPBX.Supervisor, Leader)
+    Process.sleep(500)
+    assert Leader.leader?()
+  end
 end

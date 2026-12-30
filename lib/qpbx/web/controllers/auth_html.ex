@@ -55,6 +55,11 @@ defmodule QPBX.Web.AuthHTML do
       <p :if={@some_in_cells?} id="in-its-cell" class="text-xs text-muted">
         {gettext("Admins of a reseller that is kept in one cell sign in at that cell's own address.")}
       </p>
+      <p :if={@directory && @reseller?} id="moved" class="text-xs text-muted">
+        {gettext(
+          "Once your account on the directory has a password and a second factor, you sign in there only."
+        )}
+      </p>
       <.link :if={@directory} href={@directory} id="on-directory" class="link text-sm">
         {if @shared_email?,
           do: gettext("Use another email"),

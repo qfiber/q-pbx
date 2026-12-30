@@ -1,10 +1,11 @@
 defmodule QPBX.Web.Platform.CellsLive do
   @moduledoc """
   On the directory (`/platform/cells`): the cells that joined with the health of their servers, asked again every few
-  seconds, each to be opened with a pass (`CellController`).
+  seconds, each to be opened with a pass (`CellController`), and inviting another.
   """
   use QPBX.Web, :live_view
   alias QPBX.Directory
+  alias QPBX.Directory.Cell
   alias QPBX.Web.{CellsParts, Health}
   alias QPBX.Web.Platform.HealthLive
 
@@ -13,7 +14,49 @@ defmodule QPBX.Web.Platform.CellsLive do
 
   @impl true
   def mount(_params, _session, socket),
-    do: {:ok, socket |> assign(page_title: gettext("Cells"), health: nil) |> load()}
+    do:
+      {:ok,
+       socket
+       |> assign(page_title: gettext("Cells"), health: nil, token: nil)
+       |> assign(new?: Directory.there() == [], form: invitation(%Cell{}))
+       |> load()}
+
+  defp invitation(cell_or_changes),
+    do: cell_or_changes |> Ecto.Changeset.change() |> to_form(as: :invitation)
+
+  @impl true
+  def handle_event("invite", %{"invitation" => %{"name" => name} = params}, socket) do
+    known = if params["first"] == "true", do: :first_cell, else: false
+
+    case Directory.invite_cell(params, socket.assigns.current_account, known) do
+      {:ok, cell, token} ->
+        {:noreply,
+         assign(socket, token: %{cell: cell.name, token: token}, form: invitation(%Cell{}))}
+
+      {:error, {:removed, _}} ->
+        {:noreply,
+         refused(socket, gettext("%{name} is a removed cell. Choose another name.", name: name))}
+
+      {:error, {:not_new, there}} ->
+        text =
+          gettext("Only a new directory takes a first cell; here are already %{there}.",
+            there: Enum.map_join(there, ", ", fn {kind, count} -> "#{kind(kind)}: #{count}" end)
+          )
+
+        {:noreply, socket |> assign(new?: false) |> refused(text)}
+
+      {:error, cs} ->
+        {:noreply, assign(socket, token: nil, form: invitation(%{cs | action: :insert}))}
+    end
+  end
+
+  defp kind("cells"), do: gettext("cells")
+  defp kind("plans"), do: gettext("plans")
+  defp kind("resellers"), do: gettext("resellers")
+  defp kind("prefixes"), do: gettext("prefixes")
+  defp kind("destination classes"), do: gettext("kinds of numbers")
+
+  defp refused(socket, text), do: socket |> assign(token: nil) |> put_flash(:error, text)
 
   defp load(socket) do
     socket
@@ -113,6 +156,55 @@ defmodule QPBX.Web.Platform.CellsLive do
           </.link>
         </:action>
       </.table>
+
+      <.section
+        title={gettext("Invite a cell")}
+        icon="hero-cube-transparent"
+        hint={gettext("The token it joins with works once, within a day.")}
+      >
+        <.form for={@form} id="invite-cell" phx-submit="invite" class="max-w-2xl">
+          <div class="grid sm:grid-cols-2 gap-x-4">
+            <.input
+              field={@form[:name]}
+              label={gettext("Name (lower-case letters, digits and dashes)")}
+              dir="ltr"
+              required
+            />
+            <.input
+              field={@form[:address]}
+              label={gettext("Address")}
+              placeholder="https://cell-1.example.com"
+              dir="ltr"
+              required
+            />
+          </div>
+          <div :if={@new?} id="first-cell">
+            <.input
+              type="checkbox"
+              name="invitation[first]"
+              id="invitation_first"
+              value={false}
+              label={gettext("An existing installation that becomes the first cell")}
+            />
+            <p class="text-sm text-muted">
+              {gettext(
+                "It hands up its plans, prices, settings and resellers to this directory when it joins. Possible only while the directory is new."
+              )}
+            </p>
+          </div>
+          <.button variant="primary" class="mt-2">{gettext("Invite")}</.button>
+        </.form>
+        <div :if={@token} id="token" class="alert alert-info text-sm mt-4 max-w-2xl block">
+          <p>
+            {gettext(
+              "%{name} is invited. On its server run this command and give it the token, shown only now:",
+              name: @token.cell
+            )}
+          </p>
+          <pre class="whitespace-pre-wrap break-all" dir="ltr">sudo qpbx rpc 'QPBX.Release.directory_join("{QPBX.Web.Endpoint.url()}")'</pre>
+          <code class="break-all select-all" dir="ltr">{@token.token}</code>
+        </div>
+      </.section>
     </Layouts.app>
     """
   end

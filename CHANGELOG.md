@@ -31,11 +31,22 @@ wait under Unreleased until the next release takes them.
   An organization on a plan or under a reseller of a cell's own is billed in that cell, for the whole month. The days of a removed cell can be dropped
   on Billing (`/v1/billing/removed-cells`), but for months with approved statements of its organizations and those it gave under another name too. Months a cell says
   the directory bills from before it was known there wait for an admin to accept or refuse them (`/v1/billing/claimed-months`).
+- An existing installation becomes the first cell of a new directory without typing anything again: its plans, prices, settings and resellers go up
+  when it joins, after it showed them and got a yes. Its organizations, phones, keys and files stay where they are, and nothing changes for calls or prices.
+  Resellers' admins go on signing in where they do until their account on the directory has a password and a second factor; from then on they
+  sign in there only (`docs/DIRECTORY.md`). The email that asks them to is a template of its own.
+- Cells are invited on the directory's Cells page as well.
 - The platform dashboard of a new server shows the first steps to a working extension, until there is one (#101).
 - A device's UnifiedPush form also says where to copy the address in NovaDialer (#101).
+- A directory can have a standby in a second site, with a small witness in a third (with Ansible, `docs/DIRECTORY.md`): when one server stops, the
+  shared sign-in page, the API and what the cells ask go on at the other within about a minute, without a DNS change. A running directory gets one without
+  any cell joining again. What was answered as done is on both servers; one that cannot serve refuses its visitors, so that browsers go to the other.
+- The playbook stops every server, before it writes anything, when the first one in the inventory is not of the running installation, when two are
+  of different installations, or when a database would be copied over by an empty one.
 
 ### Changed
 
+- A server that has organizations cannot be set up as the directory: it becomes a cell of a new one.
 - A directory refuses new organizations and numbers of its own, also by the API and CSV: they are made in a cell.
 - In a directory of several cells, a reseller's own address leads to the directory, where its admins sign in. Admins of a reseller
   that is still kept in one cell sign in at that cell's own address, and the sign-in page says so.
@@ -46,6 +57,9 @@ wait under Unreleased until the next release takes them.
 
 ### Fixed
 
+- In a cell with two app servers, after the link between them was cut and came back, both could go on running what only one of them should
+  (call control, webhooks, alerts, scheduled jobs), and neither took over when the other stopped. Now the one that is no longer the leader
+  stops within seconds and takes over again when it is needed.
 - nginx no longer warns about its open file limit and the old way to turn HTTP/2 on. The warning about "user" stays: that
   line keeps `nginx -t` run by root from giving nginx's folders to another account (#100).
 - The portal's icon in the browser tab.

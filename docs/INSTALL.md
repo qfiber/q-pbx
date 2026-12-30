@@ -325,6 +325,8 @@ Beta: an update can still break things. Keep backups.
 
 ## More than one server
 
+(A directory of several cells gets its second server with Ansible, not these commands: `docs/DIRECTORY.md`, The standby.)
+
 An installed server can grow into a cell without reinstalling: a second full server that takes over
 when the first fails, and a small witness (1 GB of memory is enough) whose vote decides which one is
 right when they lose sight of each other. Best in three places. You need two more fresh Debian 13

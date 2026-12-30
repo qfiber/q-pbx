@@ -46,9 +46,15 @@ defmodule QPBX.Web do
   @doc "Emails `account` its setup link (token from `QPBX.Core.issue_setup_link/2`); returns the URL."
   def send_setup_link(account, token) do
     url = setup_url(account, token)
-    {:ok, _job} = QPBX.Notify.deliver_setup_link(account, url)
+    {:ok, _job} = QPBX.Notify.deliver_setup_link(account, url, link_kind(account))
     url
   end
+
+  # On the directory, of someone who goes on signing in at their cell until this is done.
+  defp link_kind(%QPBX.Core.ResellerAdmin{handed_up: true}),
+    do: if(QPBX.Directory.enabled?(), do: "setup_link_moved", else: "setup_link")
+
+  defp link_kind(_account), do: "setup_link"
 
   def static_paths, do: ~w(assets fonts images favicon.ico robots.txt theme.js)
 

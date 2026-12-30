@@ -48,7 +48,7 @@ Every server installs the same release; the installer turns roles on.
 | `app` | Elixir: portal, API, call control of every media server, jobs | portal and API load, calls per second |
 | `data` | PostgreSQL (Patroni), Valkey | writes; two per cell (one per site) |
 | `witness` | etcd and Valkey Sentinel votes only | never; one small VM in a third place, which can vote for several cells |
-| `directory` | PostgreSQL and the app as the directory of several cells, nginx; no telephony ([DIRECTORY.md](DIRECTORY.md)) | never; a server of its own, in no cell: with no other role and alone in its inventory |
+| `directory` | PostgreSQL and the app as the directory of several cells, nginx; no telephony ([DIRECTORY.md](DIRECTORY.md)) | never; a server of its own, in no cell: with no other role, and in its inventory alone or two of them and a witness |
 
 A single server has every role but `witness` and `directory`.
 
@@ -145,7 +145,9 @@ A single server has every role but `witness` and `directory`.
   wait for it.
 - **It runs on its own server (decided)**, not inside a cell, so a problem in one cell never takes
   the portal away from the others' customers; with a standby copy in a second site like a cell,
-  so one failed machine does not close the shared sign-in page and API to every customer.
+  so one failed machine does not close the shared sign-in page and API to every customer. Built (2026-12-30):
+  the same database failover, app cluster and backups as a cell's, without Valkey, which only edges need; both
+  servers answer at the directory's one name ([DIRECTORY.md](DIRECTORY.md), The standby).
 
 ## Installer
 
@@ -186,9 +188,14 @@ Every installation starts as a single server, a cell of one. Its first invitatio
 - The first server checks the cell daily (`qpbx-cluster-daily.timer`): certificates to a server that was
   off when they changed, expired invitations withdrawn. Certificates are copied as the certificates'
   account, never as root.
+- An inventory of your own: the first server gives the others its secrets, and the first with the data role its database, so a server of
+  the running installation goes first. The playbook (`ansible/checks.yml`) stops every server, with nothing written, when the first has no installation and another has,
+  when two are of different installations, or when a database would be copied over by an empty one. A wrapped
+  key that a copy replaces is kept beside it (root only); a secrets file is not, it may hold the plain master key.
 - An S3 store is used only after a test file was written, read back and deleted there.
 - A master key in a key service: the first server hands its wrapped copy to every app server (they hold the same
   one); the plain key is on none. The witness, edges and media servers get neither it nor the service's login.
+- A new server at the inside address of one that was taken out joins etcd as a new member: the role asks the running members whether they know it.
 - Not built yet: running the cell from another server when the first is lost for good (until then: a
   copy of its `/etc/qpbx-install`), and going back from a cell to a single server.
 - Traffic between a cell's servers (PostgreSQL, Valkey, the event socket, Erlang distribution,

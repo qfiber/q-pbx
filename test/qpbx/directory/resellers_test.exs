@@ -94,7 +94,10 @@ defmodule QPBX.Directory.ResellersTest do
   end
 
   describe "the copy" do
-    test "holds what the reseller is, not its password, logos or domain", %{r: r, plan: plan} do
+    test "holds what the reseller is, of its domain a hash, no password or logo", %{
+      r: r,
+      plan: plan
+    } do
       r = brand(r)
       {:ok, r} = Notify.put_brand_logo(r, "light", @png, @actor)
       content = DirectoryNginx.content()
@@ -107,7 +110,13 @@ defmodule QPBX.Directory.ResellersTest do
           do: refute(json =~ Base.encode16(:crypto.hash(hash, @password), case: :lower))
 
       {^content, copy} = copied(r)
-      assert DirectoryNginx.content() == content
+      # The copy has none.
+      unmarked =
+        &Map.update!(&1, "resellers", fn rows ->
+          Enum.map(rows, fn r -> Map.delete(r, "domain_mark") end)
+        end)
+
+      assert unmarked.(DirectoryNginx.content()) == unmarked.(content)
 
       assert %{
                name: "Acme",

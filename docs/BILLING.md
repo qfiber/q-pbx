@@ -85,6 +85,7 @@ Who bills which month (UTC):
 | What happens | Who bills |
 | --- | --- |
 | A cell joins | The directory from the month it joined in, all of that month; earlier ones the cell, as before |
+| An existing installation becomes the first cell (`DIRECTORY.md`) | The cell for the whole month of the move, with the discounts it had: its plans were its own on a day of it; the directory from the next. On the 1st, a company with no day recorded before the move: the directory. Earlier drafts and approved statements stay the cell's |
 | The cell already approved a statement for a month | The cell: the companies on it are on no statement of the directory |
 | A company was on a plan or under a reseller of the cell's own on any day of the month | The cell, all of that month |
 | A plan is deleted on the directory while a company in a cell is on it | The cell, from the month it hears of it (the plan is its own from then on); earlier ones the directory |

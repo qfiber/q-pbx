@@ -10,7 +10,8 @@ defmodule QPBX.Core.Reservations do
   """
   import Ecto.Query
   alias Ecto.Changeset
-  alias QPBX.Core.{ApiKey, Device, Did, Reseller, ResellerAdmin, SsoSettings, Tenant, User}
+  alias QPBX.Core.{ApiKey, Device, Did, HandedUp, Reseller, ResellerAdmin}
+  alias QPBX.Core.{SsoSettings, Tenant, User}
   alias QPBX.Repo
 
   @type entry :: %{kind: String.t(), value: String.t(), organization: String.t() | nil}
@@ -281,7 +282,13 @@ defmodule QPBX.Core.Reservations do
     |> Stream.map(&entry(source, &1))
   end
 
-  # But for what is a copy of the directory's, where its names are.
+  # But for what is a copy of the directory's, or an account that is there too: their names are there.
+  defp set(ResellerAdmin, field) do
+    from a in ResellerAdmin,
+      where: not is_nil(field(a, ^field)) and not a.from_directory,
+      where: a.id not in subquery(select(HandedUp.admins(), [a], a.id))
+  end
+
   defp set(schema, field) do
     set = from s in schema, where: not is_nil(field(s, ^field))
 

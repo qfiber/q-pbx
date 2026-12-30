@@ -136,6 +136,15 @@ defmodule QPBX.Web.AuditTable do
   defp what("directory.pass_issued"), do: gettext("opened the cell")
   defp what("directory.account_removed"), do: gettext("removed the directory's account")
 
+  defp what("directory.account_finished"),
+    do: gettext("ended the password and second factor here, now on the directory, of")
+
+  defp what("directory.cell_handed_up"),
+    do: gettext("took over the plans, settings and resellers of")
+
+  defp what("directory.handed_up"),
+    do: gettext("handed the plans, settings and resellers up to the directory")
+
   defp what("directory.reseller_password"),
     do: gettext("gave a cell the mail server password of")
 

@@ -18,6 +18,12 @@ defmodule QPBX.Directory.Cell do
     field :joined_at, :utc_datetime
     field :last_seen_at, :utc_datetime
     field :removed_at, :utc_datetime
+
+    # The first cell of a new directory (QPBX.Directory.HandUp): "awaited" until it handed up its settings, then "done".
+    field :hand_up, :string
+
+    # Resellers an admin took out of it by hand; a cell removed and back has none of its resellers either, but not here.
+    field :resellers_out, {:array, :binary_id}, default: []
     # Why it does not take the platform's settings, as it said last (QPBX.Directory.Settings).
     field :settings_error, :string
     # How often it was told that a name is taken, in the hour from taken_since on.

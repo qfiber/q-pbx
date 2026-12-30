@@ -104,7 +104,7 @@ def plain(ip):
     found = run(SSH[ip], "sudo grep -rlFf - /etc /root /var/lib/qpbx /run/qpbx /var/log --exclude-dir=journal 2>/dev/null", stdin=KEY + "\n").stdout.split()
     if run(SSH[ip], "read -r k; sudo journalctl -q -a -o cat --no-pager | grep -qF \"$k\"", stdin=KEY + "\n").returncode == 0:
         found.append("journal")
-    named = run(SSH[ip], "sudo grep -l 'cloak_key\\|QPBX_CLOAK_KEY' /etc/qpbx/secrets.json /etc/qpbx/qpbx.env 2>/dev/null").stdout.split()
+    named = run(SSH[ip], "sudo sh -c \"grep -l 'cloak_key\\|QPBX_CLOAK_KEY' /etc/qpbx/secrets.json* /etc/qpbx/qpbx.env\" 2>/dev/null").stdout.split()
     return found + named
 
 

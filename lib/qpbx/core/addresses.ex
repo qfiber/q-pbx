@@ -4,7 +4,8 @@ defmodule QPBX.Core.Addresses do
   `<slug>.<base domain>`, which always works, and one domain of their own
   (`tenants.custom_domain`, `resellers.portal_domain`). Whose address a host is, the domains to
   get certificates for, and the address to put in links. In a cell a copied reseller has none: its
-  addresses lead to the directory.
+  addresses lead to the directory; but one that was the cell's own before (`moved`) keeps those it had here, never in a
+  link, since its DNS may change any day.
   """
   import Ecto.Changeset, except: [change: 1, change: 2]
   import Ecto.Query
@@ -69,7 +70,7 @@ defmodule QPBX.Core.Addresses do
       Repo.one(from t in Tenant, where: t.sip_domain == ^host or t.custom_domain == ^host)
   end
 
-  defp here, do: from(r in Reseller, where: not r.from_directory)
+  defp here, do: from(r in Reseller, where: not r.from_directory or r.moved)
 
   @doc "Whether `host` is a company's or reseller's own domain, not one under the base domain."
   def custom?(host),
@@ -109,14 +110,15 @@ defmodule QPBX.Core.Addresses do
 
   defp own_domains(%User{tenant_id: id}), do: own_domains(id)
   defp own_domains(%Tenant{id: id}), do: own_domains(id)
+  defp own_domains(%Reseller{from_directory: true}), do: []
   defp own_domains(%Reseller{portal_domain: d}), do: [d]
   defp own_domains(%ResellerAdmin{} = a), do: own_domains(Repo.preload(a, :reseller).reseller)
 
   defp own_domains(id) when is_binary(id) do
     Repo.one(
       from t in Tenant,
-        left_join: r in ^here(),
-        on: r.id == t.reseller_id,
+        left_join: r in Reseller,
+        on: r.id == t.reseller_id and not r.from_directory,
         where: t.id == ^id,
         select: [t.custom_domain, r.portal_domain]
     ) || []
@@ -124,11 +126,13 @@ defmodule QPBX.Core.Addresses do
 
   defp own_domains(_), do: []
 
+  @doc "Whether this server has the certificate of an own domain."
+  @spec issued?(String.t() | nil) :: boolean()
+  def issued?(nil), do: false
+
   # sobelow_skip ["Traversal.FileModule"]
   # The folder is the operator's configuration; the name passed `validate/2`.
-  defp issued?(nil), do: false
-
-  defp issued?(domain) do
+  def issued?(domain) do
     dir = get_in(Application.get_env(:qpbx, QPBX.Web.Health, []), [:certificate, :tenants_dir])
     dir != nil and File.regular?(Path.join([dir, domain, "fullchain.pem"]))
   end

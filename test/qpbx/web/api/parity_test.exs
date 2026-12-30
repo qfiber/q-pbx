@@ -31,6 +31,9 @@ defmodule QPBX.Web.Api.ParityTest do
     "account/api_keys_live" => ~w(save),
     "platform/admins_live" => ~w(add reset_2fa),
     "platform/tenant_live" => ~w(add_admin reset_2fa),
+    # Whose server becomes a cell, and mail to a reseller's admins after a move: once, by hand.
+    "platform/cells_live" => ~w(invite),
+    "platform/resellers_live" => ~w(send_setup_links),
     "tenant/users_live" => ~w(reset_2fa),
     "tenant/sso_live" => ~w(save remove new_token revoke_token)
   }

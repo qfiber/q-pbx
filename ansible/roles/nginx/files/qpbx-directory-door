@@ -1,0 +1,57 @@
+#!/bin/bash
+# One of a directory's two servers lets go of its visitors while it cannot serve them: port 443
+# refuses every connection, also the open ones, so that browsers, API clients and the cells go to the
+# other server's address. Only by the server's own health: its app is away, or has no database it can
+# write to. nginx is left alone, so nothing here is in the way of an admin, the playbook, an upgrade or
+# a certificate's renewal (port 80 stays open). The rule is in no file: after a start of the server
+# it is there again only if the health says so. Stopping this service (qpbx-directory-door) takes it away.
+set -uo pipefail
+
+refused() { nft list table inet qpbx_door >/dev/null 2>&1; }
+
+refuse() {
+  nft -f - <<'NFT'
+table inet qpbx_door
+delete table inet qpbx_door
+table inet qpbx_door {
+  chain input {
+    type filter hook input priority filter - 5; policy accept;
+    iif != lo tcp dport 443 reject with tcp reset
+  }
+}
+NFT
+}
+
+let_in() { ! refused || nft delete table inet qpbx_door; }
+
+say() { echo "$1" && systemd-notify --status="$1"; }
+
+if [[ ${1:-} == open ]]; then
+  let_in
+  exit
+fi
+
+trap 'exit 0' TERM
+# Three bad ones in a row, a quarter of a minute; one good one is enough, as the app looks every 10 seconds itself.
+systemd-notify --ready --status="Visitors are let in"
+bad=0 away=""
+while true; do
+  # Degraded is a warning about something else (a certificate, a backup, the disk).
+  health=$(curl -s -m 5 http://127.0.0.1:4000/health)
+  if [[ $health =~ \"status\":\ *\"(ok|degraded)\" ]]; then
+    bad=0
+  else
+    bad=$((bad + 1))
+  fi
+  if [[ -z $away && $bad -ge 3 ]]; then
+    away=1
+    say "Visitors are refused since $(date '+%F %T'): this server's app is away or cannot write to the database"
+  elif [[ -n $away && $bad -eq 0 ]]; then
+    away=""
+    say "Visitors are let in again since $(date '+%F %T')"
+  fi
+  # Each time: a restart of the firewall takes the rule away.
+  if [[ -n $away ]]; then refused || refuse; else let_in; fi
+  sleep 5 &
+  wait $!
+done

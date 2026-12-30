@@ -356,7 +356,7 @@ tenant's time zone). Linked from the Calls page with its days.
 `X-QPBX-Secret` equal to `QPBX.Edge.event_secret/0` (refused while unset); hands the report
 to `QPBX.Edge.registration_report/1` (204, or 422 for an unknown extension).
 
-**Cells of a directory:** `POST /directory/join`, `/directory/heartbeat`, `/directory/settings`, `/directory/reseller`, `/directory/pass`, `/directory/shares` and
+**Cells of a directory:** `POST /directory/join`, `/directory/heartbeat`, `/directory/settings`, `/directory/reseller`, `/directory/pass`, `/directory/shares`, `/directory/hand_up` and
 `/directory/index/reserve`, `release`, `replace` (`DirectoryController`,
 `QPBX.Directory`): 404 unless this installation is a directory (plug `QPBX.Web.DirectoryOnly`); all but joining need
 `X-Cell-Certificate`, taken only when the connection itself comes from loopback
@@ -371,10 +371,14 @@ nginx which cell a request is for (`X-Original-URI` and the client's own headers
 and counts as no failed sign-in, nor does a human check that did not pass. A platform admin's email is as unknown as
 any; the page links to `/platform/login` where the admin list allows the visitor. No cell joined: a message. A cell of a
 directory links from `/login` back to the directory's ("Use another email"), and from `/platform/login` and `/reseller/login`
-to where the directory opens it ("Sign in on the directory"), not on a company's or reseller's own address. On any installation the sign-in form takes an `#email=`
+to where the directory opens it ("Sign in on the directory"), not on a company's own address, nor on one of a reseller of the cell's own. On any installation the sign-in form takes an `#email=`
 from the address into its field (at most 255 characters) and out of the address bar. A language chosen on the directory
 is not carried over. `/platform/login` and `/reseller/login` sign in on the directory as anywhere; the latter says there that admins
-of a reseller kept in one cell sign in at that cell's own address.
+of a reseller kept in one cell sign in at that cell's own address. A cell's `/reseller/login` says to everyone that whose account on the directory is set up signs in there only.
+
+**Inviting a cell** (`Platform.CellsLive`): name and address, and while the directory is new whether it is an existing installation that hands up its settings; the token
+is shown once with the command for the cell. On a directory a reseller's page has one button that mails a setup link to each of its admins without a password (`setup_link_moved` to those who came with a first cell); so has
+a cell that has left its directory, for those who signed in there.
 
 **Entering a cell** (`CellController`, `QPBX.Directory`'s README): on the directory `/platform/cells` (`Platform.CellsLive`) and the
 reseller's home page (only those chosen for it on `/platform/resellers/:id` or by `PUT /v1/resellers/:id/cells`, both on a directory only) list the cells; `POST /platform/cells/:name/open` or `/reseller/cells/:name/open` answers `to_cell/1`, a page

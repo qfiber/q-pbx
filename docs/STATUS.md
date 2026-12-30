@@ -41,6 +41,25 @@ Kamailio gets its real config.
 
 ## Done
 
+- A cell's leader after a cut link (2026-12-30, `Core.Leader`): when a leader started anew just as the link to the other app server came back, its
+  registration went over the other's there, before `:global` compared the two halves; that one kept its children and watched nobody, so both ran the
+  once-per-cell work and it never took over again. Each now looks every 2 s whether the name is still its own. Two nodes with the link cut and healed
+  while only one side had noticed: 178 of 180 rounds ended with two leaders before, none of 228 with it.
+- The directory, step G-8, the standby (#9, 2026-12-30, `docs/DIRECTORY.md`): two directory servers and a witness in one inventory, by the
+  cell's own data failover and app cluster, without Valkey; one name with two addresses, which a cell's requests try in turn
+  (`Directory.Client`); a certificate challenge of one server answered through the other. The playbook refuses to make a directory of a server with companies
+  before it changes anything. A server alone, a cell and a directory alone get the same files as before. Tested in containers with one cell (`ci/cell/directory.py`):
+  a running directory grows without the cell joining again; the standby gone (changes wait up to 11 s), the primary stopped hard and cut off (its database
+  moved in 29 to 36 s, everything lasting again after 39 to 53 s), no answered change missing; a server that cannot serve refuses its visitors by the firewall
+  (`qpbx-directory-door`); cells compare their names with the next heartbeat after the database moved; the witness, the standby and the first server lost and replaced.
+  `ansible/checks.yml` stops every server with nothing written on a wrong inventory (a fresh server first, two installations, a server with companies, an
+  own database, no private network), for a cell by hand too. Open: an app that cannot reach the database for its first five starts stays stopped
+  (`StartLimitBurst`) until someone starts it. Lab, three real servers over WireGuard (2026-12-30): a running
+  directory grew into the pair, the first run stopped halfway; the primary's power cut in both directions: the database moved in 30 and 31 s, a cell's new
+  names went through again after 38 and 57 s, its heartbeat after 46 and 97 s, all 80 answered changes there each time, the server back as a replica in
+  15 s, and a phone's encrypted calls in the cell went on throughout. Both servers' certificates must be of an authority the cells trust: two self-signed
+  ones are refused. Not tried: a certificate from a public authority, a restore of the pair. Not built: `install.sh` and
+  `qpbx cluster` for a directory, an alert or a line in Server health for a standby that is missing or behind.
 - An upgrade and the nightly file backup no longer get in each other's way (2026-12-29): on a server with S3 backups under a
   bucket lock, the automatic upgrade to beta.8 found restic's repository locked (exit 11) and rolled back. The
   prune repacked small young files and then retried deleting them against the bucket lock for up to two hours; it now
@@ -1172,7 +1191,12 @@ Kamailio gets its real config.
   G-7 is built, both halves together, and checked in the lab (2026-12-30, a directory and two cells): a reseller's calls, statements,
   alerts and audit log over all cells (`lab/done-when/directory-calls.mjs` 30/30, `directory-statements.mjs` 31/31,
   `directory-alerts.mjs` 34/34), the earlier directory checks and `billing.mjs` again; small faults in texts, fixed. Known: a cell
-  removed in the middle of a month is still listed on Billing with that month to drop, though it bills it itself. Next: G-8. No blockers.
+  removed in the middle of a month is still listed on Billing with that month to drop, though it bills it itself.
+  G-8 is built and checked in the lab (2026-12-30): an existing installation becomes the first cell of a new directory and hands up its plans,
+  settings and resellers when it joins, during a call and with the network cut halfway (`lab/done-when/directory-first-cell.mjs` 28/28); the
+  done-when of #9 with two cells, the directory off for ten minutes while phones and calls go on (`lab/done-when/directory-done.mjs` 25/25);
+  `directory.mjs` and `directory-calls.mjs` again; the standby (Done, above). #9 is done. Left: a solved human check counts once on each of two
+  directory servers; API keys of resellers' admins in a cell; `install.sh` and `qpbx cluster` for a directory. Next: moving organizations between cells (#10).
 - Cells step 1, measurements (#1, #2; 2026-12-05), results in `docs/CLUSTER.md` (Measurements).
   Transcoding (`lab/load/load.py --codec opus`): about 70 Opus-to-A-law calls per vCPU at MOS 4.5,
   against 500 or more passed through; with every call recorded about 55 and 200, after

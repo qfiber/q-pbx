@@ -1,7 +1,7 @@
 defmodule QPBX.Core.SharedResellers do
   @moduledoc """
   The resellers as a directory copies them to its cells (`QPBX.Core.SharedSettings`): all of one but its
-  portal domain, its admins, and its mail server's password and logos, which a cell asks for by themselves
+  portal domain (only whether it is still one a cell had before, `QPBX.Core.HandedUp`), its admins, and its mail server's password and logos, which a cell asks for by themselves
   (`QPBX.Directory.Resellers`) when the row's mark is another. A copy the directory has no more stays, as
   last copied, while something hangs on it.
   """
@@ -9,6 +9,7 @@ defmodule QPBX.Core.SharedResellers do
   alias Ecto.Changeset
 
   alias QPBX.Core.{
+    Addresses,
     Brand,
     Brands,
     Did,
@@ -31,8 +32,19 @@ defmodule QPBX.Core.SharedResellers do
   @spec export() :: [map()]
   def export do
     for r <- Repo.all(from r in Reseller, where: is_nil(r.directory_removed_at), order_by: r.id),
-        do: r |> Map.take(@fields) |> Map.put(:directory_mark, mark(r))
+        do:
+          r
+          |> Map.take(@fields)
+          |> Map.merge(%{directory_mark: mark(r), domain_mark: domain_mark(r)})
   end
+
+  # Its own domain's hash while its certificate is not issued here: until then its DNS may lead to the cell that had it.
+  defp domain_mark(%{portal_domain: nil}), do: nil
+
+  defp domain_mark(%{portal_domain: domain}),
+    do: if(not Addresses.issued?(domain), do: hash(domain))
+
+  defp hash(text), do: :sha256 |> :crypto.hash(text) |> Base.encode16(case: :lower)
 
   @doc "Changes with the password and the logos, and tells nothing about them; nil: it has none."
   @spec mark(Reseller.t()) :: String.t() | nil
@@ -75,6 +87,9 @@ defmodule QPBX.Core.SharedResellers do
   end
 
   defp changeset(r, row) do
+    # Its own domain leads to the directory, but one that was here before only once its DNS does.
+    own = r.portal_domain
+    domain = if (r.moved and own) && hash(own) == row["domain_mark"], do: own
     row = Map.take(row, @taken)
 
     r
@@ -82,8 +97,7 @@ defmodule QPBX.Core.SharedResellers do
     |> Resellers.plans_exist()
     |> Brand.changeset(row)
     |> Changeset.cast(row, [:suspended_at, :directory_mark])
-    # Its own domain leads to the directory.
-    |> Changeset.change(portal_domain: nil, directory_removed_at: nil)
+    |> Changeset.change(portal_domain: domain, directory_removed_at: nil)
     |> adopt()
   end
 
@@ -161,14 +175,14 @@ defmodule QPBX.Core.SharedResellers do
   @spec remove(Reseller.t()) :: {:ok, Reseller.t()} | {:error, term()}
   def remove(%Reseller{from_directory: true} = r), do: Resellers.remove(r, {:system, "directory"})
 
-  @doc "Copies with a company here, whose password or logos are not the directory's last."
+  @doc "Copies with a company here, or this cell's own before, whose password or logos are not the directory's last."
   @spec wanting() :: [Reseller.t()]
   def wanting do
     Repo.all(
       from r in Reseller,
         where: r.from_directory and is_nil(r.directory_removed_at),
         where: fragment("? IS DISTINCT FROM ?", r.directory_mark, r.directory_mark_taken),
-        where: r.id in subquery(with_companies())
+        where: r.moved or r.id in subquery(with_companies())
     )
   end
 
@@ -215,7 +229,7 @@ defmodule QPBX.Core.SharedResellers do
 
   @doc """
   The copies are the cell's own from here on, in the caller's transaction; one without a company goes,
-  unless it is in `billed`. The files of those that went, to be deleted after it.
+  unless it was its own before or is in `billed`. The files of those that went, to be deleted after it.
   """
   @spec own([String.t()]) :: [String.t()]
   def own(billed) do
@@ -224,7 +238,8 @@ defmodule QPBX.Core.SharedResellers do
     {_, logos} =
       Repo.delete_all(
         from r in copies,
-          where: r.id not in subquery(with_companies()) and r.id not in ^billed,
+          where: not r.moved and r.id not in ^billed,
+          where: r.id not in subquery(with_companies()),
           select: [r.logo_light, r.logo_dark]
       )
 

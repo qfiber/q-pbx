@@ -13,3 +13,9 @@
   ansible.builtin.systemd:
     name: nginx
     state: reloaded
+
+- name: Restart qpbx-directory-door
+  ansible.builtin.systemd:
+    name: qpbx-directory-door
+    state: restarted
+    daemon_reload: true

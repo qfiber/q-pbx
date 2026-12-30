@@ -86,6 +86,48 @@
         that: nginx_resolvers | length > 0
         fail_msg: nginx needs a nameserver in /etc/resolv.conf to find the cells.
 
+- name: A server of two that cannot serve its visitors sends them to the other
+  when: qpbx_directory_hosts | length > 1
+  block:
+    - name: The check
+      ansible.builtin.copy:
+        src: qpbx-directory-door
+        dest: /usr/local/sbin/qpbx-directory-door
+        mode: "0755"
+      notify: Restart qpbx-directory-door
+
+    - name: Its unit
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/qpbx-directory-door.service
+        content: |
+          [Unit]
+          Description=Visitors refused while this directory server cannot serve them
+          After=nftables.service
+          StartLimitIntervalSec=0
+          [Service]
+          Type=notify
+          NotifyAccess=all
+          ExecStart=/usr/local/sbin/qpbx-directory-door
+          ExecStopPost=/usr/local/sbin/qpbx-directory-door open
+          Restart=always
+          RestartSec=5
+          CapabilityBoundingSet=CAP_NET_ADMIN
+          NoNewPrivileges=yes
+          ProtectSystem=strict
+          ProtectHome=yes
+          PrivateTmp=yes
+          [Install]
+          WantedBy=multi-user.target
+        mode: "0644"
+      notify: Restart qpbx-directory-door
+
+    - name: It runs
+      ansible.builtin.systemd:
+        name: qpbx-directory-door
+        enabled: true
+        state: started
+        daemon_reload: true
+
 - name: The job that gives nginx the authority
   ansible.builtin.copy:
     src: qpbx-directory-authority
@@ -127,3 +169,23 @@
         ExecStart=/usr/local/sbin/qpbx-directory-authority {{ qpbx_data_dir }}/directory
   loop_control:
     label: "{{ item.name }}"
+
+- name: Without a second server there is no other to send them to
+  when: qpbx_directory_hosts | length < 2
+  block:
+    - name: Is the check here from before
+      ansible.builtin.stat:
+        path: /etc/systemd/system/qpbx-directory-door.service
+      register: nginx_door
+
+    - name: It stops, and lets visitors in
+      ansible.builtin.systemd:
+        name: qpbx-directory-door
+        state: stopped
+        enabled: false
+      when: nginx_door.stat.exists
+
+    - name: Its unit goes
+      ansible.builtin.file:
+        path: /etc/systemd/system/qpbx-directory-door.service
+        state: absent

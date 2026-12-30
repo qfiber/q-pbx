@@ -6,7 +6,7 @@ defmodule QPBX.Notify.EmailTemplates do
   layout (`QPBX.Notify.EmailLayout`): logo, paragraphs, buttons, footer, the alert's colour.
 
   Kinds (`kinds/0`) and their placeholders (`placeholders/1`; `required/1` must stay):
-  `setup_link`, `voicemail`, `fax_received`, `fax_report`, `fax_refused_*`, `alert_raised`,
+  `setup_link`, `setup_link_moved`, `voicemail`, `fax_received`, `fax_report`, `fax_refused_*`, `alert_raised`,
   `alert_repeated`, `alert_resolved`, `test`.
   """
   use Gettext, backend: QPBX.Notify.Gettext
@@ -20,7 +20,7 @@ defmodule QPBX.Notify.EmailTemplates do
   @fax_refused ~w(not_allowed number file_type no_file documents too_large recipients)
                |> Enum.map(&("fax_refused_" <> &1))
 
-  @kinds ~w(setup_link voicemail fax_received fax_report) ++
+  @kinds ~w(setup_link setup_link_moved voicemail fax_received fax_report) ++
            @fax_refused ++ ~w(alert_raised alert_repeated
              alert_resolved test)
 
@@ -29,6 +29,7 @@ defmodule QPBX.Notify.EmailTemplates do
                   "fax_refused_number" => ~w(to address),
                   "fax_refused_file_type" => ~w(to file),
                   "setup_link" => ~w(name url),
+                  "setup_link_moved" => ~w(name url),
                   "voicemail" => ~w(extension caller seconds at),
                   "fax_received" => ~w(box sender pages at),
                   "fax_report" => ~w(to status pages attempts reason at),
@@ -39,10 +40,11 @@ defmodule QPBX.Notify.EmailTemplates do
                   "test" => []
                 })
 
-  @required %{"setup_link" => ~w(url)}
+  @required %{"setup_link" => ~w(url), "setup_link_moved" => ~w(url)}
   # Links that carry a one-time token: nothing beside one on its line could make it part of another address.
   @secret_links %{
     "setup_link" => "url",
+    "setup_link_moved" => "url",
     "alert_raised" => "acknowledge_url",
     "alert_repeated" => "acknowledge_url"
   }
@@ -270,13 +272,16 @@ defmodule QPBX.Notify.EmailTemplates do
   defp tone(_), do: nil
 
   # The label of a link that stands alone in the text.
-  defp button("setup_link"), do: gettext("Set up your account")
+  defp button("setup_link" <> _), do: gettext("Set up your account")
   defp button("voicemail"), do: gettext("Listen in the portal")
   defp button("fax_received"), do: gettext("See it in the portal")
   defp button(_), do: gettext("Open the portal")
 
   defp why("setup_link"),
     do: gettext("You get this email because an account was created for you.")
+
+  defp why("setup_link_moved"),
+    do: gettext("You get this email because your account has moved here.")
 
   defp why("voicemail"),
     do: gettext("You get this email because your mailbox sends new messages here.")

@@ -9,10 +9,57 @@ defmodule QPBX.Web.ResellerAdminParts do
   @doc "Invites an admin by email: `{:ok, message}` or `{:error, changeset}`."
   def invite(reseller, params, actor) do
     with {:ok, admin} <- Core.create_reseller_admin(reseller, params, actor) do
-      {:ok, token} = Core.issue_setup_link(admin, actor)
-      QPBX.Web.send_setup_link(admin, token)
+      send_setup_link(admin, actor)
       {:ok, gettext("%{email} invited: a setup link is on its way.", email: admin.email)}
     end
+  end
+
+  defp send_setup_link(admin, actor) do
+    {:ok, token} = Core.issue_setup_link(admin, actor)
+    QPBX.Web.send_setup_link(admin, token)
+  end
+
+  @doc "Emails a setup link to each of its admins who has no password yet: how many."
+  def send_setup_links(reseller, actor) do
+    admins = for %{hashed_password: nil} = a <- Core.list_reseller_admins(reseller), do: a
+    for a <- admins, do: send_setup_link(a, actor)
+    length(admins)
+  end
+
+  attr :admins, :list, required: true
+
+  attr :directory?, :boolean, required: true
+
+  @doc """
+  Those who have not set up their account on a directory, or whose password went to one this installation has left, with a
+  button that emails them their links.
+  """
+  def without_password(assigns) do
+    ~H"""
+    <div
+      :if={Enum.any?(@admins, &(is_nil(&1.hashed_password) and (@directory? or &1.handed_up)))}
+      id="without-password"
+    >
+      <p :if={@directory?} class="text-sm text-muted">
+        {gettext(
+          "Some have not set up their account here yet. Until they do, those from before this directory go on signing in at their cell; then they sign in here only."
+        )}
+      </p>
+      <p :if={!@directory?} class="text-sm text-muted">
+        {gettext(
+          "Some have no password here: they signed in at the directory that this installation has left. First remove whoever should not come back."
+        )}
+      </p>
+      <.button
+        type="button"
+        phx-click="send_setup_links"
+        id="send-setup-links"
+        class="btn btn-sm mt-2"
+      >
+        {gettext("Send them their setup links")}
+      </.button>
+    </div>
+    """
   end
 
   @doc "Removes one of this reseller's admins; anyone else's id, or the actor's own, does nothing."
@@ -29,7 +76,9 @@ defmodule QPBX.Web.ResellerAdminParts do
   def admins(assigns) do
     ~H"""
     <.table id="reseller-admins" rows={@admins}>
-      <:col :let={a} label={gettext("Name")}>{a.name}</:col>
+      <:col :let={a} label={gettext("Name")}>
+        {a.name} <.cell_own :if={@read_only && !a.handed_up} row={a} managed_by="directory" />
+      </:col>
       <:col :let={a} label={gettext("Email")}><span dir="ltr">{a.email}</span></:col>
       <:action :let={a}>
         <.button

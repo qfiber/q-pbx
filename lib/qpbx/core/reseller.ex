@@ -40,6 +40,9 @@ defmodule QPBX.Core.Reseller do
     # The directory has it no more; it stays while something here hangs on it.
     field :directory_removed_at, :utc_datetime
 
+    # This cell's own before it handed it up to a new directory (QPBX.Core.HandedUp); kept after leaving.
+    field :moved, :boolean, default: false
+
     # What it has in the directory's other cells, which its limits count too (QPBX.Core.ResellerUse).
     field :elsewhere_tenants, :integer, default: 0
     field :elsewhere_extensions, :integer, default: 0

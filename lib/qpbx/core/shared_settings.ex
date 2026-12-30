@@ -99,13 +99,14 @@ defmodule QPBX.Core.SharedSettings do
          do: {:ok, changed}
   end
 
-  defp write_all(content, billed) do
+  @doc false
+  def write_all(content, billed) do
     classes = content["destination_classes"]
     prefixes = content["number_classes"]
 
     with :ok <- one_of_each(classes),
          :ok <- write(DestinationClass, [:key], classes, &DestinationClass.changeset/2),
-         :ok <- number_format(content["number_format"]),
+         :ok <- number_format(content["number_format"], content["special_numbers"]),
          :ok <- special_numbers(content["special_numbers"]),
          :ok <- drop(NumberClass, [:prefix], prefixes),
          :ok <- write(NumberClass, [:prefix], prefixes, &NumberClass.changeset/2),
@@ -224,7 +225,8 @@ defmodule QPBX.Core.SharedSettings do
       else: {:error, "#{schema.__schema__(:source)}: not a list of records"}
   end
 
-  defp each(rows, fun) do
+  @doc false
+  def each(rows, fun) do
     Enum.reduce_while(rows, :ok, fn row, :ok ->
       case fun.(row) do
         :ok -> {:cont, :ok}
@@ -233,12 +235,15 @@ defmodule QPBX.Core.SharedSettings do
     end)
   end
 
-  defp save(%{data: %schema{}} = cs) do
-    cs =
-      if :from_directory in schema.__schema__(:fields),
-        do: Changeset.change(cs, from_directory: true),
-        else: cs
+  @doc false
+  def save(%{data: %schema{}} = cs) do
+    if :from_directory in schema.__schema__(:fields),
+      do: cs |> Changeset.change(from_directory: true) |> store(),
+      else: store(cs)
+  end
 
+  @doc false
+  def store(%{data: %schema{}} = cs) do
     case Repo.insert_or_update(cs) do
       {:ok, _} ->
         :ok
@@ -288,14 +293,15 @@ defmodule QPBX.Core.SharedSettings do
   defp rule, do: Repo.one(from r in NumberRule, where: is_nil(r.tenant_id))
 
   # nil too when the directory has not set its own yet.
-  defp number_format(nil), do: :ok
+  defp number_format(nil, _special), do: :ok
 
-  defp number_format(%{} = attrs) do
+  defp number_format(%{} = attrs, special) do
     old = rule()
     if old && !old.from_directory, do: keep_format(old, attrs)
 
-    # Where the directory lists none for the country, the cell's own stay; else they are in its list.
-    own = own_special(attrs["country_code"])
+    # Where the directory lists none for the country, the cell's own stay; else they are in its list. Its saved ones for
+    # that country are in use there no more than here.
+    own = if not listed?(special, attrs["country_code"]), do: own_special(attrs["country_code"])
 
     none? = attrs["special_numbers"] == []
     if own && !none?, do: Repo.delete!(own)
@@ -303,7 +309,10 @@ defmodule QPBX.Core.SharedSettings do
     (old || %NumberRule{}) |> NumberRule.changeset(attrs) |> save()
   end
 
-  defp number_format(_), do: {:error, "number_rules: not a record"}
+  defp number_format(_, _), do: {:error, "number_rules: not a record"}
+
+  defp listed?(special, country),
+    do: is_list(special) and Enum.any?(special, &match?(%{"country_code" => ^country}, &1))
 
   defp own_special(country) when is_binary(country),
     do: Repo.get_by(CountrySpecialNumbers, country_code: country, from_directory: false)

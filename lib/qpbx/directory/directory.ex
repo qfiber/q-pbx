@@ -16,12 +16,15 @@ defmodule QPBX.Directory do
 
   require Logger
   alias QPBX.Billing
+  alias QPBX.Core
   alias QPBX.Core.Leader
   alias QPBX.Directory.{Authority, BillingDays, Cells, Heartbeat, Index, Membership}
 
   alias QPBX.Directory.{
     Answers,
     CallShares,
+    Cell,
+    HandUp,
     History,
     Nginx,
     Overview,
@@ -38,9 +41,25 @@ defmodule QPBX.Directory do
   @spec enabled?() :: boolean()
   def enabled?, do: Application.get_env(:qpbx, __MODULE__, [])[:enabled] == true
 
+  @doc "Why this installation cannot be set up as the directory, or nil: it is not told to be one, or has organizations."
+  @spec not_the_directory() :: String.t() | nil
+  def not_the_directory do
+    cond do
+      not enabled?() ->
+        "this installation is not the directory"
+
+      Core.list_tenants() != [] ->
+        "this installation has organizations, so it cannot be the directory: make that on a new server, " <>
+          "and this one its first cell (docs/DIRECTORY.md, An existing installation as the first cell)"
+
+      true ->
+        nil
+    end
+  end
+
   @doc "What the application runs on a directory; nothing elsewhere."
   @spec children() :: [Supervisor.child_spec() | {module(), term()} | module()]
-  def children, do: if(enabled?(), do: Answers.children(), else: [])
+  def children, do: if(enabled?(), do: Answers.children() ++ HandUp.children(), else: [])
 
   ## On the directory
 
@@ -89,8 +108,20 @@ defmodule QPBX.Directory do
   token works once, for a day, and is not kept. The name of a removed cell is
   `{:error, {:removed, names}}`, how many names it holds, unless `same_cell?`: once it joins they are
   its again, and its first comparison frees those not on its list.
+  With `:first_cell` instead, for an existing installation that hands up its settings and resellers to this new directory
+  (`QPBX.Directory.HandUp`): `{:error, {:not_new, there}}` once anything is `there`, as `there/0`.
   """
   defdelegate invite_cell(attrs, actor, same_cell? \\ false), to: Cells, as: :invite
+
+  @doc "What keeps this directory from taking a first cell: `[{kind, count}]`, none on a new one, nor for one invited so before that has not handed up yet."
+  @spec there() :: [{String.t(), pos_integer()}]
+  def there, do: HandUp.there(Enum.find_value(Cells.list(), &(&1.hand_up == "awaited" && &1.id)))
+
+  @doc "`there/0` in words."
+  defdelegate there_words(there), to: HandUp, as: :words
+
+  @doc "What a first cell hands up, a part at a time; without one, where it stands (`QPBX.Directory.HandUp`)."
+  defdelegate take_hand_up(cell, said), to: HandUp, as: :take
 
   @doc "Every cell, joined, only invited or removed, by name, with how many names it holds."
   defdelegate list_cells(), to: Cells, as: :list
@@ -121,6 +152,12 @@ defmodule QPBX.Directory do
   of a reseller that may not be in that cell: `{:ok, ids}` or `{:error, :invalid_request}`.
   """
   defdelegate gone_accounts(cell, accounts), to: Passes, as: :gone
+
+  @doc """
+  Which of the accounts a cell had before it handed up its resellers (`own`) have a password and a second factor here:
+  `{:ok, [%{id, email}]}` or `{:error, :invalid_request}`.
+  """
+  defdelegate finished_accounts(cell, accounts), to: Passes, as: :finished
 
   @doc """
   Removes a cell by name, audited: its certificate (or unused token) stops working at once. It keeps
@@ -183,6 +220,16 @@ defmodule QPBX.Directory do
   end
 
   @doc """
+  Which history this installation's database is in (PostgreSQL's timeline): another one after a failover or a restore,
+  when its last changes may be gone. For the cells, which then compare their names (`Membership`).
+  """
+  @spec database_history() :: String.t()
+  def database_history do
+    %{rows: [[wal]]} = QPBX.Repo.query!("select pg_walfile_name(pg_current_wal_lsn())")
+    binary_part(wal, 0, 8)
+  end
+
+  @doc """
   The cell a name is in (`kind` and `value` as in `QPBX.Core.Reservations`), or nil; never a
   removed one.
   """
@@ -216,8 +263,11 @@ defmodule QPBX.Directory do
   """
   defdelegate replace_names(cell, entries, ticket, last), to: Index, as: :replace
 
-  @doc "The version of the settings the cells copy from here (`QPBX.Directory.Settings`)."
-  defdelegate settings_version(), to: Settings, as: :version
+  @doc "The version of the settings the cell copies from here (`QPBX.Directory.Settings`); nil: it has to hand up its own first."
+  @spec settings_version(Cell.t() | nil) :: String.t() | nil
+  def settings_version(cell \\ nil)
+  def settings_version(%{hand_up: "awaited"}), do: nil
+  def settings_version(_cell), do: Settings.version()
 
   @doc "A part of them, from 0: `{:ok, %{version, parts, part}}` or `{:error, :invalid_request}`."
   defdelegate settings_part(n), to: Settings, as: :part
@@ -281,6 +331,53 @@ defmodule QPBX.Directory do
       start_heartbeat()
       {:ok, membership}
     end
+  end
+
+  @doc "Whether the cell with this token hands up its settings and resellers once it has joined."
+  defdelegate first_cell?(token), to: HandUp, as: :first?
+
+  @doc "What it would hand up: how many of each kind, the `resellers` by name."
+  defdelegate to_hand_up(), to: HandUp, as: :summary
+
+  @doc """
+  Where the hand-up of this cell stands in its directory at `address`: `{:ok, "awaited"}`, `{:ok, "done"}`, `{:ok, nil}`
+  (it is not the first cell) or `{:error, text}`, also when it is in none at that address.
+  """
+  @spec hand_up_state(String.t()) :: {:ok, String.t() | nil} | {:error, String.t()}
+  def hand_up_state(address) do
+    with %{address: here} <- membership(), {:ok, ^here} <- Cell.origin(address) do
+      HandUp.state()
+    else
+      _ -> {:error, "not joined there"}
+    end
+  end
+
+  @doc """
+  The first cell hands up its settings and resellers, audited, and takes the first copy of them: `{:ok, :moved}`,
+  `{:ok, :already}` or `{:error, text}`. May be repeated after any failure.
+  """
+  @spec hand_up(term()) :: {:ok, :moved | :already} | {:error, String.t()}
+  def hand_up(actor) do
+    case HandUp.state() do
+      {:ok, "awaited"} ->
+        with {:ok, counts} <- HandUp.give(), do: handed_up(actor, counts)
+
+      # The answer was lost, or the first copy did not come.
+      {:ok, "done"} ->
+        if(membership().settings_version, do: {:ok, :already}, else: handed_up(actor, %{}))
+
+      {:ok, _} ->
+        {:error, "this cell was not invited as the first one"}
+
+      error ->
+        error
+    end
+  end
+
+  defp handed_up(actor, counts) do
+    {:ok, _} = Core.audit(actor, "directory.handed_up", nil, counts)
+    Membership.beat()
+    {:ok, :moved}
   end
 
   # The cell has joined whatever comes of this: a leader that starts later reads the membership.

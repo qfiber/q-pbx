@@ -432,7 +432,8 @@ defmodule QPBX.Release do
   On the directory (`docs/DIRECTORY.md`): invites a cell and prints its token, shown once:
   `bin/qpbx rpc 'QPBX.Release.directory_invite("cell-1", "https://cell-1.example.com")'`.
   The name of a removed cell only with `:same_cell` after the address, when it is that cell: its first
-  comparison frees the names it no longer has.
+  comparison frees the names it no longer has. With `:first_cell` instead an existing installation that hands up its
+  plans, settings and resellers to this new directory when it joins (`docs/DIRECTORY.md`).
   """
   defdelegate directory_invite(name, address, same \\ nil),
     to: QPBX.Release.Directory,
@@ -467,17 +468,17 @@ defmodule QPBX.Release do
 
   defp print_on_directory(pem) do
     with_db(fn ->
-      if QPBX.Directory.enabled?(),
-        do: IO.write(pem.()),
-        else: fail("this installation is not the directory")
+      if why = QPBX.Directory.not_the_directory(), do: fail(why), else: IO.write(pem.())
     end)
   end
 
   @doc """
   On a cell: joins the directory with the token it printed, asked for or read from standard input:
-  `bin/qpbx rpc 'QPBX.Release.directory_join("https://directory.example.com")'`.
+  `bin/qpbx rpc 'QPBX.Release.directory_join("https://directory.example.com")'`. With the token of a first cell it shows
+  what it will hand up and asks for a yes; `:yes` after the address, in a script, gives it. Cut off, run it again: it goes on
+  without a token.
   """
-  defdelegate directory_join(address), to: QPBX.Release.Directory, as: :join
+  defdelegate directory_join(address, answer \\ nil), to: QPBX.Release.Directory, as: :join
 
   @doc """
   On a cell (`bin/qpbx rpc`): leaves its directory, also one that is lost or has removed the cell. What was

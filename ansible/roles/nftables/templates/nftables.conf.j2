@@ -52,7 +52,7 @@ table inet qpbx {
     ip saddr { {{ qpbx_cell_ips | join(', ') }} } tcp dport { 22, 2379, 2380, 4000, 5071, 5432, 8008, 6379, 26379 } accept
     ip saddr { {{ qpbx_cell_ips | join(', ') }} } meta l4proto { udp, tcp } th dport { 5060, 5070, 5080, 5082 } accept
     ip saddr { {{ qpbx_cell_ips | join(', ') }} } udp dport {{ qpbx_hep_port }} accept
-{% if 'app' in qpbx_roles and qpbx_app_ips | length > 1 %}
+{% if 'app' in qpbx_parts and qpbx_app_ips | length > 1 %}
     # Erlang distribution between the app servers (epmd, the nodes; rel/env.sh.eex).
     ip saddr { {{ qpbx_app_ips | join(', ') }} } tcp dport { 4369, 9100-9105 } accept
 {% endif %}
@@ -121,7 +121,7 @@ table inet qpbx {
 {% set nftables_votes = [
   ('tcp dport { 2379, 2380, 8008 }', ['root', 'etcd', 'postgres']),
   ('tcp dport { 6379, 26379 }', ['root', 'valkey']),
-] if qpbx_data_cluster and (inventory_hostname not in qpbx_vote_hosts or ['etcd', 'valkey'] | difference(nftables_accounts) | length == 0) else [] %}
+] if qpbx_data_cluster and (inventory_hostname not in qpbx_vote_hosts or (['etcd'] + (['valkey'] if qpbx_valkey else [])) | difference(nftables_accounts) | length == 0) else [] %}
 {% if (nftables_rules or nftables_votes) and nftables_needed | difference(nftables_accounts) | length == 0 %}
 
   # Services on this machine that take anyone who can connect (the app's port, Kamailio's

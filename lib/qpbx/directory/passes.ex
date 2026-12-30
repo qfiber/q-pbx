@@ -27,6 +27,7 @@ defmodule QPBX.Directory.Passes do
           locale: String.t() | nil,
           reseller_id: String.t() | nil,
           terms_version: integer() | nil,
+          handed_up: boolean(),
           page: String.t() | nil
         }
 
@@ -88,6 +89,7 @@ defmodule QPBX.Directory.Passes do
          locale: account.locale,
          reseller_id: Map.get(account, :reseller_id),
          terms_version: Map.get(account, :terms_version),
+         handed_up: Map.get(account, :handed_up, false),
          page: pass.page
        }}
     else
@@ -135,31 +137,63 @@ defmodule QPBX.Directory.Passes do
 
   @doc """
   Which of the accounts a cell has from here (`id`, `kind`, `email`) it should have no more: removed, under
-  another email, or of a reseller that may not be in that cell.
+  another email, or of a reseller that may not be in that cell. One of its `own` that was handed up may change its email there,
+  and is gone for its reseller only when an admin took that out of the cell: one that was removed and is back has none.
+  None while that is awaited: this directory was restored to before it, and never had them.
   """
   @spec gone(Cell.t(), term()) :: {:ok, [String.t()]} | {:error, :invalid_request}
-  def gone(cell, accounts) when is_list(accounts) and length(accounts) <= @most do
-    asked =
-      for %{"id" => id, "kind" => kind, "email" => email} when kind in @kinds <- accounts,
-          is_binary(email) and byte_size(email) <= 1_000,
-          {:ok, id} <- [Ecto.UUID.cast(id)],
-          do: %{id: id, kind: kind, email: String.downcase(email)}
-
-    if length(asked) == length(accounts) do
-      resellers = Resellers.of_cell(cell)
-
-      known =
-        for a <- Core.admins(Enum.map(asked, & &1.id)),
-            a.kind == "platform_admin" or a.reseller_id in resellers,
-            do: %{id: a.id, kind: a.kind, email: String.downcase(a.email)}
-
-      {:ok, for(a <- asked, a not in known, do: a.id)}
-    else
-      {:error, :invalid_request}
+  def gone(cell, accounts) do
+    with {:ok, asked} <- read(accounts) do
+      {:ok, if(cell.hand_up == "awaited", do: [], else: gone_of(cell, asked))}
     end
   end
 
-  def gone(_cell, _accounts), do: {:error, :invalid_request}
+  defp gone_of(cell, asked) do
+    resellers = Resellers.of_cell(cell)
+    there = Map.new(Core.admins(Enum.map(asked, & &1.id)), &{{&1.id, &1.kind}, &1})
+
+    for a <- asked, not there?(a, there[{a.id, a.kind}], cell, resellers), do: a.id
+  end
+
+  defp there?(_account, nil, _cell, _resellers), do: false
+
+  defp there?(%{own: true}, %{reseller_id: id}, cell, _resellers),
+    do: id not in cell.resellers_out
+
+  defp there?(account, admin, _cell, resellers) do
+    (admin.kind == "platform_admin" or admin.reseller_id in resellers) and
+      account.email == String.downcase(admin.email)
+  end
+
+  @doc "Which of its `own` that were handed up have a password and a second factor here by now, with their email: the cell's go."
+  @spec finished(Cell.t(), term()) ::
+          {:ok, [%{id: String.t(), email: String.t()}]} | {:error, :invalid_request}
+  def finished(cell, accounts) do
+    with {:ok, asked} <- read(accounts) do
+      ids = for %{own: true, id: id} <- asked, do: id
+      resellers = if ids != [], do: Resellers.of_cell(cell)
+
+      {:ok,
+       for(
+         a <- if(resellers, do: Core.admins(ids), else: []),
+         a.finished and a.reseller_id in resellers,
+         do: Map.take(a, [:id, :email])
+       )}
+    end
+  end
+
+  defp read(accounts) when is_list(accounts) and length(accounts) <= @most do
+    asked =
+      for %{"id" => id, "kind" => kind, "email" => email} = account when kind in @kinds <-
+            accounts,
+          is_binary(email) and byte_size(email) <= 1_000,
+          {:ok, id} <- [Ecto.UUID.cast(id)],
+          do: %{id: id, kind: kind, email: String.downcase(email), own: account["own"] == true}
+
+    if length(asked) == length(accounts), do: {:ok, asked}, else: {:error, :invalid_request}
+  end
+
+  defp read(_accounts), do: {:error, :invalid_request}
 
   defp live?(nil, _used), do: false
 
@@ -195,6 +229,7 @@ defmodule QPBX.Directory.Passes do
          {:ok, reseller} <- reseller(kind, reply["reseller_id"]) do
       person = %{pass: pass, kind: kind, id: id, email: email, name: name}
       more = %{locale: reply["locale"], reseller_id: reseller, page: reply["page"]}
+      more = Map.put(more, :handed_up, reply["handed_up"] == true)
       {:ok, person |> Map.merge(more) |> Map.put(:terms_version, reply["terms_version"])}
     else
       :error -> {:error, :unavailable}
@@ -256,6 +291,22 @@ defmodule QPBX.Directory.Passes do
 
   # A directory of an older release.
   def removed(_asked, _), do: :ok
+
+  @doc "The accounts from before the hand-up that are finished on the directory are copies from here on, under the email they have there."
+  @spec settled([map()], term()) :: :ok
+  def settled(asked, finished) when is_list(finished) do
+    emails = for %{"id" => id, "email" => "" <> email} <- finished, into: %{}, do: {id, email}
+
+    changed =
+      for %{own: true, id: id} = a when is_map_key(emails, id) <- asked,
+          not a.copy or a.email != emails[id],
+          do: %{id: id, email: emails[id]}
+
+    if changed == [], do: :ok, else: Core.finish_directory_accounts(changed)
+  end
+
+  # A directory of an older release.
+  def settled(_asked, _), do: :ok
 
   defp hash(token), do: :crypto.hash(:sha256, token)
 end

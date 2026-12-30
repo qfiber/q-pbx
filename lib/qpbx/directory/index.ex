@@ -8,6 +8,7 @@ defmodule QPBX.Directory.Index do
   import Ecto.Query
   require Logger
   alias QPBX.Core
+  alias QPBX.Core.HandedUp
   alias QPBX.Directory.{Cell, Cells, Entry, Reservations}
   alias QPBX.Repo
 
@@ -232,7 +233,7 @@ defmodule QPBX.Directory.Index do
     # Until the end of the transaction, so that what is free stays free, an email in both its kinds.
     # shortcut: one change at a time over all cells, lock per name when cells wait for each other
     lock_names()
-    cells = holders(rows)
+    cells = holders(rows, cell)
     {own, others} = Enum.split_with(rows, &(cells[key(&1)] == cell.id))
 
     {taken, free} =
@@ -248,13 +249,26 @@ defmodule QPBX.Directory.Index do
   defp lock_names, do: Repo.query!("SELECT pg_advisory_xact_lock(hashtext('directory_entries'))")
 
   # The cell of each name, nil: the directory itself. One a cell had before the directory did stays the cell's.
-  defp holders(rows) do
+  defp holders(rows, cell) do
     names = rows |> Enum.map(&key/1) |> with_same()
 
     # A directory that is a cell of its own has them among that cell's.
     own = if Reservations.member?(), do: [], else: Core.Reservations.shared(names)
-    own |> Map.new(&{&1, nil}) |> Map.merge(cells_with(names))
+    came = came_with(cell, names)
+
+    own
+    |> Enum.reject(&(&1 in came))
+    |> Map.new(&{&1, nil})
+    |> Map.merge(cells_with(names))
   end
+
+  # An admin of a reseller handed up may be a company's user in that cell too, as before.
+  defp came_with(%{hand_up: "done"}, names) do
+    emails = for {"reseller_admin_email", email} <- names, do: email
+    for email <- HandedUp.emails(emails), do: {"reseller_admin_email", email}
+  end
+
+  defp came_with(_, _), do: []
 
   defp cells_with(names) do
     kinds = names |> Enum.map(&elem(&1, 0)) |> Enum.uniq()

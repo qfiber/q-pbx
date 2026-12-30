@@ -25,6 +25,28 @@ defmodule QPBX.Notify.EmailTexts do
     }
   end
 
+  def builtin("setup_link_moved") do
+    %{
+      subject: gettext("Your %{product} account has moved", product: "{product}"),
+      body:
+        Enum.join(
+          [
+            gettext("Hello %{name},", name: "{name}"),
+            gettext(
+              "From now on you sign in to %{product} at a new address. Open this link to choose your password and set up two-factor authentication there:",
+              product: "{product}"
+            ),
+            "{url}",
+            gettext(
+              "This sign-in replaces the one you have now: once both are set up, your old password and second factor stop working."
+            ),
+            gettext("The link works once and expires in 48 hours.")
+          ],
+          "\n\n"
+        )
+    }
+  end
+
   def builtin("voicemail") do
     %{
       subject: gettext("New voicemail from %{caller}", caller: "{caller}"),

@@ -22,7 +22,7 @@
   no_log: true
 
 - name: The key on every app server
-  when: "'app' in qpbx_roles"
+  when: "'app' in qpbx_parts"
   block:
     - name: Its folder
       ansible.builtin.file:
@@ -61,7 +61,7 @@
       changed_when: "'added' in nftables_relay_known.stdout"
 
 - name: The relay account on the servers without the app
-  when: "'app' not in qpbx_roles"
+  when: "'app' not in qpbx_parts"
   block:
     - name: The account (may reach qpbx-fwd's socket)
       ansible.builtin.user:

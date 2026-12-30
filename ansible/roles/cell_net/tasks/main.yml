@@ -1,12 +1,13 @@
 # A cell the installer built (qpbx cluster): its servers talk over WireGuard, each to every other,
 # so nothing between them (PostgreSQL, etcd, Valkey, SIP, the event socket) crosses the network in
-# the clear. The server's own key was made when it joined; the others' come from the inventory.
+# the clear. The server's own key was made when it joined; the others' come from the inventory. Also for an
+# inventory by hand that sets qpbx_wg_key and qpbx_wg_address (docs/DIRECTORY.md, The standby).
 - name: WireGuard tools
   ansible.builtin.apt:
     name: wireguard-tools
     state: present
 
-- name: This server's key (made by the installer)
+- name: This server's key (made by the installer, or by hand)
   ansible.builtin.slurp:
     src: /etc/wireguard/qpbx0.key
   register: cell_net_key
@@ -53,6 +54,7 @@
 
 # On the first server: a server that was off when a certificate was renewed gets it a day later,
 # before the old one runs out; expired invitations go, and those still good are let in after a restart.
+# Not with an inventory by hand: `qpbx cluster` knows nothing of its servers. The installer's runs on the first one itself.
 - name: Daily check of the cell
   ansible.builtin.copy:
     dest: /etc/systemd/system/qpbx-cluster-daily.{{ item.unit }}
@@ -79,7 +81,7 @@
         WantedBy=timers.target
   loop_control:
     label: "{{ item.unit }}"
-  when: qpbx_cert_holder
+  when: qpbx_cert_holder and ansible_connection | default('ssh') == 'local'
 
 - name: Daily check on
   ansible.builtin.systemd:
@@ -87,4 +89,4 @@
     enabled: true
     state: started
     daemon_reload: true
-  when: qpbx_cert_holder
+  when: qpbx_cert_holder and ansible_connection | default('ssh') == 'local'

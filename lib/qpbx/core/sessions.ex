@@ -179,11 +179,15 @@ defmodule QPBX.Core.Sessions do
   end
 
   @doc "Deletes every session of `account` in the caller's transaction: their ids, for `announce/1` after it."
-  def delete_of(account) do
-    delete_and_return(
-      from s in UserSession,
-        where: s.account_type == ^type(account) and s.account_id == ^account.id
-    )
+  def delete_of(account), do: account |> of() |> delete_and_return()
+
+  @doc "The same but for those begun with a directory's pass."
+  def delete_of(account, :without_pass),
+    do: account |> of() |> where([s], is_nil(s.directory_pass_id)) |> delete_and_return()
+
+  defp of(account) do
+    from s in UserSession,
+      where: s.account_type == ^type(account) and s.account_id == ^account.id
   end
 
   @doc "Tells the live pages of these deleted sessions."

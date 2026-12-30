@@ -139,10 +139,10 @@ defmodule QPBX.Web.SessionController do
     end
   end
 
-  # In a cell, on its shared address: back to the directory's email page after a mistyped one, or to where an
-  # admin whose account is there opens this cell.
+  # In a cell, on its shared address or one of a reseller the directory has: back to the directory's email page after a
+  # mistyped one, or to where an admin whose account is there opens this cell.
   defp directory(conn) do
-    if Directory.Reservations.member?() and is_nil(Core.address_owner(conn.host)) do
+    if Directory.Reservations.member?() and not here?(Core.address_owner(conn.host)) do
       path =
         case audience(conn) do
           :platform -> ~p"/platform/cells"
@@ -153,6 +153,9 @@ defmodule QPBX.Web.SessionController do
       Directory.membership().address <> path
     end
   end
+
+  defp here?(%Core.Reseller{from_directory: copy?}), do: not copy?
+  defp here?(owner), do: owner != nil
 
   defp render_login(conn, error) do
     render(
@@ -165,7 +168,8 @@ defmodule QPBX.Web.SessionController do
         platform_login?: QPBX.Firewall.admin_allowed?(conn.remote_ip),
         directory: directory(conn),
         shared_email?: audience(conn) == :tenant,
-        # Said to everyone: a refused email shows nothing about who has an account.
+        # Both said to everyone: a refused email shows nothing about who has an account.
+        reseller?: audience(conn) == :reseller,
         some_in_cells?: Directory.enabled?() and audience(conn) == :reseller,
         sso: if(audience(conn) == :tenant, do: SsoController.org(conn)),
         error: error,

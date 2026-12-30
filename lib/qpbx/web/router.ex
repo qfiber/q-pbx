@@ -82,6 +82,7 @@ defmodule QPBX.Web.Router do
     post "/pass", DirectoryController, :pass
     post "/shares", DirectoryController, :shares
     post "/reseller", DirectoryController, :reseller
+    post "/hand_up", DirectoryController, :hand_up
     post "/index/reserve", DirectoryController, :reserve
     post "/index/release", DirectoryController, :release
     post "/index/replace", DirectoryController, :replace

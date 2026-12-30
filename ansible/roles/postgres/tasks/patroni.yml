@@ -44,6 +44,13 @@
     enabled: false
   when: not postgres_patroni_conf.stat.exists
 
+# Never a database somebody made (site.yml's checks.yml looked before this run changed anything).
+- name: Nothing but the package's empty database here
+  ansible.builtin.assert:
+    that: site_held.database in ['none', 'empty']
+    fail_msg: This server has a database of its own, which would be dropped for a copy of the cell's.
+  when: not postgres_patroni_conf.stat.exists and inventory_hostname != qpbx_data_hosts[0]
+
 # Only on a server Patroni has not run yet, never on the first data server: the package's
 # empty database would not match the cell's.
 - name: The package's empty database dropped (a replica copies the primary's)

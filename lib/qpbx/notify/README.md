@@ -4,7 +4,7 @@
 who hears of them and how (portal bell, email, shared recipients, alert webhooks),
 preferences, the delivery log; mobile push.
 
-**Account emails:** `deliver_setup_link(account, url)` (worker `SetupLinkEmail`; the job holds
+**Account emails:** `deliver_setup_link(account, url, kind)` (`setup_link`, or `setup_link_moved` for someone whose sign-in in a cell it replaces; worker `SetupLinkEmail`; the job holds
 the link encrypted with the master key, never as text) and
 `deliver_voicemail(vm)` (worker `VoicemailEmail`; the job holds the storage key, never the
 audio, decrypted while the email is built), `deliver_fax(fax)` (worker `FaxEmail`, one job per
@@ -17,7 +17,7 @@ was not faxed; one kind for each reason, `fax_refused_<reason>`, placeholders `t
 or `file` it is about). Queue `notify`.
 
 **Email texts** (`QPBX.Notify.EmailTemplates`, platform table `email_templates`): every email
-(`email_kinds/0`: `setup_link`, `voicemail`, `fax_received`, `fax_report`, `fax_refused_*`, `alert_raised`, `alert_repeated`,
+(`email_kinds/0`: `setup_link`, `setup_link_moved`, `voicemail`, `fax_received`, `fax_report`, `fax_refused_*`, `alert_raised`, `alert_repeated`,
 `alert_resolved`, `test`) is a subject and plain text with placeholders in braces
 (`email_placeholders/1`; `email_required/1` must stay, e.g. the setup link's `{url}`). A
 platform admin rewords one per language (`save_email_template/4`, audit

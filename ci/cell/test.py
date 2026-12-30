@@ -46,18 +46,11 @@ import qpbx_lab as lab  # noqa: E402
 
 import apps  # noqa: E402
 import media  # noqa: E402
-from cell import APP, HOSTS, PHONES, SIPP, check, ip_of, on, results, sh, sipp, wait  # noqa: E402
+from cell import (APP, PHONES, ROOT, SIPP, check, containers, cut, ip_of, mend, on, pg_primary,  # noqa: E402
+                  playbook, remove, results, sh, sipp, sql, wait)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
-NET = "qpbx-cell"
 DATA = ["cell-data-a", "cell-data-b"]
-
-
-def pg_primary(host):
-    """True when PostgreSQL on host takes writes, False when a replica, None when unreachable."""
-    r = on(host, "runuser -u postgres -- psql -qAtc 'select pg_is_in_recovery()'", timeout=10)
-    return {"f": True, "t": False}.get(r.stdout.strip())
 
 
 def app_write():
@@ -202,10 +195,6 @@ IO.puts("JSON true")
     check("the app's key runs only the relay there", "uid=" not in r.stdout, (r.stdout + r.stderr).strip()[-120:])
 
 
-def sql(host, query):
-    return on(host, f"runuser -u postgres -- psql -d qpbx -qAtc {shlex.quote(query)}", timeout=30)
-
-
 def backup_now():
     """The app server's nightly database backup, now; True when it reports success."""
     r = on("cell-app", "/usr/local/sbin/qpbx-backup db >/dev/null 2>&1; cat /var/lib/qpbx/backup-status/db.json",
@@ -231,41 +220,10 @@ runuser -u postgres -- /usr/lib/postgresql/17/bin/pg_ctl -D $d -m fast stop >/de
     return r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr.strip()[-300:]
 
 
-def cut(host, others):
-    """Drops every packet between host and others (both ways), as a broken link would."""
-    ips = ", ".join(ip_of(o) for o in others)
-    on(host, "nft add table inet cut && nft 'add chain inet cut in { type filter hook input priority -10; }' "
-       "&& nft 'add chain inet cut out { type filter hook output priority -10; }' "
-       f"&& nft add rule inet cut in ip saddr '{{ {ips} }}' drop && nft add rule inet cut out ip daddr '{{ {ips} }}' drop",
-       check=True)
-
-
-def mend(host):
-    on(host, "nft delete table inet cut")
-
-
 def start(work):
-    sh(["podman", "build", "-q", "-t", "qpbx-ci-server", os.path.join(ROOT, "ci/calls")])
-    sh(["podman", "rm", "-f", *HOSTS], check=False)
-    sh(["podman", "network", "rm", NET], check=False)
-    sh(["podman", "network", "create", "--subnet", "10.89.77.0/24", NET])
-    for host, (port, ip) in HOSTS.items():
-        sh(["podman", "run", "-d", "--name", host, "--hostname", host, "--network", NET, "--ip", ip, "--privileged",
-            "--systemd=always", "-p", f"127.0.0.1:{port}:22", "qpbx-ci-server"])
-    for host in HOSTS:
-        wait(lambda h=host: "running" in on(h, "systemctl is-system-running").stdout
-             or "degraded" in on(h, "systemctl is-system-running").stdout, 60)
-        sh(["podman", "cp", f"{work}/key.pub", f"{host}:/home/debian/.ssh/authorized_keys"])
-        on(host, "chown debian: /home/debian/.ssh/authorized_keys && chmod 600 /home/debian/.ssh/authorized_keys",
-           check=True)
+    containers(work)
     apps.s3_store(work)
-    env = dict(os.environ, QPBX_CI_KEY=f"{work}/key", ANSIBLE_DEPRECATION_WARNINGS="False")
-    play = subprocess.run(["ansible-playbook", "-i", "inventories/cell", "-e", f"@{work}/s3.json", "site.yml"],
-                          cwd=os.path.join(ROOT, "ansible"),
-                          env=env, text=True, capture_output=True)
-    open(f"{work}/playbook.log", "w").write(play.stdout + play.stderr)
-    return check("the playbook installs the cell", play.returncode == 0,
-                 "" if play.returncode == 0 else f"see {work}/playbook.log")
+    return playbook(work, "the cell", "-i", "inventories/cell", "-e", f"@{work}/s3.json")
 
 
 def main():
@@ -281,8 +239,7 @@ def main():
         check("Kamailio never crashed", not any(died.values()), died)
     finally:
         if os.environ.get("KEEP") != "1":
-            sh(["podman", "rm", "-f", *HOSTS], check=False)
-            sh(["podman", "network", "rm", NET], check=False)
+            remove()
     print(f"{sum(results)}/{len(results)} passed")
     return 0 if all(results) else 1
 

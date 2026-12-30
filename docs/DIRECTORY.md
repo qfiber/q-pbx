@@ -7,7 +7,8 @@ on to their cell; G-5 part 1: plans, prices, number formats and classes, limits 
 directory and copied to every cell; and part 2: so are resellers, each let into the cells a platform admin chooses, while platform
 admins and resellers' admins sign in once on the directory and open each cell from there; and G-6: the platform's and the resellers' pages show the
 companies, live calls and health of all cells, and a reseller's limits on companies, extensions and numbers count over them; and G-7: the monthly statements, the alerts
-and the audit log of all cells, a reseller's calls at once as one limit over them, and an alert for a silent cell.** The decisions it starts from are in
+and the audit log of all cells, a reseller's calls at once as one limit over them, and an alert for a silent cell; and G-8: an existing installation
+becomes the first cell, and a standby for the directory.** The decisions it starts from are in
 [CLUSTER.md](CLUSTER.md): every company lives in one cell; one portal and API for all; the directory
 runs on its own server with a standby; phones and calls never depend on it.
 
@@ -101,6 +102,71 @@ down, a cell refuses only what needs a reservation (a new company, number, phone
   the others, nor show a reseller another's company as its own, and its answer is limited in bytes, rows and memory.
 - New companies and numbers are made in a cell only; the directory refuses them.
 
+## The standby
+
+Two directory servers in two sites and a small witness in a third: one inventory, with `qpbx_roles: [directory]` twice and
+`[witness]` once. The database fails over as a cell's does ([CLUSTER.md](CLUSTER.md), Data), both servers run the app
+and nginx, and the app's leader does what must be done once.
+
+- **Finding it:** two A records for the directory's name, one per server, and nothing to change when one fails. Browsers
+  and API clients go on to the other address when one does not answer; a cell's own requests do so within seconds, also for
+  an answer that says the server is in trouble, and ask first the address that answered last. A reseller's own domain needs both addresses
+  too (a CNAME to the directory's name does it), and a cell's firewall must let both in and out.
+- **The same on both:** the secrets, the master key (or its wrapped copy), the authority the cells trust, sessions and passes.
+  Files (logos) are in S3. **Its own on each:** the web certificates and the certificate its nginx shows the cells, which they know by
+  its name and the authority. A certificate authority that checks a name over HTTP may ask either address: each server
+  passes a question it does not know to the other.
+- **What a failure costs:** measured in containers (`ci/cell/directory.py`), with the primary stopped hard or cut off from the others: the
+  database moved in 29 to 36 seconds, and the sign-in page, requests with a key and what the cells ask lasted again after 39 to 53. On three real servers with the power cut: 30
+  seconds, new names after up to a minute, the next heartbeat after up to 97 seconds. With the app
+  of one server stopped, its visitors saw errors for 11 seconds and the cells none.
+- **No answered change is lost:** a change is answered once both servers have it (Patroni's `synchronous_mode`): a sign-out, an approval, a
+  removed cell or a reserved name stays so after a failover; no answered write was missing in any of these. When the standby goes away without a word, changes wait up
+  to 11 seconds, until the primary goes on alone, and a new name in a cell may be refused meanwhile; pages go on. From then until the standby is back, the primary is the only copy: if
+  it fails too, what it took alone is lost when it does not come back. Each change also takes the way to the other site and back.
+- **Names after a failover or a restore:** the heartbeat's answer says which history the database has; when it is another one than the
+  last, each cell compares its names with its next heartbeat, within about a minute, not the hour. A name that two cells have by then stays with both and is shown as a conflict.
+- **A server that cannot serve refuses its visitors:** `qpbx-directory-door.service` asks its own app every 5 seconds; after three
+  bad answers in a row (the app away, or a database it cannot write to) the firewall refuses HTTPS there, so a browser goes on to the other
+  address, and one good answer lets visitors in again. nginx is left as it is, and port 80 stays open for certificates. The rule is in no file: a restart
+  begins by asking. `systemctl status qpbx-directory-door` and its journal say what it did; `systemctl stop` lets visitors in whatever the app says.
+  Certificates cannot be renewed while a dead address is in the DNS and asked by the certificate authority; they are renewed a month ahead.
+- **Health and backups:** as in a cell: each server's health page is its own, there is no alert for a standby that is missing or behind
+  (`patronictl -c /etc/patroni/17-main.yml list` shows it), and the first server of the inventory makes the backups of whichever is the
+  primary, so there are none while it is off. Server health does not show the pair's second server.
+
+**Not from a server with companies.** The playbook stops, before it changes anything, when a server with the role `directory` has companies, or a
+database it cannot read, unless that server is a directory already: such a server becomes the first cell instead.
+
+**Adding one to a running directory.** At a quiet hour: the directory stops for some minutes while its database moves under Patroni. No
+cell joins again.
+
+1. Two fresh Debian 13 servers. Guard the witness like the directory itself: it has a vote on which server is the primary.
+2. An encrypted network between the three: the database and etcd have no encryption of their own. The playbook stops
+   when `qpbx_cell_ip` of all three is not set to a private address. Your own (a VPN between the sites), or WireGuard by the role
+   `cell_net`: on each server, before the run, `apt install wireguard-tools`, then as root
+   `umask 077; wg genkey > /etc/wireguard/qpbx0.key; wg pubkey < /etc/wireguard/qpbx0.key`, and for each in the inventory `qpbx_wg_key` (what
+   the last command printed), `qpbx_wg_address` (its address on the internet) and `qpbx_cell_ip` (its address inside, such as 10.214.0.1). UDP
+   `qpbx_wg_port` (51820) must be open between them.
+3. The inventory: the running directory first, then the standby and the witness. The first server gives the others its secrets and its database;
+   the playbook stops, before it writes anything on any server, when a later one belongs to an installation and the first does not. Also the S3 store for the files (`qpbx_storage_type: s3`);
+   the backups' settings, also when they were turned on in the portal, which cannot do it for two servers.
+4. Run the playbook. The certificate checks work before the standby is in the DNS.
+5. On the first server `qpbx rpc 'QPBX.Release.files_to_s3()'`.
+6. The second A record, for the directory's name and the resellers' domains.
+
+**Replacing one that is lost for good.** No cell joins again.
+
+1. The lost one stays off: it must not come back with its old data. On a server that is left, `apt install etcd-client`,
+   `etcdctl member list` and `etcdctl member remove <ID of the lost one>`.
+2. A fresh Debian 13 server with the lost one's name in the inventory, its key and addresses as above.
+3. The witness or the standby: the inventory's order stays. The first server: put the directory server that is left first, the fresh one after it; the
+   backups are made from the new first one.
+4. Run the playbook, for all three; for another address, the A record too.
+
+Restoring: as a cell, on one fresh server alone in its inventory, then the other two again. A new version: the playbook with the new packages. Both servers restart
+one after the other without waiting for the first to answer, so the page may be away for some seconds.
+
 ## Order of work
 
 Each lands with tests, a lab check, and a review by the reviewer and security agents.
@@ -114,7 +180,55 @@ Each lands with tests, a lab check, and a review by the reviewer and security ag
 | G-5 | Copied to the cells: part 1, plans and settings (built); part 2, resellers, their admins and platform admins (built) | with G-4 |
 | G-6 | Platform and reseller pages across cells; a reseller's limits over them (built) | with G-7 |
 | G-7 | Statements, alerts and audit across cells; the shares of a reseller's calls (built) | with G-6 |
-| G-8 | An existing installation becomes the first cell; the standby; done-when with two cells | alone |
+| G-8 | An existing installation becomes the first cell (built, below); the standby (built, above); done-when with two cells (passed) | alone |
+
+## An existing installation as the first cell
+
+The installation stays where it is, with its address, companies, phones, keys, files and master key, and becomes a cell. The directory is a
+new server with an address of its own; a server that has companies cannot be made one. No call depends on any of these steps.
+
+1. Install the directory (`qpbx_roles: [directory]`) with the same release as the installation, and its first platform admin. Make no
+   plan, reseller, prefix or kind of number there: what the installation has comes up, and a directory with any of these refuses it.
+2. On the directory, Platform > Cells > Invite a cell: a name, the installation's address, and "An existing installation that becomes the
+   first cell". Or `qpbx rpc 'QPBX.Release.directory_invite("<name>", "https://<cell>", :first_cell)'`. It shows a token, good once and for a day.
+3. On the installation: `qpbx rpc 'QPBX.Release.directory_join("https://<directory>")'`, and the token. It shows how many of each kind and
+   which resellers go up, and asks for a yes; a script gives it with `:yes` after the address. When it is done the settings and resellers are the
+   directory's, and copies here, read-only. Check with `directory_status()`.
+4. On each reseller's page on the directory, "Send them their setup links": its admins came with name, email, language and notification
+   choices, never with password, second factor, passkeys or API keys. Nobody is mailed before that.
+5. Change the DNS of each reseller's own address to the directory when its admins have set up their account there. The directory then gets the
+   certificate by itself, and the cell stops answering under that name with the next copy. A company's address and phones do not change.
+6. Other platform admins: add them on the directory. Those of the installation stay in it, for when the directory is down.
+7. `directory_status()` in the cell names the resellers' admins the directory does not have: added there between the hand-up and the first copy, or while
+   the cell was out of the directory. The reseller's page in the cell marks them "This cell's own". They sign in at the cell only, and only
+   there can they be removed; for one sign-in, invite them on the directory.
+
+**Until then** a reseller's admins sign in as before, at the cell under its own address, its default one or the platform's, with the password
+and second factor they have there; the page also leads to the directory, and entering the cell from there opens the same account. Once the account
+on the directory has a password and a second factor (the app's codes or a passkey), the one in the cell loses both within about a minute, with its passkeys, recovery
+codes, unused setup links and the sessions begun with them: from then on they sign in on the directory only, also after their second factor is reset there. The setup
+link's email and the cell's sign-in page say so. API keys go on. With the directory down they cannot sign in to the cell, like all of the directory's people.
+
+Removed on the directory, or the reseller taken out of the cell on its page there, the account in the cell goes too. A cell that was removed and has joined again
+keeps these accounts, though its resellers have to be chosen for it anew before anybody can enter it. A removed admin's reseller keeps its API keys: revoke those the
+person knew. Until `directory_status()` in the cell shows
+when the settings were copied, an admin removed on the directory has to be removed in the cell as well.
+
+Links in emails to its companies' people use the platform's address from the move on, which works before and after the DNS change.
+
+**Cut off or refused**
+
+| What happened | What is there | What to do |
+| --- | --- | --- |
+| No yes given | Nothing changed, the token still good | The same command again |
+| Cut off while joining, the token used up | Nothing moved; at most the directory lists a cell as joined | Invite the same name as the first cell again, and join with the new token |
+| Joined, then cut off or refused by the directory (it says why) | Nothing moved: the cell works with its own settings, and changes them, for as long as it takes | Put right what it says; the same command again, it asks for no token |
+| The directory has it all, its answer was lost | Everything moved; the cell takes the copy with its next heartbeat, within a minute | Nothing, or the same command again |
+| Given up before anything moved | | `directory_leave()` on the cell, `directory_remove("<name>")` and `directory_release("<name>")` on the directory |
+| Given up after the move | | `directory_leave()` on the cell: all of it is its own again, as last copied, its resellers' admins too: those who signed in on the directory by then have no password here, and get a setup link from "Send them their setup links" on their reseller's page in the cell. One goes, whose email another reseller admin of the cell's own has by then. First remove there whoever should not come back. The directory keeps its own. To come back: `directory_remove("<name>")` there and an invitation with `:same_cell`; the copy is taken again unless something that matters differs by then |
+| The directory was restored from a backup made after the cell joined and before the hand-up | The cell keeps its copies and accounts as they are; the directory has none of them | `directory_leave()` on the cell, invite the same name as the first cell again on the directory, and join with the new token |
+
+The month of the move is billed in the cell, all of it, from the next one on the directory (`BILLING.md`, Over several cells).
 
 ## Decided (2026-12-25)
 

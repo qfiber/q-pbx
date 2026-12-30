@@ -87,6 +87,7 @@ defmodule QPBX.Directory.Questions do
       connect_timeout: 3_000,
       receive_timeout: @timeout,
       request_timeout: @timeout,
+      share: false,
       max_body: Answer.most_bytes(question)
     ]
 

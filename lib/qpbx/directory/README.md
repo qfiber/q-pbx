@@ -1,7 +1,7 @@
 # Directory (`QPBX.Directory`)
 
 **Purpose:** the small server in front of several cells that knows which they are (#9,
-`docs/DIRECTORY.md`), and a cell's membership of one. So far steps G-1 to G-7: cells are
+`docs/DIRECTORY.md`), and a cell's membership of one. Steps G-1 to G-8: cells are
 invited, join with a certificate, and send a heartbeat; the server it runs on (role `directory`);
 the index: a name is reserved there before a cell uses it; the front door: its nginx passes the
 API, MCP, the event stream, SCIM and phone provisioning to the right cell; signing in: the email here, the
@@ -18,11 +18,14 @@ directory's web certificate by the system's authorities and those of `QPBX_OUTBO
 **Public API, on the directory** (changes audited):
 - `invite_cell(attrs, actor)` (`name`: lower-case letters, digits and dashes; `address`: `https://` and a
   host): `{:ok, cell, token}`, the token shown once, valid once and for a day (`directory.cell_invited`).
+- `invite_cell(attrs, actor, :first_cell)`: an existing installation that hands up its settings (below); `{:error, {:not_new, there}}` unless `there/0` is empty:
+  no other cell but one still to hand up, no plan, reseller, prefix, nor a class but the four a new installation has, unchanged. `there_words/1`. `take_hand_up(cell, said)`: a part of it.
+- `not_the_directory/0`: why this installation cannot be set up as one (not told to be, or it has companies), or nil.
 - `joined_cells/0`: those that can be entered; `reseller_cells(reseller_id)`: those a reseller may be in, none until a platform admin
   chooses them (`put_reseller_cells(reseller, names, actor)`, on its page; audited as `reseller.update`). `issue_pass(cell_name, account, session, page)` (`directory.pass_issued`, with the
   cell's name and the `page` it opens, nil for the first): `{:ok, address, token}` for a platform admin or a reseller's admin in their session here; `redeem_pass(cell,
   token)`: who they are, or `{:error, :invalid_pass}`; `ended_sessions(cell, sessions)` and
-  `gone_accounts(cell, accounts)` (Entering a cell, below).
+  `gone_accounts(cell, accounts)` (Entering a cell, below), `finished_accounts(cell, accounts)` (A first cell, below).
 - `all_companies(scope, by)`, `all_calls(scope, by)` (G-6, `Overview`): `%{rows, answered: names, silent: [{name, text}]}` of all cells for a
   platform admin's scope; for a reseller's its own, asked only of the cells it may be in. `cells_health(by)`: by cell name
   `{:ok, %{status, failing, release, calls}}` or `{:error, text}`. A cell is not trusted: one odd row, or another reseller's
@@ -87,7 +90,7 @@ directory's web certificate by the system's authorities and those of `QPBX_OUTBO
   authority and at most a year old: Req keeps a connection pool for each one it has seen.
 - **No companies or numbers of its own:** `Core.Reservations` refuses a new one on a directory that is no cell; those there from before
   stay readable, changeable and deletable.
-- `settings_version/0`, `settings_part(n)`: the settings its cells copy (below).
+- `settings_version(cell)` (nil for a first cell that has not handed up yet), `settings_part(n)`: the settings its cells copy (below).
 - `authority_certificate/0`: the authority's certificate (PEM), made when there is none; for nginx.
 - `front_certificate/0`: a new certificate and key (PEM) under the name `Q-PBX directory front`, by which the
   cells' nginx knows the directory's. No cell can have that name; it is kept nowhere else.
@@ -97,6 +100,8 @@ directory's web certificate by the system's authorities and those of `QPBX_OUTBO
   again (after a removal, with a new token) replaces the membership. When the leader cannot start the
   heartbeat (none, or one of an older release), the cell has joined all the same and the next leader
   starts it.
+- `first_cell?(token)`, `to_hand_up/0` (counts by kind, the resellers' names), `hand_up_state(address)` and `hand_up(actor)` (`{:ok, :moved | :already}`, may be
+  repeated after any failure): a first cell's side (below).
 - `membership/0`: the directory's address, `last_success_at`, `last_error_at`, `last_error`, and of the last
   comparison of names `reconciled_at`, `conflict_count`, `conflicts` (the first 1,000); of the copied settings
   `settings_version`, `settings_at`, `settings_error`, `settings_error_at`; or nil.
@@ -118,16 +123,17 @@ directory's web certificate by the system's authorities and those of `QPBX_OUTBO
 - How many users and API keys one company makes, and so how many of its cell's names it takes, its plan limits
   (`max_users`, `max_api_keys`).
 
-**Commands** (`bin/qpbx rpc`): `QPBX.Release.directory_invite/2` (a removed cell's name: `:same_cell` third), `directory_cells/0`,
+**Commands** (`bin/qpbx rpc`): `QPBX.Release.directory_invite/2` (a removed cell's name: `:same_cell` third; an existing installation: `:first_cell`), `directory_cells/0`,
 `directory_remove/1`, `directory_release/1` on the directory, `directory_authority/0` there too (`bin/qpbx eval`; what Ansible
 gives nginx) and `directory_front_certificate/0` (its key too: Ansible runs it when nginx has none of the present authority); `directory_join/1` (asks for the token, or reads it from standard input: arguments show in
-the process list and in sudo's log), `directory_status/0` and `directory_leave/0` on a cell.
+the process list and in sudo's log; for a first cell the yes too, or `:yes` as second argument), `directory_status/0` and `directory_leave/0` on a cell.
 
 **HTTP** (`QPBX.Web.DirectoryController`): `POST /directory/join` (`token`, `request`: base64 DER; answers
-`certificate`, `authority`). With the cell's certificate: `POST /directory/heartbeat` (`settings_error`, `sessions`, `accounts`, `resellers`, `alerts`, `open_alerts`; answers `time`,
-`settings`, their version, `ended`, `gone`, `resellers` and `alerts` (true: taken); 422 `invalid_request`),
+`certificate`, `authority`). With the cell's certificate: `POST /directory/heartbeat` (`settings_error`, `sessions`, `accounts`, `resellers`, `alerts`, `open_alerts`; answers `time`, `database` (its history: another one after a failover or a restore),
+`settings`, their version, `ended`, `gone`, `finished`, `resellers` and `alerts` (true: taken); 422 `invalid_request`),
 `/directory/settings` (`part`, from 0: answers `version`, `parts` and the `part` in base64; 422 `invalid_request`),
 `/directory/reseller` (`id`, `part`: answers `mark` and `value`; 422 `invalid_request`),
+`/directory/hand_up` (`part`, `parts`, `hash`, `data`, or nothing to ask only: answers `state` and maybe `refused`; 422 `invalid_request`),
 `/directory/shares` (`shares`: `id`, `calls`, `share`, `grant`, `asking`, `proof`, 500 at most; answers `shares`: `id`, `share`, `grant`, `proof`;
 422 `invalid_request`), and
 `/directory/index/reserve`, `/release` and `/replace` (`entries` of `kind`, `value`, `organization`;
@@ -205,6 +211,24 @@ or no such header.
   releases it. The nginx of each app server stops trusting the directory by itself (below).
 - A directory that is its own cell copies nothing from itself.
 
+**A first cell hands its settings up** (`QPBX.Directory.HandUp`, `Core.HandedUp`, G-8; the steps for an admin and the way out of each cut: `docs/DIRECTORY.md`):
+- **What:** the settings below and above as the cell's own export has them, and of each reseller also its domain, mail password, logos, onboarding, discount, and its
+  counts of companies, extensions and numbers (its first share of the calls goes by them) and its
+  admins' id, name, email, language and notification choices. Never a password, second factor, passkey or API key.
+- **How:** the token begins its secret with `first.`, so the cell asks its admin before it joins. `hand_up` of the cell's row is `awaited` until everything is
+  written, then `done`: while `awaited` the heartbeat names no settings, so the cell never copies an empty directory. The body goes in parts of 600 kB, kept in
+  memory (`children/0`) until the last; then one transaction with the cell's row locked: `there/1` again, every row through its changeset, then this
+  directory's export must be the same as the one received, else nothing is written and the kinds are named. The resellers are let into that cell; their slugs,
+  domains and admins' emails leave its part of the index. Audited on both sides (`directory.cell_handed_up`, `directory.handed_up`).
+- **After it** the usual copy brings the same back. A reseller copied that was the cell's own is `moved` there: it keeps its addresses, its own domain until this directory
+  has a certificate for it, and stays when the cell leaves.
+- **Its admins** keep their account in the cell, with password and second factor, beside the one here with the same id (`handed_up` on both sides). Entering with a
+  pass opens that account. The heartbeat lists them with `own`: removed here, or their reseller taken out of the cell by an admin (`resellers_out` of the cell's row), they go there too, but not for another
+  email, nor since a cell removed and back has none of its resellers, nor when the directory refuses the cell. Its answer's `finished` (`id`, `email`) are those with a password and a second factor here: the cell's lose theirs
+  and are copies from then on, under that email. Leaving makes them the cell's own again, without a password. A pass says `handed_up` too, so that one made again there is one of them. Their emails count here only, and
+  not against users of that cell. An admin the cell gave the reseller while it was out of the directory is not listed: they stay its own, as below.
+- **Restored to before it** (`hand_up` is `awaited` again), the directory names nobody as `gone` and no settings: the cell keeps what it has.
+
 **Resellers** (`Core.SharedResellers`, `QPBX.Directory.Resellers`, G-5): made and changed on the directory only, a kind of the
 settings above.
 - **What:** name, short name, plans, limits, suspension, product name, support contacts, mail server and sender. Not its own domain,
@@ -221,7 +245,7 @@ settings above.
   calls; a calls limit reaches call control. A plan taken from it while a company here is on it: the company keeps it.
 - **In the cell** a copy cannot be changed, suspended, branded, given admins or deleted, nor a new reseller made. An admin the cell
   itself had for it can still be removed there. Companies
-  under it, its numbers and API keys are the cell's. A reseller the cell had before stays its own and changeable (moving it up: G-8).
+  under it, its numbers and API keys are the cell's. A reseller the cell had before stays its own and changeable, unless it was handed up (above).
 - **Refused** is a copy with a name or short name that a reseller or company of the cell's own has (the text says which), and one
   of the same id as the cell's own with companies whose limits or suspension differ (after leaving a directory).
 - **Removed there:** the copy stays as last copied, shown as removed, until it has no company, number or day to be billed here;
@@ -373,15 +397,13 @@ vault; they stay in the database of the installation that made them.
 **Events:** none emitted. Consumed: `LimitReached`, in a cell (a call refused for its share: ask for more).
 
 **Gotchas:**
-- A company's user whose account is on the directory itself (an installation that was one
-  before) does not sign in at `/login` any more: their email leads to a cell like any other. A
-  session already open lasts until it ends. Moving them into a cell is step G-8.
+- An installation with companies never becomes the directory (`directory_authority()` refuses, and with it the playbook): it becomes the first cell of a new one.
 - Accepted: when a cell joins, some of the emails nobody has move to it, and whoever asked for them before and after
   knows that they have no account (one that a cell has never moves for that). An email added to a cell or taken out may
   change its answer too.
 - A cell under the same parent domain as the directory could, broken into, set cookies there (never read any), but not
   the session's: browsers refuse a `__Host-` name from another host.
-- Set plans, prefixes, currency and prices on the directory before a cell with companies joins it: until they are
+- Set plans, prefixes, currency and prices on the directory before a cell with companies joins it, unless it is the first cell and hands up its own: until they are
   like the cell's own where it matters, the cell refuses the copy and says what differs.
 - Upgrade the directory before its cells: a cell asks for what its own release knows, and an older directory
   may not answer it; until then the cell adds no names.
@@ -402,6 +424,9 @@ vault; they stay in the database of the installation that made them.
 - The front is known by its certificate's subject. Its key cannot be revoked at the cells: whoever has it can name any client address there (not sign in).
   Taken from the server, it is worthless only once the directory has a new authority and every cell joined again.
 - A CDN in front of a cell loses the front's certificate too: the directory must reach the cell itself.
+- **A directory with a standby** has two addresses under one name (`docs/DIRECTORY.md`, The standby); more are not asked. `Client` asks the one that answered
+  last, then the other when it does not answer in its part of the time (connected in 2 seconds, half of the request's limit) or
+  answers with a 5xx: so a request may arrive twice, and everything a cell asks must bear that. The certificate is checked by the name at both.
 - Joining shares the sign-in forms' limit in nginx: 10 a minute from one address after a burst of 10.
 - The app checks again that its own authority signed the certificate, and knows a cell by the SHA-256 of
   the whole certificate.
@@ -415,7 +440,8 @@ vault; they stay in the database of the installation that made them.
   A release leaves a name reserved again since; the comparison leaves what was reserved in the ten
   minutes before it began, which may still be on its way into the database. App servers of one cell need
   the same time (NTP).
-- **Reconciliation:** the leader sends the whole list after a join and then every hour, beside the
+- **Reconciliation:** the leader sends the whole list after a join, with the first heartbeat that brings another `database` than
+  the last (names may be lost there; each cell beats at its own second of the minute) and then every hour, beside the
   heartbeat. A change that fails gives its new names up at once; one stays taken for the other cells until the
   next comparison only when its release was lost, the change was cut off (it may have been written), or the
   directory's answer to the reservation did not arrive. A comparison that failed is tried again after 5

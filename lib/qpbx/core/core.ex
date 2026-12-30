@@ -70,6 +70,7 @@ defmodule QPBX.Core do
       PlatformLimits,
       SharedSettings,
       SharedResellers,
+      HandedUp,
       DateStyle,
       CellSSH,
       ServerUpdate,
@@ -930,7 +931,9 @@ defmodule QPBX.Core do
   defdelegate leave_directory_accounts(), to: QPBX.Core.DirectoryAccounts, as: :leave
   defdelegate directory_accounts(), to: QPBX.Core.DirectoryAccounts, as: :list
   defdelegate remove_directory_accounts(listed), to: QPBX.Core.DirectoryAccounts, as: :remove
+  defdelegate finish_directory_accounts(finished), to: QPBX.Core.DirectoryAccounts, as: :finish
   defdelegate admins(ids), to: QPBX.Core.DirectoryAccounts
+  defdelegate admins_only_here(), to: QPBX.Core.HandedUp, as: :only_here
 
   @doc "In a cell: whether its directory tells these people of the alerts of no company."
   @spec directory_tells_alerts?() :: boolean()

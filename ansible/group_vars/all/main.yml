@@ -4,8 +4,8 @@
 # The app and Kamailio reach the cell's data servers (the primary, wherever it is); FreeSWITCH, the
 # app and Kamailio still reach each other on 127.0.0.1, so `edge`, `media` and `app` share a server
 # until cells steps 4 to 6.
-# directory: the server in front of several cells (docs/DIRECTORY.md), alone on it and in its
-# inventory.
+# directory: the server in front of several cells (docs/DIRECTORY.md), with no other role on it. Its
+# inventory holds it alone, or two of them and a witness.
 qpbx_roles: [edge, media, app, data]
 # What a directory server is made of: PostgreSQL and the app with nginx, neither in any cell.
 qpbx_parts: "{{ ['app', 'data'] if 'directory' in qpbx_roles else qpbx_roles }}"
@@ -14,28 +14,33 @@ qpbx_parts: "{{ ['app', 'data'] if 'directory' in qpbx_roles else qpbx_roles }}"
 # servers reach each other on qpbx_cell_ip, where etcd, PostgreSQL and Valkey are not encrypted:
 # a private network, or the WireGuard network `qpbx cluster` builds (role cell_net, which the
 # hosts' qpbx_wg_key and qpbx_wg_address switch on).
-qpbx_cell_ip: "{{ ansible_facts.default_ipv4.address }}"
+# Two directory servers are in two sites: theirs and the witness's are set by hand (docs/DIRECTORY.md, The standby).
+# No hostvars here: the other servers read this through theirs.
+qpbx_cell_ip: "{{ ansible_facts.default_ipv4.address if groups['qpbx'] | length == 1 or 'directory' not in qpbx_roles else '' }}"
 qpbx_wg_port: 51820
 # Servers invited into the cell (`qpbx cluster invite`): let in to SSH (their key runs the
 # enrolment only) and WireGuard before they are in the inventory.
 qpbx_join_ips: []
 qpbx_cell_first: "{{ groups['qpbx'][0] }}"
 qpbx_cell_hostvars: "{{ groups['qpbx'] | map('extract', hostvars) | list }}"
-qpbx_data_hosts: "{{ qpbx_cell_hostvars | selectattr('qpbx_roles', 'contains', 'data') | map(attribute='inventory_hostname') | list }}"
+qpbx_data_hosts: "{{ qpbx_cell_hostvars | selectattr('qpbx_parts', 'contains', 'data') | map(attribute='inventory_hostname') | list }}"
+qpbx_directory_hosts: "{{ qpbx_cell_hostvars | selectattr('qpbx_roles', 'contains', 'directory') | map(attribute='inventory_hostname') | list }}"
 qpbx_witness_hosts: "{{ qpbx_cell_hostvars | selectattr('qpbx_roles', 'contains', 'witness') | map(attribute='inventory_hostname') | list }}"
 # Two or more data servers: PostgreSQL under Patroni (etcd on the data servers and the witness
-# votes on the primary), Valkey with Sentinel. One: PostgreSQL alone, as on a single server.
+# votes on the primary), Valkey with Sentinel (not for a directory: only edges use it). One:
+# PostgreSQL alone, as on a single server.
 qpbx_data_cluster: "{{ qpbx_data_hosts | length > 1 or qpbx_cell_degraded }}"
+qpbx_valkey: "{{ qpbx_data_cluster and qpbx_directory_hosts | length == 0 }}"
 # A cell without one of its three votes, until a new server takes its place (`qpbx cluster remove`).
 qpbx_cell_degraded: false
 qpbx_data_ips: "{{ qpbx_data_hosts | map('extract', hostvars, 'qpbx_cell_ip') | list }}"
 qpbx_vote_hosts: "{{ qpbx_data_hosts + qpbx_witness_hosts }}"
 # The server that runs the backups and shows them in the portal: the first with the app (in a cell
 # pgBackRest there reaches the data servers over SSH and backs up whichever is primary).
-qpbx_app_hosts: "{{ qpbx_cell_hostvars | selectattr('qpbx_roles', 'contains', 'app') | map(attribute='inventory_hostname') | list }}"
+qpbx_app_hosts: "{{ qpbx_cell_hostvars | selectattr('qpbx_parts', 'contains', 'app') | map(attribute='inventory_hostname') | list }}"
 qpbx_backup_runner: "{{ (qpbx_app_hosts + [qpbx_cell_first]) | first }}"
 # Backups touch this server: it runs them, or it holds the database (WAL archived from it).
-qpbx_backup_here: "{{ inventory_hostname == qpbx_backup_runner or 'data' in qpbx_roles }}"
+qpbx_backup_here: "{{ inventory_hostname == qpbx_backup_runner or 'data' in qpbx_parts }}"
 # More than one server: the edge, media and app reach each other on their cell addresses, not
 # the loopback. qpbx_inside_ip is where this server's FreeSWITCH (SIP), Kamailio (SIP from
 # FreeSWITCH, JSON-RPC) and app listen for the others.

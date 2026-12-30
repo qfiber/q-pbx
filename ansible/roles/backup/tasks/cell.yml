@@ -39,7 +39,7 @@
       echo "pgBackRest only" >&2
       exit 1
     mode: "0755"
-  when: "'data' in qpbx_roles"
+  when: "'data' in qpbx_parts"
 
 - name: The backup server's key for postgres (pgBackRest only)
   ansible.posix.authorized_key:
@@ -47,7 +47,7 @@
     key: "{{ backup_cell_pubkey.content | b64decode | trim }}"
     key_options: restrict,command="/usr/local/sbin/qpbx-pgbackrest-remote",from="{{ hostvars[qpbx_backup_runner].qpbx_cell_ip }}"
     exclusive: false
-  when: "'data' in qpbx_roles"
+  when: "'data' in qpbx_parts"
 
 - name: The data servers' host keys, on the backup server
   ansible.builtin.shell: |

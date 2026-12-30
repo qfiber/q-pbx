@@ -235,7 +235,9 @@ defmodule QPBX.Core.Accounts do
 
   defp authenticate(schema, email, password) when is_binary(email) and is_binary(password) do
     account = by_email(schema, String.trim(email))
-    if Credentials.valid_password?(account, password), do: {:ok, account}, else: :error
+    ok? = Credentials.valid_password?(account, password)
+    # A change of password that was on its way when the account became a copy gives none back.
+    if ok? and DirectoryAccounts.own(account) == :ok, do: {:ok, account}, else: :error
   end
 
   defp authenticate(_, _, _), do: :error

@@ -56,6 +56,8 @@ defmodule QPBX.Directory.Membership do
     field :reconcile_tries, :integer, default: 0
     field :conflict_count, :integer, default: 0
     field :conflicts, {:array, :map}, default: []
+    # The directory's `database_history/0` in its last answer; an older one gives none.
+    field :database, :string
 
     # The copy of the directory's settings here (QPBX.Directory.Settings), and why the last try failed.
     field :settings_version, :string
@@ -105,7 +107,7 @@ defmodule QPBX.Directory.Membership do
 
   @doc """
   Tells the directory this cell is there and keeps how it went, ends the sessions begun with its passes that are
-  over there, removes the accounts it has no more, keeps what its resellers have in the other cells, then takes its
+  over there, removes the accounts it has no more, takes for copies those finished there, keeps what its resellers have in the other cells, then takes its
   settings if they changed; nothing without a membership.
   """
   @spec beat() :: :ok
@@ -140,7 +142,7 @@ defmodule QPBX.Directory.Membership do
     body = %{
       settings_error: m.settings_error,
       sessions: sessions,
-      accounts: Enum.map(accounts, &Map.take(&1, [:id, :kind, :email])),
+      accounts: Enum.map(accounts, &Map.take(&1, [:id, :kind, :email, :own])),
       resellers: counts,
       alerts: Notify.alerts_for_directory(),
       open_alerts: open
@@ -148,13 +150,17 @@ defmodule QPBX.Directory.Membership do
 
     case ask(m, "/directory/heartbeat", body, [], now() + @request_timeout) do
       {:ok, %{"time" => _} = reply} ->
-        note(m,
-          last_success_at: DateTime.utc_now(:second),
-          tells_alerts: reply["alerts"] == true
+        note(
+          m,
+          [
+            last_success_at: DateTime.utc_now(:second),
+            tells_alerts: reply["alerts"] == true
+          ] ++ database(m, reply["database"])
         )
 
         Passes.over(sessions, reply["ended"])
         Passes.removed(accounts, reply["gone"])
+        Passes.settled(accounts, reply["finished"])
         ResellerUse.take(counts, reply["resellers"])
         Settings.follow(m, reply["settings"])
         Resellers.follow()
@@ -166,12 +172,20 @@ defmodule QPBX.Directory.Membership do
         # Removed there: nobody can end these from the directory any more, nor stop their alerts.
         if text == @refused do
           Core.end_pass_sessions(Enum.map(sessions, & &1.id))
-          Core.remove_directory_accounts(accounts)
+          Core.remove_directory_accounts(Enum.reject(accounts, & &1.own))
         end
 
         failed(m, text)
     end
   end
+
+  # Names may be missing there after a failover or a restore: compared right after this heartbeat, which each
+  # cell sends at another second of the minute.
+  defp database(%{database: heard}, now)
+       when is_binary(now) and byte_size(now) <= 100 and now != heard,
+       do: [database: now] ++ if(heard, do: [reconcile_after: nil], else: [])
+
+  defp database(_, _), do: []
 
   # Out of reach for longer: the cell tells the directory's people what it had left to it.
   defp failed(m, text) do
@@ -194,10 +208,12 @@ defmodule QPBX.Directory.Membership do
   @spec reconciled(t(), {:ok, [map()], boolean()} | {:error, String.t()}) :: :ok
   def reconciled(m, {:ok, conflicts, full}) do
     if full, do: reconciled(m, {:error, @limits["too_many_names"]})
+    # Begun with another database there: part of it may have gone with that one.
+    moved? = match?(%{database: now} when now != m.database, get())
 
     note(m,
       reconciled_at: DateTime.utc_now(:second),
-      reconcile_after: in_seconds(@hour),
+      reconcile_after: if(moved?, do: nil, else: in_seconds(@hour)),
       reconcile_tries: 0,
       conflict_count: length(conflicts),
       conflicts: Enum.take(conflicts, @conflicts)

@@ -70,7 +70,9 @@ defmodule QPBX.Directory.Settings do
 
   defp now, do: System.monotonic_time(:millisecond)
 
-  defp json do
+  @doc "The whole as JSON, the same bytes for the same settings."
+  @spec json() :: String.t()
+  def json do
     [SharedSettings.export(), Billing.shared_settings(), Notify.shared_settings()]
     |> Enum.reduce(&Map.merge/2)
     |> ordered()
