@@ -22,12 +22,24 @@ class Certificate(unittest.TestCase):
         self.env = {**os.environ, "PATH": f"{bin_}:{os.environ['PATH']}", "QPBX_TLS_DIR": str(self.tls),
                     "QPBX_CERT_NAMES_FILE": str(self.tmp / "names")}
 
-    def make(self, name, names=("*.pbx.test",), days=30, dates=()):
+    def make(self, name, names=("*.pbx.test",), days=30):
         cert, key = self.tmp / f"{name}.pem", self.tmp / f"{name}.key"
         subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-nodes",
                         "-subj", "/CN=test", "-addext", "subjectAltName=" + ",".join("DNS:" + n for n in names),
-                        "-keyout", key, "-out", cert, *(dates or ["-days", str(days)])], check=True, capture_output=True)
+                        "-keyout", key, "-out", cert, "-days", str(days)], check=True, capture_output=True)
         return str(cert), str(key)
+
+    def expired(self):
+        """By `openssl ca`: older versions give `req` no dates."""
+        cert, key = self.make("old")
+        (self.tmp / "index").touch()
+        conf = self.tmp / "ca.conf"
+        conf.write_text(f"[ca]\ndefault_ca = c\n[c]\ndatabase = {self.tmp}/index\nnew_certs_dir = {self.tmp}\n"
+                        "default_md = sha256\npolicy = p\nrand_serial = yes\n[p]\ncommonName = supplied\n")
+        subprocess.run(["openssl", "ca", "-batch", "-notext", "-config", conf, "-ss_cert", cert, "-cert", cert, "-keyfile", key,
+                        "-startdate", "20250101000000Z", "-enddate", "20250201000000Z", "-out", self.tmp / "expired.pem"],
+                       check=True, capture_output=True)
+        return str(self.tmp / "expired.pem"), key
 
     def run_with(self, *args, **env):
         return subprocess.run(["bash", str(SCRIPT), *args], env={**self.env, **env}, capture_output=True, text=True)
@@ -60,7 +72,7 @@ class Certificate(unittest.TestCase):
         subprocess.run(["openssl", "pkey", "-in", key, "-aes256", "-passout", "pass:x", "-out", locked], check=True)
         self.refused("passphrase", cert, str(locked))
         self.refused("does not cover sip.pbx.test", *self.make("portal", ["portal.pbx.test"]))
-        self.refused("expired", *self.make("old", dates=["-not_before", "20250101000000Z", "-not_after", "20250201000000Z"]))
+        self.refused("expired", *self.expired())
         self.refused("No such file", str(self.tmp / "missing.pem"), key)
 
     def test_without_a_wildcard_only_a_warning(self):
