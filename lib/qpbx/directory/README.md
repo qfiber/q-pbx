@@ -207,7 +207,8 @@ settings above.
   directory down the last totals hold; a cell can overstate its counts, for resellers let into it only. Counts go with a removed cell
   or one the reseller is taken out of; leaving the directory sets the totals to 0, and so do an answer that does not name the reseller (it
   may not be in this cell) and its removal there. An answer without the field (an older release), of another shape or about others
-  changes nothing. Calls at once are still each cell's alone (G-7).
+  changes nothing. On the directory itself its own limit check sees only its own companies (those from before it became one): moving
+  one under a reseller there does not look at the cells' totals. Calls at once are still each cell's alone (G-7).
 - **Addresses:** a reseller's own domain and default address lead to the directory, where its admins sign in with its brand on the
   page. So in a cell links of its companies use their own address, and no certificate is asked for the reseller's.
 - **Leaving:** those with a company or days to be billed become the cell's own, password and logos as last copied; the others go, and numbers in
