@@ -140,8 +140,8 @@ and rolls itself back if a health check fails.
 
 ## Coming after 1.0
 
-More phones checked on real hardware, a flow builder and CRM links, many cells under one portal with
-organizations moving between them, upgrading a cell one server at a time, and ARM servers.
+More phones checked on real hardware, a flow builder and CRM links, moving
+organizations between cells, upgrading a cell one server at a time, and ARM servers.
 [`docs/STATUS.md`](docs/STATUS.md) tracks the plan task by task.
 
 ## License
