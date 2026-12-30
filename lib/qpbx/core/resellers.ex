@@ -141,15 +141,35 @@ defmodule QPBX.Core.Resellers do
 
   defp validate_room(cs) do
     with rid when is_binary(rid) <- get_change(cs, :reseller_id),
-         %Reseller{max_tenants: max, elsewhere_tenants: elsewhere} when is_integer(max) <-
-           lock(rid),
-         here = Repo.aggregate(from(t in Tenant, where: t.reseller_id == ^rid), :count),
-         true <- here + elsewhere >= max do
-      add_error(cs, :name, "the reseller's limit of %{max} organizations is reached", max: max)
+         %Reseller{} = r <- lock(rid) do
+      cs |> room_for_company(r) |> room_for_extensions(r)
     else
       _ -> cs
     end
   end
+
+  defp room_for_company(cs, %{max_tenants: nil}), do: cs
+
+  defp room_for_company(cs, %{max_tenants: max} = r) do
+    here = Repo.aggregate(from(t in Tenant, where: t.reseller_id == ^r.id), :count)
+
+    if here + r.elsewhere_tenants >= max,
+      do:
+        add_error(cs, :name, "the reseller's limit of %{max} organizations is reached", max: max),
+      else: cs
+  end
+
+  # A company moved under it brings its extensions.
+  defp room_for_extensions(%{data: %{id: id}} = cs, %{max_extensions: max} = r)
+       when is_binary(id) and is_integer(max) do
+    brings = Repo.aggregate(from(e in Extension, where: e.tenant_id == ^id), :count)
+
+    if brings > 0 and count_extensions(r.id) + r.elsewhere_extensions + brings > max,
+      do: add_error(cs, :name, "the reseller's limit of %{max} extensions is reached", max: max),
+      else: cs
+  end
+
+  defp room_for_extensions(cs, _r), do: cs
 
   defp validate_plan(cs) do
     with rid when is_binary(rid) <- get_field(cs, :reseller_id),

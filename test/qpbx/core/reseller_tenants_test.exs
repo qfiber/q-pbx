@@ -134,6 +134,22 @@ defmodule QPBX.Core.ResellerTenantsTest do
     {:ok, _} = Core.resume(t, @actor)
   end
 
+  test "a company moved under it brings its extensions, within the limit" do
+    %{plan: plan, reseller: r} = setup_reseller(%{max_extensions: 2})
+    t = tenant_fixture(%{plan_id: plan.id})
+    scope = %Core.Scope{kind: :tenant, tenant_id: t.id}
+
+    for n <- ~w(101 102 103),
+        do: {:ok, _} = Core.create_extension(scope, %{number: n, name: n}, @actor)
+
+    assert {:error, cs} = Core.update_tenant(t, %{reseller_id: r.id}, @actor)
+    assert errors_on(cs).name == ["the reseller's limit of 2 extensions is reached"]
+
+    {:ok, _} = Core.update_reseller(r, %{max_extensions: 3}, @actor)
+    assert {:ok, %{reseller_id: id}} = Core.update_tenant(t, %{reseller_id: r.id}, @actor)
+    assert id == r.id
+  end
+
   test "its limits of extensions and calls hold over all its companies; emergency calls pass" do
     %{plan: plan, admin: admin, scope: s, reseller: r} = setup_reseller(%{max_extensions: 1})
 

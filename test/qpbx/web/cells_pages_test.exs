@@ -126,6 +126,8 @@ defmodule QPBX.Web.CellsPagesTest do
     own = company("law", %{reseller_id: Ecto.UUID.generate()})
     cells(%{"a" => holds([mine]), "b" => holds([own, company("bakery")])})
     view = page(platform_admin_fixture(), ~p"/platform/cells/companies")
+    # By name, not cell by cell.
+    assert render(view) =~ ~r/company-b-.*company-a-.*company-b-/s
 
     assert has_element?(view, "#company-a-#{mine.id}", c.reseller.name)
     assert has_element?(view, "#company-a-#{mine.id}", "Suspended")

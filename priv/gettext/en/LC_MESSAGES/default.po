@@ -250,7 +250,7 @@ msgid "New plan"
 msgstr ""
 
 #: lib/qpbx/web/live/cells/companies_live.ex:42
-#: lib/qpbx/web/live/cells/companies_live.ex:90
+#: lib/qpbx/web/live/cells/companies_live.ex:93
 #: lib/qpbx/web/live/platform/tenants_live.ex:57
 #: lib/qpbx/web/live/platform/tenants_live.ex:115
 #: lib/qpbx/web/live/platform/tenants_live.ex:128
@@ -284,7 +284,7 @@ msgstr ""
 msgid "Password"
 msgstr ""
 
-#: lib/qpbx/web/live/cells/companies_live.ex:143
+#: lib/qpbx/web/live/cells/companies_live.ex:146
 #: lib/qpbx/web/live/platform/billing_live.ex:181
 #: lib/qpbx/web/live/platform/billing_live.ex:277
 #: lib/qpbx/web/live/platform/plans_live.ex:120
@@ -417,7 +417,7 @@ msgstr ""
 #: lib/qpbx/web/components/layouts/nav.ex:166
 #: lib/qpbx/web/components/layouts/nav.ex:216
 #: lib/qpbx/web/live/cells/companies_live.ex:43
-#: lib/qpbx/web/live/cells/companies_live.ex:111
+#: lib/qpbx/web/live/cells/companies_live.ex:114
 #: lib/qpbx/web/live/number_parts.ex:26
 #: lib/qpbx/web/live/platform/billing_live.ex:118
 #: lib/qpbx/web/live/platform/dashboard_live.ex:94
@@ -1105,8 +1105,8 @@ msgid "Extension %{number} deleted."
 msgstr ""
 
 #: lib/qpbx/web/components/layouts/nav.ex:253
-#: lib/qpbx/web/live/cells/companies_live.ex:112
-#: lib/qpbx/web/live/cells/companies_live.ex:146
+#: lib/qpbx/web/live/cells/companies_live.ex:115
+#: lib/qpbx/web/live/cells/companies_live.ex:149
 #: lib/qpbx/web/live/csv_import_live.ex:42
 #: lib/qpbx/web/live/platform/plans_live.ex:127
 #: lib/qpbx/web/live/platform/resellers_live.ex:291
@@ -1316,7 +1316,7 @@ msgstr ""
 #: lib/qpbx/web/components/layouts/nav.ex:174
 #: lib/qpbx/web/components/layouts/nav.ex:204
 #: lib/qpbx/web/components/layouts/nav.ex:268
-#: lib/qpbx/web/live/cells/companies_live.ex:147
+#: lib/qpbx/web/live/cells/companies_live.ex:150
 #: lib/qpbx/web/live/csv_import_live.ex:43
 #: lib/qpbx/web/live/csv_import_live.ex:44
 #: lib/qpbx/web/live/platform/dashboard_live.ex:160
@@ -1592,7 +1592,7 @@ msgstr ""
 
 #: lib/qpbx/web/components/audit_table.ex:32
 #: lib/qpbx/web/live/cells/calls_live.ex:50
-#: lib/qpbx/web/live/cells/companies_live.ex:136
+#: lib/qpbx/web/live/cells/companies_live.ex:139
 #: lib/qpbx/web/live/live_calls_parts.ex:43
 #: lib/qpbx/web/live/number_parts.ex:15
 #: lib/qpbx/web/live/platform/audit_live.ex:57
@@ -2407,7 +2407,7 @@ msgstr ""
 msgid "Add an organization admin"
 msgstr ""
 
-#: lib/qpbx/web/live/cells/companies_live.ex:93
+#: lib/qpbx/web/live/cells/companies_live.ex:96
 #: lib/qpbx/web/live/platform/tenant_live.ex:159
 #: lib/qpbx/web/live/platform/tenants_live.ex:135
 #: lib/qpbx/web/live/reseller/tenant_live.ex:84
@@ -3076,8 +3076,6 @@ msgstr ""
 #: lib/qpbx/web/live/account/statements_live.ex:159
 #: lib/qpbx/web/live/call_trace_live.ex:75
 #: lib/qpbx/web/live/platform/calls_live.ex:62
-#: lib/qpbx/web/live/platform/cells_live.ex:112
-#: lib/qpbx/web/live/reseller/dashboard_live.ex:82
 #: lib/qpbx/web/live/tenant/time_conditions_live.ex:167
 #, elixir-autogen, elixir-format
 msgid "Open"
@@ -3811,7 +3809,7 @@ msgstr ""
 msgid "Percentages of the monthly outbound minutes. Empty: the plan's."
 msgstr ""
 
-#: lib/qpbx/web/live/cells/companies_live.ex:132
+#: lib/qpbx/web/live/cells/companies_live.ex:135
 #: lib/qpbx/web/live/platform/tenants_live.ex:213
 #, elixir-autogen, elixir-format
 msgid "Search by name or domain"
@@ -13331,7 +13329,7 @@ msgstr ""
 msgid "Plans it may use"
 msgstr ""
 
-#: lib/qpbx/web/live/cells/companies_live.ex:142
+#: lib/qpbx/web/live/cells/companies_live.ex:145
 #: lib/qpbx/web/live/platform/resellers_live.ex:210
 #: lib/qpbx/web/live/platform/resellers_live.ex:236
 #: lib/qpbx/web/live/platform/tenant_live.ex:203
@@ -13393,7 +13391,7 @@ msgstr ""
 msgid "Suspend this reseller? Its organizations cannot sign in or call, except emergency calls."
 msgstr ""
 
-#: lib/qpbx/web/live/cells/companies_live.ex:138
+#: lib/qpbx/web/live/cells/companies_live.ex:141
 #: lib/qpbx/web/live/tenant_parts.ex:75
 #, elixir-autogen, elixir-format
 msgid "Suspended"
@@ -14572,7 +14570,7 @@ msgid "Set for all cells on their directory, and only read here. Change it there
 msgstr ""
 
 #: lib/qpbx/web/components/ui.ex:312
-#: lib/qpbx/web/live/cells/companies_live.ex:56
+#: lib/qpbx/web/live/cells/companies_live.ex:59
 #, elixir-autogen, elixir-format
 msgid "This cell's own"
 msgstr ""
@@ -14686,8 +14684,10 @@ msgstr ""
 #: lib/qpbx/web/controllers/cell_controller.ex:30
 #: lib/qpbx/web/controllers/cell_controller.ex:89
 #: lib/qpbx/web/live/cells/calls_live.ex:58
-#: lib/qpbx/web/live/cells/companies_live.ex:121
-#: lib/qpbx/web/live/cells/companies_live.ex:157
+#: lib/qpbx/web/live/cells/companies_live.ex:124
+#: lib/qpbx/web/live/cells/companies_live.ex:160
+#: lib/qpbx/web/live/platform/cells_live.ex:112
+#: lib/qpbx/web/live/reseller/dashboard_live.ex:82
 #, elixir-autogen, elixir-format
 msgid "Open cell"
 msgstr ""
@@ -14805,13 +14805,13 @@ msgid "Asking the cells..."
 msgstr ""
 
 #: lib/qpbx/web/live/cells/calls_live.ex:51
-#: lib/qpbx/web/live/cells/companies_live.ex:105
-#: lib/qpbx/web/live/cells/companies_live.ex:141
+#: lib/qpbx/web/live/cells/companies_live.ex:108
+#: lib/qpbx/web/live/cells/companies_live.ex:144
 #, elixir-autogen, elixir-format
 msgid "Cell"
 msgstr ""
 
-#: lib/qpbx/web/live/cells/companies_live.ex:80
+#: lib/qpbx/web/live/cells/companies_live.ex:83
 #, elixir-autogen, elixir-format
 msgid "Choose the cell it lives in. It is made there, signed in as you are here."
 msgstr ""
@@ -14821,12 +14821,12 @@ msgstr ""
 msgid "In all cells, updated every few seconds. To end or diagnose one, open its cell."
 msgstr ""
 
-#: lib/qpbx/web/live/cells/companies_live.ex:81
+#: lib/qpbx/web/live/cells/companies_live.ex:84
 #, elixir-autogen, elixir-format
 msgid "In all cells. Each is changed in its own cell."
 msgstr ""
 
-#: lib/qpbx/web/live/cells/companies_live.ex:108
+#: lib/qpbx/web/live/cells/companies_live.ex:111
 #, elixir-autogen, elixir-format
 msgid "Most room"
 msgstr ""
@@ -14836,7 +14836,7 @@ msgstr ""
 msgid "Nothing in the cells that answered."
 msgstr ""
 
-#: lib/qpbx/web/live/cells/companies_live.ex:168
+#: lib/qpbx/web/live/cells/companies_live.ex:171
 #, elixir-autogen, elixir-format
 msgid "Organizations on the directory itself: %{n}"
 msgstr ""

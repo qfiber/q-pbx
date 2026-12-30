@@ -109,7 +109,7 @@ defmodule QPBX.Web.Platform.CellsLive do
             id={"open-#{c.name}"}
             class="btn btn-primary btn-sm"
           >
-            {gettext("Open")}
+            {gettext("Open cell")}
           </.link>
         </:action>
       </.table>

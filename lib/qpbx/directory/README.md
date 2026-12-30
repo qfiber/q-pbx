@@ -203,7 +203,7 @@ settings above.
   of the cell is at the directory: the cell sends it again, for 15 seconds). The directory keeps them in
   `directory_reseller_cells`, only for a reseller that may be in that cell, and answers for each of those what it has elsewhere, the
   directory's own included. The cell keeps that on its copy (`elsewhere_*`) and adds it where Core checks the limit, under the same
-  lock. Accepted: two cells may together go over within the same minute; a silent cell counts with its last numbers; with the
+  lock. Accepted: two cells may together go over within about two minutes (a count goes with one heartbeat of a cell and comes with the next of the other); a silent cell counts with its last numbers; with the
   directory down the last totals hold; a cell can overstate its counts, for resellers let into it only. Counts go with a removed cell
   or one the reseller is taken out of; leaving the directory sets the totals to 0, and so do an answer that does not name the reseller (it
   may not be in this cell) and its removal there. An answer without the field (an older release), of another shape or about others

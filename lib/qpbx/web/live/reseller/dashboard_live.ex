@@ -79,7 +79,7 @@ defmodule QPBX.Web.Reseller.DashboardLive do
             id={"open-#{c.name}"}
             class="btn btn-sm"
           >
-            {gettext("Open")} <span dir="ltr">{c.name}</span>
+            {gettext("Open cell")} <span dir="ltr">{c.name}</span>
           </.link>
         </div>
       </section>

@@ -47,7 +47,10 @@ defmodule QPBX.Web.Cells.CompaniesLive do
 
   @impl true
   def handle_async(:cells, {:ok, answer}, socket) do
-    rows = for r <- answer.rows, do: Map.put(r, :reseller, reseller(socket.assigns.resellers, r))
+    rows =
+      for r <- Enum.sort_by(answer.rows, &{String.downcase(&1.name), &1.cell}),
+          do: Map.put(r, :reseller, reseller(socket.assigns.resellers, r))
+
     {:noreply, assign(socket, answer: %{answer | rows: rows}, choices: choices(socket, answer))}
   end
 

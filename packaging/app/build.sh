@@ -32,6 +32,8 @@ if [[ ! -x _build/tailwind-linux-x64-$tailwind ]]; then
 fi
 mix assets.setup
 mix assets.deploy
+# Not beside what an older version left there.
+rm -rf _build/prod/rel
 mix release --overwrite
 # Without these the portal has no styles and nobody can sign in.
 for f in cache_manifest.json assets/css/app.css assets/js/app.js; do

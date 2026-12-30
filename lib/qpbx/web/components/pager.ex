@@ -62,7 +62,7 @@ defmodule QPBX.Web.Pager do
       class="flex flex-wrap items-center justify-between gap-3 text-sm"
       aria-label={gettext("Pages")}
     >
-      <span class="text-muted" dir="ltr">
+      <span class="text-muted">
         {gettext("%{first}–%{last} of %{total}", first: @first, last: @last, total: @page.total)}
       </span>
       <div :if={@page.pages > 1} class="join">

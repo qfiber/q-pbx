@@ -61,7 +61,7 @@ down, a cell refuses only what needs a reservation (a new company, number, phone
 - **Changes, and one cell's machines:** in the cell, on the same pages as today. A row on the directory opens its page there with a
   pass; a new company starts with choosing the cell.
 - **A reseller's limits:** companies, extensions and numbers are counted in the directory: each cell sends its
-  counts every minute and is told what the others have, so two cells may together go over within the same minute. **Calls at once
+  counts every minute and is told what the others have, so two cells may together go over within about two minutes. **Calls at once
   are one limit over all cells (decided):** the directory gives each cell a share, and the shares never add up
   to more than the limit. A cell checks a call against its own share, without asking anyone. It asks for
   more before the share is full, and the directory takes unused calls from another cell once that cell has
