@@ -11,7 +11,7 @@ wait under Unreleased until the next release takes them.
 
 - In a directory of several cells, platform admins and resellers' admins sign in once, on the directory, and open each cell from
   there; no cell gets their password or second factor. Signed out or removed on the directory, they are out of the
-  cells within about a minute.
+  cells within about a minute. The terms of use, accepted on the directory, are accepted in every cell.
 - Resellers are made and changed on the directory and copied to every cell, where they are read-only. A platform admin chooses on the
   reseller's page which cells it may be in; only those get its mail server's password and logos.
 - The directory shows the organizations, live calls and server health of all cells on one page each, and resellers' admins their own

@@ -6,7 +6,7 @@ defmodule QPBX.Core.DirectoryAccounts do
   here it is `{:error, :directory_account}`.
   """
   import Ecto.Query
-  alias QPBX.Core.{Audit, PlatformAdmin, Reseller, ResellerAdmin, Sessions}
+  alias QPBX.Core.{Accounts, Audit, PlatformAdmin, Reseller, ResellerAdmin, Sessions}
   alias QPBX.Repo
 
   @kinds %{"platform_admin" => PlatformAdmin, "reseller_admin" => ResellerAdmin}
@@ -45,7 +45,14 @@ defmodule QPBX.Core.DirectoryAccounts do
     with {:ok, {account, token, session}} <- entered, do: {:ok, account, token, session}
   end
 
-  defp put(%{kind: "platform_admin"} = person), do: put(%PlatformAdmin{}, person, [])
+  # The current terms, accepted on the directory, are accepted here; when is in the directory's audit log.
+  defp put(%{kind: "platform_admin"} = person) do
+    admin = %PlatformAdmin{terms_version: person[:terms_version]}
+
+    if Accounts.terms_accepted?(admin),
+      do: put(admin, person, [:terms_version]),
+      else: put(%PlatformAdmin{}, person, [])
+  end
 
   defp put(%{kind: "reseller_admin", reseller_id: id} = person) do
     case Repo.get(Reseller, id) do
