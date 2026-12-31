@@ -199,6 +199,14 @@ defmodule QPBX.Core.TelephonyConfigTest do
 
       assert errors_on(cs)[:addresses]
 
+      # Spaces pasted around an address are not kept (#108).
+      hosts = [%{host: " 192.0.2.77"}, %{host: "sip.carrier.example\n"}]
+
+      assert {:ok, trunk} =
+               Core.create_trunk(p, %{name: "S", auth_mode: "ip", addresses: hosts}, @actor)
+
+      assert Enum.map(trunk.addresses, & &1.host) == ["192.0.2.77", "sip.carrier.example"]
+
       # SRTP's keys travel in the SIP: TLS on every address, also after a later change.
       tls = %{host: "192.0.2.1", port: 5061, transport: "tls"}
       srtp = %{name: "X", auth_mode: "ip", srtp: true, addresses: [tls, %{host: "192.0.2.2"}]}

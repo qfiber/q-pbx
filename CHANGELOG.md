@@ -14,6 +14,8 @@ wait under Unreleased until the next release takes them.
 
 ### Fixed
 
+- Spaces pasted around a trunk's address are removed, also from trunks already saved; calls on such a trunk timed out. (#108)
+- A call that nobody replied to is explained as that, no longer as an answer that was never confirmed. (#108)
 - Registration trunks, with carriers stricter than the ones tested before (#16, #106):
   - Calls out are resent with the password under a new sequence number (CSeq); some carriers refused them.
   - Calls out over TCP or TLS no longer go out over UDP.

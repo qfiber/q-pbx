@@ -38,14 +38,15 @@ defmodule QPBX.Telephony.Diagnosis do
   end
 
   defp leg_hints(leg, party, audio, rows, {inside, answered, addresses}) do
-    no_ack = ack_hint(leg, party, rows, inside)
     answered_leg = (leg.billsec || 0) > 0
+    no_ack = ack_hint(leg, party, rows, inside, answered_leg)
 
     [
       rule_note(leg),
       # Without the ACK the call was doomed: its silence is a symptom, not a second problem.
       if(answered_leg and is_nil(no_ack), do: audio_hints(audio, party, leg), else: []),
       no_ack,
+      if(not answered_leg, do: reply_hint(leg, party, rows, inside)),
       timeout_hint(leg, party),
       refusals(rows, party, inside, answered),
       silence(rows, party, inside, addresses),
@@ -101,7 +102,7 @@ defmodule QPBX.Telephony.Diagnosis do
 
   # The answer (200 OK) Q-PBX sent to a party never acknowledged by it (no ACK): the call
   # ends about 32 seconds later. FreeSWITCH may also say so (RECOVERY_ON_TIMER_EXPIRE).
-  defp ack_hint(leg, party, rows, inside) do
+  defp ack_hint(leg, party, rows, inside, answered) do
     indexed = Enum.with_index(rows)
 
     # Where the first 200 OK to each outside party was sent, and whether an ACK from that party
@@ -119,9 +120,19 @@ defmodule QPBX.Telephony.Diagnosis do
         end)
       end)
 
-    if leg.hangup_cause == "RECOVERY_ON_TIMER_EXPIRE" or unacked,
+    if (answered and leg.hangup_cause == "RECOVERY_ON_TIMER_EXPIRE") or unacked,
       do: hint(:problem, :no_ack, party)
   end
+
+  # The same cause on a leg never answered whose messages never left Q-PBX (an address it could not
+  # send to). One that was sent and got no answer: `silence/4`.
+  defp reply_hint(%{hangup_cause: "RECOVERY_ON_TIMER_EXPIRE"}, party, [_ | _] = rows, inside),
+    do:
+      if(Enum.all?(rows, &(&1.from in inside and &1.to in inside)),
+        do: hint(:problem, :no_response, party)
+      )
+
+  defp reply_hint(_leg, _party, _rows, _inside), do: nil
 
   defp timeout_hint(%{hangup_cause: "MEDIA_TIMEOUT"}, party),
     do: hint(:problem, :media_timeout, party)

@@ -74,6 +74,21 @@ defmodule QPBX.Telephony.DiagnosisTest do
     assert [] = hints([leg("a", billsec: 0, facts: facts(0, 0))], [])
   end
 
+  test "a call nobody replied to is not an unconfirmed answer (#108)" do
+    dead = &leg(&1, billsec: 0, hangup_cause: "RECOVERY_ON_TIMER_EXPIRE")
+    placed = [row("a", 0, 1, "INVITE"), row("a", 1, 0, "408 Request Timeout")]
+    sent = [row("b", 1, 1, "INVITE")]
+
+    # Never sent on to the carrier; sent and not answered.
+    for rows <- [sent, [row("b", 1, 2, "INVITE")]] do
+      assert [{:problem, :no_response, @carrier}] =
+               keys(hints([dead.("a"), dead.("b")], placed ++ rows))
+    end
+
+    # Not known without the messages.
+    assert [] = hints([dead.("b")], [])
+  end
+
   test "the answer never confirmed (32-second drop); audio stopped" do
     rows = [row("a", 0, 1, "INVITE"), row("a", 1, 0, "200 OK")]
     dropped = leg("a", hangup_cause: "RECOVERY_ON_TIMER_EXPIRE")
