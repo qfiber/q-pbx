@@ -7,6 +7,10 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Who can call what:** the list for everyone no longer says that every number is allowed when there are no rules. Outside numbers are blocked until a rule allows them, as before.
+
 ## [v0.2.0-beta.11] - 2026-12-30
 
 ### Added

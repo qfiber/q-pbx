@@ -416,7 +416,7 @@ defmodule QPBX.Web.Tenant.DialRulesParts do
 
       <p :if={@rules == []} class="text-sm text-muted">
         {if @kind == :tenant,
-          do: gettext("No rules: every number is allowed (within the plan)."),
+          do: gettext("No rules yet: outside numbers are blocked."),
           else: gettext("No rules of its own yet: add them above, for this group.")}
       </p>
       <ul class="divide-y divide-base-200">

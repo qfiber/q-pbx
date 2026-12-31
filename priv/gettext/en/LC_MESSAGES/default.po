@@ -6592,7 +6592,7 @@ msgstr ""
 
 #: lib/qpbx/web/live/tenant/dial_rules_parts.ex:419
 #, elixir-autogen, elixir-format
-msgid "No rules: every number is allowed (within the plan)."
+msgid "No rules yet: outside numbers are blocked."
 msgstr ""
 
 #: lib/qpbx/web/live/tenant/dial_rules_parts.ex:90

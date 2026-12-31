@@ -15,7 +15,7 @@ defmodule QPBX.Web.DialRulesLiveTest do
 
   test "a rule: examples while typing, mistakes explained, added and removed", %{conn: conn, s: s} do
     {:ok, view, html} = live(conn, ~p"/app/dial-rules")
-    assert html =~ "No rules: every number is allowed"
+    assert html =~ "No rules yet: outside numbers are blocked."
 
     html = view |> form("#rule-form", rule: %{pattern: "052-XXX-XXXX"}) |> render_change()
     assert html =~ "Matches numbers like" and html =~ "0521234567"

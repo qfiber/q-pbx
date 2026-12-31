@@ -6628,8 +6628,8 @@ msgstr "لا قواعد خاصة بها بعد: أضفها في الأعلى ل�
 
 #: lib/qpbx/web/live/tenant/dial_rules_parts.ex:419
 #, elixir-autogen, elixir-format
-msgid "No rules: every number is allowed (within the plan)."
-msgstr "لا قواعد: كل الأرقام مسموحة (ضمن الباقة)."
+msgid "No rules yet: outside numbers are blocked."
+msgstr "لا قواعد بعد: الأرقام الخارجية محظورة."
 
 #: lib/qpbx/web/live/tenant/dial_rules_parts.ex:90
 #, elixir-autogen, elixir-format
