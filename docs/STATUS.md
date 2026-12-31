@@ -2586,6 +2586,7 @@ Kamailio gets its real config.
   - v0.2.0-beta.13 (2026-12-31): registration trunks with strict carriers, SRTP to carriers (#16, #106), spaces in a trunk's address (#108).
   - v0.2.0-beta.14 (2026-12-31): a trunk's codecs as checkboxes, all five in view (#106).
   - v0.2.0-beta.15 (2026-12-31): the platform admin's Usage page.
+  - v0.2.0-beta.16 (2026-12-31): phones can renew their busy lamps and voicemail light.
 
 - HubSpot, the first CRM adapter, slice 1 (2026-12-22, spec phase 8; DECISIONS 2026-12-22):
   a company with the plan's `crm` feature pastes a HubSpot service key (Integrations > HubSpot,
@@ -2702,6 +2703,12 @@ Kamailio gets its real config.
   connection with it; it now waits long enough (`:cells_wait_ms`, set by that test only). The call suite's `tls` check: its
   test servers take free ports and are waited for, and a failure says what the connection said (why it failed once is
   not known: that run's logs did not have the traces).
+- 2026-12-31: subscriptions (busy lamps, presence, voicemail light) can be renewed. Found on production: an HT802 opened TLS
+  to port 5060 every 90 s. Kamailio gave every phone one fixed Contact (`presence` `server_address`, port 5060), and
+  `route[SUBSCRIBE]` refused a renewal sent to it (403: not the company's domain). Now the Contact is where the phone
+  subscribed, and a renewal is checked by its To. Lab: `subscription-renewal.py` 39/39 (UDP, TCP, TLS, IPv4 and IPv6; 14 of
+  its checks failed before), `behind-nat.py` 29/29, the call suite's hints 10/10. `phase2-voicemail.py` 26/27, the same with
+  the old settings: its message is recorded 2 s long, not 5 (not looked into; the script may talk into the greeting).
 
 ## Next
 
