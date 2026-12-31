@@ -2693,6 +2693,7 @@ Kamailio gets its real config.
   link, shown until any extension exists; `docs/INSTALL.md`'s first steps say which portal each is in and that a carrier is not needed for them.
   A device's UnifiedPush form names NovaDialer's steps beside Meow's.
 - `docs/INSTALL.md` lists every port with what it is for, and says that a server behind NAT is not enough for calls with the outside (#102).
+- 2026-12-31: the platform admin's Usage page (`/platform/usage`, `Account.UsageLive`, shared with the resellers'): every organization's extensions, numbers, calls and minutes in a month, also as CSV; not on a directory, whose cells hold the calls.
 
 ## Next
 

@@ -52,14 +52,19 @@ defmodule QPBX.Telephony.Cdrs.Search do
   end
 
   @doc """
-  Each of a reseller's companies with its calls in the month of `day`:
+  Each company (a reseller scope: of its own) with its calls in the month of `day`:
   `[%{tenant:, usage: %{direction => %{calls:, seconds:}}}]`, by name.
   """
-  def usage_by_tenant(%Scope{kind: :reseller} = scope, %Date{} = day) do
-    tenants = QPBX.Core.list_reseller_tenants(scope)
+  def usage_by_tenant(%Scope{kind: kind} = scope, %Date{} = day)
+      when kind in [:platform, :reseller] do
+    tenants =
+      if kind == :platform,
+        do: QPBX.Core.list_tenants(),
+        else: QPBX.Core.list_reseller_tenants(scope)
+
     ids = Enum.map(tenants, &Ecto.UUID.dump!(&1.id))
 
-    # Outside a tenant scope, which would hide these rows: limited to the reseller's own ids.
+    # Outside a tenant scope, which would hide these rows: limited to these companies' ids.
     usage =
       from(u in "usage_daily",
         where: u.tenant_id in ^ids,

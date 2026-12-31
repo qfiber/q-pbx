@@ -170,6 +170,7 @@ defmodule QPBX.Web.Layouts.Nav do
          {gettext("Plans"), ~p"/platform/plans", "nav-plans", "hero-rectangle-stack"},
          {gettext("Resellers"), ~p"/platform/resellers", "nav-resellers", "hero-briefcase"},
          {gettext("Billing"), ~p"/platform/billing", "nav-billing", "hero-banknotes"}
+         | usage()
        ]},
       {gettext("Telephony"),
        [
@@ -363,6 +364,13 @@ defmodule QPBX.Web.Layouts.Nav do
   def home(%QPBX.Core.ResellerAdmin{}), do: ~p"/app"
   def home(%QPBX.Core.User{}), do: ~p"/app"
   def home(_), do: ~p"/login"
+
+  # A directory has no calls of its own.
+  defp usage do
+    if QPBX.Directory.enabled?(),
+      do: [],
+      else: [{gettext("Usage"), ~p"/platform/usage", "nav-usage", "hero-chart-bar"}]
+  end
 
   # The directory's only.
   defp cells do

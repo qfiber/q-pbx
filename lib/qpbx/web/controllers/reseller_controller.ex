@@ -1,7 +1,7 @@
 defmodule QPBX.Web.ResellerController do
-  @moduledoc "Reseller admin: opening and leaving a company's portal as its admin (R-3), and the month's usage as CSV."
+  @moduledoc "Reseller admin: opening and leaving a company's portal as its admin (R-3), and the month's usage as CSV (the platform's too)."
   use QPBX.Web, :controller
-  alias QPBX.Telephony
+  alias QPBX.{Core, Telephony}
   alias QPBX.Web.{Auth, CSV}
 
   def open(conn, %{"id" => id}) do
@@ -19,18 +19,22 @@ defmodule QPBX.Web.ResellerController do
   end
 
   @directions ~w(inbound outbound internal)
+  @counted ~w(extensions numbers)a
 
   def usage(conn, params) do
     month = month(params["month"])
+    counts = Core.count_by_tenant()
 
     rows =
       for %{tenant: t, usage: u} <- Telephony.usage_by_tenant(conn.assigns.current_scope, month) do
         [name(month), t.name, t.slug] ++
-          Enum.flat_map(@directions, &[u[&1][:calls] || 0, u[&1][:seconds] || 0])
+          Enum.flat_map(@directions, &[u[&1][:calls] || 0, u[&1][:seconds] || 0]) ++
+          Enum.map(@counted, &(counts[t.id][&1] || 0))
       end
 
     head =
-      ~w(month organization slug) ++ Enum.flat_map(@directions, &["#{&1}_calls", "#{&1}_seconds"])
+      ~w(month organization slug) ++
+        Enum.flat_map(@directions, &["#{&1}_calls", "#{&1}_seconds"]) ++ @counted
 
     CSV.send_rows(conn, "usage-#{name(month)}.csv", [head | rows])
   end
