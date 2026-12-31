@@ -53,6 +53,8 @@ once when Kamailio restarted (its start time moved). Queue agents' lamps (#35,
 expire in 10 minutes, so one no longer published goes off. A device with a label logs in as
 `<extension>-<label>` and subscribes to its own login: Kamailio maps a `message-summary`
 subscription to the extension number (every device of an extension shares its mailbox).
+A phone renews where it subscribed (the answer's Contact is that address, port and transport); a renewal is known by
+its call id and tags, and its To must be of the phone's own company.
 
 **Telling a phone to fetch its settings (`check_sync/3`):** a SIP NOTIFY `Event: check-sync` to
 every address the device registered from (`ul.lookup`), sent by Kamailio (`tm.t_uac_wait`) over
