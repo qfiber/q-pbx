@@ -24,8 +24,10 @@ defmodule QPBX.Directory do
     Answers,
     CallShares,
     Cell,
+    Client,
     HandUp,
     History,
+    Moves,
     Nginx,
     Overview,
     Passes,
@@ -34,7 +36,8 @@ defmodule QPBX.Directory do
     ResellerUse,
     Reservations,
     Settings,
-    Watch
+    Watch,
+    X509
   }
 
   @doc "Whether this installation is the directory (`QPBX_DIRECTORY=true`)."
@@ -445,6 +448,53 @@ defmodule QPBX.Directory do
 
   @doc "Whether a client's certificate (nginx's URL-escaped PEM) is this cell's directory asking."
   defdelegate asked_by_directory?(escaped_pem), to: Questions, as: :directory?
+
+  @doc """
+  Starts moving a company (its id) from the cell it is in to the joined cell of that name, audited: both cells hear of it within a
+  minute, and the new one fetches it while it goes on working in the old one (`docs/MOVES.md`; nothing is switched
+  yet). `{:error, reason}`: `:not_found` (company or cell), `:same_cell`, `:busy` (it moves already, or another
+  company between the same two cells).
+  """
+  defdelegate start_move(organization_id, cell_name, actor), to: Moves, as: :start
+
+  @doc "Ends it, audited: the new cell removes what it has."
+  defdelegate cancel_move(id, actor), to: Moves, as: :cancel
+
+  @doc "All of them, newest first, with their cells, and how far the new cell is (`said`)."
+  defdelegate list_moves(), to: Moves, as: :list
+
+  @doc "What a cell says of the moves into it is kept: `{:ok, %{moves: moves}}`, all that it takes part in."
+  defdelegate moves_of(cell, said), to: Moves, as: :of
+
+  @doc "In a cell: the same asked of the directory."
+  @spec ask_moves([map()]) :: {:ok, [map()]} | {:error, String.t()}
+  def ask_moves(said) do
+    case Membership.ask("/directory/moves", %{moves: said}) do
+      {:ok, %{"moves" => moves}} when is_list(moves) -> {:ok, moves}
+      {:ok, _} -> {:error, "unexpected answer"}
+      {:error, text} -> {:error, to_string(text)}
+    end
+  end
+
+  @doc "Asks another cell of the same directory with this cell's certificate; answers and options as `QPBX.Directory.Client.post/5`."
+  @spec ask_other_cell(String.t(), String.t(), map(), keyword()) ::
+          {:ok, map()} | {:error, String.t() | {pos_integer(), term()}}
+  def ask_other_cell(address, path, body, opts) do
+    case Membership.identity() do
+      nil -> {:error, "in no directory"}
+      identity -> Client.post(address, path, body, identity, [share: false] ++ opts)
+    end
+  end
+
+  @doc "In a cell: the fingerprint of a client's certificate (nginx's URL-escaped PEM) that its directory's authority signed."
+  @spec signed_fingerprint(String.t()) :: {:ok, String.t()} | :error
+  def signed_fingerprint(escaped_pem) do
+    with %Membership{authority: authority} <- Membership.get(),
+         {:ok, certificate} <- X509.from_escaped_pem(escaped_pem),
+         true <- X509.signed?(certificate, authority),
+         do: {:ok, X509.fingerprint(certificate)},
+         else: (_ -> :error)
+  end
 
   @doc "The address of the directory that decides the platform's settings here, or nil: they are changed here."
   @spec managed_by() :: String.t() | nil

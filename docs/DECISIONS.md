@@ -2,6 +2,17 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-31: The new cell fetches a moving company, by comparing (#10, M-2)
+
+**What:** the new cell asks the old one for what it lacks: every table compared by 4,096 digests, then the rows of the buckets that differ, then the files. Rows wait in
+a table of the move's own until the company is switched. The old cell knows the new one by its certificate, which the directory names, and the move's id; there is no
+separate ticket. Each cell asks the directory for its moves once a minute. Fetching has a pace, a platform limit (50 Mbit a second).
+**Why:** one comparison gives all of it: the first copy, going on after a cut, what changed or was deleted meanwhile, and the proof at the end. A ticket would add
+nothing to a certificate and an id that only the three know, and could be lost with a cut line. Rows put straight into the areas' tables would make a company that is still
+elsewhere real here: its domain in Kamailio, its alerts, its bill.
+**Rejected:** a log of changes in the old cell (a trigger on 69 tables); PostgreSQL's logical replication (a network path between the
+databases, and secrets under the other cell's key); the old cell sending (it would need a way into the new one).
+
 ## 2026-12-31: A company moves between cells with its address, row by row
 
 What (#10, `docs/MOVES.md`): the company keeps its SIP domain, reached by one DNS record; phones that still ask the old cell are not

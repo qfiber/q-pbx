@@ -2714,8 +2714,11 @@ Kamailio gets its real config.
   has its first 20 ms and its last in the stored message.
 - 2026-12-31: #10, moving a company to another cell: the design approved (`docs/MOVES.md`) and M-1 built, `lib/qpbx/moves/`: 69 tables
   read out of a cell and written into another in one transaction, secrets encrypted again with that cell's key, files kept under
-  their keys; tests fill every column of every table and compare. Not on a server yet, nothing calls it. Next: M-2, the
-  one-time ticket, the transfer between two cells and a preparation that can be cut off.
+  their keys; tests fill every column of every table and compare. Not on a server yet.
+- 2026-12-31: #10, M-2: the new cell fetches a company while it works in the old one, directly, compares, goes on after a cut and follows what changes or is
+  deleted (`Directory.start_move/3`, `/directory/moves`, `/move/*`; pace `move_mbit_per_second`). Tested against a simulated old cell over HTTPS that cuts the
+  line and lies; nginx's rules and pace in a container; 300,000 calls compared in 3 seconds. Not between two servers yet (lab from M-4), and
+  nothing switches a company. Next: M-3, the check, the pause, the switch in the directory and going back on failure.
 
 ## Next
 

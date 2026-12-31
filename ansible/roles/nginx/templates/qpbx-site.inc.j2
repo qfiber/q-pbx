@@ -50,7 +50,7 @@
   proxy_set_header X-Real-IP $qpbx_client;
   proxy_set_header X-Forwarded-For $qpbx_client;
   proxy_set_header X-Forwarded-Proto https;
-  # A directory's nginx names a cell's certificate, a cell's only its directory's own; never the client.
+  # A directory's nginx names a cell's certificate, a cell's only its directory's own or, under /move/, another cell's; never the client.
   proxy_set_header X-Cell-Certificate {{ '$qpbx_cell_certificate' if 'directory' in qpbx_roles else '$qpbx_questions_certificate' }};
 {% if 'directory' in qpbx_roles %}
   proxy_set_header Cookie $qpbx_cookie;
@@ -62,6 +62,12 @@
   proxy_read_timeout 3600s;
 
   location / {
+    proxy_pass http://127.0.0.1:4000;
+  }
+
+  # A company that moves to another cell, its secrets opened: never in a file here. (The app names the pace.)
+  location /move/ {
+    proxy_max_temp_file_size 0;
     proxy_pass http://127.0.0.1:4000;
   }
 

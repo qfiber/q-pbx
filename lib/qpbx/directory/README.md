@@ -135,13 +135,18 @@ the process list and in sudo's log; for a first cell the yes too, or `:yes` as s
 `/directory/reseller` (`id`, `part`: answers `mark` and `value`; 422 `invalid_request`),
 `/directory/hand_up` (`part`, `parts`, `hash`, `data`, or nothing to ask only: answers `state` and maybe `refused`; 422 `invalid_request`),
 `/directory/shares` (`shares`: `id`, `calls`, `share`, `grant`, `asking`, `proof`, 500 at most; answers `shares`: `id`, `share`, `grant`, `proof`;
-422 `invalid_request`), and
+422 `invalid_request`), `/directory/moves` (`moves`: `id`, `rows_total`, `rows_done`, `files_total`, `files_done`, `files_missing`, `prepared_at`, `error` of the moves into this cell;
+answers `moves`: `id`, `organization`, `role`, `peer`, and `address` or `certificate`; 422 `invalid_request`), and
 `/directory/index/reserve`, `/release` and `/replace` (`entries` of `kind`, `value`, `organization`;
 `ticket`; `last` with replace; the first answers `taken` and `new`, the last `taken` and
 `full`; 401 `unknown_cell`, 409 `too_many_names`, 422 `invalid_request`, 429 `too_many_taken`, 429 `busy`: another request of this cell is
 at the directory, ask again; the heartbeat's counts and the shares too).
 `GET /internal/directory/cell` (nginx's `auth_request` only): always 200, the cell's host and port in `X-QPBX-Cell`,
 or no such header.
+
+**Moves** (`Moves`, table `directory_moves`; `docs/MOVES.md`): `start_move(organization_id, cell_name, actor)`, `cancel_move(id, actor)`, `list_moves()`,
+audited (`directory.move_started`, `directory.move_cancelled`); one company at a time between two cells; a cell's removal ends its moves. `moves_of(cell, said)` answers a cell,
+which asks with `ask_moves(said)`, and another cell with `ask_other_cell(address, path, body, opts)`; `signed_fingerprint(escaped_pem)` tells who asks it. The company's data never comes here.
 
 **Alerts** (`Watch`, on the directory's leader, every 30 seconds; the alerts themselves: `QPBX.Notify.CellAlerts`):
 - **A silent cell:** one that joined and was not heard of for `directory_silent_minutes` (10, from 3; `Core.PlatformLimits`, the directory's own, not copied)

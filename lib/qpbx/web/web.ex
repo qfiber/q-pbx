@@ -31,6 +31,7 @@ defmodule QPBX.Web do
       QPBX.Reach,
       QPBX.Integrations,
       QPBX.Migration,
+      QPBX.Moves,
       QPBX.Provisioning,
       QPBX.Events,
       QPBX.Repo

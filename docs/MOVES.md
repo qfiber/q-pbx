@@ -1,6 +1,6 @@
 # Moving a company to another cell (#10)
 
-**Approved 2026-12-31. Built so far (`lib/qpbx/moves/README.md`): M-1, a company read out of a cell and written into another; nothing uses it yet.** It starts from [CLUSTER.md](CLUSTER.md) (a company's rows and files are
+**Approved 2026-12-31. Built so far (`lib/qpbx/moves/README.md`): M-1 and M-2, a company fetched by the new cell while it works in the old one; nothing switches it yet.** It starts from [CLUSTER.md](CLUSTER.md) (a company's rows and files are
 copied to the new cell, its DNS and phones repointed, a short outage) and [DIRECTORY.md](DIRECTORY.md).
 
 A platform admin starts a move on the directory, on the company's row: "Move to another cell". Both cells are in the same
@@ -50,8 +50,9 @@ switch on. A phone that is between the two has no service at all until it regist
 
 ## Security
 
-- **The two cells talk directly**; the directory never sees the data, as now. It makes a one-time ticket for this company and these
-  two cells. Cell B asks cell A with the ticket and its own certificate, and gets that company's data only.
+- **The two cells talk directly**; the directory never sees the data, as now. It tells each of the two
+  cells of the move: cell A the certificate of cell B, cell B the address of cell A. Cell B asks with its own certificate and the move's id (known to these three; it takes
+  the place of a separate ticket) and gets that company's data only, until the move ends.
 - Passwords, keys and files are encrypted with a cell's own master key. Cell A opens them, sends them over TLS, and cell B
   encrypts them with its own; nothing is written unencrypted. No cell gets the other's master key.
 - Cell B checks what comes: every row is of this company, of a known table and valid, every file key well formed. A broken cell A can

@@ -54,6 +54,7 @@ defmodule QPBX.Moves.TablesTest do
       [t.logo_light, t.logo_dark] ++
         QPBX.Telephony.TenantRemoval.file_keys(t.id) ++ QPBX.Fax.tenant_file_keys(t.id)
 
-    assert Enum.sort(Enum.uniq(removed)) == Enum.sort(QPBX.Moves.file_keys(t.id))
+    assert Enum.sort(Enum.uniq(removed)) ==
+             Enum.sort(QPBX.OldCell.files(QPBX.OldCell.copy(t.id).rows))
   end
 end

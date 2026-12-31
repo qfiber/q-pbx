@@ -90,7 +90,7 @@ defmodule QPBX.Web.Api.SettingsController do
       cond do
         QPBX.Directory.enabled?() -> []
         QPBX.Directory.Reservations.member?() -> directory
-        true -> [:directory_taken_per_organization | directory]
+        true -> [:directory_taken_per_organization, :move_mbit_per_second | directory]
       end
 
     limits |> Schemas.render() |> Map.drop(hidden)

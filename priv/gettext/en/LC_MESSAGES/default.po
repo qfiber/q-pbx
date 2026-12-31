@@ -1489,7 +1489,7 @@ msgstr ""
 #: lib/qpbx/web/live/platform/email_settings_parts.ex:68
 #: lib/qpbx/web/live/platform/emails_live.ex:230
 #: lib/qpbx/web/live/platform/fraud_live.ex:106
-#: lib/qpbx/web/live/platform/limits_live.ex:127
+#: lib/qpbx/web/live/platform/limits_live.ex:133
 #: lib/qpbx/web/live/platform/numbering_live.ex:227
 #: lib/qpbx/web/live/platform/protection_live.ex:156
 #: lib/qpbx/web/live/platform/protection_live.ex:192
@@ -2236,7 +2236,7 @@ msgstr ""
 msgid "Number contains"
 msgstr ""
 
-#: lib/qpbx/web/live/cells_parts.ex:159
+#: lib/qpbx/web/live/cells_parts.ex:162
 #: lib/qpbx/web/live/tenant/calls_live.ex:239
 #: lib/qpbx/web/live/tenant/reach_live.ex:313
 #, elixir-autogen, elixir-format
@@ -3888,7 +3888,7 @@ msgstr ""
 #: lib/qpbx/web/components/layouts/nav.ex:199
 #: lib/qpbx/web/components/plan_fields.ex:60
 #: lib/qpbx/web/live/platform/limits_live.ex:16
-#: lib/qpbx/web/live/platform/limits_live.ex:116
+#: lib/qpbx/web/live/platform/limits_live.ex:122
 #: lib/qpbx/web/live/platform/resellers_live.ex:296
 #, elixir-autogen, elixir-format
 msgid "Limits"
@@ -4100,7 +4100,7 @@ msgid "No webhooks yet. Add your first endpoint below."
 msgstr ""
 
 #: lib/qpbx/web/components/paged_table.ex:35
-#: lib/qpbx/web/live/cells_parts.ex:103
+#: lib/qpbx/web/live/cells_parts.ex:106
 #, elixir-autogen, elixir-format
 msgid "Nothing here yet."
 msgstr ""
@@ -12196,7 +12196,7 @@ msgstr ""
 msgid "First block (hours)"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/limits_live.ex:117
+#: lib/qpbx/web/live/platform/limits_live.ex:123
 #, elixir-autogen, elixir-format
 msgid "For the whole platform. A change applies at once."
 msgstr ""
@@ -14495,24 +14495,24 @@ msgstr ""
 msgid "Your account cannot be made at the moment. Try again in a few minutes."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/limits_live.ex:106
+#: lib/qpbx/web/live/platform/limits_live.ex:112
 #, elixir-autogen, elixir-format
 msgid "Answers in an hour that a name is taken"
 msgstr ""
 
-#: lib/qpbx/web/live/cells_parts.ex:47
-#: lib/qpbx/web/live/cells_parts.ex:127
-#: lib/qpbx/web/live/platform/limits_live.ex:101
+#: lib/qpbx/web/live/cells_parts.ex:50
+#: lib/qpbx/web/live/cells_parts.ex:130
+#: lib/qpbx/web/live/platform/limits_live.ex:107
 #, elixir-autogen, elixir-format
 msgid "Directory"
 msgstr ""
 
-#: lib/qpbx/web/live/platform/limits_live.ex:102
+#: lib/qpbx/web/live/platform/limits_live.ex:108
 #, elixir-autogen, elixir-format
 msgid "For each cell. One that asks for many names of other cells is refused for an hour."
 msgstr ""
 
-#: lib/qpbx/web/live/platform/limits_live.ex:105
+#: lib/qpbx/web/live/platform/limits_live.ex:111
 #, elixir-autogen, elixir-format
 msgid "Names a cell may hold"
 msgstr ""
@@ -14691,7 +14691,7 @@ msgstr ""
 msgid "Last heard from"
 msgstr ""
 
-#: lib/qpbx/web/live/cells_parts.ex:84
+#: lib/qpbx/web/live/cells_parts.ex:87
 #: lib/qpbx/web/live/platform/cells_live.ex:120
 #: lib/qpbx/web/live/platform/resellers_live.ex:407
 #, elixir-autogen, elixir-format
@@ -14704,8 +14704,8 @@ msgstr ""
 #: lib/qpbx/web/live/cells/calls_live.ex:58
 #: lib/qpbx/web/live/cells/companies_live.ex:124
 #: lib/qpbx/web/live/cells/companies_live.ex:160
-#: lib/qpbx/web/live/cells_parts.ex:141
-#: lib/qpbx/web/live/cells_parts.ex:205
+#: lib/qpbx/web/live/cells_parts.ex:144
+#: lib/qpbx/web/live/cells_parts.ex:208
 #: lib/qpbx/web/live/platform/cells_live.ex:155
 #: lib/qpbx/web/live/reseller/dashboard_live.ex:88
 #, elixir-autogen, elixir-format
@@ -14819,7 +14819,7 @@ msgid_plural "%{count} calls now"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/qpbx/web/live/cells_parts.ex:59
+#: lib/qpbx/web/live/cells_parts.ex:62
 #, elixir-autogen, elixir-format
 msgid "Asking the cells..."
 msgstr ""
@@ -14857,7 +14857,7 @@ msgstr ""
 msgid "Most room"
 msgstr ""
 
-#: lib/qpbx/web/live/cells_parts.ex:104
+#: lib/qpbx/web/live/cells_parts.ex:107
 #, elixir-autogen, elixir-format
 msgid "Nothing in the cells that answered."
 msgstr ""
@@ -14867,7 +14867,7 @@ msgstr ""
 msgid "Organizations on the directory itself: %{n}"
 msgstr ""
 
-#: lib/qpbx/web/live/cells_parts.ex:69
+#: lib/qpbx/web/live/cells_parts.ex:72
 #, elixir-autogen, elixir-format
 msgid "These cells did not answer, so what is in them is missing here:"
 msgstr ""
@@ -14877,7 +14877,7 @@ msgstr ""
 msgid "What is left of your limits, over all cells together."
 msgstr ""
 
-#: lib/qpbx/web/live/cells_parts.ex:85
+#: lib/qpbx/web/live/cells_parts.ex:88
 #, elixir-autogen, elixir-format
 msgid "You cannot be in any cell yet. Ask the platform."
 msgstr ""
@@ -14947,7 +14947,7 @@ msgstr ""
 msgid "In all cells, the open ones first. Acknowledge and resolve one in its cell."
 msgstr ""
 
-#: lib/qpbx/web/live/cells_parts.ex:156
+#: lib/qpbx/web/live/cells_parts.ex:159
 #, elixir-autogen, elixir-format
 msgid "Newest"
 msgstr ""
@@ -15284,7 +15284,7 @@ msgstr ""
 msgid "These months stay and are billed here: %{months}. Organizations of the cell are on approved statements of them, or the cell gave them under another name too."
 msgstr ""
 
-#: lib/qpbx/web/live/cells_parts.ex:47
+#: lib/qpbx/web/live/cells_parts.ex:50
 #, elixir-autogen, elixir-format
 msgid "All cells"
 msgstr ""
@@ -15294,17 +15294,17 @@ msgstr ""
 msgid "In NovaDialer: in the settings of Push Wake-Up, choose UnifiedPush, turn on Encrypted Web Push and save. Then tap Copy URL on the Push Wake-Up card (it copies the keys too) and paste it here."
 msgstr ""
 
-#: lib/qpbx/web/live/cells_parts.ex:92
+#: lib/qpbx/web/live/cells_parts.ex:95
 #, elixir-autogen, elixir-format
 msgid "its app is stopped or starting (status %{status})"
 msgstr ""
 
-#: lib/qpbx/web/live/cells_parts.ex:98
+#: lib/qpbx/web/live/cells_parts.ex:101
 #, elixir-autogen, elixir-format
 msgid "its release is too old for this: upgrade it"
 msgstr ""
 
-#: lib/qpbx/web/live/cells_parts.ex:94
+#: lib/qpbx/web/live/cells_parts.ex:97
 #, elixir-autogen, elixir-format
 msgid "no answer in time"
 msgstr ""
@@ -15314,14 +15314,14 @@ msgstr ""
 msgid "signed in"
 msgstr ""
 
-#: lib/qpbx/web/live/cells_parts.ex:95
+#: lib/qpbx/web/live/cells_parts.ex:98
 #, elixir-autogen, elixir-format
 msgid "unexpected answer"
 msgstr ""
 
 #: lib/qpbx/web/live/account/statements_live.ex:203
 #: lib/qpbx/web/live/call_trace_live.ex:75
-#: lib/qpbx/web/live/cells_parts.ex:143
+#: lib/qpbx/web/live/cells_parts.ex:146
 #: lib/qpbx/web/live/platform/calls_live.ex:62
 #, elixir-autogen, elixir-format
 msgctxt "button"
@@ -15341,4 +15341,19 @@ msgstr ""
 #: lib/qpbx/web/live/account/usage_live.ex:49
 #, elixir-autogen, elixir-format
 msgid "Each organization's calls and minutes in a month; its extensions and numbers now."
+msgstr ""
+
+#: lib/qpbx/web/live/platform/limits_live.ex:103
+#, elixir-autogen, elixir-format
+msgid "How fast a cell sends it (Mbit a second)"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/limits_live.ex:101
+#, elixir-autogen, elixir-format
+msgid "Moving an organization to another cell"
+msgstr ""
+
+#: lib/qpbx/web/live/platform/limits_live.ex:102
+#, elixir-autogen, elixir-format
+msgid "Slower leaves more of the line to calls."
 msgstr ""

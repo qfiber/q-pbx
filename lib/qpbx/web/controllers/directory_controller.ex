@@ -2,7 +2,7 @@ defmodule QPBX.Web.DirectoryController do
   @moduledoc """
   What the cells ask of the directory (`QPBX.Directory`): joining with a token, and with their
   certificate a heartbeat, the platform's settings (`QPBX.Directory.Settings`), whose pass someone brings
-  (`QPBX.Directory.Passes`), its shares of resellers' calls (`QPBX.Directory.CallShares`) and the changes of their names (`QPBX.Directory.Index`). nginx ends
+  (`QPBX.Directory.Passes`), its shares of resellers' calls (`QPBX.Directory.CallShares`), the companies that move (`QPBX.Directory.Moves`) and the changes of their names (`QPBX.Directory.Index`). nginx ends
   TLS, so the client has shown it holds the certificate's key, and gives the certificate in
   `X-Cell-Certificate`, always overwriting the client's.
   `locate/2` is nginx's own question, which cell a client's request is for (`auth_request`, role
@@ -59,6 +59,8 @@ defmodule QPBX.Web.DirectoryController do
       error -> answer(conn, error)
     end
   end
+
+  def moves(conn, params), do: answer(conn, Directory.moves_of(cell(conn), params["moves"]))
 
   def settings(conn, params), do: answer(conn, Directory.settings_part(params["part"]))
 

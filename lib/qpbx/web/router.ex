@@ -79,6 +79,7 @@ defmodule QPBX.Web.Router do
     post "/join", DirectoryController, :join
     post "/heartbeat", DirectoryController, :heartbeat
     post "/settings", DirectoryController, :settings
+    post "/moves", DirectoryController, :moves
     post "/pass", DirectoryController, :pass
     post "/shares", DirectoryController, :shares
     post "/reseller", DirectoryController, :reseller
@@ -96,6 +97,11 @@ defmodule QPBX.Web.Router do
     post "/days", CellAnswersController, :days
     post "/alerts", CellAnswersController, :alerts
     post "/audit", CellAnswersController, :audit
+  end
+
+  # What the cell a company goes to asks the one it leaves; the controller checks its certificate.
+  scope "/move", QPBX.Web do
+    post "/:question", MoveController, :answer
   end
 
   # Phones fetching their configuration (QPBX.Provisioning): no session, no CSRF; the
