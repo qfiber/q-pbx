@@ -7,6 +7,8 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+## [v0.2.0-beta.14] - 2026-12-31
+
 ### Fixed
 
 - A trunk's codecs are checkboxes. The list showed two of the five, so G.722, G.729 and Opus were hidden. (#106)
