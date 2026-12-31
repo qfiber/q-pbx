@@ -41,6 +41,7 @@ Kamailio gets its real config.
 
 ## Done
 
+- A trunk address with spaces around it (#108, 2026-12-31): trimmed on save, saved ones cleaned by a migration; a call nobody replied to reads as `no_response`, not as an answer without an ACK.
 - Registration trunks with strict carriers (#16, #106, 2026-12-31): a higher CSeq on the call resent with credentials, the account in From
   (`from_account`), SRTP required (`srtp`), a TLS Contact; and two bugs found on the way: calls out over TCP or TLS left over UDP, calls in
   got 404 (the request line has the trunk id; the number is now taken from To). Lab (`lab/done-when/carrier-registration.py`, a simulated

@@ -162,7 +162,7 @@ written for a sent fax; the fax log is its record.
 
 **Hints (`Diagnosis`, pure):** `call_hints/1` turns a trace into `%{level, key, party, args}`
 (problem, warning, info): one-way audio, no audio at all, behind NAT (corrected), poor audio
-(loss from `rtp_audio_in_flaw_total`, MOS), no ACK (`RECOVERY_ON_TIMER_EXPIRE`: the 32-second
+(loss from `rtp_audio_in_flaw_total`, MOS), no ACK (`RECOVERY_ON_TIMER_EXPIRE` on an answered leg: the 32-second
 drop), media timeout, refusals by an outside party by SIP code (a carrier's refusal that the
 next trunk recovered is a warning; Q-PBX's own 401/407 challenge is not a refusal), a party
 that never answered (a phone: `phone_no_response`, with the address it registered from, which is

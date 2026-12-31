@@ -24,6 +24,7 @@ defmodule QPBX.Core.TrunkAddress do
     address
     |> cast(attrs, [:host, :port, :transport, :priority, :weight])
     |> put_change(:tenant_id, tenant_id)
+    |> update_change(:host, &(&1 && String.trim(&1)))
     |> validate_required([:host])
     |> validate_change(:host, &validate_host/2)
     |> validate_number(:port, greater_than: 0, less_than: 65_536)
