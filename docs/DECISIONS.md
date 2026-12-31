@@ -2,6 +2,16 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-31: A company moves between cells with its address, row by row
+
+What (#10, `docs/MOVES.md`): the company keeps its SIP domain, reached by one DNS record; phones that still ask the old cell are not
+passed on; the old cell's copy is locked for 7 days (a setting), then removed. `QPBX.Moves` copies the rows of every area's tables
+itself, from one list, and PostgreSQL turns them into JSON and back.
+Why: phones' passwords are bound to the domain. One list with a test that fails for a new table forgets nothing; an
+export function in each area would be many copies of the same steps, and one forgotten column would be lost in silence.
+Rejected: a new address in the new cell (every phone gets a new password); the old cell passing phones on (much more work, both
+cells needed); `pg_dump` (no choice by company, and it would carry secrets under the old cell's key); logical replication (both databases open to each other).
+
 ## 2026-12-31: Kamailio counts the CSeq of calls to registration trunks
 
 What (#16): Kamailio's `dialog` module, in memory and for registration trunks' calls only, raises the CSeq when a call is resent with the

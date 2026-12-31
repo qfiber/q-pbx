@@ -1,6 +1,6 @@
 # Moving a company to another cell (#10)
 
-**Proposed 2026-12-31, not approved, nothing built.** It starts from [CLUSTER.md](CLUSTER.md) (a company's rows and files are
+**Approved 2026-12-31. Built so far (`lib/qpbx/moves/README.md`): M-1, a company read out of a cell and written into another; nothing uses it yet.** It starts from [CLUSTER.md](CLUSTER.md) (a company's rows and files are
 copied to the new cell, its DNS and phones repointed, a short outage) and [DIRECTORY.md](DIRECTORY.md).
 
 A platform admin starts a move on the directory, on the company's row: "Move to another cell". Both cells are in the same
@@ -68,14 +68,14 @@ moved. The minutes used of the plan's month go along, so a move does not start t
 ## Not built
 
 - Moves without a directory, or between directories.
-- Cell A passing phones or calls on to cell B: see decision 2.
+- Cell A passing phones or calls on to cell B: see Decided, 2.
 - Changing the DNS by itself: providers differ, and it needs a password for the whole zone.
 - Many companies in one go: one at a time per pair of cells.
 - Moving back is a move like any other.
 
-## To decide
+## Decided (2026-12-31)
 
-| # | Question | Proposed | Instead |
+| # | Question | Decided | Rejected |
 | --- | --- | --- | --- |
 | 1 | The company's address | Stays; one DNS record per moved company | A new name under cell B: no DNS work, but every phone gets a new password and those set up by hand must be visited |
 | 2 | Phones that still ask cell A after the switch | Not passed on: they are away until the DNS change reaches them, a minute or two | Cell A passes them on for some days: hardly any outage, but much more work, and those phones depend on both cells |

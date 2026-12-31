@@ -1,0 +1,116 @@
+defmodule QPBX.FullCompany do
+  @moduledoc """
+  A company with a row in every table that a move copies and a value in every column, whatever the
+  tables are by now: made from the database's own catalog.
+  """
+  use Boundary, top_level?: true, check: [in: false, out: false]
+
+  alias QPBX.Core.Vault
+  alias QPBX.Fixtures
+  alias QPBX.Moves.Tables
+  alias QPBX.Repo
+  alias QPBX.Storage
+
+  # An owner of another kind: such a row is not a company's.
+  @fixed %{
+    "passkeys" => %{"platform_admin_id" => nil, "reseller_admin_id" => nil},
+    "api_keys" => %{"reseller_id" => nil},
+    "firewall_entries" => %{"level" => "tenant"}
+  }
+
+  @doc "The company; `with:` columns set to a value (`{table, column} => value`), such as a trunk of the cell's own."
+  def make(opts \\ []) do
+    tenant = Fixtures.tenant_fixture()
+    set = Keyword.get(opts, :with, %{})
+
+    _ids =
+      Enum.reduce(Tables.copied(), %{"tenants" => tenant.id}, fn table, ids ->
+        Map.put(ids, table.name, fill(table, tenant, ids, set))
+      end)
+
+    tenant
+  end
+
+  defp fill(%{name: "tenants", files: files}, tenant, _ids, _set) do
+    for column <- files,
+        do: sql!("UPDATE tenants SET #{column} = $1 WHERE id = $2", [file(), uuid(tenant.id)])
+
+    tenant.id
+  end
+
+  defp fill(table, tenant, ids, set) do
+    id = Ecto.UUID.generate()
+
+    links =
+      for [column, _, target] <- columns(table.name),
+          target,
+          into: %{},
+          do: {column, linked(target, ids)}
+
+    set = for {{name, column}, v} <- set, name == table.name, into: %{}, do: {column, v}
+    files = Map.new(table.files, &{&1, file()})
+    secrets = Map.new(table.secrets, &{&1, hex(Vault.encrypt!("secret of #{table.name}.#{&1}"))})
+
+    row =
+      for([column, type, _] <- columns(table.name), into: %{}, do: {column, value(type)})
+      |> Map.merge(links)
+      |> Map.merge(files)
+      |> Map.merge(secrets)
+      |> Map.merge(Map.get(@fixed, table.name, %{}))
+      |> Map.merge(set)
+      |> Map.put("id", id)
+      |> Map.put("tenant_id", tenant.id)
+      |> Map.drop(table.numbered)
+
+    sql!(~s(DELETE FROM "#{table.name}" WHERE tenant_id = $1), [uuid(tenant.id)])
+
+    sql!(
+      ~s{INSERT INTO "#{table.name}" OVERRIDING USER VALUE SELECT * FROM jsonb_populate_record(NULL::"#{table.name}", $1::text::jsonb)},
+      [Jason.encode!(row)]
+    )
+
+    id
+  end
+
+  defp linked("destination_classes", _ids),
+    do: "SELECT key FROM destination_classes LIMIT 1" |> sql!([]) |> List.first() |> List.first()
+
+  defp linked(target, ids), do: ids[target]
+
+  defp value("uuid"), do: Ecto.UUID.generate()
+  defp value("bool"), do: true
+  defp value("bytea"), do: hex(:crypto.strong_rand_bytes(24))
+  defp value("jsonb"), do: %{"a" => [1, 2.5, "שלום \"x\" \\ \n", nil], "b" => %{}}
+  defp value("date"), do: "2026-12-31"
+  defp value("time"), do: "23:59:58"
+  defp value("timestamp"), do: "2026-12-31T23:59:58.123456"
+  defp value("float8"), do: 32.085300000000004
+  defp value("numeric"), do: 12.5
+  defp value("int8"), do: 9_007_199_254_740_993
+  defp value(int) when int in ~w(int2 int4), do: :rand.uniform(30_000)
+  defp value("_" <> type), do: [value(type), value(type)]
+
+  defp value(text) when text in ~w(varchar text citext),
+    do: "é\\\"#{System.unique_integer([:positive])}"
+
+  defp file do
+    {:ok, key} = Storage.put("recordings", :crypto.strong_rand_bytes(40))
+    key
+  end
+
+  defp columns(name) do
+    sql!(
+      """
+      SELECT a.attname::text, t.typname::text,
+        (SELECT c.confrelid::regclass::text FROM pg_constraint c WHERE c.contype = 'f' AND c.conrelid = a.attrelid AND c.conkey = ARRAY[a.attnum])
+      FROM pg_attribute a JOIN pg_type t ON t.oid = a.atttypid
+      WHERE a.attrelid = $1::text::regclass AND a.attnum > 0 AND NOT a.attisdropped
+      """,
+      [name]
+    )
+  end
+
+  defp hex(bytes), do: "\\x" <> Base.encode16(bytes, case: :lower)
+  defp uuid(id), do: Ecto.UUID.dump!(id)
+  defp sql!(sql, args), do: Repo.query!(sql, args).rows
+end

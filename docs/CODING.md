@@ -206,6 +206,7 @@ here in the same change.
 | FreeSWITCH commands | `Telephony.ESL.Connection.api/2`, `bgapi/2` (a channel UUID or a media server's host first); a new call's server: `Telephony.Media.pick/0` |
 | A file FreeSWITCH wrote, or one it plays, on another media server | `Telephony.Media.pull/2` (before reading it; `Media.written/2` first waits until FreeSWITCH has closed it); a command naming a media-folder file copies it itself |
 | Files (encrypted) | `QPBX.Storage` |
+| A new table with a `tenant_id`, or a secret or file column in one | its row in `Moves.Tables` (copied when a company moves, or left out and why) |
 | Events | `QPBX.Events.publish/1`, `subscribe/1`; one versioned struct per event |
 | A nightly prune | an Oban cron worker whose `perform` calls the context's `prune/0` (`fax/prune.ex`) |
 | An email job | the `queue: :notify` worker pattern (`notify/voicemail_email.ex`) |
@@ -217,7 +218,7 @@ here in the same change.
 `setup :sign_in_tenant_admin` gives `%{conn, tenant, admin, scope}`), `Fixtures`
 (`tenant_fixture`, `user_fixture`, `platform_admin_fixture`, `api_key_fixture` and
 `api_token_fixture`, `proof` (what My account's credential changes ask), `totp_enabled`, `totp_code`, `live_call_fixture` and `end_live_call` for a
-call in progress), `QPBX.HttpsReceiver.start/1` (an HTTPS server on 127.0.0.1 that the outbound client trusts, for a fake webhook receiver or CRM), `QPBX.DirectoryNginx` (this installation as a directory and its cell, or a cell of one elsewhere; `copy/1` its settings), `QPBX.MadeUpCells.cells/1` (cells of this directory answering its questions as a test says), `QPBX.SharedSettingsHelpers` (plans, prices, prefixes and classes for such a copy), `QPBX.FirstCell` (this installation handing itself up to a new directory, which is rolled back), fakes for the firewall helper, push,
+call in progress), `QPBX.HttpsReceiver.start/1` (an HTTPS server on 127.0.0.1 that the outbound client trusts, for a fake webhook receiver or CRM), `QPBX.DirectoryNginx` (this installation as a directory and its cell, or a cell of one elsewhere; `copy/1` its settings), `QPBX.MadeUpCells.cells/1` (cells of this directory answering its questions as a test says), `QPBX.SharedSettingsHelpers` (plans, prices, prefixes and classes for such a copy), `QPBX.FullCompany.make/1` (a company with a value in every column of every table a move copies), `QPBX.FirstCell` (this installation handing itself up to a new directory, which is rolled back), fakes for the firewall helper, push,
 fax conversion and certificates; `QPBX.FakeAuthenticator`, a passkey in software (answers
 Core's WebAuthn options as a browser would). Real FreePBX and 3CX backups and FusionPBX exports of the
 lab test servers, trimmed: `test/fixtures/migration/` (rebuilt by `lab/tools/migration_lab.py`).

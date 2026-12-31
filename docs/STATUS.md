@@ -2712,6 +2712,10 @@ Kamailio gets its real config.
 - 2026-12-31: that short message was the script's own fault: it talked after 9 s, into the greeting (10.2 s with our prompts,
   after a 1 s pause). Now after 12.5 s: 27/27. Messages lose nothing: a phone that talked 40 ms after it heard the tone end
   has its first 20 ms and its last in the stored message.
+- 2026-12-31: #10, moving a company to another cell: the design approved (`docs/MOVES.md`) and M-1 built, `lib/qpbx/moves/`: 69 tables
+  read out of a cell and written into another in one transaction, secrets encrypted again with that cell's key, files kept under
+  their keys; tests fill every column of every table and compare. Not on a server yet, nothing calls it. Next: M-2, the
+  one-time ticket, the transfer between two cells and a preparation that can be cut off.
 
 ## Next
 
