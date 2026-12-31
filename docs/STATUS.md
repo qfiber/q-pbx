@@ -2585,6 +2585,7 @@ Kamailio gets its real config.
   - v0.2.0-beta.12 (2026-12-31): a single server behind NAT (#104), the "Who can call what" page says that no rules block outside numbers.
   - v0.2.0-beta.13 (2026-12-31): registration trunks with strict carriers, SRTP to carriers (#16, #106), spaces in a trunk's address (#108).
   - v0.2.0-beta.14 (2026-12-31): a trunk's codecs as checkboxes, all five in view (#106).
+  - v0.2.0-beta.15 (2026-12-31): the platform admin's Usage page.
 
 - HubSpot, the first CRM adapter, slice 1 (2026-12-22, spec phase 8; DECISIONS 2026-12-22):
   a company with the plan's `crm` feature pastes a HubSpot service key (Integrations > HubSpot,
