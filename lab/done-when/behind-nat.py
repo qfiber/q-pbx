@@ -181,7 +181,7 @@ IO.puts("JSON" <> Jason.encode!(%{{domain: t.sip_domain, pw: pw}}))
         r = do(cmd="subscribe", **{"from": name}, target="101", event="dialog")
         time.sleep(1)
         n = do(cmd="notifies", name=name)
-        check(f"a busy lamp {where}: refreshed at the address it reaches", r["status"] == "200" and f"@{address}:" in (n["contact"] or ""), n)
+        check(f"a busy lamp {where}: refreshed at the address it reaches", r["status"] == "200" and f"sip:{address}:" in (n["contact"] or ""), n)
 
     lab.run(SSH, "mkdir -p /tmp/qpbx-nat")
     for f in ("sips_call.py", "srtp.py"):

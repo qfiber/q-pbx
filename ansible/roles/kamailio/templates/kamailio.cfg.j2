@@ -183,7 +183,8 @@ modparam("htable", "timer_interval", 10)
 # runtime state the app rebuilds.
 modparam("presence", "publ_cache", 2)
 modparam("presence", "subs_db_mode", 0)
-modparam("presence", "server_address", "sip:presence@{{ own }}:5060")
+# No server_address: a phone renews at the address, port and transport it subscribed on (one fixed address sent
+# phones on TLS to port 5060).
 modparam("presence_xml", "force_active", 1)
 modparam("presence_xml", "disable_winfo", 1)
 modparam("presence_xml", "force_dummy_presence", 1)
@@ -595,12 +596,18 @@ route[SUBSCRIBE] {
   $var(dom) = $fd;
   route(REALM);
   route(AUTH);
-  if ($rd != $fd && $rd != $var(realm)) {
+  # A renewal comes to this server's own address (the Contact it was given); presence finds it by its call
+  # id and tags. Its To keeps what is watched.
+  if (has_totag()) {
+    if ($td != $fd && $td != $var(realm)) {
+      sl_send_reply("403", "Forbidden");
+      exit;
+    }
+  } else if ($rd != $fd && $rd != $var(realm)) {
     sl_send_reply("403", "Forbidden");
     exit;
-  }
-  # States are published under the default domain.
-  if ($rd != $var(realm)) {
+  } else if ($rd != $var(realm)) {
+    # States are published under the default domain.
     $rd = $var(realm);
   }
   # A device logs in as <extension>-<label>; its voicemail light is its extension's mailbox
