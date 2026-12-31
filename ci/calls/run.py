@@ -887,23 +887,27 @@ IO.puts("JSON" <> Jason.encode!(c && %{{status: c.status, outcome: c.outcome, re
             got = group(target, S["host"], "X25519:P-256")
             check(f"tls: {what} falls back to X25519 for a client without it", got == "X25519", got)
 
-        # The app as a client, against test servers on the machine: the group their trace shows.
-        pq_port, classic_port = (20000 + int(RUN[-4:], 16) % 20000 + i for i in (0, 1))
+        # The app as a client, against test servers on the machine: the group their trace shows. Each takes a
+        # free port, which its trace names once it listens.
+        servers = {"pq": ("X25519MLKEM768:X25519", "X25519MLKEM768"), "classic": ("X25519:P-256", "ecdh_x25519")}
         ssh(f"cd {WORK} && openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout tk.pem "
             "-out tc.pem -subj /CN=t -days 1 2>/dev/null; "
-            # setsid: they outlive this ssh command (their input must stay open for 20 s).
-            f"setsid sh -c 'sleep 20 | openssl s_server -accept 127.0.0.1:{pq_port} -cert tc.pem -key tk.pem "
-            "-groups X25519MLKEM768:X25519 -trace > pq.trace 2>&1' </dev/null >/dev/null 2>&1 & "
-            f"setsid sh -c 'sleep 20 | openssl s_server -accept 127.0.0.1:{classic_port} -cert tc.pem -key tk.pem "
-            "-groups X25519:P-256 -trace > classic.trace 2>&1' </dev/null >/dev/null 2>&1 & sleep 1")
-        app(f"for port <- [{pq_port}, {classic_port}] do\n"
-            "  opts = Keyword.merge(QPBX.Core.TLS.client_opts(\"t\"), verify: :verify_none, active: false)\n"
-            "  with {:ok, s} <- :ssl.connect(~c\"127.0.0.1\", port, opts, 3000), do: :ssl.close(s)\n"
-            "end\nIO.puts(\"JSON{}\")")
-        time.sleep(1)
-        for f, want in [("pq", "X25519MLKEM768"), ("classic", "ecdh_x25519")]:
-            got = ssh(f"cd {WORK} && awk '/ServerHello/{{on=1}} on&&/key_share/{{k=1}} k&&/NamedGroup/{{print $2; exit}}' {f}.trace").stdout.strip()
-            check(f"tls: the app's own connections get {want} from a {f} server", got == want, got)
+            # setsid: they outlive this ssh command (their input must stay open meanwhile).
+            + " ".join(f"setsid sh -c 'sleep 60 | openssl s_server -accept 127.0.0.1:0 -cert tc.pem -key tk.pem "
+                       f"-groups {groups} -trace > {f}.trace 2>&1' </dev/null >/dev/null 2>&1 &"
+                       for f, (groups, _) in servers.items()))
+
+        def in_trace(f, awk):  # up to 10 s for it to be there
+            return ssh(f"cd {WORK} && for i in $(seq 50); do v=$(awk '{awk}' {f}.trace); [ -n \"$v\" ] && break; sleep 0.2; done; "
+                       "echo \"$v\"").stdout.strip()
+
+        for f, (_, want) in servers.items():
+            port = in_trace(f, '/^ACCEPT/{n=split($2,a,":"); print a[n]; exit}')
+            said = app("opts = Keyword.merge(QPBX.Core.TLS.client_opts(\"t\"), verify: :verify_none, active: false)\n"
+                       f"said = with {{:ok, s}} <- :ssl.connect(~c\"127.0.0.1\", {port or 0}, opts, 5000), do: :ssl.close(s)\n"
+                       "IO.puts(\"JSON\" <> Jason.encode!(inspect(said)))")
+            got = in_trace(f, "/ServerHello/{on=1} on&&/key_share/{k=1} k&&/NamedGroup/{print $2; exit}")
+            check(f"tls: the app's own connections get {want} from a {f} server", got == want, f"{got}, port {port}, {said}")
 
     if section_on("fax") and not FAX_PEER:
         print("SKIP  fax (no QPBX_CALLS_FAX_PEER)")

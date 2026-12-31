@@ -10,8 +10,10 @@ mix compile --warnings-as-errors >/dev/null
 logs=$(mktemp -d) && trap 'rm -rf "$logs"' EXIT
 pids=()
 for i in $(seq 1 "$n"); do
+  # Its own folder for temporary files: the partitions number theirs alike, and overwrote each other's.
+  mkdir "$logs/tmp$i"
   # At most 10 tests at once in each (its pool has 12 connections; the default is 2 per core).
-  MIX_TEST_PARTITION=$i mix test --partitions "$n" --max-cases 10 "$@" >"$logs/$i.log" 2>&1 &
+  TMPDIR="$logs/tmp$i" MIX_TEST_PARTITION=$i mix test --partitions "$n" --max-cases 10 "$@" >"$logs/$i.log" 2>&1 &
   pids+=($!)
 done
 failed=0

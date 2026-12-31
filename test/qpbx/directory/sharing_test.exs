@@ -76,7 +76,14 @@ defmodule QPBX.Directory.SharingTest do
     end)
   end
 
-  defp fill(s, n), do: Enum.reduce(1..s.limit, s, fn _, s -> call(s, n) end)
+  # As many calls as it is let; the first one refused is the last tried.
+  defp fill(s, n) do
+    Enum.reduce_while(1..s.limit, s, fn _, s ->
+      before = s.cells[n].calls
+      s = call(s, n)
+      {if(s.cells[n].calls > before, do: :cont, else: :halt), s}
+    end)
+  end
 
   # Seconds of the clock: each cell's heartbeat once a minute, at its own second, and what it asks in between.
   defp run(s, seconds, each \\ & &1) do
@@ -99,12 +106,16 @@ defmodule QPBX.Directory.SharingTest do
   defp believed(s), do: Enum.sum_by(s.cells, fn {_, c} -> c.share || 0 end)
   defp ledger(s), do: Enum.sum_by(s.rows, fn {_, r} -> r.share end)
 
+  # 5,500 cases: seconds here, many times that on a busy CI machine.
+  @tag timeout: 300_000
   test "a full cell beside idle ones has the limit less one for each other with companies, within two minutes" do
-    for cells <- 1..10, limit <- 1..100, busy <- 1..cells do
-      # Idle first, so all have an even part.
-      s = limit |> world(Map.new(1..cells, &{&1, &1})) |> run(130)
-      assert ledger(s) == limit
-      s = run(s, 120, &fill(&1, busy))
+    for cells <- 1..10,
+        limit <- 1..100,
+        # Idle first, so all have an even part.
+        idle = limit |> world(Map.new(1..cells, &{&1, &1})) |> run(130),
+        busy <- 1..cells do
+      assert ledger(idle) == limit
+      s = run(idle, 120, &fill(&1, busy))
 
       assert {limit, cells, busy, s.cells[busy].calls} ==
                {limit, cells, busy, max(limit - cells + 1, 1)}

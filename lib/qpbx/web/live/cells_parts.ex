@@ -19,7 +19,10 @@ defmodule QPBX.Web.CellsParts do
   def ask(socket, ask) do
     %{current_scope: scope, current_account: %{id: by}} = socket.assigns
 
-    wait = if socket.assigns[:asked_cells?], do: @wait_ms, else: 0
+    wait =
+      if socket.assigns[:asked_cells?],
+        do: Application.get_env(:qpbx, :cells_wait_ms, @wait_ms),
+        else: 0
 
     if connected?(socket),
       do:

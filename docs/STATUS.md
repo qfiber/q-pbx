@@ -2695,6 +2695,13 @@ Kamailio gets its real config.
   A device's UnifiedPush form names NovaDialer's steps beside Meow's.
 - `docs/INSTALL.md` lists every port with what it is for, and says that a server behind NAT is not enough for calls with the outside (#102).
 - 2026-12-31: the platform admin's Usage page (`/platform/usage`, `Account.UsageLive`, shared with the resellers'): every organization's extensions, numbers, calls and minutes in a month, also as CSV; not on a directory, whose cells hold the calls.
+- 2026-12-31: four tests that failed now and then in CI. `reseller_use_test.exs` ("Unknown CA"): the partitions of
+  `scripts/test.sh` shared `/tmp` and named their files alike; each has its own folder now. `sharing_test.exs` "a full cell beside idle ones" (past 60 s on
+  a slow machine): no calls tried again after a refusal, the idle start run once per setup, 5 minutes allowed.
+  `cells_history_test.exs` "paging fast": a question given up in the middle of a query took the test's database
+  connection with it; it now waits long enough (`:cells_wait_ms`, set by that test only). The call suite's `tls` check: its
+  test servers take free ports and are waited for, and a failure says what the connection said (why it failed once is
+  not known: that run's logs did not have the traces).
 
 ## Next
 
@@ -3180,9 +3187,6 @@ None. Answers are recorded in `docs/DECISIONS.md` (2026-11-27).
 ## Known bugs
 
 Tracked as GitHub issues with the `bug` label; none open (2026-12-09).
-- Two tests fail now and then in CI (each once on 2026-12-31, passing on the same app code in another run; causes not
-  confirmed): the call suite's `tls` check "the app's own connections get ecdh_x25519 from a classic server", and
-  `cells_history_test.exs` "paging fast", where `Cells.AlertsLive.handle_async/3` has no clause for a load that exits.
 
 ## Done-when results (phase 3)
 
