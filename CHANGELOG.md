@@ -7,6 +7,8 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+## [v0.2.0-beta.12] - 2026-12-31
+
 ### Added
 
 - A single server can run behind NAT (a router's port forwarding, or a cloud's 1:1 NAT): the installer asks for the public address when the
