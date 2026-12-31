@@ -28,8 +28,8 @@ If the carrier recognizes you by IP address, give it your server's public addres
 
 1. Press **New trunk** and give it a name, such as the carrier's.
 2. Under **Authentication**, choose **By IP address** or **Registration**. For registration, enter the user and password.
-3. Under **Signalling addresses**, press **Add address** and enter the carrier's address, port and transport. Add
-   every address it gave you. For calls out, the lowest **Priority** is tried first.
+3. Under **Signalling addresses**, enter the carrier's address, port and transport. If it gave you more than one, press
+   **Add address** for each of the others. For calls out, the lowest **Priority** is tried first.
 4. Leave **Codecs** as they are (PCMA and PCMU), unless the carrier asks for others.
 5. Under **Fax**, choose **T.38 re-INVITE** if the carrier supports T.38, otherwise **G.711 passthrough**.
 6. Under **Caller ID**, keep the first choice unless the carrier accepts only its own number.
@@ -57,6 +57,7 @@ Go back to **Trunks**. Within a minute the status changes from **Checking** to *
 | --- | --- |
 | **Down**, by IP address | Check the address and port. Ask the carrier whether your server's address is on its list, and whether it answers SIP OPTIONS requests. |
 | **Down**, by registration | Check the user, the password and the address. |
+| The trunk is not saved | An address row is empty. Fill it in, or tick **Remove** next to it. |
 | Calls in do not arrive | The carrier may send them from an address you have not entered. Add all its signalling addresses. |
 | Calls have no sound | Open UDP 16384 to 32768 at your provider. |
 | The carrier refuses calls out | It may want another number format. Change it in the [outbound route](../organization/outbound-routes.md). |
