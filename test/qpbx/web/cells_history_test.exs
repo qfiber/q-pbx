@@ -522,16 +522,19 @@ defmodule QPBX.Web.CellsHistoryTest do
   end
 
   test "paging fast, only the first and the last page ask the cells" do
+    # Longer than a slow machine needs for a page: a question is given up while it waits, never in the
+    # middle of a query, which would take the test's database connection with it.
+    Application.put_env(:qpbx, :cells_wait_ms, 2_000)
+    on_exit(fn -> Application.delete_env(:qpbx, :cells_wait_ms) end)
     made(%{"a" => fn _, _ -> %{rows: []} end})
     {:ok, view, _} = live(signed(platform_admin_fixture()), ~p"/platform/cells/alerts?state=open")
+    render_async(view, 10_000)
 
     for state <- ~w(acknowledged resolved open),
         do: render_patch(view, "/platform/cells/alerts?state=" <> state <> "&severity=info")
 
     render_async(view, 10_000)
-    states = asked_states([])
-    assert List.last(states) == "open"
-    refute "acknowledged" in states or "resolved" in states
+    assert asked_states([]) == ["open", "open"]
   end
 
   defp asked_states(all) do
