@@ -214,10 +214,10 @@ defmodule QPBX.Telephony.RouterTest do
       a = from_phone("102", ctx)
 
       assert a.dial =~
-               "[qpbx_callee=102,rtp_secure_media_outbound=optional,sip_invite_domain=#{@domain},sip_route_uri=sip:127.0.0.1:5060]sofia/qpbx/102-mobile@"
+               "[media_mix_inbound_outbound_codecs=true,qpbx_callee=102,rtp_secure_media_outbound=optional,sip_invite_domain=#{@domain},sip_route_uri=sip:127.0.0.1:5060]sofia/qpbx/102-mobile@"
 
       assert a.dial =~
-               "[qpbx_callee=102,sip_invite_domain=#{@domain},sip_route_uri=sip:127.0.0.1:5060]sofia/qpbx/102-desk@"
+               "[media_mix_inbound_outbound_codecs=true,qpbx_callee=102,sip_invite_domain=#{@domain},sip_route_uri=sip:127.0.0.1:5060]sofia/qpbx/102-desk@"
 
       # Over IPv6 too; and back on UDP, plain again.
       QPBX.Telephony.device_contact("102-mobile", @domain, "fd51:7b0::5:5061", "tls")
@@ -240,10 +240,10 @@ defmodule QPBX.Telephony.RouterTest do
       now = Router.refresh_device_legs(planned)
 
       assert now =~
-               "[qpbx_callee=102,rtp_secure_media_outbound=optional,sip_invite_domain=#{@domain},sip_route_uri=sip:127.0.0.1:5060]sofia/qpbx6/102-mobile@#{@domain}"
+               "[media_mix_inbound_outbound_codecs=true,qpbx_callee=102,rtp_secure_media_outbound=optional,sip_invite_domain=#{@domain},sip_route_uri=sip:127.0.0.1:5060]sofia/qpbx6/102-mobile@#{@domain}"
 
       assert now =~
-               "[qpbx_callee=102,sip_invite_domain=#{@domain},sip_route_uri=sip:127.0.0.1:5060]sofia/qpbx/102-desk@#{@domain}"
+               "[media_mix_inbound_outbound_codecs=true,qpbx_callee=102,sip_invite_domain=#{@domain},sip_route_uri=sip:127.0.0.1:5060]sofia/qpbx/102-desk@#{@domain}"
 
       assert String.starts_with?(now, "{origination_caller_id_name=Ext 101")
 
@@ -259,10 +259,10 @@ defmodule QPBX.Telephony.RouterTest do
       assert a.dial =~ "{origination_caller_id_name=Ext 101,origination_caller_id_number=101}"
 
       assert a.dial =~
-               "[qpbx_callee=102,sip_invite_domain=#{@domain},sip_route_uri=sip:127.0.0.1:5060]sofia/qpbx/102-desk@#{@domain},"
+               "[media_mix_inbound_outbound_codecs=true,qpbx_callee=102,sip_invite_domain=#{@domain},sip_route_uri=sip:127.0.0.1:5060]sofia/qpbx/102-desk@#{@domain},"
 
       assert a.dial =~
-               "[qpbx_callee=102,sip_invite_domain=#{@domain},sip_route_uri=sip:127.0.0.1:5060]sofia/qpbx/102-mobile@#{@domain}"
+               "[media_mix_inbound_outbound_codecs=true,qpbx_callee=102,sip_invite_domain=#{@domain},sip_route_uri=sip:127.0.0.1:5060]sofia/qpbx/102-mobile@#{@domain}"
 
       # Unanswered or busy: the mailbox takes a message (the call ends if there is none).
       assert %{

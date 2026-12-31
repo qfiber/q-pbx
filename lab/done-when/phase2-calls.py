@@ -10,6 +10,7 @@ usage: phase2-calls.py <vm-ip>
 """
 import json
 import os
+import re
 import sys
 import time
 
@@ -99,6 +100,26 @@ try:
     got = seen("p102")
     check("101 calls 102: answered", r["status"] == "200", r["status"])
     check("…102 sees the caller as extension 101", got and "<sip:101@" in got[0]["from"], got[0]["from"] if got else "nothing")
+
+    # A caller with Opus only, a phone without it (#113).
+    do(cmd="mode", name="p102", mode="g711")
+    r = do(cmd="call", **{"from": "p101", "to": "102"}, codecs=["opus"], hold=True)
+    offer = (seen("p102") or [{"body": ""}])[-1]["body"]
+    codecs = app(f'''
+{{:ok, text}} = QPBX.Telephony.ESL.Connection.api("127.0.0.1", "show channels")
+IO.puts("JSON" <> Jason.encode!(for l <- String.split(text, "\\n"), l =~ "{DOMAIN}", c <- ~w(opus PCMU PCMA G722), l =~ "," <> c <> ",", uniq: true, do: c))
+''') if r["status"] == "200" else []
+    do(cmd="bye", dialog=r.get("dialog"))
+    check("an app with Opus only calls a phone without it: answered", r["status"] == "200", r["status"])
+    check("…it is offered Opus first, then the others", re.search(r"^m=audio \d+ \S+ (\d+) .*\b[08]\b", offer, re.M) and "opus" in offer.split("a=rtpmap:")[1],
+          " | ".join(ln for ln in offer.splitlines() if ln.startswith("m=")))
+    check("…and the audio is converted between the two", "opus" in codecs and len(codecs) == 2, str(codecs))
+    r = do(cmd="call", **{"from": "p101", "to": "102"}, codecs=["pcma"], hold=True)
+    offer = (seen("p102") or [{"body": ""}])[-1]["body"]
+    do(cmd="bye", dialog=r.get("dialog"))
+    check("a caller with PCMA: the phone is offered that first", r["status"] == "200" and re.search(r"^m=audio \d+ \S+ 8 ", offer, re.M),
+          " | ".join(ln for ln in offer.splitlines() if ln.startswith("m=")))
+    do(cmd="mode", name="p102", mode="answer")
 
     # Registrations survive a Kamailio restart (kamailio.location): 102 is reached without
     # registering again.

@@ -2712,6 +2712,9 @@ Kamailio gets its real config.
 - 2026-12-31: that short message was the script's own fault: it talked after 9 s, into the greeting (10.2 s with our prompts,
   after a 1 s pause). Now after 12.5 s: 27/27. Messages lose nothing: a phone that talked 40 ms after it heard the tone end
   has its first 20 ms and its last in the stored message.
+- 2027-01-01: #113: a phone called by another is offered the caller's codec first and then all of ours (`media_mix_inbound_outbound_codecs`), so an Opus app reaches phones without
+  Opus; a call's page speaks of the next trunk only when another trunk took the call. Lab: the failed call reproduced, then `lab/done-when/phase2-calls.py`
+  37/37 with the fix, the audio converted between Opus and PCMU. Not tried with the Yealink itself, nor ring groups, queues and paging, which dial phones the same way.
 
 ## Next
 
