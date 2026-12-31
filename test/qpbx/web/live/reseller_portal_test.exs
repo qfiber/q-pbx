@@ -152,7 +152,23 @@ defmodule QPBX.Web.ResellerPortalTest do
     refute view |> element("#month-before") |> render_click() =~ "3 calls"
 
     csv = c.conn |> get(~p"/reseller/usage/export") |> response(200)
-    assert csv =~ "Dental,#{c.tenant.slug},0,0,3,600,0,0"
+    assert csv =~ "Dental,#{c.tenant.slug},0,0,3,600,0,0,0,0"
     refute csv =~ "Someone Else"
+
+    # The platform's: every organization, a reseller's or not, with what it has.
+    {:ok, _} =
+      Core.create_extension(
+        %Scope{kind: :tenant, tenant_id: c.tenant.id},
+        %{number: "101", name: "A"},
+        @actor
+      )
+
+    admin = signed_in_conn(build_conn(), platform_admin_fixture())
+    {:ok, view, html} = live(admin, ~p"/platform/usage")
+    assert html =~ "Someone Else" and html =~ "3 calls, 10 min"
+    assert has_element?(view, "#nav-usage")
+    assert has_element?(view, "#usage a[href='/platform/tenants/#{c.tenant.id}']", "Dental")
+    csv = admin |> get(~p"/platform/usage/export") |> response(200)
+    assert csv =~ "Dental,#{c.tenant.slug},0,0,3,600,0,0,1,0" and csv =~ "Someone Else"
   end
 end

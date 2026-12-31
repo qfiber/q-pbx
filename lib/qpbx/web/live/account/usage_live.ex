@@ -1,12 +1,22 @@
-defmodule QPBX.Web.Reseller.UsageLive do
-  @moduledoc "Reseller admin: each organization's calls and minutes in a month (`/reseller/usage`), also as CSV."
+defmodule QPBX.Web.Account.UsageLive do
+  @moduledoc """
+  Each organization's extensions, numbers, and calls and minutes in a month, also as CSV: every
+  one's for a platform admin (`/platform/usage`), their own for a reseller's (`/reseller/usage`).
+  """
   use QPBX.Web, :live_view
-  alias QPBX.Telephony
+  alias QPBX.{Core, Telephony}
   alias QPBX.Web.ReportParts
   alias QPBX.Web.ResellerController, as: Months
 
   @impl true
-  def mount(_params, _session, socket), do: {:ok, assign(socket, page_title: gettext("Usage"))}
+  def mount(_params, _session, socket) do
+    {base, tenants} =
+      if socket.assigns.current_scope.kind == :platform,
+        do: {~p"/platform/usage", ~p"/platform/tenants"},
+        else: {~p"/reseller/usage", ~p"/reseller/tenants"}
+
+    {:ok, assign(socket, page_title: gettext("Usage"), base: base, tenants: tenants)}
+  end
 
   @impl true
   def handle_params(params, _uri, socket) do
@@ -16,6 +26,7 @@ defmodule QPBX.Web.Reseller.UsageLive do
      assign(socket,
        day: month,
        month: Months.name(month),
+       counts: Core.count_by_tenant(),
        rows: Telephony.usage_by_tenant(socket.assigns.current_scope, month)
      )}
   end
@@ -34,10 +45,14 @@ defmodule QPBX.Web.Reseller.UsageLive do
     <Layouts.app flash={@flash} {@shell}>
       <.header>
         {gettext("Usage")}
-        <:subtitle>{gettext("Each organization's calls and minutes in a month.")}</:subtitle>
+        <:subtitle>
+          {gettext(
+            "Each organization's calls and minutes in a month; its extensions and numbers now."
+          )}
+        </:subtitle>
         <:actions>
           <.link
-            href={~p"/reseller/usage/export?month=#{@month}"}
+            href={"#{@base}/export?month=#{@month}"}
             class="btn btn-ghost btn-sm"
             id="usage-csv"
           >
@@ -45,9 +60,13 @@ defmodule QPBX.Web.Reseller.UsageLive do
           </.link>
         </:actions>
       </.header>
-      <ReportParts.month_nav month={@day} path={&~p"/reseller/usage?month=#{&1}"} />
+      <ReportParts.month_nav month={@day} path={&"#{@base}?month=#{&1}"} />
       <.table id="usage" rows={@rows} row_id={&"usage-#{&1.tenant.id}"}>
-        <:col :let={r} label={gettext("Organization")}>{r.tenant.name}</:col>
+        <:col :let={r} label={gettext("Organization")}>
+          <.link navigate={"#{@tenants}/#{r.tenant.id}"} class="link">{r.tenant.name}</.link>
+        </:col>
+        <:col :let={r} label={gettext("Extensions")}>{@counts[r.tenant.id][:extensions] || 0}</:col>
+        <:col :let={r} label={gettext("Numbers")}>{@counts[r.tenant.id][:numbers] || 0}</:col>
         <:col :let={r} label={gettext("Inbound")}>{cell(r.usage, "inbound")}</:col>
         <:col :let={r} label={gettext("Outbound")}>{cell(r.usage, "outbound")}</:col>
         <:col :let={r} label={gettext("Internal")}>{cell(r.usage, "internal")}</:col>

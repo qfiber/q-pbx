@@ -7,6 +7,10 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+### Added
+
+- **Usage** for the platform admin: every organization's extensions, numbers, and calls and minutes in a month, also as CSV. The resellers' page shows extensions and numbers too.
+
 ## [v0.2.0-beta.14] - 2026-12-31
 
 ### Fixed
