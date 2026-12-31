@@ -37,6 +37,7 @@ defmodule QPBX.Telephony.RouterTest do
         caller_id_mode: "tenant_numbers",
         codecs: ["PCMA", "PCMU"],
         default_caller_id: nil,
+        srtp: false,
         tenant_id: nil
       },
       Map.new(opts)

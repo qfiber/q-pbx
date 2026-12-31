@@ -169,9 +169,10 @@ UDP ones (TCP and TLS phones read as offline until they reconnect on their own, 
 **What Kamailio does with a new request:**
 - From FreeSWITCH (127.0.0.1:5080): with `X-QPBX-Trunk-Edge: <edge id>` to that trunk (IP
   trunk: its addresses by priority, next address after 4 s or a 408/5xx; registration trunk:
-  its registrar, answering 401/407 with the registration's credentials); else to the phone
+  its registrar, answering 401/407 with the registration's credentials and a higher CSeq, which
+  the `dialog` module keeps for the rest of that call); else to the phone
   registered as the R-URI (`user@tenant-domain`).
-- From a registration trunk's carrier: R-URI user = the trunk id Kamailio registered as, and
+- From a registration trunk's carrier (the number called is the To user): R-URI user = the trunk id Kamailio registered as, and
   the source address one of the trunk's addresses (`allow_source_address` group 1000 + edge
   id). `Registrations.refresh_sources/1` resolves the trunk's hosts (IPv4 and IPv6) into
   `edge_registrar_addresses` on every sync (each trunk change and every minute) and reloads
@@ -181,7 +182,8 @@ UDP ones (TCP and TLS phones read as offline until they reconnect on their own, 
   from its IPv6 socket); calls arriving over IPv6 go to FreeSWITCH's IPv6 profile. A
   registration trunk at an IPv6 registrar is added with `socket` and `contact_addr` set to the
   service IPv6 (`service_ipv6/0`; all: `service_ips/0`, from `QPBX_SERVICE_IPS`, behind NAT the public IPv4 address first), so it registers from it and the
-  carrier sends its calls there.
+  carrier sends its calls there. Registered over TLS, `contact_addr` is the TLS port with `;transport=tls`
+  (IPv4: `service_ipv4/0`).
 - From an IP trunk's carrier: source address in the dispatcher.
 - Else a phone: digest auth with the tenant domain as realm; the From user must be the
   authenticated user. REGISTER the same (To user).

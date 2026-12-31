@@ -17,7 +17,9 @@ Ask your carrier:
 | Do you recognize us by IP address, or do we register with a user name? | **Authentication** |
 | The address of your SIP server, its port and transport (UDP, TCP or TLS)? | **Signalling addresses** |
 | The user name and password, if we register? | **Registration user** and **password** |
+| Must the caller (From) be our user name? | **Send the registration user as the caller** |
 | Which codecs do you accept? | **Codecs** |
+| Do you require encrypted audio (SRTP)? | **Require encrypted audio** |
 | Do you support T.38 for fax? | **Fax** |
 | May we show any of our numbers as the caller? | **Caller ID** |
 | How do you handle emergency calls and the caller's address? | **Emergency calls** |
@@ -28,9 +30,11 @@ If the carrier recognizes you by IP address, give it your server's public addres
 
 1. Press **New trunk** and give it a name, such as the carrier's.
 2. Under **Authentication**, choose **By IP address** or **Registration**. For registration, enter the user and password.
+   Tick **Send the registration user as the caller** if the carrier asks for it (voip.ms does); the caller ID then goes beside it.
 3. Under **Signalling addresses**, enter the carrier's address, port and transport. If it gave you more than one, press
    **Add address** for each of the others. For calls out, the lowest **Priority** is tried first.
-4. Leave **Codecs** as they are (PCMA and PCMU), unless the carrier asks for others.
+4. Leave **Codecs** as they are (PCMA and PCMU), unless the carrier asks for others. Tick **Require encrypted
+   audio (SRTP)** only if the carrier requires it; every address must then use TLS.
 5. Under **Fax**, choose **T.38 re-INVITE** if the carrier supports T.38, otherwise **G.711 passthrough**.
 6. Under **Caller ID**, keep the first choice unless the carrier accepts only its own number.
 7. Under **Emergency calls**, choose what the carrier told you about the caller's location.
@@ -60,7 +64,7 @@ Go back to **Trunks**. Within a minute the status changes from **Checking** to *
 | The trunk is not saved | An address row is empty. Fill it in, or tick **Remove** next to it. |
 | Calls in do not arrive | The carrier may send them from an address you have not entered. Add all its signalling addresses. |
 | Calls have no sound | Open UDP 16384 to 32768 at your provider. |
-| The carrier refuses calls out | It may want another number format. Change it in the [outbound route](../organization/outbound-routes.md). |
+| The carrier refuses calls out | By registration, it may want your user name as the caller: tick **Send the registration user as the caller**. It may also want another number format. Change it in the [outbound route](../organization/outbound-routes.md). |
 
 ## Next
 

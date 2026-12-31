@@ -101,6 +101,7 @@ loadmodule "tcpops.so"
 loadmodule "dispatcher.so"
 loadmodule "permissions.so"
 loadmodule "uac.so"
+loadmodule "dialog.so"
 loadmodule "json.so"
 loadmodule "presence.so"
 loadmodule "presence_xml.so"
@@ -264,6 +265,10 @@ modparam("uac", "reg_keep_callid", 1)
 modparam("uac", "auth_username_avp", "$avp(auser)")
 modparam("uac", "auth_password_avp", "$avp(apass)")
 modparam("uac", "auth_realm_avp", "$avp(arealm)")
+# A call resent with the carrier's credentials needs a higher CSeq, and so does everything after it in that
+# call: dialog counts it (registration trunks only, in memory: route[FROM_CORE]'s dlg_manage).
+modparam("dialog", "track_cseq_updates", 1)
+modparam("dialog", "dlg_match_mode", 1)
 
 request_route {
   if ($Rp == 5071) {
@@ -873,6 +878,10 @@ route[INVITE] {
     $var(edge) = $sht(trunks=>reg:$rU);
     $var(grp) = 1000 + $(var(edge){s.int});
     if (allow_source_address("$var(grp)")) {
+      # The request line has the trunk id it was registered with; the number called is in To.
+      if ($tU != $null) {
+        $rU = $tU;
+      }
       route(FROM_TRUNK);
     }
     xlog("L_WARN", "edge: INVITE for registration trunk $var(edge) from $si, not its carrier\n");
@@ -1006,7 +1015,12 @@ route[FROM_CORE] {
     # A registration trunk: its registrar, answering the carrier's challenge on failure.
     if ($(var(info){s.select,2,;}) == "registration") {
       $du = $(var(info){s.select,3,;});
+      # Its ";transport=tcp" or tls is the next field.
+      if ($(var(info){s.select,4,;}) != "") {
+        $du = $du + ";" + $(var(info){s.select,4,;});
+      }
       route(CARRIER_RURI);
+      dlg_manage();
       t_on_failure("TRUNK_FAILOVER");
       route(RELAY);
     }

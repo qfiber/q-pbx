@@ -215,6 +215,16 @@ defmodule QPBX.EdgeTest do
     assert rec["auth_proxy"] == "sip:[2001:db8::50]:5060"
     assert rec["socket"] == "udp:[2001:db8::1]:5060"
     assert rec["contact_addr"] == "[2001:db8::1]:5060"
+
+    # Registered with over TLS: the carrier calls back over TLS.
+    tls = &%{trunk | addresses: [%{host: &1, port: 5061, transport: "tls", priority: 1}]}
+
+    assert Registrations.record(tls.("2001:db8::50"))["contact_addr"] ==
+             "[2001:db8::1]:5061;transport=tls"
+
+    rec = Registrations.record(tls.("sip.carrier.example"))
+    assert rec["contact_addr"] == "192.0.2.1:5061;transport=tls"
+    refute rec["socket"]
   end
 
   test "a registration trunk's addresses are its carrier's sources in Kamailio's address view",

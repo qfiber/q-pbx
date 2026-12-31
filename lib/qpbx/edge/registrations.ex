@@ -100,18 +100,28 @@ defmodule QPBX.Edge.Registrations do
       "auth_proxy" => "sip:#{host}:#{first.port}#{transport}",
       "expires" => @expires
     }
-    |> Map.merge(ipv6_socket(t, first.transport))
+    |> Map.merge(contact(t, first.transport))
   end
 
-  # An IPv6 registrar: register from the service IPv6 address (Kamailio's default contact is
-  # the IPv4 one), so the carrier sends its calls over IPv6 too.
-  defp ipv6_socket(t, transport) do
-    case Trunk.ipv6?(t) && Edge.service_ipv6() do
-      v6 when is_binary(v6) ->
-        port = if transport == "tls", do: 5061, else: 5060
-        %{"socket" => "#{transport}:[#{v6}]:#{port}", "contact_addr" => "[#{v6}]:#{port}"}
+  # Where the carrier sends its calls, when not Kamailio's default (the service IPv4 address over
+  # UDP): the service IPv6 address for an IPv6 registrar, and TLS for one registered with over TLS.
+  defp contact(t, transport) do
+    v6? = Trunk.ipv6?(t)
+    ip = if v6?, do: Edge.service_ipv6(), else: Edge.service_ipv4()
+    port = if transport == "tls", do: 5061, else: 5060
+    tls = if transport == "tls", do: ";transport=tls", else: ""
 
-      _ ->
+    cond do
+      is_nil(ip) ->
+        %{}
+
+      v6? ->
+        %{"socket" => "#{transport}:[#{ip}]:#{port}", "contact_addr" => "[#{ip}]:#{port}#{tls}"}
+
+      transport == "tls" ->
+        %{"contact_addr" => "#{ip}:#{port}#{tls}"}
+
+      true ->
         %{}
     end
   end

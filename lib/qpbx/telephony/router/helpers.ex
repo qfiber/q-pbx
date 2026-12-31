@@ -84,7 +84,7 @@ defmodule QPBX.Telephony.Router.Helpers do
         ":5060"
 
   defp put_from_uri(vars, host, cid) when is_binary(host) and is_binary(cid),
-    do: Map.put(vars, "sip_invite_from_uri", "<sip:#{cid}@#{bracket(host)}>")
+    do: Map.put_new(vars, "sip_invite_from_uri", "<sip:#{cid}@#{bracket(host)}>")
 
   defp put_from_uri(vars, _host, _cid), do: vars
 
@@ -110,13 +110,31 @@ defmodule QPBX.Telephony.Router.Helpers do
       # settled on (Opus from a softphone), and a G.711-only carrier answers 488.
       # FreeSWITCH's list form (^^:a:b): a comma would end the variable in the dial string.
       "absolute_codec_string" => "^^:" <> Enum.join(trunk.codecs, ":"),
+      "rtp_secure_media" => if(trunk.srtp, do: "mandatory"),
       "qpbx_trunk_id" => trunk.id,
       "qpbx_class" => class,
       "qpbx_direction" => "outbound",
       "qpbx_callee" => callee
     }
     |> Map.merge(carrier_from(trunk))
+    |> Map.merge(account_from(trunk, shown))
   end
+
+  # A carrier that knows its customer by the From: the account there, the number shown beside it.
+  defp account_from(
+         %{auth_mode: "registration", from_account: true, addresses: [first | _]} = trunk,
+         shown
+       ) do
+    host = bracket(first.host)
+    account = URI.encode(trunk.username, &URI.char_unreserved?/1)
+
+    %{
+      "sip_invite_from_uri" => "<sip:#{account}@#{host}>",
+      "sip_h_P-Asserted-Identity" => if(shown, do: "<sip:#{shown}@#{host}>")
+    }
+  end
+
+  defp account_from(_trunk, _shown), do: %{}
 
   # The From (and Remote-Party-ID) host towards a carrier, instead of FreeSWITCH's loopback
   # address: a registration trunk's registrar (the domain it registers in), else the service
@@ -168,7 +186,7 @@ defmodule QPBX.Telephony.Router.Helpers do
   defp value(v) do
     v = to_string(v)
 
-    if Regex.match?(~r/\A<sip:[\w+*#.-]+@\[[0-9a-fA-F:.]+\](:\d+)?>\z/, v),
+    if Regex.match?(~r/\A<sip:[\w+*#.~%-]+@\[[0-9a-fA-F:.]+\](:\d+)?>\z/, v),
       do: v,
       else: fs_text(v)
   end

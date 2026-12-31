@@ -507,6 +507,15 @@ defmodule QPBX.Web.TelephonyPagesTest do
         })
 
       assert html =~ "trunk[addresses][1][host]"
+      # Only a registration has an account to name as the caller.
+      refute html =~ "trunk[from_account]"
+
+      assert render_change(view, "validate", %{"trunk" => %{"auth_mode" => "registration"}}) =~
+               "trunk[from_account]"
+
+      render_change(view, "validate", %{
+        "trunk" => %{"auth_mode" => "registration", "addresses_sort" => ["0", "new"]}
+      })
 
       view
       |> form("#trunk-form",
@@ -516,9 +525,11 @@ defmodule QPBX.Web.TelephonyPagesTest do
           username: "acct",
           password: "carrier-secret",
           emergency_location: "with_call",
+          from_account: true,
+          srtp: true,
           addresses: %{
-            "0" => %{host: "192.0.2.71"},
-            "1" => %{host: "sip.partner.example", priority: 2}
+            "0" => %{host: "192.0.2.71", transport: "tls"},
+            "1" => %{host: "sip.partner.example", priority: 2, transport: "tls"}
           }
         }
       )
@@ -528,6 +539,7 @@ defmodule QPBX.Web.TelephonyPagesTest do
       [trunk] = Core.list_trunks(platform)
       assert Enum.map(trunk.addresses, & &1.host) == ["192.0.2.71", "sip.partner.example"]
       assert trunk.emergency_location == "with_call"
+      assert trunk.from_account and trunk.srtp
 
       {:ok, view, html} = live(conn, ~p"/platform/trunks/#{trunk.id}")
       refute html =~ "carrier-secret"
