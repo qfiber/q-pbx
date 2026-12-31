@@ -54,9 +54,14 @@ Everything runs natively under systemd; there is no Docker on the server.
   From the server, if you limit that too: DNS (53), time (UDP 123), TCP 80 and 443 (updates, certificates,
   push), your mail server's port (often 587), and SIP and audio to your phones and carriers on any port.
 
-  The public address must be on the server itself. Behind a router that translates addresses (NAT), forwarding these ports
-  is not enough: the server names its own private address for the audio, so calls with phones and carriers outside
-  may have no sound. Give a virtual machine a bridged network and a public address of its own.
+  Behind a router or cloud that translates addresses (NAT), give the installer the public address
+  (`QPBX_PUBLIC_IP`; it asks when the SIP name leads to an address the server does not have) and forward these ports to
+  the server without changing their numbers. The public address must be a fixed one (a new one: change the
+  answer in `/etc/qpbx-install/answers.env` and run the installer again). For what the server sends, keep its source ports ("static port" in
+  OPNsense and pfSense). Phones on the server's own network get its private address for calls and sound, but the names must
+  lead them to it: answer the names with the private address in the local DNS, or turn on NAT
+  reflection. A single server and IPv4 only, not a cell. A registration trunk whose registrar is on
+  the private network is given the public address too.
 - **An SMTP account** for outgoing email (invitations, alerts, voicemail). It is set on the welcome
   page after the install; the installer prints your own setup link, so it is not needed before.
 - Optional, for backups (also set on the welcome page): S3-compatible object storage (AWS S3,
@@ -161,7 +166,8 @@ numbers are dialled, the ring tone), `QPBX_TIMEZONE` (what new companies start w
 changed later in the portal, and without a country the portal asks for the number format before
 the first company),
 `QPBX_SERVICE_IP` (an extra address of the server for SIP and audio, such as a provider's
-reserved IP your carrier already knows; add it to the server's network settings first) and
+reserved IP your carrier already knows; add it to the server's network settings first),
+`QPBX_PUBLIC_IP` (behind NAT: the public IPv4 address that leads to the server; `none`: no NAT) and
 `QPBX_FAX_MAIL_PER_MINUTE` (new connections one address may open in a minute to send faxes by email;
 30; run the installer again after changing it), and where the master key is kept:
 `QPBX_KEY_STORE` (`none`, `aws` with `QPBX_KMS_REGION`, `QPBX_KMS_KEY_ID`,

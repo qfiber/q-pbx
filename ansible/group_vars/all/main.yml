@@ -77,6 +77,9 @@ qpbx_cert_bare_domain: true
 
 # Service IPs (dual-stack). Default: the host's primary addresses. Empty IPv6 = IPv4 only.
 qpbx_service_ipv4: "{{ ansible_default_ipv4.address }}"
+# Behind NAT (a router's port forwarding, a cloud's 1:1 NAT): the public IPv4 address the internet
+# reaches qpbx_service_ipv4 at, given to phones and carriers outside. Empty: no NAT. One server only.
+qpbx_public_ipv4: ""
 # A link-local address (fe80::, all a host without public IPv6 may have) cannot be a service IP.
 qpbx_service_ipv6: "{{ '' if (ansible_default_ipv6.address | default('fe80')).startswith('fe80') else ansible_default_ipv6.address }}"
 # Kamailio mirrors SIP messages here (HEP, loopback only) for the app's troubleshooting view.

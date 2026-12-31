@@ -173,6 +173,7 @@ uses two roles (`qpbx_owner` for migrations, `qpbx` for the app); development us
 | `lab/tools/sips_call.py <ip> <user> <domain> <password> [--srtp]` | Lab only: a phone over TLS with `sips:` URIs (as Grandstream phones): registers, calls `*43`, checks the ACK reached FreeSWITCH (the 200 OK comes once) and the hang-up; with `--srtp` also encrypted audio both ways through the echo test |
 | `lab/tools/sip_tls_phone.py <ip> <user> <domain> <password> [seconds]` | Lab only: a phone over SIP TLS (IPv4 or IPv6) that registers and answers one call on its connection (SIPp's TLS client fails on Debian 13) |
 | `lab/done-when/address-change.py <vm-ip>` | An office's internet address changes under its phones: the "address changed" alert at once, the silent phone dropped after the keep-alive timeout, calls to it ending at once, the alert resolved when it registers again (about 4 minutes) |
+| `lab/done-when/behind-nat.py <vm-ip>` | #104 lab check: the server behind NAT (network namespaces: a router forwarding ports, an outside phone and carrier, a phone on a private network): which address each is told, audio both ways, hang-ups, TLS, lamps, a trunk's registration, no private address outside (about a minute; deploy with `-e qpbx_public_ipv4=203.0.113.1` first and without after, as its top says) |
 | `lab/done-when/lost-connection.py <vm-ip>` | #56 lab check: phones on TLS whose connection closes or is cut without a word go offline, a quiet one stays and is called, and what a Kamailio restart leaves registered (about 5 minutes; restarts Kamailio) |
 | `lab/done-when/large-tenant.py <vm-ip> [extensions]` | #25 lab check: a throwaway tenant with 20,000 extensions, two of its phones calling each other, the app's memory, cache and CDR importer before and after (about 6 minutes; the tenant is removed) |
 | `lab/done-when/queue.py <vm-ip>` | #34 lab check: a call queue with real phones (the caller answered and waiting, the first agent rung and not answering, the next rung and answering, a caller hanging up while waiting, the overflow after the longest wait) |
@@ -289,7 +290,7 @@ scripts or docs; the API stays in, since the suite sets everything up through `/
 ## Server install (Ansible)
 
 `ansible/site.yml` builds a whole server from the packages in `out/`. Set the inventory
-(`ansible/inventories/<env>/`): `qpbx_domain`, `qpbx_management_ips` (allowed SSH, seeded as
+(`ansible/inventories/<env>/`): `qpbx_domain`, `qpbx_public_ipv4` (behind NAT only: the public IPv4 address), `qpbx_management_ips` (allowed SSH, seeded as
 firewall entries with scope `ssh`; must include the machine running Ansible, or the run stops
 before touching the firewall), `qpbx_cert_mode` (`external`: also `qpbx_cert_file` and `qpbx_cert_key_file`, paths on the server), SMTP
 settings, `qpbx_country` and `qpbx_timezone` (what a new server starts with: its number format and

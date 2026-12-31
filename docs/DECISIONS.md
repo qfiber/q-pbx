@@ -2,6 +2,16 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-31: A server behind NAT names its public address, in Kamailio
+
+What (#104): with `qpbx_public_ipv4` set, Kamailio's IPv4 listeners advertise it, and Kamailio puts it in the Contact and SDP that
+FreeSWITCH sends outside. A party with a private address gets the server's private one, also in Record-Route and in a lamp's NOTIFY. Without the setting
+the configuration is the same as before. Single server and IPv4 only.
+Why: small offices, home servers and clouds with 1:1 NAT have no public address on the server. Few routers lead a LAN phone to their own public address and back.
+Rejected: FreeSWITCH's `ext-rtp-ip` (not used for calls that arrive over the loopback, and all come from Kamailio there); the public
+address for everyone (LAN phones would depend on NAT reflection); finding the address by STUN or DNS while running (calls would change with an outside answer);
+cells (each edge and media server would need its own pair).
+
 ## 2026-12-31: The documentation lives in this repository, the site builds it
 
 What: `docs/guide/` holds the text and pictures of q-pbx.org/docs; its `README.md` is the menu, and a line without a link is a page still
