@@ -34,7 +34,7 @@ case "$*" in
   *--install-cert*) while [ $# -gt 0 ]; do [ "$1" = --fullchain-file ] && echo cert > "$2"; shift; done ;;
 esac""")
         script = TEMPLATE.read_text()
-        for var, value in {"ansible_managed": "test", "qpbx_portal_host": "portal.pbx.test",
+        for var, value in {"ansible_managed": "test", "qpbx_portal_host": "portal.pbx.test", "qpbx_public_ipv4": "",
                            "qpbx_tls_dir": str(self.tls), "certificates_webroot": "/srv/acme",
                            "certificates_acme_config": str(self.tmp / "acme")}.items():
             script = script.replace("{{ %s }}" % var, value)
@@ -99,6 +99,16 @@ esac""")
             self.assertFalse(self.path(d, "waiting").exists(), d)
         self.run_for("good.pbx.test")
         self.assertEqual(len(self.issues("good")), 1)
+
+    def test_behind_nat_the_public_address_is_this_server(self):
+        # The local DNS answers the portal's name with the private address.
+        self.stub("getent", "case $2 in portal.pbx.test) echo '10.0.0.5 STREAM' ;; own.test) echo '198.51.100.9 STREAM' ;; *) exit 2 ;; esac")
+        self.run_for("own.test")
+        self.assertIn("not at this server (10.0.0.5)", self.path("own.test", "waiting").read_text())
+        self.script.write_text(self.script.read_text().replace('PUBLIC=""', 'PUBLIC="198.51.100.9"'))
+        self.run_for("own.test", "missing.test")
+        self.assertTrue(self.path("own.test", "fullchain.pem").exists())
+        self.assertIn("point it at 198.51.100.9", self.path("missing.test", "waiting").read_text())
 
     def test_refused_is_written_and_not_retried_within_the_hour(self):
         self.run_for("refused.pbx.test")
