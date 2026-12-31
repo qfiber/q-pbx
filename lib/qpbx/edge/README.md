@@ -183,7 +183,7 @@ UDP ones (TCP and TLS phones read as offline until they reconnect on their own, 
   registration trunk at an IPv6 registrar is added with `socket` and `contact_addr` set to the
   service IPv6 (`service_ipv6/0`; all: `service_ips/0`, from `QPBX_SERVICE_IPS`, behind NAT the public IPv4 address first), so it registers from it and the
   carrier sends its calls there. Registered over TLS, `contact_addr` is the TLS port with `;transport=tls`
-  (IPv4: `service_ipv4/0`).
+  (IPv4: `service_ipv4/0`, in a cell the default edge's, `QPBX_EDGE_SERVICE_IPV4`).
 - From an IP trunk's carrier: source address in the dispatcher.
 - Else a phone: digest auth with the tenant domain as realm; the From user must be the
   authenticated user. REGISTER the same (To user).

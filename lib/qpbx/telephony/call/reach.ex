@@ -72,9 +72,10 @@ defmodule QPBX.Telephony.Call.Reach do
     if id, do: slots(s)
 
     # FreeSWITCH copies the caller's sip_h_* to every phone the call then rings: with this one
-    # Kamailio would send them all to the carrier.
-    unset = "sip_h_X-QPBX-Trunk-Edge"
-    Connection.execute(s.call.uuid, "unset", unset, Ecto.UUID.generate())
+    # Kamailio would send them all to the carrier, and they would show the carrier's asserted number.
+    for unset <- ["sip_h_X-QPBX-Trunk-Edge", "sip_h_P-Asserted-Identity"],
+        do: Connection.execute(s.call.uuid, "unset", unset, Ecto.UUID.generate())
+
     cap(s)
     step(s, id, :answered, %{call_id: s.call.uuid})
   end
