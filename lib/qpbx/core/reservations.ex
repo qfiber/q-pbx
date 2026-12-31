@@ -290,10 +290,21 @@ defmodule QPBX.Core.Reservations do
   end
 
   defp set(schema, field) do
-    set = from s in schema, where: not is_nil(field(s, ^field))
+    set = schema |> where([s], not is_nil(field(s, ^field))) |> not_gone(schema)
 
     if :from_directory in schema.__schema__(:fields),
       do: where(set, [s], not s.from_directory),
+      else: set
+  end
+
+  # A company that went to another cell has its names there.
+  defp not_gone(set, Tenant), do: where(set, [s], is_nil(s.moved_to))
+
+  defp not_gone(set, schema) do
+    gone = from t in Tenant, where: not is_nil(t.moved_to), select: t.id
+
+    if :tenant_id in schema.__schema__(:fields),
+      do: where(set, [s], is_nil(s.tenant_id) or s.tenant_id not in subquery(gone)),
       else: set
   end
 

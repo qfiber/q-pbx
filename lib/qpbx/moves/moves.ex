@@ -1,10 +1,20 @@
 defmodule QPBX.Moves do
   @moduledoc """
   Public API of the moves area: a company moved from one cell of a directory to another (#10,
-  `docs/MOVES.md`). So far: it is brought into the new cell while it goes on working in the old one. See
+  `docs/MOVES.md`). It is brought into the new cell while it goes on working in the old one, then
+  paused there for a moment and switched. See
   `lib/qpbx/moves/README.md`.
   """
-  use Boundary, deps: [QPBX.Core, QPBX.Directory, QPBX.Repo, QPBX.Storage], exports: [Follow]
+  use Boundary,
+    deps: [
+      QPBX.Core,
+      QPBX.Directory,
+      QPBX.Integrations,
+      QPBX.Repo,
+      QPBX.Storage,
+      QPBX.Telephony
+    ],
+    exports: [Follow]
 
   alias QPBX.Moves.{Company, Move, Tables}
   alias QPBX.Repo
@@ -13,8 +23,8 @@ defmodule QPBX.Moves do
   @files_bytes 4_000_000
 
   @doc """
-  In the old cell: what the new one asks with `move`, the move's id, and its certificate (`fingerprint`): `"buckets"` of a
-  `table`, `"rows"` of some of them, or `"files"`. Of that company only, and `:not_found` for anyone else.
+  In the old cell: what the new one asks with `move`, the move's id, and its certificate (`fingerprint`): `"buckets"` of every
+  table, `"rows"` of some of a `table`'s, or `"files"`. Of that company only, and `:not_found` for anyone else.
   **Rows come with their secrets opened, files decrypted**: for the other cell over TLS, never stored or logged.
   """
   @spec answer(String.t(), String.t(), map()) ::
@@ -38,9 +48,9 @@ defmodule QPBX.Moves do
 
   defp leaving(_id, _), do: nil
 
-  defp answer_for(id, "buckets", %{"table" => name}) do
-    with {:ok, table} <- table(name), do: {:ok, %{buckets: Company.buckets(id, table)}}
-  end
+  # Of all tables in one answer: while it is paused, every question counts.
+  defp answer_for(id, "buckets", _),
+    do: {:ok, %{buckets: Map.new(Tables.copied(), &{&1.name, Company.buckets(id, &1)})}}
 
   defp answer_for(id, "rows", %{"table" => name, "buckets" => buckets}) do
     with {:ok, table} <- table(name),

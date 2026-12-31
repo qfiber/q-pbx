@@ -28,6 +28,7 @@ defmodule QPBX.Directory do
     HandUp,
     History,
     Moves,
+    MoveSwitch,
     Nginx,
     Overview,
     Passes,
@@ -451,19 +452,33 @@ defmodule QPBX.Directory do
 
   @doc """
   Starts moving a company (its id) from the cell it is in to the joined cell of that name, audited: both cells hear of it within a
-  minute, and the new one fetches it while it goes on working in the old one (`docs/MOVES.md`; nothing is switched
-  yet). `{:error, reason}`: `:not_found` (company or cell), `:same_cell`, `:busy` (it moves already, or another
+  minute, and the new one fetches it while it goes on working in the old one (`docs/MOVES.md`), until `switch_move/3`. `{:error, reason}`: `:not_found` (company or cell), `:same_cell`, `:busy` (it moves already, or another
   company between the same two cells).
   """
   defdelegate start_move(organization_id, cell_name, actor), to: Moves, as: :start
 
-  @doc "Ends it, audited: the new cell removes what it has."
+  @doc """
+  Has it switched to the new cell, audited, now or at `begin_at`. `attrs`: `trunks` (each trunk of the old cell that it uses, by id, to one of
+  the new), `wait_minutes` for its calls to end (10; 0 to 1,440) and then `end_calls` (or give up, the default), `pause_minutes` at
+  most without service (10; 1 to 120). `{:error, reason}`: a changeset, `:not_found` (no such move, or it is switching or over), or
+  `{:blocked, things}` (`QPBX.Directory.MoveSwitch.blocked/1`). A try that fails leaves the move as it was, with its `problem`.
+  """
+  defdelegate switch_move(id, attrs, actor), to: Moves, as: :switch
+
+  @doc "What stands in the way of the switch now."
+  defdelegate move_blocked(move), to: MoveSwitch, as: :blocked
+
+  @doc "Asked by the new cell in the transaction that writes the company: `:ok`, the names are its own; anything else, it must not commit."
+  defdelegate move_over(cell, id, try), to: MoveSwitch, as: :over
+  defdelegate give_up_move(cell, id, try, problem), to: MoveSwitch, as: :give_up
+
+  @doc "Ends it, audited, unless it is switched: the new cell removes what it has."
   defdelegate cancel_move(id, actor), to: Moves, as: :cancel
 
   @doc "All of them, newest first, with their cells, and how far the new cell is (`said`)."
   defdelegate list_moves(), to: Moves, as: :list
 
-  @doc "What a cell says of the moves into it is kept: `{:ok, %{moves: moves}}`, all that it takes part in."
+  @doc "What a cell says of its moves is kept: `{:ok, %{moves: moves}}`, all that it takes part in."
   defdelegate moves_of(cell, said), to: Moves, as: :of
 
   @doc "In a cell: the same asked of the directory."
@@ -471,6 +486,28 @@ defmodule QPBX.Directory do
   def ask_moves(said) do
     case Membership.ask("/directory/moves", %{moves: said}) do
       {:ok, %{"moves" => moves}} when is_list(moves) -> {:ok, moves}
+      {:ok, _} -> {:error, "unexpected answer"}
+      {:error, text} -> {:error, to_string(text)}
+    end
+  end
+
+  @doc """
+  In the new cell: `move_over/3`, or `give_up_move/4` with a `problem`, asked of the directory. `:ok`; `{:error, :refused}`, the try is
+  over; `{:error, text}`, not known: it may have been done.
+  """
+  @spec ask_switch(String.t(), integer(), String.t() | nil) ::
+          :ok | {:error, :refused | String.t()}
+  def ask_switch(id, try, problem \\ nil) do
+    # A transaction waits for it, and a company that is paused.
+    timeouts = [connect_timeout: 3_000, receive_timeout: 5_000, request_timeout: 10_000]
+
+    case Membership.ask(
+           "/directory/moves/switch",
+           %{move: id, try: try, problem: problem},
+           timeouts
+         ) do
+      {:ok, %{"done" => true}} -> :ok
+      {:ok, %{"done" => false}} -> {:error, :refused}
       {:ok, _} -> {:error, "unexpected answer"}
       {:error, text} -> {:error, to_string(text)}
     end

@@ -264,6 +264,7 @@ defmodule QPBX.Reach do
 
   defdelegate due_tenants(now), to: Queue
   defdelegate dialling(), to: Queue
+  defdelegate dialling(tenant_id), to: Queue
   defdelegate take(tenant, limits, room, now), to: Queue
   defdelegate month(tenant, now), to: Queue
   defdelegate put_back(id), to: Queue

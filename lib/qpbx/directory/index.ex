@@ -9,7 +9,7 @@ defmodule QPBX.Directory.Index do
   require Logger
   alias QPBX.Core
   alias QPBX.Core.HandedUp
-  alias QPBX.Directory.{Cell, Cells, Entry, Reservations}
+  alias QPBX.Directory.{Cell, Cells, Entry, Move, Reservations}
   alias QPBX.Repo
 
   @kinds ~w(slug domain number mac user_email reseller_admin_email api_key scim_token)
@@ -179,8 +179,48 @@ defmodule QPBX.Directory.Index do
     {:ok, %{taken: names(taken), full: over != []}}
   end
 
-  defp older(cell, ticket),
-    do: from(e in Entry, where: e.cell_id == ^cell.id and e.ticket < ^ticket)
+  # Not those of a company that was just given to it and that it has not written yet (`hand_over/3`).
+  defp older(cell, ticket) do
+    coming =
+      from m in Move,
+        where: m.to_cell_id == ^cell.id and m.state == "moved" and is_nil(m.arrived_at),
+        select: m.organization_id
+
+    from e in Entry,
+      where: e.cell_id == ^cell.id and e.ticket < ^ticket,
+      where: is_nil(e.organization_id) or e.organization_id not in subquery(coming)
+  end
+
+  @doc "A company's names go from one cell to another, `cell`, whose row the caller has locked, in the caller's transaction."
+  @spec hand_over(String.t(), String.t(), Cell.t()) ::
+          :ok | {:error, :too_many_names | :not_there}
+  def hand_over(organization_id, from_id, cell) do
+    lock_names()
+
+    names =
+      from e in Entry, where: e.organization_id == ^organization_id and e.cell_id == ^from_id
+
+    held = Repo.aggregate(from(e in Entry, where: e.cell_id == ^cell.id), :count)
+
+    cond do
+      not Repo.exists?(from e in names, where: e.kind == "slug") ->
+        {:error, :not_there}
+
+      held + Repo.aggregate(names, :count) > Core.platform_limits().directory_names_per_cell ->
+        {:error, :too_many_names}
+
+      true ->
+        # Newer than a list the new cell may be sending now.
+        now = System.os_time(:microsecond)
+
+        Repo.update_all(
+          from(e in names, update: [set: [ticket: fragment("greatest(?, ?)", e.ticket, ^now)]]),
+          set: [cell_id: cell.id]
+        )
+
+        :ok
+    end
+  end
 
   # The cell's row stays locked, so two of its requests at once count each other. A refusal is committed too: it was
   # counted.

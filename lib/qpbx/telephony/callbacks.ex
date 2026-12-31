@@ -41,7 +41,10 @@ defmodule QPBX.Telephony.Callbacks do
   end
 
   @doc "The callbacks to take up now: waiting, not before their next try."
-  def due(now), do: Repo.all(where(waiting(), [c], c.callback_next_at <= ^now))
+  def due(now) do
+    moving = QPBX.Core.moving_tenants()
+    Repo.all(where(waiting(), [c], c.callback_next_at <= ^now and c.tenant_id not in ^moving))
+  end
 
   @doc "A queue's waiting callbacks, in their order."
   def list(tenant_id, queue_id) do

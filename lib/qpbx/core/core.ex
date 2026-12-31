@@ -684,6 +684,22 @@ defmodule QPBX.Core do
 
   def list_tenants, do: Repo.all(from t in Tenant, order_by: t.name, preload: [:plan, :reseller])
 
+  @doc "The free part of the disk that `path` is on, in percent: `{:ok, percent}` or `{:error, text}`."
+  defdelegate free_percent(path), to: QPBX.Core.Disk
+
+  @doc "Pauses a company for its move to another cell, resumes it, or notes that it is there now (`QPBX.Core.Moving`)."
+  defdelegate hold_tenant(id), to: QPBX.Core.Moving, as: :hold
+  defdelegate resume_tenant_here(id), to: QPBX.Core.Moving, as: :resume
+  defdelegate tenant_gone(id, cell), to: QPBX.Core.Moving, as: :gone
+
+  @doc "In the new cell: in the transaction that wrote it, and after the commit."
+  defdelegate tenant_arrived(id), to: QPBX.Core.Moving, as: :arrived
+  defdelegate announce_arrival(id), to: QPBX.Core.Moving, as: :announce
+
+  @doc "The companies paused to move or gone, whose own calls and faxes nobody places; and those only paused."
+  defdelegate moving_tenants(), to: QPBX.Core.Moving, as: :ids
+  defdelegate paused_tenants(), to: QPBX.Core.Moving, as: :paused
+
   @doc "How many extensions and numbers each company has: `%{tenant_id => %{extensions: n, numbers: n}}`; one with neither is left out."
   @spec count_by_tenant() :: %{String.t() => %{extensions: integer(), numbers: integer()}}
   def count_by_tenant do
@@ -779,6 +795,9 @@ defmodule QPBX.Core do
   """
   def delete_tenant(%Tenant{suspended_by: "platform"}, %{reseller_id: r}) when is_binary(r),
     do: {:error, :suspended_by_platform}
+
+  # Its files would go before anything else notices.
+  def delete_tenant(%Tenant{moving_at: %DateTime{}}, _actor), do: {:error, :moving}
 
   def delete_tenant(%Tenant{} = tenant, actor) do
     Reservations.delete({:organization, tenant.id}, fn ->
@@ -1275,6 +1294,9 @@ defmodule QPBX.Core do
   defdelegate delete_emergency_route(scope, id, actor), to: Numbering, as: :delete_emergency
   defdelegate emergency_callers(), to: Numbering
   defdelegate emergency_coverage(), to: Numbering
+
+  @doc "Whether an emergency call of a company in this country (calling code; nil: the platform's) has a route here."
+  defdelegate emergency_route?(country_code), to: Numbering
   defdelegate emergency_numbers(tid), to: Numbering
   defdelegate emergency_clashes(), to: Numbering
 

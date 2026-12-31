@@ -1,6 +1,7 @@
 # Moving a company to another cell (#10)
 
-**Approved 2026-12-31. Built so far (`lib/qpbx/moves/README.md`): M-1 and M-2, a company fetched by the new cell while it works in the old one; nothing switches it yet.** It starts from [CLUSTER.md](CLUSTER.md) (a company's rows and files are
+**Approved 2026-12-31. Built so far (`lib/qpbx/moves/README.md`): M-1 to M-3, a company fetched by the new cell while it works in the old one, then paused and switched. Not
+usable yet: no page starts a move, and in the new cell its address, certificate and phones are M-4.** It starts from [CLUSTER.md](CLUSTER.md) (a company's rows and files are
 copied to the new cell, its DNS and phones repointed, a short outage) and [DIRECTORY.md](DIRECTORY.md).
 
 A platform admin starts a move on the directory, on the company's row: "Move to another cell". Both cells are in the same
@@ -19,9 +20,10 @@ People sign in again: sessions are not copied.
 
 ## The steps
 
-1. **Check.** Nothing changes; the page lists what stands in the way and what the admin has to do:
-   - refused: releases differ, the reseller may not be in cell B, too little disk space, no emergency route in cell B for
-     the company's country, a certificate cell B cannot get by itself (`external` mode without that name);
+1. **Check.** The page lists what stands in the way and what the admin has to do. Most of it is known only when cell B has the company's rows, so it is
+   worked out during the preparation, again and again, and the switch cannot begin while something is refused or not chosen:
+   - refused: releases differ, the plan or the reseller is not in cell B, too little disk space (cell B stops fetching files below 10% free), no emergency
+     route in cell B for the company's country, a certificate cell B cannot get by itself (`external` mode without that name; M-4);
    - to choose: for each of cell A's own trunks that the company's routes use, the trunk of cell B that takes its place;
    - to do outside Q-PBX: the DNS record; carriers that send the company's numbers to cell A's address, or know
      its trunk by that address; phones set up by hand with `sip.<cell A>` as their proxy, listed by name.
@@ -29,19 +31,22 @@ People sign in again: sessions are not copied.
    lifetime of 60 seconds; cell A tells the company's phones to register every minute. Files and the history (call records, audit log, past
    faxes) are copied, for as long as it takes; cut off, it goes on where it was. A record or file deleted meanwhile is deleted in cell B too.
 3. **Move**, when the admin says so or at a time they chose. It begins once the company has no call in progress; after a wait the admin sets,
-   they go on waiting, give up, or end the calls. Then:
-   1. Cell A pauses the company: no new calls but emergency calls, nothing can be changed, waiting faxes, webhooks and emails
-      finish or go along.
+   they give up, or end the calls (the wait may be up to a day). Before it waits, cell B is brought up to date once more, so that the pause is short. Then:
+   1. Cell A pauses the company: no new calls but emergency calls, nothing can be changed, waiting faxes, webhooks and calls
+      placed by Q-PBX go along, emails already queued are sent from cell A. It says so once 10 seconds have passed, for the records of the last calls.
+      The admin sets how long the pause may last (10 minutes unless changed); after that cell A goes on.
    2. What changed since the preparation is copied, and compared on both sides: rows per table, and every file's size and checksum.
-   3. The directory gives the company's names to cell B in one transaction. **This is the point of no return.**
+   3. Cell B writes the company and, before it commits, asks the directory, which gives the company's names to cell B in one transaction. **This is the point of no
+      return.** If the answer is lost, cell B hears it at its next question and writes the company then.
    4. Cell B turns the company on. The admin changes the DNS record; the page asks for it and shows when it is seen.
       Cell A drops the phones' registrations and closes their connections, and provisioned phones are told to fetch their settings.
 4. **After.** The page shows which phones have registered in cell B, whether the DNS and the certificate are right, and calls to the
    company's numbers that still arrive in cell A. Cell A keeps a locked copy for some days, then removes rows and files.
 
-**Before the point of no return** any failure ends the pause: the company goes on in cell A as if nothing had happened, and what cell B has is
-removed. Which side it is on is decided by the directory's row alone, so a crash or a cut line at any moment leaves the company in one
-cell, never in two and never in none.
+**Before the point of no return** any failure ends the pause: the company goes on in cell A as if nothing had happened, and what cell B has stays for the
+next try, until the move is cancelled. Which side it is on is decided by the directory's row alone, so a crash or a cut line at any moment leaves the company in one
+cell, never in two and never in none. While cell A cannot reach the directory during a pause, it stays paused, since it cannot know; taking it out of the
+directory ends that, and is safe only when the company is not in cell B.
 
 **Emergency calls** work throughout: through cell A during the pause and for phones still registered there, through cell B from the
 switch on. A phone that is between the two has no service at all until it registers: that is the outage, and why it is kept short.

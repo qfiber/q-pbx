@@ -143,9 +143,10 @@ defmodule QPBX.MovesTest do
     assert [%{said: %{"files_done" => 2, "error" => nil, "prepared_at" => nil} = kept}] =
              Directory.list_moves()
 
-    assert map_size(kept) == 3
+    assert %{"stands" => [], "trunks" => nil} = kept
+    assert map_size(kept) == 5
 
-    # The old cell has no say in it.
+    # The old cell has no say in how far the new one is.
     assert {:ok, %{moves: [%{role: "out", certificate: _}]}} =
              Directory.moves_of(there, [%{said | "files_done" => 9}])
 
@@ -177,7 +178,8 @@ defmodule QPBX.MovesTest do
       other = FullCompany.make()
       copy = OldCell.copy(c.tenant.id)
       buckets = OldCell.buckets(copy.rows["users"])
-      assert {:ok, %{"buckets" => ^buckets}} = ask(c, "buckets", %{table: "users"})
+      assert {:ok, %{"buckets" => %{"users" => ^buckets} = all}} = ask(c, "buckets", %{})
+      refute is_map_key(all, "platform_admins")
 
       assert {:ok, %{"rows" => rows}} =
                ask(c, "rows", %{table: "users", buckets: Map.keys(buckets)})
@@ -194,8 +196,8 @@ defmodule QPBX.MovesTest do
       assert files == %{own => Base.encode64(copy.files[own])}
 
       for {question, params} <- [
-            {"buckets", %{table: "platform_admins"}},
-            {"buckets", %{table: 1}},
+            {"rows", %{table: "platform_admins", buckets: []}},
+            {"rows", %{table: 1, buckets: []}},
             {"rows", %{table: "users", buckets: "x"}},
             {"rows", %{table: "users", buckets: [1]}},
             {"files", %{keys: [%{}]}},
@@ -203,7 +205,7 @@ defmodule QPBX.MovesTest do
           ],
           do: assert({:error, {422, "invalid_request"}} = ask(c, question, params))
 
-      assert {:error, {409, "other_release"}} = ask(c, "buckets", %{table: "users", shape: "x"})
+      assert {:error, {409, "other_release"}} = ask(c, "buckets", %{shape: "x"})
     end
 
     test "an answer in many pieces", c do
@@ -221,21 +223,21 @@ defmodule QPBX.MovesTest do
 
     test "nobody else", c do
       for move <- [Ecto.UUID.generate(), "x", nil, %{}],
-          do: assert({:error, {404, _}} = ask(c, "buckets", %{table: "users", move: move}))
+          do: assert({:error, {404, _}} = ask(c, "buckets", %{move: move}))
 
       body = %{move: c.move.id, shape: Company.shape(), table: "users"}
       assert {:error, {404, _}} = Directory.Client.post(c.url, "/move/buckets", body, [])
 
       # Another cell of the same directory.
       Repo.update_all(Move, set: [peer_certificate: "ab"])
-      assert {:error, {404, _}} = ask(c, "buckets", %{table: "users"})
+      assert {:error, {404, _}} = ask(c, "buckets", %{})
       Repo.update_all(Move, set: [peer_certificate: nil])
-      assert {:error, {404, _}} = ask(c, "buckets", %{table: "users"})
+      assert {:error, {404, _}} = ask(c, "buckets", %{})
 
       # Over, or this is the cell it goes to.
       for role <- ~w(gone in) do
         Repo.update_all(Move, set: [peer_certificate: c.here.fingerprint, role: role])
-        assert {:error, {404, _}} = ask(c, "buckets", %{table: "users"})
+        assert {:error, {404, _}} = ask(c, "buckets", %{})
       end
 
       assert Moves.answer("", "buckets", %{"move" => c.move.id}) == {:error, :not_found}

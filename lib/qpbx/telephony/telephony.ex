@@ -170,6 +170,14 @@ defmodule QPBX.Telephony do
   @doc "Calls in progress."
   def active_calls, do: Leader.run(Calls, :count, [])
 
+  @doc "A company's calls and faxes on their way, emergency calls aside (`QPBX.Telephony.AtWork`), and the end of its calls."
+  @spec at_work(String.t()) :: non_neg_integer()
+  def at_work(tenant_id), do: Leader.run(QPBX.Telephony.AtWork, :count, [tenant_id])
+  def end_calls(tenant_id), do: Leader.run(QPBX.Telephony.AtWork, :end_calls, [tenant_id])
+
+  @doc "Queues the faxes a company that came from another cell still has to send, in the caller's transaction."
+  defdelegate take_up_faxes(tenant_id), to: QPBX.Telephony.AtWork, as: :take_up
+
   ## Click-to-call and live calls (tenant scope; see QPBX.Telephony.ClickToCall)
 
   @doc "Rings the extension, then calls `to` from it: `{:ok, call_id}`."

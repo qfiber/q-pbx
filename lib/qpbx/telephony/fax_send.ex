@@ -15,8 +15,17 @@ defmodule QPBX.Telephony.FaxSend do
   # sobelow_skip ["Traversal.FileModule"]
   # The path is the one QPBX.Fax.prepare/1 made in the temporary folder.
   def perform(%Oban.Job{args: %{"fax_id" => id}}) do
+    case QPBX.Fax.prepare(id) do
+      # Its company moves to another cell: sent there, or here when it stays.
+      {:error, :moving} -> {:snooze, 60}
+      prepared -> send_it(id, prepared)
+    end
+  end
+
+  # sobelow_skip ["Traversal.FileModule"]
+  defp send_it(id, prepared) do
     result =
-      case QPBX.Fax.prepare(id) do
+      case prepared do
         {:ok, job} ->
           try do
             FaxDial.run(job)

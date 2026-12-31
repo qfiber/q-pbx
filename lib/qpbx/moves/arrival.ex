@@ -179,6 +179,19 @@ defmodule QPBX.Moves.Arrival do
     :ok
   end
 
+  @doc "It is here: its files are its own, and what was kept aside goes."
+  @spec settle(Move.t()) :: :ok
+  def settle(move) do
+    for table <- ~w(move_rows move_files),
+        do: query!("DELETE FROM #{table} WHERE move_id = $1", [uuid(move.id)])
+
+    query!("UPDATE moves SET arrived_at = now() AT TIME ZONE 'utc', error = NULL WHERE id = $1", [
+      uuid(move.id)
+    ])
+
+    :ok
+  end
+
   @doc """
   Makes the company of its rows, all of it or nothing. `trunks`: for each of the old cell's own trunks the one here that takes its place.
   """

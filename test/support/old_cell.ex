@@ -45,9 +45,12 @@ defmodule QPBX.OldCell do
     {:ok, agent} = Agent.start_link(fn -> Map.put(copy, :left, %{}) end)
     test = self()
 
+    config = Application.get_env(:qpbx, QPBX.Directory)
+    # The directory's own certificate goes on being trusted.
+    known = if config[:ca_file], do: File.read!(config[:ca_file]), else: ""
     url = QPBX.HttpsReceiver.start({__MODULE__, {test, agent}})
     ca = Application.get_env(:qpbx, QPBX.Integrations)[:ca_file]
-    config = Application.get_env(:qpbx, QPBX.Directory)
+    File.write!(ca, known, [:append])
     Application.put_env(:qpbx, QPBX.Directory, Keyword.put(config, :ca_file, ca))
     {url, agent}
   end
@@ -71,7 +74,16 @@ defmodule QPBX.OldCell do
 
   defp count(left, question), do: Map.replace_lazy(left, question, &(&1 - 1))
 
-  defp answer("buckets", %{"table" => name}, copy), do: %{buckets: buckets(copy.rows[name])}
+  # `other`: a table that is another one each time it is compared.
+  defp answer("buckets", _, copy) do
+    all = Map.new(Tables.copied(), &{&1.name, buckets(copy.rows[&1.name])})
+    digest = md5("#{System.unique_integer()}")
+
+    changed =
+      Map.new(all[copy[:other]] || %{}, fn {b, [n, size, _]} -> {b, [n, size, digest]} end)
+
+    %{buckets: if(copy[:other], do: Map.put(all, copy.other, changed), else: all)}
+  end
 
   defp answer("rows", %{"table" => name, "buckets" => buckets}, copy),
     do: %{rows: Enum.filter(copy.rows[name], &(bucket(&1) in buckets))}

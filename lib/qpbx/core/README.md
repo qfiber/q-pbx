@@ -183,6 +183,11 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   `TenantsChanged` per company), `suspended?/1` (by itself or with its reseller). A suspended
   company's users get `{:error, :suspended}` from `authenticate_user/2`, its sessions no longer
   fetch, its API keys get `{:error, :suspended}`; the telephony snapshot carries `suspended`.
+- A company that moves to another cell (`QPBX.Core.Moving`, #10): `hold_tenant/1` pauses it (`moving_at`; as a suspended one, and every audited change of it by a person or a key
+  is refused with `{:error, :moving}` where the audit entry is written, in the change's own transaction), `resume_tenant_here/1`, `tenant_gone(id, cell)` (`moved_to`; for good, its names are no
+  longer this cell's); in the new cell `tenant_arrived/1` and `announce_arrival/1`. Whatever places or sends something on its own leaves `moving_tenants/0` alone.
+  Audited `move.paused`, `move.resumed`, `move.gone`, `move.arrived`.
+- `free_percent(path)`: how much of the disk is free. `emergency_route?(country_code)`: whether that country's emergency calls have a route here.
 - Tenants: `list_tenants/0` (plan and reseller loaded), `any_extension?/0` (whether any company has one), `get_tenant!/1`, `change_tenant/2`, `create_tenant/2`, `update_tenant/3`,
   `create_tenant_with_admin/3` (tenant and first tenant admin in one transaction),
   `delete_tenant/2` (its rows cascade, its numbers return to the platform unassigned, its audit

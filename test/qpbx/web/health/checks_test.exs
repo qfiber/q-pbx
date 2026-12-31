@@ -1,5 +1,6 @@
 defmodule QPBX.Web.Health.ChecksTest do
   use QPBX.DataCase, async: true
+  alias QPBX.Core.Disk
   alias QPBX.Web.Health
   alias QPBX.Web.Health.Checks
 
@@ -11,8 +12,8 @@ defmodule QPBX.Web.Health.ChecksTest do
 
   test "df output parsing and thresholds" do
     out = "Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/x 1000 900 100 90% /\n"
-    assert {:ok, 10} = Checks.parse_df(out)
-    assert {:error, _} = Checks.parse_df("garbage")
+    assert {:ok, 10} = Disk.parse_df(out)
+    assert {:error, _} = Disk.parse_df("garbage")
     assert {:ok, _} = Checks.disk(paths: ["/"], warn_percent: 0, error_percent: 0)
     assert {:error, _} = Checks.disk(paths: ["/"], warn_percent: 101, error_percent: 101)
     assert {:error, _} = Checks.disk(paths: ["/does/not/exist"])

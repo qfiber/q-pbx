@@ -207,6 +207,8 @@ here in the same change.
 | A file FreeSWITCH wrote, or one it plays, on another media server | `Telephony.Media.pull/2` (before reading it; `Media.written/2` first waits until FreeSWITCH has closed it); a command naming a media-folder file copies it itself |
 | Files (encrypted) | `QPBX.Storage` |
 | A new table with a `tenant_id`, or a secret or file column in one | its row in `Moves.Tables` (copied when a company moves, or left out and why) |
+| Something placed or sent for a company on its own (a scheduler, a job) | leaves `Core.moving_tenants/0` alone: paused to move to another cell, or gone |
+| How full a disk is | `Core.free_percent/1`; the files' disk: `Storage.free_percent/0` |
 | Events | `QPBX.Events.publish/1`, `subscribe/1`; one versioned struct per event |
 | A nightly prune | an Oban cron worker whose `perform` calls the context's `prune/0` (`fax/prune.ex`) |
 | An email job | the `queue: :notify` worker pattern (`notify/voicemail_email.ex`) |

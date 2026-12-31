@@ -356,7 +356,7 @@ tenant's time zone). Linked from the Calls page with its days.
 `X-QPBX-Secret` equal to `QPBX.Edge.event_secret/0` (refused while unset); hands the report
 to `QPBX.Edge.registration_report/1` (204, or 422 for an unknown extension).
 
-**Cells of a directory:** `POST /directory/join`, `/directory/heartbeat`, `/directory/settings`, `/directory/reseller`, `/directory/pass`, `/directory/shares`, `/directory/moves`, `/directory/hand_up` and
+**Cells of a directory:** `POST /directory/join`, `/directory/heartbeat`, `/directory/settings`, `/directory/reseller`, `/directory/pass`, `/directory/shares`, `/directory/moves`, `/directory/moves/switch`, `/directory/hand_up` and
 `/directory/index/reserve`, `release`, `replace` (`DirectoryController`,
 `QPBX.Directory`): 404 unless this installation is a directory (plug `QPBX.Web.DirectoryOnly`); all but joining need
 `X-Cell-Certificate`, taken only when the connection itself comes from loopback
@@ -365,6 +365,7 @@ nginx which cell a request is for (`X-Original-URI` and the client's own headers
 403 for anything nginx passed on for a client.
 
 **A company that moves** (`MoveController`, `QPBX.Moves`): `POST /move/buckets`, `/move/rows`, `/move/files`, only for the cell it goes to, by its certificate; 404 for everyone else.
+While it is paused for the switch, `/v1` changes to it answer 409 `moving`.
 
 **Signing in on a directory** (`QPBX.Directory.enabled?/0`, `SessionController`): `/login` shows
 `AuthHTML.find_cell/1` (the email only, with the human check and the blocks of `LoginProtection`); the answer is

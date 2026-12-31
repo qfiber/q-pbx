@@ -125,7 +125,7 @@ defmodule QPBX.Core.Passkeys do
     |> case do
       {:ok, results} -> {:ok, Map.get(results, :account, account), codes}
       # The same credential twice (the browser should have refused it).
-      {:error, _, _, _} -> {:error, :invalid}
+      _ -> {:error, :invalid}
     end
   end
 

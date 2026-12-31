@@ -6,7 +6,7 @@ master key (`QPBX.Core.Vault`, local key or AWS KMS) and kept in the file's head
 stores only the file key. Plain audio exists only briefly in the temporary folder.
 
 **Public API:** `put(area, binary)` → `{:ok, key}` (areas: voicemail, recordings, faxes,
-prompts, brand (resellers' logos, through `QPBX.Notify.put_brand_logo/4`); key `area/yyyy/mm/uuid`); `put_as(key, binary)`, for a file that comes from another cell and keeps its key; `get(key)` → `{:ok, binary}` (`{:error, :corrupt}` if the
+prompts, brand (resellers' logos, through `QPBX.Notify.put_brand_logo/4`); key `area/yyyy/mm/uuid`); `put_as(key, binary)`, for a file that comes from another cell and keeps its key; `free_percent()` of the disk the files are on (`:no_disk` with S3); `get(key)` → `{:ok, binary}` (`{:error, :corrupt}` if the
 file was changed, `{:error, :bad_key}` for a key that is not ours); `delete(key)`;
 `decrypt_to_temp(key, extension)` → `{:ok, path}` (for FreeSWITCH to play) and `discard(path)`
 (removes only files in the temporary folder); `temp_dir/0`; `move_to_s3/0` → `%{moved, failed}`

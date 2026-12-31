@@ -20,11 +20,14 @@ defmodule QPBX.Integrations.Crm.Worker do
   @impl Oban.Worker
   def perform(%Oban.Job{args: %{"call_id" => id}, attempt: n, max_attempts: max}) do
     with %Call{status: "pending"} = c <- Repo.get(Call, id),
-         %Connection{} = conn <- Repo.get(Connection, c.connection_id) do
+         %Connection{} = conn <- Repo.get(Connection, c.connection_id),
+         false <- c.tenant_id in QPBX.Core.moving_tenants() do
       if conn.enabled and is_nil(conn.paused_at),
         do: attempt(c, conn, n >= max),
         else: finish(c, "skipped", %{error: if(conn.paused_at, do: "paused", else: "off")})
     else
+      # As the webhooks'.
+      true -> {:snooze, 60}
       _ -> :ok
     end
   end

@@ -141,6 +141,11 @@ defmodule QPBX.Storage do
 
   defp decrypt(_), do: {:error, :corrupt}
 
+  @doc "The free part of the disk the files are on, in percent; `:no_disk` for an outside store."
+  @spec free_percent() :: {:ok, non_neg_integer()} | {:error, String.t()} | :no_disk
+  def free_percent,
+    do: if(backend() == Local, do: QPBX.Core.free_percent(config(:root)), else: :no_disk)
+
   # Keys are ours (area/year/month/uuid); anything else is refused, so no path escapes the root.
   defp valid_key(key) do
     if is_binary(key) and Regex.match?(@key_format, key),

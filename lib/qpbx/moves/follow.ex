@@ -1,17 +1,19 @@
 defmodule QPBX.Moves.Follow do
   @moduledoc """
-  Once a minute on the cell's leader: tells the directory how the moves go, takes the ones it names, and has those into this
-  cell go on. While the directory does not answer they go on as they are; what it names no more is over.
+  On the cell's leader, once a minute, and every two seconds while a company is switched: tells the directory how the moves go,
+  takes the ones it names, and has them go on (`Prepare`, `Switch`). While the directory does not answer they go on as they are; what it names no more is over.
   """
   use GenServer, shutdown: :brutal_kill
   require Logger
   import Ecto.Query
   alias QPBX.{Core, Directory}
-  alias QPBX.Moves.{Arrival, Move, Prepare}
+  alias QPBX.Moves.{Arrival, Check, Move, Prepare, Switch}
   alias QPBX.Repo
 
   @interval 60_000
+  @soon 2_000
   @told ~w(id rows_total rows_done files_total files_done files_missing prepared_at error)a
+  @replaced ~w(peer peer_address peer_certificate state try hold end_calls trunks updated_at)a
 
   def start_link(_), do: GenServer.start_link(__MODULE__, nil)
 
@@ -29,8 +31,16 @@ defmodule QPBX.Moves.Follow do
       kind, reason -> Logger.error("moves: #{Exception.format_banner(kind, reason)}")
     end
 
-    Process.send_after(self(), :look, @interval)
+    Process.send_after(self(), :look, if(soon?(), do: @soon, else: @interval))
     {:noreply, state}
+  end
+
+  defp soon? do
+    Repo.exists?(
+      from m in Move,
+        where: m.role in ["in", "out"] and is_nil(m.arrived_at),
+        where: m.state == "moving" or (m.state == "moved" and m.role == "in")
+    )
   end
 
   @doc "One look."
@@ -38,17 +48,27 @@ defmodule QPBX.Moves.Follow do
   def look do
     in_directory? = Directory.membership() != nil
     if in_directory?, do: ask(), else: take([])
+    Switch.leave(all("out"))
     for move <- all("in"), do: Prepare.start(move)
     Enum.each(all("gone"), &Arrival.drop/1)
   end
 
   defp ask do
-    said = for m <- all("in"), do: Map.take(m, @told)
-
-    case Directory.ask_moves(said) do
+    case Directory.ask_moves(Enum.map(all(["in", "out"]), &said/1)) do
       {:ok, moves} -> take(moves)
       {:error, text} -> Logger.debug("moves: the directory does not say: #{text}")
     end
+  end
+
+  defp said(%{state: "moved", role: "out"} = m), do: %{id: m.id}
+
+  defp said(m) do
+    more = if m.role == "in", do: Check.coming(m), else: Check.leaving(m)
+
+    m
+    |> Map.take(@told)
+    |> Map.merge(%{ready: m.ready_try, arrived: m.arrived_at != nil})
+    |> Map.merge(more)
   end
 
   @doc "These are the moves this cell takes part in: new ones begin, others have changed, the rest are over."
@@ -63,7 +83,7 @@ defmodule QPBX.Moves.Follow do
 
       if known == nil or Map.take(known, Map.keys(m)) != m do
         Repo.insert!(struct!(Move, m),
-          on_conflict: {:replace, [:peer, :peer_address, :peer_certificate, :updated_at]},
+          on_conflict: {:replace, @replaced},
           conflict_target: :id
         )
       end
@@ -86,7 +106,12 @@ defmodule QPBX.Moves.Follow do
         role: role,
         peer: Directory.line(peer),
         peer_address: Directory.line(said["address"]),
-        peer_certificate: Directory.line(said["certificate"])
+        peer_certificate: Directory.line(said["certificate"]),
+        state: if(said["state"] in ~w(moving moved), do: said["state"], else: "preparing"),
+        try: if(is_integer(said["try"]), do: said["try"], else: 0),
+        hold: said["hold"] == true,
+        end_calls: said["end_calls"] == true,
+        trunks: trunks(said["trunks"])
       }
     else
       _ -> nil
@@ -94,6 +119,11 @@ defmodule QPBX.Moves.Follow do
   end
 
   defp read(_), do: nil
+
+  defp trunks(%{} = chosen),
+    do: for({<<_::288>> = theirs, <<_::288>> = ours} <- chosen, into: %{}, do: {theirs, ours})
+
+  defp trunks(_), do: %{}
 
   defp all(roles),
     do: Repo.all(from m in Move, where: m.role in ^List.wrap(roles), order_by: m.inserted_at)

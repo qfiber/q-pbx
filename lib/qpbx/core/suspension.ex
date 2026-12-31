@@ -10,8 +10,9 @@ defmodule QPBX.Core.Suspension do
   alias QPBX.Core.{Audit, Reseller, ResellerAdmin, Sessions, SharedSettings, Tenant, User}
   alias QPBX.Repo
 
-  @doc "Whether a company is suspended, by itself or with its reseller."
+  @doc "Whether a company is suspended, by itself or with its reseller, or paused or gone (`QPBX.Core.Moving`)."
   def suspended?(%Tenant{suspended_at: %DateTime{}}), do: true
+  def suspended?(%Tenant{moving_at: %DateTime{}}), do: true
   def suspended?(%Tenant{reseller_id: nil}), do: false
   def suspended?(%Tenant{reseller: %Reseller{suspended_at: at}}), do: at != nil
 
@@ -92,6 +93,7 @@ defmodule QPBX.Core.Suspension do
 
   @doc false
   def end_sessions(%Reseller{} = r), do: end_sessions(r, tenant_ids(r))
+  def end_sessions(%Tenant{id: id} = t), do: end_sessions(t, [id])
 
   defp end_sessions(rec, tids) do
     Sessions.end_all(:user, from(u in User, where: u.tenant_id in ^tids, select: u.id))

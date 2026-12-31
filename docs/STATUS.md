@@ -2717,8 +2717,11 @@ Kamailio gets its real config.
   their keys; tests fill every column of every table and compare. Not on a server yet.
 - 2026-12-31: #10, M-2: the new cell fetches a company while it works in the old one, directly, compares, goes on after a cut and follows what changes or is
   deleted (`Directory.start_move/3`, `/directory/moves`, `/move/*`; pace `move_mbit_per_second`). Tested against a simulated old cell over HTTPS that cuts the
-  line and lies; nginx's rules and pace in a container; 300,000 calls compared in 3 seconds. Not between two servers yet (lab from M-4), and
-  nothing switches a company. Next: M-3, the check, the pause, the switch in the directory and going back on failure.
+  line and lies; nginx's rules and pace in a container; 300,000 calls compared in 3 seconds. Not between two servers yet (lab from M-4).
+- 2026-12-31: #10, M-3: the switch (`Directory.switch_move/3`): what stands in the way, the pause in the old cell once its calls ended (or were ended), the last copy, and
+  the company written in the new cell together with its names on the directory, or not at all; any failure or too long a pause ends the try and the old cell goes on. All
+  tables are now compared with one question. Tested in one installation that is directory and cell, with a simulated old cell; not between servers yet. Next: M-4 (address,
+  certificate, phones, late records, removal in the old cell), then the lab.
 
 ## Next
 

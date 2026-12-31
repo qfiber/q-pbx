@@ -82,7 +82,8 @@ defmodule QPBX.Billing.Day do
         plan_id: t.plan_id,
         own: own?(t.plan, day) or own?(t.reseller, day),
         extensions: Map.get(counts, t.id, 0),
-        suspended: Core.suspended?(t),
+        # Not for the minutes it is paused to move.
+        suspended: Core.suspended?(%{t | moving_at: nil}),
         seconds: Map.get(seconds, t.id, %{})
       }
     end

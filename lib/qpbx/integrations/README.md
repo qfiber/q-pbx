@@ -46,6 +46,8 @@ status or the error reason).
 `{tenant_id, type, %{id, type, version, created_at, tenant_id, data}}`, or nil) and
 `event_sources/0` (the bus event modules they carry).
 
+**A company that moves** (`QPBX.Moves`): while it is paused its webhooks and CRM calls wait; `take_up(tenant_id)` queues them in the new cell.
+
 **Webhooks** (`QPBX.Integrations.Webhooks`; tables `webhook_endpoints`, `webhook_deliveries`,
 row-level security):
 - API (tenant scope, audited): `webhook_event_types/0`, `list_webhooks/1`, `get_webhook/2`,

@@ -2,6 +2,16 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-31: The directory's row alone switches a moving company (#10, M-3)
+
+**What:** the move's row on the directory is `preparing`, `moving` (a numbered try) or `moved`; both cells ask for it, every two seconds during a try, and do what it says. The new
+cell writes the company in one transaction and asks for the switch as the last thing before the commit. The old cell resumes a paused company when no try names it, and never one that is `moved`. Times are
+checked when a cell asks, not by a timer. A paused company counts as a suspended one, and its changes are refused where every audited change passes (`Core.Audit`).
+**Why:** one row in one database cannot say two things, so every cut line or crash ends in one of the two cells. Written before the switch, a company that the new database refuses
+is found out while the old cell can still go on. Suspension already stops sign-in, keys and calls but not emergency calls; a second set of the same checks would miss one.
+**Rejected:** the switch first and the company written after (a refusal then leaves it in neither); a two-phase commit over both databases (needs a path between them, and a lost
+coordinator locks rows); the old cell resuming by itself after some minutes without the directory (the new one may have it already); a check at each place that changes something (hundreds, and new ones forget it).
+
 ## 2026-12-31: The new cell fetches a moving company, by comparing (#10, M-2)
 
 **What:** the new cell asks the old one for what it lacks: every table compared by 4,096 digests, then the rows of the buckets that differ, then the files. Rows wait in

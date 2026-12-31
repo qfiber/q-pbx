@@ -163,6 +163,15 @@ defmodule QPBX.Integrations.Crm do
     end)
   end
 
+  @doc false
+  def take_up(tid) do
+    ids =
+      Repo.all(from c in Call, where: c.tenant_id == ^tid and c.status == "pending", select: c.id)
+
+    for id <- ids, do: Oban.insert!(Worker.new(%{"call_id" => id}))
+    :ok
+  end
+
   @doc "An outside call as adapters get it (`QPBX.Integrations.Crm.Adapter.call/0`), string keys."
   def call_info(%CallRecorded{direction: d} = e) do
     {number, ours} =

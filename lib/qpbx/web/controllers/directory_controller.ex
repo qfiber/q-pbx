@@ -62,6 +62,22 @@ defmodule QPBX.Web.DirectoryController do
 
   def moves(conn, params), do: answer(conn, Directory.moves_of(cell(conn), params["moves"]))
 
+  def switch(conn, %{"move" => "" <> id, "try" => try} = params) when is_integer(try) do
+    result =
+      case Directory.line(params["problem"]) do
+        nil -> Directory.move_over(cell(conn), id, try)
+        problem -> Directory.give_up_move(cell(conn), id, try, problem)
+      end
+
+    case result do
+      :ok -> json(conn, %{done: true})
+      {:error, :refused} -> json(conn, %{done: false})
+      error -> answer(conn, error)
+    end
+  end
+
+  def switch(conn, _), do: answer(conn, {:error, :invalid_request})
+
   def settings(conn, params), do: answer(conn, Directory.settings_part(params["part"]))
 
   def hand_up(conn, params), do: answer(conn, Directory.take_hand_up(cell(conn), params))

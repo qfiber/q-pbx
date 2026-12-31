@@ -14,6 +14,20 @@ defmodule QPBX.Moves.Move do
     field :peer, :string
     field :peer_address, :string
     field :peer_certificate, :string
+
+    # As the directory says (`QPBX.Directory.Move`): "preparing", "moving" or "moved", and the try. `hold`: in the
+    # old cell, pause it; in the new one, it is paused.
+    field :state, :string, default: "preparing"
+    field :try, :integer, default: 0
+    field :hold, :boolean, default: false
+    field :end_calls, :boolean, default: false
+    field :trunks, :map, default: %{}
+    # The try for which this cell did its part: brought it up to date; paused it.
+    field :ready_try, :integer
+    # In the new cell: the try whose last copy is here.
+    field :copied_try, :integer
+    # In the new cell: it is here.
+    field :arrived_at, :utc_datetime
     # Of the last or present round in the new cell.
     field :rows_total, :integer, default: 0
     field :rows_done, :integer, default: 0
