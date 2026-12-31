@@ -163,6 +163,7 @@ defmodule QPBX.Web.Platform.TrunksLive do
               <.input
                 field={@form[:password]}
                 type="password"
+                value={@form.params["password"]}
                 label={
                   if @trunk.id,
                     do: gettext("Registration password (empty: keep)"),
@@ -238,13 +239,32 @@ defmodule QPBX.Web.Platform.TrunksLive do
 
           <.section title={gettext("Media and fax")} icon="hero-printer">
             <div class="grid sm:grid-cols-2 gap-x-4">
-              <.input
-                field={@form[:codecs]}
-                type="select"
-                multiple
-                label={gettext("Codecs")}
-                options={Trunk.codecs()}
-              />
+              <fieldset class="mb-2">
+                <legend class="label text-sm mb-1">{gettext("Codecs")}</legend>
+                <input type="hidden" name="trunk[codecs][]" value="" />
+                <div class="flex flex-wrap gap-x-4">
+                  <label
+                    :for={c <- Trunk.codecs()}
+                    class="flex items-center gap-2 py-1 text-sm cursor-pointer"
+                    dir="ltr"
+                  >
+                    <input
+                      type="checkbox"
+                      name="trunk[codecs][]"
+                      value={c}
+                      checked={c in (Ecto.Changeset.get_field(@form.source, :codecs) || [])}
+                      class="checkbox checkbox-sm checkbox-primary"
+                    />
+                    {c}
+                  </label>
+                </div>
+                <p
+                  :for={msg <- Enum.map(@form[:codecs].errors, &translate_error/1)}
+                  class="text-error text-sm"
+                >
+                  {msg}
+                </p>
+              </fieldset>
               <.input
                 field={@form[:fax_mode]}
                 type="select"

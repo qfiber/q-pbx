@@ -540,11 +540,28 @@ defmodule QPBX.Web.TelephonyPagesTest do
       assert Enum.map(trunk.addresses, & &1.host) == ["192.0.2.71", "sip.partner.example"]
       assert trunk.emergency_location == "with_call"
       assert trunk.from_account and trunk.srtp
+      assert trunk.codecs == ["PCMA", "PCMU"]
 
       {:ok, view, html} = live(conn, ~p"/platform/trunks/#{trunk.id}")
       refute html =~ "carrier-secret"
       view |> form("#trunk-form", trunk: %{name: "Partner IL", password: ""}) |> render_submit()
       assert Core.get_trunk!(platform, trunk.id).password == "carrier-secret"
+
+      # Every codec has its own box (#106); at least one is needed.
+      {:ok, view, _} = live(conn, ~p"/platform/trunks/#{trunk.id}")
+      codecs = &(view |> form("#trunk-form", trunk: %{codecs: &1}) |> render_submit())
+      for c <- QPBX.Core.Trunk.codecs(), do: assert(has_element?(view, "input[value=#{c}]"))
+      # As a browser sends it with every box empty.
+      none = %{"trunk" => %{"codecs" => [""]}}
+      html = render_change(view, "validate", none)
+      assert html =~ "should have at least 1 item"
+      refute html =~ "carrier-secret"
+      # What was typed stays while the rest is filled in.
+      typed = Ecto.UUID.generate()
+      html = render_change(view, "validate", %{"trunk" => %{"password" => typed}})
+      assert html =~ typed
+      codecs.(["PCMA", "G722", "G729"])
+      assert Core.get_trunk!(platform, trunk.id).codecs == ["PCMA", "G722", "G729"]
     end
 
     test "the platform's limits: saved, refused past the most, the same through the API", %{
