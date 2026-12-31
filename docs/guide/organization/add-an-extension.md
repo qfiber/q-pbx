@@ -24,8 +24,8 @@ window. You then stay signed in to both portals.
 ## 1. Create the extension
 
 1. Open **Extensions**. The form is at the bottom of the page, under **New extension**.
-2. Enter a **Number**: 2 to 6 digits, not starting with 0. For example `101`.
-3. Enter a **Name**. Colleagues see it when this extension calls them. For example `Reception`.
+2. Enter a **Number**: 2 to 6 digits, not starting with 0. For example `109`.
+3. Enter a **Name**. Colleagues see it when this extension calls them. For example `Front office`.
 4. Press **Create**. The new extension's own page opens.
 
 ![The Extensions page, with the New extension form at the bottom](../images/extensions.webp)
@@ -37,7 +37,7 @@ device has its own login, so a lost phone can be removed without touching the ot
 
 1. On the extension's page, find **Devices**.
 2. Enter a **Label** that tells the devices apart: small letters and digits only, such as `desk` or `mobile`. It becomes
-   part of the login: `101-desk`. Left empty, the login is `101`.
+   part of the login: `109-desk`. Left empty, the login is `109`.
 3. Choose the **Kind**: desk phone, softphone, mobile app or analog adapter (ATA).
 4. For a desk phone that sets itself up, enter its **MAC**, printed on the sticker under the phone. Otherwise leave
    it empty.
@@ -54,7 +54,7 @@ Enter these in the phone or app. The names differ a little between makers.
 
 | In the phone | Value |
 | --- | --- |
-| User name, also called login or authentication ID | The **SIP user**, for example `101-desk` |
+| User name, also called login or authentication ID | The **SIP user**, for example `109-desk` |
 | Password | The **Password** |
 | Domain, also called SIP server or registrar | The **SIP domain**, for example `lakeside.pbx.example.com` |
 | Outbound proxy | The **Outbound proxy**, if the portal shows one |
@@ -76,7 +76,7 @@ If all three work, the extension is ready for internal calls.
 | "is already in use" | An extension, ring group, queue, conference room, paging group, speed dial or parking place has this number. |
 | "is an emergency number" | That number reaches the emergency services in your country, so it cannot be an extension. |
 | "the plan allows ... extensions" | The organization's plan is full. A platform admin can raise the limit under **Platform > Plans**. |
-| The device stays **Offline** | Check the user name, including the label (`101-desk`, not `101`), then the domain. Make a new password if unsure. |
+| The device stays **Offline** | Check the user name, including the label (`109-desk`, not `109`), then the domain. Make a new password if unsure. |
 | It was online, and now nothing connects | Repeated wrong passwords ban a phone for a while. A platform admin can lift it under **Platform > SIP and fax email protection > Active bans**. |
 | It registers, but there is no sound | The audio ports, UDP 16384 to 32768, are closed on the way to the server. |
 
