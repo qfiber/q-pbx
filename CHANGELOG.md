@@ -7,6 +7,11 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+### Fixed
+
+- An app that uses Opus reaches phones without Opus. The phone was offered the caller's codec only, refused the call (488), and the caller got the voicemail; now it is offered the others too, and Q-PBX converts the audio.
+- A call's page no longer says that a call went out through the next trunk when it went to the voicemail.
+
 ## [v0.2.0-beta.16] - 2026-12-31
 
 ### Fixed

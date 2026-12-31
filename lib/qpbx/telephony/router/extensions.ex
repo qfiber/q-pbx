@@ -318,6 +318,8 @@ defmodule QPBX.Telephony.Router.Extensions do
     vars =
       vars
       |> Map.put("sip_invite_domain", domain)
+      # Else FreeSWITCH offers the phone the caller's codec only.
+      |> Map.put("media_mix_inbound_outbound_codecs", "true")
       |> Map.put("sip_route_uri", edge_uri(DeviceFamilies.edge(login, domain)))
 
     vars =

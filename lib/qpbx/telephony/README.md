@@ -179,7 +179,7 @@ media timeout or an unconfirmed answer, or answered without any audio.
 `Router.Extensions`, calls leaving the company (outside-line prefix, emergency numbers, dial
 rules, a route's trunks) in `Router.Outbound`, shared lookups and dial-string pieces in `Router.Helpers`, all reached
 through `Router`):** phone to extension (all its devices, through Kamailio with
-`sip_route_uri`); extension features: forward always, do not disturb (busy), call waiting off
+`sip_route_uri`, offered the caller's codec first and then all of ours, `media_mix_inbound_outbound_codecs`); extension features: forward always, do not disturb (busy), call waiting off
 (busy while on a call, one it answered or placed: `Calls.in_use/0`), forward on busy, forward on no answer (after `no_answer_seconds`),
 follow-me (its numbers ring after the devices); forwarding loops stop after 5 hops. Phone to a
 special number (the rule's `special_numbers`, after the tenant's own extensions and groups):
