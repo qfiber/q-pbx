@@ -7,6 +7,8 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+## [v0.2.0-beta.13] - 2026-12-31
+
 ### Added
 
 - A trunk can require encrypted audio (SRTP) on calls to the carrier, for carriers such as voip.ms that ask for it with TLS. (#106)
@@ -16,11 +18,10 @@ wait under Unreleased until the next release takes them.
 
 - Spaces pasted around a trunk's address are removed, also from trunks already saved; calls on such a trunk timed out. (#108)
 - A call that nobody replied to is explained as that, no longer as an answer that was never confirmed. (#108)
-- Registration trunks, with carriers stricter than the ones tested before (#16, #106):
-  - Calls out are resent with the password under a new sequence number (CSeq); some carriers refused them.
-  - Calls out over TCP or TLS no longer go out over UDP.
-  - Calls in find the number called when the carrier names it in To; they were refused as unknown.
-  - Registered over TLS, the carrier is told to call back over TLS.
+- **Registration trunks:** calls out are resent with the password under a new sequence number (CSeq); strict carriers refused them. (#16)
+- **Registration trunks:** calls out over TCP or TLS no longer go out over UDP. (#106)
+- **Registration trunks:** calls in find the number called when the carrier names it in To; they were refused as unknown.
+- **Registration trunks:** registered over TLS, the carrier is told to call back over TLS. (#106)
 
 ## [v0.2.0-beta.12] - 2026-12-31
 
