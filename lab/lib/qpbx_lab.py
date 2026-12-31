@@ -51,13 +51,13 @@ def app(via, code):
     return json.loads(m.group(1))
 
 
-def sipua(via, edge=""):
+def sipua(via, edge="", inside=""):
     """Starts lab/tools/sipua_daemon.py on the server: `(do, process)`, `do(**cmd)` one command,
     one reply; close the process's stdin and terminate it when done. Against the Kamailio at
-    `edge` instead of the server's own."""
+    `edge` instead of the server's own; `inside` goes before the command (`sudo ip netns exec ...`)."""
     with open(os.path.join(TOOLS, "sipua_daemon.py")) as f:
         subprocess.run(via + ["cat > /tmp/qpbx-sipua.py"], input=f.read(), text=True)
-    ua = subprocess.Popen(via + [f"python3 -u /tmp/qpbx-sipua.py {edge}"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    ua = subprocess.Popen(via + [f"{inside} python3 -u /tmp/qpbx-sipua.py {edge}"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
 
     def do(**cmd):
         ua.stdin.write(json.dumps(cmd) + "\n")

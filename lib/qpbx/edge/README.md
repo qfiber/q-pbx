@@ -86,6 +86,8 @@ sends out (`route[FROM_CORE]`, its in-dialog requests, `onreply_route[MANAGE_REP
 `route[UNHIDE_CORE]` puts the request URI back on in-dialog requests that carry it, before
 `loose_route`. Once per message: textops edits stack, so not in `route[RELAY]` (the trunk
 failover relays again).
+Behind NAT (`qpbx_public_ipv4`) this also decides which of the server's addresses the other side gets, in the Contact, the
+SDP and Record-Route (`OWN_ADDR`, `RECORD_ROUTE`): the public one, or the private one for a party with a private address.
 
 **Public API:** `get_settings/0`, `change_settings/2`, `update_settings/2` (audited, announces
 `ConfigChanged` "edge_settings"), `list_bans/0`, `lift_ban/2` (Kamailio, database and the
@@ -178,7 +180,7 @@ UDP ones (TCP and TLS phones read as offline until they reconnect on their own, 
 - IPv6 carriers: an IP trunk's IPv6 addresses go to the dispatcher in brackets (Kamailio sends
   from its IPv6 socket); calls arriving over IPv6 go to FreeSWITCH's IPv6 profile. A
   registration trunk at an IPv6 registrar is added with `socket` and `contact_addr` set to the
-  service IPv6 (`service_ipv6/0`; all: `service_ips/0`, from `QPBX_SERVICE_IPS`), so it registers from it and the
+  service IPv6 (`service_ipv6/0`; all: `service_ips/0`, from `QPBX_SERVICE_IPS`, behind NAT the public IPv4 address first), so it registers from it and the
   carrier sends its calls there.
 - From an IP trunk's carrier: source address in the dispatcher.
 - Else a phone: digest auth with the tenant domain as realm; the From user must be the

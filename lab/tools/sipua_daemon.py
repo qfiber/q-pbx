@@ -23,6 +23,7 @@ Commands:
    "display": NAME}                              the caller's name; U+DCXX in it sends the byte XX
   {"cmd": "bye", "dialog": ID}                   (ID of a call N answered: N)
   {"cmd": "seen", "name": N}                     INVITEs received since the last "seen"
+  (call and seen also give the other side's "contact", "record_route" and, call, "audio" address)
   {"cmd": "subscribe", "from": N, "target": EXT, "event": dialog|presence|message-summary}
   {"cmd": "notifies", "name": N}                 NOTIFYs received (event, state) since the last call
   {"cmd": "audio", "dialog": ID, "seconds": S}   sends a 400 Hz tone (PCMU) on an answered call
@@ -125,6 +126,7 @@ class Endpoint(threading.Thread):
         self.port = self.sock.getsockname()[1]
         self.rtp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.rtp.bind((ip, 0))
+        self.notify_contact = None
         self.responses, self.seen, self.ringing, self.notifies = queue.Queue(), [], {}, []
 
     def send(self, msg, addr=KAMAILIO):
@@ -162,6 +164,7 @@ class Endpoint(threading.Thread):
                     self.reply(inv, addr, 487, "Request Terminated")
             elif method == "NOTIFY":
                 self.notifies.append(summarize(msg))
+                self.notify_contact = hdr(msg, "Contact")
                 self.reply(msg, addr, 200, "OK")
             elif method in ("OPTIONS", "BYE"):
                 self.reply(msg, addr, 200, "OK")
@@ -173,7 +176,7 @@ class Endpoint(threading.Thread):
         self.seen.append({"ruri": msg.split(" ")[1], "from": hdr(msg, "From"), "headers": [ln for ln in msg.split("\r\n") if ln.startswith("X-")],
                           "pai": hdr(msg, "P-Asserted-Identity"), "geolocation": hdr(msg, "Geolocation"),
                           "geolocation_routing": hdr(msg, "Geolocation-Routing"), "content_type": hdr(msg, "Content-Type"),
-                          "body": msg.partition("\r\n\r\n")[2]})
+                          "contact": hdr(msg, "Contact"), "record_route": all_hdr(msg, "Record-Route"), "body": msg.partition("\r\n\r\n")[2]})
         self.reply(msg, addr, 100, "Trying")
         if self.mode == "busy":
             self.reply(msg, addr, 486, "Busy Here")
@@ -298,7 +301,8 @@ class Endpoint(threading.Thread):
         if not hold:
             time.sleep(1)
             self.bye(dialog)
-        return {"status": "200", "dialog": dialog, "answer": self.last_answer}
+        return {"status": "200", "dialog": dialog, "answer": self.last_answer, "contact": target,
+                "record_route": all_hdr(r, "Record-Route"), "audio": c_ip and c_ip.group(1)}
 
     def subscribe(self, target, event):
         accept = {"dialog": "application/dialog-info+xml", "presence": "application/pidf+xml",
@@ -385,7 +389,7 @@ def handle(c):
     if cmd == "notifies":
         e = endpoints[c["name"]]
         n, e.notifies = e.notifies, []
-        return {"notifies": n}
+        return {"notifies": n, "contact": e.notify_contact}
     if cmd == "heard":
         return {"heard": endpoints[c["name"]].heard()}
     if cmd == "seen":

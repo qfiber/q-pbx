@@ -22,8 +22,10 @@ Check these before you run the installer. Most failed installations come from DN
 You also need SSH access as a user with `sudo`.
 
 > [!IMPORTANT]
-> The public IP address must be on the server itself. Behind a router that translates addresses (NAT), forwarding ports is not enough:
-> calls with phones and carriers outside may have no sound. Give a virtual machine a bridged network and its own public address.
+> Behind a router that translates addresses (NAT), the installer asks for your public address. It must be a fixed one. Forward the
+> [open ports](#open-ports) to the server with the same numbers, and let the router keep the source ports of what the server sends ("static
+> port" in OPNsense and pfSense). For phones on the server's own network, let your local DNS answer the names below with the server's
+> private address.
 
 ## A domain
 

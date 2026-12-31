@@ -41,6 +41,10 @@ Kamailio gets its real config.
 
 ## Done
 
+- A single server behind NAT (#104, 2026-12-31): `qpbx_public_ipv4`, `QPBX_PUBLIC_IP` in the installer (why: `docs/DECISIONS.md`).
+  Lab (`lab/done-when/behind-nat.py`, port forwarding in network namespaces): 27/27, real calls and audio between an outside phone, one on the
+  private network and a carrier, both also over TLS, lamps, a trunk's registration, no private address sent outside. Not tried:
+  a real router, a fresh installation behind NAT, fax, SRTP. A registrar on the private network gets the public address.
 - Documentation for q-pbx.org/docs (2026-12-31): `docs/guide/`, 26 pages in the first five parts (start, install, platform, organization,
   phones). The setup pages followed in Chrome on a lab server with v0.2.0-beta.11 and a simulated carrier (28 checks): `*43`, an outside call
   and an emergency call on real SIP. Not followed: a fresh server, Let's Encrypt and own certificates, email, backups, calls in, desk phones, push.

@@ -370,6 +370,8 @@ def invite(args):
     if not set(roles) <= set(ROLES) or ("witness" in roles and len(roles) > 1):
         die("roles: full, witness, or some of edge,media,app,data")
     given = answers(args.answers) if args.answers else {}
+    if variables().get("qpbx_public_ipv4"):
+        die("this server is behind NAT (QPBX_PUBLIC_IP): a cell needs servers with their own public addresses")
     with locked():
         c = load()
         ours = args.address or json.loads(must("ip", "-j", "route", "get", ip))[0]["prefsrc"]

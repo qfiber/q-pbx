@@ -51,9 +51,10 @@ ip_free_bind=1
 server_header="Server: Q-PBX"
 user_agent_header="User-Agent: Q-PBX"
 
-listen=udp:{{ qpbx_service_ipv4 }}:5060
-listen=tcp:{{ qpbx_service_ipv4 }}:5060
-listen=tls:{{ qpbx_service_ipv4 }}:5061
+{% set own = qpbx_public_ipv4 or qpbx_service_ipv4 %}
+listen=udp:{{ qpbx_service_ipv4 }}:5060{{ ' advertise ' ~ own ~ ':5060' if qpbx_public_ipv4 }}
+listen=tcp:{{ qpbx_service_ipv4 }}:5060{{ ' advertise ' ~ own ~ ':5060' if qpbx_public_ipv4 }}
+listen=tls:{{ qpbx_service_ipv4 }}:5061{{ ' advertise ' ~ own ~ ':5061' if qpbx_public_ipv4 }}
 {% if qpbx_service_ipv6 %}
 listen=udp:[{{ qpbx_service_ipv6 }}]:5060
 listen=tcp:[{{ qpbx_service_ipv6 }}]:5060
@@ -181,7 +182,7 @@ modparam("htable", "timer_interval", 10)
 # runtime state the app rebuilds.
 modparam("presence", "publ_cache", 2)
 modparam("presence", "subs_db_mode", 0)
-modparam("presence", "server_address", "sip:presence@{{ qpbx_service_ipv4 }}:5060")
+modparam("presence", "server_address", "sip:presence@{{ own }}:5060")
 modparam("presence_xml", "force_active", 1)
 modparam("presence_xml", "disable_winfo", 1)
 modparam("presence_xml", "force_dummy_presence", 1)
@@ -218,7 +219,7 @@ modparam("nathelper", "natping_interval", 30)
 modparam("nathelper", "keepalive_timeout", {{ qpbx_kamailio_keepalive_timeout }})
 modparam("nathelper", "ping_nated_only", 0)
 modparam("nathelper", "sipping_bflag", FLB_NATSIPPING)
-modparam("nathelper", "sipping_from", "sip:pinger@{{ qpbx_service_ipv4 }}")
+modparam("nathelper", "sipping_from", "sip:pinger@{{ own }}")
 
 # IP carrier trunks: one set per trunk, one destination per address (registration trunks are
 # identified by the R-URI user instead, and call their registrar). Every address is pinged
@@ -230,7 +231,7 @@ modparam("dispatcher", "ds_ping_interval", 20)
 modparam("dispatcher", "ds_probing_threshold", 2)
 modparam("dispatcher", "ds_inactive_threshold", 2)
 modparam("dispatcher", "ds_probing_mode", 1)
-modparam("dispatcher", "ds_ping_from", "sip:ping@{{ qpbx_service_ipv4 }}")
+modparam("dispatcher", "ds_ping_from", "sip:ping@{{ own }}")
 # A carrier answering OPTIONS with an error is still reachable. Not 408 and not 5xx: the
 # transaction layer makes those itself when nothing answers (a timeout, a failed send), and
 # accepting them would keep a dead carrier "active" forever. 501: OPTIONS not implemented.
@@ -256,7 +257,7 @@ modparam("permissions", "peer_tag_avp", "$avp(office_tenant)")
 # from the app over JSON-RPC (uac.reg_add); the database view only starts the feature.
 modparam("uac", "reg_db_url", DBURL)
 modparam("uac", "reg_db_table", "uacreg")
-modparam("uac", "reg_contact_addr", "{{ qpbx_service_ipv4 }}:5060")
+modparam("uac", "reg_contact_addr", "{{ own }}:5060")
 modparam("uac", "reg_timer_interval", 30)
 modparam("uac", "reg_retry_interval", 60)
 modparam("uac", "reg_keep_callid", 1)
@@ -649,14 +650,26 @@ route[FROM_CORE_ADDR] {
 # address with the profile and the server in qpbx-core (5080, or 5080-<n> for the n-th server
 # after the first), and UNHIDE_CORE puts it back on the requests that come back. Applied once
 # per message: textops edits stack, a second pass would garble it.
+{% if qpbx_public_ipv4 %}
+# Behind NAT the service address is a private one: whoever is outside gets the public address, in
+# the Contact and as the audio's in the SDP; whoever is on a private network, $var(peer), the
+# private one (a router seldom takes them to its own public address and back). FreeSWITCH's
+# ext-rtp-ip cannot do it: it is not used for calls that come in from the loopback.
+{% endif %}
 route[HIDE_CORE] {
+{% if qpbx_public_ipv4 %}
+  route(OWN_ADDR);
+  if ($var(own) == "{{ qpbx_public_ipv4 }}") {
+    subst_body("/IN IP4 {{ qpbx_service_ipv4 | replace('.', '[.]') }}([^0-9.]|$)/IN IP4 {{ qpbx_public_ipv4 }}\1/g");
+  }
+{% endif %}
   if (!is_present_hf("Contact")) {
     return;
   }
 {% for ip in qpbx_media_ips %}
 {% set n = '' if loop.first else '-' ~ loop.index0 %}
   if ($si == "{{ ip }}") {
-    subst_hf("Contact", "/{{ ip | replace('.', '[.]') }}:5080(;transport=[A-Za-z]+)?/{{ qpbx_service_ipv4 }};qpbx-core=5080{{ n }}/", "a");
+    subst_hf("Contact", "/{{ ip | replace('.', '[.]') }}:5080(;transport=[A-Za-z]+)?/{{ '$var(own)' if qpbx_public_ipv4 else qpbx_service_ipv4 }};qpbx-core=5080{{ n }}/", "a");
 {% if qpbx_service_ipv6 %}
     subst_hf("Contact", "/{{ ip | replace('.', '[.]') }}:5082(;transport=[A-Za-z]+)?/[{{ qpbx_service_ipv6 }}];qpbx-core=5082{{ n }}/", "a");
 {% endif %}
@@ -664,6 +677,48 @@ route[HIDE_CORE] {
 {% endfor %}
 }
 
+{% if qpbx_public_ipv4 %}
+# $var(own): this server's address as $var(peer) reaches it.
+route[OWN_ADDR] {
+  $var(own) = "{{ qpbx_public_ipv4 }}";
+  if ($var(peer) =~ "^(10|192[.]168|172[.](1[6-9]|2[0-9]|3[01])|100[.](6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7]))[.]") {
+    $var(own) = "{{ qpbx_service_ipv4 }}";
+  }
+}
+
+# Where a request goes next.
+route[NEXT_PEER] {
+  $var(peer) = $rd;
+  $var(peer_proto) = $rP;
+  if ($du != $null) {
+    $var(peer) = $dd;
+    $var(peer_proto) = $dP;
+  }
+}
+
+# Record-Route for a call with $var(peer) over $var(peer_proto), $var(rr) its parameters. The
+# listeners announce the public address: towards a private one, both hops are written out here
+# ($var(rr_in) 1: the call comes from the peer, 0: it goes there).
+route[RECORD_ROUTE] {
+  route(OWN_ADDR);
+  if ($var(own) == "{{ qpbx_public_ipv4 }}") {
+    record_route();
+    return;
+  }
+  $var(peer_proto) = $(var(peer_proto){s.tolower});
+  $var(peer_hop) = $var(own) + ":5060;transport=" + $var(peer_proto) + ";r2=on" + $var(rr);
+  if ($var(peer_proto) == "tls") {
+    $var(peer_hop) = $var(own) + ":5061;transport=tls;r2=on" + $var(rr);
+  }
+  $var(core_hop) = "{{ qpbx_inside_ip }}:5060;r2=on" + $var(rr);
+  if ($var(rr_in) == 1) {
+    record_route_preset("$var(core_hop)", "$var(peer_hop)");
+  } else {
+    record_route_preset("$var(peer_hop)", "$var(core_hop)");
+  }
+}
+
+{% endif %}
 route[UNHIDE_CORE] {
   $var(core) = $(ru{uri.param,qpbx-core});
   $var(port) = $(var(core){s.select,0,-});
@@ -878,7 +933,18 @@ route[TO_CORE] {
       $du = CORE6_URI;
     }
   }
+{% if qpbx_public_ipv4 %}
+  $var(peer) = $si;
+  $var(peer_proto) = $pr;
+  $var(rr_in) = 1;
+  $var(rr) = "";
+  if (isflagset(FLT_DSLOAD)) {
+    $var(rr) = ";qpbx-ld=1";
+  }
+  route(RECORD_ROUTE);
+{% else %}
   record_route();
+{% endif %}
   route(RELAY);
 }
 
@@ -917,8 +983,10 @@ route[FROM_CORE] {
     $var(agent) = $hdr(X-QPBX-Agent);
   }
   remove_hf_re("^X-QPBX-");
+{% if not qpbx_public_ipv4 %}
   record_route();
   route(HIDE_CORE);
+{% endif %}
 
   # An AI voice agent: the app checked this address (QPBX.Telephony.VoiceAgents).
   if ($var(agent) != "") {
@@ -1075,11 +1143,17 @@ route[WITHINDLG] {
   if (!has_totag()) {
     return;
   }
+{% if qpbx_public_ipv4 %}
+  if (!route(FROM_CORE_ADDR)) {
+    route(UNHIDE_CORE);
+  }
+{% else %}
   if (route(FROM_CORE_ADDR)) {
     route(HIDE_CORE);
   } else {
     route(UNHIDE_CORE);
   }
+{% endif %}
   if (loose_route()) {
     # Every call runs through FreeSWITCH: an outside party may only reach it, never another
     # outside address through us.
@@ -1108,6 +1182,12 @@ route[WITHINDLG] {
     if (!isdsturiset()) {
       handle_ruri_alias();
     }
+{% if qpbx_public_ipv4 %}
+    if (route(FROM_CORE_ADDR)) {
+      route(NEXT_PEER);
+      route(HIDE_CORE);
+    }
+{% endif %}
     if (is_method("ACK")) {
       route(NATMANAGE);
     }
@@ -1160,11 +1240,29 @@ branch_route[MANAGE_BRANCH] {
   if (is_method("INVITE") && isbflagset(FLB_NATB)) {
     set_forward_no_connect();
   }
+{% if qpbx_public_ipv4 %}
+  # A new call from FreeSWITCH: only here is it known where this branch goes.
+  if (is_method("INVITE") && !has_totag()) {
+    if (route(FROM_CORE_ADDR)) {
+      route(NEXT_PEER);
+      $var(rr_in) = 0;
+      $var(rr) = "";
+      if (isbflagset(FLB_NATB)) {
+        $var(rr) = ";nat=yes";
+      }
+      route(RECORD_ROUTE);
+      route(HIDE_CORE);
+    }
+  }
+{% endif %}
   route(NATMANAGE);
 }
 
 onreply_route[MANAGE_REPLY] {
   if (route(FROM_CORE_ADDR)) {
+{% if qpbx_public_ipv4 %}
+    $var(peer) = $T_req($si);
+{% endif %}
     route(HIDE_CORE);
   }
   if (isflagset(FLT_DSLOAD) && is_method("INVITE") && status =~ "2[0-9][0-9]") {
@@ -1175,6 +1273,19 @@ onreply_route[MANAGE_REPLY] {
   }
 }
 
+{% if qpbx_public_ipv4 %}
+# A busy lamp's NOTIFY names where the phone refreshes it: on a private network, the private address.
+event_route[tm:local-request] {
+  if (is_method("NOTIFY")) {
+    route(NEXT_PEER);
+    route(OWN_ADDR);
+    if ($var(own) != "{{ qpbx_public_ipv4 }}") {
+      subst_hf("Contact", "/{{ qpbx_public_ipv4 | replace('.', '[.]') }}/$var(own)/", "a");
+    }
+  }
+}
+
+{% endif %}
 event_route[xhttp:request] {
   # The app's servers only.
   if ($Rp != 5071 || !({% for ip in qpbx_app_ips %}{{ ' || ' if not loop.first }}$si == "{{ ip }}"{% endfor %})) {

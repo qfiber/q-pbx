@@ -43,6 +43,15 @@
       ansible.builtin.assert:
         that: qpbx_app_hosts | length <= 1 or qpbx_storage_type == 's3'
         fail_msg: A cell with more than one app server needs qpbx_storage_type s3 (every app server reads the files).
+    - name: A public address in front of the server is an IPv4 address, and of a server alone
+      ansible.builtin.assert:
+        that: >-
+          not qpbx_public_ipv4
+          or (qpbx_public_ipv4 | ansible.utils.ipv4 and qpbx_public_ipv4 != qpbx_service_ipv4 and not qpbx_in_cell)
+        fail_msg: >-
+          qpbx_public_ipv4 is the IPv4 address a NAT in front of the server has (not the server's own), and works
+          for a single server only, not in a cell.
+      tags: [always]
     - name: At least one media server
       ansible.builtin.assert:
         that: qpbx_media_hosts | length >= 1 or not qpbx_in_cell or qpbx_directory_hosts | length > 0
