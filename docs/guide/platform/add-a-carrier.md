@@ -33,7 +33,7 @@ If the carrier recognizes you by IP address, give it your server's public addres
    Tick **Send the registration user as the caller** if the carrier asks for it (voip.ms does); the caller ID then goes beside it.
 3. Under **Signalling addresses**, enter the carrier's address, port and transport. If it gave you more than one, press
    **Add address** for each of the others. For calls out, the lowest **Priority** is tried first.
-4. Leave **Codecs** as they are (PCMA and PCMU), unless the carrier asks for others. Tick **Require encrypted
+4. Leave **Codecs** as they are (PCMA and PCMU), unless the carrier asks for others: tick G722, G729 or opus. Tick **Require encrypted
    audio (SRTP)** only if the carrier requires it; every address must then use TLS.
 5. Under **Fax**, choose **T.38 re-INVITE** if the carrier supports T.38, otherwise **G.711 passthrough**.
 6. Under **Caller ID**, keep the first choice unless the carrier accepts only its own number.

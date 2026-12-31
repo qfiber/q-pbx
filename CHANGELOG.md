@@ -7,6 +7,11 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+### Fixed
+
+- A trunk's codecs are checkboxes. The list showed two of the five, so G.722, G.729 and Opus were hidden. (#106)
+- The trunk page's password field stays empty for a saved trunk, also while other fields are edited.
+
 ## [v0.2.0-beta.13] - 2026-12-31
 
 ### Added
