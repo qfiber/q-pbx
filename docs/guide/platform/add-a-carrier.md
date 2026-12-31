@@ -1,0 +1,66 @@
+# Add a carrier
+
+A trunk connects Q-PBX to your carrier, the phone company that sells you numbers and calls. You need one for calls to and from
+outside. Every organization on the platform can use it.
+
+| | |
+| --- | --- |
+| **Who** | A platform admin |
+| **Where** | **Platform > Trunks > New trunk** |
+
+## Before you start
+
+Ask your carrier:
+
+| Question | Where it goes |
+| --- | --- |
+| Do you recognize us by IP address, or do we register with a user name? | **Authentication** |
+| The address of your SIP server, its port and transport (UDP, TCP or TLS)? | **Signalling addresses** |
+| The user name and password, if we register? | **Registration user** and **password** |
+| Which codecs do you accept? | **Codecs** |
+| Do you support T.38 for fax? | **Fax** |
+| May we show any of our numbers as the caller? | **Caller ID** |
+| How do you handle emergency calls and the caller's address? | **Emergency calls** |
+
+If the carrier recognizes you by IP address, give it your server's public address.
+
+## Steps
+
+1. Press **New trunk** and give it a name, such as the carrier's.
+2. Under **Authentication**, choose **By IP address** or **Registration**. For registration, enter the user and password.
+3. Under **Signalling addresses**, press **Add address** and enter the carrier's address, port and transport. Add
+   every address it gave you. For calls out, the lowest **Priority** is tried first.
+4. Leave **Codecs** as they are (PCMA and PCMU), unless the carrier asks for others.
+5. Under **Fax**, choose **T.38 re-INVITE** if the carrier supports T.38, otherwise **G.711 passthrough**.
+6. Under **Caller ID**, keep the first choice unless the carrier accepts only its own number.
+7. Under **Emergency calls**, choose what the carrier told you about the caller's location.
+8. Press **Save**.
+
+![A new trunk](../images/new-trunk.webp)
+
+## Check that it works
+
+Go back to **Trunks**. Within a minute the status changes from **Checking** to **Up**.
+
+| Status | Meaning |
+| --- | --- |
+| Up | The carrier answers, or accepted the registration |
+| Down | It does not answer, or refused the registration. Hold the pointer over it to see why. |
+| Checking | Not known yet |
+| Disabled | **Enabled** is not ticked |
+
+**Up** means that the connection works. Calls also need [a number](add-numbers.md) and [an outbound route](../organization/outbound-routes.md).
+
+## Common problems
+
+| What you see | What to do |
+| --- | --- |
+| **Down**, by IP address | Check the address and port. Ask the carrier whether your server's address is on its list, and whether it answers SIP OPTIONS requests. |
+| **Down**, by registration | Check the user, the password and the address. |
+| Calls in do not arrive | The carrier may send them from an address you have not entered. Add all its signalling addresses. |
+| Calls have no sound | Open UDP 16384 to 32768 at your provider. |
+| The carrier refuses calls out | It may want another number format. Change it in the [outbound route](../organization/outbound-routes.md). |
+
+## Next
+
+[Add phone numbers](add-numbers.md)
