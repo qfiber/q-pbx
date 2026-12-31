@@ -15,6 +15,7 @@ missing or looks wrong, stop and ask. Do not guess and do not change the archite
   says `Fixes #<n>`.
 - A task is done when `docs/STATUS.md`, any affected module `README.md`, and
   `docs/DECISIONS.md` (if a decision was made) are updated in the same commit as the code.
+- A change to what people see or do also changes its page in `docs/guide/` (q-pbx.org/docs; the menu is its `README.md`).
 - Never leave a stale statement: if code contradicts a doc, fix the doc in the same change.
 - A user-visible change adds a line under Unreleased in `CHANGELOG.md`. A release renames that
   section to its tag (`## [v0.1.0-pre.85] - <date>`) before tagging: the section becomes the

@@ -2,6 +2,13 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-31: The documentation lives in this repository, the site builds it
+
+What: `docs/guide/` holds the text and pictures of q-pbx.org/docs; its `README.md` is the menu, and a line without a link is a page still
+to write. The site's build reads the main branch and fails on a link to nowhere.
+Why: a feature and its page change in one commit, and anyone can correct a page with a pull request.
+Rejected: GitHub's wiki (outside review and outside the site); the text in the site's own repository (it would fall behind the code).
+
 ## 2026-12-30: A certificate got outside Q-PBX is handed over by a command
 
 What (#102): certificate mode `external`: the installer takes a certificate and key from two files, and `qpbx certificate` puts each

@@ -1,7 +1,7 @@
 # Status
 
 **Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03; checked after two weeks (2026-12-17): healthy, the condition not met yet (critical alerts in that time, all since resolved, and few real calls). The Meow wake-up condition met (2026-12-19). Phases 1 to 3 done. Released as a beta from v0.2.0-beta.1 (2026-12-19): 1.0's features are in; left for 1.0 are two weeks in production without a critical alert, #16 (a registration carrier) and #13 (fax through an HT802).
-**Last updated:** 2026-12-30
+**Last updated:** 2026-12-31
 
 ## Phase 1 goal
 
@@ -41,6 +41,10 @@ Kamailio gets its real config.
 
 ## Done
 
+- Documentation for q-pbx.org/docs (2026-12-31): `docs/guide/`, 26 pages in the first five parts (start, install, platform, organization,
+  phones). The setup pages followed in Chrome on a lab server with v0.2.0-beta.11 and a simulated carrier (28 checks): `*43`, an outside call
+  and an emergency call on real SIP. Not followed: a fresh server, Let's Encrypt and own certificates, email, backups, calls in, desk phones, push.
+  Still to write: the titles without a link in `docs/guide/README.md`. Found on the way: "Who can call what" said that no rules allow every number; they block all.
 - Certificate mode `external` (#102, 2026-12-30): the operator's own certificate, handed over by `qpbx certificate`
   (`scripts/test/certificate_test.py`). Lab, a fresh server and its installer: a certificate without the right names refused before
   anything is installed; installed with a good one; a renewal during an encrypted call (920 packets back, none broken, nothing
