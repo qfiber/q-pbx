@@ -7,6 +7,12 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+## [v0.2.0-beta.16] - 2026-12-31
+
+### Fixed
+
+- Phones can renew their busy lamps and voicemail light. The renewal was refused, and phones on TLS were sent to the unencrypted port for it, so each started over with a new subscription; some, such as the Grandstream HT802, every 90 seconds.
+
 ## [v0.2.0-beta.15] - 2026-12-31
 
 ### Added
