@@ -92,6 +92,8 @@ if config_env() == :prod do
     cell_ips: cell_ips,
     # Kamailio sends it with its registration reports (POST /internal/kamailio/registration).
     event_secret: System.get_env("QPBX_KAMAILIO_EVENT_SECRET"),
+    # A cell: the default edge's own (it may run on another server than the app).
+    edge_ipv4: System.get_env("QPBX_EDGE_SERVICE_IPV4"),
     service_ips: String.split(System.get_env("QPBX_SERVICE_IPS", ""), ",", trim: true)
 
   # Seconds; can only lower the 15-minute idle timeout (QPBX.Core.Sessions caps it).

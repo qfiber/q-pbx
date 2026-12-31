@@ -225,6 +225,12 @@ defmodule QPBX.EdgeTest do
     rec = Registrations.record(tls.("sip.carrier.example"))
     assert rec["contact_addr"] == "192.0.2.1:5061;transport=tls"
     refute rec["socket"]
+
+    # A cell whose app runs on another server than its edge: the edge's address.
+    env = Application.get_env(:qpbx, QPBX.Edge)
+    Application.put_env(:qpbx, QPBX.Edge, Keyword.put(env, :edge_ipv4, "192.0.2.7"))
+    rec = Registrations.record(tls.("sip.carrier.example"))
+    assert rec["contact_addr"] == "192.0.2.7:5061;transport=tls"
   end
 
   test "a registration trunk's addresses are its carrier's sources in Kamailio's address view",

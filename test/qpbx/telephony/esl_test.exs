@@ -1902,8 +1902,9 @@ defmodule QPBX.Telephony.ESLTest do
         })
       end
 
-      # The carrier leg's header never reaches the phones rung next.
+      # The carrier leg's headers never reach the phones rung next.
       assert %{arg: "sip_h_X-QPBX-Trunk-Edge"} = until_app(fs, uuid, "unset")
+      assert %{arg: "sip_h_P-Asserted-Identity"} = until_app(fs, uuid, "unset")
       %{event_uuid: menu} = until_app(fs, uuid, "play_and_get_digits")
       assert_receive {:event, %{type: "answered", call_id: ^uuid, number: "+972521234567"}}
       assert lines(tenant, reseller) == {1, 1, 1}

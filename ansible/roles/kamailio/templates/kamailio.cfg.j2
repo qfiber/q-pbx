@@ -988,6 +988,10 @@ route[FROM_CORE] {
     $var(agent) = $hdr(X-QPBX-Agent);
   }
   remove_hf_re("^X-QPBX-");
+  # For a carrier only (`from_account`): FreeSWITCH copies it to legs that follow the carrier's.
+  if ($var(to_trunk) == 0) {
+    remove_hf("P-Asserted-Identity");
+  }
 {% if not qpbx_public_ipv4 %}
   record_route();
   route(HIDE_CORE);
