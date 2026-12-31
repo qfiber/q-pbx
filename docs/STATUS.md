@@ -3178,6 +3178,9 @@ None. Answers are recorded in `docs/DECISIONS.md` (2026-11-27).
 ## Known bugs
 
 Tracked as GitHub issues with the `bug` label; none open (2026-12-09).
+- Two tests fail now and then in CI (each once on 2026-12-31, passing on the same app code in another run; causes not
+  confirmed): the call suite's `tls` check "the app's own connections get ecdh_x25519 from a classic server", and
+  `cells_history_test.exs` "paging fast", where `Cells.AlertsLive.handle_async/3` has no clause for a load that exits.
 
 ## Done-when results (phase 3)
 
