@@ -696,7 +696,7 @@ route[NEXT_PEER] {
   }
 }
 
-# Record-Route for a call with $var(peer) over $var(peer_proto), $var(rr) its parameters. The
+# Record-Route for a call with $var(peer) over $var(peer_proto). The
 # listeners announce the public address: towards a private one, both hops are written out here
 # ($var(rr_in) 1: the call comes from the peer, 0: it goes there).
 route[RECORD_ROUTE] {
@@ -706,11 +706,11 @@ route[RECORD_ROUTE] {
     return;
   }
   $var(peer_proto) = $(var(peer_proto){s.tolower});
-  $var(peer_hop) = $var(own) + ":5060;transport=" + $var(peer_proto) + ";r2=on" + $var(rr);
+  $var(peer_hop) = $var(own) + ":5060;transport=" + $var(peer_proto) + ";r2=on";
   if ($var(peer_proto) == "tls") {
-    $var(peer_hop) = $var(own) + ":5061;transport=tls;r2=on" + $var(rr);
+    $var(peer_hop) = $var(own) + ":5061;transport=tls;r2=on";
   }
-  $var(core_hop) = "{{ qpbx_inside_ip }}:5060;r2=on" + $var(rr);
+  $var(core_hop) = "{{ qpbx_inside_ip }}:5060;r2=on";
   if ($var(rr_in) == 1) {
     record_route_preset("$var(core_hop)", "$var(peer_hop)");
   } else {
@@ -937,10 +937,6 @@ route[TO_CORE] {
   $var(peer) = $si;
   $var(peer_proto) = $pr;
   $var(rr_in) = 1;
-  $var(rr) = "";
-  if (isflagset(FLT_DSLOAD)) {
-    $var(rr) = ";qpbx-ld=1";
-  }
   route(RECORD_ROUTE);
 {% else %}
   record_route();
@@ -1246,10 +1242,6 @@ branch_route[MANAGE_BRANCH] {
     if (route(FROM_CORE_ADDR)) {
       route(NEXT_PEER);
       $var(rr_in) = 0;
-      $var(rr) = "";
-      if (isbflagset(FLB_NATB)) {
-        $var(rr) = ";nat=yes";
-      }
       route(RECORD_ROUTE);
       route(HIDE_CORE);
     }

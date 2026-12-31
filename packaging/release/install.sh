@@ -45,7 +45,7 @@
 # and the portal's welcome page asks for the mail server, the country and backups. QPBX_SERVICE_IP (never asked: an extra address of this server that SIP and audio
 # use instead of its main one, e.g. a provider's reserved IP the carrier knows; empty: the main)
 # and QPBX_PUBLIC_IP (behind NAT: the public IPv4 address that leads to this server; asked only when
-# the SIP name points at one this server does not have; none: no NAT)
+# this server has private addresses only; none: no NAT)
 # and QPBX_ROLES (never asked: comma separated edge, media, app, data, witness; empty: the first four).
 # QPBX_KEY_STORE (none, aws, google, azure, vault) and its own: QPBX_KMS_REGION, QPBX_KMS_KEY_ID,
 # QPBX_AWS_ACCESS_KEY_ID, QPBX_AWS_SECRET_ACCESS_KEY; QPBX_GCP_KEY, QPBX_GCP_CREDENTIALS_FILE;
@@ -426,16 +426,17 @@ for name in "$portal" "$sip" "provisioning.$domain"; do
     printf '    \033[32mOK\033[0m       %s  %s\n' "$name" "$ips"
   fi
 done
-# Behind NAT: every address of this server is private, and the SIP name leads to a public one.
+# Behind NAT, unless it serves a private network only: every address of this server is private.
 private='^(10|192\.168|172\.(1[6-9]|2[0-9]|3[01])|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7]))\.'
 sip_ip=$(dig +short A "$sip" | grep -E '^[0-9.]+$' | head -1 || true)
 public_here=$(grep -E '^[0-9.]+$' <<< "$mine" | grep -vE "$private" || true)
-if [[ -z ${A[QPBX_PUBLIC_IP]+x} && -z $public_here && -n $sip_ip && ! $sip_ip =~ $private ]]; then
+if [[ -z ${A[QPBX_PUBLIC_IP]+x} && -z $public_here ]]; then
+  # The local DNS may answer with the private address: then only the operator knows the public one.
+  [[ -n $sip_ip && ! $sip_ip =~ $private ]] || sip_ip=none
   if [[ $YES != 1 ]] && { : < /dev/tty; } 2>/dev/null; then
-    ask QPBX_PUBLIC_IP "This server is behind NAT: the public address phones and carriers reach it at (none: it is not)" "$sip_ip"
-    save
+    ask QPBX_PUBLIC_IP "This server has private addresses only. The fixed public address that phones and carriers outside reach it at (none: nobody outside does)" "$sip_ip"
   else
-    warn "this server looks to be behind NAT: calls with the outside have no sound unless QPBX_PUBLIC_IP=\"$sip_ip\" is in the answers"
+    warn "this server has private addresses only: calls with the outside have no sound unless its public address is in the answers (QPBX_PUBLIC_IP)"
   fi
 fi
 public_ip=${A[QPBX_PUBLIC_IP]:-}
@@ -446,6 +447,7 @@ if [[ -n $public_ip ]]; then
   grep -qxF "$public_ip" <<< "$mine" && die "QPBX_PUBLIC_IP $public_ip is this server's own address: leave it out, there is no NAT"
   echo "  Behind NAT: phones and carriers outside reach this server at $public_ip"
 fi
+save
 if [[ -z $(dig +short A "check-$RANDOM.$domain") ]]; then
   warn "there is no wildcard DNS record (*.$domain). Best: add one, an A record to this server; it covers every name."
   echo "  If your DNS provider has none, add an A record to this server for each name by hand:"

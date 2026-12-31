@@ -9,8 +9,8 @@ wait under Unreleased until the next release takes them.
 
 ### Added
 
-- A single server can run behind NAT (a router's port forwarding, or a cloud's 1:1 NAT): the installer asks for the public address when the SIP name
-  leads to one the server does not have (`QPBX_PUBLIC_IP`). Phones and carriers outside get that address, phones on
+- A single server can run behind NAT (a router's port forwarding, or a cloud's 1:1 NAT): the installer asks for the public address when the
+  server has private addresses only (`QPBX_PUBLIC_IP`). Phones and carriers outside get that address, phones on
   the server's own network its private one. On an installed server, run the installer again. (#104)
 
 ### Fixed
