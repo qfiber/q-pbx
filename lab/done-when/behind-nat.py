@@ -94,6 +94,14 @@ def both_ways(first, dialog, name_a, second, name_b):
     return to_a > 50 and to_b > 50, f"{to_a} and {to_b} packets"
 
 
+def marked_once(answer, invite):
+    """Kamailio's own marks (behind NAT, counted on a media server) are in each side's Record-Route, once."""
+    hops = answer["record_route"] + invite["record_route"]
+    params = [re.findall(r";([\w-]+)", h) for h in hops]
+    check("each Record-Route parameter once, NAT and media load marked", all(len(p) == len(set(p)) for p in params)
+          and any("nat" in p for p in params) and any("qpbx-ld" in p for p in params), hops)
+
+
 def last_invite(do, name):
     return (do(cmd="seen", name=name)["seen"] or [None])[-1]
 
@@ -138,6 +146,7 @@ IO.puts("JSON" <> Jason.encode!(%{{domain: t.sip_domain, pw: pw}}))
     check("101 (outside) calls 102 (inside)", r["status"] == "200" and inv, r["status"])
     check("101 is told the public address only", *only(r, PUBLIC))
     check("102 is told the private address only", *only(inv, VM))
+    marked_once(r, inv)
     check("audio both ways", *both_ways(out, r["dialog"], "p101", ins, "p102"))
     check("101 hangs up", out(cmd="bye", dialog=r["dialog"])["status"] == "200")
 
@@ -146,6 +155,7 @@ IO.puts("JSON" <> Jason.encode!(%{{domain: t.sip_domain, pw: pw}}))
     check("102 (inside) calls 101 (outside)", r["status"] == "200" and inv, r["status"])
     check("102 is told the private address only", *only(r, VM))
     check("101 is told the public address only", *only(inv, PUBLIC))
+    marked_once(r, inv)
     check("audio both ways", *both_ways(ins, r["dialog"], "p102", out, "p101"))
     check("102 hangs up", ins(cmd="bye", dialog=r["dialog"])["status"] == "200")
 

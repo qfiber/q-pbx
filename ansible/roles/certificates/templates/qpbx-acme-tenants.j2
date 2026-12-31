@@ -11,8 +11,8 @@ set -eu
 umask 027
 PORTAL={{ qpbx_portal_host }}
 addrs() { getent ahostsv4 "$1" | awk '{print $1}' | sort -u; }
-here=$( { addrs "$PORTAL"; ip -o -4 addr show scope global | awk '{sub("/.*", "", $4); print $4}'; } | sort -u)
-target=$(addrs "$PORTAL" | head -1)
+here=$( { addrs "$PORTAL"; ip -o -4 addr show scope global | awk '{sub("/.*", "", $4); print $4}'; echo "{{ qpbx_public_ipv4 }}"; } | sed '/^$/d' | sort -u)
+target={{ qpbx_public_ipv4 or '$(addrs "$PORTAL" | head -1)' }}
 : "${target:=$(echo "$here" | head -1)}"
 drop() {
   /usr/local/sbin/qpbx-acme --remove -d "$1" --ecc >/dev/null 2>&1 || true

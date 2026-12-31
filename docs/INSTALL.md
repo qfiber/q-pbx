@@ -55,7 +55,7 @@ Everything runs natively under systemd; there is no Docker on the server.
   push), your mail server's port (often 587), and SIP and audio to your phones and carriers on any port.
 
   Behind a router or cloud that translates addresses (NAT), give the installer the public address
-  (`QPBX_PUBLIC_IP`; it asks when the SIP name leads to an address the server does not have) and forward these ports to
+  (`QPBX_PUBLIC_IP`; it asks when the server has private addresses only) and forward these ports to
   the server without changing their numbers. The public address must be a fixed one (a new one: change the
   answer in `/etc/qpbx-install/answers.env` and run the installer again). For what the server sends, keep its source ports ("static port" in
   OPNsense and pfSense). Phones on the server's own network get its private address for calls and sound, but the names must
