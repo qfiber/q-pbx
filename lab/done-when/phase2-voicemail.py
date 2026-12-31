@@ -83,12 +83,12 @@ try:
     time.sleep(1)
     mwi_states()
 
-    # Leave a message: 102 rings 5 s, then voicemail answers; 6 s of talking (greeting first).
+    # Leave a message: 102 rings 5 s, then voicemail answers; 5 s of talking after its tone.
     started = time.time()
     r = call("p101", "102", hold=True, wait=20)
     check("an unanswered call is answered by 102's mailbox", r["status"] == "200", f"{r['status']} after {time.time() - started:.0f}s")
     if r.get("dialog"):
-        time.sleep(9)  # the 1 s pause, "The person at extension 1 0 2 is not available..." and the tone
+        time.sleep(12.5)  # the 1 s pause, "The person at extension 1 0 2 is not available..." (10.2 s) and the tone
         do(cmd="audio", dialog=r["dialog"], seconds=5)
         do(cmd="bye", dialog=r["dialog"])
     time.sleep(3)
@@ -108,7 +108,7 @@ IO.puts("JSON" <> Jason.encode!(%{{file: v.file_key, duration: v.duration, calle
 ''')
     head = ssh(f"sudo head -c 4 /var/lib/qpbx/{msg['file']}")
     check("on disk it is encrypted (no MP3 header)", head == "QPS1", f"header {head!r}")
-    check("the message is about 5 seconds long, from 101", 3 <= msg["duration"] <= 8 and msg["caller"] == "101", str(msg))
+    check("the message is about 5 seconds long, from 101", 4 <= msg["duration"] <= 6 and msg["caller"] == "101", str(msg))
     check("the email is built with the MP3 attached", msg["mp3"] and msg["size"] > 1000 and "101" in msg["subject"], f"{msg['subject']}, {msg['size']} bytes")
     states = mwi_states()
     check("102's voicemail light goes on", "yes" in states, str(states))

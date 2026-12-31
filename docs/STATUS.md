@@ -2708,7 +2708,10 @@ Kamailio gets its real config.
   `route[SUBSCRIBE]` refused a renewal sent to it (403: not the company's domain). Now the Contact is where the phone
   subscribed, and a renewal is checked by its To. Lab: `subscription-renewal.py` 39/39 (UDP, TCP, TLS, IPv4 and IPv6; 14 of
   its checks failed before), `behind-nat.py` 29/29, the call suite's hints 10/10. `phase2-voicemail.py` 26/27, the same with
-  the old settings: its message is recorded 2 s long, not 5 (not looked into; the script may talk into the greeting).
+  the old settings: its message was recorded 2 s long, not 5.
+- 2026-12-31: that short message was the script's own fault: it talked after 9 s, into the greeting (10.2 s with our prompts,
+  after a 1 s pause). Now after 12.5 s: 27/27. Messages lose nothing: a phone that talked 40 ms after it heard the tone end
+  has its first 20 ms and its last in the stored message.
 
 ## Next
 
