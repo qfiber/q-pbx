@@ -286,7 +286,7 @@ These are the call features Q-PBX will have. Queues, conferencing and paging com
 **Core calling**
 
 - **Extensions:** SIP credentials, caller ID (internal and external), multiple devices per extension, DND, call waiting, follow-me, unconditional/busy/no-answer forwarding.
-- **Trunks:** platform-level carrier trunks (shared) and tenant-owned trunks (bring your own carrier), registration or IP auth, codec preferences, T.38 flag, max channels.
+- **Trunks:** platform-level carrier trunks (shared) and tenant-owned trunks (bring your own carrier), registration or IP auth (the registration's account in From when the carrier asks for it), codec preferences, SRTP when required, T.38 flag, max channels.
   - **Several addresses per trunk** (IPs, host names or DNS SRV), because carriers give one, two or four signalling addresses: calls from any of them are accepted; outbound calls go to them by priority (or weight); Kamailio pings each one with SIP OPTIONS, stops using one that does not answer, and brings it back when it answers again. A trunk is "down" (and alerts) only when all of its addresses are.
   - **Caller ID per trunk:** whether a trunk may present the tenant's own number (DID) from another carrier, or must use a number of its own, as each carrier's policy requires.
 - **DIDs:** numbers assigned to tenants, each pointing at a destination (extension, ring group, queue, IVR, fax, flow, voicemail, external number).

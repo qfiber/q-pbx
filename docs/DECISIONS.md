@@ -2,6 +2,16 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2026-12-31: Kamailio counts the CSeq of calls to registration trunks
+
+What (#16): Kamailio's `dialog` module, in memory and for registration trunks' calls only, raises the CSeq when a call is resent with the
+credentials and keeps the rest of that call in step. The account in From and SRTP are choices per trunk, both off at first.
+Why: RFC 3261 asks for a higher CSeq, and `uac_auth()` alone does not give one. Carriers differ on the From; SRTP offered as
+required fails with a carrier that has none.
+Rejected: FreeSWITCH answering the challenge (the carrier's password in dial strings and its log); SRTP on every TLS trunk;
+SRTP offered as optional (carriers that require it want it as RTP/SAVP).
+Known limit: a call in progress when Kamailio restarts loses the count, and the carrier may refuse our hang-up of it.
+
 ## 2026-12-31: A server behind NAT names its public address, in Kamailio
 
 What (#104): with `qpbx_public_ipv4` set, Kamailio's IPv4 listeners advertise it, and Kamailio puts it in the Contact and SDP that

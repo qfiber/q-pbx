@@ -167,6 +167,9 @@ defmodule QPBX.Edge do
   @doc "The server's service addresses (`QPBX_SERVICE_IPS`)."
   def service_ips, do: config()[:service_ips] || []
 
+  @doc "The server's service IPv4 address (behind NAT the public one), or nil."
+  def service_ipv4, do: Enum.find(service_ips(), &(not String.contains?(&1, ":")))
+
   @doc "The server's service IPv6 address, or nil."
   def service_ipv6, do: Enum.find(service_ips(), &String.contains?(&1, ":"))
 

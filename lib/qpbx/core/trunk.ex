@@ -28,6 +28,10 @@ defmodule QPBX.Core.Trunk do
     field :auth_mode, :string
     field :username, :string
     field :password, QPBX.Core.Encrypted.Binary, redact: true
+    # Registration trunks: the account in From, the caller ID in P-Asserted-Identity.
+    field :from_account, :boolean, default: false
+    # Calls to the carrier require SRTP; its keys travel in the SIP, so TLS only.
+    field :srtp, :boolean, default: false
     field :codecs, {:array, :string}, default: ["PCMA", "PCMU"]
     field :fax_mode, :string, default: "t38"
     field :ecm, :boolean, default: true
@@ -45,8 +49,11 @@ defmodule QPBX.Core.Trunk do
 
   def changeset(trunk, attrs) do
     trunk
-    |> cast(attrs, ~w(name auth_mode username password codecs fax_mode ecm max_channels
-                      caller_id_mode default_caller_id enabled emergency_location)a)
+    |> cast(
+      attrs,
+      ~w(name auth_mode username password codecs fax_mode ecm max_channels
+                      caller_id_mode default_caller_id enabled emergency_location from_account srtp)a
+    )
     |> validate_required([:name, :auth_mode])
     |> validate_length(:name, max: 100)
     |> validate_inclusion(:auth_mode, @auth_modes)
@@ -66,6 +73,7 @@ defmodule QPBX.Core.Trunk do
       drop_param: :addresses_drop
     )
     |> validate_one_family()
+    |> validate_srtp()
   end
 
   @doc """
@@ -77,6 +85,12 @@ defmodule QPBX.Core.Trunk do
     do: Enum.all?(addresses, &(family(&1.host) == :v6))
 
   def ipv6?(_), do: false
+
+  defp validate_srtp(cs) do
+    if get_field(cs, :srtp) and Enum.any?(get_field(cs, :addresses), &(&1.transport != "tls")),
+      do: add_error(cs, :srtp, "needs TLS on every address"),
+      else: cs
+  end
 
   defp validate_one_family(cs) do
     hosts =

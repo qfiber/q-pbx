@@ -198,6 +198,18 @@ defmodule QPBX.Core.TelephonyConfigTest do
                Core.create_trunk(p, %{name: "X", auth_mode: "ip", addresses: []}, @actor)
 
       assert errors_on(cs)[:addresses]
+
+      # SRTP's keys travel in the SIP: TLS on every address, also after a later change.
+      tls = %{host: "192.0.2.1", port: 5061, transport: "tls"}
+      srtp = %{name: "X", auth_mode: "ip", srtp: true, addresses: [tls, %{host: "192.0.2.2"}]}
+      assert {:error, cs} = Core.create_trunk(p, srtp, @actor)
+      assert errors_on(cs)[:srtp]
+      assert {:ok, trunk} = Core.create_trunk(p, %{srtp | addresses: [tls]}, @actor)
+
+      assert {:error, cs} =
+               Core.update_trunk(p, trunk, %{addresses: [%{host: "192.0.2.3"}]}, @actor)
+
+      assert errors_on(cs)[:srtp]
     end
 
     test "an IP trunk address belongs to one IP trunk across tenants", %{

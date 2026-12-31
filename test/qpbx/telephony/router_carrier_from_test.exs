@@ -39,6 +39,32 @@ defmodule QPBX.Telephony.RouterCarrierFromTest do
                "sofia/qpbx6/+15551234567@127.0.0.1:5060"
   end
 
+  test "a registration trunk may name its account in From, the number shown beside it; SRTP required" do
+    trunk = %QPBX.Core.Trunk{
+      auth_mode: "registration",
+      username: "100000_my office",
+      from_account: true,
+      srtp: true,
+      addresses: [%{host: "sip.carrier.example", port: 5061}]
+    }
+
+    vars = &Helpers.carrier_vars(&1, "+15550001111", "t", "+15551234567", "local")
+    dial = Helpers.carrier_leg(vars.(trunk), trunk, "15551234567")
+    assert dial =~ "sip_invite_from_uri=<sip:100000_my%20office@sip.carrier.example>"
+    assert dial =~ "sip_h_P-Asserted-Identity=<sip:+15550001111@sip.carrier.example>"
+    assert dial =~ "rtp_secure_media=mandatory"
+
+    v6 = %{trunk | addresses: [%{host: "2001:db8::50", port: 5061}]}
+
+    assert Helpers.carrier_leg(vars.(v6), v6, "15551234567") =~
+             "sip_invite_from_uri=<sip:100000_my%20office@[2001:db8::50]>"
+
+    plain = Helpers.carrier_leg(vars.(%{trunk | from_account: false, srtp: false}), trunk, "1")
+    refute plain =~ ~r/sip_invite_from_uri|P-Asserted|rtp_secure_media/
+    # An IP trunk has no account to name.
+    refute Map.has_key?(vars.(%{trunk | auth_mode: "ip"}), "sip_invite_from_uri")
+  end
+
   test "only a SIP URI with an IPv6 host keeps its brackets in a dial string" do
     assert Helpers.leg(
              %{"a" => "<sip:+1@[2001:db8::5]>", "b" => "<sip:x]y@[1::2]>", "c" => "[1:2]"},

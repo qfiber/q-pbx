@@ -172,6 +172,14 @@ defmodule QPBX.Web.Platform.TrunksLive do
                 autocomplete="new-password"
               />
             </div>
+            <.input
+              :if={@form[:auth_mode].value == "registration"}
+              field={@form[:from_account]}
+              type="checkbox"
+              label={
+                gettext("Send the registration user as the caller (From), the caller ID beside it")
+              }
+            />
             <.input field={@form[:enabled]} type="checkbox" label={gettext("Enabled")} />
           </.section>
 
@@ -253,6 +261,11 @@ defmodule QPBX.Web.Platform.TrunksLive do
                 label={gettext("Maximum calls (empty: no limit)")}
               />
             </div>
+            <.input
+              field={@form[:srtp]}
+              type="checkbox"
+              label={gettext("Require encrypted audio (SRTP) on calls to the carrier. Needs TLS.")}
+            />
             <.input field={@form[:ecm]} type="checkbox" label={gettext("Fax error correction (ECM)")} />
           </.section>
 

@@ -7,6 +7,19 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+### Added
+
+- A trunk can require encrypted audio (SRTP) on calls to the carrier, for carriers such as voip.ms that ask for it with TLS. (#106)
+- A registration trunk can send its registration user as the caller (From), with the caller ID in P-Asserted-Identity. (#16)
+
+### Fixed
+
+- Registration trunks, with carriers stricter than the ones tested before (#16, #106):
+  - Calls out are resent with the password under a new sequence number (CSeq); some carriers refused them.
+  - Calls out over TCP or TLS no longer go out over UDP.
+  - Calls in find the number called when the carrier names it in To; they were refused as unknown.
+  - Registered over TLS, the carrier is told to call back over TLS.
+
 ## [v0.2.0-beta.12] - 2026-12-31
 
 ### Added
