@@ -136,9 +136,10 @@ defmodule QPBX.Directory.BillingDays do
     Questions.ask_cell(cell, "days", Map.merge(range, more))
   end
 
-  # The cell a company that moved was in at the end of that day: both have the day of the switch, the new one with its calls
-  # before it too. The day may end 12 hours after it does in UTC.
-  # shortcut: moved twice within two days, the day between may be billed without its last calls; ask the cells for the time zone if that happens.
+  # The cell a company that moved was in at the end of that day: both have the day of the switch, the new one with its
+  # calls before it too. The day may end 12 hours after it does in UTC.
+  # shortcut: moved twice within two days, the day between may be billed without its last calls; ask the cells for the
+  # time zone if that happens.
   defp in_cell(nil, _day), do: nil
 
   defp in_cell([{_, first, _} | _] = moves, day) do
@@ -208,13 +209,15 @@ defmodule QPBX.Directory.BillingDays do
 
     Enum.filter(ids, fn id ->
       case {moved[id], given[id]} do
-        {[_ | _] = moves, _} -> not Enum.any?(moves, fn {_, a, b} -> cell_id in [a, b] end)
+        {[_ | _] = moves, _} -> not in_any?(moves, cell_id)
         {nil, none} when none in [nil, []] -> id in claimed
         {nil, cells} -> cells != [cell_id]
       end
     end)
     |> MapSet.new()
   end
+
+  defp in_any?(moves, cell_id), do: Enum.any?(moves, fn {_, a, b} -> cell_id in [a, b] end)
 
   defp text(refused) when refused == %{}, do: nil
 

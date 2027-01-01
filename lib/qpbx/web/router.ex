@@ -575,6 +575,9 @@ defmodule QPBX.Web.Router do
         scope "/", alias: false do
           live "/companies", QPBX.Web.Cells.CompaniesLive, :index, as: :platform_cells
           live "/companies/new", QPBX.Web.Cells.CompaniesLive, :new, as: :platform_cells
+          live "/moves", QPBX.Web.Cells.MovesLive, :index, as: :platform_cells
+          live "/moves/new/:organization", QPBX.Web.Cells.MovesLive, :new, as: :platform_cells
+          live "/moves/:id", QPBX.Web.Cells.MoveLive, :show, as: :platform_cells
           live "/calls", QPBX.Web.Cells.CallsLive, :index, as: :platform_cells
           live "/alerts", QPBX.Web.Cells.AlertsLive, :index, as: :platform_cells
           live "/audit", QPBX.Web.Cells.AuditLive, :index, as: :platform_cells

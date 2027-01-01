@@ -7,6 +7,10 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+### Added
+
+- With several cells under one directory, a platform admin moves an organization from one cell to another: **Move** next to it in the list of organizations. It is copied while it works, then switched with a short pause. Its address, numbers, passwords, recordings, voicemail and call records stay. (#10)
+
 ### Fixed
 
 - An upgrade restarts the app on a server that is only a directory. It installed the new version and went on running the old one until the next restart.

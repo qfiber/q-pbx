@@ -19,6 +19,16 @@ defmodule QPBX.Core.Suspension do
   def suspended?(%Tenant{reseller_id: rid}),
     do: Repo.exists?(from r in Reseller, where: r.id == ^rid and not is_nil(r.suspended_at))
 
+  @doc "Whether its people and keys are let in: `:ok`, `{:error, :suspended}` or `{:error, :moving}` (only for now, and not its provider's doing)."
+  @spec let_in(Tenant.t()) :: :ok | {:error, :suspended | :moving}
+  def let_in(%Tenant{} = t) do
+    cond do
+      t.moving_at && not suspended?(%{t | moving_at: nil}) -> {:error, :moving}
+      suspended?(t) -> {:error, :suspended}
+      true -> :ok
+    end
+  end
+
   @doc """
   Suspends a company, or a reseller with every company of it. What the platform suspended, a
   reseller (its admin or API key) cannot change: `{:error, :suspended_by_platform}`.

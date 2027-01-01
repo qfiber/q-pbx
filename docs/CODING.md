@@ -120,6 +120,7 @@ here in the same change.
 | Steps several pages share (setup link sent, an empty field as none) | `QPBX.Web.LiveHelpers` (imported in every LiveView): `setup_link_sent/3`, `blank_to_nil/1`; devices online after a registration event: `online_after/2` |
 | The current password and code before a change of credentials (counted as sign-in attempts) | `AccountParts.current_check/1` in the form; `LiveHelpers.assign_sign_in_ip/1` at mount, `proof/2` to `Core.confirm_identity/2`, `check_error/1` for its refusal |
 | A page of what a cell's directory decides (read-only there, its events refused, a line with the address) | `LiveHelpers.managed/3` (a reseller's: with `directorys_reseller?/1`), `UI.directory_note/1`, `UI.cell_own/1` |
+| A page of one company: refuse every event while it moves to another cell | `LiveHelpers.unless_moving/2`, `TenantParts.moving_note/1`; a refused change elsewhere: `LiveHelpers.not_saved/1` |
 | Routes only a directory of several cells has | plug `QPBX.Web.DirectoryOnly` |
 | Refuse a change to an account that is on the directory (`from_directory`) | `Core.DirectoryAccounts.own/1` |
 | Audit log table | `AuditTable.audit_table/1` |
@@ -152,6 +153,7 @@ here in the same change.
 | Whose address a host is; where a link for an account or company goes; an own domain's checks | `Core.address_owner/1`, `Core.portal_url/1`, `Core.Addresses.validate/2`; its certificate: `Core.TenantCertificate.state/1`; whether a name leads to this cell: `Edge.leads_here/1` |
 | Tenant transaction under RLS | `Core.Scope.run/2` |
 | Audited insert, update, save, delete; announce a change | `Core.Changes` |
+| Whether a company's people and keys are let in (not suspended, not moving) | `Core.Suspension.let_in/1` |
 | As many of a kind as the company's plan allows | `Core.PlanLimit.lock/1`, `check/6` in the transaction that adds it |
 | Writing or deleting a name no two organizations may share (slug, domain, number, MAC, email, key hash) | `Core.Reservations.write/3`, `delete/2` around the write, never inside a transaction; a new such field: a row in its `@sources` |
 | An id a tenant typed is that tenant's row | `Core.Owned.validate/5`, `owned?/3`; a list of extensions: `extensions/4` |

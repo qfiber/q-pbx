@@ -20,8 +20,19 @@ defmodule QPBX.Web.ScimController do
          {:ok, settings} <- Core.authenticate_scim(String.trim(token)) do
       limited(conn, settings)
     else
-      {:error, :suspended} -> conn |> error(403, "This organization is suspended.") |> halt()
-      _ -> conn |> error(401, "A valid token is required.") |> halt()
+      {:error, :suspended} ->
+        conn |> error(403, "This organization is suspended.") |> halt()
+
+      {:error, :moving} ->
+        conn
+        |> error(
+          503,
+          "This organization is moving to another server; try again in a few minutes."
+        )
+        |> halt()
+
+      _ ->
+        conn |> error(401, "A valid token is required.") |> halt()
     end
   end
 

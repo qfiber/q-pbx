@@ -25,6 +25,7 @@ defmodule QPBX.Web.Platform.TenantImportLive do
        done: false,
        error: nil
      )
+     |> unless_moving()
      |> allow_upload(:backup,
        accept: ~w(.gz .zip),
        max_entries: 1,

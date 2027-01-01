@@ -182,7 +182,7 @@ and writes an audit entry in the same transaction. Each entry keeps names as the
   reseller (audited `tenant.suspend`, `reseller.resume`, ...; its users' sessions end; announces
   `TenantsChanged` per company), `suspended?/1` (by itself or with its reseller). A suspended
   company's users get `{:error, :suspended}` from `authenticate_user/2`, its sessions no longer
-  fetch, its API keys get `{:error, :suspended}`; the telephony snapshot carries `suspended`.
+  fetch, its API keys get `{:error, :suspended}` (`{:error, :moving}` while it moves to another cell); the telephony snapshot carries `suspended`.
 - A company that moves to another cell (`QPBX.Core.Moving`, #10): `hold_tenant/1` pauses it (`moving_at`; as a suspended one, and every audited change of it by a person or a key
   is refused with `{:error, :moving}` where the audit entry is written, in the change's own transaction), `resume_tenant_here/1`, `tenant_gone(id, cell, address)` (`moved_to`, `moved_address`; for good, its names are no
   longer this cell's), `remove_moved_tenant/1` (its copy, with its numbers, no name released; through `Telephony.remove_moved_tenant/1`, which also removes the files); in the new cell `tenant_arrived/1` and `announce_arrival/1`. Whatever places or sends something on its own leaves `moving_tenants/0` alone.

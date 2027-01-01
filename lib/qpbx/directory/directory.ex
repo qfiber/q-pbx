@@ -465,6 +465,13 @@ defmodule QPBX.Directory do
   """
   defdelegate switch_move(id, attrs, actor), to: Moves, as: :switch
 
+  @doc "The form of how the switch is to go: the fields of `switch_move/3`."
+  @spec change_move(QPBX.Directory.Move.t(), map()) :: Ecto.Changeset.t()
+  defdelegate change_move(move, attrs \\ %{}), to: QPBX.Directory.Move, as: :changeset
+
+  @doc "By company: the name in its address, and the name of the cell it is in."
+  defdelegate company_places(organization_ids), to: Moves, as: :places
+
   @doc "What stands in the way of the switch now."
   defdelegate move_blocked(move), to: MoveSwitch, as: :blocked
 

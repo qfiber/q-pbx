@@ -29,6 +29,7 @@ From an empty server to a working phone system, one task per page.
 - [Set up emergency calls](platform/emergency-calls.md)
 - [Number formats and destination classes](platform/number-formats.md)
 - [Go-live checklist](platform/go-live-checklist.md)
+- [Move an organization to another cell](platform/move-an-organization.md)
 
 ## Set up an organization
 

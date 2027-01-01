@@ -14,7 +14,8 @@ defmodule QPBX.Web.Platform.TenantNumberFormatLive do
     {:ok,
      socket
      |> assign(tenant: tenant, page_title: tenant.name)
-     |> load()}
+     |> load()
+     |> unless_moving()}
   end
 
   defp load(socket) do

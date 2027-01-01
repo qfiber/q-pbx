@@ -64,7 +64,7 @@ as the old cell from a copy of it.
 - A phone that registered for an hour before the preparation began notices only when it registers again: begin at least that long before the switch.
 - A phone that was off all the time until the copy is gone does not learn of the new cell: give it the new portal's address by hand.
 - `leads_here` asks the cell's name server, which may keep the old answer for the record's lifetime.
-- A cell that left the directory hears no `remove`: a gone company's copy stays there (M-5).
-- People see a paused company as a suspended one until the pages say otherwise (M-5); both cells count a day of billing on the day of the switch (M-5).
+- A cell that left the directory hears no `remove`: a gone company's copy stays there until a platform admin deletes it on its page (`LiveHelpers.left_copy?/1`).
+- A paused company's people, keys and SCIM are refused as `:moving`, not `:suspended` (`Core.Suspension.let_in/1`); the copy left behind counts toward no limit and no list of the directory.
 - `QPBX.Core.delete_tenant/2` leaves a company's numbers to the platform and releases its names: the old cell removes its copy with `Telephony.remove_moved_tenant/1`.
 - The audit log cannot be changed by the app: the old cell's entries stay there without the company, and get new ids in the new one.

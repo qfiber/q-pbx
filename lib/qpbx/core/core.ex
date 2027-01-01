@@ -704,14 +704,15 @@ defmodule QPBX.Core do
   defdelegate moving_tenants(), to: QPBX.Core.Moving, as: :ids
   defdelegate paused_tenants(), to: QPBX.Core.Moving, as: :paused
 
-  @doc "How many extensions and numbers each company has: `%{tenant_id => %{extensions: n, numbers: n}}`; one with neither is left out."
+  @doc "How many extensions and numbers each company has: `%{tenant_id => %{extensions: n, numbers: n}}`; one with neither is left out, and the copy of one that moved to another cell."
   @spec count_by_tenant() :: %{String.t() => %{extensions: integer(), numbers: integer()}}
   def count_by_tenant do
     count = fn schema ->
       Map.new(
         Repo.all(
           from r in schema,
-            where: not is_nil(r.tenant_id),
+            join: t in Tenant,
+            on: t.id == r.tenant_id and is_nil(t.moved_to),
             group_by: r.tenant_id,
             select: {r.tenant_id, count()}
         )

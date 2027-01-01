@@ -107,7 +107,7 @@ defmodule QPBX.Core.ApiKeys do
 
   @doc """
   The key behind a request's bearer token, with its tenant and plan: `{:ok, key}`, or
-  `{:error, :invalid | :expired}`. Records use at most once a minute.
+  `{:error, :invalid | :expired | :suspended | :moving}`. Records use at most once a minute.
   """
   def authenticate("qpbx_" <> _ = token) do
     case Repo.one(from k in ApiKey, where: k.token_hash == ^hash(token), preload: ^@owner) do
@@ -121,8 +121,8 @@ defmodule QPBX.Core.ApiKeys do
   defp usable(key) do
     cond do
       ApiKey.expired?(key) -> {:error, :expired}
-      key.tenant && QPBX.Core.Suspension.suspended?(key.tenant) -> {:error, :suspended}
       key.reseller && key.reseller.suspended_at -> {:error, :suspended}
+      key.tenant -> QPBX.Core.Suspension.let_in(key.tenant)
       true -> :ok
     end
   end
@@ -147,7 +147,7 @@ defmodule QPBX.Core.ApiKeys do
 
   @doc """
   A reseller's key acting in one of its companies, as that company's key: `{:ok, key}`,
-  `{:error, :no_company}` for any other's, or `{:error, :suspended}`.
+  `{:error, :no_company}` for any other's, or `{:error, :suspended | :moving}`.
   """
   def act_in(%ApiKey{reseller_id: rid} = key, tenant_id) when is_binary(rid) do
     with {:ok, id} <- Ecto.UUID.cast(tenant_id),

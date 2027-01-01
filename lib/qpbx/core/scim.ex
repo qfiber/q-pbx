@@ -55,12 +55,10 @@ defmodule QPBX.Core.Scim do
     Reservations.write(new, actor, fn -> Scope.run(scope, write) end)
   end
 
-  @doc "The company's settings behind a directory's token: `{:ok, settings}`, `{:error, :suspended}` or `:error`."
+  @doc "The company's settings behind a directory's token: `{:ok, settings}`, `{:error, :suspended | :moving}` or `:error`."
   def authenticate("scim_" <> _ = token) do
     with %SsoSettings{} = s <- Repo.get_by(SsoSettings, scim_token_hash: hash(token)) || :error do
-      if Suspension.suspended?(Repo.get!(Tenant, s.tenant_id)),
-        do: {:error, :suspended},
-        else: {:ok, touch(s)}
+      with :ok <- Suspension.let_in(Repo.get!(Tenant, s.tenant_id)), do: {:ok, touch(s)}
     end
   end
 

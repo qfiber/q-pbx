@@ -40,6 +40,38 @@ defmodule QPBX.Web.LiveHelpers do
     end)
   end
 
+  @doc "What a company's people read at the sign-in while it is paused, or where its address no longer leads."
+  def moving,
+    do: gettext("Your organization is moving to another server. Try again in a few minutes.")
+
+  @doc """
+  For a page of one company (`tenant`) in the platform's or a reseller's portal: refuses every event while it moves to another
+  cell, and for the copy that stays behind (`QPBX.Core.Moving`), but `for_copy` once nobody else removes it (`left_copy?/1`).
+  """
+  def unless_moving(socket, for_copy \\ []) do
+    attach_hook(socket, :moving, :handle_event, fn event, _params, socket ->
+      t = Core.get_tenant(socket.assigns.tenant.id)
+
+      cond do
+        t == nil or t.moving_at == nil -> {:cont, socket}
+        event in for_copy and left_copy?(t) -> {:cont, socket}
+        true -> {:halt, socket |> assign(:tenant, t) |> not_saved()}
+      end
+    end)
+  end
+
+  @doc "Whether it is the copy of a company that moved away, in a cell that left the directory since: no one tells it to remove that."
+  def left_copy?(tenant), do: tenant.moved_to != nil and Directory.membership() == nil
+
+  @doc "Says that a change was refused since the company moves, or has moved, to another cell."
+  def not_saved(socket),
+    do:
+      put_flash(
+        socket,
+        :error,
+        gettext("Not saved: this organization is moving to another cell, or is there already.")
+      )
+
   @doc "Whether the page's `reseller` (one without an id: a new one) is only the directory's to change, for `managed/3`."
   def directorys_reseller?(socket),
     do: Core.SharedSettings.changeable(socket.assigns.reseller) != :ok

@@ -6,7 +6,7 @@ defmodule QPBX.Web.SsoController do
   """
   use QPBX.Web, :controller
   alias QPBX.{Core, Integrations}
-  alias QPBX.Web.{Auth, LoginProtection}
+  alias QPBX.Web.{Auth, LiveHelpers, LoginProtection}
 
   plug LoginProtection
 
@@ -95,6 +95,7 @@ defmodule QPBX.Web.SsoController do
     do: conn |> put_flash(:error, message) |> redirect(to: ~p"/login")
 
   defp message(:suspended), do: gettext("This organization is suspended. Ask your provider.")
+  defp message(:moving), do: LiveHelpers.moving()
 
   defp message(reason) when reason in [:email_missing, :email_unverified, :email_domain],
     do: gettext("Your organization's portal does not accept this email address.")

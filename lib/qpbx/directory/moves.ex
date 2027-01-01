@@ -134,6 +134,18 @@ defmodule QPBX.Directory.Moves do
           preload: [:from_cell, :to_cell]
       )
 
+  @doc "The name in its address and the cell of each of these companies that is in one."
+  @spec places([String.t()]) :: %{String.t() => %{name: String.t(), cell: String.t()}}
+  def places(organization_ids) do
+    Repo.all(
+      from e in Entry,
+        join: c in assoc(e, :cell),
+        where: e.kind == "slug" and e.organization_id in ^organization_ids,
+        select: {e.organization_id, %{name: e.value, cell: c.name}}
+    )
+    |> Map.new()
+  end
+
   @doc "Those of these companies that moved, each with its moves, the first one first: when, and from which cell to which."
   @spec moved([String.t()]) :: %{String.t() => [{DateTime.t(), String.t(), String.t()}]}
   def moved(organization_ids) do

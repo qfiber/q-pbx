@@ -1,10 +1,11 @@
 # Moving a company to another cell (#10)
 
-**Approved 2026-12-31. Built so far (`lib/qpbx/moves/README.md`): M-1 to M-4, a company fetched by the new cell while it works in the old one, then paused and
-switched, with its certificate, phones and passkeys, and the old copy removed. Not usable yet: no page starts a move (M-5).** It starts from [CLUSTER.md](CLUSTER.md) (a company's rows and files are
+**Approved 2026-12-31. Built (`lib/qpbx/moves/README.md`), M-1 to M-5: a company fetched by the new cell while it works in the old one, then paused and
+switched, with its certificate, phones and passkeys, and the old copy removed, by the directory's pages ([guide](guide/platform/move-an-organization.md)). The review of
+the whole and the done-when (M-6) are left.** It starts from [CLUSTER.md](CLUSTER.md) (a company's rows and files are
 copied to the new cell, its DNS and phones repointed, a short outage) and [DIRECTORY.md](DIRECTORY.md).
 
-A platform admin starts a move on the directory, on the company's row: "Move to another cell". Both cells are in the same
+A platform admin starts a move on the directory, on the company's row: **Move**. Both cells are in the same
 directory and on the same release; anything else is refused.
 
 ## What stays the same
@@ -78,6 +79,7 @@ moved, whichever cell it asks first. A company's own discount goes along. The mi
 - Changing the DNS by itself: providers differ, and it needs a password for the whole zone.
 - Many companies in one go: one at a time per pair of cells.
 - Moving back is a move like any other.
+- Moves through `/v1`: a person starts one, chooses the trunks and changes the DNS records while the page is open.
 
 ## Decided (2026-12-31)
 

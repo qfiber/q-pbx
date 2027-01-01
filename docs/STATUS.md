@@ -1,7 +1,7 @@
 # Status
 
 **Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03; checked after two weeks (2026-12-17): healthy, the condition not met yet (critical alerts in that time, all since resolved, and few real calls). The Meow wake-up condition met (2026-12-19). Phases 1 to 3 done. Released as a beta from v0.2.0-beta.1 (2026-12-19): 1.0's features are in; left for 1.0 are two weeks in production without a critical alert, #16 (a registration carrier) and #13 (fax through an HT802).
-**Last updated:** 2026-12-31
+**Last updated:** 2027-01-01
 
 ## Phase 1 goal
 
@@ -2731,6 +2731,11 @@ Kamailio gets its real config.
 - 2027-01-01: moving a company between cells (#10), M-5, first part: the month's statement of a company that moved. The directory takes its days from every cell it was in, the day of the
   switch from the new one, also when a cell had given its month whole (they were refused before, and not billed); the old cell stops counting it once it is gone; its discount goes along.
   Tests only. Next: the pages, a paused company shown as moving, the guide.
+- 2027-01-01: moving a company between cells (#10), M-5 done: the directory's pages (English, Arabic) list, start, switch, cancel and follow a move, with what stands in the way, the DNS
+  records and the phones and carriers to change by hand. In a cell a company that moves says so (not "suspended") to admins, its people and its keys, and nothing of it is changed there. Found on the way:
+  the copy left behind counted toward its reseller's limits and in the directory's lists; a cell that left the directory could never remove one (a platform admin can now). Guide page, no `/v1` for moves.
+  Lab (`directory-move.mjs`, now through the pages in Chrome): 39 passed; paused 3 s, a phone without a cell for 2 s. Not seen in the lab: a switch planned for later, and deleting a copy after leaving the
+  directory (tests only). Next: M-6, main merged in, one bug and one security review of the whole, the done-when.
 
 ## Next
 

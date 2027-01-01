@@ -15,13 +15,13 @@ defmodule QPBX.Web.CellAnswersController do
 
   @call ~w(call_id tenant_id from to direction answered started_at emergency recording)a
 
-  @doc "Its companies, each with its plan's name, reseller, suspension and how much of the limits it uses."
+  @doc "Its companies, each with its plan's name, reseller, suspension and how much of the limits it uses; not the copy of one that moved away."
   def companies(conn, params) do
     counts = Core.count_by_tenant()
     none = %{extensions: 0, numbers: 0}
 
     companies =
-      for t <- companies(params) do
+      for t <- companies(params), is_nil(t.moved_to) do
         t
         |> Map.take(~w(id name sip_domain reseller_id inserted_at)a)
         |> Map.merge(Map.get(counts, t.id, none))
