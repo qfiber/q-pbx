@@ -5,7 +5,7 @@ defmodule QPBX.Web.TenantParts do
   """
   use QPBX.Web, :html
   alias QPBX.Core.Plan
-  alias QPBX.Web.PlanFields
+  alias QPBX.Web.{LiveHelpers, PlanFields}
 
   @doc "The form with one field per limit (override_<limit>); empty means the plan's."
   def tenant_form(cs) do
@@ -23,12 +23,17 @@ defmodule QPBX.Web.TenantParts do
 
   defp limit_names, do: Enum.map(Plan.limits(), &to_string/1) ++ Plan.class_limits()
 
-  @doc "Deletes the organization when its slug was typed, then goes to `to`."
+  @doc "Deletes the organization, or the copy left of one that moved away, when its slug was typed, then goes to `to`."
   def delete(socket, typed, to) do
     %{tenant: tenant, current_account: actor} = socket.assigns
 
     if String.trim(typed) == tenant.slug do
-      case QPBX.Telephony.delete_tenant(tenant, actor) do
+      deleted =
+        if LiveHelpers.left_copy?(tenant),
+          do: QPBX.Telephony.remove_moved_tenant(tenant),
+          else: QPBX.Telephony.delete_tenant(tenant, actor)
+
+      case deleted do
         {:ok, _, %{files: n}} ->
           socket
           |> Phoenix.LiveView.put_flash(
@@ -70,7 +75,12 @@ defmodule QPBX.Web.TenantParts do
           <span aria-hidden="true">·</span>
           <span>{@tenant.plan && @tenant.plan.name}</span>
           {render_slot(@inner_block)}
-          <.chip :if={@suspended?} tone={:danger} id="tenant-suspended">
+          <.moving tenant={@tenant} />
+          <.chip
+            :if={@suspended? && (@tenant.suspended_at || !@tenant.moving_at)}
+            tone={:danger}
+            id="tenant-suspended"
+          >
             {if @tenant.suspended_at,
               do: gettext("Suspended"),
               else: gettext("Suspended with its reseller")}
@@ -78,6 +88,47 @@ defmodule QPBX.Web.TenantParts do
         </p>
       </div>
     </div>
+    """
+  end
+
+  attr :tenant, :any, required: true
+
+  @doc "Says of a company that it is paused for its move to another cell, or is there now."
+  def moving(assigns) do
+    ~H"""
+    <.chip :if={@tenant.moved_to} tone={:plain}>
+      {gettext("Now in the cell %{cell}", cell: @tenant.moved_to)}
+    </.chip>
+    <.chip :if={@tenant.moving_at && !@tenant.moved_to} tone={:warm}>
+      {gettext("Moving to another cell")}
+    </.chip>
+    """
+  end
+
+  attr :tenant, :any, required: true
+
+  @doc "On its page: why nothing can be changed."
+  def moving_note(assigns) do
+    assigns = assign(assigns, :left?, LiveHelpers.left_copy?(assigns.tenant))
+
+    ~H"""
+    <p :if={@tenant.moving_at} id="tenant-moving" class="alert alert-info text-sm mb-4">
+      {if @tenant.moved_to,
+        do:
+          gettext(
+            "This is only the copy that stays for some days after the move. Change the organization in the cell %{cell}.",
+            cell: @tenant.moved_to
+          ),
+        else:
+          gettext(
+            "It is paused for the last copy, a few minutes at most. Nothing of it can be changed until then."
+          )}
+      <span :if={@left?}>
+        {gettext(
+          "This server is no longer in the directory, so the copy stays until a platform admin deletes it below. Check first that the organization works in its new cell."
+        )}
+      </span>
+    </p>
     """
   end
 

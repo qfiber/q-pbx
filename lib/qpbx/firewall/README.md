@@ -11,6 +11,7 @@ SIP allow entries through a view (below).
   administration afterwards (checked inside the transaction)
 - `delete_entry(entry, actor, client_ip \\ nil)`: audited; `{:error, :last_management_entry}`
   when it would remove the last non-expiring management entry; `:admin_lockout` as above
+- `tenant_entries_valid?(tenant_id)`: a company's entries, written here from another cell, are such as a company may add.
 - `admin_allowed?(ip_tuple)`: may this address reach the platform administration (pages,
   login, platform API keys); see admin entries below
 - `allowlisted?(ip_tuple, scope)`: on the platform allowlist for that scope (or "all"); scope

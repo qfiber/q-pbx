@@ -18,7 +18,15 @@ defmodule QPBX.Storage do
   @doc "Encrypts and stores `plain`; returns the file key."
   def put(area, plain) when area in @areas and is_binary(plain) do
     %Date{year: y, month: m} = Date.utc_today()
-    key = Path.join([area, "#{y}", pad(m), Ecto.UUID.generate()])
+    write(Path.join([area, "#{y}", pad(m), Ecto.UUID.generate()]), plain)
+  end
+
+  @doc "The same under the key a file has already: one that comes from another cell."
+  @spec put_as(String.t(), binary()) :: {:ok, String.t()} | {:error, term()}
+  def put_as(key, plain) when is_binary(plain),
+    do: with(:ok <- valid_key(key), do: write(key, plain))
+
+  defp write(key, plain) do
     data_key = :crypto.strong_rand_bytes(32)
     iv = :crypto.strong_rand_bytes(12)
     {cipher, tag} = :crypto.crypto_one_time_aead(:aes_256_gcm, data_key, iv, plain, @magic, true)
@@ -132,6 +140,11 @@ defmodule QPBX.Storage do
   end
 
   defp decrypt(_), do: {:error, :corrupt}
+
+  @doc "The free part of the disk the files are on, in percent; `:no_disk` for an outside store."
+  @spec free_percent() :: {:ok, non_neg_integer()} | {:error, String.t()} | :no_disk
+  def free_percent,
+    do: if(backend() == Local, do: QPBX.Core.free_percent(config(:root)), else: :no_disk)
 
   # Keys are ours (area/year/month/uuid); anything else is refused, so no path escapes the root.
   defp valid_key(key) do

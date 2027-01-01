@@ -117,6 +117,10 @@ defmodule QPBX.Telephony do
   tenant, %{files: removed}}`. See `QPBX.Telephony.TenantRemoval`.
   """
   defdelegate delete_tenant(tenant, actor), to: QPBX.Telephony.TenantRemoval, as: :delete
+  @doc "The same for a company that is in another cell now, in the one it left."
+  defdelegate remove_moved_tenant(tenant), to: QPBX.Telephony.TenantRemoval, as: :remove_moved
+  @doc "The keys of all its stored files."
+  defdelegate tenant_files(tenant), to: QPBX.Telephony.TenantRemoval, as: :all_keys
   defdelegate prompt_audio(scope, id), to: QPBX.Telephony.Prompts, as: :audio
   defdelegate system_prompts(), to: QPBX.Telephony.Prompts, as: :system
   defdelegate system_prompt?(path), to: QPBX.Telephony.Prompts, as: :system?
@@ -169,6 +173,14 @@ defmodule QPBX.Telephony do
 
   @doc "Calls in progress."
   def active_calls, do: Leader.run(Calls, :count, [])
+
+  @doc "A company's calls and faxes on their way, emergency calls aside (`QPBX.Telephony.AtWork`), and the end of its calls."
+  @spec at_work(String.t()) :: non_neg_integer()
+  def at_work(tenant_id), do: Leader.run(QPBX.Telephony.AtWork, :count, [tenant_id])
+  def end_calls(tenant_id), do: Leader.run(QPBX.Telephony.AtWork, :end_calls, [tenant_id])
+
+  @doc "Queues the faxes a company that came from another cell still has to send, in the caller's transaction."
+  defdelegate take_up_faxes(tenant_id), to: QPBX.Telephony.AtWork, as: :take_up
 
   ## Click-to-call and live calls (tenant scope; see QPBX.Telephony.ClickToCall)
 

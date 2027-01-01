@@ -212,6 +212,17 @@ defmodule QPBX.Integrations.Webhooks do
     |> Oban.insert({:job, i}, fn %{^key => d} -> Worker.new(%{"delivery_id" => d.id}) end)
   end
 
+  @doc false
+  def take_up(tid) do
+    ids =
+      Repo.all(
+        from d in Delivery, where: d.tenant_id == ^tid and d.status == "pending", select: d.id
+      )
+
+    for id <- ids, do: Oban.insert!(Worker.new(%{"delivery_id" => id}))
+    :ok
+  end
+
   @doc "Deletes deliveries older than `days` (the daily prune)."
   def prune(days \\ 30) do
     cutoff = DateTime.add(DateTime.utc_now(), -days, :day)

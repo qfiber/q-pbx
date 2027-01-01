@@ -98,7 +98,18 @@ defmodule QPBX.Telephony.Wakeups do
   def due(now),
     do:
       Repo.all(
-        from w in Wakeup, where: w.next_at <= ^now and is_nil(w.calling_at), order_by: w.next_at
+        from w in Wakeup,
+          where: w.next_at <= ^now and is_nil(w.calling_at),
+          where: w.tenant_id not in ^QPBX.Core.moving_tenants(),
+          order_by: w.next_at
+      )
+
+  @doc false
+  def ringing(tid),
+    do:
+      Repo.aggregate(
+        from(w in Wakeup, where: w.tenant_id == ^tid and not is_nil(w.calling_at)),
+        :count
       )
 
   @doc false

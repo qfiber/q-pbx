@@ -84,6 +84,13 @@ server {
   location /.well-known/acme-here/ {
     alias /var/lib/qpbx-acme-webroot/.well-known/acme-challenge/;
     default_type text/plain;
+{% elif 'directory' not in qpbx_roles %}
+    # Not asked from here: the app knows the cell of a company that moves away, which gets its certificate ahead.
+    try_files $uri @app;
+  }
+
+  location @app {
+    return 301 https://$host$request_uri;
 {% endif %}
   }
 

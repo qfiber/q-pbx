@@ -278,6 +278,32 @@ defmodule QPBX.Provisioning do
     end
   end
 
+  @doc "Tells all of a company's phones that are registered here to fetch their settings now: it went to another cell."
+  @spec provision_all(String.t()) :: :ok
+  def provision_all(tenant_id) do
+    scope = %Scope{kind: :tenant, tenant_id: tenant_id}
+
+    ids =
+      Scope.run(scope, fn ->
+        Repo.all(
+          from d in Core.Device,
+            where: d.tenant_id == ^tenant_id and not is_nil(d.mac),
+            distinct: d.mac,
+            order_by: [d.mac, d.port],
+            select: d.id
+        )
+      end)
+
+    # One that does not answer takes Kamailio half a minute.
+    ids
+    |> Task.async_stream(&provision_now(scope, &1),
+      max_concurrency: 20,
+      timeout: 40_000,
+      on_timeout: :kill_task
+    )
+    |> Stream.run()
+  end
+
   @doc """
   A cell's SIP proxy name (`sip.<base domain>`, its SRV records list every edge), what a phone set
   up by hand takes as outbound proxy; nil on a single server.

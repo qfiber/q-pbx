@@ -27,6 +27,7 @@ defmodule QPBX.Web.Cells.CompaniesLive do
            do: Map.new(Core.list_resellers(), fn {r, _} -> {r.id, r.name} end),
            else: %{}
          ),
+       cells: length(Directory.joined_cells()),
        answer: nil
      )
      |> CellsParts.ask(&Directory.all_companies/2)}
@@ -84,6 +85,14 @@ defmodule QPBX.Web.Cells.CompaniesLive do
             else: gettext("In all cells. Each is changed in its own cell.")}
         </:subtitle>
         <:actions>
+          <.link
+            :if={@live_action == :index && @platform?}
+            navigate={~p"/platform/cells/moves"}
+            class="btn btn-sm"
+            id="moves"
+          >
+            {gettext("Moves between cells")}
+          </.link>
           <.button
             :if={@live_action == :index}
             patch={@base <> "/new"}
@@ -149,6 +158,14 @@ defmodule QPBX.Web.Cells.CompaniesLive do
         <:col :let={t} label={gettext("Extensions")}>{t.extensions}</:col>
         <:col :let={t} label={gettext("Numbers")}>{t.numbers}</:col>
         <:action :let={t}>
+          <.link
+            :if={@platform? && @cells > 1}
+            navigate={~p"/platform/cells/moves/new/#{t.id}"}
+            id={"move-#{t.id}"}
+            class="btn btn-ghost btn-sm"
+          >
+            {gettext("Move")}
+          </.link>
           <CellsParts.open
             scope={@current_scope}
             cell={t.cell}

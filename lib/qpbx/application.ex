@@ -44,7 +44,10 @@ defmodule QPBX.Application do
         else: []
       ) ++
         QPBX.Telephony.control_children() ++
-        if(workers?, do: [QPBX.Directory.Heartbeat, QPBX.Directory.Watch], else: [])
+        if(workers?,
+          do: [QPBX.Directory.Heartbeat, QPBX.Directory.Watch, QPBX.Moves.Follow],
+          else: []
+        )
 
     children = [
       QPBX.Web.Telemetry,
@@ -56,6 +59,7 @@ defmodule QPBX.Application do
       QPBX.Core.SessionSweeper,
       QPBX.Firewall.Sync,
       QPBX.Telephony,
+      {Task.Supervisor, name: QPBX.Moves.Tasks},
       {QPBX.Core.Leader, once},
       if(workers?, do: {Task, &QPBX.Directory.tell_nginx/0}),
       QPBX.Notify.Push.Breaker,

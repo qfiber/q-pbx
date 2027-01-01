@@ -6,8 +6,8 @@ defmodule QPBX.Web.Platform.TenantLive do
   """
   use QPBX.Web, :live_view
   alias QPBX.Core
+  alias QPBX.Core.TenantCertificate
   alias QPBX.Core.User
-  alias QPBX.Web.Health.TenantCertificate
   alias QPBX.Web.Platform.PlansLive
   alias QPBX.Web.TenantParts
 
@@ -22,7 +22,8 @@ defmodule QPBX.Web.Platform.TenantLive do
            setup_link: nil,
            admin_form: to_form(%{}, as: :admin)
          )
-         |> load(Core.get_tenant!(id))}
+         |> load(Core.get_tenant!(id))
+         |> unless_moving(["delete"])}
 
       :error ->
         {:ok, push_navigate(socket, to: ~p"/platform/tenants")}
@@ -162,6 +163,7 @@ defmodule QPBX.Web.Platform.TenantLive do
           </.link>
         </div>
       </header>
+      <TenantParts.moving_note tenant={@tenant} />
 
       <p
         :if={match?({:waiting, _}, @certificate)}

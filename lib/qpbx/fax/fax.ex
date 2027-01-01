@@ -40,6 +40,10 @@ defmodule QPBX.Fax do
   defdelegate submit(scope, attrs, actor, opts \\ []), to: QPBX.Fax.Sending
   defdelegate prepare(fax_id), to: QPBX.Fax.Sending
   defdelegate outcome(fax_id, result), to: QPBX.Fax.Sending
+
+  @doc "How many of these faxes are the company's; and the ids of those it still has to send."
+  defdelegate count_of(tenant_id, ids), to: QPBX.Fax.Sending
+  defdelegate waiting(tenant_id), to: QPBX.Fax.Sending
   defdelegate document_kind(bytes), to: QPBX.Fax.Sending, as: :kind
 
   @doc "The domain an organization's faxes are mailed to (`<number>@...`), or nil: not on this server."

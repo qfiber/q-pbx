@@ -319,6 +319,22 @@ defmodule QPBX.Core.Numbering do
     }
   end
 
+  # A platform without a country has no emergency numbers.
+  def emergency_route?(country_code) do
+    case country_code || platform_rule().country_code do
+      nil ->
+        true
+
+      cc ->
+        Repo.exists?(
+          from e in EmergencyRoute,
+            join: t in Trunk,
+            on: t.id == e.trunk_id,
+            where: e.enabled and t.enabled and e.country_code == ^cc
+        )
+    end
+  end
+
   def create_emergency(%Scope{kind: :platform} = scope, attrs, actor) do
     Scope.run(scope, fn ->
       cs = change_emergency(attrs)

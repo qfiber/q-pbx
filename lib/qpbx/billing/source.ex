@@ -48,6 +48,8 @@ defmodule QPBX.Billing.Source do
   @type cell :: %{:id => String.t(), :name => String.t(), optional(atom()) => term()}
   @type answer :: %{
           days: [map()],
+          yielding: [map()],
+          moved: [String.t()],
           own: [String.t()],
           refused: String.t() | nil,
           whole?: boolean()
@@ -162,7 +164,8 @@ defmodule QPBX.Billing.Source do
   @doc """
   Keeps the days `from`..`until` of a month as a cell gave them, checked, in place of what it gave of them before; none of
   `own`, the companies it bills itself for that month. `refused`: which others it gave, and why not those; `whole?`:
-  asked for from the month's first day, or nothing was refused before, and this is the last of it. A month given whole
+  asked for from the month's first day, or nothing was refused before, and this is the last of it. `moved`: companies that
+  were in several cells; each gives its days, and those in `yielding` only where no other cell gave that day. A month given whole
   stays so while it is asked for again. `{:error, text}` when it would have too many companies.
   """
   @spec take(String.t(), Date.t(), {Date.t(), Date.t()}, answer()) :: :ok | {:error, String.t()}
@@ -176,10 +179,15 @@ defmodule QPBX.Billing.Source do
           where: (d.day >= ^from and d.day <= ^until) or d.tenant_id in ^answer.own
       )
 
-      settled = settled(cell_id, month)
+      settled = cell_id |> settled(month) |> Map.drop(answer.moved)
       not_its = MapSet.new(answer.own ++ Map.keys(settled))
-      days = Enum.reject(answer.days, &(&1.tenant_id in not_its))
-      for batch <- Enum.chunk_every(days, @batch), do: insert(cell_id, batch)
+      replace = {:replace_all_except, [:tenant_id, :day, :billed]}
+
+      for {days, on_conflict} <- [{answer.days, replace}, {answer.yielding, :nothing}],
+          days = Enum.reject(days, &(&1.tenant_id in not_its)),
+          batch <- Enum.chunk_every(days, @batch),
+          do: insert(cell_id, batch, on_conflict)
+
       few_enough(cell_id, month)
 
       s
@@ -200,9 +208,9 @@ defmodule QPBX.Billing.Source do
   defp behind(days, settled),
     do: for(d <- days, id = settled[d.tenant_id], uniq: true, do: id)
 
-  defp insert(cell_id, days) do
+  defp insert(cell_id, days, on_conflict) do
     Repo.insert_all(Day, Enum.map(days, &Map.put(&1, :cell_id, cell_id)),
-      on_conflict: {:replace_all_except, [:tenant_id, :day, :billed]},
+      on_conflict: on_conflict,
       conflict_target: [:tenant_id, :day]
     )
   end
@@ -250,15 +258,37 @@ defmodule QPBX.Billing.Source do
     :ok
   end
 
-  @doc "The discounts of the cell's companies without a reseller, in place of what it said before."
-  @spec discounts(String.t(), [%{tenant_id: String.t(), percent: Decimal.t()}]) :: :ok
-  def discounts(cell_id, discounts) do
+  @doc """
+  The discounts of the cell's companies without a reseller, in place of what it said before. `moved`, the companies that came or
+  left: the cell each is in now, and the others; that one says it for its days in them too.
+  """
+  @spec discounts(String.t(), [%{tenant_id: String.t(), percent: Decimal.t()}], %{
+          String.t() => {String.t(), [String.t()]}
+        }) :: :ok
+  def discounts(cell_id, discounts, moved \\ %{}) do
+    left = for {id, {now, _}} <- moved, now != cell_id, do: id
+    before = for {id, {^cell_id, others}} <- moved, other <- others, do: {id, other}
+    others = Enum.group_by(before, &elem(&1, 0), &elem(&1, 1))
+
+    rows =
+      for d <- discounts,
+          d.tenant_id not in left,
+          id <- [cell_id | Map.get(others, d.tenant_id, [])],
+          do: Map.put(d, :cell_id, id)
+
     {:ok, _} =
       Repo.transaction(fn ->
-        Repo.delete_all(from d in CellDiscount, where: d.cell_id == ^cell_id)
+        Repo.delete_all(
+          from d in CellDiscount, where: d.cell_id == ^cell_id and d.tenant_id not in ^left
+        )
 
-        for batch <- Enum.chunk_every(discounts, @batch),
-            do: Repo.insert_all(CellDiscount, Enum.map(batch, &Map.put(&1, :cell_id, cell_id)))
+        for {id, other} <- before,
+            do:
+              Repo.delete_all(
+                from d in CellDiscount, where: d.cell_id == ^other and d.tenant_id == ^id
+              )
+
+        for batch <- Enum.chunk_every(rows, @batch), do: Repo.insert_all(CellDiscount, batch)
       end)
 
     :ok

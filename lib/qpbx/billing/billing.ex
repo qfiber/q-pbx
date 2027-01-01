@@ -116,6 +116,10 @@ defmodule QPBX.Billing do
   defdelegate approve_statement(statement, actor), to: Statements, as: :approve
   defdelegate over_cells?(), to: Statements
 
+  @doc "Counts the companies' days now, not only at the next hour: a company comes, or the last of one goes (`QPBX.Moves`)."
+  @spec record_days() :: :ok
+  defdelegate record_days(), to: QPBX.Billing.Day, as: :record
+
   ## Over several cells (`docs/BILLING.md`). On the directory, for `QPBX.Directory.BillingDays`: the cells' days
 
   defdelegate open_cell_months(cell, since, today), to: Source, as: :open
@@ -123,7 +127,7 @@ defmodule QPBX.Billing do
   defdelegate wanted_days(cell_id, today, done), to: Source, as: :wanted
   defdelegate take_days(cell_id, month, range, answer), to: Source, as: :take
   defdelegate approved_in_cell(cell_id, approved), to: Source, as: :approved
-  defdelegate cell_discounts(cell_id, discounts), to: Source, as: :discounts
+  defdelegate cell_discounts(cell_id, discounts, moved \\ %{}), to: Source, as: :discounts
   defdelegate cell_gave_none(cell_id, text), to: Source, as: :failed
   defdelegate cell_gone(cell_id), to: Source, as: :gone
   defdelegate cells_of_days(tenant_ids), to: Source, as: :cells_of

@@ -37,6 +37,11 @@ defmodule QPBX.Web.Api.Fallback do
     Error.send(conn, 422, "cells_missing", message, %{cells: names})
   end
 
+  def call(conn, {:error, :moving}) do
+    message = "This organization is moving to another server; try again in a few minutes."
+    Error.send(conn, 409, "moving", message)
+  end
+
   def call(conn, {:error, :must_be_kept}) do
     message = "The recording is younger than the days recordings are kept at least (min_days)."
     Error.send(conn, 409, "must_be_kept", message)

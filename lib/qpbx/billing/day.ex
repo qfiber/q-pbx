@@ -32,7 +32,10 @@ defmodule QPBX.Billing.Day do
 
   @type t :: %__MODULE__{}
 
-  @doc "Records every company's today, and its yesterday's talk time (calls that ended past midnight)."
+  @doc """
+  Records every company's today, and its yesterday's talk time (calls that ended past midnight). Not the today of one that
+  moved to another cell: that one counts it.
+  """
   def record(now \\ DateTime.utc_now()) do
     counts = Core.extension_counts()
 
@@ -41,7 +44,8 @@ defmodule QPBX.Billing.Day do
       today = now |> LocalDay.local(tz) |> DateTime.to_date()
       yesterday = Date.add(today, -1)
 
-      save(rows(chunk, today, tz, counts), {:replace_all_except, [:tenant_id, :day]})
+      here = Enum.filter(chunk, &is_nil(&1.moved_to))
+      save(rows(here, today, tz, counts), {:replace_all_except, [:tenant_id, :day]})
 
       # Only a yesterday already recorded: a company is not charged for a day before it was seen.
       known =
@@ -82,7 +86,8 @@ defmodule QPBX.Billing.Day do
         plan_id: t.plan_id,
         own: own?(t.plan, day) or own?(t.reseller, day),
         extensions: Map.get(counts, t.id, 0),
-        suspended: Core.suspended?(t),
+        # Not for the minutes it is paused to move.
+        suspended: Core.suspended?(%{t | moving_at: nil}),
         seconds: Map.get(seconds, t.id, %{})
       }
     end

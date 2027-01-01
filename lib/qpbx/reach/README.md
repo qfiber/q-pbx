@@ -23,7 +23,7 @@ itself; nothing here speaks or knows what the call is about. This area keeps the
 - `list_opt_outs/1`, `change_opt_out/1`, `add_opt_out/4`, `remove_opt_out/3` (audited
   `reach.opt_out`, `reach.opt_out_removed`): numbers never called again, added by a menu key
   (`opt_out` on an IVR option, on any call in the menu), in the portal or through the API.
-- For call control: `due_tenants/1`, `dialling/0`, `take/4`, `month/2`, `put_back/1`
+- For call control: `due_tenants/1` (none that is paused to move), `dialling/0`, `dialling/1` (one company's, those in progress too), `take/4`, `month/2`, `put_back/1`
   (`QPBX.Telephony.ReachPlacer`); `waiting(id)`, `step(id, type, data)`, `open(before)` (`placed`,
   `answered`, `key`, `connected`, `ended`). A step of a call that is done does nothing.
 

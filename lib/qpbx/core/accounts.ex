@@ -220,15 +220,15 @@ defmodule QPBX.Core.Accounts do
   def authenticate_platform_admin(email, password),
     do: authenticate(PlatformAdmin, email, password)
 
-  @doc "`{:ok, user}`, `{:error, :suspended | :disabled}` (the right password, its company suspended or the user disabled) or `:error`."
+  @doc "`{:ok, user}`, `{:error, :suspended | :moving | :disabled}` (the right password, its company suspended or moving, or the user disabled) or `:error`."
   def authenticate_user(email, password) do
     with {:ok, user} <- authenticate(User, email, password) do
       user = Repo.preload(user, [:user_role, :tenant])
 
-      cond do
-        QPBX.Core.Suspension.suspended?(user.tenant) -> {:error, :suspended}
-        user.disabled_at -> {:error, :disabled}
-        true -> {:ok, user}
+      case QPBX.Core.Suspension.let_in(user.tenant) do
+        :ok when user.disabled_at != nil -> {:error, :disabled}
+        :ok -> {:ok, user}
+        refused -> refused
       end
     end
   end

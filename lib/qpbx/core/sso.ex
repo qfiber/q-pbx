@@ -81,14 +81,14 @@ defmodule QPBX.Core.Sso do
   @doc """
   The account of the person in `claims` (a verified ID token's): the one linked to them before,
   else the company's with their email (linked now), else a new one. Their role follows their
-  groups when admin groups are set. `{:error, reason}`: `:suspended`, `:email_missing`,
+  groups when admin groups are set. `{:error, reason}`: `:suspended`, `:moving`, `:email_missing`,
   `:email_unverified`, `:email_domain`, `:too_many_groups`, `:no_group`, `:no_account`,
   `:other_account`, `:disabled`, `:directory_unavailable` (a new account, `QPBX.Core.Reservations`).
   """
   def sign_in(%SsoSettings{} = s, %{"sub" => sub} = claims) do
     tenant = Repo.get!(Tenant, s.tenant_id)
 
-    with :ok <- if(Suspension.suspended?(tenant), do: {:error, :suspended}, else: :ok),
+    with :ok <- Suspension.let_in(tenant),
          {:ok, email} <- email(s, claims),
          {:ok, role} <- role(s, claims),
          {:ok, user} <- account(s, tenant, sub, email, claims, role),

@@ -2,12 +2,60 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2027-01-01: The new cell checks a moved company, and a copy goes before the next move (#10, M-6)
+
+- **What:** the new cell takes a moving company only when every foreign key leads to the company's own rows and its address, domain, trunks, firewall entries and every text that reaches a FreeSWITCH command are as the forms take them; the directory hands over only names that were the company's in the old cell. A company goes on to a third cell only once the one before has removed its copy.
+- **Why:** row-level security and unique indexes do not stop a row of the company that points at another's, such as an address on the platform's trunk. With two old copies the first cell was told of neither its removal nor its late records.
+- **Rejected:** trusting the cells of one directory (one that is broken into would reach all); keeping several copies and passing late records on from cell to cell.
+
 ## 2027-01-01: Alerts caused by an upgrade do not count against 1.0's two weeks
 
 What: 1.0's condition, two weeks in production without a critical alert, counts faults of the running service. A critical alert that an
 upgrade of Q-PBX causes (a service restarting, an upgrade that failed and was rolled back) is still sent, but does not start the two weeks again.
 Why: releases come every few days during the beta, and the condition is there to show that the service is stable between them.
 Rejected: counting every alert (each release could start it again); no alert at all during an upgrade (a real fault then would be missed).
+
+## 2026-12-31: A moved company's certificate comes through the old cell, and the old copy goes when both are quiet (#10, M-4)
+
+**What:** before the switch the new cell asks for the certificate of an address that still leads to the old cell, which sends the authority's question on to it. The old cell has the phones register
+every minute while the company is prepared, and refuses them once it is gone. The new cell asks the old one for records written after the last copy, once a minute, until the copy is removed: after
+some days (a platform limit, 7) or when an admin says so, but only while the new cell is well and the old one wrote no call for 30 minutes. Passkeys go on with the old cell's base domain, on the
+company's address only. Numbers go with the company, never to the old cell's platform.
+**Why:** a certificate asked for after the DNS change leaves phones on TLS without service for minutes, or for hours when it is refused. Registrations of an hour would keep phones away that long. A call can
+end in the old cell after the last copy, and its record is the company's.
+**Rejected:** the old cell's certificate and key handed over (a wildcard is everyone's there); DNS-01 for one name (needs a password for the zone); the old cell sending late records
+(it would need a way into the new one); removal by a date alone (the new cell may be broken that very day).
+
+## 2026-12-31: The directory's row alone switches a moving company (#10, M-3)
+
+**What:** the move's row on the directory is `preparing`, `moving` (a numbered try) or `moved`; both cells ask for it, every two seconds during a try, and do what it says. The new
+cell writes the company in one transaction and asks for the switch as the last thing before the commit. The old cell resumes a paused company when no try names it, and never one that is `moved`. Times are
+checked when a cell asks, not by a timer. A paused company counts as a suspended one, and its changes are refused where every audited change passes (`Core.Audit`).
+**Why:** one row in one database cannot say two things, so every cut line or crash ends in one of the two cells. Written before the switch, a company that the new database refuses
+is found out while the old cell can still go on. Suspension already stops sign-in, keys and calls but not emergency calls; a second set of the same checks would miss one.
+**Rejected:** the switch first and the company written after (a refusal then leaves it in neither); a two-phase commit over both databases (needs a path between them, and a lost
+coordinator locks rows); the old cell resuming by itself after some minutes without the directory (the new one may have it already); a check at each place that changes something (hundreds, and new ones forget it).
+
+## 2026-12-31: The new cell fetches a moving company, by comparing (#10, M-2)
+
+**What:** the new cell asks the old one for what it lacks: every table compared by 4,096 digests, then the rows of the buckets that differ, then the files. Rows wait in
+a table of the move's own until the company is switched. The old cell knows the new one by its certificate, which the directory names, and the move's id; there is no
+separate ticket. Each cell asks the directory for its moves once a minute. Fetching has a pace, a platform limit (50 Mbit a second).
+**Why:** one comparison gives all of it: the first copy, going on after a cut, what changed or was deleted meanwhile, and the proof at the end. A ticket would add
+nothing to a certificate and an id that only the three know, and could be lost with a cut line. Rows put straight into the areas' tables would make a company that is still
+elsewhere real here: its domain in Kamailio, its alerts, its bill.
+**Rejected:** a log of changes in the old cell (a trigger on 69 tables); PostgreSQL's logical replication (a network path between the
+databases, and secrets under the other cell's key); the old cell sending (it would need a way into the new one).
+
+## 2026-12-31: A company moves between cells with its address, row by row
+
+What (#10, `docs/MOVES.md`): the company keeps its SIP domain, reached by one DNS record; phones that still ask the old cell are not
+passed on; the old cell's copy is locked for 7 days (a setting), then removed. `QPBX.Moves` copies the rows of every area's tables
+itself, from one list, and PostgreSQL turns them into JSON and back.
+Why: phones' passwords are bound to the domain. One list with a test that fails for a new table forgets nothing; an
+export function in each area would be many copies of the same steps, and one forgotten column would be lost in silence.
+Rejected: a new address in the new cell (every phone gets a new password); the old cell passing phones on (much more work, both
+cells needed); `pg_dump` (no choice by company, and it would carry secrets under the old cell's key); logical replication (both databases open to each other).
 
 ## 2026-12-31: Kamailio counts the CSeq of calls to registration trunks
 

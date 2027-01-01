@@ -39,6 +39,9 @@ defmodule QPBX.Web.Api.Auth do
       {:error, :suspended} ->
         Error.send(conn, 403, "suspended", "This organization is suspended.")
 
+      {:error, :moving} = moving ->
+        QPBX.Web.Api.Fallback.call(conn, moving)
+
       _ ->
         Error.send(conn, 401, "unauthorized", "A valid API key is required.")
     end
@@ -64,7 +67,7 @@ defmodule QPBX.Web.Api.Auth do
 
   @doc """
   The request's API key (`Authorization: Bearer`), checked in the database: `{:ok, key}`, or
-  `{:error, :expired | :admin_ip | :suspended | :no_company | :not_reseller}`, or `:error`.
+  `{:error, :expired | :admin_ip | :suspended | :moving | :no_company | :not_reseller}`, or `:error`.
   No rate limit. A request the MCP server runs
   inside the app (`QPBX.Web.Mcp.Request`) carries its checked key instead, named with the tool.
   """

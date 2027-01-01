@@ -120,6 +120,7 @@ here in the same change.
 | Steps several pages share (setup link sent, an empty field as none) | `QPBX.Web.LiveHelpers` (imported in every LiveView): `setup_link_sent/3`, `blank_to_nil/1`; devices online after a registration event: `online_after/2` |
 | The current password and code before a change of credentials (counted as sign-in attempts) | `AccountParts.current_check/1` in the form; `LiveHelpers.assign_sign_in_ip/1` at mount, `proof/2` to `Core.confirm_identity/2`, `check_error/1` for its refusal |
 | A page of what a cell's directory decides (read-only there, its events refused, a line with the address) | `LiveHelpers.managed/3` (a reseller's: with `directorys_reseller?/1`), `UI.directory_note/1`, `UI.cell_own/1` |
+| A page of one company: refuse every event while it moves to another cell | `LiveHelpers.unless_moving/2`, `TenantParts.moving_note/1`; a refused change elsewhere: `LiveHelpers.not_saved/1` |
 | Routes only a directory of several cells has | plug `QPBX.Web.DirectoryOnly` |
 | Refuse a change to an account that is on the directory (`from_directory`) | `Core.DirectoryAccounts.own/1` |
 | Audit log table | `AuditTable.audit_table/1` |
@@ -149,9 +150,10 @@ here in the same change.
 
 | Need | Use |
 | --- | --- |
-| Whose address a host is; where a link for an account or company goes; an own domain's checks | `Core.address_owner/1`, `Core.portal_url/1`, `Core.Addresses.validate/2` |
+| Whose address a host is; where a link for an account or company goes; an own domain's checks | `Core.address_owner/1`, `Core.portal_url/1`, `Core.Addresses.validate/2`; its certificate: `Core.TenantCertificate.state/1`; whether a name leads to this cell: `Edge.leads_here/1` |
 | Tenant transaction under RLS | `Core.Scope.run/2` |
 | Audited insert, update, save, delete; announce a change | `Core.Changes` |
+| Whether a company's people and keys are let in (not suspended, not moving) | `Core.Suspension.let_in/1` |
 | As many of a kind as the company's plan allows | `Core.PlanLimit.lock/1`, `check/6` in the transaction that adds it |
 | Writing or deleting a name no two organizations may share (slug, domain, number, MAC, email, key hash) | `Core.Reservations.write/3`, `delete/2` around the write, never inside a transaction; a new such field: a row in its `@sources` |
 | An id a tenant typed is that tenant's row | `Core.Owned.validate/5`, `owned?/3`; a list of extensions: `extensions/4` |
@@ -206,6 +208,9 @@ here in the same change.
 | FreeSWITCH commands | `Telephony.ESL.Connection.api/2`, `bgapi/2` (a channel UUID or a media server's host first); a new call's server: `Telephony.Media.pick/0` |
 | A file FreeSWITCH wrote, or one it plays, on another media server | `Telephony.Media.pull/2` (before reading it; `Media.written/2` first waits until FreeSWITCH has closed it); a command naming a media-folder file copies it itself |
 | Files (encrypted) | `QPBX.Storage` |
+| A new table with a `tenant_id`, or a secret or file column in one | its row in `Moves.Tables` (copied when a company moves, or left out and why) |
+| Something placed or sent for a company on its own (a scheduler, a job) | leaves `Core.moving_tenants/0` alone: paused to move to another cell, or gone |
+| How full a disk is | `Core.free_percent/1`; the files' disk: `Storage.free_percent/0` |
 | Events | `QPBX.Events.publish/1`, `subscribe/1`; one versioned struct per event |
 | A nightly prune | an Oban cron worker whose `perform` calls the context's `prune/0` (`fax/prune.ex`) |
 | An email job | the `queue: :notify` worker pattern (`notify/voicemail_email.ex`) |
@@ -217,7 +222,7 @@ here in the same change.
 `setup :sign_in_tenant_admin` gives `%{conn, tenant, admin, scope}`), `Fixtures`
 (`tenant_fixture`, `user_fixture`, `platform_admin_fixture`, `api_key_fixture` and
 `api_token_fixture`, `proof` (what My account's credential changes ask), `totp_enabled`, `totp_code`, `live_call_fixture` and `end_live_call` for a
-call in progress), `QPBX.HttpsReceiver.start/1` (an HTTPS server on 127.0.0.1 that the outbound client trusts, for a fake webhook receiver or CRM), `QPBX.DirectoryNginx` (this installation as a directory and its cell, or a cell of one elsewhere; `copy/1` its settings), `QPBX.MadeUpCells.cells/1` (cells of this directory answering its questions as a test says), `QPBX.SharedSettingsHelpers` (plans, prices, prefixes and classes for such a copy), `QPBX.FirstCell` (this installation handing itself up to a new directory, which is rolled back), fakes for the firewall helper, push,
+call in progress), `QPBX.HttpsReceiver.start/1` (an HTTPS server on 127.0.0.1 that the outbound client trusts, for a fake webhook receiver or CRM), `QPBX.DirectoryNginx` (this installation as a directory and its cell, or a cell of one elsewhere; `copy/1` its settings), `QPBX.MadeUpCells.cells/1` (cells of this directory answering its questions as a test says), `QPBX.SharedSettingsHelpers` (plans, prices, prefixes and classes for such a copy), `QPBX.FullCompany.make/1` (a company with a value in every column of every table a move copies), `QPBX.OldCell` (the cell a company leaves, over HTTPS, from a copy of it), `QPBX.FirstCell` (this installation handing itself up to a new directory, which is rolled back), fakes for the firewall helper, push,
 fax conversion and certificates; `QPBX.FakeAuthenticator`, a passkey in software (answers
 Core's WebAuthn options as a browser would). Real FreePBX and 3CX backups and FusionPBX exports of the
 lab test servers, trimmed: `test/fixtures/migration/` (rebuilt by `lab/tools/migration_lab.py`).

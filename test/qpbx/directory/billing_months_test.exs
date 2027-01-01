@@ -157,7 +157,7 @@ defmodule QPBX.Directory.BillingMonthsTest do
     cell = %{id: Ecto.UUID.generate(), name: "a"}
     :ok = Billing.open_cell_months(cell, @april, ~D[2026-04-20])
     days = for d <- month(c.plan, %{}), do: Map.put(d, :reseller_name, nil)
-    taken = %{days: days, own: [], refused: nil, whole?: true}
+    taken = %{days: days, own: [], refused: nil, whole?: true, moved: [], yielding: []}
     me = self()
 
     :telemetry.attach(
@@ -253,7 +253,7 @@ defmodule QPBX.Directory.BillingMonthsTest do
     )
 
     day = c.plan |> day(~D[2026-04-02], %{}) |> Map.put(:reseller_name, nil)
-    taken = %{days: [day], own: [], refused: nil, whole?: true}
+    taken = %{days: [day], own: [], refused: nil, whole?: true, moved: [], yielding: []}
     take = &Billing.take_days(id, @april, {~D[2026-04-02], ~D[2026-04-02]}, %{taken | days: &1})
     assert {:error, "it gives more than 10000 companies" <> _} = take.([day])
     refute Repo.exists?(from d in Day, where: d.tenant_id == ^day.tenant_id)

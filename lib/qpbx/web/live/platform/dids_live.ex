@@ -61,10 +61,15 @@ defmodule QPBX.Web.Platform.DidsLive do
 
   def handle_event("delete", %{"id" => id}, socket) do
     %{current_scope: scope, current_account: actor} = socket.assigns
-    {:ok, did} = Core.delete_did(scope, Core.get_did!(scope, id), actor)
 
-    {:noreply,
-     socket |> put_flash(:info, gettext("%{number} removed.", number: did.number)) |> load()}
+    case Core.delete_did(scope, Core.get_did!(scope, id), actor) do
+      {:ok, did} ->
+        {:noreply,
+         socket |> put_flash(:info, gettext("%{number} removed.", number: did.number)) |> load()}
+
+      {:error, :moving} ->
+        {:noreply, not_saved(socket)}
+    end
   end
 
   defp owner("reseller:" <> id), do: %{tenant_id: nil, reseller_id: id}

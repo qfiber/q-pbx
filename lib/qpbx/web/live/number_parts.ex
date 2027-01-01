@@ -40,6 +40,8 @@ defmodule QPBX.Web.NumberParts do
   def assigned({:error, %Ecto.Changeset{errors: [{_, error} | _]}}, socket),
     do: Phoenix.LiveView.put_flash(socket, :error, translate_error(error))
 
+  def assigned({:error, :moving}, socket), do: QPBX.Web.LiveHelpers.not_saved(socket)
+
   def assigned({:error, :backup_number}, socket),
     do:
       Phoenix.LiveView.put_flash(

@@ -13,7 +13,7 @@ usable without a running endpoint).
 (`interval`, and per-check keyword lists `disk`, `certificate` (`path`, and `tenants_dir`: every
 tenant certificate is checked too, and one near expiry, i.e. a failing renewal, is named; so is a
 name still waiting for its DNS record or refused by Let's Encrypt, from the status files of
-`qpbx-acme-tenants`, read by `Health.TenantCertificate.state/2`, which the organization's platform
+`qpbx-acme-tenants`, read by `Core.TenantCertificate.state/2`, which the organization's platform
 page also shows),
 `freeswitch`, `kamailio`, `nginx` (`address`: a TCP connect to 443), `oban_backlog`, `backups`: `status_dir` with the backup jobs' `db.json` and `files.json`, error
 when a run failed or none ran, warning when the last success is over 26 h old); a check with no
@@ -356,13 +356,18 @@ tenant's time zone). Linked from the Calls page with its days.
 `X-QPBX-Secret` equal to `QPBX.Edge.event_secret/0` (refused while unset); hands the report
 to `QPBX.Edge.registration_report/1` (204, or 422 for an unknown extension).
 
-**Cells of a directory:** `POST /directory/join`, `/directory/heartbeat`, `/directory/settings`, `/directory/reseller`, `/directory/pass`, `/directory/shares`, `/directory/hand_up` and
+**Cells of a directory:** `POST /directory/join`, `/directory/heartbeat`, `/directory/settings`, `/directory/reseller`, `/directory/pass`, `/directory/shares`, `/directory/moves`, `/directory/moves/switch`, `/directory/hand_up` and
 `/directory/index/reserve`, `release`, `replace` (`DirectoryController`,
 `QPBX.Directory`): 404 unless this installation is a directory (plug `QPBX.Web.DirectoryOnly`); all but joining need
 `X-Cell-Certificate`, taken only when the connection itself comes from loopback
 (`RealIP.loopback?/1` on the peer, not on `remote_ip`). `GET /internal/directory/cell` tells the directory's
 nginx which cell a request is for (`X-Original-URI` and the client's own headers; answer in `X-QPBX-Cell`):
 403 for anything nginx passed on for a client.
+
+**A company that moves** (`MoveController`, `QPBX.Moves`): `POST /move/buckets`, `/move/rows`, `/move/files`, `/move/late`, only for the cell it goes to, by its certificate; 404 for everyone else.
+`GET /.well-known/acme-challenge/:token` (nginx, for a token it has no file of): sends a certificate authority on to that cell; 404 for any other address.
+While it is paused for the switch, and in the old cell after it, its keys and changes to it through `/v1` answer 409 `moving`, SCIM 503, and its people
+read at the sign-in that it is moving.
 
 **Signing in on a directory** (`QPBX.Directory.enabled?/0`, `SessionController`): `/login` shows
 `AuthHTML.find_cell/1` (the email only, with the human check and the blocks of `LoginProtection`); the answer is
@@ -393,7 +398,10 @@ sessions and the directory's address; the admins list no setup link.
 **Pages over all cells** (on a directory only, else 404; read-only, each row opens its page in the cell): `/platform/cells/companies`
 and `/reseller/cells/companies` (`Cells.CompaniesLive`; `/new` chooses the cell of a new one, for the platform the one with the
 fewest extensions first), `/platform/cells/calls` and `/reseller/cells/calls` (`Cells.CallsLive`, asked again 3 seconds after each
-answer), and each cell's health on `/platform/cells` (every 10 seconds). The cells are asked beside the page
+answer), and each cell's health on `/platform/cells` (every 10 seconds). Moves between cells (#10), for the platform only and not read-only:
+`/platform/cells/moves` (`Cells.MovesLive`; `/new/:organization` starts one, from the company's row) and `/platform/cells/moves/:id` (`Cells.MoveLive`, read every
+3 seconds: the copy, what stands in the way, the DNS records, the switch, the old copy), their pieces in `Cells.MoveParts`. In a cell a company that is paused or gone says so on its
+page (`TenantParts.moving_note/1`), and nothing of it is changed (`LiveHelpers.unless_moving/2`). The cells are asked beside the page
 (`CellsParts.ask/2`, after a page's first question a fifth of a second later, so that paging fast asks for the last page only); a silent one is named, to a reseller without the reason. `/platform/cells/alerts` and `/reseller/cells/alerts`
 (`Cells.AlertsLive`: the open ones first, by cell, state, category and severity), `/platform/cells/audit` (by cell and organization) and
 `/reseller/cells/audit` (`Cells.AuditLive`, by cell): 100 rows a page of all cells and the directory's own together (without the cells' alerts that the directory tells: they come from their cells), `?before=` further back

@@ -19,7 +19,10 @@ defmodule QPBX.Core.PlatformLimits do
     (`QPBX.Directory`), the names a cell may hold and how often it is told that one is taken;
     `directory_silent_minutes`, also only there: a cell not heard of for so long is an alert;
     `directory_taken_per_organization`: in such a cell, how much of that one organization may use
-    (the directory's, copied to its cells as all the others are: `QPBX.Core.SharedSettings`).
+    (the directory's, copied to its cells as all the others are: `QPBX.Core.SharedSettings`);
+    `move_mbit_per_second`, copied too: how fast a cell sends a company that moves to another one, so that
+    calls keep their part of the line;
+    `move_keep_days`, on the directory only: how long the old cell keeps its copy afterwards.
   """
   use Ecto.Schema
   import Ecto.Changeset
@@ -53,7 +56,9 @@ defmodule QPBX.Core.PlatformLimits do
     directory_taken_per_hour: {100, 100_000},
     # Heartbeats are a minute apart, and an upgrade or a restart takes a few.
     directory_silent_minutes: {3, 1440},
-    directory_taken_per_organization: {10, 1_000}
+    directory_taken_per_organization: {10, 1_000},
+    move_mbit_per_second: {5, 10_000},
+    move_keep_days: {1, 90}
   ]
 
   @primary_key {:id, :boolean, autogenerate: false}

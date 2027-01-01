@@ -34,9 +34,15 @@ defmodule QPBX.Notify.Alerts do
   Raises (or repeats) an alert. `attrs`: `kind`, `key`, `title`, `message`, and optionally
   `tenant_id`, `user_id`, `data`, `category` and `severity` (the catalogue's otherwise), `times` (a repeat of
   several at once).
-  `{:ok, alert}`.
+  `{:ok, alert}`; `{:ok, nil}` for a company that moved to another cell, which tells it itself.
   """
-  def raise(%{kind: kind, key: key} = attrs) do
+  def raise(attrs),
+    do: if(moved?(attrs[:tenant_id]), do: {:ok, nil}, else: raise_here(attrs))
+
+  defp moved?(nil), do: false
+  defp moved?(id), do: match?(%{moved_to: "" <> _}, QPBX.Core.get_tenant(id))
+
+  defp raise_here(%{kind: kind, key: key} = attrs) do
     {category, _, _} = Catalogue.kind(kind)
     tid = attrs[:tenant_id]
 

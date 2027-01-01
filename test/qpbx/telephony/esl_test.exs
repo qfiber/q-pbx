@@ -32,6 +32,11 @@ defmodule QPBX.Telephony.ESLTest do
     end
   end
 
+  test "a line break in a command does not begin another one" do
+    assert IO.iodata_to_binary(Frame.command("bgapi x\n\nbgapi system id", [{"a", "b\r\nc: d"}])) ==
+             "bgapi x  bgapi system id\na: b  c: d\n\n"
+  end
+
   test "call outcomes" do
     assert Call.outcome(%{"variable_originate_disposition" => "SUCCESS"}) == :answered
     assert Call.outcome(%{"variable_originate_disposition" => "USER_BUSY"}) == :busy

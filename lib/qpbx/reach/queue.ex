@@ -40,6 +40,7 @@ defmodule QPBX.Reach.Queue do
       Repo.all(
         from c in Call,
           where: not is_nil(c.due_at) and c.due_at <= ^now,
+          where: c.tenant_id not in ^QPBX.Core.moving_tenants(),
           distinct: true,
           select: c.tenant_id
       )
@@ -51,6 +52,14 @@ defmodule QPBX.Reach.Queue do
         from(c in Call, where: is_nil(c.due_at) and c.status in ["waiting", "ringing"]),
         :count
       )
+
+  @doc "The same of one company, those in progress too."
+  def dialling(tid) do
+    Repo.aggregate(
+      from(c in Call, where: c.tenant_id == ^tid and is_nil(c.due_at) and c.status != "done"),
+      :count
+    )
+  end
 
   @doc """
   Up to `room` calls of a company to dial now, marked as handed over: within its pacing, each one

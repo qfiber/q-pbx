@@ -10,8 +10,9 @@
   ansible.builtin.copy:
     dest: /etc/postfix/qpbx-fax-domains
     content: |
-      # The app says which of these are organizations' (and which numbers they can fax).
-      /^fax\.[a-z0-9-]+\.{{ qpbx_domain | regex_escape }}$/ OK
+      # The app says which of these are organizations' (and which numbers they can fax). Not only under
+      # {{ qpbx_domain }}: one that came from another cell keeps its address.
+      /^fax\.[a-z0-9.-]+$/ OK
     mode: "0644"
   notify: Restart postfix
 

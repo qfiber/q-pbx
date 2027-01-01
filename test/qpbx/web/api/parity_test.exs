@@ -33,6 +33,9 @@ defmodule QPBX.Web.Api.ParityTest do
     "platform/tenant_live" => ~w(add_admin reset_2fa),
     # Whose server becomes a cell, and mail to a reseller's admins after a move: once, by hand.
     "platform/cells_live" => ~w(invite),
+    # A company's move between cells: once, watched by the person who changes its DNS records.
+    "cells/moves_live" => ~w(start),
+    "cells/move_live" => ~w(typed switch remove_copy),
     "platform/resellers_live" => ~w(send_setup_links),
     "tenant/users_live" => ~w(reset_2fa),
     "tenant/sso_live" => ~w(save remove new_token revoke_token)

@@ -83,14 +83,15 @@ defmodule QPBX.Web.Api.SettingsController do
     directory = [
       :directory_names_per_cell,
       :directory_taken_per_hour,
-      :directory_silent_minutes
+      :directory_silent_minutes,
+      :move_keep_days
     ]
 
     hidden =
       cond do
         QPBX.Directory.enabled?() -> []
         QPBX.Directory.Reservations.member?() -> directory
-        true -> [:directory_taken_per_organization | directory]
+        true -> [:directory_taken_per_organization, :move_mbit_per_second | directory]
       end
 
     limits |> Schemas.render() |> Map.drop(hidden)

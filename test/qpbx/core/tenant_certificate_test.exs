@@ -1,9 +1,9 @@
-defmodule QPBX.Web.Health.TenantCertificateTest do
+defmodule QPBX.Core.TenantCertificateTest do
   use QPBX.Web.ConnCase, async: false
   import Phoenix.LiveViewTest
   import QPBX.Fixtures
+  alias QPBX.Core.TenantCertificate
   alias QPBX.Web.Health.Checks
-  alias QPBX.Web.Health.TenantCertificate
 
   setup do
     dir = Path.join(System.tmp_dir!(), "qpbx-tenant-cert-#{System.unique_integer([:positive])}")
