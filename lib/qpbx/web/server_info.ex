@@ -3,7 +3,7 @@ defmodule QPBX.Web.ServerInfo do
   Facts about the server for the platform pages, all read without root: the release
   (`release/0`, from the file `qpbx-upgrade publish` writes: what `qpbx status` shows), the
   system (`system/0`, from `/proc` and `os-release`) and the components' versions
-  (`components/0`).
+  (`components/0`), and the audio ports (`rtp_ports/0`).
   """
   alias QPBX.Repo
 
@@ -36,6 +36,10 @@ defmodule QPBX.Web.ServerInfo do
 
   defp unix(at) when is_integer(at), do: DateTime.from_unix!(at)
   defp unix(_), do: nil
+
+  @doc "The UDP ports calls' audio uses (`\"16384-32768\"`), or nil where no call runs (a directory)."
+  @spec rtp_ports() :: String.t() | nil
+  def rtp_ports, do: Application.get_env(:qpbx, __MODULE__, [])[:rtp_ports]
 
   @doc "Whether `newest` is a later release than `version` (tags compared as versions)."
   @spec newer?(String.t() | nil, String.t()) :: boolean()

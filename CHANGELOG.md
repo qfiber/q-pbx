@@ -7,6 +7,10 @@ wait under Unreleased until the next release takes them.
 
 ## [Unreleased]
 
+### Added
+
+- The UDP ports of calls' audio can be set in the installer's answers (`QPBX_RTP_PORT_MIN`, `QPBX_RTP_PORT_MAX`), for a server that shares its public address with other services. Platform > Server health shows the range. (#119)
+
 ## [v0.2.0-beta.18] - 2027-01-01
 
 ### Added

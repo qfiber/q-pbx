@@ -22,6 +22,7 @@ defmodule QPBX.Web.Platform.HealthLive do
      |> assign(
        page_title: gettext("Server health"),
        system: ServerInfo.system(),
+       rtp_ports: ServerInfo.rtp_ports(),
        versions: if(connected?(socket), do: ServerInfo.components(), else: %{}),
        token: nil,
        updates: Core.list_server_updates(),
@@ -127,6 +128,8 @@ defmodule QPBX.Web.Platform.HealthLive do
             </dd>
             <dt class="text-muted">{gettext("Memory")}</dt>
             <dd id="memory">{memory(@system.memory)}</dd>
+            <dt :if={@rtp_ports} class="text-muted">{gettext("Audio ports (UDP)")}</dt>
+            <dd :if={@rtp_ports} id="rtp-ports" dir="ltr">{@rtp_ports}</dd>
           </dl>
           <dl class="mt-2 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[11rem_1fr]" id="versions">
             <%= for {name, label} <- [freeswitch: "FreeSWITCH", kamailio: "Kamailio", postgresql: "PostgreSQL"] do %>

@@ -138,7 +138,8 @@ if config_env() == :prod do
 
   # What `qpbx status` shows (version, newest release, last upgrade), written by qpbx-upgrade.
   config :qpbx, QPBX.Web.ServerInfo,
-    status_dir: System.get_env("QPBX_SERVER_STATUS_DIR", "/var/lib/qpbx/server-status")
+    status_dir: System.get_env("QPBX_SERVER_STATUS_DIR", "/var/lib/qpbx/server-status"),
+    rtp_ports: System.get_env("QPBX_RTP_PORTS")
 
   # Call control: the event socket to the local FreeSWITCH, and the password FreeSWITCH's
   # mod_xml_curl sends when asking for a dialplan.

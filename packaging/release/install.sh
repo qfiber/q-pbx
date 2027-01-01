@@ -46,6 +46,7 @@
 # use instead of its main one, e.g. a provider's reserved IP the carrier knows; empty: the main)
 # and QPBX_PUBLIC_IP (behind NAT: the public IPv4 address that leads to this server; asked only when
 # this server has private addresses only; none: no NAT)
+# and QPBX_RTP_PORT_MIN and QPBX_RTP_PORT_MAX (never asked: the UDP ports of calls' audio; empty: 16384 and 32768)
 # and QPBX_ROLES (never asked: comma separated edge, media, app, data, witness; empty: the first four).
 # QPBX_KEY_STORE (none, aws, google, azure, vault) and its own: QPBX_KMS_REGION, QPBX_KMS_KEY_ID,
 # QPBX_AWS_ACCESS_KEY_ID, QPBX_AWS_SECRET_ACCESS_KEY; QPBX_GCP_KEY, QPBX_GCP_CREDENTIALS_FILE;
@@ -389,6 +390,10 @@ default QPBX_AUTO_UPDATES notify
 [[ ${A[QPBX_AUTO_UPDATES]} =~ ^(off|notify|security|all)$ ]] || die "automatic updates: off, notify, security or all"
 default QPBX_UPDATE_HOUR 3
 [[ ${A[QPBX_UPDATE_HOUR]} =~ ^([0-9]|1[0-9]|2[0-3])$ ]] || die "the hour is 0 to 23"
+rtp_min=${A[QPBX_RTP_PORT_MIN]:-16384} rtp_max=${A[QPBX_RTP_PORT_MAX]:-32768}
+# Above 32768 Linux gives ports to outgoing connections. 2000: two for each of FreeSWITCH's 1000 sessions.
+[[ $rtp_min =~ ^[1-9][0-9]{4}$ && $rtp_max =~ ^[1-9][0-9]{4}$ && $rtp_max -le 32768 && $((rtp_max - rtp_min)) -ge 2000 ]] \
+  || die "the audio ports (QPBX_RTP_PORT_MIN, QPBX_RTP_PORT_MAX) are between 10000 and 32768, at least 2000 of them"
 # A new server only: the portal holds them after that, and a restored one brings its own.
 if [[ $RESTORE != 1 && ! -f $STATE/version ]]; then
   default QPBX_COUNTRY ""
@@ -598,6 +603,9 @@ if a.get("QPBX_SERVICE_IP"):
     v["qpbx_service_ipv4"] = a["QPBX_SERVICE_IP"]
 if a.get("QPBX_PUBLIC_IP", "none") not in ("", "none"):
     v["qpbx_public_ipv4"] = a["QPBX_PUBLIC_IP"]
+for end in ("MIN", "MAX"):
+    if a.get("QPBX_RTP_PORT_" + end):
+        v["qpbx_rtp_port_" + end.lower()] = int(a["QPBX_RTP_PORT_" + end])
 if a.get("QPBX_FAX_MAIL_PER_MINUTE"):
     v["qpbx_fax_mail_connections_per_minute"] = int(a["QPBX_FAX_MAIL_PER_MINUTE"])
 if a.get("QPBX_ROLES"):
