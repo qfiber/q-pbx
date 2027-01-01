@@ -245,4 +245,18 @@ defmodule QPBX.FirewallTest do
       assert QPBX.FakeHelper.sets()["allow_ssh_v4"] == ["203.0.113.50"]
     end
   end
+
+  test "a failed sync is tried again soon (an upgrade restarts the helper)" do
+    saved = Application.get_env(:qpbx, Firewall)
+    Application.put_env(:qpbx, Firewall, Keyword.put(saved, :retry_after, 20))
+    on_exit(fn -> Application.put_env(:qpbx, Firewall, saved) end)
+
+    QPBX.FakeHelper.reset()
+    assert %{errors: []} = Sync.run_now()
+    QPBX.FakeHelper.fail_with(:closed)
+    assert %{errors: [_ | _]} = Sync.run_now()
+    QPBX.FakeHelper.reset()
+    Process.sleep(100)
+    assert %{errors: []} = Sync.status()
+  end
 end

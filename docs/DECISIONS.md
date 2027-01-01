@@ -2,6 +2,13 @@
 
 Newest first. Each entry: date, what, why, alternatives rejected.
 
+## 2027-01-01: Alerts caused by an upgrade do not count against 1.0's two weeks
+
+What: 1.0's condition, two weeks in production without a critical alert, counts faults of the running service. A critical alert that an
+upgrade of Q-PBX causes (a service restarting, an upgrade that failed and was rolled back) is still sent, but does not start the two weeks again.
+Why: releases come every few days during the beta, and the condition is there to show that the service is stable between them.
+Rejected: counting every alert (each release could start it again); no alert at all during an upgrade (a real fault then would be missed).
+
 ## 2026-12-31: Kamailio counts the CSeq of calls to registration trunks
 
 What (#16): Kamailio's `dialog` module, in memory and for registration trunks' calls only, raises the CSeq when a call is resent with the
