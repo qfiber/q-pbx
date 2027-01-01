@@ -1,6 +1,6 @@
 # Status
 
-**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03; checked after two weeks (2026-12-17): healthy, the condition not met yet (critical alerts in that time, all since resolved, and few real calls). The Meow wake-up condition met (2026-12-19). Phases 1 to 3 done. Released as a beta from v0.2.0-beta.1 (2026-12-19): 1.0's features are in; left for 1.0 are two weeks in production without a critical alert and #16 (a registration carrier).
+**Current phase:** 4 — routing, recording, basic fax, Meow and migration (the 1.0 release): 4-30 done; 4-29 (go-live) in progress: in production since 2026-12-03; checked after two weeks (2026-12-17): healthy, the condition not met yet (critical alerts in that time, all since resolved, and few real calls). The Meow wake-up condition met (2026-12-19). Phases 1 to 3 done. Released as a beta from v0.2.0-beta.1 (2026-12-19): 1.0's features are in; left for 1.0 are two weeks in production without a critical alert.
 **Last updated:** 2027-01-01
 
 ## Phase 1 goal
@@ -2726,6 +2726,8 @@ Kamailio gets its real config.
   23000-32768 set on an installed server in FreeSWITCH, nftables and the app, `call-settings.py` 10/10 with every audio port inside it, the playbook run again with the saved settings changing nothing. Not tried in a cell or with UFW.
 - 2027-01-01: fax through an HT802 port (#13) works, and the issue is closed. 2026-12-31, in production: a page sent to an HP LaserJet Pro MFP M426fdn on a provisioned HT802 printed (T.38,
   14,400 bit/s, ECM, 28 s). The earlier hang-ups after 2 s were the phone cable in the machine's TELEPHONE socket instead of LINE.
+- 2027-01-01: #16 (a registration-based carrier) closed. A real carrier (voip.ms, v0.2.0-beta.12) refused calls out; fixed in v0.2.0-beta.13 and passed against a simulated carrier as strict.
+  The fix has not been confirmed with the real carrier; the issue is opened again if it fails there.
 
 ## Next
 
@@ -2749,8 +2751,8 @@ Open work is tracked on GitHub: issues, milestones and the project board
 
 - Cells for 100,000 devices (`docs/CLUSTER.md`): milestones "Cells 1" to "Cells 4", issues #1 to
   #11; Cells 1 to 3 done (2026-12-07); Cells 4 open (#8 to #11, #31).
-- Version 1.0: our own voice prompts (#12), then the first public release on GitHub; a
-  real registration-based carrier (#16). Fax through an HT802 (#13) done.
+- Version 1.0: our own voice prompts (#12), then the first public release on GitHub; fax
+  through an HT802 (#13) and registration trunks with strict carriers (#16) done.
 - Done 2026-12-09: queues and conference rooms (#19), planned 2026-12-08 as milestone "Queues and conference
   rooms": conference rooms (#32 and #33 done), then queues run by Elixir (#34 queues, #35 agents, #36
   wallboard, #37 reports and #38 announcements done); paging and intercom (#39) done.
